@@ -396,14 +396,14 @@ BASE = dict(
     gamma={"pp": 0.49, "p": 0.505, "mf": 0.52, "f": 0.545, "ff": 0.57},
     zeta=0.4, wr_hz=2000.0, qr=0.6, voicing=0.7, seed_noise=1e-3, lay=0.0,
     attack="ramp", t_attack=0.03, release="ramp", t_release=0.05,
-    noise=0.0, noise_band=(300.0, 9000.0),
+    noise=0.0, noise_band=(300.0, 9000.0), aire_db=0.0,
     fluct_gamma=0.0, fluct_zeta=0.0, fluct_cents=0.0, fluct_hi=20.0, flutter_cents=0.0,
     jitter_cents=0.0, shimmer_db=0.0,
     vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0, vib_tilt=0.0,
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
-    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0,
+    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0, first_db=0.0,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -475,8 +475,28 @@ VERSIONS = {
     # the slow -30..-60 dB part of their median is reverberation, and the anechoic takes have the
     # opposite shape (a gentle -1..-4 dB over ~0.5 s, then a stop: -20 to -50 dB in ~50 ms)
     "v13": dict(release="curve", tail_s="auto"),
+    # v14: v12's calibration again, from v12 (the release back to v10's: v13 is not kept). One
+    # pass of v12 took half of the alto pp's 2-3 kHz excess (+10..+12 -> +6 dB against the
+    # sets) and left the loud alto +5 dB at 5 kHz; the owner's ear caught the pp (the real one
+    # "an octave lower / its treble cut": analysis 8.2). Against the pp takes alone (`--pp-own`:
+    # TinySOL alto, SaxTimbre tenor; the soft class had pooled them with Weresax's p, which is
+    # brighter than the model where TinySOL's pp is 12-19 dB darker) pp gets its own curve
+    "v14": dict(release="taper_tail", tail_s=0.6, eq="v14"),
+    # v15: the note's own resonance 1.3 dB stronger against the next, in the first register.
+    # UNSW's measured tenor has its second impedance peak 4.9 / 3.2 / 1.3 dB over its first on
+    # sounding B-flat 2 / D3 / G3, the computed bore 6.0 / 5.0 / 2.6 (`bore_probe.py`): the
+    # computed one favours the octave by 1.1-1.8 dB (median 1.3). That is why the octave check
+    # had to lower the breath on the low notes (alto A-flat 3 ff to 0.91 of its pressure, tenor
+    # D3 ff to 0.88), and a reed near its threshold speaks slowly: the owner heard 04's attack
+    # as a swell ("el nuestro es más suave... el real tiene más ataque"), and `lab.py listen`
+    # reads its rise at 156 ms where the slowest take rises in 74 (analysis 8.1). The alto is
+    # given the tenor's figure (no alto measurement). Measured: 04's rise 156 -> 74 ms (the
+    # battery's ATTACK gate passes), the matched "partials 2-5 after the fundamental" 2.06 ->
+    # 1.52 (held out 1.97 -> 1.24); all sets 0.91 -> 0.93, held out 0.79 -> 0.81; the register-2
+    # notes are untouched. UNSW's data has no stated licence: research use only (port-plan 6)
+    "v15": dict(first_db=1.3),
 }
-LATEST = "v12"
+LATEST = "v15"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -596,6 +616,10 @@ def controls(n, sr, dur, dyn, p, seed):
     if p["glide_cents"]:
         cents += p["glide_cents"] * np.exp(-np.maximum(t - t_rel, 0) / (p["glide_ms"] / 1000))
     noise = max(p["noise"], p["seed_noise"]) * band_noise(n, rng + 4, p["noise_band"][0], p["noise_band"][1], sr)
+    if p["aire_db"]:              # «Aire»: the player's choice of a breathier tone (the owner,
+        # 18 Dec: "more airy, if one wants"): the turbulence in the reed channel, in dB. At 0 the
+        # line is skipped and the render is v12's to the bit (test_winds_modal.Aire)
+        noise = noise * 10 ** (p["aire_db"] / 20)
     tongue = None
     if p["attack"] == "tongue" and p["tongue_ms"]:
         tongue = np.clip((t - t_rel) / 0.004, 0, 1)
@@ -673,7 +697,8 @@ def load_eq(inst, which=True, dyn=None):
     d = json.loads(f.read_text(encoding="utf-8")).get(inst)
     if not d:
         return None
-    db = (d.get("by_class") or {}).get(CLASS.get(dyn), d["db"])
+    bc = d.get("by_class") or {}
+    db = bc.get("pp") if dyn == "pp" and "pp" in bc else bc.get(CLASS.get(dyn), d["db"])
     return np.array(d["fc"], float), np.array(db, float)
 
 
@@ -688,7 +713,11 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     gamma, zeta, noise, tongue, detune, breath = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]
-    P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
+    C = v.C
+    if p["first_db"] and v.register == 1:     # v15: the note's own resonance against the next
+        C = C.copy()
+        C[v.i_note] *= 10 ** (p["first_db"] / 20)
+    P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
                    noise=noise, tongue=tongue, detune=detune, lay=p["lay"])
     pm = signal.resample_poly(P, 1, OS)
     info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
@@ -736,7 +765,7 @@ GAMMA_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 0.85, 0.82)
 
 
 def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None, vib=False,
-           release_s=None):
+           release_s=None, aire_db=None):
     """(y at 48 kHz, info): the note tuned within 0.5 cent where it can be. The tuning is found
     on 0.8 s renders (the steady pitch does not depend on the note's length): the modes scaled
     by the measured ratio until within 0.5 cent (four corrections at most); if the note sounds
@@ -757,6 +786,8 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
         p.update(VIB)
     if release_s:
         p["release_s"] = release_s
+    if aire_db is not None:
+        p["aire_db"] = aire_db
     seed = _seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
     v = voice(midi, inst)

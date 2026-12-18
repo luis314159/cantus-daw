@@ -2,7 +2,7 @@
 recording, STK's baseline and the modal model (and, beside them, every step of the model), at
 -23 LUFS, with a Spanish LEEME.md. Never in the repository; never in cantus-work/listen.
 
-    python -I listen.py <out dir> [--model modal:v9] [--previous v7] [--steps v8,v9]
+    python -I listen.py <out dir> [--model modal:v9] [--previous v7] [--steps v8,v9] [--aire 02:9]
 
 Round 2 (`docs/winds/analysis.md` 7): each folder holds `real`, `stk`, `anterior` (the
 model the owner judged last, `--previous`) and `modelo` (the newest), and `pasos/paso-vN` for
@@ -79,10 +79,23 @@ STEP_DESC = {
            "saxofón medido. Menos «brillo de metal» en los medios.",
     "v12": "+ el color vuelto a medir tras v11, ahora por dinámica: el pp del alto estaba "
            "7-11 dB más brillante que las grabaciones entre 1.8 y 3.6 kHz.",
+    "v14": "+ el pp con su propia medida: comparado solo con pp reales (antes se mezclaba con p "
+           "más brillantes), queda más oscuro arriba de 1 kHz, como un pp de verdad. Y el final "
+           "de v10 con 0.6 s de cola.",
+    "v15": "+ el tubo corregido en el registro grave: la resonancia de la nota 1.3 dB más fuerte "
+           "frente a la de la octava, como en el tenor medido (UNSW). La nota ya no necesita "
+           "soplar más suave para no saltar a la octava, y el ataque grave sale más rápido "
+           "(La♭3 ff: de 156 a 74 ms).",
 }
 
 
-def build(out, model="modal", steps=(), previous=None):
+def aire_step(db):
+    return {"key": "paso-aire", "version": "aire", "label": f"Modelo con más aire (+{db:g} dB)",
+            "desc": f"El mismo modelo con el control «Aire» a +{db:g} dB: más soplo en la lengüeta, "
+                    "como pediste («más aeroso si se quiere»). Es un ajuste del músico, no un paso."}
+
+
+def build(out, model="modal", steps=(), previous=None, aire=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     made = []
@@ -113,6 +126,8 @@ def build(out, model="modal", steps=(), previous=None):
         for st in (steps if art != "vib" else ()):
             if st != latest:                   # the newest step is `modelo` itself: no copy
                 clips[f"paso-{st}"] = deep.renderer(f"modal:{st}")(midi, dyn, held, inst=group, release_s=rel)[0]
+        if aire and folder.startswith(aire[0]):    # the «Aire» control turned up, one example
+            clips["paso-aire"] = deep.renderer(model)(midi, dyn, held, inst=group, release_s=rel, aire_db=aire[1])[0]
         info = {"folder": folder, "reference": r["path"], "credit": r.get("credit"), "licence": r.get("licence"),
                 "note": midi, "dyn": dyn, "held_s": round(held, 2),
                 "release_s": None if rel is None else round(rel, 3), "clips": {}}
@@ -137,21 +152,75 @@ def build(out, model="modal", steps=(), previous=None):
         made.append(info)
         print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()})
     (out / "pairs.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
-    write_data(out, made, model, steps, previous)
+    write_data(out, made, model, steps, previous, [aire_step(aire[1])] if aire else ())
     return made
 
 
-def write_data(out, made, model, steps, previous):
-    """datos.js: what the page needs, from pairs.json's records."""
+# each folder's words for the page (Spanish): the take, its room, what to listen for
+FOLDER_TEXT = {
+    "01-alto-LaB4-ff": dict(title="Alto · La♭4 · ff", ref="Iowa 1997", room="anecoica, sin sala",
+                            focus="La mejor para comparar: la toma real no tiene sala. Fíjate en el ataque y en el final."),
+    "02-alto-DoS4-mf": dict(title="Alto · Do♯4 · mf", ref="TinySOL (IRCAM)", room="estudio, sala corta",
+                            focus="Nota larga: la vida de la nota. Aquí está también el modelo con más «aire», "
+                                  "el control que pediste para un sonido más aireado."),
+    "03-alto-DoS4-pp": dict(title="Alto · Do♯4 · pp", ref="TinySOL (IRCAM)", room="estudio, sala corta",
+                            extra={"id": "pp", "label": "¿El pp del modelo suena a un pp real?", "opts": ["sí", "casi", "no"]},
+                            focus="El pp: el real tiene muy pocos armónicos agudos (por eso suena «más grave»). "
+                                  "El modelo nuevo oscurece su pp contra las tomas pp."),
+    "04-alto-LaB3-ff": dict(title="Alto · La♭3 · ff (grave)", ref="Iowa 1997", room="anecoica, sin sala",
+                            focus="Nota grave y fuerte, sin sala. Fíjate en el ataque: aquí te delató la vez pasada."),
+    "05-tenor-RE3-f": dict(title="Tenor · Re3 · f", ref="VCSL (Brett)", room="con sala",
+                           focus="El tenor. La toma real tiene sala: compara el instrumento, no el espacio."),
+    "07-alto-LaB4-ff-vibrato": dict(title="Alto · La♭4 · ff · vibrato", ref="Iowa 1997", room="anecoica, sin sala",
+                                    extra={"id": "vib", "label": "¿El vibrato del modelo se parece al real?", "opts": ["sí", "casi", "no"]},
+                                    focus="El vibrato real mueve sobre todo el color, muy poco la afinación."),
+}
+
+
+def write_data(out, made, model, steps, previous, extra_steps=()):
+    """datos.js in the listening page's schema (`tools/listen/README.md`), from pairs.json's
+    records: every word about this instrument is here, none in the page."""
     latest = model.split(":", 1)[1] if ":" in model else "modelo"
-    data = {"latest": latest, "previous": previous or "",
-            "steps": [{"key": f"paso-{st}", "version": st, "label": f"Paso {st}", "desc": STEP_DESC.get(st, "")}
-                      for st in steps],
-            "folders": {m["folder"]: {"dur": max(c["s"] for c in m["clips"].values()), "held": m["held_s"],
-                                      "clips": {k: {"file": c["file"]} for k, c in m["clips"].items()},
-                                      "octave": m.get("octave", {})} for m in made}}
-    (out / "datos.js").write_text("// written by listen.py: the clips and the steps\nwindow.ESCUCHA_DATA = "
+    folders = []
+    for m in made:
+        o = m.get("octave", {})
+        warn = ""
+        if o.get("anterior") and not o["anterior"]["sounds"]:
+            warn = f"Aquí el modelo anterior ({previous}) no suena en su nota."
+        if o.get("modelo") and not o["modelo"]["sounds"]:
+            warn = (warn + " " if warn else "") + "Ojo: el modelo nuevo tampoco suena bien su nota aquí."
+        tx = FOLDER_TEXT.get(m["folder"], {})
+        folders.append(dict(id=m["folder"], title=tx.get("title", m["folder"]), ref=tx.get("ref", ""),
+                            room=tx.get("room", ""), focus=tx.get("focus", ""), extra=tx.get("extra"),
+                            steps=not m["folder"].endswith("vibrato"), warn=warn,
+                            dur=max(c["s"] for c in m["clips"].values()), held=m["held_s"],
+                            clips={k: {"file": c["file"]} for k, c in m["clips"].items()}))
+    data = {
+        "title": "Escucha de vientos", "subtitle": "Saxofón real · STK · modelo anterior · modelo",
+        "storage_key": f"winds-escucha-{latest}", "reference": "real",
+        "columns": [{"key": "real", "label": "Real", "kbd": "R"},
+                    {"key": "stk", "label": "STK (referencia vieja)", "kbd": "S"},
+                    {"key": "anterior", "label": f"Modelo anterior ({previous})", "kbd": "V"},
+                    {"key": "modelo", "label": f"Modelo ({latest})", "kbd": "M"}],
+        "blind": ["modelo", "anterior", "stk"],
+        "rate_question": "¿Cuánto suena a saxo real?",
+        "steps_title": "Los pasos de esta vuelta",
+        "steps_help": "cada uno arregla una sola diferencia medida; ¿alguno empeora?",
+        "best_question": "¿Qué versión del modelo te suena mejor?", "best_from": ["anterior"],
+        "steps": [{"key": f"paso-{st}", "version": st, "label": f"Paso {st}", "desc": STEP_DESC.get(st, "")}
+                  for st in steps] + list(extra_steps),
+        "questions": [{"id": "atk", "label": "El ataque del modelo (el arranque de la nota)", "opts": ["natural", "casi", "artificial"]},
+                      {"id": "rel", "label": "El final del modelo (cómo se apaga)", "opts": ["natural", "casi", "artificial"]}],
+        "general": [{"id": "g_sax", "label": "En general, ¿el modelo suena a saxofón?", "opts": ["sí", "casi", "no"]},
+                    {"id": "g_prev", "label": "¿Frente al modelo anterior?", "opts": ["mucho mejor", "mejor", "igual", "peor"]},
+                    {"id": "g_next", "label": "¿Qué sigue?", "opts": ["pasarlo al motor", "otra vuelta de modelado primero"]}],
+        "general_placeholder": "Lo que más le falta al modelo para sonar a saxofón…",
+        "folders": folders}
+    (out / "datos.js").write_text("// written by listen.py (the page's schema: tools/listen/README.md)\nwindow.ESCUCHA_DATA = "
                                   + json.dumps(data, indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
+    page = HERE.parents[2] / "listen"
+    for f in ("escuchar.html", "escuchar.js"):
+        (out / f).write_bytes((page / f).read_bytes())
 
 
 def main(argv):
@@ -161,11 +230,15 @@ def main(argv):
     model = argv[argv.index("--model") + 1] if "--model" in argv else "modal"
     steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
     previous = argv[argv.index("--previous") + 1] if "--previous" in argv else None
+    aire = None
+    if "--aire" in argv:                       # --aire 02:9 : folder 02 with «Aire» at +9 dB
+        a, d = argv[argv.index("--aire") + 1].split(":")
+        aire = (a, float(d))
     if "--data-only" in argv:                  # datos.js again from pairs.json, nothing rendered
         made = json.loads((Path(argv[0]) / "pairs.json").read_text(encoding="utf-8"))
-        write_data(Path(argv[0]), made, model, steps, previous)
+        write_data(Path(argv[0]), made, model, steps, previous, [aire_step(aire[1])] if aire else ())
         return 0
-    build(argv[0], model, steps, previous)
+    build(argv[0], model, steps, previous, aire)
     return 0
 
 

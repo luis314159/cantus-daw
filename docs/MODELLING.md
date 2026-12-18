@@ -376,10 +376,13 @@ near its threshold speaks slowly.
 
 **M42. A pp is dark, and a pp that is too bright makes the real one sound "an octave lower".** A
 reed instrument's spectrum enriches as the blowing pressure rises (Benade, *Fundamentals of
-Musical Acoustics*, 1976). A real pp has little above its fourth harmonic: TinySOL's alto pp sits
-at -34 to -61 dB from h5 to h12. Beside a model that kept them, the owner heard the real take as
-"playing an octave lower, or with its treble cut". The fault was the model's brightness, not the
-take's pitch.
+Musical Acoustics*, 1976). A real pp has little above its fourth harmonic: the two pp takes of
+alto C-sharp 4 hold h5 to h12 at 23 to 47 dB under the total. Beside a model 11-13 dB brighter at
+1.5-5 kHz, the owner heard the real take as "playing an octave lower, or with its treble cut".
+The fault was the model's brightness, not the take's pitch. Check the fix harmonic by harmonic
+as well as by band. The pp's own calibration brought the bands to within 4 dB, but harmonics 7
+to 12 then read 10-30 JND darker than the takes. They lie 37-47 dB under the total, so the
+loudness bands barely see them. The ear has to settle it.
 
 **M43. Read the release only on anechoic takes.** A room's tail looks like a slow release. Copying
 the median release of four studio sets (v13) improved the matched release decay from 0.98 to 0.80

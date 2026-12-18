@@ -216,8 +216,8 @@ def renderer(name):
         vib = name.endswith("+vib")
         name = name.replace("+vib", "")
         ver = name.split(":", 1)[1] if ":" in name else modal_sax.LATEST
-        return lambda midi, dyn, dur, tune=True, inst="alto", release_s=None: modal_sax.render(
-            midi, dyn, dur, version=ver, tune=tune, inst=inst, vib=vib, release_s=release_s)
+        return lambda midi, dyn, dur, tune=True, inst="alto", release_s=None, aire_db=None: modal_sax.render(
+            midi, dyn, dur, version=ver, tune=tune, inst=inst, vib=vib, release_s=release_s, aire_db=aire_db)
     raise KeyError(name)
 
 
@@ -427,7 +427,7 @@ def exc_pattern(x, fc):
                      for f in fc])
 
 
-def calibrate_excitation(out, model, to, per_class=False, min_pairs=8):
+def calibrate_excitation(out, model, to, per_class=False, min_pairs=8, pp_own=False, pp_min=5):
     """The radiation's calibration in the ear's domain (v9): per instrument, minus the median
     over the calibration sets (CAL_SETS) of each set's median (model - take) excitation
     difference per third of an octave, every take at the model's note and dynamic class, the
@@ -439,13 +439,21 @@ def calibrate_excitation(out, model, to, per_class=False, min_pairs=8):
     per_class (v12): a curve per dynamic class as well (soft pp/p, mid mf, loud f/ff), the same
     median over the sets of the class's pairs, where the class has `min_pairs` pairs or more;
     v8 read the alto's soft renders 6-12 dB brighter at 1-4 kHz than its mid and loud ones
-    against the same sets, which one pooled curve cannot answer (analysis 7.7)."""
+    against the same sets, which one pooled curve cannot answer (analysis 7.7).
+
+    pp_own (v14): pp is its own class, matched only against pp takes (TinySOL's alto, SaxTimbre's
+    tenor), with `pp_min` pairs (5: one pp set per instrument). The soft class had pooled
+    TinySOL's pp with Weresax's p, and the two sat on either side of the model: TinySOL pp
+    12-19 dB darker than v12 from 1.26 to 8 kHz, Weresax p 6-19 dB brighter (analysis 8.2)."""
     import modal_sax
     from collections import defaultdict
     edges = 2 ** np.arange(np.log2(100), np.log2(12000), 1 / 3)
     fc = np.sqrt(edges[:-1] * edges[1:])
     dc = {"pp": "soft", "p": "soft", "mf": "mid", "f": "loud", "ff": "loud"}
     root = ref_root()
+
+    def cl(dyn):
+        return "pp" if pp_own and dyn == "pp" else dc[dyn]
 
     def pat(key, load):
         p = Path(out) / "cache" / f"ex3-{key}.json"
@@ -457,7 +465,7 @@ def calibrate_excitation(out, model, to, per_class=False, min_pairs=8):
     refs = defaultdict(list)
     for g, midi, r in matched():
         if r["art"] != "vib" and r["inst"] in CAL_SETS:
-            refs[(g, midi, dc[r["dyn"]])].append((r["inst"], pat(ref_key(r), lambda r=r: audio.read(
+            refs[(g, midi, cl(r["dyn"]))].append((r["inst"], pat(ref_key(r), lambda r=r: audio.read(
                 root / r["path"], SR, channels=1)[0][:, 0])))
     src = modal_sax.eq_file(modal_sax.params(model.split(":", 1)[1])["eq"] or True)
     old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else {}
@@ -478,9 +486,9 @@ def calibrate_excitation(out, model, to, per_class=False, min_pairs=8):
             if not sounds(m):
                 continue
             v = pat(r["key"], lambda r=r: audio.read(r["wav"], SR, channels=1)[0][:, 0])
-            for inst, rv in refs.get((g, r["midi"], dc[r["dyn"]]), []):
+            for inst, rv in refs.get((g, r["midi"], cl(r["dyn"])), []):
                 per[inst].append(v - rv)
-                cls[dc[r["dyn"]]][inst].append(v - rv)
+                cls[cl(r["dyn"])][inst].append(v - rv)
         if not per:
             continue
         prev = np.interp(np.log2(fc), np.log2(old[g]["fc"]), old[g]["db"]) if g in old else 0.0
@@ -493,10 +501,15 @@ def calibrate_excitation(out, model, to, per_class=False, min_pairs=8):
             for c, pc in sorted(cls.items()):
                 n = sum(len(v) for v in pc.values())
                 res[g]["pairs"][c] = n
-                if n < min_pairs:
+                if n < (pp_min if c == "pp" else min_pairs):
                     print(g, c, f"{n} pairs: the pooled curve")
                     continue
-                dc_, dbc = curve(pc, prev)
+                # a file that already has the class's curve (a second pass) moves that one
+                # (pp's own falls back to the soft curve the model played it with)
+                obc = old.get(g, {}).get("by_class") or {}
+                oc = c if c in obc else ("soft" if c == "pp" and "soft" in obc else None)
+                pc_prev = np.interp(np.log2(fc), np.log2(old[g]["fc"]), obc[oc]) if oc else prev
+                dc_, dbc = curve(pc, pc_prev)
                 res[g]["by_class"][c] = [round(float(v), 2) for v in dbc]
                 print(g, c, f"{n} pairs, change", " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, dc_)))
     modal_sax.eq_file(to).write_text(json.dumps(res, indent=1), encoding="utf-8")
@@ -564,7 +577,7 @@ def main(argv):
         return 0
     if argv and argv[0] == "calibrate-ex":
         calibrate_excitation(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1],
-                             per_class="--per-class" in argv)
+                             per_class="--per-class" in argv, pp_own="--pp-own" in argv)
         return 0
     if argv and argv[0] == "calibrate":
         calibrate(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1] if "--to" in argv else True)

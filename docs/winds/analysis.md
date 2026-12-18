@@ -560,3 +560,164 @@ the spread between two real horns:
 body, and ends naturally is for the owner to say. The listening folder (`escucha\`) has the
 real take, STK, v7 ("modelo anterior") and v12 ("modelo") at -23 LUFS, with steps v8-v11 beside
 them.
+
+## 8. Round 3: the owner's verdict on v12, and v14-v15
+
+On 18 December the owner listened to v12.
+
+- **Ratings.** He gave it 5/5 on every note he rated (v7 got 2-5 and STK 1) and picked it as
+  the best version in every folder.
+- **Attack and release.** He called both natural everywhere except 04's attack, which he marked
+  "almost".
+- **pp and vibrato.** He answered yes to "does the pp sound like a real pp" and to "does the
+  vibrato sound like the real one".
+- **The blind test.** He could not tell the real take from v12 in 01, 02, 05 and 07. He caught
+  03 ("the real one seems to play an octave lower, or with its treble cut") and 04 ("only by
+  the attack, ours is softer, like a volume swell; the attack needs to be faster").
+- **On 02** he said the real take is breathier, and asked for a setting to get more of that
+  when one wants it.
+
+His direction was one short pass, then the port to the engine (`port-plan.md`).
+
+This round's lessons are kept for every future instrument as `docs/MODELLING.md` section F
+(M38-M47, gates G8 and G9), the artificial listener `lab.py listen` (`soundlab/battery.py`) and
+the generic listening page `tools/listen/`.
+
+### 8.1 The attack: a reed near its threshold, and the bore that put it there
+
+The coordinator's single-take reading named 04. The matched sets agree: on alto 56 loud the
+takes' h1 rises in 141 ms (median) and v12's in 195. The model's upper partials also start ahead
+of its fundamental on the low notes: their t20 is 16-41 ms early, against 5 ms early to 1 ms late
+on the takes.
+
+**The attack's own settings did not help.**
+
+| lever | result |
+|---|---|
+| a shorter tongue | no improvement |
+| a shorter ramp | no improvement |
+| an overshoot of 0.2 or 0.4 | inconsistent; on alto 56 it made the octave check lower the breath further |
+
+**The cause is upstream.** The octave check (7.1) had lowered the mouth pressure on exactly
+these notes: alto 56 ff to gamma 0.519 and tenor 50 ff to 0.502, against the dynamic's 0.57. A
+reed near its oscillation threshold builds up slowly. The check had to lower it because the
+computed bore favours the octave: UNSW's measured tenor (`bore_probe.py`) has its second
+impedance peak 4.9 / 3.2 / 1.3 dB over the first at sounding B-flat 2 / D3 / G3, where the
+computed bore has 6.0 / 5.0 / 2.6.
+
+**v15 (`first_db=1.3`)** makes the note's own mode 1.3 dB stronger, in the first register only.
+That is the median of the measured differences; the alto takes the tenor's figure, as it has no
+measurement of its own.
+
+| reading | before | v15 |
+|---|---|---|
+| tenor 50 ff, rise | 152 ms | 128 ms |
+| tenor 50 ff, low t50 | 86 ms | 46 ms |
+| 04, rise (`lab.py listen`) | 156 ms | 74 ms, equal to the slowest take: the ATTACK gate no longer fires |
+| 04, low t50 (takes 18 ms) | 32 ms | 28 ms |
+| 04, high t50 (takes 20 ms) | 40 ms | 34 ms |
+| matched "partials 2-5 after the fundamental", all sets | 2.06 (v12) | 1.52 |
+| the same, held out | 1.97 (v12) | 1.24 |
+
+The attack is faster, not yet the takes': 04's t50 is still about 10 ms late. The register-2
+notes are untouched.
+
+### 8.2 The pp: its own class, matched against pp takes only
+
+v12's soft class pooled TinySOL's alto pp with Weresax's p, and the two sit on either side of
+the model:
+
+- TinySOL's pp is 12-19 dB darker than v12 at 1.26-8 kHz;
+- Weresax's p is 6-19 dB brighter.
+
+`calibrate-ex --per-class --pp-own` (v14) gives pp its own curve, matched only against pp takes,
+with at least 5 pairs.
+
+- **Alto** has 5 pairs. Its pp curve reaches the ±18 dB clip over 1.1-4.5 kHz. TinySOL's pp
+  residual is now 0 to +7.8 dB.
+- **Tenor** has 2 pp pairs, so it keeps the pooled curve.
+
+On the listening pair 03, v12 to v14 (v15 the same within 0.3 dB):
+
+| reading | v12 | v14 |
+|---|---|---|
+| sharpness | +0.19 acum | +0.03 acum |
+| loudness | +0.61 sone | +0.01 sone |
+| upper-mid, 1.5-3 kHz | +12.6 dB | +3.7 dB |
+| presence, 3-5 kHz | +11.1 dB | -1.1 dB |
+| top, 5-12 kHz | +8.7 dB | -2.8 dB |
+
+This is the "octave lower" he heard: the real pp is dark (M42), and v12 was not.
+
+**Harmonic by harmonic** (`lab.py listen` against 03's two pp takes), v15 holds h1 to h6 within
+their null (3-4 JND against 3-15). From h7 up it is now darker than the takes:
+
+| harmonic | model | takes | excess (null) |
+|---|---|---|---|
+| h7 | −53 dB | −37 dB | 10.8 JND (13.5) |
+| h8 | −81 dB | −37 dB | 29.2 JND (18.2) |
+| h12 | −72 dB | −47 dB | 16.6 JND (27.1) |
+
+The alto pp curve sits at its −18 dB clip over 1.1-4.5 kHz, so it may overshoot at the very
+top. These harmonics lie 37-47 dB under the total, and the ear's bands read them inside their
+null (presence −1.1 dB, top −2.8). The owner's ear decides whether the pp now sounds dull. If it
+does, the next step is a softer clip on the pp class.
+
+v14 also carries v10's release with a 0.6 s tail (`tail_s`), so that v13 (not kept, 7.4) no
+longer comes before it in the version order.
+
+### 8.3 ff's top and Ab4's h2: not acted on
+
+The single takes read 01's and 07's h2 +12 and +10 dB, and h10-h12 +8 to +21 dB. The matched
+sets do not agree with each other. At 794 Hz, for example:
+
+| set | model − take |
+|---|---|
+| Iowa | +5.7 dB |
+| TinySOL | +4.0 dB |
+| Weresax | −3.3 dB |
+
+Against all three of 01's takes, `lab.py listen` reads h2's excess at −4.1 JND, inside the
+spread between takes. By M45 there is no separate step: v14's per-class recalibration takes what
+the sets agree on.
+
+### 8.4 «Aire»
+
+`aire_db` scales the turbulence in the reed channel. Its default is 0, where the line is
+skipped.
+
+- **The null test.** `test_winds_modal.Aire` checks that v12 and the latest version render equal
+  arrays with the control absent and at 0, on both registers.
+- **The effect.** At +12 dB the noise between the partials rises by 10.6 dB.
+
+The listening folder has 02 at +9 dB, the note where he asked for it.
+
+### 8.5 The steps
+
+| version | the one difference it answers | all sets | held out |
+|---|---|---|---|
+| v12 | (round 2) | 0.90 / 1 | 0.83 / 1 |
+| v14 | pp its own class, release tail 0.6 s (8.2) | 0.91 / 1 | 0.79 / 1 |
+| **v15** | the bore's first-register balance as measured (8.1) | **0.93 / 1** | **0.81 / 0** |
+
+Two figures moved against the direction of the step. Both are under 1.5× and kept with a
+reason:
+
+- **v14 to v15, harmonic centroid (held out): 1.12 to 1.31.** A stronger fundamental mode moves
+  the centroid, and the signed median does not change (+93.7 Hz).
+- **All sets' median ratio: 0.91 to 0.93.** The attack order it bought is the reading the owner
+  named.
+
+The two notes that sound no note are the same in v12, v14 and v15: alto 73 pp and tenor 70 pp,
+both second register, which v15 does not touch. `LATEST` is v15. The vibrato (`vibrato.txt`)
+is unchanged: rate 4.84, depth 9.9 cents.
+
+**Measured only.** Nothing here is judged by ear until the owner listens to `escucha\`. The
+folder has:
+
+- the real take;
+- STK;
+- v12 as «modelo anterior»;
+- v15 as «modelo»;
+- v14 as the step between them;
+- 02 with Aire at +9 dB.

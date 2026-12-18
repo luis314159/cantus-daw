@@ -112,6 +112,34 @@ class Renders(unittest.TestCase):
         self.assertTrue(np.all(sl[1:8][np.isfinite(sl[1:8])] < 0), sl)
 
 
+class Aire(unittest.TestCase):
+    def test_the_air_control_is_null_at_its_default_and_moves_the_noise(self):
+        # «Aire» (the turbulence in the reed channel, dB): at 0 the render is the version's to
+        # the bit; at +12 dB the noise between the partials rises
+        base, _ = M.render(61, "mf", 0.6, version="v12", tune=False)
+        zero, _ = M.render(61, "mf", 0.6, version="v12", tune=False, aire_db=0.0)
+        self.assertTrue(np.array_equal(base, zero))
+        for midi in (56, 73):     # and the latest, in both registers (v15 moves only the first)
+            a, _ = M.render(midi, "ff", 0.5, version=M.LATEST, tune=False)
+            z, _ = M.render(midi, "ff", 0.5, version=M.LATEST, tune=False, aire_db=0.0)
+            self.assertTrue(np.array_equal(a, z))
+        more, _ = M.render(61, "mf", 0.6, version="v12", tune=False, aire_db=12.0)
+        self.assertFalse(np.array_equal(base, more))
+
+        from soundlab import octave
+
+        def between(y):           # energy between the partials re on them, the held part
+            f0 = octave.shs_f0(y, SR, 150.0, 600.0, t0=0.4, t1=0.9)    # untuned: read it
+            x = y[int(0.4 * SR):int(0.9 * SR)]
+            S = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+            fr = np.fft.rfftfreq(len(x), 1 / SR)
+            k = fr / f0
+            on = np.abs(k - np.round(k)) < 0.1
+            band = (fr > 200) & (fr < 8000)
+            return 10 * np.log10(S[band & ~on].sum() / S[band & on].sum())
+        self.assertGreater(between(more), between(base) + 6.0)   # measured +10.6 dB
+
+
 class Ladder(unittest.TestCase):
     # the notes the latest version cannot play at all, at any breath, named so that nothing
     # leaves the ladder unseen. v8: the computed bore's second register on the tenor's B-flat 4
