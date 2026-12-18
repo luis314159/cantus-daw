@@ -6,6 +6,7 @@ the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
     python -I deep.py models <out> [--models stk,cyclone,modal:v3]   # render and measure
     python -I deep.py figures <out>               # the PNGs (deep_figs.py)
     python -I deep.py table <out>                 # the ranked differences as text
+    python -I deep.py calibrate <out> --from modal:v4   # the radiation's calibration (v5)
 
 <out> is F:/projects/winds-analysis by default; nothing here is written to the repository.
 Every measurement is cached in <out>/cache/<name>.json (delete it to measure again).
@@ -206,7 +207,7 @@ def renderer(name):
     if name.startswith("modal"):
         import modal_sax
         ver = name.split(":", 1)[1] if ":" in name else modal_sax.LATEST
-        return lambda midi, dyn, dur, tune=True: modal_sax.render(midi, dyn, dur, version=ver, tune=tune)
+        return lambda midi, dyn, dur, tune=True, inst="alto": modal_sax.render(midi, dyn, dur, version=ver, tune=tune, inst=inst)
     raise KeyError(name)
 
 
@@ -241,18 +242,16 @@ def measure_models(out, models, log=print):
             rows.append({"group": g, "midi": midi, "set": model, "dyn": dyn, "art": "model",
                          "key": "model-" + tag, "ok": "error" not in m, "wav": str(p)})
             log(f"  {tag}: {'ok' if 'error' not in m else m['error']}")
-    p = Path(out) / "models.json"
-    old = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
-    keep = [r for r in old if r["set"] not in models]
-    p.write_text(json.dumps(keep + rows, indent=1), encoding="utf-8")
+    for model in models:     # one index per model: several models can be measured at once
+        p = Path(out) / f"models-{model.replace(':', '-')}.json"
+        p.write_text(json.dumps([r for r in rows if r["set"] == model], indent=1), encoding="utf-8")
     return rows
 
 
 def load_all(out):
     """[(row, measurement)] of every reference and model measured."""
     rows = []
-    for f in ("refs.json", "models.json"):
-        p = Path(out) / f
+    for p in [Path(out) / "refs.json"] + sorted(Path(out).glob("models-*.json")):
         if p.exists():
             rows += json.loads(p.read_text(encoding="utf-8"))
     res = []
@@ -261,6 +260,57 @@ def load_all(out):
         if r["ok"] and c.exists():
             res.append((r, json.loads(c.read_text(encoding="utf-8"))))
     return res
+
+
+def envelope(rows, sel, edges):
+    """The median partial level re the note's total per band of partial frequency, each set's
+    (or model's) takes pooled first, then the median across sets."""
+    from collections import defaultdict
+    per = defaultdict(lambda: defaultdict(list))
+    for r, m in rows:
+        if not sel(r):
+            continue
+        lv = np.array([np.nan if v is None else v for v in m["rel_total_db"]], float)
+        snr = np.array([np.nan if v is None else v for v in m["snr_db"]], float)
+        fk = m["f_med"] * np.arange(1, len(lv) + 1)
+        for f, l, q in zip(fk, lv, snr):
+            j = np.searchsorted(edges, f) - 1
+            if np.isfinite(l) and q > 10 and 0 <= j < len(edges) - 1:
+                per[r["set"]][j].append(l)
+    out = np.full(len(edges) - 1, np.nan)
+    for j in range(len(edges) - 1):
+        vals = [np.median(d[j]) for d in per.values() if d.get(j)]
+        if vals:
+            out[j] = np.median(vals)
+    return out
+
+
+def calibrate(out, model):
+    """modal_sax_eq.json: per instrument, the references' envelope (mf and loud takes) less the
+    model's at the same notes and dynamics, per third of an octave of partial frequency,
+    smoothed over three bands, held flat beyond the data, clipped to +-18 dB. It is added to
+    whatever correction the measured model already had (so a second pass refines the first)."""
+    import modal_sax
+    rows = load_all(out)
+    edges = 2 ** np.arange(np.log2(100), np.log2(12000), 1 / 3)
+    fc = np.sqrt(edges[:-1] * edges[1:])
+    old = json.loads(modal_sax.EQ_FILE.read_text(encoding="utf-8")) if modal_sax.EQ_FILE.exists() else {}
+    res = {}
+    for g in ("alto", "tenor"):
+        cls = ("mf", "f", "ff")
+        ref = envelope(rows, lambda r: r["group"] == g and r["set"] in ALTO + TENOR and r["dyn"] in cls, edges)
+        mod = envelope(rows, lambda r: r["group"] == g and r["set"] == model and r["dyn"] in cls, edges)
+        d = ref - mod
+        ok = np.isfinite(d)
+        if ok.sum() < 3:
+            continue
+        d = np.interp(np.arange(len(d)), np.nonzero(ok)[0], d[ok])
+        d = np.convolve(np.pad(d, 1, mode="edge"), np.ones(3) / 3, mode="valid")
+        prev = np.interp(np.log2(fc), np.log2(old[g]["fc"]), old[g]["db"]) if g in old else 0.0
+        res[g] = {"fc": [round(float(v), 2) for v in fc], "db": [round(float(v), 2) for v in np.clip(d + prev, -18, 18)],
+                  "from": model}
+        print(g, " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, res[g]["db"])))
+    modal_sax.EQ_FILE.write_text(json.dumps(res, indent=1), encoding="utf-8")
 
 
 def main(argv):
@@ -273,6 +323,9 @@ def main(argv):
         if "--models" in argv:
             models = tuple(argv[argv.index("--models") + 1].split(","))
         measure_models(out, models)
+        return 0
+    if argv and argv[0] == "calibrate":
+        calibrate(out, argv[argv.index("--from") + 1])
         return 0
     if argv and argv[0] in ("figures", "table"):
         import deep_figs

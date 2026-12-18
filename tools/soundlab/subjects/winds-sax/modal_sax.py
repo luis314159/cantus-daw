@@ -31,7 +31,9 @@ the lip's damping, Bernoulli's flow through the opening and the reed **beating**
 past, and u is solved in closed form each sample (Guillemain, Kergomard & Voinier 2005).
 Run at twice the rate and decimated.
 """
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -210,12 +212,17 @@ def modes(f, Zn, f_max):
         w.append(2 * np.pi * f[i])
         Q.append(f[i] / bw)
     w, Q = np.array(w), np.array(Q)
+    # the resistive term: what the line is above the modes (the lattice and the bell pass the
+    # wave out there, Z ~ Z_c). Fitted with the modes it came out at 0.17 Z_c where the bore
+    # reads ~1: every partial over 5 kHz lost 15 dB and the reed's corner with it.
+    hi = (f >= f_max) & (f < 2 * f_max)
+    d = float(np.median(Zn[hi].real)) if hi.any() else 0.0
     s = 2j * np.pi * f[sel]
-    A = np.stack([s / (s * s + (wn / qn) * s + wn * wn) for wn, qn in zip(w, Q)] + [np.ones_like(s)], axis=1)
+    A = np.stack([s / (s * s + (wn / qn) * s + wn * wn) for wn, qn in zip(w, Q)], axis=1)
     AA = np.concatenate([A.real, A.imag])
-    bb = np.concatenate([Zn[sel].real, Zn[sel].imag])
+    bb = np.concatenate([Zn[sel].real - d, Zn[sel].imag])
     sol, *_ = np.linalg.lstsq(AA, bb, rcond=None)
-    C, d = np.maximum(sol[:-1], 0.0), max(float(sol[-1]), 0.0)
+    C = np.maximum(sol, 0.0)
     s_all = 2j * np.pi * f
     fit = sum(c * s_all / (s_all * s_all + (wn / qn) * s_all + wn * wn) for c, wn, qn in zip(C, w, Q)) + d
     return w, Q, C, d, fit
@@ -230,7 +237,17 @@ def biquads(w, Q, C, sr):
     return C * K / a0, -C * K / a0, (2 * w * w - 2 * K * K) / a0, (K * K - B * K + w * w) / a0
 
 
-def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None):
+def opening(y, lay):
+    """The reed channel's opening for a displacement 1 + x = y: a hard corner at the lay
+    (max(y, 0)) when lay = 0, else the reed curling onto the curved lay, a softplus of width
+    `lay` (the channel closes progressively over the last `lay` of the travel)."""
+    if lay <= 0.0:
+        return y if y > 0.0 else 0.0
+    z = y / lay
+    return lay * (z + math.log1p(math.exp(-z))) if z > 0 else lay * math.log1p(math.exp(z))
+
+
+def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None, lay=0.0):
     """The reed on the modal bore for n samples at rate sr. gamma, zeta: arrays (n) or
     scalars; noise: an array (n) of relative flow noise (u -> u (1 + noise)); tongue: an array
     (n) in [0, 1], the share of the reed's opening the tongue leaves (0: closed); detune: an
@@ -267,7 +284,7 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
             x = -1.0
             x1 = -1.0                                  # it stops on the lay
         W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2))
-        A = zeta[i] * max(1.0 + x, 0.0) * tongue[i] * (1.0 + noise[i])
+        A = zeta[i] * opening(1.0 + x, lay) * tongue[i] * (1.0 + noise[i])
         if A <= 0.0:
             u = 0.0
         else:
@@ -310,6 +327,7 @@ class Voice:
         n_open = h.note_holes(self.f, self.register)
         Zin, Zt, sh = h.walk(fg, n_open, self.register)
         self.w, self.Q, self.C, self.d, _ = modes(fg, Zin / h.Zc_in, g["f_modes"])
+        self.w_raw = self.w.copy()
         fr = np.arange(NFIR // 2 + 1) * SR / NFIR
         fr[0] = 1.0
         Zr, Ztr, shr = h.walk(fr, n_open, self.register)
@@ -321,7 +339,21 @@ class Voice:
         self.ir = ir / np.max(np.abs(ir))
         self.H = H
         # the mode nearest the note (its register's): what the tuning scales against
-        self.f_mode = float(self.w[np.argmin(np.abs(self.w / (2 * np.pi) - self.f))] / (2 * np.pi))
+        self.i_note = int(np.argmin(np.abs(self.w / (2 * np.pi) - self.f)))
+        self.f_mode = float(self.w[self.i_note] / (2 * np.pi))
+
+    def voiced(self, h):
+        """The modes with their deviation from the note's harmonic series cut to (1 - h): a
+        stand-in for the maker's voicing (neck taper, hole placement, the reed's volume) that
+        this body's plain geometry does not have (MODELLING M22: the obligation is to replace it
+        by a measured bore). Modes under the note (the register's first) keep their place."""
+        w = self.w.copy()
+        w0 = w[self.i_note]
+        for j in range(self.i_note + 1, len(w)):
+            tgt = w0 * round(w[j] / w0 * 2) / 2 if self.register > 1 else w0 * round(w[j] / w0)
+            if w[j] / (2 * np.pi) < 2500.0:
+                w[j] = w[j] + h * (tgt - w[j])
+        return w
 
 
 def pink(n, seed, hi=20.0, sr=SR):
@@ -347,18 +379,37 @@ def band_noise(n, seed, lo, hi, sr):
 
 
 BASE = dict(
-    gamma={"pp": 0.36, "p": 0.40, "mf": 0.45, "f": 0.50, "ff": 0.56},
-    zeta=0.45, wr_hz=2000.0, qr=0.6,
+    # mouth pressure per dynamic, inside the window where the note sounds its fundamental (the
+    # onset is subcritical: under ~0.47 the reed does not speak, over ~0.6 the octave wins)
+    gamma={"pp": 0.49, "p": 0.505, "mf": 0.52, "f": 0.545, "ff": 0.57},
+    zeta=0.4, wr_hz=2000.0, qr=0.6, voicing=0.7, seed_noise=1e-3, lay=0.0,
     attack="ramp", t_attack=0.03, release="ramp", t_release=0.05,
     noise=0.0, noise_band=(300.0, 9000.0),
-    fluct_gamma=0.0, fluct_zeta=0.0, fluct_cents=0.0, fluct_hi=20.0,
+    fluct_gamma=0.0, fluct_zeta=0.0, fluct_cents=0.0, fluct_hi=20.0, flutter_cents=0.0,
     vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0,
-    tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0,
+    tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
+    gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
+    tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, eq=False,
     radiate=True,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
-VERSIONS = {"v1": {}}
-LATEST = "v1"
+VERSIONS = {
+    "v1": {},
+    # v2: turbulence in the reed channel, riding the flow (so locked to the period)
+    "v2": dict(noise=0.02, noise_band=(500.0, 10000.0)),
+    # v3: the player's breath, lip and jaw wander (1/f-like), and the level following the
+    # breath (the lip's closing pressure: the physics alone holds the level within 2 dB)
+    "v3": dict(fluct_gamma=0.012, fluct_zeta=0.02, fluct_cents=1.2, flutter_cents=0.25, fluct_hi=12.0,
+               gain_follow=1.0),
+    # v4: a tongued attack (the pressure builds behind the tongue, a little air leaks, the
+    # tongue lets go, the pitch settles) and a breath that tapers at the release
+    "v4": dict(attack="tongue", t_attack=0.025, tongue_ms=30.0, tongue_leak=0.03, overshoot=0.08,
+               glide_cents=-10.0, glide_ms=25.0, release="taper", t_release=0.18),
+    # v5: the measured colour: the dynamic's tilt, the colour following the breath within the
+    # note, and the radiation's level per band calibrated on the references' envelope
+    "v5": dict(tilt={"pp": -3.5, "p": -2.5, "mf": -1.2, "f": 0.0, "ff": 0.6}, tilt_law=8.0, eq=True),
+}
+LATEST = "v5"
 
 
 def params(version):
@@ -381,7 +432,11 @@ def controls(n, sr, dur, dyn, p, seed):
         env = np.clip((t - t_on) / p["t_attack"], 0, 1)
     else:  # "tongue": the pressure builds behind the tongue, then the tongue lets the reed go
         env = np.clip((t - t_on) / p["t_attack"], 0, 1) * (1 + p["overshoot"] * np.exp(-np.maximum(t - t_on - p["tongue_ms"] / 1000, 0) / 0.04))
-    rel = np.clip(1 - (t - t_off) / p["t_release"], 0, 1)
+    if p["release"] == "taper":     # the breath eased off: a raised-cosine fall
+        u = np.clip((t - t_off) / p["t_release"], 0, 1)
+        rel = 0.5 + 0.5 * np.cos(np.pi * u)
+    else:
+        rel = np.clip(1 - (t - t_off) / p["t_release"], 0, 1)
     gamma = g0 * env * rel
     zeta = np.full(n, p["zeta"])
     rng = seed
@@ -392,13 +447,16 @@ def controls(n, sr, dur, dyn, p, seed):
     cents = np.zeros(n)
     if p["fluct_cents"]:
         cents += p["fluct_cents"] * pink(n, rng + 3, p["fluct_hi"], sr)
+    if p["flutter_cents"]:
+        cents += p["flutter_cents"] * band_noise(n, rng + 5, 8.0, 25.0, sr)
     if p["vib_cents"]:
         vib = np.sin(2 * np.pi * p["vib_rate"] * np.maximum(t - t_on - 0.25, 0)) * np.clip((t - t_on - 0.25) / 0.4, 0, 1)
         cents += p["vib_cents"] * vib
         zeta = zeta * (1 + p["vib_zeta"] * vib)
     if p["glide_cents"]:
-        cents += p["glide_cents"] * np.exp(-np.maximum(t - t_on, 0) / 0.03) * (t >= t_on)
-    noise = p["noise"] * band_noise(n, rng + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
+        t0 = t_on + p["tongue_ms"] / 1000
+        cents += p["glide_cents"] * np.exp(-np.maximum(t - t0, 0) / (p["glide_ms"] / 1000))
+    noise = max(p["noise"], p["seed_noise"]) * band_noise(n, rng + 4, p["noise_band"][0], p["noise_band"][1], sr)
     tongue = None
     if p["attack"] == "tongue" and p["tongue_ms"]:
         tr = t_on + p["tongue_ms"] / 1000
@@ -419,21 +477,64 @@ def voice(midi, inst):
     return _VOICES[k]
 
 
+EQ_FILE = Path(__file__).resolve().parent / "modal_sax_eq.json"
+
+
+def tilt_filter(v, s_db_oct, eq=None):
+    """The radiation FIR with a tilt of s dB an octave above the note (re the note's
+    fundamental) and, if given, the calibration curve eq = (fc, dB) by partial frequency."""
+    fr = np.arange(NFIR // 2 + 1) * SR / NFIR
+    g = s_db_oct * np.log2(np.maximum(fr, v.f) / v.f)
+    if eq is not None:
+        g = g + np.interp(np.log2(np.maximum(fr, 20.0)), np.log2(eq[0]), eq[1])
+    H = v.H * 10 ** (g / 20)
+    ir = np.fft.irfft(H, NFIR)
+    tail = NFIR // 4
+    ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
+    return ir / np.max(np.abs(np.fft.irfft(v.H, NFIR)))
+
+
+def load_eq(inst):
+    if not EQ_FILE.exists():
+        return None
+    d = json.loads(EQ_FILE.read_text(encoding="utf-8")).get(inst)
+    return None if not d else (np.array(d["fc"], float), np.array(d["db"], float))
+
+
 def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
-    """One render at SR (not tuned): the loop at OS x SR, decimated, radiated."""
+    """One render at SR (not tuned): the loop at OS x SR, decimated, radiated; with v3 on, the
+    level follows the breath; with v5, the colour follows the dynamic and the breath."""
     from scipy import signal
     v = voice(midi, inst)
     sr2 = SR * OS
     n = int((PRE + dur + 0.4) * sr2)
     gamma, zeta, noise, tongue, detune = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
-    P, U, X = loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
-                   noise=noise, tongue=tongue, detune=detune)
+    P, U, X = loop(n, sr2, v.voiced(p["voicing"]) * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
+                   noise=noise, tongue=tongue, detune=detune, lay=p["lay"])
     pm = signal.resample_poly(P, 1, OS)
+    info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
     if not p["radiate"]:
-        return pm, {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
-    y = signal.fftconvolve(pm, v.ir)[:len(pm)]
-    return y, {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
+        return pm, info
+    g0 = p["gamma"][dyn] * gamma_scale
+    gs = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), gamma)[::OS][:len(pm)]
+    r = gs / g0 - 1.0                             # the breath re its held value
+    eq = load_eq(inst) if p["eq"] else None
+    s0 = p["tilt"][dyn]
+    if p["tilt_law"]:
+        D = 3.0
+        ylo = signal.fftconvolve(pm, tilt_filter(v, s0 - D, eq))[:len(pm)]
+        yhi = signal.fftconvolve(pm, tilt_filter(v, s0 + D, eq))[:len(pm)]
+        w = np.clip(p["tilt_law"] * r / D, -1.0, 1.0)
+        y = 0.5 * (ylo + yhi) + 0.5 * w * (yhi - ylo)
+    elif s0 or eq is not None:
+        y = signal.fftconvolve(pm, tilt_filter(v, s0, eq))[:len(pm)]
+    else:
+        y = signal.fftconvolve(pm, v.ir)[:len(pm)]
+    if p["gain_follow"]:
+        y = y * np.maximum(1.0 + r, 0.0) ** p["gain_follow"]
+    y = y * 10 ** (p["level_db"][dyn] / 20)
+    return y, info
 
 
 def _seed(midi, dyn):
@@ -445,7 +546,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     on 0.8 s renders (the steady pitch does not depend on the note's length): the modes scaled
     by the measured ratio until within 0.5 cent (four corrections at most); if the note sounds
     on another mode (its fundamental under -30 dB of the energy, or not periodic), the mouth
-    pressure is lowered 8 % at a time, four times at most. The full note is then rendered once
+    pressure is moved 3, 6 and 9 % either way until it does. The full note is then rendered once
     with what was found and what is left taken out by a varispeed (`vari_cents`)."""
     import baselines
     version = version or LATEST
@@ -456,7 +557,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     sc, gs, ok = f / v.f_mode, 1.0, False
     h = f1 = c = None
     if tune:
-        for _ in range(5):
+        for gs in (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09):
             def run(q, gs=gs):
                 return synth(midi, dyn, 0.8, p, q, inst, seed, gs)[0]
             y, sc2, vc = baselines._tuned(run, f, sc, lambda q, r: q / r, True)
@@ -465,7 +566,8 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
             if ok:
                 sc = sc2
                 break
-            gs *= 0.92
+        if not ok:
+            gs = 1.0
     y, inf = synth(midi, dyn, dur, p, sc, inst, seed, gs)
     vc = 0.0
     if tune:

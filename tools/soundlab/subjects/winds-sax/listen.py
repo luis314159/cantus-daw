@@ -1,0 +1,108 @@
+"""The owner's listening folder for the deep analysis: matched pairs of one note, the
+recording, STK's baseline and the modal model (and, beside them, every step of the model), at
+-23 LUFS, with a Spanish LEEME.md. Never in the repository; never in cantus-work/listen.
+
+    python -I listen.py <out dir> [--model modal:v5] [--steps v1,v2,v3,v4,v5]
+
+Each pair is one reference take (anechoic Iowa or a close studio take, the rooms named in
+LEEME) and the models rendered at the same note, dynamic and held length (the recording's from
+onset to the start of its release). Every clip is matched to -23 LUFS integrated (BS.1770, the
+lab's meter) and written as 24-bit WAV; a clip whose sample peak would pass -1 dBFS is turned
+down and said so in `pairs.json`.
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1]))
+
+import deep  # noqa: E402
+from soundlab import audio, loudness  # noqa: E402
+
+SR = 48000
+TARGET = -23.0
+# (folder, group, midi, dyn, set, art): notes chosen where the reference is cleanest
+PAIRS = [
+    ("01-alto-LaB4-ff", "alto", 68, "ff", "iowa-alto-1997", "nonvib"),
+    ("02-alto-DoS4-mf", "alto", 61, "mf", "tinysol-alto", "nonvib"),
+    ("03-alto-DoS4-pp", "alto", 61, "pp", "tinysol-alto", "nonvib"),
+    ("04-alto-LaB3-ff", "alto", 56, "ff", "iowa-alto-1997", "nonvib"),
+    ("05-tenor-RE3-f", "tenor", 50, "f", "vcsl-tenor-brett", "nonvib"),
+    ("06-tenor-SOL3-mf", "tenor", 55, "mf", "vcsl-tenor-brett", "nonvib"),
+]
+
+
+def match(y, target=TARGET):
+    y = np.asarray(y, float)
+    L = loudness.lufs(y, SR)
+    g = 10 ** ((target - L) / 20)
+    z = y * g
+    pk = float(np.max(np.abs(z)))
+    note = None
+    if pk > 10 ** (-1 / 20):
+        z *= 10 ** (-1 / 20) / pk
+        note = f"bajado {20 * np.log10(pk) + 1:.1f} dB para no pasar -1 dBFS"
+    return z, round(float(loudness.lufs(z, SR)), 2), note
+
+
+def find_ref(group, midi, dyn, s, art):
+    for r in deep.catalogue():
+        if r["inst"] == s and r["note"] == midi and r["dyn"] == dyn and r["art"] == art:
+            return r
+    return None
+
+
+def build(out, model="modal", steps=()):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    made = []
+    for folder, group, midi, dyn, s, art in PAIRS:
+        r = find_ref(group, midi, dyn, s, art)
+        if not r:
+            print("  no reference for", folder)
+            continue
+        x, _ = audio.read(deep.ref_root() / r["path"], SR, channels=1)
+        x = x[:, 0]
+        t_on, t_end, *_ = deep.windows(x / np.max(np.abs(x)), SR)
+        x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
+        held = max(1.0, t_end - t_on - 0.15)
+        d = out / folder
+        d.mkdir(exist_ok=True)
+        clips = {"real": x}
+        clips["stk"] = deep.renderer("stk")(midi, dyn, held)[0]
+        clips["modelo"] = deep.renderer(model)(midi, dyn, held, inst=group)[0] if model.startswith("modal") else None
+        for st in steps:
+            clips[f"paso-{st}"] = deep.renderer(f"modal:{st}")(midi, dyn, held, inst=group)[0]
+        info = {"folder": folder, "reference": r["path"], "credit": r.get("credit"), "licence": r.get("licence"),
+                "note": midi, "dyn": dyn, "held_s": round(held, 2), "clips": {}}
+        for name, y in clips.items():
+            if y is None:
+                continue
+            z, L, note = match(y)
+            sub = "" if not name.startswith("paso") else "pasos/"
+            p = d / f"{sub}{name}.wav"
+            p.parent.mkdir(exist_ok=True)
+            audio.write(p, z[:, None], SR)
+            info["clips"][name] = {"file": f"{sub}{name}.wav", "lufs": L, "note": note, "s": round(len(z) / SR, 2)}
+        made.append(info)
+        print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()})
+    (out / "pairs.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+    return made
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    model = argv[argv.index("--model") + 1] if "--model" in argv else "modal"
+    steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
+    build(argv[0], model, steps)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

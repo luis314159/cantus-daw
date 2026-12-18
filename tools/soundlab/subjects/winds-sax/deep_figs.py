@@ -139,7 +139,112 @@ def table(out):
 
 def main(cmd, out):
     if cmd == "table":
-        return table(out)
+        table(out)
+        return table2(out)
     import deep_plots
     deep_plots.all_figures(out)
-    return table(out)
+    table(out)
+    return table2(out)
+
+
+DCLASS = {"pp": "soft", "p": "soft", "mf": "mid", "f": "loud", "ff": "loud"}
+
+
+def paired(rows, model):
+    """The matched comparison (the ranking the analysis reports). For every feature:
+    - the **null**: |difference| between two reference takes of *different sets* (horns,
+      players, rooms) at the same note and dynamic class (soft pp/p, mid mf, loud f/ff);
+    - the **model**: model - reference at the same note and class, for every reference take;
+    - `ratio` = median |model - ref| / median |ref - ref|: over 1, the model is further from a
+      real horn than two real horns are from each other; `consistency` the share of pairs whose
+      difference has the median's sign (1: always the same way).
+    Plus the dynamic law across a ladder: log2(centroid loud / soft) and slope loud - soft per
+    (set, note) with both classes, against the model's."""
+    by = defaultdict(list)
+    for r, m in rows:
+        by[(r["group"], r["midi"], DCLASS.get(r["dyn"], "mid"))].append((r, m))
+    out = []
+    for key, label, unit, reader, room in FEATURES:
+        rr, mr = [], []
+        for k, items in by.items():
+            refs = [(r, reader(m)) for r, m in items if r["set"] in REF_SETS]
+            if key in ("rise", "build", "air", "glide"):
+                refs = [(r, v) for r, v in refs if attack_usable(r, None)]
+            refs = [(r, v) for r, v in refs if np.isfinite(v)]
+            mods = [reader(m) for r, m in items if r["set"] == model]
+            mods = [v for v in mods if np.isfinite(v)]
+            for i in range(len(refs)):
+                for j in range(i + 1, len(refs)):
+                    if refs[i][0]["set"] != refs[j][0]["set"]:
+                        rr.append(abs(refs[i][1] - refs[j][1]))
+            for v in mods:
+                for r, w in refs:
+                    mr.append(v - w)
+        if len(rr) < 3 or len(mr) < 3:
+            continue
+        mr = np.array(mr)
+        med = float(np.median(mr))
+        out.append({"key": key, "label": label, "unit": unit, "null": float(np.median(rr)),
+                    "diff": med, "absdiff": float(np.median(np.abs(mr))),
+                    "ratio": float(np.median(np.abs(mr)) / max(np.median(rr), 1e-9)),
+                    "consistency": float(np.mean(np.sign(mr) == np.sign(med))) if med != 0 else 0.5,
+                    "pairs": int(len(mr)), "null_pairs": int(len(rr)), "room_sensitive": room})
+    out += dynamic_law(rows, model)
+    out.sort(key=lambda d: -d["ratio"])
+    return out
+
+
+def dynamic_law(rows, model):
+    """log2(centroid loud / soft) and harmonic slope loud - soft, per (set, note)."""
+    def ladder(sel):
+        acc = defaultdict(dict)
+        for r, m in rows:
+            if sel(r):
+                c = DCLASS.get(r["dyn"])
+                acc[(r["set"], r["group"], r["midi"])].setdefault(c, []).append(m)
+        res = {}
+        for k, d in acc.items():
+            if "soft" in d and "loud" in d:
+                cs = nmed([get(m, ["bright", "centroid"]) for m in d["soft"]])
+                cl = nmed([get(m, ["bright", "centroid"]) for m in d["loud"]])
+                ss = nmed([get(m, ["bright", "slope"]) for m in d["soft"]])
+                sl = nmed([get(m, ["bright", "slope"]) for m in d["loud"]])
+                res[k] = (np.log2(cl / cs) if cs > 0 and cl > 0 else np.nan, sl - ss)
+        return res
+    refs = ladder(lambda r: r["set"] in REF_SETS)
+    mods = ladder(lambda r: r["set"] == model)
+    out = []
+    for i, (key, label, unit) in enumerate((("law_centroid", "brightening soft to loud", "octaves of centroid"),
+                                            ("law_slope", "slope change soft to loud", "dB/oct"))):
+        rv = [v[i] for v in refs.values() if np.isfinite(v[i])]
+        mv = [v[i] for v in mods.values() if np.isfinite(v[i])]
+        if len(rv) < 3 or not mv:
+            continue
+        rr = [abs(a - b) for j, a in enumerate(rv) for b in rv[j + 1:]]
+        mr = np.array([a - b for a in mv for b in rv])
+        med = float(np.median(mr))
+        out.append({"key": key, "label": label, "unit": unit, "null": float(np.median(rr)), "diff": med,
+                    "absdiff": float(np.median(np.abs(mr))), "ratio": float(np.median(np.abs(mr)) / max(np.median(rr), 1e-9)),
+                    "consistency": float(np.mean(np.sign(mr) == np.sign(med))), "pairs": int(len(mr)),
+                    "null_pairs": len(rr), "room_sensitive": False, "ref_median": float(np.median(rv)),
+                    "model_median": float(np.median(mv))})
+    return out
+
+
+def table2(out):
+    rows = deep.load_all(out)
+    models = sorted({r["set"] for r, _ in rows if r["art"] == "model"})
+    allr = {}
+    for model in models:
+        rk = paired(rows, model)
+        allr[model] = rk
+        lines = [f"{model}: matched differences, largest first. ratio = median |model - ref| / median |ref - ref|",
+                 "(two real horns at the same note and dynamic class); cons = share of pairs with the median's sign",
+                 f"{'feature':44s} {'ref-ref':>8s} {'model-ref':>10s} {'ratio':>6s} {'cons':>5s} {'pairs':>6s}"]
+        for d in rk:
+            lines.append(f"{d['label'] + ' (' + d['unit'] + ')':44s} {d['null']:8.3f} {d['diff']:+10.3f} {d['ratio']:6.2f} "
+                         f"{d['consistency']:5.2f} {d['pairs']:6d}{'  room?' if d['room_sensitive'] else ''}")
+        (Path(out) / f"matched-{model.replace(':', '-')}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("\n".join(lines[:16]))
+    (Path(out) / "matched.json").write_text(json.dumps(allr, indent=1), encoding="utf-8")
+    return 0
