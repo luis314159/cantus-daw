@@ -1,6 +1,7 @@
 """The modal saxophone (`subjects/winds-sax/modal_sax.py`): its acoustics on what a body of
 known shape must give, and its renders as the lab requires of a model (MODELLING.md M1, the
 baselines' rules): deterministic, tuned within 3 cents, its fundamental sounding."""
+import os
 import sys
 import unittest
 
@@ -109,6 +110,30 @@ class Renders(unittest.TestCase):
         self.assertLess(am[0], 0.4)
         self.assertTrue(1.5 < np.nanmedian(am[1:8]) < 8.0, am)
         self.assertTrue(np.all(sl[1:8][np.isfinite(sl[1:8])] < 0), sl)
+
+
+class Ladder(unittest.TestCase):
+    # the notes v8's renders cannot play at all, at any breath (the computed bore's second
+    # register on the tenor's B-flat 4 fingering): named, so the list can only shrink
+    CANNOT = {("tenor", 70, "mf"), ("tenor", 70, "pp")}
+
+    @unittest.skipIf(os.environ.get("SOUNDLAB_LIGHT"), "36 renders, ~6 minutes")
+    def test_every_note_of_the_ladder_sounds_its_note(self):
+        # the deep analysis's twelve notes at pp, mf and ff, the latest version: each sounds
+        # its note to the octave-aware check over every second of the held note (v6-v7 played
+        # alto 56 and tenor 50 an octave up through an octave-blind one), and a render's own
+        # verdict never says ok where that check says no
+        from soundlab import octave
+        sys.path.insert(0, str(lab / "subjects" / "winds-sax"))
+        import deep
+        for inst, notes in deep.TARGETS.items():
+            for midi in notes:
+                for dyn in deep.DYNS:
+                    y, info = M.render(midi, dyn, 1.5, inst=inst)
+                    ok, f0, oe = octave.sounds_throughout(y, SR, deep.midi_hz(midi), M.PRE + 1.5)
+                    self.assertFalse(info["ok"] and not ok, (inst, midi, dyn, f0, oe))
+                    if (inst, midi, dyn) not in self.CANNOT:
+                        self.assertTrue(ok, (inst, midi, dyn, f0, oe))
 
 
 if __name__ == "__main__":

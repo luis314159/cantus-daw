@@ -37,8 +37,8 @@ def _peak(fr, S, f, tol):
     return float(S[i0:i1].max()) if i1 > i0 else 0.0
 
 
-def shs_f0(y, sr, lo=50.0, hi=1500.0, kmax=15):
-    fr, S = _spectrum(y, sr)
+def shs_f0(y, sr, lo=50.0, hi=1500.0, kmax=15, t0=0.3, t1=1.3):
+    fr, S = _spectrum(y, sr, t0, t1)
     L = 20 * np.log10(S / (S.max() + 1e-30) + 1e-12)
     L = np.maximum(L + 60.0, 0.0)              # dB above a floor 60 dB under the top
     cands = 2 ** np.arange(np.log2(lo), np.log2(hi), 1 / 96)
@@ -53,8 +53,8 @@ def shs_f0(y, sr, lo=50.0, hi=1500.0, kmax=15):
     return float(fb)
 
 
-def odd_even_db(y, sr, f):
-    fr, S = _spectrum(y, sr)
+def odd_even_db(y, sr, f, t0=0.3, t1=1.3):
+    fr, S = _spectrum(y, sr, t0, t1)
     P = S ** 2
     tol = max(3 * fr[1], 0.02 * f)
     odd = sum(_peak(fr, P, k * f, tol) for k in (1, 3, 5, 7))
@@ -62,9 +62,24 @@ def odd_even_db(y, sr, f):
     return float(10 * np.log10((odd + 1e-30) / (even + 1e-30)))
 
 
-def sounds_at(y, sr, f, cents=50.0, odd_min=-15.0):
-    """(ok, shs f0, odd/even dB)."""
-    f0 = shs_f0(y, sr, lo=f / 2.6, hi=f * 2.6)
-    oe = odd_even_db(y, sr, f)
+def sounds_at(y, sr, f, cents=50.0, odd_min=-15.0, t0=0.3, t1=1.3):
+    """(ok, shs f0, odd/even dB) over [t0, t1) s."""
+    f0 = shs_f0(y, sr, lo=f / 2.6, hi=f * 2.6, t0=t0, t1=t1)
+    oe = odd_even_db(y, sr, f, t0, t1)
     ok = np.isfinite(f0) and abs(1200 * np.log2(f0 / f)) < cents and oe > odd_min
     return bool(ok), f0, oe
+
+
+def sounds_throughout(y, sr, f, held, start=0.3, win=1.0):
+    """sounds_at on every 1 s window of the held note (from `start` to `held` s, the last
+    window ending there): a reed can flip register a second into the note. Returns (ok, the
+    worst window's shs f0, its odd/even dB)."""
+    t0s = list(np.arange(start, max(held - win, start) + 1e-9, win))
+    if held - win > start and t0s[-1] < held - win - 1e-6:
+        t0s.append(held - win)
+    worst = None
+    for t0 in t0s:
+        r = sounds_at(y, sr, f, t0=t0, t1=t0 + win)
+        if worst is None or (not r[0] and worst[0]) or (r[0] == worst[0] and r[2] < worst[2]):
+            worst = r
+    return worst

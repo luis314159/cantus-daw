@@ -403,7 +403,7 @@ BASE = dict(
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
-    radiate=True, octave_check=False,
+    radiate=True, octave_check=False, tail_s=0.4,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -439,8 +439,17 @@ VERSIONS = {
     # ff/mf and tenor 50 ff played the octave (odd partials -21 to -29 dB re even), and tenor 70
     # mf/pp no note at all; the tables had measured them as the note (analysis 7.1)
     "v8": dict(octave_check=True),
+    # v9: the radiation's calibration redone in the ear's domain (`deep.py calibrate-ex --from
+    # modal:v8 --to v9`, TinySOL/Weresax/VCSL/SaxTimbre only, modal_sax_eq-v9.json): at equal
+    # loudness v8 read 1.5-4 dB short at 315-630 Hz, 4-7 dB loud near 800 Hz and 1.3 kHz and
+    # 4-10 dB loud at 5-6 kHz against every set, held-out ones included (analysis 7.3)
+    "v9": dict(eq="v9"),
+    # v10: the release's raised cosine kept to -20 dB (its first 20 dB matched) and carried on
+    # at its own slope there to -70 dB: it dived from -35 dB to nothing in ~20 ms where every
+    # real take falls smoothly past -60 dB (analysis 7.4)
+    "v10": dict(release="taper_tail", tail_s=0.6),
 }
-LATEST = "v8"
+LATEST = "v10"
 
 
 def params(version):
@@ -480,10 +489,27 @@ def controls(n, sr, dur, dyn, p, seed):
     env = np.clip((t - t_on) / p["t_attack"], 0, 1)
     if p["attack"] == "tongue":   # the pressure builds behind the tongue, overshoots, settles
         env = env * (1 + p["overshoot"] * np.exp(-np.maximum(t - t_rel, 0) / 0.04))
-    if p["release"] == "taper":   # the breath eased off: a raised-cosine fall
-        u = np.clip((t - t_off) / p["t_release"], 0, 1)
-        fade = 0.5 + 0.5 * np.cos(np.pi * u)
-        stop = np.clip(1 - (t - t_off - p["t_release"] - 0.02) / 0.02, 0, 1)
+    if p["release"] in ("taper", "taper_tail"):
+        if p["release"] == "taper":   # the breath eased off: a raised-cosine fall
+            u = np.clip((t - t_off) / p["t_release"], 0, 1)
+            fade = 0.5 + 0.5 * np.cos(np.pi * u)
+            t_stop = t_off + p["t_release"]
+        else:                         # v10: the cosine to -20 dB, then on at its own slope to -70
+            # the raised cosine dives from -35 dB to nothing in ~20 ms (the last of its 350 ms):
+            # the render's level fell from -35 to -130 dB within 0.1 s where every real take
+            # falls smoothly past -60 dB (Iowa's anechoic ones from -20 to -60 in 150-200 ms).
+            # Its first 20 dB already matched (decay ratio 1.05), so it is kept there and
+            # carried on in a straight line in dB at the slope it had at -20 dB (234 dB/s for
+            # 0.35 s), and the reed is let go at -70 dB
+            T = p["t_release"]
+            uk = math.acos(2 * 0.1 - 1) / math.pi                  # where the cosine is 0.1
+            slope = 20 / math.log(10) * (0.5 * math.pi * math.sin(math.pi * uk) / T) / 0.1   # dB/s
+            tk = t_off + uk * T
+            u = np.clip((t - t_off) / T, 0, 1)
+            fade = np.where(t < tk, 0.5 + 0.5 * np.cos(np.pi * u), 0.1 * 10 ** (-slope * np.maximum(t - tk, 0) / 20))
+            t_stop = tk + 50.0 / slope
+            fade = np.where(t < t_stop, fade, 0.0)
+        stop = np.clip(1 - (t - t_stop - 0.02) / 0.02, 0, 1)
         gamma = g0 * env * stop
         # the breath the listener hears rises over the tongue's release (t_attack after it)
         rise = np.clip((t - t_rel) / max(p["t_attack"], 1e-3), 0, 1)
@@ -572,10 +598,18 @@ def tilt_bands(v, s_db_oct, eq=None):
     return out
 
 
-def load_eq(inst):
-    if not EQ_FILE.exists():
+def eq_file(which=True):
+    """The calibration curve's file: v6's `modal_sax_eq.json` (eq=True), or a later
+    calibration's own file (eq="v9" -> modal_sax_eq-v9.json), so a recalibration never changes
+    an earlier version's render."""
+    return EQ_FILE if which is True else EQ_FILE.with_name(f"modal_sax_eq-{which}.json")
+
+
+def load_eq(inst, which=True):
+    f = eq_file(which)
+    if not f.exists():
         return None
-    d = json.loads(EQ_FILE.read_text(encoding="utf-8")).get(inst)
+    d = json.loads(f.read_text(encoding="utf-8")).get(inst)
     return None if not d else (np.array(d["fc"], float), np.array(d["db"], float))
 
 
@@ -585,7 +619,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     from scipy import signal
     v = voice(midi, inst)
     sr2 = SR * OS
-    n = int((PRE + dur + 0.4) * sr2)
+    n = int((PRE + dur + p["tail_s"]) * sr2)
     gamma, zeta, noise, tongue, detune, breath = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     P, U, X = loop(n, sr2, v.voiced(p["voicing"]) * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
@@ -600,7 +634,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         rl = signal.sosfiltfilt(signal.butter(2, p["law_hi"], fs=sr2, output="sos"), breath)[::OS][:len(pm)] - 1.0
     else:
         rl = r
-    eq = load_eq(inst) if p["eq"] else None
+    eq = load_eq(inst, p["eq"]) if p["eq"] else None
     s0 = p["tilt"][dyn]
     if p["tilt_law"] or (p["vib_tilt"] and p["vib_cents"]):
         # a tilt that moves in time, ds (dB an octave): the note split into octave bands above
@@ -643,10 +677,12 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     pressure is moved 3, 6 and 9 % either way until it does. The full note is then rendered once
     with what was found and what is left taken out by a varispeed (`vari_cents`).
 
-    From v8 a render passes only if it sounds its note to the ear too (`octave.sounds_at`:
-    subharmonic summation within 50 cents, odd partials over -15 dB re even): the period
-    check above is octave-blind, and v6-v7 played alto A-flat 3 and tenor D3 in the second
-    register through it (`info["sounds_at_note"]` reports it for every version)."""
+    From v8 a render passes only if it sounds its note to the ear too, on the tuning render
+    and on every second of the full one (`octave.sounds_throughout`: subharmonic summation
+    within 50 cents, odd partials over -15 dB re even); if the full render fails, the next
+    breath scale is tried. The period check above is octave-blind, and v6-v7 played alto
+    A-flat 3 and tenor D3 in the second register through it (`info["sounds_at_note"]` reports
+    it for every version). Earlier versions keep their old choice, to the bit."""
     import baselines
     version = version or LATEST
     p = params(version)
@@ -657,31 +693,52 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     v = voice(midi, inst)
     sc, gs, ok = f / v.f_mode, 1.0, False
     h = f1 = c = None
-    if tune:
-        for gs in GAMMA_TRIES:
+    first = None
+    vc = 0.0
+    y = None
+    for gs in (GAMMA_TRIES if tune else (1.0,)):
+        if tune:
             def run(q, gs=gs):
                 return synth(midi, dyn, 0.8, p, q, inst, seed, gs)[0]
-            y, sc2, vc = baselines._tuned(run, f, sc, lambda q, r: q / r, True)
+            yt, sc2, _ = baselines._tuned(run, f, sc, lambda q, r: q / r, True)
+            c, h, f1 = baselines.judge_note(yt, f)
+            if not (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0):
+                continue
+            if p["octave_check"] and not octave.sounds_at(yt, SR, f)[0]:
+                continue
+            sc_try = sc2
+        else:
+            sc_try = sc
+        y, inf = synth(midi, dyn, dur, p, sc_try, inst, seed, gs)
+        vc = 0.0
+        if tune:
+            fm = baselines.pitch_of(y, f)
+            if fm:
+                vc = 1200 * np.log2(fm / f)
+                if abs(vc) >= 0.5:
+                    y = baselines.varispeed(y, 2 ** (vc / 1200))
             c, h, f1 = baselines.judge_note(y, f)
-            ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
-            if ok and p["octave_check"]:
-                ok = octave.sounds_at(y, SR, f)[0]
-            if ok:
-                sc = sc2
-                break
-        if not ok:
-            gs = 1.0
-    y, inf = synth(midi, dyn, dur, p, sc, inst, seed, gs)
-    vc = 0.0
-    if tune:
-        fm = baselines.pitch_of(y, f)
-        if fm:
-            vc = 1200 * np.log2(fm / f)
-            if abs(vc) >= 0.5:
-                y = baselines.varispeed(y, 2 ** (vc / 1200))
+        ok = (not tune) or (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0)
+        # the whole held note, not only its first second: a reed can flip register later
+        # (v8's first pass: alto 56 ff and tenor 50 ff passed at 0.8 s and flipped by 1.5 s)
+        if ok and p["octave_check"]:
+            ok = octave.sounds_throughout(y, SR, f, PRE + dur)[0]
+        if first is None:
+            first = (y, inf, sc_try, gs, vc, c, h, f1)
+        if ok or not p["octave_check"]:
+            sc = sc_try
+            break
+    else:
+        # nothing passed: the first full render, and `ok` False says so
+        if first:
+            y, inf, sc, gs, vc, c, h, f1 = first
+        ok = False
+    if y is None:                     # no try passed even the short check: render as asked
+        gs = 1.0
+        y, inf = synth(midi, dyn, dur, p, sc, inst, seed, gs)
         c, h, f1 = baselines.judge_note(y, f)
-        ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
-    sounds, f_shs, oe = octave.sounds_at(y, SR, f)
+        ok = False
+    sounds, f_shs, oe = octave.sounds_throughout(y, SR, f, PRE + dur)
     if p["octave_check"]:
         ok = ok and sounds
     return y, {"version": version, "scale": sc, "vari_cents": vc if abs(vc) >= 0.5 else 0.0,

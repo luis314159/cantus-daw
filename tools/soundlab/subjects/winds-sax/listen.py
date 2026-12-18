@@ -2,7 +2,14 @@
 recording, STK's baseline and the modal model (and, beside them, every step of the model), at
 -23 LUFS, with a Spanish LEEME.md. Never in the repository; never in cantus-work/listen.
 
-    python -I listen.py <out dir> [--model modal:v5] [--steps v1,v2,v3,v4,v5]
+    python -I listen.py <out dir> [--model modal:v9] [--previous v7] [--steps v8,v9]
+
+Round 2 (`docs/winds/analysis.md` 7): each folder holds `real`, `stk`, `anterior` (the
+model the owner judged last, `--previous`) and `modelo` (the newest), and `pasos/paso-vN` for
+this round's steps only (the earlier ones are in the first round's folder: the chat's zip has
+to stay under 30 MB). `datos.js` gives the page (`escuchar.html`) the clips, their lengths and
+the steps with their Spanish descriptions (`STEP_DESC`), so nothing about them is hard-coded
+there.
 
 Each pair is one reference take (anechoic Iowa or a close studio take, the rooms named in
 LEEME) and the models rendered at the same note, dynamic and held length (the recording's from
@@ -58,7 +65,15 @@ def find_ref(group, midi, dyn, s, art):
     return None
 
 
-def build(out, model="modal", steps=()):
+# what each step adds, for the owner (Spanish): one measured difference each
+STEP_DESC = {
+    "v7": "El modelo de la vuelta anterior (el que escuchaste).",
+    "v8": "Afinación que oye la octava: el modelo ya no puede tocar una nota una octava arriba "
+          "(en v6-v7 La♭3 y el Re3 del tenor sonaban en el segundo registro).",
+}
+
+
+def build(out, model="modal", steps=(), previous=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     made = []
@@ -76,12 +91,21 @@ def build(out, model="modal", steps=()):
         d.mkdir(exist_ok=True)
         clips = {"real": x}
         clips["stk"] = deep.renderer("stk")(midi, dyn, held)[0]
-        mv = model + ("+vib" if art == "vib" else "")
-        clips["modelo"] = deep.renderer(mv)(midi, dyn, held, inst=group)[0] if model.startswith("modal") else None
+        vb = "+vib" if art == "vib" else ""
+        if previous:
+            clips["anterior"] = deep.renderer(f"modal:{previous}{vb}")(midi, dyn, held, inst=group)[0]
+        clips["modelo"] = deep.renderer(model + vb)(midi, dyn, held, inst=group)[0] if model.startswith("modal") else None
         for st in (steps if art != "vib" else ()):
             clips[f"paso-{st}"] = deep.renderer(f"modal:{st}")(midi, dyn, held, inst=group)[0]
         info = {"folder": folder, "reference": r["path"], "credit": r.get("credit"), "licence": r.get("licence"),
                 "note": midi, "dyn": dyn, "held_s": round(held, 2), "clips": {}}
+        from soundlab import octave
+        for name, y in clips.items():          # every clip sounds its note (analysis 7.1)
+            if y is not None and name != "real" and name != "stk":
+                ok, f0, oe = octave.sounds_throughout(np.asarray(y, float), SR, deep.midi_hz(midi), held)
+                if not ok:
+                    print(f"  WARNING {folder} {name}: shs {f0:.1f} Hz, odd/even {oe:+.1f} dB")
+                info.setdefault("octave", {})[name] = {"sounds": ok, "shs_f0": round(f0, 2), "odd_even_db": round(oe, 2)}
         for name, y in clips.items():
             if y is None:
                 continue
@@ -94,6 +118,14 @@ def build(out, model="modal", steps=()):
         made.append(info)
         print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()})
     (out / "pairs.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+    latest = model.split(":", 1)[1] if ":" in model else "modelo"
+    data = {"latest": latest, "previous": previous or "",
+            "steps": [{"key": f"paso-{st}", "version": st, "label": f"Paso {st}", "desc": STEP_DESC.get(st, "")}
+                      for st in steps],
+            "folders": {m["folder"]: {"dur": max(c["s"] for c in m["clips"].values()), "held": m["held_s"],
+                                      "clips": {k: {"file": c["file"]} for k, c in m["clips"].items()}} for m in made}}
+    (out / "datos.js").write_text("// written by listen.py: the clips and the steps\nwindow.ESCUCHA_DATA = "
+                                  + json.dumps(data, indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
     return made
 
 
@@ -103,7 +135,8 @@ def main(argv):
         return 2
     model = argv[argv.index("--model") + 1] if "--model" in argv else "modal"
     steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
-    build(argv[0], model, steps)
+    previous = argv[argv.index("--previous") + 1] if "--previous" in argv else None
+    build(argv[0], model, steps, previous)
     return 0
 
 

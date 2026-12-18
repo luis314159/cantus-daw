@@ -252,11 +252,13 @@ def envelopes(x, sr, f0, a, b, step_erb=1.5, lo=500.0, hi=10000.0):
         bp = signal.sosfiltfilt(sos, e2 - np.mean(e2))
         cut = int(0.25 * fs2) if len(bp) > 2 * int(0.5 * fs2) else 0   # the filter's edges
         fl.append(20 * np.log10(np.std(bp[cut:len(bp) - cut]) / mu + 1e-9))
-        n = len(env)
-        tt = np.arange(n) / sr
-        w = np.hanning(n)
-        c = np.sum(env * w * np.exp(-2j * np.pi * f0 * tt)) / np.sum(w)
-        mf.append(float(2 * np.abs(c) / mu))
+        # the envelope's power within f0 +-4 % (Welch, 0.25 s Hann segments): a fixed-frequency
+        # DFT over the whole window read a real note 10 cents off, or wandering, as nearly
+        # nothing (the first version; withdrawn in the commit that found it)
+        fq, pw = signal.welch(env - mu, sr, nperseg=min(len(env), int(0.25 * sr)), scaling="spectrum")
+        half = 0.04 * f0 + 2 * (fq[1] - fq[0])           # +-4 %, and the window's main lobe
+        band = np.abs(fq - f0) <= half
+        mf.append(float(np.sqrt(2 * np.sum(pw[band]) / 1.5) / mu) if band.any() else np.nan)
     return {"fc": fcs, "fluct_db": np.array(fl), "m_f0": np.array(mf)}
 
 

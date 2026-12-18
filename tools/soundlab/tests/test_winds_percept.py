@@ -140,6 +140,11 @@ class Envelopes(unittest.TestCase):
         pair = np.sin(2 * np.pi * 2925 * t) + np.sin(2 * np.pi * 3075 * t)
         e = P.envelopes(pair, SR, 150.0, 0.25, 1.75, lo=2950, hi=3100)
         self.assertAlmostEqual(e["m_f0"][0], 2 / 3, delta=0.06)
+        # the same pair 5 Hz wider (a note 57 cents off its nominal f0) reads the same: the first
+        # version, a DFT at exactly f0 over 1.5 s, read it as nearly nothing
+        wide = np.sin(2 * np.pi * 2922.5 * t) + np.sin(2 * np.pi * 3077.5 * t)
+        e = P.envelopes(wide, SR, 150.0, 0.25, 1.75, lo=2950, hi=3100)
+        self.assertAlmostEqual(e["m_f0"][0], 2 / 3, delta=0.06)
         e = P.envelopes(np.sin(2 * np.pi * 3000 * t), SR, 150.0, 0.25, 1.75, lo=2950, hi=3100)
         self.assertLess(e["m_f0"][0], 0.02)
         # a cosine-phase complex (f0 150, partials 10-60) is pulse-like in every filter from

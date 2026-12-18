@@ -6,7 +6,8 @@ the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
     python -I deep.py models <out> [--models stk,cyclone,modal:v3]   # render and measure
     python -I deep.py figures <out>               # the PNGs (deep_figs.py)
     python -I deep.py table <out>                 # the ranked differences as text
-    python -I deep.py calibrate <out> --from modal:v5   # the radiation's calibration (v6)
+    python -I deep.py calibrate <out> --from modal:v5 [--to vN]   # the radiation's calibration, partial levels (v6)
+    python -I deep.py calibrate-ex <out> --from modal:v8 --to v9  # the same in the ear's domain (v9)
     python -I deep.py tilt <out> --from modal:v4        # the per-dynamic tilt and colour law (v5)
     python -I deep.py steps|vibrato <out>               # every model step side by side; the vibrato
     python -I deep.py audit <out>                       # the octave-aware check on every render measured
@@ -334,7 +335,7 @@ def envelope(rows, sel, edges):
 CAL_SETS = tuple(os.environ["WINDS_CAL_SETS"].split(",")) if os.environ.get("WINDS_CAL_SETS") else ALTO + TENOR
 
 
-def calibrate(out, model):
+def calibrate(out, model, to=True):
     """modal_sax_eq.json: per instrument, the references' envelope (mf and loud takes) less the
     model's at the same notes and dynamics, per third of an octave of partial frequency,
     smoothed over three bands, held flat beyond the data, clipped to +-18 dB. It is added to
@@ -343,7 +344,8 @@ def calibrate(out, model):
     rows = load_all(out)
     edges = 2 ** np.arange(np.log2(100), np.log2(12000), 1 / 3)
     fc = np.sqrt(edges[:-1] * edges[1:])
-    old = json.loads(modal_sax.EQ_FILE.read_text(encoding="utf-8")) if modal_sax.EQ_FILE.exists() else {}
+    src = modal_sax.eq_file(modal_sax.params(model.split(":", 1)[1])["eq"] or True)
+    old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else {}
     res = {}
     for g in ("alto", "tenor"):
         cls = ("mf", "f", "ff")
@@ -366,7 +368,75 @@ def calibrate(out, model):
         res[g] = {"fc": [round(float(v), 2) for v in fc], "db": [round(float(v), 2) for v in np.clip(d + prev, -18, 18)],
                   "from": model}
         print(g, " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, res[g]["db"])))
-    modal_sax.EQ_FILE.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    modal_sax.eq_file(to).write_text(json.dumps(res, indent=1), encoding="utf-8")
+
+
+def exc_pattern(x, fc):
+    """The note's excitation pattern (`soundlab.percept`, played at -23 LUFS) summed per third
+    of an octave around each fc, re its total (dB): what reaches the ear, partials and what
+    lies between them, weighted by the ear's transfer."""
+    from soundlab import percept, loudness
+    x = np.asarray(x, float)
+    x = x * 10 ** ((-23.0 - loudness.lufs(x, SR)) / 20)
+    _, _, a, b, *_ = windows(x / np.max(np.abs(x)), SR)
+    st = percept.steady(x, SR, a, b)
+    E = 10 ** (st["E_db"] / 10)
+    E = E / E.sum()
+    return np.array([10 * np.log10(E[(st["fc"] >= f * 2 ** (-1 / 6)) & (st["fc"] < f * 2 ** (1 / 6))].sum() + 1e-12)
+                     for f in fc])
+
+
+def calibrate_excitation(out, model, to):
+    """The radiation's calibration in the ear's domain (v9): per instrument, minus the median
+    over the calibration sets (CAL_SETS) of each set's median (model - take) excitation
+    difference per third of an octave, every take at the model's note and dynamic class, the
+    renders that do not sound their note left out; smoothed over three bands, added to the
+    curve the model already had, clipped to +-18 dB. (The partial-level calibration, v6's,
+    asked for +2 dB above 450 Hz where the ear's domain on every set, held-out ones included,
+    read the model 4-7 dB loud at 800 Hz and 1.5-4 dB short at 315-630: analysis 7.3.)"""
+    import modal_sax
+    from collections import defaultdict
+    edges = 2 ** np.arange(np.log2(100), np.log2(12000), 1 / 3)
+    fc = np.sqrt(edges[:-1] * edges[1:])
+    dc = {"pp": "soft", "p": "soft", "mf": "mid", "f": "loud", "ff": "loud"}
+    root = ref_root()
+
+    def pat(key, load):
+        p = Path(out) / "cache" / f"ex3-{key}.json"
+        if p.exists():
+            return np.array(json.loads(p.read_text(encoding="utf-8")))
+        v = exc_pattern(load(), fc)
+        p.write_text(json.dumps(v.tolist()), encoding="utf-8")
+        return v
+    refs = defaultdict(list)
+    for g, midi, r in matched():
+        if r["art"] != "vib" and r["inst"] in CAL_SETS:
+            refs[(g, midi, dc[r["dyn"]])].append((r["inst"], pat(ref_key(r), lambda r=r: audio.read(
+                root / r["path"], SR, channels=1)[0][:, 0])))
+    src = modal_sax.eq_file(modal_sax.params(model.split(":", 1)[1])["eq"] or True)
+    old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else {}
+    rows = json.loads((Path(out) / f"models-{model.replace(':', '-')}.json").read_text(encoding="utf-8"))
+    res = {}
+    for g in ("alto", "tenor"):
+        per = defaultdict(list)
+        for r in rows:
+            if r["group"] != g:
+                continue
+            m = json.loads((Path(out) / "cache" / (r["key"] + ".json")).read_text(encoding="utf-8"))
+            if not sounds(m):
+                continue
+            v = pat(r["key"], lambda r=r: audio.read(r["wav"], SR, channels=1)[0][:, 0])
+            for inst, rv in refs.get((g, r["midi"], dc[r["dyn"]]), []):
+                per[inst].append(v - rv)
+        if not per:
+            continue
+        d = -np.median([np.median(np.array(v), axis=0) for v in per.values()], axis=0)
+        d = np.convolve(np.pad(d, 1, mode="edge"), np.ones(3) / 3, mode="valid")
+        prev = np.interp(np.log2(fc), np.log2(old[g]["fc"]), old[g]["db"]) if g in old else 0.0
+        res[g] = {"fc": [round(float(v), 2) for v in fc], "db": [round(float(v), 2) for v in np.clip(d + prev, -18, 18)],
+                  "from": model, "domain": "excitation", "sets": sorted(per)}
+        print(g, "change", " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, d)))
+    modal_sax.eq_file(to).write_text(json.dumps(res, indent=1), encoding="utf-8")
 
 
 def tilt_report(out, model):
@@ -421,8 +491,11 @@ def main(argv):
     if argv and argv[0] == "audit":
         audit(out)
         return 0
+    if argv and argv[0] == "calibrate-ex":
+        calibrate_excitation(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1])
+        return 0
     if argv and argv[0] == "calibrate":
-        calibrate(out, argv[argv.index("--from") + 1])
+        calibrate(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1] if "--to" in argv else True)
         return 0
     if argv and argv[0] == "tilt":
         tilt_report(out, argv[argv.index("--from") + 1])
