@@ -89,8 +89,13 @@ def listening(rend, work, escucha):
         y = rend(f"{inst} {midi} {dyn} {held} {out} seed=0{extra}")
         z, lufs, note = match(y)
         audio.write(escucha / f"{folder}.wav", z, m.SR, subtype="PCM_24")
-        n = dict(by_name[folder])
-        py_path = n["model"]
+        if folder in by_name:
+            n = dict(by_name[folder])
+            py_path = n["model"]
+        else:  # 07: the vibrato's take alone (Iowa, anechoic), the Python's render from escucha
+            ref = Path("F:/projects/cantus-refs") / pairs[folder]["reference"]
+            n = {"name": folder, "midi": midi, "refs": [str(ref)], "anechoic": [True]}
+            py_path = str(ANALYSIS / "escucha" / folder / "modelo.wav")
         n["model"] = str(out)
         notes.append(n)
         f0 = 440.0 * 2 ** ((midi - 69) / 12)
@@ -132,6 +137,7 @@ def main(argv):
     rend = Renderer()
     try:
         lines, core_new = ([], []) if a.skip_ladder else ladder(rend, work)
+        (work / "gates-ladder.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         more, fails = listening(rend, work, Path(a.escucha))
     finally:
         rend.close()

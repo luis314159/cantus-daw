@@ -9,6 +9,9 @@ Python estimators.
 - the full note (3 s held) rendered; what is left of its pitch folded back into the scale and
   rendered again until within 0.5 cent; then the whole note must sound in its octave
   (`octave.sounds_throughout`), else the next breath scale is tried;
+- every seed: the breath scale must also hold the octave for 8 s on six other noise seeds
+  (`ROBUST_SEEDS`), since the engine seeds each note anew; when none does, the most robust is
+  kept and the entry named failed with its count;
 - the level: the dB that puts the held note at the dynamic's loudness (`TARGET_LUFS`: the real
   saxophones' law, TinySOL alto and SaxTimbre tenor, pp -8 / p -3 / mf 0 / f +3 / ff +6 dB re
   mf, the mf at -18 LUFS).
@@ -43,6 +46,13 @@ import calamus_tuning_rs  # noqa: E402
 EXE = Path("F:/projects/daw-r51-targets/sax/release/examples/calamus_render.exe")
 TARGET_LUFS = {"pp": -26.0, "p": -21.0, "mf": -18.0, "f": -15.0, "ff": -12.0}
 HELD = 3.0
+# The engine seeds every note anew (`note_seed`: the instance's seed, the key, the note's id),
+# where the Python searches its breath on each render's own seed. A breath scale is taken only
+# when the note holds its octave for ROBUST_HELD seconds on every one of these seeds too (the
+# round-51 finding: alto 56 ff, tuned on one seed, played the octave above on six seeds of
+# eight at 8 s, and tenor 50 f on four).
+ROBUST_SEEDS = (1001, 2002, 3003, 4004, 5005, 6006)
+ROBUST_HELD = 8.0
 
 
 class Renderer:
@@ -80,10 +90,19 @@ def tune_one(rend, work, source, inst, midi, dyn):
     g0 = m.params(m.LATEST)["gamma"][dyn]
     out = str(work / f"t-{source}-{inst}-{midi}-{dyn}.wav")
 
-    def run(sc, gs, held, level=0.0):
-        return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} gamma={float(g0 * gs)!r} level={float(level)!r} seed={midi}")
+    def run(sc, gs, held, level=0.0, seed=None):
+        seed = midi if seed is None else seed
+        return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} gamma={float(g0 * gs)!r} level={float(level)!r} seed={seed}")
+
+    def robust(sc, gs):
+        n = 0
+        for s in ROBUST_SEEDS:
+            yr = run(sc, gs, ROBUST_HELD, seed=s)
+            n += bool(octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0])
+        return n
 
     first = None
+    kept = None  # (seeds held, sc, gs, y, c): the most robust that passed on its own seed
     for gs in m.GAMMA_TRIES:
         sc = f / v.f_mode
         best = None
@@ -120,8 +139,18 @@ def tune_one(rend, work, source, inst, midi, dyn):
         ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
         ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
         if ok:
-            lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
-            return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=True)
+            n = robust(sc, gs)
+            if n == len(ROBUST_SEEDS):
+                lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
+                return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c),
+                            ok=True, seeds=n)
+            if kept is None or n > kept[0]:
+                kept = (n, sc, gs, y, c)
+    if kept is not None:
+        n, sc, gs, y, c = kept
+        lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
+        return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c),
+                    ok=False, seeds=n)
     if first is None:
         sc, gs = f / v.f_mode, 1.0
         y = run(sc, gs, HELD)
@@ -129,7 +158,7 @@ def tune_one(rend, work, source, inst, midi, dyn):
     else:
         sc, gs, y, c = first
     lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR) if np.max(np.abs(y)) > 0 else 0.0
-    return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=False)
+    return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=False, seeds=0)
 
 
 def main(argv):
@@ -160,7 +189,8 @@ def main(argv):
         i, (source, inst, midi, dyn) = i_job
         r = tune_one(rends[i % len(rends)], work, source, inst, midi, dyn)
         print(f"{source} {inst} {midi} {dyn}: scale {r['scale']:.6f} gs {r['gs']} level {r['level']:+.1f} "
-              f"cents {r['cents']} {'ok' if r['ok'] else 'FAILED'} ({time.time() - t0:.0f} s)", flush=True)
+              f"cents {r['cents']} seeds {r['seeds']}/{len(ROBUST_SEEDS)} {'ok' if r['ok'] else 'FAILED'} "
+              f"({time.time() - t0:.0f} s)", flush=True)
         return (source, inst, midi, dyn), r
 
     # one renderer per worker: give each worker its own slice

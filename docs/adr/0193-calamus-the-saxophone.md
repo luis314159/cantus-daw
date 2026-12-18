@@ -1,0 +1,133 @@
+# ADR 0193 — Calamus, the saxophone
+
+**Status:** accepted (round 51; the sax builder, on the owner's word of 2026-12-18 «Otra pasada
+breve y ya pasarlo al motor»; his ear on the Rust renders is still owed) · **Date:** 2026-12-18 ·
+**Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
+ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
+tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v15 (`docs/winds/analysis.md`)
+
+## Context
+
+The road to an orchestra (the owner, 2026-12-09) puts the saxophone first among the winds, and
+the model is judged before it is ported. Round 51's first pass built and judged the model in
+Python (v1–v15). Its gates are G8 (the note sounds in its octave for its whole length) and G9
+(the attack's rise is no slower than the slowest matched take). The owner listened to v12 and
+asked for air («Aire»), for the octave and for the attack; v14 and v15 answered them. On
+2026-12-18 he asked to move the model into the engine. The Python is the reference: the engine
+must reproduce it, measured with the same estimators, and not be re-tuned by ear in Rust.
+
+## Decision
+
+- **Calamus** (`InstrumentKind::Reed`, the Latin for the reed, KA-la-mus) is its own
+  instrument: the **alto** (sounding D♭3–A♭5, MIDI 49–80) and the **tenor** (A♭2–E♭5, 44–75),
+  with **one reed**. One note sounds at a time. A new note tongues the last one shut: its
+  breath closes over 4 ms, and its bore and bell ring out on a voice of their own. Four
+  voices are kept and the oldest is stolen. A key outside the range is folded into it by
+  octaves, and the editor says so. A key the track's keyboard map leaves unmapped plays nothing.
+- **What runs per sample** (`cantus_dsp::calamus`):
+  - the reed loop at 96 kHz, ported line for line: Kergomard's beating reed, Guillemain's
+    flow in closed form, and the bore's modes as bilinear resonators prewarped at their own
+    frequency, detuned every 32 samples;
+  - `resample_poly`'s halving filter (41 taps, Kaiser 5.0). The loop and the decimation equal
+    the Python to **2.0e-13** on the same inputs (`calamus_loop_ref.bin`, a test);
+  - the radiation through Aula's zero-latency convolver: the stored 8 192-tap FIR per note and
+    dynamic. Truncating it was measured and refused: at 4 096 taps up to 2.6 dB band errors;
+  - the moving tilt, which the Python applies as 7 octave bands per block, as a ladder of RBJ
+    high shelves at half-octave spacing, its gains fitted per note by ridge least squares at
+    six tilts and interpolated. Its error is 0.02 dB at ±1 dB/oct and ≤ 0.18 dB at ±3; it only
+    reaches 0.8 dB at −6 and 2.5–4.4 dB at −10, which only the attack's and the release's
+    extremes visit;
+  - the player's slow noises (the breath's wander, the reed's, the pitch's 1/f, the flutter,
+    the jitter, the shimmer and the flow noise) as streaming generators with the same bands
+    and gains: a cascade of the same Butterworth twice for `filtfilt`, and a 3 kHz control
+    grid interpolated. They are statistically equal, not bit-equal: the Python's seeds are
+    numpy's.
+- **What is generated** (`port/emit_calamus.py`, Python writes, Rust reads):
+  - every note's modes (w, Q, C, d) voiced by v11/v15;
+  - the radiation per dynamic class (`calamus_rad.bin`, 2.1 MB in the binary);
+  - the shelves;
+  - the EQ curves.
+- **What is tuned** (`port/tune_calamus.py`, on the Rust voice and judged by the Python
+  estimators): per instrument, note and dynamic, the modes' scale, the mouth pressure's scale
+  and the level. The engine has no varispeed, which the Python uses after each render, so the
+  residual is folded into the scale (within 0.5 cent).
+- **The level law is the engine's own addition.** The Python renders at `level_db` 0. Calamus
+  puts each held note at pp −26, p −21, mf −18, f −15, ff −12 LUFS. These are real
+  saxophones' steps, measured off TinySOL's alto (pp −9.0, ff +5.8 re mf) and SaxTimbre's tenor
+  (pp −7.0, p −2.5, f +2.9, ff +6.4).
+- **Velocity is the dynamic**: pp at 32, p 48, mf 64, f 88, ff 112, linear between. Or, by
+  `dyn.src`, a breath controller (CC2) or the expression pedal (CC11) moves it continuously.
+  The scale, the pressure, the level and the tilt are interpolated between the dynamics, and
+  the FIR is the nearest class's.
+- **Controls**, each null at its default to the bit (tests in `cantus-dsp` and
+  `cantus-engine`):
+  - `aire` (0–12 dB of flow noise over the reference's; the owner's «Aire»);
+  - `vib.depth` 0–40 cents and `vib.rate` 3–7 Hz, the jaw's vibrato with its colour
+    antiphase, off at 0;
+  - `dyn.src`, `bend`, `transpose`, `fine`, `seed` and `gain`;
+  - `inst` and `model` (1).
+- **The voice runs at 48 kHz.** At another session rate Exemplar's windowed-sinc kernel
+  resamples it in 16-sample chunks. Its 10 samples (0.2 ms) of decimation latency are not
+  reported to the engine.
+- **No allocation on the audio thread.** The tables are built once per process on the first
+  Calamus (a `OnceLock`). A unit holds its voices' state.
+- **Licences and the UNSW numbers.** Two constants derive from the UNSW tenor impedance (Chen,
+  Smith & Wolfe 2009), whose terms are not stated:
+  - v11's `voice_top` (1 014 / 760 Hz);
+  - v15's `first_db` (1.3 dB).
+
+  They live in one file, `calamus_unsw.rs` (`BoreSource::Unsw`). Beside them is the plan's
+  fallback, `BoreSource::Fallback`: no voicing ceiling, no boost, and the v12 EQ, tuned on its
+  own. `BoreSource::SHIPPED` picks one, so either can ship by changing that one line and
+  nothing else. **It ships `Unsw` until the owner hears from the authors.** If they refuse,
+  the line becomes `Fallback`.
+
+  The EQ curves and the level law are measured off TinySOL (Cella et al., IRCAM) and
+  Good-sounds (MTG-UPF), both CC BY 4.0, and off CC0 sets (Weresax, VCSL, SaxTimbre). No
+  recording ships, but a derived number is an adaptation, so the credit is in *Help ▸ About*
+  and in THIRD-PARTY-NOTICES (ADR 0042).
+- **The editor** (`views/inst/calamus.rs`) is a plain kit panel:
+  - a display with the note, the instrument, the dynamic and the range;
+  - the instrument, «Aire» and the vibrato;
+  - the dynamic's source and the tuning;
+  - the output.
+
+  Its face (`kit/skin/calamus.rs`, brushed brass and pearl) is a placeholder. `scene()` is the
+  seam where the design round's saxophone (`r51/design`) will draw.
+
+## Consequences
+
+- A saxophone exists in the picker (Other instruments), with four factory presets: the alto
+  and the tenor plain, an alto ballad and a smoky tenor.
+- The process holds the tables once: the modes and every note's kernels for both instruments,
+  measured by `tests/calamus_image.rs`. A unit's fork is counted there against
+  `approx_bytes`'s figure.
+- **What the model cannot play is named, not hidden.** The tuner found no pressure at which
+  some upper second-register notes sound their note for 3 s: 31 of the 320 shipped entries,
+  alto 73–80 and tenor 66–75, mostly pp and p. The reference has the same weakness: alto 73
+  pp and tenor 70 pp sound no note in v12, v14 and v15. Those entries play their first full
+  render's values. The list is `calamus_tuning.rs`'s `STATE`. The ladder's verdict is in
+  `docs/round51/sax.md`.
+- Legato (a fingering change while the reed sounds), growl, subtone and the altissimo are not
+  in the reference, so they are not here. A new note tongues.
+- A model change is a new `model` value, and old songs keep theirs (ADR 0059).
+
+## What the tests hold
+
+- `cantus-dsp`:
+  - `calamus::tests`: the data, the UNSW constants in one place, the tables, and the loop and
+    decimation against the Python;
+  - `calamus::tests_engine`: pitch and octave on both instruments and at 44.1 kHz, block size
+    to the bit at 48 and 44.1 kHz, every control null at its default, velocity soft to loud,
+    the fold, the rest, tonguing.
+- `cantus-engine`:
+  - `inst_calamus`: a line block-size independent and deterministic at 48 and 44.1 kHz, every
+    key at its default null, 12-TET null, a breath controller moving the dynamic, exact
+    silence and rest as new, headroom;
+  - `calamus_image`;
+  - the kind-wide `inst_contract` and `rt_memory`.
+- `cantus-ui`: `calamus_e2e`, through `CantusApp::assemble`. It checks the picker in both
+  languages; it checks that a note on a new Calamus track is at its pitch and octave; and it
+  checks the tenor preset's note.
+- The golden: `calamus_golden_tests.rs` with `DSP_VERSION` 26.

@@ -35,7 +35,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
 static GLOBAL: Counting = Counting;
 
 /// `approx_bytes`'s figure for Calamus (KB at 48 kHz).
-const CALAMUS_KB: f64 = 900.0;
+const CALAMUS_KB: f64 = 800.0;
 
 /// The bytes a fork of Calamus's unit holds, a note sounding and three ringing out, at `sr`.
 fn fork_bytes(sr: f32) -> f64 {
