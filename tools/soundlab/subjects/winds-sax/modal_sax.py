@@ -386,6 +386,7 @@ BASE = dict(
     attack="ramp", t_attack=0.03, release="ramp", t_release=0.05,
     noise=0.0, noise_band=(300.0, 9000.0),
     fluct_gamma=0.0, fluct_zeta=0.0, fluct_cents=0.0, fluct_hi=20.0, flutter_cents=0.0,
+    jitter_cents=0.0, shimmer_db=0.0,
     vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0,
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
@@ -396,15 +397,15 @@ BASE = dict(
 VERSIONS = {
     "v1": {},
     # v2: turbulence in the reed channel, riding the flow (so locked to the period)
-    "v2": dict(noise=0.02, noise_band=(500.0, 10000.0)),
+    "v2": dict(noise=0.02, noise_band=(150.0, 2500.0)),
     # v3: the player's breath, lip and jaw wander (1/f-like), and the level following the
     # breath (the lip's closing pressure: the physics alone holds the level within 2 dB)
-    "v3": dict(fluct_gamma=0.012, fluct_zeta=0.02, fluct_cents=1.2, flutter_cents=0.25, fluct_hi=12.0,
-               gain_follow=1.0),
+    "v3": dict(fluct_gamma=0.02, fluct_zeta=0.02, fluct_cents=1.2, flutter_cents=0.25, fluct_hi=20.0,
+               jitter_cents=0.4, shimmer_db=0.08, gain_follow=1.0),
     # v4: a tongued attack (the pressure builds behind the tongue, a little air leaks, the
     # tongue lets go, the pitch settles) and a breath that tapers at the release
     "v4": dict(attack="tongue", t_attack=0.025, tongue_ms=30.0, tongue_leak=0.03, overshoot=0.08,
-               glide_cents=-10.0, glide_ms=25.0, release="taper", t_release=0.18),
+               glide_cents=-10.0, glide_ms=25.0, release="taper", t_release=0.35),
     # v5: the measured colour: the dynamic's tilt, the colour following the breath within the
     # note, and the radiation's level per band calibrated on the references' envelope
     "v5": dict(tilt={"pp": -3.5, "p": -2.5, "mf": -1.2, "f": 0.0, "ff": 0.6}, tilt_law=8.0, eq=True),
@@ -422,26 +423,39 @@ def params(version):
 
 
 def controls(n, sr, dur, dyn, p, seed):
-    """The player: (gamma, zeta, noise, tongue, detune) arrays at rate sr for n samples, the
-    note held `dur` s from PRE s."""
+    """The player, as arrays at rate sr for n samples, the note held `dur` s from PRE s:
+    (gamma, zeta, noise, tongue, detune, breath). `gamma` is the dimensionless mouth pressure
+    the loop sees; `breath` (1 = the held note) is what the level and the colour follow. They
+    differ only where the model cannot follow the player: its onset is subcritical (it speaks
+    at full beating or not at all) and so is its extinction, so a release tapered in gamma
+    stops dead within 50 ms. With release="taper" gamma holds while the breath fades (the lip
+    relaxing the reed's closing pressure: a stand-in, MODELLING M22) and the loop is let go
+    20 ms after the breath reaches zero."""
     t = np.arange(n) / sr
     g0 = p["gamma"][dyn]
     t_on, t_off = PRE, PRE + dur
-    # the breath: a ramp up (or a tongued start), held, a ramp down
-    if p["attack"] == "ramp":
-        env = np.clip((t - t_on) / p["t_attack"], 0, 1)
-    else:  # "tongue": the pressure builds behind the tongue, then the tongue lets the reed go
-        env = np.clip((t - t_on) / p["t_attack"], 0, 1) * (1 + p["overshoot"] * np.exp(-np.maximum(t - t_on - p["tongue_ms"] / 1000, 0) / 0.04))
-    if p["release"] == "taper":     # the breath eased off: a raised-cosine fall
+    t_rel = t_on + p["tongue_ms"] / 1000 if p["attack"] == "tongue" else t_on
+    env = np.clip((t - t_on) / p["t_attack"], 0, 1)
+    if p["attack"] == "tongue":   # the pressure builds behind the tongue, overshoots, settles
+        env = env * (1 + p["overshoot"] * np.exp(-np.maximum(t - t_rel, 0) / 0.04))
+    if p["release"] == "taper":   # the breath eased off: a raised-cosine fall
         u = np.clip((t - t_off) / p["t_release"], 0, 1)
-        rel = 0.5 + 0.5 * np.cos(np.pi * u)
+        fade = 0.5 + 0.5 * np.cos(np.pi * u)
+        stop = np.clip(1 - (t - t_off - p["t_release"] - 0.02) / 0.02, 0, 1)
+        gamma = g0 * env * stop
+        # the breath the listener hears rises over the tongue's release (t_attack after it)
+        rise = np.clip((t - t_rel) / max(p["t_attack"], 1e-3), 0, 1)
+        breath = (0.5 - 0.5 * np.cos(np.pi * rise)) * fade
     else:
         rel = np.clip(1 - (t - t_off) / p["t_release"], 0, 1)
-    gamma = g0 * env * rel
+        gamma = g0 * env * rel
+        breath = env * rel
     zeta = np.full(n, p["zeta"])
     rng = seed
     if p["fluct_gamma"]:
-        gamma = gamma * (1 + p["fluct_gamma"] * pink(n, rng + 1, p["fluct_hi"], sr))
+        wander = p["fluct_gamma"] * pink(n, rng + 1, p["fluct_hi"], sr)
+        gamma = gamma * (1 + wander)
+        breath = breath * (1 + wander)
     if p["fluct_zeta"]:
         zeta = zeta * (1 + p["fluct_zeta"] * pink(n, rng + 2, p["fluct_hi"], sr))
     cents = np.zeros(n)
@@ -449,21 +463,21 @@ def controls(n, sr, dur, dyn, p, seed):
         cents += p["fluct_cents"] * pink(n, rng + 3, p["fluct_hi"], sr)
     if p["flutter_cents"]:
         cents += p["flutter_cents"] * band_noise(n, rng + 5, 8.0, 25.0, sr)
+    if p["jitter_cents"]:         # cycle to cycle: the turbulence's push on each period
+        cents += p["jitter_cents"] * band_noise(n, rng + 6, 40.0, 1500.0, sr)
     if p["vib_cents"]:
         vib = np.sin(2 * np.pi * p["vib_rate"] * np.maximum(t - t_on - 0.25, 0)) * np.clip((t - t_on - 0.25) / 0.4, 0, 1)
         cents += p["vib_cents"] * vib
         zeta = zeta * (1 + p["vib_zeta"] * vib)
     if p["glide_cents"]:
-        t0 = t_on + p["tongue_ms"] / 1000
-        cents += p["glide_cents"] * np.exp(-np.maximum(t - t0, 0) / (p["glide_ms"] / 1000))
+        cents += p["glide_cents"] * np.exp(-np.maximum(t - t_rel, 0) / (p["glide_ms"] / 1000))
     noise = max(p["noise"], p["seed_noise"]) * band_noise(n, rng + 4, p["noise_band"][0], p["noise_band"][1], sr)
     tongue = None
     if p["attack"] == "tongue" and p["tongue_ms"]:
-        tr = t_on + p["tongue_ms"] / 1000
-        tongue = np.clip((t - tr) / 0.004, 0, 1)
+        tongue = np.clip((t - t_rel) / 0.004, 0, 1)
         tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * tongue
     detune = 2 ** (cents / 1200) if np.any(cents) else None
-    return gamma, zeta, noise, tongue, detune
+    return gamma, zeta, noise, tongue, detune, breath
 
 
 PRE = 0.1
@@ -508,7 +522,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     v = voice(midi, inst)
     sr2 = SR * OS
     n = int((PRE + dur + 0.4) * sr2)
-    gamma, zeta, noise, tongue, detune = controls(n, sr2, dur, dyn, p, seed)
+    gamma, zeta, noise, tongue, detune, breath = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     P, U, X = loop(n, sr2, v.voiced(p["voicing"]) * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
                    noise=noise, tongue=tongue, detune=detune, lay=p["lay"])
@@ -516,9 +530,8 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
     if not p["radiate"]:
         return pm, info
-    g0 = p["gamma"][dyn] * gamma_scale
-    gs = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), gamma)[::OS][:len(pm)]
-    r = gs / g0 - 1.0                             # the breath re its held value
+    bs = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), breath)[::OS][:len(pm)]
+    r = bs - 1.0                                  # the breath re its held value
     eq = load_eq(inst) if p["eq"] else None
     s0 = p["tilt"][dyn]
     if p["tilt_law"]:
@@ -533,6 +546,8 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         y = signal.fftconvolve(pm, v.ir)[:len(pm)]
     if p["gain_follow"]:
         y = y * np.maximum(1.0 + r, 0.0) ** p["gain_follow"]
+    if p["shimmer_db"]:           # cycle to cycle: the breath's turbulence on the level
+        y = y * 10 ** (p["shimmer_db"] * band_noise(len(y), seed + 7, 40.0, 1500.0, SR) / 20)
     y = y * 10 ** (p["level_db"][dyn] / 20)
     return y, info
 

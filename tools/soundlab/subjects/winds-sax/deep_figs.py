@@ -72,7 +72,40 @@ FEATURES = [
     ("nhr", "noise to harmonics", "dB", lambda m: get(m, ["noise", "nhr_db"]), False),
     ("locked", "noise locked to the period", "share", lambda m: get(m, ["noise", "locked_share"]), False),
     ("noise_hi", "noise 2-8 kHz re harmonics", "dB", lambda m: noise_band(m, 2000, 8000), False),
+    ("psd_pitch_slow", "pitch wander power 0.5-2 Hz", "dB re 1 cent^2/Hz", lambda m: psd_band(m, "cents", 0.5, 2.0), False),
+    ("psd_pitch_fast", "pitch flutter power 10-30 Hz", "dB re 1 cent^2/Hz", lambda m: psd_band(m, "cents", 10.0, 30.0), False),
+    ("psd_level_slow", "level wander power 0.5-2 Hz", "dB re 1 dB^2/Hz", lambda m: psd_band(m, "level", 0.5, 2.0), False),
+    ("psd_level_fast", "level flutter power 10-30 Hz", "dB re 1 dB^2/Hz", lambda m: psd_band(m, "level", 10.0, 30.0), False),
+    ("psd_level_peak", "level's strongest periodic peak 3-9 Hz", "dB over its neighbours", lambda m: psd_peak(m, "level"), False),
 ]
+
+
+def psd_band(m, what, lo, hi):
+    ps = m.get("psd")
+    if not ps:
+        return np.nan
+    f, v = np.array(ps["f"], float), np.array(ps[what], float)
+    sel = (f >= lo) & (f <= hi) & np.isfinite(v)
+    return float(10 * np.log10(np.mean(10 ** (v[sel] / 10)))) if sel.any() else np.nan
+
+
+def psd_peak(m, what):
+    """How far the strongest line of 3-9 Hz stands over a line fitted to 2-12 Hz: a periodic
+    wobble (STK's breath vibrato) reads high, a 1/f wander low. Vibrato takes read high too:
+    `paired` compares like with like (the models play without vibrato; the vib takes are left
+    out of this one)."""
+    ps = m.get("psd")
+    if not ps:
+        return np.nan
+    f, v = np.array(ps["f"], float), np.array(ps[what], float)
+    b = (f >= 2) & (f <= 12) & np.isfinite(v)
+    if b.sum() < 5:
+        return np.nan
+    # over a line fitted in log frequency (a 1/f wander's spectrum falls steeply: its slope is
+    # not a peak)
+    c = np.polyfit(np.log(f[b]), v[b], 1)
+    a = (f >= 3) & (f <= 9) & np.isfinite(v)
+    return float(np.max(v[a] - np.polyval(c, np.log(f[a]))))
 
 
 def noise_band(m, lo, hi):
@@ -167,7 +200,8 @@ def paired(rows, model):
     for key, label, unit, reader, room in FEATURES:
         rr, mr = [], []
         for k, items in by.items():
-            refs = [(r, reader(m)) for r, m in items if r["set"] in REF_SETS]
+            refs = [(r, reader(m)) for r, m in items if r["set"] in REF_SETS
+                    and not (key == "psd_level_peak" and r["art"] == "vib")]
             if key in ("rise", "build", "air", "glide"):
                 refs = [(r, v) for r, v in refs if attack_usable(r, None)]
             refs = [(r, v) for r, v in refs if np.isfinite(v)]
