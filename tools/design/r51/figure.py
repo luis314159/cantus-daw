@@ -330,12 +330,13 @@ def tex(who, name, mode="RGB"):
 # albedo (sRGB), the hair's colour (sRGB) and its strands' contrast, the skin's sheen.
 LOOK = {
     # measured against the app's picture (calib.py, 2026-12-19, CIEDE2000): face 1.33, hair 1.21
-    # hand_tint: the hands' albedo against the face's (handlook.py: hand vs face dE00 2.2)
-    "woman": dict(skin=(180, 112, 94), hand_tint=(1.13, 1.13, 1.13), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0, card_off_max=1.6,
+    # hand_tint: the hands' albedo against the face's (handlook.py, the medium shot: the back
+    # of the hand faces the key light, so it is a little darker than the face's albedo)
+    "woman": dict(skin=(180, 112, 94), hand_tint=(0.97, 0.93, 0.93), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0, card_off_max=1.6,
                   scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                   hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
     # face 1.20, hair 1.87
-    "man": dict(skin=(188, 116, 98), nail_tint=(0.86, 0.80, 0.82), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
+    "man": dict(skin=(188, 116, 98), hand_tint=(0.88, 0.84, 0.84), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
                 scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                 hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
 }
@@ -417,7 +418,8 @@ def materials(scene, who, prefix="fig_"):
                                    strips=False))
     # The nails: nearly the skin's colour (the bed's pink under a clear plate), a soft
     # sheen; white tips read as a French manicure (the owner, 2026-12-19)
-    nail = np.clip(base * np.array(lk.get("nail_tint", (0.98, 0.93, 0.94))), 0, 1)
+    nail = np.clip(base * np.array(lk.get("hand_tint", (1.0, 1.0, 1.0)))
+                   * np.array(lk.get("nail_tint", (1.0, 0.95, 0.96))), 0, 1)
     scene.mat(p + "nail", Mat("diel", albedo=nail, rough=0.4, f0=0.03, spec=0.3,
                               wrap=lk.get("hand_wrap", 0.45), sss=lk.get("hand_sss", (0.3, 0.08, 0.035)),
                               strips=False))

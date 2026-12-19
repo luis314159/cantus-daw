@@ -103,14 +103,15 @@ def main():
     y += 64
     y = s.text(80, y, "Esta vez sin ojo: un detector de manos (MediaPipe, 21 puntos por mano) mide las 12 manos de las fotos "
                "donde se ven (izquierda arriba: 21, 26, 31, 22, 25, 20; derecha abajo: 36, 29, 07, 32, 34, 35) y, con el mismo "
-               "detector, las nuestras. Con esas medidas: cada mano se coloca buscando dónde quedan los nudillos para que el "
-               "índice, el medio y el anular se doblen como la mediana de las fotos (nudillo ≈ 40–55°, falange media ≈ 35–55°); "
-               "la última falange dobla 0,6 de la media (el meñique más, se recoge junto al anular); el pulgar ya no se tuerce "
-               "hacia atrás (antes 161°: ahora rodea el tubo con su metacarpo a 30–45° del índice, como en las fotos). Y la "
-               "piel: uñas casi del color de la piel (antes blancas, de manicura francesa), la mano con el mismo color que la "
-               "cara calibrada y menos luz atravesándola (el halo), nudillos más llenos que las falanges, los dedos más finos "
-               "hacia la punta, pliegues en las articulaciones y el puño de la manga con su grosor.", size=23, width=2240,
-               fill=INK) + 24
+               "detector, las nuestras. Tercera vuelta: (1) los dedos eran finos y largos (de araña): el ancho del dedo sobre "
+               "la distancia entre los nudillos del índice y el meñique es 0,31 y 0,27 en las fotos 26 y 36 y era 0,24 en ella "
+               "y 0,26 en él; ahora 0,29 y 0,30 (el dedo medio: ella 1,43 → 1,72 cm, él 1,68 → 1,96 cm), con la última falange "
+               "un 10 % más corta. (2) La pose ya no se ajusta a medianas: se copia de una mano real, la izquierda de la foto 21 "
+               "y la derecha de la 32 (cada hueso de cada dedo apunta como en la foto, en el marco de la propia mano); la mano "
+               "se coloca donde esa pose deja las yemas más cerca de sus perlas y el pulgar en su apoyo, y una corrección pequeña "
+               "(la misma forma de curva) asienta cada yema. (3) La yema se aplana sobre la perla; la muñeca, más ancha, con la "
+               "cabeza del cúbito; uñas casi del color de la piel (él también); la mano con el color de la cara.",
+               size=23, width=2240, fill=INK) + 24
     # the close-ups: the photo's hand and ours from the photo's camera, framed alike (the
     # detector's 21 points of the photo, ours projected; the box round them and 35 % more)
     det = json.load(open(os.path.join(hands_dir, "photos.json"), encoding="utf-8"))
