@@ -8,6 +8,7 @@ python correcciones.py <work dir> <photos dir>
   <work dir>/today-arcus-real.png                             (the app's Arcus, captured)
 Writes <work dir>/09-correcciones.jpg.
 """
+import json
 import os
 import sys
 
@@ -18,6 +19,11 @@ from sheets import DIM, GOLD, INK, LAPIS, F, Sheet
 
 # (photo, its crop of the hands or None, the matched render)
 PAIRS = [("26", "m26"), ("21", "m21"), ("36", "m36"), ("25", "m25")]
+# the hands at the medium shot's own size: (image under the work dir, crop, label, colour)
+MEDIUM = [("before2/view-alto.png", (320, 250, 580, 570), "Ella · antes", (160, 156, 148)),
+          ("renders/view-alto.png", (350, 330, 610, 650), "Ella · ahora", (226, 184, 90)),
+          ("before2/hero-tenor.png", (540, 340, 800, 660), "Él · antes", (160, 156, 148)),
+          ("renders/hero-tenor.png", (560, 400, 820, 720), "Él · ahora", (226, 184, 90))]
 HAND_CROPS = {"21": (200, 600, 470, 1080), "26": (190, 640, 520, 960), "31": (150, 420, 560, 780),
               "36": (130, 640, 640, 1200)}
 
@@ -43,7 +49,8 @@ def main():
     mb, mn = os.path.join(work, "match", "before"), os.path.join(work, "match", "now")
     s = Sheet("9 · Correcciones: la boquilla, los dedos y los músicos",
               "Las tres observaciones del 19-dic, corregidas en 3-D y comparadas con fotos reales a la misma cámara\n"
-              "(antes = el código de la hoja anterior, ahora = el de hoy). Hoja interna: las fotos no entran en el repositorio.")
+              "(antes = el código de la hoja anterior, ahora = el de hoy, en la sala que usted eligió: Escenario, telón rojo y foco).\n"
+              "Hoja interna: las fotos no entran en el repositorio.")
     used = []
     y = s.y
 
@@ -94,12 +101,13 @@ def main():
     # 2 — the hands
     s.head("2 · «Los dedos son un desastre»: las manos", y=y)
     y += 64
-    y = s.text(80, y, "Ahora cada mano rodea el tubo desde su lado, como en las fotos: la izquierda arriba, desde el lado de "
+    y = s.text(80, y, "Cada mano rodea el tubo desde su lado, como en las fotos: la izquierda arriba, desde el lado de "
                "la campana, con el pulgar detrás en su apoyo; la derecha abajo, desde el lado del tudel, con el pulgar bajo "
-               "el gancho. Los nudillos a un dedo del tubo, los dedos arqueados sobre el frente hasta las perlas (los que "
-               "no tocan, a un centímetro encima), el meñique en su mesa. Antes la mano derecha calculaba su palma con la "
-               "geometría de la izquierda y se abría lejos de las llaves. Cinco dedos por mano, con sus proporciones; "
-               "Re4 (todas las perlas tapadas).", size=23, width=2240, fill=INK) + 24
+               "el gancho. Segunda vuelta (la revisión de la hoja): los dedos se abrían como garras. Ahora las perlas están "
+               "más juntas, como en un saxo real (unos 3 cm en el alto, 3,5 en el tenor; antes 4 y 5), así los dedos van "
+               "casi paralelos, juntos, con la curva en el nudillo más que en las falanges, las yemas planas sobre las "
+               "perlas; los nudillos en línea con el tubo, más afuera; el meñique descansa junto al anular, cerca de su "
+               "llave, sin estirarse hasta ella. Re4 (todas las perlas tapadas).", size=23, width=2240, fill=INK) + 24
     hx = 80
     hh = 300
     for ph, box in HAND_CROPS.items():
@@ -120,17 +128,50 @@ def main():
             s.text(1630, y + 60, "izquierda de lado · izquierda de frente\nderecha de lado · derecha de frente",
                    size=20, width=680, fill=DIM)
             y = yy + 24
-    y += 20
+    y += 10
+    s.d.text((80, y), "Las manos al tamaño del plano medio (lo que se ve en la vista), sin ampliar", font=F(26, "sans-b"), fill=INK)
+    y += 46
+    x = 80
+    for path, box, lab, col in MEDIUM:
+        im = Image.open(os.path.join(work, path)).convert("RGB").crop(box)
+        s.pic(im, x, y, w=im.width, h=im.height)
+        s.d.text((x, y + im.height + 10), lab, font=F(22, "sans-b"), fill=col)
+        x += im.width + 30
+    y += max(b[3] - b[1] for _, b, _, _ in MEDIUM) + 70
 
     # 3 — the players beside Arcus's
     s.head("3 · «Los músicos de sax no se ven tan bien como los de Arcus»", y=y)
     y += 64
-    y = s.text(80, y, "Mismas figuras (ADR 0159), ahora dibujadas como las dibuja la escena de Arcus: el pelo peinado es la "
-               "capa del pelo con sus mechones (bandas y líneas a lo largo del peinado, el moño enrollado), no tarjetas "
-               "sueltas; la piel mate, con su detalle y luz cálida en la sombra, sin reflejos de las tiras del escenario "
-               "(se veía plástica); la oclusión y las sombras suavizadas. Él, menos rígido: rodillas flojas, el peso en "
-               "una pierna, el torso hacia el saxo, la cabeza ladeada; y el tenor entero en el plano.",
-               size=23, width=2240, fill=INK) + 24
+    y = s.text(80, y, "Primero calibrado contra la app: las mismas figuras (ADR 0159) con la cámara de la imagen de Arcus "
+               "(sin violín: esta herramienta no lo tiene), y la luz, la piel y el pelo ajustados hasta que el color medio "
+               "de la cara y del pelo coincide con el de la app (CIEDE2000; 1 apenas se nota, 2–3 se nota de cerca). Lo que "
+               "cambió: el pelo como lo dibuja la app (las tarjetas de mechones sobre el cuero cabelludo, la línea del pelo "
+               "rota, sin el casco), las tarjetas ya no proyectan sombras duras sobre la cara (eran los bultos de Él), "
+               "las sombras se leen medio centímetro fuera de la piel (sin manchas), la luz cálida de Arcus (llave 0,30, "
+               "relleno 0,15, contraluces cálidos) y el telón rojo que usted eligió. Después, los saxofonistas con esos "
+               "mismos ajustes, sobre el escenario rojo.", size=23, width=2240, fill=INK) + 24
+    cal = []
+    for who, name in (("woman", "Ella"), ("man", "Él")):
+        cp = os.path.join(work, "calib", who + "-pair.png")
+        js = json.load(open(os.path.join(work, "calib", who + ".json")))
+        im = Image.open(cp).convert("RGB")
+        yy = s.pic(im, 80, y, w=1400, label=f"{name}: la app (izquierda) · esta herramienta calibrada (derecha)")
+        rows = [("", "app", "aquí", "ΔE00")]
+        for k, lab in (("face", "Cara"), ("hair", "Pelo"), ("neck", "Cuello*")):
+            a, b = js["app"][k]["lab"], js["ours"][k]["lab"]
+            rows.append((lab, f"L {a[0]:.0f} a {a[1]:.0f} b {a[2]:.0f}", f"L {b[0]:.0f} a {b[1]:.0f} b {b[2]:.0f}",
+                         f"{js['dE'][k]:.1f}"))
+        ty = y + 10
+        for i, r in enumerate(rows):
+            for j, t in enumerate(r):
+                s.d.text((1520 + (0, 150, 420, 690)[j], ty), t, font=F(22, "sans-b" if i == 0 or j == 3 else "sans"),
+                         fill=GOLD if (j == 3 and i > 0) else (INK if j == 0 or i == 0 else DIM))
+            ty += 36
+        cal.append((name, js))
+        y = yy + 30
+    y = s.text(80, y, "* El cuello no es comparable: en la app lo sombrean el violín y la barbilla apoyada. "
+               "La medida: el color medio de los píxeles de piel de la cara y de pelo, en CIELAB (D65).",
+               size=20, width=2240) + 30
     arcus = Image.open(os.path.join(work, "today-arcus-real.png")).convert("RGB")
     ph_h = 425
     x = 80

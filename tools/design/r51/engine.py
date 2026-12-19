@@ -227,7 +227,7 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
         valid = mm2 & is_floor & (d2 > depth)
         # the mirrored brass's sharpest glints held down: unblurred by the floor's own
         # roughness they came through as bright specks on the boards
-        mimg = np.minimum(mimg, 0.9)
+        mimg = np.minimum(mimg, 0.3)
         mimg = sh.blur(mimg * valid[..., None], fblur * ss)
         wv = sh.blur(valid.astype(float), fblur * ss)[..., None]
         mimg = mimg / np.maximum(wv, 1e-3) * np.clip(wv * 1.5, 0, 1)

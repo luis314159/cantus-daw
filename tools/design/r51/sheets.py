@@ -286,7 +286,7 @@ def main():
               "Columna «Propuesta»: retoque de dirección sobre la captura real (luz, tono, profundidad) — muestra el rumbo, no es el render final.")
     y0 = s.y
     principles = [
-        ("1  Luz que guía", "Un foco cálido sobre el instrumento, la sala en penumbra; contraluz frío que dibuja el contorno. La luz sigue al tema: noche en Night, día en Paper."),
+        ("1  Luz que guía", "Un foco cálido sobre el instrumento, la sala en penumbra; contraluces cálidos que dibujan el contorno. La luz sigue al tema: noche en Night, día en Paper."),
         ("2  Materiales con verdad", "Laca y latón con reflejos largos de las luces de tira; madera con veta; terciopelo con brillo rasante; piel con luz que la atraviesa."),
         ("3  Profundidad", "El fondo un poco desenfocado y más oscuro; reflejo en el suelo; sombra de contacto bajo cada pie y cada pata."),
         ("4  Movimiento al sonar", "Sólo lo que suena se mueve: el martillo y el apagador, el parche que se hunde y el plato que tiembla, la cuerda que vibra, las llaves y la respiración."),
@@ -312,7 +312,7 @@ def main():
         y = max(h1, y + int(im.height * 1100 / im.width) + 60) + 30
     s.head("Las salas del saxofón (render real del diseño)", y=y)
     y += 70
-    for i, (k, n) in enumerate((("escenario", "Escenario · telón y foco"), ("club", "Club de jazz · ladrillo y lámparas"), ("estudio", "Estudio · listones de madera, de día"))):
+    for i, (k, n) in enumerate((("escenario", "Escenario · telón rojo y foco (la elegida)"), ("club", "Club de jazz · ladrillo y lámparas"), ("estudio", "Estudio · listones de madera, de día"))):
         a = s.pic(R("room-" + k), 80 + i * 760, y, w=720, label=n)
     s.y = a + 20
     s.save(os.path.join(out, "05-direccion.jpg"))
@@ -396,7 +396,7 @@ def main():
               ("Pieza", "Qué hace", "De dónde sale hoy"),
               [("Foco de silla (la llave)", "alto y al lado del público, estrecho; la cara, las manos y el instrumento cálidos; la sala cae a oscuro", "figure/concert.rs (la luz de concierto de Arcus) y px_light::Key"),
                ("Contraluces", "dos, altos detrás: el borde del pelo, los hombros y el metal", "concert.rs (rims) y px_light::Rig.rims"),
-               ("Color en el telón", "un lavado frío (lapislázuli) en el fondo, el cálido queda en el músico", "nuevo: un Panel más en px_light (la receta)"),
+               ("El telón", "terciopelo rojo bajo los conos cálidos de la parrilla; el músico en su foco, el fondo en penumbra", "nuevo: Tex::Curtain ya existe (px_shade); sus conos, un Panel más en px_light"),
                ("Sala", "el hall de hoy en 3-D, desenfocado: paneles de madera, atriles con lamparita", "chorda_scene_px_hall (Arcus)"),
                ("La receta, configurable", "Sólo Halitus (por defecto) · Todas · A elegir por escena; en preferencias, nunca en el proyecto", "nuevo: graphics_options (ver hoja 4)")],
               (420, 1000, 820))

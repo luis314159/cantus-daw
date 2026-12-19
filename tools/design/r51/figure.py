@@ -75,11 +75,11 @@ def tex(who, name, mode="RGB"):
 # The figures' look, calibrated against the app's Arcus picture (`calib.py`): the skin's
 # albedo (sRGB), the hair's colour (sRGB) and its strands' contrast, the skin's sheen.
 LOOK = {
-    # measured against the app's picture (calib.py, 2026-12-19): face 1.45, hair 1.28 (ΔE00)
-    "woman": dict(skin=(180, 112, 94), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0,
+    # measured against the app's picture (calib.py, 2026-12-19, CIEDE2000): face 1.33, hair 1.21
+    "woman": dict(skin=(180, 112, 94), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0, card_off_max=1.6,
                   scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                   hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
-    # face 1.09, hair 2.2
+    # face 1.20, hair 1.87
     "man": dict(skin=(188, 116, 98), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
                 scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                 hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
@@ -368,6 +368,16 @@ def mesh_parts(fig, posed, matmap):
         if name is None:
             continue
         t = fig["tris"][fig["mat"] == m]
+        if int(m) == CARD_HAIR and lk.get("card_off_max"):
+            # the cards standing off the head (her ponytail's ends over the bun): seen by
+            # this renderer's alpha test they read as a tuft, the curtain through them
+            P0 = fig["pos"]
+            cv = np.unique(t)
+            sv = np.unique(fig["tris"][np.isin(fig["mat"], (HAIR, SHELL, SCALP))])
+            d = np.sqrt(((P0[cv][:, None, :] - P0[sv][None, :, :]) ** 2).sum(-1)).min(1)
+            dv = np.zeros(len(P0))
+            dv[cv] = d
+            t = t[dv[t].max(1) <= lk["card_off_max"]]
         c = col if int(m) in (SKIN, LIPS, NAIL) else None
         uv = fig["uv"]
         if name.endswith("hair_shell"):

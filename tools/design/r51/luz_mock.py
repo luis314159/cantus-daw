@@ -29,18 +29,18 @@ APP = dict(
 
 def recipe(im):
     """Today's capture under the stage recipe: the room darker, a warm spot on the
-    instrument, cool colour washed over the back, a cool rim on every edge."""
+    instrument, the back washed in the curtain's deep red, a warm rim on every edge."""
     x = (np.asarray(im.convert("RGB"), float) / 255.0) ** 2.2
     H, Wd = x.shape[:2]
     yy, xx = np.mgrid[0:H, 0:Wd]
     r = np.hypot((xx / Wd - 0.5) * Wd / H, yy / H - 0.56)
-    spot = 0.38 + 0.80 * np.exp(-(r / 0.40) ** 2)
+    spot = 0.28 + 0.90 * np.exp(-(r / 0.38) ** 2)
     x = x * spot[..., None] * np.array([1.05, 1.0, 0.93])
     back = (1 - np.exp(-(r / 0.45) ** 2))[..., None]
-    x = x * (1 - 0.35 * back) + back * (x.mean(-1, keepdims=True) + 0.004) * np.array([0.25, 0.4, 1.0]) * 0.55
+    x = x * (1 - 0.5 * back) + back * (x.mean(-1, keepdims=True) + 0.006) * np.array([1.0, 0.25, 0.18]) * 0.9
     L = (x * [0.2126, 0.7152, 0.0722]).sum(-1)
     edge = np.clip(L - shade.blur(L, 2.5), 0, None)
-    x = x + shade.blur(edge, 0.8)[..., None] * np.array([0.8, 0.95, 1.3]) * 0.9
+    x = x + shade.blur(edge, 0.8)[..., None] * np.array([1.2, 1.0, 0.8]) * 0.9
     out = np.clip(x, 0, 1) ** (1 / 2.2)
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8))
 
