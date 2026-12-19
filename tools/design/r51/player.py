@@ -150,11 +150,11 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     for s, keys, sgn, little in ((0, lh_keys, +1, "touch_table"), (1, rh_keys, -1, "touch_EbC")):
         stack = {k: (y, ph) for k, y, ph, _ in I["stack"]}
         phi_f = stack[keys[1]][1] + sax.PEARL_OFF       # where this hand's pearls face
-        phi_k = phi_f + sgn * H.get("knuckle_phi", 104)  # the knuckles at the tube's side
+        phi_k = phi_f + sgn * H.get("knuckle_phi", 90)   # the knuckles at the tube's side
         ys = [stack[k][0] for k in keys]
         ymid = ys[1] - 0.6 * S
         r = sax.r_body(I, ymid)
-        kmid = axis(ymid) + n_at(phi_k) * (r + H.get("knuckle_off", 2.3) * S)
+        kmid = axis(ymid) + n_at(phi_k) * (r + H.get("knuckle_off", 3.5) * S)
         # the metacarpals run round the tube toward the front, the wrist a little lower
         tg = -sgn * np.array([np.cos(np.radians(phi_k)), 0.0, -np.sin(np.radians(phi_k))])
         fwd = geo.nrm(tg + n_at(phi_k) * 0.18 + np.array([0, 0.32, 0]))
@@ -168,7 +168,12 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             tips.append(W(p))
             # the middle joint stands out over the tube between the side and the front
             poles.append(W(axis(sp["touch_" + k][1]) + n_at(phi_f + sgn * 58) * (r + 7.0 * S)))
-        tips.append(W(sp[little] + n_at(phi_f + sgn * 30) * 0.3 * S))
+        # the little finger hovers by its keys, relaxed (photos 21, 31): part of the way from
+        # where it lies beside the ring finger toward the table (left) or Eb/C (right)
+        ring = sp["touch_" + keys[2]] + sp["n_" + keys[2]] * 0.95 * S
+        beside = ring + np.array([0, -2.5 * S, 0]) + n_at(phi_k) * 1.2 * S
+        reach = H.get("little_reach", 0.4)
+        tips.append(W(beside + (sp[little] + n_at(phi_f + sgn * 30) * 0.3 * S - beside) * reach))
         poles.append(W(axis(sp[little][1] - 1.0) + n_at(phi_f + sgn * 70) * (r + 6.0 * S)))
         wrist = W(wrist_s)
         up = Wd(up_s)
@@ -212,8 +217,8 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     m = geo.sweep(arc, 1.1, n=12, squash=0.2, up=Gc @ np.array([0, 1.0, 0]))
     scene.add(m[0], m[1], "strap", normals=m[2])
     mm = F.materials(scene, who, prefix=who + "_")
-    for pos, tr, name, uv, col in F.mesh_parts(fig, P, mm):
-        scene.add(pos + off, tr, name, uv=uv, col=col)
+    for pos, tr, name, uv, col, nor in F.mesh_parts(fig, P, mm):
+        scene.add(pos + off, tr, name, uv=uv, col=col, normals=nor)
     if gown and who == "woman":
         gp, gt = F.gown(fig, P, 0.0)
         scene.add(gp + off, gt, mm[F.VELVET])

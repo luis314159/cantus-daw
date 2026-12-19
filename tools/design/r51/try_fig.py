@@ -18,7 +18,7 @@ G, H = pose.fk()
 P = F.skin(fig, G, H)
 s = engine.Scene()
 mm = F.materials(s, who)
-for pos, t, name, uv, col in F.mesh_parts(fig, P, mm):
+for pos, t, name, uv, col, _n in F.mesh_parts(fig, P, mm):
     s.add(pos, t, name, uv=uv, col=col)
 top = P[:, 1].max()
 c = np.array([0, top * 0.55, 0])

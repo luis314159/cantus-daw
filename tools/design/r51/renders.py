@@ -38,18 +38,29 @@ def cam_az(c, az, dist, el=0.1, fov=28, shift=(0, 0)):
     return Camera(eye, c, fov=fov, shift=shift)
 
 
+def warm(w):
+    """0 white … 1 tungsten (linear gains), as calib.py and the app's concert light."""
+    return (1.0, 1.0 - 0.18 * w, 1.0 - 0.45 * w)
+
+
 def stage_light(kind="escenario", spot_c=(0, 100, 0), spot_r=120, mood="noche"):
     if kind == "club":
         L = Light(key=2.0, key_col=(1.0, 0.82, 0.6), fill=0.3, rim=2.6, rim_col=(1.0, 0.7, 0.45))
     elif kind == "estudio":
         L = Light(key=2.0, key_col=(1.0, 0.96, 0.9), fill=0.55, rim=1.4,
                   sky=(0.07, 0.07, 0.08), ground=(0.12, 0.09, 0.06))
-    else:
-        # the stage: a warm key from the front-left grid, a cool back light that draws the
-        # horn's and the player's edges against the curtain
+    elif kind == "indigo":
+        # the indigo curtain (a room of its own, not the default): a cool back light
         L = Light(key=2.4, key_col=(1.0, 0.9, 0.76), rim=3.6, rim_col=(0.72, 0.82, 1.0),
                   rim_dir=(0.3, 0.6, -0.74), fill=0.25, fill_col=(0.6, 0.7, 1.0))
         L.strips = L.strips + [(180, 40, 30, 14, 1.6, (0.55, 0.65, 1.0))]
+    else:
+        # the stage (the default, the red curtain): the light calibrated against the app's
+        # Arcus picture (calib.py: key 2.2 at warmth 0.30, fill 0.5 at warmth 0.15, warm back
+        # lights, exposure 0.9 — folded into the levels here) — one world with Arcus
+        L = Light(key=2.0, key_col=warm(0.30), rim=1.4, rim_col=warm(0.25),
+                  rim_dir=(0.3, 0.6, -0.74), fill=0.45, fill_col=warm(0.15))
+        L.strips = L.strips + [(180, 40, 30, 14, 1.2, (1.0, 0.8, 0.62))]
     L.spot = (np.array(spot_c, float), spot_r, 0.18 if kind != "estudio" else 0.55)
     return L
 
@@ -102,7 +113,7 @@ def hero(name, who, inst, note, room="escenario", az=30, W=1600, H=900, dist=390
     L = stage_light(room, spot_c=(0, 100, 0), spot_r=110)
     img, _ = engine.render(s, cam, W, H, L, ss=ss, shadow_center=(0, 90, 20), shadow_half=150,
                            floor=(0.0, 0.32 if room != "estudio" else 0.18, 3), dof=(dist, 0.7),
-                           bg=(0.01, 0.01, 0.014), ao_radius=3.0, exposure=exposure, bloom=0.1)
+                           bg=(0.01, 0.01, 0.014), ao_radius=3.0, exposure=exposure, bloom=0.06)
     save(name, img)
 
 
@@ -176,6 +187,8 @@ def shared(name, W=1600, H=760, seat=None):
         for deg in angles:
             a = np.radians(deg)
             p = C + np.array([np.sin(a) * radius, 0, -np.cos(a) * radius])
+            if p[2] < -120:
+                continue      # behind the curtain: its desk came through the folds
             f = C - p
             stage.chair(s, p, face=f)
             stage.music_stand(s, p + geo_n(f) * 55, height=95, face=-f)

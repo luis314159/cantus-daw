@@ -52,12 +52,17 @@ TENOR.update(
           ("C", 21.0, 52, 2.5), ("Eb", 24.7, 112, 2.3), ("Cs", 18.0, 70, 2.3),
           ("Bis", 57.2, 18, 0.0)),
     extra=tuple((13.0 + (y - 10.0) * 59.0 / 46.0, p, r * 1.24) for y, p, r in ALTO["extra"]),
+    pearl_gather=0.64,      # 3.3-3.7 cm apart: the tenor's pearls, a hand's breadth
     guard_big=True,
 )
 
 
 NECK_BACK = 42.0      # the neck's turn out of the bow's plane, toward -z (deg)
 PEARL_OFF = 26.0      # the pearls sit this far round from their cups, toward the bell
+# The pearls drawn together round each hand's middle key: on a real alto they sit about 3 cm
+# apart (a hand's fingers lie side by side on them, photos 21, 26, 31, 36), closer than
+# the tone holes under them (4 cm); their arms run on the slant to the cups.
+PEARL_GATHER = 0.72
 
 
 def r_body(I, y):
@@ -209,11 +214,16 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
 
     # --- the keys
     rod_main = -62.0         # the angle of the main stack's rod (the neck's side, photo 16)
+    mids = {k: I["stack"][1][1] for k in ("B", "A", "G")}
+    mids.update({k: I["stack"][4][1] for k in ("F", "E", "D")})
+    g = I.get("pearl_gather", PEARL_GATHER)
+    pearl_y = {name: mids[name] + (y - mids[name]) * g for name, y, _, _ in I["stack"]}
     for name, y, phi, rc in I["stack"]:
         closed = name in pressed
         cup_c, n_out = _tone_hole(out, I, y, phi, rc, closed, hinge_phi=rod_main)
-        # the pearl on a short arm beside its cup, toward the bell's side (photo 16)
-        pp, n_out = surface(I, y, phi + PEARL_OFF, lift=(1.55 + (0.0 if closed else 0.5)) * S)
+        # the pearl on a short arm beside its cup, toward the bell's side (photo 16), drawn
+        # in toward the hand's middle key
+        pp, n_out = surface(I, pearl_y[name], phi + PEARL_OFF, lift=(1.55 + (0.0 if closed else 0.5)) * S)
         cup_top = cup_c + geo.nrm(cup_c - np.array([0, y, 0])) * 0.45 * S
         out.append((geo.sweep([cup_top, pp - n_out * 0.1], 0.2 * S, n=8, up=n_out, squash=0.5), "brass"))
         top = pp
@@ -228,6 +238,7 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
         out.append((geo.sweep([cup_c + n_out * 0.25, rodp], 0.16 * S, n=8), "brass"))
     # the bis key's small pearl between B and A
     nm, yb_, phb, _ = [s for s in I["side"] if s[0] == "Bis"][0]
+    yb_ = (pearl_y["B"] + pearl_y["A"]) / 2       # between the gathered B and A pearls
     bp, bn = surface(I, yb_, phb, lift=0.85 * S)
     out.append((geo.sweep([bp - bn * 0.05, bp + bn * 0.16], 0.36 * S, n=18, cap1=True), "brass"))
     out.append((_pearl(bp + bn * 0.14, bn, 0.27 * S), "pearl"))

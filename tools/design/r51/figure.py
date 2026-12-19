@@ -72,32 +72,74 @@ def tex(who, name, mode="RGB"):
     return np.asarray(im, float) / 255.0
 
 
+# The figures' look, calibrated against the app's Arcus picture (`calib.py`): the skin's
+# albedo (sRGB), the hair's colour (sRGB) and its strands' contrast, the skin's sheen.
+LOOK = {
+    # measured against the app's picture (calib.py, 2026-12-19): face 1.45, hair 1.28 (ΔE00)
+    "woman": dict(skin=(180, 112, 94), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0,
+                  scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
+                  hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
+    # face 1.09, hair 2.2
+    "man": dict(skin=(188, 116, 98), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
+                scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
+                hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
+}
+
+
 def materials(scene, who, prefix="fig_"):
     """The figure's materials into the scene (names prefixed by the figure)."""
     p = prefix
+    lk = LOOK[who]
     skin_d = tex(who, "skin", "L")
-    base = np.array(lin((196, 142, 116)) if who == "woman" else lin((180, 126, 98)))
+    base = np.array(lin(lk["skin"]))
     skin = base[None, None, :] * (0.62 + 0.75 * skin_d[..., None])
     # The skin as the Arcus scene draws it (ADR 0159, `bowed_draw_tris::skin_tone`): matte,
     # its detail from the albedo, a warm light in its shade; it does not mirror the stage's
     # strip lights (that read as plastic, the owner's review of 2026-12-19).
-    scene.mat(p + "skin", Mat("diel", tex=skin, rough=0.58, f0=0.028, spec=0.4, wrap=0.6,
-                              sss=(0.55, 0.16, 0.07), strips=False))
+    scene.mat(p + "skin", Mat("diel", tex=skin, rough=0.58, f0=0.028, spec=lk["skin_spec"], wrap=lk["skin_wrap"],
+                              sss=lk["sss"], strips=False))
     scene.mat(p + "lips", Mat("diel", albedo=lin((176, 104, 98)), rough=0.45, f0=0.03, spec=0.5,
                               wrap=0.5, sss=(0.4, 0.08, 0.04), strips=False))
     # The hair cards: the texture's red is the strands' grey over 128, its alpha the
     # coverage (green and blue are the strands' way, `cards.rs`), as the app reads it
     hair = tex(who, "hair", "RGBA")
-    hair_col = np.array(lin((206, 172, 118)) if who == "woman" else lin((52, 36, 26)))
+    hair_col = np.array(lin(lk["hair"]))
     grey = hair[..., :1]
-    htex = hair_col[None, None, :] * np.clip(0.25 + 1.6 * grey, 0.3, 1.6)
-    scene.mat(p + "hair", Mat("diel", tex=htex, alpha_tex=hair[..., 3], rough=0.5, f0=0.035,
+    gk = lk.get("card_contrast", 1.6)
+    htex = hair_col[None, None, :] * np.clip(1.0 + gk * (grey - 0.47), 0.15, 1.8)
+    # the coverage taken over a few texels, as the app's card levels take it (`cards.rs`: a
+    # strand pattern finer than a sample is its coverage and mean): stray wisps fall under
+    # the test and leave the head of hair whole, not tufts standing off it
+    cover = hair[..., 3]
+    if lk.get("card_blur", 0) > 0:
+        from shade import blur as _blur
+        cover = _blur(cover, lk["card_blur"]) * lk.get("card_gain", 1.15)
+    scene.mat(p + "hair", Mat("diel", tex=htex, alpha_tex=cover, rough=0.5, f0=0.035,
                               spec=0.35, wrap=0.3, sheen=0.35, sheen_col=hair_col * 1.4,
                               strips=False))
     # the scalp under the hair's edge: the hair's roots with some of the skin (`hair_at`)
-    root = hair_col * 0.45 + base * (0.5 if who == "woman" else 0.3)
-    scene.mat(p + "scalp", Mat("diel", albedo=root, rough=0.7, f0=0.03, spec=0.3,
-                               strips=False))
+    root = hair_col * lk.get("scalp", 0.45) + base * (0.5 if who == "woman" else 0.3)
+    if lk.get("hair_mode", "shell") == "shell":
+        scene.mat(p + "scalp", Mat("diel", albedo=root, rough=0.7, f0=0.03, spec=0.3,
+                                   strips=False))
+    else:
+        # the app's scalp (`Tex::Scalp`, `scalp_strands`): the hair's strands across, the
+        # skin showing through at the hairline (its second uv: degrees in from it)
+        st = strand_tex(hair_col, contrast=lk["strand"])[0]            # (w, 3)
+        v = np.linspace(0, SCALP_DEG, 64)[:, None, None]
+        e = np.clip(v / lk.get("hairline_deg", 6.0), 0, 1)
+        skin_c = base * (0.62 + 0.75 * float(np.median(skin_d)))
+        # the roots: the skin a little through the hair near its line
+        stex = (st[None, :, :] * lk.get("scalp", 0.9) * (0.75 + 0.25 * e) + skin_c[None, None, :] * 0.25 * (1 - e))[::-1]
+        # the hairline cut out (alpha), broken up along it as hair's own tips are: a skin-
+        # coloured strip of the scalp read as a band over the forehead
+        rng = np.random.default_rng(11)
+        jag = np.convolve(rng.normal(size=st.shape[0]), np.ones(9) / 9, mode="same") * 2.2
+        cut = lk.get("hairline_cut", 2.0)
+        alpha = (np.linspace(0, SCALP_DEG, 64)[:, None] - cut + jag[None, :] > 0).astype(float)[::-1]
+        scene.mat(p + "scalp", Mat("diel", tex=stex, alpha_tex=alpha, rough=lk["hair_rough"], f0=0.035,
+                                   spec=lk["hair_spec"], wrap=0.35, sheen=lk["hair_sheen"] * 0.6,
+                                   sheen_col=hair_col * 1.5, strips=False))
     brow = tex(who, "brow", "LA")
     scene.mat(p + "brow", Mat("diel", albedo=hair_col * 0.7, alpha_tex=brow[..., 1], rough=0.6))
     lash = tex(who, "lash", "LA")
@@ -120,9 +162,17 @@ def materials(scene, who, prefix="fig_"):
     # fine line every half unit of the across coordinate (the shell's first uv), deeper or
     # lighter by a hash of its number, so the strands run as the hair is combed and wind
     # round her bun. Her cards are left out, as the app's drawn picture leaves them.
-    scene.mat(p + "hair_shell", Mat("diel", tex=strand_tex(hair_col), rough=0.42, f0=0.035,
-                                    spec=0.45, wrap=0.35, sheen=0.45, sheen_col=hair_col * 1.5,
-                                    strips=False))
+    scene.mat(p + "hair_shell", Mat("diel", tex=strand_tex(hair_col, contrast=lk["strand"]), rough=lk["hair_rough"],
+                                    f0=0.035, spec=lk["hair_spec"], wrap=0.35, sheen=lk["hair_sheen"],
+                                    sheen_col=hair_col * 1.5, strips=False))
+    if lk.get("hair_mode", "shell") == "cards":
+        # as the app's Photographic picture: the hair mesh in strands, the cards over it lit
+        # as one head of hair, the scalp under them; the Drawn picture's thick shell left out
+        return {SKIN: p + "skin", LIPS: p + "lips", HAIR: p + "hair_shell", VELVET: p + "velvet",
+                WOOL: p + "wool", SHIRT: p + "shirt", TIE: p + "tie", SHOES: p + "shoes",
+                EYE: p + "eye", IRIS: p + "iris", LASH: p + "lash", NAIL: p + "nail",
+                JEWEL: p + "jewel", CARD_HAIR: p + "hair", CARD_BROW: p + "brow",
+                CARD_LASH: p + "lash", SHELL: None, SCALP: p + "scalp"}
     shell = (HAIR, SHELL) if who == "woman" else (SHELL,)
     return {SKIN: p + "skin", LIPS: p + "lips", HAIR: p + "scalp", VELVET: p + "velvet",
             WOOL: p + "wool", SHIRT: p + "shirt", TIE: p + "tie", SHOES: p + "shoes",
@@ -134,9 +184,10 @@ def materials(scene, who, prefix="fig_"):
 
 
 ACROSS = (-14.0, 72.0)     # the shells' across coordinate's span, mapped onto the texture
+SCALP_DEG = 30.0           # the scalp texture's rows: degrees in from the hairline
 
 
-def strand_tex(hair_col, w=8192):
+def strand_tex(hair_col, w=8192, contrast=1.0):
     """A strip texture along the across coordinate: `hair_at`'s bands and `strand_lines`'
     lines (every 0.5, 1.22 or 0.66 of the hair, 0.4 … 0.7 seen)."""
     a = np.linspace(ACROSS[0], ACROSS[1], w)
@@ -152,6 +203,8 @@ def strand_tex(hair_col, w=8192):
     v = k * (1 - on + on * kk)
     rng = np.random.default_rng(7)
     v = v * (1 + 0.05 * np.convolve(rng.normal(size=w), np.ones(5) / 5, mode="same"))
+    # more contrast: the strands' value spread round its mean (1 as drawn)
+    v = np.clip(1.0 + (v - v.mean()) * contrast, 0.05, 3.0) * v.mean()
     col = np.clip(v[:, None] * np.asarray(hair_col)[None, :], 0, 1)
     return np.repeat(col[None, :, :], 4, axis=0)
 
@@ -298,14 +351,18 @@ def hand_on(fig, s, wrist, up, palm, tips, poles, thumb_tip, thumb_pole):
 
 
 def mesh_parts(fig, posed, matmap):
-    """(pos, tris, mat name, uv, col) per material of the posed figure."""
+    """(pos, tris, mat name, uv, col, normals or None) per material of the posed figure. The
+    hair cards take their normals the way out from the hair's middle (one smooth light over
+    every card, as the app lights them)."""
     out = []
     lum = fig["lum"]
     red = fig["red"]
     # the corners' detail as `skin_at` takes it (lum at most 1.1), its range eased: full,
     # it blotches a face seen close in this renderer's light
-    lum = np.minimum(lum, 1.1) ** 0.7
-    col = np.stack([lum * (1 + 0.22 * red), lum * (1 - 0.12 * red), lum * (1 - 0.18 * red)], 1)
+    lk = LOOK[fig["who"]]
+    lum = np.minimum(lum, 1.1) ** lk.get("detail", 0.7)
+    rk = lk.get("detail_red", 1.0)
+    col = np.stack([lum * (1 + 0.22 * rk * red), lum * (1 - 0.12 * rk * red), lum * (1 - 0.18 * rk * red)], 1)
     for m in np.unique(fig["mat"]):
         name = matmap.get(int(m))
         if name is None:
@@ -316,7 +373,17 @@ def mesh_parts(fig, posed, matmap):
         if name.endswith("hair_shell"):
             uv = np.stack([(uv[:, 0] - ACROSS[0]) / (ACROSS[1] - ACROSS[0]), np.full(len(uv), 0.5)], 1)
             uv[:, 0] = np.clip(uv[:, 0], 0.0005, 0.9995)
-        out.append((posed, t, name, uv, c))
+        if int(m) == SCALP and matmap.get(CARD_HAIR):
+            uv = np.stack([(uv[:, 0] - ACROSS[0]) / (ACROSS[1] - ACROSS[0]),
+                           np.clip(uv[:, 1] / SCALP_DEG, 0.002, 0.998)], 1)
+            uv[:, 0] = np.clip(uv[:, 0], 0.0005, 0.9995)
+        nor = None
+        if int(m) == CARD_HAIR:
+            hv = np.unique(fig["tris"][np.isin(fig["mat"], (HAIR, SHELL, SCALP, CARD_HAIR))])
+            mid = posed[hv].mean(0)
+            nor = posed - mid
+            nor = nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
+        out.append((posed, t, name, uv, c, nor))
     return out
 
 

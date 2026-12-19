@@ -163,7 +163,9 @@ def shade_pass(arrays, tri, b1, b2, cam, W, H, scene, light, shadow=None, ao_img
     UVw = UV[v[:, 0]] * w0 + UV[v[:, 1]] * w1 + UV[v[:, 2]] * w2
     Cw = C[v[:, 0]] * w0 + C[v[:, 1]] * w1 + C[v[:, 2]] * w2
     mm = M[t]
-    lit = np.ones(len(t)) if shadow is None else shadow(Pw)
+    # looked up half a centimetre out along the normal: a face's curves no longer shadow
+    # themselves in blotches (acne) where the key grazes them
+    lit = np.ones(len(t)) if shadow is None else shadow(Pw + Nw * 0.5)
     ao = np.ones(len(t)) if ao_img is None else ao_img[m]
     out = np.zeros((len(t), 3))
     for i, name in enumerate(names):
@@ -184,7 +186,7 @@ def shade_pass(arrays, tri, b1, b2, cam, W, H, scene, light, shadow=None, ao_img
 
 def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=120.0,
            ao=True, ao_radius=5.0, bg=None, floor=None, bloom=0.35, dof=None, vignette=0.35,
-           exposure=1.0, verbose=True, grade=None):
+           exposure=1.0, verbose=True, grade=None, ids=False):
     """The picture as sRGB uint8 (H,W,3). `floor`: (y, reflectivity, blur px) to mirror the
     scene in a glossy floor. `dof`: (focus depth cm, strength) for a soft background.
     `bg`: a function (rays (H,W,3)) -> linear colour, or a colour."""
@@ -194,13 +196,22 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
     depth, tri, b1, b2 = _gbuffer(arrays, cam, Ws, Hs, scene.mats)
     if verbose:
         print(f"  raster {time.time() - t0:.1f}s, {len(arrays[1])} tris")
-    oc, smap = shadow_map(arrays, light, np.asarray(shadow_center, float), shadow_half)
+    # alpha-tested cards (hair, brows, lashes) cast no shadow: whole quads in the map, they
+    # threw hard shapes over the face (the app lights a head of hair as one smooth shell)
+    names0 = arrays[6]
+    amats = [i for i, n in enumerate(names0) if scene.mats[n].alpha_tex is not None]
+    sh_arr = (arrays[0], arrays[1][~np.isin(arrays[5], amats)]) if amats else arrays
+    oc, smap = shadow_map(sh_arr, light, np.asarray(shadow_center, float), shadow_half)
 
     def shadow(Pw):
         return shadow_lookup(oc, smap, Pw, 2048, bias=0.9 * shadow_half / 120.0, soft=2.4)
     # the occlusion smoothed a little: raw, its samples blotch a face seen close
     ao_img = np.clip(sh.blur(ssao(depth, cam, Hs, radius=ao_radius * 1.0), 1.5 * ss), 0.25, 1.0) if ao else None
     img, m, Pw, mm = shade_pass(arrays, tri, b1, b2, cam, Ws, Hs, scene, light, shadow, ao_img)
+    if ids:
+        idmap = np.full((Hs, Ws), -1, int)
+        idmap[m] = mm
+        idmap = (idmap[::ss, ::ss], list(arrays[6]))
     if verbose:
         print(f"  shade {time.time() - t0:.1f}s")
     if floor is not None:
@@ -214,6 +225,9 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
         d2, t2, c1, c2 = _gbuffer(marr, cam, Ws, Hs, scene.mats)
         mimg, mm2, _, _ = shade_pass(marr, t2, c1, c2, cam, Ws, Hs, scene, light, None, None)
         valid = mm2 & is_floor & (d2 > depth)
+        # the mirrored brass's sharpest glints held down: unblurred by the floor's own
+        # roughness they came through as bright specks on the boards
+        mimg = np.minimum(mimg, 0.9)
         mimg = sh.blur(mimg * valid[..., None], fblur * ss)
         wv = sh.blur(valid.astype(float), fblur * ss)[..., None]
         mimg = mimg / np.maximum(wv, 1e-3) * np.clip(wv * 1.5, 0, 1)
@@ -246,4 +260,6 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
     out = sh.to_srgb(sh.aces(img))
     if verbose:
         print(f"  done {time.time() - t0:.1f}s")
+    if ids:
+        return (out * 255 + 0.5).astype(np.uint8), idmap
     return (out * 255 + 0.5).astype(np.uint8), sh.downsample(depth, ss) if True else None
