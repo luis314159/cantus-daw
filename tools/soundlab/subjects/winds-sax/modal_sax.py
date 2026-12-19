@@ -251,11 +251,13 @@ def opening(y, lay):
     return lay * (z + math.log1p(math.exp(-z))) if z > 0 else lay * math.log1p(math.exp(z))
 
 
-def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None, lay=0.0):
+def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None, lay=0.0, push=None):
     """The reed on the modal bore for n samples at rate sr. gamma, zeta: arrays (n) or
     scalars; noise: an array (n) of relative flow noise (u -> u (1 + noise)); tongue: an array
     (n) in [0, 1], the share of the reed's opening the tongue leaves (0: closed); detune: an
-    array (n) of the modes' frequency ratio (vibrato, a drift), applied every 32 samples.
+    array (n) of the modes' frequency ratio (vibrato, a drift), applied every 32 samples;
+    push: an array (n) of the tongue's force on the reed, in the mouth pressure's units (it
+    closes the reed while the pressure builds behind it; v19), or None.
     Returns (p, u, x): the mouthpiece pressure, the flow and the reed's displacement."""
     gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
     zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
@@ -283,7 +285,8 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
             sb2 = float(b2.sum())
         g = gamma[i]
         # the reed, explicit from the past pressure
-        x = ((pp - g) - x1 * (1.0 - 2.0 * c1) - x2 * (c1 - c2)) / den
+        gf = g if push is None else g + push[i]
+        x = ((pp - gf) - x1 * (1.0 - 2.0 * c1) - x2 * (c1 - c2)) / den
         if x < -1.0:
             x = -1.0
             x1 = -1.0                                  # it stops on the lay
@@ -404,6 +407,8 @@ BASE = dict(
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
     radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0, first_db=0.0,
+    noise_trim_db=None, tongue_push=None, accent_low=None, tongue_open_ms=4.0, fluct_lp=0.0,
+    fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -495,8 +500,63 @@ VERSIONS = {
     # 1.52 (held out 1.97 -> 1.24); all sets 0.91 -> 0.93, held out 0.79 -> 0.81; the register-2
     # notes are untouched. UNSW's data has no stated licence: research use only (port-plan 6)
     "v15": dict(first_db=1.3),
+    # ---- round 4 (19 Dec): the owner on the engine's renders of v15. He caught 01, 02, 04 and
+    # 07 (alto, Iowa's and TinySOL's takes) and heard the real one "más gravecito y dulce", ours
+    # "más aeroso, menos cuerpo, más agudo y plano", and 04's real attack "más de golpe". Each
+    # step answers one cue as measured over every matched pair (analysis 9).
+    # v16: less breath between the partials. Over every alto set the floor between the
+    # partials (per band, re the partials) read +6.1 / +4.6 / +2.8 / 0.0 dB at 0.2-1 / 1-2 / 2-4 /
+    # 4-8 kHz at f/ff and +7.0 at 0.2-1 kHz at mf (the pooled 0.2-8 kHz reading, ruled by the
+    # 4-8 kHz band, had called it fine). The low band is mostly the cycle-to-cycle shimmer's and
+    # jitter's sidebands (probes: shimmer and jitter halved/off -1.2 to -3.3 dB there, the noise
+    # -3 dB moves every band by ~-2.5 to -3): shimmer off, jitter 0.4 -> 0.2 cents, and the
+    # alto's turbulence -3 dB at f/ff
+    "v16": dict(shimmer_db=0.0, jitter_cents=0.2, noise_trim_db={"alto": {"f": -3.0, "ff": -3.0}}),
+    # v17: the player's motion as the takes have it: the level steady, the colour alive. Read by
+    # rate over every alto and tenor mf/f/ff pair (harmonic levels, 10 ms frames; ~1-3 Hz "fast",
+    # under 1 Hz "slow"): the takes' total level moves 0.05-0.09 dB fast and 0.04-0.10 slow,
+    # while each partial re the total (the colour, h2-8) moves 0.26-0.42 dB fast and 0.21-0.26
+    # slow. v16's colour moved about as theirs fast (0.23-0.40) and less slow (0.09-0.19), but
+    # its level 4-7x theirs, its partials moving together (level coherence across partials
+    # +0.47 r over the takes'). The breath's wander drives the level (the level follows it), the
+    # embouchure's the colour. So: the breath's wander stops at 3 Hz (filtered, not a pink with a lower top:
+    # a unit-rms pink to 3 Hz moved 1.4x the old slow part under 3 Hz and lost alto F#5 ff and
+    # tenor B-flat 4 mf to another register) and is a quarter as deep, 2 % -> 0.5 %; the
+    # embouchure's runs to 20 Hz as before, 2 % -> 6 %. Probes (6 notes, 2 seeds): level
+    # 0.093 / 0.056 dB, colour 0.28 / 0.11 dB, centroid fast 0.021 harmonics (takes 0.016-0.031).
+    # (A first v17 that filtered all three wanders and halved the breath's left the colour
+    # still, 0.11-0.20 fast, and the held-out sets' per-partial flutter read it: 8-20 Hz
+    # -0.43 dB, ratio 0.48 -> 1.26.)
+    "v17": dict(fluct_lp=3.0, fluct_lp_on=("gamma", "cents"), fluct_gamma=0.005, fluct_zeta=0.06),
+    # v18: a tongued attack. At f/ff the tongue holds the reed shut (a force of 2x the
+    # breath's units) while the pressure builds, then lets go: alto C#4 ff reached -1 dB in
+    # 52-75 ms (3 seeds) against the takes' 14-25, tenor B-flat 2 ff 45-62 against 9-36, tenor
+    # D3 f 48-132; with it 29-37, 28, 34 ms, and tenor D3 f no longer needs its breath lowered to
+    # hold the octave (x0.91-1.0 -> x0.97-1.0). And the low notes' accent: every alto set's
+    # f/ff takes peak 3-5 dB over their steady level at MIDI 49-58 (sounding C#3 to B-flat 3)
+    # and 1-2 dB above (the owner's 04, "más de golpe"; the model 1.6-3.9 on 3 seeds):
+    # +3 dB on the breath the level follows, 50 ms, full to 58 and gone by 61. (+2 dB gave A-flat
+    # 3 ff 2.3-3.5 on 3 seeds, under the takes' median 3.4; +3: 3.4-3.8, the pair's 4.4 within 1;
+    # +3 over 80 ms overshot, 4.6-5.0)
+    "v18": dict(tongue_push={"f": 2.0, "ff": 2.0}, accent_low={"alto": (3.0, 50.0, 58, 61, ("f", "ff"))}),
+    # v19: the body the anechoic take has ("más gravecito y dulce"). The ear judges the pair (M50):
+    # 01, 04 and 07 are Iowa's anechoic alto, whose f/ff the model read 4.24 dB short in
+    # 200-800 Hz re 1-4 kHz (TinySOL +1.3, Weresax -1.6: the pooled -2.2 hid it). The alto's loud
+    # class is moved by the Iowa f/ff pairs alone (6, `calibrate-ex --per-class` on v18):
+    # +1.7 to +2.2 dB at 224-449 Hz, -0.4 to -1.1 at 1.4-4.5 kHz, the bands under the lowest
+    # matched fundamental held at 224's (the file says how it was made: modal_sax_eq-v19.json)
+    "v19": dict(eq="v19"),
+    # v20: the player's slow shape of the held note ("plano", and the brief's "a natural slow
+    # fluctuation, not vibrato"). Over the steady part (1.6 s) the takes' level drifts 0.22-1.10
+    # dB/s (|slope|, median per instrument and class: alto f/ff 0.22, mf 0.49, tenor f/ff 0.27,
+    # mf 1.10); v19's 0.07-0.24, its wander now stopping at 3 Hz and a quarter as deep (v17). A
+    # drift under 0.15 Hz, 0.25 dB rms, on the breath the level and the colour follow, not on
+    # the loop's gamma (G8 untouched: the loop's arrays are v19's to the bit). Probes (6 notes,
+    # 3 seeds): 0.35 dB rms gave 0.66 dB/s and the 0.5-2 Hz power -16.5 dB (takes -14 to -24);
+    # 0.5 dB at 0.3 Hz put 0.5-2 Hz at -12, over every set
+    "v20": dict(drift_db=0.25, drift_hz=0.15),
 }
-LATEST = "v15"
+LATEST = "v20"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -596,15 +656,30 @@ def controls(n, sr, dur, dyn, p, seed):
         breath = env * rel
     zeta = np.full(n, p["zeta"])
     rng = seed
+    def slow(v, which):           # v17: the wander's part above `fluct_lp` Hz taken out
+        if not p["fluct_lp"] or which not in p["fluct_lp_on"]:
+            return v
+        from scipy import signal
+        return signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), v)
     if p["fluct_gamma"]:
-        wander = p["fluct_gamma"] * pink(n, rng + 1, p["fluct_hi"], sr)
+        wander = p["fluct_gamma"] * slow(pink(n, rng + 1, p["fluct_hi"], sr), "gamma")
         gamma = gamma * (1 + wander)
         breath = breath * (1 + wander)
+    if p["drift_db"]:             # the player's slow shaping of the held note: the level (and the
+        # colour that follows the breath) drifts under `drift_hz`, `drift_db` rms; the loop's
+        # gamma is left alone (a breath that moved the reed this much would leave the note's
+        # window, M38). Drawn at 100 Hz and interpolated: a 0.3 Hz filter at 96 kHz is ill-posed
+        from scipy import signal
+        m = int(np.ceil(n / sr * 100)) + 200
+        dv = np.random.default_rng(rng + 8).standard_normal(m)
+        dv = signal.sosfiltfilt(signal.butter(2, p["drift_hz"], fs=100.0, output="sos"), dv)[100:m - 100]
+        dv = dv / (np.std(dv) + 1e-12)
+        breath = breath * 10 ** (p["drift_db"] * np.interp(np.arange(n) / sr, np.arange(len(dv)) / 100.0, dv) / 20)
     if p["fluct_zeta"]:
-        zeta = zeta * (1 + p["fluct_zeta"] * pink(n, rng + 2, p["fluct_hi"], sr))
+        zeta = zeta * (1 + p["fluct_zeta"] * slow(pink(n, rng + 2, p["fluct_hi"], sr), "zeta"))
     cents = np.zeros(n)
     if p["fluct_cents"]:
-        cents += p["fluct_cents"] * pink(n, rng + 3, p["fluct_hi"], sr)
+        cents += p["fluct_cents"] * slow(pink(n, rng + 3, p["fluct_hi"], sr), "cents")
     if p["flutter_cents"]:
         cents += p["flutter_cents"] * band_noise(n, rng + 5, 8.0, 25.0, sr)
     if p["jitter_cents"]:         # cycle to cycle: the turbulence's push on each period
@@ -622,7 +697,7 @@ def controls(n, sr, dur, dyn, p, seed):
         noise = noise * 10 ** (p["aire_db"] / 20)
     tongue = None
     if p["attack"] == "tongue" and p["tongue_ms"]:
-        tongue = np.clip((t - t_rel) / 0.004, 0, 1)
+        tongue = np.clip((t - t_rel) / (p["tongue_open_ms"] / 1000), 0, 1)
         tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * tongue
     detune = 2 ** (cents / 1200) if np.any(cents) else None
     return gamma, zeta, noise, tongue, detune, breath
@@ -717,8 +792,23 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     if p["first_db"] and v.register == 1:     # v15: the note's own resonance against the next
         C = C.copy()
         C[v.i_note] *= 10 ** (p["first_db"] / 20)
+    trim = (p["noise_trim_db"] or {}).get(inst, {}).get(dyn, 0.0)
+    if trim:                      # v16: the breath noise per instrument and dynamic (dB)
+        noise = noise * 10 ** (trim / 20)
+    push = None
+    tp = (p["tongue_push"] or {}).get(dyn, 0.0)
+    if tp and tongue is not None:   # v18: the tongue holds the reed shut while the breath builds
+        leak = p["tongue_leak"]
+        push = tp * (1.0 - (tongue - leak) / (1.0 - leak))
+    acc = (p["accent_low"] or {}).get(inst)
+    if acc and dyn in acc[4]:       # v18: the low notes' accent, heard (a stand-in, M22)
+        a_db, tau, m_full, m_zero = acc[:4]
+        a_db = a_db * float(np.clip((m_zero - midi) / (m_zero - m_full), 0.0, 1.0))
+        if a_db:
+            t2 = np.arange(n) / sr2 - (PRE + p["tongue_ms"] / 1000)
+            breath = breath * (1 + (10 ** (a_db / 20) - 1) * np.exp(-np.maximum(t2, 0) / (tau / 1000)))
     P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
-                   noise=noise, tongue=tongue, detune=detune, lay=p["lay"])
+                   noise=noise, tongue=tongue, detune=detune, lay=p["lay"], push=push)
     pm = signal.resample_poly(P, 1, OS)
     info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
     if not p["radiate"]:
