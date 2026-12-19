@@ -236,7 +236,9 @@ def main():
                 rigc[(lab, name, h["side"])] = n
     y = s.text(80, y, "La pose del modelo sin el detector (sus propias articulaciones contra los mismos rangos), "
                "articulaciones fuera de 19 — Ella: izquierda {} → {}, derecha {} → {}; Él: izquierda {} → {}, "
-               "derecha {} → {} (antes, la derecha de Él tenía los dedos rectos: 0°).".format(
+               "derecha {} → {} (antes, la derecha de Él tenía los dedos rectos: 0°). De lo que queda fuera, el alcance del pulgar "
+               "de la mano derecha es de la medida, no de la mano: sin el detector sale 0,9–1,0 y el detector, que comprime la "
+               "profundidad, lee 0,3–0,6 en las fotos y 0,37 en nuestras vistas.".format(
                    rigc[("before", "rig-w-alto", "upper")], rigc[("after", "rig-w-alto", "upper")],
                    rigc[("before", "rig-w-alto", "lower")], rigc[("after", "rig-w-alto", "lower")],
                    rigc[("before", "rig-m-tenor", "upper")], rigc[("after", "rig-m-tenor", "upper")],

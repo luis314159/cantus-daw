@@ -336,7 +336,7 @@ LOOK = {
                   scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                   hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
     # face 1.20, hair 1.87
-    "man": dict(skin=(188, 116, 98), hand_tint=(0.88, 0.84, 0.84), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
+    "man": dict(skin=(188, 116, 98), hand_tint=(0.88, 0.84, 0.84), nail_tint=(0.8, 0.74, 0.75), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
                 scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                 hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
 }
