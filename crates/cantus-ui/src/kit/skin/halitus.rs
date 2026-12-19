@@ -1,4 +1,4 @@
-//! Calamus's face (round 51, ADR 0193): a saxophone's lacquered brass — brushed metal in
+//! Halitus's face (round 51, ADR 0193): a saxophone's lacquered brass — brushed metal in
 //! a warm gold, the keys' mother-of-pearl as the second voice, the read-out behind glass.
 //! A placeholder sheet in the house's family (`instruments.rs` lists it) until the design
 //! round's own face for the saxophone (`r51/design`) replaces it; never a copy of a
@@ -16,11 +16,11 @@ const fn pair(h: f32, s: f32, dark_l: f32, light_l: f32) -> Pair {
     }
 }
 
-/// Calamus: brushed brass and pearl. The gold (48°) on brushed metal, where Calor's copper
+/// Halitus: brushed brass and pearl. The gold (48°) on brushed metal, where Calor's copper
 /// (24°) is the only warm neighbour; Chorda's and Lamina's golds are lacquer (the house
 /// rule: no two faces share a material and an accent within 20°).
-pub const CALAMUS: Skin = Skin {
-    key: "inst.calamus",
+pub const HALITUS: Skin = Skin {
+    key: "inst.halitus",
     surface: Tint {
         hue: 42.0,
         sat: 0.14,

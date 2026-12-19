@@ -1,4 +1,4 @@
-//! Calamus through the engine (round 51, ADR 0193): a sax line renders the same at every
+//! Halitus through the engine (round 51, ADR 0193): a sax line renders the same at every
 //! block size and twice over, at 48 and at 44.1 kHz; every key at its default is the absent
 //! key's bits; the tuning at 12-TET is the same bits and a table moves the pitch; a breath
 //! controller moves the dynamic; a note dies to exact silence and the unit rests as new; a
@@ -6,15 +6,15 @@
 
 mod support;
 use cantus_core::*;
-use cantus_dsp::calamus::tel;
+use cantus_dsp::halitus::tel;
 use cantus_dsp::nulltest::assert_null;
-use cantus_engine::inst::calamus::Unit;
+use cantus_engine::inst::halitus::Unit;
 use cantus_engine::inst::{Controller, InstrumentUnit, NoteOn};
 use cantus_engine::*;
 
 const SR: f32 = 48_000.0;
 
-fn calamus(set: &[(&str, f32)]) -> NativeSpec {
+fn halitus(set: &[(&str, f32)]) -> NativeSpec {
     let mut s = NativeSpec::new(InstrumentKind::Reed);
     for (k, v) in set {
         assert!(s.set(k, *v).is_some(), "no key {k}");
@@ -25,8 +25,8 @@ fn calamus(set: &[(&str, f32)]) -> NativeSpec {
 /// A line at 120 BPM: tongued notes, an overlap (the next note cuts the last), a repeated
 /// key, a soft and a loud note, a key below the range.
 fn line_project(spec: NativeSpec) -> Project {
-    let mut p = Project::new("calamus");
-    let mut t = p.make_track("Calamus");
+    let mut p = Project::new("halitus");
+    let mut t = p.make_track("Halitus");
     t.instrument = InstrumentSpec::Native(spec);
     let mut clip = p.make_clip("Line", Ticks::ZERO, Ticks::beats(8));
     let q = Ticks::QUARTER;
@@ -64,13 +64,13 @@ fn render_at(p: &Project, block: usize, tail: f64, rate: u32) -> Vec<f32> {
 #[test]
 fn a_line_is_block_size_independent_and_deterministic_at_48_and_44_1_khz() {
     for (name, spec, rate) in [
-        ("alto", calamus(&[]), 48_000u32),
+        ("alto", halitus(&[]), 48_000u32),
         (
             "tenor, vibrato, air",
-            calamus(&[("inst", 1.0), ("vib.depth", 12.0), ("aire", 6.0)]),
+            halitus(&[("inst", 1.0), ("vib.depth", 12.0), ("aire", 6.0)]),
             48_000,
         ),
-        ("alto at 44.1 kHz", calamus(&[]), 44_100),
+        ("alto at 44.1 kHz", halitus(&[]), 44_100),
     ] {
         let p = line_project(spec);
         let reference = render_at(&p, 512, 1.0, rate);
@@ -95,9 +95,9 @@ fn a_line_is_block_size_independent_and_deterministic_at_48_and_44_1_khz() {
 
 #[test]
 fn every_key_at_its_default_changes_no_sample() {
-    let base = render_block(&line_project(calamus(&[])), 256, 0.5);
-    for info in cantus_core::inst::calamus::PARAMS {
-        let spec = calamus(&[(info.key, info.default)]);
+    let base = render_block(&line_project(halitus(&[])), 256, 0.5);
+    for info in cantus_core::inst::halitus::PARAMS {
+        let spec = halitus(&[(info.key, info.default)]);
         assert_null(
             &base,
             &render_block(&line_project(spec), 256, 0.5),
@@ -127,7 +127,7 @@ fn note(key: u8, id: u64) -> NoteOn {
 
 #[test]
 fn the_tuning_at_12_tet_is_the_same_bits_and_a_table_moves_the_pitch() {
-    let spec = calamus(&[]);
+    let spec = halitus(&[]);
     let mut plain = Unit::new(SR);
     plain.configure(&spec, &[]);
     plain.note_on(note(61, 1));
@@ -149,13 +149,13 @@ fn the_tuning_at_12_tet_is_the_same_bits_and_a_table_moves_the_pitch() {
 #[test]
 fn a_breath_controller_moves_the_dynamic_when_chosen() {
     let mut by_vel = Unit::new(SR);
-    by_vel.configure(&calamus(&[]), &[]);
+    by_vel.configure(&halitus(&[]), &[]);
     by_vel.note_on(note(61, 1));
     let _ = run(&mut by_vel, 4_800);
     by_vel.controller(Controller::Cc(2), 1.0);
     let _ = run(&mut by_vel, 9_600);
     let mut by_breath = Unit::new(SR);
-    by_breath.configure(&calamus(&[("dyn.src", 1.0)]), &[]);
+    by_breath.configure(&halitus(&[("dyn.src", 1.0)]), &[]);
     by_breath.note_on(note(61, 1));
     let _ = run(&mut by_breath, 4_800);
     by_breath.controller(Controller::Cc(2), 1.0);
@@ -173,7 +173,7 @@ fn a_breath_controller_moves_the_dynamic_when_chosen() {
 
 #[test]
 fn a_note_dies_to_exact_silence_and_the_unit_rests_as_new() {
-    for spec in [calamus(&[]), calamus(&[("inst", 1.0), ("vib.depth", 10.0)])] {
+    for spec in [halitus(&[]), halitus(&[("inst", 1.0), ("vib.depth", 10.0)])] {
         let mut u = Unit::new(SR);
         u.configure(&spec, &[]);
         u.note_on(note(61, 1));
@@ -207,9 +207,9 @@ fn a_note_dies_to_exact_silence_and_the_unit_rests_as_new() {
 
 #[test]
 fn a_loud_line_keeps_its_headroom() {
-    for spec in [calamus(&[]), calamus(&[("inst", 1.0)])] {
+    for spec in [halitus(&[]), halitus(&[("inst", 1.0)])] {
         let mut p = Project::new("loud");
-        let mut t = p.make_track("Calamus");
+        let mut t = p.make_track("Halitus");
         t.instrument = InstrumentSpec::Native(spec);
         let mut clip = p.make_clip("Loud", Ticks::ZERO, Ticks::beats(8));
         for (i, pitch) in [52u8, 59, 64, 71, 75].into_iter().enumerate() {
@@ -254,9 +254,9 @@ fn one_voice_costs_no_more_than_twice_a_bowed_cello_s() {
         }
         t.elapsed().as_nanos() as f64 / (blocks * 256) as f64
     }
-    let calamus = || -> Box<dyn InstrumentUnit> {
+    let halitus = || -> Box<dyn InstrumentUnit> {
         let mut u = Unit::new(SR);
-        u.configure(&calamus(&[]), &[]);
+        u.configure(&halitus(&[]), &[]);
         Box::new(u)
     };
     let arcus = || -> Box<dyn InstrumentUnit> {
@@ -268,18 +268,18 @@ fn one_voice_costs_no_more_than_twice_a_bowed_cello_s() {
     };
     let (mut c, mut a) = (f64::MAX, f64::MAX);
     for _ in 0..5 {
-        c = c.min(ns_per_frame(&calamus, 61));
+        c = c.min(ns_per_frame(&halitus, 61));
         a = a.min(ns_per_frame(&arcus, 57));
     }
     let frame_ns = 1e9 / SR as f64;
     println!(
-        "one voice: Calamus {c:.0} ns/frame ({:.2} % of a core at 48 kHz), Arcus's cello {a:.0} ns/frame ({:.2} %), ratio {:.2}",
+        "one voice: Halitus {c:.0} ns/frame ({:.2} % of a core at 48 kHz), Arcus's cello {a:.0} ns/frame ({:.2} %), ratio {:.2}",
         100.0 * c / frame_ns,
         100.0 * a / frame_ns,
         c / a
     );
     assert!(
         c <= 2.0 * a,
-        "Calamus {c:.0} ns/frame against Arcus's {a:.0}"
+        "Halitus {c:.0} ns/frame against Arcus's {a:.0}"
     );
 }

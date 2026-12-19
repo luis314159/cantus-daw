@@ -2,7 +2,7 @@
   "format": "cantus-project",
   "schema_version": 107,
   "app_version": "fixture",
-  "saved_at": 1797630630,
+  "saved_at": 1797699188,
   "project": {
     "name": "Fixture",
     "tempo_bpm": 96.0,
@@ -3865,7 +3865,7 @@
       },
       {
         "id": 278,
-        "name": "Calamus",
+        "name": "Halitus",
         "color": {
           "r": 224,
           "g": 142,
@@ -10964,5 +10964,5 @@
     },
     "next_id": 279
   },
-  "integrity": "b6bb1f23887cda6de31b499718c7f75bc5edd8746b3460c8141538ed2f94d77f"
+  "integrity": "c5e8bdbc930a7a1e77eaf2662edf4deb172d521cc4c24662b9fa087f63d60c68"
 }

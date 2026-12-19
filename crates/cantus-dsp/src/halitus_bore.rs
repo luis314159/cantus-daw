@@ -18,9 +18,9 @@ use crate::aula_kernel::{Format, Kernel, Layout};
 use crate::math;
 use std::sync::{Arc, OnceLock};
 
-/// The radiation's stored responses (`calamus_rad.bin`): per note H on NFIR/2 + 1 bins at
+/// The radiation's stored responses (`halitus_rad.bin`): per note H on NFIR/2 + 1 bins at
 /// 48 kHz, and the normaliser max|irfft(H)|.
-static RAD: &[u8] = include_bytes!("calamus_rad.bin");
+static RAD: &[u8] = include_bytes!("halitus_rad.bin");
 
 /// One stored H: (instrument, midi, normaliser, the bins as f32 pairs).
 fn rad_entry(inst: Instrument, midi: u8) -> Option<(f64, &'static [u8])> {

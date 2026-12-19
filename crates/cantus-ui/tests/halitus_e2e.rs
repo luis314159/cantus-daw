@@ -1,6 +1,6 @@
-//! Calamus in the app (round 51, ADR 0193): the device picker lists it in both languages;
+//! Halitus in the app (round 51, ADR 0193): the device picker lists it in both languages;
 //! choosing it through `CantusApp::assemble` and `apply_pick` adds a track that hosts a new
-//! Calamus (an alto, its model stored); a MIDI note on that track plays through the real
+//! Halitus (an alto, its model stored); a MIDI note on that track plays through the real
 //! engine wiring (a processor driven block by block) at its pitch **and in its octave** —
 //! measured on the output; and the tenor's factory preset, applied as the browser applies
 //! it, plays its own note in its octave through the same path.
@@ -14,7 +14,7 @@ use cantus_ui::picker_catalog::{self, Category};
 use cantus_ui::CantusApp;
 
 #[test]
-fn the_picker_lists_calamus_in_both_languages() {
+fn the_picker_lists_halitus_in_both_languages() {
     for (locale, what) in [
         (Locale::En, "Saxophone: alto and tenor"),
         (Locale::Es, "Saxofón: alto y tenor"),
@@ -24,10 +24,10 @@ fn the_picker_lists_calamus_in_both_languages() {
         let d = devices
             .iter()
             .find(|d| d.choice == PickChoice::Instrument(InstrumentKind::Reed))
-            .unwrap_or_else(|| panic!("{locale:?}: Calamus is not in the picker"));
-        assert_eq!(d.name, "Calamus");
+            .unwrap_or_else(|| panic!("{locale:?}: Halitus is not in the picker"));
+        assert_eq!(d.name, "Halitus");
         assert_eq!(d.what, what);
-        assert_eq!(d.slug, Some("calamus"));
+        assert_eq!(d.slug, Some("halitus"));
         assert!(d.in_category(Category::OtherInstruments));
     }
     assert!(InstrumentKind::Reed.ready());
@@ -43,7 +43,7 @@ fn app_with_song(data: &std::path::Path) -> (CantusApp, cantus_engine::Processor
     let files = Files::read(data, Some(Locale::En));
     let ctx = egui::Context::default();
     let (engine, proc_) = EngineHandle::manual(48_000.0);
-    let song = Project::new("calamus");
+    let song = Project::new("halitus");
     let app = CantusApp::assemble(&ctx, files, Some(song), engine, None, None, None, false);
     (app, proc_)
 }
@@ -132,7 +132,7 @@ fn check(mono: &[f32], key: u8, what: &str) {
 }
 
 #[test]
-fn choosing_calamus_adds_a_track_whose_note_sounds_at_its_pitch_and_octave() {
+fn choosing_halitus_adds_a_track_whose_note_sounds_at_its_pitch_and_octave() {
     let data = tempfile::tempdir().unwrap();
     let (mut app, mut proc_) = app_with_song(data.path());
     let before = app.project().tracks.len();
@@ -151,7 +151,7 @@ fn choosing_calamus_adds_a_track_whose_note_sounds_at_its_pitch_and_octave() {
     assert_eq!(spec.kind, InstrumentKind::Reed);
     assert_eq!(
         spec.params.get("model"),
-        Some(&cantus_core::inst::calamus::MODEL)
+        Some(&cantus_core::inst::halitus::MODEL)
     );
     assert_eq!(spec.get("inst"), 0.0, "an alto");
     assert!(app.exec(cantus_core::Command::SetTempo { bpm: 60.0 }));
@@ -162,9 +162,9 @@ fn choosing_calamus_adds_a_track_whose_note_sounds_at_its_pitch_and_octave() {
     check(&mono, 61, "alto C#4");
 
     // The tenor's preset, applied as the preset browser applies it: D3 on the tenor.
-    let tenor = cantus_ui::views::inst::calamus::FACTORY_PRESETS
+    let tenor = cantus_ui::views::inst::halitus::FACTORY_PRESETS
         .iter()
-        .find(|p| p.label_key == "calamus.preset.tenor")
+        .find(|p| p.label_key == "halitus.preset.tenor")
         .expect("the tenor preset");
     let target = cantus_ui::views::inst::preset_spec(InstrumentKind::Reed, tenor);
     app.apply_inst_spec(track, &target, "cmd.fx_preset");

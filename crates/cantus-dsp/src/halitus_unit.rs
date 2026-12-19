@@ -31,7 +31,7 @@ pub mod tel {
 }
 
 #[derive(Clone, Debug)]
-pub struct Calamus {
+pub struct Halitus {
     t: &'static Tables,
     s: Settings,
     voices: Vec<Voice>,
@@ -45,7 +45,7 @@ pub struct Calamus {
     scratch: [f32; OUT_TICK],
     folded: bool,
     last_dyn: f64,
-    /// The tuner's override for the next notes (`tools/.../tune_calamus.py`); never set by
+    /// The tuner's override for the next notes (`tools/.../tune_halitus.py`); never set by
     /// the engine.
     pub tune_override: Option<[f64; 3]>,
     /// The register guard off for the next notes (the same tools' comparison); never set by
@@ -55,18 +55,18 @@ pub struct Calamus {
     pub guard_shape: Option<super::guard::Shape>,
 }
 
-impl Calamus {
+impl Halitus {
     /// A silent saxophone at `sample_rate`. Builds (once per process) or shares the tables:
     /// off the audio thread.
-    pub fn new(sample_rate: f32) -> Calamus {
+    pub fn new(sample_rate: f32) -> Halitus {
         let t = tables(super::BoreSource::SHIPPED);
-        Calamus::with_tables(sample_rate, t)
+        Halitus::with_tables(sample_rate, t)
     }
 
     /// The same over a given bore source's tables (the tests' and the tuner's).
-    pub fn with_tables(sample_rate: f32, t: &'static Tables) -> Calamus {
+    pub fn with_tables(sample_rate: f32, t: &'static Tables) -> Halitus {
         let rate = sample_rate as f64;
-        Calamus {
+        Halitus {
             t,
             s: Settings {
                 source: t.source,

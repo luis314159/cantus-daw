@@ -1,9 +1,9 @@
-//! What Calamus adds to a checkpoint's image (round 51, ADR 0193): the bytes a fork of the
+//! What Halitus adds to a checkpoint's image (round 51, ADR 0193): the bytes a fork of the
 //! unit holds — four voices, each a reed, Aula's convolver state for the radiation's 8 192
 //! taps and its shelves, and the resampler at a rate other than 48 kHz — counted by the
 //! allocator, against the figure `Processor::approx_bytes` takes for `InstrumentKind::Reed`
 //! at 48 kHz (`listen_fork.rs`), as `arcus_image.rs` holds Arcus's. And what the process
-//! holds once for every Calamus: the tables (every note's modes, and its radiation's kernel
+//! holds once for every Halitus: the tables (every note's modes, and its radiation's kernel
 //! per dynamic), built on the first one.
 
 use cantus_core::{InstrumentKind, NativeSpec};
@@ -34,10 +34,10 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
 #[global_allocator]
 static GLOBAL: Counting = Counting;
 
-/// `approx_bytes`'s figure for Calamus (KB at 48 kHz).
-const CALAMUS_KB: f64 = 800.0;
+/// `approx_bytes`'s figure for Halitus (KB at 48 kHz).
+const HALITUS_KB: f64 = 800.0;
 
-/// The bytes a fork of Calamus's unit holds, a note sounding and three ringing out, at `sr`.
+/// The bytes a fork of Halitus's unit holds, a note sounding and three ringing out, at `sr`.
 fn fork_bytes(sr: f32) -> f64 {
     let kind = InstrumentKind::Reed;
     let mut u = make(kind, sr);
@@ -62,9 +62,9 @@ fn fork_bytes(sr: f32) -> f64 {
 }
 
 #[test]
-fn calamus_holds_what_the_checkpoints_budget_says() {
+fn halitus_holds_what_the_checkpoints_budget_says() {
     let kb = |b: f64| b / 1024.0;
-    // The first Calamus builds the process's tables: counted apart from the unit's own.
+    // The first Halitus builds the process's tables: counted apart from the unit's own.
     let before = LIVE.load(Ordering::SeqCst);
     drop(make(InstrumentKind::Reed, 48_000.0));
     let tables = (LIVE.load(Ordering::SeqCst) - before) as f64;
@@ -72,15 +72,15 @@ fn calamus_holds_what_the_checkpoints_budget_says() {
     let at44 = fork_bytes(44_100.0);
     let at96 = fork_bytes(96_000.0);
     println!(
-        "Calamus: {:.0} KB at 44.1 kHz, {:.0} at 48, {:.0} at 96; the shared tables {:.1} MB",
+        "Halitus: {:.0} KB at 44.1 kHz, {:.0} at 48, {:.0} at 96; the shared tables {:.1} MB",
         kb(at44),
         kb(at48),
         kb(at96),
         tables / 1024.0 / 1024.0
     );
     assert!(
-        (kb(at48) / CALAMUS_KB - 1.0).abs() < 0.1,
-        "Calamus holds {:.0} KB at 48 kHz; approx_bytes says {CALAMUS_KB}",
+        (kb(at48) / HALITUS_KB - 1.0).abs() < 0.1,
+        "Halitus holds {:.0} KB at 48 kHz; approx_bytes says {HALITUS_KB}",
         kb(at48)
     );
     // The voice runs at 48 kHz whatever the session's rate (a resampler beside it at the

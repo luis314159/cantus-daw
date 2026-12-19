@@ -1,7 +1,7 @@
 """The reed loop's reference for the Rust null test (plan §7 step 2): the Python `loop` on
 closed-form inputs that the Rust test computes the same way, alto C-sharp 4 (61), v15's modes,
 0.1 s at 96 kHz, and `resample_poly`'s decimation of it. Writes
-`crates/cantus-dsp/src/calamus_loop_ref.bin`: u32 n, f64 P[n], f64 pm[n / 2] (little endian).
+`crates/cantus-dsp/src/halitus_loop_ref.bin`: u32 n, f64 P[n], f64 pm[n / 2] (little endian).
 
     python -I tools/soundlab/subjects/winds-sax/port/loop_ref.py
 """
@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import modal_sax as m  # noqa: E402
 
-OUT = HERE.parents[4] / "crates/cantus-dsp/src/calamus_loop_ref.bin"
+OUT = HERE.parents[4] / "crates/cantus-dsp/src/halitus_loop_ref.bin"
 N = 9600
 SR2 = 96000.0
 

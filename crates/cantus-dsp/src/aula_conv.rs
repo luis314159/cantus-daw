@@ -284,7 +284,7 @@ impl Convolver {
     }
 
     /// Convolve one signal in place, as the left side of [`Convolver::process`] with a
-    /// silent right (Calamus's radiation, ADR 0193: one source through a response of its
+    /// silent right (Halitus's radiation, ADR 0193: one source through a response of its
     /// own). The right side's head is not computed and its output is dropped, and the left
     /// head's 64 products are summed in eight lanes rather than in one chain: the same
     /// convolution, its head rounded in another order (f32), so not `process`'s bits. Still

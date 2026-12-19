@@ -185,7 +185,7 @@ pub struct Voice {
     cur: Tick,
     pm: [f32; OUT_TICK],
     w_scaled: [f64; MAX_MODES],
-    /// The register guard (`calamus_guard.rs`).
+    /// The register guard (`halitus_guard.rs`).
     pub guard: Guard,
     f_note: f64,
 }

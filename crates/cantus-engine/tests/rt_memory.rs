@@ -5255,13 +5255,13 @@ fn a_recorder_on_the_strip_never_allocates() {
     );
 }
 
-/// r51:sax — Calamus (ADR 0193) on the audio thread and the pool: an alto's line whose notes
+/// r51:sax — Halitus (ADR 0193) on the audio thread and the pool: an alto's line whose notes
 /// overlap (each new one tongues the last shut, the tails ringing on), a tenor with vibrato and
 /// «Aire» whose dynamic a breath controller sweeps, a live note, the pitch bend, the alto
 /// switched to the tenor in the same instance, a seek and a stop — not one allocation, not one
-/// free. (The first Calamus builds the process's tables off the audio thread, in `units_for`.)
+/// free. (The first Halitus builds the process's tables off the audio thread, in `units_for`.)
 #[test]
-fn calamus_never_allocates_on_the_audio_thread() {
+fn halitus_never_allocates_on_the_audio_thread() {
     for workers in [None, Some(Workers::parallel(3))] {
         let mut p = demo_project();
         p.tempo_bpm = 120.0;
@@ -5308,7 +5308,7 @@ fn calamus_never_allocates_on_the_audio_thread() {
         }
         rig.snapshot(&p);
         rig.tx.push(EngineMessage::Play).unwrap();
-        rig.play("calamus start", 40);
+        rig.play("halitus start", 40);
         rig.tx
             .push(EngineMessage::SetLiveTrack(Some(ids[1])))
             .unwrap();
@@ -5330,7 +5330,7 @@ fn calamus_never_allocates_on_the_audio_thread() {
                     }))
                     .unwrap();
             }
-            rig.play("calamus breath and bend", 2);
+            rig.play("halitus breath and bend", 2);
         }
         rig.tx
             .push(EngineMessage::NoteOff {
@@ -5343,11 +5343,11 @@ fn calamus_never_allocates_on_the_audio_thread() {
             spec.set("inst", 1.0).unwrap();
         }
         rig.snapshot(&p);
-        rig.play("calamus switched to the tenor", 40);
+        rig.play("halitus switched to the tenor", 40);
         rig.tx.push(EngineMessage::Seek(Ticks::beats(3))).unwrap();
-        rig.play("calamus seek", 30);
+        rig.play("halitus seek", 30);
         rig.tx.push(EngineMessage::Stop).unwrap();
-        rig.play("calamus stopped", 40);
+        rig.play("halitus stopped", 40);
         assert!(
             rig.allocations.iter().all(|(_, n)| *n == 0),
             "pool {pool}: the audio thread allocated or freed: {:?} (first: {} B)",

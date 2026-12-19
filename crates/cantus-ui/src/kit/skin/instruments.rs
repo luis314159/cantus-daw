@@ -23,9 +23,9 @@ use egui::{Pos2, Rect, Vec2};
 // r41:fides — Fides's sheet, a file of its own (ADR 0150).
 #[path = "fides.rs"]
 mod fides;
-// r51:sax — Calamus's sheet, a placeholder until the design round's face (ADR 0193).
-#[path = "calamus.rs"]
-mod calamus;
+// r51:sax — Halitus's sheet, a placeholder until the design round's face (ADR 0193).
+#[path = "halitus.rs"]
+mod halitus;
 // r42:arcus — Arcus's sheet, a file of its own (ADR 0157).
 #[path = "arcus.rs"]
 mod arcus;
@@ -493,7 +493,7 @@ pub const ALL: [&Skin; 15] = [
     &PULSUS,
     &fides::FIDES,     // r41:fides
     &arcus::ARCUS,     // r42:arcus
-    &calamus::CALAMUS, // r51:sax
+    &halitus::HALITUS, // r51:sax
 ];
 
 /// The sheet of an instrument.
@@ -511,7 +511,7 @@ pub fn of(kind: InstrumentKind) -> &'static Skin {
         InstrumentKind::AcousticDrums => &TYMPANUM, // r40:tymp-ui
         InstrumentKind::Resonator => &fides::FIDES, // r41:fides
         InstrumentKind::BowedString => &arcus::ARCUS, // r42:arcus
-        InstrumentKind::Reed => &calamus::CALAMUS,  // r51:sax
+        InstrumentKind::Reed => &halitus::HALITUS,  // r51:sax
     }
 }
 

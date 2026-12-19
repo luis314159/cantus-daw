@@ -355,7 +355,7 @@ impl Processor {
             I::BowedString => 770.0,
             // r51:sax — four voices, each Aula's state for 8 192 taps and its reed; the
             // tables (every note's radiation per dynamic) are shared by the process, not the
-            // unit's: `tests/calamus_image.rs` holds the fork's count.
+            // unit's: `tests/halitus_image.rs` holds the fork's count.
             I::Reed => 800.0,
         };
         let n = &self.nodes;

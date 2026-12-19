@@ -1,5 +1,5 @@
-//! Calamus's unit (round 51, ADR 0193): the saxophone on the audio thread. The DSP is
-//! `cantus_dsp::calamus`; this reads the spec into its settings, hands it the notes, the
+//! Halitus's unit (round 51, ADR 0193): the saxophone on the audio thread. The DSP is
+//! `cantus_dsp::halitus`; this reads the spec into its settings, hands it the notes, the
 //! controllers (CC2 or CC11 move the dynamic when `dyn.src` names them), the pitch bend, each
 //! note's fine pitch and the track's tuning (ADR 0155), and evaluates the modulation routes
 //! on a grid counted from the stream's start (Arcus's way).
@@ -8,10 +8,10 @@
 //! when the first unit is made — off the audio thread — and shared by every instance.
 
 use super::{Controller, InstrumentUnit, NoteExpression, NoteOn, Telemetry, TELEMETRY_LEN};
-use cantus_core::inst::calamus::{self as model, ix, COUNT, PARAMS};
+use cantus_core::inst::halitus::{self as model, ix, COUNT, PARAMS};
 use cantus_core::inst::modulation::{MACRO_KEYS, SLOTS};
 use cantus_core::NativeSpec;
-use cantus_dsp::calamus::{Calamus, DynSource, Instrument, Settings};
+use cantus_dsp::halitus::{DynSource, Halitus, Instrument, Settings};
 use cantus_dsp::math;
 use cantus_dsp::modmatrix::{ModCurve, MAX_ROUTES};
 
@@ -60,7 +60,7 @@ struct Route {
 
 #[derive(Clone, Debug)]
 pub struct Unit {
-    c: Calamus,
+    c: Halitus,
     sample_rate: f32,
     base: [f32; COUNT],
     routes: [Route; MAX_ROUTES],
@@ -73,7 +73,7 @@ pub struct Unit {
 impl Unit {
     pub fn new(sample_rate: f32) -> Self {
         Unit {
-            c: Calamus::new(sample_rate),
+            c: Halitus::new(sample_rate),
             sample_rate,
             base: values(&NativeSpec::new(cantus_core::InstrumentKind::Reed)),
             routes: [Route::default(); MAX_ROUTES],
@@ -88,7 +88,7 @@ impl Unit {
     }
 
     /// The DSP, for tests and the editor.
-    pub fn dsp(&self) -> &Calamus {
+    pub fn dsp(&self) -> &Halitus {
         &self.c
     }
 

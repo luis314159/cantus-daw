@@ -1,4 +1,4 @@
-//! Calamus's renders for the Python side (`tools/soundlab/subjects/winds-sax/port/`): the
+//! Halitus's renders for the Python side (`tools/soundlab/subjects/winds-sax/port/`): the
 //! tuner, the comparison against `modal_sax.py` and `lab.py listen`. One request per line on
 //! stdin, one `ok <path>` (or `err <why>`) per line on stdout, so one process (whose tables are
 //! built once) serves a whole run:
@@ -14,10 +14,10 @@
 //! render sample for sample. Beside each, `<out.wav>.guard` holds how many times the register
 //! guard acted on the held note (`guard=0`: the guard off, for comparison).
 //!
-//! cargo run -p cantus-dsp --release --example calamus_render < requests.txt
+//! cargo run -p cantus-dsp --release --example halitus_render < requests.txt
 
-use cantus_dsp::calamus::bore::tables;
-use cantus_dsp::calamus::{velocity_of_dyn, BoreSource, Calamus, Instrument, Settings, LATENCY};
+use cantus_dsp::halitus::bore::tables;
+use cantus_dsp::halitus::{velocity_of_dyn, BoreSource, Halitus, Instrument, Settings, LATENCY};
 use std::io::{BufRead, Write};
 
 fn dyn_index(s: &str) -> Option<f64> {
@@ -51,7 +51,7 @@ fn render(line: &str) -> Result<String, String> {
     let mut tail = 0.6;
     let mut seed = 0u32;
     let mut guard = true;
-    let mut shape = cantus_dsp::calamus::GuardShape::default();
+    let mut shape = cantus_dsp::halitus::GuardShape::default();
     let mut rate = 48_000.0f32;
     for kv in &w[5..] {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
@@ -83,10 +83,10 @@ fn render(line: &str) -> Result<String, String> {
     }
     s.instrument = inst;
     s.seed = seed;
-    let mut c = Calamus::with_tables(rate, tables(source));
+    let mut c = Halitus::with_tables(rate, tables(source));
     c.set(&s);
     c.guard_off = !guard;
-    if shape != cantus_dsp::calamus::GuardShape::default() {
+    if shape != cantus_dsp::halitus::GuardShape::default() {
         c.guard_shape = Some(shape);
     }
     if let (Some(a), Some(b), Some(l)) = (scale, gamma, level) {
@@ -108,7 +108,7 @@ fn render(line: &str) -> Result<String, String> {
     let mut l = vec![0.0f32; 64];
     let mut r = vec![0.0f32; 64];
     let mut t = 0usize;
-    let mut tel = [0.0f32; cantus_dsp::calamus::tel::LEN];
+    let mut tel = [0.0f32; cantus_dsp::halitus::tel::LEN];
     let mut acted = 0u32;
     c.note_on(midi, vel, 1);
     while t < total {
@@ -121,7 +121,7 @@ fn render(line: &str) -> Result<String, String> {
         c.process(&mut l[..n], &mut r[..n]);
         if t < on {
             c.telemetry(&mut tel);
-            acted = acted.max(tel[cantus_dsp::calamus::tel::GUARD] as u32);
+            acted = acted.max(tel[cantus_dsp::halitus::tel::GUARD] as u32);
         }
         y.extend_from_slice(&l[..n]);
         t += n;

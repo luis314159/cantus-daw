@@ -2697,10 +2697,10 @@ fn main() {
         );
         p.controllers.mappings.push(pad);
     }
-    // r51:sax — Schema 107 (ADR 0193): a Calamus track (the saxophone), a tenor with «Aire»
+    // r51:sax — Schema 107 (ADR 0193): a Halitus track (the saxophone), a tenor with «Aire»
     // and a vibrato, before the last.
     if upto >= 107 {
-        let mut sax = p.make_track("Calamus");
+        let mut sax = p.make_track("Halitus");
         let mut spec = NativeSpec::new(InstrumentKind::Reed);
         spec.set("inst", 1.0).expect("inst");
         spec.set("aire", 6.0).expect("aire");

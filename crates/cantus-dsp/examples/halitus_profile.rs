@@ -1,17 +1,17 @@
-//! Where one Calamus voice's time goes (round 51, ADR 0193): the whole voice timed, then each
+//! Where one Halitus voice's time goes (round 51, ADR 0193): the whole voice timed, then each
 //! of its stages alone on the same note's own signals (the player's outputs feed the reed, the
 //! reed's the decimator, and so on), so the shares add up to about the whole.
 //!
-//! cargo run -p cantus-dsp --release --example calamus_profile [-- <alto|tenor> <midi> <dyn 0..4> <s>]
+//! cargo run -p cantus-dsp --release --example halitus_profile [-- <alto|tenor> <midi> <dyn 0..4> <s>]
 
 use cantus_dsp::aula_conv::{Convolver, State};
-use cantus_dsp::calamus::bore::{layout, tables};
-use cantus_dsp::calamus::guard::Guard;
-use cantus_dsp::calamus::noise::BandNoise;
-use cantus_dsp::calamus::player::Player;
-use cantus_dsp::calamus::reed::{Decimator, Reed, MAX_MODES};
-use cantus_dsp::calamus::voice::{by_dynamic, Ladder, Start, Voice, OUT_TICK};
-use cantus_dsp::calamus::{BoreSource, Instrument, SR, SR_LOOP, TICK};
+use cantus_dsp::halitus::bore::{layout, tables};
+use cantus_dsp::halitus::guard::Guard;
+use cantus_dsp::halitus::noise::BandNoise;
+use cantus_dsp::halitus::player::Player;
+use cantus_dsp::halitus::reed::{Decimator, Reed, MAX_MODES};
+use cantus_dsp::halitus::voice::{by_dynamic, Ladder, Start, Voice, OUT_TICK};
+use cantus_dsp::halitus::{BoreSource, Instrument, SR, SR_LOOP, TICK};
 use cantus_dsp::math;
 use std::hint::black_box;
 use std::time::Instant;
@@ -32,7 +32,7 @@ fn best(frames: usize, mut f: impl FnMut()) -> f64 {
 /// How much of each radiation response lies past 1 024, 2 048 and 4 096 taps (dB re the
 /// whole), the worst over every note and dynamic.
 fn tails() {
-    use cantus_dsp::calamus::{bore::tilt_filter, data};
+    use cantus_dsp::halitus::{bore::tilt_filter, data};
     for inst in Instrument::ALL {
         let eqs = match inst {
             Instrument::Alto => &data::ALTO_EQ,

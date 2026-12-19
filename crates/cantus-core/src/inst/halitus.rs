@@ -1,6 +1,7 @@
-//! Calamus — the saxophone (round 51, ADR 0193): its parameter model. The DSP is
-//! `cantus_dsp::calamus`, the unit `cantus_engine::inst::calamus`, the editor
-//! `cantus_ui::views::inst::calamus`. The name is the Latin for the reed (KA-la-mus).
+//! Halitus — the saxophone (round 51, ADR 0193): its parameter model. The DSP is
+//! `cantus_dsp::halitus`, the unit `cantus_engine::inst::halitus`, the editor
+//! `cantus_ui::views::inst::halitus`. The name is the Latin for breath (HA-li-tus): the round
+//! built it as Calamus, «the reed», and the owner renamed it on 2026-12-19 (ADR 0193).
 //!
 //! The modal saxophone of the winds' analysis (`docs/winds/analysis.md`, `port-plan.md`): a
 //! beating reed on the bore's computed modes, radiated through the bell and the open holes,
@@ -14,7 +15,7 @@ use super::{find, InstParamInfo};
 use crate::effect::p;
 use crate::model::TrackIcon;
 
-pub const NAME_KEY: &str = "instrument.calamus";
+pub const NAME_KEY: &str = "instrument.halitus";
 /// No wind icon exists yet (the icon set is the design round's): a saxophone leads as a
 /// voice does.
 pub const ICON: TrackIcon = TrackIcon::Vocal;
@@ -49,29 +50,29 @@ macro_rules! params {
 }
 
 params! {
-    MODEL = ("model", "calamus.model", 1.0, 1.0, MODEL, "", false, true),
+    MODEL = ("model", "halitus.model", 1.0, 1.0, MODEL, "", false, true),
     // 0 Alto · 1 Tenor
-    INST = ("inst", "calamus.inst", 0.0, 1.0, 0.0, "", false, true),
+    INST = ("inst", "halitus.inst", 0.0, 1.0, 0.0, "", false, true),
     // «Aire»: the turbulence in the reed channel over the reference's, dB (0: none added).
-    AIRE = ("aire", "calamus.aire", 0.0, 12.0, 0.0, "dB", false, false),
+    AIRE = ("aire", "halitus.aire", 0.0, 12.0, 0.0, "dB", false, false),
     // The jaw's vibrato: 0 cents is none (the reference's own branch); its rate.
-    VIB_DEPTH = ("vib.depth", "calamus.vib.depth", 0.0, 40.0, 0.0, "ct", false, false),
-    VIB_RATE = ("vib.rate", "calamus.vib.rate", 3.0, 7.0, 4.85, "Hz", false, false),
+    VIB_DEPTH = ("vib.depth", "halitus.vib.depth", 0.0, 40.0, 0.0, "ct", false, false),
+    VIB_RATE = ("vib.rate", "halitus.vib.rate", 3.0, 7.0, 4.85, "Hz", false, false),
     // 0 Velocity · 1 Breath (CC2) · 2 Expression (CC11)
-    DYN_SRC = ("dyn.src", "calamus.dyn.src", 0.0, 2.0, 0.0, "", false, true),
-    BEND = ("bend", "calamus.bend", 0.0, 12.0, 2.0, "st", false, true),
-    TRANSPOSE = ("transpose", "calamus.transpose", -24.0, 24.0, 0.0, "st", false, true),
-    FINE = ("fine", "calamus.fine", -100.0, 100.0, 0.0, "ct", false, false),
-    SEED = ("seed", "calamus.seed", 0.0, 9999.0, 0.0, "", false, true),
+    DYN_SRC = ("dyn.src", "halitus.dyn.src", 0.0, 2.0, 0.0, "", false, true),
+    BEND = ("bend", "halitus.bend", 0.0, 12.0, 2.0, "st", false, true),
+    TRANSPOSE = ("transpose", "halitus.transpose", -24.0, 24.0, 0.0, "st", false, true),
+    FINE = ("fine", "halitus.fine", -100.0, 100.0, 0.0, "ct", false, false),
+    SEED = ("seed", "halitus.seed", 0.0, 9999.0, 0.0, "", false, true),
     GAIN = ("gain", "inst.gain", -48.0, 12.0, 0.0, "dB", false, false),
 }
 
 /// How many parameters there are: the length of the engine's value array.
 pub const COUNT: usize = PARAMS.len();
 
-/// The instruments, in `inst`'s order (locale keys `calamus.inst_kind.<name>`).
+/// The instruments, in `inst`'s order (locale keys `halitus.inst_kind.<name>`).
 pub const INSTRUMENTS: [&str; 2] = ["alto", "tenor"];
-/// The dynamic's sources, in `dyn.src`'s order (locale keys `calamus.dyn_src_kind.<name>`).
+/// The dynamic's sources, in `dyn.src`'s order (locale keys `halitus.dyn_src_kind.<name>`).
 pub const DYN_SOURCES: [&str; 3] = ["vel", "breath", "expr"];
 
 pub fn params() -> &'static [InstParamInfo] {

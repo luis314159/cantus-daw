@@ -445,8 +445,8 @@ pub const INSTRUMENTS: &[(&str, &str, InstrumentChoice, &str)] = &[
     ),
     // r51:sax — the saxophone (ADR 0193).
     (
-        "calamus",
-        "Calamus",
+        "halitus",
+        "Halitus",
         InstrumentChoice::Native(InstrumentKind::Reed),
         "modelled saxophone — alto or tenor (`inst` 0–1), one reed: monophonic, a new note tongues the last one shut; the velocity is the dynamic (pp at 32, mf at 64, ff at 112) or `dyn.src` 1–2 takes it from CC2 (breath) or CC11; `aire` adds breath noise (0–12 dB), `vib.depth` the jaw's vibrato (cents)",
     ),
@@ -492,7 +492,7 @@ pub fn native_id(kind: InstrumentKind) -> &'static str {
         InstrumentKind::AcousticDrums => "tympanum",
         InstrumentKind::Resonator => "fides",   // r41:fides
         InstrumentKind::BowedString => "arcus", // r42:contract
-        InstrumentKind::Reed => "calamus",      // r51:sax
+        InstrumentKind::Reed => "halitus",      // r51:sax
     }
 }
 

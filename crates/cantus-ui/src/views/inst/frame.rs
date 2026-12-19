@@ -44,7 +44,7 @@ pub fn code_presets(kind: InstrumentKind) -> &'static [FactoryPreset] {
         InstrumentKind::AcousticDrums => tympanum::FACTORY_PRESETS, // r40:p3
         InstrumentKind::Resonator => fides::FACTORY_PRESETS,        // r41:contract
         InstrumentKind::BowedString => arcus::FACTORY_PRESETS,      // r42:contract
-        InstrumentKind::Reed => calamus::FACTORY_PRESETS,           // r51:sax
+        InstrumentKind::Reed => halitus::FACTORY_PRESETS,           // r51:sax
     }
 }
 
@@ -62,7 +62,7 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &NativeSpe
         InstrumentKind::AcousticDrums => tympanum::body(app, ui, track, spec, s), // r40:p3
         InstrumentKind::Resonator => fides::body(app, ui, track, spec, s),        // r41:contract
         InstrumentKind::BowedString => arcus::body(app, ui, track, spec, s),      // r42:contract
-        InstrumentKind::Reed => calamus::body(app, ui, track, spec, s),           // r51:sax
+        InstrumentKind::Reed => halitus::body(app, ui, track, spec, s),           // r51:sax
     }
 }
 
@@ -96,7 +96,7 @@ fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &NativeSpe
         InstrumentKind::AcousticDrums => tympanum::play(app, ui, track, spec, s), // r40:p3
         InstrumentKind::Resonator => fides::play(app, ui, track, spec, s),        // r41:contract
         InstrumentKind::BowedString => arcus::play(app, ui, track, spec, s),      // r42:contract
-        InstrumentKind::Reed => calamus::play(app, ui, track, spec, s),           // r51:sax
+        InstrumentKind::Reed => halitus::play(app, ui, track, spec, s),           // r51:sax
     }
 }
 
@@ -115,7 +115,7 @@ pub fn preview(ui: &mut egui::Ui, spec: &NativeSpec) -> egui::Response {
         InstrumentKind::AcousticDrums => tympanum::preview(ui, spec), // r40:p3
         InstrumentKind::Resonator => fides::preview(ui, spec),        // r41:contract
         InstrumentKind::BowedString => arcus::preview(ui, spec),      // r42:contract
-        InstrumentKind::Reed => calamus::preview(ui, spec),           // r51:sax
+        InstrumentKind::Reed => halitus::preview(ui, spec),           // r51:sax
     }
 }
 
@@ -134,7 +134,7 @@ pub fn demo_setup(app: &mut CantusApp, track: TrackId, kind: InstrumentKind) {
         InstrumentKind::AcousticDrums => tympanum::demo_setup(app, track), // r40:p3
         InstrumentKind::Resonator => fides::demo_setup(app, track),        // r41:contract
         InstrumentKind::BowedString => arcus::demo_setup(app, track),      // r42:contract
-        InstrumentKind::Reed => calamus::demo_setup(app, track),           // r51:sax
+        InstrumentKind::Reed => halitus::demo_setup(app, track),           // r51:sax
     }
 }
 
@@ -153,7 +153,7 @@ pub fn demo_feed(app: &mut CantusApp, kind: InstrumentKind) {
         InstrumentKind::AcousticDrums => tympanum::demo_feed(app), // r40:p3
         InstrumentKind::Resonator => fides::demo_feed(app),        // r41:contract
         InstrumentKind::BowedString => arcus::demo_feed(app),      // r42:contract
-        InstrumentKind::Reed => calamus::demo_feed(app),           // r51:sax
+        InstrumentKind::Reed => halitus::demo_feed(app),           // r51:sax
     }
 }
 

@@ -295,7 +295,7 @@ fn layouts_cover_the_response() {
     assert_eq!(Layout::for_taps(65_536).parts, [15, 14, 14, 0]);
 }
 
-/// The mono path (Calamus's radiation): the stereo path's left with a silent right, within
+/// The mono path (Halitus's radiation): the stereo path's left with a silent right, within
 /// the head's other rounding order, for every format; the same bits for any split of the
 /// blocks.
 #[test]

@@ -1,4 +1,4 @@
-//! Calamus — the saxophone (round 51, ADR 0193): the modal saxophone of the winds' analysis
+//! Halitus — the saxophone (round 51, ADR 0193): the modal saxophone of the winds' analysis
 //! (`tools/soundlab/subjects/winds-sax/modal_sax.py`, its `LATEST`, v15) moved into the engine
 //! as `docs/winds/port-plan.md` says. The Python is the reference and this reproduces it:
 //!
@@ -27,42 +27,42 @@
 //! The voice runs at 48 kHz, the rate its radiation was computed at; at any other session rate
 //! its output is resampled ([`resample`]).
 
-#[path = "calamus_bore.rs"]
+#[path = "halitus_bore.rs"]
 pub mod bore;
 #[rustfmt::skip]
-#[path = "calamus_data.rs"]
+#[path = "halitus_data.rs"]
 pub mod data;
-#[path = "calamus_noise.rs"]
+#[path = "halitus_noise.rs"]
 pub mod noise;
-#[path = "calamus_player.rs"]
+#[path = "halitus_player.rs"]
 pub mod player;
-#[path = "calamus_reed.rs"]
+#[path = "halitus_reed.rs"]
 pub mod reed;
-#[path = "calamus_resample.rs"]
+#[path = "halitus_resample.rs"]
 pub mod resample;
 #[rustfmt::skip]
-#[path = "calamus_tuning.rs"]
+#[path = "halitus_tuning.rs"]
 pub mod tuning;
 #[cfg(test)]
-#[path = "calamus_golden_tests.rs"]
+#[path = "halitus_golden_tests.rs"]
 mod golden_tests;
-#[path = "calamus_guard.rs"]
+#[path = "halitus_guard.rs"]
 pub mod guard;
 #[cfg(test)]
-#[path = "calamus_tests.rs"]
+#[path = "halitus_tests.rs"]
 mod tests;
 #[cfg(test)]
-#[path = "calamus_tests_engine.rs"]
+#[path = "halitus_tests_engine.rs"]
 mod tests_engine;
-#[path = "calamus_unit.rs"]
+#[path = "halitus_unit.rs"]
 mod unit;
-#[path = "calamus_unsw.rs"]
+#[path = "halitus_unsw.rs"]
 pub mod unsw;
-#[path = "calamus_voice.rs"]
+#[path = "halitus_voice.rs"]
 pub mod voice;
 
 pub use guard::Shape as GuardShape;
-pub use unit::{tel, Calamus};
+pub use unit::{tel, Halitus};
 pub use unsw::BoreSource;
 
 /// The output rate the voice runs at (its radiation's).

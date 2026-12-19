@@ -1,4 +1,4 @@
-//! Calamus as an instrument: null tests, block-size independence, the pitch and the octave,
+//! Halitus as an instrument: null tests, block-size independence, the pitch and the octave,
 //! the session's rate, the fold into the range, the rest.
 
 use super::*;
@@ -6,7 +6,7 @@ use super::*;
 /// Render `secs` of `c` in blocks of `block`, a note `key` at `vel` (0 … 1) from 0 and
 /// released at `off` seconds; the events land where the blocks are cut, whatever their size.
 fn render(
-    c: &mut Calamus,
+    c: &mut Halitus,
     sr: f32,
     key: u8,
     vel: f32,
@@ -79,7 +79,7 @@ fn hz(key: u8) -> f64 {
 #[test]
 fn a_held_note_sounds_its_pitch_in_its_octave_on_both_instruments() {
     for (inst, key) in [(0.0, 61u8), (0.0, 56), (1.0, 50), (1.0, 60)] {
-        let mut c = Calamus::new(48_000.0);
+        let mut c = Halitus::new(48_000.0);
         c.set(&Settings {
             instrument: Instrument::from_index(inst),
             ..Settings::default()
@@ -99,7 +99,7 @@ fn a_held_note_sounds_its_pitch_in_its_octave_on_both_instruments() {
 
 #[test]
 fn the_same_note_at_44_1_khz_sounds_the_same_pitch() {
-    let mut c = Calamus::new(44_100.0);
+    let mut c = Halitus::new(44_100.0);
     let x = render(&mut c, 44_100.0, 61, 64.0 / 127.0, 1.6, 1.6, 128);
     let (f, at_t, at_half) = pitch(&x[22_050..66_150], 44_100.0, hz(61));
     assert!(cents(f, hz(61)).abs() < 8.0, "{f:.2} Hz");
@@ -111,7 +111,7 @@ fn the_output_does_not_depend_on_the_block_size_to_the_bit() {
     for sr in [48_000.0f32, 44_100.0] {
         let mut runs = Vec::new();
         for block in [1usize, 37, 64, 512, 2048] {
-            let mut c = Calamus::new(sr);
+            let mut c = Halitus::new(sr);
             runs.push((block, render(&mut c, sr, 61, 0.7, 0.6, 1.0, block)));
         }
         for (b, x) in &runs[1..] {
@@ -130,7 +130,7 @@ fn the_output_does_not_depend_on_the_block_size_to_the_bit() {
 fn every_colour_control_at_its_default_is_the_default_to_the_bit() {
     let base = Settings::default();
     let plain = render(
-        &mut Calamus::new(48_000.0),
+        &mut Halitus::new(48_000.0),
         48_000.0,
         61,
         0.6,
@@ -138,7 +138,7 @@ fn every_colour_control_at_its_default_is_the_default_to_the_bit() {
         0.8,
         128,
     );
-    let mut c = Calamus::new(48_000.0);
+    let mut c = Halitus::new(48_000.0);
     c.set(&Settings {
         aire_db: 0.0,
         vib_cents: 0.0,
@@ -173,7 +173,7 @@ fn every_colour_control_at_its_default_is_the_default_to_the_bit() {
             ..base
         },
     ] {
-        let mut c = Calamus::new(48_000.0);
+        let mut c = Halitus::new(48_000.0);
         c.set(&s);
         let x = render(&mut c, 48_000.0, 61, 0.6, 0.5, 0.8, 128);
         assert!(x != plain, "{s:?}");
@@ -184,7 +184,7 @@ fn every_colour_control_at_its_default_is_the_default_to_the_bit() {
 fn the_velocity_is_the_dynamic_soft_to_loud() {
     let rms = |v: f32| {
         let x = render(
-            &mut Calamus::new(48_000.0),
+            &mut Halitus::new(48_000.0),
             48_000.0,
             61,
             v / 127.0,
@@ -204,7 +204,7 @@ fn the_velocity_is_the_dynamic_soft_to_loud() {
 
 #[test]
 fn a_key_below_the_range_is_folded_into_it_by_octaves() {
-    let mut c = Calamus::new(48_000.0);
+    let mut c = Halitus::new(48_000.0);
     let x = render(&mut c, 48_000.0, 37, 0.5, 1.6, 1.6, 256);
     let mut t = [0.0f32; tel::LEN];
     c.note_on(37, 0.5, 2);
@@ -217,14 +217,14 @@ fn a_key_below_the_range_is_folded_into_it_by_octaves() {
 
 #[test]
 fn an_unmapped_key_plays_nothing_and_a_released_note_comes_to_rest() {
-    let mut c = Calamus::new(48_000.0);
+    let mut c = Halitus::new(48_000.0);
     let mut map = [0.0f32; 128];
     map[61] = f32::NAN;
     c.set_tuning(&map);
     let x = render(&mut c, 48_000.0, 61, 0.6, 0.1, 0.5, 256);
     assert!(x.iter().all(|v| *v == 0.0));
     assert!(c.at_rest());
-    let mut c = Calamus::new(48_000.0);
+    let mut c = Halitus::new(48_000.0);
     let x = render(&mut c, 48_000.0, 61, 0.6, 0.5, 4.0, 256);
     assert!(c.at_rest(), "still sounding 3.5 s after the release");
     assert!(x[3 * 48_000..].iter().all(|v| *v == 0.0));
@@ -232,7 +232,7 @@ fn an_unmapped_key_plays_nothing_and_a_released_note_comes_to_rest() {
 
 #[test]
 fn a_new_note_tongues_the_last_one_shut() {
-    let mut c = Calamus::new(48_000.0);
+    let mut c = Halitus::new(48_000.0);
     let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
     c.note_on(61, 0.6, 1);
     c.process(&mut l, &mut r);
@@ -256,7 +256,7 @@ fn a_new_note_tongues_the_last_one_shut() {
 fn a_low_loud_note_holds_its_octave_on_every_seed() {
     let mut acted = Vec::new();
     for seed in 0..8u32 {
-        let mut c = Calamus::new(48_000.0);
+        let mut c = Halitus::new(48_000.0);
         c.set(&Settings {
             seed,
             ..Settings::default()
@@ -284,7 +284,7 @@ fn a_low_loud_note_holds_its_octave_on_every_seed() {
         };
         let mut runs = Vec::new();
         for block in [1usize, 37, 512] {
-            let mut c = Calamus::new(48_000.0);
+            let mut c = Halitus::new(48_000.0);
             c.set(&s);
             runs.push(render(&mut c, 48_000.0, 56, 112.0 / 127.0, 8.6, 8.6, block));
         }
@@ -305,7 +305,7 @@ fn the_guard_stays_out_of_notes_that_hold() {
         (Instrument::Tenor, 55),
     ] {
         for v in [32.0f32, 64.0, 112.0] {
-            let mut c = Calamus::new(48_000.0);
+            let mut c = Halitus::new(48_000.0);
             c.set(&Settings {
                 instrument: inst,
                 ..Settings::default()

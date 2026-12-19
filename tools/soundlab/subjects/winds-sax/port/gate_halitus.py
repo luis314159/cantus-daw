@@ -1,5 +1,5 @@
-"""Calamus's gates against the reference (port plan §5; MODELLING G8, G9): the Rust voice
-(`examples/calamus_render.rs`, the shipped tuning table, no overrides) measured by the same
+"""Halitus's gates against the reference (port plan §5; MODELLING G8, G9): the Rust voice
+(`examples/halitus_render.rs`, the shipped tuning table, no overrides) measured by the same
 Python estimators the model was judged with.
 
 - **G8, the ladder**: the 36 notes of `test_winds_modal.Ladder` (alto 56 61 66 68 73 78, tenor
@@ -14,7 +14,7 @@ Python estimators the model was judged with.
 - **The Rust listening set**: the six renders matched to -23 LUFS (peak at most -1 dBFS), 24-bit,
   in `<escucha-rust>`, for the owner's ear.
 
-    python -I tools/soundlab/subjects/winds-sax/port/gate_calamus.py <work dir> [--escucha <dir>]
+    python -I tools/soundlab/subjects/winds-sax/port/gate_halitus.py <work dir> [--escucha <dir>]
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE.parents[2]))
 import baselines  # noqa: E402
 import modal_sax as m  # noqa: E402
 from soundlab import audio, battery, loudness, octave  # noqa: E402
-from tune_calamus import Renderer  # noqa: E402
+from tune_halitus import Renderer  # noqa: E402
 
 LADDER = {"alto": [56, 61, 66, 68, 73, 78], "tenor": [46, 50, 55, 60, 65, 70]}
 REFERENCE_FAILS = {("alto", 73, "pp"), ("tenor", 70, "pp")}

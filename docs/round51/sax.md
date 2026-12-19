@@ -1,11 +1,16 @@
-# Round 51 — sax: Calamus, the saxophone in the engine
+# Round 51 — sax: Halitus, the saxophone in the engine
 
 Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md`. The
 reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v15. Schema 107.
 
+The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
+**Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
+changed (the golden's hashes are the same). Commits, logs and work folders made before then
+still say Calamus: `calamus_render`, `gate_calamus.py`, `tune_calamus.py` are now `halitus_*`.
+
 ## What a user gets
 
-- **Calamus** in the instrument picker, under *Other instruments*: an **alto** or a **tenor**
+- **Halitus** in the instrument picker, under *Other instruments*: an **alto** or a **tenor**
   saxophone, modelled. It is the reference's reed loop on the bore's computed modes, radiated
   through the bell, and played by the reference's player.
 - **One reed.** A new note tongues the last one shut, and its tail rings out. A key outside the
@@ -21,7 +26,7 @@ reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v15. Schema 107.
 - **Four factory presets**: *Alto, plain*, *Alto ballad*, *Tenor, plain*, *Smoky tenor*.
 - **The editor** is a plain kit panel. Its display shows the note, the instrument, the dynamic
   and the range. Its face is a placeholder, brushed brass and pearl. The seam for the design
-  round's scene is `views::inst::calamus::scene`.
+  round's scene is `views::inst::halitus::scene`.
 - **The credit** for the CC BY recordings the colour and the levels were measured from is in
   *Help ▸ About* and in THIRD-PARTY-NOTICES.
 
@@ -29,13 +34,13 @@ reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v15. Schema 107.
 
 | Crate | What |
 |---|---|
-| `cantus-dsp` | `calamus.rs` and its parts: `_reed` (loop, decimator), `_bore` (tables, FFT, radiation), `_player`, `_noise`, `_voice`, `_resample`, `_unit`, `_unsw` (the UNSW constants alone), the generated `_data.rs`, `_rad.bin`, `_tuning.rs`; tests `_tests`, `_tests_engine`, `_golden_tests`; `examples/calamus_render.rs` |
-| `cantus-core` | `inst/calamus.rs` (`InstrumentKind::Reed`, its parameters) |
-| `cantus-engine` | `inst/calamus.rs` (the unit), `listen_fork.rs` (800 KB); tests `inst_calamus`, `calamus_image`, `rt_memory`'s Calamus case, the contract's `per_kind` |
+| `cantus-dsp` | `halitus.rs` and its parts: `_reed` (loop, decimator), `_bore` (tables, FFT, radiation), `_player`, `_noise`, `_voice`, `_resample`, `_unit`, `_unsw` (the UNSW constants alone), the generated `_data.rs`, `_rad.bin`, `_tuning.rs`; tests `_tests`, `_tests_engine`, `_golden_tests`; `examples/halitus_render.rs` |
+| `cantus-core` | `inst/halitus.rs` (`InstrumentKind::Reed`, its parameters) |
+| `cantus-engine` | `inst/halitus.rs` (the unit), `listen_fork.rs` (800 KB); tests `inst_halitus`, `halitus_image`, `rt_memory`'s Halitus case, the contract's `per_kind` |
 | `cantus-project` | schema 107, `migrate_106_to_107`, `fixtures/v107.cantus`, `schema_107_keeps_the_saxophone` |
-| `cantus-ui` | `views/inst/calamus.rs`, `kit/skin/calamus.rs`, the picker, the choices' words, `locales/areas/calamus.{en,es}.txt`, About's credit; test `calamus_e2e` |
+| `cantus-ui` | `views/inst/halitus.rs`, `kit/skin/halitus.rs`, the picker, the choices' words, `locales/areas/halitus.{en,es}.txt`, About's credit; test `halitus_e2e` |
 | `cantus-ai`, `cantus-bench` | the catalogue's entry, the bench's name |
-| `tools/soundlab/subjects/winds-sax/port/` | `emit_calamus.py`, `loop_ref.py`, `tune_calamus.py`, `calamus_tuning_rs.py`, `gate_calamus.py` |
+| `tools/soundlab/subjects/winds-sax/port/` | `emit_halitus.py`, `loop_ref.py`, `tune_halitus.py`, `halitus_tuning_rs.py`, `gate_halitus.py` |
 | `xtask` | the notices' paragraph |
 
 ## The Rust voice against the Python
@@ -61,7 +66,7 @@ re-renders until the note holds. That difference is this round's main finding.
 | Re-tuned with the guard, 6 seeds | 4 seeds × 8 s; and the core ladder on 16 seeds | 30 of 36 core. Over 16 seeds: 19 jumps in 576 notes, on alto 56 ff (3/16, both acts spent), tenor 46 pp (1/16), tenor 70 pp/mf/ff (6, 6 and 3 of 16: a wander between 0.41, 0.61, 0.82 and 1.03 × the note that the guard never sees) |
 | Re-tuned on 16 seeds, the scale fine-tuned over 8 s | 4 seeds × 8 s | 33 of 36 core: alto 56 ff (seed 0), alto 78 pp (+3.6 ct), tenor 46 pp (seed 1) |
 | A sweep of the guard's shape on the hard notes (alto 56 f/ff, tenor 46 pp/mf/ff, tenor 50 f/ff), 16 seeds | dip 0.8 / 0.7 / 0.7 + 80 ms hold / 0.6 + 80 ms / 0.7 + 80 ms, 4 acts | 5 / **0** / 4 / 0 / 29 jumps in 112. Dip 0.7 with 30 ms and 2 acts: the core ladder on 16 seeds, **0 jumps in 576** |
-| Dip 0.7, re-tuned on 16 seeds, the scale on the mean pitch of 3 seeds | 4 seeds × 8 s (`gate_calamus.py --seeds 4`; the tuner's seeds are 1001…16016, the gate's 0…3) | 36 of 36 core, 60 of 60 |
+| Dip 0.7, re-tuned on 16 seeds, the scale on the mean pitch of 3 seeds | 4 seeds × 8 s (`gate_halitus.py --seeds 4`; the tuner's seeds are 1001…16016, the gate's 0…3) | 36 of 36 core, 60 of 60 |
 | **Shipped**: the same table on the final voice (the CPU cuts below) | 4 seeds × 8 s; and the core ladder on 16 seeds × 8 s (`rates.py`, seeds 0–15) | **36 of 36 core, 60 of 60; 0 jumps in 576**. The guard acted on alto 56 ff (15 times in 16 notes), tenor 46 mf and ff (32 each, both acts every note), tenor 50 ff (7), tenor 46 pp (3) and alto 56 mf (1) |
 
 The pitch of a soft high note moves a few cents from seed to seed: alto 78 pp read −0.2 … +3.6
@@ -143,12 +148,12 @@ voice does not carry it (`1bddf2402` holds it, measured).
 
 ## CPU per voice
 
-`cargo run -p cantus-dsp --release --example calamus_profile` times the whole voice. It then
+`cargo run -p cantus-dsp --release --example halitus_profile` times the whole voice. It then
 times each stage alone on the same note's own signals, best of five over 10 s:
 
 | Stage, tenor D3 mf (ns per output frame) | Before | After | What was done |
 |---|---|---|---|
-| The radiation (Aula's convolver, 8 192 taps) | 254 | 115 | A mono path, `Convolver::process_mono`. The right side's head, spectra and products are not computed (Calamus fed it zeros and threw its output away). The left head is summed in eight lanes, and the left products run over slices (no bounds checks) |
+| The radiation (Aula's convolver, 8 192 taps) | 254 | 115 | A mono path, `Convolver::process_mono`. The right side's head, spectra and products are not computed (Halitus fed it zeros and threw its output away). The left head is summed in eight lanes, and the left products run over slices (no bounds checks) |
 | The reed loop, 28 modes at 96 kHz | 106 | 84–89 | The lanes over exact fours (no bounds checks). The next sample's first pass is done in this one's second (the same bits) |
 | The tilt ladder, 15 shelves | 86 | 28 | Two `powf` a shelf on every tick became one `exp2` |
 | The decimator | 19 | 5 | Folded as the half-band it is: 10 products and the centre instead of 41 |
@@ -157,9 +162,9 @@ times each stage alone on the same note's own signals, best of five over 10 s:
 
 Alto C♯4 mf went from 459 to about 265 ns per frame.
 
-| `inst_calamus::one_voice_costs_no_more_than_twice_a_bowed_cello_s` (the unit, alto C♯4, 256-frame blocks, best of 5, Arcus's cello timed beside it) | Before | Now |
+| `inst_halitus::one_voice_costs_no_more_than_twice_a_bowed_cello_s` (the unit, alto C♯4, 256-frame blocks, best of 5, Arcus's cello timed beside it) | Before | Now |
 |---|---|---|
-| Calamus | 479–697 ns/frame (2.3–3.4 %), on a busy machine | **260–263 ns/frame (1.25–1.26 % of a core)** |
+| Halitus | 479–697 ns/frame (2.3–3.4 %), on a busy machine | **260–263 ns/frame (1.25–1.26 % of a core)** |
 | Arcus's cello | 231–287 ns/frame | 210–211 ns/frame |
 | Ratio (≤ 2 asked) | 2.08–2.55: failed 4 runs of 5 | **1.24–1.25: 5 of 5**; then 30 runs in a row: 30 of 30, ratio 1.22–1.25 |
 
@@ -180,9 +185,9 @@ rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has n
 
 ## Tests run (Windows)
 
-- `cantus-dsp --lib -- calamus aula`: **35/35** on the final voice, Aula's 18 tests among them,
+- `cantus-dsp --lib -- halitus aula`: **35/35** on the final voice, Aula's 18 tests among them,
   and the new `aula_conv::tests::the_mono_path_is_the_left_side_with_a_silent_right`.
-  The Calamus tests:
+  The Halitus tests:
   - pitch and octave on both instruments and at 44.1 kHz;
   - block size to the bit, every control null at its default;
   - velocity soft to loud, the fold, the rest, tonguing;
@@ -192,13 +197,13 @@ rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has n
   - the golden (`DSP_VERSION` 26), re-blessed for the CPU cuts: alto `0x28bad8148546473d`,
     tenor `0x1381c3a1d907b7fd`.
 - `cantus-engine`:
-  - `inst_calamus`: 6 of 6 on the final voice, the CPU test on its own (above);
-  - `calamus_image`: a unit's fork 794 KB at 48 kHz, 858 KB at 44.1 and 96 kHz; the shared tables 20.6 MB;
-  - `rt_memory::calamus_never_allocates_on_the_audio_thread`;
-  - `inst_contract` 59/59 on the final voice (Calamus in `per_kind`, `ALL` 13); `note_step`, `tuning_instruments`, `listen`, `render_from_bar` before the first handback.
+  - `inst_halitus`: 6 of 6 on the final voice, the CPU test on its own (above);
+  - `halitus_image`: a unit's fork 794 KB at 48 kHz, 858 KB at 44.1 and 96 kHz; the shared tables 20.6 MB;
+  - `rt_memory::halitus_never_allocates_on_the_audio_thread`;
+  - `inst_contract` 59/59 on the final voice (Halitus in `per_kind`, `ALL` 13); `note_step`, `tuning_instruments`, `listen`, `render_from_bar` before the first handback.
 - `cantus-project`: every test, including `schema_107_keeps_the_saxophone`.
 - `cantus-ui`, the named tests only:
-  - `calamus_e2e` 2/2 on the final table (through `CantusApp::assemble`: the picker in both languages, the alto C♯4 and the tenor preset's D3 at pitch and in their octave);
+  - `halitus_e2e` 2/2 on the final table (through `CantusApp::assemble`: the picker in both languages, the alto C♯4 and the tenor preset's D3 at pitch and in their octave);
   - `inst_faces` 2/2, `inst_shell` 3/3;
   - `instruments_narrow_e2e` 1/1, after short forms for four labels that were cut (Vibrato rate, Bend range, Transpose, Afinación fina);
   - `i18n::` 7/7;
@@ -207,7 +212,7 @@ rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has n
 - Aula's own bits: no golden pins them, so this rests on the code. `process` runs the same
   operations in the same order as before (the mono branches are off for it), and Rust does not
   contract floating-point operations. The struck-kit goldens and the Arca tests pass.
-- `cargo run -p xtask -- notices`: THIRD-PARTY-NOTICES regenerated with the Calamus paragraph.
+- `cargo run -p xtask -- notices`: THIRD-PARTY-NOTICES regenerated with the Halitus paragraph.
 - Headroom: the loud line peaks at −4.0 dBFS on the alto and −6.3 on the tenor.
 
 Not run here: the Linux check (`tools/wsl/check.sh`), the integrator's.

@@ -1,5 +1,5 @@
-//! Calamus, the saxophone: its editor (round 51, ADR 0193), on the kit's device shell
-//! (ADR 0024 §8) and a placeholder face (`kit/skin/calamus.rs`: brushed brass and pearl).
+//! Halitus, the saxophone: its editor (round 51, ADR 0193), on the kit's device shell
+//! (ADR 0024 §8) and a placeholder face (`kit/skin/halitus.rs`: brushed brass and pearl).
 //! Owned by the `sax` builder.
 //!
 //! - **Play**: the display down the left — the instrument, the note it sounds, its dynamic
@@ -24,32 +24,32 @@ use crate::kit::knob::KnobSize;
 use crate::kit::text::Src;
 use crate::kit::{well, with_brush, Function, State as KitState, Style};
 use cantus_core::{NativeSpec, TrackId};
-use cantus_dsp::calamus::tel;
+use cantus_dsp::halitus::tel;
 use egui::{Pos2, Rect, Sense, Vec2};
 
-/// The instruments, in `inst`'s order (`cantus_core::inst::calamus::INSTRUMENTS`).
+/// The instruments, in `inst`'s order (`cantus_core::inst::halitus::INSTRUMENTS`).
 const INSTRUMENTS: [Src<'static>; 2] = [
-    Src::Key("calamus.inst_kind.alto"),
-    Src::Key("calamus.inst_kind.tenor"),
+    Src::Key("halitus.inst_kind.alto"),
+    Src::Key("halitus.inst_kind.tenor"),
 ];
 /// The dynamic's sources, in `dyn.src`'s order.
 const DYN_SOURCES: [Src<'static>; 3] = [
-    Src::Key("calamus.dyn_src_kind.vel"),
-    Src::Key("calamus.dyn_src_kind.breath"),
-    Src::Key("calamus.dyn_src_kind.expr"),
+    Src::Key("halitus.dyn_src_kind.vel"),
+    Src::Key("halitus.dyn_src_kind.breath"),
+    Src::Key("halitus.dyn_src_kind.expr"),
 ];
 
 /// The factory presets: the alto and the tenor as the reference plays them, and each with
 /// the jaw's vibrato and a breathier reed. Their sound is the owner's to judge.
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[
     FactoryPreset {
-        label_key: "calamus.preset.alto",
+        label_key: "halitus.preset.alto",
         values: &[("inst", 0.0)],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz"],
     },
     FactoryPreset {
-        label_key: "calamus.preset.alto_ballad",
+        label_key: "halitus.preset.alto_ballad",
         values: &[
             ("inst", 0.0),
             ("vib.depth", 10.0),
@@ -64,13 +64,13 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
         ],
     },
     FactoryPreset {
-        label_key: "calamus.preset.tenor",
+        label_key: "halitus.preset.tenor",
         values: &[("inst", 1.0)],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz"],
     },
     FactoryPreset {
-        label_key: "calamus.preset.tenor_smoky",
+        label_key: "halitus.preset.tenor_smoky",
         values: &[
             ("inst", 1.0),
             ("vib.depth", 12.0),
@@ -142,9 +142,9 @@ fn now(app: &CantusApp, spec: &NativeSpec) -> (Option<u8>, usize, f32, bool) {
     (key, inst.min(1), t[tel::DYNAMIC], t[tel::FOLDED] > 0.5)
 }
 
-/// The sounding range of each instrument (concert MIDI keys, `cantus_dsp::calamus`).
+/// The sounding range of each instrument (concert MIDI keys, `cantus_dsp::halitus`).
 fn range(inst: usize) -> (u8, u8) {
-    cantus_dsp::calamus::Instrument::from_index(inst as f32).range()
+    cantus_dsp::halitus::Instrument::from_index(inst as f32).range()
 }
 
 /// **The seam for the design round's scene** (`r51/design`): the display's whole body.
@@ -153,7 +153,7 @@ fn range(inst: usize) -> (u8, u8) {
 pub fn scene(app: &CantusApp, ui: &egui::Ui, d: Rect, spec: &NativeSpec, s: &Style) {
     use crate::kit::text::{paint, Role, Text};
     let (key, inst, dynamic, folded) = now(app, spec);
-    let names_text = crate::i18n::t("calamus.notes");
+    let names_text = crate::i18n::t("halitus.notes");
     let names: Vec<&str> = names_text.split(',').map(|n| n.trim()).collect();
     let note = key.map_or("—".to_string(), |k| {
         let name = names.get(k as usize % 12).copied().unwrap_or("?");
@@ -161,7 +161,7 @@ pub fn scene(app: &CantusApp, ui: &egui::Ui, d: Rect, spec: &NativeSpec, s: &Sty
     });
     let marks = ["pp", "p", "mf", "f", "ff"];
     let mark = marks[(dynamic.round().max(0.0) as usize).min(4)];
-    let inst_key = ["calamus.inst_kind.alto", "calamus.inst_kind.tenor"][inst];
+    let inst_key = ["halitus.inst_kind.alto", "halitus.inst_kind.tenor"][inst];
     let (lo, hi) = range(inst);
     let k = s.tk();
     let pad = s.s(12.0);
@@ -218,7 +218,7 @@ pub fn scene(app: &CantusApp, ui: &egui::Ui, d: Rect, spec: &NativeSpec, s: &Sty
                     Pos2::new(inner.left(), y - s.s(24.0)),
                     Vec2::new(inner.width(), s.s(14.0)),
                 );
-                let t = Text::key("calamus.read.folded", Role::Micro, s.t.text_dim)
+                let t = Text::key("halitus.read.folded", Role::Micro, s.t.text_dim)
                     .align(egui::Align2::CENTER_CENTER);
                 let _ = paint(b, r, &t, k);
             }
@@ -234,7 +234,7 @@ fn scene_card(app: &CantusApp, ui: &mut egui::Ui, spec: &NativeSpec, rect: Rect,
         ui,
         rect,
         s,
-        &Card::new("instrument.calamus", Function::Source).display(display),
+        &Card::new("instrument.halitus", Function::Source).display(display),
     );
     if let Some(d) = cr.display {
         let sd = face::on_display(&ss);
@@ -253,7 +253,7 @@ fn instrument_card(
     s: &Style,
 ) {
     let sd = s.function(Function::Source);
-    let cr = paint_card(ui, rect, s, &Card::new("calamus.inst", Function::Source));
+    let cr = paint_card(ui, rect, s, &Card::new("halitus.inst", Function::Source));
     let sw = Rect::from_min_size(cr.body.min, Vec2::new(cr.body.width(), s.s(24.0)));
     switch(app, ui, sw, track, spec, "inst", &INSTRUMENTS, &sd);
     let knobs = Rect::from_min_max(
@@ -290,7 +290,7 @@ pub fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
         spec,
         r2[0],
         s,
-        "calamus.dynamic",
+        "halitus.dynamic",
         Function::Dynamics,
         "dyn.src",
         &DYN_SOURCES,
@@ -305,7 +305,7 @@ pub fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
         spec,
         r3[0],
         s,
-        "calamus.output",
+        "halitus.output",
         Function::Output,
         &["gain", "seed"],
     );
@@ -330,7 +330,7 @@ pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
         spec,
         r2[0],
         s,
-        "calamus.dynamic",
+        "halitus.dynamic",
         Function::Dynamics,
         "dyn.src",
         &DYN_SOURCES,
@@ -344,7 +344,7 @@ pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
         spec,
         r2[1],
         s,
-        "calamus.output",
+        "halitus.output",
         Function::Output,
         &["gain", "seed"],
     );
@@ -357,7 +357,7 @@ pub fn preview(ui: &mut egui::Ui, spec: &NativeSpec) -> egui::Response {
     let w = ui.available_width().max(s.s(160.0));
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, s.s(48.0)), Sense::hover());
     let inst = (spec.get("inst").round().max(0.0) as usize).min(1);
-    let key = ["calamus.inst_kind.alto", "calamus.inst_kind.tenor"][inst];
+    let key = ["halitus.inst_kind.alto", "halitus.inst_kind.tenor"][inst];
     with_brush(&ui.painter_at(rect), |b| {
         well::paint(b, rect, &s, KitState::REST, None);
         let t = Text::key(key, Role::Value, s.hue).align(egui::Align2::CENTER_CENTER);
@@ -366,7 +366,7 @@ pub fn preview(ui: &mut egui::Ui, spec: &NativeSpec) -> egui::Response {
     resp
 }
 
-/// `--editor calamus`: the default alto, a note held.
+/// `--editor halitus`: the default alto, a note held.
 pub fn demo_setup(app: &mut CantusApp, track: TrackId) {
     let _ = track;
     if !app.engine.is_live() {

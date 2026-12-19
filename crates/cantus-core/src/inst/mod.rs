@@ -20,10 +20,10 @@ use std::collections::BTreeMap;
 
 pub mod analog;
 pub mod bass;
-pub mod calamus; // r51:sax (ADR 0193): the saxophone — calamus
 pub mod chorda;
 pub mod chorda_look; // r37:scene
 pub mod chorda_source; // r40:p3 (ADR 0125): Chorda's recorded source and its mixer — chorda-src
+pub mod halitus; // r51:sax (ADR 0193): the saxophone — halitus
 pub mod room_look; // r40:scene (ADR 0126, schema 69): the room, floor, walls and rug a scene draws
 
 // The dancer (round 35, ADR 0087): a character that dances on screen, and makes no sound.
@@ -87,7 +87,7 @@ pub enum InstrumentKind {
     /// 2026-11-30 (round 43, ADR 0157's last amendment): every kind-wide test (the contract
     /// twins, the null corpus and its hashes, the bench, the undo fuzz's draws) iterates it.
     BowedString,
-    /// Calamus: the saxophone — alto and tenor, a beating reed on the bore's modes (round 51,
+    /// Halitus: the saxophone — alto and tenor, a beating reed on the bore's modes (round 51,
     /// ADR 0193; schema 107). // r51:sax
     ///
     /// In [`InstrumentKind::ALL`] (and so the picker) from its first round: the owner approved
@@ -110,7 +110,7 @@ macro_rules! dispatch {
             InstrumentKind::AcousticDrums => tympanum::$item $( ( $($arg),* ) )?, // r40:p3
             InstrumentKind::Resonator => fides::$item $( ( $($arg),* ) )?, // r41:contract
             InstrumentKind::BowedString => arcus::$item $( ( $($arg),* ) )?, // r42:contract
-            InstrumentKind::Reed => calamus::$item $( ( $($arg),* ) )?, // r51:sax
+            InstrumentKind::Reed => halitus::$item $( ( $($arg),* ) )?, // r51:sax
         }
     };
 }
@@ -154,7 +154,7 @@ impl InstrumentKind {
             InstrumentKind::AcousticDrums => &[("model", tympanum::MODEL)], // r40:p3
             InstrumentKind::Resonator => &[("model", fides::MODEL)],        // r41:contract
             InstrumentKind::BowedString => &[("model", arcus::MODEL)],      // r42:contract
-            InstrumentKind::Reed => &[("model", calamus::MODEL)],           // r51:sax
+            InstrumentKind::Reed => &[("model", halitus::MODEL)],           // r51:sax
             _ => &[],
         }
     }
@@ -204,7 +204,7 @@ impl InstrumentKind {
             // r42:arcus — the model a song was made with and the voices it holds are set.
             InstrumentKind::BowedString => !arcus::SET_KEYS.contains(&key),
             // r51:sax — the model a song was made with is set.
-            InstrumentKind::Reed => !calamus::SET_KEYS.contains(&key),
+            InstrumentKind::Reed => !halitus::SET_KEYS.contains(&key),
             _ => true,
         }
     }

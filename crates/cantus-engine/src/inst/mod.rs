@@ -25,13 +25,13 @@ use std::sync::Arc;
 pub mod analog;
 pub mod arcus; // r42:contract (ADR 0157): the bowed string's unit — arcus
 pub mod bass;
-pub mod calamus; // r51:sax (ADR 0193): the saxophone's unit
 pub mod chorda;
 pub mod dancer;
 pub mod epiano;
 pub mod expr_play;
 pub mod fides; // r41:contract (ADR 0150): the resonator instrument's unit — fides
 pub mod fm;
+pub mod halitus; // r51:sax (ADR 0193): the saxophone's unit
 pub mod mpe;
 pub mod organ;
 pub mod sampler;
@@ -684,7 +684,7 @@ pub fn make(kind: InstrumentKind, sample_rate: f32) -> Box<dyn InstrumentUnit> {
         InstrumentKind::AcousticDrums => Box::new(tympanum::Unit::new(sample_rate)), // r40:p3
         InstrumentKind::Resonator => Box::new(fides::Unit::new(sample_rate)),        // r41:contract
         InstrumentKind::BowedString => Box::new(arcus::Unit::new(sample_rate)),      // r42:contract
-        InstrumentKind::Reed => Box::new(calamus::Unit::new(sample_rate)),           // r51:sax
+        InstrumentKind::Reed => Box::new(halitus::Unit::new(sample_rate)),           // r51:sax
     }
 }
 

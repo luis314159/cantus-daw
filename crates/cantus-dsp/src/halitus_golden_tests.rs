@@ -1,12 +1,12 @@
-//! **Calamus's golden** (round 51, ADR 0193, `DSP_VERSION` 26): what the saxophone sounds
+//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 26): what the saxophone sounds
 //! like, pinned to the bit, so that no refactor can change it while every other test still
-//! passes. Two phrases through the instrument's own path (`Calamus`, the shipped tables and
+//! passes. Two phrases through the instrument's own path (`Halitus`, the shipped tables and
 //! tuning): the alto tongued — a soft, a mezzo and a loud note, each cutting the last, then
 //! released into its tail — and the tenor with the jaw's vibrato and «Aire», its dynamic moved
 //! by a breath controller, at 44.1 kHz (the resampler inside the hash). Each at two block
 //! sizes, which must agree to the bit before the hash is read.
 //!
-//! `CANTUS_GOLDEN_DUMP=<folder>` writes each render (`calamus_<name>.f32`, raw little-endian),
+//! `CANTUS_GOLDEN_DUMP=<folder>` writes each render (`halitus_<name>.f32`, raw little-endian),
 //! so a re-bless can state how far each golden moved.
 
 use super::*;
@@ -32,7 +32,7 @@ enum Ev {
 }
 
 fn play(s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize, block: usize) -> Vec<f32> {
-    let mut c = Calamus::new(sr);
+    let mut c = Halitus::new(sr);
     c.set(s);
     let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
     let mut at = 0;
@@ -66,13 +66,13 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
     if let Some(dir) = std::env::var_os("CANTUS_GOLDEN_DUMP") {
         let bytes: Vec<u8> = a.iter().flat_map(|s| s.to_le_bytes()).collect();
         std::fs::write(
-            std::path::Path::new(&dir).join(format!("calamus_{name}.f32")),
+            std::path::Path::new(&dir).join(format!("halitus_{name}.f32")),
             bytes,
         )
         .expect("write the golden's samples");
     }
     let h = hash(&a);
-    eprintln!("calamus golden {name}: {h:#018x}");
+    eprintln!("halitus golden {name}: {h:#018x}");
     h
 }
 

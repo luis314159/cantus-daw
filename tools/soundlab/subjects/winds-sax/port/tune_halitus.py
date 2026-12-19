@@ -1,6 +1,6 @@
-"""Calamus's tuning table (plan §2: the engine has no varispeed, so the tuning is found before
+"""Halitus's tuning table (plan §2: the engine has no varispeed, so the tuning is found before
 the note): for each bore source, instrument, note and dynamic, the search `modal_sax.render`
-does per render, run on the **Rust** voice (`examples/calamus_render.rs`) and judged by the same
+does per render, run on the **Rust** voice (`examples/halitus_render.rs`) and judged by the same
 Python estimators.
 
 - the modes' scale corrected on 0.8 s renders until within 0.5 cent (four corrections at most);
@@ -16,10 +16,10 @@ Python estimators.
   saxophones' law, TinySOL alto and SaxTimbre tenor, pp -8 / p -3 / mf 0 / f +3 / ff +6 dB re
   mf, the mf at -18 LUFS).
 
-    python -I tools/soundlab/subjects/winds-sax/port/tune_calamus.py <work dir> [--jobs 4] [--source unsw,fallback]
+    python -I tools/soundlab/subjects/winds-sax/port/tune_halitus.py <work dir> [--jobs 4] [--source unsw,fallback]
 
-Writes <work dir>/tuning.json (with each entry's verdict) and `calamus_tuning.rs` through
-`calamus_tuning_rs.py`. A note that passes nothing is written with its first full render's
+Writes <work dir>/tuning.json (with each entry's verdict) and `halitus_tuning.rs` through
+`halitus_tuning_rs.py`. A note that passes nothing is written with its first full render's
 values and named in the JSON's `failed` (MODELLING M38: never hidden).
 """
 import argparse
@@ -40,10 +40,10 @@ sys.path.insert(0, str(HERE.parents[2]))
 import baselines  # noqa: E402
 import modal_sax as m  # noqa: E402
 from soundlab import loudness, octave  # noqa: E402
-from emit_calamus import RANGE, DYNS, ROOT  # noqa: E402
-import calamus_tuning_rs  # noqa: E402
+from emit_halitus import RANGE, DYNS, ROOT  # noqa: E402
+import halitus_tuning_rs  # noqa: E402
 
-EXE = Path("F:/projects/daw-r51-targets/sax/release/examples/calamus_render.exe")
+EXE = Path("F:/projects/daw-r51-targets/sax/release/examples/halitus_render.exe")
 TARGET_LUFS = {"pp": -26.0, "p": -21.0, "mf": -18.0, "f": -15.0, "ff": -12.0}
 HELD = 3.0
 # The engine seeds every note anew (`note_seed`: the instance's seed, the key, the note's id),
@@ -240,7 +240,7 @@ def main(argv):
     ap.add_argument("--pitch-seeds", type=int, default=len(PITCH_SEEDS),
                     help="how many seeds' mean pitch the scale is fine-tuned on")
     ap.add_argument("--extra", default="", help="key=value ... appended to every render request")
-    ap.add_argument("--write", action="store_true", help="write calamus_tuning.rs even with --only")
+    ap.add_argument("--write", action="store_true", help="write halitus_tuning.rs even with --only")
     ap.add_argument("--repair", action="store_true",
                     help="only the failed entries of <work>/tuning.json, from a neighbour dynamic's breath")
     a = ap.parse_args(argv)
@@ -292,7 +292,7 @@ def main(argv):
     for r in rends:
         r.close()
     failed = sorted(k for k, r in entries.items() if not r["ok"])
-    table = calamus_tuning_rs.start_table()
+    table = halitus_tuning_rs.start_table()
     for k, r in entries.items():
         source, inst, midi, dyn = k.split("/")
         lo = RANGE[inst][0]
@@ -300,7 +300,7 @@ def main(argv):
     out_json.write_text(json.dumps({"entries": entries, "failed": failed}, indent=1), encoding="utf-8")
     note = ("Failed (played as their first full render): " + ", ".join(failed)) if failed else "Every entry passed."
     if a.write or not a.only:
-        calamus_tuning_rs.write(table, "tuned on the Rust voice by tune_calamus.py", note)
+        halitus_tuning_rs.write(table, "tuned on the Rust voice by tune_halitus.py", note)
     print(f"{len(entries)} entries, {len(failed)} failed: {failed}")
 
 

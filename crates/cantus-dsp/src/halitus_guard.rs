@@ -33,7 +33,7 @@ pub const REST_S: f64 = 0.2;
 pub const MAX_ACTS: u32 = 2;
 
 /// What the guard does, the constants above unless the tools try others
-/// (`Calamus::guard_shape`; never set by the engine).
+/// (`Halitus::guard_shape`; never set by the engine).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shape {
     pub drop_db: f64,

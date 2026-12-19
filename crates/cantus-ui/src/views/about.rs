@@ -294,8 +294,8 @@ fn credits(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
       // r42:arcus-upper — Arcus's realistic musicians: MakeHuman's CC0 assets (a courtesy;
       // CC0 asks for none).
     para(ui, &t("about.credits.figures"), Role::Label, s.t.text_dim);
-    // r51:sax — Calamus's colour and loudness, measured off CC BY recordings (ADR 0193).
-    para(ui, &t("about.credits.calamus"), Role::Label, s.t.text_dim);
+    // r51:sax — Halitus's colour and loudness, measured off CC BY recordings (ADR 0193).
+    para(ui, &t("about.credits.halitus"), Role::Label, s.t.text_dim);
     ui.add_space(4.0 * s.k);
     para(
         ui,

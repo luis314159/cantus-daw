@@ -1,4 +1,4 @@
-//! Calamus's DSP tests: the data, the loop against the Python, the voice's pitch and octave.
+//! Halitus's DSP tests: the data, the loop against the Python, the voice's pitch and octave.
 
 use super::bore::{modes, rad_h, tables};
 use super::reed::MAX_MODES;
@@ -63,7 +63,7 @@ fn the_tables_build() {
 /// The Python loop's output on closed-form inputs (`port/loop_ref.py`): P at 96 kHz and
 /// `resample_poly`'s decimation of it.
 fn loop_ref() -> (Vec<f64>, Vec<f64>) {
-    let b = include_bytes!("calamus_loop_ref.bin");
+    let b = include_bytes!("halitus_loop_ref.bin");
     let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
     let f = |i: usize| f64::from_le_bytes(b[4 + 8 * i..12 + 8 * i].try_into().unwrap());
     let p = (0..n).map(f).collect();
