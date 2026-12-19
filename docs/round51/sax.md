@@ -157,6 +157,16 @@ times each stage alone on the same note's own signals, best of five over 10 s:
 
 Alto C♯4 mf went from 459 to about 265 ns per frame.
 
+| `inst_calamus::one_voice_costs_no_more_than_twice_a_bowed_cello_s` (the unit, alto C♯4, 256-frame blocks, best of 5, Arcus's cello timed beside it) | Before | Now |
+|---|---|---|
+| Calamus | 479–697 ns/frame (2.3–3.4 %), on a busy machine | **260–263 ns/frame (1.25–1.26 % of a core)** |
+| Arcus's cello | 231–287 ns/frame | 210–211 ns/frame |
+| Ratio (≤ 2 asked) | 2.08–2.55: failed 4 runs of 5 | **1.24–1.25: 5 of 5**; then 30 runs in a row: 30 of 30, ratio 1.22–1.25 |
+
+The "now" runs were taken when no cargo, rustc or renderer was running (checked before each
+run). The test is as written. **The plan's 1.5 % is met:** 1.25 % for the unit, 1.35 % for the
+bare voice in the profile at tenor D3.
+
 Things measured and left as they are:
 - The radiation's responses are long. Alto F♯3 pp (MIDI 54) keeps energy only 2.5 dB under the whole
   past 1 024 taps (−10.7 dB past 4 096), so they are not shortened.
@@ -223,4 +233,6 @@ D3 f (its attack slower than the takes'), 07 alto A♭4 ff with vibrato.
 
 Nothing here has been judged by ear. The owner has not yet heard a Rust render. The octave,
 the pitch, the attack and the distance to the Python are the estimators' readings. The CPU
-figures were taken on a busy machine.
+figures in the "now" column were taken on a quiet machine, on this one only (no other CPU was
+tried). The CPU cuts were judged by the size of the change (−133.8 dB re peak at worst), not
+by ear. The breath accent was judged by the readings alone.
