@@ -14,8 +14,10 @@ from PIL import Image
 import kit
 from kit import Canvas
 
-# The unit's skins. "humo" (smoke and lacquer) is the pick; the others are the question's
-# alternatives. Selection stays the app's lapis, as on every unit.
+# The unit's skins. "club" (petrol blue and brass) is the owner's pick (2026-12-19); "humo"
+# and "burdeos" were the question's alternatives. Selection stays the app's lapis, as on every
+# unit. The club's own touches: a brass hairline under the title bar and a brass bezel round
+# the scene (its personality, as each unit keeps one).
 SKINS = {
     ("humo", "noche"): dict(
         bg="#17130f", chrome="#120f0c", panel_top="#272019", panel="#1d1813", panel_edge="#3a3026",
@@ -32,12 +34,19 @@ SKINS = {
         well_edge="#c2b39b", sel="#2443a8", sel_top="#3253b8", sel_text="#ffffff", tab_text="#2443a8",
         keys="#fbfaf7", keys_black="#26211b", status="#ddd3c2"),
     ("club", "noche"): dict(
-        bg="#0c1719", chrome="#081113", panel_top="#14262a", panel="#0f1e21", panel_edge="#24403f",
-        tick="#d9a441", title="#e4efec", rule="#2c4a49", text="#dcebe7", text_dim="#86a39d",
-        unit="#e2b85a", accent="#d9a441", dim="#55685f", track="#5b7f79", cap="#23292a",
-        cap_edge="#0a0d0e", cap_hi="#323a3b", ridge="#4a5655", pointer="#f2f6f4", well="#081113",
-        well_edge="#24403f", sel="#24407e", sel_top="#2f4f95", sel_text="#ffffff", tab_text="#a9bdf0",
-        keys="#d6dad8", keys_black="#101515", status="#081113"),
+        bg="#0a171c", chrome="#071216", panel_top="#142a31", panel="#0e2127", panel_edge="#27464e",
+        tick="#d4a446", title="#e6efee", rule="#2b4a52", text="#dce9e8", text_dim="#8ba7a7",
+        unit="#e0b65a", accent="#d4a446", dim="#55686a", track="#5d8285", cap="#22292b",
+        cap_edge="#091012", cap_hi="#333c3e", ridge="#4c5a5c", pointer="#f2f6f5", well="#07161a",
+        well_edge="#27464e", sel="#24407e", sel_top="#2f4f95", sel_text="#ffffff", tab_text="#a9bdf0",
+        keys="#d6dcdc", keys_black="#0d1416", status="#071216", trim="#b8893a"),
+    ("club", "papel"): dict(
+        bg="#e2ebe8", chrome="#d4e0dc", panel_top="#f3f7f5", panel="#e9f0ed", panel_edge="#b4c7c2",
+        tick="#8a6416", title="#10262b", rule="#c2d2ce", text="#12282d", text_dim="#465d61",
+        unit="#7a5410", accent="#9a6e1c", dim="#b7c5c1", track="#6f878a", cap="#2e3537",
+        cap_edge="#161b1c", cap_hi="#434b4d", ridge="#5d6a6c", pointer="#f7faf9", well="#d9e4e1",
+        well_edge="#b0c2be", sel="#2443a8", sel_top="#3253b8", sel_text="#ffffff", tab_text="#2443a8",
+        keys="#fbfcfb", keys_black="#1a2224", status="#d4e0dc", trim="#a37624"),
     ("burdeos", "noche"): dict(
         bg="#1a0d10", chrome="#12090b", panel_top="#2b161b", panel="#221115", panel_edge="#45252b",
         tick="#e0b45c", title="#f2e2e2", rule="#4d2b31", text="#efdfdf", text_dim="#a88d90",
@@ -119,9 +128,13 @@ def window(scene_img, skin_key, theme, out, inst="alto", W=1120, H=700, scale=2)
     c.text(1032, 19, "•••", size=11, fill=sk["text_dim"])
     c.text(1058, 18.5, "–   ☐   ✕", size=11, fill=sk["text_dim"])
 
+    if "trim" in sk:
+        c.rect(0, 28, W, 1.2, fill=sk["trim"])
     # the scene
     sx, sy, sw, sh = 8, 34, 616, 456
     kit.section(c, sx, sy, sw, sh, "El saxofón y su sala", sk)
+    if "trim" in sk:
+        c.rect(sx + 4.5, sy + 24.5, sw - 9, sh - 29, outline=sk["trim"], r=5, width=1.4)
     c.image(scene_img, sx + 6, sy + 26, sw - 12, sh - 32, r=4)
     # chips over the scene (as Tympanum's)
     kit.chip(c, sx + sw - 262, sy + 34, "Sala  " + ("Escenario" if theme == "noche" else "Estudio") + " ▾", sk, w=128)

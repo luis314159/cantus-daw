@@ -37,11 +37,11 @@ FINGERING = {
 # head bows a little to meet it.)
 HOLD = {
     "alto": dict(mp_up=26.0, mp_from=5.0, side=22.0, fwd=4.0, head_pitch=12.0, neck_pitch=7.0,
-                 head_yaw=-3.0, chest=(4.0, -6.0), elbow_l=(30, -26, -10), elbow_r=(-34, -24, -14),
-                 weight=1.0, mouth_k=0.27),
+                 head_yaw=-3.0, head_roll=-3.0, chest=(4.0, -6.0), elbow_l=(30, -26, -10),
+                 elbow_r=(-34, -24, -14), weight=1.1, mouth_k=0.27),
     "tenor": dict(mp_up=24.0, mp_from=22.0, side=30.0, fwd=6.0, head_pitch=11.0, neck_pitch=7.0,
-                  head_yaw=-6.0, chest=(5.0, -10.0), elbow_l=(28, -20, -16), elbow_r=(-38, -30, -20),
-                  weight=1.0, mouth_k=0.31),
+                  head_yaw=-6.0, head_roll=-5.0, chest=(7.0, -14.0), elbow_l=(32, -18, -14),
+                  elbow_r=(-42, -26, -18), weight=1.5, knees=1.3, stance=4.0, mouth_k=0.31),
 }
 
 
@@ -91,9 +91,11 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     hip_roll = 4.0 * w
     pose.root = pose.root + np.array([-2.6 * w, -0.6 * w, 0.0])
     pose.L[F.HIPS] = geo.rot((0, 1, 0), yaw_body) @ geo.rot((0, 0, 1), -hip_roll)
+    stance = H.get("stance", 2.0)     # the feet a little apart (deg out at each hip)
     for s, sg in ((0, 1), (1, -1)):
-        bend = 9.0 * w if s == 0 else 0.0
-        pose.L[F.side(s) + F.THIGH] = geo.rot((0, 0, 1), hip_roll) @ geo.rot((1, 0, 0), -bend)
+        bend = (9.0 * w if s == 0 else 2.5 * w) * H.get("knees", 1.0)
+        pose.L[F.side(s) + F.THIGH] = (geo.rot((0, 0, 1), hip_roll + sg * stance)
+                                       @ geo.rot((1, 0, 0), -bend))
         pose.L[F.side(s) + F.SHIN] = geo.rot((1, 0, 0), bend * 1.7)
         pose.L[F.side(s) + F.FOOT] = geo.rot((1, 0, 0), -bend * 0.7)
     # the torso leans into the horn and turns toward it
@@ -101,7 +103,8 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
                        @ geo.rot((0, 1, 0), turn * 0.5))
     pose.L[F.CHEST] = geo.rot((1, 0, 0), -1.5 * breath + lean * 0.4) @ geo.rot((0, 1, 0), turn * 0.5)
     pose.L[F.NECK] = geo.rot((1, 0, 0), H["neck_pitch"])
-    pose.L[F.HEAD] = geo.rot((1, 0, 0), H["head_pitch"]) @ geo.rot((0, 1, 0), H["head_yaw"])
+    pose.L[F.HEAD] = (geo.rot((1, 0, 0), H["head_pitch"]) @ geo.rot((0, 1, 0), H["head_yaw"])
+                      @ geo.rot((0, 0, 1), H.get("head_roll", 0.0)))
     for s, sg in ((0, 1), (1, -1)):
         # the shoulders rise a little with the breath
         pose.L[F.side(s) + F.CLAV] = geo.rot((0, 0, 1), sg * 2.0 * breath)

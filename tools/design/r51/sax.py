@@ -20,8 +20,9 @@ ALTO = dict(
     name="alto", top=56.0, bot=10.0, r_top=1.22, r_bot=3.25, bow_c=5.1, r_bow=3.45,
     bell_top=20.5, r_bell_tube=(3.6, 4.15), bell_flare=((10.7, 23.8, 4.4), (11.2, 26.2, 4.9), (11.8, 28.0, 5.7)),
     rim=0.38, bell_tilt=(16.0, 30.0),
-    # the alto's neck: (way out from the body, height); its mouthpiece about square to the body
-    neck=((0, 0), (0, 3.0), (-0.3, 7.0), (-2.6, 10.6), (-7.6, 12.0), (-14.6, 11.4)), r_neck=(1.25, 0.72),
+    # the alto's neck: (way out from the body, height); its mouthpiece rising about 15 degrees
+    # from square to the body (photo 05)
+    neck=((0, 0), (0, 3.0), (-0.3, 7.0), (-2.6, 10.4), (-7.4, 11.8), (-14.0, 13.6)), r_neck=(1.25, 0.72),
     mp_len=8.2, mp_r=1.32, scale=1.0,
     # the keys: name, y along the body, angle round it (deg; 0 = the pearls' side, +90 = the
     # bell's side, -90 = the player's side), cup radius
