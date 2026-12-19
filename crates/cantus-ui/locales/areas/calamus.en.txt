@@ -37,3 +37,9 @@ calamus.preset.alto = Alto, plain
 calamus.preset.alto_ballad = Alto ballad
 calamus.preset.tenor = Tenor, plain
 calamus.preset.tenor_smoky = Smoky tenor
+
+# ---- short forms: what a label too wide for its place shows (the kit's Abbreviate) ----
+calamus.vib.rate.short = Vib rate
+calamus.bend.short = Bend
+calamus.transpose.short = Transp.
+calamus.fine.short = Fine

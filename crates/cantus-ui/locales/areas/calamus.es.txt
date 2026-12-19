@@ -37,3 +37,9 @@ calamus.preset.alto = Alto, sencillo
 calamus.preset.alto_ballad = Alto de balada
 calamus.preset.tenor = Tenor, sencillo
 calamus.preset.tenor_smoky = Tenor ahumado
+
+# ---- formas cortas: lo que muestra una etiqueta demasiado ancha para su sitio ----
+calamus.vib.rate.short = Vel. vib.
+calamus.bend.short = Bend
+calamus.transpose.short = Transp.
+calamus.fine.short = Fino

@@ -98,7 +98,9 @@ def tune_one(rend, work, source, inst, midi, dyn):
         n = 0
         for s in ROBUST_SEEDS:
             yr = run(sc, gs, ROBUST_HELD, seed=s)
-            n += bool(octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0])
+            if not octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0]:
+                break  # the seeds held before the first that does not (the search's measure)
+            n += 1
         return n
 
     first = None
@@ -208,14 +210,22 @@ def repair_one(rend, work, source, inst, midi, dyn, entries):
 
 
 def main(argv):
+    global ROBUST_SEEDS, HELD
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--source", default="unsw,fallback")
     ap.add_argument("--only", default=None, help="inst:midi[,inst:midi...] for a trial")
+    ap.add_argument("--robust", type=int, default=len(ROBUST_SEEDS),
+                    help="how many seeds a breath must hold on (1001, 2002, ...; not the gate's 0..3)")
+    ap.add_argument("--held", type=float, default=HELD,
+                    help="the held length the scale is fine-tuned on (the gate holds 8 s)")
+    ap.add_argument("--write", action="store_true", help="write calamus_tuning.rs even with --only")
     ap.add_argument("--repair", action="store_true",
                     help="only the failed entries of <work>/tuning.json, from a neighbour dynamic's breath")
     a = ap.parse_args(argv)
+    ROBUST_SEEDS = tuple(1001 * k for k in range(1, a.robust + 1))
+    HELD = a.held
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     out_json = work / "tuning.json"
@@ -267,7 +277,7 @@ def main(argv):
         table[f"{source}/{inst}"][int(midi) - lo][DYNS.index(dyn)] = [r["scale"], r["gs"], r["level"]]
     out_json.write_text(json.dumps({"entries": entries, "failed": failed}, indent=1), encoding="utf-8")
     note = ("Failed (played as their first full render): " + ", ".join(failed)) if failed else "Every entry passed."
-    if not a.only:
+    if a.write or not a.only:
         calamus_tuning_rs.write(table, "tuned on the Rust voice by tune_calamus.py", note)
     print(f"{len(entries)} entries, {len(failed)} failed: {failed}")
 
