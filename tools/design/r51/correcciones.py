@@ -6,6 +6,10 @@ python correcciones.py <work dir> <photos dir> [hands dir]
   <work dir>/match/before/*.png, <work dir>/match/now/*.png   (match.py over the old code
                                                               and over this one)
   <work dir>/today-arcus-real.png                             (the app's Arcus, captured)
+  <hands dir>/photos.json                  (hands.py detect over the photos: the crops)
+  <hands dir>/pass5/{match,renders}/       (the previous pass's close-ups and medium shots)
+  <hands dir>/grip-table.json              (grip_table.py: the contacts)
+  <hands dir>/look/handlook.json           (handlook.py: the hands' colour)
 Writes <work dir>/09-correcciones.jpg.
 """
 import json
@@ -107,8 +111,8 @@ def main():
                "y 21). Los vecinos van juntos: los nudillos en línea con las perlas y las articulaciones del medio a pocos "
                "milímetros. Si no se alcanza, se mueve la mano (más cerca, rodeando el tubo), no los dedos. Para que unos dedos "
                "juntos lleguen a las tres perlas, las perlas se acercaron: 2,1–2,4 cm en el alto y 2,5–2,7 en el tenor (antes "
-               "2,9–3,7: solo se alcanzaban con los dedos abiertos como un rastrillo). El pulgar izquierdo, en su apoyo detrás; "
-               "el derecho, bajo el gancho.", size=23, width=2240, fill=INK) + 24
+               "2,9–3,7: solo se alcanzaban con los dedos abiertos como un rastrillo). El pulgar izquierdo, doblado en su apoyo "
+               "detrás, queda tras la mano (antes subía estirado por encima de ella); el derecho, bajo el gancho.", size=23, width=2240, fill=INK) + 24
     det = json.load(open(os.path.join(hands_dir, "photos.json"), encoding="utf-8"))
 
     def box_of(pts, W, H, k=0.35):

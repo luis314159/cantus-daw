@@ -40,7 +40,7 @@ FINGERING = {
 # body from the right hip, about 30 degrees, the neck reaching the lips from the left. The
 # head bows a little to meet it.)
 # The pads pressed flat: a pressing finger's flesh held this far over its pearl's face.
-PAD_FLAT = 0.06
+PAD_FLAT = 0.02
 
 
 HOLD = {
@@ -56,7 +56,8 @@ HOLD = {
 # The hand placements found, by (who, instrument, the hand's keys down, hand, GRIP_VER): they do not
 # depend on where the body holds the horn (the search is in its frame). Kept in memory and,
 # when R51_PLACE_CACHE names a file, on disk (the search takes about a minute a hand).
-GRIP_VER = "6i"
+GRIP_VER = ("6o", "6j")     # per hand: left, right
+THUMB_BENT = 0.9           # the left thumb's base to tip at most this share of its length
 ROLLS = tuple(float(x) for x in os.environ.get("R51_ROLLS", "-60,-30,0,30,60").split(","))
 _PLACE_CACHE = {}
 
@@ -235,9 +236,17 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         def fit(c):
             wrist, fingers, thumb = place(*c)
             e = GR.cost(fig, s, wrist, fingers, targets, clear, rest_on)
-            F.finger_chain(fig, s, wrist, fingers, thumb)
-            return e + 400.0 * F.THUMB_MISS[s] ** 2       # the thumb on its rest or hook
-        ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER))
+            _, chs = F.finger_chain(fig, s, wrist, fingers, thumb)
+            e += 400.0 * F.THUMB_MISS[s] ** 2             # the thumb on its rest or hook
+            if s == 0:
+                # the left thumb bent on its rest, not stretched straight up to it (it then
+                # stands above the hand, seen from the player's left: photos 21, 26)
+                th = chs[0]
+                reach = np.linalg.norm(th[3] - th[0])
+                tlen = sum(np.linalg.norm(th[k + 1] - th[k]) for k in range(3))
+                e += 400.0 * max(0.0, reach - THUMB_BENT * tlen) ** 2
+            return e
+        ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER[s]))
         cached = _place_cache().get(ck)
         cands = [] if cached is None else [tuple(cached)]
         for rise in ((-1.0, -0.4, 0.2, 0.6) if not cands else ()):

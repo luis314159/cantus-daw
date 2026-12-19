@@ -317,9 +317,12 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
         p, n_ = surface(I, y, phi, lift=(0.95 + 0.4) * S)
         lowC.append((p, n_, rc * 1.08))
     _guard(out, lowC, S, big=I.get("guard_big", False))
-    # the thumb rest (left), the octave thumb key, the thumb hook (right), the strap ring
-    yl = I["stack"][0][1] + 1.4
-    p, n_ = surface(I, yl, 195, lift=0.15)
+    # the thumb rest (left), the octave thumb key, the thumb hook (right), the strap ring. The
+    # rest sits behind the B pearl, a little below it and turned a little toward the player's
+    # left: the thumb, bent on it, then lies behind the hand (photos 21, 26), its tip just
+    # under the octave key
+    yl = I["stack"][0][1] - 0.6
+    p, n_ = surface(I, yl, 175, lift=0.15)
     out.append((geo.sweep([p, p + n_ * 0.55 * S], 0.85 * S, n=24, cap1=True), "rubber"))
     pts["thumb_L"] = p + n_ * 0.9 * S
     p2, n2 = surface(I, yl + 2.2, 188, lift=0.7 * S)

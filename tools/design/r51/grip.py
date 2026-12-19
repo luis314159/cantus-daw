@@ -26,7 +26,7 @@ DIP_MAX = 25.0         # the last joint on a pearl, at most (deg)
 PIP_MAX = DIP_MAX / C_DIP
 PAD_AT = 0.55          # the pad's middle along the last phalanx
 HOVER_PAD = 0.2        # cm: a finger with no key, its pad this far over its pearl
-PRESS = 0.05           # cm: a pressing pad's middle this far into the pearl's face (it flattens)
+PRESS = 0.03           # cm: a pressing pad's middle this far into the pearl's face (it flattens)
 GAP_MAX = 0.3          # cm: neighbours at their middle joints, at most this far apart
 LITTLE_GAP_MAX = 0.8   # cm: the little finger, reaching for its own table, may part a little
 FACE_MAX = 35.0        # deg: the pad faces its pearl within this
@@ -124,7 +124,7 @@ def solve_finger(K, R, pr, T):
             p = p + _rot2(a3) @ (e * L[2] * PAD_AT + n * dep)
             return p
         want = float(np.linalg.norm(t2d))
-        lo, hi = 0.0, np.radians(PIP_MAX + 15.0)
+        lo, hi = 0.0, np.radians(PIP_MAX)       # never past: the hand moves instead
         if np.linalg.norm(pad2(lo)) <= want:
             b = lo
         elif np.linalg.norm(pad2(hi)) >= want:
@@ -234,7 +234,7 @@ def cost(fig, s, wrist, fingers, targets, clear, rest_on, terms=None):
             t["inside"] += 50.0 * clear(p, 1.5 if j == 0 else 1.3) ** 2
     for i, g in enumerate(gaps):
         top = GAP_MAX if i < 2 else LITTLE_GAP_MAX
-        t["gap"] += 60.0 * (max(0.0, g - top) ** 2 + max(0.0, -0.15 - g) ** 2)
+        t["gap"] += 400.0 * (max(0.0, g - top) ** 2 + max(0.0, -0.15 - g) ** 2)
     t["inside"] += 50.0 * clear(wrist, 2.5) ** 2
     # the knuckles in a line along the pearls (the fingers side by side, not fanned out)
     kl, pl = chains[0][0] - chains[2][0], targets[0][0] - targets[2][0]
