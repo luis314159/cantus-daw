@@ -52,17 +52,19 @@ TENOR.update(
           ("C", 21.0, 52, 2.5), ("Eb", 24.7, 112, 2.3), ("Cs", 18.0, 70, 2.3),
           ("Bis", 57.2, 18, 0.0)),
     extra=tuple((13.0 + (y - 10.0) * 59.0 / 46.0, p, r * 1.24) for y, p, r in ALTO["extra"]),
-    pearl_gather=0.64,      # 3.3-3.7 cm apart: the tenor's pearls, a hand's breadth
+    pearl_gather=0.47,      # 2.4-2.7 cm apart: the tenor's pearls under side-by-side fingers
     guard_big=True,
 )
 
 
 NECK_BACK = 42.0      # the neck's turn out of the bow's plane, toward -z (deg)
 PEARL_OFF = 26.0      # the pearls sit this far round from their cups, toward the bell
-# The pearls drawn together round each hand's middle key: on a real alto they sit about 3 cm
-# apart (a hand's fingers lie side by side on them, photos 21, 26, 31, 36), closer than
-# the tone holes under them (4 cm); their arms run on the slant to the cups.
-PEARL_GATHER = 0.72
+# The pearls drawn together round each hand's middle key, so the fingers lie on them side by
+# side, touching at their middle joints (photos 21, 26, 31, 36): on the alto 2.1-2.4 cm
+# apart, much closer than the tone holes under them (4-4.5 cm); their arms run on the slant
+# to the cups. (Pass 6 of the hands: at 2.9-3.2 cm the fingers could only reach them spread
+# a finger's width apart, like a rake.)
+PEARL_GATHER = 0.53
 
 
 def r_body(I, y):

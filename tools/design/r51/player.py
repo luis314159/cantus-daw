@@ -13,7 +13,7 @@ import numpy as np
 import figure as F
 import geo
 import hand_rig as hr
-import hands as HM
+import grip as GR
 import mats
 import sax
 from shade import Mat, lin
@@ -39,16 +39,9 @@ FINGERING = {
 # mouthpiece rising about 25 degrees into the lips. Photos 25, 29, 36: the tenor across the
 # body from the right hip, about 30 degrees, the neck reaching the lips from the left. The
 # head bows a little to meet it.)
-# A pressed finger's end past its pearl's middle, round the tube, and over it (in the
-# instrument's scale): its pad lies on the pearl. A finger up hovers this far over its pearl.
-PAD_PAST, PAD_OVER, HOVER = 0.45, 0.30, 0.8
-PAD_FLAT = 0.06       # the pad's face this far over the pearl's touch point
-CHORD_W = 4.0         # the placement's reach term (each pearl at the photo finger's span)
-# The knuckles are placed so the playing fingers bend as the reference photos' hands do:
-# per hand (left, right) the medians of `hands.py` over the photos (MCP, then PIP; index,
-# middle, ring; tools/design/r51/hands-photos.json, 2026-12-19).
-HAND_TARGET = {0: ((50.0, 49.0, 55.0), (51.0, 54.0, 44.0)),
-               1: ((41.0, 52.0, 43.0), (57.0, 37.0, 35.0))}
+# The pads pressed flat: a pressing finger's flesh held this far over its pearl's face.
+PAD_FLAT = 0.06
+
 
 HOLD = {
     "alto": dict(mp_up=26.0, mp_from=5.0, side=22.0, fwd=4.0, head_pitch=12.0, neck_pitch=7.0,
@@ -60,89 +53,29 @@ HOLD = {
 }
 
 
-POSE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands-pose.json")))
-_POSE_CACHE = {}
-_PLACE_CACHE = {}     # (who, instrument, keys down, hand) -> the placement (it does not
-                      # depend on where the body holds the horn: the search is in its frame)
+# The hand placements found, by (who, instrument, the hand's keys down, hand, GRIP_VER): they do not
+# depend on where the body holds the horn (the search is in its frame). Kept in memory and,
+# when R51_PLACE_CACHE names a file, on disk (the search takes about a minute a hand).
+GRIP_VER = "6i"
+ROLLS = tuple(float(x) for x in os.environ.get("R51_ROLLS", "-60,-30,0,30,60").split(","))
+_PLACE_CACHE = {}
 
 
-def photo_pose(s, cpal):
-    """The photo's hand (`hands-pose.json`) in its own frame (index-to-little knuckles,
-    wrist-to-middle knuckles, as `hand_rig.frame`): per finger the three bones' ways, and
-    each finger's last-joint coupling (its DIP over its PIP). Mirrored when the detector's
-    hand turns the other way from ours (the palm's side, `cpal`, the rest hand's)."""
-    key = (s, round(float(cpal[2]), 3))
-    if key in _POSE_CACHE:
-        return _POSE_CACHE[key]
-    locs, cpls = [], []
-    for world in POSE[str(s)]["worlds"]:
-        P = np.array(world, float)
-        for mirror in (1.0, -1.0):
-            Q = P * np.array([mirror, 1.0, 1.0])
-            Fp = hr.frame(Q[5] - Q[17], Q[9] - Q[0])
-            bend = Fp.T @ (Q[11] - Q[9])            # the middle finger curls toward the palm
-            if np.sign(bend[2]) == np.sign(cpal[2]) or mirror < 0:
-                a = HM.angles(Q)
-                lc, cp = {}, [0.0]
-                for f in range(1, 5):
-                    j = [0, 5, 9, 13, 17][f]
-                    # the metacarpal's way, then the three bones' (the knuckle's rotation
-                    # is carried from the metacarpal, so it survives the rig's own palm)
-                    lc[f] = ([Fp.T @ geo.nrm(Q[j] - Q[0])]
-                             + [Fp.T @ geo.nrm(Q[j + k + 1] - Q[j + k]) for k in range(3)])
-                    nm = ["", "index", "middle", "ring", "pinky"][f]
-                    cp.append(float(np.clip(a["dip_" + nm] / max(a["pip_" + nm], 1.0), 0.4, 1.4)))
-                locs.append(lc)
-                cpls.append(cp)
-                break
-    # more than one photo: each bone's way averaged (in the hand's frame)
-    loc = {f: [geo.nrm(sum(lc[f][k] for lc in locs)) for k in range(4)] for f in range(1, 5)}
-    cpl = list(np.mean(cpls, 0))
-    _POSE_CACHE[key] = (loc, cpl)
-    return loc, cpl
+def _place_cache():
+    p = os.environ.get("R51_PLACE_CACHE")
+    if p and not _PLACE_CACHE.get("_loaded") and os.path.exists(p):
+        _PLACE_CACHE.update(json.load(open(p)))
+    _PLACE_CACHE["_loaded"] = True
+    return _PLACE_CACHE
 
 
-def _rotvec(a, b):
-    """The rotation (axis times angle) taking way `a` onto way `b`."""
-    a, b = geo.nrm(a), geo.nrm(b)
-    ax = np.cross(a, b)
-    n = np.linalg.norm(ax)
-    if n < 1e-9:
-        return np.zeros(3)
-    return ax / n * np.arccos(np.clip(a @ b, -1, 1))
-
-
-def _turn(v, rv, lam):
-    ang = float(np.linalg.norm(rv))
-    return v if ang < 1e-9 else hr.about(rv / ang, ang * lam) @ v
-
-
-def bend_onto(k0, m, dirs, lens, target):
-    """The photo's finger (its bones' ways `dirs` after the metacarpal `m`) landed on
-    `target`: every bend scaled by one factor (the last joint, firmer, by its square
-    root) so the tip is as far from the knuckle as the target, then the whole finger swung about its knuckle onto it. The bends keep the
-    photo's proportions; the knuckle takes the swing. Returns the four joints."""
-    rvs = [_rotvec(m, dirs[0]), _rotvec(dirs[0], dirs[1]), _rotvec(dirs[1], dirs[2])]
-
-    def chain(lam):
-        pts, prev, T = [k0], m, np.eye(3)
-        for k in range(3):
-            d = _turn(prev, T @ rvs[k], lam if k < 2 else lam ** 0.5)   # the last joint firmer
-            T = hr.between(dirs[k], d)
-            pts.append(pts[-1] + d * lens[k])
-            prev = d
-        return pts
-    want = float(np.linalg.norm(target - k0))
-    lo, hi = 0.2, 2.2               # more bend, a shorter reach
-    for _ in range(30):
-        mid = (lo + hi) / 2
-        if np.linalg.norm(chain(mid)[3] - k0) > want:
-            lo = mid
-        else:
-            hi = mid
-    pts = chain((lo + hi) / 2)
-    Rs = hr.between(pts[3] - k0, target - k0)
-    return [k0] + [k0 + Rs @ (p - k0) for p in pts[1:]]
+def _place_cache_put(k, v):
+    _PLACE_CACHE[k] = v
+    p = os.environ.get("R51_PLACE_CACHE")
+    if p:
+        disk = json.load(open(p)) if os.path.exists(p) else {}
+        disk[k] = v
+        json.dump(disk, open(p, "w"), indent=0)
 
 
 def _toward(a, b, ang):
@@ -252,41 +185,30 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     rh_keys = ("F", "E", "D")
     hands = {}
     placed = {}
+    grips = {}
     for s, keys, sgn, little in ((0, lh_keys, +1, "touch_table"), (1, rh_keys, -1, "touch_EbC")):
         stack = {k: (y, ph) for k, y, ph, _ in I["stack"]}
         phi_f = stack[keys[1]][1] + sax.PEARL_OFF       # where this hand's pearls face
         ys = [stack[k][0] for k in keys]
         ymid = ys[1] - 0.6 * S
         r = sax.r_body(I, ymid)
-        # the tips: a pressed finger's pad on its pearl, so the finger's end lies a little
-        # past the pearl's middle, round the tube away from the knuckles, a little over it;
-        # a finger up hovers over its pearl
-        tips = []
-        poles = []
-        for k in keys:
-            n = sp["n_" + k]
-            a_ = np.arctan2(n[0], n[2])
-            tang = -sgn * np.array([np.cos(a_), 0.0, -np.sin(a_)])
-            if k in pressed:
-                p = sp["touch_" + k] + tang * PAD_PAST * S + n * PAD_OVER * S
-            else:
-                p = sp["touch_" + k] + n * HOVER * S
-            tips.append(W(p))
-            poles.append(W(axis(sp["touch_" + k][1]) + n_at(phi_f + sgn * 58) * (r + 7.0 * S)))
-        tips.append(W(sp[little]))       # the little finger's is set below, from the ring's
-        poles.append(W(axis(sp[little][1] - 1.0) + n_at(phi_f + sgn * 70) * (r + 6.0 * S)))
+        # the contacts (`grip.contacts`): each pad on its pearl, or just over it
+        targets = GR.contacts(sp, keys, pressed, W, Wd, S)
+        tips = [t[0] if t[0] is not None else W(sp[little]) for t in targets]
+        poles = [p + Wd(n_at(phi_f)) * 5.0 for p in tips]
         thumb_tip = W(sp["thumb_L" if s == 0 else "thumb_R"])
         thumb_pole = W(axis(sp["thumb_L" if s == 0 else "thumb_R"][1] - 1.5)
                        + n_at(phi_f + sgn * 150) * (r + 5.0 * S))
         wr1, kn1 = F.rest_hand_lengths(fig, s)
         cpal = hr.frame(kn1[1] - kn1[4], (kn1[2] + kn1[3]) / 2 - wr1).T @ hr.palm_normal(fig, s)
 
-        def place(kphi, koff, dy=0.0, rise=0.32, roll=0.0):
+        def place(kphi, koff, dy=0.0, rise=0.32, roll=0.0, wrap=0.18):
             phi_k = phi_f + sgn * kphi                     # the knuckles round the tube
             kmid = axis(ymid + dy * S) + n_at(phi_k) * (r + koff * S)
-            # the metacarpals run round the tube toward the front, the wrist a little lower
+            # the metacarpals run round the tube toward the front (`wrap` below 0: in round it,
+            # above: out from it), `rise` up along it
             tg = -sgn * np.array([np.cos(np.radians(phi_k)), 0.0, -np.sin(np.radians(phi_k))])
-            fwd = geo.nrm(tg + n_at(phi_k) * 0.18 + np.array([0, rise, 0]))
+            fwd = geo.nrm(tg + n_at(phi_k) * wrap + np.array([0, rise, 0]))
             wrist = W(kmid - fwd * Lh)
             up_s = geo.nrm(np.array([0, 1.0, 0]) - fwd * fwd[1])
             up = Wd(hr.about(fwd, np.radians(roll)) @ up_s)     # the hand turned about its length
@@ -295,118 +217,92 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             fingers, thumb = F.hand_on(fig, s, wrist, up, palm, tips, poles, thumb_tip, thumb_pole)
             return wrist, fingers, thumb
 
-        # Retargeted from photos' hands (the coordinator, 2026-12-19: «retarget, don't
-        # optimise to medians»): each finger's joints turn, from its metacarpal on, as the
-        # photos' (`hands-pose.json`: the mean of 21, 22 and 26 for the left, of 35 and 36
-        # for the right). The hand is placed where that pose brings the three playing
-        # fingers' ends nearest their pearls, each pearl as far from its knuckle as the
-        # photo's fingertip, and the thumb onto its rest or hook; then a small correction
-        # (`bend_onto`: the same bends scaled by one factor, the finger swung about its
-        # knuckle) lands each pad on its pearl.
-        loc, cpl = photo_pose(s, cpal)
-        o = F.side(s)
-        B = fig["bones"]
+        def rest_on(p):
+            """The horn's body surface nearest `p` and its way out (world)."""
+            q = R.T @ (p - t)
+            d = geo.nrm(np.array([q[0], 0.0, q[2]]))
+            return W(np.array([0.0, q[1], 0.0]) + d * sax.r_body(I, q[1])), Wd(d)
 
-        def retarget(wrist, fingers):
-            Fr = hr.frame(fingers[0][0] - fingers[3][0], (fingers[1][0] + fingers[2][0]) * 0.5 - wrist)
-            R = hr.hand_turn(fig, s, fingers, wrist)
-            out = []
-            for f in range(1, 5):
-                k0 = wrist + R @ (B[o + 6 + f * 3][1] - B[o + F.HAND][1])
-                # the photo's joint rotations: its finger turned so its metacarpal lies
-                # along the rig's, the bends from there on as the photo's
-                Rm = hr.between(loc[f][0], Fr.T @ geo.nrm(k0 - wrist))
-                pts = [k0]
-                for k in range(3):
-                    lk = float(np.linalg.norm(B[o + 6 + f * 3 + k][2] - B[o + 6 + f * 3 + k][1]))
-                    pts.append(pts[-1] + Fr @ (Rm @ loc[f][k + 1]) * lk)
-                out.append(pts)
-            return out
+        def clear(p, m):
+            """How far `p` is nearer the horn's body than `m` (its scale) — 0 when clear."""
+            q = R.T @ (p - t)
+            return max(0.0, sax.r_body(I, q[1]) + m * S - float(np.hypot(q[0], q[2])))
 
+        # Contact first (the coordinator, 2026-12-19, pass 6): the hand is placed where every
+        # finger reaches its contact with a real finger's bends on a key, the neighbours
+        # together and the thumb on its rest or hook; if a contact is out of reach the hand
+        # moves, not the finger (`grip.cost`).
         def fit(c):
             wrist, fingers, thumb = place(*c)
-            rt = retarget(wrist, fingers)
-            e = sum(float(np.sum((rt[i][3] - fingers[i][3]) ** 2)) for i in range(3))
-            # and each pearl as far from its knuckle as the photo's fingertip is from its
-            # own: the correction then only turns the finger, it neither straightens it
-            # (a pearl out of reach) nor folds it
-            e += CHORD_W * sum((float(np.linalg.norm(fingers[i][3] - rt[i][0]))
-                                - float(np.linalg.norm(rt[i][3] - rt[i][0]))) ** 2 for i in range(3))
+            e = GR.cost(fig, s, wrist, fingers, targets, clear, rest_on)
             F.finger_chain(fig, s, wrist, fingers, thumb)
-            return e + 25.0 * F.THUMB_MISS[s] ** 2       # the thumb on its rest or hook
-        ck = (who, inst, pressed, s)
-        cands = [] if ck not in _PLACE_CACHE else [_PLACE_CACHE[ck]]
-        for rise in ((0.0, 0.3, 0.6) if not cands else ()):
-            for dy in (-1.0, 0.5, 2.0):
-                for kphi in np.arange(10.0, 111.0, 20.0):
-                    for koff in np.arange(2.0, 9.1, 1.75):
-                        for roll in (-60.0, -30.0, 0.0, 30.0, 60.0):
-                            c = (kphi, koff, dy, rise, roll)
-                            cands.append((fit(c),) + c)
+            return e + 400.0 * F.THUMB_MISS[s] ** 2       # the thumb on its rest or hook
+        ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER))
+        cached = _place_cache().get(ck)
+        cands = [] if cached is None else [tuple(cached)]
+        for rise in ((-1.0, -0.4, 0.2, 0.6) if not cands else ()):
+            for dy in (-2.0, 0.0, 2.0):
+                for kphi in np.arange(10.0, 136.0, 25.0):
+                    for koff in (2.0, 3.5, 5.0):
+                        for roll in ROLLS:
+                            for wrap in (-0.4, 0.0, 0.3):
+                                c = (kphi, koff, dy, rise, roll, wrap)
+                                cands.append((fit(c),) + c)
         # then finer round the best few (a coordinate search)
         cands.sort(key=lambda c: c[0])
-        steps = (5.0, 0.5, 0.5, 0.1, 7.5)
+        steps = (5.0, 0.5, 0.5, 0.1, 7.5, 0.1)
         refined = []
-        for c0 in (cands[:6] if ck not in _PLACE_CACHE else ()):
+        for c0 in (cands[:6] if cached is None else ()):
             c, e = list(c0[1:]), c0[0]
-            for _ in range(3):
+            for _ in range(4):
                 for j, st in enumerate(steps):
                     for sg in (-1, 1):
                         tt = list(c)
                         tt[j] += sg * st
-                        if j == 1 and tt[1] < 1.5:
+                        if j == 1 and tt[1] < 1.0:
                             continue
                         et = fit(tuple(tt))
                         if et < e:
                             c, e = tt, et
             refined.append((e,) + tuple(c))
         cands = sorted(refined + cands[:20], key=lambda c: c[0])
-        cands.sort(key=lambda c: c[0])
         best = cands[0]
-        _PLACE_CACHE[ck] = best
+        if cached is None:
+            _place_cache_put(ck, [float(x) for x in best])
         wrist, fingers, thumb = place(*best[1:])
-        rt = retarget(wrist, fingers)
-        # the correction: each playing finger keeps the photo's bends, all scaled by one
-        # factor so its pad reaches its pearl, and swings about its knuckle onto it; the
-        # little finger, free, takes the photo's pose as it is
-        over = {}
-        for i in range(4):
-            k0 = rt[i][0]
-            if i < 3:
-                m = geo.nrm(k0 - wrist)
-                dirs = [geo.nrm(rt[i][k + 1] - rt[i][k]) for k in range(3)]
-                lens = [float(np.linalg.norm(rt[i][k + 1] - rt[i][k])) for k in range(3)]
-                ch = bend_onto(k0, m, dirs, lens, fingers[i][3])
-            else:
-                ch = rt[i]
-            over[i + 1] = [p - k0 for p in ch]
+        laid = GR.lay(fig, s, wrist, fingers, targets, rest_on)
+        chains = laid[0]
+        F.CHAIN_OVER[s] = {i + 1: [p - ch[0] for p in ch] for i, ch in enumerate(chains)}
+        for i, ch in enumerate(chains):
             fingers[i][1] = ch[1]
             fingers[i][3] = ch[3]
-        F.CHAIN_OVER[s] = over
-        couple = tuple(cpl[1:])
-        xf = F.pose_fingers(fig, s, wrist, fingers, thumb, couple)
+        xf = F.pose_fingers(fig, s, wrist, fingers, thumb)
         G0, H0 = pose.fk()
         sh = H0[F.side(s) + F.UP1]
         el = np.array(H["elbow_l"] if s == 0 else H["elbow_r"], float)
         pole = sh + geo.rot((0, 1, 0), yaw_body) @ el
         F.pose_arm(pose, s, wrist, pole, xf)
         hands[s] = (wrist, [f[3] for f in fingers])
-        F.finger_chain(fig, s, wrist, fingers, thumb, couple)
+        F.finger_chain(fig, s, wrist, fingers, thumb)
         F.CHAIN_OVER.pop(s, None)
-        placed[s] = tuple(best[1:]) + (float(np.sqrt(fit(best[1:]) / 3)), F.THUMB_MISS[s])
+        grips[s] = (chains, laid[6], laid)
+        terms = {}
+        GR.cost(fig, s, wrist, fingers, targets, clear, rest_on, terms)
+        _, chs = F.finger_chain(fig, s, wrist, fingers, thumb)
+        terms["thumb_reach"] = float(np.linalg.norm(chs[0][0] - thumb_tip))
+        terms["thumb_len"] = float(sum(np.linalg.norm(chs[0][k + 1] - chs[0][k]) for k in range(3)))
+        placed[s] = tuple(best[1:]) + (float(best[0]), F.THUMB_MISS[s], terms)
 
     G, Hh = pose.fk()
     P = F.skin(fig, G, Hh)
     # the pads pressed flat on their pearls: a pressing finger's last phalanx, where it
     # would sink into the pearl, held on its face (the flesh gives, as a pad does)
     domv = fig["ids"][np.arange(len(P)), fig["ws"].argmax(1)]
-    for s, keys in ((0, lh_keys), (1, rh_keys)):
+    for s in (0, 1):
         o = F.side(s)
-        for i, k in enumerate(keys):
-            if k not in pressed:
+        for i, (T, n, down, c) in enumerate(grips[s][1]):
+            if not down:
                 continue
-            c = W(sp["touch_" + k])
-            n = geo.nrm(Wd(sp["n_" + k]))
             vi = np.where(domv == o + 6 + (i + 1) * 3 + 2)[0]
             q = P[vi] - c
             h = q @ n
@@ -414,6 +310,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             lift = PAD_FLAT * S
             m = (h < lift) & (lat < 1.1 * S)
             P[vi[m]] += np.outer(lift - h[m], n) * np.clip(1.4 - lat[m] / (1.1 * S), 0, 1)[:, None]
+    contact = {s: GR.report(fig, s, P, grips[s][0], grips[s][1], S, grips[s][2]) for s in (0, 1)}
     off = np.asarray(offset, float)
     scene.mat("strap", Mat("cloth", albedo=lin((16, 16, 18)), rough=0.8, f0=0.03, sheen=0.3,
                            sheen_col=lin((70, 70, 76))))
@@ -451,5 +348,5 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     pts = dict(mouth=mouth + off, bell=W(sp["bell"]) + off, bell_dir=Wd(sp["bell_dir"]), top=W(sp["top"]) + off,
                bow=W(sp["bow"]) + off, head=Hh[F.HEAD] + off, hips=Hh[F.HIPS] + off,
                height=P[:, 1].max(), hands=hands, R=R, t=t + off,
-               landmarks={s: F.landmarks(fig, G, Hh, s) + off for s in (0, 1)}, placed=placed)
+               landmarks={s: F.landmarks(fig, G, Hh, s) + off for s in (0, 1)}, placed=placed, contact=contact)
     return pts

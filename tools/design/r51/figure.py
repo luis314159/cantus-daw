@@ -589,14 +589,15 @@ def rest_hand_lengths(fig, s):
 # middle and ring bend their last joint about 0.6 of the middle one; the little finger more
 # than its middle joint (it curls in at its tip).
 COUPLE = (0.6, 0.6, 0.65, 1.3)
-# The thumb's metacarpal stays within this cone round its rest way (a thumb cannot swing
-# back past the wrist), and its two joints bend at most these (degrees).
-# The photos' thumbs (`hands.py`): the metacarpal ~33° off the index's (the rest hand's is
-# ~58°), the two joints ~20° each.
-THUMB_OPEN = (28.0, 38.0)
+# The thumb's metacarpal opens this far from the index's (degrees), turned out of the palm's
+# plane up to 130° (opposed, round the tube: the right thumb under its hook), and its two
+# joints bend within these. Pass 6 (contact first): wide enough that each thumb reaches its
+# rest or hook from where the fingers put the hand; the photos' thumbs (`hands.py`) bend
+# 13-54° and 5-35°.
+THUMB_OPEN = (25.0, 95.0)
 THUMB_MISS = {}
-CHAIN_OVER = {}     # hand -> finger -> its joints from the knuckle (player's retarget)
-THUMB_RANGE = ((18.0, 34.0), (10.0, 30.0))
+CHAIN_OVER = {}     # hand -> finger -> its joints from the knuckle (`grip.lay`, player.py)
+THUMB_RANGE = ((10.0, 55.0), (5.0, 40.0))
 
 
 def _clamp_bend(a, b, lo, hi, side):
@@ -661,7 +662,7 @@ def finger_chain(fig, s, wrist, fingers, thumb, couple=COUPLE):
         # toward its front by `ps` (a thumb round a tube); its joints solved to the target
         # with their bends in range, the knuckle standing away from the palm
         for th in np.radians(np.arange(THUMB_OPEN[0], THUMB_OPEN[1] + 0.1, 5.0)):
-            for ps in np.radians(np.arange(0.0, 81.0, 10.0)):
+            for ps in np.radians(np.arange(-30.0, 131.0, 10.0)):
                 m = index_m * np.cos(th) + (rad * np.cos(ps) + palm_n * np.sin(ps)) * np.sin(th)
                 pip = k0 + m * ls[0]
                 d = tip - pip

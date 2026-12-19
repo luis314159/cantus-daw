@@ -23,8 +23,6 @@ PAIRS = [("26", "m26"), ("21", "m21"), ("36", "m36"), ("25", "m25")]
 ARCUS_PIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "round42",
                          "arcus-upper", "sheet-v13-polish2", "full-photo-night-100.png")
 ARCUS_HANDS = [(950, 90, 1090, 230), (840, 250, 980, 390), (950, 550, 1090, 690), (840, 680, 980, 820)]
-# the nails before (white): hand.py's measure of the previous code
-LOOK_BEFORE = "22 y 25"
 
 # measured on the photos by eye (the lines through the mouthpiece and the body tube) and on
 # the 3-D model (match.py's scene; `player.py` prints the same)
@@ -98,23 +96,19 @@ def main():
         s.d.line([(80, y - 6), (2320, y - 6)], fill=(46, 46, 52), width=1)
     y += 30
 
-    # 2 — the hands, measured
-    s.head("2 · «Las manos siguen viéndose muy raras»: medidas contra las fotos", y=y)
+    # 2 — the hands: contact first (pass 6)
+    s.head("2 · «Las manos siguen viéndose muy raras»: cada dedo en su sitio", y=y)
     y += 64
-    y = s.text(80, y, "Esta vez sin ojo: un detector de manos (MediaPipe, 21 puntos por mano) mide las 12 manos de las fotos "
-               "donde se ven (izquierda arriba: 21, 26, 31, 22, 25, 20; derecha abajo: 36, 29, 07, 32, 34, 35) y, con el mismo "
-               "detector, las nuestras. Tercera vuelta: (1) los dedos eran finos y largos (de araña): el ancho del dedo sobre "
-               "la distancia entre los nudillos del índice y el meñique es 0,31 y 0,27 en las fotos 26 y 36 y era 0,24 en ella "
-               "y 0,26 en él; ahora 0,29 y 0,30 (el dedo medio: ella 1,43 → 1,72 cm, él 1,68 → 1,96 cm), con la última falange "
-               "un 10 % más corta. (2) La pose ya no se ajusta a medianas: se copia de manos reales, las fotos cuyas articulaciones "
-               "quedan más al centro de todas: la izquierda, la media de 21, 22 y 26; la derecha, de 35 y 36 (cada articulación de "
-               "cada dedo gira como en la foto, desde su metacarpiano); la mano se coloca donde esa pose deja las yemas más cerca "
-               "de sus perlas, cada perla a la distancia de su nudillo que tiene la yema en la foto, y el pulgar en su apoyo; una "
-               "corrección pequeña (las mismas curvas por un solo factor y un giro en el nudillo) asienta cada yema. (3) La yema se aplana sobre la perla; la muñeca, más ancha, con la "
-               "cabeza del cúbito; uñas casi del color de la piel (él también); la mano con el color de la cara.",
-               size=23, width=2240, fill=INK) + 24
-    # the close-ups: the photo's hand and ours from the photo's camera, framed alike (the
-    # detector's 21 points of the photo, ours projected; the box round them and 35 % more)
+    y = s.text(80, y, "Esta vez se manda por contacto, no por ángulos: cada yema que tapa una llave apoya el centro de su yema "
+               "en su perla (medido en 3-D sobre la malla, la carne de la última falange, no el hueso); el dedo sin llave descansa "
+               "2 mm sobre su perla, y el meñique, que no tiene llave en estas digitaciones, se curva como el anular y descansa "
+               "sobre el cuerpo donde cae (antes flotaban 8 mm en el aire). Los dedos se doblan como uno real sobre una llave: la "
+               "última articulación 0,6 de la del medio y nunca más de 25°, así se tienden casi planos sobre el tubo (fotos 26 "
+               "y 21). Los vecinos van juntos: los nudillos en línea con las perlas y las articulaciones del medio a pocos "
+               "milímetros. Si no se alcanza, se mueve la mano (más cerca, rodeando el tubo), no los dedos. Para que unos dedos "
+               "juntos lleguen a las tres perlas, las perlas se acercaron: 2,1–2,4 cm en el alto y 2,5–2,7 en el tenor (antes "
+               "2,9–3,7: solo se alcanzaban con los dedos abiertos como un rastrillo). El pulgar izquierdo, en su apoyo detrás; "
+               "el derecho, bajo el gancho.", size=23, width=2240, fill=INK) + 24
     det = json.load(open(os.path.join(hands_dir, "photos.json"), encoding="utf-8"))
 
     def box_of(pts, W, H, k=0.35):
@@ -125,27 +119,34 @@ def main():
         m = k * max(x1 - x0, y1 - y0)
         cx, cy, h = (x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) / 2 + m
         return (int(max(0, cx - h)), int(max(0, cy - h)), int(min(W, cx + h)), int(min(H, cy + h)))
-    th = 330
-    s.d.text((80, y), "De cerca, a la misma escala y desde el mismo ángulo que la foto", font=F(26, "sans-b"), fill=INK)
+    th = 340
+    s.d.text((80, y), "De cerca, a la misma escala y desde el mismo ángulo que la foto: las cuatro manos",
+             font=F(26, "sans-b"), fill=INK)
     y += 46
-    pairs = [("26", "h26", "izquierda"), ("21", "h21", "izquierda"), ("25", "h25", "izquierda"), ("36", "h36", "derecha")]
-    for row in (pairs[:2], pairs[2:]):
+    prev = os.path.join(hands_dir, "pass5", "match")
+    pairs = [("26", "h26", "Ella · izquierda"), ("21", "h21", "Ella · izquierda"),
+             ("32", "h32", "Ella · derecha"), ("25", "h25", "Él · izquierda"), ("36", "h36", "Él · derecha")]
+    for row in (pairs[:2], pairs[2:4], pairs[4:]):
         x = 80
         for ph, hs, side in row:
-            hd = [h for h in det[ph]["hands"]][0]
+            hd = [h for h in det[ph]["hands"] if h["side"] == ("lower" if "derecha" in side else "upper")][0]
             im = Image.open(os.path.join(photos, ph + ".jpg")).convert("RGB")
-            tiles = [(im.crop(box_of(hd["px"], *im.size)), f"Foto {ph} · {side}", DIM)]
-            for d, lab, col in ((os.path.join(hands_dir, "prev"), "Antes", DIM), (mn, "Ahora", GOLD)):
+            tiles = [(im.crop(box_of(hd["px"], *im.size)), f"Foto {ph}", DIM)]
+            for d, lab, col in ((prev, "Pasada anterior", DIM), (mn, "Ahora · " + side, GOLD)):
+                if not os.path.exists(os.path.join(d, hs + ".png")):
+                    tiles.append((None, "(no había)", DIM))
+                    continue
                 r = Image.open(os.path.join(d, hs + ".png")).convert("RGB")
                 lm = json.load(open(os.path.join(d, hs + ".json")))["landmarks"]
                 tiles.append((r.crop(box_of(lm, *r.size)), lab, col))
             for t, lab, col in tiles:
-                t = t.resize((th, th), Image.LANCZOS)
-                s.pic(t, x, y, w=th, h=th)
+                if t is not None:
+                    s.pic(t.resize((th, th), Image.LANCZOS), x, y, w=th, h=th)
+                else:
+                    s.d.rectangle([x, y, x + th, y + th], outline=(46, 46, 52), width=2)
                 s.d.text((x, y + th + 8), lab, font=F(21, "sans-b"), fill=col)
-                if lab.startswith("Foto"):
-                    used.append(ph)
                 x += th + 10
+            used.append(ph)
             x += 50
         y += th + 52
     # at the medium shot's own size: the photos' hands brought to it, ours, Arcus's
@@ -153,7 +154,7 @@ def main():
     y += 46
     x = 80
     ours = []
-    for d, lab, col in ((os.path.join(hands_dir, "prev-renders", "renders"), "antes", DIM),
+    for d, lab, col in ((os.path.join(hands_dir, "pass5", "renders"), "anterior", DIM),
                         (os.path.join(work, "renders"), "ahora", GOLD)):
         for nm, who in (("view-alto", "Ella"), ("hero-tenor", "Él")):
             r = Image.open(os.path.join(d, nm + ".png")).convert("RGB")
@@ -161,11 +162,10 @@ def main():
             for h in ("0", "1"):
                 b = box_of(lms[h], *r.size)
                 ours.append((r.crop(b), f"{who} {lab} · {'izq.' if h == '0' else 'der.'}", col))
-    # the photos' hands brought to the size ours have there (their boxes' median)
     mh = int(sorted(c.width for c, _, _ in ours)[len(ours) // 2])
     cells = []
-    for ph in ("26", "21", "36", "29"):
-        hd = det[ph]["hands"][0]
+    for ph in ("26", "21", "36", "32"):
+        hd = [h for h in det[ph]["hands"] if h["side"] == ("lower" if ph in ("36", "32") else "upper")][0]
         im = Image.open(os.path.join(photos, ph + ".jpg")).convert("RGB")
         cells.append((im.crop(box_of(hd["px"], *im.size)).resize((mh, mh), Image.LANCZOS), f"Foto {ph}", DIM))
     cells += ours
@@ -181,77 +181,47 @@ def main():
         s.d.text((x, y + z.height + 6), lab, font=F(19, "sans-b"), fill=col)
         x += z.width + 16
     y += 2 * 150 + 60
-    # the measured angles
-    g = json.load(open(os.path.join(hands_dir, "gate.json"), encoding="utf-8"))
-    look = json.load(open(os.path.join(hands_dir, "look", "handlook.json"), encoding="utf-8"))
-    s.head("Los ángulos medidos (grados; mediana de nuestras vistas, el mismo detector)", y=y, size=28)
+    # the contacts, measured on the posed mesh (`grip_table.py`)
+    gt = json.load(open(os.path.join(hands_dir, "grip-table.json"), encoding="utf-8"))
+    s.head("Los contactos, medidos en 3-D sobre la mano posada (D4: todos los dedos en sus llaves)", y=y, size=28)
     y += 50
-    names = {"mcp": "nudillo", "pip": "falange media", "dip": "última falange", "abd": "separación",
-             "index": "índice", "middle": "medio", "ring": "anular", "pinky": "meñique",
-             "th": "pulgar", "open": "apertura", "reach": "alcance*"}
-
-    def nice(k):
-        p = k.split("_")
-        if p[0] == "abd":
-            return f"separación {names[p[1]]}–{names[p[2]]}"
-        if p[0] == "th":
-            return "pulgar " + {"mcp": "nudillo", "ip": "falange", "open": "apertura", "reach": "alcance*"}[p[1]]
-        return f"{names[p[1]]} · {names[p[0]]}"
-    x0 = 80
-    for side, title in (("upper", "Mano izquierda (arriba)"), ("lower", "Mano derecha (abajo)")):
-        rows = g[side]["rows"]
-        yy = y
-        s.d.text((x0, yy), title, font=F(23, "sans-b"), fill=INK)
-        yy += 36
-        cols = (x0, x0 + 330, x0 + 560, x0 + 700, x0 + 840)
-        for i, t in enumerate(("", "fotos (rango)", "antes", "ahora")):
-            s.d.text((cols[i], yy), t, font=F(19, "sans-b"), fill=GOLD if i == 3 else DIM)
-        yy += 30
-        for k, r in rows.items():
-            med, lo, hi = r["photos"]
-            fmt = "{:.2f}" if k == "th_reach" else "{:.0f}"
-            s.d.text((cols[0], yy), nice(k), font=F(19), fill=INK)
-            s.d.text((cols[1], yy), (fmt + " ({}–{})").format(med, fmt.format(lo), fmt.format(hi)), font=F(19), fill=DIM)
-            for j, lab in ((2, "before"), (3, "after")):
-                v = r[lab]
-                ok = lo <= v <= hi
-                s.d.text((cols[j], yy), fmt.format(v), font=F(19, "sans-b" if j == 3 else "sans"),
-                         fill=(GOLD if ok else (224, 96, 84)) if j == 3 else (DIM if ok else (176, 92, 84)))
-            yy += 27
-        nb, na = len(g[side]["outside"]["before"]), len(g[side]["outside"]["after"])
-        s.d.text((x0, yy + 6), f"Fuera del rango de las fotos: antes {nb} de 19, ahora {na} de 19",
-                 font=F(20, "sans-b"), fill=INK)
-        x0 += 1140
-    y = yy + 50
-    # the rig's own pose (no detector: the posed joints), against the same ranges
-    import hands as HM
-    P = HM.collect(os.path.join(hands_dir, "photos.json"))
-    rigc = {}
-    for lab in ("before", "after"):
-        R = json.load(open(os.path.join(hands_dir, f"rig-{lab}.json"), encoding="utf-8"))
-        for name, r in R.items():
-            for h in r["hands"]:
-                sp = HM.summary(P[h["side"]])
-                n = sum(1 for k in HM.KEYS if not sp[k][1] <= h["angles"][k] <= sp[k][2])
-                rigc[(lab, name, h["side"])] = n
-    y = s.text(80, y, "La pose del modelo sin el detector (sus propias articulaciones contra los mismos rangos), "
-               "articulaciones fuera de 19 — Ella: izquierda {} → {}, derecha {} → {}; Él: izquierda {} → {}, "
-               "derecha {} → {} (antes, la derecha de Él tenía los dedos rectos: 0°). De lo que queda fuera, el alcance del pulgar "
-               "de la mano derecha es de la medida, no de la mano: sin el detector sale 0,9–1,0 y el detector, que comprime la "
-               "profundidad, lee 0,3–0,6 en las fotos y 0,37 en nuestras vistas.".format(
-                   rigc[("before", "rig-w-alto", "upper")], rigc[("after", "rig-w-alto", "upper")],
-                   rigc[("before", "rig-w-alto", "lower")], rigc[("after", "rig-w-alto", "lower")],
-                   rigc[("before", "rig-m-tenor", "upper")], rigc[("after", "rig-m-tenor", "upper")],
-                   rigc[("before", "rig-m-tenor", "lower")], rigc[("after", "rig-m-tenor", "lower")]),
-               size=20, width=2240, fill=INK) + 16
+    cols = (80, 400, 760, 1120, 1480, 1840)
+    for i, t in enumerate(("Mano", "Índice", "Medio", "Anular", "Meñique (libre)", "Vecinos · pulgar")):
+        s.d.text((cols[i], y), t, font=F(20, "sans-b"), fill=INK)
+    y += 30
+    s.d.text((cols[1], y), "yema a perla · última/media · última", font=F(17), fill=DIM)
+    s.d.text((cols[5], y), "huecos entre dedos · pulgar a su apoyo", font=F(17), fill=DIM)
+    y += 30
+    worst = dict(pad=0.0, ratio=(9.0, 0.0), dip=0.0, gap=-9.0, thumb=0.0)
+    for key, lab in (("woman|alto|D4|0", "Ella · izquierda"), ("woman|alto|D4|1", "Ella · derecha"),
+                     ("man|tenor|D4|0", "Él · izquierda"), ("man|tenor|D4|1", "Él · derecha"),
+                     ("woman|alto|G4|1", "Ella · derecha, sin llaves (G4)")):
+        r = gt[key]
+        s.d.text((cols[0], y), lab, font=F(19, "sans-b"), fill=INK)
+        for i, fr in enumerate(r["fingers"]):
+            txt = (f"{fr['pad_to_pearl'] * 10:.1f} mm · {fr['ratio']:.2f} · {fr['dip']:.0f}°"
+                   + ("" if fr["down"] or i == 3 else " (sobre)"))
+            s.d.text((cols[1 + i], y), txt, font=F(19), fill=GOLD if fr["down"] else DIM)
+            worst["pad"] = max(worst["pad"], fr["pad_to_pearl"] if fr["down"] else 0.0)
+            worst["dip"] = max(worst["dip"], fr["dip"] if fr["down"] else 0.0)
+        g = r["gaps"]
+        s.d.text((cols[5], y), f"{g[0] * 10:.1f} / {g[1] * 10:.1f} / {g[2] * 10:.1f} mm · {r['thumb_miss'] * 10:.0f} mm",
+                 font=F(19), fill=INK)
+        worst["gap"] = max(worst["gap"], g[0], g[1])
+        worst["thumb"] = max(worst["thumb"], r["thumb_miss"])
+        y += 30
+    y = s.text(80, y + 10, f"Lo peor de las cuatro manos: una yema a {worst['pad'] * 10:.1f} mm del centro de su perla; "
+               f"la última articulación sobre una perla, {worst['dip']:.0f}°; el mayor hueco entre dos dedos que tocan "
+               f"llave, {worst['gap'] * 10:.1f} mm (entre anular y meñique, que busca su propio sitio, más); el pulgar, a "
+               f"{worst['thumb'] * 10:.0f} mm de su apoyo o del gancho. Sin llave, la yema queda a 2 mm de su perla.",
+               size=20, width=2240, fill=DIM) + 16
+    look = json.load(open(os.path.join(hands_dir, "look", "handlook.json"), encoding="utf-8"))
     w_, m_ = look["woman"], look["man"]
     y = s.text(80, y, "Color de la mano contra la cara, en el plano medio (CIEDE2000; ≤ 3 = no se distingue a esa "
                f"distancia): Ella {w_['de_hand_face']:.1f}, Él {m_['de_hand_face']:.1f}. Uña contra la mano: Ella "
-               f"{w_['de_nail_hand']:.1f}, Él {m_['de_nail_hand']:.1f} (antes, las uñas blancas: {LOOK_BEFORE}). "
-               f"El halo: el brillo del borde de la mano sobre su interior, {w_['rim_hand']:.2f} y {m_['rim_hand']:.2f} "
-               "(sin halo: ≤ 1,1). * alcance: la punta del pulgar al nudillo del índice, en largos de palma. "
-               "Las medidas de una sola foto son ruidosas (el detector estima la profundidad), por eso el rango es amplio "
-               "y comparamos medianas.", size=20, width=2240, fill=DIM) + 30
+               f"{w_['de_nail_hand']:.1f}, Él {m_['de_nail_hand']:.1f}. "
+               f"El borde de la mano sobre su interior (un halo pasaría de 1,1): {w_['rim_hand']:.2f} y {m_['rim_hand']:.2f}.",
+               size=20, width=2240, fill=DIM) + 30
 
     # 3 — the players beside Arcus's
     s.head("3 · «Los músicos de sax no se ven tan bien como los de Arcus»", y=y)

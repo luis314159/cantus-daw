@@ -34,6 +34,8 @@ SHOTS = {
     "m36": ("man", "tenor", "D4", 6, 0.05, 215, 116, 560, 840),
     # photo 25: the tenor from the player's left front
     "m25": ("man", "tenor", "D4", 38, 0.02, 225, 112, 560, 840),
+    # photo 32: from the player's right front, a little low (her right hand on its keys)
+    "m32": ("woman", "alto", "D4", -34, -0.02, 215, 104, 560, 840),
 }
 
 
@@ -81,7 +83,8 @@ def hands(name, who, inst, note):
 
 # the hand close, from the matched photo's camera (its azimuth and height, the same
 # distance; a narrow lens on the hand): (matched shot, hand 0 = left/upper, 1 = right/lower)
-HAND_SHOTS = {"h26": ("m26", 0), "h21": ("m21", 0), "h25": ("m25", 0), "h36": ("m36", 1)}
+HAND_SHOTS = {"h26": ("m26", 0), "h21": ("m21", 0), "h25": ("m25", 0), "h36": ("m36", 1),
+              "h32": ("m32", 1)}
 
 
 def hand_shot(name):

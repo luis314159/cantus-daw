@@ -244,8 +244,14 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
         fz, strength = dof
         zz = np.where(np.isfinite(depth), depth, 5000.0)
         coc = np.clip(np.abs(zz - fz) / fz * strength, 0, 1)
-        b = sh.blur(img, 6 * ss)
-        img = img * (1 - coc[..., None]) + b * coc[..., None]
+        # the out-of-focus pixels blurred among themselves only (weighted by their own
+        # blur): a sharp hand in front of a soft curtain lends it none of its colour, so no
+        # halo rings the hand (sheet 09, pass 6)
+        w = coc[..., None]
+        num = sh.blur(img * w, 6 * ss)
+        den = sh.blur(np.repeat(w, 3, axis=2), 6 * ss)
+        b = np.where(den > 1e-3, num / np.maximum(den, 1e-3), img)
+        img = img * (1 - w) + b * w
     img = img * exposure
     if bloom > 0:
         hi = np.clip(img - 1.0, 0, None)
