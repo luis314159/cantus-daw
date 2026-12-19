@@ -332,10 +332,13 @@ on a render and not asserted from its settings:
 | G7 | the owner's ear on a page that lets him filter and solo what he hears | `listen_plate.py` |
 | G8 | a pitched voice **sounds its note in its octave** on every render and every second of it (subharmonic summation and the odd/even balance, M38) | `soundlab/octave.py`, `lab.py listen` |
 | G9 | the **attack rise** per register and dynamic, no slower than the slowest matched take (M41) | `lab.py listen` |
+| G10 | **AIR, GRAIN, BLUNT**: the floor between the partials per band no more than 3 dB over every take; the level's 2-20 Hz motion under twice every take's; the attack's peak over the steady level not 2 dB under the pair's take and 1 dB under the median take (M48-M51) | `lab.py listen` |
 
 G2, G3, G4 and G6 are the ones added by round 43, and each was added because it caught something
 G1 called fine. G8 and G9 came from the winds' second round (section F): G8 caught a model that
-had played two notes an octave high through every table, and G9 is the owner's "swell".
+had played two notes an octave high through every table, and G9 is the owner's "swell". G10
+came from the third: each of its three gates is a cue he heard on the engine's renders that every
+earlier reading had called fine.
 
 ---
 
@@ -420,6 +423,62 @@ A/B with several rounds per note: one round is a coin. After each answer ask «�
 then take a 1-5 rating and a comment per version, with the instant marked. The free text after the
 blind answer is the most useful datum of a round. It named the attack on alto A-flat 3 and the
 "octave" of the pp, and both became measurements (M41, M42).
+
+The saxophone's third round (`docs/winds/analysis.md` section 9) began with the engine's renders.
+The owner caught the model on four alto folders of six and said the same thing each time: the
+real one is «más gravecito y dulce», ours «más aeroso, menos cuerpo, más agudo y plano»; and on
+the low A-flat, the real attack is «más de golpe». Every one of those readings had been inside
+the spread between real takes. Four rules came out of finding why.
+
+**M48. A pooled reading is ruled by one band; read the breath band by band.** The noise between
+the partials was read pooled over 0.2-8 kHz, and the pooled figure is set by 4-8 kHz, where the
+partials are weakest and the model matched. Read per band against every matched pair, the model
+was airier in **every** alto set: +6.1 / +4.6 / +2.8 / 0.0 dB at 0.2-1 / 1-2 / 2-4 / 4-8 kHz at
+f/ff, +7.0 dB at 0.2-1 kHz at mf. Read the floor re **all** the partials, not the band's own. A
+darker tone with the same breath is not breathier (the synthetic test that caught the first
+version of the gate). And find what makes the floor before cutting the noise: here the low
+band was mostly the cycle-to-cycle shimmer's and jitter's sidebands, not the turbulence.
+
+**M49. Read the motion by rate: a model can be too grainy and too still at once.** The level's
+motion at 2-20 Hz was 0.2-0.4 dB in the model against 0.04-0.10 in every set. The pink wander
+ran to 20 Hz. Meanwhile the colour's and the pitch's slow wander, at 0.3-2 Hz, was a third of
+Iowa's player's. One "fluctuation" reading would have averaged the two faults away. When a noise
+generator is unit-rms whatever its band, lowering its top moves all its power into the slow
+band: the first try put 1.4 times the old slow wander under 3 Hz and lost two notes to another
+register (M38). Filter the part you want gone; do not reshape the whole.
+
+**M50. The ear judges the pair: rank against the take he hears, as well as the median.** In a
+blind A/B the listener compares the model with one take. Iowa's anechoic alto ff has 3-5 dB more
+body (200-800 Hz over 1-4 kHz) than the model. TinySOL's and Weresax's takes sit on the model's
+other side, so against the median the model read fine (body/bright 0.4 JND, null 2.7) while
+against the pair it read 3.1 JND. `lab.py listen` now prints a second ranking, against the
+pair's take. When the pair and the other sets disagree, say which one the ear chose. Here it
+chose the anechoic one, which M6 also prefers: the instrument without a room.
+
+**M51. An attack is its peak as well as its rise, and the peak has a register law.** The rise
+gate (G9) passed 04. What the owner heard was the peak: every alto set's f/ff takes overshoot
+their steady level by 3-5 dB at the bottom of the instrument (MIDI 49-58) and by 1-2 dB above.
+The engine's 04 peaked +2.1 dB against the pair's +4.4. Read the peak over the steady level
+within 150 ms of reaching -20 dB, and the time from -20 to -1 dB, per note across the range
+before deciding the law (`atk_law`'s table in analysis 9).
+
+**M52. Model the gesture before the stand-in: the tongue holds the reed.** A tongued attack is
+the tongue pressing the reed shut while the breath builds, then letting go. Its stand-in had
+been a ramp and an overshoot in the mouth pressure, and an overshoot pushes the low notes to the
+octave (analysis 8.1). A force on the reed itself, released at the tongue's release, took alto
+C-sharp 4 ff from 52-75 ms to 29-37 ms to reach -1 dB (3 seeds), tenor B-flat 2 ff from 45-62 to
+28. Tenor D3 f went from 48-132 to 34, and its breath search no longer had to lower the breath
+to hold the octave (2 seeds of 3 had needed it).
+Only then add a stand-in for what the loop cannot make: the low notes' +2 dB accent on the level.
+
+The glossary (M46) grows:
+
+| he says | it measures as |
+|---|---|
+| «aeroso» | the floor between the partials re all of them, **per band**, 0.2-1 kHz first (M48) |
+| «plano» | the level's grain at 2-20 Hz too high and the colour's slow wander at 0.3-2 Hz too low (M49) |
+| «más gravecito y dulce» (of the real take beside the model) | body/bright (200-800 Hz over 1-4 kHz) against **the pair's take** (M50), and the hiss of M48, which the ear hears as brightness |
+| «más de golpe» | the attack's peak over the steady level and its -20 to -1 dB time (M51) |
 
 ---
 

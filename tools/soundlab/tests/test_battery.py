@@ -1,6 +1,7 @@
 """The artificial listener (`soundlab/battery.py`, `lab.py listen`) on synthetic notes whose
 faults are known: three "takes" of one tone, and models that are the same tone, the tone an
-octave up, the tone a fifth off, a slow swell, and a darker one."""
+octave up, the tone a fifth off, a slow swell, a darker one; and (round 4) a breathier one, a
+grainy one (its level shaken at 12 Hz) and a blunt one (no accent where the takes have one)."""
 import json
 import tempfile
 import unittest
@@ -14,7 +15,8 @@ from soundlab import audio, battery
 SR = 48000
 
 
-def tone(f0, seed, rise=0.012, dur=1.6, tilt=-6.0, fall=0.12, octave_up=False, noise_db=-60.0):
+def tone(f0, seed, rise=0.012, dur=1.6, tilt=-6.0, fall=0.12, octave_up=False, noise_db=-60.0, accent_db=4.0,
+         am_db=0.0):
     """A held harmonic note: 14 partials at `tilt` dB an octave (odd and even alike), a
     raised-cosine attack of `rise` s and fall of `fall` s, a little pitch wander and breath."""
     rng = np.random.default_rng(seed)
@@ -29,6 +31,8 @@ def tone(f0, seed, rise=0.012, dur=1.6, tilt=-6.0, fall=0.12, octave_up=False, n
     env = 0.5 - 0.5 * np.cos(np.pi * env)
     u = np.clip((t - t0 - dur) / fall, 0, 1)
     env = env * (0.5 + 0.5 * np.cos(np.pi * u))
+    env = env * (1 + (10 ** (accent_db / 20) - 1) * np.exp(-np.maximum(t - t0, 0) / 0.05))   # the tongue's accent
+    env = env * 10 ** (am_db * np.sin(2 * np.pi * 12.0 * t) / 20)
     return 0.3 * y * env
 
 
@@ -41,7 +45,8 @@ class Battery(unittest.TestCase):
             audio.write(cls.dir / f"take{i}.wav", tone(f0, i, rise=0.010 + 0.004 * i, tilt=-6.0 + 0.5 * i)[:, None], SR)
         models = {"same": tone(f0, 9, rise=0.012), "octave": tone(f0, 9, octave_up=True),
                   "fifth": tone(f0 * 1.5, 9), "swell": tone(f0, 9, rise=0.30),
-                  "dark": tone(f0, 9, tilt=-14.0)}
+                  "dark": tone(f0, 9, tilt=-14.0), "airy": tone(f0, 9, noise_db=-25.0),
+                  "grainy": tone(f0, 9, am_db=1.0), "blunt": tone(f0, 9, accent_db=0.0)}
         cls.res = {}
         for name, y in models.items():
             audio.write(cls.dir / f"{name}.wav", y[:, None], SR)
@@ -66,7 +71,7 @@ class Battery(unittest.TestCase):
     def test_a_slow_swell_is_flagged_and_ranked_first(self):
         txt, fails, rank = self.res["swell"]
         self.assertTrue(any("ATTACK" in f for f in fails), txt)
-        self.assertIn(rank[0][0], ("rise_ms", "t:low_t50", "t:high_t50"), txt)
+        self.assertTrue(rank[0][0].startswith(("rise", "t:", "atk")), txt)     # an attack reading
 
     def test_a_darker_tone_ranks_its_upper_harmonics_and_sharpness(self):
         txt, fails, rank = self.res["dark"]
@@ -75,6 +80,21 @@ class Battery(unittest.TestCase):
         self.assertTrue(any(k.startswith("h") and int(k[1:].split()[0]) >= 6 for k in top) or "sharp" in top, txt)
         same = dict(self.res["same"][2])
         self.assertLess(np.median(same["sharp"]), np.median(dict(rank)["sharp"]), txt)
+
+    def test_a_breathier_tone_fails_the_air_gate_and_the_same_does_not(self):
+        txt, fails, rank = self.res["airy"]
+        self.assertTrue(any(f.split(": ")[1].startswith("AIR") for f in fails), txt)
+        self.assertFalse(any("AIR" in f for f in self.res["same"][1]), self.res["same"][0])
+
+    def test_a_grainy_level_fails_the_grain_gate(self):
+        txt, fails, rank = self.res["grainy"]
+        self.assertTrue(any("GRAIN" in f for f in fails), txt)
+        self.assertFalse(any("GRAIN" in f for f in self.res["same"][1]), self.res["same"][0])
+
+    def test_an_attack_without_the_accent_is_blunt(self):
+        txt, fails, rank = self.res["blunt"]
+        self.assertTrue(any("BLUNT" in f for f in fails), txt)
+        self.assertFalse(any("BLUNT" in f for f in self.res["same"][1]), self.res["same"][0])
 
 
 if __name__ == "__main__":
