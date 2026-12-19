@@ -180,8 +180,8 @@ rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has n
 
 ## Tests run (Windows)
 
-- `cantus-dsp --lib -- calamus aula`: **35/35** on the final voice, Aula's own tests among them
-  (its bits unchanged), and the new `aula_conv::tests::the_mono_path_is_the_left_side_with_a_silent_right`.
+- `cantus-dsp --lib -- calamus aula`: **35/35** on the final voice, Aula's 18 tests among them,
+  and the new `aula_conv::tests::the_mono_path_is_the_left_side_with_a_silent_right`.
   The Calamus tests:
   - pitch and octave on both instruments and at 44.1 kHz;
   - block size to the bit, every control null at its default;
@@ -204,6 +204,9 @@ rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has n
   - `i18n::` 7/7;
   - `kit::skin::instruments::` 4/4, after the accent on light themes went to L 0.24 (it read 3.8–4.4:1 on six paper themes).
 - Clippy with `-D warnings` on `cantus-core`, `-dsp`, `-engine`, `-project`, `-ui`, `-ai`, `-bench` and `xtask`, all targets: clean.
+- Aula's own bits: no golden pins them, so this rests on the code. `process` runs the same
+  operations in the same order as before (the mono branches are off for it), and Rust does not
+  contract floating-point operations. The struck-kit goldens and the Arca tests pass.
 - `cargo run -p xtask -- notices`: THIRD-PARTY-NOTICES regenerated with the Calamus paragraph.
 - Headroom: the loud line peaks at −4.0 dBFS on the alto and −6.3 on the tenor.
 
