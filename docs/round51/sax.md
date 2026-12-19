@@ -61,7 +61,8 @@ re-renders until the note holds. That difference is this round's main finding.
 | Re-tuned with the guard, 6 seeds | 4 seeds × 8 s; and the core ladder on 16 seeds | 30 of 36 core. Over 16 seeds: 19 jumps in 576 notes, on alto 56 ff (3/16, both acts spent), tenor 46 pp (1/16), tenor 70 pp/mf/ff (6, 6 and 3 of 16: a wander between 0.41, 0.61, 0.82 and 1.03 × the note that the guard never sees) |
 | Re-tuned on 16 seeds, the scale fine-tuned over 8 s | 4 seeds × 8 s | 33 of 36 core: alto 56 ff (seed 0), alto 78 pp (+3.6 ct), tenor 46 pp (seed 1) |
 | A sweep of the guard's shape on the hard notes (alto 56 f/ff, tenor 46 pp/mf/ff, tenor 50 f/ff), 16 seeds | dip 0.8 / 0.7 / 0.7 + 80 ms hold / 0.6 + 80 ms / 0.7 + 80 ms, 4 acts | 5 / **0** / 4 / 0 / 29 jumps in 112. Dip 0.7 with 30 ms and 2 acts: the core ladder on 16 seeds, **0 jumps in 576** |
-| **Shipped**: dip 0.7, re-tuned on 16 seeds, the scale on the mean pitch of 3 seeds | 4 seeds × 8 s (`gate_calamus.py --seeds 4`; the tuner's seeds are 1001…16016, the gate's 0…3) | **36 of 36 core, 60 of 60** |
+| Dip 0.7, re-tuned on 16 seeds, the scale on the mean pitch of 3 seeds | 4 seeds × 8 s (`gate_calamus.py --seeds 4`; the tuner's seeds are 1001…16016, the gate's 0…3) | 36 of 36 core, 60 of 60 |
+| **Shipped**: the same table on the final voice (the CPU cuts below) | 4 seeds × 8 s; and the core ladder on 16 seeds × 8 s (`rates.py`, seeds 0–15) | **36 of 36 core, 60 of 60; 0 jumps in 576**. The guard acted on alto 56 ff (15 times in 16 notes), tenor 46 mf and ff (32 each, both acts every note), tenor 50 ff (7), tenor 46 pp (3) and alto 56 mf (1) |
 
 The pitch of a soft high note moves a few cents from seed to seed: alto 78 pp read −0.2 … +3.6
 cents over eight seeds, while the gate asks 3 cents of each. So the tuner now sets the scale on
@@ -149,7 +150,7 @@ times each stage alone on the same note's own signals, best of five over 10 s:
 Alto C♯4 mf went from 459 to about 265 ns per frame.
 
 Things measured and left as they are:
-- The radiation's responses are long. Alto D3 pp keeps energy only 2.5 dB under the whole
+- The radiation's responses are long. Alto F♯3 pp (MIDI 54) keeps energy only 2.5 dB under the whole
   past 1 024 taps (−10.7 dB past 4 096), so they are not shortened.
 - Taking the modes' sums off the sample's chain (algebraically: Σ pn = du·Σ b0 − Σ past)
   gained nothing and was not kept.

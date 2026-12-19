@@ -29,10 +29,18 @@ must reproduce it, measured with the same estimators, and not be re-tuned by ear
   - the reed loop at 96 kHz, ported line for line: Kergomard's beating reed, Guillemain's
     flow in closed form, and the bore's modes as bilinear resonators prewarped at their own
     frequency, detuned every 32 samples;
-  - `resample_poly`'s halving filter (41 taps, Kaiser 5.0). The loop and the decimation equal
-    the Python to **2.0e-13** on the same inputs (`calamus_loop_ref.bin`, a test);
+  - `resample_poly`'s halving filter (41 taps, Kaiser 5.0), run as the half-band it is: its
+    taps at even distances from the centre are zero, held as 1e-17 rounding in the table, and
+    the rest are symmetric, so it takes 10 products and the centre. The loop and the
+    decimation equal the Python to **2.0e-13** on the same inputs (`calamus_loop_ref.bin`, a
+    test);
   - the radiation through Aula's zero-latency convolver: the stored 8 192-tap FIR per note and
-    dynamic. Truncating it was measured and refused: at 4 096 taps up to 2.6 dB band errors;
+    dynamic. Truncating it was measured and refused: at 4 096 taps up to 2.6 dB band errors,
+    and alto F♯3 pp (MIDI 54) keeps energy only 10.7 dB under the whole past 4 096 taps. The voice
+    drives the convolver through a mono path, `Convolver::process_mono`, added here. It is
+    the left side with a silent right. The right side's head, spectra and products are not
+    made, the left head is summed in eight lanes, and the left products run over slices.
+    Aula's own `process` keeps its code and its bits;
   - the moving tilt, which the Python applies as 7 octave bands per block, as a ladder of RBJ
     high shelves at half-octave spacing, its gains fitted per note by ridge least squares at
     six tilts and interpolated. Its error is 0.02 dB at ±1 dB/oct and ≤ 0.18 dB at ±3; it only
@@ -130,10 +138,23 @@ must reproduce it, measured with the same estimators, and not be re-tuned by ear
 - Legato (a fingering change while the reed sounds), growl, subtone and the altissimo are not
   in the reference, so they are not here. A new note tongues.
 - A model change is a new `model` value, and old songs keep theirs (ADR 0059).
+- **The cost.** One voice is about 1.35 % of a core at 48 kHz: tenor D3 mf 281 ns per output
+  frame, `examples/calamus_profile.rs`, stage by stage. The radiation is 41 % of it and the
+  reed loop 32 %. The first version was 2.45 %; the cuts are in `docs/round51/sax.md` and
+  moved the sound by at most −133.8 dB re peak.
+- **The attack is the reference's, slow notes included.** Tenor D3 f rises in 78–148 ms over
+  eight seeds, against the Python's 74–198 ms (medians 120 and 117 ms). The gate's seed fails
+  G9 in both. Its fundamental and its octave compete through the attack. A breath accent (the
+  reference's breath held through the attack, the table's after it) was built and measured:
+  it sends the low loud notes toward the octave, which the guard then pulls back, so it was
+  not kept.
 
 ## What the tests hold
 
 - `cantus-dsp`:
+  - `aula_conv::tests::the_mono_path_is_the_left_side_with_a_silent_right`: the mono path
+    against a direct convolution and against `process`'s left (within 1e-5 of the peak) in
+    every format, and the same bits for any split of the blocks;
   - `calamus::tests`: the data, the UNSW constants in one place, the tables, and the loop and
     decimation against the Python;
   - `calamus::tests_engine`: pitch and octave on both instruments and at 44.1 kHz, block size

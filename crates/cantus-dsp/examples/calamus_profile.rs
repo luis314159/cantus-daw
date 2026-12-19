@@ -41,8 +41,8 @@ fn tails() {
         let mut worst = [f64::MIN; 3];
         let mut at = [(0u8, 0usize); 3];
         for nd in inst.notes() {
-            for d in 0..5 {
-                let ir = tilt_filter(inst, nd, data::TILT[d], Some(&eqs[d]));
+            for (d, eq) in eqs.iter().enumerate() {
+                let ir = tilt_filter(inst, nd, data::TILT[d], Some(eq));
                 let all: f64 = ir.iter().map(|v| v * v).sum();
                 for (k, n) in [1024usize, 2048, 4096].into_iter().enumerate() {
                     let past: f64 = ir[n..].iter().map(|v| v * v).sum();
