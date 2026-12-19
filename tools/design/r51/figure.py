@@ -83,6 +83,7 @@ HAND_DETAIL = dict(
     pad=0.06,                                                # the last pad fuller (cm)
     crease=0.40, crease_w=0.075,                             # palm-side creases (darker)
     wrinkle=0.2, wrinkle_w=0.22,                             # over the back knuckles
+    wrist_wide=0.09, wrist_len=2.6, ulna=0.22,               # the wrist's width, its ulna
 )
 
 
@@ -156,11 +157,61 @@ def _seg_param(P, pts):
     return s_out, foot, seg
 
 
+# The fingers' proportions (the coordinator, 2026-12-19: spidery fingers). Measured as finger
+# width over the index-to-little knuckle span: photos 26 and 36 0.31 and 0.27 (finger
+# 27 and 22 px over 86 and 82 px); ours were 0.24 (hers) and 0.26 (his). So the flesh of
+# each finger is widened about its own middle line, and the last phalanx shortened (ours
+# 0.51-0.53 of the first, a hand's ~0.45-0.48).
+FINGER_WIDEN = {"woman": 1.2, "man": 1.16}
+THUMB_WIDEN = {"woman": 1.1, "man": 1.08}
+DISTAL = 0.9
+
+
+def _centre_line(P, dom, B, o, f):
+    pts = [B[o + 6 + f * 3][1], B[o + 7 + f * 3][1], B[o + 8 + f * 3][1], B[o + 8 + f * 3][2]]
+    offs = []
+    for k in range(3):
+        bv = np.where(dom == o + 6 + f * 3 + k)[0]
+        u = geo.nrm(pts[k + 1] - pts[k])
+        q = P[bv].mean(0) - pts[k]
+        offs.append(q - u * (q @ u))
+    return [pts[0] + offs[0], pts[1] + (offs[0] + offs[1]) / 2, pts[2] + (offs[1] + offs[2]) / 2,
+            pts[3] + offs[2]], offs
+
+
+def hand_proportions(fig):
+    who = fig.get("who", "woman")
+    B = fig["bones"]
+    P = fig["pos"].copy()
+    dom = fig["ids"][np.arange(len(P)), fig["ws"].argmax(1)]
+    for s in (0, 1):
+        o = side(s)
+        for f in range(5):
+            kw = (THUMB_WIDEN if f == 0 else FINGER_WIDEN)[who]
+            cl, offs = _centre_line(P, dom, B, o, f)
+            Ls = np.cumsum([0] + [np.linalg.norm(cl[i + 1] - cl[i]) for i in range(3)])
+            fv = np.where(np.isin(dom, [o + 6 + f * 3 + k for k in range(3)]))[0]
+            sv, foot, seg = _seg_param(P[fv], cl)
+            rv = P[fv] - foot
+            # full width from a little past the knuckle (the web stays where it joins)
+            k = 1.0 + (kw - 1.0) * np.clip((sv - 0.1) / 0.7, 0, 1)
+            nf = foot.copy()
+            if f > 0:
+                dist = sv > Ls[2]
+                nf[dist] = cl[2] + (foot[dist] - cl[2]) * DISTAL
+            P[fv] = nf + rv * k[:, None]
+            if f > 0:
+                b = B[o + 8 + f * 3]
+                B[o + 8 + f * 3] = (b[0], b[1], b[1] + (b[2] - b[1]) * DISTAL, b[3])
+    fig["pos"] = P
+
+
 def hand_detail(fig, D=HAND_DETAIL):
     B = fig["bones"]
     dom = fig["ids"][np.arange(len(fig["pos"])), fig["ws"].argmax(1)]
     hand_v = np.isin(dom, _hand_bones(0) + _hand_bones(1))
     _subdivide(fig, hand_v[fig["tris"]].all(1))
+    hand_proportions(fig)
     P = fig["pos"]
     dom = fig["ids"][np.arange(len(P)), fig["ws"].argmax(1)]
     fig["hand_v"] = np.isin(dom, _hand_bones(0) + _hand_bones(1))
@@ -239,7 +290,34 @@ def hand_detail(fig, D=HAND_DETAIL):
             lat = np.linalg.norm(d - np.outer(along, back), axis=1)
             bump = D["mcp"][0] * g(lat, D["mcp"][1]) * (along > -0.2)
             disp[hv] += np.outer(bump, back)
-    fig["pos"] = P + disp
+    P = P + disp
+    # the wrists: a wrist is wider across than the forearm's round end, with the ulna's
+    # head standing on its back at the little finger's side (the coordinator: the wrist
+    # met the sleeve abruptly, without its volume)
+    for s in (0, 1):
+        o = side(s)
+        wr = B[o + HAND][1]
+        b = B[o + FO2]
+        ax = geo.nrm(b[2] - b[1])                          # toward the hand
+        kn = [B[o + 6 + f * 3][1] for f in range(5)]
+        u = kn[4] - kn[1]
+        u = geo.nrm(u - ax * (u @ ax))                     # toward the little finger
+        dors = -hr.palm_normal(fig, s)
+        dors = geo.nrm(dors - ax * (dors @ ax) - u * (dors @ u))
+        sv = np.where(np.isin(dom, [o + FO2, o + HAND]) & ~fig["hand_v"] | (dom == o + HAND))[0]
+        sv = sv[np.isin(sv, np.unique(fig["tris"][fig["mat"] == SKIN]))]
+        q = P[sv] - wr
+        sa = q @ ax
+        rel = q - np.outer(sa, ax)
+        w = np.exp(-(sa / D["wrist_len"]) ** 2) * (sa < 1.5)
+        P[sv] += np.outer((rel @ u) * D["wrist_wide"] * w, u)
+        ring = np.abs(sa) < 0.8
+        R = float(np.median(np.linalg.norm(rel[ring], axis=1))) if ring.sum() > 5 else 2.5
+        bump_at = wr - ax * 0.6 + geo.nrm(u * 0.75 + dors * 0.65) * R
+        d2 = np.sum((P[sv] - bump_at) ** 2, axis=1)
+        nrm_ = rel / np.maximum(np.linalg.norm(rel, axis=1, keepdims=True), 1e-6)
+        P[sv] += nrm_ * (D["ulna"] * np.exp(-d2 / 0.7 ** 2))[:, None]
+    fig["pos"] = P
     fig["shade"] = shade_
 
 
@@ -257,7 +335,7 @@ LOOK = {
                   scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                   hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
     # face 1.20, hair 1.87
-    "man": dict(skin=(188, 116, 98), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
+    "man": dict(skin=(188, 116, 98), nail_tint=(0.86, 0.80, 0.82), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
                 scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                 hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
 }
