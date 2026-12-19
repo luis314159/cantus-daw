@@ -213,7 +213,14 @@ mod tests {
     fn the_dip_falls_holds_and_returns() {
         let mut g = Guard::new(48_000.0);
         g.start(220.0);
-        feed(&mut g, 440.0, 0.2);
+        // up to the tick it acts on (feeding on would carry the dip past its fall)
+        let mut k = 0;
+        while g.acted == 0 {
+            g.listen(&sine(440.0, 16, 16 * k));
+            g.end_tick(16.0 / 48_000.0, false);
+            k += 1;
+            assert!(k < 48_000, "it never acted");
+        }
         let d = |g: &Guard, s: f64| g.dip(s).unwrap();
         // just after acting: falling from 1 toward DIP
         assert!(d(&g, 0.0) <= 1.0 && d(&g, 0.0) > DIP);
