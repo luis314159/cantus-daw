@@ -193,7 +193,7 @@ fn the_velocity_is_the_dynamic_soft_to_loud() {
             256,
         );
         let s = &x[12_000..48_000];
-        (s.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / s.len() as f64).sqrt()
+        (s.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() / s.len() as f64).sqrt()
     };
     let (pp, mf, ff) = (rms(32.0), rms(64.0), rms(112.0));
     assert!(pp < mf && mf < ff, "{pp} {mf} {ff}");

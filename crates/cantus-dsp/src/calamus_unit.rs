@@ -48,6 +48,9 @@ pub struct Calamus {
     /// The tuner's override for the next notes (`tools/.../tune_calamus.py`); never set by
     /// the engine.
     pub tune_override: Option<[f64; 3]>,
+    /// The register guard off for the next notes (the same tools' comparison); never set by
+    /// the engine.
+    pub guard_off: bool,
 }
 
 impl Calamus {
@@ -81,6 +84,7 @@ impl Calamus {
             folded: false,
             last_dyn: 2.0,
             tune_override: None,
+            guard_off: false,
         }
     }
 
@@ -204,6 +208,7 @@ impl Calamus {
         let t = self.t;
         let v = &mut self.voices[slot];
         v.start(t, &start, key, id, self.order);
+        v.guard.off = self.guard_off;
         v.ext_cents = cents;
     }
 
@@ -294,7 +299,7 @@ impl Calamus {
             }
         } else {
             let mut wrote = false;
-            for i in 0..n {
+            for o in left[..n].iter_mut() {
                 loop {
                     let r = self.resampler.as_ref().expect("resampler");
                     if r.written() >= r.need() {
@@ -308,7 +313,7 @@ impl Calamus {
                     let s = self.scratch;
                     self.resampler.as_mut().expect("resampler").push(&s);
                 }
-                left[i] = self.resampler.as_mut().expect("resampler").pull();
+                *o = self.resampler.as_mut().expect("resampler").pull();
             }
             wrote || left[..n].iter().any(|&x| x != 0.0)
         };

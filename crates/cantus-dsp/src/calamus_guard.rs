@@ -23,6 +23,11 @@ pub const FALL_S: f64 = 0.004;
 pub const HOLD_DIP_S: f64 = 0.03;
 pub const RISE_S: f64 = 0.03;
 pub const REST_S: f64 = 0.2;
+/// The most times it acts on one note. A note whose fundamental fades slowly on its own (tenor
+/// 46 at mf, round 51: −10 dB of odd harmonics by 8 s without the guard) is no jump the dip
+/// can undo, and dipping it again and again pushes it the rest of the way (24 acts, −31 dB);
+/// a player who has tried twice stops fighting the reed.
+pub const MAX_ACTS: u32 = 2;
 
 /// A band-pass (RBJ, constant 0 dB peak), f64.
 #[derive(Clone, Debug, Default)]
@@ -78,6 +83,8 @@ pub struct Guard {
     rest: f64,
     /// How many times it acted on this note (telemetry and tests).
     pub acted: u32,
+    /// Never act (the tuner's and the gate's comparison; never set by the engine).
+    pub off: bool,
 }
 
 impl Guard {
@@ -136,7 +143,7 @@ impl Guard {
             }
             return;
         }
-        if releasing || self.t < SETTLE_S || self.rest > 0.0 {
+        if self.off || releasing || self.t < SETTLE_S || self.rest > 0.0 || self.acted >= MAX_ACTS {
             self.run = 0.0;
             return;
         }
@@ -207,6 +214,9 @@ mod tests {
         assert!(g.dip(0.0).is_none());
         assert_eq!(feed(&mut g, 440.0, REST_S - 0.01), 1, "resting");
         assert_eq!(feed(&mut g, 440.0, 0.06), 2);
+        // and no more: a note that keeps falling to its octave is not fought for ever
+        assert_eq!(feed(&mut g, 440.0, 2.0), MAX_ACTS);
+        assert!(g.dip(0.0).is_none());
     }
 
     #[test]

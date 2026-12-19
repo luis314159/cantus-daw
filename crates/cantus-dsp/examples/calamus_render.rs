@@ -6,12 +6,13 @@
 //! ```text
 //! <inst alto|tenor> <midi> <dyn pp|p|mf|f|ff|0..4> <held s> <out.wav> [key=value ...]
 //!   source=unsw|fallback  scale=<x> gamma=<x> level=<dB>   (the tuner's override, all three)
-//!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate>
+//!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1
 //! ```
 //!
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
 //! 0.1 s of silence before the note (less the voice's latency), so it lines up with a Python
-//! render sample for sample.
+//! render sample for sample. Beside each, `<out.wav>.guard` holds how many times the register
+//! guard acted on the held note (`guard=0`: the guard off, for comparison).
 //!
 //! cargo run -p cantus-dsp --release --example calamus_render < requests.txt
 
@@ -49,10 +50,11 @@ fn render(line: &str) -> Result<String, String> {
     let mut s = Settings::default();
     let mut tail = 0.6;
     let mut seed = 0u32;
+    let mut guard = true;
     let mut rate = 48_000.0f32;
     for kv in &w[5..] {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
-        let f = || v.parse::<f64>().map_err(|_| format!("{k}"));
+        let f = || v.parse::<f64>().map_err(|_| k.to_string());
         match k {
             "source" => {
                 source = if v == "fallback" {
@@ -69,6 +71,7 @@ fn render(line: &str) -> Result<String, String> {
             "aire" => s.aire_db = f()?,
             "tail" => tail = f()?,
             "seed" => seed = f()? as u32,
+            "guard" => guard = f()? != 0.0,
             "rate_hz" => rate = f()? as f32,
             _ => return Err(format!("unknown {k}")),
         }
@@ -77,6 +80,7 @@ fn render(line: &str) -> Result<String, String> {
     s.seed = seed;
     let mut c = Calamus::with_tables(rate, tables(source));
     c.set(&s);
+    c.guard_off = !guard;
     if let (Some(a), Some(b), Some(l)) = (scale, gamma, level) {
         c.tune_override = Some([a, b, l]);
     }
@@ -96,6 +100,8 @@ fn render(line: &str) -> Result<String, String> {
     let mut l = vec![0.0f32; 64];
     let mut r = vec![0.0f32; 64];
     let mut t = 0usize;
+    let mut tel = [0.0f32; cantus_dsp::calamus::tel::LEN];
+    let mut acted = 0u32;
     c.note_on(midi, vel, 1);
     while t < total {
         let n = 64
@@ -105,6 +111,10 @@ fn render(line: &str) -> Result<String, String> {
             c.note_off(midi, 1);
         }
         c.process(&mut l[..n], &mut r[..n]);
+        if t < on {
+            c.telemetry(&mut tel);
+            acted = acted.max(tel[cantus_dsp::calamus::tel::GUARD] as u32);
+        }
         y.extend_from_slice(&l[..n]);
         t += n;
     }
@@ -119,6 +129,8 @@ fn render(line: &str) -> Result<String, String> {
         wr.write_sample(*v).map_err(|e| e.to_string())?;
     }
     wr.finalize().map_err(|e| e.to_string())?;
+    // the register guard's acts on the held note, beside the render (the gate reads it)
+    std::fs::write(format!("{out}.guard"), acted.to_string()).map_err(|e| e.to_string())?;
     Ok(out.to_string())
 }
 

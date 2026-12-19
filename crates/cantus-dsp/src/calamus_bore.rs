@@ -174,14 +174,14 @@ pub fn modes(inst: Instrument, note: &NoteData, source: BoreSource) -> (Vec<f64>
     let i0 = note.i_note as usize;
     let w0 = w[i0];
     let h = data::VOICING;
-    for j in i0 + 1..w.len() {
+    for wj in w.iter_mut().skip(i0 + 1) {
         let tgt = if note.register > 1 {
-            w0 * (w[j] / w0 * 2.0).round_ties_even() / 2.0
+            w0 * (*wj / w0 * 2.0).round_ties_even() / 2.0
         } else {
-            w0 * (w[j] / w0).round_ties_even()
+            w0 * (*wj / w0).round_ties_even()
         };
-        if w[j] / (2.0 * std::f64::consts::PI) < top {
-            w[j] += h * (tgt - w[j]);
+        if *wj / (2.0 * std::f64::consts::PI) < top {
+            *wj += h * (tgt - *wj);
         }
     }
     let mut c = note.c.to_vec();

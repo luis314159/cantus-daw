@@ -34,7 +34,12 @@ macro_rules! params {
     ($( $id:ident = ($key:literal, $label:literal, $min:expr, $max:expr, $def:expr, $unit:literal, $log:expr, $step:expr) ),* $(,)?) => {
         /// Index of each parameter in [`PARAMS`].
         pub mod ix {
-            #[allow(non_camel_case_types, clippy::upper_case_acronyms, dead_code)]
+            #[allow(
+                non_camel_case_types,
+                clippy::upper_case_acronyms,
+                clippy::enum_variant_names,
+                dead_code
+            )]
             #[repr(usize)]
             enum I { $($id),* }
             $( pub const $id: usize = I::$id as usize; )*

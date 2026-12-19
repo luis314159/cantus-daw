@@ -77,9 +77,13 @@ must reproduce it, measured with the same estimators, and not be re-tuned by ear
   - **A register guard** in the voice (`calamus_guard.rs`) does what a player does when the
     reed jumps. It listens to the mouthpiece's pressure at the note and at its octave. When
     the note has fallen 12 dB under the octave for 30 ms, past the attack and before the
-    release, it eases the breath to 0.8 for 30 ms and lets it back. A note that never jumps
-    renders the same bits as without it. It is an engine addition: the reference has none,
-    because it has no need of one.
+    release, it eases the breath to 0.8 for 30 ms and lets it back. It acts at most twice on
+    a note, because some notes fade slowly on their own rather than jump. Tenor 46 at mf
+    loses 10 dB of its odd harmonics over 8 s without the guard. An uncapped guard dipped it
+    24 times and pushed it to −31 dB; a player who has tried twice stops fighting the reed.
+    A note that never jumps renders the same bits as without it. It is an engine addition:
+    the reference has none, because it has no need of one. The tools can switch it off for
+    a comparison (`Calamus::guard_off`, the example's `guard=0`); the engine never does.
 - **The voice runs at 48 kHz.** At another session rate Exemplar's windowed-sinc kernel
   resamples it in 16-sample chunks. Its 10 samples (0.2 ms) of decimation latency are not
   reported to the engine.
@@ -133,7 +137,11 @@ must reproduce it, measured with the same estimators, and not be re-tuned by ear
     decimation against the Python;
   - `calamus::tests_engine`: pitch and octave on both instruments and at 44.1 kHz, block size
     to the bit at 48 and 44.1 kHz, every control null at its default, velocity soft to loud,
-    the fold, the rest, tonguing.
+    the fold, the rest, tonguing;
+  - `calamus::guard`: the guard never acts on the note itself, acts on its octave once
+    settled, rests between acts and stops after two; the dip falls, holds and returns.
+    `tests_engine` holds alto 56 ff in its octave on eight seeds at 8.6 s, block size to the
+    bit where the guard acts, and checks that the guard stays out of notes that hold.
 - `cantus-engine`:
   - `inst_calamus`: a line block-size independent and deterministic at 48 and 44.1 kHz, every
     key at its default null, 12-TET null, a breath controller moving the dynamic, exact

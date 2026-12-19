@@ -46,7 +46,10 @@ fn the_unsw_constants_live_in_one_place_and_the_fallback_has_none() {
     let (wu, cu) = modes(Instrument::Alto, n, BoreSource::Unsw);
     let (wf, cf) = modes(Instrument::Alto, n, BoreSource::Fallback);
     assert_ne!(wu, wf);
-    assert!((cu[n.i_note as usize] / cf[n.i_note as usize] - 10f64.powf(1.3 / 20.0)).abs() < 1e-12);
+    assert!(
+        (cu[n.i_note as usize] / cf[n.i_note as usize] - crate::math::powf(10.0, 1.3 / 20.0)).abs()
+            < 1e-12
+    );
 }
 
 #[test]
@@ -83,7 +86,7 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
     let mut dec = Decimator::default();
     let tau = std::f64::consts::TAU;
     let mut p = vec![0.0; n];
-    for i in 0..n {
+    for (i, pi) in p.iter_mut().enumerate() {
         let t = i as f64 / 96_000.0;
         if i % 32 == 0 {
             reed.detune(math::exp2(5.0 * math::sin(tau * 5.0 * t) / 1200.0));
@@ -92,7 +95,7 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
         let z = 0.4 * (1.0 + 0.01 * math::sin(tau * 2.0 * t));
         let nz = 0.01 * math::sin(tau * 997.0 * t);
         let tg = 0.03 + 0.97 * ((i as f64 - 960.0) / 384.0).clamp(0.0, 1.0);
-        p[i] = reed.step(g, z, nz, tg);
+        *pi = reed.step(g, z, nz, tg);
     }
     let worst = p
         .iter()
