@@ -158,16 +158,17 @@ def hands(name, note, who="woman", inst="alto", W=520, H=640, az=14):
     save(name, img)
 
 
-def shared(name, W=1600, H=760):
+def shared(name, W=1600, H=760, seat=None):
     """One stage for every instrument: the two saxophonists in the winds' places, the chairs
-    and stands of the sections still to come round them."""
+    and stands of the sections still to come round them. `seat` = "alto" frames the shared
+    stage from the alto's own camera (her view's medium shot), the others still there."""
     if not todo(name):
         return
     s = engine.Scene()
     stage.props_mats(s)
     stage.room(s, "escenario", yaw=-8)
     player.build(s, "woman", "alto", "G4", offset=(-48, 0, 30), yaw_body=14)
-    player.build(s, "man", "tenor", "D4", offset=(58, 0, 10), yaw_body=-12)
+    player.build(s, "man", "tenor", "D4", offset=(95, 0, -55), yaw_body=-16)
     # the sections still to come sit in two arcs behind and beside the winds, every chair
     # and stand facing one conductor's point in front of the stage
     C = np.array([0.0, 0.0, 260.0])
@@ -180,8 +181,12 @@ def shared(name, W=1600, H=760):
             stage.music_stand(s, p + geo_n(f) * 55, height=95, face=-f)
     cam = cam_az((10, 95, 0), -8, 560, el=0.16, fov=32)
     L = stage_light("escenario", spot_c=(0, 100, 0), spot_r=260)
+    if seat == "alto":
+        # her seat's camera: the view's medium shot (az 28, 250 cm) turned with her body
+        cam = cam_az((-55, 104, 32), 28 + 14, 250, el=0.05, fov=30)
+        L = stage_light("escenario", spot_c=(-48, 100, 30), spot_r=120)
     img, _ = engine.render(s, cam, W, H, L, ss=2, shadow_center=(0, 80, 0), shadow_half=320,
-                           floor=(0.0, 0.14, 3), dof=(560, 0.5), bg=(0.01, 0.01, 0.014),
+                           floor=(0.0, 0.14, 3), dof=(250 if seat else 560, 0.5), bg=(0.01, 0.01, 0.014),
                            ao_radius=4.0, bloom=0.1)
     save(name, img)
 
@@ -217,6 +222,7 @@ def main():
         "detail-bell": lambda: detail("detail-bell", "alto", "bell"),
     }
     jobs["stage-shared"] = lambda: shared("stage-shared")
+    jobs["stage-cam-alto"] = lambda: shared("stage-cam-alto", W=1208, H=848, seat="alto")
     jobs["motion-inhala"] = lambda: motion("motion-inhala", 1.0, 0.0, "C#5")
     jobs["motion-ataque"] = lambda: motion("motion-ataque", 0.0, 0.0, "G4")
     jobs["motion-vibrato"] = lambda: motion("motion-vibrato", 0.3, 1.0, "D4")

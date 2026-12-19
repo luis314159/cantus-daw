@@ -41,7 +41,7 @@ HOLD = {
                  elbow_r=(-34, -24, -14), weight=1.1, mouth_k=0.27),
     "tenor": dict(mp_up=24.0, mp_from=22.0, side=30.0, fwd=6.0, head_pitch=11.0, neck_pitch=7.0,
                   head_yaw=-6.0, head_roll=-5.0, chest=(7.0, -14.0), elbow_l=(32, -18, -14),
-                  elbow_r=(-42, -26, -18), weight=1.5, knees=1.3, stance=4.0, mouth_k=0.31),
+                  elbow_r=(-42, -26, -18), weight=1.4, knees=0.75, stance=2.5, mouth_k=0.31),
 }
 
 

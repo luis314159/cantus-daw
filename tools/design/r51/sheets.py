@@ -229,13 +229,14 @@ def main():
     s.save(os.path.join(out, "03-musico.jpg"))
 
     # ---------------------------------------------------------------- 04 the view
-    s = Sheet("4 · La vista del instrumento: «Halitus» (nombre de trabajo)",
-              "La escena arriba a la izquierda, los controles del modelo a la derecha, macros y teclado abajo: el orden de Chorda, Tympanum y Arcus.\n"
-              "Piel propia de la unidad: «Humo y laca» (carbón ahumado, acento latón); la selección sigue siendo el lapislázuli de Cantus.")
+    s = Sheet("4 · La vista del instrumento: Halitus, con la piel «Club»",
+              "Lo que usted eligió (19-12): el nombre Halitus, la piel «Club» (azul petróleo y latón), Ella al alto, movimiento sutil, sala Escenario,\n"
+              "laca oro y plano medio. La escena arriba a la izquierda, los controles a la derecha, macros y teclado abajo. La selección sigue en lapislázuli.")
     y0 = s.y
-    a = s.pic(V("view-humo-noche"), 80, y0, w=2240, label="Noche (Slate Lapis Night, el tema por defecto) — escenario de concierto")
+    a = s.pic(V("view-club-noche"), 80, y0, w=2240, label="Club · noche (con Slate Lapis Night, el tema por defecto) — sala Escenario",
+              sub="Lo propio de la unidad: el filete de latón bajo la barra de título y el bisel de latón alrededor de la escena; los arcos de las perillas en latón.")
     y = a + 50
-    pa = s.pic(V("view-humo-papel"), 80, y, w=1300, label="Papel — la escena de día: el estudio")
+    pa = s.pic(V("view-club-papel"), 80, y, w=1300, label="Club · papel (temas claros) — la escena de día: el estudio")
     xx = 1440
     s.d.text((xx, y), "Los controles", font=F(34, "sans-b"), fill=INK)
     rows = [
@@ -263,13 +264,20 @@ def main():
         s.d.text((xx + 22, yy + 29), b, font=F(20), fill=DIM)
         yy += 62
     y = max(pa, yy) + 50
-    s.head("Otras pieles posibles para la unidad", y=y)
+    s.head("La luz de escenario, configurable (Ajustes › Escenas 3D)", y=y)
     y += 70
-    a = s.pic(V("view-club-noche"), 80, y, w=1100, label="«Club» — azul petróleo y latón")
-    b = s.pic(V("view-burdeos-noche"), 1220, y, w=1100, label="«Burdeos» — vino y oro")
-    s.y = max(a, b) + 30
-    s.text(80, s.y, "Contraste medido de cada piel: texto ≥ 4,79:1 (mínimo 4,5), pistas de perilla y arcos ≥ 3:1. Lo calcula view_mock.py.", size=22)
-    s.y += 50
+    lz = Image.open(os.path.join(work, "views", "luz.png")).convert("RGB")
+    a = s.pic(lz, 80, y, w=1400, label="Usarla en: Sólo Halitus (por defecto) · Todas las escenas · A elegir",
+              sub="Mostrado en «A elegir»: un interruptor por escena con su imagen de hoy y la vista previa con la receta (contraluz, color en el fondo, foco "
+                  "sobre el instrumento). Las vistas previas son un retoque 2-D de las capturas de hoy, una dirección, no un render. Se guarda en las preferencias.")
+    xx = 1540
+    s.d.text((xx, y), "Las otras pieles, como referencia", font=F(30, "sans-b"), fill=INK)
+    b1 = s.pic(V("view-humo-noche"), xx, y + 50, w=780, label="«Humo y laca» (la propuesta)")
+    b2 = s.pic(V("view-burdeos-noche"), xx, b1 + 30, w=780, label="«Burdeos»")
+    s.y = max(a, b2) + 30
+    s.text(80, s.y, "Contraste medido (view_mock.py): Club noche texto ≥ 5,82:1, Club papel ≥ 5,20:1 (mínimo 4,5); latón sobre fondo 7,98:1 en noche y "
+           "3,74:1 en papel, el filete 5,8:1 y 3,34:1 (mínimo 3:1 para lo que no es texto).", size=22, width=2240)
+    s.y += 80
     s.save(os.path.join(out, "04-vista.jpg"))
 
     # ---------------------------------------------------------------- 05 direction
@@ -310,9 +318,9 @@ def main():
     s.save(os.path.join(out, "05-direccion.jpg"))
 
     # ---------------------------------------------------------------- 06 shared stage
-    s = Sheet("6 · Un solo escenario: el camino a la orquesta",
-              "Hoy cada instrumento tiene su sala. Propuesta: un escenario común en cm, con una luz; cada vista de instrumento es una cámara\n"
-              "que se acerca a su silla. Cuerdas (Arcus) → vientos (saxofón primero) → metales → la capa de orquesta.")
+    s = Sheet("6 · El escenario común: el diseño para construirlo después del saxofón",
+              "Usted pidió diseñarlo ahora y construirlo después de Halitus. Un escenario en cm con una luz; cada instrumento tiene su silla, su músico y su cámara;\n"
+              "su vista es esa cámara, con su sala propia o con el escenario común detrás (un ajuste). Cuerdas (Arcus) → vientos (Halitus) → metales → la orquesta.")
     y0 = s.y
     a = s.pic(R("stage-shared"), 80, y0, w=2240, label="El escenario común (render del diseño)",
           sub="Los dos saxofonistas en el lugar de los vientos; las sillas y atriles de las secciones que vendrán. La luz es una sola; cada instrumento recibe su foco.")
@@ -350,14 +358,75 @@ def main():
         d.text((x, yv), t1, font=F(25, "sans-b"), fill=col, anchor="ms")
         d.text((x, yv + 28), t2, font=F(20), fill=DIM, anchor="ms")
     d.text((cx, 742), "Director · la cámara de conjunto · el público detrás", font=F(21), fill=DIM, anchor="ms")
-    a = s.pic(plan, 80, y, w=1100, label="La disposición")
-    b = s.text(1240, y, "Cómo se comparte\n"
-           "· Un modelo de escenario (suelo, telón, luces) y una lista de asientos: cada instrumento declara su silla, su músico y su cámara.\n"
-           "· La vista de un instrumento = su cámara sobre el escenario común, con su sala propia si el usuario la prefiere (ajuste).\n"
-           "· Una vista de conjunto, «Escenario», muestra a todos los que suenan en la canción; cada uno toca sus notas.\n"
-           "· Presupuesto: a 60 Hz, la escena de conjunto en reposo es una textura en caché; sólo se redibujan los músicos que suenan.\n"
-           "· Orden: cuerdas (hecho) → saxofón (esta ronda) → maderas → metales → orquesta.",
-           size=23, width=1080, fill=INK)
+    a = s.pic(plan, 80, y, w=1100, label="La disposición (vista desde arriba; el público abajo)")
+    b = s.pic(R("stage-cam-alto"), 1240, y, w=1080, label="La cámara de Ella sobre el escenario común",
+              sub="La misma cámara que su vista (plano medio, 250 cm, 28°), con el tenor y las sillas de las secciones detrás, desenfocados. "
+                  "Con «sala propia», la misma cámara ve la sala Escenario de hoy.")
+    y = max(a, b) + 50
+
+    def table(y, title, cols, rows, widths):
+        s.head(title, y=y)
+        y += 64
+        x = 80
+        for cname, wd in zip(cols, widths):
+            s.d.text((x, y), cname, font=F(22, "sans-b"), fill=GOLD)
+            x += wd
+        y += 38
+        for r in rows:
+            x, hmax = 80, y
+            for cell, wd in zip(r, widths):
+                hmax = max(hmax, s.text(x, y - 4, cell, size=21, width=wd - 30, fill=INK if x == 80 else DIM))
+                x += wd
+            y = hmax + 12
+            s.d.line([(80, y - 6), (2320, y - 6)], fill=(44, 44, 50), width=1)
+        return y + 30
+
+    y = table(y, "Las sillas y sus cámaras (cm; x a la derecha del público, z hacia el público; el director en z = 260)",
+              ("Silla", "Lugar (x, z) · giro", "Músico (ADR 0159)", "Cámara de su vista", "Estado"),
+              [("Halitus · alto", "(−48, 30) · 14°", "Ella, de pie", "plano medio: 250 cm, az 28°, a 104 cm, fov 30°", "esta ronda (sala propia)"),
+               ("Halitus · tenor", "(95, −55) · −16°, detrás y a un lado: el campo de la cámara del alto queda libre", "Él, de pie", "plano medio: 280 cm, az 10°, a 112 cm, fov 30°", "esta ronda (sala propia)"),
+               ("Arcus · solista", "(−230, 110) · 20°", "Ella o Él, de pie (violín) o sentado (cello)", "la de hoy de Arcus (retrato 3/4)", "hecho; se le da silla"),
+               ("Arcus · secciones", "arcos r 150–330 alrededor del director", "formas del fondo (hall de hoy)", "—  (sólo en el conjunto)", "hecho como fondo"),
+               ("Chorda · piano", "(−420, 60) · 35°, la tapa al público", "sin músico (piano solo)", "la de hoy de Chorda", "hecho; se le da silla"),
+               ("Tympanum · batería", "(0, −420) · 0°, sobre tarima de 40 cm", "sin músico por ahora", "la de hoy de Tympanum", "hecho; se le da silla"),
+               ("Maderas · metales", "arcos r 340–590", "sillas y atriles vacíos hasta modelarlos", "—", "después"),
+               ("Conjunto «Escenario»", "—", "todos los que suenan en la canción", "director: 560 cm, az −8°, a 95 cm, fov 32°", "con la primera silla")],
+              (330, 420, 470, 640, 380))
+    y = table(y, "La luz: una receta, cada silla su foco",
+              ("Pieza", "Qué hace", "De dónde sale hoy"),
+              [("Foco de silla (la llave)", "alto y al lado del público, estrecho; la cara, las manos y el instrumento cálidos; la sala cae a oscuro", "figure/concert.rs (la luz de concierto de Arcus) y px_light::Key"),
+               ("Contraluces", "dos, altos detrás: el borde del pelo, los hombros y el metal", "concert.rs (rims) y px_light::Rig.rims"),
+               ("Color en el telón", "un lavado frío (lapislázuli) en el fondo, el cálido queda en el músico", "nuevo: un Panel más en px_light (la receta)"),
+               ("Sala", "el hall de hoy en 3-D, desenfocado: paneles de madera, atriles con lamparita", "chorda_scene_px_hall (Arcus)"),
+               ("La receta, configurable", "Sólo Halitus (por defecto) · Todas · A elegir por escena; en preferencias, nunca en el proyecto", "nuevo: graphics_options (ver hoja 4)")],
+              (420, 1000, 820))
+    s.head("El modelo de datos (propuesta)", y=y)
+    y += 64
+    code = ("// cantus-ui, scene::stage (nuevo): sólo datos de dibujo, nada se oye\n"
+            "pub struct Seat { unit: UnitKind, at_cm: [f32; 2], yaw_deg: f32, riser_cm: f32, figure: Option<FigureId>, cam: SeatCam }\n"
+            "pub struct SeatCam { dist_cm: f32, az_deg: f32, target_y_cm: f32, fov_deg: f32 }\n"
+            "pub const SEATS: &[Seat] = &[ /* la tabla de arriba */ ];\n"
+            "// preferencias (no el proyecto: ningún cambio de esquema)\n"
+            "pub enum StageLight { OnlyHalitus, All, Pick(UnitSet) }      // por defecto OnlyHalitus\n"
+            "pub enum SeatRoom { Own, SharedStage }                       // por unidad; por defecto Own\n"
+            "// el conjunto: las pistas de la canción cuyo instrumento tiene silla, y sus notas de ahora")
+    y = s.text(80, y, code, size=21, width=2240, fill=INK, face="mono") + 30
+    s.head("Presupuesto y orden de construcción", y=y)
+    y += 64
+    t1 = ("Presupuesto (metas, a medir al construir)\n"
+          "· El escenario fijo (suelo, telón, hall, sillas) se hornea una vez por tamaño y tema en el pool de horneado de hoy (px_pool: núcleos − 2, "
+          "debajo de lo normal, nunca MMCSS) y se guarda como textura; en reposo, nada se repinta.\n"
+          "· Sonando, sólo se rehacen los músicos que suenan, cada uno en su caja; el hilo de la interfaz sólo compone.\n"
+          "· La vista de una silla cuesta lo mismo que hoy su vista propia; el conjunto, a lo más la suma de los músicos que suenan.\n"
+          "· Una prueba nula: con la receta apagada y «sala propia», el horneado de Chorda, Tympanum y Arcus es idéntico al bit al de hoy.")
+    t2 = ("Orden\n"
+          "1. Halitus en su sala (esta ronda), con el mismo pipeline de figuras que Arcus.\n"
+          "2. scene::stage: la tabla de sillas, el hall de px_hall y la luz de concert.rs sacados a un módulo común; Arcus y Halitus sentados en él.\n"
+          "3. «Sala propia / escenario común» por unidad; la receta de luz configurable (hoja 4).\n"
+          "4. La vista de conjunto «Escenario»: una pestaña del espacio de trabajo; la cámara viaja entre sillas al elegir una pista.\n"
+          "5. Chorda y Tympanum con silla; después maderas, metales y la capa de orquesta.")
+    a = s.text(80, y, t1, size=22, width=1080, fill=INK)
+    b = s.text(1240, y, t2, size=22, width=1080, fill=INK)
     s.y = max(a, b) + 20
     s.save(os.path.join(out, "06-escenario-comun.jpg"))
 
