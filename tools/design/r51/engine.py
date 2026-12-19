@@ -197,8 +197,9 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
     oc, smap = shadow_map(arrays, light, np.asarray(shadow_center, float), shadow_half)
 
     def shadow(Pw):
-        return shadow_lookup(oc, smap, Pw, 2048, bias=0.9 * shadow_half / 120.0)
-    ao_img = ssao(depth, cam, Hs, radius=ao_radius * 1.0) if ao else None
+        return shadow_lookup(oc, smap, Pw, 2048, bias=0.9 * shadow_half / 120.0, soft=2.4)
+    # the occlusion smoothed a little: raw, its samples blotch a face seen close
+    ao_img = np.clip(sh.blur(ssao(depth, cam, Hs, radius=ao_radius * 1.0), 1.5 * ss), 0.25, 1.0) if ao else None
     img, m, Pw, mm = shade_pass(arrays, tri, b1, b2, cam, Ws, Hs, scene, light, shadow, ao_img)
     if verbose:
         print(f"  shade {time.time() - t0:.1f}s")

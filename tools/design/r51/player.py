@@ -25,21 +25,43 @@ FINGERING = {
     "D5": ("B", "A", "G", "F", "E", "D", "oct"), "G5": ("B", "A", "G", "oct"),
 }
 
-# How each instrument is held: the roll in its own frontal plane (the top toward the
-# player's left), the pitch (the top toward the player), the yaw (the pearls toward the
-# player's right), and where the bell sits from the player's middle.
-# (Photos 21, 22, 26: the alto hangs from the strap in front, a little to the right, its
-# bottom swung toward the right hip. Photos 25, 29, 32: the tenor at the right side, tilted
-# about 35 degrees, the bell by the right thigh. The head bows a little to meet the
-# mouthpiece, which comes up to the lips from below.)
+# How each instrument is held, measured on the photos (sheet 09) in the player's frame
+# (facing +z, the left at +x):
+#   mp_up    the mouthpiece's rise into the lips above the horizontal (deg)
+#   mp_from  where it comes from, seen from above: + = from the player's left-front (deg)
+#   side     the body's lean, its top toward the player's left (deg)
+#   fwd      the body's lean, its top away from the player (deg)
+# (Photos 21, 22, 26: the alto hangs in front from the strap, a little to the right, its
+# mouthpiece rising about 25 degrees into the lips. Photos 25, 29, 36: the tenor across the
+# body from the right hip, about 30 degrees, the neck reaching the lips from the left. The
+# head bows a little to meet it.)
 HOLD = {
-    "alto": dict(roll=-13.0, pitch=-5.0, yaw=-24.0, head_pitch=14.0, neck_pitch=8.0, head_yaw=-3.0,
-                 chest=(4.0, -6.0), elbow_l=(30, -26, -10), elbow_r=(-34, -24, -14),
+    "alto": dict(mp_up=26.0, mp_from=5.0, side=22.0, fwd=4.0, head_pitch=12.0, neck_pitch=7.0,
+                 head_yaw=-3.0, chest=(4.0, -6.0), elbow_l=(30, -26, -10), elbow_r=(-34, -24, -14),
                  weight=1.0, mouth_k=0.27),
-    "tenor": dict(roll=-24.0, pitch=14.0, yaw=-38.0, head_pitch=13.0, neck_pitch=8.0, head_yaw=-8.0,
-                  chest=(5.0, -12.0), elbow_l=(28, -20, -16), elbow_r=(-38, -30, -20),
+    "tenor": dict(mp_up=24.0, mp_from=22.0, side=30.0, fwd=6.0, head_pitch=11.0, neck_pitch=7.0,
+                  head_yaw=-6.0, chest=(5.0, -10.0), elbow_l=(28, -20, -16), elbow_r=(-38, -30, -20),
                   weight=1.0, mouth_k=0.31),
 }
+
+
+def hold_rotation(H, sp, yaw_body=0.0):
+    """The instrument's rotation from two measured directions: the mouthpiece's (exact) and
+    the body's lean (as near as the neck's shape allows), solved by Kabsch."""
+    e, a = np.radians(H["mp_up"]), np.radians(H["mp_from"])
+    # the tip points into the mouth: back (-z), up, and toward the right when it comes
+    # from the left
+    m_w = np.array([-np.sin(a) * np.cos(e), np.sin(e), -np.cos(a) * np.cos(e)])
+    sd, fw = np.radians(H["side"]), np.radians(H["fwd"])
+    b_w = geo.nrm(np.array([np.sin(sd), np.cos(sd) * np.cos(fw), np.cos(sd) * np.sin(fw)]))
+    m_s = geo.nrm(sp["mouth_dir"])
+    b_s = np.array([0.0, 1.0, 0.0])
+    A = np.stack([m_s * 6.0, b_s])
+    B = np.stack([m_w * 6.0, b_w])
+    U, _, Vt = np.linalg.svd(B.T @ A)
+    D = np.diag([1.0, 1.0, np.sign(np.linalg.det(U @ Vt))])
+    R = U @ D @ Vt
+    return geo.rot((0, 1, 0), yaw_body) @ R
 
 
 def mouth_rest(fig, k=0.27):
@@ -89,7 +111,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
 
     pressed = tuple(k for k in FINGERING[note] if k != "oct")
     parts, sp, I = sax.build(inst, pressed=pressed, finish=finish)
-    R = geo.rot((0, 1, 0), H["yaw"] + yaw_body) @ geo.rot((1, 0, 0), H["pitch"]) @ geo.rot((0, 0, 1), H["roll"])
+    R = hold_rotation(H, sp, yaw_body)
     tip_dir = R @ sp["mouth_dir"]
     target = mouth + tip_dir * 1.1
     t = target - R @ sp["mouth"]
@@ -104,35 +126,56 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     for (p, tr, n, uv), m in parts:
         scene.add(W(p) if False else (p @ R.T + t), tr, m, normals=n @ R.T, uv=uv)
 
-    # --- the hands
-    r_top = sax.r_body(I, I["stack"][1][1])
-    r_low = sax.r_body(I, I["stack"][4][1])
+    # --- the hands (photos 21, 26, 31, 36): each wraps the body from its own side, the left
+    # from the bell's (+x), the right from the neck's (-x); the knuckles a finger's breadth
+    # off the tube at its side, the fingers arching over the front onto the pearls, the
+    # thumb behind on its rest or under its hook, the little finger on its keys
     S = I["scale"]
+    wr0, kn0 = F.rest_hand_lengths(fig, 0)
+    Lh = np.linalg.norm((kn0[2] + kn0[3]) / 2 - wr0)
 
-    def tip_of(key, hover):
-        p = sp["touch_" + key]
-        n = sp["n_" + key] if ("n_" + key) in sp else np.array([0, 0, 1.0])
-        return W(p + n * (0.0 if not hover else 1.1 * S))
+    def n_at(phi):
+        a = np.radians(phi)
+        return np.array([np.sin(a), 0.0, np.cos(a)])
+
+    def axis(y):
+        return np.array([0.0, y, 0.0])
 
     lh_keys = ("B", "A", "G")
     rh_keys = ("F", "E", "D")
     hands = {}
-    for s, keys, sgn, r, little in ((0, lh_keys, +1, r_top, "touch_table"),
-                                    (1, rh_keys, -1, r_low, "touch_EbC")):
-        ys = [sp["touch_" + k][1] for k in keys]
-        ymid = (ys[0] + ys[2]) / 2
-        tips = [tip_of(k, k not in pressed) for k in keys]
-        tips.append(W(sp[little] + np.array([0, 0, 1.0]) * 0.6 * S))
-        # the hand beside the tube on its own side, the wrist toward the player
-        wrist = W(np.array([sgn * (r + 2.6 * S), ymid - 1.2 * S, -6.4 * S]))
-        up = Wd(np.array([0, 1.0, 0]))
-        palm = Wd(geo.nrm(np.array([-sgn * 1.0, 0, -0.25])))
+    for s, keys, sgn, little in ((0, lh_keys, +1, "touch_table"), (1, rh_keys, -1, "touch_EbC")):
+        stack = {k: (y, ph) for k, y, ph, _ in I["stack"]}
+        phi_f = stack[keys[1]][1] + sax.PEARL_OFF       # where this hand's pearls face
+        phi_k = phi_f + sgn * H.get("knuckle_phi", 104)  # the knuckles at the tube's side
+        ys = [stack[k][0] for k in keys]
+        ymid = ys[1] - 0.6 * S
+        r = sax.r_body(I, ymid)
+        kmid = axis(ymid) + n_at(phi_k) * (r + H.get("knuckle_off", 2.3) * S)
+        # the metacarpals run round the tube toward the front, the wrist a little lower
+        tg = -sgn * np.array([np.cos(np.radians(phi_k)), 0.0, -np.sin(np.radians(phi_k))])
+        fwd = geo.nrm(tg + n_at(phi_k) * 0.18 + np.array([0, 0.32, 0]))
+        wrist_s = kmid - fwd * Lh
+        up_s = geo.nrm(np.array([0, 1.0, 0]) - fwd * fwd[1])
+        tips = []
         poles = []
-        for k, tp in zip(keys + ("L",), tips):
-            pole = tp + Wd(np.array([sgn * 2.5, 0.0, 2.6]) * S)
-            poles.append(pole)
+        for k in keys:
+            hover = k not in pressed
+            p = sp["touch_" + k] + sp["n_" + k] * ((0.95 * S) if hover else 0.0)
+            tips.append(W(p))
+            # the middle joint stands out over the tube between the side and the front
+            poles.append(W(axis(sp["touch_" + k][1]) + n_at(phi_f + sgn * 58) * (r + 7.0 * S)))
+        tips.append(W(sp[little] + n_at(phi_f + sgn * 30) * 0.3 * S))
+        poles.append(W(axis(sp[little][1] - 1.0) + n_at(phi_f + sgn * 70) * (r + 6.0 * S)))
+        wrist = W(wrist_s)
+        up = Wd(up_s)
+        fw = Wd(fwd)
+        wr1, kn1 = F.rest_hand_lengths(fig, s)
+        c = hr.frame(kn1[1] - kn1[4], (kn1[2] + kn1[3]) / 2 - wr1).T @ hr.palm_normal(fig, s)
+        palm = c[0] * up + c[1] * fw + c[2] * np.cross(up, fw)
         thumb_tip = W(sp["thumb_L" if s == 0 else "thumb_R"])
-        thumb_pole = thumb_tip + Wd(np.array([sgn * 2.0, -1.0, -2.0]) * S)
+        thumb_pole = W(axis(sp["thumb_L" if s == 0 else "thumb_R"][1] - 1.5)
+                       + n_at(phi_f + sgn * 150) * (r + 5.0 * S))
         fingers, thumb = F.hand_on(fig, s, wrist, up, palm, tips, poles, thumb_tip, thumb_pole)
         xf = hr.pose_joints(fig, s, wrist, fingers, thumb)
         G0, H0 = pose.fk()

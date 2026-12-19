@@ -1,7 +1,10 @@
 """Round 51 design: the alto and the tenor saxophone as a 3-D model in cm.
 
 The instrument's own frame: y up the body, the U of the bow in the x-y plane, the bell at +x,
-the pearl keys facing +z, the neck bending back to -z (to the player). Dimensions are a Yamaha-class
+the pearl keys facing +z. The neck rises and bends over to the side away from the bell (-x)
+and back (-z), NECK_BACK degrees out of the bow's plane: seen from the pearls with the bell on
+the right, the mouthpiece points left, as in every catalogue photo (05, 09, 16, 17); the
+player's left hand comes from the bell's side, the right from the neck's. Dimensions are a Yamaha-class
 student/pro alto's and tenor's, measured from published drawings and photographs to the
 centimetre (a sheet's accuracy, not a maker's).
 
@@ -16,16 +19,17 @@ import geo
 ALTO = dict(
     name="alto", top=56.0, bot=10.0, r_top=1.22, r_bot=3.25, bow_c=5.1, r_bow=3.45,
     bell_top=20.5, r_bell_tube=(3.6, 4.15), bell_flare=((10.7, 23.8, 4.4), (11.2, 26.2, 4.9), (11.8, 28.0, 5.7)),
-    rim=0.38, bell_tilt=(16.0, 17.0),
-    neck=((0, 0), (0, 3.2), (0, 7.4), (-3.4, 11.2), (-9.4, 11.6), (-14.8, 9.6)), r_neck=(1.25, 0.72),
+    rim=0.38, bell_tilt=(16.0, 30.0),
+    # the alto's neck: (way out from the body, height); its mouthpiece about square to the body
+    neck=((0, 0), (0, 3.0), (-0.3, 7.0), (-2.6, 10.6), (-7.6, 12.0), (-14.6, 11.4)), r_neck=(1.25, 0.72),
     mp_len=8.2, mp_r=1.32, scale=1.0,
     # the keys: name, y along the body, angle round it (deg; 0 = the pearls' side, +90 = the
     # bell's side, -90 = the player's side), cup radius
-    stack=(("B", 46.2, 6, 1.02), ("A", 42.2, 6, 1.12), ("G", 37.7, 6, 1.22),
-           ("F", 29.6, 8, 1.42), ("E", 25.6, 8, 1.52), ("D", 21.6, 8, 1.62)),
-    side=(("Fp", 51.0, -80, 0.7), ("C2", 49.0, -125, 0.85), ("Gs", 38.8, -78, 1.05),
-          ("C", 16.4, 52, 2.0), ("Eb", 19.2, 112, 1.85), ("Cs", 14.0, -70, 1.85),
-          ("Bis", 44.3, 4, 0.0)),
+    stack=(("B", 46.2, -8, 1.02), ("A", 42.2, -8, 1.12), ("G", 37.7, -8, 1.22),
+           ("F", 29.6, -22, 1.42), ("E", 25.6, -22, 1.52), ("D", 21.6, -22, 1.62)),
+    side=(("Fp", 51.0, -80, 0.7), ("C2", 49.0, -125, 0.85), ("Gs", 38.8, 62, 1.05),
+          ("C", 16.4, 52, 2.0), ("Eb", 19.2, 112, 1.85), ("Cs", 14.0, 70, 1.85),
+          ("Bis", 44.3, 18, 0.0)),
     extra=((48.6, 62, 0.72), (45.4, 74, 0.8), (40.6, 70, 0.92), (33.6, 42, 1.3), (31.4, 74, 1.12),
            (27.6, 58, 1.32), (23.4, 76, 1.42), (35.4, -42, 1.12), (19.0, -38, 1.6), (53.2, -60, 0.6),
            (50.0, -110, 0.8), (42.0, -140, 0.9), (30.5, -120, 1.2), (24.0, -100, 1.5), (36.5, 100, 1.0),
@@ -35,20 +39,24 @@ TENOR = dict(ALTO)
 TENOR.update(
     name="tenor", top=72.0, bot=13.0, r_top=1.5, r_bot=4.1, bow_c=6.5, r_bow=4.4,
     bell_top=26.5, r_bell_tube=(4.6, 5.3), bell_flare=((13.7, 30.6, 5.6), (14.3, 33.6, 6.2), (15.0, 35.8, 7.0)),
-    rim=0.44, bell_tilt=(14.0, 16.0),
+    rim=0.44, bell_tilt=(14.0, 28.0),
     # the tenor's neck: straight up, the arc over, its hump, then the S that flattens into
     # the cork (photos 16, 17)
     neck=((0, 0), (0, 4.6), (-0.6, 8.8), (-2.9, 11.6), (-6.7, 12.8), (-10.7, 12.0), (-14.3, 10.1),
           (-17.7, 9.1), (-21.2, 8.9)),
     r_neck=(1.52, 0.86), mp_len=9.6, mp_r=1.55, scale=1.28,
-    stack=(("B", 59.6, 6, 1.25), ("A", 54.4, 6, 1.38), ("G", 48.6, 6, 1.5),
-           ("F", 38.2, 8, 1.75), ("E", 33.0, 8, 1.88), ("D", 27.8, 8, 2.0)),
-    side=(("Fp", 65.8, -80, 0.85), ("C2", 63.2, -125, 1.05), ("Gs", 50.0, -78, 1.3),
-          ("C", 21.0, 52, 2.5), ("Eb", 24.7, 112, 2.3), ("Cs", 18.0, -70, 2.3),
-          ("Bis", 57.2, 4, 0.0)),
+    stack=(("B", 59.6, -8, 1.25), ("A", 54.4, -8, 1.38), ("G", 48.6, -8, 1.5),
+           ("F", 38.2, -22, 1.75), ("E", 33.0, -22, 1.88), ("D", 27.8, -22, 2.0)),
+    side=(("Fp", 65.8, -80, 0.85), ("C2", 63.2, -125, 1.05), ("Gs", 50.0, 62, 1.3),
+          ("C", 21.0, 52, 2.5), ("Eb", 24.7, 112, 2.3), ("Cs", 18.0, 70, 2.3),
+          ("Bis", 57.2, 18, 0.0)),
     extra=tuple((13.0 + (y - 10.0) * 59.0 / 46.0, p, r * 1.24) for y, p, r in ALTO["extra"]),
     guard_big=True,
 )
+
+
+NECK_BACK = 42.0      # the neck's turn out of the bow's plane, toward -z (deg)
+PEARL_OFF = 26.0      # the pearls sit this far round from their cups, toward the bell
 
 
 def r_body(I, y):
@@ -148,7 +156,8 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     out.append((geo.sweep([a_, (a_ + b_) / 2 + np.array([0, 0.8, 0]), b_], 0.28 * S, n=10), "brass"))
 
     # --- the neck: up, the bend, to the cork
-    nk = np.array([(0.0, y, x) for x, y in I["neck"]])
+    cb, sb = np.cos(np.radians(NECK_BACK)), np.sin(np.radians(NECK_BACK))
+    nk = np.array([(x * cb, y, x * sb) for x, y in I["neck"]])
     nk[:, 1] += I["top"]
     neck = geo.bezier(nk, 50) if len(nk) <= 4 else _spline(nk, 60)
     nr = np.linspace(I["r_neck"][0], I["r_neck"][1], len(neck))
@@ -198,12 +207,15 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     out.append((geo.sweep([sc - tn * 1.6, sc + tn * 1.6], 0.16 * S, n=10, cap0=True, cap1=True), "nickel"))
 
     # --- the keys
-    rod_main = 34.0          # the angle of the main stack's rod
+    rod_main = -62.0         # the angle of the main stack's rod (the neck's side, photo 16)
     for name, y, phi, rc in I["stack"]:
         closed = name in pressed
         cup_c, n_out = _tone_hole(out, I, y, phi, rc, closed, hinge_phi=rod_main)
-        top = cup_c + n_out * (0.58 * S)
-        # the pearl on its cup
+        # the pearl on a short arm beside its cup, toward the bell's side (photo 16)
+        pp, n_out = surface(I, y, phi + PEARL_OFF, lift=(1.55 + (0.0 if closed else 0.5)) * S)
+        cup_top = cup_c + geo.nrm(cup_c - np.array([0, y, 0])) * 0.45 * S
+        out.append((geo.sweep([cup_top, pp - n_out * 0.1], 0.2 * S, n=8, up=n_out, squash=0.5), "brass"))
+        top = pp
         pr = 0.42 * S
         ptop = top + n_out * 0.10
         out.append((geo.sweep([top - n_out * 0.05, ptop + n_out * 0.06], pr + 0.13 * S, n=28, cap1=True), "brass"))
@@ -256,22 +268,22 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
         out.append((geo.sweep([p, q + m_ * 0.6 * S], 0.16 * S, n=8), "brass"))
     # the side keys for the right hand (three spatulas toward the bell)
     for y in (I["stack"][3][1] + 3.5, I["stack"][4][1] + 1.0, I["stack"][5][1] + 3.0):
-        p, n_ = surface(I, y, 78, lift=0.95 * S)
+        p, n_ = surface(I, y, -80, lift=0.95 * S)
         out.append((geo.sweep([p - np.array([0, 1.0, 0]), p + np.array([0, 1.0, 0])], 0.5 * S, n=16,
                               up=n_, squash=0.32, cap0=True, cap1=True), "brass"))
     # the left pinky's table (G#, C#, B, Bb) and the right pinky's Eb/C spatulas
     yt = I["stack"][2][1] - 2.6
     for i, (dy, dph) in enumerate(((0.9, 0), (-0.9, 0), (0.9, -16), (-0.9, -16))):
-        p, n_ = surface(I, yt + dy, -52 + dph, lift=1.05 * S)
+        p, n_ = surface(I, yt + dy, 48 + dph, lift=1.05 * S)
         out.append((geo.sweep([p - np.array([0, 0.75, 0]), p + np.array([0, 0.75, 0])], 0.48 * S, n=14,
                               up=n_, squash=0.35, cap0=True, cap1=True), "brass"))
-    pts["touch_table"] = surface(I, yt, -60, lift=1.4 * S)[0]
+    pts["touch_table"] = surface(I, yt, 40, lift=1.4 * S)[0]
     yr = I["stack"][5][1] - 3.6
     for dy in (0.9, -0.9):
-        p, n_ = surface(I, yr + dy, 30, lift=1.05 * S)
+        p, n_ = surface(I, yr + dy, -44, lift=1.05 * S)
         out.append((geo.sweep([p - np.array([0, 0.75, 0]), p + np.array([0, 0.75, 0])], 0.5 * S, n=14,
                               up=n_, squash=0.35, cap0=True, cap1=True), "brass"))
-    pts["touch_EbC"] = surface(I, yr, 30, lift=1.5 * S)[0]
+    pts["touch_EbC"] = surface(I, yr, -44, lift=1.5 * S)[0]
     # the low B and Bb on the bell tube, their rod down the body, their guard
     lowB = []
     for yy, rr in ((I["bot"] + (I["bell_top"] - I["bot"]) * 0.78, 2.2), (I["bot"] + (I["bell_top"] - I["bot"]) * 0.30, 2.3)):
@@ -293,14 +305,14 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     _guard(out, lowC, S, big=I.get("guard_big", False))
     # the thumb rest (left), the octave thumb key, the thumb hook (right), the strap ring
     yl = I["stack"][0][1] + 1.4
-    p, n_ = surface(I, yl, 180, lift=0.15)
+    p, n_ = surface(I, yl, 195, lift=0.15)
     out.append((geo.sweep([p, p + n_ * 0.55 * S], 0.85 * S, n=24, cap1=True), "rubber"))
     pts["thumb_L"] = p + n_ * 0.9 * S
-    p2, n2 = surface(I, yl + 2.2, 175, lift=0.7 * S)
+    p2, n2 = surface(I, yl + 2.2, 188, lift=0.7 * S)
     out.append((geo.sweep([p2 - np.array([0, 0.6, 0]), p2 + np.array([0, 0.9, 0])], 0.42 * S, n=12,
                           up=n2, squash=0.4, cap0=True, cap1=True), "brass"))
     yr2 = I["stack"][4][1] + 0.5
-    p, n_ = surface(I, yr2, 180, lift=0.05)
+    p, n_ = surface(I, yr2, -172, lift=0.05)
     hook = [p, p + n_ * 0.9 * S, p + n_ * 1.25 * S + np.array([0, -0.6, 0]) * S,
             p + n_ * 1.0 * S + np.array([0, -1.3, 0]) * S]
     out.append((geo.sweep(geo.bezier(hook, 14), 0.3 * S, n=10, squash=0.55, cap0=True, cap1=True), "brass"))
@@ -312,8 +324,6 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     pts["strap"] = p + n_ * 0.75
     pts["top"] = np.array([0, I["top"], 0])
     pts["bow"] = np.array([I["bow_c"], I["bot"] - I["bow_c"], 0])
-    # Seen from the pearls' side the bell stands on the viewer's right of the body tube (the
-    # catalogue photos 09, 16 and the players facing the camera, 36): the layout as built.
     return out, pts, I
 
 
