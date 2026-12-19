@@ -191,9 +191,9 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         wr1, kn1 = F.rest_hand_lengths(fig, s)
         cpal = hr.frame(kn1[1] - kn1[4], (kn1[2] + kn1[3]) / 2 - wr1).T @ hr.palm_normal(fig, s)
 
-        def place(kphi, koff):
+        def place(kphi, koff, dy=0.0):
             phi_k = phi_f + sgn * kphi                     # the knuckles round the tube
-            kmid = axis(ymid) + n_at(phi_k) * (r + koff * S)
+            kmid = axis(ymid + dy * S) + n_at(phi_k) * (r + koff * S)
             # the metacarpals run round the tube toward the front, the wrist a little lower
             tg = -sgn * np.array([np.cos(np.radians(phi_k)), 0.0, -np.sin(np.radians(phi_k))])
             fwd = geo.nrm(tg + n_at(phi_k) * 0.18 + np.array([0, 0.32, 0]))
@@ -208,18 +208,21 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         # fingers bend as the photos' hands do (`hands.py`'s medians, per hand)
         tm, tp = HAND_TARGET[s]
         best = None
-        for kphi in H.get("knuckle_phis", np.arange(70.0, 111.0, 5.0)):
-            for koff in np.arange(2.0, 6.01, 0.5):
-                wrist, fingers, thumb = place(kphi, koff)
-                _, ch = F.finger_chain(fig, s, wrist, fingers, thumb)
-                A = HM.angles(F.chain_landmarks(wrist, ch))
-                err = sum((A["mcp_" + f] - tm[i]) ** 2 + (A["pip_" + f] - tp[i]) ** 2
-                          for i, f in enumerate(("index", "middle", "ring")))
-                err += 40.0 * F.THUMB_MISS[s] ** 2       # the thumb on its rest or hook
-                if best is None or err < best[0]:
-                    best = (err, kphi, koff)
+        # (and how high along the tube: the hand high enough that the thumb reaches its
+        # rest or hook lying round the tube's back, not standing up along it)
+        for dy in H.get("knuckle_dys", (-0.5, 0.5, 1.5, 2.5)):
+            for kphi in H.get("knuckle_phis", np.arange(70.0, 111.0, 5.0)):
+                for koff in np.arange(2.0, 6.01, 0.5):
+                    wrist, fingers, thumb = place(kphi, koff, dy)
+                    _, ch = F.finger_chain(fig, s, wrist, fingers, thumb)
+                    A = HM.angles(F.chain_landmarks(wrist, ch))
+                    err = sum((A["mcp_" + f] - tm[i]) ** 2 + (A["pip_" + f] - tp[i]) ** 2
+                              for i, f in enumerate(("index", "middle", "ring")))
+                    err += 100.0 * F.THUMB_MISS[s] ** 2       # the thumb on its rest or hook
+                    if best is None or err < best[0]:
+                        best = (err, kphi, koff, dy)
         kphi, koff = H.get("knuckle_phi", best[1]), H.get("knuckle_off", best[2])
-        wrist, fingers, thumb = place(kphi, koff)
+        wrist, fingers, thumb = place(kphi, koff, best[3])
         # the little finger curls in beside the ring finger (photos: its middle joint ~30°,
         # its last more), a little apart from it, over its keys
         R0, ch = F.finger_chain(fig, s, wrist, fingers, thumb)
@@ -253,7 +256,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         pole = sh + geo.rot((0, 1, 0), yaw_body) @ el
         F.pose_arm(pose, s, wrist, pole, xf)
         hands[s] = (wrist, [f[3] for f in fingers])
-        placed[s] = (kphi, koff)
+        placed[s] = (kphi, koff, best[3], float(np.sqrt(best[0])), F.THUMB_MISS[s])
 
     G, Hh = pose.fk()
     P = F.skin(fig, G, Hh)

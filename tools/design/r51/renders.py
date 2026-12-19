@@ -121,7 +121,7 @@ def hero(name, who, inst, note, room="escenario", az=30, W=1600, H=900, dist=390
     for h in (0, 1):
         sx, sy, _ = cam.project(pts["landmarks"][h], W, H)
         lms[h] = np.stack([sx, sy], 1).tolist()
-    json.dump(lms, open(os.path.join(OUT, name + ".hands.json"), "w"))
+    json.dump(lms, open(os.path.join(OUT, "renders", name + ".hands.json"), "w"))
 
 
 def sax_alone(name, inst, az, finish="oro", W=700, H=900, pressed=("B", "A", "G"), el=0.12,

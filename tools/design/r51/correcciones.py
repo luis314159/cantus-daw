@@ -24,7 +24,7 @@ ARCUS_PIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                          "arcus-upper", "sheet-v13-polish2", "full-photo-night-100.png")
 ARCUS_HANDS = [(950, 90, 1090, 230), (840, 250, 980, 390), (950, 550, 1090, 690), (840, 680, 980, 820)]
 # the nails before (white): hand.py's measure of the previous code
-LOOK_BEFORE = "≈ 25"
+LOOK_BEFORE = "22 y 25"
 
 # measured on the photos by eye (the lines through the mouthpiece and the body tube) and on
 # the 3-D model (match.py's scene; `player.py` prints the same)
@@ -149,13 +149,8 @@ def main():
     # at the medium shot's own size: the photos' hands brought to it, ours, Arcus's
     s.d.text((80, y), "Al tamaño del plano medio (lo que se ve en la vista), ampliado ×2 sin suavizar", font=F(26, "sans-b"), fill=INK)
     y += 46
-    mh = 84   # a hand's box at the medium shot, px (our view: ≈ 70–90)
     x = 80
-    cells = []
-    for ph in ("26", "21", "36", "29"):
-        hd = det[ph]["hands"][0]
-        im = Image.open(os.path.join(photos, ph + ".jpg")).convert("RGB")
-        cells.append((im.crop(box_of(hd["px"], *im.size)).resize((mh, mh), Image.LANCZOS), f"Foto {ph}", DIM))
+    ours = []
     for d, lab, col in ((os.path.join(hands_dir, "prev-renders", "renders"), "antes", DIM),
                         (os.path.join(work, "renders"), "ahora", GOLD)):
         for nm, who in (("view-alto", "Ella"), ("hero-tenor", "Él")):
@@ -163,8 +158,15 @@ def main():
             lms = json.load(open(os.path.join(d, nm + ".hands.json")))
             for h in ("0", "1"):
                 b = box_of(lms[h], *r.size)
-                c = r.crop(b)
-                cells.append((c, f"{who} {lab}", col))
+                ours.append((r.crop(b), f"{who} {lab} · {'izq.' if h == '0' else 'der.'}", col))
+    # the photos' hands brought to the size ours have there (their boxes' median)
+    mh = int(sorted(c.width for c, _, _ in ours)[len(ours) // 2])
+    cells = []
+    for ph in ("26", "21", "36", "29"):
+        hd = det[ph]["hands"][0]
+        im = Image.open(os.path.join(photos, ph + ".jpg")).convert("RGB")
+        cells.append((im.crop(box_of(hd["px"], *im.size)).resize((mh, mh), Image.LANCZOS), f"Foto {ph}", DIM))
+    cells += ours
     arc = Image.open(ARCUS_PIC).convert("RGB")
     for b in ARCUS_HANDS:
         cells.append((arc.crop(b), "Arcus (app)", LAPIS))
@@ -219,6 +221,25 @@ def main():
                  font=F(20, "sans-b"), fill=INK)
         x0 += 1140
     y = yy + 50
+    # the rig's own pose (no detector: the posed joints), against the same ranges
+    import hands as HM
+    P = HM.collect(os.path.join(hands_dir, "photos.json"))
+    rigc = {}
+    for lab in ("before", "after"):
+        R = json.load(open(os.path.join(hands_dir, f"rig-{lab}.json"), encoding="utf-8"))
+        for name, r in R.items():
+            for h in r["hands"]:
+                sp = HM.summary(P[h["side"]])
+                n = sum(1 for k in HM.KEYS if not sp[k][1] <= h["angles"][k] <= sp[k][2])
+                rigc[(lab, name, h["side"])] = n
+    y = s.text(80, y, "La pose del modelo sin el detector (sus propias articulaciones contra los mismos rangos), "
+               "articulaciones fuera de 19 — Ella: izquierda {} → {}, derecha {} → {}; Él: izquierda {} → {}, "
+               "derecha {} → {} (antes, la derecha de Él tenía los dedos rectos: 0°).".format(
+                   rigc[("before", "rig-w-alto", "upper")], rigc[("after", "rig-w-alto", "upper")],
+                   rigc[("before", "rig-w-alto", "lower")], rigc[("after", "rig-w-alto", "lower")],
+                   rigc[("before", "rig-m-tenor", "upper")], rigc[("after", "rig-m-tenor", "upper")],
+                   rigc[("before", "rig-m-tenor", "lower")], rigc[("after", "rig-m-tenor", "lower")]),
+               size=20, width=2240, fill=INK) + 16
     w_, m_ = look["woman"], look["man"]
     y = s.text(80, y, "Color de la mano contra la cara, en el plano medio (CIEDE2000; ≤ 3 = no se distingue a esa "
                f"distancia): Ella {w_['de_hand_face']:.1f}, Él {m_['de_hand_face']:.1f}. Uña contra la mano: Ella "
