@@ -106,10 +106,11 @@ def main():
                "detector, las nuestras. Tercera vuelta: (1) los dedos eran finos y largos (de araña): el ancho del dedo sobre "
                "la distancia entre los nudillos del índice y el meñique es 0,31 y 0,27 en las fotos 26 y 36 y era 0,24 en ella "
                "y 0,26 en él; ahora 0,29 y 0,30 (el dedo medio: ella 1,43 → 1,72 cm, él 1,68 → 1,96 cm), con la última falange "
-               "un 10 % más corta. (2) La pose ya no se ajusta a medianas: se copia de una mano real, la izquierda de la foto 21 "
-               "y la derecha de la 32 (cada hueso de cada dedo apunta como en la foto, en el marco de la propia mano); la mano "
-               "se coloca donde esa pose deja las yemas más cerca de sus perlas y el pulgar en su apoyo, y una corrección pequeña "
-               "(la misma forma de curva) asienta cada yema. (3) La yema se aplana sobre la perla; la muñeca, más ancha, con la "
+               "un 10 % más corta. (2) La pose ya no se ajusta a medianas: se copia de manos reales, las fotos cuyas articulaciones "
+               "quedan más al centro de todas: la izquierda, la media de 21, 22 y 26; la derecha, de 35 y 36 (cada articulación de "
+               "cada dedo gira como en la foto, desde su metacarpiano); la mano se coloca donde esa pose deja las yemas más cerca "
+               "de sus perlas, cada perla a la distancia de su nudillo que tiene la yema en la foto, y el pulgar en su apoyo; una "
+               "corrección pequeña (las mismas curvas por un solo factor y un giro en el nudillo) asienta cada yema. (3) La yema se aplana sobre la perla; la muñeca, más ancha, con la "
                "cabeza del cúbito; uñas casi del color de la piel (él también); la mano con el color de la cara.",
                size=23, width=2240, fill=INK) + 24
     # the close-ups: the photo's hand and ours from the photo's camera, framed alike (the

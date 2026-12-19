@@ -593,9 +593,10 @@ COUPLE = (0.6, 0.6, 0.65, 1.3)
 # back past the wrist), and its two joints bend at most these (degrees).
 # The photos' thumbs (`hands.py`): the metacarpal ~33° off the index's (the rest hand's is
 # ~58°), the two joints ~20° each.
-THUMB_OPEN = (30.0, 45.0)
+THUMB_OPEN = (28.0, 38.0)
 THUMB_MISS = {}
-THUMB_RANGE = ((10.0, 34.0), (8.0, 30.0))
+CHAIN_OVER = {}     # hand -> finger -> its joints from the knuckle (player's retarget)
+THUMB_RANGE = ((18.0, 34.0), (10.0, 30.0))
 
 
 def _clamp_bend(a, b, lo, hi, side):
@@ -639,6 +640,9 @@ def finger_chain(fig, s, wrist, fingers, thumb, couple=COUPLE):
         ls = [float(np.linalg.norm(b[2] - b[1])) for b in bs]
         k0 = wrist + R @ (bs[0][1] - wr)
         tip = np.asarray(j[3], float)
+        if f > 0 and f in CHAIN_OVER.get(s, {}):
+            chains.append([k0 + d for d in CHAIN_OVER[s][f]])
+            continue
         if f > 0:
             keep = hr.COUPLE
             hr.COUPLE = couple[f - 1]

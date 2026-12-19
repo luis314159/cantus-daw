@@ -43,6 +43,7 @@ FINGERING = {
 # instrument's scale): its pad lies on the pearl. A finger up hovers this far over its pearl.
 PAD_PAST, PAD_OVER, HOVER = 0.45, 0.30, 0.8
 PAD_FLAT = 0.06       # the pad's face this far over the pearl's touch point
+CHORD_W = 4.0         # the placement's reach term (each pearl at the photo finger's span)
 # The knuckles are placed so the playing fingers bend as the reference photos' hands do:
 # per hand (left, right) the medians of `hands.py` over the photos (MCP, then PIP; index,
 # middle, ring; tools/design/r51/hands-photos.json, 2026-12-19).
@@ -73,24 +74,75 @@ def photo_pose(s, cpal):
     key = (s, round(float(cpal[2]), 3))
     if key in _POSE_CACHE:
         return _POSE_CACHE[key]
-    P = np.array(POSE[str(s)]["world"], float)
-    loc = None
-    for mirror in (1.0, -1.0):
-        Q = P * np.array([mirror, 1.0, 1.0])
-        Fp = hr.frame(Q[5] - Q[17], Q[9] - Q[0])
-        bend = Fp.T @ (Q[11] - Q[9])            # the middle finger curls toward the palm
-        if np.sign(bend[2]) == np.sign(cpal[2]) or mirror < 0:
-            loc = {}
-            cpl = [0.0]
-            for f in range(1, 5):
-                j = [0, 5, 9, 13, 17][f]
-                loc[f] = [Fp.T @ geo.nrm(Q[j + k + 1] - Q[j + k]) for k in range(3)]
+    locs, cpls = [], []
+    for world in POSE[str(s)]["worlds"]:
+        P = np.array(world, float)
+        for mirror in (1.0, -1.0):
+            Q = P * np.array([mirror, 1.0, 1.0])
+            Fp = hr.frame(Q[5] - Q[17], Q[9] - Q[0])
+            bend = Fp.T @ (Q[11] - Q[9])            # the middle finger curls toward the palm
+            if np.sign(bend[2]) == np.sign(cpal[2]) or mirror < 0:
                 a = HM.angles(Q)
-                nm = ["", "index", "middle", "ring", "pinky"][f]
-                cpl.append(float(np.clip(a["dip_" + nm] / max(a["pip_" + nm], 1.0), 0.4, 1.4)))
-            break
+                lc, cp = {}, [0.0]
+                for f in range(1, 5):
+                    j = [0, 5, 9, 13, 17][f]
+                    # the metacarpal's way, then the three bones' (the knuckle's rotation
+                    # is carried from the metacarpal, so it survives the rig's own palm)
+                    lc[f] = ([Fp.T @ geo.nrm(Q[j] - Q[0])]
+                             + [Fp.T @ geo.nrm(Q[j + k + 1] - Q[j + k]) for k in range(3)])
+                    nm = ["", "index", "middle", "ring", "pinky"][f]
+                    cp.append(float(np.clip(a["dip_" + nm] / max(a["pip_" + nm], 1.0), 0.4, 1.4)))
+                locs.append(lc)
+                cpls.append(cp)
+                break
+    # more than one photo: each bone's way averaged (in the hand's frame)
+    loc = {f: [geo.nrm(sum(lc[f][k] for lc in locs)) for k in range(4)] for f in range(1, 5)}
+    cpl = list(np.mean(cpls, 0))
     _POSE_CACHE[key] = (loc, cpl)
     return loc, cpl
+
+
+def _rotvec(a, b):
+    """The rotation (axis times angle) taking way `a` onto way `b`."""
+    a, b = geo.nrm(a), geo.nrm(b)
+    ax = np.cross(a, b)
+    n = np.linalg.norm(ax)
+    if n < 1e-9:
+        return np.zeros(3)
+    return ax / n * np.arccos(np.clip(a @ b, -1, 1))
+
+
+def _turn(v, rv, lam):
+    ang = float(np.linalg.norm(rv))
+    return v if ang < 1e-9 else hr.about(rv / ang, ang * lam) @ v
+
+
+def bend_onto(k0, m, dirs, lens, target):
+    """The photo's finger (its bones' ways `dirs` after the metacarpal `m`) landed on
+    `target`: every bend scaled by one factor (the last joint, firmer, by its square
+    root) so the tip is as far from the knuckle as the target, then the whole finger swung about its knuckle onto it. The bends keep the
+    photo's proportions; the knuckle takes the swing. Returns the four joints."""
+    rvs = [_rotvec(m, dirs[0]), _rotvec(dirs[0], dirs[1]), _rotvec(dirs[1], dirs[2])]
+
+    def chain(lam):
+        pts, prev, T = [k0], m, np.eye(3)
+        for k in range(3):
+            d = _turn(prev, T @ rvs[k], lam if k < 2 else lam ** 0.5)   # the last joint firmer
+            T = hr.between(dirs[k], d)
+            pts.append(pts[-1] + d * lens[k])
+            prev = d
+        return pts
+    want = float(np.linalg.norm(target - k0))
+    lo, hi = 0.2, 2.2               # more bend, a shorter reach
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        if np.linalg.norm(chain(mid)[3] - k0) > want:
+            lo = mid
+        else:
+            hi = mid
+    pts = chain((lo + hi) / 2)
+    Rs = hr.between(pts[3] - k0, target - k0)
+    return [k0] + [k0 + Rs @ (p - k0) for p in pts[1:]]
 
 
 def _toward(a, b, ang):
@@ -243,12 +295,14 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             fingers, thumb = F.hand_on(fig, s, wrist, up, palm, tips, poles, thumb_tip, thumb_pole)
             return wrist, fingers, thumb
 
-        # Retargeted from a photo's hand (the coordinator, 2026-12-19: «retarget, don't
-        # optimise to medians»): each finger's bones point, in the hand's own frame, as the
-        # photo's (`hands-pose.json`: 26 for the left, 36 for the right). The hand is placed
-        # where that pose brings the three playing fingers' ends nearest their pearls and the
-        # thumb onto its rest or hook; then a small correction (the same bend shape, its
-        # amount and aim) lands each pad on its pearl.
+        # Retargeted from photos' hands (the coordinator, 2026-12-19: «retarget, don't
+        # optimise to medians»): each finger's joints turn, from its metacarpal on, as the
+        # photos' (`hands-pose.json`: the mean of 21, 22 and 26 for the left, of 35 and 36
+        # for the right). The hand is placed where that pose brings the three playing
+        # fingers' ends nearest their pearls, each pearl as far from its knuckle as the
+        # photo's fingertip, and the thumb onto its rest or hook; then a small correction
+        # (`bend_onto`: the same bends scaled by one factor, the finger swung about its
+        # knuckle) lands each pad on its pearl.
         loc, cpl = photo_pose(s, cpal)
         o = F.side(s)
         B = fig["bones"]
@@ -259,10 +313,13 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             out = []
             for f in range(1, 5):
                 k0 = wrist + R @ (B[o + 6 + f * 3][1] - B[o + F.HAND][1])
+                # the photo's joint rotations: its finger turned so its metacarpal lies
+                # along the rig's, the bends from there on as the photo's
+                Rm = hr.between(loc[f][0], Fr.T @ geo.nrm(k0 - wrist))
                 pts = [k0]
                 for k in range(3):
                     lk = float(np.linalg.norm(B[o + 6 + f * 3 + k][2] - B[o + 6 + f * 3 + k][1]))
-                    pts.append(pts[-1] + Fr @ loc[f][k] * lk)
+                    pts.append(pts[-1] + Fr @ (Rm @ loc[f][k + 1]) * lk)
                 out.append(pts)
             return out
 
@@ -270,6 +327,11 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             wrist, fingers, thumb = place(*c)
             rt = retarget(wrist, fingers)
             e = sum(float(np.sum((rt[i][3] - fingers[i][3]) ** 2)) for i in range(3))
+            # and each pearl as far from its knuckle as the photo's fingertip is from its
+            # own: the correction then only turns the finger, it neither straightens it
+            # (a pearl out of reach) nor folds it
+            e += CHORD_W * sum((float(np.linalg.norm(fingers[i][3] - rt[i][0]))
+                                - float(np.linalg.norm(rt[i][3] - rt[i][0]))) ** 2 for i in range(3))
             F.finger_chain(fig, s, wrist, fingers, thumb)
             return e + 25.0 * F.THUMB_MISS[s] ** 2       # the thumb on its rest or hook
         ck = (who, inst, pressed, s)
@@ -304,12 +366,23 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         _PLACE_CACHE[ck] = best
         wrist, fingers, thumb = place(*best[1:])
         rt = retarget(wrist, fingers)
-        # the correction: each playing finger bends as the photo's (its middle joint
-        # toward the photo's, its last joint as much of it as the photo's) onto its pearl;
-        # the little finger, free, takes the photo's pose as it is
+        # the correction: each playing finger keeps the photo's bends, all scaled by one
+        # factor so its pad reaches its pearl, and swings about its knuckle onto it; the
+        # little finger, free, takes the photo's pose as it is
+        over = {}
         for i in range(4):
-            fingers[i][1] = rt[i][1] + (rt[i][1] - (rt[i][0] + rt[i][3]) * 0.5) * 2.0
-        fingers[3][3] = rt[3][3]
+            k0 = rt[i][0]
+            if i < 3:
+                m = geo.nrm(k0 - wrist)
+                dirs = [geo.nrm(rt[i][k + 1] - rt[i][k]) for k in range(3)]
+                lens = [float(np.linalg.norm(rt[i][k + 1] - rt[i][k])) for k in range(3)]
+                ch = bend_onto(k0, m, dirs, lens, fingers[i][3])
+            else:
+                ch = rt[i]
+            over[i + 1] = [p - k0 for p in ch]
+            fingers[i][1] = ch[1]
+            fingers[i][3] = ch[3]
+        F.CHAIN_OVER[s] = over
         couple = tuple(cpl[1:])
         xf = F.pose_fingers(fig, s, wrist, fingers, thumb, couple)
         G0, H0 = pose.fk()
@@ -319,6 +392,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         F.pose_arm(pose, s, wrist, pole, xf)
         hands[s] = (wrist, [f[3] for f in fingers])
         F.finger_chain(fig, s, wrist, fingers, thumb, couple)
+        F.CHAIN_OVER.pop(s, None)
         placed[s] = tuple(best[1:]) + (float(np.sqrt(fit(best[1:]) / 3)), F.THUMB_MISS[s])
 
     G, Hh = pose.fk()
