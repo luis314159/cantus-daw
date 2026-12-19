@@ -1,0 +1,146 @@
+{
+ "21": {
+  "image": "F:/projects/cantus-refs/sax-photos/21.jpg",
+  "crops": [
+   [
+    218,
+    637,
+    427,
+    822,
+    "upper"
+   ]
+  ]
+ },
+ "26": {
+  "image": "F:/projects/cantus-refs/sax-photos/26.jpg",
+  "crops": [
+   [
+    204,
+    671,
+    496,
+    954,
+    "upper"
+   ]
+  ]
+ },
+ "31": {
+  "image": "F:/projects/cantus-refs/sax-photos/31.jpg",
+  "crops": [
+   [
+    197,
+    452,
+    484,
+    697,
+    "upper"
+   ]
+  ]
+ },
+ "22": {
+  "image": "F:/projects/cantus-refs/sax-photos/22.jpg",
+  "crops": [
+   [
+    305,
+    396,
+    407,
+    484,
+    "upper"
+   ]
+  ]
+ },
+ "25": {
+  "image": "F:/projects/cantus-refs/sax-photos/25.jpg",
+  "crops": [
+   [
+    62,
+    699,
+    474,
+    1083,
+    "upper"
+   ]
+  ]
+ },
+ "20": {
+  "image": "F:/projects/cantus-refs/sax-photos/20.jpg",
+  "crops": [
+   [
+    668,
+    447,
+    815,
+    592,
+    "upper"
+   ]
+  ]
+ },
+ "36": {
+  "image": "F:/projects/cantus-refs/sax-photos/36.jpg",
+  "crops": [
+   [
+    118,
+    943,
+    367,
+    1195,
+    "lower"
+   ]
+  ]
+ },
+ "29": {
+  "image": "F:/projects/cantus-refs/sax-photos/29.jpg",
+  "crops": [
+   [
+    202,
+    914,
+    429,
+    1130,
+    "lower"
+   ]
+  ]
+ },
+ "07": {
+  "image": "F:/projects/cantus-refs/sax-photos/07.jpg",
+  "crops": [
+   [
+    0,
+    621,
+    437,
+    1128,
+    "lower"
+   ]
+  ]
+ },
+ "32": {
+  "image": "F:/projects/cantus-refs/sax-photos/32.jpg",
+  "crops": [
+   [
+    150,
+    927,
+    504,
+    1200,
+    "lower"
+   ]
+  ]
+ },
+ "34": {
+  "image": "F:/projects/cantus-refs/sax-photos/34.jpg",
+  "crops": [
+   [
+    274,
+    741,
+    423,
+    881,
+    "lower"
+   ]
+  ]
+ },
+ "35": {
+  "image": "F:/projects/cantus-refs/sax-photos/35.jpg",
+  "crops": [
+   [
+    169,
+    902,
+    352,
+    1089,
+    "lower"
+   ]
+  ]
+ }
+}

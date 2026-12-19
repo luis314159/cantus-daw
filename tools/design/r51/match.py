@@ -7,6 +7,7 @@ python match.py <code dir> <out dir> [name…]
 over either. Each camera is the photo's, judged by eye: its azimuth from the player's front
 (+ toward the player's left), its height and its framing.
 """
+import json
 import os
 import sys
 
@@ -78,6 +79,27 @@ def hands(name, who, inst, note):
     print(p)
 
 
+# the hand close, from the matched photo's camera (its azimuth and height, the same
+# distance; a narrow lens on the hand): (matched shot, hand 0 = left/upper, 1 = right/lower)
+HAND_SHOTS = {"h26": ("m26", 0), "h21": ("m21", 0), "h25": ("m25", 0), "h36": ("m36", 1)}
+
+
+def hand_shot(name):
+    base, hand = HAND_SHOTS[name]
+    who, inst, note, az, el, dist, ty, W, H = SHOTS[base]
+    s, pts = scene_for(who, inst, note)
+    lm = pts["landmarks"][hand]
+    c = lm.mean(0)
+    cam = cam_az(c, az, dist, el=el, fov=8)
+    L = stage_light("escenario", spot_c=(0, 100, 0), spot_r=110)
+    img, _ = engine.render(s, cam, 1000, 1000, L, ss=2, shadow_center=(0, 100, 10),
+                           shadow_half=110, bg=(0.02, 0.02, 0.03), ao_radius=1.0, verbose=False)
+    save(name, img)
+    sx, sy, _ = cam.project(lm, 1000, 1000)
+    json.dump({"landmarks": np.stack([sx, sy], 1).tolist(), "who": who, "hand": hand},
+              open(os.path.join(OUT, name + ".json"), "w"))
+
+
 def portrait(name, who, inst, az, dist):
     """Head and shoulders, as the Arcus scene's picture is framed."""
     s, pts = scene_for(who, inst, "G4")
@@ -98,6 +120,8 @@ def save(name, img):
 def main():
     os.makedirs(OUT, exist_ok=True)
     jobs = {k: (lambda k=k: shot(k)) for k in SHOTS}
+    for k in HAND_SHOTS:
+        jobs[k] = (lambda k=k: hand_shot(k))
     jobs["hands-alto"] = lambda: hands("hands-alto", "woman", "alto", "D4")
     jobs["hands-tenor"] = lambda: hands("hands-tenor", "man", "tenor", "D4")
     jobs["portrait-woman"] = lambda: portrait("portrait-woman", "woman", "alto", 42, 120)

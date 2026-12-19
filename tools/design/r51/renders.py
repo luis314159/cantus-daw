@@ -2,6 +2,7 @@
 
 python renders.py <out dir> [name…] [--force]
 """
+import json
 import os
 import sys
 
@@ -115,6 +116,12 @@ def hero(name, who, inst, note, room="escenario", az=30, W=1600, H=900, dist=390
                            floor=(0.0, 0.32 if room != "estudio" else 0.18, 3), dof=(dist, 0.7),
                            bg=(0.01, 0.01, 0.014), ao_radius=3.0, exposure=exposure, bloom=0.06)
     save(name, img)
+    # where the hands fall in the picture (hands.py and sheet 09 crop by them)
+    lms = {}
+    for h in (0, 1):
+        sx, sy, _ = cam.project(pts["landmarks"][h], W, H)
+        lms[h] = np.stack([sx, sy], 1).tolist()
+    json.dump(lms, open(os.path.join(OUT, name + ".hands.json"), "w"))
 
 
 def sax_alone(name, inst, az, finish="oro", W=700, H=900, pressed=("B", "A", "G"), el=0.12,
