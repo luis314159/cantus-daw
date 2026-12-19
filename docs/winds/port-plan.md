@@ -1,9 +1,10 @@
 # The saxophone in the engine: the port plan
 
-The modal saxophone (`tools/soundlab/subjects/winds-sax/modal_sax.py`, `LATEST` = v15) is a
-Python reference. The owner rated its v12 5/5 on every note he rated, and could not tell it from the
-real take in four folders of six (analysis section 8). He asked for it to be moved into the
-engine. This plan says what moves, what is computed before the note and what runs per sample,
+The modal saxophone (`tools/soundlab/subjects/winds-sax/modal_sax.py`, `LATEST` = v15 when this
+plan was written, v20 since round 4: section 8) is a Python reference. The owner rated its v12
+5/5 on every note he rated, and could not tell it from the real take in four folders of six
+(analysis section 8). He asked for it to be moved into the engine.
+This plan says what moves, what is computed before the note and what runs per sample,
 what it costs, which controls it has and how each is tested, which gates it passes, and which
 data needs a licence before it ships. No Rust has been written. This is the brief for the builder
 who writes it.
@@ -160,3 +161,30 @@ credit. The geometry of the horn is the model's own.
 4. The player's controls as streaming generators, gated statistically.
 5. The instrument in the engine, the null and block tests, the golden.
 6. The gates of section 5 and the owner's page.
+
+## 8. Round 4: what changes for Halitus (v15 to v20)
+
+The engine's Halitus is v15 with a register guard and its own breath table
+(`docs/round51/sax.md`). The owner judged it on 19 December and asked for another round of sound
+first; the reference is now v20 (analysis section 9). Each step, what moves in Rust, and its
+test:
+
+| step | what moves | where in the Python | the engine's test |
+|---|---|---|---|
+| v16 | the shimmer stage is removed (`shimmer_db` 0); jitter 0.4 → 0.2 cents; a turbulence trim per (instrument, dynamic, note): alto f and ff −6 dB from MIDI 66 up, fading linearly to 0 at 61, interpolated over the continuous dynamic as the other per-dynamic tables are | `synth`: `noise_trim_db`, after `first_db` | the noise between the partials per band (`lab.py listen`'s AIR readings) within the Python's |
+| v17 | the breath's wander: 0.5 % deep (was 2 %) and low-passed at 3 Hz; the pitch's wander low-passed at 3 Hz; the embouchure's (zeta) wander 6 % (was 2 %), **not** low-passed. The Python filters forwards and backwards (2nd-order Butterworth, `sosfiltfilt`); a streaming generator uses a causal 4th-order Butterworth at 3 Hz on the same pink and is gated statistically | `controls`: `slow()`, `fluct_lp`, `fluct_lp_on` | level and colour motion by rate (`m:grain`, `m:colour`) within 0.5 JND of the Python's, and the level spectrum within 0.5 dB a band (section 2's rule) |
+| v18 | **the reed loop's signature changes**: a `push` per sample added to the reed's forcing only (`g + push` in the reed update, not in the flow), `push = 2.0 · (1 − opening)` from the tongue's opening ramp (`tongue_open_ms` 4), so it is also re-applied at each re-tonguing; 0 at mf and below, 2.0 at f and ff (interpolate on the dynamic). And the low alto's accent: the breath that the level follows is multiplied by `1 + (10^(3/20) − 1) · e^(−t/50 ms)` from the tongue's release, for alto f/ff, full at MIDI ≤ 58, fading linearly to 0 at 61 | `loop(..., push)`, `synth`: `tongue_push`, `accent_low` | the loop against the Python at f64 within 1e-9 (section 7 step 2) with the push array fed in; G9 with the peak (`atk peak re steady`, BLUNT) on the low alto f/ff |
+| v19 | the alto's loud-class EQ curve: regenerate the FIRs from `modal_sax_eq-v19.json` with `emit_halitus.py` (only `alto.by_class.loud` changed) | `eq="v19"` | the golden moves; the matched tables within 0.05 of the Python's |
+| v20 | a slow drift on the breath the level and the colour follow: unit-rms noise low-passed at 0.15 Hz, 0.25 dB rms, **not** on gamma. The Python draws it at 100 Hz and interpolates; the engine runs a one-pole pair at the control rate | `controls`: `drift_db`, `drift_hz` | level |slope| over the steady part and the 0.5-2 Hz level power within the Python's spread over seeds |
+
+**The breath table and the guard must be tuned again.** v18's push changes where each note's
+breath window lies: without the guard, tenor B-flat 2 ff now loses its ×0.94 row (G8 window test,
+analysis 9.4) and tenor D3 f gains two cells. Re-run the 16-seed breath search with the guard on
+after v18 is in, and keep the guard's acts per note at two or fewer.
+
+**What does not move:** the bore and its modes (`first_db`, `voice_top`), the radiation FIRs
+except the alto's loud class, the release, the vibrato and «Aire» (its null test holds on v20).
+
+**Licences:** the UNSW-derived constants stay where they were (v11's `voice_top`, v15's
+`first_db`, section 6). v19's curve is derived from Iowa MIS 1997 (free use; credit by
+courtesy), which also makes Iowa no longer a held-out judge for the alto's loud colour.

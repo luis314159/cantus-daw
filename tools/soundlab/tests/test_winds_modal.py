@@ -147,7 +147,7 @@ class RoundFourNulls(unittest.TestCase):
         # to the bit with them present (and v15's own renders on disk were reproduced to the bit
         # after they were added)
         base, _ = M.render(56, "ff", 0.5, version="v15", tune=False)
-        zeros = dict(noise_trim_db={"alto": {"ff": 0.0}}, tongue_push={"ff": 0.0},
+        zeros = dict(noise_trim_db={"alto": {"ff": (0.0, 61, 66)}}, tongue_push={"ff": 0.0},
                      accent_low={"alto": (0.0, 50.0, 58, 61, ("ff",))}, tongue_open_ms=4.0,
                      fluct_lp=0.0, fluct_lp_on=("cents",), drift_db=0.0)
         orig = M.params

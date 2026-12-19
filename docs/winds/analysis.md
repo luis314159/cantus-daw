@@ -721,3 +721,232 @@ folder has:
 - v15 as «modelo»;
 - v14 as the step between them;
 - 02 with Aire at +9 dB.
+
+## 9. Round 4: the owner on the engine's renders, and v16-v20
+
+On 19 December the owner listened to the engine's Halitus (v15 ported to Rust,
+`docs/round51/sax.md`) beside the real takes, v15 and v12 (`escucha-motor\`).
+
+- **Ratings.** It sounds like a saxophone and better than v15: 4/5 on 01, 04 and 05, 5/5 on 02
+  and 03. He asked for another round of sound before anything else.
+- **The blind test.** He caught the engine on 01, 02, 04 and 07, and on 03 by a guess ("se
+  escuchan muy parecido"). He failed on 05, the tenor ("muy bueno").
+- **What gave it away.** On 01: the real one «más gravecito y dulce», ours «más aeroso, menos
+  cuerpo y más agudo y plano; sí suena real, solo es fácil distinguirlos». On 02 the same. On 07:
+  ours «más agudo y poquito aeroso». On 04: the real attack «más de golpe»; ours «no tan de golpe
+  pero sí suena natural».
+
+Every one of those readings had been inside the spread between real takes. MODELLING M48-M52
+and gate G10 say why each was missed. `lab.py listen` (`soundlab/battery.py`) now reads each
+cue, and on the engine's renders (`battery-motor.txt`) it fails what he heard: AIR on 01 and 07,
+GRAIN on 01, 02, 03 and 05, BLUNT on 04.
+
+### 9.1 The cues as measurements
+
+Each cue was read over every matched pair (model minus take, median per set and class; the
+script is `cue_sets.py` in the session's scratchpad, the readings `cues.py`'s), on v15, which
+the engine reproduces.
+
+| his word | the reading | v15, alto f/ff | v15, alto mf |
+|---|---|---|---|
+| «aeroso» | the floor between the partials re all of them, per band, 0.2-1 / 1-2 / 2-4 / 4-8 kHz | +6.1 / +4.6 / +2.8 / 0.0 dB | +7.0 / +1.8 / −0.6 / −3.0 dB |
+| «menos cuerpo, más gravecito» | body/bright, 200-800 Hz re 1-4 kHz | −1.8 dB pooled; Iowa −4.2, TinySOL +1.5, Weresax −1.2 | −1.3 dB |
+| «más agudo» | sharpness | −0.02 acum | 0.00 |
+| «plano» | the level's and the colour's motion by rate | below | below |
+| «más de golpe» | the attack's peak over the steady level, and −20 to −1 dB | peak +0.1 dB re the takes; 04: +2.1 against the pair's +4.4 | — |
+
+**Sharpness and the centroid did not carry «más agudo».** The model's sharpness was the takes'
+within 0.05 acum in every set. What the ear called bright was the hiss (M48) and the missing
+body against the anechoic take (M50).
+
+**On 02 «aeroso» was probably the tremble.** The only gate the engine failed on 02 was GRAIN
+(the level moving 0.26 dB at 2-20 Hz, the takes at most 0.07). Its breath was under its pair's
+there, and v20's is 5-7 dB under it at 1-4 kHz. A level that trembles that fast is heard as
+breath.
+
+**«Plano», by rate** (median over the alto and tenor mf/f/ff pairs; harmonic levels, 10 ms
+frames; "fast" is above ~1 Hz, "slow" under it, the trend removed):
+
+| | level fast | level slow | colour fast | colour slow |
+|---|---|---|---|---|
+| takes, alto f/ff | 0.05 dB | 0.04 | 0.26 | 0.26 |
+| takes, alto mf | 0.06 | 0.08 | 0.35 | 0.24 |
+| takes, tenor f/ff | 0.08 | 0.07 | 0.32 | 0.21 |
+| v15, alto f/ff | 0.38 | 0.15 | 0.34 | 0.13 |
+| v15, tenor f/ff | 0.38 | 0.28 | 0.23 | 0.21 |
+
+A real saxophone's level hardly moves while each partial's share of it moves all the time. The
+model did the reverse: its level moved 3-7 times the takes', and its partials moved together
+(the matched "level coherence across partials" +0.47 r over the takes'). The takes' level does
+drift slowly over the note, 0.22-1.10 dB/s (median |slope| over the steady part, per instrument
+and class), where v15's drifted 0.11-0.41.
+
+### 9.2 The steps
+
+Each answers one measured difference. Every figure is the median over the matched pairs, model
+minus take, unless marked.
+
+**v16, less breath between the partials.** Probes found what made the floor: the low band was
+mostly the cycle-to-cycle shimmer's and jitter's sidebands (shimmer and jitter halved or off:
+−1.2 to −3.3 dB there), and the turbulence moved every band alike (−3 dB of noise: about −2.5
+to −3 dB in each). So the shimmer is off and the jitter 0.4 → 0.2 cents. The turbulence trim
+follows the register, because the excess does. Per alto f/ff note, the takes' median minus v15
+at 0.2-1 / 1-2 / 2-4 kHz:
+
+| note | 56 | 61 | 66 | 68 | 73 | 78 |
+|---|---|---|---|---|---|---|
+| v15 re the takes (dB) | −2 / +1 / +3 | −1 / −9 / +3 | +6 / +9 / +1 | +9 / +6 / +9 | +18 / +16 / +23 | +7 / +1 / −3 |
+| v20 re the takes (dB) | −5 / −2 / +3 | −4 / −10 / +3 | −1 / +2 / −6 | +2 / −1 / +3 | +12 / +9 / +18 | −7 / −5 / −9 |
+
+The pooled reading had averaged a dry low register with a breathy upper one. A first v16 cut
+every note by 3 dB: 68 ff (01's note) stayed 2-6 dB breathy and 56 ff (04's) went 4-8 dB under
+every take, 6.8 JND drier on the battery. v16 cuts the alto's turbulence 6 dB at f/ff from MIDI
+66 up, fading to none at 61. Pooled alto f/ff, the four bands: +6.1 / +4.6 / +2.8 / 0.0 →
+−2.4 / −0.3 / +2.3 / −4.5 dB (Iowa −1.8 / −2.2 / +0.6 / −5.3). Alto mf 0.2-1 kHz: +7.0 → +3.5
+(shimmer and jitter only). Tenor f/ff 0.2-1 kHz: 0.0 → −2.0. Alto MIDI 73 is breathy at every
+dynamic, 4-20 dB over its takes, and it is not the turbulence: −3 dB moved it 1-2 dB.
+
+**v17, the level steady and the colour alive.** The breath's wander, which the level follows,
+now stops at 3 Hz (filtered; a pink with a lower top moved all its power under 3 Hz and lost
+two notes to another register, M49) and is a quarter as deep, 2 % → 0.5 %. The embouchure's
+wander, which moves the colour, runs to 20 Hz as before at 6 % (was 2 %). A first v17 filtered
+all three wanders and halved the breath's: it left the colour still (0.11-0.20 dB fast) and the
+held-out sets' per-partial flutter read it. Measured, v16 → v20:
+
+| | level fast | level slow | colour fast | colour slow |
+|---|---|---|---|---|
+| alto f/ff (takes 0.05 / 0.04 / 0.26 / 0.26) | 0.41 → 0.11 | 0.15 → 0.07 | 0.28 → 0.36 | 0.13 → 0.23 |
+| alto mf (0.06 / 0.08 / 0.35 / 0.24) | 0.45 → 0.13 | 0.17 → 0.06 | 0.40 → 0.35 | 0.19 → 0.20 |
+| tenor f/ff (0.08 / 0.07 / 0.32 / 0.21) | 0.38 → 0.13 | 0.28 → 0.09 | 0.23 → 0.23 | 0.20 → 0.15 |
+| tenor mf (0.09 / 0.10 / 0.42 / 0.26) | 0.28 → 0.17 | 0.22 → 0.08 | 0.28 → 0.32 | 0.09 → 0.13 |
+
+The level is still 1.5-2 times the takes' above 1 Hz, and the tenor's colour still moves less
+than theirs.
+
+**v18, the tongue and the accent.** At f/ff the tongue now holds the reed shut while the
+pressure builds, then lets go: a force on the reed's own forcing term (not in Bernoulli),
+`tongue_push` 2.0 at f and ff, falling with the tongue's opening ramp (MODELLING M52). And the
+low alto notes get the accent every alto set's f/ff takes have (`atk_law.py`: peak 3-5 dB over
+the steady level at MIDI 49-58, 1-2 dB above): +3 dB on the breath the level follows, 50 ms,
+full to MIDI 58 and gone by 61. +2 dB gave A-flat 3 ff 2.3-3.5 dB on 3 seeds, under the takes'
+median of 3.4; +3 gave 3.4-3.8; +3 over 80 ms overshot, 4.6-5.0. Per note (−20 to −1 dB in ms /
+peak re steady in dB):
+
+| note | v15 | v19 | takes |
+|---|---|---|---|
+| alto 56 ff (04) | 35.0 / 2.24 | 23.5 / 3.45 | 15.5 / 4.39 (Iowa), 34.5 / 3.43, 19.5 / 3.19 |
+| alto 61 ff | 72.5 / 1.83 | 36.0 / 2.09 | 14.5-25.0 / 0.95-1.82 |
+| tenor 46 ff | 68.5 / 3.93 | 28.0 / 4.95 | 9.0-35.5 / −0.24-6.89 |
+| tenor 50 f (05's note) | 61.5 / 3.33 | 34.0 / 3.64 | 54.5 / 1.15 |
+
+The push applies at f/ff only: at pp it made alto C-sharp 4 faster too (36 → 22 ms), which the
+pp takes do not ask for. On tenor D3 f the breath search no longer has to lower the breath to
+hold the octave.
+
+**v19, the anechoic take's body.** The ear judges the pair (M50): 01, 04 and 07 are Iowa's
+anechoic alto. The alto's loud class is moved by the six Iowa f/ff pairs alone
+(`calibrate-ex --per-class` on v18, `WINDS_CAL_SETS=iowa-alto-1997`): +1.7 to +2.2 dB at 224-449
+Hz, −0.4 to −1.1 dB at 1.4-4.5 kHz, the bands under the lowest matched fundamental (208 Hz) held
+at 224's. `modal_sax_eq-v19.json` is v14's file with that one curve changed and says how it was
+made. Body/bright, alto f/ff, v18 → v19: Iowa −4.5 → −2.3 dB, pooled −2.3 → −0.2, TinySOL +1.3 →
++3.1, Weresax −1.8 → +0.4. The cost is TinySOL's loud takes, which now read 3 dB less bright than the
+model; the ear has to choose, and it chose the anechoic take in 01, 04 and 07.
+
+**Iowa is no longer held out for the alto's loud class.** It was the held-out judge for every
+version up to v18. The held-out table below still includes it, so its v19 and v20 columns are
+partly in-sample for alto f/ff colour; Good-sounds' alto and tenor (mf) remain fully held out.
+
+**v20, the slow shape of the held note.** A drift under 0.15 Hz, 0.25 dB rms, on the breath the
+level and the colour follow, not on the loop's gamma: the loop's arrays are v19's to the bit,
+so the octave is untouched. |slope| over the steady part, v19 → v20 (takes): alto f/ff 0.24 →
+0.18 (0.22), alto mf 0.13 → 0.31 (0.49), tenor f/ff 0.08 → 0.57 (0.27), tenor mf 0.07 → 0.35
+(1.10). 0.35 dB rms gave 0.66 dB/s; 0.5 dB at 0.3 Hz put the 0.5-2 Hz power over every set's.
+**Its cost:** a drift moves the steady level against the attack, so each note's attack peak
+re steady moves with its seed, by up to ±1.5 dB on the matched renders (alto 56 ff 3.45 →
+4.61, alto 78 ff 1.20 → −0.38). The takes scatter as much (−0.51 to 4.39 at f/ff). If the
+owner hears the drift as a swell, v20 is the step to drop.
+
+### 9.3 The tables
+
+| version | the one difference it answers | all sets | held out |
+|---|---|---|---|
+| v15 | (round 3) | 0.93 / 0 | 0.81 / 0 |
+| v16 | the breath between the partials | 0.91 / 0 | 0.76 / 0 |
+| v17 | the level steady, the colour alive | 0.92 / 0 | 0.86 / 0 |
+| v18 | the tongue and the low notes' accent | 0.92 / 0 | 0.86 / 0 |
+| v19 | the anechoic take's body (alto f/ff) | 0.92 / 0 | 0.85 / 0 |
+| **v20** | the note's slow shape | **0.90 / 0** | **0.84 / 0** |
+
+(median ratio / features over 1.5; `steps.txt`, `steps-heldout.txt`.) Four readings moved by
+more than 1.5 times against the step; each ends under 1.3, inside the spread between real
+takes:
+
+- **Colour law within the note, all sets: 0.81 (v16) → 1.29 (v20).** It is the top's motion
+  over the level's within the note. v17 cut the level's motion to the takes' depth and gave
+  the colour its own, so the slope is now the embouchure's (signed +1.35 dB/dB).
+- **Held out, level wander power 0.5-2 Hz: 0.52 → 0.95.** The held-out takes carry the player's
+  slow shape (not detrended here); v17 removed the model's fast stand-in for it (−3.7 → −12.0 dB)
+  and v20 gave part of it back (−10.1).
+- **Held out, level flutter 8-20 Hz: 0.48 → 0.90, and pitch flutter 8-20 Hz: 0.63 → 1.18.** The
+  shimmer stage is gone (v16) and the breath's wander stops at 3 Hz (v17): each partial now
+  flutters a little less than Iowa's and Good-sounds' players' (signed −0.30 dB, −0.07 cents),
+  where the model's total level had fluttered 3-8 times the takes' on the reading that caught
+  «plano».
+
+The vibrato (`vibrato.txt`) keeps its rate and depth (4.86 Hz, 9.8 cents) and its colour
+(h2-8 AM 3.10 dB, Iowa 3.08); its h1 AM fell from 0.16 to 0.07 dB (Iowa 0.20) with the breath's
+wander.
+
+### 9.4 G8 and the notes
+
+- **Every matched render sounds its note** except tenor 70 pp (v15-v20) and, from v17 on, no
+  longer alto 73 pp (`deep.py audit`). The vibrato renders lose alto 78 ff as v15's did.
+- **The breath window, no guard** (`g8_window.py`: scales ×1.00 / 0.97 / 0.94 / 0.91 of each
+  note's tuned breath × seeds 11 / 22 / 33 / 44, 3 s, eight hard notes; cells that hold of
+  128): v15 85, v16 85, v17 86, v18 83, v19 83 (v20's loop is v19's). Against v17, v18's push
+  costs tenor B-flat 2 ff its ×0.94 row (4 cells) and tenor D3 ff one, and gives tenor D3 f
+  two. Alto MIDI 73 mf holds at none of these scales in any version: it needs ×1.06.
+- **05 (tenor D3 f), the note he could not tell:** −20 to −1 dB 61.5 → 41.5 ms (the take 54.5),
+  peak 3.33 → 2.58 dB (the take 1.15). The tenor f/ff's breath is 0.8-1.2 dB lower in every band
+  under 4 kHz and its body unchanged (−0.75 → −0.79 dB). The battery on its listening clip is
+  in 9.5.
+
+### 9.5 The artificial listener on the listening clips
+
+`lab.py listen` on the five plain folders (07's vibrato is left out), the engine's clips
+against v20's, each against every take of its note and class:
+
+| folder | the engine (Halitus) | v20 |
+|---|---|---|
+| 01 alto A-flat 4 ff | AIR at 0.2-1, 1-2 and 2-4 kHz; GRAIN 0.22 dB (takes ≤ 0.08) | passes; air 0.9 / 1.5 / 3.4 JND, grain 0.11 dB |
+| 02 alto C-sharp 4 mf | GRAIN 0.26 dB (≤ 0.07) | passes; 5-7 dB less breath than its pair at 1-4 kHz |
+| 03 alto C-sharp 4 pp | AIR at 0.2-1 kHz; GRAIN 0.30 dB (≤ 0.10) | AIR at 0.2-1 kHz (−48.2 dB, the takes at most −52.1) |
+| 04 alto A-flat 3 ff | BLUNT: peak +2.1 dB (pair +4.4, median +3.4) | passes; peak +4.7, −20 to −1 dB in 18.5 ms (takes 19.5) |
+| 05 tenor D3 f | ATTACK 136 ms (the take 74); AIR 2-4 kHz; GRAIN 0.26 dB (0.05) | AIR 2-4 kHz (−42.0 dB, the take −45.4); rise 54 ms |
+
+Eleven failures become two, both in what 9.6 lists. On 05 the attack's peak is now +4.9 dB
+against the take's +1.2 (2.5 JND, one take, no null); the engine's was +3.0.
+
+### 9.6 What is left
+
+- **Alto MIDI 73 is breathy at every dynamic**, 4-20 dB over its takes, and not from the
+  turbulence. Its floor is the loop's own; that note also fails G8's window at mf. It is the
+  next thing to find. (MIDI 73 sounds C-sharp 5; sections 7 and 8, the port plan and the
+  ladder test call it E5.)
+- **The alto's mf breath against TinySOL:** pooled +10 dB at 0.2-1 kHz against TinySOL's mf
+  takes, −0.6 against Good-sounds'; most of it is MIDI 73 and A-flat 4, and on 02's own note (C-sharp
+  4 mf) the model equals TinySOL's take there (−45 dB both). v16 left the mf alone.
+- **Drier than the takes now:** alto 78 ff, 5-9 dB under its takes with the trim (from +7 / +1
+  / −3), and 04's clip, 4-7 dB under its takes at 0.2-2 kHz with no trim at all: the shimmer and
+  jitter were most of its floor, and the engine's was already 2-4 dB under. Nothing gates a
+  model drier than the takes yet.
+- **The alto pp's breath:** +9 dB at 0.2-1 kHz over every pp take, and body +6.5 dB.
+- **The tenor f/ff's breath at 1-4 kHz:** +2.2 to +2.6 dB; 05 is a tenor and he could not tell
+  it.
+- **The level's motion above 1 Hz** is still 1.5-2 times the takes', the tenor's colour still
+  moves less than theirs, and the vibrato's h1 AM is a third of Iowa's.
+- **Tenor 70 pp** sounds no note, as before.
+
+**Measured only.** Nothing here is judged by ear until the owner listens to `escucha4\`: the
+real take, the engine as it is («Motor actual (Halitus)»), v20 as «modelo», v16-v19 as the steps,
+and 02 with Aire at +9 dB.

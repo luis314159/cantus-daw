@@ -88,9 +88,9 @@ STEP_DESC = {
            "soplar más suave para no saltar a la octava, y el ataque grave sale más rápido "
            "(La♭3 ff: de 156 a 74 ms).",
     "v16": "+ menos soplo entre los armónicos («aeroso»): el temblor rápido de nivel y de "
-           "afinación que se oía como ruido, quitado, y el soplo del alto 3 dB más bajo en f y ff. "
-           "Medido contra las grabaciones: el ruido entre armónicos del alto fuerte bajó de +6 dB "
-           "a ±0.7 dB de lo real entre 0.2 y 4 kHz.",
+           "afinación que se oía como ruido, quitado, y el soplo del alto fuerte 6 dB más bajo "
+           "desde Fa♯4 hacia arriba (en las notas graves ya estaba como en las grabaciones). En "
+           "La♭4 (01) el ruido entre armónicos pasó de 6-9 dB de más a 1-3 dB.",
     "v17": "+ la nota sostenida como la de un músico («plano»): en las grabaciones el volumen casi "
            "no se mueve y el color (el peso de cada armónico) se mueve todo el tiempo; el modelo "
            "lo hacía al revés. Ahora el soplo varía lento y poco, y el labio sobre la caña mueve "
@@ -224,7 +224,10 @@ def write_data(out, made, model, steps, previous, extra_steps=()):
                             dur=max(c["s"] for c in m["clips"].values()), held=m["held_s"],
                             clips={k: {"file": c["file"]} for k, c in m["clips"].items()}))
     data = {
-        "title": "Escucha de vientos", "subtitle": "Saxofón real · STK · modelo anterior · modelo",
+        "title": "Escucha de vientos",
+        "subtitle": " · ".join(lab for key, lab in (("real", "Saxofón real"), ("stk", "STK"), ("motor", "motor actual"),
+                                                    ("anterior", "modelo anterior"), ("modelo", "modelo nuevo"))
+                               if any(key in m["clips"] for m in made)),
         "storage_key": f"winds-escucha-{latest}", "reference": "real",
         "columns": [c for c in [{"key": "real", "label": "Real", "kbd": "R"},
                                 {"key": "stk", "label": "STK (referencia vieja)", "kbd": "S"},

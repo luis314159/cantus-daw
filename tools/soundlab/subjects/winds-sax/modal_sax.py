@@ -510,19 +510,25 @@ VERSIONS = {
     # 4-8 kHz band, had called it fine). The low band is mostly the cycle-to-cycle shimmer's and
     # jitter's sidebands (probes: shimmer and jitter halved/off -1.2 to -3.3 dB there, the noise
     # -3 dB moves every band by ~-2.5 to -3): shimmer off, jitter 0.4 -> 0.2 cents, and the
-    # alto's turbulence -3 dB at f/ff
-    "v16": dict(shimmer_db=0.0, jitter_cents=0.2, noise_trim_db={"alto": {"f": -3.0, "ff": -3.0}}),
+    # alto's turbulence -6 dB at f/ff from MIDI 66 up, none at 61 and under. The excess grows
+    # with the note: per alto f/ff note (the takes' median minus v15, 0.2-1 / 1-2 / 2-4 kHz)
+    # 56 asks +1/0/-3 dB, 61 +1/+8/-3, 66 -6/-7/-1, 68 -8/-6/-9, 78 -7/-1/+3. A flat -3 dB (the
+    # first v16) left 68 ff 2-6 dB breathy and put 56 ff 4-8 dB under every take (the battery's
+    # 04: 6.8 JND drier). Alto MIDI 73 reads 4-20 dB over its takes at every dynamic and is not
+    # the turbulence: -3 dB moved it 1-2 dB
+    "v16": dict(shimmer_db=0.0, jitter_cents=0.2,
+                noise_trim_db={"alto": {"f": (-6.0, 61, 66), "ff": (-6.0, 61, 66)}}),
     # v17: the player's motion as the takes have it: the level steady, the colour alive. Read by
     # rate over every alto and tenor mf/f/ff pair (harmonic levels, 10 ms frames; ~1-3 Hz "fast",
     # under 1 Hz "slow"): the takes' total level moves 0.05-0.09 dB fast and 0.04-0.10 slow,
     # while each partial re the total (the colour, h2-8) moves 0.26-0.42 dB fast and 0.21-0.26
     # slow. v16's colour moved about as theirs fast (0.23-0.40) and less slow (0.09-0.19), but
-    # its level 4-7x theirs, its partials moving together (level coherence across partials
+    # its level 3-7x theirs, its partials moving together (level coherence across partials
     # +0.47 r over the takes'). The breath's wander drives the level (the level follows it), the
-    # embouchure's the colour. So: the breath's wander stops at 3 Hz (filtered, not a pink with a lower top:
-    # a unit-rms pink to 3 Hz moved 1.4x the old slow part under 3 Hz and lost alto F#5 ff and
-    # tenor B-flat 4 mf to another register) and is a quarter as deep, 2 % -> 0.5 %; the
-    # embouchure's runs to 20 Hz as before, 2 % -> 6 %. Probes (6 notes, 2 seeds): level
+    # embouchure's the colour. So the breath's wander stops at 3 Hz (filtered, not a pink with a
+    # lower top: a unit-rms pink to 3 Hz moved 1.4x the old slow part under 3 Hz and lost alto
+    # F#5 ff and tenor B-flat 4 mf to another register) and is a quarter as deep, 2 % -> 0.5 %;
+    # the embouchure's runs to 20 Hz as before, 2 % -> 6 %. Probes (6 notes, 2 seeds): level
     # 0.093 / 0.056 dB, colour 0.28 / 0.11 dB, centroid fast 0.021 harmonics (takes 0.016-0.031).
     # (A first v17 that filtered all three wanders and halved the breath's left the colour
     # still, 0.11-0.20 fast, and the held-out sets' per-partial flutter read it: 8-20 Hz
@@ -793,6 +799,8 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         C = C.copy()
         C[v.i_note] *= 10 ** (p["first_db"] / 20)
     trim = (p["noise_trim_db"] or {}).get(inst, {}).get(dyn, 0.0)
+    if isinstance(trim, (tuple, list)):   # (dB, from, to): none at MIDI <= from, all from `to` up
+        trim = trim[0] * float(np.clip((midi - trim[1]) / (trim[2] - trim[1]), 0.0, 1.0))
     if trim:                      # v16: the breath noise per instrument and dynamic (dB)
         noise = noise * 10 ** (trim / 20)
     push = None

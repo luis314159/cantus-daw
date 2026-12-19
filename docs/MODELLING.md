@@ -424,11 +424,11 @@ then take a 1-5 rating and a comment per version, with the instant marked. The f
 blind answer is the most useful datum of a round. It named the attack on alto A-flat 3 and the
 "octave" of the pp, and both became measurements (M41, M42).
 
-The saxophone's third round (`docs/winds/analysis.md` section 9) began with the engine's renders.
+The saxophone's fourth round (`docs/winds/analysis.md` section 9) began with the engine's renders.
 The owner caught the model on four alto folders of six and said the same thing each time: the
 real one is «más gravecito y dulce», ours «más aeroso, menos cuerpo, más agudo y plano»; and on
 the low A-flat, the real attack is «más de golpe». Every one of those readings had been inside
-the spread between real takes. Four rules came out of finding why.
+the spread between real takes. Five rules came out of finding why.
 
 **M48. A pooled reading is ruled by one band; read the breath band by band.** The noise between
 the partials was read pooled over 0.2-8 kHz, and the pooled figure is set by 4-8 kHz, where the
@@ -437,7 +437,10 @@ was airier in **every** alto set: +6.1 / +4.6 / +2.8 / 0.0 dB at 0.2-1 / 1-2 / 2
 f/ff, +7.0 dB at 0.2-1 kHz at mf. Read the floor re **all** the partials, not the band's own. A
 darker tone with the same breath is not breathier (the synthetic test that caught the first
 version of the gate). And find what makes the floor before cutting the noise: here the low
-band was mostly the cycle-to-cycle shimmer's and jitter's sidebands, not the turbulence.
+band was mostly the cycle-to-cycle shimmer's and jitter's sidebands, not the turbulence. Then
+read it note by note: pooled over the range it was +6 dB, but A-flat 3 and C-sharp 4 were at
+their takes and A-flat 4 9 dB over. A flat cut left 01's note breathy and made 04's 4-8 dB
+drier than every take; the cut that matched follows the register.
 
 **M49. Read the motion by rate: a model can be too grainy and too still at once.** The level's
 motion at 2-20 Hz was 0.2-0.4 dB in the model against 0.04-0.10 in every set. The pink wander
@@ -445,7 +448,17 @@ ran to 20 Hz. Meanwhile the colour's and the pitch's slow wander, at 0.3-2 Hz, w
 Iowa's player's. One "fluctuation" reading would have averaged the two faults away. When a noise
 generator is unit-rms whatever its band, lowering its top moves all its power into the slow
 band: the first try put 1.4 times the old slow wander under 3 Hz and lost two notes to another
-register (M38). Filter the part you want gone; do not reshape the whole.
+register (M38). Filter the part you want gone; do not reshape the whole. Then read the depth
+at each rate against the takes: with the grain gone the model's level still moved 0.28 dB at
+~1-3 Hz and 0.15-0.26 dB under 1 Hz, against the takes' 0.05-0.09 and 0.04-0.10. The level
+follows the breath's wander, so it was the breath's wander that was cut, to a quarter; turning
+the level's follow off made it move more, because the oscillation's own answer runs the other
+way. **And read what moves, not only how much: the level, or each partial re the level.** A
+real saxophone's level hardly moves while its colour (each partial's share) moves 0.26-0.42 dB
+above 1 Hz. The model had it the other way round, its partials moving together. Filtering every
+wander at once left the level right and the colour still (0.11-0.20 dB); the held-out sets'
+per-partial flutter caught it. The colour is the embouchure's wander (zeta), which was left to
+run to 20 Hz at three times its depth.
 
 **M50. The ear judges the pair: rank against the take he hears, as well as the median.** In a
 blind A/B the listener compares the model with one take. Iowa's anechoic alto ff has 3-5 dB more
@@ -469,14 +482,15 @@ octave (analysis 8.1). A force on the reed itself, released at the tongue's rele
 C-sharp 4 ff from 52-75 ms to 29-37 ms to reach -1 dB (3 seeds), tenor B-flat 2 ff from 45-62 to
 28. Tenor D3 f went from 48-132 to 34, and its breath search no longer had to lower the breath
 to hold the octave (2 seeds of 3 had needed it).
-Only then add a stand-in for what the loop cannot make: the low notes' +2 dB accent on the level.
+Only then add a stand-in for what the loop cannot make: the low notes' +3 dB accent on the level
+(A-flat 3 ff: peak 2.2 to 3.1-3.8 dB over its steady level, the takes 3.2-4.4).
 
 The glossary (M46) grows:
 
 | he says | it measures as |
 |---|---|
-| «aeroso» | the floor between the partials re all of them, **per band**, 0.2-1 kHz first (M48) |
-| «plano» | the level's grain at 2-20 Hz too high and the colour's slow wander at 0.3-2 Hz too low (M49) |
+| «aeroso» | the floor between the partials re all of them, **per band** and **per note**, 0.2-1 kHz first (M48); and the level's grain at 2-20 Hz, heard as breath (on 02 it was the only gate the engine failed) |
+| «plano» | the level moving and the colour still, where a real horn is the reverse: the level's grain at 2-20 Hz and its depth at every rate, and each partial's motion re the level, against the takes (M49); and the note's slow shape, 0.2-1.1 dB/s over the held note |
 | «más gravecito y dulce» (of the real take beside the model) | body/bright (200-800 Hz over 1-4 kHz) against **the pair's take** (M50), and the hiss of M48, which the ear hears as brightness |
 | «más de golpe» | the attack's peak over the steady level and its -20 to -1 dB time (M51) |
 
