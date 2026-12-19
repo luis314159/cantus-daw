@@ -136,7 +136,22 @@ pub struct Player {
     wz: (f64, f64),
     overshoot: f64,
     overshoot_k: f64,
+    /// The breath accent (`ACCENT_*`): how far above the held breath the attack is blown
+    /// (0: none, and the multiply skipped), and its hold and settle (s).
+    accent: f64,
+    pub accent_hold: f64,
+    pub accent_settle: f64,
 }
+
+/// The breath accent. Where the table holds a note's octave only at a lower breath than the
+/// reference's (low loud notes: the engine cannot re-render a note that slid, as the
+/// reference's search does), the attack is still blown at the reference's breath, so the
+/// note speaks as fast as the reference's, and the breath settles to the table's after it —
+/// a player's push at the tongue's release. Held for `ACCENT_HOLD_S`, then a raised cosine
+/// over `ACCENT_SETTLE_S`; past it, and on every note whose breath is the reference's or
+/// more, the breath is untouched to the bit.
+pub const ACCENT_HOLD_S: f64 = 0.06;
+pub const ACCENT_SETTLE_S: f64 = 0.15;
 
 impl Player {
     pub fn new() -> Player {
@@ -163,6 +178,9 @@ impl Player {
             wz: (0.0, 0.0),
             overshoot: 1.0,
             overshoot_k: math::exp(-1.0 / (0.04 * SR_LOOP)),
+            accent: 0.0,
+            accent_hold: ACCENT_HOLD_S,
+            accent_settle: ACCENT_SETTLE_S,
         }
     }
 
@@ -174,6 +192,7 @@ impl Player {
         self.cut = None;
         self.g0 = gamma;
         self.g_target = gamma;
+        self.accent = 0.0;
         let base = data::NOISE.max(data::SEED_NOISE);
         self.noise_gain = if aire_db != 0.0 {
             base * math::powf(10.0, aire_db / 20.0)
@@ -225,6 +244,21 @@ impl Player {
 
     pub fn released(&self) -> bool {
         self.off.is_some() || self.cut.is_some()
+    }
+
+    /// The attack blown at `reference` (the dynamic's own mouth pressure) when the note's is
+    /// lower; nothing when it is not. Call after [`Player::start`].
+    pub fn accent_to(&mut self, reference: f64) {
+        self.accent = if self.g0 > 0.0 && reference > self.g0 {
+            reference / self.g0 - 1.0
+        } else {
+            0.0
+        };
+    }
+
+    /// The accent as a share of the held breath, either way (the tools' trials).
+    pub fn set_accent(&mut self, share: f64) {
+        self.accent = share;
     }
 
     /// Move the held mouth pressure (a controller moved the dynamic).
@@ -310,7 +344,11 @@ impl Player {
             }
             None => 1.0,
         };
-        let g = self.g0 * env * stop * (1.0 + wg);
+        let mut g = self.g0 * env * stop * (1.0 + wg);
+        if self.accent != 0.0 && s < self.accent_hold + self.accent_settle {
+            let u = ((s - self.accent_hold) / self.accent_settle).max(0.0);
+            g *= 1.0 + self.accent * 0.5 * (1.0 + math::cos(std::f64::consts::PI * u));
+        }
         let zeta = data::ZETA * (1.0 + wz);
         let noise = self.noise_gain * self.flow.next();
         let mut tongue =

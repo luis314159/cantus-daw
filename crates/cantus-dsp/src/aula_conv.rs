@@ -283,6 +283,62 @@ impl Convolver {
         }
     }
 
+    /// Convolve one signal in place, as the left side of [`Convolver::process`] with a
+    /// silent right (Calamus's radiation, ADR 0193: one source through a response of its
+    /// own). The right side's head is not computed and its output is dropped, and the left
+    /// head's 64 products are summed in eight lanes rather than in one chain: the same
+    /// convolution, its head rounded in another order (f32), so not `process`'s bits. Still
+    /// on the stream's grid, so any split of the blocks gives the same bits. Drive a
+    /// convolver one way or the other between resets, not both.
+    pub fn process_mono(&mut self, x: &mut [f32]) {
+        let n = x.len();
+        match (0..n).rev().find(|&i| x[i] != 0.0) {
+            Some(i) => self.quiet = (n - 1 - i) as u64,
+            None => self.quiet = self.quiet.saturating_add(n as u64),
+        }
+        let mut i = 0;
+        while i < n {
+            if self.t.is_multiple_of(B as u64) {
+                self.boundary();
+            }
+            let run = (n - i).min(B - (self.t % B as u64) as usize);
+            self.samples_mono(&mut x[i..i + run]);
+            i += run;
+        }
+    }
+
+    fn samples_mono(&mut self, x: &mut [f32]) {
+        let kern: &Kernel = match (&self.next, self.head_next) {
+            (Some(k), true) => k,
+            _ => &self.active,
+        };
+        let st = &mut *self.state;
+        // the left head in every format when the right is silent (a true-stereo kernel's
+        // right-to-left path meets only zeros)
+        let taps = &kern.head[..B];
+        for v in x.iter_mut() {
+            let p = (self.t as usize) & st.mask;
+            st.in_l[p] = *v;
+            st.in_r[p] = 0.0;
+            let h = (self.t % B as u64) as usize;
+            st.hist[0][h] = *v;
+            st.hist[0][h + B] = *v;
+            let w = &st.hist[0][h + 1..h + 1 + B];
+            let mut acc = [0.0f32; 8];
+            for (t8, w8) in taps.chunks_exact(8).zip(w.chunks_exact(8)) {
+                for (a, (t, x)) in acc.iter_mut().zip(t8.iter().zip(w8)) {
+                    *a += t * x;
+                }
+            }
+            let y =
+                ((acc[0] + acc[1]) + (acc[2] + acc[3])) + ((acc[4] + acc[5]) + (acc[6] + acc[7]));
+            let ol = std::mem::take(&mut st.out_l[p]);
+            st.out_r[p] = 0.0;
+            *v = (y + ol) + 0.0;
+            self.t += 1;
+        }
+    }
+
     fn samples(&mut self, l: &mut [f32], r: &mut [f32]) {
         let kern: &Kernel = match (&self.next, self.head_next) {
             (Some(k), true) => k,

@@ -35,6 +35,11 @@ pub struct Reed {
     p2: [f64; MAX_MODES],
     /// Each mode's past (a1·p1 + a2·p2), kept from the sample's first pass for its second.
     past: [f64; MAX_MODES],
+    /// The next sample's pasts already summed (four lanes), made by this sample's second pass
+    /// while its values are at hand: the same products in the same order, so the same bits.
+    /// False after anything that moves the coefficients or the states (load, detune, clear).
+    ahead: bool,
+    ahead_lane: [f64; 4],
     u1: f64,
     u2: f64,
     x1: f64,
@@ -68,6 +73,8 @@ impl Reed {
             p1: [0.0; MAX_MODES],
             p2: [0.0; MAX_MODES],
             past: [0.0; MAX_MODES],
+            ahead: false,
+            ahead_lane: [0.0; 4],
             u1: 0.0,
             u2: 0.0,
             x1: 0.0,
@@ -103,6 +110,7 @@ impl Reed {
     pub fn clear(&mut self) {
         self.p1 = [0.0; MAX_MODES];
         self.p2 = [0.0; MAX_MODES];
+        self.ahead = false;
         self.u1 = 0.0;
         self.u2 = 0.0;
         self.x1 = 0.0;
@@ -134,6 +142,7 @@ impl Reed {
         }
         self.v = sb0 + self.d;
         self.sb2 = sb2;
+        self.ahead = false;
     }
 
     /// One loop sample: the mouth pressure `g`, the embouchure `zeta`, the relative flow noise
@@ -150,8 +159,8 @@ impl Reed {
         // In fours (MAX_MODES is a multiple of 4; the modes past `n` are silent), four sums
         // side by side: the loop is a chain of additions, and one sum waits on each.
         let n4 = (self.n + 3) & !3;
-        let mut lane = [0.0f64; 4];
-        {
+        if !self.ahead {
+            let mut lane = [0.0f64; 4];
             let (a1, a2) = (&self.a1[..n4], &self.a2[..n4]);
             let (p1, p2) = (&self.p1[..n4], &self.p2[..n4]);
             let past = &mut self.past[..n4];
@@ -163,7 +172,9 @@ impl Reed {
                     *acc += v;
                 }
             }
+            self.ahead_lane = lane;
         }
+        let lane = self.ahead_lane;
         let w_past = self.sb2 * self.u2 - ((lane[0] + lane[1]) + (lane[2] + lane[3]));
         let y = 1.0 + x;
         let a = zeta * (if y > 0.0 { y } else { 0.0 }) * tongue * (1.0 + noise);
@@ -180,20 +191,28 @@ impl Reed {
         };
         let du = u - self.u2;
         let mut lane = [0.0f64; 4];
+        let mut next = [0.0f64; 4];
         {
-            let b0 = &self.b0[..n4];
-            let past = &self.past[..n4];
+            let (a1, a2, b0) = (&self.a1[..n4], &self.a2[..n4], &self.b0[..n4]);
+            let past = &mut self.past[..n4];
             let (p1, p2) = (&mut self.p1[..n4], &mut self.p2[..n4]);
             for k in (0..n4).step_by(4) {
-                for (l, acc) in lane.iter_mut().enumerate() {
+                for (l, (acc, nx)) in lane.iter_mut().zip(next.iter_mut()).enumerate() {
                     let j = k + l;
                     let pn = b0[j] * du - past[j];
-                    p2[j] = p1[j];
+                    let old = p1[j];
+                    p2[j] = old;
                     p1[j] = pn;
                     *acc += pn;
+                    // the next sample's first pass, done here
+                    let v = a1[j] * pn + a2[j] * old;
+                    past[j] = v;
+                    *nx += v;
                 }
             }
         }
+        self.ahead_lane = next;
+        self.ahead = true;
         let p = (lane[0] + lane[1]) + (lane[2] + lane[3]);
         let p = p + self.d * u;
         self.u2 = self.u1;
@@ -239,9 +258,14 @@ impl Decimator {
         // the newest sample (b) is x[2k + 1]; the filter's centre lands on x[2k - 20], so
         // y = sum h[i] x[2k - i] with x[2k] = a
         let newest_even = (self.at + 64 - 2) & 63;
-        let mut s = 0.0;
-        for (i, h) in data::DECIM.iter().enumerate() {
-            s += h * self.ring[(newest_even + 64 - i) & 63];
+        let x = |i: usize| self.ring[(newest_even + 64 - i) & 63];
+        // A half-band: the taps at even distances from the centre are zero (the table holds
+        // them as rounding, 1e-17 and under), and the rest symmetric, so each pair of inputs
+        // shares one product: 10 and the centre instead of 41.
+        const C: usize = (data::DECIM.len() - 1) / 2;
+        let mut s = data::DECIM[C] * x(C);
+        for i in (1..C).step_by(2) {
+            s += data::DECIM[i] * (x(i) + x(2 * C - i));
         }
         s
     }

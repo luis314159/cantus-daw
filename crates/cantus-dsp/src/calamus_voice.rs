@@ -89,8 +89,10 @@ impl Ladder {
         self.ds = ds;
         for k in 0..self.n {
             let g = self.gain(k, ds);
-            let a = math::powf(10.0, g / 40.0);
-            let sa = math::powf(10.0, g / 80.0); // sqrt(A)
+            // sqrt(A) = 10^(g/80) as one exp2, and A its square (the shelves are retuned on
+            // every tick the tilt moves: two powf a shelf were a tenth of the voice)
+            let sa = math::exp2(g * (std::f64::consts::LOG2_10 / 80.0));
+            let a = sa * sa;
             let (cs, sn) = (self.cs[k], self.sn[k]);
             let alpha = sn / 2.0 * std::f64::consts::SQRT_2;
             let t = 2.0 * sa * alpha;
@@ -152,6 +154,18 @@ pub fn by_dynamic(note: &NoteTable, d: f64) -> (f64, f64, f64, f64) {
     )
 }
 
+/// The reference's mouth pressure at a dynamic (the table's breath scale left out).
+pub fn reference_gamma(d: f64) -> f64 {
+    let d = d.clamp(0.0, 4.0);
+    let i = (d.floor() as usize).min(3);
+    let a = d - i as f64;
+    if a == 0.0 {
+        data::GAMMA[i]
+    } else {
+        data::GAMMA[i] + (data::GAMMA[i + 1] - data::GAMMA[i]) * a
+    }
+}
+
 /// One voice.
 #[derive(Clone, Debug)]
 pub struct Voice {
@@ -182,7 +196,6 @@ pub struct Voice {
     prev: Tick,
     cur: Tick,
     pm: [f32; OUT_TICK],
-    zero: [f32; OUT_TICK],
     w_scaled: [f64; MAX_MODES],
     /// The register guard (`calamus_guard.rs`).
     pub guard: Guard,
@@ -217,7 +230,6 @@ impl Voice {
             prev: Tick::default(),
             cur: Tick::default(),
             pm: [0.0; OUT_TICK],
-            zero: [0.0; OUT_TICK],
             w_scaled: [0.0; MAX_MODES],
             guard: Guard::new(SR),
             f_note: 440.0,
@@ -253,6 +265,7 @@ impl Voice {
             .load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
         self.player
             .start(gamma, s.aire_db, s.vib_cents, s.vib_rate, s.seed);
+        self.player.accent_to(reference_gamma(s.dynamic));
         self.shimmer.seed(s.seed.wrapping_add(7));
         self.vib_tilt = if s.vib_cents != 0.0 { data::VIB.2 } else { 0.0 };
         self.level = math::powf(10.0, level_db / 20.0);
@@ -316,9 +329,7 @@ impl Voice {
                 self.pm[j] = self.dec.push2(ab[0], ab[1]) as f32;
             }
             self.guard.listen(&self.pm[..run]);
-            let (pm, zero) = (&mut self.pm[..run], &mut self.zero[..run]);
-            self.conv.process(pm, zero);
-            zero.fill(0.0);
+            self.conv.process_mono(&mut self.pm[..run]);
             for j in 0..run {
                 let fr = (k0 + j) as f64 / OUT_TICK as f64;
                 let r = self.prev.r + (self.cur.r - self.prev.r) * fr;
