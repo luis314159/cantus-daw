@@ -53,6 +53,12 @@ HELD = 3.0
 # eight at 8 s, and tenor 50 f on four).
 ROBUST_SEEDS = (1001, 2002, 3003, 4004, 5005, 6006)
 ROBUST_HELD = 8.0
+# The seeds whose mean pitch the scale is fine-tuned on (the note's own first): a soft high
+# note's pitch moves a few cents from seed to seed (alto 78 pp: 3.8 cents across eight), and
+# the gate asks 3 cents of each, so the scale aims at their middle, not at one of them.
+PITCH_SEEDS = (0,)
+# Appended to every request (`--extra "gdip=0.7"`: a trial of the example's dev keys).
+EXTRA = ""
 
 
 class Renderer:
@@ -62,7 +68,7 @@ class Renderer:
         self.p = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 
     def __call__(self, line):
-        self.p.stdin.write(line + "\n")
+        self.p.stdin.write(line + EXTRA + "\n")
         self.p.stdin.flush()
         r = self.p.stdout.readline().strip()
         if not r.startswith("ok "):
@@ -82,6 +88,20 @@ class Renderer:
 def cents_of(y, f):
     fm = baselines.pitch_of(y, f)
     return None if not fm else 1200 * np.log2(fm / f)
+
+
+def mean_cents(run, sc, gs, f, midi):
+    """The full note's pitch at `sc`: its own render (returned for the rest of the checks) and
+    the mean of its cents over PITCH_SEEDS (`None` if any has no pitch)."""
+    y, cs = None, []
+    for k in PITCH_SEEDS:
+        yk = run(sc, gs, HELD, seed=midi + 1000 * k)
+        y = yk if y is None else y
+        c = cents_of(yk, f)
+        if c is None:
+            return y, None
+        cs.append(c)
+    return y, float(np.mean(cs))
 
 
 def tune_one(rend, work, source, inst, midi, dyn):
@@ -130,8 +150,7 @@ def tune_one(rend, work, source, inst, midi, dyn):
             continue
         # the full note: what is left folded into the scale (no varispeed in the engine)
         for _ in range(4):
-            y = run(sc, gs, HELD)
-            c = cents_of(y, f)
+            y, c = mean_cents(run, sc, gs, f, midi)
             if c is None or abs(c) < 0.5:
                 break
             sc = sc / 2 ** (c / 1200)
@@ -188,13 +207,11 @@ def repair_one(rend, work, source, inst, midi, dyn, entries):
         def run(sc, held, seed=midi):
             return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} "
                         f"gamma={float(g_this * gs)!r} level=0.0 seed={seed}")
-        y = run(sc, HELD)
         for _ in range(4):
-            c = cents_of(y, f)
+            y, c = mean_cents(lambda q, _g, held, seed: run(q, held, seed), sc, None, f, midi)
             if c is None or abs(c) < 0.5:
                 break
             sc = sc / 2 ** (c / 1200)
-            y = run(sc, HELD)
         c, h, f1 = baselines.judge_note(y, f)
         ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
         ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
@@ -210,7 +227,7 @@ def repair_one(rend, work, source, inst, midi, dyn, entries):
 
 
 def main(argv):
-    global ROBUST_SEEDS, HELD
+    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
@@ -220,12 +237,17 @@ def main(argv):
                     help="how many seeds a breath must hold on (1001, 2002, ...; not the gate's 0..3)")
     ap.add_argument("--held", type=float, default=HELD,
                     help="the held length the scale is fine-tuned on (the gate holds 8 s)")
+    ap.add_argument("--pitch-seeds", type=int, default=len(PITCH_SEEDS),
+                    help="how many seeds' mean pitch the scale is fine-tuned on")
+    ap.add_argument("--extra", default="", help="key=value ... appended to every render request")
     ap.add_argument("--write", action="store_true", help="write calamus_tuning.rs even with --only")
     ap.add_argument("--repair", action="store_true",
                     help="only the failed entries of <work>/tuning.json, from a neighbour dynamic's breath")
     a = ap.parse_args(argv)
     ROBUST_SEEDS = tuple(1001 * k for k in range(1, a.robust + 1))
     HELD = a.held
+    PITCH_SEEDS = tuple(range(a.pitch_seeds))
+    EXTRA = (" " + a.extra) if a.extra else ""
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     out_json = work / "tuning.json"

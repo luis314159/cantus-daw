@@ -51,6 +51,8 @@ pub struct Calamus {
     /// The register guard off for the next notes (the same tools' comparison); never set by
     /// the engine.
     pub guard_off: bool,
+    /// Another shape for the guard on the next notes (the same tools' trials).
+    pub guard_shape: Option<super::guard::Shape>,
 }
 
 impl Calamus {
@@ -85,6 +87,7 @@ impl Calamus {
             last_dyn: 2.0,
             tune_override: None,
             guard_off: false,
+            guard_shape: None,
         }
     }
 
@@ -209,6 +212,9 @@ impl Calamus {
         let v = &mut self.voices[slot];
         v.start(t, &start, key, id, self.order);
         v.guard.off = self.guard_off;
+        if let Some(sh) = self.guard_shape {
+            v.guard.shape = sh;
+        }
         v.ext_cents = cents;
     }
 

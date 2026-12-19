@@ -26,7 +26,7 @@ pub const CALAMUS: Skin = Skin {
         sat: 0.14,
         amount: 0.8,
     },
-    accent: Some(pair(48.0, 0.72, 0.66, 0.29)),
+    accent: Some(pair(48.0, 0.72, 0.66, 0.24)),
     accent2: Some(pair(200.0, 0.40, 0.72, 0.30)),
     material: Material::Brushed,
     display: Display::Glass,

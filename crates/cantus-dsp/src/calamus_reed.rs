@@ -33,6 +33,8 @@ pub struct Reed {
     sb2: f64,
     p1: [f64; MAX_MODES],
     p2: [f64; MAX_MODES],
+    /// Each mode's past (a1·p1 + a2·p2), kept from the sample's first pass for its second.
+    past: [f64; MAX_MODES],
     u1: f64,
     u2: f64,
     x1: f64,
@@ -65,6 +67,7 @@ impl Reed {
             sb2: 0.0,
             p1: [0.0; MAX_MODES],
             p2: [0.0; MAX_MODES],
+            past: [0.0; MAX_MODES],
             u1: 0.0,
             u2: 0.0,
             x1: 0.0,
@@ -84,6 +87,13 @@ impl Reed {
         self.w[..n].copy_from_slice(&w[..n]);
         self.q[..n].copy_from_slice(&q[..n]);
         self.c[..n].copy_from_slice(&c[..n]);
+        // the modes past `n` silent: `step` runs in fours, over them too
+        self.w[n..].fill(0.0);
+        self.q[n..].fill(1.0);
+        self.c[n..].fill(0.0);
+        self.b0[n..].fill(0.0);
+        self.a1[n..].fill(0.0);
+        self.a2[n..].fill(0.0);
         self.d = d;
         self.clear();
         self.detune(1.0);
@@ -137,16 +147,24 @@ impl Reed {
             x = -1.0;
             self.x1 = -1.0; // it stops on the lay
         }
-        let n = self.n;
-        let (a1, a2) = (&self.a1[..n], &self.a2[..n]);
-        let (p1, p2) = (&self.p1[..n], &self.p2[..n]);
-        let mut d1 = 0.0;
-        let mut d2 = 0.0;
-        for j in 0..n {
-            d1 += a1[j] * p1[j];
-            d2 += a2[j] * p2[j];
+        // In fours (MAX_MODES is a multiple of 4; the modes past `n` are silent), four sums
+        // side by side: the loop is a chain of additions, and one sum waits on each.
+        let n4 = (self.n + 3) & !3;
+        let mut lane = [0.0f64; 4];
+        {
+            let (a1, a2) = (&self.a1[..n4], &self.a2[..n4]);
+            let (p1, p2) = (&self.p1[..n4], &self.p2[..n4]);
+            let past = &mut self.past[..n4];
+            for k in (0..n4).step_by(4) {
+                for (l, acc) in lane.iter_mut().enumerate() {
+                    let j = k + l;
+                    let v = a1[j] * p1[j] + a2[j] * p2[j];
+                    past[j] = v;
+                    *acc += v;
+                }
+            }
         }
-        let w_past = self.sb2 * self.u2 - d1 - d2;
+        let w_past = self.sb2 * self.u2 - ((lane[0] + lane[1]) + (lane[2] + lane[3]));
         let y = 1.0 + x;
         let a = zeta * (if y > 0.0 { y } else { 0.0 }) * tongue * (1.0 + noise);
         let u = if a <= 0.0 {
@@ -160,15 +178,23 @@ impl Reed {
                 0.5 * (a2v - (a2v * a2v - 4.0 * a * a * dg).sqrt())
             }
         };
-        let u2 = self.u2;
-        let mut p = 0.0;
-        for j in 0..n {
-            let b0 = self.b0[j];
-            let pn = b0 * u + (-b0) * u2 - self.a1[j] * self.p1[j] - self.a2[j] * self.p2[j];
-            self.p2[j] = self.p1[j];
-            self.p1[j] = pn;
-            p += pn;
+        let du = u - self.u2;
+        let mut lane = [0.0f64; 4];
+        {
+            let b0 = &self.b0[..n4];
+            let past = &self.past[..n4];
+            let (p1, p2) = (&mut self.p1[..n4], &mut self.p2[..n4]);
+            for k in (0..n4).step_by(4) {
+                for (l, acc) in lane.iter_mut().enumerate() {
+                    let j = k + l;
+                    let pn = b0[j] * du - past[j];
+                    p2[j] = p1[j];
+                    p1[j] = pn;
+                    *acc += pn;
+                }
+            }
         }
+        let p = (lane[0] + lane[1]) + (lane[2] + lane[3]);
         let p = p + self.d * u;
         self.u2 = self.u1;
         self.u1 = u;

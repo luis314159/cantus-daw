@@ -77,7 +77,8 @@ must reproduce it, measured with the same estimators, and not be re-tuned by ear
   - **A register guard** in the voice (`calamus_guard.rs`) does what a player does when the
     reed jumps. It listens to the mouthpiece's pressure at the note and at its octave. When
     the note has fallen 12 dB under the octave for 30 ms, past the attack and before the
-    release, it eases the breath to 0.8 for 30 ms and lets it back. It acts at most twice on
+    release, it eases the breath to 0.7 for 30 ms and lets it back (at 0.8, alto 56 ff
+    still jumped on 3 seeds of 16). It acts at most twice on
     a note, because some notes fade slowly on their own rather than jump. Tenor 46 at mf
     loses 10 dB of its odd harmonics over 8 s without the guard. An uncapped guard dipped it
     24 times and pushed it to −31 dB; a player who has tried twice stops fighting the reed.

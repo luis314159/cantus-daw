@@ -46,6 +46,8 @@ pub mod tuning;
 #[cfg(test)]
 #[path = "calamus_golden_tests.rs"]
 mod golden_tests;
+#[path = "calamus_guard.rs"]
+pub mod guard;
 #[cfg(test)]
 #[path = "calamus_tests.rs"]
 mod tests;
@@ -56,11 +58,10 @@ mod tests_engine;
 mod unit;
 #[path = "calamus_unsw.rs"]
 pub mod unsw;
-#[path = "calamus_guard.rs"]
-pub mod guard;
 #[path = "calamus_voice.rs"]
 pub mod voice;
 
+pub use guard::Shape as GuardShape;
 pub use unit::{tel, Calamus};
 pub use unsw::BoreSource;
 

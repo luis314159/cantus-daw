@@ -6,7 +6,7 @@
 //! ```text
 //! <inst alto|tenor> <midi> <dyn pp|p|mf|f|ff|0..4> <held s> <out.wav> [key=value ...]
 //!   source=unsw|fallback  scale=<x> gamma=<x> level=<dB>   (the tuner's override, all three)
-//!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1
+//!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1 gdrop gdip ghold gmax
 //! ```
 //!
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
@@ -51,6 +51,7 @@ fn render(line: &str) -> Result<String, String> {
     let mut tail = 0.6;
     let mut seed = 0u32;
     let mut guard = true;
+    let mut shape = cantus_dsp::calamus::GuardShape::default();
     let mut rate = 48_000.0f32;
     for kv in &w[5..] {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
@@ -72,6 +73,10 @@ fn render(line: &str) -> Result<String, String> {
             "tail" => tail = f()?,
             "seed" => seed = f()? as u32,
             "guard" => guard = f()? != 0.0,
+            "gdrop" => shape.drop_db = f()?,
+            "gdip" => shape.dip = f()?,
+            "ghold" => shape.hold_s = f()?,
+            "gmax" => shape.max_acts = f()? as u32,
             "rate_hz" => rate = f()? as f32,
             _ => return Err(format!("unknown {k}")),
         }
@@ -81,6 +86,9 @@ fn render(line: &str) -> Result<String, String> {
     let mut c = Calamus::with_tables(rate, tables(source));
     c.set(&s);
     c.guard_off = !guard;
+    if shape != cantus_dsp::calamus::GuardShape::default() {
+        c.guard_shape = Some(shape);
+    }
     if let (Some(a), Some(b), Some(l)) = (scale, gamma, level) {
         c.tune_override = Some([a, b, l]);
     }

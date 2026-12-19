@@ -18,7 +18,10 @@ pub const HOLD_S: f64 = 0.03;
 /// Not in the first moments of a note (its attack sorts itself out).
 pub const SETTLE_S: f64 = 0.12;
 /// The breath's dip: depth, fall, hold and return (s), and the rest before another.
-pub const DIP: f64 = 0.8;
+// 0.7: at 0.8, alto 56 ff still jumped on 3 seeds of 16 with both its acts spent, and
+// tenor 46 pp on 1; at 0.7, none of the hard notes (alto 56 f/ff, tenor 46 pp/mf/ff, tenor
+// 50 f/ff) on 16 seeds, and no more acts on the notes that fade (round 51's sweep).
+pub const DIP: f64 = 0.7;
 pub const FALL_S: f64 = 0.004;
 pub const HOLD_DIP_S: f64 = 0.03;
 pub const RISE_S: f64 = 0.03;
@@ -28,6 +31,27 @@ pub const REST_S: f64 = 0.2;
 /// can undo, and dipping it again and again pushes it the rest of the way (24 acts, −31 dB);
 /// a player who has tried twice stops fighting the reed.
 pub const MAX_ACTS: u32 = 2;
+
+/// What the guard does, the constants above unless the tools try others
+/// (`Calamus::guard_shape`; never set by the engine).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shape {
+    pub drop_db: f64,
+    pub dip: f64,
+    pub hold_s: f64,
+    pub max_acts: u32,
+}
+
+impl Default for Shape {
+    fn default() -> Shape {
+        Shape {
+            drop_db: DROP_DB,
+            dip: DIP,
+            hold_s: HOLD_DIP_S,
+            max_acts: MAX_ACTS,
+        }
+    }
+}
 
 /// A band-pass (RBJ, constant 0 dB peak), f64.
 #[derive(Clone, Debug, Default)]
@@ -85,6 +109,7 @@ pub struct Guard {
     pub acted: u32,
     /// Never act (the tuner's and the gate's comparison; never set by the engine).
     pub off: bool,
+    pub shape: Shape,
 }
 
 impl Guard {
@@ -137,17 +162,23 @@ impl Guard {
         self.rest = (self.rest - dt).max(0.0);
         if self.dip_t >= 0.0 {
             self.dip_t += dt;
-            if self.dip_t >= FALL_S + HOLD_DIP_S + RISE_S {
+            if self.dip_t >= FALL_S + self.shape.hold_s + RISE_S {
                 self.dip_t = -1.0;
                 self.rest = REST_S;
             }
             return;
         }
-        if self.off || releasing || self.t < SETTLE_S || self.rest > 0.0 || self.acted >= MAX_ACTS {
+        if self.off
+            || releasing
+            || self.t < SETTLE_S
+            || self.rest > 0.0
+            || self.acted >= self.shape.max_acts
+        {
             self.run = 0.0;
             return;
         }
-        let jumped = self.e2 > 1e-14 && self.e1 * math::powf(10.0, DROP_DB / 10.0) < self.e2;
+        let jumped =
+            self.e2 > 1e-14 && self.e1 * math::powf(10.0, self.shape.drop_db / 10.0) < self.e2;
         self.run = if jumped { self.run + dt } else { 0.0 };
         if self.run >= HOLD_S {
             self.dip_t = 0.0;
@@ -164,13 +195,14 @@ impl Guard {
             return None;
         }
         let t = self.dip_t + s;
-        let d = 1.0 - DIP;
+        let (dip, hold) = (self.shape.dip, self.shape.hold_s);
+        let d = 1.0 - dip;
         Some(if t < FALL_S {
             1.0 - d * t / FALL_S
-        } else if t < FALL_S + HOLD_DIP_S {
-            DIP
+        } else if t < FALL_S + hold {
+            dip
         } else {
-            DIP + d * ((t - FALL_S - HOLD_DIP_S) / RISE_S).min(1.0)
+            dip + d * ((t - FALL_S - hold) / RISE_S).min(1.0)
         })
     }
 }
