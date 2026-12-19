@@ -6,7 +6,7 @@
 //! ```text
 //! <inst alto|tenor> <midi> <dyn pp|p|mf|f|ff|0..4> <held s> <out.wav> [key=value ...]
 //!   source=unsw|fallback  scale=<x> gamma=<x> level=<dB>   (the tuner's override, all three)
-//!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1 gdrop gdip ghold gmax ahold asettle ashare
+//!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1 gdrop gdip ghold gmax
 //! ```
 //!
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
@@ -52,8 +52,6 @@ fn render(line: &str) -> Result<String, String> {
     let mut seed = 0u32;
     let mut guard = true;
     let mut shape = cantus_dsp::calamus::GuardShape::default();
-    let mut accent = (f64::NAN, f64::NAN);
-    let mut share = None;
     let mut rate = 48_000.0f32;
     for kv in &w[5..] {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
@@ -79,9 +77,6 @@ fn render(line: &str) -> Result<String, String> {
             "gdip" => shape.dip = f()?,
             "ghold" => shape.hold_s = f()?,
             "gmax" => shape.max_acts = f()? as u32,
-            "ahold" => accent.0 = f()?,
-            "asettle" => accent.1 = f()?,
-            "ashare" => share = Some(f()?),
             "rate_hz" => rate = f()? as f32,
             _ => return Err(format!("unknown {k}")),
         }
@@ -94,22 +89,6 @@ fn render(line: &str) -> Result<String, String> {
     if shape != cantus_dsp::calamus::GuardShape::default() {
         c.guard_shape = Some(shape);
     }
-    if !accent.0.is_nan() || !accent.1.is_nan() {
-        let (h, s) = (
-            if accent.0.is_nan() {
-                cantus_dsp::calamus::ACCENT_HOLD_S
-            } else {
-                accent.0
-            },
-            if accent.1.is_nan() {
-                cantus_dsp::calamus::ACCENT_SETTLE_S
-            } else {
-                accent.1
-            },
-        );
-        c.accent_shape = Some((h, s));
-    }
-    c.accent_share = share;
     if let (Some(a), Some(b), Some(l)) = (scale, gamma, level) {
         c.tune_override = Some([a, b, l]);
     }

@@ -62,7 +62,6 @@ pub mod unsw;
 pub mod voice;
 
 pub use guard::Shape as GuardShape;
-pub use player::{ACCENT_HOLD_S, ACCENT_SETTLE_S};
 pub use unit::{tel, Calamus};
 pub use unsw::BoreSource;
 

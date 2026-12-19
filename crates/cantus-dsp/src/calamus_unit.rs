@@ -53,12 +53,6 @@ pub struct Calamus {
     pub guard_off: bool,
     /// Another shape for the guard on the next notes (the same tools' trials).
     pub guard_shape: Option<super::guard::Shape>,
-    /// Another breath accent (hold, settle in s; 0 and 0: none) for the next notes (the same
-    /// tools' trials).
-    pub accent_shape: Option<(f64, f64)>,
-    /// The accent's size as a share of the held breath (negative: a dip) for the next notes
-    /// (the same tools' trials).
-    pub accent_share: Option<f64>,
 }
 
 impl Calamus {
@@ -94,8 +88,6 @@ impl Calamus {
             tune_override: None,
             guard_off: false,
             guard_shape: None,
-            accent_shape: None,
-            accent_share: None,
         }
     }
 
@@ -222,12 +214,6 @@ impl Calamus {
         v.guard.off = self.guard_off;
         if let Some(sh) = self.guard_shape {
             v.guard.shape = sh;
-        }
-        if let Some((hold, settle)) = self.accent_shape {
-            (v.player.accent_hold, v.player.accent_settle) = (hold, settle);
-        }
-        if let Some(a) = self.accent_share {
-            v.player.set_accent(a);
         }
         v.ext_cents = cents;
     }

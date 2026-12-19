@@ -148,6 +148,7 @@ impl Reed {
     /// One loop sample: the mouth pressure `g`, the embouchure `zeta`, the relative flow noise
     /// and the share of the opening the tongue leaves. Returns the mouthpiece pressure.
     #[inline]
+    #[allow(clippy::needless_range_loop)] // the lanes, indexed alike in several arrays
     pub fn step(&mut self, g: f64, zeta: f64, noise: f64, tongue: f64) -> f64 {
         let c1 = self.c1;
         let c2 = self.c2;
@@ -164,12 +165,14 @@ impl Reed {
             let (a1, a2) = (&self.a1[..n4], &self.a2[..n4]);
             let (p1, p2) = (&self.p1[..n4], &self.p2[..n4]);
             let past = &mut self.past[..n4];
-            for k in (0..n4).step_by(4) {
-                for (l, acc) in lane.iter_mut().enumerate() {
-                    let j = k + l;
-                    let v = a1[j] * p1[j] + a2[j] * p2[j];
-                    past[j] = v;
-                    *acc += v;
+            // in exact fours, so the lanes carry no bounds checks
+            let quads = a1.chunks_exact(4).zip(a2.chunks_exact(4));
+            let quads = quads.zip(p1.chunks_exact(4).zip(p2.chunks_exact(4)));
+            for (((a1, a2), (p1, p2)), past) in quads.zip(past.chunks_exact_mut(4)) {
+                for l in 0..4 {
+                    let v = a1[l] * p1[l] + a2[l] * p2[l];
+                    past[l] = v;
+                    lane[l] += v;
                 }
             }
             self.ahead_lane = lane;
@@ -196,18 +199,22 @@ impl Reed {
             let (a1, a2, b0) = (&self.a1[..n4], &self.a2[..n4], &self.b0[..n4]);
             let past = &mut self.past[..n4];
             let (p1, p2) = (&mut self.p1[..n4], &mut self.p2[..n4]);
-            for k in (0..n4).step_by(4) {
-                for (l, (acc, nx)) in lane.iter_mut().zip(next.iter_mut()).enumerate() {
-                    let j = k + l;
-                    let pn = b0[j] * du - past[j];
-                    let old = p1[j];
-                    p2[j] = old;
-                    p1[j] = pn;
-                    *acc += pn;
+            let coef = b0
+                .chunks_exact(4)
+                .zip(a1.chunks_exact(4).zip(a2.chunks_exact(4)));
+            let state = past.chunks_exact_mut(4);
+            let state = state.zip(p1.chunks_exact_mut(4).zip(p2.chunks_exact_mut(4)));
+            for ((b0, (a1, a2)), (past, (p1, p2))) in coef.zip(state) {
+                for l in 0..4 {
+                    let pn = b0[l] * du - past[l];
+                    let old = p1[l];
+                    p2[l] = old;
+                    p1[l] = pn;
+                    lane[l] += pn;
                     // the next sample's first pass, done here
-                    let v = a1[j] * pn + a2[j] * old;
-                    past[j] = v;
-                    *nx += v;
+                    let v = a1[l] * pn + a2[l] * old;
+                    past[l] = v;
+                    next[l] += v;
                 }
             }
         }

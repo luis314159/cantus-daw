@@ -342,7 +342,7 @@ fn the_mono_path_is_the_left_side_with_a_silent_right() {
         );
         let mut split = Rng::new(taps as u64);
         for block in [
-            Box::new(|| 1) as Box<dyn FnMut() -> usize>,
+            Box::new(|| 1usize) as Box<dyn FnMut() -> usize>,
             Box::new(|| 4096),
             Box::new(move || 1 + split.below(3000)),
         ] {

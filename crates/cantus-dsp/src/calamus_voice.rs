@@ -154,18 +154,6 @@ pub fn by_dynamic(note: &NoteTable, d: f64) -> (f64, f64, f64, f64) {
     )
 }
 
-/// The reference's mouth pressure at a dynamic (the table's breath scale left out).
-pub fn reference_gamma(d: f64) -> f64 {
-    let d = d.clamp(0.0, 4.0);
-    let i = (d.floor() as usize).min(3);
-    let a = d - i as f64;
-    if a == 0.0 {
-        data::GAMMA[i]
-    } else {
-        data::GAMMA[i] + (data::GAMMA[i + 1] - data::GAMMA[i]) * a
-    }
-}
-
 /// One voice.
 #[derive(Clone, Debug)]
 pub struct Voice {
@@ -265,7 +253,6 @@ impl Voice {
             .load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
         self.player
             .start(gamma, s.aire_db, s.vib_cents, s.vib_rate, s.seed);
-        self.player.accent_to(reference_gamma(s.dynamic));
         self.shimmer.seed(s.seed.wrapping_add(7));
         self.vib_tilt = if s.vib_cents != 0.0 { data::VIB.2 } else { 0.0 };
         self.level = math::powf(10.0, level_db / 20.0);

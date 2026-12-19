@@ -61,8 +61,46 @@ fn tails() {
     }
 }
 
+/// Aula's convolver alone on noise, mono, at several lengths: where its levels cost.
+fn conv_lengths() {
+    use cantus_dsp::aula_kernel::{Format, Kernel, Layout};
+    let frames = 480_000;
+    let mut r = 1u64;
+    let mut noise = || {
+        r ^= r << 13;
+        r ^= r >> 7;
+        r ^= r << 17;
+        (r >> 40) as f32 / (1u64 << 23) as f32 - 1.0
+    };
+    let x: Vec<f32> = (0..frames).map(|_| noise()).collect();
+    for taps in [64usize, 1024, 2048, 4096, 8192] {
+        let h: Vec<f32> = (0..taps)
+            .map(|i| noise() * math::exp(-3.0 * i as f32 / taps as f32))
+            .collect();
+        let cap = Layout::for_taps(taps);
+        let mut c = Convolver::new(
+            Box::new(State::new(cap)),
+            std::sync::Arc::new(Kernel::new(Format::Mono, &[h], cap)),
+        );
+        let mut y = x.clone();
+        let ns = best(frames, || {
+            c.reset();
+            y.copy_from_slice(&x);
+            for ch in y.chunks_mut(OUT_TICK) {
+                c.process_mono(ch);
+            }
+            black_box(&y);
+        });
+        println!("  {taps:5} taps: {ns:6.1} ns/frame");
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
+    if a.first().map(String::as_str) == Some("conv") {
+        conv_lengths();
+        return;
+    }
     if a.first().map(String::as_str) == Some("tails") {
         tails();
         return;

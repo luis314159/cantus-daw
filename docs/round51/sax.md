@@ -94,33 +94,70 @@ sound right is a question for the ear.
 | **05 tenor D3 f** | **136 ms** | **62 ms** | 74 ms | **fails** (limit 111 ms) |
 | 07 alto A♭4 ff, vibrato | 58 ms | 82 ms | — | pass |
 
-**Tenor 50 f is the one gap, and it is a trade with G8.** At the reference's breath (×1.0)
-it rises in 60–88 ms, but its fundamental fades into the octave over about 2 s on 3 seeds of
-4. That fade is slow, not a jump, so the guard can only delay it (with or without the guard
-it has left its octave by 0.3–0.5 s on those seeds). The lowest breath that holds it on 16 seeds is ×0.94,
-and the rise grows with the drop: ×0.97 gives 72–106 ms, ×0.94 gives 78–144, ×0.91 gives
-94–152. The Python's 62 ms is its search's lucky seed at ×1.0.
+**Tenor 50 f is the one gap, and the Python has it too.** The gate reads one seed. Over the
+same eight seed numbers (0–7, 2 s renders) the two rise alike (the noises match in
+distribution, not in bits, so the same number is not the same take):
 
-The way out is to keep the reference's breath for the attack and settle to the table's
-breath after it: a pressure accent at the tongue's release, which players use anyway. It is
-not built. It means a change to the player's envelope, a re-tune with it, and the gates
-again.
+| Note | Rust, seeds 0–7 (median) | Python, seeds 0–7 (median) |
+|---|---|---|
+| alto A♭4 ff | 48–72 ms (53) | 46–58 ms (51) |
+| alto C♯4 mf | 44–78 ms (60) | 44–58 ms (53) |
+| alto C♯4 pp | 56–88 ms (75) | 50–88 ms (63) |
+| alto A♭3 ff | 38–84 ms (46) | 46–64 ms (52) |
+| **tenor D3 f** | **78–148 ms (120)** | **74–198 ms (117)** |
+| alto A♭4 ff, vibrato | 54–284 ms (64) | 52–70 ms (61) |
+
+The Python's own seed 0 rises in 136 ms and fails the same gate; four of its eight seeds
+do (136, 198, 164, 160 ms). Its 62–70 ms in the listening set is its search's seed
+(`1000·midi + Σ ord(dyn)`). Tenor D3 f rises slowly because its fundamental and its octave
+compete through the attack: at seed 0 the fundamental leads at first, the octave
+overtakes it from about 75 ms to 150 ms (f 5–7 dB under 2f), and the fundamental wins back
+only by about 200 ms. The loudness reaches 80 % quickly and then creeps the last 20 % for
+about 300 ms. A lower breath (the table's ×0.94, the lowest that holds the octave on 16
+seeds) makes the creep a little slower. At ×1.0 the rise is not faster on seed 0 either
+(186 ms, the guard acting).
+
+The Rust alto A♭4 ff with vibrato reaches 284 ms on one seed. That is a loudness swell at
+0.4–0.55 s, with the note in its octave all the time (f 6–8 dB over 2f). The gate's seed
+reads 54 ms.
+
+**The breath accent was built and measured, and taken out.** It blew the reference's
+breath through the attack where the table's is lower: held 60 ms, then a raised cosine to
+the table's over 150 ms (other shapes were tried, from 20/30 ms to 250/400 ms).
+- On tenor D3 f the extra breath starts the octave sooner. The guard pulls it back, and
+  seed 0 rises in 190 ms instead of 144.
+- On D3 ff it puts three seeds of four in the octave.
+- Only tenor B♭2 p gains (384 ms → 150).
+
+It does not help the low notes as a whole, and no table entry needs it for G9, so the
+voice does not carry it (`1bddf2402` holds it, measured).
 
 ## CPU per voice
 
-| Measure | Result |
-|---|---|
-| `inst_calamus::one_voice_costs_no_more_than_twice_a_bowed_cello_s` (the unit, 256-frame blocks, best of 5, Arcus's cello timed beside it) | Five runs: Calamus 479–697 ns/frame = **2.3–3.4 % of a core** at 48 kHz; Arcus 231–287 ns/frame = 1.1–1.4 %; **ratio 2.08–2.55**. It asks ≤ 2: it failed four runs of five and passed one, so it sits on its limit and is flaky as it stands |
-| The example, 30 s held notes (`calamus_render`, 64-frame blocks, best of 5) | alto 61 mf 2.7 %, alto 56 ff 3.0 %, tenor 50 f 3.1 % (3.3 % at 44.1 kHz with the resampler), alto 68 ff with vibrato and «Aire» 3.0 % |
+`cargo run -p cantus-dsp --release --example calamus_profile` times the whole voice. It then
+times each stage alone on the same note's own signals, best of five over 10 s:
 
-**The plan's 1.5 % is missed by about ×1.8.** Both measures were taken while another session's
-release builds were running, so the absolute figures are high; the ratio to Arcus is the
-steadier number, and it is over too, though not by much. The reed's modes are now summed in four lanes (one pass
-fewer, the additions side by side), which changed the bits, not visibly the time. The
-radiation is Aula's non-uniform convolver, so the bulk is most likely the reed loop at 96 kHz
-over up to 40 modes. That is a guess: no profile has been taken. The test is left as written, not loosened. Until
-the voice is cut, it fails more often than it passes (`docs/RELEASING.md` L12: it must not
-be quarantined either).
+| Stage, tenor D3 mf (ns per output frame) | Before | After | What was done |
+|---|---|---|---|
+| The radiation (Aula's convolver, 8 192 taps) | 254 | 115 | A mono path, `Convolver::process_mono`. The right side's head, spectra and products are not computed (Calamus fed it zeros and threw its output away). The left head is summed in eight lanes, and the left products run over slices (no bounds checks) |
+| The reed loop, 28 modes at 96 kHz | 106 | 84–89 | The lanes over exact fours (no bounds checks). The next sample's first pass is done in this one's second (the same bits) |
+| The tilt ladder, 15 shelves | 86 | 28 | Two `powf` a shelf on every tick became one `exp2` |
+| The decimator | 19 | 5 | Folded as the half-band it is: 10 products and the centre instead of 41 |
+| The player, the guard, the shimmer | 46 | 44 | — |
+| **The whole voice** | **510 (2.45 %)** | **281 (1.35 %)** | |
+
+Alto C♯4 mf went from 459 to about 265 ns per frame.
+
+Things measured and left as they are:
+- The radiation's responses are long. Alto D3 pp keeps energy only 2.5 dB under the whole
+  past 1 024 taps (−10.7 dB past 4 096), so they are not shortened.
+- Taking the modes' sums off the sample's chain (algebraically: Σ pn = du·Σ b0 − Σ past)
+  gained nothing and was not kept.
+- The modes' retuning, one `tan` per mode per tick, is 18 ns.
+
+The size of the change: the gate's six listening renders, against the same requests from the
+voice before it, differ by at most −133.8 dB re their peak (RMS −150 dB). That is f32
+rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has not shipped.
 
 ## Tests run (Windows)
 

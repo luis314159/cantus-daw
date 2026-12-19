@@ -77,8 +77,8 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 }
 
 /// The hashes, recorded when `DSP_VERSION` became 26.
-const GOLDEN_ALTO: u64 = 0xce50_1f31_5a1b_8dc5;
-const GOLDEN_TENOR: u64 = 0xf617_f49e_cf51_c4d1;
+const GOLDEN_ALTO: u64 = 0x28ba_d814_8546_473d;
+const GOLDEN_TENOR: u64 = 0x1381_c3a1_d907_b7fd;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {
