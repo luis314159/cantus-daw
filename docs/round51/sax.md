@@ -75,8 +75,16 @@ The shipped table's UNSW entries:
 - 13 hold on some seeds only, all off the ladder: alto 49, 50, 72, 73 p, 76 f, 77; tenor 45, 67, 70 f;
 - 12 hold at no breath: **tenor E♭5 (75) and tenor B♭2 (44) at every dynamic**, and alto 77 f/ff.
 
-The fallback source is tuned on 6 seeds with the 0.8 dip (table 3) and was not re-tuned: 72
-entries fail there. It ships only if the UNSW constants have to go (ADR 0193).
+The fallback source is re-tuned like the UNSW one (the 0.7 guard, 16 seeds × 8 s, the scale
+on 3 seeds' mean, then repaired). It ships only if the UNSW constants have to go (ADR 0193).
+- 247 of 320 hold on all 16 seeds, and 15 more by borrowing a neighbour's breath;
+- 17 hold on some seeds only;
+- 41 hold at no breath: alto 75 and 76 (pp–mf), alto 79 f/ff, tenor 44, 45, 70, 71, 72 and
+  75 at every dynamic, tenor 46 f.
+
+Its first table passed 273 entries, but on the old test (6 seeds), so the two counts do not
+compare. On the core ladder, tenor B♭2 (46) and B♭4 (70) at pp, mf and ff do not hold in the
+fallback. The UNSW source holds both, and its entries are unchanged by this re-tune.
 
 An observation, not a change: the top register's entries (alto 77–80, tenor 73–74, 29 of
 them) sound with the modes scaled about ×1.7, which means the reed is on a lower mode of a
@@ -162,19 +170,22 @@ rounding. The golden was re-blessed, and `DSP_VERSION` stays 26 because it has n
 
 ## Tests run (Windows)
 
-- `cantus-dsp --lib calamus`: **17/17** on the final voice and table:
+- `cantus-dsp --lib -- calamus aula`: **35/35** on the final voice, Aula's own tests among them
+  (its bits unchanged), and the new `aula_conv::tests::the_mono_path_is_the_left_side_with_a_silent_right`.
+  The Calamus tests:
   - pitch and octave on both instruments and at 44.1 kHz;
   - block size to the bit, every control null at its default;
   - velocity soft to loud, the fold, the rest, tonguing;
   - the loop against the Python within 1e-9;
   - the guard: its two unit tests, alto 56 ff in its octave on 8 seeds at 8.6 s with block
     sizes 1/37/512 equal where it acts, and the guard out of notes that hold;
-  - the golden (`DSP_VERSION` 26): alto `0xce501f315a1b8dc5`, tenor `0xf617f49ecf51c4d1`.
+  - the golden (`DSP_VERSION` 26), re-blessed for the CPU cuts: alto `0x28bad8148546473d`,
+    tenor `0x1381c3a1d907b7fd`.
 - `cantus-engine`:
-  - `inst_calamus`: 6 of 7 steady; the CPU test failed 4 runs of 5 (above);
+  - `inst_calamus`: 6 of 6 on the final voice, the CPU test on its own (above);
   - `calamus_image`: a unit's fork 794 KB at 48 kHz, 858 KB at 44.1 and 96 kHz; the shared tables 20.6 MB;
   - `rt_memory::calamus_never_allocates_on_the_audio_thread`;
-  - `inst_contract` 59/59 on the final voice (Calamus in `per_kind`, `ALL` 13); `note_step`, `tuning_instruments`, `listen`, `render_from_bar` before this pass.
+  - `inst_contract` 59/59 on the final voice (Calamus in `per_kind`, `ALL` 13); `note_step`, `tuning_instruments`, `listen`, `render_from_bar` before the first handback.
 - `cantus-project`: every test, including `schema_107_keeps_the_saxophone`.
 - `cantus-ui`, the named tests only:
   - `calamus_e2e` 2/2 on the final table (through `CantusApp::assemble`: the picker in both languages, the alto C♯4 and the tenor preset's D3 at pitch and in their octave);
@@ -197,15 +208,13 @@ D3 f (its attack slower than the takes'), 07 alto A♭4 ff with vibrato.
 
 ## What is left, in order
 
-1. **G9 on tenor 50 f**: the attack accent (the reference's breath through the attack, the
-   table's after it), a re-tune with it, the gates again.
-2. **CPU**: a profile of one voice, then the cut. The candidates are the reed's modes above
-   the voicing's ceiling, the loop's rate, and wider vectors. Then
-   `one_voice_costs_no_more_than_twice_a_bowed_cello_s` should pass and the plan's 1.5 % be
-   measured on a quiet machine.
-3. The fallback source re-tuned with the 0.7 guard (it is the standby, tuned with 0.8 on 6 seeds).
-4. The Linux check, at integration.
-5. Not this pass:
+1. **G9 on tenor D3 f at the gate's seed.** It is the reference's own spread (above), not
+   the port. Two paths are open, and neither is taken here:
+   - judge the attack over seeds, Rust against Python (the medians agree);
+   - change the model's attack for every low note, which the reference does not do and so
+     needs the owner's ear first.
+2. The Linux check, at integration.
+3. Not this pass:
    - tenor E♭5 (75) and B♭2 (44), which no breath holds;
    - legato, growl, subtone, the altissimo;
    - the design round's face and scene.
