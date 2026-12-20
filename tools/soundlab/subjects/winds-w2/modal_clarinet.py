@@ -270,8 +270,17 @@ VERSIONS = {
     # v2: the saxophone's player (turbulence riding the flow, the slow wanders, the tongue,
     # the release's taper, the colour following the breath, the slow drift)
     "v2": dict(SAX_PLAYER),
+    # v3: the clarinet's breath and colour, from v2's ratio table (`docs/winds/w2.md` 4.3, the
+    # signed medians over every set's matched takes). The noise: v2's floor read +6.8 dB over the
+    # takes' (noise to harmonics), +9.3 dB at 2-8 kHz, and its period-locked share +0.14: the
+    # saxophone's turbulence is 9 dB too much for a clarinet (0.014 -> 0.005). The colour: v2's
+    # harmonic slope +3.2 dB an octave over the takes' (the centroid 387 Hz high) and its change
+    # from pp to ff 7.4 dB an octave short of theirs, so the dynamic's tilt (the saxophone's v5
+    # control, the radiation FIR's slope above the note) takes the median gap at mf and spreads
+    # the change over the dynamics: pp -6.9, p -5.0, mf -3.2, f -1.8, ff -0.5 dB an octave.
+    "v3": dict(noise=0.005, tilt={"pp": -6.9, "p": -5.0, "mf": -3.2, "f": -1.8, "ff": -0.5}),
 }
-LATEST = "v2"
+LATEST = "v3"
 
 
 def params(version):

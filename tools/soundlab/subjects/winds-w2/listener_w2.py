@@ -35,6 +35,7 @@ SR = C.SR
 DYNS = {"soft": ("pp", "p"), "mid": ("mf",), "loud": ("f", "ff")}
 MODEL_DYN = {"soft": "pp", "mid": "mf", "loud": "ff"}
 GATES = ("PITCH", "ATTACK", "AIR", "GRAIN", "BLUNT")
+WIDEN = 1
 
 
 def rkey(e):
@@ -49,13 +50,21 @@ def ref_readings(e):
 
 def cells(inst):
     """{(note, class): [entries]} at the instrument's target notes, plain takes only (no
-    vibrato runs: the models play straight), cells with at least two sets."""
+    vibrato runs: the models play straight), cells with at least two sets. An instrument with
+    two sets only (bassoon and the brass: no Good-sounds) would give two takes a cell, so a
+    real take would be judged against one: its cells take the semitone either side too
+    (`WIDEN`), which gives each judged take three or more to stand against."""
+    sets = {e["inst"] for e in C.catalogue(inst)}
+    w = 0 if len(sets) >= 3 else WIDEN
     out = defaultdict(list)
     for e in C.catalogue(inst):
-        if e["note"] in C.INSTRUMENTS[inst]["targets"] and e["art"] != "vib":
-            for c, ds in DYNS.items():
-                if e["dyn"] in ds:
-                    out[(e["note"], c)].append(e)
+        if e["art"] == "vib":
+            continue
+        for t in C.INSTRUMENTS[inst]["targets"]:
+            if abs(e["note"] - t) <= w:
+                for c, ds in DYNS.items():
+                    if e["dyn"] in ds:
+                        out[(t, c)].append(e)
     return {k: v for k, v in out.items() if len({e["inst"] for e in v}) >= 2}
 
 
@@ -95,6 +104,8 @@ def loo(inst, log=print):
         R = [(e, ref_readings(e)) for e in es]
         R = [(e, r) for e, r in R if "error" not in r]
         for i, (e, r) in enumerate(R):
+            if e["note"] != note:       # a widened cell's neighbours stand as references only
+                continue
             others = [(e2, r2) for j, (e2, r2) in enumerate(R) if j != i]
             other_sets = [(e2, r2) for e2, r2 in others if e2["inst"] != e["inst"]]
             if not other_sets or len(others) < 2:

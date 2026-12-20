@@ -1,0 +1,366 @@
+"""A flute from its physics, W2's first jet (`docs/winds/w2.md` section 5): a jet-drive exciter
+(Verge, Hirschberg & Causse 1997's model in its simplest delayed form) on a modal **admittance**
+of an open cylinder with a tone-hole lattice, computed with the saxophone's transfer matrices
+(`../winds-sax/modal_sax.py`). Python, offline, deterministic: a research model.
+
+**The pipe.** A cylinder of radius 9.5 mm (the Boehm flute's 19 mm bore) from the cork to the
+foot, open at the foot; the embouchure hole 17 mm from the cork (a short closed cavity on its
+other side) is where the jet drives it. The jet sees the pipe's input impedance looking down
+from the embouchure in parallel with the cork cavity, in series with the embouchure hole's own
+inertance and radiation: the flute speaks at the **minima** of that impedance (the peaks of the
+admittance Y), which come near 1 : 2 : 3 (both ends open). Thirteen tone holes, one a semitone
+(C4 to C5 fingerings), large (`hole_ratio` 0.75 of the bore) and short (`t` 3 mm), each placed
+by bisection on the computed admittance (as the clarinet's). Y is fitted as modes
+(`modal_sax.modes` on Z_c Y) with the line above them as one broad mode (`modal_clarinet`'s
+`broad_line`, which keeps the minima between the peaks).
+
+**The jet** (per sample, at 96 kHz). The acoustic flow out of the embouchure hole, v (from the
+modes, driven by the pressure source), deflects the jet at the flue; the deflection travels to
+the labium at about half the jet's speed, so it arrives `tau` later, grown: eta(t) = g v(t -
+tau) + y0, y0 the labium's offset (the even partials' source). The flow into the pipe is the
+jet's share inside the labium, Q = Q_j tanh(eta / b); its rate of change, with the jet's
+turbulence riding on it, is the pressure source that drives the modes: dp = -K dQ/dt. The
+player sets tau to a fixed share of the note's period (a faster jet for a higher note, Fletcher's
+rule; the octave above is the same fingering with the period halved), Q_j with the breath (the
+dynamic), and the turbulence: the noise is "a key part of the tone" (Verge & Hirschberg 1996).
+
+**The sound** is the flow radiated from the embouchure hole and from the open end and holes
+(the transfer from the embouchure's flow to a listener 1 m to the side), as monopoles.
+
+    python -I jet_flute.py probe
+    python -I jet_flute.py render <midi> <dyn> <out.wav> [--version v1]
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "winds-sax"))
+sys.path.insert(0, str(HERE.parents[1]))
+import modal_sax as S  # noqa: E402
+import modal_clarinet as MC  # noqa: E402
+from soundlab import octave  # noqa: E402
+
+RHO, C = S.RHO, S.C
+SR = S.SR
+OS = 2
+FLUTE = dict(f_low=261.63, r=0.0095, L=0.62, hole_ratio=0.75, t=0.003, n_holes=12, emb_x=0.017,
+             emb_r=0.005, emb_t=0.0045, f_modes=5000.0)
+
+
+class Pipe(MC.Bore):
+    """The flute's cylinder, open at the foot, seen from the embouchure (the module's text)."""
+
+    def __init__(self, geo=FLUTE):
+        g = dict(geo)
+        g.update(bell_len=0.001, r_bell=g["r"], mp_len=0.0, reg_r=0.001, reg_t=0.01, reg_x=0.1)
+        self.g = g
+        self.x0 = 0.0
+        self.mp_len = 0.0
+        g["r_in"] = g["r"]
+        self.Zc_in = RHO * C / (np.pi * g["r"] ** 2)
+        self.holes = []
+        self._geometry()
+        self._place_holes()
+
+    def z_seen(self, f, n_open):
+        """The impedance the jet drives: (the pipe below || the cork cavity) + the hole."""
+        g = self.g
+        Zp, _, _ = self.walk(f, n_open, 1)
+        k = 2 * np.pi * f / C
+        Zc = RHO * C / (np.pi * g["r"] ** 2)
+        Zcork = -1j * Zc / np.tan(k * g["emb_x"] + 1e-12)       # a closed cavity
+        Zpar = 1.0 / (1.0 / Zp + 1.0 / Zcork)
+        b = g["emb_r"]
+        Zh = RHO * C / (np.pi * b * b)
+        te = g["emb_t"] + 0.6 * b + 0.6 * b
+        Zemb = Zh * (1j * k * te + 0.25 * (k * b) ** 2)
+        return Zpar + Zemb
+
+    def first_peak(self, n_open, f_lo, f_hi):
+        """The first admittance peak (the minimum of z_seen) in [f_lo, f_hi)."""
+        f = np.arange(f_lo, f_hi, 0.25)
+        return float(f[np.argmin(np.abs(self.z_seen(f, n_open)))])
+
+
+_PIPE = {}
+
+
+def pipe():
+    if "p" not in _PIPE:
+        _PIPE["p"] = Pipe()
+    return _PIPE["p"]
+
+
+def fingering(midi):
+    """(holes open, register): the first octave C4-B4 on its first mode, C5-B5 the same
+    fingerings overblown, the third octave on the third mode of a first-octave fingering (or
+    the fourth, from about G6)."""
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    for reg in (1, 2, 3, 4):
+        m = int(round(12 * math.log2(f / reg / FLUTE["f_low"])))
+        if 0 <= m <= FLUTE["n_holes"] - 1 + (1 if reg == 1 else 0):
+            return m, reg
+    return 0, 1
+
+
+class Voice:
+    """One note's admittance modes and its radiation from the embouchure's flow."""
+
+    def __init__(self, midi):
+        h = pipe()
+        self.midi = midi
+        self.f = 440.0 * 2 ** ((midi - 69) / 12)
+        self.n_open, self.register = fingering(midi)
+        fg = np.arange(10.0, 12000.0, 1.0)
+        Yn = h.Zc_in / h.z_seen(fg, self.n_open)
+        self.Yn = Yn
+        self.w, self.Q, self.Cm, self.d, _ = S.modes(fg, Yn, h.g["f_modes"])
+        self.w, self.Q, self.Cm, self.d = MC.broad_line(fg, Yn, self.w, self.Q, self.d, h.g["f_modes"])
+        self.i_note = int(np.argmin(np.abs(self.w / (2 * np.pi) - self.f)))
+        self.f_mode = float(self.w[self.i_note] / (2 * np.pi))
+        # the radiation: from the embouchure's flow v, the hole itself (a monopole) and the pipe
+        # below it (the saxophone's walk, from the pressure at the top of the pipe)
+        fr = np.arange(S.NFIR // 2 + 1) * SR / S.NFIR
+        fr[0] = 1.0
+        Zp, Zt, sh = h.walk(fr, self.n_open, 1)
+        Hp = h.radiation(fr, Zp, Zt, sh)               # listener pressure per unit pipe-top pressure
+        k = 2 * np.pi * fr / C
+        Zc = RHO * C / (np.pi * h.g["r"] ** 2)
+        Zcork = -1j * Zc / np.tan(k * h.g["emb_x"] + 1e-12)
+        Zpar = 1.0 / (1.0 / Zp + 1.0 / Zcork)
+        # the flow v leaves the pipe through the embouchure: the pipe's top pressure is -Zpar v;
+        # the hole radiates v itself, 1 m away
+        Hemb = 1j * 2 * np.pi * fr * RHO / (4 * np.pi * 1.0)
+        H = Hemb - Zpar * Hp
+        H[0] = 0.0
+        H = H * np.clip((S.RAD_TOP + 4000.0 - fr) / 4000.0, 0.0, 1.0) ** 2
+        self.H = H
+
+
+_VOICES = {}
+
+
+def voice(midi):
+    if midi not in _VOICES:
+        _VOICES[midi] = Voice(midi)
+    return _VOICES[midi]
+
+
+def loop(n, sr, w, Q, Cm, drive, tau, y0, g_jet, b_jet, turb, sign=-1.0):
+    """The jet on the modal admittance for n samples at rate sr: drive (the jet's flow scale
+    Q_j, an array), tau (the jet's delay in samples, an array), y0 (the labium's offset in
+    units of the jet's width), g_jet (the deflection per unit flow), b_jet (the jet's half
+    width), turb (the turbulence on the jet's deflection, an array). Returns (v, Q): the flow
+    out of the embouchure and the flow the jet puts into the pipe."""
+    b0, b2, a1, a2 = S.biquads(w, Q, Cm, sr)
+    nm = len(w)
+    p1 = np.zeros(nm)
+    p2 = np.zeros(nm)
+    u1 = u2 = 0.0
+    V = np.zeros(n)
+    Qo = np.zeros(n)
+    hist = np.zeros(n + 8)
+    qprev = 0.0
+    for i in range(n):
+        # the jet's deflection arrives tau samples after the flow that made it (linear
+        # interpolation in the history)
+        t = i - tau[i]
+        j = int(t)
+        fr_ = t - j
+        vd = (hist[j] * (1 - fr_) + hist[j + 1] * fr_) if j >= 0 else 0.0
+        eta = g_jet * vd + y0 + turb[i]
+        q = drive[i] * math.tanh(eta / b_jet)
+        dp = sign * (q - qprev) * sr * 1e-3     # the pressure source (scaled: the modes' C carry Z_c)
+        qprev = q
+        vn = b0 * dp + b2 * u2 - a1 * p1 - a2 * p2
+        v = float(vn.sum())
+        p2, p1 = p1, vn
+        u2, u1 = u1, dp
+        hist[i] = v
+        V[i] = v
+        Qo[i] = q
+    return V, Qo
+
+
+# ---- the player and the versions (`docs/winds/w2.md` section 5)
+
+BASE = dict(
+    # the jet's flow scale per dynamic (the breath), its delay as a share of the note's period
+    # (the player's jet speed and distance), the labium's offset and the deflection gain
+    drive={"pp": 0.010, "p": 0.014, "mf": 0.020, "f": 0.028, "ff": 0.036},
+    tau_ratio=0.30, y0=0.25, g_jet=1.0, b_jet=1.0, sign=-1.0,
+    turb=0.0, turb_band=(200.0, 8000.0),
+    t_attack=0.04, t_release=0.12, chiff=0.0, vib_depth=0.0, vib_rate=5.0, wander=0.0,
+)
+VERSIONS = {
+    # v1: the physics alone, a breath ramped in and out
+    "v1": {},
+}
+LATEST = "v1"
+
+
+def params(version):
+    p = dict(BASE)
+    for v in VERSIONS:
+        p.update(VERSIONS[v])
+        if v == version:
+            break
+    return p
+
+
+PRE = 0.1
+
+
+def controls(n, sr, f, dur, dyn, p, seed):
+    t = np.arange(n) / sr
+    on, off = PRE, PRE + dur
+    rise = np.clip((t - on) / p["t_attack"], 0, 1)
+    fall = np.clip(1 - (t - off) / p["t_release"], 0, 1)
+    env = (0.5 - 0.5 * np.cos(np.pi * rise)) * fall
+    rng = np.random.default_rng(seed)
+    breath = np.ones(n)
+    if p["wander"]:
+        breath = breath * (1 + p["wander"] * S.pink(n, seed + 1, 3.0, sr))
+    if p["vib_depth"]:
+        vt = np.maximum(t - on - 0.3, 0)
+        breath = breath * (1 + p["vib_depth"] * np.sin(2 * np.pi * p["vib_rate"] * vt) * np.clip(vt / 0.4, 0, 1))
+    drive = p["drive"][dyn] * env * breath
+    # a faster jet with more breath: the delay shrinks as the square root of the pressure
+    tau = p["tau_ratio"] * sr / f / np.sqrt(np.maximum(breath, 0.5))
+    turb = np.zeros(n)
+    if p["turb"]:
+        nb = S.band_noise(n, seed + 4, p["turb_band"][0], p["turb_band"][1], sr)
+        turb = p["turb"] * nb * np.sqrt(np.maximum(env, 0.0))
+        if p["chiff"]:          # the breath before the tone: the jet's noise, before it locks
+            turb = turb * (1 + p["chiff"] * np.exp(-np.maximum(t - on, 0) / 0.03) * (t >= on))
+    del rng
+    return drive, tau, turb
+
+
+def synth(midi, dyn, dur, p, scale=1.0, seed=1):
+    from scipy import signal
+    v = voice(midi)
+    sr2 = SR * OS
+    n = int((PRE + dur + 0.5) * sr2)
+    f_play = v.f
+    drive, tau, turb = controls(n, sr2, f_play, dur, dyn, p, seed)
+    V, Q = loop(n, sr2, v.w * scale, v.Q, v.Cm, drive, tau, p["y0"], p["g_jet"], p["b_jet"], turb, p["sign"])
+    vm = signal.resample_poly(V, 1, OS)
+    # the radiation FIR, scaled with the modes (a pipe tuned by scaling is a pipe scaled)
+    fr = np.arange(S.NFIR // 2 + 1) * SR / S.NFIR
+    H = np.interp(fr / scale, fr, np.abs(v.H)) * np.exp(1j * np.interp(fr / scale, fr, np.unwrap(np.angle(v.H))))
+    ir = np.fft.irfft(H, S.NFIR)
+    tail = S.NFIR // 4
+    ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
+    y = signal.fftconvolve(vm, ir)[:len(vm)]
+    return y, {"q_rms": float(np.sqrt(np.mean(Q ** 2)))}
+
+
+TRIES = (1.0, 0.9, 1.1, 0.8, 1.2, 0.7, 1.35)
+
+
+def render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None):
+    """(y, info): the modes scaled until the note is within 0.5 cent (0.8 s renders); if it does
+    not sound its note, the jet's delay share is moved by TRIES; a varispeed for the rest."""
+    import baselines
+    version = version or LATEST
+    p = params(version)
+    seed = S._seed(midi, dyn) if seed is None else seed
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    v = voice(midi)
+    sc0 = f / v.f_mode
+    first = res = None
+    tr0 = p["tau_ratio"]
+    for k in (TRIES if tune else (1.0,)):
+        p["tau_ratio"] = tr0 * k
+        if tune:
+            yt, sc, _ = baselines._tuned(lambda q: synth(midi, dyn, 0.8, p, q, seed)[0], f, sc0, lambda q, r: q / r, True)
+            c, h, f1 = baselines.judge_note(yt, f)
+            if not (c is not None and abs(c) < 3.0 and h > -6.0 and f1 > -30.0) or not octave.sounds_at(yt, SR, f)[0]:
+                continue
+        else:
+            sc = sc0
+        y, inf = synth(midi, dyn, dur, p, sc, seed)
+        vc = 0.0
+        if tune:
+            fm = baselines.pitch_of(y, f)
+            if fm:
+                vc = 1200 * np.log2(fm / f)
+                if abs(vc) >= 0.5:
+                    y = baselines.varispeed(y, 2 ** (vc / 1200))
+        c, h, f1 = baselines.judge_note(y, f)
+        ok = c is not None and abs(c) < 3.0 and f1 > -30.0 and octave.sounds_throughout(y, SR, f, PRE + dur)[0]
+        cur = (y, inf, sc, k, vc, c, h, f1, ok)
+        first = first or cur
+        if ok or not tune:
+            res = cur
+            break
+    if res is None:
+        if first is None:
+            p["tau_ratio"] = tr0
+            y, inf = synth(midi, dyn, dur, p, sc0, seed)
+            c, h, f1 = baselines.judge_note(y, f)
+            first = (y, inf, sc0, 1.0, 0.0, c, h, f1, False)
+        res = first
+    y, inf, sc, k, vc, c, h, f1, ok = res
+    sounds, f_shs, oe = octave.sounds_throughout(y, SR, f, PRE + dur)
+    return y, {"version": version, "scale": sc, "tau_ratio": tr0 * k, "ok": bool(ok and sounds), "cents": c,
+               "harmonic_db": h, "fundamental_db": f1, "register": v.register, "sounds_at_note": sounds,
+               "shs_f0": f_shs, "odd_even_db": oe}
+
+
+def probe():
+    for midi in (60, 62, 67, 71, 72, 77, 81, 86, 91):
+        v = voice(midi)
+        fk = v.w / (2 * np.pi)
+        mag = 20 * np.log10(np.abs(v.Yn))
+        print(f"{midi} open {v.n_open} reg {v.register}: note {v.f:.1f}; peaks " +
+              " ".join(f"{x:.0f}({x / v.f:.2f},{mag[int(x) - 10]:.0f})" for x in fk[:8]))
+
+
+def scan(midi, dyn="mf", version=None, **over):
+    """Where the jet speaks: tau_ratio 0.05-1.5 for both signs of the source, the untuned
+    pipe (scale 1): the last 0.3 s's level, its pitch re the note, harmonic and fundamental
+    shares, and whether the SHS reads the note."""
+    import baselines
+    p = params(version or LATEST)
+    p.update(over)
+    v = voice(midi)
+    for sign in (-1.0, 1.0):
+        for tr in np.arange(0.05, 1.51, 0.05):
+            p["tau_ratio"], p["sign"] = float(tr), sign
+            y, _ = synth(midi, dyn, 0.7, p, 1.0, 1)
+            tail = y[int((PRE + 0.4) * SR):int((PRE + 0.7) * SR)]
+            lev = 20 * np.log10(np.sqrt(np.mean(tail ** 2)) + 1e-12)
+            fm = baselines.pitch_of(tail, v.f_mode)
+            c, h, f1 = baselines.judge_note(tail, v.f_mode)
+            at = octave.sounds_at(tail, SR, v.f_mode)[0]
+            print(f"sign {sign:+.0f} tau {tr:.2f}: level {lev:6.1f} dB, f {fm or 0:7.1f} (mode {v.f_mode:.1f}), "
+                  f"cents {c if c is None else round(c, 1)}, harm {h:.1f}, fund {f1:.1f}, at note {at}", flush=True)
+
+
+def main(argv):
+    if argv and argv[0] == "probe":
+        probe()
+        return 0
+    if argv and argv[0] == "scan":
+        over = {a.split("=")[0]: float(a.split("=")[1]) for a in argv[3:] if "=" in a}
+        scan(int(argv[1]), argv[2] if len(argv) > 2 else "mf", **over)
+        return 0
+    if argv and argv[0] == "render":
+        from soundlab import audio
+        ver = argv[argv.index("--version") + 1] if "--version" in argv else None
+        y, info = render(int(argv[1]), argv[2], version=ver)
+        audio.write(argv[3], (0.5 * y / np.max(np.abs(y)))[:, None], SR)
+        print(info)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
