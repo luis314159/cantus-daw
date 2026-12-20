@@ -154,6 +154,16 @@ fn round_four_terms_follow_the_register_and_the_dynamic() {
     assert_eq!(a(Instrument::Tenor, 50, 3.0).push, 2.0);
     assert_eq!(a(Instrument::Alto, 61, 2.0).push, 0.0);
     assert!((a(Instrument::Alto, 61, 2.25).push - 0.5).abs() < 1e-12);
+    // round 6: the low notes' push at every dynamic, full to the tenor's 48 and the alto's 49,
+    // gone by 50 and 52, the larger of it and the dynamic's
+    assert_eq!(a(Instrument::Tenor, 44, 0.0).push, 2.0);
+    assert_eq!(a(Instrument::Tenor, 48, 2.0).push, 2.0);
+    assert!((a(Instrument::Tenor, 49, 1.0).push - 1.0).abs() < 1e-12);
+    assert_eq!(a(Instrument::Tenor, 50, 2.0).push, 0.0);
+    assert_eq!(a(Instrument::Tenor, 49, 4.0).push, 2.0);
+    assert_eq!(a(Instrument::Alto, 49, 0.0).push, 2.0);
+    assert!((a(Instrument::Alto, 50, 2.0).push - 4.0 / 3.0).abs() < 1e-12);
+    assert_eq!(a(Instrument::Alto, 52, 0.0).push, 0.0);
     // v18: the alto's low accent, +3 dB at MIDI 58 and under, gone by 61, at f/ff only
     assert_eq!(a(Instrument::Alto, 56, 4.0).accent_db, 3.0);
     assert!((a(Instrument::Alto, 60, 4.0).accent_db - 1.0).abs() < 1e-12);
@@ -250,7 +260,7 @@ fn the_release_follows_the_anechoic_takes_breath() {
 }
 
 #[test]
-fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off() {
+fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not() {
     use super::player::{Articulation, Player, SAG_PIVOT};
     let tb = tables();
     let art = Articulation::of(Instrument::Alto, 61, 2.0);
@@ -278,6 +288,12 @@ fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off() {
         let held = s.min(release_at as f64 / super::player::FS_CTRL);
         let want = crate::math::powf(10.0, data::DRIFT_SLOPE * (held - SAG_PIVOT) / 20.0);
         worst = worst.max((a.b / b.b - want).abs());
+        // round 6: the level sags, the colour's breath does not
+        assert_eq!(
+            a.rl.to_bits(),
+            b.rl.to_bits(),
+            "the sag moved the colour at tick {c}"
+        );
     }
     assert!(worst < 1e-9, "the sag is {worst:e} from its law");
 }

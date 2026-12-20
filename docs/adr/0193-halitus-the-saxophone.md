@@ -3,7 +3,8 @@
 **Status:** accepted (round 51; the sax builder, on the owner's word of 2026-12-18 «Otra pasada
 breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejoras que consideras
 necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
-renders is still owed) · **Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 ·
+renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (twice) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
@@ -32,6 +33,10 @@ the matched takes (the soft second register's breath, the turbulence, a lip leak
 note, the wanders and the colour's own wander), the held note's sag, **a bore with no number
 from UNSW's data** (v25), and the anechoic takes' release (v27). It came into the same port, so
 the engine took one `DSP_VERSION` and one golden change for v16–v27 together.
+
+**Round 6.** The owner's blind test still caught the engine in most clips, and the listener
+flagged three. Round 6 is the engine's own pass on what was measured as wrong, with no new
+reference version (`docs/round51/sax.md`, *Round 6*; `DSP_VERSION` 28).
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -109,8 +114,10 @@ named after the instrument. Commits and work folders from before the rename say 
     1/f part to 20 Hz and a slow part under 1 Hz (drawn at 100 Hz as the drift), applied as
     a tilt through the same shelf ladder, turned about the held note's power-weighted octave
     so the level holds (`piv`, measured once by the tuner with `tilt_bands`' squared weights);
-    and **the held note's sag**, −0.28 dB/s on the breath the level and the colour follow (not
-    on gamma). The reference turns it about the held part's middle; a note that is still
+    and **the held note's sag**, −0.28 dB/s on the breath the level follows (not on gamma;
+    **since round 6 not on the colour's**: through the colour's law it darkened the held note
+    −0.56 dB/s where the takes darken −0.11 to −0.16, and the long clips began 2–5 dB over
+    their middle). The reference turns it about the held part's middle; a note that is still
     playing does not know its middle, so the engine turns it about the onset plus 1.25 s (the
     deep renders' middle) and holds it from the note-off. The tuner's search renders hold the
     level, as the reference's do;
@@ -153,6 +160,16 @@ named after the instrument. Commits and work folders from before the rename say 
     antiphase, off at 0;
   - `dyn.src`, `bend`, `transpose`, `fine`, `seed` and `gain`;
   - `inst` and `model` (1).
+- **Round 6, the engine's own** (`DSP_VERSION` 28):
+  - the sag on the level's breath only (above);
+  - **the tongue's push on the lowest notes at every dynamic** (`data::LOW_PUSH`, the
+    emitter's `ENGINE` overlay): 2.0 up to alto C♯3 (49) and tenor C3 (48), falling to none
+    by alto E3 (52) and tenor D3 (50). The note takes the larger of this and v18's push.
+    Without it, those notes at pp–mf rose in 280 ms to never (SaxTimbre's soft takes: 62–162
+    ms), and tenor A♭2 mf and B♭2 pp/mf could leave their register. The reference does not
+    need it, because it re-renders until a note holds;
+  - the breath table re-tuned on 16 seeds. The top notes also search from the bore's lower
+    mode scaled up, and the repair takes every failed entry.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -204,13 +221,17 @@ named after the instrument. Commits and work folders from before the rename say 
 - The process holds the tables once: the modes and every note's kernels for both instruments,
   measured by `tests/halitus_image.rs`. A unit's fork is counted there against
   `approx_bytes`'s figure.
-- **What the model cannot play is named, not hidden.** On the v27 voice the tuner (16 seeds
-  × 8 s) finds a breath that holds the note on every seed for 285 of the 320 entries; 18 more
-  hold on a neighbour dynamic's breath. 7 hold on some seeds only (alto 74 p, 77 f, 78 mf;
-  tenor 45 pp/p/mf, 67 p) and 10 at no breath (alto 77 ff, tenor 44 pp/p/mf, tenor 74 p, and
-  tenor E♭5 (75) at every dynamic). Those 17 play their first full render's values; the list
-  is `halitus_tuning.rs`'s doc line. Tenor B♭4 (70) at pp, p and mf holds only at a breath
-  1.21–1.27 × the dynamic's, above the reference's own search (its tries stop at 1.09). v21
+- **What the model cannot play is named, not hidden.** On round 6's voice the tuner (16 seeds
+  × 8 s) finds a breath that holds the note on every seed for 301 of the 320 entries. The other
+  19 hold on a neighbour dynamic's breath; the list is `halitus_tuning.rs`'s doc line. None fails.
+  Round 5 had 17 failures: 7 held on some seeds and 10 at no breath. Tenor E♭5 (75) holds only
+  from the bore's lower mode scaled ×1.79, and its p and pp hold at one scale but not at
+  another 1.1 cents away. The 16-seed hold on the core ladder is 0 jumps in 576 (round 5: 2,
+  tenor B♭2 on seed 8). Tenor B♭4 (70) at pp, p and mf still holds only at a breath
+  1.21–1.27 × the dynamic's, above the reference's own search (its tries stop at 1.09). The
+  embouchure, the push and the weight of the modes under the note do not move its threshold
+  into the dynamic's breath: the cause is the bore's weak second register there, a matter for
+  winds/w0. v21
   settled alto 73 pp, which the reference failed up to v20. The ladder's verdict is in
   `docs/round51/sax.md`.
 - Legato (a fingering change while the reed sounds), growl, subtone and the altissimo are not
@@ -255,4 +276,8 @@ named after the instrument. Commits and work folders from before the rename say 
   languages; it checks that a note on a new Halitus track is at its pitch and octave; and it
   checks the tenor preset's note.
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
-  `DSP_VERSION` 27 (26 before).
+  `DSP_VERSION` 27 (26 before), and once for round 6 with `DSP_VERSION` 28.
+- Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
+  knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
+  tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
+  holds the colour's breath to the bit with the sag on and off.

@@ -69,6 +69,12 @@ EXTRA = ""
 # alto F#5 mf held its octave but not G8's periodicity at 0.97 and its pitch at 0.94 and 0.96
 # was the breath between them (`--gammas 0.96 --only alto:78:mf`).
 GAMMAS = m.GAMMA_TRIES
+# Round 6: where the modes' scale search starts, as multiples of the note's own mode
+# (`--starts`; the own mode alone by default). Tenor E-flat 5 (75) does not speak on its own
+# mode at any breath (the palm key's mode sits at the tenor's voicing top), and its search never
+# reached the scaled bore's lower mode that tenor 74 and alto 77-80 sound on (x1.7-1.8): a start
+# there finds it.
+STARTS = (1.0,)
 
 
 class Renderer:
@@ -176,8 +182,8 @@ def tune_one(rend, work, inst, midi, dyn):
 
     first = None
     kept = None  # (seeds held, sc, gs, y, c): the most robust that passed on its own seed
-    for gs in GAMMAS:
-        sc = f / v.f_mode
+    for start, gs in ((st, g) for st in STARTS for g in GAMMAS):
+        sc = start * f / v.f_mode
         best = None
         y = run(sc, gs, 0.8)
         for _ in range(5):
@@ -275,13 +281,16 @@ def repair_one(rend, work, inst, midi, dyn, entries):
 
 
 def main(argv):
-    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS
+    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS, STARTS, EXE
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", default=None,
                     help="inst:midi[:dyn][,...] for a trial (a dynamic given: that dynamic alone)")
     ap.add_argument("--gammas", default=None, help="the mouth pressure's scales to try, comma-separated")
+    ap.add_argument("--starts", default=None,
+                    help="the scale search's starts, multiples of the note's own mode, comma-separated (default 1)")
+    ap.add_argument("--exe", default=None, help="another halitus_render.exe (a copy, so a build can run meanwhile)")
     ap.add_argument("--robust", type=int, default=len(ROBUST_SEEDS),
                     help="how many seeds a breath must hold on (1001, 2002, ...; not the gate's 0..3)")
     ap.add_argument("--held", type=float, default=HELD,
@@ -297,6 +306,10 @@ def main(argv):
     HELD = a.held
     PITCH_SEEDS = tuple(range(a.pitch_seeds))
     EXTRA = (" " + a.extra) if a.extra else ""
+    if a.starts:
+        STARTS = tuple(float(x) for x in a.starts.split(","))
+    if a.exe:
+        EXE = Path(a.exe)
     if a.gammas:
         GAMMAS = tuple(float(x) for x in a.gammas.split(","))
     only = a.only.split(",") if a.only else []
@@ -310,7 +323,10 @@ def main(argv):
     entries = prev["entries"]
     jobs = []
     if a.repair:
-        jobs = [tuple(k.split("/")) for k, r in entries.items() if not r["ok"] and r.get("seeds", 0) == 0]
+        # every failed entry, not only those that held on no seed (round 6: alto F#5 p held on
+        # 2 of 16, tenor G4 p on 1; a neighbour dynamic's breath that holds on all 16 is the
+        # better note — `repair_one` keeps the entry as it was when none does)
+        jobs = [tuple(k.split("/")) for k, r in entries.items() if not r["ok"]]
         jobs = [(i_, int(m_), d_) for i_, m_, d_ in jobs if wanted(i_, m_, d_)]
     else:
         for inst in ("alto", "tenor"):
@@ -319,7 +335,7 @@ def main(argv):
                 for dyn in DYNS:
                     if wanted(inst, midi, dyn):
                         jobs.append((inst, midi, dyn))
-    rends = [Renderer() for _ in range(a.jobs)]
+    rends = [Renderer(EXE) for _ in range(a.jobs)]
     t0 = time.time()
 
     def go(i_job):
