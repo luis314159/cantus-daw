@@ -1,10 +1,12 @@
 //! One note of the saxophone: the player into the reed loop at twice the rate, decimated,
 //! radiated through the note's FIR for its dynamic, coloured by the moving tilt, its level
-//! following the breath (the reference's `synth`, streamed).
+//! following the breath, and the breath that leaks past the lips beside it (the reference's
+//! `synth`, streamed).
 
 use super::bore::{layout, NoteTable, Tables};
 use super::data;
 use super::guard::Guard;
+use super::noise::BandNoise;
 use super::player::{Articulation, Player, Tick};
 use super::reed::{Decimator, Reed, MAX_MODES};
 use super::{Instrument, SR, SR_LOOP, TICK};
@@ -132,25 +134,45 @@ pub struct Start {
     pub vib_cents: f64,
     pub vib_rate: f64,
     pub seed: u64,
-    /// The tuner's override of what the tables say: (the modes' scale, gamma, level dB).
-    pub tune: Option<[f64; 3]>,
+    /// The tuner's override of what the tables say: (the modes' scale, gamma, level dB, the
+    /// held level dB, the pivot octave).
+    pub tune: Option<[f64; 5]>,
 }
 
-/// What the note interpolates from its dynamic: the tuned scale, the mouth pressure, the
-/// level (dB), the static tilt.
-pub fn by_dynamic(note: &NoteTable, d: f64) -> (f64, f64, f64, f64) {
+/// What the note interpolates from its dynamic.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct ByDynamic {
+    /// The tuned modes' scale.
+    pub scale: f64,
+    /// The mouth pressure: the dynamic's gamma with v21's offset, times its tuned scale.
+    pub gamma: f64,
+    /// The level, dB.
+    pub level_db: f64,
+    /// The static tilt, dB an octave.
+    pub tilt: f64,
+    /// The held note's level (dB re full scale; v23's leak is relative to it).
+    pub held_db: f64,
+    /// The held note's power-weighted octave (v24's colour wander turns about it).
+    pub piv: f64,
+}
+
+/// What a note of `inst` interpolates from its dynamic `d` (0 … 4).
+pub fn by_dynamic(note: &NoteTable, inst: Instrument, d: f64) -> ByDynamic {
     let d = d.clamp(0.0, 4.0);
     let i = (d.floor() as usize).min(3);
     let a = d - i as f64;
     let lerp = |x: f64, y: f64| if a == 0.0 { x } else { x + (y - x) * a };
     let (t0, t1) = (note.tune[i], note.tune[i + 1]);
-    let gamma = lerp(data::GAMMA[i] * t0[1], data::GAMMA[i + 1] * t1[1]);
-    (
-        lerp(t0[0], t1[0]),
-        gamma,
-        lerp(t0[2], t1[2]),
-        lerp(data::TILT[i], data::TILT[i + 1]),
-    )
+    let midi = note.data.midi;
+    let g = |c: usize| data::GAMMA[c] + inst.terms(midi, c).dgamma;
+    ByDynamic {
+        scale: lerp(t0[0], t1[0]),
+        gamma: lerp(g(i) * t0[1], g(i + 1) * t1[1]),
+        level_db: lerp(t0[2], t1[2]),
+        tilt: lerp(data::TILT[i], data::TILT[i + 1]),
+        held_db: lerp(t0[3], t1[3]),
+        piv: lerp(t0[4], t1[4]),
+    }
 }
 
 /// One voice.
@@ -186,6 +208,14 @@ pub struct Voice {
     /// The register guard (`halitus_guard.rs`).
     pub guard: Guard,
     f_note: f64,
+    /// v24: the pivot octave the colour's wander turns about.
+    piv: f64,
+    /// v23: the lip leak's two bands and their gains (0: the band is off).
+    leak: [BandNoise; 2],
+    leak_gain: [f64; 2],
+    held_db: f64,
+    /// v23's leak off for the next notes (the tuner's search; never set by the engine).
+    pub leak_off: bool,
 }
 
 impl Voice {
@@ -218,16 +248,22 @@ impl Voice {
             w_scaled: [0.0; MAX_MODES],
             guard: Guard::new(SR),
             f_note: 440.0,
+            piv: 0.0,
+            leak: data::LEAK_BANDS.map(|(lo, hi)| BandNoise::new(lo, hi, SR)),
+            leak_gain: [0.0; 2],
+            held_db: -200.0,
+            leak_off: false,
         }
     }
 
     /// Start a note. No allocation: the kernels are shared, the state is the voice's own.
     pub fn start(&mut self, tables: &Tables, s: &Start, key: u8, id: u64, order: u64) {
         let note = tables.inst(s.inst).note(s.midi);
-        let (mut scale, mut gamma, mut level_db, tilt) = by_dynamic(note, s.dynamic);
-        if let Some([sc, g, l]) = s.tune {
-            (scale, gamma, level_db) = (sc, g, l);
+        let mut bd = by_dynamic(note, s.inst, s.dynamic);
+        if let Some([sc, g, l, h, pv]) = s.tune {
+            (bd.scale, bd.gamma, bd.level_db, bd.held_db, bd.piv) = (sc, g, l, h, pv);
         }
+        let (scale, gamma, level_db, tilt) = (bd.scale, bd.gamma, bd.level_db, bd.tilt);
         let n = note.w.len().min(MAX_MODES);
         for (o, w) in self.w_scaled[..n].iter_mut().zip(&note.w) {
             *o = w * scale;
@@ -253,6 +289,12 @@ impl Voice {
             .start(gamma, s.aire_db, s.vib_cents, s.vib_rate, s.seed, &art);
         self.vib_tilt = if s.vib_cents != 0.0 { data::VIB.2 } else { 0.0 };
         self.level = math::powf(10.0, level_db / 20.0);
+        self.piv = bd.piv;
+        self.held_db = bd.held_db;
+        for (j, b) in self.leak.iter_mut().enumerate() {
+            b.seed(s.seed.wrapping_add(9 + 2 * j as u64));
+        }
+        self.set_leak(&art);
         self.expr_cents = 0.0;
         self.active = true;
         self.key = key;
@@ -274,11 +316,24 @@ impl Voice {
             return;
         }
         let note = tables.inst(self.inst).note(self.midi);
-        let (_, gamma, level_db, tilt) = by_dynamic(note, d);
+        let bd = by_dynamic(note, self.inst, d);
         let art = Articulation::of(self.inst, self.midi, d);
-        self.player.set_dynamic(gamma, &art);
-        self.level = math::powf(10.0, level_db / 20.0);
-        self.tilt_now = tilt;
+        self.player.set_dynamic(bd.gamma, &art);
+        self.level = math::powf(10.0, bd.level_db / 20.0);
+        self.tilt_now = bd.tilt;
+        self.piv = bd.piv;
+        self.held_db = bd.held_db;
+        self.set_leak(&art);
+    }
+
+    /// v23's leak gains: each band's re the held note, times the held note's level.
+    fn set_leak(&mut self, art: &Articulation) {
+        let held = if self.held_db > -100.0 && !self.leak_off {
+            math::powf(10.0, self.held_db / 20.0)
+        } else {
+            0.0
+        };
+        self.leak_gain = art.leak.map(|g| g * held);
     }
 
     pub fn release(&mut self) {
@@ -315,11 +370,21 @@ impl Voice {
             }
             self.guard.listen(&self.pm[..run]);
             self.conv.process_mono(&mut self.pm[..run]);
+            let leaks = self.leak_gain[0] > 0.0 || self.leak_gain[1] > 0.0;
             for j in 0..run {
                 let fr = (k0 + j) as f64 / OUT_TICK as f64;
                 let r = self.prev.r + (self.cur.r - self.prev.r) * fr;
                 let follow = (1.0 + r).max(0.0);
-                let y = self.ladder.run(self.pm[j] as f64) * follow * self.level;
+                let mut y = self.ladder.run(self.pm[j] as f64) * follow * self.level;
+                if leaks {
+                    // v23: the breath past the lips, beside the note, riding the breath
+                    let b = (self.prev.b + (self.cur.b - self.prev.b) * fr).max(0.0);
+                    for (n, g) in self.leak.iter_mut().zip(self.leak_gain) {
+                        if g > 0.0 {
+                            y += g * b * n.next();
+                        }
+                    }
+                }
                 out[at + j] += y as f32;
             }
             at += run;
@@ -336,12 +401,20 @@ impl Voice {
     }
 
     fn begin_tick(&mut self, tables: &Tables) {
-        let t = self.player.tick(&tables.breath);
+        let mut t = self.player.tick(&tables.breath);
         let ratio = math::exp2((t.cents + self.ext_cents) / 1200.0);
         self.reed.detune(ratio);
         self.guard.tune(self.f_note * ratio);
-        let ds = data::TILT_LAW * t.rl + self.vib_tilt * t.vib + (self.tilt_now - self.tilt_anchor);
+        let ds = data::TILT_LAW * t.rl
+            + self.vib_tilt * t.vib
+            + t.cw
+            + (self.tilt_now - self.tilt_anchor);
         self.ladder.set(ds);
+        // v24: the colour's wander turns about the pivot octave, so the level holds still
+        if t.cw != 0.0 {
+            let g = math::exp2(-t.cw * self.piv * (std::f64::consts::LOG2_10 / 20.0));
+            t.r = (1.0 + t.r) * g - 1.0;
+        }
         self.prev = if self.cur == Tick::default() {
             t
         } else {

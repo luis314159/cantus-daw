@@ -47,31 +47,31 @@ pub struct Halitus {
     last_dyn: f64,
     /// The tuner's override for the next notes (`tools/.../tune_halitus.py`); never set by
     /// the engine.
-    pub tune_override: Option<[f64; 3]>,
+    pub tune_override: Option<[f64; 5]>,
     /// The register guard off for the next notes (the same tools' comparison); never set by
     /// the engine.
     pub guard_off: bool,
     /// Another shape for the guard on the next notes (the same tools' trials).
     pub guard_shape: Option<super::guard::Shape>,
+    /// v24's sag and v23's lip leak off for the next notes (the tuner's breath search, as the
+    /// reference's own search is made without them); never set by the engine.
+    pub sag_off: bool,
+    pub leak_off: bool,
 }
 
 impl Halitus {
     /// A silent saxophone at `sample_rate`. Builds (once per process) or shares the tables:
     /// off the audio thread.
     pub fn new(sample_rate: f32) -> Halitus {
-        let t = tables(super::BoreSource::SHIPPED);
-        Halitus::with_tables(sample_rate, t)
+        Halitus::with_tables(sample_rate, tables())
     }
 
-    /// The same over a given bore source's tables (the tests' and the tuner's).
+    /// The same over given tables (the tests').
     pub fn with_tables(sample_rate: f32, t: &'static Tables) -> Halitus {
         let rate = sample_rate as f64;
         Halitus {
             t,
-            s: Settings {
-                source: t.source,
-                ..Settings::default()
-            },
+            s: Settings::default(),
             voices: (0..VOICES).map(|_| Voice::new(t)).collect(),
             order: 0,
             bend: 0.0,
@@ -88,6 +88,8 @@ impl Halitus {
             tune_override: None,
             guard_off: false,
             guard_shape: None,
+            sag_off: false,
+            leak_off: false,
         }
     }
 
@@ -99,10 +101,9 @@ impl Halitus {
         &self.s
     }
 
-    /// New settings. The bore source is the tables' (a build choice, never a setting).
+    /// New settings.
     pub fn set(&mut self, s: &Settings) {
-        let source = self.t.source;
-        self.s = Settings { source, ..*s };
+        self.s = *s;
         self.retune();
     }
 
@@ -210,6 +211,8 @@ impl Halitus {
         let cents = self.key_cents(key);
         let t = self.t;
         let v = &mut self.voices[slot];
+        v.leak_off = self.leak_off;
+        v.player.sag = !self.sag_off;
         v.start(t, &start, key, id, self.order);
         v.guard.off = self.guard_off;
         if let Some(sh) = self.guard_shape {

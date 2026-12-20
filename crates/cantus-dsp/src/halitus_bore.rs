@@ -1,18 +1,17 @@
 //! What a note needs before it sounds, built once per process off the audio thread and
 //! shared (plan §2's "build time" column, done at load from the generated data):
 //!
-//! - each note's modes, voiced (`Voice.voiced`) and given v15's first-register balance from
-//!   [`super::unsw`];
+//! - each note's modes, voiced (`Voice.voiced`) and given the first-register balance, v25's
+//!   per-instrument constants ([`data::VOICE_TOP`], [`data::FIRST_DB`]);
 //! - each note's radiation per dynamic — the stored H with the dynamic's static tilt and its
 //!   calibration curve, inverse-transformed, its last quarter tapered and normalised as
 //!   `tilt_filter` does — as an Aula kernel;
-//! - the breath's zero-phase smoothing of the attack and of the release (`sosfiltfilt` at 30
-//!   and 8 Hz on the reference's curves), on the control grid.
+//! - the breath's zero-phase smoothing of the attack and of the release per dynamic class
+//!   (`sosfiltfilt` at 30 and 8 Hz on the reference's curves), on the control grid.
 
 use super::data::{self, NFIR};
 use super::noise::Biquad;
-use super::player::{rise, Taper, FS_CTRL};
-use super::unsw::BoreSource;
+use super::player::{rise, FS_CTRL};
 use super::{tuning, EqCurve, Instrument, NoteData, SR, SR_LOOP, TICK};
 use crate::aula_kernel::{Format, Kernel, Layout};
 use crate::math;
@@ -164,12 +163,10 @@ pub fn tilt_filter(inst: Instrument, note: &NoteData, s: f64, eq: Option<&EqCurv
     ir
 }
 
-/// The modes as the loop plays them: `Voice.voiced(voicing, top)` and v15's balance.
-pub fn modes(inst: Instrument, note: &NoteData, source: BoreSource) -> (Vec<f64>, Vec<f64>) {
-    let top = match inst {
-        Instrument::Alto => source.voice_top().0,
-        Instrument::Tenor => source.voice_top().1,
-    };
+/// The modes as the loop plays them: `Voice.voiced(voicing, top)` and the first register's
+/// balance (v25's constants).
+pub fn modes(inst: Instrument, note: &NoteData) -> (Vec<f64>, Vec<f64>) {
+    let top = data::VOICE_TOP[inst.index()];
     let mut w = note.w.to_vec();
     let i0 = note.i_note as usize;
     let w0 = w[i0];
@@ -185,7 +182,7 @@ pub fn modes(inst: Instrument, note: &NoteData, source: BoreSource) -> (Vec<f64>
         }
     }
     let mut c = note.c.to_vec();
-    let fdb = source.first_db();
+    let fdb = data::FIRST_DB[inst.index()];
     if fdb != 0.0 && note.register == 1 {
         c[i0] *= math::powf(10.0, fdb / 20.0);
     }
@@ -201,9 +198,11 @@ pub struct NoteTable {
     pub c: Vec<f64>,
     /// The radiation per dynamic (pp … ff).
     pub kernels: [Arc<Kernel>; 5],
-    /// Per dynamic: the modes' scale, the mouth pressure's scale and the level (dB) the
-    /// tuning found ([`tuning`]).
-    pub tune: [[f64; 3]; 5],
+    /// Per dynamic: the modes' scale, the mouth pressure's scale, the level (dB), the held
+    /// note's level there (dB re full scale, v23's leak is relative to it) and its
+    /// power-weighted octave (v24's colour wander turns about it), as the tuning found them
+    /// ([`tuning`]).
+    pub tune: [[f64; 5]; 5],
 }
 
 /// The breath's smoothing on the control grid.
@@ -211,8 +210,9 @@ pub struct NoteTable {
 pub struct Breath {
     a30: Vec<f64>,
     a8: Vec<f64>,
-    r30: Vec<f64>,
-    r8: Vec<f64>,
+    /// The release per dynamic class (soft, mid, loud).
+    r30: [Vec<f64>; 3],
+    r8: [Vec<f64>; 3],
     /// v18's accent per instrument: the attack's breath times its decay from the tongue's
     /// release, smoothed alike (30 Hz, 8 Hz); a note adds it times its accent's gain − 1.
     k30: [Vec<f64>; 2],
@@ -265,27 +265,32 @@ impl Breath {
         };
         let (k30a, k8a) = accent(data::ACCENT_LOW[0].1);
         let (k30t, k8t) = accent(data::ACCENT_LOW[1].1);
-        // the release: from 1 s before the note-off (held) to 1.5 s after it (stopped)
-        let taper = Taper::new();
-        let pre = SR_LOOP as usize;
-        let n = pre + (1.5 * SR_LOOP) as usize;
-        let x: Vec<f64> = (0..n)
-            .map(|i| taper.fade((i as f64 - pre as f64) / SR_LOOP))
-            .collect();
-        let mut r30 = take2(filtfilt(&x, 30.0, SR_LOOP), pre);
-        let mut r8 = take2(filtfilt(&x, data::LAW_HI, SR_LOOP), pre);
-        // the end: the first tick past the stop where both have fallen under 1e-7
-        let stop = (taper.t_stop * FS_CTRL) as usize;
-        let end = (stop..r30.len())
-            .find(|&i| r30[i].abs() < 1e-7 && r8[i].abs() < 1e-7)
-            .unwrap_or(r30.len());
-        r30.truncate(end);
-        r8.truncate(end);
+        // the release per class (v27): from 1 s before the note-off (held) to 2 s after it
+        let release = |k: usize| {
+            let pre = SR_LOOP as usize;
+            let n = pre + (2.0 * SR_LOOP) as usize;
+            let x: Vec<f64> = (0..n)
+                .map(|i| release_fade(k, (i as f64 - pre as f64) / SR_LOOP))
+                .collect();
+            let mut r30 = take2(filtfilt(&x, 30.0, SR_LOOP), pre);
+            let mut r8 = take2(filtfilt(&x, data::LAW_HI, SR_LOOP), pre);
+            // the end: the first tick past the stop where both have fallen under 1e-7
+            let stop = (release_stop(k) * FS_CTRL) as usize;
+            let end = (stop..r30.len())
+                .find(|&i| r30[i].abs() < 1e-7 && r8[i].abs() < 1e-7)
+                .unwrap_or(r30.len());
+            r30.truncate(end);
+            r8.truncate(end);
+            (r30, r8)
+        };
+        let (s30, s8) = release(0);
+        let (m30, m8) = release(1);
+        let (l30, l8) = release(2);
         Breath {
             a30,
             a8,
-            r30,
-            r8,
+            r30: [s30, m30, l30],
+            r8: [s8, m8, l8],
             k30: [k30a, k30t],
             k8: [k8a, k8t],
         }
@@ -305,27 +310,55 @@ impl Breath {
         (k30[i], k8[i])
     }
 
-    /// The release's (30 Hz, 8 Hz) at tick `c` after the note-off, and whether the breath has
-    /// stopped for good.
-    pub fn release(&self, c: usize) -> (f64, f64, bool) {
-        if c >= self.r30.len() {
+    /// The release of dynamic class `k` (0 soft, 1 mid, 2 loud): (30 Hz, 8 Hz) at tick `c`
+    /// after the note-off, and whether the breath has stopped for good.
+    pub fn release(&self, k: usize, c: usize) -> (f64, f64, bool) {
+        let (r30, r8) = (&self.r30[k], &self.r8[k]);
+        if c >= r30.len() {
             (0.0, 0.0, true)
         } else {
-            (self.r30[c], self.r8[c], false)
+            (r30[c], r8[c], false)
         }
     }
 
-    /// The release's length in ticks.
-    pub fn release_ticks(&self) -> usize {
-        self.r30.len()
+    /// The release's length in ticks, for class `k`.
+    pub fn release_ticks(&self, k: usize) -> usize {
+        self.r30[k].len()
     }
+}
+
+/// v27's release: the breath `s` seconds after the note-off for dynamic class `k`, the
+/// class's knots ([`data::REL_BREATH`], dB) interpolated in time, cut to nothing at the last.
+pub fn release_fade(k: usize, s: f64) -> f64 {
+    if s < 0.0 {
+        return 1.0;
+    }
+    let kn = data::REL_BREATH[k];
+    let last = kn[kn.len() - 1];
+    if s >= last.1 {
+        return 0.0;
+    }
+    let j = kn
+        .iter()
+        .position(|q| q.1 > s)
+        .unwrap_or(kn.len() - 1)
+        .max(1);
+    let (a, b) = (kn[j - 1], kn[j]);
+    let db = a.0 + (b.0 - a.0) * (s - a.1) / (b.1 - a.1);
+    math::powf(10.0, db / 20.0)
+}
+
+/// When class `k`'s breath stops (its last knot, -70 dB), s after the note-off.
+pub fn release_stop(k: usize) -> f64 {
+    let kn = data::REL_BREATH[k];
+    kn[kn.len() - 1].1
 }
 
 fn take2(y: Vec<f64>, pre: usize) -> Vec<f64> {
     y[pre..].iter().step_by(TICK).copied().collect()
 }
 
-/// An instrument's notes for one bore source.
+/// An instrument's notes.
 #[derive(Debug)]
 pub struct InstTable {
     pub inst: Instrument,
@@ -339,10 +372,9 @@ impl InstTable {
     }
 }
 
-/// Everything, for one bore source: both instruments and the breath.
+/// Everything: both instruments and the breath.
 #[derive(Debug)]
 pub struct Tables {
-    pub source: BoreSource,
     pub insts: [InstTable; 2],
     pub breath: Breath,
 }
@@ -358,12 +390,10 @@ pub fn layout() -> Layout {
     Layout::for_taps(NFIR)
 }
 
-fn build_inst(inst: Instrument, source: BoreSource) -> InstTable {
-    let eqs = match (inst, source.uses_v19_eq()) {
-        (Instrument::Alto, true) => &data::ALTO_EQ,
-        (Instrument::Alto, false) => &data::ALTO_EQ_FALLBACK,
-        (Instrument::Tenor, true) => &data::TENOR_EQ,
-        (Instrument::Tenor, false) => &data::TENOR_EQ_FALLBACK,
+fn build_inst(inst: Instrument) -> InstTable {
+    let eqs = match inst {
+        Instrument::Alto => &data::ALTO_EQ,
+        Instrument::Tenor => &data::TENOR_EQ,
     };
     let cap = layout();
     let notes = inst
@@ -371,7 +401,7 @@ fn build_inst(inst: Instrument, source: BoreSource) -> InstTable {
         .iter()
         .enumerate()
         .map(|(i, nd)| {
-            let (w, c) = modes(inst, nd, source);
+            let (w, c) = modes(inst, nd);
             let kernels = std::array::from_fn(|d| {
                 let ir = tilt_filter(inst, nd, data::TILT[d], Some(&eqs[d]));
                 let f: Vec<f32> = ir.iter().map(|&v| v as f32).collect();
@@ -382,23 +412,19 @@ fn build_inst(inst: Instrument, source: BoreSource) -> InstTable {
                 w,
                 c,
                 kernels,
-                tune: tuning::entry(source, inst, i),
+                tune: tuning::entry(inst, i),
             }
         })
         .collect();
     InstTable { inst, notes }
 }
 
-/// The tables for a bore source, built on first use (off the audio thread: a unit's
-/// constructor asks for them).
-pub fn tables(source: BoreSource) -> &'static Tables {
-    static T: [OnceLock<Tables>; 2] = [OnceLock::new(), OnceLock::new()];
-    T[source.index()].get_or_init(|| Tables {
-        source,
-        insts: [
-            build_inst(Instrument::Alto, source),
-            build_inst(Instrument::Tenor, source),
-        ],
+/// The tables, built on first use (off the audio thread: a unit's constructor asks for
+/// them).
+pub fn tables() -> &'static Tables {
+    static T: OnceLock<Tables> = OnceLock::new();
+    T.get_or_init(|| Tables {
+        insts: [build_inst(Instrument::Alto), build_inst(Instrument::Tenor)],
         breath: Breath::new(),
     })
 }

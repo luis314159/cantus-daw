@@ -10,7 +10,7 @@ use cantus_dsp::halitus::guard::Guard;
 use cantus_dsp::halitus::player::{Articulation, Player};
 use cantus_dsp::halitus::reed::{Decimator, Reed, MAX_MODES};
 use cantus_dsp::halitus::voice::{by_dynamic, Ladder, Start, Voice, OUT_TICK};
-use cantus_dsp::halitus::{BoreSource, Instrument, SR, SR_LOOP, TICK};
+use cantus_dsp::halitus::{Instrument, SR, SR_LOOP, TICK};
 use cantus_dsp::math;
 use std::hint::black_box;
 use std::time::Instant;
@@ -112,7 +112,7 @@ fn main() {
     let midi: u8 = a.get(1).and_then(|s| s.parse().ok()).unwrap_or(50);
     let dynamic: f64 = a.get(2).and_then(|s| s.parse().ok()).unwrap_or(2.0);
     let secs: f64 = a.get(3).and_then(|s| s.parse().ok()).unwrap_or(10.0);
-    let tb = tables(BoreSource::Unsw);
+    let tb = tables();
     let frames = ((secs * SR) as usize / TICK) * TICK;
     let loops = 2 * frames;
     let start = Start {
@@ -140,7 +140,8 @@ fn main() {
 
     // the player: a tick per 32 loop samples, the loop's inputs per sample
     let note = tb.inst(inst).note(midi);
-    let (scale, gamma, _, _) = by_dynamic(note, dynamic);
+    let bd = by_dynamic(note, inst, dynamic);
+    let (scale, gamma) = (bd.scale, bd.gamma);
     let art = Articulation::of(inst, midi, dynamic);
     let mut ins = vec![(0.0, 0.0, 0.0, 0.0, 0.0); loops];
     let mut cents = vec![0.0f64; loops / TICK];

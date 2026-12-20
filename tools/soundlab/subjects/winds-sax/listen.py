@@ -104,6 +104,38 @@ STEP_DESC = {
     "v20": "+ la forma lenta de la nota: en las grabaciones el volumen de una nota larga sube o "
            "baja muy despacio (0.2-1 dB por segundo), como lo lleva el músico; el modelo la "
            "dejaba quieta. Ahora deriva así, sin vibrato y sin tocar la caña.",
+    "v21": "+ un soplo más firme en el registro agudo suave (Do♯5 y Fa♯5 del alto en pp y mf): "
+           "esas notas estaban justo en el umbral de la caña, el volumen temblaba (3-6 veces "
+           "más que en las grabaciones) y sonaban con ruido. Ahora la nota se sostiene. En las "
+           "carpetas no cambia nada: ninguna de sus notas es de esas.",
+    "v22": "+ el soplo nota por nota: cada nota con su cantidad de aire medida contra sus "
+           "grabaciones. El Do♯5 del alto tenía 12-45 dB de aire de más; el pp (03) tenía de "
+           "más abajo de 1 kHz; La♭3 (04) y Fa♯5 fuertes quedaron secos en la vuelta anterior y "
+           "lo recuperan; 01 queda con un poco menos de aire. Este paso solo deja el pp (03) "
+           "seco arriba de 1 kHz: lo completa el paso siguiente.",
+    "v23": "+ el aire que se escapa por los labios y la boquilla, el que se oye al lado de la "
+           "nota y no dentro del tubo: un siseo agudo en los pp (03 ya no queda seco arriba de "
+           "1 kHz) y un soplo grave bajo la nota en las notas agudas fuertes y en el Re3 del "
+           "tenor (05).",
+    "v24": "+ el movimiento de cada nota como el de las grabaciones: el volumen se movía 2-4 "
+           "veces más rápido de lo real («plano» y tembloroso a la vez) y el color casi no se "
+           "movía por sí mismo. Ahora el volumen se mueve poco y el color (el peso de cada "
+           "armónico) se mueve lento y rápido, nota por nota, como en las grabaciones. Y la nota "
+           "sostenida baja muy despacio (0.3 dB por segundo), como baja en el 83 % de las "
+           "grabaciones: la deriva de antes subía en algunas notas y eso sonaba a «hincharse». "
+           "Es lo que más hay que escuchar aquí.",
+    "v25": "+ el tubo sin ningún dato de UNSW (cuyas medidas no tienen licencia): dos números "
+           "que venían de ahí se volvieron a medir solo contra las grabaciones libres. Solo cambia "
+           "el alto, y muy poco (el tenor quedó igual): el oyente artificial no distingue este "
+           "paso del anterior.",
+    "v26": "+ un pp en que la caña no llega a cerrarse (no «bate»): una caña que se endurece "
+           "al acercarse a la boquilla. Ningún modelo publicado lo tiene. El oyente artificial "
+           "no lo encuentra más cerca de los pp reales, por eso el paso siguiente lo quita; "
+           "está aquí para tu oído. Solo cambia 03.",
+    "v27": "+ el final de la nota como en las grabaciones sin sala (Iowa): el saxofonista "
+           "afloja durante medio segundo (baja 1-5 dB) y luego la nota se corta en unos 50 ms. "
+           "Antes el modelo se cortaba de golpe, sin aflojar. Sale de v25 (sin el pp de v26); "
+           "la nota sostenida es la de v25, solo cambia el final.",
 }
 
 
@@ -185,20 +217,27 @@ def build(out, model="modal", steps=(), previous=None, aire=None, motor=None, st
 # each folder's words for the page (Spanish): the take, its room, what to listen for
 FOLDER_TEXT = {
     "01-alto-LaB4-ff": dict(title="Alto · La♭4 · ff", ref="Iowa 1997", room="anecoica, sin sala",
-                            focus="Aquí oíste al motor «más aeroso, menos cuerpo, más agudo y plano». Los pasos "
-                                  "quitan soplo (v16), mueven el color y no el volumen (v17), dan cuerpo (v19) y una forma lenta (v20)."),
+                            focus="Aquí pediste menos aire y más cuerpo y dulzura. Frente a v20 («anterior»), v22 le "
+                                  "quita un poco más de aire y v24 deja el volumen quieto como el real (el color se "
+                                  "mueve algo menos que en el real). La grabación es sin sala: escucha el final de la "
+                                  "nota en v27."),
     "02-alto-DoS4-mf": dict(title="Alto · Do♯4 · mf", ref="TinySOL (IRCAM)", room="estudio, sala corta",
-                            focus="Nota larga: la vida de la nota. El control «Aire» sigue: aquí está el modelo "
-                                  "con más aire, para quien lo quiera."),
+                            focus="Nota larga: la vida de la nota. v22 le devuelve el aire de 1-4 kHz que le faltaba "
+                                  "frente a su grabación y v24 el movimiento del color. El control «Aire» sigue: aquí "
+                                  "está el modelo con más aire, para quien lo quiera."),
     "03-alto-DoS4-pp": dict(title="Alto · Do♯4 · pp", ref="TinySOL (IRCAM)", room="estudio, sala corta",
                             extra={"id": "pp", "label": "¿El pp del modelo suena a un pp real?", "opts": ["sí", "casi", "no"]},
-                            focus="El pp: el real tiene muy pocos armónicos agudos (por eso suena «más grave»). "
-                                  "El modelo nuevo oscurece su pp contra las tomas pp."),
+                            focus="El pp: v22 le quita el aire de más que tenía abajo de 1 kHz y v23 le pone el "
+                                  "siseo agudo que tiene un pp real (antes le faltaba por completo). v26 es el pp con "
+                                  "la caña que no bate: dime si lo prefieres."),
     "04-alto-LaB3-ff": dict(title="Alto · La♭3 · ff (grave)", ref="Iowa 1997", room="anecoica, sin sala",
-                            focus="Nota grave y fuerte, sin sala. El ataque: el real «más de golpe». El paso v18 "
-                                  "pone la lengua sobre la caña mientras sube el aire y la suelta."),
+                            focus="Nota grave y fuerte, sin sala. Con v16 había quedado más seca que su grabación; "
+                                  "v22 le devuelve el soplo. El ataque «de golpe» de v18 sigue igual. Sin sala, el "
+                                  "final de la nota (v27) se oye limpio."),
     "05-tenor-RE3-f": dict(title="Tenor · Re3 · f", ref="VCSL (Brett)", room="con sala",
-                           focus="El tenor, el que no distinguiste del real. Dime si algún paso lo empeora."),
+                           focus="El tenor, el que no distinguiste del real. v22-v23 ajustan su aire a la grabación "
+                                 "(tenía de más en 2-4 kHz) y v24 su temblor de volumen (el doble del real). Dime si "
+                                 "algún paso lo empeora."),
     "07-alto-LaB4-ff-vibrato": dict(title="Alto · La♭4 · ff · vibrato", ref="Iowa 1997", room="anecoica, sin sala",
                                     extra={"id": "vib", "label": "¿El vibrato del modelo se parece al real?", "opts": ["sí", "casi", "no"]},
                                     focus="El vibrato real mueve sobre todo el color, muy poco la afinación."),

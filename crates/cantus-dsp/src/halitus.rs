@@ -1,11 +1,11 @@
 //! Halitus — the saxophone (round 51, ADR 0193): the modal saxophone of the winds' analysis
-//! (`tools/soundlab/subjects/winds-sax/modal_sax.py`, its `LATEST`, v15) moved into the engine
+//! (`tools/soundlab/subjects/winds-sax/modal_sax.py`, its `LATEST`, v27) moved into the engine
 //! as `docs/winds/port-plan.md` says. The Python is the reference and this reproduces it:
 //!
 //! 1. **The bore** per fingering, as modes fitted to its computed input impedance (generated
 //!    data, [`data`]), voiced toward the note's harmonics under the lattice's cutoff and given
-//!    v15's first-register balance ([`unsw`]: the only UNSW-derived numbers, with the plan's
-//!    fallback behind them).
+//!    the first-register balance (v25's [`data::VOICE_TOP`] and [`data::FIRST_DB`], fitted to
+//!    the free takes alone: no number from UNSW's data since v25).
 //! 2. **The reed loop** ([`reed`]) at twice the output rate, in `f64`: Kergomard's beating
 //!    reed, the flow from Bernoulli's quadratic in closed form, the modes as bilinear biquads in
 //!    parallel; decimated by scipy's own `resample_poly` filter (10 samples of latency).
@@ -14,11 +14,13 @@
 //!    in, 8 192 taps through Aula's zero-latency convolver; then the tilt that moves with the
 //!    breath and the vibrato as a ladder of high shelves fitted to the reference's octave bands
 //!    (plan §2, option B).
-//! 4. **The player** ([`player`]): the tongued attack with its overshoot, the tapered release,
-//!    the breath's wander, the lip's, the pitch's fluctuation, flutter and jitter, the
-//!    turbulence in the reed channel («Aire» scales it), the jaw's vibrato — the reference's
+//! 4. **The player** ([`player`]): the tongued attack with its overshoot and push, the
+//!    release the anechoic takes have (v27), the breath's wander, drift and sag, the lip's
+//!    wander, the pitch's fluctuation, flutter and jitter, the turbulence in the reed channel
+//!    («Aire» scales it), the colour's own wander, the jaw's vibrato — the reference's
 //!    `controls`, streamed ([`noise`]: the Python draws its noises by FFT, so the engine matches
-//!    them in distribution, not in bits).
+//!    them in distribution, not in bits); and the breath that leaks past the lips, heard beside
+//!    the note (v23). Round 5's terms are per note ([`NoteTerms`]).
 //!
 //! A saxophone is monophonic: a new note tongues the reed shut on the one before (its bore and
 //! radiation ring out) and starts its own attack. Legato, growl, subtone and the altissimo are
@@ -56,14 +58,11 @@ mod tests;
 mod tests_engine;
 #[path = "halitus_unit.rs"]
 mod unit;
-#[path = "halitus_unsw.rs"]
-pub mod unsw;
 #[path = "halitus_voice.rs"]
 pub mod voice;
 
 pub use guard::Shape as GuardShape;
 pub use unit::{tel, Halitus};
-pub use unsw::BoreSource;
 
 /// The output rate the voice runs at (its radiation's).
 pub const SR: f64 = 48_000.0;
@@ -97,6 +96,24 @@ pub struct NoteData {
     pub d: f64,
     /// The moving tilt's ladder for this note.
     pub shelf: ShelfLadder,
+}
+
+/// Round 5's terms of one note at one dynamic (the reference's per-note tables, resolved by
+/// the emitter; p reads pp's row and f ff's).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct NoteTerms {
+    /// v21: the mouth pressure's offset on the dynamic's gamma.
+    pub dgamma: f64,
+    /// v22: the turbulence per note, dB (the jitter follows it down, never up).
+    pub noise_db: f64,
+    /// v24: the scales on the lip's (zeta) and the breath's (gamma) wander.
+    pub wander_z: f64,
+    pub wander_g: f64,
+    /// v24: the colour's own wander, dB an octave rms: its 1/f part and its slow part.
+    pub colour_fast: f64,
+    pub colour_slow: f64,
+    /// v23: the lip leak's two bands ([`data::LEAK_BANDS`]), dB re the held note; -200: none.
+    pub leak_db: [f64; 2],
 }
 
 /// A calibration curve: dB at third-octave centres (interpolated in log frequency, held
@@ -158,6 +175,16 @@ impl Instrument {
         }
     }
 
+    /// Round 5's terms of a key (held at the range's ends) at a dynamic (0 … 4: pp … ff).
+    pub fn terms(self, midi: u8, d: usize) -> &'static NoteTerms {
+        let t = match self {
+            Instrument::Alto => data::ALTO_TERMS,
+            Instrument::Tenor => data::TENOR_TERMS,
+        };
+        let i = (midi.saturating_sub(self.range().0) as usize).min(t.len() - 1);
+        &t[i][d.min(4)]
+    }
+
     /// The key a note plays: inside the range, or folded into it by octaves (a saxophone has
     /// no other notes; the telemetry says when it happened).
     pub fn fold(self, key: i32) -> u8 {
@@ -199,7 +226,6 @@ impl DynSource {
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Settings {
     pub instrument: Instrument,
-    pub source: BoreSource,
     /// «Aire»: the turbulence in the reed channel, dB over the reference's (0 … 12). At 0
     /// the multiply is skipped.
     pub aire_db: f64,
@@ -220,7 +246,6 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             instrument: Instrument::Alto,
-            source: BoreSource::SHIPPED,
             aire_db: 0.0,
             vib_cents: 0.0,
             vib_rate: data::VIB.1,

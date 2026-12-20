@@ -159,6 +159,91 @@ class RoundFourNulls(unittest.TestCase):
         self.assertTrue(np.array_equal(base, zero))
 
 
+class RoundFiveNulls(unittest.TestCase):
+    def test_the_round_five_terms_at_zero_touch_no_sample(self):
+        # round 5's per-note terms (v21's pressure offset, v22's turbulence, v23's lip leak at
+        # -100 dB and under, v24's wander scales at 1 and colour wander at 0) are skipped at
+        # their nulls, so v20 renders to the bit with them present, at pp and ff
+        zeros = dict(gamma_note={"alto": {"pp": [(56, 0.0), (78, 0.0)], "ff": [(56, 0.0)]}},
+                     noise_note_db={"alto": {"pp": [(60, 0.0)], "ff": [(60, 0.0)]}},
+                     lip_leak={"alto": {"pp": [(1000.0, 4000.0, [(56, -120.0), (78, -120.0)])],
+                                        "ff": [(100.0, 800.0, [(60, -100.0)]), (1000.0, 4000.0, [(60, -150.0)])]}},
+                     wander_note={"alto": {"pp": [(60, 1.0, 1.0)], "ff": [(60, 1.0, 1.0)]}},
+                     colour_wander={"alto": {"pp": [(60, 0.0)], "ff": [(60, 0.0, 0.0)]}},
+                     # part 2: v25's tables in their per-instrument form at v20's values, v26's
+                     # contact over none of the travel, v27's table not named and its noises
+                     # drawn for v20's own tail; v24's sag at 0
+                     voice_top={"alto": 1014.0, "tenor": 760.0}, first_db={"alto": 1.3, "tenor": 1.3},
+                     soft_reed={"alto": {"pp": (0.0, 5.0), "ff": (0.0, 5.0)}}, rel_table=None,
+                     drift_slope=0.0, noise_tail=0.6)
+        orig = M.params
+        M.params = lambda v: {**orig("v20"), **zeros} if v == "_zero" else orig(v)
+        try:
+            for midi, dyn in ((61, "pp"), (56, "ff")):
+                base, _ = M.render(midi, dyn, 0.5, version="v20", tune=False)
+                zero, _ = M.render(midi, dyn, 0.5, version="_zero", tune=False)
+                self.assertTrue(np.array_equal(base, zero), (midi, dyn))
+        finally:
+            M.params = orig
+
+
+class RoundFiveParts(unittest.TestCase):
+    def test_the_held_note_sags_and_the_search_does_not_see_it(self):
+        # v24: the breath falls 0.28 dB/s over the held part, as the takes' level does (83 % of
+        # 86 fall); the loop is untouched, and the level falls once to three times the breath's
+        # 0.34 dB over 1.2 s, as the colour follows the breath (0.81 dB on this note). And the
+        # breath search's short renders hold the level: with the sag in them alto F-sharp 5 mf
+        # took another breath (x0.94 for x1.03) and its reed stopped closing
+        def held(p, s0, s1, y):
+            return 20 * np.log10(np.sqrt(np.mean(y[int((M.PRE + s1) * SR):int((M.PRE + s1 + 0.2) * SR)] ** 2))
+                                 / np.sqrt(np.mean(y[int((M.PRE + s0) * SR):int((M.PRE + s0 + 0.2) * SR)] ** 2)))
+        orig = M.params
+        M.params = lambda v: {**orig("v24"), "drift_slope": 0.0} if v == "_flat" else orig(v)
+        try:
+            y, _ = M.render(61, "mf", 2.0, version="v24", tune=False)
+            z, _ = M.render(61, "mf", 2.0, version="_flat", tune=False)
+            d = held(None, 0.3, 1.5, y) - held(None, 0.3, 1.5, z)
+            self.assertTrue(-3 * 0.28 * 1.2 - 0.1 < d < -0.28 * 1.2 + 0.05, d)
+            _, a = M.render(78, "mf", 1.0, version="v24")
+            _, b = M.render(78, "mf", 1.0, version="_flat")
+            self.assertEqual(a["gamma"], b["gamma"])
+        finally:
+            M.params = orig
+
+    def test_the_lattice_cutoff_comes_from_the_body_and_rises_with_the_open_holes(self):
+        # v25's tried alternative: Benade's cutoff from this body's own holes, no measurement
+        lo, hi = M.voice(56, "alto").lattice_fc(), M.voice(61, "alto").lattice_fc()
+        self.assertTrue(800.0 < lo < hi < 2200.0, (lo, hi))
+
+    def test_the_soft_reed_stops_the_beating_at_pp(self):
+        # v26: at (0.3, 4) the alto C-sharp 4 pp reed no longer closes on the lay; v25 closes
+        _, a = M.render(61, "pp", 0.6, version="v25", tune=False)
+        _, b = M.render(61, "pp", 0.6, version="v26", tune=False)
+        self.assertGreater(a["closed"], 0.05)
+        self.assertEqual(b["closed"], 0.0)
+
+    def test_the_release_eases_off_as_the_anechoic_takes_do(self):
+        # v27: 500 ms after the breath starts to ease the level is down as REL_IOWA says
+        # (mid: -3.4 dB) and not yet stopped; v25's taper is 40 dB down by then
+        def level_at(version, s):
+            y, _ = M.render(61, "mf", 0.8, version=version, tune=False)
+            seg = lambda t0: y[int(t0 * SR):int((t0 + 0.02) * SR)]  # noqa: E731
+            st = np.sqrt(np.mean(seg(M.PRE + 0.5) ** 2))
+            return 20 * np.log10(np.sqrt(np.mean(seg(M.PRE + 0.8 + s) ** 2)) / st)
+        self.assertAlmostEqual(level_at("v27", 0.5), -3.4, delta=2.0)
+        self.assertLess(level_at("v25", 0.5), -30.0)
+
+    def test_the_longer_tail_leaves_the_held_note_alone(self):
+        # v27: its noises are drawn as v25's 0.6 s tail draws them (`held_draw`), so the held
+        # note is v25's until the release's smoothing reaches back from the note-off (the
+        # level's and the colour's zero-phase filters: 6e-8 at 0.3 s before it, -120 dB and under)
+        a, _ = M.render(61, "mf", 1.2, version="v25", tune=False)
+        b, _ = M.render(61, "mf", 1.2, version="v27", tune=False)
+        k = int((M.PRE + 1.2 - 0.3) * SR)
+        self.assertTrue(np.allclose(a[:k], b[:k], rtol=0.0, atol=1e-6), float(np.max(np.abs(a[:k] - b[:k]))))
+        self.assertGreater(len(b), len(a))
+
+
 class Ladder(unittest.TestCase):
     # the notes the latest version cannot play at all, at any breath, named so that nothing
     # leaves the ladder unseen. v8: the computed bore's second register on the tenor's B-flat 4
@@ -167,8 +252,9 @@ class Ladder(unittest.TestCase):
     # it, and at pp the reed period-doubles (278 Hz) at every breath scale; the voicing would
     # have to reach 1300 Hz to keep it (probed: 1014 and 1150 fail), at the edge of the
     # measurement's uncertainty, so it was not moved for this note's sake (analysis 7.6). v11
-    # also made tenor 70 mf play on the 2.5 s renders; it stays listed until the ladder shows it
-    CANNOT = {("tenor", 70, "mf"), ("tenor", 70, "pp"), ("alto", 73, "pp")}
+    # also made tenor 70 mf play on the 2.5 s renders; it stays listed until the ladder shows
+    # it. Round 5's v21 gave alto 73 pp a firmer breath and it plays again (three seeds)
+    CANNOT = {("tenor", 70, "mf"), ("tenor", 70, "pp")}
 
     @unittest.skipIf(os.environ.get("SOUNDLAB_LIGHT"), "36 renders, ~6 minutes")
     def test_every_note_of_the_ladder_sounds_its_note(self):

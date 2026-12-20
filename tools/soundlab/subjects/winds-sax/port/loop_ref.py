@@ -35,10 +35,10 @@ def inputs(n=N):
 
 
 def main():
-    p = m.params("v15")
+    p = m.params(m.LATEST)   # v25 on: the voicing per instrument, from the free takes
     v = m.voice(61, "alto")
     C = v.C.copy()
-    C[v.i_note] *= 10 ** (p["first_db"] / 20)
+    C[v.i_note] *= 10 ** (p["first_db"]["alto"] / 20)
     w = v.voiced(p["voicing"], p["voice_top"]["alto"]) * (v.f / v.f_mode)
     g, z, nz, tg, dt, pu = inputs()
     P, U, X = m.loop(N, SR2, w, v.Q, C, v.d, g, z, 2 * np.pi * p["wr_hz"], p["qr"], noise=nz, tongue=tg, detune=dt,

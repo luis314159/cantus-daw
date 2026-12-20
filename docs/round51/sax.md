@@ -1,8 +1,8 @@
 # Round 51 — sax: Halitus, the saxophone in the engine
 
 Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md`. The
-reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v20 since round 4 (v15 before;
-the round-4 section below). Schema 107. `DSP_VERSION` 27.
+reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v27 since round 5 (v15 at first,
+v20 in round 4; the round-4 and round-5 sections below). Schema 107. `DSP_VERSION` 27.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -35,7 +35,7 @@ still say Calamus: `calamus_render`, `gate_calamus.py`, `tune_calamus.py` are no
 
 | Crate | What |
 |---|---|
-| `cantus-dsp` | `halitus.rs` and its parts: `_reed` (loop, decimator), `_bore` (tables, FFT, radiation), `_player`, `_noise`, `_voice`, `_resample`, `_unit`, `_unsw` (the UNSW constants alone), the generated `_data.rs`, `_rad.bin`, `_tuning.rs`; tests `_tests`, `_tests_engine`, `_golden_tests`; `examples/halitus_render.rs` |
+| `cantus-dsp` | `halitus.rs` and its parts: `_reed` (loop, decimator), `_bore` (tables, FFT, radiation, release), `_player`, `_noise`, `_voice`, `_resample`, `_unit`, the generated `_data.rs`, `_rad.bin`, `_tuning.rs`; tests `_tests`, `_tests_engine`, `_golden_tests`; `examples/halitus_render.rs`, `examples/halitus_profile.rs` (`_unsw.rs` was removed in round 5) |
 | `cantus-core` | `inst/halitus.rs` (`InstrumentKind::Reed`, its parameters) |
 | `cantus-engine` | `inst/halitus.rs` (the unit), `listen_fork.rs` (800 KB); tests `inst_halitus`, `halitus_image`, `rt_memory`'s Halitus case, the contract's `per_kind` |
 | `cantus-project` | schema 107, `migrate_106_to_107`, `fixtures/v107.cantus`, `schema_107_keeps_the_saxophone` |
@@ -64,6 +64,32 @@ ear. The reference files came over unchanged from w0 at 80f9dca45 (`modal_sax.py
 The loop reference (`port/loop_ref.py`) now feeds the push: the Rust loop and decimation still
 equal the Python within 1e-9. New tests: `round_four_terms_follow_the_register_and_the_dynamic`
 and `the_drift_is_slow_and_of_unit_deviation`.
+
+## Round 5: v21–v27 in the engine (2026-12-20)
+
+While round 4 was being ported, winds/w0 finished round 5 on v20 (w0 at aa5f4db81,
+`docs/winds/analysis.md` §10, port plan §8.1–8.2). The coordinator asked for it in the same
+port, so the engine takes one `DSP_VERSION` (27) and one golden change for v16–v27. The
+reference files came over unchanged from w0 (`modal_sax.py` with `LATEST = "v27"`, `listen.py`,
+`battery.py` with the listener's DRY gate, `rel_iowa.py`, `relfit.py`, their tests).
+
+| Step | In the engine | Where |
+|---|---|---|
+| v21 | the mouth pressure's offset per note on the dynamic's gamma (alto 73/78 at pp and mf), inside the tuned scale | `voice::by_dynamic`, `NoteTerms::dgamma` |
+| v22 | the turbulence per note (dB) on top of v16's trim; the jitter's depth times the same gain where it is a cut | `player::Articulation` (`trim_db`, `jitter`), `NoteTerms::noise_db` |
+| v23 | the lip leak: two band-passed noises (0.1–0.8, 1–4 kHz) added to the output beside the note, each at a level per note re the held note's, riding the 30 Hz breath; the held level is the tuner's measurement (`held_db`), the band off at −100 dB or under; the search and the guard judge the note without it | `halitus_voice.rs` (`leak`, `set_leak`), `NoteTerms::leak_db`, `data::LEAK_BANDS` |
+| v24 | the lip's and the breath's wander scaled per note; the colour's own wander (1/f to 20 Hz, and a 1 Hz slow part drawn at 100 Hz) added to the ladder's tilt and turned about the held note's power-weighted octave (the tuner's `piv`) so the level holds; the sag, −0.28 dB/s on the breath the level and colour follow, about the onset + 1.25 s, held from the note-off | `halitus_player.rs` (`colour`, `cslow`, `SAG_PIVOT`), `halitus_voice.rs` (`begin_tick`) |
+| v25 | the bore's voicing per instrument from the free takes alone: top 1 025 / 760 Hz, first resonance +2.0 / +1.3 dB (alto / tenor). `halitus_unsw.rs`, `BoreSource`, the fallback's EQ (v12) and its tuning table are removed: one bore, one table | `data::VOICE_TOP`, `data::FIRST_DB`, `bore::modes` |
+| v26 | not ported (the reference took it out in v27) | — |
+| v27 | the release: `REL_IOWA_BREATH` per class, carried to −70 dB, smoothed per class at load, interpolated between classes; the loop let go 20 ms after; v10's taper removed | `bore::release_fade`, `Breath::release`, `data::REL_BREATH` |
+
+The tuner (`tune_halitus.py`) now tunes one table: its search renders run with the sag and the
+leak off (`sag=0 leak=0`, the example's new keys), the gamma it scales is the dynamic's with
+v21's offset, and each entry carries the held note's level and pivot octave. The gate reads the
+Python's v27 renders in `escucha5\`. The loop is unchanged (v26 was not ported), so
+`halitus_loop_ref.bin` stands. New tests: `the_bore_is_voiced_by_v25s_free_constants_per_instrument`,
+`round_five_terms_are_the_references_tables`, `the_release_follows_the_anechoic_takes_breath`,
+`the_held_note_sags_about_its_pivot_and_holds_from_the_note_off`.
 
 ROUND4_RESULTS
 

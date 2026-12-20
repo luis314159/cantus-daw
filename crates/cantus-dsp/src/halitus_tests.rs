@@ -26,38 +26,42 @@ fn every_note_has_its_data_and_fits_the_voice() {
             let (norm, h) = rad_h(inst, n.midi).expect("radiation");
             assert_eq!(h.len(), data::NFIR / 2 + 1);
             assert!(norm > 0.0);
-            for s in BoreSource::ALL {
-                let (w, c) = modes(inst, n, s);
-                assert_eq!(w.len(), n.w.len());
-                assert!(c.iter().all(|v| *v >= 0.0));
-            }
+            let (w, c) = modes(inst, n);
+            assert_eq!(w.len(), n.w.len());
+            assert!(c.iter().all(|v| *v >= 0.0));
         }
     }
 }
 
 #[test]
-fn the_unsw_constants_live_in_one_place_and_the_fallback_has_none() {
-    assert_eq!(BoreSource::Unsw.voice_top(), (1014.0, 760.0));
-    assert_eq!(BoreSource::Unsw.first_db(), 1.3);
-    assert_eq!(BoreSource::Fallback.voice_top(), (2500.0, 2500.0));
-    assert_eq!(BoreSource::Fallback.first_db(), 0.0);
-    // the fallback's modes differ from v15's only where the voicing or the balance reach
-    let n = &Instrument::Alto.notes()[56 - 49];
-    let (wu, cu) = modes(Instrument::Alto, n, BoreSource::Unsw);
-    let (wf, cf) = modes(Instrument::Alto, n, BoreSource::Fallback);
-    assert_ne!(wu, wf);
-    assert!(
-        (cu[n.i_note as usize] / cf[n.i_note as usize] - crate::math::powf(10.0, 1.3 / 20.0)).abs()
-            < 1e-12
-    );
+fn the_bore_is_voiced_by_v25s_free_constants_per_instrument() {
+    // v25: fitted to the free takes alone (no number from UNSW's data)
+    assert_eq!(data::VOICE_TOP, [1025.0, 760.0]);
+    assert_eq!(data::FIRST_DB, [2.0, 1.3]);
+    for (inst, midi) in [(Instrument::Alto, 56u8), (Instrument::Tenor, 50)] {
+        let n = &inst.notes()[(midi - inst.range().0) as usize];
+        assert_eq!(n.register, 1);
+        let (_, c) = modes(inst, n);
+        let i = n.i_note as usize;
+        let want = crate::math::powf(10.0, data::FIRST_DB[inst.index()] / 20.0);
+        assert!((c[i] / n.c[i] - want).abs() < 1e-12, "{inst:?} {midi}");
+        // the other modes keep their weights
+        assert!(c
+            .iter()
+            .zip(n.c)
+            .enumerate()
+            .all(|(j, (a, b))| j == i || a == b));
+    }
 }
 
 #[test]
 fn the_tables_build() {
-    let t = tables(BoreSource::SHIPPED);
+    let t = tables();
     assert_eq!(t.inst(Instrument::Alto).notes.len(), 32);
     assert_eq!(t.inst(Instrument::Tenor).notes.len(), 32);
-    assert!(t.breath.release_ticks() > 0);
+    for k in 0..3 {
+        assert!(t.breath.release_ticks(k) > 0);
+    }
 }
 
 /// The Python loop's output on closed-form inputs (`port/loop_ref.py`, with v18's tongue push
@@ -79,7 +83,7 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
     let (p_ref, pm_ref) = loop_ref();
     let n = p_ref.len();
     let note = &Instrument::Alto.notes()[61 - 49];
-    let (w, c) = modes(Instrument::Alto, note, BoreSource::Unsw);
+    let (w, c) = modes(Instrument::Alto, note);
     let scale = note.f / note.f_mode;
     let w: Vec<f64> = w.iter().map(|x| x * scale).collect();
     let mut reed = Reed::new(96_000.0);
@@ -128,14 +132,24 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
 fn round_four_terms_follow_the_register_and_the_dynamic() {
     use super::player::Articulation;
     let a = |inst, midi, d| Articulation::of(inst, midi, d);
+    // v16's share of the turbulence's trim: v22's per-note dB taken out (as interpolated)
+    let v16 = |inst: Instrument, midi: u8, d: f64| {
+        let i = (d.floor() as usize).min(3);
+        let f = d - i as f64;
+        let (n0, n1) = (
+            inst.terms(midi, i).noise_db,
+            inst.terms(midi, i + 1).noise_db,
+        );
+        a(inst, midi, d).trim_db - (n0 + (n1 - n0) * f)
+    };
     // v16: the alto's loud turbulence −6 dB from MIDI 66 up, none at 61 and under, straight
     // between; nothing at mf and under, nothing on the tenor
-    assert_eq!(a(Instrument::Alto, 68, 4.0).trim_db, -6.0);
-    assert_eq!(a(Instrument::Alto, 61, 4.0).trim_db, 0.0);
-    assert!((a(Instrument::Alto, 63, 3.0).trim_db + 2.4).abs() < 1e-12);
-    assert_eq!(a(Instrument::Alto, 68, 2.0).trim_db, 0.0);
-    assert!((a(Instrument::Alto, 68, 2.5).trim_db + 3.0).abs() < 1e-12);
-    assert_eq!(a(Instrument::Tenor, 70, 4.0).trim_db, 0.0);
+    assert!((v16(Instrument::Alto, 68, 4.0) + 6.0).abs() < 1e-12);
+    assert!(v16(Instrument::Alto, 61, 4.0).abs() < 1e-12);
+    assert!((v16(Instrument::Alto, 63, 3.0) + 2.4).abs() < 1e-12);
+    assert!(v16(Instrument::Alto, 68, 2.0).abs() < 1e-12);
+    assert!((v16(Instrument::Alto, 68, 2.5) + 3.0).abs() < 1e-12);
+    assert!(v16(Instrument::Tenor, 70, 4.0).abs() < 1e-12);
     // v18: the push at f and ff only, interpolated between mf and f
     assert_eq!(a(Instrument::Tenor, 50, 3.0).push, 2.0);
     assert_eq!(a(Instrument::Alto, 61, 2.0).push, 0.0);
@@ -177,4 +191,93 @@ fn the_drift_is_slow_and_of_unit_deviation() {
     assert!((sd - 1.0).abs() < 0.1, "the drift's deviation {sd}");
     // a 0.15 Hz noise moves a hundredth of its deviation from one 10 ms step to the next
     assert!(rms_step < 0.02, "the drift steps {rms_step} a step");
+}
+
+#[test]
+fn round_five_terms_are_the_references_tables() {
+    use super::player::Articulation;
+    let t = |inst: Instrument, midi, d| *inst.terms(midi, d);
+    let al = Instrument::Alto;
+    let te = Instrument::Tenor;
+    // v21: the soft second register's firmer breath; p reads pp's row, f ff's
+    assert_eq!(t(al, 73, 0).dgamma, 0.02);
+    assert_eq!(t(al, 78, 0).dgamma, 0.04);
+    assert_eq!(t(al, 73, 2).dgamma, 0.03);
+    assert_eq!(t(al, 68, 2).dgamma, 0.0);
+    assert_eq!(t(al, 73, 1), t(al, 73, 0));
+    assert_eq!(t(al, 73, 3), t(al, 73, 4));
+    assert_eq!(t(te, 50, 4).dgamma, 0.0);
+    // v22: the turbulence per note; the jitter follows it down, never up
+    assert_eq!(t(al, 56, 4).noise_db, 3.5);
+    assert_eq!(t(al, 73, 2).noise_db, -16.0);
+    assert_eq!(t(te, 50, 4).noise_db, -4.0);
+    let j = Articulation::of(al, 73, 2.0).jitter;
+    assert!((j - crate::math::powf(10.0, -16.0 / 20.0)).abs() < 1e-12);
+    assert_eq!(Articulation::of(te, 50, 2.0).jitter, 1.0);
+    // v23: the leak's bands, none where the table says -100 dB or under
+    assert_eq!(t(al, 56, 2).leak_db, [-54.0, -51.0]);
+    assert_eq!(t(al, 61, 2).leak_db, [-200.0, -200.0]);
+    assert_eq!(t(te, 46, 0).leak_db, [-200.0, -39.0]);
+    assert_eq!(Articulation::of(al, 61, 2.0).leak, [0.0, 0.0]);
+    // v24: the wanders' scales and the colour's depths
+    assert_eq!((t(al, 56, 4).wander_z, t(al, 56, 4).wander_g), (0.55, 0.0));
+    assert_eq!(
+        (t(te, 50, 4).colour_fast, t(te, 50, 4).colour_slow),
+        (0.15, 0.25)
+    );
+    // between the classes everything is interpolated
+    let m = Articulation::of(al, 56, 3.5);
+    assert_eq!(m.wander_z, 0.55);
+    assert_eq!(m.class, (2, 2, 0.0));
+    assert_eq!(Articulation::of(al, 56, 1.5).class, (0, 1, 0.5));
+}
+
+#[test]
+fn the_release_follows_the_anechoic_takes_breath() {
+    use super::bore::{release_fade, release_stop};
+    // v27: REL_IOWA_BREATH's knots, the loud class
+    let db = |x: f64| crate::math::powf(10.0, x / 20.0);
+    assert_eq!(release_fade(2, -0.1), 1.0);
+    assert!((release_fade(2, 0.5) - db(-2.7)).abs() < 1e-12);
+    assert!((release_fade(1, 0.2) - db(-0.3)).abs() < 1e-12);
+    assert!((release_fade(0, 0.75) - db(-31.0)).abs() < 1e-12);
+    // carried on at the last slope to -70 dB, then cut
+    let stop = release_stop(2);
+    assert!((stop - (0.85 + 24.7 / 130.0)).abs() < 1e-9, "{stop}");
+    assert!((release_fade(2, stop - 1e-9) - db(-70.0)).abs() < 1e-6);
+    assert_eq!(release_fade(2, stop), 0.0);
+    assert!(release_stop(0) > release_stop(2));
+}
+
+#[test]
+fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off() {
+    use super::player::{Articulation, Player, SAG_PIVOT};
+    let tb = tables();
+    let art = Articulation::of(Instrument::Alto, 61, 2.0);
+    let (mut on, mut off) = (Player::new(), Player::new());
+    off.sag = false;
+    on.start(0.52, 0.0, 0.0, 5.0, 7, &art);
+    off.start(0.52, 0.0, 0.0, 5.0, 7, &art);
+    let ticks = (3.0 * super::player::FS_CTRL) as usize;
+    let release_at = (2.0 * super::player::FS_CTRL) as usize;
+    let mut worst = 0.0f64;
+    for c in 0..ticks {
+        if c == release_at {
+            on.release();
+            off.release();
+        }
+        let (a, b) = (on.tick(&tb.breath), off.tick(&tb.breath));
+        for k in 0..TICK {
+            on.sample(k);
+            off.sample(k);
+        }
+        if b.b.abs() < 1e-6 {
+            continue;
+        }
+        let s = (c * TICK) as f64 / SR_LOOP;
+        let held = s.min(release_at as f64 / super::player::FS_CTRL);
+        let want = crate::math::powf(10.0, data::DRIFT_SLOPE * (held - SAG_PIVOT) / 20.0);
+        worst = worst.max((a.b / b.b - want).abs());
+    }
+    assert!(worst < 1e-9, "the sag is {worst:e} from its law");
 }

@@ -7,11 +7,12 @@ Python estimators the model was judged with.
   note within 3 cents (`baselines.judge_note`) and in its octave on every second of it
   (`octave.sounds_throughout`). The reference's own exceptions (alto 73 pp, tenor 70 pp: no
   note at any breath) are reported, not hidden.
-- **The listening set and G9**: the seven clips of `escucha4\\` (round 4) rendered at their
+- **The listening set and G9**: the seven clips of `escucha5\\` (round 5) rendered at their
   takes' held lengths (07 with the jaw's vibrato, 02 a second time with «Aire» at +9 dB), read by
   `lab.py listen`'s battery against the same takes as `battery-v20.json` (its gates: the pitch,
-  the attack's rise, and round 4's AIR, GRAIN and BLUNT), and each reading of the Rust render
-  against the Python v20's in JNDs: the port's distance.
+  the attack's rise, round 4's AIR, GRAIN and BLUNT, round 5's DRY), and each reading of the Rust
+  render against the Python's (`m.LATEST`, v27: `escucha5`'s `modelo.wav` and «Aire» step) in
+  JNDs: the port's distance.
 - **The Rust listening set**: the seven renders matched to -23 LUFS (peak at most -1 dBFS),
   24-bit, in `<escucha-rust>`, for the owner's ear.
 
@@ -39,10 +40,11 @@ REFERENCE_FAILS = {("alto", 73, "pp"), ("tenor", 70, "pp")}
 HELD = 3.0
 SEEDS = []
 ANALYSIS = Path("F:/projects/winds-analysis")
-# The Python reference the port is read against: v20's renders (`battery-v20.json`) and, for
-# the clips it has no entry for, round 4's listening folder (`escucha4\\`)
+# The takes the port is read against (`battery-v20.json`: the pairs' takes), and the Python
+# reference's renders: round 5's listening folder (`escucha5\\`, v27: each clip's `modelo.wav`
+# and the «Aire» step's `pasos/paso-aire.wav`)
 SPEC = "battery-v20.json"
-ESCUCHA_PY = ANALYSIS / "escucha4"
+ESCUCHA_PY = ANALYSIS / "escucha5"
 LISTEN = [  # name, folder (the take's), inst, midi, dyn, vibrato, «Aire» dB
     ("01-alto-LaB4-ff", "01-alto-LaB4-ff", "alto", 68, "ff", False, 0.0),
     ("02-alto-DoS4-mf", "02-alto-DoS4-mf", "alto", 61, "mf", False, 0.0),
@@ -57,14 +59,16 @@ LISTEN = [  # name, folder (the take's), inst, midi, dyn, vibrato, «Aire» dB
 TABLE = {}
 
 
-def over(inst, midi, dyn, source="unsw"):
+def over(inst, midi, dyn):
     """With `--table <tuning.json>`, the entry as the example's override (the same numbers the
     shipped table holds, without rebuilding the example); else nothing."""
-    e = TABLE.get(f"{source}/{inst}/{midi}/{dyn}")
+    e = TABLE.get(f"{inst}/{midi}/{dyn}")
     if not e:
         return ""
-    g = m.params(m.LATEST)["gamma"][dyn] * e["gs"]
-    return f" scale={e['scale']!r} gamma={g!r} level={e['level']!r}"
+    p = m.params(m.LATEST)
+    g = (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * e["gs"]
+    return (f" scale={e['scale']!r} gamma={g!r} level={e['level']!r} held={e.get('held_db', -200.0)!r}"
+            f" piv={e.get('piv', 0.0)!r}")
 
 
 def ladder(rend, work):
@@ -120,7 +124,7 @@ def listening(rend, work, escucha):
             py_path = str(ESCUCHA_PY / folder / "pasos" / "paso-aire.wav")
         elif folder in by_name:
             n = dict(by_name[folder])
-            py_path = n["model"]
+            py_path = str(ESCUCHA_PY / folder / "modelo.wav")
         else:  # 07: the vibrato's take alone (Iowa, anechoic), the Python's render from escucha4
             ref = Path("F:/projects/cantus-refs") / pairs[folder]["reference"]
             n = {"name": folder, "midi": midi, "refs": [str(ref)], "anechoic": [True]}

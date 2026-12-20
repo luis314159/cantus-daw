@@ -45,7 +45,6 @@ pub fn settings_from(v: &[f32; COUNT]) -> Settings {
         dyn_src: DynSource::from_index(v[ix::DYN_SRC]),
         gain_db: v[ix::GAIN] as f64,
         seed: v[ix::SEED].round().max(0.0) as u32,
-        ..Settings::default()
     }
 }
 

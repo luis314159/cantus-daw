@@ -36,6 +36,9 @@ Every clip is matched to -23 LUFS and read through the lab's estimators:
 - three more gates, each a fault the owner heard that the medians hid (round 4): AIR (a band's
   floor over every take by 3 dB), GRAIN (the level's 2-20 Hz motion over twice every take's),
   BLUNT (the attack's peak 2 dB under the pair's take and 1 dB under the median's).
+- DRY (round 5), AIR's mirror: a band's floor under every take by 3 dB, at 0.2-4 kHz only
+  (above, a quiet take's floor is often its recording's hiss). A breath trimmed for one note
+  must not leave another drier than every take.
 
 The ranking is the model's distance from the median reference, in JNDs, less the null (the
 median distance between two references): over 0, the model is further from the takes than
@@ -105,6 +108,7 @@ def between_db(x, sr, f0, a, b, lo=200.0, hi=8000.0):
 
 
 AIR_BANDS = ((200, 1000), (1000, 2000), (2000, 4000), (4000, 8000))
+DRY_KEYS = tuple(f"air {lo / 1000:g}-{hi / 1000:g} kHz (dB)" for lo, hi in AIR_BANDS if hi <= 4000)
 
 
 def air_band(x, sr, f0, a, b, lo, hi):
@@ -259,6 +263,12 @@ def gates(model, refs, f0):
             if model[key] > max(rv) + 3.0 and model[key] > np.median(rv) + max(3.0, spread):
                 out.append(f"AIR: {key} {model[key]:.1f} over every take (at most {max(rv):.1f}; "
                            f"median {np.median(rv):.1f}) - breathier than the takes")
+            # DRY (round 5): the mirror, under 4 kHz only (above it a quiet take's floor is often
+            # the recording's hiss, not the breath): a breath taken out until the note is drier
+            # than any take (the winds' v16 left alto 78 ff and A-flat 3 5-9 dB under theirs)
+            if key in DRY_KEYS and model[key] < min(rv) - 3.0 and model[key] < np.median(rv) - max(3.0, spread):
+                out.append(f"DRY: {key} {model[key]:.1f} under every take (at least {min(rv):.1f}; "
+                           f"median {np.median(rv):.1f}) - drier than the takes")
     key = "m:grain, level 2-20 Hz (dB)"
     rv = fin([r.get(key) for r in refs])
     if rv and np.isfinite(model[key]) and model[key] > 2 * max(rv) and model[key] > max(rv) + 0.1:

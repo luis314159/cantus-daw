@@ -1,5 +1,5 @@
 """Halitus's tuning table (plan §2: the engine has no varispeed, so the tuning is found before
-the note): for each bore source, instrument, note and dynamic, the search `modal_sax.render`
+the note): for each instrument, note and dynamic, the search `modal_sax.render`
 does per render, run on the **Rust** voice (`examples/halitus_render.rs`) and judged by the same
 Python estimators.
 
@@ -14,9 +14,15 @@ Python estimators.
   kept and the entry named failed with its count;
 - the level: the dB that puts the held note at the dynamic's loudness (`TARGET_LUFS`: the real
   saxophones' law, TinySOL alto and SaxTimbre tenor, pp -8 / p -3 / mf 0 / f +3 / ff +6 dB re
-  mf, the mf at -18 LUFS).
+  mf, the mf at -18 LUFS);
+- round 5: every search render is made with v24's sag and v23's lip leak off (the reference's
+  own search is), and from the held note found (level applied) the two numbers the engine
+  reads beside it: the held level (dB re full scale; the leak is relative to it) and its
+  power-weighted octave over the fundamental (`tilt_bands`' squared weights; v24's colour
+  wander turns about it). The mouth pressure's scale multiplies the dynamic's gamma with v21's
+  offset (`gamma_offset`), as the engine's `by_dynamic` does.
 
-    python -I tools/soundlab/subjects/winds-sax/port/tune_halitus.py <work dir> [--jobs 4] [--source unsw,fallback]
+    python -I tools/soundlab/subjects/winds-sax/port/tune_halitus.py <work dir> [--jobs 4]
 
 Writes <work dir>/tuning.json (with each entry's verdict) and `halitus_tuning.rs` through
 `halitus_tuning_rs.py`. A note that passes nothing is written with its first full render's
@@ -108,15 +114,52 @@ def mean_cents(run, sc, gs, f, midi):
     return y, float(np.mean(cs))
 
 
-def tune_one(rend, work, source, inst, midi, dyn):
+def gamma_of(inst, midi, dyn):
+    """The dynamic's mouth pressure with v21's offset for the note (what the scale multiplies)."""
+    p = m.params(m.LATEST)
+    return p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)
+
+
+def held_terms(y, f, lv):
+    """The held note's level (dB re full scale, with the level `lv` applied) over 0.3 s to the
+    note-off, and its power-weighted octave over the fundamental: `tilt_bands`' triangular
+    weights in log2(f / f0), squared (a band's power), as `synth`'s pivot."""
+    a, b = int((m.PRE + 0.3) * m.SR), int((m.PRE + HELD) * m.SR)
+    seg = y[a:b] * 10 ** (lv / 20)
+    held_db = 10 * np.log10(np.mean(seg ** 2) + 1e-30)
+    P = np.abs(np.fft.rfft(seg)) ** 2
+    fr = np.arange(len(P)) * m.SR / len(seg)
+    x = np.log2(np.clip(fr, f, max(m.TILT_TOP, f)) / f)
+    top = int(np.ceil(x.max()))
+    num = den = 0.0
+    for L in range(top + 1):
+        wgt = np.clip(1.0 - np.abs(x - L), 0.0, 1.0)
+        if L == top:
+            wgt = np.where(x >= L, 1.0, wgt)
+        pw = float(np.sum(P * wgt ** 2))
+        num += L * pw
+        den += pw
+    return float(held_db), float(num / max(den, 1e-30))
+
+
+def finish(y, f, dyn, **kw):
+    """An entry: the level that puts the held note at the dynamic's loudness, and the held
+    note's two numbers there."""
+    lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR) if np.max(np.abs(y)) > 0 else 0.0
+    held_db, piv = held_terms(y, f, lv) if np.max(np.abs(y)) > 0 else (-200.0, 0.0)
+    return dict(kw, level=float(lv), held_db=held_db, piv=piv)
+
+
+def tune_one(rend, work, inst, midi, dyn):
     f = 440.0 * 2 ** ((midi - 69) / 12)
     v = m.voice(midi, inst)
-    g0 = m.params(m.LATEST)["gamma"][dyn]
-    out = str(work / f"t-{source}-{inst}-{midi}-{dyn}.wav")
+    g0 = gamma_of(inst, midi, dyn)
+    out = str(work / f"t-{inst}-{midi}-{dyn}.wav")
 
     def run(sc, gs, held, level=0.0, seed=None):
         seed = midi if seed is None else seed
-        return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} gamma={float(g0 * gs)!r} level={float(level)!r} seed={seed}")
+        return rend(f"{inst} {midi} {dyn} {held} {out} scale={float(sc)!r} gamma={float(g0 * gs)!r} "
+                    f"level={float(level)!r} seed={seed} sag=0 leak=0")
 
     def robust(sc, gs):
         n = 0
@@ -170,51 +213,48 @@ def tune_one(rend, work, source, inst, midi, dyn):
         if ok:
             n = robust(sc, gs)
             if n == len(ROBUST_SEEDS):
-                lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
-                return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c),
-                            ok=True, seeds=n)
+                return finish(y, f, dyn, scale=float(sc), gs=float(gs),
+                              cents=None if c is None else float(c), ok=True, seeds=n)
             if kept is None or n > kept[0]:
                 kept = (n, sc, gs, y, c)
     if kept is not None:
         n, sc, gs, y, c = kept
-        lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
-        return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c),
-                    ok=False, seeds=n)
+        return finish(y, f, dyn, scale=float(sc), gs=float(gs),
+                      cents=None if c is None else float(c), ok=False, seeds=n)
     if first is None:
         sc, gs = f / v.f_mode, 1.0
         y = run(sc, gs, HELD)
         c = cents_of(y, f)
     else:
         sc, gs, y, c = first
-    lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR) if np.max(np.abs(y)) > 0 else 0.0
-    return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=False, seeds=0)
+    return finish(y, f, dyn, scale=float(sc), gs=float(gs), cents=None if c is None else float(c), ok=False, seeds=0)
 
 
-def repair_one(rend, work, source, inst, midi, dyn, entries):
+def repair_one(rend, work, inst, midi, dyn, entries):
     """A dynamic of a note that holds at no breath of its own: the breath of the nearest dynamic
     of the same note that does (its pressure and its scale; this dynamic's radiation, tilt and
     level), tried in order of distance, kept when it passes the same checks (`borrowed`). A
     note played a little louder in colour than its dynamic, on its pitch, beats one on the
     wrong pitch; the reference has no such case because it re-renders until it holds."""
     f = 440.0 * 2 ** ((midi - 69) / 12)
-    g_this = m.params(m.LATEST)["gamma"][dyn]
+    g_this = gamma_of(inst, midi, dyn)
     i = DYNS.index(dyn)
-    out = str(work / f"r-{source}-{inst}-{midi}-{dyn}.wav")
+    out = str(work / f"r-{inst}-{midi}-{dyn}.wav")
     others = sorted((d for d in DYNS if d != dyn), key=lambda d: (abs(DYNS.index(d) - i), -DYNS.index(d)))
     # this note's other dynamics first; then the neighbour notes' breath at each dynamic (this
     # note's own modes, its scale searched again from the stored start)
     cands = [(midi, d) for d in others] + [(k, d) for k in (midi - 1, midi + 1) for d in [dyn] + others]
     for k, d in cands:
-        e = entries.get(f"{source}/{inst}/{k}/{d}")
+        e = entries.get(f"{inst}/{k}/{d}")
         if not e or not e["ok"] or e.get("borrowed"):
             continue
-        gs = m.params(m.LATEST)["gamma"][d] * e["gs"] / g_this
-        own = entries[f"{source}/{inst}/{midi}/{dyn}"]
+        gs = gamma_of(inst, k, d) * e["gs"] / g_this
+        own = entries[f"{inst}/{midi}/{dyn}"]
         sc = e["scale"] if k == midi else own["scale"]
 
         def run(sc, held, seed=midi):
-            return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} "
-                        f"gamma={float(g_this * gs)!r} level=0.0 seed={seed}")
+            return rend(f"{inst} {midi} {dyn} {held} {out} scale={float(sc)!r} "
+                        f"gamma={float(g_this * gs)!r} level=0.0 seed={seed} sag=0 leak=0")
         for _ in range(4):
             y, c = mean_cents(lambda q, _g, held, seed: run(q, held, seed), sc, None, f, midi)
             if c is None or abs(c) < 0.5:
@@ -229,9 +269,8 @@ def repair_one(rend, work, source, inst, midi, dyn, entries):
             return octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0] and baselines.judge_note(yr, f)[1] > -3.0
         n = sum(bool(holds(run(sc, ROBUST_HELD, s))) for s in ROBUST_SEEDS)
         if n == len(ROBUST_SEEDS):
-            lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
-            return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=float(c), ok=True,
-                        seeds=n, borrowed=d if k == midi else f"{k}/{d}")
+            return finish(y, f, dyn, scale=float(sc), gs=float(gs), cents=float(c), ok=True,
+                          seeds=n, borrowed=d if k == midi else f"{k}/{d}")
     return None
 
 
@@ -240,7 +279,6 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--source", default="unsw,fallback")
     ap.add_argument("--only", default=None,
                     help="inst:midi[:dyn][,...] for a trial (a dynamic given: that dynamic alone)")
     ap.add_argument("--gammas", default=None, help="the mouth pressure's scales to try, comma-separated")
@@ -273,47 +311,43 @@ def main(argv):
     jobs = []
     if a.repair:
         jobs = [tuple(k.split("/")) for k, r in entries.items() if not r["ok"] and r.get("seeds", 0) == 0]
-        jobs = [(s_, i_, int(m_), d_) for s_, i_, m_, d_ in jobs if s_ in a.source.split(",")
-                and wanted(i_, m_, d_)]
-    for source in ([] if a.repair else a.source.split(",")):
+        jobs = [(i_, int(m_), d_) for i_, m_, d_ in jobs if wanted(i_, m_, d_)]
+    else:
         for inst in ("alto", "tenor"):
             lo, hi = RANGE[inst]
             for midi in range(lo, hi + 1):
                 for dyn in DYNS:
                     if wanted(inst, midi, dyn):
-                        jobs.append((source, inst, midi, dyn))
+                        jobs.append((inst, midi, dyn))
     rends = [Renderer() for _ in range(a.jobs)]
     t0 = time.time()
 
     def go(i_job):
-        i, (source, inst, midi, dyn) = i_job
+        i, (inst, midi, dyn) = i_job
         if a.repair:
-            r = repair_one(rends[i % len(rends)], work, source, inst, midi, dyn, entries)
-            r = r or entries[f"{source}/{inst}/{midi}/{dyn}"]
-            print(f"repair {source} {inst} {midi} {dyn}: {'from ' + r['borrowed'] if r.get('borrowed') else 'none holds'}",
+            r = repair_one(rends[i % len(rends)], work, inst, midi, dyn, entries)
+            r = r or entries[f"{inst}/{midi}/{dyn}"]
+            print(f"repair {inst} {midi} {dyn}: {'from ' + r['borrowed'] if r.get('borrowed') else 'none holds'}",
                   flush=True)
-            return (source, inst, midi, dyn), r
-        r = tune_one(rends[i % len(rends)], work, source, inst, midi, dyn)
-        print(f"{source} {inst} {midi} {dyn}: scale {r['scale']:.6f} gs {r['gs']} level {r['level']:+.1f} "
-              f"cents {r['cents']} seeds {r['seeds']}/{len(ROBUST_SEEDS)} {'ok' if r['ok'] else 'FAILED'} "
+            return (inst, midi, dyn), r
+        r = tune_one(rends[i % len(rends)], work, inst, midi, dyn)
+        print(f"{inst} {midi} {dyn}: scale {r['scale']:.6f} gs {r['gs']} level {r['level']:+.1f} "
+              f"held {r['held_db']:+.1f} piv {r['piv']:.2f} cents {r['cents']} "
+              f"seeds {r['seeds']}/{len(ROBUST_SEEDS)} {'ok' if r['ok'] else 'FAILED'} "
               f"({time.time() - t0:.0f} s)", flush=True)
-        return (source, inst, midi, dyn), r
+        return (inst, midi, dyn), r
 
     # one renderer per worker: give each worker its own slice
     with ThreadPoolExecutor(a.jobs) as ex:
         slices = [[(k, j) for k, j in enumerate(jobs) if k % a.jobs == w] for w in range(a.jobs)]
         results = list(ex.map(lambda sl: [go(x) for x in sl], slices))
     for sl in results:
-        for (source, inst, midi, dyn), r in sl:
-            entries[f"{source}/{inst}/{midi}/{dyn}"] = r
+        for (inst, midi, dyn), r in sl:
+            entries[f"{inst}/{midi}/{dyn}"] = r
     for r in rends:
         r.close()
     failed = sorted(k for k, r in entries.items() if not r["ok"])
-    table = halitus_tuning_rs.start_table()
-    for k, r in entries.items():
-        source, inst, midi, dyn = k.split("/")
-        lo = RANGE[inst][0]
-        table[f"{source}/{inst}"][int(midi) - lo][DYNS.index(dyn)] = [r["scale"], r["gs"], r["level"]]
+    table = halitus_tuning_rs.from_entries(entries)
     out_json.write_text(json.dumps({"entries": entries, "failed": failed}, indent=1), encoding="utf-8")
     note = ("Failed (played as their first full render): " + ", ".join(failed)) if failed else "Every entry passed."
     if a.write or not a.only:

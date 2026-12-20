@@ -7,11 +7,12 @@ never edited by hand.
 Writes, beside the voice in `crates/cantus-dsp/src/`:
 
 - `halitus_data.rs`: per instrument and note, the bore's modes as fitted (`Voice.w`, Q, C, d,
-  the note's own mode, the register) **before** the voicing and v15's first-register balance,
-  so the engine applies those itself from the one module that names the UNSW-derived numbers
-  (`halitus_unsw.rs`); the calibration curves per dynamic (v19 and its fallback v12), resolved
-  as `load_eq` resolves them; the moving tilt's shelf ladder per note (positions and gains,
-  fitted here against `tilt_bands`' response); the player's constants.
+  the note's own mode, the register) **before** the voicing and the first-register balance,
+  which the engine applies itself from v25's constants (`VOICE_TOP`, `FIRST_DB`: fitted to the
+  free takes alone, no UNSW number since v25); the calibration curves per dynamic (v19),
+  resolved as `load_eq` resolves them; the moving tilt's shelf ladder per note (positions and
+  gains, fitted here against `tilt_bands`' response); the player's constants; round 5's
+  per-note terms (v21-v24) resolved per instrument, note and dynamic; v27's release.
 - `halitus_rad.bin`: per note the radiation H (`Voice.H`, 4 097 bins at 48 kHz, f32 pairs) and
   the normaliser `max|irfft(H)|` (f64), little endian.
 
@@ -137,6 +138,51 @@ def eq_curves(inst, which):
     return out
 
 
+def note_terms(p):
+    """Round 5's per-note terms (v21-v24), resolved per instrument, note and dynamic: each table
+    is [(midi, value...)] per class, straight lines between the points and flat past the ends; p
+    reads pp's row and f ff's (`synth`'s lookup)."""
+    LEAK_BANDS = ((100.0, 800.0), (1000.0, 4000.0))
+    out = io.StringIO()
+    w = out.write
+    w("/// Round 5's terms of one note at one dynamic (v21-v24; `modal_sax.synth`).\n")
+    for inst in ("alto", "tenor"):
+        lo, hi = RANGE[inst]
+        w(f"/// The {inst}'s, {lo} to {hi}, per dynamic (pp, p, mf, f, ff).\n")
+        w(f"pub const {inst.upper()}_TERMS: &[[NoteTerms; 5]] = &[\n")
+        for midi in range(lo, hi + 1):
+            cells = []
+            for d in DYNS:
+                key = {"p": "pp", "f": "ff"}.get(d, d)
+
+                def row(name):
+                    return (p[name] or {}).get(inst, {}).get(key)
+
+                def at(rows, j, default=0.0):
+                    return float(np.interp(midi, [r[0] for r in rows], [r[j] if len(r) > j else default for r in rows]))
+                g = row("gamma_note")
+                dg = at(g, 1) if g else 0.0
+                nn = row("noise_note_db")
+                nd = at(nn, 1) if nn else 0.0
+                wn = row("wander_note")
+                wz, wg = (at(wn, 1), at(wn, 2)) if wn else (1.0, 1.0)
+                cw = row("colour_wander")
+                cf, cs = (at(cw, 1), at(cw, 2)) if cw else (0.0, 0.0)
+                leak = [-200.0, -200.0]
+                for lo_, hi_, pts in (row("lip_leak") or []):
+                    j = LEAK_BANDS.index((lo_, hi_))
+                    v = float(np.interp(midi, [q[0] for q in pts], [q[1] for q in pts]))
+                    leak[j] = v if v > -100.0 else -200.0
+                cells.append(f"NoteTerms {{ dgamma: {fl(dg)}, noise_db: {fl(nd)}, wander_z: {fl(wz)}, "
+                             f"wander_g: {fl(wg)}, colour_fast: {fl(cf)}, colour_slow: {fl(cs)}, "
+                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}] }}")
+            w("    [\n" + "".join(f"        {c},\n" for c in cells) + "    ],\n")
+        w("];\n\n")
+    w(f"/// v23's two leak bands (Hz): the low breath and the bright hiss.\npub const LEAK_BANDS: [(f64, f64); 2] = "
+      f"[{', '.join(f'({fl(a)}, {fl(b)})' for a, b in LEAK_BANDS)}];\n\n")
+    return out.getvalue()
+
+
 def build():
     p = m.params(m.LATEST)
     rs = io.StringIO()
@@ -146,7 +192,7 @@ def build():
     w("// run it again; `--check` is what the test of the same name holds.\n")
     w("//! Halitus's data, generated from the Python reference (`docs/winds/port-plan.md` §2).\n\n")
     w("#![allow(clippy::excessive_precision, clippy::approx_constant, clippy::unreadable_literal)]\n\n")
-    w("use super::{EqCurve, NoteData, ShelfLadder};\n\n")
+    w("use super::{EqCurve, NoteData, NoteTerms, ShelfLadder};\n\n")
     w(f"/// The reference version these numbers come from.\npub const VERSION: &str = \"{m.LATEST}\";\n")
     w(f"/// The loop's rate over the output's.\npub const OS: usize = {m.OS};\n")
     w(f"/// The output rate the radiation was computed at.\npub const SR: f64 = {fl(m.SR)};\n")
@@ -160,13 +206,32 @@ def build():
     for k in ("zeta", "wr_hz", "qr", "voicing", "seed_noise", "t_attack", "t_release", "noise",
               "fluct_gamma", "fluct_zeta", "fluct_cents", "fluct_hi", "fluct_lp", "flutter_cents",
               "jitter_cents", "tongue_ms", "tongue_open_ms", "tongue_leak", "overshoot", "gain_follow",
-              "tilt_law", "law_hi", "tail_s", "drift_db", "drift_hz"):
+              "tilt_law", "law_hi", "drift_db", "drift_hz", "drift_slope"):
         w(f"pub const {k.upper()}: f64 = {fl(p[k])};\n")
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")
     w(f"/// The jaw's vibrato when on (`VIB`): cents, Hz, the colour's antiphase tilt.\npub const VIB: (f64, f64, f64) = ({fl(m.VIB['vib_cents'])}, {fl(m.VIB['vib_rate'])}, {fl(m.VIB['vib_tilt'])});\n")
-    w(f"/// v13's release curve is not kept; v10's taper is (`release` = taper_tail).\npub const RELEASE: &str = \"{p['release']}\";\n")
+    # v27: the release is the breath's curve per class (REL_IOWA_BREATH), carried to -70 dB
+    assert p["release"] == "curve" and p["rel_table"] == "iowa", "the engine's release is v27's"
+    w("/// v27's release: the breath's (dB, s after the note-off) knots per dynamic class (soft, mid,\n"
+      "/// loud), `REL_IOWA_BREATH` carried on at its last slope to -70 dB (`rel_curve`); the breath\n"
+      "/// is cut at the last knot and the loop let go 20 ms later.\n"
+      "pub const REL_BREATH: [&[(f64, f64)]; 3] = [\n")
+    for d in ("pp", "mf", "ff"):
+        kd, ks = m.rel_curve(d, None, "iowa")
+        w("    &[" + ", ".join(f"({fl(a)}, {fl(b)})" for a, b in zip(kd, ks)) + "],\n")
+    w("];\n")
+    w(f"/// The dynamic's class (0 soft, 1 mid, 2 loud) for pp, p, mf, f, ff.\npub const CLASS_OF: [usize; 5] = "
+      f"[{', '.join(str({'soft': 0, 'mid': 1, 'loud': 2}[m.CLASS[d]]) for d in DYNS)}];\n")
+    # v25: the bore's two voicing constants per instrument, from the free takes alone
+    vt, fd = p["voice_top"], p["first_db"]
+    assert isinstance(vt, dict) and isinstance(fd, dict), "v25 sets the voicing per instrument"
+    w("/// v25: where the voicing stops (Hz) and the note's own resonance against the next in the\n"
+      "/// first register (dB), per instrument (alto, tenor); fitted to the free takes alone.\n")
+    w(f"pub const VOICE_TOP: [f64; 2] = [{fl(vt['alto'])}, {fl(vt['tenor'])}];\n")
+    w(f"pub const FIRST_DB: [f64; 2] = [{fl(fd['alto'])}, {fl(fd['tenor'])}];\n")
+    assert not p["soft_reed"], "v26's soft reed is not ported (rejected)"
     # round 4 (v16-v20): what the engine hard-codes about the new terms is checked here
     assert p["shimmer_db"] == 0.0, "the engine has no shimmer stage (v16 took it out)"
     assert tuple(p["fluct_lp_on"]) == ("gamma", "cents"), "the engine low-passes the breath's and the pitch's wander"
@@ -195,6 +260,7 @@ def build():
     for a in accents:
         w(f"    ({fl(a[0])}, {fl(a[1])}, {fl(a[2])}, {fl(a[3])}, [{', '.join(fl(x) for x in a[4])}]),\n")
     w("];\n\n")
+    w(note_terms(p))
     blob = io.BytesIO()
     blob.write(b"CALR")
     entries = []
@@ -226,7 +292,7 @@ def build():
               f"f_mode: {fl(v.f_mode)}, w: {U}_W, q: {U}_Q, c: {U}_C, d: {fl(v.d)}, "
               f"shelf: ShelfLadder {{ pos: {U}_SHELF, gains: {U}_GAINS }} }},\n")
         w("];\n\n")
-        for which, name in ((p["eq"], "EQ"), ("v12", "EQ_FALLBACK")):
+        for which, name in ((p["eq"], "EQ"),):
             cur = eq_curves(inst, which)
             w(f"/// The {inst}'s calibration ({which}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
             w(f"pub const {inst.upper()}_{name}: [EqCurve; 5] = [\n")

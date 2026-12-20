@@ -2,11 +2,13 @@
 
 **Status:** accepted (round 51; the sax builder, on the owner's word of 2026-12-18 «Otra pasada
 breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejoras que consideras
-necesarias»; his ear on the round-4 renders is still owed) · **Date:** 2026-12-18, amended 2026-12-19 ·
+necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
+renders is still owed) · **Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v20 (`docs/winds/analysis.md`; v15 until round 4)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v27 (`docs/winds/analysis.md`; v15 until round 4,
+v20 in round 4)
 
 ## Context
 
@@ -23,6 +25,13 @@ beside the real takes. He rated them 4–5 of 5 and told them apart on four note
 aeroso, menos cuerpo, más agudo y plano», and 04's real attack «más de golpe». The reference
 answered each cue with one measured step, v16–v20 (`docs/winds/analysis.md` §9, port plan §8),
 and he asked for the improvements to go in without waiting for his ear.
+
+**Round 5.** While round 4 was being ported, winds/w0 ran a fifth round on v20 (v21–v27,
+`docs/winds/analysis.md` §10, port plan §8.1–8.2, w0 at aa5f4db81): per-note tables fitted to
+the matched takes (the soft second register's breath, the turbulence, a lip leak beside the
+note, the wanders and the colour's own wander), the held note's sag, **a bore with no number
+from UNSW's data** (v25), and the anechoic takes' release (v27). It came into the same port, so
+the engine took one `DSP_VERSION` and one golden change for v16–v27 together.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -82,16 +91,52 @@ named after the instrument. Commits and work folders from before the rename say 
   - v20: a drift under 0.15 Hz, 0.25 dB rms, on the breath the level and the colour follow,
     not on the loop's pressure.
 
-  The fallback source takes v16–v18 and v20 too (they are the player's, not UNSW's) and keeps
-  v12's calibration: v19's curve was fitted on the UNSW voicing.
+- **Round 5, v21–v27, as the reference has them** (port plan §8.1–8.2). The per-note tables
+  are resolved by the emitter per instrument, note and dynamic (`data::*_TERMS`,
+  `NoteTerms`), straight lines between the matched notes, p reading pp's row and f ff's, and
+  interpolated over the continuous dynamic like every other per-dynamic table:
+  - v21: the mouth pressure's offset per note on the dynamic's gamma (alto MIDI 73 and 78 at
+    pp and mf), inside the tuned scale (`by_dynamic`);
+  - v22: the turbulence per note in dB, and the jitter follows it down (never up);
+  - v23: **a stage after the bore**, the breath that leaks past the lips: two band-passed
+    noises (0.1–0.8 and 1–4 kHz) added to the output, not to the reed's channel, each at a
+    level per note re the held note's, riding the 30 Hz breath. The reference measures the
+    held level on its own render; the engine cannot look ahead, so the tuner measures it once
+    on the tuned note and the table carries it (`held_db`). A band at −100 dB or under in the
+    reference's table is off, and its two noises are not run. The tuner's search and the
+    register guard judge the note without it, as the reference's do;
+  - v24: the lip's and the breath's wander scaled per note; **the colour's own wander**, a
+    1/f part to 20 Hz and a slow part under 1 Hz (drawn at 100 Hz as the drift), applied as
+    a tilt through the same shelf ladder, turned about the held note's power-weighted octave
+    so the level holds (`piv`, measured once by the tuner with `tilt_bands`' squared weights);
+    and **the held note's sag**, −0.28 dB/s on the breath the level and the colour follow (not
+    on gamma). The reference turns it about the held part's middle; a note that is still
+    playing does not know its middle, so the engine turns it about the onset plus 1.25 s (the
+    deep renders' middle) and holds it from the note-off. The tuner's search renders hold the
+    level, as the reference's do;
+  - v25: **the bore's two voicing constants per instrument, fitted to the free takes alone**:
+    the voicing stops at 1 025 Hz on the alto and 760 Hz on the tenor, and the note's own
+    resonance is 2.0 dB (alto) and 1.3 dB (tenor) over the next in the first register. They
+    replace v11/v15's UNSW-derived numbers (1 014 / 760 Hz, 1.3 dB) and their isolation in
+    `halitus_unsw.rs` with its fallback source: that file, `BoreSource` and the fallback's
+    calibration and tuning table are gone. **The engine's bore uses no UNSW data.**
+  - v26's soft pp reed is not ported: the reference itself took it out (v27);
+  - v27: the release is the anechoic Iowa takes', as the breath's curve per dynamic class
+    (`REL_IOWA_BREATH`, which makes the level follow `REL_IOWA`), carried at its last slope to
+    −70 dB, smoothed per class once at load as the attack is, and interpolated between the
+    classes on the continuous dynamic; the loop is let go 20 ms after the breath stops (1.0 s
+    loud, 1.4 s soft, after the note-off). v10's taper is gone. The reference's other v27 fix
+    (its noises no longer depend on the render's tail) the engine has by construction.
 - **What is generated** (`port/emit_halitus.py`, Python writes, Rust reads):
-  - every note's modes (w, Q, C, d) voiced by v11/v15;
+  - every note's modes (w, Q, C, d), voiced by the engine with v25's constants;
+  - round 5's per-note terms and v27's release knots;
   - the radiation per dynamic class (`halitus_rad.bin`, 2.1 MB in the binary);
   - the shelves;
   - the EQ curves.
 - **What is tuned** (`port/tune_halitus.py`, on the Rust voice and judged by the Python
   estimators): per instrument, note and dynamic, the modes' scale, the mouth pressure's scale
-  and the level. The engine has no varispeed, which the Python uses after each render, so the
+  and the level; and, measured on the tuned held note, its level and its pivot octave (round
+  5's leak and colour wander read them). The engine has no varispeed, which the Python uses after each render, so the
   residual is folded into the scale (within 0.5 cent).
 - **The level law is the engine's own addition.** The Python renders at `level_db` 0. Halitus
   puts each held note at pp −26, p −21, mf −18, f −15, ff −12 LUFS. These are real
@@ -131,18 +176,15 @@ named after the instrument. Commits and work folders from before the rename say 
   reported to the engine.
 - **No allocation on the audio thread.** The tables are built once per process on the first
   Halitus (a `OnceLock`). A unit holds its voices' state.
-- **Licences and the UNSW numbers.** Two constants derive from the UNSW tenor impedance (Chen,
-  Smith & Wolfe 2009), whose terms are not stated:
-  - v11's `voice_top` (1 014 / 760 Hz);
-  - v15's `first_db` (1.3 dB).
+- **Licences.** Until round 5 two constants derived from the UNSW tenor impedance (Chen, Smith
+  & Wolfe 2009), whose terms are not stated, and lived alone in `halitus_unsw.rs` beside a
+  fallback source that could ship by changing one line. **Since v25 (round 5) the bore uses no
+  UNSW data:** its two constants were fitted again to the free takes alone (Iowa, TinySOL,
+  Weresax, VCSL, SaxTimbre, Good-sounds), and the file, the source switch and the fallback
+  are gone. Nothing waits on the authors' answer any more.
 
-  They live in one file, `halitus_unsw.rs` (`BoreSource::Unsw`). Beside them is the plan's
-  fallback, `BoreSource::Fallback`: no voicing ceiling, no boost, and the v12 EQ, tuned on its
-  own. `BoreSource::SHIPPED` picks one, so either can ship by changing that one line and
-  nothing else. **It ships `Unsw` until the owner hears from the authors.** If they refuse,
-  the line becomes `Fallback`.
-
-  The EQ curves and the level law are measured off TinySOL (Cella et al., IRCAM) and
+  v19's calibration and v27's release are derived from Iowa MIS 1997 (free use, credited by
+  courtesy). The EQ curves and the level law are measured off TinySOL (Cella et al., IRCAM) and
   Good-sounds (MTG-UPF), both CC BY 4.0, and off CC0 sets (Weresax, VCSL, SaxTimbre). No
   recording ships, but a derived number is an adaptation, so the credit is in *Help ▸ About*
   and in THIRD-PARTY-NOTICES (ADR 0042).

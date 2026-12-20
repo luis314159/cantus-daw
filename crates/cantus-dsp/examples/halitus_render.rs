@@ -5,8 +5,10 @@
 //!
 //! ```text
 //! <inst alto|tenor> <midi> <dyn pp|p|mf|f|ff|0..4> <held s> <out.wav> [key=value ...]
-//!   source=unsw|fallback  scale=<x> gamma=<x> level=<dB>   (the tuner's override, all three)
+//!   scale=<x> gamma=<x> level=<dB> [held=<dB> piv=<oct>]   (the tuner's override: the first
+//!   three together; the held level and the pivot default to none and 0)
 //!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1 gdrop gdip ghold gmax
+//!   sag=0|1 leak=0|1   (v24's sag and v23's leak; off for the tuner's breath search)
 //! ```
 //!
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
@@ -17,7 +19,7 @@
 //! cargo run -p cantus-dsp --release --example halitus_render < requests.txt
 
 use cantus_dsp::halitus::bore::tables;
-use cantus_dsp::halitus::{velocity_of_dyn, BoreSource, Halitus, Instrument, Settings, LATENCY};
+use cantus_dsp::halitus::{velocity_of_dyn, Halitus, Instrument, Settings, LATENCY};
 use std::io::{BufRead, Write};
 
 fn dyn_index(s: &str) -> Option<f64> {
@@ -45,10 +47,12 @@ fn render(line: &str) -> Result<String, String> {
     let d = dyn_index(w[2]).ok_or("dyn")?;
     let held: f64 = w[3].parse().map_err(|_| "held")?;
     let out = w[4];
-    let mut source = BoreSource::Unsw;
     let (mut scale, mut gamma, mut level) = (None, None, None);
+    let (mut held_db, mut piv) = (-200.0, 0.0);
+    let (mut sag, mut leak) = (true, true);
     let mut s = Settings::default();
-    let mut tail = 0.6;
+    // v27's release reaches -70 dB 1.0-1.4 s after the note-off
+    let mut tail = 1.5;
     let mut seed = 0u32;
     let mut guard = true;
     let mut shape = cantus_dsp::halitus::GuardShape::default();
@@ -57,16 +61,13 @@ fn render(line: &str) -> Result<String, String> {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
         let f = || v.parse::<f64>().map_err(|_| k.to_string());
         match k {
-            "source" => {
-                source = if v == "fallback" {
-                    BoreSource::Fallback
-                } else {
-                    BoreSource::Unsw
-                }
-            }
             "scale" => scale = Some(f()?),
             "gamma" => gamma = Some(f()?),
             "level" => level = Some(f()?),
+            "held" => held_db = f()?,
+            "piv" => piv = f()?,
+            "sag" => sag = f()? != 0.0,
+            "leak" => leak = f()? != 0.0,
             "vib" => s.vib_cents = f()?,
             "rate" => s.vib_rate = f()?,
             "aire" => s.aire_db = f()?,
@@ -83,14 +84,16 @@ fn render(line: &str) -> Result<String, String> {
     }
     s.instrument = inst;
     s.seed = seed;
-    let mut c = Halitus::with_tables(rate, tables(source));
+    let mut c = Halitus::with_tables(rate, tables());
     c.set(&s);
     c.guard_off = !guard;
+    c.sag_off = !sag;
+    c.leak_off = !leak;
     if shape != cantus_dsp::halitus::GuardShape::default() {
         c.guard_shape = Some(shape);
     }
     if let (Some(a), Some(b), Some(l)) = (scale, gamma, level) {
-        c.tune_override = Some([a, b, l]);
+        c.tune_override = Some([a, b, l, held_db, piv]);
     }
     // the dynamic: an anchor's own velocity, or a place between them
     let vel = if d.fract() == 0.0 {

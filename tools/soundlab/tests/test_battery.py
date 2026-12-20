@@ -1,7 +1,8 @@
 """The artificial listener (`soundlab/battery.py`, `lab.py listen`) on synthetic notes whose
 faults are known: three "takes" of one tone, and models that are the same tone, the tone an
 octave up, the tone a fifth off, a slow swell, a darker one; and (round 4) a breathier one, a
-grainy one (its level shaken at 12 Hz) and a blunt one (no accent where the takes have one)."""
+grainy one (its level shaken at 12 Hz) and a blunt one (no accent where the takes have one);
+and (round 5) a drier one."""
 import json
 import tempfile
 import unittest
@@ -46,7 +47,8 @@ class Battery(unittest.TestCase):
         models = {"same": tone(f0, 9, rise=0.012), "octave": tone(f0, 9, octave_up=True),
                   "fifth": tone(f0 * 1.5, 9), "swell": tone(f0, 9, rise=0.30),
                   "dark": tone(f0, 9, tilt=-14.0), "airy": tone(f0, 9, noise_db=-25.0),
-                  "grainy": tone(f0, 9, am_db=1.0), "blunt": tone(f0, 9, accent_db=0.0)}
+                  "grainy": tone(f0, 9, am_db=1.0), "blunt": tone(f0, 9, accent_db=0.0),
+                  "dry": tone(f0, 9, noise_db=-85.0)}
         cls.res = {}
         for name, y in models.items():
             audio.write(cls.dir / f"{name}.wav", y[:, None], SR)
@@ -75,7 +77,9 @@ class Battery(unittest.TestCase):
 
     def test_a_darker_tone_ranks_its_upper_harmonics_and_sharpness(self):
         txt, fails, rank = self.res["dark"]
-        self.assertEqual(fails, [], txt)
+        # its breath is set re its own peak, and its floor at 1-4 kHz reads ~4 dB under the
+        # takes': DRY says so rightly; no other gate may fire
+        self.assertEqual([f for f in fails if ": DRY: " not in f], [], txt)
         top = [k for k, _ in rank[:6]]
         self.assertTrue(any(k.startswith("h") and int(k[1:].split()[0]) >= 6 for k in top) or "sharp" in top, txt)
         same = dict(self.res["same"][2])
@@ -85,6 +89,12 @@ class Battery(unittest.TestCase):
         txt, fails, rank = self.res["airy"]
         self.assertTrue(any(f.split(": ")[1].startswith("AIR") for f in fails), txt)
         self.assertFalse(any("AIR" in f for f in self.res["same"][1]), self.res["same"][0])
+
+    def test_a_drier_tone_fails_the_dry_gate_and_the_same_does_not(self):
+        txt, fails, rank = self.res["dry"]
+        self.assertTrue(any(f.split(": ")[1].startswith("DRY") for f in fails), txt)
+        self.assertFalse(any("DRY" in f for f in self.res["same"][1]), self.res["same"][0])
+        self.assertFalse(any("DRY" in f for f in self.res["airy"][1]), self.res["airy"][0])
 
     def test_a_grainy_level_fails_the_grain_gate(self):
         txt, fails, rank = self.res["grainy"]
