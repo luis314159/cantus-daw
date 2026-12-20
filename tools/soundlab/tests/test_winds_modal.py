@@ -140,6 +140,25 @@ class Aire(unittest.TestCase):
         self.assertGreater(between(more), between(base) + 6.0)   # measured +10.6 dB
 
 
+class RoundFourNulls(unittest.TestCase):
+    def test_the_round_four_terms_at_zero_touch_no_sample(self):
+        # round 4's terms (the noise trim, the tongue's push, the low notes' accent, v17's wander
+        # filter and the signals it applies to, v20's drift) are skipped at zero, so v15 renders
+        # to the bit with them present (and v15's own renders on disk were reproduced to the bit
+        # after they were added)
+        base, _ = M.render(56, "ff", 0.5, version="v15", tune=False)
+        zeros = dict(noise_trim_db={"alto": {"ff": (0.0, 61, 66)}}, tongue_push={"ff": 0.0},
+                     accent_low={"alto": (0.0, 50.0, 58, 61, ("ff",))}, tongue_open_ms=4.0,
+                     fluct_lp=0.0, fluct_lp_on=("cents",), drift_db=0.0)
+        orig = M.params
+        M.params = lambda v: {**orig("v15"), **zeros} if v == "_zero" else orig(v)
+        try:
+            zero, _ = M.render(56, "ff", 0.5, version="_zero", tune=False)
+        finally:
+            M.params = orig
+        self.assertTrue(np.array_equal(base, zero))
+
+
 class Ladder(unittest.TestCase):
     # the notes the latest version cannot play at all, at any breath, named so that nothing
     # leaves the ladder unseen. v8: the computed bore's second register on the tenor's B-flat 4

@@ -50,8 +50,9 @@ impl BoreSource {
         }
     }
 
-    /// Whether the calibration curves are v14's (the UNSW voicing's) or v12's.
-    pub fn uses_v14_eq(self) -> bool {
+    /// Whether the calibration curves are v19's (the UNSW voicing's: v14's, with the alto's
+    /// loud class moved by Iowa's anechoic pairs) or v12's.
+    pub fn uses_v19_eq(self) -> bool {
         self == BoreSource::Unsw
     }
 

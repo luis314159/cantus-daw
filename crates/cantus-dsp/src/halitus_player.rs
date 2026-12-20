@@ -8,11 +8,16 @@
 //! reference does with a zero-phase `filtfilt`, comes from tables computed the same way at
 //! load ([`super::bore::Breath`]) for the attack and the release, with the wander's share
 //! filtered causally with the same magnitude.
+//!
+//! Round 4 (v16–v20): no shimmer, the jitter halved, the turbulence trimmed by the register
+//! (v16); the breath's and the pitch's wander low-passed at 3 Hz, the breath's a quarter as
+//! deep and the embouchure's three times (v17); the tongue's push on the reed and the low
+//! notes' accent (v18); a slow drift on the breath the level and the colour follow (v20).
 
 use super::bore::Breath;
 use super::data;
 use super::noise::{BandNoise, Biquad, Pink};
-use super::{SR_LOOP, TICK};
+use super::{Instrument, SR_LOOP, TICK};
 use crate::math;
 
 /// The control rate, Hz.
@@ -20,6 +25,50 @@ pub const FS_CTRL: f64 = SR_LOOP / TICK as f64;
 /// Control ticks of lead-in for the slow noises at a note's start (the reference keeps the
 /// middle of a longer draw, so its wander is stationary from the first sample).
 pub const WARM: usize = 900;
+/// v20's drift is drawn at 100 Hz (as the reference draws it) every this many ticks, and
+/// interpolated between.
+pub const DRIFT_EVERY: usize = 30;
+/// The drift's rate, Hz.
+pub const FS_DRIFT: f64 = FS_CTRL / DRIFT_EVERY as f64;
+/// The drift's lead-in, drift steps (10 s: its 0.15 Hz filter forgets its start).
+pub const DRIFT_WARM: usize = 1000;
+
+/// A note's round-4 terms, from its instrument, key and dynamic (each per-dynamic table
+/// interpolated over the continuous dynamic as the others are).
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Articulation {
+    /// v16's turbulence trim, dB.
+    pub trim_db: f64,
+    /// v18's tongue push on the reed (the mouth pressure's units), let go with the tongue.
+    pub push: f64,
+    /// v18's low notes' accent on the breath the level follows, dB.
+    pub accent_db: f64,
+    /// The instrument's index (the accent's decay is the instrument's).
+    pub inst: usize,
+}
+
+impl Articulation {
+    pub fn of(inst: Instrument, midi: u8, dynamic: f64) -> Articulation {
+        let d = dynamic.clamp(0.0, 4.0);
+        let i = (d.floor() as usize).min(3);
+        let a = d - i as f64;
+        let lerp = |x: f64, y: f64| if a == 0.0 { x } else { x + (y - x) * a };
+        let m = midi as f64;
+        let k = inst.index();
+        let trim = |c: usize| {
+            let (db, from, to) = data::NOISE_TRIM[k][c];
+            db * ((m - from) / (to - from)).clamp(0.0, 1.0)
+        };
+        let (acc_db, _, full, zero, on) = data::ACCENT_LOW[k];
+        let accent = |c: usize| on[c] * acc_db * ((zero - m) / (zero - full)).clamp(0.0, 1.0);
+        Articulation {
+            trim_db: lerp(trim(i), trim(i + 1)),
+            push: lerp(data::TONGUE_PUSH[i], data::TONGUE_PUSH[i + 1]),
+            accent_db: lerp(accent(i), accent(i + 1)),
+            inst: k,
+        }
+    }
+}
 
 /// v10's release (`taper_tail`): the raised cosine to −20 dB, then on at its slope to −70 dB.
 #[derive(Copy, Clone, Debug, PartialEq)]
@@ -113,6 +162,13 @@ pub struct Player {
     flutter: BandNoise,
     jitter: BandNoise,
     flow: BandNoise,
+    /// v17: the breath's and the pitch's wander through 3 Hz (twice each: |H|²).
+    lp_g: [Biquad; 2],
+    lp_c: [Biquad; 2],
+    /// v20: the slow drift, at [`FS_DRIFT`], unit deviation; this step's and the next.
+    drift: BandNoise,
+    dr: (f64, f64),
+    dc: usize,
     /// The wander's share of the breath, through 30 and 8 Hz (twice each: |H|²).
     w30: [Biquad; 2],
     w8: [Biquad; 2],
@@ -129,6 +185,15 @@ pub struct Player {
     g0: f64,
     g_target: f64,
     noise_gain: f64,
+    /// «Aire» on the turbulence (its gain), and v16's trim, smoothed toward its target as the
+    /// mouth pressure is.
+    aire: f64,
+    trim: f64,
+    trim_target: f64,
+    /// v18: the tongue's push, and the accent's gain − 1 and its instrument.
+    push: f64,
+    accent: f64,
+    acc_inst: usize,
     pub vib_cents: f64,
     pub vib_rate: f64,
     // the tick's interpolation: the wanders at this tick and the next
@@ -148,6 +213,11 @@ impl Player {
             flutter: BandNoise::new(8.0, 25.0, FS_CTRL),
             jitter: BandNoise::new(40.0, 1500.0, FS_CTRL),
             flow: BandNoise::new(data::NOISE_BAND.0, data::NOISE_BAND.1, SR_LOOP),
+            lp_g: [lp(data::FLUCT_LP), lp(data::FLUCT_LP)],
+            lp_c: [lp(data::FLUCT_LP), lp(data::FLUCT_LP)],
+            drift: BandNoise::slow(data::DRIFT_HZ, FS_DRIFT),
+            dr: (0.0, 0.0),
+            dc: 0,
             w30: [lp(30.0), lp(30.0)],
             w8: [lp(data::LAW_HI), lp(data::LAW_HI)],
             taper: Taper::new(),
@@ -157,6 +227,12 @@ impl Player {
             g0: 0.0,
             g_target: 0.0,
             noise_gain: 0.0,
+            aire: 1.0,
+            trim: 1.0,
+            trim_target: 1.0,
+            push: 0.0,
+            accent: 0.0,
+            acc_inst: 0,
             vib_cents: 0.0,
             vib_rate: data::VIB.1,
             wg: (0.0, 0.0),
@@ -167,19 +243,39 @@ impl Player {
     }
 
     /// A new note: its mouth pressure, «Aire» (dB; 0 skips the multiply, as the reference
-    /// does), the vibrato, and the seed its noises are drawn from.
-    pub fn start(&mut self, gamma: f64, aire_db: f64, vib_cents: f64, vib_rate: f64, seed: u64) {
+    /// does), the vibrato, the seed its noises are drawn from, and its round-4 terms.
+    pub fn start(
+        &mut self,
+        gamma: f64,
+        aire_db: f64,
+        vib_cents: f64,
+        vib_rate: f64,
+        seed: u64,
+        art: &Articulation,
+    ) {
         self.t = 0;
         self.off = None;
         self.cut = None;
         self.g0 = gamma;
         self.g_target = gamma;
-        let base = data::NOISE.max(data::SEED_NOISE);
-        self.noise_gain = if aire_db != 0.0 {
-            base * math::powf(10.0, aire_db / 20.0)
-        } else {
-            base
+        let db = |x: f64| {
+            if x != 0.0 {
+                math::powf(10.0, x / 20.0)
+            } else {
+                1.0
+            }
         };
+        self.aire = db(aire_db);
+        self.trim = db(art.trim_db);
+        self.trim_target = self.trim;
+        self.noise_gain = data::NOISE.max(data::SEED_NOISE) * self.aire * self.trim;
+        self.push = art.push;
+        self.accent = if art.accent_db != 0.0 {
+            db(art.accent_db) - 1.0
+        } else {
+            0.0
+        };
+        self.acc_inst = art.inst;
         self.vib_cents = vib_cents;
         self.vib_rate = vib_rate;
         self.wander_g.seed(seed.wrapping_add(1));
@@ -188,6 +284,7 @@ impl Player {
         self.flow.seed(seed.wrapping_add(4));
         self.flutter.seed(seed.wrapping_add(5));
         self.jitter.seed(seed.wrapping_add(6));
+        self.drift.seed(seed.wrapping_add(8));
         self.wander_g.warm(WARM);
         self.wander_z.warm(WARM);
         self.pitch.warm(WARM);
@@ -195,11 +292,28 @@ impl Player {
             self.flutter.next();
             self.jitter.next();
         }
+        for _ in 0..DRIFT_WARM {
+            self.drift.next();
+        }
+        let d0 = self.drift.next();
+        self.dr = (d0, self.drift.next());
+        self.dc = 0;
         for q in self.w30.iter_mut().chain(self.w8.iter_mut()) {
             q.clear();
         }
         self.overshoot = 1.0;
-        let wg = data::FLUCT_GAMMA * self.wander_g.next();
+        // the 3 Hz filters start settled on their noise's present value (no lead-in of their
+        // own: the pinks' warm-up is the lead-in)
+        let g = self.wander_g.next();
+        let c = self.pitch.next();
+        for q in &mut self.lp_g {
+            q.settle(g);
+        }
+        for q in &mut self.lp_c {
+            q.settle(c);
+        }
+        let wg = data::FLUCT_GAMMA * lp2(&mut self.lp_g, g);
+        lp2(&mut self.lp_c, c);
         let wz = data::FLUCT_ZETA * self.wander_z.next();
         self.wg = (wg, wg);
         self.wz = (wz, wz);
@@ -227,22 +341,41 @@ impl Player {
         self.off.is_some() || self.cut.is_some()
     }
 
-    /// Move the held mouth pressure (a controller moved the dynamic).
-    pub fn set_gamma(&mut self, gamma: f64) {
+    /// Move the held mouth pressure and the turbulence's trim (a controller moved the
+    /// dynamic). The push and the accent belong to the attack and stay the note's start's.
+    pub fn set_dynamic(&mut self, gamma: f64, art: &Articulation) {
         self.g_target = gamma;
+        self.trim_target = if art.trim_db != 0.0 {
+            math::powf(10.0, art.trim_db / 20.0)
+        } else {
+            1.0
+        };
     }
 
     /// The control tick at the note's present time (a multiple of [`TICK`]).
     pub fn tick(&mut self, breath: &Breath) -> Tick {
         let s = self.t as f64 / SR_LOOP;
         // the wanders: this tick's value is the one drawn ahead last tick
-        let wg_next = data::FLUCT_GAMMA * self.wander_g.next();
+        let wg_next = data::FLUCT_GAMMA * lp2(&mut self.lp_g, self.wander_g.next());
         let wz_next = data::FLUCT_ZETA * self.wander_z.next();
         self.wg = (self.wg.1, wg_next);
         self.wz = (self.wz.1, wz_next);
         // a controller's move of the dynamic, smoothed over ~20 ms
-        self.g0 += (self.g_target - self.g0) * (1.0 - math::exp(-1.0 / (0.02 * FS_CTRL)));
-        let mut cents = data::FLUCT_CENTS * self.pitch.next()
+        let k = 1.0 - math::exp(-1.0 / (0.02 * FS_CTRL));
+        self.g0 += (self.g_target - self.g0) * k;
+        if self.trim != self.trim_target {
+            self.trim += (self.trim_target - self.trim) * k;
+            self.noise_gain = data::NOISE.max(data::SEED_NOISE) * self.aire * self.trim;
+        }
+        // v20's drift, drawn at 100 Hz and interpolated
+        let dv = self.dr.0 + (self.dr.1 - self.dr.0) * (self.dc as f64 / DRIFT_EVERY as f64);
+        self.dc += 1;
+        if self.dc == DRIFT_EVERY {
+            self.dc = 0;
+            self.dr = (self.dr.1, self.drift.next());
+        }
+        let drift = math::exp2(data::DRIFT_DB * (std::f64::consts::LOG2_10 / 20.0) * dv);
+        let mut cents = data::FLUCT_CENTS * lp2(&mut self.lp_c, self.pitch.next())
             + data::FLUTTER_CENTS * self.flutter.next()
             + data::JITTER_CENTS * self.jitter.next();
         let vib = if self.vib_cents != 0.0 {
@@ -263,6 +396,11 @@ impl Player {
         }
         let c = (self.t / TICK as u64) as usize;
         let (mut b30, mut b8) = breath.attack(c);
+        if self.accent != 0.0 {
+            let (k30, k8) = breath.accent(self.acc_inst, c);
+            b30 += self.accent * k30;
+            b8 += self.accent * k8;
+        }
         let mut done = false;
         if let Some(off) = self.off {
             let rc = ((self.t - off) / TICK as u64) as usize;
@@ -273,17 +411,17 @@ impl Player {
         }
         Tick {
             cents,
-            r: b30 * (1.0 + w30) - 1.0,
-            rl: b8 * (1.0 + w8) - 1.0,
+            r: b30 * (1.0 + w30) * drift - 1.0,
+            rl: b8 * (1.0 + w8) * drift - 1.0,
             vib,
             done,
         }
     }
 
-    /// The loop's inputs for the next sample: (gamma, zeta, flow noise, tongue). `k` is the
-    /// sample's place in its tick (0 … TICK − 1).
+    /// The loop's inputs for the next sample: (gamma, the tongue's push, zeta, flow noise,
+    /// tongue). `k` is the sample's place in its tick (0 … TICK − 1).
     #[inline]
-    pub fn sample(&mut self, k: usize) -> (f64, f64, f64, f64) {
+    pub fn sample(&mut self, k: usize) -> (f64, f64, f64, f64, f64) {
         let s = self.t as f64 / SR_LOOP;
         let fr = k as f64 / TICK as f64;
         let wg = self.wg.0 + (self.wg.1 - self.wg.0) * fr;
@@ -313,15 +451,17 @@ impl Player {
         let g = self.g0 * env * stop * (1.0 + wg);
         let zeta = data::ZETA * (1.0 + wz);
         let noise = self.noise_gain * self.flow.next();
-        let mut tongue =
-            data::TONGUE_LEAK + (1.0 - data::TONGUE_LEAK) * ((s - t_rel) / 0.004).clamp(0.0, 1.0);
+        let open = ((s - t_rel) / (data::TONGUE_OPEN_MS / 1000.0)).clamp(0.0, 1.0);
+        let mut tongue = data::TONGUE_LEAK + (1.0 - data::TONGUE_LEAK) * open;
+        // v18: the tongue holds the reed shut while the pressure builds, let go as it opens
+        let push = self.push * (1.0 - open);
         if let Some(cut) = self.cut {
             // the tongue back on the reed, over the same 4 ms it took to leave it
             let since = (self.t - cut) as f64 / SR_LOOP;
             tongue *= (1.0 - since / 0.004).clamp(0.0, 1.0);
         }
         self.t += 1;
-        (g, zeta, noise, tongue)
+        (g, push, zeta, noise, tongue)
     }
 
     /// Whether the loop has been let go (gamma at zero for good, or the tongue shut).
@@ -330,6 +470,13 @@ impl Player {
             |at: Option<u64>, after: f64| at.is_some_and(|a| (self.t - a) as f64 / SR_LOOP > after);
         gone(self.off, self.taper.t_stop + 0.04) || gone(self.cut, 0.004)
     }
+}
+
+/// A pair of biquads in cascade (`filtfilt`'s magnitude, causal).
+#[inline]
+fn lp2(q: &mut [Biquad; 2], x: f64) -> f64 {
+    let y = q[0].run(x);
+    q[1].run(y)
 }
 
 impl Default for Player {

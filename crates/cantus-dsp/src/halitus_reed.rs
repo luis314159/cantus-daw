@@ -145,14 +145,17 @@ impl Reed {
         self.ahead = false;
     }
 
-    /// One loop sample: the mouth pressure `g`, the embouchure `zeta`, the relative flow noise
-    /// and the share of the opening the tongue leaves. Returns the mouthpiece pressure.
+    /// One loop sample: the mouth pressure `g`, the tongue's push on the reed (v18: in the
+    /// reed's forcing only, not in the flow; 0 adds nothing), the embouchure `zeta`, the
+    /// relative flow noise and the share of the opening the tongue leaves. Returns the
+    /// mouthpiece pressure.
     #[inline]
     #[allow(clippy::needless_range_loop)] // the lanes, indexed alike in several arrays
-    pub fn step(&mut self, g: f64, zeta: f64, noise: f64, tongue: f64) -> f64 {
+    pub fn step(&mut self, g: f64, push: f64, zeta: f64, noise: f64, tongue: f64) -> f64 {
         let c1 = self.c1;
         let c2 = self.c2;
-        let mut x = ((self.pp - g) - self.x1 * (1.0 - 2.0 * c1) - self.x2 * (c1 - c2)) / self.den;
+        let gf = g + push;
+        let mut x = ((self.pp - gf) - self.x1 * (1.0 - 2.0 * c1) - self.x2 * (c1 - c2)) / self.den;
         if x < -1.0 {
             x = -1.0;
             self.x1 = -1.0; // it stops on the lay

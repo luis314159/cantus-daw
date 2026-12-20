@@ -7,12 +7,13 @@ Python estimators the model was judged with.
   note within 3 cents (`baselines.judge_note`) and in its octave on every second of it
   (`octave.sounds_throughout`). The reference's own exceptions (alto 73 pp, tenor 70 pp: no
   note at any breath) are reported, not hidden.
-- **The listening set and G9**: the six notes of `escucha\\` rendered at their takes' held
-  lengths (07 with the jaw's vibrato), read by `lab.py listen`'s battery against the same takes
-  as `battery-v15.json` (its gates: the pitch and the attack's rise), and each reading of the
-  Rust render against the Python's (`modelo.wav`'s source render) in JNDs: the port's distance.
-- **The Rust listening set**: the six renders matched to -23 LUFS (peak at most -1 dBFS), 24-bit,
-  in `<escucha-rust>`, for the owner's ear.
+- **The listening set and G9**: the seven clips of `escucha4\\` (round 4) rendered at their
+  takes' held lengths (07 with the jaw's vibrato, 02 a second time with «Aire» at +9 dB), read by
+  `lab.py listen`'s battery against the same takes as `battery-v20.json` (its gates: the pitch,
+  the attack's rise, and round 4's AIR, GRAIN and BLUNT), and each reading of the Rust render
+  against the Python v20's in JNDs: the port's distance.
+- **The Rust listening set**: the seven renders matched to -23 LUFS (peak at most -1 dBFS),
+  24-bit, in `<escucha-rust>`, for the owner's ear.
 
     python -I tools/soundlab/subjects/winds-sax/port/gate_halitus.py <work dir> [--escucha <dir>]
 """
@@ -38,13 +39,18 @@ REFERENCE_FAILS = {("alto", 73, "pp"), ("tenor", 70, "pp")}
 HELD = 3.0
 SEEDS = []
 ANALYSIS = Path("F:/projects/winds-analysis")
-LISTEN = [  # folder, inst, midi, dyn, vibrato
-    ("01-alto-LaB4-ff", "alto", 68, "ff", False),
-    ("02-alto-DoS4-mf", "alto", 61, "mf", False),
-    ("03-alto-DoS4-pp", "alto", 61, "pp", False),
-    ("04-alto-LaB3-ff", "alto", 56, "ff", False),
-    ("05-tenor-RE3-f", "tenor", 50, "f", False),
-    ("07-alto-LaB4-ff-vibrato", "alto", 68, "ff", True),
+# The Python reference the port is read against: v20's renders (`battery-v20.json`) and, for
+# the clips it has no entry for, round 4's listening folder (`escucha4\\`)
+SPEC = "battery-v20.json"
+ESCUCHA_PY = ANALYSIS / "escucha4"
+LISTEN = [  # name, folder (the take's), inst, midi, dyn, vibrato, «Aire» dB
+    ("01-alto-LaB4-ff", "01-alto-LaB4-ff", "alto", 68, "ff", False, 0.0),
+    ("02-alto-DoS4-mf", "02-alto-DoS4-mf", "alto", 61, "mf", False, 0.0),
+    ("02-alto-DoS4-mf-aire", "02-alto-DoS4-mf", "alto", 61, "mf", False, 9.0),
+    ("03-alto-DoS4-pp", "03-alto-DoS4-pp", "alto", 61, "pp", False, 0.0),
+    ("04-alto-LaB3-ff", "04-alto-LaB3-ff", "alto", 56, "ff", False, 0.0),
+    ("05-tenor-RE3-f", "05-tenor-RE3-f", "tenor", 50, "f", False, 0.0),
+    ("07-alto-LaB4-ff-vibrato", "07-alto-LaB4-ff-vibrato", "alto", 68, "ff", True, 0.0),
 ]
 
 
@@ -97,24 +103,28 @@ def ladder(rend, work):
 
 def listening(rend, work, escucha):
     pairs = {p["folder"]: p for p in json.loads((ANALYSIS / "escucha" / "pairs.json").read_text(encoding="utf-8"))}
-    spec = json.loads((ANALYSIS / "battery-v15.json").read_text(encoding="utf-8"))
+    spec = json.loads((ANALYSIS / SPEC).read_text(encoding="utf-8"))
     by_name = {n["name"]: n for n in spec["notes"]}
-    notes, lines = [], ["", "The listening set: each reading, Rust against Python (JNDs; the port's distance)"]
+    notes, lines = [], ["", f"The listening set: each reading, Rust against Python {m.LATEST} (JNDs; the port's distance)"]
     escucha.mkdir(parents=True, exist_ok=True)
-    for folder, inst, midi, dyn, vib in LISTEN:
+    for name, folder, inst, midi, dyn, vib, aire in LISTEN:
         held = pairs[folder]["held_s"]
-        out = work / f"listen-{folder}.wav"
+        out = work / f"listen-{name}.wav"
         extra = f" vib={m.VIB['vib_cents']} rate={m.VIB['vib_rate']}" if vib else ""
+        extra += f" aire={aire!r}" if aire else ""
         y = rend(f"{inst} {midi} {dyn} {held} {out} seed=0{extra}" + over(inst, midi, dyn))
         z, lufs, note = match(y)
-        audio.write(escucha / f"{folder}.wav", z, m.SR, subtype="PCM_24")
-        if folder in by_name:
+        audio.write(escucha / f"{name}.wav", z, m.SR, subtype="PCM_24")
+        if aire:  # the same note with «Aire»: the Python's own step render, the same takes
+            n = dict(by_name[folder], name=name)
+            py_path = str(ESCUCHA_PY / folder / "pasos" / "paso-aire.wav")
+        elif folder in by_name:
             n = dict(by_name[folder])
             py_path = n["model"]
-        else:  # 07: the vibrato's take alone (Iowa, anechoic), the Python's render from escucha
+        else:  # 07: the vibrato's take alone (Iowa, anechoic), the Python's render from escucha4
             ref = Path("F:/projects/cantus-refs") / pairs[folder]["reference"]
             n = {"name": folder, "midi": midi, "refs": [str(ref)], "anechoic": [True]}
-            py_path = str(ANALYSIS / "escucha" / folder / "modelo.wav")
+            py_path = str(ESCUCHA_PY / folder / "modelo.wav")
         n["model"] = str(out)
         notes.append(n)
         f0 = 440.0 * 2 ** ((midi - 69) / 12)
@@ -123,13 +133,13 @@ def listening(rend, work, escucha):
         d = {k: battery.jnd(k, rr[k], rp[k]) for k in rr if not k.startswith("_") and k in rp}
         d = {k: v for k, v in d.items() if np.isfinite(v)}
         worst = sorted(d.items(), key=lambda kv: -kv[1])[:4]
-        lines.append(f"  {folder:26s} median {np.median(list(d.values())):4.2f} JND, rise Rust {rr['rise_ms']:.0f} ms / "
+        lines.append(f"  {name:26s} median {np.median(list(d.values())):4.2f} JND, rise Rust {rr['rise_ms']:.0f} ms / "
                      f"Python {rp['rise_ms']:.0f} ms; worst " + ", ".join(f"{k} {v:.1f}" for k, v in worst)
                      + f"; -23 LUFS: {lufs}{' (' + note + ')' if note else ''}")
     man = work / "battery-rust.json"
     man.write_text(json.dumps({"notes": notes}, indent=1), encoding="utf-8")
     txt, fails, _ = battery.run(man, work / "battery-rust.txt")
-    lines += ["", "lab.py listen on the Rust renders (the same takes as battery-v15.json):"]
+    lines += ["", f"lab.py listen on the Rust renders (the same takes as {SPEC}):"]
     lines += ["  " + x for x in txt.splitlines()[:40]]
     return lines, fails
 

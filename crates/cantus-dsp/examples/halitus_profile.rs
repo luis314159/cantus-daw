@@ -7,8 +7,7 @@
 use cantus_dsp::aula_conv::{Convolver, State};
 use cantus_dsp::halitus::bore::{layout, tables};
 use cantus_dsp::halitus::guard::Guard;
-use cantus_dsp::halitus::noise::BandNoise;
-use cantus_dsp::halitus::player::Player;
+use cantus_dsp::halitus::player::{Articulation, Player};
 use cantus_dsp::halitus::reed::{Decimator, Reed, MAX_MODES};
 use cantus_dsp::halitus::voice::{by_dynamic, Ladder, Start, Voice, OUT_TICK};
 use cantus_dsp::halitus::{BoreSource, Instrument, SR, SR_LOOP, TICK};
@@ -142,11 +141,12 @@ fn main() {
     // the player: a tick per 32 loop samples, the loop's inputs per sample
     let note = tb.inst(inst).note(midi);
     let (scale, gamma, _, _) = by_dynamic(note, dynamic);
-    let mut ins = vec![(0.0, 0.0, 0.0, 0.0); loops];
+    let art = Articulation::of(inst, midi, dynamic);
+    let mut ins = vec![(0.0, 0.0, 0.0, 0.0, 0.0); loops];
     let mut cents = vec![0.0f64; loops / TICK];
     let mut pl = Player::new();
     let player_ns = best(frames, || {
-        pl.start(gamma, 0.0, 0.0, 5.0, 1);
+        pl.start(gamma, 0.0, 0.0, 5.0, 1, &art);
         for (c, ch) in cents.iter_mut().zip(ins.chunks_mut(TICK)) {
             *c = pl.tick(&tb.breath).cents;
             for (k, o) in ch.iter_mut().enumerate() {
@@ -165,8 +165,8 @@ fn main() {
         reed.load(&w, &note.data.q[..n], &note.c[..n], note.data.d);
         for ((ch, po), c) in ins.chunks(TICK).zip(p.chunks_mut(TICK)).zip(&cents) {
             reed.detune(math::exp2(c / 1200.0));
-            for (&(g, z, nz, t), o) in ch.iter().zip(po.iter_mut()) {
-                *o = reed.step(g, z, nz, t);
+            for (&(g, push, z, nz, t), o) in ch.iter().zip(po.iter_mut()) {
+                *o = reed.step(g, push, z, nz, t);
             }
         }
         black_box(&p);
@@ -227,9 +227,8 @@ fn main() {
         black_box(&y);
     });
 
-    // the moving tilt and the shimmer
+    // the moving tilt
     let mut ladder = Ladder::default();
-    let mut shim = BandNoise::new(40.0, 1500.0, SR);
     let mut z = vec![0.0f64; frames];
     let ladder_ns = best(frames, || {
         ladder.load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
@@ -251,13 +250,6 @@ fn main() {
         }
         black_box(&z);
     });
-    let shim_ns = best(frames, || {
-        shim.seed(8);
-        for o in z.iter_mut() {
-            *o = shim.next();
-        }
-        black_box(&z);
-    });
 
     let parts = [
         ("player (2 per frame)", player_ns),
@@ -269,7 +261,6 @@ fn main() {
         ("  stereo, right silent", stereo_ns),
         ("tilt ladder", ladder_ns),
         ("  of which filtering", ladder_run_ns),
-        ("shimmer", shim_ns),
     ];
     let sum: f64 = parts
         .iter()

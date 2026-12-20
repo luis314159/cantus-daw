@@ -252,6 +252,15 @@ impl BandNoise {
         }
     }
 
+    /// A slow noise from its own seed: `filtfilt(butter(2, fc))`'s magnitude on white noise,
+    /// normalised to unit deviation (v20's drift, which the reference draws at 100 Hz).
+    pub fn slow(fc: f64, fs: f64) -> BandNoise {
+        BandNoise {
+            band: Band::slow(fc, fs),
+            rng: Rng0::default(),
+        }
+    }
+
     pub fn seed(&mut self, seed: u64) {
         self.rng = Rng0(Rng::new(seed));
         self.band.clear();

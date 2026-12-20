@@ -9,7 +9,7 @@ Writes, beside the voice in `crates/cantus-dsp/src/`:
 - `halitus_data.rs`: per instrument and note, the bore's modes as fitted (`Voice.w`, Q, C, d,
   the note's own mode, the register) **before** the voicing and v15's first-register balance,
   so the engine applies those itself from the one module that names the UNSW-derived numbers
-  (`halitus_unsw.rs`); the calibration curves per dynamic (v14 and its fallback v12), resolved
+  (`halitus_unsw.rs`); the calibration curves per dynamic (v19 and its fallback v12), resolved
   as `load_eq` resolves them; the moving tilt's shelf ladder per note (positions and gains,
   fitted here against `tilt_bands`' response); the player's constants.
 - `halitus_rad.bin`: per note the radiation H (`Voice.H`, 4 097 bins at 48 kHz, f32 pairs) and
@@ -158,15 +158,43 @@ def build():
     w(f"/// The shelf ladder's slope (RBJ S).\npub const SHELF_S: f64 = {fl(SHELF_S)};\n")
     w(f"/// The tilts (dB an octave) the ladder's gains were fitted at.\npub const DS_GRID: [f64; {len(DS_GRID)}] = [{', '.join(fl(x) for x in DS_GRID)}];\n")
     for k in ("zeta", "wr_hz", "qr", "voicing", "seed_noise", "t_attack", "t_release", "noise",
-              "fluct_gamma", "fluct_zeta", "fluct_cents", "fluct_hi", "flutter_cents", "jitter_cents",
-              "shimmer_db", "tongue_ms", "tongue_leak", "overshoot", "gain_follow", "tilt_law", "law_hi",
-              "tail_s"):
+              "fluct_gamma", "fluct_zeta", "fluct_cents", "fluct_hi", "fluct_lp", "flutter_cents",
+              "jitter_cents", "tongue_ms", "tongue_open_ms", "tongue_leak", "overshoot", "gain_follow",
+              "tilt_law", "law_hi", "tail_s", "drift_db", "drift_hz"):
         w(f"pub const {k.upper()}: f64 = {fl(p[k])};\n")
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")
     w(f"/// The jaw's vibrato when on (`VIB`): cents, Hz, the colour's antiphase tilt.\npub const VIB: (f64, f64, f64) = ({fl(m.VIB['vib_cents'])}, {fl(m.VIB['vib_rate'])}, {fl(m.VIB['vib_tilt'])});\n")
-    w(f"/// v13's release curve is not kept; v10's taper is (`release` = taper_tail).\npub const RELEASE: &str = \"{p['release']}\";\n\n")
+    w(f"/// v13's release curve is not kept; v10's taper is (`release` = taper_tail).\npub const RELEASE: &str = \"{p['release']}\";\n")
+    # round 4 (v16-v20): what the engine hard-codes about the new terms is checked here
+    assert p["shimmer_db"] == 0.0, "the engine has no shimmer stage (v16 took it out)"
+    assert tuple(p["fluct_lp_on"]) == ("gamma", "cents"), "the engine low-passes the breath's and the pitch's wander"
+    assert p["eq"] == "v19", "the engine's calibration is v19's (v14's with the alto's loud class moved)"
+    trims, accents = [], []
+    for inst in ("alto", "tenor"):
+        row = []
+        for d in DYNS:
+            t = (p["noise_trim_db"] or {}).get(inst, {}).get(d, 0.0)
+            row.append(tuple(t) if isinstance(t, (tuple, list)) else (t, -1.0, 0.0))
+        trims.append(row)
+        a = (p["accent_low"] or {}).get(inst)
+        accents.append((a[0], a[1], a[2], a[3], [1.0 if d in a[4] else 0.0 for d in DYNS]) if a
+                       else (0.0, 50.0, 0.0, 1.0, [0.0] * 5))
+    w("/// v16's turbulence trim per instrument (alto, tenor) and dynamic: (dB, MIDI, MIDI), none at\n"
+      "/// the first MIDI and under, all of it from the second up, straight between.\n"
+      "pub const NOISE_TRIM: [[(f64, f64, f64); 5]; 2] = [\n")
+    for row in trims:
+        w("    [" + ", ".join(f"({fl(a)}, {fl(b)}, {fl(c)})" for a, b, c in row) + "],\n")
+    w("];\n")
+    w(f"/// v18's tongue push on the reed per dynamic (the mouth pressure's units).\n"
+      f"pub const TONGUE_PUSH: [f64; 5] = [{', '.join(fl((p['tongue_push'] or {}).get(d, 0.0)) for d in DYNS)}];\n")
+    w("/// v18's low notes' accent per instrument (alto, tenor): (dB, decay ms, MIDI where full, MIDI\n"
+      "/// where gone, on per dynamic).\n"
+      "pub const ACCENT_LOW: [(f64, f64, f64, f64, [f64; 5]); 2] = [\n")
+    for a in accents:
+        w(f"    ({fl(a[0])}, {fl(a[1])}, {fl(a[2])}, {fl(a[3])}, [{', '.join(fl(x) for x in a[4])}]),\n")
+    w("];\n\n")
     blob = io.BytesIO()
     blob.write(b"CALR")
     entries = []
@@ -198,7 +226,7 @@ def build():
               f"f_mode: {fl(v.f_mode)}, w: {U}_W, q: {U}_Q, c: {U}_C, d: {fl(v.d)}, "
               f"shelf: ShelfLadder {{ pos: {U}_SHELF, gains: {U}_GAINS }} }},\n")
         w("];\n\n")
-        for which, name in (("v14", "EQ"), ("v12", "EQ_FALLBACK")):
+        for which, name in ((p["eq"], "EQ"), ("v12", "EQ_FALLBACK")):
             cur = eq_curves(inst, which)
             w(f"/// The {inst}'s calibration ({which}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
             w(f"pub const {inst.upper()}_{name}: [EqCurve; 5] = [\n")

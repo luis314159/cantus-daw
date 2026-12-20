@@ -5,8 +5,7 @@
 use super::bore::{layout, NoteTable, Tables};
 use super::data;
 use super::guard::Guard;
-use super::noise::BandNoise;
-use super::player::{Player, Tick};
+use super::player::{Articulation, Player, Tick};
 use super::reed::{Decimator, Reed, MAX_MODES};
 use super::{Instrument, SR, SR_LOOP, TICK};
 use crate::aula_conv::{Convolver, State};
@@ -162,7 +161,6 @@ pub struct Voice {
     pub player: Player,
     conv: Convolver,
     ladder: Ladder,
-    shimmer: BandNoise,
     pub active: bool,
     pub key: u8,
     pub id: u64,
@@ -200,7 +198,6 @@ impl Voice {
             player: Player::new(),
             conv: Convolver::new(state, note.kernels[2].clone()),
             ladder: Ladder::default(),
-            shimmer: BandNoise::new(40.0, 1500.0, SR),
             active: false,
             key: 0,
             id: 0,
@@ -251,9 +248,9 @@ impl Voice {
         let _ = self.conv.supply(note.kernels[self.anchor].clone(), None);
         self.ladder
             .load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
+        let art = Articulation::of(s.inst, s.midi, s.dynamic);
         self.player
-            .start(gamma, s.aire_db, s.vib_cents, s.vib_rate, s.seed);
-        self.shimmer.seed(s.seed.wrapping_add(7));
+            .start(gamma, s.aire_db, s.vib_cents, s.vib_rate, s.seed, &art);
         self.vib_tilt = if s.vib_cents != 0.0 { data::VIB.2 } else { 0.0 };
         self.level = math::powf(10.0, level_db / 20.0);
         self.expr_cents = 0.0;
@@ -278,7 +275,8 @@ impl Voice {
         }
         let note = tables.inst(self.inst).note(self.midi);
         let (_, gamma, level_db, tilt) = by_dynamic(note, d);
-        self.player.set_gamma(gamma);
+        let art = Articulation::of(self.inst, self.midi, d);
+        self.player.set_dynamic(gamma, &art);
         self.level = math::powf(10.0, level_db / 20.0);
         self.tilt_now = tilt;
     }
@@ -307,11 +305,11 @@ impl Voice {
                 let mut ab = [0.0; 2];
                 for (h, o) in ab.iter_mut().enumerate() {
                     let i = 2 * (k0 + j) + h;
-                    let (mut g, z, n, t) = self.player.sample(i);
+                    let (mut g, push, z, n, t) = self.player.sample(i);
                     if let Some(d) = self.guard.dip(i as f64 / SR_LOOP) {
                         g *= d;
                     }
-                    *o = self.reed.step(g, z, n, t);
+                    *o = self.reed.step(g, push, z, n, t);
                 }
                 self.pm[j] = self.dec.push2(ab[0], ab[1]) as f32;
             }
@@ -321,9 +319,7 @@ impl Voice {
                 let fr = (k0 + j) as f64 / OUT_TICK as f64;
                 let r = self.prev.r + (self.cur.r - self.prev.r) * fr;
                 let follow = (1.0 + r).max(0.0);
-                let sh = 0.115_129_254_649_702_28 * data::SHIMMER_DB * self.shimmer.next();
-                let shim = 1.0 + sh + 0.5 * sh * sh;
-                let y = self.ladder.run(self.pm[j] as f64) * follow * shim * self.level;
+                let y = self.ladder.run(self.pm[j] as f64) * follow * self.level;
                 out[at + j] += y as f32;
             }
             at += run;

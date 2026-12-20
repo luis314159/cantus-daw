@@ -213,6 +213,10 @@ pub struct Breath {
     a8: Vec<f64>,
     r30: Vec<f64>,
     r8: Vec<f64>,
+    /// v18's accent per instrument: the attack's breath times its decay from the tongue's
+    /// release, smoothed alike (30 Hz, 8 Hz); a note adds it times its accent's gain − 1.
+    k30: [Vec<f64>; 2],
+    k8: [Vec<f64>; 2],
 }
 
 /// `sosfiltfilt(butter(2, fc), x)` for a signal that starts at rest at `x[0]` and ends held
@@ -240,6 +244,27 @@ impl Breath {
         let take = |y: Vec<f64>| -> Vec<f64> { y[pre..].iter().step_by(TICK).copied().collect() };
         let a30 = take(filtfilt(&x, 30.0, SR_LOOP));
         let a8 = take(filtfilt(&x, data::LAW_HI, SR_LOOP));
+        // the accent's share (the reference's `accent_low`: the breath times
+        // 1 + (A − 1)·e^(−t/tau) from the tongue's release; filtfilt is linear, so the note
+        // adds (A − 1) times this)
+        let t_rel = data::TONGUE_MS / 1000.0;
+        let accent = |tau_ms: f64| {
+            let tau = tau_ms.max(1e-3) / 1000.0;
+            let k: Vec<f64> = x
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let s = (i as f64 - pre as f64) / SR_LOOP - t_rel;
+                    v * math::exp(-s.max(0.0) / tau)
+                })
+                .collect();
+            (
+                take(filtfilt(&k, 30.0, SR_LOOP)),
+                take(filtfilt(&k, data::LAW_HI, SR_LOOP)),
+            )
+        };
+        let (k30a, k8a) = accent(data::ACCENT_LOW[0].1);
+        let (k30t, k8t) = accent(data::ACCENT_LOW[1].1);
         // the release: from 1 s before the note-off (held) to 1.5 s after it (stopped)
         let taper = Taper::new();
         let pre = SR_LOOP as usize;
@@ -256,13 +281,28 @@ impl Breath {
             .unwrap_or(r30.len());
         r30.truncate(end);
         r8.truncate(end);
-        Breath { a30, a8, r30, r8 }
+        Breath {
+            a30,
+            a8,
+            r30,
+            r8,
+            k30: [k30a, k30t],
+            k8: [k8a, k8t],
+        }
     }
 
     /// The attack's smoothed breath (30 Hz, 8 Hz) at control tick `c` of the note.
     pub fn attack(&self, c: usize) -> (f64, f64) {
         let i = c.min(self.a30.len() - 1);
         (self.a30[i], self.a8[i])
+    }
+
+    /// The accent's share of the smoothed breath (30 Hz, 8 Hz) at control tick `c` of a note
+    /// of instrument `inst` (its index), for an accent of gain 2 (A − 1 = 1).
+    pub fn accent(&self, inst: usize, c: usize) -> (f64, f64) {
+        let (k30, k8) = (&self.k30[inst], &self.k8[inst]);
+        let i = c.min(k30.len() - 1);
+        (k30[i], k8[i])
     }
 
     /// The release's (30 Hz, 8 Hz) at tick `c` after the note-off, and whether the breath has
@@ -319,7 +359,7 @@ pub fn layout() -> Layout {
 }
 
 fn build_inst(inst: Instrument, source: BoreSource) -> InstTable {
-    let eqs = match (inst, source.uses_v14_eq()) {
+    let eqs = match (inst, source.uses_v19_eq()) {
         (Instrument::Alto, true) => &data::ALTO_EQ,
         (Instrument::Alto, false) => &data::ALTO_EQ_FALLBACK,
         (Instrument::Tenor, true) => &data::TENOR_EQ,

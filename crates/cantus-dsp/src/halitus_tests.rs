@@ -60,7 +60,8 @@ fn the_tables_build() {
     assert!(t.breath.release_ticks() > 0);
 }
 
-/// The Python loop's output on closed-form inputs (`port/loop_ref.py`): P at 96 kHz and
+/// The Python loop's output on closed-form inputs (`port/loop_ref.py`, with v18's tongue push
+/// on the reed): P at 96 kHz and
 /// `resample_poly`'s decimation of it.
 fn loop_ref() -> (Vec<f64>, Vec<f64>) {
     let b = include_bytes!("halitus_loop_ref.bin");
@@ -94,8 +95,10 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
         let g = 0.52 * (i as f64 / 2400.0).min(1.0) * (1.0 + 0.01 * math::sin(tau * 3.0 * t));
         let z = 0.4 * (1.0 + 0.01 * math::sin(tau * 2.0 * t));
         let nz = 0.01 * math::sin(tau * 997.0 * t);
-        let tg = 0.03 + 0.97 * ((i as f64 - 960.0) / 384.0).clamp(0.0, 1.0);
-        *pi = reed.step(g, z, nz, tg);
+        let open = ((i as f64 - 960.0) / 384.0).clamp(0.0, 1.0);
+        let tg = 0.03 + 0.97 * open;
+        let push = 2.0 * (1.0 - open);
+        *pi = reed.step(g, push, z, nz, tg);
     }
     let worst = p
         .iter()
@@ -119,4 +122,59 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
         worst_d < 1e-9,
         "the decimation is {worst_d:e} from resample_poly's"
     );
+}
+
+#[test]
+fn round_four_terms_follow_the_register_and_the_dynamic() {
+    use super::player::Articulation;
+    let a = |inst, midi, d| Articulation::of(inst, midi, d);
+    // v16: the alto's loud turbulence −6 dB from MIDI 66 up, none at 61 and under, straight
+    // between; nothing at mf and under, nothing on the tenor
+    assert_eq!(a(Instrument::Alto, 68, 4.0).trim_db, -6.0);
+    assert_eq!(a(Instrument::Alto, 61, 4.0).trim_db, 0.0);
+    assert!((a(Instrument::Alto, 63, 3.0).trim_db + 2.4).abs() < 1e-12);
+    assert_eq!(a(Instrument::Alto, 68, 2.0).trim_db, 0.0);
+    assert!((a(Instrument::Alto, 68, 2.5).trim_db + 3.0).abs() < 1e-12);
+    assert_eq!(a(Instrument::Tenor, 70, 4.0).trim_db, 0.0);
+    // v18: the push at f and ff only, interpolated between mf and f
+    assert_eq!(a(Instrument::Tenor, 50, 3.0).push, 2.0);
+    assert_eq!(a(Instrument::Alto, 61, 2.0).push, 0.0);
+    assert!((a(Instrument::Alto, 61, 2.25).push - 0.5).abs() < 1e-12);
+    // v18: the alto's low accent, +3 dB at MIDI 58 and under, gone by 61, at f/ff only
+    assert_eq!(a(Instrument::Alto, 56, 4.0).accent_db, 3.0);
+    assert!((a(Instrument::Alto, 60, 4.0).accent_db - 1.0).abs() < 1e-12);
+    assert_eq!(a(Instrument::Alto, 61, 4.0).accent_db, 0.0);
+    assert_eq!(a(Instrument::Alto, 56, 2.0).accent_db, 0.0);
+    assert_eq!(a(Instrument::Tenor, 46, 4.0).accent_db, 0.0);
+}
+
+#[test]
+fn the_drift_is_slow_and_of_unit_deviation() {
+    use super::noise::BandNoise;
+    use super::player::FS_DRIFT;
+    // v20's drift: unit-deviation noise under 0.15 Hz at 100 Hz (the reference's own rate)
+    assert_eq!(FS_DRIFT, 100.0);
+    let mut d = BandNoise::slow(data::DRIFT_HZ, FS_DRIFT);
+    let mut var = 0.0;
+    let mut step = 0.0;
+    let mut last = 0.0;
+    let seeds = 40u64;
+    let n = 20_000;
+    for s in 0..seeds {
+        d.seed(1000 + s);
+        for _ in 0..1000 {
+            last = d.next();
+        }
+        for _ in 0..n {
+            let x = d.next();
+            var += x * x;
+            step += (x - last) * (x - last);
+            last = x;
+        }
+    }
+    let sd = (var / (seeds as f64 * n as f64)).sqrt();
+    let rms_step = (step / (seeds as f64 * n as f64)).sqrt();
+    assert!((sd - 1.0).abs() < 0.1, "the drift's deviation {sd}");
+    // a 0.15 Hz noise moves a hundredth of its deviation from one 10 ms step to the next
+    assert!(rms_step < 0.02, "the drift steps {rms_step} a step");
 }

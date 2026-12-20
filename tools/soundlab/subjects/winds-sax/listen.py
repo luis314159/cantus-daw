@@ -3,6 +3,7 @@ recording, STK's baseline and the modal model (and, beside them, every step of t
 -23 LUFS, with a Spanish LEEME.md. Never in the repository; never in cantus-work/listen.
 
     python -I listen.py <out dir> [--model modal:v9] [--previous v7] [--steps v8,v9] [--aire 02:9]
+                        [--motor <folder of the engine's renders, <pair>.wav>] [--no-stk]
 
 Round 2 (`docs/winds/analysis.md` 7): each folder holds `real`, `stk`, `anterior` (the
 model the owner judged last, `--previous`) and `modelo` (the newest), and `pasos/paso-vN` for
@@ -86,6 +87,23 @@ STEP_DESC = {
            "frente a la de la octava, como en el tenor medido (UNSW). La nota ya no necesita "
            "soplar más suave para no saltar a la octava, y el ataque grave sale más rápido "
            "(La♭3 ff: de 156 a 74 ms).",
+    "v16": "+ menos soplo entre los armónicos («aeroso»): el temblor rápido de nivel y de "
+           "afinación que se oía como ruido, quitado, y el soplo del alto fuerte 6 dB más bajo "
+           "desde Fa♯4 hacia arriba (en las notas graves ya estaba como en las grabaciones). En "
+           "La♭4 (01) el ruido entre armónicos pasó de 6-9 dB de más a 1-3 dB.",
+    "v17": "+ la nota sostenida como la de un músico («plano»): en las grabaciones el volumen casi "
+           "no se mueve y el color (el peso de cada armónico) se mueve todo el tiempo; el modelo "
+           "lo hacía al revés. Ahora el soplo varía lento y poco, y el labio sobre la caña mueve "
+           "el color.",
+    "v18": "+ el ataque fuerte más de golpe: la lengua sostiene la caña mientras sube la presión "
+           "y la suelta (f y ff), y en el registro grave del alto (hasta Si♭3) la nota arranca con "
+           "un acento como en las grabaciones (3-5 dB sobre el sostenido).",
+    "v19": "+ más cuerpo («más gravecito y dulce»): el color del alto fuerte medido contra la "
+           "grabación anecoica de Iowa, la que escuchas en 01, 04 y 07: +2 dB entre 220 y 450 Hz, "
+           "-1 dB entre 1.8 y 4.5 kHz.",
+    "v20": "+ la forma lenta de la nota: en las grabaciones el volumen de una nota larga sube o "
+           "baja muy despacio (0.2-1 dB por segundo), como lo lleva el músico; el modelo la "
+           "dejaba quieta. Ahora deriva así, sin vibrato y sin tocar la caña.",
 }
 
 
@@ -95,7 +113,12 @@ def aire_step(db):
                     "como pediste («más aeroso si se quiere»). Es un ajuste del músico, no un paso."}
 
 
-def build(out, model="modal", steps=(), previous=None, aire=None):
+MOTOR_LABEL = "Motor actual (Halitus)"
+
+
+def build(out, model="modal", steps=(), previous=None, aire=None, motor=None, stk=True):
+    """`motor`: a folder of the engine's renders, `<folder>.wav` each, shown as the column
+    "motor" (round 4: the owner judged the engine's Halitus); `stk=False` leaves STK out."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     made = []
@@ -116,7 +139,10 @@ def build(out, model="modal", steps=(), previous=None, aire=None):
         d = out / folder
         d.mkdir(exist_ok=True)
         clips = {"real": x}
-        clips["stk"] = deep.renderer("stk")(midi, dyn, held)[0]
+        if stk:
+            clips["stk"] = deep.renderer("stk")(midi, dyn, held)[0]
+        if motor and (Path(motor) / f"{folder}.wav").exists():
+            clips["motor"] = audio.read(Path(motor) / f"{folder}.wav", SR, channels=1)[0][:, 0]
         vb = "+vib" if art == "vib" else ""
         if previous:
             clips["anterior"] = deep.renderer(f"modal:{previous}{vb}")(midi, dyn, held, inst=group, release_s=rel)[0]
@@ -133,7 +159,7 @@ def build(out, model="modal", steps=(), previous=None, aire=None):
                 "release_s": None if rel is None else round(rel, 3), "clips": {}}
         from soundlab import octave
         for name, y in clips.items():          # every clip sounds its note (analysis 7.1)
-            if y is not None and name != "real" and name != "stk":
+            if y is not None and name not in ("real", "stk", "motor"):
                 ok, f0, oe = octave.sounds_throughout(np.asarray(y, float), SR, deep.midi_hz(midi), held)
                 if not ok:
                     print(f"  WARNING {folder} {name}: shs {f0:.1f} Hz, odd/even {oe:+.1f} dB")
@@ -159,18 +185,20 @@ def build(out, model="modal", steps=(), previous=None, aire=None):
 # each folder's words for the page (Spanish): the take, its room, what to listen for
 FOLDER_TEXT = {
     "01-alto-LaB4-ff": dict(title="Alto · La♭4 · ff", ref="Iowa 1997", room="anecoica, sin sala",
-                            focus="La mejor para comparar: la toma real no tiene sala. Fíjate en el ataque y en el final."),
+                            focus="Aquí oíste al motor «más aeroso, menos cuerpo, más agudo y plano». Los pasos "
+                                  "quitan soplo (v16), mueven el color y no el volumen (v17), dan cuerpo (v19) y una forma lenta (v20)."),
     "02-alto-DoS4-mf": dict(title="Alto · Do♯4 · mf", ref="TinySOL (IRCAM)", room="estudio, sala corta",
-                            focus="Nota larga: la vida de la nota. Aquí está también el modelo con más «aire», "
-                                  "el control que pediste para un sonido más aireado."),
+                            focus="Nota larga: la vida de la nota. El control «Aire» sigue: aquí está el modelo "
+                                  "con más aire, para quien lo quiera."),
     "03-alto-DoS4-pp": dict(title="Alto · Do♯4 · pp", ref="TinySOL (IRCAM)", room="estudio, sala corta",
                             extra={"id": "pp", "label": "¿El pp del modelo suena a un pp real?", "opts": ["sí", "casi", "no"]},
                             focus="El pp: el real tiene muy pocos armónicos agudos (por eso suena «más grave»). "
                                   "El modelo nuevo oscurece su pp contra las tomas pp."),
     "04-alto-LaB3-ff": dict(title="Alto · La♭3 · ff (grave)", ref="Iowa 1997", room="anecoica, sin sala",
-                            focus="Nota grave y fuerte, sin sala. Fíjate en el ataque: aquí te delató la vez pasada."),
+                            focus="Nota grave y fuerte, sin sala. El ataque: el real «más de golpe». El paso v18 "
+                                  "pone la lengua sobre la caña mientras sube el aire y la suelta."),
     "05-tenor-RE3-f": dict(title="Tenor · Re3 · f", ref="VCSL (Brett)", room="con sala",
-                           focus="El tenor. La toma real tiene sala: compara el instrumento, no el espacio."),
+                           focus="El tenor, el que no distinguiste del real. Dime si algún paso lo empeora."),
     "07-alto-LaB4-ff-vibrato": dict(title="Alto · La♭4 · ff · vibrato", ref="Iowa 1997", room="anecoica, sin sala",
                                     extra={"id": "vib", "label": "¿El vibrato del modelo se parece al real?", "opts": ["sí", "casi", "no"]},
                                     focus="El vibrato real mueve sobre todo el color, muy poco la afinación."),
@@ -196,24 +224,31 @@ def write_data(out, made, model, steps, previous, extra_steps=()):
                             dur=max(c["s"] for c in m["clips"].values()), held=m["held_s"],
                             clips={k: {"file": c["file"]} for k, c in m["clips"].items()}))
     data = {
-        "title": "Escucha de vientos", "subtitle": "Saxofón real · STK · modelo anterior · modelo",
+        "title": "Escucha de vientos",
+        "subtitle": " · ".join(lab for key, lab in (("real", "Saxofón real"), ("stk", "STK"), ("motor", "motor actual"),
+                                                    ("anterior", "modelo anterior"), ("modelo", "modelo nuevo"))
+                               if any(key in m["clips"] for m in made)),
         "storage_key": f"winds-escucha-{latest}", "reference": "real",
-        "columns": [{"key": "real", "label": "Real", "kbd": "R"},
-                    {"key": "stk", "label": "STK (referencia vieja)", "kbd": "S"},
-                    {"key": "anterior", "label": f"Modelo anterior ({previous})", "kbd": "V"},
-                    {"key": "modelo", "label": f"Modelo ({latest})", "kbd": "M"}],
-        "blind": ["modelo", "anterior", "stk"],
+        "columns": [c for c in [{"key": "real", "label": "Real", "kbd": "R"},
+                                {"key": "stk", "label": "STK (referencia vieja)", "kbd": "S"},
+                                {"key": "motor", "label": MOTOR_LABEL, "kbd": "E"},
+                                {"key": "anterior", "label": f"Modelo anterior ({previous})", "kbd": "V"},
+                                {"key": "modelo", "label": f"Modelo nuevo ({latest}, Python)", "kbd": "M"}]
+                    if any(c["key"] in m["clips"] for m in made)],
+        "blind": [k for k in ("modelo", "motor", "anterior", "stk") if any(k in m["clips"] for m in made)],
         "rate_question": "¿Cuánto suena a saxo real?",
         "steps_title": "Los pasos de esta vuelta",
         "steps_help": "cada uno arregla una sola diferencia medida; ¿alguno empeora?",
-        "best_question": "¿Qué versión del modelo te suena mejor?", "best_from": ["anterior"],
+        "best_question": "¿Qué versión del modelo te suena mejor?",
+        "best_from": [k for k in ("motor", "anterior") if any(k in m["clips"] for m in made)],
         "steps": [{"key": f"paso-{st}", "version": st, "label": f"Paso {st}", "desc": STEP_DESC.get(st, "")}
                   for st in steps] + list(extra_steps),
         "questions": [{"id": "atk", "label": "El ataque del modelo (el arranque de la nota)", "opts": ["natural", "casi", "artificial"]},
                       {"id": "rel", "label": "El final del modelo (cómo se apaga)", "opts": ["natural", "casi", "artificial"]}],
         "general": [{"id": "g_sax", "label": "En general, ¿el modelo suena a saxofón?", "opts": ["sí", "casi", "no"]},
-                    {"id": "g_prev", "label": "¿Frente al modelo anterior?", "opts": ["mucho mejor", "mejor", "igual", "peor"]},
-                    {"id": "g_next", "label": "¿Qué sigue?", "opts": ["pasarlo al motor", "otra vuelta de modelado primero"]}],
+                    {"id": "g_prev", "label": "¿El modelo nuevo frente al " + ("motor actual?" if any("motor" in m["clips"] for m in made) else "modelo anterior?"),
+                     "opts": ["mucho mejor", "mejor", "igual", "peor"]},
+                    {"id": "g_next", "label": "¿Qué sigue?", "opts": ["pasar los pasos al motor", "otra vuelta de sonido primero"]}],
         "general_placeholder": "Lo que más le falta al modelo para sonar a saxofón…",
         "folders": folders}
     (out / "datos.js").write_text("// written by listen.py (the page's schema: tools/listen/README.md)\nwindow.ESCUCHA_DATA = "
@@ -230,6 +265,8 @@ def main(argv):
     model = argv[argv.index("--model") + 1] if "--model" in argv else "modal"
     steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
     previous = argv[argv.index("--previous") + 1] if "--previous" in argv else None
+    motor = argv[argv.index("--motor") + 1] if "--motor" in argv else None
+    stk = "--no-stk" not in argv
     aire = None
     if "--aire" in argv:                       # --aire 02:9 : folder 02 with «Aire» at +9 dB
         a, d = argv[argv.index("--aire") + 1].split(":")
@@ -238,7 +275,7 @@ def main(argv):
         made = json.loads((Path(argv[0]) / "pairs.json").read_text(encoding="utf-8"))
         write_data(Path(argv[0]), made, model, steps, previous, [aire_step(aire[1])] if aire else ())
         return 0
-    build(argv[0], model, steps, previous, aire)
+    build(argv[0], model, steps, previous, aire, motor, stk)
     return 0
 
 
