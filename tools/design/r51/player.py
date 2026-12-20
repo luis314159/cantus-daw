@@ -127,15 +127,18 @@ LEFT_POSE = {
 # and the last ones 0.15-0.5 of them (a pressing finger's tip flattens), the knuckles bent
 # 25-60 deg (no straight root and hooked tip), neighbours' middle joints within 2 mm, and the
 # wrist kept toward the forearm's line (the search's hand stood 75 deg off it: the claw).
+# Pass 11 (the coordinator: pass 10's right hands «tangled ... like a spider»; photos 32 and 36
+# show a relaxed hand lying along the keys): the right hand is the search's again (pass 9's
+# family), now on the rig with the closer knuckles; RIGHT_POSE stays for R51_RIGHT_AUTHORED=1.
 RIGHT_POSE = {
-    "woman": dict(fwd=(0.810, -0.414, 0.415), line=(-0.475, -0.530, 0.703),
-                  fingers=((16.4, 100.0, 55.3, 2.4), (39.1, 77.3, 38.8, 10.1),
-                           (58.8, 55.2, 7.1, 16.8), (55.9, 65.6, 9.8, 18.9)),
-                  thumb=(95.0, 9.8, 62.7, 23.6)),
-    "man": dict(fwd=(0.774, -0.422, 0.472), line=(-0.509, -0.578, 0.637),
-                fingers=((7.3, 100.0, 57.4, -1.2), (33.6, 81.4, 31.7, 9.7),
-                         (60.0, 51.8, 5.9, 16.8), (57.9, 25.9, 5.0, 18.2)),
-                thumb=(95.0, 6.9, 59.8, 12.6)),
+    "woman": dict(fwd=(0.971, -0.159, 0.176), line=(-0.050, 0.006, 0.999),
+                  fingers=((25.9, 28.0, 14.0, 26.3), (22.9, 52.4, 26.2, 27.5),
+                           (29.3, 50.8, 25.4, 27.3), (50.8, 36.6, 18.3, 32.4)),
+                  thumb=(40.0, -20.0, 30.0, 20.0)),
+    "man": dict(fwd=(0.985, -0.150, -0.090), line=(0.216, -0.163, 0.963),
+                fingers=((17.5, 36.4, 18.2, 45.2), (19.8, 52.8, 26.4, 42.3),
+                         (23.4, 50.2, 25.1, 37.4), (43.4, 37.9, 18.9, 40.8)),
+                thumb=(40.0, -20.0, 30.0, 20.0)),
 }
 AUTH_SLACK = 8.0          # deg each knuckle and middle joint may move from the authored pose
 LAST_HAND = {0: {}, 1: {}}  # the last authored hands' joints (for the checks)
@@ -436,8 +439,9 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
                 e += 400.0 * max(0.0, reach - THUMB_BENT * tlen) ** 2
             return e
         ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER[s]))
-        if who in (LEFT_POSE if s == 0 else RIGHT_POSE) and not os.environ.get(
-                "R51_LEFT_SEARCH" if s == 0 else "R51_RIGHT_SEARCH"):
+        authored = (who in LEFT_POSE and not os.environ.get("R51_LEFT_SEARCH")) if s == 0 else (
+            who in RIGHT_POSE and bool(os.environ.get("R51_RIGHT_AUTHORED")))
+        if authored:
             args = (fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, thumb_pole)
             kw = dict(little=little, sgn=sgn)
             best, laid, wrist, fingers, thumb, aterms = _left_authored(*args, **kw)
@@ -508,6 +512,10 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         sh = H0[F.side(s) + F.UP1]
         el = np.array(H["elbow_l"] if s == 0 else H["elbow_r"], float)
         pole = sh + geo.rot((0, 1, 0), yaw_body) @ el
+        o_ = F.side(s)
+        LAST_HAND[s].update(shoulder=sh, pole=pole, wrist=wrist, arm=(
+            float(np.linalg.norm(pose.B[o_ + F.FO1][1] - pose.B[o_ + F.UP1][1])),
+            float(np.linalg.norm(pose.B[o_ + F.HAND][1] - pose.B[o_ + F.FO1][1]))))
         F.pose_arm(pose, s, wrist, pole, xf)
         hands[s] = (wrist, [f[3] for f in fingers])
         F.finger_chain(fig, s, wrist, fingers, thumb)
