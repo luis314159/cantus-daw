@@ -7,6 +7,8 @@
     python -I tools/soundlab/lab.py report  <subject.json> <run> [--before <run>]
     python -I tools/soundlab/lab.py all     <subject.json> <run> [--before <run>] [--from <dir>]
     python -I tools/soundlab/lab.py kit     <subject.json> <kit dir> [--wav] [--wav-twin <dir>] [--run <run>]
+    python -I tools/soundlab/lab.py listen  <manifest.json> [--out <report.txt>]  the artificial listener
+                                                                                (soundlab/battery.py)
 
 The work folder is <SOUNDLAB_WORK or $CANTUS_WORK/soundlab>/<subject id>:
 refs/ (the references' cache), runs/<run>/ (renders/, measures.json, report.json, report.html).
@@ -50,6 +52,9 @@ def main(argv):
         print(__doc__)
         return 2
     cmd, args = argv[0], argv[1:]
+    if cmd == "listen":
+        from soundlab import battery
+        return battery.main(args)
     from soundlab import measure, report
     if cmd == "kit":
         from soundlab import kit

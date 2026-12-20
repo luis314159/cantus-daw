@@ -23,6 +23,7 @@ pub mod bass;
 pub mod chorda;
 pub mod chorda_look; // r37:scene
 pub mod chorda_source; // r40:p3 (ADR 0125): Chorda's recorded source and its mixer — chorda-src
+pub mod halitus; // r51:sax (ADR 0193): the saxophone — halitus
 pub mod room_look; // r40:scene (ADR 0126, schema 69): the room, floor, walls and rug a scene draws
 
 // The dancer (round 35, ADR 0087): a character that dances on screen, and makes no sound.
@@ -86,6 +87,12 @@ pub enum InstrumentKind {
     /// 2026-11-30 (round 43, ADR 0157's last amendment): every kind-wide test (the contract
     /// twins, the null corpus and its hashes, the bench, the undo fuzz's draws) iterates it.
     BowedString,
+    /// Halitus: the saxophone — alto and tenor, a beating reed on the bore's modes (round 51,
+    /// ADR 0193; schema 107). // r51:sax
+    ///
+    /// In [`InstrumentKind::ALL`] (and so the picker) from its first round: the owner approved
+    /// moving the model into the engine (2026-12-18).
+    Reed,
 }
 
 macro_rules! dispatch {
@@ -103,12 +110,13 @@ macro_rules! dispatch {
             InstrumentKind::AcousticDrums => tympanum::$item $( ( $($arg),* ) )?, // r40:p3
             InstrumentKind::Resonator => fides::$item $( ( $($arg),* ) )?, // r41:contract
             InstrumentKind::BowedString => arcus::$item $( ( $($arg),* ) )?, // r42:contract
+            InstrumentKind::Reed => halitus::$item $( ( $($arg),* ) )?, // r51:sax
         }
     };
 }
 
 impl InstrumentKind {
-    pub const ALL: [InstrumentKind; 12] = [
+    pub const ALL: [InstrumentKind; 13] = [
         InstrumentKind::Wavetable,
         InstrumentKind::Analog,
         InstrumentKind::Fm,
@@ -120,6 +128,7 @@ impl InstrumentKind {
         InstrumentKind::AcousticDrums,
         InstrumentKind::Resonator, // r41:fides — the owner's ear approved it (2026-11-21)
         InstrumentKind::BowedString, // r43:arcus-ship — the owner's decision (2026-11-30)
+        InstrumentKind::Reed,      // r51:sax — the owner's word (2026-12-18)
         InstrumentKind::Dancer,
     ];
 
@@ -145,6 +154,7 @@ impl InstrumentKind {
             InstrumentKind::AcousticDrums => &[("model", tympanum::MODEL)], // r40:p3
             InstrumentKind::Resonator => &[("model", fides::MODEL)],        // r41:contract
             InstrumentKind::BowedString => &[("model", arcus::MODEL)],      // r42:contract
+            InstrumentKind::Reed => &[("model", halitus::MODEL)],           // r51:sax
             _ => &[],
         }
     }
@@ -193,6 +203,8 @@ impl InstrumentKind {
             InstrumentKind::Resonator => !fides::SET_KEYS.contains(&key),
             // r42:arcus — the model a song was made with and the voices it holds are set.
             InstrumentKind::BowedString => !arcus::SET_KEYS.contains(&key),
+            // r51:sax — the model a song was made with is set.
+            InstrumentKind::Reed => !halitus::SET_KEYS.contains(&key),
             _ => true,
         }
     }

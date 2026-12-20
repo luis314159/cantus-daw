@@ -5254,3 +5254,105 @@ fn a_recorder_on_the_strip_never_allocates() {
         FIRST.with(|f| f.get())
     );
 }
+
+/// r51:sax — Halitus (ADR 0193) on the audio thread and the pool: an alto's line whose notes
+/// overlap (each new one tongues the last shut, the tails ringing on), a tenor with vibrato and
+/// «Aire» whose dynamic a breath controller sweeps, a live note, the pitch bend, the alto
+/// switched to the tenor in the same instance, a seek and a stop — not one allocation, not one
+/// free. (The first Halitus builds the process's tables off the audio thread, in `units_for`.)
+#[test]
+fn halitus_never_allocates_on_the_audio_thread() {
+    for workers in [None, Some(Workers::parallel(3))] {
+        let mut p = demo_project();
+        p.tempo_bpm = 120.0;
+        let mut ids = Vec::new();
+        let tracks: [(&str, &[(&str, f32)]); 2] = [
+            ("alto", &[]),
+            (
+                "tenor",
+                &[
+                    ("inst", 1.0),
+                    ("vib.depth", 12.0),
+                    ("aire", 6.0),
+                    ("dyn.src", 1.0),
+                ],
+            ),
+        ];
+        for (name, set) in tracks {
+            let mut t = p.make_track(name);
+            ids.push(t.id);
+            let mut spec = NativeSpec::new(InstrumentKind::Reed);
+            for (k, v) in set {
+                spec.set(k, *v).unwrap();
+            }
+            t.instrument = InstrumentSpec::Native(spec);
+            let mut c = p.make_clip("line", Ticks::ZERO, Ticks::beats(8));
+            for (key, b, len) in [
+                (61u8, 0i64, 3i64),
+                (64, 2, 2),
+                (66, 4, 1),
+                (40, 5, 2),
+                (68, 6, 2),
+            ] {
+                c.notes
+                    .push(p.make_note(Ticks::beats(b), Ticks::beats(len), key, 90));
+            }
+            t.clips.push(c);
+            p.tracks.push(t);
+        }
+        let pool = workers.is_some();
+        let mut rig = Rig::with(workers);
+        let snap = Snapshot::compile(&p, 1);
+        for u in cantus_engine::inst::units_for(&snap, 48_000.0, |_, _| false) {
+            rig.tx.push(EngineMessage::AddInstrument(u)).unwrap();
+        }
+        rig.snapshot(&p);
+        rig.tx.push(EngineMessage::Play).unwrap();
+        rig.play("halitus start", 40);
+        rig.tx
+            .push(EngineMessage::SetLiveTrack(Some(ids[1])))
+            .unwrap();
+        rig.tx
+            .push(EngineMessage::NoteOn {
+                track: ids[1],
+                pitch: 55,
+                velocity: 100,
+            })
+            .unwrap();
+        for step in 0..12u8 {
+            // the breath (CC2) and the pitch bend swept
+            for (status, d1, d2) in [(0xB0u8, 2u8, step * 10), (0xE0, 0, 64 + step * 5)] {
+                rig.tx
+                    .push(EngineMessage::Midi(MidiEvent {
+                        status,
+                        data1: d1,
+                        data2: d2,
+                    }))
+                    .unwrap();
+            }
+            rig.play("halitus breath and bend", 2);
+        }
+        rig.tx
+            .push(EngineMessage::NoteOff {
+                track: ids[1],
+                pitch: 55,
+            })
+            .unwrap();
+        let first = p.tracks.iter().position(|t| t.id == ids[0]).unwrap();
+        if let InstrumentSpec::Native(spec) = &mut p.tracks[first].instrument {
+            spec.set("inst", 1.0).unwrap();
+        }
+        rig.snapshot(&p);
+        rig.play("halitus switched to the tenor", 40);
+        rig.tx.push(EngineMessage::Seek(Ticks::beats(3))).unwrap();
+        rig.play("halitus seek", 30);
+        rig.tx.push(EngineMessage::Stop).unwrap();
+        rig.play("halitus stopped", 40);
+        assert!(
+            rig.allocations.iter().all(|(_, n)| *n == 0),
+            "pool {pool}: the audio thread allocated or freed: {:?} (first: {} B)",
+            rig.allocations,
+            FIRST.with(|f| f.get())
+        );
+    }
+}

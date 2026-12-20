@@ -1,0 +1,45 @@
+# Halitus (round 51, ADR 0193) — owned by the sax builder. Every key here needs its twin in halitus.es.txt.
+instrument.halitus = Halitus
+picker.dev.halitus.name = Halitus
+picker.dev.halitus.what = Saxophone: alto and tenor
+picker.dev.halitus.about = A modelled saxophone — alto or tenor: a beating reed on the bore's own resonances, radiated through the bell and the open holes, played by a modelled player. One reed: a new note tongues the last one shut. The velocity is the dynamic, or a breath controller or the expression pedal.
+
+# ---- the parameters ----
+halitus.model = Model
+halitus.inst = Instrument
+halitus.aire = Air
+halitus.vib.depth = Vibrato
+halitus.vib.rate = Vibrato rate
+halitus.dyn.src = Dynamic from
+halitus.bend = Bend range
+halitus.transpose = Transpose
+halitus.fine = Fine
+halitus.seed = Seed
+
+# ---- the choices ----
+halitus.inst_kind.alto = Alto saxophone
+halitus.inst_kind.tenor = Tenor saxophone
+halitus.dyn_src_kind.vel = Velocity
+halitus.dyn_src_kind.breath = Breath
+halitus.dyn_src_kind.expr = Expression
+
+# ---- the editor ----
+halitus.dynamic = Dynamic and tuning
+halitus.output = Output
+halitus.notes = C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B
+halitus.read.folded = Moved by octaves into the range
+
+# ---- the credit (About) ----
+about.credits.halitus = Halitus, the saxophone, takes its colour and its loudness at each dynamic from measurements of TinySOL (Cella et al., IRCAM; CC BY 4.0) and Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), and of Karoryfer Weresax, VCSL and SaxTimbre (CC0, credited gladly). No sample of them is bundled or played.
+
+# ---- the presets ----
+halitus.preset.alto = Alto, plain
+halitus.preset.alto_ballad = Alto ballad
+halitus.preset.tenor = Tenor, plain
+halitus.preset.tenor_smoky = Smoky tenor
+
+# ---- short forms: what a label too wide for its place shows (the kit's Abbreviate) ----
+halitus.vib.rate.short = Vib rate
+halitus.bend.short = Bend
+halitus.transpose.short = Transp.
+halitus.fine.short = Fine

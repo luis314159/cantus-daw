@@ -275,11 +275,67 @@ impl Convolver {
         let mut i = 0;
         while i < n {
             if self.t.is_multiple_of(B as u64) {
-                self.boundary();
+                self.boundary(false);
             }
             let run = (n - i).min(B - (self.t % B as u64) as usize);
             self.samples(&mut l[i..i + run], &mut r[i..i + run]);
             i += run;
+        }
+    }
+
+    /// Convolve one signal in place, as the left side of [`Convolver::process`] with a
+    /// silent right (Halitus's radiation, ADR 0193: one source through a response of its
+    /// own). The right side's head is not computed and its output is dropped, and the left
+    /// head's 64 products are summed in eight lanes rather than in one chain: the same
+    /// convolution, its head rounded in another order (f32), so not `process`'s bits. Still
+    /// on the stream's grid, so any split of the blocks gives the same bits. Drive a
+    /// convolver one way or the other between resets, not both.
+    pub fn process_mono(&mut self, x: &mut [f32]) {
+        let n = x.len();
+        match (0..n).rev().find(|&i| x[i] != 0.0) {
+            Some(i) => self.quiet = (n - 1 - i) as u64,
+            None => self.quiet = self.quiet.saturating_add(n as u64),
+        }
+        let mut i = 0;
+        while i < n {
+            if self.t.is_multiple_of(B as u64) {
+                self.boundary(true);
+            }
+            let run = (n - i).min(B - (self.t % B as u64) as usize);
+            self.samples_mono(&mut x[i..i + run]);
+            i += run;
+        }
+    }
+
+    fn samples_mono(&mut self, x: &mut [f32]) {
+        let kern: &Kernel = match (&self.next, self.head_next) {
+            (Some(k), true) => k,
+            _ => &self.active,
+        };
+        let st = &mut *self.state;
+        // the left head in every format when the right is silent (a true-stereo kernel's
+        // right-to-left path meets only zeros)
+        let taps = &kern.head[..B];
+        for v in x.iter_mut() {
+            let p = (self.t as usize) & st.mask;
+            st.in_l[p] = *v;
+            st.in_r[p] = 0.0;
+            let h = (self.t % B as u64) as usize;
+            st.hist[0][h] = *v;
+            st.hist[0][h + B] = *v;
+            let w = &st.hist[0][h + 1..h + 1 + B];
+            let mut acc = [0.0f32; 8];
+            for (t8, w8) in taps.chunks_exact(8).zip(w.chunks_exact(8)) {
+                for (a, (t, x)) in acc.iter_mut().zip(t8.iter().zip(w8)) {
+                    *a += t * x;
+                }
+            }
+            let y =
+                ((acc[0] + acc[1]) + (acc[2] + acc[3])) + ((acc[4] + acc[5]) + (acc[6] + acc[7]));
+            let ol = std::mem::take(&mut st.out_l[p]);
+            st.out_r[p] = 0.0;
+            *v = (y + ol) + 0.0;
+            self.t += 1;
         }
     }
 
@@ -326,7 +382,9 @@ impl Convolver {
     /// A 64-sample boundary: take a waiting kernel where a period starts, then run each
     /// level's piece of work for this tick.
     #[allow(clippy::needless_range_loop)]
-    fn boundary(&mut self) {
+    /// `mono`: driven by [`Convolver::process_mono`] (the right side's spectra are not made
+    /// and its products not summed).
+    fn boundary(&mut self, mono: bool) {
         let t = self.t;
         let levels = self.state.cap.levels;
         if self.next.is_some() {
@@ -369,7 +427,7 @@ impl Convolver {
                 out_l: &mut st.out_l,
                 out_r: &mut st.out_r,
             };
-            run(lv, kl, kern.format(), k, ps, kl.sched.tick(j), rings);
+            run(lv, kl, kern.format(), mono, k, ps, kl.sched.tick(j), rings);
         }
     }
 }
@@ -384,10 +442,12 @@ struct Rings<'a> {
 
 /// Level `k`'s `units` for the period that started at `ps` (its block `[ps − L, ps)` the
 /// newest complete).
+#[allow(clippy::too_many_arguments)]
 fn run(
     lv: &mut SLevel,
     kl: &KLevel,
     format: Format,
+    mono: bool,
     k: usize,
     ps: u64,
     units: &[Unit],
@@ -433,10 +493,13 @@ fn run(
                     let (c, d) = (lv.work_re[nb], lv.work_im[nb]);
                     lv.fdl_re[at0 + b] = 0.5 * (a + c);
                     lv.fdl_im[at0 + b] = 0.5 * (bb - d);
-                    lv.fdl_re[at1 + b] = 0.5 * (bb + d);
-                    lv.fdl_im[at1 + b] = 0.5 * (c - a);
+                    if !mono {
+                        lv.fdl_re[at1 + b] = 0.5 * (bb + d);
+                        lv.fdl_im[at1 + b] = 0.5 * (c - a);
+                    }
                 }
             }
+            Op::Mac(p) if mono => mac_mono(lv, kl, newest, p as usize, from, to),
             Op::Mac(p) => mac(lv, kl, format, newest, p as usize, from, to),
             Op::Pack => {
                 let (yl, yr) = (0, bins);
@@ -470,6 +533,37 @@ fn run(
 
 /// Partition `p`'s products over bins `from .. to`: the first partition sets the outputs'
 /// spectra, the others add.
+/// [`mac`] for the mono path: the left input through the left path (every format's left
+/// output when the right input is silent), the right output's sums held at zero; over
+/// slices, so the bins carry no bounds checks.
+fn mac_mono(lv: &mut SLevel, kl: &KLevel, newest: usize, p: usize, from: usize, to: usize) {
+    let bins = lv.bins;
+    let slots = lv.slots;
+    let slot = (newest + slots - p % slots) % slots;
+    let (x0, h0) = (slot * bins, p * bins);
+    let xr = &lv.fdl_re[x0 + from..x0 + to];
+    let xi = &lv.fdl_im[x0 + from..x0 + to];
+    let hr = &kl.re[h0 + from..h0 + to];
+    let hi = &kl.im[h0 + from..h0 + to];
+    let (yl_re, yr_re) = lv.y_re.split_at_mut(bins);
+    let (yl_im, yr_im) = lv.y_im.split_at_mut(bins);
+    let ys = yl_re[from..to].iter_mut().zip(yl_im[from..to].iter_mut());
+    let xs = xr.iter().zip(xi).zip(hr.iter().zip(hi));
+    if p == 0 {
+        for ((yr, yi), ((&xr, &xi), (&hr, &hi))) in ys.zip(xs) {
+            *yr = xr * hr - xi * hi;
+            *yi = xr * hi + xi * hr;
+        }
+        yr_re[from..to].fill(0.0);
+        yr_im[from..to].fill(0.0);
+    } else {
+        for ((yr, yi), ((&xr, &xi), (&hr, &hi))) in ys.zip(xs) {
+            *yr += xr * hr - xi * hi;
+            *yi += xr * hi + xi * hr;
+        }
+    }
+}
+
 fn mac(
     lv: &mut SLevel,
     kl: &KLevel,

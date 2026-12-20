@@ -330,9 +330,96 @@ on a render and not asserted from its settings:
 | G5 | the sustain's **statistics**: kurtosis, crest, envelope peak-to-median, KS against a normal | `cymbal_look.py --file` |
 | G6 | the **envelope wobble** by rate — the share under 2 Hz especially | `plate_mod.py`, `listen_plate.py` |
 | G7 | the owner's ear on a page that lets him filter and solo what he hears | `listen_plate.py` |
+| G8 | a pitched voice **sounds its note in its octave** on every render and every second of it (subharmonic summation and the odd/even balance, M38) | `soundlab/octave.py`, `lab.py listen` |
+| G9 | the **attack rise** per register and dynamic, no slower than the slowest matched take (M41) | `lab.py listen` |
 
 G2, G3, G4 and G6 are the ones added by round 43, and each was added because it caught something
-G1 called fine.
+G1 called fine. G8 and G9 came from the winds' second round (section F): G8 caught a model that
+had played two notes an octave high through every table, and G9 is the owner's "swell".
+
+---
+
+## F. Listening like the ear: what the saxophone's second round learned
+
+The modal saxophone (`docs/winds/analysis.md` sections 7-8) had every matched table green when
+the owner picked the real take in five folders of six. Each rule below is the measurement that
+found why. The tools are `lab.py listen` (the artificial listener: every check below, on any
+pitched instrument's renders against real takes) and `tools/listen/` (the listening page and the
+chat zip).
+
+**M38. Check the octave on every render, with a method that can hear it.** The tuning loop read
+the period. A note in the second register has a period too, so v6-v7 played alto A-flat 3 at
+415.5 Hz (the take: 207.5) and tenor D3 at 293.5 (147), and passed. Subharmonic summation (Hermes
+1988) together with the odd/even partial balance (a saxophone's second register has its odd
+partials 20 dB or more down) catches it. The check must run on the **whole** note, not on the
+tuning render: alto A-flat 3 ff passed 0.8 s and flipped after it.
+
+**M39. Gates before any comparison: the right note, the right octave, equal loudness, the room
+named.** A table built on renders that did not sound their note is withdrawn whole. Round 1's
+tables counted 4-6 renders per version that the model had itself marked failed. With them left
+out, v7's median ratio went from 1.06 to 1.00 and STK's from 1.32 to 1.24. Every clip is matched
+to -23 LUFS before a spectral or loudness reading; every take carries its room.
+
+**M40. Read the harmonics against the real ones in the steady part, by register and by dynamic,
+and give a dynamic its own class when the takes split.** The saxophone's soft class pooled
+TinySOL's pp with Weresax's p. The two sat on either side of the model: TinySOL's pp was 12-19 dB
+darker from 1.3 to 8 kHz, Weresax's p 6-19 dB brighter. So the pooled calibration moved the pp
+half way and stopped. With pp matched against pp takes alone, the pp listening pair's upper-mid
+went from +12.6 to +3.7 dB and its sharpness from +0.19 to +0.03 acum.
+
+**M41. Read the attack's rise per register and dynamic, and look for the cause upstream.** The
+low ff notes rose in 150-200 ms, against 74 ms for the slowest matched take. The owner heard it
+as a swell. The cause was not the attack's settings: shortening the tongue, the ramp and an
+overshoot changed nothing or made it worse. The computed bore favoured the octave by 1.1-1.8 dB
+against a measured one, so the octave check had lowered the breath to keep the note, and a reed
+near its threshold speaks slowly.
+
+**M42. A pp is dark, and a pp that is too bright makes the real one sound "an octave lower".** A
+reed instrument's spectrum enriches as the blowing pressure rises (Benade, *Fundamentals of
+Musical Acoustics*, 1976). A real pp has little above its fourth harmonic: the two pp takes of
+alto C-sharp 4 hold h5 to h12 at 23 to 47 dB under the total. Beside a model 11-13 dB brighter at
+1.5-5 kHz, the owner heard the real take as "playing an octave lower, or with its treble cut".
+The fault was the model's brightness, not the take's pitch. Check the fix harmonic by harmonic
+as well as by band. The pp's own calibration brought the bands to within 4 dB, but harmonics 7
+to 12 then read 10-30 JND darker than the takes. They lie 37-47 dB under the total, so the
+loudness bands barely see them. The ear has to settle it.
+
+**M43. Read the release only on anechoic takes.** A room's tail looks like a slow release. Copying
+the median release of four studio sets (v13) improved the matched release decay from 0.98 to 0.80
+and made the ear's readings worse on four of six anechoic pairs. The anechoic takes have the
+opposite shape: a gentle -1 to -4 dB, then a stop.
+
+**M44. Weigh a difference the way the ear does, and let that domain choose the fix.** Specific
+loudness (sone) on ERB-spaced roex filters, Zwicker sharpness, and short-term loudness for the
+attack and the release, every difference counted in JNDs against the spread between two real
+takes. Calibrated partial by partial, the colour asked for +2 dB above 450 Hz. Through the ear's
+excitation pattern, every set, held-out ones included, read the model 1.5-4 dB short at 315-630 Hz
+and 4-7 dB loud near 800 Hz. That second reading was the owner's "more body". Pin every estimator
+on a signal with a known answer first (M1): the first periodicity reading was a DFT at exactly f0
+and invented a 25 dB difference on detuned real notes.
+
+**M45. Act on a listening pair only when the matched sets agree, and the other way round.** One
+pair is one take. The saxophone's Iowa A-flat 4 read h2 +12 dB against the model, but within the
+spread of the other sets' takes of that note (excess -4 JND), so it was left alone. The pp pair's
+dark top agreed with the only other pp set, so it was acted on. The release improved on the sets
+and got worse on the pairs, so it was not kept (M43).
+
+**M46. Map the owner's words onto measurements, and keep the glossary.** From the winds' rounds:
+
+| he says | it measures as |
+|---|---|
+| «cuerpo», «medios bajos bonitos» | the excitation at 250-700 Hz (body) and 0.7-1.5 kHz (low-mid), at equal loudness |
+| «más dulce» / «áspero» | less energy at 1.5-5 kHz and lower sharpness (acum) |
+| «suena una octava abajo», «le cortaron los agudos» (of the real take) | the model's upper harmonics too strong (M42), or the model itself an octave up (M38) |
+| «swell», «el nuestro es más suave, el real tiene más ataque» | a slow loudness rise in the attack (M41) |
+| «aeroso», «más aire» | the breath noise between the partials, re on them |
+| «se corta», «se apaga natural» | the release's level curve on anechoic takes (M43) |
+
+**M47. The ear's protocol: blind first, several rounds, and ask what gave it away.** Run a blind
+A/B with several rounds per note: one round is a coin. After each answer ask «¿qué te delató?»,
+then take a 1-5 rating and a comment per version, with the instant marked. The free text after the
+blind answer is the most useful datum of a round. It named the attack on alto A-flat 3 and the
+"octave" of the pp, and both became measurements (M41, M42).
 
 ---
 

@@ -1123,11 +1123,12 @@ per_kind! {
     tympanum => InstrumentKind::AcousticDrums, // r40: the acoustic drummer
     fides => InstrumentKind::Resonator, // r41:fides — the resonator
     arcus => InstrumentKind::BowedString, // r43:arcus-ship — the bowed string
+    halitus => InstrumentKind::Reed, // r51:sax — the saxophone
     dancer => InstrumentKind::Dancer, // r35:dancer — silent: every twin is silence
 }
 
 #[test]
 fn every_native_instrument_is_checked() {
-    // `per_kind!` lists twelve: a new kind must be added there.
-    assert_eq!(InstrumentKind::ALL.len(), 12); // r35:dancer, r40: Tympanum, r41: Fides, r43: Arcus
+    // `per_kind!` lists thirteen: a new kind must be added there.
+    assert_eq!(InstrumentKind::ALL.len(), 13); // r35:dancer, r40: Tympanum, r41: Fides, r43: Arcus, r51: Halitus
 }

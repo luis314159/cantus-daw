@@ -294,3 +294,66 @@ fn layouts_cover_the_response() {
     assert_eq!(Layout::for_taps(1_024).parts, [15, 0, 0, 0]);
     assert_eq!(Layout::for_taps(65_536).parts, [15, 14, 14, 0]);
 }
+
+/// The mono path (Halitus's radiation): the stereo path's left with a silent right, within
+/// the head's other rounding order, for every format; the same bits for any split of the
+/// blocks.
+#[test]
+fn the_mono_path_is_the_left_side_with_a_silent_right() {
+    let mut rng = Rng::new(23);
+    for (taps, format) in [
+        (63, Format::Mono),
+        (8_192, Format::Mono),
+        (2_000, Format::Stereo),
+        (5_000, Format::TrueStereo),
+    ] {
+        let hs: Vec<Vec<f32>> = (0..format.paths())
+            .map(|_| response(&mut rng, taps))
+            .collect();
+        let (l, _) = signal(&mut rng, taps + 20_000);
+        let silent = vec![0.0f32; l.len()];
+        let want = reference(format, &hs, &l, &silent);
+        let mono = |mut block: Box<dyn FnMut() -> usize>| {
+            let mut c = convolver(format, &hs, taps);
+            let mut x = l.clone();
+            let mut i = 0;
+            while i < x.len() {
+                let n = block().clamp(1, x.len() - i);
+                c.process_mono(&mut x[i..i + n]);
+                i += n;
+            }
+            x
+        };
+        let got = mono(Box::new(|| 16));
+        let e = error(
+            &(got.clone(), silent.clone()),
+            &(want.0.clone(), vec![0.0; l.len()]),
+        );
+        assert!(e < 2e-5, "{taps} taps, {format:?}: error {e:e} of the peak");
+        let stereo = drive(&mut convolver(format, &hs, taps), &l, &silent, || 16);
+        let d = got
+            .iter()
+            .zip(&stereo.0)
+            .fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        let peak = stereo.0.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        assert!(
+            d <= 1e-5 * peak,
+            "{taps} taps, {format:?}: {d:e} from the stereo path's left"
+        );
+        let mut split = Rng::new(taps as u64);
+        for block in [
+            Box::new(|| 1usize) as Box<dyn FnMut() -> usize>,
+            Box::new(|| 4096),
+            Box::new(move || 1 + split.below(3000)),
+        ] {
+            let other = mono(block);
+            assert!(
+                other
+                    .iter()
+                    .zip(&got)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "{taps} taps {format:?}: another split differs"
+            );
+        }
+    }
+}

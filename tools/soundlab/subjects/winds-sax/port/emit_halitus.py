@@ -1,0 +1,327 @@
+"""Halitus's generated data (docs/winds/port-plan.md section 7, step 1; MODELLING M31): what
+the engine's saxophone reads from the Python reference (`modal_sax.py`), written once here and
+never edited by hand.
+
+    python -I tools/soundlab/subjects/winds-sax/port/emit_halitus.py [--check]
+
+Writes, beside the voice in `crates/cantus-dsp/src/`:
+
+- `halitus_data.rs`: per instrument and note, the bore's modes as fitted (`Voice.w`, Q, C, d,
+  the note's own mode, the register) **before** the voicing and the first-register balance,
+  which the engine applies itself from v25's constants (`VOICE_TOP`, `FIRST_DB`: fitted to the
+  free takes alone, no UNSW number since v25); the calibration curves per dynamic (v19),
+  resolved as `load_eq` resolves them; the moving tilt's shelf ladder per note (positions and
+  gains, fitted here against `tilt_bands`' response); the player's constants; round 5's
+  per-note terms (v21-v24) resolved per instrument, note and dynamic; v27's release.
+- `halitus_rad.bin`: per note the radiation H (`Voice.H`, 4 097 bins at 48 kHz, f32 pairs) and
+  the normaliser `max|irfft(H)|` (f64), little endian.
+
+`--check` regenerates in memory and fails if the files on disk differ (the test M31 asks for).
+"""
+import argparse
+import io
+import math
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import modal_sax as m  # noqa: E402
+
+ROOT = HERE.parents[4]
+OUT_RS = ROOT / "crates/cantus-dsp/src/halitus_data.rs"
+OUT_BIN = ROOT / "crates/cantus-dsp/src/halitus_rad.bin"
+RANGE = {"alto": (49, 80), "tenor": (44, 75)}
+DYNS = ("pp", "p", "mf", "f", "ff")
+# The moving tilt's ladder: high shelves every SHELF_STEP octaves from SHELF_FROM below the note
+# to SHELF_PAST over TILT_TOP; their gains fitted per note at each DS_GRID tilt (dB an octave)
+SHELF_STEP = 0.5
+SHELF_FROM = -1.0
+SHELF_PAST = 1.0
+SHELF_S = 1.0
+DS_GRID = (-10.0, -6.0, -3.0, -1.0, 1.0, 3.0)
+FIT_F = np.geomspace(30.0, 16000.0, 600)
+
+
+def g_exact(f, f0, ds):
+    """`tilt_bands`' gain at f (amplitude) for a tilt ds: its triangular weights, summed."""
+    x = np.log2(np.clip(f, f0, max(m.TILT_TOP, f0)) / f0)
+    top = int(np.ceil(np.log2(max(m.TILT_TOP, f0) / f0)))
+    g = np.zeros_like(f)
+    for L in range(top + 1):
+        w = np.clip(1.0 - np.abs(x - L), 0.0, 1.0)
+        if L == top:
+            w = np.where(x >= L, 1.0, w)
+        g += w * 10 ** (ds * L / 20)
+    return g
+
+
+def shelf_db(f, fc, gdb, sr=m.SR, S=SHELF_S):
+    """RBJ's high shelf (Audio EQ Cookbook), its response in dB."""
+    A = 10 ** (gdb / 40)
+    w0 = 2 * np.pi * fc / sr
+    cs, sn = np.cos(w0), np.sin(w0)
+    al = sn / 2 * np.sqrt((A + 1 / A) * (1 / S - 1) + 2)
+    sa = 2 * np.sqrt(A) * al
+    b0 = A * ((A + 1) + (A - 1) * cs + sa)
+    b1 = -2 * A * ((A - 1) + (A + 1) * cs)
+    b2 = A * ((A + 1) + (A - 1) * cs - sa)
+    a0 = (A + 1) - (A - 1) * cs + sa
+    a1 = 2 * ((A - 1) - (A + 1) * cs)
+    a2 = (A + 1) - (A - 1) * cs - sa
+    z = np.exp(-1j * 2 * np.pi * f / sr)
+    return 20 * np.log10(np.abs((b0 + b1 * z + b2 * z * z) / (a0 + a1 * z + a2 * z * z)))
+
+
+def shelf_positions(f0):
+    xm = math.log2(max(m.TILT_TOP, f0) / f0)
+    return np.arange(SHELF_FROM, xm + SHELF_PAST + 1e-9, SHELF_STEP)
+
+
+def fit_shelves(f0):
+    """Per DS_GRID tilt, the shelves' gains (dB) whose cascade best matches `tilt_bands`'
+    response in dB on FIT_F: least squares on the 1 dB shelves' shapes (a shelf's dB is nearly
+    proportional to its gain), with a small ridge so neighbours do not trade large gains."""
+    pos = shelf_positions(f0)
+    fcs = f0 * 2.0 ** pos
+    ok = fcs < 0.45 * m.SR
+    pos, fcs = pos[ok], fcs[ok]
+    B = np.stack([shelf_db(FIT_F, fc, 1.0) for fc in fcs], 1)
+    lam = 0.02
+    A = np.vstack([B, lam * np.eye(len(fcs))])
+    rows = []
+    for ds in DS_GRID:
+        tgt = 20 * np.log10(g_exact(FIT_F, f0, ds)) / ds
+        c, *_ = np.linalg.lstsq(A, np.concatenate([tgt, np.zeros(len(fcs))]), rcond=None)
+        rows.append(ds * c)
+    return pos, np.array(rows)
+
+
+def shelf_error(f0, pos, rows):
+    """The worst third-octave error (dB) of the fitted ladder against `tilt_bands`, per DS_GRID
+    tilt, from 40 Hz to 14 kHz."""
+    f = np.geomspace(30.0, 16000.0, 4000)
+    out = []
+    for ds, gains in zip(DS_GRID, rows):
+        e = sum(shelf_db(f, f0 * 2 ** p, g) for p, g in zip(pos, gains)) - 20 * np.log10(g_exact(f, f0, ds))
+        worst = 0.0
+        for c in 2 ** np.arange(np.log2(40), np.log2(14000), 1 / 3):
+            s = (f >= c / 2 ** (1 / 6)) & (f < c * 2 ** (1 / 6))
+            worst = max(worst, abs(float(e[s].mean())))
+        out.append(worst)
+    return out
+
+
+def fl(x):
+    """A float as Rust reads it back to the bit (Python's repr round-trips)."""
+    r = repr(float(x))
+    if "e" in r or "E" in r:
+        mant, ex = r.lower().split("e")
+        if "." not in mant:
+            mant += ".0"
+        return f"{mant}e{int(ex)}"
+    return r if ("." in r or "inf" in r or "nan" in r) else r + ".0"
+
+
+def arr(xs):
+    return "&[" + ", ".join(fl(x) for x in xs) + "]"
+
+
+def eq_curves(inst, which):
+    out = {}
+    for dyn in DYNS:
+        fc, db = m.load_eq(inst, which, dyn)
+        out[dyn] = (fc, db)
+    return out
+
+
+def note_terms(p):
+    """Round 5's per-note terms (v21-v24), resolved per instrument, note and dynamic: each table
+    is [(midi, value...)] per class, straight lines between the points and flat past the ends; p
+    reads pp's row and f ff's (`synth`'s lookup)."""
+    LEAK_BANDS = ((100.0, 800.0), (1000.0, 4000.0))
+    out = io.StringIO()
+    w = out.write
+    w("/// Round 5's terms of one note at one dynamic (v21-v24; `modal_sax.synth`).\n")
+    for inst in ("alto", "tenor"):
+        lo, hi = RANGE[inst]
+        w(f"/// The {inst}'s, {lo} to {hi}, per dynamic (pp, p, mf, f, ff).\n")
+        w(f"pub const {inst.upper()}_TERMS: &[[NoteTerms; 5]] = &[\n")
+        for midi in range(lo, hi + 1):
+            cells = []
+            for d in DYNS:
+                key = {"p": "pp", "f": "ff"}.get(d, d)
+
+                def row(name):
+                    return (p[name] or {}).get(inst, {}).get(key)
+
+                def at(rows, j, default=0.0):
+                    return float(np.interp(midi, [r[0] for r in rows], [r[j] if len(r) > j else default for r in rows]))
+                g = row("gamma_note")
+                dg = at(g, 1) if g else 0.0
+                nn = row("noise_note_db")
+                nd = at(nn, 1) if nn else 0.0
+                wn = row("wander_note")
+                wz, wg = (at(wn, 1), at(wn, 2)) if wn else (1.0, 1.0)
+                cw = row("colour_wander")
+                cf, cs = (at(cw, 1), at(cw, 2)) if cw else (0.0, 0.0)
+                leak = [-200.0, -200.0]
+                for lo_, hi_, pts in (row("lip_leak") or []):
+                    j = LEAK_BANDS.index((lo_, hi_))
+                    v = float(np.interp(midi, [q[0] for q in pts], [q[1] for q in pts]))
+                    leak[j] = v if v > -100.0 else -200.0
+                cells.append(f"NoteTerms {{ dgamma: {fl(dg)}, noise_db: {fl(nd)}, wander_z: {fl(wz)}, "
+                             f"wander_g: {fl(wg)}, colour_fast: {fl(cf)}, colour_slow: {fl(cs)}, "
+                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}] }}")
+            w("    [\n" + "".join(f"        {c},\n" for c in cells) + "    ],\n")
+        w("];\n\n")
+    w(f"/// v23's two leak bands (Hz): the low breath and the bright hiss.\npub const LEAK_BANDS: [(f64, f64); 2] = "
+      f"[{', '.join(f'({fl(a)}, {fl(b)})' for a, b in LEAK_BANDS)}];\n\n")
+    return out.getvalue()
+
+
+def build():
+    p = m.params(m.LATEST)
+    rs = io.StringIO()
+    w = rs.write
+    w("// @generated by tools/soundlab/subjects/winds-sax/port/emit_halitus.py from modal_sax.py\n")
+    w(f"// ({m.LATEST}). Do not edit by hand (MODELLING M31): change the reference or the emitter and\n")
+    w("// run it again; `--check` is what the test of the same name holds.\n")
+    w("//! Halitus's data, generated from the Python reference (`docs/winds/port-plan.md` §2).\n\n")
+    w("#![allow(clippy::excessive_precision, clippy::approx_constant, clippy::unreadable_literal)]\n\n")
+    w("use super::{EqCurve, NoteData, NoteTerms, ShelfLadder};\n\n")
+    w(f"/// The reference version these numbers come from.\npub const VERSION: &str = \"{m.LATEST}\";\n")
+    w(f"/// The loop's rate over the output's.\npub const OS: usize = {m.OS};\n")
+    w(f"/// The output rate the radiation was computed at.\npub const SR: f64 = {fl(m.SR)};\n")
+    w(f"/// The radiation's FIR length.\npub const NFIR: usize = {m.NFIR};\n")
+    from scipy import signal
+    h = signal.firwin(2 * 10 * m.OS + 1, 1.0 / m.OS, window=("kaiser", 5.0))
+    w(f"/// `resample_poly(x, 1, {m.OS})`'s filter (scipy: firwin, Kaiser beta 5, {len(h)} taps): y[k] = sum h[i] x[{m.OS}k + {10 * m.OS} - i].\npub const DECIM: [f64; {len(h)}] = [{', '.join(fl(x) for x in h)}];\n")
+    w(f"/// The tilt's top (held flat above it), Hz.\npub const TILT_TOP: f64 = {fl(m.TILT_TOP)};\n")
+    w(f"/// The shelf ladder's slope (RBJ S).\npub const SHELF_S: f64 = {fl(SHELF_S)};\n")
+    w(f"/// The tilts (dB an octave) the ladder's gains were fitted at.\npub const DS_GRID: [f64; {len(DS_GRID)}] = [{', '.join(fl(x) for x in DS_GRID)}];\n")
+    for k in ("zeta", "wr_hz", "qr", "voicing", "seed_noise", "t_attack", "t_release", "noise",
+              "fluct_gamma", "fluct_zeta", "fluct_cents", "fluct_hi", "fluct_lp", "flutter_cents",
+              "jitter_cents", "tongue_ms", "tongue_open_ms", "tongue_leak", "overshoot", "gain_follow",
+              "tilt_law", "law_hi", "drift_db", "drift_hz", "drift_slope"):
+        w(f"pub const {k.upper()}: f64 = {fl(p[k])};\n")
+    w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
+    w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
+    w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")
+    w(f"/// The jaw's vibrato when on (`VIB`): cents, Hz, the colour's antiphase tilt.\npub const VIB: (f64, f64, f64) = ({fl(m.VIB['vib_cents'])}, {fl(m.VIB['vib_rate'])}, {fl(m.VIB['vib_tilt'])});\n")
+    # v27: the release is the breath's curve per class (REL_IOWA_BREATH), carried to -70 dB
+    assert p["release"] == "curve" and p["rel_table"] == "iowa", "the engine's release is v27's"
+    w("/// v27's release: the breath's (dB, s after the note-off) knots per dynamic class (soft, mid,\n"
+      "/// loud), `REL_IOWA_BREATH` carried on at its last slope to -70 dB (`rel_curve`); the breath\n"
+      "/// is cut at the last knot and the loop let go 20 ms later.\n"
+      "pub const REL_BREATH: [&[(f64, f64)]; 3] = [\n")
+    for d in ("pp", "mf", "ff"):
+        kd, ks = m.rel_curve(d, None, "iowa")
+        w("    &[" + ", ".join(f"({fl(a)}, {fl(b)})" for a, b in zip(kd, ks)) + "],\n")
+    w("];\n")
+    w(f"/// The dynamic's class (0 soft, 1 mid, 2 loud) for pp, p, mf, f, ff.\npub const CLASS_OF: [usize; 5] = "
+      f"[{', '.join(str({'soft': 0, 'mid': 1, 'loud': 2}[m.CLASS[d]]) for d in DYNS)}];\n")
+    # v25: the bore's two voicing constants per instrument, from the free takes alone
+    vt, fd = p["voice_top"], p["first_db"]
+    assert isinstance(vt, dict) and isinstance(fd, dict), "v25 sets the voicing per instrument"
+    w("/// v25: where the voicing stops (Hz) and the note's own resonance against the next in the\n"
+      "/// first register (dB), per instrument (alto, tenor); fitted to the free takes alone.\n")
+    w(f"pub const VOICE_TOP: [f64; 2] = [{fl(vt['alto'])}, {fl(vt['tenor'])}];\n")
+    w(f"pub const FIRST_DB: [f64; 2] = [{fl(fd['alto'])}, {fl(fd['tenor'])}];\n")
+    assert not p["soft_reed"], "v26's soft reed is not ported (rejected)"
+    # round 4 (v16-v20): what the engine hard-codes about the new terms is checked here
+    assert p["shimmer_db"] == 0.0, "the engine has no shimmer stage (v16 took it out)"
+    assert tuple(p["fluct_lp_on"]) == ("gamma", "cents"), "the engine low-passes the breath's and the pitch's wander"
+    assert p["eq"] == "v19", "the engine's calibration is v19's (v14's with the alto's loud class moved)"
+    trims, accents = [], []
+    for inst in ("alto", "tenor"):
+        row = []
+        for d in DYNS:
+            t = (p["noise_trim_db"] or {}).get(inst, {}).get(d, 0.0)
+            row.append(tuple(t) if isinstance(t, (tuple, list)) else (t, -1.0, 0.0))
+        trims.append(row)
+        a = (p["accent_low"] or {}).get(inst)
+        accents.append((a[0], a[1], a[2], a[3], [1.0 if d in a[4] else 0.0 for d in DYNS]) if a
+                       else (0.0, 50.0, 0.0, 1.0, [0.0] * 5))
+    w("/// v16's turbulence trim per instrument (alto, tenor) and dynamic: (dB, MIDI, MIDI), none at\n"
+      "/// the first MIDI and under, all of it from the second up, straight between.\n"
+      "pub const NOISE_TRIM: [[(f64, f64, f64); 5]; 2] = [\n")
+    for row in trims:
+        w("    [" + ", ".join(f"({fl(a)}, {fl(b)}, {fl(c)})" for a, b, c in row) + "],\n")
+    w("];\n")
+    w(f"/// v18's tongue push on the reed per dynamic (the mouth pressure's units).\n"
+      f"pub const TONGUE_PUSH: [f64; 5] = [{', '.join(fl((p['tongue_push'] or {}).get(d, 0.0)) for d in DYNS)}];\n")
+    w("/// v18's low notes' accent per instrument (alto, tenor): (dB, decay ms, MIDI where full, MIDI\n"
+      "/// where gone, on per dynamic).\n"
+      "pub const ACCENT_LOW: [(f64, f64, f64, f64, [f64; 5]); 2] = [\n")
+    for a in accents:
+        w(f"    ({fl(a[0])}, {fl(a[1])}, {fl(a[2])}, {fl(a[3])}, [{', '.join(fl(x) for x in a[4])}]),\n")
+    w("];\n\n")
+    w(note_terms(p))
+    blob = io.BytesIO()
+    blob.write(b"CALR")
+    entries = []
+    worst = 0.0
+    for inst in ("alto", "tenor"):
+        lo, hi = RANGE[inst]
+        notes = []
+        for midi in range(lo, hi + 1):
+            v = m.Voice(midi, inst)
+            pos, rows = fit_shelves(v.f)
+            err = shelf_error(v.f, pos, rows)
+            worst = max(worst, max(e for ds, e in zip(DS_GRID, err) if abs(ds) <= 3.0))
+            ir0 = np.fft.irfft(v.H, m.NFIR)
+            norm = float(np.max(np.abs(ir0)))
+            entries.append((inst, midi, v.H, norm))
+            notes.append((midi, v, pos, rows))
+            print(f"{inst} {midi}: {len(v.w)} modes, register {v.register}, shelf err "
+                  + " ".join(f"{e:.2f}" for e in err), flush=True)
+        for midi, v, pos, rows in notes:
+            w(f"const {inst.upper()}_{midi}_W: &[f64] = {arr(v.w)};\n")
+            w(f"const {inst.upper()}_{midi}_Q: &[f64] = {arr(v.Q)};\n")
+            w(f"const {inst.upper()}_{midi}_C: &[f64] = {arr(v.C)};\n")
+            w(f"const {inst.upper()}_{midi}_SHELF: &[f64] = {arr(pos)};\n")
+            w(f"const {inst.upper()}_{midi}_GAINS: &[f64] = {arr(rows.reshape(-1))};\n")
+        w(f"\n/// The {inst}'s notes, {lo} to {hi}, in order.\npub const {inst.upper()}: &[NoteData] = &[\n")
+        for midi, v, pos, rows in notes:
+            U = f"{inst.upper()}_{midi}"
+            w(f"    NoteData {{ midi: {midi}, register: {v.register}, i_note: {v.i_note}, f: {fl(v.f)}, "
+              f"f_mode: {fl(v.f_mode)}, w: {U}_W, q: {U}_Q, c: {U}_C, d: {fl(v.d)}, "
+              f"shelf: ShelfLadder {{ pos: {U}_SHELF, gains: {U}_GAINS }} }},\n")
+        w("];\n\n")
+        for which, name in ((p["eq"], "EQ"),):
+            cur = eq_curves(inst, which)
+            w(f"/// The {inst}'s calibration ({which}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
+            w(f"pub const {inst.upper()}_{name}: [EqCurve; 5] = [\n")
+            for dyn in DYNS:
+                fc, db = cur[dyn]
+                w(f"    EqCurve {{ fc: {arr(fc)}, db: {arr(db)} }},\n")
+            w("];\n\n")
+    blob.write(struct.pack("<II", 1, len(entries)))
+    for inst, midi, H, norm in entries:
+        blob.write(struct.pack("<BBHId", 0 if inst == "alto" else 1, midi, 0, len(H), norm))
+        blob.write(np.stack([H.real, H.imag], 1).astype("<f4").tobytes())
+    print(f"shelf ladder: worst third-octave error within |ds| <= 3: {worst:.2f} dB")
+    return rs.getvalue(), blob.getvalue()
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    rs, blob = build()
+    if a.check:
+        same = OUT_RS.read_text(encoding="utf-8").replace("\r\n", "\n") == rs and OUT_BIN.read_bytes() == blob
+        print("same" if same else "DIFFERENT")
+        return 0 if same else 1
+    OUT_RS.write_text(rs, encoding="utf-8", newline="\n")
+    OUT_BIN.write_bytes(blob)
+    print(f"wrote {OUT_RS} and {OUT_BIN} ({len(blob)} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -33,6 +33,7 @@ fn opened(kind: InstrumentKind, view: View) -> CantusApp {
         InstrumentKind::AcousticDrums => "tympanum", // r40:p3
         InstrumentKind::Resonator => "fides",        // r41:contract
         InstrumentKind::BowedString => "arcus",      // r42:contract
+        InstrumentKind::Reed => "halitus",           // r51:sax
     };
     a.demo_editor(name);
     a.inst.view = view;

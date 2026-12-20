@@ -623,10 +623,13 @@ filing plus any adjustment [I, the statute as commonly stated].
 ## 4. The references to judge against
 
 The rule (ADR 0042): CC0 and CC BY 3.0/4.0 with credit may ship; NC, ND and SA may not.
-Files under other terms are measured locally and never shipped, as the catalogue's `use =
-"measure"` already does for Iowa and Philharmonia. As the cymbal plan says, **references are
-ground truth for analysis; the product is the model** (next-plan §4b). The owner records
-nothing.
+Since its amendment of 2026-12-09, terms that are explicitly free "without restrictions"
+(Iowa MIS) ship with credit too, and the owner ruled that Good-sounds is CC BY 4.0 despite
+its conflicting texts. Files under other terms are measured locally and never shipped, as
+the catalogue's `use = "measure"` does for Philharmonia. As the cymbal plan says,
+**references are ground truth for analysis; the product is the model** (next-plan §4b). The
+owner records nothing. **W0's search and downloads (2026-12-09) are in
+`winds-references.md`**; the tables below were brought in line with it.
 
 ### 4.1 The saxophone references
 
@@ -635,11 +638,15 @@ nothing.
 | **VCSL, Tenor Saxophone and Saxello** (github sgossner/VCSL) | Tenor: non-vibrato sustains (about 23 notes, 2 layers), vibrato sustains (19 files), staccato. Room, rate and microphone not stated | "This collection is under a Creative Commons 0 license" [M] | **ship**; the CC0 tenor anchor |
 | **MTG / Good-sounds packs on Freesound** (user MTG, packs 20239–20254) | Alto, tenor, baritone and soprano: single notes across the range; alto (228) and tenor (83) **scales**; each pack has a "played badly" twin. 48 kHz/24-bit mono, Neumann U87, the UPF studio (a room) | "Attribution 3.0" on each sound page read (one per instrument) [M]; every other file NV until checked | **ship-credit**; the only open soprano and baritone, and the only quasi-legato |
 | **MTG Solo Sax SFZ** (sfzinstruments) | The same recordings mapped: soprano, alto, tenor, baritone; 2 layers (baritone 3) | The repository says CC BY 4.0 [M]; the source is CC BY 3.0 | ship-credit, crediting MTG under 3.0 |
-| **Good-sounds full dataset** (Zenodo 820937) | 12 instruments incl. the four saxes, flute, clarinet, oboe, trumpet; up to 4 microphones a session; ADSR annotated | **Conflict**: the description says CC BY-NC 4.0, the Rights field CC BY 4.0, mirdata CC BY-SA 4.0, a 2025 CSUC re-deposit CC BY 4.0 [M] | **measure only** until MTG confirms; if CC BY 4.0, it unlocks paired microphones |
+| **Good-sounds full dataset** (Zenodo 820937) | 12 instruments incl. the four saxes, flute, clarinet, oboe, trumpet; up to 4 microphones a session; ADSR annotated; **one saxophonist ("raul") on all four saxes**; alto and tenor legato and staccato scales | **Conflict**: the licence field CC BY 4.0, the description CC BY-NC 4.0, MTG's page "CC BY-NC 4.0", MTG's Freesound copies CC BY 3.0, mirdata CC BY-SA 4.0, the 2025 CORA re-deposit CC BY 4.0 [M] | **ship-credit by the owner's ruling of 2026-12-09** (CC BY 4.0; ADR 0042's amendment), revisited if MTG answers otherwise; the e-mail is drafted. Downloaded: every sax note on the Neumann (`winds-good-sounds`) |
 | **Karoryfer Weresax** (alto) | 256 files, chromatic, 2 layers, 2 round robins; a clean condenser and an overdriven dynamic | CC0-1.0 [M] | **ship**; a character recording, not neutral |
 | **Karoryfer Bear Sax** (baritone, a 1926 Conn) | Sustain, marcato, staccato, **subtone and growl**; crossfaded dynamic layers | CC0-1.0 [M] | **ship**; the only free growl and subtone |
-| **TinySOL** (IRCAM, Zenodo 3685367) | Alto sax (and bassoon, clarinet, flute, oboe; brass NV): ordinario, **five dynamics pp–ff**; 44.1 kHz mono; about 20 % of pitches retuned digitally | CC BY 4.0 [M] | **ship-credit**; the dynamic ladder. Mark the retuned notes |
-| **University of Iowa MIS** | **Anechoic**. Alto (1997: pp/mf/ff, vibrato and not, D♭3–A♭5; 2012: ff, 24/96, a Decca tree at 5 ft) and soprano (2012: ff, A♭3–E6). **No tenor or baritone** | "may be downloaded and used for any projects, without restrictions"; no named licence [M] | **measure only** under ADR 0042 as written; the cleanest spectral reference |
+| **TinySOL** (IRCAM, Zenodo 3685367) | Alto sax (and bassoon, clarinet, flute, oboe; horn, C trumpet, trombone, bass tuba): ordinario, **three dynamics pp/mf/ff** on the saxophone (33 notes each, C♯3–A5; the "five dynamics" first written here was wrong); 44.1 kHz mono; 2 alto notes retuned digitally | CC BY 4.0 [M] | **ship-credit**; a dynamic ladder. Mark the retuned notes |
+| **University of Iowa MIS** | **Anechoic**. Alto (1997, Michael Giles, KM 84 at 5 ft: pp/mf/ff, vibrato and not, D♭3–A♭5) and soprano (1997: the same, A♭3–E♭6); the "Post-2012" pages' single notes are ff, stereo 24-bit 44.1 kHz, player not stated. **No tenor or baritone** | "Since 1997, these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions" [M] | **ship-credit** since ADR 0042's amendment of 2026-12-09; the cleanest spectral reference |
+| **SaxTimbre** (INESC TEC / U. Porto, Harvard Dataverse DVN/WSFBIJ, 2026) | **Tenor**: long tones with and without vibrato and quarter-tones on a **five-step dynamic ladder** (VerySoft–VeryLoud) on eight pitches from low B♭ to **altissimo** C; growl, subtone, slap, flutter, bisbigliando, multiphonics; a stereo pair, room not stated | "CC0 1.0" [M] | **ship**; the tenor's ladder and techniques (new, W0) |
+| **ChoraleBricks** (AudioLabs Erlangen, Zenodo 20849469, 2025) | Alto (20 tracks) and **baritone** (18) sax playing **legato chorale lines** alone, with note and f0 annotations; flute, oboe, clarinet, trumpet too; a Schoeps at about 2 m in a treated room (not dry) | "cc-by-4.0"; the site: "licensed under a Creative Commons Attribution 4.0 International License" [M] | **ship-credit**; the first open legato phrases on alto and baritone (new, W0) |
+| **clruwe on Freesound** (packs 7489, 7499, 7599–7607) | One player's alto (sustains, smears, growls), tenor (sustains, **down-bends, falls, growl, smears, staccato, trills, multiphonics**) and **baritone** (sustains, scoops, falls), dry, 44.1 kHz stereo | "Attribution 4.0" on each sound's page [M] | **ship-credit** (originals need a Freesound login; the previews are lossy) (new, W0) |
+| **rockwehrmann on Freesound** | Alto (Howie Smith's horn): **subtone**, breath, multiphonics, slap, trills, glissandi, flutter, straight tones | "Creative Commons 0" [M] | **ship** (previews lossy) (new, W0) |
 | **TU Berlin directivity database** (2017 and the newer CC BY-SA release) | Alto and tenor among 41 instruments; pp and ff; 32-microphone sphere; anechoic | CC BY-SA 4.0 (newer) [M]; the 2017 landing page shows none | **measure only**; the radiation and directivity |
 | **UNSW saxophone acoustics** (Wolfe) | Soprano and tenor impedance spectra and sounds per fingering, multiphonics included | "© Joe Wolfe", no licence [M] | **measure only**; the bore check |
 | **Medley-solos-DB** | Tenor sax (and clarinet, flute, trumpet), 3-s excerpts of real recordings | CC BY 4.0 [M] | ship-credit legally; weak (short, unknown sources) |
@@ -655,8 +662,10 @@ nothing.
 | Source | Winds | Licence | Use |
 |---|---|---|---|
 | **VSCO 2 CE** | Bassoon, clarinet, flute, oboe, piccolo; F horn, trombones, trumpet, tuba; **no saxophone** | CC0-1.0 [M] | ship |
-| **Iowa MIS** | Flute, alto and bass flute, oboe, E♭/B♭/bass clarinet, bassoon, horn, trumpet, tenor and bass trombone, tuba; anechoic | as above [M] | measure only |
-| **TinySOL** | Bassoon, clarinet, flute, oboe; brass NV | CC BY 4.0 [M] | ship-credit |
+| **Iowa MIS** | Flute, alto and bass flute, oboe, E♭/B♭/bass clarinet, bassoon, horn, trumpet, tenor and bass trombone, tuba; anechoic | as above [M] | ship-credit (ADR 0042 amendment 2026-12-09) |
+| **TinySOL** | Bassoon, clarinet, flute, oboe; horn, C trumpet, trombone, bass tuba | CC BY 4.0 [M] | ship-credit; downloaded in W0 (`winds-tinysol`) |
+| **Good-sounds** | Oboe, flute, clarinet, trumpet (and piccolo): notes, dynamics changes, attack and stability exercises, scales | CC BY 4.0 by the owner's ruling [M] | ship-credit; part downloaded in W0 |
+| **ChoraleBricks** | Flute, oboe, English horn, clarinet, bass clarinet, trumpet, trombone, tuba, baritone horn and two kinds of horn (codes `fh`, `fho`, NV) playing chorale lines | CC BY 4.0 [M] | ship-credit; flute, oboe, clarinet, trumpet downloaded in W0 |
 | **Karoryfer War Tuba** | Staccatissimo, staccato, sustain | CC0-1.0 [M] | ship |
 | **Ixox Flute SFZ** | Flute | CC BY 4.0 [M] | ship-credit |
 | **CBFdataset** (Chinese bamboo flute) | Vibrato, tremolo, trill, **flutter**, portamento, glissando | CC BY 4.0 [M] | ship-credit; technique shapes for the flute family |
@@ -668,15 +677,21 @@ nothing.
 
 ### 4.3 What is missing, and how to get it without asking the owner to record
 
-**Missing for the saxophone phase** [M; I]:
+**Missing for the saxophone phase** [M; I] (as first written; W0's search closed part of it,
+`winds-references.md` §5 has what is still open):
 
 - **Legato phrases and slurs** under CC0 or CC BY. Only MTG's scales exist; Filosax is out.
-- **An anechoic tenor and baritone.** Iowa has alto and soprano only.
-- Several dynamics on the soprano and baritone.
+  *W0: ChoraleBricks' alto and baritone chorales (CC BY), URMP's sax parts (CC0, not
+  downloaded: one 12 GB archive), Freesound phrases (CC0/CC BY, mostly amateur).*
+- **An anechoic tenor and baritone.** Iowa has alto and soprano only. *W0: still none open;
+  TU Berlin's anechoic tenor is measure only.*
+- Several dynamics on the soprano and baritone. *W0: Bear Sax's four layers (baritone);
+  the soprano still has Iowa's three only.*
 - Tenor growl and subtone, altissimo, bends, falls, key clicks and multiphonics under an open
-  licence.
+  licence. *W0: SaxTimbre (CC0) and clruwe (CC BY) cover them, bar a vibrato phrase set.*
 - The same note at several microphone distances (the full Good-sounds has it; its licence is
-  unclear).
+  unclear). *W0: the owner ruled it CC BY 4.0; the saxophones have a Neumann and an iPhone
+  take only.*
 
 **Ways to fill it, none of which asks the owner to record** [I]:
 
@@ -691,7 +706,8 @@ nothing.
    recordings were always meant to be (BACKLOG "later, Cantus's own recordings"). It costs the
    owner money, not his playing, and is his decision (§8).
 5. **Accept Iowa's terms in ADR 0042** (an amendment naming "free, without restrictions" terms
-   as acceptable to ship, or at least to put in a blind kit). Today they are measure only.
+   as acceptable to ship, or at least to put in a blind kit). *Done: the owner's decision of
+   2026-12-09, ADR 0042's amendment of that date.*
 
 **The reference rules from MODELLING.md, made for winds:**
 
@@ -703,9 +719,10 @@ nothing.
   room on the rest, and never count the room's cells against the model.
 - **Each physical instrument weighs one** (ADR 0160): VCSL's tenor, MTG's tenor and Medley's
   tenors are three instruments; the held-out band is honest only across them.
-- **M37, the ladder.** The dynamic law needs a dynamic ladder: TinySOL's five levels (alto) and
-  Iowa's three are the only ladders found. The tenor's law will be measured on two layers only
-  and must say so.
+- **M37, the ladder.** The dynamic law needs a dynamic ladder: TinySOL's three levels (alto)
+  and Iowa's three (alto, soprano) were the only ladders first found. W0 added SaxTimbre's
+  five levels on the tenor (eight pitches, altissimo included) and Bear Sax's four velocity
+  layers on the baritone; the soprano's law rests on Iowa's three.
 
 ---
 

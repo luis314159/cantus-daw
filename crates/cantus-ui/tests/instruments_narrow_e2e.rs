@@ -55,6 +55,7 @@ fn short(kind: InstrumentKind) -> &'static str {
         InstrumentKind::AcousticDrums => "tympanum",
         InstrumentKind::Resonator => "fides",
         InstrumentKind::BowedString => "arcus",
+        InstrumentKind::Reed => "halitus",
         InstrumentKind::Dancer => "dancer",
     }
 }

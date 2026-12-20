@@ -443,6 +443,13 @@ pub const INSTRUMENTS: &[(&str, &str, InstrumentChoice, &str)] = &[
         InstrumentChoice::Native(InstrumentKind::BowedString),
         "modelled bowed string — cello, double bass, violin, viola (`inst` 0–3): arco, pizzicato or tremolo (`tech` 0–2), or each note's own articulation and bow (a note's `art`: sustain, legato, staccato, spiccato, pizzicato, tremolo, chop; up or down bow); legato lines glide when notes overlap",
     ),
+    // r51:sax — the saxophone (ADR 0193).
+    (
+        "halitus",
+        "Halitus",
+        InstrumentChoice::Native(InstrumentKind::Reed),
+        "modelled saxophone — alto or tenor (`inst` 0–1), one reed: monophonic, a new note tongues the last one shut; the velocity is the dynamic (pp at 32, mf at 64, ff at 112) or `dyn.src` 1–2 takes it from CC2 (breath) or CC11; `aire` adds breath noise (0–12 dB), `vib.depth` the jaw's vibrato (cents)",
+    ),
     (
         "dancer",
         "Saltator",
@@ -485,6 +492,7 @@ pub fn native_id(kind: InstrumentKind) -> &'static str {
         InstrumentKind::AcousticDrums => "tympanum",
         InstrumentKind::Resonator => "fides",   // r41:fides
         InstrumentKind::BowedString => "arcus", // r42:contract
+        InstrumentKind::Reed => "halitus",      // r51:sax
     }
 }
 

@@ -185,7 +185,7 @@ fn spec_plays(p: StepProp, spec: &InstrumentSpec) -> bool {
         InstrumentSpec::Firmus(_) => !pan,
         InstrumentSpec::Native(n) => match n.kind {
             K::Wavetable | K::Analog | K::Fm | K::Sampler | K::AcousticDrums => true,
-            K::Bass | K::Resonator | K::BowedString => !pan,
+            K::Bass | K::Resonator | K::BowedString | K::Reed => !pan,
             K::ElectricPiano | K::Organ | K::Chorda | K::Dancer => false,
         },
         InstrumentSpec::External(e) => match e.expression {

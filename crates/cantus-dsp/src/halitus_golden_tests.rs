@@ -1,0 +1,115 @@
+//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 27): what the saxophone sounds
+//! like, pinned to the bit, so that no refactor can change it while every other test still
+//! passes. Two phrases through the instrument's own path (`Halitus`, the shipped tables and
+//! tuning): the alto tongued — a soft, a mezzo and a loud note, each cutting the last, then
+//! released into its tail — and the tenor with the jaw's vibrato and «Aire», its dynamic moved
+//! by a breath controller, at 44.1 kHz (the resampler inside the hash). Each at two block
+//! sizes, which must agree to the bit before the hash is read.
+//!
+//! `CANTUS_GOLDEN_DUMP=<folder>` writes each render (`halitus_<name>.f32`, raw little-endian),
+//! so a re-bless can state how far each golden moved.
+
+use super::*;
+
+/// FNV-1a over the samples' bits, little-endian: stable on every machine and every build.
+fn hash(x: &[f32]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for v in x {
+        for b in v.to_bits().to_le_bytes() {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// An event: (frame, what).
+#[derive(Copy, Clone)]
+enum Ev {
+    On(u8, f32, u64),
+    Off(u8, u64),
+    Cc(u8, f32),
+}
+
+fn play(s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize, block: usize) -> Vec<f32> {
+    let mut c = Halitus::new(sr);
+    c.set(s);
+    let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+    let mut at = 0;
+    let mut next = 0;
+    while at < n {
+        while next < events.len() && events[next].0 <= at {
+            match events[next].1 {
+                Ev::On(k, v, id) => c.note_on(k, v, id),
+                Ev::Off(k, id) => c.note_off(k, id),
+                Ev::Cc(cc, v) => c.controller(cc, v),
+            }
+            next += 1;
+        }
+        let mut end = (at + block).min(n);
+        if next < events.len() {
+            end = end.min(events[next].0.max(at + 1));
+        }
+        c.process(&mut l[at..end], &mut r[at..end]);
+        at = end;
+    }
+    let mut out = l;
+    out.extend_from_slice(&r);
+    out
+}
+
+fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -> u64 {
+    let a = play(s, sr, events, n, 64);
+    let b = play(s, sr, events, n, 480);
+    assert!(a == b, "{name}: blocks of 64 and 480 render other bits");
+    assert!(a.iter().any(|v| v.abs() > 1.0e-3), "{name}: silent");
+    if let Some(dir) = std::env::var_os("CANTUS_GOLDEN_DUMP") {
+        let bytes: Vec<u8> = a.iter().flat_map(|s| s.to_le_bytes()).collect();
+        std::fs::write(
+            std::path::Path::new(&dir).join(format!("halitus_{name}.f32")),
+            bytes,
+        )
+        .expect("write the golden's samples");
+    }
+    let h = hash(&a);
+    eprintln!("halitus golden {name}: {h:#018x}");
+    h
+}
+
+/// The hashes, recorded when `DSP_VERSION` became 27 (rounds 4 and 5: the reference's v27).
+const GOLDEN_ALTO: u64 = 0x8d53_c237_085c_33c1;
+const GOLDEN_TENOR: u64 = 0xe70a_6dbc_5c4b_bc55;
+
+#[test]
+fn the_saxophone_renders_the_bits_it_is_pinned_to() {
+    let alto = pinned(
+        "alto",
+        &Settings::default(),
+        48_000.0,
+        &[
+            (0, Ev::On(61, 40.0 / 127.0, 1)),
+            (24_000, Ev::On(66, 70.0 / 127.0, 2)),
+            (48_000, Ev::On(56, 110.0 / 127.0, 3)),
+            (84_000, Ev::Off(56, 3)),
+        ],
+        120_000,
+    );
+    let tenor_s = Settings {
+        instrument: Instrument::Tenor,
+        vib_cents: 12.0,
+        aire_db: 6.0,
+        dyn_src: DynSource::Breath,
+        ..Settings::default()
+    };
+    let mut ev = vec![(0usize, Ev::Cc(2, 0.3)), (10, Ev::On(50, 0.6, 1))];
+    for i in 1..=10 {
+        ev.push((i * 4_410, Ev::Cc(2, 0.3 + 0.06 * i as f32)));
+    }
+    ev.push((66_150, Ev::Off(50, 1)));
+    let tenor = pinned("tenor", &tenor_s, 44_100.0, &ev, 100_000);
+    assert_eq!(
+        (alto, tenor),
+        (GOLDEN_ALTO, GOLDEN_TENOR),
+        "the golden moved: a DSP_VERSION bump, on purpose"
+    );
+}

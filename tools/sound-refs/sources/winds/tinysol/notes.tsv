@@ -1,0 +1,1033 @@
+# tinysol: one row per audio file under $CANTUS_REFS/winds/tinysol/ (make_notes.py)
+path	kind	instrument	player	articulation	note	dynamic	licence	credit
+Brass/Bass_Tuba/ordinario/BTb-ord-A#1-ff-N-T30d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A#1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#1-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#1-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A#1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#2-ff-N-T19u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#2-mf-N-T29u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#2-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#3-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#3-mf-N-T14u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A#3-pp-N-T13d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A1-ff-N-T19d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A1-mf-N-T33u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A1-pp-N-T23d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A2-mf-N-T29u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A2-pp-N-T15u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	A2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A3-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A3-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-A3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B1-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	B1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B1-mf-N-T16u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	B1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B1-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	B1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	B2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B2-mf-N-T17u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	B2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B2-pp-N-T11d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	B2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B3-ff-N-T18d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B3-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-B3-pp-N-T14d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#2-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#2-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#3-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#3-mf-N-T25u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#4-ff-N-T21u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#4-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C#4-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C2-mf-N-T23u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C2-pp-N-T13d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C3-ff-N-T18u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C3-mf-N-T28u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C3-pp-N-T11d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	C3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C4-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C4-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-C4-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#2-mf-N-T34u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#2-pp-N-T11u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#3-ff-N-T17u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#3-mf-N-T25u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#4-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#4-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D#4-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D2-ff-N-T13u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D2-mf-N-T15u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D2-pp-N-T18u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D3-ff-N-T15u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D3-mf-N-T16u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	D3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D4-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D4-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-D4-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E2-ff-N-T10u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	E2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E2-mf-N-T27u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	E2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E2-pp-N-T25u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	E2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E3-ff-N-T16u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	E3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E3-mf-N-T23u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	E3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	E3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E4-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E4-mf-N-T11d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-E4-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#1-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F#1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#1-mf-N-T18u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	F#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#1-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F#1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#2-mf-N-T19u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	F#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#2-pp-N-T14u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	F#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#3-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#3-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F#3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F2-ff-N-T15u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	F2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F2-mf-N-T24u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	F2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F2-pp-N-T25u_R100u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	F2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F3-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F3-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F4-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F4-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-F4-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#1-ff-N-T12u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G#1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#1-mf-N-T18u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#1-pp-N-T16u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G#1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	G#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#2-mf-N-T26u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#2-pp-N-T16u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#3-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#3-mf-N-T11u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G#3-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G1-ff-N-T15d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G1-mf-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	G1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G1-pp-N-R100u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G2-ff-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	G2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G2-mf-N-T15u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G2-pp-N-N.wav	tuba	TinySOL Bass_Tuba		ordinario	G2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G3-ff-N-T14u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G3-mf-N-T14u.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Bass_Tuba/ordinario/BTb-ord-G3-pp-N-T14d.wav	tuba	TinySOL Bass_Tuba		ordinario, retuned digitally	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#1-mf-N-T17d.wav	horn	TinySOL Horn		ordinario, retuned digitally	A#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#1-pp-N-N.wav	horn	TinySOL Horn		ordinario	A#1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#2-ff-N-N.wav	horn	TinySOL Horn		ordinario	A#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#2-mf-N-N.wav	horn	TinySOL Horn		ordinario	A#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#2-pp-N-R100d.wav	horn	TinySOL Horn		ordinario, retuned digitally	A#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#3-ff-N-N.wav	horn	TinySOL Horn		ordinario	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#3-mf-N-N.wav	horn	TinySOL Horn		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#3-pp-N-N.wav	horn	TinySOL Horn		ordinario	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#4-ff-N-N.wav	horn	TinySOL Horn		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#4-mf-N-N.wav	horn	TinySOL Horn		ordinario	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A#4-pp-N-N.wav	horn	TinySOL Horn		ordinario	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A1-mf-N-N.wav	horn	TinySOL Horn		ordinario	A1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A2-ff-N-N.wav	horn	TinySOL Horn		ordinario	A2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A2-mf-N-N.wav	horn	TinySOL Horn		ordinario	A2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A2-pp-N-R100u.wav	horn	TinySOL Horn		ordinario, retuned digitally	A2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A3-ff-N-N.wav	horn	TinySOL Horn		ordinario	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A3-mf-N-N.wav	horn	TinySOL Horn		ordinario	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A3-pp-N-N.wav	horn	TinySOL Horn		ordinario	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A4-ff-N-N.wav	horn	TinySOL Horn		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A4-mf-N-N.wav	horn	TinySOL Horn		ordinario	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-A4-pp-N-N.wav	horn	TinySOL Horn		ordinario	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B1-ff-N-N.wav	horn	TinySOL Horn		ordinario	B1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B1-mf-N-N.wav	horn	TinySOL Horn		ordinario	B1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B1-pp-N-T15d.wav	horn	TinySOL Horn		ordinario, retuned digitally	B1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B2-ff-N-N.wav	horn	TinySOL Horn		ordinario	B2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B2-mf-N-N.wav	horn	TinySOL Horn		ordinario	B2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B2-pp-N-N.wav	horn	TinySOL Horn		ordinario	B2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B3-ff-N-N.wav	horn	TinySOL Horn		ordinario	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B3-mf-N-N.wav	horn	TinySOL Horn		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B3-pp-N-N.wav	horn	TinySOL Horn		ordinario	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B4-ff-N-N.wav	horn	TinySOL Horn		ordinario	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B4-mf-N-N.wav	horn	TinySOL Horn		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-B4-pp-N-N.wav	horn	TinySOL Horn		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#2-ff-N-N.wav	horn	TinySOL Horn		ordinario	C#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#2-mf-N-N.wav	horn	TinySOL Horn		ordinario	C#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#2-pp-N-N.wav	horn	TinySOL Horn		ordinario	C#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#3-ff-N-N.wav	horn	TinySOL Horn		ordinario	C#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#3-mf-N-N.wav	horn	TinySOL Horn		ordinario	C#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#3-pp-N-N.wav	horn	TinySOL Horn		ordinario	C#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#4-ff-N-N.wav	horn	TinySOL Horn		ordinario	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#4-mf-N-T12u.wav	horn	TinySOL Horn		ordinario, retuned digitally	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#4-pp-N-N.wav	horn	TinySOL Horn		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#5-ff-N-N.wav	horn	TinySOL Horn		ordinario	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#5-mf-N-N.wav	horn	TinySOL Horn		ordinario	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C#5-pp-N-N.wav	horn	TinySOL Horn		ordinario	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C2-ff-N-N.wav	horn	TinySOL Horn		ordinario	C2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C2-mf-N-N.wav	horn	TinySOL Horn		ordinario	C2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C2-pp-N-N.wav	horn	TinySOL Horn		ordinario	C2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C3-ff-N-N.wav	horn	TinySOL Horn		ordinario	C3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C3-mf-N-N.wav	horn	TinySOL Horn		ordinario	C3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C3-pp-N-N.wav	horn	TinySOL Horn		ordinario	C3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C4-ff-N-N.wav	horn	TinySOL Horn		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C4-mf-N-N.wav	horn	TinySOL Horn		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C4-pp-N-N.wav	horn	TinySOL Horn		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C5-ff-N-N.wav	horn	TinySOL Horn		ordinario	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C5-mf-N-N.wav	horn	TinySOL Horn		ordinario	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-C5-pp-N-N.wav	horn	TinySOL Horn		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#2-ff-N-T11u.wav	horn	TinySOL Horn		ordinario, retuned digitally	D#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#2-mf-N-N.wav	horn	TinySOL Horn		ordinario	D#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#2-pp-N-R100u.wav	horn	TinySOL Horn		ordinario, retuned digitally	D#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#3-ff-N-N.wav	horn	TinySOL Horn		ordinario	D#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#3-mf-N-N.wav	horn	TinySOL Horn		ordinario	D#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#3-pp-N-N.wav	horn	TinySOL Horn		ordinario	D#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#4-ff-N-N.wav	horn	TinySOL Horn		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#4-mf-N-N.wav	horn	TinySOL Horn		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#4-pp-N-N.wav	horn	TinySOL Horn		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#5-ff-N-T10u.wav	horn	TinySOL Horn		ordinario, retuned digitally	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#5-mf-N-N.wav	horn	TinySOL Horn		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D#5-pp-N-N.wav	horn	TinySOL Horn		ordinario	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D2-ff-N-N.wav	horn	TinySOL Horn		ordinario	D2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D2-mf-N-N.wav	horn	TinySOL Horn		ordinario	D2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D2-pp-N-N.wav	horn	TinySOL Horn		ordinario	D2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D3-ff-N-N.wav	horn	TinySOL Horn		ordinario	D3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D3-mf-N-N.wav	horn	TinySOL Horn		ordinario	D3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D3-pp-N-N.wav	horn	TinySOL Horn		ordinario	D3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D4-ff-N-N.wav	horn	TinySOL Horn		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D4-mf-N-N.wav	horn	TinySOL Horn		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D4-pp-N-N.wav	horn	TinySOL Horn		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D5-ff-N-N.wav	horn	TinySOL Horn		ordinario	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D5-mf-N-N.wav	horn	TinySOL Horn		ordinario	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-D5-pp-N-T10u.wav	horn	TinySOL Horn		ordinario, retuned digitally	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E2-ff-N-T18u.wav	horn	TinySOL Horn		ordinario, retuned digitally	E2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E2-mf-N-N.wav	horn	TinySOL Horn		ordinario	E2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E2-pp-N-N.wav	horn	TinySOL Horn		ordinario	E2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E3-ff-N-N.wav	horn	TinySOL Horn		ordinario	E3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E3-mf-N-N.wav	horn	TinySOL Horn		ordinario	E3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E3-pp-N-N.wav	horn	TinySOL Horn		ordinario	E3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E4-ff-N-N.wav	horn	TinySOL Horn		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E4-mf-N-N.wav	horn	TinySOL Horn		ordinario	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E4-pp-N-N.wav	horn	TinySOL Horn		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E5-ff-N-N.wav	horn	TinySOL Horn		ordinario	E5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E5-mf-N-T13u.wav	horn	TinySOL Horn		ordinario, retuned digitally	E5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-E5-pp-N-N.wav	horn	TinySOL Horn		ordinario	E5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#2-ff-N-N.wav	horn	TinySOL Horn		ordinario	F#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#2-mf-N-N.wav	horn	TinySOL Horn		ordinario	F#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#2-pp-N-N.wav	horn	TinySOL Horn		ordinario	F#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#3-ff-N-N.wav	horn	TinySOL Horn		ordinario	F#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#3-mf-N-N.wav	horn	TinySOL Horn		ordinario	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#3-pp-N-N.wav	horn	TinySOL Horn		ordinario	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#4-ff-N-N.wav	horn	TinySOL Horn		ordinario	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#4-mf-N-N.wav	horn	TinySOL Horn		ordinario	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F#4-pp-N-T10u.wav	horn	TinySOL Horn		ordinario, retuned digitally	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F2-ff-N-T11u.wav	horn	TinySOL Horn		ordinario, retuned digitally	F2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F2-mf-N-N.wav	horn	TinySOL Horn		ordinario	F2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F2-pp-N-N.wav	horn	TinySOL Horn		ordinario	F2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F3-ff-N-N.wav	horn	TinySOL Horn		ordinario	F3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F3-mf-N-N.wav	horn	TinySOL Horn		ordinario	F3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F3-pp-N-N.wav	horn	TinySOL Horn		ordinario	F3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F4-ff-N-N.wav	horn	TinySOL Horn		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F4-mf-N-N.wav	horn	TinySOL Horn		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F4-pp-N-N.wav	horn	TinySOL Horn		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F5-ff-N-N.wav	horn	TinySOL Horn		ordinario	F5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F5-mf-N-N.wav	horn	TinySOL Horn		ordinario	F5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-F5-pp-N-T11u.wav	horn	TinySOL Horn		ordinario, retuned digitally	F5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#1-mf-N-N.wav	horn	TinySOL Horn		ordinario	G#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#2-ff-N-N.wav	horn	TinySOL Horn		ordinario	G#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#2-mf-N-N.wav	horn	TinySOL Horn		ordinario	G#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#2-pp-N-N.wav	horn	TinySOL Horn		ordinario	G#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#3-ff-N-N.wav	horn	TinySOL Horn		ordinario	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#3-mf-N-N.wav	horn	TinySOL Horn		ordinario	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#3-pp-N-N.wav	horn	TinySOL Horn		ordinario	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#4-ff-N-N.wav	horn	TinySOL Horn		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#4-mf-N-N.wav	horn	TinySOL Horn		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G#4-pp-N-T10u.wav	horn	TinySOL Horn		ordinario, retuned digitally	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G1-mf-N-T40d.wav	horn	TinySOL Horn		ordinario, retuned digitally	G1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G2-ff-N-R100u.wav	horn	TinySOL Horn		ordinario, retuned digitally	G2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G2-mf-N-N.wav	horn	TinySOL Horn		ordinario	G2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G2-pp-N-N.wav	horn	TinySOL Horn		ordinario	G2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G3-ff-N-N.wav	horn	TinySOL Horn		ordinario	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G3-mf-N-N.wav	horn	TinySOL Horn		ordinario	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G3-pp-N-N.wav	horn	TinySOL Horn		ordinario	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G4-ff-N-N.wav	horn	TinySOL Horn		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G4-mf-N-N.wav	horn	TinySOL Horn		ordinario	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Horn/ordinario/Hn-ord-G4-pp-N-N.wav	horn	TinySOL Horn		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#1-ff-N-T14d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	A#1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#1-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#1-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	A#1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#2-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	A#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#2-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	A#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A#4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A2-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	A2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A2-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	A2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A3-pp-N-T14u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-A4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B1-ff-N-T27d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	B1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B1-mf-N-T14d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	B1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B1-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	B1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B2-ff-N-T26d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	B2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B2-mf-N-T26d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	B2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B2-pp-N-T19d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	B2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-B4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#2-ff-N-T21d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#2-mf-N-T33d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#2-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	C#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	C#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	C#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	C#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#4-mf-N-T13d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C#4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C2-ff-N-T58d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C2-mf-N-T44d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C2-pp-N-T23d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C3-ff-N-T25d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C3-mf-N-T18d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C3-pp-N-T25d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C5-ff-N-T24u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C5-mf-N-T23u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-C5-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#2-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	D#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	D#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#2-pp-N-T14u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	D#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	D#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	D#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	D#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D#4-pp-N-T13u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D2-ff-N-T37d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	D2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D2-mf-N-T26d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	D2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D2-pp-N-T12d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	D2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	D3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	D3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D3-pp-N-T11u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	D3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-D4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E2-ff-N-T12d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	E2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	E2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E2-pp-N-T21u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	E2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	E3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	E3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	E3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E4-mf-N-T10u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-E4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#2-ff-N-T24d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	F#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#2-mf-N-T28d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	F#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#2-pp-N-T20d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	F#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	F#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#4-ff-N-T10u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#4-mf-N-T10u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F#4-pp-N-T10u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F2-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	F2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	F2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F2-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	F2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	F3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	F3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	F3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-F4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#2-ff-N-T15u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	G#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	G#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#2-pp-N-T27u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	G#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#3-ff-N-T10u.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#3-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G#4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G2-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	G2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G2-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	G2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G2-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	G2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G3-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G3-mf-N-T18d.wav	trombone	TinySOL Trombone		ordinario, retuned digitally	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G3-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G4-ff-N-N.wav	trombone	TinySOL Trombone		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G4-mf-N-N.wav	trombone	TinySOL Trombone		ordinario	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trombone/ordinario/Tbn-ord-G4-pp-N-N.wav	trombone	TinySOL Trombone		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#3-ff-N-T23u_R100u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#3-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#3-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#4-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#5-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A#5-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A3-ff-N-T23u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A3-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A3-pp-N-T10d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A4-ff-N-T22u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A4-mf-N-T19u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A5-ff-N-T13u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A5-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	A5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-A5-pp-N-T26d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	A5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B3-ff-N-R100d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B3-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B3-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B4-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B5-mf-N-T13u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	B5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-B5-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	B5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#4-ff-N-T39u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#4-mf-N-T17u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#4-pp-N-T11u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#5-mf-N-T17u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#5-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#6-mf-N-T10u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C#6-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C4-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C4-pp-N-T10d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C5-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C5-pp-N-T11d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C6-ff-N-T17u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C6-mf-N-T11u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	C6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-C6-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	C6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D#4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D#4-mf-N-T16u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D#4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D#5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D#5-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D#5-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D4-ff-N-T27u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D4-mf-N-T13u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D4-pp-N-T18u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D5-mf-N-T14u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D5-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D6-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-D6-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	D6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-E4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-E4-mf-N-T11u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-E4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-E5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	E5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-E5-mf-N-R100u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	E5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-E5-pp-N-T31d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	E5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#3-mf-N-T23u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#3-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#4-ff-N-T14u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#4-mf-N-T16u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#4-pp-N-T12u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	F#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#5-mf-N-T10d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F#5-pp-N-T22d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F4-ff-N-T17u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F4-mf-N-T25u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F4-pp-N-T12u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	F5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F5-mf-N-T11d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-F5-pp-N-T12d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	F5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#3-ff-N-T23u_R100d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#3-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#3-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#4-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#5-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G#5-pp-N-T23d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	G#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G3-ff-N-T21u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G3-mf-N-T12u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G3-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G4-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G4-mf-N-T15u.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G4-pp-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G5-ff-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G5-mf-N-N.wav	trumpet	TinySOL Trumpet_C		ordinario	G5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Brass/Trumpet_C/ordinario/TpC-ord-G5-pp-N-T25d.wav	trumpet	TinySOL Trumpet_C		ordinario, retuned digitally	G5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#1-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#1-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#1-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#2-mf-N-T11u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#3-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#3-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#4-ff-N-T11u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#4-mf-N-T14u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A#4-pp-N-T13u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A2-ff-N-T11d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A3-ff-N-T14d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A3-pp-N-T11d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A4-mf-N-T14u_R100d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-A4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B1-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B1	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B1-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B1	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B1-pp-N-T11d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	B1	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B3-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B3-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-B4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#3-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#3-mf-N-R100d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	C#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#3-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#5-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#5-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C#5-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C2-pp-N-T11d_R100u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	C2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C3-ff-N-T12d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	C3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C3-mf-N-R100u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	C3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C3-pp-N-T15d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	C3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C5-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C5-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-C5-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#2-ff-N-T17d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	D#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#3-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#3-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#5-ff-N-T14d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#5-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D#5-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D3-ff-N-T11d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	D3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D3-pp-N-T13d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	D3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D5-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D5-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-D5-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	E2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E2-mf-N-T10u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	E2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	E2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E3-ff-N-R100u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	E3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E3-mf-N-T11d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	E3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E3-pp-N-T13d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	E3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-E4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#2-pp-N-T12d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#3-ff-N-T13d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#3-mf-N-T16d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#3-pp-N-T23d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F#4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F2-ff-N-T10d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F2-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F2-pp-N-T17d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F3-ff-N-T10d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F3-pp-N-T15d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	F3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-F4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G#2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#2-mf-N-R100d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	G#2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#2-pp-N-T16d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	G#2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#3-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#3-pp-N-T19d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#4-mf-N-R100u.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G#4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G2-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G2	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G2-mf-N-T10d.wav	bassoon	TinySOL Bassoon		ordinario, retuned digitally	G2	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G2-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G2	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G3-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G3-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G3-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G4-ff-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G4-mf-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Bassoon/ordinario/Bn-ord-G4-pp-N-N.wav	bassoon	TinySOL Bassoon		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#3-ff-N-T13u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#4-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#4-pp-N-T15d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A#5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A3-ff-N-T22u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A4-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A4-pp-N-T13d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-A5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	A5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B3-ff-N-T16u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B3-pp-N-T12d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B4-ff-N-T21u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B4-mf-N-T12u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	B5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	B5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-B5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	B5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#4-ff-N-T15u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#5-ff-N-T13u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#6-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#6-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C#6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C4-ff-N-T33u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C6-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C6-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-C6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	C6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#3-ff-N-T35u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#4-ff-N-T20u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#4-pp-N-T12d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#5-ff-N-T11u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#6-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#6-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D#6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D3-ff-N-T31u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D4-ff-N-T19u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D4-pp-N-T12d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D5-ff-N-T14u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D6-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D6-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-D6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	D6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E3-ff-N-T20u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	E3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E4-ff-N-T30u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E6-ff-N-T10d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	E6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E6-mf-N-T19d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	E6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-E6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	E6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#3-ff-N-T21u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#3-mf-N-T15d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#4-ff-N-T24u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#5-pp-N-T11d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#6-ff-N-T15u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#6-mf-N-T10u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F#6-pp-N-T16d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F3-ff-N-T16u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F3-pp-N-T10d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F4-ff-N-T13u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F4-pp-N-T14d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F6-ff-N-T10u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	F6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F6-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-F6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	F6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#3-ff-N-T19u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#3-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#4-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#5-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G#5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G3-ff-N-T20u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G3-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G3-pp-N-T12d.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G4-ff-N-T30u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G4-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G4-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G5-ff-N-T12u.wav	clarinet	TinySOL Clarinet_Bb		ordinario, retuned digitally	G5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G5-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G5-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G6-ff-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G6-mf-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Clarinet_Bb/ordinario/ClBb-ord-G6-pp-N-N.wav	clarinet	TinySOL Clarinet_Bb		ordinario	G6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#4-ff-N-N.wav	flute	TinySOL Flute		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#4-mf-N-N.wav	flute	TinySOL Flute		ordinario	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#4-pp-N-T11u.wav	flute	TinySOL Flute		ordinario, retuned digitally	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#5-ff-N-T21d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#5-mf-N-T18d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#5-pp-N-N.wav	flute	TinySOL Flute		ordinario	A#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#6-ff-N-T15d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#6-mf-N-T11d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A#6-pp-N-N.wav	flute	TinySOL Flute		ordinario	A#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A4-ff-N-N.wav	flute	TinySOL Flute		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A4-mf-N-N.wav	flute	TinySOL Flute		ordinario	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A4-pp-N-T18u.wav	flute	TinySOL Flute		ordinario, retuned digitally	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A5-ff-N-T22d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A5-mf-N-T11d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A5-pp-N-N.wav	flute	TinySOL Flute		ordinario	A5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A6-ff-N-T13d.wav	flute	TinySOL Flute		ordinario, retuned digitally	A6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A6-mf-N-N.wav	flute	TinySOL Flute		ordinario	A6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-A6-pp-N-N.wav	flute	TinySOL Flute		ordinario	A6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B3-ff-N-N.wav	flute	TinySOL Flute		ordinario	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B3-mf-N-N.wav	flute	TinySOL Flute		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B3-pp-N-T19u.wav	flute	TinySOL Flute		ordinario, retuned digitally	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B4-ff-N-T10d.wav	flute	TinySOL Flute		ordinario, retuned digitally	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B4-mf-N-N.wav	flute	TinySOL Flute		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B4-pp-N-N.wav	flute	TinySOL Flute		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B5-ff-N-T20d.wav	flute	TinySOL Flute		ordinario, retuned digitally	B5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B5-mf-N-T17d.wav	flute	TinySOL Flute		ordinario, retuned digitally	B5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B5-pp-N-N.wav	flute	TinySOL Flute		ordinario	B5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B6-ff-N-T21d.wav	flute	TinySOL Flute		ordinario, retuned digitally	B6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B6-mf-N-N.wav	flute	TinySOL Flute		ordinario	B6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-B6-pp-N-T11u.wav	flute	TinySOL Flute		ordinario, retuned digitally	B6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#4-ff-N-N.wav	flute	TinySOL Flute		ordinario	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#4-mf-N-N.wav	flute	TinySOL Flute		ordinario	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#4-pp-N-N.wav	flute	TinySOL Flute		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#5-ff-N-N.wav	flute	TinySOL Flute		ordinario	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#5-mf-N-N.wav	flute	TinySOL Flute		ordinario	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#5-pp-N-T10u.wav	flute	TinySOL Flute		ordinario, retuned digitally	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#6-ff-N-T30d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#6-mf-N-T15d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#6-pp-N-T12d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#7-ff-N-N.wav	flute	TinySOL Flute		ordinario	C#7	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C#7-p-N-T12u.wav	flute	TinySOL Flute		ordinario, retuned digitally	C#7	p	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C4-ff-N-N.wav	flute	TinySOL Flute		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C4-mf-N-T14d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C4-pp-N-N.wav	flute	TinySOL Flute		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C5-ff-N-T19d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C5-mf-N-T17d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C5-pp-N-N.wav	flute	TinySOL Flute		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C6-ff-N-T38d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C6-mf-N-T25d.wav	flute	TinySOL Flute		ordinario, retuned digitally	C6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C6-pp-N-N.wav	flute	TinySOL Flute		ordinario	C6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C7-ff-N-N.wav	flute	TinySOL Flute		ordinario	C7	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C7-mf-N-N.wav	flute	TinySOL Flute		ordinario	C7	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-C7-pp-N-N.wav	flute	TinySOL Flute		ordinario	C7	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#4-ff-N-N.wav	flute	TinySOL Flute		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#4-mf-N-N.wav	flute	TinySOL Flute		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#4-pp-N-N.wav	flute	TinySOL Flute		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#5-ff-N-N.wav	flute	TinySOL Flute		ordinario	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#5-mf-N-N.wav	flute	TinySOL Flute		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#5-pp-N-T10u.wav	flute	TinySOL Flute		ordinario, retuned digitally	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#6-ff-N-T16d.wav	flute	TinySOL Flute		ordinario, retuned digitally	D#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#6-mf-N-T12d.wav	flute	TinySOL Flute		ordinario, retuned digitally	D#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D#6-pp-N-N.wav	flute	TinySOL Flute		ordinario	D#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D4-ff-N-N.wav	flute	TinySOL Flute		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D4-mf-N-N.wav	flute	TinySOL Flute		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D4-pp-N-N.wav	flute	TinySOL Flute		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D5-ff-N-N.wav	flute	TinySOL Flute		ordinario	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D5-mf-N-T11d.wav	flute	TinySOL Flute		ordinario, retuned digitally	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D5-pp-N-N.wav	flute	TinySOL Flute		ordinario	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D6-ff-N-T20d.wav	flute	TinySOL Flute		ordinario, retuned digitally	D6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D6-mf-N-T11d.wav	flute	TinySOL Flute		ordinario, retuned digitally	D6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D6-pp-N-N.wav	flute	TinySOL Flute		ordinario	D6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D7-ff-N-N.wav	flute	TinySOL Flute		ordinario	D7	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-D7-p-N-N.wav	flute	TinySOL Flute		ordinario	D7	p	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E4-ff-N-N.wav	flute	TinySOL Flute		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E4-mf-N-N.wav	flute	TinySOL Flute		ordinario	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E4-pp-N-N.wav	flute	TinySOL Flute		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E5-ff-N-N.wav	flute	TinySOL Flute		ordinario	E5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E5-mf-N-N.wav	flute	TinySOL Flute		ordinario	E5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E5-pp-N-T13u.wav	flute	TinySOL Flute		ordinario, retuned digitally	E5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E6-ff-N-T25d.wav	flute	TinySOL Flute		ordinario, retuned digitally	E6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E6-mf-N-T17d.wav	flute	TinySOL Flute		ordinario, retuned digitally	E6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-E6-pp-N-N.wav	flute	TinySOL Flute		ordinario	E6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#4-ff-N-N.wav	flute	TinySOL Flute		ordinario	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#4-mf-N-N.wav	flute	TinySOL Flute		ordinario	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#4-pp-N-N.wav	flute	TinySOL Flute		ordinario	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#5-ff-N-T11d.wav	flute	TinySOL Flute		ordinario, retuned digitally	F#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#5-mf-N-N.wav	flute	TinySOL Flute		ordinario	F#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#5-pp-N-N.wav	flute	TinySOL Flute		ordinario	F#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#6-ff-N-T19d.wav	flute	TinySOL Flute		ordinario, retuned digitally	F#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#6-mf-N-T10d.wav	flute	TinySOL Flute		ordinario, retuned digitally	F#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F#6-pp-N-N.wav	flute	TinySOL Flute		ordinario	F#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F4-ff-N-N.wav	flute	TinySOL Flute		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F4-mf-N-N.wav	flute	TinySOL Flute		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F4-pp-N-N.wav	flute	TinySOL Flute		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F5-ff-N-T13d.wav	flute	TinySOL Flute		ordinario, retuned digitally	F5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F5-mf-N-N.wav	flute	TinySOL Flute		ordinario	F5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F5-pp-N-N.wav	flute	TinySOL Flute		ordinario	F5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F6-ff-N-T15d.wav	flute	TinySOL Flute		ordinario, retuned digitally	F6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F6-mf-N-N.wav	flute	TinySOL Flute		ordinario	F6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-F6-pp-N-N.wav	flute	TinySOL Flute		ordinario	F6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#4-ff-N-N.wav	flute	TinySOL Flute		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#4-mf-N-N.wav	flute	TinySOL Flute		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#4-pp-N-N.wav	flute	TinySOL Flute		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#5-ff-N-T19d.wav	flute	TinySOL Flute		ordinario, retuned digitally	G#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#5-mf-N-N.wav	flute	TinySOL Flute		ordinario	G#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#5-pp-N-N.wav	flute	TinySOL Flute		ordinario	G#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#6-ff-N-T17d.wav	flute	TinySOL Flute		ordinario, retuned digitally	G#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#6-mf-N-T14d.wav	flute	TinySOL Flute		ordinario, retuned digitally	G#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G#6-pp-N-N.wav	flute	TinySOL Flute		ordinario	G#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G4-ff-N-N.wav	flute	TinySOL Flute		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G4-mf-N-N.wav	flute	TinySOL Flute		ordinario	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G4-pp-N-N.wav	flute	TinySOL Flute		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G5-ff-N-T14d.wav	flute	TinySOL Flute		ordinario, retuned digitally	G5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G5-mf-N-T16d.wav	flute	TinySOL Flute		ordinario, retuned digitally	G5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G5-pp-N-T11u.wav	flute	TinySOL Flute		ordinario, retuned digitally	G5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G6-ff-N-N.wav	flute	TinySOL Flute		ordinario	G6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G6-mf-N-N.wav	flute	TinySOL Flute		ordinario	G6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Flute/ordinario/Fl-ord-G6-pp-N-N.wav	flute	TinySOL Flute		ordinario	G6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#3-ff-N-T10d.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#3-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#3-pp-N-T12d.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#4-mf-N-R100u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	A#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	A#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A#5-pp-N-T14u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A5-ff-N-T19u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A5-mf-N-T11u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	A5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A6-ff-N-T18u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	A6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-A6-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	A6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B3-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B3-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B3-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B4-ff-N-T13d.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B5-ff-N-T11u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	B5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B5-mf-N-T12u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	B5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-B5-pp-N-T20u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	B5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#4-pp-N-R100u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#6-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	C#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#6-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	C#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C#6-pp-N-T10u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	C#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C6-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	C6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C6-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	C6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-C6-pp-N-T13u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	C6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#6-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	D#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#6-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	D#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D#6-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	D#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D6-ff-N-R100u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	D6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D6-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	D6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-D6-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	D6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E4-pp-N-R100u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	E5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E5-mf-N-T10u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	E5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	E5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E6-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	E6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E6-mf-N-T22u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	E6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-E6-pp-N-T23u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	E6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#4-ff-N-T11d.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	F#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	F#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#5-pp-N-T12d.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#6-ff-N-T12u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#6-mf-N-T12u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F#6-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	F#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F5-ff-N-T10u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F5-mf-N-T12u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	F5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F6-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	F6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F6-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	F6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-F6-pp-N-T11u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	F6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#4-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	G#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	G#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#5-pp-N-T11u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	G#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#6-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	G#6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#6-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	G#6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G#6-pp-N-T12d.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	G#6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G4-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G4-mf-N-R100u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G4-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G5-ff-N-N.wav	oboe	TinySOL Oboe		ordinario	G5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G5-mf-N-N.wav	oboe	TinySOL Oboe		ordinario	G5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G5-pp-N-N.wav	oboe	TinySOL Oboe		ordinario	G5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G6-ff-N-T16u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	G6	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G6-mf-N-T15u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	G6	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Oboe/ordinario/Ob-ord-G6-pp-N-T19u.wav	oboe	TinySOL Oboe		ordinario, retuned digitally	G6	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A#3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A#3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A#3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A#4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A#4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A#4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A3-mf-N-R100d.wav	sax-alto	TinySOL Sax_Alto		ordinario, retuned digitally	A3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-A5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	A5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-B3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	B3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-B3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	B3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-B3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	B3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-B4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	B4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-B4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	B4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-B4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	B4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#3-pp-N-T11d.wav	sax-alto	TinySOL Sax_Alto		ordinario, retuned digitally	C#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C#5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-C5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	C5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D#5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-D5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	D5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-E5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	E5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F#5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-F5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	F5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G#5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G#5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G3-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G3	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G3-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G3	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G3-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G3	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G4-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G4	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G4-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G4	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G4-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G4	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G5-ff-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G5	ff	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G5-mf-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G5	mf	CC-BY-4.0	TinySOL, Cella et al., IRCAM
+Winds/Sax_Alto/ordinario/ASax-ord-G5-pp-N-N.wav	sax-alto	TinySOL Sax_Alto		ordinario	G5	pp	CC-BY-4.0	TinySOL, Cella et al., IRCAM
