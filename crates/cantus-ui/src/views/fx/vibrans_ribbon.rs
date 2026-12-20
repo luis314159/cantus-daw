@@ -299,19 +299,21 @@ fn card(
 }
 
 /// The note nearest `hz` (A4 = 440 Hz) and its octave.
+/// The sharp is written `#`, as `note_names` writes it: the interface's fonts have no `♯`
+/// (`font_coverage`).
 pub fn note_of(hz: f32) -> (&'static str, i32) {
     const NAMES: [&str; 12] = [
         "C",
-        "C\u{266f}",
+        "C#",
         "D",
-        "D\u{266f}",
+        "D#",
         "E",
         "F",
-        "F\u{266f}",
+        "F#",
         "G",
-        "G\u{266f}",
+        "G#",
         "A",
-        "A\u{266f}",
+        "A#",
         "B",
     ];
     let midi = (69.0 + 12.0 * cantus_dsp::math::log2(hz / 440.0)).round() as i32;

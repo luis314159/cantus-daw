@@ -486,7 +486,7 @@ fn library(
         Src::Key("fluctus.lib.factory"),
         Src::Key("fluctus.lib.mine"),
     ];
-    let (picked, _) = segmented(
+    let (picked, resps) = segmented(
         ui,
         s,
         m,
@@ -498,6 +498,15 @@ fn library(
         10.5,
         false,
     );
+    // r51 integration: the help line names each tab (`ux_help_line`).
+    for (r, (name, tip)) in resps.iter().zip([
+        ("fluctus.lib.factory", "fluctus.lib.factory_tab_tip"),
+        ("fluctus.lib.mine", "fluctus.lib.mine_tab_tip"),
+    ]) {
+        if r.hovered() {
+            hint::set_text(ui.ctx(), frame::tr(name), frame::tr(tip), Caps::NONE);
+        }
+    }
     if let Some(i) = picked {
         ed.mine = i == 1;
         ed.first = 0;
@@ -1113,7 +1122,8 @@ fn editor(
             s,
             m,
             (ex + 472.0, ey + 16.0),
-            40.0,
+            // r51 integration: room for «REJILLA», clear of the draw tools (ex + 300 … 410).
+            60.0,
             Align2::RIGHT_CENTER,
             Src::Key("fluctus.grid"),
         );
@@ -1998,6 +2008,10 @@ fn controls_row(
     let mut learnt = false;
     for r in &resps {
         learnt |= controls::stepped_offer(ui, s, host, "div", name, r);
+    }
+    // r51 integration: the help line says what the length is (`ux_help_line`).
+    if resps.iter().any(|r| r.hovered()) {
+        hint::set_text(ui.ctx(), name, frame::tr("fluctus.length_tip"), Caps::NONE);
     }
     if let (Some(i), false) = (picked, learnt) {
         host.set("div", LENGTHS[i].0, None);

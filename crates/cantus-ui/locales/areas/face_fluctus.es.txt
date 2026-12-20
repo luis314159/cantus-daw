@@ -21,7 +21,7 @@ fluctus.lib.g.pump = Bombeo
 fluctus.lib.g.gate = Corte
 fluctus.lib.g.motion = Movimiento
 fluctus.lib.pump = Bombeo
-fluctus.lib.pump_soft = Bombeo suave
+fluctus.lib.pump_soft = Suave
 fluctus.lib.gate = Corte
 fluctus.lib.trance = Trance
 fluctus.lib.swell = Crescendo
@@ -53,3 +53,7 @@ fluctus.tool.1 = Lápiz: dibuja la curva a mano alzada
 fluctus.tool.2 = Línea: arrastra un tramo recto
 fluctus.tool.3 = Azar: una curva nueva en escalones sobre la rejilla
 cmd.fluctus_draw = Dibujar la curva de Fluctus
+# r51 integration: the help line for the library's tabs and the length's keys
+fluctus.lib.factory_tab_tip = Las formas que trae Cantus
+fluctus.lib.mine_tab_tip = Las formas que guardaste, para todos los proyectos
+fluctus.length_tip = Cuánto dura un ciclo de la curva, en valores de nota

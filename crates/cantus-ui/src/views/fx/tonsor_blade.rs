@@ -1005,7 +1005,8 @@ fn boxes(
             s,
             m,
             (322.0, Y0 + 186.0),
-            96.0,
+            // r51 integration: «SOBREMUESTREO» whole (`ux_whole_words`); the keys start at 436.
+            112.0,
             Align2::LEFT_CENTER,
             Src::Key("fx.tonsor.os"),
         );
@@ -1070,7 +1071,7 @@ fn boxes(
         "fx.tonsor.knee",
         (552.0, Y0 + 20.0, 26.0),
     );
-    hits.os = m.r(420.0, Y0 + 172.0, 200.0, controls::ROW);
+    hits.os = m.r(436.0, Y0 + 172.0, 184.0, controls::ROW);
     os_keys(host, ui, s, m, p, hits.os);
     // Output.
     hits.ceil = cap_knob(

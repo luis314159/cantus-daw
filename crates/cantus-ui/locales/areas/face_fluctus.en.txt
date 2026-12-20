@@ -53,3 +53,7 @@ fluctus.tool.1 = Pencil: draw the curve freehand
 fluctus.tool.2 = Line: drag a straight segment
 fluctus.tool.3 = Random: a new stepped curve on the grid
 cmd.fluctus_draw = Draw Fluctus's curve
+# r51 integration: the help line for the library's tabs and the length's keys
+fluctus.lib.factory_tab_tip = The shapes that come with Cantus
+fluctus.lib.mine_tab_tip = The shapes you saved, for every project
+fluctus.length_tip = How long one cycle of the curve lasts, in note values
