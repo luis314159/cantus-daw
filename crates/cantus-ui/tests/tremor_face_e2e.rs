@@ -296,7 +296,12 @@ fn the_amplifier_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     assert!(face::classic("tremor"));
     assert!(!r.has("Intensity"), "the cards, not the amplifier");
-    assert_eq!(r.controls(), amp, "Classic's controls are the amplifier's");
+    // The mode: the amplifier's selector offers it as «Mode», the cards as three keys named
+    // by their places (filtered above); both reach the same `mode`.
+    let mut same = amp.clone();
+    same.remove("Mode");
+    assert!(r.has("Auto-pan"), "the cards' mode keys");
+    assert_eq!(r.controls(), same, "Classic's controls are the amplifier's");
     assert_eq!(
         r.app.settings.unit_views.get("tremor").map(String::as_str),
         Some("classic")

@@ -158,7 +158,9 @@ pub(super) fn body_ui(
             b.snap_rect(body),
             Fill::Solid(mix(p.carbon0, p.carbon1, 0.5)),
         );
-        textures::lay(b, body, Tile::Carbon, p.white, p.carbon_a * 3.0);
+        // The weave: a breath on the dark rooms, a whisper on Paper (the board's linen).
+        let weave = if p.light { 0.08 } else { p.carbon_a * 3.0 };
+        textures::lay(b, body, Tile::Carbon, p.white, weave);
         card(b, &m, &p, m.r(14.0, 46.0, 972.0, 336.0));
         scope(b, &s, &m, &p, ts, &blade.envelope);
         curve_box(b, &s, &m, &p, ts, ball);
@@ -265,14 +267,10 @@ fn scope(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, ts: &TonsorSettings, 
         let pts = [pos2(left, yy), pos2(r.right() - 4.0 * k, yy)];
         b.dashed(&pts, 1.2 * k, p.ceil, 6.0 * k, 4.0 * k);
     }
-    // The dB marks on the upper half, −∞ at the centre: the lower half mirrors them.
+    // The dB marks only where they mean something: full scale on both sides, −∞ at the
+    // centre (the grid between is the rest of the scale, unlabelled).
     let axis = Words::new(9.5, p.axis).mono();
-    for (word, v) in [
-        ("0 dB", 1.0),
-        ("\u{2212}6", 0.5),
-        ("\u{2212}12", 0.25),
-        ("\u{2212}\u{221e}", 0.0),
-    ] {
+    for (word, v) in [("0 dB", 1.0), ("\u{2212}\u{221e}", 0.0), ("0 dB", -1.0)] {
         let at = (sx + 36.0, CY - v * FULL + 3.5);
         axis.put(b, s, m, at, 36.0, Align2::RIGHT_CENTER, Src::Str(word));
     }
@@ -983,9 +981,7 @@ fn boxes(
         (552.0, Y0 + 20.0, 26.0),
     );
     hits.os = m.r(420.0, Y0 + 172.0, 200.0, controls::ROW);
-    let labels = super::OS_KEYS.map(Src::Key);
-    let mut c = bd::at(ui, hits.os);
-    controls::segmented_param(&mut c, s, host, "os", &labels, 200.0);
+    os_keys(host, ui, s, m, p, hits.os);
     // Output.
     hits.ceil = cap_knob(
         host,
@@ -1028,4 +1024,71 @@ fn boxes(
         (928.0, Y0 + 40.0, 22.0),
     );
     let _ = ts;
+}
+
+/// The oversampling as five keys in a well, the chosen one lit in the unit's orange as the
+/// board draws it (the kit's segmented pill is the theme's grey). Click to choose, right-click
+/// to learn, the hint says what it does.
+fn os_keys(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &TonsorInk, r: Rect) {
+    let k = m.k;
+    let spec = host.spec();
+    let now = spec.get("os").round().max(0.0) as usize;
+    let name = spec.param("os").map_or("", |i| frame::tr(i.label_key));
+    let n = super::OS_KEYS.len();
+    with_brush(ui.painter(), |b| {
+        part::well(b, r, 4.0 * k, p.well, p.well_edge, p.white, k);
+    });
+    let w = r.width() / n as f32;
+    for (i, key) in super::OS_KEYS.iter().enumerate() {
+        let seg = Rect::from_min_size(pos2(r.left() + w * i as f32, r.top()), vec2(w, r.height()));
+        let resp = ui.interact(seg, ui.id().with(("tonsor-os", i)), Sense::click());
+        let on = i == now;
+        let label = frame::tr(key);
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, label)
+        });
+        let st = State::of(&resp, false).lit(on);
+        with_brush(ui.painter(), |b| {
+            let pill = seg.shrink(2.5 * k);
+            if on {
+                b.rrect(pill, 3.0 * k, Fill::Solid(p.acc));
+            } else if st.hovered {
+                b.rrect(pill, 3.0 * k, Fill::Solid(with_alpha(p.acc, 0.16)));
+            }
+            if i > 0 && !on && i != now + 1 {
+                b.vline(
+                    seg.left(),
+                    seg.top() + 5.0 * k,
+                    seg.bottom() - 5.0 * k,
+                    k,
+                    with_alpha(p.sep, 0.18),
+                );
+            }
+            let ink = if on {
+                p.on_ink
+            } else if st.hovered {
+                p.ink
+            } else {
+                p.label
+            };
+            Words::new(10.0, ink).mono().put_in(
+                b,
+                s,
+                m.tk,
+                pill,
+                egui::Align::Center,
+                Src::Key(key),
+            );
+            if st.focused {
+                crate::kit::focus_ring(b, pill, 3.0 * k, s);
+            }
+        });
+        let learnt = controls::stepped_offer(ui, s, host, "os", name, &resp);
+        if resp.clicked() && !on && !learnt {
+            host.set("os", i as f32, None);
+        }
+        if resp.hovered() {
+            hint::set_text(ui.ctx(), name, frame::tr("tonsor.os_tip"), Caps::NONE);
+        }
+    }
 }

@@ -221,7 +221,7 @@ fn the_two_knobs_hold_every_control_and_the_menu_keeps_the_face_chosen() {
         !face::classic("impetus"),
         "the two knobs with nothing chosen"
     );
-    assert!(r.has("A hit through it"), "the two knobs are shown");
+    assert!(r.has("Change"), "the two knobs are shown");
 
     // The band's keys: Highs, then the crossover is used.
     r.click(r.hits().bands[1].center());
@@ -257,18 +257,18 @@ fn the_two_knobs_hold_every_control_and_the_menu_keeps_the_face_chosen() {
     r.choose("Classic");
     r.frames(2);
     assert!(face::classic("impetus"));
-    assert!(!r.has("A hit through it"), "the cards, not the two knobs");
+    assert!(!r.has("Change"), "the cards, not the two knobs");
     assert_eq!(r.controls(), knobs, "Classic's controls are the two knobs'");
     let mut again = Rig::new();
     assert!(face::classic("impetus"), "kept across starts");
     again.choose("Two knobs");
     again.frames(2);
     assert!(!face::classic("impetus"));
-    assert!(again.has("A hit through it"), "the two knobs again");
+    assert!(again.has("Change"), "the two knobs again");
     again.app.settings.unit_faces = false;
     again.app.apply_unit_faces();
     again.frames(2);
-    assert!(!again.has("A hit through it"));
+    assert!(!again.has("Change"));
     let more = again.app.fx.impetus.chrome.more_button.expect("the ⋯ key");
     again.click(more.center());
     assert!(again.word("Two knobs").is_none(), "no face rows");
