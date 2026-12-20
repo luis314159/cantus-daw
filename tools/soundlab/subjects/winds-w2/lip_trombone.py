@@ -53,8 +53,56 @@ GEO = dict(cup_v=9.0e-6, r_throat=0.0034, throat_len=0.008, bb_len=0.075, r_bb=0
 CHART = {41: (5, 2), 46: (0, 2), 50: (3, 3), 53: (0, 3), 55: (3, 4), 58: (0, 4), 60: (2, 5), 65: (0, 6), 70: (0, 8)}
 
 
+# Round 5 (`docs/winds/w2-brass.md`): a measured tenor trombone, Braden's template of a Conn 88H
+# large-bore tenor (A. Braden, PhD thesis, Edinburgh 2006, table 5.1: "detailed measurements
+# were taken of the geometry of a real trombone"; units there cm). Each segment is (tag, kind,
+# length m, r0 m, r1 m, flare): CYL / CONE / BESS (r = b / (x0 - x)^eps, Braden's B.1, as the
+# v1-v7 bell). Braden's first element is a measured list (mouthpiece and leadpipe, 26.145 cm,
+# 12.86 -> 6.64 mm) not printed; it is split here as the published parts of a tenor mouthpiece
+# (Bach 6 1/2 AL class: 25.4 mm cup, 7.0 mm throat; the cup a hemisphere of 4.3 cm3 kept lumped
+# as `cup_v`, 1.3 cm deep), a backbore 3.5 -> 5.0 mm over 6.8 cm and the leadpipe's venturi 5.0 ->
+# 6.64 mm over the rest (17.8 cm): that split is an estimate, the rest is Braden's.
+SEGS_88H = (("mp", "CYL", 0.0070, 0.0035, 0.0035, 0.0),
+            ("mp", "CONE", 0.0680, 0.0035, 0.0050, 0.0),
+            ("lp", "CONE", 0.1775, 0.0050, 0.00664, 0.0),
+            ("slide", "CYL", 1.39439, 0.00695, 0.00695, 0.0),
+            ("neck", "CYL", 0.2691, 0.00725, 0.00725, 0.0),
+            ("tune", "CONE", 0.2199, 0.00755, 0.00990, 0.0),
+            ("tune", "CYL", 0.06732, 0.00990, 0.00990, 0.0),
+            ("bell", "CONE", 0.05336, 0.01053, 0.01105, 0.0),
+            ("bell", "BESS", 0.15042, 0.01105, 0.01507, 1.260),
+            ("bell", "BESS", 0.15042, 0.01507, 0.02228, 0.894),
+            ("bell", "BESS", 0.09685, 0.02228, 0.04118, 0.494),
+            ("bell", "BESS", 0.05593, 0.04118, 0.10860, 1.110))
+GEO_88H = dict(segs=SEGS_88H, cup_v=4.3e-6, r_throat=0.0035, slide_len=1.39439, f_modes=1600.0, dx=0.005, fit="nnls")
+
+
+def profile_segs(g, slide_len):
+    """(x, r, d, tag) for a `segs` geometry: the slide's segment takes `slide_len`."""
+    xs, rs, ds, tags, x = [], [], [], [], 0.0
+    for tag, kind, ln, r0, r1, eps in g["segs"]:
+        if tag == "slide":
+            ln = slide_len
+        n = max(int(round(ln / g["dx"])), 1)
+        u = (np.arange(n) + 0.5) / n
+        if kind == "BESS":
+            s0 = ln / ((r1 / r0) ** (1 / eps) - 1)     # distance from the mouth's singular point
+            b = r1 * s0 ** eps
+            r = b / ((1 - u) * ln + s0) ** eps
+        else:
+            r = r0 + (r1 - r0) * u
+        rs.extend(r)
+        xs.extend(x + u * ln)
+        ds.extend([ln / n] * n)
+        tags.extend([tag] * n)
+        x += ln
+    return np.array(xs), np.array(rs), np.array(ds), np.array(tags)
+
+
 def profile(g, slide_len):
     """(x, r): the segments' radii from the throat to the bell, every `dx`."""
+    if "segs" in g:
+        return profile_segs(g, slide_len)[:3]
     parts = [(g["throat_len"], lambda u: g["r_throat"] + 0 * u),
              (g["bb_len"], lambda u: g["r_throat"] + (g["r_bb"] - g["r_throat"]) * u),
              (g["lp_len"], lambda u: g["r_bb"] + (g["r_lp"] - g["r_bb"]) * u),
@@ -82,6 +130,17 @@ class Bore:
         self.slide_len = self.g["slide_len"] if slide_len is None else slide_len
         self.x, self.r, self.dxs = profile(self.g, self.slide_len)
         self.Zc_in = RHO * C / (np.pi * self.g["r_throat"] ** 2)
+        if "segs" in self.g:
+            tags = profile_segs(self.g, self.slide_len)[3]
+            self.i_bell = int(np.argmax(tags == "bell"))
+            self.i_lp = int(np.argmax(tags == "lp"))
+            cyl = np.isin(tags, ("lp", "slide", "neck", "tune"))
+            self.L_steep = float(np.sum(self.dxs[cyl]))
+        else:
+            nb = max(int(round(self.g["bell_len"] / self.g["dx"])), 1)
+            self.i_bell = len(self.r) - nb
+            self.i_lp = sum(max(int(round(self.g[k] / self.g["dx"])), 1) for k in ("throat_len", "bb_len"))
+            self.L_steep = self.g["lp_len"] + self.slide_len + self.g["tune_len"]
 
     def walk(self, f):
         """Z at the lips (the cup's volume in parallel with the throat), and each segment's
@@ -113,8 +172,7 @@ def _bell_transmission(self, f):
     forward wave at the bell's throat: p = 1 + R, U = (1 - R) / Z_c there, R from the bell's
     input impedance, then the transfer matrices to the mouth."""
     _, Zs = self.walk(f)
-    nb = max(int(round(self.g["bell_len"] / self.g["dx"])), 1)
-    ib = len(self.r) - nb
+    ib = self.i_bell
     Zc = RHO * C / (np.pi * self.r[ib] ** 2)
     R = (Zs[ib] - Zc) / (Zs[ib] + Zc)
     p, U = 1.0 + R, (1.0 - R) / Zc
@@ -135,7 +193,7 @@ def _forward_at_leadpipe(self, f):
     _, Zs = self.walk(f)
     p = np.ones(len(f), complex)
     U = p / Zs[0]
-    i_lp = sum(max(int(round(self.g[k] / self.g["dx"])), 1) for k in ("throat_len", "bb_len"))
+    i_lp = self.i_lp
     for i in range(i_lp):
         Zc = RHO * C / (np.pi * self.r[i] ** 2)
         kl = S.wavenumber(f, self.r[i]) * self.dxs[i]
@@ -145,6 +203,23 @@ def _forward_at_leadpipe(self, f):
 
 
 Bore.forward_at_leadpipe = _forward_at_leadpipe
+
+
+def fit_nnls(f, Zn, w, Q, f_max):
+    """The residues of the modes and the broad line (`modal_clarinet.broad_line`'s mode at 1.6
+    f_max, Q 0.6) fitted by non-negative least squares under 2 f_max. Round 5: the unconstrained
+    solve clipped at 0 (`broad_line`) is fine on the v1 bore's 15 modes but on the 88H's 26 it
+    lands 10-35 dB over the bore at 0.3-3 kHz (the clipped residues no longer balance)."""
+    from scipy.optimize import nnls
+    wd, qd = 2 * np.pi * 1.6 * f_max, 0.6
+    w2, Q2 = np.append(w, wd), np.append(Q, qd)
+    sel = f < 2 * f_max
+    s = 2j * np.pi * f[sel]
+    wt = 1.0 / np.maximum(np.abs(Zn[sel]), 0.05)        # relative error: the minima count too
+    A = np.stack([s / (s * s + (wn / qn) * s + wn * wn) for wn, qn in zip(w2, Q2)], axis=1)
+    A = A * wt[:, None]
+    C2, _ = nnls(np.concatenate([A.real, A.imag]), np.concatenate([(Zn[sel] * wt).real, (Zn[sel] * wt).imag]))
+    return w2, Q2, C2, 0.0
 
 
 def peaks(bore, fmax=1600.0):
@@ -185,7 +260,10 @@ class Voice:
         Zin, _ = self.bore.walk(fg)
         Zn = Zin / self.bore.Zc_in
         self.w, self.Q, self.C, self.d, _ = S.modes(fg, Zn, g["f_modes"])
-        self.w, self.Q, self.C, self.d = MC.broad_line(fg, Zn, self.w, self.Q, self.d, g["f_modes"])
+        if g.get("fit") == "nnls":
+            self.w, self.Q, self.C, self.d = fit_nnls(fg, Zn, self.w, self.Q, g["f_modes"])
+        else:
+            self.w, self.Q, self.C, self.d = MC.broad_line(fg, Zn, self.w, self.Q, self.d, g["f_modes"])
         self.i_note = int(np.argmin(np.abs(self.w / (2 * np.pi) - self.f)))
         fr = np.arange(S.NFIR // 2 + 1) * SR / S.NFIR
         fr[0] = 1.0
@@ -259,10 +337,20 @@ BASE = dict(gamma=0.35, zeta=0.25, kl=3.0, lip_ratio=0.9, ql=3.0, x0=0.02, t_ton
 _VOICES = {}
 
 
-def voice(midi):
-    if midi not in _VOICES:
-        _VOICES[midi] = Voice(midi)
-    return _VOICES[midi]
+def geometry(name="v1", cup_v=None):
+    """The bore by name: "v1" (rounds 3-4: published orders of magnitude), "88h" (round 5:
+    Braden's measured Conn 88H); `cup_v` replaces the lumped cup's volume."""
+    g = dict(GEO if name == "v1" else GEO_88H)
+    if cup_v:
+        g["cup_v"] = float(cup_v)
+    return g
+
+
+def voice(midi, geo="v1", cup_v=None):
+    key = (midi, geo, cup_v)
+    if key not in _VOICES:
+        _VOICES[key] = Voice(midi, geometry(geo, cup_v))
+    return _VOICES[key]
 
 
 def synth(midi, dur=1.5, **over):
@@ -500,7 +588,14 @@ def tb_controls(n, sr, dur, dyn, p, seed):
             wv = signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), wv)
         cents += p["fluct_cents"] * wv
     if p["flutter_cents"]:
-        cents += p["flutter_cents"] * S.band_noise(n, seed + 5, 8.0, 25.0, sr)
+        if p.get("flutter_order", 2) == 2:
+            cents += p["flutter_cents"] * S.band_noise(n, seed + 5, 8.0, 25.0, sr)
+        else:                       # round 5: a steeper band (the same noise, filtered harder)
+            from scipy import signal
+            wv = np.random.default_rng(seed + 5).standard_normal(n)
+            sos = signal.butter(int(p["flutter_order"]), [8.0, 25.0], btype="bandpass", fs=sr, output="sos")
+            wv = signal.sosfiltfilt(sos, wv)
+            cents += p["flutter_cents"] * wv / (np.std(wv) + 1e-12)
     if p["jitter_cents"]:
         cents += p["jitter_cents"] * S.band_noise(n, seed + 6, 40.0, 1500.0, sr)
     noise = p["noise"] * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
@@ -516,7 +611,7 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     slide), radiated from the bell; with `p_ref` > 0 the forward wave steepened along the
     cylindrical part (§12.3) and its added harmonics radiated."""
     from scipy import signal
-    v = voice(midi)
+    v = voice(midi, p.get("geo", "v1"), p.get("cup_v"))
     sr2 = SR * OS
     n = int((S.PRE + dur + p["t_release"] + 0.3) * sr2)
     gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
@@ -533,11 +628,14 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     info = {"closed": float(np.mean(Hh[a:b] <= 0.0)), "p_peak": float(np.max(np.abs(P[a:b]))) if b > a else 0.0}
     if p["p_ref"]:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p["p_ref"]
-        L = v.bore.g["lp_len"] + v.slide + v.bore.g["tune_len"]
+        L = v.bore.L_steep
         d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p["p_ref"]
         # the steepened wave reaches the bell's throat L / c after the leadpipe's start
         d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
-        y = y + signal.fftconvolve(d_, v.ir_p)[:len(d_)]
+        y_add = signal.fftconvolve(d_, v.ir_p)[:len(d_)]
+        if p.get("_debug"):
+            info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS])
+        y = y + y_add
         info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
     if p["air_db"]:
         import modal_clarinet as MC_
@@ -562,7 +660,7 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     p.update(over)
     seed = S._seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
-    v = voice(midi)
+    v = voice(midi, p.get("geo", "v1"), p.get("cup_v"))
     sc0 = f / float(v.w[v.i_note] / (2 * np.pi))
     base_lips = p["lips"]
     found = None
