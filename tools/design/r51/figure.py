@@ -77,12 +77,14 @@ def load(who):
 # a little to the tip; creases drawn in the vertex colour across the palm side of the
 # middle and last joints and at the finger's root, fine wrinkles over the back knuckles.
 HAND_DETAIL = dict(
-    pip=(0.15, 0.34), dip=(0.10, 0.26), mcp=(0.32, 0.55),     # (radial cm, along σ cm)
-    waist=0.05,                                              # the shafts between joints
+    pip=(0.15, 0.30), dip=(0.10, 0.24), mcp=(0.32, 0.55),     # back knuckles (radial cm, along σ cm)
+    pinch=0.07, pinch_w=0.2,                                 # the palm side and sides narrow at a joint
+    swell=0.065,                                             # ... and swell between (the phalanx pads)
     taper=0.14,                                              # radius lost root -> tip
     pad=0.06,                                                # the last pad fuller (cm)
-    crease=0.40, crease_w=0.075,                             # palm-side creases (darker)
-    wrinkle=0.2, wrinkle_w=0.22,                             # over the back knuckles
+    crease=0.40, crease_w=0.06,                              # palm-side creases (darker)
+    wrinkle=0.34, wrinkle_w=0.2,                             # over the back knuckles
+    red_knuckle=0.16, red_tip=0.20, red_nail=0.16,           # redder skin (vertex colour)
     wrist_wide=0.09, wrist_len=2.6, ulna=0.22,               # the wrist's width, its ulna
 )
 
@@ -211,6 +213,11 @@ def hand_detail(fig, D=HAND_DETAIL):
     dom = fig["ids"][np.arange(len(fig["pos"])), fig["ws"].argmax(1)]
     hand_v = np.isin(dom, _hand_bones(0) + _hand_bones(1))
     _subdivide(fig, hand_v[fig["tris"]].all(1))
+    # pass 7: the fingers split once more (about 1 mm apart), fine enough for the folds over
+    # the knuckles and the creases
+    dom = fig["ids"][np.arange(len(fig["pos"])), fig["ws"].argmax(1)]
+    fing = np.isin(dom, [side(s) + 6 + f * 3 + k for s in (0, 1) for f in range(5) for k in range(3)])
+    _subdivide(fig, fing[fig["tris"]].all(1))
     hand_proportions(fig)
     P = fig["pos"]
     dom = fig["ids"][np.arange(len(P)), fig["ws"].argmax(1)]
@@ -256,14 +263,19 @@ def hand_detail(fig, D=HAND_DETAIL):
             dor = np.clip(c, 0, 1)
             pal = np.clip(-c, 0, 1)
             dr = np.zeros(len(fv))
-            # the joints fuller than the shafts, more on the back (the knuckles)
+            # pass 7 (the coordinator: «fingers like tubes of equal thickness»): the joints
+            # stand out on the back (the knuckles) and pinch in on the palm side and the
+            # sides, where the creases are; between them the phalanges swell, their pads
+            # fullest on the palm side
             for (amp, w), sj in ((D["pip"], Ls[1]), (D["dip"], Ls[2])):
-                dr += amp * g(sv - sj, w) * (0.45 + 0.55 * dor ** 1.5)
+                dr += amp * g(sv - sj, w) * dor ** 1.5
+                dr -= D["pinch"] * g(sv - sj, D["pinch_w"]) * (1.0 - dor) * (0.7 if sj == Ls[2] else 1.0)
             dr += D["mcp"][0] * 0.5 * g(sv, D["mcp"][1]) * dor ** 2
-            # each shaft a little narrower than its joints, at its sides more than its back
-            for k in range(2):
+            for k in range(3):
+                inb = (sv >= Ls[k]) & (sv < Ls[k + 1])
                 ph = np.clip((sv - Ls[k]) / (Ls[k + 1] - Ls[k]), 0, 1)
-                dr -= D["waist"] * np.sin(np.pi * ph) * (1 - 0.6 * np.abs(c)) * ((sv >= Ls[k]) & (sv < Ls[k + 1]))
+                bulge = np.sin(np.pi * ph) ** 1.5 * (0.35 + 0.65 * pal ** 0.8 + 0.3 * (1 - np.abs(c)))
+                dr += D["swell"] * (0.7 if k == 2 else 1.0) * bulge * inb
             # the shafts narrow toward the tip; the last pad a little fuller
             dr -= D["taper"] * rho * (sv / Ls[3])
             padz = np.clip((sv - Ls[2]) / (Ls[3] - Ls[2]), 0, 1)
@@ -276,10 +288,25 @@ def hand_detail(fig, D=HAND_DETAIL):
             line = (g(sv - (Ls[1] - 0.12), cw) + g(sv - (Ls[1] + 0.1), cw) + g(sv - Ls[2], cw)
                     + 0.8 * g(sv - 0.75, cw * 1.3))
             dark = D["crease"] * np.clip(line, 0, 1) * np.clip((pal - 0.25) / 0.5, 0, 1)
-            wr = D["wrinkle"] * g(sv - Ls[1], D["wrinkle_w"]) * (0.6 + 0.4 * np.cos((sv - Ls[1]) * 30.0) ** 2) * dor ** 2
-            wr += 0.6 * D["wrinkle"] * g(sv - Ls[2], D["wrinkle_w"] * 0.7) * dor ** 2
+            # the back of the middle joint: a few loose folds across it (dark lines on a
+            # lighter, redder pad of skin), fewer and fainter over the last joint
+            fold = np.cos((sv - Ls[1]) * 2 * np.pi / 0.16) ** 6
+            wr = D["wrinkle"] * g(sv - Ls[1], D["wrinkle_w"]) * (0.35 + 0.65 * fold) * dor ** 1.5
+            fold2 = np.cos((sv - Ls[2]) * 2 * np.pi / 0.13) ** 6
+            wr += 0.55 * D["wrinkle"] * g(sv - Ls[2], D["wrinkle_w"] * 0.7) * (0.35 + 0.65 * fold2) * dor ** 1.5
             shade_[fv] *= (1 - dark - wr)[:, None]
-            shade_[fv, 0] *= 1 + 0.5 * wr       # the back knuckles a touch redder
+            # redder: the back knuckles, the fingertip (all round its last third), and the
+            # skin round the nail
+            red = D["red_knuckle"] * dor ** 1.2 * (g(sv - Ls[1], 0.32) + 0.7 * g(sv - Ls[2], 0.25)
+                                                    + 0.8 * g(sv, 0.45))
+            red += D["red_tip"] * np.clip((sv - Ls[2] - 0.45 * (Ls[3] - Ls[2])) / (0.5 * (Ls[3] - Ls[2])), 0, 1)
+            if len(nv):
+                dn = np.sqrt(((P[fv][:, None, :] - P[nv][None, ::3, :]) ** 2).sum(-1)).min(1)
+                red += D["red_nail"] * g(dn, 0.22) * ~nail_v[fv]
+            red = np.clip(red, 0, 0.35)
+            shade_[fv, 0] *= 1 + 0.55 * red
+            shade_[fv, 1] *= 1 - 0.35 * red
+            shade_[fv, 2] *= 1 - 0.3 * red
         # the back of the hand raised over the four MCP heads
         hv = np.where(dom == o + HAND)[0]
         back = np.mean(backs, 0)
@@ -766,6 +793,11 @@ def mesh_parts(fig, posed, matmap):
     rk = lk.get("detail_red", 1.0)
     col = np.stack([lum * (1 + 0.22 * rk * red), lum * (1 - 0.12 * rk * red), lum * (1 - 0.18 * rk * red)], 1)
     col = col * fig["shade"]
+    if "ao" in fig:
+        # the hands' crevice occlusion (`cavity.py`): deep between the fingers and where they
+        # meet the palm or the horn; the open skin untouched
+        a = np.clip((fig["ao"] - 0.3) / 0.62, 0.0, 1.0)
+        col = col * (0.25 + 0.75 * a ** 1.4)[:, None]
     for m in np.unique(fig["mat"]):
         name = matmap.get(int(m))
         if name is None:

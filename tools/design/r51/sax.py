@@ -52,19 +52,29 @@ TENOR.update(
           ("C", 21.0, 52, 2.5), ("Eb", 24.7, 112, 2.3), ("Cs", 18.0, 70, 2.3),
           ("Bis", 57.2, 18, 0.0)),
     extra=tuple((13.0 + (y - 10.0) * 59.0 / 46.0, p, r * 1.24) for y, p, r in ALTO["extra"]),
-    pearl_gather=0.47,      # 2.4-2.7 cm apart: the tenor's pearls under side-by-side fingers
+    # the pearls from the middle key's (along the body, sideways toward the bell; cm),
+    # measured on photo 16 (a Yamaha tenor from the front, `PEARLS` below)
+    pearls={"B": (3.1, 0.0), "A": (0.0, 0.0), "G": (-1.6, 0.85),
+            "F": (3.4, 0.0), "E": (0.0, 0.0), "D": (-2.8, -0.85)},
+    pearl_d=1.4,
     guard_big=True,
 )
 
 
 NECK_BACK = 42.0      # the neck's turn out of the bow's plane, toward -z (deg)
 PEARL_OFF = 26.0      # the pearls sit this far round from their cups, toward the bell
-# The pearls drawn together round each hand's middle key, so the fingers lie on them side by
-# side, touching at their middle joints (photos 21, 26, 31, 36): on the alto 2.1-2.4 cm
-# apart, much closer than the tone holes under them (4-4.5 cm); their arms run on the slant
-# to the cups. (Pass 6 of the hands: at 2.9-3.2 cm the fingers could only reach them spread
-# a finger's width apart, like a rake.)
-PEARL_GATHER = 0.53
+# PEARLS: where each pearl sits from its hand's middle one (A, E): (along the body, sideways
+# toward the bell; cm). Measured on the front photos of an alto (09, a Selmer) and a tenor
+# (16, a Yamaha), each scaled by its body tube's diameter just under the neck socket (ours:
+# alto 2.44 cm, tenor 3.0 cm), cross-checked against a 13 mm pearl (the two scales differ by
+# 7-15 %; the mean is used). Alto: B 3.0 above A (106 px at 34.8 px/cm), the G pearl 1.6
+# below A and 1.2 toward the bell (on its arm, right of the stack), F 3.0 above E, D 2.4
+# below and 0.5 toward the player. Tenor (24 px/cm): 3.1, (-1.6, 0.85), 3.4, (-2.8, -0.85).
+# The pearls themselves: 1.3-1.5 cm across on both. The hands of pass 7 reach them with
+# arched fingers (pass 6 had drawn them together, 2.1-2.4 cm, so straight fingers fitted).
+PEARLS = {"B": (2.85, 0.0), "A": (0.0, 0.0), "G": (-1.5, 1.15),
+          "F": (2.95, 0.0), "E": (0.0, 0.0), "D": (-2.3, -0.5)}
+PEARL_D = 1.3
 
 
 def r_body(I, y):
@@ -218,18 +228,20 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     rod_main = -62.0         # the angle of the main stack's rod (the neck's side, photo 16)
     mids = {k: I["stack"][1][1] for k in ("B", "A", "G")}
     mids.update({k: I["stack"][4][1] for k in ("F", "E", "D")})
-    g = I.get("pearl_gather", PEARL_GATHER)
-    pearl_y = {name: mids[name] + (y - mids[name]) * g for name, y, _, _ in I["stack"]}
+    PE = I.get("pearls", PEARLS)
+    pearl_y = {name: mids[name] + PE[name][0] for name, y, _, _ in I["stack"]}
     for name, y, phi, rc in I["stack"]:
         closed = name in pressed
         cup_c, n_out = _tone_hole(out, I, y, phi, rc, closed, hinge_phi=rod_main)
-        # the pearl on a short arm beside its cup, toward the bell's side (photo 16), drawn
-        # in toward the hand's middle key
-        pp, n_out = surface(I, pearl_y[name], phi + PEARL_OFF, lift=(1.55 + (0.0 if closed else 0.5)) * S)
+        # the pearl on a short arm beside its cup, toward the bell's side (photos 09, 16),
+        # where the photos put it from its hand's middle pearl (`PEARLS`)
+        lift = (1.55 + (0.0 if closed else 0.5)) * S
+        side_deg = np.degrees(PE[name][1] / (r_body(I, pearl_y[name]) + lift))
+        pp, n_out = surface(I, pearl_y[name], phi + PEARL_OFF + side_deg, lift=lift)
         cup_top = cup_c + geo.nrm(cup_c - np.array([0, y, 0])) * 0.45 * S
         out.append((geo.sweep([cup_top, pp - n_out * 0.1], 0.2 * S, n=8, up=n_out, squash=0.5), "brass"))
         top = pp
-        pr = 0.42 * S
+        pr = 0.5 * I.get("pearl_d", PEARL_D)           # the white pearl (its brass rim round it)
         ptop = top + n_out * 0.10
         out.append((geo.sweep([top - n_out * 0.05, ptop + n_out * 0.06], pr + 0.13 * S, n=28, cap1=True), "brass"))
         out.append((_pearl(ptop + n_out * 0.04, n_out, pr), "pearl"))
@@ -240,7 +252,7 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
         out.append((geo.sweep([cup_c + n_out * 0.25, rodp], 0.16 * S, n=8), "brass"))
     # the bis key's small pearl between B and A
     nm, yb_, phb, _ = [s for s in I["side"] if s[0] == "Bis"][0]
-    yb_ = (pearl_y["B"] + pearl_y["A"]) / 2       # between the gathered B and A pearls
+    yb_ = (pearl_y["B"] + pearl_y["A"]) / 2       # between the B and A pearls
     bp, bn = surface(I, yb_, phb, lift=0.85 * S)
     out.append((geo.sweep([bp - bn * 0.05, bp + bn * 0.16], 0.36 * S, n=18, cap1=True), "brass"))
     out.append((_pearl(bp + bn * 0.14, bn, 0.27 * S), "pearl"))

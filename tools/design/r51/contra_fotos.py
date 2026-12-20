@@ -27,8 +27,8 @@ BEFORE = {
 
 ROWS = [
     ("El alto", ["09", "05"], "alto", "alto-front",
-     "Mecanismo completo (unas 24 tapas, varillas largas, postes, guardas perforadas en los graves), perlas pequeñas "
-     "de nácar, el cono que se ensancha, la campana más corta y abierta, laca amarilla con reflejos de espejo. "
+     "Mecanismo completo (unas 24 tapas, varillas largas, postes, guardas perforadas en los graves), perlas "
+     "de nácar donde las fotos las ponen, el cono que se ensancha, la campana más corta y abierta, laca amarilla con reflejos de espejo. "
      "La campana queda a la derecha del tubo visto desde las perlas, como en las fotos."),
     ("El tenor", ["16", "17"], "tenor", "tenor-front",
      "El tudel con su joroba en S antes de la boquilla, y la guarda grande de las llaves graves sobre la campana."),

@@ -7,7 +7,9 @@ python correcciones.py <work dir> <photos dir> [hands dir]
                                                               and over this one)
   <work dir>/today-arcus-real.png                             (the app's Arcus, captured)
   <hands dir>/photos.json                  (hands.py detect over the photos: the crops)
-  <hands dir>/pass5/{match,renders}/       (the previous pass's close-ups and medium shots)
+  <hands dir>/pass6/{match,renders}/, pass6/shape.json   (the previous pass's close-ups, medium
+                                           shots and shape errors)
+  <hands dir>/shape.json, shape-overlay.png  (shape.py: the landmarks aligned, and drawn)
   <hands dir>/grip-table.json              (grip_table.py: the contacts)
   <hands dir>/look/handlook.json           (handlook.py: the hands' colour)
 Writes <work dir>/09-correcciones.jpg.
@@ -100,20 +102,26 @@ def main():
         s.d.line([(80, y - 6), (2320, y - 6)], fill=(46, 46, 52), width=1)
     y += 30
 
-    # 2 — the hands: contact first (pass 6)
-    s.head("2 · «Las manos siguen viéndose muy raras»: cada dedo en su sitio", y=y)
+    # 2 — the hands (pass 7: arched, wrapped, real spacing, the skin)
+    s.head("2 · «Las manos siguen raras»: dedos arqueados, mano que rodea, piel", y=y)
     y += 64
-    y = s.text(80, y, "Esta vez se manda por contacto, no por ángulos: cada yema que tapa una llave apoya el centro de su yema "
-               "en su perla (medido en 3-D sobre la malla, la carne de la última falange, no el hueso); el dedo sin llave descansa "
-               "2 mm sobre su perla, y el meñique, que no tiene llave en estas digitaciones, se curva como el anular y descansa "
-               "sobre el cuerpo donde cae (antes flotaban 8 mm en el aire). Los dedos se doblan como uno real sobre una llave: la "
-               "última articulación 0,6 de la del medio y nunca más de 25°, así se tienden casi planos sobre el tubo (fotos 26 "
-               "y 21). Los vecinos van juntos: los nudillos en línea con las perlas y las articulaciones del medio a pocos "
-               "milímetros. Si no se alcanza, se mueve la mano (más cerca, rodeando el tubo), no los dedos. Para que unos dedos "
-               "juntos lleguen a las tres perlas, las perlas se acercaron: 2,1–2,4 cm en el alto y 2,5–2,7 en el tenor (antes "
-               "2,9–3,7: solo se alcanzaban con los dedos abiertos como un rastrillo). El pulgar izquierdo, doblado en su apoyo "
-               "detrás, queda tras la mano (antes subía estirado por encima de ella); el derecho, bajo el gancho.", size=23, width=2240, fill=INK) + 24
+    y = s.text(80, y, "La pasada anterior dejó los dedos rectos y planos: la última articulación iba atada a 0,6 de la del "
+               "medio y la del medio no pasaba de 42°. En las fotos 26 y 36 cada dedo se dobla mucho en la articulación del "
+               "medio y menos en la última, la yema baja a la llave desde arriba y la mano queda abombada, con aire entre la "
+               "palma y el tubo. Ahora se quita el tope y la regla de 0,6: se pide la del medio entre 55° y 95° (la última, "
+               "la mitad) y el nudillo doblado 30–75°, los rangos de las fotos, y cada dedo en llave en ángulo recto con el "
+               "tubo; la mano se busca alrededor del tubo hasta su parte de atrás, y los dedos van juntos sin atravesarse. "
+               "Con las perlas a su distancia real no siempre se llega: la tabla de abajo dice cuánto se dobla cada dedo. Las yemas "
+               "ya no se aplastan: la punta queda redonda y toca la perla. Las perlas vuelven a su sitio real, medido en las "
+               "fotos 09 (un alto Selmer de frente) y 16 (un tenor Yamaha), con el diámetro del tubo bajo el tudel como regla: "
+               "en el alto Si–La 2,85 cm, Sol 1,5 más abajo y 1,15 hacia la campana, Fa–Mi 2,95, Re 2,3 más abajo; en el "
+               "tenor 3,1 · (1,6; 0,85) · 3,4 · 2,8; perlas de 1,3–1,4 cm. La piel: sombra en cada hendidura (entre los "
+               "dedos, donde tocan la palma o el saxo), pliegues sobre los nudillos del medio, nudillos, yemas y el borde de "
+               "las uñas más rojos, y cada dedo más fino en sus articulaciones y lleno entre ellas.",
+               size=23, width=2240, fill=INK) + 24
     det = json.load(open(os.path.join(hands_dir, "photos.json"), encoding="utf-8"))
+    shp = json.load(open(os.path.join(hands_dir, "shape.json"), encoding="utf-8"))
+    shp0 = json.load(open(os.path.join(hands_dir, "pass6", "shape.json"), encoding="utf-8"))
 
     def box_of(pts, W, H, k=0.35):
         import numpy as np
@@ -124,10 +132,9 @@ def main():
         cx, cy, h = (x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) / 2 + m
         return (int(max(0, cx - h)), int(max(0, cy - h)), int(min(W, cx + h)), int(min(H, cy + h)))
     th = 340
-    s.d.text((80, y), "De cerca, a la misma escala y desde el mismo ángulo que la foto: las cuatro manos",
-             font=F(26, "sans-b"), fill=INK)
+    s.d.text((80, y), "De cerca, desde la cámara de cada foto: las cuatro manos (y la 21)", font=F(26, "sans-b"), fill=INK)
     y += 46
-    prev = os.path.join(hands_dir, "pass5", "match")
+    prev = os.path.join(hands_dir, "pass6", "match")
     pairs = [("26", "h26", "Ella · izquierda"), ("21", "h21", "Ella · izquierda"),
              ("32", "h32", "Ella · derecha"), ("25", "h25", "Él · izquierda"), ("36", "h36", "Él · derecha")]
     for row in (pairs[:2], pairs[2:4], pairs[4:]):
@@ -136,29 +143,43 @@ def main():
             hd = [h for h in det[ph]["hands"] if h["side"] == ("lower" if "derecha" in side else "upper")][0]
             im = Image.open(os.path.join(photos, ph + ".jpg")).convert("RGB")
             tiles = [(im.crop(box_of(hd["px"], *im.size)), f"Foto {ph}", DIM)]
-            for d, lab, col in ((prev, "Pasada anterior", DIM), (mn, "Ahora · " + side, GOLD)):
-                if not os.path.exists(os.path.join(d, hs + ".png")):
-                    tiles.append((None, "(no había)", DIM))
-                    continue
+            for d, lab, col in ((prev, "Pasada 6", DIM), (mn, "Ahora · " + side, GOLD)):
                 r = Image.open(os.path.join(d, hs + ".png")).convert("RGB")
                 lm = json.load(open(os.path.join(d, hs + ".json")))["landmarks"]
                 tiles.append((r.crop(box_of(lm, *r.size)), lab, col))
             for t, lab, col in tiles:
-                if t is not None:
-                    s.pic(t.resize((th, th), Image.LANCZOS), x, y, w=th, h=th)
-                else:
-                    s.d.rectangle([x, y, x + th, y + th], outline=(46, 46, 52), width=2)
+                s.pic(t.resize((th, th), Image.LANCZOS), x, y, w=th, h=th)
                 s.d.text((x, y + th + 8), lab, font=F(21, "sans-b"), fill=col)
                 x += th + 10
             used.append(ph)
             x += 50
         y += th + 52
+    # the shape: both sets of landmarks, aligned (`shape.py`)
+    s.d.text((80, y), "La forma, como la ve el ojo: los 21 puntos de la mano en la foto (blanco) y en la nuestra (oro), "
+             "alineados", font=F(26, "sans-b"), fill=INK)
+    y += 40
+    y = s.text(80, y, "El detector de manos lee la foto y nuestra imagen desde la misma cámara; se alinean por giro, escala y "
+               "desplazamiento, y se mide el error medio de los puntos en partes de la palma (muñeca a nudillo del medio).",
+               size=20, width=2240, fill=DIM) + 10
+    ov = Image.open(os.path.join(hands_dir, "shape-overlay.png")).convert("RGB")
+    k = 2240 / ov.width
+    ow = ov.resize((2240, int(ov.height * k)), Image.LANCZOS)
+    s.pic(ow, 80, y, w=ow.width, h=ow.height)
+    y += ow.height + 8
+    tw = ow.width // len(shp)
+    for i, (nm, r) in enumerate(shp.items()):
+        r0 = shp0.get(nm, {})
+        txt = f"Foto {r['photo']} · error {100 * r['detector']:.0f} %" if "detector" in r else f"Foto {r['photo']}"
+        if "detector" in r0:
+            txt += f" (pasada 6: {100 * r0['detector']:.0f} %)"
+        s.d.text((80 + i * tw, y), txt, font=F(19, "sans-b"), fill=GOLD)
+    y += 46
     # at the medium shot's own size: the photos' hands brought to it, ours, Arcus's
     s.d.text((80, y), "Al tamaño del plano medio (lo que se ve en la vista), ampliado ×2 sin suavizar", font=F(26, "sans-b"), fill=INK)
     y += 46
     x = 80
     ours = []
-    for d, lab, col in ((os.path.join(hands_dir, "pass5", "renders"), "anterior", DIM),
+    for d, lab, col in ((os.path.join(hands_dir, "pass6", "renders"), "pasada 6", DIM),
                         (os.path.join(work, "renders"), "ahora", GOLD)):
         for nm, who in (("view-alto", "Ella"), ("hero-tenor", "Él")):
             r = Image.open(os.path.join(d, nm + ".png")).convert("RGB")
@@ -193,38 +214,46 @@ def main():
     for i, t in enumerate(("Mano", "Índice", "Medio", "Anular", "Meñique (libre)", "Vecinos · pulgar")):
         s.d.text((cols[i], y), t, font=F(20, "sans-b"), fill=INK)
     y += 30
-    s.d.text((cols[1], y), "yema a perla · última/media · última", font=F(17), fill=DIM)
+    s.d.text((cols[1], y), "yema a perla · articulación del medio · última", font=F(17), fill=DIM)
     s.d.text((cols[5], y), "huecos entre dedos · pulgar a su apoyo", font=F(17), fill=DIM)
     y += 30
-    worst = dict(pad=0.0, ratio=(9.0, 0.0), dip=0.0, gap=-9.0, thumb=0.0)
+    worst = dict(pad=0.0, gap=-9.0, over=0.0, thumb=0.0, pip=(999.0, 0.0))
     for key, lab in (("woman|alto|D4|0", "Ella · izquierda"), ("woman|alto|D4|1", "Ella · derecha"),
                      ("man|tenor|D4|0", "Él · izquierda"), ("man|tenor|D4|1", "Él · derecha"),
                      ("woman|alto|G4|1", "Ella · derecha, sin llaves (G4)")):
         r = gt[key]
         s.d.text((cols[0], y), lab, font=F(19, "sans-b"), fill=INK)
         for i, fr in enumerate(r["fingers"]):
-            txt = (f"{fr['pad_to_pearl'] * 10:.1f} mm · {fr['ratio']:.2f} · {fr['dip']:.0f}°"
+            txt = (f"{fr['pad_to_pearl'] * 10:.1f} mm · {fr['pip']:.0f}° · {fr['dip']:.0f}°"
                    + ("" if fr["down"] or i == 3 else " (sobre)"))
             s.d.text((cols[1 + i], y), txt, font=F(19), fill=GOLD if fr["down"] else DIM)
-            worst["pad"] = max(worst["pad"], fr["pad_to_pearl"] if fr["down"] else 0.0)
-            worst["dip"] = max(worst["dip"], fr["dip"] if fr["down"] else 0.0)
+            if fr["down"]:
+                worst["pad"] = max(worst["pad"], fr["pad_to_pearl"])
+                worst["pip"] = (min(worst["pip"][0], fr["pip"]), max(worst["pip"][1], fr["pip"]))
         g = r["gaps"]
         s.d.text((cols[5], y), f"{g[0] * 10:.1f} / {g[1] * 10:.1f} / {g[2] * 10:.1f} mm · {r['thumb_miss'] * 10:.0f} mm",
                  font=F(19), fill=INK)
-        worst["gap"] = max(worst["gap"], g[0], g[1])
+        if "G4" not in key:
+            worst["gap"] = max(worst["gap"], g[0], g[1])
+            worst["over"] = min(worst["over"], g[0], g[1], g[2])
         worst["thumb"] = max(worst["thumb"], r["thumb_miss"])
         y += 30
-    y = s.text(80, y + 10, f"Lo peor de las cuatro manos: una yema a {worst['pad'] * 10:.1f} mm del centro de su perla; "
-               f"la última articulación sobre una perla, {worst['dip']:.0f}°; el mayor hueco entre dos dedos que tocan "
-               f"llave, {worst['gap'] * 10:.1f} mm (entre anular y meñique, que busca su propio sitio, más); el pulgar, a "
-               f"{worst['thumb'] * 10:.0f} mm de su apoyo o del gancho. Sin llave, la yema queda a 2 mm de su perla.",
-               size=20, width=2240, fill=DIM) + 16
+    y = s.text(80, y + 10, f"Lo peor de las cuatro manos: una yema a {worst['pad'] * 10:.1f} mm del centro de su perla; la "
+               f"articulación del medio de los dedos en llave, {worst['pip'][0]:.0f}–{worst['pip'][1]:.0f}°; el mayor hueco "
+               f"entre dos dedos que tocan llave, {worst['gap'] * 10:.1f} mm; el mayor solape (un hueco negativo: dedos que "
+               f"se tocan apretados), {-worst['over'] * 10:.1f} mm; el pulgar, a {worst['thumb'] * 10:.0f} mm de su apoyo o "
+               "del gancho. Sin llave, la yema queda a 2 mm de su perla.", size=20, width=2240, fill=DIM) + 16
     look = json.load(open(os.path.join(hands_dir, "look", "handlook.json"), encoding="utf-8"))
     w_, m_ = look["woman"], look["man"]
     y = s.text(80, y, "Color de la mano contra la cara, en el plano medio (CIEDE2000; ≤ 3 = no se distingue a esa "
                f"distancia): Ella {w_['de_hand_face']:.1f}, Él {m_['de_hand_face']:.1f}. Uña contra la mano: Ella "
                f"{w_['de_nail_hand']:.1f}, Él {m_['de_nail_hand']:.1f}. "
                f"El borde de la mano sobre su interior (un halo pasaría de 1,1): {w_['rim_hand']:.2f} y {m_['rim_hand']:.2f}.",
+               size=20, width=2240, fill=DIM) + 16
+    y = s.text(80, y, "Cómo se lleva a la app: la sombra de las hendiduras se calcula una vez por postura (al cambiar la "
+               "digitación; en reposo la escena no se redibuja) y va en el color de cada vértice, como ya lleva la piel de "
+               "las figuras; los pliegues y el rojo de nudillos, yemas y uñas también son color por vértice; la forma de "
+               "cada dedo (fino en la articulación, lleno entre ellas) va en la malla de la figura, antes de posarla.",
                size=20, width=2240, fill=DIM) + 30
 
     # 3 — the players beside Arcus's

@@ -13,6 +13,7 @@ import numpy as np
 import figure as F
 import geo
 import hand_rig as hr
+import cavity
 import grip as GR
 import mats
 import sax
@@ -39,8 +40,6 @@ FINGERING = {
 # mouthpiece rising about 25 degrees into the lips. Photos 25, 29, 36: the tenor across the
 # body from the right hip, about 30 degrees, the neck reaching the lips from the left. The
 # head bows a little to meet it.)
-# The pads pressed flat: a pressing finger's flesh held this far over its pearl's face.
-PAD_FLAT = 0.02
 
 
 HOLD = {
@@ -56,7 +55,7 @@ HOLD = {
 # The hand placements found, by (who, instrument, the hand's keys down, hand, GRIP_VER): they do not
 # depend on where the body holds the horn (the search is in its frame). Kept in memory and,
 # when R51_PLACE_CACHE names a file, on disk (the search takes about a minute a hand).
-GRIP_VER = ("6o", "6j")     # per hand: left, right
+GRIP_VER = ("7d", "7d")     # per hand: left, right
 THUMB_BENT = 0.9           # the left thumb's base to tip at most this share of its length
 ROLLS = tuple(float(x) for x in os.environ.get("R51_ROLLS", "-60,-30,0,30,60").split(","))
 _PLACE_CACHE = {}
@@ -218,6 +217,8 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             fingers, thumb = F.hand_on(fig, s, wrist, up, palm, tips, poles, thumb_tip, thumb_pole)
             return wrist, fingers, thumb
 
+        tube_axis = geo.nrm(Wd(np.array([0.0, 1.0, 0.0])))
+
         def rest_on(p):
             """The horn's body surface nearest `p` and its way out (world)."""
             q = R.T @ (p - t)
@@ -235,7 +236,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         # moves, not the finger (`grip.cost`).
         def fit(c):
             wrist, fingers, thumb = place(*c)
-            e = GR.cost(fig, s, wrist, fingers, targets, clear, rest_on)
+            e = GR.cost(fig, s, wrist, fingers, targets, clear, rest_on, axis=tube_axis)
             _, chs = F.finger_chain(fig, s, wrist, fingers, thumb)
             e += 400.0 * F.THUMB_MISS[s] ** 2             # the thumb on its rest or hook
             if s == 0:
@@ -248,11 +249,13 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
             return e
         ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER[s]))
         cached = _place_cache().get(ck)
+        if cached is None and os.environ.get("R51_PLACE_CACHE") and os.path.exists(os.environ["R51_PLACE_CACHE"]):
+            cached = json.load(open(os.environ["R51_PLACE_CACHE"])).get(ck)   # another run's
         cands = [] if cached is None else [tuple(cached)]
         for rise in ((-1.0, -0.4, 0.2, 0.6) if not cands else ()):
             for dy in (-2.0, 0.0, 2.0):
-                for kphi in np.arange(10.0, 136.0, 25.0):
-                    for koff in (2.0, 3.5, 5.0):
+                for kphi in np.arange(10.0, 186.0, 25.0):       # to the tube's back (a wrap)
+                    for koff in (2.0, 3.5, 5.0, 6.5):
                         for roll in ROLLS:
                             for wrap in (-0.4, 0.0, 0.3):
                                 c = (kphi, koff, dy, rise, roll, wrap)
@@ -296,7 +299,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         F.CHAIN_OVER.pop(s, None)
         grips[s] = (chains, laid[6], laid)
         terms = {}
-        GR.cost(fig, s, wrist, fingers, targets, clear, rest_on, terms)
+        GR.cost(fig, s, wrist, fingers, targets, clear, rest_on, terms, axis=tube_axis)
         _, chs = F.finger_chain(fig, s, wrist, fingers, thumb)
         terms["thumb_reach"] = float(np.linalg.norm(chs[0][0] - thumb_tip))
         terms["thumb_len"] = float(sum(np.linalg.norm(chs[0][k + 1] - chs[0][k]) for k in range(3)))
@@ -304,22 +307,19 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
 
     G, Hh = pose.fk()
     P = F.skin(fig, G, Hh)
-    # the pads pressed flat on their pearls: a pressing finger's last phalanx, where it
-    # would sink into the pearl, held on its face (the flesh gives, as a pad does)
+    # (pass 7: the pads are no longer pressed flat on their pearls; the tip stays round and
+    # meets its pearl's face, the pearl hiding what little sinks in)
     domv = fig["ids"][np.arange(len(P)), fig["ws"].argmax(1)]
-    for s in (0, 1):
-        o = F.side(s)
-        for i, (T, n, down, c) in enumerate(grips[s][1]):
-            if not down:
-                continue
-            vi = np.where(domv == o + 6 + (i + 1) * 3 + 2)[0]
-            q = P[vi] - c
-            h = q @ n
-            lat = np.linalg.norm(q - np.outer(h, n), axis=1)
-            lift = PAD_FLAT * S
-            m = (h < lift) & (lat < 1.1 * S)
-            P[vi[m]] += np.outer(lift - h[m], n) * np.clip(1.4 - lat[m] / (1.1 * S), 0, 1)[:, None]
     contact = {s: GR.report(fig, s, P, grips[s][0], grips[s][1], S, grips[s][2]) for s in (0, 1)}
+    # the crevices: each hand vertex shaded by what closes over it (its own fingers, the
+    # palm, the horn under it; `cavity.py`), into its vertex colour
+    sax_parts = [(q["pos"], q["tris"]) for q in scene.parts[n0:]]
+    Nv = cavity.normals(P, fig["tris"])
+    ao = np.ones(len(P))
+    for s in (0, 1):
+        hv = np.where(fig["hand_v"] & np.isin(domv, F._hand_bones(s)))[0]
+        ao[hv] = cavity.vertex_ao(P[hv], Nv[hv], [(P, fig["tris"])] + sax_parts)
+    fig["ao"] = ao
     off = np.asarray(offset, float)
     scene.mat("strap", Mat("cloth", albedo=lin((16, 16, 18)), rough=0.8, f0=0.03, sheen=0.3,
                            sheen_col=lin((70, 70, 76))))

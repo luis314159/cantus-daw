@@ -178,7 +178,7 @@ def main():
     # ---------------------------------------------------------------- 02 the saxophone
     s = Sheet("2 · El saxofón: alto y tenor, en el motor de escenas",
               "Modelo 3-D en cm, revisado contra fotos reales: el cono que se ensancha, unas 24 tapas con sus brazos, varillas largas y postes,\n"
-              "perlas pequeñas de nácar, guardas perforadas en los graves, la campana corta y abierta. Laca amarilla con reflejos de espejo.")
+              "perlas de nácar (1,3 cm, a la distancia de las fotos), guardas perforadas en los graves, la campana corta y abierta. Laca amarilla con reflejos de espejo.")
     y0 = s.y
     a = s.pic(R("alto-front"), 80, y0, w=720, label="Alto (Mi♭)", sub="66 cm sin la boquilla · campana Ø 12 cm · visto como en las fotos de catálogo")
     b = s.pic(R("tenor-front"), 840, y0, w=720, label="Tenor (Si♭)", sub="86 cm · campana Ø 14,5 cm · el tudel con su joroba en S")

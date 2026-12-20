@@ -4,12 +4,11 @@
 Every finger has a place to be: a finger on a key has its pad's middle on its pearl; a finger
 with no key rests its pad just over its pearl (or the little finger over its table); the
 thumbs sit on their rest and under their hook. The fingers bend as a real one does on a
-key: the last joint about 0.6 of the middle one and never past 25 degrees, so the finger lies
-across the tube in a soft curve with its end nearly straight (photos 26 and 21). The
-neighbours touch at their middle joints. When those contacts cannot be met with natural
-angles it is the hand that moves (round and onto the tube), never the fingers that bend
-further: `cost` scores a placement of the hand, `solve_finger` lays one finger on its
-contact for a given hand.
+key (pass 7): arched, hard at the middle joint and less at the last, the tip coming down
+onto its pearl from above (`PIP_BAND`, photos 26 and 36). The neighbours touch at their
+middle joints. When those contacts cannot be met with natural angles it is the hand that
+moves (round and onto the tube), never the fingers that bend further: `cost` scores a
+placement of the hand, `solve_finger` lays one finger on its contact for a given hand.
 
 The finger's bones run near its back (the rig's), so the pad is measured on the flesh: each
 finger's last phalanx, at `PAD_AT` of its length, `depth` toward the palm side
@@ -21,12 +20,18 @@ import figure as F
 import geo
 import hand_rig as hr
 
-C_DIP = 0.6            # the last joint's bend over the middle joint's (the photos: 0.5-0.7)
-DIP_MAX = 25.0         # the last joint on a pearl, at most (deg)
-PIP_MAX = DIP_MAX / C_DIP
+# Pass 7 (the coordinator, 2026-12-19: «real fingers arch»): in photos 26 and 36 each finger
+# bends hard at its middle joint and less at its last, the tip coming down onto its key from
+# above, the hand domed over the tube. The bends are the photos' (`hands.py table` over
+# photos 21, 26, 31, 22, 25, 20 and 36, 29, 07, 32, 34, 35): the middle joint 27-137 deg
+# (medians 35-57; read off by eye on 26 and 36, 60-90), the last 5-64 (medians 18-43).
+C_DIP = 0.5            # the last joint's bend for the middle one's, as the solver couples them
+PIP_MAX = 100.0        # the middle joint at most (deg); the last then 50
+PIP_BAND = (55.0, 95.0)  # the middle joint of a finger on its key, as the photos hold it
+MCP_BAND = (30.0, 75.0)  # the knuckle of a finger on its key
 PAD_AT = 0.55          # the pad's middle along the last phalanx
 HOVER_PAD = 0.2        # cm: a finger with no key, its pad this far over its pearl
-PRESS = 0.03           # cm: a pressing pad's middle this far into the pearl's face (it flattens)
+PRESS = 0.0            # cm: a pressing pad's middle on the pearl's face (the tip stays round)
 GAP_MAX = 0.3          # cm: neighbours at their middle joints, at most this far apart
 LITTLE_GAP_MAX = 0.8   # cm: the little finger, reaching for its own table, may part a little
 FACE_MAX = 35.0        # deg: the pad faces its pearl within this
@@ -216,25 +221,37 @@ def lay(fig, s, wrist, fingers, targets, rest_on=None):
     return chains, angs, miss, vols, pads, gaps, tg
 
 
-def cost(fig, s, wrist, fingers, targets, clear, rest_on, terms=None):
+SLOPE_MAX = 15.0       # deg: a finger on its key runs round the tube, square to its length
+
+
+def cost(fig, s, wrist, fingers, targets, clear, rest_on, terms=None, axis=None):
     """A hand placement's badness: the pads off their marks, bends outside a real finger's
     on a key, the pads not facing their pearls, neighbours apart (a rake) or through each
     other, a joint or the wrist inside the horn and its keys (`clear(p, m)`: how far `p` is
     nearer the body's surface than `m` cm, in the horn's scale)."""
     chains, angs, miss, vols, pads, gaps, targets = lay(fig, s, wrist, fingers, targets, rest_on)
-    t = dict(miss=0.0, mcp=0.0, pip=0.0, abd=0.0, face=0.0, inside=0.0, gap=0.0, line=0.0)
+    t = dict(miss=0.0, mcp=0.0, pip=0.0, abd=0.0, face=0.0, inside=0.0, gap=0.0, line=0.0, slope=0.0)
     for i, (t1, t2, t3, a) in enumerate(angs):
         t["miss"] += 400.0 * miss[i] ** 2
-        t["mcp"] += 0.02 * (max(0.0, 12.0 - t1) ** 2 + max(0.0, t1 - 75.0) ** 2)
-        t["pip"] += 0.05 * (max(0.0, 15.0 - t2) ** 2 + max(0.0, t2 - PIP_MAX) ** 2)
-        t["abd"] += 0.01 * max(0.0, abs(a) - 12.0) ** 2
+        # the knuckle bent too (photos: 34-105 deg, medians 41-55): the hand domed over
+        # the tube, not the fingers sticking out straight from it
+        t["mcp"] += 0.03 * (max(0.0, MCP_BAND[0] - t1) ** 2 + max(0.0, t1 - MCP_BAND[1]) ** 2)
+        t["pip"] += 0.05 * (max(0.0, PIP_BAND[0] - t2) ** 2 + max(0.0, t2 - PIP_BAND[1]) ** 2)
+        t["abd"] += 0.03 * max(0.0, abs(a) - 15.0) ** 2
         face = np.degrees(np.arccos(np.clip(-(vols[i] @ targets[i][1]), -1, 1)))
         t["face"] += 0.01 * max(0.0, face - FACE_MAX) ** 2
+        if axis is not None and targets[i][2]:
+            # photos 26, 21, 36: each finger on a key square to the tube, its knuckle level with
+            # its pearl (the hand's knuckles along the tube, not below the pearls)
+            d = geo.nrm(pads[i] - chains[i][0])
+            sl = np.degrees(np.arcsin(np.clip(abs(d @ axis), 0, 1)))
+            t["slope"] += 0.05 * max(0.0, sl - SLOPE_MAX) ** 2
         for j, p in enumerate(chains[i][:3]):
             t["inside"] += 50.0 * clear(p, 1.5 if j == 0 else 1.3) ** 2
     for i, g in enumerate(gaps):
         top = GAP_MAX if i < 2 else LITTLE_GAP_MAX
-        t["gap"] += 400.0 * (max(0.0, g - top) ** 2 + max(0.0, -0.15 - g) ** 2)
+        # side by side: touching, never through each other
+        t["gap"] += 400.0 * (max(0.0, g - top) ** 2 + max(0.0, -0.03 - g) ** 2)
     t["inside"] += 50.0 * clear(wrist, 2.5) ** 2
     # the knuckles in a line along the pearls (the fingers side by side, not fanned out)
     kl, pl = chains[0][0] - chains[2][0], targets[0][0] - targets[2][0]
