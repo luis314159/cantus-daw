@@ -1,0 +1,83 @@
+"""Round 5's trombone clips (`docs/winds/w2-brass.md`): per note the real take (Iowa, anechoic,
+cut at its tone), the new model and v7, each matched to -23 LUFS exactly as the listening page's
+generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length from the take), in
+`<out>/<folder>/` with a short Spanish note. Nothing is written into the listening page itself.
+
+    python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v12 [trombone:v7]
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import w2common as C  # noqa: E402
+import deep_w2  # noqa: E402
+import listen_w2 as LW  # noqa: E402
+from soundlab import audio, octave  # noqa: E402
+
+SR = C.SR
+# (folder, midi, dyn, what to listen for)
+CLIPS = [
+    ("30-trombon-Sib2-mf", 46, "mf",
+     "La misma nota que la carpeta 21. El nuevo trombón tiene el tubo de un trombón medido (un Conn 88H, "
+     "de la tesis de Braden), y el «metal» se forma a lo largo de ese tubo con sus pérdidas."),
+    ("31-trombon-Sol3-ff", 55, "ff",
+     "Fuerte: el brillo metálico. En el anterior (v7) el tubo era aproximado y el brillo no perdía nada en el camino."),
+    ("32-trombon-Fa4-pp", 65, "pp",
+     "Suave y agudo."),
+    ("33-trombon-Fa2-mf", 41, "mf",
+     "La nota que el oyente artificial marcaba como «con aire» (AIRE entre los armónicos, 2-8 kHz). "
+     "Escucha el siseo agudo entre los armónicos del anterior: en el nuevo debería haberse ido."),
+    ("34-trombon-Do4-mf", 60, "mf",
+     "La otra nota con «aire» en el anterior (4-8 kHz)."),
+]
+
+
+def build(out, new_m, prev_m="trombone:v7"):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    made = []
+    for folder, midi, dyn, focus in CLIPS:
+        e = LW.find_ref("trombone", midi, dyn, "iowa-trombone")
+        x = C.read(e)
+        t_on, t_end = LW.tone_window(x, C.midi_hz(midi) * 2 ** (e["cents"] / 1200))
+        x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
+        held = max(1.0, t_end - t_on - 0.15)
+        d = out / folder
+        d.mkdir(exist_ok=True)
+        clips = {"real": x, "modelo": deep_w2.renderer(new_m)(midi, dyn, held)[0],
+                 "modelo-anterior": deep_w2.renderer(prev_m)(midi, dyn, held)[0]}
+        info = {"folder": folder, "note": midi, "dyn": e["dyn"], "reference": e["path"], "seg": e.get("seg"),
+                "credit": e["credit"], "licence": e["licence"], "held_s": round(held, 2), "model": new_m,
+                "previous": prev_m, "clips": {}}
+        for name, y in clips.items():
+            if name != "real":
+                ok, f0, _ = octave.sounds_throughout(np.asarray(y, float), SR, C.midi_hz(midi), held)
+                info.setdefault("octave", {})[name] = {"sounds": bool(ok), "shs_f0": round(float(f0), 2)}
+            z, L, note = LW.match(y)
+            audio.write(d / f"{name}.wav", z[:, None], SR)
+            info["clips"][name] = {"file": f"{name}.wav", "lufs": L, "note": note, "s": round(len(z) / SR, 2)}
+        vn, vp = new_m.split(":")[1], prev_m.split(":")[1]
+        txt = [f"# Trombón · {LW.note_es(midi)} · {LW.DYN_ES[e['dyn']]}", "",
+               f"- `real.wav`: la toma real (Universidad de Iowa, cámara anecoica, cortada en su tono; {e['credit']}).",
+               f"- `modelo.wav`: el modelo nuevo ({vn}).",
+               f"- `modelo-anterior.wav`: el modelo anterior ({vp}).",
+               "- Los tres a -23 LUFS, como en la página de escucha; la nota dura lo que la real.", "",
+               focus, ""]
+        bad = [k for k, v in info["octave"].items() if not v["sounds"]]
+        if bad:
+            txt.append("Ojo: la medición dice que " + " y ".join(bad) + " no suena bien su nota aquí.")
+        (d / "NOTA.md").write_text("\n".join(txt) + "\n", encoding="utf-8")
+        made.append(info)
+        print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()}, info["octave"], flush=True)
+    (out / "clips.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(2)
+    build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7")

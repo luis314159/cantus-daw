@@ -105,7 +105,7 @@ def cell(midi, dyn, version, variants, log=print):
         d, m = readings(y, midi)
         tag = f"{version} " + " ".join(f"{k}={v}" for k, v in over.items())
         log(line(tag[:28], d) + f"  ok={info['ok']} lipc={info['lip_cents'] if info['lip_cents'] is None else round(info['lip_cents'], 1)}"
-            f" shock={info.get('shock_share', 0):.3f} closed={info['closed']:.2f}")
+            f" shock={info.get('shock_share', 0):.3f} closed={info['closed']:.2f} sweep={info.get('sweep_share', 0):.2f}")
         res.append((over, d, info, y))
     return res
 

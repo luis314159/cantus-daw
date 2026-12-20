@@ -426,7 +426,11 @@ def attack(midi, **over):
 
 # ---- round 4 (`docs/winds/w2.md` §12.3): from the sketch to a first model
 
-def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None):
+LAST = {}
+
+
+def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
+              sweep=0.0, w_note=1.0):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -435,9 +439,13 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
     sign(.), solved with the bore's instantaneous part as `modal_sax.loop` does. Two modes, one
     below the note and one above, are what artificial and real lips show (Newton, Campbell &
     Gilbert 2008; Cullen, Gilbert & Campbell 2000) and what the sketch's one outward mode
-    lacked (it played 40-100 cents sharp). Returns (p, u, h)."""
+    lacked (it played 40-100 cents sharp). Round 5: `sweep` adds the air the outward mode
+    displaces as the lips move into the cup, sweep dx/d(w_note t) (Boutin, Fletcher, Smith &
+    Wolfe, SMAC 2013: at B-flat 2 the lips move downstream before they part, a flow of the
+    order of the whole acoustic flow). Returns (p, u, h)."""
     gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
     zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
+    acc = [0.0, 0.0]
     noise = np.zeros(n) if noise is None else noise
     tongue = np.ones(n) if tongue is None else tongue
     b0, b2, a1, a2 = S.biquads(w, Q, C, sr)
@@ -464,11 +472,14 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             c2 = [1.0 / (ql * 2 * wl * lip_detune[i] * T) for wl, ql, kl, sg in lips]
         g = gamma[i]
         h = x0
+        us = 0.0
         for j in range(m):
             x = (ks[j] * (g - pp) - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - c2[j])) / (c1[j] + c2[j])
+            if sweep and j == 0:        # the outward mode's motion into the cup displaces air
+                us = sweep * (x - xa[j]) * sr / w_note
             xb[j], xa[j] = xa[j], x
             h += x
-        W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2))
+        W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2)) + V * us
         A = zeta[i] * (h if h > 0.0 else 0.0) * tongue[i] * (1.0 + noise[i])
         if A <= 0.0:
             u = 0.0
@@ -479,12 +490,17 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
                 u = 0.5 * (-A2 * V + math.sqrt(A2 * A2 * V * V + 4.0 * A2 * dg))
             else:
                 u = 0.5 * (A2 * V - math.sqrt(A2 * A2 * V * V - 4.0 * A2 * dg))
+        if sweep and i > n // 3:
+            acc[0] += us * us
+            acc[1] += u * u
+        u += us
         pn = b0 * u + b2 * u2 - a1 * p1 - a2 * p2
         p = float(pn.sum()) + d * u
         p2, p1 = p1, pn
         u2 = u
         pp = p
         P[i], U[i], H[i] = p, u, h
+    LAST["sweep_share"] = math.sqrt(acc[0] / acc[1]) if acc[1] > 0 else 0.0
     return P, U, H
 
 
@@ -586,8 +602,21 @@ TB_VERSIONS = {
     # dB (Iowa 0.07-0.15, TinySOL 0.08-0.18), the pitch's 8-20 Hz flutter and jitter unchanged;
     # halving the breath's wander instead left it at 0.16-0.22
     "v7": dict(fluct_lp=3.0),
+    # ---- round 5 (`docs/winds/w2-brass.md`): the player sized on TinySOL only, judged on Iowa
+    # v8, a measured trombone: Braden's Conn 88H (thesis table 5.1) for v1's orders of magnitude,
+    # the cup 4.3 cm3 (a 25.4 mm hemispherical cup; with it the bore's peak 5 / peak 2 is 2.616,
+    # Braden's computed 88H 2.612; 9 cm3 gives 2.562), its modes fitted by NNLS (the clipped
+    # solve put the 88H's line 10-35 dB high over 300 Hz). Probed at F2 mf against TinySOL: the
+    # centroid 1128 -> 542 Hz (TinySOL 609), the floor at 2-4 kHz -23.5 -> -34.7 dB (-44.1);
+    # but G3 ff and B-flat 4 ff read 3.4-3.9 kHz (TinySOL 1.0)
+    "v8": dict(geo="88h"),
+    # v9, the steepening along the real bore: split-step over 12 steps from the leadpipe to the
+    # bell's throat, the wall's loss on each step, the amplitude following the radius (p r
+    # constant), the added wave radiated at the bell throat's amplitude. Probed: B-flat 4 ff
+    # centroid 3877 -> 1157 Hz (TinySOL 1036; lossless 1759), G3 mf 1124 -> 530 (492)
+    "v9": dict(steep_split=12),
 }
-TB_LATEST = "v7"
+TB_LATEST = "v9"
 
 
 def tb_params(version):
@@ -654,12 +683,18 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     if p.get("wander_on") == "lip" and detune is not None:   # v5: the player's pitch wander
         # moves the lip's tension, not the bore (the slide holds still within a note)
         lip_det, detune = detune ** p.get("lip_gain", 1.0), None
-    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, p["x0"], noise, tongue, detune, lip_det)
+    x0 = p["x0"]
+    if p.get("x0_rel"):     # round 5: the lips pressed shut at rest, the harder the louder (the
+        # mouthpiece force rises with intensity and pitch); x0_rel is the share of the static
+        # opening k_net gamma the press takes away
+        x0 = x0 - p["x0_rel"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
+    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, x0, noise, tongue, detune, lip_det,
+                         p.get("sweep", 0.0), 2 * np.pi * v.f)
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
     a, b = int((S.PRE + 0.4) * sr2), int((S.PRE + dur) * sr2)
-    info = {"closed": float(np.mean(Hh[a:b] <= 0.0)), "p_peak": float(np.max(np.abs(P[a:b]))) if b > a else 0.0}
+    info = {"sweep_share": LAST.get("sweep_share", 0.0), "closed": float(np.mean(Hh[a:b] <= 0.0)), "p_peak": float(np.max(np.abs(P[a:b]))) if b > a else 0.0}
     if p["p_ref"]:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p["p_ref"]
         L = v.bore.L_steep
@@ -671,7 +706,7 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
         y_add = signal.fftconvolve(d_, v.ir_p)[:len(d_)]
         if p.get("_debug"):
-            info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS])
+            info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS], u_lip=um)
         y = y + y_add
         info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
     if p["air_db"]:
