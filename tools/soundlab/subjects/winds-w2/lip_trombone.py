@@ -653,8 +653,20 @@ TB_VERSIONS = {
     # published mouth-pressure trace of a tongued trombone attack was found to size it)
     "v13": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 4.0, -1.0)),
                 overshoot={"pp": 1.2, "mf": 1.2, "ff": 0.5}),
+    # v14, the flutter's band (8-25 Hz) of order 4 for 2 (zero-phase), the same total power (see
+    # v15: not the same power in the band), skirts
+    # that no longer reach 30-80 Hz, whose sidebands land in the floor between the partials
+    # (v13's last 3 listener failures, AIR at F2 mf / pp and B-flat 2 mf). Probed: B-flat 2 mf air
+    # 2-4 / 4-8 kHz -44.1 / -47.5 -> -51.9 / -59.9 dB (TinySOL -50.4 / -56.1; the flutter off
+    # -52.1 / -63.1), F2 mf -42.1 / -45.8 -> -48.4 / -50.8 (-44.1 / -52.0); nothing else moves
+    "v14": dict(flutter_order=4),
+    # v15, v14 as it was meant: v14 scaled the steeper band to the same total power, which puts
+    # 0.75 of it in 8-20 Hz against the order-2 band's 0.59 (+1 dB of flutter where the ratio
+    # test reads it; found reading the code after the tables, `_flutter_match`). Here the steeper
+    # band carries the order-2 band's 8-20 Hz power (gain 0.89)
+    "v15": dict(flutter_match=True),
 }
-TB_LATEST = "v13"
+TB_LATEST = "v15"
 
 
 def tb_params(version):
@@ -666,6 +678,27 @@ def tb_params(version):
     return p
 
 
+_FM = {}
+
+
+def _flutter_match(order, sr):
+    """The gain that gives the steeper flutter band (zero-phase, order `order`) the 8-20 Hz power
+    of the order-2 band (`S.band_noise`, one pass) when both are scaled to unit total power: the
+    steeper band puts 0.75 of its power there, the order-2 band 0.59 (the rest in its skirts)."""
+    key = (order, sr)
+    if key not in _FM:
+        from scipy import signal
+        sh = []
+        for o, pw in ((2, 2), (order, 4)):
+            w, h = signal.sosfreqz(signal.butter(o, [8.0, 25.0], btype="bandpass", fs=sr, output="sos"),
+                                   worN=2 ** 20, fs=sr)
+            P = np.abs(h) ** pw
+            m = (w >= 8.0) & (w <= 20.0)
+            sh.append(P[m].sum() / P.sum())
+        _FM[key] = math.sqrt(sh[0] / sh[1])
+    return _FM[key]
+
+
 def tb_controls(n, sr, dur, dyn, p, seed):
     """(gamma, noise, tongue, detune): the mouth pressure's ramp (or the tongue's release with an
     overshoot), its wander, the slide's and lip's slow pitch wander, the flow's turbulence."""
@@ -674,7 +707,7 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     on = np.clip(t / p["t_tongue"], 0, 1)
     ov = p["overshoot"][dyn] if isinstance(p["overshoot"], dict) else p["overshoot"]
     if ov:                          # the pressure built behind the tongue, let go
-        on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / 0.03))
+        on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / p.get("overshoot_s", 0.03)))
     gam = g0 * on * np.clip(1 - (t - dur) / p["t_release"], 0, 1)
     if p["fluct_gamma"]:
         from scipy import signal
@@ -697,7 +730,10 @@ def tb_controls(n, sr, dur, dyn, p, seed):
             wv = np.random.default_rng(seed + 5).standard_normal(n)
             sos = signal.butter(int(p["flutter_order"]), [8.0, 25.0], btype="bandpass", fs=sr, output="sos")
             wv = signal.sosfiltfilt(sos, wv)
-            cents += p["flutter_cents"] * wv / (np.std(wv) + 1e-12)
+            g = 1.0
+            if p.get("flutter_match"):  # v15: the order-2 band's power in 8-20 Hz, not its total
+                g = _flutter_match(int(p["flutter_order"]), sr)
+            cents += p["flutter_cents"] * g * wv / (np.std(wv) + 1e-12)
     if p["jitter_cents"]:
         cents += p["jitter_cents"] * S.band_noise(n, seed + 6, 40.0, 1500.0, sr)
     noise = p["noise"] * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None

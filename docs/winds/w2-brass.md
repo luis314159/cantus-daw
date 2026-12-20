@@ -7,7 +7,18 @@ lab (`tools/soundlab/subjects/winds-w2/`, branch `winds/w2-brass`); no product c
 git. The oboe and bassoon (`modal_reeds.py`) and the listening page (`escucha-w2`) belong to
 another builder this round and are not touched. **The owner has not heard any of it yet.**
 
-SECTION_SUMMARY
+**In one paragraph.** v15 is the new trombone. The listener's failures go from 9 (v7, all AIR at
+F2 and C4) to **0** at W2's calibrated gates (2 at the saxophone's stricter ones, BLUNT at F2 pp
+and C4 ff by 1-3 dB). Against TinySOL, the set it was sized on, the median ratio goes 1.13 ->
+**1.03** and the features over 1.5 from 12 to 6. Against Iowa, held out and read once at the
+end, it goes **0.97 -> 1.25**: the target (1.0 held out with no failure) is **not reached**, and
+v7's 0.97 was itself not held out (round 4 sized v4 on both sets). What was found: the AIR came
+from the flutter's band and a bore that made a shock (section 2.1); the late partials from a lip
+opening around a wide static gap (2.4); the odd/even excess from a lip closed half of every
+cycle, a near-square flow (2.5, found, not fixed). Not found: why the partials' frequencies move
+less together than the takes' (frequency coherence, 3.6 held out). The bore is now a measured
+trombone (Braden's Conn 88H) and the steepening runs along it with its losses: physics for two
+of round 4's five stand-ins.
 
 ## 1. The discipline: sized on TinySOL, judged on Iowa
 
@@ -167,15 +178,116 @@ which is what the takes look like. What moves the open share:
 The press does not move it (the oscillation grows to close whatever the gap). A lower lip Q
 (Newton, Campbell & Gilbert 2008: human lips' Q is well under replica lips') and a weaker inward
 mode do, but both darken the middle notes (the fundamental takes over) and slow the rise, and
-the weaker inward mode puts the pitch back 23-33 cents sharp of the bore. v12 takes Q 2.
+the weaker inward mode puts the pitch back 23-33 cents sharp of the bore. v12 took Q 2 and was
+rejected (section 3: TinySOL 1.14 against v11's 1.12, the listener 31 failures against 13).
 
-SECTION_LADDER
+## 3. The ladder, one change a version
 
-SECTION_LISTENER
+The ratio test's median ratio and its features over 1.5 (28 features, 21 cells, every render
+sounds its note); the listener's failures at W2's calibrated gates / the saxophone's. Chosen on
+the TinySOL column; the Iowa column was read once, after v15 was chosen (v14's table had been
+printed with Iowa beside it before v15 was made; v15 corrects a bug in v14, found reading the
+code, not sized on Iowa).
 
-SECTION_CLIPS
+| version | the one change | TinySOL median (> 1.5) | Iowa median (> 1.5) held out | listener W2 / sax |
+|---|---|---|---|---|
+| v7 | round 4's last | 1.13 (12) | 0.97 (9) | 9 / 9 |
+| v8 | Braden's 88H bore, NNLS fit | 1.62 (15) | 1.27 (12) | 34 / 31 |
+| v9 | the steepening split along the bore, with losses | 1.23 (9) | 1.26 (9) | 7 / 6 |
+| v10 | lips pressed shut at rest (0.9), tongue 3 ms | **1.05** (7) | 1.16 (11) | 19 / 15 |
+| v11 | ff gamma 1.6 times (f / 196)^-0.39 | 1.12 (8) | 1.06 (9) | 13 / 13 |
+| v12 | lip Q 3 -> 2 (rejected) | 1.14 (8) | 1.23 (10) | 31 / 19 |
+| v13 | Q 3 back; the tongue's pressure overshoot | 1.08 (7) | 1.11 (9) | 3 / 5 |
+| v14 | the flutter's band order 4 | 1.06 (6) | 1.18 (13) | 0 / 2 |
+| **v15** | v14 with the order-2 band's 8-20 Hz power | **1.03** (6) | 1.25 (13) | **0 / 2** |
 
-SECTION_WEAK
+v10 against v11: v10 had the lower TinySOL median but its ff was dark at every note (slope change
+4.80, brightening 2.29); v11's ff gamma took those to 1.82 and 1.17 and was kept for the listener
+(19 -> 13). v12 is the one version rejected outright.
+
+Feature by feature, v7 -> v15 (TinySOL / Iowa):
+
+| feature | v7 | v15 | what moved it |
+|---|---|---|---|
+| partials 2-5 after the fundamental | 4.77 / 3.23 | **1.08 / 1.85** | the pressed lips (v10) |
+| brightening soft to loud | 1.99 / 1.96 | **1.21 / 1.26** | the ff gamma (v11) |
+| harmonic centroid | 1.18 / 1.82 | 0.83 / 1.93 | |
+| period crest factor | 1.53 / 1.56 | 1.16 / 1.77 | |
+| breath before the tone | 2.02 / 0.59 | 0.86 / 0.33 | |
+| noise 2-8 kHz re harmonics | 0.82 / 0.48 | 0.26 / 0.75 | the flutter's band (v14) |
+| odd/even partials | 3.18 / 3.08 | **5.16 / 3.77** | worse: section 2.5 |
+| frequency coherence across partials | 1.67 / 1.02 | **3.09 / 3.60** | worse from v8: not found |
+| pitch 20 ms into the note | 0.96 / 1.63 | **2.31 / 2.39** | worse: the overshoot (section 5) |
+| colour law within the note | 2.41 / 1.56 | 3.02 / 2.04 | |
+| pitch flutter 8-20 Hz | 1.08 / 0.43 | 0.49 / 1.81 | the sets disagree (section 5) |
+
+Files: `F:/projects/winds-analysis/w2/r5-sizing-tinysol-v7-v15.txt` (the sizing table, both
+views), `r5-steps-trombone.txt` (the judgement, both views); the earlier sizing tables
+`r5-sizing-tinysol-v7-v10.txt`, `-v7-v12.txt`, `-v7-v14.txt`, `r5-steps-trombone-v7-v9.txt`.
+
+## 4. The listener
+
+`listener_w2.py judge trombone-vNN --only trombone` (the takes of both sets: the listener is
+calibrated on real against real and is not a held-out reading):
+
+- **v7**: 9 at W2's gates, all AIR: F2 at every dynamic (2-4 kHz up to 18.9 dB over the takes,
+  4-8 kHz up to 21.5) and C4 mf / pp.
+- **v8** (the 88H with the one-step steepening): 34, AIR at every note: the lossless steepening
+  over a longer, widening bore.
+- **v9**: 7. The AIR gone except F2 pp and B-flat 2 mf; BLUNT at F2 (the attack's peak 4-12 dB
+  under the takes').
+- **v10-v12**: 19 / 13 / 31, mostly BLUNT: the pressed lips, let go by a 3 ms tongue, rise
+  smoothly to the steady level with no peak (F2 mf 0.2 dB over the steady, TinySOL 7.6).
+- **v13**: 3: the overshoot gives the attack its peak; AIR at F2 mf / pp and B-flat 2 mf left.
+- **v14, v15**: **0** at W2's gates. At the saxophone's stricter ones 2: BLUNT at F2 pp (peak
+  4.3 dB, the takes' 6.9-7.4) and C4 ff (-1.0, the takes' 1.1-2.2). The readings furthest over
+  the takes' 90th percentile: energy 5-12 kHz +3.9 JND, h2 re total +2.8, h1 +2.3.
+
+## 5. What is still weak, and why the target was not reached
+
+**Physics now** (with an outside source): the bore (Braden's measured Conn 88H, checked against
+his computed peaks, 2.616 against 2.612); the steepening along it with the wall's losses and the
+taper (Fletcher & Tarnopolsky's mechanism); the lips closing every cycle and shut at rest
+(Copley & Strong; Boutin et al.). **Still stand-ins**: the mouthpiece/leadpipe split of Braden's
+first element; the player's blowing pressures (the ff tilt is sized on TinySOL, not measured);
+the press's size (0.9); the tongue's pressure overshoot (1.2 / 0.5, 30 ms: no published trace of
+a tongued trombone attack's mouth pressure was found); the lip modes' values (0.82 / 1.2 x f, Q 3;
+Newton, Campbell & Gilbert give the direction, not these numbers); the monopole bell; the player's
+randomness.
+
+Why held out is 1.25 and not 1.0:
+
+1. **Frequency coherence across partials** (3.60): the partials' frequencies move together less
+   than the takes'. It is not the player's motion (at B-flat 2 mf, 0.8 with the flutter, jitter,
+   slow wander or turbulence switched off one by one; TinySOL 1.0). It appears with the 88H bore
+   (v7 1.02, v8 2.85). Cause not found.
+2. **Odd/even** (3.77): the near-square flow (section 2.5). The levers found (a lower lip Q, a
+   weaker inward mode) fix it and darken the middle notes and slow the attack; v12 shows the
+   cost. A lip whose open share is about two thirds, as the takes' spectra imply, needs a lip
+   model the two-mode lip may not hold (a lip that sweeps and slides, Boutin et al.; the sweep
+   tried here stopped the oscillation or made it worse).
+3. **Pitch 20 ms into the note** (2.39): the tongue's overshoot drives the lip sharp at the
+   start: G3 mf +182 cents at 20 ms (TinySOL +45; without the overshoot -79), B-flat 2 mf +73
+   (-13). Shorter (15 / 8 ms) or smaller (0.6) overshoots trade it for the attack's peak (G3 mf
+   glide 146 / 98 / 72 cents with peaks 2.8 / 2.1 / 2.4 dB; the BLUNT gate fires under about 4).
+   `overshoot_s` is in the model for the next try; the attack's peak may come from elsewhere
+   (the lips' stored opening, not the mouth's pressure).
+4. **The two sets disagree on the player**: the pitch flutter 8-20 Hz reads 0.49 against TinySOL
+   and 1.81 against Iowa in v15; jitter and the noise readings move the same way. Most of the 28
+   features sit near 1, so these move the median by 0.1-0.2 (v13 1.11, v14 1.18, v15 1.25 on
+   Iowa, with 1.08 / 1.06 / 1.03 on TinySOL). A third trombone set (none in Good-sounds) would
+   say which set's player is the common one.
+
+v7's 0.97 against Iowa was sized with Iowa in the loop; judged against TinySOL it reads 1.13.
+
+## 5b. The clips
+
+`tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v15 trombone:v7`: five folders,
+each with `real.wav` (the Iowa take, cut to its tone), `modelo.wav` (v15) and
+`modelo-anterior.wav` (v7), all at -23 LUFS like the listening page, a `NOTA.md` in Spanish (what
+to listen for) and `clips.json`. Numbered 30-34 for the page: 30 B-flat 2 mf, 31 G3 ff, 32 F4 pp,
+33 F2 mf and 34 C4 mf (the two AIR notes). Every render sounds its note. **Nobody has listened to
+them yet.**
 
 ## How to run
 
@@ -185,15 +297,15 @@ From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process
 python -I tb_probe.py cell 41 mf v7 "x=0 | noise=0 | flutter_cents=0 | p_ref=0"   # one cell, one switch per variant
 python -I tb_probe.py wave 46 mf v9 "geo=88h | geo=88h cup_v=9e-6"   # cup pressure, forward wave, linear and steepened parts
 python -I tb_probe.py lipscan 46 mf v7 0.8,0.9,1.0,1.1 geo=88h        # where the lip locks
-python -I deep_w2.py models trombone --models trombone:v8,trombone:v9,trombone:v10,trombone:v11,trombone:v12
-python -I deep_w2.py steps trombone --models trombone:v7,...,trombone:v12 --held tinysol-trombone   # the sizing table
-python -I deep_w2.py steps trombone --models trombone:v7,...,trombone:v12 --held iowa-trombone      # the judgement
-python -I listener_w2.py judge trombone-v12 --only trombone
-python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v12 trombone:v7
+python -I deep_w2.py models trombone --models trombone:v8,trombone:v9,trombone:v10,trombone:v11,trombone:v12,trombone:v13,trombone:v14,trombone:v15
+python -I deep_w2.py steps trombone --models trombone:v7,...,trombone:v15 --held tinysol-trombone   # the sizing table
+python -I deep_w2.py steps trombone --models trombone:v7,...,trombone:v15 --held iowa-trombone      # the judgement
+python -I listener_w2.py judge trombone-v15 --only trombone
+python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v15 trombone:v7
 ```
 
 | file | what |
 |---|---|
-| `lip_trombone.py` | the model: `SEGS_88H` / `GEO_88H` (Braden's bore), `fit_nnls`, `steepen_split`, the lip's `sweep` (rejected) and `x0_rel`, `ff_tilt`, versions v8-v12 |
+| `lip_trombone.py` | the model: `SEGS_88H` / `GEO_88H` (Braden's bore), `fit_nnls`, `steepen_split`, the lip's `sweep` (rejected) and `x0_rel`, `ff_tilt`, the overshoot per dynamic (`overshoot_s`), `flutter_order` / `_flutter_match`, versions v8-v15 |
 | `tb_probe.py` | round 5's probes: `cell`, `wave`, `lipscan`, `grid`, `refs` |
 | `tb_clips.py` | the clip folders 30-34 for the page (real, new, v7, -23 LUFS, a Spanish note) |
