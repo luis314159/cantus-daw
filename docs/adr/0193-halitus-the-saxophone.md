@@ -1,11 +1,12 @@
 # ADR 0193 — Halitus, the saxophone
 
 **Status:** accepted (round 51; the sax builder, on the owner's word of 2026-12-18 «Otra pasada
-breve y ya pasarlo al motor»; his ear on the Rust renders is still owed) · **Date:** 2026-12-18 ·
+breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejoras que consideras
+necesarias»; his ear on the round-4 renders is still owed) · **Date:** 2026-12-18, amended 2026-12-19 ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v15 (`docs/winds/analysis.md`)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v20 (`docs/winds/analysis.md`; v15 until round 4)
 
 ## Context
 
@@ -16,6 +17,12 @@ Python (v1–v15). Its gates are G8 (the note sounds in its octave for its whole
 asked for air («Aire»), for the octave and for the attack; v14 and v15 answered them. On
 2026-12-18 he asked to move the model into the engine. The Python is the reference: the engine
 must reproduce it, measured with the same estimators, and not be re-tuned by ear in Rust.
+
+**Round 4.** On 2026-12-19 the owner heard the engine's renders (v15 in Rust, `DSP_VERSION` 26)
+beside the real takes. He rated them 4–5 of 5 and told them apart on four notes of five: «más
+aeroso, menos cuerpo, más agudo y plano», and 04's real attack «más de golpe». The reference
+answered each cue with one measured step, v16–v20 (`docs/winds/analysis.md` §9, port plan §8),
+and he asked for the improvements to go in without waiting for his ear.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -52,10 +59,31 @@ named after the instrument. Commits and work folders from before the rename say 
     reaches 0.8 dB at −6 and 2.5–4.4 dB at −10, which only the attack's and the release's
     extremes visit;
   - the player's slow noises (the breath's wander, the reed's, the pitch's 1/f, the flutter,
-    the jitter, the shimmer and the flow noise) as streaming generators with the same bands
+    the jitter, the flow noise and v20's drift) as streaming generators with the same bands
     and gains: a cascade of the same Butterworth twice for `filtfilt`, and a 3 kHz control
-    grid interpolated. They are statistically equal, not bit-equal: the Python's seeds are
-    numpy's.
+    grid interpolated (the drift at 100 Hz, as the reference draws it). They are
+    statistically equal, not bit-equal: the Python's seeds are numpy's.
+- **Round 4, v16–v20, as the reference has them** (port plan §8), each per-dynamic table
+  interpolated over the continuous dynamic as the others are:
+  - v16: the shimmer stage is gone; the jitter is 0.2 cents (was 0.4); the alto's turbulence
+    is −6 dB at f and ff from MIDI 66 up, none at 61 and under, straight between;
+  - v17: the breath's wander (which the level follows) is low-passed at 3 Hz and 0.5 % deep
+    (was 2 %); the pitch's wander is low-passed at 3 Hz; the embouchure's (the colour) runs to
+    20 Hz at 6 % (was 2 %). The reference filters forwards and backwards; the engine runs the
+    same Butterworth twice, causally;
+  - v18: **the reed's forcing gains a term**, the tongue's push (2.0 at f and ff, none at mf
+    and under), let go as the tongue opens (4 ms), and so re-applied at every tongued note;
+    it is added to the pressure the reed sees, not to the flow's. And the alto's low accent:
+    the breath the level follows times 1 + (10^(3/20) − 1)·e^(−t/50 ms) from the tongue's
+    release, at f/ff, full to MIDI 58 and gone by 61 (the smoothed shape is tabled once, so a
+    note adds it at no cost per sample);
+  - v19: the calibration is v19's: v14's, with the alto's loud class moved by Iowa's
+    anechoic pairs (+1.7 to +2.2 dB at 224–449 Hz, −0.4 to −1.1 dB at 1.4–4.5 kHz);
+  - v20: a drift under 0.15 Hz, 0.25 dB rms, on the breath the level and the colour follow,
+    not on the loop's pressure.
+
+  The fallback source takes v16–v18 and v20 too (they are the player's, not UNSW's) and keeps
+  v12's calibration: v19's curve was fitted on the UNSW voicing.
 - **What is generated** (`port/emit_halitus.py`, Python writes, Rust reads):
   - every note's modes (w, Q, C, d) voiced by v11/v15;
   - the radiation per dynamic class (`halitus_rad.bin`, 2.1 MB in the binary);

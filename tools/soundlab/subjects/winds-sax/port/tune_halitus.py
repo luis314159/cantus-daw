@@ -120,6 +120,10 @@ def tune_one(rend, work, source, inst, midi, dyn):
             yr = run(sc, gs, ROBUST_HELD, seed=s)
             if not octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0]:
                 break  # the seeds held before the first that does not (the search's measure)
+            # and periodic as G8 asks (round 4: v17's embouchure wander made alto F#5 at the
+            # scaled bore aperiodic over 0.4-1.2 s on three seeds of four at the old breath)
+            if baselines.judge_note(yr, f)[1] <= -3.0:
+                break
             n += 1
         return n
 
@@ -217,8 +221,9 @@ def repair_one(rend, work, source, inst, midi, dyn, entries):
         ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
         if not ok:
             continue
-        n = sum(bool(octave.sounds_throughout(run(sc, ROBUST_HELD, s), m.SR, f, m.PRE + ROBUST_HELD)[0])
-                for s in ROBUST_SEEDS)
+        def holds(yr):
+            return octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0] and baselines.judge_note(yr, f)[1] > -3.0
+        n = sum(bool(holds(run(sc, ROBUST_HELD, s))) for s in ROBUST_SEEDS)
         if n == len(ROBUST_SEEDS):
             lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
             return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=float(c), ok=True,
@@ -256,7 +261,8 @@ def main(argv):
     jobs = []
     if a.repair:
         jobs = [tuple(k.split("/")) for k, r in entries.items() if not r["ok"] and r.get("seeds", 0) == 0]
-        jobs = [(s_, i_, int(m_), d_) for s_, i_, m_, d_ in jobs if s_ in a.source.split(",")]
+        jobs = [(s_, i_, int(m_), d_) for s_, i_, m_, d_ in jobs if s_ in a.source.split(",")
+                and (not a.only or f"{i_}:{m_}" in a.only.split(","))]
     for source in ([] if a.repair else a.source.split(",")):
         for inst in ("alto", "tenor"):
             lo, hi = RANGE[inst]

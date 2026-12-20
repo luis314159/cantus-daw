@@ -1,7 +1,8 @@
 # Round 51 — sax: Halitus, the saxophone in the engine
 
 Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md`. The
-reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v15. Schema 107.
+reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v20 since round 4 (v15 before;
+the round-4 section below). Schema 107. `DSP_VERSION` 27.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -42,6 +43,29 @@ still say Calamus: `calamus_render`, `gate_calamus.py`, `tune_calamus.py` are no
 | `cantus-ai`, `cantus-bench` | the catalogue's entry, the bench's name |
 | `tools/soundlab/subjects/winds-sax/port/` | `emit_halitus.py`, `loop_ref.py`, `tune_halitus.py`, `halitus_tuning_rs.py`, `gate_halitus.py` |
 | `xtask` | the notices' paragraph |
+
+## Round 4: v16–v20 in the engine (2026-12-19/20)
+
+The owner heard the engine's renders (`DSP_VERSION` 26, v15 in Rust) beside the real takes and
+asked for more sound: «más aeroso, menos cuerpo, más agudo y plano», and 04's real attack «más
+de golpe». winds/w0 answered with v16–v20 (`docs/winds/analysis.md` §9, port plan §8); on his
+word «Has las mejoras que consideras necesarias» they are in the engine without waiting for his
+ear. The reference files came over unchanged from w0 at 80f9dca45 (`modal_sax.py`,
+`modal_sax_eq-v19.json`, the listener's round-4 cues in `battery.py`).
+
+| Step | In the engine | Where |
+|---|---|---|
+| v16 | the shimmer stage removed; jitter 0.2 cents; the alto's f/ff turbulence −6 dB from MIDI 66 up, none at 61, straight between, interpolated over the continuous dynamic | `halitus_voice.rs`, `player::Articulation`, `data::NOISE_TRIM` |
+| v17 | the breath's wander 0.5 % and the pitch's wander through 3 Hz (the same Butterworth twice, causal); the embouchure's 6 % to 20 Hz | `halitus_player.rs` (`lp_g`, `lp_c`) |
+| v18 | the tongue's push on the reed's forcing (`g + push` in the reed, not in the flow), 2.0 at f/ff, let go with the tongue's 4 ms opening; the alto's low accent (+3 dB, 50 ms, full to MIDI 58, gone by 61, f/ff), its smoothed shape tabled once per instrument | `halitus_reed.rs` (`step`'s new argument), `halitus_bore.rs` (`Breath::accent`), `data::TONGUE_PUSH`, `data::ACCENT_LOW` |
+| v19 | the UNSW source's calibration is v19's (only the alto's loud class moved); the fallback keeps v12's | `emit_halitus.py`, `data::ALTO_EQ` |
+| v20 | a drift on the breath the level and the colour follow: unit-deviation noise under 0.15 Hz (the Butterworth twice) drawn at 100 Hz and interpolated, 0.25 dB, not on the loop's pressure | `halitus_player.rs` (`drift`), `noise::BandNoise::slow` |
+
+The loop reference (`port/loop_ref.py`) now feeds the push: the Rust loop and decimation still
+equal the Python within 1e-9. New tests: `round_four_terms_follow_the_register_and_the_dynamic`
+and `the_drift_is_slow_and_of_unit_deviation`.
+
+ROUND4_RESULTS
 
 ## The Rust voice against the Python
 
