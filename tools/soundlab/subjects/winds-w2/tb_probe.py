@@ -22,6 +22,8 @@ import deep  # noqa: E402
 import deep_figs as F  # noqa: E402
 from soundlab import battery  # noqa: E402
 
+import os  # noqa: E402
+SHOW_HELD = os.environ.get("TB_SHOW_HELD") == "1"    # round 5: size on TinySOL only, judge on Iowa
 FEATS = {k: rd for k, l, u, rd, ro in F.FEATURES}
 SHOW = ("build", "rise", "odd_even", "slope", "centroid", "noise_hi", "nhr", "crest")
 AIRK = ("air 1-2 kHz (dB)", "air 2-4 kHz (dB)", "air 4-8 kHz (dB)")
@@ -94,6 +96,8 @@ def line(tag, d):
 def cell(midi, dyn, version, variants, log=print):
     import lip_trombone as T
     for s, d in take_rows(midi, dyn).items():
+        if s == "iowa" and not SHOW_HELD:     # the held-out set is not looked at while sizing
+            continue
         log(line(f"{midi} {dyn} {s}", d))
     res = []
     for over in variants:

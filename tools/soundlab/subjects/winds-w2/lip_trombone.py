@@ -501,6 +501,40 @@ def steepen(pf, sr, length, beta=1.2):
     return np.interp(t, arr, pf)
 
 
+def steepen_split(pf, sr, bore, beta=1.2, n_steps=12, loss=1.0):
+    """Round 5: the forward wave carried from the leadpipe's start to the bell's throat in
+    `n_steps` steps (split-step: the simple-wave shift of `steepen` over each step at the local
+    amplitude, then the wall's loss over the step, exp(-alpha(f) dx) with `modal_sax.wavenumber`'s
+    alpha = 3e-5 sqrt(f) / r), the amplitude following the bore's radius (p r constant: the
+    energy p^2 S carried through a slowly widening tube; the 88H's leadpipe widens 5.0 -> 6.6 mm
+    and its tuning slide 7.6 -> 9.9 mm). The same steps without the shift give the linear wave;
+    returns their difference at the bell's throat (Pa), what the steepening added. v3-v7's
+    `steepen` took one lossless step of L = the leadpipe, slide and tuning slide, at the
+    leadpipe's amplitude, and radiated the difference at that amplitude."""
+    m = (np.arange(len(bore.r)) >= bore.i_lp) & (np.arange(len(bore.r)) < bore.i_bell)
+    xs, rs, ds = bore.x[m], bore.r[m], bore.dxs[m]
+    edges = np.linspace(xs[0] - ds[0] / 2, xs[-1] + ds[-1] / 2, n_steps + 1)
+    r0 = rs[0]
+    n = len(pf)
+    nf = 1 << int(np.ceil(np.log2(n + 1)))
+    f = np.fft.rfftfreq(nf, 1 / sr)
+    t = np.arange(n) / sr
+    w_nl = np.asarray(pf, float).copy()      # the wave as p r / r0 (its leadpipe-start scale)
+    w_li = w_nl.copy()
+    for k in range(n_steps):
+        sel = (xs >= edges[k]) & (xs < edges[k + 1])
+        dx = float(np.sum(ds[sel]))
+        rk = float(np.mean(rs[sel])) if sel.any() else r0
+        amp = r0 / rk
+        arr = t - dx * beta * (w_nl * amp) / (RHO * C ** 3)
+        w_nl = np.interp(t, np.maximum.accumulate(arr), w_nl)
+        if loss:
+            att = np.exp(-loss * 3e-5 * np.sqrt(np.maximum(f, 1.0)) / rk * dx)
+            w_nl = np.fft.irfft(np.fft.rfft(w_nl, nf) * att, nf)[:n]
+            w_li = np.fft.irfft(np.fft.rfft(w_li, nf) * att, nf)[:n]
+    return (w_nl - w_li) * r0 / bore.r[bore.i_bell]
+
+
 TB_BASE = dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 1.15}, zeta=0.25, x0=0.02, wander_on="bore", lip_gain=1.0,
                lips=((0.82, 3.0, 10.0, 1.0),), t_tongue=0.015, t_release=0.08, overshoot=0.0, tongue_ms=0.0,
                p_ref=0.0, beta=1.2, noise=0.0, noise_band=(150.0, 3000.0), fluct_gamma=0.0, fluct_cents=0.0,
@@ -629,7 +663,10 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     if p["p_ref"]:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p["p_ref"]
         L = v.bore.L_steep
-        d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p["p_ref"]
+        if p.get("steep_split"):         # round 5: along the real bore, with its losses and taper
+            d_ = steepen_split(pf, SR, v.bore, p["beta"], int(p["steep_split"]), p.get("steep_loss", 1.0)) / p["p_ref"]
+        else:
+            d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p["p_ref"]
         # the steepened wave reaches the bell's throat L / c after the leadpipe's start
         d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
         y_add = signal.fftconvolve(d_, v.ir_p)[:len(d_)]
