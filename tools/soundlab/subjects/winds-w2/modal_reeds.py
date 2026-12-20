@@ -260,7 +260,8 @@ VERSIONS = {
     # round 4 (§12): v7 on, per instrument too
     "v7": dict(), "v8": dict(), "v9": dict(), "v10": dict(), "v11": dict(), "v12": dict(),
 }
-LATEST = {"oboe": "v6", "bassoon": "v5"}       # round 4 moves them in §12
+# round 4 (§12): oboe v9 (v10 and v11 measured and set aside), bassoon v10 (v9, v11, v12 set aside)
+LATEST = {"oboe": "v9", "bassoon": "v10"}
 
 
 def params(inst, version):

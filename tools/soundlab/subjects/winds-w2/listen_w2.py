@@ -225,7 +225,7 @@ def add_column(out, model, label, desc="", step_desc=None):
         by_id[info["folder"]]["clips"][f"paso-{ver}"] = {"file": f"{key}.wav"}
         print("  ", info["folder"], key, L)
     if key not in [c["key"] for c in data["columns"]]:
-        data["columns"].append({"key": key, "label": label, "kbd": "N"})
+        data["columns"].append({"key": key, "label": label, "kbd": "U"})       # N and P move between folders
         data["blind"].append(key)
     steps = [st for st in data["steps"] if st["key"] != f"paso-{ver}"]
     steps.append({"key": f"paso-{ver}", "version": ver, "label": f"Paso {ver}", "desc": desc})
@@ -350,7 +350,7 @@ INST_ES["trombone"] = "Trombón"
 # model, the previous one or None, what to listen for). Iowa's anechoic takes.
 R4_PAIRS = [
     ("16-oboe-Do4-mf", "oboe", 60, "mf", "iowa-oboe", "oboe:{oboe}", "oboe:v6",
-     "Do4, la nota más grave que medimos: el oboe anterior (v6) no la tocaba (saltaba a la octava). "
+     "Do4, la nota más grave que medimos: el oboe anterior (v6) no la tocaba (salía otra altura, cerca de 360 Hz). "
      "El nuevo sí, y su color «nasal» ya no es una ecualización: sale del volumen de la caña contra el tudel."),
     ("17-oboe-Re5-mf", "oboe", 74, "mf", "iowa-oboe", "oboe:{oboe}", "oboe:v6",
      "La misma nota que la carpeta 11: compara el formante dibujado (anterior, v6) con el que sale de la física (nuevo)."),
@@ -363,7 +363,8 @@ R4_PAIRS = [
      "Segunda octava y fuerte."),
     ("21-trombon-Sib2-mf", "trombone", 46, "mf", "iowa-trombone", "trombone:{trombone}", "trombone:v1",
      "El trombón (nuevo): labios con dos modos, la vara que afina, y el «metal» de la onda que se empina en el tubo. "
-     "El anterior es el boceto de la ronda 3 (un solo modo de labio): en esta nota no suena bien."),
+     "El anterior es el boceto de la ronda 3 (un solo modo de labio): en esta nota tocaba 73 cents alto "
+     "y aquí está bajado con varispeed, no afinado con la vara."),
     ("22-trombon-Sol3-ff", "trombone", 55, "ff", "iowa-trombone", "trombone:{trombone}", "trombone:v1",
      "Fuerte: aquí debe oírse el brillo metálico, que en el modelo sale de la onda de presión que se empina "
      "a lo largo de la vara (no de un filtro)."),
@@ -376,7 +377,7 @@ def add_r4(out, latest, key="winds-escucha-w2-v6-r4", subtitle=None, note_es_=No
     """Round 4's folders (`R4_PAIRS`): per folder the real take cut at its tone, `modelo` (the
     instrument's newest version) and `modelo-anterior` (the version the page or the round had
     before); the blind test against either. Every clip already on the page is left alone; one
-    new column ("Modelo anterior", key P), the storage key moved to `key`."""
+    new column ("Modelo anterior", key V), the storage key moved to `key`."""
     out = Path(out)
     made = json.loads((out / "pairs.json").read_text(encoding="utf-8"))
     data = read_data(out)
@@ -421,6 +422,9 @@ def add_r4(out, latest, key="winds-escucha-w2-v6-r4", subtitle=None, note_es_=No
     if "modelo-anterior" not in [c["key"] for c in data["columns"]]:
         data["columns"].append({"key": "modelo-anterior", "label": "Modelo anterior", "kbd": "V"})
         data["blind"].append("modelo-anterior")
+    for c in data["columns"]:       # N and P move between folders: round 3's "N" never played its clip
+        if c.get("kbd", "").upper() in ("N", "P"):
+            c["kbd"] = "U"
     data["folders"].sort(key=lambda f: f["id"])
     if subtitle:
         data["subtitle"] = subtitle

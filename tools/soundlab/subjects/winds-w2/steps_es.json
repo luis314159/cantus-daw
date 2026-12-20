@@ -24,5 +24,6 @@
   "v3": "+ el soplo y el color medidos: el aire suelto solo hasta 2,5 kHz (antes hasta 7, y sobraban 12 dB arriba), el color más oscuro y que se abre un poco del pp al ff, la apertura se mueve la mitad.",
   "v4": "+ el formante como sustituto marcado: una ecualización medida solo contra TinySOL (Iowa no la vio): el fundamental mucho más bajo (-16 dB a 110 Hz) y +3 dB cerca de 600 Hz.",
   "v5": "+ menos ruido pegado a la vibración de la caña y menos temblor de volumen (el oyente lo marcaba). Es el «modelo» de esta escucha."
- }
+ },
+ "subtitle_r4": "Real contra modelo · clarinete v4 y v6 · flauta v4 · oboe v6 y fagot v5 (10-15) · ronda 4 (16-23): oboe v9 (el formante ya sale de la caña), fagot v10, trombón v7 (nuevo), cada una con el modelo anterior"
 }

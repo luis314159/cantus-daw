@@ -1,6 +1,7 @@
-"""A trombone sketch (`docs/winds/w2.md` sections 6 and 11.5): **one** lip, a modal bore, one
-dynamic and a few notes, to learn what the lip needs, not a finished instrument. Python,
-offline, deterministic; a research model, not product code.
+"""A trombone (`docs/winds/w2.md` sections 6, 11.5 and 12.3): round 3's sketch (one lip, a modal
+bore, a few notes, `probe` / `scan` / `attack`) and round 4's first model (`tb_render`,
+`TB_VERSIONS`): a two-mode lip, the forward wave steepened along the cylinder (brassiness), the
+player. Python, offline, deterministic; a research model, not product code.
 
 **The bore** (from the lips): the mouthpiece's cup as a lumped volume (`cup_v`) at the throat,
 the throat and the backbore, the leadpipe, the slide (a cylinder whose length the slide's
@@ -457,8 +458,14 @@ TB_VERSIONS = {
     # sits under all of them. 0.03 at 150-1000 Hz -> 0.012 at 100-600 Hz (probed at G3 and F2
     # mf: G3 -44 / -57 dB, F2 still 14-24 dB over at 2-8 kHz)
     "v6": dict(noise=0.012, noise_band=(100.0, 600.0)),
+    # v7, the breath's and lip's wander under 3 Hz, not 8: v6's level flutter 3-8 Hz read 3.29
+    # held out (+0.14 dB rms over the takes) and the listener's GRAIN failed at F2 and B-flat 2
+    # loud. Probed at F2, B-flat 2, G3, F4 mf: the level's 3-8 Hz flutter 0.22-0.30 -> 0.10-0.13
+    # dB (Iowa 0.07-0.15, TinySOL 0.08-0.18), the pitch's 8-20 Hz flutter and jitter unchanged;
+    # halving the breath's wander instead left it at 0.16-0.22
+    "v7": dict(fluct_lp=3.0),
 }
-TB_LATEST = "v6"
+TB_LATEST = "v7"
 
 
 def tb_params(version):
@@ -498,8 +505,8 @@ def tb_controls(n, sr, dur, dyn, p, seed):
         cents += p["jitter_cents"] * S.band_noise(n, seed + 6, 40.0, 1500.0, sr)
     noise = p["noise"] * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
     tongue = None
-    if p["tongue_ms"]:
-        tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * np.clip(t / (p["tongue_open_ms"] / 1000), 0, 1)
+    if p["tongue_ms"]:              # the tongue seals the lips while the pressure builds, lets go
+        tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * np.clip((t - p["tongue_ms"] / 1000) / (p["tongue_open_ms"] / 1000), 0, 1)
     detune = 2 ** (cents / 1200) if np.any(cents) else None
     return gam, noise, tongue, detune
 
