@@ -63,6 +63,9 @@ def renderer(model):
     if name == "flute":
         import jet_flute
         return lambda midi, dyn, dur, **kw: jet_flute.render(midi, dyn, dur, version=ver, **kw)
+    if name in ("oboe", "bassoon"):
+        import modal_reeds
+        return lambda midi, dyn, dur, **kw: modal_reeds.render(name, midi, dyn, dur, version=ver, **kw)
     raise KeyError(model)
 
 
@@ -174,10 +177,15 @@ def calibrate_ex(inst, model, to, cal_sets, per_class=False, min_pairs=6, out_fi
         if e["note"] in C.INSTRUMENTS[inst]["targets"] and e["art"] != "vib" and e["inst"] in cal_sets:
             k = "deep-" + e["path"].replace("/", "_")[-60:] + ("" if not e.get("seg") else f"-{e['seg'][0]}")
             refs_[(e["note"], C.DCLASS[e["dyn"]])].append((e["inst"], exc_cached(k, lambda e=e: C.read(e), fc)))
-    prev_name = None
-    import modal_clarinet as MC
-    prev_name = MC.params(model.split(":")[1]).get("cl_eq")
-    old = json.loads((HERE / f"modal_clarinet_eq-{prev_name}.json").read_text(encoding="utf-8")) if prev_name else None
+    if inst in ("oboe", "bassoon"):         # the double reeds' curves: `modal_reeds_eq-<inst>-<v>.json`
+        import modal_reeds
+        prev_name = modal_reeds.params(inst, model.split(":")[1]).get("reed_eq")
+        eq_file = lambda v: HERE / f"modal_reeds_eq-{inst}-{v}.json"  # noqa: E731
+    else:
+        import modal_clarinet as MC
+        prev_name = MC.params(model.split(":")[1]).get("cl_eq")
+        eq_file = lambda v: HERE / f"modal_clarinet_eq-{v}.json"  # noqa: E731
+    old = json.loads(eq_file(prev_name).read_text(encoding="utf-8")) if prev_name else None
     per = defaultdict(list)
     cls = defaultdict(lambda: defaultdict(list))
     lo_f = min(C.midi_hz(m) for m in C.INSTRUMENTS[inst]["targets"])
@@ -213,7 +221,7 @@ def calibrate_ex(inst, model, to, cal_sets, per_class=False, min_pairs=6, out_fi
             dc_, dbc = curve(pc, pcp)
             res["by_class"][c] = [round(float(v), 2) for v in dbc]
             log(f"{c} ({n} pairs) change " + " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, dc_)))
-    (out_file or HERE / f"modal_clarinet_eq-{to}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    (out_file or eq_file(to)).write_text(json.dumps(res, indent=1), encoding="utf-8")
     return res
 
 

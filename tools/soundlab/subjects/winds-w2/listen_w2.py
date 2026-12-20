@@ -5,6 +5,7 @@ repository.
 
     python -I listen_w2.py <out dir> [--steps clarinet:v1,...,clarinet:v5] [--model clarinet:v4] [--flute flute:v2]
     python -I listen_w2.py <out dir> --add clarinet:v6 [--vib flute:v4 77]   # a new column; the clips there stay
+    python -I listen_w2.py <out dir> --reed oboe --model oboe:v3 --steps oboe:v1,oboe:v2,oboe:v3   # new folders; the clips there stay
 
 Each folder is one reference take (the anechoic Iowa take where there is one: M6, M50) and the
 models rendered at its note and dynamic for its held length. The newest clarinet version is
@@ -267,7 +268,91 @@ def add_vibrato(out, model, midi, title, focus):
     save_data(out, data)
 
 
+INST_ES.update({"oboe": "Oboe", "bassoon": "Fagot"})
+# the double reeds' folders (section 11): (folder, instrument, midi, dyn, set, what to listen for)
+REED_PAIRS = [
+    ("10-oboe-Fa4-mf", "oboe", 65, "mf", "iowa-oboe",
+     "El oboe: un color «nasal» que no cambia de nota a nota (un formante fijo cerca de 1,4 kHz). ¿Lo tiene el modelo?"),
+    ("11-oboe-Re5-mf", "oboe", 74, "mf", "iowa-oboe", "Segunda octava (llave de octava)."),
+    ("12-oboe-Sol5-ff", "oboe", 79, "ff", "iowa-oboe", "Agudo y fuerte."),
+    ("13-fagot-Sib2-mf", "bassoon", 46, "mf", "iowa-bassoon",
+     "El fagot: un color fijo cerca de 500 Hz en todo el registro. Ojo: para el fagot solo hay dos juegos de "
+     "grabaciones (Iowa y TinySOL), así que la medición es más débil que la del clarinete o el oboe."),
+    ("14-fagot-Re3-pp", "bassoon", 50, "pp", "iowa-bassoon", "Un pp grave."),
+    ("15-fagot-Do4-mf", "bassoon", 60, "mf", "iowa-bassoon", "Segunda octava del fagot."),
+]
+
+
+def add_instrument(out, inst, model, steps, step_desc, title=None):
+    """The instrument's folders (`REED_PAIRS`) added to an existing page: the real take cut at
+    its tone, the model, its steps (keys `<inst>-<v>`, so they never mix with the clarinet's),
+    the blind test against "modelo"; every clip already there is left alone, the storage key
+    moved on."""
+    out = Path(out)
+    made = json.loads((out / "pairs.json").read_text(encoding="utf-8"))
+    data = read_data(out)
+    for folder, i2, midi, dyn, st_set, focus in [r for r in REED_PAIRS if r[1] == inst]:
+        e = find_ref(inst, midi, dyn, st_set)
+        if not e:
+            print("  no reference for", folder)
+            continue
+        x = C.read(e)
+        t_on, t_end = tone_window(x, C.midi_hz(midi) * 2 ** (e["cents"] / 1200))
+        x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
+        held = max(1.0, t_end - t_on - 0.15)
+        d = out / folder
+        d.mkdir(exist_ok=True)
+        clips = {"real": x, "modelo": deep_w2.renderer(model)(midi, dyn, held)[0]}
+        for stp in steps:
+            v = stp.split(":")[1]
+            clips[f"{inst}-{v}"] = clips["modelo"] if stp == model else deep_w2.renderer(stp)(midi, dyn, held)[0]
+        info = {"folder": folder, "inst": inst, "reference": e["path"], "seg": e.get("seg"), "credit": e["credit"],
+                "licence": e["licence"], "note": midi, "dyn": e["dyn"], "held_s": round(held, 2), "focus": focus,
+                "set": st_set, "model": model, "clips": {}}
+        for name, y in clips.items():
+            if name != "real":
+                ok, f0, _ = octave.sounds_throughout(np.asarray(y, float), SR, C.midi_hz(midi), held)
+                info.setdefault("octave", {})[name] = {"sounds": ok, "shs_f0": round(f0, 2)}
+                if not ok:
+                    print(f"  WARNING {folder} {name}: shs {f0:.1f} Hz")
+            z, L, note = match(y)
+            sub = "pasos/" if name != "real" and name != "modelo" else ""
+            p = d / f"{sub}{name}.wav"
+            p.parent.mkdir(exist_ok=True)
+            audio.write(p, z[:, None], SR)
+            info["clips"][name] = {"file": f"{sub}{name}.wav", "lufs": L, "note": note, "s": round(len(z) / SR, 2)}
+        made = [m for m in made if m["folder"] != folder] + [info]
+        ref, room = SET_ES[st_set.split("-")[0]]
+        warn = "" if all(v["sounds"] for v in info.get("octave", {}).values()) else \
+            "Ojo: aquí algún modelo no suena bien su nota (lo dice la medición)."
+        data["folders"] = [f for f in data["folders"] if f["id"] != folder] + [dict(
+            id=folder, title=f"{INST_ES[inst]} · {note_es(midi)} · {DYN_ES[info['dyn']]}", ref=ref, room=room, focus=focus,
+            extra=None, steps=len(steps) > 1, warn=warn, dur=max(c["s"] for c in info["clips"].values()), held=info["held_s"],
+            clips={k: {"file": c["file"]} for k, c in info["clips"].items()})]
+        print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()})
+    keys = [st["key"] for st in data["steps"]]
+    for stp in steps:
+        v = stp.split(":")[1]
+        if f"{inst}-{v}" not in keys:
+            data["steps"].append({"key": f"{inst}-{v}", "version": f"{inst}-{v}", "label": f"{INST_ES[inst]} {v}",
+                                  "desc": (step_desc or {}).get(v, "")})
+    data["steps_title"] = "Los pasos de cada modelo"
+    data["folders"].sort(key=lambda f: f["id"])
+    if title:
+        data["subtitle"] = title
+    data["storage_key"] = data["storage_key"].split("-r")[0] + f"-r{int(data['storage_key'].split('-r')[1]) + 1 if '-r' in data['storage_key'] else 2}"
+    (out / "pairs.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+    save_data(out, data)
+
+
 def main(argv):
+    if argv and "--reed" in argv:
+        inst = argv[argv.index("--reed") + 1]
+        steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
+        model = argv[argv.index("--model") + 1]
+        desc = json.loads((HERE / "steps_es.json").read_text(encoding="utf-8"))
+        add_instrument(argv[0], inst, model, steps, desc.get(inst, {}), desc.get("subtitle"))
+        return 0
     if not argv:
         print(__doc__)
         return 2
