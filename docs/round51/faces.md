@@ -288,11 +288,11 @@ Each sheet: Slate, Paper and Night at 100 % beside the board, a 200 % detail, th
 
 **The features (BACKLOG §6h item 3):**
 
-- **Δ Listen to difference** on Tonsor and Impetus (ADR 0195, schema 107 on the branch).
+- **Δ Listen to difference** on Tonsor and Impetus (ADR 0195, schema 108; 107 on the branch, renumbered at integration).
   - The output is wet − dry, aligned with the latency. Δ is null when off. At a neutral setting it is silence.
   - It is block-size independent and offline equals real time.
   - It shows as a key and a badge on the face, and as a lit switch in Classic («Δ Difference»).
-- **Fluctus's trigger** (ADR 0196, schema 108 on the branch).
+- **Fluctus's trigger** (ADR 0196, schema 109; 108 on the branch, renumbered at integration).
   - Three modes: Sync (the default, to the bit what it rendered before — a hash measured on `e71688bfb`), Notes (sample-exact) and Audio (a two-follower onset detector, plain fields, on the side-chain or the input).
   - A sensitivity, and the source field in Audio.
   - The pencil (thinned with Ramer–Douglas–Peucker to ≤ 16 points), the line and a random stepped curve, each one undo.

@@ -1,7 +1,7 @@
 # ADR 0196 — Fluctus's trigger: the song, a note or a hit starts the cycle
 
-**Status:** accepted (round 51, `faces`) · **Date:** 2026-12-20 · **Schema:** 107 → 108 on this
-branch (the integrator renumbers it after the sax branch's 107: 109) · **Extends:** ADR 0190
+**Status:** accepted (round 51, `faces`) · **Date:** 2026-12-20 · **Schema:** 108 → 109 (107 → 108 on its
+branch; renumbered at integration after the sax branch's 107) · **Extends:** ADR 0190
 (a composition of its own for each unit), ADR 0194 (Fluctus's shape library), ADR 0022
 (notes into an effect slot), the side-chain routing every keyed unit shares · **Numbering:**
 written on `r51/faces` after 0195; the integrator renumbers on a collision.
@@ -47,7 +47,7 @@ first.
    the grid off — from a seeded counter: the n-th click in an open editor draws the same
    curve every time, nothing taken from the clock). Each draw is one `Command` («Draw Fluctus's curve»), one
    undo.
-6. A model change: schema 108 (109 after the sax branch), a migration that writes nothing —
+6. A model change: schema 109 (108 on its branch, renumbered after the sax branch's 107), a migration that writes nothing —
    an old Fluctus has no `trigger` and follows the song, as it always did.
 
 ## Consequences

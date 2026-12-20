@@ -1,7 +1,7 @@
 # ADR 0195 — Δ Listen to the difference: Tonsor's and Impetus's change, alone
 
-**Status:** accepted (round 51, `faces`) · **Date:** 2026-12-20 · **Schema:** 106 → 107 on this
-branch (the sax branch also writes 107: the integrator renumbers this one to 108) · **Extends:** ADR 0190
+**Status:** accepted (round 51, `faces`) · **Date:** 2026-12-20 · **Schema:** 107 → 108 (106 → 107 on its
+branch; the sax branch's 107 came first, so this one was renumbered to 108 at integration) · **Extends:** ADR 0190
 (a composition of its own for each unit), ADR 0055's null rules, the limiter's, the
 maximiser's and Lenis's `delta` (the same word, the same key) · **Numbering:** written on
 `r51/faces` after 0194; the integrator renumbers on a collision.
@@ -20,7 +20,7 @@ change is the whole point, did not.
 
 1. **A parameter `delta`** on Tonsor and Impetus (0 off, 1 on; stepped, automatable,
    learnable, default off), as the limiter's: «Δ Listen to difference» / «Δ Escuchar
-   diferencia». A model change: schema 107 on this branch (108 once merged after the sax branch), a
+   diferencia». A model change: schema 108 (107 on its branch, renumbered after the sax branch's 107), a
    migration that writes nothing (an old file has no `delta` and reads off), its fixture.
 2. **What it plays is the change, at the output's level**: `(wet − dry) × output`, the dry
    aligned to the wet sample for sample.
