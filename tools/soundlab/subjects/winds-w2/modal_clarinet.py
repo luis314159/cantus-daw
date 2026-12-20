@@ -287,6 +287,14 @@ VERSIONS = {
     # (`add_breath`). And v3 started 9.8 cents flat 20 ms into the note (the takes start on
     # pitch): the saxophone's glide control lifts the first 30 ms by 15 cents, falling away.
     "v4": dict(air_db=-42.0, air_band=(400.0, 7000.0), glide_cents=15.0, glide_ms=30.0),
+    # v5: the excitation's calibration per dynamic class (the saxophone's v12 method, `deep_w2.py
+    # calibrate-ex --per-class`): minus the median (model - take) excitation difference per third
+    # of an octave over TinySOL's and Good-sounds' matched takes (15-16 pairs a class), smoothed;
+    # **Iowa held out**, so its column in the ratio table says whether the curve generalises.
+    # Result: every set 0.82 -> 0.81, but Iowa held out 1.35 -> 1.38 and the features over 1.5
+    # 3 -> 4: the curve fits the two calibration sets' rooms, not the clarinet. **Rejected**: the
+    # latest stays v4 (`docs/winds/w2.md` 4.3).
+    "v5": dict(cl_eq="v5"),
 }
 LATEST = "v4"
 

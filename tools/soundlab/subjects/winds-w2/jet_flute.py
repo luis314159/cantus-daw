@@ -208,10 +208,18 @@ VERSIONS = {
     # a quarter period, or sign -1 and three quarters; the fifth mode repeats that phase, so the
     # jet's receptivity is a low-pass at 2x the note; the labium's offset 0.5 of the jet's
     # half-width gives the even partials; the gain from the loop-gain target per dynamic)
-    "v1": dict(sign=1.0, tau_ratio=0.25, jet_lp=2.0, y0=0.5,
-               loop_gain={"pp": 1.3, "p": 1.6, "mf": 2.0, "f": 2.6, "ff": 3.2}),
+    # a two-pole low-pass at 2.5x the note (one pole let C4-D4 jump to their 4th mode at the
+    # gain they need) and a delay of 0.15 period (the low-pass's lag takes the rest of the
+    # quarter period): every note C4-A5 then speaks its mode from loop gain 2.6 to 3.4
+    "v1": dict(sign=1.0, tau_ratio=0.15, jet_lp=2.5, jet_lp_order=2, y0=0.5,
+               loop_gain={"pp": 2.5, "p": 2.7, "mf": 2.9, "f": 3.2, "ff": 3.5}),
+    # v2: the breath, "a key part of the tone" (section 2.3: the flute's floor between the
+    # partials 6-10 dB over the reeds', about -32 dB re the partials pooled): turbulence on the
+    # jet (it rides the tone) and the breath itself, band noise at -30 dB re the note whose
+    # envelope is the breath's, not the tone's, so it leads the tone in the attack (the chiff)
+    "v2": dict(turb=0.08, air_db=-30.0, air_band=(700.0, 7000.0)),
 }
-LATEST = "v1"
+LATEST = "v2"
 
 
 def params(version):
@@ -292,6 +300,13 @@ def synth(midi, dyn, dur, p, scale=1.0, seed=1):
     tail = S.NFIR // 4
     ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
     y = signal.fftconvolve(vm, ir)[:len(vm)]
+    if p.get("air_db"):            # the breath (v2): band noise on the breath's envelope
+        env = signal.resample_poly(drive, 1, OS)[:len(y)]
+        env = env / (np.max(env) + 1e-12)
+        a, b = int((PRE + 0.3) * SR), int((PRE + min(dur, 0.9)) * SR)
+        ref = float(np.sqrt(np.mean(y[a:b] ** 2))) if b > a else float(np.sqrt(np.mean(y ** 2)))
+        nz = S.band_noise(len(y), seed + 9, p["air_band"][0], p["air_band"][1], SR)
+        y = y + 10 ** (p["air_db"] / 20) * ref * env * nz
     return y, {"q_rms": float(np.sqrt(np.mean(Q ** 2))), "g_jet": float(g)}
 
 

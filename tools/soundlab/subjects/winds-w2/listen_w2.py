@@ -3,7 +3,7 @@
 a blind A/B against the real take, the model's steps, and the Spanish texts. Never in the
 repository.
 
-    python -I listen_w2.py <out dir> [--steps clarinet:v2,clarinet:v5] [--flute flute:v3]
+    python -I listen_w2.py <out dir> [--steps clarinet:v1,...,clarinet:v5] [--model clarinet:v4] [--flute flute:v2]
 
 Each folder is one reference take (the anechoic Iowa take where there is one: M6, M50) and the
 models rendered at its note and dynamic for its held length. The newest clarinet version is
@@ -130,18 +130,19 @@ def write_data(out, made, model, steps, step_desc, flute, flute_desc):
         warn = "" if all(v["sounds"] for v in m.get("octave", {}).values()) else \
             "Ojo: aquí algún modelo no suena bien su nota (lo dice la medición)."
         title = f"{INST_ES[m['inst']]} · {note_es(m['note'])} · {DYN_ES[m['dyn']]}"
-        folders.append(dict(id=m["folder"], title=title, ref=ref, room=room, focus=m["focus"], extra=None,
+        focus = m["focus"] + (" — " + flute_desc if m["inst"] == "flute" and flute_desc else "")
+        folders.append(dict(id=m["folder"], title=title, ref=ref, room=room, focus=focus, extra=None,
                             steps=m["inst"] == "clarinet" and len(steps) > 1, warn=warn,
                             dur=max(c["s"] for c in m["clips"].values()), held=m["held_s"],
                             clips={k: {"file": c["file"]} for k, c in m["clips"].items()}))
     latest = model.split(":")[1]
     data = {
         "title": "Escucha de vientos · W2",
-        "subtitle": "Clarinete real · modelo nuevo" + (" · flauta (primer paso)" if flute else ""),
+        "subtitle": f"Real contra modelo · clarinete {latest}" + (f" · flauta {flute.split(':')[1]} (primer paso)" if flute else ""),
         "storage_key": f"winds-escucha-w2-{latest}",
         "reference": "real",
         "columns": [{"key": "real", "label": "Real", "kbd": "R"},
-                    {"key": "modelo", "label": f"Modelo ({latest}, Python)", "kbd": "M"}],
+                    {"key": "modelo", "label": "Modelo (Python)", "kbd": "M"}],
         "blind": ["modelo"],
         "rate_question": "¿Cuánto suena a un instrumento real?",
         "steps_title": "Los pasos del clarinete",
@@ -171,7 +172,7 @@ def main(argv):
         print(__doc__)
         return 2
     steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
-    model = steps[-1] if steps else "clarinet:v2"
+    model = argv[argv.index("--model") + 1] if "--model" in argv else (steps[-1] if steps else "clarinet:v4")
     flute = argv[argv.index("--flute") + 1] if "--flute" in argv else None
     desc = json.loads((HERE / "steps_es.json").read_text(encoding="utf-8")) if (HERE / "steps_es.json").exists() else {}
     build(argv[0], model, steps, flute, desc.get("clarinet", {}), desc.get("flute", ""))
