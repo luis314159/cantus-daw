@@ -43,7 +43,7 @@ from soundlab import loudness, octave  # noqa: E402
 from emit_halitus import RANGE, DYNS, ROOT  # noqa: E402
 import halitus_tuning_rs  # noqa: E402
 
-EXE = Path("F:/projects/daw-r51-targets/sax/release/examples/halitus_render.exe")
+EXE = Path("C:/projects/daw-r51-targets/sax/release/examples/halitus_render.exe")
 TARGET_LUFS = {"pp": -26.0, "p": -21.0, "mf": -18.0, "f": -15.0, "ff": -12.0}
 HELD = 3.0
 # The engine seeds every note anew (`note_seed`: the instance's seed, the key, the note's id),
