@@ -77,6 +77,10 @@ pub const NOISE_TRIM: [[(f64, f64, f64); 5]; 2] = [
 ];
 /// v18's tongue push on the reed per dynamic (the mouth pressure's units).
 pub const TONGUE_PUSH: [f64; 5] = [0.0, 0.0, 0.0, 2.0, 2.0];
+/// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,
+/// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is
+/// the larger of this and the dynamic's.
+pub const LOW_PUSH: [(f64, f64, f64); 2] = [(2.0, 49.0, 52.0), (2.0, 48.0, 50.0)];
 /// v18's low notes' accent per instrument (alto, tenor): (dB, decay ms, MIDI where full, MIDI
 /// where gone, on per dynamic).
 pub const ACCENT_LOW: [(f64, f64, f64, f64, [f64; 5]); 2] = [

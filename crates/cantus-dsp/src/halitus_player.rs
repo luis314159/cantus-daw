@@ -101,7 +101,12 @@ impl Articulation {
             colour_slow: lerp(t0.colour_slow, t1.colour_slow),
             leak: [leak(0), leak(1)],
             class: if c0 == c1 { (c0, c0, 0.0) } else { (c0, c1, a) },
-            push: lerp(data::TONGUE_PUSH[i], data::TONGUE_PUSH[i + 1]),
+            push: {
+                // round 6: the low notes' push at every dynamic, the larger of the two
+                let (lp, full, gone) = data::LOW_PUSH[k];
+                let low = lp * ((gone - m) / (gone - full)).clamp(0.0, 1.0);
+                lerp(data::TONGUE_PUSH[i], data::TONGUE_PUSH[i + 1]).max(low)
+            },
             accent_db: lerp(accent(i), accent(i + 1)),
             inst: k,
         }
@@ -200,6 +205,8 @@ pub struct Player {
     t_stop: f64,
     /// v24's sag on (off only for the tuner's breath search, as the reference's).
     pub sag: bool,
+    /// A trial's scale on the embouchure (the tools' probe; never set by the engine).
+    pub zeta_scale: f64,
     // the note
     /// Loop samples since the note's start.
     pub t: u64,
@@ -253,6 +260,7 @@ impl Player {
             art: Articulation::default(),
             t_stop: release_stop(1),
             sag: true,
+            zeta_scale: 1.0,
             t: 0,
             off: None,
             cut: None,
@@ -538,7 +546,10 @@ impl Player {
             None => 1.0,
         };
         let g = self.g0 * env * stop * (1.0 + wg);
-        let zeta = data::ZETA * (1.0 + wz);
+        let mut zeta = data::ZETA * (1.0 + wz);
+        if self.zeta_scale != 1.0 {
+            zeta *= self.zeta_scale;
+        }
         let noise = self.noise_gain * self.flow.next();
         let open = ((s - t_rel) / (data::TONGUE_OPEN_MS / 1000.0)).clamp(0.0, 1.0);
         let mut tongue = data::TONGUE_LEAK + (1.0 - data::TONGUE_LEAK) * open;

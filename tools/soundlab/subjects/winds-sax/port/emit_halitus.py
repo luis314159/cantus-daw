@@ -44,6 +44,15 @@ SHELF_PAST = 1.0
 SHELF_S = 1.0
 DS_GRID = (-10.0, -6.0, -3.0, -1.0, 1.0, 3.0)
 FIT_F = np.geomspace(30.0, 16000.0, 600)
+# The engine's own additions (not in the reference; `docs/round51/sax.md`, round 6), emitted
+# here beside what the reference gives so the data file stays generated (M31):
+# - the low notes' tongue push at every dynamic, per instrument (push, MIDI where full, MIDI
+#   where gone): v18's push is the f/ff attack's; without it the lowest notes at pp-mf start
+#   near the reed's threshold and swell (tenor 44 pp never reached -1 dB of its steady level in
+#   400 ms, tenor 46 mf rose in 284 ms, alto 49 mf in 325; the soft SaxTimbre takes of tenor
+#   B-flat 2 and C3 rise in 62-162 ms with a peak +1.5..+6.4 dB) and catch the octave on most
+#   seeds (tenor 44 mf held 1 seed of 6; with the push and a breath x0.94, 16 of 16)
+ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)}}
 
 
 def g_exact(f, f0, ds):
@@ -254,6 +263,11 @@ def build():
     w("];\n")
     w(f"/// v18's tongue push on the reed per dynamic (the mouth pressure's units).\n"
       f"pub const TONGUE_PUSH: [f64; 5] = [{', '.join(fl((p['tongue_push'] or {}).get(d, 0.0)) for d in DYNS)}];\n")
+    lp = ENGINE["low_push"]
+    w("/// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,\n"
+      "/// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is\n"
+      "/// the larger of this and the dynamic's.\n"
+      f"pub const LOW_PUSH: [(f64, f64, f64); 2] = [{', '.join('(' + ', '.join(fl(x) for x in lp[i]) + ')' for i in ('alto', 'tenor'))}];\n")
     w("/// v18's low notes' accent per instrument (alto, tenor): (dB, decay ms, MIDI where full, MIDI\n"
       "/// where gone, on per dynamic).\n"
       "pub const ACCENT_LOW: [(f64, f64, f64, f64, [f64; 5]); 2] = [\n")
