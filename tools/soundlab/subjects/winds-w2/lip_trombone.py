@@ -633,8 +633,28 @@ TB_VERSIONS = {
     # 9.6 / 6.9 kPa in the mouth. A player's stand-in: Fletcher & Tarnopolsky (1999) give the
     # direction (a lower note takes more flow for a given pressure) but not this size
     "v11": dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 1.6}, ff_tilt=0.39),
+    # v12, the lip's Q 3 -> 2 on both modes (odd/even: v11 read 5.15 against TinySOL; the lips
+    # close 46-49 % of every cycle, a near-square flow whose second harmonic falls in its notch:
+    # at F4 pp the flow's h2 -21 dB, h3 -6). Newton, Campbell & Gilbert (2008) measured human lips'
+    # Q well under the replica lips'. Probed at F4 pp, D3 mf, B-flat 2 mf: odd/even 4.3 / 4.5 /
+    # 0.3 -> -1.6 / 2.0 / -2.7 dB (TinySOL -18.5 / 0.4 / -1.5); the cost: mf centroids 80-100
+    # Hz darker and slower rises (D3 mf 590 ms). The lip's pressed share stays (0.5 and 0.7
+    # changed the closing by 2-3 % and lost the build)
+    "v12": dict(lips=((0.82, 2.0, 10.0, 1.0), (1.2, 2.0, 4.0, -1.0))),
+    # v13, the attack's peak (the listener: v10-v12 fired BLUNT at 13-31 cells' gates, the
+    # attack's level peak 0-2 dB over the steady against the takes' 1-12; the pressed lips let
+    # go by a 3 ms tongue rise smoothly to the steady level). v12's Q 2 is undone (TinySOL
+    # median 1.14 against v11's 1.12, 31 listener failures against 13: rejected, numbers in
+    # w2-brass.md) and the pressure behind the tongue overshoots as it lets go (30 ms), 1.2 of
+    # the steady at pp and mf, 0.5 at ff (where the takes' peaks are 3 dB or less over a loud
+    # steady). Probed on v10/v11: F2 mf peak 0.2 -> 5.8 dB (TinySOL 7.6), rise 216 -> 43 ms;
+    # B-flat 2 mf 6.5 (5.8), G3 mf 4.1 (3.1), C4 mf 1.3 (-0.3), F4 pp 4.7 (4.2); ff F2 / G3 /
+    # B-flat 4 6.7 / 3.2 / 3.2 (11.6 / 3.2 / -1.6). The size is a player's stand-in (no
+    # published mouth-pressure trace of a tongued trombone attack was found to size it)
+    "v13": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 4.0, -1.0)),
+                overshoot={"pp": 1.2, "mf": 1.2, "ff": 0.5}),
 }
-TB_LATEST = "v11"
+TB_LATEST = "v13"
 
 
 def tb_params(version):
@@ -652,8 +672,9 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     t = np.arange(n) / sr - S.PRE
     g0 = p["gamma"][dyn]
     on = np.clip(t / p["t_tongue"], 0, 1)
-    if p["overshoot"]:              # the pressure built behind the tongue, let go
-        on = on * (1 + p["overshoot"] * np.exp(-np.maximum(t - p["t_tongue"], 0) / 0.03))
+    ov = p["overshoot"][dyn] if isinstance(p["overshoot"], dict) else p["overshoot"]
+    if ov:                          # the pressure built behind the tongue, let go
+        on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / 0.03))
     gam = g0 * on * np.clip(1 - (t - dur) / p["t_release"], 0, 1)
     if p["fluct_gamma"]:
         from scipy import signal

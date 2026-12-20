@@ -25,7 +25,7 @@ from soundlab import battery  # noqa: E402
 import os  # noqa: E402
 SHOW_HELD = os.environ.get("TB_SHOW_HELD") == "1"    # round 5: size on TinySOL only, judge on Iowa
 FEATS = {k: rd for k, l, u, rd, ro in F.FEATURES}
-SHOW = ("build", "rise", "odd_even", "slope", "centroid", "noise_hi", "nhr", "crest")
+SHOW = ("build", "rise", "odd_even", "slope", "centroid", "noise_hi", "nhr", "crest", "coh_fm", "am_fast")
 AIRK = ("air 1-2 kHz (dB)", "air 2-4 kHz (dB)", "air 4-8 kHz (dB)")
 
 
@@ -90,7 +90,7 @@ def line(tag, d):
     t20 = " ".join("  nan" if not np.isfinite(v) else f"{v:5.0f}" for v in d["t20"][1:6])
     return (f"{tag:28s} build{f(d['build'])} rise{f(d['rise'])} oe{f(d['odd_even'])} slope{f(d['slope'])} "
             f"cent{f(d['centroid'])} nhi{f(d['noise_hi'])} nhr{f(d['nhr'])} air1{f(d.get(AIRK[0]))} air2{f(d.get(AIRK[1]))} "
-            f"air4{f(d.get(AIRK[2]))} pk{f(d.get('peak'))} | t20 {t20}")
+            f"air4{f(d.get(AIRK[2]))} pk{f(d.get('peak'))} cohfm{f(d.get('coh_fm'))} am8{f(d.get('am_fast'))} | t20 {t20}")
 
 
 def cell(midi, dyn, version, variants, log=print):
