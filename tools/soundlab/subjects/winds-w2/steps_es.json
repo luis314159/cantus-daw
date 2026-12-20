@@ -4,7 +4,10 @@
   "v2": "+ el músico del saxo tal cual (ronda 4): el soplo que viaja con el flujo, la lengua en el ataque, el final que se apaga despacio, el color que sigue al aire y la deriva lenta del volumen.",
   "v3": "+ el soplo y el color del clarinete: el ruido del saxo era 9 dB más que el de un clarinete (medido en las tres grabaciones), y el modelo era más brillante (centroide 390 Hz más arriba) y cambiaba poco de color entre pp y ff; ahora más oscuro en pp, casi igual en ff.",
   "v4": "+ un soplo que no va pegado a la vibración de la caña (en el modelo todo el ruido subía y bajaba con cada ciclo; en las grabaciones mucho menos), y la nota empieza afinada (antes arrancaba 10 cents baja). Es el «modelo» de esta escucha.",
-  "v5": "+ una ecualización por dinámica medida contra TinySOL y Good-sounds. Contra Iowa (que no vio) quedó un poco peor, así que la medición la rechaza; está aquí por si tu oído opina distinto."
+  "v5": "+ una ecualización por dinámica medida contra TinySOL y Good-sounds. Con los cortes viejos de Iowa (que traían hasta 2 s de siseo de la cámara alrededor de cada nota) parecía peor contra Iowa; con las notas cortadas en el tono queda mejor que v4 también contra Iowa, que nunca vio.",
+  "v6": "+ arreglo del La5 (lo más agudo del clarín), que arrancaba lento y sin golpe y con 6-9 dB más soplo que las grabaciones: en f y ff la lengua ya no retiene la caña al arrancar (en todas las notas; eso venía del saxo), en el La5 el soplo nunca baja del umbral, y el ruido baja 8 dB en lo alto del clarín."
  },
- "flute": "Primer paso de la flauta (v4): un chorro de aire que golpea el bisel (modelo «jet-drive») sobre el tubo abierto con sus agujeros, más el soplo del flautista, que empieza un poco antes que el tono y varía despacio. Sin vibrato todavía."
+ "flute": "Primer paso de la flauta (v4): un chorro de aire que golpea el bisel (modelo «jet-drive») sobre el tubo abierto con sus agujeros, más el soplo del flautista, que empieza un poco antes que el tono y varía despacio. Sin vibrato todavía.",
+ "flute_vib": "La misma flauta (v4) con vibrato, junto a una toma real de Iowa con vibrato. Medido en las grabaciones: 4,7 por segundo; la afinación se mueve unos ±14 cents, pero lo que más se mueve es el volumen de los armónicos altos (unos ±6 dB). En las otras carpetas la flauta va sin vibrato para que la comparación a ciegas sea justa.",
+ "subtitle": "Real contra modelo · clarinete v4 y v6 (nuevo) · flauta v4 (primer paso; con vibrato en la carpeta 09)"
 }

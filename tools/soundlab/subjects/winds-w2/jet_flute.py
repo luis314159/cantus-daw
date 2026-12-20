@@ -201,7 +201,7 @@ BASE = dict(
     tau_ratio=0.30, y0=0.25, g_jet=1.0, b_jet=1.0, sign=-1.0, jet_lp=0.0,
     turb=0.0, turb_band=(200.0, 8000.0),
     t_attack=0.04, t_release=0.12, chiff=0.0, vib_depth=0.0, vib_rate=5.0, wander=0.0,
-    vib_delay=0.3, vib_fade=0.4, vib_tilt_db=0.0,
+    vib_delay=0.3, vib_fade=0.4, vib_tilt_db=0.0, vib_lo_db=0.0, vib_cents=0.0,
 )
 VERSIONS = {
     # v1: the physics alone, a breath ramped in and out
@@ -239,12 +239,14 @@ LATEST = "v4"
 # the non-vibrato runs; `render(..., vib=True)` turns it on). As measured (`docs/winds/w2.md`
 # 2.3, Iowa's vibrato runs at mf): 4.7 Hz; the pitch 9.9 cents rms (about +-14); the first
 # partial's level 1.3 dB rms and partials 3-8 4.3 dB rms (about +-6 dB): a flutist's vibrato is
-# mostly the upper partials' level. The breath is moved at the rate (`vib_depth`: the jet's
-# speed, so its level and, through the delay, its pitch), and what the jet alone does not give
-# the upper partials is a level swing above 2.5 x the note in step with the breath
-# (`vib_tilt_db`, a stand-in for the jet's changing offset on the labium). Fitted by
-# `vib_fit` on G4, D5 and A5 at mf.
-VIB = dict(vib_rate=4.7, vib_depth=0.06, vib_tilt_db=4.0)
+# mostly the upper partials' level. The breath is moved at the rate (`vib_depth`, 10 %: the jet's
+# speed, so its level). The jet alone gives little of the rest (`vib_fit`, the physics alone:
+# 10 % of breath moves h1 0.5 dB rms, h3-8 1.3, the pitch 0.1 cent: the pipe's resonance holds
+# the pitch), so three stand-ins, in step with the breath, make up the measured motion: the
+# pitch (`vib_cents`, a time warp of the voice before the breath noise is added), the level under
+# 2.5 x the note (`vib_lo_db`) and above it (`vib_tilt_db`, the jet's changing offset on the
+# labium in the real instrument). Fitted by `vib_fit` on G4, F5 and A5 at mf (section 10.3).
+VIB = dict(vib_rate=4.7, vib_depth=0.10, vib_cents=11.0, vib_lo_db=1.15, vib_tilt_db=4.4)
 
 
 def params(version):
@@ -292,15 +294,21 @@ def vib_wave(t, p):
 
 
 def vib_colour(y, f, p):
-    """The upper partials' swing in step with the breath (see `VIB`): the part of y above
-    2.5 f (a zero-phase 4th-order split, the low part the rest) moved by `vib_tilt_db` x the
-    vibrato's waveform."""
+    """The vibrato's stand-ins (see `VIB`), in step with the breath: the pitch moved by
+    `vib_cents` (a time warp), then the part of y above 2.5 f (a zero-phase 4th-order split)
+    moved by `vib_tilt_db` and the rest by `vib_lo_db`, each times the vibrato's waveform."""
     from scipy import signal
-    if not (p.get("vib_tilt_db") and p.get("vib_depth")):
+    if not p.get("vib_depth"):
         return y
-    hi = signal.sosfiltfilt(signal.butter(4, min(2.5 * f, 0.45 * SR), "highpass", fs=SR, output="sos"), y)
-    g = 10 ** (p["vib_tilt_db"] * vib_wave(np.arange(len(y)) / SR, p) / 20)
-    return y + hi * (g - 1)
+    w = vib_wave(np.arange(len(y)) / SR, p)
+    if p.get("vib_cents"):
+        rate = 2 ** (p["vib_cents"] * w / 1200)
+        pos = np.concatenate([[0.0], np.cumsum(rate[:-1])])
+        y = np.interp(pos, np.arange(len(y)), y, right=0.0)
+    if p.get("vib_tilt_db") or p.get("vib_lo_db"):
+        hi = signal.sosfiltfilt(signal.butter(4, min(2.5 * f, 0.45 * SR), "highpass", fs=SR, output="sos"), y)
+        y = (y - hi) * 10 ** (p.get("vib_lo_db", 0.0) * w / 20) + hi * 10 ** (p.get("vib_tilt_db", 0.0) * w / 20)
+    return y
 
 
 def lp_coef(p, f, sr):
@@ -525,23 +533,26 @@ def look(midi, dyn="mf", out=None, version=None, **over):
     del signal
 
 
-def vib_fit(depths, tilts, midis=(67, 77, 81), dyn="mf", dur=3.0):
+def vib_fit(depths, tilts, midis=(67, 77, 81), dyn="mf", dur=3.0, los=(None,), cents=(None,)):
     """The vibrato's readings (`signature.motion`: the 3-9 Hz band of the pitch, cents rms, of
     the first partial's level and of partials 3-8's median, dB rms; the rate) on renders with
     `VIB` at each vib_depth x vib_tilt_db, against Iowa's vibrato runs (`docs/winds/w2.md` 2.3:
     4.73 Hz, 9.9 cents, h1 1.26 dB, h3-8 4.26 dB, the medians at mf)."""
     import signature
     print("target (Iowa vib mf medians): rate 4.73 Hz, pitch 9.9 cents rms, h1 1.26 dB rms, h3-8 4.26 dB rms")
-    for d in depths:
-        for tl in tilts:
+    import itertools
+    for d, tl, lo, ct in itertools.product(depths, tilts, los, cents):
+        if True:
             rows = []
+            over = dict(VIB, vib_depth=d, vib_tilt_db=tl)
+            over.update({k: v for k, v in (("vib_lo_db", lo), ("vib_cents", ct)) if v is not None})
             for m in midis:
-                y, _ = render(m, dyn, dur, vib=dict(VIB, vib_depth=d, vib_tilt_db=tl))
+                y, _ = render(m, dyn, dur, vib=over)
                 f0 = 440.0 * 2 ** ((m - 69) / 12)
                 mo = signature.motion(np.asarray(y, float), SR, f0, PRE + 0.9, PRE + dur - 0.1)
                 rows.append((mo.get("vib_rate", np.nan), mo.get("fm_cents", np.nan), mo.get("am_h1", np.nan), mo.get("am_up", np.nan)))
             r = np.array(rows)
-            print(f"depth {d:.3f} tilt {tl:4.1f} dB: rate {np.median(r[:, 0]):.2f} pitch {np.median(r[:, 1]):5.1f} c  "
+            print(f"depth {d:.3f} tilt {tl:4.1f} lo {over['vib_lo_db']:.1f} cents {over['vib_cents']:.0f}: rate {np.median(r[:, 0]):.2f} pitch {np.median(r[:, 1]):5.1f} c  "
                   f"h1 {np.median(r[:, 2]):4.2f} dB  h3-8 {np.median(r[:, 3]):4.2f} dB   per note " +
                   " ".join(f"[{a:.0f}c {b:.1f}/{c:.1f}]" for _, a, b, c in rows), flush=True)
 
@@ -549,7 +560,8 @@ def vib_fit(depths, tilts, midis=(67, 77, 81), dyn="mf", dur=3.0):
 def main(argv):
     if argv and argv[0] == "vibfit":
         g = {a.split("=")[0]: [float(u) for u in a.split("=")[1].split(",")] for a in argv[1:] if "=" in a}
-        vib_fit(g.get("depth", [VIB["vib_depth"]]), g.get("tilt", [VIB["vib_tilt_db"]]))
+        vib_fit(g.get("depth", [VIB["vib_depth"]]), g.get("tilt", [VIB["vib_tilt_db"]]), los=g.get("lo", [None]),
+                cents=g.get("cents", [None]))
         return 0
     if argv and argv[0] == "sweep":
         g = {a.split("=")[0]: [float(u) for u in a.split("=")[1].split(",")] for a in argv[3:] if "=" in a}

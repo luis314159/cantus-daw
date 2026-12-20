@@ -312,7 +312,7 @@ VERSIONS = {
     # resonance moved the 1452 Hz peak little and slowed the other dynamics; they were not kept.
     "v6": dict(tongue_push=None, top_gamma=(0.48, 80, 81), top_trim=(-8.0, 77, 81)),
 }
-LATEST = "v4"
+LATEST = "v6"
 
 
 def params(version):
