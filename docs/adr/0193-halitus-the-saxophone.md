@@ -204,11 +204,14 @@ named after the instrument. Commits and work folders from before the rename say 
 - The process holds the tables once: the modes and every note's kernels for both instruments,
   measured by `tests/halitus_image.rs`. A unit's fork is counted there against
   `approx_bytes`'s figure.
-- **What the model cannot play is named, not hidden.** The tuner found no pressure at which
-  some upper second-register notes sound their note for 3 s: 31 of the 320 shipped entries,
-  alto 73–80 and tenor 66–75, mostly pp and p. The reference has the same weakness: alto 73
-  pp and tenor 70 pp sound no note in v12, v14 and v15. Those entries play their first full
-  render's values. The list is `halitus_tuning.rs`'s `STATE`. The ladder's verdict is in
+- **What the model cannot play is named, not hidden.** On the v27 voice the tuner (16 seeds
+  × 8 s) finds a breath that holds the note on every seed for 285 of the 320 entries; 18 more
+  hold on a neighbour dynamic's breath. 7 hold on some seeds only (alto 74 p, 77 f, 78 mf;
+  tenor 45 pp/p/mf, 67 p) and 10 at no breath (alto 77 ff, tenor 44 pp/p/mf, tenor 74 p, and
+  tenor E♭5 (75) at every dynamic). Those 17 play their first full render's values; the list
+  is `halitus_tuning.rs`'s doc line. Tenor B♭4 (70) at pp, p and mf holds only at a breath
+  1.21–1.27 × the dynamic's, above the reference's own search (its tries stop at 1.09). v21
+  settled alto 73 pp, which the reference failed up to v20. The ladder's verdict is in
   `docs/round51/sax.md`.
 - Legato (a fingering change while the reed sounds), growl, subtone and the altissimo are not
   in the reference, so they are not here. A new note tongues.
@@ -216,13 +219,14 @@ named after the instrument. Commits and work folders from before the rename say 
 - **The cost.** One voice is about 1.35 % of a core at 48 kHz: tenor D3 mf 281 ns per output
   frame, `examples/halitus_profile.rs`, stage by stage. The radiation is 41 % of it and the
   reed loop 32 %. The first version was 2.45 %; the cuts are in `docs/round51/sax.md` and
-  moved the sound by at most −133.8 dB re peak.
-- **The attack is the reference's, slow notes included.** Tenor D3 f rises in 78–148 ms over
-  eight seeds, against the Python's 74–198 ms (medians 120 and 117 ms). The gate's seed fails
-  G9 in both. Its fundamental and its octave compete through the attack. A breath accent (the
-  reference's breath held through the attack, the table's after it) was built and measured:
-  it sends the low loud notes toward the octave, which the guard then pulls back, so it was
-  not kept.
+  moved the sound by at most −133.8 dB re peak. On v27 (rounds 4 and 5) it is the same 281 ns: the shimmer's
+  cost went to the colour wander, the lip leak and the sag; the unit reads a median 252
+  ns/frame (1.21 %) in the engine's test, 1.18 × Arcus's cello timed beside it.
+- **The attack is the reference's.** Under v15, tenor D3 f rose in 78–148 ms over eight seeds
+  (the Python 74–198 ms) and the gate's seed failed G9 in both, the fundamental and its octave
+  competing through the attack. v18's tongue push settled it: on v27 the Rust voice rises in
+  36–52 ms over seeds (the Python 26–70 ms), and G9 passes. The breath accent tried in the
+  first pass (the reference's breath through the attack) was not kept.
 
 ## What the tests hold
 
@@ -230,8 +234,10 @@ named after the instrument. Commits and work folders from before the rename say 
   - `aula_conv::tests::the_mono_path_is_the_left_side_with_a_silent_right`: the mono path
     against a direct convolution and against `process`'s left (within 1e-5 of the peak) in
     every format, and the same bits for any split of the blocks;
-  - `halitus::tests`: the data, the UNSW constants in one place, the tables, and the loop and
-    decimation against the Python;
+  - `halitus::tests`: the data, v25's voicing per instrument, the tables, the loop and
+    decimation against the Python (`halitus_loop_ref.bin`, regenerated on v25's voicing), round
+    4's terms by register and dynamic, the drift's spectrum, round 5's per-note tables against
+    the reference's, the release's knots, and the sag's law to 1e-9;
   - `halitus::tests_engine`: pitch and octave on both instruments and at 44.1 kHz, block size
     to the bit at 48 and 44.1 kHz, every control null at its default, velocity soft to loud,
     the fold, the rest, tonguing;
@@ -248,4 +254,5 @@ named after the instrument. Commits and work folders from before the rename say 
 - `cantus-ui`: `halitus_e2e`, through `CantusApp::assemble`. It checks the picker in both
   languages; it checks that a note on a new Halitus track is at its pitch and octave; and it
   checks the tenor preset's note.
-- The golden: `halitus_golden_tests.rs` with `DSP_VERSION` 26.
+- The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
+  `DSP_VERSION` 27 (26 before).
