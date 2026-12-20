@@ -55,7 +55,7 @@ HOLD = {
 # The hand placements found, by (who, instrument, the hand's keys down, hand, GRIP_VER): they do not
 # depend on where the body holds the horn (the search is in its frame). Kept in memory and,
 # when R51_PLACE_CACHE names a file, on disk (the search takes about a minute a hand).
-GRIP_VER = ("9a", "7d")     # per hand: left (authored, pass 8), right
+GRIP_VER = ("10a", "10a")   # per hand: left, right (both authored since pass 10; the rig changed)
 THUMB_BENT = 0.9           # the left thumb's base to tip at most this share of its length
 ROLLS = tuple(float(x) for x in os.environ.get("R51_ROLLS", "-60,-30,0,30,60").split(","))
 _PLACE_CACHE = {}
@@ -105,18 +105,41 @@ def _place_cache_put(k, v):
 # Pass 9: with the fingers 7 % thinner the ring and little fingers spread less (ring 3-4 deg,
 # little 4-6 deg) so neighbours touch again (gaps <= 1.7 mm), and the thumb re-bent a little
 # onto its rest (the hand moved ~2 mm with the longer last phalanges).
+# Pass 10 (the coordinator: fingers wrapping past the tube's far edge, stacked alike): read
+# again off photo 26 from its corrected camera (`match.py`, m26), with the coordinator's gates
+# as costs (`orient10.py` in the design notes): no finger more than 2 mm past the horn's far
+# silhouette from that camera, the middle and ring curled more than the index, a slight fan,
+# the shape error within 10 %. Him: off photo 25 the same way.
 LEFT_POSE = {
-    "woman": dict(fwd=(0.855, 0.246, 0.12), line=(-0.304, -0.186, 0.934),
-                  fingers=((27.4, 60.9, 15.0, 2.8), (42.4, 50.6, 26.1, 0.0),
-                           (42.4, 65.9, 15.0, -7.0), (31.0, 50.0, 15.0, -20.0)),
-                  thumb=(50.0, -20.0, 50.0, 35.0)),
-    "man": dict(fwd=(0.838, 0.187, 0.513), line=(-0.327, -0.252, 0.911),
-                fingers=((25.0, 50.0, 15.0, 11.2), (38.6, 50.0, 17.6, 0.0),
-                         (40.5, 50.0, 15.0, -8.0), (25.0, 85.0, 15.0, -18.0)),
-                thumb=(40.0, -15.0, 30.0, 30.0)),
+    "woman": dict(fwd=(0.970, -0.013, 0.241), line=(-0.109, -0.310, 0.944),
+                  fingers=((17.4, 71.2, 42.2, -11.7), (32.5, 64.8, 36.6, -9.7),
+                           (38.3, 58.5, 43.3, -11.5), (7.9, 58.5, 36.9, -16.6)),
+                  thumb=(56.0, -18.0, 51.4, 29.5)),
+    "man": dict(fwd=(0.908, -0.136, 0.397), line=(-0.277, -0.324, 0.904),
+                fingers=((20.0, 69.6, 36.4, 2.7), (39.3, 58.1, 32.6, 0.7),
+                         (47.2, 48.3, 37.4, -3.9), (23.2, 79.3, 5.0, -7.9)),
+                thumb=(55.3, 0.7, 22.1, 47.4)),
+}
+# Pass 10 (the coordinator, 2026-12-19: the right hand «reads as a spider or claw»): the right
+# hand is authored too, the same way (`RIGHT_POSE`, its side the neck's: the frame's side
+# column points round the tube toward the hand's own side). Read off photos 32 (her) and 36
+# (him) with: the pads on F, E and D, the thumb on its hook, the middle joints bent 70-90 deg
+# and the last ones 0.15-0.5 of them (a pressing finger's tip flattens), the knuckles bent
+# 25-60 deg (no straight root and hooked tip), neighbours' middle joints within 2 mm, and the
+# wrist kept toward the forearm's line (the search's hand stood 75 deg off it: the claw).
+RIGHT_POSE = {
+    "woman": dict(fwd=(0.810, -0.414, 0.415), line=(-0.475, -0.530, 0.703),
+                  fingers=((16.4, 100.0, 55.3, 2.4), (39.1, 77.3, 38.8, 10.1),
+                           (58.8, 55.2, 7.1, 16.8), (55.9, 65.6, 9.8, 18.9)),
+                  thumb=(95.0, 9.8, 62.7, 23.6)),
+    "man": dict(fwd=(0.774, -0.422, 0.472), line=(-0.509, -0.578, 0.637),
+                fingers=((7.3, 100.0, 57.4, -1.2), (33.6, 81.4, 31.7, 9.7),
+                         (60.0, 51.8, 5.9, 16.8), (57.9, 25.9, 5.0, 18.2)),
+                thumb=(95.0, 6.9, 59.8, 12.6)),
 }
 AUTH_SLACK = 8.0          # deg each knuckle and middle joint may move from the authored pose
-LAST_LEFT = {}            # the last authored hand's joints (for the checks)
+LAST_HAND = {0: {}, 1: {}}  # the last authored hands' joints (for the checks)
+LAST_LEFT = LAST_HAND[0]
 
 
 def _rigid(P, Q, w, U=(), V=(), wd=()):
@@ -134,19 +157,22 @@ def _rigid(P, Q, w, U=(), V=(), wd=()):
     return Rr, qc - Rr @ pc
 
 
-def _left_authored(fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, thumb_pole, trial=None):
-    """The authored left hand (`LEFT_POSE`): returns (best, laid, wrist, fingers, thumb, terms),
-    `laid` shaped as `grip.lay`'s. `trial` overrides the pose's values (the authoring checks)."""
-    A = dict(LEFT_POSE[who])
-    if os.environ.get("R51_LEFT_POSE"):
-        A.update(json.loads(os.environ["R51_LEFT_POSE"]))
+def _left_authored(fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, thumb_pole, trial=None,
+                   little="touch_table", sgn=1):
+    """An authored hand (`LEFT_POSE`, `RIGHT_POSE`): returns (best, laid, wrist, fingers, thumb,
+    terms), `laid` shaped as `grip.lay`'s. `trial` overrides the pose's values (the authoring
+    checks)."""
+    A = dict((LEFT_POSE if s == 0 else RIGHT_POSE)[who])
+    env = "R51_LEFT_POSE" if s == 0 else "R51_RIGHT_POSE"
+    if os.environ.get(env):
+        A.update(json.loads(os.environ[env]))
     if trial:
         A.update(trial)
     o = F.side(s)
     B = fig["bones"]
     wr = B[o + F.HAND][1]
     kn = [B[o + 6 + f * 3][1] - wr for f in range(1, 5)]
-    tc, tn = rest_on(W(sp["touch_table"]))
+    tc, tn = rest_on(W(sp[little]))
     little_t = (tc + tn * GR.HOVER_PAD, tn, False, tc)
     tg = list(targets[:3]) + [little_t]
     base = np.array(A["fingers"], float)
@@ -180,7 +206,7 @@ def _left_authored(fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, t
 
     a_f = np.radians(phi_f)
     Fr = np.stack([Wd(np.array([np.sin(a_f), 0.0, np.cos(a_f)])),
-                   Wd(np.array([np.sin(a_f + np.pi / 2), 0.0, np.cos(a_f + np.pi / 2)])),
+                   Wd(np.array([np.sin(a_f + sgn * np.pi / 2), 0.0, np.cos(a_f + sgn * np.pi / 2)])),
                    Wd(np.array([0.0, 1.0, 0.0]))], 1)     # columns: front, side, up (world)
     dm = np.zeros((4, 2))
     Rr, wrist = np.eye(3), np.zeros(3)
@@ -234,7 +260,7 @@ def _left_authored(fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, t
     over = F.CHAIN_OVER.pop(s, None)
     terms = dict(pads=miss, gaps=[float(g) for g in gaps], angs=angs.tolist(),
                  thumb_miss=float(F.THUMB_MISS[s]) if tmiss is None else tmiss)
-    LAST_LEFT.update(chains=chains, pads=pads, targets=tg, wrist=wrist, thumb=chs[0], R=Rr, Fr=Fr, thumb_tip=thumb_tip,
+    LAST_HAND[s].update(chains=chains, pads=pads, targets=tg, wrist=wrist, thumb=chs[0], R=Rr, Fr=Fr, thumb_tip=thumb_tip,
                      hand_at=hand_at, thumb_at=thumb_at, over=over)
     best = (float(sum(m * m for m in miss[:3])),) + tuple(Rr.ravel()) + tuple(wrist) + tuple(dm.ravel())
     return best, laid, wrist, fingers, thumb, terms
@@ -410,20 +436,26 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
                 e += 400.0 * max(0.0, reach - THUMB_BENT * tlen) ** 2
             return e
         ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER[s]))
-        if s == 0 and who in LEFT_POSE and not os.environ.get("R51_LEFT_SEARCH"):
+        if who in (LEFT_POSE if s == 0 else RIGHT_POSE) and not os.environ.get(
+                "R51_LEFT_SEARCH" if s == 0 else "R51_RIGHT_SEARCH"):
             args = (fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, thumb_pole)
-            best, laid, wrist, fingers, thumb, aterms = _left_authored(*args)
-            LAST_LEFT["redo"] = lambda trial, args=args: _left_authored(*args, trial=trial)
-            LAST_LEFT["clear"] = clear
+            kw = dict(little=little, sgn=sgn)
+            best, laid, wrist, fingers, thumb, aterms = _left_authored(*args, **kw)
+            LAST_HAND[s]["redo"] = lambda trial, args=args, kw=kw: _left_authored(*args, trial=trial, **kw)
+            LAST_HAND[s]["clear"] = clear
             chains = laid[0]
-            F.CHAIN_OVER[s] = dict(LAST_LEFT["over"])      # the fingers' and the thumb's chains
+            F.CHAIN_OVER[s] = dict(LAST_HAND[s]["over"])   # the fingers' and the thumb's chains
             for i, ch in enumerate(chains):
                 fingers[i][1] = ch[1]
                 fingers[i][3] = ch[3]
             xf = F.pose_fingers(fig, s, wrist, fingers, thumb)
             G0, H0 = pose.fk()
             sh = H0[F.side(s) + F.UP1]
-            pole = sh + geo.rot((0, 1, 0), yaw_body) @ np.array(H["elbow_l"], float)
+            pole = sh + geo.rot((0, 1, 0), yaw_body) @ np.array(H["elbow_l" if s == 0 else "elbow_r"], float)
+            o_ = F.side(s)
+            LAST_HAND[s].update(shoulder=sh, pole=pole, arm=(
+                float(np.linalg.norm(pose.B[o_ + F.FO1][1] - pose.B[o_ + F.UP1][1])),
+                float(np.linalg.norm(pose.B[o_ + F.HAND][1] - pose.B[o_ + F.FO1][1]))))
             F.pose_arm(pose, s, wrist, pole, xf)
             hands[s] = (wrist, [f[3] for f in fingers])
             F.finger_chain(fig, s, wrist, fingers, thumb)

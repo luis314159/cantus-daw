@@ -26,8 +26,13 @@ ONLY = sys.argv[3:]
 
 # name: who, instrument, note, camera azimuth, elevation, distance, aim height, W, H
 SHOTS = {
-    # photo 26: the alto from the player's left front, the camera at the chest
-    "m26": ("woman", "alto", "G4", 58, 0.02, 205, 112, 560, 840),
+    # photo 26: the alto from the player's left front, the camera at the chest. Pass 10: the
+    # azimuth judged by eye (58) was the player's; the horn's own turn is read off its bell,
+    # whose rim the photo shows as an ellipse of aspect about 0.85 (rim to rim 133 x 142 px,
+    # tilted): from 58 ours showed 0.47 (the bell's axis 62 deg off the lens), from 23 and a
+    # little higher 0.86 (31 deg). From 58 the pearls lay on the far silhouette, so the fingers
+    # on them crossed it by their own thickness, where the photo's stop at it.
+    "m26": ("woman", "alto", "G4", 23, 0.17, 205, 112, 560, 840),
     # photo 21: the alto from the player's left, the camera a little low
     "m21": ("woman", "alto", "G4", 74, -0.04, 215, 110, 560, 840),
     # photo 36: the tenor from the front, the camera a little above the hands

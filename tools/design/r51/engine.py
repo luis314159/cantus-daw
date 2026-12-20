@@ -1,6 +1,7 @@
 """Round 51 design: a scene of meshes and its render (raster, shadow, occlusion, light,
 reflection in the floor, bloom, depth of field, tone). Units are centimetres, y up.
 """
+import os
 import time
 
 import numpy as np
@@ -184,9 +185,62 @@ def shade_pass(arrays, tri, b1, b2, cam, W, H, scene, light, shadow=None, ao_img
     return img, m, Pw, mm
 
 
+RECEIVE = ("brass", "nickel", "pearl", "pad", "rubber", "cork", "reed", "lacquer")
+
+
+def contact_shadow(arrays, tri, b1, b2, m, Pw, mm, Hs, Ws, R=1.4, stride=4, k=16):
+    """Pass 10 (the coordinator: the right hand «looks pasted on»): the fingers' contact shadow
+    on the horn. Per pixel of a metal, a pearl or a pad within `R` cm of a hand, the share of
+    its hemisphere the hand's skin leaves open (rays through an occupancy grid of the hands,
+    `cavity.vertex_ao`), on a grid of every `stride` pixels, spread back by a blur. Returns a
+    factor (Hs,Ws) that multiplies the whole colour, reflections included (the brass under a
+    finger reflects the finger, not the room's light), or None when no hand is near."""
+    import cavity
+    P, T, N, _, _, M, names = arrays
+    occ = [i for i, n in enumerate(names) if n.endswith("skin_hand") or n.endswith("_nail")]
+    rec = [i for i, n in enumerate(names) if n in RECEIVE]
+    if not occ or not rec:
+        return None
+    Th = T[np.isin(M, occ)]
+    hp = P[np.unique(Th)]
+    lo, hi = hp.min(0) - R, hp.max(0) + R
+    yy, xx = np.nonzero(m)
+    sel = np.isin(mm, rec) & (yy % stride == 0) & (xx % stride == 0)
+    sel &= ((Pw >= lo) & (Pw <= hi)).all(1)
+    idx = np.nonzero(sel)[0]
+    if len(idx) == 0:
+        return None
+    t = tri[yy[idx], xx[idx]]
+    v = T[t]
+    w1 = b1[yy[idx], xx[idx]][:, None]
+    w2 = b2[yy[idx], xx[idx]][:, None]
+    Nw = sh.nrm(N[v[:, 0]] * (1 - w1 - w2) + N[v[:, 1]] * w1 + N[v[:, 2]] * w2)
+    q = Pw[idx]
+    ao = np.ones(len(idx))
+    # bins of 5 cm: each its own small grid (two hands apart would make one huge one)
+    key = np.floor((q - lo) / 5.0).astype(int)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    for b in range(inv.max() + 1):
+        j = np.nonzero(inv.ravel() == b)[0]
+        ao[j] = cavity.vertex_ao(q[j], Nw[j], [(P, Th)], R=R, voxel=0.07, k=k)
+    if ao.min() > 0.999:
+        return None
+    acc = np.zeros((Hs, Ws))
+    wt = np.zeros((Hs, Ws))
+    acc[yy[idx], xx[idx]] = 1.0 - ao
+    wt[yy[idx], xx[idx]] = 1.0
+    sg = stride * 0.9
+    occl = sh.blur(acc, sg) / np.maximum(sh.blur(wt, sg), 1e-6)
+    f = np.ones((Hs, Ws))
+    rm = np.zeros((Hs, Ws), bool)
+    rm[m] = np.isin(mm, rec)
+    f[rm] = np.clip(1.0 - 1.25 * occl[rm], 0.3, 1.0)
+    return f
+
+
 def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=120.0,
            ao=True, ao_radius=5.0, bg=None, floor=None, bloom=0.35, dof=None, vignette=0.35,
-           exposure=1.0, verbose=True, grade=None, ids=False):
+           exposure=1.0, verbose=True, grade=None, ids=False, contact=True):
     """The picture as sRGB uint8 (H,W,3). `floor`: (y, reflectivity, blur px) to mirror the
     scene in a glossy floor. `dof`: (focus depth cm, strength) for a soft background.
     `bg`: a function (rays (H,W,3)) -> linear colour, or a colour."""
@@ -208,6 +262,12 @@ def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=
     # the occlusion smoothed a little: raw, its samples blotch a face seen close
     ao_img = np.clip(sh.blur(ssao(depth, cam, Hs, radius=ao_radius * 1.0), 1.5 * ss), 0.25, 1.0) if ao else None
     img, m, Pw, mm = shade_pass(arrays, tri, b1, b2, cam, Ws, Hs, scene, light, shadow, ao_img)
+    if contact and not os.environ.get("R51_NO_CONTACT"):
+        cf = contact_shadow(arrays, tri, b1, b2, m, Pw, mm, Hs, Ws)
+        if cf is not None:
+            img = img * cf[..., None]
+            if verbose:
+                print(f"  contact {time.time() - t0:.1f}s")
     if ids:
         idmap = np.full((Hs, Ws), -1, int)
         idmap[m] = mm

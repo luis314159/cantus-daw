@@ -80,15 +80,19 @@ def load(who):
 # knuckles lower and broader (relief, not lumps), the phalanges' swell and the last pad less
 # full (they made each phalanx a sausage and the tip a ball).
 HAND_DETAIL = dict(
-    pip=(0.09, 0.36), dip=(0.06, 0.28), mcp=(0.24, 0.62),     # back knuckles (radial cm, along σ cm)
+    pip=(0.09, 0.36), dip=(0.06, 0.28), mcp=(0.13, 0.42),     # back knuckles (radial cm, along σ cm)
     pinch=0.05, pinch_w=0.22,                                # the palm side and sides narrow at a joint
     swell=0.04,                                              # ... and swell between (the phalanx pads)
     taper=0.14,                                              # radius lost root -> tip
     pad=0.035,                                               # the last pad fuller (cm)
     crease=0.40, crease_w=0.06,                              # palm-side creases (darker)
     wrinkle=0.34, wrinkle_w=0.2,                             # over the back knuckles
-    red_knuckle=0.16, red_tip=0.20, red_nail=0.16,           # redder skin (vertex colour)
+    red_knuckle=0.24, red_tip=0.27, red_nail=0.16,           # redder skin (vertex colour)
+    pale=0.10, free_edge=0.07,                               # the palm's edge paler; the nail's free edge (cm)
     wrist_wide=0.09, wrist_len=2.6, ulna=0.22,               # the wrist's width, its ulna
+    flat=0.35, flat_pct=55,                                  # the back's dome lowered above this
+    ulnar=0.30,                                              # the little finger's side drawn in
+    smooth=6,                                                # Taubin passes over the hands
 )
 
 
@@ -118,6 +122,9 @@ def _subdivide(fig, tri_mask):
         ab, bc, ca = mid(a, b), mid(b, c), mid(c, a)
         new_tris += [(a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)]
     pr = np.array(new_pairs)
+    # each new midpoint and its edge (`_snap_hanging`: where the edge's other triangle stays
+    # whole, the midpoint must stay on its line)
+    fig.setdefault("mids", []).append((np.arange(nv, nv + len(pr)), pr))
     for k in ("pos", "uv", "det", "lum", "red"):
         v = fig[k]
         fig[k] = np.concatenate([v, (v[pr[:, 0]] + v[pr[:, 1]]) * 0.5])
@@ -183,7 +190,21 @@ def _seg_param(P, pts):
 FINGER_WIDEN = {"woman": 1.12, "man": 1.08}
 THUMB_WIDEN = {"woman": 1.1, "man": 1.08}
 DISTAL = {1: 1.13, 2: 1.18, 3: 1.08, 4: 1.0}      # the last phalanx's length, per finger
-TIP_TAPER = 0.09                                  # width lost from the middle joint to the end
+TIP_TAPER = 0.09
+# Pass 10 (the coordinator: «the thumb is long»): the thumb's proximal phalanx against the
+# index's, 0.91 here where hands measure about 0.8 (proximal phalanges about 31 and 39 mm in
+# an adult hand); 0.9 of it brings the thumb's MCP-to-tip to 0.69 of the index's MCP-to-tip,
+# a hand's own ratio
+THUMB_PP = 0.9
+# Pass 10 (the coordinator: the fingers «spread like a rake»): the rig's index knuckle stood
+# 2.41 cm from the middle's (2.64 his) where the middle-ring pair is 1.69 (1.95) and a hand's
+# index-middle is about 1.9 to 2.0 (2.1 to 2.2): a 7 mm gap at the root, so the index stood
+# apart in every pose; the little's, 1.93 (2.16) from the ring's, likewise. Each moved toward
+# its neighbour by this (cm), the palm's edge on its side with it, fading to nothing at the
+# wrist: index-middle 1.99 (2.19), ring-little 1.65 (1.86). The flesh beyond the moved
+# knuckle follows by a quarter only: a hand's edge stands about 1.1 cm off its outer
+# knuckles, ours 0.8, so the breadth over the length stays near ANSUR II's means (0.44, 0.46).
+FINGER_IN = {"woman": {1: 0.42, 4: 0.28}, "man": {1: 0.45, 4: 0.30}}                                  # width lost from the middle joint to the end
 
 
 def _centre_line(P, dom, B, o, f):
@@ -205,6 +226,25 @@ def hand_proportions(fig):
     dom = fig["ids"][np.arange(len(P)), fig["ws"].argmax(1)]
     for s in (0, 1):
         o = side(s)
+        for f_, amt in FINGER_IN.get(who, {}).items():
+            nb = 2 if f_ == 1 else 3
+            hi = np.asarray(B[o + 6 + f_ * 3][1], float)
+            hm = np.asarray(B[o + 6 + nb * 3][1], float)
+            u = geo.nrm(hm - hi)
+            dv = u * amt
+            wr = np.asarray(B[o + HAND][1], float)
+            ax = geo.nrm((hi + hm) / 2 - wr)
+            hv = dom == o + HAND
+            dd = np.linalg.norm(hi - hm)
+            lv = (P[hv] - hm) @ -u
+            wl = np.clip(lv / dd, 0, 1) * (1 - 0.75 * np.clip((lv - dd) / 0.8, 0, 1))
+            wa = np.clip(((P[hv] - wr) @ ax) / ((hi - wr) @ ax), 0, 1) ** 1.5
+            P[hv] += np.outer(wl * wa, dv)
+            iv = np.isin(dom, [o + 6 + f_ * 3 + k for k in range(3)])
+            P[iv] += dv
+            for k in range(3):
+                b = B[o + 6 + f_ * 3 + k]
+                B[o + 6 + f_ * 3 + k] = (b[0], np.asarray(b[1]) + dv, np.asarray(b[2]) + dv, b[3])
         for f in range(5):
             kw = (THUMB_WIDEN if f == 0 else FINGER_WIDEN)[who] * float(os.environ.get("R51_FINGER_W", "1"))
             cl, offs = _centre_line(P, dom, B, o, f)
@@ -215,6 +255,14 @@ def hand_proportions(fig):
             # full width from a little past the knuckle (the web stays where it joins)
             k = 1.0 + (kw - 1.0) * np.clip((sv - 0.1) / 0.7, 0, 1)
             nf = foot.copy()
+            if f == 0 and THUMB_PP != 1.0:
+                bp_, bd_ = B[o + 7], B[o + 8]
+                dl = (np.asarray(bp_[2]) - np.asarray(bp_[1])) * (1.0 - THUMB_PP)
+                mid = (sv > Ls[1]) & (sv <= Ls[2])
+                nf[mid] = cl[1] + (foot[mid] - cl[1]) * THUMB_PP
+                nf[sv > Ls[2]] = foot[sv > Ls[2]] - dl
+                B[o + 7] = (bp_[0], bp_[1], np.asarray(bp_[2]) - dl, bp_[3])
+                B[o + 8] = (bd_[0], np.asarray(bd_[1]) - dl, np.asarray(bd_[2]) - dl, bd_[3])
             if f > 0:
                 # narrower past the middle joint, most at the tip
                 u = np.clip((sv - Ls[1]) / (Ls[3] - Ls[1]), 0, 1)
@@ -323,19 +371,57 @@ def hand_detail(fig, D=HAND_DETAIL):
             if len(nv):
                 dn = np.sqrt(((P[fv][:, None, :] - P[nv][None, ::3, :]) ** 2).sum(-1)).min(1)
                 red += D["red_nail"] * g(dn, 0.22) * ~nail_v[fv]
-            red = np.clip(red, 0, 0.35)
+            red = np.clip(red, 0, 0.45)
             shade_[fv, 0] *= 1 + 0.55 * red
             shade_[fv, 1] *= 1 - 0.35 * red
             shade_[fv, 2] *= 1 - 0.3 * red
+            # pass 10 (the coordinator: «a paler palm edge»): the palm side lighter and less
+            # red (thicker skin, less blood under it); the nail's free edge a thin pale line
+            pl = D["pale"] * np.clip((pal - 0.3) / 0.5, 0, 1)
+            shade_[fv] *= (1 + pl[:, None] * np.array([0.5, 0.9, 0.9]))
+            nm = nail_v[fv]
+            if nm.any():
+                se = sv[nm].max()
+                fe = np.clip(1 - (se - sv) / D["free_edge"], 0, 1) * nm
+                shade_[fv] *= 1 + fe[:, None] * np.array([0.20, 0.17, 0.15])
         # the back of the hand raised over the four MCP heads
         hv = np.where(dom == o + HAND)[0]
         back = np.mean(backs, 0)
         back /= np.linalg.norm(back)
+        # pass 10 (the coordinator: «the back of the hand is puffy and blocky ... a straight
+        # ulnar edge»): the dorsum's dome flattened, and the edge on the little finger's side
+        # drawn in toward its knuckle; the knuckle row a lower, narrower relief on the back only
+        c0 = P[hv].mean(0)
+        axh = geo.nrm(np.mean(mcp_heads, 0) - B[o + HAND][1])
+        ul = mcp_heads[3] - mcp_heads[0]
+        ul = geo.nrm(ul - back * (ul @ back) - axh * (ul @ axh))
+        # (a field over every vertex of this hand, the fingers' and thumb's too, fading out
+        # past the knuckles: moved by the bone each vertex follows most, the seams tore)
+        av = np.where(np.isin(dom, _hand_bones(s)))[0]
+        hp = np.percentile((P[hv] - c0) @ back, D["flat_pct"])
+        l0 = np.percentile((P[hv] - c0) @ ul, 70)
+        a1 = float(np.mean([(k - B[o + HAND][1]) @ axh for k in mcp_heads]))
+        hgt = (P[av] - c0) @ back
+        a_ = (P[av] - B[o + HAND][1]) @ axh
+        l_ = (P[av] - c0) @ ul
+        fade = np.clip(1.0 - (a_ - a1) / 1.0, 0, 1)
+        # the thumb keeps its own shape past its first joint
+        tb0, tb1 = np.asarray(B[o + 6][1], float), np.asarray(B[o + 7][1], float)
+        tl = max(float(np.linalg.norm(tb1 - tb0)), 1e-6)
+        tt = (P[av] - tb0) @ ((tb1 - tb0) / tl) / tl
+        th_ = np.isin(dom[av], [o + 6, o + 7, o + 8])
+        fade = np.where(th_, fade * np.clip(1.5 - tt, 0, 1), fade)
+        disp[av] -= np.outer(np.maximum(0.0, hgt - hp) * D["flat"] * fade, back)
+        ramp = np.clip((a_ / max(a1, 1e-6) - 0.35) / 0.65, 0, 1) ** 1.5 * fade
+        disp[av] -= np.outer(D["ulnar"] * ramp * np.maximum(0.0, l_ - l0), ul)
+        # the palm and its ulnar edge paler, as on the fingers
+        pl = D["pale"] * np.maximum(np.clip(-hgt / 0.8, 0, 1), 0.7 * np.clip((l_ - l0) / 1.2, 0, 1)) * fade
+        shade_[av] *= (1 + pl[:, None] * np.array([0.5, 0.9, 0.9]))
         for k in mcp_heads:
             d = P[hv] - k
             along = d @ back
             lat = np.linalg.norm(d - np.outer(along, back), axis=1)
-            bump = D["mcp"][0] * g(lat, D["mcp"][1]) * (along > -0.2)
+            bump = D["mcp"][0] * g(lat, D["mcp"][1]) * np.clip(along / 0.3 + 0.5, 0, 1)
             disp[hv] += np.outer(bump, back)
     P = P + disp
     # the wrists: a wrist is wider across than the forearm's round end, with the ulna's
@@ -364,8 +450,71 @@ def hand_detail(fig, D=HAND_DETAIL):
         d2 = np.sum((P[sv] - bump_at) ** 2, axis=1)
         nrm_ = rel / np.maximum(np.linalg.norm(rel, axis=1, keepdims=True), 1e-6)
         P[sv] += nrm_ * (D["ulna"] * np.exp(-d2 / 0.7 ** 2))[:, None]
+    # pass 10 (the coordinator: «little lumps along the fingers»): the hands' surface smoothed
+    # (Taubin: a smoothing step and an inflating one, so it does not shrink); the creases and
+    # the redder skin are vertex colour and stay
+    P = _taubin(P, fig["tris"], fig["hand_v"], D["smooth"])
+    P = _snap_hanging(P, fig)
     fig["pos"] = P
     fig["shade"] = shade_
+
+
+def _snap_hanging(P, fig):
+    """The midpoints `_subdivide` made on an edge whose other triangle was not split (the
+    hand's border with the arm; the fingers' with the palm, split once more) put back on
+    their edge's line: moved off it, they open a crack along the border."""
+    T = fig["tris"]
+    n = np.int64(len(P))
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1).astype(np.int64)
+    ek = np.unique(e[:, 0] * n + e[:, 1])
+    P = P.copy()
+    for ms, pr in fig.get("mids", []):
+        ps = np.sort(pr, 1).astype(np.int64)
+        h = np.isin(ps[:, 0] * n + ps[:, 1], ek)
+        P[ms[h]] = (P[pr[h, 0]] + P[pr[h, 1]]) * 0.5
+    return P
+
+
+def _taubin(P, T, sel, iters, lam=0.5, mu=-0.53):
+    """Taubin smoothing of the vertices `sel` whose triangles all lie in `sel` (the rest fixed).
+    The mesh's copies of one point (its uv seams run along the hand's sides) move as one, or
+    the seams would open; a point near a triangle that is not all in `sel` stays (the split
+    edges at the hand's border end in a midpoint its unsplit neighbour does not share)."""
+    if iters <= 0:
+        return P
+    key = np.round(P / 1e-4).astype(np.int64)
+    _, wid = np.unique(key, axis=0, return_inverse=True)
+    wid = wid.ravel()
+    nW = wid.max() + 1
+    tin = sel[T].all(1)
+    Tw = wid[T]
+    E = np.concatenate([Tw[tin][:, [0, 1]], Tw[tin][:, [1, 2]], Tw[tin][:, [2, 0]]])
+    E = np.unique(np.concatenate([E, E[:, ::-1]]), axis=0)
+    E = E[E[:, 0] != E[:, 1]]
+    inner = np.zeros(nW, bool)
+    inner[np.unique(Tw[tin])] = True
+    edge_t = ~tin & sel[T].any(1)
+    inner[np.unique(Tw[edge_t])] = False
+    bp = P[np.unique(T[edge_t])]
+    cand = np.nonzero(inner)[0]
+    Q = np.zeros((nW, 3))
+    Q[wid] = P
+    if len(bp):
+        near = np.zeros(len(cand), bool)
+        for c0 in range(0, len(cand), 4000):
+            c = cand[c0:c0 + 4000]
+            d2 = ((Q[c][:, None, :] - bp[None, ::2, :]) ** 2).sum(-1).min(1)
+            near[c0:c0 + 4000] = d2 < 0.25 ** 2
+        inner[cand[near]] = False
+    deg = np.bincount(E[:, 0], minlength=nW).astype(float)
+    m = inner & (deg > 0)
+    for _ in range(iters):
+        for k in (lam, mu):
+            acc = np.zeros_like(Q)
+            np.add.at(acc, E[:, 0], Q[E[:, 1]])
+            avg = acc / np.maximum(deg, 1)[:, None]
+            Q[m] += k * (avg[m] - Q[m])
+    return Q[wid]
 
 
 def tex(who, name, mode="RGB"):
@@ -380,11 +529,11 @@ LOOK = {
     # hand_tint: the hands' albedo against the face's (handlook.py, the medium shot: the hands
     # on the keys (pass 6) turn their backs away from the key light, so hers is lighter than
     # her face's albedo to read the same, within dE00 3 of the face)
-    "woman": dict(skin=(180, 112, 94), hand_tint=(1.32, 1.24, 1.24), nail_tint=(0.88, 0.83, 0.84), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0, card_off_max=1.6,
+    "woman": dict(skin=(180, 112, 94), hand_tint=(1.32, 1.24, 1.24), nail_tint=(0.93, 0.80, 0.84), hair=(150, 116, 90), hair_mode="cards", strand=3.0, card_contrast=4.5, card_blur=2.0, card_off_max=1.6,
                   scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                   hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
     # face 1.20, hair 1.87
-    "man": dict(skin=(188, 116, 98), hand_tint=(0.98, 0.93, 0.93), nail_tint=(0.8, 0.74, 0.75), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
+    "man": dict(skin=(188, 116, 98), hand_tint=(0.98, 0.93, 0.93), nail_tint=(0.86, 0.72, 0.76), hair=(57, 44, 39), hair_mode="cards", strand=2.0, card_contrast=2.0, card_blur=2.0,
                 scalp=0.9, skin_spec=0.4, skin_wrap=0.9, sss=(0.55, 0.16, 0.07), hair_sheen=0.8,
                 hair_spec=0.45, hair_rough=0.42, detail=0.35, detail_red=0.5),
 }
@@ -461,14 +610,16 @@ def materials(scene, who, prefix="fig_"):
     # The hands' skin: the face's, a little less light wrapped round and through it (a
     # finger is thin: the face's wrap and scatter lit it through, a glow at medium shot)
     hand = base[None, None, :] * lk.get("hand_tint", (1.0, 1.0, 1.0)) * (0.62 + 0.75 * skin_d[..., None])
-    scene.mat(p + "skin_hand", Mat("diel", tex=hand, rough=0.6, f0=0.028, spec=lk["skin_spec"],
+    # pass 10: a softer sheen than the face's (the coordinator: «a softer specular»)
+    scene.mat(p + "skin_hand", Mat("diel", tex=hand, rough=0.7, f0=0.028, spec=lk.get("hand_spec", 0.28),
                                    wrap=lk.get("hand_wrap", 0.45), sss=lk.get("hand_sss", (0.3, 0.08, 0.035)),
                                    strips=False))
     # The nails: nearly the skin's colour (the bed's pink under a clear plate), a soft
-    # sheen; white tips read as a French manicure (the owner, 2026-12-19)
+    # sheen; white tips read as a French manicure (the owner, 2026-12-19). Pass 10: pinker (the
+    # bed's blood), only a little glossier than the skin; a thin pale free edge (vertex colour)
     nail = np.clip(base * np.array(lk.get("hand_tint", (1.0, 1.0, 1.0)))
                    * np.array(lk.get("nail_tint", (1.0, 0.95, 0.96))), 0, 1)
-    scene.mat(p + "nail", Mat("diel", albedo=nail, rough=0.4, f0=0.03, spec=0.3,
+    scene.mat(p + "nail", Mat("diel", albedo=nail, rough=0.52, f0=0.03, spec=0.34,
                               wrap=lk.get("hand_wrap", 0.45), sss=lk.get("hand_sss", (0.3, 0.08, 0.035)),
                               strips=False))
     scene.mat(p + "jewel", Mat("metal", f0=lin((236, 200, 130)), rough=0.15))
