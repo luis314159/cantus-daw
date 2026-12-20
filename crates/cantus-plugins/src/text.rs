@@ -71,6 +71,8 @@ impl Lang {
                 include_str!("../../cantus-ui/locales/fx/fragor_pedal.en.txt"), // r41:contract
                 include_str!("../../cantus-ui/locales/fx/delay.en.txt"),      // r39:delay
                 include_str!("../../cantus-ui/locales/areas/strip_recorder.en.txt"), // r47:recorder (not exported: its choices worded for `pane_words`)
+                include_str!("../../cantus-ui/locales/areas/face_delta.en.txt"), // r51:faces (ADR 0195): Tonsor's and Impetus's Δ
+                include_str!("../../cantus-ui/locales/areas/face_fluctus.en.txt"), // r51:faces (ADR 0196): Fluctus's trigger
                 include_str!("../../cantus-ui/locales/areas/export.en.txt"),
             ],
             Lang::Es => &[
@@ -124,6 +126,8 @@ impl Lang {
                 include_str!("../../cantus-ui/locales/fx/fragor_pedal.es.txt"), // r41:contract
                 include_str!("../../cantus-ui/locales/fx/delay.es.txt"),      // r39:delay
                 include_str!("../../cantus-ui/locales/areas/strip_recorder.es.txt"), // r47:recorder (not exported: its choices worded for `pane_words`)
+                include_str!("../../cantus-ui/locales/areas/face_delta.es.txt"), // r51:faces (ADR 0195): Tonsor's and Impetus's Δ
+                include_str!("../../cantus-ui/locales/areas/face_fluctus.es.txt"), // r51:faces (ADR 0196): Fluctus's trigger
                 include_str!("../../cantus-ui/locales/areas/export.es.txt"),
             ],
         }
