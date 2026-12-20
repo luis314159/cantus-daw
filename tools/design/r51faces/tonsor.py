@@ -36,7 +36,7 @@ THEMES = {
                   WELL="#0a0908", WELL_EDGE="#000000", SKIRT="#1d1a19", SCALE="#b8aa9e",
                   CARBON=("#151312", "#1e1b1a", 0.035), ON_INK="#14161a", SEP="#ffffff",
                   SEG_MIX=("#000000", 0.3), SHADE=0.35, LEG_OP=0.55),
-    "paper": dict(DECK="#d6d2cd", CARD="#e8e4df", EDGE="#a39b93", ACC="#9a4704", ACC_T="#963f00",
+    "paper": dict(DECK="#d6d2cd", CARD="#e8e4df", EDGE="#a39b93", ACC="#9a4704", ACC_T="#823700",
                   RED_T="#b0281c", INK="#1d1815", LABEL="#3a322d", DIM="#4e4640", LEGEND="#5c524b",
                   WELL="#f8f5f1", WELL_EDGE="#8a8179", SKIRT="#1d1a19", SCALE="#5c524b",
                   CARBON=("#d2cec9", "#c6c1bb", 0.4), ON_INK="#ffffff", SEP="#3a322d",

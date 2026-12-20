@@ -127,6 +127,9 @@ pub mod comparator;
 // The balance Libra draws (ADR 0130). fx:libra
 #[path = "skin/scales.rs"]
 pub mod scales;
+// The paint of round 51's faces of their own, three rooms each (ADR 0190). r51:faces
+#[path = "skin/boards.rs"]
+pub mod boards;
 #[path = "skin/textures.rs"]
 pub(crate) mod textures; // r49:fragor (the head's covering)
 

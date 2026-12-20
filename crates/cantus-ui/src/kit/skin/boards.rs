@@ -1,0 +1,90 @@
+//! The colours of round 51's faces of their own (ADR 0190's way, the boards in
+//! `docs/round51/faces/`): Tremor's amplifier, Tonsor's blade, Impetus's two knobs,
+//! Vibrans's ribbon and Fluctus's editor. Each face is a physical object with its own paint
+//! in three rooms — the dark one (Slate), the darker one (Night) and the light one (Paper) —
+//! and its displays stay dark in every room, as the app's do. The painters
+//! (`views/fx/*_board.rs`) light these and name no colour of their own; the contrast of
+//! every ink on what it is read on is held by the tests below (text 4.5:1, marks 3:1).
+//!
+//! A dark theme between Slate Lapis and its Night takes the two dark rooms mixed by how dark
+//! its device ground is ([`night`]); a light theme takes Paper.
+
+use super::super::color::{mix, Hsl};
+use super::super::tokens::Tokens;
+use egui::Color32;
+
+const fn hsl(h: f32, s: f32, l: f32) -> Hsl {
+    Hsl { h, s, l }
+}
+
+/// How far a dark theme is from Slate Lapis (0) to its Night (1), by its device ground's
+/// lightness (Slate Lapis's `#151b26`, Night's `#030d25`).
+pub fn night(t: &Tokens) -> f32 {
+    if !t.dark {
+        return 0.0;
+    }
+    let l = Hsl::of(t.device_ground).l;
+    ((0.116 - l) / (0.116 - 0.078)).clamp(0.0, 1.0)
+}
+
+/// A face's palette: its colours (`Hsl`, one room) and its numbers (alphas), and the
+/// resolved inks for a theme.
+macro_rules! board_pal {
+    ($(#[$m:meta])* $name:ident, $ink:ident { $($c:ident),* $(,)? } { $($n:ident),* $(,)? }) => {
+        $(#[$m])*
+        #[derive(Copy, Clone, Debug, PartialEq)]
+        pub struct $name {
+            $(pub $c: Hsl,)*
+            $(pub $n: f32,)*
+        }
+
+        /// The palette resolved for a theme.
+        #[derive(Copy, Clone, Debug, PartialEq)]
+        pub struct $ink {
+            /// A light room (Paper).
+            pub light: bool,
+            $(pub $c: Color32,)*
+            $(pub $n: f32,)*
+        }
+
+        impl $name {
+            /// `a` mixed toward `b` by `f`.
+            pub fn between(a: &Self, b: &Self, f: f32, light: bool) -> $ink {
+                $ink {
+                    light,
+                    $($c: mix(a.$c.rgb(), b.$c.rgb(), f),)*
+                    $($n: a.$n + (b.$n - a.$n) * f,)*
+                }
+            }
+
+            /// The palette of `rooms` (Slate, Night, Paper) for theme `t`.
+            pub fn pick(rooms: &[Self; 3], t: &Tokens) -> $ink {
+                if t.dark {
+                    Self::between(&rooms[0], &rooms[1], night(t), false)
+                } else {
+                    Self::between(&rooms[2], &rooms[2], 0.0, true)
+                }
+            }
+        }
+    };
+}
+
+#[path = "boards_tremor.rs"]
+mod tremor;
+pub use tremor::*;
+#[path = "boards_tonsor.rs"]
+mod tonsor;
+pub use tonsor::*;
+#[path = "boards_impetus.rs"]
+mod impetus;
+pub use impetus::*;
+#[path = "boards_vibrans.rs"]
+mod vibrans;
+pub use vibrans::*;
+#[path = "boards_fluctus.rs"]
+mod fluctus;
+pub use fluctus::*;
+
+#[cfg(test)]
+#[path = "boards_tests.rs"]
+mod tests;

@@ -93,6 +93,7 @@
 pub mod appearance;
 pub mod automate;
 pub mod baked; // r48:desk
+pub mod board; // r51:faces
 pub mod brush;
 pub mod cache;
 pub mod color;

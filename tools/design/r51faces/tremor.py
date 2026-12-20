@@ -28,7 +28,7 @@ THEMES = {
                   BTN=("#2c3432", "#181d1c"), BTN_ON="#0d1211", REAR=("#0e1312", 0.55), RULE=("#ffffff", 0.08),
                   PAPER="#ece7d7", PAPER2="#e2dcc9", GRID_MIN="#d3d9cb", GRID_MAJ="#aebfb2",
                   BEZEL=("#e7ebe7", "#a7aea8", "#6e756f"), BEZEL_EDGE=None, SHADOW=0.5, SCREW="#8d949c"),
-    "paper": dict(TOLEX="#c8b48e", SPECK="#9e8a64", ACC="#137a57", ACC_T="#0a5e43", INK="#1b211e",
+    "paper": dict(TOLEX="#c8b48e", SPECK="#9e8a64", ACC="#137a57", ACC_T="#09583e", INK="#1b211e",
                   LABEL="#2b332f", DIM="#4b554f", PLATE_T="#ebe4d4", PLATE="#d8cfba", PLATE_HI=("#ffffff", 0.9),
                   MARK="#2a2f2c", DIM_LIT="#8fa39a", WELL="#fbf8ef", WELL_EDGE="#8a8270",
                   ROCK_OFF=("#f7f2e6", "#ddd4c0"), ROCK_ON=("#c9c0aa", "#e0d8c6"), ROCK_BG="#6e6754",

@@ -24,6 +24,16 @@ use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
 use cantus_dsp::impetus::{tel, Impetus, ImpetusSettings, MAX_GAIN_DB};
 use egui::{pos2, vec2, Align2, Pos2, Rect};
 
+/// The two knobs, the face of round 51.
+#[path = "impetus_knobs.rs"]
+pub mod knobs;
+
+/// Its two faces: the two knobs (the default) and the one before it.
+pub const FACES: super::board::Faces = super::board::Faces {
+    unit: "impetus",
+    own: ("knobs", "face.impetus.new"),
+};
+
 const KIND: EffectKind = EffectKind::Transient;
 
 /// Factory presets: a label key and the parameters it sets.
@@ -88,6 +98,10 @@ pub struct State {
     /// The key's field (or switch), and the host's answer kept until its revision moves.
     pub key_field: Option<Rect>,
     key: Option<(u64, Option<super::host::KeySource>)>,
+    /// What the two knobs remember (round 51).
+    pub knobs: knobs::Knobs,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 /// Impetus's editor in Cantus's own window: the host is the project.
@@ -110,6 +124,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Impetus, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.impetus = st;
     out
 }
@@ -138,16 +156,25 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [out_db; 2],
         hold: [out_db; 2],
     });
+    let classic = FACES.classic();
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter,
-        more: &[],
+        more: super::board::Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &is, live)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &is, live)
+        } else {
+            knobs::body_ui(host, st, ui, s, body, &tel, &is, live)
+        }
     });
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     st.chrome = chrome;
     st.chips = chips;
     out

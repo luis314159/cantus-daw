@@ -29,6 +29,16 @@ use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
 use cantus_dsp::tonsor::{latency_for, shape, tel, TonsorSettings};
 use egui::{pos2, vec2, Align2, Pos2, Rect};
 
+/// The blade, the face of round 51.
+#[path = "tonsor_blade.rs"]
+pub mod blade;
+
+/// Its two faces: the blade (the default) and the one before it.
+pub const FACES: super::board::Faces = super::board::Faces {
+    unit: "tonsor",
+    own: ("blade", "face.tonsor.new"),
+};
+
 const KIND: EffectKind = EffectKind::Clipper;
 
 /// Factory presets: a label key and the parameters it sets (what a preset does not name
@@ -78,6 +88,10 @@ pub struct State {
     pub curve_keys: Option<Rect>,
     /// Where the oversampling keys were drawn last frame.
     pub os_keys: Option<Rect>,
+    /// What the blade remembers (round 51).
+    pub blade: blade::Blade,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 /// Tonsor's editor in Cantus's own window: the host is the project.
@@ -96,6 +110,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "tonsor"), &mut st, ui);
+    // The face chosen is the user's for every Tonsor, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.tonsor = st;
     out
 }
@@ -116,6 +134,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             .push(tel[tel::SAMPLES], [tel[tel::CLIPPED], tel[tel::OVERS], 0.0]);
         st.history
             .push(tel[tel::BLOCKS], tel[tel::REDUCTION].max(tel[tel::GUARD]));
+        st.blade.envelope.push(&tel);
         // The ball falls about 20 dB a second at 60 frames a second.
         let peak = tel[tel::IN_PEAK] - ts.drive_db;
         st.ball = if peak >= st.ball || st.ball == 0.0 {
@@ -135,16 +154,25 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [out_db; 2],
         hold: [out_db; 2],
     });
+    let classic = FACES.classic();
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter,
-        more: &[],
+        more: super::board::Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ts, sr, live)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ts, sr, live)
+        } else {
+            blade::body_ui(host, st, ui, s, body, &tel, &ts, sr)
+        }
     });
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     st.chrome = chrome;
     st.chips = chips;
     st.chips_os = chips_os;
@@ -764,6 +792,7 @@ pub fn demo_feed(app: &mut CantusApp) {
             .push(t[tel::SAMPLES], [t[tel::CLIPPED], t[tel::OVERS], 0.0]);
         st.history
             .push(t[tel::BLOCKS], t[tel::REDUCTION].max(t[tel::GUARD]));
+        st.blade.envelope.push(&t);
     }
     st.ball = t[tel::IN_PEAK] - ts.drive_db;
     app.fx.tonsor = st;
