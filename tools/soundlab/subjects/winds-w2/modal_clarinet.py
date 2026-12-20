@@ -295,6 +295,22 @@ VERSIONS = {
     # 3 -> 4: the curve fits the two calibration sets' rooms, not the clarinet. **Rejected**: the
     # latest stays v4 (`docs/winds/w2.md` 4.3).
     "v5": dict(cl_eq="v5"),
+    # (2026-12-20: the Iowa notes cut at their tone, not their level (`refs_w2.tone_trim`): with
+    # the chamber's hiss out of the takes, v5 reads 0.73 / 4 held out against v4's 0.86 / 4, and
+    # 0.81 / 2 on every set against 0.93 / 1: the rejection above came from the cut, and v5 stands.)
+    # v6: A5 (MIDI 81), the top of the clarion (`a5_probe.py`, `docs/winds/w2.md` 10.2). Its
+    # fingering's next resonance (1452 Hz, the 5th of the D4 fingering) stands 1.4 dB over the
+    # note's own and sharper (Q 76 against 46), so the note speaks only from gamma 0.46 to about
+    # 0.49: at pp it sat on its threshold and grew for 324 ms (the takes' median 68), and at ff the
+    # saxophone's tongue push (v18: the reed held shut while the breath builds) lost the note at
+    # 0.52 and 0.50, so the render fell back to 0.47 and grew for 278 ms with its attack 10 dB
+    # under the steady level. Three changes: the push is dropped (it was the saxophone's fit, never
+    # the clarinet's); at the top of the clarion the breath never sits under 0.48 (`top_gamma`,
+    # from MIDI 80); and the breath noise (the turbulence and the unlocked breath) falls 8 dB from
+    # MIDI 77 to 81 (`top_trim`: A5's floor read 6-9 dB over every take in every band). Bore
+    # changes (longer chimneys, smaller holes, the register hole's loss) and the reed's
+    # resonance moved the 1452 Hz peak little and slowed the other dynamics; they were not kept.
+    "v6": dict(tongue_push=None, top_gamma=(0.48, 80, 81), top_trim=(-8.0, 77, 81)),
 }
 LATEST = "v4"
 
@@ -364,6 +380,17 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_
     p = params(version)
     if register_of(midi) == 3 and p.get("gamma_clarion"):
         p["gamma"] = dict(p["gamma"], **p["gamma_clarion"])
+    if p.get("top_gamma"):          # the breath's floor at the top of the clarion (see v6)
+        g_min, m0, m1 = p["top_gamma"]
+        fl = g_min * float(np.clip((midi - m0 + 1) / (m1 - m0 + 1), 0.0, 1.0))
+        p["gamma"] = {d: max(g, fl) for d, g in p["gamma"].items()}
+    if p.get("top_trim"):           # the breath at the top of the clarion (see v6)
+        db, m0, m1 = p["top_trim"]
+        db = db * float(np.clip((midi - m0) / (m1 - m0), 0.0, 1.0))
+        if db:
+            p["noise"] = p["noise"] * 10 ** (db / 20)
+            if p.get("air_db"):
+                p["air_db"] = p["air_db"] + db
     if vib:
         p.update(p.get("vib_params") or {})
     if release_s:

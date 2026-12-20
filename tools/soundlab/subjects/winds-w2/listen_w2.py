@@ -4,6 +4,7 @@ a blind A/B against the real take, the model's steps, and the Spanish texts. Nev
 repository.
 
     python -I listen_w2.py <out dir> [--steps clarinet:v1,...,clarinet:v5] [--model clarinet:v4] [--flute flute:v2]
+    python -I listen_w2.py <out dir> --add clarinet:v6 [--vib flute:v4 77]   # a new column; the clips there stay
 
 Each folder is one reference take (the anechoic Iowa take where there is one: M6, M50) and the
 models rendered at its note and dynamic for its held length. The newest clarinet version is
@@ -187,10 +188,98 @@ def write_data(out, made, model, steps, step_desc, flute, flute_desc):
         (out / f).write_bytes((page / f).read_bytes())
 
 
+def read_data(out):
+    t = (Path(out) / "datos.js").read_text(encoding="utf-8")
+    return json.loads(t[t.index("=") + 1:].rstrip().rstrip(";"))
+
+
+def save_data(out, data):
+    (Path(out) / "datos.js").write_text("// written by listen_w2.py (the page's schema: tools/listen/README.md)\nwindow.ESCUCHA_DATA = "
+                                        + json.dumps(data, indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
+
+
+def add_column(out, model, label, desc="", step_desc=None):
+    """A newer version as a **new column** of an existing folder: every clip already there is
+    kept as it is; the new version is rendered at each of its instrument's folders' note,
+    dynamic and held length (`pairs.json`), matched to -23 LUFS, written as `modelo-<v>.wav`,
+    added to the blind test and to the steps (the same file), and the storage key moved on."""
+    out = Path(out)
+    made = json.loads((out / "pairs.json").read_text(encoding="utf-8"))
+    data = read_data(out)
+    inst, ver = model.split(":")
+    key = f"modelo-{ver}"
+    by_id = {f["id"]: f for f in data["folders"]}
+    for info in made:
+        if info["inst"] != inst:
+            continue
+        y = deep_w2.renderer(model)(info["note"], info["dyn"], info["held_s"])[0]
+        ok, f0, _ = octave.sounds_throughout(np.asarray(y, float), SR, C.midi_hz(info["note"]), info["held_s"])
+        info.setdefault("octave", {})[key] = {"sounds": ok, "shs_f0": round(f0, 2)}
+        if not ok:
+            print(f"  WARNING {info['folder']} {key}: shs {f0:.1f} Hz")
+        z, L, note = match(y)
+        audio.write(out / info["folder"] / f"{key}.wav", z[:, None], SR)
+        info["clips"][key] = {"file": f"{key}.wav", "lufs": L, "note": note, "s": round(len(z) / SR, 2)}
+        by_id[info["folder"]]["clips"][key] = {"file": f"{key}.wav"}
+        by_id[info["folder"]]["clips"][f"paso-{ver}"] = {"file": f"{key}.wav"}
+        print("  ", info["folder"], key, L)
+    if key not in [c["key"] for c in data["columns"]]:
+        data["columns"].append({"key": key, "label": label, "kbd": "N"})
+        data["blind"].append(key)
+    steps = [st for st in data["steps"] if st["key"] != f"paso-{ver}"]
+    steps.append({"key": f"paso-{ver}", "version": ver, "label": f"Paso {ver}", "desc": desc})
+    data["steps"] = steps
+    for st in data["steps"]:
+        if step_desc and st["version"] in step_desc:
+            st["desc"] = step_desc[st["version"]]
+    data["storage_key"] = f"winds-escucha-w2-{ver}"
+    (out / "pairs.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+    save_data(out, data)
+
+
+def add_vibrato(out, model, midi, title, focus):
+    """A folder with Iowa's vibrato run at the note (mf) beside the flute's model with its
+    vibrato on (`jet_flute.VIB`): the vibrato is off in every other render."""
+    out = Path(out)
+    e = next((e for e in C.catalogue("flute") if e["inst"] == "iowa-flute" and e["art"] == "vib" and e["note"] == midi), None)
+    if not e:
+        print("  no vibrato take at", midi)
+        return
+    x = C.read(e)
+    t_on, t_end = tone_window(x, C.midi_hz(midi) * 2 ** (e["cents"] / 1200))
+    x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
+    held = max(1.0, t_end - t_on - 0.15)
+    fid = f"09-flauta-{note_es(midi).replace('♯', 's').replace('♭', 'b')}-mf-vibrato"
+    d = out / fid
+    d.mkdir(exist_ok=True)
+    y = deep_w2.renderer(model)(midi, "mf", held, vib=True)[0]
+    clips = {}
+    for name, v in (("real", x), ("modelo", y)):
+        z, L, _ = match(v)
+        audio.write(d / f"{name}.wav", z[:, None], SR)
+        clips[name] = {"file": f"{name}.wav"}
+        print("  ", fid, name, L)
+    data = read_data(out)
+    data["folders"] = [f for f in data["folders"] if f["id"] != fid] + [dict(
+        id=fid, title=f"Flauta · {note_es(midi)} · mf · con vibrato", ref=SET_ES["iowa"][0], room=SET_ES["iowa"][1],
+        focus=focus, extra=None, steps=False, warn="", dur=round(len(x) / SR, 2), held=round(held, 2), clips=clips)]
+    data["subtitle"] = title
+    save_data(out, data)
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
+    if "--add" in argv:
+        model = argv[argv.index("--add") + 1]
+        desc = json.loads((HERE / "steps_es.json").read_text(encoding="utf-8"))
+        cl = desc.get("clarinet", {})
+        add_column(argv[0], model, f"Modelo nuevo ({model.split(':')[1]})", cl.get(model.split(":")[1], ""), cl)
+        if "--vib" in argv:
+            add_vibrato(argv[0], argv[argv.index("--vib") + 1], int(argv[argv.index("--vib") + 2]),
+                        desc.get("subtitle", ""), desc.get("flute_vib", ""))
+        return 0
     steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()
     model = argv[argv.index("--model") + 1] if "--model" in argv else (steps[-1] if steps else "clarinet:v4")
     flute = argv[argv.index("--flute") + 1] if "--flute" in argv else None

@@ -201,6 +201,7 @@ BASE = dict(
     tau_ratio=0.30, y0=0.25, g_jet=1.0, b_jet=1.0, sign=-1.0, jet_lp=0.0,
     turb=0.0, turb_band=(200.0, 8000.0),
     t_attack=0.04, t_release=0.12, chiff=0.0, vib_depth=0.0, vib_rate=5.0, wander=0.0,
+    vib_delay=0.3, vib_fade=0.4, vib_tilt_db=0.0,
 )
 VERSIONS = {
     # v1: the physics alone, a breath ramped in and out
@@ -234,6 +235,17 @@ VERSIONS = {
 }
 LATEST = "v4"
 
+# The vibrato, **off in every version** (the references the ratio test and the blind A/B use are
+# the non-vibrato runs; `render(..., vib=True)` turns it on). As measured (`docs/winds/w2.md`
+# 2.3, Iowa's vibrato runs at mf): 4.7 Hz; the pitch 9.9 cents rms (about +-14); the first
+# partial's level 1.3 dB rms and partials 3-8 4.3 dB rms (about +-6 dB): a flutist's vibrato is
+# mostly the upper partials' level. The breath is moved at the rate (`vib_depth`: the jet's
+# speed, so its level and, through the delay, its pitch), and what the jet alone does not give
+# the upper partials is a level swing above 2.5 x the note in step with the breath
+# (`vib_tilt_db`, a stand-in for the jet's changing offset on the labium). Fitted by
+# `vib_fit` on G4, D5 and A5 at mf.
+VIB = dict(vib_rate=4.7, vib_depth=0.06, vib_tilt_db=4.0)
+
 
 def params(version):
     p = dict(BASE)
@@ -258,8 +270,7 @@ def controls(n, sr, f, dur, dyn, p, seed):
     if p["wander"]:
         breath = breath * (1 + p["wander"] * S.pink(n, seed + 1, 3.0, sr))
     if p["vib_depth"]:
-        vt = np.maximum(t - on - 0.3, 0)
-        breath = breath * (1 + p["vib_depth"] * np.sin(2 * np.pi * p["vib_rate"] * vt) * np.clip(vt / 0.4, 0, 1))
+        breath = breath * (1 + p["vib_depth"] * vib_wave(t, p))
     drive = p["drive"][dyn] * env * breath
     # a faster jet with more breath: the delay shrinks as the square root of the pressure
     tau = p["tau_ratio"] * sr / f / np.sqrt(np.maximum(breath, 0.5))
@@ -271,6 +282,25 @@ def controls(n, sr, f, dur, dyn, p, seed):
             turb = turb * (1 + p["chiff"] * np.exp(-np.maximum(t - on, 0) / 0.03) * (t >= on))
     del rng
     return drive, tau, turb
+
+
+def vib_wave(t, p):
+    """The vibrato's waveform at times t (s): a sine at `vib_rate` from `vib_delay` after the
+    note's start, faded in over `vib_fade`."""
+    vt = np.maximum(t - PRE - p["vib_delay"], 0)
+    return np.sin(2 * np.pi * p["vib_rate"] * vt) * np.clip(vt / p["vib_fade"], 0, 1)
+
+
+def vib_colour(y, f, p):
+    """The upper partials' swing in step with the breath (see `VIB`): the part of y above
+    2.5 f (a zero-phase 4th-order split, the low part the rest) moved by `vib_tilt_db` x the
+    vibrato's waveform."""
+    from scipy import signal
+    if not (p.get("vib_tilt_db") and p.get("vib_depth")):
+        return y
+    hi = signal.sosfiltfilt(signal.butter(4, min(2.5 * f, 0.45 * SR), "highpass", fs=SR, output="sos"), y)
+    g = 10 ** (p["vib_tilt_db"] * vib_wave(np.arange(len(y)) / SR, p) / 20)
+    return y + hi * (g - 1)
 
 
 def lp_coef(p, f, sr):
@@ -313,6 +343,7 @@ def synth(midi, dyn, dur, p, scale=1.0, seed=1):
     tail = S.NFIR // 4
     ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
     y = signal.fftconvolve(vm, ir)[:len(vm)]
+    y = vib_colour(y, f_play, p)
     if p.get("air_db"):            # the breath (v2): band noise on the breath's envelope
         env = signal.resample_poly(drive, 1, OS)[:len(y)]
         env = env / (np.max(env) + 1e-12)
@@ -326,12 +357,14 @@ def synth(midi, dyn, dur, p, scale=1.0, seed=1):
 TRIES = (1.0, 0.9, 1.1, 0.8, 1.2, 0.7, 1.35)
 
 
-def render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None):
+def render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, vib=False):
     """(y, info): the modes scaled until the note is within 0.5 cent (0.8 s renders); if it does
     not sound its note, the jet's delay share is moved by TRIES; a varispeed for the rest."""
     import baselines
     version = version or LATEST
     p = params(version)
+    if vib:
+        p.update(VIB if vib is True else vib)
     seed = S._seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
     v = voice(midi)
@@ -492,7 +525,32 @@ def look(midi, dyn="mf", out=None, version=None, **over):
     del signal
 
 
+def vib_fit(depths, tilts, midis=(67, 77, 81), dyn="mf", dur=3.0):
+    """The vibrato's readings (`signature.motion`: the 3-9 Hz band of the pitch, cents rms, of
+    the first partial's level and of partials 3-8's median, dB rms; the rate) on renders with
+    `VIB` at each vib_depth x vib_tilt_db, against Iowa's vibrato runs (`docs/winds/w2.md` 2.3:
+    4.73 Hz, 9.9 cents, h1 1.26 dB, h3-8 4.26 dB, the medians at mf)."""
+    import signature
+    print("target (Iowa vib mf medians): rate 4.73 Hz, pitch 9.9 cents rms, h1 1.26 dB rms, h3-8 4.26 dB rms")
+    for d in depths:
+        for tl in tilts:
+            rows = []
+            for m in midis:
+                y, _ = render(m, dyn, dur, vib=dict(VIB, vib_depth=d, vib_tilt_db=tl))
+                f0 = 440.0 * 2 ** ((m - 69) / 12)
+                mo = signature.motion(np.asarray(y, float), SR, f0, PRE + 0.9, PRE + dur - 0.1)
+                rows.append((mo.get("vib_rate", np.nan), mo.get("fm_cents", np.nan), mo.get("am_h1", np.nan), mo.get("am_up", np.nan)))
+            r = np.array(rows)
+            print(f"depth {d:.3f} tilt {tl:4.1f} dB: rate {np.median(r[:, 0]):.2f} pitch {np.median(r[:, 1]):5.1f} c  "
+                  f"h1 {np.median(r[:, 2]):4.2f} dB  h3-8 {np.median(r[:, 3]):4.2f} dB   per note " +
+                  " ".join(f"[{a:.0f}c {b:.1f}/{c:.1f}]" for _, a, b, c in rows), flush=True)
+
+
 def main(argv):
+    if argv and argv[0] == "vibfit":
+        g = {a.split("=")[0]: [float(u) for u in a.split("=")[1].split(",")] for a in argv[1:] if "=" in a}
+        vib_fit(g.get("depth", [VIB["vib_depth"]]), g.get("tilt", [VIB["vib_tilt_db"]]))
+        return 0
     if argv and argv[0] == "sweep":
         g = {a.split("=")[0]: [float(u) for u in a.split("=")[1].split(",")] for a in argv[3:] if "=" in a}
         sweep([int(u) for u in argv[1].split(",")], argv[2], g)
