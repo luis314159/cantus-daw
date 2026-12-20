@@ -279,8 +279,16 @@ VERSIONS = {
     # control, the radiation FIR's slope above the note) takes the median gap at mf and spreads
     # the change over the dynamics: pp -6.9, p -5.0, mf -3.2, f -1.8, ff -0.5 dB an octave.
     "v3": dict(noise=0.005, tilt={"pp": -6.9, "p": -5.0, "mf": -3.2, "f": -1.8, "ff": -0.5}),
+    # v4: the breath that does not ride the reed, and the onset's pitch. v3 read the floor
+    # between the partials 8.2 dB under the takes' (noise to harmonics; 2-8 kHz 6.2 under, the
+    # tilt darkened the turbulence too) while its period-locked share stayed 0.11 over theirs:
+    # the saxophone's turbulence multiplies the flow, so all of it is locked. v4 keeps it and adds
+    # an unlocked band noise (0.4-7 kHz) at -42 dB re the note, following the note's envelope
+    # (`add_breath`). And v3 started 9.8 cents flat 20 ms into the note (the takes start on
+    # pitch): the saxophone's glide control lifts the first 30 ms by 15 cents, falling away.
+    "v4": dict(air_db=-42.0, air_band=(400.0, 7000.0), glide_cents=15.0, glide_ms=30.0),
 }
-LATEST = "v3"
+LATEST = "v4"
 
 
 def params(version):
@@ -314,6 +322,25 @@ def post_eq(y, curve):
     h = np.fft.irfft(10 ** (g / 20), n)
     h = np.roll(h, n // 2) * np.hanning(n)
     return signal.fftconvolve(y, h)[n // 2:n // 2 + len(y)]
+
+
+def add_breath(y, p, seed):
+    """The breath that does not ride the reed's flow (v4): band noise at `air_db` re the note's
+    steady RMS, its envelope the note's own (a 30 ms RMS, normalised to its steady median, so
+    it starts, holds and dies with the tone). The saxophone's turbulence multiplies the flow
+    (`modal_sax.loop`: u (1 + noise)), so all of it is locked to the period; a clarinet's floor
+    is less locked (`docs/winds/w2.md` 4.3)."""
+    if not p.get("air_db"):
+        return y
+    from scipy import signal
+    y = np.asarray(y, float)
+    w = int(0.03 * SR)
+    env = np.sqrt(signal.fftconvolve(y ** 2, np.ones(w) / w, mode="same").clip(0))
+    a, b = int((S.PRE + 0.3) * SR), int((S.PRE + 0.9) * SR)
+    ref = float(np.median(env[a:b])) if b < len(env) else float(np.median(env))
+    lo, hi = p.get("air_band", (400.0, 7000.0))
+    nz = S.band_noise(len(y), seed + 9, lo, hi, SR)
+    return y + 10 ** (p["air_db"] / 20) * ref * np.clip(env / (ref + 1e-12), 0, 1.2) * nz
 
 
 GAMMA_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12, 0.85, 1.15)
@@ -352,7 +379,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_
         else:
             sc = sc0
         y, inf = S.synth(midi, dyn, dur, p, sc, INST, seed, gs)
-        y = post_eq(y, eq_curve(p, dyn))
+        y = add_breath(post_eq(y, eq_curve(p, dyn)), p, seed)
         vc = 0.0
         if tune:
             fm = baselines.pitch_of(y, f)
@@ -372,7 +399,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_
     if res is None:
         if first is None:          # nothing even spoke on the short renders: as asked
             y, inf = S.synth(midi, dyn, dur, p, sc0, INST, seed, 1.0)
-            y = post_eq(y, eq_curve(p, dyn))
+            y = add_breath(post_eq(y, eq_curve(p, dyn)), p, seed)
             c, h, f1 = baselines.judge_note(y, f)
             first = (y, inf, sc0, 1.0, 0.0, c, h, f1, False)
         res = first

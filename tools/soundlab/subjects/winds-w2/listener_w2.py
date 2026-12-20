@@ -45,7 +45,10 @@ def rkey(e):
 
 def ref_readings(e):
     f0 = C.midi_hz(e["note"]) * 2 ** (e["cents"] / 1200)
-    return C.cached(rkey(e), lambda: battery.readings(C.read(e), SR, f0, anechoic=e["anechoic"]), sub="battery")
+    r = C.cached(rkey(e), lambda: battery.readings(C.read(e), SR, f0, anechoic=e["anechoic"]), sub="battery")
+    # a reading the battery could not take (an attack with no peak) is None in the cache;
+    # the gates test it with isfinite, so it is NaN here
+    return {k: (np.nan if v is None else v) for k, v in r.items()}
 
 
 def cells(inst):
@@ -66,6 +69,15 @@ def cells(inst):
                     if e["dyn"] in ds:
                         out[(t, c)].append(e)
     return {k: v for k, v in out.items() if len({e["inst"] for e in v}) >= 2}
+
+
+def sax_thr(k):
+    """The saxophone's threshold for a margin (`battery.gates`): W2's calibrated gate is the
+    larger of it and the real takes' 95th percentile, never stricter than the saxophone's (an
+    instrument with few takes a cell can read a 95th percentile under 0 dB)."""
+    if k.startswith("AIR"):
+        return 3.0
+    return {"GRAIN_ratio": 2.0, "BLUNT_pair": 2.0, "BLUNT_med": 1.0, "ATTACK_ratio": 1.5}.get(k, 0.0)
 
 
 def margins(model, refs):
@@ -212,8 +224,8 @@ def judge(model, only=None, cal=None, log=print):
                 thr = cb["margin95"].get(k)
                 if k == "PITCH" and v > 0:
                     fails_cal.append(f"{note} {c}: PITCH")
-                elif thr is not None and np.isfinite(thr) and k != "PITCH" and k != "ATTACK_ms" and v > max(thr, 0 if not k.endswith("ratio") else 1.0):
-                    fails_cal.append(f"{note} {c}: {k} {v:.2f} (real takes' 95th pct {thr:.2f})")
+                elif thr is not None and np.isfinite(thr) and k != "PITCH" and k != "ATTACK_ms" and v > max(thr, sax_thr(k)):
+                    fails_cal.append(f"{note} {c}: {k} {v:.2f} (real takes' 95th pct {thr:.2f}, the sax's {sax_thr(k):.2f})")
             for k, v in battery.compare(m, refs).items():
                 ex_all[k].append(v[2] - np.nan_to_num(v[3]))
         if not ncell:

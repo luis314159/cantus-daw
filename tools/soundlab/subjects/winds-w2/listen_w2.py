@@ -99,8 +99,8 @@ def build(out, model, steps=(), flute=None, step_desc=None, flute_desc=""):
         mdl = flute if inst == "flute" else model
         clips = {"real": x, "modelo": deep_w2.renderer(mdl)(midi, dyn, held)[0]}
         for st in (steps if inst == "clarinet" else ()):
-            if st != model:
-                clips[f"paso-{st.split(':')[1]}"] = deep_w2.renderer(st)(midi, dyn, held)[0]
+            # the newest is a step too (the page asks which version is best); the same render
+            clips[f"paso-{st.split(':')[1]}"] = clips["modelo"] if st == model else deep_w2.renderer(st)(midi, dyn, held)[0]
         info = {"folder": folder, "inst": inst, "reference": e["path"], "seg": e.get("seg"), "credit": e["credit"],
                 "licence": e["licence"], "note": midi, "dyn": e["dyn"], "held_s": round(held, 2), "focus": focus,
                 "set": s, "model": mdl, "clips": {}}
@@ -149,7 +149,7 @@ def write_data(out, made, model, steps, step_desc, flute, flute_desc):
         "best_question": "¿Qué versión del modelo te suena mejor?",
         "best_from": [],
         "steps": [{"key": f"paso-{st.split(':')[1]}", "version": st.split(":")[1], "label": f"Paso {st.split(':')[1]}",
-                   "desc": step_desc.get(st.split(":")[1], "")} for st in steps if st != model],
+                   "desc": step_desc.get(st.split(":")[1], "")} for st in steps],
         "questions": [{"id": "atk", "label": "El ataque del modelo (el arranque de la nota)", "opts": ["natural", "casi", "artificial"]},
                       {"id": "rel", "label": "El final del modelo (cómo se apaga)", "opts": ["natural", "casi", "artificial"]},
                       {"id": "col", "label": "El color (hueco del grave, brillo del fuerte)", "opts": ["como el real", "casi", "distinto"]}],

@@ -150,12 +150,14 @@ def voice(midi):
     return _VOICES[midi]
 
 
-def loop(n, sr, w, Q, Cm, drive, tau, y0, g_jet, b_jet, turb, sign=-1.0):
+def loop(n, sr, w, Q, Cm, drive, tau, y0, g_jet, b_jet, turb, sign=-1.0, a_lp=1.0, order=1):
     """The jet on the modal admittance for n samples at rate sr: drive (the jet's flow scale
     Q_j, an array), tau (the jet's delay in samples, an array), y0 (the labium's offset in
     units of the jet's width), g_jet (the deflection per unit flow), b_jet (the jet's half
     width), turb (the turbulence on the jet's deflection, an array). Returns (v, Q): the flow
-    out of the embouchure and the flow the jet puts into the pipe."""
+    out of the embouchure and the flow the jet puts into the pipe. a_lp: the jet's receptivity
+    as a one-pole low-pass on the deflection (1.0: none); without it the odd modes whose phase
+    repeats the note's (5f at tau = T/4 or 3T/4) win."""
     b0, b2, a1, a2 = S.biquads(w, Q, Cm, sr)
     nm = len(w)
     p1 = np.zeros(nm)
@@ -165,6 +167,7 @@ def loop(n, sr, w, Q, Cm, drive, tau, y0, g_jet, b_jet, turb, sign=-1.0):
     Qo = np.zeros(n)
     hist = np.zeros(n + 8)
     qprev = 0.0
+    lp = lp2 = 0.0
     for i in range(n):
         # the jet's deflection arrives tau samples after the flow that made it (linear
         # interpolation in the history)
@@ -172,7 +175,10 @@ def loop(n, sr, w, Q, Cm, drive, tau, y0, g_jet, b_jet, turb, sign=-1.0):
         j = int(t)
         fr_ = t - j
         vd = (hist[j] * (1 - fr_) + hist[j + 1] * fr_) if j >= 0 else 0.0
-        eta = g_jet * vd + y0 + turb[i]
+        lp += a_lp * (vd - lp)
+        if order > 1:
+            lp2 += a_lp * (lp - lp2)
+        eta = g_jet * (lp2 if order > 1 else lp) + y0 + turb[i]
         q = drive[i] * math.tanh(eta / b_jet)
         dp = sign * (q - qprev) * sr * 1e-3     # the pressure source (scaled: the modes' C carry Z_c)
         qprev = q
@@ -192,13 +198,18 @@ BASE = dict(
     # the jet's flow scale per dynamic (the breath), its delay as a share of the note's period
     # (the player's jet speed and distance), the labium's offset and the deflection gain
     drive={"pp": 0.010, "p": 0.014, "mf": 0.020, "f": 0.028, "ff": 0.036},
-    tau_ratio=0.30, y0=0.25, g_jet=1.0, b_jet=1.0, sign=-1.0,
+    tau_ratio=0.30, y0=0.25, g_jet=1.0, b_jet=1.0, sign=-1.0, jet_lp=0.0,
     turb=0.0, turb_band=(200.0, 8000.0),
     t_attack=0.04, t_release=0.12, chiff=0.0, vib_depth=0.0, vib_rate=5.0, wander=0.0,
 )
 VERSIONS = {
     # v1: the physics alone, a breath ramped in and out
-    "v1": {},
+    # (W2 4-5: the jet speaks its note on the first mode with the source's sign +1 and the delay
+    # a quarter period, or sign -1 and three quarters; the fifth mode repeats that phase, so the
+    # jet's receptivity is a low-pass at 2x the note; the labium's offset 0.5 of the jet's
+    # half-width gives the even partials; the gain from the loop-gain target per dynamic)
+    "v1": dict(sign=1.0, tau_ratio=0.25, jet_lp=2.0, y0=0.5,
+               loop_gain={"pp": 1.3, "p": 1.6, "mf": 2.0, "f": 2.6, "ff": 3.2}),
 }
 LATEST = "v1"
 
@@ -241,6 +252,29 @@ def controls(n, sr, f, dur, dyn, p, seed):
     return drive, tau, turb
 
 
+def lp_coef(p, f, sr):
+    """The jet's low-pass coefficient: cutoff jet_lp x the note (0: none)."""
+    if not p.get("jet_lp"):
+        return 1.0
+    return 1.0 - math.exp(-2 * math.pi * p["jet_lp"] * f / sr)
+
+
+def jet_gain(v, dyn, p, sr):
+    """The deflection gain that puts the jet's small-signal loop gain at the dynamic's target
+    `loop_gain` (the player who blows the note just so far over its threshold): the loop is
+    g K w |Y(f)| sech^2(y0/b) / b |LP(f)| with K the source's scale (drive x 1e-3, the
+    derivative's sr cancelling its per-sample difference). Without it the gain grows with the
+    note (w |Y|): C4 and D4 stayed silent where G4 sounded. None: the fixed `g_jet`."""
+    if not p.get("loop_gain"):
+        return p["g_jet"]
+    w = 2 * math.pi * v.f_mode
+    y_abs = float(np.abs(v.Yn[int(round(v.f_mode)) - 10]))
+    a = lp_coef(p, v.f, sr)
+    lp = abs(a / (1 - (1 - a) * np.exp(-1j * w / sr))) ** int(p.get("jet_lp_order", 1))
+    s = (1 - math.tanh(p["y0"] / p["b_jet"]) ** 2) / p["b_jet"]
+    return p["loop_gain"][dyn] / (p["drive"][dyn] * 1e-3 * w * y_abs * s * lp)
+
+
 def synth(midi, dyn, dur, p, scale=1.0, seed=1):
     from scipy import signal
     v = voice(midi)
@@ -248,7 +282,8 @@ def synth(midi, dyn, dur, p, scale=1.0, seed=1):
     n = int((PRE + dur + 0.5) * sr2)
     f_play = v.f
     drive, tau, turb = controls(n, sr2, f_play, dur, dyn, p, seed)
-    V, Q = loop(n, sr2, v.w * scale, v.Q, v.Cm, drive, tau, p["y0"], p["g_jet"], p["b_jet"], turb, p["sign"])
+    g = jet_gain(v, dyn, p, sr2)
+    V, Q = loop(n, sr2, v.w * scale, v.Q, v.Cm, drive, tau, p["y0"], g, p["b_jet"], turb, p["sign"], lp_coef(p, f_play, sr2), int(p.get("jet_lp_order", 1)))
     vm = signal.resample_poly(V, 1, OS)
     # the radiation FIR, scaled with the modes (a pipe tuned by scaling is a pipe scaled)
     fr = np.arange(S.NFIR // 2 + 1) * SR / S.NFIR
@@ -257,7 +292,7 @@ def synth(midi, dyn, dur, p, scale=1.0, seed=1):
     tail = S.NFIR // 4
     ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
     y = signal.fftconvolve(vm, ir)[:len(vm)]
-    return y, {"q_rms": float(np.sqrt(np.mean(Q ** 2)))}
+    return y, {"q_rms": float(np.sqrt(np.mean(Q ** 2))), "g_jet": float(g)}
 
 
 TRIES = (1.0, 0.9, 1.1, 0.8, 1.2, 0.7, 1.35)
@@ -343,7 +378,105 @@ def scan(midi, dyn="mf", version=None, **over):
                   f"cents {c if c is None else round(c, 1)}, harm {h:.1f}, fund {f1:.1f}, at note {at}", flush=True)
 
 
+def grid(midi, dyn="mf", version=None):
+    """The loop alone (no radiation) over sign x tau x gain x low-pass: the jet's swing, the
+    strongest frequency of the flow and its partials 1-6 (dB re the strongest of them)."""
+    p = params(version or LATEST)
+    v = voice(midi)
+    sr2 = SR * OS
+    n = int((PRE + 0.6) * sr2)
+    for lpm in (0.0, 2.0, 4.0):
+        p["jet_lp"] = lpm
+        for g in (1.0, 3.0, 10.0):
+            for sign in (1.0, -1.0):
+                for tr in (0.1, 0.2, 0.25, 0.3, 0.4, 0.6, 0.7, 0.75, 0.8, 0.9):
+                    p.update(tau_ratio=tr, g_jet=g, sign=sign)
+                    drive, tau, turb = controls(n, sr2, v.f, 0.6, dyn, p, 1)
+                    V, _ = loop(n, sr2, v.w, v.Q, v.Cm, drive, tau, p["y0"], g, p["b_jet"], turb, sign, lp_coef(p, v.f, sr2))
+                    x = V[int((PRE + 0.35) * sr2):]
+                    x = x - x.mean()
+                    sw = g * np.sqrt(np.mean(x ** 2)) / p["b_jet"]
+                    X = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+                    fr = np.fft.rfftfreq(len(x), 1 / sr2)
+                    hs = [np.max(X[max(int(round(h * v.f_mode * len(x) / sr2)) - 3, 0):int(round(h * v.f_mode * len(x) / sr2)) + 4]) for h in range(1, 7)]
+                    hs = 20 * np.log10(np.array(hs) / (max(hs) + 1e-30) + 1e-12)
+                    print(f"lp {lpm:.0f} g {g:4.1f} sign {sign:+.0f} tau {tr:.2f}: swing {sw:7.3f} peak {fr[int(np.argmax(X))]:7.1f} Hz  "
+                          + " ".join(f"{u:5.0f}" for u in hs), flush=True)
+
+
+def sweep(midis, dyn, grid_over, version=None):
+    """The radiated sound (untuned, 0.7 s) over every combination of the lists given
+    (key=v1,v2,...): the strongest frequency re the note's mode, h1-8 re the strongest, and
+    the jet's swing."""
+    import itertools
+    p0 = params(version or LATEST)
+    keys = list(grid_over)
+    for midi in midis:
+        v = voice(midi)
+        for combo in itertools.product(*[grid_over[k] for k in keys]):
+            p = dict(p0, **dict(zip(keys, combo)))
+            if "loop_gain" in keys:
+                p["loop_gain"] = {d: p["loop_gain"] for d in ("pp", "p", "mf", "f", "ff")}
+            y, inf = synth(midi, dyn, 0.7, p, 1.0, 1)
+            x = y[int((PRE + 0.35) * SR):int((PRE + 0.7) * SR)]
+            x = x - x.mean()
+            X = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+            fr = np.fft.rfftfreq(len(x), 1 / SR)
+            hs = [np.max(X[max(int(round(h * v.f_mode * len(x) / SR)) - 3, 0):int(round(h * v.f_mode * len(x) / SR)) + 4]) for h in range(1, 9)]
+            hs = 20 * np.log10(np.array(hs) / (max(hs) + 1e-30) + 1e-12)
+            tag = " ".join(f"{k}={c}" for k, c in zip(keys, combo))
+            print(f"{midi} {tag}: peak {fr[int(np.argmax(X))] / v.f_mode:5.2f} x mode; g {inf['g_jet']:.2f}; q_rms {inf['q_rms']:.4f}; h1-8 "
+                  + " ".join(f"{u:4.0f}" for u in hs), flush=True)
+
+
+def look(midi, dyn="mf", out=None, version=None, **over):
+    """One untuned note's insides: the jet's swing (eta re b), the flow's and the radiated
+    sound's first ten partials (dB re the strongest), and where the spectrum's peak is."""
+    from scipy import signal
+    p = params(version or LATEST)
+    p.update(over)
+    v = voice(midi)
+    sr2 = SR * OS
+    n = int((PRE + 1.0 + 0.5) * sr2)
+    drive, tau, turb = controls(n, sr2, v.f, 1.0, dyn, p, 1)
+    V, Q = loop(n, sr2, v.w, v.Q, v.Cm, drive, tau, p["y0"], p["g_jet"], p["b_jet"], turb, p["sign"], lp_coef(p, v.f, sr2))
+    y, _ = synth(midi, dyn, 1.0, p, 1.0, 1)
+    a, b = int((PRE + 0.6) * sr2), int((PRE + 1.0) * sr2)
+    vt = V[a:b]
+    print(f"eta swing (g v, re b): rms {p['g_jet'] * np.sqrt(np.mean(vt ** 2)) / p['b_jet']:.3f}, "
+          f"max {p['g_jet'] * np.max(np.abs(vt)) / p['b_jet']:.3f}; q rms re drive "
+          f"{np.sqrt(np.mean(Q[a:b] ** 2)) / max(np.max(drive), 1e-12):.3f}")
+    for name, x, rate in (("flow v", vt, sr2), ("sound", y[int((PRE + 0.6) * SR):int((PRE + 1.0) * SR)], SR)):
+        x = x - np.mean(x)
+        w = np.hanning(len(x))
+        X = np.abs(np.fft.rfft(x * w))
+        fr = np.fft.rfftfreq(len(x), 1 / rate)
+        k = int(np.argmax(X))
+        hs = []
+        for h in range(1, 11):
+            j = int(round(h * v.f_mode * len(x) / rate))
+            hs.append(np.max(X[max(j - 3, 0):j + 4]))
+        hs = 20 * np.log10(np.array(hs) / (max(hs) + 1e-30) + 1e-12)
+        print(f"{name}: peak at {fr[k]:.1f} Hz (mode {v.f_mode:.1f}); h1-10 dB " + " ".join(f"{u:.0f}" for u in hs))
+    if out:
+        from soundlab import audio
+        audio.write(out, (0.5 * y / (np.max(np.abs(y)) or 1.0))[:, None], SR)
+    del signal
+
+
 def main(argv):
+    if argv and argv[0] == "sweep":
+        g = {a.split("=")[0]: [float(u) for u in a.split("=")[1].split(",")] for a in argv[3:] if "=" in a}
+        sweep([int(u) for u in argv[1].split(",")], argv[2], g)
+        return 0
+    if argv and argv[0] == "grid":
+        grid(int(argv[1]), argv[2] if len(argv) > 2 else "mf")
+        return 0
+    if argv and argv[0] == "look":
+        over = {a.split("=")[0]: float(a.split("=")[1]) for a in argv[3:] if "=" in a and not a.startswith("out=")}
+        out = next((a[4:] for a in argv if a.startswith("out=")), None)
+        look(int(argv[1]), argv[2], out, **over)
+        return 0
     if argv and argv[0] == "probe":
         probe()
         return 0
