@@ -242,9 +242,9 @@ VERSIONS = {
     "v2": dict(MC.SAX_PLAYER, tongue_push=None, noise=0.005, air_db=-42.0, air_band=(400.0, 7000.0),
                glide_cents=15.0, glide_ms=30.0),
     # v3 on: the fits, per instrument (`VERSIONS_INST`)
-    "v3": dict(), "v4": dict(), "v5": dict(),
+    "v3": dict(), "v4": dict(), "v5": dict(), "v6": dict(),
 }
-LATEST = {"oboe": "v4", "bassoon": "v3"}
+LATEST = {"oboe": "v6", "bassoon": "v5"}
 
 
 def params(inst, version):
@@ -279,6 +279,11 @@ VERSIONS_INST = {
         # (`deep_w2.py calibrate-ex --per-class`, the clarinet's v5 method) on TinySOL and
         # Good-sounds, **Iowa held out**. Labelled: it is what the bore and the reed did not give.
         "v5": dict(reed_eq="v5"),
+        # v6, the air for the listener (§11.4): v5 failed AIR in most sounding cells by 3-7 dB
+        # over every take (the oboe's takes are clean: their floor -50 to -66 dB re the note)
+        # and read the noise against the partials 1.8 and at 2-8 kHz 1.6 over: the unlocked
+        # breath -46 -> -54 dB, the flow's turbulence 0.002 -> 0.001.
+        "v6": dict(noise=0.001, air_db=-54.0),
     },
     "bassoon": {
         # v3, the breath and the colour from v2's signed medians (every set; two sets only):
@@ -292,6 +297,11 @@ VERSIONS_INST = {
         # v4, the formant's stand-in: the excitation's calibration per dynamic class on TinySOL
         # alone (**Iowa held out**: one calibration set, so its column is the only test).
         "v4": dict(reed_eq="v4"),
+        # v5, the air and the grain for the listener (§11.4): v4 failed AIR at 2-4 kHz in 12 of
+        # 21 cells by 1-4 dB over the takes' 95th percentile (the turbulence riding the flow:
+        # the unlocked breath stops at 2.5 kHz) and GRAIN (the level's movement 2.4-2.5 times
+        # the takes') in three -> the turbulence 0.005 -> 0.0025, fluct_zeta 0.03 -> 0.015.
+        "v5": dict(noise=0.0025, fluct_zeta=0.015),
     },
 }
 

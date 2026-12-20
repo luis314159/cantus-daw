@@ -14,7 +14,7 @@ For each note the slide is moved (by bisection) until the chosen resonance stand
 transfer matrices, radiated as a monopole (jw U): a stand-in for the bell's real directivity.
 
 **The lip** (Adachi & Sato 1996's outward-striking valve, one mass, made dimensionless as the
-reed's loop): x'' / w_l^2 + x' / (Q_l w_l) + x = x0 + (gamma - p), the opening h = max(x, 0),
+reed's loop): x'' / w_l^2 + x' / (Q_l w_l) + x = x0 + k_l (gamma - p), the opening h = max(x, 0),
 the flow u = zeta h sqrt(|gamma - p|) sign(gamma - p), the pressure from the modes (the same
 implicit solve as `modal_sax.loop`). The mouth pressure opens the lips (the reed's closes the
 reed): that sign is the whole difference.
@@ -45,9 +45,9 @@ RHO, C = S.RHO, S.C
 SR = S.SR
 OS = 2
 
-GEO = dict(cup_v=4.5e-6, r_throat=0.0034, throat_len=0.008, bb_len=0.075, r_bb=0.0046,
+GEO = dict(cup_v=9.0e-6, r_throat=0.0034, throat_len=0.008, bb_len=0.075, r_bb=0.0046,
            lp_len=0.25, r_lp=0.00625, slide_len=1.30, r_slide=0.00625, tune_len=0.55, r_tune=0.0066,
-           bell_len=0.62, r_bell=0.108, bell_eps=0.75, f_modes=1600.0, dx=0.005)
+           bell_len=0.90, r_bell=0.108, bell_eps=1.3, f_modes=1600.0, dx=0.005)
 # the positions' semitones and the resonance used, per target (the usual slide chart)
 CHART = {41: (5, 2), 46: (0, 2), 50: (3, 3), 53: (0, 3), 55: (3, 4), 58: (0, 4), 60: (2, 5), 65: (0, 6), 70: (0, 8)}
 
@@ -158,7 +158,7 @@ class Voice:
         self.ir = ir / np.max(np.abs(ir))
 
 
-def lip_loop(n, sr, w, Q, C, d, gamma, zeta, wl, ql, x0):
+def lip_loop(n, sr, w, Q, C, d, gamma, zeta, wl, ql, x0, kl=1.0):
     """`modal_sax.loop` with the lip: the drive's sign turned (gamma - p opens) and the opening
     max(x, 0) of a valve resting at x0. Returns (p, u, x)."""
     b0, b2, a1, a2 = S.biquads(w, Q, C, sr)
@@ -175,7 +175,7 @@ def lip_loop(n, sr, w, Q, C, d, gamma, zeta, wl, ql, x0):
     P, U, X = np.empty(n), np.empty(n), np.empty(n)
     for i in range(n):
         g = gamma[i]
-        x = ((x0 + g - pp) - x1 * (1.0 - 2.0 * c1) - x2 * (c1 - c2)) / den
+        x = ((x0 + kl * (g - pp)) - x1 * (1.0 - 2.0 * c1) - x2 * (c1 - c2)) / den
         W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2))
         A = zeta * (x if x > 0.0 else 0.0)
         if A <= 0.0:
@@ -197,7 +197,7 @@ def lip_loop(n, sr, w, Q, C, d, gamma, zeta, wl, ql, x0):
     return P, U, X
 
 
-BASE = dict(gamma=0.35, zeta=0.25, lip_ratio=1.0, ql=3.0, x0=0.02, t_tongue=0.015, t_release=0.06)
+BASE = dict(gamma=0.35, zeta=0.25, kl=3.0, lip_ratio=0.9, ql=3.0, x0=0.02, t_tongue=0.015, t_release=0.06)
 _VOICES = {}
 
 
@@ -217,7 +217,7 @@ def synth(midi, dur=1.5, **over):
     t = np.arange(n) / sr2 - S.PRE
     gam = p["gamma"] * np.clip(t / p["t_tongue"], 0, 1) * np.clip(1 - (t - dur) / p["t_release"], 0, 1)
     wl = 2 * np.pi * v.f * p["lip_ratio"]
-    P, U, X = lip_loop(n, sr2, v.w, v.Q, v.C, v.d, gam, p["zeta"], wl, p["ql"], p["x0"])
+    P, U, X = lip_loop(n, sr2, v.w, v.Q, v.C, v.d, gam, p["zeta"], wl, p["ql"], p["x0"], p["kl"])
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
