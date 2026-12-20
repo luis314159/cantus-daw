@@ -76,12 +76,15 @@ def load(who):
 # knuckles), the back of the hand raised over the four MCP heads, the fingers narrowing
 # a little to the tip; creases drawn in the vertex colour across the palm side of the
 # middle and last joints and at the finger's root, fine wrinkles over the back knuckles.
+# Pass 9 (the owner: «los dedos se ven muy gruesos»; the coordinator: lumpy knuckles): the
+# knuckles lower and broader (relief, not lumps), the phalanges' swell and the last pad less
+# full (they made each phalanx a sausage and the tip a ball).
 HAND_DETAIL = dict(
-    pip=(0.15, 0.30), dip=(0.10, 0.24), mcp=(0.32, 0.55),     # back knuckles (radial cm, along σ cm)
-    pinch=0.07, pinch_w=0.2,                                 # the palm side and sides narrow at a joint
-    swell=0.065,                                             # ... and swell between (the phalanx pads)
+    pip=(0.09, 0.36), dip=(0.06, 0.28), mcp=(0.24, 0.62),     # back knuckles (radial cm, along σ cm)
+    pinch=0.05, pinch_w=0.22,                                # the palm side and sides narrow at a joint
+    swell=0.04,                                              # ... and swell between (the phalanx pads)
     taper=0.14,                                              # radius lost root -> tip
-    pad=0.06,                                                # the last pad fuller (cm)
+    pad=0.035,                                               # the last pad fuller (cm)
     crease=0.40, crease_w=0.06,                              # palm-side creases (darker)
     wrinkle=0.34, wrinkle_w=0.2,                             # over the back knuckles
     red_knuckle=0.16, red_tip=0.20, red_nail=0.16,           # redder skin (vertex colour)
@@ -162,11 +165,25 @@ def _seg_param(P, pts):
 # The fingers' proportions (the coordinator, 2026-12-19: spidery fingers). Measured as finger
 # width over the index-to-little knuckle span: photos 26 and 36 0.31 and 0.27 (finger
 # 27 and 22 px over 86 and 82 px); ours were 0.24 (hers) and 0.26 (his). So the flesh of
-# each finger is widened about its own middle line, and the last phalanx shortened (ours
-# 0.51-0.53 of the first, a hand's ~0.45-0.48).
-FINGER_WIDEN = {"woman": 1.2, "man": 1.16}
+# each finger is widened about its own middle line.
+#
+# Pass 9 (the owner, 2026-12-19: «los dedos se ven muy gruesos»): each finger straightened
+# along its joints on photos 25, 32 and 36 and on ours from the same cameras (grip/straight.py)
+# and read on a grid in units of its length to the flesh's end. Ours were wider than the
+# photos at the middle joint (+7 … +31 %, median +10 %) and more so across the last phalanx
+# (+15 … +34 %, median +20 %), and the last phalanx was short: from the last joint to the
+# flesh's end the photos give 0.97 of the middle phalanx (0.82 … 1.05, eight fingers), ours
+# 0.72 … 0.79 (pass 5 had shortened it by 10 %, against the bones' ratio, but a fingertip's
+# pad reaches past its bone). So: the last phalanx lengthened per finger to 0.95 of the middle
+# one, the width 7 % under pass 5's, and the finger narrowing past the middle joint (to 0.94
+# across the last phalanx's middle, 0.91 at the end) so the tip is no ball: measured again
+# from the same cameras, the last phalanx then 0.69 … 0.76 of the middle joint's width, the
+# photos 0.64 … 0.86 (median 0.715; 0.15 here gave 0.63 … 0.76). `R51_FINGER_W`
+# scales every finger's width (the sheet's variants B and C: 0.92 and 1.08).
+FINGER_WIDEN = {"woman": 1.12, "man": 1.08}
 THUMB_WIDEN = {"woman": 1.1, "man": 1.08}
-DISTAL = 0.9
+DISTAL = {1: 1.13, 2: 1.18, 3: 1.08, 4: 1.0}      # the last phalanx's length, per finger
+TIP_TAPER = 0.09                                  # width lost from the middle joint to the end
 
 
 def _centre_line(P, dom, B, o, f):
@@ -189,7 +206,7 @@ def hand_proportions(fig):
     for s in (0, 1):
         o = side(s)
         for f in range(5):
-            kw = (THUMB_WIDEN if f == 0 else FINGER_WIDEN)[who]
+            kw = (THUMB_WIDEN if f == 0 else FINGER_WIDEN)[who] * float(os.environ.get("R51_FINGER_W", "1"))
             cl, offs = _centre_line(P, dom, B, o, f)
             Ls = np.cumsum([0] + [np.linalg.norm(cl[i + 1] - cl[i]) for i in range(3)])
             fv = np.where(np.isin(dom, [o + 6 + f * 3 + k for k in range(3)]))[0]
@@ -199,12 +216,15 @@ def hand_proportions(fig):
             k = 1.0 + (kw - 1.0) * np.clip((sv - 0.1) / 0.7, 0, 1)
             nf = foot.copy()
             if f > 0:
+                # narrower past the middle joint, most at the tip
+                u = np.clip((sv - Ls[1]) / (Ls[3] - Ls[1]), 0, 1)
+                k = k * (1.0 - TIP_TAPER * u ** 1.3)
                 dist = sv > Ls[2]
-                nf[dist] = cl[2] + (foot[dist] - cl[2]) * DISTAL
+                nf[dist] = cl[2] + (foot[dist] - cl[2]) * DISTAL[f]
             P[fv] = nf + rv * k[:, None]
             if f > 0:
                 b = B[o + 8 + f * 3]
-                B[o + 8 + f * 3] = (b[0], b[1], b[1] + (b[2] - b[1]) * DISTAL, b[3])
+                B[o + 8 + f * 3] = (b[0], b[1], b[1] + (b[2] - b[1]) * DISTAL[f], b[3])
     fig["pos"] = P
 
 

@@ -55,7 +55,7 @@ HOLD = {
 # The hand placements found, by (who, instrument, the hand's keys down, hand, GRIP_VER): they do not
 # depend on where the body holds the horn (the search is in its frame). Kept in memory and,
 # when R51_PLACE_CACHE names a file, on disk (the search takes about a minute a hand).
-GRIP_VER = ("8a", "7d")     # per hand: left (authored, pass 8), right
+GRIP_VER = ("9a", "7d")     # per hand: left (authored, pass 8), right
 THUMB_BENT = 0.9           # the left thumb's base to tip at most this share of its length
 ROLLS = tuple(float(x) for x in os.environ.get("R51_ROLLS", "-60,-30,0,30,60").split(","))
 _PLACE_CACHE = {}
@@ -102,15 +102,18 @@ def _place_cache_put(k, v):
 # thumb on its rest and nothing inside the horn. The hand is then set rigidly where those ways
 # put it with the pads on their pearls (`_rigid`); each knuckle and middle joint of the index,
 # middle and ring may give `AUTH_SLACK` deg to land its pad, never the pose's character.
+# Pass 9: with the fingers 7 % thinner the ring and little fingers spread less (ring 3-4 deg,
+# little 4-6 deg) so neighbours touch again (gaps <= 1.7 mm), and the thumb re-bent a little
+# onto its rest (the hand moved ~2 mm with the longer last phalanges).
 LEFT_POSE = {
     "woman": dict(fwd=(0.855, 0.246, 0.12), line=(-0.304, -0.186, 0.934),
                   fingers=((27.4, 60.9, 15.0, 2.8), (42.4, 50.6, 26.1, 0.0),
-                           (42.4, 65.9, 15.0, -4.0), (31.0, 50.0, 15.0, -14.0)),
-                  thumb=(50.0, -30.0, 55.0, 35.0)),
+                           (42.4, 65.9, 15.0, -7.0), (31.0, 50.0, 15.0, -20.0)),
+                  thumb=(50.0, -20.0, 50.0, 35.0)),
     "man": dict(fwd=(0.838, 0.187, 0.513), line=(-0.327, -0.252, 0.911),
                 fingers=((25.0, 50.0, 15.0, 11.2), (38.6, 50.0, 17.6, 0.0),
-                         (40.5, 50.0, 15.0, -4.0), (25.0, 85.0, 15.0, -14.0)),
-                thumb=(40.0, -20.0, 30.0, 30.0)),
+                         (40.5, 50.0, 15.0, -8.0), (25.0, 85.0, 15.0, -18.0)),
+                thumb=(40.0, -15.0, 30.0, 30.0)),
 }
 AUTH_SLACK = 8.0          # deg each knuckle and middle joint may move from the authored pose
 LAST_LEFT = {}            # the last authored hand's joints (for the checks)
