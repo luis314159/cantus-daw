@@ -221,6 +221,34 @@ def lay(fig, s, wrist, fingers, targets, rest_on=None):
     return chains, angs, miss, vols, pads, gaps, tg
 
 
+def authored(fig, s, wrist, fingers, angs):
+    """Pass 8 (the coordinator, 2026-12-19: «pose the left hand as an animator would»): the
+    four fingers at explicit bends, per finger (MCP, PIP, DIP, abduction; deg), for this hand
+    placement. Returns (chains, bends, pads, pad ways, middle-joint gaps) as `lay` does."""
+    o = F.side(s)
+    B = fig["bones"]
+    rest = _rest(fig, s)
+    R = hr.hand_turn(fig, s, fingers, wrist)
+    wr = B[o + F.HAND][1]
+    chains, pads, vols = [], [], []
+    for f in range(1, 5):
+        K = wrist + R @ (B[o + 6 + f * 3][1] - wr)
+        pr = rest[f]
+        u0 = R @ pr["u"][0]
+        v0 = geo.nrm(R @ pr["v"][0] - u0 * ((R @ pr["v"][0]) @ u0))
+        l0 = np.cross(u0, v0)
+        t1, t2, t3, a = np.radians(angs[f - 1])
+        ua = np.cos(a) * u0 + np.sin(a) * l0
+        pts, dirs = _chain(K, ua, v0, pr["L"], t1, t2, t3)
+        pad, vol = _pad(R, pr, pts, dirs)
+        chains.append(pts)
+        pads.append(pad)
+        vols.append(vol)
+    gaps = [side_gap(chains[i], chains[i + 1], rest[i + 1]["width"], rest[i + 2]["width"])
+            for i in range(3)]
+    return chains, [tuple(a) for a in angs], pads, vols, gaps
+
+
 SLOPE_MAX = 15.0       # deg: a finger on its key runs round the tube, square to its length
 
 

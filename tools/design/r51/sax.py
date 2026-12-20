@@ -57,6 +57,7 @@ TENOR.update(
     pearls={"B": (3.1, 0.0), "A": (0.0, 0.0), "G": (-1.6, 0.85),
             "F": (3.4, 0.0), "E": (0.0, 0.0), "D": (-2.8, -0.85)},
     pearl_d=1.4,
+    thumb_rest=3.4,           # the thumb rest above the B pearl (cm; the alto's 3.0 by B-A)
     guard_big=True,
 )
 
@@ -330,10 +331,12 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
         lowC.append((p, n_, rc * 1.08))
     _guard(out, lowC, S, big=I.get("guard_big", False))
     # the thumb rest (left), the octave thumb key, the thumb hook (right), the strap ring. The
-    # rest sits behind the B pearl, a little below it and turned a little toward the player's
-    # left: the thumb, bent on it, then lies behind the hand (photos 21, 26), its tip just
-    # under the octave key
-    yl = I["stack"][0][1] - 0.6
+    # rest sits behind, turned a little toward the bell's side, and ABOVE the B pearl (pass 8,
+    # measured on photo 26, where the rest is seen beside the tube with the thumb's tip on it:
+    # 3.4 +- 0.5 cm above the B pearl, the scale from the index and middle tips on B and A,
+    # 3.0 cm apart; until pass 7 it sat 0.6 cm below B, so the thumb, too near, stood up):
+    # the thumb, bent on it, lies diagonally behind the hand, its tip just under the octave key
+    yl = pearl_y["B"] + I.get("thumb_rest", 3.0)
     p, n_ = surface(I, yl, 175, lift=0.15)
     out.append((geo.sweep([p, p + n_ * 0.55 * S], 0.85 * S, n=24, cap1=True), "rubber"))
     pts["thumb_L"] = p + n_ * 0.9 * S

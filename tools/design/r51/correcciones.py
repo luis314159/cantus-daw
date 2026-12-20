@@ -7,7 +7,7 @@ python correcciones.py <work dir> <photos dir> [hands dir]
                                                               and over this one)
   <work dir>/today-arcus-real.png                             (the app's Arcus, captured)
   <hands dir>/photos.json                  (hands.py detect over the photos: the crops)
-  <hands dir>/pass6/{match,renders}/, pass6/shape.json   (the previous pass's close-ups, medium
+  <hands dir>/pass7/{match,renders}/, pass7/shape.json   (the previous pass's close-ups, medium
                                            shots and shape errors)
   <hands dir>/shape.json, shape-overlay.png  (shape.py: the landmarks aligned, and drawn)
   <hands dir>/grip-table.json              (grip_table.py: the contacts)
@@ -102,26 +102,27 @@ def main():
         s.d.line([(80, y - 6), (2320, y - 6)], fill=(46, 46, 52), width=1)
     y += 30
 
-    # 2 — the hands (pass 7: arched, wrapped, real spacing, the skin)
-    s.head("2 · «Las manos siguen raras»: dedos arqueados, mano que rodea, piel", y=y)
+    # 2 — the hands (pass 8: the left hand posed by hand)
+    s.head("2 · «Las manos siguen raras»: la mano izquierda, posada a mano", y=y)
     y += 64
-    y = s.text(80, y, "La pasada anterior dejó los dedos rectos y planos: la última articulación iba atada a 0,6 de la del "
-               "medio y la del medio no pasaba de 42°. En las fotos 26 y 36 cada dedo se dobla mucho en la articulación del "
-               "medio y menos en la última, la yema baja a la llave desde arriba y la mano queda abombada, con aire entre la "
-               "palma y el tubo. Ahora se quita el tope y la regla de 0,6: se pide la del medio entre 55° y 95° (la última, "
-               "la mitad) y el nudillo doblado 30–75°, los rangos de las fotos, y cada dedo en llave en ángulo recto con el "
-               "tubo; la mano se busca alrededor del tubo hasta su parte de atrás, y los dedos van juntos sin atravesarse. "
-               "Con las perlas a su distancia real no siempre se llega: la tabla de abajo dice cuánto se dobla cada dedo. Las yemas "
-               "ya no se aplastan: la punta queda redonda y toca la perla. Las perlas vuelven a su sitio real, medido en las "
-               "fotos 09 (un alto Selmer de frente) y 16 (un tenor Yamaha), con el diámetro del tubo bajo el tudel como regla: "
-               "en el alto Si–La 2,85 cm, Sol 1,5 más abajo y 1,15 hacia la campana, Fa–Mi 2,95, Re 2,3 más abajo; en el "
-               "tenor 3,1 · (1,6; 0,85) · 3,4 · 2,8; perlas de 1,3–1,4 cm. La piel: sombra en cada hendidura (entre los "
-               "dedos, donde tocan la palma o el saxo), pliegues sobre los nudillos del medio, nudillos, yemas y el borde de "
-               "las uñas más rojos, y cada dedo más fino en sus articulaciones y lleno entre ellas.",
+    y = s.text(80, y, "Siete pasadas buscando la mano izquierda con un optimizador la dejaron igual: dedos rectos abiertos "
+               "en abanico, nudillos delante del tubo y el pulgar de pie detrás como un dedo más. Ahora no se busca: se posa "
+               "a mano, como un animador, una postura por figura con sus valores escritos (cómo gira la mano, cuánto se "
+               "dobla cada articulación de cada dedo, el pulgar), leídos de las fotos 26 y 21 (Ella) y 25 (Él): los 21 puntos "
+               "de nuestra mano, vistos desde la cámara de cada foto, coinciden con los del detector, con las yemas en sus "
+               "perlas, el pulgar en su apoyo y nada dentro del saxo. La mano queda al costado del tubo, con el dorso hacia "
+               "la izquierda del músico, la muñeca detrás y aire bajo la palma; los dedos rodean el tubo hasta las perlas; "
+               "anular y meñique cerrados contra sus vecinos; el índice algo aparte, como en la foto 26, porque las perlas "
+               "Si y La están a 3,0 cm (3,4 en el tenor), más que dos dedos juntos. Las fotos doblan menos de lo que se "
+               "pidió: nudillo 25–45°, articulación del medio 50–68°, última 14–27° (con 40–55 / 70–85 / 25–35 el error de "
+               "forma en la foto 26 sube de 10 % a 16–19 %). El apoyo del pulgar estaba mal: 0,6 cm bajo la perla Si; en "
+               "la foto 26, donde se ve con la punta del pulgar encima, está 3,4 ± 0,5 cm por encima (escala: las yemas del "
+               "índice y del medio, 3,0 cm). Con el apoyo ahí el pulgar se tiende en diagonal detrás del tubo en vez de "
+               "ponerse de pie. Las manos derechas no cambian (pasada 7).",
                size=23, width=2240, fill=INK) + 24
     det = json.load(open(os.path.join(hands_dir, "photos.json"), encoding="utf-8"))
     shp = json.load(open(os.path.join(hands_dir, "shape.json"), encoding="utf-8"))
-    shp0 = json.load(open(os.path.join(hands_dir, "pass6", "shape.json"), encoding="utf-8"))
+    shp0 = json.load(open(os.path.join(hands_dir, "pass7", "shape.json"), encoding="utf-8"))
 
     def box_of(pts, W, H, k=0.35):
         import numpy as np
@@ -134,7 +135,7 @@ def main():
     th = 340
     s.d.text((80, y), "De cerca, desde la cámara de cada foto: las cuatro manos (y la 21)", font=F(26, "sans-b"), fill=INK)
     y += 46
-    prev = os.path.join(hands_dir, "pass6", "match")
+    prev = os.path.join(hands_dir, "pass7", "match")
     pairs = [("26", "h26", "Ella · izquierda"), ("21", "h21", "Ella · izquierda"),
              ("32", "h32", "Ella · derecha"), ("25", "h25", "Él · izquierda"), ("36", "h36", "Él · derecha")]
     for row in (pairs[:2], pairs[2:4], pairs[4:]):
@@ -143,7 +144,7 @@ def main():
             hd = [h for h in det[ph]["hands"] if h["side"] == ("lower" if "derecha" in side else "upper")][0]
             im = Image.open(os.path.join(photos, ph + ".jpg")).convert("RGB")
             tiles = [(im.crop(box_of(hd["px"], *im.size)), f"Foto {ph}", DIM)]
-            for d, lab, col in ((prev, "Pasada 6", DIM), (mn, "Ahora · " + side, GOLD)):
+            for d, lab, col in ((prev, "Pasada 7", DIM), (mn, "Ahora · " + side, GOLD)):
                 r = Image.open(os.path.join(d, hs + ".png")).convert("RGB")
                 lm = json.load(open(os.path.join(d, hs + ".json")))["landmarks"]
                 tiles.append((r.crop(box_of(lm, *r.size)), lab, col))
@@ -159,7 +160,9 @@ def main():
              "alineados", font=F(26, "sans-b"), fill=INK)
     y += 40
     y = s.text(80, y, "El detector de manos lee la foto y nuestra imagen desde la misma cámara; se alinean por giro, escala y "
-               "desplazamiento, y se mide el error medio de los puntos en partes de la palma (muñeca a nudillo del medio).",
+               "desplazamiento, y se mide el error medio de los puntos en partes de la palma (muñeca a nudillo del medio). "
+               "La foto 36 sale de esta medida: ninguna cámara (60 direcciones por 17 alturas, también en espejo) la baja de "
+               "33 %; su mano está en otra postura, así que la medida no diría nada de la nuestra. Se sigue viendo arriba.",
                size=20, width=2240, fill=DIM) + 10
     ov = Image.open(os.path.join(hands_dir, "shape-overlay.png")).convert("RGB")
     k = 2240 / ov.width
@@ -171,7 +174,7 @@ def main():
         r0 = shp0.get(nm, {})
         txt = f"Foto {r['photo']} · error {100 * r['detector']:.0f} %" if "detector" in r else f"Foto {r['photo']}"
         if "detector" in r0:
-            txt += f" (pasada 6: {100 * r0['detector']:.0f} %)"
+            txt += f" (pasada 7: {100 * r0['detector']:.0f} %)"
         s.d.text((80 + i * tw, y), txt, font=F(19, "sans-b"), fill=GOLD)
     y += 46
     # at the medium shot's own size: the photos' hands brought to it, ours, Arcus's
@@ -179,7 +182,7 @@ def main():
     y += 46
     x = 80
     ours = []
-    for d, lab, col in ((os.path.join(hands_dir, "pass6", "renders"), "pasada 6", DIM),
+    for d, lab, col in ((os.path.join(hands_dir, "pass7", "renders"), "pasada 7", DIM),
                         (os.path.join(work, "renders"), "ahora", GOLD)):
         for nm, who in (("view-alto", "Ella"), ("hero-tenor", "Él")):
             r = Image.open(os.path.join(d, nm + ".png")).convert("RGB")

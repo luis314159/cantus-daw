@@ -21,7 +21,7 @@ def main():
             c = pts["contact"][s]
             pl = pts["placed"][s]
             out[f"{who}|{inst}|{note}|{s}"] = dict(fingers=c["fingers"], gaps=c["gaps"],
-                                                   thumb_miss=float(pl[7]), cost=float(pl[6]))
+                                                   thumb_miss=float(pl[-2]), cost=float(pl[-3]))
     json.dump(out, open(sys.argv[1], "w"), indent=1)
 
 

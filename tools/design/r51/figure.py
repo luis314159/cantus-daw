@@ -669,8 +669,10 @@ def finger_chain(fig, s, wrist, fingers, thumb, couple=COUPLE):
         ls = [float(np.linalg.norm(b[2] - b[1])) for b in bs]
         k0 = wrist + R @ (bs[0][1] - wr)
         tip = np.asarray(j[3], float)
-        if f > 0 and f in CHAIN_OVER.get(s, {}):
+        if f in CHAIN_OVER.get(s, {}):
             chains.append([k0 + d for d in CHAIN_OVER[s][f]])
+            if f == 0:               # an authored thumb (player.py, pass 8): no search
+                THUMB_MISS[s] = 0.0
             continue
         if f > 0:
             keep = hr.COUPLE

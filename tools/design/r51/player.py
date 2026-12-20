@@ -55,7 +55,7 @@ HOLD = {
 # The hand placements found, by (who, instrument, the hand's keys down, hand, GRIP_VER): they do not
 # depend on where the body holds the horn (the search is in its frame). Kept in memory and,
 # when R51_PLACE_CACHE names a file, on disk (the search takes about a minute a hand).
-GRIP_VER = ("7d", "7d")     # per hand: left, right
+GRIP_VER = ("8a", "7d")     # per hand: left (authored, pass 8), right
 THUMB_BENT = 0.9           # the left thumb's base to tip at most this share of its length
 ROLLS = tuple(float(x) for x in os.environ.get("R51_ROLLS", "-60,-30,0,30,60").split(","))
 _PLACE_CACHE = {}
@@ -76,6 +76,165 @@ def _place_cache_put(k, v):
         disk = json.load(open(p)) if os.path.exists(p) else {}
         disk[k] = v
         json.dump(disk, open(p, "w"), indent=0)
+
+
+# Pass 8 (the coordinator, 2026-12-19: «stop optimising the left hand and pose it by hand»).
+# Seven passes of a search over the hand's placement, with each finger solved to reach its
+# pearl, kept the left hand's fingers straight and fanned, its knuckles on the tube's front and
+# its thumb standing up. The left hand is now posed as an animator poses it, one pose per
+# figure, its values written out here:
+#   fwd, line  the hand's two ways in the tube's frame at the pearls (front: the pearls'
+#              facing; side: toward the bell, the side the photos' cameras see; up the tube):
+#              the metacarpals (wrist to the middle knuckles) and the knuckle line (index to
+#              little). The back of the hand faces the player's left, the knuckles beside the
+#              tube (68-77 deg round from the pearls for her, 70-82 for him), off it with air
+#              under the palm, the wrist behind and a little below.
+#   fingers    per finger (index, middle, ring, little): knuckle, middle and last joint bends
+#              and the spread (deg, + toward the index): the ring and little fingers closed
+#              against their neighbours, the index opened toward B (the B and A pearls are
+#              3.0 cm apart on the alto, 3.4 on the tenor: wider than two fingers side by
+#              side, so the index stands a finger's gap apart, as on photo 26).
+#   thumb      its metacarpal opened from the index's and turned out of the palm's plane, then
+#              its two joints bent (deg): diagonal round the back onto its rest.
+# The values were read off the photos (`orient8.py` in the design notes, sheet 09): the hand's
+# turn and the bends that make the rig's 21 landmarks, seen from each photo's camera, match
+# the detector's on photos 26 and 21 (her) and 25 (him), with the pads on their pearls, the
+# thumb on its rest and nothing inside the horn. The hand is then set rigidly where those ways
+# put it with the pads on their pearls (`_rigid`); each knuckle and middle joint of the index,
+# middle and ring may give `AUTH_SLACK` deg to land its pad, never the pose's character.
+LEFT_POSE = {
+    "woman": dict(fwd=(0.855, 0.246, 0.12), line=(-0.304, -0.186, 0.934),
+                  fingers=((27.4, 60.9, 15.0, 2.8), (42.4, 50.6, 26.1, 0.0),
+                           (42.4, 65.9, 15.0, -4.0), (31.0, 50.0, 15.0, -14.0)),
+                  thumb=(50.0, -30.0, 55.0, 35.0)),
+    "man": dict(fwd=(0.838, 0.187, 0.513), line=(-0.327, -0.252, 0.911),
+                fingers=((25.0, 50.0, 15.0, 11.2), (38.6, 50.0, 17.6, 0.0),
+                         (40.5, 50.0, 15.0, -4.0), (25.0, 85.0, 15.0, -14.0)),
+                thumb=(40.0, -20.0, 30.0, 30.0)),
+}
+AUTH_SLACK = 8.0          # deg each knuckle and middle joint may move from the authored pose
+LAST_LEFT = {}            # the last authored hand's joints (for the checks)
+
+
+def _rigid(P, Q, w, U=(), V=(), wd=()):
+    """The rotation and shift taking points P onto Q (weights w) and ways U onto V (weights
+    wd): weighted Kabsch."""
+    P, Q, w = np.asarray(P, float), np.asarray(Q, float), np.asarray(w, float)
+    pc = (w[:, None] * P).sum(0) / w.sum()
+    qc = (w[:, None] * Q).sum(0) / w.sum()
+    Hm = ((P - pc) * w[:, None]).T @ (Q - qc)
+    for u, v, k in zip(U, V, wd):
+        Hm = Hm + k * np.outer(u, v)
+    Us, _, Vt = np.linalg.svd(Hm)
+    D = np.diag([1.0, 1.0, np.sign(np.linalg.det(Vt.T @ Us.T))])
+    Rr = Vt.T @ D @ Us.T
+    return Rr, qc - Rr @ pc
+
+
+def _left_authored(fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, thumb_pole, trial=None):
+    """The authored left hand (`LEFT_POSE`): returns (best, laid, wrist, fingers, thumb, terms),
+    `laid` shaped as `grip.lay`'s. `trial` overrides the pose's values (the authoring checks)."""
+    A = dict(LEFT_POSE[who])
+    if os.environ.get("R51_LEFT_POSE"):
+        A.update(json.loads(os.environ["R51_LEFT_POSE"]))
+    if trial:
+        A.update(trial)
+    o = F.side(s)
+    B = fig["bones"]
+    wr = B[o + F.HAND][1]
+    kn = [B[o + 6 + f * 3][1] - wr for f in range(1, 5)]
+    tc, tn = rest_on(W(sp["touch_table"]))
+    little_t = (tc + tn * GR.HOVER_PAD, tn, False, tc)
+    tg = list(targets[:3]) + [little_t]
+    base = np.array(A["fingers"], float)
+
+    def hand_at(Rr, wrist, angs):
+        fingers = [[wrist + Rr @ kn[f], None, None, None] for f in range(4)]
+        return fingers, GR.authored(fig, s, wrist, fingers, angs)
+
+    tb = [B[o + 6 + k] for k in range(3)]
+    tls = [float(np.linalg.norm(b[2] - b[1])) for b in tb]
+
+    def thumb_at(Rr, wrist, th):
+        """The thumb at authored bends (deg): its metacarpal opened from the index's by `open`
+        and turned out of the palm's plane by `turn`, then its two joints bent toward the palm;
+        returns the chain [base, MCP, IP, tip] and its pad (on the rest)."""
+        k0 = wrist + Rr @ (tb[0][1] - wr)
+        index_m = Rr @ geo.nrm(B[o + 6 + 3][1] - wr)
+        palm_n = geo.nrm(Rr @ hr.palm_normal(fig, s))
+        rest_m = Rr @ geo.nrm(tb[0][2] - tb[0][1])
+        rad = geo.nrm(rest_m - index_m * (rest_m @ index_m) - palm_n * (rest_m @ palm_n))
+        op, tu, b1, b2 = np.radians(th)
+        m = index_m * np.cos(op) + (rad * np.cos(tu) + palm_n * np.sin(tu)) * np.sin(op)
+        wv = geo.nrm(palm_n - m * (m @ palm_n))
+        u1 = np.cos(b1) * m + np.sin(b1) * wv
+        u2 = np.cos(b1 + b2) * m + np.sin(b1 + b2) * wv
+        ch = [k0, k0 + m * tls[0]]
+        ch.append(ch[1] + u1 * tls[1])
+        ch.append(ch[2] + u2 * tls[2])
+        pad = ch[2] + u2 * tls[2] * 0.6
+        return ch, pad
+
+    a_f = np.radians(phi_f)
+    Fr = np.stack([Wd(np.array([np.sin(a_f), 0.0, np.cos(a_f)])),
+                   Wd(np.array([np.sin(a_f + np.pi / 2), 0.0, np.cos(a_f + np.pi / 2)])),
+                   Wd(np.array([0.0, 1.0, 0.0]))], 1)     # columns: front, side, up (world)
+    dm = np.zeros((4, 2))
+    Rr, wrist = np.eye(3), np.zeros(3)
+    for _ in range(4):
+        angs = base.copy()
+        angs[:, 0] += dm[:, 0]
+        angs[:, 1] += dm[:, 1]
+        angs[:, 2] += 0.4 * dm[:, 1]
+        fingers0, (ch0, _, pads0, vols0, _) = hand_at(np.eye(3), np.zeros(3), angs)
+        P, Q, w = [], [], []
+        # the pads on their pearls set where the hand is; its authored ways, how it is turned
+        P = [pads0[i] for i in range(3)]
+        Q = [tg[i][0] for i in range(3)]
+        mid0 = (ch0[1][0] + ch0[2][0]) / 2.0
+        U = [geo.nrm(mid0), geo.nrm(ch0[0][0] - ch0[3][0])]
+        V = [geo.nrm(Fr @ np.asarray(A["fwd"], float)), geo.nrm(Fr @ np.asarray(A["line"], float))]
+        Rr, wrist = _rigid(P, Q, [1.0] * 3, U=U, V=V, wd=[500.0, 500.0])
+        # each finger's small give onto its pad's mark (the little finger, with no key, keeps
+        # its authored curl)
+        for f in range(3):
+            bestf = None
+            for a1 in np.arange(-AUTH_SLACK, AUTH_SLACK + 0.1, 2.0):
+                for a2 in np.arange(-AUTH_SLACK, AUTH_SLACK + 0.1, 2.0):
+                    an = angs.copy()
+                    an[f, 0] = base[f, 0] + a1
+                    an[f, 1] = base[f, 1] + a2
+                    an[f, 2] = base[f, 2] + 0.4 * a2
+                    _, (_, _, pads, _, _) = hand_at(Rr, wrist, an)
+                    e = float(np.linalg.norm(pads[f] - tg[f][0])) + 0.002 * (a1 * a1 + a2 * a2) / AUTH_SLACK
+                    if bestf is None or e < bestf[0]:
+                        bestf = (e, a1, a2)
+            dm[f] = bestf[1:]
+    angs = base.copy()
+    angs[:, 0] += dm[:, 0]
+    angs[:, 1] += dm[:, 1]
+    angs[:, 2] += 0.4 * dm[:, 1]
+    fingers, (chains, angs_t, pads, vols, gaps) = hand_at(Rr, wrist, angs)
+    thumb = [wrist, thumb_pole, None, thumb_tip]
+    miss = [float(np.linalg.norm(pads[i] - tg[i][0])) for i in range(4)]
+    laid = (chains, angs_t, miss, vols, pads, gaps, tg)
+    for i, ch in enumerate(chains):
+        fingers[i][1] = ch[1]
+        fingers[i][3] = ch[3]
+    F.CHAIN_OVER[s] = {i + 1: [p - ch[0] for p in ch] for i, ch in enumerate(chains)}
+    tmiss = None
+    if "thumb" in A:
+        tch, tpad = thumb_at(Rr, wrist, A["thumb"])
+        F.CHAIN_OVER[s][0] = [p - tch[0] for p in tch]
+        tmiss = float(np.linalg.norm(tpad - thumb_tip))
+    _, chs = F.finger_chain(fig, s, wrist, fingers, thumb)
+    over = F.CHAIN_OVER.pop(s, None)
+    terms = dict(pads=miss, gaps=[float(g) for g in gaps], angs=angs.tolist(),
+                 thumb_miss=float(F.THUMB_MISS[s]) if tmiss is None else tmiss)
+    LAST_LEFT.update(chains=chains, pads=pads, targets=tg, wrist=wrist, thumb=chs[0], R=Rr, Fr=Fr, thumb_tip=thumb_tip,
+                     hand_at=hand_at, thumb_at=thumb_at, over=over)
+    best = (float(sum(m * m for m in miss[:3])),) + tuple(Rr.ravel()) + tuple(wrist) + tuple(dm.ravel())
+    return best, laid, wrist, fingers, thumb, terms
 
 
 def _toward(a, b, ang):
@@ -248,6 +407,27 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
                 e += 400.0 * max(0.0, reach - THUMB_BENT * tlen) ** 2
             return e
         ck = "|".join((who, inst, ",".join(k for k in keys if k in pressed), str(s), GRIP_VER[s]))
+        if s == 0 and who in LEFT_POSE and not os.environ.get("R51_LEFT_SEARCH"):
+            args = (fig, s, who, targets, rest_on, sp, W, Wd, phi_f, thumb_tip, thumb_pole)
+            best, laid, wrist, fingers, thumb, aterms = _left_authored(*args)
+            LAST_LEFT["redo"] = lambda trial, args=args: _left_authored(*args, trial=trial)
+            LAST_LEFT["clear"] = clear
+            chains = laid[0]
+            F.CHAIN_OVER[s] = dict(LAST_LEFT["over"])      # the fingers' and the thumb's chains
+            for i, ch in enumerate(chains):
+                fingers[i][1] = ch[1]
+                fingers[i][3] = ch[3]
+            xf = F.pose_fingers(fig, s, wrist, fingers, thumb)
+            G0, H0 = pose.fk()
+            sh = H0[F.side(s) + F.UP1]
+            pole = sh + geo.rot((0, 1, 0), yaw_body) @ np.array(H["elbow_l"], float)
+            F.pose_arm(pose, s, wrist, pole, xf)
+            hands[s] = (wrist, [f[3] for f in fingers])
+            F.finger_chain(fig, s, wrist, fingers, thumb)
+            F.CHAIN_OVER.pop(s, None)
+            grips[s] = (chains, laid[6], laid)
+            placed[s] = tuple(best[1:]) + (float(best[0]), aterms["thumb_miss"], aterms)
+            continue
         cached = _place_cache().get(ck)
         if cached is None and os.environ.get("R51_PLACE_CACHE") and os.path.exists(os.environ["R51_PLACE_CACHE"]):
             cached = json.load(open(os.environ["R51_PLACE_CACHE"])).get(ck)   # another run's
@@ -316,7 +496,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     sax_parts = [(q["pos"], q["tris"]) for q in scene.parts[n0:]]
     Nv = cavity.normals(P, fig["tris"])
     ao = np.ones(len(P))
-    for s in (0, 1):
+    for s in (() if os.environ.get("R51_NO_AO") else (0, 1)):
         hv = np.where(fig["hand_v"] & np.isin(domv, F._hand_bones(s)))[0]
         ao[hv] = cavity.vertex_ao(P[hv], Nv[hv], [(P, fig["tris"])] + sax_parts)
     fig["ao"] = ao
