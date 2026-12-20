@@ -80,6 +80,26 @@ def find_ref(inst, midi, dyn, s):
     return None
 
 
+def tone_window(x, f0):
+    """(t_on, t_end) of the tone itself: the energy at partials 1-4 (10 ms hops) within 20 dB of
+    its peak. A level threshold (`deep.windows`) starts Iowa's run notes at the breath and key
+    noise before the tone (up to half a second in 01), which made the real clip's held note
+    shorter than the model's, a giveaway in the blind test."""
+    hop, n = int(0.01 * SR), 4096
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    sel = np.zeros(len(fr), bool)
+    for h in range(1, 5):
+        sel |= np.abs(fr - h * f0) < max(12.0, 0.03 * f0)
+    w = np.hanning(n)
+    e = []
+    for i in range(0, max(len(x) - n, 1), hop):
+        X = np.abs(np.fft.rfft(x[i:i + n] * w)) if i + n <= len(x) else np.zeros(len(fr))
+        e.append(float(np.sum(X[sel] ** 2)))
+    e = 10 * np.log10(np.array(e) + 1e-20)
+    on = np.nonzero(e > e.max() - 20)[0]
+    return (on[0] * hop + n / 2) / SR, (on[-1] * hop + n / 2) / SR
+
+
 def build(out, model, steps=(), flute=None, step_desc=None, flute_desc=""):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -91,7 +111,7 @@ def build(out, model, steps=(), flute=None, step_desc=None, flute_desc=""):
             print("  no reference for", folder)
             continue
         x = C.read(e)
-        t_on, t_end, *_ = deep.windows(x / np.max(np.abs(x)), SR)
+        t_on, t_end = tone_window(x, C.midi_hz(midi) * 2 ** (e["cents"] / 1200))
         x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
         held = max(1.0, t_end - t_on - 0.15)
         d = out / folder
