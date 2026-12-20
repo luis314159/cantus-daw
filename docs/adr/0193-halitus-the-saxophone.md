@@ -3,13 +3,14 @@
 **Status:** accepted (round 51; the sax builder, on the owner's word of 2026-12-18 «Otra pasada
 breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejoras que consideras
 necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
-renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught) ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (twice) ·
+renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
+round 7 on the owner's «Identifica lo que le falta y mejóralos») ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (three times) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v27 (`docs/winds/analysis.md`; v15 until round 4,
-v20 in round 4)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v31 (`docs/winds/analysis.md`; v15 until round 4,
+v20 in round 4, v27 in rounds 5 and 6)
 
 ## Context
 
@@ -37,6 +38,10 @@ the engine took one `DSP_VERSION` and one golden change for v16–v27 together.
 **Round 6.** The owner's blind test still caught the engine in most clips, and the listener
 flagged three. Round 6 is the engine's own pass on what was measured as wrong, with no new
 reference version (`docs/round51/sax.md`, *Round 6*; `DSP_VERSION` 28).
+
+**Round 7.** The owner saw a 7/10 and asked what it lacks. winds/w0 ran a seventh round on the
+reference (v28–v31, `docs/winds/analysis.md` §11, port plan §8.3, w0 at c13f82371) and the
+engine took it (`docs/round51/sax.md`, *Round 7*; `DSP_VERSION` 29).
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -170,6 +175,20 @@ named after the instrument. Commits and work folders from before the rename say 
     need it, because it re-renders until a note holds;
   - the breath table re-tuned on 16 seeds. The top notes also search from the bore's lower
     mode scaled up, and the repair takes every failed entry.
+- **Round 7** (`DSP_VERSION` 29, the reference's v31):
+  - **the colour follows 0.4 of the held breath's slow course** (`data::COLOUR_HOLD`): of the
+    breath's wander and drift the colour's breath carries that share, while the attack, the
+    accent and the release keep the whole law. Following all of it, the held note's brightness
+    moved 1.18 dB a dB of level (r 0.81) where the takes move 0.5–0.6 (r 0.2–0.5); now 0.61
+    (r 0.47). It also took out clip 05's slow attack on seed 0 (340 → 78 ms);
+  - **v24's colour wander turns about the cross-power octave** (the tuner's `held_terms`), and
+    every entry's level and pivot were measured again (`port/refinish_halitus.py`): the loudness
+    per dynamic is the same, the levels +0.35 dB median;
+  - **tenor C3 and E3 f/ff** take their own leak points (v31), fitted to one VCSL take each;
+  - v28 (the sag on the level only) and v30 (the reference's drift drawn stationary, as the
+    engine's always was) move nothing here; the emitter asserts both.
+  - Not taken, because the reference did not keep them: a colour drift of its own (it swelled
+    the attacks), a tongue with no overshoot, a register vent for tenor B♭4.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -276,8 +295,14 @@ named after the instrument. Commits and work folders from before the rename say 
   languages; it checks that a note on a new Halitus track is at its pitch and octave; and it
   checks the tenor preset's note.
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
-  `DSP_VERSION` 27 (26 before), and once for round 6 with `DSP_VERSION` 28.
+  `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28 and once for round 7
+  with `DSP_VERSION` 29.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
   holds the colour's breath to the bit with the sag on and off.
+- Round 7: `v29s_colour_follows_a_share_of_the_held_breath` holds the colour's breath at
+  `COLOUR_HOLD` of the level's held course (8 seeds, 12 s, within a tenth: their low-passes
+  differ); `round_five_terms_are_the_references_tables` holds v31's leak at tenor 48, 50 and 52.
+  On the reference: `RoundSeven` in `test_winds_modal.py` (the round's switches at their old
+  values render v27 to the bit; the colour moves 0.40 of what the whole law moves it).
