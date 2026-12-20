@@ -320,6 +320,12 @@ VERSIONS_INST = {
         # without, because the opening now sets the pitch more (the peaks the reed and staple
         # raise are not harmonic: 1 : 2.07 : 3.14).
         "v9": dict(fluct_lp_on=("gamma", "zeta", "cents")),
+        # v10, the breath in the reed's channel back up: v9 read the noise against the partials
+        # 6.7 dB under Iowa's takes (ratio 2.4 held out), its jitter 0.07 % and its shimmer 0.02
+        # dB under, the locked share 0.07 under (v6 had taken the turbulence down for the
+        # listener's AIR on the old reed); the turbulence riding the flow 0.001 -> 0.002 (+6 dB;
+        # probed at D5 mf and G5 pp: 0.003 put the noise at Iowa's)
+        "v10": dict(noise=0.002),
     },
     "bassoon": {
         # v3, the breath and the colour from v2's signed medians (every set; two sets only):
@@ -338,6 +344,26 @@ VERSIONS_INST = {
         # the unlocked breath stops at 2.5 kHz) and GRAIN (the level's movement 2.4-2.5 times
         # the takes') in three -> the turbulence 0.005 -> 0.0025, fluct_zeta 0.03 -> 0.015.
         "v5": dict(noise=0.0025, fluct_zeta=0.015),
+        # v6 (round 4, §12.2), the breath made in the reed's channel: v5's floor was 0.23 less
+        # locked to the period than the takes' (0.02 against 0.20-0.31: ratio 2.9 held out) and
+        # 5 dB over them at 2-8 kHz; the unlocked breath (band noise added after the model) taken
+        # out and the turbulence riding the flow doubled (0.0025 -> 0.005), which keeps the noise
+        # against the partials (probed at B-flat 2 and G3 mf: -42 dB; takes -40 to -44).
+        "v6": dict(noise=0.005, air_db=0.0),
+        # v7, the tongued start: v6's partials 2-5 reached -20 dB 12-21 ms after the fundamental
+        # (takes 3-9 ms; ratio 3.4 held out): the tongue holds the reed shut while the pressure
+        # builds behind it and lets go (`tongue_push`, the saxophone's v18), at every dynamic.
+        "v7": dict(tongue_push={"pp": 2.0, "p": 2.0, "mf": 2.0, "f": 2.0, "ff": 2.0}),
+        # v8, the player's motion fitted to the bassoon's takes (a stand-in, as the saxophone's
+        # and the clarinet's: the pink wanders' sizes, not their cause). v7 against Iowa's medians:
+        # the pitch's 8-20 Hz flutter 0.28 cent rms (takes 0.63), its 0.5-2 Hz wander's power
+        # 2.5 dB under, the level's 3-8 Hz flutter 0.10 dB rms (takes 0.23) -> flutter_cents
+        # 0.25 -> 0.55, fluct_cents 1.2 -> 1.6, the lip's wander on the reed 0.015 -> 0.035.
+        "v8": dict(flutter_cents=0.55, fluct_cents=1.6, fluct_zeta=0.035),
+        # v9, the dynamic's tilt spread taken out (v3's +-1.1 dB an octave around mf): v8's
+        # centroid rose 0.26 octave from pp to ff against Iowa's 0.12 (ratio 2.2 held out); the
+        # per-class calibration (v4) already carries TinySOL's colour per dynamic.
+        "v9": dict(tilt={"pp": -3.3, "p": -3.3, "mf": -3.3, "f": -3.3, "ff": -3.3}),
     },
 }
 

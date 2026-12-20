@@ -419,8 +419,20 @@ TB_VERSIONS = {
     # compliance, its frequency 18 % under the note, three dynamics (gamma 0.45 / 0.75 / 1.15:
     # where the sketch's lip speaks, mid and the top it holds), a 15 ms ramp, no player
     "v1": dict(),
+    # v2, the lip's second mode (pitch): an inward-striking mode at 1.2 x the note (compliance
+    # 4, Q 3) beside the outward one at 0.82 x. On B-flat 2, G3 and F4 at mf the one-mode lip
+    # played 40-78 cents sharp of its bore or not at all; with both modes 4-22 cents
+    "v2": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 4.0, -1.0))),
+    # v3, the brassiness: the forward wave steepened along the leadpipe, slide and tuning slide
+    # (`steepen`, beta 1.2), its added harmonics radiated through the bell. The pressure scale
+    # p_M = 6 kPa puts the mouth pressure at 2.7 / 4.5 / 6.9 kPa (pp / mf / ff) and the cup's
+    # peak at about 8.5 kPa at ff (Hirschberg et al. 1996 measured about 10 kPa at the ff that
+    # made shock waves). Probed on B-flat 2 and G3: the slope rises 6-8 dB an octave from pp to
+    # ff (takes 10-20), the centroid 0.5-1.5 octave; at 3 kPa it moved half as much, at 12 kPa
+    # G3 ff read a centroid of 1.55 kHz (takes 0.87-0.97)
+    "v3": dict(p_ref=6000.0),
 }
-TB_LATEST = "v1"
+TB_LATEST = "v3"
 
 
 def tb_params(version):
@@ -494,6 +506,67 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         import modal_clarinet as MC_
         y = MC_.add_breath(y, p, seed)
     return y, info
+
+
+LIP_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12)
+
+
+def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, **over):
+    """(y at SR, info): the player finds the note's slot and tunes it with the slide. On 0.8 s
+    renders the lip's frequencies are moved by LIP_TRIES (the lip's tension) until the note
+    sounds its fundamental throughout and within 60 cents; then the bore's modes are scaled (the
+    slide: a trombonist plays in tune by moving it) until within 0.5 cent; the full note is
+    rendered once and what is left taken out by a varispeed. `info["lip_cents"]` is how sharp the
+    lip played the bore before the slide moved (the pitch the second lip mode is for)."""
+    import baselines
+    from soundlab import octave
+    version = version or TB_LATEST
+    p = tb_params(version)
+    p.update(over)
+    seed = S._seed(midi, dyn) if seed is None else seed
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    v = voice(midi)
+    sc0 = f / float(v.w[v.i_note] / (2 * np.pi))
+    base_lips = p["lips"]
+    found = None
+    for ls in (LIP_TRIES if tune else (1.0,)):
+        q = dict(p, lips=tuple((r * ls, a, b, c) for r, a, b, c in base_lips))
+        y, _ = tb_synth(midi, dyn, 0.8, q, sc0, seed)
+        fm = baselines.pitch_of(y, f)
+        if not fm or abs(1200 * np.log2(fm / f)) > 60 or not octave.sounds_at(y, SR, f)[0]:
+            continue
+        found = (q, 1200 * np.log2(fm / f))
+        break
+    if found is None:
+        q, lip_c = p, None
+    else:
+        q, lip_c = found
+    sc = sc0
+    if tune and found is not None:
+        for _ in range(4):
+            y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
+            fm = baselines.pitch_of(y, f)
+            if not fm:
+                break
+            c = 1200 * np.log2(fm / f)
+            if abs(c) < 0.5:
+                break
+            sc = sc * f / fm
+    y, info = tb_synth(midi, dyn, dur, q, sc, seed)
+    vc = 0.0
+    if tune:
+        fm = baselines.pitch_of(y, f)
+        if fm:
+            vc = 1200 * np.log2(fm / f)
+            if abs(vc) >= 0.5:
+                y = baselines.varispeed(y, 2 ** (vc / 1200))
+    c, h, f1 = baselines.judge_note(y, f)
+    sounds, f_shs, _ = octave.sounds_throughout(y, SR, f, S.PRE + dur)
+    ok = bool(found is not None and c is not None and abs(c) < 3.0 and sounds)
+    return y, {"version": version, "scale": sc, "slide_cents": 1200 * np.log2(sc / sc0), "lip_cents": lip_c,
+               "lip_scale": q["lips"][0][0] / base_lips[0][0], "vari_cents": vc, "gamma": p["gamma"][dyn],
+               "ok": ok, "cents": c, "harmonic_db": h, "fundamental_db": f1, "sounds_at_note": sounds,
+               "shs_f0": f_shs, **info}
 
 
 def main(argv):

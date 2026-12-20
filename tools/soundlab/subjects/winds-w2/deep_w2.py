@@ -63,6 +63,9 @@ def renderer(model):
     if name == "flute":
         import jet_flute
         return lambda midi, dyn, dur, **kw: jet_flute.render(midi, dyn, dur, version=ver, **kw)
+    if name == "trombone":
+        import lip_trombone
+        return lambda midi, dyn, dur, **kw: lip_trombone.tb_render(midi, dyn, dur, version=ver, **kw)
     if name in ("oboe", "bassoon"):
         import modal_reeds
         return lambda midi, dyn, dur, **kw: modal_reeds.render(name, midi, dyn, dur, version=ver, **kw)
