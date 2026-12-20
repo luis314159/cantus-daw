@@ -205,8 +205,6 @@ pub struct Player {
     t_stop: f64,
     /// v24's sag on (off only for the tuner's breath search, as the reference's).
     pub sag: bool,
-    /// A trial's scale on the embouchure (the tools' probe; never set by the engine).
-    pub zeta_scale: f64,
     // the note
     /// Loop samples since the note's start.
     pub t: u64,
@@ -260,7 +258,6 @@ impl Player {
             art: Articulation::default(),
             t_stop: release_stop(1),
             sag: true,
-            zeta_scale: 1.0,
             t: 0,
             off: None,
             cut: None,
@@ -546,10 +543,7 @@ impl Player {
             None => 1.0,
         };
         let g = self.g0 * env * stop * (1.0 + wg);
-        let mut zeta = data::ZETA * (1.0 + wz);
-        if self.zeta_scale != 1.0 {
-            zeta *= self.zeta_scale;
-        }
+        let zeta = data::ZETA * (1.0 + wz);
         let noise = self.noise_gain * self.flow.next();
         let open = ((s - t_rel) / (data::TONGUE_OPEN_MS / 1000.0)).clamp(0.0, 1.0);
         let mut tongue = data::TONGUE_LEAK + (1.0 - data::TONGUE_LEAK) * open;

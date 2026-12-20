@@ -166,6 +166,7 @@ def main(argv):
     ap.add_argument("--skip-ladder", action="store_true")
     ap.add_argument("--table", default=None, help="tuning.json: its entries as overrides")
     ap.add_argument("--seeds", type=int, default=1, help="the ladder at this many seeds (8 s held)")
+    ap.add_argument("--exe", default=None, help="another halitus_render.exe (a copy, so a build can run meanwhile)")
     a = ap.parse_args(argv)
     if a.table:
         TABLE.update(json.loads(Path(a.table).read_text(encoding="utf-8"))["entries"])
@@ -174,7 +175,7 @@ def main(argv):
         HELD, SEEDS = 8.0, list(range(a.seeds))
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
-    rend = Renderer()
+    rend = Renderer(Path(a.exe)) if a.exe else Renderer()
     try:
         lines, core_new = ([], []) if a.skip_ladder else ladder(rend, work)
         (work / "gates-ladder.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

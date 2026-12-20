@@ -59,8 +59,6 @@ pub struct Halitus {
     pub leak_off: bool,
     /// Another tongue push for the next notes (the tools' trials); never set by the engine.
     pub push_override: Option<f64>,
-    /// A trial's scale on the embouchure; never set by the engine.
-    pub zeta_scale: f64,
 }
 
 impl Halitus {
@@ -95,7 +93,6 @@ impl Halitus {
             sag_off: false,
             leak_off: false,
             push_override: None,
-            zeta_scale: 1.0,
         }
     }
 
@@ -219,7 +216,6 @@ impl Halitus {
         let v = &mut self.voices[slot];
         v.leak_off = self.leak_off;
         v.player.sag = !self.sag_off;
-        v.player.zeta_scale = self.zeta_scale;
         v.start(t, &start, key, id, self.order);
         if let Some(p) = self.push_override {
             v.player.set_push(p);
