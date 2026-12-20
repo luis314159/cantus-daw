@@ -278,8 +278,9 @@ const UNITS: &[(&str, &str, What)] = &[
 
 /// `--night`.
 static NIGHT: AtomicBool = AtomicBool::new(false);
-/// `--set key=value` and `--tag word` (round 51).
-static SETS: std::sync::OnceLock<(Vec<(String, f32)>, Option<String>)> = std::sync::OnceLock::new();
+/// `--set key=value` (each parameter and its value) and `--tag word` (round 51).
+type Sets = (Vec<(String, f32)>, Option<String>);
+static SETS: std::sync::OnceLock<Sets> = std::sync::OnceLock::new();
 
 fn context(dark: bool) -> egui::Context {
     let ctx = egui::Context::default();

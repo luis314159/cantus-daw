@@ -25,6 +25,7 @@ use crate::kit::{with_brush, Brush, Fill, State, Style};
 use cantus_dsp::math::{db_to_gain, log10};
 use cantus_dsp::tonsor::{tel, TonsorSettings};
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
+use std::collections::VecDeque;
 use std::fmt::Write as _;
 
 /// Where each control was drawn last frame (tests point at them).
@@ -43,6 +44,10 @@ pub struct Hits {
     /// The ceiling's handle on the scope.
     pub handle: Rect,
     pub scope: Rect,
+    /// r51 (ADR 0195): the «Δ Listen to difference» key.
+    pub delta: Rect,
+    /// The group the Δ key sits in (a test holds the key inside it).
+    pub delta_box: Rect,
 }
 
 impl Default for Hits {
@@ -54,6 +59,8 @@ impl Default for Hits {
             ceil: n,
             out: n,
             matched: n,
+            delta: n,
+            delta_box: n,
             curves: [n; 3],
             true_peak: n,
             os: n,
@@ -118,7 +125,63 @@ impl Envelope {
 pub struct Blade {
     pub hits: Hits,
     pub envelope: Envelope,
+    /// The scope's picture of the sound, from the analyser's pairs (r51 review).
+    pub wave: Wave,
     buf: String,
+}
+
+/// Points across the scope, and the samples each stands for: 256 × 64 = the analyser's
+/// 16 384 pairs, a third of a second at 48 kHz.
+const WAVE: usize = 256;
+const PER: usize = 64;
+
+/// The scope's columns: the driven input's highest and lowest, the output's (matched back to
+/// the input), per `PER` samples, the newest last. Refilled each frame from the pairs, in
+/// place: no allocation.
+#[derive(Clone, Debug)]
+pub struct Wave {
+    cols: [[f32; 4]; WAVE],
+    /// Columns filled (the newest `n` at the end).
+    n: usize,
+}
+
+impl Default for Wave {
+    fn default() -> Self {
+        Wave {
+            cols: [[0.0; 4]; WAVE],
+            n: 0,
+        }
+    }
+}
+
+impl Wave {
+    /// From the analyser's (input, output) pairs, oldest first: `latency` samples taken out
+    /// of the output, `drive` applied to the input, `post` divided out of the output.
+    pub fn fill(&mut self, pairs: &VecDeque<(f32, f32)>, latency: usize, drive: f32, post: f32) {
+        let have = pairs.len().saturating_sub(latency);
+        let n = (have / PER).min(WAVE);
+        self.n = n;
+        if n == 0 {
+            return;
+        }
+        let inv = if post.abs() > 1e-6 { 1.0 / post } else { 1.0 };
+        // Output sample `o` heard input sample `o - latency`; the newest output is the last.
+        let first = pairs.len() - n * PER;
+        for c in 0..n {
+            let mut col = [f32::MIN, f32::MAX, f32::MIN, f32::MAX];
+            for j in 0..PER {
+                let o = first + c * PER + j;
+                let i = o - latency;
+                let x = pairs.get(i).map_or(0.0, |v| v.0) * drive;
+                let yv = pairs.get(o).map_or(0.0, |v| v.1) * inv;
+                col[0] = col[0].max(x);
+                col[1] = col[1].min(x);
+                col[2] = col[2].max(yv);
+                col[3] = col[3].min(yv);
+            }
+            self.cols[WAVE - n + c] = col;
+        }
+    }
 }
 
 /// The scope on the board, its centre line and its full scale (0 dBFS), in points.
@@ -150,6 +213,17 @@ pub(super) fn body_ui(
     let p = TonsorPal::pick(&TONSOR_ROOMS, &s.t);
     let [(share, _), (_, overs), _] = st.rates.over(f64::from(sr), sr);
     let ball = st.ball;
+    {
+        let gain = |db: f32| if db == 0.0 { 1.0 } else { db_to_gain(db) };
+        let back = if ts.match_gain { -ts.drive_db } else { 0.0 };
+        let latency = tel[tel::LATENCY].max(0.0) as usize;
+        st.blade.wave.fill(
+            host.pairs(),
+            latency,
+            gain(ts.drive_db),
+            gain(ts.out_db + back),
+        );
+    }
     let blade = &mut st.blade;
     blade.hits.scope = m.r(SCOPE.0, SCOPE.1, SCOPE.2, SCOPE.3);
     st.transfer = Some(blade.hits.scope);
@@ -162,7 +236,20 @@ pub(super) fn body_ui(
         let weave = if p.light { 0.08 } else { p.carbon_a * 3.0 };
         textures::lay(b, body, Tile::Carbon, p.white, weave);
         card(b, &m, &p, m.r(14.0, 46.0, 972.0, 336.0));
-        scope(b, &s, &m, &p, ts, &blade.envelope);
+        scope(b, &s, &m, &p, ts, &blade.wave);
+        if ts.delta {
+            bd::delta_badge(
+                b,
+                &s,
+                &m,
+                (684.0, 62.0),
+                196.0,
+                mix(p.red, p.black, 0.78),
+                p.red,
+                mix(p.red, p.white, 0.82),
+                "face.tonsor.delta_badge",
+            );
+        }
         curve_box(b, &s, &m, &p, ts, ball);
         stats(
             b,
@@ -217,7 +304,7 @@ fn bx(m: &Map, x: f32) -> f32 {
 
 /// The scope: the grid on the dB marks, the level at the blade over the last few seconds
 /// (in, out and what was taken between them), the ceiling's two lines and the legend.
-fn scope(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, ts: &TonsorSettings, env: &Envelope) {
+fn scope(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, ts: &TonsorSettings, sound: &Wave) {
     let k = m.k;
     let (sx, sy, sw, sh) = SCOPE;
     let r = m.r(sx, sy, sw, sh);
@@ -234,24 +321,27 @@ fn scope(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, ts: &TonsorSettings, 
         }
     }
     b.hline(left, r.right(), y(0.0), 1.2 * k, p.grat_hi);
-    // The level: the newest at the right edge, a point per block.
-    const N: usize = Envelope::N;
-    let mut top_in = [Pos2::ZERO; N];
-    let mut bot_in = [Pos2::ZERO; N];
-    let mut top_out = [Pos2::ZERO; N];
-    let mut bot_out = [Pos2::ZERO; N];
-    let (x0, x1) = (sx + 44.0, sx + sw - 8.0);
-    let step = (x1 - x0) / (N - 1) as f32;
-    let n = env.len;
-    for (i, (in_db, cut)) in env.iter().enumerate() {
-        let x = m.p(x1 - (n - 1 - i) as f32 * step, 0.0).x;
-        let (a, o) = (height(in_db), height(in_db - cut));
-        top_in[i] = pos2(x, y(a));
-        bot_in[i] = pos2(x, y(-a));
-        top_out[i] = pos2(x, y(o));
-        bot_out[i] = pos2(x, y(-o));
-    }
+    // The sound: the newest at the right edge, a point per `PER` samples — the highest and
+    // the lowest of the driven input and of the output there, joined by lines (r51 review:
+    // a point per block read as stairs). The output is matched back to the input: the
+    // latency taken out, the output gain divided away, so what is taken off is the gap.
+    let n = sound.n;
     if n > 1 {
+        let (x0, x1) = (sx + 44.0, sx + sw - 8.0);
+        let step = (x1 - x0) / (WAVE - 1) as f32;
+        let mut top_in = [Pos2::ZERO; WAVE];
+        let mut bot_in = [Pos2::ZERO; WAVE];
+        let mut top_out = [Pos2::ZERO; WAVE];
+        let mut bot_out = [Pos2::ZERO; WAVE];
+        let lim = 1.35;
+        for i in 0..n {
+            let x = m.p(x1 - (n - 1 - i) as f32 * step, 0.0).x;
+            let [hi, lo, oh, ol] = sound.cols[WAVE - n + i];
+            top_in[i] = pos2(x, y(hi.clamp(0.0, lim) * FULL));
+            bot_in[i] = pos2(x, y(lo.clamp(-lim, 0.0) * FULL));
+            top_out[i] = pos2(x, y(oh.clamp(0.0, lim) * FULL));
+            bot_out[i] = pos2(x, y(ol.clamp(-lim, 0.0) * FULL));
+        }
         b.between(&top_in[..n], &bot_in[..n], with_alpha(p.in_fill, 0.3));
         b.between(&top_in[..n], &top_out[..n], with_alpha(p.red, 0.7));
         b.between(&bot_out[..n], &bot_in[..n], with_alpha(p.red, 0.7));
@@ -1022,6 +1112,26 @@ fn boxes(
         "out",
         "fx.tonsor.out",
         (928.0, Y0 + 40.0, 22.0),
+    );
+    // r51 (ADR 0195): Δ under Output, inside the output's box (its legend box: 648 … 976,
+    // Y0 + 10 … Y0 + 210) with the box's inner margin.
+    hits.delta_box = m.r(648.0, Y0 + 10.0, 328.0, 200.0);
+    hits.delta = bd::delta_key(
+        ui,
+        s,
+        host,
+        m,
+        (866.0, 552.0, 96.0, 38.0),
+        &bd::DeltaInk {
+            acc: p.acc,
+            on_ink: p.on_ink,
+            ground: p.card,
+            ink: p.label,
+            edge: p.well_edge,
+            white: p.white,
+            black: p.black,
+        },
+        "tonsor.delta_tip",
     );
     let _ = ts;
 }

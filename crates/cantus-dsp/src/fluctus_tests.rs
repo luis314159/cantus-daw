@@ -245,3 +245,143 @@ fn playback_from_mid_cycle_starts_on_the_curve() {
     // At half the cycle the pump is held open: full at once, no glide up from the duck.
     assert_eq!(l[0], 1.0);
 }
+
+/// r51 (ADR 0196): a cycle a note or a hit starts again: full depth, no smoothing, the level
+/// nothing at the cycle's start and rising in a line to full by its middle.
+fn retrig(trigger: Trigger) -> FluctusSettings {
+    let mut points = [None; POINTS];
+    points[0] = point(0.0, 0.0);
+    points[1] = point(0.5, 1.0);
+    FluctusSettings {
+        depth: 1.0,
+        smooth_ms: 0.0,
+        points,
+        trigger,
+        ..FluctusSettings::default()
+    }
+}
+
+/// A steady input through `f` in blocks of `sizes` (cycled), `before` called with each
+/// block's start and length first; the left channel out.
+fn steady(
+    f: &mut Fluctus,
+    n: usize,
+    sizes: &[usize],
+    key: Option<&[f32]>,
+    mut before: impl FnMut(&mut Fluctus, usize, usize),
+) -> Vec<f32> {
+    let (mut l, mut r) = (vec![1.0f32; n], vec![1.0f32; n]);
+    let (mut at, mut k) = (0, 0);
+    while at < n {
+        let b = sizes[k % sizes.len()].clamp(1, n - at);
+        k += 1;
+        f.set_transport(&playing(at as i64));
+        before(f, at, b);
+        let kk = key.map(|x| (&x[at..at + b], &x[at..at + b]));
+        f.process_keyed(&mut l[at..at + b], &mut r[at..at + b], kk);
+        at += b;
+    }
+    l
+}
+
+/// r51 (ADR 0196): *Sync* is the unit as it was — at its defaults every sample passes
+/// untouched, to the bit.
+#[test]
+fn sync_at_its_defaults_touches_no_sample() {
+    let x = noise(20_000, 3);
+    let s = FluctusSettings {
+        trigger: Trigger::Sync,
+        ..FluctusSettings::default()
+    };
+    let (mut l, mut r) = (x.clone(), x.clone());
+    drive(&mut unit(&s), &mut l, &mut r, 0, || 333);
+    assert!(same(&l, &x) && same(&r, &x));
+}
+
+/// r51 (ADR 0196): *Notes* starts the cycle on the note's own sample — not one before —
+/// whatever the blocks, to the bit.
+#[test]
+fn a_note_starts_the_cycle_on_its_own_sample() {
+    let n = 12_000;
+    let notes = [1_000usize, 7_777];
+    let render = |sizes: &[usize]| {
+        steady(
+            &mut unit(&retrig(Trigger::Notes)),
+            n,
+            sizes,
+            None,
+            |f, at, b| {
+                for &t in &notes {
+                    if t >= at && t < at + b {
+                        f.note_on(t - at);
+                    }
+                }
+            },
+        )
+    };
+    let a = render(&[512]);
+    for &t in &notes {
+        assert_eq!(a[t], 0.0, "the cycle starts on the note's sample {t}");
+        assert!(a[t - 1] > 0.05, "and not before it ({})", a[t - 1]);
+    }
+    for sizes in [&[1usize, 7, 333][..], &[4096]] {
+        assert!(same(&render(sizes), &a), "{sizes:?}");
+    }
+}
+
+/// r51 (ADR 0196): *Audio* starts the cycle within a few samples of a hit's rise in the
+/// key, once (60 ms deaf after it), whatever the blocks, to the bit.
+#[test]
+fn a_hit_in_the_key_starts_the_cycle_where_it_rises() {
+    let n = 24_000;
+    let mut key = vec![0.0f32; n];
+    for (i, v) in key.iter_mut().enumerate().take(9_400).skip(9_000) {
+        *v = if (i / 12) % 2 == 0 { 0.8 } else { -0.8 };
+    }
+    let render = |sizes: &[usize]| {
+        steady(
+            &mut unit(&retrig(Trigger::Audio)),
+            n,
+            sizes,
+            Some(&key[..]),
+            |_, _, _| {},
+        )
+    };
+    let a = render(&[512]);
+    let start = (8_000..12_000)
+        .find(|&i| a[i] == 0.0)
+        .expect("the cycle starts at the hit");
+    assert!(
+        (9_000..9_010).contains(&start),
+        "on the hit's rise: {start}"
+    );
+    assert!(
+        a[start + 1..12_000].iter().all(|v| *v > 0.0),
+        "one start for one hit"
+    );
+    for sizes in [&[1usize, 7, 333][..], &[4096]] {
+        assert!(same(&render(sizes), &a), "{sizes:?}");
+    }
+    // Under the threshold, nothing starts it: the cycle runs on from the start.
+    let mut quiet = key.clone();
+    quiet.iter_mut().for_each(|v| *v *= 0.01);
+    let q = steady(
+        &mut unit(&retrig(Trigger::Audio)),
+        n,
+        &[512],
+        Some(&quiet[..]),
+        |_, _, _| {},
+    );
+    assert!(
+        q[8_000..12_000].iter().all(|v| *v > 0.0),
+        "a whisper starts nothing"
+    );
+}
+
+/// r51 (ADR 0196): a retriggered cycle is never at rest (it runs free of the song).
+#[test]
+fn a_retriggered_cycle_is_never_at_rest() {
+    let f = unit(&retrig(Trigger::Notes));
+    assert!(!f.at_rest());
+    assert!(unit(&FluctusSettings::default()).at_rest());
+}

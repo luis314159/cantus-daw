@@ -317,3 +317,79 @@ fn a_non_finite_sample_locks_nothing() {
         assert!(n < 30 * 48_000, "no rest after a NaN");
     }
 }
+
+/// r51 (ADR 0195): Δ plays only the change, at the output's gain: added to the input at the
+/// output's gain it is the sound, to float rounding, in every band mode.
+#[test]
+fn the_difference_is_only_the_change() {
+    let x = hits(24_000, 0.7, 180.0);
+    for band in [Band::Full, Band::Highs, Band::Lows] {
+        let s = ImpetusSettings {
+            attack: 0.6,
+            sustain: -0.4,
+            band,
+            out_db: -3.0,
+            ..ImpetusSettings::default()
+        };
+        let sound = run(&mut with(s), &x, None, 64);
+        let change = run(
+            &mut with(ImpetusSettings { delta: true, ..s }),
+            &x,
+            None,
+            64,
+        );
+        let out = math::db_to_gain(-3.0);
+        let mut heard = 0f32;
+        for i in 0..x.len() {
+            let again = x[i] * out + change[i];
+            assert!(
+                (again - sound[i]).abs() <= 2e-6,
+                "{band:?}, sample {i}: {again} against {}",
+                sound[i]
+            );
+            heard = heard.max(change[i].abs());
+        }
+        assert!(heard > 0.02, "{band:?}: no change was heard ({heard})");
+    }
+}
+
+/// r51 (ADR 0195): at attack and sustain 0 the difference is silence — exact zeros — in
+/// every band mode, keyed or not, whatever the output.
+#[test]
+fn at_zero_amounts_the_difference_is_silence() {
+    let x = hits(24_000, 0.9, 220.0);
+    let key = hits(24_000, 0.5, 90.0);
+    for band in [Band::Full, Band::Highs, Band::Lows] {
+        for keyed in [false, true] {
+            let s = ImpetusSettings {
+                band,
+                out_db: 4.0,
+                delta: true,
+                ..ImpetusSettings::default()
+            };
+            let y = run(&mut with(s), &x, keyed.then_some(&key[..]), 333);
+            assert!(y.iter().all(|v| v.to_bits() == 0), "{band:?} keyed {keyed}");
+        }
+    }
+}
+
+/// r51 (ADR 0195): the difference is the same whatever the blocks, to the bit.
+#[test]
+fn the_difference_does_not_depend_on_the_blocks() {
+    let x = hits(30_000, 0.8, 150.0);
+    let s = ImpetusSettings {
+        attack: -0.5,
+        sustain: 0.7,
+        band: Band::Highs,
+        delta: true,
+        ..ImpetusSettings::default()
+    };
+    let a = run(&mut with(s), &x, None, 64);
+    for block in [1, 7, 333, 4096] {
+        let b = run(&mut with(s), &x, None, block);
+        assert!(
+            a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()),
+            "{block}"
+        );
+    }
+}

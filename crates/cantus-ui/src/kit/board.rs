@@ -599,3 +599,57 @@ pub fn chicken(
         true,
     );
 }
+
+/// The inks of a value ring (`KnobShape::Arc` on a board: Vibrans, Fluctus).
+#[derive(Copy, Clone, Debug)]
+pub struct RingInk {
+    /// The ring's track and its value's arc.
+    pub track: Color32,
+    pub arc: Color32,
+    /// The knob inside it and its dot.
+    pub body: Color32,
+    pub dot: Color32,
+    pub shade: Color32,
+    pub light: Color32,
+}
+
+/// A value ring: a track round the full travel, the value's arc `w` wide from `from` (0…1),
+/// a round body inside with a dot toward the value.
+#[allow(clippy::too_many_arguments)]
+pub fn ring(b: &mut Brush, c: Pos2, r: f32, v: f32, from: f32, w: f32, ink: &RingInk, k: f32) {
+    b.arc(c, r, ang(0.0), ang(1.0), w, ink.track, true);
+    if (v - from).abs() > 1e-3 {
+        b.arc(c, r, ang(v.min(from)), ang(v.max(from)), w, ink.arc, true);
+    }
+    let br = r - w * 0.5 - 3.0 * k;
+    round_shadow(b, c, br, 2.0 * k, ink.shade, 0.5);
+    b.circle(
+        c,
+        br,
+        Fill::V(
+            mix(ink.body, ink.light, 0.10),
+            mix(ink.body, ink.shade, 0.25),
+        ),
+    );
+    b.circle_stroke(c, br, 0.8 * k, with_alpha(ink.light, 0.10));
+    let d = at(c, br * 0.62, ang(v));
+    b.circle(d, (br * 0.12).max(1.8 * k), Fill::Solid(ink.dot));
+}
+
+/// A printed scale round a ring: `n` marks (every fifth long) from `r` outward.
+pub fn scale(b: &mut Brush, c: Pos2, r: f32, n: usize, ink: Color32, k: f32) {
+    let n = n.max(2);
+    for i in 0..n {
+        let a = ang(i as f32 / (n - 1) as f32);
+        let big = i % 5 == 0;
+        let len = if big { 6.0 } else { 3.0 } * k;
+        let (w, al) = if big { (1.3, 1.0) } else { (0.9, 0.7) };
+        b.segment(
+            at(c, r, a),
+            at(c, r + len, a),
+            w * k,
+            with_alpha(ink, al),
+            false,
+        );
+    }
+}

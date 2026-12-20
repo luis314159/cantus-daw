@@ -62,6 +62,8 @@ pub const PARAMS: &[EffectParamInfo] = &[
     p("tp", "fx.tonsor.tp", 0.0, 1.0, 0.0, "", false, true),
     p("match", "fx.tonsor.match", 0.0, 1.0, 0.0, "", false, true),
     p("out", "fx.tonsor.out", -24.0, 24.0, 0.0, "dB", false, false),
+    // r51 (ADR 0195): hear only what is taken off.
+    p("delta", "fx.tonsor.delta", 0.0, 1.0, 0.0, "", false, true),
 ];
 
 pub fn params() -> &'static [EffectParamInfo] {

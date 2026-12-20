@@ -122,3 +122,211 @@ fn live_playback_renders_what_the_offline_render_does() {
     let offline = render_of(&p);
     assert_null(&offline, &realtime(&p, offline.len()), 0.0, "live");
 }
+
+/// r51 (ADR 0196): a cycle of a bar at full depth, no smoothing, the default curve made a
+/// straight rise (silent at its start, open at its middle), on the lead's strip, the bass's
+/// strip muted.
+fn retriggered(trigger: f32) -> (Project, Project, EffectId) {
+    let mut base = demo_project();
+    strip_of(&mut base, 1).muted = true;
+    let mut p = base.clone();
+    let fx = add_effect(&mut p, EffectKind::VolumeShaper);
+    set_all(
+        &mut p,
+        fx,
+        &[
+            ("depth", 1.0),
+            ("smooth", 0.0),
+            ("div", 3.0),
+            ("p0.t", 0.0),
+            ("trigger", trigger),
+        ],
+    );
+    (base, p, fx)
+}
+
+/// r51 (ADR 0196): *Notes* — the bass's notes (one on each beat from beat 2 to 7) routed
+/// into the lead's Fluctus start its cycle on each note's own sample: silent there, rising
+/// from nothing after it, open before it; the same at every block size; live equal to
+/// offline. In *Sync* the bar's middle is open there.
+#[test]
+fn a_routed_note_starts_the_cycle_on_its_own_sample() {
+    let (base, mut p, fx) = retriggered(1.0);
+    let bass = p.tracks[1].id;
+    strip_of(&mut p, 0)
+        .effects
+        .iter_mut()
+        .find(|e| e.id == fx)
+        .unwrap()
+        .midi_from = Some(bass);
+    let out = render_with(&p, 256);
+    let reference = render_with(&base, 256);
+    let gain = |f: usize| {
+        let r = reference[2 * f];
+        (r.abs() > 1e-3).then(|| out[2 * f] / r)
+    };
+    let mut checked = 0;
+    for beat in 2..8 {
+        let f = (beat as f64 * BEAT) as usize;
+        assert_eq!(out[2 * f], 0.0, "beat {beat}: silent on the note's sample");
+        assert_eq!(out[2 * f + 1], 0.0, "beat {beat}: both sides");
+        let after: Vec<f32> = (f + 1..f + 200).filter_map(gain).collect();
+        assert!(
+            after.iter().all(|g| g.abs() < 0.01),
+            "beat {beat}: rising from nothing after it"
+        );
+        let before: Vec<f32> = (f - 400..f).filter_map(gain).collect();
+        if !before.is_empty() {
+            assert!(
+                before.iter().any(|g| g.abs() > 0.05),
+                "beat {beat}: open before it"
+            );
+            checked += 1;
+        }
+    }
+    assert!(
+        checked >= 3,
+        "the lead sounds before {checked} of the bass's notes"
+    );
+    for block in [1usize, 7, 1000, 4096] {
+        assert_null(
+            &out,
+            &render_with(&p, block),
+            0.0,
+            &format!("block {block}"),
+        );
+    }
+    assert_null(&out, &realtime(&p, out.len()), 0.0, "live");
+    // Sync with the same curve: the bar's middle (beat 2) is not silent.
+    let (_, mut sync, sfx) = retriggered(0.0);
+    let bass = sync.tracks[1].id;
+    strip_of(&mut sync, 0)
+        .effects
+        .iter_mut()
+        .find(|e| e.id == sfx)
+        .unwrap()
+        .midi_from = Some(bass);
+    let s = render_with(&sync, 256);
+    let f = (2.0 * BEAT) as usize;
+    assert!(
+        (f..f + 400).any(|i| s[2 * i] != 0.0),
+        "Sync does not start the cycle on a note"
+    );
+}
+
+/// r51 (ADR 0196): *Audio* — the lead's own attacks start its cycle: it changes the sound
+/// from Sync's, and the render is the same at every block size and live.
+#[test]
+fn the_inputs_hits_start_the_cycle_the_same_at_every_block_size() {
+    let (_, sync, _) = retriggered(0.0);
+    let (_, p, fx) = retriggered(2.0);
+    let mut p = p;
+    set(&mut p, fx, "thresh", -40.0);
+    let out = render_with(&p, 256);
+    assert!(out != render_with(&sync, 256), "the hits restart the cycle");
+    for block in [1usize, 7, 1000, 4096] {
+        assert_null(
+            &out,
+            &render_with(&p, block),
+            0.0,
+            &format!("block {block}"),
+        );
+    }
+    assert_null(&out, &realtime(&p, out.len()), 0.0, "live");
+}
+
+fn fnv(x: &[f32]) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for v in x {
+        for b in v.to_bits().to_le_bytes() {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// A Fluctus at work on the lead: depth, a dotted length, an offset, smoothing and a third
+/// point bending the curve.
+fn working() -> (Project, EffectId) {
+    let mut p = demo_project();
+    let fx = add_effect(&mut p, EffectKind::VolumeShaper);
+    set_all(
+        &mut p,
+        fx,
+        &[
+            ("depth", 0.85),
+            ("div", 11.0),
+            ("offset", 0.2),
+            ("smooth", 3.0),
+            ("p2.on", 1.0),
+            ("p2.x", 0.75),
+            ("p2.y", 0.4),
+            ("p2.s", 1.0),
+            ("p2.t", 0.6),
+        ],
+    );
+    (p, fx)
+}
+
+/// r51 (ADR 0196): *Sync* is the unit as it was, to the bit — a working Fluctus renders the
+/// very samples the code before the trigger rendered (their hash measured on `e71688bfb`,
+/// at blocks of 512 and 7) — and with the bass's strip as its key and the bass's notes
+/// routed in, *Sync* hears neither: the same render.
+#[test]
+fn sync_renders_to_the_bit_what_fluctus_rendered_before_the_trigger() {
+    let (p, fx) = working();
+    // FNV-1a of the render's bits (384 000 samples), the same at both block sizes then.
+    const BEFORE: u64 = 0x9fe3_cc61_ec4d_eb4a;
+    for block in [512usize, 7] {
+        assert_eq!(
+            fnv(&render_with(&p, block)),
+            BEFORE,
+            "block {block}: the render of before"
+        );
+    }
+    let mut keyed = p.clone();
+    let bass_strip = keyed.tracks[1].strip.expect("the bass's strip");
+    let bass = keyed.tracks[1].id;
+    let slot = strip_of(&mut keyed, 0)
+        .effects
+        .iter_mut()
+        .find(|e| e.id == fx)
+        .unwrap();
+    slot.sidechain = Some(bass_strip);
+    slot.midi_from = Some(bass);
+    assert_null(
+        &render_with(&p, 512),
+        &render_with(&keyed, 512),
+        0.0,
+        "a key and notes routed into Sync change nothing",
+    );
+}
+
+/// r51 (ADR 0196): a project saved before the trigger (the v106 fixture holds a Fluctus at
+/// its defaults) loads with it in *Sync*, at the old sensitivity, no key and no notes routed
+/// — the graph and its delay compensation built as before.
+#[test]
+fn an_older_projects_fluctus_loads_in_sync_with_nothing_routed() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../cantus-project/fixtures/v106.cantus"
+    );
+    let report = cantus_project::parse(&std::fs::read_to_string(path).unwrap(), false).unwrap();
+    let mut seen = 0;
+    for strip in &report.file.project.strips {
+        for e in strip
+            .effects
+            .iter()
+            .filter(|e| e.spec.kind == EffectKind::VolumeShaper)
+        {
+            assert_eq!(e.spec.get("trigger"), 0.0, "Sync");
+            assert_eq!(e.spec.get("thresh"), -24.0);
+            assert!(e.sidechain.is_none() && e.midi_from.is_none());
+            let s = cantus_engine::fx::fluctus::settings(&e.spec);
+            assert_eq!(s.trigger, cantus_dsp::fluctus::Trigger::Sync);
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "the fixture holds a Fluctus");
+}

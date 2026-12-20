@@ -24,12 +24,18 @@ use std::sync::OnceLock;
 pub const NAME_KEY: &str = "effect.fluctus";
 /// The curve's eighty point parameters are rarely all used: store only what moved.
 pub const SPARSE: bool = true;
-pub const TAKES_SIDECHAIN: bool = false;
-/// Whether it hears a track's notes ([`crate::EffectSlot::midi_from`], ADR 0022).
-pub const TAKES_NOTES: bool = false;
+/// r51 (ADR 0196): *Audio* listens to a side-chain for its transients.
+pub const TAKES_SIDECHAIN: bool = true;
+/// Whether it hears a track's notes ([`crate::EffectSlot::midi_from`], ADR 0022) — r51
+/// (ADR 0196): *Notes* starts the cycle on each.
+pub const TAKES_NOTES: bool = true;
 /// The locale prefix of each stepped parameter's choices, by key; a point's shape by its
 /// field (`p.s`, the exported plug-in's group of points).
-pub const CHOICES: &[(&str, &str)] = &[("div", "modfx.div"), ("p.s", "fluctus.shape")];
+pub const CHOICES: &[(&str, &str)] = &[
+    ("div", "modfx.div"),
+    ("p.s", "fluctus.shape"),
+    ("trigger", "fluctus.trigger"),
+];
 
 /// How many points the curve may hold.
 pub const POINTS: usize = 16;
@@ -101,6 +107,28 @@ pub const GLOBALS: &[EffectParamInfo] = &[
         -24.0,
         24.0,
         0.0,
+        "dB",
+        false,
+        false,
+    ),
+    // r51 (ADR 0196): what starts the cycle — the song (0), a note (1), a transient (2) —
+    // and the level a transient must reach.
+    p(
+        "trigger",
+        "fx.fluctus.trigger",
+        0.0,
+        2.0,
+        0.0,
+        "",
+        false,
+        true,
+    ),
+    p(
+        "thresh",
+        "fx.fluctus.thresh",
+        -60.0,
+        0.0,
+        -24.0,
         "dB",
         false,
         false,

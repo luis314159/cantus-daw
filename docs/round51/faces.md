@@ -1,10 +1,12 @@
-# Round 51 — the units' faces: audit, mock-ups and the polish pass (design only)
+# Round 51 — the units' faces: audit, mock-ups, the polish pass, the build and three features
 
 **Branch:** `r51/faces` (from master `7121d095a`). **Status:** the owner approved all five A
-directions on 19/12; the polish pass he asked for before code is done (section «The polish
-pass», below) and the boards wait for his last look in `docs/round51/faces/preguntas.html`. No
-production code was written; the owner's rule is design first (memory: *feedback-design-first*),
-then build to the approved board and diff the build against it (ADR 0190's way).
+directions on 19/12 and the polish pass after them; the five faces are **built in code**
+(section «Built», at the end), shot beside their boards, with three features he approved on
+20/12 (Δ listening, Fluctus's trigger and draw tools, dotted/triplet Sync — already there). The
+sections before «Built» are the design record as it was written, design first (memory:
+*feedback-design-first*), then built to the approved board and diffed against it (ADR 0190's
+way).
 
 ## What was looked at
 
@@ -234,3 +236,89 @@ python tools/design/r51faces/contrast.py              # the per-theme contrast t
 ```
 
 Needs Pillow and numpy, and Edge for `tools/design/render.py`.
+
+## Built (20/12)
+
+Each face is ADR 0190's *a composition of its own*: the face with nothing chosen, *Classic*
+in the ⋯ menu (kept in `settings.json`), the kit only (hand-drawn parts in `kit/board.rs`, the
+palettes generated from the boards' Python by `tools/design/r51faces/gen_rust.py` into
+`kit/skin/boards*.rs`), both locales, hover help on every new control, double-click to type,
+Shift to drag fine, the right button to learn. Displays stop at rest (ADR 0192): they draw the
+analyser's pairs and the telemetry, which stop with the audio.
+
+| Unit | Face (code) | Beside its board |
+|---|---|---|
+| Tremor | `views/fx/tremor_amp.rs` | `docs/round51/faces/built/tremor.jpg`, `tremor-note-values.png` |
+| Tonsor | `views/fx/tonsor_blade.rs` | `built/tonsor.jpg` (Δ row) |
+| Impetus | `views/fx/impetus_knobs.rs` | `built/impetus.jpg` (Δ row) |
+| Vibrans | `views/fx/vibrans_ribbon.rs` | `built/vibrans.jpg` (1/4. and 1/4T rows) |
+| Fluctus | `views/fx/fluctus_editor.rs`, `fluctus_library.rs` | `built/fluctus.jpg` (Audio row) |
+
+Each sheet: Slate, Paper and Night at 100 % beside the board, a 200 % detail, the extra rows.
+`tools/design/r51faces/built.py` makes them from `shoot_skins` shots (`--set key=value`,
+`--tag word`, added this round). `contrast.py`: 312 pairs, none under the bar.
+
+**Review fixes after the first sheets** (the coordinator's notes):
+
+- **Tonsor**:
+  - The scope is drawn from a fixed ring of 256 columns × 64 samples, aligned to the latency, as a joined max/min line with its area filled. Nothing is allocated.
+  - The demo feeds the limiter's musical loop through the real DSP.
+  - Only the ceilings and the centre carry dB labels.
+  - The readout and the drawing come from the same data.
+  - The curve box has dB ticks.
+  - The oversampling keys are lit in the unit's orange.
+- **Impetus**:
+  - The INPUT AND GAIN chart is a thin input envelope with clean lift and cut areas.
+  - The Change band's edge is smoothed with a follower.
+  - The readout reads «+0.0 / −4.4 dB».
+  - Output is the size of Speed and Length.
+  - «Detect from» is the kit's drawn field.
+- **Vibrans**:
+  - Left and right are distinct hues.
+  - DEPTH has a backing.
+  - Its note is live: «A4 440.0 Hz», and «—» at rest. It comes from a YIN pitch watcher in the DSP (`cantus-dsp/src/pitch_watch.rs`), spread one lag per decimated sample over 1 024 samples. The output is bit-identical with it running, it allocates nothing, and it costs +19 % of the vibrato's block, timed beside it.
+  - The polish's three notches above Rise, Rate and Depth are gone. They pointed at the knobs, not at their parts of the ribbon.
+- **Fluctus**:
+  - The point strip's words are at ADR 0175's minimum.
+  - There is a grid selector (Off, 1/4 … 1/32, 1/8T, 1/16T).
+  - The sound under the curve is quieter, so the curve leads.
+  - The demo is a steady tone, so the after-sound shows the curve's shape.
+  - The first point's number steps clear of the «0%» label.
+- **Δ key**: it sits inside its group with the group's inner margin on both units, and the e2e tests assert it.
+
+**The features (BACKLOG §6h item 3):**
+
+- **Δ Listen to difference** on Tonsor and Impetus (ADR 0195, schema 107 on the branch).
+  - The output is wet − dry, aligned with the latency. Δ is null when off. At a neutral setting it is silence.
+  - It is block-size independent and offline equals real time.
+  - It shows as a key and a badge on the face, and as a lit switch in Classic («Δ Difference»).
+- **Fluctus's trigger** (ADR 0196, schema 108 on the branch).
+  - Three modes: Sync (the default, to the bit what it rendered before — a hash measured on `e71688bfb`), Notes (sample-exact) and Audio (a two-follower onset detector, plain fields, on the side-chain or the input).
+  - A sensitivity, and the source field in Audio.
+  - The pencil (thinned with Ramer–Douglas–Peucker to ≤ 16 points), the line and a random stepped curve, each one undo.
+  - Fluctus now takes notes and a side-chain. The engine reads neither flag: an old project has no key and no notes routed, so its graph, order and delay compensation are as before. The exported CLAP/VST3 Fluctus gains a note input.
+- **Dotted and triplet Sync**: Vibrans and Tremor already had them (the seventeen note values). The faces show 1/4. and 1/4T, readable in the three themes.
+
+**Tests:**
+
+- The DSP tests:
+  - Δ: exactness at 1×, 2× and 8×, with the guard on and off; silence at a neutral setting; block independence.
+  - Trigger: Sync is null; a note starts the cycle on its own sample; a hit is block-independent.
+- The engine (`fx_fluctus`):
+  - The routed notes are exact.
+  - Audio is block- and live-equal.
+  - Sync is bit-identical to before, and so is a key or notes routed into Sync.
+  - The old fixture loads in Sync.
+- null_tests, rt_memory and fx_contract are green with the goldens unchanged (no `DSP_VERSION` bump).
+- The undo fuzz.
+- Five e2e tests through `CantusApp::assemble`, the Δ and *Notes* ones through the real engine.
+- The plug-in ids: four additive lines.
+
+**What still differs from the boards:**
+
+- Text is the kit's, not the browser's.
+- The demo sounds differ from the boards' drawings (Tonsor's loop, Fluctus's tone).
+- Fluctus's tiles are drawn from the factory shapes, not hand-drawn.
+- Tonsor's scope shows a musical loop where the board drew a sine.
+- Vibrans' lower glass has no notches (see above).
+- The older classic-face test files now choose *Classic* in their setup (the faces are the defaults).

@@ -13,6 +13,7 @@ pub mod discrimen;
 pub mod eq;
 pub mod flexus;
 pub mod fluctus;
+pub mod fluctus_shapes; // r51:faces (ADR 0194)
 pub mod gate;
 pub mod impetus;
 pub mod limiter;

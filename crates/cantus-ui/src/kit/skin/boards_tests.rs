@@ -124,3 +124,91 @@ fn impetus_inks_hold() {
         }
     }
 }
+
+#[test]
+fn vibrans_inks_hold() {
+    for (room, p) in rooms(&VIBRANS_ROOMS, VibransPal::between) {
+        let f = "vibrans";
+        let fill = mix(p.lcd_bot, p.wave, 0.10);
+        for (what, ink, ground) in [
+            ("label on the lower glass", p.label, p.gl_bot),
+            ("dim words on the glass", p.dim, p.gl_bot),
+            ("value in its well", p.ink, p.well),
+            ("unit in its well", p.dim, p.well),
+            ("card title", p.label, p.card),
+            ("scale numbers", p.scale, p.gl_bot),
+            ("LCD axis words", p.l_ax, p.lcd_bot),
+            ("LCD chip words", p.l_ink, p.chip),
+            ("LCD chip label", p.l_ax, p.chip),
+            ("note-on words", p.l_hi, p.lcd_top),
+            ("chosen key", p.btn_on_ink, p.acc),
+            ("key not chosen", p.label, p.btn),
+        ] {
+            holds(f, room, what, ink, ground, 4.5);
+        }
+        for (what, ink, ground) in [
+            ("left trace", p.wave, p.lcd_bot),
+            ("right trace", p.wave2, p.lcd_bot),
+            ("left trace in the depth's fill", p.wave, fill),
+            ("right trace in the depth's fill", p.wave2, fill),
+            ("ring arc on the glass", p.acc, p.gl_bot),
+            ("ring arc on its track", p.acc, p.track),
+            ("glyph and notch", p.acc_t, p.gl_bot),
+            ("printed rule", p.rule, p.gl_top),
+        ] {
+            holds(f, room, what, ink, ground, 3.0);
+        }
+        // Left and right are told apart by hue, not only by weight.
+        let hue = |c: Color32| {
+            let (r, g, b) = (c.r() as f32, c.g() as f32, c.b() as f32);
+            let (mx, mn) = (r.max(g).max(b), r.min(g).min(b));
+            let d = (mx - mn).max(1e-3);
+            let h = if mx == r {
+                ((g - b) / d).rem_euclid(6.0)
+            } else if mx == g {
+                (b - r) / d + 2.0
+            } else {
+                (r - g) / d + 4.0
+            };
+            h * 60.0
+        };
+        let dh = (hue(p.wave) - hue(p.wave2)).abs();
+        let dh = dh.min(360.0 - dh);
+        assert!(
+            dh >= 90.0,
+            "vibrans {room}: left and right only {dh:.0}° apart in hue"
+        );
+    }
+}
+
+#[test]
+fn fluctus_inks_hold() {
+    for (room, p) in rooms(&FLUCTUS_ROOMS, FluctusPal::between) {
+        let f = "fluctus";
+        let strip = mix(p.card, p.black, if p.light { 0.04 } else { 0.18 });
+        let seg = mix(p.card, p.seg_mix, p.seg_mix_a);
+        for (what, ink, ground) in [
+            ("label on the card", p.label, p.card),
+            ("dim words on the card", p.dim, p.card),
+            ("value in its well", p.ink, p.well),
+            ("unit in its well", p.dim, p.well),
+            ("point strip's words", p.label, strip),
+            ("glass words", p.g_label, p.gl_b),
+            ("glass dim words", p.g_dim, p.gl_b),
+            ("glass value", p.g_ink, p.gl_t),
+            ("segment chosen", p.on_ink, p.acc),
+            ("segment not chosen", p.label, seg),
+            ("save's plus", p.acc_t, p.card),
+        ] {
+            holds(f, room, what, ink, ground, 4.5);
+        }
+        for (what, ink, ground) in [
+            ("curve on the glass", p.acc_d, p.gl_b),
+            ("playhead", p.cyan, p.gl_b),
+            ("ring arc on the card", p.acc, p.card),
+            ("segment glyph", p.btn_ink, p.btn1),
+        ] {
+            holds(f, room, what, ink, ground, 3.0);
+        }
+    }
+}

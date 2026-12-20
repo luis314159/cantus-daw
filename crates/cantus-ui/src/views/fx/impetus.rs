@@ -280,6 +280,19 @@ fn body_ui(
         None,
         |ui, _| {
             controls::param_with(ui, &so, host, "out", Size::L, Some(&db_pill));
+            // r51 (ADR 0195): hear only the change.
+            controls::column_centred(ui, &so, 112.0, controls::column_height(false, 1), |ui| {
+                let r =
+                    controls::led_param(ui, &so, host, "delta", Src::Key("face.delta.led"), 112.0);
+                if r.hovered() {
+                    crate::kit::hint::set_text(
+                        ui.ctx(),
+                        frame::tr("fx.impetus.delta"),
+                        frame::tr("impetus.delta_tip"),
+                        crate::kit::hint::Caps::NONE,
+                    );
+                }
+            });
         },
     );
 }

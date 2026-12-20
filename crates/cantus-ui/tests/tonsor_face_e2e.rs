@@ -52,22 +52,20 @@ struct Rig {
 impl Rig {
     /// The app as it starts, Tonsor added to a track and its editor open.
     fn new() -> Rig {
+        Rig::with(cantus_ui::starter_project()).0
+    }
+
+    /// `project` as the app starts with it, the unit on its first track's strip, its
+    /// editor open; the engine's processor to play it (r51, ADR 0195).
+    fn with(project: Project) -> (Rig, cantus_engine::Processor) {
         cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
         let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
-        let (engine, _proc) = EngineHandle::manual(48_000.0);
-        let mut app = CantusApp::assemble(
-            &ctx,
-            files,
-            Some(cantus_ui::starter_project()),
-            engine,
-            None,
-            None,
-            None,
-            false,
-        );
+        let (engine, proc) = EngineHandle::manual(48_000.0);
+        let mut app =
+            CantusApp::assemble(&ctx, files, Some(project), engine, None, None, None, false);
         let strip = app.project().tracks[0].strip.expect("a strip");
         app.add_effect(strip, EffectKind::Clipper);
         let fx = app
@@ -88,7 +86,7 @@ impl Rig {
             words: Vec::new(),
         };
         r.frames(4);
-        r
+        (r, proc)
     }
 
     fn frame(&mut self, events: Vec<Event>) {
@@ -302,4 +300,77 @@ fn the_blade_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(again.word("The blade").is_none(), "no face rows");
     again.app.settings.unit_faces = true;
     again.app.apply_unit_faces();
+}
+
+/// The loudest sample the engine's output carries over `blocks` blocks of 512.
+fn heard(proc: &mut cantus_engine::Processor, blocks: usize) -> f32 {
+    let mut out = vec![0f32; 512 * 2];
+    let mut most = 0f32;
+    for _ in 0..blocks {
+        out.iter_mut().for_each(|x| *x = 0.0);
+        proc.process(&mut out, 2);
+        most = out.iter().fold(most, |m, x| m.max(x.abs()));
+    }
+    most
+}
+
+/// r51 (ADR 0195): the «Δ Listen to difference» key, clicked on the face, through the real
+/// engine: a band's first part alone, Tonsor on its strip — with nothing over the ceiling
+/// the difference is silence, driven into it it is heard, and undo gives the part back.
+#[test]
+fn the_delta_key_plays_only_the_difference_through_the_engine() {
+    let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);
+    let (mut r, mut proc) = Rig::with(band);
+    let others: Vec<StripId> = r
+        .app
+        .project()
+        .strips
+        .iter()
+        .map(|s| s.id)
+        .filter(|s| *s != r.strip)
+        .collect();
+    for s in others {
+        r.app.exec(Command::SetStripMute { id: s, muted: true });
+    }
+    // Nothing over the ceiling: the drive 12 dB down.
+    let (strip, effect) = (r.strip, r.fx);
+    r.app.exec(Command::SetEffectParam {
+        strip,
+        effect,
+        key: "drive".into(),
+        value: -12.0,
+    });
+    r.app.toggle_play();
+    r.frames(2);
+    assert!(heard(&mut proc, 60) > 1e-3, "the part plays");
+    let key = r.hits().delta;
+    assert!(key.is_positive(), "the key is drawn");
+    let group = r.hits().delta_box;
+    assert!(
+        group.shrink(4.0).contains_rect(key),
+        "the key inside its group, with a margin: {key:?} in {group:?}"
+    );
+    r.click(key.center());
+    assert_eq!(r.get("delta"), 1.0, "the key turns it on");
+    r.frames(2);
+    assert!(
+        heard(&mut proc, 60) < 1e-7,
+        "nothing over the ceiling: the difference is silence"
+    );
+    r.app.exec(Command::SetEffectParam {
+        strip,
+        effect,
+        key: "drive".into(),
+        value: 18.0,
+    });
+    r.frames(2);
+    assert!(
+        heard(&mut proc, 60) > 1e-3,
+        "driven into it: the difference is heard"
+    );
+    r.app.undo();
+    r.app.undo();
+    assert_eq!(r.get("delta"), 0.0, "one undo each");
+    r.frames(2);
+    assert!(heard(&mut proc, 60) > 1e-3, "the part again");
 }

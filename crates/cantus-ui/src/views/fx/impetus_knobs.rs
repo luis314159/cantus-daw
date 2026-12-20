@@ -36,6 +36,10 @@ pub struct Hits {
     pub key: Rect,
     pub hit: Rect,
     pub history: Rect,
+    /// r51 (ADR 0195): the «Δ Listen to difference» key.
+    pub delta: Rect,
+    /// The group the Δ key sits in (a test holds the key inside it).
+    pub delta_box: Rect,
 }
 
 impl Default for Hits {
@@ -52,6 +56,8 @@ impl Default for Hits {
             key: n,
             hit: n,
             history: n,
+            delta: n,
+            delta_box: n,
         }
     }
 }
@@ -211,6 +217,26 @@ pub(super) fn body_ui(
         true,
         &db_readout,
     );
+    // r51 (ADR 0195): Δ under Output, beside the meters.
+    // Inside the top panel (14 … 986) with its inner margin.
+    hits.delta_box = m.r(14.0, 46.0, 972.0, 262.0);
+    hits.delta = bd::delta_key(
+        ui,
+        &s,
+        host,
+        &m,
+        (888.0, 232.0, 86.0, 38.0),
+        &bd::DeltaInk {
+            acc: p.acc,
+            on_ink: p.lamp_ink,
+            ground: p.btn0,
+            ink: p.label,
+            edge: p.well_edge,
+            white: p.white,
+            black: p.black,
+        },
+        "impetus.delta_tip",
+    );
     bands(host, ui, &s, &m, &p, is, hits);
     hits.key = m.r(310.0, Y0 + 136.0 + 98.0, 194.0, 26.0);
     let mut c = bd::at(ui, hits.key);
@@ -362,13 +388,19 @@ fn hit_plot(
     const N: usize = HIT_POINTS;
     let mut pin = [Pos2::ZERO; N];
     let mut pout = [Pos2::ZERO; N];
+    // r51 review: the levels come a block at a time and their edge saw-toothed; a short
+    // follower (quick up, slower down), the same on both, draws them as the ear hears them.
+    let (mut fi, mut fo) = (gain(inp[0]), gain(out[0]));
+    let follow = |f: f32, v: f32| f + (v - f) * if v > f { 0.7 } else { 0.22 };
     for i in 0..n {
-        pin[i] = m.p(xt(i), yv(gain(inp[i])));
-        pout[i] = m.p(xt(i), yv(gain(out[i])));
+        fi = follow(fi, gain(inp[i]));
+        fo = follow(fo, gain(out[i]));
+        pin[i] = m.p(xt(i), yv(fi));
+        pout[i] = m.p(xt(i), yv(fo));
     }
     for i in 1..n {
         let (a, c) = (&pin[i - 1..=i], &pout[i - 1..=i]);
-        if out[i] >= inp[i] {
+        if pout[i].y <= pin[i].y {
             b.between(c, a, with_alpha(p.acc_d, 0.35));
         } else {
             b.between(a, c, with_alpha(p.sus_d, 0.30));
@@ -412,6 +444,20 @@ fn hit_plot(
         Align2::LEFT_CENTER,
         Src::Key("face.impetus.hit"),
     );
+    // r51 (ADR 0195): Δ on, the plot says what is heard.
+    if is.delta {
+        bd::delta_badge(
+            b,
+            s,
+            m,
+            (576.0, 88.0),
+            200.0,
+            mix(p.acc_d, p.black, 0.8),
+            p.acc_d,
+            mix(p.acc_d, p.white, 0.75),
+            "face.impetus.delta_badge",
+        );
+    }
     let words = Words::new(10.5, p.g_label).weight(Weight::Medium);
     let mut lx = 372.0;
     for (i, key) in ["face.impetus.in", "face.impetus.out", "face.impetus.change"]
@@ -504,33 +550,34 @@ fn gains(
         k,
         p.grid,
     );
-    let cap = history.capacity().max(1);
+    // r51 review: a bar per column was a dense grey comb. The input is a thin low envelope
+    // above the line; the gain two clean shapes on it: the attack's lift up in lime, the
+    // sustain's cut down in violet, a hit at a glance.
+    const COLS: usize = 320;
+    let cap = history.capacity().clamp(1, COLS);
     let step = (w - 30.0) / cap as f32;
-    let skip = cap - history.len().min(cap);
-    let bw = (step * 0.8).max(0.6);
-    for (i, c) in history.iter().enumerate() {
-        let bx = x + 26.0 + (skip + i) as f32 * step;
+    let n = history.len().min(cap);
+    let skip = cap - n;
+    let mut inp = [Pos2::ZERO; COLS];
+    let mut up = [Pos2::ZERO; COLS];
+    let mut down = [Pos2::ZERO; COLS];
+    for (i, c) in history.iter().skip(history.len() - n).enumerate() {
+        let bx = m.p(x + 26.0 + (skip + i) as f32 * step, 0.0).x;
         let lvl = ((cantus_dsp::dynfx_follow::to_db(c[0]) + 60.0) / 60.0).clamp(0.0, 1.0);
-        if lvl > 0.0 {
-            b.rect(
-                m.r(bx, mid - half * lvl, bw, 2.0 * half * lvl),
-                Fill::Solid(with_alpha(p.hit_in, 0.12)),
-            );
-        }
-        let up = (c[1].max(0.0) / MAX_GAIN_DB).min(1.0) * half;
-        if up > 0.1 {
-            b.rect(
-                m.r(bx, mid - up, bw, up),
-                Fill::Solid(with_alpha(p.acc_d, 0.9)),
-            );
-        }
-        let down = ((-c[2]).max(0.0) / MAX_GAIN_DB).min(1.0) * half;
-        if down > 0.1 {
-            b.rect(
-                m.r(bx, mid, bw, down),
-                Fill::Solid(with_alpha(p.sus_d, 0.8)),
-            );
-        }
+        let lift = (c[1].max(0.0) / MAX_GAIN_DB).min(1.0) * half;
+        let cut = ((-c[2]).max(0.0) / MAX_GAIN_DB).min(1.0) * half;
+        inp[i] = pos2(bx, m.p(0.0, mid - half * lvl).y);
+        up[i] = pos2(bx, m.p(0.0, mid - lift).y);
+        down[i] = pos2(bx, m.p(0.0, mid + cut).y);
+    }
+    if n > 1 {
+        let base = m.p(0.0, mid).y;
+        b.area(&inp[..n], base, with_alpha(p.hit_in, 0.06));
+        b.polyline(&inp[..n], k, with_alpha(p.hit_in, 0.4));
+        b.area(&up[..n], base, with_alpha(p.acc_d, 0.75));
+        b.polyline(&up[..n], 1.2 * k, p.acc_d);
+        b.area(&down[..n], base, with_alpha(p.sus_d, 0.6));
+        b.polyline(&down[..n], 1.2 * k, p.sus_d);
     }
     let head = Words::label(9.5, p.g_dim).caps(0.76);
     head.put(
@@ -542,27 +589,53 @@ fn gains(
         Align2::LEFT_CENTER,
         Src::Key("impetus.card.history"),
     );
-    buf.clear();
+    // The lift and the cut, each its own word around a set-apart slash (r51 review: one
+    // mono string set the slash against the first number).
+    let v = Words::new(10.5, p.g_ink).mono();
     if live {
-        let _ = write!(
-            buf,
-            "+{:.1} / \u{2212}{:.1} dB",
-            tel[tel::GAIN_MAX].max(0.0),
-            tel[tel::GAIN_MIN].max(0.0)
+        buf.clear();
+        let _ = write!(buf, "\u{2212}{:.1} dB", tel[tel::GAIN_MIN].max(0.0));
+        let cut = v.put(
+            b,
+            s,
+            m,
+            (x + w, y + 10.0),
+            70.0,
+            Align2::RIGHT_CENTER,
+            Src::Str(buf),
+        );
+        let left = (cut.left() - m.p(0.0, 0.0).x) / m.k;
+        v.put(
+            b,
+            s,
+            m,
+            (left - 6.0, y + 10.0),
+            10.0,
+            Align2::RIGHT_CENTER,
+            Src::Str("/"),
+        );
+        buf.clear();
+        let _ = write!(buf, "+{:.1}", tel[tel::GAIN_MAX].max(0.0));
+        v.put(
+            b,
+            s,
+            m,
+            (left - 20.0, y + 10.0),
+            40.0,
+            Align2::RIGHT_CENTER,
+            Src::Str(buf),
         );
     } else {
-        buf.push('\u{2014}');
+        v.put(
+            b,
+            s,
+            m,
+            (x + w, y + 10.0),
+            40.0,
+            Align2::RIGHT_CENTER,
+            Src::Str("\u{2014}"),
+        );
     }
-    let v = Words::new(10.5, p.g_ink).mono();
-    v.put(
-        b,
-        s,
-        m,
-        (x + w, y + 10.0),
-        100.0,
-        Align2::RIGHT_CENTER,
-        Src::Str(buf),
-    );
     let axis = Words::new(9.5, p.g_dim).mono();
     buf.clear();
     let _ = write!(buf, "+{MAX_GAIN_DB:.0}");

@@ -1,0 +1,25 @@
+# La cara nueva de Vibrans (ronda 51, al modo del ADR 0190): la cinta de tono
+face.vibrans.new = La cinta de tono
+face.vibrans.title = Tono de una nota sostenida
+face.vibrans.left = Izquierdo
+face.vibrans.right = Derecho
+face.vibrans.note = La nota que suena ahora
+face.vibrans.note_tip = Nombrada en vivo a partir de lo que entra (La4 = 440 Hz); una raya cuando no se oye ninguna nota
+face.vibrans.cents = cents
+face.vibrans.note_on = Nota
+face.vibrans.rise = Subida
+face.vibrans.depth = Profundidad
+face.vibrans.rate = Velocidad
+face.vibrans.motion = Movimiento
+face.vibrans.vibrato = Vibrato
+face.vibrans.output = Salida
+face.vibrans.handle = Subida y profundidad
+face.vibrans.handle_tip = Arrastra a lo ancho para la subida, arriba y abajo para la profundidad
+face.vibrans.clock = Reloj
+face.vibrans.shape = Forma
+face.vibrans.free = Libre
+face.vibrans.sync = Tempo
+face.vibrans.clock_tip = Libre va a su propia velocidad; Tempo sigue el tempo de la canción en valores de nota
+face.vibrans.stereo = Estéreo
+face.vibrans.mix = Mezcla
+face.vibrans.out = Salida

@@ -271,9 +271,13 @@ fn body_ui(
         None,
         |ui, _| {
             controls::param_with(ui, &sd, host, "ceil", Size::L, Some(&db_pill));
-            controls::column_centred(ui, &sd, 112.0, controls::column_height(false, 1), |ui| {
+            controls::column_centred(ui, &sd, 112.0, controls::column_height(false, 2), |ui| {
                 let r = controls::led_param(ui, &sd, host, "tp", Src::Key("fx.tonsor.tp"), 112.0);
                 tip(ui, &r, "fx.tonsor.tp", "tonsor.tp_tip");
+                // r51 (ADR 0195): hear only what is taken off.
+                let r =
+                    controls::led_param(ui, &sd, host, "delta", Src::Key("face.delta.led"), 112.0);
+                tip(ui, &r, "fx.tonsor.delta", "tonsor.delta_tip");
             });
         },
     );
@@ -764,7 +768,7 @@ pub fn demo_signal(n: usize) -> f32 {
 }
 
 /// What a playing engine would feed the editor, for screenshots with no engine: the DSP
-/// run for six seconds over [`demo_signal`].
+/// run for six seconds over a mix ([`super::limiter::demo_signal`]).
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = super::modfx::open_spec(app) else {
         return;
@@ -777,16 +781,31 @@ pub fn demo_feed(app: &mut CantusApp) {
     // The editor keeps what it is fed only for its own effect.
     st.effect = app.fx.open.map(|o| o.1);
     let mut t = [0.0f32; 64];
-    // Six seconds, ending just after a hit.
+    // Six seconds of a mix (kick, snare, hats, bass, pad: the limiter's), ending on a kick;
+    // the scope draws the analyser's pairs of its last third of a second (r51 review: a
+    // regular pulse train did not look like the product).
     let block = 600;
+    let (src_l, src_r) = super::limiter::demo_signal(4.0 * 60.0 / 120.0 * 3.0 + 0.04, 120.0);
+    let blocks = src_l.len() / block;
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
-    for blk in 0..482 {
+    let mut pairs = Vec::with_capacity(2 * block);
+    for blk in 0..blocks {
+        l.copy_from_slice(&src_l[blk * block..(blk + 1) * block]);
+        r.copy_from_slice(&src_r[blk * block..(blk + 1) * block]);
+        // Brought up to a hot master's level, so the hits meet the ceiling.
+        for v in l.iter_mut().chain(r.iter_mut()) {
+            *v *= 2.2;
+        }
+        pairs.clear();
         for i in 0..block {
-            let v = demo_signal(blk * block + i);
-            l[i] = v;
-            r[i] = v * 0.93;
+            pairs.push(0.5 * (l[i] + r[i]));
+            pairs.push(0.0);
         }
         d.process(&mut l, &mut r);
+        for i in 0..block {
+            pairs[2 * i + 1] = 0.5 * (l[i] + r[i]);
+        }
+        app.fx.feed(&pairs);
         d.telemetry(&mut t);
         st.rates
             .push(t[tel::SAMPLES], [t[tel::CLIPPED], t[tel::OVERS], 0.0]);

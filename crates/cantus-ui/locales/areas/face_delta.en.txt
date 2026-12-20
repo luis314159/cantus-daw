@@ -1,0 +1,10 @@
+# Δ listening on Tonsor and Impetus (round 51, ADR 0195)
+fx.tonsor.delta = Listen to difference
+fx.impetus.delta = Listen to difference
+face.delta.led = Δ Difference
+face.delta.a = Listen to
+face.delta.b = difference
+face.tonsor.delta_badge = You hear what is taken off
+face.impetus.delta_badge = You hear only the change
+tonsor.delta_tip = Hear only what the clipper takes off. If you can hear the music in it, it is cutting too much.
+impetus.delta_tip = Hear only what Impetus adds to the hits and takes from the tails, nothing else.

@@ -2546,6 +2546,13 @@ plug-in."*
      tools: pencil, line and random (seeded, so undoable and deterministic).
    - **Vibrans and Tremor**: dotted and triplet values in Sync.
 
+   ✓ **Done (2026-12-20, `r51/faces`)**: Δ on Tonsor and Impetus (ADR 0195, schema 107 on
+   the branch), Fluctus's Sync / Notes / Audio with a sensitivity and its pencil, line and
+   random (ADR 0196, schema 108 on the branch; both renumbered at integration). Dotted and
+   triplet Sync were already there in both units (the seventeen note values of
+   `modfx::DIV_NAMES`, 1/4. and 1/4T among them); the new faces show them
+   (`docs/round51/faces/built/vibrans.jpg`, `tremor-note-values.png`).
+
 ## 6i. A character that dances on screen, driven by automation (requested 2026-10-29) — **done in round 35** (ADRs 0087–0091), except Rive and 3D (below)
 
 *The owner: an animation laid over the interface, animated with automation clips,

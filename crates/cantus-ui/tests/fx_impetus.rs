@@ -7,7 +7,12 @@ use cantus_ui::views::fx::impetus;
 use cantus_ui::CantusApp;
 use support::*;
 
+/// The app with Impetus on the first track and its editor open — in its *Classic* face, the
+/// cards this file was written for (round 51: the unit's own face is the one with nothing
+/// chosen; `impetus_face_e2e` holds it).
 fn with_impetus() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("impetus", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     // The unit at its defaults: a neutral insert (ADR 0071).

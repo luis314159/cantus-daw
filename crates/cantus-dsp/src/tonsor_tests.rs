@@ -402,3 +402,99 @@ fn switching_between_two_factors_keeps_the_dry_line() {
         assert_eq!(ol[i].to_bits(), x[i - lat].to_bits(), "sample {i}");
     }
 }
+
+/// r51 (ADR 0195): Δ plays what the curve (and the guard) took off, at the output's gain:
+/// added back to the driven input, lined up with the latency, it is the sound, to float
+/// rounding, at every oversampling, with the guard and without.
+#[test]
+fn the_difference_is_what_was_taken_off() {
+    let x = tones(9_600, 0.9);
+    for os in [1, 2, 8] {
+        for tp in [false, true] {
+            let s = TonsorSettings {
+                drive_db: 6.0,
+                ceiling_db: -3.0,
+                oversampling: os,
+                true_peak: tp,
+                out_db: -2.0,
+                ..TonsorSettings::default()
+            };
+            let (sound, _) = run(&mut with(s), &x, &x, 64);
+            let mut on = with(TonsorSettings { delta: true, ..s });
+            let lat = on.latency();
+            let (taken, _) = run(&mut on, &x, &x, 64);
+            let (drive, post) = (math::db_to_gain(6.0), math::db_to_gain(-2.0));
+            let mut heard = 0f32;
+            for i in 0..x.len() {
+                let dry = if i >= lat { x[i - lat] * drive } else { 0.0 };
+                let again = dry * post + taken[i];
+                assert!(
+                    (again - sound[i]).abs() <= 2e-6,
+                    "{os}× tp {tp}, sample {i}: {again} against {}",
+                    sound[i]
+                );
+                heard = heard.max(taken[i].abs());
+            }
+            assert!(
+                heard > 0.05,
+                "{os}× tp {tp}: nothing was taken off ({heard})"
+            );
+        }
+    }
+}
+
+/// r51 (ADR 0195): with nothing over the ceiling the difference is silence — exact zeros —
+/// whatever the drive, the output, the oversampling or the guard.
+#[test]
+fn with_nothing_over_the_ceiling_the_difference_is_silence() {
+    let x = tones(9_600, 0.4);
+    for os in [1, 4, 16] {
+        for tp in [false, true] {
+            let s = TonsorSettings {
+                drive_db: 2.0,
+                oversampling: os,
+                true_peak: tp,
+                out_db: 3.0,
+                delta: true,
+                ..TonsorSettings::default()
+            };
+            let (l, r) = run(&mut with(s), &x, &x, 333);
+            assert!(
+                l.iter().chain(&r).all(|v| v.to_bits() == 0),
+                "{os}× tp {tp}: a sample of the difference was not silence"
+            );
+        }
+    }
+}
+
+/// r51 (ADR 0195): the difference is the same whatever the blocks, to the bit.
+#[test]
+fn the_difference_does_not_depend_on_the_blocks() {
+    let x = noise(12_000, 7, 1.3);
+    for os in [1, 8] {
+        let s = TonsorSettings {
+            drive_db: 3.0,
+            ceiling_db: -1.0,
+            oversampling: os,
+            true_peak: true,
+            delta: true,
+            ..TonsorSettings::default()
+        };
+        let (a, _) = run(&mut with(s), &x, &x, 64);
+        let mut t = with(s);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        let mut at = 0;
+        for b in [1usize, 7, 333, 4096].iter().cycle() {
+            if at >= x.len() {
+                break;
+            }
+            let e = (at + b).min(x.len());
+            t.process(&mut l[at..e], &mut r[at..e]);
+            at = e;
+        }
+        assert!(
+            a.iter().zip(&l).all(|(p, q)| p.to_bits() == q.to_bits()),
+            "{os}×"
+        );
+    }
+}

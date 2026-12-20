@@ -388,3 +388,139 @@ mod tests {
         assert_eq!(split("Off"), ("Off", ""));
     }
 }
+
+/// The colours of a Δ key (ADR 0195) on its board: lit in the unit's accent, its words in
+/// the ink that reads on it; dark, a key of the plate.
+#[derive(Copy, Clone, Debug)]
+pub struct DeltaInk {
+    pub acc: Color32,
+    pub on_ink: Color32,
+    pub ground: Color32,
+    pub ink: Color32,
+    pub edge: Color32,
+    pub white: Color32,
+    pub black: Color32,
+}
+
+/// r51 (ADR 0195): the «Δ Listen to difference» key at `r` (board), bound to the unit's
+/// `delta`: a click turns it on and off (one undo step each), right-click learns it, the
+/// hint says what it does. Returns its rect on screen.
+pub fn delta_key(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    m: &Map,
+    r: (f32, f32, f32, f32),
+    ink: &DeltaInk,
+    tip: &'static str,
+) -> Rect {
+    use crate::kit::color::mix;
+    use crate::kit::hint::{self, Caps};
+    use crate::kit::Fill;
+    let rect = m.r(r.0, r.1, r.2, r.3);
+    let spec = host.spec();
+    let on = spec.get("delta") >= 0.5;
+    let name = spec
+        .param("delta")
+        .map_or("", |i| super::frame::tr(i.label_key));
+    let resp = ui.interact(rect, ui.id().with("fx-delta-key"), egui::Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, on, name));
+    let st = State::of(&resp, false).lit(on);
+    let k = m.k;
+    crate::kit::with_brush(ui.painter(), |b| {
+        let (top, bottom) = if on {
+            (mix(ink.acc, ink.white, 0.12), ink.acc)
+        } else if st.hovered {
+            (
+                mix(ink.ground, ink.white, 0.16),
+                mix(ink.ground, ink.black, 0.15),
+            )
+        } else {
+            (
+                mix(ink.ground, ink.white, 0.10),
+                mix(ink.ground, ink.black, 0.25),
+            )
+        };
+        b.rrect(rect, 4.0 * k, Fill::V(top, bottom));
+        b.rrect_stroke(rect, 4.0 * k, 0.8 * k, ink.edge);
+        let c = if on { ink.on_ink } else { ink.ink };
+        let (x, y, h) = (r.0, r.1, r.3);
+        Words::new(17.0, c).strong().put(
+            b,
+            s,
+            m,
+            (x + 15.0, y + h * 0.5),
+            20.0,
+            Align2::CENTER_CENTER,
+            Src::Str("\u{394}"),
+        );
+        let words = Words::new(10.0, c).weight(Weight::Medium);
+        words.put(
+            b,
+            s,
+            m,
+            (x + 28.0, y + h * 0.5 - 6.0),
+            r.2 - 31.0,
+            Align2::LEFT_CENTER,
+            Src::Key("face.delta.a"),
+        );
+        words.put(
+            b,
+            s,
+            m,
+            (x + 28.0, y + h * 0.5 + 6.0),
+            r.2 - 31.0,
+            Align2::LEFT_CENTER,
+            Src::Key("face.delta.b"),
+        );
+        if st.focused {
+            focus_ring(b, rect, 4.0 * k, s);
+        }
+    });
+    let learnt = controls::stepped_offer(ui, s, host, "delta", name, &resp);
+    if resp.clicked() && !learnt {
+        host.set("delta", if on { 0.0 } else { 1.0 }, None);
+    }
+    if resp.hovered() {
+        hint::set_text(ui.ctx(), name, super::frame::tr(tip), Caps::NONE);
+    }
+    rect
+}
+
+/// r51 (ADR 0195): the display's word while Δ is on — «Δ You hear what is taken off» — a
+/// dark tag in its corner, right-aligned at `(right, y)` (board), so a thin sound is
+/// explained where the eye already is.
+#[allow(clippy::too_many_arguments)]
+pub fn delta_badge(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    (right, y): (f32, f32),
+    width: f32,
+    ground: Color32,
+    mark: Color32,
+    ink: Color32,
+    key: &'static str,
+) {
+    use crate::kit::Fill;
+    let rect = m.r(right - width, y, width, 20.0);
+    b.rrect(rect, 3.0 * m.k, Fill::Solid(ground));
+    Words::new(12.0, mark).strong().put(
+        b,
+        s,
+        m,
+        (right - width + 10.0, y + 10.0),
+        14.0,
+        Align2::LEFT_CENTER,
+        Src::Str("\u{394}"),
+    );
+    Words::new(10.0, ink).weight(Weight::Medium).put(
+        b,
+        s,
+        m,
+        (right - width + 24.0, y + 10.0),
+        width - 30.0,
+        Align2::LEFT_CENTER,
+        Src::Key(key),
+    );
+}

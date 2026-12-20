@@ -412,6 +412,31 @@ fn random_command(rng: &mut Lcg, project: &mut Project) -> Command {
                                 pedal: None, // fxb:cedo
                             };
                         }
+                        // r51:faces — a Fluctus shape chosen from the library (ADR 0194): a
+                        // factory shape, or wild points (out of range, too many) so making
+                        // them safe is undone too; on other kinds as well.
+                        if (e.spec.kind == EffectKind::VolumeShaper && rng.below(4) == 0)
+                            || rng.below(80) == 0
+                        {
+                            use cantus_core::fx::fluctus_shapes::{shape_command, FACTORY};
+                            let points: Vec<[f32; 4]> = if rng.below(3) == 0 {
+                                (0..rng.below(20))
+                                    .map(|_| {
+                                        [
+                                            rng.f32(-0.2, 1.2),
+                                            rng.f32(-0.5, 1.5),
+                                            rng.f32(-1.5, 1.5),
+                                            rng.f32(-1.0, 7.0),
+                                        ]
+                                    })
+                                    .collect()
+                            } else {
+                                FACTORY[rng.below(FACTORY.len() as u64) as usize]
+                                    .points
+                                    .to_vec()
+                            };
+                            return shape_command(host, e.id, &points);
+                        }
                         if rng.below(3) == 0 {
                             return Command::SetEffectMix {
                                 strip: host,
