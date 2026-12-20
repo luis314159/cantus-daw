@@ -107,6 +107,45 @@ class Bore:
         return 1j * 2 * np.pi * f * U
 
 
+def _bell_transmission(self, f):
+    """Radiated pressure (monopole j w rho U / 4 pi, as `radiation`'s scale: j w U) per unit
+    forward wave at the bell's throat: p = 1 + R, U = (1 - R) / Z_c there, R from the bell's
+    input impedance, then the transfer matrices to the mouth."""
+    _, Zs = self.walk(f)
+    nb = max(int(round(self.g["bell_len"] / self.g["dx"])), 1)
+    ib = len(self.r) - nb
+    Zc = RHO * C / (np.pi * self.r[ib] ** 2)
+    R = (Zs[ib] - Zc) / (Zs[ib] + Zc)
+    p, U = 1.0 + R, (1.0 - R) / Zc
+    for i in range(ib, len(self.r)):
+        Zc = RHO * C / (np.pi * self.r[i] ** 2)
+        kl = S.wavenumber(f, self.r[i]) * self.dxs[i]
+        p, U = p * np.cos(kl) - 1j * Zc * U * np.sin(kl), U * np.cos(kl) - 1j * p * np.sin(kl) / Zc
+    return 1j * 2 * np.pi * f * U
+
+
+Bore.bell_transmission = _bell_transmission
+
+
+def _forward_at_leadpipe(self, f):
+    """The forward wave's pressure at the leadpipe's start per unit pressure at the lips (the
+    cup): U into the throat = 1 / Z_throat (the cup's volume takes the rest), carried by the
+    transfer matrices to the leadpipe, split as (p + Z_c U) / 2."""
+    _, Zs = self.walk(f)
+    p = np.ones(len(f), complex)
+    U = p / Zs[0]
+    i_lp = sum(max(int(round(self.g[k] / self.g["dx"])), 1) for k in ("throat_len", "bb_len"))
+    for i in range(i_lp):
+        Zc = RHO * C / (np.pi * self.r[i] ** 2)
+        kl = S.wavenumber(f, self.r[i]) * self.dxs[i]
+        p, U = p * np.cos(kl) - 1j * Zc * U * np.sin(kl), U * np.cos(kl) - 1j * p * np.sin(kl) / Zc
+    Zc = RHO * C / (np.pi * self.r[i_lp] ** 2)
+    return 0.5 * (p + Zc * U)
+
+
+Bore.forward_at_leadpipe = _forward_at_leadpipe
+
+
 def peaks(bore, fmax=1600.0):
     from scipy.signal import find_peaks
     f = np.arange(15.0, fmax, 0.5)
@@ -155,7 +194,25 @@ class Voice:
         ir = np.fft.irfft(H, S.NFIR)
         tail = S.NFIR // 4
         ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
-        self.ir = ir / np.max(np.abs(ir))
+        nrm = np.max(np.abs(ir))
+        self.ir = ir / nrm
+        # round 4: the bell's transmission of a forward wave arriving at its throat (radiated
+        # pressure per Pa, the reflected share left in the bore), on the same scale as `ir`
+        # (lip flow in the loop's units, p_M / Z_c at the throat): the steepened wave's path out
+        T = self.bore.bell_transmission(fr)
+        T[0] = 0.0
+        T = T * np.clip((S.RAD_TOP + 4000.0 - fr) / 4000.0, 0.0, 1.0) ** 2
+        irp = np.fft.irfft(T, S.NFIR) * self.bore.Zc_in
+        irp[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
+        self.ir_p = irp / nrm
+        # the forward wave at the leadpipe's start per unit pressure in the cup (the exact
+        # linear split p+ = (p + Z_c U) / 2 there): what the steepening starts from
+        G = self.bore.forward_at_leadpipe(fr)
+        G[0] = 0.0
+        G = G * np.clip((S.RAD_TOP + 4000.0 - fr) / 4000.0, 0.0, 1.0) ** 2
+        g = np.fft.irfft(G, S.NFIR)
+        g[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
+        self.g_fwd = g
 
 
 def lip_loop(n, sr, w, Q, C, d, gamma, zeta, wl, ql, x0, kl=1.0):
@@ -276,6 +333,167 @@ def attack(midi, **over):
         print(f"  {midi} takes ({len(rows)}): peak {med('atk_peak'):.1f} dB, rise {med('atk_ms'):.0f} ms, upper lag "
               f"{med('hi_lag_ms'):.0f} ms, slope {med('slope'):.1f} dB/oct, centroid {med('centroid'):.0f} Hz")
     return y, m
+
+
+# ---- round 4 (`docs/winds/w2.md` §12.3): from the sketch to a first model
+
+def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None):
+    """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
+    s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
+    outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
+    inward-striking or transverse mode (closes with the pressure difference: plays below it).
+    The opening h = max(x0 + sum x_j, 0); the flow u = zeta h tongue (1 + noise) sqrt(|gamma - p|)
+    sign(.), solved with the bore's instantaneous part as `modal_sax.loop` does. Two modes, one
+    below the note and one above, are what artificial and real lips show (Newton, Campbell &
+    Gilbert 2008; Cullen, Gilbert & Campbell 2000) and what the sketch's one outward mode
+    lacked (it played 40-100 cents sharp). Returns (p, u, h)."""
+    gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
+    zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
+    noise = np.zeros(n) if noise is None else noise
+    tongue = np.ones(n) if tongue is None else tongue
+    b0, b2, a1, a2 = S.biquads(w, Q, C, sr)
+    V = float(b0.sum()) + d
+    sb2 = float(b2.sum())
+    T = 1.0 / sr
+    m = len(lips)
+    c1 = [1.0 / (wl * wl * T * T) for wl, ql, kl, sg in lips]
+    c2 = [1.0 / (ql * 2 * wl * T) for wl, ql, kl, sg in lips]
+    ks = [kl * sg for wl, ql, kl, sg in lips]
+    xa = [0.0] * m
+    xb = [0.0] * m
+    p1 = np.zeros(len(w))
+    p2 = np.zeros(len(w))
+    u2 = pp = 0.0
+    P, U, H = np.empty(n), np.empty(n), np.empty(n)
+    for i in range(n):
+        if detune is not None and i % 32 == 0:
+            b0, b2, a1, a2 = S.biquads(w * detune[i], Q, C, sr)
+            V = float(b0.sum()) + d
+            sb2 = float(b2.sum())
+        g = gamma[i]
+        h = x0
+        for j in range(m):
+            x = (ks[j] * (g - pp) - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - c2[j])) / (c1[j] + c2[j])
+            xb[j], xa[j] = xa[j], x
+            h += x
+        W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2))
+        A = zeta[i] * (h if h > 0.0 else 0.0) * tongue[i] * (1.0 + noise[i])
+        if A <= 0.0:
+            u = 0.0
+        else:
+            A2 = A * A
+            dg = g - W
+            if dg >= 0.0:
+                u = 0.5 * (-A2 * V + math.sqrt(A2 * A2 * V * V + 4.0 * A2 * dg))
+            else:
+                u = 0.5 * (A2 * V - math.sqrt(A2 * A2 * V * V - 4.0 * A2 * dg))
+        pn = b0 * u + b2 * u2 - a1 * p1 - a2 * p2
+        p = float(pn.sum()) + d * u
+        p2, p1 = p1, pn
+        u2 = u
+        pp = p
+        P[i], U[i], H[i] = p, u, h
+    return P, U, H
+
+
+def steepen(pf, sr, length, beta=1.2):
+    """Nonlinear propagation of a forward plane wave pf (Pa) along `length` m of cylinder: each
+    point travels at c + beta pf / (rho c), so it arrives `-length beta pf / (rho c^3)` s early
+    (the first-order solution of the simple-wave equation, Hamilton & Blackstock; the trombone's
+    "brassiness", Hirschberg et al. 1996). Where the arrival times would cross (a shock) the
+    later sample is held at the earlier's time (the shock front). Returns the wave at the end of
+    the cylinder on the input's time grid (the common delay L / c taken out)."""
+    t = np.arange(len(pf)) / sr
+    arr = t - length * beta * pf / (RHO * C ** 3)
+    arr = np.maximum.accumulate(arr)
+    return np.interp(t, arr, pf)
+
+
+TB_BASE = dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 1.15}, zeta=0.25, x0=0.02,
+               lips=((0.82, 3.0, 10.0, 1.0),), t_tongue=0.015, t_release=0.08, overshoot=0.0, tongue_ms=0.0,
+               p_ref=0.0, beta=1.2, noise=0.0, noise_band=(150.0, 3000.0), fluct_gamma=0.0, fluct_cents=0.0,
+               flutter_cents=0.0, jitter_cents=0.0, fluct_hi=20.0, fluct_lp=3.0, air_db=0.0,
+               air_band=(300.0, 6000.0), tongue_leak=0.0, tongue_open_ms=4.0)
+TB_VERSIONS = {
+    # v1, the sketch made a model (§11.5's measured needs): one outward lip, 10 x the reed's
+    # compliance, its frequency 18 % under the note, three dynamics (gamma 0.45 / 0.75 / 1.15:
+    # where the sketch's lip speaks, mid and the top it holds), a 15 ms ramp, no player
+    "v1": dict(),
+}
+TB_LATEST = "v1"
+
+
+def tb_params(version):
+    p = dict(TB_BASE)
+    for v, d in TB_VERSIONS.items():
+        p.update(d)
+        if v == version:
+            break
+    return p
+
+
+def tb_controls(n, sr, dur, dyn, p, seed):
+    """(gamma, noise, tongue, detune): the mouth pressure's ramp (or the tongue's release with an
+    overshoot), its wander, the slide's and lip's slow pitch wander, the flow's turbulence."""
+    t = np.arange(n) / sr - S.PRE
+    g0 = p["gamma"][dyn]
+    on = np.clip(t / p["t_tongue"], 0, 1)
+    if p["overshoot"]:              # the pressure built behind the tongue, let go
+        on = on * (1 + p["overshoot"] * np.exp(-np.maximum(t - p["t_tongue"], 0) / 0.03))
+    gam = g0 * on * np.clip(1 - (t - dur) / p["t_release"], 0, 1)
+    if p["fluct_gamma"]:
+        from scipy import signal
+        wv = S.pink(n, seed + 1, p["fluct_hi"], sr)
+        if p["fluct_lp"]:
+            wv = signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), wv)
+        gam = gam * (1 + p["fluct_gamma"] * wv)
+    cents = np.zeros(n)
+    if p["fluct_cents"]:
+        from scipy import signal
+        wv = S.pink(n, seed + 3, p["fluct_hi"], sr)
+        if p["fluct_lp"]:
+            wv = signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), wv)
+        cents += p["fluct_cents"] * wv
+    if p["flutter_cents"]:
+        cents += p["flutter_cents"] * S.band_noise(n, seed + 5, 8.0, 25.0, sr)
+    if p["jitter_cents"]:
+        cents += p["jitter_cents"] * S.band_noise(n, seed + 6, 40.0, 1500.0, sr)
+    noise = p["noise"] * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
+    tongue = None
+    if p["tongue_ms"]:
+        tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * np.clip(t / (p["tongue_open_ms"] / 1000), 0, 1)
+    detune = 2 ** (cents / 1200) if np.any(cents) else None
+    return gam, noise, tongue, detune
+
+
+def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
+    """(y at SR, info): the lip on the note's bore (its modes scaled by `scale`: the player's
+    slide), radiated from the bell; with `p_ref` > 0 the forward wave steepened along the
+    cylindrical part (§12.3) and its added harmonics radiated."""
+    from scipy import signal
+    v = voice(midi)
+    sr2 = SR * OS
+    n = int((S.PRE + dur + 0.35) * sr2)
+    gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
+    lips = [(2 * np.pi * v.f * r, q, k, s) for r, q, k, s in p["lips"]]
+    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, p["x0"], noise, tongue, detune)
+    pm = signal.resample_poly(P, 1, OS)
+    um = signal.resample_poly(U, 1, OS)
+    y = signal.fftconvolve(um, v.ir)[:len(um)]
+    a, b = int((S.PRE + 0.4) * sr2), int((S.PRE + dur) * sr2)
+    info = {"closed": float(np.mean(Hh[a:b] <= 0.0)), "p_peak": float(np.max(np.abs(P[a:b]))) if b > a else 0.0}
+    if p["p_ref"]:
+        pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p["p_ref"]
+        L = v.bore.g["lp_len"] + v.slide + v.bore.g["tune_len"]
+        d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p["p_ref"]
+        # the steepened wave reaches the bell's throat L / c after the leadpipe's start
+        d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
+        y = y + signal.fftconvolve(d_, v.ir_p)[:len(d_)]
+        info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
+    if p["air_db"]:
+        import modal_clarinet as MC_
+        y = MC_.add_breath(y, p, seed)
+    return y, info
 
 
 def main(argv):

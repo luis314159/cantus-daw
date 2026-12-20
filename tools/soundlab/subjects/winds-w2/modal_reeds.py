@@ -60,11 +60,11 @@ SR = S.SR
 GEO = {
     "oboe": dict(f_low=233.08, reed_len=0.025, reed_r=0.0025, st_len=0.047, st_r0=0.0012, st_r1=0.0022,
                  L=0.60, r_end=0.0085, bell_len=0.07, r_bell=0.019, hole_ratio=0.35, t=0.0045, n_holes=16,
-                 reg_r=0.0008, reg_t=0.006, reg_at=0.25, reg3_at=0.16, f_modes=6000.0,
+                 reg_r=0.0008, reg_t=0.006, reg_at=0.25, reg3_at=0.16, f_modes=6000.0, reed_v=0.0,
                  registers=((58, 73, 1), (74, 86, 2), (87, 92, 3))),
     "bassoon": dict(f_low=58.27, reed_len=0.05, reed_r=0.004, st_len=0.30, st_r0=0.0025, st_r1=0.0045,
                     L=2.30, r_end=0.020, bell_len=0.10, r_bell=0.021, hole_ratio=0.35, t=0.020, n_holes=20,
-                    reg_r=0.0010, reg_t=0.010, reg_at=0.25, reg3_at=0.16, f_modes=3000.0, broad_line=True,
+                    reg_r=0.0010, reg_t=0.010, reg_at=0.25, reg3_at=0.16, f_modes=3000.0, broad_line=True, reed_v=0.0,
                     registers=((34, 53, 1), (54, 72, 2))),
 }
 
@@ -146,10 +146,16 @@ class ConeBore(MC.Bore):
         k = S.wavenumber(f, r)
         tn = np.tan(k * self.mp_len)
         Zin = Zc * (Z + 1j * Zc * tn) / (Zc + 1j * Z * tn)
+        if g.get("reed_v"):           # round 4: the reed's equivalent volume (Nederveen), a lumped
+            # compliance at the reed's tip in parallel with its channel (§12.1)
+            Zin = 1.0 / (1.0 / Zin + 1j * 2 * np.pi * f * g["reed_v"] / (RHO * C * C))
         return Zin, Ztop, shunts
 
     def radiation(self, f, Zin, Ztop, shunts, dist=1.0):
-        """`modal_sax.Horn.radiation`, starting from the reed's channel."""
+        """`modal_sax.Horn.radiation`, starting from the reed's channel (the flow into the
+        channel: the reed's equivalent volume takes its share of the input flow first)."""
+        if self.g.get("reed_v"):
+            Zin = 1.0 / (1.0 / Zin - 1j * 2 * np.pi * f * self.g["reed_v"] / (RHO * C * C))
         self.g["r_in"] = self.g["reed_r"]
         try:
             return S.Horn.radiation(self, f, Zin, Ztop, shunts, dist)
@@ -178,17 +184,25 @@ class ConeBore(MC.Bore):
 _BORES = {}
 
 
-def bore(inst):
-    if inst not in _BORES:
-        _BORES[inst] = ConeBore(GEO[inst])
-    return _BORES[inst]
+def geo_key(inst, geo=None):
+    """The voice cache's instrument key: the instrument's name, or with a version's own geometry
+    (`params(...)["geo"]`, round 4) the name and that geometry, so a version's bore never
+    changes an earlier version's renders."""
+    return inst if not geo else inst + "@" + ",".join(f"{k}={geo[k]:g}" for k in sorted(geo))
+
+
+def bore(inst, geo=None):
+    k = geo_key(inst, geo)
+    if k not in _BORES:
+        _BORES[k] = ConeBore(dict(GEO[inst], **(geo or {})))
+    return _BORES[k]
 
 
 class Voice(S.Voice):
     """One note's modes and radiation on the instrument's bore."""
 
-    def __init__(self, inst, midi):
-        h = bore(inst)
+    def __init__(self, inst, midi, geo=None):
+        h = bore(inst, geo)
         g = h.g
         self.midi, self.inst = midi, inst
         self.f = 440.0 * 2 ** ((midi - 69) / 12)
@@ -222,10 +236,10 @@ class Voice(S.Voice):
         return self.w.copy()
 
 
-def voice(inst, midi):
-    k = (midi, inst)
+def voice(inst, midi, geo=None):
+    k = (midi, geo_key(inst, geo))
     if k not in S._VOICES:
-        S._VOICES[k] = Voice(inst, midi)
+        S._VOICES[k] = Voice(inst, midi, geo)
     return S._VOICES[k]
 
 
@@ -243,8 +257,10 @@ VERSIONS = {
                glide_cents=15.0, glide_ms=30.0),
     # v3 on: the fits, per instrument (`VERSIONS_INST`)
     "v3": dict(), "v4": dict(), "v5": dict(), "v6": dict(),
+    # round 4 (§12): v7 on, per instrument too
+    "v7": dict(), "v8": dict(), "v9": dict(), "v10": dict(), "v11": dict(), "v12": dict(),
 }
-LATEST = {"oboe": "v6", "bassoon": "v5"}
+LATEST = {"oboe": "v6", "bassoon": "v5"}       # round 4 moves them in §12
 
 
 def params(inst, version):
@@ -284,6 +300,26 @@ VERSIONS_INST = {
         # and read the noise against the partials 1.8 and at 2-8 kHz 1.6 over: the unlocked
         # breath -46 -> -54 dB, the flow's turbulence 0.002 -> 0.001.
         "v6": dict(noise=0.001, air_db=-54.0),
+        # v7 (round 4, §12.1), **the formant from the reed and the staple**, the stand-in curve
+        # taken out: the reed's channel at its real width (radius 1.25 mm: the blades' slit,
+        # about 5 mm2, was a 2.5 mm cylinder whose quarter wave stood at 3.4 kHz in every
+        # fingering) and the reed's compliance as a lumped volume at its tip (Nederveen's
+        # equivalent volume, 0.1 cm3). That volume against the channel's and the staple's
+        # inertance raises the input impedance's peaks at 0.8-1.6 kHz by 5-15 dB: read on four
+        # volumes (0.1, 0.15, 0.2, 0.37 cm3) by the strongest partial and the centroid at mf,
+        # 0.1 gave the takes' formant (strongest partial median 1.57 kHz, takes 1.39-1.64), and
+        # C4 at mf and F6 sound for the first time. A chosen value, not a measured reed.
+        "v7": dict(geo={"reed_r": 0.00125, "reed_v": 0.1e-6}, reed_eq=None),
+        # v8, v4's dynamic tilt taken out (a stand-in no longer needed): v7's slope change pp
+        # to ff read 6.1 dB an octave against the takes' 3.4 (ratio 2.87 held out): the reed and
+        # staple now change the colour with the level by themselves, and the tilt doubled it.
+        "v8": dict(tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}),
+        # v9, the lip's wander on the reed made slow (under 3 Hz, as the breath's and the
+        # pitch's already were): v7's pitch flutter at 8-20 Hz read 0.7 cent rms over the takes
+        # (ratio 4.5 held out); at G5 mf it was 1.12 cents with the lip's wander and 0.21
+        # without, because the opening now sets the pitch more (the peaks the reed and staple
+        # raise are not harmonic: 1 : 2.07 : 3.14).
+        "v9": dict(fluct_lp_on=("gamma", "zeta", "cents")),
     },
     "bassoon": {
         # v3, the breath and the colour from v2's signed medians (every set; two sets only):
@@ -330,7 +366,9 @@ def render(inst, midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, re
         p["release_s"] = release_s
     seed = S._seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
-    v = voice(inst, midi)
+    geo = p.get("geo")
+    v = voice(inst, midi, geo)
+    inst_v, inst = inst, geo_key(inst, geo)      # the synth's voice key; `inst_v` the name
     sc0 = f / v.f_mode
     first = res = None
     for gs in (MC.GAMMA_TRIES if tune else (1.0,)):
@@ -346,7 +384,7 @@ def render(inst, midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, re
         else:
             sc = sc0
         y, inf = S.synth(midi, dyn, dur, p, sc, inst, seed, gs)
-        y = MC.add_breath(MC.post_eq(y, eq_curve(inst, p, dyn)), p, seed)
+        y = MC.add_breath(MC.post_eq(y, eq_curve(inst_v, p, dyn)), p, seed)
         vc = 0.0
         if tune:
             fm = baselines.pitch_of(y, f)
