@@ -18,6 +18,10 @@ fn floor(unit: Unit) -> usize {
         // Tympanum's kits are chosen in its own kit list (modelled and recorded, ADR 0124);
         // its mix presets come with the owner's ear on the kits (BACKLOG, round 40's close).
         Unit::Instrument(InstrumentKind::AcousticDrums) => 0,
+        // r51 integration — Halitus ships four presets (the alto, the tenor, a ballad, a smoky
+        // tenor); the rest come with the owner's ear on its voice (docs/round51/sax.md, "What
+        // is left" 1). Delete this line when they land.
+        Unit::Instrument(InstrumentKind::Reed) => 4,
         Unit::Instrument(_) => 24,
         Unit::Kit => 16,
         Unit::Effect(EffectKind::Analyzer) => 8,

@@ -43,7 +43,17 @@ const SPREAD: f64 = 4.5;
 /// lifted each instrument's output by its plain preset's `gain`
 /// (`cantus_dsp::arcus::tables::LIFT_CELLO_DB`, a gain stage: no timbre moved) and it is
 /// level, as every kind but the two below.
+///
+/// Round 51: Halitus's new instance (an alto saxophone; one reed, so the triad sounds as its
+/// last note, at velocity 100: forte) sits 4.7 LU over. Its four presets sit at the lead's
+/// target by `gain` (r51 integration); the default's own level is a change of the instance's
+/// sound (its golden and `DSP_VERSION`, or its `gain`'s default), which waits for the owner's
+/// ear on v27 with the rest of its voice (docs/round51/sax.md, "What is left" 1).
 const PENDING: &[(InstrumentKind, &str)] = &[
+    (
+        InstrumentKind::Reed,
+        "the sax builder and the owner: Halitus's default level, with his ear on v27 (round 51)",
+    ),
     (
         InstrumentKind::Chorda,
         "the owner: candidate 16's level against its crest (round 41)",

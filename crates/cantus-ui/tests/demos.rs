@@ -488,10 +488,18 @@ fn every_native_instrument_plays_in_some_demo() {
     // Fides (in the picker since round 41) plays the banjo and the guitar of Cedar Creek,
     // and Arcus (in the picker since 2026-11-30) leads it and the canon (r43:arcus-ship): two
     // new songs, so no earlier demo's sound moved.
-    const NOT_YET: &[(InstrumentKind, &str)] = &[(
-        InstrumentKind::AcousticDrums,
-        "Tympanum: its sound waits for the owner's blind listening (BACKLOG)",
-    )];
+    // Halitus (round 51) is in the picker, but no demo plays it until the owner has heard
+    // v27 in the engine (docs/round51/sax.md, "What is left" 1): the r51 integration named it.
+    const NOT_YET: &[(InstrumentKind, &str)] = &[
+        (
+            InstrumentKind::AcousticDrums,
+            "Tympanum: its sound waits for the owner's blind listening (BACKLOG)",
+        ),
+        (
+            InstrumentKind::Reed,
+            "Halitus: its sound waits for the owner's ear on v27 (docs/round51/sax.md)",
+        ),
+    ];
     for kind in InstrumentKind::ready_kinds() {
         match NOT_YET.iter().find(|(k, _)| *k == kind) {
             Some((_, why)) => assert!(
