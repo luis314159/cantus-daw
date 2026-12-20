@@ -1,6 +1,6 @@
 # winds-iowa: the files under $CANTUS_REFS/winds/iowa/ — written by `fetch.py record winds-iowa`; origins in catalog.toml
 # path	size	sha256	origin	member
-SOURCE.md	2623	19d5d26aecae999f93528aed5ff1eb353d38ced2c9f09caebd427c240fe6ab34	source	
+SOURCE.md	5127	de11217ead5e1d312d32abfb1e09ff28d94e9afd57a50c936fc8620d3170239d	source	
 alto-1997/AltoSax.NoVib.ff.C4B4.aiff	5561894	3939aacad5284856a372c1acf9e56144d13fc43dc313d2fe79ca5c6cb431b214	alto-1997	AltoSax.NoVib.ff.C4B4.aiff
 alto-1997/AltoSax.NoVib.ff.C5Ab5.aiff	4349472	a59385385290a3c7caad43f9a29af4f08ef7a4d91b6df95150f47d8361dc088b	alto-1997	AltoSax.NoVib.ff.C5Ab5.aiff
 alto-1997/AltoSax.NoVib.ff.Db3B3.aiff	4930084	07bb7492a4137720a9bac1302467c4e227e6d64aa6e883a7e9f008f3fbdbc01c	alto-1997	AltoSax.NoVib.ff.Db3B3.aiff
@@ -84,10 +84,130 @@ alto-pitches/AltoSax.vib.ff.Gb3.stereo.aif	1120690	48d27294813021fa6957567f86d1c
 alto-pitches/AltoSax.vib.ff.Gb4.stereo.aif	921292	d82ec80088ae613ed65755d6479a647aa927b3292cd9fa6174638ea0ddf8b56d	alto-pitches	AltoSax.vib.ff.Gb4.stereo.aif
 alto-pitches/AltoSax.vib.ff.Gb5.stereo.aif	1069780	60373092a7f29ed65407fda7930397f86c4122e1a413027320fd2bf8656c2b0f	alto-pitches	AltoSax.vib.ff.Gb5.stereo.aif
 notes.tsv	43022	66eaf2ae0d125dc1c8a09484b49a732fe271c8c355dfd8a4307db9bd532045c3	source	
+pages/MISBassoon2012.html	22585	ef0f6f20f9da5587228c5c094cd43996b364f702294cff40f1d6f4ce0e9083f4	pages	
+pages/MISBbClarinet2012.html	24582	ffb003e23658f37d753ebf0f530658f9228e22de78e11bdc58aa2b13e4cd122f	pages	
 pages/MISBbSopranoSaxophone2012.html	29306	b045f86ce5b4b0e1bb430ca0f5f7d614964a46e35a76961bd41275ae59d8ea7e	pages	
+pages/MISBbTrumpet2012.html	30253	e0c818d7c9bf9312d3784f843506e44142f346caccc835c8d4da78f6eaba3a09	pages	
+pages/MISBbclarinet.html	17335	2c64bc9cd616fdca34d80f47fed985f029f6730eec9b32b65537ee2cf4e64859	pages	
+pages/MISBbtrumpet.html	19893	30187b692b51d74796ef37f45cf8dd3a6087ade5f21e35afc1015439ff45092f	pages	
 pages/MISEbAltoSaxophone2012.html	29523	2105d0510306f7c7b4e8da3a521c27823560b98a312d3c8f2e9bc6869ab85ff5	pages	
+pages/MISFlute2012.html	30990	0c9878ae68e8d3330f91b82853af8c98d5d2295656479d06e88635ebe3a53f0e	pages	
+pages/MISFrenchhorn.html	16615	ea1956773edfe729e782e12b1a7288fb83fb5cf6d7250051cdf31f79c3d4408d	pages	
+pages/MISHorn2012.html	22669	ed55bb23e22161de89840f862e730c87e9390c1200540cbf54da84e582f17deb	pages	
+pages/MISOboe2012.html	21096	2e68d2695164128a800cbb7725fe38a9329638af9982c7eacd133807bb7cb9c0	pages	
+pages/MISTenorTrombone2012.html	21807	f80e761b8f4253f9f76ca9c8ffc2a8afce13cad94ab55455f662799aa874fece	pages	
+pages/MISTuba2012.html	21417	2640484896a28503cd2eb29e412001408afdc5861d20ff7f6ae6c5cad1f3efd1	pages	
 pages/MISaltosaxophone.html	18978	e61d18741ed564bed951cb82d73d410e7350c348ae810e3c33f5b226996c01bf	pages	
+pages/MISbassoon.html	17450	ae7ecb7289a76d5591d96881b44cf276237c3f79f59d60576756b74dc885ff40	pages	
+pages/MISflute.html	19945	e41a9384603adaeed0c23c72c7ce151718db83190f481b85689851fafee60faa	pages	
+pages/MISoboe.html	16694	9626b7974d9a5739026e778e670db7b3ff984640a66e332e2767f972192ba18b	pages	
 pages/MISsopranosaxophone.html	20628	fe9dbbf3337c3ca0f6baddc39fdcb509d0129565a1ecdb72467f7c09a38f3917	pages	
+pages/MIStenortrombone.html	16942	16c5d629a618747b0dbb95d34b1c5ec364ec571ff2a787a30a8530f3b9c421a6	pages	
+pages/MIStuba.html	16130	a61f1272d00085384dee20cbd378fbdd28821b66e03654ed4d0dd6b473d382a9	pages	
+runs-Bbclarinet/BbClar.ff.C4B4.aiff	5327466	9ad4480d94f73d214847e4146d5decaee0b8e2dac1232f78310ea7aea3bf5d5e	runs-Bbclarinet	BbClar.ff.C4B4.aiff
+runs-Bbclarinet/BbClar.ff.C5B5.aiff	5382084	559ce196d2b59b4b0291ff189210ff2dad105fdb0b3feb4cf1d9a4e6258e8b77	runs-Bbclarinet	BbClar.ff.C5B5.aiff
+runs-Bbclarinet/BbClar.ff.C6B6.aiff	5357662	2df169165b849070eb7721ca56d1c4714745b1cbe722d9ff3611885ac15a3152	runs-Bbclarinet	BbClar.ff.C6B6.aiff
+runs-Bbclarinet/BbClar.ff.D3B3.aiff	4547236	1a1838ba4b0e2dd91671a116d4dab64eb148a77993cd7bfe6a9b6c5ec639f439	runs-Bbclarinet	BbClar.ff.D3B3.aiff
+runs-Bbclarinet/BbClar.mf.C4B4.aiff	5361928	8067fcdd3270b4f14f3b47f2580967d80bea936eefb72a4821bad575bfa10829	runs-Bbclarinet	BbClar.mf.C4B4.aiff
+runs-Bbclarinet/BbClar.mf.C5B5.aiff	5318512	62980b85c250db3dde3b6786b09efc1c4c3373e36130478c6e01471a6a1640a6	runs-Bbclarinet	BbClar.mf.C5B5.aiff
+runs-Bbclarinet/BbClar.mf.C6B6.aiff	5399438	f6a58f3d1ff17624a27cf8d9706cb8e8aa50abffe6caa6e9bb92b283529c257c	runs-Bbclarinet	BbClar.mf.C6B6.aiff
+runs-Bbclarinet/BbClar.mf.C7.aiff	501772	fe50ba6d773810813a1590ae45c057896bf55d4e467176e1ef78f33194f5149c	runs-Bbclarinet	BbClar.mf.C7.aiff
+runs-Bbclarinet/BbClar.mf.D3B3.aiff	4466206	0721e71dc09a96d1bec91f3fac96b6ff128695fa2b2e88f9672ffb7aa262280d	runs-Bbclarinet	BbClar.mf.D3B3.aiff
+runs-Bbclarinet/BbClar.pp.C4B4.aiff	5554628	7c217ed1363d6e639afe7f03dd790f22ba1e702b6d8b12025bbc4f4e5b7b90e6	runs-Bbclarinet	BbClar.pp.C4B4.aiff
+runs-Bbclarinet/BbClar.pp.C5B5.aiff	5280478	2023e770df3eb807a5c4ebf930d936f81db09671f67b37a76b1669c2510f1187	runs-Bbclarinet	BbClar.pp.C5B5.aiff
+runs-Bbclarinet/BbClar.pp.C6B6.aiff	5287372	e980c67c7db3ad0bb0682e981cd5a540f63cf8788188dcbbec66a95720387de8	runs-Bbclarinet	BbClar.pp.C6B6.aiff
+runs-Bbclarinet/BbClar.pp.D3B3.aiff	4528764	59a112e3559f8e1f24806a9df561bef8cda64ef0c0cd67b98c8de921a8d2987c	runs-Bbclarinet	BbClar.pp.D3B3.aiff
+runs-Bbtrumpet/Trumpet.novib.ff.C4B4.aiff	9737056	6e2a59bde62d8dfe64983d0386d5767bff3eedf0cecdfb2141407ed7a5e69103	runs-Bbtrumpet	Trumpet.novib.ff.C4B4.aiff
+runs-Bbtrumpet/Trumpet.novib.ff.C5B5.aiff	10039906	276d0808e6eb244131a299cff81193257ae3b7a17ef331fe9b2a77ee794f280b	runs-Bbtrumpet	Trumpet.novib.ff.C5B5.aiff
+runs-Bbtrumpet/Trumpet.novib.ff.C6Eb6.aiff	3253554	bfe1ce71db73f0ab3fcb85b521e4293fa025638c91bd2a216b748c9b8b5c8dc5	runs-Bbtrumpet	Trumpet.novib.ff.C6Eb6.aiff
+runs-Bbtrumpet/Trumpet.novib.ff.E3B3.aiff	6528982	e003675383c090af501c1acafe1e09ed3582b3a5e5c5cfc48a843bde3248ccb0	runs-Bbtrumpet	Trumpet.novib.ff.E3B3.aiff
+runs-Bbtrumpet/Trumpet.novib.mf.C4B4.aiff	9093342	16e6a4941548ab716e7499cb7264df9fc04fa2c41a84077eab457115df74d972	runs-Bbtrumpet	Trumpet.novib.mf.C4B4.aiff
+runs-Bbtrumpet/Trumpet.novib.mf.C5B5.aiff	8595726	ac3fc8f64f62e95a0386d805d6ca7c735521fe76ace7ffe33b30fa1a6d245b6a	runs-Bbtrumpet	Trumpet.novib.mf.C5B5.aiff
+runs-Bbtrumpet/Trumpet.novib.mf.C6D6.aiff	2426270	e5fb3584acae8463f30b130039659087dfa35562b08742014ac6526e8e92ec52	runs-Bbtrumpet	Trumpet.novib.mf.C6D6.aiff
+runs-Bbtrumpet/Trumpet.novib.mf.E3B3.aiff	5925256	ec61b13583d40d866437f8c20474e46771d5ab4d003de13c8ffc205bbfeee88c	runs-Bbtrumpet	Trumpet.novib.mf.E3B3.aiff
+runs-Bbtrumpet/Trumpet.novib.pp.C4B4.aiff	10021624	2047c04d92df0e8b27a3728307481d060e6a20ede6e0c7635571918238098a06	runs-Bbtrumpet	Trumpet.novib.pp.C4B4.aiff
+runs-Bbtrumpet/Trumpet.novib.pp.C5B5.aiff	10509716	142dfbeae26c4fcda7a79e3a553c8fd12c390d68f0021a553a257459f33d4f87	runs-Bbtrumpet	Trumpet.novib.pp.C5B5.aiff
+runs-Bbtrumpet/Trumpet.novib.pp.C6Eb6.aiff	3591994	108ec79f3d0714831c8592ec1ed04d50aa2de044fd21505fbe9daecc9aceefdb	runs-Bbtrumpet	Trumpet.novib.pp.C6Eb6.aiff
+runs-Bbtrumpet/Trumpet.novib.pp.E3B3.aiff	6784682	dcb86b5606ee8035e865d45fcd1e555f3a00214c20aa012f12c22ae14816236e	runs-Bbtrumpet	Trumpet.novib.pp.E3B3.aiff
+runs-Bbtrumpet/Trumpet.vib.mf.C4B4.aiff	9611702	aa2c507ae5aa4d42a90c21e641fd071ee556938b9738af2d54b09fe466974b24	runs-Bbtrumpet	Trumpet.vib.mf.C4B4.aiff
+runs-Bbtrumpet/Trumpet.vib.mf.C5B5.aiff	10721748	12d1b87f26b72693a9c978347b6b0b268f7dd072cd0445f66f83bef2aec33123	runs-Bbtrumpet	Trumpet.vib.mf.C5B5.aiff
+runs-Bbtrumpet/Trumpet.vib.mf.C6D6.aiff	2973618	6f5e0cc02ecf41751f1c725526acd08635a78b93bb56b0399fd19f93e1760a8d	runs-Bbtrumpet	Trumpet.vib.mf.C6D6.aiff
+runs-Bbtrumpet/Trumpet.vib.mf.E3B3.aiff	6520812	c5d65e736326e21484b69374acc43ffe6b8089a44024eb963174d1412e85264c	runs-Bbtrumpet	Trumpet.vib.mf.E3B3.aiff
+runs-bassoon/Bassoon.ff.Bb1B1.aiff	425484	f243b8dda1a702caa9a18182fd0e53e24c59f64482da47130037c470c5436a69	runs-bassoon	Bassoon.ff.Bb1B1.aiff
+runs-bassoon/Bassoon.ff.C2B2.aiff	2486924	5ac7561cdf49d74d910217ef253f597c542b68711777932cd2ab5d4547d87d32	runs-bassoon	Bassoon.ff.C2B2.aiff
+runs-bassoon/Bassoon.ff.C3Bb3.aiff	2040844	b7a7b1cffd76fcdeae017adb9099bd73b4b1348bbb47bc5740c7f8cfc455ccf7	runs-bassoon	Bassoon.ff.C3Bb3.aiff
+runs-bassoon/Bassoon.ff.C4B4.aiff	2259084	a2861b018c01bd515d14c13136aa1407b11c118c4a361ec29f1fbd5de9b80e5a	runs-bassoon	Bassoon.ff.C4B4.aiff
+runs-bassoon/Bassoon.ff.C5D5.aiff	633612	4d33bcbf043b9112b3e918bf4f251a29a67b3fed78567ff7bb8deb27c1da1175	runs-bassoon	Bassoon.ff.C5D5.aiff
+runs-bassoon/Bassoon.mf.Bb1B1.aiff	389644	933e1e3b3bc66c085753f48bf613c563a3c52fbd8e0fcec399c9f1dfe210b193	runs-bassoon	Bassoon.mf.Bb1B1.aiff
+runs-bassoon/Bassoon.mf.C2B2.aiff	2365452	69e67f93984b9d5d5b945f36733ea66cd85fc8de9b57325f6933d8e095c60f69	runs-bassoon	Bassoon.mf.C2B2.aiff
+runs-bassoon/Bassoon.mf.C3B3.aiff	2326156	f6fa8ea22d1367dc86486927b8fad46c421c8cd5bd420740d88cc079f3969205	runs-bassoon	Bassoon.mf.C3B3.aiff
+runs-bassoon/Bassoon.mf.C4B4.aiff	2587148	b5285b6f8a07986861f7ad82b65e96ee972a89df1bd4f547ab1716b31961eb20	runs-bassoon	Bassoon.mf.C4B4.aiff
+runs-bassoon/Bassoon.mf.C5D5.aiff	676492	ae6ef33984a50662d466144265c29c68caeaec981c9ecf205aeaada76e94be18	runs-bassoon	Bassoon.mf.C5D5.aiff
+runs-bassoon/Bassoon.pp.Bb1B1.aiff	348684	59c2e4284c2ca4a068dd43f6b3c0804c7e59ab47dcc32c071ed8a13ac595dc06	runs-bassoon	Bassoon.pp.Bb1B1.aiff
+runs-bassoon/Bassoon.pp.C2B2.aiff	2158508	a5238d6547a54e62705a57b993bc75d57508d41fe1191b8b034c6b12e4b0722b	runs-bassoon	Bassoon.pp.C2B2.aiff
+runs-bassoon/Bassoon.pp.C3B3.aiff	2304780	a6c4404661284e85a4977ba6217979914c918482c7214345f44ddddc7984a653	runs-bassoon	Bassoon.pp.C3B3.aiff
+runs-bassoon/Bassoon.pp.C4B4.aiff	2475366	78f100957f7b9c8d8204009c5c58f226296b0a0bc80c248a404b2c3fcdb7345e	runs-bassoon	Bassoon.pp.C4B4.aiff
+runs-bassoon/Bassoon.pp.C5D5.aiff	637580	b5a7e7e66d1c759760e6ff21a58b235b7f7eb16aca69007d9ac2b87cc829f3b2	runs-bassoon	Bassoon.pp.C5D5.aiff
+runs-flute/Flute.nonvib.ff.B3B4.aiff	3477886	6e756cdc885254d1949f43dc514302553d593dadfc39d21c5268393cbafc0c0d	runs-flute	Flute.nonvib.ff.B3B4.aiff
+runs-flute/Flute.nonvib.ff.C5B5.aiff	2974224	6f93ab76ea67466de6b1a4d4152e4178b62131e79f726bfb6948951cf62bb5a2	runs-flute	Flute.nonvib.ff.C5B5.aiff
+runs-flute/Flute.nonvib.ff.C6B6.aiff	2731100	ae2f97a73fab989542c14751cc9b7ce4021c1f8f593f758f09c5acf3975152e2	runs-flute	Flute.nonvib.ff.C6B6.aiff
+runs-flute/Flute.nonvib.ff.C7Db7.aiff	469260	7a84c0e1312e07bd80e4121bf29df91e527aa969694e6321392f9a4f4ad74179	runs-flute	Flute.nonvib.ff.C7Db7.aiff
+runs-flute/Flute.nonvib.mf.B3B4.aiff	3240716	8f6e07a5b3988960c333397cac94b13d9ee5fe782a5824aee7efabce96e5ece4	runs-flute	Flute.nonvib.mf.B3B4.aiff
+runs-flute/Flute.nonvib.mf.C5B5.aiff	2919180	43d8d6c620fe9c508c30b568b023e54fc226960adcb8455467e511a22866066c	runs-flute	Flute.nonvib.mf.C5B5.aiff
+runs-flute/Flute.nonvib.mf.C6B6.aiff	2993408	c1d7096eda92b9fd4fdc37b4c710b623a3c952e7d893b8d7ab48e93da4c2d60e	runs-flute	Flute.nonvib.mf.C6B6.aiff
+runs-flute/Flute.nonvib.mf.C7.aiff	261388	0f5a5eda635cba60b640c271c1207abd6ec0d61208f5758815d5c293046759e2	runs-flute	Flute.nonvib.mf.C7.aiff
+runs-flute/Flute.nonvib.pp.B3B4.aiff	2772626	663f133c3f260c47ebae6cc7e5c4e7bacec047664cf68f76ab2a4bcf109dc2a3	runs-flute	Flute.nonvib.pp.B3B4.aiff
+runs-flute/Flute.nonvib.pp.B4Bb5.aiff	2642492	c0090e167a4480a0782c1891691bcf9619b5af659cedd1199dc0947381213b17	runs-flute	Flute.nonvib.pp.B4Bb5.aiff
+runs-flute/Flute.nonvib.pp.C6Bb6.aiff	2387510	de135099e0a5d25f183955eaf9ea9031a0dc1e824a618e8467e17c9027feab7f	runs-flute	Flute.nonvib.pp.C6Bb6.aiff
+runs-flute/Flute.vib.mf.B3B4.aiff	3814900	31bb6b948f8b4cec925d101f1a5f4f231b117e6ee47ba6f4d8278cb4ca356800	runs-flute	Flute.vib.mf.B3B4.aiff
+runs-flute/Flute.vib.mf.C5B5.aiff	3332240	8eab8bebf49e1a23614097df78a08b6cc8990e8af32cd1c734349ddf6e2909e7	runs-flute	Flute.vib.mf.C5B5.aiff
+runs-flute/Flute.vib.mf.C6B6.aiff	3169590	4a673f80dba639593578789844c6b85a1d1edf52648ffe582b44c3b2c379feac	runs-flute	Flute.vib.mf.C6B6.aiff
+runs-flute/Flute.vib.mf.C7Db7.aiff	514316	d42406c8d17f4eb4800090e99ece64caa0b1c9918779d5a148d7fa32edd287f2	runs-flute	Flute.vib.mf.C7Db7.aiff
+runs-frenchhorn/Horn.ff.Bb1B1.aiff	487436	29ad23def846487985401cb8c8dba20c49b8368517f8f5440c263208a90c1cc6	runs-frenchhorn	Horn.ff.Bb1B1.aiff
+runs-frenchhorn/Horn.ff.C2B2.aiff	3010828	ba840b8c57a2abd8a3abb7220b5c576cf209857072991e7f31d4ac93f546bb16	runs-frenchhorn	Horn.ff.C2B2.aiff
+runs-frenchhorn/Horn.ff.C3B3.aiff	3042572	4ee4bb1b4a767bb9bb7ae0cc6f8f44466cb5b166bec569ad9900bf80207d28e9	runs-frenchhorn	Horn.ff.C3B3.aiff
+runs-frenchhorn/Horn.ff.C4B4.aiff	2639628	7a322b6251ff6fc533030e962d90461eda7e6d6ecb8021cb7841e7fa47fc52ef	runs-frenchhorn	Horn.ff.C4B4.aiff
+runs-frenchhorn/Horn.ff.C5F5.aiff	1244940	6018070fd3094fa41f370ccda77b865d0910a4745e75ed7f875ac45fef38f3f8	runs-frenchhorn	Horn.ff.C5F5.aiff
+runs-frenchhorn/Horn.mf.Bb1B1.aiff	532236	07564f5ea6e94bcf2276e0752cf9b9cd69e4779035604a60809825a61a0b0aaa	runs-frenchhorn	Horn.mf.Bb1B1.aiff
+runs-frenchhorn/Horn.mf.C2B2.aiff	3092492	335ab710851e5962d7dbd80f3d6f0ef88cc81cd72f3b40415300de15e1900c0f	runs-frenchhorn	Horn.mf.C2B2.aiff
+runs-frenchhorn/Horn.mf.C4B4.aiff	2906124	8fb0230cab13b8b189e6cea559e47104eb64426eec20b0dc258ce8c8d489d4a0	runs-frenchhorn	Horn.mf.C4B4.aiff
+runs-frenchhorn/Horn.mf.C5F5.aiff	1328908	b1ff8bda23e4e4afb61cd8820d65bc142e29e239407846c920291305405cee63	runs-frenchhorn	Horn.mf.C5F5.aiff
+runs-frenchhorn/Horn.pp.Bb1B1.aiff	474636	97938788715a4f0e1f470028ff30b50ec27aba3e687e4151ddf77ecf952ea920	runs-frenchhorn	Horn.pp.Bb1B1.aiff
+runs-frenchhorn/Horn.pp.C4B4.aiff	2903564	8ad2790b8852ca3b39d58853a9bf0e1218bfe2b0543b9d98e6663211fc3bc48b	runs-frenchhorn	Horn.pp.C4B4.aiff
+runs-frenchhorn/Horn.pp.C5F5.aiff	1268236	1d95a7babf52367c75e6125babcb64cb51576240209b18371f918f8bd3ed21c0	runs-frenchhorn	Horn.pp.C5F5.aiff
+runs-oboe/Oboe.ff.Bb3B3.aiff	375052	1cec33095dd208070ff3858971e9a6b04d67a86b7201f8528b8e3cd783d297b0	runs-oboe	Oboe.ff.Bb3B3.aiff
+runs-oboe/Oboe.ff.C4B4.aiff	1838476	2653dbab20b60a79e96d6aa43e27b50d1939e27edb664d1430cfc8466040abba	runs-oboe	Oboe.ff.C4B4.aiff
+runs-oboe/Oboe.ff.C5B5.aiff	4080720	4e458466d7a5743bfe5df76a05e12dee4ec6f4965f47314dcb67b91af9f72355	runs-oboe	Oboe.ff.C5B5.aiff
+runs-oboe/Oboe.ff.C6Ab6.aiff	2987398	c47d0c689d458cfa9ca9708758c2da33e0c93b0a3a4123dd0050423df2c6d980	runs-oboe	Oboe.ff.C6Ab6.aiff
+runs-oboe/Oboe.mf.Bb3B3.aiff	534028	77fb9d8a310d9d3ccdbbe1bd4be01228ffd3913eedf3f9ae3923bbb246c7ef3a	runs-oboe	Oboe.mf.Bb3B3.aiff
+runs-oboe/Oboe.mf.C4B4.aiff	3580896	dacfd06b2005acfa2414359282e123cdf0a5edf7a1884775bcfbeb71605122e5	runs-oboe	Oboe.mf.C4B4.aiff
+runs-oboe/Oboe.mf.C5B5.aiff	4028748	8520fa2444a4881e42aab857ee52ac52a2e00688812877f2f17ac15a8798fce9	runs-oboe	Oboe.mf.C5B5.aiff
+runs-oboe/Oboe.mf.C6Ab6.aiff	3016460	2e7d358d016f84633fa1183e7f3b952c92a690e2360475ae4e0a3c41ee883335	runs-oboe	Oboe.mf.C6Ab6.aiff
+runs-oboe/Oboe.pp.Bb3B3.aiff	425740	5a9568437383f5a4b4722a37d2518d7fa2482e2856fe5699b58dbb742c597d75	runs-oboe	Oboe.pp.Bb3B3.aiff
+runs-oboe/Oboe.pp.C4B4.aiff	3655750	d0a46849f8052ba4a487dce5bfc9e621bdaab104774b09b1db0c23adfe4c2289	runs-oboe	Oboe.pp.C4B4.aiff
+runs-oboe/Oboe.pp.C5B5.aiff	4077068	032a6caf220a814169537ff170514833a4c3f922afa52ad7ba81eccf482134d5	runs-oboe	Oboe.pp.C5B5.aiff
+runs-oboe/Oboe.pp.C6Ab6.aiff	3028518	165ef6aa05cd0f383a309152342e9285129e194b955f2bf6aed953b1c7775234	runs-oboe	Oboe.pp.C6Ab6.aiff
+runs-tenortrombone/TenorTrombone.ff.C3B3.aiff	4883212	183c3f143674efe236df512d8b4c4676254b9bb82f4328fc66f498e76b36c6b8	runs-tenortrombone	https://theremin.music.uiowa.edu/TenorTrombone.ff.C3B3.aiff
+runs-tenortrombone/TenorTrombone.ff.C4B4.aiff	5226584	5aa2f41bc21816bfcc0e8d38bfb0474ede87d6dbd4dd602ba554ee749aa86aea	runs-tenortrombone	https://theremin.music.uiowa.edu/TenorTrombone.ff.C4B4.aiff
+runs-tenortrombone/TenorTrombone.ff.C5.aiff	303372	102bf271e0c68a5536c89f69353caefb0f47ecc7b2c75346686399923ccef669	runs-tenortrombone	https://theremin.music.uiowa.edu/TenorTrombone.ff.C5.aiff
+runs-tenortrombone/TenorTrombone.ff.E2B2.aiff	2696716	f7f44de55f893a55775026d0981a60891cfd90c302b9d20a6a0b157135e7eb39	runs-tenortrombone	https://theremin.music.uiowa.edu/TenorTrombone.ff.E2B2.aiff
+runs-tenortrombone/TenorTrombone.mf.C3B3.aiff	4652044	d6953bb0ba45a3f6e5df33084acf1bfa86638e50250f357ab7b8643f9f6da790	runs-tenortrombone	TenorTrombone.mf.C3B3.aiff
+runs-tenortrombone/TenorTrombone.mf.C4B4.aiff	4717324	7403573fe02969a329e98e479c2ab500ab03aacc98d2a0ee4299cad22b59877d	runs-tenortrombone	TenorTrombone.mf.C4B4.aiff
+runs-tenortrombone/TenorTrombone.mf.C5.aiff	204044	f7996deeb3725373399fb3b79d0d63f4b275ce029cbb8743afbc128b37557f65	runs-tenortrombone	TenorTrombone.mf.C5.aiff
+runs-tenortrombone/TenorTrombone.mf.E2B2.aiff	2700300	f11ec1c16fae4ff44ac108d85902c1ed74046b085fc59e3c85dd61bebaba8ba9	runs-tenortrombone	https://theremin.music.uiowa.edu/sound%20files/MIS/Brass/tenortrombone/TenorTrombone.mf.%20E2B2.aiff
+runs-tenortrombone/TenorTrombone.pp.C3B3.aiff	5115404	848370002d2e69a63f15a94da9c7d790f691431a9bc73dfc09fd314e4821edd2	runs-tenortrombone	TenorTrombone.pp.C3B3.aiff
+runs-tenortrombone/TenorTrombone.pp.C4B4.aiff	4753620	6e7bde5b891e5f0ac038410fa64df703988a9923708e3e369246b7f37ccd5601	runs-tenortrombone	TenorTrombone.pp.C4B4.aiff
+runs-tenortrombone/TenorTrombone.pp.C5.aiff	192780	eb3a4d5bf7a8ee8a0ffc628e68e64d649c6254d314c522c68783f2bb81e80b34	runs-tenortrombone	TenorTrombone.pp.C5.aiff
+runs-tenortrombone/TenorTrombone.pp.E2B2.aiff	2996506	a43c6bdc17a47f27faad31189b76cf1b18b50cc3b62c47cd69909699bd61b339	runs-tenortrombone	https://theremin.music.uiowa.edu/sound%20files/MIS/Brass/tenortrombone/TenorTrombone.pp.%20E2B2.aiff
+runs-tuba/Tuba.ff.C1B1.aiff	3228130	7a6893564a5fffee83987dac36763117d9ec3d19039d0478c379a304d4b5492f	runs-tuba	Tuba.ff.C1B1.aiff
+runs-tuba/Tuba.ff.C2B2.aiff	2579390	75bbba31966c4f0bf140a3075c03a644dd81bf92ec6454a41628535fd10dec74	runs-tuba	Tuba.ff.C2B2.aiff
+runs-tuba/Tuba.ff.C3C4.aiff	2821956	61ff631b569cfffaedf06bc8bef203fe8c10cf2666f5a8db5de2d3891e25ea29	runs-tuba	Tuba.ff.C3C4.aiff
+runs-tuba/Tuba.mf.C1B1.aiff	2477486	44e81dfb65c6c47cceaef5695417c735b4297b5c56ef3b14abf363dabb713fb3	runs-tuba	Tuba.mf.C1B1.aiff
+runs-tuba/Tuba.mf.C2B2.aiff	2368652	8cc91c5c5b0b508ee1a0a422c3409db2ffd4f3cf227f5a58e65f2337b700e60a	runs-tuba	Tuba.mf.C2B2.aiff
+runs-tuba/Tuba.mf.C3C4.aiff	2642060	93cbb10f98c4b5f23a703476a8bc1cc08012abf38db086f8e3b0574ca583b107	runs-tuba	Tuba.mf.C3C4.aiff
+runs-tuba/Tuba.pp.C1B1.aiff	2930058	0d7c68d616418ab457d8b42b0f17c87849091669e5e82dd64293b8490d80b06c	runs-tuba	Tuba.pp.C1B1.aiff
+runs-tuba/Tuba.pp.C2B2.aiff	2699168	f41550456df07e4f94eb68ef1b96db14a297e7d1bc4e7aebe04a417b34e100d4	runs-tuba	Tuba.pp.C2B2.aiff
+runs-tuba/Tuba.pp.C3C4.aiff	2658274	59bb4e3927d25f93fe604e564e4389a36d4c89f4f188594c94250842b6b14dbe	runs-tuba	Tuba.pp.C3C4.aiff
 soprano-1997/SopSax.NoVib.ff.Ab3B3.aiff	1605224	b88b11ff6a0fa0ee78515f7ca3cdcfa3e3c25015784e07937225c2c06ff33f70	soprano-1997	SopSax.NoVib.ff.Ab3B3.aiff
 soprano-1997/SopSax.NoVib.ff.C4B4.aiff	4488660	e34c396e63ef48f0d03a8d7fef32045bea19eca004cddd0aa60ccf4f57ce36f7	soprano-1997	SopSax.NoVib.ff.C4B4.aiff
 soprano-1997/SopSax.NoVib.ff.C5B5.aiff	4309798	6f208b1620b86c97582c031a423da539a01f7be899b003891846de3e020d616f	soprano-1997	SopSax.NoVib.ff.C5B5.aiff

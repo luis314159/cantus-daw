@@ -3,6 +3,7 @@ TinySOL, the Iowa MIS chromatic runs cut into notes, and Good-sounds' "good-soun
 the clarinet, flute, oboe, bassoon, trumpet, horn, trombone and tuba (`w2common.INSTRUMENTS`).
 
     python -I refs_w2.py catalogue [--only clarinet,flute]    # writes both beside this file
+    python -I refs_w2.py retrim       # the Iowa notes re-cut at their tone (`tone_trim`), nothing re-measured
 
 **Every note's pitch is measured** (subharmonic summation, `soundlab.octave.shs_f0`, refined on
 the partials' peaks), and the nearest MIDI note kept with the cents off and the name the set
@@ -14,7 +15,8 @@ with silence between the notes, anechoic) are cut where the level falls to the c
 150 ms bridged, at least 0.35 s long and 0.45 of the run's median (the breaths and key noises
 between the notes are much shorter); its cut starts where it first rose 6 dB over the floor
 (at most 0.3 s before) and ends where it fell back (at most 1.5 s after, never into the next
-note), so the release is kept. When the cut finds as many notes as the file's name spans,
+note), so the release is kept; then `tone_trim` moves both ends to the tone itself (the level cut
+is kept as `seg_level`). When the cut finds as many notes as the file's name spans,
 note i is named the i-th semitone and measured within +-8 semitones of it. Fewer notes than the
 name spans means legato (joined) notes: each stretch longer than the run's mean note is split at
 its deepest level dips (3 dB or more, 0.8 s apart). Still a mismatch: each note is measured
@@ -147,6 +149,37 @@ def cut_run(x, expect=None):
     return out
 
 
+def tone_trim(x, f0):
+    """(start, end) in s within x, the note cut at its **tone**, not its level. The energy at
+    partials 1-4 (2048-point frames, 5 ms hops) is sure tone within 20 dB of its peak; from the
+    first and last sure frame the cut walks out while that energy stays 6 dB over the floor of
+    the stretch outside (its 20th percentile), and keeps 10 ms before and 60 ms after. A level
+    cut (`cut_run`) starts Iowa's notes at the breath and key noise before the tone, up to 1.3 s
+    of it in some runs; the deep readings took that noise for the attack and the air."""
+    n, hop = 2048, int(0.005 * SR)
+    if len(x) < n + hop:
+        return 0.0, len(x) / SR
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    sel = np.zeros(len(fr), bool)
+    for h in range(1, 5):
+        sel |= np.abs(fr - h * f0) < max(1.5 * fr[1], 0.03 * h * f0)
+    w = np.hanning(n)
+    H = np.array([np.sum(np.abs(np.fft.rfft(x[i:i + n] * w))[sel] ** 2) for i in range(0, len(x) - n, hop)])
+    H = 10 * np.log10(H + 1e-20)
+    H = np.convolve(np.pad(H, 1, mode="edge"), np.ones(3) / 3, mode="valid")
+    sure = np.flatnonzero(H > H.max() - 20)
+    a, b = int(sure[0]), int(sure[-1])
+    pre, post = H[:a], H[b + 1:]
+    fa = np.percentile(pre, 20) if len(pre) >= 5 else H.min()
+    fb = np.percentile(post, 20) if len(post) >= 5 else H.min()
+    while a > 0 and H[a - 1] > fa + 6:
+        a -= 1
+    while b < len(H) - 1 and H[b + 1] > fb + 6:
+        b += 1
+    c = lambda i: (i * hop + n / 2) / SR       # noqa: E731  a frame's centre
+    return max(0.0, c(a) - 0.01), min(len(x) / SR, c(b) + 0.06)
+
+
 def run_span(name):
     """'BbClar.pp.D3B3.aiff' -> (first MIDI, last MIDI); 'TenorTrombone.mf.C5.aiff' -> (72, 72)."""
     stem = name.rsplit(".", 1)[0].replace(" ", "")
@@ -215,9 +248,11 @@ def picks_iowa(inst, spec, log):
             if got is None:
                 log(f"  left out (no pitch): {p.name} [{t0}, {t1}]")
                 continue
+            a, b = tone_trim(y, got[2])
             rel = f"winds/iowa/{spec['iowa']}/{p.name}"
-            out.append(entry(inst, f"iowa-{inst}", rel, [t0, t1], art, dyn, got, named, True,
+            out.append(entry(inst, f"iowa-{inst}", rel, [round(t0 + a, 3), round(t0 + b, 3)], art, dyn, got, named, True,
                              IOWA_LICENCE, IOWA_CREDIT, f"Iowa MIS {inst} (pre-2012 runs, anechoic)"))
+            out[-1]["seg_level"] = [t0, t1]
     return out
 
 
@@ -295,7 +330,35 @@ def write_tsv(cat):
     (HERE / "notes-w2.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def retrim(log=print):
+    """Re-cut the catalogue's Iowa notes at their tone (`tone_trim`) without measuring anything
+    again: the level cut is kept as `seg_level`, `seg` becomes the tone's span. A whole
+    `catalogue` build gives the same cuts."""
+    cat = C.catalogue()
+    moved = []
+    for e in cat:
+        if not e["inst"].startswith("iowa-"):
+            continue
+        t0, t1 = e.get("seg_level") or e["seg"]
+        y = C.read_file(C.REFS / e["path"])[int(t0 * SR):int(t1 * SR)]
+        a, b = tone_trim(y, e["f0_hz"])
+        e["seg_level"], e["seg"] = [t0, t1], [round(t0 + a, 3), round(t0 + b, 3)]
+        moved.append((e["instrument"], a, t1 - t0 - b))
+    C.CATALOGUE.write_text(json.dumps(cat, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_tsv(cat)
+    for inst in C.ORDER:
+        v = np.array([(a, z) for i, a, z in moved if i == inst])
+        if len(v):
+            log(f"{inst}: {len(v)} Iowa notes; start moved median {np.median(v[:, 0]):.3f} s, 90th pct "
+                f"{np.percentile(v[:, 0], 90):.3f}, max {v[:, 0].max():.3f}; end moved median {np.median(v[:, 1]):.3f} s, "
+                f"max {v[:, 1].max():.3f}")
+    return cat
+
+
 def main(argv):
+    if argv and argv[0] == "retrim":
+        retrim()
+        return 0
     if argv and argv[0] == "catalogue":
         only = tuple(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
         cat = build(only)

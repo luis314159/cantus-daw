@@ -1336,13 +1336,13 @@ dynamics = "p/mf/f labelled on part of them"
 [[set]]
 id = "winds-iowa"
 dir = "winds/iowa"
-title = "University of Iowa MIS: alto and soprano saxophone, anechoic (1997, Michael Giles; pp/mf/ff, vibrato and not; and the single-note ff files of the Post-2012 pages)"
-urls = ["https://theremin.music.uiowa.edu/MISaltosaxophone.html", "https://theremin.music.uiowa.edu/MISsopranosaxophone.html", "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISEbAltoSaxophone2012.html", "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISBbSopranoSaxophone2012.html"]
-version = "as served 2026-12-09"
+title = "University of Iowa MIS, anechoic: alto and soprano saxophone (1997, Michael Giles; pp/mf/ff, vibrato and not; and the single-note ff files of the Post-2012 pages); W2 (2026-12-19): the pre-2012 runs of the B-flat clarinet, flute, oboe, bassoon, horn, B-flat trumpet, tenor trombone and tuba"
+urls = ["https://theremin.music.uiowa.edu/MISaltosaxophone.html", "https://theremin.music.uiowa.edu/MISsopranosaxophone.html", "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISEbAltoSaxophone2012.html", "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISBbSopranoSaxophone2012.html", "https://theremin.music.uiowa.edu/MISBbclarinet.html", "https://theremin.music.uiowa.edu/MISflute.html", "https://theremin.music.uiowa.edu/MISoboe.html", "https://theremin.music.uiowa.edu/MISbassoon.html", "https://theremin.music.uiowa.edu/MISFrenchhorn.html", "https://theremin.music.uiowa.edu/MISBbtrumpet.html", "https://theremin.music.uiowa.edu/MIStenortrombone.html", "https://theremin.music.uiowa.edu/MIStuba.html"]
+version = "as served 2026-12-09 (saxophones); 2026-12-19 (W2's runs)"
 licence = "custom (Iowa MIS: 'without restrictions')"
 terms = "'Since 1997, these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions' (MIS.html). Accepted to ship with credit by ADR 0042's amendment of 2026-12-09. Credit: University of Iowa Electronic Music Studios, Lawrence Fritts; Michael Giles, saxophones"
 use = "ship-credit"
-tools = ["tools/soundlab (the wind subject: the horn fitted on anechoic notes, M6)", "listening"]
+tools = ["tools/soundlab (the wind subject: the horn fitted on anechoic notes, M6)", "tools/soundlab/subjects/winds-w2 (refs_w2.py cuts the runs into notes; the signatures, the listener's calibration, the clarinet's and flute's ratio tests)", "listening"]
 [set.origins.source]
 kind = "repo"
 match = ["SOURCE.md", "notes.tsv"]
@@ -1366,6 +1366,49 @@ kind = "url"
 base = "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Woodwinds/Bb%20Soprano%20Saxophone/"
 match = ["soprano-pitches/*"]
 strip = "soprano-pitches/"
+# W2's runs: saved under the served names with the spaces removed; the files whose served name
+# had a space, or that the page links from the site's root (the trombone's ff), carry their
+# whole URL as the member in files/winds-iowa.tsv.
+[set.origins.runs-Bbclarinet]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Woodwinds/Bbclarinet/"
+match = ["runs-Bbclarinet/*"]
+strip = "runs-Bbclarinet/"
+[set.origins.runs-flute]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Woodwinds/flute/"
+match = ["runs-flute/*"]
+strip = "runs-flute/"
+[set.origins.runs-oboe]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Woodwinds/oboe/"
+match = ["runs-oboe/*"]
+strip = "runs-oboe/"
+[set.origins.runs-bassoon]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Woodwinds/bassoon/"
+match = ["runs-bassoon/*"]
+strip = "runs-bassoon/"
+[set.origins.runs-frenchhorn]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Brass/frenchhorn/"
+match = ["runs-frenchhorn/*"]
+strip = "runs-frenchhorn/"
+[set.origins.runs-Bbtrumpet]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Brass/Bbtrumpet/"
+match = ["runs-Bbtrumpet/*"]
+strip = "runs-Bbtrumpet/"
+[set.origins.runs-tenortrombone]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Brass/tenortrombone/"
+match = ["runs-tenortrombone/*"]
+strip = "runs-tenortrombone/"
+[set.origins.runs-tuba]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Brass/tuba/"
+match = ["runs-tuba/*"]
+strip = "runs-tuba/"
 [set.origins.pages]
 kind = "meta"
 match = ["pages/*"]
@@ -1410,6 +1453,86 @@ mics = "UNKNOWN; files stereo 24-bit 44.1 kHz"
 articulations = "single notes, vibrato and non-vibrato, A-flat3 to E6"
 dynamics = "ff"
 
+[[set.instruments]]
+name = "Iowa MIS B-flat clarinet (Christine Bellomy, 1998-08-03; pre-2012 runs)"
+kind = "clarinet"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Christine Bellomy"
+horn = "Buffet R13; Glenn Bowen B4 mouthpiece; Mo(o)rre 2 3/4 reed"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span D3 to C7)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS flute (Sonja Feig, 2000-04; pre-2012 runs)"
+kind = "flute"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Sonja Feig"
+horn = "NA on the page"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span B3 to D-flat7; non-vibrato at pp, mf, ff and vibrato at mf taken)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS oboe (Kira Wharton, 1997-07-23; pre-2012 runs)"
+kind = "oboe"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Kira Wharton"
+horn = "Howarth S5"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span B-flat3 to A-flat6)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS bassoon (Max Wharton, 1997-07-23; pre-2012 runs)"
+kind = "bassoon"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Max Wharton"
+horn = "Fox 601; Heckel CC2 bocal"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span B-flat1 to D5)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS horn (Jessica Wiskus, 1997-07-27; pre-2012 runs)"
+kind = "horn"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Jessica Wiskus"
+horn = "NA on the page"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span B-flat1 to F5)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS B-flat trumpet (Aren Van Houzen, 2003-05-16; pre-2012 runs)"
+kind = "trumpet"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Aren Van Houzen"
+horn = "Bach 180S37 Stradivarius"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span E3 to E-flat6; non-vibrato at pp, mf, ff and vibrato at mf taken)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS tenor trombone (NA on the page, 1997-07-27; pre-2012 runs)"
+kind = "trombone"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts)"
+horn = "NA on the page"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span E2 to C5)"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS tuba (David Spies, 2003-11; pre-2012 runs)"
+kind = "tuba"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); David Spies"
+horn = "Miraphone 1865U CC"
+room = "anechoic chamber, 5 feet"
+mics = "Earthworks microphone; recorded at 96 kHz, served downsampled; 16-bit 44.1 kHz mono as served"
+articulations = "sustained chromatic runs, one file per register and dynamic (the files' names span C1 to C4)"
+dynamics = "pp, mf, ff"
 [[set]]
 id = "winds-vcsl"
 dir = "winds/vcsl"
