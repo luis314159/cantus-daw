@@ -57,6 +57,8 @@ pub struct Halitus {
     /// reference's own search is made without them); never set by the engine.
     pub sag_off: bool,
     pub leak_off: bool,
+    /// Another tongue push for the next notes (the tools' trials); never set by the engine.
+    pub push_override: Option<f64>,
 }
 
 impl Halitus {
@@ -90,6 +92,7 @@ impl Halitus {
             guard_shape: None,
             sag_off: false,
             leak_off: false,
+            push_override: None,
         }
     }
 
@@ -214,6 +217,9 @@ impl Halitus {
         v.leak_off = self.leak_off;
         v.player.sag = !self.sag_off;
         v.start(t, &start, key, id, self.order);
+        if let Some(p) = self.push_override {
+            v.player.set_push(p);
+        }
         v.guard.off = self.guard_off;
         if let Some(sh) = self.guard_shape {
             v.guard.shape = sh;

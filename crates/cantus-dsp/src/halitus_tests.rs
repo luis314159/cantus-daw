@@ -250,7 +250,7 @@ fn the_release_follows_the_anechoic_takes_breath() {
 }
 
 #[test]
-fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off() {
+fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not() {
     use super::player::{Articulation, Player, SAG_PIVOT};
     let tb = tables();
     let art = Articulation::of(Instrument::Alto, 61, 2.0);
@@ -278,6 +278,12 @@ fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off() {
         let held = s.min(release_at as f64 / super::player::FS_CTRL);
         let want = crate::math::powf(10.0, data::DRIFT_SLOPE * (held - SAG_PIVOT) / 20.0);
         worst = worst.max((a.b / b.b - want).abs());
+        // round 6: the level sags, the colour's breath does not
+        assert_eq!(
+            a.rl.to_bits(),
+            b.rl.to_bits(),
+            "the sag moved the colour at tick {c}"
+        );
     }
     assert!(worst < 1e-9, "the sag is {worst:e} from its law");
 }

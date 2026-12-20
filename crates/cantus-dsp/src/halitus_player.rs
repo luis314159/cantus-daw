@@ -365,6 +365,11 @@ impl Player {
         }
     }
 
+    /// Another tongue push for this note (the tools' trials; the engine never calls it).
+    pub fn set_push(&mut self, push: f64) {
+        self.push = push;
+    }
+
     /// The note-off, now.
     pub fn release(&mut self) {
         if self.off.is_none() {
@@ -430,15 +435,23 @@ impl Player {
             self.cs = (self.cs.1, self.cslow.next());
         }
         let db = std::f64::consts::LOG2_10 / 20.0;
-        let mut drift = math::exp2(data::DRIFT_DB * db * dv);
-        // v24: the held note sags about its pivot, held from the note-off
-        if self.sag {
+        let drift = math::exp2(data::DRIFT_DB * db * dv);
+        // v24: the held note sags about its pivot, held from the note-off. Round 6: on the
+        // level's breath only, not the colour's. Carried by the colour's law too it darkened
+        // the held note -0.56 dB/s (the level over 1.5 kHz less the level under it; the
+        // ladder's median), where 99 TinySOL alto takes darken -0.16 and 46 VCSL tenor takes
+        // -0.11, and it doubled the level's fall (-0.45 dB/s against the takes' -0.18/-0.22):
+        // the long clips started 2-5 dB over their middle (02's attack peak +5.3 dB re steady,
+        // its takes +0.5..+2.9).
+        let sag = if self.sag {
             let held = match self.off.or(self.cut) {
                 Some(off) => s.min(off as f64 / SR_LOOP),
                 None => s,
             };
-            drift *= math::exp2(data::DRIFT_SLOPE * db * (held - SAG_PIVOT));
-        }
+            math::exp2(data::DRIFT_SLOPE * db * (held - SAG_PIVOT))
+        } else {
+            1.0
+        };
         // v24: the colour's own wander, dB an octave
         let cw = self.art.colour_fast * self.colour.next() + self.art.colour_slow * cs;
         let mut cents = data::FLUCT_CENTS * lp2(&mut self.lp_c, self.pitch.next())
@@ -482,7 +495,7 @@ impl Player {
             b8 *= f8;
             done = end;
         }
-        let b = b30 * (1.0 + w30) * drift;
+        let b = b30 * (1.0 + w30) * drift * sag;
         Tick {
             cents,
             r: b - 1.0,

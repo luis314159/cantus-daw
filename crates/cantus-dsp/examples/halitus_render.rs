@@ -9,6 +9,7 @@
 //!   three together; the held level and the pivot default to none and 0)
 //!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1 gdrop gdip ghold gmax
 //!   sag=0|1 leak=0|1   (v24's sag and v23's leak; off for the tuner's breath search)
+//!   push=<x>           (the tongue's push, a trial's)
 //! ```
 //!
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
@@ -57,6 +58,7 @@ fn render(line: &str) -> Result<String, String> {
     let mut guard = true;
     let mut shape = cantus_dsp::halitus::GuardShape::default();
     let mut rate = 48_000.0f32;
+    let mut push = None;
     for kv in &w[5..] {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
         let f = || v.parse::<f64>().map_err(|_| k.to_string());
@@ -78,6 +80,7 @@ fn render(line: &str) -> Result<String, String> {
             "gdip" => shape.dip = f()?,
             "ghold" => shape.hold_s = f()?,
             "gmax" => shape.max_acts = f()? as u32,
+            "push" => push = Some(f()?),
             "rate_hz" => rate = f()? as f32,
             _ => return Err(format!("unknown {k}")),
         }
@@ -89,6 +92,7 @@ fn render(line: &str) -> Result<String, String> {
     c.guard_off = !guard;
     c.sag_off = !sag;
     c.leak_off = !leak;
+    c.push_override = push;
     if shape != cantus_dsp::halitus::GuardShape::default() {
         c.guard_shape = Some(shape);
     }
