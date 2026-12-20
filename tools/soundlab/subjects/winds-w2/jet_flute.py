@@ -218,8 +218,21 @@ VERSIONS = {
     # jet (it rides the tone) and the breath itself, band noise at -30 dB re the note whose
     # envelope is the breath's, not the tone's, so it leads the tone in the attack (the chiff)
     "v2": dict(turb=0.08, air_db=-30.0, air_band=(700.0, 7000.0)),
+    # v3: v2's breath where the takes have it. The listener read v2's floor 3-13 dB over every
+    # take at 4-8 kHz in 13 of 21 cells (and in range under 4 kHz), and the ratio table its jitter
+    # 2.08 -> 3.56 and the partials' frequencies out of step (0.73 -> 3.54) since the turbulence
+    # rode the jet's deflection: the breath's band now stops at 4.5 kHz, and the turbulence on
+    # the deflection is halved (0.08 -> 0.04)
+    "v3": dict(turb=0.04, air_band=(700.0, 4500.0)),
+    # v4: v3's signed medians: the floor still +5.1 dB (noise to harmonics; +6.0 at 2-8 kHz) and
+    # the listener's AIR firing in 32 cells, so the breath 5 dB down (-30 -> -35 dB); the slow
+    # pitch and level wander 38-40 dB of power under the takes' (the jet had none), so the
+    # breath wanders 1 % (pink, under 3 Hz: the saxophone player's rate), which moves the jet's
+    # speed and so its level and, through the delay, its pitch; the fundamental's rise 49 ms slow,
+    # so the breath ramps in 20 ms (was 40)
+    "v4": dict(air_db=-35.0, wander=0.01, t_attack=0.02),
 }
-LATEST = "v2"
+LATEST = "v4"
 
 
 def params(version):
