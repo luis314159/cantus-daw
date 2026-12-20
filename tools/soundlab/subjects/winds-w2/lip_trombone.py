@@ -337,7 +337,7 @@ def attack(midi, **over):
 
 # ---- round 4 (`docs/winds/w2.md` §12.3): from the sketch to a first model
 
-def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None):
+def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -370,6 +370,9 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             b0, b2, a1, a2 = S.biquads(w * detune[i], Q, C, sr)
             V = float(b0.sum()) + d
             sb2 = float(b2.sum())
+        if lip_detune is not None and i % 32 == 0:     # the lip's tension wanders
+            c1 = [1.0 / ((wl * lip_detune[i]) ** 2 * T * T) for wl, ql, kl, sg in lips]
+            c2 = [1.0 / (ql * 2 * wl * lip_detune[i] * T) for wl, ql, kl, sg in lips]
         g = gamma[i]
         h = x0
         for j in range(m):
@@ -409,7 +412,7 @@ def steepen(pf, sr, length, beta=1.2):
     return np.interp(t, arr, pf)
 
 
-TB_BASE = dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 1.15}, zeta=0.25, x0=0.02,
+TB_BASE = dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 1.15}, zeta=0.25, x0=0.02, wander_on="bore", lip_gain=1.0,
                lips=((0.82, 3.0, 10.0, 1.0),), t_tongue=0.015, t_release=0.08, overshoot=0.0, tongue_ms=0.0,
                p_ref=0.0, beta=1.2, noise=0.0, noise_band=(150.0, 3000.0), fluct_gamma=0.0, fluct_cents=0.0,
                flutter_cents=0.0, jitter_cents=0.0, fluct_hi=20.0, fluct_lp=3.0, air_db=0.0,
@@ -431,8 +434,31 @@ TB_VERSIONS = {
     # ff (takes 10-20), the centroid 0.5-1.5 octave; at 3 kPa it moved half as much, at 12 kPa
     # G3 ff read a centroid of 1.55 kHz (takes 0.87-0.97)
     "v3": dict(p_ref=6000.0),
+    # v4, the player (stand-ins for the player's randomness, sized on Iowa's and TinySOL's
+    # medians at B-flat 2, G3 and F4 mf, two probes): v2 had none (noise to harmonics -72 dB
+    # against -32/-35, the pitch's 8-20 Hz flutter 0.004 cent rms against 0.94/0.38, the level's
+    # 3-8 Hz 0.001 dB against 0.12; ratios 9-22 held out) and its release fell at 343 dB/s
+    # (takes 64): the turbulence riding the lip's flow 0.03 (150-1000 Hz; the takes' floor is
+    # 80 % locked to the period), the breath's wander 2.5 % under 8 Hz, the slide's and lip's
+    # pitch wander 3 cents under 8 Hz, a flutter of 2 cents at 8-25 Hz and 0.3 at 40-1500 Hz
+    # (the bore's modes detuned: the lip follows about a third), the breath let go over 0.45 s
+    "v4": dict(noise=0.03, noise_band=(150.0, 1000.0), fluct_gamma=0.025, fluct_lp=8.0, fluct_cents=3.0,
+               flutter_cents=2.0, jitter_cents=0.3, t_release=0.45),
+    # v5, the player's pitch wander moves the lip's tension, not the bore: v4's waveform-shape
+    # churn read 5.5 held out (the partials' relative phases wandering: the detuned bore's
+    # resonances slide under fixed harmonics) and the partials' frequencies moved apart (2.2).
+    # Probed at G3 mf: the churn 0.26 -> 0.045 rad (takes 0.02-0.10) with the lip's frequency
+    # moved 3 x the wander's cents (the bore pulls the note back: the lip moves it about a
+    # third); the wander's sizes re-set for that path (flutter 2.0 -> 1.4, slow 3 -> 4.5 cents)
+    "v5": dict(wander_on="lip", lip_gain=3.0, flutter_cents=1.4, fluct_cents=4.5),
+    # v6, the turbulence for the listener: v4 failed AIR in 28 cells, the floor between the
+    # partials at 2-8 kHz 4-21 dB over every take (Iowa's G3 mf: -40.7 / -56.0 dB at 2-4 / 4-8
+    # kHz, v4 -33.7 / -43.7): the flow's turbulence rides the brassy upper partials, so it
+    # sits under all of them. 0.03 at 150-1000 Hz -> 0.012 at 100-600 Hz (probed at G3 and F2
+    # mf: G3 -44 / -57 dB, F2 still 14-24 dB over at 2-8 kHz)
+    "v6": dict(noise=0.012, noise_band=(100.0, 600.0)),
 }
-TB_LATEST = "v3"
+TB_LATEST = "v6"
 
 
 def tb_params(version):
@@ -485,10 +511,14 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     from scipy import signal
     v = voice(midi)
     sr2 = SR * OS
-    n = int((S.PRE + dur + 0.35) * sr2)
+    n = int((S.PRE + dur + p["t_release"] + 0.3) * sr2)
     gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
     lips = [(2 * np.pi * v.f * r, q, k, s) for r, q, k, s in p["lips"]]
-    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, p["x0"], noise, tongue, detune)
+    lip_det = None
+    if p.get("wander_on") == "lip" and detune is not None:   # v5: the player's pitch wander
+        # moves the lip's tension, not the bore (the slide holds still within a note)
+        lip_det, detune = detune ** p.get("lip_gain", 1.0), None
+    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, p["x0"], noise, tongue, detune, lip_det)
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]

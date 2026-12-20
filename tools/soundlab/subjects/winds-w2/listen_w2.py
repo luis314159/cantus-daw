@@ -345,7 +345,96 @@ def add_instrument(out, inst, model, steps, step_desc, title=None):
     save_data(out, data)
 
 
+INST_ES["trombone"] = "Trombón"
+# round 4's folders (`docs/winds/w2.md` §12.4): (folder, instrument, midi, dyn, set, the new
+# model, the previous one or None, what to listen for). Iowa's anechoic takes.
+R4_PAIRS = [
+    ("16-oboe-Do4-mf", "oboe", 60, "mf", "iowa-oboe", "oboe:{oboe}", "oboe:v6",
+     "Do4, la nota más grave que medimos: el oboe anterior (v6) no la tocaba (saltaba a la octava). "
+     "El nuevo sí, y su color «nasal» ya no es una ecualización: sale del volumen de la caña contra el tudel."),
+    ("17-oboe-Re5-mf", "oboe", 74, "mf", "iowa-oboe", "oboe:{oboe}", "oboe:v6",
+     "La misma nota que la carpeta 11: compara el formante dibujado (anterior, v6) con el que sale de la física (nuevo)."),
+    ("18-oboe-Fa6-pp", "oboe", 89, "pp", "iowa-oboe", "oboe:{oboe}", "oboe:v6",
+     "Fa6, lo más agudo que medimos: el anterior no lo tocaba."),
+    ("19-fagot-Sib2-mf", "bassoon", 46, "mf", "iowa-bassoon", "bassoon:{bassoon}", "bassoon:v5",
+     "La misma nota que la carpeta 13: el soplo ahora nace en la caña (va pegado a la vibración), "
+     "la lengua suelta la caña de golpe y el músico se mueve como el fagotista de Iowa."),
+    ("20-fagot-Sol3-ff", "bassoon", 55, "ff", "iowa-bassoon", "bassoon:{bassoon}", "bassoon:v5",
+     "Segunda octava y fuerte."),
+    ("21-trombon-Sib2-mf", "trombone", 46, "mf", "iowa-trombone", "trombone:{trombone}", "trombone:v1",
+     "El trombón (nuevo): labios con dos modos, la vara que afina, y el «metal» de la onda que se empina en el tubo. "
+     "El anterior es el boceto de la ronda 3 (un solo modo de labio): en esta nota no suena bien."),
+    ("22-trombon-Sol3-ff", "trombone", 55, "ff", "iowa-trombone", "trombone:{trombone}", "trombone:v1",
+     "Fuerte: aquí debe oírse el brillo metálico, que en el modelo sale de la onda de presión que se empina "
+     "a lo largo de la vara (no de un filtro)."),
+    ("23-trombon-Fa4-pp", "trombone", 65, "pp", "iowa-trombone", "trombone:{trombone}", "trombone:v1",
+     "Suave y agudo: el mismo instrumento sin el brillo del fuerte."),
+]
+
+
+def add_r4(out, latest, key="winds-escucha-w2-v6-r4", subtitle=None, note_es_=None):
+    """Round 4's folders (`R4_PAIRS`): per folder the real take cut at its tone, `modelo` (the
+    instrument's newest version) and `modelo-anterior` (the version the page or the round had
+    before); the blind test against either. Every clip already on the page is left alone; one
+    new column ("Modelo anterior", key P), the storage key moved to `key`."""
+    out = Path(out)
+    made = json.loads((out / "pairs.json").read_text(encoding="utf-8"))
+    data = read_data(out)
+    for folder, inst, midi, dyn, st_set, new_m, prev_m, focus in R4_PAIRS:
+        new_m = new_m.format(**latest)
+        e = find_ref(inst, midi, dyn, st_set)
+        if not e:
+            print("  no reference for", folder)
+            continue
+        x = C.read(e)
+        t_on, t_end = tone_window(x, C.midi_hz(midi) * 2 ** (e["cents"] / 1200))
+        x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
+        held = max(1.0, t_end - t_on - 0.15)
+        d = out / folder
+        d.mkdir(exist_ok=True)
+        clips = {"real": x, "modelo": deep_w2.renderer(new_m)(midi, dyn, held)[0]}
+        if prev_m:
+            clips["modelo-anterior"] = deep_w2.renderer(prev_m)(midi, dyn, held)[0]
+        info = {"folder": folder, "inst": inst, "reference": e["path"], "seg": e.get("seg"), "credit": e["credit"],
+                "licence": e["licence"], "note": midi, "dyn": e["dyn"], "held_s": round(held, 2), "focus": focus,
+                "set": st_set, "model": new_m, "previous": prev_m, "clips": {}}
+        for name, y in clips.items():
+            if name != "real":
+                ok, f0, _ = octave.sounds_throughout(np.asarray(y, float), SR, C.midi_hz(midi), held)
+                info.setdefault("octave", {})[name] = {"sounds": ok, "shs_f0": round(f0, 2)}
+                if not ok:
+                    print(f"  WARNING {folder} {name}: shs {f0:.1f} Hz")
+            z, L, note = match(y)
+            audio.write(d / f"{name}.wav", z[:, None], SR)
+            info["clips"][name] = {"file": f"{name}.wav", "lufs": L, "note": note, "s": round(len(z) / SR, 2)}
+        made = [m for m in made if m["folder"] != folder] + [info]
+        ref, room = SET_ES[st_set.split("-")[0]]
+        bad = [k for k, v in info.get("octave", {}).items() if not v["sounds"]]
+        warn = "" if not bad else ("Ojo: " + " y ".join("el modelo nuevo" if k == "modelo" else "el modelo anterior" for k in bad)
+                                    + " no suena bien su nota aquí (lo dice la medición).")
+        vers = f"nuevo {new_m.split(':')[1]}" + (f", anterior {prev_m.split(':')[1]}" if prev_m else "")
+        data["folders"] = [f for f in data["folders"] if f["id"] != folder] + [dict(
+            id=folder, title=f"{INST_ES[inst]} · {note_es(midi)} · {DYN_ES[info['dyn']]} ({vers})", ref=ref, room=room,
+            focus=focus, extra=None, steps=False, warn=warn, dur=max(c["s"] for c in info["clips"].values()),
+            held=info["held_s"], clips={k: {"file": c["file"]} for k, c in info["clips"].items()})]
+        print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()}, flush=True)
+    if "modelo-anterior" not in [c["key"] for c in data["columns"]]:
+        data["columns"].append({"key": "modelo-anterior", "label": "Modelo anterior", "kbd": "V"})
+        data["blind"].append("modelo-anterior")
+    data["folders"].sort(key=lambda f: f["id"])
+    if subtitle:
+        data["subtitle"] = subtitle
+    data["storage_key"] = key
+    (out / "pairs.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+    save_data(out, data)
+
+
 def main(argv):
+    if argv and "--r4" in argv:       # python -I listen_w2.py <dir> --r4 oboe=v10,bassoon=v9,trombone=v4
+        latest = dict(a.split("=") for a in argv[argv.index("--r4") + 1].split(","))
+        desc = json.loads((HERE / "steps_es.json").read_text(encoding="utf-8"))
+        add_r4(argv[0], latest, subtitle=desc.get("subtitle_r4"))
+        return 0
     if argv and "--reed" in argv:
         inst = argv[argv.index("--reed") + 1]
         steps = tuple(argv[argv.index("--steps") + 1].split(",")) if "--steps" in argv else ()

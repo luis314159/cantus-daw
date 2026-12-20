@@ -326,6 +326,11 @@ VERSIONS_INST = {
         # listener's AIR on the old reed); the turbulence riding the flow 0.001 -> 0.002 (+6 dB;
         # probed at D5 mf and G5 pp: 0.003 put the noise at Iowa's)
         "v10": dict(noise=0.002),
+        # v11 (on v9: v10 is rejected, held out 1.19 -> 1.32 and the listener's AIR failures
+        # 9 -> 26; its turbulence goes back to v9's 0.001): the pitch's 8-20 Hz flutter, v9's
+        # largest held-out ratio (4.2): 0.20 cent rms against 0.27 (TinySOL), 0.30 (Iowa), 0.44
+        # (Good-sounds) -> flutter_cents 0.25 -> 0.45 (a stand-in: the player's fast wander)
+        "v11": dict(noise=0.001, flutter_cents=0.45),
     },
     "bassoon": {
         # v3, the breath and the colour from v2's signed medians (every set; two sets only):
@@ -364,6 +369,23 @@ VERSIONS_INST = {
         # centroid rose 0.26 octave from pp to ff against Iowa's 0.12 (ratio 2.2 held out); the
         # per-class calibration (v4) already carries TinySOL's colour per dynamic.
         "v9": dict(tilt={"pp": -3.3, "p": -3.3, "mf": -3.3, "f": -3.3, "ff": -3.3}),
+        # v10 (on v8: v9 is rejected, held out 1.38 -> 1.56: without the spread the slope's
+        # change pp to ff fell to a third of Iowa's, ratio 0.93 -> 2.72; its tilt goes back to
+        # v3's): the lip's wander on the reed made slow (under 3 Hz), as the oboe's v9. v8's
+        # larger wander put the level's 8-20 Hz flutter at ratio 2.8 (0.72 at v7) and the
+        # listener's GRAIN in four cells, and the floor's locked share fell (its sidebands).
+        "v10": dict(tilt={"pp": -4.4, "p": -3.9, "mf": -3.3, "f": -2.7, "ff": -2.2}, fluct_lp_on=("gamma", "zeta", "cents")),
+        # v11, the formant from the reed and the bocal, the stand-in curve (v4) taken out (the
+        # oboe's v7 on the bassoon): the reed's channel at 2.5 mm (was a 4 mm cylinder of
+        # 2.5 cm3) and its equivalent volume 0.5 cm3 at the tip. Read at mf on F2, B-flat 2, G3
+        # and C4 without any tilt: the centroid 425 / 482 / 391 / 539 Hz (the plain bore's 256 /
+        # 385 / 341 / 675; takes 500-550 at B-flat 2 and G3), chosen among channels of 2.2,
+        # 2.5, 3, 3.5 mm and volumes of 0.3-1.0 cm3 (2.2 mm with 1 cm3 did not sound).
+        "v11": dict(geo={"reed_r": 0.0025, "reed_v": 0.5e-6}, reed_eq=None),
+        # v12, the mean of v3's tilt taken out (-3.3 dB an octave at mf, the spread kept): it
+        # darkened the bore's too-bright fundamental region that the curve and v11's reed now
+        # handle; the centroids above were read without it
+        "v12": dict(tilt={"pp": -1.1, "p": -0.6, "mf": 0.0, "f": 0.6, "ff": 1.1}),
     },
 }
 
