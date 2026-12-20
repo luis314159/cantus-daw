@@ -129,7 +129,8 @@ def gamma_of(inst, midi, dyn):
 def held_terms(y, f, lv):
     """The held note's level (dB re full scale, with the level `lv` applied) over 0.3 s to the
     note-off, and its power-weighted octave over the fundamental: `tilt_bands`' triangular
-    weights in log2(f / f0), squared (a band's power), as `synth`'s pivot."""
+    weights in log2(f / f0), each band's cross-power with the whole from v29 (squared, a
+    band's own power, before), as `synth`'s pivot."""
     a, b = int((m.PRE + 0.3) * m.SR), int((m.PRE + HELD) * m.SR)
     seg = y[a:b] * 10 ** (lv / 20)
     held_db = 10 * np.log10(np.mean(seg ** 2) + 1e-30)
@@ -142,7 +143,9 @@ def held_terms(y, f, lv):
         wgt = np.clip(1.0 - np.abs(x - L), 0.0, 1.0)
         if L == top:
             wgt = np.where(x >= L, 1.0, wgt)
-        pw = float(np.sum(P * wgt ** 2))
+        # v29: each band's cross-power with the whole (the bands overlap), so a tilt about the
+        # pivot holds the power to first order; v24-v28's squared bands put it 0.1-0.4 octave off
+        pw = float(np.sum(P * (wgt if m.params(m.LATEST)["piv_cross"] else wgt ** 2)))
         num += L * pw
         den += pw
     return float(held_db), float(num / max(den, 1e-30))

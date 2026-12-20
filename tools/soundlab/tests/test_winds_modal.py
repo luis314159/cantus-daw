@@ -244,6 +244,47 @@ class RoundFiveParts(unittest.TestCase):
         self.assertGreater(len(b), len(a))
 
 
+class RoundSeven(unittest.TestCase):
+    def test_the_round_seven_switches_at_their_nulls_touch_no_sample(self):
+        # v28's and v29's switches at the values every earlier version has (the sag on the
+        # colour too, the whole law, the squared pivot) render v27 to the bit
+        orig = M.params
+        M.params = lambda v: {**orig("v29"), "sag_colour": True, "colour_hold": 1.0, "piv_cross": False} \
+            if v == "_back" else orig(v)
+        try:
+            a, _ = M.render(61, "mf", 0.6, version="v27", tune=False)
+            b, _ = M.render(61, "mf", 0.6, version="_back", tune=False)
+            self.assertTrue(np.array_equal(a, b))
+        finally:
+            M.params = orig
+
+    def test_the_colour_follows_a_share_of_the_held_course(self):
+        # v29: a drift on the held breath moves the brightness (the level over 1.5 kHz less the
+        # level under it) by `colour_hold` of what it moves with the whole law; the drift does
+        # not touch the loop, so the renders differ only in the radiation
+        def bright(y):
+            seg = y[int((M.PRE + 0.4) * SR):int((M.PRE + 1.4) * SR)]
+            sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
+            f = np.fft.rfftfreq(len(seg), 1 / SR)
+            return 10 * np.log10(np.sum(sp[(f > 1500) & (f < 8000)]) / np.sum(sp[(f > 100) & (f < 1500)]))
+        orig = M.params
+
+        def ver(k, d):
+            return {**orig(M.LATEST), "colour_hold": k, "drift_db": d, "fluct_gamma": 0.0}
+        M.params = lambda v: ver(float(v[2:5]), float(v[6:])) if v.startswith("_k") else orig(v)
+        try:
+            out = {}
+            for k in ("1.0", "0.4"):
+                for d in ("0.0", "4.0"):
+                    y, _ = M.render(61, "mf", 1.5, version=f"_k{k}d{d}", tune=False, seed=3)
+                    out[(k, d)] = bright(y)
+            whole = out[("1.0", "4.0")] - out[("1.0", "0.0")]
+            share = out[("0.4", "4.0")] - out[("0.4", "0.0")]
+            self.assertGreater(abs(whole), 0.3, whole)
+            self.assertTrue(0.25 < share / whole < 0.55, (share, whole))
+        finally:
+            M.params = orig
+
 class Ladder(unittest.TestCase):
     # the notes the latest version cannot play at all, at any breath, named so that nothing
     # leaves the ladder unseen. v8: the computed bore's second register on the tenor's B-flat 4
