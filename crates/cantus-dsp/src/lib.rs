@@ -83,6 +83,7 @@ pub mod outmix; // r40:p3 (ADR 0123): a named output's mix on its lane — tymp-
 pub mod par;
 pub mod phasis;
 pub mod pitch;
+pub mod pitch_watch;
 pub mod porta;
 pub mod psola;
 pub mod pulsus;

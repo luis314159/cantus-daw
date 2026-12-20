@@ -2534,6 +2534,25 @@ plug-in."*
    menu on every control, only the rows in view drawn (500 parameters: 48 cells a frame);
    instruments too, in and out of process.
 
+3. **Round-51 faces: features beyond the face (proposed 2026-12-20)** — *approved
+   2026-12-20 by the owner («Dale a todas de una. Vamos»), built in round 51 on
+   `r51/faces` after the five faces; design first (`docs/round51/faces/features.jpg`).*
+   - **Delta listening** on Tonsor and Impetus: a button that plays only what the unit
+     takes off or adds (FabFilter's and StandardCLIP's), wet minus dry aligned with the
+     unit's latency. An engine path: a parameter whose default touches no sample (null
+     tested), automatable and undoable.
+   - **Fluctus trigger modes**: tempo sync (today's, the default), retrigger on each MIDI
+     note, and retrigger on audio transients from a side-chain (with a sensitivity). Draw
+     tools: pencil, line and random (seeded, so undoable and deterministic).
+   - **Vibrans and Tremor**: dotted and triplet values in Sync.
+
+   ✓ **Done (2026-12-20, `r51/faces`)**: Δ on Tonsor and Impetus (ADR 0195, schema 107 on
+   the branch), Fluctus's Sync / Notes / Audio with a sensitivity and its pencil, line and
+   random (ADR 0196, schema 108 on the branch; both renumbered at integration). Dotted and
+   triplet Sync were already there in both units (the seventeen note values of
+   `modfx::DIV_NAMES`, 1/4. and 1/4T among them); the new faces show them
+   (`docs/round51/faces/built/vibrans.jpg`, `tremor-note-values.png`).
+
 ## 6i. A character that dances on screen, driven by automation (requested 2026-10-29) — **done in round 35** (ADRs 0087–0091), except Rive and 3D (below)
 
 *The owner: an animation laid over the interface, animated with automation clips,

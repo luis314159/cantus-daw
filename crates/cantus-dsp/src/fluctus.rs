@@ -16,6 +16,14 @@
 //!
 //! The level depends on the song position alone, never on the audio, so silence in gives
 //! silence out; `skip` runs the level's glide exactly as processing silence would.
+//!
+//! **Trigger** (round 51, ADR 0196): *Sync* (the default) is all of the above. *Notes* and
+//! *Audio* start the cycle again — at its offset — on the sample a note begins (handed in
+//! with [`Fluctus::note_on`], sample-exact) or the sample a transient rises in the key (the
+//! side-chain, or the input when none is routed): a fast and a slow follower, a hit when
+//! the fast one is over the threshold and half again over the slow one, then 60 ms deaf.
+//! Between triggers the cycle runs on at the song's tempo and repeats. A retriggered
+//! cycle is never at rest: it runs free of the song.
 
 use crate::modfx_clock::{peak_db, peak_of, tel, Clock, Transport};
 use crate::modfx_lfo::{Lfo, LfoSettings, Rate};
@@ -45,6 +53,92 @@ pub fn linear(_shape: u8, _tension: f32, u: f32) -> f32 {
     u
 }
 
+/// What starts the cycle (ADR 0196).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub enum Trigger {
+    /// The song's position: the cycle is a function of it.
+    #[default]
+    Sync,
+    /// A note's start, from the slot's MIDI source.
+    Notes,
+    /// A transient in the key (the side-chain, or the input when none is routed).
+    Audio,
+}
+
+impl Trigger {
+    /// The parameter's value (0, 1, 2) as a mode.
+    pub fn from_index(v: f32) -> Trigger {
+        match v.round() as i32 {
+            1 => Trigger::Notes,
+            2 => Trigger::Audio,
+            _ => Trigger::Sync,
+        }
+    }
+}
+
+/// Notes a block may start the cycle on; more in one block keep the first ones.
+const PENDING: usize = 32;
+/// Below this level (−50 dBFS) the detector hears nothing.
+const ONSET_FLOOR: f32 = 0.003_16;
+/// A hit is the fast follower this much over the slow one.
+const ONSET_RISE: f32 = 1.5;
+
+/// The transient detector of *Audio*: two followers and a deaf time. Plain fields: nothing
+/// allocated, nothing locked.
+#[derive(Copy, Clone, Debug)]
+struct Onset {
+    fast: f32,
+    slow: f32,
+    deaf: u32,
+    fast_up: f32,
+    fast_down: f32,
+    slow_k: f32,
+    deaf_n: u32,
+}
+
+impl Onset {
+    fn new(sr: f32) -> Onset {
+        let k = |ms: f32| 1.0 - crate::math::exp(-1.0 / (ms * 0.001 * sr));
+        Onset {
+            fast: 0.0,
+            slow: 0.0,
+            deaf: 0,
+            fast_up: k(0.5),
+            fast_down: k(10.0),
+            slow_k: k(60.0),
+            deaf_n: (0.06 * sr) as u32,
+        }
+    }
+
+    fn clear(&mut self) {
+        self.fast = 0.0;
+        self.slow = 0.0;
+        self.deaf = 0;
+    }
+
+    /// One sample's level in; whether a transient starts on it.
+    #[inline]
+    fn hit(&mut self, a: f32, threshold: f32) -> bool {
+        let a = if a.is_finite() { a } else { 0.0 };
+        let k = if a > self.fast {
+            self.fast_up
+        } else {
+            self.fast_down
+        };
+        self.fast += (a - self.fast) * k;
+        self.slow += (a - self.slow) * self.slow_k;
+        if self.deaf > 0 {
+            self.deaf -= 1;
+            return false;
+        }
+        if self.fast > threshold.max(ONSET_FLOOR) && self.fast > self.slow * ONSET_RISE {
+            self.deaf = self.deaf_n;
+            return true;
+        }
+        false
+    }
+}
+
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct FluctusSettings {
     /// 0 … 1.
@@ -56,6 +150,10 @@ pub struct FluctusSettings {
     pub smooth_ms: f32,
     pub out_db: f32,
     pub points: [Option<CurvePoint>; POINTS],
+    /// What starts the cycle (ADR 0196).
+    pub trigger: Trigger,
+    /// *Audio*: the level a transient must reach, dBFS.
+    pub threshold_db: f32,
 }
 
 impl Default for FluctusSettings {
@@ -80,6 +178,8 @@ impl Default for FluctusSettings {
             smooth_ms: 2.0,
             out_db: 0.0,
             points,
+            trigger: Trigger::Sync,
+            threshold_db: -24.0,
         }
     }
 }
@@ -167,6 +267,14 @@ pub struct Fluctus {
     out: Glide,
     tel: [f32; 16],
     blocks: u32,
+    // ---- retrigger (ADR 0196) ----
+    /// The cycle's phase in *Notes* and *Audio*, 0 … 1.
+    free: f64,
+    /// Notes' starts in the next block, in time order.
+    pending: [u32; PENDING],
+    npending: usize,
+    onset: Onset,
+    threshold: f32,
 }
 
 impl Fluctus {
@@ -196,6 +304,11 @@ impl Fluctus {
             out: Glide::new(1.0, 10.0, sample_rate, SNAP),
             tel: [0.0; 16],
             blocks: 0,
+            free: 0.0,
+            pending: [0; PENDING],
+            npending: 0,
+            onset: Onset::new(sample_rate),
+            threshold: 0.063,
         };
         f.set(&set);
         f.reset();
@@ -230,7 +343,31 @@ impl Fluctus {
             ..LfoSettings::default()
         };
         self.lfo.set(&lfo, &self.clock);
+        self.threshold = crate::math::db_to_gain(s.threshold_db.clamp(-60.0, 0.0));
+        if s.trigger != self.set.trigger {
+            // A mode starts where its cycle starts.
+            self.free = f64::from(s.offset.clamp(0.0, 1.0));
+            self.npending = 0;
+            self.onset.clear();
+        }
         self.set = *s;
+    }
+
+    /// *Notes*: a note starts `offset` samples into the next `process` (ADR 0196). Called in
+    /// time order before it; never allocates. Ignored in the other modes.
+    pub fn note_on(&mut self, offset: usize) {
+        if self.set.trigger == Trigger::Notes && self.npending < PENDING {
+            self.pending[self.npending] = offset as u32;
+            self.npending += 1;
+        }
+    }
+
+    /// The cycle's step per sample at the song's tempo, in a retriggered mode.
+    #[inline]
+    fn free_step(&self) -> f64 {
+        let tempo = self.clock.tempo();
+        let tempo = if tempo > 0.0 { tempo } else { 120.0 };
+        tempo / (60.0 * f64::from(self.sr) * self.set.beats.max(1e-3))
     }
 
     pub fn set_transport(&mut self, t: &Transport) {
@@ -255,6 +392,9 @@ impl Fluctus {
         self.lfo.reset();
         self.depth.jump(self.depth.target);
         self.out.jump(self.out.target);
+        self.free = f64::from(self.set.offset.clamp(0.0, 1.0));
+        self.npending = 0;
+        self.onset.clear();
         self.level = 1.0 - self.depth.value * (1.0 - self.curve.at(self.phase(0)));
         self.tel = [0.0; 16];
         self.blocks = 0;
@@ -271,13 +411,20 @@ impl Fluctus {
     }
 
     pub fn rest_blocker(&self) -> Option<&'static str> {
+        if self.set.trigger != Trigger::Sync {
+            return Some("a retriggered cycle runs free of the song");
+        }
         (!self.depth.still() || !self.out.still()).then_some("a glide is moving")
     }
 
     /// The curve's phase `i` samples into the next call.
     #[inline]
     fn phase(&self, i: usize) -> f32 {
-        self.lfo.phase(&self.clock, i).0 as f32
+        if self.set.trigger == Trigger::Sync {
+            self.lfo.phase(&self.clock, i).0 as f32
+        } else {
+            self.free as f32
+        }
     }
 
     /// The gain for sample `i` of the next call; advances the level's glide.
@@ -310,14 +457,59 @@ impl Fluctus {
     }
 
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32]) {
+        self.process_keyed(l, r, None);
+    }
+
+    /// [`Fluctus::process`] with the side-chain *Audio* listens to (ADR 0196).
+    pub fn process_keyed(&mut self, l: &mut [f32], r: &mut [f32], key: Option<(&[f32], &[f32])>) {
         let n = l.len().min(r.len());
         let in_peak = peak_of(&l[..n], &r[..n]);
-        for i in 0..n {
-            let g = self.step(i);
-            if g != 1.0 {
-                l[i] *= g;
-                r[i] *= g;
+        let trigger = self.set.trigger;
+        if trigger == Trigger::Sync {
+            for i in 0..n {
+                let g = self.step(i);
+                if g != 1.0 {
+                    l[i] *= g;
+                    r[i] *= g;
+                }
             }
+        } else {
+            let key = key.filter(|(kl, kr)| kl.len() >= n && kr.len() >= n);
+            let start = f64::from(self.set.offset.clamp(0.0, 1.0));
+            let inc = self.free_step();
+            let mut next = 0;
+            for i in 0..n {
+                let hit = match trigger {
+                    Trigger::Notes => {
+                        let mut on = false;
+                        while next < self.npending && self.pending[next] as usize <= i {
+                            on = true;
+                            next += 1;
+                        }
+                        on
+                    }
+                    _ => {
+                        let a = match key {
+                            Some((kl, kr)) => kl[i].abs().max(kr[i].abs()),
+                            None => l[i].abs().max(r[i].abs()),
+                        };
+                        self.onset.hit(a, self.threshold)
+                    }
+                };
+                if hit {
+                    self.free = start;
+                }
+                let g = self.step(i);
+                if g != 1.0 {
+                    l[i] *= g;
+                    r[i] *= g;
+                }
+                self.free += inc;
+                if self.free >= 1.0 {
+                    self.free -= 1.0;
+                }
+            }
+            self.npending = 0;
         }
         let ph = self.phase(n.saturating_sub(1));
         self.clock.advance(n);

@@ -19,6 +19,7 @@ pub fn settings(spec: &EffectSpec) -> ImpetusSettings {
         band: Band::from_index(spec.get("band")),
         xover_hz: spec.get("xover"),
         out_db: spec.get("out"),
+        delta: spec.get("delta") >= 0.5,
     }
 }
 
@@ -114,6 +115,7 @@ mod tests {
                 band: Band::Lows,
                 xover_hz: 900.0,
                 out_db: -3.0,
+                delta: false,
             }
         );
     }

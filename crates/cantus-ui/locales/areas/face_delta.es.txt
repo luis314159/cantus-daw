@@ -1,0 +1,10 @@
+# Δ: escuchar la diferencia en Tonsor e Impetus (ronda 51, ADR 0195)
+fx.tonsor.delta = Escuchar diferencia
+fx.impetus.delta = Escuchar diferencia
+face.delta.led = Δ Diferencia
+face.delta.a = Escuchar
+face.delta.b = diferencia
+face.tonsor.delta_badge = Oyes lo que se quita
+face.impetus.delta_badge = Oyes solo el cambio
+tonsor.delta_tip = Escucha solo lo que el recortador quita. Si ahí se oye la música, está recortando demasiado.
+impetus.delta_tip = Escucha solo lo que Impetus añade a los golpes y quita a las colas, nada más.

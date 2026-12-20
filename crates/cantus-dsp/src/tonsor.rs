@@ -70,6 +70,9 @@ pub struct TonsorSettings {
     /// Take the drive back out after the curve.
     pub match_gain: bool,
     pub out_db: f32,
+    /// r51 (ADR 0195): play what the curve takes off instead of the sound — the output
+    /// minus the driven input, aligned to it, at the output's gain. Off: the unit as it was.
+    pub delta: bool,
 }
 
 impl Default for TonsorSettings {
@@ -83,6 +86,7 @@ impl Default for TonsorSettings {
             true_peak: false,
             match_gain: false,
             out_db: 0.0,
+            delta: false,
         }
     }
 }
@@ -248,6 +252,9 @@ struct Guard {
     pos: usize,
     audio: [[f32; GUARD_LATENCY]; 2],
     apos: usize,
+    /// r51 (ADR 0195): the dry carried as long as the audio, for Δ.
+    dry: [[f32; GUARD_LATENCY]; 2],
+    dpos: usize,
 }
 
 impl Default for Guard {
@@ -262,11 +269,27 @@ impl Default for Guard {
             pos: 0,
             audio: [[0.0; GUARD_LATENCY]; 2],
             apos: 0,
+            dry: [[0.0; GUARD_LATENCY]; 2],
+            dpos: 0,
         }
     }
 }
 
 impl Guard {
+    /// The dry frame `GUARD_LATENCY` back: what the guard's output lines up with (Δ).
+    #[inline]
+    fn carry(&mut self, l: f32, r: f32) -> [f32; 2] {
+        let out = [self.dry[0][self.dpos], self.dry[1][self.dpos]];
+        self.dry[0][self.dpos] = l;
+        self.dry[1][self.dpos] = r;
+        self.dpos = if self.dpos + 1 == GUARD_LATENCY {
+            0
+        } else {
+            self.dpos + 1
+        };
+        out
+    }
+
     /// One frame in; the frame `GUARD_LATENCY` back out, under the ceiling `c`. Returns
     /// the gain applied too.
     #[inline]
@@ -477,6 +500,7 @@ impl Tonsor {
         let f = self.factor;
         let tp = self.set.true_peak;
         let curve = self.set.curve;
+        let delta = self.set.delta;
         let (mut in_pk, mut in_tp, mut out_pk, mut out_tp) = (0f32, 0f32, 0f32, 0f32);
         let (mut red, mut guard_red) = (1f32, 1f32);
         let mut pts = [[0f32; MAX_FACTOR]; 2];
@@ -510,13 +534,18 @@ impl Tonsor {
             // The curve.
             let mut y = [0f32; 2];
             let mut clipped = false;
+            // r51 (ADR 0195): what the curve took off, and the dry it lines up with.
+            let mut taken = [0f32; 2];
+            let mut dry_at = [0f32; 2];
             for ch in 0..2 {
                 if f == 1 {
                     let s = shape(x[ch], k, c, curve);
                     if s != x[ch] {
                         clipped = true;
                         red = red.max(x[ch].abs() / s.abs().max(1e-30));
+                        taken[ch] = s - x[ch];
                     }
+                    dry_at[ch] = x[ch];
                     y[ch] = s;
                 } else {
                     let cs = &mut self.chans[ch];
@@ -537,6 +566,8 @@ impl Tonsor {
                     cs.dry[cs.pos] = x[ch];
                     cs.pos = if cs.pos + 1 == DRY { 0 } else { cs.pos + 1 };
                     y[ch] = if d.to_bits() == 0 { dry } else { dry + d };
+                    taken[ch] = d;
+                    dry_at[ch] = dry;
                 }
             }
             if clipped {
@@ -546,16 +577,29 @@ impl Tonsor {
                 let (gl, gr, gg) = self.guard.run(y[0], y[1], c);
                 y = [gl, gr];
                 guard_red = guard_red.max(1.0 / gg);
+                // The dry carried as long; Δ is what the curve and the guard took, together.
+                let back = self.guard.carry(dry_at[0], dry_at[1]);
+                if delta {
+                    taken = [y[0] - back[0], y[1] - back[1]];
+                }
             }
             if post != 1.0 {
                 y[0] *= post;
                 y[1] *= post;
+                taken[0] *= post;
+                taken[1] *= post;
             }
             out_pk = out_pk.max(y[0].abs().max(y[1].abs()));
             let t_out = self.out_tp[0].push(y[0]).max(self.out_tp[1].push(y[1]));
             out_tp = out_tp.max(t_out);
-            l[i] = y[0];
-            r[i] = y[1];
+            // The meters keep reading the sound; Δ only changes what is played.
+            if delta {
+                l[i] = taken[0];
+                r[i] = taken[1];
+            } else {
+                l[i] = y[0];
+                r[i] = y[1];
+            }
         }
         self.samples = ((self.samples as usize + n) % WRAP as usize) as u32;
         self.blocks = (self.blocks + 1) % WRAP;

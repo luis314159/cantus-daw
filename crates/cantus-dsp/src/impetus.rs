@@ -57,6 +57,9 @@ pub struct ImpetusSettings {
     pub band: Band,
     pub xover_hz: f32,
     pub out_db: f32,
+    /// r51 (ADR 0195): play only the change — `(g − 1)` of what the gain acts on, at the
+    /// output's gain. Off: the unit as it was.
+    pub delta: bool,
 }
 
 impl Default for ImpetusSettings {
@@ -69,6 +72,7 @@ impl Default for ImpetusSettings {
             band: Band::Full,
             xover_hz: 200.0,
             out_db: 0.0,
+            delta: false,
         }
     }
 }
@@ -223,6 +227,7 @@ impl Impetus {
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32], key: Option<(&[f32], &[f32])>) {
         let n = l.len().min(r.len());
         let band = self.set.band;
+        let delta = self.set.delta;
         let key = key.filter(|(kl, kr)| kl.len() >= n && kr.len() >= n);
         self.keyed = key.is_some();
         let (mut in_pk, mut out_pk, mut boost, mut cut, mut ad_pk, mut sd_pk) =
@@ -275,6 +280,8 @@ impl Impetus {
             }
             let gdb = gain_db(a, su, ad, sd);
             let (mut ox, mut oy) = (x, y);
+            // r51 (ADR 0195): the change alone, exact zeros where nothing changes.
+            let (mut cx, mut cy) = (0f32, 0f32);
             if gdb != 0.0 {
                 let g = math::db_to_gain(gdb);
                 if band == Band::Full {
@@ -284,13 +291,23 @@ impl Impetus {
                     ox += (g - 1.0) * hx;
                     oy += (g - 1.0) * hy;
                 }
+                if delta {
+                    (cx, cy) = ((g - 1.0) * hx, (g - 1.0) * hy);
+                }
             }
             if out != 1.0 {
                 ox *= out;
                 oy *= out;
+                cx *= out;
+                cy *= out;
             }
-            l[i] = ox;
-            r[i] = oy;
+            if delta {
+                l[i] = cx;
+                r[i] = cy;
+            } else {
+                l[i] = ox;
+                r[i] = oy;
+            }
             // The meter.
             let pk = x.abs().max(y.abs());
             in_pk = in_pk.max(pk);

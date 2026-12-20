@@ -18,6 +18,7 @@
 use crate::modfx_clock::{peak_db, peak_of, synced_inc, tel, Clock, Transport};
 use crate::modfx_lfo::{Lfo, LfoSettings, Rate, Shape};
 use crate::modfx_line::{Glide, ModLine};
+use crate::pitch_watch::PitchWatch;
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct VibransSettings {
@@ -91,6 +92,10 @@ pub struct Vibrans {
     quiet_n: u32,
     tel: [f32; 16],
     blocks: u32,
+    /// The note heard at the input, for the editor only (round 51): never touches the sound.
+    watch: Box<PitchWatch>,
+    /// Off only in the test that proves the watch never touches the sound.
+    watching: bool,
 }
 
 impl Vibrans {
@@ -123,7 +128,15 @@ impl Vibrans {
             quiet_n: (QUIET_S * sample_rate) as u32,
             tel: [0.0; 16],
             blocks: 0,
+            watch: Box::new(PitchWatch::new(sample_rate)),
+            watching: true,
         }
+    }
+
+    /// Turns the note watch off or on (the test that proves it never touches the sound).
+    #[cfg(test)]
+    pub(crate) fn watch_notes(&mut self, on: bool) {
+        self.watching = on;
     }
 
     pub fn settings(&self) -> &VibransSettings {
@@ -195,6 +208,7 @@ impl Vibrans {
         self.since = u32::MAX;
         self.tel = [0.0; 16];
         self.blocks = 0;
+        self.watch.reset();
     }
 
     /// The centre delay and the sweep now, samples.
@@ -227,6 +241,9 @@ impl Vibrans {
     }
 
     pub fn skip(&mut self, frames: usize) {
+        // At rest no note is heard.
+        self.watch.reset();
+        self.tel[T_PITCH] = 0.0;
         self.clock.skip(frames);
         for l in &mut self.lines {
             l.skip(frames);
@@ -258,6 +275,9 @@ impl Vibrans {
             let (x, y) = (l[i], r[i]);
             self.lines[0].push(x);
             self.lines[1].push(y);
+            if self.watching {
+                self.watch.push(0.5 * (x + y));
+            }
             // An onset after a silence starts the rise again.
             if x.abs().max(y.abs()) > QUIET_LEVEL {
                 if self.quiet >= self.quiet_n {
@@ -323,6 +343,7 @@ impl Vibrans {
         self.tel[tel::BLOCKS] = self.blocks as f32;
         self.tel[T_RISE] = self.rise();
         self.tel[T_SWEEP_MS] = dev / self.sr * 1000.0;
+        self.tel[T_PITCH] = self.watch.hz();
     }
 
     pub fn telemetry(&self, out: &mut [f32; 64]) {
@@ -330,9 +351,11 @@ impl Vibrans {
     }
 }
 
-/// Vibrans's own telemetry: the rise's share now (0 … 1), and the sweep in ms.
+/// Vibrans's own telemetry: the rise's share now (0 … 1), the sweep in ms and the note heard.
 pub const T_RISE: usize = tel::OWN;
 pub const T_SWEEP_MS: usize = tel::OWN + 1;
+/// The note heard at the input, Hz (0: none), for the editor's «A4 440.0 Hz» (round 51).
+pub const T_PITCH: usize = tel::OWN + 2;
 
 #[cfg(test)]
 #[path = "vibrans_tests.rs"]

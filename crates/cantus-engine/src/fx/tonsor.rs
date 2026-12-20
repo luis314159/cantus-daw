@@ -20,6 +20,7 @@ pub fn settings(spec: &EffectSpec) -> TonsorSettings {
         true_peak: spec.get("tp") >= 0.5,
         match_gain: spec.get("match") >= 0.5,
         out_db: spec.get("out"),
+        delta: spec.get("delta") >= 0.5,
     }
 }
 
@@ -127,6 +128,7 @@ mod tests {
                 true_peak: true,
                 match_gain: true,
                 out_db: -2.0,
+                delta: false,
             }
         );
     }

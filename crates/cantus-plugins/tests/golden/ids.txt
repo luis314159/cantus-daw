@@ -2011,3 +2011,7 @@ nitor air 858933783
 nitor color 1031692888
 nitor match 2116038550
 nitor mix 1469012833
+fluctus trigger 1967206915
+fluctus thresh 434096023
+tonsor delta 1795259425
+impetus delta 1795259425

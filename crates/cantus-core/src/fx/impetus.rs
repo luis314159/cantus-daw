@@ -90,6 +90,8 @@ pub const PARAMS: &[EffectParamInfo] = &[
         false,
         false,
     ),
+    // r51 (ADR 0195): hear only the change.
+    p("delta", "fx.impetus.delta", 0.0, 1.0, 0.0, "", false, true),
 ];
 
 pub fn params() -> &'static [EffectParamInfo] {

@@ -28,6 +28,9 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 pub mod anulus;
 /// Aula, the convolution reverb (round 39, ADR 0112). // r39:conv
 pub mod aula;
+/// What round 51's faces of their own share: the board's map, words, the ⋯ menu's faces,
+/// knobs drawn as their board draws them. // r51:faces
+pub mod board;
 /// What the displays paint with: tokens, and measured words on plates.
 pub mod canvas;
 /// Concentus, the chorus (Juno, Dimension) (round 28).

@@ -8,7 +8,12 @@ use cantus_ui::views::fx::tonsor;
 use cantus_ui::CantusApp;
 use support::*;
 
+/// The app with Tonsor on the first track and its editor open — in its *Classic* face, the
+/// cards this file was written for (round 51: the blade is the face with nothing chosen;
+/// `tonsor_face_e2e` holds it).
 fn with_tonsor() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("tonsor", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Clipper);

@@ -244,3 +244,75 @@ fn a_rising_depth_never_reads_ahead_of_the_input() {
         assert!(centre >= sweep, "centre {centre} under the sweep {sweep}");
     }
 }
+
+/// Round 51: the note the editor shows («A4 440.0 Hz») is only read. With the watch running
+/// or not, every sample is the same to the bit, at every split; and the watch names the note
+/// played into the unit, not the one the vibrato bends.
+#[test]
+fn the_note_watch_never_touches_the_sound() {
+    let s = busy();
+    let x = sine(440.0, 48_000, 0.4);
+    let render = |on: bool, sizes: &[usize]| {
+        let mut v = unit(&s);
+        v.watch_notes(on);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        let mut k = 0;
+        drive(&mut v, &mut l, &mut r, 0, || {
+            k += 1;
+            sizes[k % sizes.len()]
+        });
+        let mut t = [0.0; 64];
+        v.telemetry(&mut t);
+        (l, r, t[T_PITCH])
+    };
+    let (l0, r0, none) = render(false, &[512]);
+    assert_eq!(none, 0.0, "with the watch off no note is named");
+    for sizes in [&[512][..], &[1, 7, 128, 333], &[4096]] {
+        let (l, r, hz) = render(true, sizes);
+        assert!(
+            same(&l, &l0) && same(&r, &r0),
+            "the watch moved a sample at {sizes:?}"
+        );
+        // 5 cents either way: 2^(5/1200) − 1 = 0.0029.
+        assert!(
+            (hz / 440.0 - 1.0).abs() < 0.0029,
+            "named {hz} Hz at {sizes:?}"
+        );
+    }
+}
+
+/// Round 51: what the note watch costs, timed beside the same unit without it (RELEASING
+/// L3: a ratio, never a fixed time), best of several interleaved runs of 256-sample blocks.
+#[test]
+fn the_note_watch_costs_little_beside_the_vibrato() {
+    let _turn = crate::timing_turn();
+    let s = busy();
+    let x = sine(220.0, 48_000, 0.4);
+    let time = |on: bool| -> f64 {
+        let mut v = unit(&s);
+        v.watch_notes(on);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        let t = std::time::Instant::now();
+        drive(&mut v, &mut l, &mut r, 0, || 256);
+        let e = t.elapsed().as_secs_f64();
+        assert!(l.iter().all(|v| v.is_finite()));
+        e
+    };
+    let (mut off, mut on) = (f64::MAX, f64::MAX);
+    for _ in 0..7 {
+        off = off.min(time(false));
+        on = on.min(time(true));
+    }
+    let blocks = (x.len() / 256) as f64;
+    let share = on / off - 1.0;
+    println!(
+        "a 256-sample block: {:.2} µs without the watch, {:.2} µs with it (+{:.1} %)",
+        off / blocks * 1e6,
+        on / blocks * 1e6,
+        share * 100.0
+    );
+    assert!(share < WATCH_SHARE, "the watch adds {:.1} %", share * 100.0);
+}
+
+/// The most the note watch may add to the vibrato's own cost.
+const WATCH_SHARE: f64 = 0.5;

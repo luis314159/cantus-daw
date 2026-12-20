@@ -7,7 +7,12 @@
 //! harmonic mode) will do over the next two cycles — the shape, the soft edge, the swing,
 //! the stereo spread — with the playhead where the unit is now, and the rate in words
 //! ("1/8 · 128 BPM").
+//!
+//! Since round 51 the window is **an amplifier** (`tremor_amp.rs`, ADR 0190's way): the
+//! chart in a chrome window over an engraved plate of big dials. The cards it wore before
+//! stay as *Classic* in the ⋯ menu (`unit_views`: `{"tremor": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -22,6 +27,16 @@ use cantus_dsp::tremor::{Mode, TremorSettings};
 use egui::{pos2, Rect};
 
 const KIND: EffectKind = EffectKind::Tremolo;
+
+/// The amplifier, the face of round 51.
+#[path = "tremor_amp.rs"]
+pub mod amp;
+
+/// Its two faces: the amplifier (the default) and the one before it.
+pub const FACES: Faces = Faces {
+    unit: "tremor",
+    own: ("amp", "face.tremor.new"),
+};
 
 /// Factory presets: a label key and the parameters it sets (what a preset does not name
 /// goes back to its default).
@@ -44,6 +59,10 @@ pub struct State {
     pub display: Option<Rect>,
     /// Where the mode keys were drawn last frame, in their strip (round 44).
     pub modes: Option<[Rect; 8]>,
+    /// What the amplifier remembers (round 51).
+    pub amp: amp::Amp,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 /// Tremor's editor in Cantus's own window: the host is the project.
@@ -62,6 +81,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "tremor"), &mut st, ui);
+    // The face chosen is the user's for every Tremor, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.tremor = st;
     out
 }
@@ -73,19 +96,29 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let ts = cantus_engine::fx::tremor::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ts)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ts)
+        } else {
+            amp::body_ui(host, st, ui, s, body, &tel, &ts)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 

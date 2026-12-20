@@ -115,6 +115,9 @@ const UNITS: &[(&str, What)] = &[
 ];
 
 /// Every mesh vertex of `shapes` inside `rect`, with its colour.
+/// The units whose face with nothing chosen is a composition of their own (round 51).
+const COMPOSED: [&str; 5] = ["tonsor", "impetus", "tremor", "vibrans", "fluctus"];
+
 fn vertices_in(
     shapes: &[egui::epaint::ClippedShape],
     rect: Rect,
@@ -180,6 +183,15 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
         cantus_ui::theme::apply(&cantus_ui::theme::slate(), &ctx);
         cantus_ui::kit::tokens::install(sentinel_tokens());
         inspect::set_enabled(&ctx, true);
+        // r51: a unit with a composition of its own (ADR 0190) paints it in its board's
+        // palette (`kit::skin::boards*`, whose inks `boards_tests` hold in every theme), not
+        // in the skin's surfaces — so the skin is held here on its *Classic* body. (A board's
+        // colour may also sit in the sentinel's hue by chance: Fluctus's glass labels are
+        // hsl(328°, 0.22).)
+        if COMPOSED.contains(name) {
+            use cantus_ui::views::fx::unit_view::{face, set_view};
+            set_view(name, face::CLASSIC);
+        }
         let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
         app.demo_editor(name);
         if let What::Fx(kind) = what {

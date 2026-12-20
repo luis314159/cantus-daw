@@ -13,7 +13,7 @@ use super::{FxUnit, SongPosition, Telemetry};
 use cantus_core::automation::Shape;
 use cantus_core::fx::fluctus::point_keys;
 use cantus_core::EffectSpec;
-use cantus_dsp::fluctus::{CurvePoint, Fluctus, FluctusSettings, POINTS};
+use cantus_dsp::fluctus::{CurvePoint, Fluctus, FluctusSettings, Trigger, POINTS};
 use cantus_dsp::modfx_clock::division_beats;
 
 /// A segment's progress as the automation editor shapes it.
@@ -42,6 +42,8 @@ pub fn settings(spec: &EffectSpec) -> FluctusSettings {
         smooth_ms: spec.get("smooth"),
         out_db: spec.get("out"),
         points,
+        trigger: Trigger::from_index(spec.get("trigger")),
+        threshold_db: spec.get("thresh"),
     }
 }
 
@@ -66,8 +68,15 @@ impl FxUnit for Unit {
         self.dsp.set(&settings(spec));
     }
 
-    fn process(&mut self, left: &mut [f32], right: &mut [f32], _key: Option<(&[f32], &[f32])>) {
-        self.dsp.process(left, right);
+    fn process(&mut self, left: &mut [f32], right: &mut [f32], key: Option<(&[f32], &[f32])>) {
+        self.dsp.process_keyed(left, right, key);
+    }
+
+    /// r51 (ADR 0196): *Notes* starts the cycle on a note's first sample.
+    fn note(&mut self, offset: usize, note: super::FxNote) {
+        if let super::FxNote::On { .. } = note {
+            self.dsp.note_on(offset);
+        }
     }
 
     /// fx/final — at a start, a seek or a loop's wrap: every glide at its target.

@@ -5,7 +5,12 @@
 //! delay or in a percentage, so a faster rate quietly makes the pitch swing wider. Vibrans
 //! sets it **in cents** and shows the **pitch** it makes over two cycles — a sine's
 //! smooth swing, a triangle's two alternating pitches — with the rise drawn beside it.
+//!
+//! Since round 51 the window is **a pitch ribbon** (`vibrans_ribbon.rs`, ADR 0190's way): one
+//! picture of a held note over the controls that draw it. The cards it wore before stay as
+//! *Classic* in the ⋯ menu (`unit_views`: `{"vibrans": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -24,6 +29,16 @@ use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::Vibrato;
 
+/// The pitch ribbon, the face of round 51.
+#[path = "vibrans_ribbon.rs"]
+pub mod ribbon;
+
+/// Its two faces: the pitch ribbon (the default) and the one before it.
+pub const FACES: Faces = Faces {
+    unit: "vibrans",
+    own: ("ribbon", "face.vibrans.new"),
+};
+
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -38,6 +53,10 @@ pub struct State {
     ends: (f32, String, String),
     /// Where the pitch display was drawn last frame.
     pub display: Option<Rect>,
+    /// What the pitch ribbon remembers (round 51).
+    pub ribbon: ribbon::Ribbon,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 pub fn framed(
@@ -59,6 +78,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Vibrans, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.vibrans = st;
     out
 }
@@ -68,19 +91,29 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let vs = cantus_engine::fx::vibrans::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &vs)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &vs)
+        } else {
+            ribbon::body_ui(host, st, ui, s, body, &tel, &vs)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 
@@ -294,13 +327,29 @@ pub fn demo_feed(app: &mut CantusApp) {
     let mut d = cantus_dsp::vibrans::Vibrans::new(48_000.0);
     d.set(&cantus_engine::fx::vibrans::settings(&spec));
     d.reset();
-    modfx::demo_run(
-        &mut |l, r, pos| {
-            d.set_transport(&pos);
-            d.process(l, r);
-        },
-        0.25,
-    );
+    // r51: a held A4 (a reed's first three partials), as the ribbon draws one: the note
+    // the editor names is the one the unit's own watch hears.
+    let sr = 48_000usize;
+    let block = 480;
+    let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
+    for blk in 0..(sr / 2 / block) {
+        for i in 0..block {
+            let n = blk * block + i;
+            let ph = (n % sr) as f32 * 440.0 / sr as f32;
+            let tau = std::f32::consts::TAU;
+            let v = 0.3 * cantus_dsp::math::sin(tau * ph.fract())
+                + 0.12 * cantus_dsp::math::sin(tau * (2.0 * ph).fract())
+                + 0.06 * cantus_dsp::math::sin(tau * (3.0 * ph).fract());
+            l[i] = v;
+            r[i] = v;
+        }
+        d.set_transport(&cantus_dsp::modfx_clock::Transport {
+            playing: true,
+            tempo_bpm: 120.0,
+            samples: (blk * block) as i64,
+        });
+        d.process(&mut l, &mut r);
+    }
     let mut t = [0.0f32; 64];
     d.telemetry(&mut t);
     app.fx.injected = Some(t);

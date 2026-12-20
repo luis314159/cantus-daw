@@ -16,6 +16,9 @@
 //! - `--night`: the dark shots in Slate Lapis Night instead, named `<unit>-night-<scale>.png`
 //!   (with the Calm and Paper ones taken by a run without it, the three rooms a face is
 //!   judged in).
+//! - `--set <key>=<value>` (repeatable) and `--tag <word>`: an effect's parameters set
+//!   before the shot (round 51: Tremor and Vibrans synced to 1/4D and 1/4T), the files named
+//!   `<unit>-<theme>-<scale>-<word>.png`.
 //! - `--drawn`: Chorda's and Tympanum's pictures *Drawn* (projected vectors, the app's
 //!   default); without it they are *Photographic* (ADR 0126), as the site and README show them.
 //! - The shots see a clean install: `CANTUS_DATA_DIR` is an empty folder of their own unless
@@ -276,6 +279,9 @@ const UNITS: &[(&str, &str, What)] = &[
 
 /// `--night`.
 static NIGHT: AtomicBool = AtomicBool::new(false);
+/// `--set key=value` (each parameter and its value) and `--tag word` (round 51).
+type Sets = (Vec<(String, f32)>, Option<String>);
+static SETS: std::sync::OnceLock<Sets> = std::sync::OnceLock::new();
 
 fn context(dark: bool) -> egui::Context {
     let ctx = egui::Context::default();
@@ -383,6 +389,20 @@ fn shoot_unit(
     skin::set_override(sample.map(|s| &s.1));
     let ctx = context(dark);
     let mut app = app_with(demo, what);
+    let (sets, tag) = SETS
+        .get()
+        .map(|(s, t)| (s.as_slice(), t.as_deref()))
+        .unwrap_or((&[], None));
+    if let Some((strip, effect, _)) = app.fx.open {
+        for (key, value) in sets {
+            app.exec(cantus_core::Command::SetEffectParam {
+                strip,
+                effect,
+                key: key.clone(),
+                value: *value,
+            });
+        }
+    }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
     let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {
@@ -392,6 +412,8 @@ fn shoot_unit(
     };
     let file = if let Some((s, _)) = sample {
         format!("{name}-{theme}-{scale}-{s}.png")
+    } else if let (true, Some(tag)) = (faces, tag) {
+        format!("{name}-{theme}-{scale}-{tag}.png")
     } else if faces {
         format!("{name}-{theme}-{scale}.png")
     } else {
@@ -443,7 +465,28 @@ fn main() {
     } else {
         cantus_ui::i18n::Locale::En
     });
-    let mut rest = args.iter().filter(|a| !a.starts_with("--"));
+    let after = |f: &str| -> Vec<String> {
+        args.windows(2)
+            .filter(|w| w[0] == f)
+            .map(|w| w[1].clone())
+            .collect()
+    };
+    let sets = after("--set")
+        .into_iter()
+        .map(|kv| {
+            let (k, v) = kv.split_once('=').expect("--set key=value");
+            (k.to_string(), v.parse().expect("--set: a number"))
+        })
+        .collect();
+    let _ = SETS.set((sets, after("--tag").into_iter().next()));
+    let valued: Vec<&String> = args
+        .windows(2)
+        .filter(|w| w[0] == "--set" || w[0] == "--tag")
+        .map(|w| &w[1])
+        .collect();
+    let mut rest = args
+        .iter()
+        .filter(|a| !a.starts_with("--") && !valued.iter().any(|v| std::ptr::eq(*v, *a)));
     let dir = rest.next().map(PathBuf::from).unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/shots/skins")
     });
