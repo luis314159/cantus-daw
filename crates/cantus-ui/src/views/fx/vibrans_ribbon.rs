@@ -303,18 +303,7 @@ fn card(
 /// (`font_coverage`).
 pub fn note_of(hz: f32) -> (&'static str, i32) {
     const NAMES: [&str; 12] = [
-        "C",
-        "C#",
-        "D",
-        "D#",
-        "E",
-        "F",
-        "F#",
-        "G",
-        "G#",
-        "A",
-        "A#",
-        "B",
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
     ];
     let midi = (69.0 + 12.0 * cantus_dsp::math::log2(hz / 440.0)).round() as i32;
     (NAMES[midi.rem_euclid(12) as usize], midi.div_euclid(12) - 1)

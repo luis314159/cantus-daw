@@ -4956,7 +4956,10 @@ mod freeze_tests {
         assert_eq!(s.get("aire"), 6.0);
         assert_eq!(s.get("vib.depth"), 12.0);
         assert_eq!(s.get("model"), cantus_core::inst::halitus::MODEL);
-        assert!(reed("v107.cantus").1.is_some(), "its own schema keeps it, migrated");
+        assert!(
+            reed("v107.cantus").1.is_some(),
+            "its own schema keeps it, migrated"
+        );
         assert!(reed("v106.cantus").1.is_none());
     }
 }
