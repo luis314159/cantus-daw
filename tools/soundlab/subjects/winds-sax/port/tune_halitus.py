@@ -59,6 +59,10 @@ ROBUST_HELD = 8.0
 PITCH_SEEDS = (0,)
 # Appended to every request (`--extra "gdip=0.7"`: a trial of the example's dev keys).
 EXTRA = ""
+# The mouth pressure's scales tried, in order (`--gammas`; the Python's own by default). Round 4:
+# alto F#5 mf held its octave but not G8's periodicity at 0.97 and its pitch at 0.94 and 0.96
+# was the breath between them (`--gammas 0.96 --only alto:78:mf`).
+GAMMAS = m.GAMMA_TRIES
 
 
 class Renderer:
@@ -129,7 +133,7 @@ def tune_one(rend, work, source, inst, midi, dyn):
 
     first = None
     kept = None  # (seeds held, sc, gs, y, c): the most robust that passed on its own seed
-    for gs in m.GAMMA_TRIES:
+    for gs in GAMMAS:
         sc = f / v.f_mode
         best = None
         y = run(sc, gs, 0.8)
@@ -232,12 +236,14 @@ def repair_one(rend, work, source, inst, midi, dyn, entries):
 
 
 def main(argv):
-    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA
+    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--source", default="unsw,fallback")
-    ap.add_argument("--only", default=None, help="inst:midi[,inst:midi...] for a trial")
+    ap.add_argument("--only", default=None,
+                    help="inst:midi[:dyn][,...] for a trial (a dynamic given: that dynamic alone)")
+    ap.add_argument("--gammas", default=None, help="the mouth pressure's scales to try, comma-separated")
     ap.add_argument("--robust", type=int, default=len(ROBUST_SEEDS),
                     help="how many seeds a breath must hold on (1001, 2002, ...; not the gate's 0..3)")
     ap.add_argument("--held", type=float, default=HELD,
@@ -253,6 +259,12 @@ def main(argv):
     HELD = a.held
     PITCH_SEEDS = tuple(range(a.pitch_seeds))
     EXTRA = (" " + a.extra) if a.extra else ""
+    if a.gammas:
+        GAMMAS = tuple(float(x) for x in a.gammas.split(","))
+    only = a.only.split(",") if a.only else []
+
+    def wanted(inst, midi, dyn):
+        return not only or f"{inst}:{midi}" in only or f"{inst}:{midi}:{dyn}" in only
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     out_json = work / "tuning.json"
@@ -262,15 +274,14 @@ def main(argv):
     if a.repair:
         jobs = [tuple(k.split("/")) for k, r in entries.items() if not r["ok"] and r.get("seeds", 0) == 0]
         jobs = [(s_, i_, int(m_), d_) for s_, i_, m_, d_ in jobs if s_ in a.source.split(",")
-                and (not a.only or f"{i_}:{m_}" in a.only.split(","))]
+                and wanted(i_, m_, d_)]
     for source in ([] if a.repair else a.source.split(",")):
         for inst in ("alto", "tenor"):
             lo, hi = RANGE[inst]
             for midi in range(lo, hi + 1):
-                if a.only and f"{inst}:{midi}" not in a.only.split(","):
-                    continue
                 for dyn in DYNS:
-                    jobs.append((source, inst, midi, dyn))
+                    if wanted(inst, midi, dyn):
+                        jobs.append((source, inst, midi, dyn))
     rends = [Renderer() for _ in range(a.jobs)]
     t0 = time.time()
 
