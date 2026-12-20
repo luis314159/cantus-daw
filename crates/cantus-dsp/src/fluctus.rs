@@ -281,10 +281,17 @@ impl Fluctus {
     /// fx/final — every glide at its target: what the last `set` asked for, taken at once
     /// (`FxUnit::snap`: a start, a seek, a loop's wrap) — the depth, the output and the
     /// level on the curve where the song is (its smoothing glides from there, as after a
-    /// reset). The clock and the LFO's phase are kept.
+    /// reset). The clock and the LFO's phase are kept. A retriggered cycle (*Notes*, *Audio*,
+    /// ADR 0196) follows no clock: it starts again where a new unit's starts, at its offset,
+    /// with the detector cleared — as `set` does when the mode changes (r51 integration:
+    /// `fx_snap` found a moved unit keeping the cycle of the offset it was made at).
     pub fn snap(&mut self) {
         self.depth.jump(self.depth.target);
         self.out.jump(self.out.target);
+        if self.set.trigger != Trigger::Sync {
+            self.free = f64::from(self.set.offset.clamp(0.0, 1.0));
+            self.onset.clear();
+        }
         self.level = 1.0 - self.depth.value * (1.0 - self.curve.at(self.phase(0)));
     }
 

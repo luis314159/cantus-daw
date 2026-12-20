@@ -324,10 +324,15 @@ pub struct Lapsus {
 
 impl Lapsus {
     /// fx/final — every glide at its target: what the last `set` asked for, taken at once
-    /// (`FxUnit::snap`: a start, a seek, a loop's wrap). The sound it holds is kept.
+    /// (`FxUnit::snap`: a start, a seek, a loop's wrap). The sound it holds is kept. The
+    /// volume's level lands on the curve where the output is, as a reset puts it: it was
+    /// left where the earlier settings put it, so a unit whose lookahead moved (the output's
+    /// song sample with it) kept gliding from there, 1e-5 off a new unit's after 5 000
+    /// samples (r51 integration: `fx_snap`, from 132 ms to 112 ms ahead).
     pub fn snap(&mut self) {
         self.mix.jump(self.mix.target);
         self.out.jump(self.out.target);
+        self.glide = self.level_now();
     }
 
     /// A unit whose segments take `shape` (the automation editor's `Shape::at`). Its banks
