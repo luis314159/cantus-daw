@@ -615,8 +615,26 @@ TB_VERSIONS = {
     # constant), the added wave radiated at the bell throat's amplitude. Probed: B-flat 4 ff
     # centroid 3877 -> 1157 Hz (TinySOL 1036; lossless 1759), G3 mf 1124 -> 530 (492)
     "v9": dict(steep_split=12),
+    # v10, the attack (the late partials: v9 read 6.23 held out, partials 2-5 at 32-87 ms after
+    # the fundamental at mf against TinySOL's -2 to 21): the lips pressed shut at rest, the press
+    # taking 0.9 of the static opening k_net gamma (the louder, the harder: the mouthpiece force
+    # rises with intensity), and the tongue letting the pressure go in 3 ms, not 15. A lip that
+    # opens around a wide static gap swings sinusoidally until it is big enough to close (the
+    # partials come with the closing, 50-90 ms on); pressed shut and let go, it closes from the
+    # first cycle. Probed at D3 mf and G3 pp: the build 67.5 / 68.5 -> 0.5 / 25 ms (TinySOL 4 /
+    # 0), odd/even at G3 pp 7.7 -> -0.9 dB (-4.4); the -1 to -20 dB rise 123 -> 226-266 ms
+    # (TinySOL 58 / 52; the sweep flow, x0_rel 0.6 and the tongue's seal alone were weaker)
+    "v10": dict(x0_rel=0.9, t_tongue=0.003),
+    # v11, the loud end (sized on TinySOL): v10's slope sat at -9 to -13.5 dB an octave at every
+    # dynamic (TinySOL -4 to -10 at ff), the lip's own spectrum fixed (-13.6 at G3 from gamma
+    # 0.25 to 1.15) and the steepening too weak at 1.15 to brighten it. Scanned: G3 ff wants
+    # gamma 1.6 (centroid 995 Hz, TinySOL 1001), B-flat 4 1.15 (960, 1036), F2 over 2.0 (669
+    # at 2.0, 853). So ff = 1.6 at G3, times (f / 196 Hz)^-0.39 (F2 2.19, B-flat 4 1.14): 13 /
+    # 9.6 / 6.9 kPa in the mouth. A player's stand-in: Fletcher & Tarnopolsky (1999) give the
+    # direction (a lower note takes more flow for a given pressure) but not this size
+    "v11": dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 1.6}, ff_tilt=0.39),
 }
-TB_LATEST = "v9"
+TB_LATEST = "v11"
 
 
 def tb_params(version):
@@ -675,6 +693,10 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     cylindrical part (§12.3) and its added harmonics radiated."""
     from scipy import signal
     v = voice(midi, p.get("geo", "v1"), p.get("cup_v"))
+    if p.get("ff_tilt"):            # round 5: the loud pressure per register (the player)
+        g = dict(p["gamma"])
+        g["ff"] = g["ff"] * (v.f / 196.0) ** (-p["ff_tilt"])
+        p = dict(p, gamma=g)
     sr2 = SR * OS
     n = int((S.PRE + dur + p["t_release"] + 0.3) * sr2)
     gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
