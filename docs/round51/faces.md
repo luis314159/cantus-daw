@@ -1,9 +1,10 @@
-# Round 51 — the units' faces: audit and the first mock-ups (design only)
+# Round 51 — the units' faces: audit, mock-ups and the polish pass (design only)
 
-**Branch:** `r51/faces` (from master `7121d095a`). **Status:** waiting for the owner's answers in
-`docs/round51/faces/preguntas.html`. No production code was written; the owner's rule is design
-first (memory: *feedback-design-first*), then build to the approved board and diff the build
-against it (ADR 0190's way).
+**Branch:** `r51/faces` (from master `7121d095a`). **Status:** the owner approved all five A
+directions on 19/12; the polish pass he asked for before code is done (section «The polish
+pass», below) and the boards wait for his last look in `docs/round51/faces/preguntas.html`. No
+production code was written; the owner's rule is design first (memory: *feedback-design-first*),
+then build to the approved board and diff the build against it (ADR 0190's way).
 
 ## What was looked at
 
@@ -103,31 +104,133 @@ Everything is vectors the kit already paints or a small variant of a sheet's enu
 
 The one soft drop shadow under knobs is the light recipe's shadow rings. No bitmaps.
 
+## The polish pass (19/12)
+
+The owner approved Vibrans A, Tremor A, Fluctus A, Impetus A and Tonsor A. The coordinator's
+review at native size asked for four fixes, Tremor kept as is, and every A drawn in Paper and
+Night. The sheets are `docs/round51/faces/<unit>-pulido.jpg` — rows: today | approved A |
+polished A (Slate Lapis), then today | polished A in Paper, then in Night — and
+`<unit>-pulido-200.jpg` (crops of 2× vector renders). The boards: `<unit>-A.png` (polished,
+Slate), `<unit>-A-paper.png`, `<unit>-A-night.png`; the approved ones are kept as
+`<unit>-A-aprobada.png`. The first pass's `<unit>-sheet.jpg` and `-B.png` are unchanged.
+
+| Unit | What changed |
+|---|---|
+| Vibrans A | The lower half is no longer a row of cards: the same indigo glass carries on under the ribbon as one darker pane, and each control sits under the part of the picture it draws — Rise under the rise bracket, Rate under one cycle, Depth under the depth arrow, a small notch on the glass edge marking each spot. Rate and Depth are big dials (r 50) inside printed scales with numbers (0.1 / 0.5 / 5 / 20 Hz; 0 / 25 / 75 / 100 ct) and glyphs that repeat the ribbon's marks; Clock, Shape and Stereo at the left under «Motion», Mix and Output at the right; section names engraved with printed rules, no boxes. |
+| Tremor A | Unchanged in Slate (within 5/255 at two rocker edges). Drawn in Paper and Night. |
+| Fluctus A | A real shape library (see below): Factory \| Mine tabs, groups, tiles that are small displays (beat grid, gradient fill under the curve, the name on a dark band, the chosen one ringed and glowing), «Save shape» at the foot, the rail scrolling. The chosen point's settings left the pop-up for a strip above the glass (point, level, position, segment kind, tension, and the Before/After legend), so nothing covers the curve; the point keeps a halo and its number. The tempo readout moved into Cycle as «At 120 BPM — 500 ms» (it replaces the loose «on the song's tempo»). |
+| Impetus A | The middle is two named cards: **Timing** (Speed, Length) and **Band** (Full / Highs / Lows lamps, Detect from, Crossover dimmed until a band is chosen). Output moved to the top right beside an in/out meter, so the loose «OUT» is gone; the history glass is narrower («Gain, 2 bars»). The hit's legend gained «Change» for the filled regions. |
+| Tonsor A | The curve left the scope for its own box beside it (with «Soft · knee 3 dB»), the numbers under that box, so the wave has the whole scope. The input is a faint grey body behind the orange output (and an «In» swatch you can see); the grid sits on the dB marks with a brighter zero line. The red «taken off» is a step stronger (0.7) to clear 3:1. |
+
+### Paper and Night
+
+Displays stay dark in every theme (scope, glass, meters, shape tiles), as they do in the app
+today; the plates and coverings change.
+
+- **Vibrans** — Paper is a *positive* LCD: a pale lavender ground, traces and ink in deep indigo
+  (`#5a45d0` left, `#c23a52` right), the lower pane a lavender grey. Night deepens the indigo.
+- **Tremor** — Paper: a fawn covering (`#c8b48e`), a champagne brushed plate (a fine line grain)
+  with engraving in dark ink, the black dials kept, the chrome bezel given a dark edge line and a
+  softer shadow so it holds on a light ground, whiter chart paper (`#faf8f0`), the accent
+  darkened to `#137a57` (lit words `#0a5e43`). Night: darker covering and plate; the chart paper
+  a step dimmer (`#e3decd`) — not so dim that the right trace drops under 3:1.
+- **Fluctus** — Paper: a light weave in warm greys, dark ink, the accent `#c0307a` on the plate
+  (the bright pink stays inside the glass and the tiles).
+- **Impetus** — Paper: a light olive covering (`#cfcdb8`), dark printed scales, the arcs in
+  `#4d7a00` (Attack) and `#7d45b8` (Sustain); the lit lamp stays lime with dark text.
+- **Tonsor** — Paper: the carbon becomes a light composite weave (`#d2cec9` / `#c6c1bb`) with
+  dark printed legends and dark ink; the accent on the plate `#9a4704` (words `#963f00`); the
+  silver caps keep their dark skirts.
+
+### Contrast and 200 %
+
+`tools/design/r51faces/contrast.py` checks every unit's pairs in all three themes (312 pairs)
+and writes `docs/round51/faces/contrast.md`: **all text ≥ 4.5:1 and all non-text ≥ 3:1**.
+Lowest: text 4.77 (Vibrans Paper, labels on the lower pane), non-text 3.03 (Tremor Night, the
+right trace on the dimmed paper) and 3.05 (Tonsor Paper, the knob arc on the light weave). Nine
+fixes came out of it: Vibrans' printed rules, Tremor Paper's dim words and Night's paper,
+Fluctus Paper's ring round the chosen tile, Tonsor Paper's accent and dim words, Tonsor Night's
+legend lines and the red «taken off». Pairs listed but not gated («decor»): a card's edge on
+its covering, a black knob body on a dark plate, a ring's unfilled track — what identifies those
+controls is gated instead (marks, arc against track, pointer against body).
+
+At 200 % the boards were rendered again from their SVG at 2× (the `-pulido-200.jpg` sheets show
+crops in all three themes): nothing clips or collides, the smallest text is 9.5 px at 100 %
+(19 px at 200 %), hairlines stay ≥ 1 px. The real check at 200 % is the app's own text
+rendering, after the build.
+
+### Fluctus's shape library (a new feature)
+
+- **What a shape is:** the curve only — its points (position in the cycle, level), each
+  segment's kind (curve, S-curve, hold, stairs, pulse, wave) and its tension. Not Depth, Smooth,
+  Length, Offset or Output: those stay in the unit's presets. Clicking a tile replaces the curve
+  as one `Command` with its exact inverse (ADR 0004), so undo brings the old curve back.
+- **Factory shapes (12), in three groups:** *Pump* — Pump 1/4, Pump soft, Pump hard; *Gate* —
+  Gate 1/8, Gate 1/16, Trance gate; *Motion* — Swell, Fade out, Stutter, Wave, Ramp up,
+  Bounce. The board shows eight; the rail scrolls. They ship inside the app as data beside the
+  factory presets (no download).
+- **The user's own shapes: yes.** «Save shape» stores the current curve under *Mine* with a
+  name; a tile's ⋯ menu renames, duplicates or deletes it. They live as one small JSON file
+  each in the user's data folder, `presets/fluctus/shapes/<name>.json` (with a format version),
+  beside the preset catalogue's user presets, and the preset browser lists them as «Fluctus
+  shape», searchable. A project saves the curve itself, never a reference to a shape file, so a
+  project opens the same on a machine without that file.
+- **Model:** if today's curve has no per-segment kind or tension, adding them is a schema bump
+  with a migration (every old curve becomes «curve» segments, tension 0); to be confirmed
+  against `cantus-project` before code.
+
+### New kit variants the polished boards need
+
+| Element | Kit |
+|---|---|
+| Positive LCD (Vibrans, Paper) | `Display::Lcd` gains a positive form beside the lit negative one |
+| One glass pane under a display, no cards (Vibrans) | a panel painter: the display look's ground, darker, with section headers |
+| Engraved section name with printed rules | `Plate::Engraved` header with rule lines (text + two lines) |
+| Notch on a glass edge pointing at a control | a small filled triangle — `canvas` path |
+| Hero dial inside printed numbered scale | the knob option for labelled scale points (listed above) at r 50 |
+| Glyphs that tie controls to the picture (rise ramp, one cycle, depth arrow) | three small icon painters in the unit's icon set |
+| Shape tile (Fluctus) | a tile painter on `Display::Glass`: grid, gradient-filled curve, name band, chosen ring + glow — reusable by any preset library |
+| Library rail with tabs and a scroll thumb | `segmented` + the kit's scroll area |
+| Point strip (Fluctus) | a toolbar row of label/value wells and icon buttons — existing parts |
+| Thin segment meter beside a knob (Impetus) | the kit's meter, narrow |
+| Light brushed champagne plate (Tremor, Paper) | the plate fill plus a fine line grain — a new `Material` variant if brushed metal is not there yet |
+| Light composite weave (Tonsor, Paper), fawn covering (Tremor), light olive (Impetus), light weave (Fluctus) | `Material::{Carbon, Tolex}` with the theme's two tones — palette, not new code |
+| Chrome bezel on a light ground | the bezel's gradient plus a dark edge line in light themes |
+
 ## What is weak (honest)
 
 - **Composition is mine, finish is an approximation.** Text and strokes are rendered by a
   browser (Edge) from SVG, not by the kit; the build must be diffed against these boards.
-- **Paper and Night were not mocked.** The colours come from each sheet, so they follow, but
-  Tremor's chrome window and Tonsor's carbon need a Paper look of their own before code.
-- **Vibrans B and Impetus A share a symmetric "hero | middle | hero" layout.** If both are
-  chosen, one must change (ADR 0190's rule: no two silhouettes alike).
+- **Paper and Night were mocked only for the five A boards** (19/12); the colours are mine, not
+  yet the sheets' — each must land in its `skin/*.rs` per theme.
+- **Vibrans B and Impetus A shared a "hero | middle | hero" layout**; with the A boards
+  approved this no longer arises.
 - **Fluctus A's shape library is a new feature** (curve presets), not only a face.
 - **Spanish strings were not laid out**; long words (*Intensidad*, *Sobremuestreo*) need checking
   on the 1000-px windows.
 - Would they beat the references? A, for Vibrans, Tremor, Impetus and Tonsor, is in the class of
   FabFilter/Soundtoys at 100 %; the knobs are cleaner than today's but simpler than Soundtoys'
-  photographic ones (by design: no bitmaps). Fluctus A is close to LFO Tool/ShaperBox but its
-  shape tiles are plain.
+  photographic ones (by design: no bitmaps). Fluctus A's tiles now stand beside LFO Tool's and
+  ShaperBox's; the curve editor itself is still simpler than ShaperBox's (no multi-band, no
+  per-segment drawing tools).
+- **What I would still improve (after the polish):** Vibrans' bottom has air under Clock/Shape
+  and the cycle bracket sits close to the rise handle; Impetus' middle is clearer but still the
+  densest part of the five; Tonsor's «Cut now» shows 6.3 dB while the drawn wave is cut less (a
+  demo signal, not a fault of the face); the Night looks are near Slate by design (a darker
+  step), so they test the palette more than the composition; Tremor's Paper bezel would gain
+  from a real chrome highlight once drawn by the kit.
 
 ## Reproduce
 
 ```
 cargo build -p cantus-ui --example shoot_skins        # through tools/build/slot.sh
 shoot_skins <shots> --quick --drawn                   # every unit, Slate 100 %
-shoot_skins <shots> --drawn vibrans tremor …          # both themes, 100 and 200 %
+shoot_skins <shots> --drawn vibrans tremor …          # Slate and Paper, 100 and 200 %
+shoot_skins <shots> --drawn --night vibrans tremor …  # Night too (the polish rows)
 set R51_SHOTS=<shots>  R51_WORK=<scratch>
 python tools/design/r51faces/{vibrans,tremor,fluctus,impetus,tonsor}.py
 python tools/design/r51faces/audit.py ; python tools/design/r51faces/page.py
+python tools/design/r51faces/contrast.py              # the per-theme contrast table
 ```
 
 Needs Pillow and numpy, and Edge for `tools/design/render.py`.

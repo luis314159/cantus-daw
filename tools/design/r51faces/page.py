@@ -103,6 +103,30 @@ FACES = [
 ]
 
 
+PULIDO = {
+    "vibrans": "La mitad de abajo ya no es una fila de tarjetas: el mismo cristal índigo sigue bajo la cinta como "
+               "un panel más oscuro, y cada control se sienta debajo de lo que dibuja — Subida bajo el corchete de "
+               "subida, Rate bajo un ciclo, Depth bajo la flecha de profundidad (una muesca en el borde lo marca). "
+               "Rate y Depth son diales grandes con escala numerada (0.1 / 0.5 / 5 / 20 Hz; 0 / 25 / 75 / 100 ct) "
+               "y un glifo que repite la marca de la cinta. Clock, Shape y Stereo a la izquierda («Motion»), Mix y "
+               "Output a la derecha; nombres grabados con filetes, sin cajas.",
+    "tremor": "Sin cambios de diseño en Slate (era la más fuerte). Nueva: su versión Paper — tapizado leonado, placa "
+              "champán cepillada con grabado oscuro, diales negros, bisel cromado con borde oscuro, papel más "
+              "blanco — y su versión Night.",
+    "fluctus": "Biblioteca de formas de verdad: pestañas Fábrica | Mías, grupos (Pump, Gate, Motion), fichas que son "
+               "pequeñas pantallas (rejilla, relleno en degradado bajo la curva, nombre, la elegida con aro y brillo) "
+               "y «Save shape» al pie. El punto elegido se edita en una franja encima del cristal (punto, nivel, "
+               "posición, tipo de tramo, tensión), así nada tapa la curva. El tempo pasa a Cycle: «At 120 BPM — "
+               "500 ms».",
+    "impetus": "El centro son dos tarjetas con nombre: Timing (Speed, Length) y Band (Full / Highs / Lows, Detect "
+               "from, Crossover). Output sube arriba a la derecha, junto a su medidor de entrada y salida: ya no "
+               "queda el «OUT» suelto.",
+    "tonsor": "La curva sale del osciloscopio a su propia caja al lado (con las cifras debajo), así la onda tiene "
+              "todo el alto. La entrada se ve como un cuerpo gris tenue detrás de la salida naranja (y su muestra en "
+              "la leyenda se ve); la rejilla cae en las marcas de dB; el rojo de «lo que cortó» un poco más fuerte.",
+}
+
+
 def esc(s):
     return html.escape(s, quote=True)
 
@@ -119,6 +143,7 @@ body{font:15px/1.5 'IBM Plex Sans',Segoe UI,sans-serif;margin:0;background:#eef0
 main{max-width:1500px;margin:0 auto;padding:24px 32px 80px}
 h1{font-size:28px;margin:0 0 6px} h2{font-size:22px;margin:40px 0 8px;border-top:2px solid #c9ced6;padding-top:20px}
 .lead{color:#465061;max-width:1000px}
+.nota{background:#e3f3ea;border:1px solid #2f9a5c;border-radius:6px;padding:10px 14px;max-width:1000px}
 img{max-width:100%;border:1px solid #b9c0ca;border-radius:4px;cursor:zoom-in;background:#fff}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
 .grid figure{margin:0}.grid figcaption{font-weight:600;margin:4px 0}
@@ -134,7 +159,51 @@ button{font:600 16px inherit;padding:10px 18px;border-radius:6px;border:0;backgr
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;overflow:auto}
 .zoom img{max-width:none;max-height:none;cursor:zoom-out;border:0}
 </style><main>""")
-    w("<h1>Ronda 51 — las caras de los plug-ins: auditoría y primeras maquetas</h1>")
+    w("<h1>Ronda 51 — las caras de los plug-ins</h1>")
+    w("<p class=nota><b>Aprobadas las cinco A el 19/12; pasada de pulido.</b> Antes del código pulí las cinco "
+      "como pidió la revisión y dibujé cada una en <b>Paper</b> (claro) y <b>Night</b>. Abajo, por unidad: la "
+      "aprobada, la pulida y sus dos temas. Contraste medido en los tres temas: todo texto ≥ 4.5:1 y todo lo "
+      "demás ≥ 3:1 (312 pares; tabla en <a href='contrast.md'>contrast.md</a>); revisadas también a 200 %.</p>")
+    w("<h2>0. La pasada de pulido</h2>")
+    for f in FACES:
+        u = f["unit"]
+        w(f"<h3>{esc(f['name'])}</h3>")
+        w("<div class=grid>")
+        for cap, src in (("A aprobada (19/12)", f"{u}-A-aprobada.png"), ("A pulida — Slate", f"{u}-A.png"),
+                         ("A pulida — Paper", f"{u}-A-paper.png")):
+            w(f"<figure><figcaption>{esc(cap)}</figcaption><img src='{src}'></figure>")
+        w("</div><div class=grid>")
+        w(f"<figure><figcaption>A pulida — Night</figcaption><img src='{u}-A-night.png'></figure>")
+        w(f"<figure><figcaption>Hoy (para comparar)</figcaption><img src='hoy-{u}.png'></figure>")
+        w("</div>")
+        w(f"<p><a href='{u}-pulido.jpg'>Hoja: hoy | aprobada | pulida, y Paper y Night</a> · "
+          f"<a href='{u}-pulido-200.jpg'>Detalles al 200 %</a></p>")
+        w(f"<div class=row><b>Qué cambió</b><span>{esc(PULIDO[u])}</span></div>")
+        q = f"pulido-{u}"
+        w("<div class=row><b>¿Vale?</b><div>"
+          f"<div class='opt r'><label><input type=radio name='{q}' value='La pulida'> <b>La pulida</b>, en sus tres "
+          "temas (recomendada)</label></div>"
+          f"<div class=opt><label><input type=radio name='{q}' value='La aprobada sin pulir'> <b>La aprobada sin "
+          "pulir</b></label></div>"
+          f"<div class=opt><label><input type=radio name='{q}' value='Cambios (ver nota)'> <b>Cambios</b> — dímelos "
+          "en la nota</label></div></div></div>")
+        w(f"<div class=row><b>Nota</b><textarea data-q='{q}' placeholder='Lo que quieras cambiar…'></textarea></div>")
+    w("<h3>La biblioteca de formas de Fluctus (función nueva)</h3>")
+    w("<p class=lead>Una forma es solo la curva (puntos, tipo de tramo, tensión), no Depth ni Length. Vienen 12 de "
+      "fábrica en tres grupos — <b>Pump</b>: Pump 1/4, Pump soft, Pump hard; <b>Gate</b>: Gate 1/8, Gate 1/16, "
+      "Trance gate; <b>Motion</b>: Swell, Fade out, Stutter, Wave, Ramp up, Bounce — dentro de la app. Elegir una "
+      "reemplaza la curva y se deshace con Ctrl+Z. El proyecto guarda la curva misma, así se abre igual en otra "
+      "máquina.</p>")
+    w("<div class=row><b>Formas propias</b><div>"
+      "<div class='opt r'><label><input type=radio name=formas value='Sí: Save shape, en Mías'> <b>Sí</b>: «Save "
+      "shape» guarda la curva con nombre en <i>Mías</i> (un archivo pequeño en la carpeta de datos, "
+      "presets/fluctus/shapes), se renombran y borran desde la ficha y salen en el buscador de preajustes "
+      "(recomendado)</label></div>"
+      "<div class=opt><label><input type=radio name=formas value='Solo las de fábrica'> <b>Solo las de "
+      "fábrica</b></label></div></div></div>")
+    w("<div class=row><b>Nota</b><textarea data-q='formas'></textarea></div>")
+    w("<h2 style='margin-top:56px'>Primera pasada (ya respondida: las cinco A)</h2>")
+    w("<p class=lead>Lo que sigue es la auditoría y las direcciones que viste el 19/12; queda como registro.</p>")
     w("<p class=lead>Como pediste: primero el diseño, después el código. Revisé las 54 caras que existen hoy "
       "(efectos e instrumentos), las puntué y dibujé 2 direcciones para las 5 peores, cada una <b>con la "
       "personalidad de su unidad</b> (su piel, sus colores, sus perillas). Todas las maquetas mantienen el marco "
@@ -177,18 +246,11 @@ button{font:600 16px inherit;padding:10px 18px;border-radius:6px;border:0;backgr
         w(f'<p><a href="{u}-sheet.jpg">Hoja comparativa</a> · <a href="{u}-details.jpg">Detalles ampliados</a></p>')
         w(f"<div class=row><b>Hoy</b><span>{esc(f['hoy'])}</span></div>")
         w(f"<div class=row><b>Su personalidad</b><span>{esc(f['piel'])}</span></div>")
-        w("<div class=row><b>Se implementaría</b><div>")
+        w("<div class=row><b>Las direcciones</b><div>")
         for k, title, what in f["opts"]:
-            r = " r" if k == f["rec"] else ""
-            w(f"<div class='opt{r}'><label><input type=radio name='{u}' value='{k} {esc(title)}'> "
-              f"<b>{k} {esc(title)}</b>{' (recomendada)' if r else ''}</label><br>{esc(what)}</div>")
-        w(f"<div class=opt><label><input type=radio name='{u}' value='Dejarla como hoy'> <b>Dejarla como hoy</b>"
-          f"</label></div>")
-        w(f"<div class=opt><label><input type=radio name='{u}' value='Mezcla (ver nota)'> <b>Mezcla</b> — dime qué "
-          f"tomar de cada una en la nota</label></div>")
+            r = " r" if k == "A" else ""
+            w(f"<div class='opt{r}'><b>{k} {esc(title)}</b>{' — elegida el 19/12' if r else ''}<br>{esc(what)}</div>")
         w("</div></div>")
-        w(f"<div class=row><b>Recomiendo</b><span class=rec>{f['rec']}: {esc(f['why'])}</span></div>")
-        w(f"<div class=row><b>Nota</b><textarea data-q='{u}' placeholder='Lo que quieras cambiar…'></textarea></div>")
         n += 1
     w(f"<h2>{n}. Lo que sigue</h2>")
     w("<div class=row><b>Por defecto</b><div>"

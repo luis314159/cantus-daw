@@ -22,22 +22,23 @@ def today(unit, theme="slate", scale=100):
     return SHOTS / f"{unit}-{theme}-{scale}.png"
 
 
-def shell_parts(unit, header_h=38, footer_h=24):
-    """The unit's real header and footer, from its 200 % shot, halved (LANCZOS)."""
-    big = Image.open(today(unit, "slate", 200)).convert("RGB")
+def shell_parts(unit, header_h=38, footer_h=24, theme="slate"):
+    """The unit's real header and footer, from its 200 % shot in `theme`, halved (LANCZOS)."""
+    big = Image.open(today(unit, theme, 200)).convert("RGB")
     w, h = big.size[0] // 2, big.size[1] // 2
     im = big.resize((w, h), Image.LANCZOS)
     WORK.mkdir(parents=True, exist_ok=True)
-    hp = WORK / f"{unit}-header.png"
-    fp = WORK / f"{unit}-footer.png"
+    tag = "" if theme == "slate" else f"-{theme}"
+    hp = WORK / f"{unit}{tag}-header.png"
+    fp = WORK / f"{unit}{tag}-footer.png"
     im.crop((0, 0, w, header_h)).save(hp)
     im.crop((0, h - footer_h, w, h)).save(fp)
     return (w, h), hp, fp
 
 
-def frame(unit, deck, header_h=38, footer_h=24):
+def frame(unit, deck, header_h=38, footer_h=24, theme="slate"):
     """A new Svg the size of the unit's window, the deck painted, the real shell laid."""
-    (w, h), hp, fp = shell_parts(unit, header_h, footer_h)
+    (w, h), hp, fp = shell_parts(unit, header_h, footer_h, theme)
     s = Svg(w, h, deck)
     s.image(0, 0, w, header_h, hp)
     s.image(0, h - footer_h, w, footer_h, fp)
@@ -108,3 +109,44 @@ def details_sheet(title, items, out):
         x += im.width + gap
     S.save(out, quality=92)
     return out
+
+
+def grid_sheet(title, rows, out, note=None):
+    """The polish sheet: rows of panels (each row a label and its captioned pictures), every
+    picture at its own pixels. A caption with «pulida» is marked green."""
+    ims = [[Image.open(p).convert("RGB") for _, p in panels] for _, panels in rows]
+    w = max(i.width for r in ims for i in r)
+    h = max(i.height for r in ims for i in r)
+    ncol = max(len(r) for r in ims)
+    gap, top, pad, lab, rgap = 24, 70, 24, 60, 30
+    W = pad * 2 + ncol * w + (ncol - 1) * gap
+    H = top + len(rows) * (lab + h + rgap) + (30 if note else 0)
+    S = Image.new("RGB", (W, H), (236, 238, 242))
+    d = ImageDraw.Draw(S)
+    d.text((pad, 16), title, fill=(20, 24, 30), font=font(26))
+    y = top
+    for (rlab, panels), rims in zip(rows, ims):
+        d.text((pad, y), rlab, fill=(20, 24, 30), font=font(17))
+        for k, ((cap, _), im) in enumerate(zip(panels, rims)):
+            x = pad + k * (w + gap)
+            good = "pulida" in cap
+            d.rectangle([x, y + lab - 30, x + w, y + lab - 4], fill=(32, 140, 84) if good else (52, 58, 68))
+            d.text((x + 10, y + lab - 28), cap, fill=(255, 255, 255), font=font(18))
+            S.paste(im, (x, y + lab))
+        y += lab + h + rgap
+    if note:
+        d.text((pad, y - 6), note, fill=(60, 66, 76), font=font(16, "IBMPlexSans-Regular.ttf"))
+    S.save(out, quality=90)
+    return out
+
+
+def polish_rows(unit, polished):
+    """The rows the coordinator asked for: today | approved A | polished A (Slate), then
+    today | polished A in Paper, then in Night. `polished` maps theme → PNG."""
+    appr = OUT / f"{unit}-A-aprobada.png"
+    return [
+        ("Slate Lapis (tema por defecto)", [("Hoy", today(unit)), ("A aprobada (19/12)", appr),
+                                            ("A pulida", polished["slate"])]),
+        ("Paper (claro)", [("Hoy, Paper", today(unit, "paper")), ("A pulida, Paper", polished["paper"])]),
+        ("Night (oscuro)", [("Hoy, Night", today(unit, "night")), ("A pulida, Night", polished["night"])]),
+    ]

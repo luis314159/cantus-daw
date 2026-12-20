@@ -361,23 +361,26 @@ def button(s, x, y, w, h, label, on=False, accent="#e8a33d", ground="#262b33", i
     s.text(tx, y + h / 2 + size * 0.36, label, size, accent if on and not lamp else ink, family, weight, "middle")
 
 
-def segmented(s, x, y, w, h, labels, chosen, accent, ground="#1a1e24", ink="#c9d0d9", size=11, family=SANS):
-    s.rect(x, y, w, h, 4, fill=mix(ground, "#000000", 0.3), stroke="#000", sw=0.8)
+def segmented(s, x, y, w, h, labels, chosen, accent, ground="#1a1e24", ink="#c9d0d9", size=11, family=SANS,
+              on_ink="#14161a", sep="#ffffff", well_mix=("#000000", 0.3), edge="#000"):
+    """A segmented choice. Light themes pass on_ink (text on the lit segment), sep (the
+    hairlines between segments), well_mix (how the trough departs from the ground) and edge."""
+    s.rect(x, y, w, h, 4, fill=mix(ground, well_mix[0], well_mix[1]), stroke=edge, sw=0.8)
     n = len(labels)
     cw = w / n
     for i, lab in enumerate(labels):
         if i == chosen:
             s.rect(x + i * cw + 2, y + 2, cw - 4, h - 4, 3, fill=s.lin([(0, mix(accent, "#ffffff", 0.12)), (1, accent)]))
-            s.text(x + i * cw + cw / 2, y + h / 2 + size * 0.36, lab, size, "#14161a", family, 600, "middle")
+            s.text(x + i * cw + cw / 2, y + h / 2 + size * 0.36, lab, size, on_ink, family, 600, "middle")
         else:
-            if i:
-                s.line(x + i * cw, y + 5, x + i * cw, y + h - 5, "#ffffff", 0.6, op=0.08)
+            if i and i != chosen + 1:
+                s.line(x + i * cw, y + 5, x + i * cw, y + h - 5, sep, 0.6, op=0.08 if sep == "#ffffff" else 0.35)
             s.text(x + i * cw + cw / 2, y + h / 2 + size * 0.36, lab, size, ink, family, 500, "middle")
 
 
 def card(s, x, y, w, h, title=None, ground="#1d2229", edge="#0a0c0f", title_ink="#c4ccd6", accent=None, r=6,
-         size=10.5, family=SANS, track=0.14, rule=True):
-    s.rect(x, y + 1.5, w, h, r, fill="#000", op=0.35)
+         size=10.5, family=SANS, track=0.14, rule=True, shade=0.35):
+    s.rect(x, y + 1.5, w, h, r, fill="#000", op=shade)
     s.rect(x, y, w, h, r, fill=s.lin([(0, mix(ground, "#ffffff", 0.04)), (1, mix(ground, "#000000", 0.08))]),
            stroke=edge, sw=1)
     s.line(x + r, y + 0.8, x + w - r, y + 0.8, "#ffffff", 0.8, op=0.07)
