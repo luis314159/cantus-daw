@@ -736,6 +736,15 @@ TB_VERSIONS = {
     # odd/even +4.3 / +2.9 / -0.9 -> +0.2 / -1.4 / -6.8 dB (TinySOL -18.5 / -12.4 / -4.4),
     # centroids 554 / 586 / 442 -> 451 / 508 / 363 Hz (557 / 538 / 341); 0.3 halfway
     "v23": dict(gamma={"pp": 0.2, "mf": 0.75, "ff": 1.6}),
+    # v24 (on v22; v23 rejected: TinySOL 0.93 with 9 cells over 1.5, 1 / 2 listener failures), the
+    # inward lip mode midway between the note's resonance and the next (1 + 1/2n) with ff's
+    # pressure re-sized for it: at 1.2 x the inward mode sits on C4's resonance 6 and the start
+    # beats for 110 ms (6.4). Probed (flow7) at G3 / C4 / B-flat 2 / F4 ff, gamma 1.6 / 2.1 / 2.6:
+    # centroids 717 / 1372 / 2209, 736 / 1143 / 1873, 559 / 821 / 1163, 752 / 1015 / 1444 Hz
+    # (TinySOL 1001 / 902 / 899 / 946): ff's gamma 1.9 sits at their median. Rejected: TinySOL
+    # 0.94 -> 1.05 (8 over 1.5), odd/even 5.19 -> 6.41, coherence 2.52 -> 4.29, listener 2 / 2 (AIR
+    # at F2 ff, GRAIN at B-flat 2 ff)
+    "v24": dict(inward_mid=1.0, gamma={"pp": 0.45, "mf": 0.75, "ff": 1.9}),
 }
 TB_LATEST = "v22"
 

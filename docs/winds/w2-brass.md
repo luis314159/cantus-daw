@@ -384,7 +384,15 @@ cents. An inward mode at 1.1 (v17) or midway between the note's resonance and th
 but darkens every ff (G3 ff centroid 953 -> 649-717 Hz, TinySOL 1001) and raises odd/even (G3 ff
 +4.3 -> +7.9-9.0): v17 TinySOL 1.10, 3 listener failures, rejected. v22's C4 still starts badly
 (pp / mf -301 / -95 at 20 ms). Next: the inward mode midway **with** ff's pressure re-sized for it
-(one change sized on TinySOL), or the lip's modes measured per register.
+(one change sized on TinySOL), or the lip's modes measured per register. Tried as v24 (ff's
+gamma 1.9, the median of four ff centroids' crossing: probed 1.6 / 2.1 / 2.6 gave G3 ff 717 / 1372
+/ 2209 Hz, C4 736 / 1143 / 1873, B-flat 2 559 / 821 / 1163, F4 752 / 1015 / 1444; TinySOL 1001 /
+902 / 899 / 946): TinySOL 0.94 -> 1.05 (8 over 1.5), odd/even 5.19 -> 6.41, coherence 2.52 ->
+4.29, pitch at 20 ms 1.06 -> 1.27, brightening soft to loud 1.16 -> 1.95; the listener AIR at F2 ff
+and GRAIN at B-flat 2 ff. Rejected; Iowa not read. The higher ff pressure that restores the
+centroid also over-drives the lowest ff notes, so one pressure per dynamic cannot carry it: the
+inward mode's place is the fault, and its value per register is what the literature measured
+(Newton, Campbell & Gilbert 2008) but not in numbers reachable here.
 
 ### 6.5 The odd/even: the lips stay shut half of every cycle (found, not fixed)
 
@@ -421,6 +429,7 @@ into 2-8 kHz. v22's odd/even: 5.19 TinySOL, 3.78 held out.
 | v21 | area h^2 (rejected) | 1.18 (11) | 1.24 (12) | 6 / 5 |
 | **v22** | v18 with the gap 3.0 | 0.94 (6) | **1.16** (11) | **0 / 1** |
 | v23 | pp gamma 0.2 (rejected) | 0.93 (9) | 1.29 (10) | 1 / 2 |
+| v24 | inward mode midway + ff gamma 1.9 (rejected) | 1.05 (8) | not read | 2 / 2 |
 
 Chosen on TinySOL and the listener before Iowa was read: v22 (the lowest TinySOL with no W2
 failure). Read afterwards, Iowa would have preferred v20 (1.09) and v19 (1.11), both rejected for
@@ -435,7 +444,8 @@ Hz 1.30 / 1.67 -> 1.01 / 1.26; partials 2-5 after the fundamental 1.08 / 1.85 ->
    The takes imply about two thirds open at mf and a near-sinusoidal flow at soft high notes.
    Next: the contact with a soft (Hertz-like) law and the ff/mf pressures re-sized with it; the
    lip's two modes' amplitude balance (Cullen's / Newton's measured responses, not reachable here).
-2. **C4's start** (6.4): the inward mode midway plus ff re-sized.
+2. **C4's start** (6.4): the inward mode midway plus ff re-sized was tried (v24, rejected); left:
+   the inward mode's frequency per register, from measurement.
 3. **The low notes' colour at mf** (F2 / B-flat 2 / D3 mf centroids 365 / 376 / 438 Hz against
    609 / 628 / 620; h1 -3 dB re the total against -13 to -19): the colour law 3.03 / 2.13. The
    monopole bell (no directivity) is the stand-in nearest this.
