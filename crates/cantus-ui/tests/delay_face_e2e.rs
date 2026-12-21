@@ -84,6 +84,8 @@ impl Rig {
             .last()
             .unwrap()
             .id;
+        // On its *Dotted eighth*, the song's clock on (the picker's starting preset).
+        delay::demo_setup(&mut app, strip, fx);
         app.open_effect_editor(strip, fx);
         let mut r = Rig {
             app,
@@ -177,6 +179,12 @@ impl Rig {
         self.spec().get(key)
     }
 
+    /// A value painted (its spaces aside: the kit parts number and unit by a gap).
+    fn has_value(&self, text: &str) -> bool {
+        let want = text.replace(' ', "");
+        self.words.iter().any(|(t, _)| t.replace(' ', "") == want)
+    }
+
     fn has(&self, text: &str) -> bool {
         self.words
             .iter()
@@ -251,6 +259,32 @@ impl Rig {
     }
 }
 
+/// The tape echo worn, whatever a test before left chosen.
+fn tape(r: &mut Rig) {
+    r.app.set_unit_view("delay", "tape");
+    r.frames(2);
+}
+
+/// A song of short notes on every beat for two bars, on a track of the default instrument.
+fn hits() -> Project {
+    let mut p = Project::new("Delay hits");
+    p.tempo_bpm = 120.0;
+    let mut track = p.make_track("Keys");
+    let mut clip = p.make_clip("Hits", Ticks::ZERO, Ticks::beats(8));
+    for b in 0..8 {
+        clip.notes
+            .push(p.make_note(Ticks::beats(b), Ticks::SIXTEENTH, 72, 110));
+    }
+    track.clips.push(clip);
+    p.tracks.push(track);
+    p
+}
+
+/// A value as painted: the kit sets a number and its unit apart by a gap, not a space.
+fn value(v: f32, unit: &str) -> String {
+    readout(v, unit).replace(' ', "")
+}
+
 fn readout(v: f32, unit: &str) -> String {
     let mut s = String::new();
     cantus_ui::views::fx::controls::write_readout(v, unit, &mut s);
@@ -261,20 +295,24 @@ fn readout(v: f32, unit: &str) -> String {
 fn the_tape_echo_reads_the_parameters_and_every_gesture_writes_them() {
     let _turn = turn();
     let mut r = Rig::new();
+    tape(&mut r);
     assert!(!face::classic("delay"), "the tape echo with nothing chosen");
-    assert!(r.has("Repeats heard"), "the tape echo is shown");
+    assert!(r.has("Straight"), "the tape echo is shown");
     // The words are the parameters': the note value, the repeats to -60 dB, their tail.
     let ds = r.heard();
-    assert!(ds.sync, "inserted on its starting preset, on the song's clock");
+    assert!(
+        ds.sync,
+        "inserted on its starting preset, on the song's clock"
+    );
     let note = delay::note_name(ds.note);
     assert!(r.has(note), "the note value {note} is read");
     let n = delay::repeats_heard(ds.feedback);
     assert!(r.has(&n.to_string()), "{n} repeats heard");
-    let tail = readout(n as f32 * ds.time_ms, "ms");
-    assert!(r.has(&tail), "the tail {tail}");
+    let tail = value(n as f32 * ds.time_ms, "ms");
+    assert!(r.has_value(&tail), "the tail {tail}");
     let tone = readout(ds.tone_hz, "Hz");
     assert!(
-        r.has(&format!("Each repeat darker: tone {tone}")),
+        r.has_value(&format!("Each repeat darker: tone {tone}")),
         "the legend names the tone"
     );
 
@@ -306,7 +344,11 @@ fn the_tape_echo_reads_the_parameters_and_every_gesture_writes_them() {
 
     // The knobs.
     let h = r.hits();
-    for (rect, key) in [(h.feedback, "feedback"), (h.tone, "tone_hz"), (h.mix, "mix")] {
+    for (rect, key) in [
+        (h.feedback, "feedback"),
+        (h.tone, "tone_hz"),
+        (h.mix, "mix"),
+    ] {
         r.nudge(rect, key);
     }
 
@@ -337,24 +379,30 @@ fn the_tape_echo_reads_the_parameters_and_every_gesture_writes_them() {
     r.click(r.hits().clock[1].center());
     assert_eq!(r.get("sync"), 1.0);
 
-    // Every control of the window is on the face: the classic window's names, both clocks.
+    // Every parameter of the unit is reached on the face, by the name its menu and hint
+    // give it (the clock's two states together).
     let all: BTreeSet<String> = synced.union(&free).cloned().collect();
-    eprintln!("the tape echo's controls: {all:?}");
-    r.choose("Classic");
-    r.frames(2);
-    let classic = r.controls();
-    eprintln!("the classic window's controls: {classic:?}");
-    for c in &classic {
-        assert!(all.contains(c), "{c:?} is on the classic window, not on the tape echo");
-    }
-    r.choose("The tape echo");
-    r.frames(2);
+    let names: BTreeSet<String> = [
+        "Time",
+        "Feedback",
+        "Tone",
+        "Ping-pong",
+        "Mix",
+        "Sync",
+        "Note value",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    assert_eq!(names.len(), EffectKind::Delay.params().len());
+    assert_eq!(all, names, "the tape echo's controls");
 }
 
 #[test]
 fn the_units_telemetry_lights_the_face_and_it_rests_when_the_sound_stops() {
     let _turn = turn();
-    let mut r = Rig::new();
+    let mut r = Rig::with(hits());
+    tape(&mut r);
     // Injected (demos, tests): a hit heard lights the face, which asks for the next frame.
     let mut t = [0.0f32; cantus_engine::TELEMETRY_LEN];
     t[tel::BLOCKS] = 1.0;
@@ -372,26 +420,16 @@ fn the_units_telemetry_lights_the_face_and_it_rests_when_the_sound_stops() {
     assert!(!r.app.fx.delay.live);
 
     // Through the engine: the song plays, the unit reports, the face moves with it.
-    cantus_ui::views::demos::open(&mut r.app, 0);
-    let strip = r
-        .app
-        .project()
-        .tracks
-        .iter()
-        .find_map(|t| t.strip)
-        .expect("a strip");
-    r.app.add_effect(strip, EffectKind::Delay);
-    let fx = r.app.project().effects_of(strip).unwrap().last().unwrap().id;
-    r.strip = strip;
-    r.fx = fx;
-    r.app.open_effect_editor(strip, fx);
     r.app.toggle_play();
     let mut lit = false;
     let mut echoed = false;
+    let (mut ours, mut loudest) = (0, 0.0f32);
     for _ in 0..600 {
         r.block();
         let m = r.app.engine.meters();
-        if m.fx_of == Some((fx, EffectKind::Delay)) {
+        if m.fx_of == Some((r.fx, EffectKind::Delay)) {
+            ours += 1;
+            loudest = loudest.max(m.fx[tel::IN]);
             echoed |= m.fx[tel::ECHO_L] > 0.0 || m.fx[tel::ECHO_R] > 0.0;
             lit |= r.app.fx.delay.live && m.fx[tel::IN] > 0.0;
         }
@@ -399,7 +437,10 @@ fn the_units_telemetry_lights_the_face_and_it_rests_when_the_sound_stops() {
             break;
         }
     }
-    assert!(lit, "the input's hit lights the face");
+    assert!(
+        lit,
+        "the input's hit lights the face: {ours} reports, the loudest {loudest}"
+    );
     assert!(echoed, "the repeats report");
     // Stopped: the echoes die out, the unit rests and the face asks for no frame.
     r.app.toggle_play();
@@ -421,11 +462,11 @@ fn the_units_telemetry_lights_the_face_and_it_rests_when_the_sound_stops() {
 fn classic_is_kept_from_the_menu_and_faces_off_offers_none() {
     let _turn = turn();
     let mut r = Rig::new();
-    assert!(r.has("Repeats heard"));
+    assert!(r.has("Straight"));
     r.choose("Classic");
     r.frames(2);
     assert!(face::classic("delay"));
-    assert!(!r.has("Repeats heard"), "the window of before");
+    assert!(!r.has("Straight"), "the window of before");
     assert!(r.app.fx.delay.display.is_some(), "its echoes are drawn");
     assert_eq!(
         r.app.settings.unit_views.get("delay").map(String::as_str),
@@ -437,17 +478,17 @@ fn classic_is_kept_from_the_menu_and_faces_off_offers_none() {
     // The next start wears it.
     let mut again = Rig::new();
     assert!(face::classic("delay"), "kept across starts");
-    assert!(!again.has("Repeats heard"));
+    assert!(!again.has("Straight"));
     again.choose("The tape echo");
     again.frames(2);
     assert!(!face::classic("delay"));
-    assert!(again.has("Repeats heard"), "the tape echo again");
+    assert!(again.has("Straight"), "the tape echo again");
 
     // With faces off: the window of before, and no face to choose.
     again.app.settings.unit_faces = false;
     again.app.apply_unit_faces();
     again.frames(2);
-    assert!(!again.has("Repeats heard"));
+    assert!(!again.has("Straight"));
     let more = again.app.fx.delay.chrome.more_button.expect("the ⋯ key");
     again.click(more.center());
     assert!(again.word("The tape echo").is_none(), "no face rows");

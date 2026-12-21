@@ -854,7 +854,11 @@ fn the_telemetry_reports_the_input_and_each_sides_echo() {
     );
     // The input's hit, 15 blocks on, let go by e^(−960 / (0.08 · 48 000)).
     let want = 0.8 * math::exp(-0.25);
-    assert!((t[tel::IN] - want).abs() < 1e-3, "the input's hit let go: {}", t[tel::IN]);
+    assert!(
+        (t[tel::IN] - want).abs() < 1e-3,
+        "the input's hit let go: {}",
+        t[tel::IN]
+    );
     // Silence until it rests: every level silence's, the count stopped.
     let mut blocks = 0.0;
     for _ in 0..4_000 {
@@ -905,8 +909,15 @@ fn reading_the_telemetry_changes_no_sample() {
     for block in [1, 64, 333] {
         let other = run(block, true);
         assert!(
-            one.0.iter().zip(&other.0).all(|(a, b)| a.to_bits() == b.to_bits())
-                && one.1.iter().zip(&other.1).all(|(a, b)| a.to_bits() == b.to_bits()),
+            one.0
+                .iter()
+                .zip(&other.0)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+                && one
+                    .1
+                    .iter()
+                    .zip(&other.1)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
             "block {block}"
         );
     }

@@ -290,9 +290,9 @@ pub(super) fn body_ui(
     with_brush(&ui.painter_at(body), |b| {
         b.rect(b.snap_rect(body), Fill::Solid(p.tolex0));
         let (speck, a) = if p.light {
-            (p.white, 0.35)
+            (p.white, 0.12)
         } else {
-            (p.tolex1, 0.55)
+            (p.tolex1, 0.4)
         };
         textures::lay(b, body, Tile::TolexFine, speck, a);
         tube(b, &m, &p);
@@ -305,7 +305,9 @@ pub(super) fn body_ui(
         strip(b, &s, &m, &p, &ds, sr, &mut tape.buf);
     });
     tape.list = list;
-    with_brush(&ui.painter_at(body), |b| deck(b, &s, &m, &p, host.spec().get("sync") >= 0.5));
+    with_brush(&ui.painter_at(body), |b| {
+        deck(b, &s, &m, &p, host.spec().get("sync") >= 0.5)
+    });
     dials(host, ui, &s, &m, &p, &mut tape.hits, bpm);
     clock(host, ui, &s, &m, &p, &mut tape.hits, bpm);
     feel(host, ui, &s, &m, &p, &mut tape.hits);
@@ -425,7 +427,15 @@ fn rulers(
     let per_bar = bar.round().max(1.0) as usize;
     let px_per_beat = (g.gx1 - g.gx0) * beat_s / g.span;
     let mut step = 1usize;
-    for cand in [1usize, 2, per_bar, 2 * per_bar, 4 * per_bar, 8 * per_bar, 16 * per_bar] {
+    for cand in [
+        1usize,
+        2,
+        per_bar,
+        2 * per_bar,
+        4 * per_bar,
+        8 * per_bar,
+        16 * per_bar,
+    ] {
         step = cand;
         if px_per_beat * cand as f32 >= 60.0 {
             break;
@@ -444,7 +454,15 @@ fn rulers(
         if bx + 12.0 < x + w - 4.0 {
             buf.clear();
             let _ = write!(buf, "{}.{}", i / per_bar + 1, i % per_bar + 1);
-            ruler.put(b, s, m, (bx, y + 19.0), 40.0, Align2::CENTER_CENTER, Src::Str(buf));
+            ruler.put(
+                b,
+                s,
+                m,
+                (bx, y + 19.0),
+                40.0,
+                Align2::CENTER_CENTER,
+                Src::Str(buf),
+            );
         }
         i += step;
     }
@@ -462,7 +480,13 @@ fn rulers(
     let mut n = 1;
     while n as f32 * t <= g.span + 1e-4 && n <= 64 {
         let tx = b.snap_mid(m.p(g.x(n as f32 * t), 0.0).x);
-        b.vline(tx, m.p(0.0, g.top + 4.0).y, m.p(0.0, g.top + 10.0).y, k, p.ph_dim);
+        b.vline(
+            tx,
+            m.p(0.0, g.top + 4.0).y,
+            m.p(0.0, g.top + 10.0).y,
+            k,
+            p.ph_dim,
+        );
         n += 1;
     }
     // The seconds under the lanes, at a round step.
@@ -475,7 +499,15 @@ fn rulers(
         }
         buf.clear();
         write_seconds(buf, at, step_s);
-        ruler.put(b, s, m, (g.x(at), g.bot + 17.0), 60.0, Align2::CENTER_CENTER, Src::Str(buf));
+        ruler.put(
+            b,
+            s,
+            m,
+            (g.x(at), g.bot + 17.0),
+            60.0,
+            Align2::CENTER_CENTER,
+            Src::Str(buf),
+        );
         j += 1;
     }
     // The strip's rule, the lanes' centre and their −20 and −40 dB lines.
@@ -502,7 +534,15 @@ fn rulers(
     for sign in [-1.0f32, 1.0] {
         for (db, word) in [(0.0f32, "0"), (-20.0, "\u{2212}20"), (-40.0, "\u{2212}40")] {
             let yy = g.mid + sign * g.lane * (1.0 + db / RANGE_DB) + 3.5;
-            ruler.put(b, s, m, (g.gx0 - 6.0, yy), 30.0, Align2::RIGHT_CENTER, Src::Str(word));
+            ruler.put(
+                b,
+                s,
+                m,
+                (g.gx0 - 6.0, yy),
+                30.0,
+                Align2::RIGHT_CENTER,
+                Src::Str(word),
+            );
         }
     }
     Words::new(11.0, p.ph_dim).weight(Weight::Medium).put(
@@ -519,8 +559,8 @@ fn rulers(
 /// The seconds ruler's step: the roundest that puts at most six and a half across.
 fn second_step(span: f32) -> f32 {
     const STEPS: [f32; 22] = [
-        0.001, 0.002, 0.0025, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0,
-        2.5, 5.0, 10.0, 20.0, 25.0, 50.0, 100.0, 200.0,
+        0.001, 0.002, 0.0025, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 2.5,
+        5.0, 10.0, 20.0, 25.0, 50.0, 100.0, 200.0,
     ];
     STEPS
         .into_iter()
@@ -602,8 +642,20 @@ fn burst(
     let head = m.p(xb, g.mid + sign * hh);
     let foot = m.p(xb, g.mid);
     if bloom > 0.0 {
-        b.glow_polyline(&pts, 1.3 * k, with_alpha(col, alpha), with_alpha(col, 0.22), bloom * k);
-        b.glow_polyline(&[foot, head], 2.2 * k, with_alpha(col, alpha), with_alpha(col, 0.25), bloom * k);
+        b.glow_polyline(
+            &pts,
+            1.3 * k,
+            with_alpha(col, alpha),
+            with_alpha(col, 0.22),
+            bloom * k,
+        );
+        b.glow_polyline(
+            &[foot, head],
+            2.2 * k,
+            with_alpha(col, alpha),
+            with_alpha(col, 0.25),
+            bloom * k,
+        );
         crate::kit::light::glow(b, head, (4.0 + 2.5 * bloom) * k, col, 0.45 * alpha);
     } else {
         b.polyline(&pts, 1.3 * k, with_alpha(col, alpha));
@@ -647,7 +699,8 @@ fn echoes_drawn(
             up[i] = m.p(xb, g.mid - hh);
             dn[i] = m.p(xb, g.mid + hh);
             for yy in [g.mid - hh, g.mid + hh] {
-                tape.taken.push(Rect::from_center_size(pos2(xb, yy), vec2(1.0, 1.0)));
+                tape.taken
+                    .push(Rect::from_center_size(pos2(xb, yy), vec2(1.0, 1.0)));
             }
         }
         let c = with_alpha(p.coral, 0.65);
@@ -680,9 +733,20 @@ fn echoes_drawn(
     ));
     let dry_word = Words::new(11.0, p.ph_ink).strong().caps(0.88);
     let dry_at = (dry_x + 34.0, g.mid - g.lane + 10.0);
-    dry_word.put(b, s, m, dry_at, 60.0, Align2::LEFT_CENTER, Src::Key("face.delay.dry"));
+    dry_word.put(
+        b,
+        s,
+        m,
+        dry_at,
+        60.0,
+        Align2::LEFT_CENTER,
+        Src::Key("face.delay.dry"),
+    );
     let dw = width(b, s, m, &dry_word, Src::Key("face.delay.dry"));
-    tape.taken.push(Rect::from_min_size(pos2(dry_at.0, dry_at.1 - 11.0), vec2(dw, 14.0)));
+    tape.taken.push(Rect::from_min_size(
+        pos2(dry_at.0, dry_at.1 - 11.0),
+        vec2(dw, 14.0),
+    ));
     // The repeats, each as the hit it is, cooling as the tone takes its highs.
     for e in list {
         let xb = g.x(e.at);
@@ -706,10 +770,16 @@ fn echoes_drawn(
             burst(b, m, g, xb, hh, up, e.bright, col, 1.0, bloom);
             // What the burst covers, column by column as it decays (a chip may sit above its
             // tail, as the board's Time reading does).
-            for (x0, x1) in [(-4.0, 4.0), (4.0, 12.0), (12.0, 20.0), (20.0, BURST_W + 2.0)] {
+            for (x0, x1) in [
+                (-4.0, 4.0),
+                (4.0, 12.0),
+                (12.0, 20.0),
+                (20.0, BURST_W + 2.0),
+            ] {
                 let tall = hh * math::exp(-4.2 * (x0 / BURST_W).max(0.0)) + 4.0;
                 let top = if up { g.mid - tall } else { g.mid };
-                tape.taken.push(Rect::from_min_size(pos2(xb + x0, top), vec2(x1 - x0, tall)));
+                tape.taken
+                    .push(Rect::from_min_size(pos2(xb + x0, top), vec2(x1 - x0, tall)));
             }
         }
     }
@@ -723,7 +793,13 @@ fn echoes_drawn(
             lit |= fresh;
             let (a, z) = (m.p(46.5, g.mid), m.p(46.5, g.mid + sign * hh));
             if bloom > 0.0 {
-                b.glow_polyline(&[a, z], 3.0 * k, p.coral, with_alpha(p.coral, 0.25), bloom * k);
+                b.glow_polyline(
+                    &[a, z],
+                    3.0 * k,
+                    p.coral,
+                    with_alpha(p.coral, 0.25),
+                    bloom * k,
+                );
             } else {
                 b.segment(a, z, 3.0 * k, p.coral, false);
             }
@@ -806,7 +882,11 @@ fn handles(
         if let (Some(d), Some(at), true) = (tape.drag, resp.interact_pointer_pos(), resp.dragged())
         {
             if d.grip == grip {
-                let rate = if ui.input(|i| i.modifiers.shift) { 0.2 } else { 1.0 };
+                let rate = if ui.input(|i| i.modifiers.shift) {
+                    0.2
+                } else {
+                    1.0
+                };
                 drag_to(host, m, g, &d, at, rate, ds, bpm);
             }
         }
@@ -853,10 +933,18 @@ fn drag_to(
             if ds.sync {
                 let note = nearest_base(ms, bpm, ds.note % 3);
                 if note != ds.note {
-                    host.apply(&[("note", Some(note as f32))], "cmd.delay_echoes", Some(d.gesture));
+                    host.apply(
+                        &[("note", Some(note as f32))],
+                        "cmd.delay_echoes",
+                        Some(d.gesture),
+                    );
                 }
             } else if ms != ds.time_ms {
-                host.apply(&[("time_ms", Some(ms))], "cmd.delay_echoes", Some(d.gesture));
+                host.apply(
+                    &[("time_ms", Some(ms))],
+                    "cmd.delay_echoes",
+                    Some(d.gesture),
+                );
             }
         }
         Grip::Feedback => {
@@ -865,7 +953,11 @@ fn drag_to(
             let fb = g.level(h).sqrt().clamp(0.0, 0.95);
             let fb = (fb * 1000.0).round() / 1000.0;
             if fb != ds.feedback {
-                host.apply(&[("feedback", Some(fb))], "cmd.delay_echoes", Some(d.gesture));
+                host.apply(
+                    &[("feedback", Some(fb))],
+                    "cmd.delay_echoes",
+                    Some(d.gesture),
+                );
             }
         }
     }
@@ -918,22 +1010,28 @@ fn chips(
     b.dot(m.p(fc.0, fc.1), 5.5 * k, p.screen);
     b.circle_stroke(m.p(fc.0, fc.1), 5.5 * k, 2.0 * k, p.white);
     for c in [tc, fc] {
-        tape.taken.push(Rect::from_center_size(pos2(c.0, c.1), vec2(18.0, 18.0)));
+        tape.taken
+            .push(Rect::from_center_size(pos2(c.0, c.1), vec2(18.0, 18.0)));
     }
     let (x, _, w, _) = GLASS;
-    let area = Rect::from_min_max(pos2(g.gx0 + 2.0, g.top + 12.0), pos2(x + w - 8.0, g.bot - 2.0));
+    let area = Rect::from_min_max(
+        pos2(g.gx0 + 2.0, g.top + 12.0),
+        pos2(x + w - 8.0, g.bot - 2.0),
+    );
     let label = Words::new(11.0, p.ph_dim).strong().caps(0.88);
     let value = Words::new(11.5, p.ph_ink).mono();
     // The time's words: the note and its milliseconds (synced), or the milliseconds.
     let mut buf = std::mem::take(&mut tape.buf);
     buf.clear();
     if ds.sync {
-        let _ = write!(buf, "{} \u{b7} ", note_name(ds.note));
+        // No-break spaces: a value's first space parts its number from its unit (the kit's
+        // text), and the note is no unit — «1/8D · 375» then «ms».
+        let _ = write!(buf, "{}\u{a0}\u{b7}\u{a0}", note_name(ds.note));
     }
     controls::write_readout(ds.time_ms, "ms", &mut buf);
     let lw = width(b, s, m, &label, Src::Key("face.delay.time"));
     let vw = width(b, s, m, &value, Src::Str(&buf));
-    let cw = (8.0 + lw + 14.0 + vw + 8.0).max(120.0);
+    let cw = (8.0 + lw + 14.0 + vw + 8.0).max(152.0);
     let cands = [
         (tc.0 + 14.0, tc.1 + 24.0),
         (tc.0 + 14.0, tc.1 + 50.0),
@@ -942,13 +1040,24 @@ fn chips(
         (tc.0 + 40.0, tc.1 + 4.0),
     ];
     let tr = place(&cands, cw, 22.0, &tape.taken, area, Rect::NOTHING);
-    chip(b, s, m, p, tc, tr, &label, Src::Key("face.delay.time"), &value, &buf);
+    chip(
+        b,
+        s,
+        m,
+        p,
+        tc,
+        tr,
+        &label,
+        Src::Key("face.delay.time"),
+        &value,
+        &buf,
+    );
     // The feedback's words.
     buf.clear();
     let _ = write!(buf, "{:.0} %", ds.feedback * 100.0);
     let lw = width(b, s, m, &label, Src::Key("face.delay.feedback"));
     let vw = width(b, s, m, &value, Src::Str(&buf));
-    let cw = (8.0 + lw + 14.0 + vw + 8.0).max(110.0);
+    let cw = (8.0 + lw + 14.0 + vw + 8.0).max(136.0);
     let cands = [
         (fc.0 + 42.0, fc.1 + 25.0),
         (fc.0 + 42.0, fc.1 + 50.0),
@@ -958,7 +1067,18 @@ fn chips(
         (fc.0 - 42.0 - cw, fc.1 - 47.0),
     ];
     let fr = place(&cands, cw, 22.0, &tape.taken, area, tr);
-    chip(b, s, m, p, fc, fr, &label, Src::Key("face.delay.feedback"), &value, &buf);
+    chip(
+        b,
+        s,
+        m,
+        p,
+        fc,
+        fr,
+        &label,
+        Src::Key("face.delay.feedback"),
+        &value,
+        &buf,
+    );
     tape.buf = buf;
 }
 
@@ -979,7 +1099,11 @@ fn chip(
     let k = m.k;
     let to = pos2(
         from.0.clamp(r.left() + 6.0, r.right() - 6.0),
-        if r.top() >= from.1 { r.top() } else { r.bottom() },
+        if r.top() >= from.1 {
+            r.top()
+        } else {
+            r.bottom()
+        },
     );
     let dir = (to - pos2(from.0, from.1)).normalized();
     let start = pos2(from.0, from.1) + dir * 6.5;
@@ -988,14 +1112,38 @@ fn chip(
     b.rrect(rect, m.s(3.0), Fill::Solid(p.chip));
     b.rrect_stroke(rect, m.s(3.0), k, p.grid_hi);
     let base = r.top() + 15.0;
-    label.put(b, s, m, (r.left() + 8.0, base), r.width(), Align2::LEFT_CENTER, name);
-    value.put(b, s, m, (r.right() - 8.0, base), r.width(), Align2::RIGHT_CENTER, Src::Str(text));
+    label.put(
+        b,
+        s,
+        m,
+        (r.left() + 8.0, base),
+        r.width(),
+        Align2::LEFT_CENTER,
+        name,
+    );
+    value.put(
+        b,
+        s,
+        m,
+        (r.right() - 8.0, base),
+        r.width(),
+        Align2::RIGHT_CENTER,
+        Src::Str(text),
+    );
 }
 
 /// What is heard, in one row under the seconds inside the glass: the repeats heard to
 /// −60 dB, the tail they make, the tone's loss per repeat at 8 kHz, and the colours'
 /// legend (or, at a mix of 0, that only the dry sound passes).
-fn strip(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, ds: &DelaySettings, sr: f32, buf: &mut String) {
+fn strip(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &DelayInk,
+    ds: &DelaySettings,
+    sr: f32,
+    buf: &mut String,
+) {
     let (x, y, w, h) = GLASS;
     let yy = y + h - 12.0;
     let label = Words::new(11.0, p.ph_dim).strong().caps(0.66);
@@ -1003,9 +1151,13 @@ fn strip(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, ds: &DelaySettings, sr
     let n = repeats_heard(ds.feedback);
     let loss = 20.0 * math::log10(pass_gain(ds.tone_hz, sr, REF_HZ).max(1e-6));
     let mut xx = x + 16.0;
-    for (i, key) in ["face.delay.strip.repeats", "face.delay.strip.tail", "face.delay.strip.tone"]
-        .into_iter()
-        .enumerate()
+    for (i, key) in [
+        "face.delay.strip.repeats",
+        "face.delay.strip.tail",
+        "face.delay.strip.tone",
+    ]
+    .into_iter()
+    .enumerate()
     {
         buf.clear();
         match i {
@@ -1021,9 +1173,25 @@ fn strip(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, ds: &DelaySettings, sr
             }
         }
         let kw = width(b, s, m, &label, Src::Key(key));
-        label.put(b, s, m, (xx, yy), kw + 4.0, Align2::LEFT_CENTER, Src::Key(key));
+        label.put(
+            b,
+            s,
+            m,
+            (xx, yy),
+            kw + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         let vw = width(b, s, m, &value, Src::Str(buf));
-        value.put(b, s, m, (xx + kw + 8.0, yy), vw + 4.0, Align2::LEFT_CENTER, Src::Str(buf));
+        value.put(
+            b,
+            s,
+            m,
+            (xx + kw + 8.0, yy),
+            vw + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Str(buf),
+        );
         xx += kw + 8.0 + vw + 30.0;
     }
     buf.clear();
@@ -1037,11 +1205,22 @@ fn strip(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, ds: &DelaySettings, sr
     }
     let lw = width(b, s, m, &legend, Src::Str(buf));
     let lx = x + w - 16.0 - lw;
-    legend.put(b, s, m, (lx, yy), lw + 4.0, Align2::LEFT_CENTER, Src::Str(buf));
+    legend.put(
+        b,
+        s,
+        m,
+        (lx, yy),
+        lw + 4.0,
+        Align2::LEFT_CENTER,
+        Src::Str(buf),
+    );
     if ds.mix > 0.0 {
         let sw = m.r(lx - 56.0, yy - 9.0, 46.0, 8.0);
         b.rrect(sw, m.s(2.0), Fill::Solid(p.coral));
-        b.hrect(sw.shrink2(vec2(m.s(2.0), 0.0)), &[(0.0, p.coral), (1.0, p.rust)]);
+        b.hrect(
+            sw.shrink2(vec2(m.s(2.0), 0.0)),
+            &[(0.0, p.coral), (1.0, p.rust)],
+        );
         b.rrect(
             Rect::from_min_max(pos2(sw.right() - m.s(4.0), sw.top()), sw.max),
             m.s(2.0),
@@ -1052,15 +1231,44 @@ fn strip(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, ds: &DelaySettings, sr
 
 /// An engraved section name over `w` from `x`, printed rules either side of it.
 #[allow(clippy::too_many_arguments)]
-fn engraved(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, x: f32, y: f32, w: f32, key: &'static str) {
+fn engraved(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &DelayInk,
+    x: f32,
+    y: f32,
+    w: f32,
+    key: &'static str,
+) {
     let words = Words::label(12.0, p.engrave);
     let tw = width(b, s, m, &words, Src::Key(key));
     let cx = x + w * 0.5;
-    words.put(b, s, m, (cx, y + 4.0), w - 40.0, Align2::CENTER_CENTER, Src::Key(key));
+    words.put(
+        b,
+        s,
+        m,
+        (cx, y + 4.0),
+        w - 40.0,
+        Align2::CENTER_CENTER,
+        Src::Key(key),
+    );
     let yy = b.snap_mid(m.p(0.0, y).y);
     let k = m.k;
-    b.hline(m.p(x, 0.0).x, m.p(cx - tw * 0.5 - 10.0, 0.0).x, yy, k, p.rule);
-    b.hline(m.p(cx + tw * 0.5 + 10.0, 0.0).x, m.p(x + w, 0.0).x, yy, k, p.rule);
+    b.hline(
+        m.p(x, 0.0).x,
+        m.p(cx - tw * 0.5 - 10.0, 0.0).x,
+        yy,
+        k,
+        p.rule,
+    );
+    b.hline(
+        m.p(cx + tw * 0.5 + 10.0, 0.0).x,
+        m.p(x + w, 0.0).x,
+        yy,
+        k,
+        p.rule,
+    );
 }
 
 /// The engraved deck: its shadow, its plate, its lit top edge and screws, the three
@@ -1096,28 +1304,86 @@ fn deck(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, synced: bool) {
         part::screw(b, m.p(sx, sy), 4.2 * k, p.screw, p.white, p.black);
     }
     engraved(b, s, m, p, 34.0, py + 22.0, 392.0, "face.delay.sec.time");
-    engraved(b, s, m, p, 450.0, py + 22.0, 290.0, "face.delay.sec.repeats");
+    engraved(
+        b,
+        s,
+        m,
+        p,
+        450.0,
+        py + 22.0,
+        290.0,
+        "face.delay.sec.repeats",
+    );
     engraved(b, s, m, p, 772.0, py + 22.0, 196.0, "face.delay.sec.output");
     for sx in [434.0, 756.0] {
         let x = b.snap_mid(m.p(sx, 0.0).x);
-        b.vline(x, m.p(0.0, py + 40.0).y, m.p(0.0, py + ph - 20.0).y, k, p.rule);
+        b.vline(
+            x,
+            m.p(0.0, py + 40.0).y,
+            m.p(0.0, py + ph - 20.0).y,
+            k,
+            p.rule,
+        );
     }
     let cap = Words::new(11.5, p.label).strong().caps(1.38);
     let at = |x: f32, y: f32| (x, y);
-    cap.put(b, s, m, at(222.0, py + 78.0), 186.0, Align2::LEFT_CENTER, Src::Key("face.delay.clock"));
-    let feel = Words::new(11.5, if synced { p.label } else { p.dim }).strong().caps(1.38);
-    feel.put(b, s, m, at(222.0, py + 152.0), 186.0, Align2::LEFT_CENTER, Src::Key("face.delay.feel"));
-    cap.put(b, s, m, at(922.0, py + 66.0), 100.0, Align2::CENTER_CENTER, Src::Key("face.delay.sides"));
+    cap.put(
+        b,
+        s,
+        m,
+        at(222.0, py + 78.0),
+        186.0,
+        Align2::LEFT_CENTER,
+        Src::Key("face.delay.clock"),
+    );
+    let feel = Words::new(11.5, if synced { p.label } else { p.dim })
+        .strong()
+        .caps(1.38);
+    feel.put(
+        b,
+        s,
+        m,
+        at(222.0, py + 152.0),
+        186.0,
+        Align2::LEFT_CENTER,
+        Src::Key("face.delay.feel"),
+    );
+    cap.put(
+        b,
+        s,
+        m,
+        at(922.0, py + 66.0),
+        100.0,
+        Align2::CENTER_CENTER,
+        Src::Key("face.delay.sides"),
+    );
 }
 
-/// A skirted knob (`KnobShape::Skirted`): a wide black skirt with its rims, on the heroes a
-/// brushed nickel band (FL's calm silver), a bright index line, a fluted cap; the value's
+/// A skirted knob (`KnobShape::Skirted`): a wide black skirt with its rims, `banded` a
+/// brushed nickel band (FL's calm silver: every dial of 28 or more, as the board sets it), a bright index line, a fluted cap; the value's
 /// arc in the accent from `arc` (none: no arc).
 #[allow(clippy::too_many_arguments)]
-fn skirted(b: &mut Brush, c: Pos2, r: f32, v: f32, arc: Option<f32>, hero: bool, p: &DelayInk, k: f32) {
+fn skirted(
+    b: &mut Brush,
+    c: Pos2,
+    r: f32,
+    v: f32,
+    arc: Option<f32>,
+    banded: bool,
+    p: &DelayInk,
+    k: f32,
+) {
     if let Some(from) = arc {
         if (v - from).abs() > 1e-3 {
-            b.arc(c, r + 2.6 * k, ang(v.min(from)), ang(v.max(from)), 2.6 * k, p.acc, true);
+            b.arc(
+                c,
+                r + 2.6 * k,
+                ang(v.min(from)),
+                ang(v.max(from)),
+                2.6 * k,
+                p.acc,
+                true,
+            );
         }
     }
     part::round_shadow(b, c, r, 3.0 * k, p.black, 0.6);
@@ -1128,8 +1394,22 @@ fn skirted(b: &mut Brush, c: Pos2, r: f32, v: f32, arc: Option<f32>, hero: bool,
         Fill::V(mix(skirt, p.white, 0.16), mix(skirt, p.black, 0.4)),
     );
     b.circle_stroke(c, r - 0.8 * k, 0.7 * k, with_alpha(p.white, 0.12));
-    b.circle_stroke(c, r - 1.6 * k, 1.2 * k, with_alpha(mix(skirt, p.white, 0.32), 0.7));
-    if hero {
+    b.circle_stroke(
+        c,
+        r - 1.6 * k,
+        1.2 * k,
+        with_alpha(mix(skirt, p.white, 0.32), 0.7),
+    );
+    // The silver index line, under the band and the cap as the board sets it.
+    let a = ang(v);
+    b.segment(
+        at(c, r * 0.66, a),
+        at(c, r - 2.0 * k, a),
+        (r * 0.07).max(1.8 * k),
+        p.index,
+        false,
+    );
+    if banded {
         // The band's metal lit from above: light at the top, deep at the foot.
         const SLICES: usize = 36;
         let (rr, w) = (r * 0.86, r * 0.1);
@@ -1145,18 +1425,21 @@ fn skirted(b: &mut Brush, c: Pos2, r: f32, v: f32, arc: Option<f32>, hero: bool,
             b.arc(c, rr, a0, a1 + 0.01, w, col, false);
         }
     }
-    let a = ang(v);
-    b.segment(at(c, r * 0.66, a), at(c, r - 2.0 * k, a), (r * 0.07).max(1.8 * k), p.index, false);
+    // The fluted cap: eighteen lobes round a disc, lit from above as one piece.
     let cr = r * 0.7;
-    b.circle(
-        c,
-        cr,
-        Fill::V(mix(skirt, p.white, 0.24), mix(skirt, p.black, 0.2)),
-    );
-    let groove = with_alpha(mix(skirt, p.black, 0.5), 0.8);
+    let (lit_top, lit_foot) = (mix(skirt, p.white, 0.24), mix(skirt, p.black, 0.2));
+    b.circle(c, cr * 0.93, Fill::V(lit_top, lit_foot));
+    let half = std::f32::consts::PI / 18.0;
     for i in 0..18 {
-        let ga = std::f32::consts::TAU * (i as f32 + 0.5) / 18.0;
-        b.segment(at(c, cr * 0.9, ga), at(c, cr, ga), 1.4 * k, groove, false);
+        let ga = std::f32::consts::TAU * i as f32 / 18.0;
+        let tip = at(c, cr, ga);
+        let t = ((tip.y - (c.y - cr)) / (2.0 * cr)).clamp(0.0, 1.0);
+        let lobe = [
+            at(c, cr * 0.92, ga - half),
+            tip,
+            at(c, cr * 0.92, ga + half),
+        ];
+        b.polygon(&lobe, mix(lit_top, lit_foot, t));
     }
     let ir = cr * 0.8;
     b.circle(c, ir, Fill::Solid(skirt));
@@ -1165,7 +1448,10 @@ fn skirted(b: &mut Brush, c: Pos2, r: f32, v: f32, arc: Option<f32>, hero: bool,
         Rect::from_center_size(c, egui::Vec2::splat(ir * 2.0)),
         spot,
         egui::Vec2::splat(ir * 0.7),
-        &[(0.0, mix(skirt, p.white, 0.2)), (1.0, with_alpha(skirt, 0.0))],
+        &[
+            (0.0, mix(skirt, p.white, 0.2)),
+            (1.0, with_alpha(skirt, 0.0)),
+        ],
         12,
     );
 }
@@ -1189,7 +1475,13 @@ fn scale(
     let tick = |b: &mut Brush, v: f32, long: bool| {
         let a = ang(v);
         let (x1, w) = if long { (11.0, 1.3) } else { (8.0, 1.0) };
-        b.segment(at(cc, (r + 5.0) * k, a), at(cc, (r + x1) * k, a), w * k, p.scale, false);
+        b.segment(
+            at(cc, (r + 5.0) * k, a),
+            at(cc, (r + x1) * k, a),
+            w * k,
+            p.scale,
+            false,
+        );
     };
     for v in minor {
         tick(b, *v, false);
@@ -1202,7 +1494,15 @@ fn scale(
         let hw = 0.3 * fs * label.chars().count() as f32;
         let rr = r + 15.0 + cs.abs() * hw + sn.abs() * fs * 0.45;
         let (lx, ly) = (c.0 + rr * cs, c.1 + rr * sn);
-        words.put(b, s, m, (lx, ly + fs * 0.36), 2.0 * hw + 8.0, Align2::CENTER_CENTER, Src::Str(label));
+        words.put(
+            b,
+            s,
+            m,
+            (lx, ly + fs * 0.36),
+            2.0 * hw + 8.0,
+            Align2::CENTER_CENTER,
+            Src::Str(label),
+        );
     }
 }
 
@@ -1241,7 +1541,10 @@ impl Dial<'_> {
 fn well_in(rect: Rect, (w, _, top): (f32, f32, f32), ww: f32, wy: f32) -> Rect {
     let kk = rect.width() / w;
     Rect::from_min_size(
-        pos2(rect.center().x - ww * 0.5 * kk, rect.top() + (wy - top) * kk),
+        pos2(
+            rect.center().x - ww * 0.5 * kk,
+            rect.top() + (wy - top) * kk,
+        ),
         vec2(ww, 22.0) * kk,
     )
 }
@@ -1281,10 +1584,18 @@ fn paint_dial(
     };
     let k = m.k;
     let cap = Words::new(11.5, p.label).strong().caps(1.38);
-    cap.put(b, s, m, (d.c.0, d.caption.1), 180.0, Align2::CENTER_CENTER, Src::Key(d.caption.0));
+    cap.put(
+        b,
+        s,
+        m,
+        (d.c.0, d.caption.1),
+        180.0,
+        Align2::CENTER_CENTER,
+        Src::Key(d.caption.0),
+    );
     scale(b, s, m, p, d.c, d.r, d.marks, d.minor, d.fs);
     let c = m.p(d.c.0, d.c.1);
-    skirted(b, c, d.r * k, kl.value, d.arc, d.hero, p, k);
+    skirted(b, c, d.r * k, kl.value, d.arc, d.r >= 28.0, p, k);
     if st.hovered || st.active {
         b.circle_stroke(c, (d.r + 0.5) * k, k, with_alpha(p.acc, 0.55));
     }
@@ -1318,12 +1629,25 @@ fn dials(
     use super::super::modfx;
     let synced = host.spec().get("sync") >= 0.5;
     let base_marks = BASES.map(|i| (i as f32 / 8.0, note_name(3 * i)));
-    let time_marks = [(0.0, "1"), (0.3029, "10"), (0.6058, "100"), (0.8176, "500"), (1.0, "2000")];
+    let time_marks = [
+        (0.0, "1"),
+        (0.3029, "10"),
+        (0.6058, "100"),
+        (0.8176, "500"),
+        (1.0, "2000"),
+    ];
     let note = Dial {
         c: (112.0, 484.0),
         r: 46.0,
         hero: true,
-        caption: (if synced { "fx.delay.note" } else { "fx.delay.time" }, 400.0),
+        caption: (
+            if synced {
+                "fx.delay.note"
+            } else {
+                "fx.delay.time"
+            },
+            400.0,
+        ),
         well: (560.0, 104.0, 14.0),
         marks: if synced { &base_marks } else { &time_marks },
         minor: if synced {
@@ -1342,10 +1666,32 @@ fn dials(
     if synced {
         note_dial(ui, s, host, r, &paint);
     } else {
-        bd::knob(ui, s, host, "time_ms", &modfx::ms_pill, r, note_value, &paint);
+        bd::knob(
+            ui,
+            s,
+            host,
+            "time_ms",
+            &modfx::ms_pill,
+            r,
+            note_value,
+            &paint,
+        );
     }
-    let fb_marks = [(0.0, "0"), (0.25 / 0.95, "25"), (0.5 / 0.95, "50"), (0.75 / 0.95, "75"), (1.0, "95")];
-    let fb_minor = [0.125 / 0.95, 0.3333 / 0.95, 0.4167 / 0.95, 0.5833 / 0.95, 0.6667 / 0.95, 0.85 / 0.95];
+    let fb_marks = [
+        (0.0, "0"),
+        (0.25 / 0.95, "25"),
+        (0.5 / 0.95, "50"),
+        (0.75 / 0.95, "75"),
+        (1.0, "95"),
+    ];
+    let fb_minor = [
+        0.125 / 0.95,
+        0.3333 / 0.95,
+        0.4167 / 0.95,
+        0.5833 / 0.95,
+        0.6667 / 0.95,
+        0.85 / 0.95,
+    ];
     let feedback = Dial {
         c: (540.0, 484.0),
         r: 46.0,
@@ -1379,7 +1725,12 @@ fn dials(
         fs: 11.0,
         arc: Some(0.0),
     };
-    let cells: [(&Dial<'_>, &'static str, controls::Pill<'_>, fn(Rect, &Style) -> Rect); 3] = [
+    let cells: [(
+        &Dial<'_>,
+        &'static str,
+        controls::Pill<'_>,
+        fn(Rect, &Style) -> Rect,
+    ); 3] = [
         (&feedback, "feedback", &modfx::pct_pill, fb_value),
         (&tone, "tone_hz", &modfx::hz_pill, tone_value),
         (&mix_d, "mix", &modfx::pct_pill, mix_value),
@@ -1498,7 +1849,10 @@ fn clock(
     let half = w * 0.5;
     let on = usize::from(synced);
     let body = Rect::from_min_size(pos2(x, y), vec2(w, h));
-    let paddle = Rect::from_min_size(pos2(x + 3.0 + half * on as f32, y + 3.0), vec2(half - 6.0, h - 6.0));
+    let paddle = Rect::from_min_size(
+        pos2(x + 3.0 + half * on as f32, y + 3.0),
+        vec2(half - 6.0, h - 6.0),
+    );
     with_brush(ui.painter(), |b| rocker_body(b, m, p, body, paddle, 4.0));
     let tip = frame::tr("delay.tempo.sync_tip");
     for i in 0..2 {
@@ -1506,7 +1860,17 @@ fn clock(
         hits.clock[i] = r;
         let key = ["face.delay.free", "face.delay.sync"][i];
         let word = frame::tr(key);
-        let (clicked, st) = press(host, ui, s, r, ("delay-clock", i), "sync", word, i == on, (word, tip));
+        let (clicked, st) = press(
+            host,
+            ui,
+            s,
+            r,
+            ("delay-clock", i),
+            "sync",
+            word,
+            i == on,
+            (word, tip),
+        );
         with_brush(ui.painter(), |b| {
             let ink = if i == on {
                 p.rock_lit
@@ -1516,7 +1880,15 @@ fn clock(
                 p.rock_dim
             };
             let t = Words::new(11.5, ink).strong().caps(0.69);
-            t.put(b, s, m, (x + half * i as f32 + half * 0.5, y + h * 0.5 + 4.0), half - 6.0, Align2::CENTER_CENTER, Src::Key(key));
+            t.put(
+                b,
+                s,
+                m,
+                (x + half * i as f32 + half * 0.5, y + h * 0.5 + 4.0),
+                half - 6.0,
+                Align2::CENTER_CENTER,
+                Src::Key(key),
+            );
             if st.focused {
                 crate::kit::focus_ring(b, r, m.s(3.0), s);
             }
@@ -1530,7 +1902,14 @@ fn clock(
 /// The feel of the note value in three keys: straight, dotted, triplet — the same `note`
 /// (base × 3 + feel). With the free clock the key of the feel kept is shown dimmed, and a
 /// press turns the song's clock on at the nearest base with that feel.
-fn feel(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &DelayInk, hits: &mut Hits) {
+fn feel(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    m: &Map,
+    p: &DelayInk,
+    hits: &mut Hits,
+) {
     let spec = host.spec();
     let synced = spec.get("sync") >= 0.5;
     let note = sync::note_index(spec.get("note"));
@@ -1540,29 +1919,67 @@ fn feel(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &DelayI
     let gap = 5.0;
     let kw = (w - gap * 2.0) / 3.0;
     let k = m.k;
-    let tip = frame::tr(if synced { "face.delay.feel_tip" } else { "face.delay.feel_free" });
+    let tip = frame::tr(if synced {
+        "face.delay.feel_tip"
+    } else {
+        "face.delay.feel_free"
+    });
     for i in 0..3 {
         let kx = x + i as f32 * (kw + gap);
         let r = m.r(kx, y, kw, h);
         hits.feel[i] = r;
-        let key = ["face.delay.feel.0", "face.delay.feel.1", "face.delay.feel.2"][i];
+        let key = [
+            "face.delay.feel.0",
+            "face.delay.feel.1",
+            "face.delay.feel.2",
+        ][i];
         let word = frame::tr(key);
         let chosen = note % 3 == i;
-        let (clicked, st) = press(host, ui, s, r, ("delay-feel", i), "note", word, chosen && synced, (word, tip));
+        let (clicked, st) = press(
+            host,
+            ui,
+            s,
+            r,
+            ("delay-feel", i),
+            "note",
+            word,
+            chosen && synced,
+            (word, tip),
+        );
         with_brush(ui.painter(), |b| {
             let radius = m.s(3.0);
             let (fill, ink, weight) = if chosen && synced {
-                (Fill::V(mix(p.acc, p.white, 0.15), p.acc), p.key_on_ink, Weight::SemiBold)
+                (
+                    Fill::V(mix(p.acc, p.white, 0.15), p.acc),
+                    p.key_on_ink,
+                    Weight::SemiBold,
+                )
             } else if chosen {
-                (Fill::V(mix(p.key, p.acc, 0.35), mix(p.key, p.acc, 0.25)), p.label, Weight::SemiBold)
+                (
+                    Fill::V(mix(p.key, p.acc, 0.35), mix(p.key, p.acc, 0.25)),
+                    p.label,
+                    Weight::SemiBold,
+                )
             } else {
                 let lift = if st.hovered { 0.14 } else { 0.08 };
-                (Fill::V(mix(p.key, p.white, lift), mix(p.key, p.black, 0.2)), if synced { p.label } else { p.dim }, Weight::Medium)
+                (
+                    Fill::V(mix(p.key, p.white, lift), mix(p.key, p.black, 0.2)),
+                    if synced { p.label } else { p.dim },
+                    Weight::Medium,
+                )
             };
             b.rrect(r, radius, fill);
             b.rrect_stroke(r, radius, 0.8 * k, p.plate_edge);
             let t = Words::new(11.5, ink).weight(weight);
-            t.put(b, s, m, (kx + kw * 0.5, y + h * 0.5 + 4.0), kw - 4.0, Align2::CENTER_CENTER, Src::Key(key));
+            t.put(
+                b,
+                s,
+                m,
+                (kx + kw * 0.5, y + h * 0.5 + 4.0),
+                kw - 4.0,
+                Align2::CENTER_CENTER,
+                Src::Key(key),
+            );
             if st.focused {
                 crate::kit::focus_ring(b, r, radius, s);
             }
@@ -1582,13 +1999,23 @@ fn feel(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &DelayI
 
 /// The sides on a vertical rocker: ping-pong over both, the paddle at the one chosen, and
 /// what it does in one line under it.
-fn sides(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &DelayInk, hits: &mut Hits) {
+fn sides(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    m: &Map,
+    p: &DelayInk,
+    hits: &mut Hits,
+) {
     let ping = host.spec().get("ping_pong") >= 0.5;
     let (x, y, w, h) = (880.0, PLATE.1 + 80.0, 84.0, 96.0);
     let half = h * 0.5;
     let on = usize::from(!ping);
     let body = Rect::from_min_size(pos2(x, y), vec2(w, h));
-    let paddle = Rect::from_min_size(pos2(x + 3.0, y + 3.0 + half * on as f32), vec2(w - 6.0, half - 6.0));
+    let paddle = Rect::from_min_size(
+        pos2(x + 3.0, y + 3.0 + half * on as f32),
+        vec2(w - 6.0, half - 6.0),
+    );
     with_brush(ui.painter(), |b| rocker_body(b, m, p, body, paddle, 5.0));
     let tip = frame::tr("face.delay.sides_tip");
     for i in 0..2 {
@@ -1596,7 +2023,17 @@ fn sides(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &Delay
         hits.sides[i] = r;
         let key = ["face.delay.ping_pong", "face.delay.both"][i];
         let word = frame::tr(key);
-        let (clicked, st) = press(host, ui, s, r, ("delay-sides", i), "ping_pong", word, i == on, (word, tip));
+        let (clicked, st) = press(
+            host,
+            ui,
+            s,
+            r,
+            ("delay-sides", i),
+            "ping_pong",
+            word,
+            i == on,
+            (word, tip),
+        );
         with_brush(ui.painter(), |b| {
             let ink = if i == on {
                 p.rock_lit
@@ -1606,7 +2043,15 @@ fn sides(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &Delay
                 p.rock_dim
             };
             let t = Words::new(11.0, ink).strong().caps(0.66);
-            t.put(b, s, m, (x + w * 0.5, y + half * i as f32 + half * 0.5 + 4.0), w - 6.0, Align2::CENTER_CENTER, Src::Key(key));
+            t.put(
+                b,
+                s,
+                m,
+                (x + w * 0.5, y + half * i as f32 + half * 0.5 + 4.0),
+                w - 6.0,
+                Align2::CENTER_CENTER,
+                Src::Key(key),
+            );
             if st.focused {
                 crate::kit::focus_ring(b, r, m.s(3.0), s);
             }
@@ -1615,7 +2060,11 @@ fn sides(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &Delay
             host.set("ping_pong", if i == 0 { 1.0 } else { 0.0 }, None);
         }
     }
-    let line = if ping { "face.delay.cross" } else { "face.delay.alike" };
+    let line = if ping {
+        "face.delay.cross"
+    } else {
+        "face.delay.alike"
+    };
     with_brush(ui.painter(), |b| {
         Words::new(11.0, p.dim).weight(Weight::Medium).put(
             b,

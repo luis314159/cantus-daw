@@ -36,11 +36,11 @@ use cantus_core::{EffectId, EffectKind, StripId};
 use egui::{Align2, Rect, Vec2};
 use std::fmt::Write as _;
 
-#[path = "delay_view.rs"]
-mod view;
 /// The tape echo, the face of round 51.
 #[path = "delay_tape.rs"]
 pub mod tape;
+#[path = "delay_view.rs"]
+mod view;
 
 /// Its two faces: the tape echo (the default) and the one before it.
 pub const FACES: Faces = Faces {
