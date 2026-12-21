@@ -1291,6 +1291,21 @@ _t72["fluct_gamma"] = dict(_t71["fluct_gamma"],
                            mf=dict(zip(_MID7, (0.025, 0.025, 0.025, 0.022, 0.010, 0.025, 0.011))),
                            ff=dict(zip(_MID7, (0.025, 0.01, 0.012, 0.012, 0.0107, 0.0195, 0.0165))))
 TB_VERSIONS["v72"] = dict(_base="v55", slide_guard=150.0, note_table=_t72)
+# v73: v72 with G3 mf/ff and D3 ff's lips no longer pressed shut half the cycle (x0_rel 0; the
+# rest opening x0 sized on the TinySOL neighbours' odd/even: G3 mf +3.3 -> -2.8 dB, takes -2.4;
+# G3 ff +7.1 -> -1.6, takes -1.5; D3 ff +2.9 -> -1.3, takes +0.1) and their ff steepening refitted
+# on the centroid the opening raised; F4 pp's linear part falling above 1.5 kHz (Beauchamp's pp T,
+# round 12: 643 -> 593 Hz, odd/even -8.8 -> -13.5, takes 557 / -15.8); F2 mf's tongue let go over
+# 30 ms with the overshoot 2.5 (pitch at 20 ms +224 -> +163 cents, attack +6.4 dB, takes +8 / +7.1)
+_t73 = dict(_t72)
+_t73["x0"] = dict(_t72["x0"], mf={**_t72["x0"]["mf"], 55: 2.0}, ff={**_t72["x0"]["ff"], 50: 0.7, 55: 2.0})
+_t73["x0_rel"] = dict(_t72["x0_rel"], mf={**_t72["x0_rel"]["mf"], 55: 0.0},
+                      ff={**_t72["x0_rel"]["ff"], 50: 0.0, 55: 0.0})
+_t73["steep_gain"] = dict(_t72["steep_gain"], ff={**_t72["steep_gain"]["ff"], 50: 0.8, 55: 0.97})
+_t73["lin_lp_hz"] = {"pp": dict(zip(_MID7, (20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 1500.0, 20000.0)))}
+_t73["overshoot"] = dict(_t72["overshoot"], mf={**_t72["overshoot"]["mf"], 41: 2.5})
+_t73["t_tongue"] = {"mf": dict(zip(_MID7, (0.03, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003)))}
+TB_VERSIONS["v73"] = dict(_base="v55", slide_guard=150.0, note_table=_t73)
 
 
 def tb_params(version):
@@ -1563,6 +1578,11 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # from its peak near 1-1.5 kHz to 4.5-5 kHz while ff stays flat; v27's linear T rose 4-5 dB
         fk_, n_ = p["lin_lp"]
         sos_ = signal.butter(int(n_), fk_ / (SR / 2), output="sos")
+        y = signal.sosfilt(sos_, y)
+    elif 0 < (p.get("lin_lp_hz") or 0) < 15000.0:   # round 19: the same fall as a note_table knot (knee Hz, order 2;
+        # 0 or 15 kHz and over = none): B-flat 4 pp's linear part (no steepening at pp) is 290 Hz brighter than the
+        # takes whatever the lip's opening, conductance or pressure
+        sos_ = signal.butter(2, p["lin_lp_hz"] / (SR / 2), output="sos")
         y = signal.sosfilt(sos_, y)
     if p.get("steep_sigma"):        # round 10 (probed, not adopted: G3 ff 573 Hz at sigma 1, F4 ff
         # 533 at 1 and 2568 at 2, B-flat 2 ff 1255 at 1): the steepening set by its shock-distance ratio
