@@ -96,7 +96,7 @@ class Cell:
     def _room(self):
         if ROOM and np.isfinite(self.target["cen"]):
             a, b = ROOM[self.dyn]           # log(Iowa / TinySOL) = a + b (midi - 60)
-            self.target["cen"] *= float(np.exp(a + b * (self.midi - 60)))
+            self.target["cen"] *= float(np.exp(ROOM["_share"] * (a + b * (self.midi - 60))))
 
     def _neigh(self, env):
         T, LW, C, D, battery, deep = env
@@ -231,11 +231,13 @@ def main(argv):
     if "--nb" in argv:
         NEIGH = True
         argv = [a for a in argv if a != "--nb"]
-    if "--room" in argv:
+    rm = [a for a in argv if a.startswith("--room")]
+    if rm:                          # `--room` the whole difference, `--room=0.5` half of it
         global ROOM
         import w2common as C
         ROOM = json.loads((C.OUT / "room18.json").read_text(encoding="utf-8"))
-        argv = [a for a in argv if a != "--room"]
+        ROOM["_share"] = float(rm[0].split("=")[1]) if "=" in rm[0] else 1.0
+        argv = [a for a in argv if not a.startswith("--room")]
     if argv and argv[0] == "room":
         room()
         return 0
@@ -248,7 +250,14 @@ def main(argv):
         rest = argv[6:]
         over = {}
         if rest and rest[0] == "--":
-            over = TP.parse(rest[1:])
+            knots = [r for r in rest[1:] if r.startswith("knot.")]
+            over = TP.parse([r for r in rest[1:] if not r.startswith("knot.")])
+            if knots:               # round 18: `knot.x0_rel=0`, another knot of this cell held
+                import lip_trombone as T
+                c_ = argv[2]
+                for kn in knots:
+                    k_, v_ = kn[5:].split("=")
+                    over = with_entry(T, ver, over, k_, c_[2:], int(c_[:2]), float(v_))
         fit(ver, argv[2], argv[3], argv[4], [float(x) for x in argv[5].split(",")], over)
     return 0
 

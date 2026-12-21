@@ -1215,6 +1215,25 @@ TB_VERSIONS["v65"] = dict(_base="v55", slide_guard=150.0, note_table=_t65)
 # the end: v64 1.20 (8), v62 1.29 (7), v27 1.09 (9)
 
 
+# round 18: v63's open lips made steady. Per cell on the TinySOL neighbours: the open lip's
+# pitch follows its tension more, so the lip's wander is sized down at F4-B-flat 4 (F4 ff 1.03
+# meets the takes' churn 0.04; B-flat 4 mf 0.5-1.5 spans 0.03-0.08; their slow wander then
+# 0.0-0.5 c, takes 0.0-0.3) and C4 mf's turbulence to 0.003 (frequency coherence 0.73 -> 0.96,
+# takes 0.97). v64's refits kept except F4's conductance knots (pp 0.18: coherence 0.79 -> 0.44;
+# mf 0.13: 0.95 -> 0.79); B-flat 4 mf's (0.12) costs none and stays
+_t66 = {k: (dict(v) if isinstance(v, dict) else v) for k, v in TB_VERSIONS["v64"]["note_table"].items()
+        if k != "t_tongue"}
+_t66["overshoot"] = dict(_t66["overshoot"], mf={**_t66["overshoot"]["mf"], 41: 1.2})
+_t66["zeta"] = {"mf": {41: 0.25, 46: 0.25, 50: 0.25, 55: 0.25, 60: 0.25, 65: 0.25, 70: 0.12}}
+_t66["lip_gain"] = {
+    "ff": {41: 1.5, 46: 0.5, 50: 3.0, 55: 3.0, 60: 3.0, 65: 1.0, 70: 1.0},
+    "mf": {41: 2.5, 46: 3.0, 50: 3.0, 55: 3.0, 60: 3.0, 65: 1.0, 70: 0.8},
+    "pp": {41: 0.5, 46: 3.0, 50: 3.0, 55: 3.0, 60: 3.0, 65: 1.0, 70: 1.0}}
+_t66["noise"] = dict(_t66["noise"], mf={41: 0.012, 46: 0.012, 50: 0.012, 55: 0.012, 60: 0.003, 65: 0.012,
+                                         70: 0.012})
+TB_VERSIONS["v66"] = dict(_base="v55", slide_guard=150.0, note_table=_t66)
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the
