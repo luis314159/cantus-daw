@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-13 (sections 6-13) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-14 (sections 6-14) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
@@ -15,7 +15,11 @@ generous if anything, and the missing colour is the lip's mouthpiece spectrum (v
 odd/even, the low fundamentals and C4's start are still open on v27; round 13 inferred the takes'
 mouthpiece spectra through Beauchamp's T and found v27's h2 there up to 22 dB too weak, the cause at
 B-flat 2 and F2 the bore's second resonance 60-150 cents out of line with the higher ones (v53,
-v54, rejected: the listener; v54 TinySOL 0.84). v27 stays, 8 / 10).
+v54, rejected: the listener; v54 TinySOL 0.84); round 14 found that flatness measured on the
+real 88H (Braden 2006) and the fault in the slide, set per note instead of per position: on
+the positions every note's cooperative regime is the note, B-flat 2's mouthpiece spectrum
+comes right with v27's lip (v55-v58, rejected: F2's and B-flat 2's starts and grain). v27
+stays, 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -1520,6 +1524,177 @@ None this round. Both candidates fail the listener on plain faults: an octave ju
 B-flat 2, grain. Neither is worth the owner's time until 13.6 item 1 is done. The numbers from 80
 stay free.
 
+## 14. Round 14 (2026-12-21): the flat second resonance is the 88H's own; the slide was the fault
+
+**The score: v27 stays at 8 / 10** (bit-identical, 21 / 21 after this round's code). No rescore: v27 is unchanged, and no new version was made official.
+
+The brief: find why the bore's second resonance sits 60-150 cents out of line with the higher
+ones, looking first for a measured input impedance; test the three suspects (the mouthpiece and
+leadpipe split, the bell's low end, the slide's position lengths) one at a time; fix it at the
+source, without round 13's `mode_align`; then re-size the lip and the steepening on the corrected
+bore, with v54's gains as the target and F2 ff on its note; then the flow's plateau and closure.
+
+### 14.1 What was read
+
+Read (PDFs kept in `C:\projects\daw-winds\lit-r14\`):
+
+- **Braden, "Bore optimisation and impedance modelling of brass musical instruments"** (PhD
+  thesis, University of Edinburgh, 2006; the Edinburgh acoustics group's copy). The bore this
+  model has followed since round 5 is his table 5.1, and his Conn 88H is the instrument he
+  measured. Read: chapter 5's template (table 5.1), chapter 7 (BIAS measurements, EFP), chapter 8
+  (theory against experiment), chapter 9.3 (experiment VII, "tuning peak 2"), appendix E.
+  - Fig. 8.4, the 88H's equivalent fundamental pitch, slide in, F = 58.3 Hz, measured with BIAS
+    (±5 cents) and calculated from the bore (read by eye, ±3 cents): peaks 2-8 measured **-53,
+    +6, +10, +44, +28, +25, +34**; calculated (11 modes) -68, +5, +1, +9, +21, +8, 0.
+  - Section 7.2.1 (Rath R10, R4, R9): "For each trombone the second peak is rather flat; markedly
+    less so for the bass trombone." Higher peaks are "tuned to a progressively sharper equivalent
+    fundamental"; "inharmonicity of this kind is a desirable feature contributing to the
+    characteristic sound of the trombone, and particularly the large-bore trombone."
+  - Section 9.3.1: the 88H's calculated peak 2 at **112.0 Hz**; moving it to 115.0 Hz (+45 cents)
+    is a design change (a modified bore), "expected … [to] significantly improve [the] lower
+    range". "It is this fourth resonance which is generally used by musicians to tune" (7.1).
+- **Myers, "Characterization and taxonomy of historic brass musical instruments from an
+  acoustical standpoint"** (PhD thesis, Edinburgh 1998), section 4.2 and Fig. 4.4: a 1794
+  Huschauer tenor's effective cone lengths per peak, slide in and slide out 500 mm. Its peak 2 is
+  about 184 cents flat of peak 4 slide in, 166 slide out. "The effect of extending the slide on
+  the trombone is pronounced."
+- **Meek, "Computational impedance generation and bore optimisation for Matlab"** (MSc,
+  Edinburgh 2012): BIAS against computed peaks (a cylinder within 20 cents; a natural trumpet
+  13-71 cents, its peak 2 flat). No trombone data.
+- **Harrison et al., "An articulated brass instrument synthesis"** (CMJ 2015): skimmed; no
+  measured trombone impedance.
+
+Not searched once Braden's measured 88H answered the question: Pyle on the slide, Chick et al.,
+the Kausel / Bertsch BIAS papers. core.ac.uk's copy of Braden refused (403); the Edinburgh
+acoustics group's own copy downloaded.
+
+### 14.2 The three suspects, and what the fault was
+
+`tb_probe14.py efp`: the model's peaks against Braden's, relative to peak 4 (cents), first
+position at his slide length:
+
+| peaks 2..8 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|
+| Braden measured (BIAS) | -63 | -4 | 0 | +34 | +18 | +15 | +24 |
+| Braden calculated | -69 | +4 | 0 | +8 | +20 | +7 | -1 |
+| this model | **-70** | +1 | 0 | +8 | +11 | -8 | -18 |
+
+The model's second peak is within 1 cent of Braden's calculation from the same bore and 7 cents
+of his measurement. **The flat second resonance is the Conn 88H's own, measured.** The model's
+absolute pitch is 38 cents above his calculation (peak 2 114.5 Hz against 112.0); the slide
+absorbs that.
+
+The suspects, one at a time (`tb_probe14.py suspects`, peak 2 / 3 / 5 re peak 4):
+
+- **Mouthpiece and leadpipe split** (Braden's element 1 is a measured list not printed; round 5's
+  split is an estimate): backbore 5.0-8.5 cm, its end 4.5-6.0 mm: peak 2 -66 to -75. Cup 2-9 cm3:
+  -73 to -49 (9 cm3 is no tenor cup). Not the fault.
+- **The bell's low end**: the first two Bessel sections' flare 0.7-1.6, the last two 0.35-1.4:
+  peak 2 -67 to -70. The bell's throat radius 10.0-11.5 mm: -74 to -56. Not the fault.
+- **The slide.** The fault. Since round 3 `slide_for` gave every note its own slide length, the
+  one that puts the note's own resonance on the note. A trombonist does not: B-flat 2, F3,
+  B-flat 3, D4, F4 and B-flat 4 are all first position, one slide length, tuned by the fourth
+  resonance (Braden). In the model B-flat 2's slide was 1.350 m and B-flat 3's 1.457: 11 cm, about
+  70 cents. So B-flat 2 played on its own peak with every harmonic off its peak. On a real 88H in
+  first position B-flat 2 sounds about 60 cents above its own resonance. The harmonics on peaks
+  4, 6 and 8 hold it there (Beauchamp 2012: the played harmonics sit on the peaks).
+
+**The positions** (`position_len`, `tb_probe14.py positions`): the slide length that tunes peak 4
+to B-flat 3 a semitone lower per position. They come out 8.8, 17.7, 27.7, 37.9, 48.2 and 59.7 cm
+out per side, near a tenor's slide marks. Peak 2 re peak 4 by position: -76, -97, -121, -138,
+-157, **-177** (sixth: F2), -188. Myers' Huschauer shows the same order slide out (-166).
+
+**Where the notes then sound** (`coop_cents` on each position's bore, the regime where the
+note's harmonics sit on the peaks): within **-15 to +16 cents** of every note, with no slide moved.
+That includes F2, whose own resonance is 173 cents under it, and B-flat 2, 77 under. No note
+needs a slide of its own. The cooperative regime on the trombone's real positions is the note.
+
+### 14.3 The model on the trombone's positions
+
+- **`voice(..., slide="position")`**: every note's bore is its position's.
+- **`lip_aim="coop"`**: the lip is set at the regime where the note's harmonics sit on the peaks,
+  in cents above its own resonance.
+- **`slide_rebuild`**: the slide's last small move rebuilds the bore (modes, radiation, forward
+  wave) at the moved length. It no longer scales the modes under a fixed radiation filter.
+- **`lip_aim_cap`**: the lip goes no further above its own resonance than this; the slide does
+  the rest.
+- At a position the first sound is accepted at its own pitch. F2 starts on its own resonance, 120
+  cents flat, and the lip walks it up.
+
+**Round 13's v53, explained.** v53 aimed the lip at the same regime on per-note slides and went
+darker. The slide's scale moved the modes 62 cents down at B-flat 2 under an unmoved radiation
+filter: h1 sat on the radiation's peak, the harmonics off theirs. Its played T at h2 was -5
+against Beauchamp's +10. On the position bore, with the lip at the regime and the slide hardly
+moving, the played T is Beauchamp's: 0 +8 +14 +17 +27 +30 +35 against his 0 +10 +11 +24 +26 +31
++35. This is an inference from the two results. The two filters were not compared directly.
+
+**B-flat 2 on its real position** (`tb_probe13.py`, v27's lip, nothing else changed):
+
+| B-flat 2 mf | mouthpiece h2..h7 | output h2..h7 re h1 | mouthpiece rms |
+|---|---|---|---|
+| TinySOL (inferred / measured) | -2 -6 -14 -18 -22 -28 | +7 +5 +10 +8 +8 +6 | |
+| v27 (its own slide) | -16 -17 -25 -34 -35 -47 | -9 -5 -9 -4 -4 -13 | 14.2 |
+| position, lip at the note | -2 -9 -16 -23 -29 -39 | +6 +5 +1 +3 +1 -4 | 5.5 |
+| position, lip at the regime (v55) | -1 -8 -16 -22 -29 -36 | | 4.3 |
+
+B-flat 2 ff: 16.1 -> 6.8. **Item 3's target** (B-flat 2 mf mouthpiece h2 near -3 dB, h3 near -9)
+is met with v27's lip: -1 and -8. No new contact or closure law was needed, so none was added.
+
+### 14.4 Re-sizing on the corrected bore, and the ladder
+
+| version | the change | TinySOL median (> 1.5) | listener sax / W2 |
+|---|---|---|---|
+| **v27** | (bit-identical) | **0.88** (6) | **0 / 0** |
+| v55 | positions + the lip at the regime | 0.92 (7) | 9 / 11 (F2 every dynamic; B-flat 2 ff) |
+| v56 | v55 + slide rebuild, aim cap 60, steepening 0.7 at ff, wander 2.5 c | 0.95 (6) | 4 / 3 |
+| v57 | v56 with the wander back at 4.5 c on lip and bore, steepening per note | 1.11 (6) | 4 / 4 |
+| v58 | v56 with v27's wander, steepening per note | 1.14 (5) | 4 / 5 |
+
+- **v55 has the best colour and coherence so far, and fails the listener.**
+  - Frequency coherence 2.64 -> **0.98**; partials 2-5 after the fundamental 1.77 -> **0.85**.
+  - Brightening soft to loud 1.20 -> 2.20; odd/even 5.37 -> 6.76.
+  - F2 fails at every dynamic. Its lip sat on the edge of its C3 regime: lip scale 1.16 sounds
+    -18 cents, 1.18 jumps +409. It started there (pitch at 20 ms +278 cents at mf), AIR and
+    BLUNT at ff.
+  - B-flat 2 ff is too bright (1346 Hz, take 899) and fails AIR.
+- **Probes on v55** (`tb_probe9.py look`):
+  - The aim capped at 80 cents puts F2 mf right (528 Hz, take 609) and F2 ff (1052) with AIR
+    only.
+  - The steepening at ff 0.5 / 0.7 takes B-flat 2 ff to 687 / 841 Hz and removes the AIR.
+  - The cap at 60 gives B-flat 2 ff back its attack peak (+6.6 dB).
+  - B-flat 2 ff's **GRAIN** stays. It is a deterministic 2.5 Hz level motion, 0.27 dB at 2-20 Hz
+    (takes at most 0.15): 0.25 with the noise and flutter off, 0.15 with the slow pitch wander
+    off. Off its own peak, the lip's wander moves the level as well as the pitch.
+- **v56** brings the failures from 9 / 11 to 4 / 3, but:
+  - the wander at 2.5 cents takes frequency coherence 0.98 -> 3.43;
+  - 0.7 at every ff takes the soft-to-loud slope change to 4.61 (B-flat 4 ff dark).
+- **v57**'s wander on lip and bore churns, 0.86 -> 6.47, as round 10 found.
+- **v58** keeps v27's wander. Its level flutter rises (3-8 Hz 1.42, 8-20 Hz 1.39), and B-flat 2
+  ff's GRAIN is 0.42 dB.
+
+No version beats v27 on TinySOL with no more listener failures, so under rule I **v27 stays**.
+Iowa was not judged. **No clips**: the summaries agree, and every candidate fails on F2's and
+B-flat 2's starts and grain.
+
+### 14.5 What is still to change
+
+1. **F2 and B-flat 2 at their regime, steady.**
+   - Off their own peaks, the lip's slow wander moves the level. On the real instrument the takes'
+     level stays within 0.15 dB.
+   - Next: the lip's own response there, where the regime is held by harmonics 2-4 (its damping,
+     its second mode's place), not the wander's size. The wander's size is what the coherence
+     needs.
+2. **The starts on the new regime.**
+   - B-flat 2 pp-mf have no attack peak (-0.4 dB; takes +2.7 to +4.3).
+   - F2 ff peaks +5.5 (takes +8.4).
+   - The overshoot at ff 1.2 gives F2 ff +7.2, but starts B-flat 2 ff in another regime (+290
+     cents at 20 ms).
+3. **The steepening per note** on the new bore. The exponent 0.68 on the note's frequency was
+   one guess. Size it on TinySOL's ff centroids: B-flat 2 899, F2 852, B-flat 4 1036 Hz.
+4. **The steepened part's shape at mf** (2-3 kHz before 4-5 kHz): not reached.
+5. **The slide's absolute pitch.** The model is 38 cents above Braden's calculated 88H. The
+   positions absorb it, but the speed of sound or the mouthpiece's length is worth checking.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -1557,6 +1732,10 @@ python -I tb_probe12.py v27 46 53 58 60 65 70                               # ro
 python -I tb_probe12.py fit v27 46 53 58 65 knee=900,1100,1400 gain=0.1,0.5,1,2 exp=0,0.5   # the offline grid (low-pass knee, steepening per dynamic)
 python -I tb_probe13.py v27 46mf 46ff 58mf 65mf                     # round 13: mouthpiece h2..h8 against the take's, inferred through Beauchamp 2012's T
 python -I tb_probe13.py v27 41mf 46mf mode_align=0.5 --t             # with overrides; --t adds the model's T, Beauchamp's and both outputs
+python -I tb_probe14.py efp                                           # round 14: the 88H's peaks against Braden 2006's BIAS measurement (EFP)
+python -I tb_probe14.py suspects                                      # peak 2 re peak 4 as the mouthpiece split, cup and bell move
+python -I tb_probe14.py positions                                     # the seven positions' slide lengths and peaks
+python -I tb_probe13.py v27 46mf 'slide="position"' 'lip_aim="coop"' --t   # a note on its position, the lip at its regime
 ```
 
 | file | what |
@@ -1576,6 +1755,8 @@ python -I tb_probe13.py v27 41mf 46mf mode_align=0.5 --t             # with over
 | `tb_probe12.py` | round 12: the played transfer function against Beauchamp 2010 (bands, linear part alone, mouthpiece kPa) and `fit` |
 | `lip_trombone.py` (round 13) | `coop_cents` (the lip's aim where the note's harmonics sit on the bore's peaks, `lip_aim="coop"`), `aligned_voice` / `mode_align` (the resonances above the note moved onto its series), versions v53-v54 |
 | `tb_probe13.py` | round 13: the model's mouthpiece harmonics against the TinySOL take's, inferred through Beauchamp 2012's Table 1 T; `--t`, `--model-t` |
+| `lip_trombone.py` (round 14) | `position_len` and `voice(..., slide="position")` (the slide at its position), `slide_rebuild` (the slide's move rebuilds the bore), `lip_aim_cap`, the aim re the resonance at a position, versions v55-v58 |
+| `tb_probe14.py` | round 14: the model's EFP against Braden's measured 88H, the three suspects, the positions |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |

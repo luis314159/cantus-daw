@@ -1054,6 +1054,24 @@ TB_VERSIONS = {
     # the level, B-flat 2 ff 0.27 dB at 2-20 Hz, 0.15 without it)
     "v56": dict(_base="v27", slide="position", lip_aim="coop", slide_rebuild=True, lip_aim_cap=60.0,
                 steep_gain={"pp": 1.0, "mf": 1.0, "ff": 0.7}, fluct_cents=2.5),
+    # v57: v56 with the slow pitch wander back at 4.5 cents but on the lip and the bore together
+    # (`wander_on="both"`: the regime keeps its place on the peaks as it wanders, so the level
+    # stays; v56's 2.5 cents took frequency coherence 0.98 -> 3.43 and pitch wander 1.15 ->
+    # 1.74), and the steepening per note (`steep_gain_exp` 0.68: x 0.7 at B-flat 2, 1.8 at
+    # B-flat 4) where v56's 0.7 at every ff left the high notes dark (B-flat 4 ff 735 Hz, take
+    # 1036) and the soft-to-loud slope change 4.61
+    "v57": dict(_base="v27", slide="position", lip_aim="coop", slide_rebuild=True, lip_aim_cap=60.0,
+                steep_gain=1.0, steep_gain_exp=0.68, wander_on="both"),
+    # v58: v56 with v27's wander (4.5 cents on the lip; v57's "both" churned, 0.86 -> 6.47, as
+    # round 10 found) and v57's steepening per note instead of v56's 0.7 at every ff
+    "v58": dict(_base="v27", slide="position", lip_aim="coop", slide_rebuild=True, lip_aim_cap=60.0,
+                steep_gain=1.0, steep_gain_exp=0.68),
+    # Round 14's ladder, all rejected (v27 stays, bit-identical). TinySOL median (over 1.5) /
+    # listener sax, W2: v55 0.92 (7) / 9, 11 (frequency coherence 0.98 and partials 2-5 0.85, the
+    # best yet; F2 at every dynamic on the edge of its C3 regime, B-flat 2 ff bright); v56 0.95
+    # (6) / 4, 3 (coherence 3.43, slope change 4.61); v57 1.11 (6) / 4, 4 (churn 6.47); v58 1.14
+    # (5) / 4, 5. Left: B-flat 2 ff's GRAIN (the lip's wander off its own peak moves the level),
+    # the starts on the new regime
     # Round 11's ladder, all rejected (v27 stays, bit-identical; v49 the best of the new lip).
     # TinySOL median (features over 1.5) / listener sax, W2: v44 1.09 (8) / 4, 2; v46 1.40 (12) /
     # 2, 0; v47 1.17 (8) / 4, 3; v48 1.36 (11; C4 ff silent) / 14, 14; v49 1.16 (8) / 1, 0; v50
