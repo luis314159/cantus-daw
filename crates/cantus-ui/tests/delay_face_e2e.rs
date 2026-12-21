@@ -495,3 +495,78 @@ fn classic_is_kept_from_the_menu_and_faces_off_offers_none() {
     again.app.settings.unit_faces = true;
     again.app.apply_unit_faces();
 }
+
+/// The pictures' demo: the real unit run on a phrase, its telemetry injected — the face
+/// lights as it would while a song plays.
+#[test]
+fn the_demo_feed_lights_the_face_with_the_units_telemetry() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    tape(&mut r);
+    delay::demo_feed(&mut r.app);
+    let t = r.app.fx.injected.expect("the demo's telemetry");
+    eprintln!(
+        "blocks {} in {} echoes {} {}",
+        t[tel::BLOCKS],
+        t[tel::IN],
+        t[tel::ECHO_L],
+        t[tel::ECHO_R]
+    );
+    assert!(t[tel::BLOCKS] > 0.0);
+    assert!(
+        t[tel::ECHO_L] > 0.0 || t[tel::ECHO_R] > 0.0,
+        "the repeats sound"
+    );
+    r.frames(1);
+    assert!(r.app.fx.delay.live, "the face moves with the demo");
+    r.app.fx.injected = None;
+}
+
+/// The same in the pictures' app (`shoot_skins`, `raster::shoot`): no engine, the clock a
+/// quarter second on each frame — the demo's moment is held, so the eighth frame (the one
+/// drawn) still shows it.
+#[test]
+fn the_pictures_app_holds_the_demos_moment() {
+    let _turn = turn();
+    let mut app = CantusApp::from_parts(
+        Some(cantus_ui::welcome_project()),
+        EngineHandle::dummy(),
+        false,
+    );
+    app.set_unit_view("delay", "tape");
+    app.demo_editor("delay");
+    cantus_ui::views::fx::demo_feed(&mut app, EffectKind::Delay);
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    for frame in 0..8 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 640.0))),
+            time: Some(frame as f64 * 0.25),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let ctx = ui.ctx().clone();
+            cantus_ui::views::fx::window(&mut app, &ctx);
+        });
+        out.textures_delta.clear();
+    }
+    assert!(app.fx.delay.tape.hearing(), "the demo's moment held");
+    // A real engine's block (another count) ends it: forgotten a moment after it stops.
+    let mut t = app.fx.injected.expect("the demo's telemetry");
+    t[tel::BLOCKS] += 1.0;
+    app.fx.injected = Some(t);
+    for frame in 8..14 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 640.0))),
+            time: Some(frame as f64 * 0.25),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let ctx = ui.ctx().clone();
+            cantus_ui::views::fx::window(&mut app, &ctx);
+        });
+        out.textures_delta.clear();
+    }
+    assert!(!app.fx.delay.tape.hearing(), "stopped: forgotten, at rest");
+    app.fx.injected = None;
+}

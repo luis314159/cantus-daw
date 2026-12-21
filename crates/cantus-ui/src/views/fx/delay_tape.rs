@@ -115,6 +115,16 @@ pub struct Tape {
     /// A demo's input levels, one a frame up to now, laid against the window's clock at
     /// the next frame (`demo_feed`).
     demo: Vec<f32>,
+    /// A demo's moment, held: the pictures' clock runs on (a quarter second a frame) while
+    /// what was heard stays as it was fed, until the first block of a real engine.
+    pinned: Option<f64>,
+}
+
+impl Tape {
+    /// Whether the face shows sound heard lately (the engine's blocks, or a demo's).
+    pub fn hearing(&self) -> bool {
+        self.moved_at.is_some()
+    }
 }
 
 /// What a playing engine would have fed the face, for screenshots with no engine: the real
@@ -274,7 +284,11 @@ pub(super) fn body_ui(
         for (i, v) in tape.demo.drain(..).enumerate() {
             tape.heard.push_back((now - (n - i) as f64 / 60.0, v));
         }
+        tape.pinned = Some(now);
+    } else if tape.pinned.is_some() && tape.blocks > 0.0 && tel[tel::BLOCKS] != tape.blocks {
+        tape.pinned = None;
     }
+    let now = tape.pinned.unwrap_or(now);
     let fresh = take_telemetry(tape, tel, now);
     let span = tape.drag.map_or_else(|| span_for(ds.time_ms), |d| d.span);
     let geo = Geo::new(span);
