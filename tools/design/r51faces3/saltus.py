@@ -364,7 +364,17 @@ def screen_a(s, x, y, w, h, st):
         s.rect(lx, ly - 10, 14, 12, 2, fill=fill, stroke=col, sw=1.2)
         s.text(lx + 20, ly, lab, 11.5, VINK, SANS, 500)
         lx += 20 + tw(lab, 11.5, SANS, 500) + 22
-    s.text(x + w - 26, ly, st["tail"], 11.5, VDIM, SANS, 500, "end")
+    if st["tail"]:
+        s.text(x + w - 26, ly, st["tail"], 11.5, VDIM, SANS, 500, "end")
+    cx_ = x + w - 26
+    for lab, val, cw in reversed(st.get("chips", ())):   # Harmony's own choices, as menus on the glass
+        cx_ -= cw
+        s.text(cx_, ly - 40, lab, 11, VDIM, SANS, 600, track=0.10, upper=True)
+        s.rect(cx_, ly - 32, cw, 28, 14, fill=mix(VFD, CHART, 0.08), stroke=VDIM, sw=1)
+        s.text(cx_ + 14, ly - 13, val, 12, VINK, SANS, 600)
+        ax, ay = cx_ + cw - 16, ly - 18
+        s.poly([(ax - 4.5, ay - 2), (ax + 4.5, ay - 2), (ax, ay + 3.5)], fill=VINK, closed=True)
+        cx_ -= 12
     return k
 
 
@@ -375,28 +385,29 @@ def states():
         "shift": dict(mode=0, explain="Each voice moves every note heard by its interval", heard=HEARD,
                       heard_txt="A3 · C4 · E4", tail="Poly: the chord moves whole, 85.3 ms", scale=None,
                       voices=[dict(col=CHART, hi=CHART_HI, lvl=LVL1, moves=[(m, m + ST1) for m in HEARD],
-                                   title="Voice 1", name=interval_name(ST1), line="+12 st · 45 % · L 40", at="tl"),
+                                   title="Voice 1", name=interval_name(ST1), line="+12 st", at="tl"),
                               dict(col=LILAC, hi=LILAC_HI, lvl=LVL2, moves=[(m, m + ST2) for m in HEARD],
-                                   title="Voice 2", name=interval_name(ST2), line="−12 st · 50 % · R 40", at="br")]),
+                                   title="Voice 2", name=interval_name(ST2), line="−12 st", at="br")]),
         "harmony": dict(mode=1, explain="Each voice sings a degree of the key's scale", heard=(64,),
-                        heard_txt="E4", tail="C major: its notes dotted", scale={0, 2, 4, 5, 7, 9, 11},
+                        heard_txt="E4", tail="", scale={0, 2, 4, 5, 7, 9, 11},
+                        chips=[("Counts in", "Key and scale", 160), ("Key", "C", 76), ("Scale", "Major", 104)],
                         voices=[dict(col=CHART, hi=CHART_HI, lvl=0.55, moves=[(64, 67)], title="Voice 1",
-                                     name="Third up", line="+2 degrees · G4 · 55 % · L 35", at="tl"),
+                                     name="Third up", line="+2 degrees · G4", at="tl"),
                                 dict(col=LILAC, hi=LILAC_HI, lvl=0.45, moves=[(64, 71)], title="Voice 2",
-                                     name="Fifth up", line="+4 degrees · B4 · 45 % · R 35", at="tr")]),
+                                     name="Fifth up", line="+4 degrees · B4", at="tr")]),
         "octave": dict(mode=2, explain="Octaves below and above, from a divider", heard=(52,), heard_txt="E3",
                        tail="Analog: the divider's growl, no latency", scale=None, range=(24, 62),
                        voices=[dict(col=CHART, hi=CHART_HI, lvl=0.0, moves=[], title="Up", name="Off",
-                                    line="One up · 0 %", at="tl", ink=VDIM),
+                                    line="+12 st", at="tl", ink=VDIM),
                                dict(col=LILAC, hi=LILAC_HI, lvl=0.7, moves=[(52, 40)], title="Down",
-                                    name="Octaves down", line="−12 st 70 % · −24 st 50 %", at="br"),
+                                    name="Octaves down", line="−12 and −24 st", at="br"),
                                dict(col=LILAC, hi=LILAC_HI, lvl=0.5, moves=[(52, 28)], title="Two down",
                                     name="", line="", at="br", hide=True)]),
         "pedal": dict(mode=3, explain="The pedal bends the note from heel to toe", heard=(57,), heard_txt="A3",
                       tail="Mono: one note at a time, 2.7 ms", scale=None, range=(43, 81),
                       ghosts=[(57, 69, CHART)],
                       voices=[dict(col=CHART, hi=CHART_HI, lvl=1.0, moves=[(57, 64.8)], title="Pedal",
-                                   name="+7.8 st", line="F4 −20 ct · 65 % to the toe", at="tl")]),
+                                   name="+7.8 st", line="F4 −20 ct", at="tl")]),
     }
 
 
@@ -467,25 +478,7 @@ def option_a(theme="slate"):
     voice_strip(s, 16, 46, 276, 292, "Voice 1", C1, ST1, 0, LVL1, PAN1)
     voice_strip(s, 16, 348, 276, 292, "Voice 2", C2, ST2, 0, LVL2, PAN2)
     screen_a(s, 309, 51, 930, 584, states()["shift"])
-    # the foot: the sound and the mix, one calm row
-    y = 652
-    anodised(s, 16, y, 876, 116)
-    legend(s, 30, y + 24, 848, "Sound")
-    s.text(32, y + 52, "ENGINE", 11.5, LABEL, SANS, 600, track=0.10)
-    pills(s, 32, y + 62, 320, 32, ["Mono", "Poly"], 1, C1, subs=["2.7 ms", "85.3 ms"])
-    s.text(392, y + 52, "FORMANTS", 11.5, LABEL, SANS, 600, track=0.10)
-    pills(s, 392, y + 62, 220, 32, ["Keep", "Move"], 0, C1)
-    s.text(652, y + 52, "THROAT", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 678, y + 80, 19, 0.5, C1, default=0.5)
-    vwell(s, 764, y + 68, 88, "+0.0", "st")
-    anodised(s, 904, y, 340, 116)
-    legend(s, 918, y + 24, 312, "Mix")
-    s.text(920, y + 52, "DRY", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 944, y + 80, 19, 1.0, C1)
-    vwell(s, 1012, y + 68, 72, "100", "%")
-    s.text(1072, y + 52, "OUTPUT", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 1096, y + 80, 19, (-1.3 + 24) / 48, C1, default=0.5)
-    vwell(s, 1180, y + 68, 88, "−1.3", "dB")
+    foot(s, 1, 1.0, -1.3)
     return s
 
 
@@ -514,17 +507,21 @@ def strip(s, x, y, w, h, title, col, hero, smalls=(), ends=None, choice=None):
 
 
 def foot(s, engine, dry, out):
-    """Sound and Mix, the shift board's calm row, for any mode."""
+    """Sound and Mix, one calm row, the same on every mode's board: Engine, Formants, Throat and
+    the reference A4; Dry and Output."""
     y = 652
     anodised(s, 16, y, 876, 116)
     legend(s, 30, y + 24, 848, "Sound")
     s.text(32, y + 52, "ENGINE", 11.5, LABEL, SANS, 600, track=0.10)
-    pills(s, 32, y + 62, 320, 32, ["Mono", "Poly"], engine, C1, subs=["2.7 ms", "85.3 ms"])
-    s.text(392, y + 52, "FORMANTS", 11.5, LABEL, SANS, 600, track=0.10)
-    pills(s, 392, y + 62, 220, 32, ["Keep", "Move"], 0, C1)
-    s.text(652, y + 52, "THROAT", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 678, y + 80, 19, 0.5, C1, default=0.5)
-    vwell(s, 764, y + 68, 88, "+0.0", "st")
+    pills(s, 32, y + 62, 280, 32, ["Mono", "Poly"], engine, C1, subs=["2.7 ms", "85.3 ms"])
+    s.text(336, y + 52, "FORMANTS", 11.5, LABEL, SANS, 600, track=0.10)
+    pills(s, 336, y + 62, 170, 32, ["Keep", "Move"], 0, C1)
+    s.text(530, y + 52, "THROAT", 11.5, LABEL, SANS, 600, track=0.10)
+    ring(s, 556, y + 80, 19, 0.5, C1, default=0.5)
+    vwell(s, 632, y + 68, 80, "+0.0", "st")
+    s.text(700, y + 52, "REFERENCE A4", 11.5, LABEL, SANS, 600, track=0.10)
+    ring(s, 726, y + 80, 19, (440 - 415) / 51, C1, default=(440 - 415) / 51)
+    vwell(s, 820, y + 68, 96, "440.0", "Hz")
     anodised(s, 904, y, 340, 116)
     legend(s, 918, y + 24, 312, "Mix")
     s.text(920, y + 52, "DRY", 11.5, LABEL, SANS, 600, track=0.10)
@@ -607,30 +604,8 @@ def option_a_harmony(theme="slate"):
     voice_strip(s, 16, 46, 276, 292, "Voice 1", C1, 2, 0, 0.55, -0.35, hero=("Degrees", "degrees", 14))
     voice_strip(s, 16, 348, 276, 292, "Voice 2", C2, 4, 0, 0.45, 0.35, hero=("Degrees", "degrees", 14))
     screen_a(s, 309, 51, 930, 584, states()["harmony"])
-    y = 652
-    anodised(s, 16, y, 620, 116)
-    legend(s, 30, y + 24, 592, "Harmony")
-    s.text(32, y + 52, "COUNTS IN", 11.5, LABEL, SANS, 600, track=0.10)
-    pills(s, 32, y + 62, 340, 32, ["Key and scale", "MIDI chord", "MIDI melody"], 0, C1, size=11.5)
-    s.text(388, y + 52, "KEY", 11.5, LABEL, SANS, 600, track=0.10)
-    menu(s, 388, y + 62, 76, 32, "C")
-    s.text(480, y + 52, "SCALE", 11.5, LABEL, SANS, 600, track=0.10)
-    menu(s, 480, y + 62, 140, 32, "Major")
-    anodised(s, 648, y, 292, 116)
-    legend(s, 662, y + 24, 264, "Sound")
-    s.text(664, y + 52, "FORMANTS", 11.5, LABEL, SANS, 600, track=0.10)
-    pills(s, 664, y + 62, 150, 32, ["Keep", "Move"], 0, C1)
-    s.text(834, y + 52, "THROAT", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 852, y + 80, 19, 0.5, C1, default=0.5)
-    vwell(s, 906, y + 68, 60, "0.0", "st")
-    anodised(s, 952, y, 292, 116)
-    legend(s, 966, y + 24, 264, "Mix")
-    s.text(968, y + 52, "DRY", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 990, y + 80, 19, 1.0, C1)
-    vwell(s, 1052, y + 68, 64, "100", "%")
-    s.text(1102, y + 52, "OUTPUT", 11.5, LABEL, SANS, 600, track=0.10)
-    ring(s, 1124, y + 80, 19, (-0.9 + 24) / 48, C1, default=0.5)
-    vwell(s, 1198, y + 68, 76, "−0.9", "dB")
+    foot(s, 0, 1.0, -0.9)
+    latency(s, theme, "Latency 2.7 ms")
     return s
 
 
@@ -739,8 +714,9 @@ TEXT = dict(
          "una octava. A la izquierda, una franja por voz en su color: el Intervalo como anillo protagonista con su "
          "escala impresa, debajo Fino, Nivel y Balance. Cada modo reorganiza la misma cara: Armonía cuenta grados "
          "(escala punteada en las teclas, regla de grados), Octava pone los tres niveles y el estilo, Pedal enseña "
-         "el recorrido talón-punta bajo el teclado. Los modos son píldoras de la pantalla; Sonido y Mezcla, una "
-         "fila tranquila al pie.",
+         "el recorrido talón-punta bajo el teclado; la tonalidad, la escala y en qué cuenta la armonía son menús "
+         "sobre el propio cristal. Los modos son píldoras de la pantalla; Sonido (Motor, Formantes, Garganta, A4 de "
+         "referencia) y Mezcla, la misma fila tranquila al pie en los cuatro modos.",
     B_es="El pedal de tono como protagonista, visto de lado, meciéndose del talón a la punta sobre una escala de "
          "intervalos impresa; el teclado con su arco barrido más pequeño al lado; el resto en un panel.",
     why_es="A enseña lo que hace Saltus en cualquier modo (qué nota oye, adónde salta cada voz y cuánto suena) y pone "
@@ -752,7 +728,8 @@ TEXT = dict(
          "thick as it is loud and named on the glass; heights adapt so a third reads like an octave; a strip per "
          "voice (Interval the hero ring with its printed scale; Fine, Level, Balance); each mode re-lays the same "
          "face (Harmony: scale dots and a degree ruler; Octave: three levels and the style; Pedal: heel-to-toe "
-         "travel under the keys); modes as the screen's pills; Sound and Mix one calm row",
+         "travel under the keys); Harmony's key, scale and source as menus on the glass; modes as the screen's "
+         "pills; Sound (Engine, Formants, Throat, Reference A4) and Mix the same calm row on every mode",
     B_en="«The pedal»: the pedal mode's treadle from the side as the hero over a printed interval scale; a smaller "
          "keyboard with its swept arc; the rest in a panel",
     why_en="A shows what Saltus does in every mode and sets each voice beside its picture; B serves the pedal mode only",
@@ -793,6 +770,14 @@ PASSES = [
     dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["Re-checked at 100 % and 200 % in Slate, Paper, Night: nothing over data, no text under 11 px, "
                   "every knob visible (heroes 94, small 40), densest spot (a strip's Fine/Level/Balance row) earned"],
+         still=[]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review pass: the glass's voice captions keep only name and interval («Octave up · +12 st»); "
+                  "level and balance live in the strips alone", "Inventory against fx/saltus.rs, every one of its 29 "
+                  "parameters on a board: Reference A4 added to Sound (ring and well, 415–466 Hz); Harmony's "
+                  "Counts in / Key / Scale moved onto the glass as menus so Sound and Mix are the same row in every "
+                  "mode (Engine now reachable in Harmony too)", "Harmony and Pedal footers show 2.7 ms (Mono)",
+                  "Measured again: all four boards × three themes, nothing over data, smallest text 11, knobs ≥ 40.4"],
          still=["PREGUNTA: en Octava la mitad de arriba queda vacía cuando «Una arriba» está a 0 % (se lee «Off» "
                 "en gris). Recomiendo dejarlo así — el vacío dice la verdad — en vez de dibujar un salto fantasma."]),
 ]

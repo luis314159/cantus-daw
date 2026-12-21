@@ -246,7 +246,7 @@ def lcd_glass(s, x, y, w, h):
     s.rect(x, y, w, h, 4, fill=s.lin([(0, LCD_HI), (1, LCD)]))
 
 
-def history(s, x, y, w, h, view=0):
+def history(s, x, y, w, h, view=0, notes=False):
     """The LCD, Level view: gain lane, level lane with the two lines, phase lane, the clock.
     view 1 / 2: the Transfer and Key filter views on the same glass."""
     lcd_glass(s, x, y, w, h)
@@ -261,13 +261,14 @@ def history(s, x, y, w, h, view=0):
         s.text(tx + pw / 2, y + 25.5, lab, 12, LCD if i == view else LINK, SANS, 600, "middle")
         tx += pw + 6
     kx = x + w - 12
-    for lab in ("To MIDI clip", "Hits 6", "Learn"):
+    for lab in (() if notes else ("To MIDI clip", "Hits 6", "Learn")):
         pw = tw(lab, 12, SANS, 600) + 24
         kx -= pw
         s.rect(kx, y + 9, pw, 24, 3, fill="none", stroke=LINK, sw=1.2)
         s.text(kx + pw / 2, y + 25.5, lab, 12, LINK, SANS, 600, "middle")
         kx -= 6
-    s.text(kx - 14, y + 25.5, "KEY −9.4 dB", 12, LINK, MONO, 600, "end")
+    s.text(kx - 14 if not notes else x + w - 12, y + 25.5, "NOTES FROM Drums" if notes else "KEY −9.4 dB", 12, LINK,
+           MONO, 600, "end")
     s.line(x + 10, y + 41, x + w - 10, y + 41, LGRID, 1)
     gx0, gx1 = x + 58, x + w - 128
     if view == 1:
@@ -283,13 +284,15 @@ def history(s, x, y, w, h, view=0):
     s.text(gx0 - 6, ga0 + 4, "0", 11, LDIM, MONO, 500, "end")
     s.text(gx0 - 6, ga1 + 2, "−40", 11, LDIM, MONO, 500, "end")
     s.line(gx0, ga1, gx1, ga1, LGRID, 1, dash="2 3")
+    n = int(gx1 - gx0)
+    X = lambda i: gx0 + i
+    if notes:
+        return notes_lanes(s, x, y, w, h, gx0, gx1, ga0, ga1, lv0, lv1, pz0, pz1, n)
     for db in (-12, -24, -36, -48, -60):
         s.line(gx0, Y(db), gx1, Y(db), LGRID, 1)
         s.text(gx0 - 6, Y(db) + 4, f"−{-db}", 11, LDIM, MONO, 500, "end")
     s.text(x + 12, Y(-3) + 4, "KEY", 11, LDIM, SANS, 600, track=0.08)
-    n = int(gx1 - gx0)
     lvl, gain, phase = simulate(n)
-    X = lambda i: gx0 + i
     # the hysteresis band between the lines
     s.rect(gx0, Y(THR), gx1 - gx0, Y(THR - HYST) - Y(THR), 0, fill=L_OPEN, op=0.10)
     data_open(s)
@@ -319,12 +322,11 @@ def history(s, x, y, w, h, view=0):
     s.line(gx0, Y(THR - HYST), gx1 + 6, Y(THR - HYST), LINK, 1.5, dash="5 4")
     s.circle(gx1 + 6, Y(THR), 4.5, fill=LINK)
     s.circle(gx1 + 6, Y(THR - HYST), 4.5, fill=LCD, stroke=LINK, sw=1.5)
-    s.text(gx1 + 16, Y(THR) - 2, "OPENS", 11, LDIM, SANS, 600, track=0.08)
-    s.text(gx1 + 16, Y(THR) + 12, "−30.0 dB", 12, LINK, MONO, 600)
+    s.text(gx1 + 16, Y(THR) - 18, "OPENS", 11, LDIM, SANS, 600, track=0.08)
+    s.text(gx1 + 16, Y(THR) - 4, "−30.0 dB", 12, LINK, MONO, 600)
     s.text(gx1 + 16, Y(THR - HYST) + 16, "CLOSES", 11, LDIM, SANS, 600, track=0.08)
     s.text(gx1 + 16, Y(THR - HYST) + 30, "−36.0 dB", 12, LINK, MONO, 600)
-    s.text(gx1 + 16, ga0 + 11, "RANGE", 11, LDIM, SANS, 600, track=0.08)
-    s.text(gx1 + 16, ga0 + 25, "40 dB", 12, LINK, MONO, 600)
+    range_handle(s, gx1, ga1)
     # the phase lane's legend, in the gutter beside it
     ly = pz0 - 16
     for col, lab, hatch in ((L_OPEN, "Open", False), (L_OPEN, "Hold", True), (L_REL, "Release", False)):
@@ -335,6 +337,99 @@ def history(s, x, y, w, h, view=0):
         s.text(gx1 + 38, ly, lab, 11, LINK, SANS, 500)
         ly += 15
     # the clock
+    for k in range(5):
+        xx = gx0 + (gx1 - gx0) * k / 4
+        s.line(xx, pz1, xx, pz1 + 4, LDIM, 1)
+        s.text(xx, y + h - 10, "now" if k == 4 else f"−{4 - k} s", 11, LDIM, MONO, 500, "middle")
+    return gx0, gx1
+
+
+def range_handle(s, gx1, ga1):
+    """Range as the gain lane's handle (the square), named like the lines below it."""
+    s.line(gx1, ga1, gx1 + 6, ga1, LINK, 1.5)
+    s.rect(gx1 + 2, ga1 - 4.5, 9, 9, 1, fill=LINK)
+    s.text(gx1 + 16, ga1 - 2, "RANGE", 11, LDIM, SANS, 600, track=0.08)
+    s.text(gx1 + 16, ga1 + 12, "40 dB", 12, LINK, MONO, 600)
+
+
+def simulate_notes(n, secs=4.0):
+    """The gate opened by a track's notes: a note-on opens it fully (Velocity 0 dB), the last
+    note-off lets it hold and release. Returns the notes (start, end, velocity), gain, phase."""
+    nts = [(0.30, 0.42, 112), (0.86, 0.95, 96), (1.42, 1.56, 120), (1.70, 1.78, 84), (2.30, 2.42, 110),
+           (2.86, 2.96, 92), (3.42, 3.56, 118)]
+    dt = secs / n
+    gain, phase = [], []
+    g, ph, tt = -RANGE, 3, 0.0
+    for i in range(n):
+        tm = i * dt
+        on = any(a <= tm < b for a, b, _ in nts)
+        if on:
+            g, ph, tt = 0.0, 0, 0.0
+        elif ph == 0:
+            ph, tt = 1, 0.0
+        elif ph == 1:
+            tt += dt
+            if tt * 1000 > HOLD:
+                ph, tt = 2, 0.0
+        elif ph == 2:
+            tt += dt
+            g = -RANGE * min(1.0, tt * 1000 / REL)
+            if tt * 1000 >= REL:
+                ph, g = 3, -RANGE
+        gain.append(g)
+        phase.append(ph)
+    return nts, gain, phase
+
+
+def notes_lanes(s, x, y, w, h, gx0, gx1, ga0, ga1, lv0, lv1, pz0, pz1, n, secs=4.0):
+    """Opens on Notes: the middle lane shows the notes that open the door (a bar each, its
+    velocity a stem) instead of the key's level; gain and phase as in Level."""
+    nts, gain, phase = simulate_notes(n, secs)
+    T = lambda tm: gx0 + (gx1 - gx0) * tm / secs
+    vy0, vy1 = lv0 + 40, lv1 - 6        # velocity stems: 0 at vy1, 127 at vy0
+    for v in (32, 64, 96, 127):
+        yy = vy1 - (vy1 - vy0) * v / 127
+        s.line(gx0, yy, gx1, yy, LGRID, 1)
+        s.text(gx0 - 6, yy + 4, str(v), 11, LDIM, MONO, 500, "end")
+    s.text(x + 12, lv0 + 18, "NOTES", 11, LDIM, SANS, 600, track=0.08)
+    s.text(x + 12, vy1 - 20, "VEL", 11, LDIM, SANS, 600, track=0.08)
+    data_open(s)
+    for a, b, v in nts:
+        s.rect(T(a), lv0 + 8, T(b) - T(a), 14, 2, fill=LINK)
+        yy = vy1 - (vy1 - vy0) * v / 127
+        s.line(T(a) + 1, vy1, T(a) + 1, yy, LINK, 2)
+        s.circle(T(a) + 1, yy, 3.5, fill=LINK)
+    gpts = [(gx0 + i, ga0 + (ga1 - ga0) * (-g) / RANGE) for i, g in enumerate(gain)]
+    s.poly(gpts, stroke=L_GAIN, sw=2)
+    cols = {0: L_OPEN, 1: L_OPEN, 2: L_REL}
+    i = 0
+    while i < n:
+        j = i
+        while j < n and phase[j] == phase[i]:
+            j += 1
+        if phase[i] in cols:
+            s.rect(gx0 + i, pz0, j - i, pz1 - pz0, 0, fill=cols[phase[i]], op=0.55 if phase[i] == 1 else 1)
+            if phase[i] == 1:
+                for hx in range(i, j, 4):
+                    s.line(gx0 + hx, pz1, gx0 + hx + 4, pz0, "#f4f7ee", 1.2)
+        i = j
+    data_close(s)
+    s.line(gx0, pz1, gx1, pz1, LDIM, 1)
+    range_handle(s, gx1, ga1)
+    # the gutter: how to read the lane, then the phase legend
+    s.rect(gx1 + 16, lv0 + 10, 18, 10, 2, fill=LINK)
+    s.text(gx1 + 40, lv0 + 19, "A note held", 11, LINK, SANS, 500)
+    s.line(gx1 + 25, lv0 + 48, gx1 + 25, lv0 + 34, LINK, 2)
+    s.circle(gx1 + 25, lv0 + 34, 3.5, fill=LINK)
+    s.text(gx1 + 40, lv0 + 46, "Its velocity", 11, LINK, SANS, 500)
+    ly = pz0 - 16
+    for col, lab, hatch in ((L_OPEN, "Open", False), (L_OPEN, "Hold", True), (L_REL, "Release", False)):
+        s.rect(gx1 + 16, ly - 9, 16, 10, 1, fill=col, op=0.55 if hatch else 1)
+        if hatch:
+            for hx in range(0, 16, 4):
+                s.line(gx1 + 16 + hx, ly + 1, gx1 + 20 + hx, ly - 9, "#f4f7ee", 1.2)
+        s.text(gx1 + 38, ly, lab, 11, LINK, SANS, 500)
+        ly += 15
     for k in range(5):
         xx = gx0 + (gx1 - gx0) * k / 4
         s.line(xx, pz1, xx, pz1 + 4, LDIM, 1)
@@ -381,6 +476,10 @@ def transfer(s, x, y, w, h, gx0, gx1):
         s.poly([(xx - 5, y1 - 8 * d), (xx + 5, y1 - 8 * d), (xx, y1)], fill=LINK, closed=True)
     kx = -9.4
     s.circle(X(kx), Y(kx), 5.5, fill=LINK)
+    # the handles, part of the curve: the dot opens, the ring closes, the square is the range
+    s.circle(X(THR), Y(THR), 4.5, fill=LINK)
+    s.circle(X(THR - HYST), Y(THR - HYST), 4.5, fill=LCD, stroke=LINK, sw=1.5)
+    s.rect(X(-60) - 4.5, Y(-80) - 4.5, 9, 9, 1, fill=L_GAIN)
     data_close(s)
     s.text(X(kx) - 10, Y(kx) - 9, "KEY −9.4", 12, LINK, MONO, 600, "end")
     # the words on the right, beside the plot
@@ -393,10 +492,16 @@ def transfer(s, x, y, w, h, gx0, gx1):
     s.text(rx, top + 86, "Rising, it opens at the", 11.5, LDIM, SANS, 500)
     s.text(rx, top + 102, "solid line; falling, it", 11.5, LDIM, SANS, 500)
     s.text(rx, top + 118, "shuts at the dashed one.", 11.5, LDIM, SANS, 500)
-    gutter(s, gx1, top + 12, "OPENS", "−30.0 dB")
-    gutter(s, gx1, top + 52, "CLOSES", "−36.0 dB")
-    gutter(s, gx1, top + 92, "RANGE", "40 dB")
-    gutter(s, gx1, top + 132, "RATIO", "∞ : 1")
+    s.text(gx1 + 16, top + 12, "DRAG", 11, LDIM, SANS, 600, track=0.08)
+    for i, (glyph, word) in enumerate((("dot", "Opens"), ("ring", "Closes"), ("square", "Range"))):
+        yy = top + 34 + i * 22
+        if glyph == "dot":
+            s.circle(gx1 + 22, yy - 4, 4.5, fill=LINK)
+        elif glyph == "ring":
+            s.circle(gx1 + 22, yy - 4, 4.5, fill=LCD, stroke=LINK, sw=1.5)
+        else:
+            s.rect(gx1 + 17.5, yy - 8.5, 9, 9, 1, fill=L_GAIN)
+        s.text(gx1 + 34, yy, word, 11.5, LINK, SANS, 500)
     return gx0, gx1
 
 
@@ -439,8 +544,7 @@ def keyfilter(s, x, y, w, h, gx0, gx1):
         s.circle(X(f), Y(-3), 6, fill=LCD, stroke=LINK, sw=2)
         s.text(X(f) + (12 if f == hp else -12), Y(-3) + 24, f"{word} {val}", 12, LINK, MONO, 600,
                "start" if f == hp else "end")
-    gutter(s, gx1, top + 12, "SLOPE", "24 dB/oct")
-    gutter(s, gx1, top + 52, "FROM", "Its own input")
+    gutter(s, gx1, top + 12, "FROM", "Its own input")
     s.rect(gx1 + 16, top + 88, 16, 10, 1, fill=L_OPEN, op=0.30)
     s.text(gx1 + 38, top + 97, "What opens", 11, LINK, SANS, 500)
     s.rect(gx1 + 16, top + 106, 16, 10, 1, fill=LINK, op=0.14)
@@ -530,11 +634,11 @@ def pilots(s, x, y, w, h):
     s.text(cx, my1 + 15, "−40", 11, DIM, MONO, 500, "middle")
 
 
-def option_a(theme="slate", view=0):
+def option_a(theme="slate", view=0, notes=False):
     use(theme)
     s = frame(UNIT, WOOD[0], theme=theme)
     wood(s, 0, 38, W, H - 62)
-    history(s, 24, 54, 880, 262, view)
+    history(s, 24, 54, 880, 262, view, notes)
     pilots(s, 920, 46, 66, 278)
     y, h = 334, 274
     # STYLE (206 wide: the Spanish positions, Ascendente and Atenuación, fit inside the moulding)
@@ -543,7 +647,7 @@ def option_a(theme="slate", view=0):
     s.text(117, y + 148, "Lowers what falls below", 11.5, LABEL, SANS, 500, "middle")
     s.text(117, y + 164, "Peak detector, dB lines", 11.5, DIM, SANS, 500, "middle")
     s.line(34, y + 182, 200, y + 182, RULE, 1)
-    bat(s, 117, y + 244, ["Level", "Notes"], 0, "Opens on")
+    bat(s, 117, y + 244, ["Level", "Notes"], 1 if notes else 0, "Opens on")
     # THE DOOR
     door_panel(s, 228, y, 350, h, "The door")
     tv = (THR + 80) / 80
@@ -559,13 +663,23 @@ def option_a(theme="slate", view=0):
                                              ("Release", "160", "ms", 0.55), ("Lookahead", "2.0", "ms", 0.2))):
         cx = 586 + 52 + (i % 2) * 102
         cell(s, cx, y + 40 + (i // 2) * 114, lab, val, unit, v, r=19, ww=72)
+    if notes:   # Opens on Notes: the key is not listened to; the panel becomes the notes'
+        door_panel(s, 800, y, 186, h, "Notes")
+        s.text(814, y + 50, "FROM", 11.5, LABEL, SANS, 600, track=0.10)
+        menu(s, 814, y + 58, 158, 26, "Drums")
+        cell(s, 893, y + 100, "Velocity", "0.0", "dB", 0.0, r=24, ww=80)
+        for i, ln in enumerate(("A note opens it; the", "last note-off lets it", "hold and release.")):
+            s.text(893, y + 214 + i * 16, ln, 11.5, DIM, SANS, 500, "middle")
+        return s
     # KEY
     door_panel(s, 800, y, 186, h, "Key")
-    menu(s, 814, y + 42, 158, 26, "Its own input")
-    s.text(893, y + 92, "HEAR", 11.5, LABEL, SANS, 600, "middle", track=0.10)
-    segmented(s, 814, y + 100, 158, 26, ["Gate", "Key", "Removed"], 0)
-    cell(s, 848, y + 142, "HP", "150", "Hz", 0.36, r=19, ww=72)
-    cell(s, 938, y + 142, "LP", "8.0", "kHz", 0.8, r=19, default=1.0, ww=72)
+    menu(s, 814, y + 40, 158, 26, "Its own input")
+    s.text(893, y + 86, "HEAR", 11.5, LABEL, SANS, 600, "middle", track=0.10)
+    segmented(s, 814, y + 94, 158, 26, ["Gate", "Key", "Removed"], 0)
+    cell(s, 848, y + 130, "HP", "150", "Hz", 0.36, r=19, ww=72)
+    cell(s, 938, y + 130, "LP", "8.0", "kHz", 0.8, r=19, default=1.0, ww=72)
+    s.text(814, y + 249, "SLOPE", 11.5, LABEL, SANS, 600, track=0.10)
+    segmented(s, 896, y + 232, 76, 24, ["12", "24", "48"], 1)
     return s
 
 
@@ -644,11 +758,13 @@ TEXT = dict(
          "histéresis entre ellas, abajo la fase (abierta, retención, liberación, cerrada; color y trama). La "
          "transferencia (entrada contra salida, el lazo de histéresis con sus dos saltos y la clave de ahora como "
          "punto) y el filtro de la clave (la banda que escucha el detector sobre el espectro de la clave) son las "
-         "otras dos vistas del LCD (pestañas), no dos paneles más. "
+         "otras dos vistas del LCD (pestañas), no dos paneles más. Si abren las Notas, el carril del medio "
+         "enseña las notas y su velocidad, y el cuarterón de la clave pasa a ser el de las notas (de qué pista, "
+         "Velocidad). "
          "Junto al cristal, las dos luces de la puerta —ABIERTA verde, CERRADA ámbar— sobre su medidor de ganancia. "
          "Abajo, cuarterones de caoba: Estilo (un selector por pasos y una línea que dice qué hace), la puerta "
          "(Umbral y Rango protagonistas, Histéresis, Ratio, Transición), tiempo (Ataque, Retención, Liberación, "
-         "Anticipación) y la clave (de dónde viene, qué se oye, sus dos filtros).",
+         "Anticipación) y la clave (de dónde viene, qué se oye, sus dos filtros y su pendiente).",
     B_es="Una puerta literal en su marco, abierta según la ganancia de ahora (cerrada = el rango); la historia en una "
          "tira debajo; las perillas en un panel a la derecha.",
     why_es="A deja una sola imagen que se lee de un vistazo (cuándo abre, cuánto deja, por qué cierra) y quita dos "
@@ -690,6 +806,16 @@ PASSES = [
                   "hears over the key's spectrum, HP and LP handles named, the parts it does not hear shaded",
                   "Both measured in three themes: nothing over data, smallest text 11, knobs ≥ 38 px"],
          still=[]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review pass, inventory against fx/gate.rs (all 16 parameters on a board): Slope is a control "
+                  "(12 / 24 / 48 under HP and LP), no longer a readout", "Opens on = Notes drawn (porta-A-notes): "
+                  "the middle lane shows the notes (a bar each, velocity as a stem), the Key panel becomes Notes "
+                  "(From track, Velocity, what a note does), no Learn / Hits / To MIDI clip keys",
+                  "Range is the gain lane's handle (a square at its foot, named like OPENS / CLOSES), not a second "
+                  "readout of the knob; Transfer's gutter names the three handles (dot, ring, square) instead of "
+                  "repeating values; Ratio's readout dropped", "OPENS above its line, CLOSES below: the two values "
+                  "no longer stack", "Measured: four boards × three themes, nothing over data, text ≥ 11, knobs ≥ 38"],
+         still=[]),
 ]
 
 
@@ -699,13 +825,15 @@ def main():
     save(option_b(), UNIT, "B")
     save(option_a("slate", 1), UNIT, "A-transfer")
     save(option_a("slate", 2), UNIT, "A-keyfilter")
+    save(option_a("slate", 0, True), UNIT, "A-notes")
     use("slate")
     standard_sheets(UNIT, NAME_ES, "A", DIRS,
                     [("slate", (14, 44, 560, 330), "Slate: los tres carriles"),
                                           ("paper", (10, 330, 604, 612), "Paper: estilo y la puerta"),
                      ("transfer", (14, 44, 910, 330), "Transferencia: el lazo de histéresis"),
                      ("night", (600, 330, 990, 612), "Night: tiempo y clave")],
-                    note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo. Las otras vistas del LCD, en porta-A-transfer.png y porta-A-keyfilter.png.")
+                    note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo. Las otras vistas del LCD, en porta-A-transfer.png y porta-A-keyfilter.png; abierta por notas, "
+                         "porta-A-notes.png.")
 
 
 if __name__ == "__main__":
