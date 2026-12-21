@@ -644,8 +644,8 @@ is where the odd/even lives; it needs the mf / ff brightness from somewhere the 
    shape, not the level).
 4. **The build of partials 2-5** 1.77 / 2.62: the tongue's release in one sample; a timed release
    costs the peak (7.4).
-5. **F2 ff's peak** (6.1 dB against 8.4 / 8.6 at the sax's gate, no longer a failure at either gate
-   in v27's listener): a player's accent.
+5. **F2 ff's peak** (v22 6.3 dB against the takes' 8.4 / 8.6; v27's listener no longer fails it,
+   but the take's rise over the steady at 80-140 ms is still missing): a player's accent.
 6. **Coherence** 2.64 / 1.84 (v27): the notched partials, tied to the flow's shape.
 7. **C4's start** (round 6, 6.4) and **the flutter** (pitch 8-20 Hz 0.54 / 1.77) unchanged.
 
