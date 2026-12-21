@@ -11,6 +11,7 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r10 trombone:v44 trombone:v27 --r10
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v49 trombone:v27 --r11
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v51 trombone:v27 --r11b
+    python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r16 trombone:v62 trombone:v27 --r16
 """
 import json
 import sys
@@ -158,6 +159,22 @@ CLIPS_R11B = [   # round 11's second candidate, v51 (v49 with the steepening's p
      "brillo del fuerte, nota a nota, es lo que más le falta al candidato."),
 ]
 
+CLIPS_R16 = [    # round 16: v62, the player fitted note by note on TinySOL: `--r16`
+    ("80-trombon-Sib2-ff", 46, "ff",
+     "Ojo: «v62 (por nota)» es el CANDIDATO de la ronda 16 (el soplo, el ataque y el brillo ajustados nota a "
+     "nota sobre TinySOL) y «v27 (oficial)» el actual. Si♭2 fuerte: el candidato ataca con golpe (+7,6 dB "
+     "sobre lo sostenido, como la toma de TinySOL) y su brillo es el de esa toma (896 Hz; TinySOL 899). Las "
+     "mediciones no se ponen de acuerdo (TinySOL e Iowa: menos rasgos lejos con v62, pero la mediana prefiere "
+     "v27): decide el oído."),
+    ("81-trombon-Fa2-mf", 41, "mf",
+     "Fa2 medio, en sexta posición: el candidato sopla más fuerte esta nota (la resonancia del tubo queda "
+     "lejos y la nota se sostiene en las de arriba). Ataque como el real (+7,8 dB; TinySOL +7,6), pero todavía "
+     "oscuro (349 Hz; TinySOL 609)."),
+    ("82-trombon-Fa4-mf", 65, "mf",
+     "Fa4 medio: el candidato ya no empuja el aire al soltar la lengua (la toma de TinySOL entra sin golpe, -0,1 dB; el "
+     "candidato +2,4). Más brillante que TinySOL (790 Hz; TinySOL 686)."),
+]
+
 
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
@@ -208,5 +225,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          CLIPS_R16 if "--r16" in sys.argv else CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
           else CLIPS_R6 if "--r6" in sys.argv else None)

@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-15 (sections 6-15) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-16 (sections 6-16) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
@@ -21,7 +21,10 @@ the positions every note's cooperative regime is the note, B-flat 2's mouthpiece
 comes right with v27's lip (v55-v58, rejected: F2's and B-flat 2's starts and grain); round
 15 traced B-flat 2's grain to round 14's aim cap and slide rebuild, found the ff steepening
 needs no law per note on the positions, and made F2 ff pass every gate (v59, rejected: TinySOL
-0.99, 5 / 6 listener failures; F2 pp-mf dark, B-flat 2 ff bright and blunt). v27 stays, 8 / 10).
+0.99, 5 / 6 listener failures; F2 pp-mf dark, B-flat 2 ff bright and blunt); round 16 fitted
+the player note by note on TinySOL (`note_table`): v62 has no listener failure and fewer features
+far off on TinySOL and Iowa, but a worse median on both, so it goes to the owner's ear (clips
+80-82). v27 stays until then, 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -1864,6 +1867,119 @@ Iowa was not judged. **No clips**: the summaries agree.
    probed).
    Sizing the lip's wander per note on the takes' slow wander is the next measure for item 1.
 
+## 16. Round 16 (2026-12-21): the player fitted note by note
+
+The coordinator changed the method: no more global laws. The new lip on the position bore
+(v55) takes a table of player parameters per note (`note_table`), fitted cell by cell on the
+TinySOL take's own features and interpolated between the seven notes by a monotone cubic
+(PCHIP), as Halitus's breath table is. `tb_fit16.py fit` sweeps one knot and interpolates the
+value that meets the take; `look` reads a cell's take and the model's centroid, grain, slow
+pitch wander (0.3-2 Hz), attack peak, pitch at 20 ms, odd/even and the listener's gates.
+
+### 16.1 B-flat 2 ff (the first cell, as asked)
+
+| knot | swept | the take (TinySOL) | fitted | result |
+|---|---|---|---|---|
+| steepening | 0.60 / 0.73 / 0.85 | centroid 899 Hz | 0.75, then 0.72 after the others | 896 Hz |
+| lip wander (`lip_gain`) | 0 / 0.25 / 0.5 / 1 / 2 / 3 | slow wander 0.9 c (takes 0.9-1.5) | 0.5 | 1.5-2.3 c; under 1.3 c is out of reach: the rest of the wander is not the lip's |
+| pressure wander (`fluct_gamma`) | 0.005 / 0.012 / 0.025 | grain 0.07 dB | 0.006 | 0.08-0.09 dB |
+| overshoot | 0.5 / 0.8 / 1.2 / 1.6 / 2.0 / 2.5 | attack peak +7.6 dB | 2.2 | +7.6 dB, pitch at 20 ms +86 to +110 cents (stays in its regime) |
+
+With its pressure wander fitted, B-flat 2 ff takes an overshoot of 2.2 and stays in its regime;
+round 14's jump at 1.2 was on v55 with the full pressure wander. Every gate passes.
+
+### 16.2 F2
+
+- **mf.** The colour does not follow the steepening at mf (round 15). The press (`x0_rel` 0.6 /
+  1.1) and the opening's scale (`area_h`, no effect) do not help. The blowing pressure does:
+
+  | `gamma` mf | centroid (take 609) | attack peak (take +7.6) | gates |
+  |---|---|---|---|
+  | 0.75 | 306 | +24.5 | AIR |
+  | 1.3 | 348 | +8.2 | ok |
+  | 1.6 | 400 | +3.0 | BLUNT |
+  | 2.0 | 571 | -1.6 | AIR / BLUNT |
+
+  F2 mf was played just over its threshold (an attack peak 24 dB over a weak steady tone).
+  Fitted on the attack peak: 1.3. It is still dark (349 Hz).
+- **pp.** The AIR was the turbulence (`noise` 0.006 clears it). The lip wander was fitted at
+  0.5 on the take's 0.4 c. The lip stays 70 cents short of its aim there and the slide moves
+  +106 cents (open).
+- **ff.** Steepening 1.0. From 1.1 to 1.6 brightens it towards the take (741-1057 Hz, take 852),
+  but fires AIR and PITCH. Round 15's lip wander (1.5) and overshoot (2.5) stay.
+
+### 16.3 The other notes
+
+- **mf steepening:**
+  - B-flat 2 mf: 4.0 meets 628 Hz but fires AIR, so 3.0 (508 Hz).
+  - D3 mf: 2.3 (614 Hz, take 620).
+- **pp pressure:**
+  - The high notes are too bright at pp, and the steepening cannot darken them.
+  - `gamma` pp 0.25 at G3-B-flat 4: F4 pp meets its take (555 Hz, take 557); G3 / C4 / B-flat 4 come
+    closer (422 / 531 / 570; takes 341 / 486 / 538).
+- **High notes' overshoot:**
+  - C4-B-flat 4 struck harder than their takes, at mf and ff: +3 to +7 dB, against takes of -2.5
+    to +3.6.
+  - Overshoot 0 brings them to +1 to +4 dB and no lower.
+  - At B-flat 4 mf it moves the pitch at 20 ms from +18 to +153 cents (take -53), so that cell
+    keeps 0.6.
+- **Odd/even** (the worst feature) is beyond the table's reach.
+  - The model has +3 to +11 dB at C4-B-flat 4 against takes of -1 to -18.
+  - C4 mf's press (`x0_rel` 0.95-1.1) moves it only 9 -> 6 dB; 1.2 breaks the note.
+  - The pressure at pp moves it a few dB.
+
+The table (v62):
+
+| knot | dynamic | F2 | B-flat 2 | D3 | G3 | C4 | F4 | B-flat 4 |
+|---|---|---|---|---|---|---|---|---|
+| `lip_gain` | pp / mf / ff | 0.5 / 2.5 / 1.5 | 3 / 3 / 0.5 | 3 | 3 | 3 | 3 | 3 |
+| `noise` | pp | 0.006 | 0.012 | 0.012 | 0.012 | 0.012 | 0.012 | 0.012 |
+| `fluct_gamma` | ff | 0.025 | 0.006 | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 |
+| `overshoot` | mf | 1.2 | 1.2 | 1.2 | 1.2 | 0 | 0 | 0.6 |
+| `overshoot` | ff | 2.5 | 2.2 | 0.5 | 0.5 | 0.1 | 0 | 0.25 |
+| `gamma` | pp | 0.45 | 0.45 | 0.45 | 0.25 | 0.25 | 0.25 | 0.25 |
+| `gamma` | mf | 1.3 | 0.75 | 0.75 | 0.75 | 0.75 | 0.75 | 0.75 |
+| `steep_gain` | mf | 1.0 | 3.0 | 2.3 | 1.0 | 1.0 | 1.0 | 1.0 |
+| `steep_gain` | ff | 1.0 | 0.72 | 0.81 | 1.16 | 1.50 | 0.79 | 1.10 |
+
+(D3-B-flat 4's ff steepening is round 15's fit on v55, not refitted on the table.)
+
+### 16.4 The ladder
+
+| version | the change | TinySOL median (> 1.5) | Iowa median (> 1.5) | listener sax / W2 |
+|---|---|---|---|---|
+| **v27** | (bit-identical) | **0.88** (6) | **1.09** (9) | **0 / 0** |
+| v60 | v55 + B-flat 2 ff and F2 fitted, the ff steepening per note | 0.88 (6) | - | 0 / 0 |
+| v62 | v60 + the mf steepening, the pp pressure, the high notes' overshoot | 0.89 (**5**) | 1.29 (**7**) | 0 / 0 |
+
+- **The first new-lip versions with no listener failure.**
+- **v62 against v27 on TinySOL:**
+  - better: frequency coherence 0.98 (2.64), harmonic centroid 0.49 (0.87), partials 2-5
+    0.85 (1.77), brightening 1.11 (1.20), slope change 1.67 (1.82);
+  - worse: odd/even 6.76 (5.37), pitch at 20 ms 1.58 (1.05), churn 1.03 (0.86), pitch wander
+    1.04 (0.69).
+- **On Iowa (judged once):**
+  - better: coherence 1.04 (1.84), partials 2-5 1.92 (2.62);
+  - worse: colour law 2.64 (1.81), crest factor 2.06 (1.46), harmonic centroid 1.42 (1.20).
+  - The centroid's gain on TinySOL that turns into a loss on Iowa is the table fitting one
+    set's takes.
+
+**Rule I:** v62 has no more listener failures. Its features far off are fewer on both sets
+(5 / 6, 7 / 9), but its median is worse on both (0.89 / 0.88, 1.29 / 1.09). The summaries
+disagree, so **it goes to the owner's ear**: clips 80-82 on the C: page (v62 against v27, the
+Iowa take as the real one). **v27 stays official until he has listened.**
+
+### 16.5 What is still to change
+
+1. **Odd/even** at C4-B-flat 4 (model +3 to +11 dB, takes -1 to -18). No table knot reaches it.
+   It is the lip's waveform (how far it shuts each cycle), the next thing to measure.
+2. **Iowa's colour law and centroid.** A table fitted on one set's seven takes moves the other
+   set the wrong way. Fitting on both sets' mean, or on the TinySOL take's neighbours too, would
+   be less tied to one player.
+3. **F2 mf dark** (349 Hz, take 609). The pressure that brightens it kills its attack.
+4. **The pitch 20 ms into the note** (1.58): F2 still starts +220 to +250 cents high at mf and ff.
+5. **The ff steepening at D3-B-flat 4**, refitted on the table rather than on v55.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -1908,6 +2024,9 @@ python -I tb_probe13.py v27 46mf 'slide="position"' 'lip_aim="coop"' --t   # a n
 python -I tb_probe15.py grain v55 41ff,46ff "" "|" lip_gain=1.5 "|" overshoot=1.2,1.2,2.5   # round 15: grain, slow wander, attack peak, gates
 python -I tb_probe15.py steep v55 41,46,50,55,60,65,70 0.4,0.7,1.0,1.5,2.5      # the ff steepening per note and its power law (add mf for mf)
 python -I tb_probe15.py grain v55 41mf aim_course=-80,30                      # the lip's aim over the start (c0 cents, ms)
+python -I tb_fit16.py look v62 46ff,41mf "" "|" x0_rel=1.0                # round 16: a cell's TinySOL take, then each variant (cen, grain, wander, pk, g20, oe, gates)
+python -I tb_fit16.py fit v60 46ff steep_gain cen 0.6,0.73,0.85            # one note_table knot swept against the take's own feature
+python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r16 trombone:v62 trombone:v27 --r16
 ```
 
 | file | what |
@@ -1931,6 +2050,9 @@ python -I tb_probe15.py grain v55 41mf aim_course=-80,30                      # 
 | `tb_probe14.py` | round 14: the model's EFP against Braden's measured 88H, the three suspects, the positions |
 | `lip_trombone.py` (round 15) | `aim_course`, `low_notes` (parameters for the notes under a split: F2's lip wander and overshoot), `slide_guard`, `steep_gain_exp` per dynamic, version v59 |
 | `tb_probe15.py` | round 15: `grain` (grain, slow pitch wander, attack peak, gates on fresh renders) and `steep` (the steepening gain per note against TinySOL, fitted) |
+| `lip_trombone.py` (round 16) | `note_table` with `table_value` / `note_params` (the player per note, PCHIP between the fitted notes), versions v60-v62 |
+| `tb_fit16.py` | round 16: `look` and `fit` (a note_table knot fitted on the TinySOL take's centroid, grain, slow wander, attack peak, pitch at 20 ms or odd/even) |
+| `tb_clips.py` (round 16) | clips 80-82 (`--r16`) |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |

@@ -1110,6 +1110,11 @@ TB_VERSIONS = {
         "steep_gain": {"ff": {41: 1.0, 46: 0.72, 50: 0.81, 55: 1.16, 60: 1.50, 65: 0.79, 70: 1.10},
                        "mf": {41: 1.0, 46: 3.0, 50: 2.3, 55: 1.0, 60: 1.0, 65: 1.0, 70: 1.0}},
     }),
+    # Round 16's ladder (v27 stays official until the owner's ear: the summaries disagree): TinySOL
+    # median (over 1.5) / listener sax, W2: v60 0.88 (6) / 0, 0; v62 0.89 (5) / 0, 0 (v27 0.88 (6)
+    # / 0, 0). Iowa once: v62 1.29 (7), v27 1.09 (9). v61 (v62 without the high notes' overshoot)
+    # was not laddered. Clips 80-82 (v62 against v27). Odd/even (6.76) is not in the table's reach:
+    # C4 mf's press 0.95-1.1 moves it 9 -> 6 dB (take -1.3)
     # Round 15's ladder, rejected (v27 stays, bit-identical): v59 TinySOL 0.99 (6) / listener sax,
     # W2: 5, 6 (v55 9, 11). F2 ff passes every gate; left: F2 pp-mf dark (AIR 0.2-1 kHz), B-flat 2
     # ff bright (AIR 4-8 kHz; 0.73 at ff alone clears it) and blunt (+0.7 dB, takes +7.1)
