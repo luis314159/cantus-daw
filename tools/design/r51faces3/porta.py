@@ -61,17 +61,17 @@ THEMES = {
                   MOULD_HI="#7a4a36", INK="#fbeee2", LABEL="#f1dfcf", DIM="#cdb3a1", ENGRAVE="#f0d9c4",
                   RULE="#8e5d48", WELL="#1a0e0a", WELL_EDGE="#000000", RUBBER="#1e1714", RIM="#b08a74",
                   ACC="#4fd383", ACC_T="#4fd383", KEY="#3a2219", KEY_EDGE="#160b07", SHADE=0.5, SCREW="#a89a8e",
-                  BEZEL=("#2a1a14", "#0c0705")),
+                  BEZEL=("#2a1a14", "#0c0705"), LCD="#c9d2b6", LCD_HI="#d5dcc3", LGRID="#aeb99a", L_OPEN="#1f7a3a", L_REL="#8a6512", L_GAIN="#a8441c", LDIM="#3b4733"),
     "paper": dict(WOOD=("#c89a80", "#d6ad94", "#b98a70"), PANEL=("#f3e6dc", "#e9d8cb"), MOULD="#a98471",
                   MOULD_HI="#fffaf6", INK="#1e120c", LABEL="#2b1a12", DIM="#5c4235", ENGRAVE="#4a2a1d",
                   RULE="#b9998a", WELL="#fdf9f6", WELL_EDGE="#a98471", RUBBER="#231a16", RIM="#231a16",
                   ACC="#1d7a40", ACC_T="#18693a", KEY="#ead9cd", KEY_EDGE="#a98471", SHADE=0.15, SCREW="#8a7d73",
-                  BEZEL=("#7a5a4a", "#3a2a22")),
+                  BEZEL=("#7a5a4a", "#3a2a22"), LCD="#c9d2b6", LCD_HI="#d5dcc3", LGRID="#aeb99a", L_OPEN="#1f7a3a", L_REL="#8a6512", L_GAIN="#a8441c", LDIM="#3b4733"),
     "night": dict(WOOD=("#24130d", "#2e1810", "#1a0d08"), PANEL=("#2e1912", "#25140e"), MOULD="#120805",
                   MOULD_HI="#4a2c20", INK="#f4e6da", LABEL="#e8d6c6", DIM="#bfa594", ENGRAVE="#e2cbb6",
                   RULE="#6a4434", WELL="#0c0604", WELL_EDGE="#000000", RUBBER="#17110f", RIM="#9c7a66",
                   ACC="#4fd383", ACC_T="#4fd383", KEY="#2a1810", KEY_EDGE="#080403", SHADE=0.6, SCREW="#8a7e74",
-                  BEZEL=("#1c110c", "#050302")),
+                  BEZEL=("#1c110c", "#050302"), LCD="#b4be9e", LCD_HI="#bdc6a7", LGRID="#9aa586", L_OPEN="#145f2b", L_REL="#6a4c0a", L_GAIN="#8c3311", LDIM="#303c2a"),
 }
 
 
@@ -118,7 +118,7 @@ def engraved(s, x, y, w, title, size=12):
     s.line(cx + tw_ / 2 + 10, y, x + w, y, RULE, 1)
 
 
-def soft(s, cx, cy, r, v, default=0.0, ticks=11, hero=False):
+def soft(s, cx, cy, r, v, default=0.0, ticks=11, hero=False, labels=None):
     """A soft rubber knob (KnobShape::Soft): a matte body, a cream pointer, a satin rim so it
     stands off the dark mahogany (≥ 3:1), the value arc in the pilot's green."""
     for i in range(ticks):
@@ -126,6 +126,11 @@ def soft(s, cx, cy, r, v, default=0.0, ticks=11, hero=False):
         x0, y0 = pt(cx, cy, r + 5, a)
         x1, y1 = pt(cx, cy, r + (10 if i in (0, ticks - 1) else 8), a)
         s.line(x0, y0, x1, y1, DIM, 1.1)
+        if labels and labels.get(i):
+            lab = labels[i]
+            hw = tw(lab, 11, MONO, 500) / 2
+            lx, ly = pt(cx, cy, r + 15 + abs(math.cos(a)) * hw + abs(math.sin(a)) * 5, a)
+            s.text(lx, ly + 4, lab, 11, DIM, MONO, 500, "middle")
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default))), stroke=ACC, sw=2.6,
                extra=' stroke-linecap="round"')
@@ -151,10 +156,10 @@ def vwell(s, cx, y, w, value, unit, size=12.5, hh=22):
         s.text(cx, y + hh / 2 + 4.5, value, size, INK, MONO, 500, "middle")
 
 
-def cell(s, cx, top, label, value, unit, v, r=19, default=0.0, ww=None, hero=False):
+def cell(s, cx, top, label, value, unit, v, r=19, default=0.0, ww=None, hero=False, labels=None, gap=24):
     s.text(cx, top + 11, label, 11.5, LABEL, SANS, 600, "middle", track=0.10, upper=True)
-    cy = top + 24 + r
-    soft(s, cx, cy, r, v, default, hero=hero)
+    cy = top + gap + r
+    soft(s, cx, cy, r, v, default, hero=hero, labels=labels)
     vwell(s, cx, cy + r + 11, ww or max(70, r * 2 + 14), value, unit)
     return cy
 
@@ -165,22 +170,22 @@ def bat(s, cx, cy, labels, chosen, label=None):
     n = len(labels)
     angs = {2: (-55, 55), 3: (-60, 0, 60)}[n]
     if label:
-        s.text(cx, cy - 34, label, 11.5, LABEL, SANS, 600, "middle", track=0.10, upper=True)
+        s.text(cx, cy - 44, label, 11.5, LABEL, SANS, 600, "middle", track=0.10, upper=True)
     for i, lab in enumerate(labels):
         a = math.radians(angs[i] - 90)
-        lx, ly = cx + 30 * math.cos(a), cy + 30 * math.sin(a)
+        lx, ly = cx + 36 * math.cos(a), cy + 36 * math.sin(a)
         anchor = "end" if angs[i] < 0 else "start" if angs[i] > 0 else "middle"
         if n == 3 and angs[i] == 0:
             ly -= 2
         on = i == chosen
         s.text(lx + (-2 if anchor == "end" else 2 if anchor == "start" else 0), ly + 4, lab, 11.5,
                ACC_T if on else DIM, SANS, 600 if on else 500, anchor)
-    hexp = [pt(cx, cy, 11, math.radians(30 + 60 * k)) for k in range(6)]
+    hexp = [pt(cx, cy, 13, math.radians(30 + 60 * k)) for k in range(6)]
     s.poly(hexp, fill=s.lin([(0, "#e8e2dc"), (1, "#6e6660")]), stroke="#000", sw=0.8, closed=True)
-    s.circle(cx, cy, 7.5, fill=s.rad([(0, "#f4f0ec"), (1, "#7a726c")], cx=0.4, cy=0.35))
+    s.circle(cx, cy, 9, fill=s.rad([(0, "#f4f0ec"), (1, "#7a726c")], cx=0.4, cy=0.35))
     a = math.radians(angs[chosen] - 90)
-    tipx, tipy = cx + 19 * math.cos(a), cy + 19 * math.sin(a)
-    s.line(cx, cy, tipx, tipy, "#cfc8c2", 4.5)
+    tipx, tipy = cx + 24 * math.cos(a), cy + 24 * math.sin(a)
+    s.line(cx, cy, tipx, tipy, "#cfc8c2", 5.5)
     s.circle(tipx, tipy, 3.6, fill=s.rad([(0, "#ffffff"), (1, "#8a827c")], cx=0.4, cy=0.35))
 
 
@@ -241,18 +246,19 @@ def lcd_glass(s, x, y, w, h):
     s.rect(x, y, w, h, 4, fill=s.lin([(0, LCD_HI), (1, LCD)]))
 
 
-def history(s, x, y, w, h):
-    """The LCD, Level view: gain lane, level lane with the two lines, phase lane, the clock."""
+def history(s, x, y, w, h, view=0):
+    """The LCD, Level view: gain lane, level lane with the two lines, phase lane, the clock.
+    view 1 / 2: the Transfer and Key filter views on the same glass."""
     lcd_glass(s, x, y, w, h)
     # the views (tabs on the glass) and what the history drives (soft keys)
     tx = x + 12
     for i, lab in enumerate(("Level", "Transfer", "Key filter")):
         pw = tw(lab, 12, SANS, 600) + 26
-        if i == 0:
+        if i == view:
             s.rect(tx, y + 9, pw, 24, 3, fill=LINK)
         else:
             s.rect(tx, y + 9, pw, 24, 3, fill="none", stroke=LDIM, sw=1)
-        s.text(tx + pw / 2, y + 25.5, lab, 12, LCD if i == 0 else LINK, SANS, 600, "middle")
+        s.text(tx + pw / 2, y + 25.5, lab, 12, LCD if i == view else LINK, SANS, 600, "middle")
         tx += pw + 6
     kx = x + w - 12
     for lab in ("To MIDI clip", "Hits 6", "Learn"):
@@ -264,19 +270,23 @@ def history(s, x, y, w, h):
     s.text(kx - 14, y + 25.5, "KEY −9.4 dB", 12, LINK, MONO, 600, "end")
     s.line(x + 10, y + 41, x + w - 10, y + 41, LGRID, 1)
     gx0, gx1 = x + 58, x + w - 128
+    if view == 1:
+        return transfer(s, x, y, w, h, gx0, gx1)
+    if view == 2:
+        return keyfilter(s, x, y, w, h, gx0, gx1)
     # the lanes
     ga0, ga1 = y + 52, y + 86            # gain: 0 dB at the top, −40 at the foot
     lv0, lv1 = y + 96, y + h - 52        # level: 0 … −72 dB
     pz0, pz1 = y + h - 44, y + h - 30    # phase
     Y = lambda db: lv0 + (lv1 - lv0) * (-db) / 72
-    s.text(x + 12, ga0 + 11, "GAIN", 11, LDIM, SANS, 600, track=0.08)
+    s.text(x + 12, (ga0 + ga1) / 2 + 4, "GAIN", 11, LDIM, SANS, 600, track=0.08)
     s.text(gx0 - 6, ga0 + 4, "0", 11, LDIM, MONO, 500, "end")
     s.text(gx0 - 6, ga1 + 2, "−40", 11, LDIM, MONO, 500, "end")
     s.line(gx0, ga1, gx1, ga1, LGRID, 1, dash="2 3")
     for db in (-12, -24, -36, -48, -60):
         s.line(gx0, Y(db), gx1, Y(db), LGRID, 1)
         s.text(gx0 - 6, Y(db) + 4, f"−{-db}", 11, LDIM, MONO, 500, "end")
-    s.text(x + 12, lv0 + 11, "dB", 11, LDIM, SANS, 600)
+    s.text(x + 12, Y(-3) + 4, "KEY", 11, LDIM, SANS, 600, track=0.08)
     n = int(gx1 - gx0)
     lvl, gain, phase = simulate(n)
     X = lambda i: gx0 + i
@@ -315,11 +325,126 @@ def history(s, x, y, w, h):
     s.text(gx1 + 16, Y(THR - HYST) + 30, "−36.0 dB", 12, LINK, MONO, 600)
     s.text(gx1 + 16, ga0 + 11, "RANGE", 11, LDIM, SANS, 600, track=0.08)
     s.text(gx1 + 16, ga0 + 25, "40 dB", 12, LINK, MONO, 600)
-    # the clock and the phase legend
+    # the phase lane's legend, in the gutter beside it
+    ly = pz0 - 16
+    for col, lab, hatch in ((L_OPEN, "Open", False), (L_OPEN, "Hold", True), (L_REL, "Release", False)):
+        s.rect(gx1 + 16, ly - 9, 16, 10, 1, fill=col, op=0.55 if hatch else 1)
+        if hatch:
+            for hx in range(0, 16, 4):
+                s.line(gx1 + 16 + hx, ly + 1, gx1 + 20 + hx, ly - 9, "#f4f7ee", 1.2)
+        s.text(gx1 + 38, ly, lab, 11, LINK, SANS, 500)
+        ly += 15
+    # the clock
     for k in range(5):
         xx = gx0 + (gx1 - gx0) * k / 4
         s.line(xx, pz1, xx, pz1 + 4, LDIM, 1)
         s.text(xx, y + h - 10, "now" if k == 4 else f"−{4 - k} s", 11, LDIM, MONO, 500, "middle")
+    return gx0, gx1
+
+
+def gutter(s, gx1, yy, word, value):
+    s.text(gx1 + 16, yy, word, 11, LDIM, SANS, 600, track=0.08)
+    s.text(gx1 + 16, yy + 14, value, 12, LINK, MONO, 600)
+
+
+def transfer(s, x, y, w, h, gx0, gx1):
+    """Transfer view: what comes out for what goes in. Open, the line follows the diagonal; shut,
+    it runs RANGE lower; it jumps up at the open line and back down at the close line (the
+    hysteresis loop), the key's level now a dot on it."""
+    top, bot = y + 54, y + h - 34
+    # input −80 … 0 across, output −80 … 0 up; the plot square-ish, centred in the lanes' width
+    side = bot - top
+    px0 = gx0 + 40
+    px1 = px0 + side * 1.6
+    X = lambda db: px0 + (px1 - px0) * (db + 80) / 80
+    Y = lambda db: bot - (bot - top) * (db + 80) / 80
+    for db in range(-80, 1, 10):
+        s.line(X(db), top, X(db), bot, LGRID, 1)
+        s.text(X(db), bot + 16, "0" if db == 0 else f"−{-db}", 11, LDIM, MONO, 500, "middle")
+    for db in (-80, -60, -40, -20, 0):
+        s.line(px0, Y(db), px1, Y(db), LGRID, 1)
+        s.text(px0 - 6, Y(db) + 4, "0" if db == 0 else f"−{-db}", 11, LDIM, MONO, 500, "end")
+    s.text(px1 + 18, bot + 16, "IN dB", 11, LDIM, SANS, 600, track=0.08)
+    s.text(px0 - 6, top - 6, "OUT dB", 11, LDIM, SANS, 600, "end", track=0.08)
+    s.line(X(-80), Y(-80), X(0), Y(0), LDIM, 1, dash="2 4")
+    # the hysteresis band (between the two lines), shaded across the plot
+    s.rect(X(THR - HYST), top, X(THR) - X(THR - HYST), bot - top, 0, fill=L_OPEN, op=0.10)
+    data_open(s)
+    shut = [(X(db), Y(max(-80, db - RANGE))) for db in range(-80, int(THR) + 1)]
+    opn = [(X(db), Y(db)) for db in range(int(THR - HYST), 1)]
+    s.poly(shut, stroke=L_GAIN, sw=2.4)
+    s.poly(opn, stroke=LINK, sw=2.4)
+    s.line(X(THR), Y(THR - RANGE), X(THR), Y(THR), LINK, 1.8)            # opens: up at −30
+    s.line(X(THR - HYST), Y(THR - HYST), X(THR - HYST), Y(THR - HYST - RANGE), LINK, 1.5, dash="5 4")
+    for xx, y0, y1 in ((X(THR), Y(THR - RANGE), Y(THR)), (X(THR - HYST), Y(THR - HYST), Y(THR - HYST - RANGE))):
+        d = 1 if y1 > y0 else -1
+        s.poly([(xx - 5, y1 - 8 * d), (xx + 5, y1 - 8 * d), (xx, y1)], fill=LINK, closed=True)
+    kx = -9.4
+    s.circle(X(kx), Y(kx), 5.5, fill=LINK)
+    data_close(s)
+    s.text(X(kx) - 10, Y(kx) - 9, "KEY −9.4", 12, LINK, MONO, 600, "end")
+    # the words on the right, beside the plot
+    rx = px1 + 40
+    s.text(rx, top + 12, "Open: out follows in", 11.5, LINK, SANS, 500)
+    s.line(rx, top + 30, rx + 22, top + 30, LINK, 2.4)
+    s.text(rx + 30, top + 34, "Open", 11.5, LINK, SANS, 500)
+    s.line(rx, top + 50, rx + 22, top + 50, L_GAIN, 2.4)
+    s.text(rx + 30, top + 54, "Shut: 40 dB lower", 11.5, LINK, SANS, 500)
+    s.text(rx, top + 86, "Rising, it opens at the", 11.5, LDIM, SANS, 500)
+    s.text(rx, top + 102, "solid line; falling, it", 11.5, LDIM, SANS, 500)
+    s.text(rx, top + 118, "shuts at the dashed one.", 11.5, LDIM, SANS, 500)
+    gutter(s, gx1, top + 12, "OPENS", "−30.0 dB")
+    gutter(s, gx1, top + 52, "CLOSES", "−36.0 dB")
+    gutter(s, gx1, top + 92, "RANGE", "40 dB")
+    gutter(s, gx1, top + 132, "RATIO", "∞ : 1")
+    return gx0, gx1
+
+
+def keyfilter(s, x, y, w, h, gx0, gx1):
+    """Key filter view: what the detector listens to — the band between HP and LP over the key's
+    spectrum, the parts filtered out shaded, the handles named."""
+    top, bot = y + 54, y + h - 34
+    f0, f1 = math.log10(20), math.log10(20000)
+    X = lambda f: gx0 + (gx1 - gx0) * (math.log10(f) - f0) / (f1 - f0)
+    Y = lambda db: top + (bot - top) * (-db) / 48
+    for f, lab in ((20, "20"), (50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"),
+                   (5000, "5k"), (10000, "10k"), (20000, "20k")):
+        s.line(X(f), top, X(f), bot, LGRID, 1)
+        s.text(X(f), bot + 16, lab, 11, LDIM, MONO, 500, "middle")
+    for db in (0, -12, -24, -36, -48):
+        s.line(gx0, Y(db), gx1, Y(db), LGRID, 1)
+        s.text(gx0 - 6, Y(db) + 4, "0" if db == 0 else f"−{-db}", 11, LDIM, MONO, 500, "end")
+    s.text(x + 12, Y(-6) + 4, "dB", 11, LDIM, SANS, 600, track=0.08)
+    hp, lp, slope = 150.0, 8000.0, 24.0
+    def resp(f):
+        a = -slope * max(0.0, math.log2(hp / f)) - slope * max(0.0, math.log2(f / lp))
+        a -= 3.0 * (1 / (1 + (f / hp) ** 4) + 1 / (1 + (lp / f) ** 4))   # the corners rounded
+        return max(-48.0, a)
+    fs = [10 ** (f0 + (f1 - f0) * i / 400) for i in range(401)]
+    # the parts the detector does not hear, shaded
+    s.rect(gx0, top, X(hp) - gx0, bot - top, 0, fill=LDIM, op=0.10)
+    s.rect(X(lp), top, gx1 - X(lp), bot - top, 0, fill=LDIM, op=0.10)
+    data_open(s)
+    # the key's spectrum (a kick through the snare's mic): faint, the filter's curve over it
+    def spec(f):
+        lf = math.log10(f)
+        return max(-48.0, -14 - 10 * (lf - 2.0) ** 2 + 6 * math.exp(-((lf - 3.3) / 0.25) ** 2) - 2 * max(0, lf - 3.6) * 8)
+    sp = [(gx0, bot)] + [(X(f), Y(spec(f))) for f in fs] + [(gx1, bot)]
+    s.poly(sp, fill=LINK, op=0.14, closed=True)
+    heard = [(gx0, bot)] + [(X(f), Y(max(-48.0, spec(f) + resp(f)))) for f in fs] + [(gx1, bot)]
+    s.poly(heard, fill=L_OPEN, op=0.30, closed=True)
+    s.poly([(X(f), Y(resp(f))) for f in fs], stroke=LINK, sw=2.4)
+    data_close(s)
+    for f, word, val in ((hp, "HP", "150 Hz"), (lp, "LP", "8.0 kHz")):
+        s.circle(X(f), Y(-3), 6, fill=LCD, stroke=LINK, sw=2)
+        s.text(X(f) + (12 if f == hp else -12), Y(-3) + 24, f"{word} {val}", 12, LINK, MONO, 600,
+               "start" if f == hp else "end")
+    gutter(s, gx1, top + 12, "SLOPE", "24 dB/oct")
+    gutter(s, gx1, top + 52, "FROM", "Its own input")
+    s.rect(gx1 + 16, top + 88, 16, 10, 1, fill=L_OPEN, op=0.30)
+    s.text(gx1 + 38, top + 97, "What opens", 11, LINK, SANS, 500)
+    s.rect(gx1 + 16, top + 106, 16, 10, 1, fill=LINK, op=0.14)
+    s.text(gx1 + 38, top + 115, "The key", 11, LINK, SANS, 500)
     return gx0, gx1
 
 
@@ -363,7 +488,7 @@ def inline_cell(s, x, cy, label, value, unit, v, r=19, default=0.0):
     """A compact unit: the knob at the left, its label above its value well at the right."""
     soft(s, x + r, cy, r, v, default, ticks=0)
     s.text(x + 2 * r + 12, cy - 7, label, 11.5, LABEL, SANS, 600, track=0.10, upper=True)
-    ww = 76
+    ww = 70
     well(s, x + 2 * r + 12, cy - 1, ww, 21, 3, ground=WELL, edge=WELL_EDGE)
     vw = tw(value, 12.5, MONO, 500)
     s.text(x + 2 * r + 12 + 8, cy + 14, value, 12.5, INK, MONO, 500)
@@ -395,47 +520,52 @@ def pilots(s, x, y, w, h):
     cx = x + w / 2
     lamp(s, cx, y + 34, 12, GREEN, True, "Open")
     lamp(s, cx, y + 104, 12, AMBER, False, "Shut")
-    my0, my1 = y + 158, y + h - 30
-    well(s, cx - 9, my0, 18, my1 - my0, 3, ground=WELL, edge=WELL_EDGE)
-    s.rect(cx - 6, my0 + 3, 12, 4, 1, fill=GREEN)
-    s.text(cx, my0 - 6, "0", 11, DIM, MONO, 500, "middle")
+    my0, my1 = y + 170, y + h - 30
+    s.text(cx, my0 - 8, "0", 11, DIM, MONO, 500, "middle")
+    well(s, cx - 10, my0, 20, my1 - my0, 3, ground=WELL, edge=WELL_EDGE)
+    nseg = 10
+    sh = (my1 - my0 - 6) / nseg
+    for k in range(nseg):   # the door open: every segment lit (gain 0 dB)
+        s.rect(cx - 6.5, my0 + 3 + k * sh + 1, 13, sh - 2, 1, fill=GREEN, op=0.95 - 0.04 * k)
     s.text(cx, my1 + 15, "−40", 11, DIM, MONO, 500, "middle")
 
 
-def option_a(theme="slate"):
+def option_a(theme="slate", view=0):
     use(theme)
     s = frame(UNIT, WOOD[0], theme=theme)
     wood(s, 0, 38, W, H - 62)
-    history(s, 24, 54, 880, 262)
+    history(s, 24, 54, 880, 262, view)
     pilots(s, 920, 46, 66, 278)
     y, h = 334, 274
-    # STYLE
-    door_panel(s, 14, y, 196, h, "Style")
-    rotary(s, 112, y + 96, 24, 0, STYLES)
-    s.text(112, y + 160, "Lowers what is under", 11.5, LABEL, SANS, 500, "middle")
-    s.text(112, y + 176, "the threshold; peak, dB lines", 11.5, DIM, SANS, 500, "middle")
-    bat(s, 112, y + 236, ["Level", "Notes"], 0, "Opens on")
+    # STYLE (206 wide: the Spanish positions, Ascendente and Atenuación, fit inside the moulding)
+    door_panel(s, 14, y, 206, h, "Style")
+    rotary(s, 115, y + 90, 24, 0, STYLES)
+    s.text(117, y + 148, "Lowers what falls below", 11.5, LABEL, SANS, 500, "middle")
+    s.text(117, y + 164, "Peak detector, dB lines", 11.5, DIM, SANS, 500, "middle")
+    s.line(34, y + 182, 200, y + 182, RULE, 1)
+    bat(s, 117, y + 244, ["Level", "Notes"], 0, "Opens on")
     # THE DOOR
-    door_panel(s, 218, y, 382, h, "The door")
+    door_panel(s, 228, y, 350, h, "The door")
     tv = (THR + 80) / 80
-    cell(s, 290, y + 40, "Threshold", "−30.0", "dB", tv, r=46, default=0.5, ww=96, hero=True)
-    cell(s, 410, y + 48, "Range", "40", "dB", RANGE / 100, r=38, ww=84, hero=True)
+    cell(s, 290, y + 52, "Threshold", "−30.0", "dB", tv, r=41, default=0.5, ww=92, hero=True,
+         labels={0: "−80", 10: "0"}, gap=28)
+    cell(s, 388, y + 62, "Range", "40", "dB", RANGE / 100, r=31, ww=78, hero=True, gap=26)
     for i, (lab, val, unit, v) in enumerate((("Hysteresis", "6.0", "dB", HYST / 24), ("Ratio", "∞:1", "", 1.0),
                                              ("Knee", "0.0", "dB", 0.0))):
-        inline_cell(s, 470, y + 78 + i * 64, lab, val, unit, v)
-    # TIME
-    door_panel(s, 608, y, 168, h, "Time")
+        inline_cell(s, 440, y + 78 + i * 64, lab, val, unit, v)
+    # TIME (two columns 102 apart: Liberación and Anticipación fit side by side)
+    door_panel(s, 586, y, 206, h, "Time")
     for i, (lab, val, unit, v) in enumerate((("Attack", "0.50", "ms", 0.25), ("Hold", "40", "ms", 0.08),
                                              ("Release", "160", "ms", 0.55), ("Lookahead", "2.0", "ms", 0.2))):
-        cx = 608 + 46 + (i % 2) * 78
-        cell(s, cx, y + 40 + (i // 2) * 114, lab, val, unit, v, r=19, ww=70)
+        cx = 586 + 52 + (i % 2) * 102
+        cell(s, cx, y + 40 + (i // 2) * 114, lab, val, unit, v, r=19, ww=72)
     # KEY
-    door_panel(s, 784, y, 202, h, "Key")
-    menu(s, 798, y + 42, 174, 26, "Its own input")
-    s.text(885, y + 92, "HEAR", 11.5, LABEL, SANS, 600, "middle", track=0.10)
-    segmented(s, 798, y + 100, 174, 26, ["Gate", "Key", "Removed"], 0)
-    cell(s, 836, y + 142, "HP", "150", "Hz", 0.36, r=19, ww=72)
-    cell(s, 934, y + 142, "LP", "8.0", "kHz", 0.8, r=19, default=1.0, ww=72)
+    door_panel(s, 800, y, 186, h, "Key")
+    menu(s, 814, y + 42, 158, 26, "Its own input")
+    s.text(893, y + 92, "HEAR", 11.5, LABEL, SANS, 600, "middle", track=0.10)
+    segmented(s, 814, y + 100, 158, 26, ["Gate", "Key", "Removed"], 0)
+    cell(s, 848, y + 142, "HP", "150", "Hz", 0.36, r=19, ww=72)
+    cell(s, 938, y + 142, "LP", "8.0", "kHz", 0.8, r=19, default=1.0, ww=72)
     return s
 
 
@@ -512,7 +642,9 @@ TEXT = dict(
     A_es="Un solo LCD protagonista con tres carriles sobre el mismo reloj: arriba la ganancia que deja pasar la "
          "puerta, en medio el nivel de la clave con la línea de apertura (continua) y la de cierre (discontinua) y la "
          "histéresis entre ellas, abajo la fase (abierta, retención, liberación, cerrada; color y trama). La "
-         "transferencia y los filtros de la clave son las otras dos vistas del LCD (pestañas), no dos paneles más. "
+         "transferencia (entrada contra salida, el lazo de histéresis con sus dos saltos y la clave de ahora como "
+         "punto) y el filtro de la clave (la banda que escucha el detector sobre el espectro de la clave) son las "
+         "otras dos vistas del LCD (pestañas), no dos paneles más. "
          "Junto al cristal, las dos luces de la puerta —ABIERTA verde, CERRADA ámbar— sobre su medidor de ganancia. "
          "Abajo, cuarterones de caoba: Estilo (un selector por pasos y una línea que dice qué hace), la puerta "
          "(Umbral y Rango protagonistas, Histéresis, Ratio, Transición), tiempo (Ataque, Retención, Liberación, "
@@ -537,6 +669,27 @@ PASSES = [
                   "over a gain meter; four raised mahogany panels"],
          still=["The phase lane has no legend", "Style's second line reads as a fragment",
                 "TIME and KEY are the densest window (26 items against a median of 6)", "The bat toggle is small"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["Phase legend (Open, Hold hatched, Release) in the gutter beside its lane", "Style's two lines "
+                  "say what the step does and how it detects", "Bat toggle with a hex nut and its words at its "
+                  "ends", "The lamps over a lit ten-segment gain meter", "OPENS / CLOSES / RANGE named in the "
+                  "right gutter, the KEY readout on the tab row"],
+         still=["Spanish words (LIBERACIÓN, ANTICIPACIÓN, Ascendente) overflow at today's spacing",
+                "Hero knobs have no printed scale", "Night's LCD as bright as day's", "Transfer and Key filter "
+                "views not drawn"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["Deck re-laid for Spanish: Style 206, the door 350, Time 206 (columns 102 apart), Key 186; inline "
+                  "wells 70", "Threshold printed −80 / 0 (Range none: its words crowded Ratio)", "Night dims the "
+                  "LCD with its own darker inks; every pair ≥ 4.5:1 text / 3:1 marks in the three themes",
+                  "State machine fixed: release ramps 160 ms to the range"],
+         still=["Transfer and Key filter views not drawn"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Transfer view: in against out, open line on the diagonal, shut line Range lower, the jump up "
+                  "at the open line (solid arrow) and down at the close line (dashed), the band shaded, the key "
+                  "now a dot; words beside it say how to read the loop", "Key filter view: the band the detector "
+                  "hears over the key's spectrum, HP and LP handles named, the parts it does not hear shaded",
+                  "Both measured in three themes: nothing over data, smallest text 11, knobs ≥ 38 px"],
+         still=[]),
 ]
 
 
@@ -544,13 +697,15 @@ def main():
     for th in ("slate", "paper", "night"):
         save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
     save(option_b(), UNIT, "B")
+    save(option_a("slate", 1), UNIT, "A-transfer")
+    save(option_a("slate", 2), UNIT, "A-keyfilter")
     use("slate")
     standard_sheets(UNIT, NAME_ES, "A", DIRS,
                     [("slate", (14, 44, 560, 330), "Slate: los tres carriles"),
-                     ("slate", (560, 44, 990, 330), "Slate: líneas y luces"),
-                     ("paper", (10, 330, 604, 612), "Paper: estilo y la puerta"),
+                                          ("paper", (10, 330, 604, 612), "Paper: estilo y la puerta"),
+                     ("transfer", (14, 44, 910, 330), "Transferencia: el lazo de histéresis"),
                      ("night", (600, 330, 990, 612), "Night: tiempo y clave")],
-                    note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
+                    note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo. Las otras vistas del LCD, en porta-A-transfer.png y porta-A-keyfilter.png.")
 
 
 if __name__ == "__main__":
