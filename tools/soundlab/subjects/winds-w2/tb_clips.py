@@ -200,7 +200,7 @@ CLIPS_R18 = [    # round 18: v70, the open lips made steady, against v27: `--r18
 
 CLIPS_R19 = [    # round 19: v73 against the official v70: `--r19` (60-63: 74-79 hold older clips)
     ("60-trombon-Sol3-ff", 55, "ff",
-     "Ojo: «v73 (ronda 19)» es un CANDIDATO y «v70 (oficial)» el trombón oficial. Las mediciones no se "
+     "Ojo: «v73 (ronda 19)» es un CANDIDATO y «v70 (oficial nuevo)» el trombón oficial. Las mediciones no se "
      "ponen de acuerdo: en TinySOL v73 gana con las dos medidas; en Iowa tiene menos rasgos lejos (6 contra "
      "7) pero peor mediana (1,23 contra 1,06). Decide el oído. Sol3 fuerte: los labios ya no se cierran "
      "medio ciclo, y el sonido pierde el carácter de armónicos impares (impares contra pares -1,6 dB; "
