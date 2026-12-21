@@ -446,12 +446,12 @@ fn the_glass_reads_what_it_measures_and_rests_when_nothing_comes() {
     let pr = shown.peak[1].expect("a right peak");
     assert!((pr + 12.04).abs() < 0.1, "right peak {pr}");
     assert!(
-        r.has("\u{2212}6.0 / \u{2212}9.0"),
+        r.has("\u{2212}6.0\u{a0}/\u{a0}\u{2212}9.0"),
         "the left row's words: {:?}",
         r.words.iter().map(|w| &w.0).collect::<Vec<_>>()
     );
     assert!(
-        r.has("\u{2212}12.0 / \u{2212}15.1"),
+        r.has("\u{2212}12.0\u{a0}/\u{a0}\u{2212}15.1"),
         "the right row's words"
     );
     let c = shown.correlation.expect("a correlation");

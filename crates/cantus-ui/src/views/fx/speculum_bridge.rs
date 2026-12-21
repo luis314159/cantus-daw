@@ -30,7 +30,7 @@ use crate::kit::skin::Weight;
 use crate::kit::text::Src;
 use crate::kit::{with_brush, Brush, Fill, State, Style};
 use cantus_dsp::speculum::{SpeculumSettings, Sync};
-use egui::{vec2, Align2, Pos2, Rect, Sense};
+use egui::{vec2, Align2, Color32, Pos2, Rect, Sense};
 
 /// Where each control was drawn last frame (tests point at them).
 #[derive(Copy, Clone, Debug)]
@@ -135,7 +135,9 @@ pub fn body_ui(
 ) {
     let m = Map::window(body);
     let s = modfx::body(s).scaled(m.k);
-    let p = SpeculumPal::pick(&SPECULUM_ROOMS, &s.t);
+    // The room from the theme as installed: the style a unit's frame hands its body may be
+    // a display's (its own ground and polarity), which would mix Night only part of the way.
+    let p = SpeculumPal::pick(&SPECULUM_ROOMS, &crate::kit::tokens::current());
     let which = cantus_engine::fx::speculum::view_of(host.spec());
     let tail = (TAIL_S * view.analysis.sample_rate()) as u64;
     face.heard(
@@ -226,7 +228,10 @@ fn enamel(b: &mut Brush, m: &Map, p: &SpeculumInk, (x, y, w, h): (f32, f32, f32,
         2.0 * k,
     );
     b.rrect(r, 6.0 * k, Fill::Solid(p.enamel1));
-    textures::lay_rounded(b, r, 6.0 * k, Tile::TolexFine, p.white, p.speck * 2.0);
+    // The board's fine speckle: lit flecks on the dark enamels; on Paper's light one the
+    // tile's own shading is what shows, so it is laid fainter.
+    let fleck = p.speck * if p.light { 0.6 } else { 2.0 };
+    textures::lay_rounded(b, r, 6.0 * k, Tile::TolexFine, p.white, fleck);
     b.rrect(
         r,
         6.0 * k,
@@ -310,6 +315,17 @@ fn hero_glass(
         _ => glass::history(b, s, m, p, view, set.target_lufs, buf),
     }
     glass::nothing(b, s, m, p, view);
+}
+
+/// A lit key's ground, top and foot: the accent lifted a little toward white on the dark
+/// rooms; on Paper the accent a step darker and flat, so its white words hold 4.5:1.
+fn lit(p: &SpeculumInk) -> (Color32, Color32) {
+    if p.light {
+        let c = mix(p.acc, p.black, 0.08);
+        (c, c)
+    } else {
+        (mix(p.acc, p.white, 0.14), p.acc)
+    }
 }
 
 /// A word from the locale in capitals, onto `buf`.
@@ -407,7 +423,8 @@ fn push(
     );
     let fade = if st.disabled { 0.45 } else { 1.0 };
     let words = if st.lit {
-        b.rrect(r, rad, Fill::V(mix(p.acc, p.white, 0.16), p.acc));
+        let (top, foot) = lit(p);
+        b.rrect(r, rad, Fill::V(top, foot));
         b.rrect_stroke(r, rad, 0.8 * k, mix(p.acc, p.black, 0.45));
         cond(size, with_alpha(p.on_ink, fade), Weight::SemiBold)
     } else {
@@ -554,13 +571,11 @@ fn segs(
         with_brush(ui.painter(), |b| {
             let inner = m.r(sx + 2.0, y + 2.0, cw - 4.0, h - 4.0);
             if on {
+                let (top, foot) = lit(p);
                 b.rrect(
                     inner,
                     3.0 * k,
-                    Fill::V(
-                        with_alpha(mix(p.acc, p.white, 0.12), fade),
-                        with_alpha(p.acc, fade),
-                    ),
+                    Fill::V(with_alpha(top, fade), with_alpha(foot, fade)),
                 );
             } else if st.hovered && !dim {
                 b.rrect(inner, 3.0 * k, Fill::Solid(with_alpha(p.label, 0.08)));
@@ -1190,7 +1205,7 @@ fn loudness_strip(
             s,
             m,
             (380.0, 580.0),
-            440.0,
+            452.0,
             Align2::LEFT_CENTER,
             Src::Key("face.speculum.standard"),
         );

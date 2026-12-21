@@ -781,27 +781,79 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
         .set_many(&[("view", 0.0), ("floor", 0.0)], "cmd.fx_preset");
 }
 
-/// A mix to look at: a kick on every beat, a bass, a chord and noise, the right channel
-/// a little different from the left, at 128 BPM.
+/// A mix to look at (the shots' demo, never the view's data): a kick on every beat, a snare
+/// on two and four, hats on the off-beats, a bass, a pad, an arpeggio and a little air, the
+/// right channel a little different from the left, at 128 BPM — so the spectrum fills from
+/// 30 Hz to 20 kHz, the spectrogram shows the beat and the vectorscope a stereo cloud.
 pub fn demo_signal(n: usize) -> (f32, f32) {
+    use cantus_dsp::math::{exp, sin};
+    use std::f32::consts::TAU;
     let sr = 48_000.0f32;
-    let t = n as f32 / sr;
+    // A tone's phase from the sample count, in f64: exact over the twelve seconds.
+    let ph = |f: f32| (n as f64 * f as f64 / 48_000.0).fract() as f32 * TAU;
+    // White noise from the sample count and a seed, −1…1.
+    let noise = |seed: u32| {
+        let mut x = (n as u32).wrapping_mul(0x9E37_79B1) ^ seed;
+        x ^= x >> 15;
+        x = x.wrapping_mul(0x85EB_CA77);
+        x ^= x >> 13;
+        x = x.wrapping_mul(0xC2B2_AE3D);
+        x ^= x >> 16;
+        x as f32 / u32::MAX as f32 * 2.0 - 1.0
+    };
+    // Noise falling 4.5 dB an octave (a mix's tilt, flat on the default slope): white
+    // noise held for 1, 2, 4… samples, the slower rows louder (Voss's way, stateless).
+    let pink = |seed: u32| {
+        let mut sum = 0.0;
+        let mut w = 1.0;
+        for j in 0..12u32 {
+            let mut x =
+                ((n >> j) as u32).wrapping_mul(0x9E37_79B1) ^ seed.wrapping_mul(31).wrapping_add(j);
+            x ^= x >> 15;
+            x = x.wrapping_mul(0x85EB_CA77);
+            x ^= x >> 13;
+            sum += w * (x as f32 / u32::MAX as f32 * 2.0 - 1.0);
+            w *= 1.19;
+        }
+        sum / 40.0
+    };
     let per_beat = (60.0 / 128.0 * sr) as usize;
+    let beat = n / per_beat;
     let tb = (n % per_beat) as f32 / sr;
-    let kick = cantus_dsp::math::exp(-tb / 0.08)
-        * cantus_dsp::math::sin(
-            std::f32::consts::TAU * (50.0 + 90.0 * cantus_dsp::math::exp(-tb / 0.02)) * tb,
-        );
-    let bass = 0.18 * cantus_dsp::math::sin(std::f32::consts::TAU * 55.0 * t);
-    let chord = [220.0f32, 277.2, 329.6, 440.0]
-        .iter()
-        .map(|f| 0.05 * cantus_dsp::math::sin(std::f32::consts::TAU * f * t))
-        .sum::<f32>();
-    let hiss =
-        0.01 * cantus_dsp::math::sin(n as f32 * 2.7) * cantus_dsp::math::sin(n as f32 * 0.37);
-    let l = 0.5 * kick + bass + chord + hiss;
-    let r = 0.5 * kick + bass + 0.8 * chord - hiss;
-    (l, r)
+    let half = per_beat / 2;
+    let t8 = (n % half) as f32 / sr;
+    let kick = exp(-tb / 0.08) * sin(TAU * (50.0 + 90.0 * exp(-tb / 0.02)) * tb);
+    let snare = if beat % 2 == 1 {
+        exp(-tb / 0.09) * (0.5 * pink(7) + 0.08 * sin(ph(190.0)))
+    } else {
+        0.0
+    };
+    let off = (n / half) % 2 == 1;
+    let hat = if off { 0.02 * exp(-t8 / 0.03) } else { 0.0 };
+    let bass = 0.16 * sin(ph(55.0)) + 0.05 * sin(ph(110.0)) + 0.025 * sin(ph(165.0));
+    // The pad's right side a few cents sharp, its arpeggio panned left: a stereo cloud.
+    let (mut pad_l, mut pad_r) = (0.0, 0.0);
+    for f in [220.0f32, 277.2, 329.6, 440.0] {
+        for k in 1..=12 {
+            let a = 0.022 / k as f32;
+            pad_l += a * sin(ph(f * k as f32));
+            pad_r += a * sin(ph(f * 1.006 * k as f32));
+        }
+    }
+    let note = [659.3f32, 880.0, 987.8, 1318.5][(n / half) % 4];
+    let mut lead = 0.0;
+    for k in 1..=16 {
+        lead += 0.035 / k as f32 * sin(ph(note * k as f32));
+    }
+    lead *= exp(-t8 / 0.15);
+    let shared = 0.4 * kick + snare + bass;
+    let l = shared + pad_l + lead + hat * (0.5 * noise(1) + 0.5 * noise(2)) + 0.15 * pink(4);
+    let r = shared
+        + 0.6 * pad_r
+        + 0.2 * lead
+        + hat * (0.5 * noise(1) + 0.5 * noise(3))
+        + 0.15 * pink(5);
+    (1.12 * l, 1.12 * r)
 }
 
 /// What a playing engine would feed the editor: twelve seconds of [`demo_signal`] with the

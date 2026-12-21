@@ -291,7 +291,7 @@ pub fn spectrum(
     let half = 0.5 * (X1 - X0) / (COLS - 1) as f32;
     let fill = |y: f32| {
         let t = ((y - ytop) / (yfoot - ytop).max(1.0)).clamp(0.0, 1.0);
-        with_alpha(p.lime, 0.42 + (0.06 - 0.42) * t)
+        with_alpha(p.lime, 0.46 + (0.1 - 0.46) * t)
     };
     for which in (0..curves).rev() {
         let mut avg = [Pos2::ZERO; COLS];
@@ -336,10 +336,11 @@ pub fn span(v: &View) -> (usize, f32) {
 }
 
 /// The spectrogram's ramp on the backlit glass: dark olive, lime, pale lime, white — lime
-/// only on the loud parts. `floor + 8` dB is the glass's own colour, +10 dB white.
+/// only on the loud parts. `floor + 8` dB is the glass's own colour, −6 dB white (a mix's
+/// loudest bins on the default slope stand near −24 dB: lime).
 fn heat(p: &SpeculumInk, db: f32, floor: f32) -> Color32 {
     let lo = floor + 8.0;
-    let t = ((db - lo) / (10.0 - lo)).clamp(0.0, 1.0);
+    let t = ((db - lo) / (-6.0 - lo)).clamp(0.0, 1.0);
     let stops = [
         (0.0, p.lcd),
         (0.45, p.heat_mid),
@@ -625,15 +626,19 @@ pub fn bridge(
     } else {
         p.ldim
     };
-    mono(40.0, big).put(
-        b,
-        s,
-        m,
-        (730.0, 172.0),
-        124.0,
-        Align2::LEFT_CENTER,
-        Src::Str(buf),
-    );
+    // The board sets the hero number at weight 500; the units' plain mono is the regular
+    // cut, so it is struck twice 0.8 point apart (one word to the display checker).
+    for dx in [0.0, 0.8] {
+        mono(40.0, big).put(
+            b,
+            s,
+            m,
+            (730.0 + dx, 172.0),
+            124.0,
+            Align2::LEFT_CENTER,
+            Src::Str(buf),
+        );
+    }
     caps(13.0, p.ldim, Weight::SemiBold, 0.06).put(
         b,
         s,
@@ -890,7 +895,8 @@ fn levels(b: &mut Brush, s: &Style, m: &Map, p: &SpeculumInk, r: &Readings, buf:
         match (r.peak[i], r.rms[i]) {
             (Some(pk), Some(rms)) => {
                 minus(buf, pk, 1);
-                buf.push_str(" / ");
+                // No-break spaces: a plain one would split the pair into a number and a dim unit.
+                buf.push_str("\u{a0}/\u{a0}");
                 minus(buf, rms.max(-99.9), 1);
             }
             _ => buf.push_str(DASH),
@@ -1277,7 +1283,7 @@ pub fn history(
     let (ytop, yfoot) = (m.p(0.0, TOP).y, m.p(0.0, FOOT).y);
     let fill = |y: f32| {
         let t = ((y - ytop) / (yfoot - ytop).max(1.0)).clamp(0.0, 1.0);
-        with_alpha(p.lime, 0.42 + (0.06 - 0.42) * t)
+        with_alpha(p.lime, 0.46 + (0.1 - 0.46) * t)
     };
     let foot_c = fill(yfoot);
     for w in pts.windows(2) {
