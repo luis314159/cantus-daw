@@ -737,7 +737,7 @@ TB_VERSIONS = {
     # centroids 554 / 586 / 442 -> 451 / 508 / 363 Hz (557 / 538 / 341); 0.3 halfway
     "v23": dict(gamma={"pp": 0.2, "mf": 0.75, "ff": 1.6}),
 }
-TB_LATEST = "v15"
+TB_LATEST = "v22"
 
 
 def tb_params(version):

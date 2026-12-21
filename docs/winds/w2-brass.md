@@ -1,5 +1,9 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
+**Round 6 (section 6) supersedes the summary below: the trombone is now v22** (TinySOL 0.94, Iowa
+held out 1.16, 0 listener failures at W2's gates; the sharp start fixed, the coherence 3.60 ->
+1.98, the odd/even and C4's start still open).
+
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
 thing, changes one thing a version, and fixes the held-out discipline. Python only, in the sound
@@ -289,6 +293,168 @@ to listen for) and `clips.json`. Numbered 30-34 for the page: 30 B-flat 2 mf, 31
 33 F2 mf and 34 C4 mf (the two AIR notes). Every render sounds its note. **Nobody has listened to
 them yet.**
 
+## 6. Round 6 (2026-12-20): the attack, the coherence, the odd/even
+
+The owner asked to keep improving it (mark 7.5). Same discipline as round 5: each cause found with
+a probe that switches one thing (`tb_probe6.py`: `attack` the pitch at 5-80 ms and a 10 ms level
+course, `flow` the lip's open share and the flow's harmonics, `coh` the frequency coherence and
+each partial's own motion), one change a version, sized on TinySOL only (`r6-sizing-tinysol-v15-v23.txt`),
+Iowa read once for all of v15-v23 after v22 was chosen (`r6-steps-trombone.txt`).
+
+**In one paragraph.** **v22** is the new trombone: TinySOL **1.03 -> 0.94** (features over 1.5:
+6), Iowa held out **1.25 -> 1.16** (13 -> 11), the listener **0 failures at W2's gates** (1 at the
+sax's: F2 ff BLUNT, 6.3 dB against 8.4 / 8.6). Found and fixed: the sharp start (the press did not
+follow the tongue's overshoot, 6.1), the attack's peak lost with it (the lips held apart by the
+tongue, 6.2). Found, partly fixed: the frequency coherence (3.60 -> 1.98 held out; 6.3). Found, not
+fixed: the C4 start (6.4) and the odd/even (6.5). The target (1.0 held out, nothing audible left)
+is **not reached**; section 6.7 is the list of what is still to change.
+
+### 6.1 The sharp start: the press did not follow the pressure (fixed, v16)
+
+v15's G3 mf was +182 cents at 20 ms (TinySOL +45). Probes at G3 mf, C4 ff, F2 pp, B-flat 2 mf
+(`tb_probe6.py attack`):
+
+- The steady pitch does not depend on the mouth pressure: with the press a share of the static
+  opening, the loop is nearly scale-free (G3 mf +10.9 / +11.3 / +11.4 / +11.5 cents at gamma
+  0.5 / 0.75 / 1.0 / 1.65). So the overshoot does not make the note sharp by pressure.
+- **Cause**: v15 set the press once from the steady gamma, and the tongue's overshoot (2.2 x the
+  steady at mf) blew the pressed lips open for 30-80 ms into another regime; without the overshoot
+  the start is flat (-79) and the level slow (-17 to -3 dB over 150 ms; TinySOL -16 to -1 in 50 ms).
+- **The fix**: the press follows the mouth pressure's course (`press_follow`): the overshoot then
+  scales the lip's motion and leaves its pitch. Physics: players' mouthpiece force rises and falls
+  with the blowing pressure (Bianco et al. 2012, trumpet); the overshoot itself is supported by
+  Hruska, Svejda & Gustar (Vienna Talk 2015: the mouth pressure of a tongued trumpet F4 mf leaps
+  at the release, then eases); its size (1.2 / 0.5, 30 ms) stays a stand-in.
+- G3 mf +182 -> -33 cents at 20 ms, B-flat 2 mf +73 -> +11, F2 pp +2 -> +4 (TinySOL +45 / -13 / +79).
+- Rejected on the way: a smaller overshoot (0.2-0.6, the level's rise back to 150 ms), a tongue
+  seal (G3 good, C4 ff +413), a 0.5 ms tongue (-223 / +462), a press that lags the overshoot by
+  5-40 ms (the press preset before the release, `press_lag`: G3 mf back to +149 to +162 at 15-40 ms).
+
+v16: TinySOL 1.03 -> **0.95**; pitch at 20 ms 2.31 -> 1.92. Its cost: the lips no longer blown
+open, the attack's 2 ms peak fell (F2 pp 4.3 -> 2.8 dB, the takes 6.9-7.4): BLUNT at F2 pp, 2
+failures at W2's gates.
+
+### 6.2 The attack's peak: the lips held apart by the tongue (v18, v22)
+
+The takes' "peak" (battery's 2 ms envelope within 150 ms) is mostly the early waveform's crest,
+not a level overshoot: their 10 ms course never goes more than 1-3 dB over the steady. Hruska et
+al. filmed an "explosive opening" at the tongue's release, the lips closing fully from the first
+cycle. The model's tongue now lets the lips go from an opening it held them at (`tongue_gap`,
+a share of the free lips' static opening k_net gamma; the modes start at rest there):
+
+| on v16 | F2 pp peak | F2 mf peak | C4 ff | G3 mf |
+|---|---|---|---|---|
+| TinySOL | 6.5 | 7.6 | 3.6 | 3.1 |
+| v16 | 2.8 | 3.3 | 3.5 | 2.3 |
+| gap 0.5 / 1.0 | 2.5 / 2.3 | | 4.3 / 4.3 | 2.3 / 2.5 |
+| gap 2.0 (v18) | 4.2 | 3.3 | 4.8 | 2.7 |
+| gap 3.0 (v22) | 6.6 | 5.9 | | |
+| a 50 ms overshoot instead | 4.2 | 4.6 | | |
+
+v18: TinySOL 0.92, 1 W2 failure (F2 mf BLUNT_med 3.27, the gate 2.97). v22: 0.94 and **0** W2
+failures. The gap's size is a stand-in (the tongue's tip between the lips: its thickness is not
+measured here); the build of partials 2-5 got slower with it (1.08 -> 1.69 TinySOL).
+
+### 6.3 The frequency coherence: partials that sit in the flow's notches (partly fixed)
+
+Probed at B-flat 2 mf (`tb_probe6.py coh`; TinySOL r 0.97, each partial's motion 1.7-2.0 cents):
+
+- **Not the player's randomness, and not the radiation.** With every player's motion off the
+  render is exactly periodic (the cycle-to-cycle difference 0.003 of the rms), yet the reading gave
+  r 0.48: the sustain window reached 0.3 s into the 0.45 s breath release, where the falling
+  pressure (the press fixed) let each partial slide toward its own bore resonance (h5 +4.5, h8
+  -14.5 cents: the 88H's resonances sit 16-80 cents off the harmonics, v1's near none: why it
+  appeared with the 88H). The takes hold their level to 0.1 s before the end. With v16's press
+  following the pressure this fade keeps its shape; a shorter release did not help after that
+  (0.81 -> 0.70).
+- The lip flow itself, before the bell, is as incoherent as the sound (r 0.79 / 0.77 / 0.76 for the
+  flow / cup / radiated): partials in the flow's spectral notches (B-flat 2 h7 at -32 dB re h1,
+  F2 h2) take 3-35 cents of motion each while the others take 1.5-2; the notch moves with the
+  flutter. Putting the flutter on the whole oscillator (lip and bore together, `flutter_on=both`)
+  did not help (0.79).
+- The inward lip mode at 1.1 x (v17) made it 3.09 -> 2.17 TinySOL; v20's smooth opening (q 1.5)
+  2.39; v22 2.52. **Held out 3.60 -> 1.98** (v22). Left: the notched partials.
+
+### 6.4 C4: the inward lip mode on the next resonance (found, not fixed)
+
+C4 plays resonance 5; the lip's inward mode at 1.2 x the note sits on resonance 6 (6 / 5 = 1.2).
+Cycle by cycle (v16, C4 ff): for 110 ms the start rings on both, beating at 43 Hz, +190 to +490
+cents. An inward mode at 1.1 (v17) or midway between the note's resonance and the next
+(1 + 1/2n, `inward_mid`) cleans it (C4 pp / mf / ff at 20 ms -81 / -46 / -29, TinySOL +64 / +51 / -9)
+but darkens every ff (G3 ff centroid 953 -> 649-717 Hz, TinySOL 1001) and raises odd/even (G3 ff
++4.3 -> +7.9-9.0): v17 TinySOL 1.10, 3 listener failures, rejected. v22's C4 still starts badly
+(pp / mf -301 / -95 at 20 ms). Next: the inward mode midway **with** ff's pressure re-sized for it
+(one change sized on TinySOL), or the lip's modes measured per register.
+
+### 6.5 The odd/even: the lips stay shut half of every cycle (found, not fixed)
+
+Every cell's lip is shut 0.51 of the cycle (the near-square flow, its notch on h2; round 5,
+2.5). Three physical levers tried, each moving it and paying elsewhere:
+
+| lever (on v15-v18) | open share | F4 pp / D3 mf / B-flat 2 mf odd/even | centroids | verdict |
+|---|---|---|---|---|
+| TinySOL | | -18.5 / +0.4 / -1.5 | 557 / 620 / 628 | |
+| v18 | 0.51 | +4.3 / +4.5 / +0.3 | 554 / 439 / 376 | |
+| the lips' contact 0.05 (v19) | 0.57 | -0.4 / +9.9 / +3.0 | 524 / 394 / 349 | 1.29, 11 failures |
+| the lips' contact 0.2 | 0.68 | -3.4 / -1.7 / +0.2 | 496 / 571 / 247 | odd regimes, dark |
+| area as h^1.5 (v20) | 0.51 | +3.4 / +3.0 / -1.4 | 673 / 472 / 434 | 1.18, 7 failures (AIR) |
+| area as h^2 (v21) | 0.51 | +2.7 / +2.7 / -1.4 | 812 / 528 / 525 | 1.18, 6 failures |
+| pp gamma 0.45 -> 0.2 (v23) | 0.51 | +0.2 (F4 pp), -1.4 (B-flat 4 pp) | 451 / 508 (pp) | 0.93, AIR at F2 pp |
+| mf gamma 0.75 -> 0.35 | 0.51-0.52 | D3 +1.1, C4 +1.8 | 344 / 466 | darker still |
+
+The contact (lips that push back while they touch, physics every lip model with collisions
+has) moves the open share as the takes' spectra want but also smooths the flow (darker) and finds
+other regimes; the area law (Bromage, Campbell & Gilbert 2010 measured that the open area grows
+faster than the height; their values were not reachable here) brightens and lets the turbulence
+into 2-8 kHz. v22's odd/even: 5.19 TinySOL, 3.78 held out.
+
+### 6.6 The ladder
+
+| version | the one change | TinySOL median (> 1.5) | Iowa held out (> 1.5) | listener W2 / sax |
+|---|---|---|---|---|
+| v15 | round 5's last | 1.03 (6) | 1.25 (13) | 0 / 2 |
+| v16 | the press follows the pressure | 0.95 (5) | 1.14 (12) | 2 / 2 |
+| v17 | inward mode 1.1 (rejected) | 1.10 (5) | 1.31 (13) | 3 / 5 |
+| v18 | v16 + the tongue's gap 2.0 | **0.92** (5) | 1.15 (12) | 1 / 2 |
+| v19 | the lips' contact 0.05 (rejected) | 1.29 (9) | 1.11 (11) | 11 / 7 |
+| v20 | area h^1.5 (rejected) | 1.18 (10) | 1.09 (10) | 7 / 6 |
+| v21 | area h^2 (rejected) | 1.18 (11) | 1.24 (12) | 6 / 5 |
+| **v22** | v18 with the gap 3.0 | 0.94 (6) | **1.16** (11) | **0 / 1** |
+| v23 | pp gamma 0.2 (rejected) | 0.93 (9) | 1.29 (10) | 1 / 2 |
+
+Chosen on TinySOL and the listener before Iowa was read: v22 (the lowest TinySOL with no W2
+failure). Read afterwards, Iowa would have preferred v20 (1.09) and v19 (1.11), both rejected for
+their listener failures. Feature by feature, v15 -> v22 (TinySOL / Iowa): pitch at 20 ms 2.31 /
+2.39 -> **1.06 / 2.22**; frequency coherence 3.09 / 3.60 -> **2.52 / 1.98**; level flutter 8-20
+Hz 1.30 / 1.67 -> 1.01 / 1.26; partials 2-5 after the fundamental 1.08 / 1.85 -> 1.69 / 2.62
+(worse: the gap); odd/even 5.16 / 3.77 -> 5.19 / 3.78 (unchanged).
+
+### 6.7 What is still to change (the list is not empty)
+
+1. **The odd/even** (5.19 / 3.78): the lips shut 0.51 of every cycle at every note and dynamic.
+   The takes imply about two thirds open at mf and a near-sinusoidal flow at soft high notes.
+   Next: the contact with a soft (Hertz-like) law and the ff/mf pressures re-sized with it; the
+   lip's two modes' amplitude balance (Cullen's / Newton's measured responses, not reachable here).
+2. **C4's start** (6.4): the inward mode midway plus ff re-sized.
+3. **The low notes' colour at mf** (F2 / B-flat 2 / D3 mf centroids 365 / 376 / 438 Hz against
+   609 / 628 / 620; h1 -3 dB re the total against -13 to -19): the colour law 3.03 / 2.13. The
+   monopole bell (no directivity) is the stand-in nearest this.
+4. **The coherence's notched partials** (2.52 / 1.98).
+5. **The build of partials 2-5** (1.69 / 2.62), slower since the tongue's gap.
+6. **F2 ff's peak** at the sax's gate (6.3 dB against 8.4 / 8.6).
+7. **The player's flutter**: TinySOL and Iowa still disagree (8-20 Hz pitch flutter 0.54 / 1.76 on
+   v22); not fitted to either.
+
+Still stand-ins: the overshoot's size, the tongue's gap (3 x), the press's share (0.9), the lip
+modes' values, the mouthpiece/leadpipe split, the monopole bell, the player's randomness.
+
+### 6.8 The clips
+
+`tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v22 trombone:v15 --r6`: six
+folders 45-50 (45 B-flat 2 mf, 46 G3 ff, 47 F4 pp, 48 F2 mf, 49 C4 mf, 50 G3 mf: the sharp start),
+each `real.wav` (Iowa), `modelo.wav` (v22), `modelo-anterior.wav` (v15) at -23 LUFS, a Spanish
+`NOTA.md`, `clips.json` at the top. Nobody has listened to them yet.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -302,10 +468,16 @@ python -I deep_w2.py steps trombone --models trombone:v7,...,trombone:v15 --held
 python -I deep_w2.py steps trombone --models trombone:v7,...,trombone:v15 --held iowa-trombone      # the judgement
 python -I listener_w2.py judge trombone-v15 --only trombone
 python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v15 trombone:v7
+python -I tb_probe6.py attack v22 55mf,60ff "" "|" tongue_gap=2      # round 6: pitch at 5-80 ms, 10 ms level course
+python -I tb_probe6.py flow v22 65pp,50mf "" "|" contact=0.05        # the lip's open share, the flow's harmonics
+python -I tb_probe6.py coh v22 46mf "" "|" flutter_on=both           # coherence, each partial's own motion
+python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v22 trombone:v15 --r6
 ```
 
 | file | what |
 |---|---|
 | `lip_trombone.py` | the model: `SEGS_88H` / `GEO_88H` (Braden's bore), `fit_nnls`, `steepen_split`, the lip's `sweep` (rejected) and `x0_rel`, `ff_tilt`, the overshoot per dynamic (`overshoot_s`), `flutter_order` / `_flutter_match`, versions v8-v15 |
 | `tb_probe.py` | round 5's probes: `cell`, `wave`, `lipscan`, `grid`, `refs` |
-| `tb_clips.py` | the clip folders 30-34 for the page (real, new, v7, -23 LUFS, a Spanish note) |
+| `tb_clips.py` | the clip folders 30-34 (round 5) and 45-50 (`--r6`) for the page (real, new, previous, -23 LUFS, a Spanish note) |
+| `tb_probe6.py` | round 6's probes: `attack`, `flow`, `coh` |
+| `lip_trombone.py` (round 6) | `press_follow` / `press_lag`, `tongue_gap`, `contact`, `area_q`, `inward_mid`, `flutter_on`, versions v16-v23 |

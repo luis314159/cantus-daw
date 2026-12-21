@@ -48,7 +48,9 @@ CLIPS_R6 = [
     ("48-trombon-Fa2-mf", 41, "mf",
      "La nota más grave: el golpe del ataque y el color."),
     ("49-trombon-Do4-mf", 60, "mf",
-     "Escucha los primeros 100 ms: el anterior podía empezar sonando en el armónico de arriba."),
+     "Escucha los primeros 100 ms. El anterior arrancaba alto (+159 centésimas a los 20 ms); el nuevo "
+     "arranca bajo (-95; la toma real de TinySOL +51). Do4 es la nota cuyo arranque sigue sin estar limpio: "
+     "el modo interior del labio cae justo en la resonancia de arriba (ver w2-brass.md, sección 6)."),
     ("50-trombon-Sol3-mf", 55, "mf",
      "La nota del arranque desafinado: el anterior empezaba casi dos semitonos alto durante unos 50 ms "
      "(+182 centésimas a los 20 ms; la toma real +45). Escucha el primer instante de cada uno."),
