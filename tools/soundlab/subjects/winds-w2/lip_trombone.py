@@ -745,6 +745,18 @@ TB_VERSIONS = {
     # 0.94 -> 1.05 (8 over 1.5), odd/even 5.19 -> 6.41, coherence 2.52 -> 4.29, listener 2 / 2 (AIR
     # at F2 ff, GRAIN at B-flat 2 ff)
     "v24": dict(inward_mid=1.0, gamma={"pp": 0.45, "mf": 0.75, "ff": 1.9}),
+    # v25 (on v22; v24 rejected), the inward lip mode weaker, k 4 -> 3: the odd/even (6.5). The two
+    # modes' balance is a stand-in (Newton, Campbell & Gilbert 2008 found the inward resonance
+    # weaker than the outward, no numbers reachable here). Probed (flow8 / att8) at F4 pp / D3 mf /
+    # B-flat 2 mf / G3 ff, k 4 / 3 / 2: odd/even +4.3 / +1.8 / -1.4, +4.5 / +3.4 / +2.3, +0.2 / -0.2 /
+    # -1.1, +4.3 / +1.5 / -0.9 dB (TinySOL -18.5 / +0.4 / -1.5 / -2.7); centroids 553 / 533 / 509,
+    # 438 / 427 / 398, 376 / 340 / 312, 953 / 1009 / 888 Hz (557 / 620 / 628 / 1001); k 2 broke the
+    # start (F4 pp -244 cents at 20 ms, G3 ff peak 3.1 -> 1.2 dB), so 3
+    # Rejected: TinySOL median 0.94 -> 0.94 but 8 over 1.5: odd/even 5.19 -> 3.62, coherence 2.52 ->
+    # 4.66, pitch at 20 ms 1.06 -> 1.58, brightening soft to loud 1.16 -> 1.73; listener 2 / 3
+    # (GRAIN at B-flat 2 ff, a 240 ms swell at D3 ff)
+    "v25": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 3.0, -1.0)), inward_mid=0.0,
+                gamma={"pp": 0.45, "mf": 0.75, "ff": 1.6}),   # v24's two undone
 }
 TB_LATEST = "v22"
 

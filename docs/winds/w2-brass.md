@@ -414,7 +414,15 @@ The contact (lips that push back while they touch, physics every lip model with 
 has) moves the open share as the takes' spectra want but also smooths the flow (darker) and finds
 other regimes; the area law (Bromage, Campbell & Gilbert 2010 measured that the open area grows
 faster than the height; their values were not reachable here) brightens and lets the turbulence
-into 2-8 kHz. v22's odd/even: 5.19 TinySOL, 3.78 held out.
+into 2-8 kHz. v22's odd/even: 5.19 TinySOL, 3.78 held out. A fourth lever, after the ladder: the inward mode weaker (k 4 -> 3,
+v25; probed k 4 / 3 / 2 at F4 pp / D3 mf / B-flat 2 mf / G3 ff: odd/even +4.3 / +1.8 / -1.4, +4.5
+/ +3.4 / +2.3, +0.2 / -0.2 / -1.1, +4.3 / +1.5 / -0.9 dB; the open share stays 0.51, the flow's h2
+rises out of its notch, -21 -> -16 -> -12 dB at F4 pp; k 2 broke the start, F4 pp -244 cents at
+20 ms). v25 took odd/even 5.19 -> **3.62** TinySOL, the largest move any lever made, but the
+coherence 2.52 -> 4.66, the pitch at 20 ms 1.06 -> 1.58 and the brightening 1.16 -> 1.73, with
+GRAIN at B-flat 2 ff and a 240 ms swell at D3 ff: rejected, Iowa not read. The two lip modes'
+balance is where the odd/even lives; it moves the attack and the coherence with it, so it wants
+the modes' measured values (Newton, Campbell & Gilbert 2008, per register) rather than a size.
 
 ### 6.6 The ladder
 
@@ -430,6 +438,7 @@ into 2-8 kHz. v22's odd/even: 5.19 TinySOL, 3.78 held out.
 | **v22** | v18 with the gap 3.0 | 0.94 (6) | **1.16** (11) | **0 / 1** |
 | v23 | pp gamma 0.2 (rejected) | 0.93 (9) | 1.29 (10) | 1 / 2 |
 | v24 | inward mode midway + ff gamma 1.9 (rejected) | 1.05 (8) | not read | 2 / 2 |
+| v25 | inward mode weaker, k 4 -> 3 (rejected) | 0.94 (8) | not read | 2 / 3 |
 
 Chosen on TinySOL and the listener before Iowa was read: v22 (the lowest TinySOL with no W2
 failure). Read afterwards, Iowa would have preferred v20 (1.09) and v19 (1.11), both rejected for
@@ -442,8 +451,9 @@ Hz 1.30 / 1.67 -> 1.01 / 1.26; partials 2-5 after the fundamental 1.08 / 1.85 ->
 
 1. **The odd/even** (5.19 / 3.78): the lips shut 0.51 of every cycle at every note and dynamic.
    The takes imply about two thirds open at mf and a near-sinusoidal flow at soft high notes.
-   Next: the contact with a soft (Hertz-like) law and the ff/mf pressures re-sized with it; the
-   lip's two modes' amplitude balance (Cullen's / Newton's measured responses, not reachable here).
+   The inward mode weaker (v25) moves it most (5.19 -> 3.62) and costs the coherence (4.66) and
+   two ff cells. Next: the two modes' measured balance and frequencies per register (Cullen's /
+   Newton's responses, not reachable here); the contact with a soft (Hertz-like) law.
 2. **C4's start** (6.4): the inward mode midway plus ff re-sized was tried (v24, rejected); left:
    the inward mode's frequency per register, from measurement.
 3. **The low notes' colour at mf** (F2 / B-flat 2 / D3 mf centroids 365 / 376 / 438 Hz against
