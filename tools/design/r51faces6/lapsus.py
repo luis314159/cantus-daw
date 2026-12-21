@@ -472,18 +472,31 @@ def screen(s, x, y, w, h, big=True):
     strip(s, x0, x1, y_out0, y_out1, lambda u: song(4 * (u - delay_at(u))) * grain(4 * (u - delay_at(u))) * level_at(u),
           HEARD)
     # the slip: from every 32nd you hear up to where in the song it is read from
+    # the two words of the slip, and the room their joins leave them
+    ym = (y_in1 + y_out0) / 2
+    w_as = tw("Read as it comes", 11.5, SANS, 500)
+    w_late = tw("Read late: the tape slows", 11.5, SANS, 500)
+    gaps = [(X(0) + 8 - 4, X(0) + 8 + w_as + 4), (X(0.75) - 12 - w_late - 4, X(0.75) - 12 + 4)]
     for k in range(33):
         u = k / 32
         src = u - delay_at(min(u, 1.0))
         lv_ = level_at(min(u, 0.9999))
         if delay_at(min(u, 1.0)) > 1e-4:     # read late: a line from where it is read to where it sounds
             s.line(X(src), y_in1 + 2, X(u), y_out0 - 2, AMB, 1.3, op=0.35 + 0.65 * lv_)
-        else:                                # read as it comes: a tick at each edge
-            s.line(X(u), y_in1 + 2, X(u), y_in1 + 7, VGRID_HI, 1)
-            s.line(X(u), y_out0 - 7, X(u), y_out0 - 2, VGRID_HI, 1)
+        else:                                # read as it comes: the same join, straight and dimmer
+            xx = X(u)
+            if any(a <= xx <= b for a, b in gaps):   # parted round the word it passes
+                s.line(xx, y_in1 + 2, xx, ym - 11, AMB, 1.1, op=0.5)
+                s.line(xx, ym + 7, xx, y_out0 - 2, AMB, 1.1, op=0.5)
+            else:
+                s.line(xx, y_in1 + 2, xx, y_out0 - 2, AMB, 1.1, op=0.5)
     # the time lane: how far behind it reads, now at the top, a cycle at the bottom
     TY = lambda v: t0 + (t1 - t0) * v
     s.poly([(X(0), t0), (X(1), t1), (X(0), t1)], fill="#ffffff", op=0.035, closed=True)
+    data_close(s)                    # a grid, not data
+    for q in (1, 2, 3):              # how far behind, beat by beat: the room you draw in
+        s.line(X(0), TY(q / 4), X(1), TY(q / 4), VGRID_HI, 0.8, dash="2 5")
+    data_open(s)
     s.line(X(0), t0, X(1), t1, VGRID_HI, 1, dash="4 4")
     pts = [(X(i / 400), TY(delay_at(i / 400))) for i in range(401)]
     s.poly([(X(0), t0)] + pts + [(X(1), t0)], fill=AMB, op=0.12, closed=True)
@@ -618,7 +631,8 @@ def pairs():
         ("stripe", STRIPE, PLATE, "ui"), ("lit white key", KEY_LIT, "#e9eef0", "ui"),
         ("lit black key", AMB, "#111819", "ui"), ("range bar, volume", ICE, PLATE, "ui"),
         ("range bar, time", AMBER, PLATE, "ui"), ("knob dot on body", ICE, BODY, "ui"),
-        ("grid", VGRID_HI, VFD, "decor"), ("key on plate", KEY, PLATE, "decor"),
+        ("straight join (read as it comes)", mix(VFD, AMB, 0.5), VFD, "ui"),
+        ("grid, the lane's beats behind", VGRID_HI, VFD, "decor"), ("key on plate", KEY, PLATE, "decor"),
     ]
 
 
@@ -698,6 +712,28 @@ PASSES = [
                   "visible; densest 200 × 200 the keyboard (33 items against a median of 8: its keys count as "
                   "boxes) — the control itself, earned; every contrast pair in pairs() at its bar (text ≥ 4.69:1, "
                   "marks ≥ 3.54:1)"],
+         still=["for code: «IN», «OUT», «SLIP», «Read as it comes», «Read late: the tape slows» and the level's "
+                "percentage are new strings; the IN strip is the cycle's input the unit already keeps, OUT is it read "
+                "through the curves; Night's bloom with the kit's glow rings",
+                "differs from today on purpose: the banks moved to the left as a pad deck; the cycle's input is the "
+                "IN strip instead of a hatch inside the time lane; the time lane is shorter (the strips took its "
+                "height); the knobs' labels say «Time note» / «Volume note» without the «First notes» caption"]),
+    dict(n=5, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) — row 4's 10 withdrawn: in the SLIP lane «Read as it comes» "
+                  "sat over an almost empty band (only faint ticks at its edges), so the bend at the tape stop had "
+                  "nothing straight to read against; the NOW lane's dark room above the diagonal read as empty, not "
+                  "as space to draw in"],
+         still=["draw the straight joins as the same mark as the slanted ones", "give the editing room a faint cue"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["SLIP: every 32nd of the first three bars and a quarter is joined straight down, in the same amber "
+                  "as the slanted joins and dimmer (50 %: 3.4:1 on the screen), so the eye sees straight lines turn "
+                  "into a fan at the tape stop; the joins part round the two words they pass (measure2: none over "
+                  "a word)",
+                  "NOW lane: a faint dashed line at one, two and three beats behind (a grid, outside the data), so "
+                  "the room above the diagonal reads as depth you draw in — it is where a reverse or a repeat goes",
+                  "Measured in Slate, Paper and Night and viewed in full: covered none; smallest text 11 px; the "
+                  "seven knobs 40.1 px visible; densest 200 × 200 the keyboard (33 against a median of 8, earned); "
+                  "every contrast pair at its bar"],
          still=["for code: «IN», «OUT», «SLIP», «Read as it comes», «Read late: the tape slows» and the level's "
                 "percentage are new strings; the IN strip is the cycle's input the unit already keeps, OUT is it read "
                 "through the curves; Night's bloom with the kit's glow rings",
