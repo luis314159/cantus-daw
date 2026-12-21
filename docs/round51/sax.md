@@ -1,10 +1,10 @@
 # Round 51 — sax: Halitus, the saxophone in the engine
 
 Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md`. The
-reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v40 since round 12 (v15 at first,
+reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v41 since round 13 (v15 at first,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9, v37 in
-round 10, v39 in round 11; each round's section below; round 6 is the engine's own fixes).
-Schema 107. `DSP_VERSION` 34.
+round 10, v39 in round 11, v40 in round 12; each round's section below; round 6 is the engine's
+own fixes). Schema 107. `DSP_VERSION` 35.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -1029,6 +1029,123 @@ inside the build slot: 10 of 10 pass.
 
 The log is `r12\cpu34.log`.
 
+## Round 13: the bottom octave's colour, B♭2's start, alto F♯5, the palm keys' tract (v41, DSP 35, 2026-12-21)
+
+The coordinator's order:
+0. Listening clips of the notes that changed, DSP 33 beside DSP 34 and 35 and a take: tenor B♭2 f,
+   B♭2 ff, tenor E♭5 between mf and f (08–10), with a `NOTAS.txt` in Spanish.
+1. B♭2's start into its fundamental, within its takes' 34–100 ms and never through the octave.
+2. Alto F♯5 on its own mode at every dynamic.
+3. The palm keys with a vocal tract in series with the reed, sized from published measurements
+   only, off by default unless the battery improves.
+4. The cells, worst first.
+
+Each item was taken to the reference first (winds/w0 round 13, `docs/winds/analysis.md` §17,
+v41). What held was ported.
+
+**The score against real playing** (Rust, DSP 34 → 35, the same takes):
+- **The bottom octave's colour, which no gate reads:** the held fundamental's share of the whole
+  (dB; the partial within 6 % of f re the spectrum over 0.5 f, a 1 s window, 4 seeds):
+
+  | | 44 soft / mid / loud | 46 soft / mid / loud | 50 mid / loud |
+  |---|---|---|---|
+  | DSP 34 | −1.1 / −2.6 / −1.6 | −2.1 / −3.8 / −3.1 | −3.2 / −4.0 |
+  | **DSP 35** | **−6.2 / −9.6 / −13.1** | **−8.7 / −11.3 / −15.3** | **−5.7 / −8.1** |
+  | the takes | −14.4 / −14.1 / −14.5 | −13.5 / −11.5 / −16.3 | −11.8 / −29.4 |
+
+  (44: 7 takes, 46: 9, 50: 3; SaxTimbre, VCSL, Good-sounds; 44 was held out.) B♭2's centroid
+  284–314 → 455–480 Hz (takes 609–615).
+- **The 33 matched cells** (4 seeds, 132 renders): **26 → 26**, the same flags (tenor B♭2 pp
+  ATTACK on one seed, tenor D3 ff AIR on one). Without item 4's turbulence step the colour fix
+  alone read 34.
+- **B♭2's rises** (4 seeds, ms): ff 84 / 190 / 266 / 122 → 82 / 166 / 130 / 116, mf 86 / 132 /
+  134 / 124 → 82 / 118 / 110 / 108, pp 92 / 184 / 138 / 108 → 90 / 184 / 130 / 102. Its takes:
+  ff 34 / 46 (one 480), mf 56–100, pp 26 / 116. Item 1 is not closed.
+- **G8** (16 seeds): **60 of 60**, the core 36 on every seed; tenor 44–53 in their octave on 4
+  seeds × 5 dynamics (`oct13.py`), before and after.
+- **The clips:** 01–04 and 07 byte-identical to DSP 34's; 05 (tenor D3 f) moved with the bottom
+  octave (below). 08–10 are new.
+
+| Item | Cause | Change | Before → after |
+|---|---|---|---|
+| 0. Clips 08–10 | — | `escucha-rust\dsp35\`: 08 B♭2 f, 09 B♭2 ff, 10 E♭5 at velocity 0.6 (MIDI 76, between mf and f; 0.7 is MIDI 89, past f, where DSP 33 was already right), each as -dsp33 / -dsp34 / -dsp35 / -toma (SaxTimbre takes from the battery's cells), −23 LUFS | 08/09: the near-octave reed (33), its fundamental too loud (34), the takes' share (35). 10: 493 Hz (33), 621.4 Hz (34 and 35) |
+| 1. B♭2's start | Deterministic ~114 ms (v40, 0.519): the fundamental grows last, h3–h4 lead the first 60 ms; the seed spread (62–530 ms) is the colour's wander (all wanders off: 112–114). The modal fit's Q at tenor 46 modes 1–3 is 40 / 48 / 71 (the line it fits 77 / 76 / 78; mode 1's capped by the 1 Hz grid near f / 3 Hz); the measured tenor's 34 / 40 / 39 (research only): the upper modes ring longer | none. Tried: the tongue's release, push, the pressure's ramp, the time behind the tongue, its leak (110–144 ms, none faster); **the reed's opening at rest** (`zeta_start` 0.2 over 60 ms): B♭2 84–88 ms, the reference's battery 18 → 17, but every start speeds alike and most already rise faster than their takes (median \|log rise ratio\| 0.303 → 0.314) | 104 ms (v41's colour) |
+| 2. Alto F♯5 on its own mode | Round 12's search from the own mode came back to the scaled bore (1.66) | none. `tune_halitus.py --keep-start 0.1` holds every dynamic on its own mode on 16 seeds (×0.88–0.94), but the battery's alto 78 cells go 9 → 16: mf's 1–2 kHz air −28..−34 → −40..−45 (takes −45..−51), pp and ff 12–20 dB of air at 0.2–1 kHz over their takes, GRAIN at pp: the lower mode under the note | — (DSP 34's 1.66: one register at every dynamic, so the blend holds) |
+| 3. The palm keys' tract | Chen, Smith & Wolfe (JASA 129, 415–426, 2011): in the standard range the tract is weak and not tuned to the note (tenor written D6, an expert: 9.2 MPa s m⁻³ at 1350 Hz; written D♯6: 3 at 1039 Hz against the bore's 62); only the altissimo and multiphonic selection tune a strong peak (15–33) | none: `tract` (a resonance in series with the reed) stays a reference trial, off. The published normal tract leaves 71–72 in the multiphonic; 3 at 1039 Hz fixes them at breath 0.55 and loses 75 at 0.49–0.52; a tuned 10 at 1.1 f loses 75 (−60 dB); altissimo strength breaks every note | the bore, not the tract, plays these notes (the lower mode's place, round 12) |
+| 4. The bottom octave's colour | The tenor's calibration curve (v19) is +10..+13 dB at 112 Hz and +6..+7 at 141 Hz, points that reach only tenor 44–53's fundamentals. They were fitted on renders that did not play those fundamentals (v5: 50 mf/ff and 46 ff in the octave; v11/v12: 46 mf/ff the near-octave reed) and each later calibration moved the curve it had. Since v40 the fundamental is there and the curve lifts it (MODELLING M73) | **v41**: the tenor's curve held at its 178 Hz value below 178 Hz, pooled and per class (no number fitted; a per-class fit on 46 and 50 failed its held-out notes). With the fundamental down, the loudness law asks 0.7–6.5 dB more level of tenor 44–53 (`refinish_halitus.py --only tenor:44-53`), and v22's turbulence per note, fitted against the lifted whole, is moved down by that level per class | the share table above; battery 26 → 26 |
+
+### What the engine takes
+
+- `halitus_data.rs` (emitted, `VERSION` "v41"): the `TENOR_EQ` rows (112 and 141 Hz points equal
+  to the 178 Hz one: pooled −0.35, mid +0.59, loud −2.70 dB) and the tenor's `noise_db` at
+  44–54. The alto's rows are unchanged.
+- `halitus_tuning.rs`: tenor 44–53's level (+0.7 to +6.5 dB, median +1.6), held level (0 to
+  −0.8) and pivot (+0.03 to +1.30), measured again (`refinish_halitus.py --only tenor:44-53`);
+  scale and gs unchanged; the alto untouched.
+- The tools: `refinish_halitus.py --only inst:lo-hi` and `--state`; `tune_halitus.py
+  --keep-start`; `emit_halitus.py` asserts v41.
+- `DSP_VERSION` 35.
+
+### The listener, DSP 34 against DSP 35
+
+The seven clips at the gate seed: 01–04 and 07 read as DSP 34 (01 0.41, 02 2.23, 02 «Aire» 2.19,
+03 0.83, 04 0.35, 07 0.37 JND; these are distances to escucha5's Python v27 renders). 05 (tenor
+D3 f) 0.55 → 1.15 JND: escucha5's v27 had the lifted fundamental too. Against the takes, 05's
+excess JNDs: h1 16.8 → 14.2, h3 3.0 → 1.9, h7 2.1 → 1.0, h9 5.8 → 4.7, the noise between partials
+0.9 → 0.2; h2 4.3 → 5.4, h4 1.4 → 2.5, h5 4.1 → 5.2, h11 3.7 → 4.8. Its fundamental −3.9 → −8.0
+dB re the whole (the note's takes −12 to −29), the centroid 353 → 442 Hz.
+
+Clip 05 over 8 seeds (medians; gate seed): peak re steady 4.69 → 4.99 dB (4.31; take 1.15), rise
+74 → 72 ms (96; take 74), air 0.2–1 / 1–2 / 2–4 / 4–8 kHz −45.6 / −47.0 / −44.4 / −53.6 → −45.3 /
+−46.8 / −44.4 / −53.4 (takes −45.8 / −45.5 / −45.4 / −51.0); 0/8 seeds fail a gate, as before.
+
+Where things are:
+- the gate log: `C:\projects\winds-archive\rust-work\r13\gates35.log`;
+- the clips and `NOTAS.txt`: `C:\projects\winds-archive\escucha-rust\dsp35\`;
+- the round's other logs beside the gate log: `harm-*.txt`, `h1fit-*.txt`, `v12low.txt`,
+  `vhist.txt`, `scan-*.txt`, `rise-wander.txt`, `oct34.txt`, `oct41.txt`, `b33-*.txt`,
+  `tune78-keep.txt`, `tract-hold.txt`, `clips05-r3[45].txt`, `clips13-read35.txt`.
+
+### The golden, tests and cost
+
+**The golden:** the tenor's moved, the alto's did not. The tenor line plays 50 (tenor D3), one of
+the notes v41 changes. Against DSP 34's dumps (`CANTUS_GOLDEN_DUMP`) it goes −14.40 → −14.32
+dBFS RMS, with max |Δ| 0.121 and the difference −13.5 dB re the old. The new hash is
+`0x5341c0bca27a03c9`, re-pinned with `DSP_VERSION` 35. The alto stays `0x82d7e22c5abd9ded`,
+to the bit, since no alto number changed.
+
+**Tests** (Windows):
+- `cantus-dsp --lib -- halitus aula`: 50/50. Two of them are new:
+  - `v41s_tenor_calibration_holds_below_178_hz_and_its_turbulence_follows_the_level`: the curve
+    is flat below 178 Hz, the alto's rows are v19's, and the turbulence sits at its knots;
+  - `v41s_tenor_b_flat_2_carries_its_fundamental_as_its_takes_do`: tenor 46 at mf and ff,
+    through the voice, holds the fundamental's share between −18 and −8 dB re the whole, on its
+    pitch and octave.
+
+  The golden, re-pinned, is among them.
+- `cantus-engine`, 94/94:
+  - `inst_halitus` 7/7;
+  - `inst_contract` 59/59;
+  - `halitus_image` 1/1;
+  - `null_tests` 26/26;
+  - `rt_memory` halitus 1/1.
+- Clean: clippy `-D warnings` on `cantus-dsp` and `cantus-engine`, all targets, and rustfmt on
+  the changed files. `emit_halitus.py --check`: the same bytes.
+- The reference (winds/w0): `run.py winds`, 85 tests OK (one skipped, as before). The new
+  `RoundThirteen` has two tests:
+  - v41 differs from v40 only in the calibration and the turbulence;
+  - tenor notes over 53 move under 200 Hz only, by less than −25 dB, and the alto renders to the
+    bit;
+  - B♭2 mf's share is −6 dB or over at v40, and between −18 and −8 at v41.
+
+**CPU.** `inst_halitus::one_voice_costs_no_more_than_twice_a_bowed_cello_s`, 10 runs in a row
+inside the build slot: 10 of 10 pass.
+- Halitus read 251–256 ns/frame against the cello's 210–214, timed beside it.
+- The ratio was 1.18–1.20, **median 1.19** (round 12: 1.18).
+- v41 changes numbers only, nothing per sample.
+
+The log is `r13\cpu35.log`.
+
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
 | What | How it was measured | Result |
@@ -1223,35 +1340,38 @@ f, 07 alto A♭4 ff with vibrato. DSP 27's seven stay in `escucha-rust\` and DSP
 What would still be changed, with the numbers that ask for it (the owner's bar: a 10 is the
 listener and the ratio unable to tell it from the takes):
 
-1. The owner's ear. DSP 34's clips are DSP 33's to the byte. What changed is tenor B♭2 f/ff
-   (now its fundamental: less rough, a slower start) and tenor E♭5 between mf and f (now on its
-   note).
-2. **Tenor B♭2's start into its fundamental**: mf 92 ms (median, 4 seeds), f/ff 84–266 ms, against
-   the takes' 56–100 at mf and 34/46 at ff (one ff take swells, 480). The regimes coexist at that
-   breath: every fast start the model has lands in the octave or the near-octave reed (rounds 11
-   and 12). Next: a start that grows the fundamental itself (the tongue's release, the reed's
-   opening at rest).
-3. **The palm keys** (tenor 71–72 p/pp and 71 mf borrow f's breath; 75 p/pp hold on 14 and 9 of
-   16): under breath 0.60 the loop's only regime there is a multiphonic. A real tenor's top notes
-   sit over lower modes as strong as their own, so what the model lacks is on the player's side.
-   Next: a vocal tract in series with the reed.
-4. **Alto F♯5 at its own mode at every dynamic**: its 1–2 kHz air is 15–20 dB over its takes on the
-   scaled bore (scale 1.66). At its own mode the air comes down to −43 dB, but the attack is
-   blunt, and only mf holds there.
-5. The brightness's own motion apart from the level: residual 0.099 dB/s against the takes'
-   0.22–0.28 (the bloom added 0.01). Next: the player's voicing.
-6. The parity of the upper notes: 66 of 132 renders were outside their takes' range at DSP 32. A
-   floor per note (v40's `PARITY_FLOOR`) only where a note's takes set one, so more takes a cell
-   first.
-7. Cells (battery 26 failures on 132 renders):
-   - alto F♯5 mf AIR on every seed (item 4);
+1. The owner's ear. Clips 08–10 (`escucha-rust\dsp35\`, with `NOTAS.txt`) put DSP 33, 34 and 35
+   beside a take for the notes rounds 12 and 13 changed: tenor B♭2 f and ff (the near-octave
+   reed, then its fundamental too loud, then the takes' share) and tenor E♭5 between mf and f.
+   Of 01–07 only 05 (tenor D3 f) moved.
+2. **Tenor B♭2's start into its fundamental**: 82–166 ms at ff, 82–118 at mf (4 seeds), against
+   the takes' 34/46 at ff and 56–100 at mf. The deterministic part (~100 ms) is the fundamental
+   growing last while modes 3–4 lead; the modal fit's Q at the lowest modes is capped by its 1 Hz
+   grid and its upper modes ring longer than a measured tenor's. Next: the upper modes' loss at
+   the bottom notes from a published, licensed measurement. The reed's opening at rest speeds
+   every start alike (round 13), so it is not the answer alone.
+3. **The bottom octave's upper partials**: with the fundamental right, B♭2 f/ff's strongest
+   partial is h3 where its takes' is h5, and h5–h8 sit ~10 dB under theirs (centroid 455–480 Hz
+   against 609–615). Tenor 50 and 52's fundamentals still read −6 to −8 dB against −12 to −29
+   (few takes), and 52 ff's odd partials −10 to −13 dB.
+4. **The palm keys** (tenor 71–72 p/pp and 71 mf borrow f's breath): the published vocal tract
+   (Chen, Smith & Wolfe 2011) is weak and untuned there and does not fix them (round 13). What is
+   left is the bore: the lower mode sits at 0.58–0.60 of the note where a measured tenor's sits at
+   0.51–0.54.
+5. **Alto F♯5's air**: on its own mode at every dynamic it holds, but the lower mode then sounds
+   under the note as air (round 13); on the scaled bore (1.66) mf's 1–2 kHz air is 15–20 dB over
+   its takes.
+6. The brightness's own motion apart from the level: residual 0.099 dB/s against the takes'
+   0.22–0.28. Next: the player's voicing.
+7. The parity of the upper notes, and cells (battery 26 failures on 132 renders, as round 12's):
+   - alto F♯5 mf AIR on every seed (item 5);
    - tenor C4 pp ATTACK and DRY on every seed (one take, a swell);
    - alto C♯5 mf and tenor B♭4 mf BLUNT on 2 seeds;
    - AIR on a single seed: alto A♭3 ff, F♯5 pp, tenor D3 ff, B♭4 mf and pp;
    - tenor B♭2 pp ATTACK on one seed;
-   - clip 02's attack peak 3.75 dB against its one take's 1.64 (its cell's takes 0.52–2.92);
+   - clip 02's attack peak 3.75 dB against its one take's 1.64; clip 05's 4.99 against 1.15;
    - clip 04 GRAIN on 2 of 8;
-   - clip 07 ATTACK on 5 of 8 (its take is a fast one among Iowa's vibrato notes).
+   - clip 07 DRY and ATTACK (its take is a fast one among Iowa's vibrato notes).
 8. The bore's Q stays unsized (rounds 9–10).
 9. The Linux check, at integration.
 10. Not this pass: legato, growl, subtone, the altissimo; the design round's face and scene.

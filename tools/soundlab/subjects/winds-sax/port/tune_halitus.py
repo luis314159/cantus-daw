@@ -76,6 +76,11 @@ GAMMAS = m.GAMMA_TRIES
 # reached the scaled bore's lower mode that tenor 74 and alto 77-80 sound on (x1.7-1.8): a start
 # there finds it.
 STARTS = (1.0,)
+# Round 13: how far the scale search may move from its start (`--keep-start`, a fraction; None:
+# anywhere). A note that sounds the bore's lower mode at its own mode reads ~0.6 of its pitch and
+# the correction then lands it on the scaled bore (alto F#5 from 1.0 to 1.66): with a bound the
+# start's breath is passed over instead, and the next is tried.
+KEEP_START = None
 
 
 class Renderer:
@@ -203,6 +208,8 @@ def tune_one(rend, work, inst, midi, dyn):
         if best is None:
             continue
         sc = best[0]
+        if KEEP_START is not None and abs(sc / (start * f / v.f_mode) - 1.0) > KEEP_START:
+            continue
         yt = run(sc, gs, 0.8)
         c, h, f1 = baselines.judge_note(yt, f)
         if not (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0):
@@ -285,7 +292,7 @@ def repair_one(rend, work, inst, midi, dyn, entries):
 
 
 def main(argv):
-    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS, STARTS, EXE
+    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS, STARTS, EXE, KEEP_START
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
@@ -294,6 +301,8 @@ def main(argv):
     ap.add_argument("--gammas", default=None, help="the mouth pressure's scales to try, comma-separated")
     ap.add_argument("--starts", default=None,
                     help="the scale search's starts, multiples of the note's own mode, comma-separated (default 1)")
+    ap.add_argument("--keep-start", type=float, default=None,
+                    help="the farthest the scale may move from its start, a fraction (round 13)")
     ap.add_argument("--exe", default=None, help="another halitus_render.exe (a copy, so a build can run meanwhile)")
     ap.add_argument("--robust", type=int, default=len(ROBUST_SEEDS),
                     help="how many seeds a breath must hold on (1001, 2002, ...; not the gate's 0..3)")
@@ -314,6 +323,7 @@ def main(argv):
         STARTS = tuple(float(x) for x in a.starts.split(","))
     if a.exe:
         EXE = Path(a.exe)
+    KEEP_START = a.keep_start
     if a.gammas:
         GAMMAS = tuple(float(x) for x in a.gammas.split(","))
     only = a.only.split(",") if a.only else []

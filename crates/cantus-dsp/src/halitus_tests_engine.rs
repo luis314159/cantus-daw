@@ -363,3 +363,50 @@ fn the_guard_stays_out_of_notes_that_hold() {
         }
     }
 }
+
+/// The fundamental's share of a held note's harmonics (dB): the DFT at each partial up to 8 kHz
+/// over `x`, the first's power re all of theirs.
+fn fundamental_share(x: &[f32], sr: f64, f: f64) -> f64 {
+    let mut parts = Vec::new();
+    let mut h = 1.0;
+    while h * f < 8_000.0 {
+        let w = 2.0 * std::f64::consts::PI * h * f / sr;
+        let (mut re, mut im) = (0.0, 0.0);
+        for (i, v) in x.iter().enumerate() {
+            let a = w * i as f64;
+            re += *v as f64 * crate::math::cos(a);
+            im -= *v as f64 * crate::math::sin(a);
+        }
+        parts.push(re * re + im * im);
+        h += 1.0;
+    }
+    10.0 * crate::math::log10(parts[0] / parts.iter().sum::<f64>())
+}
+
+/// Round 13 (v41): the tenor's lowest notes carry their fundamental as their takes do. The
+/// calibration curve had lifted it 10-13 dB (fitted while these notes played the octave), and
+/// tenor B-flat 2 held it at -2 to -4 dB of its harmonics where 16 takes of SaxTimbre, VCSL
+/// and Good-sounds read -10.5 to -17; the octave still holds.
+#[test]
+fn v41s_tenor_b_flat_2_carries_its_fundamental_as_its_takes_do() {
+    let f = hz(46);
+    for vel in [64.0f32 / 127.0, 112.0 / 127.0] {
+        let mut c = Halitus::new(48_000.0);
+        c.set(&Settings {
+            instrument: Instrument::Tenor,
+            ..Settings::default()
+        });
+        let x = render(&mut c, 48_000.0, 46, vel, 1.6, 1.6, 256);
+        let seg = &x[24_000..72_000];
+        let share = fundamental_share(seg, 48_000.0, f);
+        assert!(
+            (-18.0..-8.0).contains(&share),
+            "velocity {vel}: the fundamental {share:+.1} dB of the harmonics"
+        );
+        let (p, at_t, at_half) = pitch(seg, 48_000.0, f);
+        assert!(
+            cents(p, f).abs() < 8.0 && at_t > 0.9 && at_half < 0.8,
+            "velocity {vel}: {p:.2} Hz, nacf {at_t:.3} / {at_half:.3}"
+        );
+    }
+}

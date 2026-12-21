@@ -271,7 +271,7 @@ def opening(y, lay):
 
 
 def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None, lay=0.0, push=None,
-         contact=None):
+         contact=None, tract=None):
     """The reed on the modal bore for n samples at rate sr. gamma, zeta: arrays (n) or
     scalars; noise: an array (n) of relative flow noise (u -> u (1 + noise)); tongue: an array
     (n) in [0, 1], the share of the reed's opening the tongue leaves (0: closed); detune: an
@@ -281,6 +281,9 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
     None (v26): over the last y_c of its travel the reed meets a growing restoring force,
     k_c (y_c - y)^2 / y_c in the same units (y = 1 + x its opening), the reed curling onto
     the lay and stiffening as it goes; strong enough, the reed no longer beats.
+    tract: (w, Q, C) or None (round 13 trial): one resonance of the player's vocal tract in series
+    with the reed, in the bore's units (Z / Z_c at the mouthpiece): the mouth pressure the reed
+    sees is gamma less the tract's response to the same flow.
     Returns (p, u, x): the mouthpiece pressure, the flow and the reed's displacement."""
     gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
     zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
@@ -298,6 +301,12 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
     u1 = u2 = 0.0
     x1 = x2 = 0.0
     pp = 0.0
+    if tract is not None:
+        tb0, tb2, ta1, ta2 = (float(v_[0]) for v_ in biquads(np.array([tract[0]]), np.array([tract[1]]),
+                                                             np.array([tract[2]]), sr))
+    else:
+        tb0 = tb2 = ta1 = ta2 = 0.0
+    t1 = t2 = 0.0                                      # the tract's pressure, one and two back
     P = np.empty(n)
     U = np.empty(n)
     X = np.empty(n)
@@ -308,6 +317,7 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
             sb2 = float(b2.sum())
         g = gamma[i]
         # the reed, explicit from the past pressure
+        g = g - (tb2 * u2 - ta1 * t1 - ta2 * t2) - tb0 * u1 if tract is not None else g
         gf = g if push is None else g + push[i]
         if contact is not None and 1.0 + x1 < contact[0]:
             gf -= contact[1] * (contact[0] - 1.0 - x1) ** 2 / contact[0]
@@ -328,6 +338,9 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
                 u = 0.5 * (A2 * V - math.sqrt(A2 * A2 * V * V - 4.0 * A2 * dg))
         pn = b0 * u + b2 * u2 - a1 * p1 - a2 * p2
         p = float(pn.sum()) + d * u
+        if tract is not None:
+            tn = tb0 * u + tb2 * u2 - ta1 * t1 - ta2 * t2
+            t2, t1 = t1, tn
         p2, p1 = p1, pn
         u2, u1 = u1, u
         x2, x1 = x1, x
@@ -478,7 +491,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -953,7 +966,32 @@ VERSIONS["v39"] = dict(bloom={"alto": {"mf": (0.0, 0.08, 700.0, 1500.0)},
 # takes +1.7 to +7.2 at ff) and 1.5 dB louder; 0.535 is the octave. Every other note renders as
 # v39's. Analysis 16.3
 VERSIONS["v40"] = dict(parity_floor=True)
-LATEST = "v40"
+# v41 (round 13): the tenor's calibration curve below 178 Hz. Its 112 and 141 Hz points (+10 to
+# +13 and +6 to +7 dB, v19) reach only the fundamentals of tenor 44-53, and they were fitted on
+# renders that did not play those fundamentals: v5 (eq v6's +15.8 / +12.0) played tenor 50 mf
+# and ff and 46 ff in the octave (heard 293 and 233 Hz, the fundamental -44 and -27 dB re the
+# whole) and 46 mf near it (-24); v11 and v12 (eq v12, v14 = v19) played 46 mf and ff in the
+# near-octave reed (-14 to -17), and each later calibration only moved the curve it had. Since
+# v40 the notes play their fundamental and the curve lifts it: the engine's tenor 44-50 held
+# fundamental -1 to -4 dB re the whole against its takes' -10 to -17 (44 and 46: 16 takes of
+# SaxTimbre, VCSL and Good-sounds), the centroid 210-375 Hz against 450-620. v41 holds the curve
+# at its 178 Hz point below 178 Hz (pooled and per class; no new number): the fundamental's
+# share at 44 / 46, soft mid loud, -6 / -9 / -13 and -8 / -11 / -15 (takes -14 / -14 / -15 and
+# -14 / -12 / -16). The balance of odd partials falls with the fundamental (46: +6 -> +2 dB; its
+# takes -1.2 to +7.6). The turbulence per note (v22's `noise_note_db`) was fitted against the same
+# inflated whole: with the fundamental gone the loudness law asks 0.7-6.5 dB more level of tenor
+# 44-53 (`refinish_halitus.py` on the Rust voice), and the air between the partials rose with it
+# (46 ff 2-4 kHz -38..-43 -> -36..-40, its takes -41..-47). The tenor's turbulence at 44-53 is
+# moved down by the level the law added, per class (pp: pp and p; mf; ff: f and ff), so the air
+# keeps its level re the note's. The tenor's notes over 53 move only under 178 Hz, where the
+# curve also shapes their breath and attack (tenor 55 mf: -28 dB re the note over a 0.6 s render,
+# 98 % of it under 200 Hz). Analysis 17.1
+VERSIONS["v41"] = dict(eq="v41", noise_note_db={
+    "alto": VERSIONS["v35"]["noise_note_db"]["alto"],
+    "tenor": {"ff": [(44, -6.3), (45, -8.7), (46, -4.8), (47, -6.7), (48, -4.1), (49, -5.1), (50, -5.3), (51, -3.7), (52, -2.3), (53, -1.0), (54, 0.4), (55, 1.5), (60, 5.0), (70, -7.0)],
+              "mf": [(44, 1.2), (45, -1.1), (46, 2.3), (47, 0.7), (48, 3.2), (49, 3.7), (50, 4.3), (51, 3.8), (52, 3.0), (53, 2.4), (54, 1.0), (55, 0.0), (60, 4.5), (65, -3.0), (70, 1.5)],
+              "pp": [(44, 0.9), (45, -0.7), (46, 2.5), (47, 0.4), (48, 1.8), (49, 1.5), (50, 1.5), (51, 1.3), (52, 1.0), (53, 0.9), (54, 0.6), (55, 0.0), (60, 4.0), (65, 4.0), (70, -10.0)]}})
+LATEST = "v41"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1089,6 +1127,9 @@ def controls(n, sr, dur, dyn, p, seed):
         gamma = g0 * env * rel
         breath = env * rel
     zeta = np.full(n, p["zeta"])
+    zs_ = p.get("zeta_start")
+    if zs_ and zs_[0]:            # r13 trial: the reed's resting opening at the tongue's release
+        zeta = zeta * (1.0 + zs_[0] * np.exp(-np.maximum(t - t_rel, 0.0) / (zs_[1] / 1000)))
     rng = seed
     nr = int((PRE + dur + p["noise_tail"]) * sr) if p["noise_tail"] is not None else None
 
@@ -1332,7 +1373,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     sr_ = (p["soft_reed"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
     P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
                    noise=noise, tongue=tongue, detune=detune, lay=p["lay"], push=push,
-                   contact=tuple(sr_) if sr_ else None)
+                   contact=tuple(sr_) if sr_ else None, tract=tract_of(p, v, inst, midi))
     pm = signal.resample_poly(P, 1, OS)
     info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
     if not p["radiate"]:
@@ -1515,6 +1556,18 @@ def in_octave(r, p, inst, midi):
     version's per-note floor on the balance (`PARITY_FLOOR`) applied."""
     fl = parity_floor(p, inst, midi)
     return bool(r[0]) and (fl is None or r[2] >= fl)
+
+
+def tract_of(p, v, inst, midi):
+    """Round 13 trial: the vocal tract's resonance for the loop, (w, Q, C) in the bore's units, from
+    `tract` = {inst: (from MIDI, f, |Z| MPa s m^-3, Q)} (f: Hz, or a multiple of the note's
+    frequency when under 10), or None."""
+    tr = (p.get("tract") or {}).get(inst)
+    if not tr or midi < tr[0]:
+        return None
+    f_t = tr[1] * v.f if tr[1] < 10 else tr[1]
+    wt = 2 * np.pi * f_t
+    return wt, tr[3], tr[2] * 1e6 / v.horn.Zc_in * wt / tr[3]
 
 
 GAMMA_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 0.85, 0.82)

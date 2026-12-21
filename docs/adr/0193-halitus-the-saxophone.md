@@ -71,6 +71,13 @@ through its per-render breath search, as a near-octave reed; the takes' held mf 
 at tenor B♭2 f and ff, and the voice blended the modes' scale between two dynamics that play
 different registers of the bore (tenor E♭5 between mf and f sounded 2–4 semitones off).
 
+**Round 13.** winds/w0's thirteenth round (v41, `docs/winds/analysis.md` §17) and the engine's
+(`docs/round51/sax.md`, *Round 13*; `DSP_VERSION` 35): the tenor's calibration curve lifted the
+fundamentals of tenor 44–53 by 6–13 dB, points fitted on renders that played those notes in the
+octave or a near-octave reed; once round 12 put them on their fundamental the held note was mostly
+fundamental (−1 to −4 dB re the whole against the takes' −10 to −17), and no gate reads colour
+(MODELLING M73).
+
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
 the golden's hashes are the same, and schema 107's fixture was regenerated because its track is
@@ -299,6 +306,21 @@ named after the instrument. Commits and work folders from before the rename say 
     71–72 (the multiphonic is the loop's only regime under 0.60); alto F♯5 on its own mode at mf
     alone (its air −31 → −43 dB, its attack blunt; the other dynamics hold only on the scaled
     bore, and a start cannot blend them).
+- **Round 13** (`DSP_VERSION` 35, the reference's v41):
+  - **the tenor's calibration held flat below 178 Hz** (`data::TENOR_EQ`, pooled and per class:
+    the 112 and 141 Hz points equal to the 178 Hz one; no number fitted, a per-class fit on 46 and
+    50 failed its held-out notes); the tenor's turbulence at 44–54 moved down by the level the
+    loudness law then adds, and the table's tenor 44–53 levels and pivots measured again. The
+    fundamental's share at tenor 44 / 46 soft, mid, loud −6 / −10 / −13 and −9 / −11 / −15 dB
+    (takes −14 / −14 / −15 and −14 / −12 / −16); battery 26 → 26, G8 60 of 60;
+  - not taken: the reed's opening at rest after the tongue's release (`zeta_start`: B♭2 104 → 86
+    ms, but every start speeds alike and most already rise faster than their takes); alto F♯5 on
+    its own mode at every dynamic (`tune_halitus.py --keep-start`: it holds, but its cells 9 → 16
+    gate failures, the lower mode under the note as air); a vocal tract in series with the reed
+    (`tract`), sized from Chen, Smith & Wolfe (JASA 129, 2011): in the standard range the measured
+    tract is weak and not tuned to the note, and it leaves 71–72's multiphonic or moves the failure
+    to 75; only the altissimo's strength (15–33 MPa s m⁻³) changes the regime, and it breaks every
+    note. Both stay reference trials, off.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -409,7 +431,8 @@ named after the instrument. Commits and work folders from before the rename say 
   with `DSP_VERSION` 29, once for round 8 with `DSP_VERSION` 30, once for round 9 with
   `DSP_VERSION` 31, once for round 10 with `DSP_VERSION` 32 and once for round 11 with
   `DSP_VERSION` 33. Round 12 (`DSP_VERSION` 34) moved neither phrase: neither plays tenor B♭2 f/ff
-  or E♭5 between mf and f.
+  or E♭5 between mf and f. Round 13 re-pinned the tenor's with `DSP_VERSION` 35 (the line plays
+  50: −14.40 → −14.32 dBFS, the difference −13.5 dB re the old); the alto's did not move.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -453,3 +476,11 @@ named after the instrument. Commits and work folders from before the rename say 
   holds tenor 46 f and ff under 0.53. On the reference: `RoundTwelve` (v40 differs from v39 by
   the floor alone and renders tenor 50 ff to the bit; the floor fails a −5 dB balance at B♭2 and
   passes it elsewhere; B♭2 ff's search leaves the near-octave breath).
+- Round 13: `v41s_tenor_calibration_holds_below_178_hz_and_its_turbulence_follows_the_level`
+  holds the tenor's curve flat below its 178 Hz point, the alto's rows as v19's and the turbulence
+  at its knots; `v41s_tenor_b_flat_2_carries_its_fundamental_as_its_takes_do` renders tenor 46 mf
+  and ff through the voice and holds the fundamental's share between −18 and −8 dB re the whole,
+  on its pitch and octave. On the reference: `RoundThirteen` (v41 differs from v40 by the
+  calibration and the turbulence alone; tenor notes over 53 move under 200 Hz only, by less than
+  −25 dB; the alto renders to the bit; B♭2 mf's share −6 dB or over at v40, between −18 and −8 at
+  v41).

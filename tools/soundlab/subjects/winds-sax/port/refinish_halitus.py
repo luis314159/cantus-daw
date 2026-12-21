@@ -12,6 +12,10 @@ its dynamic's loudness are measured again on the Rust voice:
    level is read: the level that puts it at the dynamic's loudness, and its held level.
 
     python -I tools/soundlab/subjects/winds-sax/port/refinish_halitus.py <work dir> [--exe <exe>] [--jobs 4]
+        [--only tenor:44-53] [--state "; round 13: ..."]
+
+Round 13: `--only` measures again only the notes named (inst:lo-hi, comma-separated), every other
+cell kept to the bit; `--state` is appended to the table's STATE.
 """
 import argparse
 import json
@@ -69,12 +73,17 @@ def main(argv):
     ap.add_argument("work")
     ap.add_argument("--exe", default=None)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--only", default=None, help="inst:lo-hi[,...]: only these notes (every dynamic)")
+    ap.add_argument("--state", default=None, help="text appended to the table's STATE")
     a = ap.parse_args(argv)
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     table, state, note = shipped()
     jobs = [(inst, RANGE[inst][0] + i, DYNS[d]) for inst in ("alto", "tenor")
             for i in range(len(table[inst])) for d in range(5)]
+    if a.only:
+        spans = [(w.split(":")[0], *map(int, w.split(":")[1].split("-"))) for w in a.only.split(",")]
+        jobs = [j for j in jobs if any(j[0] == i_ and lo <= j[1] <= hi for i_, lo, hi in spans)]
     rends = [tu.Renderer(Path(a.exe) if a.exe else tu.EXE) for _ in range(a.jobs)]
     try:
         def go(w):
@@ -98,7 +107,9 @@ def main(argv):
     print(f"{len(log)} entries: level moved {np.median(d_lv):+.3f} dB median, {min(d_lv):+.2f}..{max(d_lv):+.2f}; "
           f"pivot {np.median(d_piv):+.3f} octave median, {min(d_piv):+.2f}..{max(d_piv):+.2f}")
     (work / "refinish.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
-    if "round 7" not in state:
+    if a.state:
+        state += a.state
+    elif "round 7" not in state:
         state += "; round 7: the levels and the pivots measured again (v29's cross-power pivot, refinish_halitus.py)"
     halitus_tuning_rs.write(table, state, note)
     print("wrote", halitus_tuning_rs.OUT)

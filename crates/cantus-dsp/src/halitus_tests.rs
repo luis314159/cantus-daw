@@ -215,8 +215,8 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(te, 50, 4).dgamma, 0.0);
     // v22: the turbulence per note; the jitter follows it down, never up
     assert_eq!(t(al, 56, 4).noise_db, 3.5);
-    assert_eq!(t(te, 50, 4).noise_db, -4.0);
-    // v35 (round 8): where v32-v33's vents moved the air the bore carries out
+    assert_eq!(t(te, 50, 4).noise_db, -5.3); // v41 (round 13): v22's -4.0 less the level added
+                                             // v35 (round 8): where v32-v33's vents moved the air the bore carries out
     assert_eq!(t(al, 73, 2).noise_db, -12.0);
     assert_eq!(t(al, 73, 4).noise_db, -4.0);
     assert_eq!(t(al, 78, 4).noise_db, 0.5);
@@ -560,7 +560,32 @@ fn v40s_b_flat_2_loud_breath_sits_under_the_near_octave_reed() {
         let bd = super::voice::by_dynamic(note, Instrument::Tenor, d);
         assert!(bd.gamma < 0.53, "tenor 46 dynamic {k}: breath {}", bd.gamma);
     }
-    assert_eq!(data::VERSION, "v40");
+}
+
+#[test]
+fn v41s_tenor_calibration_holds_below_178_hz_and_its_turbulence_follows_the_level() {
+    use super::bore::eq_db;
+    // round 13: the tenor's 112 and 141 Hz points were fitted on renders that played tenor 46 and
+    // 50 in the octave or near it; v41 holds the curve at its 178 Hz point below it, every class
+    for (d, eq) in data::TENOR_EQ.iter().enumerate() {
+        assert_eq!(eq.fc[2], 178.18);
+        assert!(
+            eq.db[0] == eq.db[2] && eq.db[1] == eq.db[2],
+            "tenor curve {d}: {:?}",
+            &eq.db[..3]
+        );
+        for f in [103.83, 116.54, 146.83, 178.18] {
+            assert_eq!(eq_db(eq, f), eq.db[2], "tenor curve {d} at {f} Hz");
+        }
+    }
+    // the alto's curve is v19's (its lowest note, 49, is over 138 Hz)
+    assert_eq!(&data::ALTO_EQ[0].db[..3], &[-6.95, -3.31, 2.75]);
+    // the turbulence of tenor 44-53 moved down by the level the loudness law added; 54 up as was
+    let t = |midi, d| Instrument::Tenor.terms(midi, d).noise_db;
+    assert_eq!((t(46, 4), t(46, 2), t(46, 0)), (-4.8, 2.3, 2.5));
+    assert_eq!((t(50, 4), t(45, 3)), (-5.3, -8.7));
+    assert_eq!((t(54, 4), t(55, 4), t(60, 2)), (0.4, 1.5, 4.5));
+    assert_eq!(data::VERSION, "v41");
 }
 
 #[test]
