@@ -462,7 +462,7 @@ fn band(
         let lab = match f {
             f if f == BAND_LO => "20",
             f if f == BAND_HI => "250 Hz",
-            f if f == 100.0 => "100",
+            100.0 => "100",
             _ => buf.as_str(),
         };
         let at = match align {
@@ -501,11 +501,23 @@ fn band(
         } else {
             b.polyline(&pts, 1.4 * k, p.gold);
         }
+        // Its name beside it, over both curves where it stands (no line under a word).
+        let (x1, x0) = (band_x(hz) - 10.0, band_x(hz) - 36.0);
+        let mut over = top * (-((band_f(x1) / hz).log2() / 0.16).powi(2)).exp();
+        if bass.heard {
+            for (i, &db) in bass.db.iter().enumerate() {
+                let x = band_x(point_hz(i));
+                if (x0 - 4.0..=x1 + 4.0).contains(&x) {
+                    over = over.max(lift_of(db));
+                }
+            }
+        }
+        let y = (base - over - 10.0).clamp(gy + 12.0, gy + 32.0);
         sans(11.0, p.gold, Weight::SemiBold).put(
             b,
             s,
             m,
-            (band_x(hz) - 10.0, gy + 32.0),
+            (x1, y),
             40.0,
             Align2::RIGHT_CENTER,
             Src::Key("fx.nitor.sub"),
