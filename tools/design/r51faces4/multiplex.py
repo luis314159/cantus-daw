@@ -426,14 +426,14 @@ def glass_a(s):
             s.poly([(x1 - 14, y - 5), (x1 - 6, y), (x1 - 14, y + 5)], fill="none", stroke=col, sw=1.3,
                    op=a if live else 0.55)
         # the band's level now: a lit notch on the column's left edge
-        ly = ylev(max(b["level"], -64))
+        ly = ylev(max(b["level"], -60))           # a level under the scale sits on its floor
         s.poly([(x0 + 1, ly - 5), (x0 + 8, ly), (x0 + 1, ly + 5)], fill=col, closed=True)
     # the free key of band 3: its range, under the curves
     k0, k1 = BANDS[2]["key"]
     ky = GY1 - 9
     word = T("key", "llave")
     ww = tw(word, 11, SANS, 600) + 10
-    km = (fx(k0) + fx(k1)) / 2
+    km = (fx(k0) + fx(min(k1, XO[2]))) / 2      # the word inside band 3's own column
     s.line(fx(k0), ky, km - ww / 2, ky, BAND_GLASS[2], 1.6, dash="4 3")
     s.line(km + ww / 2, ky, fx(k1), ky, BAND_GLASS[2], 1.6, dash="4 3")
     s.text(km, ky + 4, word, 11, BAND_GLASS[2], SANS, 600, "middle")
@@ -830,7 +830,7 @@ PASSES = [
     dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["Review (mine) — tried to withdraw row 3's 10: the free key's dashed range at the glass's foot "
                   "was the one mark nothing named; it now carries its word in a gap of its line («key», "
-                  "«llave»), in band 3's colour, under the spectrum and clear of the lower threshold",
+                  "«llave»), in band 3's colour, inside band 3's own column (clear of the 9 kHz crossover), under the spectrum; band 4's level now, under the scale at −62 dBFS, sits on the scale's floor and clear of the key's line",
                   "the card's «2.6 kHz – 9.0 kHz» kept: the band's span where its editor is (Pro-MB's panel "
                   "says the same), the chips below the glass being where it is dragged",
                   "re-measured in Slate, Paper and Night: covered none, smallest text 11 px, rings 75 / 39, "
