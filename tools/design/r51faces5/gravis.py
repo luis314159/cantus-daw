@@ -19,7 +19,7 @@ B «Escalera»: the partials as a ladder over the whole window — 24 rungs with
 import math
 
 from common5 import frame, save, standard_sheets, data_open, data_close, tw
-from svgkit import SANS, MONO, COND, mix, ang, pt, well, A0, A1  # noqa: F401
+from svgkit import SANS, MONO, COND, mix, arc, ang, pt, well, A0, A1  # noqa: F401
 
 UNIT = "gravis"
 NAME_ES = "Gravis (bajo)"
@@ -28,17 +28,20 @@ PICK = "A"
 W, H, HEAD, FOOT = 1040, 680, 28, 24
 
 THEMES = {
-    "slate": dict(CASE="#18191c", CASE_HI="#222327", GRAIN="#0b0c0d", PLATE="#30343b", PLATE_EDGE="#08090a",
+    "slate": dict(CASE_GRAIN=0.72, PLATE_GRAIN=0.17, TRACK="#5b626d",
+                  CASE="#18191c", CASE_HI="#222327", GRAIN="#0b0c0d", PLATE="#30343b", PLATE_EDGE="#08090a",
                   LABEL="#eef1f6", DIM="#bcc4cf", INK="#f6f8fb", ACC="#8fb0ff", ACC_T="#a9c3ff", RED_T="#ffa3ad",
                   WELL="#0c0d10", WELL_EDGE="#000000", SKIRT="#c8ccd2", SKIRT_LO="#8b9097", RIM="#e6e9ee",
                   HEADC="#15161a", LINE="#ffffff", SCALE="#cdd3dc", SEG="#1b1d21", SEG_ON="#2f4a86", SHADE=0.5,
                   KEY_W="#eef0f3", KEY_B="#141519", LIT="#7ea2ff"),
-    "paper": dict(CASE="#d3d6da", CASE_HI="#dee0e4", GRAIN="#b7bbc1", PLATE="#eef0f3", PLATE_EDGE="#8e949c",
+    "paper": dict(CASE_GRAIN=0.84, PLATE_GRAIN=0.45, TRACK="#a9afb8",
+                  CASE="#d3d6da", CASE_HI="#dee0e4", GRAIN="#b7bbc1", PLATE="#eef0f3", PLATE_EDGE="#8e949c",
                   LABEL="#1a1d22", DIM="#4d5560", INK="#111318", ACC="#1c4bc4", ACC_T="#1c4bc4", RED_T="#b2152f",
                   WELL="#ffffff", WELL_EDGE="#8a9099", SKIRT="#dfe2e6", SKIRT_LO="#a9aeb5", RIM="#3b4047",
                   HEADC="#1b1d21", LINE="#ffffff", SCALE="#383e47", SEG="#dadde2", SEG_ON="#c9d6f6", SHADE=0.18,
                   KEY_W="#fbfbfc", KEY_B="#23262b", LIT="#4f7bea"),
-    "night": dict(CASE="#0d0e10", CASE_HI="#15161a", GRAIN="#050506", PLATE="#1c1f25", PLATE_EDGE="#000000",
+    "night": dict(CASE_GRAIN=1.0, PLATE_GRAIN=0.28, TRACK="#4a515c",
+                  CASE="#0d0e10", CASE_HI="#15161a", GRAIN="#050506", PLATE="#1c1f25", PLATE_EDGE="#000000",
                   LABEL="#e4e8ee", DIM="#a9b1bc", INK="#f0f3f8", ACC="#8fb0ff", ACC_T="#a9c3ff", RED_T="#ff9aa5",
                   WELL="#060709", WELL_EDGE="#000000", SKIRT="#a4a9b1", SKIRT_LO="#6a6f77", RIM="#c6cbd2",
                   HEADC="#0c0d10", LINE="#ffffff", SCALE="#aab1bb", SEG="#101216", SEG_ON="#25407a", SHADE=0.6,
@@ -47,11 +50,11 @@ THEMES = {
 # The scope: dark in every theme, a step deeper at night.
 GLASS_T = {
     "slate": dict(GL="#0c1220", GL_EDGE="#465169", GL_INK="#eef3fc", GL_DIM="#aab8cf", GL_GRID="#1f2a3d",
-                  WIRE="#7f8ca3", BODY="#1a2438", BODY_LINE="#5e6f8f", STEEL="#d3d8e0", BLUE="#8fb4ff", RED="#ff8d99"),
+                  WIRE="#7f8ca3", BODY="#1a2438", BODY_LINE="#5e6f8f", STEEL="#d3d8e0", BLUE="#8fb4ff", RED="#ff8d99", KNOCK="#ffd3a6"),
     "paper": dict(GL="#101827", GL_EDGE="#6b7790", GL_INK="#eef3fc", GL_DIM="#aab8cf", GL_GRID="#223049",
-                  WIRE="#8592a9", BODY="#1d283d", BODY_LINE="#64759a", STEEL="#d3d8e0", BLUE="#8fb4ff", RED="#ff8d99"),
+                  WIRE="#8592a9", BODY="#1d283d", BODY_LINE="#64759a", STEEL="#d3d8e0", BLUE="#8fb4ff", RED="#ff8d99", KNOCK="#ffd3a6"),
     "night": dict(GL="#070b14", GL_EDGE="#353f54", GL_INK="#e6ecf7", GL_DIM="#a1afc6", GL_GRID="#18212f",
-                  WIRE="#76839a", BODY="#121a29", BODY_LINE="#4f5f7e", STEEL="#c6ccd5", BLUE="#93b6ff", RED="#ff8d99"),
+                  WIRE="#76839a", BODY="#121a29", BODY_LINE="#4f5f7e", STEEL="#c6ccd5", BLUE="#93b6ff", RED="#ff8d99", KNOCK="#ffd3a6"),
 }
 THEME = "slate"
 
@@ -122,8 +125,20 @@ def stretch_ct(n):
 def case(s):
     """Black Tolex (Material::Tolex): a pebbled ground with one soft sheen from above."""
     s.rect(0, HEAD, W, H - HEAD - FOOT, fill=s.lin([(0, CASE_HI), (0.5, CASE), (1, CASE)]))
-    s.rect(0, HEAD, W, H - HEAD - FOOT, fill=s.grain(CASE, GRAIN, n=420, size=64, seed=11, rmax=1.1, op=0.55),
-           op=0.55 if THEME != "paper" else 0.22)
+    vinyl(s, 0, HEAD, W, H - HEAD - FOOT, 0, CASE_GRAIN)
+
+
+def vinyl(s, x, y, w, h, r, op):
+    """Material::Tolex: the pebbled vinyl of today's face, lit from the upper left. It only shades what is
+    under it; `op` is how strongly (measured to today's own spread of greys)."""
+    f = s.uid("vy")
+    s.defs.append(f'<filter id="{f}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">'
+                  '<feTurbulence type="fractalNoise" baseFrequency="0.26 0.32" numOctaves="2" seed="8" result="n"/>'
+                  '<feDiffuseLighting in="n" surfaceScale="2.6" diffuseConstant="1" lighting-color="#ffffff" result="l">'
+                  '<feDistantLight azimuth="235" elevation="30"/></feDiffuseLighting>'
+                  '<feComposite in="l" in2="SourceAlpha" operator="in"/></filter>')
+    s.raw(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="#808080" filter="url(#{f})" '
+          f'opacity="{op}" style="mix-blend-mode:overlay"/>')
 
 
 def plate(s, x, y, w, h, r=6):
@@ -131,6 +146,7 @@ def plate(s, x, y, w, h, r=6):
     s.rect(x, y + 2, w, h, r, fill="#000", op=SHADE)
     s.rect(x, y, w, h, r, fill=s.lin([(0, mix(PLATE, "#ffffff", 0.08)), (0.3, PLATE),
                                       (1, mix(PLATE, "#000000", 0.10))]), stroke=PLATE_EDGE, sw=1)
+    vinyl(s, x + 1, y + 1, w - 2, h - 2, r - 1, PLATE_GRAIN)
     s.line(x + r, y + 1, x + w - r, y + 1, "#ffffff", 0.9, op=0.18 if THEME != "paper" else 0.8)
 
 
@@ -139,15 +155,25 @@ def head(s, x, y, text, size=11.5, ink=None):
     s.text(x, y, text.upper(), size, ink or LABEL, COND, 600, track=0.14)
 
 
-def knob(s, cx, cy, r, v, tight=False):
-    """A chicken-head (KnobShape::ChickenHead): a spun skirt, the bakelite head with its white
-    line to the printed scale (eleven marks, the ends and the middle longer)."""
+def knob(s, cx, cy, r, v, d=0.0, tight=False):
+    """A chicken-head (KnobShape::ChickenHead) as the kit paints it: the track with the value's arc from the
+    default, the default's notch where it is not an end, the printed scale, a spun skirt, the bakelite head
+    with its white line. `tight` leaves out the track and shortens the scale (the macros' band)."""
     for i in range(11):
         a = ang(i / 10)
         long = i in (0, 5, 10)
-        x0, y0 = pt(cx, cy, r + (3 if not tight else 1.8), a)
-        x1, y1 = pt(cx, cy, r + ((8.5 if long else 6) if not tight else (4 if long else 3)), a)
-        s.line(x0, y0, x1, y1, SCALE, 1.6 if long else 1.1)
+        x0, y0 = pt(cx, cy, r + (6.4 if not tight else 1.2), a)
+        x1, y1 = pt(cx, cy, r + ((9.2 if long else 8) if not tight else (2.8 if long else 2.2)), a)
+        s.line(x0, y0, x1, y1, SCALE, 1.5 if long else 1.0, op=1 if long else 0.75)
+    if not tight:
+        s.path(arc(cx, cy, r + 3.6, A0, A1), stroke=TRACK, sw=2.6, extra=' stroke-linecap="round"')
+        if 0.01 < d < 0.99:
+            x0, y0 = pt(cx, cy, r + 5.6, ang(d))
+            x1, y1 = pt(cx, cy, r + 10.6, ang(d))
+            s.line(x0, y0, x1, y1, LABEL, 2.6)
+        if abs(v - d) > 0.002:
+            s.path(arc(cx, cy, r + 3.6, ang(min(v, d)), ang(max(v, d))), stroke=ACC, sw=3.0,
+                   extra=' stroke-linecap="round"')
     s.circle(cx, cy + 1.6, r, fill="#000", op=0.55, filt=s.shadow(3, 3, 0.6))
     s.circle(cx, cy, r, fill=SKIRT_LO)
     s.circle(cx, cy, r - 1.2, fill=s.lin([(0, mix(SKIRT, "#ffffff", 0.35)), (0.55, SKIRT), (1, SKIRT_LO)]))
@@ -179,11 +205,11 @@ def turn(v, lo, hi):
     return math.log(v / lo) / math.log(hi / lo)
 
 
-def cell(s, cx, top, label, r, v, value, unit, size=11.5, ink=None):
+def cell(s, cx, top, label, r, v, value, unit, size=11.5, d=0.0):
     """Label, knob, value — the value's baseline the same for every size of knob in a row."""
-    s.text(cx, top + 8, label, size, ink or LABEL, SANS, 600, "middle")
+    s.text(cx, top + 8, label, size, LABEL, SANS, 600, "middle")
     cy = top + 49
-    knob(s, cx, cy, r, v)
+    knob(s, cx, cy, r, v, d)
     ww = max(58, tw(value, 12, MONO, 500) + tw(unit, 11, SANS, 500) + 18)
     vwell(s, cx, top + 84, ww, value, unit)
     return cy
@@ -352,7 +378,7 @@ def marks(s):
     them; the finger's fret; the strings' names past the nut; the board's facts, right."""
     tw_ = tw("THE BASS FROM ABOVE", 12, COND, 600, track=0.14)
     head(s, GX1 - 14 - tw_, GY0 + 21, "The bass from above", 12, GL_INK)
-    facts = f"5 strings · 864 mm · 21 frets · 10th partial {stretch_ct(10):+.0f} ct"
+    facts = f"5 strings · 864 mm · 21 frets · B {b_stiff() * 1e4:.1f}e-4 · 10th partial {stretch_ct(10):+.0f} ct"
     s.text(GX1 - 14, GY0 + 38, facts, 11, GL_DIM, SANS, 500, "end")
     xp = xm(PLUCK)
     top = YC - half_span(PLUCK) - 20
@@ -364,10 +390,10 @@ def marks(s):
         y = YC + half_span(mm) + 18
         s.poly([(x - 6, y + 12), (x + 6, y + 12), (x, y + 3)], fill=fill, stroke=BLUE, sw=1.2, closed=True)
     # their words beside the marks: the bridge pickup's to the left, the neck pickup's to the right
-    yb = YC + half_span(PU1) + 30
+    yb = YC + half_span(PU1) + 33
     s.text(xm(PU1) - 11, yb, f"Bridge {PU1:.0f} mm", 11.5, BLUE, SANS, 600, "end")
-    s.text(xm(PU2) + 11, YC + half_span(PU2) + 30, f"Neck {PU2:.0f} mm", 11.5, BLUE, SANS, 600)
-    for k in (3, 5, 7, 9, 12, 15):
+    s.text(xm(PU2) + 11, yb, f"Neck {PU2:.0f} mm", 11.5, BLUE, SANS, 600)
+    for k in (3, 5, 7, 9, 12, 15, 17, 19, 21):
         mid = (fret_mm(k) + fret_mm(k - 1)) / 2
         on = k == FRET
         s.text(xm(mid), YC + neck_half(mid) + 15, str(k), 11, BLUE if on else GL_DIM, MONO, 600 if on else 500, "middle")
@@ -425,10 +451,10 @@ def pickups(s, x0=12, y0=284, x1=412, y1=556):
     comb_glass(s, x0 + 8, y0 + 8, x1 - 8, y0 + 152)
     top = y0 + 160
     for cx, lab, lv, val, fill in ((x0 + 80, "Bridge level", L1, "100", ACC_T), (x0 + 194, "Neck level", L2, "35", None)):
-        cell(s, cx, top, lab, 21, lv, val, "%")
+        cell(s, cx, top, lab, 21, lv, val, "%", d=1.0)
         gx = cx - tw(lab, 11.5, SANS, 600) / 2 - 12
         s.poly([(gx - 4.5, top), (gx + 4.5, top), (gx, top + 7.5)], fill=fill, stroke=ACC_T, sw=1.2, closed=True)
-    cell(s, x0 + 312, top, "Tone", 28, 1.0, "100", "%", size=12.5)
+    cell(s, x0 + 312, top, "Tone", 28, 1.0, "100", "%", size=12.5, d=1.0)
 
 
 COL1, COL2, DIV = 434, 684, 670
@@ -473,14 +499,14 @@ def faceplate(s, x0=420, y0=284, x1=1028, y1=556):
         head(s, COL1, y + 20, hd1)
         head(s, COL2, y + 20, hd2)
     pilots(s, COL1, y0 + 30, 98, ["Round", "Halfwound", "Flatwound", "Tape"], 0)
-    cell(s, 566, y0 + 24, "Brightness", 21, 0.6, "60", "%")
-    cell(s, 637, y0 + 24, "Fret buzz", 21, 0.3, "30", "%")
+    cell(s, 566, y0 + 24, "Brightness", 21, 0.6, "60", "%", d=0.45)
+    cell(s, 637, y0 + 24, "Fret buzz", 21, 0.3, "30", "%", d=0.3)
     pilots(s, COL2, y0 + 30, 98, ["Finger", "Pick", "Slap", "Palm mute"], 0)
-    for cx, (lab, v, val) in zip((830, 905, 980), (("Hardness", 0.65, "65"), ("Mute", 0.0, "0"), ("Noises", 0.3, "30"))):
-        cell(s, cx, y0 + 24, lab, 21, v, val, "%")
+    for cx, (lab, v, val, d) in zip((830, 905, 980), (("Hardness", 0.65, "65", 0.5), ("Mute", 0.0, "0", 0.0), ("Noises", 0.3, "30", 0.3))):
+        cell(s, cx, y0 + 24, lab, 21, v, val, "%", d=d)
     decay_scope(s, COL1, ym + 30, 82)
-    cell(s, 566, ym + 24, "Sustain", 28, 0.713, "6.00", "s", size=12.5)
-    cell(s, 637, ym + 24, "Let go", 21, 0.4375, "150", "ms")
+    cell(s, 566, ym + 24, "Sustain", 28, 0.713, "6.00", "s", size=12.5, d=0.713)
+    cell(s, 637, ym + 24, "Let go", 21, 0.4375, "150", "ms", d=0.4375)
     output(s, ym)
 
 
@@ -489,7 +515,7 @@ def output(s, ym, drive=(0.0, "0"), glide=60.0):
     pilots(s, COL2, ym + 30, 98, ["Tube", "Tape", "Fold", "Hard"], 0)
     for cx, (lab, v, val, u) in zip((830, 905, 980), (("Drive", *drive, "%"), ("Sub", 0.0, "0", "%"),
                                                       ("Glide", turn(glide, 1, 2000), f"{glide:.1f}", "ms"))):
-        cell(s, cx, ym + 24, lab, 21, v, val, u)
+        cell(s, cx, ym + 24, lab, 21, v, val, u, d=turn(60, 1, 2000) if lab == "Glide" else 0.0)
 
 
 def selectors(s, y=35, engine=2, now="D2 · 73.42 Hz · fret 5"):
@@ -524,7 +550,7 @@ def more(s, x, y):
         s.rect(x + i * 6.5, y - 1.7, 3.6, 3.6, 1.8, fill=DIM)
 
 
-def bands(s, y=562, h=48, macros=(("Neck pickup", "0 %"),)):
+def bands(s, y=561, h=51, macros=(("Neck pickup", "0 %"),)):
     split = 262 if len(macros) == 1 else 354
     plate(s, 12, y, split - 18, h, r=5)
     head(s, 24, y + 21, "Macros")
@@ -593,13 +619,18 @@ def option_a(theme="slate", engine=2):
 P8 = dict(pitch=12.0, time=40.0, knock=0.2, sigh=0.0, decay=3000.0, sustain=0.7, release=400.0, harm=0.3, tilt=-3.0,
           even=0.3, shape=0.0, click=0.15)
 AC = dict(cutoff=280.0, reso=0.75, env=3.5, key=0.5, f_decay=260.0, accent=0.85, decay=600.0, comp=0.5)
-A1 = 55.0
+A1_HZ = 55.0
 LN1000 = math.log(1000)
 
 
+def drop_808(ms):
+    """The drop alone, in semitones: `pitch` falling 60 dB in `time`."""
+    return P8["pitch"] * math.exp(-LN1000 * ms / P8["time"])
+
+
 def pitch_808(ms):
-    """gravis_808::pitch_offset, in semitones: the drop, the knock (24 st in 8 ms), each a 60 dB fall."""
-    return P8["pitch"] * math.exp(-LN1000 * ms / P8["time"]) + 24 * P8["knock"] * math.exp(-LN1000 * ms / 8)
+    """gravis_808::pitch_offset: the drop and the knock (24 st × Knock, falling 60 dB in 8 ms)."""
+    return drop_808(ms) + 24 * P8["knock"] * math.exp(-LN1000 * ms / 8)
 
 
 def harmonic_levels():
@@ -621,7 +652,7 @@ def wave_808(ms_end=800.0, sr=12000):
         if i % 4 == 0:
             th = 2 * math.pi * ph
             out.append((ms, env_808(ms) * (math.sin(th) + sum(a * math.sin(n * th) for n, a in lv.items()))))
-        ph += A1 * 2 ** (pitch_808(ms) / 12) / sr
+        ph += A1_HZ * 2 ** (pitch_808(ms) / 12) / sr
     return out
 
 
@@ -656,12 +687,20 @@ def glass_808(s):
     pts = [(xt(ms), mid - v * amp) for ms, v in w]
     s.poly(pts + [(x1, mid), (x0, mid)], fill=BLUE, op=0.22, closed=True)
     s.poly(pts, stroke=BLUE, sw=1.5)
-    s.poly([(xt(800 * (i / 300) ** 2), ys(pitch_808(800 * (i / 300) ** 2))) for i in range(301)], stroke=RED, sw=2.6)
+    ts = [800 * (i / 600) ** 2 for i in range(601)]
+    kn = [m for m in ts if m <= 8]
+    s.poly([(xt(m), ys(pitch_808(m))) for m in kn] + [(xt(m), ys(drop_808(m))) for m in kn[::-1]], fill=KNOCK, op=0.55, closed=True)
+    s.poly([(xt(m), ys(pitch_808(m))) for m in kn], stroke=KNOCK, sw=1.6)
+    s.poly([(xt(m), ys(drop_808(m))) for m in ts], stroke=RED, sw=2.6)
     data_close(s)
     handle(s, xt(0), ys(P8["pitch"]))
-    handle(s, xt(P8["time"] / 3), ys(P8["pitch"] * 0.1))
-    s.text(x0, GY0 + 21, "Drop +12.0 st in 40 ms", 11.5, RED, SANS, 600)
-    s.text(x0, GY0 + 38, "Drag the start for the drop, the knee for its time", 11, GL_DIM, SANS, 500)
+    handle(s, xt(P8["time"]), ys(0))
+    x = x0
+    for col, word in ((RED, "Drop: +12.0 st, on the note in 40 ms"), (KNOCK, "Knock: +4.8 st more, gone in 8 ms")):
+        s.line(x, GY0 + 17, x + 14, GY0 + 17, col, 3)
+        s.text(x + 20, GY0 + 21, word, 11.5, GL_INK, SANS, 600)
+        x += 38 + tw(word, 11.5, SANS, 600)
+    s.text(x0, GY0 + 38, "Drag the start for the drop, the landing for its time", 11, GL_DIM, SANS, 500)
 
 
 def panel_808(s, x0=12, y0=284, x1=412, y1=556):
@@ -686,7 +725,7 @@ def panel_808(s, x0=12, y0=284, x1=412, y1=556):
         s.text(x, pb + 15, str(n), 11, GL_DIM, MONO, 500, "middle")
     top = y0 + 160
     cell(s, x0 + 80, top, "Shape", 21, P8["shape"], "0", "%")
-    cell(s, x0 + 194, top, "Click", 21, P8["click"], "15", "%")
+    cell(s, x0 + 194, top, "Click", 21, P8["click"], "15", "%", d=0.15)
     cell(s, x0 + 312, top, "Harmonics", 28, P8["harm"], "30", "%", size=12.5)
 
 
@@ -724,13 +763,13 @@ def plate_808(s, x0=420, y0=284, x1=1028, y1=556):
     s.text(a1, gy1 - 6, "4 s", 11, GL_DIM, MONO, 500, "end")
     s.text(a1, b0 + 4, "held", 11, BLUE, SANS, 600, "end")
     s.text(xt(off) + 10, b1 - 5, "let go", 11, GL_INK, SANS, 600)
-    cell(s, 472, ym + 24, "Decay", 28, turn(P8["decay"], 10, 10000), "3.00", "s", size=12.5)
-    cell(s, 549, ym + 24, "Sustain", 21, P8["sustain"], "70", "%")
-    cell(s, 626, ym + 24, "Release", 21, turn(P8["release"], 5, 4000), "400", "ms")
-    for cx, (lab, v, val, u) in zip((746, 824, 902, 980), (
-            ("Drop", P8["pitch"] / 48, "+12.0", "st"), ("Time", turn(P8["time"], 1, 500), "40.0", "ms"),
-            ("Knock", P8["knock"], "20", "%"), ("Sigh", P8["sigh"], "0", "%"))):
-        cell(s, cx, y0 + 24, lab, 21, v, val, u)
+    cell(s, 472, ym + 24, "Decay", 28, turn(P8["decay"], 10, 10000), "3.00", "s", size=12.5, d=turn(1200, 10, 10000))
+    cell(s, 549, ym + 24, "Sustain", 21, P8["sustain"], "70", "%", d=0.6)
+    cell(s, 626, ym + 24, "Release", 21, turn(P8["release"], 5, 4000), "400", "ms", d=turn(250, 5, 4000))
+    for cx, (lab, v, val, u, d) in zip((746, 824, 902, 980), (
+            ("Drop", P8["pitch"] / 48, "+12.0", "st", 0.25), ("Time", turn(P8["time"], 1, 500), "40.0", "ms", turn(45, 1, 500)),
+            ("Knock", P8["knock"], "20", "%", 0.2), ("Sigh", P8["sigh"], "0", "%", 0.0))):
+        cell(s, cx, y0 + 24, lab, 21, v, val, u, d=d)
     output(s, ym, drive=(0.35, "35"), glide=90.0)
 
 
@@ -820,9 +859,9 @@ def glass_synth(s):
         s.text(x0 - 6, yd(d) + 4, "0 dB" if d == 0 else f"{d:+d}".replace("-", "−"), 11, GL_DIM, SANS, 500, "end")
     data_open(s)
     for n in range(1, 364):
-        d = -20 * math.log10(n) + diode_db(n * A1, fc, reso)
+        d = -20 * math.log10(n) + diode_db(n * A1_HZ, fc, reso)
         if d > -47.5:
-            s.line(xh(n * A1), yd(d), xh(n * A1), y1, BLUE, 3.0 if n < 12 else 1.8, op=0.8, cap="butt")
+            s.line(xh(n * A1_HZ), yd(d), xh(n * A1_HZ), y1, BLUE, 3.0 if n < 12 else 1.8, op=0.8, cap="butt")
     hs = [20 * 1000 ** (i / 1000) for i in range(1001)]
     for c, q, col, w in ((AC["cutoff"], AC["reso"], BLUE, 2.4), (fc, reso, RED, 2.4)):
         s.poly([(xh(h), yd(diode_db(h, c, q))) for h in hs if diode_db(h, c, q) > -48], stroke=col, sw=w)
@@ -871,7 +910,7 @@ def panel_synth(s, x0=12, y0=284, x1=412, y1=556):
     s.line(cx, yb, cx, yb - 21, BLUE, 3.2, cap="butt")
     top = y0 + 160
     cell(s, x0 + 80, top, "Unison", 21, 0.0, "1", "voice")
-    cell(s, x0 + 200, top, "Detune", 21, 0.3, "±0", "ct")
+    cell(s, x0 + 200, top, "Detune", 21, 0.3, "±0", "ct", d=0.3)
     cell(s, x0 + 320, top, "Osc 2", 21, 0.0, "0", "%")
 
 
@@ -884,14 +923,14 @@ def plate_synth(s, x0=420, y0=284, x1=1028, y1=556):
     head(s, COL1, ym + 20, "Accent")
     head(s, COL2, ym + 20, "Output")
     pilots(s, COL1, y0 + 30, 122, ["Ladder 24 dB", "Diode (303)", "SVF low-pass", "SVF band-pass"], 1)
-    for cx, r_, sz, lab, v, val, u in ((640, 28, 12.5, "Cutoff", turn(AC["cutoff"], 20, 20000), "280", "Hz"),
-                                       (755, 21, 11.5, "Resonance", AC["reso"], "75", "%"),
-                                       (868, 21, 11.5, "Env amount", (AC["env"] + 6) / 12, "+3.5", "oct"),
-                                       (980, 21, 11.5, "Key track", AC["key"], "50", "%")):
-        cell(s, cx, y0 + 24, lab, r_, v, val, u, size=sz)
-    for cx, (lab, v, val, u) in zip((508, 571, 633), (("F decay", turn(AC["f_decay"], 5, 5000), "260", "ms"),
-                                                      ("Accent", AC["accent"], "85", "%"), ("Decay", turn(AC["decay"], 5, 5000), "600", "ms"))):
-        cell(s, cx, ym + 24, lab, 21, v, val, u)
+    for cx, r_, sz, lab, v, val, u, d in ((640, 28, 12.5, "Cutoff", turn(AC["cutoff"], 20, 20000), "280", "Hz", turn(400, 20, 20000)),
+                                       (755, 21, 11.5, "Resonance", AC["reso"], "75", "%", 0.2),
+                                       (868, 21, 11.5, "Env amount", (AC["env"] + 6) / 12, "+3.5", "oct", 8 / 12),
+                                       (980, 21, 11.5, "Key track", AC["key"], "50", "%", 0.5)):
+        cell(s, cx, y0 + 24, lab, r_, v, val, u, size=sz, d=d)
+    for cx, (lab, v, val, u, d) in zip((508, 571, 633), (("F decay", turn(AC["f_decay"], 5, 5000), "260", "ms", turn(300, 5, 5000)),
+                                                      ("Accent", AC["accent"], "85", "%", 0.5), ("Decay", turn(AC["decay"], 5, 5000), "600", "ms", turn(600, 5, 5000)))):
+        cell(s, cx, ym + 24, lab, 21, v, val, u, d=d)
     output(s, ym)
 
 
@@ -964,6 +1003,8 @@ def pairs():
         ("glass words on the body", GL_INK, BODY, "text"), ("glass dim words on the body", GL_DIM, BODY, "text"),
         ("pluck words", RED, GL, "text"), ("pluck words on the body", RED, BODY, "text"),
         ("pickup words", BLUE, GL, "text"), ("pickup words on the body", BLUE, BODY, "text"),
+        ("value arc on plate", ACC, PLATE, "ui"), ("default's notch on plate", LABEL, PLATE, "ui"),
+        ("track on plate", TRACK, PLATE, "decor"), ("the knock's share on glass", KNOCK, GL, "ui"),
         ("teeth on glass", BLUE, GL, "ui"), ("the lit string on the board", BLUE, mix(GL, "#6a7a95", 0.20), "ui"),
         ("frets on the board", WIRE, mix(GL, "#6a7a95", 0.20), "ui"), ("strings on glass", STEEL, GL, "ui"),
         ] + [(f"source colour {c}", src(c), SEG, "ui") for c in PAPER_SRC] + [
@@ -1051,7 +1092,25 @@ PASSES = [
                   "its unison voices; every Play control of that engine", "Strings leaves the Mode switch when the engine "
                   "is not String, as today", "knobs 36 → 42 px, macros 40, heroes 52 → 56; labels of every size on one "
                   "baseline; Glide at its real turn (0.54, was 0.45)"],
-         still=["nothing I know to change: the three engines measured in Slate, Paper and Night, their Spanish measured to fit"]),
+         still=["the 808's start handle sat at +12 st while its curve began at +16.8 (the knock)"]),
+    dict(n=6, lenses=(5, 4, 4, 4, 5), score=8.8,
+         changed=["the coordinator's review against today's 200 % shots, 2026-12-21"],
+         still=["808: the start handle off its own curve; «in 40 ms» over a handle at 13 ms", "the macro knobs' top tick "
+                "crossed the band's edge", "smooth plates where today has the skin's pebbled vinyl", "no value arcs from "
+                "the default, no default notches", "«B 4.0e-4» and the frets 17, 19, 21 gone from the readout"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["808: the drop drawn alone in red with its handle on it; the knock's share apart, a light wedge over "
+                  "it, named in the legend (+4.8 st, gone in 8 ms); the time handle where the drop lands, at 40 ms, as "
+                  "the words say (today's stands at the −20 dB knee, 13 ms, labelled 40 ms)",
+                  "macro knobs without the track and with a 2.8 px scale inside a 51 px band",
+                  "Material::Tolex back: a pebbled vinyl lit from the upper left, measured against today's shots — "
+                  "plates σ 4.4 / 4.6 / 4.4 grey levels in Slate / Paper / Night (today 4.4 / 4.6 / 4.4), the case "
+                  "σ 13.2 / 13.4 / 11.7 (today 13.1 / 13.5 / 13.3); it only shades, contrast pairs unchanged",
+                  "every knob as the kit paints it: the track, the value's arc from the default in the pilot's blue, "
+                  "the default's notch where it is not an end (Hardness 50 %, Brightness 45 %, Sustain 6 s, …), on the "
+                  "three engines", "the facts line has «B 4.0e-4» again, the board its frets 17, 19 and 21",
+                  "compared once more with today: what still differs is listed in the coordinator's reply"],
+         still=["nothing I know to change: three engines measured in Slate, Paper and Night"]),
 ]
 EXTRA = [("gravis-A-808.png", "El motor 808: el golpe tal como suena, la bajada de tono y sus dos tiradores"),
          ("gravis-A-synth.png", "El motor Sinte: el filtro de diodos puesto (azul) y en pleno acento (rojo), con los armónicos "
