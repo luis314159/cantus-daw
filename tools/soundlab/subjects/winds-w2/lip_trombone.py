@@ -975,6 +975,29 @@ TB_VERSIONS = {
     # not the bell's. mf's band shape (Beauchamp: +6 dB at 2-3 kHz, -7 at 4-5) no steepening gain
     # gives: the steepened part comes out flat to 5 kHz
     "v52": dict(_base="v27", lin_lp=(1100.0, 2), steep_gain={"pp": 0.1, "mf": 0.5, "ff": 0.7}),
+    # Round 13's ladder (section 13): the mouthpiece spectrum. Beauchamp 2012's T below 1 kHz is
+    # one curve for every note and dynamic (Table 1), so a take's mouthpiece harmonics are its
+    # radiated ones less that curve (`tb_probe13.py`). v27's h2 sat 9-16 dB under the takes' at
+    # B-flat 2, B-flat 3, C4, F4 and 20+ at F2. At B-flat 2 the cause is the bore's second
+    # resonance, 62-70 cents under the series of the higher ones: played on its own peak the
+    # note's harmonics miss theirs. No lip knob closed it (zeta 0.5 / 1.0, x0_rel 0.5, area_q
+    # 1.5-3: h2 moved 1-5 dB); the lip aimed where the harmonics sit on the peaks did
+    # (`coop_cents`: B-flat 2 +62 cents, every other note -8 to +10): B-flat 2 mf rms 14.2 -> 4.3 dB,
+    # but by lowering h1 off its own peak, not by raising the harmonics: the played T (output over
+    # mouthpiece) went from Beauchamp's +10 at h2 to -5 and the sound darker. Rejected (below)
+    "v53": dict(_base="v27", lip_aim="coop"),
+    # v54: v27 on a bore whose resonances above the note's own are moved to the note's harmonic
+    # series (`aligned_voice`: F2 by 154 cents, B-flat 2 by 62, the rest by -8 to +10), the lip
+    # on its own peak as in v27 (v53's ladder: TinySOL 0.87 (6) but 4 / 5 listener failures, all
+    # at B-flat 2: pp and mf darker, centroid 297 / 340 Hz against the take's 425 / 628, and ff
+    # without its attack peak, the lip played 62 cents off its own peak). Mouthpiece rms (tb_probe13):
+    # F2 mf 22.1 -> 11.8, B-flat 2 mf 14.2 -> 7.1. Ladder: TinySOL 0.84 (6; odd/even 5.37 -> 4.48,
+    # slope change 1.82 -> 1.10, coherence 2.64 -> 3.81), 20 / 21 sound; listener 4 / 4: F2 ff
+    # jumps to its octave (its h2 now on a peak), B-flat 2 mf and ff GRAIN (the steepened part's
+    # level, 0.42 dB at 2-20 Hz against v27's 0.32; with p_ref 0 the cell passes). B-flat 2 mf's
+    # centroid 624 Hz (take 628, v27 484). Half the move (`mode_align=0.5`) keeps F2 ff on its
+    # note but B-flat 2 ff's GRAIN stays (and at 0.3, and with p_ref 3500-4500). Rejected
+    "v54": dict(_base="v27", mode_align=True),
     # Round 11's ladder, all rejected (v27 stays, bit-identical; v49 the best of the new lip).
     # TinySOL median (features over 1.5) / listener sax, W2: v44 1.09 (8) / 4, 2; v46 1.40 (12) /
     # 2, 0; v47 1.17 (8) / 4, 3; v48 1.36 (11; C4 ff silent) / 14, 14; v49 1.16 (8) / 1, 0; v50
@@ -1106,6 +1129,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     cylindrical part (§12.3) and its added harmonics radiated."""
     from scipy import signal
     v = voice(midi, p.get("geo", "v1"), p.get("cup_v"))
+    if p.get("mode_align"):
+        v = aligned_voice(v, float(p["mode_align"]))
     if p.get("ff_tilt"):            # round 5: the loud pressure per register (the player)
         g = dict(p["gamma"])
         g["ff"] = g["ff"] * (v.f / 196.0) ** (-p["ff_tilt"])
@@ -1353,6 +1378,56 @@ LIP_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12)
 LIP_TRIES_WIDE = (1.0, 0.9, 1.1, 0.8, 0.7, 1.2, 0.6, 1.3, 0.5)
 
 
+def coop_cents(v, fmax=1000.0, lo=-40.0, hi=120.0, step=2.0):
+    """Round 13: the cents above the note's own resonance at which the note's harmonics below
+    `fmax` sit best on the bore's peaks: the c maximising sum_k |Z(k f c)| / k over the modal
+    impedance. Beauchamp (Archives of Acoustics 2012, section 2.2) measured the played
+    trombone's harmonics at the transfer's minima, i.e. on the input impedance's maxima; the
+    88H's second resonance lies 62-70 cents under the series the higher ones make, so B-flat 2
+    played on its own peak leaves its harmonics off theirs (h2 -16 dB re h1 at the mouthpiece
+    where the takes, through Beauchamp's T, give -2)."""
+    f_n = float(v.w[v.i_note] / (2 * np.pi))
+    best, cb = -1.0, 0.0
+    for c in np.arange(lo, hi + step / 2, step):
+        f1 = f_n * 2 ** (c / 1200.0)
+        k = np.arange(1, max(1, int(fmax // f1)) + 1)
+        s_ = 2j * np.pi * f1 * k[:, None]
+        Z = np.sum(v.C[None, :] * s_ / (s_ * s_ + (v.w / v.Q)[None, :] * s_ + (v.w ** 2)[None, :]), axis=1)
+        sc = float(np.sum(np.abs(Z) / k))
+        if sc > best:
+            best, cb = sc, float(c)
+    return cb
+
+
+_ALIGNED = {}
+
+
+def aligned_voice(v, frac=1.0):
+    """Round 13: the note's bore with the resonances above the note's own moved by -coop_cents
+    so the note's harmonics sit on them while the note itself stays on its own peak. Beauchamp
+    (Archives of Acoustics 2012, section 2.2): on a played trombone the transfer's minima, the
+    input impedance's maxima, "correspond closely to the playing frequencies" of every harmonic
+    of the closed-position notes. The 88H as built here puts its second resonance 62-70 cents
+    under the series of the higher ones in first position (B-flat 2) and about 150 under it in
+    sixth (F2: C3, F3, A3, C4 each 130-160 cents sharp of F2's harmonics), so the lip either
+    plays on its own peak with every harmonic off its peak (v27: mouthpiece h2 -16 dB where the
+    takes give -2) or off its peak with the harmonics on theirs (v53, `lip_aim="coop"`). A
+    stand-in for a bore error not yet found (the leadpipe split, the bell's low end), not a
+    measurement; the radiation and the forward-wave filters stay the bore's. `frac` moves them
+    that share of the way."""
+    key = (id(v), frac)
+    if key not in _ALIGNED:
+        import copy
+        c = coop_cents(v, lo=-40.0, hi=200.0)
+        u = copy.copy(v)
+        w = np.array(v.w, float)
+        w[v.i_note + 1:] *= 2 ** (-frac * c / 1200.0)
+        u.w = w
+        u.align_cents = frac * c
+        _ALIGNED[key] = u
+    return _ALIGNED[key]
+
+
 def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, **over):
     """(y at SR, info): the player finds the note's slot and tunes it with the slide. On 0.8 s
     renders the lip's frequencies are moved by LIP_TRIES (the lip's tension) until the note
@@ -1385,7 +1460,7 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
         # round 9: the player sets the lip's tension so the note sounds `lip_aim` cents above the
         # bore's resonance before the slide moves (Boutin, Fletcher, Smith & Wolfe 2015: about
         # 1.1 %, 19 cents); a secant on the lip's frequencies from the first scale that spoke
-        aim = float(p["lip_aim"])
+        aim = coop_cents(v) if p["lip_aim"] == "coop" else float(p["lip_aim"])
         q0, c0 = found
         s0 = q0["lips"][0][0] / base_lips[0][0]
         s1 = s0 * (0.95 if c0 > aim else 1.05)
