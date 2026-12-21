@@ -155,8 +155,9 @@ def head(s, x, y, text, size=11.5, ink=None):
 
 
 def ring(s, cx, cy, r, v, default=0.0, sw=3.4, mods=(), live=None, tick=(0.42, 0.86)):
-    """KnobShape::Arc: a flat disc inside its value ring; outside it, thin arcs in the colour of
-    whatever moves it, and a magenta dot where it stands now."""
+    """KnobShape::Arc as the kit paints it: a flat disc inside its ring, the value's arc from the default, the
+    default's notch where it is not an end; outside, a thin arc in the colour of whatever moves it, and a
+    magenta dot where it stands now."""
     s.circle(cx, cy, r, fill=BODY, stroke=RIM, sw=1.3)
     s.circle(cx, cy, r - 1.2, fill=BODY)
     s.circle(cx, cy, r - 2.4, fill=s.lin([(0, mix(BODY, "#ffffff", 0.07)), (1, BODY)]))
@@ -165,6 +166,9 @@ def ring(s, cx, cy, r, v, default=0.0, sw=3.4, mods=(), live=None, tick=(0.42, 0
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, rr, ang(min(v, default)), ang(max(v, default))), stroke=ACC, sw=sw,
                extra=' stroke-linecap="round"')
+    if 0.01 < default < 0.99:
+        a = ang(default)
+        s.line(*pt(cx, cy, rr + sw / 2 + 0.4, a), *pt(cx, cy, rr + sw / 2 + 3.4, a), LABEL, 2.4, cap="butt")
     for i, (lo, hi, hue) in enumerate(mods):
         s.path(arc(cx, cy, rr + 4.6 + i * 3.6, ang(lo), ang(hi)), stroke=hue, sw=1.9, extra=' stroke-linecap="round"')
     a = ang(v)
@@ -203,7 +207,7 @@ def val(s, cx, y, value, unit, size=12.5):
 
 def cell(s, cx, top, label, v, value, unit, default=0.0, mods=(), live=None, r=20):
     s.text(cx, top + 10, label, 11.5, LABEL, SANS, 600, "middle")
-    ring(s, cx, top + 41, r, v, default, mods=mods, live=live)
+    ring(s, cx, top + 43, r, v, default, mods=mods, live=live)
     val(s, cx, top + 78, value, unit)
 
 
@@ -427,9 +431,9 @@ def filter_card(s, st, x0=220, x1=620):
     vf = lambda hz: turn(hz, 16, 20000)
     env2 = st["env2"]
     hz, unit = (f"{FC / 1000:.2f}", "kHz")
-    cells = (("Cutoff", vf(FC), hz, unit, 0.0, ((vf(FC), min(vf(FC) + env2, 1), hue("env")),) if env2 else (),
+    cells = (("Cutoff", vf(FC), hz, unit, vf(2000), ((vf(FC), min(vf(FC) + env2, 1), hue("env")),) if env2 else (),
               vf(FC_LIVE) if FC_LIVE else None),
-             ("Resonance", RES, f"{RES * 100:.0f}", "%", 0.0, (), None), ("Drive", 0.0, "+0.0", "dB", 0.0, (), None),
+             ("Resonance", RES, f"{RES * 100:.0f}", "%", 0.1, (), None), ("Drive", 0.0, "+0.0", "dB", 0.0, (), None),
              ("Key track", 0.5, "0", "%", 0.5, (), None), ("Mix", 1.0, "100", "%", 1.0, (), None))
     row(s, x0, x1, cells, first=122 if env2 else None)
     if env2:
@@ -443,8 +447,8 @@ def row(s, x0, x1, cells, first=None):
     step = (x1 - x0 - w0) / (len(cells) - 1)
     for i, (lab, v, val_, unit, d, mods, live) in enumerate(cells):
         cx = x0 + (0.5 * w0 if not first else 41) if i == 0 else x0 + w0 + (i - 0.5) * step
-        s.text(cx, SY0 + 89, lab, 11.5, LABEL, SANS, 600, "middle")
-        ring(s, cx, SY0 + 119, 20, v, d, mods=mods, live=live)
+        s.text(cx, SY0 + 87, lab, 11.5, LABEL, SANS, 600, "middle")
+        ring(s, cx, SY0 + 120, 20, v, d, mods=mods, live=live)
         val(s, cx, SY1 - 5, val_, unit, 12)
 
 
@@ -462,7 +466,8 @@ def env_card(s, st, x0=628, x1=1028):
     hold = 0.25 * max(ENV_A + ENV_D, ENV_R * 0.5)
     span = ENV_A + ENV_D + hold + ENV_R
     s.text(x1 - 10, SY0 + 18, f"{span:.2f} s shown", 11, DIM, SANS, 500, "end")
-    xt = lambda t: gx0 + 8 + t / span * (gx1 - gx0 - 16)
+    lane = 40                                         # the newest voice's level now has the left edge to itself
+    xt = lambda t: gx0 + lane + 14 + t / span * (gx1 - gx0 - lane - 22)
     yl = lambda v: gy1 - 4 - v * (gy1 - gy0 - 11)
     pts = [(xt(0), yl(0)), (xt(ENV_A), yl(1))]
     pts += [(xt(ENV_A + ENV_D * i / 30), yl(1 - (1 - ENV_S) * seg(i / 30, -0.6))) for i in range(31)]
@@ -472,11 +477,24 @@ def env_card(s, st, x0=628, x1=1028):
     s.poly(pts, fill=CY, op=0.14, closed=True)
     s.poly(pts, stroke=CY, sw=2.2)
     data_close(s)
-    for t, v in ((ENV_A, 1.0), (ENV_A + ENV_D, ENV_S), (span, 0.0)):
-        s.circle(xt(t), yl(v), 4.6, fill=CY, stroke=GL, sw=1.2)
-    s.circle(xt(st["env_t"]), yl(st["env_v"]), 4.2, fill=MG, stroke=GL, sw=1.2)
-    row(s, x0, x1, (("Attack", turn(ENV_A, 0.0005, 20), *secs(ENV_A), 0.0, (), None), ("Decay", turn(ENV_D, 0.001, 30), *secs(ENV_D), 0.0, (), None),
-                    ("Sustain", ENV_S, f"{ENV_S * 100:.0f}", "%", 0.0, (), None), ("Release", turn(ENV_R, 0.001, 30), *secs(ENV_R), 0.0, (), None),
+    for t, v, name in ((ENV_A, 1.0, "A"), (ENV_A + ENV_D, ENV_S, "D·S"), (span, 0.0, "R")):
+        x, y = xt(t), yl(v)
+        s.circle(x, y, 4.6, fill=CY, stroke=GL, sw=1.2)
+        if name == "A" and x < gx0 + lane + 40:
+            s.text(x - 6, y + 13, name, 11, GL_INK, SANS, 600, "end")
+        elif name == "R":
+            s.text(x + 3, y - 9, name, 11, GL_INK, SANS, 600, "end")
+        elif v < 0.4:
+            s.text(x, y - 9, name, 11, GL_INK, SANS, 600, "middle")
+        else:
+            s.text(x + (8 if name == "A" else 0), y + (17 if name == "A" else 18), name, 11, GL_INK, SANS, 600,
+                   "start" if name == "A" else "middle")
+    s.line(gx0 + lane, gy0 + 1, gx0 + lane, gy1 - 1, GL_GRID, 1)
+    ym = yl(st["env_v"])
+    s.line(gx0 + 1, ym, gx0 + lane, ym, MG, 2.4, cap="butt")
+    s.text(gx0 + lane / 2, ym + 13 if ym < (gy0 + gy1) / 2 else ym - 5, f"{st['env_v'] * 100:.0f} %", 11, MG, SANS, 600, "middle")
+    row(s, x0, x1, (("Attack", turn(ENV_A, 0.0005, 20), *secs(ENV_A), turn(0.002, 0.0005, 20), (), None), ("Decay", turn(ENV_D, 0.001, 30), *secs(ENV_D), turn(0.6, 0.001, 30), (), None),
+                    ("Sustain", ENV_S, f"{ENV_S * 100:.0f}", "%", 1.0, (), None), ("Release", turn(ENV_R, 0.001, 30), *secs(ENV_R), turn(0.12, 0.001, 30), (), None),
                     ("Velocity", 0.5, "50", "%", 0.5, (), None)))
 
 
@@ -562,13 +580,13 @@ def state(engine=0, warp=0.0):
         return dict(tabs=[("Vowels", "Grana · 25", True, lambda: cycle(0.3))] + off * 2, pos=0.3, live=live, lfo=0.3,
                     frames=25, flt=(True, 5000.0, None, 0.1), env2=0, env=(1.0, 0.6, 0.9, 2.5), env_t=1.9,
                     env_v=0.9, macros=("Scatter", "Thickness"), routed={"LFO1": 1},
-                    cells=[("Density", turn(25, 1, 200), "25.0", "Hz", 0.0), ("Length", turn(0.12, 0.005, 0.5), "120", "ms", 0.0),
-                           ("Spray", 0.08, "40.0", "ms", 0.0), ("Level", lv, "+0.0", "dB", lv)])
+                    cells=[("Density", turn(25, 1, 200), "25.0", "Hz", turn(30, 1, 200)), ("Length", turn(0.12, 0.005, 0.5), "120", "ms", turn(0.08, 0.005, 0.5)),
+                           ("Spray", 0.08, "40.0", "ms", 0.04), ("Level", lv, "+0.0", "dB", lv)])
     return dict(tabs=TABS, pos=POS, live=LIVE, lfo=0.25, frames=FRAMES, flt=(True, FC, FC_LIVE, RES), env2=0.15,
                 env=(ENV_A, ENV_D, ENV_S, ENV_R), env_t=ENV_A * 0.86, env_v=0.86, macros=("Vowel", "Air"),
                 routed={"ENV2": 1, "LFO1": 1},
                 cells=[("Warp 1", warp, f"{warp * 100:.0f}", "%", 0.0), ("Warp 2", 0.0, "0", "%", 0.0),
-                       ("Detune", 0.18, "+18", "ct", 0.0), ("Level", lv, "+0.0", "dB", lv)])
+                       ("Detune", 0.18, "+18", "ct", 0.2), ("Level", lv, "+0.0", "dB", lv)])
 
 
 def partes_partials():
@@ -744,7 +762,8 @@ def pairs():
         ("source word", INK, CHIP, "text"), ("C label on a white key", "#474f6c", KEY_W, "text"),
         ("C label on a lit key", "#07222a", LIT, "text"),
         ("value arc on plate", ACC, PLATE, "ui"), ("value arc on its track", ACC, TRACK, "decor"),
-        ("disc's edge on plate", RIM, PLATE, "ui"), ("tick on the disc", TICK, BODY, "ui"),
+        ("disc's edge on plate", RIM, PLATE, "ui"), ("default's notch on plate", LABEL, PLATE, "ui"),
+        ("handle's name on the fill", GL_INK, mix(GL, CY, 0.14), "text"), ("tick on the disc", TICK, BODY, "ui"),
         ("magenta dot on the disc's edge", SND, PLATE, "ui"), ("thumbnail on its tab", ACC, SEG, "ui"),
         ("thumbnail of an oscillator off", RIM, SEG, "ui"), ("pill's edge", ACC, SEG, "ui"), ("how many routes", ACC, CHIP, "text"),
         ] + [(f"{k} colour on {g}", hue(k), c, "ui") for k in ("env", "lfo", "note", "mpe", "ctl")
@@ -836,7 +855,24 @@ PASSES = [
                   "scheduler — hash, jitter, spray — over three seconds, and what the grains add up to",
                   "the filter's hertz on their own line (a low cutoff ran through «10k»); a filter switched off drawn "
                   "grey", "every ring at its parameter's real turn (Cutoff 0.743, Attack 0.669, Release 0.727, Level 0.889)"],
-         still=["nothing I know to change: the three engines measured in Slate, Paper and Night, their Spanish measured to fit"]),
+         still=["value arcs began at the minimum, not the default"]),
+    dict(n=6, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["the coordinator's review against today's 200 % shots, 2026-12-21"],
+         still=["value arcs from the minimum and no default notches (today: Detune, Resonance, Decay, Sustain)",
+                "the envelope lost its A, D·S and R and the mark at its left edge",
+                "the Partes and Grana pictures in Play are a change from today: the owner decides"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=9.6,
+         changed=["every ring's arc from its default, the default's notch where it is not an end, on all three engines "
+                  "(Detune 20 ct, Cutoff 2 kHz, Resonance 10 %, Attack 2 ms, Decay 600 ms, Sustain 100 %, Release "
+                  "120 ms, Density 30 Hz, Length 80 ms, Spray 20 ms)",
+                  "the envelope names its corners A, D·S and R again; the mark at its left edge is today's: the newest "
+                  "voice's envelope level now (tel::ENV), in magenta, with its value, in a lane of its own — it "
+                  "replaces the dot I had put on the curve, which guessed at a time the telemetry does not give",
+                  "compared once more with today: what still differs is listed in the coordinator's reply"],
+         still=["PREGUNTA: today Play always shows the table, whatever the engine; the Partes and Grana pictures live in "
+                "Edit. I recommend Play shows the engine's own picture — the partials where they sound, the grains over "
+                "time — with the 3D / 2D switch becoming «Partials | Table» or «Grains | Table» to get the table back. "
+                "Approve that, or keep the table in Play?"]),
 ]
 
 
