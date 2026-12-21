@@ -721,14 +721,18 @@ max |Δ| 0.012, −47.7 dB. Alto `0x5e9223f266d8eb35`, tenor `0x26319d3d69e05e49
 **Tests** (Windows):
 - `cantus-dsp --lib -- halitus aula`: 44 tests; 43 passed before the golden was re-pinned (the
   new `v36s_onset_colour_darkens_the_mf_onset_only` and the per-instrument settle among them),
-  the golden failing as it must; the re-pinned golden checked again in the slot after it (below).
+  the golden failing as it must; after the re-pin 44/44.
 - `cantus-engine`: `inst_halitus` 7/7, `halitus_image` 1/1, `inst_contract` 59/59, `null_tests`
   26/26 and `rt_memory`'s `halitus_never_allocates_on_the_audio_thread`;
 - clippy `-D warnings` on `cantus-dsp` and `cantus-engine`, all targets, and rustfmt on the
   changed files are clean; `emit_halitus.py --check`: the same bytes;
 - the reference (winds/w0): `run.py winds`, 77 tests, OK (1 skipped), `RoundNine` among them.
 
-**CPU.** `one_voice_costs_no_more_than_twice_a_bowed_cello_s` waits for the build slot (another project held it for over two hours); round 9 adds one `exp` a control tick at mf.
+**CPU.** `inst_halitus::one_voice_costs_no_more_than_twice_a_bowed_cello_s`, 10 runs in a row
+inside the build slot: 10 of 10. The machine was loaded (another project's whole CI ran beside
+the slot): Halitus read 422–564 ns/frame (median 456) against Arcus's cello's 314–457 timed
+beside it (median 374), a ratio of 1.10–1.35, **median 1.23** (round 8 1.22, round 7 1.23; ≤ 2
+asked). The ratio is the reading; round 9 adds one `exp` a control tick at mf.
 
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
