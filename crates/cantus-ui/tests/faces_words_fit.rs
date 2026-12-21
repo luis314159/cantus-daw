@@ -240,3 +240,13 @@ fn phasis() {
 fn translatio() {
     fits(EffectKind::FreqShift);
 }
+
+#[test]
+fn speculum() {
+    fits(EffectKind::Analyzer);
+}
+
+#[test]
+fn discrimen() {
+    fits(EffectKind::TransientSplit);
+}

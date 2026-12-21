@@ -41,8 +41,11 @@ EXTRA = {
                   nickel1="#8e8789", nickel2="#5b5456", trim0="#d9d4d2", trim2="#4a4446",
                   bezel_deep="#050203", glass_hi="#1c0b0e", chip="#2a0f14", rock_lit="#ffb3bd",
                   paddle0="#3a2a2e", paddle1="#120a0c", legend_bg="#1d0a0e"),
-    "speculum": dict(black="#000000", white="#ffffff"),
-    "discrimen": dict(black="#000000", white="#ffffff"),
+    "speculum": dict(black="#000000", white="#ffffff", bar_ground="#1a2412", meter_lo="#4f7a1c",
+                     sheen="#cfe8a0", heat_mid="#2a4212", pill_off="#cfd6c6", paper_well="#f6f8f2"),
+    "discrimen": dict(black="#000000", white="#ffffff", divide="#c9d3d4", bracket="#ffd6f0",
+                      caption="#c4cfd0", seg_off="#1e2628", m_in="#b9c4c6", m_out="#e8edee",
+                      hot="#ff6a5a", halo="#7fd9cc", index="#15171a", pointer="#e9ecef"),
     "nitor": dict(black="#000000", white="#ffffff"),
 }
 ROOMS = ("slate", "night", "paper")
