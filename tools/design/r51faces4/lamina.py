@@ -211,6 +211,7 @@ def rocker(s, x, y, w, h, words, chosen):
 
 # ------------------------------------------------------------------ the glass (the hero)
 GX0, GY0, GX1, GY1 = 12, 34, 736, 376
+NIGHT_BLOOM = 0.10  # the brightest the bloom gets; the contrast pairs check the glass at this mix
 
 
 def glass(s, x0, y0, x1, y1):
@@ -219,6 +220,10 @@ def glass(s, x0, y0, x1, y1):
     s.rect(x0 + 3, y0 + 3, x1 - x0 - 6, y1 - y0 - 6, 6, fill=s.lin([(0, mix(GL, "#ffffff", 0.05)), (1, GL)]))
     s.path(f"M{x0 + 3},{y0 + 3} L{x0 + (x1 - x0) * 0.42},{y0 + 3} L{x0 + (x1 - x0) * 0.28},{y1 - 3} L{x0 + 3},{y1 - 3} Z",
            fill=s.lin([(0, "#ffffff", 0.045), (1, "#ffffff", 0.0)], x2=1, y2=0))
+    if THEME == "night":  # the stage dark: the glass lit from within, a rose bloom behind the drawing
+        s.rect(x0 + 3, y0 + 3, x1 - x0 - 6, y1 - y0 - 6, 6,
+               fill=s.rad([(0, ROSE, NIGHT_BLOOM), (0.6, ROSE, 0.03), (1, ROSE, 0)], cx=0.55, cy=0.5, r=0.65))
+        s.rect(x0 + 3.5, y0 + 3.5, x1 - x0 - 7, y1 - y0 - 7, 5.5, fill="none", stroke=ROSE, sw=0.8, op=0.22)
 
 
 def elevation(s, x0=32, ry=200):
@@ -493,6 +498,23 @@ def bands(s, y, h=44, split=560):
         s.rect(x + 3, yy + 3, 2.4, 10, 1, fill=hue)
         s.text(x + 10, yy + 12, name, 11, INK, COND, 600, track=0.02)
 
+def _lum(c):
+    c = c.lstrip("#")
+    ch = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    ch = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def ink_on(bg, dark):
+    """White or the given dark ink, whichever reads better on bg (the lit key's C label)."""
+    def cr(a, b):
+        la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+        return (la + 0.05) / (lb + 0.05)
+    return "#ffffff" if cr("#ffffff", bg) >= cr(dark, bg) else dark
+
+
+LIT_KEY_LABEL_GROUND = 0.12  # the lit key's gradient where its C label sits (mix of ACC toward white)
+
 
 def keyboard(s, y, h, lit=(60,), lo=36, n_white=36, x0=12, x1=1028):
     """The docked keyboard as the instrument's: lacquer cheeks, the red felt strip, the keys."""
@@ -517,7 +539,8 @@ def keyboard(s, y, h, lit=(60,), lo=36, n_white=36, x0=12, x1=1028):
         s.rect(x, ky, wk * 0.6, kh * 0.6, 1.5, fill=s.lin([(0, mix(KEY_B, "#ffffff", 0.18)), (1, KEY_B)])
                if k not in lit else ACC)
     for i in range(0, n_white, 7):
-        s.text(x0 + 4 + i * wk + 4, ky + kh - 4, f"C{(lo + i // 7 * 12) // 12 - 1}", 11, "#5b4a50", SANS, 500)
+        s.text(x0 + 4 + i * wk + 4, ky + kh - 4, f"C{(lo + i // 7 * 12) // 12 - 1}", 11,
+               ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#3a2430") if lo + i // 7 * 12 in lit else "#5b4a50", SANS, 500)
 
 
 # ------------------------------------------------------------------ A
@@ -576,6 +599,8 @@ def option_b():
 def pairs():
     """Every ink on its ground in the current theme, for contrast4.py."""
     return [
+        ("C label on the lit key", ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#3a2430"), mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "text"),
+        ("C label on a white key", "#5b4a50", KEY_W, "text"),
         ("label on rail", LABEL, PLATE, "text"), ("dim on rail", DIM, PLATE, "text"),
         ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
         ("rose words on rail", ACC_T, PLATE, "text"), ("brass words on rail", BRASS, PLATE, "text"),
@@ -587,7 +612,8 @@ def pairs():
         ("tine on glass", STEEL, GL, "ui"), ("grid on glass", GL_GRID, GL, "decor"),
         ("track on rail", TRACK, PLATE, "decor"), ("rail edge", PLATE_EDGE, CASE, "decor"),
         ("label on case", LABEL, CASE, "text"),
-    ]
+    ] + ([("glass dim words at the bloom", GL_DIM, mix(GL, ROSE, NIGHT_BLOOM), "text"),
+          ("rose on the bloom", ROSE, mix(GL, ROSE, NIGHT_BLOOM), "text")] if THEME == "night" else [])
 
 
 TEXT = dict(
@@ -634,6 +660,31 @@ PASSES = [
                   "dampers' curve and the pedal; one rail; the bands in the keyboard's dress"],
          still=["the detail drew the tip end-on beside an elevation seen from the side", "labels on the swing",
                 "macro knobs 34 px", "the offset's words ran into the harmonics' caption"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["the detail redrawn as the same rod turned ¼: it comes down from the elevation's tip, its "
+                  "ghosts at ±1.6 mm and the swing arrow, the pole piece (with grips, the handle) at the gap below",
+                  "«pickup» and «tuning spring» moved off the swing; «clamp» dropped (it met the hammer's stick)",
+                  "macro knobs r17 → r18 (36 px visible)", "gap and offset words moved left of the pole; «mm» "
+                  "sits at the +3 tick instead of crowding +2"],
+         still=["Night was Slate with a darker case — no light of its own",
+                "the lit C4's label was a dark ink on the rose key — ~2:1 on Paper, and not in the pairs"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["Night: the glass lit from within — a rose bloom behind the drawing (at most 10 %) and a rose "
+                  "hairline inside its edge; the glass's words checked on the bloom",
+                  "the lit key's C label picks white or a dark ink by contrast; lit and white key labels added to "
+                  "the pairs — 71 pairs green in three themes"],
+         still=["the glass's top-left keeps air between the caption and the tone bar: the elevation is centred "
+                "in the glass and lines up with the detail's callout, so it stays",
+                "the sources are 4 + 3 chips with one empty slot — the real count"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["self-review to withdraw the 10s: inventory against views/inst/epiano.rs and epiano_pickup.rs "
+                  "(engine, gap/offset as the pole's handle, hardness, decay, bell, the pedal with its lift point, "
+                  "drive/bass/treble, tremolo mode/rate/depth, dynamics, gain; 4 Macros, 7 sources, the keyboard) "
+                  "— complete; displays recomputed from the DSP laws (flux, 64 mm tine at C4, clamped shape, "
+                  "engagement 28 % at pedal 38 % and lift 35 %, H2 −3 dB / H3 −8 dB); measure2 in three themes: "
+                  "covered 0, smallest text 11, 14 knobs (macros 36, small 40, heroes 56), densest 36 (keyboard) / "
+                  "27 without it; Spanish fits («Alzado» as the short form of «Punto de alzado»)"],
+         still=["nothing measurable open; L stays 4 for the two judged points above — 9.6, not 10"]),
 ]
 
 

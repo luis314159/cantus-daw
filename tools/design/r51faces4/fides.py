@@ -409,6 +409,23 @@ def bands(s, y, macros=MACROS, sources=SOURCES, split=548, h=48):
         s.rect(x + 3, yy + 3, 2.4, 11, 1, fill=hue)
         s.text(x + 10, yy + 12.6, name, 11, INK, COND, 600, track=0.02)
 
+def _lum(c):
+    c = c.lstrip("#")
+    ch = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    ch = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def ink_on(bg, dark):
+    """White or the given dark ink, whichever reads better on bg (the lit key's C label)."""
+    def cr(a, b):
+        la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+        return (la + 0.05) / (lb + 0.05)
+    return "#ffffff" if cr("#ffffff", bg) >= cr(dark, bg) else dark
+
+
+LIT_KEY_LABEL_GROUND = 0.12  # the lit key's gradient where its C label sits (mix of ACC toward white)
+
 
 def keyboard(s, y, h, lit=(60,), lo=36, n_white=36, x0=12, x1=1028, slip=None):
     """The docked keyboard: a key slip in the unit's wood, ivory whites, the keys sounding lit."""
@@ -436,7 +453,8 @@ def keyboard(s, y, h, lit=(60,), lo=36, n_white=36, x0=12, x1=1028, slip=None):
         s.rect(x, ky, wk * 0.6, kh * 0.6, 1.5, fill=s.lin([(0, mix(KEY_B, "#ffffff", 0.18)), (1, KEY_B)])
                if not on else ACC)
     for i in range(0, n_white, 7):
-        s.text(x0 + 4 + i * wk + 4, ky + kh - 4, f"C{(lo + i // 7 * 12) // 12 - 1}", 11, "#5b4a40", SANS, 500)
+        s.text(x0 + 4 + i * wk + 4, ky + kh - 4, f"C{(lo + i // 7 * 12) // 12 - 1}", 11,
+               ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#33241d") if lo + i // 7 * 12 in lit else "#5b4a40", SANS, 500)
     return xs
 
 
@@ -754,6 +772,8 @@ def option_b():
 def pairs():
     """Every ink on its ground in the current theme, for contrast4.py."""
     return [
+        ("C label on the lit key", ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#33241d"), mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "text"),
+        ("C label on a white key", "#5b4a40", KEY_W, "text"),
         ("label on plate", LABEL, PLATE, "text"), ("dim on plate", DIM, PLATE, "text"),
         ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
         ("copper words on plate", ACC_T, PLATE, "text"), ("knob scale words", SCALE, PLATE, "text"),
@@ -839,8 +859,13 @@ PASSES = [
                   "sources, the keyboard) — complete; measure2 in three themes: covered 0, smallest text 11, 21 "
                   "knobs ≥36 (heroes 60/64), densest 51 (keyboard) / 44 without it (the Body templates and "
                   "knobs: controls, earned); Spanish widths all fit"],
-         still=["nothing measurable open; L stays 4 for the two judged points above — the score stays 9.6, "
-                "not 10"]),
+         still=["the self-review found one: the lit C4's label was #5b4a40 on the copper key — never in the "
+                "pairs; checked, 4.13:1 in Slate and Night and ~2:1 on Paper"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["the lit key's C label picks white or the dark ink by contrast (ink_on); both the lit and the "
+                  "white key labels are now contrast pairs — 78 pairs green in three themes"],
+         still=["nothing measurable open; L stays 4 for two judged points (the Body templates 4 + 3 with one "
+                "empty slot, the real count; the mirrored ladder asks one look at its legend) — 9.6, not 10"]),
 ]
 
 
