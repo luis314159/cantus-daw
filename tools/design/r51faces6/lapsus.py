@@ -345,19 +345,19 @@ V_ROWS = ["Gate", "Rhythm", "Pump", "Fade", "Tremolo", "Cut"]
 def pad(s, x, y, size, k, pts, lit, time=True):
     """One pad: a small screen with its curve (the time read downwards from now, the level
     upwards), its number in the corner; the playing one lit with an amber frame."""
-    col = AMB if time else ICEV
-    s.rect(x, y, size, size, 3, fill=VFD if not lit else "#140f06", stroke=col if lit else VGRID_HI,
+    col, hi = (AMB, AMB_HI) if time else (ICEV, ICEV_HI)
+    s.rect(x, y, size, size, 3, fill=VFD if not lit else mix(VFD, col, 0.12), stroke=col if lit else VGRID_HI,
            sw=1.6 if lit else 1)
     if lit and GLOW:
         s.rect(x - 2, y - 2, size + 4, size + 4, 4, fill="none", stroke=col, sw=3, op=0.25)
-    s.text(x + 4, y + 12, str(k + 1), 11, AMB_HI if lit else V_DIM, MONO, 500)
+    s.text(x + 4, y + 12, str(k + 1), 11, hi if lit else V_DIM, MONO, 500)
     m, top, bot = 5, y + 16, y + size - 5
     xs = [x + m + (size - 2 * m) * i / 40 for i in range(41)]
     if time:
         ys = [top + (bot - top) * min(1.0, max(0.0, at(pts, i / 40))) for i in range(41)]
     else:
         ys = [bot - (bot - top) * min(1.0, max(0.0, at(pts, i / 40, 1.0))) for i in range(41)]
-    s.poly(list(zip(xs, ys)), stroke=AMB_HI if lit else col, sw=1.4, op=1 if lit else 0.85)
+    s.poly(list(zip(xs, ys)), stroke=hi if lit else col, sw=1.4, op=1 if lit else 0.85)
 
 
 def keyboard(s, x, y, w, h, lo=24, hi=95):
@@ -556,5 +556,39 @@ def option_a(theme="slate"):
     plate(s, 414, 46, 754, 510)
     title(s, 426, 68, "Time and level", 730)
     screen(s, 426, 80, 730, 466)
+    deck(s, 566, 124)
+    return s
+
+
+# ------------------------------------------------------------------ B «Platos»
+def option_b():
+    """The time as a turntable from above: the platter slows as the tape stops, its lag behind
+    the reference mark an arc; the two banks as rows of big pads; the deck at the foot."""
+    use("slate")
+    s = frame(UNIT, CASE[0])
+    case(s)
+    plate(s, 12, 46, 430, 510)
+    title(s, 24, 68, "The platter", 406)
+    vfd(s, 24, 80, 406, 466)
+    cx, cy, R = 227, 300, 170
+    s.circle(cx, cy, R + 6, fill="#0b0f12", stroke=VGRID_HI, sw=1.5)
+    for k in range(1, 9):
+        s.circle(cx, cy, R * k / 9, fill="none", stroke=VGRID, sw=0.8)
+    lag = delay_at(HEAD) * 360
+    s.path(arc(cx, cy, R - 10, math.radians(-90 - lag * 4), math.radians(-90)), stroke=AMB, sw=6)
+    s.line(cx, cy - R - 8, cx, cy - R + 14, V_INK, 2)
+    a = math.radians(-90 - lag * 4)
+    s.line(cx, cy, *pt(cx, cy, R - 4, a), AMB, 2.4)
+    s.circle(cx, cy, 14, fill="#1a2126", stroke=V_DIM, sw=1)
+    s.text(cx, cy + R + 34, "0.60×  −0.08 beats", 14, AMB_HI, MONO, 500, "middle")
+    s.text(40, 104, "4 Tape stop ¼", 12, AMB, SANS, 600)
+    s.text(410, 104, "22 Fade the last beat", 12, ICEV, SANS, 600, "end")
+    plate(s, 452, 46, 716, 510)
+    title(s, 464, 68, "Banks", 692)
+    for b, (bank, slot, col_time) in enumerate(((TIME_BANK, T_SLOT, True), (VOL_BANK, V_SLOT, False))):
+        caps(s, 466, 96 + b * 230, "Time" if b == 0 else "Volume", 11.5, DIM)
+        for k in range(36):
+            r_, c_ = divmod(k, 12)
+            pad(s, 466 + c_ * 57, 104 + b * 230 + r_ * 57, 53, k, bank[k], k == slot, col_time)
     deck(s, 566, 124)
     return s
