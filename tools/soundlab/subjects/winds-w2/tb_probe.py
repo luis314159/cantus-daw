@@ -41,7 +41,7 @@ def parse(argv):
             over[k] = dict(zip(("pp", "mf", "ff"), (float(u) for u in v.split(","))))
         elif "," in v:
             over[k] = tuple(float(u) for u in v.split(","))
-        elif v in ("lip", "bore", "88h", "v1"):
+        elif v in ("lip", "bore", "both", "88h", "v1"):
             over[k] = v
         else:
             over[k] = float(v)

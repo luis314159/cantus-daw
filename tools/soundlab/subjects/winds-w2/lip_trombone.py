@@ -430,7 +430,7 @@ LAST = {}
 
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
-              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0):
+              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -459,6 +459,8 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
     c1 = [1.0 / (wl * wl * T * T) for wl, ql, kl, sg in lips]
     c2 = [1.0 / (ql * 2 * wl * T) for wl, ql, kl, sg in lips]
     ks = [kl * sg for wl, ql, kl, sg in lips]
+    ka = [kl for wl, ql, kl, sg in lips]     # round 6: the lips' contact pushes every mode open
+    hp = 0.0
     xa = [0.0] * m
     xb = [0.0] * m
     p1 = np.zeros(len(w))
@@ -477,7 +479,10 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
         h = x0 if x0_arr is None else x0_arr[i]
         us = 0.0
         for j in range(m):
-            x = (ks[j] * (g - pp) - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - c2[j])) / (c1[j] + c2[j])
+            drv = ks[j] * (g - pp)
+            if contact and hp < 0.0:    # the lips in contact: a restoring pressure that grows
+                drv += ka[j] * contact * h_s * (-hp / h_s) ** contact_exp   # with the overlap
+            x = (drv - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - c2[j])) / (c1[j] + c2[j])
             if sweep and j == 0:        # the outward mode's motion into the cup displaces air
                 us = sweep * (x - xa[j]) * sr / w_note
             xb[j], xa[j] = xa[j], x
@@ -505,6 +510,7 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
         p2, p1 = p1, pn
         u2 = u
         pp = p
+        hp = h
         P[i], U[i], H[i] = p, u, h
     LAST["sweep_share"] = math.sqrt(acc[0] / acc[1]) if acc[1] > 0 else 0.0
     return P, U, H
@@ -671,6 +677,22 @@ TB_VERSIONS = {
     # test reads it; found reading the code after the tables, `_flutter_match`). Here the steeper
     # band carries the order-2 band's 8-20 Hz power (gain 0.89)
     "v15": dict(flutter_match=True),
+    # ---- round 6 (`docs/winds/w2-brass.md` section 6)
+    # v16, the press follows the mouth pressure (the attack's sharp start): v15's press was set
+    # once from the steady pressure, so the tongue's overshoot (2.2 x at mf) blew the pressed lips
+    # open into another regime for 30-80 ms (G3 mf +182 cents at 20 ms, TinySOL +45). The steady
+    # pitch does not depend on the pressure when the press scales with it (G3 mf +10.9 / +11.5
+    # cents at gamma 0.5 / 1.65), so with the press following the pressure's course the overshoot
+    # scales the lip's motion without moving its pitch: G3 mf glide at 20 ms +182 -> -33, B-flat 2
+    # mf +73 -> +11 (TinySOL -13). The mouthpiece force rises and falls with the blowing pressure
+    # (Bianco et al. 2012, trumpet)
+    "v16": dict(press_follow=1.0),
+    # v17, the lip's inward mode at 1.1 x the note, not 1.2: at C4 (resonance 5) 1.2 x is the
+    # next resonance (6 / 5 = 1.2), and the start rang on both for 110 ms (beats at 43 Hz, the
+    # pitch +190 to +490 cents; C4 ff glide +293 at 20 ms, TinySOL -9). 1.1 sits under the next
+    # resonance's ratio up to resonance 9 (10 / 9). Newton, Campbell & Gilbert (2008): a weaker
+    # second, inward-striking resonance above the played note; its distance is not given there
+    "v17": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.1, 3.0, 4.0, -1.0))),
 }
 TB_LATEST = "v15"
 
@@ -714,8 +736,13 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     ov = p["overshoot"][dyn] if isinstance(p["overshoot"], dict) else p["overshoot"]
     if ov:                          # the pressure built behind the tongue, let go
         on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / p.get("overshoot_s", 0.03)))
-    gam = g0 * on * np.clip(1 - (t - dur) / p["t_release"], 0, 1)
+    rel = np.clip(1 - (t - dur) / p["t_release"], 0, 1)
+    gam = g0 * on * rel
     LAST["gam_env"] = gam.copy()    # the course without the breath's wander (the press follows it)
+    # the press set before the tongue lets go (the pressure builds behind it over 50 ms), held
+    # through the note and let go with the breath; the overshoot is the part the press may lag
+    LAST["press_base"] = g0 * np.clip((t + 0.05) / 0.05, 0, 1) * rel
+    LAST["press_dev"] = gam - g0 * np.clip(t / p["t_tongue"], 0, 1) * rel
     if p["fluct_gamma"]:
         from scipy import signal
         wv = S.pink(n, seed + 1, p["fluct_hi"], sr)
@@ -729,6 +756,7 @@ def tb_controls(n, sr, dur, dyn, p, seed):
         if p["fluct_lp"]:
             wv = signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), wv)
         cents += p["fluct_cents"] * wv
+    LAST["cents_slow"] = cents.copy()     # round 6: the slow wander and the fast motion apart
     if p["flutter_cents"]:
         if p.get("flutter_order", 2) == 2:
             cents += p["flutter_cents"] * S.band_noise(n, seed + 5, 8.0, 25.0, sr)
@@ -743,6 +771,7 @@ def tb_controls(n, sr, dur, dyn, p, seed):
             cents += p["flutter_cents"] * g * wv / (np.std(wv) + 1e-12)
     if p["jitter_cents"]:
         cents += p["jitter_cents"] * S.band_noise(n, seed + 6, 40.0, 1500.0, sr)
+    LAST["cents_fast"] = cents - LAST["cents_slow"]
     noise = p["noise"] * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
     tongue = None
     if p["tongue_ms"]:              # the tongue seals the lips while the pressure builds, lets go
@@ -766,7 +795,21 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
     lips = [(2 * np.pi * v.f * r, q, k, s) for r, q, k, s in p["lips"]]
     lip_det = None
-    if p.get("wander_on") == "lip" and detune is not None:   # v5: the player's pitch wander
+    if p.get("flutter_on") and detune is not None:   # round 6: each motion its own path ("lip":
+        # the lip's tension; "bore": the air column; "both": the whole oscillator's time base,
+        # the lip and the bore by the same factor, so every partial moves by the same cents)
+        lc, bc = np.zeros(n), np.zeros(n)
+        for part, path in ((LAST["cents_slow"], p.get("wander_on")), (LAST["cents_fast"], p["flutter_on"])):
+            if path == "lip":
+                lc += part * p.get("lip_gain", 1.0)
+            elif path == "bore":
+                bc += part
+            elif path == "both":
+                lc += part * p.get("both_gain", 1.0)
+                bc += part * p.get("both_gain", 1.0)
+        lip_det = 2 ** (lc / 1200) if np.any(lc) else None
+        detune = 2 ** (bc / 1200) if np.any(bc) else None
+    elif p.get("wander_on") == "lip" and detune is not None:   # v5: the player's pitch wander
         # moves the lip's tension, not the bore (the slide holds still within a note)
         lip_det, detune = detune ** p.get("lip_gain", 1.0), None
     x0 = p["x0"]
@@ -778,11 +821,18 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
             # (the mouthpiece force follows the blowing pressure; Bianco et al. 2012), so a
             # pressure leap at the tongue's release scales the lip's motion without blowing it open
             pf = float(p["press_follow"])
+            env = LAST["gam_env"]
+            if p.get("press_lag"):  # the press set before the release; the overshoot followed by
+                # the face's muscles with a lag (one pole of `press_lag` s)
+                from scipy import signal as sg_
+                a_ = math.exp(-1.0 / (p["press_lag"] * sr2))
+                env = LAST["press_base"] + sg_.lfilter([1 - a_], [1, -a_], LAST["press_dev"])
             x0 = p["x0"] - p["x0_rel"] * sum(k * s for r, q, k, s in p["lips"]) * \
-                ((1 - pf) * p["gamma"][dyn] + pf * LAST["gam_env"])
+                ((1 - pf) * p["gamma"][dyn] + pf * env)
     h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
     P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, x0, noise, tongue, detune, lip_det,
-                         p.get("sweep", 0.0), 2 * np.pi * v.f, p.get("area_q", 1.0), h_s)
+                         p.get("sweep", 0.0), 2 * np.pi * v.f, p.get("area_q", 1.0), h_s,
+                         p.get("contact", 0.0), p.get("contact_exp", 1.0))
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
