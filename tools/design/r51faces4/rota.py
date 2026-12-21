@@ -401,6 +401,13 @@ def ramps(s, x, y, w, h):
         s.text(tx(t), gy1 + 16, lab, 11, P_DIM, MONO, 500, "middle" if t not in (0.01, 10) else
                ("start" if t == 0.01 else "end"))
     s.text(gx0 - 6, gy0 - 12, "rpm", 11, P_DIM, SANS, 500, "end")
+    # the legend, in the clear band above 500 rpm: solid = the ramp now, dashed = the other way
+    lx, ly = gx0 + 6, gy0 - 10
+    s.line(lx, ly - 4, lx + 14, ly - 4, P_INK, 2.4)
+    s.text(lx + 19, ly, "down to Slow", 11, P_INK, SANS, 500)
+    lx2 = lx + 19 + tw("down to Slow", 11, SANS, 500) + 12
+    s.line(lx2, ly - 4, lx2 + 14, ly - 4, P_INK, 1.4, dash="4 3", op=0.7)
+    s.text(lx2 + 19, ly, "up to Fast", 11, P_DIM, SANS, 500)
     ts = [10 ** (-2 + 3 * k / 160) for k in range(161)]
     data_open(s)
     for start, target, tau, col in ((HSLOW, HFAST, H_UP, HORN), (DSLOW, DFAST, D_UP, DRUM)):
@@ -503,6 +510,10 @@ def spanish():
     out.append(("Velocidad (title)", caps_w("Velocidad", 12) + 9, 358))
     out.append(("Rampas: velocidad desde el cambio (title)", caps_w("Rampas", 12) + 9, 342))
     out.append(("Sube | Baja", caps_w("Baja", 11, 0.06), 88 - 40))
+    # the ramps' legend, between «rpm» and «ahora · 1.5 s»
+    leg = 19 + tw("baja a Lento", 11, SANS, 500) + 12 + 19 + tw("sube a Rápido", 11, SANS, 500)
+    out.append(("Ramps legend «baja a Lento» «sube a Rápido»", leg + 6,
+                (math.log10(SINCE) + 2) / 3 * (342 - 58) - 6 - 8))
     return out
 
 
@@ -677,6 +688,22 @@ PASSES = [
          still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' "
                 "angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass "
                 "as today, the half-moon takes a click on either side and the middle"]),
+    dict(n=5, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) — the 10 withdrawn"],
+         still=["the Ramps glass had no legend: nothing said which curves (solid) are the ramp now, down to "
+                "Slow, and which (dashed) are the other way, up to Fast"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["a legend inside the glass, in the clear band above 500 rpm between «rpm» and «now · 1.5 s»: "
+                  "a solid swatch «down to Slow», a dashed one «up to Fast» — no data under it (measure2 covered "
+                  "none)",
+                  "Spanish measured for it: «baja a Lento» + «sube a Rápido» need 186 px of the 192 before «ahora»",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; knobs 40–56 px, the rev "
+                  "counters 160; densest 200 × 200 the Ramp knob and its times (25 against a median of 7) — "
+                  "earned; contrast pairs re-run"],
+         still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' "
+                "angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass "
+                "as today, the half-moon takes a click on either side and the middle; the legend swaps its words "
+                "when the switch goes to Fast (the solid curves then rise)"]),
 ]
 
 

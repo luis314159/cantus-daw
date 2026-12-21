@@ -256,6 +256,7 @@ def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, bipolar=
     a = ang(v)
     x0, y0 = pt(cx, cy, r * 0.70, a)
     x1, y1 = pt(cx, cy, r - 2.2, a)
+    hero_in = pt(cx, cy, r * 0.30, a)
     s.line(x0, y0, x1, y1, "#eef0f2", max(1.8, r * 0.07))
     cr = r * 0.66
     n = 22
@@ -263,19 +264,19 @@ def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, bipolar=
     s.poly(fl, fill=s.lin([(0, mix(SKIRT, "#ffffff", 0.28)), (1, mix(SKIRT, "#000000", 0.2))]), closed=True)
     s.circle(cx, cy, cr * 0.8, fill=s.rad([(0, mix(SKIRT, "#ffffff", 0.24)), (1, SKIRT)], cx=0.4, cy=0.3, r=0.8))
     if hero:
-        ix, iy = pt(cx, cy, cr * 0.6, a)
-        s.circle(ix, iy, 2.6, fill="#f5b83d")
+        # one pointer: the skirt's index carried in across the cap, on the same ray
+        s.line(hero_in[0], hero_in[1], x0, y0, "#eef0f2", max(1.8, r * 0.07))
     s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
 
 
 def knob_cell(s, cx, top, lab, v, val, unit, r=20, ww=64, bipolar=False, hero=False, labels=None, gap=None,
-              lab_size=11.5):
+              lab_size=11.5, well_drop=0):
     """Label over the knob, the value in a well under it."""
     caps(s, cx, top + 11, lab, lab_size, anchor="middle", track=0.06, weight=600)
     g = gap if gap is not None else (14 if labels else 9)
     ky = top + 18 + g + r
     skirted(s, cx, ky, r, v, bipolar=bipolar, hero=hero, labels=labels)
-    vwell(s, cx, ky + r + (16 if labels else 10), ww, val, unit, 13.5 if hero else 12.5, 23 if hero else 21)
+    vwell(s, cx, ky + r + (16 if labels else 10) + well_drop, ww, val, unit, 13.5 if hero else 12.5, 23 if hero else 21)
     return ky
 
 
@@ -640,12 +641,12 @@ def unit2(s, gr_now):
     title(s, 40, 324, "Dynamics", 320)
     knob_cell(s, 100, 332, "Threshold", 0.675, "−26.0", "dB", r=42, ww=84, hero=True,
               labels=["−80", "", "", "", "", "", "", "", "", "", "0"])
-    knob_cell(s, 198, 332, "Ratio", 0.30, "4.0", ":1", r=26, ww=60,
+    knob_cell(s, 198, 332, "Ratio", 0.30, "4.0", ":1", r=26, ww=54, well_drop=6,
               labels=["1", "", "", "", "", "", "", "", "", "", "∞"])
     knob_cell(s, 268, 332, "Knee", 0.125, "9.0", "dB", r=21, ww=54)
     knob_cell(s, 332, 332, "Range", 1.0, "60", "dB", r=21, ww=52)
-    caps(s, 266, 468, "Oversampling", 11, fill=DIM, anchor="middle", track=0.06)
-    push_keys(s, 200, 476, 136, 22, ["1×", "2×", "4×"], 0, size=11.5, lamps=False, gap=3)
+    caps(s, 266, 474, "Oversampling", 11, fill=DIM, anchor="middle", track=0.06)
+    push_keys(s, 200, 482, 136, 22, ["1×", "2×", "4×"], 0, size=11.5, lamps=False, gap=3)
     # the VU between the sections
     vu(s, 386, 320, 292, 140, gr=gr_now, peak=10.1)
     caps(s, 384, 484, "GR", 11, fill=DIM, track=0.06)
@@ -669,14 +670,17 @@ def unit3(s):
     for xx in (520, 884):
         s.line(xx, 536, xx, 738, RULE, 1)
     title(s, 40, 542, "Style", 468)
-    push_keys(s, 40, 552, 312, 80, STYLES, 1, size=11.5, rows=3, gap=4, marks=(1,))
-    caps(s, 366, 564, "Engine", 11, fill=DIM, track=0.08)
-    s.text(366, 584, "Custom (from Punch)", 12.5, ACC_T, SANS, 600)
-    toggle_key(s, 366, 600, 146, 24, "Back to Punch", False, 11)
+    push_keys(s, 40, 552, 468, 66, STYLES, 1, size=11.5, rows=3, gap=3, marks=(1,))
+    ex = 40 + caps_w("Engine", 11.5, 0.08)
+    caps(s, 40, 641, "Engine", 11.5, fill=LABEL, track=0.08, weight=600)
+    s.text(ex + 8, 641, "· Custom (from Punch)", 12, ACC_T, SANS, 600)
+    rx = ex + 8 + tw("· Custom (from Punch)", 12, SANS, 600) + 10
+    s.line(rx, 637, 352, 637, RULE, 1)
+    toggle_key(s, 362, 625, 146, 24, "Back to Punch", False, 11)
     for cx, lab, v, val, unit in ((76, "Detector", 0.0, "Peak", ""), (168, "Feedback", 0.4, "40", "%"),
                                   (262, "Program", 0.0, "×0.0", ""), (362, "Second stage", 0.35, "35", "%"),
                                   (466, "Release curve", 0.0, "Exp", "")):
-        knob_cell(s, cx, 636, lab, v, val, unit, r=22, ww=52, lab_size=11)
+        knob_cell(s, cx, 650, lab, v, val, unit, r=22, ww=52, lab_size=11, gap=6)
     # the key
     title(s, 532, 542, "Key", 206)
     toggle_key(s, 752, 530, 124, 22, "Key EQ", True, 11)
@@ -701,9 +705,10 @@ def unit3(s):
     for cx, lab, v, val, unit, bip in ((928, "Make-up", 0.5, "+0.0", "dB", True), (990, "Dry", 0.0, "Off", "", False),
                                        (1052, "Mix", 0.5, "100", "%", False), (1122, "Input", 0.5, "+0.0", "dB", True),
                                        (1190, "Output", 0.5, "+0.0", "dB", True)):
-        knob_cell(s, cx, 550, lab, v, val, unit, r=20 if lab != "Make-up" else 23, ww=56, bipolar=bip)
-    toggle_key(s, 896, 654, 112, 24, "Auto gain", True, 11)
-    s.text(1016, 671, "+6.0 dB measured", 12, INK, SANS, 500)
+        big = lab == "Make-up"
+        knob_cell(s, cx, 550, lab, v, val, unit, r=23 if big else 20, ww=56, bipolar=bip, gap=6 if big else 12)
+    toggle_key(s, 896, 658, 112, 24, "Auto gain", True, 11)
+    s.text(1016, 675, "+6.0 dB measured", 12, INK, SANS, 500)
     caps(s, 896, 702, "Loudness out", 11, fill=DIM, track=0.06)
     for i, (k, v) in enumerate((("M", "−15.7"), ("S", "−14.7"), ("I", "−15.2"))):
         s.text(896 + i * 64, 726, k, 11.5, DIM, SANS, 600)
@@ -744,14 +749,15 @@ def spanish():
     pair("Nivel", "P. alto", 62); pair("P. alto", "Enlace", 64)
     pair("Comp.", "Seca", 62); pair("Seca", "Mezcla", 62); pair("Mezcla", "Entrada", 70); pair("Entrada", "Salida", 68)
     for st in ("Limpio", "Pegada*", "Opto", "Bus", "Voz", "Masterización", "Suave", "Bombeo", "Clásico"):
-        out.append((st, tw(st, 11.5, SANS, 600) + 26, (312 - 8) / 3))
+        out.append((st, tw(st, 11.5, SANS, 600) + 26, (468 - 8) / 3))
     for st in ("Rápido", "Lento", "Entera"):
         out.append((st, tw(st, 11, SANS, 500) + 10, (190 - 6) / 3))
     for st in ("Salida", "Húmeda", "Clave", "Delta", "Comparar"):
         out.append((st, tw(st, 11, SANS, 500) + 10, (364 - 12) / 5))
     key("Compases", 98); key("Congelar", 96); key("Liberación auto.", 146); key("Gan. auto.", 112)
     key("EQ de la clave", 124); key("Reiniciar Int", 122); key("Volver a Pegada", 146)
-    out.append(("Propio (desde Pegada)", tw("Propio (desde Pegada)", 12.5, SANS, 600), 512 - 366))
+    out.append(("Motor · Propio (desde Pegada) + its rule", caps_w("Motor", 11.5, 0.08) + 8
+                + tw("· Propio (desde Pegada)", 12, SANS, 600) + 10 + 24, 352 - 40))
     out.append(("Sobremuestreo", caps_w("Sobremuestreo", 11, 0.06), 136))
     out.append(("realimentación: en realidad 2.4:1", tw("realimentación: en realidad 2.4:1", 11, SANS, 500), SIDE - 12))
     out.append(("ataque 5.0 ms · lib. 138 ms · 6.9 dB", tw("ataque 5.0 ms · lib. 138 ms · 6.9 dB", 11, SANS, 600), 212 - 12))
@@ -890,6 +896,32 @@ PASSES = [
                 "unit's own figure (today's shot 2.6:1; the board computes 2.4:1 from the law over +12 … +18 dB), "
                 "the bar numbers come from the transport (Bars on), the history's speed keys use the locale's "
                 "short «Entera» in Spanish"]),
+    dict(n=5, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) — the 10 withdrawn"],
+         still=["Threshold showed two pointers at different angles: the skirt's white index at the value "
+                "(about −43°) and an amber dot on the cap about 20° off it",
+                "the five engine knobs sat under STYLE with no name of their own; «ENGINE» floated top right "
+                "beside the style keys",
+                "Output: Make-up's well sat about 10 px under the Dry / Mix / Input / Output wells (its knob is "
+                "bigger)",
+                "Ratio's «1» scale label nearly touched its 4.0:1 well at 2×"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["one pointer on Threshold: the amber dot gone; the skirt's index carried in across the cap on "
+                  "the same ray (0.30 R → R), so the hero reads by size and its wider arc, not by a second mark",
+                  "the engine its own group: a printed sub-heading «ENGINE · Custom (from Punch)» with its rule "
+                  "over the five knobs, Back to Punch at the rule's end; the style keys take the column's full "
+                  "width (312 → 468 px, rows 25 → 20 px) to make the room",
+                  "Output's five wells on one baseline (y 630): Make-up's knob sits 6 px higher than the four "
+                  "smaller ones instead of its well sitting lower; Auto gain 4 px down to keep its gap",
+                  "Ratio's well narrower (60 → 54 px) and 6 px lower; Oversampling 6 px down with it — the «1» "
+                  "now 12 px clear of the well",
+                  "Spanish re-measured: «MOTOR · Propio (desde Pegada)» and its rule fit the 312 px row; the "
+                  "style keys' words fit their wider keys; every label fits",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; knobs 40–84 px; densest "
+                  "200 × 200 the Key section (33 against a median of 9) — earned; contrast pairs re-run"],
+         still=["nothing on the board I would change; for the code: «feedback: really» prints the unit's own "
+                "figure (today's shot 2.6:1; the board computes 2.4:1 from the law over +12 … +18 dB), the bar "
+                "numbers come from the transport, the history's speed keys use the short «Entera»"]),
 ]
 
 
