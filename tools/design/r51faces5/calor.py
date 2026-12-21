@@ -48,8 +48,9 @@ THEMES = {
                   KEY_W="#d9dde2", KEY_B="#0f0c0b", FELT="#7d2e1a", BAND="#221c1a", PATH="#a5622f"),
 }
 # The scopes are dark in every theme (the skin's display), a shade deeper at night.
-SCOPE_HI, SCOPE_LO, GRAT, GRAT_HI = "#1b1512", "#0f0b09", "#3a2d24", "#5a4537"
-S_INK, S_DIM, CURVE = "#ffe7d2", "#d6b8a2", "#ff9a4d"
+SCOPE_HI, SCOPE_LO, GRAT, GRAT_HI = "#16252b", "#0b1316", "#22353b", "#3c575f"
+CARD_HI, CARD_LO = "#21343b", "#131f24"
+S_INK, S_DIM, CURVE = "#f6efe8", "#a9bcc0", "#ff9a4d"
 THEME = "slate"
 
 
@@ -69,7 +70,7 @@ FC, RESO, BASS_COMP, POLES, FS = 1400.0, 0.62, 0.5, 4, 48000.0
 TURN = dict(cutoff=(0.615, 0.667), reso=(0.517, 0.167), env=(0.656, 0.625), drive=(1 / 3, 1 / 3), bass=(0.5, 0.5),
             key=(0.417, 0.417), cond=(0.40, 0.25), glide=(0.0, 0.0), stack=(1 / 7, 0.0), det=(0.2, 0.2),
             a=(0.131, 0.131), d=(0.514, 0.514), s=(0.8, 0.8), r=(0.536, 0.536), mix=(0.5, 0.5), gain=(0.8, 0.8))
-MOD_HUE = "#b48cf0"  # a modulation's reach round its knob (the kit's ring), in the LFOs' hue: today's shot
+MOD_HUE = "#b48cf0"  # a modulation's reach round its knob (the kit's ring): the Brightness macro on the cutoff
 LIVE_FC = 2240.0  # the newest voice's cutoff now (its envelope has it 0.68 oct up)
 SOUNDING = {3: "C3", 6: "G3", 8: "C4", 12: "E4", 13: "G4"}
 LIT_KEYS = (48, 55, 60, 64, 67)
@@ -124,7 +125,7 @@ ES = {"Voice cards": "Tarjetas de voz", "Filter": "Filtro", "Amp": "Amplitud", "
       "Cutoff": "Corte", "Resonance": "Resonancia", "Env amount": "Envolvente", "Drive": "Saturación",
       "Bass comp": "Comp. graves", "Key tracking": "Seguimiento", "Glide": "Portam.", "Unison": "Unísono",
       "Uni det": "Desafin.", "Attack": "Ataque", "Decay": "Caída", "Sustain": "Sost.", "Release": "Liber.",
-      "Slope": "Pend.", "Mix": "Mezcla", "Gain": "Gan.", "Worn": "Usado", "seed 1": "semilla 1",
+      "Slope": "Pend.", "Mix": "Mezcla", "Gain": "Gan.", "Worn": "Usado", "Seed #1": "Semilla 1", "QUALITY": "CALIDAD",
       "cutoff": "corte", "the newest voice now": "la voz más nueva ahora", "bass −3.8 dB": "graves −3,8 dB",
       "resonance 62 %": "resonancia 62 %", "in": "ent", "CPU per voice": "CPU por voz", "2.21 % · 460 ns": "2,21 % · 460 ns",
       "bars: each card's three oscillators, in cents": "barras: los tres osciladores, en cents",
@@ -194,6 +195,7 @@ def cap(s, cx, cy, r, v, default=0.0, ticks=11, ends=None, fs=11):
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 4, ang(min(v, default)), ang(max(v, default))), stroke=ACC, sw=3,
                extra=' stroke-linecap="round"')
+    s.line(*pt(cx, cy, r + 7, ang(default)), *pt(cx, cy, r + 12.5, ang(default)), LABEL, 2.4, cap="butt")
     s.circle(cx, cy + 1.5, r, fill="#000", op=0.55, filt=s.shadow(2.5, 2.5, 0.55))
     s.circle(cx, cy, r, fill=s.lin([(0, mix(SKIRT, "#ffffff", 0.16)), (1, mix(SKIRT, "#000000", 0.3))]))
     s.circle(cx, cy, r - 0.8, fill="none", stroke=RIM, sw=1.6)
@@ -287,7 +289,7 @@ def voice_cards(s):
     for i in range(16):
         cx, cy = gx + (i % 4) * (cw + gap), gy + (i // 4) * (ch + gap)
         on = (i + 1) in SOUNDING
-        s.rect(cx, cy, cw, ch, 3, fill=s.lin([(0, "#2e241e"), (1, "#221a16")]), stroke=ACC if on else "#4a3a2f",
+        s.rect(cx, cy, cw, ch, 3, fill=s.lin([(0, CARD_HI), (1, CARD_LO)]), stroke=ACC if on else "#31474e",
                sw=1.2 if on else 0.8)
         lx, ly = cx + 9, cy + 11
         if on:
@@ -296,10 +298,10 @@ def voice_cards(s):
             s.circle(lx, ly, 3.4, fill=s.rad([(0, "#fff0dd"), (0.45, ACC), (1, "#8a4a14")]))
             s.text(cx + 17, cy + 15, SOUNDING[i + 1], 12, S_INK, MONO, 600)
         else:
-            s.circle(lx, ly, 3.2, fill="#4a3a2f")
+            s.circle(lx, ly, 3.2, fill="#3c565e")
         s.text(cx + cw - 5, cy + 15, str(i + 1), 11, S_INK if on else S_DIM, MONO, 500, "end")
         by = cy + ch - 11
-        s.line(cx + 8, by, cx + cw - 8, by, "#5a4537", 0.8)
+        s.line(cx + 8, by, cx + cw - 8, by, "#4a656d", 0.8)
         data_open(s)
         for k, c in enumerate(trims[i]):
             bx = cx + 14 + k * (cw - 28) / 2
@@ -333,14 +335,21 @@ def filter_scope(s, full=True):
         if f in (50, 100, 200, 500, 1000, 2000, 5000, 10000):
             lab = f"{f // 1000}k" if f >= 1000 else str(f)
             s.text(xx, y + h - 6, lab, 11, S_DIM, MONO, 500, "middle")
+    for k in range(41):  # the scope's ticked axis along 0 dB
+        xx = PX0 + (PX1 - PX0) * k / 40
+        s.line(xx, fy(0) - 2, xx, fy(0) + 2, GRAT_HI, 0.8)
     s.text(PX0 - 6, y + h - 6, "Hz", 11, S_DIM, SANS, 500, "end")
     # the level going in: a slim meter at the scope's left edge
     mx, my0, my1 = x + 9, PY0, PY1
-    s.rect(mx, my0, 6, my1 - my0, 2, fill="#0a0706")
+    for k in (0, 5.5):
+        s.rect(mx - 2 + k, my0 + 5, 4.5, my1 - my0 - 5, 1, fill="#05090b")
+    s.rect(mx - 2, my0, 10, 3.4, 0.8, fill="#ff5a48")
     s.text(mx + 3, y + h - 6, "in", 11, S_DIM, SANS, 500, "middle")
     data_open(s)
-    lv = 0.78
-    s.rect(mx, my1 - (my1 - my0) * lv, 6, (my1 - my0) * lv, 2, fill=s.lin([(0, "#f2c53d"), (0.35, "#8ccf5a"), (1, "#5fae4a")]))
+    lv = 0.94
+    for k in (0, 5.5):
+        s.rect(mx - 2 + k, my1 - (my1 - my0) * lv, 4.5, (my1 - my0) * lv, 1,
+               fill=s.lin([(0, "#f5b13d"), (0.3, "#8ccf5a"), (1, "#4fc07a")]))
     pts = []
     n = 220
     for i in range(n + 1):
@@ -440,7 +449,7 @@ def deck_voices(s):
     cap(s, 58, 333, 20, *TURN["cond"])
     vwell(s, 58, 365, "40", "%")
     s.text(104, 318, "Worn", 14, LEGEND, SANS, 600)
-    s.text(104, 336, "seed 1", 12, DIM, SANS, 500)
+    s.text(104, 336, "Seed #1", 12, DIM, SANS, 500)
     key(s, 160, 302, 108, 24, "Re-roll all")
     key(s, 160, 334, 108, 24, "Calibrate")
     x = legend(s, 20, 412, "Voice")
@@ -463,7 +472,7 @@ def deck_filter(s):
     rocker(s, 400, 320, 172, 24, SLOPES, 3, size=11)
     s.text(486, 371, "CIRCUIT", 11.5, LABEL, SANS, 600, "middle", track=0.06)
     rocker(s, 400, 379, 172, 24, CIRCUITS, 0)
-    for cx, lab, k, val, unit in ((331, "Env amount", "env", "+2.5", "oct"), (434, "Drive", "drive", "0.0", "dB"),
+    for cx, lab, k, val, unit in ((331, "Env amount", "env", "+2.5", "oct"), (434, "Drive", "drive", "+0.0", "dB"),
                                   (537, "Bass comp", "bass", "50", "%"), (640, "Key tracking", "key", "50", "%")):
         cell(s, cx, R2, lab, 20, TURN[k][0], val, unit, TURN[k][1])
 
@@ -493,10 +502,11 @@ def deck_right(s):
     cell(s, 826, R2, "Mix", 20, TURN["mix"][0], "50", "%", TURN["mix"][1])
     x = legend(s, 874, 412, "Output")
     s.line(x + 8, 408, 1020, 408, RULE, 1)
-    rocker_col(s, 874, 424, 80, QUALITY, 1, h=21)
-    s.text(874, 507, "CPU per voice", 11, DIM, SANS, 500)
+    s.text(874, 428, "QUALITY", 11, DIM, SANS, 600, track=0.06)
+    rocker_col(s, 874, 433, 80, QUALITY, 1, h=19)
+    s.text(874, 508, "CPU per voice", 11, DIM, SANS, 500)
     s.text(874, 521, "2.21 % · 460 ns", 11, DIM, SANS, 500)
-    cell(s, 988, R2, "Gain", 20, TURN["gain"][0], "0.0", "dB", TURN["gain"][1])
+    cell(s, 988, R2, "Gain", 20, TURN["gain"][0], "+0.0", "dB", TURN["gain"][1])
 
 
 def dots(s, x, y):
@@ -676,10 +686,11 @@ def pairs():
         ("key word", LABEL, mix(KEY, "#ffffff", 0.12), "text"), ("source name", INK, key_g, "text"),
         ("macro label on band", LABEL, mix(BAND, "#ffffff", 0.05), "text"),
         ("scope words", S_INK, SCOPE_HI, "text"), ("scope axis", S_DIM, SCOPE_HI, "text"),
-        ("card number", S_DIM, "#2e241e", "text"), ("card key", S_INK, "#2e241e", "text"),
+        ("card number", S_DIM, CARD_HI, "text"), ("card key", S_INK, CARD_HI, "text"),
         ("curve on scope", CURVE, SCOPE_LO, "ui"), ("live voice ring", S_INK, SCOPE_LO, "ui"),
-        ("lit card edge", ACC, "#221a16", "ui"), ("tuning bars", ACC2, "#221a16", "ui"),
-        ("quiet bars", "#a88a3a", "#221a16", "ui"),
+        ("lit card edge", ACC, CARD_LO, "ui"), ("tuning bars", ACC2, CARD_LO, "ui"),
+        ("quiet bars", "#a88a3a", CARD_LO, "ui"),
+        ("default notch", LABEL, PANEL, "ui"), ("clip lamp", "#ff5a48", SCOPE_HI, "ui"),
         ("knob rim on panel", RIM, PANEL, "ui"), ("knob arc on panel", ACC, PANEL, "ui"),
         ("modulation ring", MOD_HUE if THEME != "paper" else mix(MOD_HUE, "#000000", 0.35), PANEL, "ui"),
         ("rocker lamp line", ACC, mix(KEY_ON, "#ffffff", 0.1), "ui"),
@@ -733,7 +744,7 @@ PASSES = [
                 "ticks of the inline knobs touched the rockers", "Spanish not drawn"]),
     dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["every knob at its real turn and default (inst/analog.rs ranges): an arc only where the value has "
-                  "left its default, as the kit; the modulation ring on the cutoff kept, in the LFOs' hue",
+                  "left its default, as the kit; the modulation ring on the cutoff kept (the Brightness macro's)",
                   "small knobs 36 → 38–40 px; the inline Mix and Gain without ticks, clear of their rockers",
                   "the bars named under their scope; the whole board drawn in Spanish (calor-A-es), nothing collides",
                   "measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs 76 heroes, the rest "
@@ -773,6 +784,18 @@ PASSES = [
                   "measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs 76 heroes, the rest "
                   "40; densest 200 × 200: 40 items at (720,358), the envelope's wells over Chorus and Output, against "
                   "a median of 16, today's controls; Spanish re-drawn, nothing collides"],
+         still=["nothing more known on the board; for the code: with SVF the Slope rockers become the morph's middle, "
+                "with Sallen-Key they go (as today); the bars come from the engine's card trims (the board's are "
+                "seeded stand-ins); new short Spanish strings (Pend., Sost., Liber., Portam., Desafin., Gan., the "
+                "quality words); «bars: …» and «the newest voice now» new in both languages; Night's bloom with the "
+                "kit's glow rings"]),
+    dict(n=8, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Accepted by the coordinator, then compared with today's 200 % shot mark by mark; brought back: the "
+                  "scope's own dark teal glass and its ticked axis (the board had browned it), the input's two "
+                  "channels and clip lamp, the default's notch on every knob, «Quality» over its rockers, «Seed #1», "
+                  "+0.0 dB as today prints",
+                  "measured again in Slate, Paper and Night: covered none; smallest text 11 px; knobs 76 heroes, the "
+                  "rest 40; densest 200 × 200: 41 items at (720,358) against a median of 16; Spanish re-drawn"],
          still=["nothing more known on the board; for the code: with SVF the Slope rockers become the morph's middle, "
                 "with Sallen-Key they go (as today); the bars come from the engine's card trims (the board's are "
                 "seeded stand-ins); new short Spanish strings (Pend., Sost., Liber., Portam., Desafin., Gan., the "

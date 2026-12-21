@@ -27,19 +27,19 @@ PICK = "A"
 W, H, HEAD, FOOT = 1040, 680, 28, 24
 
 THEMES = {
-    "slate": dict(GLOW=0, CARR=0.17, CASE="#231b17", PANEL="#43352e", PANEL_HI="#4c3d35", EDGE="#140e0b",
+    "slate": dict(GLOW=0, DIM_OFF="#c0ada1", CARR=0.17, CASE="#231b17", PANEL="#43352e", PANEL_HI="#4c3d35", EDGE="#140e0b",
                   LABEL="#f0e5de", DIM="#cbb8ad", INK="#fff6ef", WELL="#150f0c", WELL_EDGE="#000000",
                   ACC="#37d99a", ACC_D="#1f9a6b", AMB="#f5b13d", BODY="#2b211c", RIM="#97806f",
                   TRACK="#2a201b", KEY="#31261f", KEY_ON="#4d3d34", SHADE=0.42,
                   LCD="#a9b696", LCD_LO="#98a685", LCD_INK="#1a2412", LCD_DIM="#2c3a1f",
                   LCD_GRID="#8c9a7a", OUT_INK="#dbe5cc", KEY_W="#e6ebef", KEY_B="#1b1511", BAND="#3c2f29"),
-    "paper": dict(GLOW=0, CARR=0.2, CASE="#ded0c7", PANEL="#efe4dd", PANEL_HI="#f7efea", EDGE="#b7a194",
+    "paper": dict(GLOW=0, DIM_OFF="#77645a", CARR=0.2, CASE="#ded0c7", PANEL="#efe4dd", PANEL_HI="#f7efea", EDGE="#b7a194",
                   LABEL="#2c201a", DIM="#5f4c41", INK="#1c130e", WELL="#fcf8f5", WELL_EDGE="#ad988b",
                   ACC="#0f8a5a", ACC_D="#0f8a5a", AMB="#9a6204", BODY="#e6d8cf", RIM="#8a7364",
                   TRACK="#d6c5ba", KEY="#e4d6cd", KEY_ON="#fdf9f6", SHADE=0.12,
                   LCD="#bcc7a6", LCD_LO="#adb996", LCD_INK="#1a2412", LCD_DIM="#34432a",
                   LCD_GRID="#9caa86", OUT_INK="#e6efd8", KEY_W="#f7f8fa", KEY_B="#2a201a", BAND="#e6d9d0"),
-    "night": dict(GLOW=1, CARR=0.10, CASE="#120c0a", PANEL="#261d19", PANEL_HI="#2e2420", EDGE="#060403",
+    "night": dict(GLOW=1, DIM_OFF="#a5938a", CARR=0.10, CASE="#120c0a", PANEL="#261d19", PANEL_HI="#2e2420", EDGE="#060403",
                   LABEL="#e9dcd4", DIM="#bfaa9f", INK="#fff2ea", WELL="#0a0706", WELL_EDGE="#000000",
                   ACC="#37d99a", ACC_D="#1f9a6b", AMB="#f5b13d", BODY="#1d1512", RIM="#7f6b5d",
                   TRACK="#1c1512", KEY="#211813", KEY_ON="#3a2d26", SHADE=0.6,
@@ -64,6 +64,12 @@ use("slate")
 F0 = 261.63
 STACKS = [("A", 1.0, 0.0, "B", 14.0, 1.40), ("C", 1.0, -4.0, "D", 1.0, 2.20)]  # carrier, ratio, dB, mod, ratio, index
 CARSON, NYQ = 9400.0, 24000.0
+# Two live marks of today's graph (views/inst/fm_graph.rs): each operator's loudness in the newest
+# voice (tel::AMP, an arc clockwise from the top) and the source that modulates a number (its frame
+# in the source's hue): the preset's macros, Tine on B into A and Bark on D into C.
+AMP = {"A": 0.82, "B": 0.35, "C": 0.74, "D": 0.50}
+ROUTED = {"B": "Tine", "D": "Bark"}
+LCD_BLUE, LCD_VIOLET, LCD_VIOLET_W = "#203f98", "#5a2396", "#3c0d70"  # the kit's highlight and modulation hues as LCD inks
 EASY = [("Brightness", "0"), ("Harmonic", "0"), ("Detune", "0"), ("Attack", "0"), ("Decay", "0"),
         ("Sustain", "0"), ("Release", "0")]
 SOURCES = [("ENV1", "#f5b13d"), ("LFO1", "#b48cf0"), ("LFO2", "#b48cf0"), ("VEL", "#6aa6f0"),
@@ -117,7 +123,9 @@ ES = {"Algorithm": "Algoritmo", "Free": "Libre", "Graph": "Grafo", "Grid": "Matr
       "Voice": "Voz", "Poly": "Poli", "Glide": "Port.", "Transpose": "Transp.", "Tune": "Afin.", "Gain": "Gan.",
       "index": "índice", "selected": "elegido", "Morph X": "Transf. X", "Morph Y": "Transf. Y", "spare": "libres", "OUT": "SALIDA", "C4 at the strike": "C4 al ataque", "A from B": "A de B",
       "C from D": "C de D", "Carson 9.40 kHz": "Carson 9,40 kHz", "MODULATION": "MODULACIÓN",
-      "Voice rate ×2 · guard: show · nothing folds back": "Voz ×2 · guarda: mostrar · nada se repliega"}
+      "Voice rate ×2 · Auto · Show · nothing folds back":
+      "Frecuencia de la voz ×2 · Automática · Mostrar · nada se repliega",
+      "loudness now": "volumen ahora", "B to A by Tine, D to C by Bark": "B a A por Tine, D a C por Bark", "by Tine": "por Tine", "by Bark": "por Bark"}
 
 
 def T(w):
@@ -170,6 +178,7 @@ def soft(s, cx, cy, r, v, default=0.5, ticks=0):
     s.circle(cx, cy, r - 0.8, fill="none", stroke=RIM, sw=1.6)
     s.circle(cx, cy, r * 0.7, fill=s.rad([(0, mix(BODY, "#ffffff", 0.10)), (1, mix(BODY, "#000000", 0.1))],
                                          cx=0.4, cy=0.3, r=0.8))
+    s.line(*pt(cx, cy, r + 6.5, ang(default)), *pt(cx, cy, r + 9.5, ang(default)), LABEL, 2, cap="butt")
     px, py = pt(cx, cy, r * 0.52, ang(v))
     s.circle(px, py, max(2.4, r * 0.09), fill=ACC)
 
@@ -195,6 +204,17 @@ def cell(s, cx, top, label, r, v, value, unit, default=0.5, size=11.5):
     soft(s, cx, cy, r, v, default)
     vtext(s, cx, cy + r + 19, value, unit)
     return cy
+
+
+def dead_ink():
+    """A disabled key's word: receded from the live ones, still 4.5:1 on its flat ground."""
+    return DIM_OFF
+
+
+def membrane_off(s, x, y, w, h, word, size=11.5):
+    """A membrane key with nothing to do: flat on the panel, a faint edge, no bar, its word dim."""
+    s.rect(x + 0.5, y + 0.5, w - 1, h - 1, 3, fill="none", stroke=mix(PANEL, LABEL, 0.22), sw=1)
+    s.text(x + w / 2, y + h / 2 + size * 0.36, T(word), size, dead_ink(), COND, 500, "middle", track=0.04)
 
 
 def membrane(s, x, y, w, h, word, on, size=11.5):
@@ -233,7 +253,10 @@ def ring(s, cx, cy, r, letter, ratio, carrier=False, selected=False, spare=False
     selected ringed twice; a spare one small and dim, its letter only."""
     ink = LCD_DIM if spare else LCD_INK
     if selected:
-        s.circle(cx, cy, r + 5, fill="none", stroke=LCD_INK, sw=1.4)
+        s.circle(cx, cy, r + 9.5, fill="none", stroke=LCD_INK, sw=1.4)
+    if letter in AMP:
+        a0 = -math.pi / 2
+        s.path(arc(cx, cy, r + 4.6, a0, a0 + 2 * math.pi * AMP[letter]), stroke=LCD_BLUE, sw=4)
     s.circle(cx, cy, r, fill=mix(LCD_LO, LCD_INK, CARR) if carrier else mix(LCD, "#ffffff", 0.18),
              stroke=ink, sw=2.6 if not spare else 1.4)
     if spare:
@@ -251,29 +274,41 @@ def wire(s, x, y0, y1, arrow=True):
     data_close(s)
 
 
+def pill(s, cx, cy, text, w=50, source=None):
+    """A number to drag, on its wire; framed in the hue of the source that modulates it."""
+    s.rect(cx - w / 2, cy - 10, w, 20, 3, fill=mix(LCD, "#ffffff", 0.35), stroke=LCD_VIOLET if source else LCD_INK,
+           sw=2.2 if source else 1.2)
+    s.text(cx, cy + 4.6, text, 13, LCD_INK, MONO, 600, "middle")
+
+
 def graph(s):
     x, y = LX, LY
-    R = 36
-    y_mod, y_car, y_out = y + 58, y + 176, y + 236
+    R = 32
+    y_mod, y_car, y_out = y + 50, y + 170, y + 244
     s.rect(x + 16, y_out, 420, 14, 2, fill=mix(LCD_LO, LCD_INK, 0.78))
     s.text(x + 24, y_out + 11, "OUT", 11, OUT_INK, COND, 600, track=0.1)
     for k, (c, rc, db, m, rm, idx) in enumerate(STACKS):
         cx = x + 128 + k * 196
-        # the wire from the modulator to the carrier, parted round its index
-        wire(s, cx, y_mod + R + (5 if m == "B" else 0), y_mod + 50, arrow=False)
-        wire(s, cx, y_mod + 71, y_car - R - 1)
-        s.rect(cx - 25, y_mod + 50, 50, 21, 3, fill=mix(LCD, "#ffffff", 0.35), stroke=LCD_INK, sw=1.2)
-        s.text(cx, y_mod + 65, f"{idx:.2f}", 13, LCD_INK, MONO, 600, "middle")
-        s.text(cx + 34, y_mod + 65, "index", 11.5, LCD_DIM, SANS, 500)
-        wire(s, cx, y_car + R + 1, y_out)
-        s.text(cx + 12, y_out - 5, f"{db:+.1f} dB".replace("-", "−"), 11.5, LCD_INK, MONO, 500)
+        y0, yp = y_mod + R + (11 if m == "B" else 7), y_mod + 57
+        wire(s, cx, y0, yp - 11, arrow=False)
+        wire(s, cx, yp + 11, y_car - R - 7)
+        pill(s, cx, yp, f"{idx:.2f}", source=ROUTED[m])
+        s.text(cx + 35, yp - 3, "index", 11.5, LCD_DIM, SANS, 500)
+        s.text(cx + 35, yp + 11, f"by {ROUTED[m]}", 11.5, LCD_VIOLET_W, SANS, 600)
+        wire(s, cx, y_car + R + 7, y_car + R + 11, arrow=False)
+        wire(s, cx, y_car + R + 32, y_out)
+        pill(s, cx, y_car + R + 21.5, f"{db:+.1f} dB".replace("-", "−"), w=72)
         ring(s, cx, y_mod, R, m, f"×{rm:.2f}", selected=(m == "B"))
         ring(s, cx, y_car, R, c, f"×{rc:.2f}", carrier=True)
         if m == "B":
-            s.text(cx - R - 14, y_mod + 4, "selected", 11.5, LCD_INK, SANS, 500, "end")
+            s.text(cx - R - 18, y_mod + 4, "selected", 11.5, LCD_INK, SANS, 500, "end")
     s.text(x + 498, y + 22, "spare", 11.5, LCD_DIM, SANS, 500, "middle")
     for i, op in enumerate("EFGH"):
-        ring(s, x + 498, y + 46 + i * 40, 14, op, "", spare=True)
+        ring(s, x + 498, y + 44 + i * 37, 14, op, "", spare=True)
+    # the blue arcs' key
+    kx = x + 526 - tw(T("loudness now"), 11.5, SANS, 500)
+    s.path(arc(kx - 13, y + 199, 6, -math.pi / 2, math.pi * 0.7), stroke=LCD_BLUE, sw=3.4)
+    s.text(kx, y + 203, "loudness now", 11.5, LCD_INK, SANS, 500)
 
 
 FMIN = 60.0
@@ -284,14 +319,14 @@ def sx(f):
 
 
 def sy(db):
-    y0, y1 = LY + 288, LY + 402
+    y0, y1 = LY + 293, LY + 404
     return y0 + (y1 - y0) * (0.0 - max(-72.0, min(0.0, db))) / 72.0
 
 
 def spectrum(s):
     x, y = LX, LY
-    s.line(x + 14, y + 258, x + LW - 14, y + 258, LCD_DIM, 1, op=0.55, dash="2 4")
-    ty = y + 276
+    s.line(x + 14, y + 266, x + LW - 14, y + 266, LCD_DIM, 1, op=0.55, dash="2 4")
+    ty = y + 282
     s.text(x + 16, ty, "C4 at the strike", 12, LCD_INK, SANS, 600)
     kx = x + 134
     s.rect(kx, ty - 9, 5, 10, 0.5, fill=LCD_INK)
@@ -299,7 +334,7 @@ def spectrum(s):
     kx += 78
     s.rect(kx, ty - 9, 5, 10, 0.5, fill=mix(LCD, "#ffffff", 0.35), stroke=LCD_INK, sw=1.3)
     s.text(kx + 12, ty, "C from D", 11.5, LCD_INK, SANS, 500)
-    y0, y1 = LY + 288, LY + 402
+    y0, y1 = LY + 293, LY + 404
     for db in (0, -24, -48, -72):
         s.line(sx(FMIN), sy(db), sx(NYQ), sy(db), LCD_GRID, 0.9)
         s.text(sx(FMIN) - 6, sy(db) + 4, str(db).replace("-", "−"), 11, LCD_DIM, MONO, 500, "end")
@@ -311,7 +346,10 @@ def spectrum(s):
     # Carson's edge: the highest band the voice makes
     cxx = sx(CARSON)
     s.line(cxx, y0, cxx, y1, LCD_INK, 1.4, dash="4 3")
-    s.text(cxx - 6, ty, "Carson 9.40 kHz", 11.5, LCD_INK, SANS, 500, "end")
+    s.text(cxx + 4, ty, "Carson 9.40 kHz", 11.5, LCD_INK, SANS, 500, "end")
+    # the host's Nyquist: the plot's right edge
+    s.line(sx(NYQ), y0, sx(NYQ), y1, LCD_DIM, 1.4)
+    s.text(sx(NYQ) + 2, ty, "Nyquist", 11.5, LCD_DIM, SANS, 500, "end")
     data_open(s)
     for k, f, db in sorted(partials()):
         xx, yy = sx(f) + (-3.4 if k == 0 else 3.4), sy(db)
@@ -323,7 +361,7 @@ def spectrum(s):
         else:
             s.rect(xx - 2.6, yy, 5.2, hh, 0.6, fill=mix(LCD, "#ffffff", 0.35), stroke=LCD_INK, sw=1.3)
     data_close(s)
-    s.text(x + 16, y + LH - 9, "Voice rate ×2 · guard: show · nothing folds back", 11.5, LCD_DIM, SANS, 500)
+    s.text(x + 16, y + LH - 9, "Voice rate ×2 · Auto · Show · nothing folds back", 11.5, LCD_DIM, SANS, 500)
 
 
 # ------------------------------------------------------------------ the right side
@@ -331,7 +369,7 @@ def easy(s):
     """The seven Easy macros first and widest: Brightness and Harmonic the heroes, Detune beside them,
     the envelope's four under them."""
     stripe(s, 588, 58, "Easy", 340)
-    membrane(s, 944, 42, 76, 24, "Bake", False)
+    membrane_off(s, 944, 42, 76, 24, "Bake")
     for cx, r, (lab, v) in ((660, 35, EASY[0]), (816, 35, EASY[1]), (972, 20, EASY[2])):
         s.text(cx, 84 if r > 30 else 100, T(lab), 12.5 if r > 30 else 11.5, LABEL, COND, 600, "middle", track=0.05, upper=True)
         soft(s, cx, 131 if r > 30 else 136, r, 0.5, 0.5)
@@ -373,8 +411,8 @@ def voice(s):
     stripe(s, 886, 305, "Voice", 134)
     for i, wd in enumerate(("Poly", "Mono", "Legato")):
         membrane(s, 886 + i * 46, 312, 43, 22, wd, i == 0, size=11)
-    for i, (lab, v, val, unit, dflt) in enumerate((("Glide", 0.0, "0", "ms", 0.0), ("Transpose", 0.5, "0", "st", 0.5),
-                                                   ("Tune", 0.5, "0", "ct", 0.5), ("Gain", 0.875, "+4.5", "dB", 0.8))):
+    for i, (lab, v, val, unit, dflt) in enumerate((("Glide", 0.0, "0.0", "ms", 0.0), ("Transpose", 0.5, "+0", "st", 0.5),
+                                                   ("Tune", 0.5, "+0", "ct", 0.5), ("Gain", 0.875, "+4.5", "dB", 0.8))):
         cell(s, VX[i % 2], ROWS[i // 2], lab, 20, v, val, unit, dflt)
 
 
@@ -385,8 +423,8 @@ def dots(s, x, y):
 
 
 def bottom(s):
-    """The instrument's own band: the two macros and the fifteen Modulation sources, the section's
-    menu the sixteenth place, so its two rows close."""
+    """The instrument's own band: the two macros and the fifteen Modulation sources, each
+    section's menu under its name."""
     for x0, x1 in ((8, 300), (306, 1032)):
         s.rect(x0, 535.5, x1 - x0, 56, 5, fill="#000", op=SHADE)
         s.rect(x0, 534, x1 - x0, 56, 5, fill=s.lin([(0, mix(BAND, "#ffffff", 0.05)), (1, BAND)]), stroke=EDGE, sw=0.8)
@@ -397,14 +435,12 @@ def bottom(s):
         soft(s, cx, 562, 20, 0.0, 0.0)
         s.text(cx + 28, 558, lab, 11.5, LABEL, COND, 600, track=0.05, upper=True)
         s.text(cx + 28, 574, "0 %", 12, INK, MONO, 500)
-    stripe(s, 316, 566, "Modulation", size=11.5)
+    stripe(s, 316, 556, "Modulation", size=11.5)
+    dots(s, 317, 573)
     x0, cw = 414, (1028 - 414) / 8
-    for i, (name, hue) in enumerate(SOURCES + [("", "")]):  # the sixteenth place is the section's menu
+    for i, (name, hue) in enumerate(SOURCES):
         cx, cy = x0 + (i % 8) * cw, 540 + (i // 8) * 25
         s.rect(cx, cy, cw - 6, 21, 3, fill=mix(KEY, "#ffffff", 0.05), stroke=EDGE, sw=0.8)
-        if not name:
-            dots(s, cx + (cw - 6) / 2 - 8, cy + 10.5)
-            continue
         s.rect(cx + 4, cy + 4, 2.6, 13, 1, fill=hue if THEME != "paper" else mix(hue, "#000000", 0.4))
         s.text(cx + 12, cy + 15, name, 11.5, INK, COND, 600, track=0.02)
 
@@ -449,9 +485,12 @@ def grid(s):
             v = vals.get((r, c))
             cx, cy = x0 + j * cw + 5, y0 + i * ch
             s.rect(cx, cy, cw - 4, ch - 4, 2, fill=mix(LCD, "#ffffff", 0.35) if v else mix(LCD_LO, LCD_INK, 0.06),
-                   stroke=LCD_INK if v else LCD_GRID, sw=1.3 if v else 0.8)
+                   stroke=LCD_VIOLET if c != "OUT" and v else LCD_INK if v else LCD_GRID, sw=2.2 if c != "OUT" and v else 1.3 if v else 0.8)
             if v:
                 s.text(cx + (cw - 4) / 2, cy + 15, v, 12.5, LCD_INK, MONO, 600, "middle")
+    ky = y0 + 8 * ch + 14  # who moves the framed numbers
+    s.rect(x0 + 5, ky - 10, 18, 12, 2, fill=mix(LCD, "#ffffff", 0.35), stroke=LCD_VIOLET, sw=2.2)
+    s.text(x0 + 30, ky, "B to A by Tine, D to C by Bark", 11.5, LCD_VIOLET_W, SANS, 600)
 
 
 def option_a(theme="slate", view="graph"):
@@ -521,7 +560,7 @@ def option_b():
     spectrum(s)
     LX, LY, LW, LH = keep
     stripe(s, 762, 58, "Easy", 180)
-    membrane(s, 944, 42, 76, 22, "Bake", False)
+    membrane_off(s, 944, 42, 76, 22, "Bake")
     for i, (lab, v) in enumerate(EASY):
         cell(s, 794 + (i % 3) * 92, 82 + (i // 3) * 92, lab, 20, 0.5, v, "%")
     stripe(s, 762, 382, "Morph", 180)
@@ -552,6 +591,9 @@ def pairs():
         ("knob rim on panel", RIM, PANEL, "ui"), ("dot on knob", ACC, BODY, "ui"),
         ("arc on panel", ACC, PANEL, "ui"), ("membrane bar on", ACC, mix(KEY_ON, "#ffffff", 0.05), "ui"),
         ("stripe on panel", ACC, PANEL, "ui"),
+        ("loudness arc, dark end", LCD_BLUE, LCD_LO, "ui"), ("modulated frame, dark end", LCD_VIOLET, LCD_LO, "ui"),
+        ("source word", LCD_VIOLET_W, LCD_LO, "text"), ("disabled key's word", DIM_OFF, p_hi, "text"),
+        ("default notch", LABEL, PANEL, "ui"),
         ("LCD grid", LCD_GRID, LCD, "decor"), ("membrane bar off", mix(KEY, LABEL, 0.30), key_g, "decor"),
         ("lit key label", "#0d2017", mix(ACC, "#ffffff", 0.1), "text"),
         ("white key label", "#5a4a40", mix(KEY_W, "#000000", 0.05), "text"),
@@ -647,6 +689,29 @@ PASSES = [
                 "today's analysis of the sounding patch can feed them, told apart by carrier only while the stacks "
                 "share no modulator; the Nyquist line is the plot's right edge (today prints its word); «C4 at the "
                 "strike», «A from B», «index», «selected» and «spare» are new strings"]),
+    dict(n=8, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21), mark by mark against today's 200 % shot — pass 7's 10 "
+                  "withdrawn: no loudness arc on the operators, no frame on the two indices, Bake drawn live with "
+                  "nothing to bake, «Auto» lost from the line under the spectrum, Modulation's menu posing as a "
+                  "sixteenth source"],
+         still=["bring back every live mark of today's face"]),
+    dict(n=9, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Each operator's blue arc, as fm_graph.rs draws it: how loud it is in the newest voice, clockwise "
+                  "from the top (A 82, B 35, C 74, D 50 %), keyed «loudness now»",
+                  "the two indices framed in the modulation's violet, as today where a source reaches a number, and "
+                  "the source named beside it (by Tine, by Bark: the preset's macros); Grid the same, its sources named under it",
+                  "Bake disabled while the seven are at 0: flat, no bar, its word dim at 4.5:1; the line reads «Voice "
+                  "rate ×2 · Auto · Show · nothing folds back»; Modulation's menu under its heading, the sources 8 + "
+                  "7, the real count",
+                  "found besides: the carriers' levels are numbers to drag, so they are boxes on their wires again; "
+                  "Nyquist's word and line; the default's notch on every knob; +0 st, +0 ct, 0.0 ms as today prints",
+                  "measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs 70 heroes, the rest "
+                  "40; densest 200 × 200: 35 items at (800,378) against a median of 12; blue and violet marks over "
+                  "3:1 and their words over 4.5:1 on the LCD's dark end; Grid and Spanish re-drawn, nothing collides"],
+         still=["nothing more known on the board; for the code: the bars are drawn at the strike (full indices) — "
+                "today's analysis of the sounding patch can feed them, told apart by carrier only while the stacks "
+                "share no modulator; the default's notch and the loudness arc are the kit's and the graph's own; new "
+                "strings: «C4 at the strike», «A from B», «index», «by …», «selected», «spare», «loudness now»"]),
 ]
 EXTRA = [("modulus-A-grid.png", "A con la vista Matriz"), ("modulus-A-es.png", "A en español (Slate)")]
 
