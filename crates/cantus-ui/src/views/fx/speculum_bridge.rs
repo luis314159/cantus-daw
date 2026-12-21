@@ -478,9 +478,12 @@ fn views(
     let gap = 10.0;
     let pw = (972.0 - gap * 5.0) / 6.0;
     let name = frame::tr("fx.speculum.view");
+    let bx = |i: usize| (14.0 + i as f32 * (pw + gap), 46.0, pw, 25.0);
+    // Every key's state first, then the six painted in one brush (one mesh, not six).
+    let mut sts = [State::default(); 6];
     for (i, key) in VIEW_KEYS.into_iter().enumerate() {
-        let bx = (14.0 + i as f32 * (pw + gap), 46.0, pw, 25.0);
-        let r = m.r(bx.0, bx.1, bx.2, bx.3);
+        let (x, y, w, h) = bx(i);
+        let r = m.r(x, y, w, h);
         hits.views[i] = r;
         let on = i == which;
         let resp = ui.interact(r, ui.id().with(("speculum-view", i)), Sense::click());
@@ -488,10 +491,7 @@ fn views(
         resp.widget_info(|| {
             egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, word)
         });
-        let st = State::of(&resp, false).lit(on);
-        with_brush(ui.painter(), |b| {
-            push(b, s, m, p, bx, st, Src::Key(key), 11.5);
-        });
+        sts[i] = State::of(&resp, false).lit(on);
         let learnt = controls::stepped_offer(ui, s, host, "view", name, &resp);
         if resp.clicked() && !on && !learnt {
             host.set("view", i as f32, None);
@@ -505,6 +505,11 @@ fn views(
             );
         }
     }
+    with_brush(ui.painter(), |b| {
+        for (i, key) in VIEW_KEYS.into_iter().enumerate() {
+            push(b, s, m, p, bx(i), sts[i], Src::Key(key), 11.5);
+        }
+    });
 }
 
 /// A row of segments for the stepped parameter `key` at `(x, y, w, h)` (board), as the
@@ -533,6 +538,30 @@ fn segs(
     let cw = w / n as f32;
     let dim = !ui.is_enabled();
     let fade = if dim { 0.45 } else { 1.0 };
+    let name = host
+        .spec()
+        .param(key)
+        .map_or("", |q| frame::tr(q.label_key));
+    // Every segment's state first, then the row painted in one brush.
+    let mut sts = [State::default(); 8];
+    let n = n.min(sts.len());
+    for i in 0..n {
+        let r = m.r(x + i as f32 * cw, y, cw, h);
+        out[i] = r;
+        let on = chosen == Some(i);
+        let resp = ui.interact(r, ui.id().with(("speculum-seg", key, i)), Sense::click());
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name)
+        });
+        sts[i] = State::of(&resp, on);
+        let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
+        if resp.clicked() && !on && !learnt {
+            host.set(key, values[i], None);
+        }
+        if resp.hovered() {
+            hint::set_text(ui.ctx(), name, frame::tr(tip), Caps::NONE);
+        }
+    }
     with_brush(ui.painter(), |b| {
         let all = m.r(x, y, w, h);
         b.rrect(
@@ -553,22 +582,9 @@ fn segs(
                 with_alpha(p.sep, if p.light { 0.35 } else { 0.08 }),
             );
         }
-    });
-    let name = host
-        .spec()
-        .param(key)
-        .map_or("", |q| frame::tr(q.label_key));
-    for i in 0..n {
-        let sx = x + i as f32 * cw;
-        let r = m.r(sx, y, cw, h);
-        out[i] = r;
-        let on = chosen == Some(i);
-        let resp = ui.interact(r, ui.id().with(("speculum-seg", key, i)), Sense::click());
-        resp.widget_info(|| {
-            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name)
-        });
-        let st = State::of(&resp, on);
-        with_brush(ui.painter(), |b| {
+        for (i, st) in sts.iter().enumerate().take(n) {
+            let sx = x + i as f32 * cw;
+            let on = chosen == Some(i);
             let inner = m.r(sx + 2.0, y + 2.0, cw - 4.0, h - 4.0);
             if on {
                 let (top, foot) = lit(p);
@@ -595,17 +611,10 @@ fn segs(
                 words[i],
             );
             if st.focused {
-                crate::kit::focus_ring(b, r, 3.0 * k, s);
+                crate::kit::focus_ring(b, out[i], 3.0 * k, s);
             }
-        });
-        let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
-        if resp.clicked() && !on && !learnt {
-            host.set(key, values[i], None);
         }
-        if resp.hovered() {
-            hint::set_text(ui.ctx(), name, frame::tr(tip), Caps::NONE);
-        }
-    }
+    });
 }
 
 /// Peak hold as the skin's pill switch: a lit slot with its dot, its word beside.

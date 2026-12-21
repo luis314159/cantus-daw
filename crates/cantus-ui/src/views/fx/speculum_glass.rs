@@ -626,19 +626,15 @@ pub fn bridge(
     } else {
         p.ldim
     };
-    // The board sets the hero number at weight 500; the units' plain mono is the regular
-    // cut, so it is struck twice 0.8 point apart (one word to the display checker).
-    for dx in [0.0, 0.8] {
-        mono(40.0, big).put(
-            b,
-            s,
-            m,
-            (730.0 + dx, 172.0),
-            124.0,
-            Align2::LEFT_CENTER,
-            Src::Str(buf),
-        );
-    }
+    mono(40.0, big).put(
+        b,
+        s,
+        m,
+        (730.0, 172.0),
+        124.0,
+        Align2::LEFT_CENTER,
+        Src::Str(buf),
+    );
     caps(13.0, p.ldim, Weight::SemiBold, 0.06).put(
         b,
         s,

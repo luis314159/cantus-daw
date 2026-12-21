@@ -45,6 +45,12 @@ fn every_tone_unit_paints_its_second_voice() {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     skin::set_override(None);
     skin::set_enabled(true);
+    // Speculum's second voice is its Classic face's (round 51's meter bridge paints its own
+    // palette, ADR 0190): this thread's Speculum wears Classic.
+    cantus_ui::views::fx::unit_view::set_view(
+        "speculum",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut missing = Vec::new();
     for (theme_name, theme) in [
         ("slate", cantus_ui::theme::slate()),
