@@ -278,9 +278,10 @@ impl Voice {
         self.anchor = (s.dynamic.round() as usize).min(4);
         self.tilt_anchor = data::TILT[self.anchor];
         self.tilt_now = tilt;
-        if !self.conv.at_rest() {
-            self.conv.reset();
-        }
+        // back to the stream's start every note: a convolver at rest keeps its block grid's
+        // phase, and a note on a voice whose last one was tongued shut fell on other blocks
+        // and rounded differently from a new unit's (round 8). `reset` clears nothing at rest.
+        self.conv.reset();
         let _ = self.conv.supply(note.kernels[self.anchor].clone(), None);
         self.ladder
             .load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);

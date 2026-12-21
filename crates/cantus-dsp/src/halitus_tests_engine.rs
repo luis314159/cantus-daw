@@ -230,6 +230,52 @@ fn an_unmapped_key_plays_nothing_and_a_released_note_comes_to_rest() {
     assert!(x[3 * 48_000..].iter().all(|v| *v == 0.0));
 }
 
+/// Round 8: a note on a unit that has played and come to rest is the same note, to the bit,
+/// as on a new unit. A note tongued shut by the next ends when its reed and its radiation's
+/// convolver are quiet; the convolver keeps its block grid's phase while it rests, and the
+/// voice's next note did not take it back to the stream's start, so its FFT blocks fell
+/// elsewhere and rounded differently (`inst_contract`'s at-rest twin caught it on a random
+/// instrument).
+#[test]
+fn a_note_after_rest_is_a_new_units_note_to_the_bit() {
+    for (k1, k2, vel, cut) in [
+        (61u8, 66u8, 0.6f32, 14_411),
+        (46, 50, 0.4, 9_001),
+        (73, 68, 0.9, 20_003),
+    ] {
+        let mut a = Halitus::new(48_000.0);
+        let mut l = vec![0.0f32; cut];
+        let mut r = l.clone();
+        a.note_on(k1, vel, 1);
+        a.process(&mut l, &mut r);
+        // the next note tongues the first shut, and is released
+        a.note_on(k2, vel, 2);
+        let mut l = vec![0.0f32; 12_007];
+        let mut r = l.clone();
+        a.process(&mut l, &mut r);
+        a.note_off(k2, 2);
+        for _ in 0..8 {
+            let mut l = vec![0.0f32; 48_000];
+            let mut r = l.clone();
+            a.process(&mut l, &mut r);
+        }
+        assert!(a.at_rest());
+        let mut b = Halitus::new(48_000.0);
+        let note = |u: &mut Halitus| {
+            let (mut l, mut r) = (vec![0.0f32; 48_000], vec![0.0f32; 48_000]);
+            u.note_on(k1, vel, 9);
+            u.process(&mut l, &mut r);
+            l
+        };
+        let (x, y) = (note(&mut a), note(&mut b));
+        let first = x
+            .iter()
+            .zip(&y)
+            .position(|(p, q)| p.to_bits() != q.to_bits());
+        assert_eq!(first, None, "{k1} after {k2}: differs from frame {first:?}");
+    }
+}
+
 #[test]
 fn a_new_note_tongues_the_last_one_shut() {
     let mut c = Halitus::new(48_000.0);
