@@ -1,0 +1,271 @@
+<!doctype html><html lang=es><meta charset=utf-8><title>Ronda 51 — caras, tercer lote</title>
+<style>
+body{font:15px/1.5 'IBM Plex Sans',Segoe UI,sans-serif;margin:0;background:#eef0f3;color:#1d2229}
+main{max-width:1500px;margin:0 auto;padding:24px 32px 80px}
+h1{font-size:28px;margin:0 0 6px} h2{font-size:23px;margin:44px 0 8px;border-top:2px solid #c9ced6;padding-top:20px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{color:#465061;max-width:1050px}
+.nota{background:#e3f3ea;border:1px solid #2f9a5c;border-radius:6px;padding:10px 14px;max-width:1050px}
+.preg{background:#fff6dd;border:1px solid #d6a21e;border-radius:6px;padding:10px 14px;margin:8px 0}
+img{max-width:100%;border:1px solid #b9c0ca;border-radius:4px;cursor:zoom-in;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-items:start}
+figure{margin:0}figcaption{font-weight:600;margin:4px 0}
+figcaption.pick{color:#1b7a46}
+.row{display:grid;grid-template-columns:170px 1fr;gap:10px;margin:6px 0}
+.row b{color:#465061}
+.opt{background:#fff;border:1px solid #d5dae1;border-radius:6px;padding:8px 12px;margin:6px 0}
+.opt.r{border-color:#2f9a5c;box-shadow:0 0 0 2px #cfe9da}
+label{cursor:pointer}textarea{width:100%;min-height:54px;font:inherit;padding:6px;border-radius:4px;border:1px solid #b9c0ca}
+table{border-collapse:collapse;background:#fff;font-size:13.5px;margin:6px 0}td,th{border:1px solid #d5dae1;padding:3px 8px;text-align:left;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.fin td{background:#e3f3ea;font-weight:600}
+ul.left{margin:4px 0 0 0;padding-left:20px}
+button{font:600 16px inherit;padding:10px 18px;border-radius:6px;border:0;background:#1b7a46;color:#fff;cursor:pointer}
+#out{width:100%;min-height:180px;margin-top:10px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;overflow:auto}
+.zoom img{max-width:none;max-height:none;cursor:zoom-out;border:0}
+.star{color:#c99400}
+</style><main>
+<h1>Ronda 51 — las caras de los plug-ins, tercer lote</h1>
+<p class=nota><b>Qué es:</b> las seis siguientes de la auditoría — Flexus, Saltus y Exemplar (5.6/10) y Porta, Tonus y Culmen (6.0). Para cada una dibujé dos direcciones nuevas (A y B), recomiendo una, y la recomendada la pulí en pasadas hasta 10, o hasta 9–9.5 solo cuando lo que queda es una decisión tuya (te la pregunto en amarillo). Tu regla del 20/12: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar». <b>Lo que no marques = sigo con la recomendada.</b></p>
+<p class=lead>Nota /10 = composición (C) + personalidad (P) + controles (K) + pantalla (D) + legibilidad (L), 1–5 cada una, suma ÷ 2.5 — la escala de la auditoría y de los dos lotes anteriores. Cada pasada se midió con la herramienta del segundo lote (<code>measure2.py</code>) en Slate Lapis, Paper y Night: <b>(1)</b> ninguna palabra, ficha o lectura tapa un dato dibujado; <b>(2)</b> cada perilla se ve de 36 px o más (el disco o anillo que de verdad destaca del panel); <b>(3)</b> ninguna letra bajo 11 px; <b>(4)</b> la zona más densa se gana su densidad. Además revisé que cada control de la cara de hoy siga en la nueva. Todas las maquetas conservan el marco real de la ventana (cabecera y pie de hoy) y solo cambian el cuerpo; todo lo dibujado lo puede pintar el kit vectorial. Cada una conserva su personalidad (piel y colores de su hoja, ADR 0074) y ninguna repite la silueta de otra (ADR 0190). La cara de hoy queda como «Clásica» en el menú ⋯. Haz clic en una imagen para verla a tamaño real.</p>
+<h2>Resumen</h2><table><tr><th>Unidad</th><th>Hoy</th><th>Recomendada</th><th>Final</th><th>C P K D L</th><th>Pasadas</th></tr>
+<tr><td>Flexus (flanger)</td><td class=n>5.6</td><td>A «Abanico»</td><td class=n><b>10.0</b></td><td>5 5 5 5 5</td><td class=n>4</td></tr>
+<tr><td>Saltus (tono)</td><td class=n>5.6</td><td>A «El salto»</td><td class=n><b>10.0</b></td><td>5 5 5 5 5</td><td class=n>6</td></tr>
+<tr><td>Exemplar (sampler)</td><td class=n>5.6</td><td>A «Estación»</td><td class=n><b>10.0</b></td><td>5 5 5 5 5</td><td class=n>6</td></tr>
+<tr><td>Porta (puerta)</td><td class=n>6.0</td><td>A «La puerta»</td><td class=n><b>10.0</b></td><td>5 5 5 5 5</td><td class=n>5</td></tr>
+<tr><td>Tonus (afinación)</td><td class=n>6.0</td><td>A «Cabina»</td><td class=n><b>10.0</b></td><td>5 5 5 5 5</td><td class=n>6</td></tr>
+<tr><td>Culmen (maximizador)</td><td class=n>6.0</td><td>A «Cumbre»</td><td class=n><b>10.0</b></td><td>5 5 5 5 5</td><td class=n>4</td></tr>
+</table>
+<h3>Calibración: caras ya aprobadas, en la misma escala</h3><table><tr><th>Cara</th><th>C P K D L</th><th>/10</th></tr>
+<tr><td>Concentus (r49)</td><td>5 4 4 5 4</td><td class=n>8.8</td></tr>
+<tr><td>Fragor (r49)</td><td>5 5 4 4 4</td><td class=n>8.8</td></tr>
+<tr><td>Tympanum (r49)</td><td>5 5 4 5 4</td><td class=n>9.2</td></tr>
+<tr><td>Tonsor A (r51)</td><td>4 5 5 5 4</td><td class=n>9.2</td></tr>
+<tr><td>Tremor A (r51)</td><td>5 5 5 4 4</td><td class=n>9.2</td></tr>
+<tr><td>Vibrans A (r51)</td><td>4 4 5 5 4</td><td class=n>8.8</td></tr>
+<tr><td>Impetus A (r51)</td><td>4 5 5 4 4</td><td class=n>8.8</td></tr>
+<tr><td>Fluctus A (r51)</td><td>4 4 4 5 4</td><td class=n>8.4</td></tr>
+<tr><td>Delay A (r51, 2.º lote)</td><td>5 5 5 5 5</td><td class=n>10.0</td></tr>
+<tr><td>Aula A (r51, 2.º lote)</td><td>5 5 5 4 5</td><td class=n>9.6</td></tr>
+<tr><td>Speculum A (r51, 2.º lote)</td><td>5 5 5 5 4</td><td class=n>9.6</td></tr>
+</table><p class=lead>Contraste medido en los tres temas para las seis: todo texto ≥ 4.5:1 y toda marca ≥ 3:1 (tabla en <a href='contrast.md'>contrast.md</a>).</p>
+<h2>1. Flexus (flanger)</h2>
+<div class=grid2>
+<figure><figcaption>Hoy (5.6/10)</figcaption><img src='hoy-flexus.png'></figure>
+<figure><figcaption class=pick><span class=star>★</span> A «Abanico» — recomendada, tras 4 pasadas (Slate Lapis)</figcaption><img src='flexus-A.png'></figure>
+</div><div class=grid>
+<figure><figcaption>A en Paper</figcaption><img src='flexus-A-paper.png'></figure>
+<figure><figcaption>A en Night</figcaption><img src='flexus-A-night.png'></figure>
+<figure><figcaption>B «Dos cintas»</figcaption><img src='flexus-B.png'></figure>
+</div>
+<p><a href='flexus-sheet.jpg'>Hoja: hoy | A | B y los tres temas</a> · <a href='flexus-200.jpg'>Detalles al 200 %</a></p>
+<div class=row><b>Hoy</b><span>La silueta de la familia de modulación: «la húmeda frente a la seca en dos ciclos» (otra vez dos ciclos de LFO), un «peine ahora» que se lee como ruido, tres tarjetas para elegir el barrido y una tarjeta Envolvente gris casi siempre; perillas pequeñas en cuatro tarjetas.</span></div>
+<div class=row><b>Su personalidad</b><span>Se conserva: pedal de los 70 en laca violeta, el peine brillando violeta en un tubo de rayos catódicos con el cruce por cero en lima, perillas con falda, palancas (bat toggles), placa de marca, tornillos, letra condensada.</span></div>
+<div class=row><b>A «Abanico»</b><span>El tubo entre dos perillas. Un solo tubo dibuja lo que es un flanger: en horizontal el retardo de la húmeda frente a la seca (por cero: −5 … +5 ms, la línea lima donde se cruzan), en vertical la frecuencia. Las muescas del peine son un abanico de curvas, f = (2k − 1)/2|τ|, que se disparan hacia arriba cuando el retardo se acerca a cero — el «avión». El alcance del barrido es una franja, «ahora» una aguja con tres fantasmas que se desvanecen detrás, y las muescas que hace ahora se encienden donde la cruza, con su separación escrita («una muesca cada 298 Hz»); entre ellas, discontinuos, los picos que hace sonar la realimentación (más brillantes cuanto más alta). Profundidad y Realimentación flanquean el tubo como protagonistas; debajo, una placa: Barrido con su palanca de tres posiciones (LFO, Envolvente, Manual) y solo los controles vivos de ese modo, el Camino (por cero, invertir) y la salida.</span></div>
+<div class=row><b>B «Dos cintas»</b><span>«Dos cintas»: el origen del flanger — dos bobinas, el pulgar frenando la segunda, el hueco entre cabezales es el retardo; un peine pequeño debajo y cuatro perillas en fila.</span></div>
+<div class=row><b>Por qué A</b><span>A explica el flanger con exactitud (dónde caen las muescas, por qué suena a avión al pasar por cero) y quita la tarjeta gris: solo se ve lo que el modo usa. B tiene encanto pero sus bobinas son decoración y su peine dice poco.</span></div>
+<div class=row><b>Pasadas</b><div><table><tr><th>#</th><th>C P K D L</th><th>/10</th><th>Qué cambié (en inglés, como el registro)</th></tr>
+<tr><td>1</td><td>4 4 4 4 4</td><td class=n>8.0</td><td>First drawing: the fan on one CRT between Depth and Feedback; the deck below with the Sweep section led by its 3-way bat toggle</td></tr>
+<tr><td>2</td><td>5 4 5 4 5</td><td class=n>9.2</td><td>the direction words on a row of their own under the ms axis («← the wet ahead of the dry», «the wet behind the dry →»); «0 · dry» moved to the axis, in lime, under its line; the fan clipped at 20 kHz (no tips past the glass) and thinned to 20 curves; lit dots only for the audible first notches; the gutter&#x27;s «…» dropped; bat words set 34 px from the nut, the chosen one lit and marked by a lamp; the badge a riveted nickel maker&#x27;s plate (FLEXUS, through-zero flanger), nothing to press; an off knob keeps its lit rim (its colour dimmed, not its opacity): Delay 48 px visible; measure2 in Slate, Paper, Night: no word or box over data; knobs 88/88 heroes, 64 Mix, 60 Rate, 48 the rest; smallest text 11 px</td></tr>
+<tr><td>3</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>the Sweep section drawn in all three positions of its bat: LFO (Rate, Clock, Shape, Stereo phase), Envelope (Attack, Release, Sensitivity — shown on the 200 % sheet), Manual (Position); the middle position seen end-on; the line under the bat is the mode&#x27;s own words (flexus.words.*); the trail a soft gradient behind the needle; the fan 14 curves, faded by order; Feedback drawn: the peaks between the notches (k/|τ|), three dashed rose curves whose brightness follows the feedback, legended «Peaks: feedback +40 %»; the reach is named under Depth («Reach ±4.0 ms round the dry») — each hero now draws on the tube; a fine silver flake in the violet lacquer (the 70s pedal&#x27;s paint), fainter on Night where it read as dust; Night&#x27;s badge a darker nickel; Delay&#x27;s word at full contrast while its knob recedes; Spanish measured: the title row is 539 of 572 px with «EL PEINE Y SU BARRIDO», «Picos: realim. +40 %» and the reading; every label fits its slot; measure2 in all three themes: covered none, smallest text 11 px, knobs 88 / 88 / 64 / 60 / 48 / 48 / 48 px visible; densest 200 × 200 = 16 items (Depth: its name, knob, scale, well and the reach line) against a median of 5.5 — earned, one hero and its scale</td></tr>
+<tr class=fin><td>4</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>the white gradient trail replaced by three ghost needles 0.28 ms apart, fading 34/20/10 % — where the needle just was, nothing that reads as glare or a selection; the loose sentence under «Sweep by» dropped in LFO and Manual (the lever says it); kept only in Envelope, where «Playing harder sweeps further» says what the lever cannot; Night its own: a deeper lacquer (#120a1a → #0a0510, plate #0f0816) and the phosphor blooming on the fan, the needle and its lit notches (SVG blur 3.2 here; the kit&#x27;s glow rings in code); measure2 and the contrast pairs re-run in Slate, Paper and Night (numbers in the report)</td></tr>
+</table>
+<b>Lo que queda (notas para el código, o nada):</b><ul class=left><li>nothing on the board I would change; for the kit: Night&#x27;s bloom drawn with the glow rings and diffed, and the Spanish title «EL PEINE Y SU BARRIDO» (the English one would not fit in Spanish)</li></ul></div></div>
+<div class=row><b>¿Cuál?</b>
+<div>
+<div class='opt r'><label><input type=radio name='flexus' value='A tal como está'> <b>A tal como está</b> (recomendada): paso al código</label></div>
+<div class='opt'><label><input type=radio name='flexus' value='A con cambios (ver nota)'> <b>A con cambios</b> — dímelos en la nota</label></div>
+<div class='opt'><label><input type=radio name='flexus' value='Mejor B'> <b>Mejor B</b></label></div>
+<div class='opt'><label><input type=radio name='flexus' value='Otra (ver nota)'> <b>Otra</b> — descríbela en la nota</label></div>
+</div>
+</div>
+<div class=row><b>Nota</b><textarea data-q='flexus' placeholder='Lo que quieras cambiar…'></textarea></div>
+<h2>2. Saltus (tono)</h2>
+<div class=grid2>
+<figure><figcaption>Hoy (5.6/10)</figcaption><img src='hoy-saltus.png'></figure>
+<figure><figcaption class=pick><span class=star>★</span> A «El salto» — recomendada, tras 6 pasadas (Slate Lapis)</figcaption><img src='saltus-A.png'></figure>
+</div><div class=grid>
+<figure><figcaption>A en Paper</figcaption><img src='saltus-A-paper.png'></figure>
+<figure><figcaption>A en Night</figcaption><img src='saltus-A-night.png'></figure>
+<figure><figcaption>B «El pedal»</figcaption><img src='saltus-B.png'></figure>
+</div>
+<div class=grid><figure><figcaption>A en modo Armonía</figcaption><img src='saltus-A-harmony.png'></figure><figure><figcaption>A en modo Octava</figcaption><img src='saltus-A-octave.png'></figure><figure><figcaption>A en modo Pedal</figcaption><img src='saltus-A-pedal.png'></figure></div>
+<p><a href='saltus-sheet.jpg'>Hoja: hoy | A | B y los tres temas</a> · <a href='saltus-200.jpg'>Detalles al 200 %</a></p>
+<div class=row><b>Hoy</b><span>Una pantalla enorme casi vacía: un pentagrama flotando arriba, los arcos muy por encima de un teclado oscuro, y abajo cuatro tarjetas con perillas pequeñas (Voz 1, Voz 2, Sonido, Mezcla). La idea del salto está, pero no manda.</span></div>
+<div class=row><b>Su personalidad</b><span>Se conserva: un armonizador de escenario de noche — aluminio anodizado grafito, la nota oída y la voz 1 en luz chartreuse sobre una pantalla fluorescente (oscura en todos los temas), la voz 2 lila, anillos de valor sin cuerpo (trazo fino), píldoras deslizantes, leyenda impresa con reglas, mayúsculas espaciadas y lecturas mono.</span></div>
+<div class=row><b>A «El salto»</b><span>El salto es la cara: un teclado grande cruza la pantalla, lo oído encendido; cada voz dibuja su salto desde cada nota oída hasta donde cae — POR ENCIMA del teclado si sube, POR DEBAJO si baja —, en su color (voz 1 chartreuse, voz 2 lila), tan grueso como suena y nombrado en la pantalla (Octava arriba · +12 st · 45 % · I 40). La altura se ajusta: el salto mayor de cada lado llena su mitad, así una tercera se lee como una octava. A la izquierda, una franja por voz en su color: el Intervalo como anillo protagonista con su escala impresa, debajo Fino, Nivel y Balance. Cada modo reorganiza la misma cara: Armonía cuenta grados (escala punteada en las teclas, regla de grados), Octava pone los tres niveles y el estilo, Pedal enseña el recorrido talón-punta bajo el teclado; la tonalidad, la escala y en qué cuenta la armonía son menús sobre el propio cristal. Los modos son píldoras de la pantalla; Sonido (Motor, Formantes, Garganta, A4 de referencia) y Mezcla, la misma fila tranquila al pie en los cuatro modos.</span></div>
+<div class=row><b>B «El pedal»</b><span>El pedal de tono como protagonista, visto de lado, meciéndose del talón a la punta sobre una escala de intervalos impresa; el teclado con su arco barrido más pequeño al lado; el resto en un panel.</span></div>
+<div class=row><b>Por qué A</b><span>A enseña lo que hace Saltus en cualquier modo (qué nota oye, adónde salta cada voz y cuánto suena) y pone cada voz junto a su dibujo; B es vistosa pero solo sirve al modo Pedal.</span></div>
+<div class=row><b>Pasadas</b><div><table><tr><th>#</th><th>C P K D L</th><th>/10</th><th>Qué cambié (en inglés, como el registro)</th></tr>
+<tr><td>1</td><td>4 4 4 5 4</td><td class=n>8.4</td><td>First board: the keyboard across the screen, voice 1 over it and voice 2 under it, a strip per voice beside its half, Sound and Mix at the foot; the board shows «Octaves both ways» (both voices sound), the header&#x27;s preset field painted to match</td></tr>
+<tr><td>2</td><td>5 4 4 5 4</td><td class=n>8.8</td><td>Foot re-balanced: Engine with each latency in its pill, Formants, Throat; Mix holds Dry and Output only; Each strip carries its voice&#x27;s colour stripe; each voice named in the glass&#x27;s corner beside its arcs; The chosen mode explained on the glass&#x27;s top row; HEARD readout; Arcs taller; Interval ring gets its printed ±24 scale</td></tr>
+<tr><td>3</td><td>5 5 5 5 4</td><td class=n>9.6</td><td>Lit keys carry their note names; C named on every octave; black keys lit by their lower edge; Faint VFD mesh and a reflection on the glass; Octave ticks on the hero ring; ±24 set outside the ends; label air (gap 30); True minus everywhere; Ring tracks lifted to 3.4–3.8:1 in the three themes</td></tr>
+<tr><td>4</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>A leap&#x27;s side follows its direction, its colour says whose; each side&#x27;s largest leap fills its half (a third reads like an octave); Harmony board: both leaps over the keys, the scale dotted on its keys, a DEGREES ruler counted from the note heard, heroes in degrees ±14, foot with Counts in / Key / Scale; Octave board: both leaps under the keys weighted by level, strips Below (One down hero, Two down) and Above (One up, Octave style); Pedal board: the leap as far as the pedal is pressed, the whole travel dashed, a heel-to-toe ruler under the keys; strips Pedal (Position hero, Heel, Toe) and Played by (choice, its line, Notes from, Glide); Footer latency follows the board&#x27;s engine (Octave 0 ms, Pedal 2.7 ms)</td></tr>
+<tr><td>5</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Re-checked at 100 % and 200 % in Slate, Paper, Night: nothing over data, no text under 11 px, every knob visible (heroes 94, small 40), densest spot (a strip&#x27;s Fine/Level/Balance row) earned</td></tr>
+<tr class=fin><td>6</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Review pass: the glass&#x27;s voice captions keep only name and interval («Octave up · +12 st»); level and balance live in the strips alone; Inventory against fx/saltus.rs, every one of its 29 parameters on a board: Reference A4 added to Sound (ring and well, 415–466 Hz); Harmony&#x27;s Counts in / Key / Scale moved onto the glass as menus so Sound and Mix are the same row in every mode (Engine now reachable in Harmony too); Harmony and Pedal footers show 2.7 ms (Mono); Measured again: all four boards × three themes, nothing over data, smallest text 11, knobs ≥ 40.4</td></tr>
+</table>
+<b>Lo que queda (notas para el código, o nada):</b><ul class=left><li>Nada que sepa cambiar.</li></ul></div></div>
+<div class=preg><b>Pregunta:</b> en Octava la mitad de arriba queda vacía cuando «Una arriba» está a 0 % (se lee «Off» en gris). Recomiendo dejarlo así — el vacío dice la verdad — en vez de dibujar un salto fantasma.</div>
+<div class=row><b>Tu decisión</b>
+<div>
+<div class='opt r'><label><input type=radio name='saltus-pregunta1' value='Como recomiendas'> <b>Como recomiendas</b></label></div>
+<div class='opt'><label><input type=radio name='saltus-pregunta1' value='Al revés (ver nota)'> <b>Al revés</b> — dímelo en la nota</label></div>
+</div>
+</div>
+<div class=row><b>¿Cuál?</b>
+<div>
+<div class='opt r'><label><input type=radio name='saltus' value='A tal como está'> <b>A tal como está</b> (recomendada): paso al código</label></div>
+<div class='opt'><label><input type=radio name='saltus' value='A con cambios (ver nota)'> <b>A con cambios</b> — dímelos en la nota</label></div>
+<div class='opt'><label><input type=radio name='saltus' value='Mejor B'> <b>Mejor B</b></label></div>
+<div class='opt'><label><input type=radio name='saltus' value='Otra (ver nota)'> <b>Otra</b> — descríbela en la nota</label></div>
+</div>
+</div>
+<div class=row><b>Nota</b><textarea data-q='saltus' placeholder='Lo que quieras cambiar…'></textarea></div>
+<h2>3. Exemplar (sampler)</h2>
+<div class=grid2>
+<figure><figcaption>Hoy (5.6/10)</figcaption><img src='hoy-exemplar.png'></figure>
+<figure><figcaption class=pick><span class=star>★</span> A «Estación» — recomendada, tras 6 pasadas (Slate Lapis)</figcaption><img src='exemplar-A.png'></figure>
+</div><div class=grid>
+<figure><figcaption>A en Paper</figcaption><img src='exemplar-A-paper.png'></figure>
+<figure><figcaption>A en Night</figcaption><img src='exemplar-A-night.png'></figure>
+<figure><figcaption>B «Rack»</figcaption><img src='exemplar-B.png'></figure>
+</div>
+<p><a href='exemplar-sheet.jpg'>Hoja: hoy | A | B y los tres temas</a> · <a href='exemplar-200.jpg'>Detalles al 200 %</a></p>
+<div class=row><b>Hoy</b><span>Edición: una rejilla de 24 perillas pequeñas iguales para la zona (raíz, teclas, velocidades, afinación, ganancia, fundidos, round robin…), un mapa tecla × velocidad apretado, la muestra y la unión del bucle estrechas, y todo en letra pequeña; nada manda.</span></div>
+<div class=row><b>Su personalidad</b><span>Se conserva: caja de aluminio anodizado gris violeta, las zonas y la onda brillando en violeta en una pantalla de fósforo (los primeros samplers, en su propio tono), los puntos del bucle en turquesa, anillos de valor, pastillas, valores en mono.</span></div>
+<div class=row><b>A «Estación»</b><span>El mapa tecla × velocidad es el protagonista, sobre un teclado de verdad: las zonas como placas violetas con su nombre, la elegida encendida con sus bordes (teclas y velocidad) como tiradores y su raíz marcada en el teclado — así rango, velocidad y raíz salen de la rejilla de perillas. Debajo, la muestra de la zona (inicio y final, el bucle turquesa y su fundido) junto a la unión ampliada con su error en dB. A la derecha, un inspector tranquilo: Afinación, Ganancia y Panorama como anillos y el resto en filas con nombre, en cinco grupos (Rango, Tiempo, Fundidos, Round robin, Disparo). Abajo, macros y fuentes de modulación por familia.</span></div>
+<div class=row><b>B «Rack»</b><span>Un sampler de rack de los 90: una LCD ancha (el mapa en píxeles, las páginas de la zona), teclas de función bajo ella, una rueda de datos y un teclado.</span></div>
+<div class=row><b>Por qué A</b><span>A pone cada número donde se ve su efecto (el rango en el mapa, el bucle en la onda) y deja el resto en filas legibles; B tiene encanto pero esconde la zona en páginas y obliga a navegar.</span></div>
+<div class=row><b>Pasadas</b><div><table><tr><th>#</th><th>C P K D L</th><th>/10</th><th>Qué cambié (en inglés, como el registro)</th></tr>
+<tr><td>1</td><td>4 4 4 4 4</td><td class=n>8.0</td><td>First board: the map the hero with handles, the sample and seam under it, an inspector of rings and named rows, macros and sources at the foot</td></tr>
+<tr><td>2</td><td>5 4 5 5 4</td><td class=n>9.2</td><td>S and E flags over the sample, L and R under it on the loop band: no flag on another; the axis below them; the seam&#x27;s reading one unit: JOIN … −27.5 dB; Macros: each ring (39 px visible) with its name over it and its value beside it; Sources at 11 px in two rows inside their panel, coloured by family; Grips drawn on the zone edges they move, as Delay&#x27;s and Phasis&#x27;s handles sit on their curves (measure2 had counted them as boxes over the edge)</td></tr>
+<tr><td>3</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>The phosphor windows carry faint scanlines (the workstations&#x27; CRTs) and the case a finer, visible grain: the skin reads at 100 %; The toolbar without its loose «Files» word (Import and Export say it): Spanish now ends at 1 002 px of 1 040; Each zone&#x27;s root a teal mark on its plate&#x27;s foot (the pad&#x27;s, outside its keys, on the keyboard): how far each sample is stretched, at a glance; «▲ Root» in the map&#x27;s head; The zone&#x27;s loop settings (Mode, Direction, Fade) joined the inspector; fades as in · out pairs — the columns now balance (10 rows | 11 rows); Spanish rows measured: with the locale&#x27;s short forms (Seguim., Ent. vel.) every row fits its 171-px column</td></tr>
+<tr><td>4</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Measured (measure2) in Slate, Paper and Night: no word or box over data (12 837 data points; the grips sit on the edges they move); smallest text 11 px; every ring&#x27;s disc 39 px visible (Tune, Gain, Pan, both macros; the value ring round it 50 px); densest 200 × 200: the tool counts the keyboard&#x27;s 99 keys as boxes (46 items); without them 26 items in the inspector&#x27;s rows against a median of 12 — the zone&#x27;s exact numbers, the table the map&#x27;s shapes pair with (TX16Wx&#x27;s way, today&#x27;s behaviour), earned; Judged at 100 % and 200 % in the three themes beside Delay and Translatio: nothing touches, the map leads, the sample and its seam read as one instrument</td></tr>
+<tr><td>5</td><td>5 5 4 5 4</td><td class=n>9.2</td><td>Review (the coordinator, 2026-12-20) — row 4&#x27;s 10 withdrawn: against today&#x27;s Edit view, SOFT (silence softly) and FIT were missing; Follow was a printed Off; ranges (keys, velocity, random, round robin) read as one printed span, not their two controls; the inspector read a little like a form</td></tr>
+<tr class=fin><td>6</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Inventory checked against today&#x27;s Edit view, all on A: Root, Low/High key, Low/High velocity, Key track, Group, Delay, Tune, Gain, Pan; VF in/out, Key fade in/out, RT decay; Round robin and its length, Random from/to, Exclusive, Silenced by, Keyswitch, Low-pass; the trigger menu (Note on), Follow and Soft as lamp keys, Remove; Fit (new, in the map&#x27;s head), Drum rows, Export SFZ, Import, By note / In order, Draft … Best, and Play / Edit / Matrix in the shell; plus the loop&#x27;s Mode, Direction and Fade; Every range is two wells with its word between (C0 – B0, 1 – 127, 0.00 – 1.00, 1 of 1); menus carry their chevron; every value a recessed well, its unit dimmed; Group names engraved in the accent with a printed rule to the column&#x27;s end; one 26-px rhythm, 11 rows a column, 22 px between groups; Fades show a small ramp beside their in / out wells (the level across velocity, across keys; flat at 0, no fade), the way the map pairs shape and number; Spanish measured: the tightest row, Velocidad with its ramp and two wells, 168 of 171 px; Measured in Slate, Paper and Night: covered none; smallest text 11 px; every ring&#x27;s disc 39 px visible; densest 200 × 200 without the keyboard&#x27;s keys 35 items in the inspector against a median of 13 (was 26): the zone&#x27;s whole inventory, which the review asked to keep on the face — earned</td></tr>
+</table>
+<b>Lo que queda (notas para el código, o nada):</b><ul class=left><li>Nothing more known to change on the board; in code: Fit is today&#x27;s FIT, Follow and Soft today&#x27;s lamps (rt_follow, offmode), the grips the map&#x27;s drags; Spanish uses the locale&#x27;s short forms in two rows; Night&#x27;s bloom drawn with the kit&#x27;s glow rings and diffed</li></ul></div></div>
+<div class=row><b>¿Cuál?</b>
+<div>
+<div class='opt r'><label><input type=radio name='exemplar' value='A tal como está'> <b>A tal como está</b> (recomendada): paso al código</label></div>
+<div class='opt'><label><input type=radio name='exemplar' value='A con cambios (ver nota)'> <b>A con cambios</b> — dímelos en la nota</label></div>
+<div class='opt'><label><input type=radio name='exemplar' value='Mejor B'> <b>Mejor B</b></label></div>
+<div class='opt'><label><input type=radio name='exemplar' value='Otra (ver nota)'> <b>Otra</b> — descríbela en la nota</label></div>
+</div>
+</div>
+<div class=row><b>Nota</b><textarea data-q='exemplar' placeholder='Lo que quieras cambiar…'></textarea></div>
+<h2>4. Porta (puerta)</h2>
+<div class=grid2>
+<figure><figcaption>Hoy (6.0/10)</figcaption><img src='hoy-porta.png'></figure>
+<figure><figcaption class=pick><span class=star>★</span> A «La puerta» — recomendada, tras 5 pasadas (Slate Lapis)</figcaption><img src='porta-A.png'></figure>
+</div><div class=grid>
+<figure><figcaption>A en Paper</figcaption><img src='porta-A-paper.png'></figure>
+<figure><figcaption>A en Night</figcaption><img src='porta-A-night.png'></figure>
+<figure><figcaption>B «La hoja»</figcaption><img src='porta-B.png'></figure>
+</div>
+<div class=grid><figure><figcaption>A, vista Transferencia</figcaption><img src='porta-A-transfer.png'></figure><figure><figcaption>A, vista Filtro de clave</figcaption><img src='porta-A-keyfilter.png'></figure><figure><figcaption>A, abierta por notas</figcaption><img src='porta-A-notes.png'></figure></div>
+<p><a href='porta-sheet.jpg'>Hoja: hoy | A | B y los tres temas</a> · <a href='porta-200.jpg'>Detalles al 200 %</a></p>
+<div class=row><b>Hoy</b><span>Muy densa: tres pantallas LCD (nivel, filtro de clave, transferencia) compiten con la madera, doce perillas pequeñas en tres tarjetas, dos líneas de texto bajo los estilos y tres tarjetas arriba (Estilo, Se abre con, Aprender y golpes).</span></div>
+<div class=row><b>Su personalidad</b><span>Se conserva: una puerta de caoba en una caja de madera, el piloto verde de abierta y el ámbar de cerrada, un panel de cristal líquido, perillas de goma blanda, palancas (bat), nombre grabado, tornillos.</span></div>
+<div class=row><b>A «La puerta»</b><span>Un solo LCD protagonista con tres carriles sobre el mismo reloj: arriba la ganancia que deja pasar la puerta, en medio el nivel de la clave con la línea de apertura (continua) y la de cierre (discontinua) y la histéresis entre ellas, abajo la fase (abierta, retención, liberación, cerrada; color y trama). La transferencia (entrada contra salida, el lazo de histéresis con sus dos saltos y la clave de ahora como punto) y el filtro de la clave (la banda que escucha el detector sobre el espectro de la clave) son las otras dos vistas del LCD (pestañas), no dos paneles más. Si abren las Notas, el carril del medio enseña las notas y su velocidad, y el cuarterón de la clave pasa a ser el de las notas (de qué pista, Velocidad). Junto al cristal, las dos luces de la puerta —ABIERTA verde, CERRADA ámbar— sobre su medidor de ganancia. Abajo, cuarterones de caoba: Estilo (un selector por pasos y una línea que dice qué hace), la puerta (Umbral y Rango protagonistas, Histéresis, Ratio, Transición), tiempo (Ataque, Retención, Liberación, Anticipación) y la clave (de dónde viene, qué se oye, sus dos filtros y su pendiente).</span></div>
+<div class=row><b>B «La hoja»</b><span>Una puerta literal en su marco, abierta según la ganancia de ahora (cerrada = el rango); la historia en una tira debajo; las perillas en un panel a la derecha.</span></div>
+<div class=row><b>Por qué A</b><span>A deja una sola imagen que se lee de un vistazo (cuándo abre, cuánto deja, por qué cierra) y quita dos pantallas sin perder nada; B es simpática pero la puerta dice poco y la historia queda pequeña.</span></div>
+<div class=row><b>Pasadas</b><div><table><tr><th>#</th><th>C P K D L</th><th>/10</th><th>Qué cambié (en inglés, como el registro)</th></tr>
+<tr><td>1</td><td>4 5 4 4 4</td><td class=n>8.4</td><td>First board: one LCD with gain, level and phase lanes, view tabs and soft keys; the door&#x27;s lamps over a gain meter; four raised mahogany panels</td></tr>
+<tr><td>2</td><td>5 5 4 5 4</td><td class=n>9.2</td><td>Phase legend (Open, Hold hatched, Release) in the gutter beside its lane; Style&#x27;s two lines say what the step does and how it detects; Bat toggle with a hex nut and its words at its ends; The lamps over a lit ten-segment gain meter; OPENS / CLOSES / RANGE named in the right gutter, the KEY readout on the tab row</td></tr>
+<tr><td>3</td><td>5 5 5 5 4</td><td class=n>9.6</td><td>Deck re-laid for Spanish: Style 206, the door 350, Time 206 (columns 102 apart), Key 186; inline wells 70; Threshold printed −80 / 0 (Range none: its words crowded Ratio); Night dims the LCD with its own darker inks; every pair ≥ 4.5:1 text / 3:1 marks in the three themes; State machine fixed: release ramps 160 ms to the range</td></tr>
+<tr><td>4</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Transfer view: in against out, open line on the diagonal, shut line Range lower, the jump up at the open line (solid arrow) and down at the close line (dashed), the band shaded, the key now a dot; words beside it say how to read the loop; Key filter view: the band the detector hears over the key&#x27;s spectrum, HP and LP handles named, the parts it does not hear shaded; Both measured in three themes: nothing over data, smallest text 11, knobs ≥ 38 px</td></tr>
+<tr class=fin><td>5</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Review pass, inventory against fx/gate.rs (all 16 parameters on a board): Slope is a control (12 / 24 / 48 under HP and LP), no longer a readout; Opens on = Notes drawn (porta-A-notes): the middle lane shows the notes (a bar each, velocity as a stem), the Key panel becomes Notes (From track, Velocity, what a note does), no Learn / Hits / To MIDI clip keys; Range is the gain lane&#x27;s handle (a square at its foot, named like OPENS / CLOSES), not a second readout of the knob; Transfer&#x27;s gutter names the three handles (dot, ring, square) instead of repeating values; Ratio&#x27;s readout dropped; OPENS above its line, CLOSES below: the two values no longer stack; Measured: four boards × three themes, nothing over data, text ≥ 11, knobs ≥ 38</td></tr>
+</table>
+<b>Lo que queda (notas para el código, o nada):</b><ul class=left><li>Nada que sepa cambiar.</li></ul></div></div>
+<div class=row><b>¿Cuál?</b>
+<div>
+<div class='opt r'><label><input type=radio name='porta' value='A tal como está'> <b>A tal como está</b> (recomendada): paso al código</label></div>
+<div class='opt'><label><input type=radio name='porta' value='A con cambios (ver nota)'> <b>A con cambios</b> — dímelos en la nota</label></div>
+<div class='opt'><label><input type=radio name='porta' value='Mejor B'> <b>Mejor B</b></label></div>
+<div class='opt'><label><input type=radio name='porta' value='Otra (ver nota)'> <b>Otra</b> — descríbela en la nota</label></div>
+</div>
+</div>
+<div class=row><b>Nota</b><textarea data-q='porta' placeholder='Lo que quieras cambiar…'></textarea></div>
+<h2>5. Tonus (afinación)</h2>
+<div class=grid2>
+<figure><figcaption>Hoy (6.0/10)</figcaption><img src='hoy-tonus.png'></figure>
+<figure><figcaption class=pick><span class=star>★</span> A «Cabina» — recomendada, tras 6 pasadas (Slate Lapis)</figcaption><img src='tonus-A.png'></figure>
+</div><div class=grid>
+<figure><figcaption>A en Paper</figcaption><img src='tonus-A-paper.png'></figure>
+<figure><figcaption>A en Night</figcaption><img src='tonus-A-night.png'></figure>
+<figure><figcaption>B «Afinador»</figcaption><img src='tonus-B.png'></figure>
+</div>
+<p><a href='tonus-sheet.jpg'>Hoja: hoy | A | B y los tres temas</a> · <a href='tonus-200.jpg'>Detalles al 200 %</a></p>
+<div class=row><b>Hoy</b><span>La pantalla de afinación ocupa la ventana, pero el panel de la nota a su derecha flota (palabras sueltas, un medidor diminuto); abajo, un teclado de notas apretado en su tarjeta y solo dos perillas pequeñas; humanizar, tolerancia, vibrato, formantes, transposición y A4 escondidos tras «Más».</span></div>
+<div class=row><b>Su personalidad</b><span>Se conserva: el cristal de una cabina de voz — magenta tras cristal ahumado, la afinación dibujada en papel milimetrado, la voz cantada en turquesa, perillas de goma blanda, teclas con piloto, una franja.</span></div>
+<div class=row><b>A «Cabina»</b><span>El papel es la unidad: lo cantado (turquesa) y lo que sale (magenta) sobre los carriles de nota; el teclado del borde izquierdo ES el control de cada nota (un piloto por tecla: objetivo, quitada, sin corregir), así desaparece la tarjeta Notas. Encima, de dónde salen los objetivos, la tónica y la escala. A su lado la ventana de la cabina: un afinador de cristal ahumado con la nota grande, una aguja (cantada y corregida) en cents, el desplazamiento, la referencia A4 y la transposición. Abajo, una placa: Reafinación (Velocidad protagonista, de «Dura» a natural, y Cantidad), Expresión, Vibrato (el del cantante y uno creado) y Voz (formantes, garganta). Nada queda escondido.</span></div>
+<div class=row><b>B «Afinador»</b><span>Un afinador cromático como protagonista: las doce notas en círculo (la escala encendida, las quitadas tachadas), la aguja en la nota cantada; una tira de afinación pequeña y los controles en una tarjeta.</span></div>
+<div class=row><b>Por qué A</b><span>A enseña la corrección en el tiempo y deja cada nota a un clic sobre su carril; B es vistosa pero el círculo dice menos que el papel y deja fuera la mitad de los controles.</span></div>
+<div class=row><b>Pasadas</b><div><table><tr><th>#</th><th>C P K D L</th><th>/10</th><th>Qué cambié (en inglés, como el registro)</th></tr>
+<tr><td>1</td><td>4 4 4 4 4</td><td class=n>8.0</td><td>First board: the chart with its keyboard as the per-note control, a tuner window, one deck</td></tr>
+<tr><td>2</td><td>5 4 5 5 4</td><td class=n>9.2</td><td>Targets (lamp keys), Key and Scale moved to the chart&#x27;s head: what chooses the notes sits over the notes; the lane legend under the keyboard; the traces named by the tuner&#x27;s swatches; The deck is only how it sounds: Retune (Speed hero 76 px, «Hard» … «Natural» printed at its ends; Amount 52 px), Expression, Vibrato (singer&#x27;s, depth, rate), Voice (Formants keys, Throat); Tuner: ±50 at the ends only (the in-tune band marks 0); A4 and Transpose as its last rows; the note now points from its lane into the tuner</td></tr>
+<tr><td>3</td><td>5 5 5 5 4</td><td class=n>9.6</td><td>The tuner window lit: a magenta inner edge, the note&#x27;s glow in every theme (stronger at night); Sheens as gradients (the hard-edged polygons showed at 200 %); Expression&#x27;s knobs 90 px apart, Vibrato&#x27;s 76 (Spanish short forms Prof., Velocidad fit); the head&#x27;s gaps 16 px so «Menor armónica» fits</td></tr>
+<tr><td>4</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>Speed&#x27;s scale is its two printed ends (Hard, Natural) on the track: no tick under the title; titles of the two heroes up 4 px; Measured (measure2) in Slate, Paper and Night: no word or box over data; knobs visible Speed 76, Amount 52, the seven others 40 px (satin rim 1.4 px on the rubber); smallest text 11 px; the densest 200 × 200 is the chart&#x27;s keyboard column (32 items against a median of 4): one key, its name and its lamp per lane — the per-note control itself, earned</td></tr>
+<tr><td>5</td><td>5 5 4 4 5</td><td class=n>9.2</td><td>Review (the coordinator, 2026-12-20) — row 4&#x27;s 10 withdrawn: two octaves at 13 px a lane left much empty paper and drew the traces small; each key&#x27;s lamp a small target; A4 and Transpose printed in the tuner, not fields</td></tr>
+<tr class=fin><td>6</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>The chart shows C3 … G4 (the sung range, every pitch class in view) at 16 px a lane: the traces read a third larger, the lane names 11.5 px, the lamps 8.8 px across in a 72 × 15 key; The key column scrolls for the notes out of view: a cap at each end with ▲ / ▼ (the paper sheet grows 12 px either side to hold them, the time grid stays on the lanes); A4 and Transpose are recessed wells in the tuner (value bright, unit dimmed), the readings moved up to make room; legend, time row and deck re-laid 8 px lower; Inventory checked against tonus.rs: src, key, scale, speed, amount, human, flex, vib, vdepth, vrate, formant, throat, trans, a4 and n0–n11 are all controls on the face; Measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs visible Speed 76, Amount 52, seven at 40; densest 200 × 200 the key column, 26 items against a median of 4 (the per-note control, earned; was 32)</td></tr>
+</table>
+<b>Lo que queda (notas para el código, o nada):</b><ul class=left><li>Nothing more known to change on the board; in code: the lamps&#x27; click / right-click as today&#x27;s Notes card, the column&#x27;s scroll (and it follows the sung note), the needle stops at rest (ADR 0192)</li></ul></div></div>
+<div class=row><b>¿Cuál?</b>
+<div>
+<div class='opt r'><label><input type=radio name='tonus' value='A tal como está'> <b>A tal como está</b> (recomendada): paso al código</label></div>
+<div class='opt'><label><input type=radio name='tonus' value='A con cambios (ver nota)'> <b>A con cambios</b> — dímelos en la nota</label></div>
+<div class='opt'><label><input type=radio name='tonus' value='Mejor B'> <b>Mejor B</b></label></div>
+<div class='opt'><label><input type=radio name='tonus' value='Otra (ver nota)'> <b>Otra</b> — descríbela en la nota</label></div>
+</div>
+</div>
+<div class=row><b>Nota</b><textarea data-q='tonus' placeholder='Lo que quieras cambiar…'></textarea></div>
+<h2>6. Culmen (maximizador)</h2>
+<div class=grid2>
+<figure><figcaption>Hoy (6.0/10)</figcaption><img src='hoy-culmen.png'></figure>
+<figure><figcaption class=pick><span class=star>★</span> A «Cumbre» — recomendada, tras 4 pasadas (Slate Lapis)</figcaption><img src='culmen-A.png'></figure>
+</div><div class=grid>
+<figure><figcaption>A en Paper</figcaption><img src='culmen-A-paper.png'></figure>
+<figure><figcaption>A en Night</figcaption><img src='culmen-A-night.png'></figure>
+<figure><figcaption>B «Montaña»</figcaption><img src='culmen-B.png'></figure>
+</div>
+<p><a href='culmen-sheet.jpg'>Hoja: hoy | A | B y los tres temas</a> · <a href='culmen-200.jpg'>Detalles al 200 %</a></p>
+<div class=row><b>Hoy</b><span>Rico pero apretado: tres pantallas (ganancia en el tiempo, bandas sobre el espectro, la curva), la sonoridad como una tabla de números pequeños, y debajo dos filas densas de perillas pequeñas (diez de la banda completa, siete del muro) con salida y carácter en menús.</span></div>
+<div class=row><b>Su personalidad</b><span>Se conserva: un rack de masterización en laca zafiro profundo con orejas de rack, la ganancia y la sonoridad en una pantalla fluorescente (VFD), encoders con anillo de LED, teclas con lámpara, placa de marca, mayúsculas anchas y ligeras.</span></div>
+<div class=row><b>A «Cumbre»</b><span>«Cumbre». Arriba a la izquierda, lo primero que se lee, la sonoridad es una columna alta: momentánea y corto plazo suben hacia el objetivo, el objetivo es la marca de la cumbre, la integrada en grande con su veredicto («En el objetivo (+0,5 LU)») y Aprender empuje a mano. A su lado la ganancia en el tiempo es la pantalla protagonista: la salida sobre la entrada, el muro marcando cada golpe desde arriba, el techo una línea que se arrastra y un carril por banda. Debajo tres módulos: el Muro (Empuje como único gran encoder con anillo de LED, Techo a su lado, el carácter en cinco teclas con lámpara y el resto en una fila), las Bandas (un módulo por banda con su curva de dos lados y lo que quitó, los cortes entre ellas; la banda elegida en grande con sus umbrales, sus rangos como líneas que se arrastran, cada número de la curva en su casilla (umbral, razón y rango, encima y debajo: se escribe o se arrastra), dónde escucha —Estéreo, Centro, Lados— y cuatro perillas: Transición, Ataque, Liberación, Ganancia; cada banda con su lámpara de encendido y su Solo) y Oír. Están todos los controles de hoy.</span></div>
+<div class=row><b>B «Montaña»</b><span>«Montaña»: la sonoridad de la canción como una montaña (histograma del corto plazo), el objetivo una bandera en su ladera; debajo una consola de cuatro encoders grandes y las bandas plegadas.</span></div>
+<div class=row><b>Por qué A</b><span>A deja todo a la vista sin apretar: cada número tiene su sitio y su unidad, el Empuje manda, y la columna dice de un vistazo si llegas al objetivo. B es bonita y clara, pero esconde las bandas y lo que hace el muro en el tiempo — para masterizar hay que ver las dos cosas.</span></div>
+<div class=row><b>Pasadas</b><div><table><tr><th>#</th><th>C P K D L</th><th>/10</th><th>Qué cambié (en inglés, como el registro)</th></tr>
+<tr><td>1</td><td>4 4 3 4 3</td><td class=n>7.2</td><td>First drawing: the gain over time beside the loudness column, three modules below</td></tr>
+<tr><td>2</td><td>4 5 4 4 4</td><td class=n>8.4</td><td>the displays 306 → 282 px tall and the modules 322 → 346 px: every row inside its plate; STEREO LINK set above its pair with printed rules; the band row&#x27;s name dropped — the ring and «Selected» under the Full module say whose numbers they are; the song drawn as beats over a bed (calmer, the brickwall catching each beat); the badge a sapphire enamel plate with rivets; small encoders 36 → 40 px</td></tr>
+<tr><td>3</td><td>5 5 5 5 4</td><td class=n>9.6</td><td>the loudness column moved to the top left — the summit is read first, the history beside it; Brickwall 470, Bands 488, Hear 198 px; the selected band drawn large on its own glass: both thresholds as handles, the ranges as dashed limit lines, «ABOVE −14 dB · 1.5:1» and «BELOW −36 dB · 1.6:1» as its heads, with Knee, Attack, Release, Gain beside it; the verdict shortened to «On target (+0.5 LU)» (ES 121 px), Learn drive key 104 px, the row&#x27;s tracking .08 → .05 so «Anticipación» and «Liberación» keep 8 px apart; Night: the output&#x27;s edge blooms like VFD phosphor; the badge&#x27;s second line «MAXIMIZER»</td></tr>
+<tr class=fin><td>4</td><td>5 5 5 5 5</td><td class=n>10.0</td><td>today&#x27;s controls listed from the shot and each found on A: target menu and its value (a new well beside the menu), Learn drive, Reset; the readouts Integrated + verdict, Momentary and Short-term (now as numbers too), Range, True peak, PLR, Input; the ceiling dragged on the history; the live True peak and Brickwall readings (in the legend row); band count (1/2/3 — today None/Two/Three, Spanish short «Una/Dos/Tres»), crossover way (its own menu), slope (four keys as today, named dB/oct), the splits; the selected band&#x27;s Threshold, Ratio, Range above and below, Knee, Attack, Release, Gain, place; Output/1:1/Match, Delta, True peak, DC filter, Character, Dither, Noise shaping; Drive, Ceiling, Lookahead, Attack, Release, Fast, Slow, Clipper. The streaming rule under today&#x27;s menu becomes its tooltip; the per-band place (Stereo / Mid / Side, fx.max.place) under the selected band&#x27;s curve; an on lamp (power sign) and an S lamp on every band module&#x27;s head (fx.max.on, fx.max.solo); «SELECTED» dropped — the lit frame says it; the FULL lane back under HIGH; the PREGUNTA answered in the face: Threshold, Ratio and Range above and below in six compact wells beside the curve (typed or dragged), the curve&#x27;s handles and limit lines still drag them — no value hides behind a drag and no knob was added; the column&#x27;s loose «−14» dropped (the scale prints it, the well holds it), so the verdict has its line; modules 104 → 86 px tall so each row of the band editor breathes; measure2 and contrast re-run in Slate, Paper and Night (numbers in the report); the densest spot is now the selected band&#x27;s editor — six wells and four knobs, every one a control of today&#x27;s face, earned</td></tr>
+</table>
+<b>Lo que queda (notas para el código, o nada):</b><ul class=left><li>nothing on the board I would change; for the kit: the band count keys read 1/2/3 here (Spanish «Una/Dos/Tres» short forms exist) — a wording choice for the code, not the board</li></ul></div></div>
+<div class=row><b>¿Cuál?</b>
+<div>
+<div class='opt r'><label><input type=radio name='culmen' value='A tal como está'> <b>A tal como está</b> (recomendada): paso al código</label></div>
+<div class='opt'><label><input type=radio name='culmen' value='A con cambios (ver nota)'> <b>A con cambios</b> — dímelos en la nota</label></div>
+<div class='opt'><label><input type=radio name='culmen' value='Mejor B'> <b>Mejor B</b></label></div>
+<div class='opt'><label><input type=radio name='culmen' value='Otra (ver nota)'> <b>Otra</b> — descríbela en la nota</label></div>
+</div>
+</div>
+<div class=row><b>Nota</b><textarea data-q='culmen' placeholder='Lo que quieras cambiar…'></textarea></div>
+<h2>Nota general</h2><textarea data-q='general'></textarea>
+<h2>Copiar respuestas</h2><button onclick='copiar()'>Copiar respuestas</button><textarea id=out readonly></textarea>
+<div class=zoom id=z onclick="this.style.display='none'"><img id=zi></div>
+<script>
+document.querySelectorAll('main img').forEach(i=>i.onclick=()=>{zi.src=i.src;z.style.display='flex'});
+function copiar(){
+ const names=[...new Set([...document.querySelectorAll('input[type=radio]')].map(r=>r.name))];
+ let t='Ronda 51 — caras, tercer lote: mis respuestas\n';
+ for(const n of names){const c=document.querySelector('input[name="'+n+'"]:checked');
+  t+='\n'+n+': '+(c?c.value:'(sin marcar: la recomendada)');
+  const a=document.querySelector('textarea[data-q="'+n+'"]'); if(a&&a.value.trim()) t+='\n   nota: '+a.value.trim();}
+ const g=document.querySelector('textarea[data-q=general]'); if(g.value.trim()) t+='\n\nNota general: '+g.value.trim();
+ out.value=t; out.select(); navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});
+ try{document.execCommand('copy')}catch(e){}
+}
+</script></main></html>
