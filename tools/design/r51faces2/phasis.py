@@ -66,10 +66,24 @@ THEMES = {
 THEME = "slate"
 
 
+# Text floors: A lifts every word to >= 11 px and section names to 11.5 px; B keeps its sizes.
+FLOOR, SECTION, MARK_FS = None, 11, 9.5
+
+
 def use(theme):
-    global THEME
+    global THEME, FLOOR, SECTION, MARK_FS
     THEME = theme
+    FLOOR, SECTION, MARK_FS = None, 11, 9.5
     globals().update(THEMES[theme])
+
+
+def lift(s):
+    """A's text rule on this drawing: nothing under FLOOR px."""
+    orig = s.text
+
+    def text(x, y, st, size=12, *a, **k):
+        return orig(x, y, st, max(size, FLOOR) if FLOOR else size, *a, **k)
+    s.text = text
 
 
 use("slate")
@@ -116,10 +130,11 @@ def coat(s):
     return s.grain(COAT[0], SPECK, n=700, size=80, seed=24, rmax=0.8, op=0.45)
 
 
-def knob_soft(s, cx, cy, r, v, default=0.0, ticks=11, marks=None, fs=9.5, dim=False, stepped=False):
+def knob_soft(s, cx, cy, r, v, default=0.0, ticks=11, marks=None, fs=None, dim=False, stepped=False):
     """A soft rubber knob (KnobShape::Soft): a matte body with moulded grip ribs, a smooth
     top, a light pointer; the value arc in the accent from the default (none on a stepped
     selector); minor ticks and printed `marks` [(v, text)] in the parameter's units."""
+    fs = fs or MARK_FS
     acc = mix(ACC, PLATE, 0.55) if dim else ACC
     sc = mix(SCALE, PLATE, 0.35) if dim else SCALE
     for i in range(ticks):
@@ -133,7 +148,7 @@ def knob_soft(s, cx, cy, r, v, default=0.0, ticks=11, marks=None, fs=9.5, dim=Fa
         x1, y1 = pt(cx, cy, r + 10, a)
         s.line(x0, y0, x1, y1, sc, 1.4)
         if text:
-            lx, ly = pt(cx, cy, r + 13 + len(text) * 2.6, a)
+            lx, ly = pt(cx, cy, r + 13 + len(text) * 2.6 * fs / 9.5, a)
             s.text(lx, ly + fs * 0.36, text, fs, sc, COND, 500, "middle")
     if not stepped and abs(v - default) > 1e-3:
         d = arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default)))
@@ -204,8 +219,8 @@ def vswitch(s, x, y, w, h, labels, chosen, size=10.5):
 
 def stripe_title(s, x, y, text, w=None):
     """Plate::Stripe: an orange bar under the section's name, the name in tracked capitals."""
-    s.text(x, y, text, 11, LABEL, SANS, 700, track=0.16, upper=True)
-    tw = len(text) * 8.6
+    s.text(x, y, text, SECTION, LABEL, SANS, 700, track=0.16, upper=True)
+    tw = len(text) * 8.6 * SECTION / 11
     s.rect(x, y + 5, min(tw, 34), 2.4, 1, fill=ACC)
     if w:
         s.line(x + tw + 10, y - 4, x + w, y - 4, RULE, 1, op=0.8)
@@ -302,7 +317,7 @@ def display(s, x0, y0, x1, y1, small=False):
     py0, py1 = y0 + 30, y1 - 26
     gx0 = x0 + 44                       # the frequency gutter
     mx1 = x0 + (x1 - x0) * 0.70         # the map's right edge
-    rx0, rx1 = mx1 + 18, x1 - 66        # the response; its notch gutter after rx1
+    rx0, rx1 = mx1 + 18, x1 - 74        # the response; its notch gutter after rx1
     # the glow
     sweep_bands(s, gx0, mx1, py0, py1)
     # frequency grid and labels (in the gutter)
@@ -311,16 +326,17 @@ def display(s, x0, y0, x1, y1, small=False):
         yy = fy(f, py0, py1)
         s.line(gx0, yy, mx1, yy, "#ffffff", 0.6, op=0.07)
         s.line(rx0, yy, rx1, yy, "#ffffff", 0.6, op=0.07)
-        s.text(gx0 - 7, yy + 3.5, lab, 9.5, AXIS, MONO, 400, "end")
-    s.text(gx0 - 7, py0 - 8, "Hz", 9.5, AXIS, SANS, 500, "end")
+        s.text(gx0 - 7, yy + 4, lab, 11, AXIS, MONO, 400, "end")
+    s.text(gx0 - 7, py0 - 8, "Hz", 11, AXIS, SANS, 500, "end")
     # time axis (two cycles at 0.30 Hz = 6.67 s)
     secs = CYCLES / RATE
     for k in range(0, 7):
         xx = gx0 + (mx1 - gx0) * k / secs
         s.line(xx, py1, xx, py1 + 4, AXIS, 1)
-        s.text(xx, py1 + 16, f"{k} s", 9.5, AXIS, MONO, 400, "middle" if k else "start")
+        s.text(xx, py1 + 17, f"{k} s", 11, AXIS, MONO, 400, "middle" if k else "start")
     # the notches: left solid, right (90° ahead) dashed
-    for phase, colr, dash, sw in ((SPREAD, TEAL_R, "4 3", 1.2), (0.0, TEAL, None, 1.9)):
+    def lane_paths(phase):
+        out = []
         for k in range(N // 2):
             pts = []
             for i in range(241):
@@ -328,11 +344,20 @@ def display(s, x0, y0, x1, y1, small=False):
                 f = notches(fc_at(t, phase))[k]
                 if F_LO <= f <= F_HI:
                     pts.append((gx0 + (mx1 - gx0) * i / 240, fy(f, py0, py1)))
-            d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-            if THEME == "night":  # Night: the phosphor blooms round each lane
-                s.path(d, stroke=colr, sw=sw * 3.2, op=0.35, filt=glow(s, 2.2))
-            s.path(d, stroke=colr, sw=sw, op=0.9 if dash else None,
-                   extra=(f' stroke-dasharray="{dash}"' if dash else "") + ' stroke-linecap="round"')
+            out.append("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts))
+        return out
+
+    # the right channel (90° ahead, as Stereo sets it): a quiet ghost, 1 px; it passes under the left lanes
+    for d in lane_paths(SPREAD):
+        s.path(d, stroke=TEAL_R, sw=1.0, op=0.4, extra=' stroke-linecap="round"')
+    # the left channel, the hero: a dark casing first (it cuts a gap in the ghost where they cross)
+    left = lane_paths(0.0)
+    for d in left:
+        s.path(d, stroke="#0a0705", sw=6, op=0.9, extra=' stroke-linecap="round"')
+    for d in left:
+        if THEME == "night":  # Night: the phosphor blooms round each lane
+            s.path(d, stroke=TEAL, sw=6, op=0.35, filt=glow(s, 2.2))
+        s.path(d, stroke=TEAL, sw=1.9, extra=' stroke-linecap="round"')
     # Low and High: bound lines through both panes, handles in the notch gutter
     for f, lab, val in ((HI, "HIGH", "3.5 kHz"), (LO, "LOW", "100 Hz")):
         yy = fy(f, py0, py1)
@@ -341,20 +366,22 @@ def display(s, x0, y0, x1, y1, small=False):
         tx = gx0 + 10
         ty = yy - 7 if lab == "HIGH" else yy + 18
         s.rect(tx - 4, ty - 11, 112, 16, 3, fill="#1d130c", op=0.92)
-        s.text(tx + 2, ty + 1, lab, 9.5, "#e5c9a6", SANS, 600, track=0.08)
-        s.text(tx + 102, ty + 1, val, 10.5, "#fff3e4", MONO, 500, "end")
+        s.text(tx + 2, ty + 1.5, lab, 11, "#e5c9a6", SANS, 600, track=0.08)
+        s.text(tx + 102, ty + 1.5, val, 11, "#fff3e4", MONO, 500, "end")
     # the playhead, and the response now
     tn = T_NOW
     xp = gx0 + (mx1 - gx0) * tn
     s.line(xp, py0 - 4, xp, py1, PLAY, 1.2, op=0.85)
     s.poly([(xp - 5, py0 - 10), (xp + 5, py0 - 10), (xp, py0 - 3)], fill=PLAY, closed=True)
     fc = fc_at(CYCLES * tn)
+    for f in notches(fc):  # where the left lanes cross the playhead: the response's notches, same fc
+        s.circle(xp, fy(f, py0, py1), 4.2, fill=VFD, stroke=TEAL, sw=1.8)
     s.rect(rx0, py0, rx1 - rx0, py1 - py0, 0, fill="#120c08")
     r_lo, r_hi = -30.0, 6.0  # the response pane's own gain range: the curve fills it
     for g in (-24, -12, 0):
         xx = rx0 + (g - r_lo) / (r_hi - r_lo) * (rx1 - rx0)
         s.line(xx, py0, xx, py1, "#ffffff", 0.7, op=0.16 if g == 0 else 0.07)
-        s.text(xx, py1 + 16, f"{g:+d}" if g else "0 dB", 9.5, AXIS, MONO, 400, "middle")
+        s.text(xx, py1 + 17, f"{g:+d}" if g else "0 dB", 11, AXIS, MONO, 400, "middle")
     pts = []
     for j in range(301):
         f = F_LO * (F_HI / F_LO) ** (j / 300)
@@ -370,26 +397,26 @@ def display(s, x0, y0, x1, y1, small=False):
         yy = fy(f, py0, py1)
         s.poly([(rx1 + 2, yy), (rx1 - 5, yy - 4), (rx1 - 5, yy + 4)], fill=TEAL, closed=True)
         lab = f"{f:.0f} Hz" if f < 1000 else f"{f / 1000:.1f} kHz"
-        s.text(x1 - 8, yy + 3.5, lab, 9.5, TEAL, MONO, 500, "end")
+        s.text(x1 - 8, yy + 4, lab, 11, TEAL, MONO, 500, "end")
     # the link: the playhead's own mark at the response's left edge
     s.poly([(rx0 - 9, py0 - 10), (rx0 - 1, py0 - 6.5), (rx0 - 9, py0 - 3)], fill=PLAY, closed=True)
     # headers on the glass
-    s.text(rx0, y0 + 16, "RESPONSE NOW", 10, GLASS_INK, SANS, 600, track=0.1)
-    s.text(x1 - 10, y0 + 16, "NOTCHES", 9.5, TEAL, SANS, 600, "end", track=0.08)
+    s.text(rx0, y0 + 17, "RESPONSE NOW", 11.5, GLASS_INK, SANS, 600, track=0.1)
+    s.text(x1 - 8, y0 + 17, "NOTCHES", 11.5, TEAL, SANS, 600, "end", track=0.08)
     lx = gx0
-    s.text(lx, y0 + 16, "SWEEP", 10, GLASS_INK, SANS, 600, track=0.1)
-    lx += 58
+    s.text(lx, y0 + 17, "SWEEP", 11.5, GLASS_INK, SANS, 600, track=0.1)
+    lx += 66
     s.line(lx, y0 + 12, lx + 16, y0 + 12, TEAL, 2)
-    s.text(lx + 21, y0 + 16, "Left notch", 10, GLASS_INK, SANS, 500)
-    lx += 96
-    s.line(lx, y0 + 12, lx + 16, y0 + 12, TEAL_R, 1.4, dash="4 3")
-    s.text(lx + 21, y0 + 16, "Right notch", 10, GLASS_INK, SANS, 500)
-    lx += 104
+    s.text(lx + 21, y0 + 17, "Left", 11, GLASS_INK, SANS, 500)
+    lx += 84
+    s.line(lx, y0 + 12, lx + 16, y0 + 12, TEAL_R, 1.0, op=0.55)
+    s.text(lx + 21, y0 + 17, "Right: 90° ahead", 11, GLASS_INK, SANS, 500)
+    lx += 150
     s.rect(lx, y0 + 7, 40, 9, 1, fill=s.lin([(0, "#100c08"), (0.5, "#1e1008"), (0.71, "#4a260d"), (0.86, "#a8581e"), (1, "#ffcc92")], 0, 0, 1, 0))
-    s.text(lx + 46, y0 + 16, "Level −30 … +12 dB", 10, GLASS_INK, SANS, 500)
-    lx += 168
+    s.text(lx + 46, y0 + 17, "Level −30 … +12 dB", 11, GLASS_INK, SANS, 500)
+    lx += 180
     s.line(lx - 14, y0 + 7, lx - 14, y0 + 18, "#ffffff", 1, op=0.18)
-    s.text(lx, y0 + 16, "0.30 Hz · 2 cycles shown", 10, "#ffd2a0", MONO, 500)
+    s.text(lx, y0 + 17, "0.30 Hz · 2 cycles shown", 11, "#ffd2a0", MONO, 500)
     return dict(gx0=gx0, mx1=mx1, rx0=rx0, rx1=rx1, py0=py0, py1=py1)
 
 
@@ -417,8 +444,8 @@ def range_scale(s, x0, x1, y):
     """The sweep's range printed on the plate: a 20 Hz … 20 kHz log rule with the Low–High
     span lit, the same span the bound lines mark on the glass."""
     fx = lambda f: x0 + math.log10(f / 20) / 3 * (x1 - x0)
-    s.text(x0, y - 9, "RANGE", 9.5, DIM, SANS, 600, track=0.1)
-    s.text(x1, y - 9, "100 Hz – 3.5 kHz", 9.5, LABEL, MONO, 500, "end")
+    s.text(x0, y - 9, "RANGE", 11, DIM, SANS, 600, track=0.1)
+    s.text(x1, y - 9, "20 Hz … 20 kHz", 11, DIM, SANS, 500, "end")
     s.rect(x0, y, x1 - x0, 5, 2.5, fill=mix(PILL, "#000000", 0.25 if THEME != "paper" else 0.06),
            stroke=WELL_EDGE, sw=0.6)
     s.rect(fx(LO), y, fx(HI) - fx(LO), 5, 2.5, fill=ACC)
@@ -444,8 +471,11 @@ def cell(s, cx, r, v, label, val, unit, default=0.0, marks=None, ticks=11, dim=F
 
 
 def option_a(theme="slate"):
+    global FLOOR, SECTION, MARK_FS
     use(theme)
+    FLOOR, SECTION, MARK_FS = 11.0, 11.5, 11.0
     s = frame(UNIT, DECK, theme=theme)
+    lift(s)
     s.rect(0, 38, W, H - 62, fill=coat(s))
     # the glass in its bezel
     if THEME == "night":  # Night: the tube's amber light spills round the bezel
@@ -617,8 +647,8 @@ def pairs():
         ("glass scale words", AXIS, VFD, "text"), ("glass legend words", GLASS_INK, VFD, "text"),
         ("bound tag words", "#e5c9a6", "#1d130c", "text"), ("bound tag value", "#fff3e4", "#1d130c", "text"),
         ("notch label", TEAL, VFD, "text"), ("rate readout on glass", "#ffd2a0", VFD, "text"),
-        ("left notch on the 0 dB glow", TEAL, "#4a260d", "ui"), ("right notch on the glow", mix("#4a260d", TEAL_R, 0.9),
-                                                                 "#4a260d", "ui"),
+        ("left notch on the 0 dB glow", TEAL, "#4a260d", "ui"), ("right notch ghost (decor: Stereo printed in the legend)",
+                                                                 mix("#4a260d", TEAL_R, 0.4), "#4a260d", "decor"),
         ("bound line on the glow", mix("#4a260d", BOUND, 0.9), "#4a260d", "ui"),
         ("range span on its trough", ACC, trough, "ui"), ("range value on plate", LABEL, PLATE, "text"),
         ("off knob's words (Edge, Intensity)", DIM, PLATE, "text"),
@@ -686,6 +716,30 @@ PASSES = [
                   "200 % crops no longer cut the readout or Range"],
          still=["the map is busy where the solid left and dashed right notch lanes cross (four times a "
                 "cycle); the only cure found drops the right channel, which hides Stereo, so it stays"]),
+    dict(n=5, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["checked the map against the response: lanes and response share one fc(t) and "
+                  "notches = fc·tan((2k−1)·90°/N); measured on the board, the left lanes cross the playhead at "
+                  "y 132 / 195 = 5.2 kHz / 895 Hz, the response notches at y 132.2 / 195.5 (within a pixel)",
+                  "rings on the left lanes where they cross the playhead, so the match reads at a glance",
+                  "integrator's rescore of L on the house text rule"],
+         still=["axis numbers, knob scales and glass captions at 9.5–10 px (house minimum): L 4",
+                "the map is busy where the solid left and dashed right lanes cross; the cure hides Stereo"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["right lanes a quiet ghost (1 px, 40 %, no dash) passing under the left lanes",
+                  "left lanes cased in near-black, so the ghost breaks where they cross and the eye "
+                  "follows the left", "legend «Left» · «Right: 90° ahead» (the right lane peaks a quarter "
+                  "cycle earlier)", "judged calm at 100 % and 200 % in Slate, Paper and Night"],
+         still=["axis numbers, knob scales and glass captions at 9.5–10 px (house minimum): L 4"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every word, number and unit at >= 11 px (A only; B keeps its sizes): Hz and time axes, the "
+                  "response's dB axis, the legend, notch tags, Low/High tags, knob scale numbers, units, pills, "
+                  "captions under values; section names and glass headers at 11.5 px",
+                  "re-spaced: legend steps from measured widths (Spanish «Derecha: 90° adelante» fits), notch "
+                  "gutter 74 px, knob numbers set further out for their size",
+                  "Range's «100 Hz – 3.5 kHz» dropped (the Low and High wells say it); the rule's span "
+                  "«20 Hz … 20 kHz» printed instead",
+                  "checked in the SVGs: no font-size under 11 in any theme; 200 % crops cut nothing"],
+         still=[]),
 ]
 
 
@@ -696,8 +750,8 @@ def main():
     print(save(option_b(), UNIT, "B"))
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, None, DIRS, details=[
-        ("slate", (14, 46, 652, 366), "Slate: el mapa del barrido, Low y High"),
-        ("slate", (650, 46, 1236, 366), "Slate: la respuesta ahora, sobre el mismo eje"),
+        ("slate", (14, 46, 724, 366), "Slate: el mapa del barrido, Low y High"),
+        ("slate", (716, 46, 1236, 366), "Slate: la respuesta ahora, sobre el mismo eje"),
         ("paper", (14, 376, 620, 610), "Paper: Rate, reloj, formas, Stages"),
         ("night", (606, 376, 1226, 610), "Night: Range, circuito, Feedback, Mix, Output"),
     ], note="Misma ventana (1240 × 640) y mismo marco real; solo se redibuja el cuerpo. B se muestra en Slate.")

@@ -84,7 +84,7 @@ def plate(s, x, y, w, h, r=8):
     s.line(x + r, y + 1, x + w - r, y + 1, "#ffffff", 0.8, op=0.10)
 
 
-def heading(s, x, y, w, title, size=11):
+def heading(s, x, y, w, title, size=12):
     """Wide-spaced light capitals between printed rules (the skin's lettering)."""
     tw = len(title) * size * 0.86
     cx = x + w / 2
@@ -98,7 +98,7 @@ def vwell(s, cx, y, w, value, unit, size=12.5, gold=False):
     col = GOLD_T if gold else INK
     if unit:
         s.text(cx + 6, y + 15.5, value, size, col, MONO, 500, "end")
-        s.text(cx + 9, y + 15.5, unit, 10, DIM, SANS, 500)
+        s.text(cx + 9, y + 15.5, unit, 11, DIM, SANS, 500)
     else:
         s.text(cx, y + 15.5, value, size, col, MONO, 500, "middle")
 
@@ -108,13 +108,13 @@ def cap(s, cx, cy, r, v, default=0.0, acc=None):
 
 
 def kcell(s, cx, top, label, value, unit, v, r=22, default=0.0, gold=False, ww=78):
-    s.text(cx, top + 10, label, 10, LABEL, SANS, 500, "middle", track=0.14, upper=True)
+    s.text(cx, top + 10, label, 11, LABEL, SANS, 500, "middle", track=0.14, upper=True)
     cy = top + 26 + r
     cap(s, cx, cy, r, v, default, acc=GOLD if gold and THEME != "paper" else None)
     vwell(s, cx, cy + r + 13, ww, value, unit, gold=gold)
 
 
-def pills(s, x, y, w, h, labels, chosen, size=10.5):
+def pills(s, x, y, w, h, labels, chosen, size=11.5):
     segmented(s, x, y, w, h, labels, chosen, ACC, ground=PLATE, ink=LABEL, size=size, on_ink=ON_INK,
               sep="#ffffff" if THEME != "paper" else LABEL, well_mix=("#000000", 0.35 if THEME != "paper" else 0.08),
               edge=PLATE_EDGE)
@@ -145,8 +145,8 @@ def facet(s, x, y, w, h, name, what, on):
     else:
         s.circle(lx, y + 21, 4.2, fill="none", stroke=DIM, sw=1.2)
     s.text(lx + 16, y + 25.5, name, 13.5, ACC_T if on else INK, SANS, 600)
-    for i, ln in enumerate(wrap(what, 44)):
-        s.text(lx + 16, y + 42 + i * 13.5, ln, 10.5, LABEL if on else DIM, SANS, 400)
+    for i, ln in enumerate(wrap(what, 41)):
+        s.text(lx + 16, y + 42 + i * 13.5, ln, 11, LABEL if on else DIM, SANS, 400)
 
 
 # ------------------------------------------------------------------ the corona
@@ -199,11 +199,11 @@ def corona(s, cx, cy):
         am = (a0 + a1) / 2
         lx, ly = pt(cx, cy, ring_r + 34, am)
         anchor = "end" if math.cos(am) < -0.3 else "start" if math.cos(am) > 0.3 else "middle"
-        s.text(lx, ly - 2, name, 10.5, G_DIM, SANS, 600, anchor, track=0.12, upper=True)
+        s.text(lx, ly - 2, name, 11.5, G_DIM, SANS, 600, anchor, track=0.12, upper=True)
         s.text(lx, ly + 13, val, 12, GOLD if g > 0 else G_INK, MONO, 500, anchor)
     sun(s, cx, cy, 84, STATE["amount"])
     s.text(cx, cy + 128, "35 %", 22, G_INK, SANS, 500, "middle")
-    s.text(cx, cy + 146, "AMOUNT", 10.5, G_DIM, SANS, 600, "middle", track=0.22)
+    s.text(cx, cy + 146, "AMOUNT", 11.5, G_DIM, SANS, 600, "middle", track=0.22)
 
 
 def lx_(f, x0, w):
@@ -223,12 +223,12 @@ def spectrum(s, x, y, w, h, big=False):
         xx = lx_(f, gx, gw)
         s.line(xx, top, xx, bot, G_GRID_HI if lab in ("100", "1k", "10k") else G_GRID, 1)
         if lab:
-            s.text(xx, bot + 15, lab, 9.5, G_DIM, MONO, 400, "middle")
+            s.text(xx, bot + 15, lab, 11, G_DIM, MONO, 400, "middle")
     s.text(gx + gw, bot + 15, "Hz", 9.5, G_DIM, SANS, 500, "start") if False else None
     for db in (6, 0, -6):
         yy = zero - db * k
         s.line(gx, yy, gx + gw, yy, G_GRID_HI if db == 0 else G_GRID, 1)
-        s.text(gx - 6, yy + 3.5, f"+{db}" if db > 0 else ("0 dB" if db == 0 else f"−{-db}"), 9.5, G_DIM, MONO, 400,
+        s.text(gx - 6, yy + 3.5, f"+{db}" if db > 0 else ("0 dB" if db == 0 else f"−{-db}"), 11, G_DIM, MONO, 400,
                "end")
     # the harmonics added: gold rays standing on the zero line in each exciter band
     for f0, f1, e in ((250, 700, STATE["body"]), (1500, 4500, STATE["pres"]), (7000, 20000, STATE["air"])):
@@ -267,13 +267,13 @@ def spectrum(s, x, y, w, h, big=False):
     # legend
     lx, ly = gx + 4, y + 16
     s.line(lx, ly - 4, lx + 16, ly - 4, ROSE, 2.2)
-    s.text(lx + 22, ly, "Tone", 10.5, G_INK, SANS, 500)
+    s.text(lx + 22, ly, "Tone", 11, G_INK, SANS, 500)
     s.rect(lx + 64, ly - 9, 14, 9, 1.5, fill=GOLD, op=0.6)
-    s.text(lx + 84, ly, "Sub on G1 · 49 Hz", 10.5, G_INK, SANS, 500)
+    s.text(lx + 84, ly, "Sub on G1 · 49 Hz", 11, G_INK, SANS, 500)
     for i in range(4):
         s.line(lx + 204 + i * 3.5, ly, lx + 204 + i * 3.5, ly - 9, GOLD, 1.1)
-    s.text(lx + 222, ly, "Harmonics added", 10.5, G_INK, SANS, 500)
-    s.text(x + w - 10, ly, "WHAT IT DOES", 9.5, G_DIM, SANS, 600, "end", track=0.14)
+    s.text(lx + 222, ly, "Harmonics added", 11, G_INK, SANS, 500)
+    s.text(x + w - 10, ly, "WHAT IT DOES", 11, G_DIM, SANS, 600, "end", track=0.14)
     return gx, gw
 
 
@@ -283,12 +283,12 @@ def low_end(s, x, y, w, h):
     the sub's mode, four knobs."""
     plate(s, x, y, w, h)
     heading(s, x + 16, y + 22, w - 32, "Low end")
-    s.text(x + 18, y + 52, "TUNED TO", 10, LABEL, SANS, 500, track=0.14)
+    s.text(x + 18, y + 52, "TUNED TO", 11, LABEL, SANS, 500, track=0.14)
     s.text(x + 18, y + 84, "G1", 30, GOLD_T, SANS, 500)
     s.text(x + 64, y + 84, "49.0 Hz", 13, INK, MONO, 500)
     # the key field (a drawn field with a chevron)
     fx, fy, fw = x + w - 146, y + 62, 128
-    s.text(fx, y + 52, "KEY", 10, LABEL, SANS, 500, track=0.14)
+    s.text(fx, y + 52, "KEY", 11, LABEL, SANS, 500, track=0.14)
     well(s, fx, fy, fw, 26, 4, ground=WELL, edge=WELL_EDGE)
     s.text(fx + 10, fy + 17.5, "The song's · G", 11, INK, SANS, 500)
     s.path(f"M{fx + fw - 16},{fy + 11} l4,4 l4,-4", stroke=DIM, sw=1.4)
@@ -299,12 +299,12 @@ def low_end(s, x, y, w, h):
         on = n == "G"
         s.rect(kx + i * kw, ky, kw - 2, kh, 2, fill=GOLD if on else ("#efe7ea" if THEME != "paper" else "#ffffff"),
                stroke=PLATE_EDGE, sw=1)
-        s.text(kx + i * kw + kw / 2 - 1, ky + kh - 7, n, 10, "#3a2210", SANS, 600, "middle")
+        s.text(kx + i * kw + kw / 2 - 1, ky + kh - 7, n, 11.5, "#3a2210", SANS, 600, "middle")
     for i in (0, 1, 3, 4, 5):
         bx = kx + (i + 1) * kw - kw * 0.3 - 1
         s.rect(bx, ky, kw * 0.6, kh * 0.6, 1.5, fill="#1a1016")
     # sub follows
-    s.text(x + 18, y + 174, "SUB FOLLOWS", 10, LABEL, SANS, 500, track=0.14)
+    s.text(x + 18, y + 174, "SUB FOLLOWS", 11, LABEL, SANS, 500, track=0.14)
     pills(s, x + 18, y + 182, w - 36, 26, ["Octave down", "Tonic"], 1)
     # the low band: 20–250 Hz, the sub, the lift, the crossover handle
     gx, gy, gw, gh = x + 18, y + 222, w - 36, 84
@@ -313,7 +313,7 @@ def low_end(s, x, y, w, h):
     base = gy + gh - 20
     for f, lab in ((20, "20"), (49, "49"), (100, "100"), (250, "250 Hz")):
         s.line(X(f), gy + 6, X(f), base, G_GRID, 1)
-        s.text(X(f), gy + gh - 6, lab, 9.5, G_DIM, MONO, 400, "end" if f == 250 else "middle" if f != 20 else "start")
+        s.text(X(f), gy + gh - 6, lab, 11, G_DIM, MONO, 400, "end" if f == 250 else "middle" if f != 20 else "start")
     s.line(gx + 6, base, gx + gw - 6, base, G_GRID_HI, 1)
     bass, subc = [], []
     for i in range(61):
@@ -327,12 +327,15 @@ def low_end(s, x, y, w, h):
     s.rect(xo, gy + 4, X(250) - xo, base - gy - 4, 0, fill="#ffffff", op=0.04)
     s.line(xo, gy + 4, xo, base, ROSE, 1.4, dash="3 3")
     s.circle(xo, gy + 14, 5, fill=GLASS, stroke=ROSE, sw=2)
-    cx0 = xo + 8
-    s.rect(cx0, gy + 6, 84, 18, 3, fill="#24101a", stroke=G_GRID_HI, sw=1)
-    s.text(cx0 + 6, gy + 19, "UP TO", 9.5, G_DIM, SANS, 600, track=0.06)
-    s.text(cx0 + 78, gy + 19, "100 Hz", 10.5, G_INK, MONO, 500, "end")
-    s.text(gx + 10, gy + 18, "Bass", 10, G_INK, SANS, 500, op=0.85)
-    s.text(X(49) - 4, gy + 30, "Sub", 10, GOLD, SANS, 600, "end")
+    # the crossover's reading: two lines, out where the bass has already fallen away, a rose
+    # leader from the handle (one line of 11 px words no longer fits beside the handle)
+    cx0, cw = X(132), 62
+    s.line(xo + 5, gy + 14, cx0, gy + 14, ROSE, 1.2)
+    s.rect(cx0, gy + 5, cw, 36, 3, fill="#24101a", stroke=G_GRID_HI, sw=1)
+    s.text(cx0 + cw / 2, gy + 19, "UP TO", 11, G_DIM, SANS, 600, "middle", track=0.06)
+    s.text(cx0 + cw / 2, gy + 35, "100 Hz", 11.5, G_INK, MONO, 500, "middle")
+    s.text(gx + 10, gy + 18, "Bass", 11, G_INK, SANS, 500, op=0.85)
+    s.text(X(49) - 10, gy + 32, "Sub", 11, GOLD, SANS, 600, "end")
     # four knobs
     c1, c2 = x + w * 0.27, x + w * 0.73
     kcell(s, c1, y + 318, "Sub", "40", "%", STATE["sub"], gold=True)
@@ -342,9 +345,9 @@ def low_end(s, x, y, w, h):
     # what the low end does now
     ry = y + h - 52
     s.line(x + 18, ry - 12, x + w - 18, ry - 12, RULE, 1)
-    s.text(x + 18, ry + 4, "TIGHT NOW", 10, LABEL, SANS, 500, track=0.14)
+    s.text(x + 18, ry + 4, "TIGHT NOW", 11, LABEL, SANS, 500, track=0.14)
     s.text(x + w - 18, ry + 4, "−1.4 dB", 12, INK, MONO, 500, "end")
-    s.text(x + 18, ry + 26, "SUB NOW", 10, LABEL, SANS, 500, track=0.14)
+    s.text(x + 18, ry + 26, "SUB NOW", 11, LABEL, SANS, 500, track=0.14)
     s.text(x + w - 18, ry + 26, "−9.6 dBFS", 12, GOLD_T, MONO, 500, "end")
 
 
@@ -360,9 +363,9 @@ def option_a(theme="slate"):
     # output, under the characters
     plate(s, 14, 438, 290, 220)
     heading(s, 30, 460, 258, "Output")
-    s.text(30, 488, "LEVEL MATCH", 10, LABEL, SANS, 500, track=0.14)
+    s.text(30, 488, "LEVEL MATCH", 11, LABEL, SANS, 500, track=0.14)
     pills(s, 30, 496, 258, 26, ["Off", "On"], 1)
-    s.text(30, 538, "Heard as colour, not loudness: +0.2 dB", 10, DIM, SANS, 400)
+    s.text(30, 538, "Heard as colour, not loudness: +0.2 dB", 11, DIM, SANS, 400)
     kcell(s, 98, 552, "Mix", "100", "%", 1.0, ww=70)
     kcell(s, 224, 552, "Output", "+0.0", "dB", 0.5, default=0.5, ww=74)
     # the corona and what it does, one glass
@@ -375,18 +378,18 @@ def option_a(theme="slate"):
     sx, sw_ = spectrum(s, gx + 12, gy + 384, gw - 24, 108)
     # the exciter, its knobs under their own frequencies on the strip above
     plate(s, 314, 558, 680, 100)
-    s.text(334, 612, "EXCITER", 11, LABEL, SANS, 500, track=0.22)
+    s.text(334, 612, "EXCITER", 12, LABEL, SANS, 500, track=0.22)
     ccx = 500
-    s.text(ccx, 578, "COLOUR", 10, LABEL, SANS, 500, "middle", track=0.14)
+    s.text(ccx, 578, "COLOUR", 11, LABEL, SANS, 500, "middle", track=0.14)
     cap(s, ccx - 26, 612, 20, 0.5, default=0.5)
     vwell(s, ccx + 22, 601, 50, "50", "%", 12)
-    s.text(ccx - 52, 648, "EVEN", 9.5, SCALE, SANS, 600, "middle", track=0.06)
-    s.text(ccx + 0, 648, "ODD", 9.5, SCALE, SANS, 600, "middle", track=0.06)
+    s.text(ccx - 52, 648, "EVEN", 11, SCALE, SANS, 600, "middle", track=0.06)
+    s.text(ccx + 0, 648, "ODD", 11, SCALE, SANS, 600, "middle", track=0.06)
     for f, lab, val, v in ((400, "Body", "15", STATE["body"]), (2500, "Presence", "35", STATE["pres"]),
                            (11000, "Air", "45", STATE["air"])):
         cx = lx_(f, sx, sw_)
         s.poly([(cx - 6, 558), (cx + 6, 558), (cx, 551)], fill=GOLD if THEME != "paper" else GOLD_T, closed=True)
-        s.text(cx, 578, lab, 10, LABEL, SANS, 500, "middle", track=0.14, upper=True)
+        s.text(cx, 578, lab, 11, LABEL, SANS, 500, "middle", track=0.14, upper=True)
         cap(s, cx - 26, 612, 20, v, acc=GOLD if THEME != "paper" else None)
         vwell(s, cx + 22, 601, 50, val, "%", 12)
     low_end(s, 1004, 48, 302, 610)
@@ -515,4 +518,13 @@ PASSES = [
          changed=["Amount as one calm rose arc with eleven scale marks; the rays alone are the harmonics"],
          still=["L: axis numbers 9.5 px and the facets' lines 10.5 px dim, the house minimum",
                 "The kit must draw the Night bloom with its glow rings and be compared"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Every word at 11 px or more (Speculum showed the 10 px floor is not a wall): the spectrum's Hz "
+                  "and dB axes, its legend and «WHAT IT DOES», the band names (11.5), the facets' lines (wrapped "
+                  "at 41), the low band's axis, the keyboard's letters, every caption and unit; headings 12 px",
+                  "The crossover reading as a two-line chip «UP TO / 100 Hz» out where the bass has fallen "
+                  "away, a rose leader from the handle; «Sub» set left of its crest",
+                  "Checked at 100 % and 200 % in Slate, Paper and Night: nothing touches"],
+         still=["Nothing more known to change in the design; in code, the kit's Night bloom is diffed against "
+                "this board"]),
 ]

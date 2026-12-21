@@ -23,7 +23,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common2  # noqa: E402
 from common2 import frame  # noqa: E402
 from svgkit import SANS, MONO, COND, mix, arc, ang, pt, A0, A1, contrast  # noqa: E402
-from anulus import glyph, save  # noqa: E402  (the family's wave glyphs; the patient save)
+from anulus import glyph, save, text_w  # noqa: E402  (the family's wave glyphs; the patient save)
 
 UNIT = "translatio"
 NAME_ES = "Translatio (desplazador de frecuencia)"
@@ -103,14 +103,14 @@ def ear(s, x, y, w, h):
 def stripe_title(s, x, y, title, w=None):
     """Plate::Stripe: a short accent stripe, the section's name in wide light capitals."""
     s.rect(x, y - 10, 3, 12, 1, fill=STRIPE)
-    s.text(x + 9, y, title, 11, LABEL, SANS, 400, track=0.2, upper=True)
+    s.text(x + 9, y, title, 11.5, LABEL, SANS, 400, track=0.2, upper=True)
 
 
 def print_rule(s, x0, y0, x1, y1):
     s.line(x0, y0, x1, y1, PRINT, 1)
 
 
-def label(s, cx, y, txt, size=10.5, ink=None):
+def label(s, cx, y, txt, size=11, ink=None):
     s.text(cx, y, txt, size, ink or LABEL, SANS, 400, "middle", track=0.16, upper=True)
 
 
@@ -120,7 +120,7 @@ def value_well(s, cx, y, w, val, unit, h=22, size=12.5):
     s.line(cx - w / 2 + 3, y + h - 0.4, cx + w / 2 - 3, y + h - 0.4, "#ffffff", 0.8, op=0.1)
     base = y + h / 2 + size * 0.36
     s.text(cx + 3, base, val, size, INK, MONO, 500, "end")
-    s.text(cx + 6, base, unit, size * 0.8, DIM, SANS, 400, "start")
+    s.text(cx + 6, base, unit, max(11, size * 0.8), DIM, SANS, 400, "start")
 
 
 def chicken(s, cx, cy, r, v, default=0.0, ticks=11, scale=None, arc_on=True):
@@ -184,7 +184,7 @@ def knob_cell(s, cx, top, name, val, unit, r, v, default=0.0, well_w=72):
     return wy + 22
 
 
-def lamp_key(s, x, y, w, h, word, on, dot=None, size=10.5):
+def lamp_key(s, x, y, w, h, word, on, dot=None, size=11):
     """SwitchShape::Lamp: a key with a lamp window along its top, lit in the accent."""
     k0, k1 = KEY
     s.rect(x, y, w, h, 3, fill=s.lin([(0, k0), (1, k1)]), stroke=EDGE, sw=0.8)
@@ -224,7 +224,7 @@ SWING = 40.0
 SHAPES = ["sine", "tri", "square", "up", "down", "random"]
 
 
-def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True):
+def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True, grid_top=0):
     """The shifted spectrum on a linear Hz axis: the input a ghost ruler, each partial moved
     by the same SHIFT — up (left, green), down (right, coral) — and the feedback's next turn
     fainter; arrows from where each partial was. Returns X()."""
@@ -232,7 +232,7 @@ def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True):
     yb = y + h
     hm = h * 0.72
     for k in range(0, int(fmax / 250) + 1):
-        s.line(X(k * 250), y, X(k * 250), yb, GRAT if k % 2 else GRAT_HI, 1)
+        s.line(X(k * 250), y + grid_top, X(k * 250), yb, GRAT if k % 2 else GRAT_HI, 1)
     for k in range(1, 4):
         s.line(x, yb - hm * k / 3, x + w, yb - hm * k / 3, GRAT, 1)
     # the input: a ghost ruler — the harmonic marks on the base line, faint stems
@@ -278,13 +278,13 @@ def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True):
             s.line(x0, ay, x1, ay, P_INK, 1, op=0.8)
             s.poly([(x1 + 3, ay), (x1 - 3, ay - 3), (x1 - 3, ay + 3)], fill=P_INK, closed=True, op=0.8)
             if k == 0:
-                s.rect((x0 + x1) / 2 - 22, ay - 19, 44, 14, 2, fill=PHOS_BG)
-                s.text((x0 + x1) / 2, ay - 8, "+173", 10, P_INK, MONO, 400, "middle")
+                s.rect((x0 + x1) / 2 - 22, ay - 20, 44, 15, 2, fill=PHOS_BG)
+                s.text((x0 + x1) / 2, ay - 8, "+173", 11, P_INK, MONO, 400, "middle")
     s.line(x, yb, x + w, yb, GRAT_HI, 1.2)
     last = int(fmax / 250)
     for k in range(0, last + 1, 2):
         t_ = "0" if k == 0 else (f"{k * 250 / 1000:g} k" if k < last else f"{fmax / 1000:g} kHz")
-        s.text(X(k * 250), yb + 22, t_, 10, AXIS, MONO, 400, "start" if k == 0 else "end" if k == last else "middle")
+        s.text(X(k * 250), yb + 22, t_, 11, AXIS, MONO, 400, "start" if k == 0 else "end" if k == last else "middle")
     return X
 
 
@@ -296,8 +296,8 @@ def p_legend(s, x, y, items):
             s.line(x, y - 4, x + 14, y - 4, col, 1.4, dash="3 2")
         else:
             s.line(x, y - 4, x + 14, y - 4, col, 2.4, op=0.55 if kind == "faint" else None)
-        s.text(x + 19, y, txt, 10.5, P_INK, SANS, 400)
-        x += 19 + len(txt) * 5.8 + 18
+        s.text(x + 19, y, txt, 11, P_INK, SANS, 400)
+        x += 19 + text_w(txt, 11) + 20
     return x
 
 
@@ -318,10 +318,10 @@ def tuning_dial(s, x, y, w, h, value, swing):
         if f == 2000:
             t_ = "+2 kHz"
         t_ = t_.replace("-", "−")
-        s.text(X(f), base + 19, t_, 10.5, DIAL_INK, MONO, 400, "end" if f == 2000 else "start" if f == -2000
+        s.text(X(f), base + 20, t_, 11, DIAL_INK, MONO, 400, "end" if f == 2000 else "start" if f == -2000
                else "middle")
-    s.text(X(-2000), y + 15, "← DOWN", 9.5, CORAL, SANS, 600, "start", track=0.12)
-    s.text(X(2000), y + 15, "UP →", 9.5, GREEN, SANS, 600, "end", track=0.12)
+    s.text(X(-2000), y + 16, "← DOWN", 11, CORAL, SANS, 600, "start", track=0.12)
+    s.text(X(2000), y + 16, "UP →", 11, GREEN, SANS, 600, "end", track=0.12)
     s.rect(X(value - swing), y + 4, X(value + swing) - X(value - swing), h - 8, 2, fill=GREEN, op=0.16)
     nx = X(value)
     if GLOW:
@@ -350,17 +350,16 @@ def option_a(theme="slate"):
     s.line(54, 54, 1046, 54, "#ffffff", 0.8, op=0.06)
     p_legend(s, 66, 75, [("dash", GHOST, "In"), ("line", GREEN, "Left · up"), ("line", CORAL, "Right · down"),
                          ("faint", GREEN, "Feedback, next turn"), ("tri", GREEN, "Where 393 Hz's harmonics would be")])
-    s.text(986, 75, "SIDEBAND REJECTION", 9.5, AXIS, SANS, 600, "end", track=0.1)
-    s.text(1034, 75, "69 dB", 10.5, P_INK, MONO, 500, "end")
-    X = spectrum(s, 96, 96, 920, 160)
-    s.rect(726, 90, 310, 18, 2, fill=PHOS_BG)
-    s.text(1034, 103, "Each partial moves the same 173 Hz: no longer harmonic", 10.5, P_INK, SANS, 400, "end")
+    s.text(992, 75, "SIDEBAND REJECTION", 11, AXIS, SANS, 600, "end", track=0.1)
+    s.text(1034, 75, "69 dB", 11, P_INK, MONO, 500, "end")
+    X = spectrum(s, 96, 96, 920, 160, grid_top=16)  # the grid starts under the caption: no plate
+    s.text(1034, 103, "Each partial moves the same 173 Hz: no longer harmonic", 11, P_INK, SANS, 400, "end")
     # the tuning strip
     tuning_dial(s, 52, 318, 736, 74, SHIFT, SWING)
     label(s, 866, 331, "Shift")
     value_well(s, 866, 340, 120, "+173", "Hz", h=30, size=17)
-    s.rect(822, 380, 14, 10, 1, fill=GREEN, op=0.35, stroke=GREEN, sw=0.8)
-    s.text(842, 389, "LFO swing ±40 Hz", 10, DIM, SANS, 400, "start")
+    s.rect(808, 380, 14, 10, 1, fill=GREEN, op=0.35, stroke=GREEN, sw=0.8)
+    s.text(828, 389.5, "LFO swing ±40 Hz", 11, DIM, SANS, 400, "start")
     chicken(s, 988, 358, 38, (SHIFT + 2000) / 4000, (10 + 2000) / 4000, ticks=21)
     # the rack row
     print_rule(s, 46, 414, 1054, 414)
@@ -369,20 +368,20 @@ def option_a(theme="slate"):
         lamp_key(s, 54, 456 + i * 36, 132, 28, wd, i == 2, dot)
     s.circle(54 + 14, 456 + 72 + 17, 3.2, fill=GREEN)
     s.circle(54 + 22, 456 + 72 + 17, 3.2, fill=CORAL)
-    print_rule(s, 196, 426, 196, 600)
-    stripe_title(s, 207, 440, "Feedback")
+    print_rule(s, 194, 426, 194, 600)
+    stripe_title(s, 202, 440, "Feedback")
     chicken(s, 274, 507, 32, FB / 0.95)
     value_well(s, 274, 556, 72, "40", "%")
     print_rule(s, 352, 426, 352, 600)
     stripe_title(s, 363, 440, "LFO")
     knob_cell(s, 414, 451, "Swing", "±40", "Hz", 26, SWING / 1000, well_w=76)
     knob_cell(s, 506, 451, "Rate", "0.30", "Hz", 26, 0.436, 0.4361, well_w=76)
-    label(s, 632, 462, "Clock")
-    lamp_key(s, 568, 472, 62, 28, "Free", True, size=10)
-    lamp_key(s, 634, 472, 62, 28, "Sync", False, size=10)
-    label(s, 632, 524, "Shape")
+    label(s, 633, 462, "Clock")
+    lamp_key(s, 564, 472, 68, 28, "Free", True)
+    lamp_key(s, 634, 472, 68, 28, "Sync", False)
+    label(s, 633, 524, "Shape")
     for i, g in enumerate(SHAPES):
-        glyph_key(s, 570 + (i % 3) * 42, 532 + (i // 3) * 33, 38, 28, g, i == 0)
+        glyph_key(s, 575 + (i % 3) * 42, 532 + (i // 3) * 33, 38, 28, g, i == 0)
     print_rule(s, 720, 426, 720, 600)
     stripe_title(s, 731, 440, "Mix")
     chicken(s, 803, 507, 32, 0.8)
@@ -512,16 +511,30 @@ PASSES = [
                 "seven arrows repeat one idea; three would say it, but fewer weakens the «every partial» point "
                 "(I cannot pick one as better)",
                 "Night's bloom is an SVG blur here; the kit must draw it with its glow rings and be diffed"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every word, number and unit at 11 px or more (labels, lamp-key words, dial numbers, "
+                  "← DOWN / UP →, SIDEBAND REJECTION 69 dB, legend, caption, +173 chip, screen axis, the "
+                  "swing note, well units); stripe titles 11 → 11.5 px",
+                  "the caption's plate dropped — the screen's grid now starts under the caption row, so "
+                  "Night shows no dark box; Clock keys widened to 68 px (AL TEMPO fits) and Shape keys "
+                  "re-centred under them; the Feedback rule moved 2 px so REALIMENTACIÓN fits at 11.5 px",
+                  "legend spaced by the real font's widths; the Spanish legend is laid out and measured "
+                  "against the Spanish rejection readout (no overlap)"],
+         still=["nothing on the board I would change; for the kit: Night's bloom must be drawn with its "
+                "glow rings and diffed"]),
 ]
 
 
 SPANISH = [  # (the board's word, its Spanish string, px size, tracking, slot width) — Plex Sans Regular
-    ("Sideband", "BANDA LATERAL", 11, 0.2, 180), ("Feedback", "REALIMENTACIÓN", 11, 0.2, 130),
-    ("Mix", "MEZCLA", 11, 0.2, 150), ("Output", "SALIDA", 11, 0.2, 150), ("Shift", "DESPLAZAMIENTO", 10.5, 0.16, 144),
-    ("Swing", "VAIVÉN", 10.5, 0.16, 90), ("Rate", "VELOCIDAD", 10.5, 0.16, 90), ("Clock", "SINCRONÍA", 10.5, 0.16, 128),
-    ("Shape", "FORMA", 10.5, 0.16, 128), ("Up", "ARRIBA", 10.5, 0.08, 100), ("Down", "ABAJO", 10.5, 0.08, 100),
-    ("Both", "AMBAS", 10.5, 0.08, 100), ("Free", "LIBRE", 10, 0.08, 56), ("Sync", "AL TEMPO", 10, 0.08, 56),
-    ("Left · up / Right · down", "Izquierda arriba / Derecha abajo", 10.5, 0, 260),
+    ("Sideband", "BANDA LATERAL", 11.5, 0.2, 127), ("Feedback", "REALIMENTACIÓN", 11.5, 0.2, 134),
+    ("Mix", "MEZCLA", 11.5, 0.2, 150), ("Output", "SALIDA", 11.5, 0.2, 150), ("Shift", "DESPLAZAMIENTO", 11, 0.16, 128),
+    ("Swing", "VAIVÉN", 11, 0.16, 88), ("Rate", "VELOCIDAD", 11, 0.16, 88), ("Clock", "SINCRONÍA", 11, 0.16, 136),
+    ("Shape", "FORMA", 11, 0.16, 136), ("Up", "ARRIBA", 11, 0.08, 100), ("Down", "ABAJO", 11, 0.08, 100),
+    ("Both", "AMBAS", 11, 0.08, 100), ("Free", "LIBRE", 11, 0.08, 62), ("Sync", "AL TEMPO", 11, 0.08, 62),
+    ("← Down", "← ABAJO", 11, 0.12, 300), ("Up →", "ARRIBA →", 11, 0.12, 300),
+    ("LFO swing ±40 Hz", "Vaivén del LFO ±40 Hz", 11, 0, 122),
+    ("Sideband rejection", "RECHAZO DE BANDA LATERAL", 11, 0.1, 190),
+    ("Caption", "Cada parcial se mueve los mismos 173 Hz: ya no es armónico", 11, 0, 326),
 ]
 
 
@@ -533,6 +546,14 @@ def spanish_fit():
         wpx = f.getlength(es) / 4 + track * size * len(es)
         if wpx > slot:
             bad.append((en, es, round(wpx), slot))
+    # the screen's legend in Spanish, laid out as p_legend sets it, must end 12 px before the
+    # Spanish «RECHAZO DE BANDA LATERAL  69 dB» block that ends at 1034
+    es_leg = ("Entrada", "Izquierda arriba", "Derecha abajo", "Realimentación, siguiente vuelta",
+              "Donde caerían los armónicos de 393 Hz")
+    end = 66 + sum(19 + text_w(w_, 11) + 20 for w_ in es_leg) - 20
+    rej = 992 - (text_w("RECHAZO DE BANDA LATERAL", 11, "IBMPlexSans-SemiBold.ttf") + 0.1 * 11 * 24)
+    if end > rej - 12:
+        bad.append(("Screen legend", "…", round(end), round(rej - 12)))
     return bad
 
 

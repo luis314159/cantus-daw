@@ -68,9 +68,23 @@ THEMES = {
 THEME = "slate"
 
 
+# Text floors: A lifts every word to >= 11 px and section names to 11.5 px; B keeps its sizes.
+FLOOR, SECTION, MARK_FS = None, 11, 9.5
+
+
+def lift(s):
+    """A's text rule on this drawing: nothing under FLOOR px."""
+    orig = s.text
+
+    def text(x, y, st, size=12, *a, **k):
+        return orig(x, y, st, max(size, FLOOR) if FLOOR else size, *a, **k)
+    s.text = text
+
+
 def use(theme):
-    global THEME
+    global THEME, FLOOR, SECTION, MARK_FS
     THEME = theme
+    FLOOR, SECTION, MARK_FS = None, 11, 9.5
     globals().update(THEMES[theme])
 
 
@@ -139,14 +153,15 @@ def card(s, x0, y0, x1, y1, r=6, printed=False):
 
 def stripe_title(s, x, y, text, colr, rule_to=None):
     s.rect(x, y - 10, 3, 12, 1, fill=colr)
-    s.text(x + 9, y, text, 11, LABEL, SANS, 700, track=0.14, upper=True)
+    s.text(x + 9, y, text, SECTION, LABEL, SANS, 700, track=0.14, upper=True)
     if rule_to:
         s.line(x + 9 + len(text) * 8.7 + 8, y - 4, rule_to, y - 4, RULE, 1, op=0.8)
 
 
-def knob_dial(s, cx, cy, r, v, colr, default=0.0, marks=(), ticks=11, fs=9.5):
+def knob_dial(s, cx, cy, r, v, colr, default=0.0, marks=(), ticks=11, fs=None):
     """A numbered dial (KnobShape::Dial): a silver skirt printed with an index, a black fluted
     cap; ticks and numbers printed on the card; the value arc in the part's colour."""
+    fs = fs or MARK_FS
     for i in range(ticks):
         a = ang(i / (ticks - 1))
         s.line(*pt(cx, cy, r + 5, a), *pt(cx, cy, r + 8, a), SCALE, 1.0)
@@ -154,7 +169,7 @@ def knob_dial(s, cx, cy, r, v, colr, default=0.0, marks=(), ticks=11, fs=9.5):
         a = ang(mv)
         s.line(*pt(cx, cy, r + 5, a), *pt(cx, cy, r + 10, a), SCALE, 1.4)
         if text:
-            lx, ly = pt(cx, cy, r + 14 + len(text) * 2.7, a)
+            lx, ly = pt(cx, cy, r + 14 + len(text) * 2.7 * fs / 9.5, a)
             s.text(lx, ly + fs * 0.36, text, fs, SCALE, COND, 500, "middle")
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.5, ang(min(v, default)), ang(max(v, default))), stroke=colr, sw=2.6,
@@ -213,7 +228,8 @@ def solo_key(s, x, y, w, h, colr, on=False):
 
 def chip(s, x, y, label, value, colr, anchor="end"):
     """A live number on the glass, on its own plate (ADR 0175)."""
-    w = 8 + len(label) * 6.6 + len(value) * 7.2 + 14
+    k = (FLOOR or 9.5) / 9.5
+    w = 8 + len(label) * 6.6 * k + len(value) * 7.2 * min(k, 11 / 10.5) + 14
     x0 = x - w if anchor == "end" else x
     s.rect(x0, y - 12, w, 17, 3, fill=CHIP, stroke=mix(CHIP, colr, 0.45), sw=0.8)
     s.text(x0 + 7, y, label, 9.5, colr, SANS, 600, track=0.08, upper=True)
@@ -310,8 +326,8 @@ def scope_a(s, x0, y0, x1, y1):
         else:
             s.poly(tri, fill=SCOPE, stroke=GHOST, sw=1.1, closed=True)
     xg = X(HITS[3][0])
-    s.rect(xg - 56, yc1 - 9, 112, 17, 3, fill=CHIP, stroke=mix(CHIP, GHOST, 0.5), sw=0.8)
-    s.text(xg, yc1 + 3, "Under sensitivity", 9.5, "#c4cfd0", SANS, 500, "middle")
+    s.rect(xg - 62, yc1 - 10, 124, 19, 3, fill=CHIP, stroke=mix(CHIP, GHOST, 0.5), sw=0.8)
+    s.text(xg, yc1 + 4, "Under sensitivity", 11, "#c4cfd0", SANS, 500, "middle")
     # Length: a bracket over the first hit's window
     xa, xb = X(HITS[0][0]), X(HITS[0][0] + LEN_MS)
     yb = yc1 - amp - 9
@@ -322,12 +338,12 @@ def scope_a(s, x0, y0, x1, y1):
     # lane names, the legend and the live numbers
     for yy, ch, name, colr in ((y0 + 20, "CH1", "TRANSIENT", MAG), (mid + 21, "CH2", "BODY", TEAL)):
         s.rect(x0 + 11, yy - 11, 30, 15, 3, fill=colr, op=0.18, stroke=colr, sw=0.8)
-        s.text(x0 + 26, yy, ch, 9.5, colr, MONO, 600, "middle")
-        s.text(x0 + 48, yy, name, 10.5, colr, SANS, 600, track=0.1)
-    s.line(x0 + 150, y0 + 16, x0 + 166, y0 + 16, GHOST, 1.4)
-    s.text(x0 + 171, y0 + 20, "Input", 10, GLASS_INK, SANS, 500)
-    s.rect(x0 + 218, y0 + 11, 12, 10, 1, fill=MAG, op=0.3)
-    s.text(x0 + 235, y0 + 20, "Transient window", 10, GLASS_INK, SANS, 500)
+        s.text(x0 + 26, yy, ch, 11, colr, MONO, 600, "middle")
+        s.text(x0 + 48, yy, name, 11.5, colr, SANS, 600, track=0.1)
+    s.line(x0 + 156, y0 + 16, x0 + 172, y0 + 16, GHOST, 1.4)
+    s.text(x0 + 177, y0 + 20, "Input", 11, GLASS_INK, SANS, 500)
+    s.rect(x0 + 226, y0 + 11, 12, 10, 1, fill=MAG, op=0.3)
+    s.text(x0 + 243, y0 + 20, "Transient window", 11, GLASS_INK, SANS, 500)
     chip(s, x1 - 10, y0 + 21, "Hits taken", "3 of 4", MAG)
     chip(s, x1 - 10, mid + 22, "Comp", "−2.8 dB", TEAL)
     # the tube's glass: a faint reflection across the top, a darker rim inside the bezel
@@ -339,8 +355,8 @@ def scope_a(s, x0, y0, x1, y1):
 
 def lane_meter(s, x0, x1, y, lev, colr, val):
     """The lane's own output, a short segment meter in its colour, its peak beside it."""
-    s.text(x0, y + 9.5, "PEAK", 9.5, DIM, SANS, 600, track=0.08)
-    mx0, mx1 = x0 + 36, x1 - 84
+    s.text(x0, y + 10, "PEAK", 11, DIM, SANS, 600, track=0.08)
+    mx0, mx1 = x0 + 40, x1 - 88
     s.rect(mx0, y, mx1 - mx0, 12, 2, fill=SCOPE, stroke="#000", sw=0.8)
     n = 20
     sw = (mx1 - mx0 - 4) / n
@@ -348,12 +364,15 @@ def lane_meter(s, x0, x1, y, lev, colr, val):
         on = (i + 1) / n <= lev
         s.rect(mx0 + 2 + i * sw, y + 2, sw - 1.6, 8, 1, fill=colr if on else "#1e2628", op=None if on else 1)
     s.text(x1 - 30, y + 10.5, val, 12, INK, MONO, 500, "end")
-    s.text(x1 - 27, y + 10.5, "dBFS", 9.5, DIM, SANS, 500)
+    s.text(x1 - 27, y + 10.5, "dBFS", 11, DIM, SANS, 500)
 
 
 def option_a(theme="slate"):
+    global FLOOR, SECTION, MARK_FS
     use(theme)
+    FLOOR, SECTION, MARK_FS = 11.0, 11.5, 11.0
     s = frame(UNIT, DECK, theme=theme)
+    lift(s)
     s.rect(0, 38, W, H - 62, fill=fibre(s))
     if THEME == "night":  # Night: the scope's light on the card round it
         s.rect(12, 44, 604, 414, 8, fill="#7fd9cc", op=0.16, filt=glow(s, 8))
@@ -366,7 +385,7 @@ def option_a(theme="slate"):
         card(s, 624, y0, 986, y1, printed=True)
         stripe_title(s, 640, y0 + 26, name, colr, rule_to=842)
         ch = "CH1" if name == "Transient" else "CH2"
-        s.text(880, y0 + 26, ch, 9.5, colr, MONO, 600, "end")
+        s.text(880, y0 + 26, ch, 11, colr, MONO, 600, "end")
         solo_key(s, 900, y0 + 13, 72, 20, colr)
         lv, pv = (0.80, "−9.8") if name == "Transient" else (0.66, "−16.3")
         lane_meter(s, 770, 972, y0 + 46, lv, MAG if name == "Transient" else TEAL, pv)
@@ -381,8 +400,8 @@ def option_a(theme="slate"):
     card(s, 14, 466, 986, 610, printed=True)
     stripe_title(s, 30, 492, "Detection", DIM)
     pills(s, 30, 508, 250, 24, ["Zero latency", "Look-ahead"], 1, ACC)
-    s.text(30, 556, "Latency 2.0 ms: each hit is in the", 10.5, DIM, SANS, 500)
-    s.text(30, 572, "transient from its first sample.", 10.5, DIM, SANS, 500)
+    s.text(30, 557, "Latency 2.0 ms: each hit is in the", 11, DIM, SANS, 500)
+    s.text(30, 574, "transient from its first sample.", 11, DIM, SANS, 500)
     dial_cell(s, 380, 584, 26, 0.5, "Sensitivity", "50", "%", ACC, marks=[(0, "0"), (0.5, ""), (1, "100")])
     dial_cell(s, 490, 584, 26, (10 - 1) / 49, "Length", "10.0", "ms", ACC, default=(10 - 1) / 49,
               marks=[(0, "1"), (1, "50")])
@@ -390,7 +409,7 @@ def option_a(theme="slate"):
     dial_cell(s, 630, 584, 26, 0.5 - 1.9 / 48, "Output", "−1.9", "dB", ACC, default=0.5,
               marks=[(0, "−24"), (0.5, ""), (1, "+24")])
     meters(s, 708, 506, 264)
-    s.text(972, 598, "TRANSIENT / BODY SPLITTER · TWO CHANNELS", 9.5, DIM, SANS, 600, "end", track=0.1)
+    s.text(972, 599, "TRANSIENT / BODY SPLITTER", 11, DIM, SANS, 600, "end", track=0.1)
     return s
 
 
@@ -399,17 +418,17 @@ def meters(s, x, y, w):
     s.rect(x, y, w, 50, 4, fill=SCOPE, stroke="#000", sw=1)
     for row, (lab, lev, colr) in enumerate((("IN", 0.78, "#b9c4c6"), ("OUT", 0.74, "#e8edee"))):
         yy = y + 8 + row * 20
-        s.text(x + 8, yy + 10, lab, 9.5, AXIS, SANS, 600, track=0.06)
+        s.text(x + 8, yy + 10.5, lab, 11, AXIS, SANS, 600, track=0.06)
         n = 32
         for i in range(n):
             sx = x + 40 + i * (w - 50) / n
             on = (i + 1) / n <= lev
             c = colr if i < n - 4 else "#ff6a5a"
             s.rect(sx, yy + 1, (w - 50) / n - 2, 11, 1, fill=c if on else "#1e2628")
-    s.text(x + 8, y + 66, "dBFS", 9.5, DIM, SANS, 500)
-    for i, lab in enumerate(("−48", "−24", "−12", "0")):
-        xx = x + 40 + (w - 50) * [0, 0.5, 0.75, 1.0][i]
-        s.text(xx, y + 66, lab, 9.5, SCALE, MONO, 400, "end" if i == 3 else "start" if i == 0 else "middle")
+    for i, lab in enumerate(("−48", "−24", "0 dBFS")):
+        xx = x + 40 + (w - 50) * [0, 0.5, 1.0][i]
+        s.text(xx, y + 67, lab, 11 if FLOOR else 9.5, SCALE, MONO, 400,
+               "end" if i == 2 else "start" if i == 0 else "middle")
 
 
 # ------------------------------------------------------------------ B
@@ -564,6 +583,19 @@ PASSES = [
          still=["between hits the transient's floor draws as a bright magenta trace: reads as signal"]),
     dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["beam edges only where the part has level; the floor is a quiet line"],
+         still=[]),
+    dict(n=6, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["integrator's rescore on the house text rule, no drawing change"],
+         still=["axis numbers, knob scales and chip captions at 9.5–10 px (house minimum): L 4"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every word, number and unit at >= 11 px (A only; B keeps its sizes): scope axes, chips, "
+                  "legend, CH tags, «Under sensitivity», lane PEAK and dBFS, knob scale numbers, units, pills, "
+                  "Solo, the latency note, In/Out and their scale; section and lane names at 11.5 px",
+                  "re-spaced: chips sized for the larger captions, legend moved right, lane meter re-spaced",
+                  "merged: the meter scale is «−48 · −24 · 0 dBFS» (−12 and the loose «dBFS» dropped); the "
+                  "model line shortened to «TRANSIENT / BODY SPLITTER» so it clears Output's well",
+                  "checked in the SVGs: no font-size under 11 in any theme; Spanish captions measured with "
+                  "the real fonts fit"],
          still=[]),
 ]
 

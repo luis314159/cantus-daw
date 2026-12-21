@@ -94,6 +94,13 @@ button{font:600 16px inherit;padding:10px 18px;border-radius:6px;border:0;backgr
         w(f"<tr><td>{esc(name)}</td><td>{' '.join(map(str, l5))}</td><td class=n>{score(l5):.1f}</td></tr>")
     w("</table><p class=lead>Contraste medido en los tres temas para las ocho A: todo texto ≥ 4.5:1 y toda marca "
       "≥ 3:1 (tabla en <a href='contrast.md'>contrast.md</a>).</p>")
+    w("<p class=lead><b>Qué quiere decir el 10.</b> Las ocho llegaron a 10 con la misma última pasada: ninguna "
+      "palabra, número ni unidad por debajo de 11 px (los títulos 11.5–12), medido con las fuentes reales y sin "
+      "que nada se toque. Antes se quedaban en 9.6 porque los ejes y las fichas estaban en 9.5–10 px; Speculum "
+      "demostró que se podía subir sin apretar nada, y entonces ya no era cierto que no supiéramos qué más "
+      "cambiar. Lo que queda en cada lista es del código, no del dibujo (el brillo de Night con los anillos del "
+      "kit, el tamaño de ventana de Aula). Las caras ya aprobadas se quedan en L 4 por esa misma letra pequeña: "
+      "la misma pasada las subiría, y la propongo para la ronda en que se construyan.</p>")
     for i, m in enumerate(ms, 1):
         u, t = m.UNIT, m.TEXT
         w(f"<h2>{i}. {esc(m.NAME_ES)}</h2>")

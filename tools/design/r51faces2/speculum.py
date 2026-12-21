@@ -161,7 +161,7 @@ def spectrum_pane(s, x0, x1, ytop, ybot, sg_top, sg_bot, axis_y, floor=-96):
     for db in range(0, floor - 1, -12):
         s.line(x0, Y(db), x1, Y(db), LGRID_HI if db % 24 == 0 else LGRID, 1)
     for db in [d for d in (0, -24, -48, -72, -96) if d >= floor]:
-        s.text(x0 - 6, Y(db) + 3.5, "0 dB" if db == 0 else f"−{-db}", 9.5, LAXIS, MONO, 400, "end")
+        s.text(x0 - 6, Y(db) + 3.5, "0 dB" if db == 0 else f"−{-db}", 11, LAXIS, MONO, 400, "end")
     fs = [20 * 1000 ** (k / 260) for k in range(261)]
     avg = [(X(f), Y(spectrum_db(f))) for f in fs]
     s.poly([(x0, ybot)] + avg + [(x1, ybot)], fill=s.lin([(0, LIME, 0.42), (1, LIME, 0.06)]), closed=True)
@@ -186,7 +186,7 @@ def spectrum_pane(s, x0, x1, ytop, ybot, sg_top, sg_bot, axis_y, floor=-96):
     s.line(x0, sg_top - 0.5, x1, sg_top - 0.5, LCD_EDGE, 2)
     for f, t in ((20, "20"), (50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"),
                  (5000, "5k"), (10000, "10k"), (20000, "20k Hz")):
-        s.text(X(f), axis_y, t, 9.5, LAXIS, MONO, 400, "start" if f == 20 else "end" if f == 20000 else "middle")
+        s.text(X(f), axis_y, t, 11, LAXIS, MONO, 400, "start" if f == 20 else "end" if f == 20000 else "middle")
     return X, Y
 
 
@@ -218,11 +218,11 @@ def bar(s, x, y, w, h, frac, col, ground=None):
 def printed(s, x, y, w, title):
     """A printed section name on the enamel, a rule running on after it (a bench instrument's
     silk-screen)."""
-    s.text(x, y, title, 10.5, LABEL, COND, 600, track=0.14, upper=True)
+    s.text(x, y, title, 11.5, LABEL, COND, 600, track=0.14, upper=True)
     from PIL import ImageFont
     from common2 import FONT
     f = ImageFont.truetype(str(FONT / "IBMPlexSansCondensed-SemiBold.ttf"), 42)
-    tw = f.getlength(title.upper()) / 4 + 0.14 * 10.5 * len(title) + 8
+    tw = f.getlength(title.upper()) / 4 * 11.5 / 10.5 + 0.14 * 11.5 * len(title) + 8
     s.line(x + tw, y - 3.5, x + w, y - 3.5, RULE, 1, op=0.7)
 
 
@@ -235,7 +235,8 @@ def hcell(s, x, label, value, unit, v, default=0.0, ww=64, row=572, top=544):
     s.text(x + 42 + ww - 27, row + 4.5, unit, 10, DIM, COND, 500)
 
 
-def option_a(theme="slate"):
+def option_a3(theme="slate"):
+    """Pass 3's A (9.2), kept for the record; not rendered."""
     use(theme)
     s = frame(UNIT, DECK, theme=theme)
     # the views
@@ -319,6 +320,162 @@ def option_a(theme="slate"):
     s.text(794, 544, "PEAK HOLD", 10, LABEL, COND, 600, track=0.08)
     pill(s, 794, 560, 70, 24, "On", True)
     hcell(s, 878, "Target", "−14", "LUFS", 0.64, default=0.64, ww=56)
+    return s
+
+
+# ------------------------------------------------------------------ A, pass 4
+def tw(text, size, face="IBMPlexSansCondensed-Medium.ttf", track=0.0):
+    """A string's width at `size` px (measured, not guessed)."""
+    from PIL import ImageFont
+    from common2 import FONT
+    return ImageFont.truetype(str(FONT / face), round(size * 4)).getlength(text) / 4 + track * size * len(text)
+
+
+def bezel(s, x, y, w, h, t=6):
+    """The instrument's bezel round an LCD: the display's own frame, moulded in the enamel's colour,
+    lit from above, with a chamfer lit from below where it meets the glass (Tremor's chart window,
+    in this skin's material)."""
+    hi = mix(ENAMEL[0], "#ffffff", 0.16 if THEME != "paper" else 0.55)
+    lo = mix(ENAMEL[1], "#000000", 0.38 if THEME != "paper" else 0.16)
+    s.rect(x - t, y - t + 2, w + 2 * t, h + 2 * t, 8, fill="#000", op=SHADE * 0.7)
+    s.rect(x - t, y - t, w + 2 * t, h + 2 * t, 8, fill=s.lin([(0, hi), (1, lo)]), stroke=EDGE, sw=1)
+    s.rect(x - 2.5, y - 2.5, w + 5, h + 5, 6, fill=s.lin([(0, lo), (1, hi)]))
+    lcd(s, x, y, w, h)
+    if GLOW:  # Night: the backlight bleeding inside the glass's edge, not over the bezel
+        s.rect(x + 3, y + 3, w - 6, h - 6, 3, fill="none", stroke=LIME, sw=6, op=0.06)
+        s.rect(x + 0.8, y + 0.8, w - 1.6, h - 1.6, 4, fill="none", stroke=LIME, sw=1.1, op=0.38)
+
+
+def push(s, x, y, w, h, label, on):
+    """The bench's pill push-button (the skin's switch, as a view key): lit lime when chosen."""
+    r = h / 2
+    s.rect(x, y + 1.5, w, h, r, fill="#000", op=SHADE * 0.6)
+    if on:
+        s.rect(x, y, w, h, r, fill=s.lin([(0, mix(ACC, "#ffffff", 0.16)), (1, ACC)]),
+               stroke=mix(ACC, "#000000", 0.45), sw=0.8)
+        s.text(x + w / 2, y + h / 2 + 4.2, label, 11.5, ON_INK, COND, 600, "middle", track=0.03)
+    else:
+        g = mix(SEG_GROUND, SEG_MIX[0], SEG_MIX[1])
+        s.rect(x, y, w, h, r, fill=s.lin([(0, mix(g, "#ffffff", 0.05)), (1, mix(g, "#000000", 0.05))]),
+               stroke=WELL_EDGE, sw=0.8)
+        s.line(x + r, y + 1, x + w - r, y + 1, "#ffffff", 0.8, op=0.07 if THEME != "paper" else 0.5)
+        s.text(x + w / 2, y + h / 2 + 4.2, label, 11.5, LABEL, COND, 500, "middle", track=0.03)
+
+
+def pill11(s, x, y, w, h, label, on):
+    """pill() with its word at 11 px."""
+    s.rect(x, y, w, h, h / 2, fill=mix(SEG_GROUND, "#000000", 0.3) if THEME != "paper" else "#f6f8f2",
+           stroke=WELL_EDGE, sw=0.8)
+    s.rect(x + 3, y + 3, 26, h - 6, (h - 6) / 2, fill=ACC if on else TRACK)
+    s.circle(x + (22 if on else 10), y + h / 2, (h - 10) / 2, fill="#ffffff" if on else "#cfd6c6")
+    s.text(x + 37, y + h / 2 + 4, label, 11, LABEL, COND, 600, track=0.06, upper=True)
+
+
+def scell(s, x, label, value, unit, v, r=22, ww=56, default=0.0, row=576, top=541):
+    """A strip cell in the one rhythm: the label on the strip's label line, the ring centred on its
+    control line, the value well beside it on the same line."""
+    s.text(x, top, label, 11, LABEL, COND, 600, track=0.08, upper=True)
+    # the disc a step lighter than the enamel on the dark themes, so the knob reads as a knob, not a hole
+    body = BODY if THEME == "paper" else mix(BODY, "#ffffff", 0.12)
+    knob_ring(s, x + r, row, r, v, ACC, track=TRACK, body=body, default=default, sw=3.4)
+    wx = x + 2 * r + 8
+    well(s, wx, row - 11, ww, 22, 3, ground=WELL, edge=WELL_EDGE)
+    uw = tw(unit, 11)
+    s.text(wx + ww - uw - 9, row + 4.5, value, 12, INK, MONO, 500, "end")
+    s.text(wx + ww - uw - 5, row + 4.5, unit, 11, DIM, COND, 500)
+    return wx + ww
+
+
+def option_a(theme="slate"):
+    use(theme)
+    s = frame(UNIT, DECK, theme=theme)
+    # the views: the bench's pill push-buttons
+    names = ["Overview", "Spectrum", "Spectrogram", "Scope", "Vector", "Loudness"]
+    gap = 10
+    pw = (972 - gap * 5) / 6
+    for i, n in enumerate(names):
+        push(s, 14 + i * (pw + gap), 46, pw, 25, n, i == 0)
+    enamel(s, 14, 78, 972, 438)
+    for sx, sy in ((21, 86), (979, 86), (21, 508), (979, 508)):
+        screw(s, sx, sy, 3.4, SCREW)
+    printed(s, 34, 97, 662, "Spectrum over spectrogram")
+    printed(s, 718, 97, 250, "Loudness and stereo")
+    # the hero: spectrum over spectrogram, one axis, in its bezel
+    L0, L1 = 34, 696
+    bezel(s, L0, 108, L1 - L0, 392)
+    s.text(L0 + 12, 127, "MID · FFT 8k · AVERAGE 250 ms · SLOPE 4.5 dB/OCT · FLOOR −72 dB", 11, LDIM, COND, 500,
+           track=0.06)
+    hx = L1 - 12 - tw("HELD", 11, "IBMPlexSansCondensed-Medium.ttf", 0.04)
+    s.line(hx - 22, 122.5, hx - 6, 122.5, RED_D, 2)
+    ax = hx - 36 - tw("AVERAGE", 11, "IBMPlexSansCondensed-Medium.ttf", 0.04)
+    s.rect(ax - 19, 118, 14, 9, 1.5, fill=LIME, op=0.55, stroke=LIME, sw=1)
+    lab(s, ax, 127, "Average", 11, LINK, weight=500, track=0.04)
+    lab(s, hx, 127, "Held", 11, LINK, weight=500, track=0.04)
+    spectrum_pane(s, 80, 686, 142, 370, 378, 474, 492, floor=-72)
+    cw = tw("SPECTROGRAM · LAST 6 S", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.06) + 14
+    s.rect(86, 383, cw, 18, 3, fill=LCD, op=0.85)
+    s.text(93, 396, "SPECTROGRAM · LAST 6 s", 11, LINK, COND, 600, track=0.06)
+    # the meter bridge, in the same bezel
+    B0, B1 = 718, 966
+    bezel(s, B0, 108, B1 - B0, 392)
+    lab(s, 730, 128, "Integrated", 11.5, LINK, track=0.1)
+    s.text(730, 172, "−15.6", 40, LIME, MONO, 500)
+    s.text(856, 172, "LUFS", 13, LDIM, COND, 600, track=0.06)
+    s.text(730, 193, "1.6 LU under the target", 11, LDIM, SANS, 400)
+    bx, b0, b1 = 938, 120, 344
+    Yl = lambda l: b0 + (-5 - l) / 25 * (b1 - b0)
+    s.rect(bx, b0, 16, b1 - b0, 2, fill="#1a2412")
+    s.rect(bx, Yl(-15.6), 16, b1 - Yl(-15.6), 2, fill=s.lin([(0, LIME_HI), (1, "#4f7a1c")]))
+    s.line(bx - 3, Yl(-15.0), bx + 19, Yl(-15.0), "#ffffff", 1.6)
+    for l in (-5, -10, -20, -30):
+        s.line(bx - 4, Yl(l), bx, Yl(l), LAXIS, 1)
+        s.text(bx - 7, Yl(l) + 4, f"−{-l}", 11, LAXIS, MONO, 400, "end")
+    ty = Yl(-14)
+    s.poly([(bx - 9, ty - 5), (bx - 1, ty), (bx - 9, ty + 5)], fill=RED_D, closed=True)
+    s.text(bx - 12, ty + 4, "−14", 11, RED_D, MONO, 500, "end")
+    rows = (("Momentary", "−15.0", "LUFS"), ("Short-term", "−15.6", "LUFS"), ("True peak max", "−1.7", "dBTP"),
+            ("Range", "6.8", "LU"), ("Target", "−14.0", "LUFS"))
+    for i, (k, v, u) in enumerate(rows):
+        yy = 222 + i * 25
+        lab(s, 730, yy, k, 11, LDIM, weight=500, track=0.06)
+        s.text(868, yy, v, 12, LINK if k != "Target" else RED_D, MONO, 500, "end")
+        s.text(872, yy, u, 11, LDIM, COND, 500)
+        s.line(730, yy + 8, 900, yy + 8, LGRID_HI, 1)
+    s.line(730, 354, 954, 354, LGRID_HI, 1)
+    vectorscope(s, 790, 432, 56)
+    lab(s, 736, 378, "L", 11, LDIM)
+    lab(s, 836, 378, "R", 11, LDIM)
+    s.text(856, 376, "PEAK / RMS · dBFS", 11, LDIM, COND, 600, track=0.04)
+    for i, (ch, pk, rms) in enumerate((("L", 0.78, 0.46), ("R", 0.76, 0.45))):
+        yy = 386 + i * 30
+        lab(s, 856, yy + 8, ch, 11, LDIM)
+        bar(s, 869, yy, 87, 8, rms, LIME)
+        s.rect(869 + 87 * pk - 1, yy, 2, 8, 0, fill=LIME_HI)
+        s.text(956, yy + 22, "−2.3 / −14.9" if i == 0 else "−2.5 / −15.2", 11, LINK, MONO, 400, "end")
+    lab(s, 856, 456, "Correlation", 11, LDIM, track=0.06)
+    s.rect(856, 464, 100, 7, 2, fill="#1a2412")
+    s.line(906, 462, 906, 473, LAXIS, 1)
+    s.rect(906, 464, 100 * 0.41, 7, 1, fill=LIME)
+    s.text(856, 489, "−1", 11, LAXIS, MONO, 400)
+    s.text(906, 489, "+0.82", 12, LIME, MONO, 500, "middle")
+    s.text(956, 489, "+1", 11, LAXIS, MONO, 400, "end")
+    # the settings: one row, one rhythm (label line 541, control line 576), Target the hero
+    enamel(s, 14, 522, 972, 88)
+    seg = dict(ground=SEG_GROUND, ink=LABEL, size=11, family=COND, on_ink=ON_INK, sep=SEP, well_mix=SEG_MIX,
+               edge=WELL_EDGE)
+    head = lambda x, t: s.text(x, 541, t, 11, LABEL, COND, 600, track=0.08, upper=True)
+    head(28, "FFT")
+    segmented(s, 28, 564, 116, 24, ["2k", "4k", "8k", "16k"], 2, ACC, **seg)
+    scell(s, 158, "Average", "250", "ms", 0.25, ww=54)
+    scell(s, 278, "Slope/oct", "4.5", "dB", 0.75, ww=50)
+    head(394, "Channel")
+    segmented(s, 394, 564, 176, 24, ["Mid", "Side", "Left", "Right", "L/R"], 0, ACC, **seg)
+    head(584, "Floor")
+    segmented(s, 584, 564, 150, 24, ["−72 dB", "−96 dB", "−120 dB"], 0, ACC, **seg)
+    head(748, "Peak hold")
+    pill11(s, 748, 564, 60, 24, "On", True)
+    # the hero sets apart by its gap, not by a frame: the loudness the bridge marks in red
+    scell(s, 846, "Target", "−14", "LUFS", 0.64, r=27, ww=64, default=0.64)
     return s
 
 
@@ -443,10 +600,13 @@ TEXT = dict(
     A_es="Una protagonista: el espectro grande (promedio relleno en lima, pico retenido en rojo) con el "
          "espectrograma debajo en el mismo eje de frecuencia. A la derecha un puente de medida: la sonoridad "
          "integrada como cifra grande (−15.6 LUFS, «1.6 LU bajo el objetivo»), una columna LUFS con el objetivo "
-         "marcado, momentánea, corto plazo, pico real y rango; pico/RMS, vectorscopio y correlación. Pestañas de "
-         "vista arriba y los ajustes en una sola franja al pie. El LCD pasa a retroiluminado (cristal oliva oscuro, "
-         "lecturas en lima): se acaba lo pálido. Nombres serigrafiados y tornillos en el esmalte, como un "
-         "instrumento de banco; suelo a −72 dB para que el espectro llene su panel; en Night los LCD brillan.",
+         "marcado, momentánea, corto plazo, pico real y rango; pico/RMS, vectorscopio y correlación. Las vistas son "
+         "los pulsadores de píldora del instrumento, y cada LCD va en su bisel moldeado en el esmalte (el marco "
+         "del visor, no un adorno). Los ajustes en una sola franja con un mismo ritmo: anillos de 44 px y Objetivo "
+         "como protagonista (54 px), porque es la sonoridad que el puente marca en rojo. El LCD es retroiluminado "
+         "(cristal oliva oscuro, lecturas en lima); nombres serigrafiados y tornillos en el esmalte; suelo a −72 dB "
+         "para que el espectro llene su panel; ninguna palabra por debajo de 11 px; en Night los LCD brillan por "
+         "dentro del cristal.",
     B_es="Un medidor de banco en rack: un goniómetro redondo grande con la correlación como arco encima, un "
          "medidor de aguja de sonoridad con el objetivo en rojo y un espectro más pequeño; pocos controles abajo.",
     why_es="A da jerarquía de verdad (espectro y sonoridad mandan) y conserva todas las medidas a la vista; B "
@@ -455,8 +615,9 @@ TEXT = dict(
              "table of small text",
     A_en="«Meter bridge»: the spectrum is the hero (average filled, held peak red) over a spectrogram on the same "
          "axis; a right-hand bridge with integrated loudness as the big number, a LUFS column with the target, the "
-         "other readings, peak/RMS, vectorscope and correlation; a backlit dark LCD, silk-screened names on the enamel, "
-         "Night's LCDs glowing",
+         "other readings, peak/RMS, vectorscope and correlation; the views as the bench's pill push-buttons, each LCD "
+         "in its moulded bezel; one settings row in one rhythm (44-px rings, Target the 54-px hero); a backlit dark "
+         "LCD, silk-screened names; no word under 11 px; Night's LCDs glowing inside the glass",
     B_en="«Bench instrument»: a racked bench meter — a big round goniometer under a correlation arc, a needle "
          "loudness meter with the target, a smaller spectrum",
     why_en="real hierarchy with every reading kept in sight; B spends half the window on the vectorscope",
@@ -487,27 +648,33 @@ PASSES = [
                 "not beyond; every stronger bench detail I can think of (a nameplate, a meter-bridge bezel) adds "
                 "detail against the restraint rule",
                 "the strip's rings are at the 36-px minimum (an analyser's settings need no hero)"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every word ≥ 11 px: the pane's axes, the meter scale, the bridge's rows, chips, legend, summary "
+                  "line and the strip (was 9.5–10, the house minimum, which held L at 4)",
+                  "the strip in one rhythm (label line, control line): rings 36 → 44 px, discs a step lighter "
+                  "than the enamel on Slate and Night; Target the one hero at 54 px, set apart by its gap; FFT "
+                  "trimmed to 2k–16k and Floor widened so no segment word touches its edge",
+                  "the view tabs became the bench's pill push-buttons (one lit lime): calmer than the segmented bar",
+                  "both LCDs sit in a moulded bezel in the enamel's colour (the display's frame); Night's glow "
+                  "moved inside the glass so it does not paint the bezel. Both kept: they read calmer, not busier"],
+         still=["nothing I know how to change; the closest is the vectorscope at r56, small beside the spectrum "
+                "by intent (it is the least-read panel), and the B board's rack bench meter is untouched"]),
 ]
 
-SPANISH = [  # (string, size, face, tracking, slot px) — the A board's labels in Spanish
-    ("Resumen", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 150), ("Espectrograma", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 150),
-    ("Osciloscopio", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 150),
-    ("ESPECTRO", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.1, 64),
-    ("ESPECTROGRAMA · ÚLTIMOS 6 s", 9.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 154),
-    ("PROMEDIO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.04, 70), ("RETENIDO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.04, 52),
-    ("INTEGRADA", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.1, 210),
-    ("ESPECTRO SOBRE ESPECTROGRAMA", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.14, 560),
-    ("SONORIDAD Y ESTÉREO", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.14, 200),
-    ("1.6 LU bajo el objetivo", 10.5, "IBMPlexSans-Regular.ttf", 0, 210),
-    ("MOMENTÁNEA", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104), ("CORTO PLAZO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104),
-    ("PICO REAL MÁX.", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104), ("RANGO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104),
-    ("OBJETIVO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104),
-    ("PICO / RMS · dBFS", 9.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.04, 98), ("CORRELACIÓN", 9.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 98),
-    ("PROMEDIO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 104), ("PEND./OCT", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 96),
-    ("CANAL", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 120), ("SUELO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 120),
-    ("RETENER PICOS", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 82), ("OBJETIVO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 98),
-    ("Medio", 10.5, "IBMPlexSansCondensed-Medium.ttf", 0, 44), ("Lados", 10.5, "IBMPlexSansCondensed-Medium.ttf", 0, 44),
-    ("Izq.", 10.5, "IBMPlexSansCondensed-Medium.ttf", 0, 44), ("SÍ", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 36),
+SPANISH = [  # (string, size, face, tracking, slot px) — the A board's labels in Spanish, pass 4 (all ≥ 11 px)
+    ("Resumen", 11.5, "IBMPlexSansCondensed-Medium.ttf", 0.03, 150), ("Espectrograma", 11.5, "IBMPlexSansCondensed-Medium.ttf", 0.03, 150), ("Osciloscopio", 11.5, "IBMPlexSansCondensed-Medium.ttf", 0.03, 150),
+    ("ESPECTRO SOBRE ESPECTROGRAMA", 11.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.14, 560), ("SONORIDAD Y ESTÉREO", 11.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.14, 230),
+    ("MEDIO · FFT 8k · PROMEDIO 250 ms · PENDIENTE 4.5 dB/OCT · SUELO −72 dB", 11, "IBMPlexSansCondensed-Medium.ttf", 0.06, 500),
+    ("PROMEDIO", 11, "IBMPlexSansCondensed-Medium.ttf", 0.04, 70), ("RETENIDO", 11, "IBMPlexSansCondensed-Medium.ttf", 0.04, 60),
+    ("ESPECTROGRAMA · ÚLTIMOS 6 s", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 200),
+    ("INTEGRADA", 11.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.1, 200), ("1.6 LU bajo el objetivo", 11, "IBMPlexSans-Regular.ttf", 0, 200),
+    ("MOMENTÁNEA", 11, "IBMPlexSansCondensed-Medium.ttf", 0.06, 100), ("CORTO PLAZO", 11, "IBMPlexSansCondensed-Medium.ttf", 0.06, 100), ("PICO REAL MÁX.", 11, "IBMPlexSansCondensed-Medium.ttf", 0.06, 100),
+    ("RANGO", 11, "IBMPlexSansCondensed-Medium.ttf", 0.06, 100), ("OBJETIVO", 11, "IBMPlexSansCondensed-Medium.ttf", 0.06, 100),
+    ("PICO / RMS · dBFS", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.04, 102), ("CORRELACIÓN", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 102),
+    ("PROMEDIO", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 106), ("PEND./OCT", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 102), ("CANAL", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 176),
+    ("SUELO", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 150), ("RETENER PICOS", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 88), ("OBJETIVO", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 126),
+    ("Medio", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 32), ("Lados", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 32), ("Izq.", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 32), ("Der.", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 32),
+    ("SÍ", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 20),
 ]
 
 
@@ -529,10 +696,10 @@ def main():
     save(option_b(), UNIT, "B")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, None, DIRS, [
-        ("slate", (14, 78, 500, 488), "Slate: espectro y espectrograma, un eje"),
-        ("slate", (700, 78, 986, 488), "Slate: el puente de medida"),
-        ("paper", (14, 520, 620, 612), "Paper: la franja de ajustes"),
-        ("night", (500, 78, 986, 488), "Night: sonoridad y estéreo"),
+        ("slate", (14, 40, 500, 512), "Slate: pulsadores, bisel, espectro y espectrograma"),
+        ("slate", (704, 78, 986, 512), "Slate: el puente de medida"),
+        ("paper", (14, 518, 986, 612), "Paper: la franja de ajustes, un ritmo"),
+        ("night", (500, 40, 986, 512), "Night: bisel y sonoridad"),
     ], note="Misma ventana (1000 × 640) y mismo marco (cabecera y pie reales); solo se redibuja el cuerpo.")
     print("spanish that does not fit:", spanish_fit() or "none")
 

@@ -158,12 +158,12 @@ def glow(s, op=0.3, blur=6):
 def level_meter(s, x, y, w, levels):
     """IN and OUT as two LED rows in a small dark window (a display: dark in every theme), the
     dB marks printed under it on the panel."""
-    s.rect(x, y, w, 40, 3, fill=SCOPE)
-    bx, bw = x + 30, w - 38
-    n = 18
+    s.rect(x, y, w, 44, 3, fill=SCOPE)
+    bx, bw = x + 35, w - 43
+    n = 16
     for k, (name, db) in enumerate(levels):
-        ry = y + 8 + k * 16
-        s.text(x + 7, ry + 8, name, 9.5, S_INK, COND, 600, track=0.08)
+        ry = y + 8 + k * 18
+        s.text(x + 7, ry + 9, name, 11, S_INK, COND, 600, track=0.08)
         for i in range(n):
             lo = -36 + 36 * i / n
             on = lo < db
@@ -171,15 +171,15 @@ def level_meter(s, x, y, w, levels):
             s.rect(bx + i * bw / n + 0.6, ry, bw / n - 1.4, 9, 1, fill=col if on else "#1f2628", op=1 if on else 1)
     for db, t_ in ((-36, "−36"), (-24, "−24"), (-12, "−12"), (0, "0")):
         xx = bx + bw * (db + 36) / 36
-        s.line(xx, y + 42, xx, y + 46, SCALE, 1)
-        s.text(xx, y + 57, t_, 9.5, SCALE, COND, 500, "end" if db == 0 else "middle")
+        s.line(xx, y + 46, xx, y + 50, SCALE, 1)
+        s.text(xx + (2 if db == 0 else 0), y + 62, t_, 11, SCALE, COND, 500, "end" if db == 0 else "middle")
 
 
 def printed_rule(s, x0, x1, y):
     s.line(x0, y, x1, y, LEGEND, 1, op=0.9)
 
 
-def label(s, cx, y, txt, size=10.5, ink=None, anchor="middle"):
+def label(s, cx, y, txt, size=11, ink=None, anchor="middle"):
     s.text(cx, y, txt, size, ink or LABEL, COND, 600, anchor, track=0.12, upper=True)
 
 
@@ -190,7 +190,7 @@ def value_well(s, cx, y, w, val, unit, h=22, size=12.5):
     base = y + h / 2 + size * 0.36
     if unit:
         s.text(cx + 3, base, val, size, INK, MONO, 500, "end")
-        s.text(cx + 6, base, unit, size * 0.8, DIM, SANS, 400, "start")
+        s.text(cx + 6, base, unit, max(11, size * 0.8), DIM, SANS, 400, "start")
     else:
         s.text(cx, base, val, size, INK, MONO, 500, "middle")
 
@@ -217,7 +217,7 @@ def ring_knob(s, cx, cy, r, v, default=0.0, scale=None, ticks=11, arc_w=None):
     if scale:
         for sv, txt in scale:
             lx, ly = pt(cx, cy, tr + aw / 2 + 19, ang(sv))
-            s.text(lx, ly + 3.6, txt, 10, SCALE, COND, 500, "middle")
+            s.text(lx, ly + 3.9, txt, 11, SCALE, COND, 500, "middle")
     hi, mid, lo = RING
     s.circle(cx, cy, r, fill="#000", op=0.55, filt=s.shadow(2.5, 2.5, 0.55))
     s.circle(cx, cy, r, fill=s.rad([(0, hi), (0.6, mid), (1, lo)], cx=0.42, cy=0.25, r=0.85))
@@ -271,7 +271,7 @@ def key(s, x, y, w, h, on, glyph_kind=None, word=None, gh=None):
         gy = y + (h * 0.38 if word else h / 2)
         glyph(s, glyph_kind, x + w / 2, gy, w * 0.5, gh or h * 0.32, ink)
     if word:
-        s.text(x + w / 2, y + h - 8, word, 10, ink, COND, 600, "middle", track=0.04)
+        s.text(x + w / 2, y + h - 8, word, 11, ink, COND, 600, "middle", track=0.04)
 
 
 def rocker(s, x, y, w, h, words, pos):
@@ -285,7 +285,7 @@ def rocker(s, x, y, w, h, words, pos):
         top = mix(KEY[0], "#ffffff", 0.0 if down else 0.10)
         bot = mix(KEY[1], "#000000", ROCK_D if down else 0.0)
         s.rect(xx + 1, y + 1, half - 2, h - 2, 3, fill=s.lin([(0, bot if down else top), (1, top if down else bot)]))
-        s.text(xx + half / 2, y + h / 2 + 4, wd, 10.5, ACC_T if down else KEY_INK, COND, 600, "middle",
+        s.text(xx + half / 2, y + h / 2 + 4, wd, 11, ACC_T if down else KEY_INK, COND, 600, "middle",
                track=0.08, upper=True)
     s.line(x + half, y + 3, x + half, y + h - 3, "#000000", 1, op=0.6)
 
@@ -366,18 +366,30 @@ def mirror_linear(s, x, y, w, h, fmax=2000.0):
         s.line(xa + 1, by, xb - 1, by, S_INK, 1)
         s.line(xa, by - 4, xa, by + 4, S_INK, 1)
         s.line(xb, by - 4, xb, by + 4, S_INK, 1)
-        s.rect((xa + xb) / 2 - 16, by - 18, 32, 13, 2, fill=SCOPE)
-        s.text((xa + xb) / 2, by - 8, t, 10, S_INK, MONO, 400, "middle")
+        s.rect((xa + xb) / 2 - 17, by - 19, 34, 14, 2, fill=SCOPE)
+        s.text((xa + xb) / 2, by - 8, t, 11, S_INK, MONO, 400, "middle")
     s.line(x, yb, x + w, yb, GRAT_HI, 1.2)
     for k, t in enumerate(("0", "500", "1 k", "1.5 k", "2 kHz")):
-        s.text(X(k * 500), yb + 15, t, 10, AXIS, MONO, 400, "start" if k == 0 else "end" if k == 4 else "middle")
+        s.text(X(k * 500), yb + 16, t, 11, AXIS, MONO, 400, "start" if k == 0 else "end" if k == 4 else "middle")
     return yb
 
 
 def carrier_chip(s, xc, y, text):
-    w = len(text) * 6.1 + 14
-    s.rect(xc - w / 2, y, w, 17, 3, fill="#2a1d2a", stroke=ORCH, sw=0.8)
-    s.text(xc, y + 12.5, text, 10.5, "#f3d6f3", MONO, 500, "middle")
+    w = len(text) * 6.6 + 14
+    s.rect(xc - w / 2, y, w, 18, 3, fill="#2a1d2a", stroke=ORCH, sw=0.8)
+    s.text(xc, y + 13, text, 11, "#f3d6f3", MONO, 500, "middle")
+
+
+_TW = {}
+
+
+def text_w(txt, size, face="IBMPlexSans-Regular.ttf"):
+    """A string's width as the real font sets it (so legend gaps come out even)."""
+    from PIL import ImageFont
+    key_ = (face, size)
+    if key_ not in _TW:
+        _TW[key_] = ImageFont.truetype(str(common2.FONT / face), round(size * 4))
+    return _TW[key_].getlength(txt) / 4
 
 
 def legend(s, x, y, items):
@@ -389,8 +401,8 @@ def legend(s, x, y, items):
             s.rect(x, y - 9, 14, 10, 1, fill=col, op=0.35, stroke=col, sw=0.8)
         else:
             s.line(x, y - 4, x + 14, y - 4, col, 2.4)
-        s.text(x + 19, y, txt, 10.5, S_INK, SANS, 400)
-        x += 19 + len(txt) * 5.9 + 18
+        s.text(x + 19, y, txt, 11, S_INK, SANS, 400)
+        x += 19 + text_w(txt, 11) + 18
     return x
 
 
@@ -408,8 +420,8 @@ def product_rows(s, x, y, w, rows_h, gap, ms=12.0):
     n = 420
     rows = (("IN", GHOST, wave_in, None), ("CARRIER", ORCH, wave_car, "×"), ("OUT", GOLD_D,
             lambda t: wave_in(t) * wave_car(t), "="))
-    lx = x + 84
-    pw = w - 84
+    lx = x + 90
+    pw = w - 90
     for i, (name, col, fn, op_) in enumerate(rows):
         ry = y + i * (rows_h + gap)
         mid = ry + rows_h / 2
@@ -424,7 +436,7 @@ def product_rows(s, x, y, w, rows_h, gap, ms=12.0):
         s.poly(pts, stroke=col, sw=1.5 if i < 2 else 1.8)
         if op_:  # the formula reads down the rows: in × carrier = out
             s.text(x + 4, mid + 4.5, op_, 13, S_INK, SANS, 400, "middle")
-        s.text(x + 14, mid + 4, name, 10, S_INK, COND, 600, "start", track=0.1)
+        s.text(x + 14, mid + 4, name, 11, S_INK, COND, 600, "start", track=0.1)
     yb = y + 3 * rows_h + 2 * gap
     return yb
 
@@ -524,11 +536,11 @@ def option_a(theme="slate"):
     label(s, cx, 135, "Mix")
     ring_knob(s, cx, 220, 46, 0.7, 0.0, [(0, "0"), (0.5, "50"), (1, "100")], ticks=11)
     value_well(s, cx, 290, 84, "70", "%", h=26, size=15)
-    printed_rule(s, x0 + 12, x0 + w - 12, 340)
-    knob_cell(s, cx, 352, "Output", "−1.6", "dB", 28, (24 - 1.6) / 48, 0.5)
-    printed_rule(s, x0 + 12, x0 + w - 12, 500)
-    label(s, cx, 520, "Level")
-    level_meter(s, x0 + 10, 528, w - 20, [("IN", -9.5), ("OUT", -12.0)])
+    printed_rule(s, x0 + 12, x0 + w - 12, 336)
+    knob_cell(s, cx, 344, "Output", "−1.6", "dB", 28, (24 - 1.6) / 48, 0.5)
+    printed_rule(s, x0 + 12, x0 + w - 12, 488)
+    label(s, cx, 508, "Level")
+    level_meter(s, x0 + 10, 516, w - 20, [("IN", -9.5), ("OUT", -12.0)])
     # --- the scope
     x0, w = 554, 422
     module(s, x0, MY, w, MH, "What a tone becomes")
@@ -542,12 +554,12 @@ def option_a(theme="slate"):
     px, pw = 595, 352
     yb = mirror_linear(s, px, 148, pw, 210)
     carrier_chip(s, px + pw * CARRIER / 2000, 148, "660 Hz · E5 +2 ct")
-    s.text(px + pw / 2, yb + 35, "A partial at f comes out at c − f and c + f", 10.5, S_INK, SANS, 400, "middle")
+    s.text(px + pw / 2, yb + 35, "A partial at f comes out at c − f and c + f", 11, S_INK, SANS, 400, "middle")
     s.line(x0 + 26, yb + 50, x0 + w - 26, yb + 50, GRAT_HI, 1)
     ry = yb + 62
     yy = product_rows(s, 583, ry, 362, 36, 10)
-    xe, xs = 945, 945 - (362 - 84) * 10 / 12
-    s.text(xe, yy + 22, "10 ms", 10, AXIS, MONO, 400, "end")
+    xe, xs = 945, 945 - (362 - 90) * 10 / 12
+    s.text(xe, yy + 23, "10 ms", 11, AXIS, MONO, 400, "end")
     s.line(xs, yy + 8, xe, yy + 8, AXIS, 1)
     s.line(xs, yy + 4, xs, yy + 12, AXIS, 1)
     s.line(xe, yy + 4, xe, yy + 12, AXIS, 1)
@@ -685,18 +697,28 @@ PASSES = [
                 "would confuse more than it tells",
                 "the level meter needs the unit's in/out level from the engine (new telemetry for Anulus)",
                 "Night's bloom is an SVG blur here; the kit must draw it with its glow rings and be diffed"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every word, number and unit at 11 px or more (labels, key and rocker words, knob scales, "
+                  "well units, scope axis, ±196 chips, carrier chip, legend, product rows, caption, 10 ms, "
+                  "meter names and dB marks); module names stay 11.5 px",
+                  "the level window grows to 44 px with 18 px rows and the Output module moves up 8 px to "
+                  "hold it; the product rows' label slot widens to 90 px so PORTADORA fits",
+                  "legends spaced by the real font's widths (even gaps); Spanish measured with each "
+                  "string's own tracking — no misfit"],
+         still=["nothing on the board I would change; for the kit: the meter needs Anulus's in/out level "
+                "as new telemetry, and Night's bloom must be drawn with the kit's glow rings and diffed"]),
 ]
 
 
 SPANISH = [  # (the board's word, its Spanish string, px size, condensed?, slot width)
-    ("Carrier", "PORTADORA", 11.5, 200), ("Frequency", "FRECUENCIA", 10.5, 200), ("Wave", "ONDA", 10.5, 200),
-    ("Sine", "Seno", 10, 56), ("Tri", "Triangular", 10, 58), ("Square", "Cuadrada", 10, 56),
-    ("Stereo phase", "FASE ESTÉREO", 10.5, 200), ("LFO", "LFO", 11.5, 80), ("Rate", "VELOCIDAD", 10.5, 140),
-    ("Clock", "SINCRONÍA", 10.5, 140), ("Free", "LIBRE", 10.5, 58), ("Sync", "AL TEMPO", 10.5, 58),
-    ("Shape", "FORMA", 10.5, 140), ("Swing", "VAIVÉN", 10.5, 140), ("Output", "SALIDA", 11.5, 130),
-    ("Mix", "MEZCLA", 10.5, 130), ("What a tone becomes", "EN QUÉ SE CONVIERTE UN TONO", 11.5, 410),
-    ("In / Carrier / Out / LFO swing", "Entrada (G3)  Portadora  Salida  Vaivén ±5 st", 10.5, 362),
-    ("Carrier (product row)", "PORTADORA", 10, 68), ("Level", "NIVEL", 10.5, 126),
+    ("Carrier", "PORTADORA", 11.5, 200), ("Frequency", "FRECUENCIA", 11, 200), ("Wave", "ONDA", 11, 200),
+    ("Sine", "Seno", 11, 56, 0.04), ("Tri", "Triangular", 11, 56, 0.04), ("Square", "Cuadrada", 11, 56, 0.04),
+    ("Stereo phase", "FASE ESTÉREO", 11, 200), ("LFO", "LFO", 11.5, 80), ("Rate", "VELOCIDAD", 11, 140),
+    ("Clock", "SINCRONÍA", 11, 140), ("Free", "LIBRE", 11, 58, 0.08), ("Sync", "AL TEMPO", 11, 58, 0.08),
+    ("Shape", "FORMA", 11, 140), ("Swing", "VAIVÉN", 11, 140), ("Output", "SALIDA", 11.5, 130),
+    ("Mix", "MEZCLA", 11, 130), ("What a tone becomes", "EN QUÉ SE CONVIERTE UN TONO", 11.5, 410),
+    ("In / Carrier / Out / LFO swing", "Entrada (G3)  Portadora  Salida  Vaivén ±5 st", 11, 362),
+    ("Carrier (product row)", "PORTADORA", 11, 72, 0.1), ("Level", "NIVEL", 11, 126),
 ]
 
 
@@ -705,9 +727,9 @@ def spanish_fit():
     the misfits."""
     from PIL import ImageFont
     bad = []
-    for en, es, size, slot in SPANISH:
+    for en, es, size, slot, *tr in SPANISH:  # tracking as set (labels 0.12 unless given)
         f = ImageFont.truetype(str(common2.FONT / "IBMPlexSansCondensed-SemiBold.ttf"), round(size * 4))
-        wpx = f.getlength(es) / 4 + 0.12 * size * len(es)
+        wpx = f.getlength(es) / 4 + (tr[0] if tr else 0.12) * size * len(es)
         if wpx > slot:
             bad.append((en, es, round(wpx), slot))
     return bad
@@ -757,7 +779,7 @@ def main():
         UNIT, NAME_ES, PICK, None, DIRS,
         details=[("slate", (20, 66, 406, 352), "Slate: Portadora y LFO"),
                  ("slate", (554, 104, 978, 412), "Slate: el espejo"),
-                 ("paper", (20, 350, 554, 598), "Paper: abajo de los módulos"),
+                 ("paper", (20, 326, 554, 600), "Paper: abajo de los módulos"),
                  ("night", (554, 104, 978, 592), "Night: el osciloscopio con su brillo")],
         note="Misma ventana (1000 × 640) y mismo marco real (cabecera y pie); solo se redibuja el cuerpo. "
              "A en Paper y Night: las pantallas siguen oscuras.")

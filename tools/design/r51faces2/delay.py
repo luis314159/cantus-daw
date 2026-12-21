@@ -75,7 +75,7 @@ def tolex(s):
     return s.grain(TOLEX[0], TOLEX[1], n=1400, size=110, seed=11, rmax=1.1, op=0.55)
 
 
-def engraved(s, x, y, w, title, size=11):
+def engraved(s, x, y, w, title, size=12):
     """An engraved section name with printed rules either side (Plate::Engraved)."""
     tw = len(title) * size * 0.78 + size * 0.16 * len(title)
     cx = x + w / 2
@@ -84,7 +84,7 @@ def engraved(s, x, y, w, title, size=11):
     s.line(cx + tw / 2 + 10, y, x + w, y, RULE, 1)
 
 
-def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=9.5, arc_on=True):
+def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, arc_on=True):
     """A skirted knob (KnobShape::Skirted): a wide black skirt with a silver index line, a
     smaller fluted cap; a printed scale on the plate round it; the value arc in coral."""
     for i in range(ticks):
@@ -94,7 +94,9 @@ def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=9.5, arc_on=
         x1, y1 = pt(cx, cy, r + (11 if big else 8), a)
         s.line(x0, y0, x1, y1, SCALE, 1.3 if big else 1)
         if big:
-            lx, ly = pt(cx, cy, r + 22, a)
+            # clear of the tick by the label's own half-width along the ray (mono: 0.6 em a glyph)
+            hw = 0.3 * fs * len(labels[i])
+            lx, ly = pt(cx, cy, r + 15 + abs(math.cos(a)) * hw + abs(math.sin(a)) * fs * 0.45, a)
             s.text(lx, ly + fs * 0.36, labels[i], fs, SCALE, MONO, 500, "middle")
     if arc_on and abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default))), stroke=ACC, sw=2.6,
@@ -125,7 +127,7 @@ def vwell(s, cx, y, w, value, unit, size=12.5):
     well(s, cx - w / 2, y, w, 22, 3, ground=WELL, edge=WELL_EDGE)
     if unit:
         s.text(cx + 6, y + 15.5, value, size, INK, MONO, 500, "end")
-        s.text(cx + 9, y + 15.5, unit, 10, DIM, SANS, 500)
+        s.text(cx + 9, y + 15.5, unit, 11, DIM, SANS, 500)
     else:
         s.text(cx, y + 15.5, value, size, INK, MONO, 500, "middle")
 
@@ -143,9 +145,9 @@ def rocker(s, x, y, w, h, labels, on):
         cx = x + half * i + half / 2
         col = ACC_T if i == on else DIM
         if i == on:
-            s.text(cx, y + h / 2 + 4, lab, 10.5, "#ffb3bd", SANS, 600, "middle", track=0.06, upper=True)
+            s.text(cx, y + h / 2 + 4, lab, 11.5, "#ffb3bd", SANS, 600, "middle", track=0.06, upper=True)
         else:
-            s.text(cx, y + h / 2 + 4, lab, 10.5, ROCK_DIM, SANS, 600, "middle",
+            s.text(cx, y + h / 2 + 4, lab, 11.5, ROCK_DIM, SANS, 600, "middle",
                    track=0.06, upper=True)
 
 
@@ -159,11 +161,11 @@ def vrocker(s, x, y, w, h, labels, on):
     for i, lab in enumerate(labels):
         cy = y + half * i + half / 2
         lit = i == on
-        s.text(x + w / 2, cy + 4, lab, 10.5, "#ffb3bd" if lit else ROCK_DIM, SANS,
+        s.text(x + w / 2, cy + 4, lab, 11, "#ffb3bd" if lit else ROCK_DIM, SANS,
                600, "middle", track=0.06, upper=True)
 
 
-def keys(s, x, y, w, h, labels, chosen, size=10.5):
+def keys(s, x, y, w, h, labels, chosen, size=11.5):
     """A row of square keys (the feel: straight, dotted, triplet), the chosen one lit coral."""
     n = len(labels)
     gap = 5
@@ -197,9 +199,14 @@ def tone_col(n):
 
 def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
     """The echoes in time, left lane over right, on the bar's beat grid."""
-    s.rect(x - 6, y - 6, w + 12, h + 12, 8, fill=s.lin([(0, BEZEL[0]), (1, BEZEL[1])]))
-    s.rect(x - 1.5, y - 1.5, w + 3, h + 3, 5, fill="#000000")
-    s.rect(x, y, w, h, 4, fill=s.rad([(0, "#1c0b0e"), (1, SCREEN)], cx=0.5, cy=0.45, r=0.75))
+    # the tube's window: a nickel trim (the knobs' metal) round a deep black bezel, the glass
+    # with rounded corners and one soft reflection across its top — a phosphor tube, not a panel
+    s.rect(x - 9, y - 9, w + 18, h + 18, 12, fill="#000", op=0.5, filt=s.shadow(2, 3, 0.6))
+    s.rect(x - 9, y - 9, w + 18, h + 18, 12, fill=s.lin([(0, "#d9d4d2"), (0.45, "#8e8789"), (1, "#4a4446")]))
+    s.rect(x - 6.5, y - 6.5, w + 13, h + 13, 10, fill=s.lin([(0, BEZEL[1]), (1, "#050203")]))
+    s.rect(x - 1.5, y - 1.5, w + 3, h + 3, 9, fill="#000000")
+    s.rect(x, y, w, h, 8, fill=s.rad([(0, "#1c0b0e"), (1, SCREEN)], cx=0.5, cy=0.45, r=0.75))
+    s.rect(x + 6, y + 3, w - 12, h * 0.16, 6, fill=s.lin([(0, "#ffffff", 0.06), (1, "#ffffff", 0)]))
     gx0, gx1 = x + 56, x + w - 18
     top_ruler, bot_ruler = y + 30, y + h - 26
     mid = (top_ruler + bot_ruler) / 2
@@ -210,15 +217,15 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         xx = X(b * 500)
         s.line(xx, top_ruler, xx, bot_ruler, GRID_HI if b % 4 == 0 else GRID, 1)
         if beats:
-            s.text(xx, y + 19, f"{b // 4 + 1}.{b % 4 + 1}", 10.5, PH_DIM, MONO, 500, "middle")
+            s.text(xx, y + 19, f"{b // 4 + 1}.{b % 4 + 1}", 11, PH_DIM, MONO, 500, "middle")
     for k in range(1, 9):
         xx = X(k * T_MS)
         s.line(xx, top_ruler + 4, xx, top_ruler + 10, PH_DIM, 1)
     if beats:
-        s.text(x + 10, y + 19, "BEAT", 9.5, PH_DIM, SANS, 600, track=0.06)
+        s.text(x + 7, y + 19, "BEAT", 11, PH_DIM, SANS, 600, track=0.0)
     for ms, lab in ((0, "0"), (500, "0.5 s"), (1000, "1.0 s"), (1500, "1.5 s"), (2000, "2.0 s"), (2500, "2.5 s"),
                     (3000, "3.0 s")):
-        s.text(X(ms), bot_ruler + 17, lab, 10.5, PH_DIM, MONO, 400, "middle")
+        s.text(X(ms), bot_ruler + 17, lab, 11, PH_DIM, MONO, 400, "middle")
     s.line(gx0, mid, gx1, mid, GRID_HI, 1.2)
     for sign in (-1, 1):
         for db in (-20, -40):
@@ -229,9 +236,9 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
     s.text(x + 14, mid + lane * 0.5 + 5, "R", 13, PH_INK, SANS, 600, "middle")
     for sign in (-1, 1):
         for db in (0, -20, -40):
-            s.text(gx0 - 6, mid + sign * lane * (1 + db / 60) + 3.5, "0" if db == 0 else f"−{-db}", 10, PH_DIM,
+            s.text(gx0 - 6, mid + sign * lane * (1 + db / 60) + 3.5, "0" if db == 0 else f"−{-db}", 11, PH_DIM,
                    MONO, 400, "end")
-    s.text(gx0 - 6, mid + 3.5, "dB", 9.5, PH_DIM, SANS, 500, "end")
+    s.text(gx0 - 6, mid + 3.5, "dB", 11, PH_DIM, SANS, 500, "end")
     # the feedback's envelope, both lanes
     env_up, env_dn = [], []
     for k in range(0, 121):
@@ -281,7 +288,7 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         if glow:
             s.raw("</g>")
     if wide:
-        s.text(X(0) + 34, mid - lane + 10, "DRY", 9.5, PH_INK, SANS, 600, track=0.08)
+        s.text(X(0) + 34, mid - lane + 10, "DRY", 11, PH_INK, SANS, 600, track=0.08)
     s.close()
     if handles:
         # time: the first repeat's head, dragged across
@@ -289,7 +296,7 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         s.circle(hx, hy, 8, fill=CORAL, op=0.25)
         s.circle(hx, hy, 5.5, fill="#ffffff", stroke=CORAL, sw=2)
         s.rect(hx + 12, hy - 11, 152, 22, 3, fill="#2a0f14", stroke=GRID_HI, sw=1)
-        s.text(hx + 20, hy + 4, "TIME", 10, PH_DIM, SANS, 600, track=0.08)
+        s.text(hx + 20, hy + 4, "TIME", 11, PH_DIM, SANS, 600, track=0.08)
         s.text(hx + 156, hy + 4, "1/8D · 375 ms", 11.5, PH_INK, MONO, 500, "end")
         # feedback: the envelope's handle on the third repeat (left lane)
         n = 3 if wide else 0
@@ -299,7 +306,7 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         fy = mid - lane * (1 + 20 * math.log10(FB) * (n - 1) / 60)
         s.circle(fx_, fy, 5.5, fill=SCREEN, stroke="#ffffff", sw=2)
         s.rect(fx_ + 12, fy - 26, 136, 22, 3, fill="#2a0f14", stroke=GRID_HI, sw=1)
-        s.text(fx_ + 20, fy - 11, "FEEDBACK", 10, PH_DIM, SANS, 600, track=0.08)
+        s.text(fx_ + 20, fy - 11, "FEEDBACK", 11, PH_DIM, SANS, 600, track=0.08)
         s.text(fx_ + 140, fy - 11, "42 %", 11.5, PH_INK, MONO, 500, "end")
     if chips:
         # what is heard, as the legend at the top right of the right lane's free half
@@ -308,8 +315,8 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         rows = (("REPEATS HEARD", "8"), ("TAIL", "3.00 s"), ("TONE PER REPEAT", "−5.8 dB at 8 kHz"))
         for i, (k, v) in enumerate(rows):
             yy = cy0 + 17 + i * 18
-            s.text(cx0 + 10, yy, k, 10, PH_DIM, SANS, 600, track=0.06)
-            s.text(cx0 + 258, yy, v, 11, PH_INK, MONO, 500, "end")
+            s.text(cx0 + 10, yy, k, 11, PH_DIM, SANS, 600, track=0.06)
+            s.text(cx0 + 258, yy, v, 11.5, PH_INK, MONO, 500, "end")
         # the tone's legend: a swatch from coral to rust
         lx, ly = x + 54, y + h - 50
         # (kept inside the top-left of the left lane instead, clear of the bars)
@@ -318,7 +325,7 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         return X, mid, lane
     s.rect(lx, ly, 268, 22, 4, fill="#1d0a0e", stroke=GRID_HI, sw=1)
     s.rect(lx + 10, ly + 7, 46, 8, 2, fill=s.lin([(0, CORAL), (1, RUST)], x2=1, y2=0))
-    s.text(lx + 64, ly + 15, "Each repeat darker: tone 4.5 kHz", 10.5, PH_INK, SANS, 500)
+    s.text(lx + 64, ly + 15, "Each repeat darker: tone 4.5 kHz", 11, PH_INK, SANS, 500)
     return X, mid, lane
 
 
@@ -327,50 +334,49 @@ def option_a(theme="slate"):
     use(theme)
     s = frame(UNIT, DECK, theme=theme)
     s.rect(0, 38, 1000, 578, fill=tolex(s))
-    screen(s, 22, 52, 956, 284)
+    screen(s, 24, 55, 952, 280)
     # the deck
     py, ph = 356, 250
     plate(s, 14, py, 972, ph)
     # TIME
     engraved(s, 34, py + 22, 392, "Time")
     tcx, tcy = 112, py + 128
-    s.text(tcx, py + 44, "NOTE VALUE", 10.5, LABEL, SANS, 600, "middle", track=0.12)
+    s.text(tcx, py + 44, "NOTE VALUE", 11.5, LABEL, SANS, 600, "middle", track=0.12)
     bases = ["1/64", "", "1/16", "", "1/4", "", "1/1", "", "4/1"]
-    skirted(s, tcx, tcy, 46, 0.5 - 0.125 / 2, ticks=9, labels=bases, fs=9.5, arc_on=False)
+    skirted(s, tcx, tcy, 46, 0.5 - 0.125 / 2, ticks=9, labels=bases, fs=11, arc_on=False)
     vwell(s, tcx, tcy + 76, 104, "1/8D", "", 14)
     # beside the dial: the clock rocker, the feel keys, the time it makes
     bx = 222
-    s.text(bx, py + 58, "CLOCK", 10, LABEL, SANS, 600, track=0.12)
+    s.text(bx, py + 58, "CLOCK", 11.5, LABEL, SANS, 600, track=0.12)
     rocker(s, bx, py + 66, 186, 30, ["Free", "Sync"], 1)
-    s.text(bx, py + 124, "FEEL", 10, LABEL, SANS, 600, track=0.12)
-    keys(s, bx, py + 132, 186, 28, ["Straight", "Dotted", "Triplet"], 1, size=10.5)
-    s.text(bx, py + 190, "MAKES", 10, LABEL, SANS, 600, track=0.12)
+    s.text(bx, py + 124, "FEEL", 11.5, LABEL, SANS, 600, track=0.12)
+    keys(s, bx, py + 132, 186, 28, ["Straight", "Dotted", "Triplet"], 1, size=11.5)
+    s.text(bx, py + 190, "MAKES", 11.5, LABEL, SANS, 600, track=0.12)
     well(s, bx, py + 198, 186, 22, 3, ground=WELL, edge=WELL_EDGE)
     s.text(bx + 10, py + 213.5, "375", 12.5, INK, MONO, 500)
-    s.text(bx + 40, py + 213.5, "ms at 120 BPM", 10, DIM, SANS, 500)
+    s.text(bx + 40, py + 213.5, "ms at 120 BPM", 11, DIM, SANS, 500)
     s.line(434, py + 40, 434, py + ph - 20, RULE, 1)
     # REPEATS
     engraved(s, 450, py + 22, 290, "Repeats")
     fcx, fcy = 540, py + 128
-    s.text(fcx, py + 44, "FEEDBACK", 10.5, LABEL, SANS, 600, "middle", track=0.12)
+    s.text(fcx, py + 44, "FEEDBACK", 11.5, LABEL, SANS, 600, "middle", track=0.12)
     skirted(s, fcx, fcy, 46, 0.42 / 0.95, ticks=11, labels=["0", "", "25", "", "", "50", "", "", "75", "", "95"])
     vwell(s, fcx, fcy + 76, 96, "42", "%", 14)
     ocx, ocy = 676, py + 128
-    s.text(ocx, py + 66, "TONE", 10.5, LABEL, SANS, 600, "middle", track=0.12)
+    s.text(ocx, py + 66, "TONE", 11.5, LABEL, SANS, 600, "middle", track=0.12)
     tv = math.log(4500 / 200) / math.log(20000 / 200)
-    skirted(s, ocx, ocy, 28, tv, default=1.0, ticks=7, labels=["200", "", "", "", "", "", "20k"], fs=9.5)
+    skirted(s, ocx, ocy, 28, tv, default=1.0, ticks=7, labels=["200", "", "", "", "", "", "20k"], fs=11)
     vwell(s, ocx, ocy + 58, 84, "4.5", "kHz", 12.5)
     s.line(756, py + 40, 756, py + ph - 20, RULE, 1)
     # OUTPUT
     engraved(s, 772, py + 22, 196, "Output")
     mcx, mcy = 822, py + 128
-    s.text(mcx, py + 66, "MIX", 10.5, LABEL, SANS, 600, "middle", track=0.12)
-    skirted(s, mcx, mcy, 28, 0.2, ticks=5, labels=["0", "", "", "", "100"], fs=9.5)
+    s.text(mcx, py + 66, "MIX", 11.5, LABEL, SANS, 600, "middle", track=0.12)
+    skirted(s, mcx, mcy, 28, 0.2, ticks=5, labels=["0", "", "", "", "100"], fs=11)
     vwell(s, mcx, mcy + 58, 72, "20", "%", 12.5)
-    s.text(922, py + 66, "SIDES", 10.5, LABEL, SANS, 600, "middle", track=0.12)
+    s.text(922, py + 66, "SIDES", 11.5, LABEL, SANS, 600, "middle", track=0.12)
     vrocker(s, 880, py + 80, 84, 96, ["Ping-pong", "Both"], 0)
-    s.text(922, py + 198, "The sum goes left,", 10, DIM, SANS, 500, "middle")
-    s.text(922, py + 212, "repeats cross", 10, DIM, SANS, 500, "middle")
+    s.text(922, py + 204, "Repeats cross sides", 11, DIM, SANS, 500, "middle")
     return s
 
 
@@ -418,7 +424,7 @@ def option_b():
                 s.rect(kx, yy, 54, 32, 3, fill=s.lin([(0, mix(KEY, "#ffffff", 0.08)), (1, mix(KEY, "#000000", 0.2))]),
                        stroke=PLATE_EDGE, sw=0.8)
                 s.text(kx + 27, yy + 20.5, b + f, 11.5, LABEL, MONO, 500, "middle")
-    s.text(30, 488, "CLOCK", 10, LABEL, SANS, 600, track=0.12)
+    s.text(30, 488, "CLOCK", 11.5, LABEL, SANS, 600, track=0.12)
     rocker(s, 30, 496, 222, 30, ["Free", "Sync"], 1)
     s.text(141, 556, "375 ms at 120 BPM", 11, LABEL, SANS, 500, "middle")
     screen(s, 288, 56, 470, 544, beats=True, handles=True, chips=False, wide=False)
@@ -504,7 +510,18 @@ PASSES = [
          still=["The 1/4 and 50 marks missing on the heroes' scales"]),
     dict(n=5, lenses=(5, 4, 5, 5, 4), score=9.2,
          changed=["Titles up 6 px so 1/4 and 50 are printed", "Sides' line at 10 px"],
-         still=["P: the tape echo lives in colour, nickel and phosphor; nothing more I know of without decoration",
-                "L: axis numbers at 10 px, the house minimum; larger would crowd the 6-beat ruler",
+         still=["P: the screen is still a plain panel; a phosphor tube's window would carry the tape echo"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["The screen became a phosphor tube's window: a nickel trim (the knobs' metal) round a deep black "
+                  "bezel, rounded glass, one soft reflection; the screen 3 px further in"],
+         still=["L: axis numbers at 10 px, the house minimum; larger would crowd the 6-beat ruler",
                 "The kit must draw the Night bloom with its glow rings and be compared"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Every word at 11 px or more (Speculum showed the 10 px floor is not a wall): the beat and "
+                  "seconds rulers, the dB gutter, the chips, the legend, the knob scales, rocker and key words, "
+                  "units in the wells; captions 11.5 px, section names 12 px",
+                  "«BEAT» set tight at the gutter's edge so it clears 1.1", "Knob scale labels set out by their own width, clear of the ticks", "Sides' two lines became one: «Repeats "
+                  "cross sides»", "Checked at 100 % and 200 % in Slate, Paper and Night: nothing touches"],
+         still=["Nothing more known to change in the design; in code, the kit's Night bloom is diffed against "
+                "this board"]),
 ]

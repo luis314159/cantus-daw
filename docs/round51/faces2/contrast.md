@@ -17,7 +17,7 @@ Lowest ratio per unit, theme and kind:
 | translatio | paper | 5.49 | 3.40 |
 | translatio | night | 8.12 | 4.20 |
 | phasis | slate | 6.06 | 6.37 |
-| phasis | paper | 6.21 | 4.96 |
+| phasis | paper | 6.21 | 3.81 |
 | phasis | night | 6.38 | 6.91 |
 | delay | slate | 7.03 | 3.95 |
 | delay | paper | 6.20 | 3.95 |
@@ -26,13 +26,13 @@ Lowest ratio per unit, theme and kind:
 | speculum | paper | 4.96 | 3.45 |
 | speculum | night | 5.58 | 5.58 |
 | discrimen | slate | 5.62 | 4.67 |
-| discrimen | paper | 6.26 | 4.67 |
-| discrimen | night | 6.53 | 4.67 |
+| discrimen | paper | 5.63 | 4.67 |
+| discrimen | night | 5.74 | 4.67 |
 | nitor | slate | 6.38 | 6.25 |
 | nitor | paper | 5.56 | 5.36 |
 | nitor | night | 7.01 | 7.16 |
 
-642 pairs, 0 below the bar.
+669 pairs, 0 below the bar.
 
 | Unit | Theme | Pair | Kind | Ink | Ground | Ratio | |
 |---|---|---|---|---|---|---:|---|
@@ -323,8 +323,11 @@ Lowest ratio per unit, theme and kind:
 | phasis | slate | notch label | text | `#42d7d2` | `#090807` | 11.32 | ok |
 | phasis | slate | rate readout on glass | text | `#ffd2a0` | `#090807` | 14.27 | ok |
 | phasis | slate | left notch on the 0 dB glow | ui | `#42d7d2` | `#4a260d` | 7.55 | ok |
-| phasis | slate | right notch on the glow | ui | `#96d6d0` | `#4a260d` | 8.15 | ok |
+| phasis | slate | right notch ghost (decor: Stereo printed in the legend) | decor | `#6c7464` | `#4a260d` | 2.74 | — |
 | phasis | slate | bound line on the glow | ui | `#edc798` | `#4a260d` | 8.40 | ok |
+| phasis | slate | range span on its trough | ui | `#f79e45` | `#1b1410` | 8.61 | ok |
+| phasis | slate | range value on plate | text | `#e7d6c8` | `#41291c` | 9.53 | ok |
+| phasis | slate | off knob's words (Edge, Intensity) | text | `#c4a994` | `#41291c` | 6.06 | ok |
 | phasis | slate | response curve on its pane | ui | `#f79e45` | `#120c08` | 9.18 | ok |
 | phasis | slate | playhead on the glow | ui | `#e4d3bf` | `#4a260d` | 9.13 | ok |
 | phasis | paper | label on plate | text | `#3b2a1d` | `#ecdcc7` | 10.18 | ok |
@@ -350,8 +353,11 @@ Lowest ratio per unit, theme and kind:
 | phasis | paper | notch label | text | `#42d7d2` | `#090807` | 11.32 | ok |
 | phasis | paper | rate readout on glass | text | `#ffd2a0` | `#090807` | 14.27 | ok |
 | phasis | paper | left notch on the 0 dB glow | ui | `#42d7d2` | `#4a260d` | 7.55 | ok |
-| phasis | paper | right notch on the glow | ui | `#96d6d0` | `#4a260d` | 8.15 | ok |
+| phasis | paper | right notch ghost (decor: Stereo printed in the legend) | decor | `#6c7464` | `#4a260d` | 2.74 | — |
 | phasis | paper | bound line on the glow | ui | `#edc798` | `#4a260d` | 8.40 | ok |
+| phasis | paper | range span on its trough | ui | `#8f4a06` | `#d4c1a9` | 3.81 | ok |
+| phasis | paper | range value on plate | text | `#3b2a1d` | `#ecdcc7` | 10.18 | ok |
+| phasis | paper | off knob's words (Edge, Intensity) | text | `#5e4a3a` | `#ecdcc7` | 6.21 | ok |
 | phasis | paper | response curve on its pane | ui | `#f79e45` | `#120c08` | 9.18 | ok |
 | phasis | paper | playhead on the glow | ui | `#e4d3bf` | `#4a260d` | 9.13 | ok |
 | phasis | night | label on plate | text | `#dccbbd` | `#1b1410` | 11.54 | ok |
@@ -377,8 +383,11 @@ Lowest ratio per unit, theme and kind:
 | phasis | night | notch label | text | `#42d7d2` | `#090807` | 11.32 | ok |
 | phasis | night | rate readout on glass | text | `#ffd2a0` | `#090807` | 14.27 | ok |
 | phasis | night | left notch on the 0 dB glow | ui | `#42d7d2` | `#4a260d` | 7.55 | ok |
-| phasis | night | right notch on the glow | ui | `#96d6d0` | `#4a260d` | 8.15 | ok |
+| phasis | night | right notch ghost (decor: Stereo printed in the legend) | decor | `#6c7464` | `#4a260d` | 2.74 | — |
 | phasis | night | bound line on the glow | ui | `#edc798` | `#4a260d` | 8.40 | ok |
+| phasis | night | range span on its trough | ui | `#f79e45` | `#0b0807` | 9.44 | ok |
+| phasis | night | range value on plate | text | `#dccbbd` | `#1b1410` | 11.54 | ok |
+| phasis | night | off knob's words (Edge, Intensity) | text | `#ab9584` | `#1b1410` | 6.38 | ok |
 | phasis | night | response curve on its pane | ui | `#f79e45` | `#120c08` | 9.18 | ok |
 | phasis | night | playhead on the glow | ui | `#e4d3bf` | `#4a260d` | 9.13 | ok |
 | delay | slate | label on plate | text | `#ecd6d8` | `#24141a` | 12.75 | ok |
@@ -542,6 +551,12 @@ Lowest ratio per unit, theme and kind:
 | discrimen | slate | input outline | ui | `#737e80` | `#0a0d0e` | 4.67 | ok |
 | discrimen | slate | dividing line | ui | `#7d8485` | `#0a0d0e` | 5.12 | ok |
 | discrimen | slate | Length bracket | ui | `#ffd6f0` | `#0a0d0e` | 14.98 | ok |
+| discrimen | slate | CH tag on the glass | text | `#ef72c9` | `#331f30` | 5.74 | ok |
+| discrimen | slate | CH tag on card | text | `#f39bd6` | `#322e29` | 6.72 | ok |
+| discrimen | slate | lane peak value | text | `#f1ece5` | `#322e29` | 11.47 | ok |
+| discrimen | slate | lane peak segments | ui | `#ef72c9` | `#0a0d0e` | 7.36 | ok |
+| discrimen | slate | model line on card | text | `#b0a699` | `#322e29` | 5.62 | ok |
+| discrimen | slate | corner marks | decor | `#5e564c` | `#322e29` | 1.87 | — |
 | discrimen | slate | meter segment, lit | ui | `#b9c4c6` | `#0a0d0e` | 10.93 | ok |
 | discrimen | paper | label on card | text | `#332b23` | `#ece5d7` | 11.09 | ok |
 | discrimen | paper | dim words on card | text | `#5b5045` | `#ece5d7` | 6.26 | ok |
@@ -572,6 +587,12 @@ Lowest ratio per unit, theme and kind:
 | discrimen | paper | input outline | ui | `#737e80` | `#0a0d0e` | 4.67 | ok |
 | discrimen | paper | dividing line | ui | `#7d8485` | `#0a0d0e` | 5.12 | ok |
 | discrimen | paper | Length bracket | ui | `#ffd6f0` | `#0a0d0e` | 14.98 | ok |
+| discrimen | paper | CH tag on the glass | text | `#ef72c9` | `#331f30` | 5.74 | ok |
+| discrimen | paper | CH tag on card | text | `#a3197a` | `#ece5d7` | 5.63 | ok |
+| discrimen | paper | lane peak value | text | `#1f1a15` | `#ece5d7` | 13.77 | ok |
+| discrimen | paper | lane peak segments | ui | `#ef72c9` | `#0a0d0e` | 7.36 | ok |
+| discrimen | paper | model line on card | text | `#5b5045` | `#ece5d7` | 6.26 | ok |
+| discrimen | paper | corner marks | decor | `#b5a891` | `#ece5d7` | 1.87 | — |
 | discrimen | paper | meter segment, lit | ui | `#b9c4c6` | `#0a0d0e` | 10.93 | ok |
 | discrimen | night | label on card | text | `#d8d1c7` | `#1a1715` | 11.78 | ok |
 | discrimen | night | dim words on card | text | `#a59b8f` | `#1a1715` | 6.53 | ok |
@@ -602,6 +623,12 @@ Lowest ratio per unit, theme and kind:
 | discrimen | night | input outline | ui | `#737e80` | `#0a0d0e` | 4.67 | ok |
 | discrimen | night | dividing line | ui | `#7d8485` | `#0a0d0e` | 5.12 | ok |
 | discrimen | night | Length bracket | ui | `#ffd6f0` | `#0a0d0e` | 14.98 | ok |
+| discrimen | night | CH tag on the glass | text | `#ef72c9` | `#331f30` | 5.74 | ok |
+| discrimen | night | CH tag on card | text | `#f39bd6` | `#1a1715` | 8.89 | ok |
+| discrimen | night | lane peak value | text | `#ece7e0` | `#1a1715` | 14.50 | ok |
+| discrimen | night | lane peak segments | ui | `#ef72c9` | `#0a0d0e` | 7.36 | ok |
+| discrimen | night | model line on card | text | `#a59b8f` | `#1a1715` | 6.53 | ok |
+| discrimen | night | corner marks | decor | `#4a443c` | `#1a1715` | 1.85 | — |
 | discrimen | night | meter segment, lit | ui | `#b9c4c6` | `#0a0d0e` | 10.93 | ok |
 | nitor | slate | label on plate | text | `#efd6e2` | `#36202c` | 10.99 | ok |
 | nitor | slate | dim on plate | text | `#c8a2b5` | `#36202c` | 6.64 | ok |

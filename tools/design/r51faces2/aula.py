@@ -102,12 +102,23 @@ def plate(s, x, y, w, h, r=6):
         screw(s, cx, cy, 3.6, SCREW)
 
 
-def engraved(s, x, y, w, title, size=10.5):
+def tw(text, size, weight=600, mono=False, track=0.0, upper=False):
+    """A string's width at `size` px, measured with the real font (IBM Plex; no Medium cut, so
+    500 measures with Regular)."""
+    from PIL import ImageFont
+    from common2 import FONT
+    face = ("IBMPlexMono-Medium.ttf" if weight >= 500 else "IBMPlexMono-Regular.ttf") if mono else \
+        ("IBMPlexSans-SemiBold.ttf" if weight >= 600 else "IBMPlexSans-Regular.ttf")
+    text = text.upper() if upper else text
+    return ImageFont.truetype(str(FONT / face), round(size * 4)).getlength(text) / 4 + track * size * len(text)
+
+
+def engraved(s, x, y, w, title, size=11.5):
     """An engraved section name with printed rules either side (Plate::Engraved header)."""
-    tw = len(title) * size * 0.72 + 8
+    tw_ = tw(title, size, 600, track=0.16, upper=True)
     cx = x + w / 2
-    s.line(x, y - 3.5, cx - tw / 2 - 6, y - 3.5, RULE, 1, op=0.8)
-    s.line(cx + tw / 2 + 6, y - 3.5, x + w, y - 3.5, RULE, 1, op=0.8)
+    s.line(x, y - 4, cx - tw_ / 2 - 10, y - 4, RULE, 1, op=0.8)
+    s.line(cx + tw_ / 2 + 8, y - 4, x + w, y - 4, RULE, 1, op=0.8)
     s.text(cx, y, title, size, ENGRAVE, SANS, 600, "middle", track=0.16, upper=True)
 
 
@@ -170,19 +181,19 @@ def lamp_key(s, x, y, w, h, label, on, glyph=False):
         s.poly([(gx, gy), (gx + 14, gy - 10), (gx + 14, gy)], fill="#e2d6bd", op=0.25, closed=True)
         s.poly([(gx, gy), (gx + 14, gy - 10), (gx + 14, gy)], stroke="#e2d6bd", sw=1.1)
         tx = x + 42
-    s.text(tx + (x + w - tx) / 2 - 2, y + h / 2 + 4, label, 10.5, GOLD_D if on else "#e2d6bd", SANS, 600,
+    s.text(tx + (x + w - tx) / 2 - 2, y + h / 2 + 4, label, 11, GOLD_D if on else "#e2d6bd", SANS, 600,
            "middle", track=0.06)
 
 
 def chip(s, x, y, label, value, anchor="start", hot=False):
     """A label plate on the glass: label dim, value bright, on its own plate (ADR 0175 §1.1)."""
-    lw = len(label) * 6.1 + 6
-    vw = len(value) * 6.9 + 4
-    w = lw + vw + 14
+    lw = tw(label, 11, 600, track=0.06, upper=True)
+    vw = tw(value, 12, 500, mono=True)
+    w = 8 + lw + 9 + vw + 8
     x0 = x if anchor == "start" else x - w if anchor == "end" else x - w / 2
-    s.rect(x0, y, w, 18, 3, fill=CHIP, stroke=mix(CHIP, GOLD_D, 0.35) if hot else None, sw=0.8)
-    s.text(x0 + 7, y + 12.5, label, 9.5, CHIP_DIM, SANS, 600, track=0.06, upper=True)
-    s.text(x0 + w - 7, y + 12.8, value, 11, CHIP_INK, MONO, 500, "end")
+    s.rect(x0, y, w, 20, 3, fill=CHIP, stroke=mix(CHIP, GOLD_D, 0.35) if hot else None, sw=0.8)
+    s.text(x0 + 8, y + 14, label, 11, CHIP_DIM, SANS, 600, track=0.06, upper=True)
+    s.text(x0 + w - 8, y + 14.3, value, 12, CHIP_INK, MONO, 500, "end")
     return x0, w
 
 
@@ -228,11 +239,11 @@ def response(s, gx, gy, gw, gh, labels=True):
     s.line(X0, YF, X1, YF, GRID_HI, 1.2)
     s.line(X0, Y0, X1, Y0, GRID, 1)
     for db in (0, -24, -48, -72):
-        s.text(X0 - 8, Y(db) + 3.5, "0 dB" if db == 0 else f"−{-db}", 9.5, AXIS, MONO, 400, "end")
+        s.text(X0 - 8, Y(db) + 3.5, "0 dB" if db == 0 else f"−{-db}", 11, AXIS, MONO, 400, "end")
     for k in range(0, 7):
         t = k * 0.5
         lab = "0" if k == 0 else f"{t:.1f} s"
-        s.text(X(t), gy + gh - 8, lab, 9.5, AXIS, MONO, 400, "start" if k == 0 else "end" if k == 6 else "middle")
+        s.text(X(t), gy + gh - 8, lab, 11, AXIS, MONO, 400, "start" if k == 0 else "end" if k == 6 else "middle")
     # the original response: a faint outline from 0, as it was loaded
     rnd = random.Random(4)
     pts = []
@@ -289,12 +300,16 @@ def tone_inset(s, x, y, w, h):
     cuts (12 dB/oct) at the start (gold), and one second later (blue, dashed) the highs
     pulled down by damping."""
     s.rect(x, y, w, h, 3, fill="#17140f", stroke=GRID_HI, sw=1)
-    s.text(x + 8, y + 15, "TONE", 9.5, "#e4d8c0", SANS, 600, track=0.1)
-    s.line(x + w - 118, y + 11, x + w - 104, y + 11, GOLD_D, 1.8)
-    s.text(x + w - 100, y + 15, "start", 9.5, "#cbb994", SANS, 500)
-    s.line(x + w - 62, y + 11, x + w - 48, y + 11, BLUE_D, 1.8, dash="3 2")
-    s.text(x + w - 44, y + 15, "at 1 s", 9.5, "#cbb994", SANS, 500)
-    px0, px1, py0, py1 = x + 8, x + w - 8, y + 26, y + h - 20
+    s.text(x + 9, y + 17, "TONE", 11.5, "#e4d8c0", SANS, 600, track=0.1)
+    w2 = tw("at 1 s", 11, 500)
+    w1 = tw("start", 11, 500)
+    xb = x + w - 9 - w2
+    s.text(xb, y + 17, "at 1 s", 11, "#cbb994", SANS, 500)
+    s.line(xb - 20, y + 13, xb - 5, y + 13, BLUE_D, 1.8, dash="3 2")
+    xa = xb - 32 - w1
+    s.text(xa, y + 17, "start", 11, "#cbb994", SANS, 500)
+    s.line(xa - 20, y + 13, xa - 5, y + 13, GOLD_D, 1.8)
+    px0, px1, py0, py1 = x + 8, x + w - 8, y + 28, y + h - 22
     lo, hi = math.log10(20), math.log10(20000)
     FX = lambda f: px0 + (math.log10(f) - lo) / (hi - lo) * (px1 - px0)
     FY = lambda db: py0 + min(30.0, -db) / 30.0 * (py1 - py0)
@@ -318,9 +333,9 @@ def tone_inset(s, x, y, w, h):
     s.poly([(FX(f), FY(resp(f, False))) for f in fs], stroke=GOLD_D, sw=1.8)
     for f in (120, 9000):
         s.circle(FX(f), FY(-3), 3, fill="#ffffff", stroke="#17140f", sw=1)
-    s.text(FX(120) + 2, py1 + 13, "120 Hz", 9.5, AXIS, MONO, 400, "middle")
-    s.text(FX(9000) - 4, py1 + 13, "9.0 kHz", 9.5, AXIS, MONO, 400, "middle")
-    s.text(FX(1000), py1 + 13, "1k", 9.5, AXIS, MONO, 400, "middle")
+    s.text(FX(120) + 2, py1 + 15, "120 Hz", 11, AXIS, MONO, 400, "middle")
+    s.text(FX(9000) - 6, py1 + 15, "9.0 kHz", 11, AXIS, MONO, 400, "middle")
+    s.text(FX(1000), py1 + 15, "1k", 11, AXIS, MONO, 400, "middle")
 
 
 def legend(s, x, y):
@@ -332,8 +347,8 @@ def legend(s, x, y):
             s.line(xx, y - 4, xx + 16, y - 4, GHOST, 1.4)
         else:
             s.rect(xx, y - 9, 14, 10, 1.5, fill=col, op=0.65, stroke=col, sw=1)
-        s.text(xx + 21, y, lab, 10.5, "#e4d8c0", SANS, 500)
-        xx += 21 + len(lab) * 6.2 + 18
+        s.text(xx + 21, y, lab, 11, "#e4d8c0", SANS, 500)
+        xx += 21 + tw(lab, 11, 500) + 18
 
 
 # ------------------------------------------------------------------ the rooms
@@ -357,7 +372,7 @@ def tabs(s, x, y, w, h, labels, weights, chosen):
             s.rect(xx + 2, y + 2, cw - 4, h - 4, 3, fill=s.lin([(0, mix(ACC, "#ffffff", 0.12)), (1, ACC)]))
         elif i and i != chosen + 1:
             s.line(xx, y + 5, xx, y + h - 5, SEP, 0.6, op=0.08 if SEP == "#ffffff" else 0.35)
-        s.text(xx + cw / 2, y + h / 2 + 3.8, lab, 10.5, ON_INK if i == chosen else LABEL, SANS,
+        s.text(xx + cw / 2, y + h / 2 + 4, lab, 11, ON_INK if i == chosen else LABEL, SANS,
                600 if i == chosen else 500, "middle")
         xx += cw
 
@@ -380,7 +395,7 @@ def name_plate(s, x, y, w, h, name, rt, on):
         s.circle(x + 12, y + h / 2, 3.2, fill=mix(PLAQUE[1], "#000000", 0.45))
         ink, dim = PLAQUE_INK, DIM
     s.text(x + 24, y + h / 2 + 4, name, 11, ink, SANS, 600 if on else 500)
-    s.text(x + w - 9, y + h / 2 + 4, rt, 10.5, dim, MONO, 500, "end")
+    s.text(x + w - 9, y + h / 2 + 4, rt, 11, dim, MONO, 500, "end")
 
 
 def rooms(s, x, y, w, group="Halls", chosen="Concert hall", rows_h=30, gap=6):
@@ -491,12 +506,12 @@ def frame_wide(unit, deck, theme="slate", W=1100):
 def rooms_compact(s, x, y, w, group="Halls", chosen="Concert hall"):
     """The rooms for the lower plate's one row: the header with a Load-file key at its
     right, the group tabs, five name plates."""
-    s.text(x, y + 12, "ROOM", 10.5, ENGRAVE, SANS, 600, track=0.16)
-    s.line(x + 46, y + 8.5, x + w - 104, y + 8.5, RULE, 1, op=0.8)
+    s.text(x, y + 13, "ROOM", 11.5, ENGRAVE, SANS, 600, track=0.16)
+    s.line(x + tw("Room", 11.5, 600, track=0.16, upper=True) + 8, y + 9, x + w - 106, y + 9, RULE, 1, op=0.8)
     bx = x + w - 96
     s.rect(bx, y, 96, 20, 3, fill=s.lin([(0, "#4a4132"), (1, "#2a241b")]), stroke="#000", sw=0.8)
     s.line(bx + 3, y + 1, bx + 93, y + 1, "#ffffff", 0.8, op=0.14)
-    s.text(bx + 48, y + 14, "Load file…", 10.5, "#efe3c8", SANS, 600, "middle")
+    s.text(bx + 48, y + 14.5, "Load file…", 11, "#efe3c8", SANS, 600, "middle")
     labels = list(GROUPS)
     tabs(s, x, y + 28, w, 22, ["Rooms", "Halls", "Plates & springs"], (0.27, 0.27, 0.46), labels.index(group))
     yy = y + 58
@@ -515,7 +530,7 @@ def rcell(s, cx, label, value, unit, v, r=22, default=0.0, hero=False, ly=433, c
     well(s, cx - ww / 2, wy, ww, wh, 3, ground=WELL, edge=WELL_EDGE)
     vs = 13.5 if hero else 12
     s.text(cx + (6 if hero else 4), wy + wh * 0.5 + vs * 0.36, value, vs, INK, MONO, 500, "end")
-    s.text(cx + (9 if hero else 7), wy + wh * 0.5 + vs * 0.36, unit, 10, DIM, SANS, 500)
+    s.text(cx + (9 if hero else 7), wy + wh * 0.5 + vs * 0.36, unit, 11, DIM, SANS, 500)
 
 
 def group_head(s, x0, x1, y, title):
@@ -535,9 +550,10 @@ def option_a(theme="slate"):
         s.rect(19, 49, W - 38, 338, 8, fill="none", stroke=GOLD_D, sw=5, op=0.10)
         s.rect(22, 52, W - 44, 332, 5, fill="none", stroke=GOLD_D, sw=1.2, op=0.45)
     response(s, 24, 54, W - 48, 328)
-    s.text(36, 73, "CONCERT HALL", 10.5, "#e4d8c0", SANS, 600, track=0.12)
-    s.text(130, 73, "· true stereo · 2.86 s · stretched 110 %", 10.5, "#cbb994", SANS, 500)
-    lamp_key(s, 380, 60, 104, 20, "Reverse", False, glyph=True)
+    s.text(36, 74, "CONCERT HALL", 11.5, "#e4d8c0", SANS, 600, track=0.12)
+    s.text(36 + tw("Concert hall", 11.5, 600, track=0.12, upper=True) + 6, 74, "· true stereo · 2.86 s", 11,
+           "#cbb994", SANS, 500)
+    lamp_key(s, 330, 61, 108, 21, "Reverse", False, glyph=True)
     legend(s, W - 258, 73)
     tone_inset(s, W - 290, 86, 256, 112)
     plate(s, 14, 398, W - 28, 210)
@@ -709,7 +725,9 @@ TEXT = dict(
     A_es="La respuesta es el editor: el pre-retardo, el ataque, la caída, la puerta y la longitud son tiradores "
          "sobre la curva, cada uno con su ficha (60 ms, 120 ms, 70 %, −60 dB, 100 %); la original queda como "
          "contorno. El tono de la cola se ve de verdad: los graves en oro y los agudos en azul, que se apagan antes "
-         "(amortiguación 45 %, cortes a 120 Hz y 9 kHz). El ataque, la caída, la puerta y la longitud son solo "
+         "(amortiguación 45 %, cortes a 120 Hz y 9 kHz). Ninguna palabra, cifra ni unidad baja de 11 px (los nombres "
+         "de sección, 11.5), medidas con las fuentes reales; «estirado 110 %» sale del título porque ya lo dice "
+         "Estirar. El ataque, la caída, la puerta y la longitud son solo "
          "tiradores (sin perilla aparte); Invertir es una tecla en la fila del título del cristal. Abajo, en latón, "
          "una sola fila tranquila: las salas como placas grabadas con su tiempo (Salas / Auditorios / Placas y "
          "muelles, la elegida en oro, y «Cargar archivo…»), y luego Tiempo (Estirar grande, Pre-retardo), Tono "
@@ -730,7 +748,8 @@ TEXT = dict(
          "length; the tail's lows (gold) and highs (blue, dying sooner) drawn apart; rooms as engraved brass name "
          "plates by group; attack, decay, gate and length only as handles; below, one row of knobs (Stretch and Mix "
          "heroes at 80 px, the rest 44 px); a Tone inset with the cuts and damping; Night in smoked bronze; the "
-         "window grows to 1100 × 640 (the real header and footer recomposed to the width, nothing scaled)",
+         "window grows to 1100 × 640 (the real header and footer recomposed to the width, nothing scaled); no word, "
+         "number or unit under 11 px (section names 11.5), measured with the real fonts",
     B_en="«Waterfall»: a Pro-R-like frequency × level × time waterfall of the shaped tail, a room carousel, Stretch "
          "and Mix stacked at the right, the rest as label-beside-knob rows",
     why_en="every time control sits on what it changes and the rooms stay in sight; B is showier but hides the "
@@ -780,27 +799,34 @@ PASSES = [
                 "the drag-and-drop target for a WAV is now the whole glass, shown only while dragging (not drawn "
                 "here)", "the room list shows five plates per group; a sixth scrolls",
                 "1100 px is 100 px wider than today's window: the code change has to widen Aula's default size"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every word, number and unit ≥ 11 px, section names 11.5 px, all measured with the real fonts "
+                  "(was 9.5–10.5): the handle chips (captions 11, values 12, plates sized to their text), the "
+                  "response's dB and time axes, the Tone inset's title, legend and axis, the glass legend, the "
+                  "room tabs and decay times, the units in the wells, the key words",
+                  "the engraved headers' rules start where the measured word ends (they were estimated)",
+                  "«stretched 110 %» dropped from the glass's title (the Stretch knob says it); the Reverse key "
+                  "moved left beside the shorter title"],
+         still=["nothing I know how to change; the drop target (the whole glass, shown only while dragging) and "
+                "Aula's default size growing to 1100 px are code-side notes, not faults of the board"]),
 ]
 
-SPANISH = [  # (string, size, face, tracking, slot px) — the A board's labels in Spanish
-    ("Estirar", 12, "IBMPlexSans-SemiBold.ttf", 0.04, 100), ("Pre-retardo", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 76),
-    ("Ataque", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 76), ("Caída", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 76),
-    ("Longitud", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 76), ("Puerta", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 76),
-    ("Invertir", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 76),
-    ("Corte grave", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 80), ("Corte agudo", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 80),
-    ("Amortiguación", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 80), ("Anchura", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 80),
-    ("Mezcla", 12, "IBMPlexSans-SemiBold.ttf", 0.04, 140), ("Nivel", 10.5, "IBMPlexSans-SemiBold.ttf", 0.04, 140),
-    ("SALA", 10.5, "IBMPlexSans-SemiBold.ttf", 0.16, 150), ("TIEMPO", 10.5, "IBMPlexSans-SemiBold.ttf", 0.16, 260),
-    ("TONO Y ANCHURA", 10.5, "IBMPlexSans-SemiBold.ttf", 0.16, 150), ("SALIDA", 10.5, "IBMPlexSans-SemiBold.ttf", 0.16, 120),
-    ("Salas", 10.5, "IBMPlexSans-Regular.ttf", 0, 58), ("Auditorios", 10.5, "IBMPlexSans-SemiBold.ttf", 0, 58),
-    ("Placas y muelles", 10.5, "IBMPlexSans-Regular.ttf", 0, 104),
-    ("Sala de conciertos", 11, "IBMPlexSans-SemiBold.ttf", 0, 160), ("Cámara de piedra", 11, "IBMPlexSans-Regular.ttf", 0, 160),
-    ("Suelta aquí un WAV, o", 10.5, "IBMPlexSans-Regular.ttf", 0, 124), ("Cargar archivo", 10.5, "IBMPlexSans-SemiBold.ttf", 0, 84),
-    ("PRE-RETARDO", 9.5, "IBMPlexSans-SemiBold.ttf", 0.06, 90),
-    ("Amortiguación", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84), ("Corte agudo", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84),
-    ("Pre-retardo", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84), ("ESPACIO Y SALIDA", 10.5, "IBMPlexSans-SemiBold.ttf", 0.16, 180),
-    ("Cargar archivo…", 10.5, "IBMPlexSans-SemiBold.ttf", 0, 90), ("Invertir", 10.5, "IBMPlexSans-SemiBold.ttf", 0.06, 58), ("Graves", 10.5, "IBMPlexSans-Regular.ttf", 0, 40),
-    ("Agudos", 10.5, "IBMPlexSans-Regular.ttf", 0, 40), ("No", 10.5, "IBMPlexSans-SemiBold.ttf", 0, 40),
+SPANISH = [  # (string, size, face, tracking, slot px) — the A board's words in Spanish, pass 6 (all ≥ 11 px)
+    ("Estirar", 12, "IBMPlexSans-SemiBold.ttf", 0.04, 100), ("Mezcla", 12, "IBMPlexSans-SemiBold.ttf", 0.04, 100),
+    ("Pre-retardo", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84), ("Corte grave", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84),
+    ("Corte agudo", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84), ("Amortiguación", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84),
+    ("Anchura", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84), ("Nivel", 11, "IBMPlexSans-SemiBold.ttf", 0.04, 84),
+    ("TIEMPO", 11.5, "IBMPlexSans-SemiBold.ttf", 0.16, 140), ("TONO", 11.5, "IBMPlexSans-SemiBold.ttf", 0.16, 210), ("ESPACIO Y SALIDA", 11.5, "IBMPlexSans-SemiBold.ttf", 0.16, 210),
+    ("SALA", 11.5, "IBMPlexSans-SemiBold.ttf", 0.16, 140), ("Cargar archivo…", 11, "IBMPlexSans-SemiBold.ttf", 0, 90),
+    ("Salas", 11, "IBMPlexSans-Regular.ttf", 0, 62), ("Auditorios", 11, "IBMPlexSans-SemiBold.ttf", 0, 62), ("Placas y muelles", 11, "IBMPlexSans-Regular.ttf", 0, 112),
+    ("Sala de conciertos", 11, "IBMPlexSans-SemiBold.ttf", 0, 190), ("Cámara de piedra", 11, "IBMPlexSans-Regular.ttf", 0, 190),
+    ("Invertir", 11, "IBMPlexSans-SemiBold.ttf", 0.06, 58),
+    ("SALA DE CONCIERTOS", 11.5, "IBMPlexSans-SemiBold.ttf", 0.12, 150), ("· estéreo real · 2.86 s", 11, "IBMPlexSans-Regular.ttf", 0, 130),
+    ("PRE-RETARDO", 11, "IBMPlexSans-SemiBold.ttf", 0.06, 120), ("ATAQUE", 11, "IBMPlexSans-SemiBold.ttf", 0.06, 120), ("CAÍDA", 11, "IBMPlexSans-SemiBold.ttf", 0.06, 120),
+    ("PUERTA", 11, "IBMPlexSans-SemiBold.ttf", 0.06, 120), ("LONGITUD", 11, "IBMPlexSans-SemiBold.ttf", 0.06, 120),
+    ("Original", 11, "IBMPlexSans-Regular.ttf", 0, 50), ("Graves", 11, "IBMPlexSans-Regular.ttf", 0, 50), ("Agudos", 11, "IBMPlexSans-Regular.ttf", 0, 50),
+    ("TONO", 11.5, "IBMPlexSans-SemiBold.ttf", 0.1, 60), ("inicio", 11, "IBMPlexSans-Regular.ttf", 0, 50), ("a 1 s", 11, "IBMPlexSans-Regular.ttf", 0, 50),
+    ("No", 11, "IBMPlexSans-SemiBold.ttf", 0, 40),
 ]
 
 
