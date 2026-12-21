@@ -1073,6 +1073,9 @@ TB_VERSIONS = {
     # dB; at mf it fell into C3) and the pressure behind the tongue at ff 2.5 (attack peak -4.5 -> +8.7 dB, takes +8.4)
     "v59": dict(_base="v55", slide_guard=150.0,
                 low_notes=(100.0, {"lip_gain": {"ff": 1.5}, "overshoot": {"ff": 2.5}})),
+    # Round 15's ladder, rejected (v27 stays, bit-identical): v59 TinySOL 0.99 (6) / listener sax,
+    # W2: 5, 6 (v55 9, 11). F2 ff passes every gate; left: F2 pp-mf dark (AIR 0.2-1 kHz), B-flat 2
+    # ff bright (AIR 4-8 kHz; 0.73 at ff alone clears it) and blunt (+0.7 dB, takes +7.1)
     # Round 14's ladder, all rejected (v27 stays, bit-identical). TinySOL median (over 1.5) /
     # listener sax, W2: v55 0.92 (7) / 9, 11 (frequency coherence 0.98 and partials 2-5 0.85, the
     # best yet; F2 at every dynamic on the edge of its C3 regime, B-flat 2 ff bright); v56 0.95

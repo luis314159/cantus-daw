@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-14 (sections 6-14) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-15 (sections 6-15) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
@@ -18,8 +18,10 @@ B-flat 2 and F2 the bore's second resonance 60-150 cents out of line with the hi
 v54, rejected: the listener; v54 TinySOL 0.84); round 14 found that flatness measured on the
 real 88H (Braden 2006) and the fault in the slide, set per note instead of per position: on
 the positions every note's cooperative regime is the note, B-flat 2's mouthpiece spectrum
-comes right with v27's lip (v55-v58, rejected: F2's and B-flat 2's starts and grain). v27
-stays, 8 / 10).
+comes right with v27's lip (v55-v58, rejected: F2's and B-flat 2's starts and grain); round
+15 traced B-flat 2's grain to round 14's aim cap and slide rebuild, found the ff steepening
+needs no law per note on the positions, and made F2 ff pass every gate (v59, rejected: TinySOL
+0.99, 5 / 6 listener failures; F2 pp-mf dark, B-flat 2 ff bright and blunt). v27 stays, 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -1695,6 +1697,173 @@ B-flat 2's starts and grain.
 5. **The slide's absolute pitch.** The model is 38 cents above Braden's calculated 88H. The
    positions absorb it, but the speed of sound or the mouthpiece's length is worth checking.
 
+## 15. Round 15 (2026-12-21): the position bore made steady, its steepening sized, its starts
+
+Built on round 14's position bore throughout; no per-note slide. Probes: `tb_probe15.py grain`
+(the listener's grain, slow pitch wander, attack peak, pitch at 20 ms, centroid and gates on
+fresh 2.5 s renders) and `tb_probe15.py steep` (the steepening gain per note that meets the
+TinySOL take's centroid, and the power law through those gains).
+
+### 15.1 What was read
+
+- **Boutin, Fletcher, Smith & Wolfe, "Lip motion, the playing frequency of the trombone and the
+  upstream and downstream impedances" (SMAC 2013, UNSW reprint `SMACtrombone.pdf`).** A Yamaha
+  YBL-321 in first position (valve off, 11.6 cm3 cup): peaks 2 / 3 / 4 at 113.0-113.9,
+  170.9-172.1 and 227.7-229.4 Hz, so peak 2 sits about 13 cents under half of peak 4 (the 88H
+  measured -63, Braden). B-flat 2 was played at 115.7 Hz, about 33 cents above its peak;
+  B-flat 3 at 227.4, at its peak. Every measurement was in first position.
+- **Braden 2006**, again: the mouthpiece changes the peaks' heights but leaves peak 2's
+  alignment "largely unaffected" (section 7.2.2); impedances were measured "only with the slide
+  closed in first position" (section 6). Appendix D gives Keefe's speed of sound.
+- **Not reachable:** the numbers in Campbell et al. 2021's first- and seventh-position input
+  impedance of a tenor trombone (Acoustics Today, Summer 2021, Fig. 10, shows the figure only).
+  No measured peak 2 for a long position was found, so the model's -177 cents at sixth
+  position (section 14.3) is still unverified.
+
+### 15.2 Item 1: F2 and B-flat 2 steady at their regime
+
+**B-flat 2 ff's GRAIN came from round 14's aim cap and slide rebuild, not the lip.**
+
+| B-flat 2 ff (takes: grain at most 0.15 dB) | grain dB |
+|---|---|
+| v27 | 0.26 (passes) |
+| v58 (rebuild, cap 60) | 0.42 GRAIN |
+| v58 with no rebuild, cap 60 | 0.41 GRAIN |
+| v58 with no rebuild, cap 500 | 0.30 |
+| v55 (neither) | 0.27 (passes) |
+| v55, pressure wander off | 0.08 |
+| v55, lip wander off | 0.26 |
+
+What is left on v55 is the breath's pressure wander, as on v27. The lip's response (Q of
+mode 1 at 2 / 4 / 5, mode 2 at 1.3 / 1.4 / 1.6, its Q at 1.5 / 5, mode 1 at 0.75 / 0.9) moved B-flat
+2 ff's grain between 0.26 and 0.52 and never under v55's.
+
+**F2 is held by its upper peaks and moves with the lip's wander.** At sixth position its second
+peak is 177 cents under the note; harmonics 2-4 sit on peaks 4, 6 and 8.
+
+- At ff the lip's wander makes the grain: 0.45 dB, 0.25 with the lip's wander off, unchanged
+  with the pressure's off.
+- The lip's wander through `lip_gain` 3 gives F2 a slow pitch wander (0.3-2 Hz) of 2.3 cents at
+  ff and 3.1 at mf. The takes: 0.3-3.3 at ff, 0.0-2.4 at mf.
+- `lip_gain` 1.5 at ff: wander 1.2 c, grain 0.26 dB, AIR gone. At mf the same gain made the
+  tuning read the note at C3 and move the slide 7 semitones (a new `slide_guard` stops the slide
+  following a reading more than 150 cents off at a position).
+- The lip's response did not help F2. Every mode-2 place or Q that lowered its grain left the
+  lip short of the regime (-58 to -90 cents) and the slide 80-120 cents up, which is round 14's
+  per-note slide again.
+
+### 15.3 Item 2: the ff steepening per note
+
+`tb_probe15.py steep v55`, gains 0.4 / 0.7 / 1.0 / 1.5 / 2.5 at ff, and the gain that meets
+each TinySOL take:
+
+| note | F2 | B-flat 2 | D3 | G3 | C4 | F4 | B-flat 4 |
+|---|---|---|---|---|---|---|---|
+| take's centroid (Hz) | 852 | 899 | 858 | 1001 | 902 | 946 | 1036 |
+| v55 at 1.0 | 663 | 1360 | 1074 | 749 | 731 | 1029 | 958 |
+| gain that meets it | 1.26 | 0.73 | 0.81 | 1.16 | 1.50 | 0.79 | 1.10 |
+
+**The fit: gain = 1.02 x (f / 196)^0.04**, residuals +2.2 -2.7 -1.9 +1.2 +3.3 -2.4 +0.3 dB.
+
+- On the positions the steepening needs **no law per note**: v55's own scale is the fit.
+- Round 12's exponent 0.68 was the per-note slide's.
+- The scatter (plus or minus 3 dB of gain, alternating note to note) has no smooth shape. The
+  centroid climbs steeply in the gain where the wave starts to shock (B-flat 2: 831 Hz at 0.7,
+  1360 at 1.0), so a small change in a note's forward wave moves its brightness a lot.
+- `steep_gain_exp` now takes a dict per dynamic as well.
+
+### 15.4 Item 3: the starts
+
+- `aim_course` (the lip set c0 cents off its aim at the release, gliding in over `ms`):
+  - -150 / -80 cents over 30 ms, -150 over 60: F2 mf still starts +277 to +360 cents at 20 ms;
+    F2 ff's peak -3.0 to -1.2 dB; B-flat 2 ff unchanged.
+  - Not adopted.
+- The overshoot on F2 ff (v55's 0.5):
+
+  | overshoot | attack peak | result |
+  |---|---|---|
+  | 0 | -5.8 | |
+  | 1.5 | 0.0 | |
+  | 2.0 | +1.6 | |
+  | **2.5** | **+8.7** (takes +8.4) | ATTACK and BLUNT gone |
+  | 3.5 | +19.0 | |
+
+  It is given as `low_notes` (below 100 Hz, the long positions' partial-2 notes), so B-flat 2 ff
+  keeps 0.5 and its regime.
+- B-flat 2 ff's own start (+0.7 dB; takes +7.1) is not fixed:
+  - overshoot 0.8 gives +1.9;
+  - 1.0 with the aim 60 cents low over 30 ms gives +5.3, with GRAIN 0.35.
+
+### 15.5 Item 4: the absolute pitch
+
+The model is 38 cents above Braden's calculated 88H (112.0 Hz) and 21 above his measured peak 2
+(113.1 Hz).
+
+- **The speed of sound is not the cause.** Keefe's formula (Braden appendix D) gives
+  c = 347.23 (1 + 0.001166 (T - 26.85)) m/s = 344.5 m/s at 20 C; the model's 343.0 is 7.5
+  cents low, the wrong way.
+- **The length:** Braden's template totals 271.9 cm, the model's tube 271.0 cm plus a lumped
+  4.3 cm3 cup (his element 1, mouthpiece and lead-pipe, is 26.145 cm; the model's tube there
+  25.25 cm). That 0.9 cm is about +6 cents.
+- **The rest (about 15-30 cents)** is most likely the plane-wave modal bore against his
+  multimodal calculation (his Figs. 8.1-8.2: the higher modes lower the peaks). That is an
+  inference, not measured here.
+- The mouthpiece does not move peak 2's alignment (Braden 7.2.2), and the positions are tuned
+  on peak 4, which absorbs the offset. **No change.**
+
+### 15.6 Item 5: the steepened part at mf
+
+`tb_probe15.py steep v55 ... mf`: at mf the steepening at gain 1.0 or under barely acts.
+
+| note | gain 0.7 | gain 1.0 | gain 4.0 | take |
+|---|---|---|---|---|
+| G3 | 549 | 552 | 1032 | 492 |
+| F4 | 766 | 784 | 2303 | 686 |
+| F2 | 289 | 290 | 273 | 609 |
+| B-flat 2 | 427 | 432 | 625 | 628 |
+
+- The mf colour on the positions is the lip's, with a register tilt: F2 and B-flat 2 dark, G3 to
+  B-flat 4 slightly bright.
+- The steepened part's own shape is not what is left at mf.
+
+### 15.7 The ladder
+
+| version | the change | TinySOL median (> 1.5) | listener sax / W2 |
+|---|---|---|---|
+| **v27** | (bit-identical) | **0.88** (6) | **0 / 0** |
+| v55 | round 14 | 0.92 (7) | 9 / 11 |
+| v59 | v55 + F2's lip wander at half at ff, its ff overshoot 2.5, the slide guard | 0.99 (6) | 5 / 6 |
+
+- **v59 keeps v55's gains:** frequency coherence 0.98, partials 2-5 1.00.
+- **v59 trades:**
+  - pitch at 20 ms 1.05 -> 1.50;
+  - churn 0.86 -> 1.46;
+  - pitch wander power 0.69 -> 1.29;
+  - odd/even 6.76;
+  - brightening soft to loud 2.20.
+- **Its failures:**
+  - F2 mf and pp: AIR 0.2-1 kHz, i.e. dark, the noise showing between weak harmonics (centroid 246-329 Hz; takes 462-609);
+  - B-flat 2 ff: AIR 4-8 kHz, bright (1346 Hz; take 899) and BLUNT (+0.7 dB).
+- **F2 ff passes every gate.**
+
+No version beats v27 on TinySOL with no more listener failures, so under rule I **v27 stays**.
+Iowa was not judged. **No clips**: the summaries agree.
+
+### 15.8 What is still to change
+
+1. **B-flat 2 ff.**
+   - Steepening 0.73 at that note alone clears its AIR (866 Hz).
+   - No smooth law gives it, and a table per note would be sized on the same seven takes it is
+     judged on.
+   - Its attack peak needs a start that does not lift it into the next regime.
+2. **F2 pp-mf dark.** The steepening cannot reach it at mf, so the lip's spectrum at a regime
+   held by peaks 4-8 is what to look at.
+3. **The sixth position's peak 2.** The model's -177 cents is not verified; a measured long
+   position would settle whether F2's weak regime is the instrument's or the model's.
+4. **The slow pitch wander** on B-flat 2 ff is 5.6 c (takes 0.9-1.5), on v55 as on v59 (cause not
+   probed).
+   Sizing the lip's wander per note on the takes' slow wander is the next measure for item 1.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -1736,6 +1905,9 @@ python -I tb_probe14.py efp                                           # round 14
 python -I tb_probe14.py suspects                                      # peak 2 re peak 4 as the mouthpiece split, cup and bell move
 python -I tb_probe14.py positions                                     # the seven positions' slide lengths and peaks
 python -I tb_probe13.py v27 46mf 'slide="position"' 'lip_aim="coop"' --t   # a note on its position, the lip at its regime
+python -I tb_probe15.py grain v55 41ff,46ff "" "|" lip_gain=1.5 "|" overshoot=1.2,1.2,2.5   # round 15: grain, slow wander, attack peak, gates
+python -I tb_probe15.py steep v55 41,46,50,55,60,65,70 0.4,0.7,1.0,1.5,2.5      # the ff steepening per note and its power law (add mf for mf)
+python -I tb_probe15.py grain v55 41mf aim_course=-80,30                      # the lip's aim over the start (c0 cents, ms)
 ```
 
 | file | what |
@@ -1757,6 +1929,8 @@ python -I tb_probe13.py v27 46mf 'slide="position"' 'lip_aim="coop"' --t   # a n
 | `tb_probe13.py` | round 13: the model's mouthpiece harmonics against the TinySOL take's, inferred through Beauchamp 2012's Table 1 T; `--t`, `--model-t` |
 | `lip_trombone.py` (round 14) | `position_len` and `voice(..., slide="position")` (the slide at its position), `slide_rebuild` (the slide's move rebuilds the bore), `lip_aim_cap`, the aim re the resonance at a position, versions v55-v58 |
 | `tb_probe14.py` | round 14: the model's EFP against Braden's measured 88H, the three suspects, the positions |
+| `lip_trombone.py` (round 15) | `aim_course`, `low_notes` (parameters for the notes under a split: F2's lip wander and overshoot), `slide_guard`, `steep_gain_exp` per dynamic, version v59 |
+| `tb_probe15.py` | round 15: `grain` (grain, slow pitch wander, attack peak, gates on fresh renders) and `steep` (the steepening gain per note against TinySOL, fitted) |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
