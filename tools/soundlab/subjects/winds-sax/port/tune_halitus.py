@@ -161,7 +161,7 @@ def finish(y, f, dyn, **kw):
 
 def tune_one(rend, work, inst, midi, dyn):
     f = 440.0 * 2 ** ((midi - 69) / 12)
-    v = m.voice(midi, inst)
+    v = m.voice(midi, inst, m.params(m.LATEST))
     g0 = gamma_of(inst, midi, dyn)
     out = str(work / f"t-{inst}-{midi}-{dyn}.wav")
 

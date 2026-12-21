@@ -224,6 +224,13 @@ def build():
     w("/// v29: of the held note's slow course (the breath's wander and the drift) the colour follows\n"
       "/// this share of the law; the attack, the accent and the release keep all of it.\n"
       f"pub const COLOUR_HOLD: f64 = {fl(p['colour_hold'])};\n")
+    # v34 (round 8): the breath settles after the tongue's release, on the level only
+    sts = [(p["settle"] or {}).get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
+    assert not p["settle"] or p["settle_colour"] is False, "the engine's settle rides the level only (v34)"
+    w("/// v34: the breath settles after the tongue lets it go, on the level only: per dynamic (pp, p,\n"
+      "/// mf, f, ff) the share a missing at the release and its time constant (ms); the level's\n"
+      "/// breath is times 1 - a e^(-t / tau) from the release.\n"
+      f"pub const SETTLE: [(f64, f64); 5] = [{', '.join('(' + fl(a) + ', ' + fl(b) + ')' for a, b in sts)}];\n")
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")
@@ -290,7 +297,7 @@ def build():
         lo, hi = RANGE[inst]
         notes = []
         for midi in range(lo, hi + 1):
-            v = m.Voice(midi, inst)
+            v = m.voice(midi, inst, p)
             pos, rows = fit_shelves(v.f)
             err = shelf_error(v.f, pos, rows)
             worst = max(worst, max(e for ds, e in zip(DS_GRID, err) if abs(ds) <= 3.0))

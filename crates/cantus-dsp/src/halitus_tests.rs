@@ -150,25 +150,21 @@ fn round_four_terms_follow_the_register_and_the_dynamic() {
     assert!(v16(Instrument::Alto, 68, 2.0).abs() < 1e-12);
     assert!((v16(Instrument::Alto, 68, 2.5) + 3.0).abs() < 1e-12);
     assert!(v16(Instrument::Tenor, 70, 4.0).abs() < 1e-12);
-    // v18: the push at f and ff only, interpolated between mf and f
-    assert_eq!(a(Instrument::Tenor, 50, 3.0).push, 2.0);
-    assert_eq!(a(Instrument::Alto, 61, 2.0).push, 0.0);
-    assert!((a(Instrument::Alto, 61, 2.25).push - 0.5).abs() < 1e-12);
-    // round 6: the low notes' push at every dynamic, full to the tenor's 48 and the alto's 49,
-    // gone by 50 and 52, the larger of it and the dynamic's
-    assert_eq!(a(Instrument::Tenor, 44, 0.0).push, 2.0);
-    assert_eq!(a(Instrument::Tenor, 48, 2.0).push, 2.0);
-    assert!((a(Instrument::Tenor, 49, 1.0).push - 1.0).abs() < 1e-12);
-    assert_eq!(a(Instrument::Tenor, 50, 2.0).push, 0.0);
-    assert_eq!(a(Instrument::Tenor, 49, 4.0).push, 2.0);
-    assert_eq!(a(Instrument::Alto, 49, 0.0).push, 2.0);
-    assert!((a(Instrument::Alto, 50, 2.0).push - 4.0 / 3.0).abs() < 1e-12);
-    assert_eq!(a(Instrument::Alto, 52, 0.0).push, 0.0);
-    // v18: the alto's low accent, +3 dB at MIDI 58 and under, gone by 61, at f/ff only
+    // v18's push, at every dynamic since v35 (round 8: a tongued attack at any; tenor B-flat 2
+    // and C4 pp rose in 190-280 ms without it); round 6's low notes' push (the larger of it and
+    // the dynamic's) is under it everywhere now
+    assert_eq!(data::TONGUE_PUSH, [2.0; 5]);
+    for d in [0.0, 1.0, 2.0, 2.25, 3.0, 4.0] {
+        assert_eq!(a(Instrument::Alto, 61, d).push, 2.0);
+        assert_eq!(a(Instrument::Tenor, 70, d).push, 2.0);
+        assert_eq!(a(Instrument::Tenor, 44, d).push, 2.0);
+    }
+    // v18: the alto's low accent, +3 dB at MIDI 58 and under, gone by 61, at mf (v35), f, ff
     assert_eq!(a(Instrument::Alto, 56, 4.0).accent_db, 3.0);
     assert!((a(Instrument::Alto, 60, 4.0).accent_db - 1.0).abs() < 1e-12);
     assert_eq!(a(Instrument::Alto, 61, 4.0).accent_db, 0.0);
-    assert_eq!(a(Instrument::Alto, 56, 2.0).accent_db, 0.0);
+    assert_eq!(a(Instrument::Alto, 56, 2.0).accent_db, 3.0);
+    assert_eq!(a(Instrument::Alto, 56, 1.0).accent_db, 0.0);
     assert_eq!(a(Instrument::Tenor, 46, 4.0).accent_db, 0.0);
 }
 
@@ -219,13 +215,23 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(te, 50, 4).dgamma, 0.0);
     // v22: the turbulence per note; the jitter follows it down, never up
     assert_eq!(t(al, 56, 4).noise_db, 3.5);
-    assert_eq!(t(al, 73, 2).noise_db, -16.0);
     assert_eq!(t(te, 50, 4).noise_db, -4.0);
+    // v35 (round 8): where v32-v33's vents moved the air the bore carries out
+    assert_eq!(t(al, 73, 2).noise_db, -12.0);
+    assert_eq!(t(al, 73, 4).noise_db, -4.0);
+    assert_eq!(t(al, 78, 4).noise_db, 0.5);
+    assert_eq!(t(al, 78, 2).noise_db, -15.0);
+    assert_eq!(t(te, 70, 2).noise_db, 1.5);
+    assert_eq!(t(te, 70, 0).noise_db, -10.0);
+    assert_eq!(t(te, 65, 0).noise_db, 4.0);
     let j = Articulation::of(al, 73, 2.0).jitter;
-    assert!((j - crate::math::powf(10.0, -16.0 / 20.0)).abs() < 1e-12);
+    assert!((j - crate::math::powf(10.0, -12.0 / 20.0)).abs() < 1e-12);
     assert_eq!(Articulation::of(te, 50, 2.0).jitter, 1.0);
     // v23: the leak's bands, none where the table says -100 dB or under
-    assert_eq!(t(al, 56, 2).leak_db, [-54.0, -51.0]);
+    assert_eq!(t(al, 56, 2).leak_db, [-54.0, -45.0]);
+    // v35: the alto A-flat 3 mf hiss raised, its neighbours as they were
+    assert!((t(al, 57, 2).leak_db[1] + 64.8).abs() < 1e-9);
+    assert_eq!(t(te, 70, 0).leak_db[1], -48.0);
     assert_eq!(t(al, 61, 2).leak_db, [-200.0, -200.0]);
     assert_eq!(t(te, 46, 0).leak_db, [-200.0, -39.0]);
     // v31 (round 7): tenor C3 and E3 f/ff at their own points; D3 keeps v23's low band alone
@@ -338,4 +344,63 @@ fn v29s_colour_follows_a_share_of_the_held_breath() {
         "the colour follows {share} of the level's held course, the reference {}",
         data::COLOUR_HOLD
     );
+}
+
+#[test]
+fn v34s_breath_settles_on_the_level_only_and_not_at_pp() {
+    use super::player::{Articulation, Player, FS_CTRL};
+    let tb = tables();
+    // mf: the level's breath comes in SETTLE's share under its held value and reaches it
+    let (a, tau) = data::SETTLE[2];
+    assert!(a > 0.0 && data::SETTLE[0].0 == 0.0 && data::SETTLE[1].0 == 0.0);
+    let art = Articulation::of(Instrument::Alto, 61, 2.0);
+    let mut flat = art;
+    flat.settle = [(0, 0.0), (1, 0.0)];
+    let (mut on, mut off) = (Player::new(), Player::new());
+    on.start(0.52, 0.0, 0.0, 5.0, 7, &art);
+    off.start(0.52, 0.0, 0.0, 5.0, 7, &flat);
+    let (mut dip, mut late) = (1.0f64, 0.0f64);
+    for c in 0..(1.2 * FS_CTRL) as usize {
+        let (x, y) = (on.tick(&tb.breath), off.tick(&tb.breath));
+        for k in 0..TICK {
+            on.sample(k);
+            off.sample(k);
+        }
+        // the colour does not settle (round 8: its share slowed the listener's rises)
+        assert_eq!(
+            x.rl.to_bits(),
+            y.rl.to_bits(),
+            "the settle moved the colour at tick {c}"
+        );
+        if y.b > 0.5 {
+            let q = x.b / y.b;
+            dip = dip.min(q);
+            if c as f64 > (0.1 + 6.0 * tau / 1000.0) * FS_CTRL {
+                late = late.max((q - 1.0).abs());
+            }
+        }
+    }
+    assert!(
+        dip < 1.0 - 0.5 * a && dip > 1.0 - 1.15 * a,
+        "the level's breath dips to {dip}, a = {a}"
+    );
+    assert!(
+        late < 5e-3,
+        "the level's breath is {late} off its held value after the settle"
+    );
+    // pp: none, to the bit
+    let art = Articulation::of(Instrument::Tenor, 55, 0.0);
+    let mut flat = art;
+    flat.settle = [(0, 0.0), (1, 0.0)];
+    let (mut on, mut off) = (Player::new(), Player::new());
+    on.start(0.49, 0.0, 0.0, 5.0, 3, &art);
+    off.start(0.49, 0.0, 0.0, 5.0, 3, &flat);
+    for _ in 0..(0.5 * FS_CTRL) as usize {
+        let (x, y) = (on.tick(&tb.breath), off.tick(&tb.breath));
+        for k in 0..TICK {
+            on.sample(k);
+            off.sample(k);
+        }
+        assert_eq!(x.b.to_bits(), y.b.to_bits());
+    }
 }

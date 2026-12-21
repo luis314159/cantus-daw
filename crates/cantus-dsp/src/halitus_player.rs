@@ -72,6 +72,9 @@ pub struct Articulation {
     pub accent_db: f64,
     /// The instrument's index (the accent's decay is the instrument's).
     pub inst: usize,
+    /// v34: the breath's settle after the tongue's release, on the level only: the two
+    /// neighbour dynamics (pp … ff as 0 … 4) and the share of each, already weighted.
+    pub settle: [(usize, f64); 2],
 }
 
 impl Articulation {
@@ -113,6 +116,10 @@ impl Articulation {
             },
             accent_db: lerp(accent(i), accent(i + 1)),
             inst: k,
+            settle: [
+                (i, data::SETTLE[i].0 * (1.0 - a)),
+                (i + 1, data::SETTLE[i + 1].0 * a),
+            ],
         }
     }
 
@@ -136,6 +143,7 @@ impl Default for Articulation {
             push: 0.0,
             accent_db: 0.0,
             inst: 0,
+            settle: [(0, 0.0), (1, 0.0)],
         }
     }
 }
@@ -405,6 +413,7 @@ impl Player {
         self.art = Articulation {
             push: self.art.push,
             accent_db: self.art.accent_db,
+            settle: self.art.settle,
             ..*art
         };
         if self.off.is_none() {
@@ -488,6 +497,13 @@ impl Player {
             let (k30, k8) = breath.accent(self.acc_inst, c);
             b30 += self.accent * k30;
             b8 += self.accent * k8;
+        }
+        // v34: the breath settles after the tongue lets it go; the level follows it, the
+        // colour does not (the colour's share slowed the attacks' loudness, round 8)
+        for &(d, a) in &self.art.settle {
+            if a != 0.0 {
+                b30 -= a * breath.settle(d, c);
+            }
         }
         let mut done = false;
         if let Some(off) = self.off {

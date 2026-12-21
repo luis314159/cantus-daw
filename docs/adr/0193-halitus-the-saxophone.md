@@ -4,13 +4,14 @@
 breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejoras que consideras
 necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
-round 7 on the owner's «Identifica lo que le falta y mejóralos») ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (three times) ·
+round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
+mejorándolos», toward a 10) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v31 (`docs/winds/analysis.md`; v15 until round 4,
-v20 in round 4, v27 in rounds 5 and 6)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v35 (`docs/winds/analysis.md`; v15 until round 4,
+v20 in round 4, v27 in rounds 5 and 6, v31 in round 7)
 
 ## Context
 
@@ -42,6 +43,12 @@ reference version (`docs/round51/sax.md`, *Round 6*; `DSP_VERSION` 28).
 **Round 7.** The owner saw a 7/10 and asked what it lacks. winds/w0 ran a seventh round on the
 reference (v28–v31, `docs/winds/analysis.md` §11, port plan §8.3, w0 at c13f82371) and the
 engine took it (`docs/round51/sax.md`, *Round 7*; `DSP_VERSION` 29).
+
+**Round 8.** The owner asked to keep going toward a 10 (the listener unable to tell it from the
+takes). winds/w0 ran an eighth round on the reference (v32–v35, `docs/winds/analysis.md` §12,
+port plan §8.4, w0 at b39260809) and the engine took it (`docs/round51/sax.md`, *Round 8*;
+`DSP_VERSION` 30). Tenor B♭4's second register, open since round 6, had a physical cause:
+the register vent was lossless and the neck's vent was missing.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -189,6 +196,31 @@ named after the instrument. Commits and work folders from before the rename say 
     engine's always was) move nothing here; the emitter asserts both.
   - Not taken, because the reference did not keep them: a colour drift of its own (it swelled
     the attacks), a tongue with no overshoot, a register vent for tenor B♭4.
+- **Round 8** (`DSP_VERSION` 30, the reference's v35):
+  - **the register vent has its losses** (v32, Keefe 1990's open hole: the chimney walls' and
+    the edge's resistance beside the radiation's) and **the neck's vent** takes over from 11
+    open holes (v33; alto concert 72, tenor 67) at 2 cm under the tenor's top and 3 cm under
+    the alto's (at 1.6 cm the alto's F♯5 pp began on its lower register). The second
+    register's lower mode falls 3–9 dB and the first register does not move;
+  - the breath table tuned again over alto 65–80 and tenor 60–75 on 16 seeds: 6 entries
+    borrow a neighbour's breath (19 before); tenor C♯5–D5 at p/pp and C♯5 at mf play a
+    multiphonic on their own and borrow f's; tenor E♭5 p and pp hold on 14 and 9 seeds of 16;
+  - **the breath settles after the tongue, on the level only** (v34, `data::SETTLE`: mf
+    a 0.206 over 90 ms, f/ff 0.06 over 80, none at p/pp): the onset comes in under the held
+    level as the takes' does. On the colour too it slowed the rises, so the colour keeps its
+    breath; the emitter asserts it;
+  - **the tongue's push at every dynamic** (`data::TONGUE_PUSH` 2.0 at each), the alto's low
+    accent at mf, alto A♭3 mf's hiss, and v22's turbulence where the vents moved the air (alto
+    73 and 78, tenor 70);
+  - **a note after rest is a new unit's note, to the bit**: each note takes its voice's
+    radiation convolver back to the stream's start. A convolver at rest keeps its block
+    grid's phase, and a note tongued shut by the next ends with it at rest, so the voice's
+    next note fell on other FFT blocks and rounded differently (1 ulp; `inst_contract`'s
+    at-rest twin caught it on a random instrument once round 8's notes moved the timing);
+  - not taken: a colour drift of its own (three tried; the brightness's own motion stays
+    0.08 dB rms where the takes' is 0.22–0.28), the settle on the colour, the bore's wall
+    losses raised to a real tenor's resonance widths (every calibration moves with them; the
+    factor must come from licensed data or the takes).
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -295,8 +327,8 @@ named after the instrument. Commits and work folders from before the rename say 
   languages; it checks that a note on a new Halitus track is at its pitch and octave; and it
   checks the tenor preset's note.
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
-  `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28 and once for round 7
-  with `DSP_VERSION` 29.
+  `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28, once for round 7
+  with `DSP_VERSION` 29 and once for round 8 with `DSP_VERSION` 30.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -306,3 +338,14 @@ named after the instrument. Commits and work folders from before the rename say 
   differ); `round_five_terms_are_the_references_tables` holds v31's leak at tenor 48, 50 and 52.
   On the reference: `RoundSeven` in `test_winds_modal.py` (the round's switches at their old
   values render v27 to the bit; the colour moves 0.40 of what the whole law moves it).
+- Round 8: `v34s_breath_settles_on_the_level_only_and_not_at_pp` holds the level's breath
+  dipping by the settle's weight after the tongue and back within 5e-3 later, the colour's
+  breath to the bit with the settle on and off, and pp to the bit;
+  `a_note_after_rest_is_a_new_units_note_to_the_bit` plays a note tongued shut, rests, and
+  holds the next note to a new unit's, three pairs of notes;
+  `round_four_terms_follow_the_register_and_the_dynamic` and
+  `round_five_terms_are_the_references_tables` hold v35's push (2.0 at every dynamic), the
+  alto's accent at mf, and the noise and leak points v35 moved. On the reference: `RoundEight`
+  in `test_winds_modal.py` (v31's switches render v31 to the bit; the vents move the second
+  register and not the first; the neck's vent from 67 on the tenor and not at 66; the settle
+  on the level only, none at pp).

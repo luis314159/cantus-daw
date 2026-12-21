@@ -36,7 +36,7 @@ def inputs(n=N):
 
 def main():
     p = m.params(m.LATEST)   # v25 on: the voicing per instrument, from the free takes
-    v = m.voice(61, "alto")
+    v = m.voice(61, "alto", p)
     C = v.C.copy()
     C[v.i_note] *= 10 ** (p["first_db"]["alto"] / 20)
     w = v.voiced(p["voicing"], p["voice_top"]["alto"]) * (v.f / v.f_mode)

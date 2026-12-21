@@ -217,6 +217,9 @@ pub struct Breath {
     /// release, smoothed alike (30 Hz, 8 Hz); a note adds it times its accent's gain − 1.
     k30: [Vec<f64>; 2],
     k8: [Vec<f64>; 2],
+    /// v34's settle per dynamic (pp … ff): the attack's breath times its decay from the
+    /// tongue's release, smoothed at 30 Hz; a note subtracts it times its share.
+    s30: [Vec<f64>; 5],
 }
 
 /// `sosfiltfilt(butter(2, fc), x)` for a signal that starts at rest at `x[0]` and ends held
@@ -265,6 +268,13 @@ impl Breath {
         };
         let (k30a, k8a) = accent(data::ACCENT_LOW[0].1);
         let (k30t, k8t) = accent(data::ACCENT_LOW[1].1);
+        let settle = std::array::from_fn(|d| {
+            if data::SETTLE[d].0 == 0.0 {
+                vec![0.0]
+            } else {
+                accent(data::SETTLE[d].1).0
+            }
+        });
         // the release per class (v27): from 1 s before the note-off (held) to 2 s after it
         let release = |k: usize| {
             let pre = SR_LOOP as usize;
@@ -293,7 +303,14 @@ impl Breath {
             r8: [s8, m8, l8],
             k30: [k30a, k30t],
             k8: [k8a, k8t],
+            s30: settle,
         }
+    }
+
+    /// v34's settle of dynamic `d` (pp … ff as 0 … 4) at control tick `c`, for a share of 1.
+    pub fn settle(&self, d: usize, c: usize) -> f64 {
+        let s = &self.s30[d];
+        s[c.min(s.len() - 1)]
     }
 
     /// The attack's smoothed breath (30 Hz, 8 Hz) at control tick `c` of the note.
