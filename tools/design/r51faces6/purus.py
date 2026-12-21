@@ -472,19 +472,27 @@ def room_picture(s, x, y, w, h, on):
     s.line(tx(VKEEP / 1000), py0, tx(VKEEP / 1000), py1, BLUE_HI, 1, dash="2 2")
     data_open(s)
     before = [(tx(t / 100), dy(tail_db(t / 100, VT60))) for t in range(0, 121)]
-    after = [(tx(t / 100), dy(tail_db(t / 100, VT60, VAMOUNT if on else 0.0, VKEEP / 1000))) for t in range(0, 121)]
+    # the after-tail always shows the Reduction that is set; with the module off it is dashed
+    # (what switching it on would do), so the knob and the picture never disagree
+    after = [(tx(t / 100), dy(tail_db(t / 100, VT60, VAMOUNT, VKEEP / 1000))) for t in range(0, 121)]
     s.poly(before, stroke="#f2f2f2", sw=1.6)
-    s.poly(after, stroke=TAIL_AFTER, sw=2.2, op=0.9 if on else 0.75)
+    if on:
+        s.poly(after, stroke=TAIL_AFTER, sw=2.2, op=0.9)
+    else:
+        d = "M" + " L".join(f"{a:.2f},{b:.2f}" for a, b in after)
+        s.path(d, stroke=TAIL_AFTER, sw=2.0, extra=' stroke-dasharray="6 4" stroke-linejoin="round"')
     data_close(s)
-    lx = x + 132
-    for kind, col, lab in (("line", "#f2f2f2", "before"), ("line", TAIL_AFTER, "after"), ("box", BLUE, "early kept")):
+    lx = x + 122
+    for kind, col, lab in (("line", "#f2f2f2", "before"), ("line", TAIL_AFTER, "after" if on else "when on"),
+                           ("box", BLUE, "early kept")):
         if kind == "line":
-            s.line(lx, y + 14, lx + 14, y + 14, col, 2)
+            s.line(lx, y + 14, lx + 14, y + 14, col, 2, dash=None if (on or col != TAIL_AFTER) else "4 3")
         else:
             s.rect(lx, y + 9, 14, 10, 2, fill=col, op=0.5)
         s.text(lx + 18, y + 18, lab, 11, G_INK, SANS, 500)
-        lx += 18 + tw(lab, 11, SANS, 500) + 12
-    s.text(px1 - 4, dy(-24), f"The tail taken down {VAMOUNT if on else 0.0:.1f} dB", 11, TAIL_AFTER, SANS, 500, "end")
+        lx += 18 + tw(lab, 11, SANS, 500) + 9
+    s.text(px1 - 4, dy(-24), f"The tail taken down {VAMOUNT:.1f} dB" if on
+           else f"Off: would take the tail down {VAMOUNT:.1f} dB", 11, TAIL_AFTER, SANS, 500, "end")
 
 
 # ---------------------------------------------------------------- A «Cajones»
@@ -729,4 +737,7 @@ PASSES = [
                 "Hz», «depth … dB»; the magnifier's zoom is computed from the two scales",
                 "In code: the spectrogram, the needles and the tail come from the meters; Night's glow with the kit's "
                 "rings"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the coordinator's look (2026-12-21): Room removal is off in today's state (its lamp dark) with Reduction set to +12.0 dB, so the glass said «taken down 0.0 dB» with the after-line on the before-line while the knob read 12 — true but contradictory at a glance; the after-tail now always shows the Reduction that is set (dashed while the module is off, solid when on), its legend «when on», the caption «Off: would take the tail down 12.0 dB»; measure2 re-run in Slate, Paper and Night"],
+         still=["What differs from today on purpose: the tuning fork and the room's sound-wave pictures give way to the hum's comb (with its magnified notch) and the tail plot; the spectrogram is shorter (236 px) and wider, the tail moved into the room's drawer; the hum's «Hum 50.01 Hz, Followed» is printed once, in its drawer; the cards' «Early reflections» reads «Early» (the locale's short form)", "New strings for the code: «The notches», «As heard», «The last six seconds», «early kept», «width … Hz», «depth … dB»; the magnifier's zoom is computed from the two scales", "In code: the spectrogram, the needles and the tail come from the meters; Night's glow with the kit's rings", 'new strings: «when on» and «Off: would take the tail down … dB» (Spanish «al encender», «Apagado: bajaría la cola … dB»)']),
 ]
