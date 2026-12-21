@@ -127,6 +127,7 @@ const COMPOSED: &[&str] = &[
     "phasis",
     "speculum",
     "discrimen",
+    "aula",
 ];
 
 fn vertices_in(

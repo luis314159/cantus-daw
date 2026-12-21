@@ -250,3 +250,8 @@ fn speculum() {
 fn discrimen() {
     fits(EffectKind::TransientSplit);
 }
+
+#[test]
+fn aula() {
+    fits(EffectKind::Aula);
+}
