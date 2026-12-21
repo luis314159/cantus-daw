@@ -80,11 +80,11 @@ THEMES = {
                   DISC="#ece7f2", RIM="#4b4160", SEG="#e9e3f0", SEG_ON="#5b2f99", SEG_ON_INK="#ffffff", POINTER="#1c1329",
                   SEG_INK="#2c2240", RULE="#cdc4da", SHADE=0.12, LAMP_OFF="#c6bdd3",
                   BAND_DECK=["#7a35c0", "#0f7480", "#3d55c4", "#b0287a"], GLASS_EDGE="#6e5f88"),
-    "night": dict(GLOW=2.6, DECK=("#1a1428", "#120d1d"), CARD="#1e1730", CARD_EDGE="#000000", INK="#f1ecf8",
+    "night": dict(GLOW=2.6, DECK=("#110c1c", "#0a0712"), CARD="#171124", CARD_EDGE="#000000", INK="#f1ecf8",
                   LABEL="#ddd5ea", DIM="#aba1c0", WELL="#0b0712", WELL_EDGE="#000000",
-                  TRACK="#463c5e", DISC="#161122", RIM="#9688b2", SEG="#151020", SEG_ON="#cdb7ef", POINTER="#f1ecf8",
-                  SEG_ON_INK="#1a1027", SEG_INK="#d1c9e1", RULE="#3c3253", SHADE=0.6, LAMP_OFF="#3d3452",
-                  BAND_DECK=[hsl(h, 0.80, 0.79) for h in HUES], GLASS_EDGE="#3b2f52"),
+                  TRACK="#41375a", DISC="#100c1a", RIM="#9688b2", SEG="#0f0b18", SEG_ON="#cdb7ef", POINTER="#f1ecf8",
+                  SEG_ON_INK="#1a1027", SEG_INK="#d1c9e1", RULE="#352b4b", SHADE=0.6, LAMP_OFF="#3d3452",
+                  BAND_DECK=[hsl(h, 0.80, 0.79) for h in HUES], GLASS_EDGE="#2f2545"),
 }
 THEME = "slate"
 
@@ -136,6 +136,13 @@ def gain_db(level, b):
 
 
 GR = [gain_db(b["level"], b) for b in BANDS]  # −4.7, −3.6, −1.4, +8.0
+# the deepest each band went in the last two seconds (its gain and own gain): the hold line
+HOLD = [-6.8, -4.9, -3.2, 8.0]
+ES = False                                     # the boards' words in Spanish (a check of fit)
+
+
+def T(en, es):
+    return es if ES else en
 
 
 def weights(f, slope=SLOPE):
@@ -278,7 +285,7 @@ def vwell(s, cx, y, w, val, unit, h=22, size=13):
     value(s, cx, y + h / 2 + 4.6, val, unit, size)
 
 
-def cell(s, cx, top, label, v, val, unit, col, R=24, default=0.0):
+def cell(s, cx, top, label, v, val, unit, col, R=25, default=0.0):
     """A small ring's cell: the name, the ring, the value under it."""
     s.text(cx, top, label, 11.5, LABEL, SANS, 500, "middle")
     cy = top + 32
@@ -375,8 +382,22 @@ def glass_a(s):
                 if y > RAILY + 4:
                     s.line(x, RAILY + 2, x, y - 1.5, "#ffffff", 1.0, op=0.16)
                     s.line(x + 3, RAILY + 2, x + 3, y - 1.5, "#000000", 1.4, op=0.16)
+    hem = [(x, ygain(r)) for x, r in zip(xs, rm)]
+    if GLOW:   # Night: the phosphor blooms on the hem and the band's lines
+        blur = s.uid("bl")
+        s.defs.append(f'<filter id="{blur}" x="-5%" y="-50%" width="110%" height="200%">'
+                      f'<feGaussianBlur stdDeviation="{GLOW}"/></filter>')
+        s.path("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in hem), stroke=PH_INK, sw=3.4, op=0.6,
+               filt=f"url(#{blur})")
+        for i, b in enumerate(BANDS):
+            x0, x1 = col_span(i)
+            if b["ratio"] != 1.0:
+                s.line(x0 + 10, ylev(b["thr"]), x1 - 14, ylev(b["thr"]), BAND_GLASS[i], 3.4, op=0.45)
     data_open(s)
-    s.poly([(x, ygain(r)) for x, r in zip(xs, rm)], stroke=PH_INK, sw=1.6)          # the mid hem
+    s.poly(hem, stroke=PH_INK, sw=1.6)          # the mid hem
+    for i, b in enumerate(BANDS):               # the deepest in the last 2 s: a dotted hold
+        x0, x1 = col_span(i)
+        s.line(x0 + 10, ygain(HOLD[i]), x1 - 10, ygain(HOLD[i]), BAND_GLASS[i], 1.4, op=0.9, dash="1.5 3")
     side_pts = [(x, ygain(r)) for x, r, q in zip(xs, rs, rm) if abs(r - q) > 0.05]
     if side_pts:
         x0, _ = col_span(3)
@@ -410,19 +431,54 @@ def glass_a(s):
     # the free key of band 3: its range, under the curves
     k0, k1 = BANDS[2]["key"]
     ky = GY1 - 9
-    s.line(fx(k0), ky, fx(k1), ky, BAND_GLASS[2], 1.6, dash="4 3")
+    word = T("key", "llave")
+    ww = tw(word, 11, SANS, 600) + 10
+    km = (fx(k0) + fx(k1)) / 2
+    s.line(fx(k0), ky, km - ww / 2, ky, BAND_GLASS[2], 1.6, dash="4 3")
+    s.line(km + ww / 2, ky, fx(k1), ky, BAND_GLASS[2], 1.6, dash="4 3")
+    s.text(km, ky + 4, word, 11, BAND_GLASS[2], SANS, 600, "middle")
     for kx in (fx(k0), fx(k1)):
         s.line(kx, ky - 5, kx, ky + 5, BAND_GLASS[2], 1.8)
     # the crossovers
     for f in XO:
         x = fx(f)
         s.line(x, GY0, x, GY1, "#e6defa", 1, op=0.55, dash="2 3")
+    legend(s, GX0 + 12, GY0 + 18)
+    # each band's own gain: a handle on the hem at its column's middle (drag it, as today's point)
+    for i, b in enumerate(BANDS):
+        x0, x1 = col_span(i)
+        fm = math.sqrt(max(b["lo"], 20) * (XO[i] if i < len(XO) else 20000))
+        hx = fx(fm)
+        hy = ygain(response(fm, "side" if b["place"] == 2 else "mid"))
+        s.circle(hx, hy, 5.2, fill=GLASS, stroke=BAND_GLASS[i], sw=2)
+        s.circle(hx, hy, 2.2, fill=BAND_GLASS[i])
     # the picked column's frame
     x0, x1 = col_span(sel)
     s.rect(x0 + 0.8, GY0 + 0.8, x1 - x0 - 1.6, GY1 - GY0 - 1.6, 3, stroke=BAND_GLASS[sel], sw=1.6)
     if GLOW:
         s.rect(x0 + 0.8, GY0 + 0.8, x1 - x0 - 1.6, GY1 - GY0 - 1.6, 3, stroke=BAND_GLASS[sel], sw=4, op=0.25)
     s.close()
+
+
+def legend(s, x, y):
+    """What the marks are, in the valance over the rail where nothing of bands 1–3 rises."""
+    items = [("notch", T("level now", "nivel ahora")), ("line", T("threshold", "umbral")),
+             ("dash", T("lower threshold", "umbral inferior")), ("dot", T("deepest, last 2 s", "lo más hondo, 2 s")),
+             ("curtain", T("curtain: gain now", "cortina: ganancia ahora"))]
+    c = PH_DIM
+    for kind, word in items:
+        if kind == "notch":
+            s.poly([(x, y - 9), (x + 7, y - 4), (x, y + 1)], fill=c, closed=True)
+            x += 12
+        elif kind == "curtain":
+            s.rect(x, y - 10, 14, 11, 1.5, fill=c, op=0.45)
+            x += 19
+        else:
+            s.line(x, y - 4, x + 16, y - 4, c, 1.6, dash={"line": None, "dash": "5 3", "dot": "1.5 3"}[kind])
+            x += 21
+        s.text(x, y, word, 11, c, SANS, 500)
+        x += tw(word, 11, SANS, 500) + 14
+    return x
 
 
 def glass_frame_a(s):
@@ -436,7 +492,7 @@ def glass_frame_a(s):
         s.line(GX1 - 5, ygain(g), GX1, ygain(g), PH_DIM, 1)
         s.text(GX1 + 30, ygain(g) + 4, ("+" if g > 0 else "−" if g < 0 else "") + f"{abs(g)}", 11,
                LABEL if g == 0 else DIM, MONO, 500, "end")
-    s.text(GX1 + 30, GY0 - 9, "gain", 11, DIM, SANS, 500, "end")
+    s.text(GX1 + 30, GY0 - 9, "dB", 11, DIM, SANS, 500, "end")
     # band names and their gain now
     for i, b in enumerate(BANDS):
         x0, x1 = col_span(i)
@@ -486,7 +542,7 @@ def head_a(s):
     seg(s, 16, y, 204, h, ["Dynamic", "Split", "Linear"], 0)
     seg(s, 232, y, 150, h, ["6", "12", "24", "48"], 2)
     s.text(388, y + 17.5, "dB/oct", 11, DIM, SANS, 500)
-    seg(s, 446, y, 204, h, ["Output", "Delta", "Key"], 0)
+    seg(s, 446, y, 204, h, ["Output", "Delta", T("Key", "Clave")], 0)
     menu(s, 662, y, 168, h, "No sidechain")
     s.text(1024, y + 17.5, "4 of 8 bands", 11.5, DIM, SANS, 500, "end")
 
@@ -504,8 +560,8 @@ def meters_a(s):
     # the device's output
     cx, top = 989, ylev(-40) + 22
     s.text(cx, top, "Output", 11.5, LABEL, SANS, 500, "middle")
-    ring(s, cx, top + 30, 24, 0.5, BAND_DECK[0], default=0.5)
-    value(s, cx, top + 30 + 24 + 16, "+0.0", "dB")
+    ring(s, cx, top + 30, 25, 0.5, BAND_DECK[0], default=0.5)
+    value(s, cx, top + 30 + 25 + 16, "+0.0", "dB")
 
 
 def editor_a(s):
@@ -517,10 +573,10 @@ def editor_a(s):
     ix, iw = x + 12, 150
     s.rect(ix, y + 12, 4, 16, 2, fill=col)
     caps(s, ix + 12, y + 25, f"Band {b['n']}", 13, LABEL, track=0.12)
-    pill(s, ix + iw - 56, y + 9, 56, 22, "On", True, col, 11.5)
+    pill(s, ix + iw - 64, y + 9, 64, 22, "On", True, col, 11.5)
     s.text(ix, y + 50, f"{fmt_hz(b['lo'])} – {fmt_hz(XO[SEL])}", 11.5, DIM, MONO, 500)
-    pill(s, ix, y + 62, 71, 24, "SOLO", False, col)
-    pill(s, ix + 79, y + 62, 71, 24, "MUTE", False, col)
+    pill(s, ix, y + 62, 60, 24, "SOLO", False, col)
+    pill(s, ix + 64, y + 62, iw - 64, 24, "MUTE", False, col)
     seg(s, ix, y + 96, iw, 24, ["Stereo", "Mid", "Side"], b["place"])
     seg(s, ix, y + 130, iw, 24, ["Own input", "Sidechain"], 0)
     pill(s, ix, y + 164, iw, 24, "FREE KEY", True, col)
@@ -592,9 +648,24 @@ def transfer(s, x, y, size, b, col, captions=True):
         s.text(x + size - 8, y + size - 9, "in →", 11, PH_DIM, SANS, 500, "end")
 
 
-def option_a(theme="slate"):
+ES_MAP = {"Dynamic": "Dinámico", "Split": "División", "Linear": "Lineal", "Output": "Salida",
+          "No sidechain": "Sin cadena lateral", "4 of 8 bands": "4 de 8 bandas", "IN": "ENT", "OUT": "SAL",
+          "Band 3": "Banda 3", "On": "Activa", "MUTE": "SILENCIO", "Stereo": "Estéreo", "Mid": "Medio",
+          "Side": "Lados", "Own input": "Su entrada", "Sidechain": "Cad. lateral", "FREE KEY": "LLAVE LIBRE",
+          "Remove band": "Quitar banda", "Transfer": "Transferencia", "in →": "ent. →", "Above": "Por encima",
+          "Below": "Por debajo", "Response": "Respuesta", "Key": "Llave", "Threshold": "Umbral", "Range": "Rango",
+          "From": "Desde", "To": "Hasta", "Knee": "Transición", "Attack": "Ataque", "Release": "Liberación",
+          "Lookahead": "Anticipación", "Gain": "Ganancia", "side": "lados", "mid": "medio"}
+
+
+def option_a(theme="slate", es=False):
+    global ES
+    ES = es
     use(theme)
     s = frame(UNIT, DECK[1], theme=theme)
+    if es:
+        _text = s.text
+        s.text = lambda x, y, st, *a, **k: _text(x, y, ES_MAP.get(st, st), *a, **k)
     deck(s)
     head_a(s)
     glass_a(s)
@@ -643,7 +714,7 @@ def option_b():
         pill(s, x + 164, y + 44, 70, 22, "On", True, col, 11)
         transfer(s, x + 14, y + 78, 150, b, BAND_GLASS[i], captions=False)
         # the reduction meter
-        mx_, my0, my1 = x + 186, y + 78, y + 228
+        mx_, my0, my1 = x + 186, y + 78, y + 208
         s.rect(mx_, my0, 18, my1 - my0, 3, fill=GLASS, stroke=GLASS_EDGE, sw=1)
         g = GR[i] + b["gain"]
         zero = my0 + 50
@@ -688,11 +759,87 @@ def pairs():
 
 TEXT = dict(
     hoy_es="Una pantalla rica (espectro con umbrales, una franja de ganancia y cuatro carriles de historia) pero "
-           "los controles de la banda son trece perillas pequeñas iguales en una tira apretada; nada manda.",
+           "los controles de la banda son trece perillas pequeñas iguales en una tira apretada; nada manda y los "
+           "números de los umbrales van en fichas encima de la curva.",
     piel_es="Se conserva: cristal violeta ahumado, las bandas brillando en violeta, cian y los tonos entre ellos "
             "sobre fósforo, anillos de valor, mayúsculas condensadas grabadas y reglas entre las tarjetas.",
-    A_es="", B_es="", why_es="", fault_en="", A_en="", B_en="", why_en="")
-PASSES = []
+    A_es="Un solo cristal partido en columnas: cada banda es una columna de vidrio entre sus cruces. Un riel arriba "
+         "es 0 dB: lo que la banda quita ahora cuelga del riel como una cortina (con pliegues), lo que añade sube "
+         "por encima; el borde de la cortina es la respuesta real del aparato (las ganancias de las bandas pasadas "
+         "por las pendientes de los cruces). En cada columna sus umbrales (continuo arriba, discontinuo abajo), su "
+         "nivel ahora, lo más hondo de los últimos 2 s y un punto para su ganancia propia; los cruces son las "
+         "asas del eje con su frecuencia. Arriba de cada columna, la banda y su ganancia ahora. Debajo, la banda "
+         "elegida en una tarjeta grabada: quién es (activa, solo, silencio, estéreo/medio/lados, su llave), su "
+         "transferencia, Umbral y Ratio como protagonistas, y en dos filas tranquilas Rango, Por debajo, Llave y "
+         "Respuesta.",
+    B_es="Una consola: cuatro tiras, una por banda, cada una con su transferencia, un medidor de reducción y sus "
+         "anillos; encima, una franja de espectro con los cruces.",
+    why_es="A enseña en un vistazo cuánto toma cada banda y por qué (su nivel frente a su umbral), y deja a mano "
+           "lo que más se toca; B repite doce perillas por banda y el espectro queda en una tira sin umbrales.",
+    fault_en="a rich display (spectrum with thresholds, a gain lane, four history lanes) but the band's controls "
+             "are thirteen equal small knobs in a tight strip; nothing leads; the thresholds' numbers ride on "
+             "chips over the curve",
+    A_en="«Curtains»: one glass in columns, each band a column of glass between its crossovers; a rail at 0 dB, "
+         "what a band takes now hangs from it as a pleated curtain (on its own gain scale, right), what it adds "
+         "rises above; the hem is the device's real response (Σ wᵢ·gᵢ through Linkwitz–Riley magnitudes at the "
+         "slope); per column its thresholds (solid above, dashed below), its level now, the deepest of the last "
+         "2 s and a handle for its own gain; the crossovers are handles on the axis with their frequency; each "
+         "column headed by its band and gain now; below, the band picked in one engraved card: on, solo, mute, "
+         "place, key, its transfer (gain_db), Threshold and Ratio the heroes, then Range, Below, Key and "
+         "Response in two calm rows of rings",
+    B_en="«Console»: four strips, one per band, each with its transfer, a reduction meter and its rings, under a "
+         "slim spectrum strip with the crossovers",
+    why_en="A shows at a glance how much each band takes and why (its level against its threshold) and keeps "
+           "what is touched most to hand; B repeats twelve knobs per band and leaves the spectrum a strip without "
+           "thresholds",
+)
+
+PASSES = [
+    dict(n=1, lenses=(4, 4, 5, 4, 4), score=8.4,
+         changed=["First board: the glass in band columns with the curtains hanging from a 0 dB rail on the level "
+                  "scale, thresholds and the level now per column, crossovers as handles under it; the band card "
+                  "with its transfer, Threshold and Ratio heroes (75 px) and two rows of rings"],
+         still=["on the level scale a −4.7 dB curtain is 14 px: it does not read", "the marks (notch, dashes) are "
+                "unexplained", "today's history lanes have no successor", "Night is Slate a step darker",
+                "small rings 37 px, Output 33 px", "Spanish untested"]),
+    dict(n=2, lenses=(5, 4, 5, 4, 5), score=9.2,
+         changed=["the curtains on their own gain scale, 5 dB a step of 25 px, printed at the glass's right "
+                  "(+6 … −18); the level keeps the left (dBFS); both meet at the rail", "a legend in the valance "
+                  "over bands 1–3 where nothing rises: level now, threshold, lower threshold, deepest in 2 s, the "
+                  "curtain", "each column's deepest reach in the last two seconds as a dotted hold line in its "
+                  "colour (today's lanes said how deep, now said where)", "Night its own: deeper glass and deck "
+                  "(#110c1c), the phosphor blooming on the hem and the thresholds",
+                  "small rings r 24 → 25 (39 px visible), heroes 75 px", "Spanish drawn: SOLO and SILENCIO pills "
+                  "60 / 86 px, «Cad. lateral» (the locale's short form), «Activa» pill 64 px; the legend ends at "
+                  "597 px in Spanish, 65 px short of band 3's column"],
+         still=["today's display drags a point for each band's own gain: not on the glass yet",
+                "Output 37 px, the smallest ring"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["each band's own gain a handle on the hem at its column's middle (today's point; it drags the "
+                  "Gain knob)", "Output r 25: 39 px like the rest", "B: the meters' value clear of «Range»",
+                  "inventory against multiband.rs and today's face: mode, slope, listen, sidechain, band count; per "
+                  "band used/from (the crossovers), on, solo, mute, place, key, free key, from/to, thr, ratio, "
+                  "range, thr_lo, ratio_lo, range_lo, knee, att, rel, la, gain; out; remove band — all on A",
+                  "measured in Slate, Paper and Night: covered none; smallest text 11 px; rings 75 / 75 heroes, "
+                  "eleven at 39, Output 39; densest 200 × 200 the band card's two rows (24 items against a median "
+                  "of 7.5): the band's whole editor, earned", "contrast: 111 pairs in three themes, none under"],
+         still=["PREGUNTA: today's four history lanes (each band's gain over ~10 s) give way to the curtains and a "
+                "hold line of the deepest in 2 s — FabFilter's Pro-MB shows no lanes either; I recommend the "
+                "face as drawn, the lanes could come back as a view if you miss them",
+                "in code: the curtains' pleats as the kit's stripes, the bloom as its glow rings and diffed"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review (mine) — tried to withdraw row 3's 10: the free key's dashed range at the glass's foot "
+                  "was the one mark nothing named; it now carries its word in a gap of its line («key», "
+                  "«llave»), in band 3's colour, under the spectrum and clear of the lower threshold",
+                  "the card's «2.6 kHz – 9.0 kHz» kept: the band's span where its editor is (Pro-MB's panel "
+                  "says the same), the chips below the glass being where it is dragged",
+                  "re-measured in Slate, Paper and Night: covered none, smallest text 11 px, rings 75 / 39, "
+                  "densest unchanged (24 against 7.5, earned)"],
+         still=["PREGUNTA: today's four history lanes (each band's gain over ~10 s) give way to the curtains and a "
+                "hold line of the deepest in 2 s — FabFilter's Pro-MB shows no lanes either; I recommend the "
+                "face as drawn, the lanes could come back as a view if you miss them",
+                "in code: the curtains' pleats as the kit's stripes, the bloom as its glow rings and diffed"]),
+]
 
 
 def main():
