@@ -6,14 +6,16 @@ Its skin kept (kit/skin/dynamics.rs CULMEN): a mastering rack's deep sapphire la
 (SwitchShape::Lamp), a badge (Plate::Badge), wide light capitals (Case::Upper, tracking 0.18,
 Regular).
 
-A «Cumbre» (pick): the summit. The gain over time is the hero VFD — the output's peaks over
-    the input's, the brickwall's reduction hanging from the top, the ceiling a line you drag,
-    a thin lane per band under it. Beside it the loudness is a tall column: the short-term
-    and momentary bars climbing to the target, the target the summit mark, the integrated value
-    big. Under them three modules: the Brickwall (Drive the one big LED-ring hero, Ceiling
-    beside it, the character as five lamp keys, the rest in one row), the Bands (a module per
-    band with its two-sided curve, its level dot and what it took; the splits between them; the
-    selected band's numbers in one calm row) and what you Hear.
+A «Cumbre» (pick): the summit. The loudness first, top left: a tall column, the short-term
+    and momentary bars climbing to the target (the summit mark), the integrated value big, the
+    target's menu and value in the title row. Beside it the gain over time is the hero VFD — the
+    output's peaks over the input's, the brickwall's reduction hanging from the top, the ceiling
+    a line you drag, a thin lane per band (Low, Mid, High, Full). Under them three modules: the
+    Brickwall (Drive the one big LED-ring hero, Ceiling beside it, the character as five lamp
+    keys, the rest in one row), the Bands (a module per band with its on and solo lamps, its
+    two-sided curve and what it took; the splits between them; the selected band large with
+    where it listens — Stereo, Mid, Side — every number of its curve in a well, and its four
+    knobs) and what you Hear. Every control of today's face is on it (ADR 0190's e2e finds each).
 B «Montaña»: the loudness as a mountain — a histogram of the short-term loudness over the
     song, the target a flag on its slope — over a console of big encoders; the bands folded.
 
@@ -193,7 +195,7 @@ def history(s, x, y, w, h, lanes=True):
     caps(s, x + 16, y + 21, "Gain over time", 12, V_INK, weight=600, track=0.18)
     gx0, gx1 = x + 96, x + w - 14
     hy0 = y + 44
-    hy1 = y + h - (98 if lanes else 30)
+    hy1 = y + h - (106 if lanes else 30)
     DB0, DB1 = 0.0, -24.0
     Y = lambda db: hy0 + (DB0 - db) / (DB0 - DB1) * (hy1 - hy0)
     for db in (0, -3, -6, -12, -18, -24):
@@ -236,12 +238,15 @@ def history(s, x, y, w, h, lanes=True):
     s.circle(gx0, Y(CEIL), 4.5, fill="#ffd0d0", stroke=VFD, sw=1.5)
     # the legend in the title row (outside the data)
     lx = x + w - 16
-    items = [("line", "#ffd0d0", "Ceiling −1.0 dB"), ("fill", RED, "Brickwall"), ("line", INC, "Input"),
-             ("fill", OUTC, "Output")]
+    items = [("line", "#ffd0d0", "Ceiling −1.0 dB"), ("fill", RED, "Brickwall 0.0 dB"), ("none", None, "True peak −8.7 dB"),
+             ("line", INC, "Input"), ("fill", OUTC, "Output")]
     for kind, col, lab in items:
         lw = tw(lab, 11, SANS, 500)
         s.text(lx, y + 21, lab, 11, V_INK, SANS, 500, "end")
         lx -= lw + 8
+        if kind == "none":  # a live reading, no swatch
+            lx -= 10
+            continue
         if kind == "line":
             s.line(lx - 16, y + 17, lx, y + 17, col, 2, dash="4 3" if lab.startswith("Ceil") else None)
         else:
@@ -250,10 +255,10 @@ def history(s, x, y, w, h, lanes=True):
     if not lanes:
         return
     # a lane per band: what each took (under its line) or lifted
-    ly = hy1 + 30
-    vals = {"Low": -2.6, "Mid": 0.0, "High": 0.0}
-    for j, (name, col) in enumerate(BANDS[:3]):
-        cy = ly + j * 22
+    ly = hy1 + 26
+    vals = {"Low": -2.6, "Mid": 0.0, "High": 0.0, "Full": 0.0}
+    for j, (name, col) in enumerate(BANDS):
+        cy = ly + j * 20
         s.line(gx0, cy, gx1, cy, VGRID_HI, 1)
         s.text(x + 16, cy + 4, name.upper(), 11, col, SANS, 600, track=0.1)
         v = vals[name]
@@ -278,10 +283,14 @@ def loudness(s, x, y, w, h):
     s.rect(x + 1, y + 1, w - 2, 26, 7, fill="#ffffff", op=0.025)
     caps(s, x + 16, y + 21, "Loudness", 12, V_INK, weight=600, track=0.18)
     # the target, a menu field in the title row
-    fw = 128
-    s.rect(x + w - fw - 10, y + 7, fw, 22, 3, fill="#0c1424", stroke=VGRID_HI, sw=1)
-    s.text(x + w - fw, y + 22, "Streaming −14", 11.5, V_INK, SANS, 500)
-    s.poly([(x + w - 26, y + 15), (x + w - 18, y + 15), (x + w - 22, y + 21)], fill=V_DIM, closed=True)
+    tvw, fw = 70, 108  # the target's value (typed or dragged), and the menu of delivery targets
+    s.rect(x + w - 10 - tvw, y + 7, tvw, 22, 3, fill="#0c1424", stroke=VGRID_HI, sw=1)
+    s.text(x + w - 10 - tvw / 2 - 16, y + 22, "−14.0", 11.5, V_INK, SANS, 600, "middle")
+    s.text(x + w - 10 - tvw / 2 + 4, y + 22, "LUFS", 11, V_DIM, SANS, 500)
+    fx0 = x + w - 10 - tvw - 6 - fw
+    s.rect(fx0, y + 7, fw, 22, 3, fill="#0c1424", stroke=VGRID_HI, sw=1)
+    s.text(fx0 + 8, y + 22, "Streaming −14", 11.5, V_INK, SANS, 500)
+    s.poly([(fx0 + fw - 13, y + 15), (fx0 + fw - 5, y + 15), (fx0 + fw - 9, y + 21)], fill=V_DIM, closed=True)
     # the column: momentary and short-term climbing to the target (the summit)
     c0, c1 = y + 52, y + h - 40
     L0, L1 = -6.0, -30.0
@@ -302,25 +311,26 @@ def loudness(s, x, y, w, h):
     ty = Y(-14)
     s.line(bx - 2, ty, bx + 48, ty, GREEN, 1.6, dash="4 2")
     s.poly([(bx + 52, ty), (bx + 66, ty - 9), (bx + 66, ty + 9)], fill=GREEN, closed=True)
-    s.text(bx + 70, ty + 4, "−14", 11.5, GREEN, SANS, 600)
+    # (its number is the scale's own −14 and the target's well in the title row)
     # the integrated: a white bar across the column
     iy = Y(-13.5)
     s.line(bx, iy, bx + 46, iy, "#ffffff", 2.4)
     # the integrated, big, and the verdict
-    rx = x + 150
-    caps(s, rx, y + 64, "Integrated", 11.5, V_DIM, track=0.16)
-    s.text(rx, y + 104, "−13.5", 36, "#eaf3ff", SANS, 500)
-    s.text(rx + tw("−13.5", 36, SANS, 500) + 6, y + 104, "LUFS", 13, V_DIM, SANS, 500)
-    s.circle(rx + 6, y + 126, 4.5, fill=GREEN)
-    s.text(rx + 18, y + 130, "On target (+0.5 LU)", 11.5, GREEN, SANS, 500)
-    rows = (("Range", "0.8", "LU"), ("True peak", "−1.2", "dB"), ("PLR", "12.3", "dB"), ("Input", "−15.3", "LUFS"))
+    rx = x + 146
+    caps(s, rx, y + 58, "Integrated", 11.5, V_DIM, track=0.16)
+    s.text(rx, y + 96, "−13.5", 36, "#eaf3ff", SANS, 500)
+    s.text(rx + tw("−13.5", 36, SANS, 500) + 6, y + 96, "LUFS", 13, V_DIM, SANS, 500)
+    s.circle(rx + 6, y + 114, 4.5, fill=GREEN)
+    s.text(rx + 18, y + 118, "On target (+0.5 LU)", 11.5, GREEN, SANS, 500)
+    rows = (("Momentary", "−15.3", "LUFS"), ("Short-term", "−13.3", "LUFS"), ("Range", "0.8", "LU"),
+            ("True peak", "−1.2", "dB"), ("PLR", "12.3", "dB"), ("Input", "−15.3", "LUFS"))
     for i, (k, v, u) in enumerate(rows):
-        ry = y + 156 + i * 23
-        s.text(rx, ry, k.upper(), 11, V_DIM, SANS, 500, track=0.1)
+        ry = y + 146 + i * 18.5
+        s.text(rx, ry, k.upper(), 11, V_DIM, SANS, 500, track=0.05)
         s.text(x + w - 46, ry, v, 13, V_INK, SANS, 600, "end")
         s.text(x + w - 42, ry, u, 11, V_DIM, SANS, 500)
     # actions
-    ky = y + h - 36
+    ky = y + h - 32
     for i, lab in enumerate(("Learn drive", "Reset")):
         kw = 104 if i == 0 else 62
         kx = (x + w - 12 - 62 - 8 - 104) if i == 0 else (x + w - 12 - 62)
@@ -358,7 +368,19 @@ def band_module(s, x, y, w, h, name, col, gr, curve, selected=False):
     if selected:
         s.rect(x - 3, y - 3, w + 6, h + 6, 8, fill="none", stroke=ACC, sw=1, op=0.35)
     s.text(x + 10, y + 18, name.upper(), 11.5, col, SANS, 600, track=0.12)
-    two_sided(s, x + 12, y + 26, w - 24, h - 52, col, selected=selected, **curve)
+    # on (a power lamp, lit) and solo (S, dark) — small lamp keys on the head
+    for j, (kx, on) in enumerate(((x + w - 44, True), (x + w - 23, False))):
+        s.rect(kx, y + 5, 18, 17, 3, fill="#0f1a2e" if not on else "#13284a", stroke=VGRID_HI, sw=1)
+        c = OUTC if on else V_DIM
+        if j == 0:
+            pr, pa = 4.6, math.radians(40)  # the power sign: a ring open at the top, its stem in the gap
+            ax, ay = pr * math.sin(pa), pr * math.cos(pa)
+            s.path(f"M{kx + 9 + ax:.2f},{y + 14 - ay:.2f} A{pr},{pr} 0 1 1 {kx + 9 - ax:.2f},{y + 14 - ay:.2f}",
+                   stroke=c, sw=1.5)
+            s.line(kx + 9, y + 8, kx + 9, y + 13.5, c, 1.5)
+        else:
+            s.text(kx + 9, y + 18, "S", 11, c, SANS, 700, "middle")
+    two_sided(s, x + 12, y + 28, w - 24, h - 54, col, selected=selected, **curve)
     s.text(x + w / 2, y + h - 9, gr, 12, V_INK, SANS, 600, "middle")
 
 
@@ -369,7 +391,7 @@ def big_curve(s, x, y, w, h, thr=-14, ratio=1.5, rng=12, thr_lo=-36, ratio_lo=1.
     now a dot; the numbers in the empty corner above the curve."""
     col = BANDS[3][1]
     s.rect(x, y, w, h, 6, fill=VFD, stroke=EDGE, sw=1)
-    px0, px1, py0, py1 = x + 10, x + w - 10, y + 44, y + h - 10
+    px0, px1, py0, py1 = x + 10, x + w - 10, y + 10, y + h - 10
     X = lambda db: px0 + (db + 60) / 60 * (px1 - px0)
     Y = lambda db: py1 - (db + 60) / 60 * (py1 - py0)
     for db in (-48, -36, -24, -12):
@@ -393,8 +415,6 @@ def big_curve(s, x, y, w, h, thr=-14, ratio=1.5, rng=12, thr_lo=-36, ratio_lo=1.
     for tdb, c in ((thr, RED), (thr_lo, GREEN)):
         s.circle(X(tdb), Y(out(tdb)), 4.6, fill=VFD, stroke=c, sw=2)
     s.circle(X(level), Y(out(level)), 3.8, fill="#ffffff", stroke=col, sw=1.4)
-    s.text(x + 12, y + 18, "ABOVE −14 dB · 1.5:1", 11, RED, SANS, 600, track=0.04)
-    s.text(x + 12, y + 34, "BELOW −36 dB · 1.6:1", 11, GREEN, SANS, 600, track=0.04)
 
 
 def badge(s, cx, cy, w=196, h=44):
@@ -448,9 +468,14 @@ def option_a(theme="slate"):
     for i, lab in enumerate(("1", "2", "3")):
         lamp_key(s, kx + i * 30, ny + 8, 26, 24, lab, i == 2)
     fx0 = kx + 100
-    s.rect(fx0, ny + 8, nw - (fx0 - nx) - 16, 24, 3, fill=WELL, stroke=WELL_EDGE, sw=1)
-    s.text(fx0 + 10, ny + 25, "Dynamic · 24 dB/oct", 11.5, INK, SANS, 500)
-    s.poly([(nx + nw - 34, ny + 17), (nx + nw - 26, ny + 17), (nx + nw - 30, ny + 23)], fill=DIM, closed=True)
+    sx0 = nx + nw - 16 - (4 * 24 + 3 * 2)  # the slope: four keys, one press each, as today, named dB/oct
+    wd = 116                                # the crossover's way (Dynamic, Minimum phase, Linear phase)
+    s.rect(fx0, ny + 8, wd, 24, 3, fill=WELL, stroke=WELL_EDGE, sw=1)
+    s.text(fx0 + 10, ny + 25, "Dynamic", 11.5, INK, SANS, 500)
+    s.poly([(fx0 + wd - 18, ny + 17), (fx0 + wd - 10, ny + 17), (fx0 + wd - 14, ny + 23)], fill=DIM, closed=True)
+    s.text(sx0 - 6, ny + 25, "dB/oct", 11, DIM, SANS, 500, "end")
+    for i, lab in enumerate(("6", "12", "24", "48")):
+        lamp_key(s, sx0 + i * 26, ny + 8, 24, 24, lab, lab == "24")
     gap = 8
     mw = (nw - 22 - 3 * gap) / 4
     curves = [dict(thr=-20, ratio=2.0, thr_lo=-60, ratio_lo=1.0, level=-16),
@@ -460,22 +485,35 @@ def option_a(theme="slate"):
     grs = ("−2.6 dB", "0.0 dB", "0.0 dB", "0.0 dB")
     for i, ((name, col), cv, g) in enumerate(zip(BANDS, curves, grs)):
         mx = nx + 11 + i * (mw + gap)
-        band_module(s, mx, ny + 42, mw, 104, name, col, g, cv, selected=(i == 3))
+        band_module(s, mx, ny + 42, mw, 86, name, col, g, cv, selected=(i == 3))
     for i, lab in ((0, "150 Hz"), (1, "5.0 kHz")):
         gxm = nx + 11 + (i + 1) * (mw + gap) - gap / 2
-        s.poly([(gxm, ny + 150), (gxm - 5, ny + 158), (gxm + 5, ny + 158)], fill=ACC, closed=True)
-        s.text(gxm, ny + 173, lab, 11.5, INK, SANS, 600, "middle")
-    fcx = nx + 11 + 3 * (mw + gap) + mw / 2
-    caps(s, fcx, ny + 170, "Selected", 11, FULL_T if THEME != "paper" else "#9a4d0a", "middle", weight=600,
-         track=0.12)
-    # the selected band: its curve large (thresholds and slopes dragged on it, the ranges its limit
-    # lines), then the four knobs the curve cannot hold
-    big_curve(s, nx + 14, ny + 190, 178, 144)
+        s.poly([(gxm, ny + 132), (gxm - 5, ny + 140), (gxm + 5, ny + 140)], fill=ACC, closed=True)
+        s.text(gxm, ny + 154, lab, 11.5, INK, SANS, 600, "middle")
+    # the selected band (its module's lit frame says which): its curve large — thresholds and slopes
+    # dragged on it, the ranges its dashed limit lines — and where it listens under it
+    big_curve(s, nx + 14, ny + 166, 170, 140)
+    kw3 = (170 - 8) / 3
+    for i, lab in enumerate(("Stereo", "Mid", "Side")):
+        lamp_key(s, nx + 14 + i * (kw3 + 4), ny + 312, kw3, 24, lab, i == 0)
+    # beside it, every number the curve holds, in wells (typed or dragged): no value only behind a drag
+    rx0 = nx + 196
+    cols = [nx + 294, nx + 364, nx + 434]
+    for cxw, lab in zip(cols, ("Threshold", "Ratio", "Range")):
+        caps(s, cxw, ny + 172, lab, 11, LABEL, "middle", track=0.05)
+    red_t, green_t = (RED, GREEN) if THEME != "paper" else ("#b3261e", "#17683a")
+    for j, (lab, c, vals) in enumerate((("Above", red_t, (("−14.0", "dB"), ("1.5", ":1"), ("12.0", "dB"))),
+                                         ("Below", green_t, (("−36.0", "dB"), ("1.6", ":1"), ("12.0", "dB"))))):
+        wy = ny + 178 + j * 26
+        s.circle(rx0 + 4, wy + 11, 3.6, fill=c)
+        caps(s, rx0 + 12, wy + 15, lab, 11, c, weight=600, track=0.05)
+        for cxw, (v, u) in zip(cols, vals):
+            vwell(s, cxw, wy, 62, v, u, 12.5, h=22)
     for i, (lab, v, val, unit, bp) in enumerate((("Knee", 0.25, "6.0", "dB", False),
                                                   ("Attack", 0.5, "10", "ms", False),
                                                   ("Release", 0.45, "150", "ms", False),
                                                   ("Gain", 0.5, "0.0", "dB", True))):
-        knob_cell(s, nx + 226 + i * 72, ny + 214, lab, v, val, unit, r=20, ww=60, bipolar=bp, track=0.05)
+        knob_cell(s, nx + 230 + i * 72, ny + 245, lab, v, val, unit, r=20, ww=60, bipolar=bp, track=0.05)
     # HEAR
     ox, oy, ow, oh = 1012, 342, 198, 346
     plate(s, ox, oy, ow, oh, "Hear")
@@ -544,14 +582,16 @@ def option_b():
 def pairs():
     k = mix(KEY, "#ffffff", 0.03)
     kon = mix(KEY_ON, "#ffffff", 0.03)
-    sel = FULL_T if THEME != "paper" else "#9a4d0a"
     return [
         ("label on plate", LABEL, PLATE, "text"), ("dim word on plate", DIM, PLATE, "text"),
         ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
         ("key word, other", LABEL, k, "text"), ("key word, lit", INK, kon, "text"),
         ("key lamp, lit", ACC, kon, "ui"), ("encoder LED, lit", ACC, PLATE, "ui"),
         ("encoder's lit rim", RIM, PLATE, "ui"), ("encoder pointer", "#eef3fb", BODY, "ui"),
-        ("selected caption", sel, PLATE, "text"),
+        ("Above, row head on plate", RED if THEME != "paper" else "#b3261e", PLATE, "text"),
+        ("Below, row head on plate", GREEN if THEME != "paper" else "#17683a", PLATE, "text"),
+        ("band on, power lamp", OUTC, "#13284a", "ui"), ("band solo off, S", V_DIM, "#0f1a2e", "text"),
+        ("target value", V_INK, "#0c1424", "text"), ("target unit", V_DIM, "#0c1424", "text"),
         ("above head, on the curve's glass", RED, VFD, "text"),
         ("below head, on the curve's glass", GREEN, VFD, "text"),
         ("split mark", ACC, PLATE, "ui"), ("printed rule", RULE, PLATE, "decor"),
@@ -580,7 +620,10 @@ TEXT = dict(
          "el Muro (Empuje como único gran encoder con anillo de LED, Techo a su lado, el carácter en cinco "
          "teclas con lámpara y el resto en una fila), las Bandas (un módulo por banda con su curva de dos "
          "lados y lo que quitó, los cortes entre ellas; la banda elegida en grande con sus umbrales, sus "
-         "rangos como líneas que se arrastran y cuatro perillas: Rodilla, Ataque, Liberación, Ganancia) y Oír.",
+         "rangos como líneas que se arrastran, cada número de la curva en su casilla (umbral, razón y rango, "
+         "encima y debajo: se escribe o se arrastra), dónde escucha —Estéreo, Centro, Lados— y cuatro "
+         "perillas: Transición, Ataque, Liberación, Ganancia; cada banda con su lámpara de encendido y su "
+         "Solo) y Oír. Están todos los controles de hoy.",
     B_es="«Montaña»: la sonoridad de la canción como una montaña (histograma del corto plazo), el objetivo una "
          "bandera en su ladera; debajo una consola de cuatro encoders grandes y las bandas plegadas.",
     why_es="A deja todo a la vista sin apretar: cada número tiene su sitio y su unidad, el Empuje manda, y la "
@@ -593,8 +636,9 @@ TEXT = dict(
          "over input, the brickwall marking each beat, the ceiling a line, a lane per band); three modules "
          "below — Brickwall (Drive the one big LED-ring hero, Ceiling, character as five lamp keys, the rest "
          "in a row), Bands (a module per band with its two-sided curve and reduction, the splits between; the "
-         "selected band large with its thresholds, its ranges as limit lines to drag, and Knee, Attack, "
-         "Release, Gain) and Hear",
+         "selected band large with its thresholds, its ranges as limit lines to drag, every number of the "
+         "curve in a well, Stereo/Mid/Side, and Knee, Attack, Release, Gain; on and solo lamps per band) "
+         "and Hear — every control of today's face kept",
     B_en="«Mountain»: the song's short-term loudness as a mountain with the target a flag; a console of four big "
          "encoders; the bands folded away",
     why_en="A keeps everything in sight without crowding, Drive leads and the column says at a glance whether "
@@ -647,5 +691,30 @@ PASSES = [
          still=["PREGUNTA: los rangos y las razones de la banda elegida se cambian arrastrando sobre su curva "
                 "(líneas discontinuas y asas), sin perilla propia — mi recomendación: así, porque cuatro perillas "
                 "más volverían a la fila densa de hoy; en el código cada asa lleva su valor al pasar el ratón y "
-                "doble clic para escribirlo"]),
+                "doble clic para escribirlo",
+                "(the coordinator's review against today's inventory found more: no Stereo/Mid/Side per band, "
+                "no band on or solo, the FULL lane gone, the loose «SELECTED», and — see pass 4)"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["today's controls listed from the shot and each found on A: target menu and its value (a "
+                  "new well beside the menu), Learn drive, Reset; the readouts Integrated + verdict, Momentary "
+                  "and Short-term (now as numbers too), Range, True peak, PLR, Input; the ceiling dragged on "
+                  "the history; the live True peak and Brickwall readings (in the legend row); band count "
+                  "(1/2/3 — today None/Two/Three, Spanish short «Una/Dos/Tres»), crossover way (its own menu), "
+                  "slope (four keys as today, named dB/oct), the splits; the selected band's Threshold, Ratio, "
+                  "Range above and below, Knee, Attack, Release, Gain, place; Output/1:1/Match, Delta, True "
+                  "peak, DC filter, Character, Dither, Noise shaping; Drive, Ceiling, Lookahead, Attack, "
+                  "Release, Fast, Slow, Clipper. The streaming rule under today's menu becomes its tooltip",
+                  "the per-band place (Stereo / Mid / Side, fx.max.place) under the selected band's curve",
+                  "an on lamp (power sign) and an S lamp on every band module's head (fx.max.on, fx.max.solo)",
+                  "«SELECTED» dropped — the lit frame says it; the FULL lane back under HIGH",
+                  "the PREGUNTA answered in the face: Threshold, Ratio and Range above and below in six "
+                  "compact wells beside the curve (typed or dragged), the curve's handles and limit lines "
+                  "still drag them — no value hides behind a drag and no knob was added",
+                  "the column's loose «−14» dropped (the scale prints it, the well holds it), so the verdict "
+                  "has its line; modules 104 → 86 px tall so each row of the band editor breathes",
+                  "measure2 and contrast re-run in Slate, Paper and Night (numbers in the report); the densest "
+                  "spot is now the selected band's editor — six wells and four knobs, every one a control of "
+                  "today's face, earned"],
+         still=["nothing on the board I would change; for the kit: the band count keys read 1/2/3 here "
+                "(Spanish «Una/Dos/Tres» short forms exist) — a wording choice for the code, not the board"]),
 ]
