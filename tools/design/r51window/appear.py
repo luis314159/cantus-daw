@@ -13,7 +13,7 @@ from PIL import ImageFont
 from svgkit import Pic
 import notes as NS
 
-FONT = ImageFont.truetype("F:/projects/daw-r47/integration/crates/cantus-ui/assets/fonts/BarlowSemiCondensed-Regular.ttf", 11)
+FONT = ImageFont.truetype("C:/projects/daw-r51/window/crates/cantus-ui/assets/fonts/BarlowSemiCondensed-Regular.ttf", 11)
 LABEL_W, GAP, PIC_W, PIC_H, NAME_H, PAD, LANE = 150, 8, 164, 60, 18, 24, 16
 WORDS = {
     "en": {"label": "Note colours", "names": ["One accent", "Neutral", "Jewel", "Velocity"],

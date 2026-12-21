@@ -15,7 +15,7 @@ if len(sys.argv) > 4 and sys.argv[4] == 'final':
     dg.FINAL = True; dg.NS.USE_TOKENS = True
 comps.tok = svgkit.tok if hasattr(comps, "tok") else None
 
-FONTS = "file:///F:/projects/daw-r47/integration/crates/cantus-ui/assets/fonts/"
+FONTS = "file:///C:/projects/daw-r51/window/crates/cantus-ui/assets/fonts/"
 WEIGHT = {"label": 400, "body": 400, "control": 500, "value": 400, "placeholder": 400, "section": 600, "title": 500, "micro": 600, "hero": 300}
 SIZE = {"label": 11, "body": 12, "control": 12, "value": 12, "placeholder": 12, "section": 11, "title": 13, "micro": 9, "hero": 18}
 h = ["<html><head><style>",

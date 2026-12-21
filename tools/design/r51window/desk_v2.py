@@ -7,7 +7,7 @@ import desk
 from desk import (BOARDS, title, notes_pic, mini_knob, glass_led, name_key, fill_path, step_x, ST_W, ST_H,
                   RK_ROW, SHADOW)
 
-FONTS = "F:/projects/daw-r47/integration/crates/cantus-ui/assets/fonts/BarlowSemiCondensed-"
+FONTS = "C:/projects/daw-r51/window/crates/cantus-ui/assets/fonts/BarlowSemiCondensed-"
 ROLE = {"label": ("Regular", 11), "body": ("Regular", 12), "control": ("Medium", 12), "value": ("Regular", 12),
         "section": ("SemiBold", 11), "title": ("Medium", 13), "micro": ("SemiBold", 9), "hero": ("Light", 18)}
 _F = {}
