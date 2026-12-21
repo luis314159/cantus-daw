@@ -165,7 +165,7 @@ def vwell(s, cx, y, w, value, unit, size=12.5, h=21):
         s.text(cx, y + h / 2 + size * 0.36, value, size, INK, MONO, 500, "middle")
 
 
-def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=True):
+def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=("0", "10")):
     """A numbered dial knob (KnobShape::Dial): a bakelite body with a lit rim and a cream index
     line, the numbers 0–10 printed round it (the organ's), the value arc in steel blue."""
     for i in range(11):
@@ -173,9 +173,11 @@ def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=True):
         x0, y0 = pt(cx, cy, r + 4, a)
         x1, y1 = pt(cx, cy, r + (8 if i % 5 == 0 else 6.5), a)
         s.line(x0, y0, x1, y1, SCALE, 1.2 if i % 5 == 0 else 0.9)
-        if numbers and i in (0, 5, 10):
-            lx, ly = pt(cx, cy, r + 15, a)
-            s.text(lx, ly + 4, str(i), 11, SCALE, SANS, 500, "middle")
+        if numbers and i in (0, 10):
+            lab = numbers[0] if i == 0 else numbers[1]
+            hw = tw(lab, 11, SANS, 500) / 2
+            lx, ly = pt(cx, cy, r + 10 + hw * 0.75, a)
+            s.text(lx, ly + 12, lab, 11, SCALE, SANS, 500, "middle")
     d = 0.5 if bipolar else default
     if abs(v - d) > 1e-3:
         s.path(arc(cx, cy, r + 2, ang(min(v, d)), ang(max(v, d))), stroke=ACC, sw=2.6,
@@ -191,11 +193,11 @@ def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=True):
     s.line(x0, y0, x1, y1, "#f4e9d8", max(2.0, r * 0.09))
 
 
-def knob_cell(s, cx, top, lab, v, val, unit, r=22, ww=64, bipolar=False, numbers=True):
+def knob_cell(s, cx, top, lab, v, val, unit, r=22, ww=64, bipolar=False, numbers=("0", "10")):
     caps(s, cx, top + 11, lab, 11, anchor="middle", track=0.08)
-    ky = top + 18 + (16 if numbers else 10) + r
+    ky = top + 18 + 10 + r
     dial(s, cx, ky, r, v, bipolar=bipolar, numbers=numbers)
-    vwell(s, cx, ky + r + (14 if numbers else 10), ww, val, unit)
+    vwell(s, cx, ky + r + 19, ww, val, unit)
     return ky
 
 
@@ -245,12 +247,12 @@ def half_moon(s, cx, cy, R, chosen=1, words=("Stop", "Slow", "Fast")):
     for k, w in enumerate(words):
         a = math.radians(MOON_A[k])
         on = k == chosen
-        lx, ly = pt(cx, cy, R - 30, a)
+        lx, ly = pt(cx, cy, R - 40, a)
         s.text(lx, ly + 5, w.upper(), 14 if on else 13, HORN_HI if on else MOON_INK, SANS, 600, "middle", track=0.12,
                op=1 if on else 0.78)
     # the paddle: a cream lever from the pivot towards the chosen word
     a = math.radians(MOON_A[chosen])
-    tip = pt(cx, cy, R * 0.46, a)
+    tip = pt(cx, cy, R * 0.34, a)
     s.line(cx, cy, *tip, "#000", 15, op=0.35)
     s.line(cx, cy, *tip, s.lin([(0, "#fbf3e4"), (1, "#bfae94")], x2=1, y2=1), 12)
     s.circle(*tip, 7, fill=s.rad([(0, "#ffffff"), (1, "#bfae94")], cx=0.35, cy=0.3))
@@ -426,8 +428,8 @@ def option_a(theme="slate"):
     panel(s, 14, 46, 386, 444)
     title(s, 28, 68, "Speed", 358)
     half_moon(s, 207, 208, 128, chosen=1)
-    caps(s, 120, 250, "Notes switch", 11, fill=DIM, track=0.08)
-    rocker(s, 222, 234, 110, 26, ["Off", "On"], 1)
+    caps(s, 207, 240, "Notes switch", 11, fill=DIM, anchor="middle", track=0.08)
+    rocker(s, 157, 246, 100, 24, ["Off", "On"], 1, size=11)
     tach(s, 112, 368, 80, "Horn", HORN_NOW, HSLOW, HFAST, HORN, HORN_HI)
     tach(s, 302, 368, 80, "Drum", DRUM_NOW, DSLOW, DFAST, DRUM, DRUM_HI)
     # the middle: the cabinet from above
@@ -438,7 +440,7 @@ def option_a(theme="slate"):
     panel(s, 876, 46, 370, 444)
     title(s, 890, 68, "Ramps", 342)
     ramps(s, 890, 80, 342, 284)
-    ky = knob_cell(s, 936, 372, "Ramp", 0.5, "1.00", "×", r=20, ww=58)
+    ky = knob_cell(s, 936, 376, "Ramp", 0.5, "1.00", "×", r=20, ww=58, numbers=("0.25", "4"))
     caps(s, 1112, 404, "Up", 11, fill=DIM, anchor="end", track=0.06)
     caps(s, 1200, 404, "Down", 11, fill=DIM, anchor="end", track=0.06)
     for i, (nm, col, pcol, up, dn) in enumerate((("Horn", HORN, "#244b69", H_UP, H_DOWN),
@@ -452,24 +454,56 @@ def option_a(theme="slate"):
     panel(s, 14, 498, 386, 170)
     title(s, 28, 520, "Horn", 168)
     title(s, 214, 520, "Drum", 172)
-    knob_cell(s, 70, 528, "Slow", (HSLOW - 20) / 60, "40", "rpm", r=22, ww=60)
-    knob_cell(s, 154, 528, "Fast", (HFAST - 300) / 200, "423", "rpm", r=22, ww=60)
-    knob_cell(s, 256, 528, "Slow", (DSLOW - 20) / 60, "36", "rpm", r=22, ww=60)
-    knob_cell(s, 340, 528, "Fast", (DFAST - 250) / 200, "357", "rpm", r=22, ww=60)
+    knob_cell(s, 70, 532, "Slow", (HSLOW - 20) / 60, "40", "rpm", r=24, ww=60, numbers=("20", "80"))
+    knob_cell(s, 154, 532, "Fast", (HFAST - 300) / 200, "423", "rpm", r=24, ww=60, numbers=("300", "500"))
+    knob_cell(s, 256, 532, "Slow", (DSLOW - 20) / 60, "36", "rpm", r=24, ww=60, numbers=("20", "80"))
+    knob_cell(s, 340, 532, "Fast", (DFAST - 250) / 200, "357", "rpm", r=24, ww=60, numbers=("250", "450"))
     panel(s, 408, 498, 460, 170)
     title(s, 422, 520, "Microphones", 432)
-    knob_cell(s, 498, 528, "Angle", SPREAD / 180, "120", "°", r=26, ww=60)
-    knob_cell(s, 638, 528, "Distance", math.log(DIST / 10) / math.log(30), "60", "cm", r=26, ww=60)
-    knob_cell(s, 778, 528, "Balance", 0.5, "+0.0", "dB", r=22, ww=64, bipolar=True)
+    knob_cell(s, 498, 532, "Angle", SPREAD / 180, "120", "°", r=28, ww=60, numbers=("0°", "180°"))
+    knob_cell(s, 638, 532, "Distance", math.log(DIST / 10) / math.log(30), "60", "cm", r=28, ww=60,
+              numbers=("10", "300"))
+    knob_cell(s, 778, 532, "Balance", 0.5, "+0.0", "dB", r=24, ww=64, bipolar=True, numbers=("−12", "+12"))
     panel(s, 876, 498, 370, 170)
     title(s, 890, 520, "Cabinet", 162)
     title(s, 1070, 520, "Mix", 162)
     caps(s, 890, 556, "Back", 11, fill=DIM, track=0.08)
-    rocker(s, 890, 564, 92, 26, ["Closed", "Open"], 0, size=11)
-    knob_cell(s, 1028, 528, "Drive", 0.0, "0", "%", r=20, ww=52)
-    knob_cell(s, 1116, 528, "Mix", 1.0, "100", "%", r=24, ww=60)
-    knob_cell(s, 1198, 528, "Output", (3.6 + 24) / 48, "+3.6", "dB", r=20, ww=60, bipolar=True)
+    rocker(s, 890, 564, 100, 26, ["Closed", "Open"], 0, size=11)
+    knob_cell(s, 1030, 532, "Drive", 0.0, "0", "%", r=22, ww=52, numbers=("0", "100"))
+    knob_cell(s, 1118, 532, "Mix", 1.0, "100", "%", r=26, ww=60, numbers=("0", "100"))
+    knob_cell(s, 1198, 532, "Output", (3.6 + 24) / 48, "+3.6", "dB", r=22, ww=60, bipolar=True,
+              numbers=("−24", "+24"))
     return s
+
+
+# ------------------------------------------------------------------ Spanish, measured
+def spanish():
+    """The A board's labels in Spanish (crates/cantus-ui/locales/fx/rota.es.txt), measured with the
+    real fonts against their slots: (what, needed px, slot px)."""
+    out = []
+
+    def pair(a, b, sp):
+        out.append((f"{a} | {b}", (caps_w(a, 11, 0.08) + caps_w(b, 11, 0.08)) / 2 + 6, sp))
+
+    pair("Lento", "Rápido", 84); pair("Rápido", "Lento", 102); pair("Lento", "Rápido", 84)
+    pair("Ángulo", "Distancia", 140); pair("Distancia", "Balance", 140)
+    pair("Saturación", "Mezcla", 88); pair("Mezcla", "Salida", 80)
+    out.append(("Cambio por notas", caps_w("Cambio por notas", 11, 0.08), 386 - 40))
+    out.append(("Cerrada (rocker half)", tw("Cerrada", 11, SANS, 600) + 8, 50))
+    out.append(("Abierta (rocker half)", tw("Abierta", 11, SANS, 600) + 8, 50))
+    out.append(("Sí (rocker half)", tw("Sí", 11, SANS, 600) + 8, 50))
+    for w_, R_ in (("RÁPIDO", 128), ("LENTO", 128), ("PARADO", 128)):
+        xc, yc = (R_ - 40) * math.cos(math.radians(30)), (R_ - 40) * 0.5
+        if w_ == "PARADO":
+            xc, yc = 0.0, R_ - 40
+        half = math.sqrt(R_ ** 2 - (yc + 10) ** 2) - xc
+        out.append((f"{w_} on the half disc", tw(w_, 14, SANS, 600, 0.12) / 2 + 4, half))
+    out.append(("Estelas: dónde estuvo cada rotor en la última décima de segundo",
+                tw("Estelas: dónde estuvo cada rotor en la última décima de segundo", 11, SANS, 500), 432 - 24))
+    out.append(("Velocidad (title)", caps_w("Velocidad", 12) + 9, 358))
+    out.append(("Rampas: velocidad desde el cambio (title)", caps_w("Rampas", 12) + 9, 342))
+    out.append(("Sube | Baja", caps_w("Baja", 11, 0.06), 88 - 40))
+    return out
 
 
 # ------------------------------------------------------------------ B «Mueble»
@@ -606,6 +640,43 @@ PASSES = [
                   "and the times, one deck below"],
          still=["the half-moon's words sat under its paddle", "the tachs' names crossed by their needles",
                 "Back's rocker ran into Drive's scale", "the ramp's well over the panel's edge"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["the half-moon's words inside its rim, the paddle shorter, the lamp outside the chosen word; the "
+                  "disc R 112 → 128",
+                  "the rev counters' arc 240° so the name and the speed sit in the open foot, clear of the needle "
+                  "and the 20 / 500 marks",
+                  "the ramps' times as a table (Up, Down once; Horn and Drum rows) — 12 words → 8",
+                  "the distance rings up to 3 m inside the glass; one line names the trails («where each rotor "
+                  "was in the last 0.1 s»)",
+                  "Night its own: the phosphor blooms (two faint wide strokes under the curves, the needles and "
+                  "the horn — the kit's glow rings), a darker walnut",
+                  "measure2 in Slate, Paper, Night: covered none, smallest text 11 px, knobs ≥ 40 px"],
+         still=["every dial printed 0 / 5 / 10 — numbers that say nothing about rpm, degrees or cm, 36 of them",
+                "Spanish not measured", "the notes rocker's caption ran beside it, not over it"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["each dial prints its real range at its two ends (20 / 80 rpm, 300 / 500, 0° / 180°, 10 / 300 "
+                  "cm, −12 / +12 dB, 0.25 / 4 ×, 0 / 100 %, −24 / +24 dB): the organ's printed scale, now telling",
+                  "knobs grown: Horn and Drum 44 → 48 px, Angle and Distance 52 → 56, Balance 44 → 48, Mix 48 → "
+                  "52, Drive and Output 40 → 44; Ramp 40",
+                  "the notes rocker centred under its caption, under the switch it throws",
+                  "Spanish measured (rota.spanish()): «Cerrada» needed 49 px of a rocker half — Back's rocker 92 → "
+                  "100; «RÁPIDO» touched the half disc's rim — the words 10 px further in; every label fits",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; knobs 40–56 px, the two "
+                  "rev counters 160; densest 200 × 200 the ramp knob and its times (25 against a median of 6.5): "
+                  "the law's four time constants as the knob scales them — earned"],
+         still=["the paddle's knob sat close to its word"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review (mine): the paddle 0.40 → 0.34 R, its knob clear of the chosen word",
+                  "inventory against today's face: Stop / Slow / Fast, the horn's and drum's rpm, the from-above "
+                  "microphones (angle and distance by drag), the ramps with their up and down times, Horn and Drum "
+                  "slow / fast, Ramp, Switched by notes, Angle, Distance, Balance, Back, Drive, Mix, Output — all "
+                  "on A; the cut-away picture (a picture, no control) is B's hero instead",
+                  "pictures checked against the law: the trails are rpm × 0.1 s (horn 44 rpm → 26°, drum 144 → "
+                  "86°), the needles and the ramps' dots the same first-order lag at 1.5 s; both rotors turn the "
+                  "same way, as the model's angles do"],
+         still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' "
+                "angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass "
+                "as today, the half-moon takes a click on either side and the middle"]),
 ]
 
 
