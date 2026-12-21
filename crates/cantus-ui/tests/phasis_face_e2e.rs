@@ -234,7 +234,14 @@ impl Rig {
         let more = self.app.fx.phasis.chrome.more_button.expect("the ⋯ key");
         self.click(more.center());
         assert!(self.word("Face").is_some() || self.word("FACE").is_some());
-        let r = self.word(row).unwrap_or_else(|| panic!("no row {row:?}"));
+        // The menu is painted last, over the face (whose circuit switch says «Classic» too).
+        let r = self
+            .words
+            .iter()
+            .rev()
+            .find(|(t, _)| t == row)
+            .map(|(_, r)| *r)
+            .unwrap_or_else(|| panic!("no row {row:?}"));
         self.click(r.center());
     }
 }

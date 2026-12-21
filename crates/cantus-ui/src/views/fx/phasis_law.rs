@@ -385,7 +385,7 @@ impl Sweep {
         let mut level = Vec::with_capacity(COLS * ROWS);
         for st in &left {
             for z in &zs {
-                level.push((10.0 * M::log10(power(st, &mix, *z).max(1e-12))) as f32);
+                level.push((10.0 * M::log10(power(st, &mix, *z).max(1e-12))) as f32 + mix.out_db);
             }
         }
         Sweep {
