@@ -396,46 +396,36 @@ def value_glass(s, cx, y, val, unit):
     s.text(x0 + vw + 4, y, unit, 11, P_DIM, SANS, 500)
 
 
-def meters(s, x, y, w, h):
-    """The meter bridge: the band's level against the threshold, and the cut against Range —
-    each on its own scale; under them the numbers and the sibilance lamp."""
-    gh = 196
-    glass(s, x, y, w, gh)
-    my0, my1 = y + 30, y + gh - 14
-    # BAND: −60 … 0 dB
-    bx = x + 34
-    s.text(bx + 8, y + 18, "BAND", 11, P_INK, COND, 600, "middle", track=0.1)
-    for db in (0, -12, -24, -36, -48, -60):
-        yy = my0 + (my1 - my0) * (-db) / 60
-        s.line(bx - 4, yy, bx, yy, P_DIM, 1)
-        s.text(bx - 7, yy + 4, "0" if db == 0 else f"−{-db}", 11, P_DIM, MONO, 500, "end")
-    s.rect(bx, my0, 16, my1 - my0, 2, fill="#020807")
-    ty = my0 + (my1 - my0) * (-THR) / 60
-    ny = my0 + (my1 - my0) * (-LEVEL_NOW) / 60
-    data_open(s)
-    s.rect(bx + 1, ty, 14, my1 - ty, 1, fill=IN_INK)
-    if GLOW:
-        s.rect(bx - 3, ny - 3, 22, ty - ny + 6, 3, fill=CYAN, op=0.22)
-    s.rect(bx + 1, ny, 14, ty - ny, 1, fill=CYAN)
-    data_close(s)
-    s.line(bx - 3, ty, bx + 19, ty, THR_INK, 1.8)
-    s.poly([(bx + 19, ty), (bx + 26, ty - 4.5), (bx + 26, ty + 4.5)], fill=THR_INK, closed=True)
-    # CUT: 0 … −12 dB
-    cx = x + 92
-    s.text(cx + 8, y + 18, "CUT", 11, P_INK, COND, 600, "middle", track=0.1)
-    for db in (0, 3, 6, 9, 12):
-        yy = my0 + (my1 - my0) * db / 12
-        s.line(cx - 4, yy, cx, yy, P_DIM, 1)
-        s.text(cx - 7, yy + 4, f"{'' if db == 0 else '−'}{db}", 11, P_DIM, MONO, 500, "end")
-    s.rect(cx, my0, 16, my1 - my0, 2, fill="#020807")
-    cy1 = my0 + (my1 - my0) * CUT_NOW / 12
-    data_open(s)
-    if GLOW:
-        s.rect(cx - 3, my0 - 3, 22, cy1 - my0 + 6, 3, fill=CYAN, op=0.22)
-    s.rect(cx + 1, my0, 14, cy1 - my0, 1, fill=CYAN)
-    data_close(s)
-    ry = my0 + (my1 - my0) * RANGE / 12
-    s.line(cx - 3, ry, cx + 19, ry, CYAN_HI, 1.4, dash="3 2")
+def bridge(s, x, y, w, h):
+    """The broadcast meter bridge, across the rack: the band's level against the threshold, and
+    the cut against Range — two bars, each on its own scale, its number at its end."""
+    glass(s, x, y, w, h)
+    mid = x + w * 0.56
+    for name, x0, x1, vmin, vmax, ticks, val, mark, mark_ink, words in (
+            ("Band", x + 74, mid - 96, -60.0, 0.0, (-60, -48, -36, -24, -12, 0), LEVEL_NOW, THR, THR_INK, "threshold"),
+            ("Cut", mid + 60, x + w - 96, 0.0, 12.0, (0, 3, 6, 9, 12), CUT_NOW, RANGE, CYAN_HI, "range")):
+        tx = lambda v: x0 + (x1 - x0) * (v - vmin) / (vmax - vmin)
+        s.text(x0 - 58, y + 25, name, 12, P_INK, COND, 600, track=0.1, upper=True)
+        s.rect(x0, y + 14, x1 - x0, 13, 2, fill="#020807")
+        data_open(s)
+        if name == "Band":
+            s.rect(x0, y + 15, tx(mark) - x0, 11, 1, fill=IN_INK)
+            if GLOW:
+                s.rect(tx(mark) - 2, y + 11, tx(val) - tx(mark) + 4, 19, 3, fill=CYAN, op=0.22)
+            s.rect(tx(mark), y + 15, tx(val) - tx(mark), 11, 1, fill=CYAN)
+        else:
+            if GLOW:
+                s.rect(x0 - 2, y + 11, tx(val) - x0 + 4, 19, 3, fill=CYAN, op=0.22)
+            s.rect(x0, y + 15, tx(val) - x0, 11, 1, fill=CYAN)
+        data_close(s)
+        for v in ticks:
+            s.line(tx(v), y + 28, tx(v), y + 31, P_DIM, 1)
+            lab = "0" if v == 0 else f"−{abs(v)}"
+            s.text(tx(v), y + 43, lab, 11, P_DIM, MONO, 500, "middle")
+        mx = tx(mark)
+        s.line(mx, y + 9, mx, y + 29, mark_ink, 1.8)
+        s.poly([(mx - 4.5, y + 6), (mx + 4.5, y + 6), (mx, y + 11)], fill=mark_ink, closed=True)
+        value_glass(s, x1 + 50, y + 26, f"−{abs(val):.1f}", "dB")
 
 
 def ribbon(s, x, y, w, h):
@@ -493,29 +483,22 @@ def option_a(theme="slate"):
     use(theme)
     s = frame(UNIT, METAL[1], theme=theme)
     s.rect(0, TOP, W, BOT - TOP, fill=s.lin([(0, mix(METAL[1], "#000000", 0.35 if THEME != "paper" else 0.10)), (1, mix(METAL[1], "#000000", 0.5 if THEME != "paper" else 0.16))]))
-    # upper unit
-    unit_plate(s, 16, 46, 968, 286, seed=5)
-    legend_rule(s, 34, 66, 196, "De-essing")
-    legend(s, 86, 90, "Threshold", 12, LABEL, "middle", 0.10)
-    cap(s, 86, 148, 44, (THR + 60) / 60, ends=("−60", "0"))
-    vwell(s, 86, 206, 92, "−38.0", "dB", 26, 14)
-    legend(s, 186, 90, "Range", 12, LABEL, "middle", 0.10)
-    cap(s, 186, 148, 32, RANGE / 30, ends=("0", "30"))
-    vwell(s, 186, 206, 78, "6.0", "dB", 26, 13)
-    legend(s, 34, 258, "Key", 11.5, LABEL)
-    menu(s, 34, 264, 196, 24, "Its own input")
-    key(s, 34, 296, 196, 26, "Learn threshold")
-    fx = spectrum(s, 252, 56, 576, 262)
-    meters(s, 844, 56, 124, 262)
-    # the readings under the meters
-    s.line(850, 262, 962, 262, RULE, 1)
-    for i, (lab, val) in enumerate((("band now", f"−{-LEVEL_NOW:.1f}"), ("cut now", f"−{CUT_NOW:.1f}"),
-                                    ("peak cut", f"−{DEEPEST:.1f}"))):
-        yy = 279 + i * 16
-        s.text(852, yy, lab, 11, DIM, SANS, 500)
-        value(s, 962, yy, val, "dB", 12, anchor="end")
+    # the meter bridge across the top, then the upper unit
+    bridge(s, 20, 48, 960, 50)
+    unit_plate(s, 16, 106, 968, 236, seed=5)
+    legend_rule(s, 34, 126, 196, "De-essing")
+    legend(s, 86, 146, "Threshold", 12, LABEL, "middle", 0.10)
+    cap(s, 86, 200, 42, (THR + 60) / 60, ends=("−60", "0"))
+    vwell(s, 86, 256, 92, "−38.0", "dB", 24, 14)
+    legend(s, 186, 146, "Range", 12, LABEL, "middle", 0.10)
+    cap(s, 186, 200, 32, RANGE / 30, ends=("0", "30"))
+    vwell(s, 186, 256, 78, "6.0", "dB", 24, 13)
+    legend(s, 34, 298, "Key", 11.5, LABEL)
+    menu(s, 76, 284, 154, 22, "Its own input")
+    key(s, 34, 312, 196, 22, "Learn threshold")
+    spectrum(s, 252, 116, 724, 216)
     # the ribbon
-    ribbon(s, 20, 342, 960, 92)
+    ribbon(s, 20, 350, 960, 86)
     # lower unit
     unit_plate(s, 16, 444, 968, 164, seed=9)
     vents(s, 430, 452, 120, 8)
@@ -526,12 +509,12 @@ def option_a(theme="slate"):
     legend(s, 34, 540, "What is turned down", 11.5, LABEL)
     rockers(s, 34, 547, 314, 28, ["Wide band", "Split high", "Split band"], 2)
     legend(s, 360, 540, "Hear", 11.5, LABEL)
-    rockers(s, 360, 547, 200, 28, ["Output", "Trigger", "Removed"], 0)
-    s.line(572, 464, 572, 592, RULE, 1)
-    for cx, lab, v, val, unit, ends in ((616, "Attack", math.log(1.0 / 0.1) / math.log(500), "1.0", "ms", ("0.1", "50")),
-                                        (697, "Release", math.log(40 / 5) / math.log(100), "40", "ms", ("5", "500")),
-                                        (778, "Lookahead", 5 / 15, "5", "ms", ("0", "15")),
-                                        (859, "Link", 1.0, "100", "%", ("0", "100")),
+    rockers(s, 360, 547, 212, 28, ["Output", "Trigger", "Removed"], 0)
+    s.line(582, 464, 582, 592, RULE, 1)
+    for cx, lab, v, val, unit, ends in ((624, "Attack", math.log(1.0 / 0.1) / math.log(500), "1.0", "ms", ("0.1", "50")),
+                                        (703, "Release", math.log(40 / 5) / math.log(100), "40", "ms", ("5", "500")),
+                                        (782, "Lookahead", 5 / 15, "5", "ms", ("0", "15")),
+                                        (861, "Link", 1.0, "100", "%", ("0", "100")),
                                         (940, "Sensitivity", 0.5, "50", "%", ("0", "100"))):
         cell(s, cx, 478, lab, v, val, unit, 24)
     return s
@@ -618,15 +601,15 @@ def spanish():
     width with the real font, the room."""
     out = []
     for st, size, w8, room, fam, tr in (
-            ("Umbral", 12, 600, 110, COND, .10), ("Rango", 12, 600, 90, COND, .10), ("Clave", 11.5, 600, 100, COND, .12),
-            ("Su propia entrada", 12, 500, 196 - 30, SANS, 0), ("Aprender umbral", 11.5, 600, 196 - 16, SANS, 0),
+            ("Umbral", 12, 600, 110, COND, .10), ("Rango", 12, 600, 90, COND, .10), ("Banda", 12, 600, 58, COND, .1), ("Corte", 12, 600, 58, COND, .1),
+            ("Su propia entrada", 12, 500, 154 - 26, SANS, 0), ("Clave", 11.5, 600, 40, COND, .12), ("Aprender umbral", 11.5, 600, 196 - 16, SANS, 0),
             ("Detección", 11.5, 600, 190, COND, .12), ("Voz sola", 11.5, 600, 93 - 14, SANS, 0),
             ("General", 11.5, 600, 93 - 14, SANS, 0), ("Estéreo", 11.5, 600, 230, COND, .12),
             ("I/D", 11.5, 600, 55 - 14, SANS, 0), ("Centro", 11.5, 600, 55 - 14, SANS, 0), ("Lados", 11.5, 600, 55 - 14, SANS, 0),
             ("Qué se baja", 11.5, 600, 290, COND, .12), ("Banda completa", 11.5, 600, 102.7 - 14, SANS, 0),
             ("Dividir agudos", 11.5, 600, 102.7 - 14, SANS, 0), ("Dividir banda", 11.5, 600, 102.7 - 14, SANS, 0),
-            ("Escuchar", 11.5, 600, 190, COND, .12), ("Salida", 11.5, 600, 64.7 - 14, SANS, 0),
-            ("Disparo", 11.5, 600, 64.7 - 14, SANS, 0), ("Quitado", 11.5, 600, 64.7 - 14, SANS, 0),
+            ("Escuchar", 11.5, 600, 190, COND, .12), ("Salida", 11.5, 600, 68.7 - 14, SANS, 0),
+            ("Disparo", 11.5, 600, 68.7 - 14, SANS, 0), ("Quitado", 11.5, 600, 68.7 - 14, SANS, 0),
             ("Ataque", 11.5, 600, 88, COND, .08), ("Liberación", 11.5, 600, 88, COND, .08),
             ("Anticipación", 11.5, 600, 88, COND, .08), ("Enlace", 11.5, 600, 88, COND, .08),
             ("Sensibilidad", 11.5, 600, 88, COND, .08), ("Los últimos 10 s", 11.5, 600, 110, SANS, 0),
@@ -678,9 +661,9 @@ TEXT = dict(
             "mayúsculas condensadas, lecturas en monoespaciada.",
     A_es="La banda que oye el detector es la protagonista: una ventana encendida sobre el espectro de la última "
          "«s», con sus dos bordes como agarraderas y sus valores debajo, y rayado lo que el de-esser le quita (la "
-         "ley real: la banda de 24 dB/oct, la curva con rodilla de 6 dB hasta el Rango). A la izquierda Umbral y "
-         "Rango como grandes tapas, la clave y «Aprender umbral»; a la derecha un puente de medidores: la banda "
-         "contra el umbral y el corte contra el rango, con sus números. Debajo, una cinta con los últimos 10 s: el "
+         "ley real: la banda de 24 dB/oct, la curva con rodilla de 6 dB hasta el Rango). Arriba, un puente de medidores de "
+         "radio: la banda contra el umbral y el corte contra el rango, con sus números. A la izquierda del cristal, "
+         "Umbral y Rango como grandes tapas, la clave y «Aprender umbral». Debajo, una cinta con los últimos 10 s: el "
          "nivel de la banda, el umbral para arrastrar y cada «s» encendida. Abajo, una unidad de teclas "
          "(detección, estéreo, qué se baja, escuchar) y cinco tapas pequeñas.",
     B_es="Un puente de medidores de radio: dos medidores grandes de aguja (nivel de la banda con el umbral en "
@@ -693,9 +676,9 @@ TEXT = dict(
     A_en="«The s-window»: the band the detector hears is the hero — a lit window (its real 24 dB/oct response) on the "
          "phosphor spectrum of the last \"s\", its edges as grips with their values under them, what the de-esser "
          "takes hatched between input and output (the DSP's law: y = x + (g − 1)·band, g from the ∞:1 curve with a "
-         "6 dB knee, capped at Range). At its left Threshold and Range as big machined caps, the key and Learn "
-         "threshold; at its right a meter bridge (the band's level against the threshold, the cut against Range); "
-         "under them one ribbon of the last 10 s with the threshold dragged on it and every \"s\" lit; below, a "
+         "6 dB knee, capped at Range). Across the top a broadcast meter bridge (the band's level against the threshold, the cut against "
+         "Range); at the glass's left Threshold and Range as big machined caps, the key and Learn threshold; under "
+         "them one ribbon of the last 10 s with the threshold dragged on it and every \"s\" lit; below, a "
          "rack unit of rockers (detection, stereo, what is turned down, hear) and five small caps",
     B_en="«Bridge»: a broadcast meter bridge — two needle meters (the band's level with the threshold's red mark, "
          "the cut with Range marked) over a band strip and the rack's rockers and caps",
@@ -710,6 +693,30 @@ PASSES = [
          still=["the dB label lay on the legend's first swatch", "the ribbon's scale labels crowded and its bumps "
                 "were low", "the small caps' range words ran into their wells", "a caption under the rockers "
                 "repeated what the glass shows"]),
+    dict(n=2, lenses=(4, 5, 5, 5, 4), score=9.2,
+         changed=["The glass's axis, the ribbon on its own range (−20 … −60 dB, two labels), the small caps without "
+                  "end words over their wells, the caption under the rockers dropped (the spectrum shows it)",
+                  "«centre 7.1 kHz» back on the glass, clear of the edge grips; the edge values in wells under their "
+                  "grips", "Paper's shell in Paper; the dim ink on the brushed plate 5.0:1",
+                  "Spanish measured with the real fonts: the processing bank widened for «Banda completa»"],
+         still=["the glass, a column of meters at its right, a strip and a deck: Terminus's silhouette in this same "
+                "batch", "«Removed» tight to its lamp"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Self-review — the 10 withdrawn for the silhouette: the meters became a broadcast meter bridge "
+                  "across the top (the band's level against the threshold, the cut against Range — two bars, each on "
+                  "its own scale, its mark over it), Threshold and Range beside a wider glass, the key named and "
+                  "Learn threshold full width", "«Hear» widened, its words 3 px clear of their lamps",
+                  "Every control of today's face is on A: detection, processing (as «What is turned down»), stereo, "
+                  "listen, key, learn, threshold, range, both edges (grips and wells), attack, release, lookahead, "
+                  "link, sensitivity; events, average, deepest, cut now, centre",
+                  "measure2 in Slate, Paper and Night: covered none; smallest text 11 px; Threshold 84, Range 64, the "
+                  "five caps 48 px; densest window 22 items at (40,198), the heroes column, against a median of 7 — "
+                  "earned"],
+         still=["nothing on the board I would change; for the code: the band's lit window and the cut's hatch from "
+                "the unit's own band and curve, the events' lights from the classifier, the grips dragged as today's "
+                "band card, Night's bloom as the kit's glow rings",
+                "new strings: «What is turned down» (today «Processing»), «taken», «what the detector hears», «The "
+                "last 10 s»"]),
 ]
 
 
@@ -719,8 +726,8 @@ def main():
     save(option_b(), UNIT, "B")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
-                    [("slate", (16, 46, 520, 332), "Slate: umbral, rango y la ventana de la ese"),
-                     ("slate", (520, 46, 984, 332), "Slate: la banda y el puente de medidores"),
+                    [("slate", (16, 46, 520, 342), "Slate: el puente, umbral y rango"),
+                     ("slate", (520, 46, 984, 342), "Slate: la ventana de la ese"),
                      ("paper", (16, 338, 984, 608), "Paper: la cinta y el rack"),
                      ("night", (250, 46, 984, 436), "Night: el fósforo")],
                     note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
