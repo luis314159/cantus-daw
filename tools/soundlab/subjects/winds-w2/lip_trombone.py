@@ -869,6 +869,17 @@ TB_VERSIONS = {
     # v36: v35 with the flow's turbulence and the fast pitch jitter halved (the wider channel
     # carries more of both: v35's jitter 3.51, noise to harmonics 2.45 on TinySOL, v27 0.87 / 0.75)
     "v36": dict(noise=0.006, jitter_cents=0.15),
+    # Round 9's ladder, all rejected (v27 stays). TinySOL median (features over 1.5) / renders
+    # that sound / listener failures sax / W2: v27 0.88 (6) / 21 / 0 / 0; v32 1.36 (13) / 19 /
+    # 39 / 40; v33 1.25 (10) / 19; v34 1.27 (10) / 18 / 44 / 47; v35 1.25 (10) / 20 / 45 / 46;
+    # v36 1.12 (8) / 20 / 36 / 36. Iowa, once: v27 1.09 (9), v32 1.47, v35 1.39, v36 1.42 (13).
+    # Won: odd/even 5.37 -> 2.50-2.99 (Iowa 4.26 -> 1.67-2.40), the build of partials 2-5 1.77
+    # -> 1.08, F4 pp's colour. Lost: brightening soft to loud 1.20 -> 4.2-4.6, the colour law
+    # 2.97 -> 4.8-5.2, the pitch at 20 ms 1.05 -> 2.6-3.1, and the listener: the loud notes
+    # breathy (AIR: an irregular lip at ff) and the level grained 0.5-1 dB at 2-20 Hz at most
+    # notes (the takes at most 0.2): the elastic contact makes the lip an impact oscillator that
+    # beats against the bore (B-flat 4 mf: 0.31 dB without the contact, 1.05 with; damping the
+    # contact leaves 0.7-0.9)
 }
 TB_LATEST = "v27"
 

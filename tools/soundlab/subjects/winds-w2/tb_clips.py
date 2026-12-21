@@ -97,6 +97,25 @@ CLIPS_R8 = [
      "2 fallos en fuerte para el candidato). Tu oído decide."),
 ]
 
+CLIPS_R9 = [
+    ("70-trombon-Fa4-pp", 65, "pp",
+     "Ojo: aquí «modelo» es un CANDIDATO (v36) que no adoptamos, y «modelo-anterior» es el actual (v27). "
+     "El candidato tiene labios reconstruidos sobre las medidas de Boutin y colegas (2015): se abren el 90 % "
+     "del ciclo como los reales (el actual, la mitad). En Fa4 piano el balance de armónicos impares/pares se "
+     "acerca mucho al real (-10.8 dB contra +5.0; real -18.5) y el brillo también (518 Hz contra 658; real 557)."),
+    ("71-trombon-Sib2-mf", 46, "mf",
+     "Candidato v36 contra el actual v27 en Si bemol 2 mezzoforte, la nota que midieron Boutin y colegas: "
+     "la presión en la boquilla del candidato es la medida (armónico 2 a -5 dB del 1; el actual a -18). "
+     "Pero el sonido sale más oscuro que el real (432 Hz contra 484; real 628)."),
+    ("72-trombon-Do4-mf", 60, "mf",
+     "Candidato v36 contra el actual v27 en Do4 mezzoforte: impares/pares -6.8 dB (actual +5.5, real -1.3); "
+     "más oscuro (497 Hz contra 690; real 707)."),
+    ("73-trombon-Sol3-ff", 55, "ff",
+     "Candidato v36 contra el actual v27 en Sol3 fuerte: aquí está su fallo. En fuerte los labios nuevos no "
+     "vibran con regularidad y el sonido lleva aire y aspereza (el oyente artificial lo marca en casi todas "
+     "las notas fuertes). Por eso no lo adoptamos todavía."),
+]
+
 
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
@@ -143,5 +162,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
           else CLIPS_R6 if "--r6" in sys.argv else None)

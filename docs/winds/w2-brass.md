@@ -1,10 +1,11 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-8 (sections 6-8) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-9 (sections 6-9) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
-tenth; the odd/even, the low fundamentals and C4's start are still open).
+tenth; round 9 rebuilt the lip on those measurements (v32-v36, rejected: right at the mouthpiece,
+not yet in the sound); the odd/even, the low fundamentals and C4's start are still open).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -768,6 +769,164 @@ folders, 66-69:
 Here `modelo.wav` is the **rejected candidate v31** and `modelo-anterior.wav` the current v27. Iowa
 and the two other judges disagree on v31, so the owner's ear can decide.
 
+## 9. Round 9 (2026-12-21): the lip rebuilt on Boutin et al.'s measurements
+
+**v27 stays.** The new lip (v32-v36) reproduces Boutin et al.'s mouthpiece pressure at the
+note they measured and turns odd/even the takes' way everywhere. It also fixes the build of the
+partials and F4 pp's colour. But it loses the brightening from soft to loud, the start's pitch,
+and both listener gates. At ff it does not vibrate regularly, and its elastic contact beats
+against the bore.
+
+### 9.1 What was read
+
+- **Boutin, Fletcher, Smith & Wolfe 2015 (JASA 137), Figs. 6 and 8**, read off the plots
+  (rendered from the ANU repository's PDF):
+  - **B-flat 2** (mouth 1.4 kPa):
+    - the cup pressure sits near the mouth pressure while the lips are open (+1.1-1.4 kPa) and
+      dips to about -3.3 kPa while they are shut: about +1.0 / -2.4 of the mouth pressure;
+    - the Bernoulli term is near zero through the open phase (the channel is wide; the bore
+      limits the flow);
+    - the aperture reaches about 35 mm^2 and closes about a tenth of the cycle;
+    - the total flow spikes to 0.35 L/s as the lips part.
+  - **F4** (mouth about 2.9 kPa):
+    - the cup pressure is nearly sinusoidal, +2.5 / -2.8 kPa (+0.86 / -0.97);
+    - the aperture is flat-topped at about 12 mm^2 (it saturates);
+    - the Bernoulli term is 0.3-0.5 kPa while open.
+  - The text adds:
+    - mean flow 140-250 mL/s;
+    - swept-tissue volume 210 mm^3 at B-flat 2, 40 at F4;
+    - the longitudinal share of the motion 56 % / 43 % (upper / lower lip) at B-flat 2,
+      35 % / 26 % at F4.
+- **Fletcher & Tarnopolsky 1999 (JASA 105)**, trumpet:
+  - the threshold pressure is p0 = K f, with K = 4-8 Pa/Hz across three players;
+  - the opening x = A (p - p0)(1 - cos 2 pi f t), with A ∝ 1 / f, saturating at "not much more
+    than 1 mm" (tissue, the mouthpiece);
+  - the mouthpiece pressure has a plateau at large opening and a sharp fall as the lips close;
+  - +15 dB per doubling of pressure, then +3 dB.
+
+**The dynamics.** There is no measured trombone pressure ladder, so we used F&T's law in its
+place (`ft_ref`, v33): the pressure scale is proportional to the note, 2414 Pa per gamma unit
+at B-flat 2, set from Boutin's 1.4 kPa at mp. Boutin's own two notes rise 2.1x for 3x in
+frequency (exponent 0.66); F&T's law would give 3x.
+
+### 9.2 The probe and the targets
+
+`tb_probe9.py lip` renders a cell on the bore with no player and reads:
+
+- the open share;
+- the cup's and the flow's h2-h3;
+- the cup's extremes over the mouth pressure;
+- the cents above the resonance;
+- the swept flow's share;
+- the phases.
+
+The flow targets come from Boutin's cup h2 less our bore's |Z(2f)| / |Z(f)| at 19 cents above
+the peak (-4.0 dB at B-flat 2, -8.0 at F4): about -1 dB at B-flat 2 and -6 at F4. The model's
+flow (v27) has -13 / -22.
+
+| B-flat 2, mp (gamma 0.58) | open | cup h2 | flow h2 | cup+ / cup- | cents |
+|---|---|---|---|---|---|
+| measured | 0.90 | -5.0 | about -1 | +1.0 / -2.4 | +19 |
+| v27 | 0.51 | -17.8 | -13.2 | +0.93 / -1.13 | +11 |
+| v32's lip (zeta 1.0 here) | 0.90 | -5.0 | -2.6 | +0.88 / -2.48 | +20 |
+
+| F4, mp | open | cup h2 | flow h2 | cup+ / cup- | cents |
+|---|---|---|---|---|---|
+| measured | 0.94 | -14.0 | about -6 | +0.86 / -0.97 | (above the peak) |
+| v27 | 0.51 | -30.5 | -22.2 | +0.98 / -1.07 | +7 |
+| zeta falling as f^-1.5 | 0.92 | -15.0 | -7.7 | +0.23 / -0.26 | +17 |
+| v32's lip (zeta as f^-1) | 0.92 | -13.0 | -6.0 | +0.46 / -0.69 | +18 |
+
+**What did not work:**
+- **The sweep.** v27's two-mode lip with the swept flow (round 5's `sweep`) stops oscillating
+  or plays 100 cents sharp at any share; the swept flow is left out (`sw/tot` 0, against the
+  measured 0.45).
+- **A stiff elastic contact (50).** It matches B-flat 2 and F4 but speaks at 1-2 of 8 notes
+  through the player's search.
+- **A relative ceiling on the opening.** It matches the cup h2 only by moving the pitch
+  relative to the resonance, which changes where h2 lands on the bore's peaks. At the measured
+  +19 cents it gives cup h2 -14.5.
+
+**What worked (v32):**
+- **The lips' contact elastic, at 5.** They part again at once: open 0.90-0.93 at every note.
+- **The channel's conductance falling with the note.** In the loop's units
+  zeta = w h_M Z_c sqrt(2 / (rho p_M)); with p_M ∝ f (F&T) and h_M ∝ 1 / f (F&T's A, Boutin's
+  aperture), zeta ∝ f^-1.5. Through the player's search, f^-1 speaks at 8 of 8 notes.
+- **The player aims the lip 19 cents above the resonance** (`lip_aim`, a secant on the lip's
+  tension). With the wide search (`LIP_TRIES_WIDE`), the slide then moves 13-33 cents.
+
+### 9.3 The sound: the ladder
+
+| version | the change | TinySOL median (> 1.5) | sounds | Iowa, once (> 1.5) | listener sax / W2 |
+|---|---|---|---|---|---|
+| **v27** | | **0.88** (6) | 21 | **1.09** (9) | **0 / 0** |
+| v32 | the lip (contact 5, zeta 1.0 / f, aim +19) | 1.36 (13) | 19 | 1.47 (14) | 39 / 40 |
+| v33 | + pressure scale ∝ f (F&T) | 1.25 (10) | 19 | | |
+| v34 | + ff gamma 2.4, the opening's ceiling, a gentler attack | 1.27 (10) | 18 | | 44 / 47 |
+| v35 | + no overshoot, no tongue's gap | 1.25 (10) | 20 | 1.39 (13) | 45 / 46 |
+| v36 | + turbulence and jitter halved | 1.12 (8) | 20 | 1.42 (13) | 36 / 36 |
+
+**Won** (v27 -> v32-v36, TinySOL / Iowa):
+- odd/even 5.37 -> 2.5-3.0 / 4.26 -> 1.7-2.4;
+- the build of partials 2-5 1.77 -> 1.1-1.5 / 2.62 -> 0.9-2.5;
+- slope change soft to loud 1.82 -> 1.20 (v36);
+- per cell, the high notes' odd/even turn negative as the takes' do (F4 pp -10.8, take -18.5,
+  v27 +5.0), and F4 pp's centroid 518 Hz (take 557, v27 658).
+- At B-flat 2 mf, before the player's changes (v32's lip in `tb_probe6.py flow`), the
+  radiated h1 re total fell from -4 to -7 dB: a start on round 8's 15-dB excess (TinySOL -19).
+
+**Lost:**
+- brightening soft to loud 1.20 -> 4.2-4.6;
+- the colour law 2.97 -> 4.8-5.2;
+- the pitch at 20 ms 1.05 -> 2.6-3.1;
+- the mf and ff centroids, darker at most notes (C4 mf 497 Hz, take 707). The smoother source
+  leaves the brightness to the steepening, which at these pressures is not enough.
+- The listener fails two ways:
+  - **AIR at ff**: the lip at gamma 2.4 does not vibrate regularly; the ceiling makes F2-C4
+    ff speak but not cleanly;
+  - **GRAIN**: the level moves 0.5-1 dB at 2-20 Hz where the takes move at most 0.2. At
+    B-flat 4 mf it is 1.05 dB with the contact and 0.31 without; damping the contact
+    (`contact_damp` 1-3) leaves 0.7-0.9. The elastic contact makes the lip an impact
+    oscillator that beats against the bore.
+
+**F&T's level law** (`tb_probe9.py law`, no player):
+
+| | rise per doubling of pressure |
+|---|---|
+| F&T, measured (trumpet) | about 15 dB, then about 3 dB |
+| v27 | 8-10 dB, no saturation |
+| v34, F4 | 8-11 dB, falling to 5.6 at the top (the ceiling) |
+| v34, B-flat 2 | 10 dB; no tone at gamma 1.2-1.7 |
+
+### 9.4 What is still to change
+
+1. **The contact.** A lip that just touches and parts without beating: a tissue law (stiffening
+   with compression, with loss) in place of the linear spring, judged by the grain first.
+2. **The loud regime.** A regular lip at ff with the opening saturating (F&T). Then the
+   brightening from soft to loud and the colour law, with the steepening's share re-sized for
+   the smoother source.
+3. **The swept flow** (Boutin's 180 of 400 cm^3/s at B-flat 2): a separate swinging coordinate
+   ahead of the opening, not the opening mode's own motion.
+4. **The player re-sized for the new lip**: the start (pitch at 20 ms), the overshoot, the
+   tongue's gap and the noise.
+5. **Still open from round 8**, on v27:
+   - odd/even 5.37 / 4.26;
+   - the low fundamentals (the new lip moves them 3 dB at B-flat 2);
+   - the build 1.77 / 2.62;
+   - the coherence 2.64 / 1.84;
+   - F2 ff's accent, C4's start and the flutter.
+
+### 9.5 The clips
+
+`tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r9 trombone:v36 trombone:v27 --r9` makes
+four folders. `modelo.wav` is the **rejected candidate v36** and `modelo-anterior.wav` the
+current v27:
+
+- 70 F4 pp (odd/even and colour won);
+- 71 B-flat 2 mf (Boutin's note);
+- 72 C4 mf (darker);
+- 73 G3 ff (the irregular loud lip, the reason it is not adopted).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -790,6 +949,10 @@ python -I tb_probe7.py axis trombone-v22 0,30,45                  # the bell's g
 python -I tb_probe7.py cells trombone-v22 trombone-v27           # per cell: build, centroid, odd/even
 python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7
 python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 trombone:v27 --r8   # round 8: a rejected candidate against v27
+python -I tb_probe9.py lip v27 46:0.58,65:0.58 contact=5 zeta=1.0 zeta_exp=1.5 aim=19   # round 9: the lip against Boutin et al.
+python -I tb_probe9.py robust v32 41mf,46mf,50pp,55ff,58mf,60mf,65pp,70mf          # does each cell speak through the player
+python -I tb_probe9.py law v34 46,65                                                # level against mouth pressure (F&T)
+python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r9 trombone:v36 trombone:v27 --r9
 ```
 
 | file | what |
@@ -799,6 +962,8 @@ python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 
 | `tb_clips.py` | the clip folders 30-34 (round 5) and 45-50 (`--r6`) for the page (real, new, previous, -23 LUFS, a Spanish note) |
 | `tb_probe6.py` | round 6's probes: `attack`, `flow`, `coh` |
 | `lip_trombone.py` (round 6) | `press_follow` / `press_lag`, `tongue_gap`, `contact`, `area_q`, `inward_mid`, `flutter_on`, versions v16-v23 |
+| `lip_trombone.py` (round 9) | `contact` with `lip_aim` / `LIP_TRIES_WIDE`, `zeta_exp`, `ft_ref`, `ceil` / `ceil_abs`, the swept flow recorded (`u_sw`), versions v32-v36 |
+| `tb_probe9.py` | round 9's probes: `lip` (Boutin et al.'s readings), `robust`, `law` |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
 | `tb_probe7.py` | round 7's probes: `colour`, `axis`, `cells` |
