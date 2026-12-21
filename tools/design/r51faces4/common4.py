@@ -19,6 +19,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "r51faces"))   # svgkit (read-only import)
 sys.path.insert(1, str(HERE.parent / "r51faces2"))  # measure2, common2's sheet painters (read-only)
+sys.path.insert(2, str(HERE))  # the unit modules (python -I drops the script's folder)
 
 from PIL import Image  # noqa: E402
 

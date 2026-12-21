@@ -1,6 +1,10 @@
 """Writes the generated half of docs/round51/faces4.md — the per-unit tables (fault, A, B, why,
 passes, what is left) from each unit's module — between the markers in that file.
 """
+import pathlib as _p
+import sys as _s
+_s.path.insert(0, str(_p.Path(__file__).resolve().parent))  # python -I drops the script's folder
+
 import importlib
 
 from common4 import ROOT, UNITS

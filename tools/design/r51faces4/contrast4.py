@@ -2,6 +2,10 @@
 text at 4.5:1 and non-text at 3:1 (WCAG 2.1 1.4.3 / 1.4.11); «decor» pairs listed, not gated.
 Writes docs/round51/faces4/contrast.md.
 """
+import pathlib as _p
+import sys as _s
+_s.path.insert(0, str(_p.Path(__file__).resolve().parent))  # python -I drops the script's folder
+
 import importlib
 
 from common4 import OUT, UNITS

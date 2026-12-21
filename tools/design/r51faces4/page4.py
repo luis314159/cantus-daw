@@ -4,6 +4,10 @@ docs/round51/faces3/preguntas.html — per unit today, the recommended direction
 the recommendation, radios A / B / A con cambios / otra, a note box, and a button that copies
 every answer as text. Pictures by relative path.
 """
+import pathlib as _p
+import sys as _s
+_s.path.insert(0, str(_p.Path(__file__).resolve().parent))  # python -I drops the script's folder
+
 import html
 import importlib
 import shutil
