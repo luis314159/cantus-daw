@@ -22,7 +22,7 @@ import random
 
 from common6 import frame, standard_sheets, data_open, data_close, tw
 import common6 as _c6
-from svgkit import COND, MONO, SANS, mix, arc, ang, pt, well  # noqa: F401
+from svgkit import COND, MONO, SANS, mix, arc, ang, pt, well, contrast  # noqa: F401
 
 UNIT = "aequalis"
 NAME_ES = "Aequalis (ecualizador)"
@@ -459,10 +459,11 @@ def handles(s, sel=SEL, more=SEL_MORE):
 
 def axis(s, sel=SEL):
     """The frequency row under the glass, each band's triangle in its colour."""
-    for f, lab in ((50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"), (5000, "5k"),
-                   (10000, "10k")):
+    for f, lab in AXIS_LABELS:
         s.text(fx(f), GY1 + 19, lab, 11.5, LABEL, MONO, 500, "middle")
     for k, b in enumerate(BANDS):
+        if k == sel:
+            continue
         x = fx(b["f"])
         s.poly([(x - 5, GY1 + 3), (x + 5, GY1 + 3), (x, GY1 + 10)], fill=BAND_COL[k], closed=True)
 
@@ -520,13 +521,46 @@ OUT_X0, OUT_X1 = 18, 170
 STRIP_X0, STRIP_X1 = 178, GX1
 
 
+AXIS_LABELS = ((50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"), (5000, "5k"),
+               (10000, "10k"))
+EAR_W, EAR_TOP = 30, 466       # the tab: 30 px wide, rising from the strip to just under the axis words
+
+
 def strip_outline(s, x0, y0, x1, y1, tab_x, col):
-    d = (f"M{x0 + 6},{y0} L{tab_x - 14},{y0} L{tab_x - 6},{y0 - 6} L{tab_x + 6},{y0 - 6} L{tab_x + 14},{y0} "
+    """The strip, its top edge rising into the tab at the band's x."""
+    e0, e1 = tab_x - EAR_W / 2, tab_x + EAR_W / 2
+    d = (f"M{x0 + 6},{y0} L{e0 - 4},{y0} Q{e0},{y0} {e0},{y0 - 4} L{e0},{EAR_TOP + 4} Q{e0},{EAR_TOP} {e0 + 4},{EAR_TOP} "
+         f"L{e1 - 4},{EAR_TOP} Q{e1},{EAR_TOP} {e1},{EAR_TOP + 4} L{e1},{y0 - 4} Q{e1},{y0} {e1 + 4},{y0} "
          f"L{x1 - 6},{y0} Q{x1},{y0} {x1},{y0 + 6} L{x1},{y1 - 6} Q{x1},{y1} {x1 - 6},{y1} L{x0 + 6},{y1} "
          f"Q{x0},{y1} {x0},{y1 - 6} L{x0},{y0 + 6} Q{x0},{y0} {x0 + 6},{y0} Z")
     s.path(d, fill="#000", op=SHADE, extra=' transform="translate(0,1.5)"')
     s.path(d, fill=s.lin([(0, PLATE_HI), (1, PLATE)]), stroke=EDGE, sw=1)
-    s.line(tab_x - 6, y0 - 5.2, tab_x + 6, y0 - 5.2, col, 2.4)
+
+
+def band_tab(s, tx, tab_x, n, col, y0):
+    """The link from the band's dot to its editor, unmistakable: the axis marker enlarged in the
+    band's colour, a solid line down (broken round any axis word in its way) and the tab — an
+    ear of the strip in the band's colour with the band's number on it."""
+    s.poly([(tx - 7, GY1 + 2), (tx + 7, GY1 + 2), (tx, GY1 + 11)], fill=col, closed=True)
+    # the line: from the marker to the ear's top, gapped where an axis word stands
+    y_a, y_b = GY1 + 11, EAR_TOP
+    gaps = []
+    for f, lab in AXIS_LABELS:
+        lx, w = fx(f), tw(lab, 11.5, MONO, 500)
+        for x_line in (tx, tab_x):
+            if lx - w / 2 - 3 < x_line < lx + w / 2 + 3:
+                gaps.append((GY1 + 8, GY1 + 22))
+    if abs(tab_x - tx) < 0.5:
+        if gaps:
+            s.line(tx, y_a, tx, GY1 + 8, col, 2)
+            s.line(tx, GY1 + 22, tx, y_b, col, 2)
+        else:
+            s.line(tx, y_a, tx, y_b, col, 2)
+    else:  # a band under ~80 Hz: the tab stops at the strip's start, the leader slants to it
+        s.line(tx, y_a, tab_x, y_b, col, 2)
+    s.rect(tab_x - EAR_W / 2 + 3, EAR_TOP + 3, EAR_W - 6, y0 + 8 - EAR_TOP - 3, 4, fill=col)
+    ink = "#101418" if contrast("#101418", col) >= contrast("#ffffff", col) else "#ffffff"
+    s.text(tab_x, EAR_TOP + 13, str(n), 12, ink, SANS, 600, "middle")
 
 
 def history(s, x, y, w, h):
@@ -556,9 +590,9 @@ def band_strip(s, sel=SEL, es=False):
     x0, x1 = STRIP_X0, STRIP_X1
     y0, y1 = DECK_Y, DECK_B
     tx = fx(b["f"])
-    tab_x = min(max(tx, x0 + 20), x1 - 20)
+    tab_x = min(max(tx, x0 + EAR_W / 2 + 4), x1 - EAR_W / 2 - 4)
     strip_outline(s, x0, y0, x1, y1, tab_x, col)
-    s.line(tx, GY1 + 12, tx, y0 - 7, col, 1.2, op=0.85, dash="2 3")
+    band_tab(s, tx, tab_x, b["n"], col, y0)
     # head: power, name, •••; the shape menu with ‹ ›; placement; three switches
     hw = 278
     power(s, x0 + 12, y0 + 18, True, col)
@@ -704,6 +738,10 @@ def pairs():
         ("pill on, accent", ACC, KEY, "ui"), ("tab line", BAND_COL[4], PLATE, "ui"),
         ("now in band colour", NOW, PLATE, "text"),
         ("legend chip word", KEY_ON_INK, KEY_ON, "text"),
+        ("tab's number on the band's colour",
+         "#101418" if contrast("#101418", BAND_COL[4]) >= contrast("#ffffff", BAND_COL[4]) else "#ffffff",
+         BAND_COL[4], "text"),
+        ("tab and line on the plate", BAND_COL[4], PLATE, "ui"), ("tab line on the case", BAND_COL[4], CASE, "ui"),
     ]
     for k, c in enumerate(BAND_COL):
         out.append((f"band {k + 1} curve on glass", c, GLASS, "ui"))
@@ -822,4 +860,33 @@ PASSES = [
                 "card lamp sets the same fx.eq.dyn); the dBFS scale in its own gutter",
                 "for code: the tab follows the selected band as it is dragged; under ~80 Hz it stops at the strip's "
                 "start and the leader slants; Night's bloom with the kit's glow rings"]),
+    dict(n=5, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) — row 4's 10 withdrawn: the tab linking the strip to its "
+                  "band was only a small triangle and a short dashed stub under the axis; the strip showed no tab, so "
+                  "nothing said at a glance that the editor belonged to band 5 at 6.2 kHz — the whole point of A, "
+                  "Pro-Q's speed"],
+         still=["make the link unmistakable: a tab in the band's colour at its x, meeting the axis marker, its "
+                "number on it; legible in the three themes; never over the axis words"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The strip's top edge rises into a tab at the band's x — an ear 30 px wide up to just under the "
+                  "axis words (y 466, their baseline 465) — filled in the band's colour with its number (ink chosen "
+                  "by contrast: dark on Slate's and Night's red, white on Paper's); the band's axis marker enlarged "
+                  "in its colour and joined to the tab by a solid 2-px line, broken round any axis word it would "
+                  "cross (checked on a band at exactly 1 kHz: the line stops above «1k» and resumes under it)",
+                  "The ear ends 8 px into the strip, clear of the row under it (the dynamics' ‹ Above threshold › "
+                  "5 px below); new contrast pairs: the number on the band's colour, the tab and line on the plate "
+                  "and on the case — all pass in Slate, Paper and Night",
+                  "Measured (measure2) in the three themes and viewed in full at 100 % and the tab at 2×"],
+         still=["the four handle numbers count as «over data» in measure2: each sits on its own grip, which hides "
+                "the curve under it (today's too) — the grips are the curves' handles, earned",
+                "at the extremes: the tab stands under its band from about 61 Hz to 20 kHz (band 1 at 70 Hz included); "
+                "a band under ~61 Hz sees its tab stop at the strip's start (x 197) and the line slant from its "
+                "marker to it; a band above 20 kHz cannot be (the axis ends there)",
+                "on purpose, differing from today: the floating «Band 5 Bell · Dynamic 6.2 kHz…» readout is gone (the "
+                "strip under the dot says the same); the mini display's «Threshold −34.0 dB» word is gone (the knob "
+                "beside it says it); Pre/Post/Key are the legend (In/Out/Key) in the glass's empty corner; the phase "
+                "modes in the locale's short forms; Piano by the axis; Output at the deck's left; one Dynamic switch "
+                "(today's card lamp sets the same fx.eq.dyn); the dBFS scale in its own gutter",
+                "for code: the tab follows the selected band while it is dragged; Night's bloom with the kit's glow "
+                "rings"]),
 ]
