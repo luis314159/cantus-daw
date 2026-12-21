@@ -12,6 +12,7 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v49 trombone:v27 --r11
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v51 trombone:v27 --r11b
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r16 trombone:v62 trombone:v27 --r16
+    python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r18 trombone:v70 trombone:v27 --r18
 """
 import json
 import sys
@@ -176,6 +177,26 @@ CLIPS_R16 = [    # round 16: v62, the player fitted note by note on TinySOL: `--
 ]
 
 
+CLIPS_R18 = [    # round 18: v70, the open lips made steady, against v27: `--r18`
+    ("70-trombon-Fa4-mf", 65, "mf",
+     "Ojo: «v70 (ronda 18)» es el trombón NUEVO: gana al oficial (v27) en TinySOL y en Iowa con las dos "
+     "medidas y sin fallos del oyente automático, así que pasa a oficial salvo que el oído diga otra cosa. "
+     "Fa4 medio: los labios ya no se cierran medio ciclo, y el sonido pierde el carácter «cuadrado» de "
+     "armónicos impares (impares contra pares -4,5 dB; Iowa -4,4, TinySOL -9,0; v27 +3,7). Algo más "
+     "brillante (910 Hz; Iowa 825, TinySOL 686)."),
+    ("71-trombon-Do4-ff", 60, "ff",
+     "Do4 fuerte: el brillo del fuerte ajustado sobre TinySOL corregido por la sala (1017 Hz; TinySOL 902, "
+     "Iowa 1346) y los pares ya a la par de los impares (-1,2 dB; las tomas -0,4 y +0,4; v27 +3,9)."),
+    ("72-trombon-Re3-pp", 50, "pp",
+     "Re3 suave: el soplo se mueve ahora también deprisa (por encima de 3 Hz), como el de las tomas: el "
+     "nivel tiembla 0,31 dB a 3-8 Hz (TinySOL 0,40, Iowa 0,15; v27 0,12). ¿Suena vivo o inestable?"),
+    ("73-trombon-Sib4-pp", 70, "pp",
+     "Si♭4 suave: pares e impares como las tomas (-12,2 dB; Iowa -12,1, TinySOL -12,4; v27 +3,4), pero "
+     "más brillante que ellas (814 Hz; Iowa 524, TinySOL 538) y con la afinación de los armónicos menos "
+     "unida (coherencia 0,48; tomas 0,82-0,84). La nota más débil del candidato."),
+]
+
+
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -225,5 +246,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R16 if "--r16" in sys.argv else CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          CLIPS_R18 if "--r18" in sys.argv else CLIPS_R16 if "--r16" in sys.argv else CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
           else CLIPS_R6 if "--r6" in sys.argv else None)

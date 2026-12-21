@@ -1252,6 +1252,21 @@ _t68["fluct_gamma"] = {"pp": dict(zip(_MID7, (0.025, 0.015, 0.02, 0.015, 0.02, 0
                        "mf": dict(zip(_MID7, (0.025, 0.025, 0.025, 0.025, 0.02, 0.02, 0.015))),
                        "ff": dict(zip(_MID7, (0.025, 0.01, 0.012, 0.012, 0.012, 0.025, 0.025)))}
 TB_VERSIONS["v68"] = dict(_base="v55", slide_guard=150.0, note_table=_t68)
+# v68 at mf/ff opened cells it had not been tried on: F2 mf/ff and B-flat 2 mf fire GRAIN (0.41-
+# 0.46 dB, takes 0.21), B-flat 2 and F4 mf AIR. v69: the open wander at pp only, mf and ff as v67
+_t69 = dict(_t67)
+_t69["fluct_lp"] = {"pp": _t68["fluct_lp"]["pp"]}
+_t69["fluct_gamma"] = dict(_t67["fluct_gamma"], pp=_t68["fluct_gamma"]["pp"])
+TB_VERSIONS["v69"] = dict(_base="v55", slide_guard=150.0, note_table=_t69)
+# v70: v69 with v68's mf/ff wander kept where it fired no gate (C4 and B-flat 4 mf, B-flat 2-B-flat 4
+# ff); F2 mf/ff, B-flat 2 mf and F4 mf as v67
+_t70 = dict(_t69)
+_t70["fluct_lp"] = dict(_t69["fluct_lp"], mf=dict(zip(_MID7, (3.0, 3.0, 3.0, 3.0, 8.0, 3.0, 30.0))),
+                        ff=dict(zip(_MID7, (3.0, 30.0, 3.0, 3.0, 3.0, 8.0, 30.0))))
+_t70["fluct_gamma"] = dict(_t69["fluct_gamma"],
+                           mf=dict(zip(_MID7, (0.025, 0.025, 0.025, 0.025, 0.02, 0.025, 0.015))),
+                           ff=_t68["fluct_gamma"]["ff"])
+TB_VERSIONS["v70"] = dict(_base="v55", slide_guard=150.0, note_table=_t70)
 
 
 def tb_params(version):
