@@ -431,7 +431,7 @@ LAST = {}
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
               sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None,
-              stick=False):
+              stick=False, cdamp=0.0):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -485,7 +485,8 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             drv = ks[j] * (g - pp)
             if contact and hp < 0.0:    # the lips in contact: a restoring pressure that grows
                 drv += ka[j] * contact * h_s * (-hp / h_s) ** contact_exp   # with the overlap
-            x = (drv - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - c2[j])) / (c1[j] + c2[j])
+            cj = c2[j] * (1.0 + cdamp) if (cdamp and hp < 0.0) else c2[j]   # round 7: the tissue's
+            x = (drv - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - cj)) / (c1[j] + cj)   # loss in contact
             if sweep and j == 0:        # the outward mode's motion into the cup displaces air
                 us = sweep * (x - xa[j]) * sr / w_note
             xb[j], xa[j] = xa[j], x
@@ -939,7 +940,7 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                          p.get("contact", 0.0), p.get("contact_exp", 1.0),
                          (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn],
                           int(p.get("gap_release", 0.0) * sr2))
-                         if p.get("tongue_gap") else None, bool(p.get("stick")))
+                         if p.get("tongue_gap") else None, bool(p.get("stick")), p.get("contact_damp", 0.0))
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
