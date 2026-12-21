@@ -50,19 +50,19 @@ THEMES = {
         DIM="#a9b2a6", PRINT="#6f7a6b", INK="#f1f5ee", WELL="#060806", WELL_EDGE="#000000", ACC="#7ddb4a",
         ACC_T="#8fe25f", STRIPE="#7ddb4a", KEY=("#30352f", "#1d201c"), KEY_INK="#d4dbd0", LAMP_OFF="#2a3127", LAMP_ON="#86e05a",
         SKIRT=("#e4e7e8", "#9aa0a4", "#5f6569"), HEAD="#151716", SCALE="#aab4a6", TRACK="#353b34", SHADE=0.5,
-        BEZEL="#0a0c0a", VENT="#050605"),
+        BEZEL="#0a0c0a", VENT="#050605", GLOW=False),
     "paper": dict(
         PANEL=("#e2e5e2", "#d3d7d3"), EAR=("#cfd3cf", "#bcc1bc"), EDGE="#868c86", LABEL="#1a1e19",
         DIM="#4b5348", PRINT="#7a8476", INK="#141812", WELL="#f9fbf8", WELL_EDGE="#8a9187", ACC="#2f6a12",
         ACC_T="#2b6110", STRIPE="#3c7f1a", KEY=("#f8faf7", "#dde1dc"), KEY_INK="#2a3027", LAMP_OFF="#c9cfc6", LAMP_ON="#2f7a10",
         SKIRT=("#f4f5f5", "#a9aeb2", "#5f6569"), HEAD="#151716", SCALE="#4b5348", TRACK="#b6bcb4", SHADE=0.18,
-        BEZEL="#2c312b", VENT="#9aa097"),
+        BEZEL="#2c312b", VENT="#9aa097", GLOW=False),
     "night": dict(
-        PANEL=("#151815", "#0e100e"), EAR=("#1c1f1c", "#121412"), EDGE="#000000", LABEL="#dfe5dc",
-        DIM="#a0a99c", PRINT="#5f6a5b", INK="#eef2eb", WELL="#040504", WELL_EDGE="#000000", ACC="#76d243",
-        ACC_T="#86da58", STRIPE="#76d243", KEY=("#262a25", "#151714"), KEY_INK="#ccd3c8", LAMP_OFF="#222820", LAMP_ON="#86e05a",
-        SKIRT=("#d6d9da", "#8f9599", "#53595d"), HEAD="#121413", SCALE="#a0aa9c", TRACK="#2c312b", SHADE=0.6,
-        BEZEL="#060706", VENT="#000000"),
+        PANEL=("#111311", "#0a0b0a"), EAR=("#161816", "#0c0d0c"), EDGE="#000000", LABEL="#dfe5dc",
+        DIM="#a0a99c", PRINT="#4c5648", INK="#eef2eb", WELL="#030403", WELL_EDGE="#000000", ACC="#76d243",
+        ACC_T="#86da58", STRIPE="#76d243", KEY=("#1f231e", "#0f110e"), KEY_INK="#ccd3c8", LAMP_OFF="#1c211a",
+        LAMP_ON="#86e05a", SKIRT=("#c9cdcf", "#868c90", "#4a5054"), HEAD="#121413", SCALE="#a0aa9c",
+        TRACK="#252a24", SHADE=0.7, BEZEL="#030403", VENT="#000000", GLOW=True),
 }
 
 
@@ -124,10 +124,11 @@ def value_well(s, cx, y, w, val, unit, h=22, size=12.5):
 
 
 def chicken(s, cx, cy, r, v, default=0.0, ticks=11, scale=None, arc_on=True):
-    """ChickenHead on a brushed skirt: a printed tick ring (numbers when given), the value arc
-    from the default, an aluminium skirt with a fine knurl, a black tapered head with a white
-    line to its tip."""
-    tr = r + 5
+    """ChickenHead (the kit's KnobShape::ChickenHead): a printed tick ring (numbers when given),
+    the value arc from the default, an aluminium washer, a black bakelite skirt and on it the
+    head — a rounded back lobe and a long pointer past the skirt's edge, a white inlay to its
+    tip."""
+    tr = r + 7
     if arc_on:
         s.path(arc(cx, cy, tr, A0, A1), stroke=TRACK, sw=2.2, extra=' stroke-linecap="round"')
         if abs(v - default) > 1e-3:
@@ -143,28 +144,35 @@ def chicken(s, cx, cy, r, v, default=0.0, ticks=11, scale=None, arc_on=True):
         for sv, txt in scale:
             lx, ly = pt(cx, cy, tr + 19, ang(sv))
             s.text(lx, ly + 3.6, txt, 10, SCALE, MONO, 400, "middle")
+    # an aluminium washer under the knob, so a black knob stands off any plate
     hi, mid, lo = SKIRT
+    s.circle(cx, cy, r + 2.6, fill=s.lin([(0, hi), (1, lo)]))
     s.circle(cx, cy, r, fill="#000", op=0.6, filt=s.shadow(2.5, 2.5, 0.6))
-    s.circle(cx, cy, r, fill=s.rad([(0, hi), (0.6, mid), (1, lo)], cx=0.4, cy=0.28, r=0.9))
-    n = int(r * 2.2)
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        x0, y0 = pt(cx, cy, r * 0.86, a)
-        x1, y1 = pt(cx, cy, r - 0.6, a)
-        s.line(x0, y0, x1, y1, "#000000", 0.6, op=0.18)
-    s.circle(cx, cy, r * 0.84, stroke="#ffffff", sw=0.6, op=0.35)
+    # the black bakelite skirt, lit from the top left, a fine rim
+    s.circle(cx, cy, r, fill=s.rad([(0, "#3b3e40"), (0.55, "#1a1c1d"), (1, "#0b0c0c")], cx=0.38, cy=0.3, r=0.85))
+    s.circle(cx, cy, r - 0.7, stroke="#ffffff", sw=0.7, op=0.16)
+    # the head: a rounded back lobe tapering to a long pointer that reaches past the skirt
     a = ang(v)
-    tip = pt(cx, cy, r * 0.93, a)
-    l1 = pt(cx, cy, r * 0.36, a + math.pi / 2)
-    l2 = pt(cx, cy, r * 0.36, a - math.pi / 2)
-    t1 = pt(cx, cy, r * 0.30, a + math.pi * 0.78)
-    t2 = pt(cx, cy, r * 0.30, a - math.pi * 0.78)
-    tail = pt(cx, cy, r * 0.42, a + math.pi)
-    s.poly([tip, l1, t1, tail, t2, l2], fill="#000", op=0.45, closed=True, join="round")
-    s.poly([tip, l1, t1, tail, t2, l2], fill=s.lin([(0, mix(HEAD, "#ffffff", 0.22)), (1, HEAD)]), closed=True)
-    x0, y0 = pt(cx, cy, r * 0.05, a)
-    x1, y1 = pt(cx, cy, r * 0.84, a)
-    s.line(x0, y0, x1, y1, "#f4f6f2", max(1.6, r * 0.06))
+    cb = pt(cx, cy, -0.10 * r, a)
+    rb = 0.50 * r
+    tip = pt(cx, cy, 1.04 * r, a)
+    d = math.hypot(tip[0] - cb[0], tip[1] - cb[1])
+    th = math.acos(rb / d)
+    p1 = (cb[0] + rb * math.cos(a + th), cb[1] + rb * math.sin(a + th))
+    p2 = (cb[0] + rb * math.cos(a - th), cb[1] + rb * math.sin(a - th))
+    head = (f"M{tip[0]:.2f},{tip[1]:.2f} L{p1[0]:.2f},{p1[1]:.2f} "
+            f"A{rb:.2f},{rb:.2f} 0 1 1 {p2[0]:.2f},{p2[1]:.2f} Z")
+    s.path(head, fill="#000", op=0.55, extra=f' transform="translate(1.2,2.2)"')
+    s.path(head, fill=s.lin([(0, "#45484a"), (0.5, HEAD), (1, "#060707")]), stroke="#000000", sw=0.8,
+           extra=' stroke-linejoin="round"')
+    # the ridge's light, then the white inlay to the tip
+    r0 = pt(cx, cy, 0.05 * r, a)
+    r1 = pt(cx, cy, 0.86 * r, a)
+    off = (math.cos(a - math.pi / 2) * r * 0.12, math.sin(a - math.pi / 2) * r * 0.12)
+    s.line(r0[0] + off[0], r0[1] + off[1], r1[0] + off[0] * 0.3, r1[1] + off[1] * 0.3, "#ffffff", 0.9, op=0.22)
+    i0 = pt(cx, cy, 0.12 * r, a)
+    i1 = pt(cx, cy, 0.90 * r, a)
+    s.line(i0[0], i0[1], i1[0], i1[1], "#f4f2ea", max(1.6, r * 0.065))
 
 
 def knob_cell(s, cx, top, name, val, unit, r, v, default=0.0, well_w=72):
@@ -208,7 +216,7 @@ def glyph_key(s, x, y, w, h, kind, on):
 
 # ------------------------------------------------------------------ what the unit does
 ROOT_F = 220.0
-AMPS = [1.0, 0.7, 0.52, 0.4, 0.3]
+AMPS = [1.0, 0.7, 0.52, 0.4, 0.3, 0.24, 0.19]
 PARTIALS = [ROOT_F * (k + 1) for k in range(len(AMPS))]
 SHIFT = 173.0
 FB = 0.40
@@ -216,7 +224,7 @@ SWING = 40.0
 SHAPES = ["sine", "tri", "square", "up", "down", "random"]
 
 
-def spectrum(s, x, y, w, h, fmax=1500.0, arrows=True, caption=True):
+def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True):
     """The shifted spectrum on a linear Hz axis: the input a ghost ruler, each partial moved
     by the same SHIFT — up (left, green), down (right, coral) — and the feedback's next turn
     fainter; arrows from where each partial was. Returns X()."""
@@ -237,7 +245,25 @@ def spectrum(s, x, y, w, h, fmax=1500.0, arrows=True, caption=True):
         for g, col in ((f + 2 * SHIFT, GREEN), (f - 2 * SHIFT, CORAL)):
             if 0 < g < fmax:
                 s.line(X(g), yb, X(g), yb - hm * a * FB, col, 1.6, op=0.55, cap="butt")
-    # the shifted partials
+    # where a harmonic series on the new fundamental would put them: hollow marks under the
+    # base line — only the first partial lands on one
+    f0 = PARTIALS[0] + SHIFT
+    k = 1
+    while f0 * k < fmax:
+        xx = X(f0 * k)
+        s.poly([(xx, yb + 3), (xx - 4, yb + 11), (xx + 4, yb + 11)], stroke=GREEN, sw=1.1, closed=True)
+        k += 1
+    # the shifted partials (Night: the phosphor's bloom under them)
+    if GLOW:
+        gid = s.uid("gl")
+        s.defs.append(f'<filter id="{gid}" x="-50%" y="-20%" width="200%" height="140%">'
+                      f'<feGaussianBlur stdDeviation="3.5"/></filter>')
+        s.body.append(f'<g filter="url(#{gid})" opacity="0.6">')
+        for f, a in zip(PARTIALS, AMPS):
+            s.line(X(f + SHIFT), yb, X(f + SHIFT), yb - hm * a, GREEN, 5, cap="butt")
+            if f - SHIFT > 0:
+                s.line(X(f - SHIFT), yb, X(f - SHIFT), yb - hm * a * 0.94, CORAL, 5, cap="butt")
+        s.body.append("</g>")
     for f, a in zip(PARTIALS, AMPS):
         s.line(X(f + SHIFT), yb, X(f + SHIFT), yb - hm * a, GREEN, 2.2, cap="butt")
         s.circle(X(f + SHIFT), yb - hm * a, 3, fill=GREEN)
@@ -264,7 +290,9 @@ def spectrum(s, x, y, w, h, fmax=1500.0, arrows=True, caption=True):
 
 def p_legend(s, x, y, items):
     for kind, col, txt in items:
-        if kind == "dash":
+        if kind == "tri":
+            s.poly([(x + 7, y - 9), (x + 3, y - 1), (x + 11, y - 1)], stroke=col, sw=1.1, closed=True)
+        elif kind == "dash":
             s.line(x, y - 4, x + 14, y - 4, col, 1.4, dash="3 2")
         else:
             s.line(x, y - 4, x + 14, y - 4, col, 2.4, op=0.55 if kind == "faint" else None)
@@ -296,6 +324,12 @@ def tuning_dial(s, x, y, w, h, value, swing):
     s.text(X(2000), y + 15, "UP →", 9.5, GREEN, SANS, 600, "end", track=0.12)
     s.rect(X(value - swing), y + 4, X(value + swing) - X(value - swing), h - 8, 2, fill=GREEN, op=0.16)
     nx = X(value)
+    if GLOW:
+        gid = s.uid("gl")
+        s.defs.append(f'<filter id="{gid}" x="-300%" y="-20%" width="700%" height="140%">'
+                      f'<feGaussianBlur stdDeviation="4"/></filter>')
+        s.line(nx, y + 4, nx, y + h - 4, NEEDLE, 6, op=0.7, cap="butt")
+        s.body[-1] = s.body[-1].replace("<line ", f'<line filter="url(#{gid})" ')
     s.rect(nx - 6, y, 12, h, 0, fill=NEEDLE, op=0.10)
     s.line(nx, y + 2, nx, y + h - 2, NEEDLE, 2.2, cap="butt")
     return X
@@ -311,15 +345,16 @@ def option_a(theme="slate"):
     # the screen
     s.rect(46, 48, 1008, 248, 6, fill=BEZEL)
     s.rect(51, 53, 998, 238, 3, fill=PHOS_BG)
+    if GLOW:
+        s.rect(51, 53, 998, 238, 3, fill=s.rad([(0, GREEN, 0.07), (1, GREEN, 0)], cx=0.45, cy=0.7, r=0.7))
     s.line(54, 54, 1046, 54, "#ffffff", 0.8, op=0.06)
     p_legend(s, 66, 75, [("dash", GHOST, "In"), ("line", GREEN, "Left · up"), ("line", CORAL, "Right · down"),
-                         ("faint", GREEN, "Feedback, next turn")])
+                         ("faint", GREEN, "Feedback, next turn"), ("tri", GREEN, "Where 393 Hz's harmonics would be")])
     s.text(986, 75, "SIDEBAND REJECTION", 9.5, AXIS, SANS, 600, "end", track=0.1)
     s.text(1034, 75, "69 dB", 10.5, P_INK, MONO, 500, "end")
     X = spectrum(s, 96, 96, 920, 160)
-    s.rect(774, 88, 262, 34, 2, fill=PHOS_BG)
-    s.text(1034, 100, "Every partial moves by the same 173 Hz:", 10.5, P_INK, SANS, 400, "end")
-    s.text(1034, 116, "220 → 393, 440 → 613 — no longer harmonic", 10.5, P_INK, SANS, 400, "end")
+    s.rect(726, 90, 310, 18, 2, fill=PHOS_BG)
+    s.text(1034, 103, "Each partial moves the same 173 Hz: no longer harmonic", 10.5, P_INK, SANS, 400, "end")
     # the tuning strip
     tuning_dial(s, 52, 318, 736, 74, SHIFT, SWING)
     label(s, 866, 331, "Shift")
@@ -380,10 +415,10 @@ def option_b():
         s.line(x, yb, x + w, yb, GRAT_HI, 1.2)
         s.text(62, y0 + 12, title, 10.5, P_INK, SANS, 600, track=0.14)
     hm = 170 * 0.8
-    for f, a in zip(PARTIALS, AMPS):  # in
+    for f, a in zip(PARTIALS[:5], AMPS[:5]):  # in
         s.line(X(f), 260, X(f), 260 - hm * a, GREEN if False else "#b8c9b0", 2.2, cap="butt")
         s.circle(X(f), 260 - hm * a, 3, fill="#b8c9b0")
-    for f, a in zip(PARTIALS, AMPS):  # where each went: joined across the gap
+    for f, a in zip(PARTIALS[:5], AMPS[:5]):  # where each went: joined across the gap
         s.line(X(f), 266, X(f + SHIFT), 360, GREEN, 1, op=0.7)
         if f - SHIFT > 0:
             s.line(X(f), 266, X(f - SHIFT), 360, CORAL, 1, op=0.7)
@@ -436,14 +471,48 @@ def pairs():
         ("glyph on key", KEY_INK, KEY[0], "ui"), ("lit lamp on key", LAMP_ON, KEY[0], "ui"),
         ("stripe on panel", STRIPE, PANEL[0], "ui"), ("value arc on panel", ACC, PANEL[1], "ui"),
         ("arc against its track", ACC, TRACK, "ui"), ("tick ring on panel", SCALE, PANEL[1], "ui"),
-        ("printed rule", PRINT, PANEL[1], "decor"), ("skirt rim on panel", SKIRT[2], PANEL[0], "decor"),
-        ("pointer line on head", "#f4f6f2", HEAD, "ui"), ("head on skirt", HEAD, SKIRT[1], "ui"),
+        ("printed rule", PRINT, PANEL[1], "decor"),
+        ("knob against the plate", "#1a1c1d" if THEME == "paper" else SKIRT[1], PANEL[0], "ui"),
+        ("white inlay on the head", "#f4f2ea", HEAD, "ui"), ("head on skirt", HEAD, "#1a1c1d", "decor"),
+        ("harmonic marks (hollow)", GREEN, PHOS_BG, "ui"),
         ("screen text", P_INK, PHOS_BG, "text"), ("screen axis", AXIS, PHOS_BG, "text"),
         ("dial print", DIAL_INK, DIAL_BG, "text"), ("dial ← down (coral)", CORAL, DIAL_BG, "text"),
         ("dial up → (green)", GREEN, DIAL_BG, "text"), ("needle on dial", NEEDLE, DIAL_BG, "ui"),
         ("up partial (green)", GREEN, PHOS_BG, "ui"), ("down partial (coral)", CORAL, PHOS_BG, "ui"),
         ("input ghost", GHOST, PHOS_BG, "ui"), ("feedback turn", mix(PHOS_BG, GREEN, 0.55), PHOS_BG, "ui"),
     ]
+
+
+# The passes towards 10 (the owner, 20/12: «buscamos un 10»). Lenses 1–5: C composition,
+# P personality, K controls, D display, L legibility and space; score = sum / 2.5.
+PASSES = [
+    dict(n=1, lenses=(4, 4, 3, 4, 4), score=7.6, changed=["the approved A as first drawn"],
+         still=["pointer heads are kites, not chicken heads",
+                "Night is Slate a step darker, nothing of its own",
+                "only a caption says the series stops being harmonic",
+                "the screen's right third is sparse"]),
+    dict(n=2, lenses=(4, 5, 5, 5, 4), score=9.2,
+         changed=["real chicken heads: rounded back lobe, long pointer past a black bakelite skirt, white "
+                  "inlay, on an aluminium washer (reads on Paper too)",
+                  "hollow marks where the new fundamental's harmonics would fall: only the first partial "
+                  "lands on one",
+                  "Night of its own: a darker plate and ears, the phosphor's bloom under the partials, a "
+                  "faint glow on the glass, the needle glowing"],
+         still=["the screen's right third still sparse (axis stopped at 1.5 kHz)",
+                "a two-line caption sits on the plot"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["seven partials on a 0–2 kHz axis: the screen is full, the misfit visible on five marks",
+                  "the caption is one line"],
+         still=["the marks' legend («Harmonics of 393 Hz») does not say they are where they would be",
+                "200 % crops cut the legend at their edges"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["legend: «Where 393 Hz's harmonics would be»", "200 % crops reframed on clear edges"],
+         still=["L: the swing note under the readout and the screen's axis are 10 px (the house minimum) — "
+                "fine at 200 %, small at 100 %",
+                "seven arrows repeat one idea; three would say it, but fewer weakens the «every partial» point "
+                "(I cannot pick one as better)",
+                "Night's bloom is an SVG blur here; the kit must draw it with its glow rings and be diffed"]),
+]
 
 
 SPANISH = [  # (the board's word, its Spanish string, px size, tracking, slot width) — Plex Sans Regular
@@ -498,16 +567,17 @@ TEXT = dict(
 
 def main():
     save(option_a("slate"), UNIT, "A")
-    save(option_b(), UNIT, "B")
+    if not (common2.OUT / f"{UNIT}-B.png").exists():
+        save(option_b(), UNIT, "B")
     save(option_a("paper"), UNIT, "A-paper")
     save(option_a("night"), UNIT, "A-night")
     use("slate")
     common2.standard_sheets(
         UNIT, NAME_ES, PICK, None, DIRS,
-        details=[("slate", (46, 48, 560, 300), "Slate: la regla movida"),
+        details=[("slate", (46, 48, 700, 300), "Slate: la regla movida y las marcas armónicas"),
                  ("slate", (46, 300, 560, 610), "Slate: el dial y la fila"),
                  ("paper", (560, 300, 1070, 610), "Paper: el dial y las perillas"),
-                 ("night", (560, 48, 1054, 300), "Night: la pantalla")],
+                 ("night", (700, 48, 1054, 300), "Night: la pantalla con su brillo")],
         note="Misma ventana (1100 × 640) y mismo marco real (cabecera y pie); solo se redibuja el cuerpo. "
              "A en Paper y Night: las pantallas siguen oscuras.")
     for th in common2.THEMES:

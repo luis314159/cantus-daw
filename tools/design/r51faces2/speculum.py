@@ -52,15 +52,15 @@ THEMES = {
     "slate": dict(DECK="#1e221b", ENAMEL=("#30362b", "#2b3027"), EDGE="#0b0d09", ACC="#abd449", ACC2="#ec5b51",
                   INK="#eef3e6", LABEL="#d6dfca", DIM="#a8b49a", WELL="#0b0e09", WELL_EDGE="#000000",
                   TRACK="#465040", BODY="#262b22", ON_INK="#141a0c", SEG_GROUND="#262b22", SEP="#ffffff",
-                  SEG_MIX=("#000000", 0.35), SHADE=0.45, SPECK=0.05, RULE="#7d8a6e", SCREW="#8e978a"),
+                  SEG_MIX=("#000000", 0.35), SHADE=0.45, SPECK=0.05, RULE="#7d8a6e", SCREW="#8e978a", GLOW=False),
     "paper": dict(DECK="#c4cabb", ENAMEL=("#dde2d5", "#d4d9cc"), EDGE="#8b9381", ACC="#507c0e", ACC2="#b61c16",
                   INK="#161b12", LABEL="#272e21", DIM="#4b5542", WELL="#f6f8f2", WELL_EDGE="#8b9381",
                   TRACK="#a9b29d", BODY="#2b3026", ON_INK="#ffffff", SEG_GROUND="#dde2d5", SEP="#272e21",
-                  SEG_MIX=("#000000", 0.07), SHADE=0.12, SPECK=0.10, RULE="#66705a", SCREW="#7f8875"),
-    "night": dict(DECK="#121510", ENAMEL=("#232820", "#1f231c"), EDGE="#040503", ACC="#abd449", ACC2="#ec5b51",
-                  INK="#e9efe0", LABEL="#cfd9c2", DIM="#9fab91", WELL="#070906", WELL_EDGE="#000000",
-                  TRACK="#3c4537", BODY="#1f241b", ON_INK="#141a0c", SEG_GROUND="#1d2119", SEP="#ffffff",
-                  SEG_MIX=("#000000", 0.4), SHADE=0.55, SPECK=0.04, RULE="#6e7a60", SCREW="#7c8577"),
+                  SEG_MIX=("#000000", 0.07), SHADE=0.12, SPECK=0.10, RULE="#66705a", SCREW="#7f8875", GLOW=False),
+    "night": dict(DECK="#0b0e0a", ENAMEL=("#1b2018", "#171b14"), EDGE="#000000", ACC="#b4dc52", ACC2="#ec5b51",
+                  INK="#ecf2e2", LABEL="#d0e0b2", DIM="#a3b093", WELL="#050704", WELL_EDGE="#000000",
+                  TRACK="#38412f", BODY="#1a1e16", ON_INK="#121808", SEG_GROUND="#161a13", SEP="#ffffff",
+                  SEG_MIX=("#000000", 0.4), SHADE=0.6, SPECK=0.035, RULE="#6a7a52", SCREW="#6f7868", GLOW=True),
 }
 
 
@@ -142,7 +142,7 @@ LO, HI = math.log10(20), math.log10(20000)
 
 def heat(v):
     """The spectrogram's ramp on the backlit LCD: dark olive, lime, pale lime, white."""
-    stops = [(0.0, LCD), (0.35, "#2f4a14"), (0.65, LIME), (0.88, LIME_HI), (1.0, "#ffffff")]
+    stops = [(0.0, LCD), (0.45, "#2a4212"), (0.75, LIME), (0.92, LIME_HI), (1.0, "#ffffff")]
     v = max(0.0, min(1.0, v))
     for (a, ca), (b, cb) in zip(stops, stops[1:]):
         if v <= b:
@@ -160,7 +160,7 @@ def spectrum_pane(s, x0, x1, ytop, ybot, sg_top, sg_bot, axis_y, floor=-96):
         s.line(X(f), ytop, X(f), sg_bot, LGRID_HI if f in (100, 1000, 10000) else LGRID, 1)
     for db in range(0, floor - 1, -12):
         s.line(x0, Y(db), x1, Y(db), LGRID_HI if db % 24 == 0 else LGRID, 1)
-    for db in (0, -24, -48, -72, -96):
+    for db in [d for d in (0, -24, -48, -72, -96) if d >= floor]:
         s.text(x0 - 6, Y(db) + 3.5, "0 dB" if db == 0 else f"−{-db}", 9.5, LAXIS, MONO, 400, "end")
     fs = [20 * 1000 ** (k / 260) for k in range(261)]
     avg = [(X(f), Y(spectrum_db(f))) for f in fs]
@@ -180,7 +180,7 @@ def spectrum_pane(s, x0, x1, ytop, ybot, sg_top, sg_bot, axis_y, floor=-96):
             f = 10 ** (LO + c / cols * (HI - LO))
             db = spectrum_db(f) - 10 + rnd.uniform(-5, 5)
             db += (12 * kick if f < 140 else 0) + (8 * snare if 180 < f < 6000 else 0)
-            stops.append((round(c / cols, 4), heat((db + 66) / 66)))
+            stops.append((round(c / cols, 4), heat((db + 64) / 74)))
         # one row is one rect filled with a gradient of its bins (few elements, same picture)
         s.rect(x0, sg_top + r * rh, x1 - x0, rh + 0.4, 0, fill=s.lin(stops, x2=1, y2=0))
     s.line(x0, sg_top - 0.5, x1, sg_top - 0.5, LCD_EDGE, 2)
@@ -215,6 +215,26 @@ def bar(s, x, y, w, h, frac, col, ground=None):
 
 
 # ------------------------------------------------------------------ A
+def printed(s, x, y, w, title):
+    """A printed section name on the enamel, a rule running on after it (a bench instrument's
+    silk-screen)."""
+    s.text(x, y, title, 10.5, LABEL, COND, 600, track=0.14, upper=True)
+    from PIL import ImageFont
+    from common2 import FONT
+    f = ImageFont.truetype(str(FONT / "IBMPlexSansCondensed-SemiBold.ttf"), 42)
+    tw = f.getlength(title.upper()) / 4 + 0.14 * 10.5 * len(title) + 8
+    s.line(x + tw, y - 3.5, x + w, y - 3.5, RULE, 1, op=0.7)
+
+
+def hcell(s, x, label, value, unit, v, default=0.0, ww=64, row=572, top=544):
+    """A strip cell on one row: the label over it, the ring at the left, the value well beside."""
+    s.text(x, top, label, 10, LABEL, COND, 600, track=0.08, upper=True)
+    ring(s, x + 18, row, 18, v, default)
+    well(s, x + 42, row - 10, ww, 20, 3, ground=WELL, edge=WELL_EDGE)
+    s.text(x + 42 + ww - 30, row + 4.5, value, 11.5, INK, MONO, 500, "end")
+    s.text(x + 42 + ww - 27, row + 4.5, unit, 10, DIM, COND, 500)
+
+
 def option_a(theme="slate"):
     use(theme)
     s = frame(UNIT, DECK, theme=theme)
@@ -222,26 +242,32 @@ def option_a(theme="slate"):
     segmented(s, 14, 45, 972, 26, ["Overview", "Spectrum", "Spectrogram", "Scope", "Vector", "Loudness"], 0, ACC,
               ground=SEG_GROUND, ink=LABEL, size=11, family=COND, on_ink=ON_INK, sep=SEP, well_mix=SEG_MIX,
               edge=WELL_EDGE)
-    enamel(s, 14, 78, 972, 410)
+    enamel(s, 14, 78, 972, 440)
+    for sx, sy in ((22, 86), (978, 86), (22, 510), (978, 510)):
+        screw(s, sx, sy, 3.4, SCREW)
+    printed(s, 34, 96, 662, "Spectrum over spectrogram")
+    printed(s, 720, 96, 254, "Loudness and stereo")
     # the hero: spectrum over spectrogram, one axis
-    lcd(s, 24, 88, 676, 390)
-    lab(s, 36, 106, "Spectrum", 10.5, LINK, track=0.1)
-    s.text(104, 106, "MID · FFT 8k · AVERAGE 250 ms · 4.5 dB/OCT", 10, LDIM, COND, 500, track=0.06)
-    s.rect(546, 98, 14, 9, 1.5, fill=LIME, op=0.55, stroke=LIME, sw=1)
-    lab(s, 565, 106, "Average", 10, LINK, weight=500, track=0.04)
-    s.line(626, 102, 642, 102, RED_D, 2)
-    lab(s, 647, 106, "Held", 10, LINK, weight=500, track=0.04)
-    spectrum_pane(s, 66, 690, 118, 336, 344, 448, 466)
-    s.rect(72, 349, 164, 16, 3, fill=LCD, op=0.85)
-    s.text(78, 361, "SPECTROGRAM · LAST 6 s", 9.5, LINK, COND, 600, track=0.06)
+    if GLOW:
+        for gx, gw in ((20, 684), (706, 274)):
+            s.rect(gx, 100, gw, 408, 8, fill="none", stroke=LIME, sw=6, op=0.09)
+            s.rect(gx + 2, 102, gw - 4, 404, 6, fill="none", stroke=LIME, sw=1.2, op=0.4)
+    lcd(s, 24, 104, 676, 400)
+    s.text(36, 122, "MID · FFT 8k · AVERAGE 250 ms · SLOPE 4.5 dB/OCT · FLOOR −72 dB", 10, LDIM, COND, 500, track=0.06)
+    s.rect(546, 113, 14, 9, 1.5, fill=LIME, op=0.55, stroke=LIME, sw=1)
+    lab(s, 565, 121, "Average", 10, LINK, weight=500, track=0.04)
+    s.line(626, 117, 642, 117, RED_D, 2)
+    lab(s, 647, 121, "Held", 10, LINK, weight=500, track=0.04)
+    spectrum_pane(s, 66, 690, 134, 366, 374, 476, 494, floor=-72)
+    s.rect(72, 379, 164, 16, 3, fill=LCD, op=0.85)
+    s.text(78, 391, "SPECTROGRAM · LAST 6 s", 9.5, LINK, COND, 600, track=0.06)
     # the meter bridge
-    lcd(s, 710, 88, 266, 390)
-    lab(s, 722, 106, "Loudness · integrated", 10.5, LINK, track=0.1)
-    s.text(722, 152, "−15.6", 40, LIME, MONO, 500)
-    s.text(860, 152, "LUFS", 13, LDIM, COND, 600, track=0.06)
-    s.text(722, 172, "1.6 LU under the target", 10.5, LDIM, SANS, 400)
-    # the LUFS column, −30 … −5, the target marked
-    bx, b0, b1 = 946, 100, 330
+    lcd(s, 710, 104, 266, 400)
+    lab(s, 722, 122, "Integrated", 10.5, LINK, track=0.1)
+    s.text(722, 166, "−15.6", 40, LIME, MONO, 500)
+    s.text(860, 166, "LUFS", 13, LDIM, COND, 600, track=0.06)
+    s.text(722, 186, "1.6 LU under the target", 10.5, LDIM, SANS, 400)
+    bx, b0, b1 = 946, 116, 340
     Yl = lambda l: b0 + (-5 - l) / 25 * (b1 - b0)
     s.rect(bx, b0, 16, b1 - b0, 2, fill="#1a2412")
     s.rect(bx, Yl(-15.6), 16, b1 - Yl(-15.6), 2, fill=s.lin([(0, LIME_HI), (1, "#4f7a1c")]))
@@ -255,46 +281,44 @@ def option_a(theme="slate"):
     rows = (("Momentary", "−15.0", "LUFS"), ("Short-term", "−15.6", "LUFS"), ("True peak max", "−1.7", "dBTP"),
             ("Range", "6.8", "LU"), ("Target", "−14.0", "LUFS"))
     for i, (k, v, u) in enumerate(rows):
-        yy = 200 + i * 24
+        yy = 214 + i * 24
         lab(s, 722, yy, k, 10, LDIM, weight=500, track=0.06)
         s.text(870, yy, v, 11.5, LINK if k != "Target" else RED_D, MONO, 500, "end")
         s.text(874, yy, u, 9.5, LDIM, COND, 500)
         s.line(722, yy + 8, 912, yy + 8, LGRID_HI, 1)
-    s.line(722, 332, 966, 332, LGRID_HI, 1)
-    # stereo: the vectorscope, peak and RMS, correlation
-    vectorscope(s, 790, 404, 62)
-    lab(s, 732, 352, "L", 9.5, LDIM)
-    lab(s, 842, 352, "R", 9.5, LDIM)
-    s.text(868, 352, "PEAK / RMS · dBFS", 9.5, LDIM, COND, 600, track=0.04)
+    s.line(722, 348, 966, 348, LGRID_HI, 1)
+    vectorscope(s, 790, 424, 64)
+    lab(s, 730, 370, "L", 9.5, LDIM)
+    lab(s, 844, 370, "R", 9.5, LDIM)
+    s.text(868, 370, "PEAK / RMS · dBFS", 9.5, LDIM, COND, 600, track=0.04)
     for i, (ch, pk, rms) in enumerate((("L", 0.78, 0.46), ("R", 0.76, 0.45))):
-        yy = 362 + i * 30
+        yy = 380 + i * 30
         lab(s, 868, yy + 7, ch, 9.5, LDIM)
         bar(s, 880, yy, 86, 7, rms, LIME)
         s.rect(880 + 86 * pk - 1, yy, 2, 7, 0, fill=LIME_HI)
         s.text(966, yy + 20, "−2.3 / −14.9" if i == 0 else "−2.5 / −15.2", 10, LINK, MONO, 400, "end")
-    lab(s, 868, 428, "Correlation", 9.5, LDIM, track=0.06)
-    s.rect(868, 436, 98, 7, 2, fill="#1a2412")
-    s.line(917, 434, 917, 445, LAXIS, 1)
-    s.rect(917, 436, 98 * 0.41, 7, 1, fill=LIME)
-    s.text(868, 460, "−1", 9.5, LAXIS, MONO, 400)
-    s.text(917, 460, "+0.82", 11, LIME, MONO, 500, "middle")
-    s.text(966, 460, "+1", 9.5, LAXIS, MONO, 400, "end")
-    # the settings, one calm strip
-    enamel(s, 14, 496, 972, 112)
-    s.text(28, 518, "FFT", 10, LABEL, COND, 600, track=0.08)
-    segmented(s, 28, 532, 190, 24, ["1k", "2k", "4k", "8k", "16k"], 3, ACC, ground=SEG_GROUND, ink=LABEL, size=10.5,
-              family=COND, on_ink=ON_INK, sep=SEP, well_mix=SEG_MIX, edge=WELL_EDGE)
-    kcell(s, 264, 506, "Average", "250", "ms", 0.25)
-    kcell(s, 338, 506, "Slope/oct", "4.5", "dB", 0.75)
-    s.text(384, 518, "CHANNEL", 10, LABEL, COND, 600, track=0.08)
-    segmented(s, 384, 532, 236, 24, ["Mid", "Side", "Left", "Right", "L/R"], 0, ACC, ground=SEG_GROUND, ink=LABEL,
-              size=10.5, family=COND, on_ink=ON_INK, sep=SEP, well_mix=SEG_MIX, edge=WELL_EDGE)
-    s.text(638, 518, "FLOOR", 10, LABEL, COND, 600, track=0.08)
-    segmented(s, 638, 532, 162, 24, ["−72 dB", "−96 dB", "−120 dB"], 1, ACC, ground=SEG_GROUND, ink=LABEL,
-              size=10.5, family=COND, on_ink=ON_INK, sep=SEP, well_mix=SEG_MIX, edge=WELL_EDGE)
-    s.text(818, 518, "PEAK HOLD", 10, LABEL, COND, 600, track=0.08)
-    pill(s, 818, 532, 76, 24, "On", True)
-    kcell(s, 940, 506, "Target", "−14", "LUFS", 0.64, default=0.64)
+    lab(s, 868, 448, "Correlation", 9.5, LDIM, track=0.06)
+    s.rect(868, 456, 98, 7, 2, fill="#1a2412")
+    s.line(917, 454, 917, 465, LAXIS, 1)
+    s.rect(917, 456, 98 * 0.41, 7, 1, fill=LIME)
+    s.text(868, 480, "−1", 9.5, LAXIS, MONO, 400)
+    s.text(917, 480, "+0.82", 11, LIME, MONO, 500, "middle")
+    s.text(966, 480, "+1", 9.5, LAXIS, MONO, 400, "end")
+    # the settings, one row
+    enamel(s, 14, 526, 972, 82)
+    seg = dict(ground=SEG_GROUND, ink=LABEL, size=10.5, family=COND, on_ink=ON_INK, sep=SEP, well_mix=SEG_MIX,
+               edge=WELL_EDGE)
+    s.text(28, 544, "FFT", 10, LABEL, COND, 600, track=0.08)
+    segmented(s, 28, 560, 160, 24, ["1k", "2k", "4k", "8k", "16k"], 3, ACC, **seg)
+    hcell(s, 202, "Average", "250", "ms", 0.25, ww=58)
+    hcell(s, 314, "Slope/oct", "4.5", "dB", 0.75, ww=54)
+    s.text(426, 544, "CHANNEL", 10, LABEL, COND, 600, track=0.08)
+    segmented(s, 426, 560, 200, 24, ["Mid", "Side", "Left", "Right", "L/R"], 0, ACC, **seg)
+    s.text(640, 544, "FLOOR", 10, LABEL, COND, 600, track=0.08)
+    segmented(s, 640, 560, 140, 24, ["−72 dB", "−96 dB", "−120 dB"], 0, ACC, **seg)
+    s.text(794, 544, "PEAK HOLD", 10, LABEL, COND, 600, track=0.08)
+    pill(s, 794, 560, 70, 24, "On", True)
+    hcell(s, 878, "Target", "−14", "LUFS", 0.64, default=0.64, ww=56)
     return s
 
 
@@ -421,7 +445,8 @@ TEXT = dict(
          "integrada como cifra grande (−15.6 LUFS, «1.6 LU bajo el objetivo»), una columna LUFS con el objetivo "
          "marcado, momentánea, corto plazo, pico real y rango; pico/RMS, vectorscopio y correlación. Pestañas de "
          "vista arriba y los ajustes en una sola franja al pie. El LCD pasa a retroiluminado (cristal oliva oscuro, "
-         "lecturas en lima): se acaba lo pálido.",
+         "lecturas en lima): se acaba lo pálido. Nombres serigrafiados y tornillos en el esmalte, como un "
+         "instrumento de banco; suelo a −72 dB para que el espectro llene su panel; en Night los LCD brillan.",
     B_es="Un medidor de banco en rack: un goniómetro redondo grande con la correlación como arco encima, un "
          "medidor de aguja de sonoridad con el objetivo en rojo y un espectro más pequeño; pocos controles abajo.",
     why_es="A da jerarquía de verdad (espectro y sonoridad mandan) y conserva todas las medidas a la vista; B "
@@ -430,11 +455,39 @@ TEXT = dict(
              "table of small text",
     A_en="«Meter bridge»: the spectrum is the hero (average filled, held peak red) over a spectrogram on the same "
          "axis; a right-hand bridge with integrated loudness as the big number, a LUFS column with the target, the "
-         "other readings, peak/RMS, vectorscope and correlation; a backlit dark LCD",
+         "other readings, peak/RMS, vectorscope and correlation; a backlit dark LCD, silk-screened names on the enamel, "
+         "Night's LCDs glowing",
     B_en="«Bench instrument»: a racked bench meter — a big round goniometer under a correlation arc, a needle "
          "loudness meter with the target, a smaller spectrum",
     why_en="real hierarchy with every reading kept in sight; B spends half the window on the vectorscope",
 )
+
+# The owner approved A (20/12) and asked for 10/10. Each pass judged at 100 % and 200 % in the
+# three themes beside SPAN, Insight, Pro-Q, FL's Wave Candy and the approved Tonsor/Tremor/Vibrans
+# boards; lenses C, P, K, D, L (1–5); score = sum ÷ 2.5.
+PASSES = [
+    dict(n=1, lenses=(4, 3, 4, 3, 4), score=7.2,
+         changed=["first board: spectrum hero over a spectrogram on one axis, a loudness bridge, a backlit LCD"],
+         still=["the spectrogram is brighter than the spectrum it should serve",
+                "floor at −96 dB leaves the pane's lower third empty",
+                "the bench character is gone: enamel shows only as a thin margin",
+                "the strip mixes three layouts (segments, knob over well, knob with value below)",
+                "Night only a step from Slate"]),
+    dict(n=2, lenses=(4, 4, 4, 4, 4), score=8.0,
+         changed=["silk-screened section names with rules and four screws on the enamel (a bench instrument)",
+                  "displays taller; the strip one row", "spectrogram darker: olive ground, lime only on the hits",
+                  "Night: its own near-black green enamel, lime-tinted printing, a glow line round the LCDs"],
+         still=["floor still −96 dB: the empty third", "strip rings at 32 px (under 36) and Target unlike the rest",
+                "Night's glow hardly visible", "the printed rule's start is guessed and can touch the words"]),
+    dict(n=3, lenses=(5, 4, 4, 5, 5), score=9.2,
+         changed=["floor −72 dB chosen: the spectrum fills its pane, the summary line says so",
+                  "strip rings at 36 px, labels clear above, Target a cell like Average and Slope",
+                  "Night's LCDs glow (a soft lime halo and a line)", "the printed rule starts where the words end, measured"],
+         still=["the character lives in the enamel margins and the silk-screen; on a par with SPAN and Insight, "
+                "not beyond; every stronger bench detail I can think of (a nameplate, a meter-bridge bezel) adds "
+                "detail against the restraint rule",
+                "the strip's rings are at the 36-px minimum (an analyser's settings need no hero)"]),
+]
 
 SPANISH = [  # (string, size, face, tracking, slot px) — the A board's labels in Spanish
     ("Resumen", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 150), ("Espectrograma", 11, "IBMPlexSansCondensed-Medium.ttf", 0, 150),
@@ -442,15 +495,17 @@ SPANISH = [  # (string, size, face, tracking, slot px) — the A board's labels 
     ("ESPECTRO", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.1, 64),
     ("ESPECTROGRAMA · ÚLTIMOS 6 s", 9.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 154),
     ("PROMEDIO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.04, 70), ("RETENIDO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.04, 52),
-    ("SONORIDAD · INTEGRADA", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.1, 210),
+    ("INTEGRADA", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.1, 210),
+    ("ESPECTRO SOBRE ESPECTROGRAMA", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.14, 560),
+    ("SONORIDAD Y ESTÉREO", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.14, 200),
     ("1.6 LU bajo el objetivo", 10.5, "IBMPlexSans-Regular.ttf", 0, 210),
     ("MOMENTÁNEA", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104), ("CORTO PLAZO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104),
     ("PICO REAL MÁX.", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104), ("RANGO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104),
     ("OBJETIVO", 10, "IBMPlexSansCondensed-Medium.ttf", 0.06, 104),
     ("PICO / RMS · dBFS", 9.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.04, 98), ("CORRELACIÓN", 9.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 98),
-    ("PROMEDIO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 72), ("PEND./OCT", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 72),
+    ("PROMEDIO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 104), ("PEND./OCT", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 96),
     ("CANAL", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 120), ("SUELO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 120),
-    ("RETENER PICOS", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 100), ("OBJETIVO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 70),
+    ("RETENER PICOS", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 82), ("OBJETIVO", 10, "IBMPlexSansCondensed-SemiBold.ttf", 0.08, 98),
     ("Medio", 10.5, "IBMPlexSansCondensed-Medium.ttf", 0, 44), ("Lados", 10.5, "IBMPlexSansCondensed-Medium.ttf", 0, 44),
     ("Izq.", 10.5, "IBMPlexSansCondensed-Medium.ttf", 0, 44), ("SÍ", 10.5, "IBMPlexSansCondensed-SemiBold.ttf", 0.06, 36),
 ]
@@ -476,7 +531,7 @@ def main():
     standard_sheets(UNIT, NAME_ES, PICK, None, DIRS, [
         ("slate", (14, 78, 500, 488), "Slate: espectro y espectrograma, un eje"),
         ("slate", (700, 78, 986, 488), "Slate: el puente de medida"),
-        ("paper", (14, 488, 500, 612), "Paper: la franja de ajustes"),
+        ("paper", (14, 520, 620, 612), "Paper: la franja de ajustes"),
         ("night", (500, 78, 986, 488), "Night: sonoridad y estéreo"),
     ], note="Misma ventana (1000 × 640) y mismo marco (cabecera y pie reales); solo se redibuja el cuerpo.")
     print("spanish that does not fit:", spanish_fit() or "none")

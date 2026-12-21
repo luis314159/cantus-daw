@@ -63,19 +63,20 @@ THEMES = {
         EDGE="#0d0b09", LABEL="#ece2d1", DIM="#b9ad9b", LEGEND="#8e8170", INK="#f6efe4", WELL="#0c0a08",
         WELL_EDGE="#000000", ACC="#e0ca3e", ACC_T="#e6d160", CARR_T="#eab3ea", KEY=("#3c3631", "#24201c"),
         KEY_INK="#d9cfbf", ON_INK="#191408", RING=("#efe3c7", "#b8a37f", "#5b4a33"), FACE="#1a1613",
-        TRACK="#4a423a", SCALE="#c8bba6", SHADE=0.45, BEZEL="#14110e", ROCK_D=0.25, KNOB_EDGE="#000000"),
+        TRACK="#4a423a", SCALE="#c8bba6", SHADE=0.45, BEZEL="#14110e", ROCK_D=0.25, KNOB_EDGE="#000000", GLOW=False),
     "paper": dict(
         WOOD=("#b88c5f", "#c99d6e", "#a77c51"), RAIL=("#d8d4cc", "#8d8981"), PANEL=("#ebe5da", "#ddd6c9"),
         EDGE="#8d8170", LABEL="#2a2118", DIM="#5a4e40", LEGEND="#7c6e5c", INK="#1f1810", WELL="#faf6ef",
         WELL_EDGE="#8a7f70", ACC="#7a6400", ACC_T="#544200", CARR_T="#8a2f8a", KEY=("#f7f3ec", "#d9d1c4"),
         KEY_INK="#3a3026", ON_INK="#ffffff", RING=("#efe3c7", "#b8a37f", "#5b4a33"), FACE="#1a1613",
-        TRACK="#ddd5c7", SCALE="#4e4234", SHADE=0.18, BEZEL="#3a332c", ROCK_D=0.06, KNOB_EDGE="#5b4a33"),
+        TRACK="#ddd5c7", SCALE="#4e4234", SHADE=0.18, BEZEL="#3a332c", ROCK_D=0.06, KNOB_EDGE="#5b4a33", GLOW=False),
     "night": dict(
-        WOOD=("#24170e", "#2e1e13", "#1b110a"), RAIL=("#9c978f", "#58544e"), PANEL=("#211d1a", "#1a1714"),
-        EDGE="#050403", LABEL="#e4dacb", DIM="#ab9f8e", LEGEND="#7a6e5f", INK="#f2ebdf", WELL="#080706",
-        WELL_EDGE="#000000", ACC="#d9c23a", ACC_T="#e0ca55", CARR_T="#e4ace4", KEY=("#2e2925", "#1a1714"),
-        KEY_INK="#d2c8b8", ON_INK="#191408", RING=("#e2d6ba", "#a99674", "#4f402c"), FACE="#141110",
-        TRACK="#3e3730", SCALE="#bcae99", SHADE=0.55, BEZEL="#0c0a08", ROCK_D=0.25, KNOB_EDGE="#000000"),
+        WOOD=("#1c120b", "#26180f", "#140c07"), RAIL=("#8f8a82", "#4a4741"), PANEL=("#191614", "#100e0d"),
+        EDGE="#000000", LABEL="#e4dacb", DIM="#ab9f8e", LEGEND="#6f6455", INK="#f2ebdf", WELL="#060505",
+        WELL_EDGE="#000000", ACC="#dcc43c", ACC_T="#e2cc58", CARR_T="#e6b0e6", KEY=("#26221f", "#141210"),
+        KEY_INK="#d2c8b8", ON_INK="#191408", RING=("#ddd0b3", "#a3906e", "#4a3c29"), FACE="#100e0c",
+        TRACK="#36302a", SCALE="#bcae99", SHADE=0.65, BEZEL="#070605", ROCK_D=0.25, KNOB_EDGE="#000000",
+        GLOW=True),
 }
 
 
@@ -125,6 +126,7 @@ def module(s, x, y, w, h, name):
     top, bot = PANEL
     s.rect(x, y + 2, w, h, 2, fill="#000", op=SHADE * 0.6)
     s.rect(x, y, w, h, 2, fill=s.lin([(0, mix(top, "#ffffff", 0.04)), (1, bot)]), stroke=EDGE, sw=1)
+    s.rect(x + 1, y + 1, w - 2, h - 2, 1, fill=brush(s))
     s.line(x + 1, y + 1, x + w - 1, y + 1, "#ffffff", 0.8, op=0.10)
     for sx in (x + 10, x + w - 10):
         module_screw(s, sx, y - 7)
@@ -132,6 +134,45 @@ def module(s, x, y, w, h, name):
     if name:
         s.text(x + w / 2, y + 26, name, 11.5, LABEL, COND, 600, "middle", track=0.16, upper=True)
         printed_rule(s, x + 12, x + w - 12, y + 36)
+
+
+def brush(s):
+    """A faint vertical brushing on the module panels (aluminium under the print)."""
+    i = s.uid("br")
+    rnd = random.Random(5)
+    ls = "".join(f'<rect x="{rnd.uniform(0, 60):.1f}" width="{rnd.uniform(0.4, 1.1):.1f}" height="9" '
+                 f'fill="{"#ffffff" if rnd.random() < 0.5 else "#000000"}" opacity="{rnd.uniform(0.008, 0.022):.3f}"/>'
+                 for _ in range(26))
+    s.defs.append(f'<pattern id="{i}" width="60" height="9" patternUnits="userSpaceOnUse">{ls}</pattern>')
+    return f"url(#{i})"
+
+
+def glow(s, op=0.3, blur=6):
+    """Night's phosphor bloom: a soft blur filter (the kit's light recipe draws it as glow rings)."""
+    i = s.uid("gl")
+    s.defs.append(f'<filter id="{i}" x="-20%" y="-20%" width="140%" height="140%">'
+                  f'<feGaussianBlur stdDeviation="{blur}"/></filter>')
+    return f"url(#{i})"
+
+
+def level_meter(s, x, y, w, levels):
+    """IN and OUT as two LED rows in a small dark window (a display: dark in every theme), the
+    dB marks printed under it on the panel."""
+    s.rect(x, y, w, 40, 3, fill=SCOPE)
+    bx, bw = x + 30, w - 38
+    n = 18
+    for k, (name, db) in enumerate(levels):
+        ry = y + 8 + k * 16
+        s.text(x + 7, ry + 8, name, 9.5, S_INK, COND, 600, track=0.08)
+        for i in range(n):
+            lo = -36 + 36 * i / n
+            on = lo < db
+            col = "#e8743a" if lo >= -4 else GOLD_D
+            s.rect(bx + i * bw / n + 0.6, ry, bw / n - 1.4, 9, 1, fill=col if on else "#1f2628", op=1 if on else 1)
+    for db, t_ in ((-36, "−36"), (-24, "−24"), (-12, "−12"), (0, "0")):
+        xx = bx + bw * (db + 36) / 36
+        s.line(xx, y + 42, xx, y + 46, SCALE, 1)
+        s.text(xx, y + 57, t_, 9.5, SCALE, COND, 500, "end" if db == 0 else "middle")
 
 
 def printed_rule(s, x0, x1, y):
@@ -304,7 +345,14 @@ def mirror_linear(s, x, y, w, h, fmax=2000.0):
         s.circle(X(f), yb - hm * a, 2.2, fill=GHOST)
     # the carrier
     s.line(X(CARRIER), y + 22, X(CARRIER), yb, ORCH, 1.6)
-    # the sidebands
+    # the sidebands (Night: with the phosphor's bloom under them)
+    if GLOW:
+        s.body.append(f'<g filter="{glow(s, blur=3.5)}" opacity="0.55">')
+        s.line(X(CARRIER), y + 22, X(CARRIER), yb, ORCH, 4)
+        for f, a, _, _ in sidebands():
+            if 8 <= f <= fmax:
+                s.line(X(f), yb, X(f), yb - hm * a * 0.92, GOLD_D, 5, cap="butt")
+        s.body.append("</g>")
     for f, a, _, _ in sidebands():
         if f < 8 or f > fmax:
             continue
@@ -358,10 +406,10 @@ def wave_car(t):
 def product_rows(s, x, y, w, rows_h, gap, ms=12.0):
     """The product itself, three rows on one time axis: in × carrier = out."""
     n = 420
-    rows = (("IN", GHOST, wave_in, "×"), ("CARRIER", ORCH, wave_car, "="), ("OUT", GOLD_D,
-            lambda t: wave_in(t) * wave_car(t), None))
-    lx = x + 64
-    pw = w - 64
+    rows = (("IN", GHOST, wave_in, None), ("CARRIER", ORCH, wave_car, "×"), ("OUT", GOLD_D,
+            lambda t: wave_in(t) * wave_car(t), "="))
+    lx = x + 84
+    pw = w - 84
     for i, (name, col, fn, op_) in enumerate(rows):
         ry = y + i * (rows_h + gap)
         mid = ry + rows_h / 2
@@ -369,10 +417,14 @@ def product_rows(s, x, y, w, rows_h, gap, ms=12.0):
         vals = [fn(ms / 1000 * k / (n - 1)) for k in range(n)]
         peak = max(abs(v) for v in vals) or 1.0
         pts = [(lx + pw * k / (n - 1), mid - v / peak * rows_h * 0.46) for k, v in enumerate(vals)]
+        if GLOW:
+            s.body.append(f'<g filter="{glow(s, blur=2.5)}" opacity="0.6">')
+            s.poly(pts, stroke=col, sw=4)
+            s.body.append("</g>")
         s.poly(pts, stroke=col, sw=1.5 if i < 2 else 1.8)
-        s.text(x, mid + 4, name, 10, S_INK, COND, 600, "start", track=0.1)
-        if op_:
-            s.text(x + 30, ry + rows_h + gap / 2 + 5, op_, 13, S_INK, SANS, 400, "middle")
+        if op_:  # the formula reads down the rows: in × carrier = out
+            s.text(x + 4, mid + 4.5, op_, 13, S_INK, SANS, 400, "middle")
+        s.text(x + 14, mid + 4, name, 10, S_INK, COND, 600, "start", track=0.1)
     yb = y + 3 * rows_h + 2 * gap
     return yb
 
@@ -422,10 +474,10 @@ def option_a(theme="slate"):
     s = frame(UNIT, WOOD[0], theme=theme)
     s.rect(0, 38, 1000, 578, fill=wood(s))
     MY, MH = 62, 532
-    rail(s, 12, 988, MY - 14)
-    rail(s, 12, 988, MY + MH)
+    rail(s, 16, 984, MY - 14)
+    rail(s, 16, 984, MY + MH)
     # --- Carrier
-    x0, w = 18, 222
+    x0, w = 24, 222
     cx = x0 + w / 2
     module(s, x0, MY, w, MH, "Carrier")
     label(s, cx, 121, "Frequency")
@@ -441,9 +493,8 @@ def option_a(theme="slate"):
         p1 = pt(cx, 216, 58 + 16, a)
         s.line(*p0, *p1, SCALE, 1.3)
     value_well(s, cx, 294, 128, "660", "Hz", h=28, size=16)
-    s.circle(cx - 44, 343, 3.5, fill=ORCH if THEME != "paper" else CARR_T)
-    s.text(cx - 34, 347, "E5", 12, CARR_T, MONO, 500)
-    s.text(cx + 52, 347, "+2 ct", 12, CARR_T, MONO, 500, "end")
+    s.circle(cx - 36, 343, 3.5, fill=ORCH if THEME != "paper" else CARR_T)
+    s.text(cx + 6, 347, "E5  +2 ct", 12, CARR_T, MONO, 500, "middle")
     printed_rule(s, x0 + 12, x0 + w - 12, 362)
     label(s, cx, 384, "Wave")
     for i, (g, wd) in enumerate((("sine", "Sine"), ("tri", "Tri"), ("square", "Square"))):
@@ -451,7 +502,7 @@ def option_a(theme="slate"):
     printed_rule(s, x0 + 12, x0 + w - 12, 458)
     knob_cell(s, cx, 468, "Stereo phase", "90", "°", 24, 0.5)
     # --- LFO
-    x0, w = 243, 156
+    x0, w = 248, 156
     cx = x0 + w / 2
     module(s, x0, MY, w, MH, "LFO")
     lamp(s, cx + 30, 84, 3.6, 0.9)
@@ -463,11 +514,11 @@ def option_a(theme="slate"):
     printed_rule(s, x0 + 12, x0 + w - 12, 324)
     label(s, cx, 344, "Shape")
     for i, g in enumerate(SHAPES):
-        key(s, cx - 66 + (i % 3) * 46, 354 + (i // 3) * 32, 40, 26, i == 0, g, None, gh=10)
+        key(s, cx - 66 + (i % 3) * 45, 352 + (i // 3) * 35, 42, 30, i == 0, g, None, gh=11)
     printed_rule(s, x0 + 12, x0 + w - 12, 428)
     knob_cell(s, cx, 438, "Swing", "±5.0", "st", 24, 5 / 24)
     # --- Output
-    x0, w = 402, 146
+    x0, w = 406, 146
     cx = x0 + w / 2
     module(s, x0, MY, w, MH, "Output")
     label(s, cx, 135, "Mix")
@@ -476,26 +527,30 @@ def option_a(theme="slate"):
     printed_rule(s, x0 + 12, x0 + w - 12, 340)
     knob_cell(s, cx, 352, "Output", "−1.6", "dB", 28, (24 - 1.6) / 48, 0.5)
     printed_rule(s, x0 + 12, x0 + w - 12, 500)
-    brand(s, cx, 530)
+    label(s, cx, 520, "Level")
+    level_meter(s, x0 + 10, 528, w - 20, [("IN", -9.5), ("OUT", -12.0)])
     # --- the scope
-    x0, w = 551, 431
+    x0, w = 554, 422
     module(s, x0, MY, w, MH, "What a tone becomes")
     s.rect(x0 + 10, 108, w - 20, 478, 5, fill=BEZEL)
     s.rect(x0 + 15, 113, w - 30, 468, 3, fill=SCOPE)
     s.line(x0 + 18, 114, x0 + w - 18, 114, "#ffffff", 0.8, op=0.08)
-    legend(s, 580, 134, [("dash", GHOST, "In"), ("line", ORCH, "Carrier"), ("line", GOLD_D, "Out"),
-                         ("band", ORCH, "LFO swing")])
-    px, pw = 592, 362
+    if GLOW:
+        s.rect(x0 + 15, 113, w - 30, 468, 3, fill=GOLD_D, op=0.05)
+    legend(s, 583, 134, [("dash", GHOST, "In (G3)"), ("line", ORCH, "Carrier"), ("line", GOLD_D, "Out"),
+                         ("band", ORCH, "LFO swing ±5 st")])
+    px, pw = 595, 352
     yb = mirror_linear(s, px, 148, pw, 210)
     carrier_chip(s, px + pw * CARRIER / 2000, 148, "660 Hz · E5 +2 ct")
     s.text(px + pw / 2, yb + 35, "A partial at f comes out at c − f and c + f", 10.5, S_INK, SANS, 400, "middle")
     s.line(x0 + 26, yb + 50, x0 + w - 26, yb + 50, GRAT_HI, 1)
     ry = yb + 62
-    yy = product_rows(s, 580, ry, 374, 36, 10)
-    s.text(954, yy + 22, "10 ms", 10, AXIS, MONO, 400, "end")
-    s.line(954 - 310 * 10 / 12, yy + 8, 954, yy + 8, AXIS, 1)
-    s.line(954 - 310 * 10 / 12, yy + 4, 954 - 310 * 10 / 12, yy + 12, AXIS, 1)
-    s.line(954, yy + 4, 954, yy + 12, AXIS, 1)
+    yy = product_rows(s, 583, ry, 362, 36, 10)
+    xe, xs = 945, 945 - (362 - 84) * 10 / 12
+    s.text(xe, yy + 22, "10 ms", 10, AXIS, MONO, 400, "end")
+    s.line(xs, yy + 8, xe, yy + 8, AXIS, 1)
+    s.line(xs, yy + 4, xs, yy + 12, AXIS, 1)
+    s.line(xe, yy + 4, xe, yy + 12, AXIS, 1)
     return s
 
 
@@ -595,8 +650,42 @@ def pairs():
         ("sideband (gold)", GOLD_D, SCOPE, "ui"), ("carrier line", ORCH, SCOPE, "ui"),
         ("input ghost", mix(SCOPE, GHOST, 0.85), SCOPE, "ui"),
         ("swing band edge", mix(SCOPE, ORCH, 0.45), SCOPE, "decor"),
+        ("meter word", S_INK, SCOPE, "text"), ("meter scale on panel", SCALE, PANEL[1], "text"),
+        ("lit LED in window", GOLD_D, SCOPE, "ui"),
         ("rail on wood", RAIL[1], WOOD[0], "decor"), ("panel on wood", PANEL[0], WOOD[0], "decor"),
     ]
+
+
+# The passes towards 10 (the owner, 20/12: «buscamos un 10»). Lenses 1–5: C composition,
+# P personality, K controls, D display, L legibility and space; score = sum / 2.5.
+PASSES = [
+    dict(n=1, lenses=(4, 4, 4, 4, 4), score=8.0, changed=["the approved A as first drawn"],
+         still=["a printed maker's plate fills the Output module's foot",
+                "shape keys small (40 x 26)", "Night is Slate a step darker, nothing of its own",
+                "module panels flat; the carrier's note spaced loosely",
+                "200 % crops cut words at their edges"]),
+    dict(n=2, lenses=(5, 4, 5, 5, 4), score=9.2,
+         changed=["an IN/OUT level meter in a small dark window replaces the maker's plate",
+                  "shape keys 42 x 30", "the carrier's note centred under its readout",
+                  "brushed module panels",
+                  "Night of its own: darker walnut and panels, deeper shadows, phosphor bloom on the "
+                  "sidebands, the carrier and the three traces",
+                  "legend says the input (G3) and the swing (±5 st)"],
+         still=["the brushing is too strong: it reads as grain behind the labels",
+                "the walnut shows only as thin edges"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["brushing at half strength", "the case's walnut cheeks widened (modules inset 24 px)",
+                  "200 % crops reframed on module edges"],
+         still=["× and = float between the product rows' labels"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["the product reads down the rows as a formula: IN, × CARRIER, = OUT (Spanish fits)"],
+         still=["L: axis, scale and meter numbers are 9.5–10 px (the house minimum) — fine at 200 %, "
+                "small at 100 %",
+                "the dry share (Mix 70 %) is not drawn in the mirror; drawing it beside the input ghost "
+                "would confuse more than it tells",
+                "the level meter needs the unit's in/out level from the engine (new telemetry for Anulus)",
+                "Night's bloom is an SVG blur here; the kit must draw it with its glow rings and be diffed"]),
+]
 
 
 SPANISH = [  # (the board's word, its Spanish string, px size, condensed?, slot width)
@@ -606,7 +695,8 @@ SPANISH = [  # (the board's word, its Spanish string, px size, condensed?, slot 
     ("Clock", "SINCRONÍA", 10.5, 140), ("Free", "LIBRE", 10.5, 58), ("Sync", "AL TEMPO", 10.5, 58),
     ("Shape", "FORMA", 10.5, 140), ("Swing", "VAIVÉN", 10.5, 140), ("Output", "SALIDA", 11.5, 130),
     ("Mix", "MEZCLA", 10.5, 130), ("What a tone becomes", "EN QUÉ SE CONVIERTE UN TONO", 11.5, 410),
-    ("In / Carrier / Out / LFO swing", "Entrada  Portadora  Salida  Vaivén del LFO", 10.5, 370),
+    ("In / Carrier / Out / LFO swing", "Entrada (G3)  Portadora  Salida  Vaivén ±5 st", 10.5, 362),
+    ("Carrier (product row)", "PORTADORA", 10, 68), ("Level", "NIVEL", 10.5, 126),
 ]
 
 
@@ -658,16 +748,17 @@ TEXT = dict(
 
 def main():
     save(option_a("slate"), UNIT, "A")
-    save(option_b(), UNIT, "B")
+    if not (common2.OUT / f"{UNIT}-B.png").exists():
+        save(option_b(), UNIT, "B")
     save(option_a("paper"), UNIT, "A-paper")
     save(option_a("night"), UNIT, "A-night")
     use("slate")
     common2.standard_sheets(
         UNIT, NAME_ES, PICK, None, DIRS,
-        details=[("slate", (18, 62, 400, 340), "Slate: Portadora y LFO"),
-                 ("slate", (551, 100, 982, 420), "Slate: el espejo"),
-                 ("paper", (18, 340, 548, 600), "Paper: abajo de los módulos"),
-                 ("night", (551, 400, 982, 600), "Night: entrada × portadora = salida")],
+        details=[("slate", (20, 66, 406, 352), "Slate: Portadora y LFO"),
+                 ("slate", (554, 104, 978, 412), "Slate: el espejo"),
+                 ("paper", (20, 350, 554, 598), "Paper: abajo de los módulos"),
+                 ("night", (554, 104, 978, 592), "Night: el osciloscopio con su brillo")],
         note="Misma ventana (1000 × 640) y mismo marco real (cabecera y pie); solo se redibuja el cuerpo. "
              "A en Paper y Night: las pantallas siguen oscuras.")
     for th in common2.THEMES:

@@ -60,7 +60,7 @@ THEMES = {
                   DIM="#5b5045", WELL="#fbf8f2", WELL_EDGE="#9c907c", SCALE="#4f453b", RULE="#b5a891",
                   MAG_T="#a3197a", TEAL_T="#0f6b63", PILL="#e3dac9", ACC="#a91e7f", ON_INK="#ffffff",
                   SKIRT=("#f4f5f6", "#a3a8ae"), CAP="#1c1d20", SHADE=0.14, SCREW="#8c8274"),
-    "night": dict(DECK="#151311", FIB="#25211d", CARD="#201d1a", EDGE="#000000", INK="#ece7e0", LABEL="#d8d1c7",
+    "night": dict(DECK="#0f0d0b", FIB="#1f1b18", CARD="#1a1715", EDGE="#000000", INK="#ece7e0", LABEL="#d8d1c7",
                   DIM="#a59b8f", WELL="#090807", WELL_EDGE="#000000", SCALE="#aea496", RULE="#4a443c",
                   MAG_T="#f39bd6", TEAL_T="#5fe0cc", PILL="#151311", ACC="#ef72c9", ON_INK="#1a1016",
                   SKIRT=("#c9ccd0", "#7d8288"), CAP="#18191b", SHADE=0.55, SCREW="#857f78"),
@@ -113,14 +113,27 @@ def db(g):
 
 
 # ------------------------------------------------------------------ small parts
+def glow(s, std=3.0):
+    i = s.uid("gl")
+    s.defs.append(f'<filter id="{i}" x="-60%" y="-60%" width="220%" height="220%">'
+                  f'<feGaussianBlur stdDeviation="{std}"/></filter>')
+    return f"url(#{i})"
+
+
 def fibre(s):
     """The printed card: a fibre speckle (Material::Paper)."""
     return s.grain(DECK, FIB, n=900, size=96, seed=36, rmax=0.7, op=0.5)
 
 
-def card(s, x0, y0, x1, y1, r=6):
+def card(s, x0, y0, x1, y1, r=6, printed=False):
     s.rect(x0, y0 + 2, x1 - x0, y1 - y0, r, fill="#000", op=SHADE)
     s.rect(x0, y0, x1 - x0, y1 - y0, r, fill=CARD, stroke=EDGE, sw=1)
+    if printed:  # the card stock itself: a faint fibre, and the printer's corner marks
+        s.rect(x0, y0, x1 - x0, y1 - y0, r, fill=s.grain(CARD, mix(CARD, EDGE, 0.45), n=500, size=90, seed=7,
+                                                          rmax=0.6, op=0.45))
+        for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+            s.line(cx + sx * 5, cy + sy * 5, cx + sx * 12, cy + sy * 5, RULE, 1)
+            s.line(cx + sx * 5, cy + sy * 5, cx + sx * 5, cy + sy * 12, RULE, 1)
     s.line(x0 + r, y0 + 0.8, x1 - r, y0 + 0.8, "#ffffff", 0.8, op=0.07)
 
 
@@ -225,6 +238,10 @@ def lane(s, x0, x1, yc, amp, ts, xin, part, gain, colr, comp=0.0):
         for sg in (1, -1):
             s.line(x0, yc - sg * k * amp, x1, yc - sg * k * amp, GRAT, 1)
     s.line(x0, yc, x1, yc, GRAT_HI, 1)
+    for k in range(int(WIN_MS / 10) + 1):  # the scope's graticule: minor ticks on the centre line
+        xx = x0 + (x1 - x0) * k * 10 / WIN_MS
+        h = 4 if k % 5 == 0 else 2.2
+        s.line(xx, yc - h, xx, yc + h, GRAT_HI, 1)
     g = db(gain)
     vals = []
     for v in part:
@@ -235,8 +252,26 @@ def lane(s, x0, x1, yc, amp, ts, xin, part, gain, colr, comp=0.0):
     top = [(X(t), yc - hdb(v, amp)) for t, v in zip(ts, vals)]
     bot = [(X(t), yc + hdb(v, amp)) for t, v in zip(ts, vals)][::-1]
     s.poly(top + bot, fill=s.lin([(0, colr, 0.75), (0.5, colr, 0.35), (1, colr, 0.75)]), closed=True)
-    s.poly(top, stroke=colr, sw=1.3)
-    s.poly(bot[::-1], stroke=colr, sw=1.3)
+    # the beam's edges only where the part has level; at the floor the trace is a quiet line,
+    # so between hits the lane reads as empty, not as signal
+    s.line(x0, yc, x1, yc, mix(SCOPE, colr, 0.4), 1)
+    hs = [hdb(v, amp) for v in vals]
+    runs, cur = [], []
+    for i, h in enumerate(hs):
+        if h > 0.4:
+            cur.append(i)
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    for run in runs:
+        a, b = max(0, run[0] - 1), min(len(ts) - 1, run[-1] + 1)
+        for sg in (-1, 1):
+            d = "M" + " L".join(f"{X(ts[i]):.1f},{yc + sg * hs[i]:.1f}" for i in range(a, b + 1))
+            if THEME == "night":  # Night: each beam blooms on the tube
+                s.path(d, stroke=colr, sw=4.5, op=0.5, filt=glow(s, 2.2))
+            s.path(d, stroke=colr, sw=1.3)
     s.poly([(X(t), yc - hdb(v, amp)) for t, v in zip(ts, xin)], stroke=GHOST, sw=1, op=0.8)
     s.poly([(X(t), yc + hdb(v, amp)) for t, v in zip(ts, xin)], stroke=GHOST, sw=1, op=0.8)
     return X
@@ -285,41 +320,65 @@ def scope_a(s, x0, y0, x1, y1):
         s.line(xx, yb - 5, xx, yb + 5, "#ffd6f0", 1.3)
     chip(s, xb + 8, yb + 4, "Length", "10 ms", MAG, anchor="start")
     # lane names, the legend and the live numbers
-    for yy, name, colr in ((y0 + 20, "TRANSIENT", MAG), (mid + 21, "BODY", TEAL)):
-        s.rect(x0 + 12, yy - 9, 12, 10, 2, fill=colr, op=0.85)
-        s.text(x0 + 30, yy, name, 10.5, colr, SANS, 600, track=0.1)
-    s.line(x0 + 128, y0 + 16, x0 + 144, y0 + 16, GHOST, 1.4)
-    s.text(x0 + 149, y0 + 20, "Input", 10, GLASS_INK, SANS, 500)
-    s.rect(x0 + 196, y0 + 11, 12, 10, 1, fill=MAG, op=0.3)
-    s.text(x0 + 213, y0 + 20, "Transient window", 10, GLASS_INK, SANS, 500)
-    chip(s, x1 - 10, y0 + 21, "Peak", "−9.8 dBFS", MAG)
-    chip(s, x1 - 10, mid + 22, "Peak", "−16.3 dBFS", TEAL)
-    chip(s, x1 - 150, mid + 22, "Comp", "−2.8 dB", TEAL)
+    for yy, ch, name, colr in ((y0 + 20, "CH1", "TRANSIENT", MAG), (mid + 21, "CH2", "BODY", TEAL)):
+        s.rect(x0 + 11, yy - 11, 30, 15, 3, fill=colr, op=0.18, stroke=colr, sw=0.8)
+        s.text(x0 + 26, yy, ch, 9.5, colr, MONO, 600, "middle")
+        s.text(x0 + 48, yy, name, 10.5, colr, SANS, 600, track=0.1)
+    s.line(x0 + 150, y0 + 16, x0 + 166, y0 + 16, GHOST, 1.4)
+    s.text(x0 + 171, y0 + 20, "Input", 10, GLASS_INK, SANS, 500)
+    s.rect(x0 + 218, y0 + 11, 12, 10, 1, fill=MAG, op=0.3)
+    s.text(x0 + 235, y0 + 20, "Transient window", 10, GLASS_INK, SANS, 500)
+    chip(s, x1 - 10, y0 + 21, "Hits taken", "3 of 4", MAG)
+    chip(s, x1 - 10, mid + 22, "Comp", "−2.8 dB", TEAL)
+    # the tube's glass: a faint reflection across the top, a darker rim inside the bezel
+    s.rect(x0 + 1, y0 + 1, x1 - x0 - 2, (y1 - y0) * 0.42, 5,
+           fill=s.lin([(0, "#ffffff", 0.05), (1, "#ffffff", 0.0)]))
+    s.rect(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3, 4, fill="none", stroke="#000000", sw=3, op=0.5)
     return mid
+
+
+def lane_meter(s, x0, x1, y, lev, colr, val):
+    """The lane's own output, a short segment meter in its colour, its peak beside it."""
+    s.text(x0, y + 9.5, "PEAK", 9.5, DIM, SANS, 600, track=0.08)
+    mx0, mx1 = x0 + 36, x1 - 84
+    s.rect(mx0, y, mx1 - mx0, 12, 2, fill=SCOPE, stroke="#000", sw=0.8)
+    n = 20
+    sw = (mx1 - mx0 - 4) / n
+    for i in range(n):
+        on = (i + 1) / n <= lev
+        s.rect(mx0 + 2 + i * sw, y + 2, sw - 1.6, 8, 1, fill=colr if on else "#1e2628", op=None if on else 1)
+    s.text(x1 - 30, y + 10.5, val, 12, INK, MONO, 500, "end")
+    s.text(x1 - 27, y + 10.5, "dBFS", 9.5, DIM, SANS, 500)
 
 
 def option_a(theme="slate"):
     use(theme)
     s = frame(UNIT, DECK, theme=theme)
     s.rect(0, 38, W, H - 62, fill=fibre(s))
-    card(s, 14, 46, 614, 456)
+    if THEME == "night":  # Night: the scope's light on the card round it
+        s.rect(12, 44, 604, 414, 8, fill="#7fd9cc", op=0.16, filt=glow(s, 8))
+    card(s, 14, 46, 614, 456, printed=True)
     mid = scope_a(s, 20, 52, 608, 450)
     # the lanes' controls, each beside its beam
     for (y0, y1, name, colr, gain, gv, comp, cv, tilt, tv) in (
             (46, 249, "Transient", MAG_T, "+3.0", 0.5 + 3 / 48, "0", 0.0, "+2.0", 0.5 + 2 / 12),
             (253, 456, "Body", TEAL_T, "−2.0", 0.5 - 2 / 48, "40", 0.4, "+0.0", 0.5)):
-        card(s, 624, y0, 986, y1)
-        stripe_title(s, 640, y0 + 26, name, colr, rule_to=880)
+        card(s, 624, y0, 986, y1, printed=True)
+        stripe_title(s, 640, y0 + 26, name, colr, rule_to=842)
+        ch = "CH1" if name == "Transient" else "CH2"
+        s.text(880, y0 + 26, ch, 9.5, colr, MONO, 600, "end")
         solo_key(s, 900, y0 + 13, 72, 20, colr)
+        lv, pv = (0.80, "−9.8") if name == "Transient" else (0.66, "−16.3")
+        lane_meter(s, 770, 972, y0 + 46, lv, MAG if name == "Transient" else TEAL, pv)
         wb = y1 - 34
         arc_col = MAG if colr == MAG_T and THEME != "paper" else colr
-        dial_cell(s, 696, wb, 38, gv, "Gain", gain, "dB", arc_col, default=0.5, hero=True,
+        dial_cell(s, 696, wb, 42, gv, "Gain", gain, "dB", arc_col, default=0.5, hero=True,
                   marks=[(0, "−24"), (0.25, "−12"), (0.5, ""), (0.75, "+12"), (1, "+24")])
         dial_cell(s, 820, wb, 22, cv, "Comp", comp, "%", arc_col, marks=[(0, "0"), (0.5, ""), (1, "100")], ww=60)
         dial_cell(s, 922, wb, 22, tv, "Tilt", tilt, "dB", arc_col, default=0.5,
                   marks=[(0, "−6"), (0.5, ""), (1, "+6")], ww=60)
     # the foot: Detection and Output
-    card(s, 14, 466, 986, 610)
+    card(s, 14, 466, 986, 610, printed=True)
     stripe_title(s, 30, 492, "Detection", DIM)
     pills(s, 30, 508, 250, 24, ["Zero latency", "Look-ahead"], 1, ACC)
     s.text(30, 556, "Latency 2.0 ms: each hit is in the", 10.5, DIM, SANS, 500)
@@ -331,6 +390,7 @@ def option_a(theme="slate"):
     dial_cell(s, 630, 584, 26, 0.5 - 1.9 / 48, "Output", "−1.9", "dB", ACC, default=0.5,
               marks=[(0, "−24"), (0.5, ""), (1, "+24")])
     meters(s, 708, 506, 264)
+    s.text(972, 598, "TRANSIENT / BODY SPLITTER · TWO CHANNELS", 9.5, DIM, SANS, 600, "end", track=0.1)
     return s
 
 
@@ -346,7 +406,8 @@ def meters(s, x, y, w):
             on = (i + 1) / n <= lev
             c = colr if i < n - 4 else "#ff6a5a"
             s.rect(sx, yy + 1, (w - 50) / n - 2, 11, 1, fill=c if on else "#1e2628")
-    for i, lab in enumerate(("−48", "−24", "−12", "0 dB")):
+    s.text(x + 8, y + 66, "dBFS", 9.5, DIM, SANS, 500)
+    for i, lab in enumerate(("−48", "−24", "−12", "0")):
         xx = x + 40 + (w - 50) * [0, 0.5, 0.75, 1.0][i]
         s.text(xx, y + 66, lab, 9.5, SCALE, MONO, 400, "end" if i == 3 else "start" if i == 0 else "middle")
 
@@ -444,7 +505,10 @@ def pairs():
         ("chip value", GLASS_INK, CHIP, "text"), ("ghost-note chip", "#c4cfd0", CHIP, "text"),
         ("transient beam edge", MAG, SCOPE, "ui"), ("body beam edge", TEAL, SCOPE, "ui"),
         ("input outline", mix(SCOPE, GHOST, 0.8), SCOPE, "ui"), ("dividing line", mix(SCOPE, "#c9d3d4", 0.6), SCOPE, "ui"),
-        ("Length bracket", "#ffd6f0", SCOPE, "ui"), ("meter segment, lit", "#b9c4c6", SCOPE, "ui"),
+        ("Length bracket", "#ffd6f0", SCOPE, "ui"),
+        ("CH tag on the glass", MAG, mix(SCOPE, MAG, 0.18), "text"), ("CH tag on card", MAG_T, CARD, "text"),
+        ("lane peak value", INK, CARD, "text"), ("lane peak segments", MAG, SCOPE, "ui"),
+        ("model line on card", DIM, CARD, "text"), ("corner marks", RULE, CARD, "decor"), ("meter segment, lit", "#b9c4c6", SCOPE, "ui"),
     ]
 
 
@@ -478,6 +542,30 @@ TEXT = dict(
     why_en="A ties each part to its controls row by row and draws Sensitivity and Length on the hits; B is tidy "
            "but one hit says less and the body is thin on a linear scale",
 )
+
+
+PASSES = [
+    dict(n=1, lenses=(4, 3, 4, 4, 4), score=7.6,
+         changed=["the approved A as first drawn: two lanes, each lane's controls beside it, Detection foot"],
+         still=["empty corner above Comp / Tilt in each lane card", "Peak chips crowd the scope's corners",
+                "cards plain: little of the printed lab card", "lane Gain barely leads", "Night only darker"]),
+    dict(n=2, lenses=(5, 4, 5, 5, 4), score=9.2,
+         changed=["each lane card gets its peak meter in the lane's colour (fills the corner)",
+                  "CH1 / CH2 tags on the glass and on the cards (dual-beam scope)",
+                  "«Hits taken 3 of 4» shows Sensitivity at work", "printed cards: fibre and corner marks",
+                  "Gain r 42"],
+         still=["Night only darker", "In / Out scale crowds «−12 0 dB»", "scope reads as a plain dark box"]),
+    dict(n=3, lenses=(5, 4, 5, 5, 5), score=9.6,
+         changed=["Night: beams bloom, scope light on the card, darker cards", "meter scale «dBFS −48 … 0»"],
+         still=["the scope is still a plain box, not a tube", "empty strip under the meters"]),
+    dict(n=4, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["graticule ticks on each beam's centre", "tube glass: reflection and inner rim",
+                  "printed model line under the meters"],
+         still=["between hits the transient's floor draws as a bright magenta trace: reads as signal"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["beam edges only where the part has level; the floor is a quiet line"],
+         still=[]),
+]
 
 
 def main():
