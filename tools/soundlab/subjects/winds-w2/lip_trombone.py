@@ -1073,6 +1073,18 @@ TB_VERSIONS = {
     # dB; at mf it fell into C3) and the pressure behind the tongue at ff 2.5 (attack peak -4.5 -> +8.7 dB, takes +8.4)
     "v59": dict(_base="v55", slide_guard=150.0,
                 low_notes=(100.0, {"lip_gain": {"ff": 1.5}, "overshoot": {"ff": 2.5}})),
+    # round 16: the player per note (`note_table`), fitted cell by cell on the TinySOL take's own
+    # centroid, slow pitch wander and attack peak (`tb_fit16.py fit`); knots at the seven notes
+    "v60": dict(_base="v55", slide_guard=150.0, note_table={
+        "lip_gain": {"ff": {41: 1.5, 46: 0.5, 50: 3.0, 55: 3.0, 60: 3.0, 65: 3.0, 70: 3.0},
+                     "mf": {41: 2.5, 46: 3.0, 50: 3.0, 55: 3.0, 60: 3.0, 65: 3.0, 70: 3.0},
+                     "pp": {41: 0.5, 46: 3.0, 50: 3.0, 55: 3.0, 60: 3.0, 65: 3.0, 70: 3.0}},
+        "noise": {"pp": {41: 0.006, 46: 0.012, 50: 0.012, 55: 0.012, 60: 0.012, 65: 0.012, 70: 0.012}},
+        "overshoot": {"ff": {41: 2.5, 46: 2.2, 50: 0.5, 55: 0.5, 60: 0.5, 65: 0.5, 70: 0.5}},
+        "fluct_gamma": {"ff": {41: 0.025, 46: 0.006, 50: 0.025, 55: 0.025, 60: 0.025, 65: 0.025, 70: 0.025}},
+        "gamma": {"mf": {41: 1.3, 46: 0.75, 50: 0.75, 55: 0.75, 60: 0.75, 65: 0.75, 70: 0.75}},
+        "steep_gain": {"ff": {41: 1.0, 46: 0.72, 50: 0.81, 55: 1.16, 60: 1.50, 65: 0.79, 70: 1.10}},
+    }),
     # Round 15's ladder, rejected (v27 stays, bit-identical): v59 TinySOL 0.99 (6) / listener sax,
     # W2: 5, 6 (v55 9, 11). F2 ff passes every gate; left: F2 pp-mf dark (AIR 0.2-1 kHz), B-flat 2
     # ff bright (AIR 4-8 kHz; 0.73 at ff alone clears it) and blunt (+0.7 dB, takes +7.1)
@@ -1207,6 +1219,43 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     return gam, noise, tongue, detune
 
 
+def table_value(knots, midi):
+    """A per-note parameter between the fitted notes: {midi: value} interpolated smoothly in the
+    note number (monotone cubic, PCHIP, as Halitus's breath table; linear with two knots),
+    held at the end values outside the fitted range."""
+    ks = sorted((int(k), float(x)) for k, x in knots.items())
+    xs = np.array([k for k, _ in ks], float)
+    ys = np.array([x for _, x in ks], float)
+    m = float(np.clip(midi, xs[0], xs[-1]))
+    if len(xs) == 1:
+        return float(ys[0])
+    if len(xs) == 2:
+        return float(np.interp(m, xs, ys))
+    from scipy.interpolate import PchipInterpolator
+    return float(PchipInterpolator(xs, ys)(m))
+
+
+def note_params(p, midi, dyn):
+    """Round 16: `note_table` {param: {dyn or "all": {midi: value}}} applied to the parameters
+    (a per-dynamic dict such as `overshoot`, `steep_gain` or `gamma`, after `ff_tilt`, gets
+    that dynamic's entry; a single value such as `lip_gain` or `x0_rel` is replaced)."""
+    p = dict(p)
+    for name, per in p["note_table"].items():
+        knots = per.get(dyn, per.get("all"))
+        if not knots:
+            continue
+        val = table_value(knots, midi)
+        cur = p.get(name)
+        if isinstance(cur, dict) or name in ("overshoot", "steep_gain", "gamma"):
+            d_ = dict(cur) if isinstance(cur, dict) else {d: (cur if cur is not None else 1.0)
+                                                          for d in ("pp", "mf", "ff")}
+            d_[dyn] = val
+            p[name] = d_
+        else:
+            p[name] = val
+    return p
+
+
 def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     """(y at SR, info): the lip on the note's bore (its modes scaled by `scale`: the player's
     slide), radiated from the bell; with `p_ref` > 0 the forward wave steepened along the
@@ -1222,6 +1271,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         g = dict(p["gamma"])
         g["ff"] = g["ff"] * (v.f / 196.0) ** (-p["ff_tilt"])
         p = dict(p, gamma=g)
+    if p.get("note_table"):         # round 16: the player per note, fitted cell by cell on TinySOL
+        p = note_params(p, midi, dyn)
     if p.get("low_notes") and v.f < p["low_notes"][0]:   # round 15: the long positions' partial-2
         # notes (F2 at 87 Hz, its second peak 177 cents under the note), whose regime the bore's
         # upper peaks hold and its second only weakly: (split Hz, {param: value}); "overshoot"
