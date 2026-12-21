@@ -478,7 +478,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud",
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -932,7 +932,22 @@ VERSIONS["v37"] = dict(law_crit=True)
 # seeds; its first tries, +9 % and +6 %, did not hold 16 seeds there. Analysis 14.4
 VERSIONS["v38"] = dict(gamma_note={**VERSIONS["v21"]["gamma_note"],
                                    "tenor": {"pp": [(46, 0.059), (48, 0.0)], "mf": [(46, 0.031), (48, 0.0)]}})
-LATEST = "v37"
+# v39 (round 11): the mf note blooms, then relaxes. Against a window late in the note (1.5-2.4 s
+# after the attack's 10 % point, in takes and renders alike), the takes' mf level sits 0.7-1.5 dB
+# over it from 0.2 to ~1 s and their colour 1.2-1.8 dB brighter (power over 1.5 kHz re under),
+# both back by ~1.8 s (the 33 cells' 37 mf takes, alto and tenor alike; `courses.py`); the model
+# held both flat (its sag 0.3 dB, its colour -0.3). The breath blooms at mf from the tongue's
+# release, flat to t1 and a raised cosine to nothing at t2: the colour's breath by 8 %, the level's
+# by 0 (alto) and 7 % (tenor), t1/t2 0.7/1.5 s (alto) and 0.9/1.8 s (tenor). Fitted on alto 56,
+# 66, 73 and tenor 46, 55, 65; held out on alto 61, 68, 78 and tenor 50, 60, 70, mean |error| of
+# the course over 0.2-1.8 s, level/brightness dB: alto 0.27/1.01 -> 0.12/0.36, tenor 0.81/1.13 ->
+# 0.12/0.18. The mf cells' gates 14 -> 4 (3 seeds): tenor B-flat 2 and F4 mf no longer swell
+# (their takes' fast rise was the bloom), tenor C5 mf no longer blunt. pp and ff unchanged (their
+# takes' courses are the model's). Analysis 15.2
+VERSIONS["v39"] = dict(bloom={"alto": {"mf": (0.0, 0.08, 700.0, 1500.0)},
+                              "tenor": {"mf": (0.07, 0.08, 900.0, 1800.0)}},
+                       gamma_note=VERSIONS["v21"]["gamma_note"])   # v37's: v38's breath not kept
+LATEST = "v39"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1015,6 +1030,7 @@ def controls(n, sr, dur, dyn, p, seed):
     t = np.arange(n) / sr
     g0 = p["gamma"][dyn]
     stl = None
+    bl_ = blm = None
     t_on, t_off = PRE, PRE + dur
     t_rel = t_on + p["tongue_ms"] / 1000 if p["attack"] == "tongue" else t_on
     env = np.clip((t - t_on) / p["t_attack"], 0, 1)
@@ -1054,6 +1070,11 @@ def controls(n, sr, dur, dyn, p, seed):
         if st_ and st_[0]:        # v34: the breath settles after the tongue lets it go (a, ms)
             stl = 1.0 - st_[0] * np.exp(-np.maximum(t - t_rel, 0.0) / (st_[1] / 1000))
             breath = breath * stl
+        bl_ = (p.get("bloom") or {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
+        if bl_ and (bl_[0] or bl_[1]):   # r11: the held note blooms, then relaxes (level, colour, ms, ms)
+            u_ = np.clip((t - t_rel - bl_[2] / 1000) / ((bl_[3] - bl_[2]) / 1000), 0.0, 1.0)
+            blm = 0.5 + 0.5 * np.cos(np.pi * u_)
+            breath = breath * (1.0 + bl_[0] * blm)
         sg_ = (p.get("settle_gamma") or {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
         if sg_ and sg_[0]:        # r9 trial: the mouth pressure itself settles after the tongue
             gamma = gamma * (1.0 - sg_[0] * np.exp(-np.maximum(t - t_rel, 0.0) / (sg_[1] / 1000)))
@@ -1118,6 +1139,8 @@ def controls(n, sr, dur, dyn, p, seed):
         sc_ = sc_.get({"p": "pp", "f": "ff"}.get(dyn, dyn), True)
     if stl is not None and not sc_:
         cmul = (1.0 if cmul is None else cmul) / stl
+    if blm is not None and bl_[1] != bl_[0]:   # r11: the colour's share of the bloom
+        cmul = (1.0 if cmul is None else cmul) * (1.0 + bl_[1] * blm) / (1.0 + bl_[0] * blm)
     if p["fluct_zeta"]:
         zeta = zeta * (1 + p["fluct_zeta"] * held_draw(lambda k, s: slow(pink(k, rng + 2 + s, p["fluct_hi"], sr), "zeta"), n, nr, sr))
     cents = np.zeros(n)
@@ -1269,6 +1292,8 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
                  fluct_gamma=p["fluct_gamma"] * float(np.interp(midi, ms, [w[2] for w in wn])))
     if p["settle"] and inst in p["settle"]:   # r9: the settle per instrument
         p = dict(p, settle=p["settle"][inst])
+    if p["bloom"]:                            # r11: the bloom per instrument
+        p = dict(p, bloom=p["bloom"].get(inst))
     gamma, zeta, noise, tongue, detune, breath, cmul = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]

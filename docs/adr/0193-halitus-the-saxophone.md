@@ -60,6 +60,12 @@ darker onset through its mouth pressure.
 (a 3.2 % overshoot 80 ms after the tongue brightened every onset), and the low tenor's slow
 rises, read in round 8 as the bore's sharp resonances, are its breath.
 
+**Round 11.** winds/w0's eleventh round (v39, `docs/winds/analysis.md` §15) and the engine's
+(`docs/round51/sax.md`, *Round 11*; `DSP_VERSION` 33): the engine and the reference agree at
+tenor B♭2 to 1e-12 on the same inputs, and v38's firmer breath held there in the reference only
+through its per-render breath search, as a near-octave reed; the takes' held mf note blooms
+(about 1 dB louder and brighter for its first second) where the model was flat.
+
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
 the golden's hashes are the same, and schema 107's fixture was regenerated because its track is
@@ -256,6 +262,20 @@ named after the instrument. Commits and work folders from before the rename say 
     there), because the Rust voice at that breath is rough at 2–20 Hz, breathier at pp and
     leaves its octave at p on G8's seeds (battery 38 → 40, G8 59 → 58): the engine keeps the
     old breath and the push until its B♭2 holds the reference's.
+- **Round 11** (`DSP_VERSION` 33, the reference's v39):
+  - **the mf note blooms, then relaxes** (`data::BLOOM`, `Articulation::bloom`): from the
+    tongue's release the breath's level (tenor +7 %, alto 0) and its colour (both +8 %) hold
+    their bloom to t1 (alto 0.7 s, tenor 0.9) and fall on a raised cosine to nothing at t2 (1.5
+    / 1.8 s); after the loop, so the tuning table and the loop are untouched. Fitted on three
+    notes an instrument, judged on three others: the held-out mf course's mean error alto
+    0.18 / 0.83 → 0.21 / 0.37 dB (level / brightness), tenor 0.89 / 1.25 → 0.15 / 0.25; the
+    engine's battery 39 → 29 gate failures;
+  - **v38 withdrawn** in the reference too: the engine had nothing to fix (the trace example
+    `halitus_trace.rs` feeds its loop inputs to the reference's loop: 1.1e-12), and v38's note
+    sat near the octave (odd partials 3–8 dB under the even, the takes' −0.7 to +7.2 dB over
+    them), which the octave check (odd over −15 dB) let pass (MODELLING M69);
+  - not taken: the alto's onset colour over 150 ms (the rises 12–24 ms slower); a vibrato
+    change for clip 07 (the takes' vibrato slows their measured rise more than the model's).
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -364,7 +384,8 @@ named after the instrument. Commits and work folders from before the rename say 
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
   `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28, once for round 7
   with `DSP_VERSION` 29, once for round 8 with `DSP_VERSION` 30, once for round 9 with
-  `DSP_VERSION` 31 and once for round 10 with `DSP_VERSION` 32.
+  `DSP_VERSION` 31, once for round 10 with `DSP_VERSION` 32 and once for round 11 with
+  `DSP_VERSION` 33.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -396,3 +417,8 @@ named after the instrument. Commits and work folders from before the rename say 
   and `Biquad::crit` at unit DC gain and −3 dB (within 0.002) at `LAW_HI`. On the reference:
   `RoundTen` (v37 with `law_crit` off renders v36 to the bit; the law's step never overshoots
   where v36's does by 3 %; v38's offsets and their null).
+- Round 11: `v39s_the_mf_note_blooms_then_relaxes` holds the bloom table's shape (mf only), the
+  level's and the colour's breath at (1 + share × weight) of the unbloomed player's within
+  1e-12, the bits equal where the weight is zero and after t2, and the loop's inputs untouched;
+  with the table at zero the golden renders DSP 32's hashes. On the reference: `RoundEleven`
+  (the bloom's shape, and v39 with the bloom off renders v37 to the bit).

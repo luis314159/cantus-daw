@@ -491,3 +491,61 @@ fn v37s_the_colour_law_rises_without_overshoot() {
     let g2 = (num.0 * num.0 + num.1 * num.1) / (den.0 * den.0 + den.1 * den.1);
     assert!((g2 - 0.5).abs() < 0.002, "{g2}");
 }
+
+/// v39 (round 11): the mf note blooms, then relaxes. Against the same player without it, the
+/// level's breath is times 1 + a and the colour's times 1 + c from the release to t1, both back
+/// to the bit after t2, the cosine between; at pp and ff, and between p and mf by the weight,
+/// nothing else moves (the null).
+#[test]
+fn v39s_the_mf_note_blooms_then_relaxes() {
+    use super::player::{Articulation, Player, FS_CTRL};
+    let tb = tables();
+    for k in [0usize, 1] {
+        for d in [0usize, 1, 3, 4] {
+            assert_eq!((data::BLOOM[k][d].0, data::BLOOM[k][d].1), (0.0, 0.0));
+        }
+        assert!(data::BLOOM[k][2].1 > 0.0);
+    }
+    assert!(data::BLOOM[1][2].0 > 0.0);
+    for (inst, midi, dynamic, w) in [
+        (Instrument::Tenor, 50u8, 2.0, 1.0),
+        (Instrument::Alto, 61, 2.0, 1.0),
+        (Instrument::Tenor, 55, 1.5, 0.5),
+        (Instrument::Alto, 68, 4.0, 0.0),
+        (Instrument::Tenor, 46, 0.0, 0.0),
+    ] {
+        let k = inst.index();
+        let (a, c, t1, t2) = data::BLOOM[k][2];
+        let art = Articulation::of(inst, midi, dynamic);
+        let mut flat = art;
+        flat.bloom = [(0, 0.0), (1, 0.0)];
+        let (mut on, mut off) = (Player::new(), Player::new());
+        on.start(0.52, 0.0, 0.0, 5.0, 13, &art);
+        off.start(0.52, 0.0, 0.0, 5.0, 13, &flat);
+        for n in 0..(2.4 * FS_CTRL) as usize {
+            let (x, y) = (on.tick(&tb.breath), off.tick(&tb.breath));
+            for j in 0..TICK {
+                assert_eq!(on.sample(j), off.sample(j), "the loop's inputs moved");
+            }
+            let s = n as f64 / FS_CTRL - data::TONGUE_MS / 1000.0;
+            let u = ((s - t1 / 1000.0) / ((t2 - t1) / 1000.0)).clamp(0.0, 1.0);
+            let b = 0.5 + 0.5 * crate::math::cos(std::f64::consts::PI * u);
+            if w == 0.0 || s > t2 / 1000.0 {
+                assert_eq!(
+                    (x.b.to_bits(), x.rl.to_bits()),
+                    (y.b.to_bits(), y.rl.to_bits())
+                );
+                continue;
+            }
+            let (yb, yl) = (y.b, y.rl + 1.0);
+            if yb > 0.2 {
+                let want = 1.0 + w * a * b;
+                assert!((x.b / yb - want).abs() < 1e-12, "level {} at {s}", x.b / yb);
+            }
+            if yl > 0.2 {
+                let want = 1.0 + w * c * b;
+                assert!(((x.rl + 1.0) / yl - want).abs() < 1e-12, "colour at {s}");
+            }
+        }
+    }
+}

@@ -255,6 +255,16 @@ def build():
         w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in oc) + "],\n")
     w("];\n")
     assert not oci or p.get("onset_pivot") == 0.0, "the engine turns the onset's colour about the power pivot"
+    # v39 (round 11): the mf note blooms, then relaxes
+    bli = p.get("bloom") or {}
+    w("/// v39: the held note's bloom per instrument and dynamic: (the level's share, the colour's\n"
+      "/// share, t1 ms, t2 ms); from the tongue's release the level's breath is times 1 + a b(t) and\n"
+      "/// the colour's times 1 + c b(t), b flat at 1 to t1 and a raised cosine to 0 at t2.\n"
+      "pub const BLOOM: [[(f64, f64, f64, f64); 5]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        bl = [(bli.get(i) or {}).get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 0.0, 1000.0, 2000.0) for d in DYNS]
+        w("    [" + ", ".join("(" + ", ".join(fl(x) for x in b) + ")" for b in bl) + "],\n")
+    w("];\n")
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")

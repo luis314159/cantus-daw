@@ -78,6 +78,9 @@ pub struct Articulation {
     /// v36: the onset's colour, the two neighbour dynamics and the amplitude of each (dB an
     /// octave), already weighted; the tilt is −A e^(−t/τ) from the tongue's release.
     pub onset: [(usize, f64); 2],
+    /// v39: the held note's bloom, the two neighbour dynamics and the weight of each (their
+    /// shares and times in [`data::BLOOM`]).
+    pub bloom: [(usize, f64); 2],
 }
 
 impl Articulation {
@@ -127,6 +130,7 @@ impl Articulation {
                 (i, data::ONSET_COLOUR[k][i].0 * (1.0 - a)),
                 (i + 1, data::ONSET_COLOUR[k][i + 1].0 * a),
             ],
+            bloom: [(i, 1.0 - a), (i + 1, a)],
         }
     }
 
@@ -152,6 +156,7 @@ impl Default for Articulation {
             inst: 0,
             settle: [(0, 0.0), (1, 0.0)],
             onset: [(0, 0.0), (1, 0.0)],
+            bloom: [(0, 0.0), (1, 0.0)],
         }
     }
 }
@@ -516,6 +521,24 @@ impl Player {
             if a != 0.0 {
                 b30 -= a * breath.settle(self.art.inst, d, c);
             }
+        }
+        // v39: the held note blooms, then relaxes: flat from the release to t1, a raised cosine
+        // to nothing at t2, on the level's breath and (by its own share) the colour's
+        let (mut bl, mut bc) = (0.0, 0.0);
+        for &(d, a) in &self.art.bloom {
+            let (l, cs, t1, t2) = data::BLOOM[self.art.inst][d];
+            if a != 0.0 && (l != 0.0 || cs != 0.0) {
+                let u = (s - data::TONGUE_MS / 1000.0 - t1 / 1000.0) / ((t2 - t1) / 1000.0);
+                let w = 0.5 + 0.5 * math::cos(std::f64::consts::PI * u.clamp(0.0, 1.0));
+                bl += a * l * w;
+                bc += a * cs * w;
+            }
+        }
+        if bl != 0.0 {
+            b30 *= 1.0 + bl;
+        }
+        if bc != 0.0 {
+            b8 *= 1.0 + bc;
         }
         let mut done = false;
         if let Some(off) = self.off {
