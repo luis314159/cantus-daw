@@ -66,21 +66,24 @@ THEMES = {
                   KEY="#262a31", KEY_ON="#3a3220", ON_INK="#1d1505", NUT="#9aa1aa", BAT="#e9ecef",
                   SHADE=0.45, EAR=("#20242a", "#14171b"), SCREW="#8d949c", PAPER="#f1ead6",
                   GRAIN=0.30, LED_OFF="#3a2f1c", BAR_BG="#07080a", BAR_IN="#5fc98a", BAR_GR="#e0453a",
-                  BADGE=("#2b2f36", "#0f1114"), BADGE_INK="#f5b83d"),
+                  BADGE=("#2b2f36", "#0f1114"), BADGE_INK="#f5b83d", HUE_T="#41c8a9", HUE_O="#71aef3",
+                  OK="#5fc98a", OK_TICK="#5fc98a"),
     "paper": dict(GLOW=0, FACE=("#e4e6ea", "#d3d6db"), PLATE="#dcdfe3", EDGE="#a2a8b0", INK="#15181c",
                   LABEL="#1f242b", DIM="#4b535e", ACC="#8a6200", ACC_T="#6e4e00", WELL="#f7f8f9",
                   WELL_EDGE="#8d949d", SKIRT="#1c1f23", SCALE="#3f4650", RULE="#a9afb7", RIM="#5c636c",
                   KEY="#eef0f2", KEY_ON="#f6e2b0", ON_INK="#2b1d00", NUT="#8d949c", BAT="#4b525b",
                   SHADE=0.14, EAR=("#cfd2d7", "#bcc0c6"), SCREW="#7d848c", PAPER="#f4eedc",
                   GRAIN=0.18, LED_OFF="#c9bda0", BAR_BG="#2a2e33", BAR_IN="#3fae6e", BAR_GR="#e84a3c",
-                  BADGE=("#2b2f36", "#0f1114"), BADGE_INK="#f5b83d"),
+                  BADGE=("#2b2f36", "#0f1114"), BADGE_INK="#f5b83d", HUE_T="#1f8a70", HUE_O="#2f6fc0",
+                  OK="#16663a", OK_TICK="#5fc98a"),
     "night": dict(GLOW=2.2, FACE=("#0c0d10", "#060708"), PLATE="#0e1013", EDGE="#000000", INK="#eef0f3",
                   LABEL="#d5d9df", DIM="#a0a8b3", ACC="#f0ad2f", ACC_T="#ffc24a", WELL="#050607",
                   WELL_EDGE="#000000", SKIRT="#0c0d10", SCALE="#a8b0bb", RULE="#2c3138", RIM="#737c87",
                   KEY="#1c1f24", KEY_ON="#33291a", ON_INK="#1d1505", NUT="#868d96", BAT="#d9dce0",
                   SHADE=0.55, EAR=("#16191d", "#0c0e10"), SCREW="#6f767e", PAPER="#d8caa8",
                   GRAIN=0.22, LED_OFF="#2e2616", BAR_BG="#040506", BAR_IN="#4fb87a", BAR_GR="#d9403a",
-                  BADGE=("#22262c", "#0a0b0d"), BADGE_INK="#f0ad2f"),
+                  BADGE=("#22262c", "#0a0b0d"), BADGE_INK="#f0ad2f", HUE_T="#41c8a9", HUE_O="#71aef3",
+                  OK="#5fc98a", OK_TICK="#5fc98a"),
 }
 THEME = "slate"
 
@@ -98,6 +101,20 @@ THR_DB, RATIO, KNEE, RANGE = -26.0, 4.0, 9.0, 60.0
 FB = 0.40                      # Punch's feedback share
 ATT_MS, REL_MS = 6.0, 140.0
 SCALE_DB = 48.0                # the history's and the transfer's span
+
+
+REALLY = 2.6                   # the transfer's «feedback: really», as the engine measures it (today's shot)
+BURST = (4.9, 144.0, 7.3)      # the burst's attack, release, depth, as the engine measures them (today's shot)
+
+
+def LOGT(x, lo, hi):
+    """A log parameter's turn (0…1), as the kit maps it."""
+    return math.log(x / lo) / math.log(hi / lo)
+
+
+def RSTOP(x):
+    """The ratio's turn: log 1 … 100 (∞ at the top)."""
+    return LOGT(x, 1.0, 100.0)
 
 
 def gr_static(level):
@@ -233,12 +250,14 @@ def vwell(s, cx, y, w, value, unit, size=12.5, h=21):
         s.text(cx, y + h / 2 + size * 0.36, value, size, INK, MONO, 500, "middle")
 
 
-def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, bipolar=False, hero=False):
+def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, bipolar=False, hero=False,
+            hue=None, stops=None):
     """A black skirted knob (KnobShape::Skirted): a wide skirt with a silver index, a lit rim so
     it stands off the anodised face, a fluted cap; a printed scale; the value arc in amber
     (from the top when bipolar)."""
-    for i in range(ticks):
-        a = ang(i / (ticks - 1))
+    marks = stops if stops is not None else [i / (ticks - 1) for i in range(ticks)]
+    for i, f in enumerate(marks):
+        a = ang(f)
         big = labels is not None and labels[i] != ""
         x0, y0 = pt(cx, cy, r + 5, a)
         x1, y1 = pt(cx, cy, r + (10 if big else 8), a)
@@ -249,7 +268,7 @@ def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, bipolar=
             s.text(lx, ly + fs * 0.36, labels[i], fs, SCALE, SANS, 500, "middle")
     d = 0.5 if bipolar else default
     if abs(v - d) > 1e-3:
-        s.path(arc(cx, cy, r + 2.6, ang(min(v, d)), ang(max(v, d))), stroke=ACC, sw=3 if hero else 2.6,
+        s.path(arc(cx, cy, r + 2.6, ang(min(v, d)), ang(max(v, d))), stroke=hue or ACC, sw=3 if hero else 2.6,
                extra=' stroke-linecap="round"')
     s.circle(cx, cy + 1, r, fill="#000", op=0.6, filt=s.shadow(3, 3, 0.6))
     s.circle(cx, cy, r, fill=s.lin([(0, mix(SKIRT, "#ffffff", 0.17)), (1, mix(SKIRT, "#000000", 0.4))]))
@@ -267,15 +286,19 @@ def skirted(s, cx, cy, r, v, default=0.0, ticks=11, labels=None, fs=11, bipolar=
         # one pointer: the skirt's index carried in across the cap, on the same ray
         s.line(hero_in[0], hero_in[1], x0, y0, "#eef0f2", max(1.8, r * 0.07))
     s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
+    if 0.01 < d < 0.99:
+        # the kit's notch at the default (knob.rs paint_track), over the arc so it always shows
+        n0, n1 = pt(cx, cy, r + 0.5, ang(d)), pt(cx, cy, r + 5.5, ang(d))
+        s.line(*n0, *n1, INK, 1.8)
 
 
 def knob_cell(s, cx, top, lab, v, val, unit, r=20, ww=64, bipolar=False, hero=False, labels=None, gap=None,
-              lab_size=11.5, well_drop=0):
+              lab_size=11.5, well_drop=0, default=0.0, hue=None, stops=None):
     """Label over the knob, the value in a well under it."""
     caps(s, cx, top + 11, lab, lab_size, anchor="middle", track=0.06, weight=600)
     g = gap if gap is not None else (14 if labels else 9)
     ky = top + 18 + g + r
-    skirted(s, cx, ky, r, v, bipolar=bipolar, hero=hero, labels=labels)
+    skirted(s, cx, ky, r, v, default=default, bipolar=bipolar, hero=hero, labels=labels, hue=hue, stops=stops)
     vwell(s, cx, ky + r + (16 if labels else 10) + well_drop, ww, val, unit, 13.5 if hero else 12.5, 23 if hero else 21)
     return ky
 
@@ -399,6 +422,8 @@ def chart(s, hx0, hx1, tx0, side, y0, h, ruler=True, readout=True):
     s.line(hx0 + 2, ty, hx1, ty, THR, 1.3, dash="6 4")
     tix = tx0 + (THR_DB + SCALE_DB) / SCALE_DB * side
     s.line(tx0, ty, tix, ty, THR, 1.3, dash="6 4")
+    s.line(tix, y0 + h - 7, tix, y0 + h - 1, THR, 2.2)
+    s.text(hx1 - 6, ty + 15, f"−{-THR_DB:.1f} dB", 11, PAPER_DIM, MONO, 600, "end")
     data_open(s)
     # the reduction hangs from the top in red, on the same dB scale
     top = [(x, y0 + g / SCALE_DB * h) for x, g in zip(xs, gr)]
@@ -452,12 +477,14 @@ def bars_meters(s, x, y0, h, vals):
         if nm == "GR":
             gh = now / SCALE_DB * h
             s.rect(cx - 5, y0 + 2, 10, gh, 1, fill=s.lin([(0, BAR_GR), (1, mix(BAR_GR, "#000000", 0.3))]))
-            s.rect(cx - 5, y0 + 2 + peak / SCALE_DB * h, 10, 2, 0, fill="#ffd2cc")
+            s.rect(cx - 5, y0 + 2 + peak / SCALE_DB * h, 10, 2, 0, fill=BAR_GR)
         else:
             yy = ydb(now, y0, h)
             s.rect(cx - 5, yy, 10, y0 + h - 2 - yy, 1,
                    fill=s.lin([(0, mix(BAR_IN, "#ffffff", 0.2)), (1, mix(BAR_IN, "#000000", 0.25))]))
             s.rect(cx - 5, ydb(peak, y0, h), 10, 2, 0, fill="#f5b83d")
+            if nm == "OUT":
+                s.rect(cx - 10, ydb(-14.7, y0, h) - 1, 20, 2.4, 0, fill=OK_TICK)
         caps(s, cx, y0 - 6, nm, 11, anchor="middle", track=0.04)
 
 
@@ -516,6 +543,10 @@ def vu(s, x, y, w, h, gr=4.0, peak=10.1):
     s.path(f"M{x},{y} L{x + w * 0.55},{y} L{x + w * 0.3},{y + h} L{x},{y + h} Z",
            fill=s.lin([(0, "#ffffff", 0.22), (1, "#ffffff", 0)], x2=1, y2=1))
     s.rect(x, y, w, h, 3, fill="none", stroke="#000", sw=1, op=0.5)
+    lx, ly = x + w - 14, y + 14
+    s.circle(lx, ly, 5.2, fill="#1a1206", op=0.35)
+    s.circle(lx, ly, 4.2, fill=s.rad([(0, "#7a1d16"), (1, "#3a0c08")], cx=0.4, cy=0.35, r=0.8),
+             stroke="#1a1206", sw=0.8)
 
 
 # ------------------------------------------------------------------ the burst and the key's EQ
@@ -532,6 +563,7 @@ def burst_graph(s, x, y, w, h):
         yy = gy0 + (gy1 - gy0) * k / 2
         s.line(x, yy, x + w, yy, GRID, 0.7)
     ys = burst()
+    ys = [g * BURST[2] / max(ys) for g in ys]   # the depth the engine measures
     n = len(ys)
     gmax = max(ys)
     span = 10.0
@@ -543,7 +575,7 @@ def burst_graph(s, x, y, w, h):
     # the 63 % points
     i_in = next(i for i, g in enumerate(ys) if g >= 0.632 * gmax)
     i_out = next(i for i, g in enumerate(ys) if i > n * 0.4 and g <= gmax * 0.368)
-    t_in, t_out = i_in * 1000 / n, i_out * 1000 / n - 400
+    t_in, t_out = BURST[0], BURST[1]
     for i in (i_in, i_out):
         s.circle(*pts[i], 3.6, fill=PAPER, stroke=GRC, sw=1.4)
     s.text(x + 8, y + 14, f"attack {t_in:.1f} ms · release {t_out:.0f} ms · {gmax:.1f} dB", 11, "#8e2620",
@@ -621,7 +653,7 @@ def unit1(s):
     xs, lv, gr, out = chart(s, HX0, HX1, TX0, SIDE, PY0, PH)
     # the transfer's readings in its empty corner (in low, out high: the curve never goes there)
     s.text(TX0 + 8, PY0 + 16, f"{RATIO:.1f}:1 · knee {KNEE:.1f} dB", 11.5, PAPER_INK, SANS, 600)
-    s.text(TX0 + 8, PY0 + 31, f"feedback: really {effective_ratio():.1f}:1", 11, PAPER_DIM, SANS, 500)
+    s.text(TX0 + 8, PY0 + 31, f"feedback: really {REALLY:.1f}:1", 11, PAPER_DIM, SANS, 500)
     # under the paper: the bars from the transport, the curve's input axis, the threshold
     for k, b in ((2, "3"), (4, "4"), (6, "5")):
         s.text(HX0 + (HX1 - HX0) * k / 8 + 4, PY0 + PH - 5, b, 11, PAPER_DIM, MONO, 600)
@@ -645,12 +677,13 @@ def unit2(s, gr_now):
     for xx in (368, 692):
         s.line(xx, 318, xx, 502, RULE, 1)
     title(s, 40, 324, "Dynamics", 320)
-    knob_cell(s, 100, 332, "Threshold", 0.675, "−26.0", "dB", r=42, ww=84, hero=True,
+    knob_cell(s, 100, 332, "Threshold", 0.675, "−26.0", "dB", r=42, ww=84, hero=True, default=0.775,
               labels=["−80", "", "", "", "", "", "", "", "", "", "0"])
-    knob_cell(s, 198, 332, "Ratio", 0.30, "4.0", ":1", r=26, ww=54, well_drop=6,
-              labels=["1", "", "", "", "", "", "", "", "", "", "∞"])
-    knob_cell(s, 268, 332, "Knee", 0.125, "9.0", "dB", r=21, ww=54)
-    knob_cell(s, 332, 332, "Range", 1.0, "60", "dB", r=21, ww=52)
+    knob_cell(s, 198, 332, "Ratio", RSTOP(4), "4.0", ":1", r=26, ww=54, well_drop=6, default=RSTOP(4),
+              stops=[RSTOP(x) for x in (1, 1.5, 2, 3, 4, 6, 8, 10, 20, 100)],
+              labels=["1", "", "", "", "", "", "", "", "", "∞"])
+    knob_cell(s, 268, 332, "Knee", 9 / 72, "9.0", "dB", r=21, ww=54, default=6 / 72)
+    knob_cell(s, 332, 332, "Range", 1.0, "60", "dB", r=21, ww=52, default=1.0)
     caps(s, 266, 474, "Oversampling", 11, fill=DIM, anchor="middle", track=0.06)
     push_keys(s, 200, 482, 136, 22, ["1×", "2×", "4×"], 0, size=11.5, lamps=False, gap=3)
     # the VU between the sections
@@ -662,10 +695,12 @@ def unit2(s, gr_now):
     # time, beside the burst it shapes
     title(s, 704, 324, "Time", 520)
     burst_graph(s, 704, 334, 212, 168)
-    knob_cell(s, 960, 332, "Attack", 0.38, "6.0", "ms", r=26, ww=64)
-    knob_cell(s, 1040, 332, "Release", 0.42, "140", "ms", r=26, ww=64)
-    knob_cell(s, 1120, 332, "Hold", 0.008, "4.0", "ms", r=21, ww=54)
-    knob_cell(s, 1184, 332, "Lookahead", 0.10, "2.0", "ms", r=21, ww=54)
+    knob_cell(s, 960, 332, "Attack", LOGT(6, 0.005, 250), "6.0", "ms", r=26, ww=64,
+              default=LOGT(10, 0.005, 250), hue=HUE_T)
+    knob_cell(s, 1040, 332, "Release", LOGT(140, 5, 5000), "140", "ms", r=26, ww=64,
+              default=LOGT(120, 5, 5000), hue=HUE_T)
+    knob_cell(s, 1120, 332, "Hold", 4 / 500, "4.0", "ms", r=21, ww=54, hue=HUE_T)
+    knob_cell(s, 1184, 332, "Lookahead", 2 / 20, "2.0", "ms", r=21, ww=54, hue=HUE_T)
     toggle_key(s, 930, 470, 146, 24, "Auto release", False, 11)
     menu(s, 1084, 470, 138, 24, "Note")
 
@@ -677,8 +712,9 @@ def unit3(s):
         s.line(xx, 536, xx, 738, RULE, 1)
     title(s, 40, 542, "Style", 468)
     push_keys(s, 40, 552, 468, 66, STYLES, 1, size=11.5, rows=3, gap=3, marks=(1,))
-    ex = 40 + caps_w("Engine", 11.5, 0.08)
-    caps(s, 40, 641, "Engine", 11.5, fill=LABEL, track=0.08, weight=600)
+    lever_glyph(s, 46, 636, True)
+    ex = 58 + caps_w("Engine", 11.5, 0.08)
+    caps(s, 58, 641, "Engine", 11.5, fill=ACC_T, track=0.08, weight=600)
     s.text(ex + 8, 641, "· Custom (from Punch)", 12, ACC_T, SANS, 600)
     rx = ex + 8 + tw("· Custom (from Punch)", 12, SANS, 600) + 10
     s.line(rx, 637, 352, 637, RULE, 1)
@@ -694,31 +730,31 @@ def unit3(s):
     menu(s, 532, 574, 140, 24, "Its own input")
     knob_cell(s, 710, 550, "Level", 0.5, "+0.0", "dB", r=20, ww=54, bipolar=True)
     knob_cell(s, 772, 550, "HPF", 0.0, "Off", "", r=20, ww=46)
-    knob_cell(s, 836, 550, "Link", 1.0, "100", "%", r=20, ww=54)
+    knob_cell(s, 836, 550, "Link", 1.0, "100", "%", r=20, ww=54, default=1.0)
     key_eq(s, 532, 652, 340, 62)
     menu_dots(s, 852, 655)
     y = 722
     s.text(538, y + 16, "‹", 15, LABEL, SANS, 600, "middle")
     s.text(553, y + 16, "2", 12.5, INK, MONO, 600, "middle")
     s.text(568, y + 16, "›", 15, LABEL, SANS, 600, "middle")
-    menu(s, 578, y, 64, 22, "Bell", 11.5)
-    for x0, w0, v, u in ((646, 60, "2.5", "kHz"), (710, 58, "+4.0", "dB"), (772, 44, "1.20", "Q")):
+    menu(s, 574, y, 82, 22, "Bell", 11.5)
+    for x0, w0, v, u in ((659, 54, "2.5", "kHz"), (716, 50, "+4.0", "dB"), (769, 41, "1.20", "Q")):
         vwell(s, x0 + w0 / 2, y, w0, v, u, 12, 22)
-    push_keys(s, 820, y, 34, 22, ["On"], 0, size=11, lamps=False)
-    push_keys(s, 858, y, 22, 22, ["✕"], -1, size=11, lamps=False)
+    toggle_key(s, 813, y, 60, 22, "On", True, 11)
     # output
     title(s, 896, 542, "Output", 326)
     for cx, lab, v, val, unit, bip in ((928, "Make-up", 0.5, "+0.0", "dB", True), (990, "Dry", 0.0, "Off", "", False),
                                        (1052, "Mix", 0.5, "100", "%", False), (1122, "Input", 0.5, "+0.0", "dB", True),
                                        (1190, "Output", 0.5, "+0.0", "dB", True)):
         big = lab == "Make-up"
-        knob_cell(s, cx, 550, lab, v, val, unit, r=23 if big else 20, ww=56, bipolar=bip, gap=6 if big else 12)
+        knob_cell(s, cx, 550, lab, v, val, unit, r=23 if big else 20, ww=56, bipolar=bip, gap=6 if big else 12,
+                  default=0.5 if lab == "Mix" else 0.0, hue=HUE_O)
     toggle_key(s, 896, 658, 112, 24, "Auto gain", True, 11)
     s.text(1016, 675, "+6.0 dB measured", 12, INK, SANS, 500)
     caps(s, 896, 702, "Loudness out", 11, fill=DIM, track=0.06)
     for i, (k, v) in enumerate((("M", "−15.7"), ("S", "−14.7"), ("I", "−15.2"))):
-        s.text(896 + i * 64, 726, k, 11.5, DIM, SANS, 600)
-        s.text(910 + i * 64, 726, v, 12.5, INK, MONO, 500)
+        s.text(896 + i * 64, 726, k, 11.5, OK if k == "S" else DIM, SANS, 600)
+        s.text(910 + i * 64, 726, v, 12.5, OK if k == "S" else INK, MONO, 500)
     toggle_key(s, 1100, 708, 122, 24, "Reset I", False, 11)
 
 
@@ -763,10 +799,12 @@ def spanish():
     key("Compases", 98); key("Congelar", 96); key("Liberación auto.", 146); key("Gan. auto.", 112)
     key("EQ de la clave", 124); key("Reiniciar Int", 122); key("Volver a Pegada", 146)
     out.append(("Motor · Propio (desde Pegada) + its rule", caps_w("Motor", 11.5, 0.08) + 8
-                + tw("· Propio (desde Pegada)", 12, SANS, 600) + 10 + 24, 352 - 40))
+                + tw("· Propio (desde Pegada)", 12, SANS, 600) + 10 + 24, 352 - 58))
+    out.append(("Campana (the band's shape menu)", tw("Campana", 11.5, SANS, 500) + 31, 82))
+    key("Act.", 60)
     out.append(("Sobremuestreo", caps_w("Sobremuestreo", 11, 0.06), 136))
-    out.append(("realimentación: en realidad 2.4:1", tw("realimentación: en realidad 2.4:1", 11, SANS, 500), SIDE - 12))
-    out.append(("ataque 5.0 ms · lib. 138 ms · 6.9 dB", tw("ataque 5.0 ms · lib. 138 ms · 6.9 dB", 11, SANS, 600), 212 - 12))
+    out.append(("realimentación: en realidad 2.6:1", tw("realimentación: en realidad 2.6:1", 11, SANS, 500), SIDE - 12))
+    out.append(("ataque 4.9 ms · lib. 144 ms · 7.3 dB", tw("ataque 4.9 ms · lib. 144 ms · 7.3 dB", 11, SANS, 600), 212 - 12))
     out.append(("ahora 4.4 · 10 s media 5.0 · pico 10.1 dB", tw("ahora 4.4 · 10 s media 5.0 · pico 10.1 dB", 11.5, SANS, 500),
                 684 - 408))
     out.append(("Escucha (menú) Su propia entrada", tw("Su propia entrada", 12, SANS, 500) + 30, 140))
@@ -792,9 +830,9 @@ def option_b():
     push_keys(s, 430, 322, 400, 30, ["1.5", "2", "4", "8", "20", "∞"], 2, size=12.5, lamps=False, gap=4)
     caps(s, 630, 384, "Style", 11.5, anchor="middle")
     push_keys(s, 430, 394, 400, 52, STYLES, 1, size=11, rows=2, gap=4, lamps=False, marks=(1,))
-    knob_cell(s, 1140, 300, "Release", 0.42, "140", "ms", r=26, ww=64)
-    knob_cell(s, 120, 300, "Threshold", 0.675, "−26.0", "dB", r=30, ww=72)
-    knob_cell(s, 250, 300, "Attack", 0.38, "6.0", "ms", r=26, ww=64)
+    knob_cell(s, 1140, 300, "Release", LOGT(140, 5, 5000), "140", "ms", r=26, ww=64, default=LOGT(120, 5, 5000))
+    knob_cell(s, 120, 300, "Threshold", 0.675, "−26.0", "dB", r=30, ww=72, default=0.775)
+    knob_cell(s, 250, 300, "Attack", LOGT(6, 0.005, 250), "6.0", "ms", r=26, ww=64, default=LOGT(10, 0.005, 250))
     knob_cell(s, 1010, 300, "Make-up", 0.5, "+0.0", "dB", r=26, ww=64, bipolar=True)
     # the folded paper: the history as a strip
     unit_plate(s, 28, 494, 1204, 256)
@@ -819,6 +857,10 @@ def pairs():
         ("VU ink on its face", VU_INK, VU_FACE[1], "text"), ("VU red on its face", VU_RED, VU_FACE[1], "text"),
         ("GR bar on its ground", BAR_GR, BAR_BG, "ui"), ("IN bar on its ground", BAR_IN, BAR_BG, "ui"),
         ("title tab on plate", ACC, PLATE, "ui"), ("rule on plate", RULE, PLATE, "decor"),
+        ("time arc on plate", HUE_T, PLATE, "ui"), ("output arc on plate", HUE_O, PLATE, "ui"),
+        ("S loudness on plate", OK, PLATE, "text"), ("S tick on the meter well", OK_TICK, BAR_BG, "ui"),
+        ("default notch on plate", INK, PLATE, "ui"), ("ENGINE (lit) on plate", ACC_T, PLATE, "text"),
+        ("threshold tick on paper", THR, PAPER, "ui"), ("threshold value on paper", PAPER_DIM, PAPER, "text"),
     ]
 
 
@@ -931,6 +973,54 @@ PASSES = [
     dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["the coordinator's look (2026-12-21): the edited style marked as the kit marks an edited preset (kit/shell.rs) — «Punch» in italic with a gold dot after it, not a bare asterisk (Spanish «Pegada» + dot measured: fits); measure2 re-run in Slate, Paper and Night: covered none, smallest text 11 px, knobs 40–84 px"],
          still=["nothing on the board I would change; for the code: «feedback: really» prints the unit's own figure (today's shot 2.6:1; the board computes 2.4:1 from the law over +12 … +18 dB), the bar numbers come from the transport, the history's speed keys use the short «Entera»"]),
+    dict(n=8, lenses=(5, 5, 3, 4, 5), score=8.8,
+         changed=["Review (the coordinator, 2026-12-21): A against today's 200 % shot, control by control and mark "
+                  "by mark — the 10 withdrawn"],
+         still=["value arcs from the minimum, not the default: Range (60 dB is its default) and Link (100 %) drew "
+                "full arcs, Mix (100 % of 0–200 %) half of one, Knee from 0 not from 6 dB, Threshold from −80 not "
+                "from −18",
+                "no default notches (the kit's tick at a default that is not an end)",
+                "wrong turns: Attack 0.38 and Release 0.42 of travel where the log ranges put 6 ms at 0.655 and "
+                "140 ms at 0.482",
+                "every knob amber: today's knobs go by section (Settings ▸ Comprimo's knobs, the owner's default, "
+                "r45) — Time sea-green, Output blue",
+                "Ratio's ticks evenly spaced, not its click stops (1.5 2 3 4 6 8 10 20 ∞)",
+                "the engine's switch (custom: on) not drawn; the band's On a push key, not the bat switch",
+                "lost readings: the VU's peak lamp, OUT's short-term loudness tick in the ok green (and S in it), "
+                "GR's hold in red, the threshold's value on its line, its tick on the transfer's input axis",
+                "the burst's and the transfer's figures from my law, not the engine's (today 4.9 / 144 ms / 7.3 dB, "
+                "really 2.6:1)"]),
+    dict(n=9, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every turn and default from cantus-core/src/fx/compressor.rs: Threshold −26 of −80…0 (default "
+                  "−18), Ratio log 1…100 at 4 (= default), Knee 9 of 0…72 (6), Range 60 (= default), Attack log "
+                  "0.005…250 ms at 6 (10), Release log 5…5000 at 140 (120), Hold 4 of 0…500, Lookahead 2 of 0…20, "
+                  "Make-up / Input / Output / Level at 0 of ±, Mix 100 % of 0…200 (= default), Dry Off, Link 100 % "
+                  "(= default), the engine's Feedback 40 % and Second stage 35 % from 0",
+                  "arcs only away from the default; the kit's notch at every default that is not an end, over the "
+                  "arc so it always shows",
+                  "knobs by section as today: Dynamics and the engine amber, Time sea-green (#41c8a9; Paper "
+                  "#1f8a70), Output blue (#71aef3; Paper #2f6fc0) — all ≥ 3:1 on the plate",
+                  "Ratio's ticks at its click stops, «1» and «∞» at the ends",
+                  "the engine's bat lever lit on its sub-heading (custom on), «ENGINE» lit; the band's On a bat "
+                  "switch lit; the band row re-spaced so «Campana» and «Act.» fit (Remove goes in the band's ⋯ "
+                  "menu)",
+                  "the VU's peak lamp (dark: no over now); OUT's short-term loudness tick in the ok green and S "
+                  "printed in it (Paper's text green #16663a, the tick #5fc98a on the dark well); GR's hold red",
+                  "the threshold's value «−26.0 dB» under its line at the history's right end; its tick on the "
+                  "transfer's input axis",
+                  "the readings the engine printed today: «feedback: really 2.6:1»; the burst «attack 4.9 ms · "
+                  "release 144 ms · 7.3 dB», its curve scaled to that depth",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; knobs 40–84 px; densest "
+                  "200 × 200 the Key section (32 against a median of 9.5) — earned; contrast 96 pairs, none under; "
+                  "Spanish all fit"],
+         still=["kept on purpose: today's history readout «GR 4.0 dB · max 10.1 dB» lives under the VU («now 4.4 · "
+                "10 s avg 5.0 · peak 10.1 dB»), the reading the needle shows; the board's moment is one instant, "
+                "so GR reads 4.4 on the VU, the bar and the line (today's shot mixes 4.0 and 8.5)",
+                "kept on purpose: today's style line («Custom (from Punch) · peak detector · 40 % feedback · …») "
+                "restates the five engine knobs under it; the sub-heading keeps «Custom (from Punch)»",
+                "kept on purpose: «Remove» in the band's ⋯ menu — the row has no room for it beside «Act.»",
+                "the transfer's bold curve is drawn from the law (2.4:1 over +12…+18 dB) under the engine's "
+                "printed 2.6:1; in code both come from the engine"]),
 ]
 
 

@@ -166,6 +166,7 @@ def vwell(s, cx, y, w, value, unit, size=12.5, h=21):
 
 
 def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=("0", "10")):
+    d = 0.5 if bipolar else default
     """A numbered dial knob (KnobShape::Dial): a bakelite body with a lit rim and a cream index
     line, the numbers 0–10 printed round it (the organ's), the value arc in steel blue."""
     for i in range(11):
@@ -178,7 +179,6 @@ def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=("0", "10")):
             hw = tw(lab, 11, SANS, 500) / 2
             lx, ly = pt(cx, cy, r + 10 + hw * 0.75, a)
             s.text(lx, ly + 12, lab, 11, SCALE, SANS, 500, "middle")
-    d = 0.5 if bipolar else default
     if abs(v - d) > 1e-3:
         s.path(arc(cx, cy, r + 2, ang(min(v, d)), ang(max(v, d))), stroke=ACC, sw=2.6,
                extra=' stroke-linecap="round"')
@@ -191,12 +191,17 @@ def dial(s, cx, cy, r, v, default=0.0, bipolar=False, numbers=("0", "10")):
     x0, y0 = pt(cx, cy, r * 0.25, a)
     x1, y1 = pt(cx, cy, r - 3, a)
     s.line(x0, y0, x1, y1, "#f4e9d8", max(2.0, r * 0.09))
+    if 0.01 < d < 0.99:
+        # the kit's notch at the default (knob.rs paint_track), drawn over the arc
+        n0, n1 = pt(cx, cy, r + 0.5, ang(d)), pt(cx, cy, r + 5, ang(d))
+        s.line(*n0, *n1, INK, 1.8)
 
 
-def knob_cell(s, cx, top, lab, v, val, unit, r=22, ww=64, bipolar=False, numbers=("0", "10")):
+def knob_cell(s, cx, top, lab, v, val, unit, r=22, ww=64, bipolar=False, numbers=("0", "10"), default=None):
     caps(s, cx, top + 11, lab, 11, anchor="middle", track=0.08)
     ky = top + 18 + 10 + r
-    dial(s, cx, ky, r, v, bipolar=bipolar, numbers=numbers)
+    # the default from cantus-core/src/fx/rota.rs; a knob at its default by default
+    dial(s, cx, ky, r, v, default=v if default is None else default, bipolar=bipolar, numbers=numbers)
     vwell(s, cx, ky + r + 19, ww, val, unit)
     return ky
 
@@ -332,7 +337,7 @@ def from_above(s, x, y, w, h):
     la = math.radians(-58)
     for d in (10, 30, 100, 300):
         rr = ring_r(d)
-        lab = f"{d} cm" if d < 100 else f"{d // 100} m"
+        lab = f"{d} cm"          # in the distance knob's unit, as today
         half = (tw(lab, 11, MONO, 500) / 2 + 5) / rr
         s.path(arc(cx, cy, rr, la + half, la - half + 2 * math.pi), stroke=PGRID_HI if d in (30, 100) else PGRID,
                sw=1, op=0.9)
@@ -385,7 +390,14 @@ def from_above(s, x, y, w, h):
         s.circle(mx, my, 6.5, fill=s.rad([(0, "#ffffff"), (1, P_DIM)], cx=0.4, cy=0.35))
         s.text(mx + (18 if k == 0 else -18), my + 4, "R" if k == 0 else "L", 11.5, P_INK, SANS, 600,
                "start" if k == 0 else "end")
-    s.text(cx, cy + rm + 20, f"{SPREAD:.0f}°  ·  {DIST:.0f} cm", 12.5, P_INK, MONO, 500, "middle")
+    # the two readings, named as today (rota.d.angle, rota.d.distance)
+    parts = (("Angle", f"{SPREAD:.0f}°"), ("Distance", f"{DIST:.0f} cm"))
+    ws = [caps_w(n_, 11, 0.08) + 6 + tw(v_, 12.5, MONO, 500) for n_, v_ in parts]
+    xx = cx - (sum(ws) + 22) / 2
+    for (n_, v_), w_ in zip(parts, ws):
+        caps(s, xx, cy + rm + 20, n_, 11, fill=P_DIM, track=0.08)
+        s.text(xx + caps_w(n_, 11, 0.08) + 6, cy + rm + 20, v_, 12.5, P_INK, MONO, 500)
+        xx += w_ + 22
     s.text(x + 12, y + h - 12, "Trails: where each rotor was in the last 0.1 s", 11, P_DIM, SANS, 500)
     return cx, cy
 
@@ -440,7 +452,7 @@ def option_a(theme="slate"):
     panel(s, 14, 46, 386, 444)
     title(s, 28, 68, "Speed", 358)
     half_moon(s, 207, 208, 128, chosen=1)
-    caps(s, 207, 240, "Notes switch", 11, fill=DIM, anchor="middle", track=0.08)
+    caps(s, 207, 240, "Switched by notes", 11, fill=DIM, anchor="middle", track=0.08)
     rocker(s, 157, 246, 100, 24, ["Off", "On"], 1, size=11)
     tach(s, 112, 368, 80, "Horn", HORN_NOW, HSLOW, HFAST, HORN, HORN_HI)
     tach(s, 302, 368, 80, "Drum", DRUM_NOW, DSLOW, DFAST, DRUM, DRUM_HI)
@@ -450,7 +462,7 @@ def option_a(theme="slate"):
     from_above(s, 422, 80, 432, 398)
     # the right: the ramps
     panel(s, 876, 46, 370, 444)
-    title(s, 890, 68, "Ramps", 342)
+    title(s, 890, 68, "Ramps: speed since the switch", 342)
     ramps(s, 890, 80, 342, 284)
     ky = knob_cell(s, 936, 376, "Ramp", 0.5, "1.00", "×", r=20, ww=58, numbers=("0.25", "4"))
     caps(s, 1112, 404, "Up", 11, fill=DIM, anchor="end", track=0.06)
@@ -481,8 +493,8 @@ def option_a(theme="slate"):
     title(s, 1070, 520, "Mix", 162)
     caps(s, 890, 556, "Back", 11, fill=DIM, track=0.08)
     rocker(s, 890, 564, 100, 26, ["Closed", "Open"], 0, size=11)
-    knob_cell(s, 1030, 532, "Drive", 0.0, "0", "%", r=22, ww=52, numbers=("0", "100"))
-    knob_cell(s, 1118, 532, "Mix", 1.0, "100", "%", r=26, ww=60, numbers=("0", "100"))
+    knob_cell(s, 1030, 532, "Drive", 0.0, "0", "%", r=22, ww=52, numbers=("0", "100"), default=0.0)
+    knob_cell(s, 1118, 532, "Mix", 1.0, "100", "%", r=26, ww=60, numbers=("0", "100"), default=0.0)
     knob_cell(s, 1198, 532, "Output", (3.6 + 24) / 48, "+3.6", "dB", r=22, ww=60, bipolar=True,
               numbers=("−24", "+24"))
     return s
@@ -513,7 +525,11 @@ def spanish():
     out.append(("Estelas: dónde estuvo cada rotor en la última décima de segundo",
                 tw("Estelas: dónde estuvo cada rotor en la última décima de segundo", 11, SANS, 500), 432 - 24))
     out.append(("Velocidad (title)", caps_w("Velocidad", 12) + 9, 358))
-    out.append(("Rampas: velocidad desde el cambio (title)", caps_w("Rampas", 12) + 9, 342))
+    out.append(("Rampas: velocidad desde el cambio (title)", caps_w("Rampas: velocidad desde el cambio", 12) + 9
+                + 24, 342))
+    rd = (caps_w("Ángulo", 11, 0.08) + 6 + tw("120°", 12.5, MONO, 500) + 22 + caps_w("Distancia", 11, 0.08) + 6
+          + tw("60 cm", 12.5, MONO, 500))
+    out.append(("ÁNGULO 120° · DISTANCIA 60 cm (under the glass's front)", rd, 2 * 150))
     out.append(("Sube | Baja", caps_w("Baja", 11, 0.06), 88 - 40))
     # the ramps' legend, between «rpm» and «ahora · 1.5 s»
     leg = 19 + tw("baja a Lento", 11, SANS, 500) + 12 + 19 + tw("sube a Rápido", 11, SANS, 500)
@@ -591,7 +607,7 @@ def option_b():
     rocker(s, 848, 300, 120, 26, ["Closed", "Open"], 0, size=11)
     knob_cell(s, 1030, 262, "Drive", 0.0, "0", "%", r=26, ww=52)
     title(s, 848, 430, "Mix", 384)
-    knob_cell(s, 940, 442, "Mix", 1.0, "100", "%", r=30, ww=60)
+    knob_cell(s, 940, 442, "Mix", 1.0, "100", "%", r=30, ww=60, default=0.0)
     knob_cell(s, 1120, 442, "Output", (3.6 + 24) / 48, "+3.6", "dB", r=30, ww=60, bipolar=True)
     return s
 
@@ -610,6 +626,9 @@ def pairs():
         ("horn number", HORN_HI, GLASS, "text"), ("drum number", DRUM_HI, GLASS, "text"),
         ("ring grid", PGRID_HI, GLASS, "decor"), ("panel on wood", PLATE, WOOD[1], "decor"),
         ("title tab on panel", ACC, PLATE, "ui"),
+        ("default notch on panel", INK, PLATE, "ui"),
+        ("legend words on glass", P_INK, GLASS, "text"), ("legend «up» on glass", P_DIM, GLASS, "text"),
+        ("readout names on glass", P_DIM, GLASS, "text"),
     ]
 
 
@@ -712,6 +731,31 @@ PASSES = [
     dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["the coordinator's look (2026-12-21): the distance rings named on themselves — each word sits on its own ring up and to the right (clear of the cabinet), the ring parted round it — instead of a column at the top centre; measure2 re-run in Slate, Paper and Night: covered none, smallest text 11 px"],
          still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass as today, the half-moon takes a click on either side and the middle; the legend swaps its words when the switch goes to Fast (the solid curves then rise)"]),
+    dict(n=8, lenses=(5, 5, 4, 4, 5), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21): A against today's 200 % shot, control by control and mark "
+                  "by mark — the 10 withdrawn"],
+         still=["no default notches: every dial but Drive and Mix sits at its default, and today marks each one",
+                "the distance rings named «1 m», «3 m» where the Distance knob and today say cm",
+                "the microphones' readings without their names (today «ANGLE 120°», «DISTANCE 60 cm»)",
+                "the notes rocker captioned «Notes switch», today «Switched by notes» (rota.l.notes)",
+                "the ramps titled «Ramps» only; today «Ramps: speed since the switch» says what the curves are"]),
+    dict(n=9, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the kit's notch at each default that is not an end (cantus-core/src/fx/rota.rs): Horn slow "
+                  "40.32 of 20…80, fast 423.36 of 300…500, Drum slow 36, fast 357.3 of 250…450, Ramp 1.00 × (log "
+                  "0.25…4, the middle), Angle 120 of 0…180, Distance 60 cm (log 10…300), Balance and Output 0 of "
+                  "±; arcs only away from the default — Mix 100 % from 0 (its default), Output +3.6 from 0",
+                  "B's dials the same (they drew arcs from 0 at their defaults)",
+                  "the rings «10 cm», «30 cm», «100 cm», «300 cm»",
+                  "«ANGLE 120°   DISTANCE 60 cm» under the glass's front, names and values",
+                  "«Switched by notes» over the rocker; «Ramps: speed since the switch» as the panel's title",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; knobs 40–56 px, the rev "
+                  "counters 160; densest 200 × 200 the Ramp knob and its times (25 against a median of 6.5) — "
+                  "earned; contrast 72 pairs, none under; Spanish all fit"],
+         still=["kept on purpose: the board's moment is 1.5 s after Slow (horn 44, drum 144 rpm, the dots on the "
+                "ramps mid-way) where today's shot has both settled (40 / 36 rpm, the dots at 10 s): the approved "
+                "direction shows the ramp working; in code the readings are the engine's",
+                "kept on purpose: today's top-right «HORN 40 rpm · DRUM 36 rpm» is the two rev counters",
+                "kept on purpose: the cut-away cabinet (a picture, no control) is B's hero, as approved"]),
 ]
 
 
