@@ -461,6 +461,9 @@ def paper(s, x0, y0, x1, y1):
         s.line(x, y0 + 1, x, y1 - 1, P_GRID if (x - x0 - 8) % 60 else P_GRID2, 0.6)
     for y in range(int(y0) + 8, int(y1), 12):
         s.line(x0 + 1, y, x1 - 1, y, P_GRID if (y - y0 - 8) % 60 else P_GRID2, 0.6)
+    if THEME == "night":  # the bench lamp's pool on the plan: the paper warms toward its middle
+        s.rect(x0, y0, x1 - x0, y1 - y0, 4, fill=s.rad([(0, "#fff3d6", 0.38), (0.7, "#fff3d6", 0.08),
+                                                       (1, "#fff3d6", 0)], cx=0.42, cy=0.38, r=0.7))
 
 
 def dim_line(s, x0, x1, y, ink, label, value, side_up=True):
@@ -473,7 +476,8 @@ def dim_line(s, x0, x1, y, ink, label, value, side_up=True):
     vw = tw(value, 12, MONO, 500)
     x = mx - (lw + 6 + vw) / 2
     s.text(x, y - 5, label, 11.5, ink, SANS, 600)
-    s.text(x + lw + 6, y - 5, value, 12, P_INK, MONO, 500)
+    s.rect(x + lw + 2, y - 18, vw + 9, 15, 2.5, fill="#fffdf8", stroke=P_DIM, sw=0.8)
+    s.text(x + lw + 6.5, y - 6.5, value, 12, P_INK, MONO, 500)
 
 
 def mallet(s, x, y, ink):
@@ -529,9 +533,10 @@ def plan(s):
     s.text(BX0 + 4, bot + 44, "A  Marimba bar · 8 partials", 12, P_INK, SANS, 500)
     s.text(BX0 + 4, bot + 60, "B  Tube, closed · A drives it", 12, P_INK, SANS, 500)
     s.text(BX1, bot + 44, "C4 · 261.6 Hz", 12, P_INK, MONO, 500, "end")
-    s.text(BX1, bot + 60, "drag the mallet or the mic", 11, P_DIM, SANS, 500, "end")
     # the microphone at its point, the mallet at its own
     s.circle(xm, top - 8, 5, fill=P_TEAL)
+    s.line(xm - 9, top - 8, xm - 13, top - 8, P_TEAL, 1.4)
+    s.line(xm + 9, top - 8, xm + 13, top - 8, P_TEAL, 1.4)
     s.rect(xm - 1, top - 3, 2, 3, 0, fill=P_TEAL)
     mallet(s, xs, top - 9, "#c4563c")
 
@@ -558,7 +563,7 @@ def legend(s, x, y):
             s.rect(x, y - 9, 6, 10, 1, fill=P_TEAL)
         s.text(x + 11, y, word, 11, P_TEAL if kind == "teal" else P_INK, SANS, 500)
         x += 11 + tw(word, 11, SANS, 500) + 14     # the upper lane's top (0 dB) and its floor
-DN_PX = 12.0                   # px per decade of T60 below the mirror, from 0.01 s
+DN_PX = 14.0                   # px per decade of T60 below the mirror, from 0.01 s
 
 
 def db_y(v):
@@ -583,7 +588,7 @@ def ladder_view(s):
     s.line(LX0 - 6, LAX, LX1, LAX, P_INK, 1.1)
     for r, lab in ((1, "×1"), (2, "×2"), (4, "×4"), (8, "×8"), (16, "×16"), (32, "×32"), (64, "×64")):
         x = lad_x(r)
-        s.line(x, LAX + 34, x, LAX + 38, P_DIM, 1)
+        s.line(x, LAX + 38, x, LAX + 42, P_DIM, 1)
         s.text(x, PY1 - 8, lab, 11, P_DIM, MONO, 500, "middle")
     legend(s, LX0 - 40, UP_TOP - 15)
     data_open(s)
@@ -807,6 +812,35 @@ PASSES = [
                   "with its templates, the resonator, body and output cards, the bands"],
          still=["the cards overflowed (Inharmonicity cut, Gain over Release's well)", "body templates touched their "
                 "words", "the ladder's captions sat on its stems"]),
+    dict(n=2, lenses=(4, 5, 5, 4, 4), score=8.8,
+         changed=["re-laid the body: the paper 12–560, the exciter card beside it, one row of resonator, body and "
+                  "output below; the output as rows (knob, label, well) so Gain no longer meets Release",
+                  "a legend row under the plan so no caption sits on a stem; the contact drawn as its smooth "
+                  "envelope 1/(1+0.7u²), dashed, instead of a lobed half-sine",
+                  "Material and Contact carry their scale ends (wood/metal, hard/soft); template icons centred "
+                  "above their words"],
+         still=["the night paper's teal words 4.33:1", "Position and Listen values were loose text on the grid",
+                "a hint sentence («drag the mallet or the mic») said what the handles already show",
+                "Night looked like Slate with a darker case — no light of its own"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["the teal on paper darkened to #0d6660 (night 4.33 → passes 4.5 in all themes; 72 pairs green)",
+                  "Position and Listen read in small paper wells at their dimension lines",
+                  "the hint sentence removed; the mic got grip ticks so it reads as a handle like the mallet",
+                  "Night: a warm lamp pool over the drawing paper, so the plan reads as lit paper on a dark desk",
+                  "the seconds lane under the ladder tightened (14 px per decade) and the ratio ticks moved clear "
+                  "of its labels"],
+         still=["the Body templates are 4 + 3, leaving one empty slot right of Shell — the real count, kept "
+                "rather than invent a tile",
+                "the mirrored ladder (heard up, rings-for down) asks one look at the legend the first time; "
+                "nothing simpler shows both laws at once"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["self-review to withdraw the 10s: inventory against views/inst/fides.rs (every exciter, "
+                  "resonator, body and output control, Position and Listen as handles with wells, 4 Macros, 13 "
+                  "sources, the keyboard) — complete; measure2 in three themes: covered 0, smallest text 11, 21 "
+                  "knobs ≥36 (heroes 60/64), densest 51 (keyboard) / 44 without it (the Body templates and "
+                  "knobs: controls, earned); Spanish widths all fit"],
+         still=["nothing measurable open; L stays 4 for the two judged points above — the score stays 9.6, "
+                "not 10"]),
 ]
 
 
