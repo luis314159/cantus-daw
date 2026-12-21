@@ -881,6 +881,22 @@ TB_VERSIONS = {
     # v36: v35 with the flow's turbulence and the fast pitch jitter halved (the wider channel
     # carries more of both: v35's jitter 3.51, noise to harmonics 2.45 on TinySOL, v27 0.87 / 0.75)
     "v36": dict(noise=0.006, jitter_cents=0.15),
+    # v37, round 10: the lips pressed half as hard (x0_rel 0.5, 0.9) and their contact a tissue
+    # law: stiffening as they press (force as the overlap squared, `contact_exp` 2) and lossy
+    # (`contact_damp` 2), the conductance 0.75 at B-flat 2. The listener's grain (`tb_probe9.py
+    # gate`, x the takes' largest, fires over 2): v36 2.2-3.6 at B-flat 2 mf to B-flat 4 mf, here
+    # 0.3-1.9; the press was the cause (x0_rel 0.9 -> 0.5 alone: 0.7-1.4)
+    "v37": dict(x0_rel=0.5, contact_exp=2.0, contact=50.0, contact_damp=2.0, zeta=0.75),
+    # v38: v37 with the player's slow pitch wander on the lip at gain 1 (3: the wider lip turns
+    # v27's wander into air between the partials, AIR at F2 mf +5 dB over every take, 1 -> -3),
+    # ff blown harder (gamma 3.5) against an opening that saturates with loss (`ceil_damp` 3: the
+    # tissue at its stretch; without it ff at gamma 3.5-5 goes irregular, AIR +30 dB), and the
+    # pressure scale 3000 Pa per gamma unit at B-flat 2 (2414 from Boutin's one player at mp:
+    # F&T's players differ by 2x in K; at 2414 ff stays an mf's colour, at 4000 G3-B-flat 4 ff
+    # come within 1-6 dB of TinySOL at h1-h5 with the top partials too strong)
+    "v38": dict(lip_gain=1.0, gamma={"pp": 0.45, "mf": 0.75, "ff": 3.5}, ceil_damp=3.0, ft_ref=3000.0),
+    # v39: v38 at 4000 Pa per gamma unit
+    "v39": dict(ft_ref=4000.0),
     # Round 9's ladder, all rejected (v27 stays). TinySOL median (features over 1.5) / renders
     # that sound / listener failures sax / W2: v27 0.88 (6) / 21 / 0 / 0; v32 1.36 (13) / 19 /
     # 39 / 40; v33 1.25 (10) / 19; v34 1.27 (10) / 18 / 44 / 47; v35 1.25 (10) / 20 / 45 / 46;
