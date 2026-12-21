@@ -354,13 +354,25 @@ fn hit_plot(
         .min(inp.len())
         .min(out.len());
     let gain = |db: f32| cantus_dsp::math::db_to_gain(db.max(-90.0));
-    // Polish: the scale holds the louder of the two hits with room for its words above it,
-    // so a big Attack is drawn to its peak instead of flattened against the top.
-    let peak = inp[..n]
+    const N: usize = HIT_POINTS;
+    // r51 review: the levels come a block at a time and their edge saw-toothed; a short
+    // follower (quick up, slower down), the same on both, draws them as the ear hears them.
+    let mut gin = [0.0f32; N];
+    let mut gout = [0.0f32; N];
+    let (mut fi, mut fo) = (gain(inp[0]), gain(out[0]));
+    let follow = |f: f32, v: f32| f + (v - f) * if v > f { 0.7 } else { 0.22 };
+    for i in 0..n {
+        fi = follow(fi, gain(inp[i]));
+        fo = follow(fo, gain(out[i]));
+        (gin[i], gout[i]) = (fi, fo);
+    }
+    // Polish: the scale holds the louder of the two drawn hits with room for its words above
+    // it, so a big Attack reaches near the top instead of flattened against it or sunk low.
+    let peak = gin[..n]
         .iter()
-        .chain(out[..n].iter())
-        .fold(1e-6f32, |a, &d| a.max(gain(d)));
-    let full = peak * 1.15;
+        .chain(gout[..n].iter())
+        .fold(1e-6f32, |a, &v| a.max(v));
+    let full = peak * 1.12;
     let xt = |i: usize| x + 30.0 + (w - 44.0) * i as f32 / (n.max(2) - 1) as f32;
     let yv = |v: f32| base - (base - top) * (v / full).min(1.0);
     b.hline(
@@ -380,18 +392,11 @@ fn hit_plot(
             p.grid,
         );
     }
-    const N: usize = HIT_POINTS;
     let mut pin = [Pos2::ZERO; N];
     let mut pout = [Pos2::ZERO; N];
-    // r51 review: the levels come a block at a time and their edge saw-toothed; a short
-    // follower (quick up, slower down), the same on both, draws them as the ear hears them.
-    let (mut fi, mut fo) = (gain(inp[0]), gain(out[0]));
-    let follow = |f: f32, v: f32| f + (v - f) * if v > f { 0.7 } else { 0.22 };
     for i in 0..n {
-        fi = follow(fi, gain(inp[i]));
-        fo = follow(fo, gain(out[i]));
-        pin[i] = m.p(xt(i), yv(fi));
-        pout[i] = m.p(xt(i), yv(fo));
+        pin[i] = m.p(xt(i), yv(gin[i]));
+        pout[i] = m.p(xt(i), yv(gout[i]));
     }
     for i in 1..n {
         let (a, c) = (&pin[i - 1..=i], &pout[i - 1..=i]);

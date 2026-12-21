@@ -76,6 +76,7 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect
     let at = pos2(40.0, 40.0);
     app.fx.pos = Some(at);
     frame::shell_of(kind).set_scale(&ctx, k);
+    let window = Rect::from_min_size(at, frame::designed_size(kind) * k);
     let mut out = Vec::new();
     for i in 0..5 {
         let input = egui::RawInput {
@@ -84,7 +85,6 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
         };
-        let shapes = ctx.run_ui(input, |ui| app.frame(ui)).shapes;
         fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
             match shape {
                 egui::Shape::Text(t) => out.push((
@@ -95,12 +95,23 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect
                 _ => {}
             }
         }
-        out.clear();
-        for c in &shapes {
-            walk(&c.shape, &mut out);
-        }
+        // The window's own layer (the one on top at its middle): the app behind it is not
+        // the face's.
+        let mut full = ctx.run_ui(input, |ui| {
+            app.frame(ui);
+            out.clear();
+            if let Some(layer) = ui.ctx().layer_id_at(window.center()) {
+                ui.ctx().graphics(|g| {
+                    if let Some(list) = g.get(layer) {
+                        for c in list.all_entries() {
+                            walk(&c.shape, &mut out);
+                        }
+                    }
+                });
+            }
+        });
+        full.textures_delta.clear();
     }
-    let window = Rect::from_min_size(at, frame::designed_size(kind) * k);
     (out, window, app)
 }
 
@@ -113,7 +124,9 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
     );
     let face: Vec<&(String, Rect)> = all
         .iter()
-        .filter(|(t, r)| !t.trim().is_empty() && body.intersects(*r))
+        // The face's words: centred in the body (the header's title and the footer's hint
+        // are the window's own, outside it).
+        .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
         .collect();
     let tag = format!("{kind:?} {locale:?} {:.0} %", k * 100.0);
     if face.len() < 12 {

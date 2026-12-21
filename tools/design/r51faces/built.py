@@ -1,6 +1,7 @@
 """Round 51: each face as built beside the board it was built from.
 
     python built.py <shots-dir> <unit> [<unit> …] [--extra <tag> …]
+    python built.py --spanish <es-shots-dir> <unit> [<unit> …]
 
 For each unit, one sheet `docs/round51/faces/built/<unit>.jpg`: a row per theme (Slate, Paper,
 Night), the approved board on the left and the app's shot at 100 % on the right, both at the
@@ -8,6 +9,10 @@ same width; then the 200 % shot of Slate cropped to its top-left quarter (the de
 size a HiDPI screen shows it); then any `--extra` shots (`<unit>-slate-100-<tag>.png`, e.g.
 the Sync note values `dotted` and `triplet`). The shots are `shoot_skins`'s
 (`cargo run -p cantus-ui --example shoot_skins -- <dir> <unit>` and again with `--night`).
+
+`--spanish` (the polish, 20/12): one sheet `built/espanol.jpg`, a row per unit, its Spanish
+face at 100 % in Slate beside the same at the smallest window (75 %) in Paper — from
+`shoot_skins <dir> --drawn --es --scales 0.75,1,2 <unit…>`.
 """
 import pathlib
 import sys
@@ -92,8 +97,40 @@ def sheet(shots, unit, extras):
     print(path)
 
 
+def spanish(shots, units):
+    head = font(26)
+    label = font(20)
+    rows = []
+    for unit in units:
+        left = fit(Image.open(shots / f"{unit}-slate-100.png"), W)
+        right = Image.open(shots / f"{unit}-paper-75.png").convert("RGB")
+        rows.append((f"{unit.capitalize()} — Slate at 100 % (left), Paper at 75 %, the smallest window (right, pixel for pixel)", [left, right]))
+    width = PAD * 3 + W * 2
+    height = PAD + 44 + sum(PAD + 32 + max(i.height for i in imgs) for _, imgs in rows) + PAD
+    out = Image.new("RGB", (width, height), GROUND)
+    d = ImageDraw.Draw(out)
+    d.text((PAD, PAD), "The five faces in Spanish", font=head, fill=INK)
+    y = PAD + 44
+    for title, imgs in rows:
+        y += PAD
+        d.text((PAD, y), title, font=label, fill=INK)
+        y += 32
+        x = PAD
+        for img in imgs:
+            out.paste(img, (x, y))
+            x += W + PAD
+        y += max(i.height for i in imgs)
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / "espanol.jpg"
+    out.save(path, quality=88)
+    print(path)
+
+
 def main():
     args = sys.argv[1:]
+    if args and args[0] == "--spanish":
+        spanish(pathlib.Path(args[1]), args[2:])
+        return
     extras = []
     if "--extra" in args:
         i = args.index("--extra")
