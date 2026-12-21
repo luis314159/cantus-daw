@@ -64,8 +64,8 @@ THEMES = {
                   RULE="#53548a", SHADE=0.45, KEY=("#474980", "#363767"), KEY_ON=("#b3b6ff", "#8a8df0"),
                   KEY_ON_INK="#10102a", LAMP_OFF="#15152e", CYAN="#62d3dc"),
     "paper": dict(GLOW=0, DECK=("#d5d6ef", "#b9bbdf"), PLATE="#e6e7f8", EDGE="#9396c6", INK="#14143a",
-                  LABEL="#24245a", DIM="#4b4d85", ACC="#4a48d0", ACC_T="#ffffff", TRACK="#b9bbde",
-                  WELL="#f8f8fe", WELL_EDGE="#8b8ec2", BODY="#34345e", RIM="#2c2c58", SCALE="#565890",
+                  LABEL="#24245a", DIM="#4b4d85", ACC="#3f3bcb", ACC_T="#3f3bcb", TRACK="#b4b6da",
+                  WELL="#f8f8fe", WELL_EDGE="#8b8ec2", BODY="#f1f1f8", RIM="#6a6899", SCALE="#565890",
                   RULE="#b0b2d8", SHADE=0.12, KEY=("#f4f4fd", "#d8d9f1"), KEY_ON=("#5d5be0", "#403ec4"),
                   KEY_ON_INK="#ffffff", LAMP_OFF="#a3a5cc", CYAN="#0f7480"),
     "night": dict(GLOW=2.2, DECK=("#1a1a3c", "#0b0b1c"), PLATE="#212148", EDGE="#050510", INK="#eceeff",
@@ -231,14 +231,15 @@ def soft(s, cx, cy, r, v, default=0.0, ticks=11, hue=None, mark=None):
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.5, ang(min(v, default)), ang(max(v, default))), stroke=hue, sw=sw,
                extra=' stroke-linecap="round"')
-    s.circle(cx, cy + 1, r, fill="#000", op=0.5, filt=s.shadow(3, 3, 0.5))
-    s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.18)), (0.7, BODY), (1, mix(BODY, "#000000", 0.3))],
+    light = THEME == "paper"
+    s.circle(cx, cy + 1, r, fill="#000" if not light else RIM, op=0.5, filt=s.shadow(3, 3, 0.5 if not light else 0.28))
+    s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.18)), (0.7, BODY), (1, mix(BODY, "#000000", 0.3 if not light else 0.14))],
                                    cx=0.42, cy=0.32, r=0.75))
     s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4 if r < 30 else 1.8)
-    s.circle(cx, cy, r * 0.74, fill=s.rad([(0, mix(BODY, "#ffffff", 0.14)), (1, mix(BODY, "#000000", 0.12))],
+    s.circle(cx, cy, r * 0.74, fill=s.rad([(0, mix(BODY, "#ffffff", 0.14 if not light else 0.9)), (1, mix(BODY, "#000000", 0.12 if not light else 0.03))],
                                           cx=0.4, cy=0.3, r=0.8))
     px, py = pt(cx, cy, r * 0.54, ang(v))
-    s.circle(px, py, max(2.6, r * 0.085), fill=ACC_T if hue == ACC else EARLY_HI)
+    s.circle(px, py, max(2.6, r * 0.085), fill=ACC_T if hue == ACC else CYAN if light else EARLY_HI)
     if mark is not None:
         a = ang(mark)
         s.line(*pt(cx, cy, r + 6, a), *pt(cx, cy, r + 14, a), CYAN, 2.6)
@@ -252,11 +253,11 @@ def knob_cell(s, cx, top, lab, v, val, unit, r=20, ww=62, default=0.0, hue=None,
     return ky
 
 
-def hero_cell(s, cx, top, lab, v, val, unit, mark=None):
+def hero_cell(s, cx, top, lab, v, val, unit, default=0.0, mark=None):
     """The room's two heroes (Space, Decay): 76 px, the scale's mark clear of the word."""
     word(s, cx, top + 11, lab, 13, anchor="middle", weight=600)
     ky = top + 33 + 38
-    soft(s, cx, ky, 38, v, mark=mark)
+    soft(s, cx, ky, 38, v, default, mark=mark)
     vwell(s, cx, ky + 47, 88, val, unit, size=14, h=23)
     return ky
 
@@ -308,7 +309,7 @@ def vault(s, x, y, w, h):
     pre-delay's dark floor, the early reflections' cyan sill; under it, on the same axis, the
     octave table and the post EQ."""
     glass(s, x, y, w, h)
-    gx0, gx1 = x + 44, x + w - 104
+    gx0, gx1 = x + 44, x + w - 120
     yf, yt = y + 206, y + 14
     fx = lambda f: gx0 + math.log(f / F0) / math.log(F1 / F0) * (gx1 - gx0)
     ty = lambda t: yf - math.sqrt(t / T_TOP) * (yf - yt)
@@ -373,7 +374,7 @@ def vault(s, x, y, w, h):
 
     tag(roof[-1][1], roof[-1][1] - 2, "−60 dB", LATE_HI)
     tag(con[3][-1][1], con[3][-1][1], "−30 dB", P_DIM)
-    tag((a + b) / 2, (a + b) / 2 - 7, "early 58 ms", EARLY_HI, -1)
+    tag((a + b) / 2, (a + b) / 2 - 7, "early 58.1 ms", EARLY_HI, -1)
     tag(ty(PRE) + 1, ty(PRE) + 11, "pre 125 ms", P_INK, 1)
     # the legend, in the clear corner over the highs
     lx, ly = fx(2600) + 22, yt + 12
@@ -382,7 +383,7 @@ def vault(s, x, y, w, h):
     s.line(lx, ly + 11, lx + 18, ly + 11, P_INK, 1.3, dash="5 4", op=0.85)
     s.text(lx + 25, ly + 15, "without the bands", 11, P_INK, SANS, 500)
     s.circle(lx + 9, ly + 26, 3.4, fill=GLASS, stroke=P_INK, sw=1.5)
-    s.text(lx + 25, ly + 30, "measured: 3.19 s", 11, P_INK, SANS, 500)
+    s.text(lx + 25, ly + 30, "measured 3.19 s", 11, P_INK, SANS, 500)
     for k in range(6):
         s.rect(lx + k * 3, ly + 36, 3, 9, 0, fill=mix(GLASS, LATE, (0.95, 0.76, 0.58, 0.42, 0.28, 0.16)[k]))
     s.text(lx + 25, ly + 45, "each slice, 10 dB", 11, P_INK, SANS, 500)
@@ -391,8 +392,8 @@ def vault(s, x, y, w, h):
     s.text(x + 10, ry, "Hz", 11, P_DIM, SANS, 500)
     for f in OCT + (20000,):
         s.text(fx(f), ry, hz_text(f), 11, P_DIM, MONO, 500, "middle")
-    for i, (nm, row, col, wt) in enumerate((("Curve, s", CURVE, LATE_HI, 600), ("Engine, s", ENGINE, P_DIM, 500),
-                                           ("Measured, s", MEASURED, P_INK, 500))):
+    for i, (nm, row, col, wt) in enumerate((("Curve (s)", CURVE, LATE_HI, 600), ("Engine (s)", ENGINE, P_DIM, 500),
+                                           ("Measured (s)", MEASURED, P_INK, 500))):
         yy = ry + 14 + i * 14
         s.text(x + 10, yy, nm, 11, col, SANS, wt)
         for f, v in zip(OCT, row):
@@ -415,15 +416,17 @@ def vault(s, x, y, w, h):
         s.circle(hx, hy, 5.5, fill=TONE, stroke=GLASS, sw=1.5)
         s.circle(hx, gy(9.5), 8.5, fill=TONE, stroke=GLASS, sw=1.2)
         s.text(hx, gy(9.5) + 4.2, lab, 12, "#2a0d2c", SANS, 700, "middle")
-    s.text(mx + 5, gy(0) + 4, "post EQ, dB", 11, TONE, SANS, 500)
+    s.text(mx + 5, gy(0) + 4, "Post EQ", 11, TONE, SANS, 500)
     return fx, ty
 
 
 def taps(s, x, y, w, h):
-    """The early reflections after the pre-delay, 0–60 ms: left up, right down (er_pattern)."""
+    """The early reflections after the pre-delay, over their window (er_pattern): left up,
+    right down; the axis ends where the window does, 58.1 ms — the number of Size."""
     glass(s, x, y, w, h, 4)
-    x0, x1, yc = x + 24, x + w - 62, y + h / 2
-    tx = lambda t: x0 + t / 60 * (x1 - x0)
+    end = tw("58.1 ms", 11, MONO, 500)
+    x0, x1, yc = x + 20, x + w - end - 11, y + h / 2
+    tx = lambda t: x0 + t / ROOM["er1"] * (x1 - x0)
     s.line(x0, yc, x1, yc, PGRID_HI, 1)
     data_open(s)
     for side, rows in enumerate(er_pattern()):
@@ -431,10 +434,28 @@ def taps(s, x, y, w, h):
             ln = abs(g) / 0.45 * (h / 2 - 4)
             s.line(tx(t), yc, tx(t), yc - ln if side == 0 else yc + ln, EARLY if side == 0 else mix(EARLY, GLASS, 0.25), 2, cap="butt")
     data_close(s)
-    s.text(x + 12, yc - 5, "L", 11, P_DIM, SANS, 600, "middle")
-    s.text(x + 12, yc + 13, "R", 11, P_DIM, SANS, 600, "middle")
-    s.text(x + w - 7, yc - 4, "−4.4 dB", 11, EARLY_HI, MONO, 500, "end")
-    s.text(x + w - 7, yc + 13, "60 ms", 11, P_DIM, MONO, 500, "end")
+    s.text(x + 11, yc - 5, "L", 11, P_DIM, SANS, 600, "middle")
+    s.text(x + 11, yc + 13, "R", 11, P_DIM, SANS, 600, "middle")
+    s.text(x + w - 6, yc + 4, "58.1 ms", 11, P_DIM, MONO, 500, "end")
+
+
+EARLY_DB = 1.0 - 12.0 * DISTANCE           # er_level_db(), Early level at +0.0 dB
+LATE_DB = -3.0 + 3.0 * DISTANCE            # late_level_db()
+
+
+def balance(s, x, y, w, h):
+    """What Distance does: the early reflections' level as heard and the late field's, on one
+    scale from −12 to +2 dB (er_level_db, late_level_db)."""
+    glass(s, x, y, w, h, 4)
+    x0, x1 = x + 66, x + w - 58
+    lx = lambda d: x0 + (d + 12) / 14 * (x1 - x0)
+    s.line(lx(0), y + 4, lx(0), y + h - 4, PGRID_HI, 1)
+    for i, (nm, v, col, hi) in enumerate((("early", EARLY_DB, EARLY, EARLY_HI), ("late", LATE_DB, LATE, LATE_HI))):
+        yy = y + h / 2 + (-9 if i == 0 else 9)
+        s.text(x + 7, yy + 4, nm, 11, hi, SANS, 500)
+        s.rect(x0, yy - 3.5, x1 - x0, 7, 2, fill=PGRID)
+        s.rect(x0, yy - 3.5, lx(v) - x0, 7, 2, fill=col)
+        s.text(x + w - 6, yy + 4, f"−{abs(v):.1f} dB", 11, P_INK, MONO, 500, "end")
 
 
 def duck_trace(s, x, y, w, h):
@@ -482,20 +503,20 @@ def option_a(theme="slate"):
     title(s, 26, 68, "Room", 208)
     for i, st in enumerate(("Room", "Plate", "Vintage", "Spring")):
         lamp_key(s, 24 + i * 53.5, 78, 51, 26, st, i == 0, size=11.5)
-    hero_cell(s, 76, 108, "Space", 0.62, "Concert", None)
-    hero_cell(s, 184, 108, "Decay", lv(2.4, 0.1, 30), "2.40", "s", mark=lv(ROOM["decay"], 0.1, 30))
+    hero_cell(s, 76, 108, "Space", 0.62, "Concert", None, default=0.5)
+    hero_cell(s, 184, 108, "Decay", lv(2.4, 0.1, 30), "2.40", "s", default=lv(1.6, 0.1, 30), mark=lv(ROOM["decay"], 0.1, 30))
     s.line(28, 261, 28, 269, CYAN, 2.6)
-    word(s, 36, 269, "room's own 2.20 s", 11.5, DIM)
+    word(s, 36, 269, "room: 2.20 s", 11.5, DIM)
     lamp_key(s, 143, 253, 82, 24, "Freeze", False)
     title(s, 26, 303, "Pre-delay", 208)
-    knob_cell(s, 76, 307, "Time", 0.25, "125", "ms", r=24, ww=82)
+    knob_cell(s, 76, 307, "Time", 0.25, "125", "ms", r=24, ww=82, default=8 / 500)
     word(s, 184, 339, "Sync", 12, anchor="middle")
     menu(s, 143, 347, 82, "1/16")
     # the vault
     plate(s, 254, 46, 772, 374)
-    title(s, 266, 68, "Decay by frequency", 402)
-    lamp_key(s, 680, 53, 62, 22, "Curve", True)
-    lamp_key(s, 748, 53, 70, 22, "Post EQ", True)
+    title(s, 266, 68, "Decay by frequency", 386)
+    lamp_key(s, 664, 53, 62, 22, "Curve", True)
+    lamp_key(s, 732, 53, 86, 22, "Post EQ", True)
     lamp_key(s, 824, 53, 88, 22, "Auto gain", True)
     vwell(s, 966, 53, 92, "+2.2", "dB", h=22)
     vault(s, 264, 82, 752, 330)
@@ -507,35 +528,36 @@ def option_a(theme="slate"):
     menu(s, 24, 459, 106, "Bell", h=20)
     lamp_key(s, 136, 459, 82, 20, "Remove", False)
     s.text(121, 497, "1.97 s → 1.08 s", 12, INK, MONO, 500, "middle")
-    for cx, lab, v, val, u, d in ((56, "Frequency", lv(2600, 20, 20000), "2.6", "kHz", 0),
+    for cx, lab, v, val, u, d in ((56, "Frequency", lv(2600, 20, 20000), "2.6", "kHz", lv(1000, 20, 20000)),
                                   (121, "Decay", lv(0.55, 0.25, 4), "×0.55", None, 0.5),
-                                  (186, "Width", lv(1.1, 0.1, 10), "1.10", None, 0)):
+                                  (186, "Width", lv(1.1, 0.1, 10), "1.10", None, lv(0.7, 0.1, 10))):
         knob_cell(s, cx, 506, lab, v, val, u, r=20, ww=58, default=d)
-    plate(s, 236, 428, 352, 180)
-    title(s, 248, 449, "Early reflections", 138, mark=CYAN)
-    title(s, 398, 449, "Character", 178)
-    taps(s, 249, 460, 326, 38)
-    for i, (lab, v, val, u, d, hue) in enumerate((("Level", 30 / 42, "+0.0", "dB", 30 / 42, CYAN),
-                                                 ("Size", 2 / 3, "58.1", "ms", 2 / 3, CYAN),
-                                                 ("Distance", DISTANCE, "45", "%", 0, None),
-                                                 ("Character", CHARACTER, "35", "%", 0, None),
-                                                 ("Brightness", BRIGHT, "40", "%", 0.5, None))):
-        knob_cell(s, (279, 351, 422, 487, 553)[i], 506, lab, v, val, u, r=20, ww=58, default=d, hue=hue)
-    s.line(388.5, 510, 388.5, 600, RULE, 1)
-    plate(s, 596, 428, 282, 180)
-    title(s, 608, 449, "Ducking", 258)
-    menu(s, 606, 468, 130, "Its own input")
-    duck_trace(s, 748, 461, 66, 36)
-    s.text(868, 483, "1.8 dB", 12, INK, MONO, 500, "end")
-    for i, (lab, v, val, u, d) in enumerate((("Range", 6 / 48, "6.0", "dB", 0), ("Threshold", 0.6, "−24.0", "dB", 0),
-                                            ("Attack", lv(10, 0.5, 200), "10.0", "ms", 0),
-                                            ("Release", lv(150, 20, 3000), "150", "ms", 0))):
-        knob_cell(s, 638 + i * 66, 506, lab, v, val, u, r=20, ww=62, default=d)
-    plate(s, 886, 428, 140, 180)
-    title(s, 898, 449, "Output", 116)
-    meters(s, 898, 459, 116)
-    knob_cell(s, 922, 506, "Width", 1 / 1.2, "100", "%", r=20, ww=56, default=1 / 1.2)
-    knob_cell(s, 990, 506, "Mix", 0.30, "30", "%", r=20, ww=56)
+    plate(s, 236, 428, 376, 180)
+    title(s, 248, 449, "Early reflections", 158, mark=CYAN)
+    title(s, 424, 449, "Character", 176)
+    taps(s, 249, 460, 156, 38)
+    balance(s, 425, 460, 174, 38)
+    s.line(415, 440, 415, 600, RULE, 1)
+    for cx, lab, v, val, u, d, hue in ((289, "Level", 30 / 42, "+0.0", "dB", 30 / 42, CYAN),
+                                       (365, "Size", 2 / 3, "58.1", "ms", 2 / 3, CYAN),
+                                       (451, "Distance", DISTANCE, "45", "%", 0.35, None),
+                                       (512, "Character", CHARACTER, "35", "%", 0.30, None),
+                                       (574, "Brightness", BRIGHT, "40", "%", 0.45, None)):
+        knob_cell(s, cx, 506, lab, v, val, u, r=20, ww=58, default=d, hue=hue)
+    plate(s, 620, 428, 268, 180)
+    title(s, 632, 449, "Ducking", 244)
+    menu(s, 630, 468, 128, "Its own input")
+    duck_trace(s, 768, 461, 56, 36)
+    s.text(879, 483, "1.8 dB", 12, INK, MONO, 500, "end")
+    for i, (lab, v, val, u, d) in enumerate((("Range", 6 / 48, "6.0", "dB", 0), ("Threshold", 0.6, "−24.0", "dB", 0.5),
+                                            ("Attack", lv(10, 0.5, 200), "10.0", "ms", lv(10, 0.5, 200)),
+                                            ("Release", lv(150, 20, 3000), "150", "ms", lv(400, 20, 3000)))):
+        knob_cell(s, 659 + i * 63.5, 506, lab, v, val, u, r=20, ww=62 if i == 1 else 58, default=d)
+    plate(s, 896, 428, 130, 180)
+    title(s, 908, 449, "Output", 106)
+    meters(s, 906, 459, 111)
+    knob_cell(s, 930, 506, "Width", 1 / 1.2, "100", "%", r=20, ww=54, default=1 / 1.2)
+    knob_cell(s, 992, 506, "Mix", 0.30, "30", "%", r=20, ww=54, default=0.25)
     return s
 
 
@@ -553,27 +575,29 @@ def spanish():
         out.append((a + " (key)", tw(a, 11.5, SANS, 600) + 5, 51))
     out.append(("Congelar (key)", tw("Congelar", 12, SANS, 600) + 12, 82))
     out.append(("Concierto (well)", tw("Concierto", 14, MONO, 500) + 6, 88))
-    out.append(("suya: 2.20 s", tw("propia: 2.20 s", 11.5, SANS, 500, 0.02) + 8, 113))
+    out.append(("sala: 2.20 s", tw("sala: 2.20 s", 11.5, SANS, 500, 0.02) + 8, 113))
     pair("Frecuencia", "Caída", 65); pair("Caída", "Anchura", 65)
-    pair("Nivel", "Tamaño", 72); pair("Tamaño", "Distancia", 71); pair("Distancia", "Carácter", 65)
-    pair("Carácter", "Brillo", 66)
-    pair("Rango", "Umbral", 66); pair("Umbral", "Ataque", 66); pair("Ataque", "Liberación", 66)
-    pair("Anchura", "Mezcla", 68)
+    pair("Nivel", "Tamaño", 76); pair("Tamaño", "Distancia", 86); pair("Distancia", "Carácter", 61)
+    pair("Carácter", "Brillo", 62)
+    pair("Rango", "Umbral", 63); pair("Umbral", "Ataque", 63); pair("Ataque", "Liberación", 63)
+    pair("Anchura", "Mezcla", 62)
     out.append(("Estante grave (menu)", tw("Estante grave", 12, SANS, 500) + 28, 106))
     out.append(("Quitar (key)", tw("Quitar", 12, SANS, 500) + 12, 82))
-    out.append(("Su propia entrada (menu)", tw("Su propia entrada", 12, SANS, 500) + 28, 130))
+    out.append(("Su propia entrada (menu)", tw("Su propia entrada", 12, SANS, 500) + 26, 128))
     out.append(("Curva (key)", tw("Curva", 12, SANS, 600) + 12, 62))
-    out.append(("EQ post. (key)", tw("EQ post.", 12, SANS, 600) + 10, 70))
-    out.append(("Auto gan. (key)", tw("Auto gan.", 12, SANS, 600) + 10, 88))
-    out.append(("Caída por frecuencia (title)", tw("Caída por frecuencia", 13, SANS, 600, 0.05) + 9, 402))
-    out.append(("Refl. tempranas (title)", tw("Refl. tempranas", 13, SANS, 600, 0.05) + 9, 138))
+    out.append(("EQ posterior (key)", tw("EQ posterior", 12, SANS, 600) + 8, 86))
+    out.append(("AUTO (key, space.curve.auto.short)", tw("AUTO", 12, SANS, 600) + 10, 88))
+    out.append(("Caída por frecuencia (title)", tw("Caída por frecuencia", 13, SANS, 600, 0.05) + 9, 386))
+    out.append(("Reflexiones tempranas (title)", tw("Reflexiones tempranas", 13, SANS, 600, 0.05) + 9, 166))
     out.append(("Banda de caída (title)", tw("Banda de caída", 13, SANS, 600, 0.05) + 9, 170))
-    for x_ in ("temprano 58 ms", "pre 125 ms", "−60 dB"):
-        out.append((x_ + " (margin)", tw(x_, 11.5, SANS, 500), 86))
-    out.append(("EQ post., dB (margin)", tw("EQ post., dB", 11, SANS, 500), 86))
-    for x_ in ("60 dB menos", "sin las bandas", "medido: 3.19 s", "cada franja, 10 dB"):
-        out.append((x_ + " (legend)", tw(x_, 11, SANS, 500), 912 - 780 - 8))
-    out.append(("Medido, s (table)", tw("Medido, s", 11, SANS, 500), 110))
+    for x_ in ("tempranas 58.1 ms", "pre 125 ms", "−60 dB"):
+        out.append((x_ + " (margin)", tw(x_, 11.5, SANS, 500), 102))
+    out.append(("EQ posterior (margin)", tw("EQ posterior", 11, SANS, 500), 102))
+    for x_ in ("60 dB menos", "sin las bandas", "medido 3.19 s", "cada franja, 10 dB"):
+        out.append((x_ + " (legend)", tw(x_, 11, SANS, 500), 896 - 769 - 4))
+    out.append(("tempranas | tardía (balance)", max(tw("tempranas", 11, SANS, 500), tw("tardía", 11, SANS, 500)) + 3, 59))
+    out.append(("Al tempo (sync)", tw("Al tempo", 12, SANS, 500), 82))
+    out.append(("Medido (s) (table)", tw("Medido (s)", 11, SANS, 500), 110))
     return out
 
 
@@ -615,7 +639,7 @@ def floor_plan(s, x, y, w, h):
     s.line(x + 40, y + h - 22, x + 58, y + h - 22, P_INK, 2.4)
     s.text(x + 64, y + h - 18, "direct", 11, P_DIM, SANS, 500)
     s.line(x + 130, y + h - 22, x + 148, y + h - 22, EARLY, 1.6)
-    s.text(x + 154, y + h - 18, "early, 58 ms, −4.4 dB", 11, P_DIM, SANS, 500)
+    s.text(x + 154, y + h - 18, "early, 58.1 ms, −4.4 dB", 11, P_DIM, SANS, 500)
 
 
 def option_b():
@@ -638,8 +662,8 @@ def option_b():
     title(s, 266, 68, "The room from above", 508)
     floor_plan(s, 266, 82, 508, 330)
     glass(s, 266, 424, 508, 74)
-    for i, (nm, row, col) in enumerate((("Hz", [hz_text(f) for f in OCT], P_DIM), ("Curve, s", CURVE, LATE_HI),
-                                       ("Engine, s", ENGINE, P_DIM), ("Measured, s", MEASURED, P_INK))):
+    for i, (nm, row, col) in enumerate((("Hz", [hz_text(f) for f in OCT], P_DIM), ("Curve (s)", CURVE, LATE_HI),
+                                       ("Engine (s)", ENGINE, P_DIM), ("Measured (s)", MEASURED, P_INK))):
         s.text(276, 441 + i * 16, nm, 11, col, SANS, 500)
         for k, v in enumerate(row):
             s.text(376 + k * 54, 441 + i * 16, v if i == 0 else f"{v:.2f}", 11.5, col, MONO, 500, "middle")
@@ -670,7 +694,9 @@ def pairs():
     return [
         ("label on plate", LABEL, PLATE, "text"), ("dim label on plate", DIM, PLATE, "text"),
         ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
-        ("knob rim on plate", RIM, PLATE, "ui"), ("value arc on its track", ACC, TRACK, "ui"),
+        ("knob rim on plate", RIM, PLATE, "ui"), ("knob dot on body", ACC_T, BODY, "ui"),
+        ("early knobs' dot on body", CYAN if THEME == "paper" else EARLY_HI, BODY, "ui"),
+        ("late level on glass", LATE, GLASS, "ui"), ("value arc on its track", ACC, TRACK, "ui"),
         ("scale ticks on plate", SCALE, PLATE, "ui"),
         ("own-decay mark on plate", CYAN, PLATE, "ui"), ("key word", INK, KEY[0], "text"),
         ("lit key word", KEY_ON_INK, KEY_ON[1], "text"), ("lit key on plate", KEY_ON[1], PLATE, "ui"),
@@ -710,7 +736,7 @@ TEXT = dict(
          "measured octaves as rings; the pre-delay a hatched floor, the early reflections a cyan sill, both named "
          "and dragged at the right edge; under it on the same axis the octave table and the post EQ's own lane; "
          "Space and Decay the two 76 px heroes at the left (the room's own decay a cyan mark on Decay's scale), "
-         "Pre-delay under them; one deck — Decay band, Early reflections and Character under the taps, Ducking, Output",
+         "Pre-delay under them; one deck — Decay band, Early reflections under its taps, Character under early against late, Ducking, Output",
     B_en="«Floor plan»: the room from above — source, listener, the four first reflections by the image-source "
          "method, the sound going out in rings — over the octave table, the knobs in two side columns",
     why_en="A shows at once what Spatium does best (how long each frequency lasts) and puts pre-delay, early "
@@ -761,7 +787,34 @@ PASSES = [
          still=["nothing on the board I would change; for the code: dragging the roof between handles moves Decay, "
                 "the time axis steps to 10 or 30 s for long halls, clicking the EQ lane chooses an EQ band and the "
                 "Decay band card becomes that band's (as today's tab does), Plate and Spring hide the cyan sill "
+                "(their early reflections are 40 dB down)"]),
+    dict(n=6, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) — the 10 withdrawn"],
+         still=["the taps' glass ran under Early reflections and Character both, so it read as Character's too",
+                "it said 60 ms where Size says 58.1 ms and the vault 58 ms",
+                "Paper's knobs were drawn dark where the skin's Paper knobs are light"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the taps' glass kept inside Early reflections (156 px); Character has its own: the early level as "
+                  "heard (−4.4 dB) against the late field's (−1.6 dB), which is what Distance moves "
+                  "(er_level_db, late_level_db)",
+                  "one number for the early window: 58.1 ms, what today's face prints under What is heard "
+                  "(er_end_ms × size), in the taps, on Size and at the vault's edge",
+                  "Paper's knobs are the kit's own: a near-white body, the indigo dot (cyan on the early pair), a slate "
+                  "rim that holds the visible size (40, 48 and 76 px) and 3:1 on the plate",
+                  "found on the way: every arc now starts at the parameter's default, as the app's do (Space 0.50, "
+                  "Decay 1.6 s, Distance 35 %, Mix 25 %…) — Decay's no longer runs from its foot",
+                  "the words taken from the locales where they exist (Reflexiones tempranas, EQ posterior, "
+                  "tempranas, medido, sala: {s}, Al tempo, AUTO): the card 24 px wider and the vault's margin 16 px, "
+                  "so that they fit whole",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; 17 knobs at 40, 48 and 76 px; "
+                  "densest 200 × 200 30 against a median of 11; contrast pairs: none below"],
+         still=["nothing on the board I would change; for the code: dragging the roof between handles moves Decay, "
+                "the time axis steps to 10 or 30 s for long halls, clicking the EQ lane chooses an EQ band and the "
+                "Decay band card becomes that band's (as today's tab does), Plate and Spring hide the cyan sill "
                 "(their early reflections are 40 dB down)",
+                "new strings for the code: Decay by frequency / Caída por frecuencia; Decay band / Banda de caída "
+                "(today's has the number in it, here the badge says it); 60 dB down / 60 dB menos; without the bands "
+                "/ sin las bandas; each slice, 10 dB / cada franja, 10 dB; Time / Tiempo; late / tardía",
                 "PREGUNTA: today's Tail glass (the envelope over time and its Spectrum view) and the Decay curve / "
                 "Post EQ tabs give way to the vault, which draws the tail by frequency and time with both curves "
                 "always in sight. Recommended: yes; the measured decay stays as the rings, the table row and 3.19 s."]),
