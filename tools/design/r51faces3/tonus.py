@@ -67,7 +67,7 @@ use("slate")
 NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 # 1 target, 2 removed, 3 left alone (bypassed)
 STATE = {0: 1, 1: 2, 2: 1, 3: 2, 4: 3, 5: 1, 6: 2, 7: 2, 8: 2, 9: 1, 10: 2, 11: 1}
-LOW = 47  # B2: the lanes run B2 … B4 (25)
+LOW, NL = 48, 20  # the lanes in view: C3 … G4 (the sung range; the column scrolls for the rest)
 
 
 # ------------------------------------------------------------------ parts
@@ -200,16 +200,26 @@ def trace_points(X, Y):
     return sung, out
 
 
-def chart(s, x, y, w, h, keys_w=74, legend=True):
+def chart(s, x, y, w, h, keys_w=74, legend=True, low=None, nl=None, caps=0):
     """Chart paper: the note lanes B2 … B4, the keyboard on the left edge (each key's lamp is
     that pitch class's state), the time grid, sung and out."""
-    lane = h / 25
+    global LOW
+    keep = LOW
+    LOW = low if low is not None else keep
+    nl = nl or NL
+    lane = h / nl
     x0 = x + keys_w
     # the sheet, its edge
-    s.rect(x - 4, y - 4, w + 8, h + 8, 6, fill="#000", op=0.35, filt=s.shadow(2, 3, 0.5))
-    s.rect(x - 4, y - 4, w + 8, h + 8, 6, fill=mix(PAPER, "#000000", 0.18))
-    s.rect(x, y, w, h, 3, fill=PAPER)
-    for m in range(LOW, LOW + 25):
+    s.rect(x - 4, y - 4 - caps, w + 8, h + 8 + 2 * caps, 6, fill="#000", op=0.35, filt=s.shadow(2, 3, 0.5))
+    s.rect(x - 4, y - 4 - caps, w + 8, h + 8 + 2 * caps, 6, fill=mix(PAPER, "#000000", 0.18))
+    s.rect(x, y - caps, w, h + 2 * caps, 3, fill=PAPER)
+    if caps:  # the key column scrolls: a cap at each end, ▲ more above, ▼ more below
+        for cy0, up in ((y - caps, True), (y + h, False)):
+            s.rect(x, cy0 + 0.5, keys_w - 2, caps - 1, 1.5, fill="#e7e1e5", stroke="#8f8088", sw=0.6)
+            kc, m_ = x + keys_w / 2 - 1, cy0 + caps / 2
+            d = -1 if up else 1
+            s.poly([(kc - 5, m_ - 2.5 * d), (kc, m_ + 2.5 * d), (kc + 5, m_ - 2.5 * d)], fill=PAPER_INK, closed=True)
+    for m in range(LOW, LOW + nl):
         st = STATE[m % 12]
         yy = lane_y(y + h, lane, m) - lane / 2
         if st == 1:
@@ -227,7 +237,7 @@ def chart(s, x, y, w, h, keys_w=74, legend=True):
         tt = -3.0 + k * 0.25
         s.line(X(tt), y, X(tt), y + h, GRIDC, 1.2 if k % 4 == 0 else 0.6, op=0.9 if k % 4 == 0 else 0.6)
     # the keyboard: one key per lane; black keys dark; the lamp at the key's right end
-    for m in range(LOW, LOW + 25):
+    for m in range(LOW, LOW + nl):
         pc = m % 12
         st = STATE[pc]
         yy = lane_y(y + h, lane, m) - lane / 2
@@ -236,21 +246,26 @@ def chart(s, x, y, w, h, keys_w=74, legend=True):
         s.rect(x, yy + 0.5, keys_w - 2, lane - 1, 1.5, fill=kf, stroke="#8f8088", sw=0.6)
         name = f"{NOTES[pc]}{m // 12 - 1}"
         ink = "#f4eef1" if black else PAPER_INK
+        big = lane >= 15
         if lane >= 12 or pc == 0:
-            s.text(x + 7, yy + lane / 2 + 4, name, 11, ink, MONO, 500 if pc not in (0,) else 600)
-        lx, ly = x + keys_w - 13, yy + lane / 2
+            s.text(x + 8, yy + lane / 2 + 4.2, name, 11.5 if big else 11, ink, MONO, 500 if pc not in (0,) else 600)
+        lx, ly = x + keys_w - 15, yy + lane / 2
         if lane < 12:
             continue
+        rr = 4.4 if big else 3.4
         if st == 1:
-            s.circle(lx, ly, 3.4, fill=OUT_INK if not black else "#ff7cbd")
+            s.circle(lx, ly, rr, fill=OUT_INK if not black else "#ff7cbd")
         elif st == 2:
             c = "#c9bfc6" if black else "#6b5160"
-            s.line(lx - 3.2, ly - 3.2, lx + 3.2, ly + 3.2, c, 1.5)
-            s.line(lx - 3.2, ly + 3.2, lx + 3.2, ly - 3.2, c, 1.5)
+            s.line(lx - rr, ly - rr, lx + rr, ly + rr, c, 1.6)
+            s.line(lx - rr, ly + rr, lx + rr, ly - rr, c, 1.6)
         else:
-            s.circle(lx, ly, 3.4, fill="none", stroke="#c9bfc6" if black else PAPER_INK, sw=1.4)
+            s.circle(lx, ly, rr, fill="none", stroke="#c9bfc6" if black else PAPER_INK, sw=1.5)
     s.line(x0, y, x0, y + h, "#8f8088", 1)
-    Y = lambda m: lane_y(y + h, lane, m)
+    Y = (lambda base: (lambda m: lane_y(y + h, lane, m - LOW + base)))(LOW) if False else None
+    lo_now = LOW
+    Y = lambda m: y + h - (m - lo_now + 0.5) * lane
+    LOW = keep
     # the note now: its lane marked at the right edge
     yb = Y(59)
     s.rect(x + w - 6, yb - lane / 2, 6, lane, fill=OUT_INK)
@@ -301,7 +316,7 @@ def tuner(s, x, y, w, h):
     s.circle(acx, acy, 6, fill="#3a2433", stroke="#7a5a6e", sw=1)
     s.text(acx, acy + 22, "cents from B3", 11, "#d6aec5", SANS, 500, "middle")
     # the readings: one row each, label left, value right
-    ry = y + h - 118
+    ry = y + h - 140
     rows = (("SUNG", "−10 ct", TEAL), ("OUT", "−1 ct", "#ff7cbd"), ("SHIFT", "+9 ct", None))
     for i, (k, v, col) in enumerate(rows):
         yy = ry + i * 22
@@ -309,11 +324,15 @@ def tuner(s, x, y, w, h):
             s.rect(x + 16, yy - 5, 14, 3, 1, fill=col)
         s.text(x + 36, yy, k, 11.5, "#e3c3d5", SANS, 600, track=0.1)
         s.text(x + w - 16, yy, v, 12.5, "#fff1f8", MONO, 500, "end")
-    s.line(x + 14, y + h - 52, x + w - 14, y + h - 52, "#4a2c40", 1)
-    for i, (k, v) in enumerate((("REFERENCE A4", "440 Hz"), ("TRANSPOSE", "0 st"))):
-        yy = y + h - 32 + i * 22
-        s.text(x + 16, yy, k, 11.5, "#e3c3d5", SANS, 600, track=0.08)
-        s.text(x + w - 16, yy, v, 12.5, "#fff1f8", MONO, 500, "end")
+    s.line(x + 14, y + h - 72, x + w - 14, y + h - 72, "#4a2c40", 1)
+    for i, (k, v, u) in enumerate((("REFERENCE A4", "440", "Hz"), ("TRANSPOSE", "0", "st"))):
+        yy = y + h - 60 + i * 28
+        s.text(x + 16, yy + 15.5, k, 11.5, "#e3c3d5", SANS, 600, track=0.08)
+        wx = x + w - 14 - 74
+        well(s, wx, yy, 74, 22, 3, ground="#07020a", edge="#000000")
+        s.line(wx + 3, yy + 0.8, wx + 71, yy + 0.8, "#000000", 1, op=0.6)
+        s.text(wx + 74 - 26, yy + 15.5, v, 12.5, "#fff1f8", MONO, 500, "end")
+        s.text(wx + 74 - 22, yy + 15.5, u, 11, "#d6aec5", SANS, 500)
 
 
 # ------------------------------------------------------------------ A
@@ -363,17 +382,17 @@ def option_a(theme="slate"):
     s = frame(UNIT, CASE[0], theme=theme)
     case(s)
     head(s, 24, 48)
-    cx_, cy_, cw, ch = 24, 86, 720, 325
-    X, Y, lane = chart(s, cx_, cy_, cw, ch)
-    lx = legend(s, cx_, cy_ + ch + 22)
+    cx_, cy_, cw, ch = 24, 94, 720, 320
+    X, Y, lane = chart(s, cx_, cy_, cw, ch, caps=12)
+    lx = legend(s, cx_, cy_ + ch + 34)
     for t, lab in ((-2, "−2 s"), (-1, "−1 s"), (0, "now")):
-        s.text(X(t), cy_ + ch + 22, lab, 11, DIM, MONO, 500, "middle" if t else "end")
+        s.text(X(t), cy_ + ch + 34, lab, 11, DIM, MONO, 500, "middle" if t else "end")
     # the note now points into the booth's window
     yb = Y(59)
     s.poly([(cx_ + cw + 5, yb - 5), (cx_ + cw + 12, yb), (cx_ + cw + 5, yb + 5)], fill=ACC_T, closed=True)
-    tuner(s, 762, 48, 214, 363)
+    tuner(s, 762, 48, 214, 382)
     # the deck: how the correction sounds
-    py, ph = 444, 164
+    py, ph = 452, 160
     panel(s, 14, py, 972, ph)
     # RETUNE: Speed the hero, its scale from Hard (0 ms) to natural; Amount beside it
     title(s, 30, py + 24, 268, "Retune")
@@ -383,11 +402,11 @@ def option_a(theme="slate"):
     for v, word, anchor in ((0.0, "Hard", "end"), (1.0, "Natural", "start")):
         ex, ey = pt(scx, scy - 2, 38 + 12, ang(v))
         s.text(ex + (2 if anchor == "end" else -2), ey + 12, word, 11, SCALE, SANS, 500, anchor)
-    vwell(s, scx, scy + 48, 70, "25", "ms")
+    vwell(s, scx, scy + 44, 70, "25", "ms")
     acx = 238
     s.text(acx, py + 44, "AMOUNT", 11.5, LABEL, SANS, 600, "middle", track=0.10)
     soft(s, acx, scy, 26, 1.0, ticks=5, labels=None)
-    vwell(s, acx, scy + 48, 70, "100", "%")
+    vwell(s, acx, scy + 44, 70, "100", "%")
     s.line(314, py + 36, 314, py + ph - 14, "#000", 1, op=0.35)
     # EXPRESSION: what of the singer is kept
     title(s, 330, py + 24, 176, "Expression")
@@ -464,7 +483,7 @@ def option_b():
     s.text(cx, cy + 6, "B3", 40, "#ff9fd0", SANS, 600, "middle")
     s.text(cx, cy + 30, "−10 ct", 12.5, TEAL, MONO, 500, "middle")
     # the strip: one octave, the last two seconds
-    chart(s, 488, 60, 488, 220, keys_w=60)
+    chart(s, 488, 60, 488, 220, keys_w=60, low=47, nl=25)
     panel(s, 488, 300, 488, 306)
     title(s, 504, 326, 456, "Correction")
     for i, (k, on) in enumerate((("Scale", True), ("MIDI notes", False), ("MIDI melody", False))):
@@ -543,6 +562,27 @@ PASSES = [
          still=["Nothing more known to change on the board; in code: the keys' lamps take a click (target / "
                 "removed) and a right-click (left alone) as today's Notes card does, and the tuner's needle "
                 "stops at rest (ADR 0192)"]),
+    dict(n=5, lenses=(5, 5, 4, 4, 5), score=9.2,
+         changed=["Review (the coordinator, 2026-12-20) — row 4's 10 withdrawn: two octaves at 13 px a lane left "
+                  "much empty paper and drew the traces small; each key's lamp a small target; A4 and Transpose "
+                  "printed in the tuner, not fields"],
+         still=["fit the chart to the sung range with a scroll cue", "lamps as comfortable targets",
+                "A4 and Transpose as wells"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The chart shows C3 … G4 (the sung range, every pitch class in view) at 16 px a lane: the "
+                  "traces read a third larger, the lane names 11.5 px, the lamps 8.8 px across in a 72 × 15 key",
+                  "The key column scrolls for the notes out of view: a cap at each end with ▲ / ▼ (the paper "
+                  "sheet grows 12 px either side to hold them, the time grid stays on the lanes)",
+                  "A4 and Transpose are recessed wells in the tuner (value bright, unit dimmed), the readings "
+                  "moved up to make room; legend, time row and deck re-laid 8 px lower",
+                  "Inventory checked against tonus.rs: src, key, scale, speed, amount, human, flex, vib, vdepth, "
+                  "vrate, formant, throat, trans, a4 and n0–n11 are all controls on the face",
+                  "Measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs visible Speed 76, "
+                  "Amount 52, seven at 40; densest 200 × 200 the key column, 26 items against a median of 4 (the "
+                  "per-note control, earned; was 32)"],
+         still=["Nothing more known to change on the board; in code: the lamps' click / right-click as today's "
+                "Notes card, the column's scroll (and it follows the sung note), the needle stops at rest "
+                "(ADR 0192)"]),
 ]
 
 

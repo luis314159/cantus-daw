@@ -366,24 +366,82 @@ def inspector(s, x, y, w, h):
     s.line(x + 14, y + 168, x + w - 14, y + 168, RULE, 1)
     cw = (w - 46) / 2
     lx, rx = x + 14, x + 32 + cw
+    W_ = lambda v, u="": (v, u)
     cols = [
-        (lx, [("Range", [("Keys", "C0 – B0", ""), ("Velocity", "1 – 127", ""), ("Root", "C3", ""),
-                         ("Key track", "+100", "ct")]),
-              ("Loop", [("Mode", "Continuous", ""), ("Direction", "Forward", ""), ("Fade", "340", "ms")]),
-              ("Fades in · out", [("Velocity", "0 · 0", ""), ("Keys", "0 · 0", ""), ("Curve", "Linear", "")])]),
-        (rx, [("Timing", [("Delay", "0.0", "ms"), ("Release fall", "0", "dB/s"), ("Follows level", "Off", ""),
-                          ("Low-pass", "Off", "")]),
-              ("Round robin", [("Step", "1 of 1", ""), ("Random", "0.00–1.00", ""), ("Group", "0", "")]),
-              ("Trigger", [("On", "Note on", ""), ("Exclusive", "0", ""), ("Silenced by", "0", ""),
-                           ("Keyswitch", "—", "")])]),
+        (lx, [("Range", [("w", "Keys", [W_("C0"), W_("B0")], "–"), ("w", "Velocity", [W_("1"), W_("127")], "–"),
+                         ("w", "Root", [W_("C3")], ""), ("w", "Key track", [W_("+100", "ct")], ""),
+                         ("w", "Group", [W_("0")], "")]),
+              ("Loop", [("menu", "Mode", "Continuous"), ("menu", "Direction", "Forward"),
+                        ("w", "Fade", [W_("340", "ms")], "")]),
+              ("Fades in · out", [("fade", "Velocity", "0", "0"), ("fade", "Keys", "0", "0"),
+                                  ("menu", "Curve", "Linear")])]),
+        (rx, [("Timing", [("w", "Delay", [W_("0.0", "ms")], ""), ("w", "Release fall", [W_("0", "dB/s")], ""),
+                          ("lamp", "Follows level", "Follow", False), ("w", "Low-pass", [W_("Off")], "")]),
+              ("Round robin", [("w", "Step", [W_("1"), W_("1")], "of"), ("w", "Random", [W_("0.00"), W_("1.00")], "–")]),
+              ("Trigger", [("menu", "On", "Note on"), ("w", "Exclusive", [W_("0")], ""),
+                           ("w", "Silenced by", [W_("0")], ""), ("lamp", "When silenced", "Soft", False),
+                           ("w", "Keyswitch", [W_("—")], "")])]),
     ]
     for gx, groups in cols:
         gy = y + 192
         for title, rows in groups:
-            s.text(gx, gy, title.upper(), 11.5, ACC_T, SANS, 600, track=0.12)
-            for j, (lab, val, unit) in enumerate(rows):
-                row(s, gx, gy + 8 + j * 26, cw, lab, val, unit)
-            gy += 8 + len(rows) * 26 + 22
+            engraved(s, gx, gy, cw, title)
+            for j, r_ in enumerate(rows):
+                field(s, gx, gy + 10 + j * 26, cw, r_)
+            gy += 10 + len(rows) * 26 + 22
+
+
+def engraved(s, x, y, w, title):
+    """A group's name engraved in the plate, a printed rule to the column's end."""
+    s.text(x, y, title.upper(), 11.5, ACC_T, SANS, 600, track=0.12)
+    tx = x + tw(title.upper(), 11.5, SANS, 600, 0.12) + 8
+    s.line(tx, y - 4, x + w, y - 4, RULE, 1)
+
+
+def field(s, x, y, w, r_):
+    """One row on the inspector's rhythm (26 px): the label at the left; at the right one or two
+    recessed wells (value bright, unit dimmed), a menu, a lamp key, or a fade's ramp and wells."""
+    kind, label = r_[0], r_[1]
+    s.text(x, y + 15, label, 11.5, LABEL, SANS, 500)
+    right = x + w
+    if kind == "w":
+        vals, sep = r_[2], r_[3]
+        ws = [max(40, tw(v, 12.5, MONO, 500) + (tw(u, 11, SANS, 500) + 5 if u else 0) + 16) for v, u in vals]
+        sw_ = tw(sep, 11.5, SANS, 500) + 10 if sep else 0
+        xx = right - sum(ws) - sw_ * (len(vals) - 1)
+        for i, ((v, u), ww) in enumerate(zip(vals, ws)):
+            vwell(s, xx + ww / 2, y, ww, v, u)
+            xx += ww
+            if i < len(vals) - 1:
+                s.text(xx + sw_ / 2, y + 15, sep, 11.5, DIM, SANS, 500, "middle")
+                xx += sw_
+    elif kind == "menu":
+        mw = max(84, tw(r_[2], 12, SANS, 500) + 32)
+        menu(s, right - mw, y, mw, r_[2], h=22)
+    elif kind == "lamp":
+        word, on = r_[2], r_[3]
+        kw = tw(word, 11.5, SANS, 600) + 34
+        kx = right - kw
+        s.rect(kx, y, kw, 22, 11, fill=s.lin([(0, mix(KEY, "#ffffff", 0.08)), (1, mix(KEY, "#000000", 0.15))]),
+               stroke=PLATE_EDGE, sw=0.8)
+        if on:
+            s.circle(kx + 11, y + 11, 3.4, fill=ACC_T)
+        else:
+            s.circle(kx + 11, y + 11, 3.4, fill=mix(KEY, "#000000", 0.45), stroke="#000", sw=0.5)
+        s.text(kx + 20, y + 15.5, word, 11.5, KEY_INK, SANS, 600)
+    elif kind == "fade":
+        fin, fout = r_[2], r_[3]
+        for i, v in enumerate((fout, fin)):
+            ww = 34
+            vwell(s, right - ww / 2 - i * (ww + 4), y, ww, v, "")
+        # the ramp: the level across the range, fading in and out (both 0: flat, no fade)
+        dx1 = right - 2 * 34 - 4 - 6
+        dx0 = dx1 - 30
+        s.rect(dx0, y + 1, 30, 20, 2, fill=SCREEN)
+        ramp = [(dx0 + 4, y + 18), (dx0 + 4, y + 5), (dx1 - 4, y + 5), (dx1 - 4, y + 18)]
+        s.poly(ramp, fill=VIO, op=0.35, closed=True)
+        s.poly(ramp, stroke=VIO_HI, sw=1.4)
+        s.line(dx0 + 3, y + 18, dx1 - 3, y + 18, PH_DIM, 0.8, op=0.6)
 
 
 # ------------------------------------------------------------------ the foot
@@ -440,8 +498,10 @@ def option_a(theme="slate"):
     anodised(s)
     toolbar(s, HEAD + 8)
     name(s, 20, 82, "Key × velocity")
-    s.text(626, 82, "8 zones · 6.4 MiB", 11.5, DIM, SANS, 500, "end")
-    lw_ = tw("8 zones · 6.4 MiB", 11.5, SANS, 500)
+    fw = tw("Fit", 11.5, SANS, 600) + 28
+    pill(s, 626 - fw, 68, fw, 22, "Fit", False)
+    s.text(626 - fw - 12, 82, "8 zones · 6.4 MiB", 11.5, DIM, SANS, 500, "end")
+    lw_ = tw("8 zones · 6.4 MiB", 11.5, SANS, 500) + fw + 12
     rx = 626 - lw_ - 22 - tw("Root", 11.5, SANS, 500)
     s.poly([(rx - 4.5, 82), (rx, 75), (rx + 4.5, 82)], fill=TEAL, closed=True)
     s.text(rx + 9, 82, "Root", 11.5, LABEL, SANS, 500)
@@ -470,6 +530,8 @@ def pairs():
         ("zone edge", VIO, SCREEN, "ui"), ("chosen zone edge", VIO_HI, SCREEN, "ui"),
         ("waveform", VIO_HI, SCREEN, "ui"), ("loop marker", TEAL, SCREEN, "ui"),
         ("marker letter", "#120c1e", TEAL, "text"), ("marker letter S/E", "#120c1e", VIO_HI, "text"),
+        ("fade ramp", VIO_HI, SCREEN, "ui"), ("lamp key word", KEY_INK, KEY, "text"),
+        ("separator word", DIM, PLATE, "text"),
         ("root on keyboard", TEAL, "#f4f1fa", "decor"),
     ]
 
@@ -588,6 +650,34 @@ PASSES = [
                 "the root marks need each zone's root from the model (already there), Spanish uses the locale's "
                 "short forms in the inspector rows (Seguim., Ent. vel.), and Night's bloom is drawn with the "
                 "kit's glow rings and diffed"]),
+    dict(n=5, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["Review (the coordinator, 2026-12-20) — row 4's 10 withdrawn: against today's Edit view, SOFT "
+                  "(silence softly) and FIT were missing; Follow was a printed Off; ranges (keys, velocity, "
+                  "random, round robin) read as one printed span, not their two controls; the inspector read a "
+                  "little like a form"],
+         still=["every control of today's Edit view on the face", "two wells for each range",
+                "engraved group names, one rhythm", "a picture where a group can be one"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Inventory checked against today's Edit view, all on A: Root, Low/High key, Low/High velocity, "
+                  "Key track, Group, Delay, Tune, Gain, Pan; VF in/out, Key fade in/out, RT decay; Round robin and "
+                  "its length, Random from/to, Exclusive, Silenced by, Keyswitch, Low-pass; the trigger menu "
+                  "(Note on), Follow and Soft as lamp keys, Remove; Fit (new, in the map's head), Drum rows, "
+                  "Export SFZ, Import, By note / In order, Draft … Best, and Play / Edit / Matrix in the shell; "
+                  "plus the loop's Mode, Direction and Fade",
+                  "Every range is two wells with its word between (C0 – B0, 1 – 127, 0.00 – 1.00, 1 of 1); menus "
+                  "carry their chevron; every value a recessed well, its unit dimmed",
+                  "Group names engraved in the accent with a printed rule to the column's end; one 26-px rhythm, "
+                  "11 rows a column, 22 px between groups",
+                  "Fades show a small ramp beside their in / out wells (the level across velocity, across keys; "
+                  "flat at 0, no fade), the way the map pairs shape and number",
+                  "Spanish measured: the tightest row, Velocidad with its ramp and two wells, 168 of 171 px",
+                  "Measured in Slate, Paper and Night: covered none; smallest text 11 px; every ring's disc 39 px "
+                  "visible; densest 200 × 200 without the keyboard's keys 35 items in the inspector against a "
+                  "median of 13 (was 26): the zone's whole inventory, which the review asked to keep on the face "
+                  "— earned"],
+         still=["Nothing more known to change on the board; in code: Fit is today's FIT, Follow and Soft today's "
+                "lamps (rt_follow, offmode), the grips the map's drags; Spanish uses the locale's short forms in two "
+                "rows; Night's bloom drawn with the kit's glow rings and diffed"]),
 ]
 
 
