@@ -162,7 +162,12 @@ const GEO: [Geo; 6] = [
 ];
 
 /// The module panels: left, width (each from y 62, 532 tall).
-const PANELS: [(f32, f32); 4] = [(24.0, 222.0), (248.0, 156.0), (406.0, 146.0), (554.0, 422.0)];
+const PANELS: [(f32, f32); 4] = [
+    (24.0, 222.0),
+    (248.0, 156.0),
+    (406.0, 146.0),
+    (554.0, 422.0),
+];
 const MY: f32 = 62.0;
 const MH: f32 = 532.0;
 /// The level's window.
@@ -406,7 +411,15 @@ fn rule(b: &mut Brush, m: &Map, p: &AnulusInk, x0: f32, x1: f32, y: f32) {
 }
 
 /// An engraved label: condensed semi-bold capitals.
-fn label(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, (x, y): (f32, f32), w: f32, key: &'static str) {
+fn label(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &AnulusInk,
+    (x, y): (f32, f32),
+    w: f32,
+    key: &'static str,
+) {
     cond(11.0, p.label, 0.12).put(b, s, m, (x, y), w, Align2::CENTER_CENTER, Src::Key(key));
 }
 
@@ -513,7 +526,12 @@ fn meter(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, (inl, outl): (f32, f3
             } else {
                 p.gold_d
             };
-            let r = m.r(bx + i as f32 * bw / N as f32 + 0.6, ry, bw / N as f32 - 1.4, 9.0);
+            let r = m.r(
+                bx + i as f32 * bw / N as f32 + 0.6,
+                ry,
+                bw / N as f32 - 1.4,
+                9.0,
+            );
             b.rrect(r, k, Fill::Solid(col));
         }
     }
@@ -526,7 +544,13 @@ fn meter(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, (inl, outl): (f32, f3
     let words = Words::new(11.0, p.scale);
     for (db, t) in marks {
         let xx = bx + bw * (db + 36.0) / 36.0;
-        b.vline(m.p(xx, 0.0).x, m.p(0.0, y + 46.0).y, m.p(0.0, y + 50.0).y, k, p.scale);
+        b.vline(
+            m.p(xx, 0.0).x,
+            m.p(0.0, y + 46.0).y,
+            m.p(0.0, y + 50.0).y,
+            k,
+            p.scale,
+        );
         let (at, align) = if db == 0.0 {
             (xx + 2.0, Align2::RIGHT_CENTER)
         } else {
@@ -717,7 +741,16 @@ fn knob_face(
         ];
         scale_words(b, s, m, p, c, g.r, kk, &marks);
     } else if i == MIX {
-        scale_words(b, s, m, p, c, g.r, kk, &[(0.0, "0"), (0.5, "50"), (1.0, "100")]);
+        scale_words(
+            b,
+            s,
+            m,
+            p,
+            c,
+            g.r,
+            kk,
+            &[(0.0, "0"), (0.5, "50"), (1.0, "100")],
+        );
     }
     ring_knob(b, c, g.r, kl.value, kl.default, g.ticks, p, kk, dim);
     if (st.hovered || st.active) && !dim {
@@ -887,7 +920,11 @@ fn key_face(
     if on {
         b.rrect(r, 3.0 * k, Fill::V(mix(p.acc, p.white, 0.18), p.acc));
     } else {
-        let lift = if st.hovered && !st.disabled { 0.08 } else { 0.0 };
+        let lift = if st.hovered && !st.disabled {
+            0.08
+        } else {
+            0.0
+        };
         b.rrect(
             r,
             3.0 * k,
@@ -906,7 +943,11 @@ fn key_face(
     if st.disabled {
         ink = with_alpha(ink, 0.45);
     }
-    let gy = if word.is_some() { y + h * 0.38 } else { y + h * 0.5 };
+    let gy = if word.is_some() {
+        y + h * 0.38
+    } else {
+        y + h * 0.5
+    };
     let gw = w * 0.5;
     glyph(b, m.r(x + w * 0.5 - gw * 0.5, gy - gh * 0.5, gw, gh), ink);
     if let Some(word) = word {
@@ -1024,7 +1065,11 @@ fn clock(
         });
         let st = State::of(&resp, false).lit(down);
         with_brush(ui.painter(), |b| {
-            let lift = if st.hovered && !down && enabled { 0.06 } else { 0.0 };
+            let lift = if st.hovered && !down && enabled {
+                0.06
+            } else {
+                0.0
+            };
             let top = mix(p.key0, p.white, if down { 0.0 } else { 0.10 + lift });
             let bot = mix(p.key1, p.black, if down { p.rock_d } else { 0.0 });
             let fill = if down {

@@ -329,12 +329,20 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: Vi
     let mut ink = *p;
     ink.glow = bloom(p);
     let p = &ink;
-    b.rrect(m.r(564.0, 108.0, 402.0, 478.0), m.s(5.0), Fill::Solid(p.bezel));
+    b.rrect(
+        m.r(564.0, 108.0, 402.0, 478.0),
+        m.s(5.0),
+        Fill::Solid(p.bezel),
+    );
     let (gx, gy, gw, gh) = GLASS;
     let glass = m.r(gx, gy, gw, gh);
     b.rrect(glass, m.s(3.0), Fill::Solid(p.scope));
     if p.glow > 0.0 {
-        b.rrect(glass, m.s(3.0), Fill::Solid(with_alpha(p.gold_d, 0.05 * p.glow)));
+        b.rrect(
+            glass,
+            m.s(3.0),
+            Fill::Solid(with_alpha(p.gold_d, 0.05 * p.glow)),
+        );
     }
     b.hline(
         m.p(572.0, 0.0).x,
@@ -400,7 +408,8 @@ fn legend(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut 
         let (a, c) = t.split_once("{}").unwrap_or((t, ""));
         let _ = write!(v.buf, "{a}{name}{c}");
     } else {
-        v.buf.push_str(super::super::frame::tr("face.anulus.leg_in_none"));
+        v.buf
+            .push_str(super::super::frame::tr("face.anulus.leg_in_none"));
     }
     item(b, &mut x, 0, p.ghost, Src::Str(v.buf));
     item(b, &mut x, 1, p.orch, Src::Key("face.anulus.leg_carrier"));
@@ -496,11 +505,25 @@ fn mirror(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut 
     }
     // The carrier.
     let xc = sx(v.c);
-    stem(b, pos2(xc, sy(y + 22.0)), pos2(xc, sy(yb)), 1.6 * k, p.orch, p.glow, k);
+    stem(
+        b,
+        pos2(xc, sy(y + 22.0)),
+        pos2(xc, sy(yb)),
+        1.6 * k,
+        p.orch,
+        p.glow,
+        k,
+    );
     // Where the LFO has it now (the telemetry's), a needle on the swing bar.
     if let (Some(now), true) = (v.now, v.swing > 0.0) {
         let xn = sx(now);
-        b.segment(pos2(xn, sy(yb - 11.0)), pos2(xn, sy(yb)), 2.0 * k, p.carr_t, false);
+        b.segment(
+            pos2(xn, sy(yb - 11.0)),
+            pos2(xn, sy(yb)),
+            2.0 * k,
+            p.carr_t,
+            false,
+        );
     }
     // The sidebands: the product's partials, each pair round the carrier.
     let mut side = [(0.0f32, 0.0f32); MAX_SIDE];
@@ -508,7 +531,15 @@ fn mirror(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut 
     let most = side[..n].iter().fold(0.0f32, |a, x| a.max(x.1)).max(1e-9);
     for &(f, a) in &side[..n] {
         let top = yb - hm * 0.92 * a / most;
-        stem(b, pos2(sx(f), sy(yb)), pos2(sx(f), sy(top)), 2.2 * k, p.gold_d, p.glow, k);
+        stem(
+            b,
+            pos2(sx(f), sy(yb)),
+            pos2(sx(f), sy(top)),
+            2.2 * k,
+            p.gold_d,
+            p.glow,
+            k,
+        );
         if p.glow > 0.0 {
             crate::kit::light::glow(b, pos2(sx(f), sy(top)), 7.0 * k, p.gold_d, p.glow);
         }
@@ -523,7 +554,11 @@ fn mirror(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut 
             if fa < 0.0 || fa > end {
                 continue;
             }
-            let (xa, xz) = if side < 0.0 { (sx(fa), xc) } else { (xc, sx(fa)) };
+            let (xa, xz) = if side < 0.0 {
+                (sx(fa), xc)
+            } else {
+                (xc, sx(fa))
+            };
             b.hline(xa + k, xz - k, sy(by), k, p.s_ink);
             for xx in [xa, xz] {
                 b.vline(xx, sy(by - 4.0), sy(by + 4.0), k, p.s_ink);
@@ -577,11 +612,21 @@ fn mirror(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut 
     if parts.is_empty() {
         let at = (px + pw * 0.5, y + 96.0);
         let w = Words::new(11.0, p.axis);
-        let r = w.put(b, s, m, at, 330.0, Align2::CENTER_CENTER, Src::Key("face.anulus.listen"));
-        if r.is_finite() && r.width() > 0.0 {
-            b.rrect(r.expand(4.0 * k), 3.0 * k, Fill::Solid(p.scope));
-            w.put(b, s, m, at, 330.0, Align2::CENTER_CENTER, Src::Key("face.anulus.listen"));
-        }
+        // The plate goes first, wide enough for either language, so the words lie once.
+        b.rrect(
+            m.r(at.0 - 150.0, at.1 - 16.0, 300.0, 24.0),
+            3.0 * k,
+            Fill::Solid(p.scope),
+        );
+        w.put(
+            b,
+            s,
+            m,
+            at,
+            330.0,
+            Align2::CENTER_CENTER,
+            Src::Key("face.anulus.listen"),
+        );
     }
     yb
 }
@@ -610,7 +655,13 @@ fn rows(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut Vi
     for (i, (key, op)) in names.into_iter().enumerate() {
         let ry = y + i as f32 * (rh + gap);
         let mid = ry + rh * 0.5;
-        b.hline(m.p(lx, 0.0).x, m.p(lx + pw, 0.0).x, m.p(0.0, mid).y, k, p.grat_hi);
+        b.hline(
+            m.p(lx, 0.0).x,
+            m.p(lx + pw, 0.0).x,
+            m.p(0.0, mid).y,
+            k,
+            p.grat_hi,
+        );
         let value = |j: usize| match i {
             0 => sc.trace[j],
             1 => car(j),
@@ -627,7 +678,13 @@ fn rows(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: &mut Vi
             }
             let width = if i < 2 { 1.5 } else { 1.8 } * k;
             if p.glow > 0.0 {
-                b.glow_polyline(&pts, width, cols[i], with_alpha(cols[i], 0.32 * p.glow), 4.0 * k);
+                b.glow_polyline(
+                    &pts,
+                    width,
+                    cols[i],
+                    with_alpha(cols[i], 0.32 * p.glow),
+                    4.0 * k,
+                );
             } else {
                 b.polyline(&pts, width, cols[i]);
             }

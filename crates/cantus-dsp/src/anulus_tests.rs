@@ -265,7 +265,10 @@ fn the_level_window_reads_each_blocks_peaks_in_and_out() {
         a.process(&mut l, &mut r);
         quiet.process(&mut l2, &mut r2);
         a.telemetry(&mut t);
-        assert!(same(&l, &l2) && same(&r, &r2), "reading the levels moves nothing");
+        assert!(
+            same(&l, &l2) && same(&r, &r2),
+            "reading the levels moves nothing"
+        );
         let peak_in = blk.iter().fold(0.0f32, |m, v| m.max(v.abs()));
         let peak_out = l.iter().chain(&r).fold(0.0f32, |m, v| m.max(v.abs()));
         let db = |p: f32| 20.0 * crate::math::log10(p);

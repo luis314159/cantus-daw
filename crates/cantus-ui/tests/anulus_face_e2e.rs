@@ -6,10 +6,10 @@
 //!   the frequency, the three waves, the stereo phase, the LFO's rate (or note value), its
 //!   clock, its six shapes and its swing, the mix and the output — each change undone in
 //!   one step; its words are the parameters' («c = 660 Hz», «E5 +2 ct»);
-//! - through the real engine, the level window reads the unit's telemetry and the scope
-//!   measures what the analyser hears; when the sound stops the picture stops (ADR 0192);
-//! - the scope's partials are the ones it is fed, to within a hertz, and the mirror puts
-//!   them at c − f and c + f;
+//! - through the real engine, the level window and the LFO's lamp read the unit's
+//!   telemetry; when the sound stops they stop (ADR 0192);
+//! - the scope's partials are the ones the analyser's pairs carry, to within a hertz, and
+//!   the mirror puts them at c − f and c + f; with no new pairs it is not remade;
 //! - *Classic* in the ⋯ menu brings the cards of before with the same controls, kept in
 //!   `settings.json` and worn by the next start; *The module* brings it back; with *Units
 //!   wear their own faces* off the menu offers no face.
@@ -254,10 +254,16 @@ fn the_module_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     assert!(r.has("c = 660 Hz"), "the chip is the carrier's frequency");
     assert!(r.has("E5 +2 ct"), "the carrier's note and its cents");
-    assert!(r.has("LFO swing \u{b1}5 st"), "the legend's swing is the LFO's");
+    assert!(
+        r.has("LFO swing \u{b1}5 st"),
+        "the legend's swing is the LFO's"
+    );
     r.set("lfo", 0.0);
     r.frames(2);
-    assert!(!r.has("LFO swing \u{b1}5 st"), "no swing, no swing in the legend");
+    assert!(
+        !r.has("LFO swing \u{b1}5 st"),
+        "no swing, no swing in the legend"
+    );
 
     // The swing first: the LFO's group is greyed while it moves nothing.
     let swing = r.hits().swing;
@@ -351,11 +357,10 @@ fn the_module_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     again.app.apply_unit_faces();
 }
 
-/// Through the real engine: a band's first part, Anulus on its strip. The level window is
-/// the unit's telemetry and the scope measures what the analyser hears; stopped, the
-/// picture stops.
+/// Through the real engine: a band's first part, Anulus on its strip. The level window and
+/// the lamp are the unit's telemetry; stopped, they hold.
 #[test]
-fn the_scope_and_the_level_read_what_the_engine_hears() {
+fn the_level_and_the_lamp_read_what_the_engine_runs() {
     use cantus_ui::views::fx::unit_view::set_view;
     set_view("anulus", "module");
     let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);
@@ -388,26 +393,19 @@ fn the_scope_and_the_level_read_what_the_engine_hears() {
         "the level window reads the telemetry: {:?}",
         md.levels
     );
-    assert!(md.scope.n > 0, "the scope measured the input's partials");
-    assert!(md.scope.traced, "the input's trace");
+    assert!(md.lamp > 0.0, "the lamp is lit by the LFO the unit runs");
     assert!(r.has("c = 660 Hz"));
-    assert!(
-        r.words.iter().any(|(t, _)| t.starts_with("In (")),
-        "the legend names the input's lowest partial"
-    );
 
-    // Stopped: no new pairs, no new telemetry — the picture holds still.
+    // Stopped: no new telemetry — the level and the lamp hold still.
     r.app.toggle_play();
     for _ in 0..10 {
         heard(&mut proc, 8);
         r.frames(1);
     }
-    let made = r.app.fx.anulus.module.scope.made;
     let levels = r.app.fx.anulus.module.levels;
     let lamp = r.app.fx.anulus.module.lamp;
     r.frames(10);
     let md = &r.app.fx.anulus.module;
-    assert_eq!(md.scope.made, made, "the scope is not remade at rest");
     assert_eq!(md.levels, levels, "the level window holds");
     assert_eq!(md.lamp, lamp, "the lamp holds");
 }
@@ -429,16 +427,31 @@ fn the_mirror_measures_the_partials_it_is_fed() {
         pairs.push(v as f32);
         pairs.push(0.0);
     }
+    // The analyser's pairs as the app pumps them from the engine (`pump_analyser`): the
+    // manual engine of a test has no analyser ring, so they are fed the same way here.
     r.app.fx.feed(&pairs);
     r.frames(2);
+    let made = r.app.fx.anulus.module.scope.made;
+    r.frames(5);
+    assert_eq!(
+        r.app.fx.anulus.module.scope.made, made,
+        "no new pairs, no new picture (ADR 0192)"
+    );
     let sc = &r.app.fx.anulus.module.scope;
+    assert!(sc.traced, "the input's trace");
     let parts = sc.partials().to_vec();
     assert_eq!(parts.len(), 2, "two partials: {parts:?}");
     assert!((parts[0].0 - 300.0).abs() < 1.0, "{parts:?}");
     assert!((parts[1].0 - 870.0).abs() < 1.0, "{parts:?}");
     assert!((parts[0].1 - 0.4).abs() < 0.03 && (parts[1].1 - 0.2).abs() < 0.03);
     let mut side = [(0.0f32, 0.0f32); 96];
-    let n = scope::sidebands(&parts, 1_000.0, cantus_dsp::anulus::Wave::Sine, 2_000.0, &mut side);
+    let n = scope::sidebands(
+        &parts,
+        1_000.0,
+        cantus_dsp::anulus::Wave::Sine,
+        2_000.0,
+        &mut side,
+    );
     let freqs: Vec<f32> = side[..n].iter().map(|s| s.0.round()).collect();
     for want in [700.0, 1_300.0, 130.0, 1_870.0] {
         assert!(
@@ -446,6 +459,12 @@ fn the_mirror_measures_the_partials_it_is_fed() {
             "{want} Hz in {freqs:?}"
         );
     }
-    assert!(r.has("In (D4)"), "the legend names the lowest partial's note");
-    assert!(r.has("\u{2212}300") && r.has("+300"), "the first partial's distances");
+    assert!(
+        r.has("In (D4)"),
+        "the legend names the lowest partial's note"
+    );
+    assert!(
+        r.has("\u{2212}300") && r.has("+300"),
+        "the first partial's distances"
+    );
 }
