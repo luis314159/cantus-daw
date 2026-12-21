@@ -1126,7 +1126,7 @@ fn sides(
         "face.translatio.down_tip",
         "face.translatio.both_tip",
     ];
-    for i in 0..3 {
+    for (i, tip) in tips.into_iter().enumerate() {
         let bx = (54.0, 456.0 + i as f32 * 36.0, 132.0, 28.0);
         let r = m.r(bx.0, bx.1, bx.2, bx.3);
         hits.sides[i] = r;
@@ -1151,7 +1151,7 @@ fn sides(
             host.set("side", i as f32, None);
         }
         if resp.hovered() {
-            hint::set_text(ui.ctx(), word, frame::tr(tips[i]), Caps::NONE);
+            hint::set_text(ui.ctx(), word, frame::tr(tip), Caps::NONE);
         }
     }
 }

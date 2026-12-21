@@ -116,7 +116,16 @@ const UNITS: &[(&str, What)] = &[
 
 /// Every mesh vertex of `shapes` inside `rect`, with its colour.
 /// The units whose face with nothing chosen is a composition of their own (round 51).
-const COMPOSED: [&str; 5] = ["tonsor", "impetus", "tremor", "vibrans", "fluctus"];
+const COMPOSED: &[&str] = &[
+    "tonsor",
+    "impetus",
+    "tremor",
+    "vibrans",
+    "fluctus",
+    "anulus",
+    "translatio",
+    "phasis",
+];
 
 fn vertices_in(
     shapes: &[egui::epaint::ClippedShape],

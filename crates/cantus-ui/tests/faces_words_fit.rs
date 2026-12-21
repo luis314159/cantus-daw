@@ -23,7 +23,9 @@ use cantus_ui::CantusApp;
 use egui::{pos2, Pos2, Rect, Vec2};
 use std::path::Path;
 
-const SCREEN: Vec2 = Vec2::new(2400.0, 1500.0);
+// Wide enough for a 1240-wide face at 200 % (Phasis, Culmen): a smaller screen clamps the
+// window, and the frame's own footer then lands on the face.
+const SCREEN: Vec2 = Vec2::new(2800.0, 1600.0);
 /// The window's header and footer at 100 %: the face is the body between them.
 const HEADER: f32 = 38.0;
 const FOOTER: f32 = 24.0;
@@ -134,7 +136,8 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
         return;
     }
     for (t, r) in &face {
-        if t.contains('\u{2026}') {
+        // The kit elides at the end; an ellipsis inside is a range («20 Hz … 20 kHz»).
+        if t.trim_end().ends_with('\u{2026}') {
             failures.push(format!("{tag}: «{t}» elided at {r:?}"));
         }
         if !body.expand(0.5).contains_rect(*r) {
@@ -226,4 +229,14 @@ fn anulus() {
 #[test]
 fn delay() {
     fits(EffectKind::Delay);
+}
+
+#[test]
+fn phasis() {
+    fits(EffectKind::Phaser);
+}
+
+#[test]
+fn translatio() {
+    fits(EffectKind::FreqShift);
 }
