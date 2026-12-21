@@ -206,6 +206,7 @@ fn live_a_damaged_block_cuts_one_note_and_the_next_plays_as_in_memory() {
     let spec = spec_of(&[Zone::new(Some(src.to_string_lossy().into()), 0, 127, 60)]);
     let p = project(&spec, &[]);
     let whole = attach(&p, &mut SampleCache::new());
+    let recovered_before = einst::stream::recoveries();
     let mut cache = streaming();
     let streamed = attach(&p, &mut cache);
     // Real time: 10 ms blocks, a note held for 0.9 s.
@@ -240,8 +241,14 @@ fn live_a_damaged_block_cuts_one_note_and_the_next_plays_as_in_memory() {
     if late == 0 {
         assert!(cut == m, "not late: the in-memory samples");
     }
-    // The source decoded again beside the reader: the next note plays it.
-    std::thread::sleep(Duration::from_millis(500));
+    // The source decoded again beside the reader: the next note plays it. The decode runs
+    // on its own thread (and may wait for the cache writers' bound): waited for, never a
+    // fixed time (r51 integration: a fixed 500 ms failed once in a whole Linux suite, 0 in
+    // 150 runs alone, in its binary, with one thread and under CPU and disk load).
+    wait_until("the source decoded again", 30, || {
+        einst::stream::recoveries() > recovered_before
+            && einst::stream::recoveries_running() == 0
+    });
     let (next, late) = play(&streamed.tracks[0].assets);
     assert_eq!(late, 0, "recovered");
     assert!(next == m, "the in-memory samples");

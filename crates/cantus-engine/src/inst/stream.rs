@@ -929,6 +929,11 @@ pub fn recoveries_at_once_peak() -> u64 {
     RECOVERING_PEAK.load(Ordering::Acquire)
 }
 
+/// Recoveries running now (tests: a test waits for its decode to end, never a fixed time).
+pub fn recoveries_running() -> u64 {
+    RECOVERING.load(Ordering::Acquire)
+}
+
 /// Recoveries made since the start (tests).
 static RECOVERIES: AtomicU64 = AtomicU64::new(0);
 

@@ -442,6 +442,10 @@ fn a_recording_pass_that_ends_during_a_save_stays_in_the_journal() {
         1,
         "the journal keeps the pass until a file holds its takes"
     );
+    // The journal is written on its own thread: wait for what it was handed before reading
+    // the file (r51 integration: in WSL one write in 60 runs took 1.9 s to land, and the
+    // file still held the journal before the pass).
+    a.session.as_ref().unwrap().flush();
     let on_disk: cantus_ui::recovery::Journal = serde_json::from_str(
         &fs::read_to_string(a.session.as_ref().unwrap().journal_path()).unwrap(),
     )
