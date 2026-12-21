@@ -492,7 +492,7 @@ def option_a(theme="slate"):
     meter bridge at the right, the last 10 s under them, a lower unit of rockers and caps."""
     use(theme)
     s = frame(UNIT, METAL[1], theme=theme)
-    s.rect(0, TOP, W, BOT - TOP, fill=s.lin([(0, mix(METAL[1], "#000000", 0.35)), (1, mix(METAL[1], "#000000", 0.5))]))
+    s.rect(0, TOP, W, BOT - TOP, fill=s.lin([(0, mix(METAL[1], "#000000", 0.35 if THEME != "paper" else 0.10)), (1, mix(METAL[1], "#000000", 0.5 if THEME != "paper" else 0.16))]))
     # upper unit
     unit_plate(s, 16, 46, 968, 286, seed=5)
     legend_rule(s, 34, 66, 196, "De-essing")
