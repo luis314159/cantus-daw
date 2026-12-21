@@ -15,9 +15,14 @@ use cantus_ui::views::workspace_ticker::{self as ticker, Reason};
 use egui::{pos2, vec2, Pos2, Rect};
 use paths_rig::*;
 
-/// A song with Delay on its first track's strip, that strip selected, the window closed.
+/// A song with Delay on its first track's strip, that strip selected, the window closed —
+/// its classic face chosen.
 fn rig() -> (Rig, StripId, EffectId) {
     let mut r = Rig::new(cantus_ui::welcome_project());
+    // These tests hold the classic window; round 51's tape echo has its own
+    // (`delay_face_e2e.rs`).
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("delay", face::CLASSIC);
     let strip = r.app.project().tracks[0].strip.expect("a strip");
     r.app.add_effect(strip, EffectKind::Delay);
     let effect = r

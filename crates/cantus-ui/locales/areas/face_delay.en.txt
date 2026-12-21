@@ -1,1 +1,32 @@
-# Round 51's Delay face (docs/round51/faces2.md).
+# Round 51's Delay face (docs/round51/faces2.md): the tape echo
+face.delay.new = The tape echo
+face.delay.beat = Beat
+face.delay.dry = Dry
+face.delay.time = Time
+face.delay.feedback = Feedback
+face.delay.time_handle = The first repeat
+face.delay.time_how = Drag across for the time (a note value with the song's clock) · Shift: fine · double-click: the default
+face.delay.fb_handle = The decay
+face.delay.fb_how = Drag up and down for the feedback, read on the third repeat · Shift: fine · double-click: the default
+face.delay.strip.repeats = Repeats heard
+face.delay.strip.tail = Tail
+face.delay.strip.tone = Tone per repeat
+face.delay.legend = Each repeat darker: tone {hz}
+face.delay.sec.time = Time
+face.delay.sec.repeats = Repeats
+face.delay.sec.output = Output
+face.delay.clock = Clock
+face.delay.free = Free
+face.delay.sync = Sync
+face.delay.feel = Feel
+face.delay.feel.0 = Straight
+face.delay.feel.1 = Dotted
+face.delay.feel.2 = Triplet
+face.delay.feel_tip = The note value's feel: straight, dotted (one and a half times as long) or triplet (two thirds)
+face.delay.feel_free = The feel of a note value: a press turns the song's clock on, at the nearest note with this feel
+face.delay.sides = Sides
+face.delay.ping_pong = Ping-pong
+face.delay.both = Both
+face.delay.sides_tip = Ping-pong: the sum goes left and the repeats cross from side to side · Both: each side repeats itself
+face.delay.cross = Repeats cross sides
+face.delay.alike = Each side its own

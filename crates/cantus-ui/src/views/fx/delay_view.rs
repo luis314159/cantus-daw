@@ -738,7 +738,8 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 
 /// What a playing engine would have fed the editor, for screenshots with no engine: a
 /// phrase's four eighth notes, the tap's batches as the window took them frame by frame,
-/// the last note a moment ago — so the repeats glow as they leave.
+/// the last note a moment ago — so the repeats glow as they leave. The tape echo is fed
+/// its telemetry ([`super::tape::demo_feed`]).
 pub fn demo_feed(app: &mut CantusApp) {
     let Some((_, effect, _)) = app.fx.open else {
         return;
@@ -765,6 +766,8 @@ pub fn demo_feed(app: &mut CantusApp) {
         }
     }
     st.heard.push(&pairs, SR);
+    // Round 51's tape echo reads the unit's telemetry instead.
+    super::tape::demo_feed(app);
 }
 
 #[cfg(test)]

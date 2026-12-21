@@ -15,8 +15,14 @@
 //! the note nearest the time it was playing, and turning it off keeps the time it was
 //! playing in milliseconds — so the old *set once* is *Sync, then Free* and nothing is lost.
 //!
+//! **The tape echo** (round 51, ADR 0190's way): the window is a phosphor tube over an
+//! engraved deck (`delay_tape.rs`, the approved board `docs/round51/faces2/delay-A.png`).
+//! The cards it wore before stay as *Classic* in the ⋯ menu (`unit_views`:
+//! `{"delay": "classic"}`).
+//!
 //! Nothing here touches the sound: the unit is `cantus_dsp::delay::StereoDelay`.
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -32,6 +38,15 @@ use std::fmt::Write as _;
 
 #[path = "delay_view.rs"]
 mod view;
+/// The tape echo, the face of round 51.
+#[path = "delay_tape.rs"]
+pub mod tape;
+
+/// Its two faces: the tape echo (the default) and the one before it.
+pub const FACES: Faces = Faces {
+    unit: "delay",
+    own: ("tape", "face.delay.new"),
+};
 use cantus_dsp::delay::sync;
 pub use view::{
     bpm_of, demo_feed, demo_setup, dragged_to, echoes, heard_at, held, nearest_note, note_name,
@@ -72,6 +87,10 @@ pub struct State {
     pairs: Vec<(f32, f32)>,
     /// Whether the window moved with the sound last frame (it then asks for the next).
     pub live: bool,
+    /// What the tape echo remembers (round 51).
+    pub tape: tape::Tape,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 type WordsKey = (u32, u64, bool, crate::i18n::Locale, Option<usize>);
@@ -92,6 +111,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "delay"), &mut st, ui);
+    // The face chosen is the user's for every Delay, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.delay = st;
     out
 }
@@ -114,21 +137,38 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     st.pairs = pairs;
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
+    let tel = host.telemetry();
     let mut chrome = std::mem::take(&mut st.chrome);
     let mut glowing = false;
+    let mut moving = false;
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        glowing = body_ui(host, st, ui, s, body);
+        if classic {
+            glowing = body_ui(host, st, ui, s, body);
+        } else {
+            moving = tape::body_ui(host, st, ui, s, body, &tel);
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    // Moving with the sound: only while the tap brings it (ADR 0106 — at rest, no frame).
-    st.live = came && (sounding || glowing);
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // Moving with the sound: only while the tap (Classic) or the unit's telemetry (the tape
+    // echo) brings it (ADR 0106, 0192 — at rest, no frame).
+    st.live = if classic {
+        came && (sounding || glowing)
+    } else {
+        moving
+    };
     frame::Out {
         at_rest: !st.live,
         ..out
