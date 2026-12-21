@@ -1218,3 +1218,31 @@ fn miter(pts: &[Pos2], i: usize, closed: bool) -> Vec2 {
         (None, None) => Vec2::ZERO,
     }
 }
+
+// r51 faces2 (Phasis's sweep map): a heat map's mesh.
+impl Brush {
+    /// A smooth mesh over a grid of `cols` × `rows` points, each its own colour (a heat
+    /// map, a level over time and frequency): `at(i, j)` gives column `i`'s row `j`. The
+    /// grid's neighbours share their vertices; the colours run smoothly between them. Not
+    /// feathered: its edges are the display's.
+    pub fn grid(&mut self, cols: usize, rows: usize, at: impl Fn(usize, usize) -> (Pos2, Color32)) {
+        if cols < 2 || rows < 2 {
+            return;
+        }
+        let base = self.mesh.vertices.len() as u32;
+        for i in 0..cols {
+            for j in 0..rows {
+                let (p, c) = at(i, j);
+                self.v(p, c);
+            }
+        }
+        let r = rows as u32;
+        for i in 1..cols as u32 {
+            let (c0, c1) = (base + (i - 1) * r, base + i * r);
+            for j in 1..r {
+                self.tri(c0 + j - 1, c1 + j - 1, c1 + j);
+                self.tri(c0 + j - 1, c1 + j, c0 + j);
+            }
+        }
+    }
+}

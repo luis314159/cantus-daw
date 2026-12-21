@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Phasis's paint in one room.
     PhasisPal, PhasisInk {
-        vfd, vfd_edge, grid, axis, glass_ink, amber, teal, teal_r, bound, play, rim, deck, plate, edge, acc, acc_t, ink, label, dim, well, well_edge, body, scale, rule, pill, on_ink, speck, screw, coat0, coat1, black, white,
+        vfd, vfd_edge, grid, axis, glass_ink, amber, teal, teal_r, bound, play, rim, deck, plate, edge, acc, acc_t, ink, label, dim, well, well_edge, body, scale, rule, pill, on_ink, speck, screw, coat0, coat1, black, white, case, tag_bg, tag_ink, tag_val, readout, pane, pointer, pointer_dim, heat0, heat1, heat2, heat3, heat4, legend0,
     } {
         shade,
     }
@@ -48,6 +48,20 @@ pub const PHASIS_SLATE: PhasisPal = PhasisPal {
     coat1: hsl(23.1, 0.2889, 0.1765),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    case: hsl(24.0, 0.3333, 0.0294),
+    tag_bg: hsl(24.7, 0.4146, 0.0804),
+    tag_ink: hsl(33.3, 0.5478, 0.7745),
+    tag_val: hsl(33.3, 1.0000, 0.9471),
+    readout: hsl(31.6, 1.0000, 0.8137),
+    pane: hsl(24.0, 0.3846, 0.0510),
+    pointer: hsl(30.0, 0.3529, 0.9333),
+    pointer_dim: hsl(27.3, 0.1122, 0.6157),
+    heat0: hsl(30.0, 0.1429, 0.0275),
+    heat1: hsl(21.8, 0.5789, 0.0745),
+    heat2: hsl(24.6, 0.7011, 0.1706),
+    heat3: hsl(25.2, 0.6970, 0.3882),
+    heat4: hsl(31.9, 1.0000, 0.7863),
+    legend0: hsl(30.0, 0.3333, 0.0471),
     shade: 0.4,
 };
 
@@ -84,6 +98,20 @@ pub const PHASIS_NIGHT: PhasisPal = PhasisPal {
     coat1: hsl(21.8, 0.2821, 0.0765),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    case: hsl(24.0, 0.3333, 0.0294),
+    tag_bg: hsl(24.7, 0.4146, 0.0804),
+    tag_ink: hsl(33.3, 0.5478, 0.7745),
+    tag_val: hsl(33.3, 1.0000, 0.9471),
+    readout: hsl(31.6, 1.0000, 0.8137),
+    pane: hsl(24.0, 0.3846, 0.0510),
+    pointer: hsl(30.0, 0.3529, 0.9333),
+    pointer_dim: hsl(27.3, 0.1122, 0.6157),
+    heat0: hsl(30.0, 0.1429, 0.0275),
+    heat1: hsl(21.8, 0.5789, 0.0745),
+    heat2: hsl(24.6, 0.7011, 0.1706),
+    heat3: hsl(25.2, 0.6970, 0.3882),
+    heat4: hsl(31.9, 1.0000, 0.7863),
+    legend0: hsl(30.0, 0.3333, 0.0471),
     shade: 0.7,
 };
 
@@ -120,6 +148,20 @@ pub const PHASIS_PAPER: PhasisPal = PhasisPal {
     coat1: hsl(32.3, 0.4262, 0.7608),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    case: hsl(24.0, 0.3333, 0.0294),
+    tag_bg: hsl(24.7, 0.4146, 0.0804),
+    tag_ink: hsl(33.3, 0.5478, 0.7745),
+    tag_val: hsl(33.3, 1.0000, 0.9471),
+    readout: hsl(31.6, 1.0000, 0.8137),
+    pane: hsl(24.0, 0.3846, 0.0510),
+    pointer: hsl(30.0, 0.3529, 0.9333),
+    pointer_dim: hsl(27.3, 0.1122, 0.6157),
+    heat0: hsl(30.0, 0.1429, 0.0275),
+    heat1: hsl(21.8, 0.5789, 0.0745),
+    heat2: hsl(24.6, 0.7011, 0.1706),
+    heat3: hsl(25.2, 0.6970, 0.3882),
+    heat4: hsl(31.9, 1.0000, 0.7863),
+    legend0: hsl(30.0, 0.3333, 0.0471),
     shade: 0.14,
 };
 

@@ -5,7 +5,13 @@
 //! notches are. Phasis draws the **sweep** — the stages' frequency over two cycles between
 //! its bounds — and **the response now**: every notch and peak the cascade, the mix and the
 //! feedback make at the present frequency, computed as the unit computes it.
+//!
+//! Since round 51 the window is **a sweep map** (`phasis_sweep.rs`, ADR 0190's way): the
+//! notches as lanes over two cycles beside the response now on one frequency axis, over a
+//! stomp plate; its maths is the DSP's (`phasis_law.rs`). The cards it wore before stay as
+//! *Classic* in the ⋯ menu (`unit_views`: `{"phasis": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -24,6 +30,19 @@ use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::Phaser;
 
+/// The sweep map, the face of round 51.
+#[path = "phasis_sweep.rs"]
+pub mod sweep;
+/// The DSP's notch law and its sweep over time: what the face draws from.
+#[path = "phasis_law.rs"]
+pub mod law;
+
+/// Its two faces: the sweep map (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "phasis",
+    own: ("sweep", "face.phasis.new"),
+};
+
 /// Factory presets: a label key and the parameters it sets. The pedals as their circuits
 /// sweep: four stages, a few hundred hertz to a couple of kilohertz.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
@@ -36,8 +55,12 @@ pub struct State {
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
     ends: (f32, f32, String, String),
-    /// Where the sweep display was drawn last frame.
+    /// Where the sweep display was drawn last frame (the glass in the sweep map's face).
     pub display: Option<Rect>,
+    /// What the sweep map remembers (round 51).
+    pub sweep: sweep::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 pub fn framed(
@@ -55,6 +78,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "phasis"), &mut st, ui);
+    // The face chosen is the user's for every Phasis, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.phasis = st;
     out
 }
@@ -64,19 +91,29 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let ps = cantus_engine::fx::phasis::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ps)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ps)
+        } else {
+            sweep::body_ui(host, st, ui, s, body, &tel, &ps)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 
@@ -383,7 +420,9 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     );
 }
 
-/// What a playing engine would feed the editor, for screenshots with no engine.
+/// What a playing engine would feed the editor, for screenshots with no engine: the
+/// family's chord through the real DSP, held at the board's moment (the sweep a little past
+/// its top, falling: the stages at 2.15 kHz between 100 Hz and 3.5 kHz).
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = modfx::open_spec(app) else {
         return;
@@ -396,7 +435,7 @@ pub fn demo_feed(app: &mut CantusApp) {
             d.set_transport(&pos);
             d.process(l, r);
         },
-        0.8,
+        1.232,
     );
     let mut t = [0.0f32; 64];
     d.telemetry(&mut t);
