@@ -179,6 +179,21 @@ ENGINE = (4.46, 4.16, 3.17, 2.49, 2.25, 1.37, 1.16, 1.20)
 MEASURED = (4.64, 3.39, 3.24, 2.56, 2.25, 1.51, 1.20, 1.24)
 
 
+# What the engine's fitted filters reach: today's Engine row, and 1.26 s at the bottom of band 2,
+# read from today's dotted curve on the 200 % shot (it cannot follow a dip that narrow whole).
+_ENG = sorted(list(zip(OCT, ENGINE)) + [(2600, 1.26)])
+
+
+def engine_t60(hz):
+    if hz <= _ENG[0][0]:
+        return _ENG[0][1]
+    for (a, x), (b, y) in zip(_ENG, _ENG[1:]):
+        if hz <= b:
+            k = math.log(hz / a) / math.log(b / a)
+            return x * (y / x) ** k
+    return _ENG[-1][1]
+
+
 # ------------------------------------------------------------------ parts
 def lacquer(s, x, y, w, h):
     s.rect(x, y, w, h, 0, fill=s.lin([(0, DECK[0]), (1, DECK[1])]))
@@ -232,6 +247,8 @@ def soft(s, cx, cy, r, v, default=0.0, ticks=11, hue=None, mark=None):
         s.path(arc(cx, cy, r + 2.5, ang(min(v, default)), ang(max(v, default))), stroke=hue, sw=sw,
                extra=' stroke-linecap="round"')
     light = THEME == "paper"
+    a = ang(default)              # the parameter's default, the kit's small mark
+    s.line(*pt(cx, cy, r + 6, a), *pt(cx, cy, r + 9.5, a), INK, 2, cap="butt")
     s.circle(cx, cy + 1, r, fill="#000" if not light else RIM, op=0.5, filt=s.shadow(3, 3, 0.5 if not light else 0.28))
     s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.18)), (0.7, BODY), (1, mix(BODY, "#000000", 0.3 if not light else 0.14))],
                                    cx=0.42, cy=0.32, r=0.75))
@@ -349,6 +366,8 @@ def vault(s, x, y, w, h):
           + f'" fill="none" stroke="{P_INK}" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.75"/>')
     bloom(s, roof, LATE)
     s.poly(roof, stroke=LATE_HI, sw=2.6)
+    s.raw('<path d="M' + " L".join(f"{fx(f):.1f},{ty(t0 + engine_t60(f)):.1f}" for f in FS if 40 <= f <= 17000)
+          + f'" fill="none" stroke="{P_INK}" stroke-width="1.8" stroke-dasharray="1.8 4"/>')
     data_close(s)
     s.line(gx0, ty(PRE), gx1, ty(PRE), P_INK, 1.2)
     for f, m in zip(OCT, MEASURED):
@@ -380,6 +399,9 @@ def vault(s, x, y, w, h):
     lx, ly = fx(2600) + 22, yt + 12
     s.line(lx, ly - 4, lx + 18, ly - 4, LATE_HI, 2.6)
     s.text(lx + 25, ly, "60 dB down", 11, P_INK, SANS, 500)
+    ex = lx + 25 + 78
+    s.line(ex, ly - 4, ex + 14, ly - 4, P_INK, 1.8, dash="1.8 4", cap="butt")
+    s.text(ex + 19, ly, "engine", 11, P_INK, SANS, 500)
     s.line(lx, ly + 11, lx + 18, ly + 11, P_INK, 1.3, dash="5 4", op=0.85)
     s.text(lx + 25, ly + 15, "without the bands", 11, P_INK, SANS, 500)
     s.circle(lx + 9, ly + 26, 3.4, fill=GLASS, stroke=P_INK, sw=1.5)
@@ -596,6 +618,8 @@ def spanish():
     for x_ in ("60 dB menos", "sin las bandas", "medido 3.19 s", "cada franja, 10 dB"):
         out.append((x_ + " (legend)", tw(x_, 11, SANS, 500), 896 - 769 - 4))
     out.append(("tempranas | tardía (balance)", max(tw("tempranas", 11, SANS, 500), tw("tardía", 11, SANS, 500)) + 3, 59))
+    out.append(("60 dB menos (legend, before «motor»)", tw("60 dB menos", 11, SANS, 500) + 4, 78))
+    out.append(("motor (legend)", tw("motor", 11, SANS, 500), 1016 - 769 - 78 - 19))
     out.append(("Al tempo (sync)", tw("Al tempo", 12, SANS, 500), 82))
     out.append(("Medido (s) (table)", tw("Medido (s)", 11, SANS, 500), 110))
     return out
@@ -703,7 +727,7 @@ def pairs():
         ("glass words", P_INK, GLASS_HI, "text"), ("glass scale", P_DIM, GLASS_HI, "text"),
         ("roof line on glass", LATE_HI, GLASS_HI, "ui"), ("first slice on glass", mix(GLASS, LATE, 0.95), GLASS, "ui"),
         ("early sill on glass", EARLY, GLASS_HI, "ui"), ("early tag", EARLY_HI, GLASS_HI, "text"),
-        ("post EQ on glass", TONE, GLASS_HI, "ui"), ("post EQ word", TONE, GLASS_HI, "text"),
+        ("engine curve on glass", P_INK, GLASS_HI, "ui"), ("post EQ on glass", TONE, GLASS_HI, "ui"), ("post EQ word", TONE, GLASS_HI, "text"),
         ("band number on its badge", "#0c0d24", LATE, "text"), ("EQ letter on its badge", "#2a0d2c", TONE, "text"),
         ("meter on glass", METER, GLASS, "ui"), ("correlation on glass", WARN, GLASS, "ui"),
         ("slice edge on slice", mix(GLASS, LATE_HI, 0.66), mix(GLASS, LATE, 0.95), "decor"),
@@ -808,6 +832,14 @@ PASSES = [
                   "so that they fit whole",
                   "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; 17 knobs at 40, 48 and 76 px; "
                   "densest 200 × 200 30 against a median of 11; contrast pairs: none below"],
+         still=[]),
+    dict(n=8, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["accepted by the coordinator (2026-12-21); then compared mark by mark with today's 200 % shot, "
+                  "two marks had gone and are back: what the engine's filters reach, dotted (they stop at 1.26 s where "
+                  "band 2 asks for 1.08 — the one place it says something the table does not), named in the legend; "
+                  "and the kit's small mark at every knob's default",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; 17 knobs at 40, 48 and 76 px; "
+                  "densest 200 × 200 30 against a median of 11.5; contrast pairs: none below"],
          still=["nothing on the board I would change; for the code: dragging the roof between handles moves Decay, "
                 "the time axis steps to 10 or 30 s for long halls, clicking the EQ lane chooses an EQ band and the "
                 "Decay band card becomes that band's (as today's tab does), Plate and Spring hide the cyan sill "
