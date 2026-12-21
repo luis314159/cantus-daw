@@ -430,7 +430,7 @@ LAST = {}
 
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
-              sweep=0.0, w_note=1.0):
+              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -443,6 +443,9 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
     displaces as the lips move into the cup, sweep dx/d(w_note t) (Boutin, Fletcher, Smith &
     Wolfe, SMAC 2013: at B-flat 2 the lips move downstream before they part, a flow of the
     order of the whole acoustic flow). Returns (p, u, h)."""
+    x0_arr = None
+    if np.ndim(x0):                 # round 6: the press follows the mouth pressure's course
+        x0_arr = np.asarray(x0, float)
     gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
     zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
     acc = [0.0, 0.0]
@@ -471,7 +474,7 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             c1 = [1.0 / ((wl * lip_detune[i]) ** 2 * T * T) for wl, ql, kl, sg in lips]
             c2 = [1.0 / (ql * 2 * wl * lip_detune[i] * T) for wl, ql, kl, sg in lips]
         g = gamma[i]
-        h = x0
+        h = x0 if x0_arr is None else x0_arr[i]
         us = 0.0
         for j in range(m):
             x = (ks[j] * (g - pp) - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - c2[j])) / (c1[j] + c2[j])
@@ -480,7 +483,10 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             xb[j], xa[j] = xa[j], x
             h += x
         W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2)) + V * us
-        A = zeta[i] * (h if h > 0.0 else 0.0) * tongue[i] * (1.0 + noise[i])
+        hh = h if h > 0.0 else 0.0
+        if area_q != 1.0 and hh > 0.0:      # round 6: the open area grows as h^q (q > 1: the
+            hh = h_s * (hh / h_s) ** area_q  # slit widens as it opens; Bromage et al. 2010)
+        A = zeta[i] * hh * tongue[i] * (1.0 + noise[i])
         if A <= 0.0:
             u = 0.0
         else:
@@ -709,6 +715,7 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     if ov:                          # the pressure built behind the tongue, let go
         on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / p.get("overshoot_s", 0.03)))
     gam = g0 * on * np.clip(1 - (t - dur) / p["t_release"], 0, 1)
+    LAST["gam_env"] = gam.copy()    # the course without the breath's wander (the press follows it)
     if p["fluct_gamma"]:
         from scipy import signal
         wv = S.pink(n, seed + 1, p["fluct_hi"], sr)
@@ -767,8 +774,15 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # mouthpiece force rises with intensity and pitch); x0_rel is the share of the static
         # opening k_net gamma the press takes away
         x0 = x0 - p["x0_rel"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
+        if p.get("press_follow"):   # round 6: the press rises and falls with the mouth pressure
+            # (the mouthpiece force follows the blowing pressure; Bianco et al. 2012), so a
+            # pressure leap at the tongue's release scales the lip's motion without blowing it open
+            pf = float(p["press_follow"])
+            x0 = p["x0"] - p["x0_rel"] * sum(k * s for r, q, k, s in p["lips"]) * \
+                ((1 - pf) * p["gamma"][dyn] + pf * LAST["gam_env"])
+    h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
     P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, x0, noise, tongue, detune, lip_det,
-                         p.get("sweep", 0.0), 2 * np.pi * v.f)
+                         p.get("sweep", 0.0), 2 * np.pi * v.f, p.get("area_q", 1.0), h_s)
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
