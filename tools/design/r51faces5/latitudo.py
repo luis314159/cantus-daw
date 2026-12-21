@@ -64,15 +64,15 @@ BAD = "#ff7d6e"
 THEMES = {
     "slate": dict(GLOW=0, STEEL=("#3d4f49", "#25322e"), BRUSH=0.05, PLATE="#31423c", EDGE="#0b1210", INK="#effaf5",
                   LABEL="#dbeae3", DIM="#aec5bb", ACC="#62d89c", ACC2="#f29a4c", WELL="#0c1512", WELL_EDGE="#000000",
-                  BODY="#1a2421", RIM="#a5b9b1", SCALE="#9fb5ac", RULE="#54695f", SHADE=0.42, SCREW="#9fb0a9",
+                  PTR="#f3faf6", BODY="#1a2421", RIM="#a5b9b1", SCALE="#9fb5ac", RULE="#54695f", SHADE=0.42, SCREW="#9fb0a9",
                   ROCK="#22302b", TRACK="#17211e"),
     "paper": dict(GLOW=0, STEEL=("#dcebe4", "#bfd6cb"), BRUSH=0.07, PLATE="#e3f0ea", EDGE="#86a598", INK="#0c241a",
                   LABEL="#17382b", DIM="#426255", ACC="#11794f", ACC2="#b0520c", WELL="#f7fcfa", WELL_EDGE="#86a598",
-                  BODY="#243630", RIM="#1d2f28", SCALE="#4b6b5e", RULE="#a9c4b8", SHADE=0.12, SCREW="#8a9f96",
+                  PTR="#16241e", BODY="#f3f8f5", RIM="#4f6f62", SCALE="#4b6b5e", RULE="#a9c4b8", SHADE=0.12, SCREW="#8a9f96",
                   ROCK="#cfe2d9", TRACK="#b4cdc1"),
     "night": dict(GLOW=2.2, STEEL=("#1f2f29", "#0e1714"), BRUSH=0.035, PLATE="#1b2a25", EDGE="#040807", INK="#e9f7f0",
                   LABEL="#cfe3d9", DIM="#9db8ac", ACC="#57cf92", ACC2="#e89044", WELL="#070d0b", WELL_EDGE="#000000",
-                  BODY="#101917", RIM="#8fa89d", SCALE="#8ba399", RULE="#3a4f46", SHADE=0.55, SCREW="#7f948b",
+                  PTR="#f3faf6", BODY="#101917", RIM="#8fa89d", SCALE="#8ba399", RULE="#3a4f46", SHADE=0.55, SCREW="#7f948b",
                   ROCK="#14201c", TRACK="#0a110f"),
 }
 THEME = "slate"
@@ -133,7 +133,7 @@ _POINTS = None
 
 def scope_points(n=1500):
     """The last points of the demo signal (views/fx/stereo.rs demo_signal, its own noise)
-    through the law, one in ten samples as the telemetry keeps them; and the readings."""
+    through the law, and its readings as the meters take them."""
     global _POINTS
     if _POINTS is None:
         sr, sec = 48000, 1.5
@@ -165,10 +165,17 @@ def scope_points(n=1500):
         m = np.fft.irfft(np.fft.rfft((l + r) / 2) * mv, N)
         sd = np.fft.irfft(np.fft.rfft((l - r) / 2) * wv, N)
         L, R = m + sd, m - sd
-        tail = slice(N - 14400, N)
-        corr = float(np.sum(L[tail] * R[tail]) / math.sqrt(np.sum(L[tail] ** 2) * np.sum(R[tail] ** 2)))
-        sdb = 10 * math.log10(float(np.sum(sd[tail] ** 2) / np.sum(m[tail] ** 2)))
-        _POINTS = (L[-n * 10::10], R[-n * 10::10], corr, sdb)
+        # The meters forget over 300 ms (latitudo.rs METER_MS). The points shown are drawn from
+        # the same memory — each picked where that weight's sum passes the next equal share —
+        # so the cloud's own correlation is the number printed beside it.
+        tau = 0.3 * sr
+        w = np.exp(-(N - 1 - np.arange(N)) / tau)
+        ll, rr, lr = (float(np.sum(w * a * b)) for a, b in ((L, L), (R, R), (L, R)))
+        corr = lr / math.sqrt(ll * rr)
+        sdb = 10 * math.log10((ll + rr - 2 * lr) / (ll + rr + 2 * lr))
+        c = np.cumsum(w) / np.sum(w)
+        k = np.minimum(np.searchsorted(c, (np.arange(n) + 0.5) / n), N - 1)
+        _POINTS = (L[k], R[k], corr, sdb)
     return _POINTS
 
 
@@ -253,13 +260,14 @@ def dial(s, cx, cy, r, v, default=0.0, hue=None, numbers=None, off=False):
     if abs(v - default) > 1e-3 and not off:
         s.path(arc(cx, cy, r + 2.2, ang(min(v, default)), ang(max(v, default))), stroke=hue, sw=2.8 if r < 30 else 4,
                extra=' stroke-linecap="round"')
-    s.circle(cx, cy + 1, r, fill="#000", op=0.5, filt=s.shadow(2.5, 2.5, 0.5))
-    s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.2)), (0.7, BODY), (1, mix(BODY, "#000000", 0.35))],
+    light = THEME == "paper"      # the kit's Paper dial: a white body, a dark index line
+    s.circle(cx, cy + 1, r, fill="#000" if not light else RIM, op=0.5, filt=s.shadow(2.5, 2.5, 0.5 if not light else 0.28))
+    s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.2 if not light else 1.0)), (0.7, BODY), (1, mix(BODY, "#000000", 0.35 if not light else 0.13))],
                                    cx=0.4, cy=0.3, r=0.8))
     s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4 if r < 30 else 2)
-    s.circle(cx, cy, r * 0.66, fill="none", stroke="#000", sw=1, op=0.4)
+    s.circle(cx, cy, r * 0.66, fill="none", stroke="#000", sw=1, op=0.4 if not light else 0.10)
     a = ang(v)
-    s.line(*pt(cx, cy, r * 0.28, a), *pt(cx, cy, r - 3, a), "#f3faf6" if not off else "#93a59d", max(2.2, r * 0.085))
+    s.line(*pt(cx, cy, r * 0.28, a), *pt(cx, cy, r - 3, a), PTR if not off else ("#93a59d" if not light else "#7d9389"), max(2.2, r * 0.085))
 
 
 def knob_cell(s, cx, top, lab, v, val, unit, r=20, ww=54, default=0.0, hue=None, off=False):
@@ -469,7 +477,7 @@ def option_a(theme="slate"):
     for k in range(3):
         s.line(lx, 51.5 + k * 4, lx + 16, 51.5 + k * 4, ACC, 1.4)
     s.text(lx + 22, 60, "panned 25, 50, 75 %", 11.5, LABEL, SANS, 500)
-    s.text(700, 60, "Tone slope", 11.5, LABEL, SANS, 500, "end")
+    s.text(700, 60, "Tone", 11.5, LABEL, SANS, 500, "end")
     rocker(s, 708, 46, 122, 21, ["6 dB/oct", "12"], 0, size=11)
     river(s, 34, 76, 796, 276, CY, 79)
     # the mouth: the scope, on the river's centre line; the output under it
@@ -508,18 +516,18 @@ def deck(s):
     for x, name, hue, (fl, gl), (fh, gh), txt in ((176, "Mid tone", ACC, M_LO, M_HI, ("110", "+1.5", "8.0", "+0.0")),
                                                   (420, "Side tone", ACC2, S_LO, S_HI, ("300", "−2.0", "7.5", "+3.0"))):
         title(s, x, 508, name, 230, hue=hue)
-        for i, (lab, v, val, u, d) in enumerate((("Low at", lv(fl, 20, 2000), txt[0], "Hz", lv(200, 20, 2000)), ("Low", g(gl), txt[1], "dB", 0.5),
+        for i, (lab, v, val, u, d) in enumerate((("Low at", lv(fl, 20, 2000), txt[0], "Hz", lv(150, 20, 2000)), ("Low", g(gl), txt[1], "dB", 0.5),
                                                 ("High at", lv(fh, 1000, 20000), txt[2], "kHz", lv(8000, 1000, 20000)), ("High", g(gh), txt[3], "dB", 0.5))):
             knob_cell(s, x + 29 + i * 58, 512, lab, v, val, u, default=d, hue=hue, ww=55)
     title(s, 664, 508, "Mono bass", 160)
     knob_cell(s, 697, 512, "Below", lv(MONO_HZ, 20, 1000), "120", "Hz", ww=58)
-    s.text(781, 522, "Slope, dB/oct", 11.5, LABEL, SANS, 500, "middle")
+    s.text(781, 522, "Mono slope", 11.5, LABEL, SANS, 500, "middle")
     rocker(s, 738, 532, 86, 52, ["6", "12", "24", "48"], 2, rows=2)
     # under the scope
     plate(s, 844, 312, 226, 298)
     title(s, 856, 332, "Output", 202)
     knob_cell(s, 888, 340, "Level", db(0), "+0.0", "dB", default=db(0), ww=58, r=22)
-    s.text(991, 350, "Listen to", 11.5, LABEL, SANS, 500, "middle")
+    s.text(991, 350, "Listen", 11.5, LABEL, SANS, 500, "middle")
     rocker(s, 923, 357, 135, 25, ["Stereo", "Mid", "Side"], 0, size=11)
     for i, lab in enumerate(("L ↔ R", "Ø L", "Ø R")):
         rocker(s, 923 + i * 46, 391, 43, 25, [lab], 9, size=11)
@@ -549,15 +557,16 @@ def spanish():
     for name, slot in (("Anchura", 106), ("Imagen", 262), ("Anchura por banda", 362), ("Tono del medio", 230),
                        ("Tono lateral", 230), ("Graves en mono", 160), ("Salida", 202), ("Vectorscopio", 218)):
         out.append((name + " (title)", caps_w(name, 12) + 9, slot))
-    head = 9 + caps_w("Anchura por frecuencia", 12) + 14 + 22 + w("más allá de los altavoces: más lateral") + 14 + 22 + \
-        w("paneo 25, 50, 75 %") + 14 + w("Pendiente")
+    head = 9 + caps_w("Anchura por frecuencia", 12) + 14 + 22 + w("fuera de los altavoces: más lateral") + 14 + 22 + \
+        w("paneo 25, 50, 75 %") + 14 + w("Tono")
     out.append(("the river's heading row", head, 700 - 34))
     out.append(("mono bajo 120 Hz (glass)", tw("mono bajo 120 Hz", 11, SANS, 500) + 4, 277 - 11 - 84))
     for k in ("Estéreo", "Medio", "Lateral"):
         out.append((k + " (rocker)", tw(k, 11, SANS, 600) + 5, 135 / 3))
     for k in ("Derecha", "Izquierda", "Seguro"):
         out.append((k + " (rocker)", w(k, 11.5, 600) + 6, 70))
-    out.append(("Pend., dB/oct", w("Pend., dB/oct"), 90))
+    out.append(("Pendiente mono", w("Pendiente mono"), 90))
+    out.append(("Por debajo | Pendiente mono", (w("Por debajo") + w("Pendiente mono")) / 2 + 5, 84))
     out.append(("Escuchar", w("Escuchar"), 128))
     out.append(("Apagado: elige un retardo", w("Apagado: elige un retardo"), 202))
     out.append(("× cada banda", w("× cada banda"), 116))
@@ -573,7 +582,7 @@ def pairs():
         ("label on plate", LABEL, PLATE, "text"), ("dim label on plate", DIM, PLATE, "text"),
         ("label on steel", LABEL, STEEL[0], "text"), ("value in well", INK, WELL, "text"),
         ("unit in well", DIM, WELL, "text"), ("dial numbers on plate", SCALE, PLATE, "text"),
-        ("dial rim on plate", RIM, PLATE, "ui"), ("image arc on plate", ACC, PLATE, "ui"),
+        ("dial rim on plate", RIM, PLATE, "ui"), ("index line on body", PTR, BODY, "ui"), ("image arc on plate", ACC, PLATE, "ui"),
         ("side arc on plate", ACC2, PLATE, "ui"), ("legend orange on steel", ACC2, STEEL[0], "ui"),
         ("legend green on steel", ACC, STEEL[0], "ui"), ("rocker word, off", DIM if THEME != "paper" else INK, mix(ROCK, "#ffffff", 0.16), "text"),
         ("rocker word, on", INK if THEME != "paper" else "#ffffff", mix(ROCK, "#ffffff", 0.05) if THEME != "paper" else "#4b6e60", "text"),
@@ -718,6 +727,29 @@ PASSES = [
          still=["nothing on the board I would change; for the code: the scope's points on this board are the demo "
                 "signal put through the law in Python (its own correlation 0.72), the printed readings today's shot's "
                 "(+0.78); the mono line dims the hatch when off; the band bars drag up and down, the tabs sideways"]),
+    dict(n=6, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) — the 10 withdrawn"],
+         still=["the scope's cloud had a correlation of 0.72 beside a printed +0.78",
+                "Paper's knobs were drawn dark where the skin's Paper knobs are light",
+                "the short Spanish forms were not checked against the locales"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the demo signal was right, my window was not: read with the meters' own 300 ms memory "
+                  "(METER_MS) it gives +0.777 and −9.02 dB, today's +0.78 and −9.0; the cloud is now drawn from that "
+                  "same memory, and its own correlation is 0.783, its side −9.1 dB",
+                  "Paper's dials are the kit's own: a white body with a dark index line, a grey-green rim that holds the "
+                  "visible size (40, 44 and 88 px) and 3:1 on the plate",
+                  "the words taken from the locales where they exist (Tone / Tono, Mono slope / Pendiente mono, Listen "
+                  "/ Escuchar, Below / Por debajo); the only short forms left are today's CORR and BAL",
+                  "the low shelves' corners start their arcs at 150 Hz, the parameter's default",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; 22 knobs at 40, 44 and 88 px; "
+                  "densest 200 × 200 39 against a median of 9.5 (the Output card's keys); contrast pairs: none below"],
+         still=["nothing on the board I would change; for the code: the band bars drag up and down, the tabs sideways, "
+                "the mono line dims the hatch when off",
+                "new strings for the code: Width by frequency / Anchura por frecuencia; past the speakers: more side "
+                "/ fuera de los altavoces: más lateral; panned 25, 50, 75 % / paneo 25, 50, 75 %; mono below {hz} / "
+                "mono bajo {hz}; Cross / Cruce; Low at / Graves en; High at / Agudos en; Low / Graves and High / "
+                "Agudos in sentence case (today's short forms are GRAVE and AGUDO); Level / Nivel; Delay / Retardo "
+                "and Amount / Cantidad under Haas; × every band / × cada banda"]),
 ]
 
 
