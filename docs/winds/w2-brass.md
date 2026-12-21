@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-18 (sections 6-18) supersede the summary below: the trombone is now v70** (round 18;
+**Rounds 6-19 (sections 6-19) supersede the summary below: the trombone is now v70** (round 18;
 TinySOL 0.87 (3 features over 1.5), Iowa held out 1.06 (7), 0 listener failures at either gate,
 against v27's 0.88 (6), 1.09 (9), 0; clips 70-73 for the owner's ear; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
@@ -29,7 +29,9 @@ far off on TinySOL and Iowa, but a worse median on both, so it goes to the owner
 (odd/even 6.76 -> 2.37, on Iowa too), at a cost in steadiness (v63-v65, none beats v62 or v27);
 round 18 made the open lips steady (the breath's wander had been low-passed at 3 Hz since v7)
 and took half the Iowa/TinySOL difference out of the ff colour targets: v70 beats v27 and v62
-on both sets and both summaries, 8 / 10).
+on both sets and both summaries; round 19 let the colour follow the breath and opened the lips at
+D3-G3 (v73: TinySOL 0.83 (1), odd/even 2.41 -> 1.29, but Iowa 1.23 (6) against v70's 1.06 (7), so
+it goes to the owner's ear, clips 60-63, and v70 stays), 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -2287,6 +2289,161 @@ TinySOL (the sizing set) and Iowa (held out, judged once at the end, v70 chosen 
    response for TinySOL would settle the other half.
 6. **Pitch wander 0.5-2 Hz on Iowa** (1.71): the slow pitch moves more than Iowa's players'.
 
+## 19. Round 19 (2026-12-21): the colour follows the breath, the lips open at D3-G3
+
+The coordinator set the order: (1) the colour law within the note, with the steepening following
+the breath's wander; (2) B-flat 4 pp too bright, coherence 0.48; (3) odd/even at F2-G3, from the
+half-cycle closure; (4) how F2's start begins in sixth position; (5) the slow pitch wander on Iowa,
+if time allowed.
+
+**Result:** v73 beats v70 and v27 on TinySOL on both summaries: 0.83 with one feature over 1.5.
+On Iowa (held out) the summaries disagree:
+
+- fewer features far off: 6 against v70's 7;
+- a worse median: 1.23 against 1.06.
+
+So v70 stays official and v73 goes to the owner's ear (clips 60-63).
+
+`tb_fit16.py` gained:
+
+- `law` / `lawr` in every reading: the colour law and its correlation;
+- `cells <ver> <features>`: every rendered cell against the TinySOL neighbours' median, from
+  deep_w2's cache.
+
+### 19.1 The colour law (item 1)
+
+The law is the slope of the level above 1.5 kHz against the level under it, frame by frame, over
+0.5-15 Hz motion (`partials.brightness`).
+
+- **The takes brighten 2-5 dB per dB.** At mf the TinySOL neighbours sit at 2.2-4.8.
+- **v70 held its colour.** C4 mf read -0.16 (r -0.19), C4 ff -0.05, G3 mf 1.28. The breath's
+  wander moved the level through the lip without moving the steepening's strength.
+
+**`steep_follow` k** scales the wave that steepens by (1 + breath wander)^k. The added part is
+read back at the wave's own scale, so only the shock's strength follows, not the level.
+
+- At k 7 on every cell the law rises where the steepening matters: C4 mf -0.16 -> 2.3,
+  F4 ff 1.86 -> 5.84.
+- It does not move at pp, or at F2 mf, where the steepened part is too small: F2 mf 1.15 -> 1.20.
+- k per cell was interpolated to the neighbours' law. The breath's wander was then scaled so the
+  3-8 Hz level flutter stays where it was.
+
+| ladder (TinySOL) | colour law | median (> 1.5) | listener sax / W2 |
+|---|---|---|---|
+| v70 | 3.09 | 0.87 (3) | 0 / 0 |
+| v71: k per cell | 1.96 | 0.90 (3) | 3 / 2 |
+| v72: v71 without the cells that fired | 1.96 | 0.90 (3) | 0 / 0 |
+
+- **v71's failures:**
+  - AIR at B-flat 2 mf and F4 mf (4-8 kHz 3.6 / 3.1 dB over the takes): the following steepened
+    part's motion reads as breath;
+  - BLUNT at F2 ff.
+
+  v72 keeps those three cells as v70.
+- **The cost:** churn rises 0.72 -> 1.04 and level flutter 3-8 Hz 0.72 -> 0.99. A shape that
+  follows the level changes from cycle to cycle.
+
+### 19.2 B-flat 4 pp (item 2)
+
+Neither the lip nor the steepening is what makes it bright:
+
+- the rest opening: x0 1-2.9 gives 743-814 Hz (takes 526);
+- the pressure: gamma 0.2 gives 807; 0.15 stops the note;
+- the conductance: zeta 0.15 gives 642, but with ATTACK and BLUNT;
+- the steepening (0.3-0.6) does nothing at pp.
+
+The linear part's fall above the bell's cutoff (Beauchamp's pp T, round 12) was added as a knot,
+`lin_lp_hz`:
+
+- **B-flat 4 pp:** at 700-1200 Hz it gives 654-755 Hz, but odd/even goes from -12.7 to -21/-24.
+  Not taken.
+- **F4 pp:** at 1500 Hz it gives 643 -> 593 Hz and odd/even -8.8 -> -13.5 (takes 557 / -15.8).
+  Taken in v73.
+
+Coherence at B-flat 4 pp reads 0.74-0.81 on 2.5 s renders and 0.48 on the 3 s ladder render.
+Less turbulence (`noise` 0.003-0.006) does not lift it: 0.74-0.81. B-flat 4 pp stays the
+weakest cell.
+
+### 19.3 Odd/even at D3-G3 (item 3)
+
+At D3-G3 the press (`x0_rel` 0.9) kept the lips shut half the cycle. Lifting it and sizing the
+rest opening `x0` on the neighbours' odd/even:
+
+| cell | v70 odd/even | v73 | takes | v73 centroid | takes |
+|---|---|---|---|---|---|
+| G3 mf | +3.3 | -2.8 (x0 2) | -2.4 | 563 | 539 |
+| G3 ff | +7.1 | -1.6 (x0 2, steepening 1.3 -> 0.97) | -1.5 | 1101 at 1.0 | 1001 |
+| D3 ff | +2.9 | -1.3 (x0 0.7, steepening 0.955 -> 0.8) | +0.1 | 852 | 858 |
+
+- **D3 mf:** lifting the press fires AIR, and a partial press (0.3-0.6) moves odd/even the
+  wrong way (+4.3 / +6.1). It stays as it was.
+- **F2 / B-flat 2:** the model's odd partials are too weak there (F2 -5.8 to -8.8 dB, takes
+  near 0). That is the opposite of a closure, so opening the lips cannot help. More press at
+  F2 mf (1.2-1.5) stops the note.
+- **TinySOL:** odd/even goes 2.41 -> 1.29, brightening soft to loud 1.78 -> 1.09, and the centroid
+  0.86 -> 0.61. **Iowa:** odd/even 2.29 -> 1.64, partials 2-5 1.92 -> 1.38.
+
+### 19.4 F2's start (item 4)
+
+Over the first 80 ms, F2 mf against the TinySOL take (`tb_probe6.py attack`):
+
+- **The take builds over about 40 ms.** It is 15 and 24 dB under its steady level in the first
+  two 10 ms frames and on pitch by 20 ms (+8 cents).
+- **The model is at full level within 10 ms,** at +390 cents. It reaches the note only by 40 ms.
+
+The lip's aim over the start does not cure it, in either direction:
+
+- -150 to -80 cents (round 15) gives +277 to +360;
+- +100 / +250 cents (this round) gives +272 / +497.
+
+What moves it is how fast the breath is let go:
+
+- the tongue over 30 ms with the overshoot 2.5 gives +163 cents and an attack peak +6.4 dB
+  (takes +8 / +7.1);
+- 60 ms gives +62 cents, but BLUNT (+2.5 dB).
+
+v73 takes 30 ms. Building the tone through the bore, as the take does, is still to be done.
+It needs the lip to start at a small amplitude and grow by the bore's feedback, not a sharper
+or slower kick.
+
+### 19.5 The ladder
+
+| version | the change | TinySOL median (> 1.5) | Iowa median (> 1.5) | listener sax / W2 |
+|---|---|---|---|---|
+| v27 | (bit-identical) | 0.88 (6) | 1.09 (9) | 0 / 0 |
+| **v70** | round 18, official (bit-identical) | 0.87 (3) | **1.06** (7) | 0 / 0 |
+| v72 | v70 + the colour following the breath | 0.90 (3) | - | 0 / 0 |
+| **v73** | v72 + D3/G3 opened, F4 pp's linear fall, F2 mf's tongue | **0.83 (1)** | 1.23 (**6**) | 0 / 0 |
+
+**On Iowa, v73 against v70:**
+
+- better:
+  - odd/even: 2.29 -> 1.64;
+  - partials 2-5: 1.92 -> 1.38;
+  - colour law: 2.45 -> 1.56;
+  - brightening: 1.56 -> 1.39;
+  - pitch at 20 ms: 2.03 -> 1.94;
+- worse:
+  - period crest factor: 1.05 -> 1.50;
+  - churn: 0.99 -> 1.22;
+  - level flutter 3-8 Hz: 1.07 -> 1.24;
+  - noise to harmonics: 1.16 -> 1.33.
+
+The worse features are the price of the following colour and the open lips. They are many small
+rises, so the median goes up while the count of features far off goes down.
+
+By rule I it goes to the owner's ear (clips 60-63; 74-79 hold older trombone clips).
+
+### 19.6 What is still to change
+
+1. **F2's start:** grow the tone through the bore (the lip starting small) instead of kicking it.
+2. **Steadiness of the following colour:** churn and level flutter, then the crest factor on
+   Iowa. A slower following (the follow low-passed) may keep the law without the cycle-to-cycle
+   shape change.
+3. **B-flat 4 pp:** brightness and coherence, which none of the lip's knots reach.
+4. **F2-B-flat 2 odd/even:** odd partials too weak, the opposite of the closure.
+5. **Pitch wander 0.5-2 Hz on Iowa** (1.71): item 5, not reached this round.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -2341,6 +2498,10 @@ python -I tb_fit16.py fit v66 60ff steep_gain cen 1.1,1.4 --nb --room=0.5   # th
 python -I tb_fit16.py fit v66 41mf x0 cen 2,5,10 --nb -- knot.x0_rel=0     # another knot of the cell held while one is swept
 python -I tb_fit16.py look v67 65pp "" "|" fluct_lp=0 fluct_gamma=0.015 --nb # amid / churn / coh / fast: level flutter 3-8 Hz, churn, coherence, level flutter 10-30 Hz (dB)
 python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r18 trombone:v70 trombone:v27 --r18
+python -I tb_fit16.py cells v73 law,lawr,cen,oe                              # round 19: every rendered cell (deep_w2's cache) against the TinySOL neighbours
+python -I tb_fit16.py look v70 60mf "" "|" steep_follow=2 "|" steep_follow=6 --nb   # the steepening following the breath's wander, (1 + w)^k
+python -I tb_fit16.py fit v72 65pp lin_lp_hz cen 900,1500 --nb               # the linear part's fall above the cutoff as a knot
+python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r19 trombone:v73 trombone:v70 --r19
 ```
 
 | file | what |
@@ -2372,6 +2533,9 @@ python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r18 trombone:v70 trom
 | `lip_trombone.py` (round 18) | versions v66-v70 (the steady open lips; the ff steepening on half the room; `fluct_lp` / `fluct_gamma` per cell as table knots) |
 | `tb_fit16.py` (round 18) | `room` / `--room`, `knot.` holds, the readings `amid`, `churn`, `coh`, `fast` |
 | `tb_clips.py` (round 18) | clips 70-73 (`--r18`) |
+| `lip_trombone.py` (round 19) | `steep_follow` (the steepening's scale follows the breath's wander), `lin_lp_hz` (the linear fall as a knot), versions v71-v73 |
+| `tb_fit16.py` (round 19) | `cells`, the readings `law` / `lawr` |
+| `tb_clips.py` (round 19) | clips 60-63 (`--r19`) |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |

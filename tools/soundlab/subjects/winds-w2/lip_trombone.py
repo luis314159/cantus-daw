@@ -1306,6 +1306,10 @@ _t73["lin_lp_hz"] = {"pp": dict(zip(_MID7, (20000.0, 20000.0, 20000.0, 20000.0, 
 _t73["overshoot"] = dict(_t72["overshoot"], mf={**_t72["overshoot"]["mf"], 41: 2.5})
 _t73["t_tongue"] = {"mf": dict(zip(_MID7, (0.03, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003)))}
 TB_VERSIONS["v73"] = dict(_base="v55", slide_guard=150.0, note_table=_t73)
+# Round 19's ladder. TinySOL median (over 1.5) / listener sax, W2: v70 0.87 (3) / 0, 0; v71 0.90 (3)
+# / 3, 2; v72 0.90 (3) / 0, 0 (colour law 3.09 -> 1.96); v73 0.83 (1) / 0, 0 (odd/even 2.41 -> 1.29).
+# Iowa once at the end: v73 1.23 (6), v70 1.06 (7), v27 1.09 (9): the summaries disagree, so v73
+# goes to the owner's ear (clips 60-63) and v70 stays; v27 and v70 bit-identical
 
 
 def tb_params(version):
