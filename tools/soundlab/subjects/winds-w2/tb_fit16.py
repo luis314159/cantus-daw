@@ -29,8 +29,9 @@ sys.path.insert(0, str(HERE.parents[0] / "winds-sax"))
 
 CLS = {"pp": "soft", "mf": "mid", "ff": "loud"}
 NEIGH = False                       # round 17: `--nb`, the target the TinySOL neighbours' median
-FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh")
-DEEP = {"amid": "am_mid", "churn": "phase_spread", "coh": "coh_fm"}   # round 18: deep_figs' readers
+FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh", "fast")
+DEEP = {"amid": "am_mid", "churn": "phase_spread", "coh": "coh_fm",
+        "fast": "psd_level_fast"}   # round 18: deep_figs' readers
 ROOM = None                         # round 18: `--room`, TinySOL's centroid targets x the set
 # difference (Iowa / TinySOL) fitted by `room` at notes outside the fit
 K_GRAIN = "m:grain, level 2-20 Hz (dB)"
@@ -117,7 +118,7 @@ class Cell:
         t = self.target
         return (f"take   cen {t['cen']:5.0f} grain {t['grain']:.2f} wander {t['wander']:4.1f} "
                 f"pk {t['pk']:+5.1f} g20 {t['g20']:+5.0f} oe {t['oe']:+5.1f} amid {t['amid']:.2f} "
-                f"churn {t['churn']:.2f} coh {t['coh']:.2f}")
+                f"churn {t['churn']:.2f} coh {t['coh']:.2f} fast {t['fast']:.0f}")
 
 
 def measure(env, cell, version, over):
@@ -139,7 +140,7 @@ def measure(env, cell, version, over):
 def fmt(o):
     return (f"cen {o['cen']:5.0f} grain {o['grain']:.2f} wander {o['wander']:4.1f} pk {o['pk']:+5.1f} "
             f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} amid {o['amid']:.2f} churn {o['churn']:.2f} "
-            f"coh {o['coh']:.2f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
+            f"coh {o['coh']:.2f} fast {o['fast']:.0f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
 
 
 def with_entry(T, version, over, param, dyn, midi, val):

@@ -1232,6 +1232,26 @@ _t66["lip_gain"] = {
 _t66["noise"] = dict(_t66["noise"], mf={41: 0.012, 46: 0.012, 50: 0.012, 55: 0.012, 60: 0.003, 65: 0.012,
                                          70: 0.012})
 TB_VERSIONS["v66"] = dict(_base="v55", slide_guard=150.0, note_table=_t66)
+# round 18: v66 with the ff steepening refitted on TinySOL's centroids corrected for half the
+# room (the Iowa/TinySOL centroid ratio at catalogue notes outside the fit, tb_fit16 room:
+# ff x1.31-1.38). F2 ff stays at 1.0: 1.2 gives AIR/PITCH before it reaches the target
+_t67 = dict(_t66)
+_t67["steep_gain"] = dict(_t66["steep_gain"],
+                          ff={41: 1.0, 46: 0.77, 50: 0.955, 55: 1.3, 60: 1.22, 65: 0.62, 70: 0.46})
+TB_VERSIONS["v67"] = dict(_base="v55", slide_guard=150.0, note_table=_t67)
+# round 18: v67 with the breath's wander let past 3 Hz. `fluct_lp` 3 Hz (from v7) left no motion
+# where the takes have it: the pp takes' level moves 6-10 dB more at 10-30 Hz. Opened to 30 Hz
+# and sized down (0.025 -> 0.015), F4 pp meets grain 0.13 / 0.13 and -44 / -45 dB; the cells
+# that already moved as the takes do keep 3 Hz
+_MID7 = (41, 46, 50, 55, 60, 65, 70)
+_t68 = dict(_t67)
+_t68["fluct_lp"] = {"pp": dict(zip(_MID7, (30.0,) * 7)),
+                    "mf": dict(zip(_MID7, (30.0, 30.0, 3.0, 3.0, 8.0, 8.0, 30.0))),
+                    "ff": dict(zip(_MID7, (30.0, 30.0, 3.0, 3.0, 3.0, 8.0, 30.0)))}
+_t68["fluct_gamma"] = {"pp": dict(zip(_MID7, (0.025, 0.015, 0.02, 0.015, 0.02, 0.015, 0.015))),
+                       "mf": dict(zip(_MID7, (0.025, 0.025, 0.025, 0.025, 0.02, 0.02, 0.015))),
+                       "ff": dict(zip(_MID7, (0.025, 0.01, 0.012, 0.012, 0.012, 0.025, 0.025)))}
+TB_VERSIONS["v68"] = dict(_base="v55", slide_guard=150.0, note_table=_t68)
 
 
 def tb_params(version):
