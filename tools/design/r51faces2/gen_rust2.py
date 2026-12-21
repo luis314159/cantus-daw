@@ -26,7 +26,10 @@ from gen_rust import hsl, is_hex, flat as flat1  # noqa: E402
 # The literal colours each board's drawing code names inline (one line per unit).
 EXTRA = {
     "aula": dict(black="#000000", white="#ffffff"),
-    "anulus": dict(black="#000000", white="#ffffff"),
+    "anulus": dict(black="#000000", white="#ffffff", meter_hot="#e8743a", meter_off="#1f2628",
+                   chip_bg="#2a1d2a", chip_ink="#f3d6f3", ptr="#1b140c", ptr_hi="#fff8e8",
+                   lamp_hot="#fffbe6", lamp_deep="#120e08", screw_hi="#f4f1ea", screw_lo="#7d776d",
+                   screw_edge="#2a2622", screw_slot="#3b3631"),
     "translatio": dict(black="#000000", white="#ffffff"),
     "phasis": dict(black="#000000", white="#ffffff"),
     "delay": dict(black="#000000", white="#ffffff"),

@@ -1,1 +1,26 @@
 # Round 51's Anulus face (docs/round51/faces2.md).
+face.anulus.new = The module
+face.anulus.lfo = LFO
+face.anulus.clock = Clock
+face.anulus.level = Level
+face.anulus.free = Free
+face.anulus.sync = Sync
+face.anulus.free_tip = The LFO runs at its own rate, in hertz.
+face.anulus.sync_tip = The LFO follows the song's tempo, in note values.
+face.anulus.wave_tip = The carrier's wave. A sine makes one pair of partials from each partial of the sound; a triangle and a square add pairs from their odd harmonics.
+face.anulus.lamp_tip = Beats with the LFO while it swings the carrier. It stops when the sound stops.
+face.anulus.meter_tip = The level going in and coming out, from −36 dBFS to 0.
+face.anulus.scope_tip = The partials of what the unit hears, measured, and where the carrier puts them: at c − f and c + f. Under them, the product itself: the input times the carrier.
+face.anulus.greyed_lfo = The LFO moves the carrier only while Swing is above 0 st.
+face.anulus.m_in = In
+face.anulus.m_out = Out
+face.anulus.leg_in = In ({})
+face.anulus.leg_in_none = In
+face.anulus.leg_carrier = Carrier
+face.anulus.leg_out = Out
+face.anulus.leg_swing = LFO swing {} st
+face.anulus.caption = A partial at f comes out at c − f and c + f
+face.anulus.listen = Play a sound: its partials appear here
+face.anulus.row_in = In
+face.anulus.row_carrier = Carrier
+face.anulus.row_out = Out
