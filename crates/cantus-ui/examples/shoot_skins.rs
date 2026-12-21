@@ -403,6 +403,11 @@ fn shoot_unit(
                 value: *value,
             });
         }
+        // The demo fed again on the settings set: the telemetry the face draws is the one
+        // they would send (Phasis's lamp vibe sends its cells', not the classic's stages).
+        if let (false, What::Fx(kind)) = (sets.is_empty(), what) {
+            views::fx::demo_feed(&mut app, kind);
+        }
     }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
