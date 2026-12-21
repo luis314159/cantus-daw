@@ -224,13 +224,34 @@ def build():
     w("/// v29: of the held note's slow course (the breath's wander and the drift) the colour follows\n"
       "/// this share of the law; the attack, the accent and the release keep all of it.\n"
       f"pub const COLOUR_HOLD: f64 = {fl(p['colour_hold'])};\n")
-    # v34 (round 8): the breath settles after the tongue's release, on the level only
-    sts = [(p["settle"] or {}).get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
+    # v34 (round 8): the breath settles after the tongue's release, on the level only; v36
+    # (round 9): per instrument
     assert not p["settle"] or p["settle_colour"] is False, "the engine's settle rides the level only (v34)"
-    w("/// v34: the breath settles after the tongue lets it go, on the level only: per dynamic (pp, p,\n"
-      "/// mf, f, ff) the share a missing at the release and its time constant (ms); the level's\n"
-      "/// breath is times 1 - a e^(-t / tau) from the release.\n"
-      f"pub const SETTLE: [(f64, f64); 5] = [{', '.join('(' + fl(a) + ', ' + fl(b) + ')' for a, b in sts)}];\n")
+    assert not p.get("settle_gamma"), "the engine's mouth pressure does not settle"
+
+    def per_inst(tab):
+        tab = tab or {}
+        return {i: (tab[i] if i in tab else tab) for i in ("alto", "tenor")}
+    sti = per_inst(p["settle"])
+    w("/// v34: the breath settles after the tongue lets it go, on the level only: per instrument\n"
+      "/// (alto, tenor) and dynamic (pp, p, mf, f, ff) the share a missing at the release and its\n"
+      "/// time constant (ms); the level's breath is times 1 - a e^(-t / tau) from the release (v36:\n"
+      "/// per instrument, the alto's pp swells in).\n"
+      "pub const SETTLE: [[(f64, f64); 5]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        sts = [sti[i].get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
+        w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in sts) + "],\n")
+    w("];\n")
+    # v36: the onset's colour, -A e^(-t / tau) dB an octave from the release, about the power pivot
+    oci = p.get("onset_colour") or {}
+    w("/// v36: the onset's colour per instrument and dynamic: (A dB an octave, tau ms); the tilt is\n"
+      "/// -A e^(-t / tau) from the tongue's release, turned about the note's power octave (`piv`).\n"
+      "pub const ONSET_COLOUR: [[(f64, f64); 5]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        oc = [(oci.get(i) or {}).get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
+        w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in oc) + "],\n")
+    w("];\n")
+    assert not oci or p.get("onset_pivot") == 0.0, "the engine turns the onset's colour about the power pivot"
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")

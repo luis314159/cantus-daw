@@ -75,6 +75,9 @@ pub struct Articulation {
     /// v34: the breath's settle after the tongue's release, on the level only: the two
     /// neighbour dynamics (pp … ff as 0 … 4) and the share of each, already weighted.
     pub settle: [(usize, f64); 2],
+    /// v36: the onset's colour, the two neighbour dynamics and the amplitude of each (dB an
+    /// octave), already weighted; the tilt is −A e^(−t/τ) from the tongue's release.
+    pub onset: [(usize, f64); 2],
 }
 
 impl Articulation {
@@ -117,8 +120,12 @@ impl Articulation {
             accent_db: lerp(accent(i), accent(i + 1)),
             inst: k,
             settle: [
-                (i, data::SETTLE[i].0 * (1.0 - a)),
-                (i + 1, data::SETTLE[i + 1].0 * a),
+                (i, data::SETTLE[k][i].0 * (1.0 - a)),
+                (i + 1, data::SETTLE[k][i + 1].0 * a),
+            ],
+            onset: [
+                (i, data::ONSET_COLOUR[k][i].0 * (1.0 - a)),
+                (i + 1, data::ONSET_COLOUR[k][i + 1].0 * a),
             ],
         }
     }
@@ -144,6 +151,7 @@ impl Default for Articulation {
             accent_db: 0.0,
             inst: 0,
             settle: [(0, 0.0), (1, 0.0)],
+            onset: [(0, 0.0), (1, 0.0)],
         }
     }
 }
@@ -179,6 +187,8 @@ pub struct Tick {
     pub vib: f64,
     /// v24: the colour's own wander, dB an octave (turned about the note's pivot octave).
     pub cw: f64,
+    /// v36: the onset's colour, dB an octave (≤ 0; turned about the note's loudness octave).
+    pub oc: f64,
     /// The breath the level follows (30 Hz), without the colour's share: v23's leak rides it.
     pub b: f64,
     /// Whether the breath has stopped for good: the voice may end once its tail has rung.
@@ -414,6 +424,7 @@ impl Player {
             push: self.art.push,
             accent_db: self.art.accent_db,
             settle: self.art.settle,
+            onset: self.art.onset,
             ..*art
         };
         if self.off.is_none() {
@@ -502,7 +513,7 @@ impl Player {
         // colour does not (the colour's share slowed the attacks' loudness, round 8)
         for &(d, a) in &self.art.settle {
             if a != 0.0 {
-                b30 -= a * breath.settle(d, c);
+                b30 -= a * breath.settle(self.art.inst, d, c);
             }
         }
         let mut done = false;
@@ -525,12 +536,21 @@ impl Player {
         // `COLOUR_HOLD`: following all of it, the colour moved 1.2-1.3 dB a dB of level where the
         // takes' move 0.5-0.6, and amplified the drift's course at the onset (a swell)
         let hold = 1.0 + data::COLOUR_HOLD * ((1.0 + w8) * drift - 1.0);
+        // v36: the onset's colour, from the tongue's release
+        let mut oc = 0.0;
+        for &(d, a) in &self.art.onset {
+            if a != 0.0 {
+                let tau = data::ONSET_COLOUR[self.art.inst][d].1 / 1000.0;
+                oc -= a * math::exp(-(s - data::TONGUE_MS / 1000.0).max(0.0) / tau);
+            }
+        }
         Tick {
             cents,
             r: b - 1.0,
             rl: b8 * hold - 1.0,
             vib,
             cw,
+            oc,
             b,
             done,
         }

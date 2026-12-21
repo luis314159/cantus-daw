@@ -1,4 +1,4 @@
-//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 30): what the saxophone sounds
+//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 31): what the saxophone sounds
 //! like, pinned to the bit, so that no refactor can change it while every other test still
 //! passes. Two phrases through the instrument's own path (`Halitus`, the shipped tables and
 //! tuning): the alto tongued — a soft, a mezzo and a loud note, each cutting the last, then
@@ -76,15 +76,12 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
     h
 }
 
-/// The hashes, recorded when `DSP_VERSION` became 30 (round 8, v35: the vents' losses and the
-/// neck's vent, the breath settling on the level, the tongue's push at every dynamic, the
-/// second register's table tuned again). Against 29's: the alto phrase's
-/// difference -9.7 dB re its RMS (-13.77 -> -13.77 dBFS, max |Δ| 0.377), the tenor line's +4.1 dB
-/// (-14.59 -> -14.53 dBFS, max |Δ| 1.057: its tongued, breath-driven D3 attacks now with the push,
-/// so its waveform decorrelates from 29's). 29's:
-/// 0xc5f5_4032_513f_6add and 0x59a0_0d2a_0c9d_1939.
-const GOLDEN_ALTO: u64 = 0xd290_4502_8943_392d;
-const GOLDEN_TENOR: u64 = 0x298c_d105_38f2_9715;
+/// The hashes, recorded when `DSP_VERSION` became 31 (round 9, v36: the onset's colour at mf,
+/// the alto's pp swell). Against 30's: the alto phrase's difference -28.7 dB re its RMS (-13.77
+/// -> -13.80 dBFS, max |Δ| 0.070), the tenor line's -47.7 dB (-14.53 -> -14.53 dBFS, max |Δ|
+/// 0.012). 30's: 0xd290_4502_8943_392d and 0x298c_d105_38f2_9715.
+const GOLDEN_ALTO: u64 = 0x5e92_23f2_66d8_eb35;
+const GOLDEN_TENOR: u64 = 0x2631_9d3d_69e0_5e49;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {

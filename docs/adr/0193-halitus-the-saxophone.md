@@ -5,13 +5,13 @@ breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejor
 necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
 round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
-mejorándolos», toward a 10) ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) ·
+mejorándolos», toward a 10, and round 9 after it) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) and 2026-12-21 ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v35 (`docs/winds/analysis.md`; v15 until round 4,
-v20 in round 4, v27 in rounds 5 and 6, v31 in round 7)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v36 (`docs/winds/analysis.md`; v15 until round 4,
+v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8)
 
 ## Context
 
@@ -49,6 +49,11 @@ takes). winds/w0 ran an eighth round on the reference (v32–v35, `docs/winds/an
 port plan §8.4, w0 at b39260809) and the engine took it (`docs/round51/sax.md`, *Round 8*;
 `DSP_VERSION` 30). Tenor B♭4's second register, open since round 6, had a physical cause:
 the register vent was lossless and the neck's vent was missing.
+
+**Round 9.** winds/w0's ninth round (v36, `docs/winds/analysis.md` §13, w0 at 51fd4b659) and
+the engine's (`docs/round51/sax.md`, *Round 9*; `DSP_VERSION` 31): the model's mf onset was
+4 dB brighter than the takes' at 25–50 ms, and its loop, beating from 25 ms, cannot carry a
+darker onset through its mouth pressure.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -221,6 +226,17 @@ named after the instrument. Commits and work folders from before the rename say 
     0.08 dB rms where the takes' is 0.22–0.28), the settle on the colour, the bore's wall
     losses raised to a real tenor's resonance widths (every calibration moves with them; the
     factor must come from licensed data or the takes).
+- **Round 9** (`DSP_VERSION` 31, the reference's v36):
+  - **the mf onset's colour**: a tilt −3 e^(−t/80 ms) dB an octave from the tongue's release
+    (`data::ONSET_COLOUR`, `Tick::oc`), turned about the note's power octave as v24's wander
+    is, so the power holds and the loudness dips with the colour, as the takes' does. A
+    stand-in: the loop at its tuned breath does not move its brightness with the mouth
+    pressure (MODELLING M67). About the loudness octave instead, the attack rose 0.8 dB over
+    every class's takes;
+  - **v34's settle per instrument**: the alto's pp (and p) 0.75 over 100 ms, level only — its
+    takes swell in from 6–13 dB under the held level, the tenor's do not;
+  - not taken: the mouth pressure's own settle; a Q factor (the takes' release tails do not
+    give it).
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -349,3 +365,9 @@ named after the instrument. Commits and work folders from before the rename say 
   in `test_winds_modal.py` (v31's switches render v31 to the bit; the vents move the second
   register and not the first; the neck's vent from 67 on the tenor and not at 66; the settle
   on the level only, none at pp).
+- Round 9: `v36s_onset_colour_darkens_the_mf_onset_only` holds `Tick::oc` at −A e^(−t/τ) from
+  the release within 1e-12 at mf, 0 at pp and ff, and the level's and the colour's breath to
+  the bit with it on and off; `v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp`
+  reads the per-instrument table (the alto's pp settles, the tenor's not, to the bit). On the
+  reference: `RoundNine` (v36 with the onset colour off and v35's settle renders v35 to the
+  bit; the onset darkens at 55–80 ms by more than 1.5 dB and the held note moves under 0.05).

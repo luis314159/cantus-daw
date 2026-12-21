@@ -478,7 +478,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud",
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -888,7 +888,26 @@ VERSIONS["v35"]["lip_leak"]["tenor"] = {
     **VERSIONS["v31"]["lip_leak"]["tenor"],
     "pp": [(100.0, 800.0, [(46, -120.0), (55, -50.0), (60, -51.0)]),
            (1000.0, 4000.0, [(46, -39.0), (55, -43.0), (60, -44.0), (65, -44.0), (70, -48.0)])]}
-LATEST = "v35"
+# v36 (round 9): the onset's colour. The takes' mf onsets come in 4 dB darker than their held
+# note at 25-50 ms (2.5 at 50-100, 1 at 100-200; the 33 cells' takes, `onsetbr.py`) and 0.8-1.9
+# dB under it: a softer reed motion is a darker one. The model's loop is at full beating from
+# 25 ms at the tuned breath: lowering the mouth pressure 3-6 % after the tongue (`settle_gamma`)
+# moved neither its level (0.0-0.2 dB) nor its brightness (0.0-0.1 dB) on alto 61/68 mf, so the
+# loop cannot carry the swell's colour (v34's settle, on the level after the loop, carried its
+# level without it). v36 darkens the onset as a colour course, -A e^(-t/tau) dB an octave from
+# the tongue's release, at mf, turned about the note's power octave (the cross-power pivot, the
+# engine's `piv`): the power holds, the loudness dips with the colour as the takes' does. About
+# the loudness octave (`onset_pivot="loud"`, trial oc3) the level rose 1-1.4 dB at 25-100 ms to
+# hold the loudness and the attack peak 1.7 -> 2.5 dB (takes 1.4); here 1.6. The ff takes' onset
+# is as bright as the model's at 25-50 ms, the pp takes' gap comes later (50-200 ms): not this
+# shape. And the alto's pp takes swell in from 6-13 dB under their held level at 25-50 ms where
+# the tenor's start at it: v34's settle per instrument, the alto's pp 0.75 over 100 ms.
+VERSIONS["v36"] = dict(
+    onset_colour={"alto": {"mf": (3.0, 80.0)}, "tenor": {"mf": (3.0, 80.0)}},
+    onset_pivot=0.0,
+    settle={"alto": {"pp": (0.75, 100.0), "mf": (0.206, 90.0), "ff": (0.06, 80.0)},
+            "tenor": {"mf": (0.206, 90.0), "ff": (0.06, 80.0)}})
+LATEST = "v36"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1010,6 +1029,9 @@ def controls(n, sr, dur, dyn, p, seed):
         if st_ and st_[0]:        # v34: the breath settles after the tongue lets it go (a, ms)
             stl = 1.0 - st_[0] * np.exp(-np.maximum(t - t_rel, 0.0) / (st_[1] / 1000))
             breath = breath * stl
+        sg_ = (p.get("settle_gamma") or {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
+        if sg_ and sg_[0]:        # r9 trial: the mouth pressure itself settles after the tongue
+            gamma = gamma * (1.0 - sg_[0] * np.exp(-np.maximum(t - t_rel, 0.0) / (sg_[1] / 1000)))
     else:
         rel = np.clip(1 - (t - t_off) / p["t_release"], 0, 1)
         gamma = g0 * env * rel
@@ -1220,6 +1242,8 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         ms = [w[0] for w in wn]
         p = dict(p, fluct_zeta=p["fluct_zeta"] * float(np.interp(midi, ms, [w[1] for w in wn])),
                  fluct_gamma=p["fluct_gamma"] * float(np.interp(midi, ms, [w[2] for w in wn])))
+    if p["settle"] and inst in p["settle"]:   # r9: the settle per instrument
+        p = dict(p, settle=p["settle"][inst])
     gamma, zeta, noise, tongue, detune, breath, cmul = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]
@@ -1334,10 +1358,36 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
                 dv = (dv / (np.std(dv) + 1e-12))[L_:m_ - L_]
                 return np.interp(np.arange(k) / SR, np.arange(len(dv)) / 100.0, dv)
             cdv = cdr * held_draw(cdrift, len(pm), nro, SR)
+        ocv, pivo = None, 0.0
+        oc_ = (p.get("onset_colour") or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
+        if oc_ and oc_[0]:        # r9 trial: the onset darker than the held note, turned about
+            # the note's loudness octave (or the power octave + an offset), so the loudness holds
+            seg = slice(int(PRE * SR), int((PRE + dur) * SR))
+            ys = sum(b_[seg] for _, b_ in bands)
+            Ls = np.array([L for L, _ in bands])
+            pw = np.array([np.mean(b_[seg] * ys) for _, b_ in bands])
+            pivp = float(np.sum(pw * Ls) / max(pw.sum(), 1e-30))
+            opv = p.get("onset_pivot", "loud")
+            if isinstance(opv, dict):     # the loudness octave per note, a table (portable)
+                pts = opv[inst]
+                pivo = float(np.interp(midi, [q[0] for q in pts], [q[1] for q in pts]))
+            elif opv == "loud":
+                from soundlab import percept as _pc
+                sc_ = _pc.spl_scale(ys, SR)
+                n0 = _pc.steady(ys, SR, 0.0, len(ys) / SR, scale=sc_)["N"]
+                wl = np.array([_pc.steady(ys + b_[seg] * (10 ** (1 / 20) - 1), SR, 0.0, len(ys) / SR, scale=sc_)["N"] - n0
+                               for _, b_ in bands])
+                pivo = float(np.sum(wl * Ls) / max(wl.sum(), 1e-30))
+            else:
+                pivo = pivp + float(p["onset_pivot"])
+            info["onset_pivots"] = (pivp, pivo)
+            t_ = np.arange(len(pm)) / SR - (PRE + p["tongue_ms"] / 1000)
+            ocv = -oc_[0] * np.exp(-np.maximum(t_, 0.0) / (oc_[1] / 1000))
         y = np.zeros(len(pm))
         for L, b_ in bands:
             y += b_ * 10 ** ((ds * L + (cwv * (L - piv) if cwv is not None else 0.0)
-                              + (cdv * (L - pivn) if cdv is not None else 0.0)) / 20)
+                              + (cdv * (L - pivn) if cdv is not None else 0.0)
+                              + (ocv * (L - pivo) if ocv is not None else 0.0)) / 20)
     elif s0 or eq is not None:
         y = signal.fftconvolve(pm, tilt_filter(v, s0, eq))[:len(pm)]
     else:

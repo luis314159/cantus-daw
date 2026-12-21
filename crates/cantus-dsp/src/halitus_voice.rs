@@ -409,11 +409,13 @@ impl Voice {
         let ds = data::TILT_LAW * t.rl
             + self.vib_tilt * t.vib
             + t.cw
+            + t.oc
             + (self.tilt_now - self.tilt_anchor);
         self.ladder.set(ds);
-        // v24: the colour's wander turns about the pivot octave, so the level holds still
-        if t.cw != 0.0 {
-            let g = math::exp2(-t.cw * self.piv * (std::f64::consts::LOG2_10 / 20.0));
+        // v24: the colour's wander turns about the pivot octave, so the level holds still;
+        // v36: the onset's colour about it too (the power holds, the loudness dips with it)
+        if t.cw != 0.0 || t.oc != 0.0 {
+            let g = math::exp2(-(t.cw + t.oc) * self.piv * (std::f64::consts::LOG2_10 / 20.0));
             t.r = (1.0 + t.r) * g - 1.0;
         }
         self.prev = if self.cur == Tick::default() {

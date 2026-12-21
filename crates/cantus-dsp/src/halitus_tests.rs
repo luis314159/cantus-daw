@@ -347,12 +347,14 @@ fn v29s_colour_follows_a_share_of_the_held_breath() {
 }
 
 #[test]
-fn v34s_breath_settles_on_the_level_only_and_not_at_pp() {
+fn v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp() {
     use super::player::{Articulation, Player, FS_CTRL};
     let tb = tables();
     // mf: the level's breath comes in SETTLE's share under its held value and reaches it
-    let (a, tau) = data::SETTLE[2];
-    assert!(a > 0.0 && data::SETTLE[0].0 == 0.0 && data::SETTLE[1].0 == 0.0);
+    let (a, tau) = data::SETTLE[0][2];
+    assert!(a > 0.0 && data::SETTLE[1][0].0 == 0.0 && data::SETTLE[1][1].0 == 0.0);
+    // v36: the alto's pp swells in (its takes 6-13 dB under the held level at 25-50 ms)
+    assert!(data::SETTLE[0][0].0 >= 0.5 && data::SETTLE[0][0].1 == 100.0);
     let art = Articulation::of(Instrument::Alto, 61, 2.0);
     let mut flat = art;
     flat.settle = [(0, 0.0), (1, 0.0)];
@@ -388,7 +390,7 @@ fn v34s_breath_settles_on_the_level_only_and_not_at_pp() {
         late < 5e-3,
         "the level's breath is {late} off its held value after the settle"
     );
-    // pp: none, to the bit
+    // the tenor's pp: none, to the bit
     let art = Articulation::of(Instrument::Tenor, 55, 0.0);
     let mut flat = art;
     flat.settle = [(0, 0.0), (1, 0.0)];
@@ -402,5 +404,57 @@ fn v34s_breath_settles_on_the_level_only_and_not_at_pp() {
             off.sample(k);
         }
         assert_eq!(x.b.to_bits(), y.b.to_bits());
+    }
+}
+
+/// v36 (round 9): the onset's colour at mf, −A e^(−t/τ) dB an octave from the tongue's
+/// release; none at pp and ff, to the bit; it touches neither the level's nor the colour's
+/// breath (the voice turns it about the note's power octave).
+#[test]
+fn v36s_onset_colour_darkens_the_mf_onset_only() {
+    use super::player::{Articulation, Player, FS_CTRL};
+    let tb = tables();
+    let (amp, tau) = data::ONSET_COLOUR[1][2];
+    assert!(amp > 0.0 && tau > 0.0);
+    for k in [0usize, 1] {
+        for d in [0usize, 1, 3, 4] {
+            assert_eq!(data::ONSET_COLOUR[k][d].0, 0.0);
+        }
+    }
+    for (inst, midi, dynamic, on_) in [
+        (Instrument::Tenor, 55u8, 2.0, true),
+        (Instrument::Alto, 68, 2.0, true),
+        (Instrument::Alto, 68, 4.0, false),
+        (Instrument::Tenor, 46, 0.0, false),
+    ] {
+        let art = Articulation::of(inst, midi, dynamic);
+        let mut flat = art;
+        flat.onset = [(0, 0.0), (1, 0.0)];
+        let (mut on, mut off) = (Player::new(), Player::new());
+        on.start(0.52, 0.0, 0.0, 5.0, 11, &art);
+        off.start(0.52, 0.0, 0.0, 5.0, 11, &flat);
+        for c in 0..(0.8 * FS_CTRL) as usize {
+            let (x, y) = (on.tick(&tb.breath), off.tick(&tb.breath));
+            for j in 0..TICK {
+                on.sample(j);
+                off.sample(j);
+            }
+            assert_eq!(
+                (x.b.to_bits(), x.rl.to_bits()),
+                (y.b.to_bits(), y.rl.to_bits())
+            );
+            assert_eq!(y.oc, 0.0);
+            let s = c as f64 / FS_CTRL - data::TONGUE_MS / 1000.0;
+            let want = if on_ {
+                -amp * crate::math::exp(-s.max(0.0) / (tau / 1000.0))
+            } else {
+                0.0
+            };
+            assert!(
+                (x.oc - want).abs() < 1e-12,
+                "{midi} at tick {c}: {} against {want}",
+                x.oc
+            );
+        }
     }
 }
