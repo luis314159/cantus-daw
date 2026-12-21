@@ -53,7 +53,7 @@ CLIPS_R6 = [
      "el modo interior del labio cae justo en la resonancia de arriba (ver w2-brass.md, sección 6)."),
     ("50-trombon-Sol3-mf", 55, "mf",
      "La nota del arranque desafinado: el anterior empezaba casi dos semitonos alto durante unos 50 ms "
-     "(+182 centésimas a los 20 ms; la toma real +45). Escucha el primer instante de cada uno."),
+     "(+182 centésimas a los 20 ms; la toma real de TinySOL +45); el nuevo, +15. Escucha el primer instante de cada uno."),
 ]
 
 
