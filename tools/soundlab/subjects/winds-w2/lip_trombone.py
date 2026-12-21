@@ -711,6 +711,17 @@ TB_VERSIONS = {
     # mf +0.3 -> +3.0 (-1.5), D3 mf +4.5 -> +9.9 (+0.4); 0.2 darkened every mf (B-flat 2 centroid
     # 376 -> 247 Hz, TinySOL 628)
     "v19": dict(contact=0.05),
+    # v20 (on v18; v19 rejected: TinySOL median 1.29, the churn 0.83 -> 3.26, 11 listener
+    # failures at W2's gates, D3 ff a slow swell), the open area as h^q with q 1.5: the lips'
+    # opening widens as it heightens (Bromage, Campbell & Gilbert, Acta Acustica 2010, measured
+    # this area-height law on players' lips; their values were not reachable here, q is sized on
+    # TinySOL). A smooth opening has no corner at the closing, so the flow's notch moves off h2.
+    # Probed on v15: odd/even F4 pp / D3 mf / B-flat 2 mf +4.4 / +4.5 / +0.3 -> +3.4 / +3.0 / -1.4 dB
+    # (TinySOL -18.5 / +0.4 / -1.5), centroids 554 / 439 / 376 -> 673 / 472 / 434 Hz (557 / 620 / 628)
+    "v20": dict(contact=0.0, area_q=1.5),
+    # v21 (on v18), q 2.0 instead: F4 pp / D3 mf / B-flat 2 mf odd/even +2.7 / +2.7 / -1.4,
+    # centroids 812 / 528 / 525 Hz
+    "v21": dict(contact=0.0, area_q=2.0),
 }
 TB_LATEST = "v15"
 
@@ -812,6 +823,10 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     n = int((S.PRE + dur + p["t_release"] + 0.3) * sr2)
     gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
     lips = [(2 * np.pi * v.f * r, q, k, s) for r, q, k, s in p["lips"]]
+    if p.get("inward_mid") and len(lips) > 1:   # round 6: the inward mode midway between the
+        # note's resonance n and the next (ratio 1 + 1 / 2n, from v1's 1.2 at every note)
+        w2_, q2_, k2_, s2_ = lips[1]
+        lips[1] = (w2_ * (1 + 1 / (2 * v.mode)) / 1.2, q2_, k2_, s2_)
     lip_det = None
     if p.get("flutter_on") and detune is not None:   # round 6: each motion its own path ("lip":
         # the lip's tension; "bore": the air column; "both": the whole oscillator's time base,
