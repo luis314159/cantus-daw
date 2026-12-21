@@ -22,8 +22,13 @@
 //! with [`Fluctus::note_on`], sample-exact) or the sample a transient rises in the key (the
 //! side-chain, or the input when none is routed): a fast and a slow follower, a hit when
 //! the fast one is over the threshold and half again over the slow one, then 60 ms deaf.
-//! Between triggers the cycle runs on at the song's tempo and repeats. A retriggered
-//! cycle is never at rest: it runs free of the song.
+//! Between triggers the cycle runs on at the song's tempo and repeats. When nothing has
+//! been heard — no note, no sample of input or key — for one whole cycle, it **parks**: the
+//! cycle waits at its start (the level there, the detector cleared), as a new unit does, and
+//! the unit is at rest (ADR 0192); the next note, hit or sound starts it from there. While
+//! it sounds, nothing of this touches a sample: only a silence of a whole cycle parks it.
+//! Any number of notes in one block start the cycle, each on its own sample (a bit per
+//! sample, [`MAX_FRAMES`] of them: the engine's largest block).
 
 use crate::modfx_clock::{peak_db, peak_of, tel, Clock, Transport};
 use crate::modfx_lfo::{Lfo, LfoSettings, Rate};
@@ -76,8 +81,11 @@ impl Trigger {
     }
 }
 
-/// Notes a block may start the cycle on; more in one block keep the first ones.
-const PENDING: usize = 32;
+/// The longest block *Notes* places a start in, sample-exact: one bit per sample (the
+/// engine's `MAX_BLOCK_FRAMES`; the plug-ins' chunks are shorter). A note past it (no
+/// caller sends one) starts the cycle on the block's last bit.
+pub const MAX_FRAMES: usize = 8192;
+const WORDS: usize = MAX_FRAMES / 64;
 /// Below this level (−50 dBFS) the detector hears nothing.
 const ONSET_FLOOR: f32 = 0.003_16;
 /// A hit is the fast follower this much over the slow one.
@@ -270,11 +278,17 @@ pub struct Fluctus {
     // ---- retrigger (ADR 0196) ----
     /// The cycle's phase in *Notes* and *Audio*, 0 … 1.
     free: f64,
-    /// Notes' starts in the next block, in time order.
-    pending: [u32; PENDING],
-    npending: usize,
+    /// Notes' starts in the next block: bit `i` set when a note begins on sample `i`.
+    starts: [u64; WORDS],
+    /// One past the highest word `starts` has a bit in (0: none).
+    used: usize,
     onset: Onset,
     threshold: f32,
+    /// Parked (a retriggered mode): the cycle waits at its start for a note, a hit or a
+    /// sound; nothing advances on silence.
+    parked: bool,
+    /// Cycles of silence heard since the last sound or start (parks at one).
+    quiet: f64,
 }
 
 impl Fluctus {
@@ -305,10 +319,12 @@ impl Fluctus {
             tel: [0.0; 16],
             blocks: 0,
             free: 0.0,
-            pending: [0; PENDING],
-            npending: 0,
+            starts: [0; WORDS],
+            used: 0,
             onset: Onset::new(sample_rate),
             threshold: 0.063,
+            parked: true,
+            quiet: 0.0,
         };
         f.set(&set);
         f.reset();
@@ -347,19 +363,55 @@ impl Fluctus {
         if s.trigger != self.set.trigger {
             // A mode starts where its cycle starts.
             self.free = f64::from(s.offset.clamp(0.0, 1.0));
-            self.npending = 0;
+            self.clear_starts();
             self.onset.clear();
+            // Waiting at the start: a sound or a start goes on from there at once, as
+            // before; a silence no longer runs the cycle.
+            self.parked = true;
+            self.quiet = 0.0;
         }
         self.set = *s;
+    }
+
+    fn clear_starts(&mut self) {
+        self.starts[..self.used].fill(0);
+        self.used = 0;
     }
 
     /// *Notes*: a note starts `offset` samples into the next `process` (ADR 0196). Called in
     /// time order before it; never allocates. Ignored in the other modes.
     pub fn note_on(&mut self, offset: usize) {
-        if self.set.trigger == Trigger::Notes && self.npending < PENDING {
-            self.pending[self.npending] = offset as u32;
-            self.npending += 1;
+        if self.set.trigger == Trigger::Notes {
+            let i = offset.min(MAX_FRAMES - 1);
+            let w = i >> 6;
+            self.starts[w] |= 1 << (i & 63);
+            self.used = self.used.max(w + 1);
         }
+    }
+
+    /// Whether a note starts the cycle on sample `i` of this block.
+    #[inline]
+    fn starts_at(&self, i: usize) -> bool {
+        let w = i >> 6;
+        w < self.used && (self.starts[w] >> (i & 63)) & 1 == 1
+    }
+
+    /// The level a parked cycle waits at: the curve's start, at the depth now.
+    fn parked_level(&self) -> f32 {
+        let d = self.depth.value;
+        if d == 0.0 {
+            1.0
+        } else {
+            1.0 - d * (1.0 - self.curve.at(self.free as f32))
+        }
+    }
+
+    /// Park: the cycle at its start, the detector cleared, the level where a new unit's is.
+    fn park(&mut self) {
+        self.free = f64::from(self.set.offset.clamp(0.0, 1.0));
+        self.onset.clear();
+        self.parked = true;
+        self.level = self.parked_level();
     }
 
     /// The cycle's step per sample at the song's tempo, in a retriggered mode.
@@ -393,8 +445,10 @@ impl Fluctus {
         self.depth.jump(self.depth.target);
         self.out.jump(self.out.target);
         self.free = f64::from(self.set.offset.clamp(0.0, 1.0));
-        self.npending = 0;
+        self.clear_starts();
         self.onset.clear();
+        self.parked = true;
+        self.quiet = 0.0;
         self.level = 1.0 - self.depth.value * (1.0 - self.curve.at(self.phase(0)));
         self.tel = [0.0; 16];
         self.blocks = 0;
@@ -404,15 +458,23 @@ impl Fluctus {
         0
     }
 
-    /// At rest: the depth and the gain landed. The level follows the song alone, never the
-    /// audio, and [`Fluctus::skip`] runs it as processing would.
+    /// At rest: the depth and the gain landed. In *Sync* the level follows the song alone,
+    /// never the audio, and [`Fluctus::skip`] runs it as processing would. In *Notes* and
+    /// *Audio*, once a whole cycle of silence has parked the cycle at its start and the
+    /// level has landed there: the state a new unit starts in, which silence leaves alone.
     pub fn at_rest(&self) -> bool {
         self.rest_blocker().is_none()
     }
 
     pub fn rest_blocker(&self) -> Option<&'static str> {
         if self.set.trigger != Trigger::Sync {
-            return Some("a retriggered cycle runs free of the song");
+            if !self.parked {
+                return Some("a retriggered cycle runs until a cycle of silence parks it");
+            }
+            if !self.depth.still() || !self.out.still() {
+                return Some("a glide is moving");
+            }
+            return (self.level != self.parked_level()).then_some("the level is landing");
         }
         (!self.depth.still() || !self.out.still()).then_some("a glide is moving")
     }
@@ -477,17 +539,23 @@ impl Fluctus {
             let key = key.filter(|(kl, kr)| kl.len() >= n && kr.len() >= n);
             let start = f64::from(self.set.offset.clamp(0.0, 1.0));
             let inc = self.free_step();
-            let mut next = 0;
             for i in 0..n {
-                let hit = match trigger {
-                    Trigger::Notes => {
-                        let mut on = false;
-                        while next < self.npending && self.pending[next] as usize <= i {
-                            on = true;
-                            next += 1;
-                        }
-                        on
+                let silent = l[i] == 0.0
+                    && r[i] == 0.0
+                    && key.is_none_or(|(kl, kr)| kl[i] == 0.0 && kr[i] == 0.0);
+                let noted = trigger == Trigger::Notes && self.starts_at(i);
+                if self.parked {
+                    if silent && !noted {
+                        // Waiting at the start: nothing runs (the detector is clear, and
+                        // silence leaves it so), the level holds there.
+                        let _ = self.step(i);
+                        continue;
                     }
+                    self.parked = false;
+                    self.quiet = 0.0;
+                }
+                let hit = match trigger {
+                    Trigger::Notes => noted,
                     _ => {
                         let a = match key {
                             Some((kl, kr)) => kl[i].abs().max(kr[i].abs()),
@@ -508,8 +576,17 @@ impl Fluctus {
                 if self.free >= 1.0 {
                     self.free -= 1.0;
                 }
+                // A whole cycle with nothing heard and nothing started parks it.
+                if silent && !hit {
+                    self.quiet += inc;
+                    if self.quiet >= 1.0 {
+                        self.park();
+                    }
+                } else {
+                    self.quiet = 0.0;
+                }
             }
-            self.npending = 0;
+            self.clear_starts();
         }
         let ph = self.phase(n.saturating_sub(1));
         self.clock.advance(n);

@@ -24,6 +24,8 @@
 //! - The shots see a clean install: `CANTUS_DATA_DIR` is an empty folder of their own unless
 //!   it is set, so no pack this machine downloaded shows as on disk.
 //! - `--es`: the editors in Spanish (same file names: give another out-dir).
+//! - `--scales <list>` (round 51's polish): the window scales to shoot instead of 100 % and
+//!   200 %, comma-separated (`0.75,1,2`: the smallest window too, named `-75`).
 //! - `--try <sample>`: every unit shot wears one of the sample sheets below instead of its
 //!   own (`studio`: FabFilter-like matte with value rings; `vintage`: wood, a VU-era
 //!   phosphor, skirted knobs and bat toggles; `machine`: vinyl amp covering, an LCD, soft knobs and lamp
@@ -478,9 +480,17 @@ fn main() {
         })
         .collect();
     let _ = SETS.set((sets, after("--tag").into_iter().next()));
+    let scales: Vec<f32> = after("--scales")
+        .first()
+        .map(|l| {
+            l.split(',')
+                .map(|v| v.trim().parse().expect("--scales: numbers"))
+                .collect()
+        })
+        .unwrap_or_else(|| vec![1.0, 2.0]);
     let valued: Vec<&String> = args
         .windows(2)
-        .filter(|w| w[0] == "--set" || w[0] == "--tag")
+        .filter(|w| w[0] == "--set" || w[0] == "--tag" || w[0] == "--scales")
         .map(|w| &w[1])
         .collect();
     let mut rest = args
@@ -529,8 +539,8 @@ fn main() {
             if quick && !dark {
                 continue;
             }
-            for k in [1.0, 2.0] {
-                if quick && k > 1.0 {
+            for &k in &scales {
+                if quick && k != 1.0 {
                     continue;
                 }
                 shoot_unit(&dir, name, demo, *what, dark, k, true, tried);

@@ -1,0 +1,182 @@
+//! Round 51's five faces of their own laid out in **Spanish and English**, at the window's
+//! smallest scale (75 %), at 100 % and at 200 %, on the boot path (an app made by
+//! `CantusApp::assemble`, the unit inserted on a strip and its editor opened as a user opens
+//! it, drawn by the app's own frame) — ADR 0175 rule 3, as the e2e tests can hold it:
+//!
+//! - no word or figure on the face is elided («…»): each fits its box at its size;
+//! - no two words overlap (their glyph rows, so two lines that sit close are not taken
+//!   for a collision);
+//! - every word of the face is inside the window's body;
+//! - Tonsor's and Impetus's Δ key stays inside its group with the group's margin.
+//!
+//! The pictures' own check (contrast, a line through a word, a glyph covered) is the
+//! display checker's (`tools/shots/check_displays.py`) on `shoot_polish --map` shots, which
+//! shoots both languages. Its own test binary: it points `CANTUS_DATA_DIR` at a temporary
+//! folder.
+
+use cantus_core::*;
+use cantus_engine::EngineHandle;
+use cantus_ui::app::Files;
+use cantus_ui::i18n::Locale;
+use cantus_ui::views::fx::frame;
+use cantus_ui::CantusApp;
+use egui::{pos2, Pos2, Rect, Vec2};
+use std::path::Path;
+
+const SCREEN: Vec2 = Vec2::new(2400.0, 1500.0);
+/// The window's header and footer at 100 %: the face is the body between them.
+const HEADER: f32 = 38.0;
+const FOOTER: f32 = 24.0;
+
+fn data() -> &'static Path {
+    static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let d = tempfile::tempdir().unwrap();
+        std::env::set_var("CANTUS_DATA_DIR", d.path());
+        std::fs::write(
+            d.path().join("settings.json"),
+            r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
+        )
+        .unwrap();
+        d
+    })
+    .path()
+}
+
+/// The words a frame of the app paints with `kind`'s editor open at scale `k` in `locale`,
+/// and the window's rect.
+fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect, CantusApp) {
+    cantus_ui::i18n::set_thread_locale(locale);
+    let files = Files::read(data(), Some(locale));
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    cantus_ui::design::install_style(&ctx);
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    let mut app = CantusApp::assemble(
+        &ctx,
+        files,
+        Some(cantus_ui::starter_project()),
+        engine,
+        None,
+        None,
+        None,
+        false,
+    );
+    let strip = app.project().tracks[0].strip.expect("a strip");
+    app.add_effect(strip, kind);
+    let fx = app
+        .project()
+        .strip(strip)
+        .unwrap()
+        .effects
+        .last()
+        .unwrap()
+        .id;
+    app.open_effect_editor(strip, fx);
+    let at = pos2(40.0, 40.0);
+    app.fx.pos = Some(at);
+    frame::shell_of(kind).set_scale(&ctx, k);
+    let mut out = Vec::new();
+    for i in 0..5 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
+            time: Some(i as f64 * 0.05),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let shapes = ctx.run_ui(input, |ui| app.frame(ui)).shapes;
+        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((
+                    t.galley.text().to_string(),
+                    t.galley.rect.translate(t.pos.to_vec2()),
+                )),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        out.clear();
+        for c in &shapes {
+            walk(&c.shape, &mut out);
+        }
+    }
+    let window = Rect::from_min_size(at, frame::designed_size(kind) * k);
+    (out, window, app)
+}
+
+/// Every word inside the window's body, unelided, none on another.
+fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
+    let (all, window, app) = words(kind, locale, k);
+    let body = Rect::from_min_max(
+        pos2(window.left(), window.top() + HEADER * k),
+        pos2(window.right(), window.bottom() - FOOTER * k),
+    );
+    let face: Vec<&(String, Rect)> = all
+        .iter()
+        .filter(|(t, r)| !t.trim().is_empty() && body.intersects(*r))
+        .collect();
+    let tag = format!("{kind:?} {locale:?} {:.0} %", k * 100.0);
+    if face.len() < 12 {
+        failures.push(format!("{tag}: only {} words on the face", face.len()));
+        return;
+    }
+    for (t, r) in &face {
+        if t.contains('\u{2026}') {
+            failures.push(format!("{tag}: «{t}» elided at {r:?}"));
+        }
+        if !body.expand(0.5).contains_rect(*r) {
+            failures.push(format!("{tag}: «{t}» leaves the body: {r:?} in {body:?}"));
+        }
+    }
+    // The glyph rows: the middle of each line box (its leading is not the word).
+    let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
+    for (i, (a, ra)) in face.iter().enumerate() {
+        for (b, rb) in &face[i + 1..] {
+            let x = row(ra).intersect(row(rb));
+            if x.width() > 0.5 && x.height() > 0.5 {
+                failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
+            }
+        }
+    }
+    // The Δ key inside its group with the group's margin.
+    let delta = match kind {
+        EffectKind::Transient => {
+            let h = &app.fx.impetus.knobs.hits;
+            Some((h.delta, h.delta_box))
+        }
+        EffectKind::Clipper => {
+            let h = &app.fx.tonsor.blade.hits;
+            Some((h.delta, h.delta_box))
+        }
+        _ => None,
+    };
+    if let Some((key, group)) = delta {
+        if !(key.is_positive() && group.shrink(4.0 * k).contains_rect(key)) {
+            failures.push(format!("{tag}: the Δ key {key:?} out of its group {group:?}"));
+        }
+    }
+}
+
+#[test]
+fn every_word_of_the_five_faces_fits_in_both_languages_at_every_scale() {
+    let mut failures = Vec::new();
+    for kind in [
+        EffectKind::Vibrato,
+        EffectKind::Tremolo,
+        EffectKind::VolumeShaper,
+        EffectKind::Transient,
+        EffectKind::Clipper,
+    ] {
+        for locale in [Locale::Es, Locale::En] {
+            for k in [0.75, 1.0, 2.0] {
+                check(kind, locale, k, &mut failures);
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} words that do not fit:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

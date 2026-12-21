@@ -263,6 +263,108 @@ pub fn bezel(
     );
 }
 
+/// The chrome's light on a [`bezel`] round `inner` (the window it frames), by `amount`
+/// (0 … 1; 0 draws nothing): polished metal mirrors the room, so its face carries a dark
+/// horizon across the middle with bright sky above and a lit floor below, a specular line
+/// runs along its top edge, a glint sits on its top-left corner and fades along both
+/// edges, and its lip is shadowed above the window and catches the light under it. Every
+/// ink is the metal's own three stops and the room's `light` and `dark`: no colour of its
+/// own.
+#[allow(clippy::too_many_arguments)]
+pub fn chrome(
+    b: &mut Brush,
+    r: Rect,
+    inner: Rect,
+    radius: f32,
+    metal: [Color32; 3],
+    (light, dark): (Color32, Color32),
+    amount: f32,
+    k: f32,
+) {
+    if amount <= 0.0 {
+        return;
+    }
+    let a = amount.min(1.0);
+    let [m0, m1, m2] = metal;
+    let sky = mix(m0, light, 0.55 * a);
+    let horizon = mix(m2, dark, 0.18 * a);
+    let floor = mix(m1, light, 0.35 * a);
+    b.rrect(
+        r,
+        radius,
+        Fill::Stops(&[
+            (0.0, sky),
+            (0.22, m0),
+            (0.47, m1),
+            (0.5, horizon),
+            (0.56, m2),
+            (0.8, m1),
+            (1.0, floor),
+        ]),
+    );
+    // The specular line along the top edge, and the floor's catch along the bottom.
+    b.hline(
+        r.left() + radius,
+        r.right() - radius,
+        r.top() + 0.7 * k,
+        k,
+        with_alpha(light, 0.95 * a),
+    );
+    b.hline(
+        r.left() + radius,
+        r.right() - radius,
+        r.bottom() - 0.7 * k,
+        0.8 * k,
+        with_alpha(light, 0.55 * a),
+    );
+    // The glint: the top-left corner bright, fading along the top and down the left.
+    let steps = 12;
+    let run_x = (r.width() * 0.22).min(220.0 * k);
+    let run_y = (r.height() * 0.4).min(110.0 * k);
+    for i in 0..steps {
+        let f0 = i as f32 / steps as f32;
+        let f1 = (i + 1) as f32 / steps as f32;
+        let alpha = 0.9 * a * (1.0 - f0) * (1.0 - f0);
+        let ink = with_alpha(light, alpha);
+        let y = r.top() + 1.6 * k;
+        b.segment(
+            pos2(r.left() + radius + run_x * f0, y),
+            pos2(r.left() + radius + run_x * f1, y),
+            1.4 * k,
+            ink,
+            false,
+        );
+        let x = r.left() + 1.6 * k;
+        b.segment(
+            pos2(x, r.top() + radius + run_y * f0),
+            pos2(x, r.top() + radius + run_y * f1),
+            1.4 * k,
+            ink,
+            false,
+        );
+    }
+    b.circle(
+        pos2(r.left() + radius * 0.55, r.top() + radius * 0.55),
+        1.6 * k,
+        Fill::Solid(with_alpha(light, 0.8 * a)),
+    );
+    // The lip: shadowed over the window, lit under it.
+    b.hline(
+        inner.left() + radius * 0.5,
+        inner.right() - radius * 0.5,
+        inner.top() - 0.6 * k,
+        k,
+        with_alpha(dark, 0.45 * a),
+    );
+    b.hline(
+        inner.left() + radius * 0.5,
+        inner.right() - radius * 0.5,
+        inner.bottom() + 0.6 * k,
+        k,
+        with_alpha(light, 0.8 * a),
+    );
+}
+
 /// A brushed plate's grain: fine horizontal lines `step` apart, light and shade by turns.
 pub fn grain_lines(b: &mut Brush, r: Rect, step: f32, light: Color32, shade: Color32, alpha: f32) {
     if alpha <= 0.0 || step <= 0.5 {

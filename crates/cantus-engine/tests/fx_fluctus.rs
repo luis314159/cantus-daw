@@ -330,3 +330,101 @@ fn an_older_projects_fluctus_loads_in_sync_with_nothing_routed() {
     }
     assert!(seen > 0, "the fixture holds a Fluctus");
 }
+
+/// r51 polish (ADR 0196 §4 as amended): the lead's riff, seven and a half seconds of
+/// silence, the riff again; its own notes routed into its Fluctus in *Notes* with a beat's
+/// cycle. In the gap the strip rests (a cycle of silence parked it), and the riff's return
+/// wakes it with each note on its own sample: silent there. Live — resting, irregular
+/// blocks — renders what the offline render does at every block size, to the bit.
+#[test]
+fn a_retriggered_fluctus_rests_in_a_gap_and_its_notes_wake_it() {
+    let mut p = lead_only();
+    let riff: Vec<_> = p.tracks[0].clips[0]
+        .notes
+        .iter()
+        .map(|n| (n.start, n.length, n.pitch, n.velocity))
+        .collect();
+    let mut again = p.make_clip("Again", Ticks::beats(24), Ticks::beats(8));
+    for (start, length, pitch, velocity) in riff {
+        let n = p.make_note(start, length, pitch, velocity);
+        again.notes.push(n);
+    }
+    p.tracks[0].clips.push(again);
+    let fx = add_effect(&mut p, EffectKind::VolumeShaper);
+    set_all(
+        &mut p,
+        fx,
+        &[
+            ("depth", 1.0),
+            ("smooth", 0.0),
+            ("div", cantus_dsp::modfx_clock::DIV_QUARTER as f32),
+            ("p0.t", 0.0),
+            ("trigger", 1.0),
+        ],
+    );
+    let lead = p.tracks[0].id;
+    strip_of(&mut p, 0)
+        .effects
+        .iter_mut()
+        .find(|e| e.id == fx)
+        .unwrap()
+        .midi_from = Some(lead);
+    let out = render_with(&p, 256);
+    // Each eighth of the riff's return starts the cycle on its own sample.
+    for i in 0..8 {
+        let f = ((24.0 + 0.5 * i as f64) * BEAT) as usize;
+        assert_eq!(out[2 * f], 0.0, "note {i} of the return: silent on its sample");
+    }
+    assert!(
+        out[2 * (25 * BEAT as usize)..2 * (32 * BEAT as usize)]
+            .iter()
+            .any(|v| v.abs() > 1e-3),
+        "the return sounds"
+    );
+    for block in [1usize, 7, 1000, 4096] {
+        assert_null(
+            &out,
+            &render_with(&p, block),
+            0.0,
+            &format!("block {block}"),
+        );
+    }
+    let (live, rests) = live_with_rests(&p, out.len());
+    assert_null(&out, &live, 0.0, "live, resting in the gap");
+    assert!(
+        rests > 100,
+        "the strip rests in the gap ({rests} passes rested)"
+    );
+}
+
+/// [`realtime`], and how many strip passes rested.
+fn live_with_rests(project: &Project, len: usize) -> (Vec<f32>, u64) {
+    use cantus_engine::*;
+    use std::sync::Arc;
+    let (mut tx, rx_engine) = rtrb::RingBuffer::<EngineMessage>::new(64);
+    let (tx_engine, mut rx) = rtrb::RingBuffer::<EngineEvent>::new(4096);
+    let mut p = Processor::without_midi(48_000.0, rx_engine, tx_engine);
+    let mut snap = Snapshot::compile(project, 1);
+    for strip in &snap.strips {
+        for slot in &strip.effects {
+            let unit = EffectUnit::new(slot, 48_000.0);
+            tx.push(EngineMessage::AddEffect(Box::new(unit))).unwrap();
+        }
+    }
+    snap.loop_region = None;
+    tx.push(EngineMessage::SetSnapshot(Arc::new(snap))).unwrap();
+    tx.push(EngineMessage::Seek(Ticks::ZERO)).unwrap();
+    tx.push(EngineMessage::Play).unwrap();
+    let mut out = Vec::with_capacity(len);
+    let sizes = [128usize, 333, 512, 96, 1024, 17];
+    let mut i = 0;
+    while out.len() < len {
+        let n = sizes[i % sizes.len()].min((len - out.len()) / 2);
+        i += 1;
+        let mut buf = vec![0f32; n * 2];
+        p.process(&mut buf, 2);
+        out.extend_from_slice(&buf);
+        while rx.pop().is_ok() {}
+    }
+    (out, p.stats().strip_rests)
+}

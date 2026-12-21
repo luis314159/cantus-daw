@@ -91,9 +91,19 @@ const HERO_W: f32 = 150.0;
 const HERO_H: f32 = 196.0;
 const HERO_R: f32 = 50.0;
 const SMALL_W: f32 = 92.0;
-const SMALL_H: f32 = 108.0;
+const SMALL_H: f32 = 134.0;
+/// A small ring's top on the board, its radius and its centre below the top.
+const SMALL_Y: f32 = WELLS_Y - 10.0 - 114.0;
+const SMALL_R: f32 = 28.0;
+const SMALL_C: f32 = 58.0;
 /// Points the ribbon is drawn with.
 const N: usize = 360;
+/// How far (board points) the measured cycle's first tick keeps from the rise's handle.
+const CLEAR: f32 = 56.0;
+/// Where every value in the lower glass is read: the wells' common centre line (polish —
+/// the small rings' readouts on the heroes' line, so no pocket of glass is left empty
+/// under them or under the motion column).
+const WELLS_Y: f32 = 576.0;
 
 /// Everything the ribbon draws and reaches, in `body`.
 #[allow(clippy::too_many_arguments)]
@@ -176,9 +186,16 @@ impl Geo {
         let span = (ON + rise + 3.0 / hz).clamp(1.4, 4.0);
         let cents = if vs.depth_cents > 45.0 { 100.0 } else { 50.0 };
         let k = 115.0 / cents;
-        // One whole cycle after the rise, a quarter in (from a crest to the next).
-        let c1 = (rise * hz).ceil();
+        // One whole cycle after the rise, a quarter in (from a crest to the next), its
+        // first tick clear of the rise's handle by [`CLEAR`] at least (polish: a cycle that
+        // began just after the rise ended put its bracket on the handle).
+        let px = (PX1 - PX0) / span;
+        let mut c1 = (rise * hz).ceil();
         let mut t1 = ON + (c1 + 0.25) / hz;
+        while (t1 - ON - rise) * px < CLEAR && t1 + 2.0 / hz <= span - 0.02 {
+            c1 += 1.0;
+            t1 = ON + (c1 + 0.25) / hz;
+        }
         if t1 + 1.0 / hz > span - 0.02 {
             t1 = (span - 0.02 - 1.0 / hz).max(ON);
         }
@@ -463,10 +480,12 @@ fn ribbon(
         Align2::LEFT_CENTER,
         Src::Key("face.vibrans.note_on"),
     );
+    // The playhead first: the measures' chips sit on it, so it never crosses their words
+    // (ADR 0175 rule 1).
+    playhead(b, m, p, vs, tel, g);
     if g.depth > 0.0 {
         marks(b, s, m, p, vs, g, buf);
     }
-    playhead(b, m, p, vs, tel, g);
 }
 
 /// A chip on the LCD: an opaque backing (the traces pass behind it), its engraved word and
@@ -631,9 +650,11 @@ fn playhead(
     b.circle(m.p(x, y), 3.6 * k, Fill::Solid(p.play));
 }
 
-/// The lower glass: the same instrument, a darker pane, and the three sections' engraved
-/// names. (The polish's notches over Rise, Rate and Depth went in review: they pointed at
-/// the knobs, not at their parts of the ribbon, so they said nothing.)
+/// The lower glass: the same instrument, a darker pane, the three sections' engraved
+/// names, and on its top edge a notch over each of the vibrato's controls — Rise, Rate and
+/// Depth — marking where it sits under the picture, as the approved board has them: each
+/// a small inlay of the accent framed in the glass's own edge, cut into the edge (no mark
+/// floating in the gap).
 fn glass(b: &mut Brush, s: &Style, m: &Map, p: &VibransInk) {
     let k = m.k;
     let (x, y, w, h) = GLASS;
@@ -647,6 +668,11 @@ fn glass(b: &mut Brush, s: &Style, m: &Map, p: &VibransInk) {
         0.8 * k,
         with_alpha(p.white, if p.light { 0.6 } else { 0.08 }),
     );
+    for x in [RISE_X, RATE_X, DEPTH_X] {
+        let cx = m.p(x, 0.0).x;
+        part::notch(b, cx, r.top() - 0.5 * k, 7.0 * k, p.lcd_edge);
+        part::notch(b, cx, r.top() + 0.6 * k, 4.4 * k, p.acc);
+    }
     header(b, s, m, p, (36.0, 236.0), "face.vibrans.motion", false);
     header(b, s, m, p, (262.0, 776.0), "face.vibrans.vibrato", true);
     header(b, s, m, p, (800.0, 964.0), "face.vibrans.output", false);
@@ -864,7 +890,7 @@ fn motion(
         &shape_glyph,
     );
     // Stereo: a small ring with its name and readout beside it (the column's foot).
-    let r = m.r(36.0, 530.0, 200.0, 56.0);
+    let r = m.r(36.0, WELLS_Y - 40.0, 200.0, 56.0);
     hits.spread = r;
     let paint = |b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let Some(kl) = bd::look(l) else {
@@ -885,7 +911,7 @@ fn motion(
         );
         hover(b, c, r, st, p, kk);
         let words = Rect::from_min_size(
-            pos2(rect.left() + 60.0 * kk, rect.top() + 2.0 * kk),
+            pos2(rect.left() + 60.0 * kk, rect.top() + 4.0 * kk),
             vec2(130.0, 20.0) * kk,
         );
         Words::label(10.5, p.label).caps(1.26).put_in(
@@ -925,7 +951,7 @@ fn motion(
 fn spread_value(rect: Rect, _s: &Style) -> Rect {
     let kk = rect.width() / 200.0;
     Rect::from_min_size(
-        pos2(rect.left() + 60.0 * kk, rect.top() + 26.0 * kk),
+        pos2(rect.left() + 60.0 * kk, rect.top() + 30.0 * kk),
         vec2(66.0, 20.0) * kk,
     )
 }
@@ -991,7 +1017,7 @@ fn glyph(b: &mut Brush, kind: usize, at: Pos2, ink: egui::Color32, kk: f32) {
 fn small_value(rect: Rect, _s: &Style) -> Rect {
     let kk = rect.width() / SMALL_W;
     Rect::from_min_size(
-        pos2(rect.center().x - 31.0 * kk, rect.top() + 86.0 * kk),
+        pos2(rect.center().x - 31.0 * kk, rect.top() + 114.0 * kk),
         vec2(62.0, 20.0) * kk,
     )
 }
@@ -1022,7 +1048,7 @@ fn small(
     ),
     cx: f32,
 ) -> Rect {
-    let r = m.r(cx - SMALL_W * 0.5, 436.0, SMALL_W, SMALL_H);
+    let r = m.r(cx - SMALL_W * 0.5, SMALL_Y, SMALL_W, SMALL_H);
     let paint = |b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let Some(kl) = bd::look(l) else {
             return;
@@ -1046,8 +1072,8 @@ fn small(
                 kk,
             );
         }
-        let c = pos2(rect.center().x, rect.top() + 52.0 * kk);
-        let rr = 26.0 * kk;
+        let c = pos2(rect.center().x, rect.top() + SMALL_C * kk);
+        let rr = SMALL_R * kk;
         let from = if (kl.default - 0.5).abs() < 0.02 {
             0.5
         } else {

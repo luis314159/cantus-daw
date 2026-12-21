@@ -149,6 +149,17 @@ fn chart(
         (p.black, p.shadow_a),
         k,
     );
+    // Polish: the chrome's light (Paper, where the bezel sits on a light covering).
+    part::chrome(
+        b,
+        m.r(22.0, 50.0, 956.0, 262.0),
+        m.r(26.0, 54.0, 948.0, 254.0),
+        m.s(9.0),
+        [p.bezel0, p.bezel1, p.bezel2],
+        (p.white, p.black),
+        p.chrome_a,
+        k,
+    );
     b.rrect(m.r(26.0, 54.0, 948.0, 254.0), m.s(6.0), Fill::Solid(p.rim));
     let (x, y, w, h) = CHART;
     let paper = m.r(x, y, w, h);

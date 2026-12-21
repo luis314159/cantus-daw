@@ -762,14 +762,29 @@ fn well_param(
         if (st.hovered || st.active) && !st.disabled {
             b.rrect_stroke(rect, 3.0 * kk, kk, with_alpha(p.acc, 0.7));
         }
-        Words::new(11.0, p.ink).mono().put_in(
-            b,
-            s,
-            m.tk,
-            rect.shrink2(vec2(6.0 * kk, 0.0)),
-            egui::Align::Max,
-            Src::Str(l.value),
-        );
+        // Polish: the number and its unit as every other readout on the face writes them
+        // («100 %», the unit dimmed — ADR 0175 rule 5), right-aligned in the well.
+        let (num, unit) = bd::split(l.value);
+        let inner = rect.shrink2(vec2(6.0 * kk, 0.0));
+        if unit.is_empty() {
+            Words::new(11.0, p.ink).mono().put_in(
+                b,
+                s,
+                m.tk,
+                inner,
+                egui::Align::Max,
+                Src::Str(num),
+            );
+        } else {
+            let ink = Readout {
+                value: p.ink,
+                unit: p.dim,
+                size: 11.0,
+                unit_size: 9.5,
+            };
+            let split_x = inner.right() - 6.0 * kk * unit.chars().count().max(1) as f32 - 3.0 * kk;
+            bd::readout(b, s, m, inner, split_x, l.value, &ink);
+        }
         if st.focused {
             crate::kit::focus_ring(b, rect, 3.0 * kk, s);
         }
@@ -1904,7 +1919,7 @@ fn controls_row(
 ) {
     let _ = tel;
     with_brush(ui.painter(), |b| {
-        titled(b, s, m, p, (14.0, Y0, 330.0, CARD_H), "fluctus.card.depth");
+        titled(b, s, m, p, (14.0, Y0, 330.0, CARD_H), "fx.group.amount");
         titled(b, s, m, p, (352.0, Y0, 440.0, CARD_H), "fluctus.card.cycle");
         titled(
             b,

@@ -73,6 +73,13 @@ pub struct Knobs {
 const Y0: f32 = 316.0;
 /// A small knob's radius (Speed, Length, Crossover, Output: one size).
 const SMALL_R: f32 = 24.0;
+/// A small knob's cell: its name (16), the knob 6 under it, the readout 8 under the knob.
+const SMALL_H: f32 = 49.0 + 2.0 * SMALL_R;
+/// The middle's two cards (polish: the densest part of the five faces given room — each
+/// card's controls inside it with a margin, the readouts clear of its foot, the names one
+/// step under the card's title).
+const TIMING: (f32, f32, f32, f32) = (294.0, Y0, 412.0, 136.0);
+const BAND: (f32, f32, f32, f32) = (294.0, Y0 + 144.0, 412.0, 148.0);
 
 /// Everything the two knobs draw and reach, in `body`.
 #[allow(clippy::too_many_arguments)]
@@ -130,24 +137,10 @@ pub(super) fn body_ui(
                 Src::Key(key),
             );
         }
-        titled(
-            b,
-            &s,
-            &m,
-            &p,
-            (294.0, Y0, 412.0, 128.0),
-            "impetus.card.timing",
-        );
-        titled(
-            b,
-            &s,
-            &m,
-            &p,
-            (294.0, Y0 + 136.0, 412.0, 156.0),
-            "impetus.card.band",
-        );
+        titled(b, &s, &m, &p, TIMING, "impetus.card.timing");
+        titled(b, &s, &m, &p, BAND, "impetus.card.band");
         let w = Words::label(10.0, p.dim).caps(1.0);
-        let at = (310.0, Y0 + 136.0 + 90.0);
+        let at = (310.0, BAND.1 + 86.0);
         w.put(
             b,
             &s,
@@ -159,8 +152,8 @@ pub(super) fn body_ui(
         );
         b.vline(
             m.p(530.0, 0.0).x,
-            m.p(0.0, Y0 + 170.0).y,
-            m.p(0.0, Y0 + 276.0).y,
+            m.p(0.0, BAND.1 + 36.0).y,
+            m.p(0.0, BAND.1 + BAND.3 - 12.0).y,
             m.k,
             with_alpha(p.rule, p.rule_a),
         );
@@ -176,7 +169,7 @@ pub(super) fn body_ui(
         &p,
         "speed",
         "fx.impetus.speed",
-        (430.0, Y0 + 20.0),
+        (430.0, TIMING.1 + 26.0),
         true,
         &ms_pill,
     );
@@ -188,7 +181,7 @@ pub(super) fn body_ui(
         &p,
         "length",
         "fx.impetus.length",
-        (570.0, Y0 + 20.0),
+        (570.0, TIMING.1 + 26.0),
         true,
         &ms_pill,
     );
@@ -201,7 +194,7 @@ pub(super) fn body_ui(
         &p,
         "xover",
         "fx.impetus.xover",
-        (618.0, Y0 + 136.0 + 22.0),
+        (618.0, BAND.1 + 22.0),
         split,
         &hz_pill,
     );
@@ -213,7 +206,7 @@ pub(super) fn body_ui(
         &p,
         "out",
         "fx.impetus.out",
-        (938.0, 96.0),
+        (938.0, 104.0),
         true,
         &db_readout,
     );
@@ -238,7 +231,7 @@ pub(super) fn body_ui(
         "impetus.delta_tip",
     );
     bands(host, ui, &s, &m, &p, is, hits);
-    hits.key = m.r(310.0, Y0 + 136.0 + 98.0, 194.0, 26.0);
+    hits.key = m.r(310.0, BAND.1 + 94.0, 194.0, 26.0);
     let mut c = bd::at(ui, hits.key);
     st.key_field = dynfx::key_source(
         host,
@@ -288,7 +281,7 @@ fn card(b: &mut Brush, m: &Map, p: &ImpetusInk, r: Rect) {
 }
 
 /// A card at (`x`, `y`, `w`, `h`) on the board, with a title and the accent's mark before
-/// it, a rule under it.
+/// it (no rule under it, as the board: the controls' names sit a step lower and smaller).
 #[allow(clippy::too_many_arguments)]
 fn titled(
     b: &mut Brush,
@@ -306,7 +299,7 @@ fn titled(
         1.2 * k,
         Fill::Solid(p.acc),
     );
-    let t = Words::label(10.5, p.label).caps(1.47);
+    let t = Words::label(11.0, p.label).caps(1.54);
     t.put(
         b,
         s,
@@ -315,13 +308,6 @@ fn titled(
         200.0,
         Align2::LEFT_CENTER,
         Src::Key(key),
-    );
-    b.hline(
-        r.left() + 10.0 * k,
-        r.right() - 10.0 * k,
-        r.top() + 30.0 * k,
-        k,
-        with_alpha(p.rule, p.rule_a),
     );
 }
 
@@ -843,17 +829,17 @@ fn small(
     on: bool,
     pill: controls::Pill<'_>,
 ) -> Rect {
-    let rect = m.r(cx - 50.0, top, 100.0, 63.0 + 2.0 * SMALL_R);
+    let rect = m.r(cx - 50.0, top, 100.0, SMALL_H);
     let paint = |b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let Some(kl) = bd::look(l) else {
             return;
         };
         let kk = rect.width() / 100.0;
         let dim = st.disabled;
-        let t = Rect::from_min_size(rect.min, vec2(rect.width(), 20.0 * kk));
-        let w = Words::label(10.5, if dim { p.dim } else { p.label }).caps(1.26);
+        let t = Rect::from_min_size(rect.min, vec2(rect.width(), 16.0 * kk));
+        let w = Words::label(10.0, if dim { p.dim } else { p.label }).caps(1.2);
         w.put_in(b, s, m.tk, t, egui::Align::Center, Src::Key(label));
-        let c = pos2(rect.center().x, rect.top() + (30.0 + SMALL_R) * kk);
+        let c = pos2(rect.center().x, rect.top() + (22.0 + SMALL_R) * kk);
         part::chicken(
             b,
             c,
@@ -899,7 +885,7 @@ fn bands(
     let now = is.band as usize;
     let name = frame::tr("fx.impetus.band");
     for i in 0..3 {
-        let r = m.r(310.0 + i as f32 * 66.0, Y0 + 136.0 + 34.0, 62.0, 28.0);
+        let r = m.r(310.0 + i as f32 * 66.0, BAND.1 + 32.0, 62.0, 28.0);
         hits.bands[i] = r;
         let on = i == now;
         let resp = ui.interact(r, ui.id().with(("impetus-band", i)), Sense::click());

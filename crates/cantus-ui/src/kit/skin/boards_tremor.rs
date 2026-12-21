@@ -1,6 +1,8 @@
 //! Tremor's amplifier (round 51): vinyl covering, a chrome window round chart paper, an
 //! engraved plate with black graduated dials. Generated from the approved boards'
-//! palettes (`tools/design/r51faces/tremor.py`).
+//! palettes (`tools/design/r51faces/tremor.py`). `chrome_a` (round 51's polish): how much
+//! of the chrome's light the kit draws on the window's bezel (`kit::board::chrome`) — Paper
+//! only, where the bezel sits on a light covering and read flat without it.
 
 use super::*;
 
@@ -9,7 +11,7 @@ board_pal!(
     TremorPal, TremorInk {
         tolex, speck, acc, acc_t, ink, label, dim, plate_t, plate, plate_hi, mark, dim_lit, well, well_edge, rock_off0, rock_off1, rock_on0, rock_on1, rock_bg, btn0, btn1, btn_on, rear, rule, paper, paper2, grid_min, grid_maj, bezel0, bezel1, bezel2, bezel_edge, screw, trace_l, trace_r, chart_ink, chart_dim, chart_line, dial_body, pointer, selector0, selector1, jewel_rim0, jewel_rim1, jewel_hot, jewel_deep, black, rim, white,
     } {
-        plate_hi_a, rear_a, rule_a, shadow_a, bezel_edge_a, grain_a, speck_a,
+        plate_hi_a, rear_a, rule_a, shadow_a, bezel_edge_a, grain_a, speck_a, chrome_a,
     }
 );
 
@@ -70,6 +72,7 @@ pub const TREMOR_SLATE: TremorPal = TremorPal {
     bezel_edge_a: 0.0,
     grain_a: 0.0,
     speck_a: 0.45,
+    chrome_a: 0.0,
 };
 
 pub const TREMOR_NIGHT: TremorPal = TremorPal {
@@ -129,6 +132,7 @@ pub const TREMOR_NIGHT: TremorPal = TremorPal {
     bezel_edge_a: 0.0,
     grain_a: 0.0,
     speck_a: 0.45,
+    chrome_a: 0.0,
 };
 
 pub const TREMOR_PAPER: TremorPal = TremorPal {
@@ -188,6 +192,7 @@ pub const TREMOR_PAPER: TremorPal = TremorPal {
     bezel_edge_a: 1.0,
     grain_a: 0.1,
     speck_a: 0.45,
+    chrome_a: 1.0,
 };
 
 /// Tremor's rooms: Slate, Night, Paper.

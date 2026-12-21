@@ -24,8 +24,10 @@ first.
    - **Sync** — the unit as it was, to the bit: the cycle is the song position's.
    - **Notes** — each note-on the slot hears (its MIDI input, ADR 0022) starts the cycle at
      its offset **on the note's own sample**: the engine hands the offset in with the note
-     (`FxUnit::note`), the DSP keeps up to 32 starts per block in a fixed array and resets
-     the phase when the sample loop reaches each.
+     (`FxUnit::note`), the DSP marks it in a fixed bit field, one bit per sample of the
+     block (8 192: the engine's largest block), and resets the phase when the sample
+     loop reaches each — any number of notes in one block, nothing dropped, nothing
+     allocated (polish: the first version kept 32 and dropped the rest).
    - **Audio** — a transient in the key starts it: the side-chain when one is routed, the
      unit's own input otherwise. The detector is two one-pole followers on the key's peak
      (fast: 0.5 ms up, 10 ms down; slow: 60 ms) and a hit is the fast one over the
@@ -38,8 +40,16 @@ first.
    reach in *Audio*.
 3. Fluctus now **takes notes and a side-chain** (`TAKES_NOTES`, `TAKES_SIDECHAIN`): the slot
    menu offers both, as for every keyed unit. In *Sync* neither is read.
-4. A retriggered cycle is **never at rest** (ADR 0192): it runs free of the song, so the
-   engine never skips it while the transport is stopped.
+4. A retriggered cycle **rests after a whole cycle of silence** (ADR 0192; polish, which
+   replaced «never at rest»): while it hears anything — a sample of input or key, a note —
+   it runs free; when nothing has been heard and nothing has started it for one whole
+   cycle, it **parks**: the cycle waits at its start, the level there, the detector
+   cleared — the state a new unit starts in — and the unit is at rest, so the engine skips
+   it. The next note, hit or sound starts it from there. While it sounds, and through any
+   gap shorter than a cycle, no sample changes; only a sound that comes back after a whole
+   cycle of silence *without* a note or a hit now finds the cycle at its start (before, it
+   found it wherever the free-running cycle had got to — a place that depended on when the
+   unit was made, so offline and live could only agree by chance).
 5. **Draw tools** on the curve's glass, beside the grid: *Select* (as before), *Pencil*
    (freehand, thinned to at most 16 points with Ramer–Douglas–Peucker so the curve stays
    editable), *Line* (a straight segment dragged across the points it replaces) and
@@ -67,9 +77,16 @@ first.
   sample before is not); the same at blocks of 1, 7, 333, 512 and 4 096, to the bit.
 - *Audio*: a hit in the key starts the cycle within ten samples of its rise, once; a hit
   under the sensitivity starts nothing; block-size independent to the bit.
-- A retriggered Fluctus is never at rest. The detector and the note list are plain fixed
-  fields (no `Vec`, no lock); `rt_memory` still counts no allocation with Fluctus in the
-  engine.
+- A retriggered Fluctus runs while it sounds and rests after a cycle of silence; parked it
+  is as good as new, and skipping its silence is processing it, to the bit
+  (`a_parked_cycle_is_a_new_one_and_skipping_is_silence`, and `fx_contract`'s twins over
+  random settings, *Notes* and *Audio* among them); a gap shorter than a cycle changes no
+  sample. A hundred notes in one block (three on each sample) each start the cycle on
+  their own sample at every split. The detector and the bit field are plain fixed fields
+  (no `Vec`, no lock); `rt_memory` still counts no allocation with Fluctus in the engine.
+  Through the engine (`fx_fluctus`): the riff, 7.5 s of silence and the riff again — the
+  strip rests in the gap, each returning note starts the cycle on its sample, and live
+  (resting, irregular blocks) equals offline at every block size.
 - Through the whole engine (`fx_fluctus`): the bass's notes routed into the lead's Fluctus
   make the output exactly 0 on each note's sample, rising from nothing after it and open
   before it; *Sync* with the same curve is not; at blocks of 1, 7, 256, 1 000 and 4 096 and
