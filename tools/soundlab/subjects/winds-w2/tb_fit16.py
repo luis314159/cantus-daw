@@ -12,6 +12,10 @@ TinySOL, into the model's `note_table` (interpolated between the fitted notes).
     python -I tb_fit16.py fit v62 55ff steep_gain cen 0.8,1.2 --nb
         # round 17: the target the median of the TinySOL take and its neighbours a semitone
         # either side (Iowa stays held out); `shut` is the lip's closed share of the cycle
+    python -I tb_fit16.py room
+        # round 18: the sets' centroid ratio at notes outside the fit -> W2_OUT/room18.json;
+        # `--room` then corrects TinySOL's centroid targets by it (amid / churn / coh: level
+        # flutter 3-8 Hz, waveform churn and frequency coherence, as deep_figs reads them)
 """
 import json
 import sys
@@ -25,7 +29,10 @@ sys.path.insert(0, str(HERE.parents[0] / "winds-sax"))
 
 CLS = {"pp": "soft", "mf": "mid", "ff": "loud"}
 NEIGH = False                       # round 17: `--nb`, the target the TinySOL neighbours' median
-FEATS = ("cen", "grain", "wander", "pk", "g20", "oe")
+FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh")
+DEEP = {"amid": "am_mid", "churn": "phase_spread", "coh": "coh_fm"}   # round 18: deep_figs' readers
+ROOM = None                         # round 18: `--room`, TinySOL's centroid targets x the set
+# difference (Iowa / TinySOL) fitted by `room` at notes outside the fit
 K_GRAIN = "m:grain, level 2-20 Hz (dB)"
 K_WAND = "m:pitch 0.3-2 Hz (cents)"
 K_PK = "atk peak re steady (dB)"
@@ -39,6 +46,19 @@ def _env():
     from soundlab import battery
     import deep
     return T, LW, C, D, battery, deep
+
+
+def _deep(m):
+    import deep_figs as DF
+    rd = {k: f for k, _, _, f, _ in DF.FEATURES}
+    out = {}
+    for a, k in DEEP.items():
+        try:
+            v = rd[k](m)
+            out[a] = np.nan if v is None else float(v)
+        except Exception:           # noqa: BLE001 (a reading the take cannot give)
+            out[a] = np.nan
+    return out
 
 
 def _g20(m):
@@ -64,11 +84,19 @@ class Cell:
             # either side (the same dynamic), each feature their median: a target less tied to
             # one take (Iowa stays out: it is the held-out set)
             self.target = self._neigh(env)
+            self._room()
             return
         self.target = {"cen": tk[0]["bright"]["centroid"] if tk else np.nan,
                        "grain": rd.get(K_GRAIN, np.nan), "wander": rd.get(K_WAND, np.nan),
                        "pk": rd.get(K_PK, np.nan), "g20": _g20(tk[0]) if tk else np.nan,
-                       "oe": tk[0]["bright"].get("odd_even", np.nan) if tk else np.nan}
+                       "oe": tk[0]["bright"].get("odd_even", np.nan) if tk else np.nan,
+                       **(_deep(tk[0]) if tk else {a: np.nan for a in DEEP})}
+        self._room()
+
+    def _room(self):
+        if ROOM and np.isfinite(self.target["cen"]):
+            a, b = ROOM[self.dyn]           # log(Iowa / TinySOL) = a + b (midi - 60)
+            self.target["cen"] *= float(np.exp(a + b * (self.midi - 60)))
 
     def _neigh(self, env):
         T, LW, C, D, battery, deep = env
@@ -81,14 +109,15 @@ class Cell:
                          sub="battery")
             rows.append({"cen": m["bright"]["centroid"], "grain": rd.get(K_GRAIN, np.nan),
                          "wander": rd.get(K_WAND, np.nan), "pk": rd.get(K_PK, np.nan), "g20": _g20(m),
-                         "oe": m["bright"].get("odd_even", np.nan)})
+                         "oe": m["bright"].get("odd_even", np.nan), **_deep(m)})
         self.n_takes = len(rows)
         return {k: float(np.nanmedian([r[k] for r in rows])) if rows else np.nan for k in FEATS}
 
     def line(self):
         t = self.target
         return (f"take   cen {t['cen']:5.0f} grain {t['grain']:.2f} wander {t['wander']:4.1f} "
-                f"pk {t['pk']:+5.1f} g20 {t['g20']:+5.0f} oe {t['oe']:+5.1f}")
+                f"pk {t['pk']:+5.1f} g20 {t['g20']:+5.0f} oe {t['oe']:+5.1f} amid {t['amid']:.2f} "
+                f"churn {t['churn']:.2f} coh {t['coh']:.2f}")
 
 
 def measure(env, cell, version, over):
@@ -101,7 +130,7 @@ def measure(env, cell, version, over):
     m = deep.measure(y, cell.midi)
     out = {"cen": m["bright"]["centroid"], "grain": mb.get(K_GRAIN, np.nan),
            "wander": mb.get(K_WAND, np.nan), "pk": mb.get(K_PK, np.nan), "g20": _g20(m),
-           "oe": m["bright"].get("odd_even", np.nan), "shut": info.get("closed", np.nan),
+           "oe": m["bright"].get("odd_even", np.nan), "shut": info.get("closed", np.nan), **_deep(m),
            "lip": info.get("lip_cents") or 0.0, "slide": info.get("slide_cents") or 0.0,
            "gates": "/".join(sorted({x.split(":")[0] for x in fs})) or "ok"}
     return out
@@ -109,7 +138,8 @@ def measure(env, cell, version, over):
 
 def fmt(o):
     return (f"cen {o['cen']:5.0f} grain {o['grain']:.2f} wander {o['wander']:4.1f} pk {o['pk']:+5.1f} "
-            f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
+            f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} amid {o['amid']:.2f} churn {o['churn']:.2f} "
+            f"coh {o['coh']:.2f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
 
 
 def with_entry(T, version, over, param, dyn, midi, val):
@@ -152,8 +182,48 @@ def fit(version, c, param, feat, values, over):
     print(f"  -> {param} {hit:.3f} meets the take's {feat} {tgt:.2f}", flush=True)
 
 
+FIT_NOTES = (41, 46, 50, 55, 60, 65, 70)
+
+
+def room():
+    """Round 18: the two sets' centroid difference at the notes outside the fit (none within a
+    semitone of a fitted note), per dynamic: log(Iowa / TinySOL) = a + b (midi - 60), fitted and
+    written to W2_OUT/room18.json for `--room`. Iowa's takes at the fitted notes stay unread."""
+    T, LW, C, D, battery, deep = _env()
+    from collections import defaultdict
+    cen = defaultdict(list)
+    for e in C.catalogue("trombone"):
+        if e["art"] == "vib" or any(abs(e["note"] - n) <= 1 for n in FIT_NOTES):
+            continue
+        st = "iowa" if "iowa" in e["inst"] else "tinysol" if "tinysol" in e["inst"] else None
+        if st is None:
+            continue
+        key = f"r18-deep-{Path(e['path']).stem}-{(e.get('seg') or [0])[0]}"
+        m = C.cached(key, lambda e=e: deep.measure(C.read(e), e["note"]), sub="battery")
+        c = (m.get("bright") or {}).get("centroid") if isinstance(m, dict) else None
+        if c:
+            cen[(e["dyn"], e["note"], st)].append(float(c))
+    out = {}
+    for dyn in ("pp", "mf", "ff"):
+        xs, ys = [], []
+        for n in sorted({k[1] for k in cen if k[0] == dyn}):
+            a_, b_ = cen.get((dyn, n, "iowa")), cen.get((dyn, n, "tinysol"))
+            if a_ and b_:
+                r = float(np.log(np.median(a_) / np.median(b_)))
+                xs.append(n)
+                ys.append(r)
+                print(f"{dyn} {n}: Iowa {np.median(a_):5.0f} TinySOL {np.median(b_):5.0f} ratio {np.exp(r):.2f}",
+                      flush=True)
+        if len(xs) >= 3:
+            bb, aa = np.polyfit(np.array(xs) - 60.0, ys, 1)
+            out[dyn] = [float(aa), float(bb)]
+            print(f"{dyn}: Iowa / TinySOL = exp({aa:+.3f} {bb:+.4f} (midi - 60)): x{np.exp(aa + bb * -19):.2f} "
+                  f"at F2, x{np.exp(aa):.2f} at C4, x{np.exp(aa + bb * 10):.2f} at B-flat 4", flush=True)
+    (C.OUT / "room18.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+
+
 def main(argv):
-    if len(argv) < 3:
+    if len(argv) < 1 or (argv[0] != "room" and len(argv) < 3):
         print(__doc__)
         return 2
     import tb_probe as TP
@@ -161,6 +231,14 @@ def main(argv):
     if "--nb" in argv:
         NEIGH = True
         argv = [a for a in argv if a != "--nb"]
+    if "--room" in argv:
+        global ROOM
+        import w2common as C
+        ROOM = json.loads((C.OUT / "room18.json").read_text(encoding="utf-8"))
+        argv = [a for a in argv if a != "--room"]
+    if argv and argv[0] == "room":
+        room()
+        return 0
     cmd, ver = argv[0], argv[1]
     if cmd == "look":
         rest = " ".join(argv[3:]).split("|")
