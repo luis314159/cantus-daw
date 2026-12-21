@@ -1,0 +1,135 @@
+"""Round 9's lip probe (`docs/winds/w2-brass.md` section 9): the lip against Boutin, Fletcher,
+Smith & Wolfe 2015 (JASA 137, trombone, one advanced player, mp) before any sound is judged.
+One short render per cell on the bore with its note's resonance at the note (no player, no
+tuning), read in the steady part:
+
+- open: the share of the cycle the lips are apart (Boutin: 0.90 at B-flat 2, 0.94 at F4)
+- cup h2 h3: the mouthpiece pressure's harmonics re h1, dB (Boutin: h2 -5.0 at B-flat 2, -14.0 at F4)
+- flow h2 h3: the total flow's harmonics re h1, dB; Boutin's cup h2 less our bore's |Z(2f)| / |Z(f)|
+  at 1.1 % above its resonance (-4.0 dB at B-flat 2, -8.0 at F4) gives about -1 at B-flat 2, -6 at F4
+- sw/tot: the swept flow's peak to peak over the total flow's (Boutin B-flat 2: 180 / 400 = 0.45)
+- umin: the total flow's minimum over its mean (Boutin B-flat 2: briefly negative)
+- cup+ / cup-: the cup pressure's maximum and minimum over the mouth pressure (Fletcher &
+  Tarnopolsky 1999: it rises each cycle to nearly the blowing pressure)
+- cents: the playing frequency re the bore's resonance (Boutin: about +19, 1.1 % above)
+- cup+ / cup- targets read off Boutin et al.'s Figs. 6 and 8: B-flat 2 (mouth 1.4 kPa) about +1.0 / -2.4,
+  a plateau near the mouth pressure while the lips are open and a deep dip while they are shut;
+  F4 (mouth about 2.9 kPa) about +0.86 / -0.97, nearly sinusoidal, the aperture flat-topped
+- ph sw / ph h: the phase of the swept flow's and the opening's fundamentals re the total flow's,
+  degrees (Boutin B-flat 2: the swept flow ahead of the total flow, the opening behind it)
+
+    python -I tb_probe9.py lip <version> <cells> [k=v ...] [| k=v ...]
+
+`cells` like 46:0.58,65:0.58 (midi:gamma); values as `tb_probe.parse`. Python, offline.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import tb_probe as TP  # noqa: E402
+
+
+def fund(x, f, sr):
+    """The complex fundamental (and the levels of h1-h4, dB re h1) of a steady segment."""
+    n = len(x)
+    t = np.arange(n) / sr
+    w = np.hanning(n)
+    c = [np.sum(w * x * np.exp(-2j * np.pi * k * f * t)) for k in range(1, 5)]
+    lv = 20 * np.log10(np.abs(c) + 1e-30)
+    return c[0], lv - lv[0]
+
+
+def refine_f(x, f0, sr):
+    seg = np.asarray(x, float) * np.hanning(len(x))
+    nf = 1 << 20
+    sp = np.abs(np.fft.rfft(seg, nf))
+    fr = np.fft.rfftfreq(nf, 1 / sr)
+    sel = np.abs(fr - f0) < 0.06 * f0
+    return float(fr[sel][np.argmax(sp[sel])])
+
+
+def run(T, S, midi, g, p, lip_s=1.0):
+    """One short render of the cell; the readings as a dict (None when silent)."""
+    sr = T.SR
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    q = dict(p, lips=tuple((r * lip_s, a, b_, c) for r, a, b_, c in p["lips"]))
+    v = T.voice(midi, q.get("geo", "v1"), q.get("cup_v"))
+    sc0 = f / float(v.w[v.i_note] / (2 * np.pi))
+    y, info = T.tb_synth(midi, "mf", 1.6, q, sc0, 1)
+    a, b = int((S.PRE + 0.7) * sr), int((S.PRE + 1.5) * sr)
+    pm, ut, us, h = info["pm"][a:b], info["u_lip"][a:b], info["u_sw"][a:b], info["h_open"][a:b]
+    if np.max(np.abs(pm)) < 1e-4 * g:
+        return None
+    fp = refine_f(pm, f, sr)
+    cu, cl = fund(pm, fp, sr)
+    ct, fl = fund(ut, fp, sr)
+    cs, _ = fund(us, fp, sr)
+    ch, _ = fund(h, fp, sr)
+    span = lambda z: np.percentile(z, 99.5) - np.percentile(z, 0.5)  # noqa: E731
+    ph = lambda c: float(np.degrees(np.angle(c / ct)))  # noqa: E731
+    return dict(open=float(np.mean(h > 0)), cup2=cl[1], cup3=cl[2], fl2=fl[1], fl3=fl[2],
+                sw=span(us) / (span(ut) + 1e-30), umin=float(np.min(ut) / (np.mean(ut) + 1e-30)),
+                cmax=float(np.max(pm) / g), cmin=float(np.min(pm) / g), cents=1200 * np.log2(fp / f),
+                phs=ph(cs), phh=ph(ch), lip_s=lip_s)
+
+
+def lip(version, cells, variants, log=print):
+    """`aim=19` in a variant: the lip's frequencies scaled (secant, up to 6 renders) until the
+    note plays that many cents above the bore's resonance, as Boutin et al.'s players did."""
+    import lip_trombone as T
+    import modal_sax as S
+    for cell in cells:
+        midi, g = cell.split(":")
+        midi, g = int(midi), float(g)
+        for over in variants:
+            over = dict(over)
+            aim = over.pop("aim", None)
+            p = T.tb_params(version)
+            p.update(over)
+            p["gamma"] = dict(p["gamma"], mf=g)
+            p["_debug"] = 1
+            if not p.get("p_ref") and not p.get("ft_ref"):
+                p["p_ref"] = 6000.0
+            m = run(T, S, midi, g, p)
+            if aim is not None and m is not None:
+                s0, c0 = 1.0, m["cents"]
+                s1 = 0.9 if c0 > aim else 1.1
+                for _ in range(6):
+                    m1 = run(T, S, midi, g, p, s1)
+                    if m1 is None:
+                        s1 = 0.5 * (s0 + s1)
+                        continue
+                    m = m1
+                    if abs(m1["cents"] - aim) < 3:
+                        break
+                    c1 = m1["cents"]
+                    s2 = s1 + (aim - c1) * (s1 - s0) / (c1 - c0) if c1 != c0 else s1 * 0.95
+                    s0, c0, s1 = s1, c1, float(np.clip(s2, 0.4, 1.6))
+            tag = f"{midi} g{g:.2f} " + " ".join(
+                f"{k}={v_}" for k, v_ in over.items() if k != "lips") + (" L" + "/".join(
+                    f"{r:.2f}" for r, *_ in over["lips"]) if "lips" in over else "") + (f" aim{aim:.0f}" if aim is not None else "")
+            if m is None:
+                log(f"{tag[:52]:52s} silent")
+                continue
+            log(f"{tag[:52]:52s} open {m['open']:.2f} | cup h2 {m['cup2']:+5.1f} h3 {m['cup3']:+5.1f} | flow h2 {m['fl2']:+5.1f}"
+                f" h3 {m['fl3']:+5.1f} | sw/tot {m['sw']:.2f} umin {m['umin']:+5.2f} | cup+ {m['cmax']:+5.2f}"
+                f" cup- {m['cmin']:+5.2f} | cents {m['cents']:+5.1f} (lip x{m['lip_s']:.3f}) | ph sw {m['phs']:+4.0f}"
+                f" ph h {m['phh']:+4.0f}")
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 2
+    cmd, ver, cells = argv[0], argv[1], argv[2].split(",")
+    rest = " ".join(argv[3:]).split("|")
+    variants = [TP.parse(r.split()) for r in rest] if argv[3:] else [{}]
+    {"lip": lip}[cmd](ver, cells, variants)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

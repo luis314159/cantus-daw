@@ -431,7 +431,7 @@ LAST = {}
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
               sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None,
-              stick=False, cdamp=0.0):
+              stick=False, cdamp=0.0, ceil=0.0, ceil_k=0.0, ceil_damp=0.0):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -468,6 +468,7 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
     p2 = np.zeros(len(w))
     u2 = pp = 0.0
     P, U, H = np.empty(n), np.empty(n), np.empty(n)
+    US = np.zeros(n)
     for i in range(n):
         if detune is not None and i % 32 == 0:
             b0, b2, a1, a2 = S.biquads(w * detune[i], Q, C, sr)
@@ -485,7 +486,11 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             drv = ks[j] * (g - pp)
             if contact and hp < 0.0:    # the lips in contact: a restoring pressure that grows
                 drv += ka[j] * contact * h_s * (-hp / h_s) ** contact_exp   # with the overlap
+            if ceil and hp > ceil * h_s:    # round 9: the opening saturates (Fletcher & Tarnopolsky
+                drv -= ka[j] * ceil_k * (hp - ceil * h_s)   # 1999: tissue and the cup's rim, ~1 mm)
             cj = c2[j] * (1.0 + cdamp) if (cdamp and hp < 0.0) else c2[j]   # round 7: the tissue's
+            if ceil_damp and ceil and hp > ceil * h_s:
+                cj = c2[j] * (1.0 + ceil_damp)
             x = (drv - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - cj)) / (c1[j] + cj)   # loss in contact
             if sweep and j == 0:        # the outward mode's motion into the cup displaces air
                 us = sweep * (x - xa[j]) * sr / w_note
@@ -528,6 +533,8 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
         pp = p
         hp = h
         P[i], U[i], H[i] = p, u, h
+        US[i] = us
+    LAST["us"] = US
     LAST["sweep_share"] = math.sqrt(acc[0] / acc[1]) if acc[1] > 0 else 0.0
     return P, U, H
 
@@ -980,24 +987,31 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                          p.get("contact", 0.0), p.get("contact_exp", 1.0),
                          (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn],
                           int(p.get("gap_release", 0.0) * sr2))
-                         if p.get("tongue_gap") else None, bool(p.get("stick")), p.get("contact_damp", 0.0))
+                         if p.get("tongue_gap") else None, bool(p.get("stick")), p.get("contact_damp", 0.0),
+                         p.get("ceil", 0.0), p.get("ceil_k", 0.0), p.get("ceil_damp", 0.0))
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
     a, b = int((S.PRE + 0.4) * sr2), int((S.PRE + dur) * sr2)
     info = {"sweep_share": LAST.get("sweep_share", 0.0), "closed": float(np.mean(Hh[a:b] <= 0.0)), "p_peak": float(np.max(np.abs(P[a:b]))) if b > a else 0.0}
-    if p["p_ref"]:
-        pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p["p_ref"]
+    p_ref = p["p_ref"]
+    if p.get("ft_ref"):             # round 9: the pressure scale follows the note (Fletcher &
+        # Tarnopolsky 1999: the threshold blowing pressure is nearly proportional to the note's
+        # frequency), `ft_ref` Pa per gamma unit at B-flat 2 (116.54 Hz)
+        p_ref = p["ft_ref"] * v.f / 116.54
+    if p_ref:
+        pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
         L = v.bore.L_steep
         if p.get("steep_split"):         # round 5: along the real bore, with its losses and taper
-            d_ = steepen_split(pf, SR, v.bore, p["beta"], int(p["steep_split"]), p.get("steep_loss", 1.0)) / p["p_ref"]
+            d_ = steepen_split(pf, SR, v.bore, p["beta"], int(p["steep_split"]), p.get("steep_loss", 1.0)) / p_ref
         else:
-            d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p["p_ref"]
+            d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p_ref
         # the steepened wave reaches the bell's throat L / c after the leadpipe's start
         d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
         y_add = signal.fftconvolve(d_, v.ir_p)[:len(d_)]
         if p.get("_debug"):
-            info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS], u_lip=um)
+            info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS], u_lip=um,
+                        u_sw=signal.resample_poly(LAST["us"], 1, OS))
         y = y + y_add
         info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
     if p.get("bell_dir"):           # round 7: the bell's on-axis gain over the monopole
@@ -1117,6 +1131,27 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
             continue
         found = (q, 1200 * np.log2(fm / f))
         break
+    if found is not None and p.get("lip_aim") is not None and tune:
+        # round 9: the player sets the lip's tension so the note sounds `lip_aim` cents above the
+        # bore's resonance before the slide moves (Boutin, Fletcher, Smith & Wolfe 2015: about
+        # 1.1 %, 19 cents); a secant on the lip's frequencies from the first scale that spoke
+        aim = float(p["lip_aim"])
+        q0, c0 = found
+        s0 = q0["lips"][0][0] / base_lips[0][0]
+        s1 = s0 * (0.95 if c0 > aim else 1.05)
+        for _ in range(6):
+            if abs(c0 - aim) < 3:
+                break
+            q1 = dict(p, lips=tuple((r * s1, a, b, c) for r, a, b, c in base_lips))
+            y, _ = tb_synth(midi, dyn, 0.8, q1, sc0, seed)
+            fm = baselines.pitch_of(y, f)
+            if not fm or abs(1200 * np.log2(fm / f)) > 120 or not octave.sounds_at(y, SR, f)[0]:
+                s1 = 0.5 * (s0 + s1)
+                continue
+            c1 = 1200 * np.log2(fm / f)
+            found = (q1, c1)
+            s2 = s1 + (aim - c1) * (s1 - s0) / (c1 - c0) if c1 != c0 else s1 * 0.97
+            s0, c0, s1 = s1, c1, float(np.clip(s2, 0.4 * s1, 1.6 * s1))
     if found is None:
         q, lip_c = p, None
     else:
