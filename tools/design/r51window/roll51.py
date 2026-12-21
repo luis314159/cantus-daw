@@ -24,6 +24,7 @@ from desk import BOARDS, notes_pic, title, fill_path
 from desk_v2 import tw
 from svgkit import Pic
 from mixer51 import T, mixc, hexrgb
+from icons51 import app_icon
 
 W, H = 1240, 640
 TB = 32            # toolbar
@@ -84,10 +85,10 @@ def toolbar(p, x, y, w, variant):
     def keys(name, items, chosen):
         nonlocal cx
         for k, it in enumerate(items):
-            ww = 26
+            ww = 28
             if k == chosen:
-                p.rect(f"Toolbar / {name} / {k} / On", cx, y + 5, ww, 22, "toolbar.key_on", 4)
-            p.text(f"Toolbar / {name} / {k}", it, "control", "text.primary" if k == chosen else "text.secondary", cx, y + 5, ww, 22, "center")
+                p.rect(f"Toolbar / {name} / {k} / On", cx, y + 4, ww, 24, "toolbar.key_on", 4)
+            app_icon(p, it, 24, cx + 2, y + 4, "accent.highlight" if k == chosen else "text.secondary")
             cx += ww + 2
         cx += 6
 
@@ -107,7 +108,7 @@ def toolbar(p, x, y, w, variant):
         cx += ww + 8
 
     divider()
-    keys("Tools", ["✎", "⬚", "✂", "⌫", "∅"], 0)
+    keys("Tools", ["draw", "select", "slice", "erase", "muteTool", "zoom"], 0)
     divider()
     unit("Grid", "Rejilla", "1/16")
     toggle("Snap", "Imán", True)

@@ -388,3 +388,112 @@ NOTES_B = [
 ]
 
 BOARDS["W1B"] = ("Window · mixer B", 0, 0, 1920, 1080, boardW1B)
+
+
+# ------------------------------------------------------------------ Compact, docked under the arrangement
+def strip_compact51(p, pre, x, y, i, row, H, tint="t10", meter=None):
+    name, fam, ins, st, tog, pan, kst, level = row[:8]
+    w = 32
+    sel = st == "selected"
+    sec = "desk.strip.ink_sel" if sel else "text.secondary"
+    body = strip_body(p, pre, x, y, w, H, fam, st, tint)
+    p.rect(f"{pre} / Band", x, y, w - 1, 18, "hue." + fam)
+    p.text(f"{pre} / Number", str(i + 1), "label", "accent.primary_ink", x, y, w - 1, 18, "center")
+    if st == "routed":
+        p.rect(f"{pre} / Routed", x + 3, y + 19, w - 7, 2, "accent.brand", 1)
+    if st == "armed":
+        record_dot(p, f"{pre} / Armed", x + w - 5, y + 24, 2.2)
+    for j, (fx, on) in enumerate(ins[:3]):
+        if on:
+            p.rect(f"{pre} / LED {j+1}", x + 5 + j * 7, y + 26, 4, 4, led(FX[fx]), 1)
+        else:
+            p.rect(f"{pre} / LED {j+1}", x + 5.5 + j * 7, y + 26.5, 3, 3, None, 1, stroke="lines.control_edge", sw=1)
+    ptop, br, gap = y + 36, 10, 3.5
+    ph = 2 * (br + gap) + 8
+    cx = x + (w - 1) / 2
+    p.rect(f"{pre} / Plate", x + 1, ptop, w - 3, ph, plate_of(body), 8)
+    calm_knob(p, f"{pre} / Knob", cx, ptop + ph / 2, br, pan, 0.5, kst, gap)
+    for k, word in enumerate(("M", "S")):
+        glyph_key(p, f"{pre} / {word}", x + 2 + k * 14, ptop + ph + 4, 13, 16, word, tog.get(word, "rest"), sec)
+    fy = y + 112
+    fh = H - 112 - 40
+    db = db_of(level)
+    fader_slot(p, f"{pre} / Fader", x + 10, fy, fh, fam, db, sel, compact=True, cap_w=16, slot=slot_of(body))
+    lv = meter or (0.0, 0.0)
+    levels = [-6.0 - (1.0 - v) * 34.0 if v > 0 else -90 for v in lv]
+    peaks = [d + 4.5 if d > -89 else -90 for d in levels]
+    meter_bars(p, f"{pre} / Meter", x + 19, fy, 4.5, fh, levels, peaks)
+    short = fmt_db(db) if abs(db) < 9.95 else fmt_db(round(db)).replace(",0", "")
+    well_value(p, f"{pre} / Level", x + 1, y + H - 30, w - 3, 16, short, "text.primary", ground=plate_of(body))
+    p.disc(f"{pre} / Jack", cx, y + H - 7, 2.0, "text.placeholder")
+    if sel:
+        p.rect(f"{pre} / Outline", x, y, w - 1, H, None, 0, stroke="accent.highlight", sw=1)
+
+
+def master_compact51(p, pre, x, y, H):
+    w = 54
+    p.rect(f"{pre} / Body", x, y, w, H, "mixer.strip")
+    p.rect(f"{pre} / Band", x, y, w, 18, "text.readout")
+    p.text(f"{pre} / Name", "Máster", "label", "accent.primary_ink", x, y, w, 18, "center")
+    ptop = y + 36
+    p.rect(f"{pre} / Plate", x + 10, ptop, w - 20, 35, plate_of("mixer.strip"), 8)
+    calm_knob(p, f"{pre} / Knob", x + w / 2, ptop + 17.5, 10, 0.5, 0.5, "rest", 3.5)
+    fy, fh = y + 112, H - 112 - 40
+    fader_slot(p, f"{pre} / Fader", x + 16, fy, fh, "dynamics", 0.0, False, compact=False, cap_w=18, slot=slot_of("mixer.strip"),
+               scale_numbers=False)
+    meter_bars(p, f"{pre} / Meter", x + 30, fy, 7, fh, [-10.2, -10.9], [-3.1, -3.6])
+    p.text(f"{pre} / LUFS", "−9,8 LUFS", "label", "text.readout", x, y + H - 30, w, 16, "center")
+    p.rect(f"{pre} / Gap", x + w, y, 4, H, "surface.panel")
+
+
+def boardW1D():
+    H = 470
+    def frame():
+        p = Pic("Docked", 1316, H + 30)
+        p.rect("Docked / Ground", 0, 0, 1316, H + 30, "surface.panel")
+        p.text("Docked / Tab", "Mezclador", "section", "text.primary", 10, 0, 100, 28, "left")
+        for k, (lab, on) in enumerate((("Compacto", True), ("Ancho", False), ("Grande", False))):
+            bx = 300 + k * 74
+            if on:
+                p.rect(f"Docked / View {lab}", bx, 4, 70, 20, "toolbar.key_on", 4)
+            p.text(f"Docked / View {lab} / Word", lab, "control", "text.primary" if on else "text.secondary", bx, 4, 70, 20, "center")
+        p.text("Docked / Empty", "Tiras vacías plegadas · +4", "label", "text.secondary", 560, 0, 200, 28, "left")
+        p.rect("Docked / Line", 0, 28, 1316, 1, "panel.divider")
+        return p
+
+    def strips():
+        p = Pic("Compact strips", 58 + 20 * 32 + 80, H)
+        master_compact51(p, "Master", 0, 0, H)
+        x = 58
+        for i, row in enumerate(TRACKS[:16]):
+            if row is None:
+                strip_empty(p, f"{i+1}", x, 0, i, 32, H, band=18)
+            else:
+                strip_compact51(p, f"{i+1}", x, 0, i, row, H, meter=row[8])
+            x += 32
+        p.rect("Fold", x, 0, 38, H, "mixer.strip")
+        p.text("Fold / Word", "+4", "control", "text.secondary", x, 0, 38, 18, "center")
+        p.rect("Add", x + 42, 22, 28, 28, None, 4, stroke="lines.control_edge", sw=1)
+        p.text("Add / Plus", "+", "control", "text.secondary", x + 42, 22, 28, 28, "center")
+        return p
+
+    return [("Title", lambda: title("Title", 1880, "Ventana principal · 1b · Mezclador acoplado, Compacto (A, segunda pasada)",
+                                    "Lo mismo que A en Ancho, a 32 pt por tira bajo el arreglo: medidor 2 × 4,5 pt en la ley del fader, ranura hundida con sus marcas, "
+                                    "placa del color de la tira, nivel en un pozo; las vacías plegadas en «+4»."), 20, 12),
+            ("Docked", frame, 20, 70), ("Strips", strips, 20, 100),
+            ("Notes", lambda: notes_pic("Notes", 520, NOTES_D), 1360, 100)]
+
+
+NOTES_D = [
+    "Compacto, acoplado (la vista por defecto bajo el arreglo):",
+    "· Tira de 32 pt, mando Ø20 (aprobado 2026-12-10).",
+    "· Medidor 2 × 4,5 pt (hoy 2 × 3) junto a la ranura,",
+    "  la misma ley que el fader; luz de saturación arriba.",
+    "· Tapón de 16 pt para dejar sitio al medidor.",
+    "· El nivel en un pozo al pie (−4, −9,5…).",
+    "· Las vacías, plegadas en «+4» (hoy una fila de",
+    "  38 tiras vacías ocupa media pantalla).",
+    "· Número de tira a 11 pt (hoy 9).",
+]
+
+BOARDS["W1D"] = ("Window · mixer docked compact", 0, 0, 1920, 620, boardW1D)

@@ -23,6 +23,7 @@ from desk import BOARDS, notes_pic, title, fill_path
 from desk_v2 import tw
 from svgkit import Pic
 from mixer51 import T, mixc, pos
+from icons51 import app_icon
 
 SOUNDS = [("Bass Stab C", "C", None, 0.7), ("Chord Stab Am", "Am", None, 0.8), ("Clap Wide", None, None, 0.3),
           ("Drum Loop", None, "124 BPM", 1.9), ("Hat Closed", None, None, 0.1), ("Hat Open", None, None, 0.4),
@@ -169,7 +170,7 @@ def top_bar(variant):
         p.rect(f"{name} / Box", x, 7, w, 30, "surface.well", 5)
 
     # left: the mark, the song
-    p.rect("Mark", 12, 9, 26, 26, "accent.brand", 6)
+    p.els.append(f'<image href="file:///C:/projects/daw-r51/window/crates/cantus-ui/assets/logos/03.svg" x="{p.X(12):.1f}" y="{p.Y(8):.1f}" width="28" height="28"/>')
     p.text("Song", "Neon Tide •", "control", "text.primary", 46, 4, 140, 18, "left")
     p.text("Song / Info", "10 pistas · 64 compases · 2:03", "label", "text.secondary", 46, 22, 200, 16, "left")
     x = 250
@@ -179,14 +180,14 @@ def top_bar(variant):
     p.text("Mode / Song", "Song", "control", "text.primary", x + 38, 7, 40, 30, "center")
     x += 88
     box("Transport", x, 150)
-    p.text("Transport / Back", "⏮", "control", "text.secondary", x + 4, 7, 30, 30, "center")
-    p.rect("Transport / Play on", x + 38, 10, 34, 24, "meters.low", 4, opacity=0.25)
-    fill_path(p, "Transport / Play", lambda X, Y: f"M {X(x + 49)} {Y(15)} L {X(x + 62)} {Y(22)} L {X(x + 49)} {Y(29)} Z", "meters.low")
-    p.rect("Transport / Stop", x + 82, 16, 12, 12, "text.secondary", 2)
-    p.disc("Transport / Rec", x + 124, 22, 7, "accent.record")
+    app_icon(p, "toStart", 24, x + 6, 10, "text.secondary")
+    p.rect("Transport / Play on", x + 40, 10, 32, 24, "meters.low", 4, opacity=0.25)
+    app_icon(p, "play", 24, x + 44, 10, "meters.low")
+    app_icon(p, "stop", 24, x + 80, 10, "text.secondary")
+    app_icon(p, "record", 24, x + 116, 10, "text.secondary")
     x += 158
     box("Loop", x, 36)
-    p.text("Loop / Glyph", "⟲", "control", "text.primary", x, 7, 36, 30, "center")
+    app_icon(p, "loop", 24, x + 6, 10, "accent.highlight")
     x += 44
     box("Tempo", x, 100)
     p.text("Tempo / Value", "124,000", "hero", "text.readout", x + 8, 7, 80, 30, "left")
@@ -201,19 +202,20 @@ def top_bar(variant):
     p.text("Clock / Time", "0:43.47", "control", "text.readout", x + 118, 15, 60, 22, "left")
     x += (196 if variant == "B" else 164) + 8
     box("Snap", x, 80)
-    p.text("Snap / Glyph", "U", "control", "accent.highlight", x + 6, 7, 20, 30, "center")
+    app_icon(p, "snap", 24, x + 2, 10, "accent.highlight")
     p.text("Snap / Value", "1/16 ▾", "control", "text.primary", x + 28, 7, 50, 30, "left")
     x += 88
     box("Undo", x, 56)
-    p.text("Undo / Glyph", "↶   ↷", "control", "text.secondary", x, 7, 56, 30, "center")
+    app_icon(p, "undo", 24, x + 2, 10, "text.secondary")
+    app_icon(p, "redo", 24, x + 30, 10, "text.disabled")
     x += 64
-    views = ["Navegador", "Arreglo", "Rack", "Piano roll", "Automatización", "Mezclador", "Inspector"]
+    views = ["Navegador", "Arreglo", "Rack", "Piano roll", "Plug-ins", "Mezclador", "Inspector"]
+    icons = ["browser", "arrangement", "rack", "pianoRoll", "plugins", "mixer", "inspector"]
     box("Views", x, 7 * 30 + 4)
-    glyphs = ["▭", "≡", "⋮⋮", "▥", "∿", "⫼", "▯"]
-    for k, g in enumerate(glyphs):
+    for k, g in enumerate(icons):
         vx = x + 2 + k * 30
         on = k in (0, 1, 5, 6)
-        p.text(f"Views / {views[k]}", g, "control", "text.primary" if on else "text.secondary", vx, 7, 30, 30, "center")
+        app_icon(p, g, 24, vx + 3, 10, "text.primary" if on else "text.secondary")
         if on:
             p.rect(f"Views / {views[k]} / Shown", vx + 7, 33, 16, 2, "accent.highlight", 1)
     LEFT_END[0] = x + 7 * 30 + 4
@@ -221,7 +223,7 @@ def top_bar(variant):
     rx = 1920 - 12
     p.text("More", "•••", "control", "text.secondary", rx - 30, 7, 30, 30, "center")
     rx -= 40
-    p.text("Settings", "⚙", "control", "text.secondary", rx - 30, 7, 30, 30, "center")
+    app_icon(p, "gear", 24, rx - 27, 10, "text.secondary")
     rx -= 40
     box("Device", rx - 136, 136)
     p.text("Device / Name", "ASIO4ALL v2 ▾", "control", "text.primary", rx - 128, 7, 126, 30, "left")
