@@ -1066,6 +1066,13 @@ TB_VERSIONS = {
     # round 10 found) and v57's steepening per note instead of v56's 0.7 at every ff
     "v58": dict(_base="v27", slide="position", lip_aim="coop", slide_rebuild=True, lip_aim_cap=60.0,
                 steep_gain=1.0, steep_gain_exp=0.68),
+    # round 15: v55 (no slide rebuild, no aim cap: they made B-flat 2 ff's GRAIN, 0.42 dB against
+    # v55's 0.27); the ff steepening sized per note on TinySOL fits gain 1.02 x (f / 196)^0.04,
+    # i.e. v55's own (no exponent); F2, its partial-2 regime held by the upper peaks: the lip's
+    # wander at half at ff (its slow pitch wander 2.3 -> 1.2 c, takes 0.3-3.3; grain 0.45 -> 0.26
+    # dB; at mf it fell into C3) and the pressure behind the tongue at ff 2.5 (attack peak -4.5 -> +8.7 dB, takes +8.4)
+    "v59": dict(_base="v55", slide_guard=150.0,
+                low_notes=(100.0, {"lip_gain": {"ff": 1.5}, "overshoot": {"ff": 2.5}})),
     # Round 14's ladder, all rejected (v27 stays, bit-identical). TinySOL median (over 1.5) /
     # listener sax, W2: v55 0.92 (7) / 9, 11 (frequency coherence 0.98 and partials 2-5 0.85, the
     # best yet; F2 at every dynamic on the edge of its C3 regime, B-flat 2 ff bright); v56 0.95
@@ -1212,6 +1219,17 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         g = dict(p["gamma"])
         g["ff"] = g["ff"] * (v.f / 196.0) ** (-p["ff_tilt"])
         p = dict(p, gamma=g)
+    if p.get("low_notes") and v.f < p["low_notes"][0]:   # round 15: the long positions' partial-2
+        # notes (F2 at 87 Hz, its second peak 177 cents under the note), whose regime the bore's
+        # upper peaks hold and its second only weakly: (split Hz, {param: value}); "overshoot"
+        # merges into the per-dynamic dict, any other parameter is replaced
+        ov_ = p["overshoot"] if isinstance(p["overshoot"], dict) else {d: p["overshoot"] for d in ("pp", "mf", "ff")}
+        lo_ = dict(p["low_notes"][1])
+        if "overshoot" in lo_:
+            lo_["overshoot"] = dict(ov_, **lo_["overshoot"])
+        if isinstance(lo_.get("lip_gain"), dict):   # the lip's wander per dynamic
+            lo_["lip_gain"] = lo_["lip_gain"].get(dyn, p.get("lip_gain", 1.0))
+        p = dict(p, **lo_)
     sr2 = SR * OS
     n = int((S.PRE + dur + p["t_release"] + 0.3) * sr2)
     gam, noise, tongue, detune = tb_controls(n, sr2, dur, dyn, p, seed)
@@ -1243,6 +1261,21 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # F4 mf 0.30 / 0.27 / 0.49 rad; takes 0.02-0.14)
         lip_det = detune ** p.get("both_gain", 1.0)
         detune = lip_det
+    if p.get("aim_course"):         # round 15: the lip's tension over the start: `c0` cents (per
+        # register, a dict "low" / "high" split at 150 Hz, or one value) off its aim at the
+        # tongue's release, gliding to the aim over `ms` (a raised cosine); the player sets the
+        # lips for the attack and settles them into the note's regime
+        ac = p["aim_course"]
+        c0_, ms_ = ac[0], ac[1]
+        if isinstance(c0_, dict):
+            c0_ = c0_["low"] if v.f < 150.0 else c0_["high"]
+        if c0_:
+            t_ = np.arange(n) / sr2 - S.PRE
+            u_ = np.clip(t_ / (ms_ / 1000.0), 0.0, 1.0)
+            cc_ = c0_ * 0.5 * (1.0 + np.cos(np.pi * u_))
+            cc_[t_ < 0] = c0_
+            ad_ = 2 ** (cc_ / 1200.0)
+            lip_det = ad_ if lip_det is None else lip_det * ad_
     x0 = p["x0"]
     if p.get("x0_rel"):     # round 5: the lips pressed shut at rest, the harder the louder (the
         # mouthpiece force rises with intensity and pitch); x0_rel is the share of the static
@@ -1296,7 +1329,9 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         sg_ = p["steep_gain"]
         p_ref = p_ref * (sg_[dyn] if isinstance(sg_, dict) else sg_)
         if p.get("steep_gain_exp"):     # round 12: x (f / 196)^exp, the steepening per note
-            p_ref = p_ref * (v.f / 196.0) ** p["steep_gain_exp"]
+            e_ = p["steep_gain_exp"]    # (round 15: or a dict per dynamic, fitted on TinySOL)
+            e_ = e_.get(dyn, 0.0) if isinstance(e_, dict) else e_
+            p_ref = p_ref * (v.f / 196.0) ** e_
     if p.get("lin_lp"):             # round 12: the linear radiation's fall above the bell's cutoff,
         # (knee Hz, order) of a Butterworth low-pass on the part radiated from the lip's flow, not on
         # the steepened part. Beauchamp (Vienna Talk 2010, Figs. 7-12) measured a played trombone's
@@ -1592,6 +1627,9 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
             c = 1200 * np.log2(fm / f)
             if abs(c) < 0.5:
                 break
+            if at_pos and p.get("slide_guard") and abs(c) > p["slide_guard"]:
+                break               # round 15: at a position the slide follows the pitch only near
+                # the note; a reading in another regime (F2 mf heard at C3) moved it 7 semitones
             sc = sc * f / fm
     y, info = tb_synth(midi, dyn, dur, q, sc, seed)
     vc = 0.0
