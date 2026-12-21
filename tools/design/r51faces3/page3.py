@@ -107,6 +107,11 @@ def main():
       "recomendada la pulí en pasadas hasta 10, o hasta 9–9.5 solo cuando lo que queda es una decisión tuya (te la "
       "pregunto en amarillo). Tu regla del 20/12: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos "
       "qué más cambiar». <b>Lo que no marques = sigo con la recomendada.</b></p>")
+    w("<p class=nota><b>Tu respuesta del 20/12:</b> «Sigue tus recomendaciones y mejora lo que mencionas». Así que "
+      "las seis quedan en A, la pregunta de Saltus (la mitad de arriba vacía en Octava) queda como recomendé, y lo "
+      "que yo mismo nombré se hizo en una pasada más: Culmen sin la placa de marca (la columna Oír respira en una "
+      "sola rejilla), las perillas pequeñas de Saltus de 40 a 48 px y las de Porta de 38 a 44 px. Las tablas de "
+      "abajo ya lo incluyen.</p>")
     w("<p class=lead>Nota /10 = composición (C) + personalidad (P) + controles (K) + pantalla (D) + legibilidad "
       "(L), 1–5 cada una, suma ÷ 2.5 — la escala de la auditoría y de los dos lotes anteriores. Cada pasada se midió "
       "con la herramienta del segundo lote (<code>measure2.py</code>) en Slate Lapis, Paper y Night: <b>(1)</b> "

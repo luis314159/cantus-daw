@@ -26,7 +26,7 @@ Lowest ratio per unit, theme and kind:
 | culmen | paper | 5.61 | 4.07 |
 | culmen | night | 6.69 | 5.00 |
 
-462 pairs, 0 below the bar.
+456 pairs, 0 below the bar.
 
 | Unit | Theme | Pair | Kind | Ink | Ground | Ratio | |
 |---|---|---|---|---|---|---:|---|
@@ -407,8 +407,6 @@ Lowest ratio per unit, theme and kind:
 | culmen | slate | below head, on the curve's glass | text | `#62d98a` | `#04070d` | 11.34 | ok |
 | culmen | slate | split mark | ui | `#8cc4ff` | `#18264a` | 8.10 | ok |
 | culmen | slate | printed rule | decor | `#344a78` | `#18264a` | 1.69 | — |
-| culmen | slate | badge name | text | `#e6ecf6` | `#13234a` | 12.94 | ok |
-| culmen | slate | badge line | text | `#aeb9cc` | `#13234a` | 7.76 | ok |
 | culmen | slate | VFD words | text | `#d6e6ff` | `#04070d` | 15.96 | ok |
 | culmen | slate | VFD scale | text | `#93a8c8` | `#04070d` | 8.33 | ok |
 | culmen | slate | output peaks | ui | `#5aa8ff` | `#04070d` | 8.14 | ok |
@@ -442,8 +440,6 @@ Lowest ratio per unit, theme and kind:
 | culmen | paper | below head, on the curve's glass | text | `#62d98a` | `#04070d` | 11.34 | ok |
 | culmen | paper | split mark | ui | `#1f5fb8` | `#e9eef7` | 5.33 | ok |
 | culmen | paper | printed rule | decor | `#aab7cf` | `#e9eef7` | 1.74 | — |
-| culmen | paper | badge name | text | `#e6ecf6` | `#13234a` | 12.94 | ok |
-| culmen | paper | badge line | text | `#aeb9cc` | `#13234a` | 7.76 | ok |
 | culmen | paper | VFD words | text | `#d6e6ff` | `#04070d` | 15.96 | ok |
 | culmen | paper | VFD scale | text | `#93a8c8` | `#04070d` | 8.33 | ok |
 | culmen | paper | output peaks | ui | `#5aa8ff` | `#04070d` | 8.14 | ok |
@@ -477,8 +473,6 @@ Lowest ratio per unit, theme and kind:
 | culmen | night | below head, on the curve's glass | text | `#62d98a` | `#04070d` | 11.34 | ok |
 | culmen | night | split mark | ui | `#8cc4ff` | `#0b1228` | 10.12 | ok |
 | culmen | night | printed rule | decor | `#26385e` | `#0b1228` | 1.60 | — |
-| culmen | night | badge name | text | `#e6ecf6` | `#13234a` | 12.94 | ok |
-| culmen | night | badge line | text | `#aeb9cc` | `#13234a` | 7.76 | ok |
 | culmen | night | VFD words | text | `#d6e6ff` | `#04070d` | 15.96 | ok |
 | culmen | night | VFD scale | text | `#93a8c8` | `#04070d` | 8.33 | ok |
 | culmen | night | output peaks | ui | `#5aa8ff` | `#04070d` | 8.14 | ok |

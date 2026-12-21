@@ -412,6 +412,11 @@ def states():
 
 
 # ------------------------------------------------------------------ A
+# The strips' small rings (Fine, Level, Balance; the modes' smalls): 46 px across, so they read
+# beside the 94-px hero (pass 7); the row starts 6 px higher to hold them.
+SMALL_R, SMALL_TOP = 23, 190
+
+
 def voice_strip(s, x, y, w, h, title, col, st, ct, lvl, pan, hero=("Interval", "st", 24)):
     """A voice's strip: the hero ring (Interval in Shift, Degrees in Harmony), Fine, Level, Balance."""
     anodised(s, x, y, w, h)
@@ -431,7 +436,7 @@ def voice_strip(s, x, y, w, h, title, col, st, ct, lvl, pan, hero=("Interval", "
         a = ang(v)
         lx, ly = pt(hx, cy, 46 + 10, a)
         s.text(lx + (-4 if v == 0 else 4), ly + 9, lab, 11, DIM, MONO, 500, "end" if v == 0 else "start")
-    top = y + 196
+    top = y + SMALL_TOP
     if hu != "st":   # the well is wider for «degrees»: its scale numbers sit higher
         pass
     cw = (w - 20) / 3
@@ -439,7 +444,7 @@ def voice_strip(s, x, y, w, h, title, col, st, ct, lvl, pan, hero=("Interval", "
     for i, (lab, val, unit, v, d) in enumerate((("Fine", f"{ct:+d}", "ct", (ct + 100) / 200, 0.5),
                                                 ("Level", f"{lvl * 100:.0f}", "%", lvl, 0.0),
                                                 ("Balance", pan_s, "", (pan + 1) / 2, 0.5))):
-        cell(s, x + 10 + cw * (i + 0.5), top, lab, val, unit, v, col, r=19, default=d, ww=66)
+        cell(s, x + 10 + cw * (i + 0.5), top, lab, val, unit, v, col, r=SMALL_R, default=d, ww=66, gap=20)
 
 
 def preset_name(s, theme, name="Octaves both ways"):
@@ -495,7 +500,7 @@ def strip(s, x, y, w, h, title, col, hero, smalls=(), ends=None, choice=None):
         for vv, lab in zip((0, 1), ends):
             lx, ly = pt(hx, cy, 46 + 10, ang(vv))
             s.text(lx + (-4 if vv == 0 else 4), ly + 9, lab, 11, DIM, MONO, 500, "end" if vv == 0 else "start")
-    top = y + 196
+    top = y + SMALL_TOP
     if choice:
         lab, words, chosen = choice
         s.text(x + 16, top + 14, lab.upper(), 11.5, LABEL, SANS, 600, track=0.10)
@@ -503,7 +508,7 @@ def strip(s, x, y, w, h, title, col, hero, smalls=(), ends=None, choice=None):
         return
     cw = (w - 20) / max(1, len(smalls))
     for i, (lab, val, unit, vv, dd) in enumerate(smalls):
-        cell(s, x + 10 + cw * (i + 0.5), top, lab, val, unit, vv, col, r=19, default=dd, ww=66)
+        cell(s, x + 10 + cw * (i + 0.5), top, lab, val, unit, vv, col, r=SMALL_R, default=dd, ww=66, gap=20)
 
 
 def foot(s, engine, dry, out):
@@ -780,6 +785,16 @@ PASSES = [
                   "Measured again: all four boards × three themes, nothing over data, smallest text 11, knobs ≥ 40.4"],
          still=["PREGUNTA: en Octava la mitad de arriba queda vacía cuando «Una arriba» está a 0 % (se lee «Off» "
                 "en gris). Recomiendo dejarlo así — el vacío dice la verdad — en vez de dibujar un salto fantasma."]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The owner approved A on 2026-12-20 and kept Octave's upper half empty at «One up» 0 %",
+                  "The strips' small rings (Fine, Level, Balance; Octave's Two down, Pedal's Heel and Toe) r 19 → 23: "
+                  "visible 40.4 → 48.4 px in Slate, Paper and Night (rim ≥ 1.4:1), so they read beside the 94-px hero; "
+                  "the small row starts 6 px higher and its label sits 20 px over the ring (was 22) — the wells end 5 px "
+                  "inside the strip",
+                  "Measured: all four boards × three themes, nothing over data, smallest text 11, densest window "
+                  "unchanged (21 against a median of 2.5, a strip's three cells: earned)"],
+         still=["Nothing more known to change on the board; in code, Night's glow drawn with the kit's rings and "
+                "diffed"]),
 ]
 
 

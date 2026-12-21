@@ -118,6 +118,11 @@ def engraved(s, x, y, w, title, size=12):
     s.line(cx + tw_ / 2 + 10, y, x + w, y, RULE, 1)
 
 
+# The small knobs (Time, Key, Hysteresis/Ratio/Knee): r 22, so the soft rubber reads 44 px across
+# beside the two heroes (pass 6; was r 19, 38 px).
+SMALL_R = 22
+
+
 def soft(s, cx, cy, r, v, default=0.0, ticks=11, hero=False, labels=None):
     """A soft rubber knob (KnobShape::Soft): a matte body, a cream pointer, a satin rim so it
     stands off the dark mahogany (≥ 3:1), the value arc in the pilot's green."""
@@ -656,13 +661,13 @@ def option_a(theme="slate", view=0, notes=False):
     cell(s, 388, y + 62, "Range", "40", "dB", RANGE / 100, r=31, ww=78, hero=True, gap=26)
     for i, (lab, val, unit, v) in enumerate((("Hysteresis", "6.0", "dB", HYST / 24), ("Ratio", "∞:1", "", 1.0),
                                              ("Knee", "0.0", "dB", 0.0))):
-        inline_cell(s, 440, y + 78 + i * 64, lab, val, unit, v)
+        inline_cell(s, 440, y + 78 + i * 64, lab, val, unit, v, r=SMALL_R)
     # TIME (two columns 102 apart: Liberación and Anticipación fit side by side)
     door_panel(s, 586, y, 206, h, "Time")
     for i, (lab, val, unit, v) in enumerate((("Attack", "0.50", "ms", 0.25), ("Hold", "40", "ms", 0.08),
                                              ("Release", "160", "ms", 0.55), ("Lookahead", "2.0", "ms", 0.2))):
         cx = 586 + 52 + (i % 2) * 102
-        cell(s, cx, y + 40 + (i // 2) * 114, lab, val, unit, v, r=19, ww=72)
+        cell(s, cx, y + 40 + (i // 2) * 114, lab, val, unit, v, r=SMALL_R, ww=72)
     if notes:   # Opens on Notes: the key is not listened to; the panel becomes the notes'
         door_panel(s, 800, y, 186, h, "Notes")
         s.text(814, y + 50, "FROM", 11.5, LABEL, SANS, 600, track=0.10)
@@ -676,10 +681,10 @@ def option_a(theme="slate", view=0, notes=False):
     menu(s, 814, y + 40, 158, 26, "Its own input")
     s.text(893, y + 86, "HEAR", 11.5, LABEL, SANS, 600, "middle", track=0.10)
     segmented(s, 814, y + 94, 158, 26, ["Gate", "Key", "Removed"], 0)
-    cell(s, 848, y + 130, "HP", "150", "Hz", 0.36, r=19, ww=72)
-    cell(s, 938, y + 130, "LP", "8.0", "kHz", 0.8, r=19, default=1.0, ww=72)
-    s.text(814, y + 249, "SLOPE", 11.5, LABEL, SANS, 600, track=0.10)
-    segmented(s, 896, y + 232, 76, 24, ["12", "24", "48"], 1)
+    cell(s, 848, y + 130, "HP", "150", "Hz", 0.36, r=SMALL_R, ww=72)
+    cell(s, 938, y + 130, "LP", "8.0", "kHz", 0.8, r=SMALL_R, default=1.0, ww=72)
+    s.text(814, y + 257, "SLOPE", 11.5, LABEL, SANS, 600, track=0.10)
+    segmented(s, 896, y + 240, 76, 24, ["12", "24", "48"], 1)
     return s
 
 
@@ -815,6 +820,14 @@ PASSES = [
                   "readout of the knob; Transfer's gutter names the three handles (dot, ring, square) instead of "
                   "repeating values; Ratio's readout dropped", "OPENS above its line, CLOSES below: the two values "
                   "no longer stack", "Measured: four boards × three themes, nothing over data, text ≥ 11, knobs ≥ 38"],
+         still=[]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The owner approved A on 2026-12-20; the coordinator's last look: the small knobs were the batch's "
+                  "smallest (38 px visible)", "Time, Key and the inline Hysteresis / Ratio / Knee knobs r 19 → 22: "
+                  "visible 44 px in Slate, Paper and Night; Slope moved 8 px down to keep 9 px under the HP and LP "
+                  "wells; every word still inside its panel", "Measured: four boards × three themes, nothing over "
+                  "data, text ≥ 11, knobs Threshold 82, Range 62, Style 48, the rest 44; the only discs under 36 are "
+                  "the OPEN / SHUT pilot lamps; densest window unchanged (26 against 7, Time and Key: earned)"],
          still=[]),
 ]
 

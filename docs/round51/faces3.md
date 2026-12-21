@@ -1,8 +1,11 @@
 # Round 51 — the units' faces, third batch: Flexus, Saltus, Exemplar, Porta, Tonus, Culmen
 
-**Branch:** `r51/faces` (design only, no Rust). **Status:** drawn and measured; waiting for the
-owner's choice on `docs/round51/faces3/preguntas.html`. Nothing here is approved yet. The bar is
-his of 2026-12-20: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más
+**Branch:** `r51/faces` (design only, no Rust). **Status:** the owner approved direction A for all
+six on 2026-12-20 («Sigue tus recomendaciones y mejora lo que mencionas»), Saltus's Octave keeping
+its empty upper half as recommended. The improvements named then were made in one more pass each:
+Culmen's brand plate removed (the Hear column on one grid), Saltus's small rings 40 → 48 px
+visible, Porta's small knobs 38 → 44 px. The page for him is `docs/round51/faces3/preguntas.html`.
+The bar is his: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más
 cambiar».
 
 ## What was looked at
@@ -70,11 +73,11 @@ The rows after the review are each unit's last passes.
 | Unit | Today | Pick | Final | C P K D L | Passes |
 |---|---:|---|---:|---|---:|
 | Flexus | 5.6 | A | **10.0** | 5 5 5 5 5 | 4 |
-| Saltus | 5.6 | A | **10.0** | 5 5 5 5 5 | 6 |
+| Saltus | 5.6 | A | **10.0** | 5 5 5 5 5 | 7 |
 | Exemplar | 5.6 | A | **10.0** | 5 5 5 5 5 | 6 |
-| Porta | 6.0 | A | **10.0** | 5 5 5 5 5 | 5 |
+| Porta | 6.0 | A | **10.0** | 5 5 5 5 5 | 6 |
 | Tonus | 6.0 | A | **10.0** | 5 5 5 5 5 | 6 |
-| Culmen | 6.0 | A | **10.0** | 5 5 5 5 5 | 4 |
+| Culmen | 6.0 | A | **10.0** | 5 5 5 5 5 | 5 |
 
 Calibration, the same lenses on faces already approved:
 
@@ -125,10 +128,11 @@ What is left:
 | 4 | 5 5 5 5 5 | 10.0 | A leap's side follows its direction, its colour says whose; each side's largest leap fills its half (a third reads like an octave); Harmony board: both leaps over the keys, the scale dotted on its keys, a DEGREES ruler counted from the note heard, heroes in degrees ±14, foot with Counts in / Key / Scale; Octave board: both leaps under the keys weighted by level, strips Below (One down hero, Two down) and Above (One up, Octave style); Pedal board: the leap as far as the pedal is pressed, the whole travel dashed, a heel-to-toe ruler under the keys; strips Pedal (Position hero, Heel, Toe) and Played by (choice, its line, Notes from, Glide); Footer latency follows the board's engine (Octave 0 ms, Pedal 2.7 ms) |
 | 5 | 5 5 5 5 5 | 10.0 | Re-checked at 100 % and 200 % in Slate, Paper, Night: nothing over data, no text under 11 px, every knob visible (heroes 94, small 40), densest spot (a strip's Fine/Level/Balance row) earned |
 | 6 | 5 5 5 5 5 | 10.0 | Review pass: the glass's voice captions keep only name and interval («Octave up · +12 st»); level and balance live in the strips alone; Inventory against fx/saltus.rs, every one of its 29 parameters on a board: Reference A4 added to Sound (ring and well, 415–466 Hz); Harmony's Counts in / Key / Scale moved onto the glass as menus so Sound and Mix are the same row in every mode (Engine now reachable in Harmony too); Harmony and Pedal footers show 2.7 ms (Mono); Measured again: all four boards × three themes, nothing over data, smallest text 11, knobs ≥ 40.4 |
+| 7 | 5 5 5 5 5 | 10.0 | The owner approved A on 2026-12-20 and kept Octave's upper half empty at «One up» 0 %; The strips' small rings (Fine, Level, Balance; Octave's Two down, Pedal's Heel and Toe) r 19 → 23: visible 40.4 → 48.4 px in Slate, Paper and Night (rim ≥ 1.4:1), so they read beside the 94-px hero; the small row starts 6 px higher and its label sits 20 px over the ring (was 22) — the wells end 5 px inside the strip; Measured: all four boards × three themes, nothing over data, smallest text 11, densest window unchanged (21 against a median of 2.5, a strip's three cells: earned) |
 
 What is left:
 
-- PREGUNTA: en Octava la mitad de arriba queda vacía cuando «Una arriba» está a 0 % (se lee «Off» en gris). Recomiendo dejarlo así — el vacío dice la verdad — en vez de dibujar un salto fantasma.
+- Nothing more known to change on the board; in code, Night's glow drawn with the kit's rings and diffed
 
 ### Exemplar
 
@@ -164,6 +168,7 @@ What is left:
 | 3 | 5 5 5 5 4 | 9.6 | Deck re-laid for Spanish: Style 206, the door 350, Time 206 (columns 102 apart), Key 186; inline wells 70; Threshold printed −80 / 0 (Range none: its words crowded Ratio); Night dims the LCD with its own darker inks; every pair ≥ 4.5:1 text / 3:1 marks in the three themes; State machine fixed: release ramps 160 ms to the range |
 | 4 | 5 5 5 5 5 | 10.0 | Transfer view: in against out, open line on the diagonal, shut line Range lower, the jump up at the open line (solid arrow) and down at the close line (dashed), the band shaded, the key now a dot; words beside it say how to read the loop; Key filter view: the band the detector hears over the key's spectrum, HP and LP handles named, the parts it does not hear shaded; Both measured in three themes: nothing over data, smallest text 11, knobs ≥ 38 px |
 | 5 | 5 5 5 5 5 | 10.0 | Review pass, inventory against fx/gate.rs (all 16 parameters on a board): Slope is a control (12 / 24 / 48 under HP and LP), no longer a readout; Opens on = Notes drawn (porta-A-notes): the middle lane shows the notes (a bar each, velocity as a stem), the Key panel becomes Notes (From track, Velocity, what a note does), no Learn / Hits / To MIDI clip keys; Range is the gain lane's handle (a square at its foot, named like OPENS / CLOSES), not a second readout of the knob; Transfer's gutter names the three handles (dot, ring, square) instead of repeating values; Ratio's readout dropped; OPENS above its line, CLOSES below: the two values no longer stack; Measured: four boards × three themes, nothing over data, text ≥ 11, knobs ≥ 38 |
+| 6 | 5 5 5 5 5 | 10.0 | The owner approved A on 2026-12-20; the coordinator's last look: the small knobs were the batch's smallest (38 px visible); Time, Key and the inline Hysteresis / Ratio / Knee knobs r 19 → 22: visible 44 px in Slate, Paper and Night; Slope moved 8 px down to keep 9 px under the HP and LP wells; every word still inside its panel; Measured: four boards × three themes, nothing over data, text ≥ 11, knobs Threshold 82, Range 62, Style 48, the rest 44; the only discs under 36 are the OPEN / SHUT pilot lamps; densest window unchanged (26 against 7, Time and Key: earned) |
 
 What is left:
 
@@ -200,7 +205,8 @@ What is left:
 | 1 | 4 4 3 4 3 | 7.2 | First drawing: the gain over time beside the loudness column, three modules below |
 | 2 | 4 5 4 4 4 | 8.4 | the displays 306 → 282 px tall and the modules 322 → 346 px: every row inside its plate; STEREO LINK set above its pair with printed rules; the band row's name dropped — the ring and «Selected» under the Full module say whose numbers they are; the song drawn as beats over a bed (calmer, the brickwall catching each beat); the badge a sapphire enamel plate with rivets; small encoders 36 → 40 px |
 | 3 | 5 5 5 5 4 | 9.6 | the loudness column moved to the top left — the summit is read first, the history beside it; Brickwall 470, Bands 488, Hear 198 px; the selected band drawn large on its own glass: both thresholds as handles, the ranges as dashed limit lines, «ABOVE −14 dB · 1.5:1» and «BELOW −36 dB · 1.6:1» as its heads, with Knee, Attack, Release, Gain beside it; the verdict shortened to «On target (+0.5 LU)» (ES 121 px), Learn drive key 104 px, the row's tracking .08 → .05 so «Anticipación» and «Liberación» keep 8 px apart; Night: the output's edge blooms like VFD phosphor; the badge's second line «MAXIMIZER» |
-| 4 | 5 5 5 5 5 | 10.0 | today's controls listed from the shot and each found on A: target menu and its value (a new well beside the menu), Learn drive, Reset; the readouts Integrated + verdict, Momentary and Short-term (now as numbers too), Range, True peak, PLR, Input; the ceiling dragged on the history; the live True peak and Brickwall readings (in the legend row); band count (1/2/3 — today None/Two/Three, Spanish short «Una/Dos/Tres»), crossover way (its own menu), slope (four keys as today, named dB/oct), the splits; the selected band's Threshold, Ratio, Range above and below, Knee, Attack, Release, Gain, place; Output/1:1/Match, Delta, True peak, DC filter, Character, Dither, Noise shaping; Drive, Ceiling, Lookahead, Attack, Release, Fast, Slow, Clipper. The streaming rule under today's menu becomes its tooltip; the per-band place (Stereo / Mid / Side, fx.max.place) under the selected band's curve; an on lamp (power sign) and an S lamp on every band module's head (fx.max.on, fx.max.solo); «SELECTED» dropped — the lit frame says it; the FULL lane back under HIGH; the PREGUNTA answered in the face: Threshold, Ratio and Range above and below in six compact wells beside the curve (typed or dragged), the curve's handles and limit lines still drag them — no value hides behind a drag and no knob was added; the column's loose «−14» dropped (the scale prints it, the well holds it), so the verdict has its line; modules 104 → 86 px tall so each row of the band editor breathes; measure2 and contrast re-run in Slate, Paper and Night (numbers in the report); the densest spot is now the selected band's editor — six wells and four knobs, every one a control of today's face, earned |
+| 4 | 5 5 5 5 5 | 10.0 | today's controls listed from the shot and each found on A: target menu and its value (a new well beside the menu), Learn drive, Reset; the readouts Integrated + verdict, Momentary and Short-term (now as numbers too), Range, True peak, PLR, Input; the ceiling dragged on the history; the live True peak and Brickwall readings (in the legend row); band count (1/2/3 — today None/Two/Three, Spanish short «Una/Dos/Tres»), crossover way (its own menu), slope (four keys as today, named dB/oct), the splits; the selected band's Threshold, Ratio, Range above and below, Knee, Attack, Release, Gain, place; Output/1:1/Match, Delta, True peak, DC filter, Character, Dither, Noise shaping; Drive, Ceiling, Lookahead, Attack, Release, Fast, Slow, Clipper. The streaming rule under today's menu becomes its tooltip; the per-band place (Stereo / Mid / Side, fx.max.place) under the selected band's curve; an on lamp (power sign) and an S lamp on every band module's head (fx.max.on, fx.max.solo); «SELECTED» dropped — the lit frame says it; the FULL lane back under HIGH; the PREGUNTA answered in the face: Threshold, Ratio and Range above and below in six compact wells beside the curve (typed or dragged), the curve's handles and limit lines still drag them — no value hides behind a drag and no knob was added; the column's loose «−14» dropped (the scale prints it, the well holds it), so the verdict has its line; modules 104 → 86 px tall so each row of the band editor breathes; measure2 and contrast re-run in Slate, Paper and Night; the densest spot is now the Bands header (count keys, crossover menu, slope keys) with the eight on/solo lamps — 40 items against a median of 11, every one a control of today's face, earned |
+| 5 | 5 5 5 5 5 | 10.0 | the badge removed (the header already carries the name; no new element in its place); Hear on one grid, 28 px between every item: Output / 1:1 / Match, Delta, True peak + DC filter as 32 px keys, then Dither and Noise shaping as capitals over 28 px menus; the first keys' tops on the band modules' (y 384), the last menu's foot on the Stereo keys' and the brickwall's wells' (y ≈ 678); measure2 and contrast re-run in Slate, Paper and Night (numbers in the report) |
 
 What is left:
 
