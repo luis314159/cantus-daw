@@ -1325,12 +1325,14 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     # through the note and let go with the breath; the overshoot is the part the press may lag
     LAST["press_base"] = g0 * np.clip((t + 0.05) / 0.05, 0, 1) * rel
     LAST["press_dev"] = gam - g0 * np.clip(t / p["t_tongue"], 0, 1) * rel
+    LAST["breath_w"] = None
     if p["fluct_gamma"]:
         from scipy import signal
         wv = S.pink(n, seed + 1, p["fluct_hi"], sr)
         if p["fluct_lp"]:
             wv = signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), wv)
         gam = gam * (1 + p["fluct_gamma"] * wv)
+        LAST["breath_w"] = 1 + p["fluct_gamma"] * wv    # round 19: the wander alone (`steep_follow`)
     cents = np.zeros(n)
     if p["fluct_cents"]:
         from scipy import signal
@@ -1570,11 +1572,24 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         info["steep_pa"] = p_ref * float(np.percentile(np.abs(pf1[ia:ib]), 99)) if ib > ia + 100 else 0.0
     if p_ref:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
+        if p.get("steep_follow") and LAST.get("breath_w") is not None:
+            # round 19: the steepening's scale follows the breath's wander, (1 + w)^k: the lip
+            # passes only part of the breath's motion to the wave (its regime holds the level),
+            # while a player's louder breath also brightens; k sized on the takes' colour law
+            # (dB above 1.5 kHz per dB under it, 0.5-15 Hz)
+            # (the added part is read back at the wave's own scale: only the shock's strength
+            # follows, not the level)
+            fol_ = np.ones(len(pf))
+            w_ = signal.resample_poly(LAST["breath_w"], 1, OS)[:len(pf)]
+            fol_[:len(w_)] = np.maximum(w_, 0.05) ** p["steep_follow"]
+            pf = pf * fol_
         L = v.bore.L_steep
         if p.get("steep_split"):         # round 5: along the real bore, with its losses and taper
             d_ = steepen_split(pf, SR, v.bore, p["beta"], int(p["steep_split"]), p.get("steep_loss", 1.0)) / p_ref
         else:
             d_ = (steepen(pf, SR, L, p["beta"]) - pf) / p_ref
+        if p.get("steep_follow") and LAST.get("breath_w") is not None:
+            d_ = d_ / fol_
         # the steepened wave reaches the bell's throat L / c after the leadpipe's start
         d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
         y_add = signal.fftconvolve(d_, v.ir_p)[:len(d_)]

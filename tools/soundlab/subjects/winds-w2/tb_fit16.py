@@ -16,6 +16,9 @@ TinySOL, into the model's `note_table` (interpolated between the fitted notes).
         # round 18: the sets' centroid ratio at notes outside the fit -> W2_OUT/room18.json;
         # `--room` then corrects TinySOL's centroid targets by it (amid / churn / coh: level
         # flutter 3-8 Hz, waveform churn and frequency coherence, as deep_figs reads them)
+    python -I tb_fit16.py cells v70 law,lawr,cen
+        # round 19: each rendered cell (deep_w2's cache) against the TinySOL neighbours' median;
+        # `law` / `lawr`: the colour law within the note and its correlation
 """
 import json
 import sys
@@ -29,9 +32,10 @@ sys.path.insert(0, str(HERE.parents[0] / "winds-sax"))
 
 CLS = {"pp": "soft", "mf": "mid", "ff": "loud"}
 NEIGH = False                       # round 17: `--nb`, the target the TinySOL neighbours' median
-FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh", "fast")
+FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh", "fast", "law", "lawr")
 DEEP = {"amid": "am_mid", "churn": "phase_spread", "coh": "coh_fm",
-        "fast": "psd_level_fast"}   # round 18: deep_figs' readers
+        "fast": "psd_level_fast", "law": "law",   # round 18: deep_figs' readers; round 19: the
+        "lawr": None}               # colour law within the note (dB above 1.5 kHz per dB under it) and its r
 ROOM = None                         # round 18: `--room`, TinySOL's centroid targets x the set
 # difference (Iowa / TinySOL) fitted by `room` at notes outside the fit
 K_GRAIN = "m:grain, level 2-20 Hz (dB)"
@@ -55,7 +59,7 @@ def _deep(m):
     out = {}
     for a, k in DEEP.items():
         try:
-            v = rd[k](m)
+            v = m["bright"].get("law_r") if k is None else rd[k](m)
             out[a] = np.nan if v is None else float(v)
         except Exception:           # noqa: BLE001 (a reading the take cannot give)
             out[a] = np.nan
@@ -118,7 +122,7 @@ class Cell:
         t = self.target
         return (f"take   cen {t['cen']:5.0f} grain {t['grain']:.2f} wander {t['wander']:4.1f} "
                 f"pk {t['pk']:+5.1f} g20 {t['g20']:+5.0f} oe {t['oe']:+5.1f} amid {t['amid']:.2f} "
-                f"churn {t['churn']:.2f} coh {t['coh']:.2f} fast {t['fast']:.0f}")
+                f"churn {t['churn']:.2f} coh {t['coh']:.2f} fast {t['fast']:.0f} law {t['law']:.2f} r {t['lawr']:.2f}")
 
 
 def measure(env, cell, version, over):
@@ -140,7 +144,7 @@ def measure(env, cell, version, over):
 def fmt(o):
     return (f"cen {o['cen']:5.0f} grain {o['grain']:.2f} wander {o['wander']:4.1f} pk {o['pk']:+5.1f} "
             f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} amid {o['amid']:.2f} churn {o['churn']:.2f} "
-            f"coh {o['coh']:.2f} fast {o['fast']:.0f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
+            f"coh {o['coh']:.2f} fast {o['fast']:.0f} law {o['law']:.2f} r {o['lawr']:.2f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
 
 
 def with_entry(T, version, over, param, dyn, midi, val):
@@ -223,6 +227,26 @@ def room():
     (C.OUT / "room18.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
 
+def cells(version, feats):
+    """Round 19: every cell of a rendered version (its deep_w2 cache under W2_OUT) against the
+    TinySOL neighbours' median (`--nb`'s target), for the features named: where a ratio comes from."""
+    global NEIGH
+    NEIGH = True
+    env = _env()
+    T, LW, C, D, battery, deep = env
+    M = {(r["midi"], r["dyn"]): m for r, m in D.load_models("trombone", "trombone:" + version)}
+    print("cell  " + " ".join(f"{f:>15s}" for f in feats) + "   (model / takes)")
+    for midi in C.INSTRUMENTS["trombone"]["targets"]:
+        for dyn in ("pp", "mf", "ff"):
+            m = M.get((midi, dyn))
+            if m is None:
+                continue
+            t = Cell(env, [], f"{midi}{dyn}").target
+            o = {"cen": m["bright"]["centroid"], "oe": m["bright"].get("odd_even", np.nan), "g20": _g20(m), **_deep(m)}
+            print(f"{midi}{dyn:2s} " + " ".join(f"{o.get(f, np.nan):7.2f}/{t.get(f, np.nan):7.2f}" for f in feats),
+                  flush=True)
+
+
 def main(argv):
     if len(argv) < 1 or (argv[0] != "room" and len(argv) < 3):
         print(__doc__)
@@ -243,7 +267,9 @@ def main(argv):
         room()
         return 0
     cmd, ver = argv[0], argv[1]
-    if cmd == "look":
+    if cmd == "cells":
+        cells(ver, argv[2].split(","))
+    elif cmd == "look":
         rest = " ".join(argv[3:]).split("|")
         variants = [TP.parse(r.split()) for r in rest] if argv[3:] else [{}]
         look(ver, argv[2].split(","), variants)
