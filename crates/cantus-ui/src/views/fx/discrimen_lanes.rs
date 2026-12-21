@@ -797,6 +797,7 @@ fn dial(
 }
 
 /// A knob's cell as the board draws it: its name, the dial, its readout in its well.
+#[allow(clippy::too_many_arguments)]
 fn knob_face(
     b: &mut Brush,
     rect: Rect,

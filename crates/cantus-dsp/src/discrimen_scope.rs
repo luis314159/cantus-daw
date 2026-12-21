@@ -71,7 +71,7 @@ fn steps(level: f32) -> u32 {
 }
 
 fn level_of(q: u32) -> Option<f32> {
-    (q > 0).then(|| FLOOR_DB + q as f32 * STEP_DB)
+    (q > 0).then_some(FLOOR_DB + q as f32 * STEP_DB)
 }
 
 /// One column packed: the transient, the body, the input (linear peaks) and the mask.
