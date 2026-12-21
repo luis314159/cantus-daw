@@ -384,11 +384,21 @@ SOURCES = [("ENV1", "#c9d34a"), ("LFO1", "#b07ce8"), ("VEL", "#5aa0e6"), ("KEY",
 MACROS = [("Hardness", "Dureza"), ("Decay", "Caída"), ("Body", "Cuerpo"), ("Position", "Posición")]
 
 
+def menu_key(s, x, y):
+    """The band's own ••• menu (today's, at its card's corner): three round dots on a small key,
+    under the band's name."""
+    s.rect(x, y, 26, 14, 4, fill=s.lin([(0, mix(TILE, "#ffffff", 0.06)), (1, mix(TILE, "#000000", 0.08))]),
+           stroke=PLATE_EDGE, sw=1)
+    for i in range(3):
+        s.circle(x + 7 + i * 6, y + 7, 1.7, fill=TILE_INK)
+
+
 def bands(s, y, macros=MACROS, sources=SOURCES, split=548, h=48):
     """The frame's macro and modulation bands (one row) in the unit's dress: the four macros as
     capped knobs with their names beside; the sources as chips with their family's lamp."""
     panel(s, 12, y, split - 18, h)
-    s.text(24, y + 29, "Macros", 12.5, LABEL, SANS, 600, track=0.06)
+    s.text(24, y + 19, "Macros", 12.5, LABEL, SANS, 600, track=0.06)
+    menu_key(s, 24, y + 25)
     step = (split - 100) / len(macros)
     for i, (en, _es) in enumerate(macros):
         x = 104 + i * step
@@ -397,7 +407,8 @@ def bands(s, y, macros=MACROS, sources=SOURCES, split=548, h=48):
         s.text(x + 48, y + h / 2 + 13, "0 %", 12, INK, MONO, 500)
     x0 = split
     panel(s, x0, y, W - 12 - x0, h)
-    s.text(x0 + 12, y + 29, "Modulation", 12.5, LABEL, SANS, 600, track=0.06)
+    s.text(x0 + 12, y + 19, "Modulation", 12.5, LABEL, SANS, 600, track=0.06)
+    menu_key(s, x0 + 12, y + 25)
     cx, cy = x0 + 106, y + 6
     per = (len(sources) + 1) // 2
     cw = (W - 24 - cx) / per
@@ -795,6 +806,7 @@ def pairs():
     """Every ink on its ground in the current theme, for contrast4.py."""
     return [
         ("C label on the lit key", ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#33241d"), mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "text"),
+        ("menu dots on their key", TILE_INK, TILE, "ui"),
         ("C label on a white key", "#5b4a40", KEY_W, "text"),
         ("label on plate", LABEL, PLATE, "text"), ("dim on plate", DIM, PLATE, "text"),
         ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
@@ -898,6 +910,16 @@ PASSES = [
                   "bars unexplained, so all five stay"],
          still=["the 13 sources stay 7 + 6: one row would need chips 27 px wide, too narrow for «PRESS» at 11 px — "
                 "the real count, not a change I know how to make",
+                "for code: turning the lamp on picks the last body (Guitar if none); BodyKind::None is the lamp off"]),
+    dict(n=7, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["the review missed it (the coordinator, 2026-12-21): today's Macros and Modulation cards each "
+                  "have a ••• menu in their heading and neither board drew it, though pass 4 called the inventory "
+                  "complete; both are back as three round dots on a small key under each band's name (the name "
+                  "raised to make room), on A in the three themes and on B; the dots are a contrast pair"],
+         still=["found comparing with today's shot, not fixed (this pass was the menus only): the knobs' violet "
+                "modulation rings (Contact, Position, Decay, Body mix) are not drawn, and Position, now a handle, "
+                "needs a place for its own; so pass 6's 10 is withdrawn",
+                "the 13 sources stay 7 + 6: one row would need chips 27 px wide, too narrow for «PRESS» at 11 px",
                 "for code: turning the lamp on picks the last body (Guitar if none); BodyKind::None is the lamp off"]),
 ]
 

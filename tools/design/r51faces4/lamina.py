@@ -485,9 +485,19 @@ SOURCES = [("VEL", "#5aa0e6"), ("KEY", "#5aa0e6"), ("MW", "#8cc04a"), ("AT", "#8
 MACROS = [("Bark", "Ladrido"), ("Drive", "Saturación"), ("Tremolo", "Trémolo"), ("Hardness", "Dureza")]
 
 
+def menu_key(s, x, y):
+    """The band's own ••• menu (today's, at its card's corner): three round dots on a small key,
+    under the band's name."""
+    s.rect(x, y, 26, 14, 4, fill=s.lin([(0, mix(ROCK, "#ffffff", 0.06)), (1, mix(ROCK, "#000000", 0.08))]),
+           stroke=PLATE_EDGE, sw=1)
+    for i in range(3):
+        s.circle(x + 7 + i * 6, y + 7, 1.7, fill=DIM)
+
+
 def bands(s, y, h=44, split=560):
     panel(s, 12, y, split - 18, h)
-    title(s, 24, y + 27, "Macros")
+    title(s, 24, y + 19, "Macros")
+    menu_key(s, 24, y + 25)
     step = (split - 100) / len(MACROS)
     for i, (en, _es) in enumerate(MACROS):
         x = 100 + i * step
@@ -495,7 +505,8 @@ def bands(s, y, h=44, split=560):
         s.text(x + 48, y + h / 2 - 3, en, 11.5, LABEL, SANS, 600)
         s.text(x + 48, y + h / 2 + 13, "0 %", 12, INK, MONO, 500)
     panel(s, split, y, W - 12 - split, h)
-    title(s, split + 12, y + 27, "Modulation")
+    title(s, split + 12, y + 19, "Modulation")
+    menu_key(s, split + 12, y + 25)
     cx = split + 110
     cw = (W - 18 - cx) / len(SOURCES)  # the seven in one row: no hole; 20 px tall (the two rows were 16)
     for i, (name, hue) in enumerate(SOURCES):
@@ -607,6 +618,7 @@ def pairs():
     """Every ink on its ground in the current theme, for contrast4.py."""
     return [
         ("C label on the lit key", ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#3a2430"), mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "text"),
+        ("menu dots on their key", DIM, ROCK, "ui"),
         ("C label on a white key", "#5b4a50", KEY_W, "text"),
         ("label on rail", LABEL, PLATE, "text"), ("dim on rail", DIM, PLATE, "text"),
         ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
@@ -699,6 +711,16 @@ PASSES = [
                   "into it; «pickup» moved under its coil, clear of the swing (measure2 had caught it)",
                   "the seven sources in one row, 20 px tall — no hole"],
          still=["nothing I know to change: judged at 100 % in three themes, measure2 clean"]),
+    dict(n=6, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["the review missed it (the coordinator, 2026-12-21): today's Macros and Modulation cards each "
+                  "have a ••• menu in their heading and neither board drew it, though pass 4 called the inventory "
+                  "complete; both are back as three round dots on a small key under each band's name (the name "
+                  "raised to make room), on A in the three themes and on B; the dots are a contrast pair"],
+         still=["found comparing with today's shot, not fixed (this pass was the menus only): the knobs' violet "
+                "modulation rings (Hardness, Drive, Depth) are not drawn",
+                "pass 5's larger tine left the close-up's lower dashed lead line crossing «pickup» and «+0.60 mm» "
+                "(measure2 counts labels over data, not a line over a label); pass 5 had judged only Slate's glass "
+                "and the chips, not the whole board in three themes; so its 10 is withdrawn"]),
 ]
 
 
