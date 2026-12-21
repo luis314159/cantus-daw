@@ -320,5 +320,101 @@ Each sheet: Slate, Paper and Night at 100 % beside the board, a 200 % detail, th
 - The demo sounds differ from the boards' drawings (Tonsor's loop, Fluctus's tone).
 - Fluctus's tiles are drawn from the factory shapes, not hand-drawn.
 - Tonsor's scope shows a musical loop where the board drew a sine.
-- Vibrans' lower glass has no notches (see above).
+- Vibrans' lower glass has its notches back (see «Polish» below).
 - The older classic-face test files now choose *Classic* in their setup (the faces are the defaults).
+
+## Polish (20/12)
+
+The coordinator's list of details, then the owner's bar («buscamos un 10; un 9 o 9.5 solo si no
+sabemos qué más cambiar»). Every change was checked on a shot (`shoot_skins --drawn --scales
+0.75,1,2`, `--night`, `--es`). The sheets in `built/` are re-made from these shots, and there is
+a new Spanish sheet: `built/espanol.jpg`, each face in Slate at 100 % beside Paper at 75 %.
+
+**The details asked for:**
+
+- **Vibrans**:
+  - *Empty space under Clock/Shape*: Stereo moved under Shape. Every well in the lower pane sits on one line (y 576), and the small rings share one size and centre.
+  - *The cycle bracket on the rise handle*: the bracket «182 ms · 5.50 Hz» starts at the first whole cycle that is at least 56 board points past the end of Rise (`Geo::of`). It moves right as Rise grows; `vibrans-slate-100-rise540` on the sheet shows Rise at 540 ms. The playhead is drawn under the marks, so the chips cover it.
+  - *Notches on the lower glass*: back, drawn by the kit's `notch`. Each is an edge-coloured triangle with an accent core, above Rise, Rate and Depth.
+- **Impetus**:
+  - The middle is two cards with titles, TIMING (Speed, Length) over BAND (the band keys, «Detect from», a divider, Crossover). The titles are 11 pt capitals. The small knobs' names sit clear of their ticks.
+  - The hit chart's scale now holds the louder of the two hits as drawn, with 12 % to spare. Before, it was the input × 1.4, so a +60 % Attack was flattened against the top.
+  - Attack's and Sustain's words sit above the highest line under them, so no line crosses a word.
+- **Tremor** (Paper): `kit::board::chrome` is drawn over the bezel, only where `chrome_a` is above 0 (Paper 1, Slate and Night 0). It is made of:
+  - a seven-stop «horizon» gradient;
+  - a specular top line and a lit bottom line;
+  - a glint that fades along the top and the left from the corner;
+  - the lip's shadow and its lit line around the window.
+
+  All of it is drawn with theme tokens: no bitmaps and no literal colours.
+- **Spanish**:
+  - **The test**: `tests/faces_words_fit.rs` opens the five editors on the boot path (`CantusApp::assemble`, insert, open). It checks Spanish and English at 75 %, 100 % and 200 %, using the window's own paint layer. It asserts:
+    - no word is elided;
+    - every word is inside the body;
+    - no two words' glyph rows overlap;
+    - the Δ key stays inside its group's margin.
+
+    A mutation proves it bites: with Tonsor's oversampling field put back, it failed six times («SOBREMUEST…», «OVERSAMPLI…»).
+  - **Fixed**:
+    - Tonsor: «SOBREMUESTREO» no longer elided; «SAL.»/«CORTE» no longer collide (the meters' names are apart).
+    - Impetus: «ENT.»/«SAL.» no longer touch.
+    - Fluctus: «Bombeo suave» and «REJILLA» fit; the dash of «— Antes» is clear of the tension well; «PUNTO» no longer touches the point's number, because the number now follows its word.
+- **Fluctus trigger rest** (ADR 0196 updated):
+  - **Resting**: in Notes and Audio the cycle *parks* after a whole cycle of silence (no input, no key, no note). A parked unit is at rest (`at_rest`), and a parked cycle is a new one: skipping equals processing silence, and the next note or onset starts it as from new. While it sounds, nothing changes, to the bit.
+  - **The strip rests too**: a strip with an insert that hears a track's notes never rested (round 38). Because *Notes* needs its notes routed, the unit's rest never reached the strip. `FxUnit::rests_between_notes` (default `false`; Fluctus `true`) lets such a strip rest on any pass in which no note is due for it (`Listener::due_before`). Every other listening unit is unchanged. The engine e2e test (`fx_fluctus`) renders the riff, then 7.5 s of silence, then the riff again, with its own notes in *Notes*. In the gap the strip rests (more than 100 passes), each returning note is silent on its own sample, the render is null at blocks of 1, 7, 1 000 and 4 096, and live (resting, irregular blocks) equals offline to the bit.
+  - **Notes per block**: the 32-note list is replaced by a bit field of the block's frames (`MAX_FRAMES` = 8192, the engine's largest block). Any number of note-ons in a block is taken without allocating; offsets past the end clamp.
+  - **Sync**: untouched (the FNV hash test holds), and the goldens are unchanged, so there was no `DSP_VERSION` bump.
+
+**What else changed, seen beside the boards:**
+
+- **Fluctus**:
+  - The plot starts 8 points further in, so a chosen point's 12-point halo at time 0 no longer covers «0 %». The time labels drop 3 points below that halo.
+  - The point strip's words are level with the wells' numbers (a line's box centres capitals two points high), and the wells move 8 points right to make room.
+  - Tension uses a true minus (U+2212), like the other readouts.
+  - The depth card is titled AMOUNT, as on the board. The readouts are split into number and unit, as on the board.
+- **Tremor**: the chart paper's grid stops below the title row (a 28-point band of plain paper). The display checker found grid lines under «LEVEL OVER TWO CYCLES» and «Derecho» (10 shots).
+- **Tonsor**: Output sits 8 points higher, so the Δ key has the same air above it (to Output's readout) as below it (to the box).
+- **Impetus**: the meters (now at 845 and 873) leave room for their names, written in tighter capitals.
+
+**Tests** (each binary alone, through the slot):
+
+- cantus-dsp, the fluctus tests: 15.
+- cantus-engine:
+  - `fx_fluctus` 10, with the Sync FNV hash and the new gap test;
+  - `fx_contract` 104;
+  - `null_tests` 26 (goldens unchanged, no `DSP_VERSION` bump);
+  - `rt_memory` 76;
+  - `notes_from` 22, `midi_fx` 5, `freeze` 45 and `pool` 6, because the strip's rest rule changed.
+- cantus-ui:
+  - `faces_words_fit` 1;
+  - the five `*_face_e2e` (2 + 2 + 3 + 1 + 1);
+  - `fx_fluctus` 7, `fx_impetus` 9, `fx_tonsor` 8, `fx_vibrans` 4, `fx_tremor` 7;
+  - `skins_body` 2;
+  - the lib's `i18n` and `board` tests, 25 (every English key in Spanish).
+- No command changed, so the undo fuzz was not run.
+- The display checker (`shoot_units.sh` on the five, zooms 1 and 2, night and paper, both languages; 40 shots): 0 contrast, 0 crossed, 0 cut, 0 collisions. The first run found the Tremor grid under its title, now fixed.
+
+**Scores** — honest, at 100 % beside the approved board and the references. Five lenses, 1–5 each: C composition, P personality, K controls, D display, L legibility. The total is out of 10.
+
+| Face | Before the polish | After the listed details | After the second pass | What is left |
+|---|---|---|---|---|
+| Vibrans | 8.5 (empty corner; bracket on the handle; no notches) | 9.5 | 9.5 | Nothing known to change. The live playhead passes behind the chips by design. |
+| Tremor | 9 (Paper's bezel flat) | 9.5 | 9.5 | Nothing known to change. Paper's glint is quiet because the bezel's top is already light. |
+| Fluctus | 8.5 (Spanish elided; «0 %» under a halo) | 9 | 9.5 | Sensitivity's «-24.0 dB» uses the modfx `db_pill`'s ASCII hyphen, as on every modulation unit. It is shared by 22 view files, so the change belongs in a pass over all of them, not in one face. |
+| Impetus | 8.5 (cramped middle; Attack flattened) | 9 | 9.5 | Nothing known to change. |
+| Tonsor | 9 (Spanish elided; Δ crowded) | 9 | 9.5 | Live peaks pass behind the ceiling chip, as they do on the board. Nothing else known. |
+
+None reaches a 10 on our own eye. The owner's look is the 10's judge.
+
+To reproduce the polish:
+
+```
+shoot_skins <dir> --drawn --scales 0.75,1,2 vibrans tremor fluctus impetus tonsor
+shoot_skins <dir> --drawn --night vibrans tremor fluctus impetus tonsor
+shoot_skins <es> --drawn --es --scales 0.75,1,2 vibrans tremor fluctus impetus tonsor
+python tools/design/r51faces/built.py <dir> vibrans --extra dotted triplet rise540   # etc.
+python tools/design/r51faces/built.py --spanish <es> vibrans tremor fluctus impetus tonsor
+UNITS="dev-vibrans dev-tremor dev-fluctus dev-impetus dev-tonsor" bash tools/shots/shoot_units.sh <out> 1 2
+python tools/shots/check_displays.py <out>/night <out>/paper
+cargo test -p cantus-ui --test faces_words_fit                                       # through the slot
+```

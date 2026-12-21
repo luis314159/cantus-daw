@@ -394,7 +394,7 @@ fn a_retriggered_cycle_rests_after_a_cycle_of_silence() {
         assert!(!f.at_rest(), "{trigger:?}: sounding, it runs");
         // A cycle (one beat at 128 BPM: 22 500 samples) of silence, less a little: still
         // running; then over the cycle: parked and at rest.
-        let mut quiet = |f: &mut Fluctus, n: usize| {
+        let quiet = |f: &mut Fluctus, n: usize| {
             let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
             f.set_transport(&playing(0));
             f.process(&mut l, &mut r);

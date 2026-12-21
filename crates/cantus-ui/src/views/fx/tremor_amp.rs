@@ -164,7 +164,9 @@ fn chart(
     let (x, y, w, h) = CHART;
     let paper = m.r(x, y, w, h);
     b.rrect(paper, m.s(3.0), Fill::V(p.paper, p.paper2));
-    // Chart paper: a fine grid, every fifth column and third row stronger.
+    // Chart paper: a fine grid, every fifth column and third row stronger. Polish (ADR 0175:
+    // no line under a word): the title row's band, 28 points, is plain paper.
+    let band = m.p(0.0, y + 28.0).y;
     for i in 1..40 {
         let xx = m.p(x + w * i as f32 / 40.0, 0.0).x;
         let (c, lw) = if i % 5 == 0 {
@@ -172,10 +174,13 @@ fn chart(
         } else {
             (p.grid_min, 0.6)
         };
-        b.vline(xx, paper.top() + k, paper.bottom() - k, lw * k, c);
+        b.vline(xx, band, paper.bottom() - k, lw * k, c);
     }
     for j in 1..12 {
         let yy = m.p(0.0, y + h * j as f32 / 12.0).y;
+        if yy < band {
+            continue;
+        }
         let (c, lw) = if j % 3 == 0 {
             (p.grid_maj, 1.0)
         } else {
