@@ -722,6 +722,20 @@ TB_VERSIONS = {
     # v21 (on v18), q 2.0 instead: F4 pp / D3 mf / B-flat 2 mf odd/even +2.7 / +2.7 / -1.4,
     # centroids 812 / 528 / 525 Hz
     "v21": dict(contact=0.0, area_q=2.0),
+    # v22 (on v18; v20 and v21 rejected: TinySOL 1.18 / 1.18, 7 / 6 listener failures, AIR at
+    # F2 ff, F4 and B-flat 4 pp: the brighter flow carries the turbulence into 2-8 kHz; the colour
+    # law 3.00 -> 2.06 / 2.09 and, at q 1.5, the coherence 3.26 -> 2.39 were their gains), the
+    # tongue's gap 3 x the free static opening: v18's last listener failure was F2 mf (BLUNT, peak
+    # 3.3 dB, takes 5.3 / 6.6). Probed: F2 mf peak 3.3 -> 5.9 dB, F2 pp 4.2 -> 6.6 (6.5); a longer
+    # overshoot (50 ms) gave F2 mf 4.6 and F2 pp nothing
+    "v22": dict(area_q=1.0, tongue_gap=3.0),
+    # v23 (on v22), pp nearer the threshold: the pp mouth pressure (gamma 0.45, v1's "where the
+    # sketch's lip speaks") put soft notes as far over the lip's threshold as mf (the loop's gain
+    # goes as sqrt(gamma) when the press scales with it), so pp had mf's near-square flow. Players'
+    # pp is played near the threshold. Probed on v18 at F4 / B-flat 4 / G3 pp, gamma 0.45 -> 0.2:
+    # odd/even +4.3 / +2.9 / -0.9 -> +0.2 / -1.4 / -6.8 dB (TinySOL -18.5 / -12.4 / -4.4),
+    # centroids 554 / 586 / 442 -> 451 / 508 / 363 Hz (557 / 538 / 341); 0.3 halfway
+    "v23": dict(gamma={"pp": 0.2, "mf": 0.75, "ff": 1.6}),
 }
 TB_LATEST = "v15"
 
