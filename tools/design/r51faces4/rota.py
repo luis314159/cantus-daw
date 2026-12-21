@@ -328,11 +328,16 @@ def from_above(s, x, y, w, h):
     (its speed now), the two microphones on their ring at their angle."""
     glass(s, x, y, w, h)
     cx, cy = x + w / 2, y + h / 2 - 6
+    # each ring named on itself, up and to the right (clear of the cabinet), the ring parted round its word
+    la = math.radians(-58)
     for d in (10, 30, 100, 300):
         rr = ring_r(d)
-        s.circle(cx, cy, rr, fill="none", stroke=PGRID_HI if d in (30, 100) else PGRID, sw=1, op=0.9)
-        s.text(cx, cy - rr - 4, f"{d} cm" if d < 100 else (f"{d // 100} m" if d >= 100 else ""), 11, P_DIM, MONO,
-               500, "middle")
+        lab = f"{d} cm" if d < 100 else f"{d // 100} m"
+        half = (tw(lab, 11, MONO, 500) / 2 + 5) / rr
+        s.path(arc(cx, cy, rr, la + half, la - half + 2 * math.pi), stroke=PGRID_HI if d in (30, 100) else PGRID,
+               sw=1, op=0.9)
+        lx, ly = pt(cx, cy, rr, la)
+        s.text(lx, ly + 4, lab, 11, P_DIM, MONO, 500, "middle")
     # the cabinet: walnut seen from above, its louvred front facing down
     cw, ch = 176, 150
     s.rect(cx - cw / 2, cy - ch / 2, cw, ch, 4, fill=mix(GLASS, "#6a4429", 0.35), stroke="#8a6448", sw=1.4)
@@ -704,6 +709,9 @@ PASSES = [
                 "angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass "
                 "as today, the half-moon takes a click on either side and the middle; the legend swaps its words "
                 "when the switch goes to Fast (the solid curves then rise)"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the coordinator's look (2026-12-21): the distance rings named on themselves — each word sits on its own ring up and to the right (clear of the cabinet), the ring parted round it — instead of a column at the top centre; measure2 re-run in Slate, Paper and Night: covered none, smallest text 11 px"],
+         still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass as today, the half-moon takes a click on either side and the middle; the legend swaps its words when the switch goes to Fast (the solid curves then rise)"]),
 ]
 
 

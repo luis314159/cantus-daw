@@ -320,8 +320,14 @@ def push_keys(s, x, y, w, h, labels, chosen, size=11.5, lamps=True, gap=4, rows=
             else:
                 s.circle(jx, ky + kh / 2, 3, fill=LED_OFF, stroke="#000", sw=0.5)
             tx = kx + 10 + (kw - 10) / 2
-        txt = lab + ("*" if i in marks else "")
-        s.text(tx, ky + kh / 2 + size * 0.36, txt, size, INK if on else LABEL, SANS, 600 if on else 500, "middle")
+        wt = 600 if on else 500
+        if i in marks:
+            # the kit's mark of an edited preset (kit/shell.rs): the name in italic, a gold dot after it
+            lw = tw(lab, size, SANS, wt)
+            s.text(tx - 4, ky + kh / 2 + size * 0.36, lab, size, INK if on else LABEL, SANS, wt, "middle", italic=True)
+            s.circle(tx - 4 + lw / 2 + 5.5, ky + kh / 2 + size * 0.36 - size * 0.32, 2.4, fill="#f5b83d")
+        else:
+            s.text(tx, ky + kh / 2 + size * 0.36, lab, size, INK if on else LABEL, SANS, wt, "middle")
 
 
 def menu_dots(s, x, y):
@@ -748,8 +754,8 @@ def spanish():
         pair(a, b, sp, 11)
     pair("Nivel", "P. alto", 62); pair("P. alto", "Enlace", 64)
     pair("Comp.", "Seca", 62); pair("Seca", "Mezcla", 62); pair("Mezcla", "Entrada", 70); pair("Entrada", "Salida", 68)
-    for st in ("Limpio", "Pegada*", "Opto", "Bus", "Voz", "Masterización", "Suave", "Bombeo", "Clásico"):
-        out.append((st, tw(st, 11.5, SANS, 600) + 26, (468 - 8) / 3))
+    for st in ("Limpio", "Pegada", "Opto", "Bus", "Voz", "Masterización", "Suave", "Bombeo", "Clásico"):
+        out.append((st, tw(st, 11.5, SANS, 600) + 26 + (11 if st == "Pegada" else 0), (468 - 8) / 3))
     for st in ("Rápido", "Lento", "Entera"):
         out.append((st, tw(st, 11, SANS, 500) + 10, (190 - 6) / 3))
     for st in ("Salida", "Húmeda", "Clave", "Delta", "Comparar"):
@@ -922,6 +928,9 @@ PASSES = [
          still=["nothing on the board I would change; for the code: «feedback: really» prints the unit's own "
                 "figure (today's shot 2.6:1; the board computes 2.4:1 from the law over +12 … +18 dB), the bar "
                 "numbers come from the transport, the history's speed keys use the short «Entera»"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the coordinator's look (2026-12-21): the edited style marked as the kit marks an edited preset (kit/shell.rs) — «Punch» in italic with a gold dot after it, not a bare asterisk (Spanish «Pegada» + dot measured: fits); measure2 re-run in Slate, Paper and Night: covered none, smallest text 11 px, knobs 40–84 px"],
+         still=["nothing on the board I would change; for the code: «feedback: really» prints the unit's own figure (today's shot 2.6:1; the board computes 2.4:1 from the law over +12 … +18 dB), the bar numbers come from the transport, the history's speed keys use the short «Entera»"]),
 ]
 
 
