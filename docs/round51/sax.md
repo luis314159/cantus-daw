@@ -1146,6 +1146,50 @@ inside the build slot: 10 of 10 pass.
 
 The log is `r13\cpu35.log`.
 
+## Round 14: B♭2's upper partials, tenor 50 and 52, the palm keys' lower mode (nothing in the engine, DSP 35, 2026-12-21)
+
+The coordinator's order:
+1. The bottom octave's upper partials: B♭2's h5–h8 about 10 dB under the takes, from the bore's
+   upper-mode losses or the reed's nonlinearity, sized from the takes or published data only.
+2. Tenor 50 and 52: the fundamentals, and 52 ff's odd partials.
+3. B♭2's start, if (1) changes it.
+4. The palm keys: the bore's lower mode (0.58–0.60 against 0.51–0.54), UNSW's figure a diagnosis
+   only.
+
+Every item went to the reference first (winds/w0, `docs/winds/analysis.md` §18, port-plan §8.10).
+**No change held** at the calibration notes and the held-out notes, both seeds, without a note
+leaving its regime, so the engine is unchanged: no DSP bump, no golden moved, no table tuned again.
+The gates, the battery and the CPU are round 13's.
+
+What was found and tried, in the reference:
+- **B♭2's gap is the loop's**, not the radiation's or the curve's: the reed is closed 15 % of the
+  period (the apex's round trip), and h6–h7 sit in the notch of that pulse train.
+- **The bore**, one change at a time, all rejected:
+  - the wall losses ×1.5 gain 0.2 dB, inside the sets' own 2.7;
+  - a smaller mouthpiece (1.0–1.3 × the missing apex, v41 1.4) helps tenor 46 and 50 but costs
+    held-out 68 (+4 to +6 dB) and 52 ff; fitted again with its own curve (v43), tenor 70 pp
+    leaves its note;
+  - a lattice sized to the published 800 Hz cutoff changes nothing at the bottom;
+  - a curved lay, the reed's resonance, a chambered mouthpiece and the bell change nothing there
+    either.
+- **The reed's own flow** (−S_r dy/dt, its volume from UNSW's published 3.25 ml tenor reed; v44) is
+  the missing piece at B♭2. h6 and h7 come up 7–9 dB, and the 46 cells' residual falls from 6.0–7.1 to
+  3.8–4.9 dB. But it is a loss at the reed's band:
+  - tenor B♭4 mf stops beating;
+  - the alto's top falls 20 dB off its takes;
+  - the scores get worse (targets 5.57 → 6.28, held-out 6.32 → 7.25).
+
+  It needs the reed sized per register (a stiffer reed up top, from a published lip-force
+  measurement) and the breath law fitted again. That is the next round's first item; in the engine
+  it is one multiply-add in `halitus_reed.rs`.
+- **Tenor 52**: its takes disagree by 15 dB on the fundamental, and the model sits with Brett's.
+- **The palm keys**: UNSW measures without the reed. The model's bore without its reed's share reads
+  0.57–0.59, about a quarter of the gap; the register vent's geometry is left.
+
+**For the ear** (not the engine): `C:\projects\winds-archive\escucha-rust\dsp36\` has the
+reference with and without the reed's flow beside a take (B♭2 ff and f; tenor B♭4 mf, where it fails),
+with `NOTAS.txt` in Spanish.
+
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
 | What | How it was measured | Result |
@@ -1343,7 +1387,8 @@ listener and the ratio unable to tell it from the takes):
 1. The owner's ear. Clips 08–10 (`escucha-rust\dsp35\`, with `NOTAS.txt`) put DSP 33, 34 and 35
    beside a take for the notes rounds 12 and 13 changed: tenor B♭2 f and ff (the near-octave
    reed, then its fundamental too loud, then the takes' share) and tenor E♭5 between mf and f.
-   Of 01–07 only 05 (tenor D3 f) moved.
+   Of 01–07 only 05 (tenor D3 f) moved. Round 14's trial for the ear (`escucha-rust\dsp36\`,
+   the reference only): B♭2 f and ff with and without the reed's own flow, beside a take.
 2. **Tenor B♭2's start into its fundamental**: 82–166 ms at ff, 82–118 at mf (4 seeds), against
    the takes' 34/46 at ff and 56–100 at mf. The deterministic part (~100 ms) is the fundamental
    growing last while modes 3–4 lead; the modal fit's Q at the lowest modes is capped by its 1 Hz
@@ -1352,12 +1397,17 @@ listener and the ratio unable to tell it from the takes):
    every start alike (round 13), so it is not the answer alone.
 3. **The bottom octave's upper partials**: with the fundamental right, B♭2 f/ff's strongest
    partial is h3 where its takes' is h5, and h5–h8 sit ~10 dB under theirs (centroid 455–480 Hz
-   against 609–615). Tenor 50 and 52's fundamentals still read −6 to −8 dB against −12 to −29
-   (few takes), and 52 ff's odd partials −10 to −13 dB.
+   against 609–615). Round 14 found the cause in the reference: the reed's own flow
+   (−S_r dy/dt), missing from the loop, lifts h6–h7 by 7–9 dB at the published reed volume. It is
+   not taken: it stops tenor B♭4 mf and the alto's top beating. Next: the reed per register (a
+   stiffer reed up top, from a published lip-force measurement) and the breath law fitted again
+   with the flow (analysis 18.3). Tenor 50's fundamental still reads −6 to −8 dB against −11 to −29.
+   Tenor 52's takes disagree by 15 dB, and the model sits with Brett's.
 4. **The palm keys** (tenor 71–72 p/pp and 71 mf borrow f's breath): the published vocal tract
    (Chen, Smith & Wolfe 2011) is weak and untuned there and does not fix them (round 13). What is
    left is the bore: the lower mode sits at 0.58–0.60 of the note where a measured tenor's sits at
-   0.51–0.54.
+   0.51–0.54. UNSW measures without the reed; the model's bore without its reed's share reads
+   0.57–0.59 (round 14). The register vent's geometry is what is left.
 5. **Alto F♯5's air**: on its own mode at every dynamic it holds, but the lower mode then sounds
    under the note as air (round 13); on the scaled bore (1.66) mf's 1–2 kHz air is 15–20 dB over
    its takes.
