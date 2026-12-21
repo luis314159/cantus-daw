@@ -1,9 +1,10 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6 and 7 (sections 6-7) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-8 (sections 6-8) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
-coherence, round 7 made the bell radiate as an open end; the odd/even, the low fundamentals and
-C4's start still open).
+coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
+against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
+tenth; the odd/even, the low fundamentals and C4's start are still open).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
