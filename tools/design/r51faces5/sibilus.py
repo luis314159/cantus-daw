@@ -258,29 +258,35 @@ def cell(s, cx, top, label, v, val, unit, r=21, default=0.0, ends=None):
     vwell(s, cx, cy + r + 13, 72, val, unit)
 
 
+def on_key():
+    """The pressed paddle's face: a step off the bank's, tinted by the lamp."""
+    return mix(mix(ROCK, "#000000", 0.28 if THEME != "paper" else 0.0), ACC, 0.14)
+
+
 def rockers(s, x, y, w, h, labels, chosen, size=11.5):
-    """A rocker bank (SwitchShape::Rocker): one paddle per choice, the chosen one rocked in and
-    lit, its lamp ice-cyan."""
+    """A rocker bank (SwitchShape::Rocker): one paddle per choice; the chosen one is rocked in
+    (shaded at its top), its lamp and its edge lit, its word at full ink."""
     n = len(labels)
     kw = (w - 3 * (n - 1)) / n
     for i, lab in enumerate(labels):
         kx = x + i * (kw + 3)
         on = i == chosen
-        s.rect(kx, y + 1.5, kw, h, 3, fill="#000", op=0.35)
+        s.rect(kx, y + 1.5, kw, h, 3, fill="#000", op=0.35 if not on else 0.12)
+        lx = kx + 10
         if on:
-            s.rect(kx, y, kw, h, 3, fill=s.lin([(0, mix(ROCK_ON, "#000000", 0.18)), (0.5, ROCK_ON),
-                                               (1, mix(ROCK_ON, "#ffffff", 0.10))]), stroke=EDGE, sw=0.8)
+            face = on_key()
+            s.rect(kx, y, kw, h, 3, fill=s.lin([(0, mix(face, "#000000", 0.22)), (0.45, face), (1, face)]))
+            if GLOW:
+                s.rect(kx - 1, y - 1, kw + 2, h + 2, 4, stroke=ACC, sw=4, op=0.20)
+            s.rect(kx + 0.8, y + 0.8, kw - 1.6, h - 1.6, 2.6, stroke=ACC, sw=1.6)
+            s.circle(lx, y + h / 2, 7, fill=s.rad([(0, ACC, 0.45), (1, ACC, 0)]))
+            s.circle(lx, y + h / 2, 3.2, fill=ACC)
         else:
             s.rect(kx, y, kw, h, 3, fill=s.lin([(0, mix(ROCK, "#ffffff", 0.12)), (0.5, ROCK),
                                                (1, mix(ROCK, "#000000", 0.22))]), stroke=EDGE, sw=0.8)
-        s.line(kx + 3, y + h / 2, kx + kw - 3, y + h / 2, "#000000" if not on else "#ffffff", 0.7, op=0.25)
-        lx = kx + 9
-        if on:
-            s.circle(lx, y + h / 2, 5.5, fill=s.rad([(0, CYAN, 0.55), (1, CYAN, 0)]))
-            s.circle(lx, y + h / 2, 2.6, fill=s.rad([(0, "#ffffff"), (0.5, CYAN), (1, "#1c7d74")]))
-        else:
+            s.line(kx + 3, y + h / 2, kx + kw - 3, y + h / 2, "#000000", 0.7, op=0.22)
             s.circle(lx, y + h / 2, 2.6, fill=mix(ROCK, "#000000", 0.45))
-        s.text(kx + 9 + (kw - 9) / 2, y + h / 2 + size * 0.36, lab, size, ROCK_ON_INK if on else ROCK_INK,
+        s.text(kx + 10 + (kw - 10) / 2, y + h / 2 + size * 0.36, lab, size, INK if on else ROCK_INK,
                SANS, 600 if on else 500, "middle")
 
 
@@ -634,9 +640,10 @@ def pairs():
         ("well value", INK, WELL, "text"), ("well unit", DIM, WELL, "text"),
         ("rocker word off", ROCK_INK, mix(ROCK, "#ffffff", 0.12), "text"),
         ("rocker word off (dark)", ROCK_INK, mix(ROCK, "#000000", 0.22), "text"),
-        ("rocker word on", ROCK_ON_INK, ROCK_ON, "text"),
-        ("rocker word on (dark lip)", ROCK_ON_INK, mix(ROCK_ON, "#000000", 0.18), "text"),
-        ("chosen paddle against the bank", ROCK_ON, ROCK, "ui"),
+        ("rocker word on", INK, on_key(), "text"),
+        ("rocker word on (shaded top)", INK, mix(on_key(), "#000000", 0.22), "text"),
+        ("on lamp and edge on the pressed paddle", ACC, on_key(), "ui"),
+        ("on edge against the plate", ACC, METAL[0], "ui"), ("on edge against the plate (dark)", ACC, METAL[1], "ui"),
         ("menu word", INK, WELL, "text"),
         ("knob scale ticks", SCALE, METAL[0], "ui"), ("knob value arc", ACC, METAL[0], "ui"),
         ("knob value arc (dark)", ACC, METAL[1], "ui"), ("knob rim", RIM, METAL[0], "ui"),
@@ -712,6 +719,21 @@ PASSES = [
                   "measure2 in Slate, Paper and Night: covered none; smallest text 11 px; Threshold 84, Range 64, the "
                   "five caps 48 px; densest window 22 items at (40,198), the heroes column, against a median of 7 — "
                   "earned"],
+         still=["nothing on the board I would change; for the code: the band's lit window and the cut's hatch from "
+                "the unit's own band and curve, the events' lights from the classifier, the grips dragged as today's "
+                "band card, Night's bloom as the kit's glow rings",
+                "new strings: «What is turned down» (today «Processing»), «taken», «what the detector hears», «The "
+                "last 10 s»"]),
+    dict(n=4, lenses=(4, 5, 5, 5, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) — row 3's 10 withdrawn: the four «on» rockers were near-white "
+                  "plates in Slate (near-black in Paper), the brightest things on the face, seen before Threshold and "
+                  "the lit window"],
+         still=["say «on» with the pressed key, its lamp and a lit edge"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["An «on» rocker is the bank's own metal pressed in (shaded at its top, a trace of cyan), its lamp and "
+                  "its edge lit, its word at full ink; the brightest things are now the glass, the bridge and the caps",
+                  "The lamp and edge against the pressed key ≥ 3:1 and its word ≥ 4.5:1 in Slate, Paper and Night; "
+                  "measure2 re-run: covered none, smallest text 11 px, knobs 84 / 64 / 48 px, densest 22 against 7"],
          still=["nothing on the board I would change; for the code: the band's lit window and the cut's hatch from "
                 "the unit's own band and curve, the events' lights from the classifier, the grips dragged as today's "
                 "band card, Night's bloom as the kit's glow rings",
