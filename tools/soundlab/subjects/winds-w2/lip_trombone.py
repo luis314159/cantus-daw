@@ -487,7 +487,8 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             if contact and hp < 0.0:    # the lips in contact: a restoring pressure that grows
                 drv += ka[j] * contact * h_s * (-hp / h_s) ** contact_exp   # with the overlap
             if ceil and hp > ceil * h_s:    # round 9: the opening saturates (Fletcher & Tarnopolsky
-                drv -= ka[j] * ceil_k * (hp - ceil * h_s)   # 1999: tissue and the cup's rim, ~1 mm)
+                drv -= ka[j] * ceil_k * (hp - ceil * h_s)   # 1999: tissue and the cup's rim, ~1 mm;
+                # `ceil_abs` in tb_synth: at the static opening of that gamma, whatever the dynamic)
             cj = c2[j] * (1.0 + cdamp) if (cdamp and hp < 0.0) else c2[j]   # round 7: the tissue's
             if ceil_damp and ceil and hp > ceil * h_s:
                 cj = c2[j] * (1.0 + ceil_damp)
@@ -854,6 +855,20 @@ TB_VERSIONS = {
     # threshold proportional to the frequency): 2414 Pa per gamma unit at B-flat 2 (Boutin's
     # 1.4 kPa at mp, gamma 0.58 between pp and mf), 1800 at F2, 7230 at F4 (v27: 6000 at all)
     "v33": dict(ft_ref=2414.0),
+    # v34: v33 played louder at ff and the opening saturating there (F&T: the lip opening stops
+    # growing, tissue and the cup's rim, at about 1 mm; `ceil_abs`: at the static opening of
+    # gamma 2.5), the attack's push gentler for the wider lip. ff gamma 2.4 (1.6): v33's ff
+    # had the mid notes' spectra of an mf and F2 / B-flat 2 ff in another regime; with the
+    # ceiling both speak (`tb_probe6.py flow`, G3 / C4 / F4 ff within 1-6 dB of TinySOL at h1-h5).
+    # The overshoot 0.3 / 0.3 / 0.2 (1.2 / 1.2 / 0.5) and the tongue's gap 1 (3): v32's start
+    # played 130-160 cents sharp at 20 ms and peaked 6-11 dB over the steady level
+    "v34": dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 2.4}, ceil_abs=2.5, ceil_k=40.0,
+                overshoot={"pp": 0.3, "mf": 0.3, "ff": 0.2}, tongue_gap=1.0),
+    # v35: v34 with no overshoot and no tongue's gap (the start left to the lip alone)
+    "v35": dict(overshoot={"pp": 0.0, "mf": 0.0, "ff": 0.0}, tongue_gap=0.0),
+    # v36: v35 with the flow's turbulence and the fast pitch jitter halved (the wider channel
+    # carries more of both: v35's jitter 3.51, noise to harmonics 2.45 on TinySOL, v27 0.87 / 0.75)
+    "v36": dict(noise=0.006, jitter_cents=0.15),
 }
 TB_LATEST = "v27"
 
@@ -1010,7 +1025,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                          (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn],
                           int(p.get("gap_release", 0.0) * sr2))
                          if p.get("tongue_gap") else None, bool(p.get("stick")), p.get("contact_damp", 0.0),
-                         p.get("ceil", 0.0), p.get("ceil_k", 0.0), p.get("ceil_damp", 0.0))
+                         p.get("ceil_abs", 0.0) / p["gamma"][dyn] if p.get("ceil_abs") else p.get("ceil", 0.0),
+                         p.get("ceil_k", 0.0), p.get("ceil_damp", 0.0))
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]

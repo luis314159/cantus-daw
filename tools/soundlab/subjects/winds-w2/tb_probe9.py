@@ -19,6 +19,7 @@ tuning), read in the steady part:
   degrees (Boutin B-flat 2: the swept flow ahead of the total flow, the opening behind it)
 
     python -I tb_probe9.py lip <version> <cells> [k=v ...] [| k=v ...]
+    python -I tb_probe9.py law <version> 46,65 [k=v ...]                  # level against mouth pressure
     python -I tb_probe9.py robust <version> <cells like 41mf,65pp> [k=v ...] [| k=v ...]
 
 `cells` like 46:0.58,65:0.58 (midi:gamma); values as `tb_probe.parse`. Python, offline.
@@ -139,6 +140,34 @@ def robust(version, cells, variants, log=print):
         log(f"{tag[:60]:60s} ok {n_ok}/{len(cells)} | " + " | ".join(row))
 
 
+def law(version, cells, variants, log=print):
+    """Fletcher & Tarnopolsky 1999's law against the model: the steady radiated level (dB, one
+    scale for the instrument) at mouth pressures gamma = 0.3 ... 3.2 (doubling steps of 2^0.5),
+    with no player (no overshoot, gap, noise or wander), and the level's rise per doubling.
+    F&T (trumpet): a threshold, then about 15 dB per doubling, then about 3 dB (saturation).
+    `cells`: midi numbers."""
+    import lip_trombone as T
+    import modal_sax as S
+    gs = 0.3 * 2 ** (np.arange(8) / 2)
+    for cell in cells:
+        midi = int(cell)
+        for over in variants:
+            lv = []
+            for g in gs:
+                q = dict(over, overshoot={"pp": 0.0, "mf": 0.0, "ff": 0.0}, tongue_gap=0.0, noise=0.0,
+                         fluct_gamma=0.0, fluct_cents=0.0, flutter_cents=0.0, jitter_cents=0.0,
+                         gamma={"pp": g, "mf": g, "ff": g}, ff_tilt=0.0)
+                y, info = T.tb_render(midi, "mf", 1.2, version=version, **q)
+                a, b = int((S.PRE + 0.5) * T.SR), int((S.PRE + 1.1) * T.SR)
+                ok = info["ok"]
+                lv.append(20 * np.log10(np.sqrt(np.mean(y[a:b] ** 2)) + 1e-12) if ok else np.nan)
+            d = np.diff(lv) * 2
+            tag = f"{midi} " + " ".join(f"{k}={v_}" for k, v_ in over.items())
+            log(f"{tag[:40]:40s} gamma " + " ".join(f"{g:5.2f}" for g in gs))
+            log(f"{'':40s} dB    " + " ".join(f"{v_:+5.1f}" for v_ in lv))
+            log(f"{'':40s} dB/doubling " + " ".join(f"{v_:+5.1f}" for v_ in d))
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -146,7 +175,7 @@ def main(argv):
     cmd, ver, cells = argv[0], argv[1], argv[2].split(",")
     rest = " ".join(argv[3:]).split("|")
     variants = [TP.parse(r.split()) for r in rest] if argv[3:] else [{}]
-    {"lip": lip, "robust": robust}[cmd](ver, cells, variants)
+    {"lip": lip, "robust": robust, "law": law}[cmd](ver, cells, variants)
     return 0
 
 
