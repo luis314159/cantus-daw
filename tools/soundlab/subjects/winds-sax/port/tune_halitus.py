@@ -8,7 +8,8 @@ Python estimators.
   periodic, on its note (`judge_note`) and in its octave (`octave.sounds_at`);
 - the full note (3 s held) rendered; what is left of its pitch folded back into the scale and
   rendered again until within 0.5 cent; then the whole note must sound in its octave
-  (`octave.sounds_throughout`), else the next breath scale is tried;
+  (`octave.sounds_throughout`, with round 12's per-note floor on the odd partials,
+  `modal_sax.PARITY_FLOOR`), else the next breath scale is tried;
 - every seed: the breath scale must also hold the octave for 8 s on six other noise seeds
   (`ROBUST_SEEDS`), since the engine seeds each note anew; when none does, the most robust is
   kept and the entry named failed with its count;
@@ -174,7 +175,7 @@ def tune_one(rend, work, inst, midi, dyn):
         n = 0
         for s in ROBUST_SEEDS:
             yr = run(sc, gs, ROBUST_HELD, seed=s)
-            if not octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0]:
+            if not m.in_octave(octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD), m.params(m.LATEST), inst, midi):
                 break  # the seeds held before the first that does not (the search's measure)
             # and periodic as G8 asks (round 4: v17's embouchure wander made alto F#5 at the
             # scaled bore aperiodic over 0.4-1.2 s on three seeds of four at the old breath)
@@ -206,7 +207,7 @@ def tune_one(rend, work, inst, midi, dyn):
         c, h, f1 = baselines.judge_note(yt, f)
         if not (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0):
             continue
-        if not octave.sounds_at(yt, m.SR, f)[0]:
+        if not m.in_octave(octave.sounds_at(yt, m.SR, f), m.params(m.LATEST), inst, midi):
             continue
         # the full note: what is left folded into the scale (no varispeed in the engine)
         for _ in range(4):
@@ -218,7 +219,7 @@ def tune_one(rend, work, inst, midi, dyn):
         if first is None:
             first = (sc, gs, y, c)
         ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
-        ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
+        ok = ok and m.in_octave(octave.sounds_throughout(y, m.SR, f, m.PRE + HELD), m.params(m.LATEST), inst, midi)
         if ok:
             n = robust(sc, gs)
             if n == len(ROBUST_SEEDS):
@@ -271,11 +272,11 @@ def repair_one(rend, work, inst, midi, dyn, entries):
             sc = sc / 2 ** (c / 1200)
         c, h, f1 = baselines.judge_note(y, f)
         ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
-        ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
+        ok = ok and m.in_octave(octave.sounds_throughout(y, m.SR, f, m.PRE + HELD), m.params(m.LATEST), inst, midi)
         if not ok:
             continue
         def holds(yr):
-            return octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0] and baselines.judge_note(yr, f)[1] > -3.0
+            return m.in_octave(octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD), m.params(m.LATEST), inst, midi) and baselines.judge_note(yr, f)[1] > -3.0
         n = sum(bool(holds(run(sc, ROBUST_HELD, s))) for s in ROBUST_SEEDS)
         if n == len(ROBUST_SEEDS):
             return finish(y, f, dyn, scale=float(sc), gs=float(gs), cents=float(c), ok=True,

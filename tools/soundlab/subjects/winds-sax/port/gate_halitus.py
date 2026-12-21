@@ -82,7 +82,9 @@ def ladder(rend, work):
                 for seed in (SEEDS or [midi]):
                     y = rend(f"{inst} {midi} {dyn} {HELD} {out} seed={seed}" + over(inst, midi, dyn))
                     c, h, f1 = baselines.judge_note(y, f)
-                    thr, f_heard, _ = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
+                    r8 = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
+                    # round 12: with the reference's per-note floor on the odd partials
+                    thr, f_heard = m.in_octave(r8, m.params(m.LATEST), inst, midi), r8[1]
                     ok = ok and c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0 and thr
                     if not ok:
                         break

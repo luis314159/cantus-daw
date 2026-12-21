@@ -9,7 +9,7 @@ use cantus_dsp::halitus::bore::{layout, tables};
 use cantus_dsp::halitus::guard::Guard;
 use cantus_dsp::halitus::player::{Articulation, Player};
 use cantus_dsp::halitus::reed::{Decimator, Reed, MAX_MODES};
-use cantus_dsp::halitus::voice::{by_dynamic, Ladder, Start, Voice, OUT_TICK};
+use cantus_dsp::halitus::voice::{by_dynamic_start, Ladder, Start, Voice, OUT_TICK};
 use cantus_dsp::halitus::{Instrument, SR, SR_LOOP, TICK};
 use cantus_dsp::math;
 use std::hint::black_box;
@@ -140,7 +140,7 @@ fn main() {
 
     // the player: a tick per 32 loop samples, the loop's inputs per sample
     let note = tb.inst(inst).note(midi);
-    let bd = by_dynamic(note, inst, dynamic);
+    let bd = by_dynamic_start(note, inst, dynamic);
     let (scale, gamma) = (bd.scale, bd.gamma);
     let art = Articulation::of(inst, midi, dynamic);
     let mut ins = vec![(0.0, 0.0, 0.0, 0.0, 0.0); loops];

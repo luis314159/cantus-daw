@@ -66,6 +66,11 @@ tenor B♭2 to 1e-12 on the same inputs, and v38's firmer breath held there in t
 through its per-render breath search, as a near-octave reed; the takes' held mf note blooms
 (about 1 dB louder and brighter for its first second) where the model was flat.
 
+**Round 12.** winds/w0's twelfth round (v40, `docs/winds/analysis.md` §16) and the engine's
+(`docs/round51/sax.md`, *Round 12*; `DSP_VERSION` 34): the octave check passed a near-octave reed
+at tenor B♭2 f and ff, and the voice blended the modes' scale between two dynamics that play
+different registers of the bore (tenor E♭5 between mf and f sounded 2–4 semitones off).
+
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
 the golden's hashes are the same, and schema 107's fixture was regenerated because its track is
@@ -276,6 +281,24 @@ named after the instrument. Commits and work folders from before the rename say 
     them), which the octave check (odd over −15 dB) let pass (MODELLING M69);
   - not taken: the alto's onset colour over 150 ms (the rises 12–24 ms slower); a vibrato
     change for clip 07 (the takes' vibrato slows their measured rise more than the model's).
+- **Round 12** (`DSP_VERSION` 34, the reference's v40):
+  - **a floor per note on the odd partials** (`modal_sax.PARITY_FLOOR`, `in_octave`): the octave
+    check's −15 dB tells the second register from the note, not a near-octave reed; where a
+    note's takes set a floor (tenor B♭2: −3 dB, its 15 takes −0.7 to +7.2) the reference's search,
+    the tuner and G8 read it. No global floor: real tenor C4 pp reads −10.2 (MODELLING M72). The
+    table's B♭2 f and ff tuned again on 16 seeds (x0.94, x0.91, the note's fundamental, +5.3 to
+    +7.1 dB where they read −7.5 to −4.1): battery 29 → 26, G8 59 → 60 of 60;
+  - **a start never blends two registers** (`voice::by_dynamic_start`): where two neighbour
+    dynamics' modes' scales differ by over 5 % (round 6's top notes on the scaled bore's lower
+    mode beside the note's own: tenor E♭5 mf 0.98, f 1.71) a start takes the nearer one's breath,
+    scale, pivot and held level whole, its level moved along the tuner's loudness law; every
+    other place renders as before to the bit. A controller's move during the note keeps the
+    blend of breath and level (the scale stays the start's);
+  - not taken: a smaller register vent (1.2 mm puts the model's lower mode where a measured
+    tenor's is and holds 71–72 soft, but loses 73 and 75); the embouchure and a firmer start at
+    71–72 (the multiphonic is the loop's only regime under 0.60); alto F♯5 on its own mode at mf
+    alone (its air −31 → −43 dB, its attack blunt; the other dynamics hold only on the scaled
+    bore, and a start cannot blend them).
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -385,7 +408,8 @@ named after the instrument. Commits and work folders from before the rename say 
   `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28, once for round 7
   with `DSP_VERSION` 29, once for round 8 with `DSP_VERSION` 30, once for round 9 with
   `DSP_VERSION` 31, once for round 10 with `DSP_VERSION` 32 and once for round 11 with
-  `DSP_VERSION` 33.
+  `DSP_VERSION` 33. Round 12 (`DSP_VERSION` 34) moved neither phrase: neither plays tenor B♭2 f/ff
+  or E♭5 between mf and f.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -422,3 +446,10 @@ named after the instrument. Commits and work folders from before the rename say 
   1e-12, the bits equal where the weight is zero and after t2, and the loop's inputs untouched;
   with the table at zero the golden renders DSP 32's hashes. On the reference: `RoundEleven`
   (the bloom's shape, and v39 with the bloom off renders v37 to the bit).
+- Round 12: `a_start_never_blends_two_registers_scales` walks every note of both instruments
+  every 0.05 of a dynamic: where the neighbours' scales are within 5 % (or on an anchor) the start
+  is the blend to the bit; between two registers it is the nearer anchor's scale with the level
+  on the loudness law; one such pair in the table (19 places). `v40s_b_flat_2_loud_breath_sits_under_the_near_octave_reed`
+  holds tenor 46 f and ff under 0.53. On the reference: `RoundTwelve` (v40 differs from v39 by
+  the floor alone and renders tenor 50 ff to the bit; the floor fails a −5 dB balance at B♭2 and
+  passes it elsewhere; B♭2 ff's search leaves the near-octave breath).

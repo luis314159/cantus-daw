@@ -13,7 +13,7 @@
 use cantus_dsp::halitus::bore::tables;
 use cantus_dsp::halitus::player::{Articulation, Player};
 use cantus_dsp::halitus::reed::Reed;
-use cantus_dsp::halitus::voice::by_dynamic;
+use cantus_dsp::halitus::voice::by_dynamic_start;
 use cantus_dsp::halitus::{Instrument, SR_LOOP, TICK};
 use cantus_dsp::math;
 use std::io::Write;
@@ -37,7 +37,7 @@ fn main() {
     };
     let t = tables();
     let note = t.inst(inst).note(midi);
-    let bd = by_dynamic(note, inst, d);
+    let bd = by_dynamic_start(note, inst, d);
     let scale = kv("scale").unwrap_or(bd.scale);
     let gamma = kv("gamma").unwrap_or(bd.gamma);
     let w: Vec<f64> = note.w.iter().map(|x| x * scale).collect();

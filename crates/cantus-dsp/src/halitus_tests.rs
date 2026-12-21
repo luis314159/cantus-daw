@@ -549,3 +549,54 @@ fn v39s_the_mf_note_blooms_then_relaxes() {
         }
     }
 }
+
+#[test]
+fn v40s_b_flat_2_loud_breath_sits_under_the_near_octave_reed() {
+    // round 12: tenor B♭2 f and ff tuned again with v40's floor on the odd partials; at the
+    // reference's map their breath 0.545-0.60 is the near-octave reed, 0.535 the octave, 0.47-0.52
+    // the note's fundamental
+    let note = tables().inst(Instrument::Tenor).note(46);
+    for (k, d) in [(3usize, 3.0), (4, 4.0)] {
+        let bd = super::voice::by_dynamic(note, Instrument::Tenor, d);
+        assert!(bd.gamma < 0.53, "tenor 46 dynamic {k}: breath {}", bd.gamma);
+    }
+    assert_eq!(data::VERSION, "v40");
+}
+
+#[test]
+fn a_start_never_blends_two_registers_scales() {
+    use super::voice::{by_dynamic, by_dynamic_start, LAW_LUFS, REGISTER_JUMP};
+    let tb = tables();
+    let mut jumps = 0;
+    for inst in [Instrument::Alto, Instrument::Tenor] {
+        let (lo, hi) = inst.range();
+        for midi in lo..=hi {
+            let note = tb.inst(inst).note(midi);
+            for step in 0..=80 {
+                let d = step as f64 / 20.0;
+                let (a, b) = (by_dynamic(note, inst, d), by_dynamic_start(note, inst, d));
+                let i = (d.floor() as usize).min(3);
+                let (s0, s1) = (note.tune[i][0], note.tune[i + 1][0]);
+                if (s1 / s0 - 1.0).abs() <= REGISTER_JUMP || d == i as f64 {
+                    // no register between the anchors, or on one: the blend, to the bit
+                    assert_eq!(a.scale.to_bits(), b.scale.to_bits(), "{inst:?} {midi} {d}");
+                    assert_eq!(a.gamma.to_bits(), b.gamma.to_bits(), "{inst:?} {midi} {d}");
+                    assert_eq!(
+                        a.level_db.to_bits(),
+                        b.level_db.to_bits(),
+                        "{inst:?} {midi} {d}"
+                    );
+                    continue;
+                }
+                jumps += 1;
+                // between two registers: the nearer anchor's scale, never a blend of them
+                let k = if d - (i as f64) < 0.5 { i } else { i + 1 };
+                assert_eq!(b.scale, note.tune[k][0], "{inst:?} {midi} {d}");
+                let law = LAW_LUFS[i] + (LAW_LUFS[i + 1] - LAW_LUFS[i]) * (d - i as f64);
+                assert!((b.level_db - (note.tune[k][2] + law - LAW_LUFS[k])).abs() < 1e-12);
+            }
+        }
+    }
+    // the shipped table has one such pair: tenor E♭5 mf (scale 0.98) and f (1.71)
+    assert_eq!(jumps, 19, "the places between two registers");
+}

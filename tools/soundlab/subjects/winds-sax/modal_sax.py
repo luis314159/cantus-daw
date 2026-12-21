@@ -478,7 +478,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -947,7 +947,13 @@ VERSIONS["v38"] = dict(gamma_note={**VERSIONS["v21"]["gamma_note"],
 VERSIONS["v39"] = dict(bloom={"alto": {"mf": (0.0, 0.08, 700.0, 1500.0)},
                               "tenor": {"mf": (0.07, 0.08, 900.0, 1800.0)}},
                        gamma_note=VERSIONS["v21"]["gamma_note"])   # v37's: v38's breath not kept
-LATEST = "v39"
+# v40 (round 12): the octave check's per-note floor on the odd partials (`PARITY_FLOOR`, tenor
+# B-flat 2 at -3 dB): the search no longer keeps a near-octave reed there. At v39's f and ff
+# breath (0.545-0.57) B-flat 2 plays -3 to -9 dB; at 0.47-0.52 its fundamental, +4.6 to +6.4 (its
+# takes +1.7 to +7.2 at ff) and 1.5 dB louder; 0.535 is the octave. Every other note renders as
+# v39's. Analysis 16.3
+VERSIONS["v40"] = dict(parity_floor=True)
+LATEST = "v40"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1490,6 +1496,27 @@ def _seed(midi, dyn):
 
 # the mouth pressure's scales tried in turn until a render sounds its note (v8 adds the last
 # three: alto 56 ff needed 0.91 at v5, the edge of the old list)
+# r12 (v40): the octave check's floor on the odd partials re the even, per note, where the takes
+# say how low a real player's goes. The check's -15 dB (`octave.sounds_at`) tells the second
+# register (-20 or less) from the note, but not a near-octave reed: at tenor B-flat 2 f and ff
+# the tuned breath played -4 to -8 dB (its GRAIN) where its 15 takes, pp to ff, read -0.7 to
+# +7.2 (analysis 16.3). A floor 2.3 dB under the takes' lowest. Only where takes measure it:
+# elsewhere real notes read as low as -10 (tenor C4 pp), so no global floor holds.
+PARITY_FLOOR = {("tenor", 46): -3.0}
+
+
+def parity_floor(p, inst, midi):
+    """The note's floor on its odd-re-even balance (dB) when the version asks for one."""
+    return PARITY_FLOOR.get((inst, midi)) if p.get("parity_floor") else None
+
+
+def in_octave(r, p, inst, midi):
+    """An `octave.sounds_at` / `sounds_throughout` result, (ok, f0, odd-re-even dB), with the
+    version's per-note floor on the balance (`PARITY_FLOOR`) applied."""
+    fl = parity_floor(p, inst, midi)
+    return bool(r[0]) and (fl is None or r[2] >= fl)
+
+
 GAMMA_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 0.85, 0.82)
 
 
@@ -1537,7 +1564,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
             c, h, f1 = baselines.judge_note(yt, f)
             if not (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0):
                 continue
-            if p["octave_check"] and not octave.sounds_at(yt, SR, f)[0]:
+            if p["octave_check"] and not in_octave(octave.sounds_at(yt, SR, f), p, inst, midi):
                 continue
             sc_try = sc2
         else:
@@ -1555,7 +1582,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
         # the whole held note, not only its first second: a reed can flip register later
         # (v8's first pass: alto 56 ff and tenor 50 ff passed at 0.8 s and flipped by 1.5 s)
         if ok and p["octave_check"]:
-            ok = octave.sounds_throughout(y, SR, f, PRE + dur)[0]
+            ok = in_octave(octave.sounds_throughout(y, SR, f, PRE + dur), p, inst, midi)
         if first is None:
             first = (y, inf, sc_try, gs, vc, c, h, f1)
         if ok or not p["octave_check"]:
@@ -1573,7 +1600,7 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
         ok = False
     sounds, f_shs, oe = octave.sounds_throughout(y, SR, f, PRE + dur)
     if p["octave_check"]:
-        ok = ok and sounds
+        ok = ok and in_octave((sounds, f_shs, oe), p, inst, midi)
     if inf.get("leak") is not None:   # v23: the lip leak, beside the note found
         lk = inf["leak"][:len(y)]
         y = y + np.pad(lk, (0, len(y) - len(lk)))

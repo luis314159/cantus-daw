@@ -175,6 +175,40 @@ pub fn by_dynamic(note: &NoteTable, inst: Instrument, d: f64) -> ByDynamic {
     }
 }
 
+/// The tuner's loudness per dynamic (LUFS, pp … ff: `tune_halitus.py`'s `TARGET_LUFS`, the real
+/// saxophones' law): what the level steps by between two anchors when a start cannot blend them.
+pub const LAW_LUFS: [f64; 5] = [-26.0, -21.0, -18.0, -15.0, -12.0];
+/// Two neighbour dynamics whose modes' scales differ by more than this play two registers of
+/// the bore (round 6's top notes on the scaled bore's lower mode beside the note's own).
+pub const REGISTER_JUMP: f64 = 0.05;
+
+/// What a note **starts** with at dynamic `d`: [`by_dynamic`], except between two anchors
+/// that play different registers of the bore (tenor E♭5 mf at scale 0.98, f at 1.71). There a
+/// blended scale is no note at all (round 12: between mf and f the voice sounded 489–738 Hz for
+/// 622), so the nearer anchor's breath, scale, pivot and held level are taken whole, and its
+/// level moved along the loudness law, so the loudness still rises with the velocity.
+pub fn by_dynamic_start(note: &NoteTable, inst: Instrument, d: f64) -> ByDynamic {
+    let bd = by_dynamic(note, inst, d);
+    let d = d.clamp(0.0, 4.0);
+    let i = (d.floor() as usize).min(3);
+    let a = d - i as f64;
+    let (t0, t1) = (note.tune[i], note.tune[i + 1]);
+    if a == 0.0 || (t1[0] / t0[0] - 1.0).abs() <= REGISTER_JUMP {
+        return bd;
+    }
+    let k = if a < 0.5 { i } else { i + 1 };
+    let t = note.tune[k];
+    let step = LAW_LUFS[i] + (LAW_LUFS[i + 1] - LAW_LUFS[i]) * a - LAW_LUFS[k];
+    ByDynamic {
+        scale: t[0],
+        gamma: (data::GAMMA[k] + inst.terms(note.data.midi, k).dgamma) * t[1],
+        level_db: t[2] + step,
+        tilt: bd.tilt,
+        held_db: t[3] + step,
+        piv: t[4],
+    }
+}
+
 /// One voice.
 #[derive(Clone, Debug)]
 pub struct Voice {
@@ -259,7 +293,7 @@ impl Voice {
     /// Start a note. No allocation: the kernels are shared, the state is the voice's own.
     pub fn start(&mut self, tables: &Tables, s: &Start, key: u8, id: u64, order: u64) {
         let note = tables.inst(s.inst).note(s.midi);
-        let mut bd = by_dynamic(note, s.inst, s.dynamic);
+        let mut bd = by_dynamic_start(note, s.inst, s.dynamic);
         if let Some([sc, g, l, h, pv]) = s.tune {
             (bd.scale, bd.gamma, bd.level_db, bd.held_db, bd.piv) = (sc, g, l, h, pv);
         }
