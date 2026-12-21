@@ -430,7 +430,8 @@ LAST = {}
 
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
-              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None):
+              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None,
+              stick=False):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -496,6 +497,11 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             if h < g_t:
                 xa[0] += g_t - h
                 h = g_t
+        if stick and h < 0.0:          # round 7: the lips meet and stay met: the soft tissue takes
+            xa[0] -= h                  # their momentum (an inelastic closure), so they rest shut
+            for j in range(m):          # until the pressure and their spring open them again
+                xb[j] = xa[j]
+            h = 0.0
         W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2)) + V * us
         hh = h if h > 0.0 else 0.0
         if area_q != 1.0 and hh > 0.0:      # round 6: the open area grows as h^q (q > 1: the
@@ -774,12 +780,16 @@ TB_VERSIONS = {
     # Probed offline on v22's renders (`axis`): F2 / B-flat 2 / D3 mf centroids 365 / 376 / 438 ->
     # 506 / 548 / 543 Hz (TinySOL 609 / 628 / 620), but every ff and every pp above D3 over-bright
     # (G3 ff 953 -> 1310, 1001; F4 pp 553 -> 745, 557)
+    # Rendered: TinySOL 0.94 -> 0.93 but 9 features over 1.5 (centroid 0.83 -> 1.53, crest 1.66,
+    # slope 1.72), listener 2 / 2 (AIR at F4 pp, a 228 ms swell at D3 ff): rejected
     "v26": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 4.0, -1.0)), inward_mid=0.0,
                 gamma={"pp": 0.45, "mf": 0.75, "ff": 1.6}, bell_dir=1.0),
     # v27 (on v26), the microphone 30 degrees off the bell's axis (LS Eq. VI.9's pattern; the takes'
     # microphone angles are not published, so the angle is a stand-in sized on TinySOL): offline
     # 0 / 30 / 45 / 60 degrees, median |log2| centroid error 0.23 / 0.16 / - / - (v22 0.12); 30
     # degrees: F2 / B-flat 2 / D3 mf 458 / 484 / 504 Hz, G3 ff 1014, F4 pp 658
+    # Rendered: TinySOL 0.94 -> 0.88 (6 over 1.5; centroid 0.87, colour law 3.03 -> 2.97, crest 0.83,
+    # noise to harmonics 0.75), listener 0 / 0 (the first version with no failure at either gate)
     "v27": dict(bell_axis=30.0),
 }
 TB_LATEST = "v22"
@@ -823,7 +833,9 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     on = np.clip(t / p["t_tongue"], 0, 1)
     ov = p["overshoot"][dyn] if isinstance(p["overshoot"], dict) else p["overshoot"]
     if ov:                          # the pressure built behind the tongue, let go
-        on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / p.get("overshoot_s", 0.03)))
+        ovs = p.get("overshoot_s", 0.03)     # round 7: one per dynamic as a dict
+        ovs = ovs[dyn] if isinstance(ovs, dict) else ovs
+        on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / ovs))
     rel = np.clip(1 - (t - dur) / p["t_release"], 0, 1)
     gam = g0 * on * rel
     LAST["gam_env"] = gam.copy()    # the course without the breath's wander (the press follows it)
@@ -927,7 +939,7 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                          p.get("contact", 0.0), p.get("contact_exp", 1.0),
                          (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn],
                           int(p.get("gap_release", 0.0) * sr2))
-                         if p.get("tongue_gap") else None)
+                         if p.get("tongue_gap") else None, bool(p.get("stick")))
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
