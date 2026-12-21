@@ -908,6 +908,24 @@ TB_VERSIONS = {
                 overshoot={"pp": 0.3, "mf": 0.3, "ff": 0.2}),
     # v41: v40 at ff gamma 2.5
     "v41": dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 2.5}),
+    # v42: v40 with the wander back on the lip at gain 1.5 (on the bore it churned the partials'
+    # phases: B-flat 2 / G3 / F4 mf 0.23 / 0.24 / 0.46 rad, takes 0.02-0.14; on the lip at 1 /
+    # 2: 0.06 / 0.03 / 0.07, 0.09 / 0.05 / 0.10; "both" 0.30 / 0.27 / 0.49), the steepening's
+    # scale 7000 Pa per gamma at B-flat 2 growing as f^0.5 (ff at 2.0 was an mf's colour, 385-565
+    # Hz; scale x f^0.3 / 0.45 / 0.6 at 7000: G3 ff 866 / 1132 / 1527, F4 ff 600 / 840 / 1437,
+    # B-flat 4 ff 542 / 625 / 914; TinySOL 1001 / 946 / 1036), the ff overshoot 0.5 (F2 ff BLUNT)
+    "v42": dict(wander_on="lip", lip_gain=1.5, ft_ref=7000.0, ft_exp=0.5, gamma={"pp": 0.45, "mf": 0.75, "ff": 2.0},
+                overshoot={"pp": 0.3, "mf": 0.3, "ff": 0.5}),
+    # v43: v42 at 6500 Pa x f^0.6
+    "v43": dict(ft_ref=6500.0, ft_exp=0.6),
+    # v44: v43 with the ff turbulence 0.002 (the steepened noise was v43's ff AIR: B-flat 3 / F4 /
+    # B-flat 4 ff fine at noise 0, jitter and wander no cause) and ff at gamma 2.3 x (f / 196)^-0.13
+    # (F2 ff wants 2.5 to speak, B-flat 4 ff 2.0 before its AIR: 41ff GRAIN 6.0 / 3.1 / 0.3 at
+    # 2.0 / 2.25 / 2.5, 70ff AIR +2.6 / +9.3 / +17.3)
+    "v44": dict(noise={"pp": 0.006, "mf": 0.006, "ff": 0.002}, gamma={"pp": 0.45, "mf": 0.75, "ff": 2.3},
+                ff_tilt=0.13),
+    # v45: v44 with no turbulence at ff (v44's F4 / B-flat 4 ff AIR +5.9 / +4.7 at 0.002)
+    "v45": dict(noise={"pp": 0.006, "mf": 0.006, "ff": 0.0}),
     # Round 9's ladder, all rejected (v27 stays). TinySOL median (features over 1.5) / renders
     # that sound / listener failures sax / W2: v27 0.88 (6) / 21 / 0 / 0; v32 1.36 (13) / 19 /
     # 39 / 40; v33 1.25 (10) / 19; v34 1.27 (10) / 18 / 44 / 47; v35 1.25 (10) / 20 / 45 / 46;
@@ -1000,7 +1018,8 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     if p["jitter_cents"]:
         cents += p["jitter_cents"] * S.band_noise(n, seed + 6, 40.0, 1500.0, sr)
     LAST["cents_fast"] = cents - LAST["cents_slow"]
-    noise = p["noise"] * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
+    nz = p["noise"][dyn] if isinstance(p["noise"], dict) else p["noise"]   # round 10: one per dynamic
+    noise = nz * S.band_noise(n, seed + 4, p["noise_band"][0], p["noise_band"][1], sr) if nz else None
     tongue = None
     if p["tongue_ms"]:              # the tongue seals the lips while the pressure builds, lets go
         tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * np.clip((t - p["tongue_ms"] / 1000) / (p["tongue_open_ms"] / 1000), 0, 1)
@@ -1099,6 +1118,16 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     if p_ref and p.get("steep_gain"):   # round 10: the steepening's own scale over the lip's
         # (the forward wave's amplitude in Pa x `steep_gain`; v27 steepened at 13 kPa per gamma)
         p_ref = p_ref * p["steep_gain"]
+    if p.get("steep_sigma"):        # round 10: the steepening set by its shock-distance ratio
+        # sigma = beta omega A L / (rho c^3) per dynamic (A the steady forward wave's peak, Pa;
+        # L the path it steepens along), not by a pressure scale: at a scale the brightness
+        # jumped with the note (G3 / F4 / B-flat 4 ff 866 / 600 / 542 Hz at 7000 x f^0.3, 1527 /
+        # 1437 / 914 at f^0.6), the shock's onset being steep in the wave's amplitude
+        pf1 = signal.fftconvolve(pm, v.g_fwd)[:len(pm)]
+        ia, ib = int((S.PRE + 0.4) * SR), int((S.PRE + dur) * SR)
+        A1 = float(np.percentile(np.abs(pf1[ia:ib]), 99)) if ib > ia + 100 else float(np.max(np.abs(pf1)))
+        p_ref = p["steep_sigma"][dyn] * RHO * C ** 3 / (p["beta"] * 2 * np.pi * v.f * v.bore.L_steep * max(A1, 1e-12))
+        info["steep_pa"] = p_ref * A1
     if p_ref:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
         L = v.bore.L_steep
