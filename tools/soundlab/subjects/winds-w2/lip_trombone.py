@@ -897,6 +897,17 @@ TB_VERSIONS = {
     "v38": dict(lip_gain=1.0, gamma={"pp": 0.45, "mf": 0.75, "ff": 3.5}, ceil_damp=3.0, ft_ref=3000.0),
     # v39: v38 at 4000 Pa per gamma unit
     "v39": dict(ft_ref=4000.0),
+    # v40: v38's pressure scale (3000) with ff at gamma 2.0 and no per-register tilt (v11's 0.39
+    # left the low ff notes blown past their lip: F2 ff on the subharmonic, D3 ff 3 % sharp), the
+    # slow wander back on the bore's tuning (on the wider lip it was air between the partials),
+    # and v34's tongue overshoot 0.3 / 0.3 / 0.2 back (v35-v38 built partials 2-5 22-42 ms late).
+    # The listener's AIR at ff is the lip going irregular past its pressure (`tb_probe9.py gate`,
+    # dB over every take): B-flat 2 / B-flat 4 ff +17.6 / +21.5 at gamma 3.0, +1.4 / +8.3 at 2.5,
+    # +1.1 / -4.0 at 2.0; noise, jitter, the player's wander and the overshoot change it < 6 dB
+    "v40": dict(ft_ref=3000.0, ff_tilt=0.0, wander_on="bore", gamma={"pp": 0.45, "mf": 0.75, "ff": 2.0},
+                overshoot={"pp": 0.3, "mf": 0.3, "ff": 0.2}),
+    # v41: v40 at ff gamma 2.5
+    "v41": dict(gamma={"pp": 0.45, "mf": 0.75, "ff": 2.5}),
     # Round 9's ladder, all rejected (v27 stays). TinySOL median (features over 1.5) / renders
     # that sound / listener failures sax / W2: v27 0.88 (6) / 21 / 0 / 0; v32 1.36 (13) / 19 /
     # 39 / 40; v33 1.25 (10) / 19; v34 1.27 (10) / 18 / 44 / 47; v35 1.25 (10) / 20 / 45 / 46;
@@ -1033,6 +1044,11 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     elif p.get("wander_on") == "lip" and detune is not None:   # v5: the player's pitch wander
         # moves the lip's tension, not the bore (the slide holds still within a note)
         lip_det, detune = detune ** p.get("lip_gain", 1.0), None
+    elif p.get("wander_on") == "both" and detune is not None:   # round 10: the lip and the bore
+        # by the same cents (the bore alone churns the partials' phases, the lip alone at gain 3
+        # puts air between them on the wider lip)
+        lip_det = detune ** p.get("both_gain", 1.0)
+        detune = lip_det
     x0 = p["x0"]
     if p.get("x0_rel"):     # round 5: the lips pressed shut at rest, the harder the louder (the
         # mouthpiece force rises with intensity and pitch); x0_rel is the share of the static
@@ -1077,7 +1093,12 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     if p.get("ft_ref"):             # round 9: the pressure scale follows the note (Fletcher &
         # Tarnopolsky 1999: the threshold blowing pressure is nearly proportional to the note's
         # frequency), `ft_ref` Pa per gamma unit at B-flat 2 (116.54 Hz)
-        p_ref = p["ft_ref"] * v.f / 116.54
+        p_ref = p["ft_ref"] * (v.f / 116.54) ** p.get("ft_exp", 1.0)
+        # (round 10: `ft_exp` < 1, the loud wave's amplitude growing slower than the threshold;
+        # at 1 the shock distance, ~ 1 / (amplitude f), shortens as f^2 and the top ff turns harsh)
+    if p_ref and p.get("steep_gain"):   # round 10: the steepening's own scale over the lip's
+        # (the forward wave's amplitude in Pa x `steep_gain`; v27 steepened at 13 kPa per gamma)
+        p_ref = p_ref * p["steep_gain"]
     if p_ref:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
         L = v.bore.L_steep
