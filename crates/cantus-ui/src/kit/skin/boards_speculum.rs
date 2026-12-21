@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Speculum's paint in one room.
     SpeculumPal, SpeculumInk {
-        lcd, lcd_edge, lgrid, lgrid_hi, laxis, lime, lime_hi, red_d, link, ldim, deck, edge, acc, acc2, ink, label, dim, well, well_edge, track, body, on_ink, seg_ground, sep, rule, screw, rim, enamel0, enamel1, seg_mix, black, white,
+        lcd, lcd_edge, lgrid, lgrid_hi, laxis, lime, lime_hi, red_d, link, ldim, deck, edge, acc, acc2, ink, label, dim, well, well_edge, track, body, on_ink, seg_ground, sep, rule, screw, rim, enamel0, enamel1, seg_mix, black, white, bar_ground, meter_lo, sheen, heat_mid, pill_off, paper_well,
     } {
         seg_mix_a, shade, speck, glow, rim_a,
     }
@@ -48,6 +48,12 @@ pub const SPECULUM_SLATE: SpeculumPal = SpeculumPal {
     seg_mix: hsl(0.0, 0.0000, 0.0000),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    bar_ground: hsl(93.3, 0.3333, 0.1059),
+    meter_lo: hsl(87.4, 0.6267, 0.2941),
+    sheen: hsl(80.8, 0.6102, 0.7686),
+    heat_mid: hsl(90.0, 0.5714, 0.1647),
+    pill_off: hsl(86.2, 0.1633, 0.8078),
+    paper_well: hsl(80.0, 0.3000, 0.9608),
     seg_mix_a: 0.35,
     shade: 0.45,
     speck: 0.05,
@@ -88,6 +94,12 @@ pub const SPECULUM_NIGHT: SpeculumPal = SpeculumPal {
     seg_mix: hsl(0.0, 0.0000, 0.0000),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    bar_ground: hsl(93.3, 0.3333, 0.1059),
+    meter_lo: hsl(87.4, 0.6267, 0.2941),
+    sheen: hsl(80.8, 0.6102, 0.7686),
+    heat_mid: hsl(90.0, 0.5714, 0.1647),
+    pill_off: hsl(86.2, 0.1633, 0.8078),
+    paper_well: hsl(80.0, 0.3000, 0.9608),
     seg_mix_a: 0.4,
     shade: 0.6,
     speck: 0.035,
@@ -128,6 +140,12 @@ pub const SPECULUM_PAPER: SpeculumPal = SpeculumPal {
     seg_mix: hsl(0.0, 0.0000, 0.0000),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    bar_ground: hsl(93.3, 0.3333, 0.1059),
+    meter_lo: hsl(87.4, 0.6267, 0.2941),
+    sheen: hsl(80.8, 0.6102, 0.7686),
+    heat_mid: hsl(90.0, 0.5714, 0.1647),
+    pill_off: hsl(86.2, 0.1633, 0.8078),
+    paper_well: hsl(80.0, 0.3000, 0.9608),
     seg_mix_a: 0.07,
     shade: 0.12,
     speck: 0.1,
