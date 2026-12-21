@@ -907,7 +907,32 @@ VERSIONS["v36"] = dict(
     onset_pivot=0.0,
     settle={"alto": {"pp": (0.75, 100.0), "mf": (0.206, 90.0), "ff": (0.06, 80.0)},
             "tenor": {"mf": (0.206, 90.0), "ff": (0.06, 80.0)}})
-LATEST = "v36"
+# v37 (round 10): the colour's smoothing critically damped (`law_crit`). v7's 8 Hz Butterworth,
+# run forward and back, rings: its step overshoots 3.2 % about 80 ms after the tongue's release,
+# so every attack brightened about 0.3 dB an octave over its held colour at 50-150 ms -- a
+# filter's ring, not a breath. The takes' ff and pp onsets are no brighter than their held note
+# there; the model's read +1.4 / +1.7 dB at 50-100 ms (v36, the 33 cells, 2 seeds). Critically
+# damped: ff +1.4 -> +0.8, pp +1.7 -> +1.2; the battery 22 -> 25 gate failures, two of the three
+# tenor B-flat 4 mf at the reference's fixed breath (its note leaves on one seed; the engine
+# holds it), one tenor C4 mf BLUNT seed. Round 8's S7 (the same on v33-v34) read slower rises;
+# with v36's onset colour none (no ATTACK added).
+VERSIONS["v37"] = dict(law_crit=True)
+# v38 (round 10): tenor B-flat 2's breath. Its takes rise in 56-100 ms at mf (median 88) and
+# 26-116 at pp (71); v37 rose in 116-184 (ATTACK on 2 seeds of 4) and 126-188 (1 of 4): the
+# lowest note's breath sat near its threshold. The bore's damping is not the cause: with the
+# held level kept, a bore 1.25-2 times lossier changes the rise only through the breath it then
+# asks for (round 10's pilot: at K 1.5 the level asks x1.19 at mf and the note rises in 70-76 ms;
+# the same breath at K 1 rises in 72-84; K 1.5 at its own breath 164). A firmer breath at the
+# lowest notes, as players give them: mf +6 % (+0.031), pp and p +12 % (+0.059), from A-flat 2
+# to B-flat 2, gone by C3 (D3 takes no more: its search falls back to x0.88, its second
+# register). B-flat 2 then rises in 84-110 (mf) and 74-160 ms (pp), 4 seeds: no gate fails
+# where v37 failed 4. **Not adopted** (LATEST stays v37): the engine's voice at that breath is
+# rough where this one is not (its level moves 0.25-0.39 dB at 2-20 Hz, the takes' at most 0.08),
+# breathier at pp (0.2-1 kHz air 4 dB over every take) and B-flat 2 p leaves its octave on G8's
+# seeds; its first tries, +9 % and +6 %, did not hold 16 seeds there. Analysis 14.4
+VERSIONS["v38"] = dict(gamma_note={**VERSIONS["v21"]["gamma_note"],
+                                   "tenor": {"pp": [(46, 0.059), (48, 0.0)], "mf": [(46, 0.031), (48, 0.0)]}})
+LATEST = "v37"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1382,7 +1407,11 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
                 pivo = pivp + float(p["onset_pivot"])
             info["onset_pivots"] = (pivp, pivo)
             t_ = np.arange(len(pm)) / SR - (PRE + p["tongue_ms"] / 1000)
-            ocv = -oc_[0] * np.exp(-np.maximum(t_, 0.0) / (oc_[1] / 1000))
+            if len(oc_) > 2 and oc_[2]:   # r10: a later course, (s/tau)^n e^(n (1 - s/tau)): A at tau
+                u_ = np.maximum(t_, 0.0) / (oc_[1] / 1000)
+                ocv = -oc_[0] * u_ ** oc_[2] * np.exp(oc_[2] * (1.0 - u_))
+            else:
+                ocv = -oc_[0] * np.exp(-np.maximum(t_, 0.0) / (oc_[1] / 1000))
         y = np.zeros(len(pm))
         for L, b_ in bands:
             y += b_ * 10 ** ((ds * L + (cwv * (L - piv) if cwv is not None else 0.0)

@@ -76,12 +76,12 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
     h
 }
 
-/// The hashes, recorded when `DSP_VERSION` became 31 (round 9, v36: the onset's colour at mf,
-/// the alto's pp swell). Against 30's: the alto phrase's difference -28.7 dB re its RMS (-13.77
-/// -> -13.80 dBFS, max |Δ| 0.070), the tenor line's -47.7 dB (-14.53 -> -14.53 dBFS, max |Δ|
-/// 0.012). 30's: 0xd290_4502_8943_392d and 0x298c_d105_38f2_9715.
-const GOLDEN_ALTO: u64 = 0x5e92_23f2_66d8_eb35;
-const GOLDEN_TENOR: u64 = 0x2631_9d3d_69e0_5e49;
+/// The hashes, recorded when `DSP_VERSION` became 32 (round 10, v37: the colour law's smoothing
+/// critically damped). Against 31's: the alto phrase's difference -31.4 dB re its RMS (-13.80
+/// -> -13.83 dBFS, max |Δ| 0.113), the tenor line's -45.4 dB (-14.53 -> -14.53 dBFS, max |Δ|
+/// 0.019). 31's: 0x5e92_23f2_66d8_eb35 and 0x2631_9d3d_69e0_5e49.
+const GOLDEN_ALTO: u64 = 0x74eb_bce3_0740_c851;
+const GOLDEN_TENOR: u64 = 0x3580_900a_6664_ba49;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {

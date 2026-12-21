@@ -82,6 +82,35 @@ impl Biquad {
         }
     }
 
+    /// Critically damped low-pass (two real poles, each at `fc / √(√2 − 1)`, so −3 dB at `fc`
+    /// once, as the Butterworth) by the bilinear transform without prewarping: scipy's
+    /// `bilinear([wc²], [1, 2wc, wc²], fs)`, the reference's `law_sos` with `law_crit` (v37).
+    /// Its step never overshoots; the Butterworth's does, by 4.3 % (3.2 % run both ways).
+    pub fn crit(fc: f64, fs: f64) -> Biquad {
+        let wc = 2.0 * std::f64::consts::PI * fc / (std::f64::consts::SQRT_2 - 1.0).sqrt();
+        let k = 2.0 * fs;
+        let a0 = k * k + 2.0 * wc * k + wc * wc;
+        let g = wc * wc / a0;
+        Biquad {
+            b0: g,
+            b1: 2.0 * g,
+            b2: g,
+            a1: (2.0 * wc * wc - 2.0 * k * k) / a0,
+            a2: (k * k - 2.0 * wc * k + wc * wc) / a0,
+            s1: 0.0,
+            s2: 0.0,
+        }
+    }
+
+    /// The colour law's smoothing at `fc` (v7's Butterworth, v37's critically damped).
+    pub fn law(fc: f64, fs: f64) -> Biquad {
+        if super::data::LAW_CRIT {
+            Biquad::crit(fc, fs)
+        } else {
+            Biquad::butter(fc, fs, false)
+        }
+    }
+
     #[inline]
     pub fn run(&mut self, x: f64) -> f64 {
         let y = self.b0 * x + self.s1;

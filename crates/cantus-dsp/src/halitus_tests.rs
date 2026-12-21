@@ -458,3 +458,36 @@ fn v36s_onset_colour_darkens_the_mf_onset_only() {
         }
     }
 }
+
+/// v37: the colour law's smoothing is critically damped — the attack's 8 Hz breath rises to its
+/// held value and never past it (v7's Butterworth, run both ways, overshot 3.2 % about 80 ms
+/// after the tongue's release, a +0.3 dB an octave brightening that was the filter's ring), and
+/// the filter is still −3 dB at `LAW_HI` once, so the held colour's motion is kept.
+#[test]
+fn v37s_the_colour_law_rises_without_overshoot() {
+    use super::noise::Biquad;
+    use super::player::FS_CTRL;
+    const _: () = assert!(data::LAW_CRIT);
+    let tb = tables();
+    let held = tb.breath.attack(usize::MAX).1;
+    let (mut top, mut was) = (f64::MIN, f64::MIN);
+    for c in 0..(1.4 * FS_CTRL) as usize {
+        let (b30, b8) = tb.breath.attack(c);
+        top = top.max(b30);
+        assert!(b8 <= held + 1e-9, "tick {c}: {b8} over the held {held}");
+        assert!(b8 >= was - 1e-12, "tick {c}: the law falls back");
+        was = b8;
+    }
+    // the 30 Hz breath keeps its Butterworth (the level follows it, not the colour)
+    assert!(top > held * 1.02, "{top} {held}");
+    // −3 dB at fc once (the step response's two real poles), unit gain at DC
+    let q = Biquad::crit(data::LAW_HI, FS_CTRL);
+    assert!(((q.b0 + q.b1 + q.b2) / (1.0 + q.a1 + q.a2) - 1.0).abs() < 1e-12);
+    let w = 2.0 * std::f64::consts::PI * data::LAW_HI / FS_CTRL;
+    let (s1, c1) = crate::math::sin_cos(w);
+    let (s2, c2) = crate::math::sin_cos(2.0 * w);
+    let num = (q.b0 + q.b1 * c1 + q.b2 * c2, -(q.b1 * s1 + q.b2 * s2));
+    let den = (1.0 + q.a1 * c1 + q.a2 * c2, -(q.a1 * s1 + q.a2 * s2));
+    let g2 = (num.0 * num.0 + num.1 * num.1) / (den.0 * den.0 + den.1 * den.1);
+    assert!((g2 - 0.5).abs() < 0.002, "{g2}");
+}

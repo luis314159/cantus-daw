@@ -5,8 +5,8 @@ breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejor
 necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
 round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
-mejorándolos», toward a 10, and round 9 after it) ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) and 2026-12-21 ·
+mejorándolos», toward a 10, and rounds 9 and 10 after it) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) and 2026-12-21 (twice) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
@@ -54,6 +54,11 @@ the register vent was lossless and the neck's vent was missing.
 the engine's (`docs/round51/sax.md`, *Round 9*; `DSP_VERSION` 31): the model's mf onset was
 4 dB brighter than the takes' at 25–50 ms, and its loop, beating from 25 ms, cannot carry a
 darker onset through its mouth pressure.
+
+**Round 10.** winds/w0's tenth round (v37, `docs/winds/analysis.md` §14) and the engine's
+(`docs/round51/sax.md`, *Round 10*; `DSP_VERSION` 32): the colour law's 8 Hz smoothing rang
+(a 3.2 % overshoot 80 ms after the tongue brightened every onset), and the low tenor's slow
+rises, read in round 8 as the bore's sharp resonances, are its breath.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -237,6 +242,20 @@ named after the instrument. Commits and work folders from before the rename say 
     takes swell in from 6–13 dB under the held level, the tenor's do not;
   - not taken: the mouth pressure's own settle; a Q factor (the takes' release tails do not
     give it).
+- **Round 10** (`DSP_VERSION` 32, the reference's v37):
+  - **the colour law's smoothing critically damped** (`data::LAW_CRIT`, `Biquad::crit` and
+    `Biquad::law`): two real poles, −3 dB at 8 Hz as v7's Butterworth, whose step overshot
+    3.2 % run forward and back. Every filter at `LAW_HI` takes it: the attack's, the accent's
+    and the release's breath tables and the held breath's causal pair. Nothing fitted; the
+    onset's brightness gap at ff 50–100 ms +1.4 → +0.8 dB in the reference, and the engine's
+    attack peaks nearer the takes' (alto ff mean error 0.58 → 0.38 dB);
+  - not taken: a later onset colour at ff and pp (no gain on held-out cells); the bore's wall
+    losses ×1.25–2 — with the held level kept they move the rise only through the breath they
+    ask for, and the same breath on the old bore rises as fast (MODELLING M68), so the takes do
+    not size the Q; the reference's v38 (a firmer breath at tenor A♭2–B♭2, its B♭2 cells clean
+    there), because the Rust voice at that breath is rough at 2–20 Hz, breathier at pp and
+    leaves its octave at p on G8's seeds (battery 38 → 40, G8 59 → 58): the engine keeps the
+    old breath and the push until its B♭2 holds the reference's.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -344,7 +363,8 @@ named after the instrument. Commits and work folders from before the rename say 
   checks the tenor preset's note.
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
   `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28, once for round 7
-  with `DSP_VERSION` 29 and once for round 8 with `DSP_VERSION` 30.
+  with `DSP_VERSION` 29, once for round 8 with `DSP_VERSION` 30, once for round 9 with
+  `DSP_VERSION` 31 and once for round 10 with `DSP_VERSION` 32.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -371,3 +391,8 @@ named after the instrument. Commits and work folders from before the rename say 
   reads the per-instrument table (the alto's pp settles, the tenor's not, to the bit). On the
   reference: `RoundNine` (v36 with the onset colour off and v35's settle renders v35 to the
   bit; the onset darkens at 55–80 ms by more than 1.5 dB and the held note moves under 0.05).
+- Round 10: `v37s_the_colour_law_rises_without_overshoot` holds the attack's 8 Hz breath under
+  its held value and never falling at any tick, the 30 Hz one still Butterworth (over 2 %),
+  and `Biquad::crit` at unit DC gain and −3 dB (within 0.002) at `LAW_HI`. On the reference:
+  `RoundTen` (v37 with `law_crit` off renders v36 to the bit; the law's step never overshoots
+  where v36's does by 3 %; v38's offsets and their null).

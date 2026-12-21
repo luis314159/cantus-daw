@@ -217,6 +217,9 @@ def build():
               "jitter_cents", "tongue_ms", "tongue_open_ms", "tongue_leak", "overshoot", "gain_follow",
               "tilt_law", "law_hi", "drift_db", "drift_hz", "drift_slope"):
         w(f"pub const {k.upper()}: f64 = {fl(p[k])};\n")
+    w("/// v37: the colour's smoothing critically damped (two real poles, -3 dB at `LAW_HI` once)\n"
+      "/// in place of the Butterworth, whose step overshoots.\n"
+      f"pub const LAW_CRIT: bool = {'true' if p.get('law_crit') else 'false'};\n")
     # v28-v30 (round 7): what the engine hard-codes about the colour and the drift is checked here
     assert p["sag_colour"] is False, "the engine's sag rides the level only (v28; the engine's round 6)"
     assert p["piv_cross"] is True, "the tuner measures the pivot from the cross-power (v29)"

@@ -225,10 +225,19 @@ pub struct Breath {
 /// `sosfiltfilt(butter(2, fc), x)` for a signal that starts at rest at `x[0]` and ends held
 /// at its last value.
 fn filtfilt(x: &[f64], fc: f64, fs: f64) -> Vec<f64> {
-    let mut q = Biquad::butter(fc, fs, false);
+    filtfilt_with(x, || Biquad::butter(fc, fs, false))
+}
+
+/// The same with the colour law's smoothing (`Biquad::law`: v37 critically damped).
+fn filtfilt_law(x: &[f64], fs: f64) -> Vec<f64> {
+    filtfilt_with(x, || Biquad::law(data::LAW_HI, fs))
+}
+
+fn filtfilt_with(x: &[f64], mk: impl Fn() -> Biquad) -> Vec<f64> {
+    let mut q = mk();
     q.settle(x[0]);
     let mut y: Vec<f64> = x.iter().map(|&v| q.run(v)).collect();
-    let mut q = Biquad::butter(fc, fs, false);
+    let mut q = mk();
     q.settle(*y.last().unwrap_or(&0.0));
     for v in y.iter_mut().rev() {
         *v = q.run(*v);
@@ -246,7 +255,7 @@ impl Breath {
             .collect();
         let take = |y: Vec<f64>| -> Vec<f64> { y[pre..].iter().step_by(TICK).copied().collect() };
         let a30 = take(filtfilt(&x, 30.0, SR_LOOP));
-        let a8 = take(filtfilt(&x, data::LAW_HI, SR_LOOP));
+        let a8 = take(filtfilt_law(&x, SR_LOOP));
         // the accent's share (the reference's `accent_low`: the breath times
         // 1 + (A − 1)·e^(−t/tau) from the tongue's release; filtfilt is linear, so the note
         // adds (A − 1) times this)
@@ -263,7 +272,7 @@ impl Breath {
                 .collect();
             (
                 take(filtfilt(&k, 30.0, SR_LOOP)),
-                take(filtfilt(&k, data::LAW_HI, SR_LOOP)),
+                take(filtfilt_law(&k, SR_LOOP)),
             )
         };
         let (k30a, k8a) = accent(data::ACCENT_LOW[0].1);
@@ -285,7 +294,7 @@ impl Breath {
                 .map(|i| release_fade(k, (i as f64 - pre as f64) / SR_LOOP))
                 .collect();
             let mut r30 = take2(filtfilt(&x, 30.0, SR_LOOP), pre);
-            let mut r8 = take2(filtfilt(&x, data::LAW_HI, SR_LOOP), pre);
+            let mut r8 = take2(filtfilt_law(&x, SR_LOOP), pre);
             // the end: the first tick past the stop where both have fallen under 1e-7
             let stop = (release_stop(k) * FS_CTRL) as usize;
             let end = (stop..r30.len())

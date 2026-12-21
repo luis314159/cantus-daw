@@ -260,6 +260,7 @@ pub struct Player {
 impl Player {
     pub fn new() -> Player {
         let lp = |fc: f64| Biquad::butter(fc, FS_CTRL, false);
+        let law = |fc: f64| Biquad::law(fc, FS_CTRL);
         Player {
             wander_g: Pink::new(data::FLUCT_HI, FS_CTRL),
             wander_z: Pink::new(data::FLUCT_HI, FS_CTRL),
@@ -273,7 +274,7 @@ impl Player {
             dr: (0.0, 0.0),
             dc: 0,
             w30: [lp(30.0), lp(30.0)],
-            w8: [lp(data::LAW_HI), lp(data::LAW_HI)],
+            w8: [law(data::LAW_HI), law(data::LAW_HI)],
             colour: Pink::new(data::FLUCT_HI, FS_CTRL),
             cslow: BandNoise::slow(COLOUR_SLOW_HZ, FS_DRIFT),
             cs: (0.0, 0.0),

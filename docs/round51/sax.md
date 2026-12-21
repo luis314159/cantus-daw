@@ -1,9 +1,9 @@
 # Round 51 — sax: Halitus, the saxophone in the engine
 
 Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md`. The
-reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v36 since round 9 (v15 at first,
-v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8; each round's section below; round 6 is
-the engine's own fixes). Schema 107. `DSP_VERSION` 31.
+reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v37 since round 10 (v15 at first,
+v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9; each round's section below; round 6 is
+the engine's own fixes). Schema 107. `DSP_VERSION` 32.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -708,7 +708,8 @@ in both; round 8's table wrote 2/8 for DSP 30, a misreading of its own log (3/8)
 before (+0.75 cents).
 
 **The gate seed**: 01–05 pass; 02 «Aire» AIR (meant); 07 DRY (its take's). The port's distance
-to the Python v36 renders: in `C:\projects\winds-archive\rust-work\r9\gates31.log`; the clips
+to the Python renders (`escucha5`'s, v27, fixed; the gate's log called them v36 until round 10
+corrected its label): in `C:\projects\winds-archive\rust-work\r9\gates31.log`; the clips
 in `C:\projects\winds-archive\escucha-rust\dsp31\` (on C: while F: is full; the round's other
 logs beside the gates' log).
 
@@ -733,6 +734,92 @@ inside the build slot: 10 of 10. The machine was loaded (another project's whole
 the slot): Halitus read 422–564 ns/frame (median 456) against Arcus's cello's 314–457 timed
 beside it (median 374), a ratio of 1.10–1.35, **median 1.23** (round 8 1.22, round 7 1.23; ≤ 2
 asked). The ratio is the reading; round 9 adds one `exp` a control tick at mf.
+
+## Round 10: the colour law's ring; the bore's damping, the breath and the low tenor (v37, DSP 32, 2026-12-21)
+
+The coordinator's order from round 9's list: the onset at ff and pp; the bore's Q sized from the
+rises with the breath refitted per wall-loss factor, on held-out cells; the brightness's own
+motion; tenor C♯5–E♭5's soft breath; the cells. Each was taken to the reference first (winds/w0
+round 10, `docs/winds/analysis.md` §14, v37), one change at a time, against the same takes; what
+held in the engine was ported.
+
+| Item | Cause | Change | Before → after |
+|---|---|---|---|
+| 1. The onset at ff and pp brighter than the takes' at 50–200 ms | v7's 8 Hz Butterworth, run forward and back, overshoots a step 3.2 % about 80 ms after the tongue's release: every attack brightened ~0.3 dB an octave over its held colour, a filter's ring | **v37**: the colour law's smoothing critically damped (two real poles, −3 dB at 8 Hz as before, no overshoot); nothing fitted | Reference, 33 cells × 2 seeds, brightness gap at 25–50 / 50–100 / 100–200 ms: ff −0.2 / +1.4 / +0.5 → −0.7 / +0.8 / +0.5 dB, pp −0.2 / +1.7 / +1.9 → −0.0 / +1.2 / +1.9; per cell the alto ff's mean gap 1.60 → 1.28. Engine, 4 seeds, per cell against the takes: the 2 ms attack peak's mean error alto ff 0.58 → 0.38 dB, tenor ff 0.69 → 0.42, tenor pp 0.74 → 0.41 (alto mf 0.88 → 0.98); the rise's tenor mf 48 → 36 ms, tenor pp 38 → 26 |
+| 1b. "The pp attack peak 0.6 dB against the takes' 1.6" | a class median over two instruments: the alto's pp takes swell (+1.0, IQR −4.3..+2.3), the tenor's do not (+2.7) | none: per instrument the model is inside both (alto −0.2, tenor +3.2) | — |
+| 1c. The alto's onset 1–1.8 dB brighter than its takes' at every dynamic | not found: a later onset colour (ff, pp) and a longer one (mf), fitted on alto 56, 66, 73, gave the held-out 61, 68, 78 no gain (mean gap ff 1.03 → 1.00, mf 1.97 → 1.98, pp 0.73 → 1.70) and slowed the rises | not kept | — |
+| 2. The bore's Q | **not sized by the rises**: with the held level kept, wall losses ×1.25–2 change the onset only through the breath they ask for. At ×1.5 tenor B♭2 mf asked ×1.19 the breath and rose in 70–76 ms (takes 56–100; the model 170); the control, that breath on the old bore, rose in 72–84, and ×1.5 at the old breath in 164 (analysis 14.4, MODELLING M68). ×2 loses B♭2 and D3 mf | none | open, and harmless to what the listener reads; round 8's M66 (the slow low notes are the bore) was wrong: they are the breath |
+| 2b. Tenor B♭2's slow rise (the breath near threshold) | the reference's v38: +6 % at mf, +12 % at p/pp from A♭2 to B♭2 — its three cells 4 → 0 gate failures, mf 116–184 → 84–110 ms | **not ported**: the Rust voice, re-tuned on 16 seeds, kept +12.5 % / +18.8 % at B♭2 (its first tries did not hold); the rises came in (mf 122–242 → 78–108 ms) but the held level moved 0.25–0.39 dB at 2–20 Hz (GRAIN; takes ≤ 0.08), pp's air rose 4 dB over every take, and B♭2 p left its octave on G8's seeds: battery 38 → 40, G8 59 → 58 | the engine keeps DSP 31's breath at A♭2–B2 and the push; v38 waits for the engine's B♭2 to hold it as the reference does |
+| 3. The brightness's own motion | the total colour motion (h2–h8 re the total, 0.3–2 Hz) matches: model 0.28 dB, takes 0.29 (33 cells); what is missing is the share apart from the level, which needs colour moved off the breath's law to a drive of its own at the same total | none | open |
+| 4. Tenor C♯5–D5 soft | their pp's highest breath try is f's breath within 2 %, and on their own they play the bore's lower mode with the note: f's breath is already the softest that holds. The palm keys (side holes near the top that vent the lower mode) are what the model's row of holes lacks | none | open: the palm keys |
+
+### What the engine takes
+
+- `halitus_data.rs` from v37: `LAW_CRIT`. `emit_halitus.py --check`: the same bytes.
+  `halitus_rad.bin` unchanged.
+- `halitus_noise.rs`: `Biquad::crit` (the bilinear transform of wc²/(s² + 2wc s + wc²), wc =
+  2π fc/√(√2 − 1), no prewarping, as scipy's `bilinear`) and `Biquad::law` (crit when
+  `LAW_CRIT`, else v7's Butterworth).
+- `halitus_bore.rs`: the attack's, the accent's and the release's 8 Hz breath tables through
+  `filtfilt_law`; `halitus_player.rs`: the held breath's causal pair `w8` through `Biquad::law`.
+- No re-tune (the colour is after the loop; the tuner's held window does not see it).
+- `DSP_VERSION` 32.
+
+### The listener, DSP 31 against DSP 32
+
+Rust, 8 seeds, the same takes (`battery-v20.json`); medians, and how many seeds fail a gate:
+
+| Clip | peak re steady (dB), take | rise (ms), take | gates, DSP 31 | gates, DSP 32 |
+|---|---|---|---|---|
+| 01 alto A♭4 ff | 1.15 → 1.05, 0.84 | 54 → 61, 58 | 0/8 | 0/8 |
+| 02 alto C♯4 mf | 3.07 → 2.86, 1.64 | 54 → 64, 176 | 0/8 | 0/8 |
+| 02 with «Aire» +9 dB | 3.06 → 2.89 | 55 → 63 | AIR 8/8 (meant) | AIR 8/8 (meant) |
+| 03 alto C♯4 pp | 1.14 → 1.15, −4.61 | 99 → 102, 271 | 0/8 | 0/8 |
+| 04 alto A♭3 ff | 3.89 → **3.43**, 3.43 | 32 → 35, 36 | GRAIN 2/8 | GRAIN 2/8 |
+| 05 tenor D3 f | 4.68 → 4.69, 1.15 | 63 → 74, 74 | 0/8 | 0/8 |
+| 07 alto A♭4 ff, vibrato | 1.15 → 1.04, 0.89 | 64 → 77, 46 | DRY 8/8, ATTACK 3/8 | DRY 8/8, ATTACK **5/8** |
+
+The peaks come down toward the takes' (the ring had lifted the attack's loudness); the rises,
+read on the loudness, lengthen by 3–13 ms for the same reason, nearer the takes' on 01 and 05
+and further on 07, whose take rises faster (46 ms) than clip 01's take of the same note (58).
+
+**The 33 matched cells** (Rust, 4 seeds, 132 renders): DSP 31 38 gate failures, DSP 32 39 (tenor
+C4 mf BLUNT on one more seed: its peak 2.9–3.1 → 2.6–2.8 dB, takes 3.2–5.1).
+
+**G8** (16 seeds): the core 36 pass on every seed; of all 60, 59, tenor B♭2 f on one seed as
+in rounds 8 and 9 (+0.75 cents).
+
+**The gate seed**: 01–05 pass; 02 «Aire» AIR (meant); 07 DRY (its take's). The port's distance
+to the Python renders (`escucha5`'s, v27, fixed: they measure the voice's drift from round 5's
+reference, not the port's error at v37), median JND, DSP 31 → 32: 01 0.41 → 0.41, 02 2.33 →
+2.37, 02 «Aire» 2.19 → 2.33, 03 0.83 → 0.83, 04 0.35 → 0.35, 05 0.55 → 0.55, 07 0.37 → 0.37.
+The gate's log had labelled those renders `m.LATEST`; round 10 corrected the label (round 9's
+paragraph above too). The log is `C:\projects\winds-archive\rust-work\r10\gates32.log`, the
+clips are in `C:\projects\winds-archive\escucha-rust\dsp32\`, and the round's other logs are
+beside the gates' log.
+
+### The golden, tests and cost
+
+**The golden**: `CANTUS_GOLDEN_DUMP` against DSP 31's dumps. The alto phrase −13.80 → −13.83
+dBFS, max |Δ| 0.113, the difference −31.4 dB re the phrase; the tenor line −14.53 → −14.53 dBFS,
+max |Δ| 0.019, −45.4 dB. Alto `0x74ebbce30740c851`, tenor `0x3580900a6664ba49`.
+
+**Tests** (Windows):
+- `cantus-dsp --lib -- halitus aula`: 45 tests; 44 passed before the golden was re-pinned (the
+  new `v37s_the_colour_law_rises_without_overshoot` among them), the golden failing as it must;
+  after the re-pin 45/45.
+- `cantus-engine`: `inst_halitus` 7/7 (block-size independence at 48 and 44.1 kHz, every key at its
+  default touching no sample, the one-voice cost), `inst_contract` 59/59, `halitus_image` 1/1,
+  `null_tests` 26/26, `rt_memory` halitus 1/1;
+- clippy `-D warnings` on `cantus-dsp` and `cantus-engine`, all targets, and rustfmt on the
+  changed files: clean; `emit_halitus.py --check`: the same bytes;
+- the reference (winds/w0): `run.py winds`, 80 tests, OK (1 skipped), `RoundTen` among them.
+
+**CPU.** `inst_halitus::one_voice_costs_no_more_than_twice_a_bowed_cello_s`, 10 runs in a row
+inside the build slot: 10 of 10. Halitus read 256–362 ns/frame (median 259) against Arcus's cello's
+219–261 timed beside it (median 220), a ratio of 1.16–1.39, **median 1.17** (round 9 1.23 on a
+loaded machine; ≤ 2 asked). The 1.39 is the first run, cold. Round 10 changes no work per
+sample: the critically damped law is the same biquad as the Butterworth, with other coefficients.
 
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
@@ -928,26 +1015,32 @@ f, 07 alto A♭4 ff with vibrato. DSP 27's seven stay in `escucha-rust\` and DSP
 What would still be changed, with the numbers that ask for it (the owner's bar: a 10 is the
 listener and the ratio unable to tell it from the takes):
 
-1. The owner's ear on DSP 31 (`C:\projects\winds-archive\escucha-rust\dsp31\` beside `dsp30\`).
-2. **The bore's resonances are 1.3–2.2 times too sharp** (Q) against a real tenor's; the low
-   notes speak slowly near threshold (tenor B♭2 mf 184–242 ms, takes 56–100), the push stands
-   in. The takes' release tails do not give the damping (round 9); the next way is the rise,
-   with the breath refitted for each wall-loss factor, on held-out cells.
-3. The onset at ff and pp: the model's brightness at 50–200 ms is 1.2–1.7 dB over the takes'
-   (a later shape than mf's); the pp attack peak now 0.6 dB where the takes read 1.6.
-4. The brightness's own slow motion: 0.08 dB rms where the takes' is 0.22–0.28.
-5. Tenor C♯5–D5 (71–72) p/pp and C♯5 mf borrow f's breath; tenor E♭5 p/pp hold on 14 and 9 of
-   16 seeds.
-6. Cells: alto F♯5 mf AIR on every seed; tenor C4 mf BLUNT (2.9–3.1 dB; takes 3.2–5.1), C4 pp
-   ATTACK/DRY; tenor B♭4 mf BLUNT; alto C♯5 mf BLUNT by 0.4–0.6 dB; tenor B♭2 ff GRAIN; clip 04
-   GRAIN on 2 of 8; clip 07 ATTACK on 3 of 8; G8's tenor B♭2 f on one seed of 16.
-7. The Linux check, at integration.
-8. Not this pass: legato, growl, subtone, the altissimo; the design round's face and scene.
+1. The owner's ear on DSP 32 (`C:\projects\winds-archive\escucha-rust\dsp32\` beside `dsp31\`).
+2. **Tenor B♭2's breath** (round 10's v38, in the reference): its takes rise in 56–100 ms at mf,
+   the engine's in 122–242 (ATTACK on 3 of 4 seeds; the push stands in). The reference's firmer
+   breath fixes it there; the Rust voice at that breath is rough (2–20 Hz level 0.25–0.39 dB,
+   takes ≤ 0.08), breathy at pp and leaves its octave at p. Find the Rust–Python difference at
+   this note (G9's tools), then port v38.
+3. **The alto's onset** 1–1.8 dB brighter than its takes' at 50–200 ms at every dynamic: a cause
+   (the reed's partials growing with its motion), not a fitted shape (round 10's trial gave the
+   held-out cells nothing).
+4. The brightness's own motion apart from the level (0.08 dB rms against 0.22–0.28), at the same
+   total colour motion (which already matches, 0.28 against 0.29).
+5. **The palm keys**: tenor C♯5–D5 (71–72) p/pp and C♯5 mf borrow f's breath, the softest that
+   holds on the model's row of holes; tenor E♭5 p/pp hold on 14 and 9 of 16 seeds.
+6. Cells: alto F♯5 mf AIR on every seed; tenor C4 mf BLUNT (2.6–2.8 dB; takes 3.2–5.1), C4 pp
+   ATTACK/DRY; tenor B♭4 mf BLUNT; alto C♯5 mf BLUNT by 0.2–0.6 dB; tenor B♭2 ff GRAIN; clip 04
+   GRAIN on 2 of 8; clip 07 ATTACK on 5 of 8 (its take is faster than clip 01's of the same
+   note); G8's tenor B♭2 f on one seed of 16.
+7. The bore's Q stays unsized: neither the takes' release tails (round 9) nor their rises (round
+   10) give it, and it moves nothing the listener reads but through the breath.
+8. The Linux check, at integration.
+9. Not this pass: legato, growl, subtone, the altissimo; the design round's face and scene.
 
 ## Verified only by measurement
 
 Nothing here has been judged by ear. The owner has not heard a Rust render of v27 or of rounds
-6, 7, 8 and 9. The
+6, 7, 8, 9 and 10. The
 octave, the pitch, the attack and the distance to the Python are the estimators' readings.
 The CPU figures were taken on this machine only (no other CPU was tried; round 8's beside another
 session's test run, so its ratio is the reading). The
