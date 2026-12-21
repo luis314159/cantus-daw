@@ -250,11 +250,11 @@ def slide_for(midi, g=None):
 
 
 class Voice:
-    def __init__(self, midi, g=None):
+    def __init__(self, midi, g=None, slide=None):
         g = g or GEO
         self.midi, self.f = midi, 440.0 * 2 ** ((midi - 69) / 12)
         self.pos, self.mode = CHART[midi]
-        self.slide = slide_for(midi, g)
+        self.slide = slide_for(midi, g) if slide is None else slide
         self.bore = Bore(g, self.slide)
         fg = np.arange(10.0, 8000.0, 0.5)
         Zin, _ = self.bore.walk(fg)
@@ -346,11 +346,48 @@ def geometry(name="v1", cup_v=None):
     return g
 
 
-def voice(midi, geo="v1", cup_v=None):
-    key = (midi, geo, cup_v)
+def voice(midi, geo="v1", cup_v=None, slide=None):
+    """The note's bore. slide None: the slide set so the note's own resonance (CHART's mode) is the
+    note (rounds 3-13). slide "position" (round 14): the slide at the note's position, set as a
+    player sets it: `position_len`, the same bore for every note of a position."""
+    key = (midi, geo, cup_v, slide)
     if key not in _VOICES:
-        _VOICES[key] = Voice(midi, geometry(geo, cup_v))
+        g = geometry(geo, cup_v)
+        L = None
+        if slide == "position":
+            L = position_len(g, CHART[midi][0])
+        elif isinstance(slide, tuple):  # ("position", semitones further out): the slide moved
+            L = position_len(g, CHART[midi][0] + slide[1])
+        _VOICES[key] = Voice(midi, g, L)
     return _VOICES[key]
+
+
+_POS_LEN = {}
+
+
+def position_len(g, pos, F=58.27):
+    """Round 14: the slide length of position `pos` (0 = first): the one that tunes the bore's
+    fourth resonance to 4 F 2^(-pos/12). Braden (thesis, Edinburgh 2006, section 7.1) measured
+    the Conn 88H with BIAS: its second resonance is flat of the fourth by about 63 cents in first
+    position (Fig. 8.4; "for each trombone the second peak is rather flat", 7.2.1), and the
+    fourth is the one players tune by. So B-flat 2 in first position sounds well above its own
+    resonance, held by the harmonics on peaks 4, 6, 8 (Beauchamp 2012: the played harmonics sit
+    on the peaks). On the 88H here the second peak is 70 cents under the fourth at Braden's
+    slide, 76 in first position, 177 in sixth; the positions come out 8.8, 17.7, 27.7, 37.9,
+    48.2 and 59.7 cm out per side (`tb_probe14.py positions`)."""
+    key = (tuple(g.get("segs", ())), g.get("cup_v"), pos, F)
+    if key not in _POS_LEN:
+        tgt = 4 * F * 2 ** (-pos / 12)
+        lo, hi = 0.5, 4.0
+        for _ in range(40):
+            mid = 0.5 * (lo + hi)
+            fp, _ = peaks(Bore(g, mid), tgt * 1.6)
+            if fp[3] > tgt:
+                lo = mid
+            else:
+                hi = mid
+        _POS_LEN[key] = 0.5 * (lo + hi)
+    return _POS_LEN[key]
 
 
 def synth(midi, dur=1.5, **over):
@@ -998,6 +1035,25 @@ TB_VERSIONS = {
     # centroid 624 Hz (take 628, v27 484). Half the move (`mode_align=0.5`) keeps F2 ff on its
     # note but B-flat 2 ff's GRAIN stays (and at 0.3, and with p_ref 3500-4500). Rejected
     "v54": dict(_base="v27", mode_align=True),
+    # Round 14 (section 14): the second resonance's flatness is the 88H's own. Braden measured it
+    # (thesis 2006, Fig. 8.4: peak 2 63 cents under peak 4 with BIAS; his calculation from the
+    # bore this model follows, 69; this model 70). What was not a trombone was the slide: every
+    # note had its own slide length, set so its own resonance was the note. v55 plays every note
+    # at its position (`position_len`: the fourth resonance tuned, the same bore for all of a
+    # position's notes) with the lip at the regime where the note's harmonics sit on the peaks
+    # (`coop_cents`, re the note's own resonance). Each note's regime then falls within -15 to +16
+    # cents of the note with no slide moved (F2's own resonance 173 cents under it, B-flat 2's 77);
+    # the slide's last small move tunes it as before
+    "v55": dict(_base="v27", slide="position", lip_aim="coop"),
+    # v56: v55 re-sized on its bore. The slide moves the bore itself (`slide_rebuild`: modes,
+    # radiation and forward wave from the moved length, not a scale on the modes); the lip no
+    # more than 60 cents above its own resonance (`lip_aim_cap`, the slide does the rest: at 80
+    # B-flat 2 ff lost its attack peak, at the full +180 F2 sat on the edge of its C3 regime and
+    # started there); the steepening 0.7 at ff (B-flat 2 ff 1327 -> 841 Hz, take 899; the 4-8 kHz
+    # AIR gone); the lip's slow pitch wander 2.5 cents (4.5: off its own peak the wander moves
+    # the level, B-flat 2 ff 0.27 dB at 2-20 Hz, 0.15 without it)
+    "v56": dict(_base="v27", slide="position", lip_aim="coop", slide_rebuild=True, lip_aim_cap=60.0,
+                steep_gain={"pp": 1.0, "mf": 1.0, "ff": 0.7}, fluct_cents=2.5),
     # Round 11's ladder, all rejected (v27 stays, bit-identical; v49 the best of the new lip).
     # TinySOL median (features over 1.5) / listener sax, W2: v44 1.09 (8) / 4, 2; v46 1.40 (12) /
     # 2, 0; v47 1.17 (8) / 4, 3; v48 1.36 (11; C4 ff silent) / 14, 14; v49 1.16 (8) / 1, 0; v50
@@ -1128,7 +1184,10 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     slide), radiated from the bell; with `p_ref` > 0 the forward wave steepened along the
     cylindrical part (§12.3) and its added harmonics radiated."""
     from scipy import signal
-    v = voice(midi, p.get("geo", "v1"), p.get("cup_v"))
+    sl_ = p.get("slide")
+    if sl_ == "position" and p.get("_slide_off"):     # round 14: the slide moved from its position
+        sl_ = ("position", round(float(p["_slide_off"]), 4))
+    v = voice(midi, p.get("geo", "v1"), p.get("cup_v"), sl_)
     if p.get("mode_align"):
         v = aligned_voice(v, float(p["mode_align"]))
     if p.get("ff_tilt"):            # round 5: the loud pressure per register (the player)
@@ -1442,17 +1501,21 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     p.update(over)
     seed = S._seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
-    v = voice(midi, p.get("geo", "v1"), p.get("cup_v"))
-    sc0 = f / float(v.w[v.i_note] / (2 * np.pi))
+    v = voice(midi, p.get("geo", "v1"), p.get("cup_v"), p.get("slide"))
+    # round 14: at a position the slide stays where the position is; the lip finds the note
+    sc0 = 1.0 if p.get("slide") == "position" else f / float(v.w[v.i_note] / (2 * np.pi))
     base_lips = p["lips"]
     found = None
     tries = LIP_TRIES_WIDE if p.get("lip_aim") is not None else LIP_TRIES
-    lim = 120 if p.get("lip_aim") is not None else 60
+    at_pos = p.get("slide") == "position"
+    lim = (200 if at_pos else 120) if p.get("lip_aim") is not None else 60
     for ls in (tries if tune else (1.0,)):
         q = dict(p, lips=tuple((r * ls, a, b, c) for r, a, b, c in base_lips))
         y, _ = tb_synth(midi, dyn, 0.8, q, sc0, seed)
         fm = baselines.pitch_of(y, f)
-        if not fm or abs(1200 * np.log2(fm / f)) > lim or not octave.sounds_at(y, SR, f)[0]:
+        # round 14: at a position the first sound may lie far under the note (F2 on its own
+        # resonance, 173 cents down): it must sound its own pitch's fundamental, not the note's
+        if not fm or abs(1200 * np.log2(fm / f)) > lim or not octave.sounds_at(y, SR, fm if at_pos else f)[0]:
             continue
         found = (q, 1200 * np.log2(fm / f))
         break
@@ -1460,7 +1523,12 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
         # round 9: the player sets the lip's tension so the note sounds `lip_aim` cents above the
         # bore's resonance before the slide moves (Boutin, Fletcher, Smith & Wolfe 2015: about
         # 1.1 %, 19 cents); a secant on the lip's frequencies from the first scale that spoke
-        aim = coop_cents(v) if p["lip_aim"] == "coop" else float(p["lip_aim"])
+        aim = coop_cents(v, hi=220.0) if p["lip_aim"] == "coop" else float(p["lip_aim"])
+        if p.get("lip_aim_cap") is not None:    # round 14: the lip no further above its own
+            aim = min(aim, float(p["lip_aim_cap"]))  # resonance than this; the slide does the rest
+        if p.get("slide") == "position":    # round 14: the aim is re the bore's own resonance,
+            # which at a position is not the note: the lip's cents are measured re the note
+            aim += 1200 * np.log2(float(v.w[v.i_note] / (2 * np.pi)) / f)
         q0, c0 = found
         s0 = q0["lips"][0][0] / base_lips[0][0]
         s1 = s0 * (0.95 if c0 > aim else 1.05)
@@ -1470,7 +1538,7 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
             q1 = dict(p, lips=tuple((r * s1, a, b, c) for r, a, b, c in base_lips))
             y, _ = tb_synth(midi, dyn, 0.8, q1, sc0, seed)
             fm = baselines.pitch_of(y, f)
-            if not fm or abs(1200 * np.log2(fm / f)) > 120 or not octave.sounds_at(y, SR, f)[0]:
+            if not fm or abs(1200 * np.log2(fm / f)) > lim or not octave.sounds_at(y, SR, fm if at_pos else f)[0]:
                 s1 = 0.5 * (s0 + s1)
                 continue
             c1 = 1200 * np.log2(fm / f)
@@ -1482,7 +1550,22 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     else:
         q, lip_c = found
     sc = sc0
-    if tune and found is not None:
+    if tune and found is not None and at_pos and p.get("slide_rebuild"):
+        # round 14: the slide moves the bore itself (modes, radiation, forward wave), not a scale
+        # on the modes: the position's length moved by the pitch's error, in semitones
+        off = 0.0
+        for _ in range(4):
+            q = dict(q, _slide_off=off)
+            y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
+            fm = baselines.pitch_of(y, f)
+            if not fm:
+                break
+            c = 1200 * np.log2(fm / f)
+            if abs(c) < 0.5:
+                break
+            off = off + c / 100.0
+        q = dict(q, _slide_off=off)
+    elif tune and found is not None:
         for _ in range(4):
             y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
             fm = baselines.pitch_of(y, f)
@@ -1503,7 +1586,7 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     c, h, f1 = baselines.judge_note(y, f)
     sounds, f_shs, _ = octave.sounds_throughout(y, SR, f, S.PRE + dur)
     ok = bool(found is not None and c is not None and abs(c) < 3.0 and sounds)
-    return y, {"version": version, "scale": sc, "slide_cents": 1200 * np.log2(sc / sc0), "lip_cents": lip_c,
+    return y, {"version": version, "scale": sc, "slide_cents": 1200 * np.log2(sc / sc0) + 100 * float(q.get("_slide_off", 0.0)), "lip_cents": lip_c,
                "lip_scale": q["lips"][0][0] / base_lips[0][0], "vari_cents": vc, "gamma": p["gamma"][dyn],
                "ok": ok, "cents": c, "harmonic_db": h, "fundamental_db": f1, "sounds_at_note": sounds,
                "shs_f0": f_shs, **info}
