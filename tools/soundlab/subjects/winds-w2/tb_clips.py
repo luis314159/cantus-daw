@@ -4,6 +4,7 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
 `<out>/<folder>/` with a short Spanish note. Nothing is written into the listening page itself.
 
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v12 [trombone:v7]
+    python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v16 trombone:v15 --r6
 """
 import json
 import sys
@@ -34,13 +35,31 @@ CLIPS = [
     ("34-trombon-Do4-mf", 60, "mf",
      "La otra nota con «aire» en el anterior (4-8 kHz)."),
 ]
+# round 6 (`docs/winds/w2-brass.md` section 6): the same notes, numbered 45-50, and G3 mf, the
+# note whose start went sharp
+CLIPS_R6 = [
+    ("45-trombon-Sib2-mf", 46, "mf",
+     "Mezzoforte grave. Escucha el comienzo: en el anterior la nota arrancaba un poco alta y bajaba; "
+     "ahora la presión de los labios contra la boquilla sigue a la del aire y el ataque sale afinado."),
+    ("46-trombon-Sol3-ff", 55, "ff",
+     "Fuerte: el brillo metálico y el golpe del ataque."),
+    ("47-trombon-Fa4-pp", 65, "pp",
+     "Suave y agudo: el ataque y el color (en las tomas reales manda el segundo armónico)."),
+    ("48-trombon-Fa2-mf", 41, "mf",
+     "La nota más grave: el golpe del ataque y el color."),
+    ("49-trombon-Do4-mf", 60, "mf",
+     "Escucha los primeros 100 ms: el anterior podía empezar sonando en el armónico de arriba."),
+    ("50-trombon-Sol3-mf", 55, "mf",
+     "La nota del arranque desafinado: el anterior empezaba casi dos semitonos alto durante unos 50 ms "
+     "(+182 centésimas a los 20 ms; la toma real +45). Escucha el primer instante de cada uno."),
+]
 
 
-def build(out, new_m, prev_m="trombone:v7"):
+def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     made = []
-    for folder, midi, dyn, focus in CLIPS:
+    for folder, midi, dyn, focus in (clips or CLIPS):
         e = LW.find_ref("trombone", midi, dyn, "iowa-trombone")
         x = C.read(e)
         t_on, t_end = LW.tone_window(x, C.midi_hz(midi) * 2 ** (e["cents"] / 1200))
@@ -80,4 +99,5 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(2)
-    build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7")
+    build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
+          CLIPS_R6 if "--r6" in sys.argv else None)

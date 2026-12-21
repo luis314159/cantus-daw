@@ -430,7 +430,7 @@ LAST = {}
 
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
-              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0):
+              sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -477,6 +477,8 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             c2 = [1.0 / (ql * 2 * wl * lip_detune[i] * T) for wl, ql, kl, sg in lips]
         g = gamma[i]
         h = x0 if x0_arr is None else x0_arr[i]
+        if gap_at is not None and i == gap_at[0]:   # round 6: the lips held apart by the tongue's
+            xa[0] = xb[0] = gap_at[1] - h - sum(xa[1:])   # tip let go from that opening, at rest
         us = 0.0
         for j in range(m):
             drv = ks[j] * (g - pp)
@@ -693,6 +695,22 @@ TB_VERSIONS = {
     # resonance's ratio up to resonance 9 (10 / 9). Newton, Campbell & Gilbert (2008): a weaker
     # second, inward-striking resonance above the played note; its distance is not given there
     "v17": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.1, 3.0, 4.0, -1.0))),
+    # v18 (on v16; v17 rejected: TinySOL median 1.10 against v16's 0.95, the ff centroids 300 Hz
+    # darker, odd/even 6.51, 3 listener failures), the lips held apart by the tongue's tip until
+    # it lets go (2 x the free lips' static opening k_net gamma), so the first opening is the
+    # "explosive opening" Hruska, Svejda & Gustar (Vienna Talk 2015) filmed in tongued trumpet
+    # attacks. v16's press took the attack's peak with it (F2 pp 4.3 -> 2.8 dB, the takes 6.9-7.4:
+    # BLUNT at W2's gates). Probed on v16: F2 pp peak 2.8 -> 4.2 dB, C4 ff 3.5 -> 4.8, G3 mf 2.3 ->
+    # 2.7; 0.5 and 1.0 moved it 0.5 dB or less. The gap's size is a stand-in
+    "v18": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 4.0, -1.0)), tongue_gap=2.0),
+    # v19 (on v18), the lips' contact: v18's lips pass through each other when they close (the
+    # opening is max(h, 0) of modes that feel nothing at h < 0), so they stay shut half of every
+    # cycle, a near-square flow with its notch on h2 (round 5, 2.5). A restoring pressure
+    # contact x overlap pushes every mode open while they touch: the open share 0.51 -> 0.57 at
+    # 0.05, 0.68 at 0.2. Probed on v15: F4 pp odd/even +4.4 -> -0.4 dB (TinySOL -18.5), B-flat 2
+    # mf +0.3 -> +3.0 (-1.5), D3 mf +4.5 -> +9.9 (+0.4); 0.2 darkened every mf (B-flat 2 centroid
+    # 376 -> 247 Hz, TinySOL 628)
+    "v19": dict(contact=0.05),
 }
 TB_LATEST = "v15"
 
@@ -832,7 +850,9 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
     P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, x0, noise, tongue, detune, lip_det,
                          p.get("sweep", 0.0), 2 * np.pi * v.f, p.get("area_q", 1.0), h_s,
-                         p.get("contact", 0.0), p.get("contact_exp", 1.0))
+                         p.get("contact", 0.0), p.get("contact_exp", 1.0),
+                         (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn])
+                         if p.get("tongue_gap") else None)
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
