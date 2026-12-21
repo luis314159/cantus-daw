@@ -501,20 +501,36 @@ SOURCES = [("ENV1", "#e0a03a"), ("ENV2", "#e0a03a"), ("LFO1", "#b07be0"), ("VEL"
            ("RND", "#5fb6d8"), ("MW", "#8cc04a"), ("AT", "#8cc04a"), ("PB", "#8cc04a"), ("EXPR", "#8cc04a")]
 
 
+PAPER_SRC = {"#e0a03a": "#8f5a00", "#b07be0": "#6a3fc4", "#5fb6d8": "#1f6f93", "#8cc04a": "#4a7512"}
+
+
+def src(c):
+    """A source's colour, darker on Paper."""
+    return PAPER_SRC[c] if THEME == "paper" else c
+
+
+def more(s, x, y):
+    """The band's own menu (•••), kept from today."""
+    for i in range(3):
+        s.rect(x + i * 6.5, y - 1.7, 3.6, 3.6, 1.8, fill=DIM)
+
+
 def bands(s, y=562, h=44, split=262):
     plate(s, 12, y, split - 18, h, r=5)
-    head(s, 24, y + 27, "Macros")
+    head(s, 24, y + 21, "Macros")
+    more(s, 24 + 0, y + 33)
     knob(s, 120, y + h / 2, 18, 0.0, tight=True)
     s.text(150, y + h / 2 - 3, "Neck pickup", 11.5, LABEL, SANS, 600)
     s.text(150, y + h / 2 + 13, "0 %", 12, INK, MONO, 500)
     plate(s, split, y, W - 12 - split, h, r=5)
-    head(s, split + 12, y + 27, "Modulation")
+    head(s, split + 12, y + 21, "Modulation")
+    more(s, split + 12 + 0, y + 33)
     cx = split + 118
     cw = (W - 18 - cx) / len(SOURCES)
     for i, (name, hue) in enumerate(SOURCES):
         x, yy = cx + i * cw, y + (h - 22) / 2
         s.rect(x, yy, cw - 6, 22, 3, fill=SEG, stroke=PLATE_EDGE, sw=0.8)
-        s.rect(x + 4, yy + 4, 2.6, 14, 1, fill=hue)
+        s.rect(x + 4, yy + 4, 2.6, 14, 1, fill=src(hue))
         s.text(x + 13, yy + 15, name, 11, INK, COND, 600, track=0.03)
 
 
@@ -628,6 +644,7 @@ def pairs():
         ("pickup words", BLUE, GL, "text"), ("pickup words on the body", BLUE, BODY, "text"),
         ("teeth on glass", BLUE, GL, "ui"), ("the lit string on the board", BLUE, mix(GL, "#6a7a95", 0.20), "ui"),
         ("frets on the board", WIRE, mix(GL, "#6a7a95", 0.20), "ui"), ("strings on glass", STEEL, GL, "ui"),
+        ] + [(f"source colour {c}", src(c), SEG, "ui") for c in PAPER_SRC] + [
         ("body's edge", BODY_LINE, GL, "decor"), ("grid on glass", GL_GRID, GL, "decor"),
         ("plate edge", PLATE_EDGE, CASE, "decor"),
     ] + ([("glass dim words at the bloom", GL_DIM, bloom, "text"), ("pluck words at the bloom", RED, bloom, "text"),
@@ -689,6 +706,8 @@ PASSES = [
          changed=["the hole became the note's decay to scale (T60: held 6.00 s, let go 150 ms), so all four groups "
                   "start with one 98-px block", "filled triangle = bridge, outlined = neck, on the bass, in the comb "
                   "and by the two level knobs", "the top tick names its unit (0 dB)",
+                  "the Macros and Modulation menus (•••), dropped by mistake, are back under their titles",
+                  "Paper's source colours darkened to pass 3:1 (they were not in the pairs)",
                   "own review: inventory against views/inst/bass.rs and bass_edit.rs complete (engine, mode, now "
                   "playing, technique, hardness, mute, noises, type, brightness, tone, buzz, sustain, let go, drive "
                   "type, drive, sub, glide, macro, ten sources, keyboard) plus the two pickup levels brought from "
