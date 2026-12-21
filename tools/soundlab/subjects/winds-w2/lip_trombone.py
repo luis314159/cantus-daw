@@ -1203,6 +1203,18 @@ TB_VERSIONS = {
 TB_LATEST = "v27"
 
 
+# round 17: v64 without the conductance knots and F2 mf's slow tongue and its overshoot (v63 ->
+# v64 lost frequency coherence 1.27 -> 1.72): the rest opening with the steepening and pp refits
+_t65 = {k: v for k, v in TB_VERSIONS["v64"]["note_table"].items() if k not in ("zeta", "t_tongue")}
+_t65["overshoot"] = dict(_t65["overshoot"], mf={**_t65["overshoot"]["mf"], 41: 1.2})
+TB_VERSIONS["v65"] = dict(_base="v55", slide_guard=150.0, note_table=_t65)
+# Round 17's ladder (none beats v62 or v27; v27 stays, bit-identical). TinySOL median (over 1.5) /
+# listener sax, W2: v63 1.06 (4) / 1, 1 (B-flat 4 ff AIR); v64 0.94 (7) / 0, 0; v65 1.04 (6) / 0, 0
+# (v62 0.89 (5), v27 0.88 (6)). The rest opening takes odd/even 6.76 -> 2.37 (Iowa, held out,
+# 6.14 -> 2.31) and costs level flutter 3-8 Hz 0.89 -> 1.44 and churn 1.03 -> 1.36. Iowa once at
+# the end: v64 1.20 (8), v62 1.29 (7), v27 1.09 (9)
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the

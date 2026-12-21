@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-16 (sections 6-16) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-17 (sections 6-17) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
@@ -24,7 +24,9 @@ needs no law per note on the positions, and made F2 ff pass every gate (v59, rej
 0.99, 5 / 6 listener failures; F2 pp-mf dark, B-flat 2 ff bright and blunt); round 16 fitted
 the player note by note on TinySOL (`note_table`): v62 has no listener failure and fewer features
 far off on TinySOL and Iowa, but a worse median on both, so it goes to the owner's ear (clips
-80-82). v27 stays until then, 8 / 10).
+80-82); round 17 refitted it on the TinySOL neighbours and opened the lips at C4-B-flat 4
+(odd/even 6.76 -> 2.37, on Iowa too), at a cost in steadiness (v63-v65, none beats v62 or v27).
+v27 stays until then, 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -1980,6 +1982,134 @@ Iowa take as the real one). **v27 stays official until he has listened.**
 4. **The pitch 20 ms into the note** (1.58): F2 still starts +220 to +250 cents high at mf and ff.
 5. **The ff steepening at D3-B-flat 4**, refitted on the table rather than on v55.
 
+## 17. Round 17 (2026-12-21): the table refitted on neighbours, the lips opened
+
+The order was the coordinator's: (1) the table's overfit; (2) odd/even at C4-B-flat 4 from the
+lip's closure; (3) F2's sharp start; (4) the ff steepening at D3-B-flat 4 refitted on the table;
+(5) F2 mf's colour.
+
+`tb_fit16.py` gained two things:
+
+- **`--nb`:** the target becomes the median of the TinySOL take and its TinySOL neighbours a
+  semitone either side, at the same dynamic.
+  - The "pair" take the listener uses is Iowa's, and Iowa is the held-out set, so it stays out
+    of the fit.
+  - Neighbour targets differ from one take's: for example B-flat 2 ff 848 Hz (one take 899), C4 mf
+    671 (707), F2 mf 581 (609).
+- **`shut`:** the lip's closed share of each cycle.
+
+### 17.1 Odd/even: the lips shut half the cycle (item 2)
+
+The lip on v62 is shut **0.48-0.50** of every cycle at every cell, as v27's was (section 8.3).
+Boutin et al. 2015 measured **0.10 at B-flat 2 and 0.06 at F4** (mp; section 8.1).
+
+The rest opening (`x0`, the press off: `x0_rel` 0) opens it, at C4 mf:
+
+| rest opening | shut | odd/even (neighbours -1.1 dB) | centroid (671) | attack peak (+2.0) |
+|---|---|---|---|---|
+| v62 (pressed) | 0.49 | +10.0 | 671 | +1.1 |
+| 2 | 0.37 | +0.6 | 619 | +1.8 |
+| 5 | 0.32 | -6.9 | 618 | +2.3 |
+| **10** | **0.23** | **-0.3** | **684** | **+2.0** |
+| 20 / 30 | 0 | - | - | the lip stops |
+
+- **Boutin's 6-10 % is out of this lip's reach.** Past a rest opening of about 15 at C4 mf the
+  lips stop. The smallest closed share that still plays is about 0.2, so the closure was sized
+  to the takes' odd/even within that range.
+
+Fitted per cell (`x0` knots, press off at C4-B-flat 4):
+
+| cell | knot (x0) | closed share | odd/even model / take |
+|---|---|---|---|
+| C4 mf | 10 | 0.23 | -0.3 / -1.1 |
+| C4 ff | 2 | 0.40 | -0.6 / -0.3 |
+| F4 pp | 2 | 0.30 | -8.7 / -15.8 |
+| F4 mf | 5 | 0.30-0.34 | -4.4 / -8.2 |
+| F4 ff | 10 | 0.33 | -6.3 / -3.9 |
+| B-flat 4 pp | 2.9 | 0.17 | -12.5 / -12.7 |
+| B-flat 4 mf | 5 | 0.27-0.32 | -7.3 / -7.7 |
+| B-flat 4 ff | 10 | 0.30 | -8.4 / -4.2 |
+
+C4 pp keeps the press: open, it either stops or overshoots the odd/even.
+
+- **Opening the lips brightens them:** F4 mf 790 -> 904 Hz, B-flat 4 ff to 1887. The colour was
+  refitted afterwards:
+  - **ff:** with the steepening (C4 1.1, F4 0.5, B-flat 4 0.3).
+  - **mf and pp:** with the lip channel's conductance `zeta`, which darkens where the
+    steepening cannot. F4 mf 0.13 (668 Hz, take 677; pitch at 20 ms -32 cents, take -30),
+    B-flat 4 mf 0.12, F4 pp 0.18.
+- **Odd/even falls from 6.76 to 2.37 on TinySOL, and on Iowa (held out) from 6.14 to 2.31.**
+  v27 has 5.37 / 4.26. It is the first time this feature has moved, and it moves on both sets.
+- **The open lip costs steadiness:**
+  - level flutter 3-8 Hz 0.89 -> 1.44;
+  - churn 1.03 -> 1.36;
+  - frequency coherence 0.98 -> 1.27 (1.72 with the conductance knots).
+  - The open lip sits nearer its own threshold, and the breath's wander moves it more. The
+    wander knots were not refitted on the opened cells.
+
+### 17.2 The overfit and the ff steepening (items 1 and 4)
+
+Refitted on the neighbours' medians on the table:
+
+| knot | F2 | B-flat 2 | D3 | G3 | C4 | F4 | B-flat 4 |
+|---|---|---|---|---|---|---|---|
+| ff steepening (v62) | 1.0 | 0.72 | 0.81 | 1.16 | 1.50 | 0.79 | 1.10 |
+| ff steepening (v64) | 1.0 | 0.68 | 0.86 | 1.2 | 1.1 | 0.5 | 0.3 |
+| mf steepening (v64) | 1.0 | 3.0 | 2.33 | 1.0 | 1.0 | 1.0 | 1.0 |
+| pp pressure (v64) | 0.45 | 0.45 | 0.45 | 0.2 | 0.25 | 0.25 | 0.25 |
+
+- At C4-B-flat 4 the ff values moved most, but because the lips are now open, not because of
+  the neighbours.
+- B-flat 2 mf stays at 3.0, because 3.5 fires AIR. G3 pp at 0.2 gives 397 Hz (neighbours 353)
+  and an attack peak of +3.9 (+3.7).
+- **Iowa, once at the end:**
+
+  | feature | v27 | v62 | v64 |
+  |---|---|---|---|
+  | median | **1.09** (9) | 1.29 (7) | 1.20 (8) |
+  | colour law | 1.81 | 2.64 | 2.24 |
+  | harmonic centroid | 1.20 | 1.42 | 1.70 |
+
+- The colour law partly recovers. The centroid does not: the brightness the open lips need at
+  C4-B-flat 4 is fitted on TinySOL's room, and Iowa's anechoic takes are darker at the top.
+
+### 17.3 F2's start (item 3) and colour (item 5)
+
+- **The start:** F2 mf starts +220-250 cents sharp at 20 ms (neighbours +8).
+  - A slower tongue (`t_tongue` 30 ms) brings it to +104 but blunts the attack (+1.6 dB).
+  - With the overshoot refitted to 2.7: +7 dB and +160-180 cents, which v64 carries.
+  - At ff a slower tongue makes it worse (+317 to +340); `tongue_gap` 1.5 gives +212 with the
+    attack kept. v62's F2 ff stays.
+- **The colour** (349 Hz, neighbours 581) did not move this round. The pressure that brightens
+  it kills its attack (round 16), and the open-lip knot was not tried below C4.
+
+### 17.4 The ladder
+
+| version | the change | TinySOL median (> 1.5) | listener sax / W2 |
+|---|---|---|---|
+| **v27** | (bit-identical) | **0.88** (6) | 0 / 0 |
+| v62 | round 16 | 0.89 (5) | 0 / 0 |
+| v63 | v62 + the rest opening at C4-B-flat 4 | 1.06 (**4**) | 1 / 1 (B-flat 4 ff AIR) |
+| v64 | v63 + the neighbours' refits, conductance, F2 mf's tongue | 0.94 (7) | 0 / 0 |
+| v65 | v64 without the conductance and the tongue | 1.04 (6) | 0 / 0 |
+
+- **None beats v62 or v27:**
+  - v63 has fewer features far off but a listener failure;
+  - v64 and v65 are worse on both summaries.
+- **No clips**, by the rule. **v27 stays**; v62 is still with the owner's ear.
+
+### 17.5 What is still to change
+
+1. **Steadiness on the open lips.** Refit the lip and pressure wander at C4-B-flat 4 on the
+   takes' grain and slow wander now that the lips open. That is where level flutter, churn and
+   coherence went.
+2. **The conductance knots cost coherence** (1.27 -> 1.72). Find out which cell does it before
+   using `zeta` for colour.
+3. **Iowa's centroid at the top.** One set's room is in the colour targets; fitting on the
+   anechoic Iowa would break the held-out rule, so a room correction on TinySOL's targets is the
+   honest route.
+4. **F2:** the start (+160-250 cents) and the colour (349 Hz), unchanged.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -2026,6 +2156,8 @@ python -I tb_probe15.py steep v55 41,46,50,55,60,65,70 0.4,0.7,1.0,1.5,2.5      
 python -I tb_probe15.py grain v55 41mf aim_course=-80,30                      # the lip's aim over the start (c0 cents, ms)
 python -I tb_fit16.py look v62 46ff,41mf "" "|" x0_rel=1.0                # round 16: a cell's TinySOL take, then each variant (cen, grain, wander, pk, g20, oe, gates)
 python -I tb_fit16.py fit v60 46ff steep_gain cen 0.6,0.73,0.85            # one note_table knot swept against the take's own feature
+python -I tb_fit16.py fit v63 60ff steep_gain cen 0.4,0.7,1.0 --nb        # round 17: against the TinySOL neighbours' median (Iowa held out)
+python -I tb_fit16.py fit v62 60mf x0 oe 2,5,10 --nb -- x0_rel=0           # the rest opening on odd/even; `shut` is the lip's closed share
 python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r16 trombone:v62 trombone:v27 --r16
 ```
 
@@ -2053,6 +2185,8 @@ python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r16 trombone:v62 trom
 | `lip_trombone.py` (round 16) | `note_table` with `table_value` / `note_params` (the player per note, PCHIP between the fitted notes), versions v60-v62 |
 | `tb_fit16.py` | round 16: `look` and `fit` (a note_table knot fitted on the TinySOL take's centroid, grain, slow wander, attack peak, pitch at 20 ms or odd/even) |
 | `tb_clips.py` (round 16) | clips 80-82 (`--r16`) |
+| `lip_trombone.py` (round 17) | versions v63-v65 (the rest opening `x0` / `x0_rel`, `zeta` and `t_tongue` as table knots) |
+| `tb_fit16.py` (round 17) | `--nb` (the TinySOL neighbours' median as the target), `shut` (the lip's closed share), odd/even |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
