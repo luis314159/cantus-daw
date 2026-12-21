@@ -518,10 +518,7 @@ fn hit_plot(
         say(buf, "fx.impetus.sustain", is.sustain);
         let i = (((130.0 / SHOWN_MS) * (n.max(2) - 1) as f32) as usize).min(n.saturating_sub(1));
         let half = (48.0 * per) as usize;
-        let (tx, ty) = (
-            xt(i),
-            highest(i.saturating_sub(half), i + half + 1) - 12.0,
-        );
+        let (tx, ty) = (xt(i), highest(i.saturating_sub(half), i + half + 1) - 12.0);
         let w = Words::label(10.0, p.sus_d).caps(0.6);
         w.put(
             b,

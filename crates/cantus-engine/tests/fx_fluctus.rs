@@ -373,7 +373,11 @@ fn a_retriggered_fluctus_rests_in_a_gap_and_its_notes_wake_it() {
     // Each eighth of the riff's return starts the cycle on its own sample.
     for i in 0..8 {
         let f = ((24.0 + 0.5 * i as f64) * BEAT) as usize;
-        assert_eq!(out[2 * f], 0.0, "note {i} of the return: silent on its sample");
+        assert_eq!(
+            out[2 * f],
+            0.0,
+            "note {i} of the return: silent on its sample"
+        );
     }
     assert!(
         out[2 * (25 * BEAT as usize)..2 * (32 * BEAT as usize)]

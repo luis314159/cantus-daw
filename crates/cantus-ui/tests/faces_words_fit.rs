@@ -165,7 +165,9 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
     };
     if let Some((key, group)) = delta {
         if !(key.is_positive() && group.shrink(4.0 * k).contains_rect(key)) {
-            failures.push(format!("{tag}: the Δ key {key:?} out of its group {group:?}"));
+            failures.push(format!(
+                "{tag}: the Δ key {key:?} out of its group {group:?}"
+            ));
         }
     }
 }
