@@ -58,6 +58,7 @@ ICEV = "#7cc4ff"         # the level on the screen: ice phosphor
 ICEV_HI = "#c4e5ff"
 SONG = "#6f8f97"         # the song as it comes, drawn plain
 HEARD = "#d8e7ec"        # what you hear
+KEY_LIT = "#2f7fd0"      # a lit white key: ice deep enough to stand 3:1 off the white keys
 
 THEMES = {
     "slate": dict(GLOW=0, CASE=("#16292a", "#0f1e1f"), PLATE="#1e3432", EDGE="#071110", LABEL="#d6ece8", DIM="#a3c3bd",
@@ -252,7 +253,12 @@ def title(s, x, y, text, w, size=12):
 
 
 def off_ink():
-    return mix(DIM, PLATE, OFF)
+    """A disabled key's word: as dim as 4.5:1 on its key lets it be (the app's round-45 rule)."""
+    from svgkit import contrast
+    k = 0.0
+    while k < 0.6 and contrast(mix(DIM, KEY, k + 0.02), KEY) >= 4.6:
+        k += 0.02
+    return mix(DIM, KEY, k)
 
 
 def vwell(s, cx, y, w, value, unit, size=12, h=20):
@@ -365,7 +371,7 @@ def keyboard(s, x, y, w, h, lo=24, hi=95):
     the two playing keys lit."""
     whites = [n for n in range(lo, hi + 1) if NOTE_NAMES[n % 12].find("#") < 0]
     kw = w / len(whites)
-    play = {V_KEY + V_SLOT: ICEV, T_KEY + T_SLOT: AMB}
+    play = {V_KEY + V_SLOT: KEY_LIT, T_KEY + T_SLOT: AMB}
     xs = {}
     for i, n in enumerate(whites):
         kx = x + i * kw
@@ -395,17 +401,18 @@ def banks(s, x, y, w, h):
     s.text(x + 26, y + 80, "4 Tape stop ¼", 11.5, LABEL, SANS, 500)
     s.circle(x + w / 2 + 6, y + 76, 3.5, fill=ICE)
     s.text(x + w / 2 + 14, y + 80, "22 Fade the last beat", 11.5, LABEL, SANS, 500)
-    size, gap = 46, 4
+    size, gap = 44, 4
     px0 = x + w - 12 - 6 * size - 5 * gap
     py0 = y + 92
+    rg = 7                       # the rows breathe a little more than the columns
     for r in range(6):
-        ry = py0 + r * (size + gap)
+        ry = py0 + r * (size + rg)
         caps(s, px0 - 8, ry + size / 2 + 4, T_ROWS[r], 11, DIM, "end", 0.06)
         for c in range(6):
             k = r * 6 + c
             pad(s, px0 + c * (size + gap), ry, size, k, TIME_BANK[k], k == T_SLOT)
-    ky = py0 + 6 * (size + gap) + 8
-    keyboard(s, x + 12, ky, w - 24, 50)
+    ky = py0 + 6 * (size + rg) + 6
+    keyboard(s, x + 12, ky, w - 24, 58)
 
 
 # ------------------------------------------------------------------ the screen
@@ -428,7 +435,7 @@ def screen(s, x, y, w, h, big=True):
     """The VFD: the song as it comes, the slip, what you hear; the time lane and the level lane;
     the playhead through all of it. Every curve from the unit's law."""
     vfd(s, x, y, w, h)
-    lx, x0, x1 = x + 12, x + 64, x + w - 14
+    lx, x0, x1 = x + 12, x + 76, x + w - 14
     X = lambda u: x0 + (x1 - x0) * u
     # the head: what each bank plays
     s.circle(lx + 2, y + 19, 3.5, fill=AMB)
@@ -592,3 +599,126 @@ def option_b():
             pad(s, 466 + c_ * 57, 104 + b * 230 + r_ * 57, 53, k, bank[k], k == slot, col_time)
     deck(s, 566, 124)
     return s
+
+
+def pairs():
+    return [
+        ("label on plate", LABEL, PLATE, "text"), ("caption on plate", DIM, PLATE, "text"),
+        ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
+        ("lit key word", KEY_ON_INK, KEY_ON, "text"), ("key word", LABEL, KEY, "text"),
+        ("disabled key word (Paste)", off_ink(), KEY, "text"),
+        ("screen words", V_INK, VFD, "text"), ("screen captions", V_DIM, VFD, "text"),
+        ("time words", AMB, VFD, "text"), ("time readout", AMB_HI, VFD, "text"),
+        ("level words", ICEV, VFD, "text"), ("level readout", ICEV_HI, VFD, "text"),
+        ("pad number", V_DIM, VFD, "text"),
+        ("time curve", AMB, VFD, "ui"), ("level curve", ICEV, VFD, "ui"), ("the song", SONG, VFD, "ui"),
+        ("what you hear", HEARD, VFD, "ui"), ("playhead", V_INK, VFD, "ui"),
+        ("value arc on plate", ICE, PLATE, "ui"), ("knob rim on plate", RIM, PLATE, "ui"),
+        ("default notch on plate", INK, PLATE, "ui"), ("lit key on plate", KEY_ON, PLATE, "ui"),
+        ("stripe", STRIPE, PLATE, "ui"), ("lit white key", KEY_LIT, "#e9eef0", "ui"),
+        ("lit black key", AMB, "#111819", "ui"), ("range bar, volume", ICE, PLATE, "ui"),
+        ("range bar, time", AMBER, PLATE, "ui"), ("knob dot on body", ICE, BODY, "ui"),
+        ("grid", VGRID_HI, VFD, "decor"), ("key on plate", KEY, PLATE, "decor"),
+    ]
+
+
+TEXT = dict(
+    hoy_es="Una línea de tiempo correcta y un banco de 36 pads, pero la ventana es genérica: la línea de tiempo enseña "
+           "las curvas y no lo que le pasa al sonido, los pads son pequeños y el resto son tarjetas con perillas chicas.",
+    piel_es="Se conserva: una mesa de DJ a medianoche — cuerpo azul petróleo en pintura mate de goma, la curva del "
+            "tiempo en ámbar sobre una pantalla fluorescente (oscura en todos los temas), el nivel y los controles en "
+            "azul hielo, perillas de goma blanda, teclas con piloto, una franja pintada y reglas impresas.",
+    A_es="«La cinta»: a la izquierda, los bancos como una mesa de pads — los 36 dibujados en seis filas con nombre, el "
+         "interruptor del banco encima y el teclado con sus dos rangos debajo. A la derecha una sola pantalla que se lee "
+         "de arriba abajo como viaja el sonido: la canción tal como llega, el desliz (una línea desde cada fusa que "
+         "oyes hasta el momento de la canción del que se lee) y lo que oyes (la canción releída y apagada, calculada "
+         "con la ley de la unidad); debajo, las dos curvas que editas: el tiempo (cuánto va detrás, «ahora» arriba) y "
+         "el nivel, con el cabezal y la velocidad del desliz a través de todo. Una sola placa abajo: patrón, uniones, "
+         "notas y salida.",
+    B_es="«Platos»: el tiempo como un tocadiscos visto desde arriba — el plato gira más lento cuando la cinta se "
+         "para, su retraso dibujado como un arco detrás de la marca — junto a los dos bancos en filas de pads grandes, "
+         "con la placa abajo.",
+    why_es="A enseña lo que Lapsus le hace al sonido (de dónde se lee cada instante y cómo suena) y deja las curvas a "
+           "mano; B es vistosa pero el plato dice menos que el desliz y no deja editar.",
+    fault_en="a sound timeline and a bank of 36 pads, but a generic window: the timeline shows the curves, not what "
+             "happens to the sound; small pads; the rest cards of small knobs",
+    A_en="«The tape»: the banks as a pad deck down the left (the 36 drawn in six named rows, the bank switch over "
+         "them, the keyboard with its two ranges under them); on the right one VFD read top to bottom as the sound "
+         "travels — the song as it comes, the slip (a line from every 32nd you hear to the moment of the song it is "
+         "read from), what you hear (re-read and faded, from the unit's law) — over the two curves you edit, time "
+         "(how far behind, now at the top) and level, the playhead and the slip's speed through all of it; one deck "
+         "under both: pattern, joins, notes, output",
+    B_en="«Decks»: the time as a turntable from above, the platter slowing as the tape stops, its lag an arc behind "
+         "the mark, beside both banks as rows of big pads; the deck at the foot",
+    why_en="A shows what Lapsus does to the sound (where each moment is read from, and how it sounds) and keeps the "
+           "curves at hand; B's platter says less than the slip and edits nothing",
+)
+
+PASSES = [
+    dict(n=1, lenses=(4, 5, 4, 4, 4), score=8.4,
+         changed=["First board: the pad deck of drawn banks down the left; on the right the VFD with the song (IN), "
+                  "the slip and what you hear (OUT) over the time and level lanes; one deck under both"],
+         still=["measure2: the curves' square handles counted as boxes over data; the soft knobs not found (two "
+                "circles only)", "the slip's readout ran off the screen", "«First notes» collided with «Time»",
+                "the time lane 130 px tall with its curve in the top 16 px"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["the handles drawn as part of the curves they move (measure2 had counted them as boxes)",
+                  "the soft knobs with their cap: 40 px visible", "the speed readout inside the screen, left of the "
+                  "playhead, in the reading area above the diagonal", "the notes' knobs named «Time note» and «Volume "
+                  "note» (today's labels) instead of a caption over «Time» / «Volume»",
+                  "the time lane 128 → 102 px, the strips 52 → 62 px each",
+                  "the slip explained: «Read as it comes» where nothing slips (ticks at the edges, no grey lines) and "
+                  "«Read late: the tape slows» over the fan"],
+         still=["compare with today mark by mark", "Spanish not yet measured"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["Compared with today's 200 % shot control by control: the banks' switch, the two playing names, "
+                  "the 36 pads with the playing one lit, the six row names, the keyboard with its two ranges and "
+                  "the two playing keys (A2 = volume note C1 + 21, D#4 = time note C4 + 3); TIME and LEVEL with "
+                  "their names and lengths, 120 BPM, the ruler, NOW / 1 BAR, «Before the cycle: silence», the "
+                  "playhead's marker and its dots, the speed and the beats, 100 % / 0 %; Length ¼ … 4 (1), Points / "
+                  "Pencil, Grid 1/4 … 1/32 (1/16), Copy, Paste dimmed; Crossfade, Smooth; Off / Switch / Hold "
+                  "(Hold), Restart on note (off), Time note C4, Volume note C1; Ahead, Mix, Output — all on A",
+                  "arcs from each default (only Output moves, +3.1 dB from 0); the default notch on Crossfade (2 ms), "
+                  "Smooth (1 ms), Time note (C4), Volume note (C1) and Output (0 dB), none on Ahead and Mix (their "
+                  "defaults are ends); turns from cantus-core (Crossfade 0.10, Smooth 0.05, Time note 0.65, Volume "
+                  "note 0.26, Output 0.565)",
+                  "the volume bank's lit pad in ice, not amber (B)",
+                  "Spanish measured: the row names' column 76 px (pads 46 → 44) so «Malabares» (70) and «Velocidad» "
+                  "(67) fit; the lane labels' column 64 px for «1 compás» (59); the level head «22 Apaga el último "
+                  "tiempo · 1 compás» (204 px) ends before «120 BPM»; «Nota volumen» (72) and «Nota tiempo» (64) "
+                  "78 px apart; «Reinicio con nota» (89) in its 136-px key"],
+         still=["review the board once more"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["My review: the lit white key (A2) was ice on white at 1.7:1 — now a deeper ice (#2f7fd0), 3.6:1 "
+                  "off the white keys; the banks card had 40 empty px at its foot — the pad rows breathe (7 px) and "
+                  "the keyboard is 58 px tall",
+                  "the disabled Paste's word held at 4.5:1 on its key (the app's round-45 rule; it read 2.9:1 on "
+                  "Paper)",
+                  "Measured in Slate, Paper and Night: covered none; smallest text 11 px; the seven knobs 40.1 px "
+                  "visible; densest 200 × 200 the keyboard (33 items against a median of 8: its keys count as "
+                  "boxes) — the control itself, earned; every contrast pair in pairs() at its bar (text ≥ 4.69:1, "
+                  "marks ≥ 3.54:1)"],
+         still=["for code: «IN», «OUT», «SLIP», «Read as it comes», «Read late: the tape slows» and the level's "
+                "percentage are new strings; the IN strip is the cycle's input the unit already keeps, OUT is it read "
+                "through the curves; Night's bloom with the kit's glow rings",
+                "differs from today on purpose: the banks moved to the left as a pad deck; the cycle's input is the "
+                "IN strip instead of a hatch inside the time lane; the time lane is shorter (the strips took its "
+                "height); the knobs' labels say «Time note» / «Volume note» without the «First notes» caption"]),
+]
+
+
+def main():
+    for th in ("slate", "paper", "night"):
+        save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
+    save(option_b(), UNIT, "B")
+    use("slate")
+    standard_sheets(UNIT, NAME_ES, PICK, DIRS,
+                    [("slate", (414, 70, 1170, 330), "Slate: la canción, el desliz y lo que oyes"),
+                     ("slate", (0, 40, 410, 560), "Slate: los bancos"),
+                     ("paper", (414, 290, 1170, 560), "Paper: tiempo y nivel"),
+                     ("night", (400, 560, 1180, 700), "Night: notas y salida")],
+                    note="Misma ventana (1180 × 720) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
+
+
+if __name__ == "__main__":
+    main()
