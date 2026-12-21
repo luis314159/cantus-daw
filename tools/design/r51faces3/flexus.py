@@ -9,7 +9,7 @@ A «Abanico» (pick): the tube between two knobs. One CRT draws what a flanger i
     wet's delay against the dry (through zero: −5 … +5 ms, the lime zero line where they meet);
     up, frequency. The comb's notches are a fan of curves, f = (2k − 1) / 2|τ|, rushing up as
     the delay closes on zero — the jet. The sweep's reach is a shaded band, «now» a needle
-    with a fading trail, the notches it makes lit where it crosses, their spacing printed.
+    with three ghosts fading behind it, the notches it makes lit where it crosses, their spacing printed.
     Depth and Feedback flank the tube as the heroes; under it one lacquer deck: the Sweep
     section whose controls follow its 3-way bat toggle (only the live ones), the Path (through
     zero, invert), Mix and Output.
@@ -65,7 +65,7 @@ THEMES = {
                   WELL_EDGE="#a493b2", SKIRT="#18121d", SCALE="#4f3d5e", RULE="#bba9c9", RIM="#18121d",
                   KEY="#e2d6ea", ON_INK="#ffffff", SHADE=0.14, SCREW="#8b8193", BADGE=("#3a2450", "#22142f"),
                   BADGE_INK="#f1e6f9", BAT="#d8d4dc", NUT="#6f6876"),
-    "night": dict(GLOW=2.4, LACQ=("#1a1023", "#120a19"), PLATE="#160d1f", EDGE="#000000", INK="#f1e8f7",
+    "night": dict(GLOW=3.2, LACQ=("#120a1a", "#0a0510"), PLATE="#0f0816", EDGE="#000000", INK="#f1e8f7",
                   LABEL="#e0d1ec", DIM="#b59dc9", ACC="#d9a6ff", ACC_T="#e2b8ff", WELL="#0a0510",
                   WELL_EDGE="#000000", SKIRT="#130d18", SCALE="#bea6d1", RULE="#43305a", RIM="#9a80b4",
                   KEY="#24172f", ON_INK="#1d0f29", SHADE=0.6, SCREW="#857a8e", BADGE=("#b9adc4", "#6d6276"),
@@ -316,9 +316,15 @@ def crt(s, x, y, w, h, now=NOW_MS, legend=True, gutter=True, compact=False):
                 s.path(d, stroke=PEAK, sw=1.4, op=0.35 + 0.6 * abs(FB), extra=' stroke-dasharray="4 3"')
     # the dry: the lime zero line, where the wet crosses it
     s.line(X(0), py0, X(0), py1, LIME, 1.8)
-    # the needle now and its trail (the LFO carrying it outwards)
-    trail = s.lin([(0, PH_INK, 0), (1, PH_INK, 0.22)], x2=1, y2=0)
-    s.rect(X(now - 1.0), py0, X(now) - X(now - 1.0), py1 - py0, 0, fill=trail)
+    # the needle now and where it just was: three ghosts fading behind it (the LFO carrying it outwards)
+    for i, op in enumerate((0.34, 0.2, 0.1)):
+        s.line(X(now - 0.28 * (i + 1)), py0, X(now - 0.28 * (i + 1)), py1, PH_INK, 1.2, op=op)
+    if GLOW:  # Night: the phosphor blooms round the needle and its lit notches
+        s.raw(f'<g filter="url(#{gid})" opacity="0.9">')
+        s.line(X(now), py0, X(now), py1, VIOLET_HI, 3.2)
+        for k in range(1, 4):
+            s.circle(X(now), Y((2 * k - 1) * 1000.0 / (2 * now)), 6, fill=VIOLET_HI)
+        s.raw("</g>")
     s.line(X(now), py0, X(now), py1, PH_INK, 1.6)
     for k in range(1, 40):
         f = (2 * k - 1) * 1000.0 / (2 * now)
@@ -391,9 +397,9 @@ def option_a(theme="slate", mode=0):
     title(s, 34, py + 30, "Sweep", 470)
     label(s, 92, py + 62, "Sweep by", 12)
     bat(s, 58, py + 118, ["LFO", "Envelope", "Manual"], mode, gap=26)
-    words = ("The LFO sweeps", "the comb."), ("Playing harder", "sweeps further."), ("You set where", "it stays.")
-    s.text(92, py + 186, words[mode][0], 11.5, DIM, COND, 500, "middle")
-    s.text(92, py + 202, words[mode][1], 11.5, DIM, COND, 500, "middle")
+    if mode == 1:  # the one caption that says what the lever cannot: the envelope follows the playing
+        s.text(92, py + 186, "Playing harder", 11.5, DIM, COND, 500, "middle")
+        s.text(92, py + 202, "sweeps further.", 11.5, DIM, COND, 500, "middle")
     s.line(176, py + 52, 176, py + ph - 18, RULE, 1)
     if mode == 0:  # the LFO: rate, clock, shape, stereo phase
         rcx, rcy = 236, py + 124
@@ -540,7 +546,7 @@ TEXT = dict(
          "húmeda frente a la seca (por cero: −5 … +5 ms, la línea lima donde se cruzan), en vertical la "
          "frecuencia. Las muescas del peine son un abanico de curvas, f = (2k − 1)/2|τ|, que se disparan hacia "
          "arriba cuando el retardo se acerca a cero — el «avión». El alcance del barrido es una franja, «ahora» "
-         "una aguja con su estela, y las muescas que hace ahora se encienden donde la cruza, con su separación "
+         "una aguja con tres fantasmas que se desvanecen detrás, y las muescas que hace ahora se encienden donde la cruza, con su separación "
          "escrita («una muesca cada 298 Hz»); entre ellas, discontinuos, los picos que hace sonar la "
          "realimentación (más brillantes cuanto más alta). Profundidad y Realimentación flanquean el tubo como protagonistas; "
          "debajo, una placa: Barrido con su palanca de tres posiciones (LFO, Envolvente, Manual) y solo los "
@@ -555,7 +561,7 @@ TEXT = dict(
              "greyed most of the time; small knobs in four cards",
     A_en="«Fan»: the tube between two knobs — one CRT, x the wet's delay against the dry (through zero −5 … +5 ms, "
          "the lime zero line), y log frequency; the notches a fan f = (2k−1)/2|τ| rushing up at zero (the jet), "
-         "the reach shaded, the needle now with a trail, its notches lit and their spacing printed, the peaks the feedback rings dashed between them; Depth and "
+         "the reach shaded, the needle now with three fading ghosts, its notches lit and their spacing printed, the peaks the feedback rings dashed between them; Depth and "
          "Feedback flank it as heroes; one deck: Sweep led by a 3-way bat toggle showing only the live "
          "controls, Path (through zero, invert), Mix and Output",
     B_en="«Two tapes»: two reels, a thumb on the second's flange, the gap the delay; a small comb; four knobs",
@@ -631,6 +637,16 @@ PASSES = [
                   "measure2 in all three themes: covered none, smallest text 11 px, knobs 88 / 88 / 64 / 60 / 48 / "
                   "48 / 48 px visible; densest 200 × 200 = 16 items (Depth: its name, knob, scale, well and the "
                   "reach line) against a median of 5.5 — earned, one hero and its scale"],
+         still=["(the coordinator's review at 100 % found three: the trail reads as glare, a loose sentence "
+                "under Sweep by, Night nearly Slate — see pass 4)"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the white gradient trail replaced by three ghost needles 0.28 ms apart, fading 34/20/10 % — "
+                  "where the needle just was, nothing that reads as glare or a selection",
+                  "the loose sentence under «Sweep by» dropped in LFO and Manual (the lever says it); kept only "
+                  "in Envelope, where «Playing harder sweeps further» says what the lever cannot",
+                  "Night its own: a deeper lacquer (#120a1a → #0a0510, plate #0f0816) and the phosphor blooming "
+                  "on the fan, the needle and its lit notches (SVG blur 3.2 here; the kit's glow rings in code)",
+                  "measure2 and the contrast pairs re-run in Slate, Paper and Night (numbers in the report)"],
          still=["nothing on the board I would change; for the kit: Night's bloom drawn with the glow rings and "
                 "diffed, and the Spanish title «EL PEINE Y SU BARRIDO» (the English one would not fit in Spanish)"]),
 ]
