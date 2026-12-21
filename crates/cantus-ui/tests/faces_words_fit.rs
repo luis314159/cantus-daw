@@ -222,3 +222,8 @@ fn tonsor() {
 fn anulus() {
     fits(EffectKind::RingMod);
 }
+
+#[test]
+fn delay() {
+    fits(EffectKind::Delay);
+}

@@ -463,7 +463,11 @@ fn rulers(
             break;
         }
         let bx = g.x(at);
-        let c = if i % per_bar == 0 { p.grid_hi } else { p.grid };
+        let c = if i.is_multiple_of(per_bar) {
+            p.grid_hi
+        } else {
+            p.grid
+        };
         b.vline(b.snap_mid(m.p(bx, 0.0).x), top, bot, k, c);
         if bx + 12.0 < x + w - 4.0 {
             buf.clear();
@@ -1625,6 +1629,14 @@ fn paint_dial(
     bd::marks(b, c, (d.r + 13.0) * k, s, st, l);
 }
 
+/// A small dial's cell: its drawing, its parameter, its pill and its well.
+type SmallDial<'a> = (
+    &'a Dial<'a>,
+    &'static str,
+    controls::Pill<'a>,
+    fn(Rect, &Style) -> Rect,
+);
+
 /// The base note values printed round the note dial (every second of the nine).
 const BASES: [usize; 5] = [0, 2, 4, 6, 8];
 
@@ -1739,12 +1751,7 @@ fn dials(
         fs: 11.0,
         arc: Some(0.0),
     };
-    let cells: [(
-        &Dial<'_>,
-        &'static str,
-        controls::Pill<'_>,
-        fn(Rect, &Style) -> Rect,
-    ); 3] = [
+    let cells: [SmallDial<'_>; 3] = [
         (&feedback, "feedback", &modfx::pct_pill, fb_value),
         (&tone, "tone_hz", &modfx::hz_pill, tone_value),
         (&mix_d, "mix", &modfx::pct_pill, mix_value),
