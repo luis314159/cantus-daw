@@ -1,0 +1,561 @@
+"""Pulsus III (drum machine, Edit view, 1040 × 680) — round 51 faces, fourth batch (design only).
+
+Its skin kept (kit/skin/instruments.rs PULSUS): a dark carbon case (light carbon on Paper), lamp
+keys that glow 808 yellow with an orange second voice, the hit on a yellow vacuum-fluorescent
+display (dark in every theme), soft rubber knobs, a screen-printed legend in condensed wide
+capitals, screws, rules.
+
+A «La caja» (pick): the pads as a bank of lamp keys (each its name, its rendered hit, its note
+    and model; the one selected lit 808 yellow, the choke group's chip and links in the orange
+    second voice, the empty places «+ Pad»); beside them the hit on the VFD — the rendered hit,
+    its amplitude envelope (orange) and its pitch on a log-Hz axis (yellow), the readout of what
+    the tail is tuned to — its handles on the display's rails (A, H and D on the time rails, P
+    and T on the pitch rails), never on the curves; under both, the 808's front panel: one
+    screen-printed legend, each section bracketed by its printed line, every control of the pad
+    as a soft knob ≥ 44 px in two rows (Voice, Character; Envelope, Filter, Shape), the rest of
+    the Edit view (Velocity, Choke and voices, Layers, Kit) under the fold as today.
+B «Tira 808»: an 808's strip — one column per pad across the window (its lamp key at the foot,
+    its Level, Tune and Decay knobs over it), the selected pad's hit as a slim VFD band on top.
+"""
+import math
+import random
+
+from common4 import frame, save, standard_sheets, data_open, data_close, tw
+from svgkit import SANS, MONO, COND, mix, arc, ang, pt, well, screw  # noqa: F401
+
+UNIT = "pulsus"
+NAME_ES = "Pulsus (caja de ritmos)"
+DIRS = {"A": "«La caja»", "B": "«Tira 808»"}
+PICK = "A"
+W, H = 1040, 680
+HEAD, FOOT = 28, 24
+
+THEMES = {
+    "slate": dict(CASE="#25282c", SPECK="#3a3e44", PRINT="#e2e5e9", DIM="#b3b9c1", RULE="#9aa1aa",
+                  KEY_T="#41454b", KEY_B="#2b2e33", KEY_EDGE="#0d0e10", KEY_INK="#f0f2f4", KEY_DIM="#bcc2ca",
+                  SEL="#f2d21f", SEL_INK="#f6dc3c", CHOKE="#fab09c", WELL="#111316", WELL_EDGE="#000000",
+                  VAL="#f1f3f5", UINK="#b0b7bf", BODY="#2e3136", RIM="#a9b0b9", CAP="#3a3e44", DOT="#f2d21f",
+                  ARC="#f2d21f", TRACK="#4a4f56", SHADE=0.5, WAVE_PAD="#c7ccd3", SCREW="#8e959d", GLOW=0,
+                  VFD="#0d0e08", VFD_EDGE="#000000"),
+    "paper": dict(CASE="#dfe2e6", SPECK="#c4c9cf", PRINT="#202327", DIM="#4b5159", RULE="#5d636b",
+                  KEY_T="#fbfbfc", KEY_B="#e6e9ec", KEY_EDGE="#8d939b", KEY_INK="#1b1e22", KEY_DIM="#4a5058",
+                  SEL="#6b5d00", SEL_INK="#5e5200", CHOKE="#ad3510", WELL="#fbfbfc", WELL_EDGE="#9aa0a8",
+                  VAL="#15181b", UINK="#4f555d", BODY="#f3f4f6", RIM="#5a6169", CAP="#e4e6e9", DOT="#6b5d00",
+                  ARC="#8a7800", TRACK="#b9bec5", SHADE=0.16, WAVE_PAD="#3d434b", SCREW="#8e959d", GLOW=0,
+                  VFD="#0d0e08", VFD_EDGE="#6d737b"),
+    "night": dict(CASE="#16181b", SPECK="#24272b", PRINT="#d3d8de", DIM="#a7aeb6", RULE="#858c95",
+                  KEY_T="#30333a", KEY_B="#1e2125", KEY_EDGE="#000000", KEY_INK="#e6e9ec", KEY_DIM="#aeb4bc",
+                  SEL="#f2d21f", SEL_INK="#f6dc3c", CHOKE="#fab09c", WELL="#0a0b0d", WELL_EDGE="#000000",
+                  VAL="#e9ecef", UINK="#a7aeb6", BODY="#202327", RIM="#959ca5", CAP="#2c2f34", DOT="#f2d21f",
+                  ARC="#f2d21f", TRACK="#3b4046", SHADE=0.6, WAVE_PAD="#b9bfc7", SCREW="#6f767e", GLOW=2.4,
+                  VFD="#090a05", VFD_EDGE="#000000"),
+}
+# The VFD's inks, the same in every theme (the display stays dark): the pitch in the 808
+# yellow, the envelope in the second voice, the hit in a neutral phosphor.
+V_YEL, V_DIM, V_GRID, V_WAVE, V_ENV, V_INK = "#f5e04a", "#c2b347", "#38351a", "#d8d5bf", "#fab09c", "#f7ecb0"
+THEME = "slate"
+
+
+def use(theme):
+    global THEME
+    THEME = theme
+    globals().update(THEMES[theme])
+
+
+use("slate")
+
+# ------------------------------------------------------------------ the kit (today's Studio kit)
+# (name, note, model, choke) in the grid's places; None an empty place.
+PADS = [
+    [("Cowbell", "G#3", "808 cowbell", None), ("Claves", "D#5", "Wood", None), None, None],
+    [("Mid tom", "B2", "Membrane", None), ("Crash", "C#3", "808 cymbal", None), ("High tom", "D3", "Membrane", None),
+     ("Ride", "D#3", "Modal cymbal", None)],
+    [("Closed hat", "F#2", "Hi-hat", "A"), ("Pedal hat", "G#2", "Hi-hat", "A"), ("Low tom", "A2", "Membrane", None),
+     ("Open hat", "A#2", "Hi-hat", "A")],
+    [("Kick", "C2", "Pulsus", None), ("Rim", "C#2", "Pulsus", None), ("Snare", "D2", "Modal", None),
+     ("Clap", "D#2", "Clap", None)],
+]
+SELECTED = (3, 0)
+# The kick's settings (today's): Tune 0 st, Decay 360 ms, Level 0 dB, Pan C; Pitch drop +15.5 st,
+# Pitch fall 40 ms, Click 35 %, Start phase 0°, Tone 2.40 kHz; Attack 0, Hold 0, Curve 0; the
+# filter off; Shape Soft, Transient 0, Sustain 0, Drive 20 %.
+KICK = dict(tune=0.0, decay=0.36, drop=15.5, fall=0.040, click=0.35, attack=0.0, hold=0.0, curve=0.0)
+KICK_F1 = 43.65  # cantus_dsp::pulsus::KICK_F1_HZ: Tune 0 is F1
+
+
+def pitch_at(t, k=KICK):
+    """pulsus_editor_display::pitch_at, the kick of model 3: base · 2^(drop · fall(t) / 12)."""
+    fall = 10 ** (-3 * t / max(0.0005, k["fall"]))
+    return KICK_F1 * 2 ** (k["tune"] / 12) * 2 ** (k["drop"] * fall / 12)
+
+
+def env_at(t, k=KICK):
+    """pulsus_editor_display::env_at: attack, hold, then the decay with its curve."""
+    a, h = k["attack"], k["hold"]
+    if t < a:
+        return t / max(a, 1e-6)
+    if t < a + h:
+        return 1.0
+    d = (t - a - h) / max(0.001, k["decay"])
+    e = 10 ** (-3 * d)
+    c = k["curve"]
+    if c > 0:
+        return (1 - c) * e + c * max(0.0, 1 - d)
+    if c < 0:
+        return (1 + c) * e - c * e ** 3
+    return e
+
+
+SPAN = min(4.0, max(0.15, KICK["decay"] * 1.15 + KICK["attack"] + KICK["hold"]))  # display::span
+
+
+def hit_line(n):
+    """The kick's hit at n points over the span: the sine at the falling pitch times the envelope,
+    and the click (35 %: a short bright burst, 8 ms)."""
+    out, ph = [], 0.0
+    dt = SPAN / n
+    rnd = random.Random(3)
+    for i in range(n):
+        t = i * dt
+        ph += 2 * math.pi * pitch_at(t) * dt
+        v = math.sin(ph) * env_at(t)
+        v += KICK["click"] * 0.6 * 10 ** (-3 * t / 0.008) * rnd.uniform(-1, 1)
+        out.append(v)
+    return out
+
+
+# ------------------------------------------------------------------ parts
+def case(s):
+    """Carbon (Material::Carbon): a woven speckle on the case, screws in its corners."""
+    g = s.grain(CASE, SPECK, n=900, size=64, seed=4, rmax=0.8, op=0.45)
+    s.rect(0, HEAD, W, H - HEAD - FOOT, fill=g)
+    tw_ = s.uid("cw")
+    s.defs.append(f'<pattern id="{tw_}" width="8" height="8" patternUnits="userSpaceOnUse">'
+                  f'<path d="M0,8 L8,0" stroke="{SPECK}" stroke-width="1.2" opacity="0.35"/></pattern>')
+    s.rect(0, HEAD, W, H - HEAD - FOOT, fill=f"url(#{tw_})")
+    for sx, sy in ((10, HEAD + 9), (W - 10, HEAD + 9), (10, H - FOOT - 9), (W - 10, H - FOOT - 9)):
+        screw(s, sx, sy, 3.6, SCREW)
+
+
+def legend(s, x, y, w, title, size=11.5):
+    """The 808's printed bracket: the section's name in condensed wide capitals, a rule to the
+    section's end, short down-ticks at both ends."""
+    s.text(x, y + 4, title, size, PRINT, COND, 600, track=0.2, upper=True)
+    tx = x + tw(title.upper(), size, COND, 600, 0.2) + 10
+    s.line(tx, y, x + w, y, RULE, 1.3)
+    s.line(x + w, y, x + w, y + 8, RULE, 1.3)
+    s.line(x - 6, y, x - 6, y + 8, RULE, 1.3)
+    s.line(x - 6, y, x - 2, y, RULE, 1.3)
+
+
+def soft(s, cx, cy, r, v, default=0.0, live=True):
+    """KnobShape::Soft: a matte rubber body with a satin rim that stands off the carbon, a soft
+    cap, the pointer a lit 808-yellow dot; the value an arc from its default."""
+    s.path(arc(cx, cy, r + 4, ang(0), ang(1)), stroke=TRACK, sw=2.6, extra=' stroke-linecap="round"')
+    if abs(v - default) > 1e-3 and live:
+        s.path(arc(cx, cy, r + 4, ang(min(v, default)), ang(max(v, default))), stroke=ARC, sw=2.6,
+               extra=' stroke-linecap="round"')
+    s.circle(cx, cy + 1.5, r, fill="#000", op=0.5, filt=s.shadow(2.2, 2.4, 0.5))
+    off = 0.2 if THEME == "paper" else 0.35
+    body = BODY if live else mix(BODY, CASE, off)
+    rim = RIM if live else mix(RIM, CASE, off)
+    cap = CAP if live else mix(CAP, CASE, off)
+    s.circle(cx, cy, r, fill=s.rad([(0, mix(body, "#ffffff", 0.14)), (0.7, body), (1, mix(body, "#000000", 0.25))],
+                                   cx=0.42, cy=0.32, r=0.75))
+    s.circle(cx, cy, r - 0.8, fill="none", stroke=rim, sw=1.6)
+    s.circle(cx, cy, r * 0.70, fill=s.rad([(0, mix(cap, "#ffffff", 0.12)), (1, cap)], cx=0.4, cy=0.3, r=0.8))
+    px, py = pt(cx, cy, r * 0.52, ang(v))
+    s.circle(px, py, 2.8, fill=DOT if live else UINK)
+
+
+def vwell(s, cx, y, w, value, unit, h=20, size=12.5, live=True):
+    well(s, cx - w / 2, y, w, h, 3, ground=WELL, edge=WELL_EDGE)
+    ink, uink = (VAL, UINK) if live else (UINK, UINK)
+    if unit:
+        vw = tw(value, size, MONO, 500)
+        uw = tw(unit, 11, SANS, 500)
+        x0 = cx - (vw + 4 + uw) / 2
+        s.text(x0, y + h / 2 + 4.4, value, size, ink, MONO, 500)
+        s.text(x0 + vw + 4, y + h / 2 + 4.4, unit, 11, uink, SANS, 500)
+    else:
+        s.text(cx, y + h / 2 + 4.4, value, size, ink, MONO, 500, "middle")
+
+
+def cell(s, cx, top, label, v, value, unit, r=22, default=0.0, live=True, well_w=70):
+    """A legend cell: the printed name, the soft knob, the value in its well."""
+    s.text(cx, top + 10, label, 11.5, PRINT if live else DIM, COND, 600, "middle", track=0.1, upper=True)
+    ky = top + 22 + r
+    soft(s, cx, ky, r, v, default, live)
+    vwell(s, cx, ky + r + 10, well_w, value, unit, live=live)
+
+
+def stepper(s, x, y, w, value, h=24, menu=True):
+    """A choice stepped with ‹ › (today's), its menu in the well."""
+    well(s, x, y, w, h, 3, ground=WELL, edge=WELL_EDGE)
+    for cx, d in ((x + 10, -1), (x + w - 10, 1)):
+        s.poly([(cx - 2.5 * d, y + h / 2 - 5), (cx + 2.5 * d, y + h / 2), (cx - 2.5 * d, y + h / 2 + 5)], stroke=DIM,
+               sw=1.6)
+    s.text(x + 22, y + h / 2 + 4.4, value, 12.5, VAL, SANS, 500)
+    if menu:
+        mx = x + w - 30
+        s.poly([(mx - 4, y + h / 2 - 2), (mx, y + h / 2 + 2.5), (mx + 4, y + h / 2 - 2)], stroke=DIM, sw=1.4)
+
+
+def pad_wave(kind, n=60, sub=8):
+    """A pad's rendered hit as the grid draws it (min/max columns over the pad's own span, its
+    decay × 1.15, so each hit fills its key): tonal voices a ringing sine, the rest noise."""
+    rnd = random.Random(sum(map(ord, kind)))
+    noisy = kind in ("Hi-hat", "808 cymbal", "Modal cymbal", "Clap", "Modal")
+    cyc = {"808 cowbell": 40, "Wood": 30, "Membrane": 14, "Pulsus": 9}.get(kind, 20)
+    out = []
+    for i in range(n):
+        seg = []
+        for j in range(sub):
+            tt = (i + j / sub) / n
+            e = 10 ** (-3 * tt * 1.15)
+            if kind == "Clap":
+                e *= 1.0 if (tt < 0.18 and (tt * 40) % 2 < 1.1) or tt >= 0.18 else 0.3
+            if kind == "Pulsus":
+                e = min(1.0, e * 1.2)
+            v = rnd.uniform(-1, 1) if noisy else math.sin(2 * math.pi * cyc * tt * (1 + 0.6 * (1 - tt)))
+            if kind == "Modal":
+                v = 0.6 * v + 0.4 * math.sin(2 * math.pi * 18 * tt)
+            seg.append(v * e)
+        out.append((min(seg), max(seg)))
+    return out
+
+
+def pad_key(s, x, y, w, h, pad, sel):
+    """A pad as a lamp key: its lamp strip, its name, its rendered hit, its note and model."""
+    s.rect(x, y + 2, w, h, 5, fill="#000", op=SHADE)
+    s.rect(x, y, w, h, 5, fill=s.lin([(0, KEY_T), (1, KEY_B)]), stroke=SEL if sel else KEY_EDGE, sw=2 if sel else 1)
+    if sel:
+        s.rect(x - 3, y - 3, w + 6, h + 6, 7, fill="none", stroke=V_YEL, sw=1, op=0.45)
+    lamp = V_YEL if sel else mix(KEY_B, "#000000", 0.35)
+    s.rect(x + 8, y + 5, w - 16, 3.5, 1.75, fill=lamp, op=1.0 if sel else 0.7)
+    name, note, model, choke = pad
+    s.text(x + 9, y + 21, name, 12.5, KEY_INK, SANS, 600)
+    s.text(x + 9, y + h - 5, note, 11, KEY_DIM, MONO, 500)
+    s.text(x + w - 8, y + h - 5, model, 11, KEY_DIM, COND, 500, "end")
+    if choke:
+        cx = x + w - 20
+        s.rect(cx, y + 10, 13, 14, 3, fill="none", stroke=CHOKE, sw=1.3)
+        s.text(cx + 6.5, y + 21, choke, 11, CHOKE, SANS, 600, "middle")
+    data_open(s)
+    wav = pad_wave(model)
+    wx0, wx1 = x + 9, x + w - 9 - (24 if choke else 0)
+    mid = y + 31
+    ww = (wx1 - wx0) / (len(wav) - 1)
+    top = [(wx0 + i * ww, mid - hi * 5.5 - 0.4) for i, (lo, hi) in enumerate(wav)]
+    bot = [(wx0 + i * ww, mid - lo * 5.5 + 0.4) for i, (lo, hi) in enumerate(wav)]
+    s.poly(top + bot[::-1], fill=SEL_INK if sel else WAVE_PAD, closed=True)
+    data_close(s)
+
+
+def empty_key(s, x, y, w, h, label=None):
+    s.rect(x, y, w, h, 5, fill="none", stroke=RULE, sw=1.1, extra=' stroke-dasharray="4 3"')
+    if label:
+        s.text(x + w / 2, y + h / 2 + 5, label, 12.5, DIM, SANS, 600, "middle")
+
+
+def bloom(s):
+    if not GLOW:
+        return None
+    i = s.uid("bl")
+    s.defs.append(f'<filter id="{i}" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="{GLOW}"/>'
+                  f'</filter>')
+    return f"url(#{i})"
+
+
+def handle(s, cx, cy, letter, col=V_YEL):
+    """A rail handle: a ring with its letter, a ring the VFD lights (dragged along its rail)."""
+    s.circle(cx, cy, 8.5, fill=VFD, stroke=col, sw=1.6)
+    s.text(cx, cy + 4, letter, 11, col, SANS, 600, "middle")
+
+
+def vfd(s, x, y, w, h, words):
+    """The hit on the VFD: the rendered hit (neutral phosphor), its envelope (orange), its pitch
+    on a log-Hz axis (yellow); the handles on the rails round the plot, each with a faint guide
+    to where it acts: A, H and D on the time rails, P and T on the pitch rails."""
+    s.rect(x - 2, y - 2, w + 4, h + 4, 7, fill=VFD_EDGE)
+    s.rect(x, y, w, h, 6, fill=s.lin([(0, mix(VFD, "#3a3612", 0.25)), (1, VFD)]))
+    # the VFD's fine mesh
+    mid_ = s.uid("mesh")
+    s.defs.append(f'<pattern id="{mid_}" width="4" height="4" patternUnits="userSpaceOnUse">'
+                  f'<rect width="4" height="4" fill="none"/><circle cx="2" cy="2" r="0.5" fill="#ffffff" opacity="0.05"/></pattern>')
+    s.rect(x, y, w, h, 6, fill=f"url(#{mid_})")
+    flt = bloom(s)
+    s.text(x + 16, y + 24, words["readout"], 14, V_YEL, SANS, 600)
+    px0, px1 = x + 40, x + w - 64
+    py0, py1 = y + 58, y + h - 44
+    for i in range(1, 10):
+        xx = px0 + (px1 - px0) * i / 10
+        s.line(xx, py0, xx, py1, V_GRID, 0.8)
+    ly = lambda hz: py1 - (math.log10(max(hz, 20) / 20) / 2) * (py1 - py0)
+    for hz, lab in ((30, "30"), (50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k")):
+        s.line(px0, ly(hz), px1, ly(hz), V_GRID, 0.8)
+        s.text(px1 + 30, ly(hz) + 4, lab, 11, V_DIM, MONO, 500)
+    s.rect(px0, py0, px1 - px0, py1 - py0, 0, fill="none", stroke=V_GRID, sw=1)
+    xt = lambda t: px0 + t / SPAN * (px1 - px0)
+    # the hit: min/max columns and the line
+    n = int(px1 - px0)
+    sub = 24
+    line = hit_line(n * sub)
+    peak = max(abs(v) for v in line)
+    mid = (py0 + py1) / 2
+    sc = (py1 - py0) * 0.46 / peak
+    data_open(s)
+    cols = []
+    for i in range(n):
+        seg = line[i * sub:(i + 1) * sub]
+        cols.append((min(seg), max(seg)))
+    d = "M" + " L".join(f"{px0 + i:.1f},{mid - hi * sc:.1f}" for i, (lo, hi) in enumerate(cols))
+    d += " L" + " L".join(f"{px0 + i:.1f},{mid - lo * sc:.1f}" for i, (lo, hi) in reversed(list(enumerate(cols)))) + " Z"
+    s.path(d, fill=V_WAVE, op=0.13)
+    s.poly([(px0 + i + 0.5, mid - line[i * sub] * sc) for i in range(n)], stroke=V_WAVE, sw=1.0, op=0.5)
+    env = [(xt(SPAN * i / 160), py1 - env_at(SPAN * i / 160) * (py1 - py0)) for i in range(161)]
+    pit = [(xt(SPAN * i / 160), ly(pitch_at(SPAN * i / 160))) for i in range(161)]
+    if flt:
+        s.raw(f'<g filter="{flt}" opacity="0.75">')
+        s.poly(env, stroke=V_ENV, sw=1.8)
+        s.poly(pit, stroke=V_YEL, sw=3.4)
+        s.raw("</g>")
+    s.poly(env, stroke=V_ENV, sw=1.5)
+    s.poly(pit, stroke=V_YEL, sw=2.6)
+    data_close(s)
+    # the rails and their handles
+    rt, rb, rl, rr = py0 - 14, py1 + 14, px0 - 18, px1 + 14
+    for a, b in (((px0, rt), (px1, rt)), ((px0, rb), (px1, rb)), ((rl, py0), (rl, py1)), ((rr, py0), (rr, py1))):
+        s.line(a[0], a[1], b[0], b[1], V_GRID, 2.2)
+    ta, th, td = KICK["attack"], KICK["attack"] + KICK["hold"], KICK["attack"] + KICK["hold"] + KICK["decay"]
+    xa, xh, xd = xt(ta), xt(th), xt(td)
+    xh = max(xh, xa + 19)  # at rest the hold's handle sits beside the attack's (both at 0 ms)
+    s.line(xd, rb - 8, xd, py1 - (env_at(td) * (py1 - py0)), V_ENV, 1, dash="2 3", op=0.7)
+    y_p, y_t = ly(pitch_at(0)), ly(pitch_at(SPAN))
+    s.line(rl + 8, y_p, px0, y_p, V_YEL, 1, dash="2 3", op=0.7)
+    s.line(px1, y_t, rr - 8, y_t, V_YEL, 1, dash="2 3", op=0.7)
+    handle(s, xa, rt, "A", V_ENV)
+    handle(s, xh, rt, "H", V_ENV)
+    handle(s, xd, rb, "D", V_ENV)
+    handle(s, rl, y_p, "P")
+    handle(s, rr, y_t, "T")
+    for f in (0.0, 0.5, 1.0):
+        lab = f"{SPAN * f * 1000:.0f} ms"
+        s.text(px0 + f * (px1 - px0), y + h - 10, lab, 11, V_DIM, MONO, 500,
+               "start" if f == 0 else ("end" if f == 1 else "middle"))
+    s.text(px1 + 30, py0 - 20, "Hz", 11, V_DIM, SANS, 500)
+
+
+WORDS = {
+    "en": dict(pads="Pads", add="+ Pad", chain="Chain", insert="Add insert", model="Model 3 · Pulsus III",
+               readout="Kick  ·  43.7 Hz = F1 +0 ct", voice="Voice", character="Character", envelope="Envelope",
+               filter="Filter", shape="Shape", v_voice="Kick", v_model="Pulsus", f_type="Off", s_mode="Soft",
+               tune="Tune", decay="Decay", level="Level", pan="Pan", drop="Pitch drop", fall="Pitch fall",
+               click="Click", phase="Start phase", tone="Tone", attack="Attack", hold="Hold", curve="Curve",
+               cutoff="Cutoff", res="Resonance", fenv="Env → cutoff", trans="Transient", sus="Sustain",
+               drive="Drive", more="Below: Velocity · Choke and voices · Layers · Kit"),
+    "es": dict(pads="Pads", add="+ Pad", chain="Cadena", insert="Añadir inserto", model="Modelo 3 · Pulsus III",
+               readout="Bombo  ·  43.7 Hz = Fa1 +0 ct", voice="Voz", character="Carácter", envelope="Envolvente",
+               filter="Filtro", shape="Forma", v_voice="Bombo", v_model="Pulsus", f_type="Apagado", s_mode="Suave",
+               tune="Afinación", decay="Caída", level="Nivel", pan="Paneo", drop="Bajada", fall="T. bajada",
+               click="Clic", phase="Fase inicial", tone="Tono", attack="Ataque", hold="Retención", curve="Curva",
+               cutoff="Corte", res="Resonancia", fenv="Env → corte", trans="Transitorio", sus="Sostenido",
+               drive="Saturación", more="Debajo: Velocidad · Corte y voces · Capas · Kit"),
+}
+
+
+def option_a(theme="slate", lang="en"):
+    use(theme)
+    w = WORDS[lang]
+    s = frame(UNIT, CASE, theme=theme, header=HEAD, footer=FOOT)
+    case(s)
+    # the pads: a bank of lamp keys
+    legend(s, 24, 48, 474, w["pads"])
+    gx, gy, pw, ph, gap = 18, 60, 116, 50, 6
+    for r_, row in enumerate(PADS):
+        for c_, pad in enumerate(row):
+            x, y = gx + c_ * (pw + gap), gy + r_ * (ph + gap)
+            if pad is None:
+                empty_key(s, x, y, pw, ph, w["add"] if c_ == 2 else None)
+            else:
+                pad_key(s, x, y, pw, ph, pad, (r_, c_) == SELECTED)
+    # the choke group's links (the orange second voice) between its pads in a row
+    ry = gy + 2 * (ph + gap) + 17
+    for c_ in (0, 1, 2):
+        x0 = gx + (c_ + 1) * (pw + gap) - gap
+        s.line(x0, ry, x0 + gap, ry, CHOKE, 2)
+    # the row under the pads: the chain, the kit's model
+    by = gy + 4 * (ph + gap) + 4
+    s.text(24, by + 17, w["chain"], 11.5, PRINT, COND, 600, track=0.2, upper=True)
+    cw = tw(w["chain"].upper(), 11.5, COND, 600, 0.2)
+    well(s, 34 + cw, by + 2, 172, 24, 3, ground=WELL, edge=WELL_EDGE)
+    s.text(46 + cw, by + 18.4, w["insert"], 12.5, VAL, SANS, 500)
+    mx = 34 + cw + 172 - 14
+    s.poly([(mx - 4, by + 12), (mx, by + 16.5), (mx + 4, by + 12)], stroke=DIM, sw=1.4)
+    well(s, 288, by + 2, 210, 24, 3, ground=WELL, edge=WELL_EDGE)
+    s.text(393, by + 18.4, w["model"], 12, UINK, SANS, 500, "middle")
+    # the hit on the VFD
+    vfd(s, 516, 42, 512, 292, w)
+    # the front panel: two rows of the legend
+    r1, r2 = 352, 496
+    legend(s, 24, r1, 452, w["voice"])
+    stepper(s, 18, r1 + 26, 150, w["v_voice"])
+    stepper(s, 18, r1 + 60, 150, w["v_model"])
+    for i, (lab, v, val, unit, dflt) in enumerate(((w["tune"], 0.5, "+0.0", "st", 0.5), (w["decay"], 0.30, "360", "ms", 0.30),
+                                                   (w["level"], 0.75, "+0.0", "dB", 0.75), (w["pan"], 0.5, "C", "", 0.5))):
+        cell(s, 214 + i * 84, r1 + 16, lab, v, val, unit, default=dflt)
+    legend(s, 516, r1, 508, w["character"])
+    for i, (lab, v, val, unit, dflt) in enumerate(((w["drop"], 0.62, "+15.5", "st", 0.0), (w["fall"], 0.22, "40", "ms", 0.22),
+                                                   (w["click"], 0.35, "35", "%", 0.0), (w["phase"], 0.0, "0", "°", 0.0),
+                                                   (w["tone"], 0.55, "2.40", "kHz", 0.55))):
+        cell(s, 566 + i * 102, r1 + 16, lab, v, val, unit, default=dflt, well_w=72)
+    legend(s, 24, r2, 290, w["envelope"])
+    for i, (lab, v, val, unit, dflt) in enumerate(((w["attack"], 0.0, "0.0", "ms", 0.0), (w["hold"], 0.0, "0.0", "ms", 0.0),
+                                                   (w["curve"], 0.5, "+0.00", "", 0.5))):
+        cell(s, 66 + i * 96, r2 + 16, lab, v, val, unit, default=dflt)
+    legend(s, 344, r2, 330, w["filter"])
+    stepper(s, 560, r2 - 12, 114, w["f_type"], menu=False)
+    for i, (lab, v, val, unit) in enumerate(((w["cutoff"], 0.5, "1.00", "kHz"), (w["res"], 0.1, "10", "%"),
+                                             (w["fenv"], 0.5, "+0.0", "st"))):
+        cell(s, 400 + i * 110, r2 + 16, lab, v, val, unit, default=v, live=False, well_w=72)
+    legend(s, 704, r2, 320, w["shape"])
+    stepper(s, 910, r2 - 12, 114, w["s_mode"], menu=False)
+    for i, (lab, v, val, unit, dflt) in enumerate(((w["trans"], 0.5, "+0.0", "dB", 0.5), (w["sus"], 0.5, "+0.0", "dB", 0.5),
+                                                   (w["drive"], 0.2, "20", "%", 0.0))):
+        cell(s, 760 + i * 104, r2 + 16, lab, v, val, unit, default=dflt, well_w=72)
+    # the fold: the rest of the Edit view scrolls under it, as today
+    fy = 628
+    s.line(18, fy, W - 18, fy, RULE, 1, dash="3 4")
+    s.poly([(W / 2 - 6, fy + 9), (W / 2, fy + 15), (W / 2 + 6, fy + 9)], stroke=DIM, sw=1.6)
+    s.text(W / 2 + 16, fy + 17, w["more"], 11.5, DIM, SANS, 500)
+    return s
+
+
+def option_b():
+    """«Tira 808»: one column per pad across the window — its lamp key at the foot, Level, Tune
+    and Decay over it — the selected pad's hit as a slim VFD band on top."""
+    use("slate")
+    w = WORDS["en"]
+    s = frame(UNIT, CASE, header=HEAD, footer=FOOT)
+    case(s)
+    vfd(s, 18, 42, 1004, 196, w)
+    pads = [p for row in PADS for p in row if p]
+    order = sorted(range(len(pads)), key=lambda i: ["C2", "C#2", "D2", "D#2", "F#2", "G#2", "A2", "A#2", "B2", "C#3",
+                                                     "D3", "D#3", "G#3", "D#5"].index(pads[i][1]))
+    cw = (W - 36) / len(pads)
+    for j, i in enumerate(order):
+        name, note, model, choke = pads[i]
+        cx = 18 + cw * j + cw / 2
+        sel = name == "Kick"
+        for k, (lab, v) in enumerate((("Level", 0.75), ("Tune", 0.5), ("Decay", 0.3 + 0.03 * j))):
+            yy = 290 + k * 96
+            s.text(cx, yy - 18, lab, 11, PRINT, COND, 600, "middle", track=0.1, upper=True)
+            soft(s, cx, yy + 16, 21, v)
+        s.rect(cx - cw / 2 + 4, 572, cw - 8, 50, 5, fill=s.lin([(0, KEY_T), (1, KEY_B)]),
+               stroke=SEL if sel else KEY_EDGE, sw=2 if sel else 1)
+        s.rect(cx - cw / 2 + 10, 577, cw - 20, 4, 2, fill=V_YEL if sel else mix(KEY_B, "#000000", 0.35))
+        s.text(cx, 600, name.split()[0], 11.5, KEY_INK, SANS, 600, "middle")
+        s.text(cx, 615, note, 11, KEY_DIM, MONO, 500, "middle")
+    return s
+
+
+def pairs():
+    key_mid = mix(KEY_T, KEY_B, 0.5)
+    vfd_mid = mix(mix(VFD, "#3a3612", 0.25), VFD, 0.5)
+    return [
+        ("legend print on carbon", PRINT, CASE, "text"), ("dim legend (off controls)", DIM, CASE, "text"),
+        ("pad name", KEY_INK, key_mid, "text"), ("pad note and model", KEY_DIM, key_mid, "text"),
+        ("choke letter on key", CHOKE, key_mid, "text"), ("well value", VAL, WELL, "text"),
+        ("well unit", UINK, WELL, "text"), ("fold words", DIM, CASE, "text"),
+        ("VFD readout", V_YEL, vfd_mid, "text"), ("VFD scale", V_DIM, VFD, "text"),
+        ("handle letter (pitch)", V_YEL, VFD, "text"), ("handle letter (envelope)", V_ENV, VFD, "text"),
+        ("knob rim on carbon", RIM, CASE, "ui"), ("off knob rim on carbon", mix(RIM, CASE, 0.2 if THEME == "paper" else 0.35), CASE, "ui"),
+        ("knob pointer on cap", DOT, CAP, "ui"), ("value arc on carbon", ARC, CASE, "ui"),
+        ("selected pad frame", SEL, CASE, "ui"), ("pad key edge on carbon", KEY_EDGE if THEME == "paper" else KEY_T, CASE, "decor"),
+        ("pad hit (selected)", SEL_INK, key_mid, "ui"), ("pad hit", WAVE_PAD, key_mid, "ui"),
+        ("choke link", CHOKE, CASE, "ui"), ("legend rule", RULE, CASE, "ui"),
+        ("pitch curve on VFD", V_YEL, vfd_mid, "ui"), ("envelope on VFD", V_ENV, vfd_mid, "ui"),
+        ("hit on VFD", V_WAVE, vfd_mid, "ui"), ("rail on VFD", V_GRID, VFD, "decor"),
+        ("empty place outline", RULE, CASE, "ui"),
+    ]
+
+
+TEXT = dict(
+    hoy_es="La rejilla de pads y la pantalla del golpe están bien, pero el resto es genérico: cinco tarjetas iguales "
+           "de perillas sin carácter, los menús de voz y modelo sueltos, y las asas del golpe con su letra encima de "
+           "las curvas.",
+    piel_es="Se conserva: la caja de carbono (carbono claro en Paper), las teclas con piloto que brillan en amarillo "
+            "808 con una segunda voz naranja, el golpe en una pantalla fluorescente amarilla (oscura en todos los "
+            "temas), las perillas de goma blanda, la leyenda serigrafiada en mayúsculas anchas condensadas, tornillos "
+            "y reglas.",
+    A_es="Los pads como un banco de teclas con piloto (cada una con su nombre, su golpe dibujado, su nota y su "
+         "modelo; la elegida encendida en amarillo 808, el grupo de corte con su ficha y sus enlaces en la segunda "
+         "voz naranja, los huecos vacíos como «+ Pad»). A su lado, el golpe en la pantalla fluorescente: el golpe "
+         "real, su envolvente (naranja) y su tono en un eje logarítmico (amarillo), con la lectura de a qué nota "
+         "queda afinada la cola; las asas viven en los rieles del borde (A, H y D en los de tiempo, P y T en los de "
+         "tono) y nunca tapan una curva. Debajo, el frontal de una 808: una sola leyenda serigrafiada, cada sección "
+         "abrazada por su línea impresa, todos los controles del pad como perillas blandas de 44 px en dos filas "
+         "(Voz y Carácter; Envolvente, Filtro y Forma); lo demás de la vista Editar (Velocidad, Corte y voces, "
+         "Capas, Kit) sigue debajo, como hoy.",
+    B_es="Una tira de 808: una columna por pad a lo ancho (su tecla con piloto al pie, y encima Nivel, Afinación y "
+         "Caída), el golpe del pad elegido como una franja fluorescente arriba.",
+    why_es="A deja el golpe como protagonista con cada asa a mano y todo el pad en un frontal que se lee de un "
+           "vistazo; B es muy 808 pero solo da tres controles por pad y el golpe queda aplastado.",
+    fault_en="pads and the hit are fine, the rest generic: five equal cards of plain knobs, loose voice and model "
+             "menus, the hit's handles with their letters on the curves",
+    A_en="«The box»: the pads as a bank of lamp keys (name, rendered hit, note and model; the selected lit 808 "
+         "yellow, the choke group's chip and links in the orange second voice, the empty places «+ Pad»); beside "
+         "them the hit on the VFD — the rendered hit, its envelope (orange), its pitch on a log-Hz axis (yellow), "
+         "what the tail is tuned to — its handles on the display's rails (A, H, D on the time rails, P, T on the "
+         "pitch rails), never on a curve; under both the 808's front panel: one screen-printed legend, each "
+         "section bracketed by its printed line, every control of the pad a 44-px soft knob in two rows (Voice, "
+         "Character; Envelope, Filter, Shape); Velocity, Choke and voices, Layers and Kit under the fold as today",
+    B_en="«808 strip»: one column per pad across the window (its lamp key at the foot, Level, Tune and Decay over "
+         "it), the selected pad's hit a slim VFD band on top",
+    why_en="A keeps the hit as the hero with every handle at hand and the whole pad on one panel read at a glance; "
+           "B is very 808 but gives each pad three controls and flattens the hit",
+)
+
+PASSES = [
+    dict(n=1, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["First board: the pads as lamp keys (choke chips and links in the orange second voice, the empty "
+                  "places «+ Pad»), the chain and the kit's model under them; the hit on the VFD with its handles on "
+                  "the rails; the 808 front panel — one legend, bracketed sections, 18 soft knobs in two rows; the "
+                  "fold naming what scrolls under it",
+                  "an off section (Filter Off) keeps its knobs' rims (dimmed in colour, not opacity): every knob 44 px "
+                  "visible in Slate, Paper and Night",
+                  "measure2 in the three themes: covered none, smallest text 11 px, densest 200 × 200 22 items "
+                  "(the pads) against a median of 11"],
+         still=["the pads' rendered hits read faint at 100 %", "the choke links missed the Pedal hat – Low tom gap",
+                "the VFD's pitch spends most of its height above 1 kHz (the law's fixed 20 Hz … 20 kHz axis)",
+                "Night is Slate a step darker"]),
+    dict(n=2, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["the pads' rendered hits drawn solid and taller (10 px), the selected in the 808 yellow",
+                  "the choke links on every gap of the hats' row (through Low tom, as today's links run)",
+                  "the pitch axis 20 Hz … 2 kHz for the voices that have a pitch (kick, tom, snare): the kick's "
+                  "drop from 106 Hz to 43.7 Hz now spans a third of the glass (was a sixth); the hats and cymbals, "
+                  "which have none, keep the hit and the envelope only (pitch_at returns None)",
+                  "Paper: the off knobs' rims mixed 20 % toward the carbon (35 % on the dark themes): 3:1 on the "
+                  "light carbon",
+                  "Spanish measured: «AFINACIÓN», «FASE INICIAL», «SATURACIÓN», «Añadir inserto», «Apagado» fit "
+                  "their cells; the locale's short forms Bajada / T. bajada for the pitch's two knobs"],
+         still=["Night is Slate a step darker (its VFD blooms; the case does not)"]),
+]
+
+
+def main():
+    for th in ("slate", "paper", "night"):
+        save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
+    save(option_b(), UNIT, "B")
+    use("slate")
+    standard_sheets(UNIT, NAME_ES, PICK, DIRS,
+                    [("slate", (10, 36, 506, 320), "Slate: los pads como teclas con piloto"),
+                     ("slate", (512, 36, 1032, 338), "Slate: el golpe y sus asas en los rieles"),
+                     ("paper", (10, 340, 520, 620), "Paper: la leyenda serigrafiada"),
+                     ("night", (500, 340, 1032, 656), "Night: carácter, filtro apagado y forma")],
+                    note="Misma ventana (1040 × 680) y marco real (cabecera y pie de hoy, vista Editar); solo cambia "
+                         "el cuerpo.")
+
+
+if __name__ == "__main__":
+    main()
