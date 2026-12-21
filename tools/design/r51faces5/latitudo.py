@@ -65,15 +65,15 @@ THEMES = {
     "slate": dict(GLOW=0, STEEL=("#3d4f49", "#25322e"), BRUSH=0.05, PLATE="#31423c", EDGE="#0b1210", INK="#effaf5",
                   LABEL="#dbeae3", DIM="#aec5bb", ACC="#62d89c", ACC2="#f29a4c", WELL="#0c1512", WELL_EDGE="#000000",
                   PTR="#f3faf6", BODY="#1a2421", RIM="#a5b9b1", SCALE="#9fb5ac", RULE="#54695f", SHADE=0.42, SCREW="#9fb0a9",
-                  ROCK="#22302b", TRACK="#17211e"),
+                  OFF=0.14, ROCK="#22302b", TRACK="#17211e"),
     "paper": dict(GLOW=0, STEEL=("#dcebe4", "#bfd6cb"), BRUSH=0.07, PLATE="#e3f0ea", EDGE="#86a598", INK="#0c241a",
                   LABEL="#17382b", DIM="#426255", ACC="#11794f", ACC2="#b0520c", WELL="#f7fcfa", WELL_EDGE="#86a598",
                   PTR="#16241e", BODY="#f3f8f5", RIM="#4f6f62", SCALE="#4b6b5e", RULE="#a9c4b8", SHADE=0.12, SCREW="#8a9f96",
-                  ROCK="#cfe2d9", TRACK="#b4cdc1"),
+                  OFF=0.07, ROCK="#cfe2d9", TRACK="#b4cdc1"),
     "night": dict(GLOW=2.2, STEEL=("#1f2f29", "#0e1714"), BRUSH=0.035, PLATE="#1b2a25", EDGE="#040807", INK="#e9f7f0",
                   LABEL="#cfe3d9", DIM="#9db8ac", ACC="#57cf92", ACC2="#e89044", WELL="#070d0b", WELL_EDGE="#000000",
                   PTR="#f3faf6", BODY="#101917", RIM="#8fa89d", SCALE="#8ba399", RULE="#3a4f46", SHADE=0.55, SCREW="#7f948b",
-                  ROCK="#14201c", TRACK="#0a110f"),
+                  OFF=0.14, ROCK="#14201c", TRACK="#0a110f"),
 }
 THEME = "slate"
 
@@ -229,14 +229,19 @@ def title(s, x, y, text, w=None, size=12, hue=None):
             s.line(x0, y - 4, x + w, y - 4, RULE, 1)
 
 
+def off_ink():
+    """A disabled control's words: as dim as 4.5:1 lets them be (the app's r45 rule)."""
+    return mix(DIM, PLATE, OFF)
+
+
 def vwell(s, cx, y, w, value, unit, size=12, h=20, off=False):
     well(s, cx - w / 2, y, w, h, 2, ground=WELL, edge=WELL_EDGE)
-    ink = DIM if off else INK
+    ink = off_ink() if off else INK
     if unit:
         vw, uw = tw(value, size, MONO, 500), tw(unit, 11, SANS, 500)
         x0 = cx - (vw + 2.5 + uw) / 2
         s.text(x0, y + h / 2 + size * 0.36, value, size, ink, MONO, 500)
-        s.text(x0 + vw + 2.5, y + h / 2 + size * 0.36, unit, 11, DIM, SANS, 500)
+        s.text(x0 + vw + 2.5, y + h / 2 + size * 0.36, unit, 11, off_ink() if off else DIM, SANS, 500)
     else:
         s.text(cx, y + h / 2 + size * 0.36, value, size, ink, MONO, 500, "middle")
 
@@ -246,12 +251,13 @@ def dial(s, cx, cy, r, v, default=0.0, hue=None, numbers=None, off=False):
     the value's arc in the voice's colour (green for the mid and the image, orange the side)."""
     hue = hue or ACC
     n = 11
+    RIM_, BODY_, SCALE_ = (mix(c, PLATE, 0.45) for c in (RIM, BODY, SCALE)) if off else (RIM, BODY, SCALE)
     for i in range(n):
         a = ang(i / (n - 1))
         big = i % 5 == 0
         x0, y0 = pt(cx, cy, r + 5, a)
         x1, y1 = pt(cx, cy, r + (9 if big else 7.5), a)
-        s.line(x0, y0, x1, y1, SCALE, 1.3 if big else 1)
+        s.line(x0, y0, x1, y1, SCALE_, 1.3 if big else 1)
         if numbers and big:
             lab = numbers[i // 5]
             hw = tw(lab, 11, MONO, 500) / 2
@@ -261,17 +267,20 @@ def dial(s, cx, cy, r, v, default=0.0, hue=None, numbers=None, off=False):
         s.path(arc(cx, cy, r + 2.2, ang(min(v, default)), ang(max(v, default))), stroke=hue, sw=2.8 if r < 30 else 4,
                extra=' stroke-linecap="round"')
     light = THEME == "paper"      # the kit's Paper dial: a white body, a dark index line
+    if not off:                   # the parameter's default, the kit's bright mark
+        a = ang(default)
+        s.line(*pt(cx, cy, r + 5.5, a), *pt(cx, cy, r + 8.5, a), INK, 1.8, cap="butt")
     s.circle(cx, cy + 1, r, fill="#000" if not light else RIM, op=0.5, filt=s.shadow(2.5, 2.5, 0.5 if not light else 0.28))
-    s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.2 if not light else 1.0)), (0.7, BODY), (1, mix(BODY, "#000000", 0.35 if not light else 0.13))],
+    s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY_, "#ffffff", (0.2 if not light else 1.0) if not off else 0.08)), (0.7, BODY_), (1, mix(BODY_, "#000000", 0.35 if not light else 0.13))],
                                    cx=0.4, cy=0.3, r=0.8))
-    s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4 if r < 30 else 2)
+    s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM_, sw=1.4 if r < 30 else 2)
     s.circle(cx, cy, r * 0.66, fill="none", stroke="#000", sw=1, op=0.4 if not light else 0.10)
     a = ang(v)
-    s.line(*pt(cx, cy, r * 0.28, a), *pt(cx, cy, r - 3, a), PTR if not off else ("#93a59d" if not light else "#7d9389"), max(2.2, r * 0.085))
+    s.line(*pt(cx, cy, r * 0.28, a), *pt(cx, cy, r - 3, a), PTR if not off else mix(PTR, PLATE, 0.5), max(2.2, r * 0.085))
 
 
 def knob_cell(s, cx, top, lab, v, val, unit, r=20, ww=54, default=0.0, hue=None, off=False):
-    s.text(cx, top + 10, lab, 11.5, DIM if off else LABEL, SANS, 500, "middle")
+    s.text(cx, top + 10, lab, 11.5, off_ink() if off else LABEL, SANS, 500, "middle")
     ky = top + 24 + r
     dial(s, cx, ky, r, v, default, hue, off=off)
     vwell(s, cx, ky + r + 7, ww, val, unit, off=off)
@@ -316,6 +325,7 @@ def lv(v, lo, hi):
 
 # ------------------------------------------------------------------ the river
 F0, F1 = 20.0, 20000.0
+BINS = 32
 FS = [F0 * (F1 / F0) ** (k / 260) for k in range(261)]
 
 
@@ -418,8 +428,14 @@ def river(s, x, y, w, h, cy, reach):
         bloom(s, pts, col)
         s.poly(pts, stroke=col, sw=2)
     data_close(s)
-    for (f, _), fn, col in ((M_LO, mid_db, MIDC), (M_HI, mid_db, MIDC), (S_LO, side_db, SIDEC), (S_HI, side_db, SIDEC)):
-        s.circle(fx(f), gy(fn(f)), 5.5, fill=col, stroke=GLASS, sw=1.6)
+    # each shelf's handle on its curve, its letter on a disc clear of both curves: the mid's
+    # above, the side's below, so they never cover each other where the corners meet
+    for (f, _), fn, col, lab, ly in ((M_LO, mid_db, MIDC, "M", tc - 17), (M_HI, mid_db, MIDC, "M", tc - 17),
+                                     (S_LO, side_db, SIDEC, "S", tc + 17), (S_HI, side_db, SIDEC, "S", tc + 17)):
+        s.line(fx(f), gy(fn(f)), fx(f), ly, col, 1.3)
+        s.circle(fx(f), gy(fn(f)), 3.6, fill=col, stroke=GLASS, sw=1.3)
+        s.circle(fx(f), ly, 8, fill=col, stroke=GLASS, sw=1)
+        s.text(fx(f), ly + 4.2, lab, 12, "#0b1512", SANS, 700, "middle")
     lx = fx(1000)
     s.text(lx, gy(6) + 4, "mid", 11, MID_HI, SANS, 600, "middle")
     s.text(lx + 60, gy(6) + 4, "side", 11, SIDE_HI, SANS, 600, "middle")
@@ -428,37 +444,68 @@ def river(s, x, y, w, h, cy, reach):
 
 # ------------------------------------------------------------------ the scope
 def scope(s, x, y, w, cy, R):
-    """The vectorscope: M up, S across, L and R on the diagonals, rings at 0, −6 and −12 dB."""
+    """The vectorscope as the app draws it (stereo_scope.rs): M up, S across, L and R on the
+    diagonals; the zoom follows the level, so the rings at 0, −6 and −12 dB move with it; the
+    newest points brightest; the polar outline, where the energy points."""
     cx = x + w / 2
-    for d, k in ((0, 1.0), (-6, 0.5), (-12, 0.25)):
-        s.path(arc(cx, cy, R * k, 0, math.pi) + " " + arc(cx, cy, R * k, math.pi, 2 * math.pi), stroke=PGRID_HI,
-               sw=1.1 if k == 1 else 0.8)
+    L, Rr, _, _ = scope_points()
+    zoom = 0.42 / math.sqrt(float(np.mean(L * L + Rr * Rr)))
+    ring = lambda k: s.path(arc(cx, cy, k, 0, math.pi) + " " + arc(cx, cy, k, math.pi, 2 * math.pi), stroke=PGRID_HI, sw=1)
+    ring(R)
+    rings = [(d, 10 ** (d / 20) * zoom * R) for d in (0, -6, -12)]
+    rings = [(d, rr) for d, rr in rings if 6 < rr < R * 0.97]
+    for _, rr in rings:
+        ring(rr)
     for a in (-90, 0, 45, -45):
         r = math.radians(a)
         s.line(cx - R * math.cos(r), cy - R * math.sin(r), cx + R * math.cos(r), cy + R * math.sin(r), PGRID_HI, 0.8)
-    L, Rr, _, _ = scope_points()
-    d = "".join(f"M{cx + (b - a) / 2 * R:.1f},{cy - (a + b) / 2 * R:.1f}h0.1" for a, b in zip(L, Rr))
+    px, py = (Rr - L) / math.sqrt(2) * zoom, (L + Rr) / math.sqrt(2) * zoom
+    f = 1 / np.maximum(1.0, np.hypot(px, py))
+    n = len(L)
     s.raw('<g data-role="data">')
-    s.raw(f'<path d="{d}" fill="none" stroke="{MIDC}" stroke-width="1.7" stroke-linecap="round" opacity="0.75"/>')
+    for k, op in ((0, 0.35), (1, 0.6), (2, 0.9)):
+        part = range(n * k // 3, n * (k + 1) // 3)
+        d = "".join(f"M{cx + px[q] * f[q] * R:.1f},{cy - py[q] * f[q] * R:.1f}h0.1" for q in part)
+        s.raw(f'<path d="{d}" fill="none" stroke="{MIDC}" stroke-width="1.8" stroke-linecap="round" opacity="{op}"/>')
     s.raw('</g>')
+    ang_ = np.arctan2(np.where(py < 0, -py, py), np.where(py < 0, -px, px)).clip(0, math.pi)
+    bins = np.bincount(np.minimum((ang_ / math.pi * BINS).astype(int), BINS - 1), weights=np.hypot(px, py), minlength=BINS)
+    bins = bins / bins.max()
+    out = [(j / BINS * math.pi, R * (0.08 + 0.9 * bins[min(j, BINS - 1)])) for j in range(BINS + 1)]
+    s.poly([(cx + math.cos(a) * r, cy - math.sin(a) * r) for a, r in out], stroke=P_INK, sw=1.4, op=0.62)
     q = R * 0.7071
     for lab, lx, ly, an in (("M", cx, cy - R - 6, "middle"), ("S", cx - R - 6, cy + 4, "end"), ("S", cx + R + 6, cy + 4, "start"),
                             ("L", cx - q - 7, cy - q - 3, "end"), ("R", cx + q + 7, cy - q - 3, "start")):
         s.text(lx, ly, lab, 12, P_INK, SANS, 600, an)
-    for k, lab in ((1.0, "0"), (0.5, "−6")):
-        s.text(cx + R * k * 0.7071 + 5, cy + R * k * 0.7071 + 9, lab, 11, P_DIM, MONO, 500)
+    for d, rr in rings:
+        if d == -12:              # this ring runs inside the cloud: its number stands clear, on a lead
+            e = q * 0.62
+            s.line(cx - rr * 0.7071, cy + rr * 0.7071, cx - e, cy + e, P_DIM, 0.9)
+            s.text(cx - e - 3, cy + e + 7, "−12", 11, P_DIM, MONO, 500, "end")
+            continue
+        s.text(cx + rr * 0.7071 + 5, cy + rr * 0.7071 + 9, f"−{-d}" if d else "0", 11, P_DIM, MONO, 500)
 
 
-def bar(s, x, y, w, v, lab, val, ends):
-    """A centre-zero bar: the correlation, the balance."""
+def bar(s, x, y, w, v, lab, val, ends=None, inp=None, worst=None):
+    """A centre-zero bar: the correlation, the balance. As today: the thin mark is the input's,
+    the triangle under the bar the lowest of the last three seconds."""
     s.text(x, y + 9, lab, 11.5, P_DIM, SANS, 500)
     s.text(x + w, y + 9, val, 11.5, P_INK, MONO, 500, "end")
-    bx, bw = x + 46, w - 46 - 58
-    s.rect(bx, y, bw, 10, 2, fill="#030706", stroke=PGRID_HI, sw=0.8)
-    c = bx + bw / 2
-    x1 = c + v * bw / 2
-    s.rect(min(c, x1), y + 1.5, max(2, abs(x1 - c)), 7, 1, fill=MIDC)
-    s.line(c, y - 2, c, y + 12, P_INK, 1.2)
+    bx, bw = x + 34, w - 34 - 67
+    s.rect(bx, y - 1, bw, 12, 2, fill="#030706", stroke=PGRID_HI, sw=0.8)
+    xv = lambda u: bx + bw / 2 + u * bw / 2
+    for q in (-0.5, 0.5):
+        s.line(xv(q), y + 1, xv(q), y + 9, PGRID_HI, 1)
+    s.rect(min(xv(0), xv(v)), y + 1.5, max(2, abs(xv(v) - xv(0))), 7, 1, fill=MIDC)
+    s.line(xv(0), y + 1, xv(0), y + 9, P_DIM, 1)
+    if ends:
+        s.text(bx + 4, y + 9, ends[0], 11, P_DIM, SANS, 500)
+        s.text(bx + bw - 4, y + 9, ends[1], 11, P_DIM, SANS, 500, "end")
+    if inp is not None:
+        s.line(xv(inp), y - 2.5, xv(inp), y + 12.5, GLASS, 4, cap="butt")
+        s.line(xv(inp), y - 2.5, xv(inp), y + 12.5, P_INK, 1.8, cap="butt")
+    if worst is not None:
+        s.poly([(xv(worst), y + 10), (xv(worst) + 5, y + 16.5), (xv(worst) - 5, y + 16.5)], fill=MIDC, stroke=GLASS, sw=1, closed=True)
 
 
 # ------------------------------------------------------------------ A «El río»
@@ -477,17 +524,21 @@ def option_a(theme="slate"):
     for k in range(3):
         s.line(lx, 51.5 + k * 4, lx + 16, 51.5 + k * 4, ACC, 1.4)
     s.text(lx + 22, 60, "panned 25, 50, 75 %", 11.5, LABEL, SANS, 500)
-    s.text(700, 60, "Tone", 11.5, LABEL, SANS, 500, "end")
-    rocker(s, 708, 46, 122, 21, ["6 dB/oct", "12"], 0, size=11)
+    s.text(680, 60, "Tone", 11.5, LABEL, SANS, 500, "end")
+    rocker(s, 688, 46, 142, 21, ["6 dB/oct", "12 dB/oct"], 0, size=11)
     river(s, 34, 76, 796, 276, CY, 79)
     # the mouth: the scope, on the river's centre line; the output under it
     title(s, 848, 60, "Vectorscope", 218)
-    glass(s, 848, 76, 218, 224)
+    glass(s, 848, 76, 218, 240)
     scope(s, 848, 76, 218, CY + 2, 80)
     s.text(1058, 92, "−9.0 dB", 11, P_INK, MONO, 500, "end")
     s.text(1058 - tw("−9.0 dB", 11, MONO, 500) - 5, 92, "side", 11, SIDE_HI, SANS, 600, "end")
-    bar(s, 858, 264, 198, 0.78, "Corr", "+0.78", ("−1", "+1"))
-    bar(s, 858, 282, 198, 0.02, "Bal", "R 0.2 dB", ("L", "R"))
+    bar(s, 858, 260, 198, 0.78, "Corr", "+0.78", inp=0.60, worst=0.59)
+    bar(s, 858, 280, 198, 0.02, "Bal", "R 0.2 dB", ("L", "R"), inp=0.02)
+    s.line(861, 299, 861, 310, P_INK, 1.8, cap="butt")
+    s.text(868, 308, "input", 11, P_DIM, SANS, 500)
+    s.poly([(927, 300), (932, 307), (922, 307)], fill=MIDC, closed=True)
+    s.text(937, 308, "lowest in 3 s", 11, P_DIM, SANS, 500)
     deck(s)
     return s
 
@@ -524,19 +575,19 @@ def deck(s):
     s.text(781, 522, "Mono slope", 11.5, LABEL, SANS, 500, "middle")
     rocker(s, 738, 532, 86, 52, ["6", "12", "24", "48"], 2, rows=2)
     # under the scope
-    plate(s, 844, 312, 226, 298)
-    title(s, 856, 332, "Output", 202)
-    knob_cell(s, 888, 340, "Level", db(0), "+0.0", "dB", default=db(0), ww=58, r=22)
-    s.text(991, 350, "Listen", 11.5, LABEL, SANS, 500, "middle")
-    rocker(s, 923, 357, 135, 25, ["Stereo", "Mid", "Side"], 0, size=11)
+    plate(s, 844, 328, 226, 282)
+    title(s, 856, 347, "Output", 202)
+    knob_cell(s, 888, 352, "Level", db(0), "+0.0", "dB", default=db(0), ww=58, r=22)
+    s.text(991, 362, "Listen", 11.5, LABEL, SANS, 500, "middle")
+    rocker(s, 923, 369, 135, 25, ["Stereo", "Mid", "Side"], 0, size=11)
     for i, lab in enumerate(("L ↔ R", "Ø L", "Ø R")):
-        rocker(s, 923 + i * 46, 391, 43, 25, [lab], 9, size=11)
-    s.line(856, 448, 1058, 448, RULE, 1)
-    title(s, 856, 468, "Haas", 202)
-    knob_cell(s, 888, 474, "Delay", 0.0, "Off", None, ww=54)
-    knob_cell(s, 950, 474, "Amount", 0.5, "50", "%", ww=54, off=True)
-    rocker(s, 988, 482, 70, 78, ["Right", "Left", "Safe"], 0, size=11.5, rows=3)
-    s.text(957, 592, "Off: set a delay", 11.5, DIM, SANS, 500, "middle")
+        rocker(s, 923 + i * 46, 402, 43, 25, [lab], 9, size=11)
+    s.line(856, 456, 1058, 456, RULE, 1)
+    title(s, 856, 475, "Haas", 202)
+    knob_cell(s, 888, 481, "Delay", 0.0, "Off", None, ww=54)
+    knob_cell(s, 950, 481, "Amount", 0.5, "50", "%", ww=54, off=True)
+    rocker(s, 988, 488, 70, 78, ["Right", "Left", "Safe"], 0, size=11.5, rows=3)
+    s.text(957, 597, "Off: set a delay", 11.5, DIM, SANS, 500, "middle")
 
 
 # ------------------------------------------------------------------ Spanish, measured
@@ -559,7 +610,7 @@ def spanish():
         out.append((name + " (title)", caps_w(name, 12) + 9, slot))
     head = 9 + caps_w("Anchura por frecuencia", 12) + 14 + 22 + w("fuera de los altavoces: más lateral") + 14 + 22 + \
         w("paneo 25, 50, 75 %") + 14 + w("Tono")
-    out.append(("the river's heading row", head, 700 - 34))
+    out.append(("the river's heading row", head, 680 - 34))
     out.append(("mono bajo 120 Hz (glass)", tw("mono bajo 120 Hz", 11, SANS, 500) + 4, 277 - 11 - 84))
     for k in ("Estéreo", "Medio", "Lateral"):
         out.append((k + " (rocker)", tw(k, 11, SANS, 600) + 5, 135 / 3))
@@ -571,6 +622,8 @@ def spanish():
     out.append(("Apagado: elige un retardo", w("Apagado: elige un retardo"), 202))
     out.append(("× cada banda", w("× cada banda"), 116))
     out.append(("lateral −9.0 dB (scope)", tw("lateral", 11, SANS, 600) + 5 + tw("−9.0 dB", 11, MONO, 500), 1058 - 966))
+    out.append(("entrada · mínima en 3 s (scope)", 10 + tw("entrada", 11, SANS, 500) + 6, 922 - 858))
+    out.append(("mínima en 3 s (scope)", tw("mínima en 3 s", 11, SANS, 500), 1056 - 937))
     out.append(("Apagado (well)", tw("No", 12, MONO, 500) + 6, 54))
     out.append(("medio | lateral (tone)", (tw("medio", 11, SANS, 600) + tw("lateral", 11, SANS, 600)) / 2 + 6, 60))
     return out
@@ -580,6 +633,9 @@ def pairs():
     """Every ink on its ground the A board uses (text 4.5:1, marks 3:1)."""
     return [
         ("label on plate", LABEL, PLATE, "text"), ("dim label on plate", DIM, PLATE, "text"),
+        ("disabled word on plate", off_ink(), PLATE, "text"), ("disabled value in well", off_ink(), WELL, "text"),
+        ("disabled rim on plate", mix(RIM, PLATE, 0.45), PLATE, "decor"), ("M on its disc", "#0b1512", MIDC, "text"),
+        ("S on its disc", "#0b1512", SIDEC, "text"), ("lowest mark on glass", MIDC, GLASS_HI, "ui"),
         ("label on steel", LABEL, STEEL[0], "text"), ("value in well", INK, WELL, "text"),
         ("unit in well", DIM, WELL, "text"), ("dial numbers on plate", SCALE, PLATE, "text"),
         ("dial rim on plate", RIM, PLATE, "ui"), ("index line on body", PTR, BODY, "ui"), ("image arc on plate", ACC, PLATE, "ui"),
@@ -743,6 +799,26 @@ PASSES = [
                   "the low shelves' corners start their arcs at 150 Hz, the parameter's default",
                   "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; 22 knobs at 40, 44 and 88 px; "
                   "densest 200 × 200 39 against a median of 9.5 (the Output card's keys); contrast pairs: none below"],
+         still=[]),
+    dict(n=8, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21), mark by mark against today's 200 % shot — the 10 withdrawn"],
+         still=["the tone handles had lost their letters, M and S, and two of them met near 8 kHz",
+                "the Corr bar had lost its triangle",
+                "with Haas off only Amount's words were dimmed, not its knob"]),
+    dict(n=9, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["M and S back, 12 px on 16 px discs, on short stems: the mid's above the curves, the side's below, so "
+                  "at 7.5 and 8 kHz both read whole",
+                  "the triangle is the lowest correlation of the last three seconds, the thin line the input's own "
+                  "(stereo_scope.rs, both on Corr; the line on Bal too): back with today's positions (0.59, 0.60), "
+                  "and named under the bars, which today leaves to the hint",
+                  "Haas off: Amount dimmed whole — name, scale, body, index line, value — its words still 4.8:1 or more "
+                  "on the plate in the three themes",
+                  "found in the same comparison and brought back: the scope's polar outline (where the energy points), "
+                  "its zoom that follows the level and its −12 ring, the newest points brightest, L and R in the balance "
+                  "bar and the bars' quarter lines, 12 dB/oct in full, the mark at each dial's default",
+                  "the scope's glass 16 px taller for the two names; Output and Haas closed up under it",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; 22 knobs at 40, 44 and 88 px; "
+                  "densest 200 × 200 39 against a median of 10.5 (the Output card's keys); contrast pairs: none below"],
          still=["nothing on the board I would change; for the code: the band bars drag up and down, the tabs sideways, "
                 "the mono line dims the hatch when off",
                 "new strings for the code: Width by frequency / Anchura por frecuencia; past the speakers: more side "
