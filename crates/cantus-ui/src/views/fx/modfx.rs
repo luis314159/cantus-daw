@@ -158,8 +158,21 @@ pub fn deg_pill(v: f32, b: &mut String) {
     let _ = write!(b, "{v:.0}\u{b0}");
 }
 
+/// A level with its sign, a true minus (U+2212) as typeset: `+0.0 dB`, `\u{2212}24.0 dB`.
 pub fn db_pill(v: f32, b: &mut String) {
-    let _ = write!(b, "{v:+.1} dB");
+    signed_1(v, b);
+    b.push_str(" dB");
+}
+
+/// `v` to one decimal with its sign, a true minus (U+2212): `+1.5`, `\u{2212}0.5`, `+0.0`
+/// (a value that rounds to zero carries no minus).
+pub fn signed_1(v: f32, b: &mut String) {
+    let r = (v * 10.0).round() / 10.0;
+    if r < 0.0 {
+        let _ = write!(b, "\u{2212}{:.1}", -r);
+    } else {
+        let _ = write!(b, "+{:.1}", r.abs());
+    }
 }
 
 pub fn ms_pill(v: f32, b: &mut String) {

@@ -450,7 +450,7 @@ fn glyph_lut() -> &'static [f32; fervor::LUT_N + 1] {
 use std::fmt::Write as _;
 
 fn db_pill(v: f32, b: &mut String) {
-    let _ = write!(b, "{v:+.1} dB");
+    crate::views::fx::modfx::db_pill(v, b);
 }
 
 fn lo_pill(v: f32, b: &mut String) {

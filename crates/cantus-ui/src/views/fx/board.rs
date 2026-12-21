@@ -29,6 +29,8 @@ pub struct Map {
     o: Pos2,
     /// The board's y where the body starts (its window's header above it).
     head: f32,
+    /// The board's body: its width and its height under the header.
+    size: Vec2,
     pub k: f32,
     /// The scale words are made at: `k` in eighths, so a window dragged to any size
     /// rasterises its text a few times, not at every pixel (the text cache keys on it).
@@ -47,6 +49,13 @@ impl Map {
         Map::sized(body, 38.0, vec2(1000.0, 578.0))
     }
 
+    /// A round-51 board drawn on a `w` × `h` window (the frame's 38-point header and
+    /// 24-point footer round its body): Aula's 1100 × 640, Phasis's 1240 × 640, Nitor's
+    /// 1320 × 690.
+    pub fn window_of(body: Rect, w: f32, h: f32) -> Map {
+        Map::sized(body, 38.0, vec2(w, h - 62.0))
+    }
+
     fn sized(body: Rect, head: f32, size: Vec2) -> Map {
         let k = (body.width() / size.x)
             .min(body.height() / size.y)
@@ -54,6 +63,7 @@ impl Map {
         Map {
             o: body.center() - size * (0.5 * k),
             head,
+            size,
             k,
             tk: ((k * 8.0).round() / 8.0).max(0.375),
         }
@@ -73,7 +83,10 @@ impl Map {
 
     /// The whole board on screen.
     pub fn board(&self) -> Rect {
-        Rect::from_min_max(self.p(0.0, self.head), self.p(1000.0, 616.0))
+        Rect::from_min_max(
+            self.p(0.0, self.head),
+            self.p(self.size.x, self.head + self.size.y),
+        )
     }
 }
 

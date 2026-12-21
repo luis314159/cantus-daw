@@ -1,4 +1,4 @@
-//! Round 51's five faces of their own laid out in **Spanish and English**, at the window's
+//! Round 51's faces of their own laid out in **Spanish and English**, at the window's
 //! smallest scale (75 %), at 100 % and at 200 %, on the boot path (an app made by
 //! `CantusApp::assemble`, the unit inserted on a strip and its editor opened as a user opens
 //! it, drawn by the app's own frame) — ADR 0175 rule 3, as the e2e tests can hold it:
@@ -172,20 +172,12 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
     }
 }
 
-#[test]
-fn every_word_of_the_five_faces_fits_in_both_languages_at_every_scale() {
+/// `kind`'s face in Spanish and English at 75 %, 100 % and 200 %: every word fits.
+fn fits(kind: EffectKind) {
     let mut failures = Vec::new();
-    for kind in [
-        EffectKind::Vibrato,
-        EffectKind::Tremolo,
-        EffectKind::VolumeShaper,
-        EffectKind::Transient,
-        EffectKind::Clipper,
-    ] {
-        for locale in [Locale::Es, Locale::En] {
-            for k in [0.75, 1.0, 2.0] {
-                check(kind, locale, k, &mut failures);
-            }
+    for locale in [Locale::Es, Locale::En] {
+        for k in [0.75, 1.0, 2.0] {
+            check(kind, locale, k, &mut failures);
         }
     }
     assert!(
@@ -195,3 +187,33 @@ fn every_word_of_the_five_faces_fits_in_both_languages_at_every_scale() {
         failures.join("\n")
     );
 }
+
+// The first batch (round 51's five faces), one test per face so each runs alone
+// (`cargo test --test faces_words_fit vibrans`).
+
+#[test]
+fn vibrans() {
+    fits(EffectKind::Vibrato);
+}
+
+#[test]
+fn tremor() {
+    fits(EffectKind::Tremolo);
+}
+
+#[test]
+fn fluctus() {
+    fits(EffectKind::VolumeShaper);
+}
+
+#[test]
+fn impetus() {
+    fits(EffectKind::Transient);
+}
+
+#[test]
+fn tonsor() {
+    fits(EffectKind::Clipper);
+}
+
+// The second batch (docs/round51/faces2.md): each face's builder adds its test here.

@@ -2615,7 +2615,7 @@ type Pill<'a> = &'a dyn Fn(f32, &mut String);
 
 /// A level in a small cell's pill, with its unit (round 44): `-34.0 dB`, `+6.0 dB`.
 fn db_pill_s(v: f32, b: &mut String) {
-    let _ = write!(b, "{v:+.1} dB");
+    super::modfx::db_pill(v, b);
 }
 
 /// A knee's width in a small cell's pill: `6.0 dB` (a width has no sign).

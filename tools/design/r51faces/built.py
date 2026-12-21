@@ -14,13 +14,15 @@ the Sync note values `dotted` and `triplet`). The shots are `shoot_skins`'s
 face at 100 % in Slate beside the same at the smallest window (75 %) in Paper — from
 `shoot_skins <dir> --drawn --es --scales 0.75,1,2 <unit…>`.
 """
+import os
 import pathlib
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
-BOARDS = HERE.parents[2] / "docs" / "round51" / "faces"
+# The boards' folder; the second batch sets R51_BOARDS=docs/round51/faces2 (sheets into its built/).
+BOARDS = pathlib.Path(os.environ.get("R51_BOARDS", HERE.parents[2] / "docs" / "round51" / "faces"))
 OUT = BOARDS / "built"
 W = 1000  # each side's width
 PAD = 24

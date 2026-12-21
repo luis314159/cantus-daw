@@ -257,7 +257,7 @@ fn the_editor_paints_its_display_and_band_panel() {
         "Above",
         "Below",
         "Response",
-        "-34.0 dB",
+        "\u{2212}34.0 dB",
         "150 Hz",
         "2.6 kHz",
         "4.0:1",

@@ -85,6 +85,32 @@ pub use vibrans::*;
 mod fluctus;
 pub use fluctus::*;
 
+// Round 51's second batch (docs/round51/faces2.md).
+#[path = "boards_aula.rs"]
+mod aula;
+pub use aula::*;
+#[path = "boards_anulus.rs"]
+mod anulus;
+pub use anulus::*;
+#[path = "boards_translatio.rs"]
+mod translatio;
+pub use translatio::*;
+#[path = "boards_phasis.rs"]
+mod phasis;
+pub use phasis::*;
+#[path = "boards_delay.rs"]
+mod delay;
+pub use delay::*;
+#[path = "boards_speculum.rs"]
+mod speculum;
+pub use speculum::*;
+#[path = "boards_discrimen.rs"]
+mod discrimen;
+pub use discrimen::*;
+#[path = "boards_nitor.rs"]
+mod nitor;
+pub use nitor::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;

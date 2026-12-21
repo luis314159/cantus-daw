@@ -593,8 +593,7 @@ fn hz_pill(v: f32, b: &mut String) {
 
 /// A gain in a small cell, with its unit (round 44): `+1.5 dB`.
 fn db_pill(v: f32, b: &mut String) {
-    use std::fmt::Write as _;
-    let _ = write!(b, "{v:+.1} dB");
+    super::modfx::db_pill(v, b);
 }
 
 /// `12.0 ms`, or `off` at 0.
