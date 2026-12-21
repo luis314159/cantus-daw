@@ -6,15 +6,15 @@ the face's FACE_STEPS: violet, cyan, blue, pink …), value rings (KnobShape::Ar
 (SwitchShape::Pill), engraved condensed capitals (Plate::Engraved), rules between the cards.
 
 A «Cortinas» (pick): one glass, the spectrum in columns — each band a column of glass between its
-    crossovers. A rail across the top is 0 dB: what a band takes away hangs from the rail like a
-    curtain (as deep as the gain it takes now, on the level scale itself, so −6 dB of curtain is
-    6 dB of the axis), what it adds rises above the rail; the curtain's hem is the device's real
-    response (the bands' gains through the crossover slopes, Σ wᵢ·gᵢ). In each column its
-    thresholds (solid above, dashed below) and the band's level now; the crossovers are the
-    handles on the axis. A header row over the columns names each band and its gain now. Under
-    the glass the selected band in one engraved card: who it is (on, solo, mute, place, key),
-    its transfer, Threshold and Ratio the heroes, then Range, Below, Key and Response in two
-    calm rows of rings.
+    crossovers — in two regions with one scale each. On top the gain lane (dB, its scale at the
+    right): a rail at 0 dB, what a band takes away hangs from it like a curtain, what it adds rises
+    above; the curtain's hem is the device's real response (the bands' gains through the crossover
+    slopes, Σ wᵢ·gᵢ). A dark separator, then the level region (dBFS, its scale at the left): the
+    spectrum, each column's thresholds (solid above, dashed below) and the band's level now. The
+    crossovers are the handles on the axis; a header row names each band and its gain now. Under
+    the glass the selected band in one engraved card: who it is (on, solo, mute, place, key), its
+    transfer, ABOVE (Threshold and Ratio the heroes, its Range beside them) behind a rule, then
+    BELOW, KEY and RESPONSE in two calm rows of rings.
 B «Consola»: four console strips, one per band, each with its own transfer, a reduction meter and
     its rings; a slim spectrum strip with the crossovers over them.
 
@@ -198,9 +198,14 @@ def spectrum_in(f):
 
 # ------------------------------------------------------------------ geometry of A
 GX0, GX1, GY0, GY1 = 56, 916, 102, 338          # the glass
-RAILY = GY0 + 52                                 # the rail: 0 dBFS for the level, 0 dB for the gain
-PXDB = (GY1 - RAILY) / 66.0                      # the level scale (dBFS), left
-GPX = 5.0                                        # the gain scale (dB), right: the curtains
+# two regions, one scale each: the gain lane on top (the curtains, dB, its scale at the right),
+# a dark separator, then the level region (spectrum, thresholds, levels, dBFS, its scale at the left)
+GPX = 4.0                                        # the gain lane: 4 px a dB, +9 … −13.5 dB
+RAILY = GY0 + 6 + 9 * GPX                        # its rail: 0 dB of gain
+GL1 = GY0 + 96                                   # the gain lane's floor
+LY0 = GL1 + 4                                    # the level region's top
+LV0 = LY0 + 4                                    # 0 dBFS
+PXDB = (GY1 - 4 - LV0) / 66.0                    # the level scale (dBFS), left
 F0, F1 = 20.0, 20000.0
 
 
@@ -209,7 +214,7 @@ def fx(f, x0=GX0, x1=GX1):
 
 
 def ylev(db):
-    return RAILY - db * PXDB
+    return LV0 - db * PXDB
 
 
 def ygain(db):
@@ -349,9 +354,11 @@ def glass_a(s):
         col = BAND_GLASS[i]
         s.rect(x0, GY0, x1 - x0, GY1 - GY0, fill=s.lin([(0, col, 0.16 if i == sel else 0.07), (0.5, col, 0.04),
                                                           (1, col, 0.10 if i == sel else 0.03)]))
-    # the grid: 12 dB rows, decades (and 2, 5) across
-    for db in range(-60, 0, 12):
-        s.line(GX0, ylev(db), GX1, ylev(db), GRID, 1)
+    # the grid: 12 dB rows in the level region, 6 dB rows in the gain lane, decades (and 2, 5) across
+    for db in range(-60, 1, 12):
+        s.line(GX0, ylev(db), GX1, ylev(db), GRID if db else GRID_HI, 1)
+    for g in (6, -6, -12):
+        s.line(GX0, ygain(g), GX1, ygain(g), GRID, 1, op=0.8)
     for dec in (20, 50, 100, 200, 500, 1000, 2000, 5000, 10000):
         s.line(fx(dec), GY0, fx(dec), GY1, GRID if str(dec)[0] != "1" else GRID_HI, 1)
     # the input's spectrum (a faint body) — background, not data
@@ -430,7 +437,7 @@ def glass_a(s):
         s.poly([(x0 + 1, ly - 5), (x0 + 8, ly), (x0 + 1, ly + 5)], fill=col, closed=True)
     # the free key of band 3: its range, under the curves
     k0, k1 = BANDS[2]["key"]
-    ky = GY1 - 9
+    ky = GY1 - 7
     word = T("key", "llave")
     ww = tw(word, 11, SANS, 600) + 10
     km = (fx(k0) + fx(min(k1, XO[2]))) / 2      # the word inside band 3's own column
@@ -439,6 +446,9 @@ def glass_a(s):
     s.text(km, ky + 4, word, 11, BAND_GLASS[2], SANS, 600, "middle")
     for kx in (fx(k0), fx(k1)):
         s.line(kx, ky - 5, kx, ky + 5, BAND_GLASS[2], 1.8)
+    # the separator: the gain lane above, the level region below, never one scale over the other
+    s.rect(GX0, GL1, GX1 - GX0, LY0 - GL1, fill=GLASS_EDGE)
+    s.line(GX0, LY0 + 0.5, GX1, LY0 + 0.5, "#ffffff", 1, op=0.06)
     # the crossovers
     for f in XO:
         x = fx(f)
@@ -487,8 +497,8 @@ def glass_frame_a(s):
     for db in range(-60, 1, 12):
         s.text(GX0 - 6, ylev(db) + 4, ("−" if db < 0 else "") + f"{abs(db)}", 11,
                LABEL if db == 0 else DIM, MONO, 500, "end")
-    s.text(GX0 - 6, GY0 - 9, "dBFS", 11, DIM, SANS, 500, "end")
-    for g in (6, 0, -6, -12, -18):
+    s.text(GX0 - 6, ylev(0) - 10, "dBFS", 11, DIM, SANS, 500, "end")
+    for g in (6, 0, -6, -12):
         s.line(GX1 - 5, ygain(g), GX1, ygain(g), PH_DIM, 1)
         s.text(GX1 + 30, ygain(g) + 4, ("+" if g > 0 else "−" if g < 0 else "") + f"{abs(g)}", 11,
                LABEL if g == 0 else DIM, MONO, 500, "end")
@@ -551,17 +561,17 @@ def meters_a(s):
     """In and out on the glass's own scale: the rail is 0 dBFS for them too."""
     for k, (lab, db) in enumerate((("IN", IN_DB), ("OUT", OUT_DB))):
         cx = 972 + k * 34
-        caps(s, cx, GY0 - 9, lab, 11.5, DIM, "middle")
-        s.text(cx, RAILY - 10, fmt_db(db), 11.5, INK, MONO, 500, "middle")
-        y0, y1 = RAILY, ylev(-40)
+        caps(s, cx, GY1 + 21, lab, 11.5, DIM, "middle")
+        s.text(cx, ylev(0) - 8, fmt_db(db), 11.5, INK, MONO, 500, "middle")
+        y0, y1 = ylev(0), ylev(-60)
         s.rect(cx - 7, y0, 14, y1 - y0, 3, fill=GLASS, stroke=GLASS_EDGE, sw=1)
         ly = ylev(db)
         s.rect(cx - 5, ly, 10, y1 - ly - 2, 2, fill=s.lin([(0, "#e7d3ff"), (0.4, BAND_GLASS[0]), (1, "#5d3d8c")]))
-    # the device's output
-    cx, top = 989, ylev(-40) + 22
+    # the device's output, beside the gain lane (the meters keep the level region's scale)
+    cx, top = 989, GY0 - 9
     s.text(cx, top, "Output", 11.5, LABEL, SANS, 500, "middle")
-    ring(s, cx, top + 30, 25, 0.5, BAND_DECK[0], default=0.5)
-    value(s, cx, top + 30 + 25 + 16, "+0.0", "dB")
+    ring(s, cx, top + 39, 25, 0.5, BAND_DECK[0], default=0.5)
+    value(s, cx, top + 39 + 25 + 16, "+0.0", "dB")
 
 
 def editor_a(s):
@@ -585,33 +595,36 @@ def editor_a(s):
     s.text(ix + iw / 2, btn_y + 16, "Remove band", 11.5, SEG_INK, SANS, 600, "middle")
     s.line(ix + iw + 10, y + 12, ix + iw + 10, y + h - 12, RULE, 1, op=0.7)
     # the transfer of the band (its static curve, gain_db)
-    ts = 206
+    ts = 176
     tx, ty = ix + iw + 20, y + (h - ts) / 2
     transfer(s, tx, ty, ts, b, BAND_GLASS[SEL])
-    # the heroes: Threshold and Ratio above
+    # ABOVE owns three controls on one line: Threshold and Ratio the heroes, its Range beside them
     hx = tx + ts + 16
-    rx = hx + 212
-    cw = (x + w - 12 - rx) / 6
-    group(s, hx, y + 24, rx + cw - 8 - hx, "Above")
-    for k, (lab, v, val, unit, d) in enumerate(
-            (("Threshold", (b["thr"] + 80) / 80, fmt_db(b["thr"]), "dB", (-24 + 80) / 80),
-             ("Ratio", math.log(b["ratio"] / 0.1) / math.log(1000), "4.0", ":1", math.log(20) / math.log(1000)))):
-        cx = hx + 50 + k * 106
-        s.text(cx, y + 62, lab, 12, LABEL, SANS, 600, "middle")
-        ring(s, cx, y + 120, 43, v, col, default=d, sw=4)
-        vwell(s, cx, y + 174, 86, val, unit)
-    # the calm rows: Range above, Below, Key; then Response
-    cells1 = [("Range", 10 / 60, "10.0", "dB", 12 / 60),
-              ("Threshold", (b["thr_lo"] + 90) / 90, fmt_db(b["thr_lo"]), "dB", 30 / 90),
+    above = (("Threshold", (b["thr"] + 80) / 80, fmt_db(b["thr"]), "dB", (-24 + 80) / 80, 43, 86),
+             ("Ratio", math.log(b["ratio"] / 0.1) / math.log(1000), "4.0", ":1", math.log(20) / math.log(1000), 43, 86),
+             ("Range", 10 / 60, "10.0", "dB", 12 / 60, 25, 60))
+    xs_ = (hx + 46, hx + 144, hx + 226)
+    ax1 = xs_[2] + 35
+    group(s, hx, y + 24, ax1 - hx, "Above")
+    for cx, (lab, v, val, unit, d, R, ww) in zip(xs_, above):
+        s.text(cx, y + 62, lab, 12 if R > 30 else 11.5, LABEL, SANS, 600 if R > 30 else 500, "middle")
+        ring(s, cx, y + 120, R, v, col, default=d, sw=4 if R > 30 else 3.4)
+        vwell(s, cx, y + 174, ww, val, unit)
+    # a rule: what is right of it is not ABOVE's
+    s.line(ax1 + 10, y + 12, ax1 + 10, y + h - 12, RULE, 1, op=0.7)
+    rx = ax1 + 20
+    cw = (x + w - 12 - rx) / 5
+    # the calm rows: Below and Key, each heading over its own knobs; then Response
+    cells1 = [("Threshold", (b["thr_lo"] + 90) / 90, fmt_db(b["thr_lo"]), "dB", 30 / 90),
               ("Ratio", math.log(10) / math.log(1000), "1.0", ":1", math.log(10) / math.log(1000)),
               ("Range", 12 / 60, "12.0", "dB", 12 / 60),
               ("From", math.log(4500 / 20) / math.log(1000), "4.5", "kHz", math.log(10) / math.log(1000)),
               ("To", math.log(12000 / 20) / math.log(1000), "12.0", "kHz", math.log(200) / math.log(1000))]
-    group(s, rx + cw, y + 24, cw * 3 - 10, "Below")
-    group(s, rx + cw * 4, y + 24, cw * 2, "Key")
+    group(s, rx, y + 24, cw * 3 - 10, "Below")
+    group(s, rx + cw * 3, y + 24, cw * 2, "Key")
     for k, (lab, v, val, unit, d) in enumerate(cells1):
         cell(s, rx + cw * (k + 0.5), y + 44, lab, v, val, unit, col, default=d)
-    cw2 = (x + w - 12 - rx) / 5
+    cw2 = cw
     group(s, rx, y + 138, x + w - 12 - rx, "Response")
     cells2 = [("Knee", 6 / 24, "6.0", "dB", 6 / 24),
               ("Attack", math.log(1 / 0.02) / math.log(12500), "1.0", "ms", math.log(10 / 0.02) / math.log(12500)),
@@ -763,15 +776,17 @@ TEXT = dict(
            "números de los umbrales van en fichas encima de la curva.",
     piel_es="Se conserva: cristal violeta ahumado, las bandas brillando en violeta, cian y los tonos entre ellos "
             "sobre fósforo, anillos de valor, mayúsculas condensadas grabadas y reglas entre las tarjetas.",
-    A_es="Un solo cristal partido en columnas: cada banda es una columna de vidrio entre sus cruces. Un riel arriba "
-         "es 0 dB: lo que la banda quita ahora cuelga del riel como una cortina (con pliegues), lo que añade sube "
-         "por encima; el borde de la cortina es la respuesta real del aparato (las ganancias de las bandas pasadas "
-         "por las pendientes de los cruces). En cada columna sus umbrales (continuo arriba, discontinuo abajo), su "
-         "nivel ahora, lo más hondo de los últimos 2 s y un punto para su ganancia propia; los cruces son las "
-         "asas del eje con su frecuencia. Arriba de cada columna, la banda y su ganancia ahora. Debajo, la banda "
-         "elegida en una tarjeta grabada: quién es (activa, solo, silencio, estéreo/medio/lados, su llave), su "
-         "transferencia, Umbral y Ratio como protagonistas, y en dos filas tranquilas Rango, Por debajo, Llave y "
-         "Respuesta.",
+    A_es="Un solo cristal partido en columnas: cada banda es una columna de vidrio entre sus cruces. Arriba, su "
+         "propio carril de ganancia (con su escala en dB a la derecha): desde un riel en 0 dB lo que la banda quita "
+         "ahora cuelga como una cortina (con pliegues), lo que añade sube por encima; el borde de la cortina es la "
+         "respuesta real del aparato (las ganancias de las bandas pasadas por las pendientes de los cruces), con lo "
+         "más hondo de los últimos 2 s punteado y un punto para su ganancia propia. Una franja oscura lo separa del "
+         "nivel (en dBFS, escala a la izquierda): el espectro, y en cada columna sus umbrales (continuo arriba, "
+         "discontinuo abajo) y su nivel ahora. Cada región, una sola escala. Los cruces son las asas del eje con "
+         "su frecuencia; arriba de cada columna, la banda y su ganancia ahora. Debajo, la banda elegida en una "
+         "tarjeta grabada: quién es (activa, solo, silencio, estéreo/medio/lados, su llave), su transferencia; "
+         "POR ENCIMA con sus tres controles en una línea (Umbral y Ratio protagonistas, su Rango al lado) y una "
+         "regla; a su derecha POR DEBAJO y LLAVE, cada título sobre sus perillas, y RESPUESTA.",
     B_es="Una consola: cuatro tiras, una por banda, cada una con su transferencia, un medidor de reducción y sus "
          "anillos; encima, una franja de espectro con los cruces.",
     why_es="A enseña en un vistazo cuánto toma cada banda y por qué (su nivel frente a su umbral), y deja a mano "
@@ -779,14 +794,16 @@ TEXT = dict(
     fault_en="a rich display (spectrum with thresholds, a gain lane, four history lanes) but the band's controls "
              "are thirteen equal small knobs in a tight strip; nothing leads; the thresholds' numbers ride on "
              "chips over the curve",
-    A_en="«Curtains»: one glass in columns, each band a column of glass between its crossovers; a rail at 0 dB, "
-         "what a band takes now hangs from it as a pleated curtain (on its own gain scale, right), what it adds "
-         "rises above; the hem is the device's real response (Σ wᵢ·gᵢ through Linkwitz–Riley magnitudes at the "
-         "slope); per column its thresholds (solid above, dashed below), its level now, the deepest of the last "
-         "2 s and a handle for its own gain; the crossovers are handles on the axis with their frequency; each "
-         "column headed by its band and gain now; below, the band picked in one engraved card: on, solo, mute, "
-         "place, key, its transfer (gain_db), Threshold and Ratio the heroes, then Range, Below, Key and "
-         "Response in two calm rows of rings",
+    A_en="«Curtains»: one glass in columns, each band a column of glass between its crossovers; on top the gain "
+         "lane with its own dB scale (right): from a 0 dB rail what a band takes now hangs as a pleated curtain, "
+         "what it adds rises above; the hem is the device's real response (Σ wᵢ·gᵢ through Linkwitz–Riley "
+         "magnitudes at the slope), with the deepest of the last 2 s dotted and a handle for each band's own gain; "
+         "a dark separator, then the level region in dBFS (scale left): the spectrum, each column's thresholds "
+         "(solid above, dashed below) and its level now — one scale per region; the crossovers are handles on the "
+         "axis with their frequency; each column headed by its band and gain now; below, the band picked in one "
+         "engraved card: on, solo, mute, place, key, its transfer (gain_db); ABOVE owns its three controls on one "
+         "line (Threshold and Ratio the heroes, its Range beside them) behind a rule; right of it BELOW and KEY, "
+         "each heading over its own knobs, and RESPONSE",
     B_en="«Console»: four strips, one per band, each with its transfer, a reduction meter and its rings, under a "
          "slim spectrum strip with the crossovers",
     why_en="A shows at a glance how much each band takes and why (its level against its threshold) and keeps "
@@ -839,6 +856,34 @@ PASSES = [
                 "hold line of the deepest in 2 s — FabFilter's Pro-MB shows no lanes either; I recommend the "
                 "face as drawn, the lanes could come back as a view if you miss them",
                 "in code: the curtains' pleats as the kit's stripes, the bloom as its glow rings and diffed"]),
+    dict(n=5, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) withdrew the 10: two y-scales shared one glass — dBFS at "
+                  "12 dB a line on the left, the curtains' gain at 6 dB a line on the right, meeting only at 0 — so "
+                  "the curtain zone (+6 … −18 dB) lay over the spectrum's 0 … −36 dBFS and band 1's «deepest, last "
+                  "2 s» line read −12 dBFS on the left when it meant −6 dB of gain", "and in the band card ABOVE's "
+                  "Range (10.0 dB) stood in the small row right beside BELOW's heading, so it read as BELOW's"],
+         still=["one scale per region of the glass", "each group's heading over exactly the knobs it owns"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the glass in two regions, one scale each: on top the gain lane (+9 … −13.5 dB at 4 px a dB, "
+                  "the rail at 0, its scale +6 / 0 / −6 / −12 at the right only, «dB» over it) with the curtains, "
+                  "the hem, the hold lines and the gain handles; a 4 px dark separator; under it the level region "
+                  "(0 … −66 dBFS at 1.9 px a dB, its scale at the left only, «dBFS» at its top) with the spectrum, "
+                  "the thresholds and the levels now; nothing of one region is drawn on the other's scale",
+                  "band 1's −4.7 dB curtain is 19 px deep (14 px failed in pass 1, 23 px in pass 2)",
+                  "the IN/OUT meters on the level region's own scale (0 … −60 dBFS, their names under them); "
+                  "Output moved beside the gain lane, still 39 px",
+                  "the band card: ABOVE owns Threshold and Ratio (75 px) and its Range (39 px) on one line, each "
+                  "with its value in a well, under one heading; a vertical rule; then BELOW (Threshold, Ratio, "
+                  "Range) and KEY (From, To) each headed over its own knobs, RESPONSE under them; the transfer "
+                  "206 → 176 px to make room, the five columns 68 px apart (Spanish «Anticipación» and "
+                  "«Liberación» 9 px apart)",
+                  "re-measured in Slate, Paper and Night: covered none; smallest text 11 px; heroes 75 / 75, the "
+                  "twelve other rings 39; densest 200 × 200 22 items at (660, 338) against a median of 8 (the band "
+                  "card, earned); contrast 111 pairs, none under; the Spanish board fits"],
+         still=["PREGUNTA: today's four history lanes (each band's gain over ~10 s) give way to the curtains and a "
+                "hold line of the deepest in 2 s — FabFilter's Pro-MB shows no lanes either; I recommend the "
+                "face as drawn, the lanes could come back as a view if you miss them",
+                "in code: the curtains' pleats as the kit's stripes, the bloom as its glow rings and diffed"]),
 ]
 
 
@@ -849,9 +894,9 @@ def main():
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
                     [("slate", (40, 74, 500, 350), "Slate: las cortinas de las bandas 1 y 2"),
-                     ("slate", (560, 74, 1036, 350), "Slate: la banda 3 elegida, su llave y los medidores"),
-                     ("paper", (16, 372, 620, 612), "Paper: quién es la banda, su transferencia y los protagonistas"),
-                     ("night", (600, 372, 1026, 612), "Night: por debajo, llave y respuesta")],
+                     ("slate", (560, 74, 1036, 366), "Slate: la banda 3 elegida, su llave, la salida y los medidores"),
+                     ("paper", (16, 372, 664, 612), "Paper: quién es la banda, su transferencia y lo de por encima"),
+                     ("night", (656, 372, 1026, 612), "Night: por debajo, llave y respuesta")],
                     note="Misma ventana (1040 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
 
 
