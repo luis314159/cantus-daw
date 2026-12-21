@@ -30,3 +30,4 @@ face.nitor.now_tip = Lo que hacen los graves ahora: la caída más honda del apr
 face.nitor.match_off_tip = Apagado: oyes el color de Nitor y el volumen que añade.
 face.nitor.match_on_tip = Encendido: la salida suena tan fuerte como la entrada, así oyes el color, no el volumen.
 face.nitor.heard_tip = La ganancia del igualado de nivel ahora: lo que devuelve para que Nitor se oiga como color.
+face.nitor.song_key = De la canción

@@ -29,11 +29,11 @@ use egui::{Rect, Sense, Vec2};
 
 #[path = "nitor_corona.rs"]
 pub(crate) mod corona;
-#[path = "nitor_hero.rs"]
-pub(crate) mod hero; // r45:looks — the one knob as the hero (ADR 0177 §3)
 /// The glass of round 51's face: the corona and «What it does».
 #[path = "nitor_glass.rs"]
 pub mod glass;
+#[path = "nitor_hero.rs"]
+pub(crate) mod hero; // r45:looks — the one knob as the hero (ADR 0177 §3)
 /// The low end of round 51's face.
 #[path = "nitor_lowend.rs"]
 pub mod lowend;

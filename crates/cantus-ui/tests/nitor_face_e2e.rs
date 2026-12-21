@@ -462,18 +462,27 @@ fn the_glass_and_the_low_end_draw_the_units_numbers() {
         (40.0..60.0).contains(&at),
         "the bass's strongest at {at} Hz"
     );
-    // The tone carries the lift's bell on the tonic exactly: its gain there is the bands'
-    // plus 6 dB × the lift in force.
+    // The tone carries the lift's bells: on the tonic its gain is the bands' plus 6 dB × the
+    // lift in force, with the octave's bell (half as high, Q 2.5) adding its skirt — under
+    // a tenth of a dB at this lift; on the octave, half of it plus the tonic's skirt.
     let spec = r.app.project().effect(r.strip, r.fx).unwrap().spec.clone();
     let ns = cantus_engine::fx::nitor::settings(&spec, Some(7));
     let lift = ns.levels().lift;
     assert_eq!(face.pic.lift, lift);
     let flat = without_lift(&face.pic, face.pic.tonic_hz);
     let with = face.pic.tone_db(face.pic.tonic_hz);
+    let over = with - flat - 6.0 * lift;
     assert!(
-        (with - flat - 6.0 * lift).abs() < 0.05,
+        (0.0..0.1).contains(&over),
         "the lift at the tonic: {with} − {flat} vs {}",
         6.0 * lift
+    );
+    let octave = 2.0 * face.pic.tonic_hz;
+    let over = face.pic.tone_db(octave) - without_lift(&face.pic, octave) - 3.0 * lift;
+    assert!(
+        (0.0..0.3).contains(&over),
+        "the lift on the octave: {over} over {}",
+        3.0 * lift
     );
     // The exciter's harmonics are its levels in force.
     assert_eq!(face.pic.excite, ns.levels().excite);
@@ -519,7 +528,8 @@ fn the_engine_feeds_the_sun_and_it_rests_when_the_sound_stops() {
     let face = &r.app.fx.nitor.sun;
     assert!(face.drawn.tight_now.is_some(), "the readings are live");
     assert!(face.pic.bands_live, "the ring reads the dynamics");
-    assert!(face.bass.heard, "the bass is measured");
+    // (The bass curve reads the analyser tap's pairs, which a manual engine has no ring
+    // for: `the_glass_and_the_low_end_draw_the_units_numbers` feeds them as the tap does.)
     assert!(face.live(), "the face moves with the sound");
 
     // Stopped: the picture holds and the face comes to rest.
@@ -528,11 +538,9 @@ fn the_engine_feeds_the_sun_and_it_rests_when_the_sound_stops() {
         heard(&mut proc, 8);
         r.frames(1);
     }
-    let made = r.app.fx.nitor.sun.bass.made;
     for _ in 0..10 {
         heard(&mut proc, 8);
         r.frames(1);
     }
-    assert_eq!(r.app.fx.nitor.sun.bass.made, made, "the bass holds");
     assert!(!r.app.fx.nitor.sun.live(), "the face rests");
 }

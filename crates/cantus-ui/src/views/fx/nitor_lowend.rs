@@ -43,12 +43,14 @@ const BAND_HI: f32 = 250.0;
 /// The keyboard: its left, top, a white key's pitch and its height.
 const KEYS: (f32, f32, f32, f32) = (1022.0, 152.0, 38.0, 46.0);
 /// The key field: x, y, w, h.
-pub const KEY_FIELD: (f32, f32, f32, f32) = (1160.0, 110.0, 128.0, 26.0);
+pub const KEY_FIELD: (f32, f32, f32, f32) = (1144.0, 110.0, 144.0, 26.0);
 /// «Sub follows»' pills.
 pub const SUB_PILLS: (f32, f32, f32, f32) = (1120.0, 214.0, 168.0, 26.0);
 
 /// Points across the measured bass.
 pub const POINTS: usize = 64;
+/// A sixth of an octave, as a ratio: the low band's smoothing each side of a point.
+const SIXTH: f32 = 1.122_462;
 /// The FFT's size at most: 16 384 samples, 2.9 Hz a bin at 48 kHz (the bass needs them).
 const FFT_N: usize = 16_384;
 /// The fewest samples measured.
@@ -145,25 +147,30 @@ impl Bass {
         // A full-scale sine on a bin reads 1: |X| · 2 / Σw, Σw = n/2 for Hann.
         let norm = 4.0 / n as f32;
         let bin_hz = sr / n as f32;
-        let mag = |k: usize| {
+        let power = |k: usize| {
             let k = k.min(n / 2 - 1);
-            (self.re[k] * self.re[k] + self.im[k] * self.im[k]).sqrt() * norm
+            (self.re[k] * self.re[k] + self.im[k] * self.im[k]) * norm * norm
         };
         let mut most = 0.0f32;
         for (i, d) in self.db.iter_mut().enumerate() {
-            // The strongest bin from halfway to the point below to halfway to the one
-            // above (a partial between two points is not lost).
+            // Sixth-octave smoothing, as analysers draw it: the bins within a sixth of an
+            // octave each side (never fewer than two and a half bins), weighted by a raised
+            // cosine and summed in power. Hann spreads a sine over 1.5 bins of noise
+            // bandwidth, so the sum over 1.5 reads a partial on the point at its own level
+            // and the curve rises and falls between partials instead of stepping.
             let f = point_hz(i);
-            let step = (BAND_HI / BAND_LO).powf(1.0 / (POINTS - 1) as f32);
-            let (lo, hi) = (f / step.powf(0.5), f * step.powf(0.5));
-            let (k0, k1) = (
-                (lo / bin_hz).floor() as usize,
-                (hi / bin_hz).ceil() as usize,
-            );
-            let mut a = 0.0f32;
-            for kk in k0.max(1)..=k1.max(k0.max(1)) {
-                a = a.max(mag(kk));
+            let half = (f * (SIXTH - 1.0)).max(2.5 * bin_hz);
+            let k0 = ((f - half) / bin_hz).floor().max(1.0) as usize;
+            let k1 = ((f + half) / bin_hz).ceil() as usize;
+            let mut sum = 0.0f32;
+            for kk in k0..=k1.max(k0) {
+                let x = (kk as f32 * bin_hz - f) / half;
+                if x.abs() < 1.0 {
+                    let w = 0.5 + 0.5 * (std::f32::consts::PI * x).cos();
+                    sum += w * power(kk);
+                }
             }
+            let a = (sum / 1.5).sqrt();
             most = most.max(a);
             *d = (20.0 * a.max(1e-9).log10()).max(FLOOR_DB);
         }
@@ -588,7 +595,12 @@ fn band(
 pub fn key_words(key: f32, song: Option<u8>, out: &mut String) {
     out.clear();
     let i = key.round().clamp(0.0, 12.0) as usize;
-    out.push_str(frame::tr(super::KEYS[i]));
+    // The song's key in the field's own short words (the list keeps the menu's).
+    out.push_str(frame::tr(if i == 0 {
+        "face.nitor.song_key"
+    } else {
+        super::KEYS[i]
+    }));
     if i == 0 {
         if let Some(t) = song {
             out.push_str(" \u{b7} ");

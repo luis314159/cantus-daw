@@ -182,7 +182,12 @@ pub fn ground(b: &mut Brush, m: &Map, p: &NitorInk) {
         r,
         m.p(x + 0.5 * w, y + 0.4 * h),
         vec2(0.7 * w, 0.7 * h) * k,
-        &[(0.0, p.glass_hi), (1.0, p.glass)],
+        // Clear by 0.9: the fill is square, and the glass's top corners (0.915 out) are round.
+        &[
+            (0.0, p.glass_hi),
+            (0.9, with_alpha(p.glass, 0.0)),
+            (1.0, with_alpha(p.glass, 0.0)),
+        ],
         24,
     );
     let g = bloom(p);

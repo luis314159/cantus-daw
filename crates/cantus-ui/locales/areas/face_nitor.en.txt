@@ -30,3 +30,4 @@ face.nitor.now_tip = What the low end does now: the tightening's deepest dip and
 face.nitor.match_off_tip = Off: you hear Nitor's colour and the loudness it adds.
 face.nitor.match_on_tip = On: the output reads as loud as the input, so you hear the colour, not the loudness.
 face.nitor.heard_tip = The level match's gain now: what it takes back so Nitor is heard as colour.
+face.nitor.song_key = The song's

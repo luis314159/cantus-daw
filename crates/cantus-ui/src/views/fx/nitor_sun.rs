@@ -430,9 +430,9 @@ const GEO: [Geo; 11] = [
         "mix",
         "fx.nitor.mix",
         98.0,
-        550.0,
-        26.0,
-        26.0,
+        546.0,
+        25.0,
+        25.0,
         70.0,
         120.0,
         Arc::Acc,
@@ -442,9 +442,9 @@ const GEO: [Geo; 11] = [
         "out",
         "fx.nitor.out",
         224.0,
-        550.0,
-        26.0,
-        26.0,
+        546.0,
+        25.0,
+        25.0,
         74.0,
         120.0,
         Arc::Acc,
@@ -541,7 +541,9 @@ fn knob_face(
         shade: p.black,
         light: p.white,
     };
-    part::cap(b, c, g.r * kk, kl.value, kl.default, 11, &ink, kk);
+    // Mix fills from dry (its default is all wet, which would leave it bare at 100 %).
+    let from = if KNOBS[i] == "mix" { 0.0 } else { kl.default };
+    part::cap(b, c, g.r * kk, kl.value, from, 11, &ink, kk);
     // The lit rim round the knurled skirt: the whole knob reads, not only its cap.
     b.circle_stroke(c, (g.r - 0.7) * kk, 1.4 * kk, p.rim);
     if (st.hovered || st.active) && !dim {
@@ -597,7 +599,10 @@ pub fn ink() -> NitorInk {
     NitorPal::pick(&NITOR_ROOMS, &crate::kit::tokens::current())
 }
 
-/// The readings that move with the sound (what the face compares to know it rests).
+/// The readings that move with the sound (what the face compares to know it rests), at the
+/// resolution the face shows them: a tenth of a dB, nothing under −90 dBFS (a release
+/// falling through −120 after the sound stops is not movement), the exciter's levels to a
+/// thousandth.
 fn moving(tel: &[f32; 64]) -> [f32; 16] {
     let mut out = [0.0; 16];
     for (o, i) in out.iter_mut().zip([
@@ -618,7 +623,12 @@ fn moving(tel: &[f32; 64]) -> [f32; 16] {
         t::T_TONIC_HZ,
         t::T_SONG,
     ]) {
-        *o = tel[i];
+        let excite = (t::T_EXCITE..t::T_EXCITE + 3).contains(&i);
+        *o = if excite {
+            (tel[i] * 1000.0).round()
+        } else {
+            (tel[i].max(-90.0) * 10.0).round()
+        };
     }
     out
 }
@@ -995,7 +1005,7 @@ fn facet(b: &mut Brush, s: &Style, m: &Map, p: &NitorInk, i: usize, on: bool, ho
     );
     let line = sans(11.0, if on { p.label } else { p.dim }, Weight::Regular);
     let what = frame::tr(super::CHAR_WHAT[i]);
-    let (a, z) = split_line(b, s, m, &line, what, 224.0);
+    let (a, z) = split_line(b, s, m, &line, what, 206.0);
     for (j, part) in [a, z].into_iter().enumerate() {
         if part.is_empty() {
             continue;
