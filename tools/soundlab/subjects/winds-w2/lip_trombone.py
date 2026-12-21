@@ -839,6 +839,21 @@ TB_VERSIONS = {
     # pitch at 20 ms 2.01, slope change soft to loud 1.82 -> 1.09), listener 2 / 3 (the same three):
     # rejected. Iowa, read once with the round's ladder, preferred it (1.04 against v27's 1.09)
     "v31": dict(contact_damp=1.5),
+    # v32, round 9: the lip rebuilt on Boutin, Fletcher, Smith & Wolfe 2015's measurements
+    # (`tb_probe9.py lip`). Three changes on v27 (v28-v31's contact loss and zeta undone):
+    # (1) the lips' contact elastic (`contact` 5: the tissue pushes back as they meet), so they
+    # part again at once: open 0.90-0.93 of the cycle (measured 0.90 at B-flat 2, 0.94 at F4;
+    # v27 0.51); (2) the channel's conductance per note, zeta 1.0 at B-flat 2 falling as 1 / f
+    # (`zeta_exp`; F&T's pressure scale rising as f, Boutin's aperture falling as it), so the
+    # flow is limited by the bore at the low notes (the cup's plateau near the mouth pressure and
+    # deep dip while shut, Boutin's Fig. 6) and nearly sinusoidal at the high ones (Fig. 8);
+    # (3) the player aims the lip 19 cents above the bore's resonance (`lip_aim`; measured
+    # 1.1 %). At B-flat 2 mp: cup h2 -4 dB (measured -5.0; v27 -18), F4 -13 (-14.0; v27 -30)
+    "v32": dict(contact_damp=0.0, zeta=1.0, zeta_exp=1.0, contact=5.0, lip_aim=19.0),
+    # v33: v32 with the pressure scale following the note (Fletcher & Tarnopolsky 1999's
+    # threshold proportional to the frequency): 2414 Pa per gamma unit at B-flat 2 (Boutin's
+    # 1.4 kPa at mp, gamma 0.58 between pp and mf), 1800 at F2, 7230 at F4 (v27: 6000 at all)
+    "v33": dict(ft_ref=2414.0),
 }
 TB_LATEST = "v27"
 
