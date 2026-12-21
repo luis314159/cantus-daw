@@ -217,6 +217,13 @@ def build():
               "jitter_cents", "tongue_ms", "tongue_open_ms", "tongue_leak", "overshoot", "gain_follow",
               "tilt_law", "law_hi", "drift_db", "drift_hz", "drift_slope"):
         w(f"pub const {k.upper()}: f64 = {fl(p[k])};\n")
+    # v28-v30 (round 7): what the engine hard-codes about the colour and the drift is checked here
+    assert p["sag_colour"] is False, "the engine's sag rides the level only (v28; the engine's round 6)"
+    assert p["piv_cross"] is True, "the tuner measures the pivot from the cross-power (v29)"
+    assert p["drift_lead"] >= 10.0, "the engine's drift is stationary (a causal filter run 10 s first; v30)"
+    w("/// v29: of the held note's slow course (the breath's wander and the drift) the colour follows\n"
+      "/// this share of the law; the attack, the accent and the release keep all of it.\n"
+      f"pub const COLOUR_HOLD: f64 = {fl(p['colour_hold'])};\n")
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")

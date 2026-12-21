@@ -228,6 +228,10 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(al, 56, 2).leak_db, [-54.0, -51.0]);
     assert_eq!(t(al, 61, 2).leak_db, [-200.0, -200.0]);
     assert_eq!(t(te, 46, 0).leak_db, [-200.0, -39.0]);
+    // v31 (round 7): tenor C3 and E3 f/ff at their own points; D3 keeps v23's low band alone
+    assert_eq!(t(te, 48, 3).leak_db, [-35.0, -37.0]);
+    assert_eq!(t(te, 52, 4).leak_db, [-44.0, -45.0]);
+    assert_eq!(t(te, 50, 3).leak_db, [-47.0, -200.0]);
     assert_eq!(Articulation::of(al, 61, 2.0).leak, [0.0, 0.0]);
     // v24: the wanders' scales and the colour's depths
     assert_eq!((t(al, 56, 4).wander_z, t(al, 56, 4).wander_g), (0.55, 0.0));
@@ -296,4 +300,42 @@ fn the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour
         );
     }
     assert!(worst < 1e-9, "the sag is {worst:e} from its law");
+}
+
+#[test]
+fn v29s_colour_follows_a_share_of_the_held_breath() {
+    use super::player::{Articulation, Player, FS_CTRL};
+    let tb = tables();
+    let art = Articulation::of(Instrument::Alto, 61, 2.0);
+    let ticks = (12.0 * FS_CTRL) as usize;
+    let (mut r_s, mut rl_s, mut r_ss, mut rl_ss, mut m) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    for seed in 0..8u64 {
+        let mut p = Player::new();
+        p.sag = false;
+        p.start(0.52, 0.0, 0.0, 5.0, 100 + seed, &art);
+        for c in 0..ticks {
+            let t = p.tick(&tb.breath);
+            for k in 0..TICK {
+                p.sample(k);
+            }
+            // the held part, past the attack: the level's and the colour's slow course
+            if c as f64 > 1.0 * FS_CTRL {
+                r_s += t.r;
+                rl_s += t.rl;
+                r_ss += t.r * t.r;
+                rl_ss += t.rl * t.rl;
+                m += 1.0;
+            }
+        }
+    }
+    let sd = |s: f64, ss: f64| (ss / m - (s / m) * (s / m)).sqrt();
+    let share = sd(rl_s, rl_ss) / sd(r_s, r_ss);
+    // the colour's breath carries COLOUR_HOLD of the held course the level's carries (their
+    // low-passes differ, 8 Hz and 30 Hz, so the ratio is the share within a tenth)
+    const _: () = assert!(data::COLOUR_HOLD < 1.0);
+    assert!(
+        (share - data::COLOUR_HOLD).abs() < 0.1,
+        "the colour follows {share} of the level's held course, the reference {}",
+        data::COLOUR_HOLD
+    );
 }

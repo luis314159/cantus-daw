@@ -18,6 +18,10 @@
 //! [`super::voice::by_dynamic`]), the turbulence with the jitter following it down (v22), the
 //! lip's and the breath's wander scaled and the colour's own wander (v24); the held note's sag
 //! (v24); and the release the anechoic takes have (v27).
+//!
+//! Round 7 (v29): of the held note's slow course (the breath's wander and the drift) the colour
+//! follows only [`data::COLOUR_HOLD`] of the law; the attack, the accent and the release keep
+//! all of it.
 
 use super::bore::{release_stop, Breath};
 use super::data;
@@ -501,10 +505,14 @@ impl Player {
             done = end;
         }
         let b = b30 * (1.0 + w30) * drift * sag;
+        // v29: of the held note's slow course the colour follows only the law's share
+        // `COLOUR_HOLD`: following all of it, the colour moved 1.2-1.3 dB a dB of level where the
+        // takes' move 0.5-0.6, and amplified the drift's course at the onset (a swell)
+        let hold = 1.0 + data::COLOUR_HOLD * ((1.0 + w8) * drift - 1.0);
         Tick {
             cents,
             r: b - 1.0,
-            rl: b8 * (1.0 + w8) * drift - 1.0,
+            rl: b8 * hold - 1.0,
             vib,
             cw,
             b,

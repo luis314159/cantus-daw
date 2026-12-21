@@ -458,7 +458,8 @@ BASE = dict(
     noise_trim_db=None, tongue_push=None, accent_low=None, tongue_open_ms=4.0, fluct_lp=0.0,
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
-    rel_table=None, drift_slope=0.0, noise_tail=None,
+    rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
+    drift_lead=0.0,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -750,8 +751,65 @@ VERSIONS = {
     # (under -120 dB 0.3 s before the note-off, where the release's zero-phase smoothing
     # reaches), and an engine's noise, drawn as it plays, never depends on the tail either
     "v27": dict(soft_reed=None, release="curve", rel_table="iowa", tail_s="auto", noise_tail=0.6),
+    # ---- round 7 (20 Dec): what the engine's round 6 and the owner's blind test left.
+    # v28: the sag (v24) on the level's breath only, as the engine has had it since its round 6.
+    # Carried by the colour's law it darkened the held note -0.56 dB/s (the level over 1.5 kHz
+    # less the level under it, the engine's ladder) where 99 TinySOL alto takes darken -0.16 and
+    # 46 VCSL tenor takes -0.11, and the long clips started 2-5 dB over their middle
+    "v28": dict(sag_colour=False),
+    # v29: the held note's colour, apart from its level. Over the held part (onset + 0.5 s to the
+    # end - 0.5 s, 0.4 s blocks; the slope of the level and of the brightness, the level over
+    # 1.5 kHz less the level under it) the takes' brightness follows the level loosely: 0.57
+    # dB/dB (r 0.48, 99 TinySOL alto takes), 0.51 (r 0.23, 124 Weresax alto), -0.41 (r -0.30, 46
+    # VCSL tenor). v28 reads 1.31 dB/dB (r 0.72; 24 notes x 4 seeds, sag off): its breath's slow
+    # course (the wander and the drift) moves the level twice, through the gain and through the
+    # law's tilt, and where the drift rose after the onset the listener read a swell (the 10-90 %
+    # rise over its gate on 10 of 28 renders of seven cells whose takes rise in 30-220 ms). So (1)
+    # of the held note's slow course the colour follows only 0.4 of the law (the attack, the
+    # accent and the release keep all of it: the anechoic takes' brightness falls 20 dB into the
+    # release); (2) v24's colour wander turns about the cross-power octave (each band's share is
+    # its cross-power with the whole, as the bands overlap; v24's squared bands put the pivot
+    # 0.1-0.4 octave off and the wander moved the level). Read: 0.78 dB/dB (r 0.41; alto 0.84,
+    # tenor 0.73), and the seven cells' slow rises 10 -> 5 of 28 (the law's share alone too). Not
+    # kept: a colour drift of its own (0.9 / 0.7 dB an octave rms, alto / tenor, at the drift's
+    # rate) brought the brightness's own motion to the takes' (what the level does not explain,
+    # 0.213 / 0.273 dB/s against 0.215-0.263 / 0.278; v29 keeps v28's 0.10) but put the swells
+    # back (alto C-sharp 4 ff 572 ms, tenor G3 mf 828; clip 04 2 of 4 seeds; the clips' attack
+    # peaks +0.3-1.1 dB), and faded in over 1.25 s the fade was the swell (650-880 ms on three
+    # renders of the seven cells) and the air bands moved with it (AIR/DRY on three cells). A
+    # law share of 0.25 read 0.81 dB/dB (squared pivot) with less of the colour's life.
+    # Analysis 11.1
+    "v29": dict(colour_hold=0.4, piv_cross=True),
+    # v30: the drift drawn stationary. v20's drift was low-passed (0.15 Hz, zero-phase) with
+    # only 1 s of its draw thrown away at each end and scaled to unit rms over the render, so it
+    # started far from its mean: at the onset 2-4 rms in three of four seeds (alto C-sharp 4 mf,
+    # 7.7 s), the level 1-2.4 dB over or under its steady value and relaxing to it over ~1.5 s.
+    # Where it started high the attack peaked over every take (clip 02 +5.4 dB on two seeds of
+    # four, +1.7 on the others); where it started low the listener read a swell (the 10-90 %
+    # rise 400-900 ms; v24 called it the drift "low at the onset and rising" and answered with
+    # the sag, which stays: the takes' level falls). Thrown away now: 30 s at each end, and the
+    # rms is the whole draw's, so the held note's drift is what it is at any moment, as the
+    # engine's (a causal filter run 10 s before the note) always was. Read on seven cells whose
+    # takes rise in 30-220 ms (4 seeds): slow rises 5 -> 2 of 28 (v28 10); the listening clips'
+    # attack peaks the same on every seed (02 +3.2..+3.8 dB, was +2.2..+4.8 on v29, +1.7..+5.5 on
+    # v28), clip 07's slow rises 2 of 4 -> 0. Analysis 11.2
+    "v30": dict(drift_lead=30.0),
 }
-LATEST = "v27"
+# v31: the tenor's f/ff breath beside the bore (v23's leak) at C3 and E3. v23's points were the
+# matched cells' (46, 50, 55), so at 48 and 52 it fell between a point and "none" and the two
+# notes read 6-10 dB under their VCSL f takes at 0.2-2 kHz (C3: -47.4 / -48.5 / -43.5 dB at
+# 0.2-1 / 1-2 / 2-4 kHz against -37.3 / -38.5 / -36.3; E3: -48.3 / -46.8 against -41.7 / -42.0;
+# 4 seeds), DRY on every seed. Probed at two levels each (4 seeds): C3 at -35 dB (0.1-0.8 kHz)
+# and -37 (1-4 kHz) reads -35.9 / -40.4 / -38.3, no air gate; -40 / -42 left 1-2 and 2-4 kHz
+# DRY. E3 at -44 / -45 reads -43.0 / -44.8 / -39.6 (one seed of four DRY at 1-2 or AIR at 2-4,
+# the take's 2-4 kHz under the model's before any leak); -40 / -41 is AIR at 2-4 and 4-8 kHz on
+# every seed. One take a note: the points follow VCSL's player on these two notes and nothing
+# else; C3's take also attacks with an 8.4 dB peak in 24 ms (an accent, not the breath)
+VERSIONS["v31"] = dict(lip_leak={**VERSIONS["v23"]["lip_leak"], "tenor": {
+    **VERSIONS["v23"]["lip_leak"]["tenor"],
+    "ff": [(100.0, 800.0, [(46, -120.0), (48, -35.0), (50, -47.0), (52, -44.0), (55, -120.0), (60, -120.0), (70, -48.0)]),
+           (1000.0, 4000.0, [(46, -120.0), (48, -37.0), (50, -120.0), (52, -45.0), (55, -120.0)])]}})
+LATEST = "v31"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -881,10 +939,13 @@ def controls(n, sr, dur, dyn, p, seed):
             return v
         from scipy import signal
         return signal.sosfiltfilt(signal.butter(2, p["fluct_lp"], fs=sr, output="sos"), v)
+    held = np.ones(n)             # v29: the held note's slow course (the wander and the drift)
+    sagf = None
     if p["fluct_gamma"]:
         wander = p["fluct_gamma"] * held_draw(lambda k, s: slow(pink(k, rng + 1 + s, p["fluct_hi"], sr), "gamma"), n, nr, sr)
         gamma = gamma * (1 + wander)
         breath = breath * (1 + wander)
+        held = held * (1 + wander)
     if p["drift_db"]:             # the player's slow shaping of the held note: the level (and the
         # colour that follows the breath) drifts under `drift_hz`, `drift_db` rms; the loop's
         # gamma is left alone (a breath that moved the reed this much would leave the note's
@@ -892,15 +953,35 @@ def controls(n, sr, dur, dyn, p, seed):
         from scipy import signal
 
         def drift(k, s):
+            if p["drift_lead"]:   # v30: a stationary draw, as the engine's (`drift_lead`)
+                L = int(p["drift_lead"] * 100)
+                m = int(np.ceil(k / sr * 100)) + 2 * L
+                dv = np.random.default_rng(rng + 8 + s).standard_normal(m)
+                dv = signal.sosfiltfilt(signal.butter(2, p["drift_hz"], fs=100.0, output="sos"), dv)
+                dv = (dv / (np.std(dv) + 1e-12))[L:m - L]
+                return np.interp(np.arange(k) / sr, np.arange(len(dv)) / 100.0, dv)
             m = int(np.ceil(k / sr * 100)) + 200
             dv = np.random.default_rng(rng + 8 + s).standard_normal(m)
             dv = signal.sosfiltfilt(signal.butter(2, p["drift_hz"], fs=100.0, output="sos"), dv)[100:m - 100]
             dv = dv / (np.std(dv) + 1e-12)
             return np.interp(np.arange(k) / sr, np.arange(len(dv)) / 100.0, dv)
-        breath = breath * 10 ** (p["drift_db"] * held_draw(drift, n, nr, sr) / 20)
+        dfac = 10 ** (p["drift_db"] * held_draw(drift, n, nr, sr) / 20)
+        breath = breath * dfac
+        held = held * dfac
     if p["drift_slope"]:          # v24: the held note sags, as the takes' do (dB/s over the held
         # part, turned about its middle so that the held level is the class's; held past both ends)
-        breath = breath * 10 ** (p["drift_slope"] * (np.clip(t - t_on, 0.0, dur) - 0.5 * dur) / 20)
+        sagf = 10 ** (p["drift_slope"] * (np.clip(t - t_on, 0.0, dur) - 0.5 * dur) / 20)
+        breath = breath * sagf
+    # what the colour follows, re the level's breath (None: the same breath, every version to
+    # v27 to the bit). v28: not the sag. v29: of the held note's slow course (the breath's wander
+    # and the drift) only the share `colour_hold`; the attack, the accent and the release keep
+    # the whole law
+    cmul = None
+    k_hold = p["colour_hold"]
+    if k_hold != 1.0 or (sagf is not None and not p["sag_colour"]):
+        cmul = (1.0 + k_hold * (held - 1.0)) / held
+        if sagf is not None and not p["sag_colour"]:
+            cmul = cmul / sagf
     if p["fluct_zeta"]:
         zeta = zeta * (1 + p["fluct_zeta"] * held_draw(lambda k, s: slow(pink(k, rng + 2 + s, p["fluct_hi"], sr), "zeta"), n, nr, sr))
     cents = np.zeros(n)
@@ -926,7 +1007,7 @@ def controls(n, sr, dur, dyn, p, seed):
         tongue = np.clip((t - t_rel) / (p["tongue_open_ms"] / 1000), 0, 1)
         tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * tongue
     detune = 2 ** (cents / 1200) if np.any(cents) else None
-    return gamma, zeta, noise, tongue, detune, breath
+    return gamma, zeta, noise, tongue, detune, breath, cmul
 
 
 PRE = 0.1
@@ -1038,7 +1119,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         ms = [w[0] for w in wn]
         p = dict(p, fluct_zeta=p["fluct_zeta"] * float(np.interp(midi, ms, [w[1] for w in wn])),
                  fluct_gamma=p["fluct_gamma"] * float(np.interp(midi, ms, [w[2] for w in wn])))
-    gamma, zeta, noise, tongue, detune, breath = controls(n, sr2, dur, dyn, p, seed)
+    gamma, zeta, noise, tongue, detune, breath, cmul = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]
     if top == "lattice":          # v25: the lattice's cutoff, computed from this body (Benade)
@@ -1077,10 +1158,13 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         return pm, info
     bs = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), breath)[::OS][:len(pm)]
     r = bs - 1.0                                  # the breath re its held value
+    cb = breath if cmul is None else breath * cmul   # what the colour follows (v28, v29)
     if p["law_hi"] < 30.0:                        # the colour follows only the breath's slow part
-        rl = signal.sosfiltfilt(signal.butter(2, p["law_hi"], fs=sr2, output="sos"), breath)[::OS][:len(pm)] - 1.0
-    else:
+        rl = signal.sosfiltfilt(signal.butter(2, p["law_hi"], fs=sr2, output="sos"), cb)[::OS][:len(pm)] - 1.0
+    elif cmul is None:
         rl = r
+    else:
+        rl = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), cb)[::OS][:len(pm)] - 1.0
     eq = load_eq(inst, p["eq"], dyn) if p["eq"] else None
     s0 = p["tilt"][dyn]
     cw = (p["colour_wander"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
@@ -1101,7 +1185,16 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         if cw or cws:             # v24: the colour's own wander (dB an octave rms: a 1/f part to
             # 20 Hz and a slow part, noise low-passed at 1 Hz), turned about the note's
             # power-weighted octave so the level holds still
-            pw = np.array([np.mean(b_[int(PRE * SR):int((PRE + dur) * SR)] ** 2) for _, b_ in bands])
+            seg = slice(int(PRE * SR), int((PRE + dur) * SR))
+            if p["piv_cross"]:    # v29: each band's share of the note's power is its cross-power
+                # with the whole (the bands overlap: a partial between two octaves is in both),
+                # so a tilt about this octave holds the power to first order. v24's squared
+                # bands put the pivot 0.1-0.4 octave off, and a slow tilt moved the level with
+                # it (tenor D3 mf: the 0.4 s level's r 0.78 with the brightness)
+                ys = sum(b_[seg] for _, b_ in bands)
+                pw = np.array([np.mean(b_[seg] * ys) for _, b_ in bands])
+            else:
+                pw = np.array([np.mean(b_[seg] ** 2) for _, b_ in bands])
             piv = float(np.sum(pw * np.array([L for L, _ in bands])) / max(pw.sum(), 1e-30))
             cwv = np.zeros(len(pm))
             if cw:
