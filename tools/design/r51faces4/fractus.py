@@ -67,17 +67,17 @@ THEMES = {
                   LABEL="#dcd9e4", DIM="#aaa6b8", WELL="#121117", WELL_EDGE="#000000", SKIRT="#1a181f",
                   RIM="#8f8aa0", SCALE="#a7a2b4", RULE="#4d4862", STRIPE=PINK, SHADE=0.45, KEY="#2a2735",
                   KEY_ON="#f27aae", KEY_ON_INK="#22101a", KEY_INK="#dcd9e4", LAMP_OFF="#4a4558",
-                  ACC=PINK, ACC_T="#ff8cbd", BEZEL=("#44464e", "#1c1d21")),
+                  ACC=PINK, ACC_T="#ff8cbd", BEZEL=("#44464e", "#1c1d21"), BZ_INK="#e6e3ec", NOTCH_K="#f2f0f6"),
     "paper": dict(GLOW=0, DECK=("#ebe8f6", "#dedaf0"), CARD="#f7f5fc", CARD_EDGE="#b4aec8", INK="#1a1724",
                   LABEL="#272334", DIM="#575269", WELL="#ffffff", WELL_EDGE="#a9a3bd", SKIRT="#1a181f",
                   RIM="#1a181f", SCALE="#575269", RULE="#cbc5dc", STRIPE="#c23472", SHADE=0.12, KEY="#e6e2f2",
                   KEY_ON="#c23472", KEY_ON_INK="#ffffff", KEY_INK="#272334", LAMP_OFF="#c4bed4",
-                  ACC="#c23472", ACC_T="#a82a62", BEZEL=("#9e9bab", "#6c6979")),
+                  ACC="#c23472", ACC_T="#a82a62", BEZEL=("#9e9bab", "#6c6979"), BZ_INK="#15131c", NOTCH_K="#1a1724"),
     "night": dict(GLOW=2.6, DECK=("#17142a", "#0f0d1c"), CARD="#211d3a", CARD_EDGE="#000000", INK="#f0eef8",
                   LABEL="#d9d6e8", DIM="#a7a2c0", WELL="#0b0a14", WELL_EDGE="#000000", SKIRT="#141220",
                   RIM="#8a84a8", SCALE="#a29dbb", RULE="#3d3760", STRIPE=PINK, SHADE=0.6, KEY="#1c1932",
                   KEY_ON="#f27aae", KEY_ON_INK="#22101a", KEY_INK="#d9d6e8", LAMP_OFF="#3c3756",
-                  ACC=PINK, ACC_T="#ff8cbd", BEZEL=("#35314d", "#141225")),
+                  ACC=PINK, ACC_T="#ff8cbd", BEZEL=("#35314d", "#141225"), BZ_INK="#e2deef", NOTCH_K="#f0eef8"),
 }
 THEME = "slate"
 
@@ -161,16 +161,20 @@ def screw(s, cx, cy, a=0.6):
     s.line(cx - dx, cy - dy, cx + dx, cy + dy, "#26272b", 1.1)
 
 
-def bezel(s, x, y, w, h):
+def bezel(s, x, y, w, h, top=None, title=None):
     """The scope as today's face has it (Display::Scope): a metal bezel with a screw in each
-    corner, the dark teal glass inside, a faint graticule and the edge's ticks."""
+    corner and its title engraved on the top strip, the dark teal glass inside, a faint
+    graticule and the edge's ticks."""
+    top = top or BZ
     s.rect(x, y + 2, w, h, 8, fill="#000", op=SHADE)
     s.rect(x, y, w, h, 8, fill=s.lin([(0, BEZEL[0]), (1, BEZEL[1])]), stroke="#000", sw=1)
     s.line(x + 8, y + 1, x + w - 8, y + 1, "#ffffff", 1, op=0.22)
     for k, (sx, sy) in enumerate(((x + 5.5, y + 5.5), (x + w - 5.5, y + 5.5), (x + 5.5, y + h - 5.5),
                                   (x + w - 5.5, y + h - 5.5))):
         screw(s, sx, sy, 0.5 + k * 0.9)
-    gx, gy, gw, gh = x + BZ, y + BZ, w - 2 * BZ, h - 2 * BZ
+    if title:
+        caps(s, x + 22, y + top / 2 + 4, title, 11, BZ_INK, track=0.06)
+    gx, gy, gw, gh = x + BZ, y + top, w - 2 * BZ, h - top - BZ
     s.rect(gx, gy, gw, gh, 4, fill=s.lin([(0, SCOPE_HI), (1, SCOPE)]), stroke="#000", sw=1)
     # the graticule: faint major lines every 24 px, the minor ticks along the glass's edges
     for xx in range(int(gx) + 24, int(gx + gw), 24):
@@ -184,9 +188,10 @@ def bezel(s, x, y, w, h):
     s.line(gx + 4, gy + 1.5, gx + gw - 4, gy + 1.5, "#000000", 1.5, op=0.5)
 
 
-def sheen(s, x, y, w, h):
+def sheen(s, x, y, w, h, top=None):
     """The glass's sheen as today's: two diagonal streaks of light across it, over what it shows."""
-    gx, gy, gw, gh = x + BZ, y + BZ, w - 2 * BZ, h - 2 * BZ
+    top = top or BZ
+    gx, gy, gw, gh = x + BZ, y + top, w - 2 * BZ, h - top - BZ
     clip = s.clip(f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="4"/>')
     s.open(clip=clip)
     for a0, a1, op in ((0.30, 0.44, SHEEN), (0.48, 0.52, SHEEN * 0.7)):
@@ -206,6 +211,10 @@ def cap(s, cx, cy, r, v, default=0.0, col=None, ticks=True):
             x0, y0 = pt(cx, cy, r + 4, a)
             x1, y1 = pt(cx, cy, r + (8 if i in (0, 5, 10) else 6.5), a)
             s.line(x0, y0, x1, y1, SCALE, 1.1)
+    # the default's notch (today's): where a double-click returns it
+    x0, y0 = pt(cx, cy, r + 3.5, ang(default))
+    x1, y1 = pt(cx, cy, r + 10, ang(default))
+    s.line(x0, y0, x1, y1, NOTCH_K, 2.0)
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.2, ang(min(v, default)), ang(max(v, default))), stroke=col, sw=2.6,
                extra=' stroke-linecap="round"')
@@ -273,7 +282,9 @@ GX, GY, GW, GH = 16, 46, 892, 402        # the lanes' bezel
 NX0, NX1 = 34, 198                        # the lanes' names
 SX0, SX1 = 204, 830                       # the steps
 CX0, CX1 = 838, 892                       # each lane's main setting
-RY0, RH = 90, 34                          # the rows
+TOPL = 26                                 # the bezel's title strip
+RY0, RH = 92, 32.6                        # the rows
+LEDY = RY0 + 10 * RH + 8                  # the steps' LEDs under the pads
 
 
 def step_x(i):
@@ -281,20 +292,22 @@ def step_x(i):
 
 
 def lanes_a(s, es=False):
-    bezel(s, GX, GY, GW, GH)
-    # the counter and the beats
-    s.text(NX0, 76, f"{NOW + 1}", 20, PINK_HI, MONO, 600)
-    s.text(NX0 + tw(f"{NOW + 1}", 20, MONO, 600) + 5, 76, "/ 16", 12, SC_DIM, MONO, 500)
+    bezel(s, GX, GY, GW, GH, TOPL, "Los carriles, al compás de la canción" if es else "The lanes, in time with the song")
+    # today's reading on the bezel: the grid
+    s.text(GX + GW - 22, GY + TOPL / 2 + 4, "Paso 1/16 · Compases 1 · Swing 0 %" if es else
+           "Step 1/16 · Bars 1 · Swing 0 %", 11, BZ_INK, SANS, 600, "end")
     for b in range(4):
-        s.text(step_x(b * 4) + 3, 78, str(b + 1), 12, SC_INK if b == 3 else SC_DIM, MONO, 600)
+        s.text(step_x(b * 4) + 3, RY0 - 7, str(b + 1), 12, SC_INK if b == 3 else SC_DIM, MONO, 600)
+    live_lanes = {i for i, bl in BLOCKS.items() if any(a <= NOW < a + n for a, n, _, _ in bl)}
     for i, name in enumerate(LANES_ES if es else LANES):
         y = RY0 + i * RH
-        sel = i == SEL
-        live = any(a <= NOW < a + n for a, n, _, _ in BLOCKS.get(i, []))
-        if sel:
-            s.rect(GX + 10, y + 1, GW - 20, RH - 2, 3, fill="#ffffff", op=0.06)
-            s.rect(GX + 10, y + 1, 3, RH - 2, 1.5, fill=PINK)
-        caps(s, NX0, y + RH / 2 + 4, name, 11.5, PINK_HI if sel else SC_INK, track=0.06)
+        sel, live = i == SEL, i in live_lanes
+        if sel:     # the lane picked (its module on the deck): today's bar, the row a shade lighter
+            s.rect(GX + 10, y + 1, GW - 20, RH - 2, 3, fill="#ffffff", op=0.05)
+            s.rect(GX + 12, y + 4, 3, RH - 8, 1.5, fill=SC_INK, op=0.85)
+        if live:    # the lane sounding now: today's lit name
+            s.rect(NX0 - 8, y + 2, NX1 - NX0 + 8, RH - 4, 3, fill=PINK, op=0.12)
+        caps(s, NX0, y + RH / 2 + 4, name, 11.5, PINK_HI if live else SC_INK, track=0.06)
         s.text(NX1 - 4, y + RH / 2 + 4, KEYS[i], 11, SC_DIM, MONO, 500, "end")
         # the steps' cells, a beat's in a lighter ground
         for k in range(STEPS):
@@ -303,7 +316,10 @@ def lanes_a(s, es=False):
         # the lane's main setting, in a well at the row's end
         val, unit = MAIN[i]
         val = MAIN_ES.get(val, val) if es else val
-        vwell(s, CX0, y + 6, CX1 - CX0, RH - 12, val, unit, 11.5, SC_INK, ground="#08070a")
+        vwell(s, CX0, y + 5, CX1 - CX0, RH - 10, val, unit, 11.5, SC_INK, ground="#08070a")
+    # the playhead's column, lit through every lane (today's)
+    s.rect(step_x(NOW) + 0.5, RY0, step_x(NOW + 1) - step_x(NOW) - 1, 10 * RH, 3, fill=PINK, op=0.07)
+    s.rect(step_x(NOW) + 0.5, RY0, step_x(NOW + 1) - step_x(NOW) - 1, 10 * RH, 3, stroke=PINK, sw=1, op=0.3)
     if GLOW:   # Night: the lit steps bloom on the scope
         blur = s.uid("bl")
         s.defs.append(f'<filter id="{blur}" x="-20%" y="-50%" width="140%" height="200%">'
@@ -321,75 +337,125 @@ def lanes_a(s, es=False):
         for a, n, amt, ch in blocks:
             x0, x1 = step_x(a) + 1.5, step_x(a + n) - 1.5
             top = y + 2 + (RH - 4) * (1 - amt)
-            live = a <= NOW < a + n
-            s.rect(x0, top, x1 - x0, y + RH - 2 - top, 3, fill=s.lin([(0, hi if live else col), (1, mix(col, "#000000", 0.25))]))
-            if i == SEL:   # the block picked: the deck's Block card is its
-                s.rect(x0 - 2, y, x1 - x0 + 4, RH, 4, stroke="#ffffff", sw=1.4)
+            s.rect(x0, top, x1 - x0, y + RH - 2 - top, 3, fill=s.lin([(0, col), (1, mix(col, "#000000", 0.25))]))
+            # the step playing now, alone, lit (today's)
+            if a <= NOW < a + n:
+                nx0, nx1 = step_x(NOW) + 1.5, step_x(NOW + 1) - 1.5
+                s.rect(nx0, top, nx1 - nx0, y + RH - 2 - top, 3, fill=s.lin([(0, "#ffd0e4"), (1, hi)]))
             # the steps inside a block are joined: one block, not cells
             for k in range(a + 1, a + n):
                 s.line(step_x(k), top + 3, step_x(k), y + RH - 5, "#000000", 1, op=0.25)
+            # the block's start notched (today's), its chance below one a dashed edge under it
+            s.line(x0 + 0.8, top, x0 + 0.8, y + RH - 2, "#ffffff", 1.6, op=0.85)
+            if ch < 1.0:
+                s.line(x0, y + RH - 0.5, x1, y + RH - 0.5, hi, 1.2, dash="3 2")
+            if i == SEL:   # the block picked: the deck's Block card is its
+                s.rect(x0 - 2, y, x1 - x0 + 4, RH, 4, stroke="#ffffff", sw=1.4)
     data_close(s)
-    # a block's chance, when it is not certain: its words in the cell's empty top, over the block
+    # a block's amount and chance, when they are not whole (today's words): over the block where
+    # its cell has room, else inside it in the dark
     for i, blocks in BLOCKS.items():
         y = RY0 + i * RH
         for a, n, amt, ch in blocks:
-            if ch < 1.0:
-                top = y + 2 + (RH - 4) * (1 - amt)
-                s.text(step_x(a) + 5, top - 3, f"{ch * 100:.0f} % " + ("prob." if es else "chance"), 11,
-                       PINK_HI, SANS, 600)
+            if amt >= 1.0 and ch >= 1.0:
+                continue
+            words = (f"{amt * 100:.0f} %" if amt < 1.0 else "") + \
+                    (f"{' · ' if amt < 1.0 else ''}{ch * 100:.0f} % " + ("prob." if es else "chance") if ch < 1.0 else "")
+            top = y + 2 + (RH - 4) * (1 - amt)
+            x0 = step_x(a) + 5
+            if top - (y + 2) >= 13:
+                s.text(x0, top - 3, words, 11, GREEN if i == 9 else PINK_HI, SANS, 600)
+            else:
+                s.text(x0, top + 11.5, words, 11, "#13240b" if i == 9 else "#22101a", SANS, 600)
     # the playhead
     px = (step_x(NOW) + step_x(NOW + 1)) / 2
     s.line(px, RY0 - 4, px, RY0 + 10 * RH + 2, "#ffffff", 1.2, op=0.85)
     s.poly([(px - 5, RY0 - 10), (px + 5, RY0 - 10), (px, RY0 - 4)], fill="#ffffff", closed=True)
+    # under the pads (today's): a square LED per step, the one playing lit, and the counter
+    for k in range(STEPS):
+        cx = (step_x(k) + step_x(k + 1)) / 2
+        on = k == NOW
+        if on and THEME != "paper":
+            s.circle(cx, LEDY, 9, fill=s.rad([(0, PINK, 0.55), (1, PINK, 0)]))
+        s.rect(cx - 3.5, LEDY - 3.5, 7, 7, 1.2, fill=PINK_HI if on else "#3a1626", stroke="#000", sw=0.8)
+    s.text(NX0, LEDY + 6, f"{NOW + 1}", 17, PINK_HI, MONO, 600)
+    s.text(NX0 + tw(f"{NOW + 1}", 17, MONO, 600) + 5, LEDY + 6, "/ 16", 11, SC_DIM, MONO, 500)
 
 
 # ------------------------------------------------------------------ A: the cloud's column
 KX, KY, KW, KH = 920, 46, 404, 272       # the cloud's scope
 
 
+CTOP = 26   # the cloud's bezel strip
+
+
 def cloud_scope(s, x=KX, y=KY, w=KW, h=KH, es=False):
-    bezel(s, x, y, w, h)
-    caps(s, x + 18, y + 28, "La nube de granos" if es else "The grain cloud", 11.5, SC_INK)
-    # Freeze, on the glass (a lamp key)
-    fw = 86
-    s.rect(x + w - 18 - fw, y + 14, fw, 22, 3, fill="#1d1b22", stroke="#000", sw=0.8)
-    lamp(s, x + w - 18 - fw + 12, y + 25, False, GREEN, off="#6a6578")
-    s.text(x + w - 18 - fw / 2 + 7, y + 29.5, "Congelar" if es else "Freeze", 11.5, SC_INK, SANS, 600, "middle")
-    px0, px1, py0, py1 = x + 52, x + w - 18, y + 48, y + h - 36
+    bezel(s, x, y, w, h, CTOP, "La nube de granos" if es else "The grain cloud")
+    # Freeze on the bezel's strip (today's), a lamp key
+    fw = 92
+    fx0, fy0 = x + w - 16 - fw, y + 3
+    s.rect(fx0, fy0, fw, 20, 3, fill="#1d1b22", stroke="#000", sw=0.8)
+    lamp(s, fx0 + 12, fy0 + 10, False, GREEN, off="#6a6578")
+    s.text(fx0 + fw / 2 + 7, fy0 + 14.5, "Congelar" if es else "Freeze", 11.5, SC_INK, SANS, 600, "middle")
+    gy0 = y + CTOP
+    # today's readings at the glass's top: how many grains sound, where the cloud reads
+    s.text(x + 52, gy0 + 16, ("Granos sonando 12" if es else "Grains sounding 12"), 11, SC_DIM, SANS, 600)
+    s.text(x + w - 18, gy0 + 16, ("Posición 700 ms" if es else "Position 700 ms"), 11, SC_DIM, SANS, 600, "end")
+    px0, px1, py0, py1 = x + 52, x + w - 18, gy0 + 30, y + h - 34
     P = lambda ms, st: (px1 - (px1 - px0) * ms / 2000.0, py0 + (py1 - py0) * (24 - st) / 48.0)
-    # the scale's notes as lit rows, the others faint
+    # the pitch the grains may take (transposition ± spread) as a band, the spray round the
+    # position as another, the position a line
+    _, ya = P(0, C_PITCH + C_RAND)
+    _, yb = P(0, C_PITCH - C_RAND)
+    s.rect(px0, ya, px1 - px0, yb - ya, fill=GREEN, op=0.06)
+    xa, _ = P(C_POS + C_SPRAY / 2, 0)
+    xb, _ = P(C_POS - C_SPRAY / 2, 0)
+    s.rect(xa, py0, xb - xa, py1 - py0, fill=GREEN, op=0.06)
+    # the octaves as rows with their numbers, the scale's notes dashed
     for st in range(-24, 25, 12):
         _, yy = P(0, st)
-        s.line(px0, yy, px1, yy, "#2a2830", 1)
-        s.text(px0 - 8, yy + 4, ("+" if st > 0 else "−" if st < 0 else "") + f"{abs(st)}", 11, SC_DIM, MONO, 500, "end")
+        s.line(px0, yy, px1, yy, "#2a2f33", 1)
+        s.text(px0 - 8, yy + 4, ("+" if st >= 0 else "−") + f"{abs(st)}", 11, SC_DIM, MONO, 500, "end")
+    s.text(px0 + 4, P(0, 24)[1] + 12, "st", 11, SC_DIM, SANS, 500)
     for st in FIFTHS:
         _, yy = P(0, st)
         s.line(px0, yy, px1, yy, GREEN_DIM, 1, op=0.55, dash="2 3")
-    # the spray round the position, the position a line
-    xa, _ = P(C_POS + C_SPRAY / 2, 0)
-    xb, _ = P(C_POS - C_SPRAY / 2, 0)
-    s.rect(xa, py0, xb - xa, py1 - py0, fill=GREEN, op=0.07)
     xp, _ = P(C_POS, 0)
     s.line(xp, py0, xp, py1, GREEN, 1, op=0.6, dash="4 3")
     gw = (px1 - px0) * C_SIZE / 2000.0
+    gs = grains()
     if GLOW:
         blur = s.uid("bl")
         s.defs.append(f'<filter id="{blur}" x="-50%" y="-50%" width="200%" height="200%">'
                       f'<feGaussianBlur stdDeviation="{GLOW}"/></filter>')
-        for t_, p_, lv in grains():
+        for t_, p_, lv in gs:
             gx, gy = P(t_, p_)
-            s.rect(gx - gw / 2, gy - 9 * lv, gw, 9 * lv, 3, fill=GREEN, op=0.5, filt=f"url(#{blur})")
+            s.rect(gx - gw / 2, gy - 4 * lv, gw, 8 * lv, 3, fill=GREEN, op=0.5, filt=f"url(#{blur})")
     data_open(s)
-    for t, p, lv in grains():
-        gx, gy = P(t, p)
-        pts = [(gx - gw / 2 + gw * k / 12, gy - 13 * lv * math.sin(math.pi * k / 12) ** 2) for k in range(13)]
-        s.poly(pts + [(gx + gw / 2, gy)], fill=GREEN, op=0.35 + 0.4 * lv, closed=True)
-        s.line(gx - gw / 2, gy, gx + gw / 2, gy, "#e4ffd2", 1.2)
+    for t_, p_, lv in gs:   # a grain as today's: a lens as long as its size, its window's shape, a dot at its middle
+        gx, gy = P(t_, p_)
+        hh = 3 + 3 * lv
+        up = [(gx - gw / 2 + gw * k / 12, gy - hh * math.sin(math.pi * k / 12) ** 2) for k in range(13)]
+        dn = [(gx + gw / 2 - gw * k / 12, gy + hh * math.sin(math.pi * k / 12) ** 2) for k in range(13)]
+        s.poly(up + dn, fill=GREEN, op=0.35 + 0.4 * lv, stroke="#e4ffd2", sw=0.8, closed=True)
+        s.circle(gx, gy, 1.6, fill="#0c1418")
     data_close(s)
-    # the axes' words, under the glass's plot
-    s.text(px0, py1 + 20, "2 s atrás" if es else "2 s back", 11, SC_DIM, SANS, 500)
-    s.text(px1, py1 + 20, "ahora" if es else "now", 11, SC_DIM, SANS, 500, "end")
-    s.text((px0 + px1) / 2, py1 + 20, "12 granos sonando" if es else "12 grains sounding", 11, GREEN, SANS, 600, "middle")
+    # each pitch the grains sound at, once, at its row's «now» end, clear of the grains (today
+    # labels every grain; here each sounding pitch once)
+    for p_ in sorted({g[1] for g in gs}):
+        _, yy = P(0, p_)
+        s.text(px1 - 4, yy - 3, ("+" if p_ >= 0 else "−") + f"{abs(p_)}", 11, GREEN, SANS, 700, "end")
+    # under the plot: the past and now, and a grain's size as a bracket (today's)
+    s.text(px0, py1 + 18, "Dos segundos atrás" if es else "Two seconds back", 11, SC_DIM, SANS, 600)
+    s.text(px1, py1 + 18, "Ahora" if es else "Now", 11, SC_DIM, SANS, 600, "end")
+    sz = ("Tamaño 110 ms" if es else "Size 110 ms")
+    bw = tw(sz, 11, SANS, 600)
+    cx = (px0 + px1) / 2 + 10
+    bx0 = cx - (gw + 6 + bw) / 2
+    s.line(bx0, py1 + 14, bx0 + gw, py1 + 14, GREEN, 1.4)
+    for xx in (bx0, bx0 + gw):
+        s.line(xx, py1 + 10, xx, py1 + 18, GREEN, 1.4)
+    s.text(bx0 + gw + 6, py1 + 18, sz, 11, GREEN, SANS, 600)
 
 
 def cloud_card(s, x=KX, y=KY + KH + 10, w=KW, h=None, es=False):
@@ -399,8 +465,9 @@ def cloud_card(s, x=KX, y=KY + KH + 10, w=KW, h=None, es=False):
     # CLOUD: its five knobs in one row, under its own heading
     c5 = (w - 24) / 5
     group(s, x + 12, y + 24, w - 24, "Nube" if es else "Cloud", g)
-    row = [("Level", 0.45, "45", "%", 0.0), ("Position", 700 / 2000, "700", "ms", 0.0),
-           ("Spray", 550 / 2000, "550", "ms", 0.0), ("Size", math.log(110 / 5) / math.log(100), "110", "ms", 0.0),
+    row = [("Level", 0.45, "45", "%", 0.0), ("Position", 700 / 2000, "700", "ms", 120 / 2000),
+           ("Spray", 550 / 1000, "550", "ms", 60 / 1000),
+           ("Size", math.log(110 / 5) / math.log(100), "110", "ms", math.log(90 / 5) / math.log(100)),
            ("Density", math.log(110) / math.log(200), "110", "/s", math.log(24) / math.log(200))]
     row_es = ["Nivel", "Posición", "Dispersión", "Tamaño", "Densidad"]
     for k, (lab, v, val, unit, d) in enumerate(row):
@@ -427,21 +494,21 @@ MODULES = {
     0: [("k", "Size", "Tamaño", 10 / 13, "1/32", "", 10 / 13), ("k", "Build", "Aceleración", 0.0, "0", "", 0.0),
         ("k", "Pitch", "Tono", 0.5, "0", "st", 0.5), ("k", "Decay", "Caída", 1.0, "0.0", "dB", 1.0),
         ("k", "Length", "Duración", 1.0, "100", "%", 1.0)],
-    1: [("k", "Slice", "Porción", 0.0, "Step", "", 0.0)],
+    1: [("k", "Reverse slice", "Porción al revés", 0.0, "Step", "", 0.0)],
     2: [("s", "Tape", "Cinta", ["Stop", "Start"], ["Parada", "Arranque"], 0),
         ("k", "Time", "Tiempo", 0.0, "Event", "", 0.0), ("k", "Curve", "Curva", 0.5, "50", "%", 0.5)],
     3: [("k", "Slice", "Porción", 8 / 13, "1/16", "", 8 / 13), ("k", "Range", "Alcance", 3 / 7, "4", "", 3 / 7),
         ("k", "Reversed", "Al revés", 0.0, "0", "%", 0.0)],
-    4: [("k", "Jump", "Intervalo", 0.75, "+12", "st", 0.75), ("k", "Window", "Ventana", 0.375, "50", "ms", 0.375),
-        ("s", "Style", "Estilo", ["Warble", "Clean"], ["Vaivén clásico", "Limpio"], 0)],
-    5: [("k", "Bits", "Bits", 5 / 23, "6", "", 5 / 23), ("k", "Rate", "Velocidad", 0.6, "6.0", "kHz", 0.6)],
+    4: [("k", "Interval", "Intervalo", 0.75, "+12", "st", 0.75), ("k", "Window", "Ventana", 0.375, "50", "ms", 0.375),
+        ("s", "Style", "Estilo", ["Classic warble", "Clean"], ["Vaivén clásico", "Limpio"], 0)],
+    5: [("k", "Bits", "Bits", 5 / 23, "6", "", 5 / 23), ("k", "Rate", "Velocidad", math.log(60) / math.log(480), "6.0", "kHz", math.log(60) / math.log(480))],
     6: [("v", "Filter", "Filtro", ["Low pass", "High pass", "Band pass"], ["Paso bajo", "Paso alto", "Paso banda"], 0),
-        ("k", "Sweep from", "Barrido desde", math.log(16000 / 20) / math.log(1000), "16.0", "kHz",
+        ("k", "From", "Desde", math.log(16000 / 20) / math.log(1000), "16.0", "kHz",
          math.log(800) / math.log(1000)),
-        ("k", "Sweep to", "Barrido hasta", math.log(300 / 20) / math.log(1000), "300", "Hz",
+        ("k", "To", "Hasta", math.log(300 / 20) / math.log(1000), "300", "Hz",
          math.log(15) / math.log(1000)),
         ("k", "Resonance", "Resonancia", 0.4, "40", "%", 0.4),
-        ("k", "Sweep curve", "Curva del barrido", 0.5, "0", "", 0.5)],
+        ("k", "Curve", "Curva", 0.5, "0", "", 0.5)],
     7: [("k", "Rate", "Velocidad", 11 / 14, "1/32", "", 11 / 14), ("k", "Open", "Abierta", 0.47, "50", "%", 0.47),
         ("k", "Depth", "Profundidad", 1.0, "100", "%", 1.0)],
     8: [("k", "Time", "Tiempo", 3 / 13, "1/8D", "", 3 / 13), ("k", "Feedback", "Realimentación", 0.45 / 0.95, "45", "%",
@@ -502,8 +569,7 @@ def deck_a(s, es=False):
     keys(s, px, c1 + 22, 156, 28, [T("Steps", "Pasos"), T("Notes", "Notas"), T("Both", "Ambos")], 0)
     s.text(px + 168 + 84, c1, T("Notes start", "Las notas"), 11.5, LABEL, SANS, 500, "middle")
     keys(s, px + 168, c1 + 22, 168, 28, [T("At once", "Enseguida"), T("On the step", "En el paso")], 1)
-    s.text(px + 348 + 28, c1, T("First key", "Primera tecla"), 11.5, LABEL, SANS, 500, "middle")
-    vwell(s, px + 348, c1 + 22, 58, 28, "C3", "", 13)
+    cell(s, px + 380, c1, T("First key", "Primera tecla"), 48 / 127, "C3", "", R=20, default=48 / 127)
     ox = px + 420
     group(s, ox, t1, x + w - 14 - ox, T("Output", "Salida"))
     cell(s, ox + 60, c1, T("Mix", "Mezcla"), 1.0, "100", "%", R=24, default=1.0)
@@ -538,9 +604,9 @@ def option_a(theme="slate", es=False, lane=8):
     s = frame(UNIT, DECK[1], theme=theme)
     deck(s)
     lanes_a(s, es)
-    sheen(s, GX, GY, GW, GH)
+    sheen(s, GX, GY, GW, GH, TOPL)
     cloud_scope(s, es=es)
-    sheen(s, KX, KY, KW, KH)
+    sheen(s, KX, KY, KW, KH, CTOP)
     cloud_card(s, es=es)
     deck_a(s, es)
     return s
@@ -587,20 +653,23 @@ def option_b():
     s.text(cx, cy + 8, f"{NOW + 1}", 30, PINK_HI, MONO, 600, "middle")
     s.text(cx, cy + 30, "/ 16", 12, SC_DIM, MONO, 500, "middle")
     cloud_scope(s, 664, 46, 660, 250)
-    sheen(s, 664, 46, 660, 250)
+    sheen(s, 664, 46, 660, 250, CTOP)
     card(s, 664, 306, 660, 388)
-    for r_, (title, items) in enumerate((("Delay throw", [("Time", "1/8D", ""), ("Feedback", "45", "%"),
-                                                          ("Tone", "5.0", "kHz"), ("Level", "80", "%"),
-                                                          ("Ping-pong", "On", "")]),
-                                         ("Grid", [("Step", "1/16", ""), ("Bars", "1", ""), ("Swing", "0", "%"),
-                                                   ("Mix", "100", "%"), ("Output", "+0.0", "dB")]),
-                                         ("Cloud", [("Level", "45", "%"), ("Position", "700", "ms"),
-                                                    ("Spray", "550", "ms"), ("Size", "110", "ms"),
-                                                    ("Density", "110", "/s")]))):
+    lg = math.log
+    rows = (("Delay throw", [("Time", "1/8D", "", 3 / 13, 3 / 13), ("Feedback", "45", "%", 0.45 / 0.95, 0.45 / 0.95),
+                             ("Tone", "5.0", "kHz", lg(25) / lg(100), lg(25) / lg(100)), ("Level", "80", "%", 0.8, 0.8),
+                             ("Ping-pong", "On", "", 1.0, 1.0)]),
+            ("Grid", [("Step", "1/16", "", 0.5, 0.5), ("Bars", "1", "", 0.0, 0.0), ("Swing", "0", "%", 0.0, 0.0),
+                      ("Mix", "100", "%", 1.0, 1.0), ("Output", "+0.0", "dB", 0.5, 0.5)]),
+            ("Cloud", [("Level", "45", "%", 0.45, 0.0), ("Position", "700", "ms", 0.35, 0.06),
+                       ("Spray", "550", "ms", 0.55, 0.06), ("Size", "110", "ms", lg(22) / lg(100), lg(18) / lg(100)),
+                       ("Density", "110", "/s", lg(110) / lg(200), lg(24) / lg(200))]))
+    for r_, (title, items) in enumerate(rows):
         yy = 330 + r_ * 122
-        group(s, 680, yy, 628, title, GREEN if title == "Cloud" else None)
-        for k, (lab, val, unit) in enumerate(items):
-            cell(s, 742 + k * 124, yy + 18, lab, 0.5, val, unit, R=20, default=0.5)
+        g = GREEN if title == "Cloud" else None
+        group(s, 680, yy, 628, title, g)
+        for k, (lab, val, unit, v, d) in enumerate(items):
+            cell(s, 742 + k * 124, yy + 18, lab, v, val, unit, R=20, default=d, col=g)
     return s
 
 
@@ -629,7 +698,15 @@ def pairs():
             ("axis words on lit glass", SC_DIM, GLASS_LIT, "text"), ("grain words on lit glass", GREEN, GLASS_LIT, "text"),
             ("chance words on a lit beat cell", PINK_HI, mix(BEAT, "#ffffff", SHEEN), "text"),
             ("block on a lit beat cell", PINK, mix(BEAT, "#ffffff", SHEEN), "ui"),
-            ("grain on lit glass", GREEN, GLASS_LIT, "ui")]
+            ("grain on lit glass", GREEN, GLASS_LIT, "ui"),
+            ("title on the bezel's strip", BZ_INK, mix(BEZEL[0], BEZEL[1], 0.15), "text"),
+            ("default notch on card", NOTCH_K, CARD, "ui"),
+            ("amount in a pink block", "#22101a", mix(PINK, "#000000", 0.12), "text"),
+            ("amount in a green block", "#13240b", mix(GREEN, "#000000", 0.12), "text"),
+            ("amount over its block", PINK_HI, mix(BEAT, "#ffffff", SHEEN), "text"),
+            ("playing lane's name on its tint", PINK_HI, mix(GLASS_LIT, PINK, 0.12), "text"),
+            ("lit LED on glass", PINK_HI, SCOPE, "ui"), ("block start on pink", "#ffffff", PINK, "decor"),
+            ("picked lane's bar on glass", SC_INK, GLASS_LIT, "ui")]
 
 
 TEXT = dict(
@@ -640,15 +717,19 @@ TEXT = dict(
             "y los granos verdes, perillas con tapa plateada, teclas con piloto, mayúsculas condensadas con "
             "valores en mono, la franja y las reglas.",
     A_es="Los carriles son la unidad y su índice, en el cristal del osciloscopio de hoy (bisel de metal con "
-         "un tornillo en cada esquina, vidrio verdoso oscuro, una retícula tenue y el brillo en diagonal). Diez "
-         "carriles en el orden del sonido, cada bloque tan alto como "
-         "su cantidad y, si no es seguro, su probabilidad escrita encima; al final de cada fila, en un pozo, el "
+         "un tornillo en cada esquina y su título grabado con la rejilla al lado, vidrio verdoso oscuro, una retícula "
+         "tenue y el brillo en diagonal). Diez carriles en el orden del sonido, cada bloque tan alto como su "
+         "cantidad, con su arranque marcado, su cantidad y su probabilidad escritas cuando no son enteras (y un "
+         "borde discontinuo si no es seguro); el carril que suena encendido, la columna del cursor iluminada y solo "
+         "el paso que suena brillante; debajo, un piloto por paso y el contador; al final de cada fila, en un pozo, el "
          "ajuste principal del carril (su figura, su intervalo, sus bits…), así se lee de un vistazo qué hace cada "
          "uno. El nombre de un carril abre su módulo: la segunda fila de la placa es el módulo del carril elegido "
          "(se acabaron las páginas: los carriles son las pestañas), junto al bloque elegido (Cantidad, "
          "Probabilidad) y Uniones y Semilla; la primera fila es el conjunto (Rejilla, Interpretación, Salida, con "
-         "Mezcla de protagonista). La nube conserva su columna: los granos en un osciloscopio de tono × tiempo, "
-         "las notas de la escala encendidas como filas, Congelar en su cristal, y debajo NUBE (sus cinco perillas "
+         "Mezcla de protagonista). La nube conserva su columna: los granos (lentes tan largas como su tamaño) en un "
+         "osciloscopio de tono × tiempo, con los granos que suenan y la posición escritos arriba, la franja del tono "
+         "posible y la de la dispersión, cada tono que suena al final de su fila, el tamaño como un corchete, "
+         "Congelar en el bisel, y debajo NUBE (sus cinco perillas "
          "en una fila) y GRANOS (dos filas de tres: el tono y el grano), todo a la vista.",
     B_es="Un secuenciador en anillo: los diez carriles como anillos concéntricos alrededor de un reloj de pasos, el "
          "cursor una manecilla; al lado, la nube y tres tarjetas (el carril elegido, la rejilla, la nube).",
@@ -660,13 +741,17 @@ TEXT = dict(
              "and live on four pages of cards: to touch the throw or the gate you hunt for its page; the cloud "
              "hides half its knobs",
     A_en="«Lanes»: the lanes are the unit and its index, on today's scope glass (a metal bezel with a screw in "
-         "each corner, the dark teal glass, a faint graticule, the diagonal sheen); ten lanes in the DSP's order, each block as tall as its "
-         "amount, its chance (when not certain) written over it; at each row's end the lane's main setting in a "
+         "each corner, its title and the grid's reading engraved on its strip, the dark teal glass, a faint "
+         "graticule, the diagonal sheen); ten lanes in the DSP's order, each block as tall as its amount, its start "
+         "notched, its amount and chance written when not whole (a dashed edge when not certain); the lane sounding "
+         "now lit, the playhead's column lit and only the step playing bright; under the pads an LED per step and "
+         "the counter; at each row's end the lane's main setting in a "
          "well (note value, interval, bits …) so each lane says what it does; a lane's name opens its module: the "
          "deck's second row is the picked lane's module (no pages: the lanes are the tabs) beside the picked "
          "block (Amount, Chance) and Joins and Seed; the first row is the whole (Grid, Playing, Output, Mix the "
-         "hero); the cloud keeps its column: grains on a pitch × time scope, the scale's notes lit as rows, Freeze "
-         "on its glass, and under it CLOUD (its five knobs in one row) and GRAINS (two rows of three: pitch, the "
+         "hero); the cloud keeps its column: grains as lenses as long as their size on a pitch × time scope, grains "
+         "sounding and position read at its top, the pitch the grains may take and the spray as bands, each "
+         "sounding pitch at its row's end, the size as a bracket, Freeze on the bezel, and under it CLOUD (its five knobs in one row) and GRAINS (two rows of three: pitch, the "
          "grain), all in sight",
     B_en="«Ring»: a ring sequencer, the ten lanes as concentric rings round a clock of steps, the playhead a hand; "
          "beside it the cloud's scope and three cards (the lane picked, the grid, the cloud)",
@@ -748,6 +833,55 @@ PASSES = [
                 "code: the cards' labels are the locale's names without the group's word (Level under CLOUD = "
                 "«Cloud level»); the long names stay for tooltips and automation lanes",
                 "code: «Barrido desde» and «Barrido hasta» stand 9 px apart in Spanish: keep the 86 px step",
+                "code: the sheen and graticule as the kit's Display::Scope painter (today's), not new art",
+                "code: the Night bloom as the kit's glow under lit cells, not a blur"]),
+    dict(n=7, lenses=(5, 4, 4, 4, 5), score=8.8,
+         changed=["Review (the coordinator, 2026-12-21): A against today's 200 % shot, mark by mark. Missing or "
+                  "wrong: the default notch on the cap knobs; the blocks' amounts written (65, 40, 50 · 75 % chance, "
+                  "80, 90 %), their start notch and the chance's dashed edge; the lane sounding now lit (REPEAT) apart "
+                  "from the lane picked (its bar); the playhead's column lit and only the step playing bright (the "
+                  "whole repeat block was); the LED per step and the counter under the pads; the bezels' titles and "
+                  "the grid's reading «Step 1/16 · Bars 1 · Swing 0 %»; the cloud's «Grains sounding 12», «Position "
+                  "700 ms», the size bracket «Size 110 ms», the pitch band, the grains' pitches and its locale words "
+                  "(«Two seconds back», «Now»); First key a knob, not a well; Crush's rate turned at 0.60 for 6 kHz "
+                  "(the log law gives 0.66); Spray at 550/2000 (its range is 0…1000 ms); Position, Spray and Size "
+                  "arcs from the minimum (defaults 120 ms, 60 ms, 90 ms); the cards' words «Jump», «Slice», «Sweep "
+                  "from/to/curve», «Warble» where today's say «Interval», «Reverse slice», «From», «To», «Curve», "
+                  "«Classic warble»"],
+         still=["each missing mark back, each misread value read as today"]),
+    dict(n=8, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the cap knobs carry today's default notch (a bright tick past the scale); every turn and arc "
+                  "checked against cantus-core's ranges and defaults (step 0…6 from 3, bars from 1, swing/mix/clevel, "
+                  "out ±24, key 0…127 from C3, xfade 0.5…10 from 2, seed, rsize … wlvl, krate 100…48 000 log from "
+                  "6 kHz, cpos 0…2000 from 120, cspray 0…1000 from 60, csize 5…500 log from 90, cdens 1…200 log "
+                  "from 24, cpitch, crand, cscale from Chromatic, cspread, crev, cwin) — Crush's rate, Spray and "
+                  "the cloud's three defaults corrected; First key a knob (C3) as today",
+                  "the lanes: the bezel's strip engraved «The lanes, in time with the song» with «Step 1/16 · Bars "
+                  "1 · Swing 0 %»; each block's start notched in white, its amount and chance written when not "
+                  "whole (over it where the cell has room, inside it in the dark when not), the gate's chance a "
+                  "dashed edge; REPEAT, sounding now, lit pink, the throw (picked) marked with today's bar; the "
+                  "playhead's column lit, only step 15 bright; under the pads a square LED per step (15 lit) and "
+                  "the counter «15 / 16»; rows 34 → 32.6 px to make room",
+                  "the cloud: its title and Freeze on the bezel's strip; «Grains sounding 12» and «Position 700 ms» "
+                  "at its top; the pitch the grains may take (+7 ± 12: −5 … +19) and the spray as bands; grains as "
+                  "today's lenses, as long as their size (110 ms), a dot at their middle; each sounding pitch "
+                  "(−5, 0, +7, +12) once at its row's «now» end; «Two seconds back», «Now» and the size bracket "
+                  "«Size 110 ms» under it; «st» on the axis",
+                  "the cards' words as today's (fractus.l.*): Interval, Reverse slice, From, To, Curve, Classic warble; B's cards had every knob at half a turn, now at their values and defaults",
+                  "re-measured in Slate, Paper and Night: covered none; smallest text 11 px; 26 cap knobs 40 px, "
+                  "Mix 48 px; densest 200 × 200 44 items at (220, 138) against a median of 14.5 (the names and the "
+                  "step grid, earned); contrast 150 pairs, none under; the Spanish, filter and pitch boards fit"],
+         still=["kept on purpose, the approved direction: the four pages give way to a lane's name opening its "
+                "module (owner-approved 2026-12-21); today's keyboard «The keys that play the lanes» is each lane's "
+                "key beside its name; the row-end wells and the cards' value arcs are A's own",
+                "kept on purpose: the grains' pitches once per sounding pitch at the row's end, not a chip over "
+                "every grain (today's chips sit on the grains and on each other); the blocks' words in the cell's "
+                "room or inside the block, not on chips over the block's top",
+                "kept on purpose: the key reads «Freeze» (its control's name, fractus.l.freeze) with its lamp for "
+                "the state, where today's writes «Frozen»",
+                "code: the counter in today's seven-segment painter (drawn here in the mono)",
+                "code: the cards' labels are the locale's fractus.l.* words; the long fx.fractus.* names stay for "
+                "tooltips and automation lanes",
                 "code: the sheen and graticule as the kit's Display::Scope painter (today's), not new art",
                 "code: the Night bloom as the kit's glow under lit cells, not a blur"]),
 ]
