@@ -1,7 +1,8 @@
 """Fractus (glitch sequencer and grain cloud, 1340 × 720) — round 51 faces, fourth batch (design only).
 
 Its skin kept (kit/skin/side_fxa.rs FRACTUS, the face): graphite (Material::Matte as shot), the
-lanes and the cloud on a scope's dark glass (Display::Scope), the steps lit pink and the grains
+lanes and the cloud on today's scope (Display::Scope: a metal bezel with screws, dark teal glass,
+a faint graticule, a diagonal sheen), the steps lit pink and the grains
 green, cap knobs (KnobShape::Cap), lamps (SwitchShape::Lamp), condensed capitals with mono
 values, a stripe (Plate::Stripe), rules between the cards.
 
@@ -46,11 +47,11 @@ def save(s, unit, tag, tries=3):
 
 
 # The scope stays dark in every theme.
-SCOPE = "#0f0e12"
-SCOPE_HI = "#17161c"
-CELL = "#19171d"
-CELL_EDGE = "#26232c"
-BEAT = "#2c2933"
+SCOPE = "#0c1418"          # today's scope glass: a dark teal
+SCOPE_HI = "#17242b"
+CELL = "#151518"
+CELL_EDGE = "#2b2f35"
+BEAT = "#24242a"
 PINK = "#ec5f9c"
 PINK_HI = "#ff8cbd"
 PINK_DIM = "#a8466f"
@@ -58,24 +59,25 @@ GREEN = "#b5ea8f"
 GREEN_DIM = "#6f9a55"
 SC_INK = "#ece9f1"
 SC_DIM = "#a9a4b4"
-BEZEL = ("#2a282f", "#141317")
+SHEEN = 0.045              # the glass's diagonal sheen (white), over everything on it
+GLASS_LIT = mix(SCOPE_HI, "#ffffff", SHEEN)
 
 THEMES = {
     "slate": dict(GLOW=0, DECK=("#2b2838", "#211f2b"), CARD="#353147", CARD_EDGE="#141219", INK="#f2f0f6",
                   LABEL="#dcd9e4", DIM="#aaa6b8", WELL="#121117", WELL_EDGE="#000000", SKIRT="#1a181f",
                   RIM="#8f8aa0", SCALE="#a7a2b4", RULE="#4d4862", STRIPE=PINK, SHADE=0.45, KEY="#2a2735",
                   KEY_ON="#f27aae", KEY_ON_INK="#22101a", KEY_INK="#dcd9e4", LAMP_OFF="#4a4558",
-                  ACC=PINK, ACC_T="#ff8cbd"),
+                  ACC=PINK, ACC_T="#ff8cbd", BEZEL=("#44464e", "#1c1d21")),
     "paper": dict(GLOW=0, DECK=("#ebe8f6", "#dedaf0"), CARD="#f7f5fc", CARD_EDGE="#b4aec8", INK="#1a1724",
                   LABEL="#272334", DIM="#575269", WELL="#ffffff", WELL_EDGE="#a9a3bd", SKIRT="#1a181f",
                   RIM="#1a181f", SCALE="#575269", RULE="#cbc5dc", STRIPE="#c23472", SHADE=0.12, KEY="#e6e2f2",
                   KEY_ON="#c23472", KEY_ON_INK="#ffffff", KEY_INK="#272334", LAMP_OFF="#c4bed4",
-                  ACC="#c23472", ACC_T="#a82a62"),
+                  ACC="#c23472", ACC_T="#a82a62", BEZEL=("#9e9bab", "#6c6979")),
     "night": dict(GLOW=2.6, DECK=("#17142a", "#0f0d1c"), CARD="#211d3a", CARD_EDGE="#000000", INK="#f0eef8",
                   LABEL="#d9d6e8", DIM="#a7a2c0", WELL="#0b0a14", WELL_EDGE="#000000", SKIRT="#141220",
                   RIM="#8a84a8", SCALE="#a29dbb", RULE="#3d3760", STRIPE=PINK, SHADE=0.6, KEY="#1c1932",
                   KEY_ON="#f27aae", KEY_ON_INK="#22101a", KEY_INK="#d9d6e8", LAMP_OFF="#3c3756",
-                  ACC=PINK, ACC_T="#ff8cbd"),
+                  ACC=PINK, ACC_T="#ff8cbd", BEZEL=("#35314d", "#141225")),
 }
 THEME = "slate"
 
@@ -149,11 +151,49 @@ def group(s, x, y, w, text, col=None):
     s.line(tx, y - 4, x + w, y - 4, RULE, 1)
 
 
+BZ = 10   # the bezel's width
+
+
+def screw(s, cx, cy, a=0.6):
+    s.circle(cx, cy + 0.6, 3.6, fill="#000", op=0.55)
+    s.circle(cx, cy, 3.2, fill=s.rad([(0, "#d4d6dc"), (0.6, "#8a8c94"), (1, "#4c4e55")], cx=0.35, cy=0.3, r=0.9))
+    dx, dy = 2.4 * math.cos(a), 2.4 * math.sin(a)
+    s.line(cx - dx, cy - dy, cx + dx, cy + dy, "#26272b", 1.1)
+
+
 def bezel(s, x, y, w, h):
-    """The scope's bezel: a dark frame, the glass inside it, four screws' worth of edge."""
+    """The scope as today's face has it (Display::Scope): a metal bezel with a screw in each
+    corner, the dark teal glass inside, a faint graticule and the edge's ticks."""
     s.rect(x, y + 2, w, h, 8, fill="#000", op=SHADE)
     s.rect(x, y, w, h, 8, fill=s.lin([(0, BEZEL[0]), (1, BEZEL[1])]), stroke="#000", sw=1)
-    s.rect(x + 8, y + 8, w - 16, h - 16, 4, fill=s.lin([(0, SCOPE_HI), (1, SCOPE)]), stroke="#000", sw=1)
+    s.line(x + 8, y + 1, x + w - 8, y + 1, "#ffffff", 1, op=0.22)
+    for k, (sx, sy) in enumerate(((x + 5.5, y + 5.5), (x + w - 5.5, y + 5.5), (x + 5.5, y + h - 5.5),
+                                  (x + w - 5.5, y + h - 5.5))):
+        screw(s, sx, sy, 0.5 + k * 0.9)
+    gx, gy, gw, gh = x + BZ, y + BZ, w - 2 * BZ, h - 2 * BZ
+    s.rect(gx, gy, gw, gh, 4, fill=s.lin([(0, SCOPE_HI), (1, SCOPE)]), stroke="#000", sw=1)
+    # the graticule: faint major lines every 24 px, the minor ticks along the glass's edges
+    for xx in range(int(gx) + 24, int(gx + gw), 24):
+        s.line(xx, gy + 1, xx, gy + gh - 1, "#bfe6ee", 1, op=0.035)
+    for yy in range(int(gy) + 24, int(gy + gh), 24):
+        s.line(gx + 1, yy, gx + gw - 1, yy, "#bfe6ee", 1, op=0.035)
+    for xx in range(int(gx) + 6, int(gx + gw), 6):
+        ln = 4 if (xx - int(gx)) % 24 == 0 else 2
+        s.line(xx, gy + 1, xx, gy + 1 + ln, "#bfe6ee", 1, op=0.16)
+        s.line(xx, gy + gh - 1, xx, gy + gh - 1 - ln, "#bfe6ee", 1, op=0.16)
+    s.line(gx + 4, gy + 1.5, gx + gw - 4, gy + 1.5, "#000000", 1.5, op=0.5)
+
+
+def sheen(s, x, y, w, h):
+    """The glass's sheen as today's: two diagonal streaks of light across it, over what it shows."""
+    gx, gy, gw, gh = x + BZ, y + BZ, w - 2 * BZ, h - 2 * BZ
+    clip = s.clip(f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="4"/>')
+    s.open(clip=clip)
+    for a0, a1, op in ((0.30, 0.44, SHEEN), (0.48, 0.52, SHEEN * 0.7)):
+        sk = gh * 0.35
+        s.poly([(gx + gw * a0 + sk, gy), (gx + gw * a1 + sk, gy), (gx + gw * a1 - sk, gy + gh),
+                (gx + gw * a0 - sk, gy + gh)], fill="#ffffff", op=op, closed=True)
+    s.close()
 
 
 def cap(s, cx, cy, r, v, default=0.0, col=None, ticks=True):
@@ -355,29 +395,30 @@ def cloud_scope(s, x=KX, y=KY, w=KW, h=KH, es=False):
 def cloud_card(s, x=KX, y=KY + KH + 10, w=KW, h=None, es=False):
     h = h or (694 - y)
     card(s, x, y, w, h)
-    cw = (w - 24) / 4
-    c = lambda k: x + 12 + cw * (k + 0.5)
     g = GREEN if THEME != "paper" else "#3f7a1c"
+    # CLOUD: its five knobs in one row, under its own heading
+    c5 = (w - 24) / 5
     group(s, x + 12, y + 24, w - 24, "Nube" if es else "Cloud", g)
-    row = [("Level", 0.45, "45", "%"), ("Position", 700 / 2000, "700", "ms"), ("Spray", 550 / 2000, "550", "ms"),
-           ("Size", math.log(110 / 5) / math.log(100), "110", "ms")]
-    row_es = ["Nivel", "Posición", "Dispersión", "Tamaño"]
-    for k, (lab, v, val, unit) in enumerate(row):
-        cell(s, c(k), y + 44, row_es[k] if es else lab, v, val, unit, R=20, col=g)
-    cell(s, c(0), y + 158, "Densidad" if es else "Density", math.log(110) / math.log(200), "110", "/s", R=20,
-         col=g, default=math.log(24) / math.log(200))
-    group(s, x + 12 + cw, y + 138, w - 24 - cw, "Granos" if es else "Grains", g)
+    row = [("Level", 0.45, "45", "%", 0.0), ("Position", 700 / 2000, "700", "ms", 0.0),
+           ("Spray", 550 / 2000, "550", "ms", 0.0), ("Size", math.log(110 / 5) / math.log(100), "110", "ms", 0.0),
+           ("Density", math.log(110) / math.log(200), "110", "/s", math.log(24) / math.log(200))]
+    row_es = ["Nivel", "Posición", "Dispersión", "Tamaño", "Densidad"]
+    for k, (lab, v, val, unit, d) in enumerate(row):
+        cell(s, x + 12 + c5 * (k + 0.5), y + 44, row_es[k] if es else lab, v, val, unit, R=20, col=g, default=d)
+    # GRAINS: its own heading over the panel's whole width, two rows of three (pitch; the grain)
+    c3 = (w - 24) / 3
+    group(s, x + 12, y + 150, w - 24, "Granos" if es else "Grains", g)
     row2 = [("Pitch", 0.5 + 7 / 48, "+7", "st", 0.5), ("Pitch spread", 12 / 24, "±12", "st", 0.0),
             ("Scale", 5 / 6, "Fifths", "", 1 / 6)]
     row2_es = ["Tono", "Dispersión de tono", "Escala"]
     for k, (lab, v, val, unit, d) in enumerate(row2):
-        cell(s, c(k + 1), y + 158, row2_es[k] if es else lab, v, ("Quintas" if es and lab == "Scale" else val),
-             unit, R=20, col=g, default=d)
+        cell(s, x + 12 + c3 * (k + 0.5), y + 170, row2_es[k] if es else lab, v,
+             ("Quintas" if es and lab == "Scale" else val), unit, R=20, col=g, default=d)
     row3 = [("Spread", 0.5, "50", "%", 0.5), ("Reversed", 0.0, "0", "%", 0.0), ("Shape", 0.0, "Smooth", "", 0.0)]
     row3_es = ["Apertura", "Al revés", "Forma"]
     for k, (lab, v, val, unit, d) in enumerate(row3):
-        cell(s, c(k + 1), y + 266, row3_es[k] if es else lab, v, ("Suave" if es and lab == "Shape" else val),
-             unit, R=20, col=g, default=d)
+        cell(s, x + 12 + c3 * (k + 0.5), y + 270, row3_es[k] if es else lab, v,
+             ("Suave" if es and lab == "Shape" else val), unit, R=20, col=g, default=d)
 
 
 # ------------------------------------------------------------------ A: each lane's module
@@ -497,7 +538,9 @@ def option_a(theme="slate", es=False, lane=8):
     s = frame(UNIT, DECK[1], theme=theme)
     deck(s)
     lanes_a(s, es)
+    sheen(s, GX, GY, GW, GH)
     cloud_scope(s, es=es)
+    sheen(s, KX, KY, KW, KH)
     cloud_card(s, es=es)
     deck_a(s, es)
     return s
@@ -544,6 +587,7 @@ def option_b():
     s.text(cx, cy + 8, f"{NOW + 1}", 30, PINK_HI, MONO, 600, "middle")
     s.text(cx, cy + 30, "/ 16", 12, SC_DIM, MONO, 500, "middle")
     cloud_scope(s, 664, 46, 660, 250)
+    sheen(s, 664, 46, 660, 250)
     card(s, 664, 306, 660, 388)
     for r_, (title, items) in enumerate((("Delay throw", [("Time", "1/8D", ""), ("Feedback", "45", "%"),
                                                           ("Tone", "5.0", "kHz"), ("Level", "80", "%"),
@@ -577,7 +621,15 @@ def pairs():
             ("cloud block on cell", GREEN, CELL, "ui"), ("empty cell on scope", CELL_EDGE, SCOPE, "decor"),
             ("grain on scope", GREEN, SCOPE, "ui"), ("grain words", GREEN, SCOPE, "text"),
             ("axis words on scope", SC_DIM, SCOPE, "text"), ("playhead on cell", "#ffffff", CELL, "ui"),
-            ("cloud arc on card", GREEN if THEME != "paper" else "#3f7a1c", CARD, "ui")]
+            ("cloud arc on card", GREEN if THEME != "paper" else "#3f7a1c", CARD, "ui"),
+            # the glass at its lightest: the gradient's top under the sheen
+            ("lane name on lit glass", SC_INK, GLASS_LIT, "text"), ("lane name picked on lit glass", PINK_HI,
+                                                                    mix(GLASS_LIT, "#ffffff", 0.06), "text"),
+            ("key note on lit glass", SC_DIM, GLASS_LIT, "text"), ("counter on lit glass", PINK_HI, GLASS_LIT, "text"),
+            ("axis words on lit glass", SC_DIM, GLASS_LIT, "text"), ("grain words on lit glass", GREEN, GLASS_LIT, "text"),
+            ("chance words on a lit beat cell", PINK_HI, mix(BEAT, "#ffffff", SHEEN), "text"),
+            ("block on a lit beat cell", PINK, mix(BEAT, "#ffffff", SHEEN), "ui"),
+            ("grain on lit glass", GREEN, GLASS_LIT, "ui")]
 
 
 TEXT = dict(
@@ -587,14 +639,17 @@ TEXT = dict(
     piel_es="Se conserva: grafito, los carriles y la nube en el cristal oscuro de un osciloscopio, los pasos rosa "
             "y los granos verdes, perillas con tapa plateada, teclas con piloto, mayúsculas condensadas con "
             "valores en mono, la franja y las reglas.",
-    A_es="Los carriles son la unidad y su índice. Diez carriles en el orden del sonido, cada bloque tan alto como "
+    A_es="Los carriles son la unidad y su índice, en el cristal del osciloscopio de hoy (bisel de metal con "
+         "un tornillo en cada esquina, vidrio verdoso oscuro, una retícula tenue y el brillo en diagonal). Diez "
+         "carriles en el orden del sonido, cada bloque tan alto como "
          "su cantidad y, si no es seguro, su probabilidad escrita encima; al final de cada fila, en un pozo, el "
          "ajuste principal del carril (su figura, su intervalo, sus bits…), así se lee de un vistazo qué hace cada "
          "uno. El nombre de un carril abre su módulo: la segunda fila de la placa es el módulo del carril elegido "
          "(se acabaron las páginas: los carriles son las pestañas), junto al bloque elegido (Cantidad, "
          "Probabilidad) y Uniones y Semilla; la primera fila es el conjunto (Rejilla, Interpretación, Salida, con "
          "Mezcla de protagonista). La nube conserva su columna: los granos en un osciloscopio de tono × tiempo, "
-         "las notas de la escala encendidas como filas, Congelar en su cristal, y todas sus perillas a la vista.",
+         "las notas de la escala encendidas como filas, Congelar en su cristal, y debajo NUBE (sus cinco perillas "
+         "en una fila) y GRANOS (dos filas de tres: el tono y el grano), todo a la vista.",
     B_es="Un secuenciador en anillo: los diez carriles como anillos concéntricos alrededor de un reloj de pasos, el "
          "cursor una manecilla; al lado, la nube y tres tarjetas (el carril elegido, la rejilla, la nube).",
     why_es="A se lee como una partitura: de izquierda a derecha el tiempo, de arriba abajo los módulos, y cada fila "
@@ -604,13 +659,15 @@ TEXT = dict(
     fault_en="a clear sequencer (ten lanes, one per module) with a grain cloud beside it, but the controls are tiny "
              "and live on four pages of cards: to touch the throw or the gate you hunt for its page; the cloud "
              "hides half its knobs",
-    A_en="«Lanes»: the lanes are the unit and its index; ten lanes in the DSP's order, each block as tall as its "
+    A_en="«Lanes»: the lanes are the unit and its index, on today's scope glass (a metal bezel with a screw in "
+         "each corner, the dark teal glass, a faint graticule, the diagonal sheen); ten lanes in the DSP's order, each block as tall as its "
          "amount, its chance (when not certain) written over it; at each row's end the lane's main setting in a "
          "well (note value, interval, bits …) so each lane says what it does; a lane's name opens its module: the "
          "deck's second row is the picked lane's module (no pages: the lanes are the tabs) beside the picked "
          "block (Amount, Chance) and Joins and Seed; the first row is the whole (Grid, Playing, Output, Mix the "
          "hero); the cloud keeps its column: grains on a pitch × time scope, the scale's notes lit as rows, Freeze "
-         "on its glass, and every cloud and grain knob in sight",
+         "on its glass, and under it CLOUD (its five knobs in one row) and GRAINS (two rows of three: pitch, the "
+         "grain), all in sight",
     B_en="«Ring»: a ring sequencer, the ten lanes as concentric rings round a clock of steps, the playhead a hand; "
          "beside it the cloud's scope and three cards (the lane picked, the grid, the cloud)",
     why_en="A reads like a score: time left to right, modules top to bottom, each row saying what it does without "
@@ -664,6 +721,34 @@ PASSES = [
                 "code: the cards' labels are the locale's names without the group's word (Level under CLOUD = "
                 "«Cloud level»); the long names stay for tooltips and automation lanes",
                 "code: «Barrido desde» and «Barrido hasta» stand 9 px apart in Spanish: keep the 86 px step",
+                "code: the Night bloom as the kit's glow under lit cells, not a blur"]),
+    dict(n=5, lenses=(5, 4, 5, 5, 4), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) withdrew the 10: today's face puts the lanes in the Scope "
+                  "display — a bezel, a graticule, a sheen — and A's grid sat on a plain dark card, so the skin read "
+                  "weaker than today's", "and the grain panel's GRAINS heading began mid-row, leaving Density (a "
+                  "Cloud knob) outside it with an empty hole under it"],
+         still=["the lanes and the cloud on the scope glass, legible", "the grain panel on a clean grid: no heading "
+                "mid-row, no hole"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["both scopes (the lanes, the cloud; B's cloud too) in today's Display::Scope: a 10 px metal "
+                  "bezel (its own metal in each theme) with a lit top edge and a slotted screw in each corner; the "
+                  "glass the shot's dark teal (#17242b → #0c1418, sampled from today's 200 % shot); a graticule "
+                  "every 24 px at 3.5 % and the minor ticks along its top and bottom edges; two diagonal streaks of "
+                  "sheen at 4.5 % laid over the cells as today's", "legibility kept: the cells neutral graphite "
+                  "(#151518, the beats #24242a) so pink and green stand on them as before; contrast checked at the "
+                  "glass's lightest (its top under the sheen) for every word and mark on it — 123 pairs, none under",
+                  "the grain panel re-laid: CLOUD's five knobs (Level, Position, Spray, Size, Density) in one row "
+                  "under its heading; GRAINS a heading across the panel's whole width, then two rows of three "
+                  "(Pitch, Pitch spread, Scale; Spread, Reversed, Shape) on a three-column grid; no hole",
+                  "re-measured in Slate, Paper and Night: covered none; smallest text 11 px; 24 cap knobs 40 px, "
+                  "Mix 48 px; densest 200 × 200 39 items at (680, 218) against a median of 13.5 (the step grid "
+                  "itself, earned); the Spanish and filter boards fit"],
+         still=["PREGUNTA: today's four pages (Sequencer, Slicing, Colour, Cloud) go away: a lane's name opens "
+                "its module in the deck, the cloud's knobs are always in sight. Recommended as drawn.",
+                "code: the cards' labels are the locale's names without the group's word (Level under CLOUD = "
+                "«Cloud level»); the long names stay for tooltips and automation lanes",
+                "code: «Barrido desde» and «Barrido hasta» stand 9 px apart in Spanish: keep the 86 px step",
+                "code: the sheen and graticule as the kit's Display::Scope painter (today's), not new art",
                 "code: the Night bloom as the kit's glow under lit cells, not a blur"]),
 ]
 
