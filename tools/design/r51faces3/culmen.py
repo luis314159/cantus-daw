@@ -3,8 +3,8 @@
 Its skin kept (kit/skin/dynamics.rs CULMEN): a mastering rack's deep sapphire lacquer
 (Material::Lacquer) with rack ears, its gain and loudness on a fluorescent display
 (Display::Vfd), LED-ring encoders (KnobShape::Custom(led_ring_encoder)), lamp keys
-(SwitchShape::Lamp), a badge (Plate::Badge), wide light capitals (Case::Upper, tracking 0.18,
-Regular).
+(SwitchShape::Lamp), wide light capitals (Case::Upper, tracking 0.18,
+Regular). Its badge (Plate::Badge) is left to the header, which already carries the name.
 
 A «Cumbre» (pick): the summit. The loudness first, top left: a tall column, the short-term
     and momentary bars climbing to the target (the summit mark), the integrated value big, the
@@ -417,17 +417,6 @@ def big_curve(s, x, y, w, h, thr=-14, ratio=1.5, rng=12, thr_lo=-36, ratio_lo=1.
     s.circle(X(level), Y(out(level)), 3.8, fill="#ffffff", stroke=col, sw=1.4)
 
 
-def badge(s, cx, cy, w=196, h=44):
-    """The badge (Plate::Badge): a brushed nickel plate, the name in wide sapphire capitals."""
-    s.rect(cx - w / 2, cy - h / 2 + 1.5, w, h, 4, fill="#000", op=0.35)
-    s.rect(cx - w / 2, cy - h / 2, w, h, 4, fill=s.lin([(0, "#c9d0db"), (1, "#7c8698")]))
-    s.rect(cx - w / 2 + 2, cy - h / 2 + 2, w - 4, h - 4, 3, fill=s.lin([(0, "#13234a"), (1, "#0b1631")]))
-    for rx in (cx - w / 2 + 9, cx + w / 2 - 9):
-        s.circle(rx, cy, 2.3, fill=s.rad([(0, "#ffffff"), (1, "#6d778a")], cx=0.35, cy=0.3))
-    s.text(cx, cy - 1, "CULMEN", 15, "#e6ecf6", SANS, 500, "middle", track=0.36)
-    s.text(cx, cy + 14, "MAXIMIZER", 11, "#aeb9cc", SANS, 500, "middle", track=0.3)
-
-
 def knob_cell(s, cx, top, lab, v, val, unit, r=20, bipolar=False, ww=64, hero=False, lab_size=11, track=0.08):
     caps(s, cx, top, lab, lab_size, LABEL, "middle", track=track)
     cy = top + 14 + r + (9 if hero else 7)
@@ -517,20 +506,24 @@ def option_a(theme="slate"):
     # HEAR
     ox, oy, ow, oh = 1012, 342, 198, 346
     plate(s, ox, oy, ow, oh, "Hear")
+    # one grid, 28 px between items: the first keys' tops on the band modules' (ny + 42), the last
+    # menu's foot on the Stereo keys' and the brickwall's wells' (≈ + 336); no badge — the header
+    # already carries the name
+    kh, step = 32, 60
     kw3 = (ow - 32 - 8) / 3
     for i, lab in enumerate(("Output", "1:1", "Match")):
-        lamp_key(s, ox + 16 + i * (kw3 + 4), oy + 44, kw3, 28, lab, i == 0)
-    lamp_key(s, ox + 16, oy + 84, ow - 32, 28, "Delta: what it changes", False)
+        lamp_key(s, ox + 16 + i * (kw3 + 4), oy + 42, kw3, kh, lab, i == 0)
+    lamp_key(s, ox + 16, oy + 42 + step, ow - 32, kh, "Delta: what it changes", False)
     hw2 = (ow - 36) / 2
-    lamp_key(s, ox + 16, oy + 124, hw2, 28, "True peak", True)
-    lamp_key(s, ox + 20 + hw2, oy + 124, hw2, 28, "DC filter", False)
+    lamp_key(s, ox + 16, oy + 42 + 2 * step, hw2, kh, "True peak", True)
+    lamp_key(s, ox + 20 + hw2, oy + 42 + 2 * step, hw2, kh, "DC filter", False)
     for j, (lab, val) in enumerate((("Dither", "Off"), ("Noise shaping", "Flat"))):
-        yy = oy + 180 + j * 52
-        caps(s, ox + 16, yy, lab, 11, LABEL, track=0.08)
-        s.rect(ox + 16, yy + 8, ow - 32, 24, 3, fill=WELL, stroke=WELL_EDGE, sw=1)
-        s.text(ox + 26, yy + 25, val, 11.5, INK, SANS, 500)
-        s.poly([(ox + ow - 34, yy + 17), (ox + ow - 26, yy + 17), (ox + ow - 30, yy + 23)], fill=DIM, closed=True)
-    badge(s, ox + ow / 2, oy + 306, w=166)
+        top = oy + 222 + j * 70          # the block: its capitals (8 px), 6 px, a 28 px menu
+        caps(s, ox + 16, top + 8, lab, 11, LABEL, track=0.08)
+        my = top + 14
+        s.rect(ox + 16, my, ow - 32, 28, 3, fill=WELL, stroke=WELL_EDGE, sw=1)
+        s.text(ox + 26, my + 19, val, 11.5, INK, SANS, 500)
+        s.poly([(ox + ow - 34, my + 11), (ox + ow - 26, my + 11), (ox + ow - 30, my + 17)], fill=DIM, closed=True)
     return s
 
 
@@ -595,7 +588,6 @@ def pairs():
         ("above head, on the curve's glass", RED, VFD, "text"),
         ("below head, on the curve's glass", GREEN, VFD, "text"),
         ("split mark", ACC, PLATE, "ui"), ("printed rule", RULE, PLATE, "decor"),
-        ("badge name", "#e6ecf6", "#13234a", "text"), ("badge line", "#aeb9cc", "#13234a", "text"),
         ("VFD words", V_INK, VFD, "text"), ("VFD scale", V_DIM, VFD, "text"),
         ("output peaks", OUTC, VFD, "ui"), ("input line", INC, VFD, "ui"), ("brickwall", RED, VFD, "ui"),
         ("ceiling line", "#ffd0d0", VFD, "ui"), ("target, on the column", GREEN, VFD, "text"),
@@ -610,8 +602,8 @@ TEXT = dict(
            "sonoridad como una tabla de números pequeños, y debajo dos filas densas de perillas pequeñas "
            "(diez de la banda completa, siete del muro) con salida y carácter en menús.",
     piel_es="Se conserva: un rack de masterización en laca zafiro profundo con orejas de rack, la ganancia y la "
-            "sonoridad en una pantalla fluorescente (VFD), encoders con anillo de LED, teclas con lámpara, placa "
-            "de marca, mayúsculas anchas y ligeras.",
+            "sonoridad en una pantalla fluorescente (VFD), encoders con anillo de LED, teclas con lámpara y "
+            "mayúsculas anchas y ligeras (la placa de marca la lleva ya la cabecera).",
     A_es="«Cumbre». Arriba a la izquierda, lo primero que se lee, la sonoridad es una columna alta: "
          "momentánea y corto plazo suben hacia el objetivo, el objetivo es la marca de la cumbre, la integrada "
          "en grande con su veredicto («En el objetivo (+0,5 LU)») y Aprender empuje a mano. A su lado la "
@@ -712,9 +704,18 @@ PASSES = [
                   "still drag them — no value hides behind a drag and no knob was added",
                   "the column's loose «−14» dropped (the scale prints it, the well holds it), so the verdict "
                   "has its line; modules 104 → 86 px tall so each row of the band editor breathes",
-                  "measure2 and contrast re-run in Slate, Paper and Night (numbers in the report); the densest "
-                  "spot is now the selected band's editor — six wells and four knobs, every one a control of "
-                  "today's face, earned"],
+                  "measure2 and contrast re-run in Slate, Paper and Night; the densest spot is now the Bands "
+                  "header (count keys, crossover menu, slope keys) with the eight on/solo lamps — 40 items "
+                  "against a median of 11, every one a control of today's face, earned"],
+         still=["(the coordinator's review: the CULMEN MAXIMIZER badge at the foot of Hear takes room the "
+                "column needs; Hear's items sit on an uneven rhythm — see pass 5)"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the badge removed (the header already carries the name; no new element in its place)",
+                  "Hear on one grid, 28 px between every item: Output / 1:1 / Match, Delta, True peak + DC "
+                  "filter as 32 px keys, then Dither and Noise shaping as capitals over 28 px menus; the first "
+                  "keys' tops on the band modules' (y 384), the last menu's foot on the Stereo keys' and the "
+                  "brickwall's wells' (y ≈ 678)",
+                  "measure2 and contrast re-run in Slate, Paper and Night (numbers in the report)"],
          still=["nothing on the board I would change; for the kit: the band count keys read 1/2/3 here "
                 "(Spanish «Una/Dos/Tres» short forms exist) — a wording choice for the code, not the board"]),
 ]
