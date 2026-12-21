@@ -29,7 +29,17 @@ BEFORE = {u: 6.4 for u in ("sibilus", "terminus", "spatium", "latitudo", "calor"
 # module may also declare EXTRA = [(file, caption_es), …]; that wins over this table.
 EXTRA = {}
 # The owner's questions in Spanish (the modules write them in English, as the record).
-PREG_ES = {}  # unit -> [question in Spanish, …], filled when a unit asks one
+PREG_ES = {
+    "spatium": ["La ventana Cola de hoy (la envolvente en el tiempo y su vista Espectro) y las pestañas Curva de caída / "
+                "EQ posterior dejan su lugar a la bóveda, que dibuja la cola por frecuencia y tiempo con las dos curvas "
+                "siempre a la vista. ¿De acuerdo? Recomiendo que sí: la caída medida se queda en los anillos, en la fila "
+                "de la tabla y en los 3.19 s."],
+    "unda": ["Hoy, en Play, el cristal de Unda enseña siempre la tabla, también con los motores Partes y Grana; sus "
+             "dibujos propios (los parciales y la nube de granos) solo están en Edit. Recomiendo que en Play el cristal "
+             "enseñe el dibujo de su motor —cada parcial donde suena, los granos en el tiempo— y que el interruptor "
+             "3D / 2D pase a «Parciales | Tabla» o «Granos | Tabla» para volver a la tabla. ¿Lo aprobamos así o Play "
+             "sigue enseñando solo la tabla?"],
+}
 
 
 def esc(s):
