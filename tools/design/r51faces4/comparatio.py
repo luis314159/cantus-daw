@@ -426,6 +426,12 @@ def hero(s, x, y, w, h, words):
     edges = [(20, 200), (200, 4000), (4000, 20000)]
     for e in (200, 4000):
         s.line(fx(e, x0, x1), sy + 8, fx(e, x0, x1), sy + 58, GRAT, 1, dash="3 3")
+    for b, (lo, hi) in enumerate(edges):
+        cx = (fx(lo, x0, x1) + fx(hi, x0, x1)) / 2
+        # width 1.0 (the full stereo) marked by two faint brackets, mono by the centre tick
+        for e in (-60, 60):
+            s.line(cx + e, sy + 10, cx + e, sy + 36, GRAT, 1.2)
+        s.line(cx, sy + 10, cx, sy + 36, GRAT, 1)
     data_open(s)
     for b, (lo, hi) in enumerate(edges):
         cx = (fx(lo, x0, x1) + fx(hi, x0, x1)) / 2
@@ -791,6 +797,29 @@ PASSES = [
          still=["the densest 200 × 200 is the mix tower (44 items against a median of 8): scale, readings, units",
                 "the stereo lane's lows show a dot (width 0.01): honest but reads as a glitch",
                 "Paper looks like Slate (the console is an object)"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review (mine) — inventory against today's face, every control and reading on A: the two decks' "
+                  "lamps, short-term, integrated, momentary, true peak, loudness range and level column; the "
+                  "tonal balance with Thirds / Sixths; the difference with its legend and the match EQ, Send to "
+                  "Aequalis; dynamics (the short-term distribution, crest factor, peak to loudness, both sides); "
+                  "stereo correlation and width for the whole, lows, mids, highs; the references' memories 1–8, "
+                  "name, length and loudness, Load reference…, Remove, the overview with the playhead and the "
+                  "dragged loop; the selector and its jewels; the blind test's A, B, X, both answers, New test, the "
+                  "score; the cards' Match, Offset, Measured over, Crossfade, Playback, Ahead by, Loop start, Loop "
+                  "end, Amount, Most change. Nothing lost; the blind test's start line («Listen to A, B and X…») is "
+                  "its empty state, shown in the score's place before the first answer",
+                  "the stereo lane drawn to a scale: each band's mono a centre tick and the full width (1.0) two "
+                  "faint brackets, so the lows' near-mono point reads as narrow, not as a glitch",
+                  "the 200 % sheet's crops re-framed (the glass with its legend, the blind test whole)",
+                  "measure2 in Slate, Paper and Night: covered none (14 022 data points); smallest text 11 px; "
+                  "knobs 49.4 px visible, the selector 109 px (the 31 and 36 px rings measure2 lists are the two "
+                  "jewels, not knobs); densest 200 × 200 the mix tower, 44 items against a median of 8 — its "
+                  "loudness scale and its six readings, today's own (the deck's four, the dynamics card's crest "
+                  "and PLR) in one 17.5-px list: earned; contrast 39 pairs × 3 themes, none below the bar"],
+         still=["nothing on the board I would change; for the code: the distribution is the short-term loudness "
+                "histogram today's dynamics display already keeps (now drawn on the tower's scale), the bands' "
+                "width brackets at 1.0, Night's bloom with the kit's glow rings; Paper and Slate look alike because "
+                "the console is an object (ADR 0143's sheet) — the Ivory colourway is the light console"]),
 ]
 
 
@@ -801,9 +830,9 @@ def main():
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
                     [("slate", (40, 60, 420, 520), "Slate: la torre de tu mezcla"),
-                     ("slate", (310, 60, 1090, 500), "Slate: el cristal — la diferencia y su corrección"),
+                     ("slate", (310, 66, 1090, 494), "Slate: el cristal — la diferencia y su corrección"),
                      ("paper", (540, 510, 1080, 712), "Paper: el selector y la igualación"),
-                     ("night", (1060, 510, 1360, 870), "Night: la prueba a ciegas y la reproducción")],
+                     ("night", (1064, 512, 1346, 862), "Night: la prueba a ciegas y la reproducción")],
                     note="Misma ventana (1400 × 900) y marco real (cabecera y pie de hoy); solo cambia el cuerpo. "
                          "La consola es un objeto: conserva sus colores en todos los temas (como hoy).")
 

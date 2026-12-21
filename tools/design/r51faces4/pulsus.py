@@ -231,6 +231,8 @@ def pad_key(s, x, y, w, h, pad, sel):
     s.rect(x, y, w, h, 5, fill=s.lin([(0, KEY_T), (1, KEY_B)]), stroke=SEL if sel else KEY_EDGE, sw=2 if sel else 1)
     if sel:
         s.rect(x - 3, y - 3, w + 6, h + 6, 7, fill="none", stroke=V_YEL, sw=1, op=0.45)
+        if GLOW:  # Night: the lit key glows on the dark carbon (the kit's glow rings)
+            s.rect(x - 6, y - 6, w + 12, h + 12, 10, fill="none", stroke=V_YEL, sw=4, op=0.12)
     lamp = V_YEL if sel else mix(KEY_B, "#000000", 0.35)
     s.rect(x + 8, y + 5, w - 16, 3.5, 1.75, fill=lamp, op=1.0 if sel else 0.7)
     name, note, model, choke = pad
@@ -540,6 +542,24 @@ PASSES = [
                   "Spanish measured: «AFINACIÓN», «FASE INICIAL», «SATURACIÓN», «Añadir inserto», «Apagado» fit "
                   "their cells; the locale's short forms Bajada / T. bajada for the pitch's two knobs"],
          still=["Night is Slate a step darker (its VFD blooms; the case does not)"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review (mine) — inventory against today's Edit view, all on A: the 14 pads with their names, "
+                  "notes, models, rendered hits, choke chips and links; + Pad; the kit's model; the chain's Add "
+                  "insert; the hit's readout, its handles A, H, D, P, T and both axes; Voice (voice and model with "
+                  "‹ › and their menus, Tune, Decay, Level, Pan); Character (Pitch drop, Pitch fall, Click, Start "
+                  "phase, Tone); Envelope (Attack, Hold, Curve); Filter (‹ Off ›, Cutoff, Resonance, Env → cutoff, "
+                  "dimmed while off as today); Shape (‹ Soft ›, Transient, Sustain, Drive); what scrolls under the "
+                  "fold named",
+                  "the pads' hits drawn as the grid renders them (min/max columns over each pad's own span): the "
+                  "kick rings, the hats hiss, the clap claps — no longer thin wedges",
+                  "Night its own: the lit pad glows on the darker carbon (and the VFD blooms)",
+                  "measure2 in Slate, Paper and Night: covered none (13 325 data points; the handles live on the "
+                  "rails, off the curves); smallest text 11 px; all 18 knobs 44 px visible (the off filter's "
+                  "included); densest 200 × 200 the pads, 22 items against a median of 11 (each key's name, note "
+                  "and model): earned; contrast 27 pairs × 3 themes, none below the bar"],
+         still=["nothing on the board I would change; for the code: the handles move from the curves to the "
+                "rails (pulsus_editor_display::handles), the pitch axis 20 Hz … 2 kHz for the voices with a pitch, "
+                "the empty grid places become «+ Pad»"]),
 ]
 
 
