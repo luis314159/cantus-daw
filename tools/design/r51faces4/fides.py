@@ -329,8 +329,8 @@ def p_guitar(s, cx, cy, ink):
     s.line(cx + 12, cy, cx + 20, cy, ink, 1.6)
 
 
-def p_violin(s, cx, cy, ink, k=1.0):
-    w, h = 11 * k, 8 * k
+def p_violin(s, cx, cy, ink, k=1.0, kh=None):
+    w, h = 11 * k, 8 * (kh or k)
     s.path(f"M{cx - w},{cy} Q{cx - w},{cy - h} {cx - w * 0.45},{cy - h} Q{cx - w * 0.1},{cy - h * 0.45} "
            f"{cx + w * 0.1},{cy - h * 0.45} Q{cx + w * 0.45},{cy - h} {cx + w},{cy - h * 0.7} "
            f"Q{cx + w * 1.1},{cy} {cx + w},{cy + h * 0.7} Q{cx + w * 0.45},{cy + h} {cx + w * 0.1},{cy + h * 0.45} "
@@ -340,7 +340,7 @@ def p_violin(s, cx, cy, ink, k=1.0):
 
 
 def p_cello(s, cx, cy, ink):
-    p_violin(s, cx - 3, cy, ink, 1.3)
+    p_violin(s, cx - 3, cy + 0.5, ink, 1.35, 1.08)  # longer, not taller: it stays inside its tile
 
 
 def p_harp(s, cx, cy, ink):
@@ -676,13 +676,35 @@ def resonator(s, x0=12, y0=354, x1=560, y1=556):
     cell(s, kx + 238, y0 + 52, "Inharmonicity", 19, 0.5, "0", "%", bipolar=True)
 
 
+def lamp(s, xr, y, on, word):
+    """The section's on/off switch in its heading: a pill with a lamp and its word, right-aligned at
+    xr; lit copper when on. Returns its left edge (the heading's rule stops short of it)."""
+    w = 26 + tw(word, 11, SANS, 600)
+    x = xr - w
+    fill = TILE_ON if on else TILE
+    s.rect(x, y, w, 18, 9, fill=s.lin([(0, mix(fill, "#ffffff", 0.06)), (1, mix(fill, "#000000", 0.08))]),
+           stroke=ACC if on else PLATE_EDGE, sw=1.2 if on else 1)
+    if on:
+        s.circle(x + 10, y + 9, 5, fill=ACC, op=0.25)
+    s.circle(x + 10, y + 9, 3.2, fill=ACC if on else mix(TILE, "#000000", 0.35),
+             stroke=ACC if on else TILE_INK, sw=0.9)
+    s.text(x + 19, y + 13, word, 11, INK if on else TILE_INK, SANS, 600)
+    return x
+
+
+BODY_ON = False  # the Marimba preset plays without a body (BodyKind::None)
+
+
 def body(s, x0=568, y0=354, x1=848, y1=556):
+    """The body: off is its lamp in the heading (today's «None» tile), so the six bodies sit in a
+    clean 3 × 2 grid; Body mix, Size and Ring under them."""
     panel(s, x0, y0, x1 - x0, y1 - y0)
-    title(s, x0 + 14, y0 + 22, x1 - x0 - 28, "Body")
-    tw_, th = (x1 - x0 - 28 - 12) / 4, 35
-    for i, (word, fn) in enumerate(BODIES):
-        r, c = divmod(i, 4)
-        tile(s, x0 + 14 + c * (tw_ + 4), y0 + 32 + r * (th + 4), tw_, th, word, word == "None", fn)
+    lx = lamp(s, x1 - 14, y0 + 9, BODY_ON, "On" if BODY_ON else "Off")
+    title(s, x0 + 14, y0 + 22, lx - 10 - (x0 + 14), "Body")
+    tw_, th = (x1 - x0 - 28 - 8) / 3, 35
+    for i, (word, fn) in enumerate(BODIES[1:]):
+        r, c = divmod(i, 3)
+        tile(s, x0 + 14 + c * (tw_ + 4), y0 + 32 + r * (th + 4), tw_, th, word, BODY_ON and word == "Guitar", fn)
     for i, (lab, v, val, unit, d) in enumerate((("Body mix", 0.6, "60", "%", 0.6), ("Size", 0.5, "100", "%", 0.5),
                                                 ("Ring", 0.5, "100", "%", 0.5))):
         cell(s, x0 + 56 + i * 84, y0 + 110, lab, 19, v, val, unit, default=d, ww=60)
@@ -802,7 +824,7 @@ TEXT = dict(
          "cota (Posición) y el micrófono en el suyo (Escucha). Debajo, los parciales en espejo sobre un solo eje: "
          "arriba cuánto suena cada uno (lo que permiten el punto de golpe y el micro, y lo que deja pasar el contacto "
          "de la baqueta, su espectro en trazos); abajo cuánto dura (T60, que el Material inclina). Excitadores, "
-         "resonadores y cuerpos como plantillas dibujadas con su nombre, no texto. Contacto y Caída protagonistas. "
+         "resonadores y cuerpos como plantillas dibujadas con su nombre, no texto; «Ninguno» pasa a ser la lámpara del Cuerpo en su cabecera, y los seis cuerpos quedan en una rejilla de 3 × 2. Contacto y Caída protagonistas. "
          "Las bandas del marco (macros, modulación, teclado) vestidas de banco.",
     B_es="«Escalera»: cada parcial una línea de cobre que nace en el golpe, tan gruesa como suena y tan larga como "
          "dura, sobre una escala logarítmica; los ajustes en tres columnas a la derecha.",
@@ -817,7 +839,7 @@ TEXT = dict(
          "(Position), the mic at its own (Listen); under it the partials mirrored on one log axis — up, how loud "
          "each is struck and heard (what the strike point and mic allow, outlined; what the mallet's contact lets "
          "through, filled; its spectrum dashed), down, how long each rings (T60 = decay · ratio^−p, which Material "
-         "tilts); exciters, resonators and bodies as drawn templates with their words; Contact and Decay the heroes; "
+         "tilts); exciters, resonators and bodies as drawn templates with their words («None» becomes the Body's lamp in its heading, the six bodies a 3 × 2 grid); Contact and Decay the heroes; "
          "the frame's bands (macros, modulation, keyboard) in the bench's dress",
     B_en="«Ladder»: each partial a copper line from the strike, as thick as it is heard and as long as it rings, on "
          "a log-ratio ladder; the settings in three columns at its right",
@@ -866,6 +888,17 @@ PASSES = [
                   "white key labels are now contrast pairs — 78 pairs green in three themes"],
          still=["nothing measurable open; L stays 4 for two judged points (the Body templates 4 + 3 with one "
                 "empty slot, the real count; the mirrored ladder asks one look at its legend) — 9.6, not 10"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["(coordinator's review) «None» is the body switched off, so it became the Body section's lamp "
+                  "in its heading (Off here: the Marimba preset has no body); the six bodies sit in a clean 3 × 2 "
+                  "grid of tiles 81 px wide (they were 60) — no hole",
+                  "the cello's template made longer, not taller, so it stays inside its tile",
+                  "the legend row re-checked word by word: five marks, five words, each mark a distinct thing in "
+                  "the data (filled, hollow, dashed, ×, teal); dropping «a hard strike» would leave the hollow "
+                  "bars unexplained, so all five stay"],
+         still=["the 13 sources stay 7 + 6: one row would need chips 27 px wide, too narrow for «PRESS» at 11 px — "
+                "the real count, not a change I know how to make",
+                "for code: turning the lamp on picks the last body (Guitar if none); BodyKind::None is the lamp off"]),
 ]
 
 

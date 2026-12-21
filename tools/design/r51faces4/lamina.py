@@ -226,56 +226,64 @@ def glass(s, x0, y0, x1, y1):
         s.rect(x0 + 3.5, y0 + 3.5, x1 - x0 - 7, y1 - y0 - 7, 5.5, fill="none", stroke=ROSE, sw=0.8, op=0.22)
 
 
-def elevation(s, x0=32, ry=200):
-    """The tine for the key shown, to scale (4 px a mm): the clamp, the brass tone bar, the tine
+E = 1.25  # the elevation's size: 5.5 px a mm, so the tine fills the glass's left half
+
+
+def elevation(s, x0=28, ry=206):
+    """The tine for the key shown, to scale (5.5 px a mm): the clamp, the brass tone bar, the tine
     with its tuning spring, the hammer at its strike point, the swing (×5), the pickup at the tip."""
-    k = 4.4
+    k = 4.4 * E
     L = tine_length_mm()
-    tip = x0 + 24 + L * k
+    tip = x0 + 24 * E + L * k
+    e = lambda v: v * E
     # tone bar and its clamp block
-    s.rect(x0, ry - 44, 28, 66, 2, fill=s.lin([(0, "#9aa0a8"), (1, "#5d636b")]), stroke="#2a2d31", sw=0.8)
-    s.circle(x0 + 14, ry - 30, 4, fill="#3a3f45", stroke="#c9ced6", sw=0.8)
-    s.circle(x0 + 14, ry + 8, 4, fill="#3a3f45", stroke="#c9ced6", sw=0.8)
-    s.path(f"M{x0 + 28},{ry - 46} L{tip - 30},{ry - 40} L{tip - 30},{ry - 26} L{x0 + 28},{ry - 30} Z",
+    s.rect(x0, ry - e(44), e(28), e(66), 2, fill=s.lin([(0, "#9aa0a8"), (1, "#5d636b")]), stroke="#2a2d31", sw=0.8)
+    s.circle(x0 + e(14), ry - e(30), e(4), fill="#3a3f45", stroke="#c9ced6", sw=0.8)
+    s.circle(x0 + e(14), ry + e(8), e(4), fill="#3a3f45", stroke="#c9ced6", sw=0.8)
+    s.path(f"M{x0 + e(28)},{ry - e(46)} L{tip - e(30)},{ry - e(40)} L{tip - e(30)},{ry - e(26)} "
+           f"L{x0 + e(28)},{ry - e(30)} Z",
            fill=s.lin([(0, mix(GOLD, "#ffffff", 0.25)), (0.5, GOLD), (1, mix(GOLD, "#000000", 0.4))]))
-    s.text(x0 + 40, ry - 52, "tone bar", 11, GL_DIM, SANS, 500)
+    s.text(x0 + e(40), ry - e(46) - 8, "tone bar", 11, GL_DIM, SANS, 500)
     # the swing, ×5: the first mode's shape either side of the rest line
+    t0 = x0 + 24 * E
     data_open(s)
-    up = [(x0 + 24 + u / 40 * L * k, ry - SWING * k * 5 * mode_shape(u / 40)) for u in range(41)]
+    up = [(t0 + u / 40 * L * k, ry - SWING * k * 5 * mode_shape(u / 40)) for u in range(41)]
     dn = [(x, 2 * ry - y) for x, y in up]
     s.poly(up + dn[::-1], fill=ROSE, op=0.16, closed=True)
     s.poly(up, stroke=ROSE, sw=1, op=0.7)
     s.poly(dn, stroke=ROSE, sw=1, op=0.7)
-    s.line(x0 + 24, ry, tip, ry, STEEL, 2.4)
+    s.line(t0, ry, tip, ry, STEEL, 2.4 * E)
     data_close(s)
     s.text(tip - 8, ry - SWING * k * 5 - 8, "swing ×5", 11, ROSE, SANS, 500, "end")
     # the tuning spring
-    sx = x0 + 24 + 0.72 * L * k
+    sx = t0 + 0.72 * L * k
     for i in range(6):
-        s.raw(f'<ellipse cx="{sx + i * 2.6:.1f}" cy="{ry}" rx="1.6" ry="4.2" fill="none" stroke="#e7e9ee" '
-              f'stroke-width="1.1"/>')
+        s.raw(f'<ellipse cx="{sx + i * 2.6 * E:.1f}" cy="{ry}" rx="{1.6 * E:.1f}" ry="{4.2 * E:.1f}" fill="none" '
+              f'stroke="#e7e9ee" stroke-width="1.2"/>')
     # the hammer at 8 % of the length
-    hx = x0 + 24 + 0.08 * L * k
-    s.line(hx - 28, ry + 64, hx, ry + 12, "#7b6a60", 5)
-    s.rect(hx - 6, ry + 4, 12, 9, 3, fill=s.lin([(0, mix(ROSE, "#ffffff", 0.3)), (1, mix(ROSE, "#000000", 0.25))]))
-    s.text(hx + 12, ry + 32, "hammer · 5.1 mm (8 %)", 11, GL_DIM, SANS, 500)
+    hx = t0 + 0.08 * L * k
+    s.line(hx - e(28), ry + e(64), hx, ry + e(12), "#7b6a60", e(5))
+    s.rect(hx - e(6), ry + e(4), e(12), e(9), 3,
+           fill=s.lin([(0, mix(ROSE, "#ffffff", 0.3)), (1, mix(ROSE, "#000000", 0.25))]))
+    s.text(hx + e(12), ry + e(32), "hammer · 5.1 mm (8 %)", 11, GL_DIM, SANS, 500)
     # the pickup at the tip: the pole's face `gap` away, `offset` off the rest line, its coil
     py = ry - OFFSET * k
-    s.rect(tip + GAP * k, py - 5, 6, 10, 1, fill=STEEL)
-    s.rect(tip + GAP * k + 6, py - 13, 20, 26, 3, fill=s.lin([(0, "#c07a4a"), (1, "#6a3a22")]))
+    s.rect(tip + GAP * k, py - e(5), e(6), e(10), 1, fill=STEEL)
+    s.rect(tip + GAP * k + e(6), py - e(13), e(20), e(26), 3, fill=s.lin([(0, "#c07a4a"), (1, "#6a3a22")]))
     for i in range(7):
-        s.line(tip + GAP * k + 8 + i * 2.6, py - 12, tip + GAP * k + 8 + i * 2.6, py + 12, "#3a1d10", 0.7, op=0.7)
-    s.circle(tip + 6, ry, 24, stroke=GL_DIM, sw=1, extra=' stroke-dasharray="3 3"')
-    s.text(sx + 7, ry + 48, "tuning spring", 11, GL_DIM, SANS, 500, "middle")
-    s.text(tip - 16, ry + 54, "pickup", 11, GL_DIM, SANS, 500)
+        xx = tip + GAP * k + e(8) + i * e(2.6)
+        s.line(xx, py - e(12), xx, py + e(12), "#3a1d10", 0.8, op=0.7)
+    s.circle(tip + e(6), ry, e(24), stroke=GL_DIM, sw=1, extra=' stroke-dasharray="3 3"')
+    s.text(sx + e(7), ry + e(48), "tuning spring", 11, GL_DIM, SANS, 500, "middle")
+    s.text(tip + GAP * k + e(16), ry + max(e(24), SWING * k * 5) + 18, "pickup", 11, GL_DIM, SANS, 500, "middle")
     # scale and caption
-    s.line(x0, ry + 96, x0 + 10 * k, ry + 96, GL_INK, 1.4)
-    s.text(x0 + 10 * k + 6, ry + 100, "10 mm", 11, GL_DIM, MONO, 500)
-    s.text(x0, GY0 + 46, f"C4, the key last played: a {L:.0f} mm tine", 11.5, GL_DIM, SANS, 500)
+    s.line(x0, ry + e(96), x0 + 10 * k, ry + e(96), GL_INK, 1.4)
+    s.text(x0 + 10 * k + 6, ry + e(96) + 4, "10 mm", 11, GL_DIM, MONO, 500)
+    s.text(GX0 + 18, GY0 + 46, f"C4, the key last played: a {L:.0f} mm tine", 11.5, GL_DIM, SANS, 500)
     return tip, ry
 
 
-DX0, DX1, DCX = 380, 600, 490           # the detail's travel axis (−3 … +3 mm) and its zero
+DX0, DX1, DCX = 464, 602, 533           # the detail's travel axis (−3 … +3 mm) and its zero
 DK = (DX1 - DX0) / 6.0                   # px a mm in the detail (true scale, ×36 the elevation's mm)
 CURVE_T, CURVE_B, REST_Y = 104, 182, 280
 
@@ -285,8 +293,8 @@ def detail(s, tip, ry):
     swing lit on it; under it the tip, its swing and the pole piece (the handle)."""
     xm = lambda mm: DCX + mm * DK
     yc = lambda v: CURVE_B - v * (CURVE_B - CURVE_T)
-    s.line(tip + 30, ry - 14, DX0 - 6, CURVE_T - 8, GL_DIM, 0.8, dash="3 3")
-    s.line(tip + 30, ry + 14, DX0 - 6, REST_Y + 100, GL_DIM, 0.8, dash="3 3")
+    s.line(tip + 6 + 24 * E * 0.7, ry - 24 * E * 0.7, DX0 - 8, CURVE_T - 8, GL_DIM, 0.8, dash="3 3")
+    s.line(tip + 6 + 24 * E * 0.7, ry + 24 * E * 0.7, DX0 - 8, GY1 - 8, GL_DIM, 0.8, dash="3 3")
     s.text(DX0, 86, "At the tip, turned ¼", 12, GL_INK, SANS, 600)
     for mm in range(-3, 4):
         x = xm(mm)
@@ -489,14 +497,13 @@ def bands(s, y, h=44, split=560):
     panel(s, split, y, W - 12 - split, h)
     title(s, split + 12, y + 27, "Modulation")
     cx = split + 110
-    cw = (W - 24 - cx) / 4
+    cw = (W - 18 - cx) / len(SOURCES)  # the seven in one row: no hole; 20 px tall (the two rows were 16)
     for i, (name, hue) in enumerate(SOURCES):
-        r, c = divmod(i, 4)
-        x, yy = cx + c * cw, y + 5 + r * 18
-        s.rect(x, yy, cw - 6, 16, 3, fill=mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6),
+        x, yy = cx + i * cw, y + (h - 20) / 2
+        s.rect(x, yy, cw - 6, 20, 3, fill=mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6),
                stroke=PLATE_EDGE, sw=0.8)
-        s.rect(x + 3, yy + 3, 2.4, 10, 1, fill=hue)
-        s.text(x + 10, yy + 12, name, 11, INK, COND, 600, track=0.02)
+        s.rect(x + 4, yy + 4, 2.4, 12, 1, fill=hue)
+        s.text(x + 11, yy + 14, name, 11, INK, COND, 600, track=0.02)
 
 def _lum(c):
     c = c.lstrip("#")
@@ -685,6 +692,13 @@ PASSES = [
                   "covered 0, smallest text 11, 14 knobs (macros 36, small 40, heroes 56), densest 36 (keyboard) / "
                   "27 without it; Spanish fits («Alzado» as the short form of «Punto de alzado»)"],
          still=["nothing measurable open; L stays 4 for the two judged points above — 9.6, not 10"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["(coordinator's review) the elevation drawn 1.25× (5.5 px a mm): clamp, tone bar, tine, spring, "
+                  "hammer and pickup now fill the glass's left half; the caption and the 10 mm bar moved to suit; "
+                  "the close-up narrowed to 464–602 (23 px a mm, still to scale) and the dashed circle still leads "
+                  "into it; «pickup» moved under its coil, clear of the swing (measure2 had caught it)",
+                  "the seven sources in one row, 20 px tall — no hole"],
+         still=["nothing I know to change: judged at 100 % in three themes, measure2 clean"]),
 ]
 
 
