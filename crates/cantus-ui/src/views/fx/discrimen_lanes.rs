@@ -364,12 +364,14 @@ pub(super) fn body_ui(
 /// The printed deck, its three cards, and in Night the scope's light round its card.
 fn deck(b: &mut Brush, m: &Map, p: &DiscrimenInk, body: Rect, glow: f32) {
     b.rect(b.snap_rect(body), Fill::Solid(p.deck));
+    // The board's fibre is a fine speckle (`grain`, 900 flecks a tile), not a cloud: the
+    // fine relief in the fibre's ink, faint (its shade would darken the stock).
     textures::lay(
         b,
         body,
-        Tile::Paper,
+        Tile::TolexFine,
         p.fib,
-        if p.light { 0.35 } else { 0.5 },
+        if p.light { 0.16 } else { 0.18 },
     );
     if glow > 0.0 {
         b.rrect_soft(
@@ -401,7 +403,14 @@ fn card(b: &mut Brush, m: &Map, p: &DiscrimenInk, x0: f32, y0: f32, x1: f32, y1:
         Fill::Solid(with_alpha(p.black, p.shade)),
     );
     b.rrect(r, 6.0 * k, Fill::Solid(p.card));
-    textures::lay_rounded(b, r, 6.0 * k, Tile::Paper, mix(p.card, p.edge, 0.45), 0.45);
+    textures::lay_rounded(
+        b,
+        r,
+        6.0 * k,
+        Tile::TolexFine,
+        mix(p.card, p.edge, 0.45),
+        0.08,
+    );
     b.rrect_stroke(r, 6.0 * k, k, p.edge);
     for (cx, cy, sx, sy) in [
         (x0, y0, 1.0, 1.0),
@@ -729,7 +738,9 @@ fn dial(
         );
         if !t.is_empty() {
             let reach = r + 14.0 + t.chars().count() as f32 * 2.7 * 11.0 / 9.5;
-            let q = part::at(c, reach * kk, a);
+            // The ends' words sit a little higher: clear of the value's pill below them.
+            let lift = if !(0.1..=0.9).contains(&mv) { 2.5 } else { 0.0 };
+            let q = part::at(c, reach * kk, a) - vec2(0.0, lift * kk);
             let h = 11.0 * 1.7 * kk * s.t.text_scale;
             let rect = Rect::from_center_size(q, vec2(40.0 * kk, h));
             num.put_in(b, s, m.tk, rect, egui::Align::Center, Src::Str(t));

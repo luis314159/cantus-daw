@@ -661,7 +661,7 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
             ("t.gain", 3.0),
             ("t.tilt", 2.0),
             ("b.gain", -2.0),
-            ("b.comp", 0.4),
+            ("b.comp", 0.65),
         ],
         "cmd.fx_preset",
     );
@@ -699,8 +699,11 @@ pub fn demo_signal(n: usize) -> f32 {
     h ^= h >> 12;
     let noise = (h & 0xffff) as f32 / 32_768.0 - 1.0;
     let tone = cantus_dsp::math::sin(n as f32 * 0.025);
-    env * (0.55 * noise + 0.45 * tone)
+    0.45 * env * (0.55 * noise + 0.45 * tone)
 }
+
+/// The demo's length in blocks of 512.
+pub const DEMO_BLOCKS: usize = (10 * 15_360 + 9_216) / 512;
 
 /// What a playing engine would feed the editor: the demo's bar through the DSP, a few
 /// times over, every column kept — by the classic history and the two lanes alike.
@@ -716,8 +719,9 @@ pub fn demo_feed(app: &mut CantusApp) {
     let mut t = [0.0f32; 64];
     let block = 512;
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
-    // Ten bars and the next one's first hit: the last sweep is the tenth bar's.
-    let blocks = (10 * 15_360 + 15_360 / 2) / block;
+    // Ten bars and the next one's third hit (its meters read a hit): the last sweep is
+    // the tenth bar's.
+    let blocks = DEMO_BLOCKS;
     for blk in 0..blocks {
         for i in 0..block {
             let v = demo_signal(blk * block + i);

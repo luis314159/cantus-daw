@@ -178,8 +178,18 @@ impl Rig {
         });
     }
 
+    /// A word painted, whatever its case and its spaces (a value's number and its unit are
+    /// one galley in two runs, the space between them drawn as a gap).
     fn has(&self, text: &str) -> bool {
-        self.words.iter().any(|(t, _)| t.eq_ignore_ascii_case(text))
+        let plain = |t: &str| t.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+        self.words
+            .iter()
+            .any(|(t, _)| plain(t).eq_ignore_ascii_case(&plain(text)))
+    }
+
+    /// Every word painted, for a failing assertion's message.
+    fn said(&self) -> Vec<&str> {
+        self.words.iter().map(|(t, _)| t.as_str()).collect()
     }
 
     fn word(&self, text: &str) -> Option<Rect> {
@@ -385,7 +395,7 @@ fn the_glass_draws_the_split_the_unit_made() {
     let (mut cols, mut ons) = (Vec::new(), Vec::new());
     let (mut lc, mut lo) = (None, None);
     let mut t = [0f32; 64];
-    let blocks = (10 * 15_360 + 15_360 / 2) / 512;
+    let blocks = discrimen::DEMO_BLOCKS;
     for blk in 0..blocks {
         let mut l: Vec<f32> = (0..512)
             .map(|i| discrimen::demo_signal(blk * 512 + i))
@@ -421,7 +431,11 @@ fn the_glass_draws_the_split_the_unit_made() {
     }
     assert_eq!(sw.marks().len(), 4, "the bar's four hits: {:?}", sw.marks());
     assert_eq!(sw.taken(), 3, "the ghost note stays in the body");
-    assert!(r.has("Hits taken") && r.has("3 of 4"), "the chip says so");
+    assert!(
+        r.has("Hits taken") && r.has("3 of 4"),
+        "the chip says so: {:?}",
+        r.said()
+    );
     assert!(r.has("Under sensitivity"), "the ghost's caption");
     assert!(r.has("Length") && r.has("10 ms"), "Length's chip");
     // The parts' peaks are the telemetry's.
@@ -432,9 +446,9 @@ fn the_glass_draws_the_split_the_unit_made() {
     assert_eq!(read.input, Some(tel_now[tel::IN_PEAK]));
     let want = format!("\u{2212}{:.1}", -tel_now[tel::B_PEAK]);
     assert!(r.has(&want), "the body's peak {want}");
-    let comp = format!("\u{2212}{:.1}\u{a0}dB", tel_now[tel::B_GR]);
-    let comp2 = format!("\u{2212}{:.1} dB", tel_now[tel::B_GR]);
-    assert!(r.has(&comp) || r.has(&comp2), "the body's compression now");
+    assert!(tel_now[tel::B_GR] > 0.5, "the demo's body is brought down");
+    let comp = format!("\u{2212}{:.1} dB", tel_now[tel::B_GR]);
+    assert!(r.has(&comp), "the body's compression now: {comp}");
 
     // No new sound: no new sweep, and the face rests.
     let made = r.app.fx.discrimen.lanes.beams.made;
