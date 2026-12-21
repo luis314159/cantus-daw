@@ -50,6 +50,7 @@ VIOLET = "#c58cff"     # the notches
 VIOLET_HI = "#ecd6ff"  # the notches the needle makes now
 LIME = "#a6e05a"       # the zero crossing (the dry)
 PH_INK = "#eadcf6"
+PEAK = "#f59ad6"       # the peaks the feedback rings
 PH_DIM = "#b39cc9"
 REACH = "#7a4fb0"
 
@@ -95,6 +96,9 @@ F_LO, F_HI = 20.0, 20000.0
 def lacquer(s, x, y, w, h, r=0):
     """The violet lacquer (Material::Lacquer): a deep gloss with one soft highlight."""
     s.rect(x, y, w, h, r, fill=s.lin([(0, LACQ[0]), (1, LACQ[1])]))
+    # the 70s flake in the lacquer: fine silver specks, barely there
+    flake = s.grain(LACQ[0], "#ffffff", n=700, size=120, seed=3, rmax=0.7, op=0.22 if THEME != "paper" else 0.5)
+    s.rect(x, y, w, h, r, fill=flake, op=0.35)
     s.rect(x, y, w, h * 0.35, r, fill=s.lin([(0, "#ffffff", 0.05 if THEME != "paper" else 0.25),
                                              (1, "#ffffff", 0)]))
 
@@ -192,7 +196,7 @@ def bat(s, cx, cy, labels, chosen, horizontal=False, gap=20, fs=12):
         tip_a = [-0.75, 0.0, 0.75][chosen]
     else:
         tip_a = [-0.6, 0.6][chosen]
-    L = 25
+    L = 25 if not (n == 3 and chosen == 1 and not horizontal) else 6  # the middle: seen end-on
     tx, ty = pt(cx, cy, L, tip_a)
     s.line(cx, cy, tx, ty, "#000", 7.5, op=0.35)
     s.line(cx, cy, tx, ty, s.lin([(0, BAT), (1, mix(BAT, "#000000", 0.45))], x2=1, y2=1), 6)
@@ -275,7 +279,7 @@ def crt(s, x, y, w, h, now=NOW_MS, legend=True, gutter=True, compact=False):
     s.line(X(half), py0, X(half), py1, REACH, 1, op=0.9, dash="3 3")
     # the fan
     def fan(op_scale=1.0, sw_scale=1.0):
-        for k in range(1, 21):
+        for k in range(1, 15):
             for side in (-1, 1):
                 pts = []
                 for i in range(0, 161):
@@ -286,7 +290,7 @@ def crt(s, x, y, w, h, now=NOW_MS, legend=True, gutter=True, compact=False):
                     pts.append((X(side * tau), Y(max(F_LO, f))))
                 if len(pts) < 2:
                     continue
-                op = (0.95 if k <= 3 else 0.7 if k <= 6 else 0.4 if k <= 12 else 0.2) * op_scale
+                op = (0.95 if k <= 3 else 0.7 if k <= 6 else 0.38 if k <= 10 else 0.2) * op_scale
                 s.poly(pts, stroke=VIOLET, sw=(1.6 if k <= 3 else 1.15 if k <= 8 else 0.9) * sw_scale, op=op)
     data_open(s)
     s.open(clip=clip)
@@ -298,16 +302,27 @@ def crt(s, x, y, w, h, now=NOW_MS, legend=True, gutter=True, compact=False):
         fan(1.0, 1.8)
         s.raw("</g>")
     fan()
+    # the peaks between the notches, k/|τ|: what the feedback makes ring, brighter as it rises
+    for k in range(1, 4):
+        for side in (-1, 1):
+            pts = []
+            for i in range(0, 161):
+                tau = 0.03 + (SPAN - 0.03) * (i / 160) ** 1.6
+                f = k * 1000.0 / tau
+                if f <= F_HI:
+                    pts.append((X(side * tau), Y(max(F_LO, f))))
+            if len(pts) > 1:
+                d = "M" + " L".join(f"{x:.2f},{y:.2f}" for x, y in pts)
+                s.path(d, stroke=PEAK, sw=1.4, op=0.35 + 0.6 * abs(FB), extra=' stroke-dasharray="4 3"')
     # the dry: the lime zero line, where the wet crosses it
     s.line(X(0), py0, X(0), py1, LIME, 1.8)
     # the needle now and its trail (the LFO carrying it outwards)
-    for i in range(8):
-        t = now - 0.13 * (8 - i)
-        s.line(X(t), py0, X(t), py1, PH_INK, 2.2, op=0.035 + 0.02 * i)
+    trail = s.lin([(0, PH_INK, 0), (1, PH_INK, 0.22)], x2=1, y2=0)
+    s.rect(X(now - 1.0), py0, X(now) - X(now - 1.0), py1 - py0, 0, fill=trail)
     s.line(X(now), py0, X(now), py1, PH_INK, 1.6)
     for k in range(1, 40):
         f = (2 * k - 1) * 1000.0 / (2 * now)
-        if f > 3000:
+        if k > 6:
             break
         r = 3.6 if k <= 3 else 1.8
         if k <= 3:
@@ -328,11 +343,8 @@ def crt(s, x, y, w, h, now=NOW_MS, legend=True, gutter=True, compact=False):
         ty = gy + 22
         s.text(gx + 18, ty, "THE COMB ACROSS THE SWEEP", 11.5, PH_INK, COND, 600, track=0.06)
         lx = gx + 18 + tw("THE COMB ACROSS THE SWEEP", 11.5, COND, 600, 0.06) + 26
-        s.line(lx, ty - 4, lx + 18, ty - 4, VIOLET, 2)
-        s.text(lx + 24, ty, "Notches", 11, PH_INK, COND, 500)
-        lx += 24 + tw("Notches", 11, COND, 500) + 18
-        s.rect(lx, ty - 9, 14, 10, 2, fill=REACH, op=0.6)
-        s.text(lx + 20, ty, f"Reach ±{half:.1f} ms".replace(".", "."), 11, PH_INK, COND, 500)
+        s.line(lx, ty - 4, lx + 18, ty - 4, PEAK, 1.6, dash="3 2")
+        s.text(lx + 24, ty, f"Peaks: feedback {FB * 100:+.0f} %", 11, PH_INK, COND, 500)
         rd = f"Now {now:+.2f} ms · a notch every {1000 / now:.0f} Hz"
         s.text(gx + gw - 18, ty, rd, 11.5, VIOLET_HI, COND, 600, "end")
     return X, Y
@@ -351,7 +363,7 @@ def badge(s, cx, cy, w=128, h=38):
     s.text(cx, cy + 12, "through-zero flanger", 11, "#2a1838", COND, 500, "middle")
 
 
-def option_a(theme="slate"):
+def option_a(theme="slate", mode=0):
     use(theme)
     s = frame(UNIT, LACQ[1], theme=theme)
     lacquer(s, 0, 38, W, 578)
@@ -362,8 +374,8 @@ def option_a(theme="slate"):
     label(s, dcx, 84, "Depth", 13.5)
     skirted(s, dcx, dcy, 44, DEPTH_MS / 10, ticks=11, labels=["0", "", "", "", "", "5", "", "", "", "", "10"])
     vwell(s, dcx, 262, 96, "8.0", "ms", 15, h=26)
-    s.text(dcx, 310, "±4.0 ms round", 11.5, DIM, COND, 500, "middle")
-    s.text(dcx, 326, "the dry", 11.5, DIM, COND, 500, "middle")
+    s.text(dcx, 310, "Reach ±4.0 ms", 11.5, DIM, COND, 500, "middle")
+    s.text(dcx, 326, "round the dry", 11.5, DIM, COND, 500, "middle")
     # FEEDBACK (right): bipolar, zero at the top
     fcx, fcy = 904, 188
     label(s, fcx, 84, "Feedback", 13.5)
@@ -376,24 +388,39 @@ def option_a(theme="slate"):
     plate(s, 14, py, 972, ph)
     # SWEEP: its bat toggle leads; only the live controls follow it
     title(s, 34, py + 30, "Sweep", 470)
-    label(s, 78, py + 62, "Sweep by", 12)
-    bat(s, 58, py + 118, ["LFO", "Envelope", "Manual"], 0, gap=26)
-    s.text(78, py + 186, "The LFO sweeps", 11.5, DIM, COND, 500, "middle")
-    s.text(78, py + 202, "the comb.", 11.5, DIM, COND, 500, "middle")
+    label(s, 92, py + 62, "Sweep by", 12)
+    bat(s, 58, py + 118, ["LFO", "Envelope", "Manual"], mode, gap=26)
+    words = ("The LFO sweeps", "the comb."), ("Playing harder", "sweeps further."), ("You set where", "it stays.")
+    s.text(92, py + 186, words[mode][0], 11.5, DIM, COND, 500, "middle")
+    s.text(92, py + 202, words[mode][1], 11.5, DIM, COND, 500, "middle")
     s.line(176, py + 52, 176, py + ph - 18, RULE, 1)
-    rcx, rcy = 236, py + 124
-    label(s, rcx, py + 62, "Rate", 12)
-    skirted(s, rcx, rcy, 30, math.log(RATE / 0.02) / math.log(10 / 0.02), ticks=7,
-            labels=["0.02", "", "", "", "", "", "10"], default=0.0)
-    vwell(s, rcx, rcy + 52, 74, "0.30", "Hz", 13)
-    label(s, 360, py + 62, "Clock", 12)
-    bat(s, 360, py + 96, ["Free", "Sync"], 0, horizontal=True)
-    label(s, 360, py + 140, "Shape", 12)
-    keys(s, 318, py + 150, 84, 32, ["sine", "tri"], 1)
-    scx, scy = 462, py + 124
-    label(s, scx, py + 62, "Stereo phase", 12)
-    skirted(s, scx, scy, 24, 0.0, ticks=5, labels=["0°", "", "", "", "180°"])
-    vwell(s, scx, scy + 46, 62, "0", "°", 13)
+    if mode == 0:  # the LFO: rate, clock, shape, stereo phase
+        rcx, rcy = 236, py + 124
+        label(s, rcx, py + 62, "Rate", 12)
+        skirted(s, rcx, rcy, 30, math.log(RATE / 0.02) / math.log(10 / 0.02), ticks=7,
+                labels=["0.02", "", "", "", "", "", "10"], default=0.0)
+        vwell(s, rcx, rcy + 52, 74, "0.30", "Hz", 13)
+        label(s, 360, py + 62, "Clock", 12)
+        bat(s, 360, py + 96, ["Free", "Sync"], 0, horizontal=True)
+        label(s, 360, py + 140, "Shape", 12)
+        keys(s, 318, py + 150, 84, 32, ["sine", "tri"], 1)
+        scx, scy = 462, py + 124
+        label(s, scx, py + 62, "Stereo phase", 12)
+        skirted(s, scx, scy, 24, 0.0, ticks=5, labels=["0°", "", "", "", "180°"])
+        vwell(s, scx, scy + 46, 62, "0", "°", 13)
+    elif mode == 1:  # the envelope: how fast it follows, how much it hears
+        for i, (lab, v, val, unit, scale) in enumerate((
+                ("Attack", math.log(5 / 0.5) / math.log(200), "5.0", "ms", ["0.5", "", "", "", "100"]),
+                ("Release", math.log(200 / 10) / math.log(200), "200", "ms", ["10", "", "", "", "2k"]),
+                ("Sensitivity", 0.5, "+24", "dB", ["0", "", "", "", "48"]))):
+            cx = 250 + i * 104
+            label(s, cx, py + 62, lab, 12)
+            skirted(s, cx, py + 124, 30, v, ticks=5, labels=scale)
+            vwell(s, cx, py + 176, 74, val, unit, 13)
+    else:  # manual: one position
+        label(s, 348, py + 62, "Position", 12)
+        skirted(s, 348, py + 128, 40, 0.5, ticks=11, labels=["0", "", "", "", "", "50", "", "", "", "", "100"])
+        vwell(s, 348, py + 186, 84, "50", "%", 14)
     s.line(522, py + 40, 522, py + ph - 18, RULE, 1)
     # PATH
     title(s, 540, py + 30, "Path", 220)
@@ -402,7 +429,7 @@ def option_a(theme="slate"):
     label(s, 600, py + 148, "Invert wet", 12)
     bat(s, 600, py + 182, ["Off", "On"], 0, horizontal=True)
     dlx, dly = 712, py + 124
-    label(s, dlx, py + 62, "Delay", 12, op=0.6)
+    label(s, dlx, py + 62, "Delay", 12)
     skirted(s, dlx, dly, 24, math.log(0.5 / 0.05) / math.log(100), ticks=5, labels=["", "", "", "", ""], dim=True)
     s.text(dlx, dly + 46, "Set by", 11.5, DIM, COND, 500, "middle")
     s.text(dlx, dly + 62, "through zero", 11.5, DIM, COND, 500, "middle")
@@ -494,7 +521,7 @@ def pairs():
         ("badge letters", "#3a1f52", "#a9a3af", "text"), ("badge line", "#2a1838", "#a9a3af", "text"),
         ("screen axis", PH_DIM, SCREEN, "text"), ("screen title", PH_INK, SCREEN, "text"),
         ("reading now", VIOLET_HI, SCREEN, "text"), ("zero's name", LIME, SCREEN, "text"),
-        ("notch line", VIOLET, SCREEN, "ui"), ("zero line", LIME, SCREEN, "ui"),
+        ("notch line", VIOLET, SCREEN, "ui"), ("peak line (feedback)", PEAK, SCREEN, "ui"), ("zero line", LIME, SCREEN, "ui"),
         ("needle", PH_INK, SCREEN, "ui"), ("reach edge", REACH, SCREEN, "decor"),
         ("grid", GRID_HI, SCREEN, "decor"),
     ]
@@ -512,7 +539,8 @@ TEXT = dict(
          "frecuencia. Las muescas del peine son un abanico de curvas, f = (2k − 1)/2|τ|, que se disparan hacia "
          "arriba cuando el retardo se acerca a cero — el «avión». El alcance del barrido es una franja, «ahora» "
          "una aguja con su estela, y las muescas que hace ahora se encienden donde la cruza, con su separación "
-         "escrita («una muesca cada 298 Hz»). Profundidad y Realimentación flanquean el tubo como protagonistas; "
+         "escrita («una muesca cada 298 Hz»); entre ellas, discontinuos, los picos que hace sonar la "
+         "realimentación (más brillantes cuanto más alta). Profundidad y Realimentación flanquean el tubo como protagonistas; "
          "debajo, una placa: Barrido con su palanca de tres posiciones (LFO, Envolvente, Manual) y solo los "
          "controles vivos de ese modo, el Camino (por cero, invertir) y la salida.",
     B_es="«Dos cintas»: el origen del flanger — dos bobinas, el pulgar frenando la segunda, el hueco entre "
@@ -525,7 +553,7 @@ TEXT = dict(
              "greyed most of the time; small knobs in four cards",
     A_en="«Fan»: the tube between two knobs — one CRT, x the wet's delay against the dry (through zero −5 … +5 ms, "
          "the lime zero line), y log frequency; the notches a fan f = (2k−1)/2|τ| rushing up at zero (the jet), "
-         "the reach shaded, the needle now with a trail, its notches lit and their spacing printed; Depth and "
+         "the reach shaded, the needle now with a trail, its notches lit and their spacing printed, the peaks the feedback rings dashed between them; Depth and "
          "Feedback flank it as heroes; one deck: Sweep led by a 3-way bat toggle showing only the live "
          "controls, Path (through zero, invert), Mix and Output",
     B_en="«Two tapes»: two reels, a thumb on the second's flange, the gap the delay; a small comb; four knobs",
@@ -545,6 +573,16 @@ def main():
                      ("paper", (520, 364, 990, 612), "Paper: camino y salida"),
                      ("night", (10, 44, 330, 364), "Night: Profundidad")],
                     note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
+    # the 200 % sheet again, with the deck as it follows the Envelope position of its bat toggle
+    save(option_a("slate", 1), UNIT, "A-env")
+    use("slate")
+    from common3 import crop2x, detail_sheet, OUT
+    items = [("Slate: el abanico del peine", crop2x(UNIT, "A", (180, 44, 820, 364))),
+             ("Slate: el barrido sigue a su palanca (LFO)", crop2x(UNIT, "A", (14, 364, 524, 612))),
+             ("…y en Envolvente: solo sus tres controles", crop2x(UNIT, "A-env", (14, 364, 524, 612))),
+             ("Paper: camino y salida", crop2x(UNIT, "A-paper", (520, 364, 990, 612))),
+             ("Night: Profundidad", crop2x(UNIT, "A-night", (10, 44, 330, 364)))]
+    detail_sheet(f"{NAME_ES} — A al 200 % (render vectorial a 2×)", items, OUT / f"{UNIT}-200.jpg")
 
 
 if __name__ == "__main__":
@@ -559,5 +597,37 @@ PASSES = [
                   "section led by its 3-way bat toggle"],
          still=["the axis's direction words collide with ±4", "a «…» mark crowds 744 Hz in the gutter",
                 "the bat toggles' tips touch their words; the chosen word barely lighter than the other",
-                "the badge reads as a key", "30 notch curves clot into a white blob at the top"]),
+                "the badge reads as a key", "30 notch curves clot into a white blob at the top",
+                "measure2: «0 · dry» over the fan's tips (52 points); Delay's off knob 0 px visible"]),
+    dict(n=2, lenses=(5, 4, 5, 4, 5), score=9.2,
+         changed=["the direction words on a row of their own under the ms axis («← the wet ahead of the dry», "
+                  "«the wet behind the dry →»); «0 · dry» moved to the axis, in lime, under its line",
+                  "the fan clipped at 20 kHz (no tips past the glass) and thinned to 20 curves; lit dots only for "
+                  "the audible first notches; the gutter's «…» dropped",
+                  "bat words set 34 px from the nut, the chosen one lit and marked by a lamp",
+                  "the badge a riveted nickel maker's plate (FLEXUS, through-zero flanger), nothing to press",
+                  "an off knob keeps its lit rim (its colour dimmed, not its opacity): Delay 48 px visible",
+                  "measure2 in Slate, Paper, Night: no word or box over data; knobs 88/88 heroes, 64 Mix, 60 Rate, "
+                  "48 the rest; smallest text 11 px"],
+         still=["the deck only ever shown in LFO: does it really follow the bat?",
+                "the needle's trail is a hatch of grey stripes", "Feedback, a hero, draws nothing on the picture",
+                "the lacquer is a flat gradient: little of a 70s pedal"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the Sweep section drawn in all three positions of its bat: LFO (Rate, Clock, Shape, Stereo "
+                  "phase), Envelope (Attack, Release, Sensitivity — shown on the 200 % sheet), Manual (Position); "
+                  "the middle position seen end-on; the line under the bat is the mode's own words "
+                  "(flexus.words.*)",
+                  "the trail a soft gradient behind the needle; the fan 14 curves, faded by order",
+                  "Feedback drawn: the peaks between the notches (k/|τ|), three dashed rose curves whose brightness "
+                  "follows the feedback, legended «Peaks: feedback +40 %»; the reach is named under Depth "
+                  "(«Reach ±4.0 ms round the dry») — each hero now draws on the tube",
+                  "a fine silver flake in the violet lacquer (the 70s pedal's paint)",
+                  "Delay's word at full contrast while its knob recedes",
+                  "Spanish measured: the title row is 539 of 572 px with «EL PEINE Y SU BARRIDO», «Picos: realim. "
+                  "+40 %» and the reading; every label fits its slot",
+                  "measure2 in all three themes: covered none, smallest text 11 px, knobs 88 / 88 / 64 / 60 / 48 / "
+                  "48 / 48 px visible; densest 200 × 200 = 16 items (Depth: its name, knob, scale, well and the "
+                  "reach line) against a median of 5.5 — earned, one hero and its scale"],
+         still=["nothing on the board I would change; for the kit: Night's bloom drawn with the glow rings and "
+                "diffed, and the Spanish title «EL PEINE Y SU BARRIDO» (the English one would not fit in Spanish)"]),
 ]
