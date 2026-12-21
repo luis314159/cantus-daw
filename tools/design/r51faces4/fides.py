@@ -49,7 +49,7 @@ THEMES = {
 # On the plan's paper (the same in every theme): a pencil ink, a dimmer one, the plan's blue
 # grid, copper and teal deep enough to stand 3:1 (marks) and 4.5:1 (words) on the paper.
 P_INK, P_DIM, P_GRID, P_GRID2 = "#33241d", "#5e4b40", "#d3dde6", "#b8c8d6"
-P_COPPER, P_TEAL, P_WOOD = "#9a3a1c", "#11706a", "#c99a6b"
+P_COPPER, P_TEAL, P_WOOD = "#9a3a1c", "#0d6660", "#c99a6b"
 THEME = "slate"
 
 
@@ -744,6 +744,25 @@ def option_b():
     bands(s, 562, h=44)
     keyboard(s, 612, 40, lit=(60,))
     return s
+
+
+def pairs():
+    """Every ink on its ground in the current theme, for contrast4.py."""
+    return [
+        ("label on plate", LABEL, PLATE, "text"), ("dim on plate", DIM, PLATE, "text"),
+        ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
+        ("copper words on plate", ACC_T, PLATE, "text"), ("knob scale words", SCALE, PLATE, "text"),
+        ("value arc on plate", ACC, PLATE, "ui"), ("knob rim on plate", RIM, PLATE, "ui"),
+        ("tile word", TILE_INK, TILE, "text"), ("chosen tile word", INK, TILE_ON, "text"),
+        ("chosen tile drawing", ACC_T, TILE_ON, "ui"), ("tile drawing", TILE_INK, TILE, "ui"),
+        ("chosen tile edge", ACC, PLATE, "ui"),
+        ("pencil on paper", P_INK, PAPER, "text"), ("dim pencil on paper", P_DIM, PAPER, "text"),
+        ("copper words on paper", P_COPPER, PAPER, "text"), ("teal words on paper", P_TEAL, PAPER, "text"),
+        ("copper stems on paper", P_COPPER, PAPER, "ui"), ("teal bars on paper", P_TEAL, PAPER, "ui"),
+        ("grid on paper", P_GRID2, PAPER, "decor"), ("track on plate", TRACK, PLATE, "decor"),
+        ("chip word", INK, mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6), "text"),
+        ("key names", "#5b4a40", KEY_W, "text"), ("label on case", LABEL, CASE, "text"),
+    ]
 
 
 TEXT = dict(
