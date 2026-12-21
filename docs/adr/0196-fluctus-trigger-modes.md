@@ -50,6 +50,12 @@ first.
    cycle of silence *without* a note or a hit now finds the cycle at its start (before, it
    found it wherever the free-running cycle had got to — a place that depended on when the
    unit was made, so offline and live could only agree by chance).
+   A strip whose insert hears a track's notes never rested (round 38: notes reach every
+   insert), so *Notes* — which needs them routed — could not rest. `FxUnit` gains
+   `rests_between_notes` (default `false`); Fluctus answers `true`, since parked, a note starts
+   it as from new on its own sample. Such a strip may rest on a pass in which none of its
+   listeners has a note due (`Listener::due_before`, what `deliver` would hand on). Every
+   other listening unit keeps its strip running, as before.
 5. **Draw tools** on the curve's glass, beside the grid: *Select* (as before), *Pencil*
    (freehand, thinned to at most 16 points with Ramer–Douglas–Peucker so the curve stays
    editable), *Line* (a straight segment dragged across the points it replaces) and

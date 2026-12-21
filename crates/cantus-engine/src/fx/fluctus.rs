@@ -96,6 +96,11 @@ impl FxUnit for Unit {
         self.dsp.rest_blocker()
     }
 
+    /// Parked, a note starts the cycle as from new on its own sample (ADR 0196 §4).
+    fn rests_between_notes(&self) -> bool {
+        true
+    }
+
     fn skip(&mut self, frames: usize) {
         self.dsp.skip(frames);
     }

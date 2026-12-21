@@ -162,6 +162,14 @@ pub trait FxUnit: Send + std::fmt::Debug {
     fn skip(&mut self, frames: usize) {
         let _ = frames;
     }
+    /// A unit that hears a track's notes (ADR 0022) keeps its strip running, so it can take
+    /// each note on its sample (round 38). One whose [`Self::at_rest`] already counts what it
+    /// heard — at rest, a note wakes it from its own sample and nothing held keeps it
+    /// sounding — may answer `true`: its strip then rests on a pass that brings it no note
+    /// (r51 polish, ADR 0196 §4). Default `false`.
+    fn rests_between_notes(&self) -> bool {
+        false
+    }
     /// Samples of delay the unit adds, for delay compensation.
     fn latency(&self) -> usize {
         0

@@ -754,6 +754,15 @@ impl EffectUnit {
         }
     }
 
+    /// [`crate::fx::FxUnit::rests_between_notes`]: its strip may rest on a pass that brings
+    /// it no note.
+    pub fn rests_between_notes(&self) -> bool {
+        match &self.dsp {
+            Dsp::Fx(u) => u.rests_between_notes(),
+            _ => false,
+        }
+    }
+
     /// Why the unit is not at rest, by name; `None` exactly when [`Self::at_rest`] is true.
     pub fn rest_blocker(&self) -> Option<&'static str> {
         match &self.dsp {
