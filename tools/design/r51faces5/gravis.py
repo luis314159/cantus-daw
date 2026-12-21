@@ -174,11 +174,15 @@ def vwell(s, cx, y, w, value, unit, size=12, h=20):
     s.text(x0 + vw + 4, y + h / 2 + 4.3, unit, 11, DIM, SANS, 500)
 
 
+def turn(v, lo, hi):
+    """Where a logarithmic parameter stands on its knob."""
+    return math.log(v / lo) / math.log(hi / lo)
+
+
 def cell(s, cx, top, label, r, v, value, unit, size=11.5, ink=None):
     """Label, knob, value — the value's baseline the same for every size of knob in a row."""
-    big = r > 20
-    s.text(cx, top + (7 if big else 11), label, size, ink or LABEL, SANS, 600, "middle")
-    cy = top + (49 if big else 47)
+    s.text(cx, top + 8, label, size, ink or LABEL, SANS, 600, "middle")
+    cy = top + 49
     knob(s, cx, cy, r, v)
     ww = max(58, tw(value, 12, MONO, 500) + tw(unit, 11, SANS, 500) + 18)
     vwell(s, cx, top + 84, ww, value, unit)
@@ -421,10 +425,10 @@ def pickups(s, x0=12, y0=284, x1=412, y1=556):
     comb_glass(s, x0 + 8, y0 + 8, x1 - 8, y0 + 152)
     top = y0 + 160
     for cx, lab, lv, val, fill in ((x0 + 80, "Bridge level", L1, "100", ACC_T), (x0 + 194, "Neck level", L2, "35", None)):
-        cell(s, cx, top, lab, 18, lv, val, "%")
+        cell(s, cx, top, lab, 21, lv, val, "%")
         gx = cx - tw(lab, 11.5, SANS, 600) / 2 - 12
-        s.poly([(gx - 4.5, top + 3), (gx + 4.5, top + 3), (gx, top + 10.5)], fill=fill, stroke=ACC_T, sw=1.2, closed=True)
-    cell(s, x0 + 312, top, "Tone", 26, 1.0, "100", "%", size=12.5)
+        s.poly([(gx - 4.5, top), (gx + 4.5, top), (gx, top + 7.5)], fill=fill, stroke=ACC_T, sw=1.2, closed=True)
+    cell(s, x0 + 312, top, "Tone", 28, 1.0, "100", "%", size=12.5)
 
 
 COL1, COL2, DIV = 434, 684, 670
@@ -469,32 +473,37 @@ def faceplate(s, x0=420, y0=284, x1=1028, y1=556):
         head(s, COL1, y + 20, hd1)
         head(s, COL2, y + 20, hd2)
     pilots(s, COL1, y0 + 30, 98, ["Round", "Halfwound", "Flatwound", "Tape"], 0)
-    cell(s, 566, y0 + 24, "Brightness", 18, 0.6, "60", "%")
-    cell(s, 637, y0 + 24, "Fret buzz", 18, 0.3, "30", "%")
+    cell(s, 566, y0 + 24, "Brightness", 21, 0.6, "60", "%")
+    cell(s, 637, y0 + 24, "Fret buzz", 21, 0.3, "30", "%")
     pilots(s, COL2, y0 + 30, 98, ["Finger", "Pick", "Slap", "Palm mute"], 0)
     for cx, (lab, v, val) in zip((830, 905, 980), (("Hardness", 0.65, "65"), ("Mute", 0.0, "0"), ("Noises", 0.3, "30"))):
-        cell(s, cx, y0 + 24, lab, 18, v, val, "%")
+        cell(s, cx, y0 + 24, lab, 21, v, val, "%")
     decay_scope(s, COL1, ym + 30, 82)
-    cell(s, 566, ym + 24, "Sustain", 26, 0.713, "6.00", "s", size=12.5)
-    cell(s, 637, ym + 24, "Let go", 18, 0.4375, "150", "ms")
+    cell(s, 566, ym + 24, "Sustain", 28, 0.713, "6.00", "s", size=12.5)
+    cell(s, 637, ym + 24, "Let go", 21, 0.4375, "150", "ms")
+    output(s, ym)
+
+
+def output(s, ym, drive=(0.0, "0"), glide=60.0):
+    """Drive's character, Drive, Sub, Glide: the same for every engine, always here."""
     pilots(s, COL2, ym + 30, 98, ["Tube", "Tape", "Fold", "Hard"], 0)
-    for cx, (lab, v, val, u) in zip((830, 905, 980), (("Drive", 0.0, "0", "%"), ("Sub", 0.0, "0", "%"),
-                                                      ("Glide", 0.45, "60.0", "ms"))):
-        cell(s, cx, ym + 24, lab, 18, v, val, u)
+    for cx, (lab, v, val, u) in zip((830, 905, 980), (("Drive", *drive, "%"), ("Sub", 0.0, "0", "%"),
+                                                      ("Glide", turn(glide, 1, 2000), f"{glide:.1f}", "ms"))):
+        cell(s, cx, ym + 24, lab, 21, v, val, u)
 
 
-def selectors(s, y=35):
+def selectors(s, y=35, engine=2, now="D2 · 73.42 Hz · fret 5"):
     """On the Tolex over the glass: the engine (it re-lays the glass and the plate), the voice mode
     and what sounds now."""
     s.circle(24, y + 13, 7, fill="#05070b")
     s.circle(24, y + 13, 5.4, fill=ACC)
     s.circle(22.4, y + 11, 1.6, fill="#ffffff", op=0.85)
     head(s, 40, y + 17, "Engine", 11.5, LABEL)
-    switch(s, 104, y, ["808", "Synth", "String"], 2, 88, marks=[m_808, m_saw, m_string])
+    switch(s, 104, y, ["808", "Synth", "String"], engine, 88, marks=[m_808, m_saw, m_string])
     head(s, 392, y + 17, "Mode", 11.5, LABEL)
-    switch(s, 442, y, ["Legato", "Mono", "Strings"], 0, 78)
+    switch(s, 442, y, ["Legato", "Mono", "Strings"][:3 if engine == 2 else 2], 0, 78)
     well(s, 836, y + 2, 192, 22, 3, ground=WELL, edge=WELL_EDGE)
-    s.text(932, y + 17.4, "D2 · 73.42 Hz · fret 5", 12, INK, MONO, 500, "middle")
+    s.text(932, y + 17.4, now, 12, INK, MONO, 500, "middle")
 
 
 SOURCES = [("ENV1", "#e0a03a"), ("ENV2", "#e0a03a"), ("LFO1", "#b07be0"), ("VEL", "#5fb6d8"), ("KEY", "#5fb6d8"),
@@ -515,17 +524,20 @@ def more(s, x, y):
         s.rect(x + i * 6.5, y - 1.7, 3.6, 3.6, 1.8, fill=DIM)
 
 
-def bands(s, y=562, h=44, split=262):
+def bands(s, y=562, h=48, macros=(("Neck pickup", "0 %"),)):
+    split = 262 if len(macros) == 1 else 354
     plate(s, 12, y, split - 18, h, r=5)
     head(s, 24, y + 21, "Macros")
     more(s, 24 + 0, y + 33)
-    knob(s, 120, y + h / 2, 18, 0.0, tight=True)
-    s.text(150, y + h / 2 - 3, "Neck pickup", 11.5, LABEL, SANS, 600)
-    s.text(150, y + h / 2 + 13, "0 %", 12, INK, MONO, 500)
+    for i, (name, value) in enumerate(macros):
+        x = 122 + i * 118
+        knob(s, x, y + h / 2, 20, 0.0, tight=True)
+        s.text(x + 30, y + h / 2 - 3, name, 11.5, LABEL, SANS, 600)
+        s.text(x + 30, y + h / 2 + 13, value, 12, INK, MONO, 500)
     plate(s, split, y, W - 12 - split, h, r=5)
     head(s, split + 12, y + 21, "Modulation")
     more(s, split + 12 + 0, y + 33)
-    cx = split + 118
+    cx = split + 114
     cw = (W - 18 - cx) / len(SOURCES)
     for i, (name, hue) in enumerate(SOURCES):
         x, yy = cx + i * cw, y + (h - 22) / 2
@@ -534,7 +546,7 @@ def bands(s, y=562, h=44, split=262):
         s.text(x + 13, yy + 15, name, 11, INK, COND, 600, track=0.03)
 
 
-def keyboard(s, y=612, h=40, lit=(38,), lo=24, n_white=36, x0=12, x1=1028):
+def keyboard(s, y=616, h=37, lit=(38,), lo=24, n_white=36, x0=12, x1=1028):
     s.rect(x0, y, x1 - x0, h, 5, fill=mix(CASE, "#000000", 0.35) if THEME != "paper" else mix(CASE, "#000000", 0.12))
     ky, kh = y + 3, h - 6
     wk = (x1 - x0 - 8) / n_white
@@ -557,10 +569,13 @@ def keyboard(s, y=612, h=40, lit=(38,), lo=24, n_white=36, x0=12, x1=1028):
 
 
 # ------------------------------------------------------------------ A
-def option_a(theme="slate"):
+def option_a(theme="slate", engine=2):
+    """The face for an engine: 2 String (the board), 0 808 and 1 Synth (the EXTRA boards)."""
     use(theme)
     s = frame(UNIT, CASE, theme=theme, header=HEAD, footer=FOOT)
     case(s)
+    if engine != 2:
+        return lay(s, engine)
     selectors(s)
     glass(s, GX0, GY0, GX1, GY1)
     bass(s)
@@ -571,6 +586,313 @@ def option_a(theme="slate"):
     bands(s)
     keyboard(s)
     return s
+
+
+# ------------------------------------------------------------------ the other two engines (EXTRA boards)
+# 808: bass.preset.trap_long, an A1 as the display plays it. Synth: bass.preset.acid, an accented A1.
+P8 = dict(pitch=12.0, time=40.0, knock=0.2, sigh=0.0, decay=3000.0, sustain=0.7, release=400.0, harm=0.3, tilt=-3.0,
+          even=0.3, shape=0.0, click=0.15)
+AC = dict(cutoff=280.0, reso=0.75, env=3.5, key=0.5, f_decay=260.0, accent=0.85, decay=600.0, comp=0.5)
+A1 = 55.0
+LN1000 = math.log(1000)
+
+
+def pitch_808(ms):
+    """gravis_808::pitch_offset, in semitones: the drop, the knock (24 st in 8 ms), each a 60 dB fall."""
+    return P8["pitch"] * math.exp(-LN1000 * ms / P8["time"]) + 24 * P8["knock"] * math.exp(-LN1000 * ms / 8)
+
+
+def harmonic_levels():
+    """gravis_808::harmonic_levels, 2…8 re the fundamental."""
+    return {n: 0.5 * P8["harm"] * 10 ** (P8["tilt"] * math.log2(n / 2) / 20) * (1 + P8["even"] if n % 2 == 0 else 1 - P8["even"])
+            for n in range(2, 9)}
+
+
+def env_808(ms):
+    s = P8["sustain"]
+    return ms if ms < 1 else s + (1 - s) * math.exp(-LN1000 * (ms - 1) / P8["decay"])
+
+
+def wave_808(ms_end=800.0, sr=12000):
+    """The voice's own recurrence without its click (noise): (ms, level) at sr / 4."""
+    ph, out, lv = 0.0, [], harmonic_levels()
+    for i in range(int(ms_end * sr / 1000)):
+        ms = i * 1000 / sr
+        if i % 4 == 0:
+            th = 2 * math.pi * ph
+            out.append((ms, env_808(ms) * (math.sin(th) + sum(a * math.sin(n * th) for n, a in lv.items()))))
+        ph += A1 * 2 ** (pitch_808(ms) / 12) / sr
+    return out
+
+
+def right_title(s, title, facts):
+    head(s, GX1 - 14 - tw(title.upper(), 12, COND, 600, track=0.14), GY0 + 21, title, 12, GL_INK)
+    s.text(GX1 - 14, GY0 + 38, facts, 11, GL_DIM, SANS, 500, "end")
+
+
+def handle(s, x, y):
+    s.circle(x, y, 8.5, fill=RED, op=0.25)
+    s.circle(x, y, 5.5, fill=RED, stroke="#ffffff", sw=1.2)
+
+
+def glass_808(s):
+    """The hit as it plays, on a square-root clock so its first 50 ms get a quarter of the width: the body in
+    blue, the pitch falling onto the note in red, its two handles."""
+    glass(s, GX0, GY0, GX1, GY1)
+    right_title(s, "The hit as it plays", "A1 · 55.00 Hz · before the click and the drive")
+    x0, x1, y0, y1 = 34, 962, GY0 + 50, GY1 - 24
+    xt = lambda ms: x0 + math.sqrt(ms / 800) * (x1 - x0)
+    ys = lambda st: y1 - st / 24 * (y1 - y0)
+    for ms in (5, 20, 50, 100, 200, 400, 800):
+        s.line(xt(ms), y0, xt(ms), y1, GL_GRID, 1)
+        s.text(xt(ms), y1 + 16, f"{ms} ms", 11, GL_DIM, MONO, 500, "middle")
+    for st, lab in ((0, "A1"), (12, "+12 st"), (24, "+24 st")):
+        s.line(x0, ys(st), x1, ys(st), GL_GRID, 1)
+        s.text(x1 + 8, ys(st) + 4, lab, 11, GL_DIM, MONO, 500)
+    w = wave_808()
+    peak = max(abs(v) for _, v in w)
+    mid, amp = (y0 + y1) / 2, (y1 - y0) / 2 * 0.92 / peak
+    data_open(s)
+    pts = [(xt(ms), mid - v * amp) for ms, v in w]
+    s.poly(pts + [(x1, mid), (x0, mid)], fill=BLUE, op=0.22, closed=True)
+    s.poly(pts, stroke=BLUE, sw=1.5)
+    s.poly([(xt(800 * (i / 300) ** 2), ys(pitch_808(800 * (i / 300) ** 2))) for i in range(301)], stroke=RED, sw=2.6)
+    data_close(s)
+    handle(s, xt(0), ys(P8["pitch"]))
+    handle(s, xt(P8["time"] / 3), ys(P8["pitch"] * 0.1))
+    s.text(x0, GY0 + 21, "Drop +12.0 st in 40 ms", 11.5, RED, SANS, 600)
+    s.text(x0, GY0 + 38, "Drag the start for the drop, the knee for its time", 11, GL_DIM, SANS, 500)
+
+
+def panel_808(s, x0=12, y0=284, x1=412, y1=556):
+    """Tone, where the pickups are on the String: the harmonics it adds, then Shape, Click, Harmonics."""
+    plate(s, x0, y0, x1 - x0, y1 - y0)
+    gx0, gx1, gy0, gy1 = x0 + 8, x1 - 8, y0 + 8, y0 + 152
+    glass(s, gx0, gy0, gx1, gy1, bloom=(0.35, 0.6, 0.6))
+    head(s, gx0 + 14, gy0 + 20, "Tone", 11.5, GL_INK)
+    s.text(gx1 - 12, gy0 + 20, "harmonics, re the fundamental", 11, GL_DIM, SANS, 500, "end")
+    px0, px1, pt_, pb = gx0 + 40, gx1 - 16, gy0 + 38, gy1 - 24
+    yd = lambda d: pt_ - d / 48 * (pb - pt_)
+    for d in (0, -24, -48):
+        s.line(px0, yd(d), px1, yd(d), GL_GRID, 1)
+        s.text(px0 - 6, yd(d) + 4, "0 dB" if d == 0 else f"−{-d}", 11, GL_DIM, SANS, 500, "end")
+    step = (px1 - px0) / 8
+    for n, a in {1: 1.0, **harmonic_levels()}.items():
+        x, d = px0 + (n - 0.5) * step, 20 * math.log10(a)
+        data_open(s)
+        s.line(x, yd(d), x, pb, STEEL if n == 1 else BLUE, 5, cap="butt")
+        s.circle(x, yd(d), 4.2, fill=STEEL if n == 1 else BLUE)
+        data_close(s)
+        s.text(x, pb + 15, str(n), 11, GL_DIM, MONO, 500, "middle")
+    top = y0 + 160
+    cell(s, x0 + 80, top, "Shape", 21, P8["shape"], "0", "%")
+    cell(s, x0 + 194, top, "Click", 21, P8["click"], "15", "%")
+    cell(s, x0 + 312, top, "Harmonics", 28, P8["harm"], "30", "%", size=12.5)
+
+
+def rules(s, segs):
+    """The plate's engraved lines."""
+    for x0, y0, x1, y1 in segs:
+        s.line(x0, y0, x1, y1, mix(PLATE, "#000000", 0.45), 1)
+        dx, dy = (0, 1) if y0 == y1 else (1, 0)
+        s.line(x0 + dx, y0 + dy, x1 + dx, y1 + dy, "#ffffff", 0.8, op=0.10 if THEME != "paper" else 0.8)
+
+
+def plate_808(s, x0=420, y0=284, x1=1028, y1=556):
+    """Envelope down the left with its shape over its knobs; Pitch where Playing is, Output where it always is."""
+    plate(s, x0, y0, x1 - x0, y1 - y0)
+    ym = (y0 + y1) / 2
+    rules(s, ((DIV + 14, ym, x1 - 14, ym), (DIV, y0 + 14, DIV, y1 - 14)))
+    head(s, COL1, y0 + 20, "Envelope")
+    head(s, COL2, y0 + 20, "Pitch")
+    head(s, COL2, ym + 20, "Output")
+    gx0, gx1, gy0, gy1 = COL1, DIV - 12, y0 + 30, y0 + 144
+    s.rect(gx0, gy0, gx1 - gx0, gy1 - gy0, 5, fill=GL, stroke=GL_EDGE, sw=1)
+    a0, a1, b0, b1, off, span = gx0 + 10, gx1 - 10, gy0 + 12, gy1 - 20, 3000.0, 4000.0
+    xt = lambda ms: a0 + ms / span * (a1 - a0)
+    yl = lambda v: b1 - v * (b1 - b0)
+    held = [(xt(span * i / 120), yl(env_808(span * i / 120))) for i in range(121)]
+    v0 = env_808(off)
+    let = [(xt(off + 400 * i / 40), yl(v0 * math.exp(-LN1000 * i / 40))) for i in range(41)]
+    s.line(a0, b1, a1, b1, GL_GRID, 1)
+    data_open(s)
+    s.poly(held + [(a1, b1), (a0, b1)], fill=BLUE, op=0.16, closed=True)
+    s.poly(held, stroke=BLUE, sw=2.2)
+    s.poly(let, stroke=GL_INK, sw=1.4)
+    data_close(s)
+    s.text(a0, gy1 - 6, "0", 11, GL_DIM, MONO, 500)
+    s.text(a1, gy1 - 6, "4 s", 11, GL_DIM, MONO, 500, "end")
+    s.text(a1, b0 + 4, "held", 11, BLUE, SANS, 600, "end")
+    s.text(xt(off) + 10, b1 - 5, "let go", 11, GL_INK, SANS, 600)
+    cell(s, 472, ym + 24, "Decay", 28, turn(P8["decay"], 10, 10000), "3.00", "s", size=12.5)
+    cell(s, 549, ym + 24, "Sustain", 21, P8["sustain"], "70", "%")
+    cell(s, 626, ym + 24, "Release", 21, turn(P8["release"], 5, 4000), "400", "ms")
+    for cx, (lab, v, val, u) in zip((746, 824, 902, 980), (
+            ("Drop", P8["pitch"] / 48, "+12.0", "st"), ("Time", turn(P8["time"], 1, 500), "40.0", "ms"),
+            ("Knock", P8["knock"], "20", "%"), ("Sigh", P8["sigh"], "0", "%"))):
+        cell(s, cx, y0 + 24, lab, 21, v, val, u)
+    output(s, ym, drive=(0.35, "35"), glide=90.0)
+
+
+def lay(s, engine):
+    """The same places for every engine: selectors, the glass, the panel under its left, the plate, the bands."""
+    if engine == 0:
+        selectors(s, engine=0, now="A1 · 55.00 Hz")
+        glass_808(s)
+        panel_808(s)
+        plate_808(s)
+        bands(s, macros=(("Drive", "0 %"), ("Length", "0 %")))
+    else:
+        selectors(s, engine=1, now="A1 · 55.00 Hz · accent")
+        glass_synth(s)
+        panel_synth(s)
+        plate_synth(s)
+        bands(s, macros=(("Cutoff", "0 %"), ("Resonance", "0 %")))
+    keyboard(s, lit=(33,))
+    return s
+
+
+DIODE_A = ((-2.0, 1.0, 0.0, 0.0), (1.0, -2.0, 1.0, 0.0), (0.0, 1.0, -2.0, 1.0), (0.0, 0.0, 1.0, -1.0))
+
+
+def diode_open(w):
+    """gravis_filter::diode_response: (jωI − A) v = b, the last cell, by elimination."""
+    m = [[(-DIODE_A[i][j]) + (1j * w if i == j else 0) for j in range(4)] + [1.0 + 0j if i == 0 else 0j] for i in range(4)]
+    for p in range(4):
+        for i in range(p + 1, 4):
+            f = m[i][p] / m[p][p]
+            m[i] = [a - f * b for a, b in zip(m[i], m[p])]
+    v = [0j] * 4
+    for i in (3, 2, 1, 0):
+        v[i] = (m[i][4] - sum(m[i][c] * v[c] for c in range(i + 1, 4))) / m[i][i]
+    return v[3]
+
+
+def _w180():
+    lo, hi = 1e-3, 100.0
+    for _ in range(100):
+        mid = math.sqrt(lo * hi)
+        lo, hi = (mid, hi) if diode_open(mid).imag < 0 else (lo, mid)
+    return math.sqrt(lo * hi)
+
+
+W180 = _w180()
+K_MAX = 1 / abs(diode_open(W180))
+
+
+def diode_db(hz, cutoff, reso, comp=AC["comp"]):
+    """bass_synth::response_db for the diode: the bass compensation applied."""
+    h, k = diode_open(hz / cutoff * W180), min(reso, 1.0) * K_MAX * 1.02
+    return 20 * math.log10(max(abs(h * (1 + comp * k) / (1 + k * h)), 1e-9))
+
+
+def accent_now(ms=60.0, sr=8000):
+    """gravis_synth::Accent, one accented note `ms` after its start: (octaves of cutoff, the sweep's charge)."""
+    env, sweep = 1.0, 0.0
+    ch, dis, dec = 1 - math.exp(-1 / (0.030 * sr)), 1 - math.exp(-1 / (0.350 * sr)), math.exp(-LN1000 / (0.300 * sr))
+    for _ in range(int(ms * sr / 1000)):
+        sweep += (env - sweep) * (ch if env > sweep else dis)
+        env *= dec
+    return AC["accent"] * (1.5 * env + 2.5 * sweep), sweep
+
+
+def live_cutoff(ms=60.0):
+    fenv = math.exp(-LN1000 * (ms - 1) / 200.0)       # an accent shortens the filter's decay to 200 ms at most
+    return AC["cutoff"] * 2 ** (AC["env"] * fenv + AC["key"] * (33 - 60) / 12 + accent_now(ms)[0])
+
+
+def glass_synth(s):
+    """What you hear, on one axis of hertz and one of dB: the saw's harmonics through the filter as it stands
+    60 ms into an accented note (red), the filter as set (blue) with its handle, the accent's charge."""
+    glass(s, GX0, GY0, GX1, GY1)
+    fc, sweep = live_cutoff(), accent_now()[1]
+    reso = min(AC["reso"] + 0.15 * AC["accent"], 1.0)
+    right_title(s, "The filter and the wave through it", f"60 ms into an accented A1: {fc:.0f} Hz")
+    x0, x1, y0, y1 = 48, 1010, GY0 + 50, GY1 - 24
+    xh = lambda hz: x0 + math.log(hz / 20) / LN1000 * (x1 - x0)
+    yd = lambda d: y0 + (24 - max(min(d, 24), -48)) / 72 * (y1 - y0)
+    for hz, lab in ((50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"), (5000, "5k"),
+                    (10000, "10k"), (20000, "20 kHz")):
+        s.line(xh(hz), y0, xh(hz), y1, GL_GRID, 1)
+        s.text(xh(hz), y1 + 16, lab, 11, GL_DIM, MONO, 500, "end" if hz == 20000 else "middle")
+    for d in (24, 0, -24, -48):
+        s.line(x0, yd(d), x1, yd(d), GL_GRID, 1)
+        s.text(x0 - 6, yd(d) + 4, "0 dB" if d == 0 else f"{d:+d}".replace("-", "−"), 11, GL_DIM, SANS, 500, "end")
+    data_open(s)
+    for n in range(1, 364):
+        d = -20 * math.log10(n) + diode_db(n * A1, fc, reso)
+        if d > -47.5:
+            s.line(xh(n * A1), yd(d), xh(n * A1), y1, BLUE, 3.0 if n < 12 else 1.8, op=0.8, cap="butt")
+    hs = [20 * 1000 ** (i / 1000) for i in range(1001)]
+    for c, q, col, w in ((AC["cutoff"], AC["reso"], BLUE, 2.4), (fc, reso, RED, 2.4)):
+        s.poly([(xh(h), yd(diode_db(h, c, q))) for h in hs if diode_db(h, c, q) > -48], stroke=col, sw=w)
+    data_close(s)
+    hx, hy = xh(AC["cutoff"]), yd(diode_db(AC["cutoff"], AC["cutoff"], AC["reso"]))
+    s.circle(hx, hy, 8.5, fill=BLUE, op=0.25)
+    s.circle(hx, hy, 5.5, fill=BLUE, stroke="#ffffff", sw=1.2)
+    x = x0
+    for col, word in ((BLUE, "set: 280 Hz · 75 %"), (RED, "now, with the envelope and the accent")):
+        s.line(x, GY0 + 17, x + 14, GY0 + 17, col, 3)
+        s.text(x + 20, GY0 + 21, word, 11.5, GL_INK, SANS, 500)
+        x += 38 + tw(word, 11.5, SANS, 500)
+    s.text(x0, GY0 + 38, "Accent sweep", 11, GL_DIM, SANS, 500)
+    # its switch (a bat laid over, lit), then its charge now
+    x = x0 + tw("Accent sweep", 11, SANS, 500) + 9
+    s.rect(x, GY0 + 27.5, 26, 14, 7, fill=mix(GL, BLUE, 0.35), stroke=BLUE, sw=1.2)
+    s.circle(x + 19, GY0 + 34.5, 4.8, fill=GL_INK)
+    s.rect(x + 36, GY0 + 31, 110, 7, 3.5, fill=GL_GRID)
+    s.rect(x + 36, GY0 + 31, 110 * sweep, 7, 3.5, fill=RED)
+    s.text(x + 154, GY0 + 38.5, f"{sweep * 100:.0f} %", 11, GL_INK, MONO, 500)
+
+
+def panel_synth(s, x0=12, y0=284, x1=412, y1=556):
+    """The oscillators: the wave's choice beside two cycles of it and its unison voices; Unison, Detune, Osc 2."""
+    plate(s, x0, y0, x1 - x0, y1 - y0)
+    head(s, x0 + 14, y0 + 20, "Oscillators")
+    pilots(s, x0 + 14, y0 + 30, 98, ["Saw", "Square", "Pulse", "Triangle"], 0)
+    gx0, gx1, gy0, gy1 = x0 + 122, x1 - 8, y0 + 8, y0 + 152
+    glass(s, gx0, gy0, gx1, gy1, bloom=(0.5, 0.5, 0.6))
+    a0, a1 = gx0 + 14, gx1 - 14
+    s.text(a0, gy0 + 20, "Two cycles", 11, GL_DIM, SANS, 500)
+    mid, amp = gy0 + 56, 24
+    s.line(a0, mid, a1, mid, GL_GRID, 1)
+    hw = (a1 - a0) / 2
+    data_open(s)
+    pts = [p for c in (0, 1) for p in ((a0 + c * hw, mid + amp), (a0 + (c + 1) * hw, mid - amp))] + [(a1, mid + amp)]
+    s.poly(pts, stroke=BLUE, sw=2.2)
+    data_close(s)
+    cx, yb = (a0 + a1) / 2, gy1 - 24
+    s.text(a0, yb - 27, "Unison 1 · outer ±0 ct", 11, GL_DIM, SANS, 500)
+    s.line(a0, yb, a1, yb, GL_DIM, 1)
+    for c in (-10, 0, 10):
+        x = cx + c / 10 * (a1 - a0) * 0.45
+        s.line(x, yb, x, yb + 4, GL_DIM, 1)
+        s.text(x, yb + 17, f"{c:+d} ct".replace("-", "−") if c else "0", 11, GL_DIM, MONO, 500, "middle")
+    s.line(cx, yb, cx, yb - 21, BLUE, 3.2, cap="butt")
+    top = y0 + 160
+    cell(s, x0 + 80, top, "Unison", 21, 0.0, "1", "voice")
+    cell(s, x0 + 200, top, "Detune", 21, 0.3, "±0", "ct")
+    cell(s, x0 + 320, top, "Osc 2", 21, 0.0, "0", "%")
+
+
+def plate_synth(s, x0=420, y0=284, x1=1028, y1=556):
+    """The filter over the whole width, Cutoff its hero; under it Accent and Output, where they always are."""
+    plate(s, x0, y0, x1 - x0, y1 - y0)
+    ym = (y0 + y1) / 2
+    rules(s, ((x0 + 14, ym, DIV - 14, ym), (DIV + 14, ym, x1 - 14, ym), (DIV, ym + 10, DIV, y1 - 14)))
+    head(s, COL1, y0 + 20, "Filter")
+    head(s, COL1, ym + 20, "Accent")
+    head(s, COL2, ym + 20, "Output")
+    pilots(s, COL1, y0 + 30, 122, ["Ladder 24 dB", "Diode (303)", "SVF low-pass", "SVF band-pass"], 1)
+    for cx, r_, sz, lab, v, val, u in ((640, 28, 12.5, "Cutoff", turn(AC["cutoff"], 20, 20000), "280", "Hz"),
+                                       (755, 21, 11.5, "Resonance", AC["reso"], "75", "%"),
+                                       (868, 21, 11.5, "Env amount", (AC["env"] + 6) / 12, "+3.5", "oct"),
+                                       (980, 21, 11.5, "Key track", AC["key"], "50", "%")):
+        cell(s, cx, y0 + 24, lab, r_, v, val, u, size=sz)
+    for cx, (lab, v, val, u) in zip((508, 571, 633), (("F decay", turn(AC["f_decay"], 5, 5000), "260", "ms"),
+                                                      ("Accent", AC["accent"], "85", "%"), ("Decay", turn(AC["decay"], 5, 5000), "600", "ms"))):
+        cell(s, cx, ym + 24, lab, 21, v, val, u)
+    output(s, ym)
 
 
 # ------------------------------------------------------------------ B
@@ -665,8 +987,9 @@ TEXT = dict(
          "y de cada pastilla marcados, y las perillas de las pastillas (Nivel puente, Nivel mástil, Tono, protagonista). "
          "A la derecha, el panel del amplificador: Cuerdas, Ejecución, Duración (la caída de la nota y Sostenido, la otra "
          "protagonista) y Salida; cada elección de cuatro es una columna de pilotos. El motor es el primer interruptor: "
-         "con 808 el cristal enseña el golpe — la caída de tono y el decaimiento — y el panel pasa a Tono, Timbre y "
-         "Envolvente; con Sinte, la onda y el filtro de 303 con Osc, Filtro y Acento; Salida, Macros y teclado no se mueven.",
+         "con 808 el cristal enseña el golpe tal como suena y la bajada de tono con sus dos tiradores, sobre Timbre, Envolvente y "
+         "Tono; con Sinte, el filtro puesto, el filtro en el instante del acento y los armónicos de la onda que lo atraviesan, "
+         "sobre Osciladores, Filtro y Acento. Selectores, Salida, Macros y teclado no se mueven de sitio en ninguno.",
     B_es="«Escalera»: los 24 parciales como una escalera a toda la ventana y los controles en una columna; el bajo queda en "
          "una línea fina.",
     why_es="A dice de un vistazo dónde se pulsa, dónde escucha cada pastilla y qué parciales se apagan por eso, con un "
@@ -680,8 +1003,9 @@ TEXT = dict(
          "the 24 partials computed, the pluck's and each pickup's notches marked, over Bridge level, Neck level and Tone "
          "(a hero); right, the amplifier's plate: Strings, Playing, Length (the note's decay and Sustain, the other hero), "
          "Output, every choice of four a column of pilot lamps. The engine switch re-lays the glass and the plate for "
-         "808 (the pitch drop and decay; Pitch, Tone, Envelope) and Synth (the wave and the 303 filter; Osc, Filter, "
-         "Accent); Output, Macros and the keyboard stay put",
+         "808 (the hit as it plays with the pitch falling onto the note, two handles; Tone, Envelope, Pitch) and Synth (the "
+         "filter as set and as it stands in the accent, with the wave's harmonics through it; Oscillators, Filter, "
+         "Accent), both drawn as extra boards; the selectors, Output, Macros and the keyboard never move",
     B_en="«Ladder»: the 24 partials as a ladder over the whole window, the controls in a column; the bass a thin line",
     why_en="A shows at a glance where it is plucked, where each pickup listens and which partials that silences, on an "
            "instrument anyone recognises; B shows the partials larger but loses the bass, crowds eleven small knobs and "
@@ -715,12 +1039,30 @@ PASSES = [
                   "36–52 px; every pair of ink and ground passes in three themes; Spanish measured to fit (comb title "
                   "«LO QUE SE OYE»)"],
          still=["nothing measurable open"]),
+    dict(n=4, lenses=(4, 5, 4, 5, 5), score=9.2,
+         changed=["the coordinator's review, 2026-12-21: both 10s withdrawn"],
+         still=["808 and Synth described, not drawn: the engine is the face's first switch, so the direction is only "
+                "proven if it holds in all three", "eleven knobs at the 36 px floor with room round them"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["808 drawn (trap_long): the voice's own recurrence on today's square-root clock, the pitch law with its "
+                  "two handles, harmonics 2–8 re the fundamental, the envelope held and let go; every Play control of "
+                  "that engine", "Synth drawn (acid): the diode ladder's response as set and 60 ms into an accented "
+                  "note (280 → 415 Hz), a saw's harmonics through it, the accent sweep's switch and charge, the wave and "
+                  "its unison voices; every Play control of that engine", "Strings leaves the Mode switch when the engine "
+                  "is not String, as today", "knobs 36 → 42 px, macros 40, heroes 52 → 56; labels of every size on one "
+                  "baseline; Glide at its real turn (0.54, was 0.45)"],
+         still=["nothing I know to change: the three engines measured in Slate, Paper and Night, their Spanish measured to fit"]),
 ]
+EXTRA = [("gravis-A-808.png", "El motor 808: el golpe tal como suena, la bajada de tono y sus dos tiradores"),
+         ("gravis-A-synth.png", "El motor Sinte: el filtro de diodos puesto (azul) y en pleno acento (rojo), con los armónicos "
+                                "de la sierra que lo atraviesan")]
 
 
 def main():
     for th in ("slate", "paper", "night"):
         save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
+    save(option_a("slate", 0), UNIT, "A-808")
+    save(option_a("slate", 1), UNIT, "A-synth")
     save(option_b(), UNIT, "B")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
