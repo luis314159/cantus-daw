@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Translatio's paint in one room.
     TranslatioPal, TranslatioInk {
-        phos_bg, grat, grat_hi, axis, p_ink, ghost, green, coral, needle, dial_bg, dial_ink, edge, label, dim, print, ink, well, well_edge, acc, acc_t, stripe, key_ink, lamp_off, lamp_on, head, scale, track, bezel, vent, panel0, panel1, ear0, ear1, key0, key1, skirt0, skirt1, skirt2, black, white,
+        phos_bg, grat, grat_hi, axis, p_ink, ghost, green, coral, needle, dial_bg, dial_ink, edge, label, dim, print, ink, well, well_edge, acc, acc_t, stripe, key_ink, lamp_off, lamp_on, head, scale, track, bezel, vent, panel0, panel1, ear0, ear1, key0, key1, skirt0, skirt1, skirt2, black, white, bake0, bake1, bake2, head_hi, head_lo, inlay, dial_top,
     } {
         shade, glow,
     }
@@ -56,6 +56,13 @@ pub const TRANSLATIO_SLATE: TranslatioPal = TranslatioPal {
     skirt2: hsl(204.0, 0.0500, 0.3922),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    bake0: hsl(204.0, 0.0407, 0.2412),
+    bake1: hsl(200.0, 0.0545, 0.1078),
+    bake2: hsl(180.0, 0.0435, 0.0451),
+    head_hi: hsl(204.0, 0.0350, 0.2804),
+    head_lo: hsl(180.0, 0.0769, 0.0255),
+    inlay: hsl(48.0, 0.3125, 0.9373),
+    dial_top: hsl(100.0, 0.1765, 0.0667),
     shade: 0.5,
     glow: 0.0,
 };
@@ -101,6 +108,13 @@ pub const TRANSLATIO_NIGHT: TranslatioPal = TranslatioPal {
     skirt2: hsl(204.0, 0.0633, 0.3098),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    bake0: hsl(204.0, 0.0407, 0.2412),
+    bake1: hsl(200.0, 0.0545, 0.1078),
+    bake2: hsl(180.0, 0.0435, 0.0451),
+    head_hi: hsl(204.0, 0.0350, 0.2804),
+    head_lo: hsl(180.0, 0.0769, 0.0255),
+    inlay: hsl(48.0, 0.3125, 0.9373),
+    dial_top: hsl(100.0, 0.1765, 0.0667),
     shade: 0.7,
     glow: 1.0,
 };
@@ -146,10 +160,16 @@ pub const TRANSLATIO_PAPER: TranslatioPal = TranslatioPal {
     skirt2: hsl(204.0, 0.0500, 0.3922),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    bake0: hsl(204.0, 0.0407, 0.2412),
+    bake1: hsl(200.0, 0.0545, 0.1078),
+    bake2: hsl(180.0, 0.0435, 0.0451),
+    head_hi: hsl(204.0, 0.0350, 0.2804),
+    head_lo: hsl(180.0, 0.0769, 0.0255),
+    inlay: hsl(48.0, 0.3125, 0.9373),
+    dial_top: hsl(100.0, 0.1765, 0.0667),
     shade: 0.18,
     glow: 0.0,
 };
 
 /// Translatio's rooms: Slate, Night, Paper.
-pub const TRANSLATIO_ROOMS: [TranslatioPal; 3] =
-    [TRANSLATIO_SLATE, TRANSLATIO_NIGHT, TRANSLATIO_PAPER];
+pub const TRANSLATIO_ROOMS: [TranslatioPal; 3] = [TRANSLATIO_SLATE, TRANSLATIO_NIGHT, TRANSLATIO_PAPER];
