@@ -458,13 +458,14 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     })
 }
 
-/// The settings `--editor anulus` and the screenshot tool open it with: a square carrier
-/// a fifth above A, swung by its LFO.
+/// The settings `--editor anulus` and the screenshot tool open it with: a sine carrier at
+/// E5 (+2 ct), swung ±5 st by its LFO, the right carrier a quarter turn ahead (the board's).
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     DawHost::new(app, strip, effect, "anulus").set_many(
         &[
             ("freq", 660.0),
-            ("wave", 2.0),
+            ("wave", 0.0),
+            ("spread", 90.0),
             ("lfo", 5.0),
             ("rate", 0.5),
             ("mix", 0.7),

@@ -300,8 +300,9 @@ pub(super) fn body_ui(
 fn case(b: &mut Brush, m: &Map, p: &AnulusInk, body: Rect) {
     let k = m.k;
     b.rect(b.snap_rect(body), Fill::Solid(p.wood0));
-    textures::lay(b, body, Tile::Wood, p.wood1, 0.9);
-    textures::lay(b, body, Tile::Wood, p.wood2, 0.35);
+    // The grain: the tile's lines at a third, its flecks in the lighter walnut.
+    let grain = if p.light { 0.12 } else { 0.3 };
+    textures::lay(b, body, Tile::Wood, p.wood1, grain);
     for y in [MY - 14.0, MY + MH] {
         let r = m.r(16.0, y, 968.0, 14.0);
         let stops = [
@@ -459,7 +460,7 @@ fn lamp(b: &mut Brush, m: &Map, p: &AnulusInk, lit: f32) {
     let c = m.p(356.0, 84.0);
     let r = 3.6 * k;
     if lit > 0.0 {
-        crate::kit::light::glow(b, c, r * 3.2, p.acc, lit * (0.7 + 0.3 * p.glow));
+        crate::kit::light::glow(b, c, r * 3.2, p.acc, lit * (0.7 + 0.3 * scope::bloom(p)));
     }
     b.circle(c, r + k, Fill::Solid(p.lamp_deep));
     let dark = mix(p.acc, p.lamp_deep, 0.72);
@@ -909,7 +910,9 @@ fn key_face(
     let gw = w * 0.5;
     glyph(b, m.r(x + w * 0.5 - gw * 0.5, gy - gh * 0.5, gw, gh), ink);
     if let Some(word) = word {
-        cond(11.0, ink, 0.04).put(
+        let mut words = cond(11.0, ink, 0.04);
+        words.caps = false;
+        words.put(
             b,
             s,
             m,
@@ -1100,8 +1103,7 @@ fn shapes(
         });
         let st = State::of(&resp, false).lit(on);
         with_brush(ui.painter(), |b| {
-            let glyph =
-                |b: &mut Brush, g: Rect, ink| modfx::shape_glyph(b, g, shape, ink, k * 1.1);
+            let glyph = |b: &mut Brush, g: Rect, ink| shape_glyph(b, g, shape, ink, k);
             key_face(b, s, m, p, bx, st, &glyph, 11.0, None);
         });
         let learnt = controls::stepped_offer(ui, s, host, "shape", name, &resp);
@@ -1112,4 +1114,55 @@ fn shapes(
             hint::set_text(ui.ctx(), word, frame::tr("modfx.shape_tip"), Caps::NONE);
         }
     }
+}
+
+/// The LFO's shapes as the board prints them on its keys: a sine, a triangle, a square, a
+/// saw up and one down (two teeth each), random steps.
+fn shape_glyph(b: &mut Brush, r: Rect, shape: Shape, ink: egui::Color32, k: f32) {
+    let (x0, x1, cx) = (r.left(), r.right(), r.center().x);
+    let (yt, yb, cy) = (r.top(), r.bottom(), r.center().y);
+    let w = r.width();
+    let mut pts = [Pos2::ZERO; 41];
+    let n = match shape {
+        Shape::Sine => {
+            for (j, q) in pts.iter_mut().enumerate() {
+                let t = j as f32 / 40.0;
+                let v = cantus_dsp::math::sin(std::f32::consts::TAU * t);
+                *q = pos2(x0 + w * t, cy - r.height() * 0.5 * v);
+            }
+            41
+        }
+        Shape::Triangle => {
+            pts[..4].copy_from_slice(&[
+                pos2(x0, cy),
+                pos2(x0 + w * 0.25, yt),
+                pos2(x0 + w * 0.75, yb),
+                pos2(x1, cy),
+            ]);
+            4
+        }
+        Shape::Square => {
+            pts[..4].copy_from_slice(&[pos2(x0, yt), pos2(cx, yt), pos2(cx, yb), pos2(x1, yb)]);
+            4
+        }
+        Shape::SawUp => {
+            pts[..4].copy_from_slice(&[pos2(x0, yb), pos2(cx, yt), pos2(cx, yb), pos2(x1, yt)]);
+            4
+        }
+        Shape::SawDown => {
+            pts[..4].copy_from_slice(&[pos2(x0, yt), pos2(cx, yb), pos2(cx, yt), pos2(x1, yb)]);
+            4
+        }
+        Shape::Random => {
+            const LV: [f32; 5] = [0.3, -0.6, 0.8, -0.2, 0.5];
+            for (i, l) in LV.iter().enumerate() {
+                let (xa, xb) = (x0 + w * i as f32 / 5.0, x0 + w * (i + 1) as f32 / 5.0);
+                let y = cy - l * r.height() * 0.5;
+                pts[2 * i] = pos2(xa, y);
+                pts[2 * i + 1] = pos2(xb, y);
+            }
+            10
+        }
+    };
+    b.polyline(&pts[..n], 1.6 * k, ink);
 }

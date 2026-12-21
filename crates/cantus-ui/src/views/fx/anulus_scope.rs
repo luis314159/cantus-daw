@@ -166,11 +166,13 @@ impl Scope {
             } else {
                 0.0
             };
-            let peak = ((k as f32 + d) * bin_hz, m);
+            // The parabola's top is the level between bins too (no scalloping).
+            let top = cantus_dsp::math::exp(b - 0.25 * (a - c) * d).max(m);
+            let peak = ((k as f32 + d) * bin_hz, top);
             if count < MAX_PARTS {
                 best[count] = peak;
                 count += 1;
-            } else if m > best[count - 1].1 {
+            } else if top > best[count - 1].1 {
                 best[count - 1] = peak;
             } else {
                 continue;
@@ -289,6 +291,12 @@ pub(super) fn cond(size: f32, color: egui::Color32, track: f32) -> Words {
     w
 }
 
+/// How strong Night's bloom is in `p`'s room: nothing until the room is most of the way
+/// to Night.
+pub fn bloom(p: &AnulusInk) -> f32 {
+    ((p.glow - 0.6) / 0.4).clamp(0.0, 1.0)
+}
+
 /// What the painter reads besides the measurement.
 pub struct View<'a> {
     /// The carrier's frequency as set, Hz, and its swing, semitones.
@@ -316,6 +324,11 @@ fn stem(b: &mut Brush, a: Pos2, z: Pos2, w: f32, color: egui::Color32, glow: f32
 /// product's rows (every number from `sc` and `v`).
 pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &AnulusInk, sc: &Scope, v: View<'_>) {
     let k = m.k;
+    // The phosphor's bloom is Night's alone: Slate Lapis sits part of the way toward
+    // Night in the palette's colours, not in its light.
+    let mut ink = *p;
+    ink.glow = bloom(p);
+    let p = &ink;
     b.rrect(m.r(564.0, 108.0, 402.0, 478.0), m.s(5.0), Fill::Solid(p.bezel));
     let (gx, gy, gw, gh) = GLASS;
     let glass = m.r(gx, gy, gw, gh);

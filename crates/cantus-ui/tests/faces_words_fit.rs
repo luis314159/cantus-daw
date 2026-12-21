@@ -217,3 +217,8 @@ fn tonsor() {
 }
 
 // The second batch (docs/round51/faces2.md): each face's builder adds its test here.
+
+#[test]
+fn anulus() {
+    fits(EffectKind::RingMod);
+}
