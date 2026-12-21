@@ -19,6 +19,7 @@ tuning), read in the steady part:
   degrees (Boutin B-flat 2: the swept flow ahead of the total flow, the opening behind it)
 
     python -I tb_probe9.py lip <version> <cells> [k=v ...] [| k=v ...]
+    python -I tb_probe9.py robust <version> <cells like 41mf,65pp> [k=v ...] [| k=v ...]
 
 `cells` like 46:0.58,65:0.58 (midi:gamma); values as `tb_probe.parse`. Python, offline.
 """
@@ -120,6 +121,24 @@ def lip(version, cells, variants, log=print):
                 f" ph h {m['phh']:+4.0f}")
 
 
+def robust(version, cells, variants, log=print):
+    """Whether each cell speaks through `tb_render` (the player's search and slide) and where:
+    ok, the lip's cents above the resonance, the slide's move, the open share."""
+    import lip_trombone as T
+    for over in variants:
+        tag = " ".join(f"{k}={v_}" for k, v_ in over.items())
+        row = []
+        n_ok = 0
+        for cell in cells:
+            midi, dyn = int(cell[:2]), cell[2:]
+            y, info = T.tb_render(midi, dyn, 1.0, version=version, **over)
+            n_ok += bool(info["ok"])
+            lc = info["lip_cents"]
+            row.append(f"{cell} {'ok' if info['ok'] else 'NO'} {'-' if lc is None else round(lc):>4} "
+                       f"{info['slide_cents']:+4.0f} {1 - info['closed']:.2f}")
+        log(f"{tag[:60]:60s} ok {n_ok}/{len(cells)} | " + " | ".join(row))
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -127,7 +146,7 @@ def main(argv):
     cmd, ver, cells = argv[0], argv[1], argv[2].split(",")
     rest = " ".join(argv[3:]).split("|")
     variants = [TP.parse(r.split()) for r in rest] if argv[3:] else [{}]
-    {"lip": lip}[cmd](ver, cells, variants)
+    {"lip": lip, "robust": robust}[cmd](ver, cells, variants)
     return 0
 
 

@@ -982,7 +982,14 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
             x0 = p["x0"] - p["x0_rel"] * sum(k * s for r, q, k, s in p["lips"]) * \
                 ((1 - pf) * p["gamma"][dyn] + pf * env)
     h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
-    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, x0, noise, tongue, detune, lip_det,
+    zeta = p["zeta"]
+    if p.get("zeta_exp"):           # round 9: the lip channel's conductance per note. In the loop's
+        # units zeta = w h_M Z_c sqrt(2 / (rho p_M)): with the pressure scale p_M rising as the note
+        # (Fletcher & Tarnopolsky 1999) and the opening's scale h_M falling as it (their A; Boutin
+        # et al. 2015's aperture, 35 mm^2 at B-flat 2, 12 at F4) zeta goes as f^-1.5; `zeta` is
+        # its value at B-flat 2
+        zeta = zeta * (v.f / 116.54) ** (-p["zeta_exp"])
+    P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, zeta, lips, x0, noise, tongue, detune, lip_det,
                          p.get("sweep", 0.0), 2 * np.pi * v.f, p.get("area_q", 1.0), h_s,
                          p.get("contact", 0.0), p.get("contact_exp", 1.0),
                          (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn],
@@ -1103,6 +1110,8 @@ def bell_fir(a, amount=1.0, axis_deg=0.0, n=2048):
 
 
 LIP_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12)
+# round 9: the Boutin lip (wide, its contact elastic) speaks over a wider span of tensions
+LIP_TRIES_WIDE = (1.0, 0.9, 1.1, 0.8, 0.7, 1.2, 0.6, 1.3, 0.5)
 
 
 def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, **over):
@@ -1123,11 +1132,13 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     sc0 = f / float(v.w[v.i_note] / (2 * np.pi))
     base_lips = p["lips"]
     found = None
-    for ls in (LIP_TRIES if tune else (1.0,)):
+    tries = LIP_TRIES_WIDE if p.get("lip_aim") is not None else LIP_TRIES
+    lim = 120 if p.get("lip_aim") is not None else 60
+    for ls in (tries if tune else (1.0,)):
         q = dict(p, lips=tuple((r * ls, a, b, c) for r, a, b, c in base_lips))
         y, _ = tb_synth(midi, dyn, 0.8, q, sc0, seed)
         fm = baselines.pitch_of(y, f)
-        if not fm or abs(1200 * np.log2(fm / f)) > 60 or not octave.sounds_at(y, SR, f)[0]:
+        if not fm or abs(1200 * np.log2(fm / f)) > lim or not octave.sounds_at(y, SR, f)[0]:
             continue
         found = (q, 1200 * np.log2(fm / f))
         break
