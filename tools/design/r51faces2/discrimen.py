@@ -20,6 +20,7 @@ import math
 import random
 
 import common2
+from common2 import data_open, data_close
 from common2 import frame, standard_sheets
 import common2 as _c2
 
@@ -52,15 +53,15 @@ GHOST = "#8d9a9c"   # the input, outlined
 CHIP = "#141b1d"
 
 THEMES = {
-    "slate": dict(DECK="#24211e", FIB="#3a352f", CARD="#322e29", EDGE="#100e0c", INK="#f1ece5", LABEL="#e2dbd1",
+    "slate": dict(SKIRT_RIM="#3a3c40", DECK="#24211e", FIB="#3a352f", CARD="#322e29", EDGE="#100e0c", INK="#f1ece5", LABEL="#e2dbd1",
                   DIM="#b0a699", WELL="#0f0e0c", WELL_EDGE="#000000", SCALE="#bdb3a6", RULE="#5e564c",
                   MAG_T="#f39bd6", TEAL_T="#5fe0cc", PILL="#24211e", ACC="#ef72c9", ON_INK="#1a1016",
                   SKIRT=("#d9dcdf", "#8b9096"), CAP="#1c1d20", SHADE=0.4, SCREW="#9a948c"),
-    "paper": dict(DECK="#dcd3c2", FIB="#c9bea9", CARD="#ece5d7", EDGE="#a99d88", INK="#1f1a15", LABEL="#332b23",
+    "paper": dict(SKIRT_RIM="#5d6168", DECK="#dcd3c2", FIB="#c9bea9", CARD="#ece5d7", EDGE="#a99d88", INK="#1f1a15", LABEL="#332b23",
                   DIM="#5b5045", WELL="#fbf8f2", WELL_EDGE="#9c907c", SCALE="#4f453b", RULE="#b5a891",
                   MAG_T="#a3197a", TEAL_T="#0f6b63", PILL="#e3dac9", ACC="#a91e7f", ON_INK="#ffffff",
                   SKIRT=("#f4f5f6", "#a3a8ae"), CAP="#1c1d20", SHADE=0.14, SCREW="#8c8274"),
-    "night": dict(DECK="#0f0d0b", FIB="#1f1b18", CARD="#1a1715", EDGE="#000000", INK="#ece7e0", LABEL="#d8d1c7",
+    "night": dict(SKIRT_RIM="#3a3c40", DECK="#0f0d0b", FIB="#1f1b18", CARD="#1a1715", EDGE="#000000", INK="#ece7e0", LABEL="#d8d1c7",
                   DIM="#a59b8f", WELL="#090807", WELL_EDGE="#000000", SCALE="#aea496", RULE="#4a443c",
                   MAG_T="#f39bd6", TEAL_T="#5fe0cc", PILL="#151311", ACC="#ef72c9", ON_INK="#1a1016",
                   SKIRT=("#c9ccd0", "#7d8288"), CAP="#18191b", SHADE=0.55, SCREW="#857f78"),
@@ -176,7 +177,10 @@ def knob_dial(s, cx, cy, r, v, colr, default=0.0, marks=(), ticks=11, fs=None):
                extra=' stroke-linecap="round"')
     s.circle(cx, cy + 1.5, r, fill="#000", op=0.55, filt=s.shadow(2.5, 2.5, 0.55))
     hi, lo = SKIRT
-    s.circle(cx, cy, r, fill=s.lin([(0, hi), (1, lo)]), stroke="#3a3c40", sw=0.8)
+    # A: the skirt's edge drawn firm (1.4 px), dark enough on Paper's light card that the dial's
+    # whole size reads there too
+    s.circle(cx, cy, r, fill=s.lin([(0, hi), (1, lo)]), stroke=SKIRT_RIM if FLOOR else "#3a3c40",
+             sw=1.4 if FLOOR else 0.8)
     a = ang(v)
     s.line(*pt(cx, cy, r * 0.70, a), *pt(cx, cy, r - 1.5, a), "#15171a", max(1.8, r * 0.09))
     cr = r * 0.64
@@ -246,7 +250,7 @@ def hdb(v, amp):
     return max(0.0, min(1.0, (d - FLOOR_DB) / -FLOOR_DB)) * amp
 
 
-def lane(s, x0, x1, yc, amp, ts, xin, part, gain, colr, comp=0.0):
+def lane(s, x0, x1, yc, amp, ts, xin, part, gain, colr, comp=0.0, fill_op=(0.75, 0.35)):
     """One beam: the part's level (after its gain, dB scale) mirrored round the beam's centre
     and filled in its colour; the input as a faint outline over it."""
     X = lambda t: x0 + (x1 - x0) * t / WIN_MS
@@ -267,9 +271,11 @@ def lane(s, x0, x1, yc, amp, ts, xin, part, gain, colr, comp=0.0):
         vals.append(y)
     top = [(X(t), yc - hdb(v, amp)) for t, v in zip(ts, vals)]
     bot = [(X(t), yc + hdb(v, amp)) for t, v in zip(ts, vals)][::-1]
-    s.poly(top + bot, fill=s.lin([(0, colr, 0.75), (0.5, colr, 0.35), (1, colr, 0.75)]), closed=True)
+    e, c = fill_op
+    s.poly(top + bot, fill=s.lin([(0, colr, e), (0.5, colr, c), (1, colr, e)]), closed=True)
     # the beam's edges only where the part has level; at the floor the trace is a quiet line,
     # so between hits the lane reads as empty, not as signal
+    data_open(s)
     s.line(x0, yc, x1, yc, mix(SCOPE, colr, 0.4), 1)
     hs = [hdb(v, amp) for v in vals]
     runs, cur = [], []
@@ -290,12 +296,16 @@ def lane(s, x0, x1, yc, amp, ts, xin, part, gain, colr, comp=0.0):
             s.path(d, stroke=colr, sw=1.3)
     s.poly([(X(t), yc - hdb(v, amp)) for t, v in zip(ts, xin)], stroke=GHOST, sw=1, op=0.8)
     s.poly([(X(t), yc + hdb(v, amp)) for t, v in zip(ts, xin)], stroke=GHOST, sw=1, op=0.8)
+    data_close(s)
     return X
 
 
 def scope_a(s, x0, y0, x1, y1):
     """The dual-beam scope as two lanes: the transient above the dividing line, the body below."""
     s.rect(x0, y0, x1 - x0, y1 - y0, 5, fill=SCOPE, stroke="#000", sw=1)
+    # the tube's glass: a faint reflection across the top (under the traces: it hides none of them)
+    s.rect(x0 + 1, y0 + 1, x1 - x0 - 2, (y1 - y0) * 0.42, 5,
+           fill=s.lin([(0, "#ffffff", 0.05), (1, "#ffffff", 0.0)]))
     ts, xin, tr, bo = signal()
     px0, px1 = x0 + 44, x1 - 12
     amp = 64
@@ -312,7 +322,8 @@ def scope_a(s, x0, y0, x1, y1):
         if counted:
             s.rect(X(t0), yc1 - amp, X(t0 + LEN_MS) - X(t0), 2 * amp, 0, fill=MAG, op=0.13)
     lane(s, px0, px1, yc1, amp, ts, xin, tr, 3.0, MAG)
-    lane(s, px0, px1, yc2, amp, ts, xin, bo, -2.0, TEAL, comp=0.4)
+    # the body is most of the sound: a lighter fill so its long block does not outweigh the hits
+    lane(s, px0, px1, yc2, amp, ts, xin, bo, -2.0, TEAL, comp=0.4, fill_op=(0.5, 0.14))
     for yc in (yc1, yc2):
         for k, lab in ((1.0, "0 dB"), (0.5, "−24")):
             s.text(px0 - 6, yc - k * amp + 3.5, lab, 9.5, AXIS, MONO, 400, "end")
@@ -326,8 +337,8 @@ def scope_a(s, x0, y0, x1, y1):
         else:
             s.poly(tri, fill=SCOPE, stroke=GHOST, sw=1.1, closed=True)
     xg = X(HITS[3][0])
-    s.rect(xg - 62, yc1 - 10, 124, 19, 3, fill=CHIP, stroke=mix(CHIP, GHOST, 0.5), sw=0.8)
-    s.text(xg, yc1 + 4, "Under sensitivity", 11, "#c4cfd0", SANS, 500, "middle")
+    # the ghost note's caption on the dividing strip, beside its hollow mark, off both lanes
+    s.text(xg - 10, mid - 2.5, "Under sensitivity", 11, "#c4cfd0", SANS, 500, "end")
     # Length: a bracket over the first hit's window
     xa, xb = X(HITS[0][0]), X(HITS[0][0] + LEN_MS)
     yb = yc1 - amp - 9
@@ -346,9 +357,7 @@ def scope_a(s, x0, y0, x1, y1):
     s.text(x0 + 243, y0 + 20, "Transient window", 11, GLASS_INK, SANS, 500)
     chip(s, x1 - 10, y0 + 21, "Hits taken", "3 of 4", MAG)
     chip(s, x1 - 10, mid + 22, "Comp", "−2.8 dB", TEAL)
-    # the tube's glass: a faint reflection across the top, a darker rim inside the bezel
-    s.rect(x0 + 1, y0 + 1, x1 - x0 - 2, (y1 - y0) * 0.42, 5,
-           fill=s.lin([(0, "#ffffff", 0.05), (1, "#ffffff", 0.0)]))
+    # the tube's rim inside the bezel
     s.rect(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3, 4, fill="none", stroke="#000000", sw=3, op=0.5)
     return mid
 
@@ -359,10 +368,12 @@ def lane_meter(s, x0, x1, y, lev, colr, val):
     mx0, mx1 = x0 + 40, x1 - 88
     s.rect(mx0, y, mx1 - mx0, 12, 2, fill=SCOPE, stroke="#000", sw=0.8)
     n = 20
+    data_open(s)
     sw = (mx1 - mx0 - 4) / n
     for i in range(n):
         on = (i + 1) / n <= lev
         s.rect(mx0 + 2 + i * sw, y + 2, sw - 1.6, 8, 1, fill=colr if on else "#1e2628", op=None if on else 1)
+    data_close(s)
     s.text(x1 - 30, y + 10.5, val, 12, INK, MONO, 500, "end")
     s.text(x1 - 27, y + 10.5, "dBFS", 11, DIM, SANS, 500)
 
@@ -383,16 +394,14 @@ def option_a(theme="slate"):
             (46, 249, "Transient", MAG_T, "+3.0", 0.5 + 3 / 48, "0", 0.0, "+2.0", 0.5 + 2 / 12),
             (253, 456, "Body", TEAL_T, "−2.0", 0.5 - 2 / 48, "40", 0.4, "+0.0", 0.5)):
         card(s, 624, y0, 986, y1, printed=True)
-        stripe_title(s, 640, y0 + 26, name, colr, rule_to=842)
-        ch = "CH1" if name == "Transient" else "CH2"
-        s.text(880, y0 + 26, ch, 11, colr, MONO, 600, "end")
+        stripe_title(s, 640, y0 + 26, name, colr, rule_to=884)
         solo_key(s, 900, y0 + 13, 72, 20, colr)
         lv, pv = (0.80, "−9.8") if name == "Transient" else (0.66, "−16.3")
         lane_meter(s, 770, 972, y0 + 46, lv, MAG if name == "Transient" else TEAL, pv)
         wb = y1 - 34
         arc_col = MAG if colr == MAG_T and THEME != "paper" else colr
         dial_cell(s, 696, wb, 42, gv, "Gain", gain, "dB", arc_col, default=0.5, hero=True,
-                  marks=[(0, "−24"), (0.25, "−12"), (0.5, ""), (0.75, "+12"), (1, "+24")])
+                  marks=[(0, "−24"), (0.25, ""), (0.5, ""), (0.75, ""), (1, "+24")])
         dial_cell(s, 820, wb, 22, cv, "Comp", comp, "%", arc_col, marks=[(0, "0"), (0.5, ""), (1, "100")], ww=60)
         dial_cell(s, 922, wb, 22, tv, "Tilt", tilt, "dB", arc_col, default=0.5,
                   marks=[(0, "−6"), (0.5, ""), (1, "+6")], ww=60)
@@ -420,11 +429,13 @@ def meters(s, x, y, w):
         yy = y + 8 + row * 20
         s.text(x + 8, yy + 10.5, lab, 11, AXIS, SANS, 600, track=0.06)
         n = 32
+        data_open(s)
         for i in range(n):
             sx = x + 40 + i * (w - 50) / n
             on = (i + 1) / n <= lev
             c = colr if i < n - 4 else "#ff6a5a"
             s.rect(sx, yy + 1, (w - 50) / n - 2, 11, 1, fill=c if on else "#1e2628")
+        data_close(s)
     for i, lab in enumerate(("−48", "−24", "0 dBFS")):
         xx = x + 40 + (w - 50) * [0, 0.5, 1.0][i]
         s.text(xx, y + 67, lab, 11 if FLOOR else 9.5, SCALE, MONO, 400,
@@ -515,13 +526,14 @@ def pairs():
         ("Solo word", LABEL, trough, "text"),
         ("transient stripe / arc on card", MAG_T, CARD, "ui"), ("body stripe / arc on card", TEAL_T, CARD, "ui"),
         ("detection arc on card", ACC, CARD, "ui"), ("dial scale on card", SCALE, CARD, "ui"),
+        ("dial's edge on the card (Paper: the dial's size)", SKIRT_RIM if THEME == "paper" else SKIRT[1], CARD, "ui"),
         ("dial index on the silver skirt", "#15171a", SKIRT[0], "ui"), ("cap pointer on the cap", "#e9ecef", CAP, "ui"),
         ("silver skirt on card", SKIRT[1], CARD, "decor"), ("card on the fibre deck", CARD, DECK, "decor"),
         ("printed rule", RULE, CARD, "decor"),
         ("scope axis words", AXIS, SCOPE, "text"), ("scope legend words", GLASS_INK, SCOPE, "text"),
         ("lane name, transient", MAG, SCOPE, "text"), ("lane name, body", TEAL, SCOPE, "text"),
         ("chip label, transient", MAG, CHIP, "text"), ("chip label, body", TEAL, CHIP, "text"),
-        ("chip value", GLASS_INK, CHIP, "text"), ("ghost-note chip", "#c4cfd0", CHIP, "text"),
+        ("chip value", GLASS_INK, CHIP, "text"), ("ghost-note caption on the glass", "#c4cfd0", SCOPE, "text"),
         ("transient beam edge", MAG, SCOPE, "ui"), ("body beam edge", TEAL, SCOPE, "ui"),
         ("input outline", mix(SCOPE, GHOST, 0.8), SCOPE, "ui"), ("dividing line", mix(SCOPE, "#c9d3d4", 0.6), SCOPE, "ui"),
         ("Length bracket", "#ffd6f0", SCOPE, "ui"),
@@ -596,6 +608,18 @@ PASSES = [
                   "model line shortened to «TRANSIENT / BODY SPLITTER» so it clears Output's well",
                   "checked in the SVGs: no font-size under 11 in any theme; Spanish captions measured with "
                   "the real fonts fit"],
+         still=[]),
+    dict(n=8, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["measured with measure2 in all three themes. Covered data: the «Under sensitivity» chip on "
+                  "the transient lane (81 + 123 points) and the glass reflection drawn over the traces (5 113) "
+                  "-> the caption moved to the dividing strip beside its hollow mark, the reflection under the "
+                  "traces -> none. LENGTH, COMP and HITS TAKEN measured clear",
+                  "knobs: Slate and Night 84 / 44 / 52 px visible; Paper 54 / 28 / 33 (silver skirt on the "
+                  "light card) -> the skirt's edge 1.4 px, #5d6168 on Paper (in pairs()): now 85 / 45 / 53",
+                  "density: 21 -> 20 items in the transient lane card against a median of 6.5 (the card's CH "
+                  "tag and Gain's ±12 numbers dropped); earned: one lane's whole control set",
+                  "the body lane's fill lightened (edges 0.5, centre 0.14, was 0.75 / 0.35): the body is most of "
+                  "the sound, and its long block no longer outweighs the hits; its lit edges carry it"],
          still=[]),
 ]
 

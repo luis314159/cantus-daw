@@ -172,3 +172,12 @@ def standard_sheets(unit, name_es, pick, other, dirs, details, note=None):
         tag = pick if theme == "slate" else f"{pick}-{theme}"
         items.append((c, crop2x(unit, tag, box)))
     detail_sheet(f"{name_es} — {pick} al 200 % (render vectorial a 2×)", items, OUT / f"{unit}-200.jpg")
+
+
+def data_open(s):
+    """Opens the group measure2 treats as drawn data (curves, bars, bursts — not grids or axes)."""
+    s.raw('<g data-role="data">')
+
+
+def data_close(s):
+    s.raw("</g>")

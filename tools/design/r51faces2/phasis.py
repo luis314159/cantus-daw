@@ -17,7 +17,7 @@ Stages 4, Low 100 Hz, High 3.5 kHz, sine, Edge 30 %, Stereo 90°, Output −3.8 
 import math
 
 import common2
-from common2 import frame, standard_sheets
+from common2 import frame, standard_sheets, data_open, data_close
 import common2 as _c2
 
 
@@ -50,15 +50,15 @@ BOUND = "#ffd9a8"      # Low and High lines
 PLAY = "#fff1de"
 
 THEMES = {
-    "slate": dict(DECK="#221812", COAT=("#2c2019", "#3a2a20"), PLATE="#41291c", EDGE="#120d0a",
+    "slate": dict(RIM="#a89280", DECK="#221812", COAT=("#2c2019", "#3a2a20"), PLATE="#41291c", EDGE="#120d0a",
                   ACC="#f79e45", ACC_T="#f9a95a", INK="#f4ebe3", LABEL="#e7d6c8", DIM="#c4a994",
                   WELL="#120d0a", WELL_EDGE="#000000", BODY="#2b2420", SCALE="#cdb19a", RULE="#71503b",
                   PILL="#241b16", ON_INK="#1a120c", SHADE=0.4, SPECK="#6a432c", SCREW="#9a8b80"),
-    "paper": dict(DECK="#d9c3a8", COAT=("#e7d3bb", "#dcc4a8"), PLATE="#ecdcc7", EDGE="#a58a6e",
+    "paper": dict(RIM="#2a211b", DECK="#d9c3a8", COAT=("#e7d3bb", "#dcc4a8"), PLATE="#ecdcc7", EDGE="#a58a6e",
                   ACC="#8f4a06", ACC_T="#874300", INK="#24170e", LABEL="#3b2a1d", DIM="#5e4a3a",
                   WELL="#faf4ec", WELL_EDGE="#9c8670", BODY="#2b2420", SCALE="#5e4a3a", RULE="#b99c7f",
                   PILL="#e2cdb4", ON_INK="#ffffff", SHADE=0.14, SPECK="#bfa384", SCREW="#8a7a6c"),
-    "night": dict(DECK="#0d0907", COAT=("#110c0a", "#19120e"), PLATE="#1b1410", EDGE="#000000",
+    "night": dict(RIM="#8f7b6b", DECK="#0d0907", COAT=("#110c0a", "#19120e"), PLATE="#1b1410", EDGE="#000000",
                   ACC="#f79e45", ACC_T="#f9a95a", INK="#efe4db", LABEL="#dccbbd", DIM="#ab9584",
                   WELL="#0a0706", WELL_EDGE="#000000", BODY="#211b18", SCALE="#b49b87", RULE="#4a3628",
                   PILL="#0f0b09", ON_INK="#1a120c", SHADE=0.7, SPECK="#36271f", SCREW="#7a6c60"),
@@ -168,6 +168,8 @@ def knob_soft(s, cx, cy, r, v, default=0.0, ticks=11, marks=None, fs=None, dim=F
     s.circle(cx, cy, tr, fill=s.rad([(0, mix(b, "#ffffff", 0.16)), (0.7, b), (1, mix(b, "#000000", 0.25))],
                                     cx=0.4, cy=0.35, r=0.7))
     s.circle(cx, cy, tr, fill="none", stroke="#ffffff", sw=0.6, op=0.12)
+    if FLOOR and not dim:  # A: a satin rim lit by the room, so the knob's whole size reads on any plate
+        s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
     a = ang(v)
     x0, y0 = pt(cx, cy, r * 0.30, a)
     x1, y1 = pt(cx, cy, r * 0.90, a)
@@ -300,8 +302,8 @@ def sweep_bands(s, x0, x1, y0, y1, step=1.0):
         if start is not None:
             runs.append((start, us[-1]))
         for ua, ub in runs:
-            top = [(x, yb - ub * ppu) for x, yb in zip(xs, base)]
-            bot = [(x, yb - ua * ppu) for x, yb in zip(xs, base)][::-1]
+            top = [(x, min(y1, max(y0, yb - ub * ppu))) for x, yb in zip(xs, base)]
+            bot = [(x, min(y1, max(y0, yb - ua * ppu))) for x, yb in zip(xs, base)][::-1]
             s.poly(top + bot, fill=heat(th + step / 2), closed=True)
         th += step
     s.close()
@@ -315,18 +317,21 @@ def display(s, x0, y0, x1, y1, small=False):
     """The sweep map (x0…mx) and the response now (rx0…rx1) on one glass, one frequency axis."""
     s.rect(x0, y0, x1 - x0, y1 - y0, 5, fill=VFD, stroke=VFD_EDGE, sw=1)
     py0, py1 = y0 + 30, y1 - 26
-    gx0 = x0 + 44                       # the frequency gutter
+    gx0 = x0 + 92                       # the bound tags, then the frequency labels
     mx1 = x0 + (x1 - x0) * 0.70         # the map's right edge
     rx0, rx1 = mx1 + 18, x1 - 74        # the response; its notch gutter after rx1
     # the glow
+    data_open(s)
     sweep_bands(s, gx0, mx1, py0, py1)
+    data_close(s)
     # frequency grid and labels (in the gutter)
     for f, lab in ((50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"),
                    (5000, "5k"), (10000, "10k")):
         yy = fy(f, py0, py1)
         s.line(gx0, yy, mx1, yy, "#ffffff", 0.6, op=0.07)
         s.line(rx0, yy, rx1, yy, "#ffffff", 0.6, op=0.07)
-        s.text(gx0 - 7, yy + 4, lab, 11, AXIS, MONO, 400, "end")
+        if abs(f - LO) > 1 and abs(f - HI) > 1:  # Low's own value is on its tag
+            s.text(gx0 - 7, yy + 4, lab, 11, AXIS, MONO, 400, "end")
     s.text(gx0 - 7, py0 - 8, "Hz", 11, AXIS, SANS, 500, "end")
     # time axis (two cycles at 0.30 Hz = 6.67 s)
     secs = CYCLES / RATE
@@ -347,6 +352,7 @@ def display(s, x0, y0, x1, y1, small=False):
             out.append("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts))
         return out
 
+    data_open(s)
     # the right channel (90° ahead, as Stereo sets it): a quiet ghost, 1 px; it passes under the left lanes
     for d in lane_paths(SPREAD):
         s.path(d, stroke=TEAL_R, sw=1.0, op=0.4, extra=' stroke-linecap="round"')
@@ -358,16 +364,17 @@ def display(s, x0, y0, x1, y1, small=False):
         if THEME == "night":  # Night: the phosphor blooms round each lane
             s.path(d, stroke=TEAL, sw=6, op=0.35, filt=glow(s, 2.2))
         s.path(d, stroke=TEAL, sw=1.9, extra=' stroke-linecap="round"')
+    data_close(s)
     # Low and High: bound lines through both panes, handles in the notch gutter
     for f, lab, val in ((HI, "HIGH", "3.5 kHz"), (LO, "LOW", "100 Hz")):
         yy = fy(f, py0, py1)
-        s.line(gx0, yy, rx1 + 8, yy, BOUND, 1.1, dash="6 4", op=0.9)
+        s.line(x0 + 62, yy, rx1 + 8, yy, BOUND, 1.1, dash="6 4", op=0.9)
         s.circle(rx1 + 12, yy, 4.5, fill=BOUND, stroke=VFD, sw=1.5)
-        tx = gx0 + 10
-        ty = yy - 7 if lab == "HIGH" else yy + 18
-        s.rect(tx - 4, ty - 11, 112, 16, 3, fill="#1d130c", op=0.92)
-        s.text(tx + 2, ty + 1.5, lab, 11, "#e5c9a6", SANS, 600, track=0.08)
-        s.text(tx + 102, ty + 1.5, val, 11, "#fff3e4", MONO, 500, "end")
+        # its tag in the column left of the map, off the data, on the line it names
+        tx0, ty0 = x0 + 6, yy - 16
+        s.rect(tx0, ty0, 56, 32, 4, fill="#1d130c", stroke=mix("#1d130c", BOUND, 0.45), sw=0.8)
+        s.text(tx0 + 28, ty0 + 13, lab, 11, "#e5c9a6", SANS, 600, "middle", track=0.08)
+        s.text(tx0 + 28, ty0 + 27, val, 11, "#fff3e4", MONO, 500, "middle")
     # the playhead, and the response now
     tn = T_NOW
     xp = gx0 + (mx1 - gx0) * tn
@@ -387,12 +394,14 @@ def display(s, x0, y0, x1, y1, small=False):
         f = F_LO * (F_HI / F_LO) ** (j / 300)
         g = max(r_lo, min(r_hi, gain_db(f, fc)))
         pts.append((rx0 + (g - r_lo) / (r_hi - r_lo) * (rx1 - rx0), fy(f, py0, py1)))
+    data_open(s)
     s.poly([(rx0, py1)] + pts + [(rx0, py0)], fill=s.lin([(0, AMBER, 0.05), (1, AMBER, 0.30)], 0, 0, 1, 0),
            closed=True)
     if THEME == "night":
         s.path("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts), stroke=AMBER, sw=5, op=0.45,
                filt=glow(s, 2.5))
     s.poly(pts, stroke=AMBER, sw=1.7)
+    data_close(s)
     for f in notches(fc):
         yy = fy(f, py0, py1)
         s.poly([(rx1 + 2, yy), (rx1 - 5, yy - 4), (rx1 - 5, yy + 4)], fill=TEAL, closed=True)
@@ -464,6 +473,8 @@ def cell(s, cx, r, v, label, val, unit, default=0.0, marks=None, ticks=11, dim=F
     knob_soft(s, cx, cy, r, v, default, ticks=ticks, marks=marks, dim=dim, stepped=stepped)
     if dim:
         s.close()
+        if FLOOR:  # the off knob's rim stays lit: faded, but its size still reads
+            s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
     lift = 26 if marks else 18
     klabel(s, cx, cy - r - lift, label, 11.5 if hero else 11, dim=dim)
     value_well(s, cx, WB, val, unit, w=ww + (12 if hero else 0), dim=dim)
@@ -512,7 +523,7 @@ def option_a(theme="slate"):
     range_scale(s, 622, 762, 438)
     # CIRCUIT: Classic / Lamp vibe, Intensity (Lamp vibe only)
     vswitch(s, 789, 414, 108, 48, ["Classic", "Lamp vibe"], 0)
-    cell(s, 843, 18, 1.0, "Intensity", "100", "%", dim=True, ww=56)
+    cell(s, 843, 20, 1.0, "Intensity", "100", "%", dim=True, ww=56)
     s.text(843, WB + 36, "Lamp vibe only", 10, DIM, SANS, 500, "middle")
     # TONE: Feedback the hero, Mix, Output
     cell(s, 992, 42, 0.5 + 0.5 * FB / 0.95, "Feedback", "+50", "%", default=0.5, hero=True,
@@ -650,7 +661,7 @@ def pairs():
         ("left notch on the 0 dB glow", TEAL, "#4a260d", "ui"), ("right notch ghost (decor: Stereo printed in the legend)",
                                                                  mix("#4a260d", TEAL_R, 0.4), "#4a260d", "decor"),
         ("bound line on the glow", mix("#4a260d", BOUND, 0.9), "#4a260d", "ui"),
-        ("range span on its trough", ACC, trough, "ui"), ("range value on plate", LABEL, PLATE, "text"),
+        ("range span on its trough", ACC, trough, "ui"), ("knob's lit rim on the plate", RIM, PLATE, "ui"), ("range value on plate", LABEL, PLATE, "text"),
         ("off knob's words (Edge, Intensity)", DIM, PLATE, "text"),
         ("response curve on its pane", AMBER, "#120c08", "ui"), ("playhead on the glow", mix("#4a260d", PLAY, 0.85),
                                                                  "#4a260d", "ui"),
@@ -740,6 +751,18 @@ PASSES = [
                   "«20 Hz … 20 kHz» printed instead",
                   "checked in the SVGs: no font-size under 11 in any theme; 200 % crops cut nothing"],
          still=[]),
+    dict(n=8, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["measured with measure2 in all three themes. Covered data: the HIGH/LOW tags sat on the glow "
+                  "and lanes (4 words, 2 boxes); they are now in a tag column left of the frequency labels, on "
+                  "the lines they name -> none. The glow bands now end at the map's edge (before, their shapes "
+                  "ran outside it under the clip)",
+                  "knobs: visible 0 px on every knob (dark rubber on the dark plate) -> a 1.4 px lit rim "
+                  "(4.5:1 on the plate, in pairs()); visible now 84 Rate, 84 Feedback, 64 Stages, 56 Mix, "
+                  "44 Low, 44 High, 40 Edge, 40 Stereo, 40 Output, 40 Intensity (36 before: r 18 -> 20); "
+                  "off knobs keep their lit rim",
+                  "density: 20 items in the Sweep cluster (Clock, six shape keys, Edge, Stereo) against a "
+                  "median of 3.5: earned (one selector and its two modifiers), left as is"],
+         still=[]),
 ]
 
 
@@ -750,8 +773,8 @@ def main():
     print(save(option_b(), UNIT, "B"))
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, None, DIRS, details=[
-        ("slate", (14, 46, 724, 366), "Slate: el mapa del barrido, Low y High"),
-        ("slate", (716, 46, 1236, 366), "Slate: la respuesta ahora, sobre el mismo eje"),
+        ("slate", (14, 46, 800, 366), "Slate: el mapa del barrido, Low y High"),
+        ("slate", (796, 46, 1236, 366), "Slate: la respuesta ahora, sobre el mismo eje"),
         ("paper", (14, 376, 620, 610), "Paper: Rate, reloj, formas, Stages"),
         ("night", (606, 376, 1226, 610), "Night: Range, circuito, Feedback, Mix, Output"),
     ], note="Misma ventana (1240 × 640) y mismo marco real; solo se redibuja el cuerpo. B se muestra en Slate.")

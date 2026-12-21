@@ -17,7 +17,7 @@ dark) and Night.
 import math
 import random
 
-from common2 import OUT, WORK, frame, save as _save1, standard_sheets
+from common2 import OUT, WORK, frame, save as _save1, standard_sheets, data_open, data_close
 from svgkit import SANS, MONO, COND, mix, arc, ang, pt, well, segmented, led, screw, A0, A1
 
 UNIT = "aula"
@@ -53,19 +53,19 @@ THEMES = {
                   RULE="#a08c64", WELL="#0d0b08", WELL_EDGE="#000000", BODY="#2b2620", SCALE="#a89676",
                   PLAQUE=("#4c4130", "#3a3124"), PLAQUE_INK="#ece0c6", PLAQUE_ON=("#e8c560", "#b8912c"),
                   ON_INK="#1c160b", SEG_GROUND="#2a241b", SEP="#ffffff", SEG_MIX=("#000000", 0.35),
-                  SHADE=0.45, SCREW="#9a8c70", GRAIN=0.10, GLOW=False),
+                  SHADE=0.45, SCREW="#9a8c70", GRAIN=0.10, GLOW=False, RIM="#9a8a6c"),
     "paper": dict(DECK="#cfc4ac", PLATE=("#e2d8c2", "#d6cbb2"), EDGE="#8f826a", ACC="#86600a", ACC_T="#7a5808",
                   BLUE="#2e5c8a", INK="#1f1a12", LABEL="#33291b", DIM="#5a4d38", ENGRAVE="#3d3222",
                   RULE="#6e5f42", WELL="#f8f3e8", WELL_EDGE="#8f826a", BODY="#2b2620", SCALE="#5e5039",
                   PLAQUE=("#efe6d2", "#ddd1b6"), PLAQUE_INK="#2a2216", PLAQUE_ON=("#b88a20", "#8a640a"),
                   ON_INK="#ffffff", SEG_GROUND="#e2d8c2", SEP="#3d3222", SEG_MIX=("#000000", 0.08),
-                  SHADE=0.14, SCREW="#8a7d64", GRAIN=0.16, GLOW=False),
+                  SHADE=0.14, SCREW="#8a7d64", GRAIN=0.16, GLOW=False, RIM=None),
     "night": dict(DECK="#0e0c09", PLATE=("#1f1a14", "#241e17"), EDGE="#000000", ACC="#f0cd5e", ACC_T="#f0cd5e",
                   BLUE="#8fb6d4", INK="#f2e9d6", LABEL="#e0d2b2", DIM="#b19f7c", ENGRAVE="#e3c674",
                   RULE="#8a7444", WELL="#070604", WELL_EDGE="#000000", BODY="#1d1915", SCALE="#a3906a",
                   PLAQUE=("#2c251c", "#221d16"), PLAQUE_INK="#e6d8ba", PLAQUE_ON=("#e8c560", "#b8912c"),
                   ON_INK="#1c160b", SEG_GROUND="#1a1611", SEP="#ffffff", SEG_MIX=("#000000", 0.35),
-                  SHADE=0.6, SCREW="#7a6c52", GRAIN=0.07, GLOW=True),
+                  SHADE=0.6, SCREW="#7a6c52", GRAIN=0.07, GLOW=True, RIM="#857455"),
 }
 
 
@@ -140,7 +140,10 @@ def soft_knob(s, cx, cy, r, v, default=0.0, ticks=11, hero=False):
     s.circle(cx, cy, r, fill="#000", op=0.6, filt=s.shadow(2.5, 2.6, 0.6))
     s.circle(cx, cy, r, fill=s.rad([(0, mix(BODY, "#ffffff", 0.20)), (0.6, BODY), (1, mix(BODY, "#000000", 0.4))],
                                    cx=0.4, cy=0.32, r=0.75))
-    s.circle(cx, cy, r - 1.2, fill="none", stroke=mix(BODY, "#ffffff", 0.25), sw=1, op=0.55)
+    if RIM:  # a satin rim (≥ 3:1 on the plate): on the dark themes the rubber body alone is ~1.1–1.4:1
+        s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
+    else:
+        s.circle(cx, cy, r - 1.2, fill="none", stroke=mix(BODY, "#ffffff", 0.25), sw=1, op=0.55)
     if hero:
         s.circle(cx, cy, r * 0.62, fill="none", stroke="#000000", sw=1, op=0.35)
         s.circle(cx, cy, r * 0.62 - 1, fill="none", stroke="#ffffff", sw=0.6, op=0.08)
@@ -245,6 +248,7 @@ def response(s, gx, gy, gw, gh, labels=True):
         lab = "0" if k == 0 else f"{t:.1f} s"
         s.text(X(t), gy + gh - 8, lab, 11, AXIS, MONO, 400, "start" if k == 0 else "end" if k == 6 else "middle")
     # the original response: a faint outline from 0, as it was loaded
+    data_open(s)
     rnd = random.Random(4)
     pts = []
     n = 420
@@ -270,6 +274,7 @@ def response(s, gx, gy, gw, gh, labels=True):
         edges.append((top, col, sw))
     for top, col, sw in reversed(edges):
         s.poly(top, stroke=col, sw=sw)
+    data_close(s)
     # the gate: a dashed line across, the body ends where the lows reach it
     gy_ = Y(GATE_DB)
     s.line(X0, gy_, X1, gy_, "#e9d9b4", 1, dash="5 4", op=0.85)
@@ -328,9 +333,11 @@ def tone_inset(s, x, y, w, h):
             db -= 0.45 * 26 * math.log2(f / 600) / 4
         return db
     fs = [20 * 1000 ** (k / 80) for k in range(81)]
+    data_open(s)
     s.path("M" + " L".join(f"{FX(f):.1f},{FY(resp(f, True)):.1f}" for f in fs), stroke=BLUE_D, sw=1.5,
            extra=' stroke-dasharray="3 2" stroke-linejoin="round"')
     s.poly([(FX(f), FY(resp(f, False))) for f in fs], stroke=GOLD_D, sw=1.8)
+    data_close(s)
     for f in (120, 9000):
         s.circle(FX(f), FY(-3), 3, fill="#ffffff", stroke="#17140f", sw=1)
     s.text(FX(120) + 2, py1 + 15, "120 Hz", 11, AXIS, MONO, 400, "middle")
@@ -696,7 +703,9 @@ def option_b():
 def pairs():
     """The contrast pairs of the current theme (what, ink, ground, kind): text 4.5:1, ui 3:1."""
     pl = PLATE[1]
-    return [
+    rim = [("knob rim on brass", RIM, PLATE[0], "ui"), ("knob rim on brass, light stop", RIM, PLATE[1], "ui")] \
+        if RIM else [("knob body on brass", BODY, PLATE[0], "ui"), ("knob body on brass, dark stop", BODY, PLATE[1], "ui")]
+    return rim + [
         ("label on brass", LABEL, pl, "text"), ("dim text on brass", DIM, pl, "text"),
         ("engraved header on brass", ENGRAVE, pl, "text"), ("value in well", INK, WELL, "text"),
         ("unit in well", DIM, WELL, "text"), ("room name on plate", PLAQUE_INK, PLAQUE[1], "text"),
@@ -809,6 +818,20 @@ PASSES = [
                   "moved left beside the shorter title"],
          still=["nothing I know how to change; the drop target (the whole glass, shown only while dragging) and "
                 "Aula's default size growing to 1100 px are code-side notes, not faults of the board"]),
+    # Pass 7: measured with measure2 (covered data, visible knob size, density) after the review
+    # found two other boards' 10s overstated. It found row 6's K overstated here too.
+    dict(n=7, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["covered data: none before and after (the handle chips sit beside the tail, the Tone inset "
+                  "and legend on empty glass); the response's curves and the inset's curves now wrapped as data",
+                  "knobs: on Slate and Night the rubber body stood only 1.19–1.39:1 (Slate) and 1.01–1.16:1 "
+                  "(Night) off the brass, so the knob the eye saw was its dark track; a satin rim (r − 0.7, "
+                  "1.4 px; Slate #9a8a6c 3.2–3.7:1, Night #857455 3.6–3.8:1, in pairs() as ui) makes every "
+                  "knob's visible diameter its body: 44 px, heroes 80 px (Paper's body was already 9.3:1)",
+                  "density: the densest 200 × 200 is the room list (14 items against a median cell of 5): a "
+                  "chooser of five named rooms with their times, earned, kept"],
+         still=["the Tone inset is a second, small plot (256 × 112) in the response's corner; a Tone view of "
+                "its own (a toggle on the glass) would read better, at the cost of not seeing both at once",
+                "code-side: the drop target and the 1100-px default size"]),
 ]
 
 SPANISH = [  # (string, size, face, tracking, slot px) — the A board's words in Spanish, pass 6 (all ≥ 11 px)
@@ -848,10 +871,10 @@ def main():
     save(option_b(), UNIT, "B")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, None, DIRS, [
-        ("slate", (14, 46, 560, 390), "Slate: tiradores y fichas sobre la respuesta"),
+        ("slate", (14, 46, 545, 390), "Slate: tiradores y fichas sobre la respuesta"),
         ("slate", (300, 398, 1086, 608), "Slate: una fila: Tiempo, Tono, Espacio y salida"),
-        ("paper", (14, 398, 560, 608), "Paper: salas en placas, Tiempo"),
-        ("night", (560, 46, 1086, 390), "Night: recuadro de tono, puerta, longitud"),
+        ("paper", (14, 398, 528, 608), "Paper: salas en placas, Tiempo"),
+        ("night", (590, 46, 1086, 390), "Night: recuadro de tono, puerta, longitud"),
     ], note="A en 1100 × 640 (hoy 1000 × 640): cabecera y pie reales recompuestos al ancho sin escalar; B en 1000 × 640.")
     print("spanish that does not fit:", spanish_fit() or "none")
 

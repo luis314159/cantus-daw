@@ -7,35 +7,37 @@ Lowest ratio per unit, theme and kind:
 
 | Unit | Theme | Text min | Non-text min |
 |---|---|---:|---:|
-| aula | slate | 4.66 | 3.31 |
+| aula | slate | 4.66 | 3.20 |
 | aula | paper | 5.11 | 3.53 |
-| aula | night | 6.09 | 3.66 |
+| aula | night | 6.09 | 3.63 |
 | anulus | slate | 7.21 | 4.20 |
 | anulus | paper | 5.59 | 3.43 |
 | anulus | night | 7.21 | 3.33 |
 | translatio | slate | 8.01 | 4.20 |
 | translatio | paper | 5.49 | 3.40 |
 | translatio | night | 8.12 | 4.20 |
-| phasis | slate | 6.06 | 6.37 |
+| phasis | slate | 6.06 | 4.55 |
 | phasis | paper | 6.21 | 3.81 |
-| phasis | night | 6.38 | 6.91 |
+| phasis | night | 6.38 | 4.52 |
 | delay | slate | 7.03 | 3.95 |
 | delay | paper | 6.20 | 3.95 |
 | delay | night | 6.92 | 3.95 |
-| speculum | slate | 5.58 | 5.58 |
+| speculum | slate | 5.58 | 3.37 |
 | speculum | paper | 4.96 | 3.45 |
-| speculum | night | 5.58 | 5.58 |
-| discrimen | slate | 5.62 | 4.67 |
+| speculum | night | 5.58 | 3.69 |
+| discrimen | slate | 5.62 | 4.19 |
 | discrimen | paper | 5.63 | 4.67 |
-| discrimen | night | 5.74 | 4.67 |
-| nitor | slate | 6.38 | 6.25 |
+| discrimen | night | 5.74 | 4.60 |
+| nitor | slate | 6.38 | 4.22 |
 | nitor | paper | 5.56 | 5.36 |
-| nitor | night | 7.01 | 7.16 |
+| nitor | night | 7.01 | 4.07 |
 
-669 pairs, 0 below the bar.
+690 pairs, 0 below the bar.
 
 | Unit | Theme | Pair | Kind | Ink | Ground | Ratio | |
 |---|---|---|---|---|---|---:|---|
+| aula | slate | knob rim on brass | ui | `#9a8a6c` | `#3a3226` | 3.74 | ok |
+| aula | slate | knob rim on brass, light stop | ui | `#9a8a6c` | `#463c2d` | 3.20 | ok |
 | aula | slate | label on brass | text | `#e4d8c0` | `#463c2d` | 7.65 | ok |
 | aula | slate | dim text on brass | text | `#b8a988` | `#463c2d` | 4.66 | ok |
 | aula | slate | engraved header on brass | text | `#d9c9a4` | `#463c2d` | 6.60 | ok |
@@ -64,6 +66,8 @@ Lowest ratio per unit, theme and kind:
 | aula | slate | original outline | ui | `#8d8474` | `#0f0d0a` | 5.25 | ok |
 | aula | slate | gate line | ui | `#c8ba9a` | `#0f0d0a` | 10.11 | ok |
 | aula | slate | glass on bezel | decor | `#0f0d0a` | `#463c2d` | 1.80 | — |
+| aula | paper | knob body on brass | ui | `#2b2620` | `#e2d8c2` | 10.59 | ok |
+| aula | paper | knob body on brass, dark stop | ui | `#2b2620` | `#d6cbb2` | 9.31 | ok |
 | aula | paper | label on brass | text | `#33291b` | `#d6cbb2` | 8.85 | ok |
 | aula | paper | dim text on brass | text | `#5a4d38` | `#d6cbb2` | 5.11 | ok |
 | aula | paper | engraved header on brass | text | `#3d3222` | `#d6cbb2` | 7.77 | ok |
@@ -92,6 +96,8 @@ Lowest ratio per unit, theme and kind:
 | aula | paper | original outline | ui | `#8d8474` | `#0f0d0a` | 5.25 | ok |
 | aula | paper | gate line | ui | `#c8ba9a` | `#0f0d0a` | 10.11 | ok |
 | aula | paper | glass on bezel | decor | `#0f0d0a` | `#d6cbb2` | 12.05 | — |
+| aula | night | knob rim on brass | ui | `#857455` | `#1f1a14` | 3.80 | ok |
+| aula | night | knob rim on brass, light stop | ui | `#857455` | `#241e17` | 3.63 | ok |
 | aula | night | label on brass | text | `#e0d2b2` | `#241e17` | 11.02 | ok |
 | aula | night | dim text on brass | text | `#b19f7c` | `#241e17` | 6.38 | ok |
 | aula | night | engraved header on brass | text | `#e3c674` | `#241e17` | 9.89 | ok |
@@ -326,6 +332,7 @@ Lowest ratio per unit, theme and kind:
 | phasis | slate | right notch ghost (decor: Stereo printed in the legend) | decor | `#6c7464` | `#4a260d` | 2.74 | — |
 | phasis | slate | bound line on the glow | ui | `#edc798` | `#4a260d` | 8.40 | ok |
 | phasis | slate | range span on its trough | ui | `#f79e45` | `#1b1410` | 8.61 | ok |
+| phasis | slate | knob's lit rim on the plate | ui | `#a89280` | `#41291c` | 4.55 | ok |
 | phasis | slate | range value on plate | text | `#e7d6c8` | `#41291c` | 9.53 | ok |
 | phasis | slate | off knob's words (Edge, Intensity) | text | `#c4a994` | `#41291c` | 6.06 | ok |
 | phasis | slate | response curve on its pane | ui | `#f79e45` | `#120c08` | 9.18 | ok |
@@ -356,6 +363,7 @@ Lowest ratio per unit, theme and kind:
 | phasis | paper | right notch ghost (decor: Stereo printed in the legend) | decor | `#6c7464` | `#4a260d` | 2.74 | — |
 | phasis | paper | bound line on the glow | ui | `#edc798` | `#4a260d` | 8.40 | ok |
 | phasis | paper | range span on its trough | ui | `#8f4a06` | `#d4c1a9` | 3.81 | ok |
+| phasis | paper | knob's lit rim on the plate | ui | `#2a211b` | `#ecdcc7` | 11.73 | ok |
 | phasis | paper | range value on plate | text | `#3b2a1d` | `#ecdcc7` | 10.18 | ok |
 | phasis | paper | off knob's words (Edge, Intensity) | text | `#5e4a3a` | `#ecdcc7` | 6.21 | ok |
 | phasis | paper | response curve on its pane | ui | `#f79e45` | `#120c08` | 9.18 | ok |
@@ -386,6 +394,7 @@ Lowest ratio per unit, theme and kind:
 | phasis | night | right notch ghost (decor: Stereo printed in the legend) | decor | `#6c7464` | `#4a260d` | 2.74 | — |
 | phasis | night | bound line on the glow | ui | `#edc798` | `#4a260d` | 8.40 | ok |
 | phasis | night | range span on its trough | ui | `#f79e45` | `#0b0807` | 9.44 | ok |
+| phasis | night | knob's lit rim on the plate | ui | `#8f7b6b` | `#1b1410` | 4.52 | ok |
 | phasis | night | range value on plate | text | `#dccbbd` | `#1b1410` | 11.54 | ok |
 | phasis | night | off knob's words (Edge, Intensity) | text | `#ab9584` | `#1b1410` | 6.38 | ok |
 | phasis | night | response curve on its pane | ui | `#f79e45` | `#120c08` | 9.18 | ok |
@@ -467,6 +476,8 @@ Lowest ratio per unit, theme and kind:
 | speculum | slate | pill word | text | `#d6dfca` | `#2b3027` | 9.82 | ok |
 | speculum | slate | ring arc on enamel | ui | `#abd449` | `#2b3027` | 7.88 | ok |
 | speculum | slate | ring track on enamel | decor | `#465040` | `#2b3027` | 1.60 | — |
+| speculum | slate | knob disc's rim on enamel | ui | `#7d8970` | `#2b3027` | 3.66 | ok |
+| speculum | slate | knob disc's rim, light stop | ui | `#7d8970` | `#30362b` | 3.37 | ok |
 | speculum | slate | ring pointer on body | ui | `#ffffff` | `#262b22` | 14.47 | ok |
 | speculum | slate | pill lit slot on its ground | ui | `#abd449` | `#1b1e18` | 9.83 | ok |
 | speculum | slate | LCD on enamel | decor | `#0d120a` | `#2b3027` | 1.40 | — |
@@ -488,6 +499,8 @@ Lowest ratio per unit, theme and kind:
 | speculum | paper | pill word | text | `#272e21` | `#d4d9cc` | 9.74 | ok |
 | speculum | paper | ring arc on enamel | ui | `#507c0e` | `#d4d9cc` | 3.45 | ok |
 | speculum | paper | ring track on enamel | decor | `#a9b29d` | `#d4d9cc` | 1.53 | — |
+| speculum | paper | knob disc's rim on enamel | ui | `#2b3026` | `#d4d9cc` | 9.40 | ok |
+| speculum | paper | knob disc's rim, light stop | ui | `#2b3026` | `#dde2d5` | 10.24 | ok |
 | speculum | paper | ring pointer on body | ui | `#ffffff` | `#2b3026` | 13.52 | ok |
 | speculum | paper | pill lit slot on its ground | ui | `#507c0e` | `#f6f8f2` | 4.64 | ok |
 | speculum | paper | LCD on enamel | decor | `#0d120a` | `#d4d9cc` | 13.17 | — |
@@ -509,6 +522,8 @@ Lowest ratio per unit, theme and kind:
 | speculum | night | pill word | text | `#d0e0b2` | `#171b14` | 12.45 | ok |
 | speculum | night | ring arc on enamel | ui | `#b4dc52` | `#171b14` | 11.05 | ok |
 | speculum | night | ring track on enamel | decor | `#38412f` | `#171b14` | 1.63 | — |
+| speculum | night | knob disc's rim on enamel | ui | `#6f7b5e` | `#171b14` | 3.88 | ok |
+| speculum | night | knob disc's rim, light stop | ui | `#6f7b5e` | `#1b2018` | 3.69 | ok |
 | speculum | night | ring pointer on body | ui | `#ffffff` | `#1a1e16` | 16.92 | ok |
 | speculum | night | pill lit slot on its ground | ui | `#b4dc52` | `#0f120d` | 11.95 | ok |
 | speculum | night | LCD on enamel | decor | `#0d120a` | `#171b14` | 1.09 | — |
@@ -533,6 +548,7 @@ Lowest ratio per unit, theme and kind:
 | discrimen | slate | body stripe / arc on card | ui | `#5fe0cc` | `#322e29` | 8.36 | ok |
 | discrimen | slate | detection arc on card | ui | `#ef72c9` | `#322e29` | 5.08 | ok |
 | discrimen | slate | dial scale on card | ui | `#bdb3a6` | `#322e29` | 6.52 | ok |
+| discrimen | slate | dial's edge on the card (Paper: the dial's size) | ui | `#8b9096` | `#322e29` | 4.19 | ok |
 | discrimen | slate | dial index on the silver skirt | ui | `#15171a` | `#d9dcdf` | 13.04 | ok |
 | discrimen | slate | cap pointer on the cap | ui | `#e9ecef` | `#1c1d20` | 14.21 | ok |
 | discrimen | slate | silver skirt on card | decor | `#8b9096` | `#322e29` | 4.19 | — |
@@ -545,7 +561,7 @@ Lowest ratio per unit, theme and kind:
 | discrimen | slate | chip label, transient | text | `#ef72c9` | `#141b1d` | 6.58 | ok |
 | discrimen | slate | chip label, body | text | `#3fd6c1` | `#141b1d` | 9.63 | ok |
 | discrimen | slate | chip value | text | `#dde6e6` | `#141b1d` | 13.73 | ok |
-| discrimen | slate | ghost-note chip | text | `#c4cfd0` | `#141b1d` | 10.95 | ok |
+| discrimen | slate | ghost-note caption on the glass | text | `#c4cfd0` | `#0a0d0e` | 12.24 | ok |
 | discrimen | slate | transient beam edge | ui | `#ef72c9` | `#0a0d0e` | 7.36 | ok |
 | discrimen | slate | body beam edge | ui | `#3fd6c1` | `#0a0d0e` | 10.77 | ok |
 | discrimen | slate | input outline | ui | `#737e80` | `#0a0d0e` | 4.67 | ok |
@@ -569,6 +585,7 @@ Lowest ratio per unit, theme and kind:
 | discrimen | paper | body stripe / arc on card | ui | `#0f6b63` | `#ece5d7` | 5.07 | ok |
 | discrimen | paper | detection arc on card | ui | `#a91e7f` | `#ece5d7` | 5.27 | ok |
 | discrimen | paper | dial scale on card | ui | `#4f453b` | `#ece5d7` | 7.46 | ok |
+| discrimen | paper | dial's edge on the card (Paper: the dial's size) | ui | `#5d6168` | `#ece5d7` | 4.96 | ok |
 | discrimen | paper | dial index on the silver skirt | ui | `#15171a` | `#f4f5f6` | 16.45 | ok |
 | discrimen | paper | cap pointer on the cap | ui | `#e9ecef` | `#1c1d20` | 14.21 | ok |
 | discrimen | paper | silver skirt on card | decor | `#a3a8ae` | `#ece5d7` | 1.91 | — |
@@ -581,7 +598,7 @@ Lowest ratio per unit, theme and kind:
 | discrimen | paper | chip label, transient | text | `#ef72c9` | `#141b1d` | 6.58 | ok |
 | discrimen | paper | chip label, body | text | `#3fd6c1` | `#141b1d` | 9.63 | ok |
 | discrimen | paper | chip value | text | `#dde6e6` | `#141b1d` | 13.73 | ok |
-| discrimen | paper | ghost-note chip | text | `#c4cfd0` | `#141b1d` | 10.95 | ok |
+| discrimen | paper | ghost-note caption on the glass | text | `#c4cfd0` | `#0a0d0e` | 12.24 | ok |
 | discrimen | paper | transient beam edge | ui | `#ef72c9` | `#0a0d0e` | 7.36 | ok |
 | discrimen | paper | body beam edge | ui | `#3fd6c1` | `#0a0d0e` | 10.77 | ok |
 | discrimen | paper | input outline | ui | `#737e80` | `#0a0d0e` | 4.67 | ok |
@@ -605,6 +622,7 @@ Lowest ratio per unit, theme and kind:
 | discrimen | night | body stripe / arc on card | ui | `#5fe0cc` | `#1a1715` | 11.06 | ok |
 | discrimen | night | detection arc on card | ui | `#ef72c9` | `#1a1715` | 6.73 | ok |
 | discrimen | night | dial scale on card | ui | `#aea496` | `#1a1715` | 7.26 | ok |
+| discrimen | night | dial's edge on the card (Paper: the dial's size) | ui | `#7d8288` | `#1a1715` | 4.60 | ok |
 | discrimen | night | dial index on the silver skirt | ui | `#15171a` | `#c9ccd0` | 11.14 | ok |
 | discrimen | night | cap pointer on the cap | ui | `#e9ecef` | `#18191b` | 14.84 | ok |
 | discrimen | night | silver skirt on card | decor | `#7d8288` | `#1a1715` | 4.60 | — |
@@ -617,7 +635,7 @@ Lowest ratio per unit, theme and kind:
 | discrimen | night | chip label, transient | text | `#ef72c9` | `#141b1d` | 6.58 | ok |
 | discrimen | night | chip label, body | text | `#3fd6c1` | `#141b1d` | 9.63 | ok |
 | discrimen | night | chip value | text | `#dde6e6` | `#141b1d` | 13.73 | ok |
-| discrimen | night | ghost-note chip | text | `#c4cfd0` | `#141b1d` | 10.95 | ok |
+| discrimen | night | ghost-note caption on the glass | text | `#c4cfd0` | `#0a0d0e` | 12.24 | ok |
 | discrimen | night | transient beam edge | ui | `#ef72c9` | `#0a0d0e` | 7.36 | ok |
 | discrimen | night | body beam edge | ui | `#3fd6c1` | `#0a0d0e` | 10.77 | ok |
 | discrimen | night | input outline | ui | `#737e80` | `#0a0d0e` | 4.67 | ok |
@@ -646,6 +664,7 @@ Lowest ratio per unit, theme and kind:
 | nitor | slate | knob arc | ui | `#ef86b6` | `#36202c` | 6.25 | ok |
 | nitor | slate | knob scale | ui | `#c9a7b8` | `#36202c` | 6.93 | ok |
 | nitor | slate | cap on skirt | ui | `#9aa1aa` | `#1e1419` | 6.89 | ok |
+| nitor | slate | knob rim on plate | ui | `#9c8090` | `#36202c` | 4.22 | ok |
 | nitor | slate | tuned note | text | `#f6c64a` | `#36202c` | 9.35 | ok |
 | nitor | slate | glass ink | text | `#f8e9f0` | `#0e070b` | 16.99 | ok |
 | nitor | slate | glass dim | text | `#c79db1` | `#0e070b` | 8.43 | ok |
@@ -671,6 +690,7 @@ Lowest ratio per unit, theme and kind:
 | nitor | paper | knob arc | ui | `#ad3474` | `#f8f1f4` | 5.36 | ok |
 | nitor | paper | knob scale | ui | `#5e4050` | `#f8f1f4` | 8.12 | ok |
 | nitor | paper | cap on skirt | ui | `#9aa1aa` | `#1e1419` | 6.89 | ok |
+| nitor | paper | knob rim on plate | ui | `#4a3540` | `#f8f1f4` | 10.07 | ok |
 | nitor | paper | tuned note | text | `#765400` | `#f8f1f4` | 6.21 | ok |
 | nitor | paper | glass ink | text | `#f8e9f0` | `#0e070b` | 16.99 | ok |
 | nitor | paper | glass dim | text | `#c79db1` | `#0e070b` | 8.43 | ok |
@@ -696,6 +716,7 @@ Lowest ratio per unit, theme and kind:
 | nitor | night | knob arc | ui | `#ef86b6` | `#211219` | 7.51 | ok |
 | nitor | night | knob scale | ui | `#bc9aab` | `#211219` | 7.16 | ok |
 | nitor | night | cap on skirt | ui | `#9aa1aa` | `#170e13` | 7.26 | ok |
+| nitor | night | knob rim on plate | ui | `#8c7080` | `#211219` | 4.07 | ok |
 | nitor | night | tuned note | text | `#f6c64a` | `#211219` | 11.24 | ok |
 | nitor | night | glass ink | text | `#f8e9f0` | `#0e070b` | 16.99 | ok |
 | nitor | night | glass dim | text | `#c79db1` | `#0e070b` | 8.43 | ok |

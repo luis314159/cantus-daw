@@ -94,13 +94,17 @@ button{font:600 16px inherit;padding:10px 18px;border-radius:6px;border:0;backgr
         w(f"<tr><td>{esc(name)}</td><td>{' '.join(map(str, l5))}</td><td class=n>{score(l5):.1f}</td></tr>")
     w("</table><p class=lead>Contraste medido en los tres temas para las ocho A: todo texto ≥ 4.5:1 y toda marca "
       "≥ 3:1 (tabla en <a href='contrast.md'>contrast.md</a>).</p>")
-    w("<p class=lead><b>Qué quiere decir el 10.</b> Las ocho llegaron a 10 con la misma última pasada: ninguna "
-      "palabra, número ni unidad por debajo de 11 px (los títulos 11.5–12), medido con las fuentes reales y sin "
-      "que nada se toque. Antes se quedaban en 9.6 porque los ejes y las fichas estaban en 9.5–10 px; Speculum "
-      "demostró que se podía subir sin apretar nada, y entonces ya no era cierto que no supiéramos qué más "
-      "cambiar. Lo que queda en cada lista es del código, no del dibujo (el brillo de Night con los anillos del "
-      "kit, el tamaño de ventana de Aula). Las caras ya aprobadas se quedan en L 4 por esa misma letra pequeña: "
-      "la misma pasada las subiría, y la propongo para la ronda en que se construyan.</p>")
+    w("<p class=lead><b>Qué quiere decir el 10, y la revisión medida.</b> Primero las ocho llegaron a 10 al subir "
+      "toda palabra a 11 px o más. Después una revisión (20/12) encontró cosas que todavía se podían nombrar, y "
+      "entonces medí cada cara con una herramienta (<code>measure2.py</code>) en los tres temas: <b>(1)</b> ninguna "
+      "palabra, ficha o lectura tapa un dato dibujado; <b>(2)</b> cada perilla se ve de 36 px o más (el disco o "
+      "anillo que de verdad destaca del panel: una falda oscura sobre un panel oscuro no cuenta); <b>(3)</b> cuál es "
+      "la zona más densa y si esa densidad se la gana. Siete de las ocho tenían algo real (fichas sobre datos, "
+      "perillas que solo mostraban su tapa) y se corrigió; las tablas de pasadas lo cuentan con números. Seis "
+      "quedan en 10; Aula y Speculum en 9.6, porque lo que queda en su lista es una decisión con costo (te la "
+      "pregunto abajo), no un arreglo que sepamos que mejora. Las caras ya aprobadas siguen en K 4 y L 4 por letra "
+      "pequeña y perillas chicas: la misma revisión medida las subiría, y la propongo para la ronda en que se "
+      "construyan.</p>")
     for i, m in enumerate(ms, 1):
         u, t = m.UNIT, m.TEXT
         w(f"<h2>{i}. {esc(m.NAME_ES)}</h2>")

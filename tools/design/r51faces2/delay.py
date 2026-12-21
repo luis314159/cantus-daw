@@ -7,7 +7,7 @@ printed rules, tracked capitals, mono values.
 
 A «Eco de cinta» (pick): the screen is the delay — the echoes on the bar's beat grid, left lane
     over right (ping-pong), each repeat cooler and darker as the tone takes its top; the time,
-    the feedback and the tone are handles on the picture, what is heard in chips on it. Below,
+    the feedback and the tone are handles on the picture, what is heard in a strip under the ruler. Below,
     an engraved deck: Time as the hero dial (the note's base printed round it, its feel in
     three keys beside), Feedback the second hero, Tone, ping-pong and Mix.
 B «Rejilla de notas»: the 27 note values as a matrix of keys at the left, the echoes on a bar
@@ -15,7 +15,7 @@ B «Rejilla de notas»: the 27 note values as a matrix of keys at the left, the 
 """
 import math
 
-from common2 import OUT, frame, save, standard_sheets
+from common2 import OUT, frame, save, standard_sheets, data_open, data_close
 from svgkit import SANS, MONO, COND, mix, arc, ang, pt, well, segmented, led, screw, contrast  # noqa: F401
 
 UNIT = "delay"
@@ -68,6 +68,13 @@ REPEATS = 8  # 0.42^n under −60 dB at n = 8
 
 
 # ------------------------------------------------------------------ parts
+def tw(text, size, family, weight, track=0.0):
+    """A text's width with the real font (measure2's measure)."""
+    from measure2 import text_box
+    b = text_box(0, 0, text, size, family, weight, "start", track * size)
+    return b[2] - b[0]
+
+
 def tolex(s):
     """The vinyl covering (Material::Tolex): a fine pebble grain in two tones."""
     if THEME == "paper":  # a light vinyl: a soft grain, no dark specks (they read as dirt)
@@ -208,7 +215,8 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
     s.rect(x, y, w, h, 8, fill=s.rad([(0, "#1c0b0e"), (1, SCREEN)], cx=0.5, cy=0.45, r=0.75))
     s.rect(x + 6, y + 3, w - 12, h * 0.16, 6, fill=s.lin([(0, "#ffffff", 0.06), (1, "#ffffff", 0)]))
     gx0, gx1 = x + 56, x + w - 18
-    top_ruler, bot_ruler = y + 30, y + h - 26
+    strip = 30 if (chips and wide) else 0  # what is heard: a strip under the ruler, off the picture
+    top_ruler, bot_ruler = y + 30, y + h - 26 - strip
     mid = (top_ruler + bot_ruler) / 2
     lane = (bot_ruler - top_ruler) / 2 - 8
     X = lambda ms: gx0 + (gx1 - gx0) * ms / (TAIL_S * 1000)
@@ -226,6 +234,8 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
     for ms, lab in ((0, "0"), (500, "0.5 s"), (1000, "1.0 s"), (1500, "1.5 s"), (2000, "2.0 s"), (2500, "2.5 s"),
                     (3000, "3.0 s")):
         s.text(X(ms), bot_ruler + 17, lab, 11, PH_DIM, MONO, 400, "middle")
+    if strip:
+        s.line(x + 10, bot_ruler + 28, x + w - 10, bot_ruler + 28, GRID_HI, 1)
     s.line(gx0, mid, gx1, mid, GRID_HI, 1.2)
     for sign in (-1, 1):
         for db in (-20, -40):
@@ -248,8 +258,6 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         hh = lane * max(0.0, 1 + db / 60)
         env_up.append((X(ms), mid - hh))
         env_dn.append((X(ms), mid + hh))
-    s.poly(env_up, stroke=CORAL, sw=1.1, op=0.65)
-    s.poly(env_dn, stroke=CORAL, sw=1.1, op=0.65)
     # the dry hit and the repeats, each drawn as the hit it is: a burst whose fine ripple (the
     # highs) the tone smooths away a little more at every pass
     def burst(xx, hh, up, n, col, op=1.0):
@@ -269,6 +277,9 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         s.line(xx, mid, xx, mid - hh if up else mid + hh, col, 2.2, op=op)
         s.circle(xx, mid - hh if up else mid + hh, 2.8, fill=col, op=op)
 
+    data_open(s)
+    s.poly(env_up, stroke=CORAL, sw=1.1, op=0.65)
+    s.poly(env_dn, stroke=CORAL, sw=1.1, op=0.65)
     s.open(clip=s.clip(f'<rect x="{x}" y="{y}" width="{w}" height="{h}"/>'))
     passes = [False]
     if GLOW:  # Night: the phosphor blooms — the same traces again under them, blurred
@@ -290,14 +301,18 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
     if wide:
         s.text(X(0) + 34, mid - lane + 10, "DRY", 11, PH_INK, SANS, 600, track=0.08)
     s.close()
+    data_close(s)
     if handles:
         # time: the first repeat's head, dragged across
         hx, hy = X(T_MS), mid - lane
         s.circle(hx, hy, 8, fill=CORAL, op=0.25)
         s.circle(hx, hy, 5.5, fill="#ffffff", stroke=CORAL, sw=2)
-        s.rect(hx + 12, hy - 11, 152, 22, 3, fill="#2a0f14", stroke=GRID_HI, sw=1)
-        s.text(hx + 20, hy + 4, "TIME", 11, PH_DIM, SANS, 600, track=0.08)
-        s.text(hx + 156, hy + 4, "1/8D · 375 ms", 11.5, PH_INK, MONO, 500, "end")
+        # its reading sits under the envelope, where nothing is drawn (measure2 checks it)
+        tx, ty = hx + 14, hy + 24
+        s.line(hx + 4, hy + 5, tx + 6, ty, PH_DIM, 1)
+        s.rect(tx, ty, 152, 22, 3, fill="#2a0f14", stroke=GRID_HI, sw=1)
+        s.text(tx + 8, ty + 15, "TIME", 11, PH_DIM, SANS, 600, track=0.08)
+        s.text(tx + 144, ty + 15, "1/8D · 375 ms", 11.5, PH_INK, MONO, 500, "end")
         # feedback: the envelope's handle on the third repeat (left lane)
         n = 3 if wide else 0
         if n == 0:
@@ -305,27 +320,25 @@ def screen(s, x, y, w, h, beats=True, handles=True, chips=True, wide=True):
         fx_ = X(n * T_MS)
         fy = mid - lane * (1 + 20 * math.log10(FB) * (n - 1) / 60)
         s.circle(fx_, fy, 5.5, fill=SCREEN, stroke="#ffffff", sw=2)
-        s.rect(fx_ + 12, fy - 26, 136, 22, 3, fill="#2a0f14", stroke=GRID_HI, sw=1)
-        s.text(fx_ + 20, fy - 11, "FEEDBACK", 11, PH_DIM, SANS, 600, track=0.08)
-        s.text(fx_ + 140, fy - 11, "42 %", 11.5, PH_INK, MONO, 500, "end")
-    if chips:
-        # what is heard, as the legend at the top right of the right lane's free half
-        cx0, cy0 = gx1 - 268, mid + lane - 58
-        s.rect(cx0, cy0, 268, 62, 4, fill="#1d0a0e", stroke=GRID_HI, sw=1)
-        rows = (("REPEATS HEARD", "8"), ("TAIL", "3.00 s"), ("TONE PER REPEAT", "−5.8 dB at 8 kHz"))
-        for i, (k, v) in enumerate(rows):
-            yy = cy0 + 17 + i * 18
-            s.text(cx0 + 10, yy, k, 11, PH_DIM, SANS, 600, track=0.06)
-            s.text(cx0 + 258, yy, v, 11.5, PH_INK, MONO, 500, "end")
-        # the tone's legend: a swatch from coral to rust
-        lx, ly = x + 54, y + h - 50
-        # (kept inside the top-left of the left lane instead, clear of the bars)
-    lx, ly = gx1 - 268, top_ruler + 10
-    if not wide:
+        bx_, by_ = fx_ + 42, fy + 25
+        s.line(fx_ + 4, fy + 4, bx_ + 4, by_, PH_DIM, 1)
+        s.rect(bx_, by_, 136, 22, 3, fill="#2a0f14", stroke=GRID_HI, sw=1)
+        s.text(bx_ + 8, by_ + 15, "FEEDBACK", 11, PH_DIM, SANS, 600, track=0.08)
+        s.text(bx_ + 128, by_ + 15, "42 %", 11.5, PH_INK, MONO, 500, "end")
+    if not (chips and wide):
         return X, mid, lane
-    s.rect(lx, ly, 268, 22, 4, fill="#1d0a0e", stroke=GRID_HI, sw=1)
-    s.rect(lx + 10, ly + 7, 46, 8, 2, fill=s.lin([(0, CORAL), (1, RUST)], x2=1, y2=0))
-    s.text(lx + 64, ly + 15, "Each repeat darker: tone 4.5 kHz", 11, PH_INK, SANS, 500)
+    # what is heard, in one row under the ruler — readings, then the colour's legend
+    yy = y + h - 12
+    xx = x + 16
+    for k, v in (("REPEATS HEARD", "8"), ("TAIL", "3.00 s"), ("TONE PER REPEAT", "−5.8 dB at 8 kHz")):
+        s.text(xx, yy, k, 11, PH_DIM, SANS, 600, track=0.06)
+        kw = tw(k, 11, SANS, 600, 0.06)
+        s.text(xx + kw + 8, yy, v, 11.5, PH_INK, MONO, 500)
+        xx += kw + 8 + tw(v, 11.5, MONO, 500) + 30
+    lg = "Each repeat darker: tone 4.5 kHz"
+    lx = x + w - 16 - tw(lg, 11, SANS, 500)
+    s.text(lx, yy, lg, 11, PH_INK, SANS, 500)
+    s.rect(lx - 56, yy - 9, 46, 8, 2, fill=s.lin([(0, CORAL), (1, RUST)], x2=1, y2=0))
     return X, mid, lane
 
 
@@ -347,14 +360,11 @@ def option_a(theme="slate"):
     vwell(s, tcx, tcy + 76, 104, "1/8D", "", 14)
     # beside the dial: the clock rocker, the feel keys, the time it makes
     bx = 222
-    s.text(bx, py + 58, "CLOCK", 11.5, LABEL, SANS, 600, track=0.12)
-    rocker(s, bx, py + 66, 186, 30, ["Free", "Sync"], 1)
-    s.text(bx, py + 124, "FEEL", 11.5, LABEL, SANS, 600, track=0.12)
-    keys(s, bx, py + 132, 186, 28, ["Straight", "Dotted", "Triplet"], 1, size=11.5)
-    s.text(bx, py + 190, "MAKES", 11.5, LABEL, SANS, 600, track=0.12)
-    well(s, bx, py + 198, 186, 22, 3, ground=WELL, edge=WELL_EDGE)
-    s.text(bx + 10, py + 213.5, "375", 12.5, INK, MONO, 500)
-    s.text(bx + 40, py + 213.5, "ms at 120 BPM", 11, DIM, SANS, 500)
+    # (the time it makes is read on the screen's Time handle — no form field here)
+    s.text(bx, py + 78, "CLOCK", 11.5, LABEL, SANS, 600, track=0.12)
+    rocker(s, bx, py + 86, 186, 30, ["Free", "Sync"], 1)
+    s.text(bx, py + 152, "FEEL", 11.5, LABEL, SANS, 600, track=0.12)
+    keys(s, bx, py + 160, 186, 28, ["Straight", "Dotted", "Triplet"], 1, size=11.5)
     s.line(434, py + 40, 434, py + ph - 20, RULE, 1)
     # REPEATS
     engraved(s, 450, py + 22, 290, "Repeats")
@@ -453,7 +463,8 @@ TEXT = dict(
             "óxido con cada repetición, perillas con falda, basculantes, placa grabada con tornillos.",
     A_es="La pantalla es el delay: los ecos sobre la rejilla del compás (compás · tiempo arriba, segundos abajo), "
          "el carril izquierdo sobre el derecho (ping-pong), cada repetición más fría y oscura según el tono; el "
-         "tiempo y la realimentación son tiradores sobre la imagen y lo que se oye va en fichas dentro de ella. "
+         "tiempo y la realimentación son tiradores sobre la imagen y lo que se oye va en una franja bajo la regla, "
+         "fuera de los ecos. "
          "Abajo, una placa grabada: la figura como dial protagonista (la base impresa alrededor, su «feel» en tres "
          "teclas: normal, con puntillo, tresillo), Libre/Al tempo en basculante, Realimentación como segundo "
          "protagonista, Tono, Ping-pong y Mezcla.",
@@ -463,7 +474,7 @@ TEXT = dict(
            "B es rápida para elegir figuras pero la pantalla queda estrecha.",
     fault_en="a column of readouts like a form beside the echoes; four small knobs in three cards; the note a drop-down",
     A_en="«Tape echo»: the echoes on the bar's beat grid, left over right, cooling coral→rust per repeat, time and "
-         "feedback as handles, what is heard in chips; an engraved deck with the note dial (base) + feel keys, "
+         "feedback as handles, what is heard in a strip under the ruler, off the echoes; an engraved deck with the note dial (base) + feel keys, "
          "Feedback, Tone, ping-pong, Mix",
     B_en="«Note grid»: the 27 note values as a key matrix at the left, the echoes in the middle, a knob column at the right",
     why_en="the echo explained on the bar, the note the main gesture; B's screen is narrow",
@@ -479,7 +490,7 @@ def main():
                     [("slate", (14, 44, 520, 360), "Slate: los ecos sobre el compás"),
                      ("slate", (14, 366, 440, 612), "Slate: la figura"),
                      ("paper", (440, 366, 990, 612), "Paper: repeticiones y salida"),
-                     ("night", (480, 44, 990, 360), "Night: lo que se oye")],
+                     ("night", (440, 44, 990, 360), "Night: lo que se oye")],
                     note="Misma ventana (1000 × 640) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
 
 
@@ -522,6 +533,24 @@ PASSES = [
                   "units in the wells; captions 11.5 px, section names 12 px",
                   "«BEAT» set tight at the gutter's edge so it clears 1.1", "Knob scale labels set out by their own width, clear of the ticks", "Sides' two lines became one: «Repeats "
                   "cross sides»", "Checked at 100 % and 200 % in Slate, Paper and Night: nothing touches"],
+         still=["Nothing more known to change in the design; in code, the kit's Night bloom is diffed against "
+                "this board"]),
+    dict(n=8, lenses=(4, 5, 5, 4, 5), score=9.2,
+         changed=["Review (the coordinator, 2026-12-20) — row 7's 10 withdrawn: the summary box (repeats heard, "
+                  "tail, tone per repeat) sat in the right lane at 1.5–3.0 s, where longer echoes are drawn, and "
+                  "the colour legend sat in the upper lane; MAKES «375 ms at 120 BPM» read as a form field",
+                  "Measured with measure2: the Time chip's box hid 83 points of the feedback envelope"],
+         still=["Readouts off the picture", "Handle chips off the data", "MAKES out"]),
+    dict(n=9, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["What is heard moved to one strip inside the glass under the seconds ruler (repeats heard, "
+                  "tail, tone per repeat, then the colour legend), widths measured with the real fonts; the "
+                  "lanes gave up 30 px",
+                  "The Time and Feedback readings sit under the envelope with a leader from their handles: "
+                  "measure2 finds no data under any word or box in Slate, Paper or Night (was 83 points)",
+                  "MAKES removed: the time it makes is the Time handle's reading; Clock and Feel re-centred",
+                  "Knobs measured: Note value and Feedback 92 px (visible 84), Tone and Mix 56 (visible 51); "
+                  "densest 200 × 200 = 15 items (the Repeats section) against a median of 5 — earned, it holds "
+                  "the hero and its scale"],
          still=["Nothing more known to change in the design; in code, the kit's Night bloom is diffed against "
                 "this board"]),
 ]

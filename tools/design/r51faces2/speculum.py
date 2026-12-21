@@ -18,7 +18,7 @@ and Night.
 import math
 import random
 
-from common2 import OUT, WORK, frame, save as _save1, standard_sheets
+from common2 import OUT, WORK, frame, save as _save1, standard_sheets, data_open, data_close
 from svgkit import SANS, MONO, COND, mix, arc, ang, pt, well, segmented, led, screw, A0, A1, knob_ring
 
 UNIT = "speculum"
@@ -52,15 +52,15 @@ THEMES = {
     "slate": dict(DECK="#1e221b", ENAMEL=("#30362b", "#2b3027"), EDGE="#0b0d09", ACC="#abd449", ACC2="#ec5b51",
                   INK="#eef3e6", LABEL="#d6dfca", DIM="#a8b49a", WELL="#0b0e09", WELL_EDGE="#000000",
                   TRACK="#465040", BODY="#262b22", ON_INK="#141a0c", SEG_GROUND="#262b22", SEP="#ffffff",
-                  SEG_MIX=("#000000", 0.35), SHADE=0.45, SPECK=0.05, RULE="#7d8a6e", SCREW="#8e978a", GLOW=False),
+                  SEG_MIX=("#000000", 0.35), SHADE=0.45, SPECK=0.05, RULE="#7d8a6e", SCREW="#8e978a", GLOW=False, RIM="#7d8970"),
     "paper": dict(DECK="#c4cabb", ENAMEL=("#dde2d5", "#d4d9cc"), EDGE="#8b9381", ACC="#507c0e", ACC2="#b61c16",
                   INK="#161b12", LABEL="#272e21", DIM="#4b5542", WELL="#f6f8f2", WELL_EDGE="#8b9381",
                   TRACK="#a9b29d", BODY="#2b3026", ON_INK="#ffffff", SEG_GROUND="#dde2d5", SEP="#272e21",
-                  SEG_MIX=("#000000", 0.07), SHADE=0.12, SPECK=0.10, RULE="#66705a", SCREW="#7f8875", GLOW=False),
+                  SEG_MIX=("#000000", 0.07), SHADE=0.12, SPECK=0.10, RULE="#66705a", SCREW="#7f8875", GLOW=False, RIM=None),
     "night": dict(DECK="#0b0e0a", ENAMEL=("#1b2018", "#171b14"), EDGE="#000000", ACC="#b4dc52", ACC2="#ec5b51",
                   INK="#ecf2e2", LABEL="#d0e0b2", DIM="#a3b093", WELL="#050704", WELL_EDGE="#000000",
                   TRACK="#38412f", BODY="#1a1e16", ON_INK="#121808", SEG_GROUND="#161a13", SEP="#ffffff",
-                  SEG_MIX=("#000000", 0.4), SHADE=0.6, SPECK=0.035, RULE="#6a7a52", SCREW="#6f7868", GLOW=True),
+                  SEG_MIX=("#000000", 0.4), SHADE=0.6, SPECK=0.035, RULE="#6a7a52", SCREW="#6f7868", GLOW=True, RIM="#6f7b5e"),
 }
 
 
@@ -160,10 +160,11 @@ def spectrum_pane(s, x0, x1, ytop, ybot, sg_top, sg_bot, axis_y, floor=-96):
         s.line(X(f), ytop, X(f), sg_bot, LGRID_HI if f in (100, 1000, 10000) else LGRID, 1)
     for db in range(0, floor - 1, -12):
         s.line(x0, Y(db), x1, Y(db), LGRID_HI if db % 24 == 0 else LGRID, 1)
-    for db in [d for d in (0, -24, -48, -72, -96) if d >= floor]:
+    for db in [d for d in (0, -24, -48, -72, -96) if d > floor]:  # the floor is named in the summary line
         s.text(x0 - 6, Y(db) + 3.5, "0 dB" if db == 0 else f"−{-db}", 11, LAXIS, MONO, 400, "end")
     fs = [20 * 1000 ** (k / 260) for k in range(261)]
     avg = [(X(f), Y(spectrum_db(f))) for f in fs]
+    data_open(s)
     s.poly([(x0, ybot)] + avg + [(x1, ybot)], fill=s.lin([(0, LIME, 0.42), (1, LIME, 0.06)]), closed=True)
     s.poly(avg, stroke=LIME, sw=1.6)
     held = [(X(f), Y(spectrum_db(f, held=True))) for f in fs]
@@ -183,6 +184,7 @@ def spectrum_pane(s, x0, x1, ytop, ybot, sg_top, sg_bot, axis_y, floor=-96):
             stops.append((round(c / cols, 4), heat((db + 64) / 74)))
         # one row is one rect filled with a gradient of its bins (few elements, same picture)
         s.rect(x0, sg_top + r * rh, x1 - x0, rh + 0.4, 0, fill=s.lin(stops, x2=1, y2=0))
+    data_close(s)
     s.line(x0, sg_top - 0.5, x1, sg_top - 0.5, LCD_EDGE, 2)
     for f, t in ((20, "20"), (50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1k"), (2000, "2k"),
                  (5000, "5k"), (10000, "10k"), (20000, "20k Hz")):
@@ -206,7 +208,9 @@ def vectorscope(s, cx, cy, r, pts=900, lim=True):
         x, y = sd * r, -m * r
         if x * x + y * y < (r * 0.96) ** 2:
             dots.append(f'<circle cx="{cx + x:.1f}" cy="{cy + y:.1f}" r="0.9"/>')
+    data_open(s)
     s.raw(f'<g fill="{LIME}" opacity="0.55">{"".join(dots)}</g>')
+    data_close(s)
 
 
 def bar(s, x, y, w, h, frac, col, ground=None):
@@ -378,6 +382,8 @@ def scell(s, x, label, value, unit, v, r=22, ww=56, default=0.0, row=576, top=54
     # the disc a step lighter than the enamel on the dark themes, so the knob reads as a knob, not a hole
     body = BODY if THEME == "paper" else mix(BODY, "#ffffff", 0.12)
     knob_ring(s, x + r, row, r, v, ACC, track=TRACK, body=body, default=default, sw=3.4)
+    if RIM:  # the disc's satin edge (≥ 3:1 on the enamel): the dark disc alone is 1.25–1.48:1
+        s.circle(x + r, row, r - 3.4 - 2.5 - 0.7, fill="none", stroke=RIM, sw=1.4)
     wx = x + 2 * r + 8
     well(s, wx, row - 11, ww, 22, 3, ground=WELL, edge=WELL_EDGE)
     uw = tw(unit, 11)
@@ -412,9 +418,8 @@ def option_a(theme="slate"):
     lab(s, ax, 127, "Average", 11, LINK, weight=500, track=0.04)
     lab(s, hx, 127, "Held", 11, LINK, weight=500, track=0.04)
     spectrum_pane(s, 80, 686, 142, 370, 378, 474, 492, floor=-72)
-    cw = tw("SPECTROGRAM · LAST 6 S", 11, "IBMPlexSansCondensed-SemiBold.ttf", 0.06) + 14
-    s.rect(86, 383, cw, 18, 3, fill=LCD, op=0.85)
-    s.text(93, 396, "SPECTROGRAM · LAST 6 s", 11, LINK, COND, 600, track=0.06)
+    s.text(74, 389, "now", 11, LAXIS, MONO, 400, "end")
+    s.text(74, 473, "−6 s", 11, LAXIS, MONO, 400, "end")
     # the meter bridge, in the same bezel
     B0, B1 = 718, 966
     bezel(s, B0, 108, B1 - B0, 392)
@@ -425,7 +430,9 @@ def option_a(theme="slate"):
     bx, b0, b1 = 938, 120, 344
     Yl = lambda l: b0 + (-5 - l) / 25 * (b1 - b0)
     s.rect(bx, b0, 16, b1 - b0, 2, fill="#1a2412")
+    data_open(s)
     s.rect(bx, Yl(-15.6), 16, b1 - Yl(-15.6), 2, fill=s.lin([(0, LIME_HI), (1, "#4f7a1c")]))
+    data_close(s)
     s.line(bx - 3, Yl(-15.0), bx + 19, Yl(-15.0), "#ffffff", 1.6)
     for l in (-5, -10, -20, -30):
         s.line(bx - 4, Yl(l), bx, Yl(l), LAXIS, 1)
@@ -433,12 +440,13 @@ def option_a(theme="slate"):
     ty = Yl(-14)
     s.poly([(bx - 9, ty - 5), (bx - 1, ty), (bx - 9, ty + 5)], fill=RED_D, closed=True)
     s.text(bx - 12, ty + 4, "−14", 11, RED_D, MONO, 500, "end")
+    # the target is said by the red mark, the strip's Target knob and «under the target»: no row of its own
     rows = (("Momentary", "−15.0", "LUFS"), ("Short-term", "−15.6", "LUFS"), ("True peak max", "−1.7", "dBTP"),
-            ("Range", "6.8", "LU"), ("Target", "−14.0", "LUFS"))
+            ("Range", "6.8", "LU"))
     for i, (k, v, u) in enumerate(rows):
-        yy = 222 + i * 25
+        yy = 228 + i * 32
         lab(s, 730, yy, k, 11, LDIM, weight=500, track=0.06)
-        s.text(868, yy, v, 12, LINK if k != "Target" else RED_D, MONO, 500, "end")
+        s.text(868, yy, v, 12, LINK, MONO, 500, "end")
         s.text(872, yy, u, 11, LDIM, COND, 500)
         s.line(730, yy + 8, 900, yy + 8, LGRID_HI, 1)
     s.line(730, 354, 954, 354, LGRID_HI, 1)
@@ -449,13 +457,18 @@ def option_a(theme="slate"):
     for i, (ch, pk, rms) in enumerate((("L", 0.78, 0.46), ("R", 0.76, 0.45))):
         yy = 386 + i * 30
         lab(s, 856, yy + 8, ch, 11, LDIM)
-        bar(s, 869, yy, 87, 8, rms, LIME)
+        s.rect(869, yy, 87, 8, 2, fill="#1a2412")
+        data_open(s)
+        s.rect(869, yy, 87 * rms, 8, 2, fill=LIME)
         s.rect(869 + 87 * pk - 1, yy, 2, 8, 0, fill=LIME_HI)
+        data_close(s)
         s.text(956, yy + 22, "−2.3 / −14.9" if i == 0 else "−2.5 / −15.2", 11, LINK, MONO, 400, "end")
     lab(s, 856, 456, "Correlation", 11, LDIM, track=0.06)
     s.rect(856, 464, 100, 7, 2, fill="#1a2412")
     s.line(906, 462, 906, 473, LAXIS, 1)
+    data_open(s)
     s.rect(906, 464, 100 * 0.41, 7, 1, fill=LIME)
+    data_close(s)
     s.text(856, 489, "−1", 11, LAXIS, MONO, 400)
     s.text(906, 489, "+0.82", 12, LIME, MONO, 500, "middle")
     s.text(956, 489, "+1", 11, LAXIS, MONO, 400, "end")
@@ -475,7 +488,8 @@ def option_a(theme="slate"):
     head(748, "Peak hold")
     pill11(s, 748, 564, 60, 24, "On", True)
     # the hero sets apart by its gap, not by a frame: the loudness the bridge marks in red
-    scell(s, 846, "Target", "−14", "LUFS", 0.64, r=27, ww=64, default=0.64)
+    # a level, not a bipolar trim: its arc runs from the minimum, so the hero reads lit
+    scell(s, 846, "Target", "−14", "LUFS", 0.64, r=27, ww=64, default=0.0)
     return s
 
 
@@ -580,7 +594,8 @@ def pairs():
         ("label on enamel", LABEL, en, "text"), ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
         ("tab, chosen", ON_INK, ACC, "text"), ("tab or segment, other", LABEL, seg_ground, "text"),
         ("pill word", LABEL, en, "text"), ("ring arc on enamel", ACC, en, "ui"),
-        ("ring track on enamel", TRACK, en, "decor"), ("ring pointer on body", "#ffffff", BODY, "ui"),
+        ("ring track on enamel", TRACK, en, "decor"),
+        ("knob disc's rim on enamel", RIM or BODY, en, "ui"), ("knob disc's rim, light stop", RIM or BODY, ENAMEL[0], "ui"), ("ring pointer on body", "#ffffff", BODY, "ui"),
         ("pill lit slot on its ground", ACC, mix(SEG_GROUND, "#000000", 0.3) if THEME != "paper" else "#f6f8f2", "ui"),
         ("LCD on enamel", LCD, en, "decor"),
         ("LCD title", LINK, LCD, "text"), ("LCD dim words", LDIM, LCD, "text"), ("LCD axis", LAXIS, LCD, "text"),
@@ -659,6 +674,23 @@ PASSES = [
                   "moved inside the glass so it does not paint the bezel. Both kept: they read calmer, not busier"],
          still=["nothing I know how to change; the closest is the vectorscope at r56, small beside the spectrum "
                 "by intent (it is the least-read panel), and the B board's rack bench meter is untouched"]),
+    # Pass 5: measured with measure2 after the review found other boards' 10s overstated; it found
+    # row 4 overstated here too (a chip on the spectrogram, dim knob discs, an unlit hero).
+    dict(n=5, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["covered data: the «SPECTROGRAM · LAST 6 s» chip (149 × 18 px) sat on the spectrogram's cells; "
+                  "it left them for a time axis in the gutter («now» / «−6 s», like the dB axis); the −72 label, "
+                  "crowding it, went (the floor is named in the summary line); now none",
+                  "knobs: the measuring tool does not see a ring knob (two concentric shapes), so measured by "
+                  "hand: the track ring stands 1.47–1.67:1 off the enamel (visible 47.4 px, Target 57.4 px), but "
+                  "the disc only 1.25–1.48:1 on Slate and Night; a satin rim on the disc (Slate #7d8970 "
+                  "3.4–3.7:1, Night #6f7b5e 3.7–3.9:1, in pairs() as ui). Target's arc now runs from the "
+                  "minimum (a level, not a trim), so the one hero reads lit instead of a bare track",
+                  "density: the densest 200 × 200 was the bridge's readings (22 items, median 5); the Target "
+                  "row went (the red mark, the strip's Target and «under the target» already say it) and the "
+                  "rows re-spaced 25 → 32 px: now 19 items at the bridge's head, median 4.5 — the readings "
+                  "are the instrument's output, earned"],
+         still=["the bridge is still the densest place (19 items, 4.2× the median) and its peak/RMS column is "
+                "tight at 102 px; a wider bridge would give it air at the spectrum's cost"]),
 ]
 
 SPANISH = [  # (string, size, face, tracking, slot px) — the A board's labels in Spanish, pass 4 (all ≥ 11 px)

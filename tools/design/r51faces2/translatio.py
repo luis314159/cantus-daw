@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common2  # noqa: E402
-from common2 import frame  # noqa: E402
+from common2 import frame, data_open, data_close  # noqa: E402
 from svgkit import SANS, MONO, COND, mix, arc, ang, pt, A0, A1, contrast  # noqa: E402
 from anulus import glyph, save, text_w  # noqa: E402  (the family's wave glyphs; the patient save)
 
@@ -236,6 +236,7 @@ def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True, grid_top=0):
     for k in range(1, 4):
         s.line(x, yb - hm * k / 3, x + w, yb - hm * k / 3, GRAT, 1)
     # the input: a ghost ruler — the harmonic marks on the base line, faint stems
+    data_open(s)
     for f, a in zip(PARTIALS, AMPS):
         s.line(X(f), yb, X(f), yb - hm * a, GHOST, 1.3, dash="3 2")
         s.circle(X(f), yb - hm * a, 2.2, fill=GHOST)
@@ -278,8 +279,12 @@ def spectrum(s, x, y, w, h, fmax=2000.0, arrows=True, caption=True, grid_top=0):
             s.line(x0, ay, x1, ay, P_INK, 1, op=0.8)
             s.poly([(x1 + 3, ay), (x1 - 3, ay - 3), (x1 - 3, ay + 3)], fill=P_INK, closed=True, op=0.8)
             if k == 0:
-                s.rect((x0 + x1) / 2 - 22, ay - 20, 44, 15, 2, fill=PHOS_BG)
-                s.text((x0 + x1) / 2, ay - 8, "+173", 11, P_INK, MONO, 400, "middle")
+                chip = ((x0 + x1) / 2, ay)
+    data_close(s)
+    if arrows:
+        cx_, ay = chip
+        s.rect(cx_ - 22, ay - 20, 44, 15, 2, fill=PHOS_BG)
+        s.text(cx_, ay - 8, "+173", 11, P_INK, MONO, 400, "middle")
     s.line(x, yb, x + w, yb, GRAT_HI, 1.2)
     last = int(fmax / 250)
     for k in range(0, last + 1, 2):
@@ -322,6 +327,7 @@ def tuning_dial(s, x, y, w, h, value, swing):
                else "middle")
     s.text(X(-2000), y + 16, "← DOWN", 11, CORAL, SANS, 600, "start", track=0.12)
     s.text(X(2000), y + 16, "UP →", 11, GREEN, SANS, 600, "end", track=0.12)
+    data_open(s)
     s.rect(X(value - swing), y + 4, X(value + swing) - X(value - swing), h - 8, 2, fill=GREEN, op=0.16)
     nx = X(value)
     if GLOW:
@@ -332,6 +338,7 @@ def tuning_dial(s, x, y, w, h, value, swing):
         s.body[-1] = s.body[-1].replace("<line ", f'<line filter="url(#{gid})" ')
     s.rect(nx - 6, y, 12, h, 0, fill=NEEDLE, op=0.10)
     s.line(nx, y + 2, nx, y + h - 2, NEEDLE, 2.2, cap="butt")
+    data_close(s)
     return X
 
 
@@ -520,6 +527,18 @@ PASSES = [
                   "re-centred under them; the Feedback rule moved 2 px so REALIMENTACIÓN fits at 11.5 px",
                   "legend spaced by the real font's widths; the Spanish legend is laid out and measured "
                   "against the Spanish rejection readout (no overlap)"],
+         still=["nothing on the board I would change; for the kit: Night's bloom must be drawn with its "
+                "glow rings and diffed"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["measured (measure2), data wrapped (ghost ruler, feedback turn, harmonic marks, shifted "
+                  "partials, arrows, the dial's swing band and needle): covered data none in all three "
+                  "themes — the +173 chip is now drawn after the data and sits on clear glass, the caption "
+                  "over the grid only",
+                  "knobs: chicken heads measured by the tool through their aluminium washer — Shift 81 px "
+                  "(the hero with the tuning dial), Feedback/Mix/Output 69, Swing/Rate 57; none under 36",
+                  "density: densest window 25 items at (480,398) against a median of 5.0 — the LFO's Clock "
+                  "and Shape keys (8 keys, each counted twice with its lamp window); the real 17 are three "
+                  "choices of one LFO in their standard sizes, 4 px apart or more: earned"],
          still=["nothing on the board I would change; for the kit: Night's bloom must be drawn with its "
                 "glow rings and diffed"]),
 ]

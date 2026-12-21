@@ -22,7 +22,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common2  # noqa: E402
-from common2 import frame  # noqa: E402
+from common2 import frame, data_open, data_close  # noqa: E402
 
 
 def save(s, unit, tag, tries=3):
@@ -168,7 +168,11 @@ def level_meter(s, x, y, w, levels):
             lo = -36 + 36 * i / n
             on = lo < db
             col = "#e8743a" if lo >= -4 else GOLD_D
+            if on:
+                data_open(s)
             s.rect(bx + i * bw / n + 0.6, ry, bw / n - 1.4, 9, 1, fill=col if on else "#1f2628", op=1 if on else 1)
+            if on:
+                data_close(s)
     for db, t_ in ((-36, "−36"), (-24, "−24"), (-12, "−12"), (0, "0")):
         xx = bx + bw * (db + 36) / 36
         s.line(xx, y + 46, xx, y + 50, SCALE, 1)
@@ -336,9 +340,12 @@ def mirror_linear(s, x, y, w, h, fmax=2000.0):
     for k in range(1, 4):
         s.line(x, yb - hm * k / 3, x + w, yb - hm * k / 3, GRAT, 1)
     lo, hi = CARRIER * 2 ** (-SWING_ST / 12), CARRIER * 2 ** (SWING_ST / 12)
-    s.rect(X(lo), y, X(hi) - X(lo), h, 0, fill=ORCH, op=0.10)
-    s.line(X(lo), y + 22, X(lo), yb, ORCH, 0.8, op=0.45, dash="3 3")
-    s.line(X(hi), y + 22, X(hi), yb, ORCH, 0.8, op=0.45, dash="3 3")
+    data_open(s)
+    # the LFO's swing: a range bar on the base line under the carrier (no tint over the plot,
+    # so the numbers above it cover nothing)
+    s.rect(X(lo), yb - 7, X(hi) - X(lo), 7, 1, fill=ORCH, op=0.35)
+    s.line(X(lo), yb - 12, X(lo), yb, ORCH, 1, op=0.8)
+    s.line(X(hi), yb - 12, X(hi), yb, ORCH, 1, op=0.8)
     # the input, ghosted
     for f, a in zip(PARTIALS, AMPS):
         s.line(X(f), yb, X(f), yb - hm * a, GHOST, 1.4, op=0.85, dash="3 2")
@@ -359,15 +366,17 @@ def mirror_linear(s, x, y, w, h, fmax=2000.0):
         hh = hm * a * 0.92
         s.line(X(f), yb, X(f), yb - hh, GOLD_D, 2.2, cap="butt")
         s.circle(X(f), yb - hh, 3, fill=GOLD_D)
+    data_close(s)
     # the first pair's distances: −f and +f, equal on this axis
     f1 = PARTIALS[0]
     by = yb - hm * 0.92 - 16
-    for xa, xb, t in ((X(CARRIER - f1), X(CARRIER), f"−{f1:.0f}"), (X(CARRIER), X(CARRIER + f1), f"+{f1:.0f}")):
+    xc = X(CARRIER)
+    for xa, xb, t, side in ((X(CARRIER - f1), xc, f"−{f1:.0f}", -1), (xc, X(CARRIER + f1), f"+{f1:.0f}", 1)):
         s.line(xa + 1, by, xb - 1, by, S_INK, 1)
         s.line(xa, by - 4, xa, by + 4, S_INK, 1)
         s.line(xb, by - 4, xb, by + 4, S_INK, 1)
-        s.rect((xa + xb) / 2 - 17, by - 19, 34, 14, 2, fill=SCOPE)
-        s.text((xa + xb) / 2, by - 8, t, 11, S_INK, MONO, 400, "middle")
+        # the number either side of the carrier line, on clear glass (no box over the plot)
+        s.text(xc + 6 * side, by - 8, t, 11, S_INK, MONO, 400, "end" if side < 0 else "start")
     s.line(x, yb, x + w, yb, GRAT_HI, 1.2)
     for k, t in enumerate(("0", "500", "1 k", "1.5 k", "2 kHz")):
         s.text(X(k * 500), yb + 16, t, 11, AXIS, MONO, 400, "start" if k == 0 else "end" if k == 4 else "middle")
@@ -429,11 +438,13 @@ def product_rows(s, x, y, w, rows_h, gap, ms=12.0):
         vals = [fn(ms / 1000 * k / (n - 1)) for k in range(n)]
         peak = max(abs(v) for v in vals) or 1.0
         pts = [(lx + pw * k / (n - 1), mid - v / peak * rows_h * 0.46) for k, v in enumerate(vals)]
+        data_open(s)
         if GLOW:
             s.body.append(f'<g filter="{glow(s, blur=2.5)}" opacity="0.6">')
             s.poly(pts, stroke=col, sw=4)
             s.body.append("</g>")
         s.poly(pts, stroke=col, sw=1.5 if i < 2 else 1.8)
+        data_close(s)
         if op_:  # the formula reads down the rows: in × carrier = out
             s.text(x + 4, mid + 4.5, op_, 13, S_INK, SANS, 400, "middle")
         s.text(x + 14, mid + 4, name, 11, S_INK, COND, 600, "start", track=0.1)
@@ -553,7 +564,7 @@ def option_a(theme="slate"):
                          ("band", ORCH, "LFO swing ±5 st")])
     px, pw = 595, 352
     yb = mirror_linear(s, px, 148, pw, 210)
-    carrier_chip(s, px + pw * CARRIER / 2000, 148, "660 Hz · E5 +2 ct")
+    carrier_chip(s, px + pw * CARRIER / 2000, 148, "c = 660 Hz")  # the caption's c; the note is in the module
     s.text(px + pw / 2, yb + 35, "A partial at f comes out at c − f and c + f", 11, S_INK, SANS, 400, "middle")
     s.line(x0 + 26, yb + 50, x0 + w - 26, yb + 50, GRAT_HI, 1)
     ry = yb + 62
@@ -707,6 +718,19 @@ PASSES = [
                   "string's own tracking — no misfit"],
          still=["nothing on the board I would change; for the kit: the meter needs Anulus's in/out level "
                 "as new telemetry, and Night's bloom must be drawn with the kit's glow rings and diffed"]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["measured (measure2): covered data 4 → none in all three themes — the carrier chip, the "
+                  "−196/+196 chips and their boxes lay over the LFO swing tint; the swing is now a range bar "
+                  "on the base line under the carrier, the ±196 numbers sit unboxed either side of the "
+                  "carrier line, and the chip reads «c = 660 Hz» (the caption's c; the note stays in the "
+                  "Carrier module, so the scope no longer repeats it)",
+                  "knobs: every knob ≥ 48 px visible (Frequency 116 and Mix 92 the two heroes); the only "
+                  "disc under 36 px is the LFO's lamp (23 px), a lamp, not a knob",
+                  "density: densest window 24 items at (420,378) against a median of 6.5 — 9 of them are the "
+                  "meter's unlit LED segments; the real 15 are Output's knob and readout, the level meter "
+                  "and its scale: earned"],
+         still=["nothing on the board I would change; for the kit: the meter needs Anulus's in/out level "
+                "as new telemetry, and Night's bloom must be drawn with the kit's glow rings and diffed"]),
 ]
 
 
@@ -747,7 +771,7 @@ TEXT = dict(
          "estéreo), LFO (Velocidad con una lámpara que late, Libre/Al tempo en basculante, las seis formas, "
          "Vaivén), SALIDA (Mezcla como segundo protagonista, Salida) y el osciloscopio: «en qué se convierte un "
          "tono» en un eje lineal, donde el espejo es exacto (cada parcial f sale en c − f y c + f, con la cota "
-         "−196 | +196), el vaivén del LFO como banda alrededor de la portadora; debajo el producto mismo: "
+         "−196 | +196), el vaivén del LFO como una barra en la base, bajo la portadora; debajo el producto mismo: "
          "entrada × portadora = salida. Sin «dos ciclos de LFO».",
     B_es="El espejo en un eje logarítmico a todo el ancho, con un teclado debajo (la tecla de la portadora "
          "encendida) y arcos que emparejan cada banda; abajo un panel de leyenda impresa con el anillo grande y "
@@ -759,7 +783,7 @@ TEXT = dict(
              "small knobs in three cards.",
     A_en="«Module»: a walnut modular case with rails — Carrier (hero ring Frequency with its note, the wave, "
          "stereo phase), LFO (Rate with a beating lamp, clock rocker, shapes, Swing), Output (Mix hero) — beside "
-         "a lab scope: the mirror on a linear axis (f → c − f, c + f, exact), the swing as a band, and in × "
+         "a lab scope: the mirror on a linear axis (f → c − f, c + f, exact), the swing as a bar on the base line, and in × "
          "carrier = out.",
     B_en="«Mirror»: the mirror on a log axis across the width over a keyboard (the carrier's key lit), arcs "
          "pairing the sidebands; a printed legend panel below.",

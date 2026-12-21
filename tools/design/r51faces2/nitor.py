@@ -15,7 +15,7 @@ B «Espectro»: the spectrum across the whole width on top; the sun under it in 
 """
 import math
 
-from common2 import frame, save, standard_sheets
+from common2 import frame, save, standard_sheets, data_open, data_close
 from svgkit import SANS, MONO, COND, mix, arc, ang, pt, well, segmented, knob_cap, contrast, sector  # noqa: F401
 
 UNIT = "nitor"
@@ -37,15 +37,15 @@ THEMES = {
     "slate": dict(GLOW=0.0, DECK="#24131b", LACQ=("#2c1822", "#3a1f2d"), PLATE="#36202c", PLATE_EDGE="#12080d",
                   INK="#fbeef4", LABEL="#efd6e2", DIM="#c8a2b5", ACC="#ef86b6", ACC_T="#f39cc3", GOLD_T="#f6c64a",
                   WELL="#120a0e", WELL_EDGE="#000000", SKIRT="#1e1419", SCALE="#c9a7b8", RULE="#6a4256",
-                  FACET="#2e1a25", FACET_ON="#4a2636", ON_INK="#1c0d14", SHADE=0.45),
+                  FACET="#2e1a25", FACET_ON="#4a2636", ON_INK="#1c0d14", SHADE=0.45, RIM="#9c8090"),
     "paper": dict(GLOW=0.0, DECK="#eadde3", LACQ=("#f2e8ec", "#ecd2de"), PLATE="#f8f1f4", PLATE_EDGE="#b7a0ab",
                   INK="#2a121e", LABEL="#4a2838", DIM="#6c4a5a", ACC="#ad3474", ACC_T="#9c2a66", GOLD_T="#765400",
                   WELL="#ffffff", WELL_EDGE="#a38d98", SKIRT="#1e1419", SCALE="#5e4050", RULE="#c9aebb",
-                  FACET="#f3e9ee", FACET_ON="#f9dbe8", ON_INK="#ffffff", SHADE=0.12),
+                  FACET="#f3e9ee", FACET_ON="#f9dbe8", ON_INK="#ffffff", SHADE=0.12, RIM="#4a3540"),
     "night": dict(GLOW=2.2, DECK="#150a10", LACQ=("#190c13", "#241019"), PLATE="#211219", PLATE_EDGE="#000000",
                   INK="#f6e8ef", LABEL="#e6cbd8", DIM="#bd97aa", ACC="#ef86b6", ACC_T="#f39cc3", GOLD_T="#f6c64a",
                   WELL="#0a0508", WELL_EDGE="#000000", SKIRT="#170e13", SCALE="#bc9aab", RULE="#55303f",
-                  FACET="#1d1018", FACET_ON="#3b1c2b", ON_INK="#1c0d14", SHADE=0.55),
+                  FACET="#1d1018", FACET_ON="#3b1c2b", ON_INK="#1c0d14", SHADE=0.55, RIM="#8c7080"),
 }
 THEME = "slate"
 
@@ -105,13 +105,18 @@ def vwell(s, cx, y, w, value, unit, size=12.5, gold=False):
 
 def cap(s, cx, cy, r, v, default=0.0, acc=None):
     knob_cap(s, cx, cy, r, v, acc or ACC, skirt=SKIRT, scale_ink=SCALE, ticks=11, default=default)
+    # a lit rim round the knurled skirt: the whole knob reads, not only its silver cap
+    s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
 
 
-def kcell(s, cx, top, label, value, unit, v, r=22, default=0.0, gold=False, ww=78):
+def kcell(s, cx, top, label, value, unit, v, r=24, default=0.0, gold=False, ww=78, slot=None):
+    """A labelled knob over its value; `slot` (the row's largest radius) centres it on the row
+    and lines its well up with the hero's."""
+    slot = slot or r
     s.text(cx, top + 10, label, 11, LABEL, SANS, 500, "middle", track=0.14, upper=True)
-    cy = top + 26 + r
+    cy = top + 26 + slot
     cap(s, cx, cy, r, v, default, acc=GOLD if gold and THEME != "paper" else None)
-    vwell(s, cx, cy + r + 13, ww, value, unit, gold=gold)
+    vwell(s, cx, cy + slot + 13, ww, value, unit, gold=gold)
 
 
 def pills(s, x, y, w, h, labels, chosen, size=11.5):
@@ -176,10 +181,10 @@ def sun(s, cx, cy, r, v):
 def corona(s, cx, cy):
     """The sun, its rays (the harmonics the exciter adds, by band) and its ring (the
     character's four bands: gold where it lifts, rose where it holds back)."""
-    s.circle(cx, cy, 200, fill=s.rad([(0, "#5a2240" if GLOW else "#4a1d33", 0.9 if GLOW else 0.85),
+    s.circle(cx, cy, 180, fill=s.rad([(0, "#5a2240" if GLOW else "#4a1d33", 0.9 if GLOW else 0.85),
                                       (0.6, "#2a0f1d", 0.5), (1, GLASS, 0)]))
     # the rays: low mids ← body, presence ← pres, air ← air (angles of the ring's sectors)
-    ring_r = 152
+    ring_r = 134
     secs = [(math.radians(140), math.radians(215)), (math.radians(222), math.radians(268)),
             (math.radians(272), math.radians(318)), (math.radians(325), math.radians(400))]
     ex = [0.0, STATE["body"], STATE["pres"], STATE["air"]]
@@ -187,9 +192,9 @@ def corona(s, cx, cy):
         n = 9
         for k in range(n):
             a = a0 + (a1 - a0) * (k + 0.5) / n
-            ln = 10 + 26 * e * (0.7 + 0.3 * math.sin(k * 1.7))
-            x0, y0 = pt(cx, cy, 112, a)
-            x1, y1 = pt(cx, cy, 112 + ln, a)
+            ln = 9 + 23 * e * (0.7 + 0.3 * math.sin(k * 1.7))
+            x0, y0 = pt(cx, cy, 99, a)
+            x1, y1 = pt(cx, cy, 99 + ln, a)
             s.line(x0, y0, x1, y1, GOLD if e > 0 else "#5a3a2a", 2 if e > 0 else 1.2, op=0.95 if e > 0 else 0.7)
     for (a0, a1), (name, val, g) in zip(secs, BANDS):
         s.path(arc(cx, cy, ring_r, a0, a1), stroke="#4a2a3a", sw=7, extra=' stroke-linecap="round"')
@@ -197,13 +202,13 @@ def corona(s, cx, cy):
             s.path(arc(cx, cy, ring_r, a0, a0 + (a1 - a0) * min(1, g / 6)), stroke=GOLD, sw=7,
                    extra=' stroke-linecap="round"')
         am = (a0 + a1) / 2
-        lx, ly = pt(cx, cy, ring_r + 34, am)
+        lx, ly = pt(cx, cy, ring_r + 30, am)
         anchor = "end" if math.cos(am) < -0.3 else "start" if math.cos(am) > 0.3 else "middle"
         s.text(lx, ly - 2, name, 11.5, G_DIM, SANS, 600, anchor, track=0.12, upper=True)
         s.text(lx, ly + 13, val, 12, GOLD if g > 0 else G_INK, MONO, 500, anchor)
-    sun(s, cx, cy, 84, STATE["amount"])
-    s.text(cx, cy + 128, "35 %", 22, G_INK, SANS, 500, "middle")
-    s.text(cx, cy + 146, "AMOUNT", 11.5, G_DIM, SANS, 600, "middle", track=0.22)
+    sun(s, cx, cy, 74, STATE["amount"])
+    s.text(cx, cy + 112, "35 %", 22, G_INK, SANS, 500, "middle")
+    s.text(cx, cy + 130, "AMOUNT", 11.5, G_DIM, SANS, 600, "middle", track=0.22)
 
 
 def lx_(f, x0, w):
@@ -230,6 +235,7 @@ def spectrum(s, x, y, w, h, big=False):
         s.line(gx, yy, gx + gw, yy, G_GRID_HI if db == 0 else G_GRID, 1)
         s.text(gx - 6, yy + 3.5, f"+{db}" if db > 0 else ("0 dB" if db == 0 else f"−{-db}"), 11, G_DIM, MONO, 400,
                "end")
+    data_open(s)
     # the harmonics added: gold rays standing on the zero line in each exciter band
     for f0, f1, e in ((250, 700, STATE["body"]), (1500, 4500, STATE["pres"]), (7000, 20000, STATE["air"])):
         n = 18
@@ -264,6 +270,7 @@ def spectrum(s, x, y, w, h, big=False):
         s.poly(sub, stroke=GOLD, sw=2.4)
         s.raw("</g>")
     s.poly(pts, stroke=ROSE, sw=2.2)
+    data_close(s)
     # legend
     lx, ly = gx + 4, y + 16
     s.line(lx, ly - 4, lx + 16, ly - 4, ROSE, 2.2)
@@ -299,15 +306,16 @@ def low_end(s, x, y, w, h):
         on = n == "G"
         s.rect(kx + i * kw, ky, kw - 2, kh, 2, fill=GOLD if on else ("#efe7ea" if THEME != "paper" else "#ffffff"),
                stroke=PLATE_EDGE, sw=1)
-        s.text(kx + i * kw + kw / 2 - 1, ky + kh - 7, n, 11.5, "#3a2210", SANS, 600, "middle")
+        if n in ("C", "G"):  # a keyboard needs no letters on every key: C to find it, G for the tonic
+            s.text(kx + i * kw + kw / 2 - 1, ky + kh - 7, n, 11.5, "#3a2210", SANS, 600, "middle")
     for i in (0, 1, 3, 4, 5):
         bx = kx + (i + 1) * kw - kw * 0.3 - 1
         s.rect(bx, ky, kw * 0.6, kh * 0.6, 1.5, fill="#1a1016")
     # sub follows
-    s.text(x + 18, y + 174, "SUB FOLLOWS", 11, LABEL, SANS, 500, track=0.14)
-    pills(s, x + 18, y + 182, w - 36, 26, ["Octave down", "Tonic"], 1)
+    s.text(x + 18, y + 183, "SUB FOLLOWS", 11, LABEL, SANS, 500, track=0.14)
+    pills(s, x + 116, y + 166, w - 134, 26, ["Octave down", "Tonic"], 1)
     # the low band: 20–250 Hz, the sub, the lift, the crossover handle
-    gx, gy, gw, gh = x + 18, y + 222, w - 36, 84
+    gx, gy, gw, gh = x + 18, y + 204, w - 36, 84
     s.rect(gx, gy, gw, gh, 4, fill=GLASS, stroke=GLASS_EDGE, sw=1)
     X = lambda f: gx + 8 + (gw - 16) * math.log(f / 20) / math.log(250 / 20)
     base = gy + gh - 20
@@ -320,9 +328,11 @@ def low_end(s, x, y, w, h):
         f = 20 * (250 / 20) ** (i / 60)
         bass.append((X(f), base - 44 * math.exp(-((math.log2(f / 98)) / 0.35) ** 2)))
         subc.append((X(f), base - 36 * math.exp(-((math.log2(f / 49)) / 0.16) ** 2)))
+    data_open(s)
     s.poly([(X(20), base)] + subc + [(X(250), base)], fill=GOLD, op=0.4, closed=True)
     s.poly(subc, stroke=GOLD, sw=1.4)
     s.poly(bass, stroke=G_INK, sw=1.2, op=0.7)
+    data_close(s)
     xo = X(STATE["xover"])
     s.rect(xo, gy + 4, X(250) - xo, base - gy - 4, 0, fill="#ffffff", op=0.04)
     s.line(xo, gy + 4, xo, base, ROSE, 1.4, dash="3 3")
@@ -338,10 +348,10 @@ def low_end(s, x, y, w, h):
     s.text(X(49) - 10, gy + 32, "Sub", 11, GOLD, SANS, 600, "end")
     # four knobs
     c1, c2 = x + w * 0.27, x + w * 0.73
-    kcell(s, c1, y + 318, "Sub", "40", "%", STATE["sub"], gold=True)
-    kcell(s, c2, y + 318, "Bass harmonics", "25", "%", STATE["harm"])
-    kcell(s, c1, y + 432, "Tight", "20", "%", STATE["tight"])
-    kcell(s, c2, y + 432, "Lift on the tonic", "30", "%", STATE["lift"], gold=True)
+    kcell(s, c1, y + 298, "Sub", "40", "%", STATE["sub"], gold=True, r=28)
+    kcell(s, c2, y + 298, "Lift on the tonic", "30", "%", STATE["lift"], gold=True, r=24, slot=28)
+    kcell(s, c1, y + 426, "Bass harmonics", "25", "%", STATE["harm"])
+    kcell(s, c2, y + 426, "Tight", "20", "%", STATE["tight"])
     # what the low end does now
     ry = y + h - 52
     s.line(x + 18, ry - 12, x + w - 18, ry - 12, RULE, 1)
@@ -366,32 +376,32 @@ def option_a(theme="slate"):
     s.text(30, 488, "LEVEL MATCH", 11, LABEL, SANS, 500, track=0.14)
     pills(s, 30, 496, 258, 26, ["Off", "On"], 1)
     s.text(30, 538, "Heard as colour, not loudness: +0.2 dB", 11, DIM, SANS, 400)
-    kcell(s, 98, 552, "Mix", "100", "%", 1.0, ww=70)
-    kcell(s, 224, 552, "Output", "+0.0", "dB", 0.5, default=0.5, ww=74)
+    kcell(s, 98, 550, "Mix", "100", "%", 1.0, ww=70, r=26)
+    kcell(s, 224, 550, "Output", "+0.0", "dB", 0.5, default=0.5, ww=74, r=26)
     # the corona and what it does, one glass
     gx, gy, gw, gh = 314, 48, 680, 500
     s.rect(gx - 1, gy - 1, gw + 2, gh + 2, 10, fill=GLASS_EDGE)
     s.rect(gx, gy, gw, gh, 9, fill=s.rad([(0, "#1c0c14"), (1, GLASS)], cx=0.5, cy=0.4, r=0.7))
     if GLOW:
         s.rect(gx, gy, gw, gh, 9, fill="none", stroke=ROSE, sw=1, op=0.35)
-    corona(s, gx + gw / 2, gy + 196)
-    sx, sw_ = spectrum(s, gx + 12, gy + 384, gw - 24, 108)
+    corona(s, gx + gw / 2, gy + 174)
+    sx, sw_ = spectrum(s, gx + 12, gy + 322, gw - 24, 170)
     # the exciter, its knobs under their own frequencies on the strip above
     plate(s, 314, 558, 680, 100)
     s.text(334, 612, "EXCITER", 12, LABEL, SANS, 500, track=0.22)
     ccx = 500
-    s.text(ccx, 578, "COLOUR", 11, LABEL, SANS, 500, "middle", track=0.14)
-    cap(s, ccx - 26, 612, 20, 0.5, default=0.5)
-    vwell(s, ccx + 22, 601, 50, "50", "%", 12)
-    s.text(ccx - 52, 648, "EVEN", 11, SCALE, SANS, 600, "middle", track=0.06)
-    s.text(ccx + 0, 648, "ODD", 11, SCALE, SANS, 600, "middle", track=0.06)
+    s.text(ccx, 576, "COLOUR", 11, LABEL, SANS, 500, "middle", track=0.14)
+    cap(s, ccx - 26, 616, 24, 0.5, default=0.5)
+    vwell(s, ccx + 26, 605, 50, "50", "%", 12)
+    s.text(ccx - 56, 652, "EVEN", 11, SCALE, SANS, 600, "end", track=0.06)
+    s.text(ccx + 4, 652, "ODD", 11, SCALE, SANS, 600, "start", track=0.06)
     for f, lab, val, v in ((400, "Body", "15", STATE["body"]), (2500, "Presence", "35", STATE["pres"]),
                            (11000, "Air", "45", STATE["air"])):
         cx = lx_(f, sx, sw_)
         s.poly([(cx - 6, 558), (cx + 6, 558), (cx, 551)], fill=GOLD if THEME != "paper" else GOLD_T, closed=True)
-        s.text(cx, 578, lab, 11, LABEL, SANS, 500, "middle", track=0.14, upper=True)
-        cap(s, cx - 26, 612, 20, v, acc=GOLD if THEME != "paper" else None)
-        vwell(s, cx + 22, 601, 50, val, "%", 12)
+        s.text(cx, 576, lab, 11, LABEL, SANS, 500, "middle", track=0.14, upper=True)
+        cap(s, cx - 26, 616, 24, v, acc=GOLD if THEME != "paper" else None)
+        vwell(s, cx + 26, 605, 50, val, "%", 12)
     low_end(s, 1004, 48, 302, 610)
     return s
 
@@ -405,7 +415,7 @@ def pairs():
         ("chosen facet line", LABEL, FACET_ON, "text"), ("chosen facet edge", ACC, PLATE, "ui"),
         ("heading on plate", LABEL, PLATE, "text"), ("pill chosen", ON_INK, ACC, "text"),
         ("pill other", LABEL, mix(PLATE, "#000000", 0.35 if THEME != "paper" else 0.08), "text"),
-        ("knob arc", ACC, PLATE, "ui"), ("knob scale", SCALE, PLATE, "ui"), ("cap on skirt", "#9aa1aa", SKIRT, "ui"),
+        ("knob arc", ACC, PLATE, "ui"), ("knob scale", SCALE, PLATE, "ui"), ("cap on skirt", "#9aa1aa", SKIRT, "ui"), ("knob rim on plate", RIM, PLATE, "ui"),
         ("tuned note", GOLD_T, PLATE, "text"), ("glass ink", G_INK, GLASS, "text"), ("glass dim", G_DIM, GLASS, "text"),
         ("tone trace", ROSE, GLASS, "ui"), ("sub trace", GOLD, GLASS, "ui"), ("amount ticks lit", ROSE, GLASS, "ui"),
         ("amount track", "#3e2230", GLASS, "decor"), ("scale ticks", "#7a4a60", GLASS, "decor"), ("chip ink", G_INK, "#24101a", "text"),
@@ -527,4 +537,26 @@ PASSES = [
                   "Checked at 100 % and 200 % in Slate, Paper and Night: nothing touches"],
          still=["Nothing more known to change in the design; in code, the kit's Night bloom is diffed against "
                 "this board"]),
+    dict(n=6, lenses=(4, 5, 3, 4, 5), score=8.4,
+         changed=["Review (the coordinator, 2026-12-20) — row 5's 10 withdrawn, measured with measure2: the "
+                  "exciter's knobs show 25 px (a dark skirt on a dark plate leaves only the silver cap), the "
+                  "low-end and output knobs 27 px; the low-end column is the densest region (21 items per "
+                  "200 × 200 against a median of 6.5); «What it does» is a 108 px strip for the face's main "
+                  "explanation"],
+         still=["Knobs that read at their size", "Room or hierarchy in the low end", "A larger strip"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["A lit rim on every knob's skirt (4.2:1 Slate, 4.1:1 Night against the plate; Paper's dark "
+                  "skirt already stands 16:1): visible diameters now exciter 48 px (was 25), low end 48 px with "
+                  "Sub the hero at 56 px in gold (was 27), Mix and Output 52 px (was 27); the sun stays the "
+                  "face's hero at 148 px (measured by hand: the tool sees its glow)",
+                  "The corona drawn 12 % smaller (sun 74, ring 134) so «What it does» grows from 108 to 170 px "
+                  "tall: the sub, the lift, the tone and the harmonics now read at a glance",
+                  "Low end: «Sub follows» inline with its pills; the keyboard prints only C and the tuned G; Sub "
+                  "and Lift on the tonic (gold) on the first row, wells aligned; Bass harmonics and Tight below; "
+                  "densest window now 18 items (was 21)",
+                  "measure2: no word or box over data in Slate, Paper or Night"],
+         still=["The low end stays the densest region (18 against a median of 6.5); earned — it is a second "
+                "instrument (key, mode, the band and its crossover, four knobs, two live readings). Folding the "
+                "Key menu into the keyboard was weighed and kept apart: the menu says where the key comes from",
+                "In code, the kit's Night bloom is diffed against this board"]),
 ]
