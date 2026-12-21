@@ -660,6 +660,113 @@ folders 60-65 (60 F2 mf, 61 B-flat 2 mf, 62 D3 mf: the colour; 63 G3 ff; 64 F4 p
 it should be; 65 F2 ff: the accent still short), each `real.wav` (Iowa), `modelo.wav` (v27),
 `modelo-anterior.wav` (v22) at -23 LUFS, a Spanish `NOTA.md`, `clips.json` at the top.
 
+## 8. Round 8 (2026-12-20): the mouthpiece pressure measured, the low fundamentals, the contact
+
+**v27 stays.** Two candidates, v30 and v31, were rejected on TinySOL and the listener. Iowa, read
+once afterwards, would have preferred v31 (1.04 against 1.09).
+
+### 8.1 What was read this round
+
+- **Boutin, Fletcher, Smith & Wolfe, "Relationships between pressure, flow, lip motion, and upstream
+  and downstream impedances for the trombone" (JASA 137, 2015; ANU open repository).** Ten players;
+  B-flat 2 and F4 in detail for one advanced player playing **mp**:
+  - mouth pressure (dc) **1.4 kPa** at B-flat 2;
+  - the lips **shut 10 % of the cycle at B-flat 2, 6 % at F4**;
+  - the mouthpiece pressure's h2 **5.0 dB under h1 at B-flat 2, 14.0 dB under at F4**;
+  - flow 400 cm^3/s peak to peak at B-flat 2, 180 of it swept by the lips' motion;
+  - the air's inertance in the lip channel usually negligible;
+  - played about 1.1 % above the bore's impedance peak.
+- **Fletcher & Tarnopolsky, "Blowing pressure, power, and spectrum in trumpet playing" (JASA 105,
+  1999; UNSW reprint)**, trumpet: the threshold pressure is nearly proportional to the note's
+  frequency; above it the sound rises about 15 dB a pressure doubling, then saturates at 3 dB;
+  players blow up to 7, 15 and 25 kPa; the mouthpiece pressure rises each cycle to nearly the
+  blowing pressure; loud brightness comes from nonlinear propagation along the cylindrical bore.
+- Not reached: no trombone measurement of mouth pressure across pp-ff was found. Fréour's McGill
+  thesis is served as a script page; an Acta Acustica 2026 trombone lip-force paper answers 403.
+
+### 8.2 The low fundamentals (cause located, two thirds of it)
+
+| B-flat 2, h1-6 re the total (dB) | h1 | h2 | h3 | h4 |
+|---|---|---|---|---|
+| TinySOL mf | -19.0 | -10.7 | -12.2 | -6.8 |
+| Iowa mf | -18.2 | -12.3 | -9.6 | -8.2 |
+| v27 mf | -4 | -14 | -10 | -14 |
+
+- **Not one set's room or microphone.** Iowa (anechoic, a tenor without the F attachment: it starts
+  at E2) and TinySOL (which has B1-E-flat 2, so an F attachment) agree within 2-3 dB on the weak
+  fundamentals (F2 mf h1 -23.0 / -21.2).
+- **Mostly the flow's shape.** The cup pressure's h2 re h1 at B-flat 2: v27 -17 dB, Boutin et al.
+  -5.0 (mp); at F4 v27 -30 (pp), Boutin -14.0. So the model's mouthpiece pressure is about 12 dB
+  too sinusoidal at the low notes.
+- **The rest is the linear transfer.** Real radiated h2 - h1 at B-flat 2: +8.3 (TinySOL) / +5.9
+  (Iowa); with Boutin's cup, the real transfer rises 11-13 dB from h1 to h2. The model's rises 7 dB.
+  Not resolved.
+
+### 8.3 The lips shut half the cycle; measured, a tenth
+
+Our lip is shut 0.49-0.51 of every cycle; Boutin et al. measured 0.10 / 0.06. Probed at B-flat 2 mf
+/ F4 pp / G3 ff / F2 mf:
+
+| on v27 | open share | cup h2 re h1, B-flat 2 / F4 | centroids (TinySOL 628 / 557 / 1001 / 609) |
+|---|---|---|---|
+| v27 (zeta 0.25, press 0.9) | 0.51 | -17 / -30 | 484 / 658 / 1014 / 458 |
+| zeta 0.5 | 0.51 | -13 / -19 | 644 / 851 / 1983 / 638 |
+| zeta 1.0 | 0.50 | -11 / -15 | 863 / 1035 / 2224 / 848 |
+| unpressed (x0_rel 0) | 0.58 | -13 / -17 | 461 / 695 / 1531 / 447 |
+| unpressed, zeta 1.0 | 0.56-0.57 | -9 / -11 | 995 / 1044 / 2307 / 796 |
+| zeta 0.5 + contact loss c 2 | 0.5 | -14 / -24 | 444 / 601 / 862 / 408 |
+
+A wider channel (zeta, the lip's flow conductance) brings the mouthpiece pressure toward Boutin's.
+With the model's transfer, though, the radiated sound then grows far too bright. No setting opens
+this lip more than 0.58 of the cycle. **The measured 0.9 open share is out of this lip model's
+reach**: the lip, its contact and the transfer need rebuilding together, not sizing.
+
+### 8.4 The ladder
+
+| version | the change | TinySOL median (> 1.5) | Iowa held out (> 1.5) | listener W2 / sax |
+|---|---|---|---|---|
+| **v27** | round 7's | **0.88** (6) | 1.09 (9) | **0 / 0** |
+| v30 | zeta 0.5 + contact loss 2 (rejected) | 1.02 (6) | 1.10 (11) | 2 / 3 |
+| v31 | zeta 0.5 + contact loss 1.5 (rejected) | 1.01 (5) | **1.04** (7) | 2 / 3 |
+
+- **v30**: odd/even 5.37 -> 3.48 (Iowa 4.26 -> 3.69), but coherence 2.64 -> 3.71 and the pitch at
+  20 ms 1.05 -> 1.96. The listener failed GRAIN at B-flat 2 ff and a slow swell at D3 ff (both
+  gates), plus BLUNT at C4 ff (sax gate).
+- **v31**: Iowa's best of all versions so far (centroid 1.20 -> 1.00, odd/even 4.26 -> 3.49). But
+  TinySOL 1.01, coherence 4.34, pitch at 20 ms 2.01, and the same listener failures.
+
+The B-flat 2 ff GRAIN and D3 ff swell failures recur in nearly every rejected candidate since v24.
+
+### 8.5 What is still to change
+
+1. **Odd/even** 5.37 / 4.26 (v27). The contact loss turns it the takes' way everywhere (v30 3.48,
+   Iowa v31 3.49), but costs the coherence and the start.
+2. **The lip's open share**: 0.5 against the measured 0.9; the lip itself needs rebuilding.
+3. **The low fundamentals**: two thirds is the flow's shape, which waits on item 2. The rest is the
+   linear transfer (4-6 dB from h1 to h2), not explained.
+4. **pp too bright** at 1-4 kHz: the contact loss fixes it (F4 pp 658 -> 601 Hz, v30), the
+   same trade as item 1.
+5. **Build of partials 2-5** 1.77 / 2.62.
+6. **Coherence** 2.64 / 1.84.
+7. **F2 ff's accent**, **C4's start** and **the flutter**: unchanged.
+
+Next: rebuild the lip around Boutin et al.'s measured lip
+(two motions, a 0.9 open share, the swept flow), judged first against their mouthpiece pressure
+and only then against the sound.
+
+### 8.6 The clips
+
+`tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 trombone:v27 --r8` makes four
+folders, 66-69:
+
+- 66 F4 pp
+- 67 B-flat 2 mf
+- 68 G3 ff
+- 69 C4 mf
+
+Here `modelo.wav` is the **rejected candidate v31** and `modelo-anterior.wav` the current v27. Iowa
+and the two other judges disagree on v31, so the owner's ear can decide.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -681,6 +788,7 @@ python -I tb_probe7.py colour trombone-v22 trombone-v27          # round 7: mode
 python -I tb_probe7.py axis trombone-v22 0,30,45                  # the bell's gain on a render, offline
 python -I tb_probe7.py cells trombone-v22 trombone-v27           # per cell: build, centroid, odd/even
 python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7
+python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 trombone:v27 --r8   # round 8: a rejected candidate against v27
 ```
 
 | file | what |
@@ -690,5 +798,6 @@ python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 
 | `tb_clips.py` | the clip folders 30-34 (round 5) and 45-50 (`--r6`) for the page (real, new, previous, -23 LUFS, a Spanish note) |
 | `tb_probe6.py` | round 6's probes: `attack`, `flow`, `coh` |
 | `lip_trombone.py` (round 6) | `press_follow` / `press_lag`, `tongue_gap`, `contact`, `area_q`, `inward_mid`, `flutter_on`, versions v16-v23 |
+| `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
 | `tb_probe7.py` | round 7's probes: `colour`, `axis`, `cells` |

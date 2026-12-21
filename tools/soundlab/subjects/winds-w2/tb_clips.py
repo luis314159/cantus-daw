@@ -6,6 +6,7 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v12 [trombone:v7]
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v16 trombone:v15 --r6
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7
+    python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 trombone:v27 --r8
 """
 import json
 import sys
@@ -80,6 +81,23 @@ CLIPS_R7 = [
 ]
 
 
+CLIPS_R8 = [
+    ("66-trombon-Fa4-pp", 65, "pp",
+     "Ojo: aquí «modelo» es un CANDIDATO (v31) que no adoptamos, y «modelo-anterior» es el actual (v27). "
+     "El candidato hace que los labios pierdan energía al chocar (el tejido es blando) y que pase más aire "
+     "entre ellos: en Fa4 piano baja el brillo (668 Hz contra 658; real 557) y el balance de armónicos "
+     "impares/pares se acerca al real (+3.4 dB contra +5.0; real -18.5). Dinos cuál suena más a trombón."),
+    ("67-trombon-Sib2-mf", 46, "mf",
+     "Candidato v31 contra el actual v27 en Si bemol 2 mezzoforte: impares/pares -2.7 dB (actual -0.5, real -1.5)."),
+    ("68-trombon-Sol3-ff", 55, "ff",
+     "Candidato v31 contra el actual v27 en Sol3 fuerte: más brillante (1154 Hz contra 1014; real 1001)."),
+    ("69-trombon-Do4-mf", 60, "mf",
+     "Candidato v31 contra el actual v27 en Do4 mezzoforte. Las medidas de Iowa prefieren el candidato "
+     "(1.04 contra 1.09); las de TinySOL y el oyente artificial prefieren el actual (0.88 contra 1.01; "
+     "2 fallos en fuerte para el candidato). Tu oído decide."),
+]
+
+
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -125,4 +143,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R7 if "--r7" in sys.argv else CLIPS_R6 if "--r6" in sys.argv else None)
+          CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          else CLIPS_R6 if "--r6" in sys.argv else None)

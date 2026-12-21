@@ -824,8 +824,13 @@ TB_VERSIONS = {
     # and turns the odd/even: zeta 0.5 + c 2 at B-flat 2 mf / F4 pp / G3 ff / F2 mf centroid 444 /
     # 601 / 862 / 408 Hz (TinySOL 628 / 557 / 1001 / 609), odd/even -4.8 / +1.7 / +0.7 / -8.5 dB
     # (-1.5 / -18.5 / -2.7 / +0.8); with c 1: 532 / 736 / 1552 / 508
+    # Rendered: TinySOL 0.88 -> 1.02 (6 over 1.5): odd/even 5.37 -> 3.48, but coherence 2.64 -> 3.71
+    # and the pitch at 20 ms 1.05 -> 1.96; listener W2 / sax 2 / 3 (GRAIN at B-flat 2 ff, a 236 ms
+    # swell at D3 ff, BLUNT at C4 ff): rejected
     "v30": dict(contact_damp=2.0, zeta=0.5),
-    # v31 (on v30), c 1.5 between the two
+    # v31 (on v30), c 1.5 between the two: TinySOL 1.01 (5 over 1.5; odd/even 4.70, coherence 4.34,
+    # pitch at 20 ms 2.01, slope change soft to loud 1.82 -> 1.09), listener 2 / 3 (the same three):
+    # rejected. Iowa, read once with the round's ladder, preferred it (1.04 against v27's 1.09)
     "v31": dict(contact_damp=1.5),
 }
 TB_LATEST = "v27"
