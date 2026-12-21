@@ -489,7 +489,7 @@ fn every_native_instrument_plays_in_some_demo() {
     // and Arcus (in the picker since 2026-11-30) leads it and the canon (r43:arcus-ship): two
     // new songs, so no earlier demo's sound moved.
     // Halitus (round 51) is in the picker, but no demo plays it until the owner has heard
-    // v27 in the engine (docs/round51/sax.md, "What is left" 1): the r51 integration named it.
+    // DSP 29 in the engine (docs/round51/sax.md, "What is left" 1): the r51 integration named it.
     const NOT_YET: &[(InstrumentKind, &str)] = &[
         (
             InstrumentKind::AcousticDrums,
@@ -497,7 +497,7 @@ fn every_native_instrument_plays_in_some_demo() {
         ),
         (
             InstrumentKind::Reed,
-            "Halitus: its sound waits for the owner's ear on v27 (docs/round51/sax.md)",
+            "Halitus: its sound waits for the owner's ear on DSP 29 (docs/round51/sax.md)",
         ),
     ];
     for kind in InstrumentKind::ready_kinds() {

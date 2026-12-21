@@ -246,8 +246,7 @@ fn live_a_damaged_block_cuts_one_note_and_the_next_plays_as_in_memory() {
     // fixed time (r51 integration: a fixed 500 ms failed once in a whole Linux suite, 0 in
     // 150 runs alone, in its binary, with one thread and under CPU and disk load).
     wait_until("the source decoded again", 30, || {
-        einst::stream::recoveries() > recovered_before
-            && einst::stream::recoveries_running() == 0
+        einst::stream::recoveries() > recovered_before && einst::stream::recoveries_running() == 0
     });
     let (next, late) = play(&streamed.tracks[0].assets);
     assert_eq!(late, 0, "recovered");
