@@ -5,6 +5,7 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
 
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips trombone:v12 [trombone:v7]
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v16 trombone:v15 --r6
+    python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7
 """
 import json
 import sys
@@ -57,6 +58,28 @@ CLIPS_R6 = [
 ]
 
 
+CLIPS_R7 = [
+    ("60-trombon-Fa2-mf", 41, "mf",
+     "Color del grave. Antes la campana radiaba como un punto (igual en todas direcciones); ahora radia como "
+     "una boca abierta real vista a 30 grados de su eje: los armónicos de 500 Hz a 1,5 kHz salen 2-4 dB más. "
+     "El centro de gravedad del sonido sube de 365 a 458 Hz (la toma real de TinySOL, 609). Sigue faltando: "
+     "la fundamental del modelo pesa unos 15 dB de más en las notas graves."),
+    ("61-trombon-Sib2-mf", 46, "mf",
+     "Lo mismo en Si bemol 2: de 376 a 484 Hz (real 628). Escucha si el nuevo suena menos apagado, más a metal."),
+    ("62-trombon-Re3-mf", 50, "mf",
+     "Re3 mezzoforte: de 438 a 504 Hz (real 620)."),
+    ("63-trombon-Sol3-ff", 55, "ff",
+     "Fuerte: la campana nueva no debe volverlo chillón. Centro 953 -> 1014 Hz (real 1001)."),
+    ("64-trombon-Fa4-pp", 65, "pp",
+     "Suave y agudo: aquí la campana nueva lo hace más brillante de la cuenta (553 -> 658 Hz; real 557). "
+     "En la toma real casi solo suenan los dos primeros armónicos; en el modelo los labios se cierran "
+     "en cada ciclo también en piano (pendiente)."),
+    ("65-trombon-Fa2-ff", 41, "ff",
+     "El golpe del ataque fuerte en la nota más grave, aún corto: la toma real sube 3-5 dB por encima del "
+     "sonido estable entre 80 y 140 ms (un acento del soplo); el modelo no. Escucha los primeros 200 ms."),
+]
+
+
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -102,4 +125,4 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R6 if "--r6" in sys.argv else None)
+          CLIPS_R7 if "--r7" in sys.argv else CLIPS_R6 if "--r6" in sys.argv else None)

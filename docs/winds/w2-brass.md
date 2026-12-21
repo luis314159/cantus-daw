@@ -1,8 +1,9 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Round 6 (section 6) supersedes the summary below: the trombone is now v22** (TinySOL 0.94, Iowa
-held out 1.16, 0 listener failures at W2's gates; the sharp start fixed, the coherence 3.60 ->
-1.98, the odd/even and C4's start still open).
+**Rounds 6 and 7 (sections 6-7) supersede the summary below: the trombone is now v27** (TinySOL
+0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
+coherence, round 7 made the bell radiate as an open end; the odd/even, the low fundamentals and
+C4's start still open).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -475,6 +476,190 @@ folders 45-50 (45 B-flat 2 mf, 46 G3 ff, 47 F4 pp, 48 F2 mf, 49 C4 mf, 50 G3 mf:
 each `real.wav` (Iowa), `modelo.wav` (v22), `modelo-anterior.wav` (v15) at -23 LUFS, a Spanish
 `NOTA.md`, `clips.json` at the top. Nobody has listened to them yet.
 
+## 7. Round 7 (2026-12-20): the bell, the tongue's release, the loud low attack, the lips' contact
+
+**The trombone is now v27**: the bell radiates as an open end (Levine & Schwinger), heard 30 degrees
+off its axis. TinySOL 0.94 -> **0.88** (6 features over 1.5), Iowa held out 1.16 -> **1.09** (9),
+listener 0 / 1 -> **0 / 0** (the first version with no failure at either gate). Iowa was read once,
+after v27 was chosen on TinySOL and the listener (`r7-steps-trombone.txt`).
+
+### 7.1 What the colour lacks, by frequency (`tb_probe7.py colour`)
+
+Each cell's harmonics re the total, the model's minus TinySOL's median, its mean over h1-8 taken
+out (the shape), binned by frequency and averaged per dynamic. A linear stage (radiation,
+directivity) leaves the same difference at the same frequency at every dynamic; the source leaves
+it by dynamic.
+
+| band (Hz) | 88 | 125 | 177 | 250 | 354 | 500 | 707 | 1000 | 1414 | 2000 | 2828 | 4000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| v22 pp | +15.0 | +3.9 | -9.1 | -4.9 | -5.1 | -8.1 | -6.9 | +4.1 | +9.5 | +14.3 | +13.1 | +12.5 |
+| v22 mf | +17.2 | +12.7 | -2.3 | +2.6 | +0.4 | -3.8 | -5.7 | -3.1 | +0.7 | +5.8 | +10.8 | +13.7 |
+| v22 ff | +16.8 | +12.2 | +2.9 | +1.9 | +1.9 | -1.8 | -4.5 | -2.6 | -1.8 | +0.6 | +2.9 | +7.1 |
+| v27 mf | +15.9 | +10.6 | -4.1 | +1.1 | -0.7 | -4.1 | -4.6 | -1.3 | +2.3 | +5.9 | +10.3 | +13.0 |
+
+Three different faults: (a) 500-1000 Hz 2-8 dB short at every dynamic (a linear stage: the bell,
+7.2); (b) 2-4 kHz too strong at pp and mf, not at ff (the source: the lips' flow, 7.6); (c) the
+fundamentals under 125 Hz (F2, B-flat 2) 15-17 dB too strong at every dynamic (7.3).
+
+### 7.2 The bell: an open end, not a monopole (v26 rejected, v27 chosen)
+
+The monopole (j w U) radiates equally in all directions. An unflanged open end's on-axis power
+gain over a monopole of equal power is G(0) = (ka)^2 / (1 - |R|^2) (Levine & Schwinger 1948, as
+Aarts, arXiv 2612.01816, 2026, Eq. 6, writes it; checked against his benchmark: ka 1, |R| 0.6951,
+G(0) 1.935). With the radiated power |U|^2 Re Z_rad and Re z = (1 - |R|^2) / |1 - R|^2, the far field
+over the monopole's for the same flow at the mouth is **2 / |1 - R|**: 0 dB at low ka, +6 dB as R
+-> 0 (`bell_gain`, the bore's own R, so the termination and the radiation agree). Off the axis,
+times sqrt(G(theta) / G(0)) from LS Eq. VI.9 (Aarts Eqs. 4-5, implemented and checked). The 88H's
+mouth (r 0.101 m): on axis +2.6 / +5.6 / +6.2 dB at 0.5 / 1 / 2 kHz; at 30 degrees +2.0 / +4.0 /
++2.0. ka is held at 3.8 above the first non-planar mode (1.9 kHz): a stand-in.
+
+| on v22's renders (offline, `axis`) | F2 / B-flat 2 / D3 mf centroid | G3 ff | F4 pp | median abs log2 error, 21 cells |
+|---|---|---|---|---|
+| TinySOL | 609 / 628 / 620 | 1001 | 557 | |
+| v22 (monopole) | 365 / 376 / 438 | 953 | 553 | 0.12 |
+| on axis (v26) | 506 / 548 / 543 | 1310 | 745 | 0.23 |
+| 30 degrees (v27) | 458 / 484 / 504 | 1014 | 658 | 0.16 |
+| 45 degrees | 414 / 428 / 469 | 785 | 582 | |
+
+Rendered: v26 (on axis) TinySOL 0.93 with 9 features over 1.5 (centroid 0.83 -> 1.53), listener
+2 / 2: rejected. **v27 (30 degrees)** TinySOL 0.88, listener 0 / 0. Iowa (read once): v26 1.06,
+v27 1.09; Iowa's centroid 1.93 -> 1.03 (v26) / 1.20 (v27), colour law 2.13 -> 1.95 / 1.81, coherence
+1.98 -> 2.10 / 1.84, but odd/even 3.78 -> 4.26 and brightening soft to loud 1.25 -> 1.51 (v27).
+The two sets want different angles (TinySOL 30, Iowa nearer the axis): their microphones' angles
+are not published, so the angle stays a stand-in. The bell's physics is no longer one.
+
+### 7.3 The low fundamentals: not the radiation (found where it is not)
+
+At F2 / B-flat 2 the fundamental is 15-17 dB too strong at every dynamic (ka 0.17-0.23: the bell's
+gain there is 0.1 dB, so no directivity can take it away). The model's linear transfer at F2 (6th
+position): radiated per lip flow h2 -4 dB re h1 (h2 sits between the 88H's resonances at 6th
+position: |Z_in| -14 dB), h4 +9.8; radiated per cup pressure +10 / +19 / +23 dB for h2-h4. The
+takes put h2 7 dB **over** h1 (F2 mf -14 vs -21 re the total); the model 15 dB under it. Not
+resolved; candidates, none tested here: the takes played with the F attachment (a different bore
+at F2 / B-flat 2), the near-square flow (7.6), and the anechoic rooms' low-frequency limit.
+
+### 7.4 The build of partials 2-5: the tongue's withdrawal (found, not adopted)
+
+v22's partials 2-5 reach -20 dB 10-26 ms **before** the fundamental at the low notes (TinySOL 0-22
+after; per cell, `cells`): the lips let go from the tongue's gap in one sample and snap shut, a
+broadband click before the bore has built the note. The tongue's tip withdrawing over a time (a
+raised cosine; the lips ride on it while they would close past it, `gap_release`):
+
+| release (ms) | F2 mf build / peak | B-flat 2 mf | F2 ff | G3 mf glide 5 / 10 / 20 ms |
+|---|---|---|---|---|
+| TinySOL | 0 / 7.6 | 22 / 5.8 | 0 / 11.6 | -67 / -59 / +45 |
+| 0 (v22) | -23 / 5.9 | -17 / 4.8 | -10 / 6.3 | +92 / +92 / +15 |
+| 5 | -12 / 3.1 | -3 / 2.2 | -4 / 5.9 | +322 / +286 / +281 |
+| 10 | -13 / 3.1 | -2 / 2.6 | -1 / 5.9 | +207 / +275 / +454 |
+| 20 | -12 / 3.1 | -4 / 3.6 | -2 / 6.1 | -67 / -57 / (lost) |
+
+The slower release brings the partials to the fundamental, as the takes have them, and takes the
+attack's peak with it (round 6's BLUNT back) and breaks G3 mf's start. No ultrasound or video
+measurement of a brass tongue's release time was found (searched; Stevenson 2009 asked his players
+not to tongue). Not adopted; the tongue's time course is the open question for this item.
+
+### 7.5 F2 ff's attack peak: a player's accent, longer than the tongue's overshoot (found)
+
+The F2 ff take's 10 ms course: -22 -20 -9 -4 -1 +1 +1 -2 +3 +3 +4 +4 +5 +5 dB re the steady: it
+rises **over** the steady from 80 to 140 ms. The model's ff overshoot (1.5 x, 30 ms) is over before
+F2's oscillation has built (two round trips and more). A longer ff overshoot (`overshoot_s` per
+dynamic):
+
+| ff overshoot time | F2 ff peak | B-flat 2 ff | G3 ff | C4 ff |
+|---|---|---|---|---|
+| TinySOL | 11.6 | 7.6 | 3.2 | 3.6 |
+| 30 ms (v22) | 6.3 | 7.4 | 3.1 | 5.0 |
+| 80 ms | 8.1 | 10.3 | 5.6 | 7.4 |
+| 150 ms | 10.6 | 11.9 | 7.4 | 8.8 |
+
+F2 wants 150 ms, every other ff wants none: the accent is the player's, per register. Not adopted
+(a per-note accent would be a fit, not physics).
+
+### 7.6 The odd/even and the flow's shape: the lips' contact (found, not adopted)
+
+Every lever of round 6 moved the open share up or left it at 0.51. This round, the other way:
+
+| on v22 / v27, at F2 mf / B-flat 2 mf / F4 pp / G3 ff | open share | odd/even dB | centroid Hz |
+|---|---|---|---|
+| TinySOL | | +0.8 / -1.5 / -18.5 / -2.7 | 609 / 628 / 557 / 1001 |
+| v22 | 0.51 | -3.3 / +0.2 / +4.3 / +4.3 | 365 / 376 / 553 / 953 |
+| pressed 1.1 x the static opening | 0.49 | -8.2 / -3.4 / +2.5 / +1.9 | 358 / 379 / 534 / 825 |
+| pressed 1.3 x | 0 (no note) | | |
+| the inward mode stronger, k 4 -> 8 (Neal 2002: real players' lips buzz above the note they play) | 0.50 | -2.7 / +0.3 / +0.9 / +10.2 | 456 / 486 / 619 / 650 |
+| the lips stick when they meet (no rebound) | 0.24-0.37 | | no note (ok False) |
+| the tissue's loss in contact, c 2 (damping x 3 while shut) | 0.51-0.53 | -5.4 / -9.0 / -9.9 / -4.4 | 211 / 223 / 427 / 429 |
+| c 2 with the steepening's scale 6 -> 13 kPa (on v27) | | -5.1 / . / -7.9 / -2.4 | 272 / . / 475 / 689 |
+
+The contact's loss is the first lever that moves the odd/even the takes' way at every note: at F4
+pp with c 2 the harmonics are -1 -8 -18 -22 -40 -30 -47 -37 dB against TinySOL's -4 -2 -21 -27 -44
+-43 -48 -56 (v22: -1 -17 -8 -14 -21 -20 -31 -29). It also darkens every mf and ff, and the
+steepening (Stevenson 2009: the loud sound's brassiness is the nonlinear propagation, the lips are
+not constrained) wins back ff only. Rendered: v28 (c 1) TinySOL 0.99, odd/even 5.37 -> 3.31,
+slope change soft to loud 1.82 -> 5.03, listener 6 / 8 (W2 / sax); v29 (c 0.5) 1.00, odd/even 4.11,
+listener 2 / 3. Rejected; Iowa (read with the ladder) put v29's odd/even at 2.82 (v27 4.26). The lips' contact
+is where the odd/even lives; it needs the mf / ff brightness from somewhere the lips do not give it.
+
+### 7.7 What was read this round
+
+- **Aarts, "Sound radiation from an unflanged circular pipe" (arXiv 2612.01816, 2026)** and its
+  ancillary code (read, re-implemented, benchmarks reproduced): the on-axis gain, the LS Eq. VI.9
+  pattern. Used in `bell_gain`.
+- **Stevenson, "Experimental investigations of lip motion in brass instrument playing" (PhD,
+  Edinburgh, 2009; ERA)**: lips open "in an approximately sinusoidal manner" and "remain closed for
+  a significant proportion of the cycle" (horn F3 mf); the area-height exponent measured 1.24-1.68
+  (LN), 1.25-2.4 (JC), 0.93-1.28 (HP) (horn: the stand-in `area_q` of v20 / v21, 1.5 / 2.0, sits in
+  that range); loud brassiness from nonlinear propagation, the lips not constrained; untongued
+  starts: the mouth pressure rising to about 2.5 kPa before the oscillation (trombone B-flat 2, F3);
+  the first cycles at the lip's own frequency (horn +100 to +240 cents, trombone TJ mostly below).
+- **Neal, "A study of the brass instrument lip reed mechanism using artificial lips and Lattice
+  Boltzmann flow simulations" (PhD, Edinburgh, 2002; ERA)**: with Ayers' holed mouthpiece, two
+  trombone players' lips buzz **above** the note they then play (acting mostly as an inward
+  striker), outward only just before the jump to the next mode; artificial lips at 120 / 153 Hz,
+  outward / inward. No per-register values usable as numbers.
+- **Not reachable**: Newton's PhD (CORE serves a browser check), Bromage's thesis, Cullen 2000,
+  Yoshikawa 1995, Richards 2003, Newton et al. 2008's text, Bianco et al. 2012's text (its abstract,
+  via a library record, says it measured mouthpiece force with intra-oral pressure at three
+  dynamics; the claim "force follows pressure" in 6.1 is still from memory). The proxy was not
+  bypassed.
+
+### 7.8 The ladder
+
+| version | the one change | TinySOL median (> 1.5) | Iowa held out (> 1.5) | listener W2 / sax |
+|---|---|---|---|---|
+| v22 | round 6's | 0.94 (6) | 1.16 (11) | 0 / 1 |
+| v26 | the bell an open end, on axis (rejected) | 0.93 (9) | 1.06 (8) | 2 / 2 |
+| **v27** | v26 heard 30 degrees off axis | **0.88** (6) | 1.09 (9) | **0 / 0** |
+| v28 | the lips' loss in contact, c 1 (rejected) | 0.99 (7) | 1.20 (10) | 6 / 8 |
+| v29 | c 0.5 (rejected) | 1.00 (6) | 1.17 (9) | 2 / 3 |
+
+### 7.9 What is still to change (the list is not empty)
+
+1. **Odd/even** 5.37 TinySOL / 4.26 Iowa (v27): the contact's loss fixes its sign at every note
+   (v28 3.31, v29 2.82 Iowa) and costs the mf / ff brightness; next: the contact's loss with the mf
+   / ff brightness from the nonlinear propagation at measured mouth pressures (Stevenson's 2.5 kPa
+   at the start of an mf note against our 4.5 kPa mf).
+2. **The low fundamentals** 15-17 dB too strong at F2 / B-flat 2 (7.3): not the radiation; the F
+   attachment, the flow's shape or the rooms.
+3. **pp too bright at 1-4 kHz** (+12 dB): the lips close every cycle at pp (7.6's contact fixes the
+   shape, not the level).
+4. **The build of partials 2-5** 1.77 / 2.62: the tongue's release in one sample; a timed release
+   costs the peak (7.4).
+5. **F2 ff's peak** (6.1 dB against 8.4 / 8.6 at the sax's gate, no longer a failure at either gate
+   in v27's listener): a player's accent.
+6. **Coherence** 2.64 / 1.84 (v27): the notched partials, tied to the flow's shape.
+7. **C4's start** (round 6, 6.4) and **the flutter** (pitch 8-20 Hz 0.54 / 1.77) unchanged.
+
+Still stand-ins: the microphone's angle (30 degrees), ka held above 3.8, the overshoot's size and
+time, the tongue's gap (3 x) and its instant release, the press (0.9), the lip modes' values, the
+mouthpiece / leadpipe split, the player's randomness.
+
+### 7.10 The clips
+
+`tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7`: six
+folders 60-65 (60 F2 mf, 61 B-flat 2 mf, 62 D3 mf: the colour; 63 G3 ff; 64 F4 pp: brighter than
+it should be; 65 F2 ff: the accent still short), each `real.wav` (Iowa), `modelo.wav` (v27),
+`modelo-anterior.wav` (v22) at -23 LUFS, a Spanish `NOTA.md`, `clips.json` at the top.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -492,6 +677,10 @@ python -I tb_probe6.py attack v22 55mf,60ff "" "|" tongue_gap=2      # round 6: 
 python -I tb_probe6.py flow v22 65pp,50mf "" "|" contact=0.05        # the lip's open share, the flow's harmonics
 python -I tb_probe6.py coh v22 46mf "" "|" flutter_on=both           # coherence, each partial's own motion
 python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v22 trombone:v15 --r6
+python -I tb_probe7.py colour trombone-v22 trombone-v27          # round 7: model - take by frequency band
+python -I tb_probe7.py axis trombone-v22 0,30,45                  # the bell's gain on a render, offline
+python -I tb_probe7.py cells trombone-v22 trombone-v27           # per cell: build, centroid, odd/even
+python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7
 ```
 
 | file | what |
@@ -501,3 +690,5 @@ python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v22 
 | `tb_clips.py` | the clip folders 30-34 (round 5) and 45-50 (`--r6`) for the page (real, new, previous, -23 LUFS, a Spanish note) |
 | `tb_probe6.py` | round 6's probes: `attack`, `flow`, `coh` |
 | `lip_trombone.py` (round 6) | `press_follow` / `press_lag`, `tongue_gap`, `contact`, `area_q`, `inward_mid`, `flutter_on`, versions v16-v23 |
+| `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
+| `tb_probe7.py` | round 7's probes: `colour`, `axis`, `cells` |

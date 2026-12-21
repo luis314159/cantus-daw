@@ -792,8 +792,28 @@ TB_VERSIONS = {
     # Rendered: TinySOL 0.94 -> 0.88 (6 over 1.5; centroid 0.87, colour law 3.03 -> 2.97, crest 0.83,
     # noise to harmonics 0.75), listener 0 / 0 (the first version with no failure at either gate)
     "v27": dict(bell_axis=30.0),
+    # v28 (on v27), the lips' tissue loses energy while they touch (`contact_damp`: their damping x
+    # (1 + c) while closed; an inelastic, not an elastic, contact). Measured lips stay shut a large
+    # share of each cycle and open "in an approximately sinusoidal manner" (Stevenson 2009, Edinburgh
+    # PhD, horn F3 mf, high-speed video), and the brassy loud sound comes from the nonlinear
+    # propagation, not from the lips being constrained (ibid.). The free swing through the overlap
+    # gave every cell a near-square flow (open 0.51). Probed on v22 / v27 at c 0 / 2 / 5: F4 pp
+    # odd/even +4.3 / -9.9 / -11.1 dB (TinySOL -18.5), its h1-8 -1 -8 -18 -22 -40 -30 -47 -37 at 2
+    # (TinySOL -4 -2 -21 -27 -44 -43 -48 -56); but every mf and ff darker (F2 mf centroid 458 ->
+    # 273, G3 ff 1014 -> 492, C4 mf 690 -> 431; TinySOL 609 / 1001 / 707), the steepening's scale
+    # 6 -> 13 kPa winning back ff only (G3 ff 689). A full stick (no rebound, `stick`) shut the lips
+    # 0.63-0.76 of the cycle and lost the note. c 1 and 0.5 sized here on TinySOL
+    # Rendered: TinySOL 0.88 -> 0.99 (7 over 1.5), odd/even 5.37 -> 3.31 but the slope change soft to
+    # loud 1.82 -> 5.03, colour law 3.50, coherence 3.41; listener W2 / sax 6 / 8 (BLUNT at F2 / B-flat 2 /
+    # D3 ff, AIR at F2 pp): rejected
+    "v28": dict(contact_damp=1.0),
+    # v29 (on v27; v28 rejected), c 0.5: TinySOL 1.00 (6 over 1.5), odd/even 4.11, slope change 3.02,
+    # centroid 0.65; listener W2 / sax 2 / 3 (AIR at F2 pp, a 238 ms swell at D3 ff): rejected. The loss in
+    # contact moves the odd/even the takes' way at every note (the flow's notch leaves h2) and darkens
+    # the soft and low notes; the brightness the takes keep must then come from elsewhere
+    "v29": dict(contact_damp=0.5),
 }
-TB_LATEST = "v22"
+TB_LATEST = "v27"
 
 
 def tb_params(version):
