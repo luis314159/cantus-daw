@@ -302,13 +302,7 @@ fn plate(b: &mut Brush, m: &Map, p: &TranslatioInk, body: Rect) {
     let k = m.k;
     b.rect(b.snap_rect(body), Fill::Solid(p.panel1));
     let front = m.r(30.0, 38.0, 1040.0, 578.0);
-    b.rect(
-        front,
-        Fill::V(
-            mix(p.panel0, p.white, 0.03),
-            mix(p.panel0, p.panel1, 0.5),
-        ),
-    );
+    sheen(b, front, p);
     // The brushing: a light hair and a dark one in every six points.
     let (x0, x1) = (front.left(), front.right());
     let mut y = 38.0;
@@ -334,6 +328,24 @@ fn plate(b: &mut Brush, m: &Map, p: &TranslatioInk, body: Rect) {
     }
 }
 
+/// The anodised front's light: white at 3 % at the top to the plate's foot at 50 % at the
+/// bottom, the two colours mixed before their opacity (the board's gradient is not
+/// premultiplied), so the middle of the plate catches a faint sheen and the foot darkens.
+/// Laid as one unfeathered mesh of bands, opaque over the plate's ground.
+fn sheen(b: &mut Brush, front: Rect, p: &TranslatioInk) {
+    const BANDS: usize = 24;
+    let at = |t: f32| mix(p.panel0, mix(p.white, p.panel1, t), 0.03 + 0.47 * t);
+    let y = |t: f32| front.top() + front.height() * t;
+    for i in 0..BANDS {
+        let (t0, t1) = (i as f32 / BANDS as f32, (i + 1) as f32 / BANDS as f32);
+        let (c0, c1) = (at(t0), at(t1));
+        let (a, bb) = (pos2(front.left(), y(t0)), pos2(front.right(), y(t0)));
+        let (c, d) = (pos2(front.right(), y(t1)), pos2(front.left(), y(t1)));
+        b.shaded_tri([a, bb, c], [c0, c0, c1]);
+        b.shaded_tri([a, c, d], [c0, c1, c1]);
+    }
+}
+
 /// A rack ear at board `x`: its metal, the edge toward the front, two slotted holes and a
 /// column of vents between them.
 fn ear(b: &mut Brush, m: &Map, p: &TranslatioInk, x: f32) {
@@ -341,7 +353,13 @@ fn ear(b: &mut Brush, m: &Map, p: &TranslatioInk, x: f32) {
     let (y, w, h) = (38.0, 30.0, 578.0);
     b.hrect(m.r(x, y, w, h), &[(0.0, p.ear0), (1.0, p.ear1)]);
     let ex = if x < 500.0 { x + w } else { x };
-    b.vline(m.p(ex, 0.0).x, m.p(0.0, y).y, m.p(0.0, y + h).y, 1.2 * k, p.edge);
+    b.vline(
+        m.p(ex, 0.0).x,
+        m.p(0.0, y).y,
+        m.p(0.0, y + h).y,
+        1.2 * k,
+        p.edge,
+    );
     let cx = x + w * 0.5;
     for cy in [y + 26.0, y + h - 26.0] {
         b.rrect(
@@ -509,7 +527,11 @@ fn dial_face(
     let mut f = -SPAN;
     while f <= SPAN + 1.0 {
         let big = (f / 500.0).round() * 500.0 == f.round();
-        let (len, wd, al) = if big { (11.0, 1.2, 1.0) } else { (6.0, 0.8, 0.6) };
+        let (len, wd, al) = if big {
+            (11.0, 1.2, 1.0)
+        } else {
+            (6.0, 0.8, 0.6)
+        };
         b.vline(
             sx(f),
             sy(base - len),
@@ -567,7 +589,13 @@ fn dial_face(
     let glow = screen::bloom(p);
     let (a, z) = (m.p(nx, y + 2.0), m.p(nx, y + h - 2.0));
     if glow > 0.0 {
-        b.glow_polyline(&[a, z], 2.2 * k, p.needle, with_alpha(p.needle, 0.4 * glow), 5.0 * k);
+        b.glow_polyline(
+            &[a, z],
+            2.2 * k,
+            p.needle,
+            with_alpha(p.needle, 0.4 * glow),
+            5.0 * k,
+        );
     } else {
         b.segment(a, z, 2.2 * k, p.needle, false);
     }
@@ -577,11 +605,7 @@ fn dial_face(
         for (yy, dir) in [(y + 4.0, 1.0f32), (y + h - 4.0, -1.0)] {
             let tip = pos2(xn, sy(yy) + 5.0 * k * dir);
             b.polygon(
-                &[
-                    tip,
-                    pos2(xn - 4.0 * k, sy(yy)),
-                    pos2(xn + 4.0 * k, sy(yy)),
-                ],
+                &[tip, pos2(xn - 4.0 * k, sy(yy)), pos2(xn + 4.0 * k, sy(yy))],
                 p.green,
             );
         }
@@ -623,7 +647,12 @@ fn dial(host: &mut dyn FxHost, ui: &mut egui::Ui, m: &Map, hits: &mut Hits) {
     }
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
-        hint::set_text(ui.ctx(), name, frame::tr("face.translatio.dial_tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            name,
+            frame::tr("face.translatio.dial_tip"),
+            Caps::NONE,
+        );
     }
 }
 
@@ -646,7 +675,15 @@ fn chicken(
 ) {
     use std::f32::consts::{FRAC_PI_2, TAU};
     let tr = (r + 7.0) * kk;
-    b.arc(c, tr, part::ang(0.0), part::ang(1.0), 2.2 * kk, p.track, true);
+    b.arc(
+        c,
+        tr,
+        part::ang(0.0),
+        part::ang(1.0),
+        2.2 * kk,
+        p.track,
+        true,
+    );
     if (v - from).abs() > 1e-3 {
         let col = if dim { mix(p.acc, p.track, 0.6) } else { p.acc };
         let (lo, hi) = (v.min(from), v.max(from));
@@ -667,23 +704,22 @@ fn chicken(
     }
     let rr = r * kk;
     b.circle(c, rr + 2.6 * kk, Fill::V(p.skirt0, p.skirt2));
-    part::round_shadow(b, c, rr, 2.5 * kk, p.black, 0.6);
-    b.circle(
-        c,
-        rr,
-        Fill::Stops(&[(0.0, p.bake0), (0.55, p.bake1), (1.0, p.bake2)]),
-    );
-    let spot = c + vec2(-0.24 * rr, -0.4 * rr);
+    // The skirt's shadow on the washer: a disc a little lower, its edge soft, so the
+    // washer's top stays bright and its foot is shaded.
+    let o = c + vec2(0.0, 2.5 * kk);
+    let reach = rr + 2.5 * kk;
     b.radial(
-        Rect::from_center_size(spot, egui::Vec2::splat(rr)),
-        spot,
-        egui::Vec2::splat(rr * 0.5),
+        Rect::from_center_size(o, egui::Vec2::splat(2.0 * reach + 2.0)),
+        o,
+        egui::Vec2::splat(reach),
         &[
-            (0.0, with_alpha(p.bake0, 0.7)),
-            (1.0, with_alpha(p.bake0, 0.0)),
+            (0.0, with_alpha(p.black, 0.6)),
+            ((rr - 1.5 * kk) / reach, with_alpha(p.black, 0.6)),
+            (1.0, with_alpha(p.black, 0.0)),
         ],
         12,
     );
+    skirt(b, c, rr, p);
     b.circle_stroke(c, rr - 0.7 * kk, 0.7 * kk, with_alpha(p.white, 0.16));
     // The head: a back lobe behind the centre joined by tangents to the tip.
     let a = part::ang(v);
@@ -706,9 +742,9 @@ fn chicken(
     b.polygon(&shadow, with_alpha(p.black, 0.55));
     b.polygon(&pts, p.head);
     // Its light, top to bottom, as a fan from the lobe's centre (the outline feathers it).
-    let (ytop, ybot) = pts
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(lo, hi), q| (lo.min(q.y), hi.max(q.y)));
+    let (ytop, ybot) = pts.iter().fold((f32::MAX, f32::MIN), |(lo, hi), q| {
+        (lo.min(q.y), hi.max(q.y))
+    });
     let shade = |q: Pos2| {
         let t = ((q.y - ytop) / (ybot - ytop).max(1e-3)).clamp(0.0, 1.0);
         if t < 0.5 {
@@ -747,6 +783,40 @@ fn chicken(
         inlay,
         true,
     );
+}
+
+/// The black bakelite skirt, lit from the top left: the board's radial light (its centre a
+/// little up and left, its reach 1.7 radii) as a shaded mesh over a plain disc that keeps
+/// the edge smooth.
+fn skirt(b: &mut Brush, c: Pos2, rr: f32, p: &TranslatioInk) {
+    b.circle(c, rr, Fill::Solid(p.bake1));
+    let light = c + vec2(-0.24 * rr, -0.4 * rr);
+    let reach = 1.7 * rr;
+    let shade = |q: Pos2| {
+        let t = (q.distance(light) / reach).clamp(0.0, 1.0);
+        if t < 0.55 {
+            mix(p.bake0, p.bake1, t / 0.55)
+        } else {
+            mix(p.bake1, p.bake2, (t - 0.55) / 0.45)
+        }
+    };
+    const N: usize = 48;
+    let inner = rr - 0.6;
+    let ring = |i: usize, f: f32| {
+        c + egui::Vec2::angled(std::f32::consts::TAU * i as f32 / N as f32) * (inner * f)
+    };
+    for i in 0..N {
+        for (f0, f1) in [(0.0f32, 0.5f32), (0.5, 1.0)] {
+            let (a0, a1) = (ring(i, f0), ring(i + 1, f0));
+            let (z0, z1) = (ring(i, f1), ring(i + 1, f1));
+            if f0 == 0.0 {
+                b.shaded_tri([c, z0, z1], [shade(c), shade(z0), shade(z1)]);
+            } else {
+                b.shaded_tri([a0, z0, z1], [shade(a0), shade(z0), shade(z1)]);
+                b.shaded_tri([a0, z1, a1], [shade(a0), shade(z1), shade(a1)]);
+            }
+        }
+    }
 }
 
 /// A knob's cell as the board draws it: its engraved name (the Shift, Swing and Rate; the
@@ -947,7 +1017,11 @@ fn lamp_key(
     let k = m.k;
     let r = m.r(x, y, w, h);
     let on = st.lit;
-    let lift = if st.hovered && !st.disabled { 0.08 } else { 0.0 };
+    let lift = if st.hovered && !st.disabled {
+        0.08
+    } else {
+        0.0
+    };
     b.rrect(
         r,
         3.0 * k,
@@ -972,11 +1046,19 @@ fn lamp_key(
         tx += 6.0;
     } else {
         for (j, c) in dots.iter().enumerate() {
-            b.dot(m.p(x + 14.0 + 8.0 * j as f32, y + h * 0.5 + 3.0), 3.2 * k, *c);
+            b.dot(
+                m.p(x + 14.0 + 8.0 * j as f32, y + h * 0.5 + 3.0),
+                3.2 * k,
+                *c,
+            );
         }
     }
     let words = Words::new(11.0, ink).caps(11.0 * 0.08);
-    let words = if on { words.weight(Weight::SemiBold) } else { words };
+    let words = if on {
+        words.weight(Weight::SemiBold)
+    } else {
+        words
+    };
     let room = if dots.is_empty() { w - 6.0 } else { w - 40.0 };
     words.put(
         b,
@@ -1005,7 +1087,13 @@ fn lamp(b: &mut Brush, m: &Map, p: &TranslatioInk, (x, y, w, h): (f32, f32, f32,
         let glow = screen::bloom(p);
         if glow > 0.0 {
             let (a, z) = (m.p(x + 2.0, y + h * 0.5), m.p(x + w - 2.0, y + h * 0.5));
-            b.glow_polyline(&[a, z], h * k, p.lamp_on, with_alpha(p.lamp_on, 0.35 * glow), 4.0 * k);
+            b.glow_polyline(
+                &[a, z],
+                h * k,
+                p.lamp_on,
+                with_alpha(p.lamp_on, 0.35 * glow),
+                4.0 * k,
+            );
         }
     }
     b.rrect(
@@ -1140,7 +1228,11 @@ fn shapes(
         });
         let st = State::of(&resp, false).lit(on);
         with_brush(ui.painter(), |b| {
-            let lift = if st.hovered && !st.disabled { 0.08 } else { 0.0 };
+            let lift = if st.hovered && !st.disabled {
+                0.08
+            } else {
+                0.0
+            };
             b.rrect(
                 r,
                 3.0 * k,

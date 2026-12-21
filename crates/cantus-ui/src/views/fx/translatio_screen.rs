@@ -203,7 +203,9 @@ pub struct View<'a> {
 
 /// Words in the screen's semi-bold capitals.
 fn caps(size: f32, color: egui::Color32, track: f32) -> Words {
-    Words::new(size, color).weight(Weight::SemiBold).caps(size * track)
+    Words::new(size, color)
+        .weight(Weight::SemiBold)
+        .caps(size * track)
 }
 
 /// A stem from the base line, lit in Night by the light recipe's glow rings.
@@ -235,7 +237,11 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &TranslatioInk, sc: &Scope, v
     let mut ink = *p;
     ink.glow = bloom(p);
     let p = &ink;
-    b.rrect(m.r(46.0, 48.0, 1008.0, 248.0), m.s(6.0), Fill::Solid(p.bezel));
+    b.rrect(
+        m.r(46.0, 48.0, 1008.0, 248.0),
+        m.s(6.0),
+        Fill::Solid(p.bezel),
+    );
     let (gx, gy, gw, gh) = GLASS;
     let glass = m.r(gx, gy, gw, gh);
     b.rrect(glass, m.s(3.0), Fill::Solid(p.phos_bg));
@@ -307,15 +313,7 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &TranslatioInk, sc: &Scope, v
     } else {
         Src::Str(line)
     };
-    Words::new(11.0, p.p_ink).put(
-        b,
-        s,
-        m,
-        (1034.0, 103.0),
-        640.0,
-        Align2::RIGHT_CENTER,
-        src,
-    );
+    Words::new(11.0, p.p_ink).put(b, s, m, (1034.0, 103.0), 640.0, Align2::RIGHT_CENTER, src);
 }
 
 /// The legend over the plot: a swatch for each thing drawn, its words after it.

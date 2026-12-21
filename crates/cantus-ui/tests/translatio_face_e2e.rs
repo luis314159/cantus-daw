@@ -233,7 +233,13 @@ impl Rig {
 
     /// Open the ⋯ menu and choose the row that says `row`.
     fn choose(&mut self, row: &str) {
-        let more = self.app.fx.translatio.chrome.more_button.expect("the ⋯ key");
+        let more = self
+            .app
+            .fx
+            .translatio
+            .chrome
+            .more_button
+            .expect("the ⋯ key");
         self.click(more.center());
         assert!(self.word("Face").is_some() || self.word("FACE").is_some());
         let r = self.word(row).unwrap_or_else(|| panic!("no row {row:?}"));
@@ -274,7 +280,10 @@ fn heard(proc: &mut cantus_engine::Processor, blocks: usize) -> f32 {
 #[test]
 fn the_receiver_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let mut r = Rig::new();
-    assert!(!face::classic("translatio"), "the receiver with nothing chosen");
+    assert!(
+        !face::classic("translatio"),
+        "the receiver with nothing chosen"
+    );
     assert!(r.has(DIAL_UP), "the receiver is shown");
     assert!(r.has("Clock") && r.has("Sideband rejection"), "its words");
 
@@ -291,7 +300,10 @@ fn the_receiver_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     assert!(r.has("+173"), "the shift's readout");
     assert!(r.has("LFO swing \u{b1}40 Hz"), "the swing's note");
-    assert!(r.has("40") && r.has("80"), "feedback and mix in their wells");
+    assert!(
+        r.has("40") && r.has("80"),
+        "feedback and mix in their wells"
+    );
     r.set("lfo", 0.0);
     r.frames(2);
     assert!(r.has("No LFO swing"), "no swing, the note says so");
@@ -368,7 +380,10 @@ fn the_receiver_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         "Mix",
         "Output",
     ] {
-        assert!(receiver.contains(name), "{name} on the receiver: {receiver:?}");
+        assert!(
+            receiver.contains(name),
+            "{name} on the receiver: {receiver:?}"
+        );
     }
 
     // Classic from the ⋯ menu: the cards of before, the same controls, kept.
@@ -378,7 +393,11 @@ fn the_receiver_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     assert!(face::classic("translatio"));
     assert!(!r.has(DIAL_UP), "the cards, not the receiver");
-    assert_eq!(r.controls(), receiver, "Classic's controls are the receiver's");
+    assert_eq!(
+        r.controls(),
+        receiver,
+        "Classic's controls are the receiver's"
+    );
     assert_eq!(
         r.app
             .settings
@@ -404,7 +423,13 @@ fn the_receiver_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     again.app.apply_unit_faces();
     again.frames(2);
     assert!(!again.has(DIAL_UP));
-    let more = again.app.fx.translatio.chrome.more_button.expect("the ⋯ key");
+    let more = again
+        .app
+        .fx
+        .translatio
+        .chrome
+        .more_button
+        .expect("the ⋯ key");
     again.click(more.center());
     assert!(again.word("The receiver").is_none(), "no face rows");
     again.app.settings.unit_faces = true;
@@ -432,21 +457,28 @@ fn the_screen_moves_the_partials_it_is_fed() {
     let made = r.app.fx.translatio.rack.scope.made;
     r.frames(5);
     assert_eq!(
-        r.app.fx.translatio.rack.scope.made,
-        made,
+        r.app.fx.translatio.rack.scope.made, made,
         "no new pairs, no new picture (ADR 0192)"
     );
     let parts = r.app.fx.translatio.rack.scope.partials().to_vec();
     assert_eq!(parts.len(), 2, "two partials: {parts:?}");
     assert!((parts[0].0 - 300.0).abs() < 1.0, "{parts:?}");
     assert!((parts[1].0 - 870.0).abs() < 1.0, "{parts:?}");
-    assert_eq!(r.app.fx.translatio.rack.shift_now, 120.0, "at rest, the set shift");
+    assert_eq!(
+        r.app.fx.translatio.rack.shift_now, 120.0,
+        "at rest, the set shift"
+    );
 
     // Up: each by +120 Hz; the next turn by +240 Hz at the feedback's level.
     let mut mv = [screen::Move::default(); screen::MAX_MOVES];
     let n = screen::moves(&parts, 120.0, Side::Up, 1.0, 1.0, &mut mv);
     let to: Vec<f32> = mv[..n].iter().map(|q| q.to.round()).collect();
-    assert!(to.iter().zip([420.0, 990.0]).all(|(a, b)| (a - b).abs() <= 1.0), "{to:?}");
+    assert!(
+        to.iter()
+            .zip([420.0, 990.0])
+            .all(|(a, b)| (a - b).abs() <= 1.0),
+        "{to:?}"
+    );
     let n = screen::moves(&parts, 120.0, Side::Up, 2.0, 0.5, &mut mv);
     assert!((mv[0].to - 540.0).abs() <= 1.0 && (mv[0].amp - 0.2).abs() < 0.02);
     assert!((mv[1].to - 1_110.0).abs() <= 1.0, "{:?}", &mv[..n]);
@@ -459,7 +491,10 @@ fn the_screen_moves_the_partials_it_is_fed() {
     let nm = screen::marks(f0, end, &mut mk);
     assert_eq!(nm, 4, "{:?}", &mk[..nm]);
     // The words: the legend's, the chip's, the caption's.
-    assert!(r.has("Where 420 Hz's harmonics would be"), "the marks' legend");
+    assert!(
+        r.has("Where 420 Hz's harmonics would be"),
+        "the marks' legend"
+    );
     assert!(r.has("Feedback, next turn"), "the feedback's legend");
     assert!(r.has("+120"), "the chip on the first arrow");
     assert!(r.has("Each partial moves the same 120 Hz: no longer harmonic"));
@@ -529,10 +564,7 @@ fn the_screen_follows_the_shift_the_engine_runs() {
         seen.iter().all(|s| (s - 173.0).abs() <= 40.01),
         "within the swing: {seen:?}"
     );
-    let distinct = seen
-        .iter()
-        .filter(|s| (**s - seen[0]).abs() > 1.0)
-        .count();
+    let distinct = seen.iter().filter(|s| (**s - seen[0]).abs() > 1.0).count();
     assert!(distinct > 0, "the LFO swings the drawn shift: {seen:?}");
     let rack = &r.app.fx.translatio.rack;
     assert!(
