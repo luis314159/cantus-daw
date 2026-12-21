@@ -28,6 +28,16 @@ BEFORE = {"comparatio": 6.0, "fides": 6.0, "fractus": 6.0, "lamina": 6.0, "pulsu
 # Extra boards a unit drew (other modes or views), shown under its three themes. Each unit's
 # module may also declare EXTRA = [(file, caption_es), …]; that wins over this table.
 EXTRA = {}
+# The owner's questions in Spanish (the modules write them in English, as the record).
+PREG_ES = {
+    "multiplex": ["Los cuatro carriles de historia de hoy (la ganancia de cada banda en ~10 s) se sustituyen por las "
+                  "cortinas y una línea que retiene lo más hondo de los últimos 2 s. Pro-MB de FabFilter tampoco tiene "
+                  "carriles. Recomiendo la cara tal como está; si los echas de menos, los carriles pueden volver como "
+                  "una vista."],
+    "fractus": ["Las cuatro páginas de hoy (Secuenciador, Troceado, Color, Nube) desaparecen: el nombre de un carril "
+                "abre su módulo en la placa, y las perillas de la nube están siempre a la vista. Recomiendo la cara "
+                "tal como está."],
+}
 
 
 def esc(s):
@@ -104,18 +114,18 @@ def main():
     w("<!doctype html><html lang=es><meta charset=utf-8><title>Ronda 51 — caras, cuarto lote</title>")
     w(CSS + "<main>")
     w("<h1>Ronda 51 — las caras de los plug-ins, cuarto lote</h1>")
-    w("<p class=nota><b>Qué es:</b> las seis siguientes de la auditoría — Flexus, Saltus y Exemplar (5.6/10) y "
-      "Porta, Tonus y Culmen (6.0). Para cada una dibujé dos direcciones nuevas (A y B), recomiendo una, y la "
-      "recomendada la pulí en pasadas hasta 10, o hasta 9–9.5 solo cuando lo que queda es una decisión tuya (te la "
-      "pregunto en amarillo). Tu regla del 20/12: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos "
-      "qué más cambiar». <b>Lo que no marques = sigo con la recomendada.</b></p>")
-    w("<p class=nota><b>Tu respuesta del 20/12:</b> «Sigue tus recomendaciones y mejora lo que mencionas». Así que "
-      "las seis quedan en A, la pregunta de Saltus (la mitad de arriba vacía en Octava) queda como recomendé, y lo "
-      "que yo mismo nombré se hizo en una pasada más: Culmen sin la placa de marca (la columna Oír respira en una "
-      "sola rejilla), las perillas pequeñas de Saltus de 40 a 48 px y las de Porta de 38 a 44 px. Las tablas de "
-      "abajo ya lo incluyen.</p>")
+    w("<p class=nota><b>Qué es:</b> las ocho más bajas que quedaban en la auditoría — Comparatio, Fides, Fractus, "
+      "Lamina, Pulsus y Rota (6.0/10) y Comprimo y Multiplex (6.4, las de mezcla más usadas). Fides, Lamina y "
+      "Pulsus son instrumentos; las otras cinco, efectos. Para cada una dibujé dos direcciones nuevas (A y B), "
+      "recomiendo A, y la pulí en pasadas; después hice una revisión que intentó quitarle el 10 a cada una (lo "
+      "logró en las ocho) y otra pasada para corregir lo encontrado. Tu regla del 20/12: «buscamos un 10; "
+      "aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar». Aprobaste este lote el 21/12 («Si, dale»). "
+      "<b>Lo que no marques = sigo con la recomendada.</b></p>")
+    w("<p class=nota><b>Preguntas en amarillo:</b> donde la A quita algo de la cara de hoy a cambio de algo mejor "
+      "(p. ej. Fractus sin sus cuatro páginas, Multiplex sin los cuatro carriles de historia), te lo pregunto con mi "
+      "recomendación ya marcada.</p>")
     w("<p class=lead>Nota /10 = composición (C) + personalidad (P) + controles (K) + pantalla (D) + legibilidad "
-      "(L), 1–5 cada una, suma ÷ 2.5 — la escala de la auditoría y de los dos lotes anteriores. Cada pasada se midió "
+      "(L), 1–5 cada una, suma ÷ 2.5 — la escala de la auditoría y de los tres lotes anteriores. Cada pasada se midió "
       "con la herramienta del segundo lote (<code>measure2.py</code>) en Slate Lapis, Paper y Night: <b>(1)</b> "
       "ninguna palabra, ficha o lectura tapa un dato dibujado; <b>(2)</b> cada perilla se ve de 36 px o más (el disco "
       "o anillo que de verdad destaca del panel); <b>(3)</b> ninguna letra bajo 11 px; <b>(4)</b> la zona más densa "
@@ -136,7 +146,7 @@ def main():
       "<th>/10</th></tr>")
     for name, l5 in CALIB:
         w(f"<tr><td>{esc(name)}</td><td>{' '.join(map(str, l5))}</td><td class=n>{score(l5):.1f}</td></tr>")
-    w("</table><p class=lead>Contraste medido en los tres temas para las seis: todo texto ≥ 4.5:1 y toda marca "
+    w("</table><p class=lead>Contraste medido en los tres temas para las ocho: todo texto ≥ 4.5:1 y toda marca "
       "≥ 3:1 (tabla en <a href='contrast.md'>contrast.md</a>).</p>")
     for i, m in enumerate(ms, 1):
         u, t, pk = m.UNIT, m.TEXT, m.PICK
@@ -176,7 +186,8 @@ def main():
           + "".join(f"<li>{esc(x)}</li>" for x in rest) + ("" if rest else "<li>Nada que sepa cambiar.</li>")
           + "</ul></div></div>")
         for j, q in enumerate(qs):
-            w(f"<div class=preg><b>Pregunta:</b> {esc(q.split(':', 1)[1].strip())}</div>")
+            q = PREG_ES[u][j] if u in PREG_ES else q.split(':', 1)[1].strip()
+            w(f"<div class=preg><b>Pregunta:</b> {esc(q)}</div>")
             w("<div class=row><b>Tu decisión</b>")
             radios(w, f"{u}-pregunta{j + 1}", [("Como recomiendas", "<b>Como recomiendas</b>"),
                                                ("Al revés (ver nota)", "<b>Al revés</b> — dímelo en la nota")],
