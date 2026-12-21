@@ -107,11 +107,13 @@ def suggest(diff=DIFF, amount=EQAMT, max_db=EQMAX, sigma=0.33, lo=30.0, hi=16000
 MATCH = suggest()
 
 # Loudness (LUFS) and dynamics per side, the stereo (whole, lows < 200 Hz, mids, highs > 4 kHz).
+# The stereo is today's demo: width = the numbers today's face prints, corr = its needles
+# (read off the 200 % shot, -1..+1 over 393 px).
 SIDES = {
     "mix": dict(short=-20.1, integ=-20.8, mom=-18.5, tp=-3.6, lra=2.4, crest=17.2, plr=17.2,
-                corr=(0.01, 0.00, 0.11, 0.26), width=(0.22, 0.01, 0.50, 1.20), mu=-20.4, sd=1.1),
+                corr=(0.99, 1.00, 0.98, 0.85), width=(0.01, 0.00, 0.11, 0.26), mu=-20.4, sd=1.1),
     "ref": dict(short=-12.9, integ=-13.7, mom=-13.3, tp=0.9, lra=3.8, crest=11.3, plr=14.7,
-                corr=(0.22, 0.01, 0.50, 0.42), width=(0.40, 0.05, 0.62, 0.95), mu=-13.6, sd=1.7),
+                corr=(0.79, 0.99, 0.81, -0.35), width=(0.22, 0.01, 0.50, 1.20), mu=-13.6, sd=1.7),
 }
 LUFS_TOP, LUFS_BOT = -6.0, -40.0
 
@@ -270,7 +272,7 @@ def tower(s, x, y, w, h, side, words):
     s.text(x + w - 16, gy + 50, num, 38, hue, MONO, 500, "end")
     s.text(x + w - 16, gy + 70, words["short"], 11, S_DIM, SANS, 500, "end")
     # the column and its scale
-    cy0, cy1 = gy + 88, gy + 236
+    cy0, cy1 = gy + 88, gy + 206
     colx = x + 16 if left else x + w - 30
     for v in (-6, -14, -23, -36):
         yy = lufs_y(v, cy0, cy1)
@@ -311,15 +313,17 @@ def tower(s, x, y, w, h, side, words):
     rows = [(words["integ"], f"{d['integ']:.1f}", "LUFS"), (words["mom"], f"{d['mom']:.1f}", "LUFS"),
             (words["tp"], f"{d['tp']:+.1f}" if d['tp'] > 0 else f"{d['tp']:.1f}", "dBTP"),
             (words["lra"], f"{d['lra']:.1f}", "LU"), (words["crest"], f"{d['crest']:.1f}", "dB"),
-            (words["plr"], f"{d['plr']:.1f}", "dB")]
+            (words["plr"], f"{d['plr']:.1f}", "dB"),
+            (words["st_width"], f"{d['width'][0]:.2f}", ""),
+            (words["st_corr"], f"{d['corr'][0]:+.2f}".replace("-", "−"), "")]
     ry = cy1 + 40
     s.line(x + 12, ry - 12, x + w - 12, ry - 12, GRAT, 1)
     for i, (lab, val, unit) in enumerate(rows):
-        yy = ry + i * 17.5
+        yy = ry + i * 16.5
         s.text(x + 14, yy + 4, lab, 12, S_DIM, SANS, 500)
         uw = tw(unit, 11, SANS, 500)
         s.text(x + w - 14, yy + 4, unit, 11, S_DIM, SANS, 500, "end")
-        s.text(x + w - 18 - uw, yy + 4, val.replace("-", "−"), 13, hue if i == 0 else S_INK, MONO, 500, "end")
+        s.text(x + w - (14 if not unit else 18 + uw), yy + 4, val.replace("-", "−"), 13, hue if i == 0 else S_INK, MONO, 500, "end")
 
 
 def segmented(s, x, y, w, h, labels, chosen, hue=LAMP_HOT, size=11.5):
@@ -355,7 +359,7 @@ def hero(s, x, y, w, h, words):
         s.line(x0, yl1(v), x1, yl1(v), GRAT, 0.8)
         s.text(x0 - 8, yl1(v) + 4, f"{v}".replace("-", "−") + (" dB" if v == -10 else ""), 11, S_DIM, MONO, 500, "end")
     grid_hz = (31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
-    l2a, l2b = y + 168, y + 288
+    l2a, l2b = y + 168, y + 264
     for hz in grid_hz:
         xx = fx(hz, x0, x1)
         s.line(xx, l1a, xx, l1b, GRAT, 0.8)
@@ -420,47 +424,63 @@ def hero(s, x, y, w, h, words):
             s.text(x1 + 6, ay, lab, 11, S_DIM, MONO, 500, "end")
             continue
         s.text(fx(hz, x0, x1), ay, lab, 11, S_DIM, MONO, 500, "middle")
-    # lane 3: the stereo, band by band on the same axis
-    sy = ay + 30
+    stereo_lane(s, x, ay + 28, x1, words)
+    return x0, x1, ay + 28
+
+
+# Stereo, per band (comparatio_stereo.rs): width W = 1 - 2*sum(LR)/(sum(LL)+sum(RR)) on 0..2
+# (0 mono, 1 two unrelated channels, 2 out of phase), drawn as a spread either side of the
+# centre; correlation rho = sum(LR)/sqrt(sum(LL)*sum(RR)) on -1..+1 with a needle per side.
+W_UNIT = 25.0          # px per width unit: 2 (out of phase) = 50 px each side
+C_HALF = 50.0          # px from 0 to +1 correlation
+
+
+def stereo_lane(s, x, sy, x1, words):
     s.text(x + 18, sy, words["stereo"], 12, S_INK, SANS, 600, track=0.12, upper=True)
-    edges = [(20, 200), (200, 4000), (4000, 20000)]
-    for e in (200, 4000):
-        s.line(fx(e, x0, x1), sy + 8, fx(e, x0, x1), sy + 58, GRAT, 1, dash="3 3")
-    for b, (lo, hi) in enumerate(edges):
-        cx = (fx(lo, x0, x1) + fx(hi, x0, x1)) / 2
-        # width 1.0 (the full stereo) marked by two faint brackets, mono by the centre tick
-        for e in (-60, 60):
-            s.line(cx + e, sy + 10, cx + e, sy + 36, GRAT, 1.2)
-        s.line(cx, sy + 10, cx, sy + 36, GRAT, 1)
+    c0 = x + 112
+    cw = (x1 - c0) / 3
+    rw, rc = sy + 26, sy + 70         # the width row's and the correlation row's centre lines
+    s.text(x + 18, rw + 4, words["width_row"], 12, S_INK, SANS, 600)
+    s.text(x + 18, rc + 4, words["corr_row"], 12, S_INK, SANS, 600)
+    s.text(x + 18, rw + 26, words["width_key"], 11, S_DIM, SANS, 500)
+    s.text(x + 18, rc + 22, words["corr_key"], 11, S_DIM, SANS, 500)
+    for b in range(3):
+        cl = c0 + b * cw
+        cx = cl + 8 + 2 * W_UNIT
+        if b:
+            s.line(cl - 4, sy - 10, cl - 4, sy + 86, GRAT, 1)
+        s.text(cl + 8, sy, words["bands"][b], 11.5, S_INK, SANS, 600)
+        s.text(cl + 14 + tw(words["bands"][b], 11.5, SANS, 600), sy, words["band_hz"][b], 11, S_DIM, SANS, 500)
+        # width ticks: 0 at the centre, 1 and 2 either side
+        for u in (-2, -1, 1, 2):
+            s.line(cx + u * W_UNIT, rw - 12, cx + u * W_UNIT, rw + 12, GRAT, 1.2 if abs(u) == 1 else 1)
+        s.line(cx, rw - 14, cx, rw + 14, S_DIM, 1)
+        # correlation scale: -1, 0, +1
+        s.line(cx - C_HALF, rc, cx + C_HALF, rc, GRAT, 1.2)
+        for u in (-1, 0, 1):
+            s.line(cx + u * C_HALF, rc - 6, cx + u * C_HALF, rc + 6, S_DIM if u == 0 else GRAT, 1.2)
+        if b == 0:
+            for u in (-2, -1, 0, 1, 2):
+                s.text(cx + u * W_UNIT, rw + 26, str(abs(u)), 11, S_DIM, MONO, 500, "middle")
+            for u, lab in ((-1, "−1"), (0, "0"), (1, "+1")):
+                s.text(cx + u * C_HALF, rc + 22, lab, 11, S_DIM, MONO, 500, "middle")
     data_open(s)
-    for b, (lo, hi) in enumerate(edges):
-        cx = (fx(lo, x0, x1) + fx(hi, x0, x1)) / 2
+    for b in range(3):
+        cx = c0 + b * cw + 8 + 2 * W_UNIT
         for k, side in enumerate(("mix", "ref")):
-            wv = SIDES[side]["width"][b + 1]
-            half = max(2.0, wv * 60)
-            yy = sy + 14 + k * 12
-            s.rect(cx - half, yy, half * 2, 7, 3.5, fill=MIXC if side == "mix" else REFC)
+            col = MIXC if side == "mix" else REFC
+            half = max(2.0, SIDES[side]["width"][b + 1] * W_UNIT)
+            s.rect(cx - half, rw - 8 + k * 9, half * 2, 7, 3.5, fill=col)
+            nx = cx + max(-1.0, min(1.0, SIDES[side]["corr"][b + 1])) * C_HALF
+            s.rect(nx - 1.5, rc - 11 + k * 12, 3, 10, 1.5, fill=col)
     data_close(s)
-    for b, (lo, hi) in enumerate(edges):
-        cx = (fx(lo, x0, x1) + fx(hi, x0, x1)) / 2
-        cm, cr = SIDES["mix"]["corr"][b + 1], SIDES["ref"]["corr"][b + 1]
-        lab = words["bands"][b]
-        txt_w = tw(lab, 11.5, SANS, 600) + 10 + tw(f"{cm:.2f}", 11.5, MONO, 500) * 2 + 10
-        tx = cx - txt_w / 2
-        s.text(tx, sy + 54, lab, 11.5, S_INK, SANS, 600)
-        tx += tw(lab, 11.5, SANS, 600) + 10
-        s.text(tx, sy + 54, f"{cm:.2f}", 11.5, MIXC, MONO, 500)
-        tx += tw(f"{cm:.2f}", 11.5, MONO, 500) + 10
-        s.text(tx, sy + 54, f"{cr:.2f}", 11.5, REFC, MONO, 500)
-    wm, wr = SIDES["mix"]["width"][0], SIDES["ref"]["width"][0]
-    cm, cr = SIDES["mix"]["corr"][0], SIDES["ref"]["corr"][0]
-    rx = x1
-    for val, col in ((f"{cr:.2f}", REFC), (f"{cm:.2f}", MIXC), (words["corr_short"], S_DIM),
-                     (f"{wr:.2f}", REFC), (f"{wm:.2f}", MIXC), (words["width_w"], S_DIM), (words["whole"], S_INK)):
-        fam = MONO if col != S_DIM and col != S_INK else SANS
-        s.text(rx, sy, val, 11.5, col, fam, 600 if col == S_INK else 500, "end")
-        rx -= tw(val, 11.5, fam, 600 if col == S_INK else 500) + (14 if val == words["corr_short"] else 8)
-    return x0, x1, sy + 54
+    for b in range(3):
+        cr = c0 + (b + 1) * cw - 8
+        for row, key, fmt in ((rw, "width", "{:.2f}"), (rc, "corr", "{:+.2f}")):
+            vr = fmt.format(SIDES["ref"][key][b + 1]).replace("-", "\u2212")
+            vm = fmt.format(SIDES["mix"][key][b + 1]).replace("-", "\u2212")
+            s.text(cr, row + 4, vr, 11.5, REFC, MONO, 500, "end")
+            s.text(cr - 46, row + 4, vm, 11.5, MIXC, MONO, 500, "end")
 
 
 def selector(s, cx, cy, r, words, listen=0):
@@ -541,8 +561,9 @@ WORDS = {
                plr="Peak to loudness", mix_foot="Never changed by Comparatio",
                ref_foot="Lowered 7.1 dB to match your mix", tonal="Tonal balance", mix="Your mix", ref="Reference",
                res=["Thirds", "Sixths"], diff="Your mix against the reference", more_mix="More in your mix",
-               more_ref="More in the reference", match="Match EQ", stereo="Stereo width",
-               bands=["Lows", "Mids", "Highs"], whole="Whole", corr="Correlation", corr_short="corr.", width_w="width",
+               more_ref="More in the reference", match="Match EQ", stereo="Stereo",
+               bands=["Lows", "Mids", "Highs"], band_hz=["below 200 Hz", "200 Hz – 4 kHz", "above 4 kHz"],
+               width_row="Width", corr_row="Correlation", width_key="0 = mono", corr_key="+1 = mono", st_width="Stereo width", st_corr="Correlation",
                sel_mix="Your mix", sel_ref="Reference", m_title="Loudness match", m_match="Match",
                m_modes=["Integrated", "Short-term", "By hand"], m_over="Measured over",
                m_overs=["What has played", "Whole file"], offset="Offset", fade="Crossfade",
@@ -560,7 +581,9 @@ WORDS = {
                ref_foot="Bajada 7.1 dB para igualar tu mezcla", tonal="Equilibrio tonal", mix="Tu mezcla",
                ref="Referencia", res=["Tercios", "Sextos"], diff="Tu mezcla frente a la referencia",
                more_mix="Más en tu mezcla", more_ref="Más en la referencia", match="Igualación tonal",
-               stereo="Anchura estéreo", bands=["Graves", "Medios", "Agudos"], whole="Todo", corr="Correlación", corr_short="corr.", width_w="anchura",
+               stereo="Estéreo", bands=["Graves", "Medios", "Agudos"],
+               band_hz=["bajo 200 Hz", "200 Hz – 4 kHz", "sobre 4 kHz"], width_row="Anchura", width_key="0 = mono", corr_key="+1 = mono",
+               corr_row="Correlación", st_width="Anchura estéreo", st_corr="Correlación",
                sel_mix="Tu mezcla", sel_ref="Referencia", m_title="Igualar sonoridad", m_match="Igualar",
                m_modes=["Integrada", "A corto plazo", "A mano"], m_over="Medida sobre",
                m_overs=["Lo que ha sonado", "El archivo entero"], offset="Desfase", fade="Fundido",
@@ -593,7 +616,6 @@ def option_a(theme="slate", lang="en"):
     s.text(180, 507, w["mix_foot"], 11.5, PRINT, SANS, 500, "middle")
     s.text(1220, 507, w["ref_foot"], 11.5, PRINT, SANS, 500, "middle")
     x0, x1, cy = hero(s, 314, 72, 772, 416, w)
-    s.text(314 + 18, cy, w["corr"], 11.5, S_DIM, SANS, 500)
     # row 2: the loudness match, the selector, the match EQ, the blind test
     r2, r2h = 520, 188
     section(s, 60, r2, 498, r2h, w["m_title"])
@@ -710,13 +732,17 @@ TEXT = dict(
     piel_es="Se conserva: la consola de dos platinas entre mejillas de nogal, el frontal ahumado con su leyenda "
             "impresa y sus tornillos, el cristal oscuro, el gran selector cromado con sus joyas, las teclas con "
             "piloto, las perillas de faldón, los valores en mono; tu mezcla en rosa, la referencia en azul, la "
-            "igualación tonal en naranja.",
+            "igualación tonal en naranja. La consola es el objeto de la piel: conserva sus colores oscuros en "
+            "todos los temas, también en Paper, a propósito (como hoy); la consola clara es el acabado Ivory.",
     A_es="Dos torres de sonoridad se miran a través de la consola: cada una con su sonoridad a corto plazo en grande, "
          "su columna de nivel sobre la escala LUFS y, al lado, cuánto tiempo pasó la canción en cada sonoridad (su "
-         "dinámica, la que hoy es un histograma suelto), la integrada como una línea, y sus lecturas en una lista. "
+         "dinámica, la que hoy es un histograma suelto), la integrada como una línea, y sus lecturas en una lista "
+         "(con la anchura estéreo y la correlación de la señal entera). "
          "Entre ellas, el cristal protagonista sobre un solo eje de frecuencia: los dos equilibrios tonales, luego la "
          "diferencia misma (rosa donde tu mezcla tiene más, azul donde la referencia tiene más) con la sugerencia de "
-         "la igualación tonal dibujada encima en naranja, y la anchura estéreo banda a banda. Debajo, el gran "
+         "la igualación tonal dibujada encima en naranja, y el estéreo banda a banda en dos filas con su escala "
+         "impresa: la anchura (0 mono, 1, 2) como una franja abierta a ambos lados y la correlación (−1 … +1) como "
+         "una aguja por lado, cada número en su fila. Debajo, el gran "
          "selector cromado con la igualación de sonoridad a su lado, la igualación tonal y la prueba a ciegas; a lo "
          "largo del pie, las pistas de referencia (memorias, la vista general con el bucle, la reproducción).",
     B_es="La prueba a ciegas como protagonista: tres teclas enormes A, B y X, los ensayos como pilotos y la "
@@ -727,11 +753,15 @@ TEXT = dict(
              "stereo as a table), two columns of readings and four cards of small knobs; nothing leads",
     A_en="«The difference»: two loudness towers face each other across the console — each its short-term number "
          "big, the level column on the LUFS scale with the time the song sat at each loudness beside it (its "
-         "dynamics), the integrated as a line, the readings in one list; between them the hero glass on one "
+         "dynamics), the integrated as a line, the readings in one list (the whole signal's stereo width and "
+         "correlation among them); between them the hero glass on one "
          "frequency axis: both tonal balances, then the difference itself (rose where your mix has more, blue where "
-         "the reference has) with the match EQ's suggestion drawn on it in orange, then the stereo width band by "
-         "band; under it the big chrome selector with the loudness match beside it, the match EQ and the blind "
-         "test; the reference strip (memories, overview with the loop, playback) along the foot",
+         "the reference has) with the match EQ's suggestion drawn on it in orange, then the stereo band by band "
+         "in two rows with printed scales — width (0 mono · 1 · 2) as a spread either side of the centre, "
+         "correlation (−1 … +1) as a needle per side, each number in its own row; under it the big chrome selector with the loudness match beside it, the match EQ and the blind "
+         "test; the reference strip (memories, overview with the loop, playback) along the foot. Paper keeps the "
+         "dark console on purpose (as today): the console is the skin's object; the light console is the Ivory "
+         "colourway",
     B_en="«Blind»: the blind test as the hero — three big keys, the trials as lamps, the chance of guessing — over "
          "a smaller difference and the two loudness readings",
     why_en="A leads with what is really compared (the tonal difference, its correction on it) and gives every "
@@ -765,6 +795,7 @@ def pairs():
         ("level column lit (mix)", MIXC, GLASS_F, "ui"), ("level column lit (ref)", REFC, GLASS_F, "ui"),
         ("right answer lamp", RIGHT, sect, "ui"), ("wrong answer lamp", WRONG, sect, "ui"),
         ("loop edges on overview", MATCHC, glass_mid, "ui"), ("playhead", "#ffffff", glass_mid, "ui"),
+        ("stereo centre and 0 ticks", S_DIM, GLASS_F, "ui"), ("stereo needles (mix)", MIXC, GLASS_F, "ui"),
         ("graticule", GRAT, glass_mid, "decor"), ("section edge", EDGE, FACE, "decor"),
         ("key on its well", KEY_TOP, sect, "decor"), ("cheek on desk", CHEEK, DESK, "decor"),
     ]
@@ -820,6 +851,41 @@ PASSES = [
                 "histogram today's dynamics display already keeps (now drawn on the tower's scale), the bands' "
                 "width brackets at 1.0, Night's bloom with the kit's glow rings; Paper and Slate look alike because "
                 "the console is an object (ADR 0143's sheet) — the Ivory colourway is the light console"]),
+    dict(n=4, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review by the coordinator, 2026-12-21: the 10 withdrawn"],
+         still=["the stereo lane has no scale: nothing says what a bar's length means (mono … wide) or what the "
+                "grey ticks are",
+                "«Correlation» at the left reads like a row heading for numbers whose meaning is unclear; the "
+                "numbers under the bars were the demo's widths filed as correlations (today prints the widths, the "
+                "needles are the correlations)",
+                "the Whole's «width 0.22 0.40 corr. 0.01 0.22» on the lane's head is dense",
+                "say in TEXT that Paper keeping the dark console is intended"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the demo's stereo set to today's: the widths are the numbers today's face prints (mix 0.01 / "
+                  "0.00 / 0.11 / 0.26, reference 0.22 / 0.01 / 0.50 / 1.20 for whole / lows / mids / highs), the "
+                  "correlations are its needles read off the 200 % shot (mix +0.99 / +1.00 / +0.98 / +0.85, "
+                  "reference +0.79 / +0.99 / +0.81 / −0.35), each pair checked against ρ ≥ 1 − W, which holds for "
+                  "any levels",
+                  "the stereo lane re-drawn as two named rows over three band columns («Lows below 200 Hz», «Mids "
+                  "200 Hz – 4 kHz», «Highs above 4 kHz»): Width — a spread either side of the centre, 25 px a unit, "
+                  "ticks at 0, 1, 2 printed under the lows (2 1 0 1 2) and «0 = mono» under the row's name; "
+                  "Correlation — a −1 … +1 rule with the mix's needle above and the reference's below, «−1 0 +1» "
+                  "printed under the lows and «+1 = mono» under the row's name. Each number sits at its own row's "
+                  "end, mix then reference, so every number is a width or a correlation by where it is",
+                  "the whole signal's width and correlation moved off the lane's head into each tower's readings "
+                  "(«Stereo width 0.01», «Correlation +0.99»; the reference's 0.22 / +0.79) — per side, like the "
+                  "loudness readings; the tower's column 30 px shorter, the list at 16.5 px",
+                  "the difference lane 96 px (±6 dB, 8 px a dB) to give the stereo its two rows",
+                  "TEXT says Paper keeps the dark console on purpose: the console is the skin's object, the Ivory "
+                  "colourway is the light one",
+                  "Spanish rendered (Paper): «Graves bajo 200 Hz», «Agudos sobre 4 kHz», «Anchura estéreo», "
+                  "«Correlación» fit their places",
+                  "measure2 in Slate, Paper and Night: covered none (13 369 data points; Night 15 509 with its "
+                  "bloom); smallest text 11 px; knobs 49.4 px visible, the selector 109.2 (31.2 and 36.4 are the "
+                  "jewels); densest 200 × 200 the mix tower, 48 items against a median of 8; contrast 41 pairs × "
+                  "3 themes, text ≥ 4.89:1, marks ≥ 3.65:1, none below the bar"],
+         still=["the mix tower is the densest window (48 items, 44 before): its scale and eight readings, all "
+                "today's, now with the whole's stereo; earned, not open"]),
 ]
 
 
