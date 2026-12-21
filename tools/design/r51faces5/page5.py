@@ -123,6 +123,10 @@ def main():
       "revisión que intentó quitarle el 10 a cada una y otra pasada para corregir lo encontrado. Tu regla del 20/12: "
       "«buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar». <b>Lo que no marques = "
       "sigo con la recomendada.</b></p>")
+    w("<p class=nota><b>Tu respuesta del 21/12:</b> «Sí, apruebo el lote 5 y tus recomendaciones». Así que las "
+      "ocho quedan en A, y las dos preguntas (la bóveda de Spatium en lugar de la ventana Cola; los dibujos de Partes "
+      "y Grana de Unda en Play) quedan como recomendé. Las ocho están en 10 sin nada conocido por cambiar; sigo con "
+      "el sexto lote.</p>")
     w("<p class=nota><b>Preguntas en amarillo:</b> donde la A quita algo de la cara de hoy a cambio de algo mejor, "
       "te lo pregunto con mi recomendación ya marcada.</p>")
     w("<p class=lead>Nota /10 = composición (C) + personalidad (P) + controles (K) + pantalla (D) + legibilidad "

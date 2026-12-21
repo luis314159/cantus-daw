@@ -861,7 +861,7 @@ PASSES = [
          still=["value arcs from the minimum and no default notches (today: Detune, Resonance, Decay, Sustain)",
                 "the envelope lost its A, D·S and R and the mark at its left edge",
                 "the Partes and Grana pictures in Play are a change from today: the owner decides"]),
-    dict(n=7, lenses=(5, 5, 5, 5, 5), score=9.6,
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["every ring's arc from its default, the default's notch where it is not an end, on all three engines "
                   "(Detune 20 ct, Cutoff 2 kHz, Resonance 10 %, Attack 2 ms, Decay 600 ms, Sustain 100 %, Release "
                   "120 ms, Density 30 Hz, Length 80 ms, Spray 20 ms)",

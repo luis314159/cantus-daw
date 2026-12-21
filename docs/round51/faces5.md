@@ -2,7 +2,9 @@
 
 **Branch:** `r51/faces` (design only, no Rust).
 
-**Status:** drawn, reviewed and measured; waiting for the owner. Each unit has two directions, A and B, with A recommended. The page for him is `docs/round51/faces5/preguntas.html`.
+**Status:** approved by the owner on 2026-12-21. Each unit has two directions, A and B, with A recommended. The page for him is `docs/round51/faces5/preguntas.html`.
+
+**Approved, 2026-12-21:** all eight A faces and both recommendations: Spatium's vault replaces today's Tail window and its curve/EQ tabs, and Unda's Partes and Grana pictures move from Edit into Play. His words: «Sí, apruebo el lote 5 y tus recomendaciones». With its question answered, Unda goes to its final 10. All eight stand at 10, with nothing known left to change on the boards. These faces go to code as drawn; the next work is batch 6 (`docs/round51/faces6.md`).
 
 The bar is his: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar».
 
