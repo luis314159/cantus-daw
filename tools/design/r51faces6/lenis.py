@@ -299,7 +299,7 @@ def vwell(s, cx, y, w, val, unit, h=21, size=12.5):
         s.text(x0 + vw + 4, y + h / 2 + 4.5, unit, 11, V_DIM, SANS, 500)
 
 
-def cell(s, cx, top, label, v, val, unit, r=22, default=0.0, ww=74):
+def cell(s, cx, top, label, v, val, unit, r=25, default=0.0, ww=70):
     """A knob's cell on the panel: its printed name, the cap, the value in its well."""
     print_(s, cx, top, label, 12, LABEL, "middle", 500)
     cy = top + 16 + r
@@ -506,9 +506,9 @@ def screen(s, gx, gy, gw, gh, compact=False):
         yy = fy0 + (fy1 - fy0) * frac
         s.line(px0, yy, px1, yy, GRID, 1, dash="2 4" if frac != 0.5 else None)
         s.text(px0 - 8, yy + 4, word, 11, G_DIM, SANS, 500, "end")
-    data_open(s)
     fpts = [(fx(f), fy1 - (fy1 - fy0) * focus_weight(f) / 2) for f in FREQS]
     s.poly(fpts + [(px1, fy1), (px0, fy1)], fill=AMBER, op=0.12, closed=True)
+    data_open(s)
     # the curve parted under each band's handle: the handle carries the curve there
     holes = [(fx(b[1]) - 14, fx(b[1]) + 14) for b in BANDS]
     run = []
@@ -585,7 +585,7 @@ def option_a(theme="slate"):
     screen(s, gx, gy, gw, gh)
 
     # --- the deck under the screen: printed sections of the same panel
-    hy, top = 626, 644
+    hy, top = 630, 648
     rule_head(s, 64, hy, 150, "Time")
     cell(s, 104, top, "Attack", vlog(ATT, 0.5, 200), "5.0", "ms", default=vlog(5, 0.5, 200))
     cell(s, 184, top, "Release", vlog(REL, 5, 2000), "80.0", "ms", default=vlog(80, 5, 2000))
@@ -593,8 +593,9 @@ def option_a(theme="slate"):
     cell(s, 284, top, "From", vlog(LO_HZ, 20, 20000), "150", "Hz", default=0.0)
     cell(s, 364, top, "To", vlog(HI_HZ, 20, 20000), "20", "kHz", default=1.0)
     # the focus band: its on lamp in the heading, the six band keys, its three knobs
-    rule_head(s, 446, hy, 316, "Focus band")
+    print_(s, 446, hy, "Focus band", 12, INK, "start", 600, 0.04)
     bx = 446 + tw("Focus band", 12, SANS, 600, 0.04) + 14
+    s.line(bx + 46 + tw("Off", 11.5, SANS, 500) + 10, hy - 4, 446 + 316, hy - 4, RULE, 1)
     on = BANDS[PICKED][0]
     s.rect(bx, hy - 13, 38, 16, 8, fill=TEAL if on else "#3b4643", stroke=KEY_EDGE, sw=0.8)
     s.circle(bx + (30 if on else 8), hy - 5, 6, fill="#f2f6f5", stroke="#4c5754", sw=0.8)
@@ -610,14 +611,14 @@ def option_a(theme="slate"):
     _, bhz, bamt, bw = BANDS[PICKED]
     cell(s, 588, top, "Frequency", vlog(bhz, 20, 20000), "150", "Hz", default=vlog(150, 20, 20000))
     cell(s, 668, top, "Amount", vlin(bamt, -1, 1), "0", "%", default=0.5)
-    cell(s, 752, top, "Width", vlog(bw, 0.1, 4), "1.00", "oct", default=vlog(1, 0.1, 4), ww=84)
+    cell(s, 752, top, "Width", vlog(bw, 0.1, 4), "1.00", "oct", default=vlog(1, 0.1, 4), ww=80)
     rule_head(s, 806, hy, 154, "Output")
     cell(s, 842, top, "Mix", MIX, "100", "%", default=1.0)
     cell(s, 922, top, "Output", vlin(OUT_DB, -24, 24), "+0.7", "dB", default=0.5)
 
     # --- the foot: the badge and the model, the sockets
-    badge(s, 64, 792)
-    print_(s, 238, 818, "Resonance analyser and suppressor", 12.5, LABEL, "start", 500)
+    badge(s, 64, 800)
+    print_(s, 238, 826, "Resonance analyser and suppressor", 12.5, LABEL, "start", 500)
 
     # --- the right column: the heroes and the instrument's keys
     cxr = 1131
