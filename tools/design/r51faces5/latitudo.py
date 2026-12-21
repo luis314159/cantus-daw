@@ -706,7 +706,7 @@ PASSES = [
                   "side is louder than in the source)",
                   "the side's level (−9.0 dB) had gone from the scope: back in its corner",
                   "«80 %» had the speaker line through it: it hangs under its bar, over clear ground; Paper's "
-                  "brushing down again, no stroke darker than the printed scale",
+                  "brushing down again (0.13 → 0.07)",
                   "inventory against today's face: the scope with corr, side and balance; the width curve with its "
                   "three levels, two crossovers and mono line; the correlation by band; the tone lane with four "
                   "handles and 6 / 12 dB/oct; Width, Mid, Side, Rotation, Balance; Low, Mid, High and the two "

@@ -756,8 +756,8 @@ PASSES = [
                   "shape, readout, Remove and three knobs, Early level and size and what is heard, the key, the "
                   "reduction and four ducking knobs — all on A",
                   "measure2 in Slate, Paper, Night re-run: covered none; smallest text 11 px; densest 200 × 200 the "
-                  "corner of the EQ lane, the ducking card and the output (30 against a median of 11) — five cards "
-                  "meet there, no word nearer than 4 px to another"],
+                  "corner of the EQ lane, the ducking card and the output (30 against a median of 11)"
+                  ""],
          still=["nothing on the board I would change; for the code: dragging the roof between handles moves Decay, "
                 "the time axis steps to 10 or 30 s for long halls, clicking the EQ lane chooses an EQ band and the "
                 "Decay band card becomes that band's (as today's tab does), Plate and Spring hide the cyan sill "
