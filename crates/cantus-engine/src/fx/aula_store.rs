@@ -17,7 +17,7 @@ use cantus_core::Snapshot;
 use cantus_dsp::aula::prepare as prepare_kernel;
 use cantus_dsp::aula_conv::State;
 use cantus_dsp::aula_kernel::{Kernel, Layout};
-use cantus_dsp::aula_shape::{overview, Ir, Shape};
+use cantus_dsp::aula_shape::{bands, overview, Ir, Shape};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -79,6 +79,11 @@ pub struct Outline {
     pub paths: usize,
     /// Whether its source was there.
     pub found: bool,
+    /// Round 51 (Aula's face): the same spans' peaks of the response's lows and of its
+    /// highs (`cantus_dsp::aula_shape::bands`), linear. The highs reach what the outline's
+    /// rate holds (its Nyquist, 6 kHz).
+    pub lows: Arc<[f32]>,
+    pub highs: Arc<[f32]>,
 }
 
 /// The rate the editor's outlines are drawn at.
@@ -126,6 +131,8 @@ pub fn outline(source: u64, shape: [u32; 9]) -> Outline {
             seconds: 0.0,
             paths: 0,
             found: false,
+            lows: vec![0.0; OUTLINE].into(),
+            highs: vec![0.0; OUTLINE].into(),
         };
     };
     let shape_of = AulaNeed {
@@ -135,11 +142,14 @@ pub fn outline(source: u64, shape: [u32; 9]) -> Outline {
     }
     .shape();
     let ir = cantus_dsp::aula_shape::shape(&src, PREVIEW_RATE, &shape_of, true);
+    let (lows, highs) = bands(&ir, OUTLINE);
     let o = Outline {
         peaks: overview(&ir, OUTLINE).into(),
         seconds: ir.seconds(),
         paths: ir.format.paths(),
         found: true,
+        lows: lows.into(),
+        highs: highs.into(),
     };
     s.outlines.push(((source, shape), o.clone()));
     if s.outlines.len() > OUTLINES {

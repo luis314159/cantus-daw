@@ -255,16 +255,24 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     resp
 }
 
-/// The settings `--editor aula` and the screenshot tool open it with: Cantus's large hall,
-/// a little late, its highs damped, a third wet.
+/// The settings `--editor aula` and the screenshot tool open it with (round 51: the
+/// approved board's): Cantus's concert hall stretched a tenth, a little late, swelling in
+/// over 120 ms, its tail shortened and gated at −60 dB, both cuts on and its highs damped,
+/// a little wide, a quarter wet.
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     DawHost::new(app, strip, effect, "aula").set_many(
         &[
-            ("ir", 8.0),
-            ("predelay", 35.0),
-            ("damp", 0.35),
-            ("low", 90.0),
-            ("mix", 0.3),
+            ("ir", 7.0),
+            ("stretch", 1.1),
+            ("predelay", 60.0),
+            ("attack", 120.0),
+            ("decay", 0.7),
+            ("gate", -60.0),
+            ("low", 120.0),
+            ("high", 9_000.0),
+            ("damp", 0.45),
+            ("width", 1.2),
+            ("mix", 0.25),
         ],
         "cmd.fx_preset",
     );

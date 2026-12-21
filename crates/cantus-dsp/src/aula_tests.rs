@@ -325,3 +325,46 @@ fn the_room_a_response_gets_holds_its_stretches() {
     );
     assert!(overview(&ir, 100).iter().any(|v| *v > 0.0));
 }
+
+/// Round 51: the face's picture of the lows and the highs. A low tone is all lows, a high
+/// one all highs, each as loud as the tone (to a few per cent), over the same spans as the
+/// outline; a rate that cannot hold the highs gives none; the response is not touched.
+#[test]
+fn the_pictures_lows_and_highs_are_the_responses_own() {
+    use crate::aula_shape::{bands, HIGHS_HZ, LOWS_HZ};
+    let rate = 12_000.0;
+    let tone = |hz: f32| -> Vec<f32> {
+        (0..12_000)
+            .map(|i| 0.5 * math::sin(std::f32::consts::TAU * hz * i as f32 / rate))
+            .collect()
+    };
+    let low = Ir::from_channels(rate, vec![tone(LOWS_HZ / 5.0)]);
+    let high = Ir::from_channels(rate, vec![tone(HIGHS_HZ * 1.5)]);
+    let kept = low.clone();
+    let (l, h) = bands(&low, 64);
+    assert_eq!((l.len(), h.len()), (64, 64));
+    let mid = |v: &[f32]| v[8..56].iter().fold(f32::MAX, |m, x| m.min(*x));
+    let top = |v: &[f32]| v[8..56].iter().fold(0.0f32, |m, x| m.max(*x));
+    assert!(
+        (mid(&l) - 0.5).abs() < 0.03,
+        "the low tone in the lows: {}",
+        mid(&l)
+    );
+    assert!(top(&h) < 0.02, "and not in the highs: {}", top(&h));
+    let (l, h) = bands(&high, 64);
+    assert!(
+        (mid(&h) - 0.5).abs() < 0.03,
+        "the high tone in the highs: {}",
+        mid(&h)
+    );
+    assert!(top(&l) < 0.02, "and not in the lows: {}", top(&l));
+    assert_eq!(low, kept, "the response untouched");
+    // A room: its highs die sooner than its lows (the hall's RT60 above 3 kHz is shorter).
+    let hall = factory(7, rate);
+    let (l, h) = bands(&hall, 100);
+    let fall = |v: &[f32]| v[60..70].iter().sum::<f32>() / v[2..12].iter().sum::<f32>();
+    assert!(fall(&h) < fall(&l), "{} against {}", fall(&h), fall(&l));
+    // At 4 kHz nothing lies over the highs' split.
+    let slow = Ir::from_channels(4_000.0, vec![vec![0.5; 4_000]]);
+    assert!(bands(&slow, 10).1.iter().all(|v| *v == 0.0));
+}
