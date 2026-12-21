@@ -20,6 +20,7 @@ tuning), read in the steady part:
 
     python -I tb_probe9.py lip <version> <cells> [k=v ...] [| k=v ...]
     python -I tb_probe9.py law <version> 46,65 [k=v ...]                  # level against mouth pressure
+    python -I tb_probe9.py gate <version> 46mf,70mf [k=v ...] [| k=v ...]   # the listener's gates, fresh renders
     python -I tb_probe9.py robust <version> <cells like 41mf,65pp> [k=v ...] [| k=v ...]
 
 `cells` like 46:0.58,65:0.58 (midi:gamma); values as `tb_probe.parse`. Python, offline.
@@ -168,6 +169,35 @@ def law(version, cells, variants, log=print):
             log(f"{'':40s} dB/doubling " + " ".join(f"{v_:+5.1f}" for v_ in d))
 
 
+def gate(version, cells, variants, log=print):
+    """The artificial listener's gates on one fresh render per cell (`listener_w2`'s cells, refs
+    and `battery.gates`, the saxophone's thresholds): the failures, the grain over the takes'
+    largest (GRAIN fires over 2) and the largest AIR margin (dB over every take; fires over 3)."""
+    import lip_trombone as T
+    import listener_w2 as LW
+    import w2common as C
+    from soundlab import battery
+    cls = {"pp": "soft", "mf": "mid", "ff": "loud"}
+    cl = LW.cells("trombone")
+    for over in variants:
+        tag = " ".join(f"{k}={v_}" for k, v_ in over.items())
+        row, nf = [], 0
+        for cell in cells:
+            midi, dyn = int(cell[:2]), cell[2:]
+            es = sorted(cl[(midi, cls[dyn])], key=lambda e: (not e["anechoic"], e["inst"]))
+            refs = [r for r in (LW.ref_readings(e) for e in es) if "error" not in r]
+            y, info = T.tb_render(midi, dyn, 2.5, version=version, **over)
+            y = 0.5 * np.asarray(y, float) / (np.max(np.abs(y)) or 1.0)
+            m = battery.readings(y, T.SR, C.midi_hz(midi), anechoic=any(e["anechoic"] for e in es))
+            fs = battery.gates(m, refs, C.midi_hz(midi))
+            mg = LW.margins(m, refs)
+            air = max([v_ for k, v_ in mg.items() if k.startswith("AIR")] or [np.nan])
+            nf += len(fs)
+            g = {x.split(":")[0] for x in fs}
+            row.append(f"{cell} gr {mg.get('GRAIN_ratio', np.nan):4.1f} air {air:+5.1f} {'/'.join(sorted(g)) or 'ok'}")
+        log(f"{tag[:50]:50s} fails {nf:2d} | " + " | ".join(row))
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -175,7 +205,7 @@ def main(argv):
     cmd, ver, cells = argv[0], argv[1], argv[2].split(",")
     rest = " ".join(argv[3:]).split("|")
     variants = [TP.parse(r.split()) for r in rest] if argv[3:] else [{}]
-    {"lip": lip, "robust": robust, "law": law}[cmd](ver, cells, variants)
+    {"lip": lip, "robust": robust, "law": law, "gate": gate}[cmd](ver, cells, variants)
     return 0
 
 

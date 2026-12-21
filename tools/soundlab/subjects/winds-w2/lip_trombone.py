@@ -431,7 +431,7 @@ LAST = {}
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
               sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None,
-              stick=False, cdamp=0.0, ceil=0.0, ceil_k=0.0, ceil_damp=0.0):
+              stick=False, cdamp=0.0, ceil=0.0, ceil_k=0.0, ceil_damp=0.0, swing=None):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -469,6 +469,14 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
     u2 = pp = 0.0
     P, U, H = np.empty(n), np.empty(n), np.empty(n)
     US = np.zeros(n)
+    if swing is not None:           # round 10: the lips' swing into the cup as its own motion
+        # (Boutin et al. 2015: the longitudinal deflection leads the opening and sweeps air,
+        # 180 of the 400 cm^3/s peak to peak at B-flat 2): an outward-driven oscillator (w_s,
+        # Q_s, k_s) whose velocity, times `gain`, is flow into the cup; it does not open the lips
+        ws_, qs_, kks_, gs_ = swing
+        sc1 = 1.0 / (ws_ * ws_ * T * T)
+        sc2 = 1.0 / (qs_ * 2 * ws_ * T)
+        sxa = sxb = 0.0
     for i in range(n):
         if detune is not None and i % 32 == 0:
             b0, b2, a1, a2 = S.biquads(w * detune[i], Q, C, sr)
@@ -497,6 +505,10 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
                 us = sweep * (x - xa[j]) * sr / w_note
             xb[j], xa[j] = xa[j], x
             h += x
+        if swing is not None:
+            sx = (kks_ * (g - pp) - sxa * (1.0 - 2.0 * sc1) - sxb * (sc1 - sc2)) / (sc1 + sc2)
+            us += gs_ * (sx - sxa) * sr / w_note
+            sxb, sxa = sxa, sx
         if gap_at is not None and len(gap_at) > 2 and gap_at[0] < i < gap_at[0] + gap_at[2]:
             # round 7: the tongue's tip withdraws over gap_at[2] samples (a raised cosine); while
             # the lips would close past it they ride on it (their speed the tongue's)
@@ -1037,7 +1049,9 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                           int(p.get("gap_release", 0.0) * sr2))
                          if p.get("tongue_gap") else None, bool(p.get("stick")), p.get("contact_damp", 0.0),
                          p.get("ceil_abs", 0.0) / p["gamma"][dyn] if p.get("ceil_abs") else p.get("ceil", 0.0),
-                         p.get("ceil_k", 0.0), p.get("ceil_damp", 0.0))
+                         p.get("ceil_k", 0.0), p.get("ceil_damp", 0.0),
+                         (2 * np.pi * v.f * p["swing"][0], p["swing"][1], p["swing"][2], p["swing"][3])
+                         if p.get("swing") else None)
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
