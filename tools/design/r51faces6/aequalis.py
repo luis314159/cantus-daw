@@ -580,10 +580,10 @@ def band_strip(s, sel=SEL, es=False):
             ("Freq", "Frec.", _log(b["f"], 10, 30000), _log(1000, 10, 30000), "6.2", "kHz"),
             ("Gain", "Ganancia", _lin(b["g"], -30, 30), 0.5, "+0.0", "dB"),
             ("Q", "Q", _log(b["q"], 0.025, 40), _log(1.0, 0.025, 40), "3.00", ""))):
-        cell(s, hx + i * 80, y0 + 4, lab_es if es else lab_en, v, dflt, val, unit, r=24, col=col)
+        cell(s, hx + i * 82, y0 + 2, lab_es if es else lab_en, v, dflt, val, unit, r=27, col=col)
     # its dynamics, in the same strip: on is the Dynamic switch; above/below; the detector;
     # five knobs; the last seconds with the threshold
-    dx = hx + 2 * 80 + 48
+    dx = hx + 2 * 82 + 50
     s.line(dx - 12, y0 + 12, dx - 12, y1 - 12, DIM, 0.8, op=0.4)
     s.rect(dx, y0 + 13, 3, 12, 1.2, fill=col)
     s.text(dx + 9, y0 + 23, "Dinámica" if es else "Dynamics", 12.5, LABEL, SANS, 600)
@@ -806,4 +806,20 @@ PASSES = [
                   "Night its own: the sum blooms on the glass (SVG blur here, the kit's glow rings in code)",
                   "The out line a paler amber, told from band 1's orange at a glance (Paper a darker brown)"],
          still=["review pending"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["My review, trying to withdraw the 10: Freq, Gain and Q stood only a step over the small knobs "
+                  "(48 against 38 px): r 24 → 27, 54 px visible, the strip re-spaced (heroes 82 apart, Dynamics 2 px "
+                  "to the right); compared once more with today, mark by mark — nothing else missing; measured in "
+                  "Slate, Paper and Night"],
+         still=["the four handle numbers count as «over data» in measure2: each sits on its own grip, which hides "
+                "the curve under it (today's too) — the grips are the curves' handles, earned",
+                "on purpose, differing from today: the floating «Band 5 Bell · Dynamic 6.2 kHz…» readout over the "
+                "curve is gone (the strip under the dot says the same, nothing covers the spectrum); the mini "
+                "display's «Threshold −34.0 dB» word is gone (the Threshold knob beside the dashed line says it); "
+                "the analyser's Pre/Post/Key switches are its legend (In/Out/Key), in the glass's empty corner; the "
+                "phase modes in the short forms the locale has (Zero lat./Natural/Linear); Piano by the axis; "
+                "Output at the deck's left so the tab reaches bands down to ~80 Hz; one Dynamic switch (today's "
+                "card lamp sets the same fx.eq.dyn); the dBFS scale in its own gutter",
+                "for code: the tab follows the selected band as it is dragged; under ~80 Hz it stops at the strip's "
+                "start and the leader slants; Night's bloom with the kit's glow rings"]),
 ]

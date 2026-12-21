@@ -682,4 +682,17 @@ PASSES = [
                   "38 px visible or more (Formant 54, Mix 60); the Spanish board read at 2× — every word inside its "
                   "slot"],
          still=["review pending"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["My review, trying to withdraw the 10: compared once more with today's 200 % shot control by "
+                  "control and mark by mark (34 controls, 3 lamps, 2 needles, the band levels, the formant's ticks, "
+                  "«Bands 16», the carrier's words); viewed in full at 100 % in Slate, Paper and Night and the deck "
+                  "and glass at 2× (no line through a word); nothing found to change"],
+         still=["on purpose, differing from today: the carrier's share of each band (violet, below the seam) is a "
+                "new reading — the engine would send the carrier's band levels beside T_BANDS; today's four lines "
+                "(BANDS 16 · order 6, RANGE, FOLLOWERS, FORMANT) repeated knobs — only «Formant +0.0 st» stays, as "
+                "the ticks' legend, and «Bands 16 · order 6»; the needles moved from the right to the left column, "
+                "beside what they measure; the carrier's sections carry its violet, the voice's the green; the "
+                "oscillators' one cycle is new, from Saw, Pulse, Width and Noise",
+                "for code: the band-level bars drag as today (one stroke, one undo); the cells' bloom at night with "
+                "the kit's glow rings; the microphone follows `obj` (tube, desk microphone) as today"]),
 ]
