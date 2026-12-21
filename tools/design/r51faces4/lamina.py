@@ -60,11 +60,18 @@ GLASS_T = {
 THEME = "slate"
 
 
+# Modulation's violet as today's rings show it (read off the shots).
+MODS = {"slate": "#bfa9e6", "paper": "#6946b0", "night": "#c0a9e6"}
+MOD = MODS["slate"]
+
+
 def use(theme):
     global THEME
     THEME = theme
     globals().update(THEMES[theme])
     globals().update(GLASS_T[theme])
+    global MOD
+    MOD = MODS[theme]
 
 
 use("slate")
@@ -144,7 +151,20 @@ def title(s, x, y, text, size=12.5, ink=None):
     s.text(x, y, text, size, ink or LABEL, SANS, 600, track=0.04)
 
 
-def knob(s, cx, cy, r, v, default=0.0, bipolar=False):
+def turn(v, lo, hi, log=False):
+    """Where a value stands on its knob's travel (the parameter's own range and taper)."""
+    return math.log(v / lo) / math.log(hi / lo) if log else (v - lo) / (hi - lo)
+
+
+# Every knob at its real turn and default (cantus-core inst/epiano.rs); the third is where today's
+# modulation ring reaches (measured on the 200 % shot).
+T = {"Hardness": (0.5, 0.5, 0.9), "Decay at C4": (turn(8, 0.5, 30, True),) * 2, "Bell": (turn(-12, -40, 0),) * 2,
+     "Drive": (0.25, 0.2, 0.75), "Bass": (0.5, 0.5), "Treble": (0.5, 0.5),
+     "Rate": (turn(4.8, 0.5, 12, True), turn(5.5, 0.5, 12, True)), "Depth": (0.55, 0.0, 1.0),
+     "Dynamics": (turn(40, 20, 60),) * 2, "Gain": (turn(0.2, -48, 12), turn(0, -48, 12))}
+
+
+def knob(s, cx, cy, r, v, default=0.0, bipolar=False, mod=None):
     """A skirted knob (KnobShape::Skirted): a fluted black skirt with a lit lip, a brushed
     aluminium top and its white line; the value a rose arc on a track round it."""
     s.path(arc(cx, cy, r + 5, A0, A1), stroke=TRACK, sw=3, extra=' stroke-linecap="round"')
@@ -152,6 +172,12 @@ def knob(s, cx, cy, r, v, default=0.0, bipolar=False):
     if abs(v - d0) > 1e-3:
         s.path(arc(cx, cy, r + 5, ang(min(v, d0)), ang(max(v, d0))), stroke=ACC, sw=3,
                extra=' stroke-linecap="round"')
+    notch = 0.5 if bipolar else default
+    if 0.01 < notch < 0.99:  # the default's notch outside the track, as the kit's knob marks it
+        a = ang(notch)
+        s.line(*pt(cx, cy, r + 7, a), *pt(cx, cy, r + 9, a), DIM, 1.5, cap="butt")
+    if mod is not None:  # the modulation ring (kit/knob.rs paint_rings): from the value to where it reaches
+        s.path(arc(cx, cy, r + 9.5, ang(min(v, mod)), ang(max(v, mod))), stroke=MOD, sw=2)
     s.circle(cx, cy + 1.5, r, fill="#000", op=0.6, filt=s.shadow(3, 3, 0.6))
     s.circle(cx, cy, r, fill=s.lin([(0, mix(SKIRT, "#ffffff", 0.14)), (1, mix(SKIRT, "#000000", 0.3))]))
     s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
@@ -183,10 +209,10 @@ def vwell(s, cx, y, w, value, unit, size=12, h=20):
         s.text(cx, y + h / 2 + 4.3, value, size, INK, MONO, 500, "middle")
 
 
-def cell(s, cx, top, label, r, v, value, unit, default=0.0, bipolar=False, ww=None):
+def cell(s, cx, top, label, r, value, unit, ww=None):
     s.text(cx, top + 11, label, 11.5, LABEL, SANS, 600, "middle", track=0.02)
     cy = top + 20 + r + 6
-    knob(s, cx, cy, r, v, default, bipolar)
+    knob(s, cx, cy, r, *T[label][:2], mod=T[label][2] if len(T[label]) > 2 else None)
     vwell(s, cx, cy + r + 10, ww or max(62, tw(value + " " + unit, 12, MONO, 500) + 18), value, unit)
     return cy
 
@@ -254,7 +280,7 @@ def elevation(s, x0=28, ry=206):
     s.poly(dn, stroke=ROSE, sw=1, op=0.7)
     s.line(t0, ry, tip, ry, STEEL, 2.4 * E)
     data_close(s)
-    s.text(tip - 8, ry - SWING * k * 5 - 8, "swing ×5", 11, ROSE, SANS, 500, "end")
+    s.text(tip, ry - e(46) - 8, f"swing ±{SWING:.2f} mm, drawn ×5", 11, ROSE, SANS, 500, "end")
     # the tuning spring
     sx = t0 + 0.72 * L * k
     for i in range(6):
@@ -275,11 +301,11 @@ def elevation(s, x0=28, ry=206):
         s.line(xx, py - e(12), xx, py + e(12), "#3a1d10", 0.8, op=0.7)
     s.circle(tip + e(6), ry, e(24), stroke=GL_DIM, sw=1, extra=' stroke-dasharray="3 3"')
     s.text(sx + e(7), ry + e(48), "tuning spring", 11, GL_DIM, SANS, 500, "middle")
-    s.text(tip + GAP * k + e(16), ry + max(e(24), SWING * k * 5) + 18, "pickup", 11, GL_DIM, SANS, 500, "middle")
+    s.text(tip + e(6) + 11, ry + max(e(24), SWING * k * 5) + 18, "pickup", 11, GL_DIM, SANS, 500, "end")
     # scale and caption
     s.line(x0, ry + e(96), x0 + 10 * k, ry + e(96), GL_INK, 1.4)
     s.text(x0 + 10 * k + 6, ry + e(96) + 4, "10 mm", 11, GL_DIM, MONO, 500)
-    s.text(GX0 + 18, GY0 + 46, f"C4, the key last played: a {L:.0f} mm tine", 11.5, GL_DIM, SANS, 500)
+    s.text(GX0 + 18, GY0 + 46, f"C4 (261.6 Hz), the key last played: a {L:.0f} mm tine", 11.5, GL_DIM, SANS, 500)
     return tip, ry
 
 
@@ -294,7 +320,7 @@ def detail(s, tip, ry):
     xm = lambda mm: DCX + mm * DK
     yc = lambda v: CURVE_B - v * (CURVE_B - CURVE_T)
     s.line(tip + 6 + 24 * E * 0.7, ry - 24 * E * 0.7, DX0 - 8, CURVE_T - 8, GL_DIM, 0.8, dash="3 3")
-    s.line(tip + 6 + 24 * E * 0.7, ry + 24 * E * 0.7, DX0 - 8, GY1 - 8, GL_DIM, 0.8, dash="3 3")
+    s.line(tip + 6 + 24 * E * 0.7, ry + 24 * E * 0.7, DX0 - 25, GY1 - 8, GL_DIM, 0.8, dash="3 3")
     s.text(DX0, 86, "At the tip, turned ¼", 12, GL_INK, SANS, 600)
     for mm in range(-3, 4):
         x = xm(mm)
@@ -364,7 +390,7 @@ def made(s):
     outp = [(OX0 + i / 95 * (OX1 - OX0), mid - cyc[i] / amp * (yb - yt) * 0.46) for i in range(96)]
     s.poly(outp, stroke=ROSE, sw=2.2)
     data_close(s)
-    s.text(OX0, yb + 16, "swing", 11, GL_DIM, SANS, 500)
+    s.text(OX0 + 28, yb + 16, "swing", 11, GL_DIM, SANS, 500)
     s.text(OX1, yb + 16, "out", 11, ROSE, SANS, 600, "end")
     # harmonics
     hs = harmonics(5)
@@ -448,21 +474,21 @@ def rail(s, x0=12, y0=384, x1=1028, y1=556):
         s.line(c, y0 + 18, c, y1 - 14, BRASS, 1, op=0.6)
     top = y0 + 36
     title(s, x0 + 18, y0 + 30, "Tine")
-    for cx, (lab, v, val, unit, d) in zip((70, 160, 248), (("Hardness", 0.5, "50", "%", 0.5),
-                                                          ("Decay at C4", 0.62, "8.00", "s", 0.62),
-                                                          ("Bell", 0.7, "−12.0", "dB", 0.7))):
-        cell(s, cx, top + 8, lab, 20, v, val, unit, default=d)
+    for cx, (lab, val, unit) in zip((70, 160, 248), (("Hardness", "50", "%"),
+                                                          ("Decay at C4", "8.00", "s"),
+                                                          ("Bell", "−12.0", "dB"))):
+        cell(s, cx, top + 8, lab, 20, val, unit)
     title(s, 306, y0 + 30, "Preamp")
-    cell(s, 372, top, "Drive", 28, 0.25, "25", "%", default=0.2, ww=70)
-    cell(s, 458, top + 8, "Bass", 20, 0.5, "+0.0", "dB", bipolar=True)
-    cell(s, 530, top + 8, "Treble", 20, 0.5, "+0.0", "dB", bipolar=True)
+    cell(s, 372, top, "Drive", 28, "25", "%", ww=70)
+    cell(s, 458, top + 8, "Bass", 20, "+0.0", "dB")
+    cell(s, 530, top + 8, "Treble", 20, "+0.0", "dB")
     title(s, 596, y0 + 30, "Tremolo")
     rocker_v(s, 596, top + 4, 92, 30, ["Auto", "Pan", "Amplitude"], 0)
-    cell(s, 740, top + 8, "Rate", 20, 0.42, "4.80", "Hz", default=0.45)
-    cell(s, 822, top, "Depth", 28, 0.55, "55", "%", default=0.0, ww=70)
+    cell(s, 740, top + 8, "Rate", 20, "4.80", "Hz")
+    cell(s, 822, top, "Depth", 28, "55", "%", ww=70)
     title(s, 886, y0 + 30, "Output")
-    cell(s, 922, top + 8, "Dynamics", 20, 0.6, "40", "dB", default=0.6)
-    cell(s, 990, top + 8, "Gain", 20, 0.52, "+0.2", "dB", bipolar=True)
+    cell(s, 922, top + 8, "Dynamics", 20, "40", "dB")
+    cell(s, 990, top + 8, "Gain", 20, "+0.2", "dB")
 
 
 def rocker_v(s, x, y, w, hseg, words, chosen):
@@ -483,6 +509,19 @@ def rocker_v(s, x, y, w, hseg, words, chosen):
 SOURCES = [("VEL", "#5aa0e6"), ("KEY", "#5aa0e6"), ("MW", "#8cc04a"), ("AT", "#8cc04a"), ("PB", "#8cc04a"),
            ("EXPR", "#8cc04a"), ("SUS", "#8cc04a")]
 MACROS = [("Bark", "Ladrido"), ("Drive", "Saturación"), ("Tremolo", "Trémolo"), ("Hardness", "Dureza")]
+
+
+# The sources' colours on Paper, as today's chips wear them (read off the shot): the dark themes'
+# are only 1.5–2.8:1 on a white chip.
+PAPER_SRC = {"#5aa0e6": "#275bac", "#8cc04a": "#456a1c"}
+
+
+def src(hue):
+    return PAPER_SRC[hue] if THEME == "paper" else hue
+
+
+def chip_ground():
+    return mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6)
 
 
 def menu_key(s, x, y):
@@ -513,7 +552,7 @@ def bands(s, y, h=44, split=560):
         x, yy = cx + i * cw, y + (h - 20) / 2
         s.rect(x, yy, cw - 6, 20, 3, fill=mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6),
                stroke=PLATE_EDGE, sw=0.8)
-        s.rect(x + 4, yy + 4, 2.4, 12, 1, fill=hue)
+        s.rect(x + 4, yy + 4, 2.4, 12, 1, fill=src(hue))
         s.text(x + 11, yy + 14, name, 11, INK, COND, 600, track=0.02)
 
 def _lum(c):
@@ -596,17 +635,17 @@ def option_b():
     s.poly([(xm(-SWING + i / 30 * 2 * SWING), 180 - flux(-SWING + i / 30 * 2 * SWING) * 100) for i in range(31)],
            stroke=ROSE, sw=3)
     data_close(s)
-    s.text(30, 180, "gap 1.60 mm · offset +0.60 mm · swinging ±1.60 mm", 11.5, GL_DIM, SANS, 500)
+    s.text(30, 78, "gap 1.60 mm · offset +0.60 mm · swinging ±1.60 mm", 11.5, GL_DIM, SANS, 500)
     panel(s, 12, 204, 1016, 352, r=10)
     s.rect(30, 220, 980, 34, 4, fill=s.lin([(0, mix(BRASS, "#ffffff", 0.3)), (1, mix(BRASS, "#000000", 0.25))]))
     s.text(520, 243, "L A M I N A", 15, "#3a2410", SANS, 600, "middle")
-    for i, (lab, v, val, unit) in enumerate((("Hardness", 0.5, "50", "%"), ("Drive", 0.25, "25", "%"),
-                                             ("Bass", 0.5, "+0.0", "dB"), ("Treble", 0.5, "+0.0", "dB"),
-                                             ("Rate", 0.42, "4.80", "Hz"), ("Depth", 0.55, "55", "%"))):
-        cell(s, 100 + i * 164, 268, lab, 38, v, val, unit, default=0.0 if lab in ("Drive", "Depth") else 0.5)
-    for i, (lab, v, val, unit) in enumerate((("Decay at C4", 0.62, "8.00", "s"), ("Bell", 0.7, "−12.0", "dB"),
-                                             ("Dynamics", 0.6, "40", "dB"), ("Gain", 0.52, "+0.2", "dB"))):
-        cell(s, 100 + i * 120, 420, lab, 20, v, val, unit, default=v)
+    for i, (lab, val, unit) in enumerate((("Hardness", "50", "%"), ("Drive", "25", "%"),
+                                             ("Bass", "+0.0", "dB"), ("Treble", "+0.0", "dB"),
+                                             ("Rate", "4.80", "Hz"), ("Depth", "55", "%"))):
+        cell(s, 100 + i * 164, 268, lab, 38, val, unit)
+    for i, (lab, val, unit) in enumerate((("Decay at C4", "8.00", "s"), ("Bell", "−12.0", "dB"),
+                                             ("Dynamics", "40", "dB"), ("Gain", "+0.2", "dB"))):
+        cell(s, 100 + i * 120, 420, lab, 20, val, unit)
     rocker(s, 600, 452, 260, 26, ["Auto", "Pan", "Amplitude"], 0)
     s.text(600, 440, "Tremolo", 11.5, LABEL, SANS, 600)
     bands(s, 562)
@@ -618,6 +657,8 @@ def pairs():
     """Every ink on its ground in the current theme, for contrast4.py."""
     return [
         ("C label on the lit key", ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#3a2430"), mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "text"),
+        ("modulation ring on rail", MOD, PLATE, "ui"),
+        *((f"source {n} on its chip", src(c), chip_ground(), "ui") for n, c in SOURCES),
         ("menu dots on their key", DIM, ROCK, "ui"),
         ("C label on a white key", "#5b4a50", KEY_W, "text"),
         ("label on rail", LABEL, PLATE, "text"), ("dim on rail", DIM, PLATE, "text"),
@@ -721,6 +762,17 @@ PASSES = [
                 "pass 5's larger tine left the close-up's lower dashed lead line crossing «pickup» and «+0.60 mm» "
                 "(measure2 counts labels over data, not a line over a label); pass 5 had judged only Slate's glass "
                 "and the chips, not the whole board in three themes; so its 10 is withdrawn"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the modulation rings back (coordinator, 2026-12-21), today's violet at today's extents: Hardness, "
+                  "Drive, Depth (≥ 5.7:1 on the rail)",
+                  "every knob at its real turn and default from inst/epiano.rs: Decay, Rate, Dynamics and Gain pointed "
+                  "wrong; the kit's default notches back",
+                  "the close-up's lower lead line clear of «pickup» and «+0.60 mm»; «swing» moved off the axis's «mm»",
+                  "the sources' colours on Paper are today's darker ones: ours were 1.5–2.8:1 on the white chips and "
+                  "were not in the pairs; now they are",
+                  "B: the pickup's readout moved off the curve that ran through it",
+                  "two of today's readouts were missing and are back: 261.6 Hz beside C4, and the swing's ±1.60 mm"],
+         still=["nothing I know to change: both full boards read at 100 % in three themes and every label at 2×"]),
 ]
 
 

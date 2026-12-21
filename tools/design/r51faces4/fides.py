@@ -53,10 +53,18 @@ P_COPPER, P_TEAL, P_WOOD = "#9a3a1c", "#0d6660", "#c99a6b"
 THEME = "slate"
 
 
+# Modulation's violet as today's rings show it (read off the shots); the plan's paper is light in
+# every theme, so it takes the light theme's.
+MODS = {"slate": "#ae91e2", "paper": "#7750c7", "night": "#ae90e2"}
+MOD, P_MOD = MODS["slate"], MODS["paper"]
+
+
 def use(theme):
     global THEME
     THEME = theme
     globals().update(THEMES[theme])
+    global MOD
+    MOD = MODS[theme]
 
 
 use("slate")
@@ -138,7 +146,25 @@ def title(s, x, y, w, text, size=12.5):
     s.line(tx, y - 4, x + w, y - 4, ACC, 1, op=0.55)
 
 
-def knob(s, cx, cy, r, v, default=0.0, bipolar=False, ends=None):
+def turn(v, lo, hi, log=False):
+    """Where a value stands on its knob's travel (the parameter's own range and taper)."""
+    return math.log(v / lo) / math.log(hi / lo) if log else (v - lo) / (hi - lo)
+
+
+# Every knob at its real turn and default (cantus-core inst/fides.rs, the Marimba preset); the third is
+# where today's modulation ring reaches (measured on the 200 % shot).
+T = {"Contact": (turn(2.0, 0.05, 20, True), turn(0.6, 0.05, 20, True), turn(2.0, 0.05, 20, True) - 0.35),
+     "Velocity tone": (0.6, 0.5), "Strike noise": (0.06, 0.0), "Tone": (1.0, 1.0),
+     "Level": (turn(0, -24, 12), turn(0, -24, 12)), "Velocity": (0.8, 0.7), "Noise": (0.0, 0.0),
+     "MPE slide": (0.5, 0.5), "Position": (turn(0.40, 0.01, 0.5), turn(0.13, 0.01, 0.5), 1.0),
+     "Listen": (1.0, turn(0.37, 0.01, 0.5)),
+     "Decay": (turn(1.4, 0.02, 60, True), turn(4.0, 0.02, 60, True), turn(1.4, 0.02, 60, True) + 0.30),
+     "Material": (0.35, 0.45), "Inharmonicity": (0.5, 0.5), "Body mix": (0.6, 0.6, 1.0), "Size": (0.5, 0.5),
+     "Ring": (0.5, 0.5), "Release": (1.0, turn(0.4, 0.02, 60, True)), "Width": (0.5, 0.4),
+     "Gain": (turn(-17, -48, 12), turn(0, -48, 12))}
+
+
+def knob(s, cx, cy, r, v, default=0.0, bipolar=False, ends=None, mod=None):
     """A capped knob (KnobShape::Cap): a dark knurled skirt with a lit rim that stands off the
     plate, a silver cap and its pointer; the value a copper arc on a track; `ends` prints the
     scale's two ends under the arc."""
@@ -147,6 +173,12 @@ def knob(s, cx, cy, r, v, default=0.0, bipolar=False, ends=None):
     if abs(v - d0) > 1e-3:
         s.path(arc(cx, cy, r + 4.5, ang(min(v, d0)), ang(max(v, d0))), stroke=ACC, sw=3,
                extra=' stroke-linecap="round"')
+    notch = 0.5 if bipolar else default
+    if 0.01 < notch < 0.99:  # the default's notch outside the track, as the kit's knob marks it
+        a = ang(notch)
+        s.line(*pt(cx, cy, r + 7, a), *pt(cx, cy, r + 9, a), DIM, 1.5, cap="butt")
+    if mod is not None:  # the modulation ring (kit/knob.rs paint_rings): from the value to where it reaches
+        s.path(arc(cx, cy, r + 9, ang(min(v, mod)), ang(max(v, mod))), stroke=MOD, sw=2)
     if ends:  # the scale's two words beside the arc's ends, clear of the well under it
         s.text(cx - r - 7, cy + r + 4, ends[0], 11, SCALE, SANS, 500, "end")
         s.text(cx + r + 7, cy + r + 4, ends[1], 11, SCALE, SANS, 500, "start")
@@ -182,12 +214,12 @@ def vwell(s, cx, y, w, value, unit, size=12, h=20):
         s.text(cx, y + h / 2 + 4.3, value, size, INK, MONO, 500, "middle")
 
 
-def cell(s, cx, top, label, r, v, value, unit, default=0.0, bipolar=False, ww=None, ends=None):
+def cell(s, cx, top, label, r, value, unit, ww=None, ends=None, gap=9):
     """Label over the knob, the value in its well under it."""
     s.text(cx, top + 11, label, 11.5, LABEL, SANS, 600, "middle", track=0.02)
     cy = top + 20 + r + 5
-    knob(s, cx, cy, r, v, default, bipolar, ends)
-    vwell(s, cx, cy + r + 9, ww or max(60, tw(value + " " + unit, 12, MONO, 500) + 16), value, unit)
+    knob(s, cx, cy, r, *T[label][:2], ends=ends, mod=T[label][2] if len(T[label]) > 2 else None)
+    vwell(s, cx, cy + r + gap, ww or max(60, tw(value + " " + unit, 12, MONO, 500) + 16), value, unit)
     return cy
 
 
@@ -384,6 +416,19 @@ SOURCES = [("ENV1", "#c9d34a"), ("LFO1", "#b07ce8"), ("VEL", "#5aa0e6"), ("KEY",
 MACROS = [("Hardness", "Dureza"), ("Decay", "Caída"), ("Body", "Cuerpo"), ("Position", "Posición")]
 
 
+# The sources' colours on Paper, as today's chips wear them (read off the shot): the dark themes'
+# are only 1.5–2.8:1 on a white chip.
+PAPER_SRC = {"#c9d34a": "#747c00", "#b07ce8": "#6a40c4", "#5aa0e6": "#275bac", "#d777c4": "#a83390", "#8cc04a": "#456a1c"}
+
+
+def src(hue):
+    return PAPER_SRC[hue] if THEME == "paper" else hue
+
+
+def chip_ground():
+    return mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6)
+
+
 def menu_key(s, x, y):
     """The band's own ••• menu (today's, at its card's corner): three round dots on a small key,
     under the band's name."""
@@ -417,7 +462,7 @@ def bands(s, y, macros=MACROS, sources=SOURCES, split=548, h=48):
         x, yy = cx + c * cw, cy + r * 19
         s.rect(x, yy, cw - 5, 17, 3, fill=mix(PLATE, "#000000", 0.25) if THEME != "paper" else mix(PLATE, "#ffffff", 0.6),
                stroke=PLATE_EDGE, sw=0.8)
-        s.rect(x + 3, yy + 3, 2.4, 11, 1, fill=hue)
+        s.rect(x + 3, yy + 3, 2.4, 11, 1, fill=src(hue))
         s.text(x + 10, yy + 12.6, name, 11, INK, COND, 600, track=0.02)
 
 def _lum(c):
@@ -530,6 +575,9 @@ def plan(s):
     s.line(xm, BY - 14, xm, 66, P_TEAL, 0.8, dash="2 2")
     dim_line(s, BX0, xs - 10, 88, P_COPPER, "Position", "40 %")
     dim_line(s, xm, BX1, 72, P_TEAL, "Listen", "50 %")
+    # Position's modulation ring, laid along its own line: from the strike to where it reaches (50 %)
+    s.line(xs, 88, xm, 88, P_COPPER, 1, op=0.45)
+    s.line(xs, 84, bar_x(0.50), 84, P_MOD, 2, cap="butt")
     # the bar (A): the marimba's undercut, its node holes, its first mode faint along it
     top, bot = BY, BY + BH
     a, b = bar_x(0.3), bar_x(0.7)
@@ -612,7 +660,10 @@ def ladder_view(s):
         s.text(LX0 - 10, y + 4, f"{v:+d} dB".replace("+0", "0").replace("-", "−"), 11, P_DIM, MONO, 500, "end")
     for t, lab in ((0.1, "0.1 s"), (1.0, "1 s")):
         y = LAX + 2 + math.log10(t / 0.01) * DN_PX
-        s.line(LX0 - 6, y, LX1, y, P_GRID2, 0.7, dash="3 3")
+        gx = lad_x(3.99) + 4 if lab == "0.1 s" else lad_x(1.0) + 5  # the line breaks round the label on it
+        gw = tw("0.24 s" if lab == "0.1 s" else "1.4 s", 11, MONO, 500) + 8
+        s.line(LX0 - 6, y, gx, y, P_GRID2, 0.7, dash="3 3")
+        s.line(gx + gw, y, LX1, y, P_GRID2, 0.7, dash="3 3")
         s.text(LX0 - 10, y + 4, lab, 11, P_DIM, MONO, 500, "end")
     s.line(LX0 - 6, LAX, LX1, LAX, P_INK, 1.1)
     for r, lab in ((1, "×1"), (2, "×2"), (4, "×4"), (8, "×8"), (16, "×16"), (32, "×32"), (64, "×64")):
@@ -659,17 +710,17 @@ def exciter(s, x0=568, y0=34, x1=1028, y1=346):
     for i, (word, fn) in enumerate(EXCITERS):
         tile(s, x0 + 14 + i * (tw_ + 4), y0 + 32, tw_, 46, word, word == "Mallet", fn)
     hx = x0 + 78
-    cell(s, hx, y0 + 90, "Contact", 30, 0.55, "2.0", "ms", ww=74, ends=("hard", "soft"))
+    cell(s, hx, y0 + 90, "Contact", 30, "2.0", "ms", ww=74, ends=("hard", "soft"))
     cols = [x0 + 196, x0 + 296, x0 + 396]
-    for cx, (lab, v, val, unit, d) in zip(cols, (("Velocity tone", 0.6, "60", "%", 0.5),
-                                                ("Strike noise", 0.06, "6", "%", 0.0),
-                                                ("Tone", 1.0, "20.0", "kHz", 1.0))):
-        cell(s, cx, y0 + 96, lab, 19, v, val, unit, default=d)
-    for cx, (lab, v, val, unit, d) in zip([hx] + cols, (("Level", 0.667, "+0.0", "dB", 0.667),
-                                                       ("Velocity", 0.8, "80", "%", 0.7),
-                                                       ("Noise", 0.0, "0", "%", 0.0),
-                                                       ("MPE slide", 0.5, "50", "%", 0.5))):
-        cell(s, cx, y0 + 206, lab, 19, v, val, unit, default=d)
+    for cx, (lab, val, unit) in zip(cols, (("Velocity tone", "60", "%"),
+                                                ("Strike noise", "6", "%"),
+                                                ("Tone", "20.0", "kHz"))):
+        cell(s, cx, y0 + 96, lab, 19, val, unit)
+    for cx, (lab, val, unit) in zip([hx] + cols, (("Level", "+0.0", "dB"),
+                                                       ("Velocity", "80", "%"),
+                                                       ("Noise", "0", "%"),
+                                                       ("MPE slide", "50", "%"))):
+        cell(s, cx, y0 + 206, lab, 19, val, unit)
 
 
 def resonator(s, x0=12, y0=354, x1=560, y1=556):
@@ -682,9 +733,9 @@ def resonator(s, x0=12, y0=354, x1=560, y1=556):
         r, c = divmod(i, 3)
         tile(s, x0 + 14 + c * (tw_ + 4), y0 + 32 + r * (th + 4), tw_, th, word, word == "Marimba bar", fn)
     kx = x0 + 14 + 3 * (tw_ + 4) + 8
-    cell(s, kx + 50, y0 + 40, "Decay", 32, 0.55, "1.40", "s", ww=76)
-    cell(s, kx + 150, y0 + 52, "Material", 19, 0.35, "35", "%", default=0.45, ends=("wood", "metal"))
-    cell(s, kx + 238, y0 + 52, "Inharmonicity", 19, 0.5, "0", "%", bipolar=True)
+    cell(s, kx + 50, y0 + 40, "Decay", 32, "1.40", "s", ww=76)
+    cell(s, kx + 150, y0 + 52, "Material", 19, "35", "%", ends=("wood", "metal"))
+    cell(s, kx + 238, y0 + 52, "Inharmonicity", 19, "0", "%")
 
 
 def lamp(s, xr, y, on, word):
@@ -710,25 +761,25 @@ def body(s, x0=568, y0=354, x1=848, y1=556):
     """The body: off is its lamp in the heading (today's «None» tile), so the six bodies sit in a
     clean 3 × 2 grid; Body mix, Size and Ring under them."""
     panel(s, x0, y0, x1 - x0, y1 - y0)
-    lx = lamp(s, x1 - 14, y0 + 9, BODY_ON, "On" if BODY_ON else "Off")
+    lx = lamp(s, x1 - 14, y0 + 8, BODY_ON, "On" if BODY_ON else "Off")
     title(s, x0 + 14, y0 + 22, lx - 10 - (x0 + 14), "Body")
     tw_, th = (x1 - x0 - 28 - 8) / 3, 35
     for i, (word, fn) in enumerate(BODIES[1:]):
         r, c = divmod(i, 3)
-        tile(s, x0 + 14 + c * (tw_ + 4), y0 + 32 + r * (th + 4), tw_, th, word, BODY_ON and word == "Guitar", fn)
-    for i, (lab, v, val, unit, d) in enumerate((("Body mix", 0.6, "60", "%", 0.6), ("Size", 0.5, "100", "%", 0.5),
-                                                ("Ring", 0.5, "100", "%", 0.5))):
-        cell(s, x0 + 56 + i * 84, y0 + 110, lab, 19, v, val, unit, default=d, ww=60)
+        tile(s, x0 + 14 + c * (tw_ + 4), y0 + 30 + r * (th + 4), tw_, th, word, BODY_ON and word == "Guitar", fn)
+    for i, (lab, val, unit) in enumerate((("Body mix", "60", "%"), ("Size", "100", "%"),
+                                                ("Ring", "100", "%"))):
+        cell(s, x0 + 56 + i * 84, y0 + 106, lab, 19, val, unit, ww=60, gap=6)
 
 
 def output(s, x0=856, y0=354, x1=1028, y1=556):
     """The output as three rows, each knob with its word and value beside it."""
     panel(s, x0, y0, x1 - x0, y1 - y0)
     title(s, x0 + 14, y0 + 22, x1 - x0 - 28, "Output")
-    for i, (lab, v, val, unit, d) in enumerate((("Release", 0.95, "60.0", "s", 0.25), ("Width", 0.5, "50", "%", 0.4),
-                                                ("Gain", 0.52, "−17.0", "dB", 0.8))):
+    for i, (lab, val, unit) in enumerate((("Release", "60.00", "s"), ("Width", "50", "%"),
+                                                ("Gain", "−17.0", "dB"))):
         cy = y0 + 62 + i * 52
-        knob(s, x0 + 38, cy, 19, v, d)
+        knob(s, x0 + 38, cy, 19, *T[lab])
         s.text(x0 + 72, cy - 5, lab, 11.5, LABEL, SANS, 600)
         w_ = tw(val + " " + unit, 12, MONO, 500) + 14
         vwell(s, x0 + 72 + w_ / 2, cy + 1, w_, val, unit)
@@ -791,12 +842,12 @@ def option_b():
         r, c = divmod(i, 3)
         tile(s, xr + 14 + c * 126, 162 + r * 30, 122, 26, word, word == "Marimba bar", lambda *a: None)
     title(s, xr + 14, 300, W - 40 - xr, "Sound")
-    for i, (lab, v, val, unit) in enumerate((("Contact", 0.55, "2.0", "ms"), ("Decay", 0.55, "1.40", "s"),
-                                             ("Material", 0.35, "35", "%"), ("Position", 0.8, "40", "%"))):
-        cell(s, xr + 52 + i * 94, 312, lab, 20, v, val, unit)
-    for i, (lab, v, val, unit) in enumerate((("Listen", 1.0, "50", "%"), ("Body mix", 0.6, "60", "%"),
-                                             ("Release", 0.95, "60.0", "s"), ("Gain", 0.52, "−17.0", "dB"))):
-        cell(s, xr + 52 + i * 94, 432, lab, 20, v, val, unit)
+    for i, (lab, val, unit) in enumerate((("Contact", "2.0", "ms"), ("Decay", "1.40", "s"),
+                                             ("Material", "35", "%"), ("Position", "40", "%"))):
+        cell(s, xr + 52 + i * 94, 312, lab, 20, val, unit)
+    for i, (lab, val, unit) in enumerate((("Listen", "50", "%"), ("Body mix", "60", "%"),
+                                             ("Release", "60.00", "s"), ("Gain", "−17.0", "dB"))):
+        cell(s, xr + 52 + i * 94, 432, lab, 20, val, unit)
     bands(s, 562, h=44)
     keyboard(s, 612, 40, lit=(60,))
     return s
@@ -806,6 +857,8 @@ def pairs():
     """Every ink on its ground in the current theme, for contrast4.py."""
     return [
         ("C label on the lit key", ink_on(mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "#33241d"), mix(ACC, "#ffffff", LIT_KEY_LABEL_GROUND), "text"),
+        ("modulation ring on plate", MOD, PLATE, "ui"), ("Position's ring on paper", P_MOD, PAPER, "ui"),
+        *((f"source {n} on its chip", src(c), chip_ground(), "ui") for n, c in SOURCES),
         ("menu dots on their key", TILE_INK, TILE, "ui"),
         ("C label on a white key", "#5b4a40", KEY_W, "text"),
         ("label on plate", LABEL, PLATE, "text"), ("dim on plate", DIM, PLATE, "text"),
@@ -921,6 +974,22 @@ PASSES = [
                 "needs a place for its own; so pass 6's 10 is withdrawn",
                 "the 13 sources stay 7 + 6: one row would need chips 27 px wide, too narrow for «PRESS» at 11 px",
                 "for code: turning the lamp on picks the last body (Guitar if none); BodyKind::None is the lamp off"]),
+    dict(n=8, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the modulation rings back (coordinator, 2026-12-21), today's violet at today's extents: Contact, "
+                  "Decay, Body mix, and Position along its own dimension line, from the strike to 50 %; on the plan's "
+                  "light paper it takes the light theme's violet (≥ 4.1:1; on the plate ≥ 4.6:1)",
+                  "every knob at its real turn and default from inst/fides.rs: Contact and Decay had their value arcs "
+                  "drawn from zero, Contact and Release pointed wrong; the kit's default notches back; Release reads "
+                  "60.00 s as today",
+                  "the sources' colours on Paper are today's darker ones: ours were 1.5–2.8:1 on the white chips and "
+                  "were not in the pairs; now they are",
+                  "at 2×: the grid lines broken round «0.24 s» and «1.4 s», which they ran through; the Body wells "
+                  "lifted off the card's bottom edge"],
+         still=["the 13 sources stay 7 + 6: one row would need chips 27 px wide, too narrow for «PRESS» at 11 px",
+                "the mallet's stick crosses the start of Position's ring: the ring starts at the strike, where the "
+                "stick leaves",
+                "for code: turning the lamp on picks the last body (Guitar if none); BodyKind::None is the lamp off; "
+                "a ring on Position must follow the strike as it is dragged"]),
 ]
 
 
