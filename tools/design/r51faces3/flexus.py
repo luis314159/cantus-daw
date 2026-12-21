@@ -98,7 +98,7 @@ def lacquer(s, x, y, w, h, r=0):
     s.rect(x, y, w, h, r, fill=s.lin([(0, LACQ[0]), (1, LACQ[1])]))
     # the 70s flake in the lacquer: fine silver specks, barely there
     flake = s.grain(LACQ[0], "#ffffff", n=700, size=120, seed=3, rmax=0.7, op=0.22 if THEME != "paper" else 0.5)
-    s.rect(x, y, w, h, r, fill=flake, op=0.35)
+    s.rect(x, y, w, h, r, fill=flake, op={"slate": 0.35, "paper": 0.35, "night": 0.14}[THEME])
     s.rect(x, y, w, h * 0.35, r, fill=s.lin([(0, "#ffffff", 0.05 if THEME != "paper" else 0.25),
                                              (1, "#ffffff", 0)]))
 
@@ -355,11 +355,12 @@ def badge(s, cx, cy, w=128, h=38):
     """The badge (Plate::Badge): a small nickel plate riveted to the lacquer, the name in
     violet enamel letters — a maker's mark, nothing to press."""
     s.rect(cx - w / 2, cy - h / 2 + 1.2, w, h, 4, fill="#000", op=0.35)
-    s.rect(cx - w / 2, cy - h / 2, w, h, 4, fill=s.lin([(0, "#e9e6ec"), (0.5, "#a9a3af"), (1, "#6f6976")]))
+    nickel = ("#e9e6ec", "#a9a3af", "#6f6976") if THEME != "night" else ("#c9c5cf", "#8f8996", "#5a5461")
+    s.rect(cx - w / 2, cy - h / 2, w, h, 4, fill=s.lin([(0, nickel[0]), (0.5, nickel[1]), (1, nickel[2])]))
     s.rect(cx - w / 2 + 2.5, cy - h / 2 + 2.5, w - 5, h - 5, 3, fill="none", stroke="#3a2450", sw=1, op=0.6)
     for rx in (cx - w / 2 + 8, cx + w / 2 - 8):
         s.circle(rx, cy, 2.4, fill=s.rad([(0, "#ffffff"), (1, "#5d5863")], cx=0.35, cy=0.3))
-    s.text(cx, cy - 1, "FLEXUS", 14, "#3a1f52", COND, 600, "middle", track=0.22)
+    s.text(cx, cy - 1, "FLEXUS", 14, "#3a1f52" if THEME != "night" else "#1f0f30", COND, 600, "middle", track=0.22)
     s.text(cx, cy + 12, "through-zero flanger", 11, "#2a1838", COND, 500, "middle")
 
 
@@ -518,7 +519,8 @@ def pairs():
         ("knob's lit rim on lacquer", RIM, LACQ[0], "ui"), ("index line on skirt", "#f1edf4", SKIRT, "ui"),
         ("shape glyph, other key", LABEL, k, "ui"), ("shape glyph, chosen", ON_INK, ACC, "ui"),
         ("section bar", ACC, PLATE, "ui"), ("printed rule", RULE, PLATE, "decor"),
-        ("badge letters", "#3a1f52", "#a9a3af", "text"), ("badge line", "#2a1838", "#a9a3af", "text"),
+        ("badge letters", "#3a1f52" if THEME != "night" else "#1f0f30", "#a9a3af" if THEME != "night" else "#8f8996", "text"),
+        ("badge line", "#2a1838", "#a9a3af" if THEME != "night" else "#8f8996", "text"),
         ("screen axis", PH_DIM, SCREEN, "text"), ("screen title", PH_INK, SCREEN, "text"),
         ("reading now", VIOLET_HI, SCREEN, "text"), ("zero's name", LIME, SCREEN, "text"),
         ("notch line", VIOLET, SCREEN, "ui"), ("peak line (feedback)", PEAK, SCREEN, "ui"), ("zero line", LIME, SCREEN, "ui"),
@@ -621,7 +623,8 @@ PASSES = [
                   "Feedback drawn: the peaks between the notches (k/|τ|), three dashed rose curves whose brightness "
                   "follows the feedback, legended «Peaks: feedback +40 %»; the reach is named under Depth "
                   "(«Reach ±4.0 ms round the dry») — each hero now draws on the tube",
-                  "a fine silver flake in the violet lacquer (the 70s pedal's paint)",
+                  "a fine silver flake in the violet lacquer (the 70s pedal's paint), fainter on Night where it "
+                  "read as dust; Night's badge a darker nickel",
                   "Delay's word at full contrast while its knob recedes",
                   "Spanish measured: the title row is 539 of 572 px with «EL PEINE Y SU BARRIDO», «Picos: realim. "
                   "+40 %» and the reading; every label fits its slot",
