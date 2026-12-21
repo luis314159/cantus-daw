@@ -9,9 +9,9 @@ A «Algoritmo» (pick): one tall liquid-crystal screen that is the patch — the
     wired in the algorithm (each with its letter and its ratio inside, the index on its wire, the
     carriers' level on the wire to OUT, the operators not in use on a shelf), and under them, on
     the same glass, the partials those wires make (each stack's own: solid from A, outlined from
-    C), computed from the ratios and the indices by Bessel's law. At its right the morph square big
-    enough to play (the second hero), the Easy macros with Brightness and Harmonic the heroes, and
-    the voice in one inline row.
+    C), computed from the ratios and the indices by Bessel's law. At its right the Easy macros first
+    and widest, Brightness and Harmonic the heroes; under them the morph square with its X and Y and
+    the voice on one grid.
 B «Tabla DX»: the operators as a table on the LCD (letter, ratio, index, level, envelope), the
     algorithm small beside it, the spectrum a strip.
 """
@@ -115,7 +115,7 @@ ES = {"Algorithm": "Algoritmo", "Free": "Libre", "Graph": "Grafo", "Grid": "Matr
       "to morph": "para transformar", "Easy": "Fácil", "Bake": "Fijar", "Brightness": "Brillo", "Harmonic": "Armón.",
       "Detune": "Desaf.", "Attack": "Ataque", "Decay": "Caída", "Sustain": "Sost.", "Release": "Lib.",
       "Voice": "Voz", "Poly": "Poli", "Glide": "Port.", "Transpose": "Transp.", "Tune": "Afin.", "Gain": "Gan.",
-      "index": "índice", "spare": "libres", "OUT": "SALIDA", "C4 at the strike": "C4 al ataque", "A from B": "A de B",
+      "index": "índice", "selected": "elegido", "Morph X": "Transf. X", "Morph Y": "Transf. Y", "spare": "libres", "OUT": "SALIDA", "C4 at the strike": "C4 al ataque", "A from B": "A de B",
       "C from D": "C de D", "Carson 9.40 kHz": "Carson 9,40 kHz", "MODULATION": "MODULACIÓN",
       "Voice rate ×2 · guard: show · nothing folds back": "Voz ×2 · guarda: mostrar · nada se repliega"}
 
@@ -193,7 +193,7 @@ def cell(s, cx, top, label, r, v, value, unit, default=0.5, size=11.5):
     s.text(cx, top, label, size, LABEL, COND, 600, "middle", track=0.05, upper=True)
     cy = top + 12 + r + 4
     soft(s, cx, cy, r, v, default)
-    vtext(s, cx, cy + r + 21, value, unit)
+    vtext(s, cx, cy + r + 19, value, unit)
     return cy
 
 
@@ -269,6 +269,8 @@ def graph(s):
         s.text(cx + 12, y_out - 5, f"{db:+.1f} dB".replace("-", "−"), 11.5, LCD_INK, MONO, 500)
         ring(s, cx, y_mod, R, m, f"×{rm:.2f}", selected=(m == "B"))
         ring(s, cx, y_car, R, c, f"×{rc:.2f}", carrier=True)
+        if m == "B":
+            s.text(cx - R - 14, y_mod + 4, "selected", 11.5, LCD_INK, SANS, 500, "end")
     s.text(x + 498, y + 22, "spare", 11.5, LCD_DIM, SANS, 500, "middle")
     for i, op in enumerate("EFGH"):
         ring(s, x + 498, y + 46 + i * 40, 14, op, "", spare=True)
@@ -325,11 +327,29 @@ def spectrum(s):
 
 
 # ------------------------------------------------------------------ the right side
+def easy(s):
+    """The seven Easy macros first and widest: Brightness and Harmonic the heroes, Detune beside them,
+    the envelope's four under them."""
+    stripe(s, 588, 58, "Easy", 340)
+    membrane(s, 944, 42, 76, 24, "Bake", False)
+    for cx, r, (lab, v) in ((660, 35, EASY[0]), (816, 35, EASY[1]), (972, 20, EASY[2])):
+        s.text(cx, 84 if r > 30 else 100, T(lab), 12.5 if r > 30 else 11.5, LABEL, COND, 600, "middle", track=0.05, upper=True)
+        soft(s, cx, 131 if r > 30 else 136, r, 0.5, 0.5)
+        vtext(s, cx, (131 if r > 30 else 136) + r + 20, v, "%", 13 if r > 30 else 12)
+    for cx, (lab, v) in zip((636, 748, 860, 972), EASY[3:]):
+        cell(s, cx, 206, lab, 20, 0.5, v, "%", 0.5)
+
+
+# the lower half's grid: Morph X/Y and the voice's four share its two rows
+ROWS, MX, VX = (347, 441), 836, (912, 988)
+
+
 def morph(s):
-    stripe(s, 588, 58, "Morph", 432)
-    x, y, w = 590, 72, 216
+    s.line(588, 287, 1020, 287, mix(PANEL, LABEL, 0.22), 1)
+    stripe(s, 588, 305, "Morph", 280)
+    x, y, w = 592, 317, 200
     lcd(s, x, y, w, w)
-    m = 34
+    m = 32
     gx0, gy0, gx1, gy1 = x + m, y + m, x + w - m, y + w - m
     for i in range(5):
         a = i / 4
@@ -338,65 +358,53 @@ def morph(s):
     for n, (cx, cy) in {1: (gx0, gy1), 2: (gx1, gy1), 3: (gx0, gy0), 4: (gx1, gy0)}.items():
         ox = -1 if cx == gx0 else 1
         oy = -1 if cy == gy0 else 1
-        s.rect(cx + ox * 21 - 9, cy + oy * 21 - 9, 18, 18, 3, fill=mix(LCD, "#ffffff", 0.18), stroke=LCD_INK, sw=1.4)
-        s.text(cx + ox * 21, cy + oy * 21 + 4.5, str(n), 12, LCD_INK, MONO, 600, "middle")
+        s.rect(cx + ox * 20 - 9, cy + oy * 20 - 9, 18, 18, 3, fill=mix(LCD, "#ffffff", 0.18), stroke=LCD_INK, sw=1.4)
+        s.text(cx + ox * 20, cy + oy * 20 + 4.5, str(n), 12, LCD_INK, MONO, 600, "middle")
     s.text(x + w / 2, y + w / 2 - 6, "store a corner", 12.5, LCD_INK, SANS, 600, "middle")
     s.text(x + w / 2, y + w / 2 + 10, "to morph", 12.5, LCD_INK, SANS, 600, "middle")
-    px, py = gx0, gy1
-    s.circle(px, py, 12, fill="none", stroke=LCD_INK, sw=1.8)
-    s.circle(px, py, 6, fill=LCD_INK)
-    for cy, lab in ((122, "X"), (232, "Y")):
-        s.text(914, cy - 36, f"MORPH {lab}", 11.5, LABEL, COND, 600, "middle", track=0.05)
-        soft(s, 914, cy, 26, 0.0, 0.0)
-        vtext(s, 914, cy + 45, "0", "%")
-
-
-def easy(s):
-    y = 300
-    s.line(588, y - 4, 1020, y - 4, mix(PANEL, LABEL, 0.22), 1)
-    stripe(s, 588, y + 16, "Easy", 340)
-    membrane(s, 944, y + 2, 76, 22, "Bake", False)
-    cells = [(618, 27), (696, 27), (766, 20), (826, 20), (886, 20), (944, 20), (1000, 20)]
-    for (cx, r), (lab, v) in zip(cells, EASY):
-        cell(s, cx, y + 40, lab, r, 0.5, v, "%", 0.5, 11.5)
+    s.circle(gx0, gy1, 11, fill="none", stroke=LCD_INK, sw=1.8)
+    s.circle(gx0, gy1, 5.5, fill=LCD_INK)
+    for top, lab in zip(ROWS, ("Morph X", "Morph Y")):
+        cell(s, MX, top, lab, 20, 0.0, "0", "%", 0.0)
 
 
 def voice(s):
-    y = 448
-    s.line(588, y - 4, 1020, y - 4, mix(PANEL, LABEL, 0.22), 1)
-    stripe(s, 588, y + 16, "Voice", 240)
+    s.line(874, 296, 874, 520, mix(PANEL, LABEL, 0.22), 1)
+    stripe(s, 886, 305, "Voice", 134)
     for i, wd in enumerate(("Poly", "Mono", "Legato")):
-        membrane(s, 838 + i * 62, y + 2, 58, 22, wd, i == 0)
+        membrane(s, 886 + i * 46, 312, 43, 22, wd, i == 0, size=11)
     for i, (lab, v, val, unit, dflt) in enumerate((("Glide", 0.0, "0", "ms", 0.0), ("Transpose", 0.5, "0", "st", 0.5),
                                                    ("Tune", 0.5, "0", "ct", 0.5), ("Gain", 0.875, "+4.5", "dB", 0.8))):
-        cx = (610, 704, 834, 932)[i]
-        soft(s, cx, y + 56, 20, v, dflt)
-        s.text(cx + 30, y + 52, lab, 11.5, LABEL, COND, 600, track=0.05, upper=True)
-        vw = tw(val, 12, MONO, 500)
-        s.text(cx + 30, y + 68, val, 12, INK, MONO, 500)
-        s.text(cx + 33 + vw, y + 68, unit, 11, DIM, SANS, 500)
+        cell(s, VX[i % 2], ROWS[i // 2], lab, 20, v, val, unit, dflt)
+
+
+def dots(s, x, y):
+    """The section's ⋯ menu: three round dots (the font's glyph read as dashes)."""
+    for k in range(3):
+        s.circle(x + 2 + k * 6, y, 1.8, fill=DIM)
 
 
 def bottom(s):
-    """The instrument's own band: the two macros and the fifteen Modulation sources; the section's
-    name is the grid's first cell, so its two rows close."""
+    """The instrument's own band: the two macros and the fifteen Modulation sources, the section's
+    menu the sixteenth place, so its two rows close."""
     for x0, x1 in ((8, 300), (306, 1032)):
         s.rect(x0, 535.5, x1 - x0, 56, 5, fill="#000", op=SHADE)
         s.rect(x0, 534, x1 - x0, 56, 5, fill=s.lin([(0, mix(BAND, "#ffffff", 0.05)), (1, BAND)]), stroke=EDGE, sw=0.8)
     stripe(s, 18, 556, "Macros", size=12)
-    s.text(18, 577, "⋯", 13, DIM, SANS, 600)
+    dots(s, 19, 573)
     for i, lab in enumerate(("Tine", "Bark")):
         cx = 128 + i * 92
         soft(s, cx, 562, 20, 0.0, 0.0)
         s.text(cx + 28, 558, lab, 11.5, LABEL, COND, 600, track=0.05, upper=True)
         s.text(cx + 28, 574, "0 %", 12, INK, MONO, 500)
-    x0, cw = 316, (1026 - 316) / 8
-    s.rect(x0 + 2, 547, 3, 11, 1, fill=ACC)
-    s.text(x0 + 9, 556, "MODULATION", 11.5, LABEL, COND, 600, track=0.03)
-    s.text(x0 + 9, 575, "⋯", 13, DIM, SANS, 600)
-    for i, (name, hue) in enumerate(SOURCES):
-        cx, cy = x0 + ((i + 1) % 8) * cw, 540 + ((i + 1) // 8) * 25
+    stripe(s, 316, 566, "Modulation", size=11.5)
+    x0, cw = 414, (1028 - 414) / 8
+    for i, (name, hue) in enumerate(SOURCES + [("", "")]):  # the sixteenth place is the section's menu
+        cx, cy = x0 + (i % 8) * cw, 540 + (i // 8) * 25
         s.rect(cx, cy, cw - 6, 21, 3, fill=mix(KEY, "#ffffff", 0.05), stroke=EDGE, sw=0.8)
+        if not name:
+            dots(s, cx + (cw - 6) / 2 - 8, cy + 10.5)
+            continue
         s.rect(cx + 4, cy + 4, 2.6, 13, 1, fill=hue if THEME != "paper" else mix(hue, "#000000", 0.4))
         s.text(cx + 12, cy + 15, name, 11.5, INK, COND, 600, track=0.02)
 
@@ -463,8 +471,8 @@ def option_a(theme="slate", view="graph"):
     lcd(s, LX, LY, LW, LH)
     (graph if view == "graph" else grid)(s)
     spectrum(s)
-    morph(s)
     easy(s)
+    morph(s)
     voice(s)
     bottom(s)
     keyboard(s)
@@ -485,7 +493,7 @@ def option_b():
     menu(s, 334, 42, 86, "DX7")
     membrane(s, 436, 42, 60, 24, "Graph", False)
     membrane(s, 500, 42, 60, 24, "Grid", True)
-    lcd(s, 20, 74, 720, 262)
+    lcd(s, 20, 74, 720, 250)
     cols = [(44, "Op"), (110, "Ratio"), (220, "Into"), (300, "Index"), (400, "Level"), (520, "Envelope")]
     for x, wd in cols:
         s.text(x, 94, wd, 11.5, LCD_DIM, COND, 600, track=0.06, upper=True)
@@ -508,8 +516,8 @@ def option_b():
     # the spectrum, a strip under the table
     global LX, LY, LW, LH
     keep = (LX, LY, LW, LH)
-    LX, LY, LW, LH = 20, 91, 720, 430
-    lcd(s, 20, 348, 720, 172)
+    LX, LY, LW, LH = 20, 78, 720, 443
+    lcd(s, 20, 338, 720, 184)
     spectrum(s)
     LX, LY, LW, LH = keep
     stripe(s, 762, 58, "Easy", 180)
@@ -562,8 +570,8 @@ TEXT = dict(
     A_es="Una sola pantalla alta que ES el sonido: arriba los operadores en anillos grandes con su letra y su "
          "relación dentro, conectados según el algoritmo, el índice sobre cada cable y el nivel hacia SALIDA; abajo, "
          "en el mismo cristal, los parciales que esos cables producen (macizos los de A, huecos los de C), calculados "
-         "con las relaciones y los índices. A la derecha, el cuadrado de transformación en tamaño para tocarlo, las "
-         "macros fáciles con Brillo y Armónico protagonistas, y la voz en una fila.",
+         "con las relaciones y los índices. A la derecha, primero y con más sitio, las macros "
+         "fáciles con Brillo y Armónico protagonistas; debajo, el cuadrado de transformación con su X y su Y, y la voz.",
     B_es="Los operadores en una tabla sobre la pantalla (relación, destino, índice, nivel, envolvente), el espectro en "
          "una tira y las macros a la derecha.",
     why_es="A enseña en un vistazo quién modula a quién y qué suena por ello; B es exacta pero hay que leerla, repite "
@@ -573,8 +581,8 @@ TEXT = dict(
     A_en="«Algorithm»: one tall liquid-crystal screen that is the patch — the operators as big rings (letter and ratio "
          "inside) wired in the algorithm, each wire's index on it, the carriers' levels into OUT, the spare ones on a "
          "shelf — and under them on the same glass the partials those wires make (solid from A, hollow from C, by "
-         "Bessel's law); beside it the morph square big enough to play, Easy with Brightness and Harmonic the heroes, "
-         "the voice in one row; Grid puts the matrix in the graph's place",
+         "Bessel's law); beside it Easy first and widest, Brightness and Harmonic the heroes, then the morph square with "
+         "its X and Y and the voice on one grid; Grid puts the matrix in the graph's place",
     B_en="«DX table»: the operators as a table on the LCD (ratio, into, index, level, envelope), the spectrum a strip, "
          "Easy and Morph beside it",
     why_en="A shows at a glance who modulates whom and what is heard for it; B is exact but must be read, repeats the "
@@ -618,6 +626,27 @@ PASSES = [
                 "today's analysis of the sounding patch can feed them, told apart by carrier only while the stacks "
                 "share no modulator; the Nyquist line is the plot's right edge (today prints its word); «C4 at the "
                 "strike», «A from B», «index» and «spare» are new strings"]),
+    dict(n=6, lenses=(4, 5, 4, 5, 5), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) — pass 5's 10 withdrawn: Morph took 260 px with empty space "
+                  "round its knobs while the seven Easy knobs were crammed; the heroes (54 px) did not lead Morph X/Y "
+                  "(52); B's double ring unexplained; the voice's names at the side, Easy's above; the menus drawn as "
+                  "dashes; on B the voice-rate line over the frequency axis"],
+         still=["Easy first", "a clear step to the heroes", "name the ring", "one way to name a knob"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Easy leads the right side: Brightness and Harmonic 54 → 70 px, Detune beside them, the envelope's "
+                  "four on a 112 px pitch",
+                  "Morph X/Y, Glide, Transpose, Tune and Gain at 40 px on one grid of two rows, every name above; the "
+                  "square 216 → 200 px beside its X and Y",
+                  "B's double ring named on the glass: «selected» (the operator whose pages Edit shows)",
+                  "round dots; Modulation's menu is the grid's sixteenth place, which closes its two rows",
+                  "B: the spectrum strip taller, its words clear of the axis",
+                  "measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs 70 heroes, the rest "
+                  "40; densest 200 × 200: 36 items at (800,378), the voice and the morph knobs, against a median of 13; the Grid and Spanish "
+                  "boards re-drawn, nothing collides"],
+         still=["nothing more known on the board; for the code: the bars are drawn at the strike (full indices); "
+                "today's analysis of the sounding patch can feed them, told apart by carrier only while the stacks "
+                "share no modulator; the Nyquist line is the plot's right edge (today prints its word); «C4 at the "
+                "strike», «A from B», «index», «selected» and «spare» are new strings"]),
 ]
 EXTRA = [("modulus-A-grid.png", "A con la vista Matriz"), ("modulus-A-es.png", "A en español (Slate)")]
 
@@ -632,8 +661,8 @@ def main():
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
                     [("slate", (14, 70, 566, 330), "Slate: el algoritmo en la pantalla"),
                      ("slate", (14, 326, 566, 526), "Slate: los parciales que hace"),
-                     ("paper", (576, 34, 1032, 300), "Paper: el cuadrado de transformación"),
-                     ("night", (576, 300, 1032, 530), "Night: fácil y voz")],
+                     ("paper", (576, 34, 1032, 290), "Paper: fácil, con sus dos protagonistas"),
+                     ("night", (576, 286, 1032, 530), "Night: transformación y voz")],
                     note="Misma ventana (1040 × 680) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
 
 
