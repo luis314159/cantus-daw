@@ -21,6 +21,7 @@ tuning), read in the steady part:
     python -I tb_probe9.py lip <version> <cells> [k=v ...] [| k=v ...]
     python -I tb_probe9.py law <version> 46,65 [k=v ...]                  # level against mouth pressure
     python -I tb_probe9.py gate <version> 46mf,70mf [k=v ...] [| k=v ...]   # the listener's gates, fresh renders
+    python -I tb_probe9.py look <version> 46mf,70mf [k=v ...] [| k=v ...]   # round 11: gates + colour, law, start
     python -I tb_probe9.py robust <version> <cells like 41mf,65pp> [k=v ...] [| k=v ...]
 
 `cells` like 46:0.58,65:0.58 (midi:gamma); values as `tb_probe.parse`. Python, offline.
@@ -198,6 +199,55 @@ def gate(version, cells, variants, log=print):
         log(f"{tag[:50]:50s} fails {nf:2d} | " + " | ".join(row))
 
 
+def look(version, cells, variants, log=print):
+    """Round 11: per fresh render the listener's failures and AIR margin with the deep readings
+    the sizing is short of: centroid (Hz), odd/even (dB), the colour law within the note (dB/dB),
+    the pitch at 20 ms (cents), the attack's peak (dB over the steady); the TinySOL take's
+    median on the line above each variant's row."""
+    import lip_trombone as T
+    import listener_w2 as LW
+    import w2common as C
+    import deep_w2 as D
+    from soundlab import battery
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "winds-sax"))
+    import deep
+    import tb_probe6 as P6
+    cls = {"pp": "soft", "mf": "mid", "ff": "loud"}
+    cl = LW.cells("trombone")
+    takes = D.refs("trombone", log=lambda *a: None)
+
+    def rd(m, x, midi):
+        b = m["bright"]
+        gl = ((m.get("attack") or {}).get("glide") or {})
+        g20 = gl.get("20", gl.get(20))
+        pk = P6.env_course(x, midi)[0]
+        return (f"cen {b['centroid']:5.0f} oe {b['odd_even']:+5.1f} law {b['law'] if b['law'] is not None else np.nan:+5.2f} "
+                f"g20 {g20 if g20 is not None else np.nan:+5.0f} pk {pk:+5.1f}")
+
+    for cell in cells:
+        midi, dyn = int(cell[:2]), cell[2:]
+        tk = [(r, m) for r, m in takes if r["midi"] == midi and r["dyn"] == dyn and "tinysol" in r["set"]]
+        if tk:
+            m = tk[0][1]
+            b = m["bright"]
+            gl = ((m.get("attack") or {}).get("glide") or {})
+            log(f"{cell} TinySOL{'':41s} cen {b['centroid']:5.0f} oe {b['odd_even']:+5.1f} law {b['law']:+5.2f} "
+                f"g20 {gl.get('20', np.nan) or np.nan:+5.0f}")
+        es = sorted(cl[(midi, cls[dyn])], key=lambda e: (not e["anechoic"], e["inst"]))
+        refs = [r for r in (LW.ref_readings(e) for e in es) if "error" not in r]
+        for over in variants:
+            tag = " ".join(f"{k}={v_}" for k, v_ in over.items())
+            y, info = T.tb_render(midi, dyn, 2.5, version=version, **over)
+            y = 0.5 * np.asarray(y, float) / (np.max(np.abs(y)) or 1.0)
+            mb = battery.readings(y, T.SR, C.midi_hz(midi), anechoic=any(e["anechoic"] for e in es))
+            fs = battery.gates(mb, refs, C.midi_hz(midi))
+            mg = LW.margins(mb, refs)
+            air = max([v_ for k, v_ in mg.items() if k.startswith("AIR")] or [np.nan])
+            g = {x_.split(":")[0] for x_ in fs}
+            log(f"{cell} {tag[:36]:36s} {len(fs):2d} {'/'.join(sorted(g)) or 'ok':10s} air {air:+5.1f} "
+                + rd(deep.measure(y, midi), y, midi))
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -205,7 +255,7 @@ def main(argv):
     cmd, ver, cells = argv[0], argv[1], argv[2].split(",")
     rest = " ".join(argv[3:]).split("|")
     variants = [TP.parse(r.split()) for r in rest] if argv[3:] else [{}]
-    {"lip": lip, "robust": robust, "law": law, "gate": gate}[cmd](ver, cells, variants)
+    {"lip": lip, "robust": robust, "law": law, "gate": gate, "look": look}[cmd](ver, cells, variants)
     return 0
 
 

@@ -926,6 +926,13 @@ TB_VERSIONS = {
                 ff_tilt=0.13),
     # v45: v44 with no turbulence at ff (v44's F4 / B-flat 4 ff AIR +5.9 / +4.7 at 0.002)
     "v45": dict(noise={"pp": 0.006, "mf": 0.006, "ff": 0.0}),
+    # v46, round 11: v44 with the lip aimed 30 cents over the bore's resonance (19 in v32-v45) and
+    # the ff overshoot 0.2 (0.5 in v42-v45). The start's pitch at 20 ms (`tb_probe6.py attack`):
+    # the aim is the lever (B-flat 2 mf -214 / -115 / -80 / +13 cents at aim 0 / 19 / 30 / 40, F4 pp
+    # -403 / -151 / -13 / -23; TinySOL -13, -43), the overshoot moves ff (D3 ff +370 at 0.5, -220
+    # with none, +20 at 0.2 with aim 30; TinySOL +56) and G3 ff's attack peak (+11.8 dB at 0.5,
+    # +4.8 at 0.2; TinySOL +3.2: the click)
+    "v46": dict(lip_aim=30.0, overshoot={"pp": 0.3, "mf": 0.3, "ff": 0.2}),
     # Round 10's ladder, all rejected (v27 stays; v44 the best of the new lip). TinySOL median
     # (features over 1.5) / renders that sound / listener sax, W2: v27 0.88 (6) / 21 / 0, 0; v37
     # 1.24 (10) / 21 / 5; v38 1.26 (10) / 19 / 17; v39 1.29 (11) / 19 / 17-18; v40 1.07 (9) / 20 /
@@ -1137,6 +1144,16 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         A1 = float(np.percentile(np.abs(pf1[ia:ib]), 99)) if ib > ia + 100 else float(np.max(np.abs(pf1)))
         p_ref = p["steep_sigma"][dyn] * RHO * C ** 3 / (p["beta"] * 2 * np.pi * v.f * v.bore.L_steep * max(A1, 1e-12))
         info["steep_pa"] = p_ref * A1
+    if p.get("steep_pa"):           # round 11: the forward wave's steady peak set in Pa per dynamic
+        # (x (f / 196)^steep_pa_exp), not carried from the lip's amplitude: the lip's regime (its
+        # aim, its gamma) moved that amplitude and with it the steep shock onset (v46's aim 30 took
+        # G3 ff from 1047 Hz to 323). The level's motion within the note still steepens as before
+        pf1 = signal.fftconvolve(pm, v.g_fwd)[:len(pm)]
+        ia, ib = int((S.PRE + 0.4) * SR), int((S.PRE + dur) * SR)
+        A1 = float(np.percentile(np.abs(pf1[ia:ib]), 99)) if ib > ia + 100 else float(np.max(np.abs(pf1)))
+        tgt = p["steep_pa"][dyn] * (v.f / 196.0) ** p.get("steep_pa_exp", 0.0)
+        p_ref = tgt / max(A1, 1e-12)
+        info["steep_pa"] = tgt
     if p_ref:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
         L = v.bore.L_steep
