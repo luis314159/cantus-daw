@@ -176,6 +176,22 @@ def ring(s, cx, cy, r, v, default=0.0, sw=3.4, mods=(), live=None, tick=(0.42, 0
         s.circle(x, y, 4.2, fill=SND, stroke=BODY, sw=1.2)
 
 
+def turn(v, lo, hi):
+    """Where a logarithmic parameter stands on its knob."""
+    return math.log(v / lo) / math.log(hi / lo)
+
+
+def tag(s, x, y, name, kind, amount=None):
+    """What moves a control: the source's own chip from the Modulation row, beside the arc it draws."""
+    w = 13 + tw(name, 11, COND, 600) + (5 + tw(amount, 11, SANS, 500) if amount else 0) + 6
+    s.rect(x, y, w, 18, 4, fill=CHIP, stroke=PLATE_EDGE, sw=0.8)
+    s.rect(x + 3, y + 3.2, 2.6, 11.6, 1.3, fill=hue(kind))
+    s.text(x + 9, y + 13, name, 11, INK, COND, 600)
+    if amount:
+        s.text(x + 14 + tw(name, 11, COND, 600), y + 13, amount, 11, DIM, SANS, 500)
+    return w
+
+
 def val(s, cx, y, value, unit, size=12.5):
     vw = tw(value, size, MONO, 500)
     uw = tw(unit, 11, SANS, 500) if unit else -3
@@ -185,7 +201,7 @@ def val(s, cx, y, value, unit, size=12.5):
         s.text(x0 + vw + 3, y, unit, 11, DIM, SANS, 500)
 
 
-def cell(s, cx, top, label, v, value, unit, default=0.0, mods=(), live=None, r=18):
+def cell(s, cx, top, label, v, value, unit, default=0.0, mods=(), live=None, r=20):
     s.text(cx, top + 10, label, 11.5, LABEL, SANS, 600, "middle")
     ring(s, cx, top + 41, r, v, default, mods=mods, live=live)
     val(s, cx, top + 78, value, unit)
@@ -226,8 +242,8 @@ def glass(s, x0, y0, x1, y1, r=8, bloom=(0.55, 0.45, 0.65)):
 
 def hue(kind):
     """The sources' colours, a darker set for Paper."""
-    lit = dict(env="#efb04f", lfo="#b79bff", note="#8f97ff", mpe="#ff8fc0", ctl="#9fd35c", macro="#c9d2f2")
-    dark = dict(env="#8f5a00", lfo="#6a3fc4", note="#4a50c8", mpe="#b0286a", ctl="#4d7a12", macro="#4a5275")
+    lit = dict(env="#efb04f", lfo="#b79bff", note="#8f97ff", mpe="#ff8fc0", ctl="#9fd35c")
+    dark = dict(env="#8f5a00", lfo="#6a3fc4", note="#4a50c8", mpe="#b0286a", ctl="#4d7a12")
     return (dark if THEME == "paper" else lit)[kind]
 
 
@@ -242,10 +258,10 @@ def thumb(s, x, y, w, h, c, col, op=1.0):
     s.poly([(x + i / n * w, y + h / 2 - v * h / 2) for i, v in enumerate(c)], stroke=col, sw=1.6, op=op)
 
 
-def tabs(s, chosen=0):
+def tabs(s, st, chosen=0):
     """The three oscillators, each with its switch, its table, its frame and the cycle it plays;
     the chosen one is a tab open onto the glass."""
-    for i, (name, fr, on, c) in enumerate(TABS):
+    for i, (name, fr, on, c) in enumerate(st["tabs"]):
         y = 42 + i * 46
         sel = i == chosen
         if sel:
@@ -262,19 +278,25 @@ def tabs(s, chosen=0):
         thumb(s, LX1 - 58, y + 9, 44, 24, c(), CY if sel else ACC if on else RIM)
 
 
-def column(s, warp=0.0):
+def column(s, st):
     plate(s, LX0, 34, LX1 - LX0, 522)
-    tabs(s)
-    cx, cy, r = 114, 282, 58
+    tabs(s, st)
+    cx, cy, r = 114, 276, 58
     s.text(cx, 199, "Position", 13, LABEL, SANS, 600, "middle")
-    ring(s, cx, cy, r, POS, sw=6, mods=((0.05, 0.55, hue("lfo")), (0.30, 0.90, hue("macro"))), live=LIVE, tick=(0.70, 0.93))
-    s.text(cx, cy + 6, "8/25", 22, INK, MONO, 500, "middle")
-    s.text(cx, cy + 25, "now 11", 12, SND, SANS, 600, "middle")
-    s.line(LX0 + 14, 362, LX1 - 14, 362, PLATE_EDGE, 1, op=0.8)
-    for (px, py), a in zip(((66, 372), (162, 372), (66, 464), (162, 464)),
-                           (("Warp 1", warp, f"{warp * 100:.0f}", "%", 0.0), ("Warp 2", 0.0, "0", "%", 0.0),
-                            ("Detune", 0.18, "+18", "ct", 0.0), ("Level", 0.84, "+0.0", "dB", 0.84))):
-        cell(s, px, py, a[0], a[1], a[2], a[3], a[4])
+    pos, live, lfo = st["pos"], st["live"], st["lfo"]
+    ring(s, cx, cy, r, pos, sw=6, mods=((max(pos - lfo, 0), min(pos + lfo, 1), hue("lfo")),) if lfo else (),
+         live=live, tick=(0.70, 0.93))
+    f = lambda v: round(v * (st["frames"] - 1)) + 1
+    s.text(cx, cy + (6 if live is not None else 8), f"{f(pos)}/{st['frames']}", 22, INK, MONO, 500, "middle")
+    if live is not None:
+        s.text(cx, cy + 25, f"now {f(live)}", 12, SND, SANS, 600, "middle")
+    if lfo:
+        amount = f"±{lfo * 100:.0f} %"
+        w = 13 + tw("LFO1", 11, COND, 600) + 5 + tw(amount, 11, SANS, 500) + 6
+        tag(s, cx - w / 2, cy + 63, "LFO1", "lfo", amount)
+    s.line(LX0 + 14, 364, LX1 - 14, 364, PLATE_EDGE, 1, op=0.8)
+    for (px, py), a in zip(((66, 372), (162, 372), (66, 464), (162, 464)), st["cells"]):
+        cell(s, px, py, *a)
 
 
 # ------------------------------------------------------------------ the glass: the table, and the frame pulled out of it
@@ -294,16 +316,35 @@ def frame_line(k):
     return [place(k, XS[i], v) for i, v in enumerate(c)]
 
 
-def table(s, warp=0.0):
+def table_bar(s, name, view, legend):
     x = GX0 + 14
     s.text(x, GY0 + 22, "TABLE", 11.5, GL_DIM, COND, 600, track=0.14)
-    glass_menu(s, x + 48, GY0 + 8, 168, "Vowels")
+    glass_menu(s, x + 48, GY0 + 8, 168, name)
     lx = 500
-    for col, word, w in ((CY, "set: frame 8", 5), (MG, "sounding now: frame 11", 5)):
+    for col, word in legend:
         s.line(lx, GY0 + 18, lx + 16, GY0 + 18, col, 3)
         s.text(lx + 22, GY0 + 22, word, 11.5, GL_INK, SANS, 500)
         lx += 40 + tw(word, 11.5, SANS, 500)
-    glass_pills(s, GX1 - 96, GY0 + 8, ["3D", "2D"], 0, 42)
+    cw = max(42, max(tw(w, 11.5, SANS, 600) for w in view) + 20)
+    glass_pills(s, GX1 - 12 - cw * 2, GY0 + 8, view, 0, cw)
+
+
+def pane(s, pts, cap, base=None):
+    """The front pane: what sounds, in magenta. `pts` in 0…1 across and −1…1 up (or 0…1 from `base`)."""
+    y0 = PYC + PA if base == "floor" else PYC
+    k = 2 * PA * 0.74 if base == "floor" else PA
+    s.rect(PX0 - 14, PYC - PA - 7, PX1 - PX0 + 28, 2 * PA + 14, 5, fill=mix(GL, MG, 0.07), stroke=MG, sw=1)
+    s.line(PX0, y0, PX1, y0, mix(GL, MG, 0.30), 1)
+    p = [(PX0 + x * (PX1 - PX0), y0 - v * k) for x, v in pts]
+    data_open(s)
+    s.poly(p + [(PX1, y0), (PX0, y0)], fill=MG, op=0.16, closed=True)
+    s.poly(p, stroke=MG, sw=2.2)
+    data_close(s)
+    s.text(PX1 + 8, PYC - PA + 7, cap, 11.5, MG, SANS, 600, "end")
+
+
+def table(s, warp=0.0):
+    table_bar(s, "Vowels", ["3D", "2D"], ((CY, "set: frame 8"), (MG, "sounding now: frame 11")))
     ks, kl = 7, LIVE * (FRAMES - 1)
     data_open(s)
     for k in range(FRAMES - 1, -1, -1):
@@ -359,50 +400,68 @@ def glass_pills(s, x, y, words, chosen, cw):
 SY0, SY1 = 398, 556
 
 
-def filter_card(s, x0=220, x1=620):
+def filter_card(s, st, x0=220, x1=620):
+    on, FC, FC_LIVE, RES = st["flt"]
     plate(s, x0, SY0, x1 - x0, SY1 - SY0)
-    power(s, x0 + 10, SY0 + 7, True)
+    power(s, x0 + 10, SY0 + 7, on)
     s.text(x0 + 42, SY0 + 18, "FILTER 1", 11.5, LABEL, COND, 600, track=0.14)
     menu(s, x1 - 184, SY0 + 4, 176, "Low 12 dB")
     gx0, gx1, gy0, gy1 = x0 + 8, x1 - 8, SY0 + 28, SY0 + 74
     s.rect(gx0, gy0, gx1 - gx0, gy1 - gy0, 4, fill=GL, stroke=GL_EDGE, sw=1)
     xh = lambda hz: gx0 + math.log(hz / 20) / math.log(1000) * (gx1 - gx0)
-    yd = lambda d: gy0 + 9 - max(d, -30) / 30 * (gy1 - gy0 - 10)
+    gb = gy1 - 14                                     # the hertz have their own line under the plot
+    yd = lambda d: gy0 + 8 - max(d, -30) / 30 * (gb - gy0 - 8)
+    line, live = (CY, MG) if on else (GL_DIM, GL_DIM)
     for hz, lab in ((100, "100"), (1000, "1k"), (10000, "10k")):
-        s.line(xh(hz), gy0 + 1, xh(hz), gy1 - 1, GL_GRID, 1)
-        s.text(xh(hz) - 4, gy1 - 5, lab, 11, GL_DIM, MONO, 500, "end")
+        s.line(xh(hz), gy0 + 1, xh(hz), gb, GL_GRID, 1)
+        s.text(xh(hz), gy1 - 3.5, lab, 11, GL_DIM, MONO, 500, "middle")
     hs = [20 * 1000 ** (i / 200) for i in range(201)]
     data_open(s)
-    curve = [(xh(h), yd(lp12_db(h, FC))) for h in hs if lp12_db(h, FC) > -30]
-    s.poly(curve + [(curve[-1][0], gy1 - 1), (gx0, gy1 - 1)], fill=CY, op=0.14, closed=True)
-    s.poly([(xh(h), yd(lp12_db(h, FC_LIVE))) for h in hs if lp12_db(h, FC_LIVE) > -30], stroke=MG, sw=1.4)
-    s.poly(curve, stroke=CY, sw=2.2)
+    curve = [(xh(h), yd(lp12_db(h, FC, RES))) for h in hs if lp12_db(h, FC, RES) > -30]
+    s.poly(curve + [(curve[-1][0], gb), (gx0, gb)], fill=line, op=0.14 if on else 0.06, closed=True)
+    if FC_LIVE:
+        s.poly([(xh(h), yd(lp12_db(h, FC_LIVE, RES))) for h in hs if lp12_db(h, FC_LIVE, RES) > -30], stroke=live, sw=1.4)
+    s.poly(curve, stroke=line, sw=2.2 if on else 1.4)
     data_close(s)
-    s.circle(xh(FC), yd(lp12_db(FC, FC)), 4.6, fill=CY, stroke=GL, sw=1.2)
-    vf = lambda hz: math.log(hz / 20) / math.log(1000)
-    cells = (("Cutoff", vf(FC), "3.20", "kHz", 0.0, ((vf(FC), vf(FC) + 0.15, hue("env")), (vf(FC), 1.0, hue("macro"))), vf(FC_LIVE)),
-             ("Resonance", 0.2, "20", "%", 0.0, (), None), ("Drive", 0.0, "+0.0", "dB", 0.0, (), None),
+    s.circle(xh(FC), yd(lp12_db(FC, FC, RES)), 4.6, fill=line, stroke=GL, sw=1.2)
+    vf = lambda hz: turn(hz, 16, 20000)
+    env2 = st["env2"]
+    hz, unit = (f"{FC / 1000:.2f}", "kHz")
+    cells = (("Cutoff", vf(FC), hz, unit, 0.0, ((vf(FC), min(vf(FC) + env2, 1), hue("env")),) if env2 else (),
+              vf(FC_LIVE) if FC_LIVE else None),
+             ("Resonance", RES, f"{RES * 100:.0f}", "%", 0.0, (), None), ("Drive", 0.0, "+0.0", "dB", 0.0, (), None),
              ("Key track", 0.5, "0", "%", 0.5, (), None), ("Mix", 1.0, "100", "%", 1.0, (), None))
-    row(s, x0, x1, cells)
+    row(s, x0, x1, cells, first=122 if env2 else None)
+    if env2:
+        tag(s, x0 + 75, SY0 + 106, "ENV2", "env")
+        s.text(x0 + 77, SY0 + 137, f"+{env2 * 100:.0f} %", 11, DIM, SANS, 500)
 
 
-def row(s, x0, x1, cells):
-    step = (x1 - x0) / len(cells)
+def row(s, x0, x1, cells, first=None):
+    """Five rings; `first` widens the first cell, for the chip of the source that moves it."""
+    w0 = first or (x1 - x0) / len(cells)
+    step = (x1 - x0 - w0) / (len(cells) - 1)
     for i, (lab, v, val_, unit, d, mods, live) in enumerate(cells):
-        cx = x0 + (i + 0.5) * step
+        cx = x0 + (0.5 * w0 if not first else 41) if i == 0 else x0 + w0 + (i - 0.5) * step
         s.text(cx, SY0 + 89, lab, 11.5, LABEL, SANS, 600, "middle")
-        ring(s, cx, SY0 + 118, 18, v, d, mods=mods, live=live)
+        ring(s, cx, SY0 + 119, 20, v, d, mods=mods, live=live)
         val(s, cx, SY1 - 5, val_, unit, 12)
 
 
-def env_card(s, x0=628, x1=1028):
+def secs(v):
+    """A time as today's readouts write it: three figures, ms under a second."""
+    return (f"{v:.2f}", "s") if v >= 1 else (f"{v * 1000:.0f}" if v >= 0.1 else f"{v * 1000:.2f}", "ms")
+
+
+def env_card(s, st, x0=628, x1=1028):
+    ENV_A, ENV_D, ENV_S, ENV_R = st["env"]
     plate(s, x0, SY0, x1 - x0, SY1 - SY0)
     head(s, x0 + 12, SY0 + 18, "Amp envelope")
-    s.text(x1 - 10, SY0 + 18, "3.80 s shown", 11, DIM, SANS, 500, "end")
     gx0, gx1, gy0, gy1 = x0 + 8, x1 - 8, SY0 + 28, SY0 + 74
     s.rect(gx0, gy0, gx1 - gx0, gy1 - gy0, 4, fill=GL, stroke=GL_EDGE, sw=1)
     hold = 0.25 * max(ENV_A + ENV_D, ENV_R * 0.5)
     span = ENV_A + ENV_D + hold + ENV_R
+    s.text(x1 - 10, SY0 + 18, f"{span:.2f} s shown", 11, DIM, SANS, 500, "end")
     xt = lambda t: gx0 + 8 + t / span * (gx1 - gx0 - 16)
     yl = lambda v: gy1 - 4 - v * (gy1 - gy0 - 11)
     pts = [(xt(0), yl(0)), (xt(ENV_A), yl(1))]
@@ -415,9 +474,9 @@ def env_card(s, x0=628, x1=1028):
     data_close(s)
     for t, v in ((ENV_A, 1.0), (ENV_A + ENV_D, ENV_S), (span, 0.0)):
         s.circle(xt(t), yl(v), 4.6, fill=CY, stroke=GL, sw=1.2)
-    s.circle(xt(ENV_A * 0.86), yl(0.86), 4.2, fill=MG, stroke=GL, sw=1.2)
-    row(s, x0, x1, (("Attack", 0.62, "600", "ms", 0.0, (), None), ("Decay", 0.68, "1.00", "s", 0.0, (), None),
-                    ("Sustain", 0.8, "80", "%", 0.0, (), None), ("Release", 0.74, "1.80", "s", 0.0, (), None),
+    s.circle(xt(st["env_t"]), yl(st["env_v"]), 4.2, fill=MG, stroke=GL, sw=1.2)
+    row(s, x0, x1, (("Attack", turn(ENV_A, 0.0005, 20), *secs(ENV_A), 0.0, (), None), ("Decay", turn(ENV_D, 0.001, 30), *secs(ENV_D), 0.0, (), None),
+                    ("Sustain", ENV_S, f"{ENV_S * 100:.0f}", "%", 0.0, (), None), ("Release", turn(ENV_R, 0.001, 30), *secs(ENV_R), 0.0, (), None),
                     ("Velocity", 0.5, "50", "%", 0.5, (), None)))
 
 
@@ -425,7 +484,6 @@ def env_card(s, x0=628, x1=1028):
 SOURCES = ([(f"ENV{i}", "env") for i in range(1, 5)] + [(f"LFO{i}", "lfo") for i in range(1, 9)]
            + [("VEL", "note"), ("RELVEL", "note"), ("KEY", "note"), ("RND", "note"), ("BEND", "mpe"), ("PRESS", "mpe"),
               ("SLIDE", "mpe"), ("MW", "ctl"), ("AT", "ctl"), ("PB", "ctl"), ("EXPR", "ctl"), ("SUS", "ctl")])
-ROUTED = {"ENV2": 1, "LFO1": 1}
 
 
 def more(s, x, y):
@@ -434,18 +492,20 @@ def more(s, x, y):
         s.rect(x + i * 6.5, y - 1.7, 3.6, 3.6, 1.8, fill=DIM)
 
 
-def bands(s, y=562, h=48, split=266):
+def bands(s, names=("Vowel", "Air"), routed={"ENV2": 1, "LFO1": 1}, y=562, h=48):
+    split = 266 if len(names[0]) < 7 else 330
     plate(s, 12, y, split - 18, h)
     head(s, 22, y + 21, "Macros")
     more(s, 22 + 9, y + 33)
-    for x, name in ((108, "Vowel"), (194, "Air")):
-        s.circle(x, y + h / 2, 18, fill=BODY, stroke=RIM, sw=1.3)
-        s.circle(x, y + h / 2, 16.8, fill=BODY)
-        s.circle(x, y + h / 2, 15.6, fill=mix(BODY, "#ffffff", 0.04))
+    for i, name in enumerate(names):
+        x = 110 + i * (split - 90) // 2
+        s.circle(x, y + h / 2, 20, fill=BODY, stroke=RIM, sw=1.3)
+        s.circle(x, y + h / 2, 18.8, fill=BODY)
+        s.circle(x, y + h / 2, 17.6, fill=mix(BODY, "#ffffff", 0.04))
         a = ang(0.0)
-        s.line(*pt(x, y + h / 2, 8, a), *pt(x, y + h / 2, 15.5, a), TICK, 2.2)
-        s.text(x + 24, y + h / 2 - 3, name, 11.5, LABEL, SANS, 600)
-        s.text(x + 24, y + h / 2 + 13, "0 %", 12, INK, MONO, 500)
+        s.line(*pt(x, y + h / 2, 9, a), *pt(x, y + h / 2, 17, a), TICK, 2.2)
+        s.text(x + 25, y + h / 2 - 3, name, 11.5, LABEL, SANS, 600)
+        s.text(x + 25, y + h / 2 + 13, "0 %", 12, INK, MONO, 500)
     plate(s, split, y, W - 12 - split, h)
     head(s, split + 10, y + 21, "Modulation")
     more(s, split + 10 + 9, y + 33)
@@ -455,9 +515,9 @@ def bands(s, y=562, h=48, split=266):
         x, yy = cx + (i % 12) * cw, y + 2.8 + (i // 12) * 22
         s.rect(x, yy, cw - 4, 20.4, 4, fill=CHIP, stroke=PLATE_EDGE, sw=0.8)
         s.rect(x + 3, yy + 4, 2.6, 12.4, 1.3, fill=hue(kind))
-        s.text(x + 9, yy + 14.3, name, 11, INK, COND, 600)
-        if name in ROUTED:
-            s.text(x + cw - 7.5, yy + 14.3, str(ROUTED[name]), 11, ACC, MONO, 600, "end")
+        s.text(x + 8, yy + 14.3, name, 11, INK, COND, 600)
+        if name in routed:
+            s.text(x + cw - 6, yy + 14.3, str(routed[name]), 11, ACC, MONO, 600, "end")
 
 
 def keyboard(s, y=616, h=37, lit=(48, 55, 60, 64), lo=36, n_white=36, x0=12, x1=1028):
@@ -481,19 +541,153 @@ def keyboard(s, y=616, h=37, lit=(48, 55, 60, 64), lo=36, n_white=36, x0=12, x1=
         s.text(x0 + 8 + i * wk, ky + kh - 3, f"C{k // 12 - 1}", 11, "#07222a" if k in lit else "#474f6c", SANS, 500)
 
 
+# ------------------------------------------------------------------ the state per engine, and the other two pictures
+PARTES = dict(count=24, stretch=0.035, tilt=-1.0, pos=0.8)          # unda.preset.stretched_bells
+GRANA = dict(density=25.0, glen=0.12, spray=0.04, pos=0.3, lfo=0.3, rate=0.1)  # unda.preset.grain_cloud
+M64 = (1 << 64) - 1
+
+
+def state(engine=0, warp=0.0):
+    """What the column, the strip and the bands show: the wavetable, Partes or Grana on oscillator 1."""
+    lv = 48 / 54
+    off = [("Basic", "1 / 4", False, saw_cycle)]
+    if engine == 1:
+        return dict(tabs=[("Harmonics", "Partes · 24", True, partes_cycle)] + off * 2, pos=0.8, live=None, lfo=0,
+                    frames=32, flt=(False, 2000.0, None, 0.1), env2=0, env=(0.001, 2.5, 0.0, 2.0), env_t=0.9,
+                    env_v=1 - seg((0.9 - 0.001) / 2.5, -0.6), macros=("Inharmonic", "Dark"), routed={},
+                    cells=[("Tilt", 11 / 24, "−1", "dB/oct", 0.5), ("Odd / even", 0.5, "All", "", 0.5),
+                           ("Stretch", 0.675, "+3.5", "%", 0.5), ("Level", 1.0, "+6.0", "dB", lv)])
+    if engine == 2:
+        live = GRANA["pos"] + GRANA["lfo"] * math.sin(2 * math.pi * GRANA["rate"] * 3.0)
+        return dict(tabs=[("Vowels", "Grana · 25", True, lambda: cycle(0.3))] + off * 2, pos=0.3, live=live, lfo=0.3,
+                    frames=25, flt=(True, 5000.0, None, 0.1), env2=0, env=(1.0, 0.6, 0.9, 2.5), env_t=1.9,
+                    env_v=0.9, macros=("Scatter", "Thickness"), routed={"LFO1": 1},
+                    cells=[("Density", turn(25, 1, 200), "25.0", "Hz", 0.0), ("Length", turn(0.12, 0.005, 0.5), "120", "ms", 0.0),
+                           ("Spray", 0.08, "40.0", "ms", 0.0), ("Level", lv, "+0.0", "dB", lv)])
+    return dict(tabs=TABS, pos=POS, live=LIVE, lfo=0.25, frames=FRAMES, flt=(True, FC, FC_LIVE, RES), env2=0.15,
+                env=(ENV_A, ENV_D, ENV_S, ENV_R), env_t=ENV_A * 0.86, env_v=0.86, macros=("Vowel", "Air"),
+                routed={"ENV2": 1, "LFO1": 1},
+                cells=[("Warp 1", warp, f"{warp * 100:.0f}", "%", 0.0), ("Warp 2", 0.0, "0", "%", 0.0),
+                       ("Detune", 0.18, "+18", "ct", 0.0), ("Level", lv, "+0.0", "dB", lv)])
+
+
+def partes_partials():
+    """wavetable_engines::draw_partes: (ratio, level) of each partial — the frame's, tilted, where stretch puts it."""
+    return [(k ** (1 + PARTES["stretch"]), 10 ** (PARTES["tilt"] * math.log2(k) / 20) / math.sqrt(k))
+            for k in range(1, PARTES["count"] + 1)]
+
+
+def partes_cycle(t0=0.0, periods=1.0, n=N):
+    ps = partes_partials()
+    return norm([sum(a * math.sin(2 * math.pi * r * (t0 + periods * i / n)) for r, a in ps) for i in range(n + 1)])
+
+
+def partes(s):
+    """The partials where they sound, on an axis of octaves, each with the whole harmonic it left behind; in
+    front, the first four periods: they no longer repeat."""
+    table_bar(s, "Harmonics", ["Partials", "Table"], ((CY, "the 24 partials"), (GL_DIM, "where a harmonic would be")))
+    x0, x1, y0, y1 = 280, 1000, GY0 + 44, 264
+    ps = partes_partials()
+    top = ps[-1][0]
+    xr = lambda r_: x0 + math.log(r_) / math.log(top) * (x1 - x0)
+    yd = lambda d: y0 - max(d, -60) / 60 * (y1 - y0)
+    for d in (0, -30, -60):
+        s.line(x0 - 10, yd(d), x1 + 6, yd(d), GL_GRID, 1)
+        s.text(x0 - 16, yd(d) + 4, "0 dB" if d == 0 else f"−{-d}", 11, GL_DIM, SANS, 500, "end")
+    data_open(s)
+    for k, (ra, a) in enumerate(ps, 1):
+        y = yd(20 * math.log10(a))
+        s.line(xr(k), y1, xr(k), y1 - 12, GL_DIM, 1.2)
+        if k > 1:
+            s.line(xr(k), y1 - 12, xr(ra), y1 - 22, GL_DIM, 0.8, op=0.6)
+        s.line(xr(ra), y, xr(ra), y1 - 22 if k > 1 else y1, CY, 3.0, cap="butt")
+        s.circle(xr(ra), y, 4, fill=CY)
+    data_close(s)
+    for k in (1, 2, 3, 4, 6, 8, 12, 16, 24):
+        s.text(xr(k), y1 + 14, f"{k}", 11, GL_DIM, MONO, 500, "middle")
+    c = partes_cycle(periods=4.0, n=960)
+    pane(s, [(i / 960, v) for i, v in enumerate(c)], "The first four periods: stretched, no two alike")
+
+
+def _mix(x):
+    x = (x + 0x9E3779B97F4A7C15) & M64
+    x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & M64
+    x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & M64
+    return x ^ (x >> 31)
+
+
+def _unit(*parts):
+    h = 0x5EED
+    for q in parts:
+        h = _mix(h ^ q)
+    return (h >> 40) / (1 << 24)
+
+
+def grains(seconds=3.0, seed=1):
+    """unda_grana's scheduler: (start s, frame 0…24) of every grain — its own hash, jitter and spray."""
+    t, n, out = 0.0, 0, []
+    while t < seconds:
+        pos = GRANA["pos"] + GRANA["lfo"] * math.sin(2 * math.pi * GRANA["rate"] * t)
+        f = (pos + GRANA["spray"] * 10 * (2 * _unit(seed, 0x6A, n, 4) - 1)) * 24
+        out.append((t, round(min(max(f, 0), 24))))
+        n += 1
+        t += (0.75 + 0.5 * _unit(seed, 0x7B, n)) / GRANA["density"]
+    return out
+
+
+def grana(s):
+    """The cloud: time across, the table's frames up; each grain as long as it sounds and shaped by its window
+    (Hann), falling within the spray's reach of the position; in front, how much they add up to."""
+    table_bar(s, "Vowels", ["Grains", "Table"], ((CY, "set: frame 8, and the spray's reach"), (MG, "the grains")))
+    x0, x1, y0, y1 = 296, 1000, GY0 + 46, 262
+    span = 3.0
+    xt = lambda t: x0 + t / span * (x1 - x0)
+    yf = lambda f: y1 - f / 24 * (y1 - y0)
+    for f in (0, 7, 14, 24):
+        s.line(x0, yf(f), x1, yf(f), GL_GRID, 1)
+        s.text(x0 - 8, yf(f) + 4, f"frame {f + 1}" if f == 24 else str(f + 1), 11, GL_DIM, SANS, 500, "end")
+    for sec in (0, 1, 2, 3):
+        s.line(xt(sec), y0, xt(sec), y1, GL_GRID, 1)
+        s.text(xt(sec), y1 + 15, f"{sec} s", 11, GL_DIM, MONO, 500, "middle")
+    path = [(t * span / 80, GRANA["pos"] + GRANA["lfo"] * math.sin(2 * math.pi * GRANA["rate"] * t * span / 80)) for t in range(81)]
+    reach = GRANA["spray"] * 10
+    clampf = lambda p: min(max(p, 0), 1) * 24
+    data_open(s)
+    s.poly([(xt(t), yf(clampf(p + reach))) for t, p in path] + [(xt(t), yf(clampf(p - reach))) for t, p in path[::-1]],
+           fill=CY, op=0.12, closed=True)
+    s.line(x0, yf(7.2), x1, yf(7.2), CY, 1.8)
+    for t, f in grains(span):
+        w = GRANA["glen"]
+        up = [(xt(min(t + w * i / 14, span)), yf(f) - 5.5 * (0.5 - 0.5 * math.cos(2 * math.pi * i / 14))) for i in range(15)]
+        dn = [(x, 2 * yf(f) - y) for x, y in up[::-1]]
+        s.poly(up + dn, fill=MG, op=0.80, closed=True)
+    data_close(s)
+    s.text(xt(0) + 6, y0 + 10, "LFO1 carries the position up", 11, GL_DIM, SANS, 500)
+    gs, pts = grains(span), []
+    for i in range(481):
+        t = i / 480 * span
+        pts.append(sum(0.5 - 0.5 * math.cos(2 * math.pi * (t - g) / GRANA["glen"]) for g, _ in gs if 0 <= t - g <= GRANA["glen"]))
+    pk = max(pts)
+    pane(s, [(i / 480, v / pk) for i, v in enumerate(pts)], "How much the grains add up to: three at once on average", base="floor")
+
+
 # ------------------------------------------------------------------ A
-def option_a(theme="slate", warp=0.0):
+def option_a(theme="slate", warp=0.0, engine=0):
     """`warp` > 0 draws Bend + on Warp 1: the EXTRA board, to show the cycle bend."""
     use(theme)
     s = frame(UNIT, CASE, theme=theme, header=HEAD, footer=FOOT)
     case(s)
     plate(s, LX0, 34, LX1 - LX0, 522)
     glass(s, GX0, GY0 - 2, GX1, GY1)
-    column(s, warp)
-    table(s, warp)
-    filter_card(s)
-    env_card(s)
-    bands(s)
+    st = state(engine, warp)
+    column(s, st)
+    if engine == 0:
+        table(s, warp)
+    else:
+        (partes if engine == 1 else grana)(s)
+    filter_card(s, st)
+    env_card(s, st)
+    bands(s, st["macros"], st["routed"])
     keyboard(s)
     return s
 
@@ -526,9 +720,9 @@ def option_b():
             s.text(x + 18, 404, str(k + 1), 11, GL_DIM, MONO, 500, "middle")
     plate(s, 12, 428, 1016, 128)
     cells = (("Position", POS, "8/25", ""), ("Warp 1", 0, "0", "%"), ("Warp 2", 0, "0", "%"), ("Detune", 0.18, "+18", "ct"),
-             ("Level", 0.84, "+0.0", "dB"), ("Cutoff", 0.73, "3.20", "kHz"), ("Reson.", 0.2, "20", "%"),
-             ("Drive", 0, "+0.0", "dB"), ("Track", 0.5, "0", "%"), ("Mix", 1, "100", "%"), ("Attack", 0.62, "600", "ms"),
-             ("Decay", 0.68, "1.00", "s"), ("Sustain", 0.8, "80", "%"), ("Release", 0.74, "1.80", "s"), ("Velocity", 0.5, "50", "%"))
+             ("Level", 48 / 54, "+0.0", "dB"), ("Cutoff", 0.743, "3.20", "kHz"), ("Reson.", 0.2, "20", "%"),
+             ("Drive", 0, "+0.0", "dB"), ("Track", 0.5, "0", "%"), ("Mix", 1, "100", "%"), ("Attack", turn(ENV_A, 0.0005, 20), "600", "ms"),
+             ("Decay", 0.670, "1.00", "s"), ("Sustain", 0.8, "80", "%"), ("Release", 0.727, "1.80", "s"), ("Velocity", 0.5, "50", "%"))
     head(s, 24, 446, "Oscillator 1")
     head(s, 362, 446, "Filter 1")
     head(s, 700, 446, "Amp envelope")
@@ -553,7 +747,7 @@ def pairs():
         ("disc's edge on plate", RIM, PLATE, "ui"), ("tick on the disc", TICK, BODY, "ui"),
         ("magenta dot on the disc's edge", SND, PLATE, "ui"), ("thumbnail on its tab", ACC, SEG, "ui"),
         ("thumbnail of an oscillator off", RIM, SEG, "ui"), ("pill's edge", ACC, SEG, "ui"), ("how many routes", ACC, CHIP, "text"),
-        ] + [(f"{k} colour on {g}", hue(k), c, "ui") for k in ("env", "lfo", "note", "mpe", "ctl", "macro")
+        ] + [(f"{k} colour on {g}", hue(k), c, "ui") for k in ("env", "lfo", "note", "mpe", "ctl")
              for g, c in (("its chip", CHIP), ("the plate", PLATE))] + [
         ("glass words", GL_INK, GL, "text"), ("glass dim words", GL_DIM, GL, "text"),
         ("the frame set on glass", CY, GL, "ui"), ("the frame sounding on glass", MG, GL, "ui"),
@@ -575,9 +769,10 @@ TEXT = dict(
          "anillo grande con el cuadro escrito dentro, y Deformación 1 y 2, Desafinación y Nivel. La pestaña elegida se abre al "
          "cristal: los 25 cuadros en perspectiva y, sacado al frente y en grande, el que suena, después de sus "
          "deformaciones (con una puesta, el ciclo de antes queda en línea de trazos). Debajo, filtro y envolvente en una franja, con la "
-         "curva y el punto del instante en magenta. Con el motor Partes el cristal enseña sus armónicos y las "
-         "perillas pasan a Inclinación, Pares / impares, Estiramiento y Nivel; con Grana, la nube de granos y Densidad, Duración, "
-         "Dispersión y Nivel. Macros, modulación y teclado no se mueven.",
+         "curva y el punto del instante en magenta. Lo que mueve un control se dice a su lado con la misma ficha de la fila de "
+         "Modulación (LFO1 ±25 %, ENV2 +15 %) y un solo arco de su color. Con el motor Partes el cristal enseña cada parcial "
+         "donde suena y el armónico del que se apartó, y las perillas pasan a Inclinación, Impares / pares, Estiramiento y "
+         "Nivel; con Grana, la nube de granos en el tiempo y Densidad, Longitud, Dispersión y Nivel. Nada más cambia de sitio.",
     B_es="«Tira de cuadros»: un ciclo plano a toda la ventana, los 25 cuadros en miniatura debajo y quince anillos iguales "
          "en una fila.",
     why_es="A enseña a la vez la tabla entera, dónde estás en ella y la onda exacta que sale, y deja ver los tres "
@@ -588,16 +783,19 @@ TEXT = dict(
     A_en="«Pull the frame out»: cyan is what you set, magenta what sounds now. A column with the three oscillators as tabs "
          "(switch, table, their cycle drawn small), Position as one big ring with its frame inside, then Warp 1, Warp 2, "
          "Detune, Level; the tab opens onto the glass — the 25 frames in perspective and, pulled to the front, the cycle "
-         "that sounds after its warps (dashed: before) — over one strip of filter and amp envelope. With Partes the glass "
-         "shows its harmonics and the rings become Tilt, Odd / even, Stretch, Level; with Grana, the cloud of grains and "
-         "Density, Length, Spray, Level; Macros, Modulation and the keyboard stay put",
+         "that sounds after its warps (dashed: before) — over one strip of filter and amp envelope. What moves a "
+         "control is named beside it by its own chip from the Modulation row, with one arc in that colour. With Partes the "
+         "glass shows each partial where it sounds and the harmonic it left (Tilt, Odd / even, Stretch, Level); with Grana, "
+         "the cloud of grains over time (Density, Length, Spray, Level); nothing else moves",
     B_en="«Frame strip»: one flat cycle over the window, the 25 frames as thumbnails under it, fifteen equal rings in a row",
     why_en="A shows the whole table, where you are in it and the exact wave that leaves it, with all three oscillators in "
            "sight; B draws one cycle larger but loses the landscape, the hero and the other oscillators",
 )
 
 EXTRA = [("unda-A-warp.png", "La misma cara con Deformación 1 en Curvar + al 45 %: el ciclo del frente se dobla y el de antes "
-                             "queda en línea de trazos")]
+                             "queda en línea de trazos"),
+         ("unda-A-partes.png", "El motor Partes: cada parcial donde suena, y abajo el armónico del que se apartó"),
+         ("unda-A-grana.png", "El motor Grana: la nube de granos en el tiempo, dentro del alcance de la dispersión")]
 
 
 PASSES = [
@@ -625,6 +823,20 @@ PASSES = [
                   "of ink and ground passes in three themes"],
          still=["the 200 × 200 px over the filter and the sources stays the densest (51 items): it is the real count of 24 "
                 "sources, kept as today"]),
+    dict(n=4, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["the coordinator's review, 2026-12-21: the 10 withdrawn"],
+         still=["Position's and Cutoff's outer arcs do not say what they are", "sixteen rings at 37 px",
+                "Partes and Grana re-lay the glass and were only described"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["each modulated ring keeps one outer arc, in its source's colour, with that source's own chip beside it "
+                  "and its depth: LFO1 ±25 % under Position, ENV2 +15 % by Cutoff", "a macro's reach is drawn only while "
+                  "the macro is off zero or under the pointer (both stand at 0 % here), so no unexplained arc is left",
+                  "rings 37 → 41 px, macros too", "Partes drawn (stretched_bells): 24 partials at k^1.035 against the "
+                  "whole harmonics, and four periods that do not repeat", "Grana drawn (grain_cloud): the engine's own "
+                  "scheduler — hash, jitter, spray — over three seconds, and what the grains add up to",
+                  "the filter's hertz on their own line (a low cutoff ran through «10k»); a filter switched off drawn "
+                  "grey", "every ring at its parameter's real turn (Cutoff 0.743, Attack 0.669, Release 0.727, Level 0.889)"],
+         still=["nothing I know to change: the three engines measured in Slate, Paper and Night, their Spanish measured to fit"]),
 ]
 
 
@@ -632,6 +844,8 @@ def main():
     for th in ("slate", "paper", "night"):
         save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
     save(option_a("slate", warp=0.45), UNIT, "A-warp")
+    save(option_a("slate", engine=1), UNIT, "A-partes")
+    save(option_a("slate", engine=2), UNIT, "A-grana")
     save(option_b(), UNIT, "B")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
