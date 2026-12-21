@@ -49,7 +49,12 @@ EXTRA = {
     "discrimen": dict(black="#000000", white="#ffffff", divide="#c9d3d4", bracket="#ffd6f0",
                       caption="#c4cfd0", seg_off="#1e2628", m_in="#b9c4c6", m_out="#e8edee",
                       hot="#ff6a5a", halo="#7fd9cc", index="#15171a", pointer="#e9ecef"),
-    "nitor": dict(black="#000000", white="#ffffff"),
+    "nitor": dict(black="#000000", white="#ffffff", amt_track="#3e2230", g_scale="#7a4a60",
+                 sun0="#3a2430", sun1="#1a0f15", sun2="#0d070a", bloom_s="#4a1d33", bloom_n="#5a2240",
+                 bloom_mid="#2a0f1d", glass_hi="#1c0c14", key_white="#efe7ea", key_black="#1a1016",
+                 key_ink="#3a2210", chip="#24101a", ray_off="#5a3a2a", strip="#0a0508",
+                 ring_track="#4a2a3a", cap_hi="#f4f5f6", cap_mid="#9aa1aa", cap_lo="#5d646d",
+                 cap_ptr="#111317"),
 }
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")

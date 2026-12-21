@@ -639,7 +639,7 @@ pub(super) fn ui(
     let id = ui.id().with("nitor-key-field");
     let resp = ui.interact(field, id, Sense::click());
     let name = frame::tr("fx.nitor.key");
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let learnt = controls::stepped_offer(ui, s, host, "key", name, &resp);
     let open_id = id.with("open");
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);

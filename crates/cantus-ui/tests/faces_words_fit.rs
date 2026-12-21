@@ -252,6 +252,11 @@ fn discrimen() {
 }
 
 #[test]
+fn nitor() {
+    fits(EffectKind::Enhancer);
+}
+
+#[test]
 fn aula() {
     fits(EffectKind::Aula);
 }

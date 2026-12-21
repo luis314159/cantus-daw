@@ -127,6 +127,7 @@ const COMPOSED: &[&str] = &[
     "phasis",
     "speculum",
     "discrimen",
+    "nitor",
     "aula",
 ];
 
