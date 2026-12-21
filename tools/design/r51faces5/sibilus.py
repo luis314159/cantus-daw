@@ -148,10 +148,48 @@ def history():
 
 
 LEVELS, ESSES = history()
-CUTS = [cut_db(pk) for _, _, pk in ESSES]
-EVENTS = sum(1 for c in CUTS if c >= 1.0)          # EVENT_ON_DB
-AVG_CUT = sum(CUTS) / len(CUTS)
-DEEPEST = max(CUTS)
+STEP_MS, RELEASE_MS = 20.0, 40.0
+
+
+def conf(i):
+    """The classifier's confidence (Single vocal): the sibilants, with a short rise and fall."""
+    return max([0.0] + [min(1.0, max(0.0, (w + 2 - abs(i - c)) / 2.5)) for c, w, _ in ESSES])
+
+
+def passage():
+    """The cut (the curve × the confidence, let go at the release) and the input's amplitude."""
+    rnd = random.Random(9)
+    k = math.exp(-STEP_MS / RELEASE_MS)
+    cuts, amps, g = [], [], 0.0
+    for i, lv in enumerate(LEVELS):
+        g = max(cut_db(lv) * conf(i), g * k)
+        cuts.append(g if g > 0.01 else 0.0)
+        vowel = 10 ** ((lv + 42) / 20) if lv > -55 else 0.003
+        amps.append(min(0.95, max(vowel, conf(i) * 10 ** ((lv + 20) / 20)) * rnd.uniform(0.93, 1.05)))
+    return cuts, amps
+
+
+CUTS, AMPS = passage()
+
+
+def events():
+    """The DSP's events: on over 1 dB of cut, off under 0.25 (EVENT_ON_DB, EVENT_OFF_DB); each
+    one's deepest cut."""
+    out, on = [], False
+    for g in CUTS:
+        if not on and g > 1.0:
+            on = True
+            out.append(g)
+        elif on and g < 0.25:
+            on = False
+        elif on:
+            out[-1] = max(out[-1], g)
+    return out
+
+
+EV = events()
+EVENTS, AVG_CUT, DEEPEST = len(EV), sum(EV) / len(EV), max(EV)
+PEAKS = [max(LEVELS[max(0, c - w):c + w]) for c, w, _ in ESSES]   # where the sibilants peaked: Learn's
 
 
 # ------------------------------------------------------------------ parts
@@ -215,6 +253,14 @@ def vwell(s, cx, y, w, val, unit, h=22, size=12.5):
     value(s, cx, y + h / 2 + 4.5, val, unit, size)
 
 
+def notch(s, cx, cy, r, d):
+    """The default's notch (the kit's: only where the default is not an end)."""
+    if 0.001 < d < 0.999:
+        x0, y0 = pt(cx, cy, r + 5, ang(d))
+        x1, y1 = pt(cx, cy, r + 12, ang(d))
+        s.line(x0, y0, x1, y1, INK, 2.6)
+
+
 def cap(s, cx, cy, r, v, default=0.0, ticks=11, ends=None, fs=11):
     """A machined cap (KnobShape::Cap): a knurled dark skirt with a lit rim (it stands off the
     brushed plate), a silver cap, one pointer line from the cap's centre to the skirt; the value
@@ -228,6 +274,7 @@ def cap(s, cx, cy, r, v, default=0.0, ticks=11, ends=None, fs=11):
         for txt, a in ((ends[0], ang(0)), (ends[1], ang(1))):
             lx, ly = pt(cx, cy, r + 15, a)
             s.text(lx, ly + 10, txt, fs, DIM, MONO, 500, "middle")
+    notch(s, cx, cy, r, default)
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default))), stroke=ACC, sw=2.6,
                extra=' stroke-linecap="round"')
@@ -253,9 +300,9 @@ def cap(s, cx, cy, r, v, default=0.0, ticks=11, ends=None, fs=11):
 def cell(s, cx, top, label, v, val, unit, r=21, default=0.0, ends=None):
     """A small cap's cell: the legend word, the cap, the value in its well."""
     legend(s, cx, top, label, 11.5, LABEL, "middle", 0.08)
-    cy = top + 18 + r
+    cy = top + 16 + r
     cap(s, cx, cy, r, v, default, ends=ends)
-    vwell(s, cx, cy + r + 13, 72, val, unit)
+    vwell(s, cx, cy + r + 13, 72, val, unit, 21)
 
 
 def on_key():
@@ -366,6 +413,8 @@ def spectrum(s, x, y, w, h):
     bloom(s, out, CYAN)
     s.poly(out, stroke=CYAN, sw=2)
     data_close(s)
+    for f in (5000.0, 12000.0):   # the edges' defaults, as the kit's notch
+        s.poly([(fx(f) - 4, py1 + 6), (fx(f) + 4, py1 + 6), (fx(f), py1)], fill=P_INK, closed=True)
     # the edges: grips on the glass, their values in wells on the axis
     for f in (LO, HI):
         gx = fx(f)
@@ -409,7 +458,7 @@ def bridge(s, x, y, w, h):
     mid = x + w * 0.56
     for name, x0, x1, vmin, vmax, ticks, val, mark, mark_ink, words in (
             ("Band", x + 74, mid - 96, -60.0, 0.0, (-60, -48, -36, -24, -12, 0), LEVEL_NOW, THR, THR_INK, "threshold"),
-            ("Cut", mid + 60, x + w - 96, 0.0, 12.0, (0, 3, 6, 9, 12), CUT_NOW, RANGE, CYAN_HI, "range")):
+            ("Cut", mid + 60, x + w - 186, 0.0, 12.0, (0, 3, 6, 9, 12), CUT_NOW, RANGE, CYAN_HI, "range")):
         tx = lambda v: x0 + (x1 - x0) * (v - vmin) / (vmax - vmin)
         s.text(x0 - 58, y + 25, name, 12, P_INK, COND, 600, track=0.1, upper=True)
         s.rect(x0, y + 14, x1 - x0, 13, 2, fill="#020807")
@@ -431,28 +480,62 @@ def bridge(s, x, y, w, h):
         mx = tx(mark)
         s.line(mx, y + 9, mx, y + 29, mark_ink, 1.8)
         s.poly([(mx - 4.5, y + 6), (mx + 4.5, y + 6), (mx, y + 11)], fill=mark_ink, closed=True)
-        value_glass(s, x1 + 50, y + 26, f"−{abs(val):.1f}", "dB")
+        if name == "Band":
+            value_glass(s, x1 + 50, y + 26, f"−{abs(val):.1f}", "dB")
+            continue
+        for k, (lab, v) in enumerate((("now", val), ("peak", DEEPEST))):   # as today's cut lane prints
+            lx = x1 + 16 + k * 84
+            s.text(lx, y + 26, lab, 11, P_DIM, SANS, 500)
+            s.text(lx + 28, y + 26, f"−{v:.1f}", 12, P_INK, MONO, 500)
+            s.text(lx + 60, y + 26, "dB", 11, P_DIM, SANS, 500)
 
 
 def ribbon(s, x, y, w, h):
-    """The last 10 s: the detector's band level, the threshold (dragged here, as today), every
-    "s" that passed it lit."""
+    """The history, three lanes on one time axis, each on its own scale: the signal (what is
+    left, what is taken), the cut hanging from the top to its Range, the band's level with the
+    threshold you drag; at its right where the sibilants peaked (what Learn sets it from) and
+    along its foot the classifier's sibilance."""
     glass(s, x, y, w, h)
-    gx0, gx1 = x + 118, x + w - 34
-    gy0, gy1 = y + 26, y + h - 8
-
-    def dy(db):
-        return gy0 + (gy1 - gy0) * (-20 - max(-60, min(-20, db))) / 40
-
-    for db in (-20, -40, -60):
-        s.line(gx0, dy(db), gx1, dy(db), PGRID, 1)
-        s.text(x + w - 8, dy(db) + 4, f"−{-db}", 11, P_DIM, MONO, 500, "end")
+    gx0, gx1 = x + 122, x + w - 76
     n = len(LEVELS)
     tx = lambda i: gx0 + (gx1 - gx0) * i / (n - 1)
-    pts = [(tx(i), dy(v)) for i, v in enumerate(LEVELS)]
-    data_open(s)
-    s.poly([(gx0, gy1)] + pts + [(gx1, gy1)], fill=IN_INK, op=0.35, closed=True)
+    sig = (y + 25, y + 59)
+    cut = (y + 64, y + 85)
+    det = (y + 91, y + h - 11)
+    for yy in (y + 61.5, y + 88):
+        s.line(x + 6, yy, x + w - 6, yy, PGRID_HI, 1)
+    mid, half = (sig[0] + sig[1]) / 2, (sig[1] - sig[0]) / 2
+    cy_ = lambda g: cut[0] + (cut[1] - cut[0]) * g / RANGE
+    dy = lambda db: det[0] + (det[1] - det[0]) * (-20 - max(-60, min(-20, db))) / 40
+    for db in (-30, -50):
+        s.line(gx0, dy(db), gx1, dy(db), PGRID, 1)
+        s.text(x + w - 8, dy(db) + 4, f"−{-db}", 11, P_DIM, MONO, 500, "end")
+    s.text(x + w - 8, cut[0] + 8, "0", 11, P_DIM, MONO, 500, "end")
+    s.text(x + w - 8, cut[1] + 2, "−6", 11, P_DIM, MONO, 500, "end")
     ty = dy(THR)
+    data_open(s)
+    amp = lambda v: math.sqrt(v) * half
+    body = lambda k: [(tx(i), mid - amp(k(i))) for i in range(n)] + [(tx(i), mid + amp(k(i))) for i in range(n - 1, -1, -1)]
+    s.poly(body(lambda i: AMPS[i]), fill=IN_INK, op=0.55, closed=True)
+    fill_h = hatch(s, CYAN, step=4)
+    run = []
+    for i in range(n + 1):
+        if i < n and CUTS[i] >= 0.5:
+            run.append(i)
+        elif run:
+            if len(run) > 1:
+                ins = [(tx(j), amp(AMPS[j])) for j in run]
+                outs = [(tx(j), amp(AMPS[j] * 10 ** (-CUTS[j] / 20))) for j in run]
+                for sg in (-1, 1):
+                    s.poly([(px_, mid + sg * a_) for px_, a_ in ins] + [(px_, mid + sg * a_) for px_, a_ in outs[::-1]],
+                           fill=fill_h, stroke=CYAN, sw=0.6, closed=True)
+                s.poly([(px_, mid - a_) for px_, a_ in outs] + [(px_, mid + a_) for px_, a_ in outs[::-1]],
+                       fill=CYAN, op=0.85, closed=True)
+                s.poly([(tx(run[0]), cut[0])] + [(tx(j), cy_(CUTS[j])) for j in run] + [(tx(run[-1]), cut[0])],
+                       fill=CYAN, op=0.85, closed=True)
+            run = []
+    pts = [(tx(i), dy(v)) for i, v in enumerate(LEVELS)]
+    s.poly([(gx0, det[1])] + pts + [(gx1, det[1])], fill=IN_INK, op=0.35, closed=True)
     run = []
     for i, v in enumerate(LEVELS + [-99]):
         if v > THR:
@@ -463,23 +546,47 @@ def ribbon(s, x, y, w, h):
                 bloom(s, run, CYAN, 4)
                 s.poly(run, stroke=CYAN_HI, sw=1.2)
             run = []
+    for c, wd, _ in ESSES:
+        s.rect(tx(max(0, c - wd)), y + h - 8, tx(min(n - 1, c + wd)) - tx(max(0, c - wd)), 4, 1, fill=CYAN)
+    # where the sibilants peaked: a small histogram on the same level scale
+    bins = {}
+    for pk in PEAKS:
+        bins[int(pk // 3)] = bins.get(int(pk // 3), 0) + 1
+    for k_, cnt in bins.items():
+        s.rect(gx1 + 7, dy((k_ + 1) * 3) + 0.6, cnt * 7, dy(k_ * 3) - dy((k_ + 1) * 3) - 1.2, 1, fill=CYAN_HI)
     data_close(s)
+    s.line(gx0, cut[1], gx1, cut[1], CYAN_HI, 1.2, dash="3 3")
     s.line(gx0, ty, gx1, ty, THR_INK, 1.4, dash="6 4")
-    s.poly([(gx0 - 10, ty - 5), (gx0, ty), (gx0 - 10, ty + 5)], fill=THR_INK, closed=True)
-    s.text(x + 12, ty - 4, "threshold", 11, THR_INK, SANS, 500)
-    s.text(x + 12, ty + 10, "−38.0 dB", 11.5, P_INK, MONO, 500)
-    s.text(x + 12, y + 17, "The last 10 s", 11.5, P_INK, SANS, 600)
-    hx = gx0
-    for lab, val in (("events", str(EVENTS)), ("average cut", f"{AVG_CUT:.1f} dB"),
+    s.poly([(gx0 - 9, ty - 4.5), (gx0, ty), (gx0 - 9, ty + 4.5)], fill=THR_INK, closed=True)
+    s.text(x + 12, mid + 4, "signal", 11, P_DIM, SANS, 500)
+    s.text(x + 12, cut[0] + 14, "cut", 11, P_DIM, SANS, 500)
+    s.text(x + 12, det[0] + 9, "band level", 11, P_DIM, SANS, 500)
+    s.text(x + 12, ty + 4 + 4, "threshold", 11, THR_INK, SANS, 500)
+    s.text(x + 12, y + h - 3, "sibilance", 11, P_DIM, SANS, 500)
+    # the head: the counts, what each mark is, live
+    s.text(x + 12, y + 16, "History", 11.5, P_INK, SANS, 600)
+    hx = x + 72
+    for lab, val in (("events", str(EVENTS)), ("last 10 s", str(EVENTS)), ("average cut", f"{AVG_CUT:.1f} dB"),
                      ("deepest", f"{DEEPEST:.1f} dB")):
-        s.text(hx, y + 17, lab, 11, P_DIM, SANS, 500)
+        s.text(hx, y + 16, lab, 11, P_DIM, SANS, 500)
         hx += tw(lab, 11, SANS, 500) + 6
-        s.text(hx, y + 17, val, 11.5, P_INK, MONO, 500)
-        hx += tw(val, 11.5, MONO, 500) + 22
-    s.circle(x + w - 62, y + 13, 3.2, fill=CYAN)
-    if GLOW:
-        s.circle(x + w - 62, y + 13, 7, fill=s.rad([(0, CYAN, 0.5), (1, CYAN, 0)]))
-    s.text(x + w - 54, y + 17, "Live", 11.5, P_INK, SANS, 600)
+        s.text(hx, y + 16, val, 11.5, P_INK, MONO, 500)
+        hx += tw(val, 11.5, MONO, 500) + 16
+    hx = x + w - 66
+    for kind, word in (("peaks", "where the s’s peaked"), ("cut", "taken"), ("left", "what is left")):
+        hx -= tw(word, 11, SANS, 500)
+        s.text(hx, y + 16, word, 11, P_DIM, SANS, 500)
+        hx -= 21
+        if kind == "cut":
+            s.rect(hx, y + 7, 16, 10, 1.5, fill=hatch(s, CYAN), stroke=CYAN, sw=0.7)
+        elif kind == "left":
+            s.rect(hx, y + 7, 16, 10, 1.5, fill=CYAN, op=0.85)
+        else:
+            for k_, wd in enumerate((9, 16, 6)):
+                s.rect(hx, y + 7 + k_ * 3.6, wd, 2.6, 0.8, fill=CYAN_HI)
+        hx -= 14
+    s.circle(x + w - 46, y + 12, 3.2, fill=CYAN)
+    s.text(x + w - 38, y + 16, "Live", 11.5, P_INK, SANS, 600)
 
 
 # ------------------------------------------------------------------ the boards
@@ -491,38 +598,37 @@ def option_a(theme="slate"):
     s.rect(0, TOP, W, BOT - TOP, fill=s.lin([(0, mix(METAL[1], "#000000", 0.35 if THEME != "paper" else 0.10)), (1, mix(METAL[1], "#000000", 0.5 if THEME != "paper" else 0.16))]))
     # the meter bridge across the top, then the upper unit
     bridge(s, 20, 48, 960, 50)
-    unit_plate(s, 16, 106, 968, 236, seed=5)
-    legend_rule(s, 34, 126, 196, "De-essing")
-    legend(s, 86, 146, "Threshold", 12, LABEL, "middle", 0.10)
-    cap(s, 86, 200, 42, (THR + 60) / 60, ends=("−60", "0"))
-    vwell(s, 86, 256, 92, "−38.0", "dB", 24, 14)
-    legend(s, 186, 146, "Range", 12, LABEL, "middle", 0.10)
-    cap(s, 186, 200, 32, RANGE / 30, ends=("0", "30"))
-    vwell(s, 186, 256, 78, "6.0", "dB", 24, 13)
-    legend(s, 34, 298, "Key", 11.5, LABEL)
-    menu(s, 76, 284, 154, 22, "Its own input")
-    key(s, 34, 312, 196, 22, "Learn threshold")
-    spectrum(s, 252, 116, 724, 216)
-    # the ribbon
-    ribbon(s, 20, 350, 960, 86)
+    unit_plate(s, 16, 104, 968, 220, seed=5)
+    legend_rule(s, 34, 122, 196, "De-essing")
+    legend(s, 86, 138, "Threshold", 12, LABEL, "middle", 0.10)
+    cap(s, 86, 195, 40, (THR + 60) / 60, default=0.5, ends=("−60", "0"))
+    vwell(s, 86, 246, 92, "−38.0", "dB", 23, 14)
+    legend(s, 186, 138, "Range", 12, LABEL, "middle", 0.10)
+    cap(s, 186, 195, 32, RANGE / 30, default=6 / 30, ends=("0", "30"))
+    vwell(s, 186, 246, 78, "6.0", "dB", 23, 13)
+    legend(s, 34, 287, "Key", 11.5, LABEL)
+    menu(s, 76, 273, 154, 21, "Its own input")
+    key(s, 34, 297, 196, 21, "Learn threshold")
+    spectrum(s, 252, 112, 724, 204)
+    ribbon(s, 20, 332, 960, 140)
     # lower unit
-    unit_plate(s, 16, 444, 968, 164, seed=9)
-    vents(s, 430, 452, 120, 8)
-    legend(s, 34, 478, "Detection", 11.5, LABEL)
-    rockers(s, 34, 485, 190, 28, ["Single vocal", "Allround"], 0)
-    legend(s, 236, 478, "Stereo", 11.5, LABEL)
-    rockers(s, 236, 485, 230, 28, ["L/R", "M/S", "Mid", "Side"], 0)
-    legend(s, 34, 540, "What is turned down", 11.5, LABEL)
-    rockers(s, 34, 547, 314, 28, ["Wide band", "Split high", "Split band"], 2)
-    legend(s, 360, 540, "Hear", 11.5, LABEL)
-    rockers(s, 360, 547, 212, 28, ["Output", "Trigger", "Removed"], 0)
-    s.line(582, 464, 582, 592, RULE, 1)
-    for cx, lab, v, val, unit, ends in ((624, "Attack", math.log(1.0 / 0.1) / math.log(500), "1.0", "ms", ("0.1", "50")),
-                                        (703, "Release", math.log(40 / 5) / math.log(100), "40", "ms", ("5", "500")),
-                                        (782, "Lookahead", 5 / 15, "5", "ms", ("0", "15")),
-                                        (861, "Link", 1.0, "100", "%", ("0", "100")),
-                                        (940, "Sensitivity", 0.5, "50", "%", ("0", "100"))):
-        cell(s, cx, 478, lab, v, val, unit, 24)
+    unit_plate(s, 16, 480, 968, 132, seed=9)
+    vents(s, 430, 486, 120, 8)
+    legend(s, 34, 503, "Detection", 11.5, LABEL)
+    rockers(s, 34, 509, 190, 26, ["Single vocal", "Allround"], 0)
+    legend(s, 236, 503, "Stereo", 11.5, LABEL)
+    rockers(s, 236, 509, 230, 26, ["L/R", "M/S", "Mid", "Side"], 0)
+    legend(s, 34, 557, "What is turned down", 11.5, LABEL)
+    rockers(s, 34, 563, 314, 26, ["Wide band", "Split high", "Split band"], 2)
+    legend(s, 360, 557, "Hear", 11.5, LABEL)
+    rockers(s, 360, 563, 212, 26, ["Output", "Trigger", "Removed"], 0)
+    s.line(582, 494, 582, 598, RULE, 1)
+    lt = lambda v, lo, hi: math.log(v / lo) / math.log(hi / lo)
+    for cx, lab, v, d, val, unit in ((620, "Attack", lt(1.0, 0.1, 50), lt(1.0, 0.1, 50), "1.0", "ms"),
+                                     (697, "Release", lt(40, 5, 500), lt(40, 5, 500), "40", "ms"),
+                                     (774, "Lookahead", 5 / 15, 5 / 15, "5", "ms"), (851, "Link", 1.0, 1.0, "100", "%"),
+                                     (928, "Sensitivity", 0.5, 0.5, "50", "%")):
+        cell(s, cx, 501, lab, v, val, unit, 23, default=d)
     return s
 
 
@@ -624,8 +730,13 @@ def spanish():
         out.append((st, round(tw(st.upper() if up else st, size, fam, w8, tr), 1), room))
     head = sum(21 + tw(w_, 11, SANS, 500) + 14 for w_ in ("entrada", "salida", "quitado", "lo que oye el detector"))
     out.append(("glass legend (4 marks)", round(head, 1), 576 - 24 - 80))
-    rib = tw("eventos", 11, SANS, 500) + tw("corte medio", 11, SANS, 500) + tw("más hondo", 11, SANS, 500) + 180
-    out.append(("ribbon head", round(rib, 1), 960 - 118 - 110))
+    es = ["Historial", "eventos", "últimos 10 s", "corte medio", "más hondo", "dónde picaron las eses", "quitado",
+          "lo que queda", "En vivo"]
+    rib = sum(tw(w_, 11, SANS, 500) for w_ in es) + 2 * 6 + 2 * 45 + 4 * 6 + 3 * 16 + 3 * 35 + 40
+    out.append(("history head", round(rib, 1), 960 - 24))
+    out.append(("cut: ahora / pico", max(tw("ahora", 11, SANS, 500), tw("pico", 11, SANS, 500)), 32))
+    for w_ in ("señal", "reducción", "nivel de banda", "umbral", "sibilancia"):
+        out.append(("lane " + w_, round(tw(w_, 11, SANS, 500), 1), 98))
     return out
 
 
@@ -670,8 +781,10 @@ TEXT = dict(
          "«s», con sus dos bordes como agarraderas y sus valores debajo, y rayado lo que el de-esser le quita (la "
          "ley real: la banda de 24 dB/oct, la curva con rodilla de 6 dB hasta el Rango). Arriba, un puente de medidores de "
          "radio: la banda contra el umbral y el corte contra el rango, con sus números. A la izquierda del cristal, "
-         "Umbral y Rango como grandes tapas, la clave y «Aprender umbral». Debajo, una cinta con los últimos 10 s: el "
-         "nivel de la banda, el umbral para arrastrar y cada «s» encendida. Abajo, una unidad de teclas "
+         "Umbral y Rango como grandes tapas, la clave y «Aprender umbral». Debajo, el historial en tres carriles finos con el mismo "
+         "tiempo: la señal con lo que queda y lo quitado, la reducción hasta el Rango, y el nivel de la banda con el "
+         "umbral para arrastrar, la sibilancia y, al final, dónde picaron las eses (lo que usa «Aprender umbral»). "
+         "Abajo, una unidad de teclas "
          "(detección, estéreo, qué se baja, escuchar) y cinco tapas pequeñas.",
     B_es="Un puente de medidores de radio: dos medidores grandes de aguja (nivel de la banda con el umbral en "
          "rojo, y el corte con el rango marcado), una tira con la banda y, debajo, el rack de teclas y tapas.",
@@ -685,7 +798,9 @@ TEXT = dict(
          "takes hatched between input and output (the DSP's law: y = x + (g − 1)·band, g from the ∞:1 curve with a "
          "6 dB knee, capped at Range). Across the top a broadcast meter bridge (the band's level against the threshold, the cut against "
          "Range); at the glass's left Threshold and Range as big machined caps, the key and Learn threshold; under "
-         "them one ribbon of the last 10 s with the threshold dragged on it and every \"s\" lit; below, a "
+         "them the history in three slim lanes on one time axis — the signal with what is left and what is taken, the "
+         "cut hanging to its Range, the band's level with the threshold to drag, the classifier's sibilance and, at its "
+         "end, where the s's peaked (what Learn sets it from); below, a "
          "rack unit of rockers (detection, stereo, what is turned down, hear) and five small caps",
     B_en="«Bridge»: a broadcast meter bridge — two needle meters (the band's level with the threshold's red mark, "
          "the cut with Range marked) over a band strip and the rack's rockers and caps",
@@ -739,6 +854,33 @@ PASSES = [
                 "band card, Night's bloom as the kit's glow rings",
                 "new strings: «What is turned down» (today «Processing»), «taken», «what the detector hears», «The "
                 "last 10 s»"]),
+    dict(n=6, lenses=(5, 5, 5, 4, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) against today's 200 % shot, mark by mark — row 5's 10 "
+                  "withdrawn: the cut over time, the count in the last 10 s and the histogram of the sibilants' peaks "
+                  "were lost; the average cut was not the drawn events'; the defaults' notches were missing"],
+         still=["the losses above"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The ribbon is today's history again, in three slim lanes on one time axis, each on its own scale: the "
+                  "signal (what is left, what is taken), the cut hanging from 0 to its Range, the band's level with the "
+                  "threshold to drag; the classifier's sibilance along its foot",
+                  "Both counts: «events» (since the reset) and «last 10 s» (the rate now), as deesser.rs keeps them",
+                  "Where the s's peaked, a small histogram on the level's own scale at the lane's end: what Learn sets "
+                  "the threshold from",
+                  "One passage behind every lane: the cut is the unit's curve × the classifier, let go at 40 ms; the "
+                  "events counted as the DSP counts them (on over 1 dB, off under 0.25); the average 5.2 dB and the "
+                  "deepest 6.0 are those eight events'",
+                  "Every cap's arc from its default and the kit's notch where the default is not an end; the edges' "
+                  "defaults (5 and 12 kHz) marked on the axis",
+                  "measure2 in Slate, Paper and Night: covered none; smallest text 11 px; Threshold 80, Range 64, the "
+                  "five caps 46 px; densest window 24 items at (80,158), the heroes column, against a median of 8 — "
+                  "earned"],
+         still=["nothing on the board I would change; still different from today, on purpose: the band's edges are "
+                "grips with their values in wells, not two knobs; the threshold's number stands on its knob, not on the "
+                "lane; the split's response is the hatched bite, not a curve of its own; what is left is ice-cyan, the "
+                "unit's accent, not a second green",
+                "for the code: every lane from the unit's own columns, Night's bloom as the kit's glow rings",
+                "new strings: «What is turned down» (today «Processing»), «taken», «what the detector hears», «where "
+                "the s's peaked»"]),
 ]
 
 

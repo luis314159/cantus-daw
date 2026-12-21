@@ -51,6 +51,7 @@ RED_HI = "#ffb3ac"
 WAVE = "#8fb0c4"
 LOUD = "#b6e06a"
 AMBER = "#ffd166"
+SEL = "#9a94ff"
 
 THEMES = {
     "slate": dict(GLOW=0, CASE=("#3a2d2f", "#2a2022"), PLATE="#3f3234", EDGE="#170f10", INK="#fdf1ef",
@@ -102,6 +103,19 @@ def need(x):
     return over
 
 
+CLIP = 0.25
+
+
+def clip(x):
+    """The clipper (cantus_dsp::terminus): its threshold falls from 6 dB over the ceiling to the
+    ceiling as the knob rises; straight up to 70 % of it, then a tanh knee. Returns the level
+    after it, dB."""
+    lin = 10 ** (x / 20)
+    th = 10 ** ((CEIL + 6 * (1 - CLIP)) / 20)
+    k = 0.7 * th
+    return x if lin <= k else 20 * math.log10(k + (th - k) * math.tanh((lin - k) / (th - k)))
+
+
 def song():
     """Peak per column of a made-up song (dB before the gain) and the reduction the limiter
     takes: the need, let go at the release (the release stage, simplified: one pole)."""
@@ -110,14 +124,14 @@ def song():
     for i in range(NCOL):
         t = i * STEP_S
         beat = (t % 0.5) / 0.5
-        level = -12.2 + 1.2 * math.sin(t * 0.9) + (0.8 if 4 <= t / BAR_S < 8 else 0)
+        level = -11.4 + 1.2 * math.sin(t * 0.9) + (0.8 if 4 <= t / BAR_S < 8 else 0)
         level += 8.6 * math.exp(-beat * 1.7) if int(t / 0.5) % 2 == 0 else 6.4 * math.exp(-beat * 2.4)
         peaks.append(level + rnd.uniform(-0.7, 0.6))
     a = math.exp(-STEP_S * 1000 / RELEASE)
     gr, out = [], []
     g = 0.0
     for p in peaks:
-        pushed = p + GAIN
+        pushed = clip(p + GAIN)
         g = max(need(pushed), g * a)
         gr.append(g)
         out.append(min(pushed - g, CEIL))
@@ -127,9 +141,31 @@ def song():
 PEAKS, GR, OUT = song()
 PER_BAR = [max(GR[int(b * BAR_S / STEP_S):int((b + 1) * BAR_S / STEP_S)]) for b in range(BARS)]
 NOW = NCOL - 6
+DEEPEST = max(GR)
+CLIPPED = [clip(v + GAIN) for v in PEAKS]
+
+
+def loudness():
+    """The short-term loudness (3 s) of the made-up song's output, its shape from the output's
+    energy, its level set so the last value is the telemetry's −10.3."""
+    e = [10 ** (v / 10) for v in OUT]
+    w = int(3.0 / STEP_S)
+    out, acc = [], 0.0
+    for i, v in enumerate(e):
+        acc += v - (e[i - w] if i >= w else 0.0)
+        out.append(10 * math.log10(max(acc, 1e-9) / min(i + 1, w)))
+    mean = sum(out[w:]) / len(out[w:])
+    shaped = [mean + (v - mean) * 2.2 for v in out]
+    # the telemetry: now is also the highest short-term so far — the song rises to it
+    tilt = 0.0
+    while max(shaped[i] + tilt * i / NOW for i in range(w // 3, NOW + 1)) > shaped[NOW] + tilt + 0.01:
+        tilt += 0.05
+    off = SHORT - shaped[NOW] - tilt
+    return [None if i < w // 3 else v + tilt * i / NOW + off for i, v in enumerate(shaped)]
 # The loudness (from the telemetry): integrated, short-term, momentary; their maxima; range;
 # true peak; the song as heard, the selection (bars 5–8).
 INT, SHORT, MOM, MAX_M, MAX_S, LRA, TP = -11.2, -10.3, -10.9, -9.4, -10.3, 1.9, -1.1
+LOUDNESS = loudness()
 PLATFORMS = (("Spotify", -14.0), ("Apple Music", -16.0), ("YouTube", -14.0), ("EBU R128", -23.0), ("ATSC A/85", -24.0))
 
 
@@ -180,6 +216,8 @@ def ring(s, cx, cy, R, v, default=0.0, sw=3.6):
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, R, ang(min(v, default)), ang(max(v, default))), stroke=ACC, sw=sw,
                extra=' stroke-linecap="round"')
+    if 0.001 < default < 0.999:   # the kit's notch, where the default is not an end
+        s.line(*pt(cx, cy, R + 4, ang(default)), *pt(cx, cy, R + 8.5, ang(default)), INK, 2.4)
     r = R - sw - 3
     s.circle(cx, cy, r, fill=DISC)
     s.circle(cx, cy, r - 0.7, fill="none", stroke=RIM, sw=1.4)
@@ -229,10 +267,15 @@ def seg(s, x, y, w, h, labels, chosen, size=11.5):
 
 
 def menu(s, x, y, w, h, text, size=11.5, dim=False):
-    well(s, x, y, w, h, h / 2 if h < 30 else 4, ground=WELL, edge=WELL_EDGE)
-    s.text(x + 11, y + h / 2 + size * 0.36, text, size, DIM if dim else INK, SANS, 500)
+    """A menu field; `dim` = disabled (Shaping while Dither is off): no well, a dashed edge, its
+    word and chevron faded — the kit's disabled state."""
+    if dim:
+        s.rect(x + 0.5, y + 0.5, w - 1, h - 1, h / 2, stroke=DIM, sw=0.8, op=0.45, extra=' stroke-dasharray="3 3"')
+    else:
+        well(s, x, y, w, h, h / 2 if h < 30 else 4, ground=WELL, edge=WELL_EDGE)
+    s.text(x + 11, y + h / 2 + size * 0.36, text, size, DIM if dim else INK, SANS, 500, op=0.55 if dim else None)
     cx, cy = x + w - 13, y + h / 2
-    s.poly([(cx - 4, cy - 2), (cx, cy + 2.5), (cx + 4, cy - 2)], stroke=DIM, sw=1.5)
+    s.poly([(cx - 4, cy - 2), (cx, cy + 2.5), (cx + 4, cy - 2)], stroke=DIM, sw=1.5, op=0.4 if dim else None)
 
 
 def hatch(s, col, step=5, sw=1.2):
@@ -244,117 +287,143 @@ def hatch(s, col, step=5, sw=1.2):
 
 
 # ------------------------------------------------------------------ displays
+def line_y(y, h):
+    """The ceiling's height on a glass at `y`, `h` tall."""
+    return y + 38 + (h - 128) * (7.5 - CEIL) / 21
+
+
 def ceiling_glass(s, x, y, w, h):
-    """The picture of the limiter's work, one dB scale: the output under the ceiling, what is
-    cut hatched above it, the ceiling the red horizon with its grip; each bar's deepest cut in
-    a row under the bars."""
+    """The picture of the limiter's work. Above, on one dB scale: the output under the ceiling,
+    over it hatched what the limiter cuts and, solid at each peak's top, what the clipper takes
+    first; the ceiling the red horizon. Below, on its own LUFS scale: the short-term loudness
+    along the song with the target dotted. The selection shaded through both; each bar's
+    deepest cut in a row under them."""
     glass(s, x, y, w, h)
-    px0, px1 = x + 48, x + w - 22
-    py0, py1 = y + 40, y + h - 38
-    top, bot = 8.0, -16.0
+    px0, px1 = x + 66, x + w - 38
+    py0, py1 = y + 38, y + h - 90
+    ly0, ly1 = py1 + 9, y + h - 38
+    top, bot = 7.5, -13.5
 
     def dy(db):
         return py0 + (py1 - py0) * (top - max(bot, min(top, db))) / (top - bot)
+
+    def ldy(lufs):
+        return ly0 + (ly1 - ly0) * (-8 - max(-16, min(-8, lufs))) / 8
 
     def tx(i):
         return px0 + (px1 - px0) * i / (NCOL - 1)
 
     bw = (px1 - px0) / BARS
-    s.rect(px0 + 4 * bw, py0, 4 * bw, py1 - py0, fill="#ffffff", op=0.035)
+    sx0, sx1 = px0 + 4 * bw, px0 + 8 * bw
+    s.rect(sx0, py0, 4 * bw, ly1 - py0, fill=SEL, op=0.17)
     for db in (6, 0, -6, -12):
         s.line(px0, dy(db), px1, dy(db), GRID, 1)
         s.text(px0 - 7, dy(db) + 4, "0" if db == 0 else (f"+{db}" if db > 0 else f"−{-db}"), 11, G_DIM, MONO, 500, "end")
-    s.text(px0 - 7, py1 + 1, "dB", 11, G_DIM, SANS, 500, "end")
+    s.text(x + 10, dy(-12) + 4, "dB", 11, G_DIM, SANS, 500)
+    s.line(x + 6, py1 + 4.5, x + w - 6, py1 + 4.5, mix(GRID, "#ffffff", 0.18), 1)
     for b in range(1, BARS):
-        s.line(px0 + b * bw, py0, px0 + b * bw, py1, GRID, 1)
+        s.line(px0 + b * bw, py0, px0 + b * bw, ly1, GRID, 1)
     data_open(s)
     outp = [(tx(i), dy(v)) for i, v in enumerate(OUT)]
     s.poly([(px0, py1)] + outp + [(px1, py1)], fill=s.lin([(0, WAVE, 0.75), (1, WAVE, 0.18)]), closed=True)
-    run = []
     fill_hatch = hatch(s, RED)
+    run = []
     for i in range(NCOL + 1):
         v = PEAKS[i] + GAIN if i < NCOL else -99
         if v > CEIL:
-            run.append((tx(i), dy(v)))
+            run.append(i)
         elif run:
             if len(run) > 1:
-                s.poly([(run[0][0], dy(CEIL))] + run + [(run[-1][0], dy(CEIL))], fill=fill_hatch, closed=True)
+                edge = [(tx(j), dy(CLIPPED[j])) for j in run]
+                s.poly([(tx(run[0]), dy(CEIL))] + edge + [(tx(run[-1]), dy(CEIL))], fill=fill_hatch, closed=True)
                 if GLOW:
-                    s.poly(run, stroke=RED, sw=4 + GLOW, op=0.25)
-                s.poly(run, stroke=RED_HI, sw=1.0)
+                    s.poly(edge, stroke=RED, sw=4 + GLOW, op=0.25)
+                s.poly(edge, stroke=RED_HI, sw=1.0)
+                took = [j for j in run if PEAKS[j] + GAIN - CLIPPED[j] > 0.05]
+                if took:
+                    s.poly([(tx(j), dy(PEAKS[j] + GAIN)) for j in took] + [(tx(j) + 0.6, dy(CLIPPED[j])) for j in took[::-1]],
+                           fill=AMBER, stroke=AMBER, sw=1.2, closed=True)
             run = []
+    lp = [(tx(i), ldy(v)) for i, v in enumerate(LOUDNESS) if v is not None and i <= NOW]
+    if GLOW:
+        s.poly(lp, stroke=LOUD, sw=5, op=0.2)
+    s.poly(lp, stroke=LOUD, sw=1.8)
     data_close(s)
-    # the ceiling: the horizon, its grip and its value in the right gutter
+    for xx in (sx0, sx1):
+        s.line(xx, py0, xx, ly1, SEL, 1, op=0.8)
+    # the target, dotted, on the loudness lane's own scale
+    s.line(px0, ldy(TARGET), px1, ldy(TARGET), LOUD, 1.4, dash="2 4")
+    s.text(px1 + 6, ldy(TARGET) + 4, "−14", 11, LOUD, MONO, 500)
+    s.text(px1 + 6, ldy(-10) + 4, "−10", 11, G_DIM, MONO, 500)
+    s.text(x + 10, ldy(-10) + 4, "loudness", 11, G_DIM, SANS, 500)
+    s.text(x + 10, ldy(TARGET) + 4, "target", 11, LOUD, SANS, 600)
+    # the ceiling: the horizon and its grip
     cy = dy(CEIL)
     if GLOW:
-        s.line(px0, cy, px1 + 10, cy, RED, 6, op=0.25)
+        s.line(px0, cy, x + w, cy, RED, 6, op=0.25)
     s.line(px0, cy, x + w, cy, RED, 2.2)
-    s.rect(px1 + 4, cy - 7, 10, 14, 3, fill=s.lin([(0, "#ffd9d5"), (1, "#c98480")]), stroke="#0c0607", sw=0.8)
+    s.rect(px1 + 12, cy - 7, 10, 14, 3, fill=s.lin([(0, "#ffd9d5"), (1, "#c98480")]), stroke="#0c0607", sw=0.8)
     for k in range(3):
-        s.line(px1 + 6.5, cy - 4 + k * 4, px1 + 11.5, cy - 4 + k * 4, "#5b2b29", 0.8)
-    # playhead
-    nx = tx(NOW)
-    s.line(nx, py0 - 4, nx, py1, "#ffffff", 1.2, op=0.75)
-    # each bar's deepest cut, in a row of its own under the bars
-    s.text(px0 - 7, py1 + 15, "bar", 11, G_DIM, SANS, 500, "end")
-    s.text(px0 - 7, py1 + 31, "cut", 11, G_DIM, SANS, 500, "end")
+        s.line(px1 + 14.5, cy - 4 + k * 4, px1 + 19.5, cy - 4 + k * 4, "#5b2b29", 0.8)
+    s.line(tx(NOW), py0 - 4, tx(NOW), ly1, "#ffffff", 1.2, op=0.75)
+    s.text(px0 - 7, ly1 + 14, "bar", 11, G_DIM, SANS, 500, "end")
+    s.text(px0 - 7, ly1 + 30, "cut", 11, G_DIM, SANS, 500, "end")
     for b in range(BARS):
         bx = px0 + (b + 0.5) * bw
-        s.text(bx, py1 + 15, str(b + 1), 11, G_DIM, MONO, 500, "middle")
+        s.text(bx, ly1 + 14, str(b + 1), 11, G_DIM, MONO, 500, "middle")
         v = PER_BAR[b]
-        s.text(bx, py1 + 31, f"−{v:.1f}" if v > 0.05 else "0.0", 11, RED_HI if v >= 5 else G_INK, MONO, 500, "middle")
-    # head: view, follow, span
-    hx, hy = x + 10, y + 8
-    seg(s, hx, hy, 104, 22, ["Live", "Song"], 1)
-    pill(s, hx + 112, hy, 82, 22, "Follow", True, switch=True)
-    pill(s, hx + 202, hy, 92, 22, "Whole song", False)
-    pill(s, hx + 302, hy, 66, 22, "Forget", False)
-    lx = x + w - 12
-    for kind, word in (("cut", "cut"), ("out", "output")):
+        s.text(bx, ly1 + 30, f"−{v:.1f}" if v > 0.05 else "0.0", 11, RED_HI if v >= DEEPEST - 0.05 else G_INK, MONO, 500, "middle")
+    hx, hy = x + 8, y + 8
+    seg(s, hx, hy, 98, 22, ["Live", "Song"], 1)
+    pill(s, hx + 104, hy, 78, 22, "Follow", False, switch=True)
+    pill(s, hx + 188, hy, 82, 22, "Whole song", False, size=11)
+    pill(s, hx + 276, hy, 56, 22, "Forget", False, size=11)
+    lx = x + w - 10
+    for kind, word in (("clip", "clipped"), ("cut", "cut"), ("out", "output")):
         ww = tw(word, 11, SANS, 500)
         s.text(lx - ww, hy + 15, word, 11, G_INK, SANS, 500)
         if kind == "cut":
-            s.rect(lx - ww - 22, hy + 6, 16, 10, 1.5, fill=hatch(s, RED), stroke=RED, sw=0.7)
+            s.rect(lx - ww - 18, hy + 6, 13, 10, 1.5, fill=hatch(s, RED), stroke=RED, sw=0.7)
         else:
-            s.rect(lx - ww - 22, hy + 6, 16, 10, 1.5, fill=WAVE, op=0.75)
-        lx -= ww + 34
+            s.rect(lx - ww - 18, hy + 6, 13, 10, 1.5, fill=AMBER if kind == "clip" else WAVE, op=None if kind == "clip" else 0.75)
+        lx -= ww + 27
 
 
 def meters(s, x, y, w, h):
-    """The reduction now, hanging from 0, and the two output peaks under the ceiling — each
-    meter with its own scale beside it."""
+    """The reduction now per channel, hanging from 0, with the deepest held; the two output true
+    peaks with their held marks under the ceiling. Each pair has its own scale beside it."""
     glass(s, x, y, w, h)
-    my0, my1 = y + 34, y + h - 34
+    my0, my1 = y + 32, y + h - 38
     gx = x + 28
-    s.text(gx + 7, y + 20, "GR", 11.5, G_INK, SANS, 600, "middle")
+    ry = lambda d: my0 + (my1 - my0) * d / 12
+    s.text(gx + 11, y + 20, "GR", 11.5, G_INK, SANS, 600, "middle")
     for d in (0, 3, 6, 9, 12):
-        yy = my0 + (my1 - my0) * d / 12
-        s.line(gx - 4, yy, gx, yy, G_DIM, 1)
-        s.text(gx - 7, yy + 4, "0" if d == 0 else f"−{d}", 11, G_DIM, MONO, 500, "end")
-    s.rect(gx, my0, 14, my1 - my0, 2, fill="#070405")
+        s.line(gx - 4, ry(d), gx - 1, ry(d), G_DIM, 1)
+        s.text(gx - 6, ry(d) + 4, "0" if d == 0 else f"−{d}", 11, G_DIM, MONO, 500, "end")
+    ox = x + 62
+    oy = lambda d: my0 + (my1 - my0) * d / 30
+    s.text(ox + 13, y + 20, "Out", 11.5, G_INK, SANS, 600, "middle")
     data_open(s)
-    gy = my0 + (my1 - my0) * 5.7 / 12
-    if GLOW:
-        s.rect(gx - 3, my0 - 3, 20, gy - my0 + 6, 3, fill=RED, op=0.25)
-    s.rect(gx + 1, my0, 12, gy - my0, 1, fill=s.lin([(0, RED), (1, mix(RED, "#000000", 0.25))]))
+    for k, now in ((0, GR[NOW]), (1, GR[NOW] * 0.86)):
+        bx = gx + k * 12
+        s.rect(bx, my0, 10, my1 - my0, 2, fill="#070405")
+        if GLOW:
+            s.rect(bx - 1, my0 - 1, 12, ry(now) - my0 + 3, 2, fill=RED, op=0.25)
+        s.rect(bx + 1, my0, 8, ry(now) - my0, 1, fill=s.lin([(0, RED), (1, mix(RED, "#000000", 0.25))]))
+        s.line(bx, ry(DEEPEST), bx + 10, ry(DEEPEST), RED_HI, 1.6, cap="butt")
+    for k, (lv, held) in enumerate(((-7.2, -1.1), (-8.2, -1.4))):
+        bx = ox + k * 14
+        s.rect(bx, my0, 12, my1 - my0, 2, fill="#070405")
+        s.rect(bx + 1, oy(-lv), 10, my1 - oy(-lv), 1, fill=s.lin([(0, "#7fe39a"), (1, "#2f8f55")]))
+        s.line(bx, oy(-held), bx + 12, oy(-held), "#ffffff", 1.6, cap="butt")
     data_close(s)
-    s.text(gx + 7, my1 + 18, "−5.7", 11.5, RED_HI, MONO, 500, "middle")
-    ox = x + 56
-    s.text(ox + 20, y + 20, "Out", 11.5, G_INK, SANS, 600, "middle")
-    data_open(s)
-    for k, lv in ((0, -1.1), (1, -1.6)):
-        bx = ox + k * 24
-        s.rect(bx, my0, 14, my1 - my0, 2, fill="#070405")
-        ty = my0 + (my1 - my0) * (-lv) / 30
-        s.rect(bx + 1, ty, 12, my1 - ty, 1, fill=s.lin([(0, "#7fe39a"), (1, "#2f8f55")]))
-    data_close(s)
-    cy = my0 + (my1 - my0) * (-CEIL) / 30
-    s.line(ox - 3, cy, ox + 41, cy, RED, 1.8)
+    s.line(ox - 3, oy(-CEIL) - 1.6, ox + 29, oy(-CEIL) - 1.6, RED, 1.6)
     for d in (0, 6, 12, 18, 24, 30):
-        yy = my0 + (my1 - my0) * d / 30
-        s.text(ox + 58, yy + 4, "0" if d == 0 else f"−{d}", 11, G_DIM, MONO, 500, "end")
-    s.text(ox + 7, my1 + 18, "L", 11.5, G_DIM, SANS, 500, "middle")
-    s.text(ox + 31, my1 + 18, "R", 11.5, G_DIM, SANS, 500, "middle")
+        s.text(x + w - 4, oy(d) + 4, "0" if d == 0 else f"−{d}", 11, G_DIM, MONO, 500, "end")
+    for lx, lab in ((gx + 5, "L"), (gx + 17, "R"), (ox + 6, "L"), (ox + 20, "R")):
+        s.text(lx, my1 + 13, lab, 11, G_DIM, SANS, 500, "middle")
+    s.text(gx + 11, my1 + 29, f"−{DEEPEST:.1f}", 11.5, RED_HI, MONO, 500, "middle")
+    s.text(ox + 13, my1 + 29, "−1.1", 11.5, G_INK, MONO, 500, "middle")
 
 
 def delivery(s, x, y, w):
@@ -428,13 +497,18 @@ def hero(s, x, y, w, h, cy, label, v, default, val, unit, ends, under, on):
 def side(s, x, cy, label, v, val, unit, R=28, default=0.0):
     """A setting: the ring, its name and its value at its right."""
     ring(s, x + R + 2, cy, R, v, default)
-    s.text(x + 2 * R + 11, cy - 3, label, 11.5, LABEL, SANS, 500)
-    value(s, x + 2 * R + 11, cy + 14, val, unit, 12.5, anchor="start")
+    s.text(x + 2 * R + 15, cy - 3, label, 11.5, LABEL, SANS, 500)
+    value(s, x + 2 * R + 15, cy + 14, val, unit, 12.5, anchor="start")
 
 
-SETTINGS = (("Lookahead", 2 / 5, "2.00", "ms"), ("Attack", math.log(10 / 0.1) / math.log(10000 / 0.1), "10.0", "ms"),
-            ("Release", math.log(200) / math.log(10000), "200", "ms"), ("Knee", 1 / 12, "1.0", "dB"),
-            ("Clipper", 0.25, "25", "%"), ("Link tr.", 0.75, "75", "%"), ("Link rel.", 1.0, "100", "%"))
+def _log(v, lo, hi):
+    return math.log(v / lo) / math.log(hi / lo)
+
+
+# name, value, default (0 … 1 of the parameter's own range in cantus-core), reading, unit
+SETTINGS = (("Lookahead", 2 / 5, 2 / 5, "2.00", "ms"), ("Attack", _log(10, 0.1, 1e4), _log(10, 0.1, 1e4), "10.0", "ms"),
+            ("Release", _log(200, 1, 1e4), _log(200, 1, 1e4), "200", "ms"), ("Knee", 1 / 12, 0.0, "1.0", "dB"),
+            ("Clipper", CLIP, 0.0, "25", "%"), ("Link tr.", 0.75, 0.75, "75", "%"), ("Link rel.", 1.0, 1.0, "100", "%"))
 
 
 def option_a(theme="slate"):
@@ -443,40 +517,40 @@ def option_a(theme="slate"):
     use(theme)
     s = frame(UNIT, CASE[1], theme=theme)
     case(s)
-    ly = 44 + 40 + (240 - 78) * (8 - CEIL) / 24   # the ceiling's height on the glass
-    hero(s, 16, 44, 120, 240, ly, "Gain", GAIN / 30, 0.0, "+7.5", "dB", ("0", "30"), "DC filter", False)
-    ceiling_glass(s, 146, 44, 582, 240)
+    ly = line_y(44, 250)
+    hero(s, 16, 44, 120, 250, ly, "Gain", GAIN / 30, 0.0, "+7.5", "dB", ("0", "30"), "DC filter", False)
+    ceiling_glass(s, 146, 44, 582, 250)
     cv = (CEIL + 30) / 30
-    hero(s, 738, 44, 118, 240, ly, "Ceiling", cv, cv, "−1.0", "dBTP", ("−30", "0"), "True peak", True)
+    hero(s, 738, 44, 118, 250, ly, "Ceiling", cv, cv, "−1.0", "dBTP", ("−30", "0"), "True peak", True)
     if GLOW:
         s.line(728, ly, 749, ly, RED, 6, op=0.25)
     s.line(728, ly, 749, ly, RED, 2.2)
-    meters(s, 866, 44, 118, 240)
+    meters(s, 866, 44, 118, 250)
     # delivery and loudness
-    panel(s, 16, 292, 968, 152)
-    delivery(s, 28, 299, 944)
-    s.text(28, 378, "2.8 LU loud: it will be turned down by 2.8 dB", 12.5, ACC_T, SANS, 600)
-    s.text(28, 399, "Spotify plays at −14 LUFS; louder masters", 11, DIM, SANS, 500)
-    s.text(28, 414, "are turned down. Peaks under −1 dBTP.", 11, DIM, SANS, 500)
-    menu(s, 312, 364, 108, 24, "Spotify")
-    s.text(312, 414, "Target", 11.5, LABEL, SANS, 500)
-    vwell(s, 389, 398, 62, "−14.0", None, 24, 12.5)
-    table(s, 440, 371)
-    for i, (lab, on) in enumerate((("Reset", False), ("Pause", False), ("On play", True))):
-        pill(s, 894, 363 + i * 25, 78, 21, lab, on)
+    panel(s, 16, 302, 968, 150)
+    delivery(s, 28, 308, 944)
+    s.text(28, 387, "2.8 LU loud: it will be turned down by 2.8 dB", 12.5, ACC_T, SANS, 600)
+    s.text(28, 408, "Spotify plays at −14 LUFS; louder masters", 11, DIM, SANS, 500)
+    s.text(28, 423, "are turned down. Peaks under −1 dBTP.", 11, DIM, SANS, 500)
+    menu(s, 312, 373, 108, 24, "Spotify")
+    s.text(312, 423, "Target", 11.5, LABEL, SANS, 500)
+    vwell(s, 389, 407, 62, "−14.0", None, 24, 12.5)
+    table(s, 440, 380)
+    for i, (lab, on) in enumerate((("Reset", False), ("Pause", False), ("On play", False))):
+        pill(s, 894, 372 + i * 25, 78, 21, lab, on)
     # the deck
-    panel(s, 16, 452, 968, 162)
-    heading(s, 28, 470, "Style")
-    seg(s, 28, 477, 390, 24, ["Clean", "Punch", "Loud", "Bus", "Safe"], 0)
-    s.text(28, 522, "S-curve attack · transients let go in 40 ms · release slows to 2×", 11.5, DIM, SANS, 500)
-    heading(s, 440, 470, "Output")
-    pill(s, 440, 477, 88, 24, "Delta", False, switch=True)
-    seg(s, 538, 477, 216, 24, ["Out", "1:1", "Match"], 0)
-    menu(s, 764, 477, 208, 24, "Trigger: its own input")
-    menu(s, 440, 507, 260, 24, "Dither: off")
-    menu(s, 710, 507, 262, 24, "Noise shaping: flat", dim=True)
-    for i, (lab, v, val, unit) in enumerate(SETTINGS):
-        side(s, 28 + i * 136, 573, lab, v, val, unit)
+    panel(s, 16, 460, 968, 154)
+    heading(s, 28, 477, "Style")
+    seg(s, 28, 483, 390, 24, ["Clean", "Punch", "Loud", "Bus", "Safe"], 0)
+    s.text(28, 527, "S-curve attack · transients let go in 40 ms · release slows to 2×", 11.5, DIM, SANS, 500)
+    heading(s, 440, 477, "Output")
+    pill(s, 440, 483, 88, 24, "Delta", False, switch=True)
+    seg(s, 538, 483, 216, 24, ["Out", "1:1", "Match"], 0)
+    menu(s, 764, 483, 208, 24, "Trigger: its own input")
+    menu(s, 440, 512, 260, 24, "Dither: off")
+    menu(s, 710, 512, 262, 24, "Noise shaping: flat", dim=True)
+    for i, (lab, v, d, val, unit) in enumerate(SETTINGS):
+        side(s, 30 + i * 136, 577, lab, v, val, unit, 27, d)
     return s
 
 
@@ -546,16 +620,17 @@ def spanish():
     """Every label of A in Spanish against its room on the board (px)."""
     out = []
     for st, size, w8, room in (
-            ("En vivo", 11.5, 600, 52 - 6), ("Canción", 11.5, 600, 52 - 6), ("Seguir", 11.5, 600, 82 - 32),
-            ("Canción entera", 11.5, 600, 92 - 10), ("Olvidar", 11.5, 600, 66 - 10),
+            ("En vivo", 11.5, 600, 49 - 4), ("Canción", 11.5, 600, 49 - 4), ("Seguir", 11.5, 600, 78 - 30),
+            ("Canción entera", 11, 500, 82 - 6), ("Olvidar", 11, 500, 56 - 6), ("sonoridad", 11, 500, 56),
+            ("objetivo", 11, 600, 56), ("salida", 11, 500, 44), ("corte", 11, 500, 40), ("recortado", 11, 500, 56),
             ("techo", 11.5, 600, 62), ("Limpio", 11.5, 600, 78 - 6), ("Pegada", 11.5, 600, 78 - 6),
             ("Fuerte", 11.5, 600, 66 - 6), ("Bus", 11.5, 600, 66 - 6), ("Seguro", 11.5, 600, 66 - 6),
             ("Pico real", 11.5, 600, 100 - 30), ("Filtro CC", 11.5, 600, 102 - 30), ("Delta", 11.5, 600, 88 - 30),
             ("Disparo: su propia entrada", 11.5, 500, 208 - 28), ("Salida", 11.5, 600, 72 - 6), ("1:1", 11.5, 600, 46 - 6),
             ("Igualar", 11.5, 600, 72 - 6), ("Dither: apagado", 11.5, 500, 150 - 28), ("Conformado: plano", 11.5, 500, 174 - 28),
-            ("Ganancia", 14, 600, 110), ("Techo", 14, 600, 110), ("Anticipación", 11.5, 500, 68), ("Ataque", 11.5, 500, 68),
-            ("Liberación", 11.5, 500, 68), ("Rodilla", 11.5, 500, 68), ("Recortador", 11.5, 500, 68),
-            ("Enl. tr.", 11.5, 500, 68), ("Enl. li.", 11.5, 500, 68),
+            ("Ganancia", 14, 600, 110), ("Techo", 14, 600, 110), ("Anticipación", 11.5, 500, 66), ("Ataque", 11.5, 500, 66),
+            ("Liberación", 11.5, 500, 66), ("Rodilla", 11.5, 500, 66), ("Recortador", 11.5, 500, 66),
+            ("Enl. tr.", 11.5, 500, 66), ("Enl. li.", 11.5, 500, 66),
             ("Estilo", 12, 600, 330), ("Salida", 12, 600, 370), ("Reiniciar", 11.5, 500, 78 - 8),
             ("Pausa", 11.5, 500, 78 - 8), ("Al repr.", 11.5, 600, 78 - 8), ("Integrada", 11, 500, 72),
             ("C. plazo", 11, 500, 70), ("Momentánea", 11, 500, 70), ("Rango", 11, 500, 44), ("Pico real", 11, 500, 62),
@@ -582,7 +657,8 @@ def pairs():
         ("ring pointer", POINTER, DISC, "ui"),
         ("glass words", G_INK, GLASS_HI, "text"), ("glass dim words", G_DIM, GLASS_HI, "text"),
         ("glass dim words (foot)", G_DIM, GLASS, "text"), ("glass red words", RED_HI, GLASS, "text"),
-        ("ceiling line on the glass", RED, GLASS_HI, "ui"), ("cut's edge", RED_HI, GLASS_HI, "ui"),
+        ("ceiling line on the glass", RED, GLASS_HI, "ui"), ("clipped peak", AMBER, GLASS_HI, "ui"),
+        ("selection edge", SEL, GLASS, "ui"), ("target word on the glass", LOUD, GLASS, "text"), ("held mark", RED_HI, "#070405", "ui"), ("cut's edge", RED_HI, GLASS_HI, "ui"),
         ("output's top edge", WAVE, GLASS_HI, "ui"), ("target mark", LOUD, GLASS_HI, "ui"),
         ("target words", LOUD, GLASS_HI, "text"), ("over on the ruler", RED, GLASS, "ui"),
         ("pointers on the ruler", G_INK, GLASS, "ui"), ("meter reduction", RED, "#070405", "ui"),
@@ -601,7 +677,9 @@ TEXT = dict(
     A_es="El techo es el horizonte del dibujo y la señal lo recorre: la canción entra por Ganancia (a la izquierda, con "
          "el filtro CC), pasa por el cristal y la línea roja sale de él hasta el anillo de Techo (a la derecha, con el "
          "pico real) — los dos protagonistas, iguales. En el cristal, la salida bajo la línea y, por encima, rayado en "
-         "rojo, exactamente lo que el limitador quita, con el corte de cada compás impreso debajo; a su lado, la "
+         "rojo, exactamente lo que el limitador quita, con lo que se lleva antes el recortador en ámbar; "
+         "debajo, en su propia escala LUFS, la sonoridad a lo largo de la canción con el objetivo punteado, la selección "
+         "sombreada y el corte de cada compás; a su lado, la "
          "reducción ahora y los picos de salida. Debajo, la entrega como una regla de sonoridad: el objetivo de la "
          "plataforma es una marca encendida, el exceso en rojo hasta la integrada, con corto plazo y momentánea; el "
          "veredicto, la plataforma, el objetivo y una sola tabla (ahora, máximos, la canción, la selección). En la "
@@ -617,7 +695,9 @@ TEXT = dict(
     A_en="«The ceiling»: the ceiling is the horizon of the picture and the signal crosses it — the song enters at Gain "
          "(left, with the DC filter that acts before it), meets the red line in the glass, and the line lands in the "
          "Ceiling ring (right, with true peak): two equal heroes. In the glass the output under the line and, over it "
-         "hatched red, exactly what the limiter takes, each bar's cut printed under it; the reduction now and the "
+         "hatched red, exactly what the limiter takes, with what the clipper takes first in amber at each peak's top; "
+         "under it, on its own LUFS scale, the short-term loudness along the song with the target dotted; the "
+         "selection shaded through both and each bar's cut printed; the reduction now and the "
          "output peaks beside it. Under it the delivery as a loudness ruler (the platform's target a lit mark, the "
          "over in red up to the integrated, short-term and momentary as pointers) with the verdict, the platform, "
          "the target and one table (now, highest, the song, the selection). On the deck Style with its engine's words "
@@ -679,6 +759,33 @@ PASSES = [
                 "from the unit's telemetry (the board's song is made up, its reduction one pole of the release), the "
                 "ceiling's grip dragged on the glass, Night's bloom as the kit's glow rings",
                 "new strings: «cut», «Highest», «The song», the style's one-line words"]),
+    dict(n=6, lenses=(5, 5, 4, 4, 5), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) against today's 200 % shot, mark by mark — row 5's 10 "
+                  "withdrawn: the loudness over time and its target line, the clipper's marks and the selection's shade "
+                  "were lost; Follow and On play drawn on (today off); Shaping not reading as disabled; the defaults' "
+                  "notches missing"],
+         still=["the losses above"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The glass in two regions, one scale each: dB above, a loudness lane below on LUFS (short-term along "
+                  "the song, the target dotted at −14), a rule between them",
+                  "The clipper drawn from its law (25 %: its threshold 4.5 dB over the ceiling, straight to 70 % of it, "
+                  "then a tanh knee): amber at each peak's top, the hatched cut under it is what is left to the limiter; "
+                  "the bars' cuts recomputed after it",
+                  "The selection, bars 5–8, shaded through both regions between two edges",
+                  "The meters as today's: two reductions and two outputs with their held marks and the held numbers",
+                  "Follow and On play off; Shaping disabled (no well, a dashed edge, faded word and chevron) while "
+                  "Dither is off", "Every ring's arc from its default and the kit's notch where the default is not an "
+                  "end (Ceiling, Lookahead, Attack, Release, Link transients); every turn from the range in cantus-core",
+                  "measure2 in Slate, Paper and Night: covered none; smallest text 11 px; Gain and Ceiling 76, the seven "
+                  "rings 40.8 px; densest window 27 items at (740,238), the meters' foot, the ruler's end and the table, "
+                  "against a median of 13 — earned"],
+         still=["nothing on the board I would change; still different from today, on purpose: Gain's bar on the glass "
+                "is the Gain hero, the target's knob is its mark on the ruler and its well, the M / S / I bars are the "
+                "ruler's pointers and the table, the five largest reductions' boxes are a figure for every bar (a click "
+                "still moves the playhead), the reduction's own lane is the cut drawn over the ceiling",
+                "for the code: every trace from the telemetry (the board's song is made up, its reduction one pole of "
+                "the release; today's demo prints −5.7 dB, the board its own −4.9), Night's bloom as the kit's glow rings",
+                "new strings: «cut», «clipped», «loudness», «Highest», «The song», the style's one-line words"]),
 ]
 
 
