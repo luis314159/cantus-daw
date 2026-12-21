@@ -871,6 +871,7 @@ fn slope_pill(v: f32, b: &mut String) {
 }
 
 /// A settings head on the strip's label line (y 541).
+#[allow(clippy::too_many_arguments)]
 fn head(
     b: &mut Brush,
     s: &Style,
