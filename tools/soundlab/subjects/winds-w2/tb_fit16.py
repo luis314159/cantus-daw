@@ -9,6 +9,9 @@ TinySOL, into the model's `note_table` (interpolated between the fitted notes).
         # features (cen, grain, wander, pk, g20, oe: odd/even dB); the value that meets it (interpolated)
     python -I tb_fit16.py fit v59 46ff lip_gain wander 1,2,3 -- note_table='{...}'
         # after "--": overrides on the version (as tb_probe.parse reads them)
+    python -I tb_fit16.py fit v62 55ff steep_gain cen 0.8,1.2 --nb
+        # round 17: the target the median of the TinySOL take and its neighbours a semitone
+        # either side (Iowa stays held out); `shut` is the lip's closed share of the cycle
 """
 import json
 import sys
@@ -21,6 +24,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[0] / "winds-sax"))
 
 CLS = {"pp": "soft", "mf": "mid", "ff": "loud"}
+NEIGH = False                       # round 17: `--nb`, the target the TinySOL neighbours' median
 FEATS = ("cen", "grain", "wander", "pk", "g20", "oe")
 K_GRAIN = "m:grain, level 2-20 Hz (dB)"
 K_WAND = "m:pitch 0.3-2 Hz (cents)"
@@ -56,10 +60,30 @@ class Cell:
         ts = [LW.ref_readings(e) for e in es if "tinysol" in e["inst"] and e["note"] == self.midi]
         tk = [m for r, m in takes if r["midi"] == self.midi and r["dyn"] == self.dyn and "tinysol" in r["set"]]
         rd = ts[0] if ts else {}
+        if NEIGH:                   # round 17: the TinySOL take and its neighbours a semitone
+            # either side (the same dynamic), each feature their median: a target less tied to
+            # one take (Iowa stays out: it is the held-out set)
+            self.target = self._neigh(env)
+            return
         self.target = {"cen": tk[0]["bright"]["centroid"] if tk else np.nan,
                        "grain": rd.get(K_GRAIN, np.nan), "wander": rd.get(K_WAND, np.nan),
                        "pk": rd.get(K_PK, np.nan), "g20": _g20(tk[0]) if tk else np.nan,
                        "oe": tk[0]["bright"].get("odd_even", np.nan) if tk else np.nan}
+
+    def _neigh(self, env):
+        T, LW, C, D, battery, deep = env
+        rows = []
+        for e in self.es:
+            if "tinysol" not in e["inst"] or abs(e["note"] - self.midi) > 1:
+                continue
+            rd = LW.ref_readings(e)
+            m = C.cached("r17-deep-" + Path(e["path"]).stem, lambda e=e: deep.measure(C.read(e), e["note"]),
+                         sub="battery")
+            rows.append({"cen": m["bright"]["centroid"], "grain": rd.get(K_GRAIN, np.nan),
+                         "wander": rd.get(K_WAND, np.nan), "pk": rd.get(K_PK, np.nan), "g20": _g20(m),
+                         "oe": m["bright"].get("odd_even", np.nan)})
+        self.n_takes = len(rows)
+        return {k: float(np.nanmedian([r[k] for r in rows])) if rows else np.nan for k in FEATS}
 
     def line(self):
         t = self.target
@@ -77,7 +101,7 @@ def measure(env, cell, version, over):
     m = deep.measure(y, cell.midi)
     out = {"cen": m["bright"]["centroid"], "grain": mb.get(K_GRAIN, np.nan),
            "wander": mb.get(K_WAND, np.nan), "pk": mb.get(K_PK, np.nan), "g20": _g20(m),
-           "oe": m["bright"].get("odd_even", np.nan),
+           "oe": m["bright"].get("odd_even", np.nan), "shut": info.get("closed", np.nan),
            "lip": info.get("lip_cents") or 0.0, "slide": info.get("slide_cents") or 0.0,
            "gates": "/".join(sorted({x.split(":")[0] for x in fs})) or "ok"}
     return out
@@ -85,7 +109,7 @@ def measure(env, cell, version, over):
 
 def fmt(o):
     return (f"cen {o['cen']:5.0f} grain {o['grain']:.2f} wander {o['wander']:4.1f} pk {o['pk']:+5.1f} "
-            f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
+            f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
 
 
 def with_entry(T, version, over, param, dyn, midi, val):
@@ -133,6 +157,10 @@ def main(argv):
         print(__doc__)
         return 2
     import tb_probe as TP
+    global NEIGH
+    if "--nb" in argv:
+        NEIGH = True
+        argv = [a for a in argv if a != "--nb"]
     cmd, ver = argv[0], argv[1]
     if cmd == "look":
         rest = " ".join(argv[3:]).split("|")
