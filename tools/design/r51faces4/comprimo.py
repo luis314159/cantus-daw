@@ -48,7 +48,7 @@ def save(s, unit, tag, tries=3):
 
 # The chart paper and the VU's backlit face are the same in every theme (a step dimmer at night).
 PAPER_INK = "#3d2c10"     # words printed on the paper
-PAPER_DIM = "#6a5630"     # its scale words
+PAPER_DIM = "#5a4826"     # its scale words
 TRACE = "#7a5410"         # the output (bold) and input (thin) traces
 TRACE_IN = "#9c8150"
 GRC = "#b0302a"           # the gain reduction (red, as today)
@@ -57,7 +57,7 @@ GRID_HI = "#c3b386"
 THR = "#8a5a00"           # the threshold line (dark amber)
 VU_FACE = ("#ffe9b0", "#f5c766")
 VU_INK = "#3a2808"
-VU_RED = "#b3261e"
+VU_RED = "#9a1f18"
 
 THEMES = {
     "slate": dict(GLOW=0, FACE=("#1b1f25", "#121519"), PLATE="#171a1f", EDGE="#050608", INK="#f3f5f7",
@@ -70,15 +70,15 @@ THEMES = {
     "paper": dict(GLOW=0, FACE=("#e4e6ea", "#d3d6db"), PLATE="#dcdfe3", EDGE="#a2a8b0", INK="#15181c",
                   LABEL="#1f242b", DIM="#4b535e", ACC="#8a6200", ACC_T="#6e4e00", WELL="#f7f8f9",
                   WELL_EDGE="#8d949d", SKIRT="#1c1f23", SCALE="#3f4650", RULE="#a9afb7", RIM="#5c636c",
-                  KEY="#eef0f2", KEY_ON="#f6e2b0", ON_INK="#2b1d00", NUT="#8d949c", BAT="#f2f3f5",
+                  KEY="#eef0f2", KEY_ON="#f6e2b0", ON_INK="#2b1d00", NUT="#8d949c", BAT="#4b525b",
                   SHADE=0.14, EAR=("#cfd2d7", "#bcc0c6"), SCREW="#7d848c", PAPER="#f4eedc",
-                  GRAIN=0.18, LED_OFF="#c9bda0", BAR_BG="#2a2e33", BAR_IN="#3fae6e", BAR_GR="#d23c31",
+                  GRAIN=0.18, LED_OFF="#c9bda0", BAR_BG="#2a2e33", BAR_IN="#3fae6e", BAR_GR="#e84a3c",
                   BADGE=("#2b2f36", "#0f1114"), BADGE_INK="#f5b83d"),
-    "night": dict(GLOW=2.2, FACE=("#111317", "#0a0b0e"), PLATE="#0e1013", EDGE="#000000", INK="#eef0f3",
+    "night": dict(GLOW=2.2, FACE=("#0c0d10", "#060708"), PLATE="#0e1013", EDGE="#000000", INK="#eef0f3",
                   LABEL="#d5d9df", DIM="#a0a8b3", ACC="#f0ad2f", ACC_T="#ffc24a", WELL="#050607",
                   WELL_EDGE="#000000", SKIRT="#0c0d10", SCALE="#a8b0bb", RULE="#2c3138", RIM="#737c87",
                   KEY="#1c1f24", KEY_ON="#33291a", ON_INK="#1d1505", NUT="#868d96", BAT="#d9dce0",
-                  SHADE=0.55, EAR=("#16191d", "#0c0e10"), SCREW="#6f767e", PAPER="#e3dbc5",
+                  SHADE=0.55, EAR=("#16191d", "#0c0e10"), SCREW="#6f767e", PAPER="#d8caa8",
                   GRAIN=0.22, LED_OFF="#2e2616", BAR_BG="#040506", BAR_IN="#4fb87a", BAR_GR="#d9403a",
                   BADGE=("#22262c", "#0a0b0d"), BADGE_INK="#f0ad2f"),
 }
@@ -313,13 +313,21 @@ def push_keys(s, x, y, w, h, labels, chosen, size=11.5, lamps=True, gap=4, rows=
         if lamps:
             jx = kx + 10
             if on:
-                s.circle(jx, ky + kh / 2, 6, fill=s.rad([(0, "#f5b83d", 0.5), (1, "#f5b83d", 0)]))
+                s.circle(jx, ky + kh / 2, 6 + 4 * (GLOW > 0), fill=s.rad([(0, "#f5b83d", 0.5 + 0.2 * (GLOW > 0)),
+                                                                        (1, "#f5b83d", 0)]))
                 s.circle(jx, ky + kh / 2, 3, fill=s.rad([(0, "#fff3d0"), (0.5, "#f5b83d"), (1, "#a8700a")]))
             else:
                 s.circle(jx, ky + kh / 2, 3, fill=LED_OFF, stroke="#000", sw=0.5)
             tx = kx + 10 + (kw - 10) / 2
         txt = lab + ("*" if i in marks else "")
         s.text(tx, ky + kh / 2 + size * 0.36, txt, size, INK if on else LABEL, SANS, 600 if on else 500, "middle")
+
+
+def menu_dots(s, x, y):
+    """The band's ⋯ menu: three dots on a small key in the paper's free corner."""
+    s.rect(x, y, 18, 14, 3, fill=mix(PAPER, "#000000", 0.08), stroke=PAPER_DIM, sw=0.8)
+    for k in range(3):
+        s.circle(x + 5 + k * 4, y + 7, 1.3, fill=PAPER_INK)
 
 
 def menu(s, x, y, w, h, text, size=12):
@@ -461,6 +469,9 @@ def vu_t(gr):
 def vu(s, x, y, w, h, gr=4.0, peak=10.1):
     """The backlit amber VU (the skin's own): a cream-gold face lit from behind, its arc printed
     in dB of reduction, 0 at the right where it rests, the needle swinging left."""
+    if GLOW:
+        s.rect(x - 40, y - 30, w + 80, h + 60, 50, fill=s.rad([(0, "#f5b83d", 0.26), (0.55, "#f5b83d", 0.08),
+                                                              (1, "#f5b83d", 0)]))
     s.rect(x - 4, y - 4, w + 8, h + 8, 6, fill=s.lin([(0, "#3b3f46"), (1, "#0b0c0e")]), stroke="#000", sw=1)
     s.rect(x, y, w, h, 3, fill=s.rad([(0, VU_FACE[0]), (1, VU_FACE[1])], cx=0.5, cy=0.85, r=0.9))
     if THEME == "night":
@@ -576,8 +587,9 @@ def key_eq(s, x, y, w, h):
     data_close(s)
     for n, f, g, sel in ((1, 90, -3.0, False), (2, 2500, 4.0, True)):
         cx, cy = fx(f), gy(g)
-        s.circle(cx, cy, 8 if sel else 6.5, fill=TRACE if sel else PAPER, stroke=TRACE, sw=1.6)
-        s.text(cx, cy + 4, str(n), 11, PAPER if sel else TRACE, SANS, 600, "middle")
+        s.circle(cx, cy, 7 if sel else 6, fill=TRACE if sel else PAPER, stroke=TRACE, sw=1.6)
+        s.text(cx, y + 13, str(n), 11.5, PAPER_INK, SANS, 600, "middle")
+        s.line(cx, y + 16, cx, cy - 9, PAPER_DIM, 0.8, dash="2 2")
 
 
 # ------------------------------------------------------------------ A «Papel y aguja»
@@ -592,12 +604,12 @@ def unit1(s):
     unit_plate(s, 28, 46, 1204, 252)
     title(s, 40, 70, "History")
     push_keys(s, 138, 56, 190, 22, ["Fast", "Slow", "Whole take"], 0, size=11, lamps=False, gap=3)
-    toggle_key(s, 336, 56, 80, 22, "Bars", True, 11)
-    toggle_key(s, 422, 56, 90, 22, "Freeze", False, 11)
-    caps(s, 566, 71, "Scale", 11, fill=DIM, anchor="end", track=0.08)
-    menu(s, 572, 55, 76, 24, "48 dB")
-    caps(s, 666, 71, "Hear", 11.5, track=0.1)
-    push_keys(s, 710, 56, 374, 22, ["Output", "Wet", "Key", "Delta", "Compare"], 0, size=11,
+    toggle_key(s, 334, 56, 98, 22, "Bars", True, 11)
+    toggle_key(s, 438, 56, 96, 22, "Freeze", False, 11)
+    caps(s, 588, 71, "Scale", 11, fill=DIM, anchor="end", track=0.08)
+    menu(s, 594, 55, 72, 24, "48 dB")
+    caps(s, 680, 71, "Hear", 11.5, track=0.1)
+    push_keys(s, 720, 56, 364, 22, ["Output", "Wet", "Key", "Delta", "Compare"], 0, size=11,
               lamps=False, gap=3)
     xs, lv, gr, out = chart(s, HX0, HX1, TX0, SIDE, PY0, PH)
     # the transfer's readings in its empty corner (in low, out high: the curve never goes there)
@@ -623,31 +635,31 @@ def unit1(s):
 def unit2(s, gr_now):
     """The FET face: Dynamics (Threshold the hero), the VU, Time beside its burst."""
     unit_plate(s, 28, 304, 1204, 212)
-    for xx in (362, 692):
+    for xx in (368, 692):
         s.line(xx, 318, xx, 502, RULE, 1)
     title(s, 40, 324, "Dynamics", 320)
     knob_cell(s, 100, 332, "Threshold", 0.675, "−26.0", "dB", r=42, ww=84, hero=True,
               labels=["−80", "", "", "", "", "", "", "", "", "", "0"])
-    knob_cell(s, 206, 332, "Ratio", 0.30, "4.0", ":1", r=26, ww=60,
+    knob_cell(s, 198, 332, "Ratio", 0.30, "4.0", ":1", r=26, ww=60,
               labels=["1", "", "", "", "", "", "", "", "", "", "∞"])
-    knob_cell(s, 270, 332, "Knee", 0.125, "9.0", "dB", r=19, ww=54)
-    knob_cell(s, 328, 332, "Range", 1.0, "60", "dB", r=19, ww=52)
+    knob_cell(s, 268, 332, "Knee", 0.125, "9.0", "dB", r=21, ww=54)
+    knob_cell(s, 332, 332, "Range", 1.0, "60", "dB", r=21, ww=52)
     caps(s, 266, 468, "Oversampling", 11, fill=DIM, anchor="middle", track=0.06)
     push_keys(s, 200, 476, 136, 22, ["1×", "2×", "4×"], 0, size=11.5, lamps=False, gap=3)
     # the VU between the sections
-    vu(s, 378, 320, 302, 140, gr=gr_now, peak=10.1)
-    caps(s, 380, 484, "GR", 11, fill=DIM, track=0.06)
-    s.text(404, 484, f"now {gr_now:.1f} · 10 s avg 5.0 · peak 10.1 dB", 11.5, INK, SANS, 500)
-    caps(s, 380, 502, "Crest", 11, fill=DIM, track=0.06)
-    s.text(428, 502, "in → out 15.1 → 16.1 dB", 11.5, INK, SANS, 500)
+    vu(s, 386, 320, 292, 140, gr=gr_now, peak=10.1)
+    caps(s, 384, 484, "GR", 11, fill=DIM, track=0.06)
+    s.text(408, 484, f"now {gr_now:.1f} · 10 s avg 5.0 · peak 10.1 dB", 11.5, INK, SANS, 500)
+    caps(s, 384, 502, "Crest", 11, fill=DIM, track=0.06)
+    s.text(432, 502, "in → out 15.1 → 16.1 dB", 11.5, INK, SANS, 500)
     # time, beside the burst it shapes
     title(s, 704, 324, "Time", 520)
-    burst_graph(s, 704, 334, 222, 168)
-    knob_cell(s, 970, 332, "Attack", 0.38, "6.0", "ms", r=26, ww=64)
-    knob_cell(s, 1052, 332, "Release", 0.42, "140", "ms", r=26, ww=64)
-    knob_cell(s, 1124, 332, "Hold", 0.008, "4.0", "ms", r=19, ww=54)
-    knob_cell(s, 1188, 332, "Lookahead", 0.10, "2.0", "ms", r=19, ww=54)
-    toggle_key(s, 940, 470, 136, 24, "Auto release", False, 11)
+    burst_graph(s, 704, 334, 212, 168)
+    knob_cell(s, 960, 332, "Attack", 0.38, "6.0", "ms", r=26, ww=64)
+    knob_cell(s, 1040, 332, "Release", 0.42, "140", "ms", r=26, ww=64)
+    knob_cell(s, 1120, 332, "Hold", 0.008, "4.0", "ms", r=21, ww=54)
+    knob_cell(s, 1184, 332, "Lookahead", 0.10, "2.0", "ms", r=21, ww=54)
+    toggle_key(s, 930, 470, 146, 24, "Auto release", False, 11)
     menu(s, 1084, 470, 138, 24, "Note")
 
 
@@ -657,23 +669,24 @@ def unit3(s):
     for xx in (520, 884):
         s.line(xx, 536, xx, 738, RULE, 1)
     title(s, 40, 542, "Style", 468)
-    push_keys(s, 40, 552, 264, 80, STYLES, 1, size=11.5, rows=3, gap=4, marks=(1,))
-    caps(s, 320, 564, "Engine", 11, fill=DIM, track=0.08)
-    s.text(320, 584, "Custom (from Punch)", 12.5, ACC_T, SANS, 600)
-    toggle_key(s, 320, 600, 132, 24, "Back to Punch", False, 11)
+    push_keys(s, 40, 552, 312, 80, STYLES, 1, size=11.5, rows=3, gap=4, marks=(1,))
+    caps(s, 366, 564, "Engine", 11, fill=DIM, track=0.08)
+    s.text(366, 584, "Custom (from Punch)", 12.5, ACC_T, SANS, 600)
+    toggle_key(s, 366, 600, 146, 24, "Back to Punch", False, 11)
     for cx, lab, v, val, unit in ((76, "Detector", 0.0, "Peak", ""), (168, "Feedback", 0.4, "40", "%"),
                                   (262, "Program", 0.0, "×0.0", ""), (362, "Second stage", 0.35, "35", "%"),
                                   (466, "Release curve", 0.0, "Exp", "")):
-        knob_cell(s, cx, 640, lab, v, val, unit, r=18, ww=52, lab_size=11)
+        knob_cell(s, cx, 636, lab, v, val, unit, r=22, ww=52, lab_size=11)
     # the key
-    title(s, 532, 542, "Key", 236)
-    toggle_key(s, 780, 530, 96, 22, "Key EQ", True, 11)
+    title(s, 532, 542, "Key", 206)
+    toggle_key(s, 752, 530, 124, 22, "Key EQ", True, 11)
     caps(s, 532, 566, "Listens to", 11, fill=DIM, track=0.06)
     menu(s, 532, 574, 140, 24, "Its own input")
-    knob_cell(s, 712, 552, "Level", 0.5, "+0.0", "dB", r=18, ww=54, bipolar=True)
-    knob_cell(s, 772, 552, "HPF", 0.0, "Off", "", r=18, ww=46)
-    knob_cell(s, 834, 552, "Link", 1.0, "100", "%", r=18, ww=54)
+    knob_cell(s, 710, 550, "Level", 0.5, "+0.0", "dB", r=20, ww=54, bipolar=True)
+    knob_cell(s, 772, 550, "HPF", 0.0, "Off", "", r=20, ww=46)
+    knob_cell(s, 836, 550, "Link", 1.0, "100", "%", r=20, ww=54)
     key_eq(s, 532, 652, 340, 62)
+    menu_dots(s, 852, 655)
     y = 722
     s.text(538, y + 16, "‹", 15, LABEL, SANS, 600, "middle")
     s.text(553, y + 16, "2", 12.5, INK, MONO, 600, "middle")
@@ -688,14 +701,14 @@ def unit3(s):
     for cx, lab, v, val, unit, bip in ((928, "Make-up", 0.5, "+0.0", "dB", True), (990, "Dry", 0.0, "Off", "", False),
                                        (1052, "Mix", 0.5, "100", "%", False), (1122, "Input", 0.5, "+0.0", "dB", True),
                                        (1190, "Output", 0.5, "+0.0", "dB", True)):
-        knob_cell(s, cx, 552, lab, v, val, unit, r=19 if lab != "Make-up" else 21, ww=56, bipolar=bip)
+        knob_cell(s, cx, 550, lab, v, val, unit, r=20 if lab != "Make-up" else 23, ww=56, bipolar=bip)
     toggle_key(s, 896, 654, 112, 24, "Auto gain", True, 11)
     s.text(1016, 671, "+6.0 dB measured", 12, INK, SANS, 500)
     caps(s, 896, 702, "Loudness out", 11, fill=DIM, track=0.06)
     for i, (k, v) in enumerate((("M", "−15.7"), ("S", "−14.7"), ("I", "−15.2"))):
         s.text(896 + i * 64, 726, k, 11.5, DIM, SANS, 600)
         s.text(910 + i * 64, 726, v, 12.5, INK, MONO, 500)
-    toggle_key(s, 1134, 708, 88, 24, "Reset I", False, 11)
+    toggle_key(s, 1100, 708, 122, 24, "Reset I", False, 11)
 
 
 def option_a(theme="slate"):
@@ -707,3 +720,191 @@ def option_a(theme="slate"):
     unit2(s, gr[-1])
     unit3(s)
     return s
+
+
+# ------------------------------------------------------------------ Spanish, measured
+def spanish():
+    """Every label of the A board in Spanish (crates/cantus-ui/locales, short forms where the
+    locale has them), measured with the real fonts against its slot. Returns the failures."""
+    out = []
+
+    def pair(a, b, sp, size=11.5, track=0.06):
+        need = (caps_w(a, size, track) + caps_w(b, size, track)) / 2 + 6
+        out.append((f"{a} | {b}", need, sp))
+
+    def key(txt, w, size=11, lever=True, caps_=True):
+        need = (caps_w(txt, size, 0.06) if caps_ else tw(txt, size, SANS, 500)) + (32 if lever else 16)
+        out.append((txt, need, w))
+
+    pair("Ratio", "Trans.", 70); pair("Trans.", "Rango", 64)
+    pair("Ataque", "Liberación", 80); pair("Liberación", "Retención", 80); pair("Retención", "Antic.", 64)
+    for a, b, sp in (("Detector", "Realiment.", 92), ("Realiment.", "Programa", 94), ("Programa", "2.ª etapa", 100),
+                     ("2.ª etapa", "Curva lib.", 104)):
+        pair(a, b, sp, 11)
+    pair("Nivel", "P. alto", 62); pair("P. alto", "Enlace", 64)
+    pair("Comp.", "Seca", 62); pair("Seca", "Mezcla", 62); pair("Mezcla", "Entrada", 70); pair("Entrada", "Salida", 68)
+    for st in ("Limpio", "Pegada*", "Opto", "Bus", "Voz", "Masterización", "Suave", "Bombeo", "Clásico"):
+        out.append((st, tw(st, 11.5, SANS, 600) + 26, (312 - 8) / 3))
+    for st in ("Rápido", "Lento", "Entera"):
+        out.append((st, tw(st, 11, SANS, 500) + 10, (190 - 6) / 3))
+    for st in ("Salida", "Húmeda", "Clave", "Delta", "Comparar"):
+        out.append((st, tw(st, 11, SANS, 500) + 10, (364 - 12) / 5))
+    key("Compases", 98); key("Congelar", 96); key("Liberación auto.", 146); key("Gan. auto.", 112)
+    key("EQ de la clave", 124); key("Reiniciar Int", 122); key("Volver a Pegada", 146)
+    out.append(("Propio (desde Pegada)", tw("Propio (desde Pegada)", 12.5, SANS, 600), 512 - 366))
+    out.append(("Sobremuestreo", caps_w("Sobremuestreo", 11, 0.06), 136))
+    out.append(("realimentación: en realidad 2.4:1", tw("realimentación: en realidad 2.4:1", 11, SANS, 500), SIDE - 12))
+    out.append(("ataque 5.0 ms · lib. 138 ms · 6.9 dB", tw("ataque 5.0 ms · lib. 138 ms · 6.9 dB", 11, SANS, 600), 212 - 12))
+    out.append(("ahora 4.4 · 10 s media 5.0 · pico 10.1 dB", tw("ahora 4.4 · 10 s media 5.0 · pico 10.1 dB", 11.5, SANS, 500),
+                684 - 408))
+    out.append(("Escucha (menú) Su propia entrada", tw("Su propia entrada", 12, SANS, 500) + 30, 140))
+    return out
+
+
+# ------------------------------------------------------------------ B «Rack FET»
+def option_b():
+    """The classic FET face: the VU big in the middle between Input and Output, Threshold and
+    the ratio keys under it, Attack and Release small; the paper folded to a strip."""
+    use("slate")
+    s = frame(UNIT, FACE[1])
+    face(s, 0, TOP, W, BOT - TOP)
+    ears(s, TOP, BOT)
+    unit_plate(s, 28, 46, 1204, 440)
+    badge(s, 52, 64, 190, 44)
+    vu(s, 430, 76, 400, 190, gr=4.4, peak=10.1)
+    knob_cell(s, 250, 120, "Input", 0.5, "+0.0", "dB", r=56, ww=84, bipolar=True, hero=True,
+              labels=["−24", "", "", "", "", "", "", "", "", "", "+24"])
+    knob_cell(s, 1010, 120, "Output", 0.5, "+0.0", "dB", r=56, ww=84, bipolar=True, hero=True,
+              labels=["−24", "", "", "", "", "", "", "", "", "", "+24"])
+    caps(s, 630, 312, "Ratio", 11.5, anchor="middle")
+    push_keys(s, 430, 322, 400, 30, ["1.5", "2", "4", "8", "20", "∞"], 2, size=12.5, lamps=False, gap=4)
+    caps(s, 630, 384, "Style", 11.5, anchor="middle")
+    push_keys(s, 430, 394, 400, 52, STYLES, 1, size=11, rows=2, gap=4, lamps=False, marks=(1,))
+    knob_cell(s, 1140, 300, "Release", 0.42, "140", "ms", r=26, ww=64)
+    knob_cell(s, 120, 300, "Threshold", 0.675, "−26.0", "dB", r=30, ww=72)
+    knob_cell(s, 250, 300, "Attack", 0.38, "6.0", "ms", r=26, ww=64)
+    knob_cell(s, 1010, 300, "Make-up", 0.5, "+0.0", "dB", r=26, ww=64, bipolar=True)
+    # the folded paper: the history as a strip
+    unit_plate(s, 28, 494, 1204, 256)
+    title(s, 40, 516, "History", 1180)
+    chart(s, 40, 980, 1012, 200, 530, 200)
+    return s
+
+
+def pairs():
+    """Every ink on its ground the A board uses (text 4.5:1, marks 3:1)."""
+    return [
+        ("label on plate", LABEL, PLATE, "text"), ("dim label on plate", DIM, PLATE, "text"),
+        ("value in well", INK, WELL, "text"), ("unit in well", DIM, WELL, "text"),
+        ("scale on plate", SCALE, PLATE, "text"), ("knob rim on plate", RIM, PLATE, "ui"),
+        ("value arc on plate", ACC, PLATE, "ui"), ("lit word on key", ACC_T, KEY, "text"),
+        ("word on key", LABEL, KEY, "text"), ("chosen word on key", INK, KEY_ON, "text"),
+        ("chosen key's edge", ACC, KEY, "ui"),
+        ("paper words", PAPER_INK, PAPER, "text"), ("paper scale", PAPER_DIM, PAPER, "text"),
+        ("output trace on paper", TRACE, PAPER, "ui"), ("input trace on paper", TRACE_IN, PAPER, "decor"),
+        ("reduction on paper", GRC, PAPER, "ui"), ("threshold on paper", THR, PAPER, "ui"),
+        ("burst words on paper", "#8e2620", PAPER, "text"),
+        ("VU ink on its face", VU_INK, VU_FACE[1], "text"), ("VU red on its face", VU_RED, VU_FACE[1], "text"),
+        ("GR bar on its ground", BAR_GR, BAR_BG, "ui"), ("IN bar on its ground", BAR_IN, BAR_BG, "ui"),
+        ("title tab on plate", ACC, PLATE, "ui"), ("rule on plate", RULE, PLATE, "decor"),
+    ]
+
+
+TEXT = dict(
+    hoy_es="Mucho carácter pero muy densa: nueve tarjetas (estilo, motor, historial, transferencia, reducción, "
+           "medidores, dinámica, tiempo, salida, clave, EQ de la clave, respuesta a una ráfaga), una veintena de "
+           "perillas pequeñas iguales, el historial y la curva separados aunque cuentan lo mismo, y el VU "
+           "arrinconado en una tarjeta pequeña.",
+    piel_es="Se conserva: un rack FET de los 70 en aluminio anodizado negro, orejas de rack y tornillos, el VU "
+            "ámbar retroiluminado que lee la reducción, el historial y la curva sobre papel milimetrado crema, "
+            "perillas negras con faldón, palancas de murciélago y mayúsculas anchas.",
+    A_es="Tres unidades de rack. Arriba, el registrador: una sola tira de papel donde el historial desemboca en la "
+         "curva de transferencia con la MISMA escala de dB — la salida en el borde derecho del historial toca la "
+         "curva a su altura, y el umbral es una sola línea discontinua que cruza las dos —; al final, las barras "
+         "ENT / RG / SAL en esa misma escala, y en la cabecera qué se oye. En medio, la cara FET: Umbral (el "
+         "protagonista) con Ratio, Transición y Rango; el VU ámbar grande leyendo la reducción; y Tiempo junto a su "
+         "propio papel (la respuesta a una ráfaga), para ver lo que hacen Ataque y Liberación. Abajo: el Estilo con "
+         "sus nueve teclas y su motor (cinco perillas), la Clave con su EQ en un papel pequeño y los números de la "
+         "banda, y la Salida con la sonoridad. Están todos los controles de hoy.",
+    B_es="La cara clásica de un FET: el VU grande en el centro entre Entrada y Salida, el ratio como un banco de "
+         "teclas, los estilos debajo, Ataque y Liberación pequeños; el papel plegado a una tira abajo.",
+    why_es="A cuenta en un solo dibujo lo que hoy se reparte en tres tarjetas (el nivel en el tiempo, la curva y "
+           "la reducción), pone cada perilla junto a lo que mueve y no pierde nada; B es muy reconocible pero "
+           "esconde el motor, la clave y la salida, y obliga a leer la compresión solo en una aguja.",
+    fault_en="strong character but very dense: twelve cards, some twenty equal small knobs, the history and the "
+             "curve apart though they tell one story, the VU cornered in a small card",
+    A_en="«Paper and needle»: three rack units — the chart recorder (one strip of paper where the history runs "
+         "into the transfer on the same dB scale: the output at the history's edge meets the curve at its height, "
+         "the threshold one dashed line across both; IN / GR / OUT bars on that scale; Hear on the head row); the "
+         "FET face (Threshold the hero with Ratio, Knee, Range and oversampling; the backlit amber VU big; Time "
+         "beside its own paper, the response to a burst); and Style with its engine, the Key with its EQ and the "
+         "band's numbers, Output with the loudness — every control of today's face",
+    B_en="«FET rack»: the classic face — the VU big between Input and Output, the ratio as a bank of keys, the "
+         "styles under it, Attack and Release small; the paper folded to a strip",
+    why_en="A draws in one picture what today spreads over three cards and sets each knob beside what it moves, "
+           "losing nothing; B is recognisable but hides the engine, the key and the output and reads compression "
+           "from a needle only",
+)
+
+PASSES = [
+    dict(n=1, lenses=(4, 5, 4, 4, 3), score=8.0,
+         changed=["First board: the chart recorder (the history running into the transfer on one paper), the FET "
+                  "face (Threshold, the VU, Time beside its burst), Style and its engine, the Key with its EQ, "
+                  "Output"],
+         still=["Hear's keys ran into the meters' names", "the engine's long names collided",
+                "the style's sentence restated the engine's five knobs", "Remove missing from the band row",
+                "a caption under the paper collided with a bar number"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["Hear moved to the head row beside the history's own keys; the IN / GR / OUT bars 40 px apart "
+                  "with their names over them and their values under them, on the paper's dB scale",
+                  "the style's sentence dropped (it restated the engine's five knobs); the engine's state "
+                  "(«Custom (from Punch)») and Back to Punch beside the style keys",
+                  "a legend under the paper (output, input, reduction, threshold) instead of a caption; the bar "
+                  "numbers moved onto the paper's empty foot",
+                  "the key EQ band row complete: ‹ 2 ›, shape, Freq, Gain, Q, On, Remove (✕)",
+                  "measure2: the band numbers 1 and 2 lay on the curve — now at the paper's top with a leader to "
+                  "their dots; knobs grown: engine 36 → 44 px, key 36 → 40, output 38 → 40 (Make-up 46), Knee "
+                  "and Range 38 → 42, Hold and Lookahead 38 → 42; the VU 6 px right so Range's scale clears the rule"],
+         still=["Spanish not measured yet", "the key EQ's ⋯ menu missing", "Night is Slate a step darker"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Spanish measured with the real fonts against every slot (comprimo.spanish()): Liberación | "
+                  "Retención needed 80 px — Time's knobs 80 apart; «Masterización» needed 101 — the style keys "
+                  "312 px wide; «Compases», «Liberación auto.», «Reiniciar Int» — their keys 98, 146, 122 px; every "
+                  "one of 44 labels now fits",
+                  "the burst paper 212 px so Lookahead's word ends 13 px inside the plate",
+                  "inventory checked against today's face (every control found, see What is left): the key EQ's "
+                  "⋯ menu added in the paper's free corner",
+                  "measure2 in Slate, Paper, Night: covered none; smallest text 11 px; knobs Threshold 84, Ratio "
+                  "52, Attack and Release 52, Make-up 46, the rest 40–44; densest 200 × 200 the Key section (32 "
+                  "against a median of 10): what the detector hears, every control of today's Key and Key EQ — "
+                  "earned"],
+         still=["Night still reads as Slate a step darker"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review (mine) — the 10 held only after Night got its own: the anodised face nearly black "
+                  "(#0c0d10 → #060708), the VU's backlight spilling amber on the face round its bezel, the chosen "
+                  "style's jewel glowing wider, the papers a warmer, dimmer cream (#d8caa8) as if lit by the VU",
+                  "words checked: «measured» after the auto gain's +6.0 dB says why it is a reading, not a "
+                  "setting; «in →» names the curve's axis; nothing restates a knob",
+                  "measure2 and the contrast pairs re-run in Slate, Paper and Night"],
+         still=["nothing on the board I would change; for the code: the transfer's «feedback: really» prints the "
+                "unit's own figure (today's shot 2.6:1; the board computes 2.4:1 from the law over +12 … +18 dB), "
+                "the bar numbers come from the transport (Bars on), the history's speed keys use the locale's "
+                "short «Entera» in Spanish"]),
+]
+
+
+def main():
+    for th in ("slate", "paper", "night"):
+        save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
+    save(option_b(), UNIT, "B")
+    use("slate")
+    standard_sheets(UNIT, NAME_ES, PICK, DIRS,
+                    [("slate", (28, 46, 640, 300), "Slate: el historial y su escala"),
+                     ("slate", (640, 46, 1232, 300), "Slate: la curva y las barras en la misma escala"),
+                     ("paper", (28, 304, 700, 516), "Paper: Umbral y el VU"),
+                     ("night", (520, 522, 1232, 752), "Night: la clave y la salida")],
+                    note="Misma ventana (1260 × 780) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
+
+
+if __name__ == "__main__":
+    main()
