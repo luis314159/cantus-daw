@@ -108,7 +108,8 @@ def radios(w, q, opts, pick):
 def main():
     ms = modules()
     for m in ms:
-        shutil.copyfile(today(m.UNIT), OUT / f"hoy-{m.UNIT}.png")
+        if today(m.UNIT).exists():  # else keep the committed copy
+            shutil.copyfile(today(m.UNIT), OUT / f"hoy-{m.UNIT}.png")
     out = []
     w = out.append
     w("<!doctype html><html lang=es><meta charset=utf-8><title>Ronda 51 — caras, cuarto lote</title>")
@@ -121,6 +122,11 @@ def main():
       "logró en las ocho) y otra pasada para corregir lo encontrado. Tu regla del 20/12: «buscamos un 10; "
       "aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar». Aprobaste este lote el 21/12 («Si, dale»). "
       "<b>Lo que no marques = sigo con la recomendada.</b></p>")
+    w("<p class=nota><b>Tu respuesta del 21/12:</b> «Me gusta como se ve, apruebo todas tus recomendaciones; solo "
+      "trabajemos en los que la puntuación aún no alcanza nuestro estándar o ya encontraste puntos a mejorar». Así "
+      "que las ocho quedan en A, y las dos preguntas (las cortinas de Multiplex en lugar de los carriles de historia; "
+      "el nombre del carril de Fractus que abre su módulo en lugar de las cuatro páginas) quedan como recomendé. Las "
+      "ocho están en 10 sin nada conocido por cambiar, así que sigo con el quinto lote.</p>")
     w("<p class=nota><b>Preguntas en amarillo:</b> donde la A quita algo de la cara de hoy a cambio de algo mejor "
       "(p. ej. Fractus sin sus cuatro páginas, Multiplex sin los cuatro carriles de historia), te lo pregunto con mi "
       "recomendación ya marcada.</p>")

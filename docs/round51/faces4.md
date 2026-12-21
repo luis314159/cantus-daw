@@ -4,6 +4,8 @@
 
 **Status:** the owner approved this batch on 2026-12-21 («Si, dale»). Each unit has two directions, A and B, with A recommended. Each A was taken through passes, then through a review that tried to withdraw its 10, then through more passes. The page for him is `docs/round51/faces4/preguntas.html`.
 
+**Approved, 2026-12-21:** the owner approved all eight A faces and both recommendations: Multiplex's curtains with the 2-s hold line replace the history lanes, and a Fractus lane's name opens its module in place of the four pages. His words: «Me gusta como se ve, apruebo todas tus recomendaciones; solo trabajemos en los que la puntuación aún no alcanza nuestro estándar o ya encontraste puntos a mejorar». All eight stand at 10, with nothing known left to change on the boards, so the next work is batch 5 (`docs/round51/faces5.md`). These faces go to code as drawn.
+
 The bar is his: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar».
 
 ## What was looked at
