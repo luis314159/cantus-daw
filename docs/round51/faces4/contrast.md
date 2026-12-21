@@ -8,22 +8,22 @@ Lowest ratio per unit, theme and kind:
 | Unit | Theme | Text min | Non-text min |
 |---|---|---:|---:|
 | comprimo | slate | 5.13 | 4.85 |
-| comprimo | paper | 5.13 | 3.56 |
+| comprimo | paper | 5.13 | 3.19 |
 | comprimo | night | 5.13 | 3.65 |
-| multiplex | slate | 6.25 | 3.18 |
-| multiplex | paper | 4.59 | 4.28 |
-| multiplex | night | 7.52 | 3.37 |
+| multiplex | slate | 5.36 | 3.18 |
+| multiplex | paper | 4.59 | 3.39 |
+| multiplex | night | 7.04 | 3.37 |
 | comparatio | slate | 4.89 | 3.65 |
 | comparatio | paper | 4.89 | 3.65 |
 | comparatio | night | 4.89 | 4.37 |
 | fides | slate | 5.82 | 4.16 |
-| fides | paper | 6.14 | 6.14 |
+| fides | paper | 6.14 | 4.22 |
 | fides | night | 4.98 | 4.05 |
-| fractus | slate | 5.27 | 3.04 |
-| fractus | paper | 5.21 | 3.04 |
-| fractus | night | 5.36 | 3.04 |
+| fractus | slate | 4.59 | 3.04 |
+| fractus | paper | 4.59 | 3.04 |
+| fractus | night | 4.59 | 3.04 |
 | lamina | slate | 6.82 | 4.44 |
-| lamina | paper | 5.34 | 5.62 |
+| lamina | paper | 5.34 | 5.52 |
 | lamina | night | 5.73 | 4.56 |
 | pulsus | slate | 6.38 | 3.73 |
 | pulsus | paper | 6.17 | 3.29 |
@@ -32,7 +32,7 @@ Lowest ratio per unit, theme and kind:
 | rota | paper | 5.43 | 5.51 |
 | rota | night | 7.19 | 4.51 |
 
-731 pairs, 0 below the bar.
+962 pairs, 0 below the bar.
 
 | Unit | Theme | Pair | Kind | Ink | Ground | Ratio | |
 |---|---|---|---|---|---|---:|---|
@@ -60,6 +60,14 @@ Lowest ratio per unit, theme and kind:
 | comprimo | slate | IN bar on its ground | ui | `#5fc98a` | `#07080a` | 9.74 | ok |
 | comprimo | slate | title tab on plate | ui | `#f5b83d` | `#171a1f` | 9.81 | ok |
 | comprimo | slate | rule on plate | decor | `#3a4049` | `#171a1f` | 1.67 | — |
+| comprimo | slate | time arc on plate | ui | `#41c8a9` | `#171a1f` | 8.36 | ok |
+| comprimo | slate | output arc on plate | ui | `#71aef3` | `#171a1f` | 7.52 | ok |
+| comprimo | slate | S loudness on plate | text | `#5fc98a` | `#171a1f` | 8.48 | ok |
+| comprimo | slate | S tick on the meter well | ui | `#5fc98a` | `#07080a` | 9.74 | ok |
+| comprimo | slate | default notch on plate | ui | `#f3f5f7` | `#171a1f` | 15.96 | ok |
+| comprimo | slate | ENGINE (lit) on plate | text | `#ffc957` | `#171a1f` | 11.42 | ok |
+| comprimo | slate | threshold tick on paper | ui | `#8a5a00` | `#f1ead6` | 4.93 | ok |
+| comprimo | slate | threshold value on paper | text | `#5a4826` | `#f1ead6` | 7.31 | ok |
 | comprimo | paper | label on plate | text | `#1f242b` | `#dcdfe3` | 11.67 | ok |
 | comprimo | paper | dim label on plate | text | `#4b535e` | `#dcdfe3` | 5.82 | ok |
 | comprimo | paper | value in well | text | `#15181c` | `#f7f8f9` | 16.75 | ok |
@@ -84,6 +92,14 @@ Lowest ratio per unit, theme and kind:
 | comprimo | paper | IN bar on its ground | ui | `#3fae6e` | `#2a2e33` | 4.87 | ok |
 | comprimo | paper | title tab on plate | ui | `#8a6200` | `#dcdfe3` | 4.10 | ok |
 | comprimo | paper | rule on plate | decor | `#a9afb7` | `#dcdfe3` | 1.65 | — |
+| comprimo | paper | time arc on plate | ui | `#1f8a70` | `#dcdfe3` | 3.19 | ok |
+| comprimo | paper | output arc on plate | ui | `#2f6fc0` | `#dcdfe3` | 3.78 | ok |
+| comprimo | paper | S loudness on plate | text | `#16663a` | `#dcdfe3` | 5.24 | ok |
+| comprimo | paper | S tick on the meter well | ui | `#5fc98a` | `#2a2e33` | 6.64 | ok |
+| comprimo | paper | default notch on plate | ui | `#15181c` | `#dcdfe3` | 13.32 | ok |
+| comprimo | paper | ENGINE (lit) on plate | text | `#6e4e00` | `#dcdfe3` | 5.71 | ok |
+| comprimo | paper | threshold tick on paper | ui | `#8a5a00` | `#f4eedc` | 5.11 | ok |
+| comprimo | paper | threshold value on paper | text | `#5a4826` | `#f4eedc` | 7.58 | ok |
 | comprimo | night | label on plate | text | `#d5d9df` | `#0e1013` | 13.45 | ok |
 | comprimo | night | dim label on plate | text | `#a0a8b3` | `#0e1013` | 7.94 | ok |
 | comprimo | night | value in well | text | `#eef0f3` | `#050607` | 17.76 | ok |
@@ -108,6 +124,14 @@ Lowest ratio per unit, theme and kind:
 | comprimo | night | IN bar on its ground | ui | `#4fb87a` | `#040506` | 8.23 | ok |
 | comprimo | night | title tab on plate | ui | `#f0ad2f` | `#0e1013` | 9.73 | ok |
 | comprimo | night | rule on plate | decor | `#2c3138` | `#0e1013` | 1.45 | — |
+| comprimo | night | time arc on plate | ui | `#41c8a9` | `#0e1013` | 9.13 | ok |
+| comprimo | night | output arc on plate | ui | `#71aef3` | `#0e1013` | 8.21 | ok |
+| comprimo | night | S loudness on plate | text | `#5fc98a` | `#0e1013` | 9.26 | ok |
+| comprimo | night | S tick on the meter well | ui | `#5fc98a` | `#040506` | 9.92 | ok |
+| comprimo | night | default notch on plate | ui | `#eef0f3` | `#0e1013` | 16.69 | ok |
+| comprimo | night | ENGINE (lit) on plate | text | `#ffc24a` | `#0e1013` | 11.86 | ok |
+| comprimo | night | threshold tick on paper | ui | `#8a5a00` | `#d8caa8` | 3.65 | ok |
+| comprimo | night | threshold value on paper | text | `#5a4826` | `#d8caa8` | 5.41 | ok |
 | multiplex | slate | label on card | text | `#e2dcee` | `#30283f` | 10.46 | ok |
 | multiplex | slate | dim words on card | text | `#b2a9c6` | `#30283f` | 6.25 | ok |
 | multiplex | slate | value in well | text | `#f3eff9` | `#120c1a` | 16.95 | ok |
@@ -145,6 +169,32 @@ Lowest ratio per unit, theme and kind:
 | multiplex | slate | band 4 name on deck | text | `#f49fd0` | `#2b2340` | 7.56 | ok |
 | multiplex | slate | band 4 lamp on pill | ui | `#f49fd0` | `#1d1729` | 8.88 | ok |
 | multiplex | slate | crossover value in well | text | `#f3eff9` | `#120c1a` | 16.95 | ok |
+| multiplex | slate | above heading on card | text | `#ed809f` | `#30283f` | 5.46 | ok |
+| multiplex | slate | above arc on its track | ui | `#ed809f` | `#51466a` | 3.36 | ok |
+| multiplex | slate | above arc on card | ui | `#ed809f` | `#30283f` | 5.46 | ok |
+| multiplex | slate | below heading on card | text | `#5cc6b4` | `#30283f` | 6.79 | ok |
+| multiplex | slate | below arc on its track | ui | `#5cc6b4` | `#51466a` | 4.19 | ok |
+| multiplex | slate | below arc on card | ui | `#5cc6b4` | `#30283f` | 6.79 | ok |
+| multiplex | slate | response heading on card | text | `#849ef6` | `#30283f` | 5.46 | ok |
+| multiplex | slate | response arc on its track | ui | `#849ef6` | `#51466a` | 3.37 | ok |
+| multiplex | slate | response arc on card | ui | `#849ef6` | `#30283f` | 5.46 | ok |
+| multiplex | slate | key heading on card | text | `#bd8aef` | `#30283f` | 5.36 | ok |
+| multiplex | slate | key arc on its track | ui | `#bd8aef` | `#51466a` | 3.31 | ok |
+| multiplex | slate | key arc on card | ui | `#bd8aef` | `#30283f` | 5.36 | ok |
+| multiplex | slate | default notch on card | ui | `#8e84a6` | `#30283f` | 4.00 | ok |
+| multiplex | slate | switch off: thumb in its well | ui | `#a497bd` | `#120c1a` | 7.08 | ok |
+| multiplex | slate | switch off: well on its button | ui | `#a497bd` | `#1d1729` | 6.41 | ok |
+| multiplex | slate | switch on: thumb on band 3 | ui | `#1a1027` | `#9fabf4` | 8.37 | ok |
+| multiplex | slate | switch on: band 3 on its button | ui | `#9fabf4` | `#1d1729` | 7.96 | ok |
+| multiplex | slate | switch on: key colour on its button | ui | `#bd8aef` | `#1d1729` | 6.67 | ok |
+| multiplex | slate | switch on: thumb on key colour | ui | `#1a1027` | `#bd8aef` | 7.01 | ok |
+| multiplex | slate | meter green on its track | ui | `#5dce8a` | `#333144` | 6.41 | ok |
+| multiplex | slate | meter track on glass | decor | `#333144` | `#120b1b` | 1.53 | — |
+| multiplex | slate | threshold reading off on glass | text | `#b3a8c8` | `#1c1329` | 7.96 | ok |
+| multiplex | slate | band 1 reading on glass top | text | `#d29ff4` | `#1c1329` | 8.52 | ok |
+| multiplex | slate | band 2 reading on glass top | text | `#9fecf4` | `#1c1329` | 13.43 | ok |
+| multiplex | slate | band 3 reading on glass top | text | `#9fabf4` | `#1c1329` | 8.18 | ok |
+| multiplex | slate | band 4 reading on glass top | text | `#f49fd0` | `#1c1329` | 9.12 | ok |
 | multiplex | paper | label on card | text | `#2c2240` | `#f8f5fb` | 13.79 | ok |
 | multiplex | paper | dim words on card | text | `#5d536f` | `#f8f5fb` | 6.63 | ok |
 | multiplex | paper | value in well | text | `#1c1329` | `#ffffff` | 17.88 | ok |
@@ -182,6 +232,32 @@ Lowest ratio per unit, theme and kind:
 | multiplex | paper | band 4 name on deck | text | `#b0287a` | `#eee9f4` | 5.13 | ok |
 | multiplex | paper | band 4 lamp on pill | ui | `#b0287a` | `#e9e3f0` | 4.87 | ok |
 | multiplex | paper | crossover value in well | text | `#1c1329` | `#ffffff` | 17.88 | ok |
+| multiplex | paper | above heading on card | text | `#b2335e` | `#f8f5fb` | 5.51 | ok |
+| multiplex | paper | above arc on its track | ui | `#b2335e` | `#cfc6dc` | 3.62 | ok |
+| multiplex | paper | above arc on card | ui | `#b2335e` | `#f8f5fb` | 5.51 | ok |
+| multiplex | paper | below heading on card | text | `#137565` | `#f8f5fb` | 5.17 | ok |
+| multiplex | paper | below arc on its track | ui | `#137565` | `#cfc6dc` | 3.39 | ok |
+| multiplex | paper | below arc on card | ui | `#137565` | `#f8f5fb` | 5.17 | ok |
+| multiplex | paper | response heading on card | text | `#3a55c0` | `#f8f5fb` | 6.00 | ok |
+| multiplex | paper | response arc on its track | ui | `#3a55c0` | `#cfc6dc` | 3.94 | ok |
+| multiplex | paper | response arc on card | ui | `#3a55c0` | `#f8f5fb` | 6.00 | ok |
+| multiplex | paper | key heading on card | text | `#7a3cb8` | `#f8f5fb` | 6.14 | ok |
+| multiplex | paper | key arc on its track | ui | `#7a3cb8` | `#cfc6dc` | 4.03 | ok |
+| multiplex | paper | key arc on card | ui | `#7a3cb8` | `#f8f5fb` | 6.14 | ok |
+| multiplex | paper | default notch on card | ui | `#857b98` | `#f8f5fb` | 3.68 | ok |
+| multiplex | paper | switch off: thumb in its well | ui | `#4b4160` | `#ffffff` | 9.44 | ok |
+| multiplex | paper | switch off: well on its button | ui | `#4b4160` | `#e9e3f0` | 7.51 | ok |
+| multiplex | paper | switch on: thumb on band 3 | ui | `#ffffff` | `#3d55c4` | 6.37 | ok |
+| multiplex | paper | switch on: band 3 on its button | ui | `#3d55c4` | `#e9e3f0` | 5.07 | ok |
+| multiplex | paper | switch on: key colour on its button | ui | `#7a3cb8` | `#e9e3f0` | 5.28 | ok |
+| multiplex | paper | switch on: thumb on key colour | ui | `#ffffff` | `#7a3cb8` | 6.63 | ok |
+| multiplex | paper | meter green on its track | ui | `#5dce8a` | `#333144` | 6.41 | ok |
+| multiplex | paper | meter track on glass | decor | `#333144` | `#120b1b` | 1.53 | — |
+| multiplex | paper | threshold reading off on glass | text | `#b3a8c8` | `#1c1329` | 7.96 | ok |
+| multiplex | paper | band 1 reading on glass top | text | `#d29ff4` | `#1c1329` | 8.52 | ok |
+| multiplex | paper | band 2 reading on glass top | text | `#9fecf4` | `#1c1329` | 13.43 | ok |
+| multiplex | paper | band 3 reading on glass top | text | `#9fabf4` | `#1c1329` | 8.18 | ok |
+| multiplex | paper | band 4 reading on glass top | text | `#f49fd0` | `#1c1329` | 9.12 | ok |
 | multiplex | night | label on card | text | `#ddd5ea` | `#171124` | 12.94 | ok |
 | multiplex | night | dim words on card | text | `#aba1c0` | `#171124` | 7.52 | ok |
 | multiplex | night | value in well | text | `#f1ecf8` | `#0b0712` | 17.18 | ok |
@@ -219,6 +295,32 @@ Lowest ratio per unit, theme and kind:
 | multiplex | night | band 4 name on deck | text | `#f49fd0` | `#110c1c` | 9.80 | ok |
 | multiplex | night | band 4 lamp on pill | ui | `#f49fd0` | `#0f0b18` | 9.91 | ok |
 | multiplex | night | crossover value in well | text | `#f1ecf8` | `#0b0712` | 17.18 | ok |
+| multiplex | night | above heading on card | text | `#ed809f` | `#171124` | 7.17 | ok |
+| multiplex | night | above arc on its track | ui | `#ed809f` | `#41375a` | 4.27 | ok |
+| multiplex | night | above arc on card | ui | `#ed809f` | `#171124` | 7.17 | ok |
+| multiplex | night | below heading on card | text | `#5cc6b4` | `#171124` | 8.92 | ok |
+| multiplex | night | below arc on its track | ui | `#5cc6b4` | `#41375a` | 5.31 | ok |
+| multiplex | night | below arc on card | ui | `#5cc6b4` | `#171124` | 8.92 | ok |
+| multiplex | night | response heading on card | text | `#849ef6` | `#171124` | 7.18 | ok |
+| multiplex | night | response arc on its track | ui | `#849ef6` | `#41375a` | 4.27 | ok |
+| multiplex | night | response arc on card | ui | `#849ef6` | `#171124` | 7.18 | ok |
+| multiplex | night | key heading on card | text | `#bd8aef` | `#171124` | 7.04 | ok |
+| multiplex | night | key arc on its track | ui | `#bd8aef` | `#41375a` | 4.19 | ok |
+| multiplex | night | key arc on card | ui | `#bd8aef` | `#171124` | 7.04 | ok |
+| multiplex | night | default notch on card | ui | `#7d7398` | `#171124` | 4.18 | ok |
+| multiplex | night | switch off: thumb in its well | ui | `#9688b2` | `#0b0712` | 6.13 | ok |
+| multiplex | night | switch off: well on its button | ui | `#9688b2` | `#0f0b18` | 5.98 | ok |
+| multiplex | night | switch on: thumb on band 3 | ui | `#1a1027` | `#9fabf4` | 8.37 | ok |
+| multiplex | night | switch on: band 3 on its button | ui | `#9fabf4` | `#0f0b18` | 8.88 | ok |
+| multiplex | night | switch on: key colour on its button | ui | `#bd8aef` | `#0f0b18` | 7.44 | ok |
+| multiplex | night | switch on: thumb on key colour | ui | `#1a1027` | `#bd8aef` | 7.01 | ok |
+| multiplex | night | meter green on its track | ui | `#5dce8a` | `#333144` | 6.41 | ok |
+| multiplex | night | meter track on glass | decor | `#333144` | `#120b1b` | 1.53 | — |
+| multiplex | night | threshold reading off on glass | text | `#b3a8c8` | `#1c1329` | 7.96 | ok |
+| multiplex | night | band 1 reading on glass top | text | `#d29ff4` | `#1c1329` | 8.52 | ok |
+| multiplex | night | band 2 reading on glass top | text | `#9fecf4` | `#1c1329` | 13.43 | ok |
+| multiplex | night | band 3 reading on glass top | text | `#9fabf4` | `#1c1329` | 8.18 | ok |
+| multiplex | night | band 4 reading on glass top | text | `#f49fd0` | `#1c1329` | 9.12 | ok |
 | comparatio | slate | legend on faceplate | text | `#dfd5c3` | `#37332f` | 8.61 | ok |
 | comparatio | slate | section title on its well | text | `#dfd5c3` | `#1e1c1a` | 11.68 | ok |
 | comparatio | slate | glass words | text | `#ced6de` | `#131720` | 12.21 | ok |
@@ -254,6 +356,10 @@ Lowest ratio per unit, theme and kind:
 | comparatio | slate | wrong answer lamp | ui | `#dd4540` | `#1e1c1a` | 4.04 | ok |
 | comparatio | slate | loop edges on overview | ui | `#f59247` | `#0e1118` | 8.17 | ok |
 | comparatio | slate | playhead | ui | `#ffffff` | `#0e1118` | 18.88 | ok |
+| comparatio | slate | default notch on its well | ui | `#ffffff` | `#1e1c1a` | 16.99 | ok |
+| comparatio | slate | blind start line | text | `#e7e2da` | `#1e1c1a` | 13.18 | ok |
+| comparatio | slate | lit A key letter | text | `#e7e2da` | `#6b3c49` | 6.88 | ok |
+| comparatio | slate | lit A key frame on its well | ui | `#f34987` | `#1e1c1a` | 4.95 | ok |
 | comparatio | slate | stereo centre and 0 ticks | ui | `#929caa` | `#090b11` | 7.08 | ok |
 | comparatio | slate | stereo needles (mix) | ui | `#f34987` | `#090b11` | 5.73 | ok |
 | comparatio | slate | graticule | decor | `#3c4453` | `#0e1118` | 1.93 | — |
@@ -295,6 +401,10 @@ Lowest ratio per unit, theme and kind:
 | comparatio | paper | wrong answer lamp | ui | `#dd4540` | `#1e1c1a` | 4.04 | ok |
 | comparatio | paper | loop edges on overview | ui | `#f59247` | `#0e1118` | 8.17 | ok |
 | comparatio | paper | playhead | ui | `#ffffff` | `#0e1118` | 18.88 | ok |
+| comparatio | paper | default notch on its well | ui | `#ffffff` | `#1e1c1a` | 16.99 | ok |
+| comparatio | paper | blind start line | text | `#e7e2da` | `#1e1c1a` | 13.18 | ok |
+| comparatio | paper | lit A key letter | text | `#e7e2da` | `#6b3c49` | 6.88 | ok |
+| comparatio | paper | lit A key frame on its well | ui | `#f34987` | `#1e1c1a` | 4.95 | ok |
 | comparatio | paper | stereo centre and 0 ticks | ui | `#929caa` | `#090b11` | 7.08 | ok |
 | comparatio | paper | stereo needles (mix) | ui | `#f34987` | `#090b11` | 5.73 | ok |
 | comparatio | paper | graticule | decor | `#3c4453` | `#0e1118` | 1.93 | — |
@@ -336,6 +446,10 @@ Lowest ratio per unit, theme and kind:
 | comparatio | night | wrong answer lamp | ui | `#dd4540` | `#161414` | 4.37 | ok |
 | comparatio | night | loop edges on overview | ui | `#f59247` | `#0e1118` | 8.17 | ok |
 | comparatio | night | playhead | ui | `#ffffff` | `#0e1118` | 18.88 | ok |
+| comparatio | night | default notch on its well | ui | `#ffffff` | `#161414` | 18.35 | ok |
+| comparatio | night | blind start line | text | `#e7e2da` | `#161414` | 14.23 | ok |
+| comparatio | night | lit A key letter | text | `#e7e2da` | `#6b3c49` | 6.88 | ok |
+| comparatio | night | lit A key frame on its well | ui | `#f34987` | `#161414` | 5.34 | ok |
 | comparatio | night | stereo centre and 0 ticks | ui | `#929caa` | `#090b11` | 7.08 | ok |
 | comparatio | night | stereo needles (mix) | ui | `#f34987` | `#090b11` | 5.73 | ok |
 | comparatio | night | graticule | decor | `#3c4453` | `#0e1118` | 1.93 | — |
@@ -343,6 +457,22 @@ Lowest ratio per unit, theme and kind:
 | comparatio | night | key on its well | decor | `#4c4743` | `#161414` | 2.00 | — |
 | comparatio | night | cheek on desk | decor | `#613a24` | `#0b0c0f` | 1.99 | — |
 | fides | slate | C label on the lit key | text | `#33241d` | `#eea397` | 7.32 | ok |
+| fides | slate | modulation ring on plate | ui | `#ae91e2` | `#362923` | 5.30 | ok |
+| fides | slate | Position's ring on paper | ui | `#7750c7` | `#f2ede1` | 4.79 | ok |
+| fides | slate | source ENV1 on its chip | ui | `#c9d34a` | `#281f1a` | 9.91 | ok |
+| fides | slate | source LFO1 on its chip | ui | `#b07ce8` | `#281f1a` | 5.30 | ok |
+| fides | slate | source VEL on its chip | ui | `#5aa0e6` | `#281f1a` | 5.85 | ok |
+| fides | slate | source KEY on its chip | ui | `#5aa0e6` | `#281f1a` | 5.85 | ok |
+| fides | slate | source RND on its chip | ui | `#5aa0e6` | `#281f1a` | 5.85 | ok |
+| fides | slate | source BEND on its chip | ui | `#d777c4` | `#281f1a` | 5.63 | ok |
+| fides | slate | source PRESS on its chip | ui | `#d777c4` | `#281f1a` | 5.63 | ok |
+| fides | slate | source SLIDE on its chip | ui | `#d777c4` | `#281f1a` | 5.63 | ok |
+| fides | slate | source MW on its chip | ui | `#8cc04a` | `#281f1a` | 7.50 | ok |
+| fides | slate | source AT on its chip | ui | `#8cc04a` | `#281f1a` | 7.50 | ok |
+| fides | slate | source PB on its chip | ui | `#8cc04a` | `#281f1a` | 7.50 | ok |
+| fides | slate | source EXPR on its chip | ui | `#8cc04a` | `#281f1a` | 7.50 | ok |
+| fides | slate | source SUS on its chip | ui | `#8cc04a` | `#281f1a` | 7.50 | ok |
+| fides | slate | menu dots on their key | ui | `#e6cfc1` | `#2b201b` | 10.61 | ok |
 | fides | slate | C label on a white key | text | `#5b4a40` | `#efe8dc` | 6.90 | ok |
 | fides | slate | label on plate | text | `#f2e2d6` | `#362923` | 11.10 | ok |
 | fides | slate | dim on plate | text | `#d2b8a9` | `#362923` | 7.45 | ok |
@@ -369,6 +499,22 @@ Lowest ratio per unit, theme and kind:
 | fides | slate | key names | text | `#5b4a40` | `#efe8dc` | 6.90 | ok |
 | fides | slate | label on case | text | `#f2e2d6` | `#261c18` | 13.18 | ok |
 | fides | paper | C label on the lit key | text | `#ffffff` | `#933e31` | 7.06 | ok |
+| fides | paper | modulation ring on plate | ui | `#7750c7` | `#f1e9e3` | 4.66 | ok |
+| fides | paper | Position's ring on paper | ui | `#7750c7` | `#f7f3ea` | 5.05 | ok |
+| fides | paper | source ENV1 on its chip | ui | `#747c00` | `#f9f6f4` | 4.22 | ok |
+| fides | paper | source LFO1 on its chip | ui | `#6a40c4` | `#f9f6f4` | 6.21 | ok |
+| fides | paper | source VEL on its chip | ui | `#275bac` | `#f9f6f4` | 6.14 | ok |
+| fides | paper | source KEY on its chip | ui | `#275bac` | `#f9f6f4` | 6.14 | ok |
+| fides | paper | source RND on its chip | ui | `#275bac` | `#f9f6f4` | 6.14 | ok |
+| fides | paper | source BEND on its chip | ui | `#a83390` | `#f9f6f4` | 5.51 | ok |
+| fides | paper | source PRESS on its chip | ui | `#a83390` | `#f9f6f4` | 5.51 | ok |
+| fides | paper | source SLIDE on its chip | ui | `#a83390` | `#f9f6f4` | 5.51 | ok |
+| fides | paper | source MW on its chip | ui | `#456a1c` | `#f9f6f4` | 5.86 | ok |
+| fides | paper | source AT on its chip | ui | `#456a1c` | `#f9f6f4` | 5.86 | ok |
+| fides | paper | source PB on its chip | ui | `#456a1c` | `#f9f6f4` | 5.86 | ok |
+| fides | paper | source EXPR on its chip | ui | `#456a1c` | `#f9f6f4` | 5.86 | ok |
+| fides | paper | source SUS on its chip | ui | `#456a1c` | `#f9f6f4` | 5.86 | ok |
+| fides | paper | menu dots on their key | ui | `#4a2c20` | `#e9ded6` | 9.50 | ok |
 | fides | paper | C label on a white key | text | `#5b4a40` | `#fbf8f3` | 7.93 | ok |
 | fides | paper | label on plate | text | `#3a2118` | `#f1e9e3` | 12.41 | ok |
 | fides | paper | dim on plate | text | `#6a4c40` | `#f1e9e3` | 6.43 | ok |
@@ -395,6 +541,22 @@ Lowest ratio per unit, theme and kind:
 | fides | paper | key names | text | `#5b4a40` | `#fbf8f3` | 7.93 | ok |
 | fides | paper | label on case | text | `#3a2118` | `#e6dcd4` | 11.03 | ok |
 | fides | night | C label on the lit key | text | `#33241d` | `#eea397` | 7.32 | ok |
+| fides | night | modulation ring on plate | ui | `#ae90e2` | `#1f1612` | 6.67 | ok |
+| fides | night | Position's ring on paper | ui | `#7750c7` | `#e3dccd` | 4.10 | ok |
+| fides | night | source ENV1 on its chip | ui | `#c9d34a` | `#17100e` | 11.55 | ok |
+| fides | night | source LFO1 on its chip | ui | `#b07ce8` | `#17100e` | 6.17 | ok |
+| fides | night | source VEL on its chip | ui | `#5aa0e6` | `#17100e` | 6.81 | ok |
+| fides | night | source KEY on its chip | ui | `#5aa0e6` | `#17100e` | 6.81 | ok |
+| fides | night | source RND on its chip | ui | `#5aa0e6` | `#17100e` | 6.81 | ok |
+| fides | night | source BEND on its chip | ui | `#d777c4` | `#17100e` | 6.56 | ok |
+| fides | night | source PRESS on its chip | ui | `#d777c4` | `#17100e` | 6.56 | ok |
+| fides | night | source SLIDE on its chip | ui | `#d777c4` | `#17100e` | 6.56 | ok |
+| fides | night | source MW on its chip | ui | `#8cc04a` | `#17100e` | 8.73 | ok |
+| fides | night | source AT on its chip | ui | `#8cc04a` | `#17100e` | 8.73 | ok |
+| fides | night | source PB on its chip | ui | `#8cc04a` | `#17100e` | 8.73 | ok |
+| fides | night | source EXPR on its chip | ui | `#8cc04a` | `#17100e` | 8.73 | ok |
+| fides | night | source SUS on its chip | ui | `#8cc04a` | `#17100e` | 8.73 | ok |
+| fides | night | menu dots on their key | ui | `#dcc3b4` | `#1a120f` | 11.00 | ok |
 | fides | night | C label on a white key | text | `#5b4a40` | `#d9d2c6` | 5.60 | ok |
 | fides | night | label on plate | text | `#ead6c9` | `#1f1612` | 12.66 | ok |
 | fides | night | dim on plate | text | `#c3a797` | `#1f1612` | 7.87 | ok |
@@ -461,6 +623,15 @@ Lowest ratio per unit, theme and kind:
 | fractus | slate | chance words on a lit beat cell | text | `#ff8cbd` | `#2e2e34` | 6.26 | ok |
 | fractus | slate | block on a lit beat cell | ui | `#ec5f9c` | `#2e2e34` | 4.29 | ok |
 | fractus | slate | grain on lit glass | ui | `#b5ea8f` | `#212e35` | 10.04 | ok |
+| fractus | slate | title on the bezel's strip | text | `#e6e3ec` | `#3e4047` | 8.16 | ok |
+| fractus | slate | default notch on card | ui | `#f2f0f6` | `#353147` | 11.04 | ok |
+| fractus | slate | amount in a pink block | text | `#22101a` | `#d05489` | 4.59 | ok |
+| fractus | slate | amount in a green block | text | `#13240b` | `#9fce7e` | 9.03 | ok |
+| fractus | slate | amount over its block | text | `#ff8cbd` | `#2e2e34` | 6.26 | ok |
+| fractus | slate | playing lane's name on its tint | text | `#ff8cbd` | `#393441` | 5.59 | ok |
+| fractus | slate | lit LED on glass | ui | `#ff8cbd` | `#0c1418` | 8.63 | ok |
+| fractus | slate | block start on pink | decor | `#ffffff` | `#ec5f9c` | 3.14 | — |
+| fractus | slate | picked lane's bar on glass | ui | `#ece9f1` | `#212e35` | 11.61 | ok |
 | fractus | paper | label on card | text | `#272334` | `#f7f5fc` | 14.11 | ok |
 | fractus | paper | dim words on card | text | `#575269` | `#f7f5fc` | 6.90 | ok |
 | fractus | paper | value on card | text | `#1a1724` | `#f7f5fc` | 16.29 | ok |
@@ -502,6 +673,15 @@ Lowest ratio per unit, theme and kind:
 | fractus | paper | chance words on a lit beat cell | text | `#ff8cbd` | `#2e2e34` | 6.26 | ok |
 | fractus | paper | block on a lit beat cell | ui | `#ec5f9c` | `#2e2e34` | 4.29 | ok |
 | fractus | paper | grain on lit glass | ui | `#b5ea8f` | `#212e35` | 10.04 | ok |
+| fractus | paper | title on the bezel's strip | text | `#15131c` | `#9694a4` | 6.19 | ok |
+| fractus | paper | default notch on card | ui | `#1a1724` | `#f7f5fc` | 16.29 | ok |
+| fractus | paper | amount in a pink block | text | `#22101a` | `#d05489` | 4.59 | ok |
+| fractus | paper | amount in a green block | text | `#13240b` | `#9fce7e` | 9.03 | ok |
+| fractus | paper | amount over its block | text | `#ff8cbd` | `#2e2e34` | 6.26 | ok |
+| fractus | paper | playing lane's name on its tint | text | `#ff8cbd` | `#393441` | 5.59 | ok |
+| fractus | paper | lit LED on glass | ui | `#ff8cbd` | `#0c1418` | 8.63 | ok |
+| fractus | paper | block start on pink | decor | `#ffffff` | `#ec5f9c` | 3.14 | — |
+| fractus | paper | picked lane's bar on glass | ui | `#ece9f1` | `#212e35` | 11.61 | ok |
 | fractus | night | label on card | text | `#d9d6e8` | `#211d3a` | 11.32 | ok |
 | fractus | night | dim words on card | text | `#a7a2c0` | `#211d3a` | 6.59 | ok |
 | fractus | night | value on card | text | `#f0eef8` | `#211d3a` | 14.05 | ok |
@@ -543,7 +723,25 @@ Lowest ratio per unit, theme and kind:
 | fractus | night | chance words on a lit beat cell | text | `#ff8cbd` | `#2e2e34` | 6.26 | ok |
 | fractus | night | block on a lit beat cell | ui | `#ec5f9c` | `#2e2e34` | 4.29 | ok |
 | fractus | night | grain on lit glass | ui | `#b5ea8f` | `#212e35` | 10.04 | ok |
+| fractus | night | title on the bezel's strip | text | `#e2deef` | `#302c47` | 10.10 | ok |
+| fractus | night | default notch on card | ui | `#f0eef8` | `#211d3a` | 14.05 | ok |
+| fractus | night | amount in a pink block | text | `#22101a` | `#d05489` | 4.59 | ok |
+| fractus | night | amount in a green block | text | `#13240b` | `#9fce7e` | 9.03 | ok |
+| fractus | night | amount over its block | text | `#ff8cbd` | `#2e2e34` | 6.26 | ok |
+| fractus | night | playing lane's name on its tint | text | `#ff8cbd` | `#393441` | 5.59 | ok |
+| fractus | night | lit LED on glass | ui | `#ff8cbd` | `#0c1418` | 8.63 | ok |
+| fractus | night | block start on pink | decor | `#ffffff` | `#ec5f9c` | 3.14 | — |
+| fractus | night | picked lane's bar on glass | ui | `#ece9f1` | `#212e35` | 11.61 | ok |
 | lamina | slate | C label on the lit key | text | `#3a2430` | `#f0b9d9` | 8.57 | ok |
+| lamina | slate | modulation ring on rail | ui | `#bfa9e6` | `#432c35` | 6.08 | ok |
+| lamina | slate | source VEL on its chip | ui | `#5aa0e6` | `#322128` | 5.50 | ok |
+| lamina | slate | source KEY on its chip | ui | `#5aa0e6` | `#322128` | 5.50 | ok |
+| lamina | slate | source MW on its chip | ui | `#8cc04a` | `#322128` | 7.05 | ok |
+| lamina | slate | source AT on its chip | ui | `#8cc04a` | `#322128` | 7.05 | ok |
+| lamina | slate | source PB on its chip | ui | `#8cc04a` | `#322128` | 7.05 | ok |
+| lamina | slate | source EXPR on its chip | ui | `#8cc04a` | `#322128` | 7.05 | ok |
+| lamina | slate | source SUS on its chip | ui | `#8cc04a` | `#322128` | 7.05 | ok |
+| lamina | slate | menu dots on their key | ui | `#d6b5c3` | `#241519` | 9.41 | ok |
 | lamina | slate | C label on a white key | text | `#5b4a50` | `#f1ece4` | 7.03 | ok |
 | lamina | slate | label on rail | text | `#f6e0e9` | `#432c35` | 10.15 | ok |
 | lamina | slate | dim on rail | text | `#d6b5c3` | `#432c35` | 6.82 | ok |
@@ -567,6 +765,15 @@ Lowest ratio per unit, theme and kind:
 | lamina | slate | rail edge | decor | `#12080c` | `#2a1b21` | 1.20 | — |
 | lamina | slate | label on case | text | `#f6e0e9` | `#2a1b21` | 13.12 | ok |
 | lamina | paper | C label on the lit key | text | `#ffffff` | `#b23e82` | 5.38 | ok |
+| lamina | paper | modulation ring on rail | ui | `#6946b0` | `#f4e9ed` | 5.71 | ok |
+| lamina | paper | source VEL on its chip | ui | `#275bac` | `#fbf6f8` | 6.18 | ok |
+| lamina | paper | source KEY on its chip | ui | `#275bac` | `#fbf6f8` | 6.18 | ok |
+| lamina | paper | source MW on its chip | ui | `#456a1c` | `#fbf6f8` | 5.90 | ok |
+| lamina | paper | source AT on its chip | ui | `#456a1c` | `#fbf6f8` | 5.90 | ok |
+| lamina | paper | source PB on its chip | ui | `#456a1c` | `#fbf6f8` | 5.90 | ok |
+| lamina | paper | source EXPR on its chip | ui | `#456a1c` | `#fbf6f8` | 5.90 | ok |
+| lamina | paper | source SUS on its chip | ui | `#456a1c` | `#fbf6f8` | 5.90 | ok |
+| lamina | paper | menu dots on their key | ui | `#6e4456` | `#e3d2d9` | 5.52 | ok |
 | lamina | paper | C label on a white key | text | `#5b4a50` | `#fbf9f5` | 7.86 | ok |
 | lamina | paper | label on rail | text | `#3c1526` | `#f4e9ed` | 13.35 | ok |
 | lamina | paper | dim on rail | text | `#6e4456` | `#f4e9ed` | 6.75 | ok |
@@ -590,6 +797,15 @@ Lowest ratio per unit, theme and kind:
 | lamina | paper | rail edge | decor | `#b8949f` | `#eadde2` | 2.05 | — |
 | lamina | paper | label on case | text | `#3c1526` | `#eadde2` | 12.01 | ok |
 | lamina | night | C label on the lit key | text | `#3a2430` | `#f0b9d9` | 8.57 | ok |
+| lamina | night | modulation ring on rail | ui | `#c0a9e6` | `#24161c` | 8.34 | ok |
+| lamina | night | source VEL on its chip | ui | `#5aa0e6` | `#1b1015` | 6.72 | ok |
+| lamina | night | source KEY on its chip | ui | `#5aa0e6` | `#1b1015` | 6.72 | ok |
+| lamina | night | source MW on its chip | ui | `#8cc04a` | `#1b1015` | 8.62 | ok |
+| lamina | night | source AT on its chip | ui | `#8cc04a` | `#1b1015` | 8.62 | ok |
+| lamina | night | source PB on its chip | ui | `#8cc04a` | `#1b1015` | 8.62 | ok |
+| lamina | night | source EXPR on its chip | ui | `#8cc04a` | `#1b1015` | 8.62 | ok |
+| lamina | night | source SUS on its chip | ui | `#8cc04a` | `#1b1015` | 8.62 | ok |
+| lamina | night | menu dots on their key | ui | `#c9a6b5` | `#1b0f13` | 8.54 | ok |
 | lamina | night | C label on a white key | text | `#5b4a50` | `#ddd6cc` | 5.73 | ok |
 | lamina | night | label on rail | text | `#efd6e1` | `#24161c` | 12.74 | ok |
 | lamina | night | dim on rail | text | `#c9a6b5` | `#24161c` | 7.96 | ok |
@@ -634,6 +850,7 @@ Lowest ratio per unit, theme and kind:
 | pulsus | slate | lit key's frame on carbon | ui | `#f2d21f` | `#25282c` | 9.88 | ok |
 | pulsus | slate | leader to Tune and Pitch drop | ui | `#f2d21f` | `#25282c` | 9.88 | ok |
 | pulsus | slate | leader to Decay | ui | `#fab09c` | `#25282c` | 8.29 | ok |
+| pulsus | slate | default notch on carbon | ui | `#b3b9c1` | `#25282c` | 7.49 | ok |
 | pulsus | slate | choke chip on its key | ui | `#fab09c` | `#363a3f` | 6.41 | ok |
 | pulsus | slate | lens off on its key | decor | `#5a5530` | `#363a3f` | 1.51 | — |
 | pulsus | slate | pad key edge on carbon | decor | `#41454b` | `#25282c` | 1.54 | — |
@@ -665,6 +882,7 @@ Lowest ratio per unit, theme and kind:
 | pulsus | paper | lit key's frame on carbon | ui | `#6b5d00` | `#dfe2e6` | 5.06 | ok |
 | pulsus | paper | leader to Tune and Pitch drop | ui | `#6b5d00` | `#dfe2e6` | 5.06 | ok |
 | pulsus | paper | leader to Decay | ui | `#ad3510` | `#dfe2e6` | 4.91 | ok |
+| pulsus | paper | default notch on carbon | ui | `#4b5159` | `#dfe2e6` | 6.17 | ok |
 | pulsus | paper | choke chip on its key | ui | `#ad3510` | `#f0f2f4` | 5.68 | ok |
 | pulsus | paper | lens off on its key | decor | `#c9c3a0` | `#f0f2f4` | 1.59 | — |
 | pulsus | paper | pad key edge on carbon | decor | `#8d939b` | `#dfe2e6` | 2.38 | — |
@@ -696,6 +914,7 @@ Lowest ratio per unit, theme and kind:
 | pulsus | night | lit key's frame on carbon | ui | `#f2d21f` | `#16181b` | 11.87 | ok |
 | pulsus | night | leader to Tune and Pitch drop | ui | `#f2d21f` | `#16181b` | 11.87 | ok |
 | pulsus | night | leader to Decay | ui | `#fab09c` | `#16181b` | 9.96 | ok |
+| pulsus | night | default notch on carbon | ui | `#a7aeb6` | `#16181b` | 7.94 | ok |
 | pulsus | night | choke chip on its key | ui | `#fab09c` | `#272a30` | 8.05 | ok |
 | pulsus | night | lens off on its key | decor | `#4a4628` | `#272a30` | 1.51 | — |
 | pulsus | night | pad key edge on carbon | decor | `#30333a` | `#16181b` | 1.41 | — |
@@ -727,6 +946,10 @@ Lowest ratio per unit, theme and kind:
 | rota | slate | ring grid | decor | `#21465a` | `#081219` | 1.88 | — |
 | rota | slate | panel on wood | decor | `#4a3222` | `#3f2715` | 1.17 | — |
 | rota | slate | title tab on panel | ui | `#a9c8de` | `#4a3222` | 6.78 | ok |
+| rota | slate | default notch on panel | ui | `#fbf1e6` | `#4a3222` | 10.63 | ok |
+| rota | slate | legend words on glass | text | `#d4e6f0` | `#081219` | 14.74 | ok |
+| rota | slate | legend «up» on glass | text | `#93b0c2` | `#081219` | 8.31 | ok |
+| rota | slate | readout names on glass | text | `#93b0c2` | `#081219` | 8.31 | ok |
 | rota | paper | label on panel | text | `#3a2414` | `#f1e2d0` | 11.46 | ok |
 | rota | paper | dim label on panel | text | `#6a4a30` | `#f1e2d0` | 6.27 | ok |
 | rota | paper | value in well | text | `#2a1608` | `#fbf4ec` | 15.82 | ok |
@@ -747,6 +970,10 @@ Lowest ratio per unit, theme and kind:
 | rota | paper | ring grid | decor | `#21465a` | `#081219` | 1.88 | — |
 | rota | paper | panel on wood | decor | `#f1e2d0` | `#d6b896` | 1.48 | — |
 | rota | paper | title tab on panel | ui | `#2f5d80` | `#f1e2d0` | 5.51 | ok |
+| rota | paper | default notch on panel | ui | `#2a1608` | `#f1e2d0` | 13.59 | ok |
+| rota | paper | legend words on glass | text | `#d4e6f0` | `#081219` | 14.74 | ok |
+| rota | paper | legend «up» on glass | text | `#93b0c2` | `#081219` | 8.31 | ok |
+| rota | paper | readout names on glass | text | `#93b0c2` | `#081219` | 8.31 | ok |
 | rota | night | label on panel | text | `#ead8c4` | `#33221a` | 10.92 | ok |
 | rota | night | dim label on panel | text | `#c9ae93` | `#33221a` | 7.19 | ok |
 | rota | night | value in well | text | `#f6ebdf` | `#0f0805` | 16.90 | ok |
@@ -767,3 +994,7 @@ Lowest ratio per unit, theme and kind:
 | rota | night | ring grid | decor | `#21465a` | `#081219` | 1.88 | — |
 | rota | night | panel on wood | decor | `#33221a` | `#25160b` | 1.16 | — |
 | rota | night | title tab on panel | ui | `#a0c0d8` | `#33221a` | 7.96 | ok |
+| rota | night | default notch on panel | ui | `#f6ebdf` | `#33221a` | 12.91 | ok |
+| rota | night | legend words on glass | text | `#d4e6f0` | `#081219` | 14.74 | ok |
+| rota | night | legend «up» on glass | text | `#93b0c2` | `#081219` | 8.31 | ok |
+| rota | night | readout names on glass | text | `#93b0c2` | `#081219` | 8.31 | ok |
