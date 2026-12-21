@@ -10,7 +10,14 @@
 //!   and the output (the level match, the key, mix, output).
 //!
 //! Every number from the engine's telemetry (`cantus_engine::fx::nitor`).
+//!
+//! Since round 51 the window is **«Sun and spectrum»** (`nitor_sun.rs`, ADR 0190's way):
+//! the sun kept as the hero on one glass with **What it does** under it (`nitor_glass.rs`),
+//! the exciter's knobs under their frequencies, the characters as large facets, the output,
+//! and the low end as a panel of its own (`nitor_lowend.rs`). The corona and cards of before
+//! stay as *Classic* in the ⋯ menu (`unit_views`: `{"nitor": "classic"}`).
 
+use super::board::Faces;
 use super::fxa_cells::{self as cells, Item};
 use super::host::{DawHost, FxHost};
 use super::{frame, FactoryPreset};
@@ -24,6 +31,37 @@ use egui::{Rect, Sense, Vec2};
 pub(crate) mod corona;
 #[path = "nitor_hero.rs"]
 pub(crate) mod hero; // r45:looks — the one knob as the hero (ADR 0177 §3)
+/// The glass of round 51's face: the corona and «What it does».
+#[path = "nitor_glass.rs"]
+pub mod glass;
+/// The low end of round 51's face.
+#[path = "nitor_lowend.rs"]
+pub mod lowend;
+/// «Sun and spectrum», the face of round 51.
+#[path = "nitor_sun.rs"]
+pub mod sun;
+
+/// Its two faces: «Sun and spectrum» (the default) and the corona and cards before it.
+pub const FACES: Faces = Faces {
+    unit: "nitor",
+    own: ("sun", "face.nitor.new"),
+};
+
+/// The characters' names and lines, by `char`'s value.
+const CHAR_KEYS: [&str; 5] = [
+    "fx.nitor.char.0",
+    "fx.nitor.char.1",
+    "fx.nitor.char.2",
+    "fx.nitor.char.3",
+    "fx.nitor.char.4",
+];
+const CHAR_WHAT: [&str; 5] = [
+    "fx.nitor.char.0.what",
+    "fx.nitor.char.1.what",
+    "fx.nitor.char.2.what",
+    "fx.nitor.char.3.what",
+    "fx.nitor.char.4.what",
+];
 
 const KIND: EffectKind = EffectKind::Enhancer;
 
@@ -73,6 +111,10 @@ pub struct State {
     /// Where the corona and its facets were drawn last frame (tests point at them).
     pub corona: Option<Rect>,
     pub facets: [Option<Rect>; 5],
+    /// What «Sun and spectrum» remembers (round 51).
+    pub sun: sun::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen_face: Option<&'static str>,
 }
 
 /// Nitor's editor in Cantus's own window: the host is the project.
@@ -91,6 +133,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "nitor"), &mut st, ui);
+    // The face chosen is the user's for every Nitor, kept in the settings.
+    if let Some(id) = st.chosen_face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.nitor = st;
     out
 }
@@ -112,19 +158,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            sun::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.chosen_face = Some(id);
+    }
+    // The sun moves only with the unit's sound: when it holds, the face rests and asks for
+    // no frame (ADR 0106, 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.sun.live(),
+        ..out
+    }
 }
 
 const KEYS: &[&str] = &[
@@ -343,9 +404,24 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     )
 }
 
-/// `--editor nitor`: its starting preset (*Gentle shine*).
+/// `--editor nitor`: its starting preset (*Gentle shine*), with the low end and the
+/// exciter at the approved board's settings (round 51): a sub on the song's tonic, some
+/// harmonics, tight and lift, the exciter on presence and air.
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
-    DawHost::new(app, strip, effect, "nitor").set_many(&[("amount", 0.35)], "cmd.fx_preset");
+    DawHost::new(app, strip, effect, "nitor").set_many(
+        &[
+            ("amount", 0.35),
+            ("sub", 0.4),
+            ("submode", 1.0),
+            ("harm", 0.25),
+            ("tight", 0.2),
+            ("lift", 0.3),
+            ("body", 0.15),
+            ("pres", 0.35),
+            ("air", 0.45),
+        ],
+        "cmd.fx_preset",
+    );
 }
 
 /// What a playing engine would feed the editor, for screenshots with no engine: the real
@@ -367,15 +443,29 @@ pub fn demo_feed(app: &mut CantusApp) {
     let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
     let mut seed = 0x2545_f491u32;
     let mut t = 0.0f32;
-    for _ in 0..(4.0 * sr) as usize / n {
+    let blocks = (4.0 * sr) as usize / n;
+    // The analyser tap's pairs too (input, output, mono), the last of them: what the low
+    // end's band measures the bass from (round 51).
+    let keep = super::PAIRS / n;
+    let mut pairs = Vec::with_capacity(2 * keep * n);
+    for blk in 0..blocks {
+        let mut ins = [0.0f32; 512];
         for i in 0..n {
             let (a, b) = song(t, &mut seed);
             l[i] = a;
             r[i] = b;
+            ins[i] = 0.5 * (a + b);
             t += 1.0 / sr;
         }
         unit.process(&mut l, &mut r, None);
+        if blk + keep >= blocks {
+            for i in 0..n {
+                pairs.push(ins[i]);
+                pairs.push(0.5 * (l[i] + r[i]));
+            }
+        }
     }
+    app.fx.feed(&pairs);
     app.fx.injected = Some(unit.telemetry());
 }
 
