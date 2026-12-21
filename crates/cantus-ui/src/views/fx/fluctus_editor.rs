@@ -202,9 +202,10 @@ impl Default for Editor {
     }
 }
 
-/// The glass: the editor's place on the board; the plot inside it.
+/// The glass: the editor's place on the board; the plot inside it. The plot starts far enough
+/// in that a chosen point's halo (12 points) at time 0 stays clear of the level words.
 const GLASS: (f32, f32, f32, f32) = (206.0, 92.0, 770.0, 334.0);
-const PX0: f32 = 246.0;
+const PX0: f32 = 254.0;
 const PX1: f32 = 964.0;
 const YTOP: f32 = 126.0;
 const YBOT: f32 = 396.0;
@@ -460,7 +461,7 @@ fn tile(
         b,
         s,
         m.tk,
-        band.shrink2(vec2(6.0 * k, 0.0)),
+        band.shrink2(vec2(4.0 * k, 0.0)),
         egui::Align::Min,
         name,
     );
@@ -880,52 +881,57 @@ fn strip(
     st.selected = chosen;
     let ground = mix(p.card, p.black, if p.light { 0.04 } else { 0.18 });
     let lab = Words::label(10.0, p.label).caps(1.0);
-    with_brush(ui.painter(), |b| {
+    // Polish: words are put two points under the strip's middle (y + 17) — a line's box
+    // centres its capitals two points high — so they read level with the wells' numbers.
+    // The point's number follows its word (in board points), whatever its language's length.
+    let point_end = with_brush(ui.painter(), |b| {
         let r = m.r(x, y, w, 30.0);
         b.rrect(r, 5.0 * k, Fill::Solid(ground));
         b.rrect_stroke(r, 5.0 * k, 0.8 * k, p.well_edge);
-        lab.put(
+        let said = lab.put(
             b,
             s,
             m,
-            (x + 10.0, y + 15.0),
+            (x + 10.0, y + 17.0),
             60.0,
             Align2::LEFT_CENTER,
             Src::Key("fluctus.strip.point"),
         );
         // The legend of the sound, from the strip's right end.
-        let after = Words::new(10.5, p.label).put(
+        let after = Words::new(10.0, p.label).put(
             b,
             s,
             m,
-            (x + w - 10.0, y + 15.0),
+            (x + w - 10.0, y + 17.0),
             70.0,
             Align2::RIGHT_CENTER,
             Src::Key("fluctus.after"),
         );
         let sw = Rect::from_center_size(
-            pos2(after.left() - 10.0 * k, m.p(0.0, y + 15.0).y),
-            vec2(12.0, 10.0) * k,
+            pos2(after.left() - 9.0 * k, m.p(0.0, y + 15.0).y),
+            vec2(10.0, 9.0) * k,
         );
         b.rect(sw, Fill::Solid(with_alpha(p.acc, 0.45)));
-        let before_right = (sw.left() - m.p(0.0, 0.0).x) / k - 10.0;
-        let before = Words::new(10.5, p.label).put(
+        let before_right = (sw.left() - m.p(0.0, 0.0).x) / k - 9.0;
+        let before = Words::new(10.0, p.label).put(
             b,
             s,
             m,
-            (before_right, y + 15.0),
+            (before_right, y + 17.0),
             70.0,
             Align2::RIGHT_CENTER,
             Src::Key("fluctus.before"),
         );
         b.hline(
-            before.left() - 18.0 * k,
+            before.left() - 15.0 * k,
             before.left() - 4.0 * k,
             m.p(0.0, y + 15.0).y,
             1.4 * k,
             p.dim,
         );
+        (said.right() - m.p(0.0, 0.0).x) / k
     });
+    let badge = point_end + 12.0;
     let Some(n) = chosen else {
         with_brush(ui.painter(), |b| {
             Words::new(10.5, p.dim).put(
@@ -944,7 +950,7 @@ fn strip(
     let (pts, count) = curve_points(fs);
     let place = pts[..count].iter().position(|(i, _)| *i == n).unwrap_or(0) + 1;
     with_brush(ui.painter(), |b| {
-        let c = m.p(x + 58.0, y + 15.0);
+        let c = m.p(badge, y + 15.0);
         b.circle(c, 8.0 * k, Fill::Solid(p.white));
         b.circle_stroke(c, 8.0 * k, 2.0 * k, p.acc);
         const PLACES: [&str; 16] = [
@@ -963,8 +969,8 @@ fn strip(
             b,
             s,
             m,
-            (x + 76.0, y + 15.0),
-            50.0,
+            (badge + 16.0, y + 17.0),
+            x + 128.0 - (badge + 16.0),
             Align2::LEFT_CENTER,
             Src::Key("fluctus.strip.level"),
         );
@@ -972,8 +978,8 @@ fn strip(
             b,
             s,
             m,
-            (x + 186.0, y + 15.0),
-            30.0,
+            (x + 190.0, y + 17.0),
+            24.0,
             Align2::LEFT_CENTER,
             Src::Key("fluctus.strip.at"),
         );
@@ -981,8 +987,8 @@ fn strip(
             b,
             s,
             m,
-            (x + 274.0, y + 15.0),
-            70.0,
+            (x + 274.0, y + 17.0),
+            64.0,
             Align2::LEFT_CENTER,
             Src::Key("fluctus.strip.segment"),
         );
@@ -990,28 +996,32 @@ fn strip(
             b,
             s,
             m,
-            (x + 532.0, y + 15.0),
+            (x + 516.0, y + 17.0),
             60.0,
             Align2::LEFT_CENTER,
             Src::Key("fluctus.strip.tension"),
         );
     });
     let ed = &mut st.face;
-    ed.hits.level = m.r(x + 124.0, y + 5.0, 56.0, 20.0);
-    ed.hits.at = m.r(x + 212.0, y + 5.0, 56.0, 20.0);
-    ed.hits.tension = m.r(x + 600.0, y + 5.0, 58.0, 20.0);
+    // Polish: the wells a step narrower and the keys closer, so the legend at the strip's
+    // right end has room for its words in every language («— Antes ■ Después»).
+    ed.hits.level = m.r(x + 132.0, y + 5.0, 52.0, 20.0);
+    ed.hits.at = m.r(x + 214.0, y + 5.0, 52.0, 20.0);
+    ed.hits.tension = m.r(x + 578.0, y + 5.0, 56.0, 20.0);
     well_param(host, ui, s, m, p, keys[2], &modfx::pct_pill, ed.hits.level);
     let at = |v: f32, out: &mut String| note_at(v, cb, out);
     well_param(host, ui, s, m, p, keys[1], &at, ed.hits.at);
+    // A true minus (U+2212), as every other readout on the faces writes it.
     let tension = |v: f32, out: &mut String| {
-        let _ = write!(out, "{v:+.2}");
+        let sign = if v < -0.005 { '\u{2212}' } else { '+' };
+        let _ = write!(out, "{sign}{:.2}", v.abs());
     };
     well_param(host, ui, s, m, p, keys[3], &tension, ed.hits.tension);
     // The segment's shape: six keys.
     let now = host.spec().get(keys[4]).round().max(0.0) as usize;
     let name = frame::tr("fx.fluctus.p.s");
     for (j, seg_key) in SEGMENT_KEYS.iter().enumerate() {
-        let r = m.r(x + 340.0 + j as f32 * 30.0, y + 4.0, 26.0, 22.0);
+        let r = m.r(x + 340.0 + j as f32 * 28.0, y + 4.0, 26.0, 22.0);
         ed.hits.segments[j] = r;
         let on = j == now;
         let resp = ui.interact(r, ui.id().with(("fluctus-seg", j)), Sense::click());
@@ -1123,12 +1133,12 @@ fn editor(
             Align2::LEFT_CENTER,
             Src::Key("fluctus.title"),
         );
-        Words::label(9.5, p.g_dim).caps(1.14).put(
+        Words::label(9.5, p.g_dim).caps(0.7).put(
             b,
             s,
             m,
-            (ex + 472.0, ey + 16.0),
-            40.0,
+            (ex + 474.0, ey + 16.0),
+            58.0,
             Align2::RIGHT_CENTER,
             Src::Key("fluctus.grid"),
         );
@@ -1226,7 +1236,7 @@ fn editor(
                 b,
                 s,
                 m,
-                (PX0 + (PX1 - PX0) * u * 0.5, YBOT + 16.0),
+                (PX0 + (PX1 - PX0) * u * 0.5, YBOT + 19.0),
                 60.0,
                 Align2::CENTER_CENTER,
                 Src::Str(&ed.buf),
@@ -1241,7 +1251,7 @@ fn editor(
                 m.tk,
                 Rect::from_min_max(
                     pos2(glass.left(), y - 8.0 * k),
-                    pos2(plot.r.left() - 6.0 * k, y + 8.0 * k),
+                    pos2(plot.r.left() - 14.0 * k, y + 8.0 * k),
                 ),
                 egui::Align::Max,
                 Src::Str(word),

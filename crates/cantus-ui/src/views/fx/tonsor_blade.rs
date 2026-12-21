@@ -195,6 +195,9 @@ const BOX_H: f32 = 190.0;
 const SPAN: (f32, f32) = (-24.0, 6.0);
 /// The controls' row's top.
 const Y0: f32 = 394.0;
+/// The oversampling keys' left end (polish: 26 points further right than built, so the
+/// row's name — «Sobremuestreo» in Spanish — is whole beside them).
+const OS_X: f32 = 446.0;
 
 /// Everything the blade draws and reaches, in `body`.
 #[allow(clippy::too_many_arguments)]
@@ -597,7 +600,9 @@ fn fill_of(db: f32) -> f32 {
 /// The meters at the right: in (at the blade), out, and the cut filling down from the top.
 fn meters(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, tel: &[f32; 64], env: &Envelope) {
     let k = m.k;
-    let mx = 888.0;
+    // Polish: the three meters spread to the card's inner margin, the cut one a step apart,
+    // so their names («Ent.», «Sal.», «Corte») stand apart in every language.
+    let xs = [884.0, 913.0, 950.0];
     let live = env.len > 0;
     let (inl, outl) = if live {
         (fill_of(tel[tel::IN_PEAK]), fill_of(tel[tel::OUT_PEAK]))
@@ -608,9 +613,9 @@ fn meters(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, tel: &[f32; 64], env
         let r = m.r(x, 64.0, 22.0, 282.0);
         part::meter(b, r, level, 30, 3, lit, p.red, p.meter_off, p.meter_bg, k);
     };
-    seg(b, mx, inl, p.meter_in);
-    seg(b, mx + 30.0, outl, p.acc_d);
-    let r = m.r(mx + 60.0, 64.0, 22.0, 282.0);
+    seg(b, xs[0], inl, p.meter_in);
+    seg(b, xs[1], outl, p.acc_d);
+    let r = m.r(xs[2], 64.0, 22.0, 282.0);
     b.rrect(r, 2.0 * k, Fill::Solid(p.meter_bg));
     let cut = env.now().map_or(0.0, |(_, c)| c);
     let h = (cut / 24.0).clamp(0.0, 1.0) * (r.height() - 3.0 * k);
@@ -621,18 +626,18 @@ fn meters(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, tel: &[f32; 64], env
         );
         b.rrect(bar, k, Fill::Solid(with_alpha(p.red, 0.85)));
     }
-    let lab = Words::label(9.5, p.label).caps(0.76);
+    let lab = Words::label(9.5, p.label).caps(0.4);
     for (i, key) in ["face.tonsor.m_in", "face.tonsor.m_out", "face.tonsor.m_cut"]
         .into_iter()
         .enumerate()
     {
-        let cx = mx + 11.0 + 30.0 * i as f32;
+        let cx = xs[i] + 11.0;
         lab.put(
             b,
             s,
             m,
             (cx, 360.0),
-            34.0,
+            40.0,
             Align2::CENTER_CENTER,
             Src::Key(key),
         );
@@ -1005,7 +1010,7 @@ fn boxes(
             s,
             m,
             (322.0, Y0 + 186.0),
-            96.0,
+            OS_X - 326.0,
             Align2::LEFT_CENTER,
             Src::Key("fx.tonsor.os"),
         );
@@ -1070,7 +1075,7 @@ fn boxes(
         "fx.tonsor.knee",
         (552.0, Y0 + 20.0, 26.0),
     );
-    hits.os = m.r(420.0, Y0 + 172.0, 200.0, controls::ROW);
+    hits.os = m.r(OS_X, Y0 + 172.0, 620.0 - OS_X, controls::ROW);
     os_keys(host, ui, s, m, p, hits.os);
     // Output.
     hits.ceil = cap_knob(
@@ -1111,17 +1116,18 @@ fn boxes(
         p,
         "out",
         "fx.tonsor.out",
-        (928.0, Y0 + 40.0, 22.0),
+        (928.0, Y0 + 32.0, 22.0),
     );
     // r51 (ADR 0195): Δ under Output, inside the output's box (its legend box: 648 … 976,
-    // Y0 + 10 … Y0 + 210) with the box's inner margin.
+    // Y0 + 10 … Y0 + 210) with the box's inner margin. Polish: Output sits a little higher
+    // so the key has the same air above it (to the readout) as below it (to the box).
     hits.delta_box = m.r(648.0, Y0 + 10.0, 328.0, 200.0);
     hits.delta = bd::delta_key(
         ui,
         s,
         host,
         m,
-        (866.0, 552.0, 96.0, 38.0),
+        (866.0, 554.0, 96.0, 36.0),
         &bd::DeltaInk {
             acc: p.acc,
             on_ink: p.on_ink,

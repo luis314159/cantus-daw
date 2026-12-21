@@ -73,13 +73,16 @@ pub struct Knobs {
 const Y0: f32 = 316.0;
 /// A small knob's radius (Speed, Length, Crossover, Output: one size).
 const SMALL_R: f32 = 24.0;
-/// A small knob's cell: its name (16), the knob 6 under it, the readout 8 under the knob.
-const SMALL_H: f32 = 49.0 + 2.0 * SMALL_R;
+/// A small knob's cell: its name (16), the knob's ticks 3 under it, the readout 8 under the
+/// knob.
+const SMALL_H: f32 = 55.0 + 2.0 * SMALL_R;
+/// The knob's centre under the cell's top: the name, a gap, its ticks' reach.
+const SMALL_C: f32 = 28.0 + SMALL_R;
 /// The middle's two cards (polish: the densest part of the five faces given room — each
 /// card's controls inside it with a margin, the readouts clear of its foot, the names one
 /// step under the card's title).
-const TIMING: (f32, f32, f32, f32) = (294.0, Y0, 412.0, 136.0);
-const BAND: (f32, f32, f32, f32) = (294.0, Y0 + 144.0, 412.0, 148.0);
+const TIMING: (f32, f32, f32, f32) = (294.0, Y0, 412.0, 140.0);
+const BAND: (f32, f32, f32, f32) = (294.0, Y0 + 148.0, 412.0, 144.0);
 
 /// Everything the two knobs draw and reach, in `body`.
 #[allow(clippy::too_many_arguments)]
@@ -169,7 +172,7 @@ pub(super) fn body_ui(
         &p,
         "speed",
         "fx.impetus.speed",
-        (430.0, TIMING.1 + 26.0),
+        (430.0, TIMING.1 + 24.0),
         true,
         &ms_pill,
     );
@@ -181,7 +184,7 @@ pub(super) fn body_ui(
         &p,
         "length",
         "fx.impetus.length",
-        (570.0, TIMING.1 + 26.0),
+        (570.0, TIMING.1 + 24.0),
         true,
         &ms_pill,
     );
@@ -299,7 +302,7 @@ fn titled(
         1.2 * k,
         Fill::Solid(p.acc),
     );
-    let t = Words::label(11.0, p.label).caps(1.54);
+    let t = Words::label(11.0, p.ink).caps(1.54);
     t.put(
         b,
         s,
@@ -351,9 +354,15 @@ fn hit_plot(
         .min(inp.len())
         .min(out.len());
     let gain = |db: f32| cantus_dsp::math::db_to_gain(db.max(-90.0));
-    let peak = inp[..n].iter().fold(1e-6f32, |a, &d| a.max(gain(d)));
+    // Polish: the scale holds the louder of the two hits with room for its words above it,
+    // so a big Attack is drawn to its peak instead of flattened against the top.
+    let peak = inp[..n]
+        .iter()
+        .chain(out[..n].iter())
+        .fold(1e-6f32, |a, &d| a.max(gain(d)));
+    let full = peak * 1.15;
     let xt = |i: usize| x + 30.0 + (w - 44.0) * i as f32 / (n.max(2) - 1) as f32;
-    let yv = |v: f32| base - (base - top) * (v / peak).min(1.4) / 1.4;
+    let yv = |v: f32| base - (base - top) * (v / full).min(1.0);
     b.hline(
         m.p(x + 30.0, 0.0).x,
         m.p(x + w - 14.0, 0.0).x,
@@ -362,7 +371,7 @@ fn hit_plot(
         p.grid,
     );
     for j in 1..4 {
-        let yy = m.p(0.0, base - (base - top) * j as f32 * 0.35 / 1.4).y;
+        let yy = m.p(0.0, base - (base - top) * j as f32 * 0.25).y;
         b.hline(
             m.p(x + 30.0, 0.0).x,
             m.p(x + w - 14.0, 0.0).x,
@@ -486,18 +495,27 @@ fn hit_plot(
     let pk = (0..n)
         .max_by(|&a, &c| out[a].total_cmp(&out[c]))
         .unwrap_or(0);
+    // The words sit over the highest of the two drawn lines under them (ADR 0175: no line
+    // crosses a word), in board points.
+    let o = m.p(0.0, 0.0).y;
+    let highest = |from: usize, to: usize| {
+        (from.min(n)..to.min(n)).fold(base, |a, i| a.min((pin[i].y.min(pout[i].y) - o) / k))
+    };
+    let per = (n.max(2) - 1) as f32 / (w - 44.0);
     if is.attack.abs() > 0.005 {
         say(buf, "fx.impetus.attack", is.attack);
-        let (px, py) = (xt(pk) + 12.0, (yv(gain(out[pk])) + 4.0).max(top - 18.0));
+        let span = (90.0 * per) as usize;
+        let (px, py) = (xt(pk) + 8.0, highest(pk, pk + span + 1) - 10.0);
         let w = Words::label(10.0, p.acc_d).caps(0.6);
         w.put(b, s, m, (px, py), 200.0, Align2::LEFT_CENTER, Src::Str(buf));
     }
     if is.sustain.abs() > 0.005 {
         say(buf, "fx.impetus.sustain", is.sustain);
-        let i = ((130.0 / SHOWN_MS) * (n.max(2) - 1) as f32) as usize;
+        let i = (((130.0 / SHOWN_MS) * (n.max(2) - 1) as f32) as usize).min(n.saturating_sub(1));
+        let half = (48.0 * per) as usize;
         let (tx, ty) = (
-            xt(i.min(n.saturating_sub(1))),
-            yv(gain(out[i.min(n.saturating_sub(1))])) - 20.0,
+            xt(i),
+            highest(i.saturating_sub(half), i + half + 1) - 12.0,
         );
         let w = Words::label(10.0, p.sus_d).caps(0.6);
         w.put(
@@ -681,13 +699,13 @@ fn meter(b: &mut Brush, s: &Style, m: &Map, p: &ImpetusInk, x: f32, level: f32, 
         );
         b.rrect(top, 0.6 * k, Fill::Solid(p.red));
     }
-    let w = Words::label(9.5, p.label).caps(0.76);
+    let w = Words::label(9.5, p.label).caps(0.4);
     w.put(
         b,
         s,
         m,
         (x + 7.0, 284.0),
-        30.0,
+        34.0,
         Align2::CENTER_CENTER,
         Src::Key(key),
     );
@@ -707,7 +725,7 @@ fn meters(b: &mut Brush, s: &Style, m: &Map, p: &ImpetusInk, tel: &[f32; 64], li
         s,
         m,
         p,
-        850.0,
+        845.0,
         fill(tel[tel::IN_PEAK]),
         "face.impetus.m_in",
     );
@@ -716,7 +734,7 @@ fn meters(b: &mut Brush, s: &Style, m: &Map, p: &ImpetusInk, tel: &[f32; 64], li
         s,
         m,
         p,
-        874.0,
+        873.0,
         fill(tel[tel::OUT_PEAK]),
         "face.impetus.m_out",
     );
@@ -839,7 +857,7 @@ fn small(
         let t = Rect::from_min_size(rect.min, vec2(rect.width(), 16.0 * kk));
         let w = Words::label(10.0, if dim { p.dim } else { p.label }).caps(1.2);
         w.put_in(b, s, m.tk, t, egui::Align::Center, Src::Key(label));
-        let c = pos2(rect.center().x, rect.top() + (22.0 + SMALL_R) * kk);
+        let c = pos2(rect.center().x, rect.top() + SMALL_C * kk);
         part::chicken(
             b,
             c,
