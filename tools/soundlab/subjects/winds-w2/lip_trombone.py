@@ -1269,6 +1269,30 @@ _t70["fluct_gamma"] = dict(_t69["fluct_gamma"],
 TB_VERSIONS["v70"] = dict(_base="v55", slide_guard=150.0, note_table=_t70)
 
 
+# round 19: v70 with the steepening following the breath's wander (`steep_follow`, k per cell). The
+# takes brighten 2-5 dB above 1.5 kHz per dB of level under it within the note; v70 held its
+# colour (C4 mf -0.16, C4 ff -0.05, G3 mf 1.28). k interpolated per cell between k 0 and 7 to the
+# TinySOL neighbours' law; the breath's wander scaled by the level flutter k 0 had over what k
+# adds. At pp and at F2 mf the steepening is too small to follow (the law barely moves at k 7)
+_t71 = dict(_t70)
+_t71["steep_follow"] = {"pp": dict(zip(_MID7, (0.0, 0.0, 0.0, 0.0, 0.0, 3.8, 0.0))),
+                        "mf": dict(zip(_MID7, (0.0, 4.7, 0.0, 8.0, 7.3, 1.3, 1.7))),
+                        "ff": dict(zip(_MID7, (2.2, 0.0, 0.0, 0.0, 3.2, 1.0, 1.5)))}
+_t71["fluct_gamma"] = {"pp": dict(zip(_MID7, (0.025, 0.015, 0.02, 0.015, 0.02, 0.013, 0.015))),
+                       "mf": dict(zip(_MID7, (0.025, 0.023, 0.025, 0.022, 0.010, 0.0195, 0.011))),
+                       "ff": dict(zip(_MID7, (0.022, 0.01, 0.012, 0.012, 0.0107, 0.0195, 0.0165)))}
+TB_VERSIONS["v71"] = dict(_base="v55", slide_guard=150.0, note_table=_t71)
+# v71 fired AIR at B-flat 2 mf and F4 mf (4-8 kHz 3.6 / 3.1 dB over the takes: the following
+# steepened part's motion reads as breath) and BLUNT at F2 ff: v72 leaves those three as v70
+_t72 = dict(_t71)
+_t72["steep_follow"] = dict(_t71["steep_follow"], mf=dict(zip(_MID7, (0.0, 0.0, 0.0, 8.0, 7.3, 0.0, 1.7))),
+                            ff=dict(zip(_MID7, (0.0, 0.0, 0.0, 0.0, 3.2, 1.0, 1.5))))
+_t72["fluct_gamma"] = dict(_t71["fluct_gamma"],
+                           mf=dict(zip(_MID7, (0.025, 0.025, 0.025, 0.022, 0.010, 0.025, 0.011))),
+                           ff=dict(zip(_MID7, (0.025, 0.01, 0.012, 0.012, 0.0107, 0.0195, 0.0165))))
+TB_VERSIONS["v72"] = dict(_base="v55", slide_guard=150.0, note_table=_t72)
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the
