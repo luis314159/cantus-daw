@@ -67,6 +67,10 @@ use("slate")
 # amp 2 ms / 200 ms / 80 % / 250 ms; glide 1 ms, unison 2, detune +10 ct; chorus I, mix 50 %;
 # quality Good 2×, gain 0 dB; five voices sounding (C3 G3 C4 E4 G4 on cards 3 6 8 12 13).
 FC, RESO, BASS_COMP, POLES, FS = 1400.0, 0.62, 0.5, 4, 48000.0
+TURN = dict(cutoff=(0.615, 0.667), reso=(0.517, 0.167), env=(0.656, 0.625), drive=(1 / 3, 1 / 3), bass=(0.5, 0.5),
+            key=(0.417, 0.417), cond=(0.40, 0.25), glide=(0.0, 0.0), stack=(1 / 7, 0.0), det=(0.2, 0.2),
+            a=(0.131, 0.131), d=(0.514, 0.514), s=(0.8, 0.8), r=(0.536, 0.536), mix=(0.5, 0.5), gain=(0.8, 0.8))
+MOD_HUE = "#b48cf0"  # a modulation's reach round its knob (the kit's ring), in the LFOs' hue: today's shot
 LIVE_FC = 2240.0  # the newest voice's cutoff now (its envelope has it 0.68 oct up)
 SOUNDING = {3: "C3", 6: "G3", 8: "C4", 12: "E4", 13: "G4"}
 LIT_KEYS = (48, 55, 60, 64, 67)
@@ -112,6 +116,40 @@ def card_trims():
     return [[rnd.gauss(0, 3.2) for _ in range(3)] for _ in range(16)]
 
 
+# ------------------------------------------------------------------ the same board in Spanish
+LANG = "en"
+ES = {"Voice cards": "Tarjetas de voz", "Filter": "Filtro", "Amp": "Amplitud", "Voice": "Voz", "Output": "Salida",
+      "Ladder": "Escalera", "Cascade": "Cascada", "Diode": "Diodos", "SVF": "Variable", "Clean": "Limpio",
+      "Rough": "Áspero", "Pushed": "Forzado", "Off": "No", "Draft 1×": "Borr. 1×", "Good 2×": "Buena 2×",
+      "Best 4×": "Máx. 4×", "Re-roll all": "Sortear todas", "Calibrate": "Calibrar", "Condition": "Estado",
+      "Cutoff": "Corte", "Resonance": "Resonancia", "Env amount": "Envolvente", "Drive": "Saturación",
+      "Bass comp": "Comp. graves", "Key tracking": "Seguimiento", "Glide": "Portam.", "Unison": "Unísono",
+      "Uni det": "Desafin.", "Attack": "Ataque", "Decay": "Caída", "Sustain": "Sost.", "Release": "Liber.",
+      "Slope": "Pend.", "Mix": "Mezcla", "Gain": "Gan.", "Worn": "Usado", "seed 1": "semilla 1",
+      "cutoff": "corte", "the newest voice now": "la voz más nueva ahora", "bass −3.8 dB": "graves −3,8 dB",
+      "resonance 62 %": "resonancia 62 %", "in": "ent", "CPU per voice 2.21 % · 460 ns": "CPU por voz 2,21 % · 460 ns",
+      "bars: each card's three oscillators, in cents": "barras: los tres osciladores, en cents",
+      "Circuit": "Circuito", "Brightness": "Brillo", "Modulation": "Modulación"}
+
+
+def T(w):
+    return ES.get(w, w) if LANG == "es" else w
+
+
+def spanish(theme="slate"):
+    """The board with the locale's Spanish: T() in the parts, the loose words swapped at the end."""
+    global LANG
+    LANG = "es"
+    try:
+        s = option_a(theme)
+    finally:
+        LANG = "en"
+    import re
+    s.body = [re.sub(r">([^<]+)</text>", lambda m: ">" + (ES.get(m.group(1)) or ES.get(m.group(1).capitalize(), "").upper()
+                                                          * m.group(1).isupper() or m.group(1)) + "</text>", b) for b in s.body]
+    return s
+
+
 # ------------------------------------------------------------------ parts
 def brushed(s, x, y, w, h, base, r=6):
     """Brushed metal (Material::Brushed): the plate, a sheen, fine horizontal grain."""
@@ -128,6 +166,7 @@ def brushed(s, x, y, w, h, base, r=6):
 
 def legend(s, x, y, text, size=12, ink=None, track=0.12):
     """A screen-printed section name (Plate::Legend), orange capitals; returns its right end."""
+    text = T(text)
     s.text(x, y, text, size, ink or LEGEND, SANS, 600, track=track, upper=True)
     return x + tw(text.upper(), size, SANS, 600, track)
 
@@ -193,6 +232,7 @@ def vwell(s, cx, y, value, unit, w=None, size=12, h=20):
 
 def cell(s, cx, top, label, r, v, value, unit, default=0.0, ends=None, size=11.5, ticks=11):
     """Label (printed, light), the cap, its value in a well."""
+    label = T(label)
     s.text(cx, top, label, size, LABEL, SANS, 600, "middle", track=0.06, upper=True)
     cy = top + 14 + r + 4
     cap(s, cx, cy, r, v, default, ticks=ticks, ends=ends)
@@ -206,7 +246,7 @@ def rocker(s, x, y, w, h, words, chosen, size=11.5):
     s.rect(x, y, w, h, 4, fill=mix(PANEL, "#000000", 0.35 if THEME != "paper" else 0.12), stroke=EDGE, sw=0.8)
     n = len(words)
     cw = (w - 4) / n
-    for i, wd in enumerate(words):
+    for i, wd in enumerate(map(T, words)):
         kx = x + 2 + i * cw
         on = i == chosen
         top = mix(KEY_ON if on else KEY, "#ffffff", 0.10)
@@ -222,7 +262,7 @@ def key(s, x, y, w, h, word, size=11.5):
     s.rect(x, y + 1.5, w, h, 4, fill="#000", op=SHADE)
     s.rect(x, y, w, h, 4, fill=s.lin([(0, mix(KEY, "#ffffff", 0.12)), (1, mix(KEY, "#000000", 0.15))]),
            stroke=EDGE, sw=0.8)
-    s.text(x + w / 2, y + h / 2 + size * 0.36, word, size, LABEL, SANS, 600, "middle", track=0.06, upper=True)
+    s.text(x + w / 2, y + h / 2 + size * 0.36, T(word), size, LABEL, SANS, 600, "middle", track=0.06, upper=True)
 
 
 def scope(s, x, y, w, h, r=5):
@@ -281,7 +321,7 @@ def fy(db):
     return PY0 + (PY1 - PY0) * (DB_HI - max(DB_LO, min(DB_HI, db))) / (DB_HI - DB_LO)
 
 
-def filter_scope(s):
+def filter_scope(s, full=True):
     x, y, w, h = FIL
     scope(s, x, y, w, h)
     for db in range(24, -49, -12):
@@ -307,9 +347,13 @@ def filter_scope(s):
     for i in range(n + 1):
         f = F_LO * (F_HI / F_LO) ** (i / n)
         db = ladder_db(f)
-        pts.append((fx(f), fy(db)))
-        if db < DB_LO:
+        if db < DB_LO:  # end exactly where it crosses the floor
+            pf = F_LO * (F_HI / F_LO) ** ((i - 1) / n)
+            pd = ladder_db(pf)
+            u = (pd - DB_LO) / (pd - db)
+            pts.append((fx(pf) + (fx(f) - fx(pf)) * u, fy(DB_LO)))
             break
+        pts.append((fx(f), fy(db)))
     s.path("M" + f"{PX0},{PY1} L" + " L".join(f"{a:.2f},{b:.2f}" for a, b in pts) + f" L{pts[-1][0]:.2f},{PY1} Z",
            fill=s.lin([(0, CURVE, 0.26), (1, CURVE, 0.05)]))
     if GLOW:
@@ -328,14 +372,16 @@ def filter_scope(s):
     data_close(s)
     s.text(fx(26) + 9, fy(0) + 24, f"bass {bass_loss_db():.1f} dB".replace("-", "−"), 11.5, S_INK, SANS, 500)
     # the readout, in the free corner over the slope
-    s.text(PX1 - 6, PY0 + 16, "1.40 kHz", 14, S_INK, MONO, 600, "end")
-    s.text(PX1 - 6, PY0 + 33, note_of(FC), 11.5, S_DIM, MONO, 500, "end")
-    s.text(PX1 - 6, PY0 + 50, "resonance 62 %", 11.5, S_DIM, SANS, 500, "end")
+    if not full:
+        return
+    s.text(PX1 - 6, PY0 + 14, "1.40 kHz", 14, S_INK, MONO, 600, "end")
+    s.text(PX1 - 6, PY0 + 30, note_of(FC), 11.5, S_DIM, MONO, 500, "end")
+    s.text(PX1 - 6, PY0 + 45, "resonance 62 %", 11.5, S_DIM, SANS, 500, "end")
     # what the two marks are
     ky = PY0 + 14
     s.circle(PX0 + 14, ky - 4, 5, fill=CURVE, stroke="#fff0dd", sw=1.4)
     s.text(PX0 + 25, ky, "cutoff", 11.5, S_DIM, SANS, 500)
-    kx = PX0 + 25 + tw("cutoff", 11.5, SANS, 500) + 18
+    kx = PX0 + 25 + tw(T("cutoff"), 11.5, SANS, 500) + 18
     s.circle(kx, ky - 4, 4.4, fill=SCOPE_LO, stroke=S_INK, sw=1.6)
     s.text(kx + 11, ky, "the newest voice now", 11.5, S_DIM, SANS, 500)
 
@@ -385,55 +431,59 @@ def amp_scope(s):
 
 # ------------------------------------------------------------------ the panel
 def deck_voices(s):
+    s.text(20, 280, T("bars: each card's three oscillators, in cents"), 11, DIM, SANS, 500)
     cap_cx = 64
     s.text(cap_cx, 296, "CONDITION", 11.5, LABEL, SANS, 600, "middle", track=0.06)
-    cap(s, cap_cx, 334, 20, 0.40)
+    cap(s, cap_cx, 334, 20, *TURN["cond"])
     vwell(s, cap_cx, 366, "40", "%")
     s.text(116, 306, "Worn", 14, LEGEND, SANS, 600)
     s.text(116, 324, "seed 1", 12, DIM, SANS, 500)
-    key(s, 176, 290, 104, 24, "Re-roll all")
-    key(s, 176, 322, 104, 24, "Calibrate")
+    key(s, 170, 290, 110, 24, "Re-roll all")
+    key(s, 170, 322, 110, 24, "Calibrate")
     x = legend(s, 20, 408, "Voice")
     s.line(x + 8, 404, 280, 404, RULE, 1)
-    for cx, lab, v, val, unit, dflt in ((60, "Glide", 0.05, "1", "ms", 0.0), (150, "Unison", 1 / 7, "2", "", 0.0),
-                                        (240, "Uni det", 0.55, "+10", "ct", 0.5)):
+    for cx, lab, v, val, unit, dflt in ((60, "Glide", *TURN["glide"][:1], "1", "ms", TURN["glide"][1]),
+                                        (150, "Unison", TURN["stack"][0], "2", "", TURN["stack"][1]),
+                                        (240, "Uni det", TURN["det"][0], "+10", "ct", TURN["det"][1])):
         cell(s, cx, 426, lab, 20, v, val, unit, dflt)
 
 
 def deck_filter(s):
     s.text(356, 296, "CUTOFF", 12.5, LABEL, SANS, 600, "middle", track=0.08)
-    cap(s, 356, 352, 38, math.log(FC / 20) / math.log(1000))
+    cap(s, 356, 352, 38, *TURN["cutoff"])
+    s.path(arc(356, 352, 38 + 8.5, ang(TURN["cutoff"][0]), ang(0.80)), stroke=MOD_HUE if THEME != "paper" else
+           mix(MOD_HUE, "#000000", 0.35), sw=2, extra=' stroke-linecap="round"')
     vwell(s, 356, 404, "1.40", "kHz", w=92, size=13.5, h=22)
     s.text(684, 296, "RESONANCE", 12.5, LABEL, SANS, 600, "middle", track=0.08)
-    cap(s, 684, 352, 38, RESO)
+    cap(s, 684, 352, 38, *TURN["reso"])
     vwell(s, 684, 404, "62", "%", w=92, size=13.5, h=22)
-    for cx, top, lab, v, val, unit, dflt in ((464, 296, "Env amount", 0.75, "+2.5", "oct", 0.5),
-                                             (576, 296, "Drive", 0.5, "0.0", "dB", 0.5),
-                                             (464, 402, "Bass comp", 0.5, "50", "%", 0.0),
-                                             (576, 402, "Key tracking", 0.5, "50", "%", 0.0)):
+    for cx, top, lab, v, val, unit, dflt in ((464, 296, "Env amount", TURN["env"][0], "+2.5", "oct", TURN["env"][1]),
+                                             (576, 296, "Drive", TURN["drive"][0], "0.0", "dB", TURN["drive"][1]),
+                                             (464, 402, "Bass comp", TURN["bass"][0], "50", "%", TURN["bass"][1]),
+                                             (576, 402, "Key tracking", TURN["key"][0], "50", "%", TURN["key"][1])):
         cell(s, cx, top, lab, 20, v, val, unit, dflt)
     y = 499
     s.text(292, y + 15, "SLOPE", 11.5, LABEL, SANS, 600, track=0.06)
     rocker(s, 342, y, 180, 24, SLOPES, 3)
-    s.text(538, y + 15, "CIRCUIT", 11.5, LABEL, SANS, 600, track=0.06)
-    rocker(s, 598, y, 150, 24, CIRCUITS, 0)
+    s.text(534, y + 15, "CIRCUIT", 11.5, LABEL, SANS, 600, track=0.06)
+    rocker(s, 604, y, 144, 24, CIRCUITS, 0)
 
 
 def deck_right(s):
-    for cx, lab, v, val, unit in ((794, "Attack", 0.12, "2.0", "ms"), (860, "Decay", 0.45, "200", "ms"),
-                                  (926, "Sustain", 0.80, "80", "%"), (992, "Release", 0.48, "250", "ms")):
-        cell(s, cx, 296, lab, 19, v, val, unit)
+    for cx, lab, k, val, unit in ((794, "Attack", "a", "2.0", "ms"), (860, "Decay", "d", "200", "ms"),
+                                  (926, "Sustain", "s", "80", "%"), (992, "Release", "r", "250", "ms")):
+        cell(s, cx, 296, lab, 19, TURN[k][0], val, unit, TURN[k][1])
     x = legend(s, 762, 408, "Chorus")
     s.line(x + 8, 404, 1019, 404, PATH, 2)
-    rocker(s, 762, 418, 158, 24, CHORUS, 1)
-    cap(s, 942, 436, 19, 0.5)
+    rocker(s, 762, 418, 154, 24, CHORUS, 1)
+    cap(s, 944, 436, 19, *TURN["mix"], ticks=0)
     s.text(972, 432, "MIX", 11.5, LABEL, SANS, 600, track=0.06)
     s.text(972, 448, "50 %", 12, INK, MONO, 500)
     x = legend(s, 762, 472, "Output")
     s.line(x + 8, 468, 1019, 468, PATH, 2)
-    rocker(s, 762, 482, 158, 24, QUALITY, 1)
+    rocker(s, 762, 482, 154, 24, QUALITY, 1, size=11)
     s.text(762, 521, "CPU per voice 2.21 % · 460 ns", 11, DIM, SANS, 500)
-    cap(s, 942, 499, 19, 0.5, 0.5)
+    cap(s, 944, 499, 19, *TURN["gain"], ticks=0)
     s.text(972, 494, "GAIN", 11.5, LABEL, SANS, 600, track=0.06)
     s.text(972, 510, "0.0 dB", 12, INK, MONO, 500)
 
@@ -522,7 +572,7 @@ def option_a(theme="slate"):
 def jack(s, cx, cy, word, up=True):
     s.circle(cx, cy, 9, fill=s.rad([(0, "#d9d4cd"), (0.7, "#8f8a83"), (1, "#5a5650")], cx=0.4, cy=0.35))
     s.circle(cx, cy, 5, fill="#0c0908")
-    s.text(cx, cy + (22 if not up else -14), word, 11, DIM, SANS, 500, "middle")
+    s.text(cx - 15, cy + 4, word, 11, DIM, SANS, 500, "end")
 
 
 def cord(s, x0, y0, x1, y1, sag=60):
@@ -541,7 +591,7 @@ def option_b():
     panel_a(s)
     mods = [("Voice cards", 16, 270), ("Filter", 294, 330), ("Amp", 632, 170), ("Chorus", 810, 100), ("Output", 918, 106)]
     for name, x, w in mods:
-        s.rect(x, 44, w, 396, 6, fill=s.lin([(0, mix(PANEL, "#ffffff", 0.05)), (1, mix(PANEL, "#000000", 0.06))]),
+        s.rect(x, 44, w, 432, 6, fill=s.lin([(0, mix(PANEL, "#ffffff", 0.05)), (1, mix(PANEL, "#000000", 0.06))]),
                stroke=EDGE, sw=1)
         legend(s, x + 12, 64, name)
     # voice cards module
@@ -557,11 +607,11 @@ def option_b():
     key(s, 176, 300, 100, 24, "Calibrate")
     for cx, lab, v, val, unit, dflt in ((64, "Glide", 0.05, "1", "ms", 0.0), (150, "Unison", 1 / 7, "2", "", 0.0),
                                         (236, "Uni det", 0.55, "+10", "ct", 0.5)):
-        cell(s, cx, 362, lab, 17, v, val, unit, dflt)
+        cell(s, cx, 374, lab, 18, v, val, unit, dflt)
     # filter module
     FIL = (302, 74, 314, 140)
     PX0, PX1, PY0, PY1 = 344, 606, 84, 192
-    filter_scope(s)
+    filter_scope(s, full=False)
     rocker(s, 302, 222, 314, 22, MODELS, 0)
     cap(s, 352, 300, 34, math.log(FC / 20) / math.log(1000))
     s.text(352, 254, "CUTOFF", 12, LABEL, SANS, 600, "middle", track=0.08)
@@ -569,12 +619,10 @@ def option_b():
     cap(s, 566, 300, 34, RESO)
     s.text(566, 254, "RESONANCE", 12, LABEL, SANS, 600, "middle", track=0.08)
     vwell(s, 566, 346, "62", "%", w=88)
-    for cx, lab, v, val, unit, dflt in ((436, "Env amt", 0.75, "+2.5", "oct", 0.5), (484, "Drive", 0.5, "0.0", "dB", 0.5)):
-        pass
-    cell(s, 459, 254, "Env amount", 17, 0.75, "+2.5", "oct", 0.5)
+    cell(s, 459, 262, "Env amount", 18, *TURN["env"][:1], "+2.5", "oct", TURN["env"][1])
     for cx, lab, v, val, unit in ((352, "Bass comp", 0.5, "50", "%"), (459, "Drive", 0.5, "0.0", "dB"),
                                   (566, "Key tracking", 0.5, "50", "%")):
-        cell(s, cx, 370, lab, 14, v, val, unit, 0.5 if lab == "Drive" else 0.0)
+        cell(s, cx, 384, lab, 18, v, val, unit, 0.5 if lab == "Drive" else 0.0, ticks=0)
     # amp module
     AMP = (640, 74, 154, 130)
     amp_scope(s)
@@ -590,9 +638,9 @@ def option_b():
     cell(s, 971, 210, "Gain", 20, 0.5, "0.0", "dB", 0.5)
     # the bay: jacks and the cords in the order of the sound
     for cx, wd in ((90, "out"), (330, "in"), (580, "out"), (660, "in"), (770, "out"), (835, "in"), (885, "out"), (960, "in")):
-        jack(s, cx, 468, wd, up=False)
+        jack(s, cx, 494, wd)
     for a, b in ((90, 330), (580, 660), (770, 835), (885, 960)):
-        cord(s, a, 468, b, 468, sag=70 if b - a > 100 else 46)
+        cord(s, a, 494, b, 494, sag=36 if b - a > 100 else 32)
     VOX, FIL, AMP, PX0, PX1, PY0, PY1 = keep
     bottom(s)
     keyboard(s)
@@ -616,6 +664,7 @@ def pairs():
         ("lit card edge", ACC, "#221a16", "ui"), ("tuning bars", ACC2, "#221a16", "ui"),
         ("quiet bars", "#a88a3a", "#221a16", "ui"),
         ("knob rim on panel", RIM, PANEL, "ui"), ("knob arc on panel", ACC, PANEL, "ui"),
+        ("modulation ring", MOD_HUE if THEME != "paper" else mix(MOD_HUE, "#000000", 0.35), PANEL, "ui"),
         ("rocker lamp line", ACC, mix(KEY_ON, "#ffffff", 0.1), "ui"),
         ("printed path on panel", PATH, PANEL, "decor"), ("track on panel", TRACK, PANEL, "decor"),
         ("lit key label", "#2a1c12", mix(ACC, "#ffffff", 0.12), "text"),
@@ -626,14 +675,81 @@ def pairs():
     return out
 
 
-TEXT = dict(hoy_es="", piel_es="", A_es="", B_es="", why_es="", fault_en="", A_en="", B_en="", why_en="")
-PASSES = [dict(n=1, lenses=(4, 4, 4, 4, 4), score=8.0, changed=["First board"], still=[])]
+TEXT = dict(
+    hoy_es="El filtro y las tarjetas de voz se ven bien, pero todo va en seis tarjetas genéricas con perillas iguales: "
+           "ni el corte ni la resonancia mandan, nada dice qué camino sigue el sonido y la envolvente no se ve.",
+    piel_es="Se conserva: el panel de metal cepillado color carbón cálido, las leyendas serigrafiadas en naranja, las "
+            "perillas de tapa torneada, los basculantes, la retícula de osciloscopio y los tornillos.",
+    A_es="Un solo panel, sin tarjetas, como se serigrafiaba un polifónico de los setenta: una línea naranja impresa "
+         "sigue el sonido — tarjetas de voz, filtro, amplitud — y baja por el borde derecho hasta el chorus y la "
+         "salida. Sobre ella, tres osciloscopios: las dieciséis tarjetas de voz (piloto, nota y afinación de sus tres "
+         "osciladores), la respuesta del filtro calculada con la ley del DSP (el corte es el asa; un anillo marca el "
+         "corte de la voz más nueva; se ve cuánto grave pierde) y la envolvente de amplitud. Debajo de cada uno, sus "
+         "controles; Corte y Resonancia son los protagonistas.",
+    B_es="Cinco módulos (voces, filtro, amplitud, chorus, salida) unidos por latiguillos naranjas, cada uno con sus "
+         "perillas; la curva del filtro, pequeña en su módulo.",
+    why_es="A dice el camino del sonido con una línea y deja el filtro grande; en B los latiguillos no se pueden mover "
+           "(el orden es fijo), así que prometen algo que el sinte no hace, y la curva queda pequeña.",
+    fault_en="the filter and the cards are sound, but six generic cards of equal knobs: neither Cutoff nor Resonance "
+             "leads, nothing says the path the sound takes, and the envelope is not drawn",
+    A_en="«Chain»: one brushed panel with no cards, printed as a 70s polysynth's: an orange path runs from VOICE CARDS "
+         "through FILTER and AMP and turns down the right edge into CHORUS and OUTPUT; three scopes on it — the "
+         "sixteen voice cards (lamp, key, their three oscillators' tuning), the filter's response from the DSP's law "
+         "(the cutoff its handle, the newest voice's cutoff a ring, the bass it loses measured), the amplifier's "
+         "envelope — and under each its own controls; Cutoff and Resonance the heroes",
+    B_en="«Patch cords»: five modules joined by orange cords, each with its knobs; the filter's curve small",
+    why_en="A says the path in one printed line and keeps the filter large; B's cords cannot be moved (the order is "
+           "fixed), so they promise what the synth does not do, and its curve is small",
+)
+
+PASSES = [
+    dict(n=1, lenses=(4, 4, 4, 4, 3), score=7.6,
+         changed=["First board: one panel, three scopes over their controls, Cutoff and Resonance at 76 px"],
+         still=["the brushed grain read as corrugated iron; the path hardly visible; Gain ran past the panel's edge",
+                "the curve drawn along the floor past 6.5 kHz; small knobs exactly 36 px"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["the path printed in orange, 2 px, turning down the right edge into Chorus and Output — the "
+                  "silhouette; the grain fine and faint; the curve stops at the floor",
+                  "contrast: the panel darker, the legend lighter (Slate 4.1 → over 4.5:1), the knob rims 3:1, Paper's "
+                  "legend and source hues darker"],
+         still=["every knob drawn at a guessed angle", "the cards' bars unexplained",
+                "ticks of the inline knobs touched the rockers", "Spanish not drawn"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every knob at its real turn and default (inst/analog.rs ranges): an arc only where the value has "
+                  "left its default, as the kit; the modulation ring on the cutoff kept, in the LFOs' hue",
+                  "small knobs 36 → 38–40 px; the inline Mix and Gain without ticks, clear of their rockers",
+                  "the bars named under their scope; the whole board drawn in Spanish (calor-A-es), nothing collides",
+                  "measured in Slate, Paper and Night: covered none; smallest text 11 px; knobs 76 heroes, the rest "
+                  "38–40; densest 200 × 200: 40 items at (760,358), Chorus and Output with their two rocker rows and "
+                  "four envelope wells, against a median of 16 — all today's controls, earned"],
+         still=["the macro knob was 36 px (now 40)"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Own review, trying to withdraw the 10: inventory against analog.rs play() — model, cutoff, "
+                  "resonance, env, drive, bass comp, key, slope, circuit, condition with its word and seed, re-roll, "
+                  "calibrate, the four amp times, glide, unison, detune, chorus and mix, quality with its CPU line, "
+                  "gain, the macro, sixteen sources, the keyboard: all on A",
+                  "pictures against the law: the passband at −3.8 dB is bass_loss_db(62 %, 50 %); the peak and the "
+                  "24 dB slope are va_response's ladder"],
+         still=["for the code: with SVF the Slope rockers become the morph's middle, with Sallen-Key they go (as "
+                "today); new short Spanish strings needed for Decay…Release, Glide and Detune (Sost., Liber., "
+                "Portam., Desafin.) and for the quality words; the legend lines «bars: …» and «the newest voice now» "
+                "are new strings; Night's bloom with the kit's glow rings"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["From the 200 % crops: the curve ends exactly where it crosses the floor (it had a hook); the "
+                  "readout's last line lifted off the 0 dB line; re-measured in three themes, the numbers of pass 3"],
+         still=["nothing more known on the board; for the code: with SVF the Slope rockers become the morph's middle, "
+                "with Sallen-Key they go (as today); new short Spanish strings (Sost., Liber., Portam., Desafin., the "
+                "quality words), «bars: …» and «the newest voice now» new in both languages; Night's bloom with the "
+                "kit's glow rings"]),
+]
+EXTRA = [("calor-A-es.png", "A en español (Slate)")]
 
 
 def main():
     for th in ("slate", "paper", "night"):
         save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
     save(option_b(), UNIT, "B")
+    save(spanish(), UNIT, "A-es")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
                     [("slate", (288, 38, 756, 440), "Slate: el filtro y sus dos protagonistas"),
