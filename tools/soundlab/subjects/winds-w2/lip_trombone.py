@@ -812,6 +812,21 @@ TB_VERSIONS = {
     # contact moves the odd/even the takes' way at every note (the flow's notch leaves h2) and darkens
     # the soft and low notes; the brightness the takes keep must then come from elsewhere
     "v29": dict(contact_damp=0.5),
+    # Round 8. v30 (on v27; v28 / v29's contact loss undone first), the lip channel's conductance
+    # zeta 0.25 -> 0.5 with the tissue's loss in contact c 2. Boutin, Fletcher, Smith & Wolfe (JASA
+    # 137, 2015; trombone, mp, one advanced player) measured the mouthpiece pressure's h2 5.0 dB
+    # under h1 at B-flat 2 and 14.0 under at F4, the lips shut only 10 % / 6 % of the cycle, the mouth
+    # at 1.4 kPa; Fletcher & Tarnopolsky (JASA 105, 1999, trumpet): the mouthpiece pressure rises
+    # each cycle to nearly the blowing pressure. v27's cup h2: -17 / -30 dB, shut 0.49. Probed (flow,
+    # `cup h2-4`): zeta 0.25 / 0.5 / 1.0 -> B-flat 2 mf cup h2 -17 / -13 / -11, F4 pp -30 / -19 / -15;
+    # unpressed lips (x0_rel 0) open 0.58 at most: the open share 0.9 is out of this lip's reach.
+    # zeta brightens everything (G3 ff 1014 -> 1983 Hz at 0.5) and the contact loss darkens it back
+    # and turns the odd/even: zeta 0.5 + c 2 at B-flat 2 mf / F4 pp / G3 ff / F2 mf centroid 444 /
+    # 601 / 862 / 408 Hz (TinySOL 628 / 557 / 1001 / 609), odd/even -4.8 / +1.7 / +0.7 / -8.5 dB
+    # (-1.5 / -18.5 / -2.7 / +0.8); with c 1: 532 / 736 / 1552 / 508
+    "v30": dict(contact_damp=2.0, zeta=0.5),
+    # v31 (on v30), c 1.5 between the two
+    "v31": dict(contact_damp=1.5),
 }
 TB_LATEST = "v27"
 

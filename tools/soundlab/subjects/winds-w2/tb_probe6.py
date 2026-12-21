@@ -108,9 +108,15 @@ def flow(version, cells, variants, log=print):
             op = float(np.mean(h[a:b] > 0)) if h is not None else np.nan
             fl = hlev(info["u_lip"], C.midi_hz(midi), a, b) if "u_lip" in info else np.full(12, np.nan)
             tag = f"{version} " + " ".join(f"{k}={v}" for k, v in over.items())
+            cup = hlev(info["pm"], C.midi_hz(midi), a // T.OS if False else a, b) if "pm" in info else np.full(12, np.nan)
+            pv = T.tb_params(version)
+            pv.update(over)
+            g_ = pv["gamma"][dyn]
+            amp = (np.percentile(info["pm"][a:b], 99) - np.percentile(info["pm"][a:b], 1)) / 2 / g_ if "pm" in info else np.nan
             log(f"{tag[:34]:34s} odd/even {m['bright']['odd_even']:+5.1f} centroid {m['bright']['centroid']:5.0f} "
                 f"rel h1-8 " + " ".join(f"{v:+4.0f}" for v in m["rel_total_db"][:8]) + f" | open {op:.2f} flow h2-8 "
-                + " ".join(f"{v:+4.0f}" for v in fl[1:8]) + f" ok={info['ok']}")
+                + " ".join(f"{v:+4.0f}" for v in fl[1:8]) + " | cup h2-4 " + " ".join(f"{v:+4.0f}" for v in cup[1:4])
+                + f" amp/gamma {amp:.2f} ok={info['ok']}")
 
 
 def coh(version, cells, variants, log=print):
