@@ -225,6 +225,14 @@ impl ColumnHistory {
         }));
     }
 
+    /// One column of the editor's own making (Discrimen folds its scope's into these).
+    pub fn push(&mut self, c: [f32; 3]) {
+        if self.cols.len() == self.cap {
+            self.cols.pop_front();
+        }
+        self.cols.push_back(c);
+    }
+
     /// The columns, oldest first.
     pub fn iter(&self) -> impl Iterator<Item = &[f32; 3]> + '_ {
         self.cols.iter()

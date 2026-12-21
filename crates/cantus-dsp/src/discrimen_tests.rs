@@ -319,3 +319,247 @@ fn a_non_finite_sample_locks_nothing() {
         assert!(n < 30 * 48_000, "no rest after a NaN");
     }
 }
+
+// ---- round 51: the face's scope and onsets (telemetry only: the sound is untouched) ----
+
+/// The telemetry after `x` (both channels) in blocks of `block`.
+fn telemetry_after(s: DiscrimenSettings, x: &[f32], block: usize) -> [f32; 64] {
+    let mut u = with(s);
+    run(&mut u, x, x, block);
+    let mut t = [0f32; 64];
+    u.telemetry(&mut t);
+    t
+}
+
+/// Every column the stream made, with its count, from a telemetry read after each block.
+fn columns(s: DiscrimenSettings, x: &[f32], block: usize) -> Vec<(u32, scope::Col)> {
+    let mut u = with(s);
+    let (mut cols, mut last) = (Vec::new(), None);
+    let mut t = [0f32; 64];
+    for c in x.chunks(block) {
+        let (mut l, mut r) = (c.to_vec(), c.to_vec());
+        u.process(&mut l, &mut r);
+        u.telemetry(&mut t);
+        last = Some(scope::new_columns(&t, last, |i, c| cols.push((i, c))));
+    }
+    cols
+}
+
+/// Every onset, the same way.
+fn onsets(s: DiscrimenSettings, x: &[f32], block: usize) -> Vec<scope::Onset> {
+    let mut u = with(s);
+    let (mut seen, mut last) = (Vec::new(), None);
+    let mut t = [0f32; 64];
+    for c in x.chunks(block) {
+        let (mut l, mut r) = (c.to_vec(), c.to_vec());
+        u.process(&mut l, &mut r);
+        u.telemetry(&mut t);
+        last = Some(scope::new_onsets(&t, last, |o| seen.push(o)));
+    }
+    seen
+}
+
+#[test]
+fn a_column_packs_its_three_levels_and_its_mask() {
+    let g = |db: f32| math::db_to_gain(db);
+    let c = scope::unpack(scope::pack(g(-6.0), g(-30.2), g(-0.4), 0.5));
+    assert!((c.transient.unwrap() + 6.0).abs() <= 0.375, "{c:?}");
+    assert!((c.body.unwrap() + 30.2).abs() <= 0.375, "{c:?}");
+    assert!((c.input.unwrap() + 0.4).abs() <= 0.375, "{c:?}");
+    assert!((c.mask - 4.0 / 7.0).abs() < 1e-6, "{c:?}");
+    let z = scope::unpack(scope::pack(0.0, g(-95.0), 1e-12, 0.0));
+    assert_eq!(
+        (z.transient, z.body, z.input, z.mask),
+        (None, None, None, 0.0)
+    );
+    // The loudest packs below 2^24: an f32 carries it exactly.
+    let top = scope::pack(4.0, 4.0, 4.0, 1.0);
+    assert!(top < (1u32 << 24) as f32 && top == top.round());
+    assert_eq!(scope::col_len(48_000.0), 128);
+    assert_eq!(scope::col_len(96_000.0), 256);
+}
+
+/// The scope's columns are the parts as heard: the transient part alone (Listen) peaks,
+/// column by column, where the scope says, and so does the body; the input is the one the
+/// parts were split from, delayed by the look-ahead; the mask is the one they were split by.
+#[test]
+fn the_scope_columns_are_the_parts_and_the_input_as_split() {
+    let x = hits(48_000, 0.8);
+    let base = DiscrimenSettings {
+        look_ahead: true,
+        transient: Part {
+            gain_db: 3.0,
+            comp: 0.0,
+            tilt_db: 0.0,
+        },
+        body: Part {
+            gain_db: -2.0,
+            comp: 0.4,
+            tilt_db: 0.0,
+        },
+        ..DiscrimenSettings::default()
+    };
+    let cols = columns(base, &x, 512);
+    assert_eq!(cols.len(), 48_000 / 128, "no column lost");
+    assert!(cols.windows(2).all(|w| w[1].0 == w[0].0 + 1), "in order");
+    let lat = latency_for(&base, SR);
+    for (listen, part) in [(Listen::Transient, 0usize), (Listen::Body, 1)] {
+        let s = DiscrimenSettings { listen, ..base };
+        let (heard, _) = run(&mut with(s), &x, &x, 512);
+        for (i, c) in &cols {
+            let at = *i as usize * 128;
+            let pk = heard[at..at + 128].iter().fold(0f32, |m, v| m.max(v.abs()));
+            let got = if part == 0 { c.transient } else { c.body };
+            let want = cantus_dsp_db(pk);
+            match got {
+                Some(db) => assert!((db - want).abs() <= 0.376, "col {i}: {db} vs {want}"),
+                None => assert!(want <= scope::FLOOR_DB + 0.375, "col {i}: {want}"),
+            }
+        }
+    }
+    for (i, c) in &cols {
+        let at = *i as usize * 128;
+        let pk = (at..at + 128)
+            .map(|n| if n >= lat { x[n - lat].abs() } else { 0.0 })
+            .fold(0f32, f32::max);
+        let db = c.input.expect("the input sounds");
+        assert!((db - cantus_dsp_db(pk)).abs() <= 0.376, "col {i}");
+    }
+    assert!(cols.iter().any(|(_, c)| c.mask > 0.9), "the hits' mask");
+    assert!(cols.iter().any(|(_, c)| c.mask == 0.0), "the tails' mask");
+}
+
+fn cantus_dsp_db(x: f32) -> f32 {
+    crate::dynfx_follow::to_db(x)
+}
+
+/// Hits every quarter second over a steady bed: sharp ones (an instant rise) and, between
+/// them, soft ones (a 4 ms swell over the bed) that only a sensitive setting takes.
+fn hits_and_ghosts(n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|i| {
+            let t = i % 12_000;
+            let sharp = 0.8 * math::exp(-(t as f32) / 600.0);
+            let g = (i + 6_000) % 12_000;
+            let rise = (g as f32 / 192.0).min(1.0);
+            let ghost = 0.3 * rise * math::exp(-(g as f32) / 1_200.0);
+            (0.1 + sharp + ghost) * math::sin(i as f32 * 0.09)
+        })
+        .collect()
+}
+
+/// How far `col`'s middle is past the nearest multiple of `every` shifted by `by` samples.
+fn near(col: u32, every: usize, by: usize) -> usize {
+    let p = col as usize * 128 + 64 + by;
+    let r = p % every;
+    r.min(every - r)
+}
+
+/// Every onset is heard whatever the sensitivity, in the column its hit sounds in (the
+/// look-ahead counted); the sensitivity decides which are taken.
+#[test]
+fn the_onsets_are_heard_where_the_hits_are_and_the_sensitivity_takes_them() {
+    let x = hits_and_ghosts(96_000);
+    let mut counts = Vec::new();
+    for look in [false, true] {
+        for sens in [0.0f32, 0.5, 1.0] {
+            let s = DiscrimenSettings {
+                look_ahead: look,
+                sensitivity: sens,
+                ..DiscrimenSettings::default()
+            };
+            let seen = onsets(s, &x, 333);
+            let lat = latency_for(&s, SR);
+            let sharp: Vec<_> = seen
+                .iter()
+                .filter(|o| near(o.col, 12_000, 0) <= 64 + lat)
+                .collect();
+            let ghosts: Vec<_> = seen
+                .iter()
+                .filter(|o| near(o.col, 12_000, 6_000) <= 64 + lat + 192)
+                .collect();
+            assert_eq!(sharp.len(), 8, "{look} {sens}: {seen:?}");
+            assert_eq!(ghosts.len(), 8, "{look} {sens}: {seen:?}");
+            assert_eq!(seen.len(), 16, "nothing else heard: {seen:?}");
+            for o in &sharp {
+                let p = o.col as usize * 128 + 64;
+                let hit = (p + 6_000) / 12_000 * 12_000;
+                assert!(
+                    (o.col as usize).abs_diff((hit + lat) / 128) <= 1,
+                    "{look}: col {} for the hit at {hit}",
+                    o.col
+                );
+                assert!(o.taken, "a sharp hit is taken at {sens}");
+            }
+            counts.push(ghosts.iter().filter(|o| o.taken).count());
+        }
+    }
+    for c in counts.chunks(3) {
+        assert_eq!(
+            c[2], 8,
+            "the most sensitive setting takes the swells: {counts:?}"
+        );
+        assert_eq!(c[0], 0, "the least leaves them to the body: {counts:?}");
+    }
+}
+
+/// The scope reads the same at every block size, and silence skipped at rest leaves what
+/// processing it would.
+#[test]
+fn the_scope_is_the_same_at_every_block_size_and_after_a_skip() {
+    let x = hits_and_ghosts(40_000);
+    let s = DiscrimenSettings {
+        look_ahead: true,
+        sensitivity: 0.6,
+        body: Part {
+            gain_db: -3.0,
+            comp: 0.5,
+            tilt_db: 1.0,
+        },
+        ..DiscrimenSettings::default()
+    };
+    let want = telemetry_after(s, &x, 512);
+    for block in [1usize, 7, 128, 1_000, 4_096] {
+        let t = telemetry_after(s, &x, block);
+        for i in [2, 11, 12, 13, 14, 15].into_iter().chain(scope::COL_AT..64) {
+            assert_eq!(t[i].to_bits(), want[i].to_bits(), "slot {i} at {block}");
+        }
+    }
+    let mut a = with(s);
+    let mut b = with(s);
+    run(&mut a, &x, &x, 256);
+    run(&mut b, &x, &x, 256);
+    let z = vec![0f32; 64];
+    while !a.at_rest() {
+        run(&mut a, &z, &z, 64);
+        run(&mut b, &z, &z, 64);
+    }
+    for n in [1usize, 77, 128, 5_000, 48 * 128 + 3, 200_000] {
+        a.skip(n);
+        let quiet = vec![0f32; n];
+        run(&mut b, &quiet, &quiet, 300);
+        let (mut ta, mut tb) = ([0f32; 64], [0f32; 64]);
+        a.telemetry(&mut ta);
+        b.telemetry(&mut tb);
+        for i in [2usize, 11, 12, 13, 14, 15]
+            .into_iter()
+            .chain(scope::COL_AT..64)
+        {
+            assert_eq!(ta[i].to_bits(), tb[i].to_bits(), "slot {i} after {n}");
+        }
+    }
+}
+
+/// The input's meter is the input's peak.
+#[test]
+fn the_input_meter_reads_the_input() {
+    let x: Vec<f32> = (0..4_800)
+        .map(|i| 0.5 * math::sin(i as f32 * 0.05))
+        .collect();
+    let t = telemetry_after(DiscrimenSettings::default(), &x, 480);
+    assert!(
+        (t[tel::IN_PEAK] - cantus_dsp_db(0.5)).abs() < 0.01,
+        "{}",
+        t[tel::IN_PEAK]
+    );
+}

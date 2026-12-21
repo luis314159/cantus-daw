@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Discrimen's paint in one room.
     DiscrimenPal, DiscrimenInk {
-        scope, grat, grat_hi, axis, glass_ink, mag, teal, ghost, chip, skirt_rim, deck, fib, card, edge, ink, label, dim, well, well_edge, scale, rule, mag_t, teal_t, pill, acc, on_ink, cap, screw, skirt0, skirt1, black, white,
+        scope, grat, grat_hi, axis, glass_ink, mag, teal, ghost, chip, skirt_rim, deck, fib, card, edge, ink, label, dim, well, well_edge, scale, rule, mag_t, teal_t, pill, acc, on_ink, cap, screw, skirt0, skirt1, black, white, divide, bracket, caption, seg_off, m_in, m_out, hot, halo, index, pointer,
     } {
         shade,
     }
@@ -48,6 +48,16 @@ pub const DISCRIMEN_SLATE: DiscrimenPal = DiscrimenPal {
     skirt1: hsl(212.7, 0.0498, 0.5667),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    divide: hsl(185.5, 0.1134, 0.8098),
+    bracket: hsl(322.0, 1.0000, 0.9196),
+    caption: hsl(185.0, 0.1132, 0.7922),
+    seg_off: hsl(192.0, 0.1429, 0.1373),
+    m_in: hsl(189.2, 0.1024, 0.7510),
+    m_out: hsl(190.0, 0.1500, 0.9216),
+    hot: hsl(5.8, 1.0000, 0.6765),
+    halo: hsl(171.3, 0.5422, 0.6745),
+    index: hsl(216.0, 0.1064, 0.0922),
+    pointer: hsl(210.0, 0.1579, 0.9255),
     shade: 0.4,
 };
 
@@ -84,6 +94,16 @@ pub const DISCRIMEN_NIGHT: DiscrimenPal = DiscrimenPal {
     skirt1: hsl(212.7, 0.0442, 0.5118),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    divide: hsl(185.5, 0.1134, 0.8098),
+    bracket: hsl(322.0, 1.0000, 0.9196),
+    caption: hsl(185.0, 0.1132, 0.7922),
+    seg_off: hsl(192.0, 0.1429, 0.1373),
+    m_in: hsl(189.2, 0.1024, 0.7510),
+    m_out: hsl(190.0, 0.1500, 0.9216),
+    hot: hsl(5.8, 1.0000, 0.6765),
+    halo: hsl(171.3, 0.5422, 0.6745),
+    index: hsl(216.0, 0.1064, 0.0922),
+    pointer: hsl(210.0, 0.1579, 0.9255),
     shade: 0.55,
 };
 
@@ -120,6 +140,16 @@ pub const DISCRIMEN_PAPER: DiscrimenPal = DiscrimenPal {
     skirt1: hsl(212.7, 0.0636, 0.6608),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    divide: hsl(185.5, 0.1134, 0.8098),
+    bracket: hsl(322.0, 1.0000, 0.9196),
+    caption: hsl(185.0, 0.1132, 0.7922),
+    seg_off: hsl(192.0, 0.1429, 0.1373),
+    m_in: hsl(189.2, 0.1024, 0.7510),
+    m_out: hsl(190.0, 0.1500, 0.9216),
+    hot: hsl(5.8, 1.0000, 0.6765),
+    halo: hsl(171.3, 0.5422, 0.6745),
+    index: hsl(216.0, 0.1064, 0.0922),
+    pointer: hsl(210.0, 0.1579, 0.9255),
     shade: 0.14,
 };
 
