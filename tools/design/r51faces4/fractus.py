@@ -6,7 +6,7 @@ green, cap knobs (KnobShape::Cap), lamps (SwitchShape::Lamp), condensed capitals
 values, a stripe (Plate::Stripe), rules between the cards.
 
 A «Pistas» (pick): the lanes are the unit and its index. Ten lanes, one per module, in the DSP's
-    order, each block as tall as its amount and its chance drawn as a broken top; at each row's
+    order, each block as tall as its amount, its chance (when not certain) written over it; at each row's
     end the lane's main setting in a well (its note value, its interval, its bits …) so what each
     lane does reads at a glance. A lane's name opens its module: the deck's second row is the
     module of the lane picked (no pages to hunt through: the lanes are the tabs), beside the
@@ -96,6 +96,7 @@ LANES_ES = ["Repetición", "Reverso", "Parada de cinta", "Barajado", "Salto de t
 # each lane's main setting (its card's first control) as the row's end shows it
 MAIN = [("1/32", ""), ("Step", ""), ("Stop", ""), ("1/16", ""), ("+12", "st"), ("6", "bit"), ("Low", ""),
         ("1/32", ""), ("1/8D", ""), ("45", "%")]
+MAIN_ES = {"Step": "Paso", "Stop": "Parada", "Low": "Bajo"}
 KEYS = ["C3", "C#3", "D3", "D#3", "E3", "F3", "F#3", "G3", "G#3", "A3"]
 # lane: [(start, length, amount, chance)]
 BLOCKS = {0: [(12, 4, 1.0, 1.0)], 1: [(4, 4, 0.65, 1.0)], 6: [(0, 8, 0.4, 1.0)], 7: [(8, 2, 0.5, 0.75)],
@@ -185,13 +186,13 @@ def cap(s, cx, cy, r, v, default=0.0, col=None, ticks=True):
     s.line(x0, y0, x1, y1, "#121216", max(1.8, r * 0.09))
 
 
-def value(s, cx, y, val, unit, size=12, ink=None):
+def value(s, cx, y, val, unit, size=12, ink=None, uink=None):
     vw = tw(val, size, MONO, 500)
     uw = tw(unit, 11, SANS, 500) if unit else 0
     x0 = cx - (vw + (4 + uw if unit else 0)) / 2
     s.text(x0, y, val, size, ink or INK, MONO, 500)
     if unit:
-        s.text(x0 + vw + 4, y, unit, 11, DIM, SANS, 500)
+        s.text(x0 + vw + 4, y, unit, 11, uink or DIM, SANS, 500)
 
 
 def cell(s, cx, top, label, v, val, unit, R=21, default=0.0, col=None):
@@ -215,22 +216,22 @@ def keys(s, x, y, w, h, labels, chosen, size=11.5):
                600 if on else 500, "middle")
 
 
-def lamp(s, cx, cy, on, col=None, r=3.4):
+def lamp(s, cx, cy, on, col=None, r=3.4, off=None):
     col = col or ACC
     if on and THEME != "paper":
         s.circle(cx, cy, r * 2.6, fill=s.rad([(0, col, 0.5), (1, col, 0)]))
-    s.circle(cx, cy, r, fill=col if on else LAMP_OFF)
+    s.circle(cx, cy, r, fill=col if on else (off or LAMP_OFF))
 
 
 def vwell(s, x, y, w, h, val, unit="", size=12, ink=None, ground=None):
     well(s, x, y, w, h, 3, ground=ground or WELL, edge=WELL_EDGE if ground is None else "#000000")
-    value(s, x + w / 2, y + h / 2 + 4.4, val, unit, size, ink)
+    value(s, x + w / 2, y + h / 2 + 4.4, val, unit, size, ink, None if ground is None else SC_DIM)
 
 
 # ------------------------------------------------------------------ A: the lanes
 GX, GY, GW, GH = 16, 46, 892, 402        # the lanes' bezel
-NX0, NX1 = 34, 190                        # the lanes' names
-SX0, SX1 = 196, 830                       # the steps
+NX0, NX1 = 34, 198                        # the lanes' names
+SX0, SX1 = 204, 830                       # the steps
 CX0, CX1 = 838, 892                       # each lane's main setting
 RY0, RH = 90, 34                          # the rows
 
@@ -261,7 +262,18 @@ def lanes_a(s, es=False):
             s.rect(x0, y + 2, x1 - x0, RH - 4, 3, fill=CELL if (k // 4) % 2 == 0 else BEAT, stroke=CELL_EDGE, sw=0.8)
         # the lane's main setting, in a well at the row's end
         val, unit = MAIN[i]
+        val = MAIN_ES.get(val, val) if es else val
         vwell(s, CX0, y + 6, CX1 - CX0, RH - 12, val, unit, 11.5, SC_INK, ground="#08070a")
+    if GLOW:   # Night: the lit steps bloom on the scope
+        blur = s.uid("bl")
+        s.defs.append(f'<filter id="{blur}" x="-20%" y="-50%" width="140%" height="200%">'
+                      f'<feGaussianBlur stdDeviation="{GLOW}"/></filter>')
+        for i, blocks in BLOCKS.items():
+            y = RY0 + i * RH
+            for a, n, amt, ch in blocks:
+                top = y + 2 + (RH - 4) * (1 - amt)
+                s.rect(step_x(a) + 1.5, top, step_x(a + n) - step_x(a) - 3, y + RH - 2 - top, 3,
+                       fill=GREEN if i == 9 else PINK, op=0.45, filt=f"url(#{blur})")
     data_open(s)
     for i, blocks in BLOCKS.items():
         y = RY0 + i * RH
@@ -271,14 +283,20 @@ def lanes_a(s, es=False):
             top = y + 2 + (RH - 4) * (1 - amt)
             live = a <= NOW < a + n
             s.rect(x0, top, x1 - x0, y + RH - 2 - top, 3, fill=s.lin([(0, hi if live else col), (1, mix(col, "#000000", 0.25))]))
-            if ch < 1.0:   # the chance: a broken top, as much of it lit as the chance
-                for k in range(int((x1 - x0) / 6)):
-                    if (k % 4) < round(ch * 4):
-                        s.line(x0 + 2 + k * 6, top - 3, x0 + 5 + k * 6, top - 3, hi, 1.6)
+            if i == SEL:   # the block picked: the deck's Block card is its
+                s.rect(x0 - 2, y, x1 - x0 + 4, RH, 4, stroke="#ffffff", sw=1.4)
             # the steps inside a block are joined: one block, not cells
             for k in range(a + 1, a + n):
                 s.line(step_x(k), top + 3, step_x(k), y + RH - 5, "#000000", 1, op=0.25)
     data_close(s)
+    # a block's chance, when it is not certain: its words in the cell's empty top, over the block
+    for i, blocks in BLOCKS.items():
+        y = RY0 + i * RH
+        for a, n, amt, ch in blocks:
+            if ch < 1.0:
+                top = y + 2 + (RH - 4) * (1 - amt)
+                s.text(step_x(a) + 5, top - 3, f"{ch * 100:.0f} % " + ("prob." if es else "chance"), 11,
+                       PINK_HI, SANS, 600)
     # the playhead
     px = (step_x(NOW) + step_x(NOW + 1)) / 2
     s.line(px, RY0 - 4, px, RY0 + 10 * RH + 2, "#ffffff", 1.2, op=0.85)
@@ -295,7 +313,7 @@ def cloud_scope(s, x=KX, y=KY, w=KW, h=KH, es=False):
     # Freeze, on the glass (a lamp key)
     fw = 86
     s.rect(x + w - 18 - fw, y + 14, fw, 22, 3, fill="#1d1b22", stroke="#000", sw=0.8)
-    lamp(s, x + w - 18 - fw + 12, y + 25, False, GREEN)
+    lamp(s, x + w - 18 - fw + 12, y + 25, False, GREEN, off="#6a6578")
     s.text(x + w - 18 - fw / 2 + 7, y + 29.5, "Congelar" if es else "Freeze", 11.5, SC_INK, SANS, 600, "middle")
     px0, px1, py0, py1 = x + 52, x + w - 18, y + 48, y + h - 36
     P = lambda ms, st: (px1 - (px1 - px0) * ms / 2000.0, py0 + (py1 - py0) * (24 - st) / 48.0)
@@ -313,8 +331,15 @@ def cloud_scope(s, x=KX, y=KY, w=KW, h=KH, es=False):
     s.rect(xa, py0, xb - xa, py1 - py0, fill=GREEN, op=0.07)
     xp, _ = P(C_POS, 0)
     s.line(xp, py0, xp, py1, GREEN, 1, op=0.6, dash="4 3")
-    data_open(s)
     gw = (px1 - px0) * C_SIZE / 2000.0
+    if GLOW:
+        blur = s.uid("bl")
+        s.defs.append(f'<filter id="{blur}" x="-50%" y="-50%" width="200%" height="200%">'
+                      f'<feGaussianBlur stdDeviation="{GLOW}"/></filter>')
+        for t_, p_, lv in grains():
+            gx, gy = P(t_, p_)
+            s.rect(gx - gw / 2, gy - 9 * lv, gw, 9 * lv, 3, fill=GREEN, op=0.5, filt=f"url(#{blur})")
+    data_open(s)
     for t, p, lv in grains():
         gx, gy = P(t, p)
         pts = [(gx - gw / 2 + gw * k / 12, gy - 13 * lv * math.sin(math.pi * k / 12) ** 2) for k in range(13)]
@@ -355,6 +380,68 @@ def cloud_card(s, x=KX, y=KY + KH + 10, w=KW, h=None, es=False):
              unit, R=20, col=g, default=d)
 
 
+# ------------------------------------------------------------------ A: each lane's module
+# ("k", en, es, value 0…1, shown, unit, default) a knob; ("s", en, es, [choices en], [choices es], chosen) keys
+MODULES = {
+    0: [("k", "Size", "Tamaño", 10 / 13, "1/32", "", 10 / 13), ("k", "Build", "Aceleración", 0.0, "0", "", 0.0),
+        ("k", "Pitch", "Tono", 0.5, "0", "st", 0.5), ("k", "Decay", "Caída", 1.0, "0.0", "dB", 1.0),
+        ("k", "Length", "Duración", 1.0, "100", "%", 1.0)],
+    1: [("k", "Slice", "Porción", 0.0, "Step", "", 0.0)],
+    2: [("s", "Tape", "Cinta", ["Stop", "Start"], ["Parada", "Arranque"], 0),
+        ("k", "Time", "Tiempo", 0.0, "Event", "", 0.0), ("k", "Curve", "Curva", 0.5, "50", "%", 0.5)],
+    3: [("k", "Slice", "Porción", 8 / 13, "1/16", "", 8 / 13), ("k", "Range", "Alcance", 3 / 7, "4", "", 3 / 7),
+        ("k", "Reversed", "Al revés", 0.0, "0", "%", 0.0)],
+    4: [("k", "Jump", "Intervalo", 0.75, "+12", "st", 0.75), ("k", "Window", "Ventana", 0.375, "50", "ms", 0.375),
+        ("s", "Style", "Estilo", ["Warble", "Clean"], ["Vaivén clásico", "Limpio"], 0)],
+    5: [("k", "Bits", "Bits", 5 / 23, "6", "", 5 / 23), ("k", "Rate", "Velocidad", 0.6, "6.0", "kHz", 0.6)],
+    6: [("v", "Filter", "Filtro", ["Low pass", "High pass", "Band pass"], ["Paso bajo", "Paso alto", "Paso banda"], 0),
+        ("k", "Sweep from", "Barrido desde", math.log(16000 / 20) / math.log(1000), "16.0", "kHz",
+         math.log(800) / math.log(1000)),
+        ("k", "Sweep to", "Barrido hasta", math.log(300 / 20) / math.log(1000), "300", "Hz",
+         math.log(15) / math.log(1000)),
+        ("k", "Resonance", "Resonancia", 0.4, "40", "%", 0.4),
+        ("k", "Sweep curve", "Curva del barrido", 0.5, "0", "", 0.5)],
+    7: [("k", "Rate", "Velocidad", 11 / 14, "1/32", "", 11 / 14), ("k", "Open", "Abierta", 0.47, "50", "%", 0.47),
+        ("k", "Depth", "Profundidad", 1.0, "100", "%", 1.0)],
+    8: [("k", "Time", "Tiempo", 3 / 13, "1/8D", "", 3 / 13), ("k", "Feedback", "Realimentación", 0.45 / 0.95, "45", "%",
+                                                              0.45 / 0.95),
+        ("k", "Tone", "Tono", math.log(25) / math.log(100), "5.0", "kHz", math.log(25) / math.log(100)),
+        ("k", "Level", "Nivel", 0.8, "80", "%", 0.8), ("k", "Ping-pong", "Ping-pong", 1.0, "On", "", 1.0)],
+}
+
+
+def module_row(s, x, t2, c2, lane, es=False, width=438):
+    """The picked lane's module, under its name in the lane's pink: today's card for it."""
+    group(s, x, t2, width, LANES_ES[lane] if es else LANES[lane], PINK)
+    items = MODULES[lane]
+    kws = {}
+    for j, it in enumerate(items):
+        if it[0] in ("s", "v"):
+            labels = it[4] if es else it[3]
+            kws[j] = (max(tw(c, 11.5, SANS, 600) for c in labels) + 16) * (len(labels) if it[0] == "s" else 1)
+    nk = sum(1 for it in items if it[0] == "k")
+    step = min(88, (width - sum(kws.values()) - 16 * len(kws)) / max(nk, 1))
+    cx = x
+    for j, it in enumerate(items):
+        if it[0] == "k":
+            _, en, sp, v, val, unit, d = it
+            if val in ("On", "Step", "Event") and es:
+                val = {"On": "Sí", "Step": "Paso", "Event": "Evento"}[val]
+            cell(s, cx + step / 2, c2, sp if es else en, v, val, unit, R=20, default=d)
+            cx += step
+        else:
+            kind, en, sp, ch_en, ch_es, k = it
+            labels = ch_es if es else ch_en
+            kw = kws[j]
+            s.text(cx + kw / 2 + 6, c2, sp if es else en, 11.5, LABEL, SANS, 500, "middle")
+            if kind == "s":
+                keys(s, cx + 6, c2 + 22, kw, 28, labels, k)
+            else:   # a column of keys (the filter's three kinds), so its knobs keep their room
+                for q, lab in enumerate(labels):
+                    keys(s, cx + 6 - 1, c2 + 9 + q * 21.5, kw + 2, 19.5, [lab], 0 if q == k else -1)
+            cx += kw + 16
+
+
 # ------------------------------------------------------------------ A: the deck under the lanes
 def deck_a(s, es=False):
     x, y, w, h = 16, 458, 892, 236
@@ -383,26 +470,29 @@ def deck_a(s, es=False):
     # row 2: the lane picked, its block, the events
     t2, c2 = y + 138, y + 154
     mx = x + 14
-    group(s, mx, t2, 438, T("Delay throw", "Lanzamiento de eco"), PINK)
-    for k, (lab, labes, v, val, unit, d) in enumerate((
-            ("Time", "Tiempo", 3 / 13, "1/8D", "", 3 / 13),
-            ("Feedback", "Realimentación", 0.45 / 0.95, "45", "%", 0.45 / 0.95),
-            ("Tone", "Tono", math.log(5000 / 200) / math.log(100), "5.0", "kHz", math.log(25) / math.log(100)),
-            ("Level", "Nivel", 0.8, "80", "%", 0.8),
-            ("Ping-pong", "Ping-pong", 1.0, "On", "", 1.0))):
-        cell(s, mx + 44 + k * 88, c2, labes if es else lab, v, (T("On", "Sí") if val == "On" else val), unit,
-             R=20, default=d)
+    module_row(s, mx, t2, c2, SEL, es)
     bx = mx + 456
-    group(s, bx, t2, 186, T("Block · step 7", "Bloque · paso 7"))
-    cell(s, bx + 46, c2, T("Amount", "Cantidad"), 0.8, "80", "%", R=20, default=1.0)
-    cell(s, bx + 140, c2, T("Chance", "Probabilidad"), 1.0, "100", "%", R=20, default=1.0)
+    if SEL in BLOCKS:
+        a0, n0, amt, ch = BLOCKS[SEL][0]
+        span = f"{a0 + 1}" if n0 == 1 else f"{a0 + 1}–{a0 + n0}"
+        group(s, bx, t2, 186, (T("Block · step ", "Bloque · paso ") if n0 == 1 else
+                               T("Block · steps ", "Bloque · pasos ")) + span)
+        cell(s, bx + 46, c2, T("Amount", "Cantidad"), amt, f"{amt * 100:.0f}", "%", R=20, default=1.0)
+        cell(s, bx + 140, c2, T("Chance", "Probabilidad"), ch, f"{ch * 100:.0f}", "%", R=20, default=1.0)
+    else:   # a lane with nothing painted: the card says how to paint
+        group(s, bx, t2, 186, T("Block", "Bloque"))
+        for k, line in enumerate((T("Press a step on the lane", "Pulsa un paso del carril"),
+                                  T("and drag to paint a block", "y arrastra para pintar"))):
+            s.text(bx + 93, c2 + 38 + k * 17, line, 11.5, DIM, SANS, 500, "middle")
     ex = bx + 204
     group(s, ex, t2, x + w - 14 - ex, T("Events", "Eventos"))
     cell(s, ex + 46, c2, T("Joins", "Uniones"), (2.0 - 0.5) / 9.5, "2.0", "ms", R=20, default=(2.0 - 0.5) / 9.5)
     cell(s, ex + 140, c2, T("Seed", "Semilla"), 0.0, "1", "", R=20, default=0.0)
 
 
-def option_a(theme="slate", es=False):
+def option_a(theme="slate", es=False, lane=8):
+    global SEL
+    SEL = lane
     use(theme)
     s = frame(UNIT, DECK[1], theme=theme)
     deck(s)
@@ -473,14 +563,16 @@ def option_b():
 def pairs():
     return [("label on card", LABEL, CARD, "text"), ("dim words on card", DIM, CARD, "text"),
             ("value on card", INK, CARD, "text"), ("unit on card", DIM, CARD, "text"),
-            ("value in well", INK, WELL, "text"), ("setting in scope well", SC_INK, "#08070a", "text"), ("group name", LABEL, CARD, "text"),
+            ("value in well", INK, WELL, "text"), ("setting in scope well", SC_INK, "#08070a", "text"),
+            ("unit in scope well", SC_DIM, "#08070a", "text"),
+            ("Freeze word on its key", SC_INK, "#1d1b22", "text"), ("Freeze lamp off on its key", "#6a6578", "#1d1b22", "ui"), ("group name", LABEL, CARD, "text"),
             ("stripe tick on card", STRIPE, CARD, "ui"), ("value arc on card", ACC, CARD, "ui"),
             ("skirt rim on card", RIM, CARD, "ui"), ("knob scale on card", SCALE, CARD, "ui"),
             ("key word", KEY_INK, KEY, "text"), ("key word lit", KEY_ON_INK, KEY_ON, "text"),
             ("lit key on card", KEY_ON, CARD, "ui"), ("rule on card", RULE, CARD, "decor"),
             ("lane name on scope", SC_INK, CELL, "text"), ("lane name picked", PINK_HI, SCOPE, "text"),
             ("key note on scope", SC_DIM, SCOPE, "text"), ("counter on scope", PINK_HI, SCOPE, "text"),
-            ("beat number on scope", SC_DIM, SCOPE, "text"), ("setting in well", SC_INK, WELL, "text"),
+            ("beat number on scope", SC_DIM, SCOPE, "text"),
             ("block on empty cell", PINK, CELL, "ui"), ("block on beat cell", PINK, BEAT, "ui"),
             ("cloud block on cell", GREEN, CELL, "ui"), ("empty cell on scope", CELL_EDGE, SCOPE, "decor"),
             ("grain on scope", GREEN, SCOPE, "ui"), ("grain words", GREEN, SCOPE, "text"),
@@ -495,13 +587,96 @@ TEXT = dict(
     piel_es="Se conserva: grafito, los carriles y la nube en el cristal oscuro de un osciloscopio, los pasos rosa "
             "y los granos verdes, perillas con tapa plateada, teclas con piloto, mayúsculas condensadas con "
             "valores en mono, la franja y las reglas.",
-    A_es="", B_es="", why_es="", fault_en="", A_en="", B_en="", why_en="")
-PASSES = []
+    A_es="Los carriles son la unidad y su índice. Diez carriles en el orden del sonido, cada bloque tan alto como "
+         "su cantidad y, si no es seguro, su probabilidad escrita encima; al final de cada fila, en un pozo, el "
+         "ajuste principal del carril (su figura, su intervalo, sus bits…), así se lee de un vistazo qué hace cada "
+         "uno. El nombre de un carril abre su módulo: la segunda fila de la placa es el módulo del carril elegido "
+         "(se acabaron las páginas: los carriles son las pestañas), junto al bloque elegido (Cantidad, "
+         "Probabilidad) y Uniones y Semilla; la primera fila es el conjunto (Rejilla, Interpretación, Salida, con "
+         "Mezcla de protagonista). La nube conserva su columna: los granos en un osciloscopio de tono × tiempo, "
+         "las notas de la escala encendidas como filas, Congelar en su cristal, y todas sus perillas a la vista.",
+    B_es="Un secuenciador en anillo: los diez carriles como anillos concéntricos alrededor de un reloj de pasos, el "
+         "cursor una manecilla; al lado, la nube y tres tarjetas (el carril elegido, la rejilla, la nube).",
+    why_es="A se lee como una partitura: de izquierda a derecha el tiempo, de arriba abajo los módulos, y cada fila "
+           "dice qué hace sin abrir nada; todo control real está a un clic (el nombre del carril). B es bonito pero "
+           "los anillos interiores quedan cortos para pintar bloques, los nombres no tocan sus anillos, y "
+           "Interpretación y los Granos se esconden.",
+    fault_en="a clear sequencer (ten lanes, one per module) with a grain cloud beside it, but the controls are tiny "
+             "and live on four pages of cards: to touch the throw or the gate you hunt for its page; the cloud "
+             "hides half its knobs",
+    A_en="«Lanes»: the lanes are the unit and its index; ten lanes in the DSP's order, each block as tall as its "
+         "amount, its chance (when not certain) written over it; at each row's end the lane's main setting in a "
+         "well (note value, interval, bits …) so each lane says what it does; a lane's name opens its module: the "
+         "deck's second row is the picked lane's module (no pages: the lanes are the tabs) beside the picked "
+         "block (Amount, Chance) and Joins and Seed; the first row is the whole (Grid, Playing, Output, Mix the "
+         "hero); the cloud keeps its column: grains on a pitch × time scope, the scale's notes lit as rows, Freeze "
+         "on its glass, and every cloud and grain knob in sight",
+    B_en="«Ring»: a ring sequencer, the ten lanes as concentric rings round a clock of steps, the playhead a hand; "
+         "beside it the cloud's scope and three cards (the lane picked, the grid, the cloud)",
+    why_en="A reads like a score: time left to right, modules top to bottom, each row saying what it does without "
+           "opening anything, and every real control one click away (the lane's name); B is handsome but its inner "
+           "rings are too short to paint blocks on, the names do not touch their rings, and Playing and the "
+           "grains' knobs go hidden",
+)
+
+PASSES = [
+    dict(n=1, lenses=(4, 5, 4, 4, 4), score=8.4,
+         changed=["First board: the ten lanes on the scope with each row's main setting in a well at its end, the "
+                  "deck in two rows (the whole; the throw's module, the block picked, the events), the cloud's "
+                  "scope with every cloud and grain knob under it (cap knobs 40 px, Mix 48 px)"],
+         still=["a block's chance drawn as a broken top: it does not say 75 %", "the block picked is not marked on "
+                "its lane", "the module row is the throw's alone: the other lanes have no card",
+                "Night is Slate a step darker", "Paper's scope wells turn white with light words", "Spanish untested"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["the chance in words over its block («75 % chance» / «75 % prob.») in the cell's empty top",
+                  "the block picked outlined in white on its lane; the Block card names its steps",
+                  "the module row drawn for every lane from today's cards (MODULES: knobs and lamp keys, widths "
+                  "from the words), a lane without a block shows how to paint one in the Block card",
+                  "Night its own: the lit steps bloom on the scope", "the scope's wells keep their dark glass in "
+                  "Paper", "Spanish drawn: the names' column 164 px (LANZAMIENTO DE ECO clear of its key), the row "
+                  "ends translated (Paso, Parada, Bajo), «Vaivén clásico» fits its key",
+                  "two extra boards: the filter lane picked, and Spanish"],
+         still=["the filter module misses its sweep curve (fcurve) and packs its knobs 52 px apart",
+                "in Paper the units in the row-end wells (st, bit, %) use the card's grey on dark glass",
+                "Freeze's off lamp shows pale on its key in Paper"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the filter's three kinds stacked as a column of keys, so its four knobs (Sweep from, Sweep to, "
+                  "Resonance, Sweep curve) keep 88 px apart in English, 86 in Spanish; the locale's full words in both languages",
+                  "the row-end wells' units in the scope's own dim ink; the Freeze lamp off in the glass's grey; "
+                  "both pairs added to the contrast list (96 pairs, all pass in Slate, Paper and Night)",
+                  "inventory against fractus.rs: step, bars, swing, xfade, trig, quant, key, seed, mix, out; "
+                  "every lane module (rsize … wlvl, fcurve now too); block amount and chance; clevel, cpos, "
+                  "cspray, csize, cdens, cpitch, crand, cscale, cspread, crev, cwin; cfreeze on the scope — "
+                  "nothing missing, nothing invented", "today's displays carried over: its keyboard of the lanes' "
+                  "keys becomes each lane's key beside its name (C3 … A3, from First key); the amounts it prints on "
+                  "the blocks become the blocks' height, with the picked one's number in the Block card"],
+         still=[]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["self-review trying to withdraw each 5: C — every row reads its job from its end well and the "
+                  "deck names the lane it shows; P — graphite, the scope's glass, pink steps and green grains, cap "
+                  "knobs, lamps and the stripe all kept; K — 40 px caps everywhere, Mix 48 px the one hero, no "
+                  "ring under 39.9 px visible; D — the grains are DEMO_CLOUD's law (position ± spray/2, pitch "
+                  "+7 ± 12 snapped to fifths), blocks are demo_pattern's; L — covered none, smallest text 11 px, "
+                  "densest window 39 items at (680, 218) is the step grid itself (median 15). Nothing measurable "
+                  "left open"],
+         still=["PREGUNTA: today's four pages (Sequencer, Slicing, Colour, Cloud) go away: a lane's name opens "
+                "its module in the deck, the cloud's knobs are always in sight. Recommended as drawn.",
+                "code: the cards' labels are the locale's names without the group's word (Level under CLOUD = "
+                "«Cloud level»); the long names stay for tooltips and automation lanes",
+                "code: «Barrido desde» and «Barrido hasta» stand 9 px apart in Spanish: keep the 86 px step",
+                "code: the Night bloom as the kit's glow under lit cells, not a blur"]),
+]
+
+
+EXTRA = [("fractus-A-filter.png", "A con el carril Barrido de filtro elegido (su módulo en la placa)"),
+         ("fractus-A-es.png", "A en español (Slate)")]
 
 
 def main():
     for th in ("slate", "paper", "night"):
         save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
+    save(option_a("slate", lane=6), UNIT, "A-filter")
+    save(option_a("slate", es=True), UNIT, "A-es")
     save(option_b(), UNIT, "B")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
