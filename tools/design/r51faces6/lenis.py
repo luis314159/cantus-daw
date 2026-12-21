@@ -66,17 +66,17 @@ THEMES = {
                   INK="#17211e", LABEL="#1f2b27", DIM="#3b4a45", RULE="#7f8f89", SHADE=0.40,
                   SKIRT="#20272a", RIM="#596a66", SCALE="#33413d", WELL="#0d1513", WELL_EDGE="#000000",
                   V_INK="#e6f4f0", V_DIM="#a9c4bd", KEY="#2a3134", KEY_EDGE="#0b0f10", LAMP_OFF="#1a2a28",
-                  SEG_OFF="#3a1216", SEG="#ff4d4d", SMOKE="#150708", STRIP="#24302d"),
+                  SEG_OFF="#3a1216", SEG="#ff4d4d", SMOKE="#150708", STRIP="#24302d", ARC="#0a6556"),
     "paper": dict(GLOW=0, BENCH=("#e5e8e6", "#d6dbd8"), ENAMEL=("#d6dfdb", "#c3cec9"), EDGE="#7d8a85",
                   INK="#121c19", LABEL="#1a2622", DIM="#34433e", RULE="#7a8a84", SHADE=0.18,
                   SKIRT="#20272a", RIM="#596a66", SCALE="#2f3d39", WELL="#0d1513", WELL_EDGE="#000000",
                   V_INK="#e6f4f0", V_DIM="#a9c4bd", KEY="#2a3134", KEY_EDGE="#0b0f10", LAMP_OFF="#1a2a28",
-                  SEG_OFF="#3a1216", SEG="#ff4d4d", SMOKE="#150708", STRIP="#24302d"),
+                  SEG_OFF="#3a1216", SEG="#ff4d4d", SMOKE="#150708", STRIP="#24302d", ARC="#0a6556"),
     "night": dict(GLOW=2.2, BENCH=("#0e1113", "#080a0b"), ENAMEL=("#a3aea9", "#8e9a95"), EDGE="#3c4744",
                   INK="#0b1210", LABEL="#0f1715", DIM="#24302c", RULE="#55635e", SHADE=0.55,
                   SKIRT="#181d20", RIM="#4a5a56", SCALE="#1f2a27", WELL="#060b0a", WELL_EDGE="#000000",
                   V_INK="#dcefe9", V_DIM="#9fbdb5", KEY="#202629", KEY_EDGE="#050708", LAMP_OFF="#132220",
-                  SEG_OFF="#2c0d10", SEG="#ff4d4d", SMOKE="#0f0506", STRIP="#1b2523"),
+                  SEG_OFF="#2c0d10", SEG="#ff4d4d", SMOKE="#0f0506", STRIP="#1b2523", ARC="#03332c"),
 }
 THEME = "slate"
 
@@ -268,7 +268,7 @@ def cap(s, cx, cy, r, v, default=0.0, ticks=11, ends=None, fs=11):
             lx, ly = pt(cx, cy, r + 15, a)
             s.text(lx, ly + 10, txt, fs, DIM, MONO, 500, "middle")
     if abs(v - default) > 1e-3:
-        s.path(arc(cx, cy, r + 2.8, ang(min(v, default)), ang(max(v, default))), stroke="#14907d", sw=3,
+        s.path(arc(cx, cy, r + 2.8, ang(min(v, default)), ang(max(v, default))), stroke=ARC, sw=3,
                extra=' stroke-linecap="round"')
     notch(s, cx, cy, r, default)
     s.circle(cx, cy + 1.5, r, fill="#000", op=0.5, filt=s.shadow(2.2, 2.4, 0.5))
@@ -550,7 +550,7 @@ def depth_dial(s, cx, cy, r, v):
     for txt, t in (("0", 0.0), ("50", 0.5), ("100", 1.0)):
         lx, ly = pt(cx, cy, r + 32, ang(t))
         s.text(lx, ly + 4, txt, 12, DIM, MONO, 500, "middle")
-    s.path(arc(cx, cy, r + 4, ang(0), ang(v)), stroke="#14907d", sw=4, extra=' stroke-linecap="round"')
+    s.path(arc(cx, cy, r + 4, ang(0), ang(v)), stroke=ARC, sw=4, extra=' stroke-linecap="round"')
     s.circle(cx, cy + 3, r, fill="#000", op=0.5, filt=s.shadow(3, 4, 0.5))
     s.circle(cx, cy, r, fill=s.lin([(0, "#3a4245"), (1, "#0e1214")]))
     n = 90
@@ -750,9 +750,9 @@ def pairs():
         ("outline", OUTLINE, GLASS, "ui"), ("focus curve", AMBER, GLASS, "ui"),
         ("cut bars", ROSE, GLASS, "ui"),
         ("knob skirt on enamel", SKIRT, e, "ui"), ("knob scale ticks", SCALE, e, "ui"),
-        ("value arc on enamel", "#14907d", e, "ui"), ("default notch", INK, e, "ui"),
+        ("value arc on enamel", ARC, e, "ui"), ("default notch", INK, e, "ui"),
         ("lit lamp window on key", TEAL, KEY, "ui"), ("key on enamel", KEY, e, "ui"),
-        ("lit band key", TEAL, e, "ui"), ("band key number (lit)", "#06201b", TEAL, "text"),
+        ("lit band key against an unlit one", TEAL, KEY, "ui"), ("key edge on enamel", KEY_EDGE, e, "ui"), ("band key number (lit)", "#06201b", TEAL, "text"),
         ("band key number", "#e6f0ed", KEY, "text"),
         ("seven-segment digit", SEG, SMOKE, "ui"), ("unlit segment", SEG_OFF, SMOKE, "decor"),
         ("printed rule", RULE, e, "decor"),
@@ -805,8 +805,43 @@ if __name__ == "__main__":
 
 PASSES = [
     dict(n=1, lenses=(4, 5, 4, 4, 4), score=8.4,
-         changed=["First board: the whole window the instrument; the screen shows the outline and the threshold "
-                  "the detector judges each peak by and what is shaved off; the heroes on the enamel; the deck "
-                  "printed on the same panel"],
-         still=["the shaved part is a sliver at 100 % (narrow rings)", "Depth's 50 sat on its title"]),
+         changed=["First board: the whole window the instrument; the screen shows the outline and the threshold the "
+                  "detector judges each peak by and what is shaved off; the heroes on the enamel; the deck printed "
+                  "on the same panel"],
+         still=["Mix's and Output's wells collided", "Depth's 50 sat on its title", "the badge's emblem ran into "
+                "the name", "the spectrum's ripple regular (it read as a pattern, not a voice)"]),
+    dict(n=2, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["Output's section re-spaced (wells 6 px apart), Depth's title over the dial's 50, the emblem "
+                  "narrowed", "the spectrum's fine structure seeded and irregular",
+                  "the resonances raised to today's height (most cut 5.7 dB, today's shot 4.8)"],
+         still=["the shaved part a few pixels wide at 100 % (narrow rings in 47-Hz bins): the why is drawn but not "
+                "read", "the band numbers lay on the focus curve (measure2: 6 × 12 points)"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["the most-cut ring named in the empty headroom with a leader to its tip, its numbers from the law "
+                  "(«2.9 kHz rings 15.4 dB over the outline: 5.7 dB of it taken off» — depth 0.5 × the soft gate "
+                  "11.4/15.4 × 15.4)", "the shaved part a solid rose under its hatch",
+                  "the focus curve parted under each band's handle, its tint outside the data: nothing over data",
+                  "value arcs a darker teal per theme (3:1 on the enamel; 2.29 before)"],
+         still=["the focus band's «Off» sat on its heading's rule", "empty enamel under the deck"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the heading's rule starts after «Off»; the deck's knobs 44 → 50 px, the badge lower",
+                  "Compared with today's 200 % shot, mark by mark: the legend (Spectrum in / out, Focus) and the "
+                  "frame's numbers; Cut per frequency with its scale; From / To; dBFS 0 … −72; Twice / As set / Left "
+                  "alone; the six band handles, band 1 picked; Depth 0 · 50 · 100 and 50 %; Most cut and Latency in "
+                  "seven segments; Quality (Standard lit), Curve (Soft lit), Listen (What is removed), Channels "
+                  "(Linked lit); the sockets and their lamps; the badge and the model; Sharpness, Selectivity, "
+                  "Attack, Release, From, To, the focus band's switch (off), its six keys, Frequency, Amount, Width, "
+                  "Mix, Output — every turn from cantus-core's ranges, arcs from the defaults (From, Output and Depth "
+                  "move), the default notch wherever the default is not an end (Depth, From, To and Mix have none)",
+                  "Measured (measure2) in Slate, Paper and Night: nothing over data; smallest text 11 px; Depth 124 "
+                  "px, Sharpness and Selectivity 54, the deck's nine knobs 50; the two BNC sockets read 16–30 px but "
+                  "are sockets, not knobs; densest 200 × 200 the focus band's keys and knobs (24 items against a "
+                  "median of 4.5), earned; contrast 30 pairs × 3 themes, none under the bar"],
+         still=["What differs from today on purpose: the deck's cards are printed sections of the instrument; "
+                "Sharpness and Selectivity moved from the deck to the heroes' column; the Width's unit reads «oct» "
+                "(the parameter's unit) where today's card spells «octaves»; Paper keeps the instrument as it is "
+                "(today too), only the bench round it follows the theme",
+                "New for the code: the detector's outline in the meter (one array beside the spectrum and the "
+                "reduction), the threshold drawn from Selectivity, the most-cut ring's note; new strings «What is "
+                "shaved off», «Outline», «Threshold» and the ring's sentence"]),
 ]

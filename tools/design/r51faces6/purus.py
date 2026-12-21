@@ -63,17 +63,17 @@ THEMES = {
                   PLATE=("#e9dfc6", "#d3c7aa"), EDGE="#8d8063", INK="#2a2315", LABEL="#33291a", DIM="#5a4d35",
                   RULE="#a89a78", SHADE=0.40, KNOB="#1c1b19", SCALE="#4a3f2b", WELL="#12100c", WELL_EDGE="#000000",
                   V_INK="#f1ece0", V_DIM="#bfb59f", KEY="#2c2a25", KEY_EDGE="#0d0c0a", KEY_INK="#ece6d8",
-                  DRAWER=("#e2d7bb", "#cdc0a0"), LAMP_OFF="#2b2a26"),
+                  DRAWER=("#e2d7bb", "#cdc0a0"), LAMP_OFF="#2b2a26", ARC="#1d4f8f"),
     "paper": dict(GLOW=0, MAT=("#8fc4a6", "#7db595"), MAT_LINE="#5c9575", MAT_INK="#173527",
                   PLATE=("#ece3cc", "#d8cdb2"), EDGE="#8d8063", INK="#241e12", LABEL="#2e2517", DIM="#534731",
                   RULE="#a89a78", SHADE=0.18, KNOB="#1c1b19", SCALE="#463c29", WELL="#12100c", WELL_EDGE="#000000",
                   V_INK="#f1ece0", V_DIM="#bfb59f", KEY="#2c2a25", KEY_EDGE="#0d0c0a", KEY_INK="#ece6d8",
-                  DRAWER=("#e6dcc2", "#d2c6a8"), LAMP_OFF="#2b2a26"),
+                  DRAWER=("#e6dcc2", "#d2c6a8"), LAMP_OFF="#2b2a26", ARC="#1d4f8f"),
     "night": dict(GLOW=2.0, MAT=("#1d2c1f", "#142015"), MAT_LINE="#34503a", MAT_INK="#b9d2c1",
-                  PLATE=("#b7ad94", "#a1967b"), EDGE="#5c5440", INK="#17120a", LABEL="#1d170d", DIM="#3a3121",
+                  PLATE=("#b7ad94", "#a1967b"), EDGE="#5c5440", INK="#17120a", LABEL="#1d170d", DIM="#251e12",
                   RULE="#7d7257", SHADE=0.55, KNOB="#151412", SCALE="#2d2619", WELL="#0a0907", WELL_EDGE="#000000",
                   V_INK="#ece5d6", V_DIM="#b6ab93", KEY="#22201c", KEY_EDGE="#070605", KEY_INK="#e4ddcc",
-                  DRAWER=("#b1a78d", "#9c9177"), LAMP_OFF="#24231f"),
+                  DRAWER=("#b1a78d", "#9c9177"), LAMP_OFF="#24231f", ARC="#123764"),
 }
 THEME = "slate"
 
@@ -198,7 +198,7 @@ def dial(s, cx, cy, r, v, default=0.0, ticks=11, arc_col=None):
         x1, y1 = pt(cx, cy, r + (10 if i in (0, ticks - 1) else 8), a)
         s.line(x0, y0, x1, y1, SCALE, 1.2)
     if abs(v - default) > 1e-3:
-        s.path(arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default))), stroke=arc_col or "#2f74c0",
+        s.path(arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default))), stroke=arc_col or ARC,
                sw=3, extra=' stroke-linecap="round"')
     notch(s, cx, cy, r, default)
     s.circle(cx, cy + 2, r, fill="#000", op=0.5, filt=s.shadow(2.4, 2.6, 0.5))
@@ -357,8 +357,8 @@ def hum_picture(s, x, y, w, h):
 
     def fx(f):
         return ax0 + (ax1 - ax0) * f / fmax
-    ty0, ty1 = y + 22, y + 62          # notches: 0 … −40 dB
-    by0, by1 = y + 76, y + h - 24      # harmonics: −20 … −80 dBFS
+    ty0, ty1 = y + 32, y + 66          # notches: 0 … −40 dB
+    by0, by1 = y + 80, y + h - 24      # harmonics: −20 … −80 dBFS
     s.text(x + 8, y + 16, "THE NOTCHES", 11, G_DIM, COND, 600, track=0.08)
     s.text(ax0 - 6, ty0 + 4, "0", 11, G_DIM, MONO, 500, "end")
     s.text(ax0 - 6, ty1 + 4, "−40", 11, G_DIM, MONO, 500, "end")
@@ -366,11 +366,9 @@ def hum_picture(s, x, y, w, h):
     s.line(ax0, ty1, ax1, ty1, GRID, 1)
     s.line(ax0, by1, ax1, by1, GRID, 1)
     data_open(s)
-    pts = []
-    n = 600
-    for i in range(n + 1):
-        f = fmax * i / n
-        pts.append((fx(f), ty0 + (ty1 - ty0) * min(40.0, -comb_db(f)) / 40.0))
+    fs_ = sorted(set([fmax * i / 900 for i in range(901)] + [k * HUM_NOW + d for k in range(1, HHARM + 1)
+                                                            for d in (-1.0, -0.5, 0.0, 0.5, 1.0)]))
+    pts = [(fx(f), ty0 + (ty1 - ty0) * min(40.0, -comb_db(f)) / 40.0) for f in fs_ if 0 <= f <= fmax]
     s.poly(pts, stroke=G_INK, sw=1.4)
     for k in range(1, HHARM + 1):
         lv = HARM_LEVEL[k - 1]
@@ -384,8 +382,9 @@ def hum_picture(s, x, y, w, h):
     s.text(x + 8, by0 + 24, "HEARD", 11, G_DIM, COND, 600, track=0.08)
     # the magnifier: the first notch, ±8 Hz
     s.rect(mx, y + 8, 108, h - 16, 4, fill="#05080a", stroke=G_DIM, sw=0.8)
-    s.text(mx + 54, y + 22, "50 Hz ×20", 11, G_DIM, MONO, 500, "middle")
     zx0, zx1, zy0, zy1 = mx + 10, mx + 98, y + 34, y + h - 44
+    zoom = ((zx1 - zx0) / 16) / ((ax1 - ax0) / fmax)
+    s.text(mx + 54, y + 22, f"50 Hz ×{zoom:.0f}", 11, G_DIM, MONO, 500, "middle")
     data_open(s)
     zp = []
     for i in range(81):
@@ -399,7 +398,6 @@ def hum_picture(s, x, y, w, h):
     s.line(cxm - hw, y3, cxm + hw, y3, BLUE_HI, 1.4)
     for ex in (cxm - hw, cxm + hw):
         s.line(ex, y3 - 4, ex, y3 + 4, BLUE_HI, 1.2)
-    s.line(zx1 - 4, zy0, zx1 - 4, zy1, BLUE_HI, 1, dash="2 2")
     s.text(cxm, zy1 + 16, f"width {HWIDTH:.1f} Hz", 11, BLUE_HI, SANS, 500, "middle")
     s.text(cxm, zy1 + 30, f"depth {HDEPTH:.0f} dB", 11, BLUE_HI, SANS, 500, "middle")
 
@@ -428,11 +426,10 @@ def click_picture(s, x, y, w, h, on):
     ly = y + h - 34
     s.rect(x + 10, ly, lw - 20, 18, 3, fill="#05080a", stroke=GRID, sw=1)
     s.text(x + 18, ly + 13, "CLICKS REBUILT", 11, G_DIM, COND, 600, track=0.08)
-    s.text(x + lw - 18, ly + 13, "none yet" if REBUILT == 0 else "", 11, G_DIM, SANS, 500, "end")
     s.text(x + 10, y + h - 6, "Six seconds ago", 11, G_DIM, SANS, 500)
     s.text(x + lw - 10, y + h - 6, "Now", 11, G_DIM, SANS, 500, "end")
     # the loupe
-    cx, cy, r = x + w - 96, y + h / 2 - 6, 56
+    cx, cy, r = x + w - 96, y + h / 2 - 14, 50
     s.circle(cx, cy, r + 4, fill="#2a2621")
     s.circle(cx, cy, r, fill="#05080a", stroke="#cfc6b0", sw=2)
     s.line(cx + r * 0.72, cy + r * 0.72, cx + r * 1.12, cy + r * 1.12, "#2a2621", 9)
@@ -449,7 +446,8 @@ def click_picture(s, x, y, w, h, on):
     s.poly(wp, stroke=mix(WARM, GLASS, 0.2), sw=1.6)
     s.poly(rp[25:37], stroke=BLUE_HI, sw=2.4)
     data_close(s)
-    s.text(cx, y + h - 6, "how a click is rebuilt", 11, G_DIM, SANS, 500, "middle")
+    s.text(cx, y + h - 20, "Each click rebuilt", 11, G_DIM, SANS, 500, "middle")
+    s.text(cx, y + h - 6, "from the music around it", 11, G_DIM, SANS, 500, "middle")
 
 
 def room_picture(s, x, y, w, h, on):
@@ -619,3 +617,116 @@ TEXT = dict(
     why_en="A puts every control beside what it does, each repair with its own picture and full-size knobs; B "
            "crowds the three into one picture and leaves the knobs far from it",
 )
+
+
+def pairs():
+    p_ = PLATE[1]
+    d_ = DRAWER[1]
+    return [
+        ("printed word on plate", LABEL, p_, "text"), ("printed word on drawer", LABEL, d_, "text"),
+        ("module name on drawer", INK, d_, "text"), ("status on drawer", DIM, d_, "text"),
+        ("model line on plate", LABEL, p_, "text"), ("latency on plate", DIM, p_, "text"),
+        ("value in well", V_INK, WELL, "text"), ("unit in well", V_DIM, WELL, "text"),
+        ("key word", KEY_INK, KEY, "text"),
+        ("glass words", G_INK, GLASS_HI, "text"), ("glass scale", G_DIM, GLASS, "text"),
+        ("magnifier words", BLUE_HI, "#05080a", "text"), ("tail note", TAIL_AFTER, GLASS, "text"),
+        ("knob on drawer", KNOB, d_, "ui"), ("knob scale on drawer", SCALE, d_, "ui"),
+        ("value arc on drawer", ARC, d_, "ui"), ("default notch", INK, d_, "ui"),
+        ("knob index", "#f4efe2", KNOB, "ui"),
+        ("lit key strip (hum)", YEL, KEY, "ui"), ("lit key strip (room)", BLUE, KEY, "ui"),
+        ("key on drawer", KEY, d_, "ui"), ("lit lamp on drawer", YEL, d_, "decor"),
+        ("hum needles", YEL, GLASS, "ui"), ("notch curve", G_INK, GLASS, "ui"),
+        ("taken out", BLUE, "#120b08", "ui"), ("heard", WARM, "#120b08", "ui"),
+        ("tail after", TAIL_AFTER, GLASS, "ui"), ("tail before", "#f2f2f2", GLASS, "ui"),
+        ("mat ruler", MAT_INK, MAT[0], "text"),
+        ("printed rule", RULE, p_, "decor"),
+    ]
+
+
+def spanish():
+    out = []
+    for st, size, room in (("Quitar zumbido", 13, 180 - 44 - 18), ("Quitar clics", 13, 120),
+                           ("Quitar sala", 13, 120), ("Oír lo que se quita", 11.5, 150 - 8),
+                           ("A mano", 11.5, 142), ("Estimado", 11.5, 142), ("Suave", 11.5, 142),
+                           ("Frecuencia", 11.5, 98), ("Fundamental", 11.5, 98), ("Armónicos", 11.5, 98),
+                           ("Profundidad", 11.5, 98), ("Anchura", 11.5, 98), ("Mezcla", 11.5, 98), ("Salida", 11.5, 98),
+                           ("Sensibilidad", 11.5, 98), ("Crepitación", 11.5, 98), ("Reducción", 11.5, 98),
+                           ("Caída", 11.5, 98), ("Sonido directo", 11.5, 120), ("Suavizado", 11.5, 98),
+                           ("Tempranas", 11.5, 98)):
+        out.append((st, round(tw(st.upper(), size, COND, 600, 0.10), 1), room))
+    for st, size, room in (("Zumbido 50.01 Hz, Automática", 12, 196), ("0 reconstruidos en total", 12, 196),
+                           ("Caída 0.80 s, puesta a mano", 12, 196),
+                           ("Banco de restauración para zumbidos,", 12.5, 280), ("clics y salas", 12.5, 280),
+                           ("Latencia 0.0 ms", 12, 120), ("La cola bajada 0.0 dB", 11, 240),
+                           ("anchura 2.0 Hz", 11, 100), ("profundidad 40 dB", 11, 100),
+                           ("Cada clic rehecho", 11, 180), ("con la música vecina", 11, 180),
+                           ("Hace seis segundos", 11, 200)):
+        out.append((st, round(tw(st, size, SANS, 500), 1), room))
+    for st, room in (("LO QUE SE OYE", 300), ("LO QUE SE QUITA", 300), ("ARMÓNICOS DEL ZUMBIDO", 300),
+                     ("LAS MUESCAS", 200), ("LOS ÚLTIMOS SEIS SEGUNDOS", 400), ("LA COLA DE LA SALA", 122),
+                     ("CLICS RECONSTRUIDOS", 300)):
+        out.append((st, round(tw(st, 11, COND, 600, 0.08), 1), room))
+    return out
+
+
+def main():
+    for th in ("slate", "paper", "night"):
+        save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
+    save(option_b(), UNIT, "B")
+    use("slate")
+    standard_sheets(UNIT, NAME_ES, PICK, DIRS,
+                    [("slate", (34, 340, 600, 530), "Slate: el cajón del zumbido y su peine"),
+                     ("slate", (580, 340, 1310, 530), "Slate: sus perillas a tamaño completo"),
+                     ("paper", (34, 526, 860, 716), "Paper: el cajón de los clics"),
+                     ("night", (34, 712, 1310, 910), "Night: el cajón de la sala")],
+                    note="Misma ventana (1340 × 940) y marco real (cabecera y pie de hoy); solo cambia el cuerpo.")
+
+
+PASSES = [
+    dict(n=1, lenses=(4, 5, 4, 4, 4), score=8.4,
+         changed=["First board: the spectrogram across the top, three full-width drawers (hum, clicks, room) each "
+                  "with its bat lever, lamp, name, what it does now, its own picture, its keys and its knobs at 50 px "
+                  "in one row; the bench's Output (64 px) by the engraved plate"],
+         still=["the hammered grain read as speckle", "«Set by hand» overflowed its key",
+                "the magnifier's words overflowed their box", "«0 rebuilt in all» printed twice",
+                "the room's tail had no «taken down» words nor an early-kept key"]),
+    dict(n=2, lenses=(5, 5, 4, 5, 4), score=9.2,
+         changed=["the hammered enamel a fine dimpled grain (was speckle); the bat levers on hex nuts, 30 px",
+                  "the room's keys stacked (Set by hand, Estimated, Hear) so every word sits in its key",
+                  "the hum's picture in two lanes with one scale each (the notches 0 … −40 dB over the hum as heard), "
+                  "the harmonics ×1 … ×8; the first notch magnified with its width and depth in words",
+                  "the room's tail: before, after and the early part kept in its legend, today's «The tail taken "
+                  "down 0.0 dB» on the glass", "«Early» (the locale's short form) so Smoothing and it keep apart",
+                  "the spectrogram's rows finer, the hum's rows thin lines"],
+         still=["the Output knobs' scales crossed the drawers' right edge", "a stray dash in the magnifier",
+                "the six-second waveform drawn as trapezoids", "the hum's reading printed twice"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["knob rows 102 px apart, every scale inside its drawer", "the magnifier's width a bracket at −3 dB "
+                  "across the notch, its zoom computed (×15), the stray line gone", "the waveform irregular, from the "
+                  "four phrases", "the spectrogram's duplicate hum reading dropped (the hum drawer says it)",
+                  "value arcs in a darker blue per theme (3:1 on the drawers: 2.66 before); Night's status words "
+                  "darker (4.1 → 4.5:1 and over)",
+                  "Compared with today's 200 % shot, mark by mark: the three modules' levers (hum on, clicks and room "
+                  "off), lamps, names and statuses; 50 Hz lit, 60 Hz, Gentle, Set by hand lit, Estimated, the three "
+                  "Hear keys; the spectrogram's legend, scale, hum markers and «Six seconds ago / Now»; «Clicks rebuilt» "
+                  "and «0 rebuilt in all»; the room's tail, «Decay 0.80 s, set by hand», before / after / early "
+                  "reflections kept, «The tail taken down 0.0 dB»; today's loupe words «Each click rebuilt from the "
+                  "music around it»; the plate, the model, «Latency 0.0 ms», the ruler, the screws; all 19 knobs "
+                  "with their values, turns from cantus-core's ranges, arcs from their defaults (only Frequency moves: "
+                  "Followed), the default notch wherever the default is not an end"],
+         still=["the clicks lane's «none yet» repeated «0 rebuilt in all»"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Review (mine): «none yet» dropped; viewed in full at 100 % in Slate, Paper and Night, the drawers "
+                  "and the comb at 2×: no line through a word, nothing touching",
+                  "Measured (measure2) in the three themes: nothing over data; smallest text 11 px; 18 knobs at 50 px "
+                  "visible and the bench's Output at 64; densest 200 × 200 the spectrogram's scale and legend corner "
+                  "(21 items against a median of 6), earned"],
+         still=["What differs from today on purpose: the tuning fork and the room's sound-wave pictures give way to "
+                "the hum's comb (with its magnified notch) and the tail plot; the spectrogram is shorter (236 px) and "
+                "wider, the tail moved into the room's drawer; the hum's «Hum 50.01 Hz, Followed» is printed once, in "
+                "its drawer; the cards' «Early reflections» reads «Early» (the locale's short form)",
+                "New strings for the code: «The notches», «As heard», «The last six seconds», «early kept», «width … "
+                "Hz», «depth … dB»; the magnifier's zoom is computed from the two scales",
+                "In code: the spectrogram, the needles and the tail come from the meters; Night's glow with the kit's "
+                "rings"]),
+]
