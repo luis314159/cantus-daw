@@ -489,6 +489,13 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
                 us = sweep * (x - xa[j]) * sr / w_note
             xb[j], xa[j] = xa[j], x
             h += x
+        if gap_at is not None and len(gap_at) > 2 and gap_at[0] < i < gap_at[0] + gap_at[2]:
+            # round 7: the tongue's tip withdraws over gap_at[2] samples (a raised cosine); while
+            # the lips would close past it they ride on it (their speed the tongue's)
+            g_t = gap_at[1] * 0.5 * (1.0 + math.cos(math.pi * (i - gap_at[0]) / gap_at[2]))
+            if h < g_t:
+                xa[0] += g_t - h
+                h = g_t
         W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2)) + V * us
         hh = h if h > 0.0 else 0.0
         if area_q != 1.0 and hh > 0.0:      # round 6: the open area grows as h^q (q > 1: the
@@ -757,6 +764,23 @@ TB_VERSIONS = {
     # (GRAIN at B-flat 2 ff, a 240 ms swell at D3 ff)
     "v25": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 3.0, -1.0)), inward_mid=0.0,
                 gamma={"pp": 0.45, "mf": 0.75, "ff": 1.6}),   # v24's two undone
+    # Round 7. v26 (on v22; v23-v25 undone), the bell radiates as an open end, not a monopole:
+    # the on-axis far field over the monopole's for the same flow at the mouth, 2 / |1 - R| from
+    # Levine & Schwinger's on-axis gain (Aarts 2026, arXiv 2612.01816, Eq. 6), the bore's own R
+    # (`bell_gain`). 0 dB at ka 0.17 (F2), +2.6 at 500 Hz, +5.6 at 1 kHz, +6.2 over 1.4 kHz. The
+    # colour probe (`tb_probe7.py colour`, v22 against TinySOL, each cell's shape) wanted -2 to -8 dB
+    # more at 500-1000 Hz at every dynamic (a linear stage's signature), +13 / +6 / +1 dB less at
+    # 2-4 kHz at pp / mf / ff (the source's) and the fundamentals under 125 Hz 15-17 dB weaker.
+    # Probed offline on v22's renders (`axis`): F2 / B-flat 2 / D3 mf centroids 365 / 376 / 438 ->
+    # 506 / 548 / 543 Hz (TinySOL 609 / 628 / 620), but every ff and every pp above D3 over-bright
+    # (G3 ff 953 -> 1310, 1001; F4 pp 553 -> 745, 557)
+    "v26": dict(lips=((0.82, 3.0, 10.0, 1.0), (1.2, 3.0, 4.0, -1.0)), inward_mid=0.0,
+                gamma={"pp": 0.45, "mf": 0.75, "ff": 1.6}, bell_dir=1.0),
+    # v27 (on v26), the microphone 30 degrees off the bell's axis (LS Eq. VI.9's pattern; the takes'
+    # microphone angles are not published, so the angle is a stand-in sized on TinySOL): offline
+    # 0 / 30 / 45 / 60 degrees, median |log2| centroid error 0.23 / 0.16 / - / - (v22 0.12); 30
+    # degrees: F2 / B-flat 2 / D3 mf 458 / 484 / 504 Hz, G3 ff 1014, F4 pp 658
+    "v27": dict(bell_axis=30.0),
 }
 TB_LATEST = "v22"
 
@@ -901,7 +925,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     P, U, Hh = lip2_loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gam, p["zeta"], lips, x0, noise, tongue, detune, lip_det,
                          p.get("sweep", 0.0), 2 * np.pi * v.f, p.get("area_q", 1.0), h_s,
                          p.get("contact", 0.0), p.get("contact_exp", 1.0),
-                         (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn])
+                         (int(S.PRE * sr2), p["tongue_gap"] * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn],
+                          int(p.get("gap_release", 0.0) * sr2))
                          if p.get("tongue_gap") else None)
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
@@ -922,10 +947,92 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
             info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS], u_lip=um)
         y = y + y_add
         info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
+    if p.get("bell_dir"):           # round 7: the bell's on-axis gain over the monopole
+        y = signal.fftconvolve(y, bell_fir(v.bore.r[-1], p.get("bell_dir"), p.get("bell_axis", 0.0)), "same")
     if p["air_db"]:
         import modal_clarinet as MC_
         y = MC_.add_breath(y, p, seed)
     return y, info
+
+
+def _ls_absR(ka):
+    """Levine & Schwinger's |R| of an unflanged pipe (LS Eq. VI.3, as Aarts 2026 writes it)."""
+    from scipy import special as sp_, integrate as si_
+    if ka <= 0:
+        return 1.0
+
+    def f(t):
+        if t <= 0:
+            return 0.0
+        x = ka * math.sin(t)
+        return math.atan2(sp_.j1(x), -sp_.y1(x)) / math.sin(t)
+    v, _ = si_.quad(f, 0, math.pi / 2, limit=200)
+    return math.exp(-2 / math.pi * v)
+
+
+def _ls_gain(ka, th):
+    """Levine & Schwinger's power-gain function G(theta) of an unflanged pipe, normalised to a
+    monopole of equal power (LS Eq. VI.9; Aarts 2026, arXiv 2612.01816, Eqs. 4-5, checked here
+    against his benchmarks: ka 1, |R| 0.6951, G(0) 1.935)."""
+    from scipy import special as sp_, integrate as si_
+    s, c = max(math.sin(th), 1e-9), math.cos(th)
+    R = _ls_absR(ka)
+
+    def f(x):
+        if x <= 0:
+            return 0.0
+        r = sp_.k1e(x) / (math.pi * sp_.i1e(x)) * math.exp(-2 * x)
+        q = math.sqrt(x * x + ka * ka)
+        return math.atan(r) / (q + ka * c) * x / q
+    edges = (0, 1e-3, 0.1, 1, 5, 20, np.inf)
+    tot = sum(si_.quad(f, a_, b_, limit=200)[0] for a_, b_ in zip(edges[:-1], edges[1:]))
+    return (2 * math.sqrt(2 * ka / math.pi) * sp_.j1(ka * s) / (s * math.sqrt(1 + c)) * R / (1 - R * R)
+            * math.exp(ka * c - tot / math.pi))
+
+
+_LS_TAB = {}
+
+
+def _ls_ratio(ka, axis_deg):
+    """sqrt(G(theta) / G(0)): the far-field pressure at `axis_deg` off the bell's axis over the
+    on-axis pressure, tabulated on ka 0.02-3.8 and interpolated."""
+    if not axis_deg:
+        return np.ones_like(ka)
+    if axis_deg not in _LS_TAB:
+        kg = np.linspace(0.02, 3.8, 96)
+        th = math.radians(axis_deg)
+        _LS_TAB[axis_deg] = (kg, np.array([math.sqrt(_ls_gain(k, th) / _ls_gain(k, 1e-6)) for k in kg]))
+    kg, rt = _LS_TAB[axis_deg]
+    return np.interp(ka, kg, rt)
+
+
+def bell_gain(f, a, amount=1.0, axis_deg=0.0):
+    """Round 7: the far-field pressure of an unflanged open end of radius a over the monopole's
+    (j w rho U / 4 pi r) for the same volume flow U at the mouth. On the axis: Levine & Schwinger's
+    power gain over a monopole of equal power is G(0) = (ka)^2 / (1 - |R|^2) (Aarts 2026, Eq. 6);
+    the radiated power is |U|^2 Re Z_rad with Re z = (1 - |R|^2) / |1 - R|^2, so |p(0) /
+    p_monopole| = 2 / |1 - R|: 1 at low ka (a monopole), 2 (+6 dB) as R -> 0. R is the bore's own
+    end (`modal_sax._unflanged`, Norris & Sheng), so the gain and the bore's termination agree.
+    Off the axis by `axis_deg`, times sqrt(G(theta) / G(0)) from LS Eq. VI.9. ka is held at 3.8
+    (the first non-planar mode's cut-off is 3.83); `amount` scales the gain in dB."""
+    ka = np.minimum(2 * np.pi * np.asarray(f, float) * a / C, 3.8)
+    mag, dl = S._unflanged(ka)
+    R = -mag * np.exp(-2j * ka * dl)
+    return (2.0 / np.abs(1.0 - R) * _ls_ratio(ka, axis_deg)) ** amount
+
+
+_BELL = {}
+
+
+def bell_fir(a, amount=1.0, axis_deg=0.0, n=2048):
+    """`bell_gain` as a zero-phase FIR at SR (`n` taps, centred, Hann-windowed)."""
+    key = (round(float(a), 6), float(amount), float(axis_deg), n)
+    if key not in _BELL:
+        fr = np.fft.rfftfreq(n, 1.0 / SR)
+        h = np.fft.irfft(bell_gain(fr, a, amount, axis_deg), n)
+        h = np.roll(h, n // 2) * np.hanning(n)
+        _BELL[key] = h
+    return _BELL[key]
 
 
 LIP_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12)

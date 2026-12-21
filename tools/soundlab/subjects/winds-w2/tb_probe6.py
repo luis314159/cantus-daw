@@ -61,7 +61,9 @@ def attack_line(tag, x, midi, m=None):
     g = (m.get("attack") or {}).get("glide") or {}
     pk, c = env_course(x, midi)
     gl = " ".join(f"{g.get(k, g.get(int(k), np.nan)) or np.nan:+6.0f}" for k in GL)
-    return (f"{tag:30s} glide 5/10/20/40/80 ms {gl} | peak {pk:+5.1f} | env10ms "
+    t20 = [v for v in ((m.get("attack") or {}).get("t20") or [])[1:5] if v is not None]
+    bd = float(np.median(t20)) if t20 else np.nan
+    return (f"{tag:30s} glide 5/10/20/40/80 ms {gl} | peak {pk:+5.1f} | build {bd:+4.0f} | env10ms "
             + " ".join(f"{v:+4.0f}" for v in c[:15]))
 
 
