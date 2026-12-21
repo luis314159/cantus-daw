@@ -954,6 +954,19 @@ TB_VERSIONS = {
     # 0.68, on both 0.92 / 0.82 / 0.89 / 0.78, 1.0 on both 0.93 / 0.85 / 0.88 / 0.78) and the
     # steepening 6200 Pa
     "v50": dict(flutter_cents=0.9, flutter_on="both", ft_ref=6200.0),
+    # v51 (on v49; v50 rejected): the steepened part's 20 ms peak held under 1.3 x its steady
+    # median (`steep_cap`). The click was the steepening alone: at G3 ff the mouthpiece wave moved
+    # 1.0-1.2 x its steady peak at the attack and the release, the steepened part 2.7-3.0 x, the
+    # sound 2.8 / 2.3 x; with the cap 1.4 / 1.2 x (TinySOL's attack peaks +3 to +8.6 dB in level)
+    "v51": dict(flutter_cents=0.5, flutter_on=None, ft_ref=5800.0, steep_cap=1.3),
+    # Round 11's ladder, all rejected (v27 stays, bit-identical; v49 the best of the new lip).
+    # TinySOL median (features over 1.5) / listener sax, W2: v44 1.09 (8) / 4, 2; v46 1.40 (12) /
+    # 2, 0; v47 1.17 (8) / 4, 3; v48 1.36 (11; C4 ff silent) / 14, 14; v49 1.16 (8) / 1, 0; v50
+    # 1.21 (6) / 3, 2; v51 1.21 (8) / 2, 1. Iowa once: v27 1.09 (9), v44 1.41 (12), v49 1.33 (12).
+    # Probed, not adopted: the steepening at a steady amplitude per dynamic (`steep_pa`) and by the
+    # wave's steepest slope (`steep_shock`): ff's centroid per note at one setting still spans
+    # 375-2414 Hz; the swing at Boutin's swept share (0.45 at B-flat 2) sits on a regime jump
+    # (0.25 at gain 0.2, 0.79 and cup h3 +18 dB at 0.35)
     # Round 10's ladder, all rejected (v27 stays; v44 the best of the new lip). TinySOL median
     # (features over 1.5) / renders that sound / listener sax, W2: v27 0.88 (6) / 21 / 0, 0; v37
     # 1.24 (10) / 21 / 5; v38 1.26 (10) / 19 / 17; v39 1.29 (11) / 19 / 17-18; v40 1.07 (9) / 20 /
@@ -1194,6 +1207,18 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # the steepened wave reaches the bell's throat L / c after the leadpipe's start
         d_ = np.interp(np.arange(len(d_)) - L / C * SR, np.arange(len(d_)), d_, left=0.0)
         y_add = signal.fftconvolve(d_, v.ir_p)[:len(d_)]
+        if p.get("steep_cap"):      # round 11: the steepened part's 20 ms peak held under `steep_cap`
+            # x its steady median: v49's G3 ff clicked at the attack and the release, the steepened
+            # part 2.7-3.0 x its steady level while the mouthpiece wave moved 1.0-1.2 x (the shock's
+            # onset steep in the wave's slope); a real shock's added part is bounded by the wave
+            k_ = max(1, int(0.01 * SR))
+            from scipy.ndimage import maximum_filter1d
+            env = maximum_filter1d(np.abs(y_add), 2 * k_ + 1)   # the peak in each 20 ms
+            ia, ib = int((S.PRE + 0.4) * SR), int((S.PRE + dur) * SR)
+            ref = float(np.median(env[ia:ib])) if ib > ia + k_ else float(np.median(env))
+            g_ = np.minimum(1.0, p["steep_cap"] * ref / np.maximum(env, 1e-12))
+            g_ = signal.fftconvolve(g_, np.ones(k_) / k_, "same")
+            y_add = y_add * g_
         if p.get("_debug"):
             info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS], u_lip=um,
                         u_sw=signal.resample_poly(LAST["us"], 1, OS))

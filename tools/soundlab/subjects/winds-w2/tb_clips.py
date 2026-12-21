@@ -9,6 +9,8 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 trombone:v27 --r8
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r9 trombone:v36 trombone:v27 --r9
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r10 trombone:v44 trombone:v27 --r10
+    python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v49 trombone:v27 --r11
+    python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v51 trombone:v27 --r11b
 """
 import json
 import sys
@@ -140,6 +142,23 @@ CLIPS_R10 = [
 ]
 
 
+CLIPS_R11 = [
+    ("78-trombon-Sib2-mf", 46, "mf",
+     "Ojo: «modelo» es un CANDIDATO (v49) que no adoptamos todavía, y «modelo-anterior» es el actual (v27). "
+     "Es la misma nota que la carpeta 77: el candidato de la ronda pasada empezaba bajo. Ahora la nota "
+     "arranca más cerca de su altura (a los 20 ms, 40 cents por debajo; antes 115; el real 13 por debajo, "
+     "el actual 13 por encima) y suena más brillante (557 Hz; antes 446; real 628; actual 484)."),
+]
+
+CLIPS_R11B = [   # round 11's second candidate, v51 (v49 with the steepening's peak held): `--r11b`
+    ("79-trombon-Sol3-ff", 55, "ff",
+     "Ojo: «modelo» es el CANDIDATO v51 (el v49 de la carpeta 78 con un límite al empinamiento de la onda) y "
+     "«modelo-anterior» el actual (v27). Es la nota de la carpeta 74: el chasquido del principio (y el del "
+     "final) ya no está. Pero este fuerte sale más oscuro que el real (689 Hz; real 1001; actual 1014): el "
+     "brillo del fuerte, nota a nota, es lo que más le falta al candidato."),
+]
+
+
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -177,7 +196,11 @@ def build(out, new_m, prev_m="trombone:v7", clips=None):
         (d / "NOTA.md").write_text("\n".join(txt) + "\n", encoding="utf-8")
         made.append(info)
         print("  ", folder, {k: v["lufs"] for k, v in info["clips"].items()}, info["octave"], flush=True)
-    (out / "clips.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+    cj = out / "clips.json"         # round 11: two candidates in one folder, each run keeps the other's
+    keep = [c for c in (json.loads(cj.read_text(encoding="utf-8")) if cj.exists() else [])
+            if c["folder"] not in {m["folder"] for m in made}]
+    cj.write_text(json.dumps(sorted(keep + made, key=lambda c: c["folder"]), indent=1, ensure_ascii=False),
+                  encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -185,5 +208,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
           else CLIPS_R6 if "--r6" in sys.argv else None)
