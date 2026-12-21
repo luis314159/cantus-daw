@@ -312,13 +312,11 @@ def projection(s, x, y, w, h):
     s.line(X(0), cy0, X(0), iy1, VGRID_HI, 1)
     s.line(cx0, Y(0), ox1, Y(0), VGRID_HI, 1)
     s.rect(cx0, cy0, S, S, 2, fill="none", stroke=VGRID_HI, sw=1)
-    s.text(X(0) + 6, cy0 + 14, "OUT", 11, V_DIM, COND, 600, track=0.08)
     s.text(x + 10, y + 16, "CURVE", 11.5, V_DIM, COND, 600, track=0.12)
-    s.text(cx0 + S - 4, Y(0) - 6, "IN", 11, V_DIM, COND, 600, "end", track=0.08)
-    s.line(cx0 + S, Y(0) - 12, cx0 + S, Y(0) + 12, VGRID_HI, 1)
-    s.text(ox0 + 2, cy0 + 14, "OUT, as it plays  →", 11, V_DIM, SANS, 500)
-    s.text(x + 10, iy0 + 12, "IN", 11, V_DIM, COND, 600, track=0.08)
-    s.text(x + 10, iy0 + 26, "↓", 12, V_DIM, SANS, 500)
+    # each axis named once, at its own end: out where the vertical axis meets the output wave, in where the
+    # horizontal axis meets the input sine
+    s.text(ox0 + 4, cy0 + 12, "OUT  →", 11, V_DIM, COND, 600, track=0.08)
+    s.text(x + 10, iy0 + 10, "IN  ↓", 11, V_DIM, COND, 600, track=0.08)
     # the wire (no curve), faint, for scale
     s.line(X(-XR), Y(-XR), X(XR), Y(XR), DRY, 1, dash="3 4")
     data_open(s)
@@ -483,8 +481,8 @@ def spanish():
         ("Válvula / Recorte / Pliegue / Overdrive (keys)", max(tw(m, 12.5, COND, 600) for m in
                                                                ("Válvula", "Recorte", "Pliegue", "Overdrive", "Cinta")), 52),
         ("CURVA", tw("CURVA", 11.5, COND, 600, 0.12), 140),
-        ("SALE / ENTRA", tw("ENTRA", 11, COND, 600, 0.08), 40),
-        ("SALE, al sonar →", tw("SALE, al sonar  →", 11, SANS, 500), 380),
+        ("ENTRA ↓ (left of the sine)", tw("ENTRA  ↓", 11, COND, 600, 0.08), 70),
+        ("SALE →", tw("SALE  →", 11, COND, 600, 0.08), 380),
         ("PICO DE ENTRADA", tw("PICO DE ENTRADA", 11, COND, 600, 0.08), 126),
         ("Cinta: suave, armónicos impares · los agudos saturan antes",
          tw("Cinta: suave, armónicos impares · los agudos saturan antes", 11.5, SANS, 500), 396),
@@ -572,6 +570,24 @@ PASSES = [
                 "static curve alone gives THD 4.5 % and bars within 4 dB: emphasis and the filters are in the unit, "
                 "not in the curve); the dB scale labelled every 40",
                 "New strings: «OUT, as it plays», «Peak in» exists; «Tape: …» joins sat.words and sat.how",
+                "For code: the input and output waves from the peak meter (a sine at the peak, not the music); the "
+                "projections follow the drive; Night's bloom with the kit's glow"]),
+    dict(n=4, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["Review (the coordinator, 2026-12-21) — row 3's 10 withdrawn: the transfer's axes were named in "
+                  "confusing places: an «IN» at mid-height on the box's right edge beside a projection, a second «IN ↓» "
+                  "under it, «OUT» both in the box and as «OUT, as it plays»"],
+         still=["name each axis once, at its own end; keep the projections unlabelled"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["each axis named once at its own end: «OUT →» where the vertical axis meets the output wave (top), "
+                  "«IN ↓» where the horizontal axis meets the input sine (left, beside it); the box's «OUT», the "
+                  "mid-height «IN» and its tick gone; the projections unlabelled",
+                  "read at 2× in the three themes: no word on a line, nothing names two things",
+                  "Spanish: «SALE →», «ENTRA ↓» fit; measure2 and the contrast pairs re-run (numbers in the report)"],
+         still=["Differs from today on purpose: the models a row (today a column); the loop of the signal over the "
+                "curve is gone (the waves show it); the harmonics' bars and readings are today's measure (the static "
+                "curve alone gives THD 4.5 % and bars within 4 dB: emphasis and the filters are in the unit, not in "
+                "the curve); the dB scale labelled every 40",
+                "New strings: «OUT →» / «IN ↓» use sat.axis.*; «Tape: …» joins sat.words and sat.how",
                 "For code: the input and output waves from the peak meter (a sine at the peak, not the music); the "
                 "projections follow the drive; Night's bloom with the kit's glow"]),
 ]

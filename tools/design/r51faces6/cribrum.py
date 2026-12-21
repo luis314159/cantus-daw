@@ -705,7 +705,7 @@ def output(s, x, y, w, h):
     legend(s, x + 16, y + 140, "Oversampling", 11.5, DIM)
     seg(s, x + 16, y + 148, 156, 28, ["1×", "2×", "4×"], 1)
     T = TURN
-    cell(s, x + w - 62, y + 36, "Mix", 32, *T["mix"], "100", "%", lsize=13)
+    cell(s, x + w - 62, y + 40, "Mix", 21, *T["mix"], "100", "%")
     cell(s, x + 64, y + 186, "Spread", 21, *T["spread"], "0.30", "oct")
     cell(s, x + w - 62, y + 186, "Output", 21, *T["out"], "+3.0", "dB")
 
@@ -937,6 +937,20 @@ PASSES = [
                   "the strips' knobs spread to their ends (no empty right quarter)",
                   "Measured in Slate, Paper and Night: covered none, smallest text 11 px, 19 knobs 43.6–87.6 px, "
                   "densest 200 × 200 21 items against a median of 9 (the depth knobs over the filter's head), earned"],
+         still=["Differs from today on purpose: both filters at once instead of the A | B tabs; the movers' depth arcs "
+                "in the skin's movement amber (today cyan); the reach as rows per mover (today one bar through A's "
+                "handle and «Cutoff reach» in the LFO's panel); «Spread» is the locale's short form",
+                "New strings: «adds now», «set 900 Hz», «passes», «held back», «All»",
+                "For code: the rows and dots from the telemetry's moved cutoff; the leads are drawing only (a click on "
+                "a mover chooses it, as today's cards); Night's bloom with the kit's glow rings"]),
+    dict(n=4, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21) — row 3's 10 withdrawn: Mix in Output was drawn about as "
+                  "large as Resonance (68 px): three heroes, the hierarchy blurred"],
+         still=["Cutoff and Resonance should lead alone; Mix at the secondary size, the Output card balanced"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["Mix at the secondary size (R 21: 45.6 px visible, as Spread and Output), top right of Output, over "
+                  "Output's knob: the card's three knobs one size, Cutoff (87.6) and Resonance (71.6) the only heroes",
+                  "measure2 and the contrast pairs re-run in Slate, Paper and Night (numbers in the report)"],
          still=["Differs from today on purpose: both filters at once instead of the A | B tabs; the movers' depth arcs "
                 "in the skin's movement amber (today cyan); the reach as rows per mover (today one bar through A's "
                 "handle and «Cutoff reach» in the LFO's panel); «Spread» is the locale's short form",
