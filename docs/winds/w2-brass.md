@@ -1,11 +1,13 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-9 (sections 6-9) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-10 (sections 6-10) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
 tenth; round 9 rebuilt the lip on those measurements (v32-v36, rejected: right at the mouthpiece,
-not yet in the sound); the odd/even, the low fundamentals and C4's start are still open).
+not yet in the sound); round 10 took the new lip from TinySOL 1.25 and 36 listener failures to
+1.09 and 4 (v37-v45, rejected: v44 the best, still behind v27; the start's pitch and the mf colour
+are what is left); the odd/even, the low fundamentals and C4's start are still open on v27).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -927,6 +929,138 @@ current v27:
 - 72 C4 mf (darker);
 - 73 G3 ff (the irregular loud lip, the reason it is not adopted).
 
+## 10. Round 10 (2026-12-21): the new lip made to play
+
+Round 9's lip (Boutin et al. 2015) was right at the mouthpiece and wrong in the sound. This round
+took the four items of 9.4 one at a time, each with a probe that switches one thing. Nothing new
+was read; the numbers below are this repository's measurements. Everything ran on C:
+(`W2_OUT=C:/projects/daw-winds/scratch-r10/w2`), F: being at its floor.
+
+### 10.1 The grain: the press, not the contact law (item 1)
+
+`tb_probe9.py gate` renders each cell afresh and runs the listener's gates on it (GRAIN fires
+over 2 x the takes' largest, AIR over 3 dB above every take). On v36, six cells:
+
+| change | GRAIN ratio | gate failures |
+|---|---|---|
+| v36 as it was | 2.2-3.6 | 13 |
+| the contact a tissue law (force as the overlap squared or cubed, 50-500, with loss) | 2.0-2.8 | 7-13 |
+| the aim at +5 or +35 cents | 2.2-3.4 | 6-7 |
+| **the press halved (`x0_rel` 0.9 -> 0.5)** | **0.7-1.4** | **1** |
+
+The cause was the lips pressed shut at rest (round 5's `x0_rel` 0.9, sized for the old lip). On
+eight cells the press gave 31 / 11 / 11 / 22 failures at 0 / 0.3 / 0.5 / 0.7; at 0.5 with the
+tissue law (`contact_exp` 2, `contact` 50, `contact_damp` 2) and the conductance 0.75, 4. That
+is **v37**. The contact law helps a little and stays (it is the right shape for tissue), but it
+was not the grain.
+
+### 10.2 The loud regime (item 2)
+
+- **AIR at ff is the lip past its pressure.** B-flat 2 / B-flat 4 ff, dB over every take: +17.6
+  / +21.5 at gamma 3.0, +1.4 / +8.3 at 2.5, +1.1 / -4.0 at 2.0. Turbulence, jitter, the player's
+  wander and the overshoot each move it less than 6 dB. More loss in the saturating opening
+  helps the low notes only (`ceil_damp` 6 at gamma 3.0: B-flat 2 ff +3.6, B-flat 4 ff +22.1).
+- **F2 ff needs more than B-flat 4 ff.** F2 ff's GRAIN 6.0 / 3.1 / 0.3 at gamma 2.0 / 2.25 /
+  2.5; B-flat 4 ff's AIR +2.6 / +9.3 / +17.3. v44 blows ff at 2.3 x (f / 196)^-0.13.
+- **At a regular gamma the brightness has to come from the steepening.** ff at gamma 2.0 had
+  an mf's colour (385-565 Hz; TinySOL 850-1040). The steepening's pressure scale was round 9's
+  `ft_ref` x f (F&T's threshold law); at that law the top ff notes turned harsh, because the
+  shock distance shortens as amplitude x f. Scale 7000 Pa x f^e:
+
+  | e | G3 ff | F4 ff | B-flat 4 ff |
+  |---|---|---|---|
+  | 0.3 | 866 | 600 | 542 |
+  | 0.45 | 1132 | 840 | 625 |
+  | 0.6 | 1527 | 1437 | 914 |
+  | TinySOL | 1001 | 946 | 1036 |
+
+  The onset of the shock is steep in amplitude (twice the scale: G3 ff 414 -> 1870 Hz, F4 ff
+  565 -> 2903), so no single law fits every note. Setting the steepening by its shock-distance ratio sigma per
+  dynamic (`steep_sigma`) was worse: F4 ff 533 Hz at sigma 1 and 2568 at 2. v43-v44 keep
+  6500 x f^0.6.
+- **The wander on the bore churns.** Round 4's lesson again: v40 put the slow pitch wander back
+  on the bore and the waveform-shape churn read 8.99 (B-flat 2 / G3 / F4 mf 0.23 / 0.24 / 0.46
+  rad; takes 0.02-0.14). On the lip at gain 1 / 2: 0.06 / 0.03 / 0.07 and 0.09 / 0.05 / 0.10. On
+  the lip and the bore together (`both`), as on the bore. v42 on: the lip at 1.5.
+- **The ff turbulence, steepened, is air.** v43's AIR at D3 / F4 / B-flat 4 ff went at
+  noise 0 (turbulence per dynamic, `noise` as a dict). Taking it away entirely (v45) did not
+  clear F4 / B-flat 4 ff in the full render; v44's 0.002 stays.
+
+### 10.3 The swept flow and the player (items 3-4)
+
+- **The swing** (`swing`: a separate oscillator for the flow the lips sweep, driven by the
+  pressure difference, not opening them): at gain 0.05 it changed little; at 0.2 it broke every
+  cell it touched (20 gate failures, PITCH in each). It is not sized against Boutin's 180 of 400
+  cm^3/s yet.
+- **The tongue's overshoot back** (0.3 / 0.3 / 0.2, ff 0.5 from v42): the build of partials
+  2-5 3.69 -> 1.31-1.69. But the start's pitch is wrong: at 20 ms v44's pp and mf are flat (-6
+  to -360 cents, most -50 to -175) and its ff sharp (+16 to +370); TinySOL reads -64 to +79. That
+  is the worst item left (2.76 TinySOL, 4.64 Iowa).
+
+### 10.4 The ladder
+
+| version | the change | TinySOL median (> 1.5) | sounds | listener sax / W2 |
+|---|---|---|---|---|
+| **v27** | | **0.88** (6) | 21 | **0 / 0** |
+| v36 | round 9's last | 1.12 (8) | 20 | 36 / 36 |
+| v37 | the press halved, tissue contact, conductance 0.75 | 1.24 (10) | 21 | 5 / 5 |
+| v38 | wander on the lip at 1, ff gamma 3.5 with a lossy ceiling, 3000 Pa | 1.26 (10) | 19 | 17 / 16 |
+| v39 | 4000 Pa | 1.29 (11) | 19 | 17 / 18 |
+| v40 | ff gamma 2.0, wander on the bore, overshoot back | 1.07 (9) | 20 | 1 / 0 |
+| v41 | ff gamma 2.5 | 1.14 (9) | 21 | 2 / 1 |
+| v42 | wander on the lip at 1.5, steepening 7000 x f^0.5, ff overshoot 0.5 | 1.13 (7) | 20 | 4 / 6 |
+| v43 | 6500 x f^0.6 | 1.09 (6) | 20 | 6 / 7 |
+| **v44** | ff turbulence 0.002, ff gamma 2.3 tilted 0.13 | **1.09** (8) | **21** | **4 / 2** |
+| v45 | no ff turbulence | 1.17 (8) | 21 | 4 / 2 |
+
+Iowa, judged once: v27 **1.09** (9), v36 1.42 (13), v44 1.41 (12).
+
+**Won** (v27 -> v44, TinySOL / Iowa):
+- odd/even 5.37 -> 2.79 / 4.26 -> 1.79;
+- the build of partials 2-5 1.77 -> 1.31 / unchanged at 2.62;
+- noise locked to the period 1.94 -> 1.42 / 1.77 -> 1.59;
+- the churn and the centroid hold (0.96, 0.88); F4 pp's odd/even -12.5 dB (TinySOL -18.5, v27
+  +5.0); G3 ff 1047 Hz with odd/even -3.5 (TinySOL 1001 and -2.7; v27 1014 and +4.2).
+
+**Lost:**
+- the pitch at 20 ms 1.05 -> 2.76 / 2.15 -> 4.64 (pp and mf start flat, ff sharp);
+- the colour law 2.97 -> 5.05 / 1.81 -> 3.41 (pp and mf keep their colour as the level moves:
+  0.6-1.3 where the takes read 1.5-4);
+- the frequency coherence 2.64 -> 3.61 / 1.84 -> 2.53;
+- level flutter 10-30 Hz 1.23 -> 2.19, pitch wander 0.5-2 Hz 0.69 -> 1.80;
+- the brightening soft to loud 1.20 -> 2.39;
+- the mf colour at C4-B-flat 4 (C4 mf 458 Hz, TinySOL 707, v27 690);
+- a click at G3 ff's start, 12 dB over the steady peak (the attack's wave steepened at once).
+
+### 10.5 What is still to change
+
+1. **The start's pitch.** The new lip begins flat at pp and mf (most -50 to -175 cents at 20 ms)
+   and sharp at ff (+16 to +370). Probe the lip's
+   own frequency in the first 30 ms (the outward mode at 0.82 f speaks before the bore's echo
+   returns), the overshoot's share of it, and the aim.
+2. **The mf colour and the colour law.** pp and mf are too round and too steady in colour. The
+   source needs some nonlinearity at mf (the opening's shape, the contact's share), not more
+   steepening, which jumps.
+3. **The attack's click.** Steepen the attack with the steady scale's ceiling, or give the
+   steepening the wave's slow envelope rather than its instant amplitude.
+4. **F4 / B-flat 4 ff AIR** (+4.3 to +5.9 dB) and **F2 / B-flat 2 ff BLUNT** (attack peaks
+   +4 to +6.4 dB, takes +7 to +8.6).
+5. **The swing**, sized against Boutin's swept flow.
+6. **The player's motions re-sized** for the lip at 1.5: the coherence, the 10-30 Hz level
+   flutter, the slow pitch wander.
+
+### 10.6 The clips
+
+`tb_clips.py C:/projects/daw-winds/w2-brass-clips-r10 trombone:v44 trombone:v27 --r10` makes
+four folders. They are on C: until F: has room. `modelo.wav` is the **rejected candidate v44**
+and `modelo-anterior.wav` the current v27:
+
+- 74 G3 ff: the regular loud lip, with its click (the candidate is 6.5 dB quieter so that it
+  stays under -1 dBFS);
+- 75 F4 pp: odd/even and colour won;
+- 76 C4 mf: too dark;
+- 77 B-flat 2 mf: the flat start.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -953,6 +1087,9 @@ python -I tb_probe9.py lip v27 46:0.58,65:0.58 contact=5 zeta=1.0 zeta_exp=1.5 a
 python -I tb_probe9.py robust v32 41mf,46mf,50pp,55ff,58mf,60mf,65pp,70mf          # does each cell speak through the player
 python -I tb_probe9.py law v34 46,65                                                # level against mouth pressure (F&T)
 python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r9 trombone:v36 trombone:v27 --r9
+python -I tb_probe9.py gate v40 41ff,46ff,70ff "" "|" gamma=0.45,0.75,2.5 "|" noise=0.006,0.006,0.002   # round 10: the listener's gates on fresh renders
+W2_OUT=C:/some/scratch python -I deep_w2.py steps trombone ...    # every render, cache and table under W2_OUT (copy cache/, battery/, listener-calibration.json there first)
+python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r10 trombone:v44 trombone:v27 --r10
 ```
 
 | file | what |
@@ -964,6 +1101,8 @@ python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r9 trombone:v36 
 | `lip_trombone.py` (round 6) | `press_follow` / `press_lag`, `tongue_gap`, `contact`, `area_q`, `inward_mid`, `flutter_on`, versions v16-v23 |
 | `lip_trombone.py` (round 9) | `contact` with `lip_aim` / `LIP_TRIES_WIDE`, `zeta_exp`, `ft_ref`, `ceil` / `ceil_abs`, the swept flow recorded (`u_sw`), versions v32-v36 |
 | `tb_probe9.py` | round 9's probes: `lip` (Boutin et al.'s readings), `robust`, `law` |
+| `lip_trombone.py` (round 10) | the tissue contact (`contact_exp`), the swing (`swing`), the wander on lip and bore (`both`), `ft_exp`, `steep_sigma` (not adopted), the turbulence per dynamic, versions v37-v45 |
+| `tb_probe9.py` (round 10) | `gate`: the listener's gates, grain ratio and AIR margin on fresh renders |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
 | `tb_probe7.py` | round 7's probes: `colour`, `axis`, `cells` |

@@ -926,6 +926,14 @@ TB_VERSIONS = {
                 ff_tilt=0.13),
     # v45: v44 with no turbulence at ff (v44's F4 / B-flat 4 ff AIR +5.9 / +4.7 at 0.002)
     "v45": dict(noise={"pp": 0.006, "mf": 0.006, "ff": 0.0}),
+    # Round 10's ladder, all rejected (v27 stays; v44 the best of the new lip). TinySOL median
+    # (features over 1.5) / renders that sound / listener sax, W2: v27 0.88 (6) / 21 / 0, 0; v37
+    # 1.24 (10) / 21 / 5; v38 1.26 (10) / 19 / 17; v39 1.29 (11) / 19 / 17-18; v40 1.07 (9) / 20 /
+    # 1, 0 (the churn 8.99: the wander on the bore); v41 1.14 (9) / 21 / 2, 1; v42 1.13 (7) / 20 /
+    # 4, 6; v43 1.09 (6) / 20 / 6, 7; v44 1.09 (8) / 21 / 4, 2; v45 1.17 (8) / 21 / 4, 2. Iowa once:
+    # v27 1.09 (9), v36 1.42 (13), v44 1.41 (12; the pitch at 20 ms 4.64, v27 2.15). v44's G3 ff
+    # opens with a click 12 dB over its steady peak (the attack's wave steepened at once). The
+    # swing (swept flow, `swing`) at gain 0.05 changed little, at 0.2 broke every cell it touched.
     # Round 9's ladder, all rejected (v27 stays). TinySOL median (features over 1.5) / renders
     # that sound / listener failures sax / W2: v27 0.88 (6) / 21 / 0 / 0; v32 1.36 (13) / 19 /
     # 39 / 40; v33 1.25 (10) / 19; v34 1.27 (10) / 18 / 44 / 47; v35 1.25 (10) / 20 / 45 / 46;
@@ -1064,8 +1072,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # moves the lip's tension, not the bore (the slide holds still within a note)
         lip_det, detune = detune ** p.get("lip_gain", 1.0), None
     elif p.get("wander_on") == "both" and detune is not None:   # round 10: the lip and the bore
-        # by the same cents (the bore alone churns the partials' phases, the lip alone at gain 3
-        # puts air between them on the wider lip)
+        # by the same cents (probed, not adopted: it churns as the bore alone does, B-flat 2 / G3 /
+        # F4 mf 0.30 / 0.27 / 0.49 rad; takes 0.02-0.14)
         lip_det = detune ** p.get("both_gain", 1.0)
         detune = lip_det
     x0 = p["x0"]
@@ -1118,7 +1126,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     if p_ref and p.get("steep_gain"):   # round 10: the steepening's own scale over the lip's
         # (the forward wave's amplitude in Pa x `steep_gain`; v27 steepened at 13 kPa per gamma)
         p_ref = p_ref * p["steep_gain"]
-    if p.get("steep_sigma"):        # round 10: the steepening set by its shock-distance ratio
+    if p.get("steep_sigma"):        # round 10 (probed, not adopted: G3 ff 573 Hz at sigma 1, F4 ff
+        # 533 at 1 and 2568 at 2, B-flat 2 ff 1255 at 1): the steepening set by its shock-distance ratio
         # sigma = beta omega A L / (rho c^3) per dynamic (A the steady forward wave's peak, Pa;
         # L the path it steepens along), not by a pressure scale: at a scale the brightness
         # jumped with the note (G3 / F4 / B-flat 4 ff 866 / 600 / 542 Hz at 7000 x f^0.3, 1527 /

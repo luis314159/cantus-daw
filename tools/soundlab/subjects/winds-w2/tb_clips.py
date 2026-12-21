@@ -7,6 +7,8 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r6 trombone:v16 trombone:v15 --r6
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r7 trombone:v27 trombone:v22 --r7
     python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r8 trombone:v31 trombone:v27 --r8
+    python -I tb_clips.py F:/projects/winds-analysis/w2-brass-clips-r9 trombone:v36 trombone:v27 --r9
+    python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r10 trombone:v44 trombone:v27 --r10
 """
 import json
 import sys
@@ -117,6 +119,27 @@ CLIPS_R9 = [
 ]
 
 
+CLIPS_R10 = [
+    ("74-trombon-Sol3-ff", 55, "ff",
+     "Ojo: «modelo» es un CANDIDATO (v44) que no adoptamos todavía, y «modelo-anterior» es el actual (v27). "
+     "Son los labios nuevos de la ronda 9 (medidos por Boutin y colegas, 2015), ahora con un fuerte que vibra "
+     "con regularidad: en la ronda 9 este Sol3 fuerte salía con aire y aspereza (carpeta 73). Brillo 1047 Hz "
+     "(real de TinySOL 1001; actual 1014) e impares/pares -3.5 dB (real -2.7; actual +4.2). "
+     "Pero el candidato da un chasquido al empezar (un pico de 12 dB sobre la nota sostenida, la onda que "
+     "se empina de golpe en el ataque): por eso se oye 6.5 dB más bajo, para no pasar de -1 dBFS."),
+    ("75-trombon-Fa4-pp", 65, "pp",
+     "Candidato v44 contra el actual v27 en Fa4 piano: el balance de impares/pares se acerca al real "
+     "(-12.5 dB; real -18.5; actual +5.0) y el brillo también (513 Hz; real 557; actual 658)."),
+    ("76-trombon-Do4-mf", 60, "mf",
+     "Candidato v44 contra el actual v27 en Do4 mezzoforte: aquí pierde. Sale más oscuro que el real "
+     "(458 Hz; real 707; actual 690): en mezzoforte los labios nuevos dan un sonido demasiado redondo."),
+    ("77-trombon-Sib2-mf", 46, "mf",
+     "Candidato v44 contra el actual v27 en Si bemol 2 mezzoforte: el otro fallo que queda. La nota "
+     "empieza baja (a los 20 ms, 115 cents por debajo; el real 13 por debajo, el actual 13 por encima) y "
+     "el sonido es algo más oscuro (446 Hz; real 628; actual 484)."),
+]
+
+
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -162,5 +185,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
           else CLIPS_R6 if "--r6" in sys.argv else None)
