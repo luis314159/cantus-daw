@@ -25,6 +25,7 @@ face.phasis.lamp_only = Solo con lámpara
 face.phasis.one_notch = {} muesca
 face.phasis.n_notches = {} muescas
 face.phasis.range = Rango
+face.phasis.span = 20 Hz … 20 kHz
 face.phasis.classic_tip = Todas las etapas barridas a la vez entre Grave y Agudo: una muesca por cada dos etapas.
 face.phasis.vibe_tip = Una lámpara barre cuatro fotocélulas, cada etapa a su propia frecuencia: el latido del Uni-Vibe.
 face.phasis.greyed_vibe = La lámpara tiene sus cuatro etapas y su rango: Etapas, Grave, Agudo y Realimentación son del circuito clásico.

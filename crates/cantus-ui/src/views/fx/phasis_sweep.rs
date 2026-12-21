@@ -127,6 +127,34 @@ pub struct Face {
     /// A bound line being dragged: its key.
     drag: Option<&'static str>,
     buf: String,
+    /// The LFO's phase and the stages' frequency last frame, and when they last moved:
+    /// the playhead moves while the unit sweeps; when it holds (the sound stopped, the
+    /// unit bypassed) the face rests and asks for no frame. (The block count is no sign:
+    /// a stopped song's units still run their blocks.)
+    heard: (f32, f32),
+    moved_at: Option<f64>,
+}
+
+/// How long the playhead may wait for the next block before the face rests (a large
+/// buffer's blocks come a few frames apart).
+const STALE_S: f64 = 0.25;
+
+impl Face {
+    /// The playhead moves (the LFO turns) or a bound is held: frames wanted.
+    pub fn live(&self) -> bool {
+        self.moved_at.is_some() || self.drag.is_some()
+    }
+
+    /// Note this frame's telemetry at `now` (seconds).
+    fn heard(&mut self, tel: &[f32; 64], now: f64) {
+        let at = (tel[tel::PHASE_L], tel[T_FC_L]);
+        if tel[tel::BLOCKS] > 0.0 && at != self.heard {
+            self.heard = at;
+            self.moved_at = Some(now);
+        } else if self.moved_at.is_some_and(|t| now - t > STALE_S || now < t) {
+            self.moved_at = None;
+        }
+    }
 }
 
 /// How strong Night's bloom is in `p`'s room: none in Slate and Paper, whole in Night.
@@ -226,6 +254,7 @@ pub(super) fn body_ui(
     ps: &PhasisSettings,
 ) {
     let m = Map::window_of(body, WINDOW.0, WINDOW.1);
+    st.sweep.heard(tel, ui.input(|i| i.time));
     // The unit's accent, never the theme's modulation hue (round 32), at the board's scale.
     let s = modfx::body(s).scaled(m.k);
     let p = PhasisPal::pick(&PHASIS_ROOMS, &s.t);
@@ -1140,7 +1169,7 @@ fn range_rule(b: &mut Brush, s: &Style, m: &Map, p: &PhasisInk, ps: &PhasisSetti
         (x1, y - 9.0),
         90.0,
         Align2::RIGHT_CENTER,
-        Src::Str("20 Hz \u{2026} 20 kHz"),
+        Src::Key("face.phasis.span"),
     );
     let trough = mix(p.pill, p.black, if p.light { 0.06 } else { 0.25 });
     let r = m.r(x0, y, x1 - x0, 5.0);

@@ -30,12 +30,12 @@ use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::Phaser;
 
-/// The sweep map, the face of round 51.
-#[path = "phasis_sweep.rs"]
-pub mod sweep;
 /// The DSP's notch law and its sweep over time: what the face draws from.
 #[path = "phasis_law.rs"]
 pub mod law;
+/// The sweep map, the face of round 51.
+#[path = "phasis_sweep.rs"]
+pub mod sweep;
 
 /// Its two faces: the sweep map (the default) and the cards before it.
 pub const FACES: Faces = Faces {
@@ -114,7 +114,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(id) = FACES.picked(out.more) {
         st.view = Some(id);
     }
-    out
+    // The sweep map moves only with the unit's blocks (or a bound held): stopped, it
+    // rests and asks for no frame (ADR 0106, 0115). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.sweep.live(),
+        ..out
+    }
 }
 
 const LFO: LfoCard = LfoCard {
@@ -427,15 +432,24 @@ pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = modfx::open_spec(app) else {
         return;
     };
+    let ps = cantus_engine::fx::phasis::settings(&spec);
     let mut d = cantus_dsp::phasis::Phasis::new(48_000.0);
-    d.set(&cantus_engine::fx::phasis::settings(&spec));
+    d.set(&ps);
     d.reset();
+    // The lamp vibe's light warms from cold: two whole cycles more bring it to the light
+    // the sweep map draws (its steady state), at the same moment of the cycle.
+    let warm = match (ps.style, ps.lfo.rate) {
+        (cantus_dsp::phasis::PhasisStyle::Vibe, cantus_dsp::modfx_lfo::Rate::Hz(hz)) => {
+            (2.0 / hz.max(0.1)) as f32
+        }
+        _ => 0.0,
+    };
     modfx::demo_run(
         &mut |l, r, pos| {
             d.set_transport(&pos);
             d.process(l, r);
         },
-        1.232,
+        1.232 + warm,
     );
     let mut t = [0.0f32; 64];
     d.telemetry(&mut t);

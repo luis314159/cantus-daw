@@ -504,6 +504,10 @@ fn the_playhead_and_the_response_now_read_what_the_engine_runs() {
             now.notches[j]
         );
     }
+    assert!(
+        r.app.fx.phasis.sweep.live(),
+        "playing: the face wants frames"
+    );
     // Stopped: no new telemetry — the playhead and the response hold still.
     r.app.toggle_play();
     for _ in 0..10 {
@@ -513,6 +517,10 @@ fn the_playhead_and_the_response_now_read_what_the_engine_runs() {
     let held = r.now();
     r.frames(10);
     assert_eq!(r.now(), held, "the glass holds (ADR 0192)");
+    assert!(
+        !r.app.fx.phasis.sweep.live(),
+        "at rest, the face asks for no frame"
+    );
 
     // The lamp vibe sends its phase too: its playhead moves.
     r.set("style", 1.0);
@@ -531,5 +539,18 @@ fn the_playhead_and_the_response_now_read_what_the_engine_runs() {
         "the lamp vibe's playhead moves: {places:?}"
     );
     assert_eq!(r.now().count, 2, "the vibe's four cells make two notches");
+    // The vibe's lanes are the DSP's own lamp: at the playhead, the map's light is the
+    // light of the cells the unit sends (a column is 1/90 of a cycle; the light's
+    // steepest slope moves it by under 0.05 a column).
+    let now = r.now();
+    let sw = r.app.fx.phasis.sweep.sweep.as_ref().expect("the map");
+    let fs = f64::from(sw.key.1);
+    let col = (now.at.unwrap() * (law::COLS - 1) as f32).round() as usize;
+    let drawn = law::Stages::vibe_light(sw.left[col].hz(fs));
+    let sent = law::Stages::vibe_light(now.fc);
+    assert!(
+        (drawn - sent).abs() < 0.08,
+        "the map's light {drawn} at the playhead, the cells' {sent}"
+    );
     r.app.toggle_play();
 }

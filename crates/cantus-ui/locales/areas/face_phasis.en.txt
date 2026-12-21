@@ -25,6 +25,7 @@ face.phasis.lamp_only = Lamp vibe only
 face.phasis.one_notch = {} notch
 face.phasis.n_notches = {} notches
 face.phasis.range = Range
+face.phasis.span = 20 Hz … 20 kHz
 face.phasis.classic_tip = Every stage swept together between Low and High: a notch for every two stages.
 face.phasis.vibe_tip = A lamp sweeps four photocells, each stage at its own frequency: the Uni-Vibe's throb.
 face.phasis.greyed_vibe = The lamp vibe has its own four stages and their range: Stages, Low, High and Feedback are the classic circuit's.
