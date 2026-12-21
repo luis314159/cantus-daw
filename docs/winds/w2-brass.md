@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-11 (sections 6-11) supersede the summary below: the trombone is now v27** (TinySOL
+**Rounds 6-12 (sections 6-12) supersede the summary below: the trombone is now v27** (TinySOL
 0.88, Iowa held out 1.09, 0 listener failures at either gate; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
 against Boutin et al. 2015 and found that the lips shut half of each cycle where real lips shut a
@@ -8,7 +8,10 @@ tenth; round 9 rebuilt the lip on those measurements (v32-v36, rejected: right a
 not yet in the sound); round 10 took the new lip from TinySOL 1.25 and 36 listener failures to
 1.09 and 4 (v37-v45, rejected: v44 the best, still behind v27); round 11 fixed the new lip's start,
 coherence and click and brought its listener failures to 1 (v46-v51, rejected: v49 TinySOL 1.16,
-Iowa 1.33; the ff colour note by note and the mf colour at C4-B-flat 4 are what is left); the
+Iowa 1.33; the ff colour note by note and the mf colour at C4-B-flat 4 are what is left); round
+12 read the literature and measured the model's transfer function as Beauchamp measured a played
+trombone: the bore's brassiness and the ff pressure are right, the bell above cutoff is too
+generous if anything, and the missing colour is the lip's mouthpiece spectrum (v52, rejected); the
 odd/even, the low fundamentals and C4's start are still open on v27).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
@@ -1215,6 +1218,141 @@ the current v27 in both:
   same note as 77);
 - 79 G3 ff, `modelo` = v51 (`--r11b`): the click gone (the same note as 74), the ff still dark.
 
+## 12. Round 12 (2026-12-21): the literature first, then the bell measured as a player's
+
+The brief: read before adding knobs, size items 1-3 from published numbers. Clips 78-79 went on
+the listening page first (`C:\projects\winds-archive\escucha-w2-r12\`, columns «v49 / v51 (labio
+nuevo)» and «v27 (oficial)», a LEEME line, the zip rebuilt, `node --check` clean). v27 is
+bit-identical (21 / 21, before and after this round's code).
+
+### 12.1 What was read
+
+Read in full (PDFs kept in `C:\projects\daw-winds\lit-r12\pdf\`):
+
+- **Myers, Pyle, Gilbert & Campbell, "The influence of bore size on brassiness potential"**
+  (Second Vienna Talk 2010, pp. 102-105). B = (1 / L_ec) ∫ D0 / D dx. Tenor trombone 0.70, bass
+  trombone 0.70, sackbut 0.76, euphonium-class 0.37-0.48. Trombone bell cutoff about 1100 Hz;
+  25 % narrower bore, about +10 % B.
+- **Campbell & Myers, "The contributions of Joël Gilbert to the understanding of 'brassiness'"**
+  (Forum Acusticum 2023, pp. 353-357). Gilbert & Petiot's ff trombone mouthpiece pressure is about
+  +15 / -20 kPa, with a shock of about ±10 kPa at the slide's end. Enrichment E = C z(L') / (L' D_in):
+  tenor trombones 5-7.
+- **Beauchamp, "In search of a source/filter model for brass instruments"** (Second Vienna Talk
+  2010, pp. 13-16). He measured T = P_out / P_mouthpiece per harmonic on a played trombone
+  (B-flat 1 to F4, pp / mf / ff, 1.9 m on axis, anechoic), plus a swept sine.
+  - Below about 1 kHz the curves are the same at every dynamic, rising about 11-15 dB per octave.
+    His Table 1, B-flat 1 mf: -30 dB at 116 Hz to +6 at 812.
+  - Above cutoff they part. pp falls 13-27 dB to 5 kHz; ff stays flat; at 5 kHz pp and ff are
+    about 30 dB apart.
+- **Kausel, Mayer & Beauchamp, JASA 149 (2021) 2698-2710.**
+  - The pressure transfer as a two-port.
+  - The cutoff f > 1.84 c / (2 pi b): 930 Hz for our 10.9 cm bell radius.
+  - A tenor trombone's power efficiency rises from about 0.1 % at 100 Hz to about 50 % near
+    cutoff.
+  - Wall vibration is cited but not measured there: nothing in it explains a 100 Hz difference,
+    so Kausel / Chatziioannou were not pursued.
+- Also read, with nothing to size from: Soares et al., FA 2025 (a modal Blackstock model of a
+  simplified trumpet); Jensen & Brambley, Inter-Noise 2025 (curved-duct nonlinear acoustics).
+
+Not reachable:
+
+- Hirschberg et al. 1996 (HAL behind a bot wall).
+- Myers et al. JASA 2012 (core.ac.uk 403).
+- The IOA proceedings: Campbell's "Why do brass instruments sound brassy", and Stevenson &
+  Campbell (both 404).
+- Campbell et al. ISMA 2014 (St Andrews portal 403).
+- Norman, Chick, Campbell & Myers (only the catalogue record).
+- Elliott & Bowsher 1982 and Braden's thesis' transfer chapter (not found open).
+
+The summaries agree with each other; nothing here needed the owner's ear.
+
+### 12.2 The bore and the ff pressure: right
+
+- **Our Conn 88H's B is 0.71** from the slide's start (D0 13.9 mm, L_ec 2.94 m), against Myers
+  et al.'s tenor trombone 0.70. From the leadpipe it is 0.56, from the mouthpiece throat 0.41.
+- **E is 5.7** (C = 88 mm), inside Campbell & Myers' tenors' 5-7.
+- **v27's B-flat 2 ff mouthpiece wave peaks at +12 / -19 kPa**, against Gilbert & Petiot's
+  +15 / -20.
+- v49 (the new lip) reaches +13 / -43 kPa, and -9 kPa already at pp: its loud lip blows twice
+  the published pressure.
+
+### 12.3 The bell as a player's: the transfer measured (items 1-3)
+
+`tb_probe12.py` measures our T exactly as Beauchamp did: harmonic by harmonic, the radiated
+sound over the mouthpiece pressure. Per band, relative to 0.7-1.3 kHz (his figures read by eye,
+±3 dB):
+
+| | 2-3 kHz pp / mf / ff | 4-5 kHz pp / mf / ff |
+|---|---|---|
+| Beauchamp (B-flat 2-F4) | -10 / +6 / +14 | -15 / -7 / +15 |
+| v27, B-flat 2 | +4 / +3 / +15 | +8 / +7 / +15 |
+| v27, B-flat 3 | +3 / +6 / +13 | +7 / +3 / +19 |
+| v27, F4 | +8 / +9 / +9 | +7 / +11 / +22 |
+| v27, B-flat 4 | +4 / +2 / +4 | +4 / +6 / +15 |
+| v27's linear part alone | +6 to +8 at every note | |
+
+- **Below cutoff v27 is right**: 10.7-12.6 dB per octave against his 11-15.
+- **Above cutoff v27's bell is too generous, not too stingy.** Its linear part keeps rising to
+  5 kHz where the real pp falls 15 dB.
+- Its mf barely parts from pp (0-3.5 dB at 2.5 kHz against 9-17).
+- At F4 and B-flat 4 the ff only parts above 3.5 kHz.
+
+So item 2's round mf at C4-B-flat 4 is not the bell, and neither is item 1's ff colour. Under
+the measured transfer the sound would get darker still.
+
+**v52 tests that.** It uses v27's parameters (`_base`), with the linear part low-passed at
+1.1 kHz (order 2) and the steepening at 0.1 / 0.5 / 0.7 per dynamic. That is `tb_probe12.py fit`'s
+best: it brings the summed squared distance to his bands from 3683 to 724 over B-flat 2, F3,
+B-flat 3 and F4.
+
+- TinySOL: 1.00 (9 over 1.5) against v27's 0.88 (6).
+- Listener: 1 / 1 (F2 ff BLUNT).
+- Brightening soft to loud: 2.52 (v27 1.20).
+- Centroids: B-flat 2 mf 410 Hz (take 628, v27 484), F4 ff 666 (take 946).
+- **Rejected**, as the measurement predicted.
+
+Two things no knob of the bell or the steepening reached:
+
+- **mf's band shape** (his +6 at 2-3 kHz and -7 at 4-5). The steepened part comes out flat to
+  5 kHz at every gain, and with the low-pass on the whole sound the ff needs 4x the steepening
+  (an effective 100 kPa at B-flat 2) and still misses 2-3 kHz at B-flat 3 and F4.
+- **The colour the takes have and v27 lacks.** With the bell measured right, the brightness can
+  only come from **the mouthpiece pressure's own spectrum**, the lip's flow. v27's B-flat 2 mf
+  mouthpiece h2 is -16 dB below h1 and h5 is -34. Beauchamp's only printed mouthpiece spectrum is
+  B-flat 1 mf (the pedal, not comparable note for note); it falls 1.5 dB per harmonic.
+
+### 12.4 Items 4-5
+
+Not reached this round. F2 ff's start and BLUNT (v52's one failure is that BLUNT) and the
+flutter depend on the lip, which 12.3 now names as where the colour is missing. They go with it.
+
+### 12.5 The ladder
+
+| version | the change | TinySOL median (> 1.5) | sounds | listener sax / W2 |
+|---|---|---|---|---|
+| **v27** | (bit-identical) | **0.88** (6) | 21 | **0 / 0** |
+| v52 | v27 + the linear part's fall above cutoff, steepening 0.1 / 0.5 / 0.7 (Beauchamp's T) | 1.00 (9) | 21 | 1 / 1 |
+
+Iowa was not judged: no version was chosen. v27 stays.
+
+### 12.6 What is still to change
+
+1. **The lip's mouthpiece spectrum** (the colour at every dynamic, items 1-3).
+   - The measured transfer leaves no room for the bell to supply brightness above cutoff, so the
+     lip's flow must make the harmonics.
+   - Next: a published mouthpiece spectrum on a played tenor trombone at B-flat 2-F4, to size
+     the lip's h2-h8. Candidates: Elliott, Bowsher & Watkinson 1982 (input and transfer);
+     Fletcher & Tarnopolsky 1999 (the trumpet's). Neither was reachable this round.
+   - Then the lip changed until v27's T measured by `tb_probe12` matches Beauchamp's and the
+     output still matches TinySOL.
+2. **The steepened part's spectrum**: it should rise into 2-3 kHz at mf before it reaches 4-5 kHz.
+3. **F2 ff's start and BLUNT; the flutter and the swing** (round 11's items 4-6), after 1.
+
+### 12.7 The clips
+
+None this round. v52 is darker than v27 and further from the takes, the summaries agree, and no
+candidate is worth the owner's time. The numbers from 80 stay free.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -1248,6 +1386,8 @@ python -I tb_probe9.py look v49 46mf,55ff "" "|" steep_cap=1.3          # round 
 python -I tb_bitid.py trombone:v27 41                                       # round 11: one note's three renders against the stored ones, byte for byte
 python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v49 trombone:v27 --r11
 python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v51 trombone:v27 --r11b
+python -I tb_probe12.py v27 46 53 58 60 65 70                               # round 12: T = P_out / P_mouthpiece per harmonic, bands against Beauchamp 2010
+python -I tb_probe12.py fit v27 46 53 58 65 knee=900,1100,1400 gain=0.1,0.5,1,2 exp=0,0.5   # the offline grid (low-pass knee, steepening per dynamic)
 ```
 
 | file | what |
@@ -1263,6 +1403,8 @@ python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r11 trombone:v51 trom
 | `tb_probe9.py` (round 10) | `gate`: the listener's gates, grain ratio and AIR margin on fresh renders |
 | `lip_trombone.py` (round 11) | `steep_pa`, `steep_shock` (probed, not adopted), `steep_cap`, versions v46-v51 |
 | `tb_bitid.py` | round 11: a version's renders written again and compared byte for byte with the stored ones |
+| `lip_trombone.py` (round 12) | `_base` (a version on another's parameters), `steep_gain` per dynamic, `steep_gain_exp`, `lin_lp` (the linear part's fall above cutoff), version v52 |
+| `tb_probe12.py` | round 12: the played transfer function against Beauchamp 2010 (bands, linear part alone, mouthpiece kPa) and `fit` |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |

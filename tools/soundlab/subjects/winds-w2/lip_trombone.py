@@ -959,6 +959,22 @@ TB_VERSIONS = {
     # 1.0-1.2 x its steady peak at the attack and the release, the steepened part 2.7-3.0 x, the
     # sound 2.8 / 2.3 x; with the cap 1.4 / 1.2 x (TinySOL's attack peaks +3 to +8.6 dB in level)
     "v51": dict(flutter_cents=0.5, flutter_on=None, ft_ref=5800.0, steep_cap=1.3),
+    # Round 12's ladder (`docs/winds/w2-brass.md` section 12), on v27's parameters (`_base`): the
+    # played transfer function T = P_out / P_mouthpiece (tb_probe12) against Beauchamp's played
+    # trombone (Vienna Talk 2010). v27 below cutoff 10.7-12.6 dB per octave (his 11-15: right);
+    # above it v27's pp rose 4-5 dB to 4.5 kHz (his fell 13-27), mf - pp at 2.5 kHz 0-3.5 dB (his
+    # 9-17), ff - pp 10-18 (his 22-27). The bore's brassiness B 0.71 (Myers et al. 2010's tenor
+    # trombone 0.70) and E 5.7 (Campbell & Myers 2023's tenors 5-7); v27's ff mouthpiece +12 / -19
+    # kPa (Gilbert & Petiot's +15 / -20): the bore and the ff pressure are right, the fall of the
+    # linear part above cutoff and the steepening at mf are not. v52 is the offline fit to his bands
+    # (`tb_probe12.py fit`: summed squared distance 3683 -> 724 over B-flat 2, F3, B-flat 3, F4):
+    # the linear part low-passed at 1.1 kHz, the steepening nearly off at pp. Rejected: TinySOL 1.00
+    # (9 over 1.5; v27 0.88, 6), listener 1 / 1 (F2 ff BLUNT); centroid B-flat 2 mf 410 Hz (take 628,
+    # v27 484), F4 ff 666 (take 946). With the bell measured right the sound is darker still: the
+    # colour the takes have and v27 lacks is the mouthpiece's (v27's B-flat 2 mf h2 -16 dB re h1),
+    # not the bell's. mf's band shape (Beauchamp: +6 dB at 2-3 kHz, -7 at 4-5) no steepening gain
+    # gives: the steepened part comes out flat to 5 kHz
+    "v52": dict(_base="v27", lin_lp=(1100.0, 2), steep_gain={"pp": 0.1, "mf": 0.5, "ff": 0.7}),
     # Round 11's ladder, all rejected (v27 stays, bit-identical; v49 the best of the new lip).
     # TinySOL median (features over 1.5) / listener sax, W2: v44 1.09 (8) / 4, 2; v46 1.40 (12) /
     # 2, 0; v47 1.17 (8) / 4, 3; v48 1.36 (11; C4 ff silent) / 14, 14; v49 1.16 (8) / 1, 0; v50
@@ -991,8 +1007,16 @@ TB_LATEST = "v27"
 
 
 def tb_params(version):
+    d_ = TB_VERSIONS.get(version, {})
+    if "_base" in d_:               # round 12: a version on another's parameters, not on the
+        # versions numbered before it (v52 on v27's, the official lip, not on v46-v51's)
+        p = tb_params(d_["_base"])
+        p.update({k: v for k, v in d_.items() if k != "_base"})
+        return p
     p = dict(TB_BASE)
     for v, d in TB_VERSIONS.items():
+        if "_base" in d:
+            continue
         p.update(d)
         if v == version:
             break
@@ -1165,8 +1189,20 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # (round 10: `ft_exp` < 1, the loud wave's amplitude growing slower than the threshold;
         # at 1 the shock distance, ~ 1 / (amplitude f), shortens as f^2 and the top ff turns harsh)
     if p_ref and p.get("steep_gain"):   # round 10: the steepening's own scale over the lip's
-        # (the forward wave's amplitude in Pa x `steep_gain`; v27 steepened at 13 kPa per gamma)
-        p_ref = p_ref * p["steep_gain"]
+        # (the forward wave's amplitude in Pa x `steep_gain`; v27 steepened at 13 kPa per gamma;
+        # round 12: a dict per dynamic)
+        sg_ = p["steep_gain"]
+        p_ref = p_ref * (sg_[dyn] if isinstance(sg_, dict) else sg_)
+        if p.get("steep_gain_exp"):     # round 12: x (f / 196)^exp, the steepening per note
+            p_ref = p_ref * (v.f / 196.0) ** p["steep_gain_exp"]
+    if p.get("lin_lp"):             # round 12: the linear radiation's fall above the bell's cutoff,
+        # (knee Hz, order) of a Butterworth low-pass on the part radiated from the lip's flow, not on
+        # the steepened part. Beauchamp (Vienna Talk 2010, Figs. 7-12) measured a played trombone's
+        # T = P_out / P_mouthpiece per harmonic: at pp (no steepening to speak of) it falls 13-27 dB
+        # from its peak near 1-1.5 kHz to 4.5-5 kHz while ff stays flat; v27's linear T rose 4-5 dB
+        fk_, n_ = p["lin_lp"]
+        sos_ = signal.butter(int(n_), fk_ / (SR / 2), output="sos")
+        y = signal.sosfilt(sos_, y)
     if p.get("steep_sigma"):        # round 10 (probed, not adopted: G3 ff 573 Hz at sigma 1, F4 ff
         # 533 at 1 and 2568 at 2, B-flat 2 ff 1255 at 1): the steepening set by its shock-distance ratio
         # sigma = beta omega A L / (rho c^3) per dynamic (A the steady forward wave's peak, Pa;
