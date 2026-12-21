@@ -186,6 +186,10 @@ def skirted(s, cx, cy, r, v, accent=LAMP_HOT, default=0.0, ticks=11, ends=None):
     if abs(v - default) > 1e-3:
         s.path(arc(cx, cy, r + 2.6, ang(min(v, default)), ang(max(v, default))), stroke=accent, sw=2.4,
                extra=' stroke-linecap="round"')
+    if 0.01 < default < 0.99:  # the default's notch, as the kit draws it
+        x0, y0 = pt(cx, cy, r + 4.5, ang(default))
+        x1, y1 = pt(cx, cy, r + 11, ang(default))
+        s.line(x0, y0, x1, y1, "#ffffff", 2.0)
     s.circle(cx, cy + 1.5, r, fill="#000", op=0.6, filt=s.shadow(2.5, 2.6, 0.6))
     s.circle(cx, cy, r, fill=s.lin([(0, "#3b3632"), (1, "#0d0b0a")]), stroke=mix(EDGE, "#ffffff", 0.15), sw=1.4)
     n = int(r * 1.4)
@@ -311,7 +315,7 @@ def tower(s, x, y, w, h, side, words):
     s.text(bx + (8 if left else -8), cy1 + 16, words["time"], 11, S_DIM, SANS, 500, "start" if left else "end")
     # the readings
     rows = [(words["integ"], f"{d['integ']:.1f}", "LUFS"), (words["mom"], f"{d['mom']:.1f}", "LUFS"),
-            (words["tp"], f"{d['tp']:+.1f}" if d['tp'] > 0 else f"{d['tp']:.1f}", "dBTP"),
+            (words["tp"], f"{d['tp']:.1f}", "dBTP"),
             (words["lra"], f"{d['lra']:.1f}", "LU"), (words["crest"], f"{d['crest']:.1f}", "dB"),
             (words["plr"], f"{d['plr']:.1f}", "dB"),
             (words["st_width"], f"{d['width'][0]:.2f}", ""),
@@ -350,6 +354,7 @@ def hero(s, x, y, w, h, words):
         s.line(lx, y + 20, lx + 16, y + 20, col, 2.4)
         s.text(lx + 22, y + 24, lab, 11.5, S_INK, SANS, 500)
         lx += 34 + tw(lab, 11.5, SANS, 500)
+    s.text(x + w - 188, y + 25, words["res_t"], 11.5, S_DIM, SANS, 500, "end")  # today's Display card's legend
     segmented(s, x + w - 178, y + 10, 160, 22, words["res"], 0)
     # lane 1: the balances, dB
     l1a, l1b = y + 46, y + 128
@@ -534,24 +539,21 @@ def overview(s, x, y, w, h, words):
     pts_hi, pts_lo = [], []
     for i in range(cols):
         t = i / cols
-        env = 0.55 + 0.35 * math.sin(t * 9.0) ** 2 * (0.6 + 0.4 * (t > 0.3)) + rnd.uniform(-0.12, 0.12)
+        ph = (t * 28) % 1.0  # today's demo reference: a beat, 28 hits in 0:12, a quieter bar mid-way
+        env = (0.42 + 0.58 * math.exp(-ph * 3.2)) * (0.72 if 0.38 < t < 0.62 else 1.0) + rnd.uniform(-0.04, 0.04)
         a = (h / 2 - 18) * max(0.15, min(1.0, env))
         pts_hi.append((x + 8 + i, mid - a))
         pts_lo.append((x + 8 + i, mid + a * 0.92))
     s.poly(pts_hi + pts_lo[::-1], fill=s.lin([(0, REFC, 0.9), (1, mix(REFC, GLASS_F, 0.5), 0.9)]), closed=True)
     data_close(s)
-    # the loop: 0:45 … 1:15 of 3:40 (the chorus), dragged on the overview
-    L = 220.0
-    lx0, lx1 = x + 8 + 45 / L * cols, x + 8 + 75 / L * cols
-    s.rect(lx0, y + 4, lx1 - lx0, h - 30, 2, fill=MATCHC, op=0.16)
-    s.line(lx0, y + 4, lx0, y + h - 26, MATCHC, 1.6)
-    s.line(lx1, y + 4, lx1, y + h - 26, MATCHC, 1.6)
-    px = x + 8 + 52 / L * cols
-    s.line(px, y + 4, px, y + h - 26, "#ffffff", 1.4)
-    for t in (0, 60, 120, 180):
+    # today's demo: the reference 0:12 long, no loop set (start = end = 0), the playhead at its end
+    L = 12.0
+    px = x + 8 + 11.8 / L * cols
+    s.line(px, y + 4, px, y + h - 26, "#ffffff", 1.6)
+    for t in (0, 3, 6, 9):
         tx = x + 8 + t / L * cols
-        s.text(tx + 3, y + h - 9, f"{t // 60}:{t % 60:02d}", 11, S_DIM, MONO, 500)
-    s.text(x + w - 8, y + h - 9, "3:40", 11, S_DIM, MONO, 500, "end")
+        s.text(tx + 3, y + h - 9, f"0:{t:02d}", 11, S_DIM, MONO, 500)
+    s.text(x + w - 8, y + h - 9, "0:12", 11, S_DIM, MONO, 500, "end")
 
 
 WORDS = {
@@ -560,7 +562,7 @@ WORDS = {
                integ="Integrated", mom="Momentary", tp="True peak", lra="Loudness range", crest="Crest factor",
                plr="Peak to loudness", mix_foot="Never changed by Comparatio",
                ref_foot="Lowered 7.1 dB to match your mix", tonal="Tonal balance", mix="Your mix", ref="Reference",
-               res=["Thirds", "Sixths"], diff="Your mix against the reference", more_mix="More in your mix",
+               res=["Thirds", "Sixths"], res_t="Tonal resolution", diff="Your mix against the reference", more_mix="More in your mix",
                more_ref="More in the reference", match="Match EQ", stereo="Stereo",
                bands=["Lows", "Mids", "Highs"], band_hz=["below 200 Hz", "200 Hz – 4 kHz", "above 4 kHz"],
                width_row="Width", corr_row="Correlation", width_key="0 = mono", corr_key="+1 = mono", st_width="Stereo width", st_corr="Correlation",
@@ -570,7 +572,8 @@ WORDS = {
                eq_title="Match EQ", eqamt="Amount", eqmax="Most change", send="Send to Aequalis",
                b_title="Blind test", b_new="New test", b_caps=["Your mix", "Reference", "Hidden"],
                b_ans=["X is your mix", "X is the reference"], b_score="7 of 10 right", b_chance="chance of guessing: 17 %",
-               r_title="Reference tracks", r_name="Finished master · 3:40 · −13.8 LUFS", r_load="Load reference…",
+               b_start="Listen to A, B and X, then say which X is",
+               r_title="Reference tracks", r_name="Finished master · 0:12 · −13.8 LUFS", r_load="Load reference…",
                r_remove="Remove", p_title="Reference playback",
                p_modes=["Its own playhead", "Locked to song", "Loop"], ahead="Ahead by", lstart="Loop start",
                lend="Loop end"),
@@ -579,7 +582,7 @@ WORDS = {
                integ="Integrada", mom="Momentánea", tp="Pico real", lra="Rango de sonoridad",
                crest="Factor de cresta", plr="Pico frente a sonoridad", mix_foot="Comparatio nunca la cambia",
                ref_foot="Bajada 7.1 dB para igualar tu mezcla", tonal="Equilibrio tonal", mix="Tu mezcla",
-               ref="Referencia", res=["Tercios", "Sextos"], diff="Tu mezcla frente a la referencia",
+               ref="Referencia", res=["Tercios", "Sextos"], res_t="Resolución tonal", diff="Tu mezcla frente a la referencia",
                more_mix="Más en tu mezcla", more_ref="Más en la referencia", match="Igualación tonal",
                stereo="Estéreo", bands=["Graves", "Medios", "Agudos"],
                band_hz=["bajo 200 Hz", "200 Hz – 4 kHz", "sobre 4 kHz"], width_row="Anchura", width_key="0 = mono", corr_key="+1 = mono",
@@ -590,8 +593,8 @@ WORDS = {
                eq_title="Igualación tonal", eqamt="Cantidad", eqmax="Mayor cambio", send="Enviar a Aequalis",
                b_title="Prueba a ciegas", b_new="Nueva prueba", b_caps=["Tu mezcla", "Referencia", "Oculta"],
                b_ans=["X es tu mezcla", "X es la referencia"], b_score="7 de 10 acertadas",
-               b_chance="al azar: 17 %", r_title="Pistas de referencia",
-               r_name="Finished master · 3:40 · −13.8 LUFS", r_load="Cargar referencia…", r_remove="Quitar",
+               b_chance="al azar: 17 %", b_start="Escucha A, B y X, y di cuál es X", r_title="Pistas de referencia",
+               r_name="Finished master · 0:12 · −13.8 LUFS", r_load="Cargar referencia…", r_remove="Quitar",
                p_title="Reproducción de la referencia",
                p_modes=["Su propio cabezal", "Unida a la canción", "En bucle"], ahead="Adelantada",
                lstart="Inicio del bucle", lend="Fin del bucle"),
@@ -630,20 +633,23 @@ def option_a(theme="slate", lang="en"):
         lamp_key(s, xs, r2 + 118, ww, 28, lab, i == 0)
         xs += ww + 6
     knob_cell(s, 436, r2 + 30, w["offset"], 0.5, "+0.0", "dB", r=24, default=0.5, well_w=72)
-    knob_cell(s, 516, r2 + 30, w["fade"], 0.06, "30.0", "ms", r=24, well_w=72)
+    fade = math.log(30.0) / math.log(500.0)  # fx::comparatio fade: 1 … 500 ms, logarithmic
+    knob_cell(s, 516, r2 + 30, w["fade"], fade, "30.0", "ms", r=24, default=fade, well_w=72)
     selector(s, 700, r2 + 118, 54, w, LISTEN)
     section(s, 842, r2, 218, r2h, w["eq_title"])
-    knob_cell(s, 894, r2 + 30, w["eqamt"], EQAMT, "50", "%", r=24, well_w=76)
-    knob_cell(s, 994, r2 + 30, w["eqmax"], (EQMAX - 1) / 11, "6.0", "dB", r=24, well_w=76)
+    knob_cell(s, 894, r2 + 30, w["eqamt"], EQAMT, "50", "%", r=24, default=0.5, well_w=76)
+    knob_cell(s, 994, r2 + 30, w["eqmax"], (EQMAX - 1) / 11, "+6.0", "dB", r=24, default=5 / 11, well_w=76)
     lamp_key(s, 856, r2 + 148, 190, 28, w["send"], False, hue=MATCHC)
     section(s, 1072, r2, 268, r2h, w["b_title"])
     bx = 1086
     for i, (letter, hue) in enumerate((("A", MIXC), ("B", REFC), ("X", LAMP_HOT))):
         kx = bx + i * 62
-        on = False
+        on = i == LISTEN  # the key heard lit, as today (the mix: A)
         s.rect(kx, r2 + 34 + 2, 52, 50, 5, fill="#000", op=0.5)
-        s.rect(kx, r2 + 34, 52, 50, 5, fill=s.lin([(0, KEY_TOP), (1, KEY_BODY)]), stroke=mix(hue, "#000000", 0.35), sw=1.4)
-        s.rect(kx + 6, r2 + 38, 40, 4, 2, fill=hue, op=0.9 if on else 0.55)
+        face = s.lin([(0, mix(KEY_TOP, hue, 0.30)), (1, mix(KEY_BODY, hue, 0.22))]) if on else \
+            s.lin([(0, KEY_TOP), (1, KEY_BODY)])
+        s.rect(kx, r2 + 34, 52, 50, 5, fill=face, stroke=hue if on else mix(hue, "#000000", 0.35), sw=1.4)
+        s.rect(kx + 6, r2 + 38, 40, 4, 2, fill=hue if on else mix(hue, KEY_BODY, 0.55))
         s.text(kx + 26, r2 + 72, letter, 20, KEY_INK, SANS, 600, "middle")
         s.text(kx + 26, r2 + 100, w["b_caps"][i], 11, PRINT, SANS, 500, "middle")
     lamp_key(s, 1224, r2 + 8, 104, 24, w["b_new"], False, size=11)
@@ -652,16 +658,12 @@ def option_a(theme="slate", lang="en"):
         s.rect(kx, r2 + 112 + 1.5, 118, 26, 4, fill="#000", op=0.5)
         s.rect(kx, r2 + 112, 118, 26, 4, fill=s.lin([(0, KEY_TOP), (1, KEY_BODY)]), stroke=ENGRAVE, sw=0.8)
         s.text(kx + 59, r2 + 129, lab, 11.5, KEY_INK, SANS, 500, "middle")
-    answers = [1, 1, 0, 1, 1, 1, 0, 1, 0, 1]
-    for i, a in enumerate(answers):
-        s.circle(1092 + i * 10, r2 + 162, 3.6, fill=RIGHT if a else WRONG)
-    s.text(1194, r2 + 160, w["b_score"], 11.5, KEY_INK, SANS, 600)
-    s.text(1194, r2 + 176, w["b_chance"], 11, S_DIM, SANS, 500)
+    s.text(1086, r2 + 168, w["b_start"], 11.5, KEY_INK, SANS, 500)
     # row 3: the references, the overview, the playback
     r3, r3h = 720, 138
     section(s, 60, r3, 312, r3h, w["r_title"])
-    for i in range(8):
-        memory_key(s, 74 + i * 36, r3 + 32, 30, 26, str(i + 1), i == 0, loaded=i < 3)
+    for i in range(3):  # today's demo: three references listed (up to MAX_REFERENCES, 8)
+        memory_key(s, 74 + i * 36, r3 + 32, 30, 26, str(i + 1), i == 0)
     s.text(74, r3 + 82, w["r_name"], 12.5, KEY_INK, SANS, 500)
     lamp_key(s, 74, r3 + 96, 150, 28, w["r_load"], False)
     lamp_key(s, 230, r3 + 96, 128, 28, w["r_remove"], False)
@@ -669,9 +671,9 @@ def option_a(theme="slate", lang="en"):
     section(s, 912, r3, 428, r3h, w["p_title"])
     xs = 926
     for i, (lab, ww) in enumerate(zip(w["p_modes"], (134, 140, 118))):
-        lamp_key(s, xs, r3 + 32, ww, 28, lab, i == 2)
+        lamp_key(s, xs, r3 + 32, ww, 28, lab, i == 0)
         xs += ww + 6
-    for i, (lab, val) in enumerate(((w["ahead"], "0.0"), (w["lstart"], "45.0"), (w["lend"], "75.0"))):
+    for i, (lab, val) in enumerate(((w["ahead"], "0.0"), (w["lstart"], "0.0"), (w["lend"], "0.0"))):
         cx = 990 + i * 136
         s.text(cx, r3 + 84, lab, 11, PRINT, SANS, 600, "middle", track=0.12, upper=True)
         vwell(s, cx, r3 + 92, 104, val, "s", h=24)
@@ -795,6 +797,9 @@ def pairs():
         ("level column lit (mix)", MIXC, GLASS_F, "ui"), ("level column lit (ref)", REFC, GLASS_F, "ui"),
         ("right answer lamp", RIGHT, sect, "ui"), ("wrong answer lamp", WRONG, sect, "ui"),
         ("loop edges on overview", MATCHC, glass_mid, "ui"), ("playhead", "#ffffff", glass_mid, "ui"),
+        ("default notch on its well", "#ffffff", sect, "ui"), ("blind start line", KEY_INK, sect, "text"),
+        ("lit A key letter", KEY_INK, mix(mix(KEY_TOP, MIXC, 0.30), mix(KEY_BODY, MIXC, 0.22), 0.5), "text"),
+        ("lit A key frame on its well", MIXC, sect, "ui"),
         ("stereo centre and 0 ticks", S_DIM, GLASS_F, "ui"), ("stereo needles (mix)", MIXC, GLASS_F, "ui"),
         ("graticule", GRAT, glass_mid, "decor"), ("section edge", EDGE, FACE, "decor"),
         ("key on its well", KEY_TOP, sect, "decor"), ("cheek on desk", CHEEK, DESK, "decor"),
@@ -886,6 +891,49 @@ PASSES = [
                   "3 themes, text ≥ 4.89:1, marks ≥ 3.65:1, none below the bar"],
          still=["the mix tower is the densest window (48 items, 44 before): its scale and eight readings, all "
                 "today's, now with the whole's stereo; earned, not open"]),
+    dict(n=6, lenses=(5, 5, 4, 4, 5), score=9.2,
+         changed=["Review by the coordinator, 2026-12-21: A against today's 200 % shot, mark by mark"],
+         still=["Crossfade at the wrong turn: drawn 30/500 of the way (0.06) though fade is 1 … 500 ms "
+                "logarithmic — today's pointer sits just past the top (0.55)",
+                "value arcs from the minimum on Amount and Most change, whose defaults are 50 % and 6 dB: at "
+                "their defaults today draws no arc",
+                "the kit's default notches missing on Offset, Crossfade, Amount and Most change",
+                "Most change printed «6.0 dB»; today «+6.0 dB»",
+                "Reference playback in the wrong state: Loop lit with a 0:45 … 1:15 loop and Loop start 45.0 / "
+                "end 75.0 s; today Its own playhead, no loop, both 0.0 s",
+                "the reference a «3:40» file with eight memory keys; today's demo lists three and the file is "
+                "0:12 long (its overview a beat, the playhead at its end)",
+                "the blind test showing a 7-of-10 score; today no trial has run: A (your mix, heard) lit and "
+                "the start line «Listen to A, B and X, then say which X is» — lost",
+                "today's Display card's legend «Tonal resolution» lost beside Thirds / Sixths",
+                "true peak printed «+0.9»; today «0.9»"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["turns from cantus-core's ranges (fx/comparatio.rs PARAMS): Offset −24 … +24 dB at 0 (0.5), "
+                  "Crossfade 1 … 500 ms log at 30 ms (0.547), Amount 0 … 1 at 0.5, Most change 1 … 12 dB at 6 "
+                  "(0.455); each at its default, so no value arc, as today",
+                  "the kit's default notch (kit/knob.rs paint_track: at a default that is not an end) on all four "
+                  "knobs, white over the skirt's scale",
+                  "Most change «+6.0 dB»; true peak «0.9 dBTP» as today",
+                  "Reference playback as today: Its own playhead lit, Ahead by, Loop start and Loop end 0.0 s; "
+                  "the overview with no loop, the playhead at the end of a 0:12 reference, its beat drawn as "
+                  "today's overview shows it (28 hits, a quieter bar mid-way), the axis 0:00 … 0:12",
+                  "three reference keys (1 lit), «Finished master · 0:12 · −13.8 LUFS»",
+                  "the blind test in today's state: A lit (the mix heard), B and X unlit, both answers, New test, "
+                  "and the start line (en and es from the locale); the score and its lamps stay on B",
+                  "«Tonal resolution» / «Resolución tonal» printed before Thirds / Sixths",
+                  "viewed whole in Slate, Paper and Night; measure2 in the three: covered none (12 766 data "
+                  "points; Night 14 906); smallest text 11 px; knobs 48 / 49.4 px visible, the selector 109.2; "
+                  "densest 200 × 200 the mix tower, 48 items against a median of 8; contrast 45 pairs × 3 themes, "
+                  "text ≥ 4.89:1, marks ≥ 3.65:1, none below the bar"],
+         still=["kept from the approved direction, on purpose: Match, Measured over and Playback as lamp keys "
+                "(today stepped knobs) — every choice in view; Ahead by, Loop start and Loop end as value fields "
+                "(today knobs) — seconds over ±600 s and 0 … 3 600 s read better typed or dragged, the loop also "
+                "dragged on the overview",
+                "the balances' scale −10 / −25 / −40 dB (today 0 … −40 by 10) and the difference ±6 dB (today "
+                "±12): the match EQ's most change is 6 dB and the demo's difference stays within ±5.5; the "
+                "dynamics drawn on each tower's scale instead of today's histogram (approved)",
+                "the demo's spectra are drawn from the DSP's laws, not today's demo file: the shapes differ "
+                "from today's curves, the readings are today's"]),
 ]
 
 

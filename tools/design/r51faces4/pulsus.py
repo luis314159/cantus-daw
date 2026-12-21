@@ -84,6 +84,23 @@ KICK = dict(tune=0.0, decay=0.36, drop=15.5, fall=0.040, click=0.35, attack=0.0,
 KICK_F1 = 43.65  # cantus_dsp::pulsus::KICK_F1_HZ: Tune 0 is F1
 
 
+def lin(v, lo, hi):
+    return (v - lo) / (hi - lo)
+
+
+def lg(v, lo, hi):
+    return math.log(v / lo) / math.log(hi / lo)
+
+
+# (turn, default's turn) of each control at today's values: PadField::info for the kick
+TURN = dict(
+    tune=(lin(0, -24, 24),) * 2, decay=(lg(0.36, 0.02, 4.0),) * 2, level=(lin(0, -24, 12),) * 2,
+    pan=(0.5, 0.5), drop=(lin(15.5, 0, 48),) * 2, fall=(lg(0.04, 0.005, 0.4),) * 2, click=(0.35, 0.35),
+    phase=(0.0, 0.0), tone=(lg(2400, 300, 8000), lg(1800, 300, 8000)), attack=(0.0, 0.0), hold=(0.0, 0.0),
+    curve=(0.5, 0.5), cutoff=(lg(1000, 20, 20000),) * 2, res=(0.1, 0.1), fenv=(0.5, 0.5), trans=(0.5, 0.5),
+    sus=(0.5, 0.5), drive=(0.2, 0.2))
+
+
 def pitch_at(t, k=KICK):
     """pulsus_editor_display::pitch_at, the kick of model 3: base · 2^(drop · fall(t) / 12)."""
     fall = 10 ** (-3 * t / max(0.0005, k["fall"]))
@@ -153,6 +170,10 @@ def soft(s, cx, cy, r, v, default=0.0, live=True):
     """KnobShape::Soft: a matte rubber body with a satin rim that stands off the carbon, a soft
     cap, the pointer a lit 808-yellow dot; the value an arc from its default."""
     s.path(arc(cx, cy, r + 4, ang(0), ang(1)), stroke=TRACK, sw=2.6, extra=' stroke-linecap="round"')
+    if 0.01 < default < 0.99:
+        x0, y0 = pt(cx, cy, r + 7, ang(default))
+        x1, y1 = pt(cx, cy, r + 11, ang(default))
+        s.line(x0, y0, x1, y1, DIM if live else mix(DIM, CASE, 0.35), 1.6)
     if abs(v - default) > 1e-3 and live:
         s.path(arc(cx, cy, r + 4, ang(min(v, default)), ang(max(v, default))), stroke=ARC, sw=2.6,
                extra=' stroke-linecap="round"')
@@ -259,8 +280,12 @@ def pad_key(s, x, y, w, h, pad, sel):
 
 def empty_key(s, x, y, w, h, label=None):
     s.rect(x, y, w, h, 5, fill="none", stroke=RULE, sw=1.1, extra=' stroke-dasharray="4 3"')
-    if label:
-        s.text(x + w / 2, y + h / 2 + 5, label, 12.5, DIM, SANS, 600, "middle")
+    if label:  # today's «+ Pad» is a menu (the voice to add): its caret
+        lw = tw(label, 12.5, SANS, 600)
+        lx = x + w / 2 - (lw + 14) / 2
+        s.text(lx, y + h / 2 + 5, label, 12.5, DIM, SANS, 600)
+        mx = lx + lw + 10
+        s.poly([(mx - 4, y + h / 2 - 1), (mx, y + h / 2 + 3.5), (mx + 4, y + h / 2 - 1)], stroke=DIM, sw=1.4)
 
 
 def bloom(s):
@@ -345,7 +370,7 @@ def vfd(s, x, y, w, h, words):
     handle(s, rl, y_p, "P")
     handle(s, rr, y_t, "T")
     for f in (0.0, 0.5, 1.0):
-        lab = f"{SPAN * f * 1000:.0f} ms"
+        lab = "0.0 ms" if f == 0 else f"{SPAN * f * 1000:.0f} ms"
         s.text(px0 + f * (px1 - px0), y + h - 10, lab, 11, V_DIM, MONO, 500,
                "start" if f == 0 else ("end" if f == 1 else "middle"))
     s.text(px1 + 30, py0 - 20, "Hz", 11, V_DIM, SANS, 500)
@@ -400,31 +425,31 @@ def option_a(theme="slate", lang="en"):
     legend(s, 24, 46, 222, w["character"])
     at = vfd(s, 262, 40, 506, 278, w)
     # the tone's colour on top; the pitch's two below, Pitch drop level with the P handle it sets
-    for i, (lab, v, val, unit, dflt) in enumerate(((w["click"], 0.35, "35", "%", 0.0), (w["phase"], 0.0, "0", "°", 0.0),
-                                                   (w["tone"], 0.55, "2.40", "kHz", 0.55))):
-        cell(s, 54 + i * 78, 56, lab, v, val, unit, default=dflt, well_w=70)
+    for i, (key, val, unit) in enumerate((("click", "35", "%"), ("phase", "0°", ""), ("tone", "2.40", "kHz"))):
+        v, dflt = TURN[key]
+        cell(s, 54 + i * 78, 56, w[key], v, val, unit, default=dflt, well_w=70)
     py_ = at["y_p"]
-    cell(s, 92, py_ - 44, w["fall"], 0.22, "40", "ms", default=0.22, well_w=70)
-    cell(s, 208, py_ - 44, w["drop"], 0.62, "+15.5", "st", default=0.0, well_w=70)
+    cell(s, 92, py_ - 44, w["fall"], *TURN["fall"][:1], "40", "ms", default=TURN["fall"][1], well_w=70)
+    cell(s, 208, py_ - 44, w["drop"], *TURN["drop"][:1], "+15.5", "st", default=TURN["drop"][1], well_w=70)
     s.line(234, py_, 258, py_, SEL, 2)
     s.circle(258, py_, 2.6, fill=SEL)
     legend(s, 790, 46, 228, w["voice"])
     stepper(s, 786, 58, 236, w["v_voice"])
     stepper(s, 786, 88, 236, w["v_model"])
-    cell(s, 962, 120, w["level"], 0.75, "+0.0", "dB", default=0.75)
+    cell(s, 962, 120, w["level"], TURN["level"][0], "+0.0", "dB", default=TURN["level"][1])
     cell(s, 962, 220, w["pan"], 0.5, "C", "", default=0.5)
     # Tune, level with the T handle: the tail's pitch it sets
     ty = at["y_t"]
     s.line(770, ty, 788, ty, SEL, 2)
     s.circle(770, ty, 2.6, fill=SEL)
-    hero(s, 826, ty, w["tune"], 0.5, "+0.0", "st", 0.5, "left")
+    hero(s, 826, ty, w["tune"], *TURN["tune"][:1], "+0.0", "st", TURN["tune"][1], "left")
     # row B: Filter | Envelope · Decay | Shape
     r2 = 342
     legend(s, 24, r2, 276, w["filter"])
     stepper(s, 196, r2 - 12, 104, w["f_type"], menu=False)
-    for i, (lab, v, val, unit) in enumerate(((w["cutoff"], 0.5, "1.00", "kHz"), (w["res"], 0.1, "10", "%"),
-                                             (w["fenv"], 0.5, "+0.0", "st"))):
-        cell(s, 66 + i * 94, r2 + 12, lab, v, val, unit, r=20, default=v, live=False, well_w=74)
+    for i, (key, val, unit) in enumerate((("cutoff", "1.00", "kHz"), ("res", "10", "%"), ("fenv", "+0.0", "st"))):
+        v, dflt = TURN[key]
+        cell(s, 66 + i * 94, r2 + 12, w[key], v, val, unit, r=20, default=dflt, live=False, well_w=74)
     legend(s, 322, r2, 262, w["envelope"])
     for i, (lab, v, val, unit, dflt) in enumerate(((w["attack"], 0.0, "0.0", "ms", 0.0), (w["hold"], 0.0, "0.0", "ms", 0.0),
                                                    (w["curve"], 0.5, "+0.00", "", 0.5))):
@@ -433,11 +458,11 @@ def option_a(theme="slate", lang="en"):
     dx = at["xd"]
     s.line(dx, 320, dx, 340, CHOKE, 2)
     s.circle(dx, 320, 2.6, fill=CHOKE)
-    hero(s, dx, 402, w["decay"], 0.30, "360", "ms", 0.30, "up")
+    hero(s, dx, 402, w["decay"], TURN["decay"][0], "360", "ms", TURN["decay"][1], "up")
     legend(s, 730, r2, 288, w["shape"])
     stepper(s, 914, r2 - 12, 104, w["s_mode"], menu=False)
     for i, (lab, v, val, unit, dflt) in enumerate(((w["trans"], 0.5, "+0.0", "dB", 0.5), (w["sus"], 0.5, "+0.0", "dB", 0.5),
-                                                   (w["drive"], 0.2, "20", "%", 0.0))):
+                                                   (w["drive"], 0.2, "20", "%", 0.2))):
         cell(s, 780 + i * 94, r2 + 12, lab, v, val, unit, r=20, default=dflt, well_w=74)
     # row C: the pads, the 808's lamp keys in two rows of eight, in the kit's order; the kit's
     # model and the chain on the legend's line
@@ -516,7 +541,7 @@ def pairs():
         ("knob rim on carbon", RIM, CASE, "ui"), ("off knob rim on carbon", mix(RIM, CASE, 0.2 if THEME == "paper" else 0.35), CASE, "ui"),
         ("knob pointer on cap", DOT, CAP, "ui"), ("value arc on carbon", ARC, CASE, "ui"),
         ("lit key's frame on carbon", SEL, CASE, "ui"), ("leader to Tune and Pitch drop", SEL, CASE, "ui"),
-        ("leader to Decay", CHOKE, CASE, "ui"), ("choke chip on its key", CHOKE, key_mid, "ui"),
+        ("leader to Decay", CHOKE, CASE, "ui"), ("default notch on carbon", DIM, CASE, "ui"), ("choke chip on its key", CHOKE, key_mid, "ui"),
         ("lens off on its key", LENS_OFF, key_mid, "decor"), ("pad key edge on carbon", KEY_EDGE if THEME == "paper" else KEY_T, CASE, "decor"),
 ("pad hit", WAVE_PAD, key_mid, "ui"),
         ("choke link", CHOKE, CASE, "ui"), ("legend rule", RULE, CASE, "ui"),
@@ -640,6 +665,37 @@ PASSES = [
                   "3 themes, text ≥ 6.17:1, marks ≥ 3.29:1, none below the bar"],
          still=["Pitch fall stands left of Pitch drop (today's order is drop, fall) so that Pitch drop meets its P "
                 "handle; on purpose"]),
+    dict(n=6, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["Review by the coordinator, 2026-12-21: A against today's 200 % shot, mark by mark"],
+         still=["knobs at the wrong turn for their values: Decay, Level, Pitch drop, Pitch fall, Tone and Cutoff "
+                "drawn at guessed turns, not at their values in cantus-core's ranges",
+                "value arcs from the minimum on Pitch drop, Click and Drive, which sit at their defaults (15.5 st, "
+                "35 %, 20 %): today draws no arc there; Tone's arc must start at its 1.8 kHz default",
+                "the kit's default notches missing on every knob whose default is not an end",
+                "«+ Pad» lost its menu caret (today a menu); the hit's start time «0 ms» (today «0.0 ms»); "
+                "Start phase «0 °» (today «0°»)"]),
+    dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every turn from cantus-core (pads_field.rs PadField::info, the kick): Tune −24 … +24 st at 0 "
+                  "(0.5); Decay 0.02 … 4 s log at 0.36 (0.546); Level −24 … +12 dB at 0 (0.667); Pan 0.5; "
+                  "Pitch drop 0 … 48 st at 15.5 (0.323); Pitch fall 5 … 400 ms log at 40 (0.475); Click 0.35; "
+                  "Start phase 0 … 90° at 0; Tone 300 … 8 000 Hz log at 2.40 kHz (0.633) from its 1.8 kHz "
+                  "default (0.546) — the only arc, as today; Attack, Hold 0; Curve 0.5; Cutoff 20 Hz … 20 kHz "
+                  "log at 1 kHz (0.566); Resonance 0.1; Env → cutoff 0.5; Transient, Sustain 0.5; Drive 0.2",
+                  "the kit's default notch on every knob whose default is not an end (Start phase, Attack and "
+                  "Hold have none, as today), dimmed on the off Filter",
+                  "«+ Pad ▾» a menu as today; «0.0 ms»; «0°»",
+                  "viewed whole in Slate, Paper and Night; measure2 in the three: covered none (9 031 data "
+                  "points; Night 10 103); smallest text 11 px; Tune and Decay 68 px visible, 44 and 40 px the "
+                  "rest; densest 200 × 200 24 items at Character against a median of 13; contrast 32 pairs × 3 "
+                  "themes, text ≥ 6.17:1, marks ≥ 3.29:1, none below the bar"],
+         still=["kept from the approved direction, on purpose: the pitch axis 20 Hz … 2 kHz for a voice with a "
+                "pitch (today 20 Hz … 20 kHz, labelled 50 … 10k); the choke group in the orange second voice "
+                "(today a blue chip and dashed links), as the review asked; the pads in two rows of eight in "
+                "the kit's order (today a 4 × 4 grid from the bottom); the 808's bracketed legends in condensed "
+                "capitals (today a bar and sentence-case labels)",
+                "today's «HIT» section title is not printed: the VFD has no head room under the header, and its "
+                "readout names the voice and its pitch",
+                "Pitch fall stands left of Pitch drop so that Pitch drop meets its P handle"]),
 ]
 
 
