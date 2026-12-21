@@ -179,7 +179,7 @@ CLIPS_R16 = [    # round 16: v62, the player fitted note by note on TinySOL: `--
 
 CLIPS_R18 = [    # round 18: v70, the open lips made steady, against v27: `--r18`
     ("70-trombon-Fa4-mf", 65, "mf",
-     "Ojo: «v70 (ronda 18)» es el trombón NUEVO: gana al oficial (v27) en TinySOL y en Iowa con las dos "
+     "Ojo: «v70 (oficial nuevo)» es el trombón NUEVO: gana al oficial (v27) en TinySOL y en Iowa con las dos "
      "medidas y sin fallos del oyente automático, así que pasa a oficial salvo que el oído diga otra cosa. "
      "Fa4 medio: los labios ya no se cierran medio ciclo, y el sonido pierde el carácter «cuadrado» de "
      "armónicos impares (impares contra pares -4,5 dB; Iowa -4,4, TinySOL -9,0; v27 +3,7). Algo más "
