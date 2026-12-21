@@ -37,7 +37,7 @@ def parse(argv):
         k, v = a.split("=", 1)
         if k == "lips":
             over[k] = tuple(tuple(float(u) for u in m.split(":")) for m in v.split("/"))
-        elif k in ("gamma", "overshoot", "overshoot_s", "noise", "steep_sigma", "steep_pa") and "," in v:
+        elif k in ("gamma", "overshoot", "overshoot_s", "noise", "steep_sigma", "steep_pa", "steep_shock") and "," in v:
             over[k] = dict(zip(("pp", "mf", "ff"), (float(u) for u in v.split(","))))
         elif "," in v:
             over[k] = tuple(float(u) for u in v.split(","))

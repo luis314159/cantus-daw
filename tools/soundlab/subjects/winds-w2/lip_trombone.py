@@ -933,6 +933,27 @@ TB_VERSIONS = {
     # with none, +20 at 0.2 with aim 30; TinySOL +56) and G3 ff's attack peak (+11.8 dB at 0.5,
     # +4.8 at 0.2; TinySOL +3.2: the click)
     "v46": dict(lip_aim=30.0, overshoot={"pp": 0.3, "mf": 0.3, "ff": 0.2}),
+    # v47: v46 with the conductance 1.0 at B-flat 2 (v37's 0.75 left the cup pressure far under
+    # Boutin et al.'s at their B-flat 2: `tb_probe9.py lip`, mouth gamma 0.58, cup h2 -8.6 dB and
+    # max / min +0.42 / -0.40 x the mouth pressure, Boutin -5.0 and +1.0 / -2.4; at 1.0: -6.5 and
+    # +0.61 / -0.84, F4 -10.5 and +0.68 / -1.23, Boutin -14.0 and +0.86 / -0.97). B-flat 2 mf's
+    # centroid 452 -> 565 Hz (TinySOL 628), its colour law 1.02 -> 2.03 (4.84)
+    "v47": dict(zeta=1.0),
+    # v48: v47 with the open area as h^1.5 (round 6's `area_q`): the colour law at B-flat 2 / C4 /
+    # F4 / B-flat 4 mf 1.0 / 2.3 / 1.5 / 1.2 -> 3.2 / 4.3 / 3.6 / 2.4 (TinySOL 4.8 / 2.2 / 2.8 / 3.8)
+    "v48": dict(area_q=1.5),
+    # v49 (on v47; v48 rejected): the lip's 8-25 Hz flutter 1.4 -> 0.5 cents and the pp turbulence
+    # 0.006 -> 0.003 (`tb_probe6.py coh`, frequency coherence F2 mf / B-flat 2 pp / D3 pp 0.89 /
+    # 0.78 / 0.78, TinySOL 0.98 / 0.97 / 0.95: no flutter 0.94 / 0.89 / 0.83, no turbulence 0.88 /
+    # 0.79 / 0.93; jitter and the pressure's wander no cause), the steepening 6500 -> 5800 Pa
+    # (v47's B-flat 2 / D3 ff 1553 / 1977 Hz and AIR +6.7 / +7.2; TinySOL 899 / 858)
+    "v49": dict(area_q=1.0, flutter_cents=0.5, noise={"pp": 0.003, "mf": 0.006, "ff": 0.0}, ft_ref=5800.0),
+    # v50: v49 with the flutter 0.9 cents on the lip and the bore together (`flutter_on` "both":
+    # v49's 0.5 on the lip lost the 10-30 Hz pitch and level flutter, 1.27 / 1.99 -> 1.98 / 2.79;
+    # coherence at F2 mf / B-flat 2 pp / D3 pp / C4 mf, 1.4 cents on the lip 0.89 / 0.82 / 0.86 /
+    # 0.68, on both 0.92 / 0.82 / 0.89 / 0.78, 1.0 on both 0.93 / 0.85 / 0.88 / 0.78) and the
+    # steepening 6200 Pa
+    "v50": dict(flutter_cents=0.9, flutter_on="both", ft_ref=6200.0),
     # Round 10's ladder, all rejected (v27 stays; v44 the best of the new lip). TinySOL median
     # (features over 1.5) / renders that sound / listener sax, W2: v27 0.88 (6) / 21 / 0, 0; v37
     # 1.24 (10) / 21 / 5; v38 1.26 (10) / 19 / 17; v39 1.29 (11) / 19 / 17-18; v40 1.07 (9) / 20 /
@@ -1154,6 +1175,15 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         tgt = p["steep_pa"][dyn] * (v.f / 196.0) ** p.get("steep_pa_exp", 0.0)
         p_ref = tgt / max(A1, 1e-12)
         info["steep_pa"] = tgt
+    if p.get("steep_shock"):        # round 11: the path over the shock-forming distance per dynamic,
+        # x_s = rho c^3 / (beta max dp/dt) from the steady forward wave's own steepest slope (its 99th
+        # percentile), not from its peak: steep_sigma took the wave for a sinusoid
+        pf1 = signal.fftconvolve(pm, v.g_fwd)[:len(pm)]
+        ia, ib = int((S.PRE + 0.4) * SR), int((S.PRE + dur) * SR)
+        sl = np.abs(np.diff(pf1[ia:ib] if ib > ia + 100 else pf1)) * SR
+        S1 = float(np.percentile(sl, 99)) if len(sl) else 1.0
+        p_ref = p["steep_shock"][dyn] * RHO * C ** 3 / (p["beta"] * v.bore.L_steep * max(S1, 1e-12))
+        info["steep_pa"] = p_ref * float(np.percentile(np.abs(pf1[ia:ib]), 99)) if ib > ia + 100 else 0.0
     if p_ref:
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
         L = v.bore.L_steep
