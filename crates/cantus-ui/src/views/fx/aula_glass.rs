@@ -46,6 +46,17 @@ const RY: f32 = YF + 6.0;
 pub const INSET: (f32, f32, f32, f32) = (810.0, 86.0, 256.0, 112.0);
 const LEGEND: (f32, f32) = (842.0, 73.0);
 pub const REVERSE: (f32, f32, f32, f32) = (330.0, 61.0, 108.0, 21.0);
+
+/// Where the Tone inset sits: in the response's quiet corner — the top right, where its
+/// tail has fallen; reversed, its swell peaks there, so the top left (only the loaded
+/// response's faint outline passes under it).
+pub fn inset_box(reverse: bool) -> (f32, f32, f32, f32) {
+    if reverse {
+        (X0 + 10.0, INSET.1, INSET.2, INSET.3)
+    } else {
+        INSET
+    }
+}
 /// Where the decay's handle sits along the kept response (its share, in the DSP's order).
 const DECAY_AT: f32 = 0.4;
 /// The time Tone's dashed curve is drawn at, seconds into the response.
@@ -161,6 +172,8 @@ pub struct Glass {
     /// The data's points this frame (board): the ghost's and the lows' edge.
     ghost: Vec<Pos2>,
     lows: Vec<Pos2>,
+    /// How many of the lows' first points stay under the floor (not in `lows`).
+    lows_from: usize,
     highs: Vec<Pos2>,
     /// A polyline's points on screen (kept so a frame allocates nothing).
     scr: Vec<Pos2>,
@@ -182,6 +195,7 @@ impl Default for Glass {
             span: 1.0,
             ghost: Vec::new(),
             lows: Vec::new(),
+            lows_from: 0,
             highs: Vec::new(),
             scr: Vec::new(),
             buf: String::new(),
@@ -413,20 +427,21 @@ impl Glass {
 
     /// The lows' edge at `t` (board y), the highest of its points near it.
     fn edge_at(&self, g: &Geo, t: f32) -> f32 {
-        // The points' count as measured (the drawn edge stops where it stays under the
-        // floor): past the drawn ones the edge is on the floor.
+        // The points' count as measured (the drawn edge leaves out what stays under the
+        // floor at either end): past the drawn ones the edge is on the floor.
         let n = self.shaped.as_ref().map_or(0, |o| o.lows.len());
         let drawn = self.lows.len() as isize;
         if n < 2 || g.kept <= 0.0 {
             return Geo::y(-6.0);
         }
         let i = (((t - g.pre) / g.kept) * (n - 1) as f32).round() as isize;
-        let lo = (i - 3).clamp(0, n as isize - 1);
-        let hi = (i + 3).clamp(0, n as isize - 1);
-        if lo >= drawn {
+        let from = self.lows_from as isize;
+        let lo = (i - 3).clamp(0, n as isize - 1) - from;
+        let hi = (i + 3).clamp(0, n as isize - 1) - from;
+        if lo >= drawn || hi < 0 {
             return YF;
         }
-        self.lows[lo as usize..=hi.min(drawn - 1) as usize]
+        self.lows[lo.max(0) as usize..=hi.min(drawn - 1) as usize]
             .iter()
             .fold(YF, |m, q| m.min(q.y))
     }
@@ -562,11 +577,19 @@ impl Glass {
             Some(o) if o.found => {
                 self.points(g, &o.lows, o.seconds, g.pre, &mut lows);
                 self.points(g, &o.highs, o.seconds, g.pre, &mut highs);
-                // What falls under the floor before the end is not drawn along it: a line
-                // on the floor would read as a level held.
-                for v in [&mut lows, &mut highs] {
-                    let last = v.iter().rposition(|q| q.y < YF - 0.01);
+                // What lies under the floor before the start or after the end (a tail
+                // fallen, a swell reversed) is not drawn along it: a line on the floor
+                // would read as a level held.
+                self.lows_from = 0;
+                for (v, lows) in [(&mut lows, true), (&mut highs, false)] {
+                    let over = |q: &Pos2| q.y < YF - 0.01;
+                    let last = v.iter().rposition(over);
                     v.truncate(last.map_or(0, |i| i + 2));
+                    let from = v.iter().position(over).map_or(0, |i| i.saturating_sub(1));
+                    v.drain(..from);
+                    if lows {
+                        self.lows_from = from;
+                    }
                 }
             }
             _ => {
@@ -782,7 +805,7 @@ pub fn inset(
     buf: &mut String,
 ) {
     let k = m.k;
-    let (x, y, w, h) = INSET;
+    let (x, y, w, h) = inset_box(g.reverse);
     let r = m.r(x, y, w, h);
     b.rrect(r, 3.0 * k, Fill::Solid(p.inset));
     b.rrect_stroke(r, 3.0 * k, k, p.grid_hi);
@@ -1050,8 +1073,9 @@ impl Glass {
                         [
                             Some((x + 10.0, Y0 - 24.0, false)),
                             Some((x - 10.0, Y0 - 24.0, true)),
-                            None,
-                            None,
+                            // Reversed, the inset has that corner: beside its dot.
+                            Some((x + 12.0, y - 34.0, false)),
+                            Some((x + 14.0, y - 10.0, false)),
                         ],
                     )
                 }
@@ -1095,7 +1119,9 @@ impl Glass {
                 let left = if end { x - w } else { x };
                 Rect::from_min_size(pos2(left, y), vec2(w, 20.0))
             };
-            let fits = |r: Rect| {
+            // Where a chip may go: inside the glass, off the title row, the inset and the
+            // chips put already, and (when it can) off the data.
+            let clear = |r: Rect| {
                 let (gx, gy, gw, _) = GLASS;
                 r.left() >= X0 - 4.0
                     && r.right() <= gx + gw - 6.0
@@ -1103,14 +1129,13 @@ impl Glass {
                     && r.bottom() <= RY + 20.0
                     && !forbid.iter().any(|f| f.expand(3.0).intersects(r))
                     && !placed.iter().any(|f| f.expand(4.0).intersects(r))
-                    && !self.on_data(r)
             };
             let first = spots[0].map(rect_of).unwrap_or(Rect::NOTHING);
-            let at = spots
-                .iter()
-                .flatten()
-                .map(|sp| rect_of(*sp))
-                .find(|r| fits(*r))
+            let mut each = spots.iter().flatten().map(|sp| rect_of(*sp));
+            let at = each
+                .clone()
+                .find(|r| clear(*r) && !self.on_data(*r))
+                .or_else(|| each.find(|r| clear(*r)))
                 .unwrap_or(first);
             placed[i] = at;
             self.chips[i] = at;

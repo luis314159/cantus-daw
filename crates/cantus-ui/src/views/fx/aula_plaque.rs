@@ -249,7 +249,7 @@ pub(super) fn body_ui(
     title_of(host, pq, &g);
     let (gx, gy, gw, gh) = glass::GLASS;
     pq.hits.glass = m.r(gx, gy, gw, gh);
-    let (ix, iy, iw, ih) = glass::INSET;
+    let (ix, iy, iw, ih) = glass::inset_box(g.reverse);
     pq.hits.inset = m.r(ix, iy, iw, ih);
     let mut title_end = 0.0;
     with_brush(&ui.painter_at(body), |b| {
@@ -886,8 +886,15 @@ fn plate(
     }
     let lift = if st.hovered && !on { 0.06 } else { 0.0 };
     let (ink, dim) = if on {
-        b.rrect(r, 3.0 * k, Fill::V(p.plaque_on0, p.plaque_on1));
-        b.rrect_stroke(r, 3.0 * k, 0.8 * k, mix(p.plaque_on1, p.black, 0.4));
+        // On paper the lit plate is a deeper gold: its white words read at 4.5:1 or more
+        // (the board's own gold held them at 4.1).
+        let deep = if p.light { 0.18 } else { 0.0 };
+        let (on0, on1) = (
+            mix(p.plaque_on0, p.black, deep),
+            mix(p.plaque_on1, p.black, deep),
+        );
+        b.rrect(r, 3.0 * k, Fill::V(on0, on1));
+        b.rrect_stroke(r, 3.0 * k, 0.8 * k, mix(on1, p.black, 0.4));
         b.hline(
             r.left() + 3.0 * k,
             r.right() - 3.0 * k,
@@ -1103,7 +1110,8 @@ fn soft(
 }
 
 /// Knob `i`'s cell as the board draws it: the knob, its value in its well (the number and,
-/// dimmer, its unit), the modulation's marks.
+/// dimmer, its unit), the modulation's marks. (The kit's painter arguments, and the room's.)
+#[allow(clippy::too_many_arguments)]
 fn knob_face(
     b: &mut Brush,
     rect: Rect,

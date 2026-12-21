@@ -31,8 +31,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 const SCREEN: Vec2 = Vec2::new(1600.0, 1000.0);
-/// The rooms' header key: only the plaque has it.
-const LOAD: &str = "Load file\u{2026}";
+/// The rooms' group tab: only the plaque has it.
+const PLAQUE: &str = "Plates & springs";
 
 fn data() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
@@ -259,8 +259,11 @@ fn scale(r: &Rig) -> f32 {
 fn the_plaque_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let mut r = Rig::new();
     assert!(!face::classic("aula"), "the plaque with nothing chosen");
-    assert!(r.has(LOAD), "the plaque is shown");
-    assert!(r.has("Space and output") && r.has("Halls"), "its words");
+    assert!(r.has(PLAQUE), "the plaque is shown");
+    assert!(
+        r.has("Space and output") && r.has("Halls") && r.has("Load file"),
+        "its words"
+    );
     assert!(
         r.has("Concert hall"),
         "the room playing, in the title and lit"
@@ -470,7 +473,7 @@ fn the_plaque_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.choose("Classic");
     r.frames(2);
     assert!(face::classic("aula"));
-    assert!(!r.has(LOAD), "the cards, not the plaque");
+    assert!(!r.has(PLAQUE), "the cards, not the plaque");
     assert_eq!(r.controls(), plaque, "Classic's controls are the plaque's");
     assert_eq!(
         r.app.settings.unit_views.get("aula").map(String::as_str),
@@ -482,11 +485,11 @@ fn the_plaque_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     // The next start wears it; the plaque comes back from the menu.
     let mut again = Rig::new();
     assert!(face::classic("aula"), "kept across starts");
-    assert!(!again.has(LOAD));
+    assert!(!again.has(PLAQUE));
     again.choose("The hall plaque");
     again.frames(2);
     assert!(!face::classic("aula"));
-    assert!(again.has(LOAD), "the plaque again");
+    assert!(again.has(PLAQUE), "the plaque again");
 }
 
 /// The glass draws the response the unit plays: the store's picture of the room as shaped
@@ -605,6 +608,24 @@ fn the_glass_draws_the_response_the_unit_plays() {
         .glass
         .geo(&r.app.project().effect(r.strip, r.fx).unwrap().spec);
     assert!(g.reverse && (glass::frac_at(&g, 0.0) - 1.0).abs() < 1e-6);
+    // The swell peaks in the top right: the Tone inset moves to the quiet top left, and no
+    // handle's chip lies on it.
+    let h = r.hits();
+    assert!(
+        h.inset.center().x < h.glass.center().x,
+        "the inset on the left: {:?}",
+        h.inset
+    );
+    let k = scale(&r);
+    let o = h.glass.min - Vec2::new(glass::GLASS.0, glass::GLASS.1) * k;
+    for c in r.app.fx.aula.plaque.glass.chips {
+        let c = Rect::from_min_size(o + c.min.to_vec2() * k, c.size() * k);
+        assert!(
+            !c.intersects(h.inset),
+            "a chip {c:?} on the inset {:?}",
+            h.inset
+        );
+    }
 }
 
 /// Through the real engine: Aula on a strip that plays; the kernel the parameters ask for

@@ -327,7 +327,7 @@ fn the_room_a_response_gets_holds_its_stretches() {
 }
 
 /// Round 51: the face's picture of the lows and the highs. A low tone is all lows, a high
-/// one all highs, each as loud as the tone (to a few per cent), over the same spans as the
+/// one all highs, each as loud as the tone (to a few per cent, less the cuts' own slope), over the same spans as the
 /// outline; a rate that cannot hold the highs gives none; the response is not touched.
 #[test]
 fn the_pictures_lows_and_highs_are_the_responses_own() {
@@ -352,8 +352,9 @@ fn the_pictures_lows_and_highs_are_the_responses_own() {
     );
     assert!(top(&h) < 0.02, "and not in the highs: {}", top(&h));
     let (l, h) = bands(&high, 64);
+    // Half again over the split the two cuts still take their own 0.8 dB (0.458).
     assert!(
-        (mid(&h) - 0.5).abs() < 0.03,
+        mid(&h) > 0.45 && mid(&h) < 0.51,
         "the high tone in the highs: {}",
         mid(&h)
     );
