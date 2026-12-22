@@ -282,8 +282,10 @@ def instrument(s, x=611, y=36, w=421, h=96):
         on = i == 0
         s.rect(tx, y + 26, tw_, 36, 5, fill=s.lin([(0, mix(SEG_ON, "#ffffff", 0.08)), (1, SEG_ON)]) if on
                else (mix(SEG, "#000000", 0.2) if THEME != "paper" else SEG), stroke=ACC if on else EDGE, sw=1)
-        silhouette(s, tx + 14, y + 59, 31 * length / 1.80, SIL, SIL_EDGE)
-        s.text(tx + 28, y + 48, name, 12, INK if on else DIM, SANS, 600 if on else 500)
+        # every silhouette the tile's height (readable at 100 %); the real size in words under the name
+        silhouette(s, tx + 11, y + 59, 31, SIL, SIL_EDGE)
+        s.text(tx + 22, y + 42, name, 12, INK if on else DIM, SANS, 600 if on else 500)
+        s.text(tx + 22, y + 56, f"{length:.2f} m", 11, LABEL if on else DIM, MONO, 500)
     keys(s, x + 12, y + 68, w - 24, 22, ["Arco", "Pizzicato", "Tremolo"], 0, marks=(mark_arco, mark_pizz, mark_trem))
 
 
@@ -481,7 +483,8 @@ def pairs():
         ("violet modulation ring", MOD, PLATE, "ui"), ("knob track on maple", TRACK, PLATE, "decor"),
         ("knob rim on skirt", RIM, SKIRT, "ui"),
         ("chosen instrument word", INK, SEG_ON, "text"), ("instrument word", DIM, sg, "text"),
-        ("instrument silhouette on its tile", SIL, sg, "ui"),
+        ("instrument silhouette on its tile", SIL, sg, "ui"), ("silhouette on the chosen tile", SIL, SEG_ON, "ui"),
+        ("length words on a tile", DIM, sg, "text"), ("length words on the chosen tile", LABEL, SEG_ON, "text"),
         ("chosen pill word", INK, SEG_ON, "text"),
         ("pill word", DIM, mix(SEG, "#000000", 0.25) if THEME != "paper" else mix(SEG, "#000000", 0.04), "text"),
         ("glass words", GLS_INK, GLS, "text"), ("glass scale", GLS_DIM, GLS, "text"),
@@ -565,11 +568,26 @@ PASSES = [
                 "(decision-arcus-sections is the next instrument round's)",
                 "differs from today on purpose: Dynamic, Contact, Force and Bow speed sit on their own «The bow» "
                 "plate beside the diagram (today under Instrument); the instrument choice shows each instrument's "
-                "silhouette to its real length (the violin's and the viola's small, as they are)",
+                "silhouette at the tile's height with its real length in words under its name",
                 "for code: the diagram reads tel::BETA, FORCE, FMIN and FMAX (already sent) and draws the voice's "
                 "own `limits`; the vibrato picture reads the instrument's VibSpec; new strings «The bow», "
                 "«raucous», «it speaks», «surface»"]),
+    dict(n=4, lenses=(5, 5, 4, 5, 5), score=9.6,
+         changed=["Review (the coordinator, 2026-12-21): drawn at real length the violin and the viola stood 12–15 px "
+                  "tall and the bass small too — at 100 % the four choices read as specks in half-empty tiles, the "
+                  "hardest thing on the plate to read"],
+         still=["each silhouette the tile's height; the size relation, if kept, as a secondary sign"]),
+    dict(n=5, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["every silhouette the tile's height (31 px): the four instruments recognisable at 100 %; the real "
+                  "length in words under each name (1.23 m, 1.80 m, 0.60 m, 0.67 m), the size relation kept without "
+                  "shrinking the icon",
+                  "the words 4 px nearer the silhouette: «Double bass» 68 of 70 px; Spanish «Violonchelo» 65, "
+                  "«Contrabajo» 62",
+                  "new contrast pairs: the silhouette and the length words on the chosen and the other tiles",
+                  "checked at 100 % and 2× in Slate, Paper and Night; measure2 re-run in the three themes"],
+         still=[]),
 ]
+PASSES[-1]['still'] = PASSES[-3]['still'] + ["the lengths are numbers: no new string"]
 
 
 def main():
