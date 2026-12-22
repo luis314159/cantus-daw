@@ -14,6 +14,7 @@ button{background:#7ea2f6;color:#10131a;border:0;border-radius:6px;padding:10px 
 .looks a{color:#7ea2f6;margin-right:10px}
 </style></head><body>
 <h1>Ventana principal — propuestas, una pantalla a la vez</h1>
+<p><b>1–7 aprobadas (A) el 2026-12-21</b>; segunda pasada aplicada. 8–12 nuevas, para tu respuesta.</p>
 <p>Siete pantallas, cada una con <b>hoy</b>, <b>A</b> (mi recomendación) y <b>B</b>. Todo parte de lo que aprobaste en la ronda 48
 (mezclador, arreglo y rack «v2»): no se deshace nada de eso, se mejora. Las notas son mías, contra FL y los demás a la misma escala.
 Pulsa una imagen para verla a tamaño completo. Al final, «Copiar respuestas».</p>
@@ -57,10 +58,27 @@ const S = [
   A:"«Estado que se lee»: CPU con su medidor y número (hoy una línea vacía que parece rota), RAM al lado, MIDI y armadas como luces con su cuenta, el pico con 0 dB y su número; las vistas visibles con una línea del acento debajo.",
   B:"«Una píldora de estado»: todo el estado en una píldora que abre un panel; el reloj gana sitio.",
   img:"barra", ab:true},
+ {k:"ajustes", t:"8 · Ajustes › Apariencia", hoy:"hoy-ajustes.png", today:"7,5", a:"9,0", single:true,
+  A:"«Ajuste con vista»: cuatro pestañas (Aspecto · Colores · Temas · Logotipo e icono, la sección aprobada hoy), nombres de un solo modo (hoy Hue, SAT, BRIGHT…), los mandos del escritorio con su valor, y una miniatura de la ventana que cambia en vivo.",
+  img:"ajustes"},
+ {k:"matriz", t:"9 · Matriz de ruteo", hoy:"hoy-matriz.png", today:"8,0", a:"9,0", single:true,
+  A:"«Matriz con leyenda»: lo imposible como un punto tenue (hoy un rayado, lo más ruidoso), leyenda de las marcas, nombres de columna a 60°, cruz bajo la mano y el pie que explica la ruta con su nivel.",
+  img:"matriz"},
+ {k:"sesion", t:"10 · Vista de sesión", hoy:"hoy-sesion.png", today:"8,5", a:"9,0", single:true,
+  A:"«Escenas que se leen»: la casilla vacía en blanco (hoy un cuadrito en cada una), el clip que suena con anillo de avance, el que espera con contorno intermitente, la pista armada con aros para grabar, cabeceras como el escritorio, parar en el color de su columna.",
+  img:"sesion"},
+ {k:"dialogos", t:"11 · Diálogos (un patrón)", hoy:"hoy-dialogos.png", today:"8,0", a:"9,0", single:true,
+  A:"«Primero lo que importa»: título y una frase; los números como fichas; cada opción como tarjeta con su consecuencia y la recomendada marcada; lo demás en «Detalles»; Esc y lo secundario a la izquierda, lo principal a la derecha. Dibujado en Preparar para grabar y en el Asistente de mastering.",
+  img:"dialogos"},
+ {k:"menus", t:"12 · Menús", hoy:"hoy-menus.png", today:"7,5", a:"9,0", single:true,
+  A:"«Menú que enseña»: iconos del programa, atajos a la derecha, secciones con título, la información en tinta secundaria (no parece un botón), submenús con flecha, lo destructivo en rojo al final.",
+  img:"menus"},
 ];
 const host = document.getElementById("screens");
 for (const s of S) {
-  const imgs = s.ab
+  const imgs = s.single
+    ? `<figure><img src="${s.img}-A-calm.png" onclick="window.open(this.src)"><figcaption>A (Calma) · <span class="looks"><a href="${s.img}-A-night.png">Noche</a><a href="${s.img}-A-paper.png">Papel</a></span></figcaption></figure>`
+    : s.ab
     ? `<figure><img src="${s.img}-AB-calm.png" onclick="window.open(this.src)"><figcaption>A y B (Calma) · <span class="looks"><a href="${s.img}-AB-night.png">Noche</a><a href="${s.img}-AB-paper.png">Papel</a></span></figcaption></figure>`
     : `<figure><img src="${s.img}-A-calm.png" onclick="window.open(this.src)"><figcaption>A (Calma) · <span class="looks"><a href="${s.img}-A-night.png">Noche</a><a href="${s.img}-A-paper.png">Papel</a></span></figcaption></figure>
        <figure><img src="${s.img}-B-calm.png" onclick="window.open(this.src)"><figcaption>B (Calma) · <span class="looks"><a href="${s.img}-B-night.png">Noche</a><a href="${s.img}-B-paper.png">Papel</a></span></figcaption></figure>`;
@@ -68,9 +86,9 @@ for (const s of S) {
   <h2>${s.t}</h2>
   <div class="row"><figure style="flex:0 0 420px"><img src="${s.hoy}" onclick="window.open(this.src)" style="max-height:420px"><figcaption>Hoy · mi nota <span class="score">${s.today}</span></figcaption></figure>
   <div style="flex:1 1 600px"><p><b>A</b> <span class="pick">(mi recomendación)</span> · mi nota <span class="score">${s.a}</span> — ${s.A}</p>
-  <p><b>B</b> · mi nota <span class="score">${s.b}</span> — ${s.B}</p>
+  ${s.single ? "" : `<p><b>B</b> · mi nota <span class="score">${s.b}</span> — ${s.B}</p>`}
   <div class="q"><label><input type="radio" name="${s.k}" value="A" checked> A</label>
-  <label><input type="radio" name="${s.k}" value="B"> B</label>
+  ${s.single ? "" : `<label><input type="radio" name="${s.k}" value="B"> B</label>`}
   <label><input type="radio" name="${s.k}" value="mezcla"> Una mezcla (dime cuál en el texto)</label>
   <label><input type="radio" name="${s.k}" value="ninguna"> Ninguna: otra dirección</label>
   <textarea id="n-${s.k}" placeholder="Comentario (opcional)"></textarea></div></div></div>
