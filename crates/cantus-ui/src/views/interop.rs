@@ -745,6 +745,8 @@ fn midi_export_window(app: &mut CantusApp, ctx: &egui::Context) {
         if crate::kit::dialog::title(ui, &t("interop.midi_export.title")) {
             close = true; // r39:el-controls
         }
+        // r51:panels — wide enough for three tiles and two cards side by side.
+        ui.set_width(crate::kit::Style::current().s(520.0));
         // r51:panels — board 11: the choices as cards, each with what it writes.
         use crate::kit::dialog_parts::{self as dp, Card};
         dp::lead(ui, &t("panels51.dialog.midi_export.lead"));
@@ -911,6 +913,8 @@ fn midi_import_window(app: &mut CantusApp, ctx: &egui::Context) {
         if crate::kit::dialog::title(ui, &t("interop.midi_import.title")) {
             close = true; // r39:el-controls
         }
+        // r51:panels — wide enough for three tiles and two cards side by side.
+        ui.set_width(crate::kit::Style::current().s(520.0));
         // r51:panels — board 11: where it lands in one sentence, the file's numbers as
         // tiles, the tempo's choice as cards.
         use crate::kit::dialog_parts::{self as dp, Card, Tile};

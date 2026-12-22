@@ -298,6 +298,11 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
         + 54.0
         + PAD)
         * k;
+    // r51:panels — as tall as its rows were last frame (the styles' chips wrap to more rows
+    // in some languages): the footer is never under the sheet's edge.
+    let fit_id = Id::new("cantus-grooves-save-fit");
+    let stored = ctx.data(|d| d.get_temp::<f32>(fit_id));
+    let h = stored.unwrap_or(h).max(h);
     let size = vec2((W * k).min(screen.width() - 16.0), h);
     let at = pos2(
         screen.center().x - size.x * 0.5,
@@ -425,6 +430,12 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
             );
             save |= p.primary;
             close |= p.cancel;
+            // What the rows took, for the next frame's height.
+            let need = child.min_rect().bottom() + PAD * k - rect.top();
+            if stored.is_none_or(|was| (need - was).abs() > 1.0) {
+                ctx.data_mut(|d| d.insert_temp(fit_id, need));
+                ctx.request_repaint();
+            }
             if enter && !empty {
                 save = true;
             }

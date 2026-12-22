@@ -553,7 +553,32 @@ pub fn wrapped(ui: &mut Ui, s: &str, role: Role, color: egui::Color32, width: f3
     let mut lines: Vec<String> = Vec::new();
     for para in s.split('\n') {
         let mut cur = String::new();
+        // r51:panels — a word longer than the line (a URL) is broken, after a «/», «-», «_»
+        // or «.» where one fits, else where the line ends: never cut with «…».
+        let mut words: Vec<String> = Vec::new();
         for word in para.split_whitespace() {
+            let mut rest = word.to_owned();
+            while !fits(&rest) && rest.chars().count() > 1 {
+                let chars: Vec<char> = rest.chars().collect();
+                let mut cut = 1;
+                let mut soft = 0;
+                for n in 1..chars.len() {
+                    let head: String = chars[..n].iter().collect();
+                    if !fits(&head) {
+                        break;
+                    }
+                    cut = n;
+                    if matches!(chars[n - 1], '/' | '-' | '_' | '.') {
+                        soft = n;
+                    }
+                }
+                let at = if soft > cut / 2 { soft } else { cut };
+                words.push(chars[..at].iter().collect());
+                rest = chars[at..].iter().collect();
+            }
+            words.push(rest);
+        }
+        for word in words.iter().map(String::as_str) {
             let cand = if cur.is_empty() {
                 word.to_owned()
             } else {

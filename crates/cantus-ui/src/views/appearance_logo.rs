@@ -172,7 +172,22 @@ fn tiles(app: &mut CantusApp, ui: &mut Ui) {
                 number: logo.0,
                 tint: choice.tint,
             };
-            w::paint_logo(ui.painter(), rect.shrink(side * 0.11), this, &tokens);
+            // r51:panels — from the kit's atlas: the eleven tiles are one draw call, not one
+            // texture each.
+            let inner = rect.shrink(side * 0.11);
+            let px = (inner.width() * ui.ctx().pixels_per_point()).round() as u32;
+            let gen = if this.tint == Tint::Original {
+                0
+            } else {
+                tokens.generation
+            };
+            let key = crate::kit::cache::key(("logo51", this.number, this.tint as u8, gen, px));
+            with_brush(ui.painter(), |b| {
+                atlas_picture(b, inner, key, px, || {
+                    let svg = logo::svg_for(this.logo(), this.tint, &tokens, px);
+                    logo::render_svg(&svg, px).map(|img| bytes_of(&img))
+                });
+            });
             let resp = resp.on_hover_text(t(logo.name_key()));
             if resp.clicked() {
                 change(app, |a| {
@@ -197,15 +212,12 @@ fn tiles(app: &mut CantusApp, ui: &mut Ui) {
             Some(i) => {
                 let inner = rect.shrink(side * 0.11);
                 let px = (inner.width() * ppp).round() as u32;
-                if let Some(tex) = texture(ui.ctx(), ("own", i.id, px), || image(i.render(px))) {
-                    with_brush(ui.painter(), |b| {
-                        let at = b.snap_rect(inner);
-                        b.foreign(
-                            tex.id(),
-                            Rect::from_min_size(at.min, Vec2::splat(px as f32 / ppp)),
-                        );
+                let key = crate::kit::cache::key(("own-logo51", i.id, px));
+                with_brush(ui.painter(), |b| {
+                    atlas_picture(b, inner, key, px, || {
+                        i.render(px).map(|p| p.data().to_vec())
                     });
-                }
+                });
             }
             None => {
                 with_brush(ui.painter(), |b| {
@@ -365,27 +377,12 @@ fn preview(app: &mut CantusApp, ui: &mut Ui) {
     let own = app.own_logo_image();
     let tokens = crate::kit::tokens::current();
     let mark = app.appearance.icon.mark_on(&tokens, light);
-    let icons: Vec<(u32, Option<TextureHandle>)> = SIZES
-        .iter()
-        .map(|&pt| {
-            let px = (pt as f32 * ppp).round() as u32;
-            let tex = match &own {
-                Some(o) => texture(ui.ctx(), ("own", o.id, px), || image(o.render(px))),
-                None => {
-                    let id = {
-                        use std::hash::{Hash, Hasher};
-                        let mut h = std::collections::hash_map::DefaultHasher::new();
-                        mark.hash(&mut h);
-                        h.finish()
-                    };
-                    texture(ui.ctx(), ("mark", id, px), || {
-                        image(crate::window_icon::render(&mark, px))
-                    })
-                }
-            };
-            (pt, tex)
-        })
-        .collect();
+    let mark_id = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        mark.hash(&mut h);
+        h.finish()
+    };
     with_brush(ui.painter(), |b| {
         let r = b.snap_rect(bar);
         b.rrect(r, s.r(6.0), Fill::Solid(back));
@@ -400,15 +397,24 @@ fn preview(app: &mut CantusApp, ui: &mut Ui) {
             s.tk(),
         );
         let step = (r.width() - 24.0 * k) / 4.0;
-        for (i, (pt, tex)) in icons.iter().enumerate() {
+        for (i, pt) in SIZES.iter().enumerate() {
             let x = r.left() + 16.0 * k + step * i as f32;
             let side = *pt as f32;
             let at =
                 Rect::from_min_size(Pos2::new(x, r.bottom() - 8.0 * k - side), Vec2::splat(side));
-            if let Some(tex) = tex {
-                let at = b.snap_rect(at);
-                let px = tex.size()[0] as f32 / ppp;
-                b.foreign(tex.id(), Rect::from_min_size(at.min, Vec2::splat(px)));
+            // From the kit's atlas: the four sizes in one draw call with the taskbar.
+            let px = (side * ppp).round() as u32;
+            match &own {
+                Some(o) => {
+                    let key = crate::kit::cache::key(("own-logo51", o.id, px));
+                    atlas_picture(b, at, key, px, || o.render(px).map(|p| p.data().to_vec()));
+                }
+                None => {
+                    let key = crate::kit::cache::key(("mark51", mark_id, px));
+                    atlas_picture(b, at, key, px, || {
+                        crate::window_icon::render(&mark, px).map(|p| p.data().to_vec())
+                    });
+                }
             }
             let _ = text::paint(
                 b,
@@ -470,6 +476,39 @@ fn image(p: Option<Pixmap>) -> Option<egui::ColorImage> {
         [p.width() as usize, p.height() as usize],
         p.data(),
     ))
+}
+
+/// A picture `px` × `px` (premultiplied RGBA bytes from `make`) drawn at `rect` from the kit's
+/// atlas, kept there under `key`: one quad with the brush's other shapes, no texture of its own.
+fn atlas_picture(
+    b: &mut crate::kit::Brush,
+    rect: Rect,
+    key: u64,
+    px: u32,
+    make: impl FnOnce() -> Option<Vec<u8>>,
+) {
+    let px = px.clamp(1, 512);
+    let uv = b.layer(key, px as usize, px as usize, |pix| {
+        if let Some(bytes) = make() {
+            if bytes.len() == pix.data().len() {
+                pix.data_mut().copy_from_slice(&bytes);
+            }
+        }
+    });
+    if let Some(uv) = uv {
+        let ppp = b.ppp();
+        let at = b.snap_rect(rect);
+        b.layer_quad(
+            Rect::from_min_size(at.min, Vec2::splat(px as f32 / ppp)),
+            uv,
+            1.0,
+        );
+    }
+}
+
+/// An image's premultiplied RGBA bytes.
+fn bytes_of(img: &egui::ColorImage) -> Vec<u8> {
+    img.pixels.iter().flat_map(|c| c.to_array()).collect()
 }
 
 type Textures = Arc<Mutex<HashMap<(&'static str, u64, u32), TextureHandle>>>;

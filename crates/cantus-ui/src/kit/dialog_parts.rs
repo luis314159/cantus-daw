@@ -93,7 +93,26 @@ pub fn tiles(ui: &mut Ui, items: &[Tile]) -> Vec<Rect> {
     let w = ui.available_width();
     let n = items.len().max(1) as f32;
     let tw = (w - (n - 1.0) * GAP * k) / n;
-    let (row, _) = ui.allocate_exact_size(Vec2::new(w, TILE_H * k), Sense::hover());
+    // What each number is wraps rather than being cut; the row is as tall as its tallest.
+    let whats: Vec<String> = items
+        .iter()
+        .map(|it| {
+            if it.value.contains('→') && !it.unit.is_empty() {
+                format!("{} · {}", it.unit, it.what)
+            } else {
+                it.what.clone()
+            }
+        })
+        .collect();
+    let what_lines: Vec<_> = whats
+        .iter()
+        .map(|w_| super::prose::wrap(ui.ctx(), w_, Role::Label, s.tk(), (tw - 20.0 * k).max(40.0)))
+        .collect();
+    let h = what_lines
+        .iter()
+        .map(|l| 38.0 * k + l.height() + 8.0 * k)
+        .fold(TILE_H * k, f32::max);
+    let (row, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
     let mut out = Vec::with_capacity(items.len());
     with_brush(ui.painter(), |b| {
         b.register(row, "dialog_tiles", TOKENS, &[]);
@@ -116,17 +135,7 @@ pub fn tiles(ui: &mut Ui, items: &[Tile]) -> Vec<Rect> {
                     .policy(Policy::Elide(Elide::End)),
                 s.tk(),
             );
-            let under = Rect::from_min_size(
-                r.min + Vec2::new(12.0 * k, 36.0 * k),
-                Vec2::new(tw - 20.0 * k, 16.0 * k),
-            );
-            let what = if pair || it.unit.is_empty() {
-                if it.unit.is_empty() {
-                    it.what.clone()
-                } else {
-                    format!("{} · {}", it.unit, it.what)
-                }
-            } else {
+            if !(pair || it.unit.is_empty()) {
                 let x = painted.map_or(value.left(), |p| p.rect.right()) + 5.0 * k;
                 let ur = Rect::from_min_max(
                     Pos2::new(x, value.top() + 6.0 * k),
@@ -140,15 +149,19 @@ pub fn tiles(ui: &mut Ui, items: &[Tile]) -> Vec<Rect> {
                         .policy(Policy::Elide(Elide::End)),
                     s.tk(),
                 );
-                it.what.clone()
-            };
-            let _ = text::paint(
+            }
+            let under = Rect::from_min_size(
+                r.min + Vec2::new(12.0 * k, 38.0 * k),
+                Vec2::new(tw - 20.0 * k, what_lines[i].height()),
+            );
+            let _ = super::prose::paint(
                 b,
                 under,
-                &Text::new(&what, Role::Label, s.t.text_dim)
-                    .align(Align2::LEFT_CENTER)
-                    .policy(Policy::Elide(Elide::End)),
+                &what_lines[i],
+                Role::Label,
                 s.tk(),
+                s.t.text_dim,
+                Align2::LEFT_TOP,
             );
             out.push(r);
         }
@@ -160,7 +173,7 @@ pub fn tiles(ui: &mut Ui, items: &[Tile]) -> Vec<Rect> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Card {
     pub word: String,
-    /// Its consequence, in one line.
+    /// Its consequence, in a line (it wraps when the card is narrow).
     pub line: String,
     pub recommended: bool,
     pub enabled: bool,
@@ -178,23 +191,30 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
     let per_row = 2usize.min(items.len().max(1));
     let cw = (w - (per_row as f32 - 1.0) * GAP * k) / per_row as f32;
     let rows = items.len().div_ceil(per_row);
-    let (area, _) = ui.allocate_exact_size(
-        Vec2::new(
-            w,
-            rows as f32 * CARD_H * k + (rows.saturating_sub(1)) as f32 * GAP * k,
-        ),
-        Sense::hover(),
-    );
+    // Each consequence wraps rather than being cut; a row is as tall as its tallest card.
+    let line_w = (cw - 38.0 * k).max(40.0);
+    let lines: Vec<_> = items
+        .iter()
+        .map(|c| super::prose::wrap(ui.ctx(), &c.line, Role::Label, s.tk(), line_w))
+        .collect();
+    let row_h: Vec<f32> = (0..rows)
+        .map(|row| {
+            (0..per_row)
+                .filter_map(|col| lines.get(row * per_row + col))
+                .map(|l| 30.0 * k + l.height() + 8.0 * k)
+                .fold(CARD_H * k, f32::max)
+        })
+        .collect();
+    let total: f32 = row_h.iter().sum::<f32>() + rows.saturating_sub(1) as f32 * GAP * k;
+    let (area, _) = ui.allocate_exact_size(Vec2::new(w, total), Sense::hover());
     let mut changed = false;
     let rec_word = crate::i18n::t("panels51.dialog.recommended");
     for (i, c) in items.iter().enumerate() {
         let (col, row) = (i % per_row, i / per_row);
+        let top: f32 = row_h[..row].iter().sum::<f32>() + row as f32 * GAP * k;
         let r = Rect::from_min_size(
-            Pos2::new(
-                area.left() + col as f32 * (cw + GAP * k),
-                area.top() + row as f32 * (CARD_H + GAP) * k,
-            ),
-            Vec2::new(cw, CARD_H * k),
+            Pos2::new(area.left() + col as f32 * (cw + GAP * k), area.top() + top),
+            Vec2::new(cw, row_h[row]),
         );
         let resp = ui.interact(
             r,
@@ -258,18 +278,12 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
                     .policy(Policy::Elide(Elide::End)),
                 s.tk(),
             );
-            let line = Rect::from_min_max(
-                Pos2::new(rr.left() + 30.0 * k, rr.top() + 26.0 * k),
-                Pos2::new(rr.right() - 8.0 * k, rr.bottom() - 6.0 * k),
+            let at = Rect::from_min_size(
+                Pos2::new(rr.left() + 30.0 * k, rr.top() + 27.0 * k),
+                Vec2::new(line_w, lines[i].height()),
             );
-            let _ = text::paint(
-                b,
-                line,
-                &Text::new(&c.line, Role::Label, dim)
-                    .align(Align2::LEFT_CENTER)
-                    .policy(Policy::Elide(Elide::End)),
-                s.tk(),
-            );
+            let _ =
+                super::prose::paint(b, at, &lines[i], Role::Label, s.tk(), dim, Align2::LEFT_TOP);
         });
     }
     changed

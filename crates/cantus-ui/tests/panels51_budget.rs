@@ -95,7 +95,7 @@ fn screens() -> Vec<(&'static str, Open, (u64, usize, usize))> {
                 r.app.show_theme_editor = true;
                 r.app.appearance_page.tab = cantus_ui::views::appearance::Tab::Logo;
             },
-            (160, 4_800, 40),
+            (160, 4_800, 15),
         ),
         (
             "routing matrix",

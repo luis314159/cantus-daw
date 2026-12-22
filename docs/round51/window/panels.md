@@ -109,7 +109,7 @@ request R3, built to the boards the owner approved on 2026-12-21.
   plug-ins icon.
 
 ## Shots beside the boards
-`docs/round51/window/built/panels-<case>-<look>-<pct>[-es].png`, made by
+`docs/round51/window/built/panels-<case>-<look>-<pct>-es.jpg` (the boards are in Spanish; pass 2 added `dlg-<dialog>` for every dialog, three looks at 100 %), made by
 `cargo run -p cantus-ui --example shoot_panels51 -- <dir> [cases] [--look=…] [--zoom=…] [--es]`
 and `python tools/design/r51window/beside.py <dir> <out>` (the board left, the app right).
 
@@ -181,7 +181,7 @@ and `python tools/design/r51window/beside.py <dir> <out>` (the board left, the a
 
 ## The frame budget
 `frame_budget`, `views_budget` and the golden stay green (none of their scenes is one of these
-screens). What each screen adds to the whole window (1600 × 900, `each_panel_costs_what_it_draws`):
+screens). What each screen added to the whole window after pass 1 (1600 × 900; superseded by pass 2's table below, measured with allocations and against the round's base):
 
 | Screen | Triangles | Meshes (draw calls) | Over the window alone |
 |---|---|---|---|
@@ -199,19 +199,104 @@ being tuned. Allocations were not counted for these screens (their scenes are no
 
 No schema change, no new command (these are settings, kept in `appearance.json`).
 
-## Scores (out of 10)
-- 8 · Settings › Appearance — **9.5**: to the board; open: the section titles are the kit's
-  Section weight, a step lighter than the board's bold.
-- R3 · Logo and icon — **9.5**: everything the board and the request ask; open: an SVG's
-  embedded pictures and text are not drawn (the renderer is built without them — refused with
-  a sentence instead of shown blank).
-- 9 · Routing matrix — **9.5**: open: in a short pane the strips block scrolls under its
-  titles (as before).
-- 10 · Session view — **9.5**: open: the queued outline pulses rather than dashes (by design).
-- 11 · Dialogs — **9**: the pattern and the two dialogs done; the other dialogs follow it next
-  (listed above).
-- 12 · Menus — **9**: the painter does it for every menu; open: Undo/Redo icons and the clip
-  menu's order wait for their files' owners (above).
+## Pass 2 (the coordinator's review, 2026-12-22)
+
+### Every dialog in the pattern
+`kit/dialog_parts.rs` grew `footer_with` (any key may be left out: no Cancel means no Esc, as
+a question that must be answered; no primary, a dialog that ends with Close) and the keys'
+rects (tests find them). `interop::form::band` became the board's quiet section title, so every
+dialog drawn with the form parts lost its bars at once. Then, dialog by dialog:
+
+| Dialog | File | What changed |
+|---|---|---|
+| Save changes? | `views/unsaved.rs` | one sentence; *Don't save* at the left, Cancel and Save at the right |
+| Recover your work | `views/recovery.rs` | what happened in one sentence; the autosave and the takes as tiles; the file and *Discard*'s note folded; *Discard* left, *Restore* right (no Cancel: closing keeps it for later, as before) |
+| Save as template | `views/template_name.rs` | footer |
+| Save layout | `app.rs` (`layout_name_dialog`) | footer |
+| Quantise audio | `views/warp_quantise.rs` | its sentence first; footer |
+| Save groove | `views/grooves_save.rs` | what is saved (hits, bars) first; footer |
+| Import moves (dance) | `views/dance_import.rs` | what *Use* does under the title; footer; the failure dialog's footer |
+| Export | `views/export_dialog.rs` | one sentence; the status on its own line; footer (Stop alone while it renders) |
+| Convert to MIDI | `transcribe_view.rs` | *What* as three cards with what each gives; quiet section titles; lines wrap instead of «…»; status line; footer |
+| Separate stems | `stems_ui_view.rs` | parts and quality as cards (what each gives, the recommended marked); footers for ready, running (Cancel the run at the left, Hide) and done |
+| Export MIDI | `views/interop.rs` | one sentence; what to write and how the notes are written as cards; the resolution and the notes on each way folded; footer |
+| Import MIDI | `views/interop.rs` | where it lands in one sentence; tracks, notes and tempo as tiles; the tempo choice as cards; footer |
+| Import report | `views/interop.rs` | footer |
+| Content (packs) | `views/samples_content.rs` | the download, on disk and files as tiles; who made it folded; quiet section titles |
+| Make… (clip make) | `views/clip_make_panel.rs` | the status on its own line; footer with *Listen* at the left |
+| Prepare to record, Mastering assistant | (pass 1) | — |
+
+Not converted, with the reason:
+- **Record options** (`views/record_options.rs`) is the top bar's popover under the record key, in
+  the inspector's row grammar, not a dialog; it has no title, choices or keys of a dialog. It is
+  the top bar's (editors builder's area).
+- **Modulators' bake** and **the plug-in scan** have no dialog: bake is a menu action that runs in
+  one undo step; the scan runs in the background and says what it found on the status line.
+- Not on the list but drawn with the same parts: the demo picker and the keymap window keep their
+  look (their bars are gone with `form::band`).
+
+`tests/dialogs51_fit.rs`: one test per dialog (17), each opened as the app opens it through
+`CantusApp::assemble`, in English and Spanish: the sheet is whole in the window and none of its
+own words is shortened or runs out of it. All green.
+
+### Menus
+- **Key names in the interface's language** wherever a shortcut is shown (`keymap::key_word`,
+  used by `Binding::display`): Supr, Inicio, Fin, RePág, AvPág, Insert, Retroceso, Intro,
+  Espacio, Esc and the arrows in Spanish; the keymap file keeps English. Unit test over the es
+  locale (`keymap::tests::keys_read_in_the_interface_s_language`).
+- **The Edit menu's order and section titles** («Seleccionar», Delete last) and the Undo/Redo
+  icons are built in `views/transport_menus.rs`, routed by the coordinator to its owner; the
+  painter already draws `Item::Band` as the board's section title and Delete in red wherever it
+  sits.
+
+### The Look tab's draw calls
+`kit::brush::words_last` (new, opt-in): the kit's brushes inside it hold their words and add them
+when the region is done, each in its own layer and clip. The kit's atlas and the font's texture
+then alternate once for the page instead of once per knob, chip and field; each knob row also
+paints its names and wells in one pass, and the swatch grid in one brush. The appearance page's
+body is drawn inside it.
+
+### Allocations, triangles and meshes per screen
+`tests/panels51_budget.rs` (a counting allocator, this thread, the median of 30 idle frames of
+the whole 1600 × 900 window; triangles and meshes once tessellated), over the window alone:
+
+The window alone: 647 allocations, 20 188 triangles, 71 meshes a frame (the same before and
+after). Each screen over it, before round 51 (`fe47e550d`) → after:
+
+| Screen | Allocations | Triangles | Meshes (draw calls) |
+|---|---|---|---|
+| Settings › Appearance, Look | +504 → +531 | +4 728 → +5 326 | +59 → +18 |
+| Settings › Appearance, Logo and icon (new) | — → +115 | — → +4 208 | — → +12 |
+| Routing matrix | −73 → −70 | +8 083 → +8 249 | +6 → +10 |
+| Session view | −39 → −39 | +4 057 → −1 079 | −4 → −4 |
+| Prepare to record | +29 866 → +100 | +3 005 → +3 109 | +28 → +22 |
+| Mastering assistant (before listening) | +78 → +92 | +1 742 → +1 944 | +15 → +20 |
+
+- The Look tab: 59 → 18 draw calls over the window (the words held to the page's end, the rows
+  and the swatches in one brush), for 27 more allocations a frame (the words kept).
+- Prepare to record: it worked out its estimate (a hash of every strip's content) every frame;
+  now only when the choices or the song change: 30 000 allocations a frame fewer.
+- Session view: the blank slots draw 5 100 fewer triangles than the old squares.
+- The matrix: +4 draw calls for the legend's marks and the 60° names; the mastering
+  assistant: +5 for its tiles and cards.
+- The Logo and icon tab's logos and taskbar icons are drawn from the kit's atlas (one quad
+  each in one mesh) instead of a texture each.
+
+
+## Scores (out of 10), after pass 2
+- 8 · Settings › Appearance — **9.5**: to the board in the three looks; 18 draw calls over the
+  window (59 before the round). Still known: the section titles are the kit's Section weight,
+  a step lighter than the board's bold (a kit-wide role, not this page's).
+- R3 · Logo and icon — **9.5**: everything asked, tested with real files; known: an SVG's text
+  and embedded pictures are not drawn (refused with a sentence).
+- 9 · Routing matrix — **9.5**: known: in a short pane the strips block scrolls under its
+  titles.
+- 10 · Session view — **10**: nothing more is known to change.
+- 11 · Dialogs — **9.5**: the pattern in every dialog that is one, each with a fit test in both
+  languages. Known: the dance import and Make… windows are tools more than questions; their
+  body keeps its own layout under the pattern's sentence and footer.
+- 12 · Menus — **9**: the painter does its part in every menu; the Edit menu's order, its
+  section titles and the Undo/Redo icons wait for `transport_menus.rs`'s owner.
 
 ## Commits
-See `git log fe47e550d..r51/w-panels`.
+See `git log fe47e550d..r51/w-panels` (pass 1: `56fae5400`, `41756a78c`, `b059d8204`; pass 2: `e661fd6de` and after).

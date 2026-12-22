@@ -54,8 +54,15 @@ fn fits(name: &str, id: Id, open: impl Fn(&mut Rig, &Path)) {
         // What the window shows without the dialog: its own words are not the dialog's.
         let before: Vec<(String, Rect)> =
             r.texts.iter().map(|p| (p.text.clone(), p.rect)).collect();
+        cantus_ui::kit::text::probe::start();
+        r.idle(1);
+        let cut_before = cantus_ui::kit::text::probe::take();
         open(&mut r, dir.path());
         r.idle(8);
+        // The kit's own word for a cut: what it would have said whole against what it showed.
+        cantus_ui::kit::text::probe::start();
+        r.idle(1);
+        let cuts = cantus_ui::kit::text::probe::take();
         let area = r
             .ctx
             .memory(|m| m.area_rect(id))
@@ -86,6 +93,14 @@ fn fits(name: &str, id: Id, open: impl Fn(&mut Rig, &Path)) {
             // list's view is in a list, not cut).
             if p.elided || !area.expand(1.0).contains_rect(p.rect) {
                 cut.push(p.text.clone());
+            }
+        }
+        for c in cuts {
+            let was = cut_before
+                .iter()
+                .any(|b| b.full == c.full && b.rect == c.rect);
+            if !was && area.contains(c.rect.center()) && c.how != "short" {
+                cut.push(format!("{} ({}: {:?})", c.full, c.how, c.shown));
             }
         }
         assert!(cut.is_empty(), "{name} {locale:?}: cut words {cut:?}");

@@ -103,7 +103,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
             with_brush(ui.painter(), |b| {
                 // r39:el-topbar — the presets on the window's base, as Settings' pages.
                 let side = Rect::from_min_max(
-                    Pos2::new(rect.left(), head.bottom()),
+                    Pos2::new(rect.left(), lead.bottom() + 4.0 * k),
                     Pos2::new(left.right() + 10.0 * k, rect.bottom()),
                 );
                 super::workspace_settings::side_ground(b, side, &s);
