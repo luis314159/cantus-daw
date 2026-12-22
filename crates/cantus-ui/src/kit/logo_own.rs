@@ -144,7 +144,9 @@ fn is_svg(bytes: &[u8]) -> bool {
     let head = &bytes[..bytes.len().min(2048)];
     let s = String::from_utf8_lossy(head);
     let s = s.trim_start_matches('\u{feff}').trim_start();
-    (s.starts_with("<?xml") || s.starts_with("<svg") || s.starts_with("<!--")
+    (s.starts_with("<?xml")
+        || s.starts_with("<svg")
+        || s.starts_with("<!--")
         || s.starts_with("<!DOCTYPE"))
         && s.contains("<svg")
 }
@@ -209,7 +211,8 @@ fn square(w: f32, h: f32) -> bool {
 
 fn decode_svg(bytes: &[u8]) -> Result<OwnImage, Problem> {
     let text = std::str::from_utf8(bytes).map_err(|_| Problem::Broken)?;
-    let tree = usvg::Tree::from_str(text, &usvg::Options::default()).map_err(|_| Problem::Broken)?;
+    let tree =
+        usvg::Tree::from_str(text, &usvg::Options::default()).map_err(|_| Problem::Broken)?;
     let size = tree.size();
     let (w, h) = (size.width(), size.height());
     if !square(w, h) {
@@ -399,8 +402,7 @@ fn prune(dir: &Path, keep: &str) {
         .flatten()
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
-            let ours = name.starts_with(STEM)
-                && (name.ends_with(".png") || name.ends_with(".svg"));
+            let ours = name.starts_with(STEM) && (name.ends_with(".png") || name.ends_with(".svg"));
             let t = e.metadata().ok()?.modified().ok()?;
             ours.then_some((t, name))
         })
@@ -540,8 +542,7 @@ mod tests {
         let mut paint = tiny_skia::Paint::default();
         paint.set_color_rgba8(200, 120, 40, 255);
         let r = w.min(h) as f32 * 0.4;
-        let path =
-            tiny_skia::PathBuilder::from_circle(w as f32 * 0.5, h as f32 * 0.5, r).unwrap();
+        let path = tiny_skia::PathBuilder::from_circle(w as f32 * 0.5, h as f32 * 0.5, r).unwrap();
         pix.fill_path(
             &path,
             &paint,
@@ -556,7 +557,11 @@ mod tests {
 
     #[test]
     fn a_good_png_and_svg_decode_and_render_at_every_icon_size() {
-        for bytes in [png_bytes(300, 300), png_bytes(1024, 1024), SVG.as_bytes().to_vec()] {
+        for bytes in [
+            png_bytes(300, 300),
+            png_bytes(1024, 1024),
+            SVG.as_bytes().to_vec(),
+        ] {
             let img = OwnImage::decode(&bytes).expect("decodes");
             for px in [16, 24, 32, 48, 64, 256] {
                 let p = img.render(px).unwrap();
@@ -570,18 +575,37 @@ mod tests {
 
     #[test]
     fn bad_pictures_are_refused_with_their_reason() {
-        assert_eq!(OwnImage::decode(&png_bytes(400, 300)).unwrap_err(), Problem::NotSquare(400, 300));
-        assert_eq!(OwnImage::decode(&png_bytes(128, 128)).unwrap_err(), Problem::TooSmall(128));
-        assert_eq!(OwnImage::decode(b"GIF89a....").unwrap_err(), Problem::Format);
+        assert_eq!(
+            OwnImage::decode(&png_bytes(400, 300)).unwrap_err(),
+            Problem::NotSquare(400, 300)
+        );
+        assert_eq!(
+            OwnImage::decode(&png_bytes(128, 128)).unwrap_err(),
+            Problem::TooSmall(128)
+        );
+        assert_eq!(
+            OwnImage::decode(b"GIF89a....").unwrap_err(),
+            Problem::Format
+        );
         let mut cut = png_bytes(300, 300);
         cut.truncate(cut.len() / 2);
         assert_eq!(OwnImage::decode(&cut).unwrap_err(), Problem::Broken);
         let wide = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100"/></svg>"#;
-        assert_eq!(OwnImage::decode(wide.as_bytes()).unwrap_err(), Problem::NotSquare(200, 100));
+        assert_eq!(
+            OwnImage::decode(wide.as_bytes()).unwrap_err(),
+            Problem::NotSquare(200, 100)
+        );
         let empty = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="10" y="50">Hi</text></svg>"#;
-        assert_eq!(OwnImage::decode(empty.as_bytes()).unwrap_err(), Problem::Empty);
+        assert_eq!(
+            OwnImage::decode(empty.as_bytes()).unwrap_err(),
+            Problem::Empty
+        );
         assert_eq!(OwnImage::decode(b"<svg").unwrap_err(), Problem::Broken);
-        for p in [Problem::NotSquare(4, 3), Problem::TooSmall(9), Problem::Format] {
+        for p in [
+            Problem::NotSquare(4, 3),
+            Problem::TooSmall(9),
+            Problem::Format,
+        ] {
             assert!(!p.message().is_empty());
         }
     }

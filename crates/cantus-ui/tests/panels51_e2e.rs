@@ -42,7 +42,8 @@ fn png(dir: &Path, name: &str, w: u32, h: u32) -> PathBuf {
     let mut pix = Pixmap::new(w, h).unwrap();
     let mut paint = Paint::default();
     paint.set_color_rgba8(40, 160, 200, 255);
-    let c = PathBuilder::from_circle(w as f32 / 2.0, h as f32 / 2.0, w.min(h) as f32 * 0.4).unwrap();
+    let c =
+        PathBuilder::from_circle(w as f32 / 2.0, h as f32 / 2.0, w.min(h) as f32 * 0.4).unwrap();
     pix.fill_path(&c, &paint, FillRule::Winding, Transform::identity(), None);
     let p = dir.join(name);
     std::fs::write(&p, pix.encode_png().unwrap()).unwrap();
@@ -110,7 +111,16 @@ fn appearance_has_four_tabs_and_names_its_knobs_in_full() {
     let logo = r.must("Logo and icon");
     r.click(logo.center());
     r.idle(3);
-    for word in ["Your logo", "Upload image…", "Logo colours", "Icon colour", "Taskbar", "Splash screen", "16 px", "48 px"] {
+    for word in [
+        "Your logo",
+        "Upload image…",
+        "Logo colours",
+        "Icon colour",
+        "Taskbar",
+        "Splash screen",
+        "16 px",
+        "48 px",
+    ] {
         assert!(r.text(word).is_some(), "«{word}» on Logo and icon");
     }
 }
@@ -126,27 +136,53 @@ fn a_png_logo_is_uploaded_worn_kept_and_removed() {
     let own = r.app.appearance.own_logo.clone().expect("the logo is set");
     assert!(own.on, "and worn");
     let kept = r.app.settings_dir().join(&own.file);
-    assert!(kept.exists(), "a copy in the settings folder: {}", kept.display());
+    assert!(
+        kept.exists(),
+        "a copy in the settings folder: {}",
+        kept.display()
+    );
     assert!(!kept.starts_with(src.path()), "not the user's file itself");
-    assert!(r.text_starting("Your logo is in use").is_some(), "it says so");
+    assert!(
+        r.text_starting("Your logo is in use").is_some(),
+        "it says so"
+    );
     // The window's icon wears it.
-    let id = r.app.window_icon.wanted_own().expect("the icon asks for it");
+    let id = r
+        .app
+        .window_icon
+        .wanted_own()
+        .expect("the icon asks for it");
     give_icon(&mut r);
-    assert_eq!(r.app.window_icon.applied_own(), Some(id), "and was given it");
+    assert_eq!(
+        r.app.window_icon.applied_own(),
+        Some(id),
+        "and was given it"
+    );
     // Its colours stay as drawn: the tint is Original and its chips do not move.
-    assert_eq!(r.app.appearance.logo.tint, cantus_ui::kit::logo::Tint::Original);
+    assert_eq!(
+        r.app.appearance.logo.tint,
+        cantus_ui::kit::logo::Tint::Original
+    );
     let theme = r.must("From the theme");
     r.click(theme.center());
-    assert_eq!(r.app.appearance.logo.tint, cantus_ui::kit::logo::Tint::Original);
+    assert_eq!(
+        r.app.appearance.logo.tint,
+        cantus_ui::kit::logo::Tint::Original
+    );
     // The splash's cache holds it for the next start.
-    let cache = cantus_ui::app::config_dir().join("cache").join("splash-1x.png");
+    let cache = cantus_ui::app::config_dir()
+        .join("cache")
+        .join("splash-1x.png");
     for _ in 0..200 {
         if cache.exists() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    assert!(cache.exists(), "the splash's logo is left for the next start");
+    assert!(
+        cache.exists(),
+        "the splash's logo is left for the next start"
+    );
     // A restart over the same folder wears it again.
     r.app.store_appearance();
     let dir = r.dir.clone();
@@ -159,7 +195,11 @@ fn a_png_logo_is_uploaded_worn_kept_and_removed() {
         std::thread::sleep(std::time::Duration::from_millis(5));
         again.idle(1);
     }
-    assert_eq!(again.app.window_icon.applied_own(), Some(id), "kept across a restart");
+    assert_eq!(
+        again.app.window_icon.applied_own(),
+        Some(id),
+        "kept across a restart"
+    );
     // Remove goes back to Cantus's.
     appearance_tab(&mut again, "Logo and icon");
     let remove = again.must("Remove and go back to Cantus's");
@@ -189,7 +229,10 @@ fn an_svg_logo_is_drawn_at_every_size() {
     let img = r.app.own_logo_image().expect("read");
     for px in cantus_ui::views::appearance_logo::SIZES {
         let p = img.render(px).unwrap();
-        assert!(p.pixel(px / 2, px / 2).unwrap().alpha() > 200, "{px} px drawn");
+        assert!(
+            p.pixel(px / 2, px / 2).unwrap().alpha() > 200,
+            "{px} px drawn"
+        );
     }
     give_icon(&mut r);
     assert_eq!(r.app.window_icon.applied_own(), Some(img.id));
@@ -238,13 +281,20 @@ fn bad_pictures_are_refused_with_their_reason() {
     appearance_tab(&mut r, "Logo and icon");
     for (file, says) in [
         (&wide, "The picture is 600 × 300 px: it must be square."),
-        (&small, "The picture is 128 px: it must be at least 256 px on a side."),
+        (
+            &small,
+            "The picture is 128 px: it must be at least 256 px on a side.",
+        ),
         (&broken, "The picture is damaged and cannot be opened."),
         (&text, "Not a PNG or SVG picture."),
         (&words, "The SVG draws nothing Cantus can show"),
     ] {
         upload(&mut r, file);
-        assert!(r.app.appearance.own_logo.is_none(), "{}: refused", file.display());
+        assert!(
+            r.app.appearance.own_logo.is_none(),
+            "{}: refused",
+            file.display()
+        );
         assert!(
             r.text_starting(says).is_some(),
             "{}: says «{says}»",
@@ -263,7 +313,10 @@ fn the_matrix_footer_spells_out_the_cell_under_the_hand() {
     for word in ["Output", "Sidechain", "Mixer strips"] {
         assert!(r.text(word).is_some(), "«{word}» in the matrix");
     }
-    assert!(r.text_starting("Point at a cell").is_some(), "the footer at rest");
+    assert!(
+        r.text_starting("Point at a cell").is_some(),
+        "the footer at rest"
+    );
     let g = r.app.routing_view.geometry().cloned().expect("drawn");
     // Row 0's own column (the master is column 0): not possible, said in the footer.
     let own = g.cell_rect(0, 1);
@@ -283,7 +336,11 @@ fn the_matrix_footer_spells_out_the_cell_under_the_hand() {
     assert!(
         r.texts.iter().any(|p| p.text.contains("send 0.0 dB")),
         "the footer gives the new send's level: {:?}",
-        r.texts.iter().filter(|p| p.text.contains('→')).map(|p| &p.text).collect::<Vec<_>>()
+        r.texts
+            .iter()
+            .filter(|p| p.text.contains('→'))
+            .map(|p| &p.text)
+            .collect::<Vec<_>>()
     );
 }
 
@@ -312,7 +369,11 @@ fn the_session_slots_are_blank_and_its_heads_are_the_desk_s() {
     let t0 = g.tracks[0];
     let armed = r.app.project().track(t0).unwrap().armed;
     r.click(keys[0].center());
-    assert_eq!(r.app.project().track(t0).unwrap().armed, !armed, "the dot arms");
+    assert_eq!(
+        r.app.project().track(t0).unwrap().armed,
+        !armed,
+        "the dot arms"
+    );
     r.click(keys[1].center());
     assert!(r.app.project().track(t0).unwrap().muted, "M mutes");
 }
@@ -324,14 +385,30 @@ fn prepare_to_record_reads_first_what_matters() {
     r.app.record_mode_ask();
     r.idle(4);
     assert!(r.app.freeze.record.ask.is_some(), "asked");
-    for word in ["Recommended", "Baked", "Locked", "Prepare", "Cancel", "cancels"] {
+    for word in [
+        "Recommended",
+        "Baked",
+        "Locked",
+        "Prepare",
+        "Cancel",
+        "cancels",
+    ] {
         assert!(r.text(word).is_some(), "«{word}»");
     }
-    assert!(r.text_starting("Cantus fixes the sound").is_some(), "the one sentence");
-    assert!(r.text_starting("This does not shorten").is_none(), "the rest is folded");
+    assert!(
+        r.text_starting("Cantus fixes the sound").is_some(),
+        "the one sentence"
+    );
+    assert!(
+        r.text_starting("This does not shorten").is_none(),
+        "the rest is folded"
+    );
     let baked = r.must("Baked");
     r.click(baked.center());
-    assert!(!r.app.freeze.record.options.master_live, "a card chosen by a click");
+    assert!(
+        !r.app.freeze.record.options.master_live,
+        "a card chosen by a click"
+    );
     // With the master baked the mix's cards are off: a click leaves them.
     let before = r.app.freeze.record.options.mix_live;
     let locked = r.must("Locked");
@@ -340,7 +417,10 @@ fn prepare_to_record_reads_first_what_matters() {
     let details = r.text_starting("Details:").expect("Details");
     r.click(details.center());
     r.idle(2);
-    assert!(r.text_starting("This does not shorten").is_some(), "unfolded");
+    assert!(
+        r.text_starting("This does not shorten").is_some(),
+        "unfolded"
+    );
     r.key(Key::Escape, Modifiers::NONE);
     r.idle(2);
     assert!(r.app.freeze.record.ask.is_none(), "Esc cancels");
@@ -352,7 +432,14 @@ fn the_mastering_assistant_has_its_footer() {
     let mut r = rig();
     cantus_ui::ai_tools::listen::panel::open(&mut r.app);
     r.idle(4);
-    for word in ["Platform", "Style", "Listen to", "Listen and propose", "Cancel", "cancels"] {
+    for word in [
+        "Platform",
+        "Style",
+        "Listen to",
+        "Listen and propose",
+        "Cancel",
+        "cancels",
+    ] {
         assert!(r.text(word).is_some(), "«{word}»");
     }
     assert!(r.text_starting("Listens to the song").is_some());
@@ -375,7 +462,12 @@ fn a_menu_says_delete_in_the_destructive_red() {
         .rev()
         .find(|t| t.text.trim() == "Edit" && bar.contains_rect(t.rect))
         .map(|t| t.rect)
-        .unwrap_or_else(|| panic!("Edit in the bar: {:?}", r.texts.iter().map(|t| &t.text).collect::<Vec<_>>()));
+        .unwrap_or_else(|| {
+            panic!(
+                "Edit in the bar: {:?}",
+                r.texts.iter().map(|t| &t.text).collect::<Vec<_>>()
+            )
+        });
     r.click(edit.center());
     r.idle(3);
     let at: Rect = r.must("Delete");
@@ -420,4 +512,58 @@ fn find_text(shape: &egui::Shape, word: &str, out: &mut Option<(egui::Color32, R
         egui::Shape::Vec(v) => v.iter().for_each(|s| find_text(s, word, out)),
         _ => {}
     }
+}
+
+/// What each screen adds to the window's frame: triangles and meshes (draw calls) once
+/// tessellated, against the same window with it closed — printed for the round's report,
+/// held under a ceiling so a regression shows.
+#[test]
+fn each_panel_costs_what_it_draws() {
+    let _t = turn();
+    let mut r = rig();
+    r.idle(4);
+    let base = cost(&r);
+    type Open = fn(&mut Rig);
+    let screens: [(&str, Open); 6] = [
+        ("appearance, Look", |r| r.app.show_theme_editor = true),
+        ("appearance, Logo and icon", |r| {
+            r.app.show_theme_editor = true;
+            r.app.appearance_page.tab = cantus_ui::views::appearance::Tab::Logo;
+        }),
+        ("routing matrix", |r| r.app.show_pane(Pane::Routing)),
+        ("session view", |r| r.app.show_pane(Pane::Session)),
+        ("prepare to record", |r| r.app.record_mode_ask()),
+        ("mastering assistant", |r| {
+            cantus_ui::ai_tools::listen::panel::open(&mut r.app)
+        }),
+    ];
+    for (name, open) in screens {
+        let mut r = rig();
+        open(&mut r);
+        r.idle(6);
+        let (t, m) = cost(&r);
+        println!(
+            "{name}: {t} triangles, {m} meshes ({:+} triangles, {:+} meshes over the window)",
+            t as i64 - base.0 as i64,
+            m as i64 - base.1 as i64
+        );
+        assert!(t < base.0 + 60_000, "{name}: {t} triangles");
+        // The kit's layer atlas (knobs, icons) interleaves with the font texture: a mesh each.
+        assert!(m < base.1 + 100, "{name}: {m} meshes");
+    }
+}
+
+fn cost(r: &Rig) -> (usize, usize) {
+    let prims = r
+        .ctx
+        .tessellate(r.shapes().to_vec(), r.ctx.pixels_per_point());
+    let mut tris = 0;
+    let mut meshes = 0;
+    for p in prims {
+        if let egui::epaint::Primitive::Mesh(m) = p.primitive {
+            tris += m.indices.len() / 3;
+            meshes += 1;
+        }
+    }
+    (tris, meshes)
 }

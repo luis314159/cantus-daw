@@ -675,8 +675,7 @@ pub fn paint_along(
     text: &Text<'_>,
     k: f32,
 ) -> Option<Painted> {
-    let (g, shortened) =
-        brush.with_cache(|ctx, c| fit_face(ctx, c, text, k, len, Face::ROLE))?;
+    let (g, shortened) = brush.with_cache(|ctx, c| fit_face(ctx, c, text, k, len, Face::ROLE))?;
     let size = g.size();
     // egui turns a galley round its top left by `rot` (clockwise for positive y down): a
     // rise is a negative turn.

@@ -31,7 +31,6 @@ const ROLES: [(&str, Tok); 12] = [
     ("appearance51.role.text", Tok::Text),
 ];
 
-
 fn base_name(app: &CantusApp, base: &str) -> String {
     if let Some(id) = base.strip_prefix("preset:") {
         if !PRESETS.iter().any(|(p, _)| *p == id) {
@@ -147,12 +146,36 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     };
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        knob_unit(ui, &mut knobs.hue, -180.0..=180.0, "theme.knobs.hue", |v, b| {
-            let _ = write!(b, "{v:+.0}°");
-        });
-        knob_unit(ui, &mut knobs.saturation, -1.0..=1.0, "theme.knobs.saturation", pct);
-        knob_unit(ui, &mut knobs.brightness, -1.0..=1.0, "theme.knobs.brightness", pct);
-        knob_unit(ui, &mut knobs.contrast, -1.0..=1.0, "theme.knobs.contrast", pct);
+        knob_unit(
+            ui,
+            &mut knobs.hue,
+            -180.0..=180.0,
+            "theme.knobs.hue",
+            |v, b| {
+                let _ = write!(b, "{v:+.0}°");
+            },
+        );
+        knob_unit(
+            ui,
+            &mut knobs.saturation,
+            -1.0..=1.0,
+            "theme.knobs.saturation",
+            pct,
+        );
+        knob_unit(
+            ui,
+            &mut knobs.brightness,
+            -1.0..=1.0,
+            "theme.knobs.brightness",
+            pct,
+        );
+        knob_unit(
+            ui,
+            &mut knobs.contrast,
+            -1.0..=1.0,
+            "theme.knobs.contrast",
+            pct,
+        );
         knob_unit(ui, &mut knobs.text, -1.0..=1.0, "theme.knobs.text", pct);
     });
     if knobs != before {
@@ -167,8 +190,20 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
             let _ = write!(b, "{:.0} %", v * 100.0);
         };
         knob_unit(ui, &mut form.depth, 0.0..=1.5, "theme.form.depth", pct);
-        knob_unit(ui, &mut form.roundness, 0.0..=2.5, "theme.form.roundness", pct);
-        knob_unit(ui, &mut form.text_size, 0.8..=1.4, "theme.form.text_size", pct);
+        knob_unit(
+            ui,
+            &mut form.roundness,
+            0.0..=2.5,
+            "theme.form.roundness",
+            pct,
+        );
+        knob_unit(
+            ui,
+            &mut form.text_size,
+            0.8..=1.4,
+            "theme.form.text_size",
+            pct,
+        );
         ui.add_space(10.0 * k);
         ui.vertical(|ui| {
             ui.add_space(10.0 * k);
@@ -314,7 +349,10 @@ fn miniature_at(ui: &mut Ui, r: Rect) {
     let k = s.k;
     let band = Rect::from_min_size(r.min, Vec2::new(r.width(), 22.0 * k));
     let h = (r.width() * 0.63).min(r.height() - 50.0 * k).max(120.0 * k);
-    let pic = Rect::from_min_size(Pos2::new(r.left(), band.bottom() + 4.0 * k), Vec2::new(r.width(), h));
+    let pic = Rect::from_min_size(
+        Pos2::new(r.left(), band.bottom() + 4.0 * k),
+        Vec2::new(r.width(), h),
+    );
     with_brush(ui.painter(), |b| {
         let _ = text::paint(
             b,

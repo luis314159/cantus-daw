@@ -245,7 +245,12 @@ fn contents(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
                 above(ui, "panels51.dialog.master.style", s);
                 match &reference {
                     Some(file) => {
-                        note(ui, &tf("listen.panel.reference_is", &[("file", file)]), s, false);
+                        note(
+                            ui,
+                            &tf("listen.panel.reference_is", &[("file", file)]),
+                            s,
+                            false,
+                        );
                     }
                     None => {
                         let words = t(CURVES[p.curve].name_key);
@@ -303,8 +308,14 @@ fn contents(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
                     Src::Key("listen.panel.append"),
                 ];
                 let mut sel = usize::from(p.append);
-                if crate::kit::chips::chips(ui, &mut sel, &labels, true, &t("listen.panel.chain_now"))
-                    .changed()
+                if crate::kit::chips::chips(
+                    ui,
+                    &mut sel,
+                    &labels,
+                    true,
+                    &t("listen.panel.chain_now"),
+                )
+                .changed()
                 {
                     p.append = sel == 1;
                 }
@@ -486,7 +497,10 @@ fn heard(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
                 unit: "LU".into(),
                 what: tf(
                     "panels51.dialog.master.range",
-                    &[("lo", &format!("{:.0}", tg.lra.0)), ("hi", &format!("{:.0}", tg.lra.1))],
+                    &[
+                        ("lo", &format!("{:.0}", tg.lra.0)),
+                        ("hi", &format!("{:.0}", tg.lra.1)),
+                    ],
                 ),
             },
         ],
@@ -522,13 +536,19 @@ fn heard(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
             );
             let _ = text::paint(
                 b,
-                Rect::from_min_size(rr.min + vec2(14.0 * k, 3.0 * k), vec2(width - 28.0 * k, 20.0 * k)),
+                Rect::from_min_size(
+                    rr.min + vec2(14.0 * k, 3.0 * k),
+                    vec2(width - 28.0 * k, 20.0 * k),
+                ),
                 &Text::new(unit, Role::Control, s.t.text).align(Align2::LEFT_CENTER),
                 s.tk(),
             );
             let _ = crate::kit::prose::paint(
                 b,
-                Rect::from_min_size(rr.min + vec2(14.0 * k, 23.0 * k), vec2(width - 26.0 * k, lines_.height())),
+                Rect::from_min_size(
+                    rr.min + vec2(14.0 * k, 23.0 * k),
+                    vec2(width - 26.0 * k, lines_.height()),
+                ),
                 &lines_,
                 Role::Label,
                 s.tk(),
@@ -617,7 +637,13 @@ fn heard(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
             let width = ui.available_width();
             let (chart, _) = ui.allocate_exact_size(vec2(width, 150.0 * k), Sense::hover());
             spectrum(ui, chart, d, s);
-            ws::wrapped(ui, &t("listen.panel.ab_note"), Role::Label, s.t.text_dim, width);
+            ws::wrapped(
+                ui,
+                &t("listen.panel.ab_note"),
+                Role::Label,
+                s.t.text_dim,
+                width,
+            );
             ws::wrapped(
                 ui,
                 &tf("listen.panel.source", &[("source", &source)]),

@@ -104,7 +104,10 @@ pub fn tiles(ui: &mut Ui, items: &[Tile]) -> Vec<Rect> {
             ));
             b.rrect(r, s.r(6.0), Fill::Solid(tile_fill(&s)));
             let pair = it.value.contains('→');
-            let value = Rect::from_min_size(r.min + Vec2::new(12.0 * k, 6.0 * k), Vec2::new(tw - 20.0 * k, 28.0 * k));
+            let value = Rect::from_min_size(
+                r.min + Vec2::new(12.0 * k, 6.0 * k),
+                Vec2::new(tw - 20.0 * k, 28.0 * k),
+            );
             let painted = text::paint(
                 b,
                 value,
@@ -125,7 +128,10 @@ pub fn tiles(ui: &mut Ui, items: &[Tile]) -> Vec<Rect> {
                 }
             } else {
                 let x = painted.map_or(value.left(), |p| p.rect.right()) + 5.0 * k;
-                let ur = Rect::from_min_max(Pos2::new(x, value.top() + 6.0 * k), Pos2::new(r.right() - 8.0 * k, value.bottom()));
+                let ur = Rect::from_min_max(
+                    Pos2::new(x, value.top() + 6.0 * k),
+                    Pos2::new(r.right() - 8.0 * k, value.bottom()),
+                );
                 let _ = text::paint(
                     b,
                     ur,
@@ -173,7 +179,10 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
     let cw = (w - (per_row as f32 - 1.0) * GAP * k) / per_row as f32;
     let rows = items.len().div_ceil(per_row);
     let (area, _) = ui.allocate_exact_size(
-        Vec2::new(w, rows as f32 * CARD_H * k + (rows.saturating_sub(1)) as f32 * GAP * k),
+        Vec2::new(
+            w,
+            rows as f32 * CARD_H * k + (rows.saturating_sub(1)) as f32 * GAP * k,
+        ),
         Sense::hover(),
     );
     let mut changed = false;
@@ -215,7 +224,11 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
                 b.rrect_stroke(rr.shrink(0.75 * k), s.r(6.0), 1.5 * k, s.t.selection);
             }
             let ink = if c.enabled { s.t.text } else { s.t.disabled };
-            let dim = if c.enabled { s.t.text_dim } else { s.t.disabled };
+            let dim = if c.enabled {
+                s.t.text_dim
+            } else {
+                s.t.disabled
+            };
             let dot = Pos2::new(rr.left() + 16.0 * k, rr.top() + 16.0 * k);
             b.circle_stroke(dot, 6.0 * k, 1.5 * k, if on { s.t.selection } else { dim });
             if on {
@@ -268,24 +281,40 @@ pub fn details(ui: &mut Ui, id: Id, summary: &str, body: impl FnOnce(&mut Ui)) -
     let s = Style::current();
     let k = s.k;
     let open_id = id.with("open");
-    let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
+    let mut open = ui
+        .ctx()
+        .data(|d| d.get_temp::<bool>(open_id))
+        .unwrap_or(false);
     let words = crate::i18n::tf("panels51.dialog.details", &[("what", &summary)]);
     let w = ui.available_width();
     let lines = super::prose::wrap(ui.ctx(), &words, Role::Label, s.tk(), w - 16.0 * k);
-    let (r, resp) = ui.allocate_exact_size(Vec2::new(w, lines.height().max(18.0 * k)), Sense::click());
+    let (r, resp) =
+        ui.allocate_exact_size(Vec2::new(w, lines.height().max(18.0 * k)), Sense::click());
     let resp = crate::views::hint::said_with(resp, || words.clone());
     if resp.clicked() {
         open = !open;
         ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
     }
     with_brush(ui.painter(), |b| {
-        let ink = if resp.hovered() { s.t.text } else { s.t.text_dim };
+        let ink = if resp.hovered() {
+            s.t.text
+        } else {
+            s.t.text_dim
+        };
         let c = Pos2::new(r.left() + 4.0 * k, r.top() + 8.0 * k);
         let h = 3.5 * k;
         let pts = if open {
-            [Pos2::new(c.x - h, c.y - h * 0.5), Pos2::new(c.x, c.y + h * 0.5), Pos2::new(c.x + h, c.y - h * 0.5)]
+            [
+                Pos2::new(c.x - h, c.y - h * 0.5),
+                Pos2::new(c.x, c.y + h * 0.5),
+                Pos2::new(c.x + h, c.y - h * 0.5),
+            ]
         } else {
-            [Pos2::new(c.x - h * 0.5, c.y - h), Pos2::new(c.x + h * 0.5, c.y), Pos2::new(c.x - h * 0.5, c.y + h)]
+            [
+                Pos2::new(c.x - h * 0.5, c.y - h),
+                Pos2::new(c.x + h * 0.5, c.y),
+                Pos2::new(c.x - h * 0.5, c.y + h),
+            ]
         };
         b.polyline(&pts, 1.25 * k, ink);
         let tr = Rect::from_min_max(Pos2::new(r.left() + 16.0 * k, r.top()), r.max);
@@ -329,15 +358,30 @@ pub fn footer(
         );
         let painter = ui.painter().with_clip_rect(full.expand(1.0));
         with_brush(&painter, |b| {
-            b.rect(full.shrink2(Vec2::new(1.0, 0.0)), Fill::Solid(mix(s.t.menu, s.t.toolbar, 0.65)));
-            b.hline(full.left(), full.right(), b.snap_mid(full.top()), b.px(), mix(s.t.menu, super::color::opaque(s.t.inner_shadow), 0.4));
+            b.rect(
+                full.shrink2(Vec2::new(1.0, 0.0)),
+                Fill::Solid(mix(s.t.menu, s.t.toolbar, 0.65)),
+            );
+            b.hline(
+                full.left(),
+                full.right(),
+                b.snap_mid(full.top()),
+                b.px(),
+                mix(s.t.menu, super::color::opaque(s.t.inner_shadow), 0.4),
+            );
         });
     }
     // The right end: the primary, then Cancel before it.
     let pw = dialog::width(ui.ctx(), &s, super::text::Src::Str(primary), false, false);
     let cw = dialog::width(ui.ctx(), &s, super::text::Src::Str(cancel), false, false);
-    let pr = Rect::from_min_size(Pos2::new(row.right() - pw, row.top()), Vec2::new(pw, row.height()));
-    let cr = Rect::from_min_size(Pos2::new(pr.left() - 10.0 * k - cw, row.top()), Vec2::new(cw, row.height()));
+    let pr = Rect::from_min_size(
+        Pos2::new(row.right() - pw, row.top()),
+        Vec2::new(pw, row.height()),
+    );
+    let cr = Rect::from_min_size(
+        Pos2::new(pr.left() - 10.0 * k - cw, row.top()),
+        Vec2::new(cw, row.height()),
+    );
     let put = |ui: &mut Ui, r: Rect, words: &str, kind: Kind, enabled: bool| {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
         dialog::button_ui(&mut child, words, kind, enabled)
@@ -352,7 +396,10 @@ pub fn footer(
         let kw = dialog::keycap(b, at, &s, "Esc");
         let tt = Text::new(&esc, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
         let tw = text::measure(b.ctx(), &tt, s.tk()).x;
-        let r = Rect::from_min_size(Pos2::new(x + kw + 6.0 * k, row.top()), Vec2::new(tw + 2.0, row.height()));
+        let r = Rect::from_min_size(
+            Pos2::new(x + kw + 6.0 * k, row.top()),
+            Vec2::new(tw + 2.0, row.height()),
+        );
         let _ = text::paint(b, r, &tt, s.tk());
         x = r.right() + 18.0 * k;
     });

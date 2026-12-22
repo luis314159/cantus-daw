@@ -291,7 +291,11 @@ fn ask(app: &mut CantusApp, ctx: &egui::Context) {
                 &[
                     Tile {
                         value: est.targets.to_string(),
-                        unit: crate::i18n::tf_count("panels51.dialog.record.strips", est.targets, &[]),
+                        unit: crate::i18n::tf_count(
+                            "panels51.dialog.record.strips",
+                            est.targets,
+                            &[],
+                        ),
                         what: tf(
                             "panels51.dialog.record.render_each",
                             &[

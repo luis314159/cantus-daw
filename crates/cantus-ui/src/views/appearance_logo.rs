@@ -185,12 +185,12 @@ fn tiles(app: &mut CantusApp, ui: &mut Ui) {
         }
         // The user's own: «+ Your logo» until there is one, then its picture.
         let (rect, resp) = ui.allocate_exact_size(Vec2::splat(side), Sense::click());
-        let img = own
-            .as_ref()
-            .and_then(|o| match logo_own::current(&app.settings_dir(), &o.file) {
-                Now::Ready(i) => Some(i),
-                _ => None,
-            });
+        let img =
+            own.as_ref()
+                .and_then(|o| match logo_own::current(&app.settings_dir(), &o.file) {
+                    Now::Ready(i) => Some(i),
+                    _ => None,
+                });
         tile_ground(ui, rect, own_on, resp.hovered(), img.is_some());
         let ppp = ui.ctx().pixels_per_point();
         match &img {
@@ -200,13 +200,20 @@ fn tiles(app: &mut CantusApp, ui: &mut Ui) {
                 if let Some(tex) = texture(ui.ctx(), ("own", i.id, px), || image(i.render(px))) {
                     with_brush(ui.painter(), |b| {
                         let at = b.snap_rect(inner);
-                        b.foreign(tex.id(), Rect::from_min_size(at.min, Vec2::splat(px as f32 / ppp)));
+                        b.foreign(
+                            tex.id(),
+                            Rect::from_min_size(at.min, Vec2::splat(px as f32 / ppp)),
+                        );
                     });
                 }
             }
             None => {
                 with_brush(ui.painter(), |b| {
-                    let ink = if resp.hovered() { s.t.text } else { s.t.text_dim };
+                    let ink = if resp.hovered() {
+                        s.t.text
+                    } else {
+                        s.t.text_dim
+                    };
                     let plus = Rect::from_min_size(rect.min, Vec2::new(side, side * 0.55));
                     let _ = text::paint(
                         b,
@@ -302,12 +309,9 @@ fn take_drop(app: &mut CantusApp, ui: &Ui) {
     if !over {
         return;
     }
-    let dropped = ui.ctx().input(|i| {
-        i.raw
-            .dropped_files
-            .first()
-            .map(|f| f.path().to_path_buf())
-    });
+    let dropped = ui
+        .ctx()
+        .input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf()));
     if let Some(p) = dropped {
         start(app, p);
     }
@@ -387,7 +391,10 @@ fn preview(app: &mut CantusApp, ui: &mut Ui) {
         b.rrect(r, s.r(6.0), Fill::Solid(back));
         let _ = text::paint(
             b,
-            Rect::from_min_size(r.min + Vec2::new(10.0 * k, 4.0 * k), Vec2::new(200.0 * k, 14.0 * k)),
+            Rect::from_min_size(
+                r.min + Vec2::new(10.0 * k, 4.0 * k),
+                Vec2::new(200.0 * k, 14.0 * k),
+            ),
             &Text::key("logo_own.taskbar", Role::Label, color::mix(ink, back, 0.25))
                 .align(Align2::LEFT_CENTER),
             s.tk(),
@@ -396,10 +403,8 @@ fn preview(app: &mut CantusApp, ui: &mut Ui) {
         for (i, (pt, tex)) in icons.iter().enumerate() {
             let x = r.left() + 16.0 * k + step * i as f32;
             let side = *pt as f32;
-            let at = Rect::from_min_size(
-                Pos2::new(x, r.bottom() - 8.0 * k - side),
-                Vec2::splat(side),
-            );
+            let at =
+                Rect::from_min_size(Pos2::new(x, r.bottom() - 8.0 * k - side), Vec2::splat(side));
             if let Some(tex) = tex {
                 let at = b.snap_rect(at);
                 let px = tex.size()[0] as f32 / ppp;
@@ -411,8 +416,12 @@ fn preview(app: &mut CantusApp, ui: &mut Ui) {
                     Pos2::new(at.right() + 6.0 * k, r.bottom() - 24.0 * k),
                     Vec2::new(50.0 * k, 16.0 * k),
                 ),
-                &Text::new(&format!("{pt} px"), Role::Label, color::mix(ink, back, 0.25))
-                    .align(Align2::LEFT_CENTER),
+                &Text::new(
+                    &format!("{pt} px"),
+                    Role::Label,
+                    color::mix(ink, back, 0.25),
+                )
+                .align(Align2::LEFT_CENTER),
                 s.tk(),
             );
         }

@@ -277,7 +277,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     app.routing_view.grid = grid;
     toolbar(app, ui, rev, in_use, &s);
     let whole = ui.available_rect_before_wrap();
-    let footer = Rect::from_min_max(pos2(whole.left(), whole.bottom() - s.s(FOOTER_H)), whole.max);
+    let footer = Rect::from_min_max(
+        pos2(whole.left(), whole.bottom() - s.s(FOOTER_H)),
+        whole.max,
+    );
     let full = Rect::from_min_max(whole.min, pos2(whole.right(), footer.top()));
     let bar = s.s(BAR);
     let least = vec2(
@@ -456,13 +459,38 @@ fn legend(ui: &egui::Ui, bar: &mut Toolbar, s: &Style) {
                 1 => {
                     let w_ = (size * 0.11).max(b.px() * 1.5);
                     let rr = size * 0.34;
-                    b.arc(c, rr, crate::kit::knob::START, crate::kit::knob::START + crate::kit::knob::SWEEP, w_, s.t.knob_track, true);
-                    b.arc(c, rr, crate::kit::knob::START, crate::kit::knob::START + crate::kit::knob::SWEEP * 0.6, w_, s.t.text_dim, true);
+                    b.arc(
+                        c,
+                        rr,
+                        crate::kit::knob::START,
+                        crate::kit::knob::START + crate::kit::knob::SWEEP,
+                        w_,
+                        s.t.knob_track,
+                        true,
+                    );
+                    b.arc(
+                        c,
+                        rr,
+                        crate::kit::knob::START,
+                        crate::kit::knob::START + crate::kit::knob::SWEEP * 0.6,
+                        w_,
+                        s.t.text_dim,
+                        true,
+                    );
                 }
-                2 => crate::kit::cable::key_mark(b, s, c, size * 0.62, s.t.hue(kit::Function::Dynamics)),
+                2 => crate::kit::cable::key_mark(
+                    b,
+                    s,
+                    c,
+                    size * 0.62,
+                    s.t.hue(kit::Function::Dynamics),
+                ),
                 _ => b.dot(c, (size * 0.08).max(b.px()), paint::impossible(s)),
             }
-            let tr = Rect::from_min_max(pos2(x + s.s(18.0), r.top()), pos2(x + w - s.s(8.0), r.bottom()));
+            let tr = Rect::from_min_max(
+                pos2(x + s.s(18.0), r.top()),
+                pos2(x + w - s.s(8.0), r.bottom()),
+            );
             let _ = text::paint(
                 b,
                 tr,
@@ -488,11 +516,26 @@ fn footer_ui(app: &mut CantusApp, ui: &egui::Ui, rect: Rect, hover: Option<(usiz
         None => t("panels51.matrix.footer.idle"),
     };
     kit::with_brush(ui.painter(), |b| {
-        b.register(rect, "routing_footer", &[kit::Tok::Toolbar, kit::Tok::Text, kit::Tok::GridBar], &[]);
+        b.register(
+            rect,
+            "routing_footer",
+            &[kit::Tok::Toolbar, kit::Tok::Text, kit::Tok::GridBar],
+            &[],
+        );
         let r = b.snap_rect(rect);
         b.rect(r, kit::Fill::Solid(s.t.toolbar));
-        b.hline(r.left(), r.right(), b.snap_mid(r.top()), b.px(), s.t.grid_bar);
-        let ink = if hover.is_some() { s.t.text } else { s.t.text_dim };
+        b.hline(
+            r.left(),
+            r.right(),
+            b.snap_mid(r.top()),
+            b.px(),
+            s.t.grid_bar,
+        );
+        let ink = if hover.is_some() {
+            s.t.text
+        } else {
+            s.t.text_dim
+        };
         let _ = text::paint(
             b,
             r.shrink2(vec2(s.s(12.0), 0.0)),
@@ -522,12 +565,17 @@ pub fn footer_text(app: &CantusApp, r: usize, c: usize, m: Modifiers) -> String 
     };
     let pair = tf("matrix.cell.pair", &[("from", &from), ("to", &to)]);
     let (_, prose) = prose(app, r, c, m);
-    let level = g
-        .cell(r, c)
-        .send
-        .map(|x| tf("panels51.matrix.footer.level", &[("level", &level_text(x.level))]));
+    let level = g.cell(r, c).send.map(|x| {
+        tf(
+            "panels51.matrix.footer.level",
+            &[("level", &level_text(x.level))],
+        )
+    });
     let mut out = pair;
-    for part in level.into_iter().chain((!prose.is_empty()).then_some(prose)) {
+    for part in level
+        .into_iter()
+        .chain((!prose.is_empty()).then_some(prose))
+    {
         out.push_str(" · ");
         out.push_str(&part);
     }

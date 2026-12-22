@@ -460,8 +460,14 @@ pub fn head_keys(head: Rect, k: f32) -> [Rect; 4] {
     let x = head.left() + 3.0 * k;
     let at =
         |i: usize| Rect::from_min_size(pos2(x + i as f32 * (w + 2.0 * k), y), vec2(w, 14.0 * k));
-    let arm = Rect::from_min_size(pos2(head.right() - 4.0 * k - 16.0 * k, y), vec2(16.0 * k, 14.0 * k));
-    let back = Rect::from_min_size(pos2(arm.left() - 2.0 * k - 22.0 * k, y), vec2(22.0 * k, 14.0 * k));
+    let arm = Rect::from_min_size(
+        pos2(head.right() - 4.0 * k - 16.0 * k, y),
+        vec2(16.0 * k, 14.0 * k),
+    );
+    let back = Rect::from_min_size(
+        pos2(arm.left() - 2.0 * k - 22.0 * k, y),
+        vec2(22.0 * k, 14.0 * k),
+    );
     [arm, at(0), at(1), back]
 }
 
@@ -492,10 +498,21 @@ pub fn head(b: &mut Brush, rect: Rect, s: &Style, look: &HeadLook<'_>) {
 
 /// The desk's unboxed switch (round 48): its letter in the secondary ink, in `lit` while on;
 /// under the hand a well behind it.
-pub fn bare_key(b: &mut Brush, rect: Rect, s: &Style, word: &str, lit: Option<Color32>, hovered: bool) {
+pub fn bare_key(
+    b: &mut Brush,
+    rect: Rect,
+    s: &Style,
+    word: &str,
+    lit: Option<Color32>,
+    hovered: bool,
+) {
     let rect = b.snap_rect(rect);
     if hovered {
-        b.rrect(rect, s.r(2.0), Fill::Solid(crate::kit::chips::key_hover(&s.t)));
+        b.rrect(
+            rect,
+            s.r(2.0),
+            Fill::Solid(crate::kit::chips::key_hover(&s.t)),
+        );
     }
     let ink = lit.unwrap_or(if hovered { s.t.text } else { s.t.text_dim });
     let tx = Text::new(word, Role::Label, ink)
@@ -716,9 +733,14 @@ pub fn stop_key(
         Some(h) => head_ground(&s.t, h),
         None => s.t.panel,
     };
-    let face = if hovered { mix(face, s.t.text, 0.07) } else { face };
+    let face = if hovered {
+        mix(face, s.t.text, 0.07)
+    } else {
+        face
+    };
     b.rrect(rect, r, Fill::Solid(face));
-    let lit = hue.unwrap_or(s.t.danger);
+    // A mark: 3:1 on its own key in every theme (a pale track colour on Paper read weak).
+    let lit = crate::kit::color::ensure_contrast(hue.unwrap_or(s.t.danger), face, 3.0);
     let ink = match blink {
         Some(true) => lit,
         Some(false) => with_alpha(lit, 0.3),

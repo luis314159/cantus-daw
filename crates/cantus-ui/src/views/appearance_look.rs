@@ -151,7 +151,10 @@ pub fn paint_window(b: &mut Brush, rect: Rect, t: &Tokens, k: f32) {
     b.rrect(play, 1.0 * u, Fill::Solid(t.meter_low));
     let side = w * 0.16;
     b.rect(
-        Rect::from_min_size(Pos2::new(x + 1.0, top.bottom()), Vec2::new(side, h - 13.0 * u)),
+        Rect::from_min_size(
+            Pos2::new(x + 1.0, top.bottom()),
+            Vec2::new(side, h - 13.0 * u),
+        ),
         Fill::Solid(t.panel_raised),
     );
     b.rect(

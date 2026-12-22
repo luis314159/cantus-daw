@@ -45,10 +45,15 @@ pub fn widths(ctx: &egui::Context, labels: &[Src<'_>], s: &Style) -> Vec<f32> {
     labels
         .iter()
         .map(|l| {
-            let w = text::measure(ctx, &Text {
+            let w = text::measure(
+                ctx,
+                &Text {
                     src: *l,
                     ..Text::new("", Role::Control, s.t.text)
-                }, s.tk()).x;
+                },
+                s.tk(),
+            )
+            .x;
             w + PAD * s.k
         })
         .collect()
@@ -79,7 +84,10 @@ pub fn chips(
     let mut rects = Vec::with_capacity(ws.len());
     let mut x = rect.left();
     for w in &ws {
-        rects.push(Rect::from_min_size(Pos2::new(x, rect.top()), Vec2::new(*w, rect.height())));
+        rects.push(Rect::from_min_size(
+            Pos2::new(x, rect.top()),
+            Vec2::new(*w, rect.height()),
+        ));
         x += w + GAP * k;
     }
     let hover = resp
@@ -136,7 +144,7 @@ pub fn chips(
                     ..Text::new("", Role::Control, ink)
                 }
                 .align(Align2::CENTER_CENTER)
-                    .policy(Policy::Elide(Elide::End)),
+                .policy(Policy::Elide(Elide::End)),
                 s.tk(),
             );
         }
@@ -159,7 +167,10 @@ mod tests {
             let c = super::super::color::contrast(t.text, on);
             assert!(c >= 4.5, "{name}: the chosen word on its key at {c:.2}:1");
             let off = super::super::color::contrast(t.text_dim, t.well);
-            assert!(off >= 4.5, "{name}: a choice's word on the well at {off:.2}:1");
+            assert!(
+                off >= 4.5,
+                "{name}: a choice's word on the well at {off:.2}:1"
+            );
         }
     }
 }

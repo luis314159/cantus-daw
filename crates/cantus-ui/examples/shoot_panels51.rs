@@ -45,16 +45,32 @@ fn studio_logo(dir: &Path) -> PathBuf {
     let mut pix = Pixmap::new(512, 512).expect("pixmap");
     let mut paint = Paint::default();
     paint.set_color_rgba8(24, 32, 48, 255);
-    let bg = PathBuilder::from_rect(resvg::tiny_skia::Rect::from_xywh(32.0, 32.0, 448.0, 448.0).unwrap());
+    let bg = PathBuilder::from_rect(
+        resvg::tiny_skia::Rect::from_xywh(32.0, 32.0, 448.0, 448.0).unwrap(),
+    );
     pix.fill_path(&bg, &paint, FillRule::Winding, Transform::identity(), None);
     paint.set_color_rgba8(236, 170, 70, 255);
     let ring = PathBuilder::from_circle(256.0, 256.0, 150.0).unwrap();
-    pix.fill_path(&ring, &paint, FillRule::Winding, Transform::identity(), None);
+    pix.fill_path(
+        &ring,
+        &paint,
+        FillRule::Winding,
+        Transform::identity(),
+        None,
+    );
     paint.set_color_rgba8(24, 32, 48, 255);
     let hole = PathBuilder::from_circle(256.0, 256.0, 100.0).unwrap();
-    pix.fill_path(&hole, &paint, FillRule::Winding, Transform::identity(), None);
+    pix.fill_path(
+        &hole,
+        &paint,
+        FillRule::Winding,
+        Transform::identity(),
+        None,
+    );
     paint.set_color_rgba8(120, 200, 220, 255);
-    let bar = PathBuilder::from_rect(resvg::tiny_skia::Rect::from_xywh(236.0, 120.0, 40.0, 272.0).unwrap());
+    let bar = PathBuilder::from_rect(
+        resvg::tiny_skia::Rect::from_xywh(236.0, 120.0, 40.0, 272.0).unwrap(),
+    );
     pix.fill_path(&bar, &paint, FillRule::Winding, Transform::identity(), None);
     let path = dir.join("studio-logo.png");
     pix.save_png(&path).expect("logo");
@@ -164,7 +180,10 @@ fn shoot(dir: &Path, case: &str, look: (&str, &str, bool), zoom: f32, es: bool) 
             "menu" => {
                 if let Some(r) = edit_menu(&c) {
                     // The hand on the fifth row (Copy, as board 12).
-                    hover.set(Some(egui::pos2(r.left() + 60.0, r.top() + 5.0 + 24.0 * 3.0 + 9.0 + 12.0)));
+                    hover.set(Some(egui::pos2(
+                        r.left() + 60.0,
+                        r.top() + 5.0 + 24.0 * 3.0 + 9.0 + 12.0,
+                    )));
                 }
             }
             "logo-own" => {

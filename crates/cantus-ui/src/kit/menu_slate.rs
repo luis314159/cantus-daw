@@ -320,7 +320,9 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
             Item::Band(label) => {
                 s.s(4.0 + 8.0 + 8.0 + 4.0) + measure(label, Role::Section, s.tk() * 10.5 / 11.0)
             }
-            Item::Info(label) => s.s(4.0 + GUTTER - 4.0 + 8.0 + 4.0) + measure(label, Role::Body, s.tk()),
+            Item::Info(label) => {
+                s.s(4.0 + GUTTER - 4.0 + 8.0 + 4.0) + measure(label, Role::Body, s.tk())
+            }
             Item::Action {
                 label,
                 shortcut,
