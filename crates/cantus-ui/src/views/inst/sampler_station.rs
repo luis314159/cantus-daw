@@ -799,7 +799,7 @@ fn lamp(
 
 /// The width a lamp key with `word` takes on the board.
 fn lamp_w(ctx: &egui::Context, s: &Style, m: &Map, word: Src<'_>) -> f32 {
-    tw(ctx, s, m, &sans(11.5, Color32::WHITE, true), word) + 34.0
+    tw(ctx, s, m, &sans(11.5, Color32::TRANSPARENT, true), word) + 34.0
 }
 
 /// The selected zone, when it is one of the instrument's.
@@ -901,7 +901,7 @@ fn pill_rects(
     let mut out = Vec::with_capacity(labels.len());
     let mut x = x;
     for l in labels {
-        let w = tw(ctx, s, m, &sans(11.5, Color32::WHITE, true), *l) + 2.0 * pad;
+        let w = tw(ctx, s, m, &sans(11.5, Color32::TRANSPARENT, true), *l) + 2.0 * pad;
         out.push(m.r(x, y, w, 24.0));
         x += w + 4.0;
     }
@@ -1134,7 +1134,7 @@ fn head(
         &ctx,
         s,
         m,
-        &sans(11.5, Color32::WHITE, true),
+        &sans(11.5, Color32::TRANSPARENT, true),
         Src::Key("smp.fit"),
     ) + 28.0;
     let fr = m.r(626.0 - fit_w, 68.0, fit_w, 22.0);

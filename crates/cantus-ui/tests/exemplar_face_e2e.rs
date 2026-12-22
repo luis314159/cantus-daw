@@ -192,7 +192,7 @@ impl Rig {
 #[test]
 fn the_station_shows_the_instrument_and_keeps_every_control() {
     let _turn = turn();
-    let mut r = Rig::new();
+    let r = Rig::new();
     assert!(sampler::station::on(), "a new install wears the station");
     assert!(r.hits().map.is_positive(), "the map drawn");
     let n = r.zone();

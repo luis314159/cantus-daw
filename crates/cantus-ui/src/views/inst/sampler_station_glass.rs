@@ -130,7 +130,7 @@ pub(super) fn map(
             // The names first laid out (one per stack of equal plates, wrapped at their
             // spaces into the lines the plate holds): no line of the glass and no other
             // zone's edge runs through one — they stop at it, as a printed legend's rule does.
-            let mut labels: Vec<(usize, Vec<String>, (f32, f32), f32, Rect, f32)> = Vec::new();
+            let mut labels: Vec<Label> = Vec::new();
             for (n, z) in &zones {
                 let zr = geo.zone_rect(z).intersect(area);
                 if zr.width() < 14.0 * k
@@ -362,6 +362,10 @@ pub(super) fn map(
         &held,
     );
 }
+
+/// A zone's name laid out: its zone, its lines, where they start (board), its width, the
+/// rect it covers and its size.
+type Label = (usize, Vec<String>, (f32, f32), f32, Rect, f32);
 
 /// The pieces of `a … b` left when `cuts` are taken out.
 fn gaps(a: f32, b: f32, cuts: impl Iterator<Item = (f32, f32)>) -> Vec<(f32, f32)> {
@@ -999,7 +1003,7 @@ pub(super) fn seam(
             &ctx,
             s,
             m,
-            &sans(11.0, Color32::WHITE, true),
+            &sans(11.0, Color32::TRANSPARENT, true),
             Src::Key(word),
         ) + 18.0;
         let r = m.r(right - pw, 353.0, pw, 20.0);

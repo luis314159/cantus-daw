@@ -48,6 +48,10 @@ const ON_THE_KIT: &[&str] = &[
     "views/inst/tympanum_stage.rs",
     "views/inst/tympanum_strips.rs",
     "views/inst/tympanum_voice.rs",
+    // r51:faces3 — Exemplar's station (ADR 0190): its palette is kit/skin/boards_exemplar.rs.
+    "views/inst/sampler_station.rs",
+    "views/inst/sampler_station_glass.rs",
+    "views/inst/sampler_station_rows.rs",
     "views/inst/dancer.rs",
     "views/inst/dancer_controls.rs",
     "views/inst/dancer_moves.rs",

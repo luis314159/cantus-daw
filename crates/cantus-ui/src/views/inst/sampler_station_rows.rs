@@ -196,6 +196,7 @@ pub(super) fn more_height() -> f32 {
 }
 
 /// A group's name engraved in the accent, a printed rule to the column's end.
+#[allow(clippy::too_many_arguments)]
 fn engraved(
     b: &mut crate::kit::Brush,
     s: &Style,
@@ -223,7 +224,13 @@ fn engraved(
 /// The well width a value's text asks for on the board.
 fn well_w(ctx: &egui::Context, s: &Style, m: &Map, text: &str) -> f32 {
     let (num, unit) = crate::views::fx::board::split(text);
-    let nw = tw(ctx, s, m, &super::mono(12.5, Color32::WHITE), Src::Str(num));
+    let nw = tw(
+        ctx,
+        s,
+        m,
+        &super::mono(12.5, Color32::TRANSPARENT),
+        Src::Str(num),
+    );
     let uw = if unit.is_empty() {
         0.0
     } else {
@@ -231,7 +238,7 @@ fn well_w(ctx: &egui::Context, s: &Style, m: &Map, text: &str) -> f32 {
             ctx,
             s,
             m,
-            &sans(11.0, Color32::WHITE, false),
+            &sans(11.0, Color32::TRANSPARENT, false),
             Src::Str(unit),
         ) + 5.0
     };
@@ -297,7 +304,7 @@ fn row(
                     &ctx,
                     s,
                     m,
-                    &sans(11.5, Color32::WHITE, false),
+                    &sans(11.5, Color32::TRANSPARENT, false),
                     Src::Str(&sep_word),
                 ) + 10.0
             };
@@ -342,7 +349,7 @@ fn row(
                 &ctx,
                 s,
                 m,
-                &sans(12.0, Color32::WHITE, false),
+                &sans(12.0, Color32::TRANSPARENT, false),
                 Src::Str(&word),
             ) + 32.0)
                 .max(84.0);
@@ -370,7 +377,7 @@ fn row(
                 &ctx,
                 s,
                 m,
-                &sans(12.0, Color32::WHITE, false),
+                &sans(12.0, Color32::TRANSPARENT, false),
                 Src::Str(&word),
             ) + 32.0)
                 .max(84.0);
@@ -579,7 +586,7 @@ pub(super) fn inspector(
         &ctx,
         s,
         m,
-        &sans(11.5, Color32::WHITE, true),
+        &sans(11.5, Color32::TRANSPARENT, true),
         Src::Key("face.exemplar.remove"),
     ) + 26.0;
     let hw = w - (hx - x) - 14.0 - rb - 8.0;
