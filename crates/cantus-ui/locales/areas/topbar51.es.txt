@@ -1,3 +1,15 @@
 # Ronda 51 (w-editors): topbar51
 topbar51.armed_n_one = 1 armada
 topbar51.armed_n = {n} armadas
+menu51.select = Seleccionar
+menu51.select_all = Todo
+menu51.select_linked = Copias enlazadas
+menu51.select_none = Nada
+menu51.snap = Imán
+menu51.follow = Seguir el cursor
+rec51.sentence = Cómo empieza una toma, dónde termina y qué conserva.
+rec51.recommended = Recomendado
+rec51.stack_line = Se guarda cada toma, la más nueva encima
+rec51.replace_line = La toma nueva sustituye lo que había
+rec51.overdub_line = Las notas nuevas se suman a las del clip
+rec51.details = Detalles

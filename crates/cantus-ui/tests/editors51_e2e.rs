@@ -440,3 +440,113 @@ fn a_preview_that_follows_the_tempo_scales_with_the_songs_bpm() {
     let same = audition(&mut a, &ctx, &looped).as_secs_f64();
     assert!((same - off).abs() < 1e-6);
 }
+
+/// Inspector card, the meter's pair for real (`Meters::strip_lr`): the lead's strip panned
+/// hard left with the card's own pan knob — a pointer dragging it down — plays on its left
+/// only; its right reads nothing.
+#[test]
+fn a_strip_panned_hard_left_on_the_card_reads_on_its_left_only() {
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("CANTUS_DATA_DIR", data.path());
+    let files = Files::read(data.path(), Some(cantus_ui::i18n::Locale::En));
+    let ctx = context();
+    let (engine, mut processor) = cantus_engine::EngineHandle::manual(48_000.0);
+    let mut a = CantusApp::assemble(&ctx, files, None, engine, None, None, None, false);
+    a.exec(Command::ReplaceProject {
+        project: Box::new(cantus_ui::demos::startup_project()),
+    });
+    let strip = a.project().tracks[7].strip.expect("the lead has a strip");
+    a.select_strip(strip);
+    let frame = |a: &mut CantusApp, events: Vec<egui::Event>| {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(300.0, 900.0),
+            )),
+            events,
+            ..Default::default()
+        };
+        ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(ui, |ui| views::inspector::show(a, ui));
+        })
+        .textures_delta
+        .clear();
+    };
+    frame(&mut a, vec![]);
+    frame(&mut a, vec![]);
+    let knob: egui::Rect = ctx
+        .data(|d| d.get_temp(egui::Id::new(views::inspector::card::PAN_KNOB)))
+        .expect("the card's pan knob is drawn");
+    let at = knob.center();
+    let press = |down: bool, p: Pos2| egui::Event::PointerButton {
+        pos: p,
+        button: egui::PointerButton::Primary,
+        pressed: down,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame(&mut a, vec![egui::Event::PointerMoved(at)]);
+    frame(&mut a, vec![egui::Event::PointerMoved(at), press(true, at)]);
+    for i in 1..=8 {
+        frame(
+            &mut a,
+            vec![egui::Event::PointerMoved(
+                at + egui::vec2(0.0, 30.0 * i as f32),
+            )],
+        );
+    }
+    let end = at + egui::vec2(0.0, 240.0);
+    frame(
+        &mut a,
+        vec![egui::Event::PointerMoved(end), press(false, end)],
+    );
+    let pan = a.project().strip(strip).unwrap().pan;
+    assert_eq!(pan, -1.0, "the knob took the strip hard left");
+    // Play where the lead sounds and read its pair.
+    let si = a.project().strip_index(strip).unwrap();
+    a.sync_engine();
+    a.seek(Ticks::beats(6 * 4 + 2));
+    a.toggle_play();
+    let mut audio = vec![0f32; 800 * 2];
+    let (mut left, mut right) = (0f32, 0f32);
+    for _ in 0..60 {
+        processor.process(&mut audio, 2);
+        a.engine.poll();
+        let lr = a.engine.meters().strip_lr[si];
+        left = left.max(lr[0]);
+        right = right.max(lr[1]);
+    }
+    assert!(left > 0.001, "the left side carries the lead: {left}");
+    assert_eq!(right, 0.0, "the right side reads nothing");
+}
+
+/// Edit menu, board W15: Undo first, its section titled «Select», the magnet and the follow
+/// rows, and the destructive Delete last.
+#[test]
+fn the_edit_menu_starts_with_undo_and_ends_with_delete() {
+    let (a, _d) = assembled(song());
+    let keys = views::transport::edit_menu_keys(&a);
+    assert_eq!(
+        keys.first().map(String::as_str),
+        Some("menu.undo"),
+        "{keys:?}"
+    );
+    assert_eq!(
+        keys.get(1).map(String::as_str),
+        Some("menu.redo"),
+        "{keys:?}"
+    );
+    assert_eq!(
+        keys.last().map(String::as_str),
+        Some("menu.delete"),
+        "{keys:?}"
+    );
+    let select = keys
+        .iter()
+        .position(|k| k == "menu51.select")
+        .expect("«Select»");
+    assert_eq!(keys[select + 1], "menu51.select_all");
+    assert!(keys.contains(&"menu51.snap".to_string()));
+    assert!(keys.contains(&"menu51.follow".to_string()));
+}

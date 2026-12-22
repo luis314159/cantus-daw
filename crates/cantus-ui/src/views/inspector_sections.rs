@@ -193,11 +193,16 @@ pub fn meter_levels(
 ) -> Option<[f32; 2]> {
     use crate::kit::meter::MIN_DB;
     let p = app.project();
+    // r51:w-editors — a strip's left and right apart (`Meters::strip_lr`): a strip panned
+    // hard left reads on the left only.
     let raw = match strip.and_then(|id| p.strip_index(id)) {
-        Some(i) => {
-            let v = app.engine.meters().strips.get(i).copied().unwrap_or(0.0);
-            [v, v]
-        }
+        Some(i) => app
+            .engine
+            .meters()
+            .strip_lr
+            .get(i)
+            .copied()
+            .unwrap_or([0.0; 2]),
         None => app.engine.meters().master,
     };
     let to_db = |lin: f32| {

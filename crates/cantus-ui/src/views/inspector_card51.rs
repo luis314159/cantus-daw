@@ -34,6 +34,10 @@ pub fn on(app: &CantusApp) -> bool {
     app.settings.look.inspector_layout == Layout::Card
 }
 
+/// Where the card's pan knob was drawn last frame (the context's temporary memory, by
+/// `egui::Id::new(PAN_KNOB)`).
+pub const PAN_KNOB: &str = "inspector-card-pan-knob";
+
 /// The card's height under the band, at 100 %.
 pub const CARD_H: f32 = 70.0;
 /// The band's height (the title row in this look), at 100 %.
@@ -191,6 +195,10 @@ pub fn card(
     );
     let kc = pos2(px0 + s.s(12.0), card.top() + s.s(53.0));
     let kr = Rect::from_center_size(kc, vec2(s.s(20.0), s.s(20.0)));
+    // Published for the tests, which aim at it as a pointer does.
+    sh.ui
+        .ctx()
+        .data_mut(|d| d.insert_temp(Id::new(PAN_KNOB), kr));
     let range = Range::lin(-1.0, 1.0, 0.0).bipolar();
     let d = sheet::drag(
         sh.ui,
