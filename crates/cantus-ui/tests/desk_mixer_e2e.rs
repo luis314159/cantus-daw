@@ -375,45 +375,6 @@ fn docked_the_empty_strips_fold_until_the_user_chooses() {
     assert!(r.text(&more).is_none(), "no fold");
 }
 
-/// r51:window (ADR 0198, board 1b) — a new song's right dock (its last places, kept for
-/// returns) is empty strips too: docked under the arrangement they fold with the rest into
-/// the one «+N» column, not left pinned at the desk's far edge past a gap; the mixer on its
-/// own still shows them.
-#[test]
-fn docked_the_right_dock_s_empty_places_fold_with_the_rest() {
-    let _one = serial();
-    let tmp = tempfile::tempdir().unwrap();
-    let mut r = rig(tmp.path());
-    let right: Vec<StripId> = {
-        let p = r.app.project();
-        p.strips
-            .iter()
-            .filter(|x| x.dock == cantus_core::Dock::Right)
-            .map(|x| x.id)
-            .collect()
-    };
-    assert!(right.len() >= 2, "the welcome song keeps a right dock");
-    let drawn = |r: &Rig| {
-        right
-            .iter()
-            .filter(|&&id| {
-                control_rect(&r.ctx, Some(id), Control::Head)
-                    .is_some_and(|h| r.app.mixer.rows_seen().intersects(h))
-            })
-            .count()
-    };
-    assert_eq!(drawn(&r), right.len(), "the mixer on its own: shown");
-    r.app.workspace.toggle_fold(Pane::Arrangement);
-    r.idle(4);
-    assert!(cantus_ui::views::mixer::docked(&r.app), "docked");
-    assert!(r.text(&t("desk.fold.more")).is_some(), "the fold's key");
-    assert_eq!(
-        drawn(&r),
-        0,
-        "docked: the right dock's empty places are folded"
-    );
-}
-
 /// r51:desk — the strip's meter is left and right apart (`Meters::strip_lr`): the song's first
 /// track panned hard left, playing through the real engine, lights its strip's left bar and
 /// leaves the right bar dark, in Wide and in Compact.

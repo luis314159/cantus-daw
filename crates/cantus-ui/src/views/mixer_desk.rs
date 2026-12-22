@@ -395,43 +395,10 @@ impl Desk {
                 _ => break,
             }
         }
-        // r51:window (ADR 0198, board 1b): the right dock's places that nothing uses
-        // (a new song's last three, waiting for returns) are empty strips too; where they
-        // all are and follow the middle's run, they fold with it — not left pinned at the
-        // desk's far edge past a gap, the fold and the add key between.
-        let mut taken = 0;
-        let right: Vec<usize> = self
-            .right
-            .iter()
-            .filter_map(|it| match *it {
-                Item::Strip(id, i) if self.unused(i) && selected != Some(id) => Some(i),
-                Item::Strip(..) => Some(usize::MAX),
-                _ => None,
-            })
-            .collect();
-        let after = match self.middle.iter().rev().find_map(|it| match *it {
-            Item::Strip(_, i) => Some(i),
-            _ => None,
-        }) {
-            _ if count > 0 => first.map(|f| f + count),
-            Some(last) => Some(last + 1),
-            None => None,
-        };
-        let follows = !right.is_empty()
-            && after.is_some_and(|a| right.iter().enumerate().all(|(k, &i)| i == a + k));
-        if follows {
-            taken = right.len();
-            first = first.or(after);
-            count += taken;
-        }
         if let Some(first) = first.filter(|_| count >= 2) {
-            let keep = self.middle.len() - (count - taken);
+            let keep = self.middle.len() - count;
             self.middle.truncate(keep);
             self.middle.push(Item::Fold { first, count });
-            if taken > 0 {
-                self.right.clear();
-                self.right_docked = (0, 0);
-            }
         }
     }
 

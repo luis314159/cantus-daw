@@ -315,10 +315,9 @@ clean.
   least fader 132 + 20 + 32 + 16 + the cable band 18, 4 apart) and at 448.5 the EQ leaves first.
   The board draws no short desk to hold to, and its rows are the approved ones, so the test now
   holds 449 and the half point under it, with this reason in its comment.
-- **The right dock folds with the rest.** Docked, a new song's right dock (its last three places,
-  kept for returns) stayed pinned at the desk's far edge as three empty columns past a wide gap,
-  after «7–13 · +7» and the add key (`shoot_rec`). Board 1b draws the empty strips folded and
-  nothing after the add key, so where every right-dock place is unused, unchosen and follows the
-  middle's run, it folds into the same column («7–16 · +10»). ADR 0198 says so; held by
-  `desk_mixer_e2e::docked_the_right_dock_s_empty_places_fold_with_the_rest`. A right dock with a
-  return in it is untouched (the demo song's 14 and 15).
+- **The right dock stays.** Docked, a new song's right dock (its last three places, kept for
+  returns) stands at the desk's right edge as three empty columns, past the fold «7–13 · +7» and
+  the add key (`shoot_rec`). Folding them with the rest was tried at integration and undone:
+  they are FL's right-docked inserts, where a send goes, and `click_paths` p07 routes a send to
+  strip 14 in two clicks, which the fold broke (the strip was inside «+12»). The gap between is
+  the desk's own width, empty because the middle's unused strips are folded. ADR 0198 says so.
