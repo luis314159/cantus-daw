@@ -614,6 +614,7 @@ impl Lod {
 /// One note (round 39, des-views): the row's full height, a 1-px edge, r 2, its fill by
 /// velocity, a brighter attack column, its name inside from 20 px wide; selected, lit and
 /// ringed in ink 1; muted, hollow; under the pointer, a light ring.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn note(
     b: &mut Brush,
     r: Rect,

@@ -736,12 +736,6 @@ pub fn line(
     );
 }
 
-/// A sound's row after its icon (r37:finish, ADR 0103 §30, §52): the name, then the table
-/// at the panel's right — the thumbnail, the key as a chip, the tempo, the length — every
-/// column at one place in every row. Where the panel is too narrow for the thumbnail the
-/// table drops it for every row alike, then the key; the name is what is cut, never a
-/// length or a tempo.
-#[allow(clippy::too_many_arguments)]
 /// r51:w-editors — a key or a tempo as a quiet tag: the well's colour, the words in ink 2.
 fn quiet_tag(b: &mut Brush, chip: Rect, word: &str, s: &Style) {
     let room = super::room::Room::of(&s.t);
@@ -761,6 +755,12 @@ fn quiet_tag(b: &mut Brush, chip: Rect, word: &str, s: &Style) {
     );
 }
 
+/// A sound's row after its icon (r37:finish, ADR 0103 §30, §52): the name, then the table
+/// at the panel's right — the thumbnail, the key as a chip, the tempo, the length — every
+/// column at one place in every row. Where the panel is too narrow for the thumbnail the
+/// table drops it for every row alike, then the key; the name is what is cut, never a
+/// length or a tempo.
+#[allow(clippy::too_many_arguments)]
 fn sound_columns(
     b: &mut Brush,
     r: Rect,
