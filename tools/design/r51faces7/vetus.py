@@ -27,8 +27,12 @@ Aged by Character (cantus_dsp::vetus aged()): 6.6 bits, Nyquist 3.86 kHz, band 1
 import math
 import random
 
-from common7 import frame, standard_sheets, data_open, data_close, tw
+from common7 import frame, standard_sheets, data_open, data_close, tw as _tw
 import common7 as _c7
+
+
+def tw(text, *a, **k):
+    return _tw(T(text), *a, **k)
 from svgkit import MONO, SANS, COND, mix, arc, ang, pt, well, screw  # noqa: F401
 
 UNIT = "vetus"
@@ -150,7 +154,7 @@ def tone_db(hz, lo=A_LO, hi=A_HI, res=A_RES, sr=SR):
 def pitch_ct(t):
     """Wow and flutter as heard (vetus_age.rs's law, in cents): the wow a slow sine at its
     rate with a share Drift wandering, the flutter a fast one; both aged by Character."""
-    drift = 0.5 * math.sin(2 * math.pi * 0.11 * t + 1.3) + 0.5 * math.sin(2 * math.pi * 0.23 * t + 0.4)
+    drift = 0.5 * math.sin(2 * math.pi * 0.11 * t + 2.6) + 0.5 * math.sin(2 * math.pi * 0.23 * t + 4.1)
     wow = A_WOW * ((1 - DRIFT) * math.sin(2 * math.pi * WOW_RATE * t) + DRIFT * drift)
     flut = A_FLUT * math.sin(2 * math.pi * FLUT_RATE * t + 0.7)
     return wow + flut
@@ -271,17 +275,17 @@ def keys(s, x, y, w, h, labels, chosen, size=12, gap=4, rows=1):
         s.text(kx + kw / 2, ky + kh / 2 + size * 0.36, lab, size, ink, SANS, 600 if on else 500, "middle")
 
 
-def lever_key(s, x, y, w, h, lab, on):
+def lever_key(s, x, y, w, h, lab, on, size=12):
     """A latching key with a small bat (Dither, Sync): the lever up when on."""
     s.rect(x, y, w, h, 3, fill=s.lin([(0, mix(KEY, "#ffffff", 0.10)), (1, mix(KEY, "#000000", 0.12))]),
            stroke=EDGE, sw=0.8)
     bat(s, x + 13, y + h / 2 + 2, on)
-    s.text(x + 26 + (w - 26) / 2, y + h / 2 + 4.3, lab, 12, LABEL, SANS, 600 if on else 500, "middle", upper=True,
-           track=0.06)
+    s.text(x + 24 + (w - 24) / 2, y + h / 2 + size * 0.36, lab, size, LABEL, SANS, 600 if on else 500, "middle",
+           upper=True, track=0.04)
 
 
 def sublabel(s, x, y, text):
-    caps(s, x, y, text, 11, DIM, track=0.08)
+    caps(s, x, y, text, 11, DIM, track=0.06)
 
 
 def glass(s, x, y, w, h, r=5):
@@ -364,8 +368,8 @@ def cassette(s, x, y, w):
 def pitch_trace(s, x, y, w, h):
     """Wow and flutter drawn as what they do: the pitch over the last two seconds, cents."""
     s.text(x, y + 11, "WOW AND FLUTTER · LAST 2 S", 11, G_DIM, SANS, 600, track=0.06)
-    s.text(x + w, y + 11, f"wow {A_WOW:.1f} · flutter {A_FLUT:.1f} ct, aged", 11, G_INK, MONO, 500, "end")
-    py0, py1 = y + 26, y + h - 8
+    s.text(x, y + 27, f"aged: wow {A_WOW:.1f} · flutter {A_FLUT:.1f} ct", 11, G_INK, MONO, 500)
+    py0, py1 = y + 38, y + h - 6
     mid = (py0 + py1) / 2
     k = (py1 - py0) / 2 / 40.0
     px0 = x + 30
@@ -405,7 +409,7 @@ def spectrum(s, x, y, w, h, titled=True):
         return py0 + (py1 - py0) * (-db) / 96.0
 
     def ry(db):  # the band's own scale: 0 dB near the top
-        return min(py1, py0 + 14 - db * 2.6)
+        return min(py1, py0 + 22 - db * 2.6)
     for f in (100, 1000, 10000):
         s.line(fx(f), py0, fx(f), py1, GRID_HI, 0.9)
         s.text(fx(f), py1 + 15, {100: "100", 1000: "1k", 10000: "10k"}[f], 11, G_DIM, MONO, 500, "middle")
@@ -457,7 +461,7 @@ def spectrum(s, x, y, w, h, titled=True):
 
 
 # ------------------------------------------------------------------ A «Pletina»
-COLS = [("Bits", 140), ("Sample rate", 152), ("Wow and flutter", 224), ("Age", 100), ("Noise", 196),
+COLS = [("Bits", 130), ("Sample rate", 148), ("Wow and flutter", 224), ("Age", 90), ("Noise", 220),
         ("Tone", 214)]
 # Where Character takes each setting it ages (VetusSettings::aged), on the knob's own law.
 AGED_V = dict(bits=lin(A_BITS, 1, 24), rate=lnorm(2 * A_NYQ, 1000, 48000), wow=A_WOW / 100, flut=A_FLUT / 30,
@@ -487,18 +491,19 @@ def modules(s, top, bot, xs_out=None):
     x, w = xs[1]
     knob_cell(s, x + w / 2, top + 34, "Rate", lnorm(RATE_HZ, 1000, 48000), "11.0", "kHz",
               default=lnorm(12000, 1000, 48000), aged=A["rate"])
-    sublabel(s, x + 12, top + 156, "Converter filters")
-    keys(s, x + 12, top + 162, w - 24, 80, ["Raw", "Filtered", "Smoothed"], RATE_FILTER, rows=3)
+    sublabel(s, x + 12, top + 156, "Converter")
+    sublabel(s, x + 12, top + 169, "filters")
+    keys(s, x + 12, top + 175, w - 24, 80, ["Raw", "Filtered", "Smoothed"], RATE_FILTER, rows=3)
     # Wow and flutter: the wow's three over the flutter's two and Sync
     x, w = xs[2]
-    c = [x + 40, x + w / 2, x + w - 40]
+    c = [x + 38, x + 108, x + w - 40]
     knob_cell(s, c[0], top + 34, "Wow", WOW / 100, "18", "ct", r=21, ww=62, default=0.12, aged=A["wow"])
     knob_cell(s, c[1], top + 34, "Wow rate", lnorm(WOW_RATE, 0.05, 5), "0.50", "Hz", r=21, ww=62, default=0.5)
     knob_cell(s, c[2], top + 34, "Drift", DRIFT, "50", "%", r=21, ww=62, default=0.5)
     knob_cell(s, c[0], top + 146, "Flutter", FLUT / 30, "5", "ct", r=21, ww=62, default=4 / 30, aged=A["flut"])
     knob_cell(s, c[1], top + 146, "Flutter rate", lnorm(FLUT_RATE, 2, 30), "9.00", "Hz", r=21, ww=62,
               default=lnorm(9, 2, 30))
-    lever_key(s, c[2] - 34, top + 196, 68, 26, "Sync", SYNC)
+    lever_key(s, c[2] - 38, top + 196, 76, 26, "Sync", SYNC, size=11)
     # Age
     x, w = xs[3]
     knob_cell(s, x + w / 2, top + 34, "Dropouts", DROP, "35", "%", r=21, ww=62, default=0.3, aged=A["drop"])
@@ -515,16 +520,15 @@ def modules(s, top, bot, xs_out=None):
     keys(s, x + 12, top + 268, hw, 24, ["Tape", "Vinyl"], HISS_KIND, size=11, gap=3)
     sublabel(s, x + 22 + hw, top + 262, "Mains")
     keys(s, x + 22 + hw, top + 268, hw, 24, ["50 Hz", "60 Hz"], HUM_HZ, size=11, gap=3)
-    # Tone
+    # Tone: the medium's keys beside Resonance, the two edges under them
     x, w = xs[5]
     sublabel(s, x + 12, top + 44, "Medium")
-    keys(s, x + 12, top + 50, w - 24, 54, ["Tape", "Radio", "Telephone", "Gramophone"], MEDIUM, rows=2)
-    c = [x + 40, x + w / 2, x + w - 40]
-    knob_cell(s, c[0], top + 116, "Low edge", lnorm(LO, 20, 2000), "60", "Hz", r=21, ww=62,
+    keys(s, x + 12, top + 50, 124, 56, ["Tape", "Radio", "Telephone", "Gramophone"], MEDIUM, rows=2, size=11)
+    knob_cell(s, x + w - 38, top + 34, "Resonance", RES, "20", "%", r=21, ww=62, default=0.2, aged=A["res"])
+    knob_cell(s, x + 55, top + 146, "Low edge", lnorm(LO, 20, 2000), "60", "Hz", r=21, ww=62,
               default=lnorm(50, 20, 2000), aged=A["lo"])
-    knob_cell(s, c[1], top + 116, "High edge", lnorm(HI, 500, 20000), "9.0", "kHz", r=21, ww=62,
+    knob_cell(s, x + w - 55, top + 146, "High edge", lnorm(HI, 500, 20000), "9.0", "kHz", r=21, ww=62,
               default=lnorm(12000, 500, 20000), aged=A["hi"])
-    knob_cell(s, c[2], top + 116, "Resonance", RES, "20", "%", r=21, ww=62, default=0.2, aged=A["res"])
     return xs
 
 
@@ -682,6 +686,36 @@ PASSES = [
                   "104 px (the two 57–76 px «knobs» are the cassette's reels); densest 200 × 200 28 items against "
                   "a median of 5 (Age and Noise side by side: their knobs, wells and aged marks) — earned"],
          still=["compare with today mark by mark before scoring 10"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["compared with today's 200 % shot, mark by mark: «4.76 cm/s · speed −20 ct»; the cassette dated "
+                  "«Tape · 1991» with its level window; What comes out — the input faint, the output filled, the "
+                  "band with its two rings, the Nyquist with its dot and its fold-back hatched (Raw), the floor "
+                  "dashed with «−44.5», the decades and every 24 dB, the tags in the legend (round 44's default); "
+                  "Character 35 % with its red arc, Mix 100 % at its default (no arc), Output −2.9 dB (the notch at "
+                  "0 dB); the six modules' bats (all on); Bits 8 at its default, Rounding lit, Dither off; Rate "
+                  "11.0 kHz, Raw lit; Wow 18 ct, Wow rate, Drift, Flutter 5 ct, Flutter rate, Sync off; Dropouts, "
+                  "Wear; Crackle, Hiss, Hum, Follow, Hiss of Tape, Mains 50 Hz; Medium Tape, Low edge 60 Hz, High edge "
+                  "9.0 kHz, Resonance 20 % — every arc from its default, every notch where the default is not an end, "
+                  "every turn from cantus-core's range (log for Rate, Wow rate, Flutter rate and the edges)",
+                  "Spanish drawn and measured as the app lays it out (vetus-A-es.png): «Converter filters» on two "
+                  "lines in both languages; Noise wider (220 px) so «Red eléctrica» fits over its keys; Sync a 76 px "
+                  "key («Al tempo»); the trace's aged values on a line of their own; Tone re-laid — the medium's keys "
+                  "beside Resonance, Low edge and High edge under them (they touched at 67 px in Spanish); the band's "
+                  "own scale 8 px lower so the Nyquist's longer words clear it",
+                  "the pitch trace's drift re-phased so the wow swings through 0 in the two seconds shown (it had "
+                  "ridden above 0 the whole window and read as an offset)",
+                  "measure2 in Slate, Paper, Night and Spanish: covered none; smallest text 11 px; knobs 40–44 px, "
+                  "Character 104 px; densest 28 against a median of 5 (Age and Noise side by side) — earned; 57 "
+                  "contrast pairs, none below the bar"],
+         still=["differs from today on purpose: Character moved from a right column to the middle as a year dial; "
+                "the modules are six columns in the signal's order instead of two rows of cards; the aged marks and "
+                "the pitch trace are new readings from the module's own laws (VetusSettings::aged, the wobble)",
+                "the legend prints today's «Noise 6.5 bits»; the aged law gives 6.6 — code prints what the engine "
+                "reports",
+                "Age's column keeps about 60 px of air at its foot (two knobs; the row's height is Noise's)",
+                "for code: the trace from the wobble's own state (its drift is a seeded wander here); Night's bloom "
+                "with the kit's glow rings; «the tape's year», «where it takes each setting», «aged» are new "
+                "strings"]),
 ]
 
 
@@ -689,6 +723,7 @@ def main():
     for th in ("slate", "paper", "night"):
         save(option_a(th), UNIT, "A" if th == "slate" else f"A-{th}")
     save(option_b(), UNIT, "B")
+    save(spanish(), UNIT, "A-es")
     use("slate")
     standard_sheets(UNIT, NAME_ES, PICK, DIRS,
                     [("slate", (12, 40, 460, 470), "Slate: la casete y su afinación"),
@@ -700,3 +735,63 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ------------------------------------------------------------------ the Spanish board
+ES = {
+    "Bits": "Bits", "bits": "bits", "THE CASSETTE": "EL CASETE", "CHARACTER": "CARÁCTER", "WHAT COMES OUT": "LO QUE SALE", "BITS": "BITS",
+    "SAMPLE RATE": "MUESTREO", "WOW AND FLUTTER": "WOW Y FLUTTER", "AGE": "EDAD", "NOISE": "RUIDO", "TONE": "TONO",
+    "Rate": "Muestreo", "Wow rate": "Velocidad wow", "Drift": "Deriva", "Flutter rate": "Velocidad flutter",
+    "Dropouts": "Cortes", "Wear": "Desgaste", "Crackle": "Crujido", "Hiss": "Siseo", "Hum": "Zumbido",
+    "Follow": "Seguir", "Low edge": "Borde grave", "High edge": "Borde agudo", "Resonance": "Resonancia",
+    "Mix": "Mezcla", "Output": "Salida", "QUANTISER": "CUANTIZADOR", "CONVERTER": "FILTROS DEL",
+    "FILTERS": "CONVERSOR", "HISS OF": "SISEO DE", "MAINS": "RED ELÉCTRICA", "MEDIUM": "MEDIO",
+    "Rounding": "Redondeo", "Truncation": "Truncado", "μ-law": "Ley μ", "Raw": "Crudo", "Filtered": "Filtrado",
+    "Smoothed": "Suavizado", "Tape": "Cinta", "Vinyl": "Vinilo", "Telephone": "Teléfono", "Gramophone": "Gramófono",
+    "SYNC": "AL TEMPO", "the tape's year": "el año de la cinta", "where it takes": "dónde lleva",
+    "each setting": "cada ajuste", f"Tape · {YEAR}": f"Cinta · {YEAR}",
+    "4.76 cm/s · speed −20 ct": "4.76 cm/s · velocidad −20 ct",
+    "WOW AND FLUTTER · LAST 2 S": "WOW Y FLUTTER · ÚLTIMOS 2 S",
+    "Noise 6.5 bits": "Ruido 6.5 bits",
+}
+
+
+PARTS = [("aged by Character", "envejecido por el Carácter"), ("aged: ", "envejecidos: ")]
+LANG = "en"
+
+
+def T(text):
+    """The word in the board's language: the locale's Spanish (crates/cantus-ui/locales) when
+    the board is drawn in Spanish, measured and laid out as the app does."""
+    if LANG != "es":
+        return text
+    if text in ES:
+        return ES[text]
+    if text.upper() in ES:
+        return ES[text.upper()]
+    out = text
+    for en, es in PARTS:
+        out = out.replace(en, es)
+    if out.startswith("Tape ") and "Hz" in out:
+        out = "Cinta " + out[5:]
+    return out
+
+
+def spanish(_unused=None):
+    """A drawn in Spanish: every word through T, at draw and at measure time."""
+    global LANG
+    import svgkit
+    orig = svgkit.Svg.text
+
+    def text(self, x, y, s, *a, **k):
+        return orig(self, x, y, T(s), *a, **k)
+    LANG = "es"
+    svgkit.Svg.text = text
+    try:
+        return option_a("slate")
+    finally:
+        svgkit.Svg.text = orig
+        LANG = "en"
+
+
+EXTRA = [("vetus-A-es.png", "A en español (Slate): cada palabra del locale en su sitio")]
