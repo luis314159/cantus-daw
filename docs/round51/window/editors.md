@@ -98,8 +98,35 @@ Screens 4–7 and the owner's requests R1 and R2, built to the boards the owner 
   figure back on a Spanish 1920 bar; the overlap sweep (`topbar_layout`) holds.
 - **Piano roll**: the velocity lane's name in its head, top left, the + under it, the
   scale at the right; nothing over the stems.
-- **Key names**: none of the bundled faces has ♯ or ♭ (every file in `assets/fonts`
-  checked), so names keep `#` and `b`, as every other note readout in the app does.
+- **Key names**: none of the bundled faces had ♯ or ♭, so pass 2 kept `#`; pass 3 bundles
+  the signs (below).
+
+## Pass 3 (2026-12-22)
+- **Strips metered left and right** (engine commit `532b1692f`, alone for the desk to
+  cherry-pick): `Meters::strip_lr` beside `Meters::strips`, which stays the larger of the
+  two to the bit (the same running max it was). Two more atomics a strip; no allocation, no
+  lock (`rt_memory` 77/77). Tests: `cantus-engine/tests/strip_lr.rs` (the null test over a
+  playing song, every block and strip; a strip panned hard left reads on its left only) and
+  the e2e `a_strip_panned_hard_left_on_the_card_reads_on_its_left_only` (the card's own pan
+  knob dragged by a pointer, the song played, the pair read). The card's meter and the Level
+  section's slim meter read the pair.
+- **♯ and ♭ for real**: Noto Music (SIL OFL 1.1) subset to ♭ ♮ ♯ by
+  `tools/fonts/music_signs.py` (`assets/fonts/NotoMusic-Signs.ttf`, 2 256 bytes, its licence
+  `LICENSE-OFL-Noto-Music.txt`, credited in `xtask/notices/head.md` and the generated notices),
+  in every font chain before the emoji fallback. The one formatter (`note_names`) writes the
+  signs: the keys, the roll's notes, keys and scales, chord symbols and the browser's key
+  tags all go through it; `spelled` still reads `#` and `b` as typed. Tests:
+  `every_name_is_drawn_by_a_bundled_font` (the face has the three; every name in both systems
+  is drawn by a bundled font), `font_coverage` (the face's licence, its place in every chain).
+- **Edit menu as board W15**: Undo and Redo first, the clipboard, «Select» and its rows under
+  a section title, the magnet and following the playhead, the edits that remain, Delete last
+  after a separator. The kit painter's icons, danger ink and section titles are on
+  `r51/w-panels`: the spots are marked `// r51 integration`. Test:
+  `the_edit_menu_starts_with_undo_and_ends_with_delete`.
+- **Record options**: one sentence, the take mode as choice cards (what each does, Stack
+  marked recommended, the chosen ringed in the accent), low-latency monitoring under a folded
+  «Details». Still a popover; drawn with the kit parts on this branch, marked for the dialog
+  pattern's parts at integration.
 
 ## Differences from the boards that remain, and why
 - **Keyboard**: the roll keeps round 39's real-piano keyboard (white keys a piano's widths);
@@ -111,13 +138,9 @@ Screens 4–7 and the owner's requests R1 and R2, built to the boards the owner 
 - **Inspector Level**: not a tile — it is on the card; its extra rows open from «Level».
 - **Browser player**: play and loop are the kit's keys (not a disc); the loop key stays (a
   feature the board has no room for).
-- Black keys are named «C#»: the bundled faces have no ♯ (the board writes «C♯»).
 - **Note brightness in Night**: the board's loud notes are a bright pink with dark names; the
   owner ruled on 2026-12-06 that a note's name in Night is never dark, so round 43's measured
   note inks stay (names held at 4.8:1, light).
-- **Card meter**: the engine meters a strip as one peak (`Meters::strips`), so the card's
-  two bars read the same level; a true left/right pair needs the engine to meter strips in
-  stereo.
 
 ## Tests
 - `tests/editors51_e2e.rs` (through `CantusApp::assemble`, real input events):

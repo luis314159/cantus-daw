@@ -280,7 +280,8 @@ mod tests {
 
 /// Only fonts whose licences are OSI-approved are built in (SignPath's condition,
 /// `docs/signing/README.md` §2): IBM Plex, Barlow and Sofia Sans (all SIL OFL-1.1) and
-/// emoji-icon-font (MIT). egui's own defaults — Ubuntu Light (Ubuntu Font Licence) and Hack
+/// emoji-icon-font (MIT), and the music signs subset from Noto Music (SIL OFL-1.1, round 51).
+/// egui's own defaults — Ubuntu Light (Ubuntu Font Licence) and Hack
 /// (Bitstream Vera licence) are not OSI-approved — are compiled out (`default_fonts` off for
 /// egui and eframe).
 ///
@@ -300,6 +301,7 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
         "LICENSE-OFL.txt",
         "LICENSE-OFL-Barlow.txt",
         "LICENSE-OFL-Sofia-Sans.txt",
+        "LICENSE-OFL-Noto-Music.txt", // r51:w-editors
         "LICENSE-emoji-icon-font.txt",
     ] {
         let text = std::fs::read_to_string(dir.join(licence)).unwrap();
@@ -320,6 +322,7 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
                     "IBMPlex",
                     "BarlowSemiCondensed-",
                     "SofiaSans",
+                    "NotoMusic-Signs", // r51:w-editors
                     "emoji-icon-font"
                 ]
                 .iter()
@@ -344,13 +347,19 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
         );
     }
     assert!(defs.font_data.contains_key("emoji-icon-font"));
-    // Every chain: the face's file, the Plex file of its role when that differs, then the
-    // emoji fallback — so a character the face lacks is drawn by Plex, never by nothing.
+    // Every chain: the face's file, the Plex file of its role when that differs, the music
+    // signs (r51:w-editors), then the emoji fallback — so a character the face lacks is drawn
+    // by Plex, a ♯ by the signs, never by nothing.
     for (family, chain) in &defs.families {
-        assert!((2..=3).contains(&chain.len()), "{family:?}: {chain:?}");
+        assert!((3..=4).contains(&chain.len()), "{family:?}: {chain:?}");
         assert_eq!(
             chain.last().map(String::as_str),
             Some("emoji-icon-font"),
+            "{family:?}: {chain:?}"
+        );
+        assert_eq!(
+            chain[chain.len() - 2],
+            design::MUSIC_SIGNS,
             "{family:?}: {chain:?}"
         );
         for key in chain {
