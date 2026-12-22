@@ -9,3 +9,4 @@ inspector51.layout = Inspector
 inspector51.layout.card = Card and tiles
 inspector51.layout.rows = Rows (round 39)
 inspector51.layout.note = Card and tiles: the strip's level, pan, M and S on a card at the top; the folded sections as tiles that show their value. Rows keeps the earlier sheet.
+inspector51.no = No

@@ -66,7 +66,7 @@ fn ready(app: &mut CantusApp, processor: &mut cantus_engine::Processor) {
     for id in empty {
         app.exec(cantus_core::Command::RemoveStrip { id });
     }
-    if let Some(strip) = app.project().tracks.get(1).and_then(|t| t.strip) {
+    if let Some(strip) = app.project().tracks.get(5).and_then(|t| t.strip) {
         app.select_strip(strip);
     }
     app.sync_engine();

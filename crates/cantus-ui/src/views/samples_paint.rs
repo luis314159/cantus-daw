@@ -745,7 +745,12 @@ pub fn line(
 /// r51:w-editors — a key or a tempo as a quiet tag: the well's colour, the words in ink 2.
 fn quiet_tag(b: &mut Brush, chip: Rect, word: &str, s: &Style) {
     let room = super::room::Room::of(&s.t);
-    let fill = crate::kit::color::mix(room.base, room.well, 0.85);
+    // Darker than the rows' ground in a dark room, a step of ink over it in a light one.
+    let fill = if room.dark {
+        crate::kit::color::mix(room.base, room.gutter, 0.85)
+    } else {
+        crate::kit::color::mix(room.base, room.ink1, 0.08)
+    };
     b.rrect(b.snap_rect(chip), chip.height() * 0.5, Fill::Solid(fill));
     let ink = crate::kit::color::ensure_contrast(room.ink2, fill, 4.5);
     let _ = text::paint(

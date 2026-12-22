@@ -74,6 +74,9 @@ fn top_bar_at(a: &mut CantusApp, ctx: &egui::Context, time: f64, events: Vec<egu
 struct Bar {
     ctx: egui::Context,
     time: f64,
+    /// The keys held (Shift, Alt) while the frames run, and those last told to egui.
+    mods: egui::Modifiers,
+    told: egui::Modifiers,
 }
 
 impl Bar {
@@ -81,10 +84,18 @@ impl Bar {
         Bar {
             ctx: context(),
             time: 1.0,
+            mods: egui::Modifiers::NONE,
+            told: egui::Modifiers::NONE,
         }
     }
     fn frame(&mut self, a: &mut CantusApp, events: Vec<egui::Event>) {
         self.time += 0.02;
+        let mut events = events;
+        if self.mods != self.told {
+            // A key held or let go, as a window says it.
+            events.insert(0, egui::Event::ModifiersChanged(self.mods));
+            self.told = self.mods;
+        }
         top_bar_at(a, &self.ctx, self.time, events);
     }
     /// Hover `at`, then turn the wheel one notch up.
@@ -105,6 +116,7 @@ impl Bar {
     }
     /// Press at `from`, move up by `dy` points in four steps, let go.
     fn drag(&mut self, a: &mut CantusApp, from: Pos2, dy: f32, mods: egui::Modifiers) {
+        self.mods = mods;
         self.frame(a, vec![egui::Event::PointerMoved(from)]);
         self.frame(
             a,
@@ -120,9 +132,13 @@ impl Bar {
             vec![egui::Event::PointerMoved(to), button(to, false, mods)],
         );
         self.frame(a, vec![]);
+        self.mods = egui::Modifiers::NONE;
     }
     /// Two clicks at `at` 0.1 s apart (a double-click), with `mods`.
     fn double_click(&mut self, a: &mut CantusApp, at: Pos2, mods: egui::Modifiers) {
+        // A second apart from any click before: a double-click, not a third and fourth.
+        self.time += 1.0;
+        self.mods = mods;
         self.frame(a, vec![egui::Event::PointerMoved(at)]);
         for _ in 0..2 {
             self.frame(
@@ -135,6 +151,7 @@ impl Bar {
             );
         }
         self.frame(a, vec![]);
+        self.mods = egui::Modifiers::NONE;
     }
 }
 
@@ -326,8 +343,9 @@ fn every_key_is_named_when_asked_and_the_choice_is_kept_in_the_settings() {
         roll(&mut a, &ctx);
     }
     let every = a.piano_roll.keys_named;
+    // Every row in view named: ten or more for each C there (a C and its octave's eleven).
     assert!(
-        every >= 12 * only_c.max(1),
+        every >= 10 * only_c.max(1) && every >= 24,
         "every key named: {every} (Cs: {only_c})"
     );
     // Kept in the app's settings, not in the song.

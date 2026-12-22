@@ -682,6 +682,18 @@ impl<'a> Sheet<'a> {
             .rrect(self.b.snap_rect(r), s.r(5.0), Fill::Solid(fill));
         let x = r.left() + s.s(8.0);
         let right = r.right() - s.s(18.0);
+        // A section with nothing to say reads «None» («No» for Freeze), never blank.
+        let empty_word = if state.trim().is_empty() {
+            let k = if key.contains("freeze") {
+                "inspector51.no"
+            } else {
+                "inspector.none"
+            };
+            Some(name(self.fmt.tr(k)))
+        } else {
+            None
+        };
+        let state = empty_word.as_deref().unwrap_or(state);
         let title = self.fmt.tr(key);
         look::say(
             self.b,

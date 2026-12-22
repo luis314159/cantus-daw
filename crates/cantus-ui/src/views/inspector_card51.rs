@@ -266,8 +266,35 @@ pub fn card(
         let resp = sh
             .ui
             .interact(r, Id::new(("insp-card-key", key, id)), Sense::click());
-        let st = State::of(&resp, on);
-        super::look::key(sh.b, &s, r, st, Some(on), None, letter);
+        // Unboxed (round 48's desk): the letter alone, lit in its colour with a tint under
+        // it while on.
+        let lit = if i == 0 { p.mute_on } else { p.solo };
+        if on {
+            let under = crate::kit::color::mix(fill, lit, 0.22);
+            sh.b.rrect(sh.b.snap_rect(r), s.r(4.0), Fill::Solid(under));
+        } else if resp.hovered() {
+            let under = crate::kit::color::mix(fill, p.ink1, 0.06);
+            sh.b.rrect(sh.b.snap_rect(r), s.r(4.0), Fill::Solid(under));
+        }
+        let ink = if on {
+            crate::kit::color::ensure_contrast(lit, fill, 3.0)
+        } else if resp.hovered() {
+            p.ink1
+        } else {
+            ink3
+        };
+        look::say(
+            sh.b,
+            &s,
+            letter,
+            r.center().x,
+            r.center().y + s.s(4.5),
+            Align2::CENTER_BOTTOM,
+            r.width(),
+            12.0,
+            W::Medium,
+            ink,
+        );
         if resp.hovered() {
             let word = sheet::name(sh.fmt.tr(key));
             hint::set_text(sh.ui.ctx(), &word, "", Caps::NONE);
