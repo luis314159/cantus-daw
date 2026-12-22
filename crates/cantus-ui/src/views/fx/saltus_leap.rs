@@ -93,6 +93,10 @@ impl Hits {
     }
 }
 
+/// What of the telemetry moves the glass: the notes heard and how many, the pedal as
+/// followed, the voices' shifts.
+type Reading = ([f32; 6], usize, f32, [Option<f32>; 3]);
+
 /// What the face remembers between frames.
 #[derive(Debug, Default)]
 pub struct Face {
@@ -104,7 +108,7 @@ pub struct Face {
     held_path: Option<u8>,
     /// The telemetry's reading last frame, and when it last moved: the glass moves while
     /// the unit sends new readings; when they hold, the face rests.
-    last: Option<([f32; 6], usize, f32, [Option<f32>; 3])>,
+    last: Option<Reading>,
     moved_at: Option<f64>,
     /// A landing held by the pointer (Shift).
     drag: Option<usize>,

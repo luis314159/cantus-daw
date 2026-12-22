@@ -304,7 +304,9 @@ fn the_poly_engine_names_the_chord_it_hears() {
         .map(|i| {
             let t = i as f64 / SR as f64;
             (1..=6)
-                .map(|k| 0.2 / k as f64 * math::sin(2.0 * std::f64::consts::PI * 220.0 * k as f64 * t))
+                .map(|k| {
+                    0.2 / k as f64 * math::sin(2.0 * std::f64::consts::PI * 220.0 * k as f64 * t)
+                })
                 .sum::<f64>() as f32
         })
         .collect();

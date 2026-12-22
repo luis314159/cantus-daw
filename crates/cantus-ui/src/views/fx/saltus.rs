@@ -31,18 +31,18 @@ use egui::Rect;
 
 #[path = "saltus_display.rs"]
 mod display;
+/// Its glass: the keyboard, the notes heard, the voices' leaps.
+#[path = "saltus_glass.rs"]
+pub mod glass;
+/// The leap, the face of round 51.
+#[path = "saltus_leap.rs"]
+pub mod leap;
 #[path = "saltus_pedal.rs"]
 mod pedal;
 #[path = "saltus_staff.rs"]
 mod staff;
 #[path = "saltus_words.rs"]
 pub mod words;
-/// The leap, the face of round 51.
-#[path = "saltus_leap.rs"]
-pub mod leap;
-/// Its glass: the keyboard, the notes heard, the voices' leaps.
-#[path = "saltus_glass.rs"]
-pub mod glass;
 
 /// Its two faces: the leap (the default) and the display and cards before it.
 pub const FACES: Faces = Faces {

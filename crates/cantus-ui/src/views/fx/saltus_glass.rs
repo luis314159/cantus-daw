@@ -143,7 +143,7 @@ pub fn span(mode: Mode, notes: impl Iterator<Item = f32> + Clone) -> (i32, i32) 
     };
     for s in [0, -12, 12, -24, 24, -36, 36, -48, 48] {
         let (a, b) = (base.0 + s, base.1 + s);
-        if a <= lo - 1 && b >= hi + 1 && a >= 0 && b <= 127 {
+        if a < lo && b > hi && a >= 0 && b <= 127 {
             return (a, b);
         }
     }

@@ -61,7 +61,8 @@ impl Default for Strongest {
 impl Strongest {
     /// Offer a partial: kept if there is room or it is stronger than the weakest kept.
     pub fn push(&mut self, hz: f32, mag: f32) {
-        if !(mag > 0.0) || !(hz > 0.0) {
+        // A NaN is no partial either: only a real, positive one is kept.
+        if !(mag.is_finite() && hz.is_finite() && mag > 0.0 && hz > 0.0) {
             return;
         }
         if self.n < PARTIALS {
@@ -110,7 +111,7 @@ fn weight(h: usize) -> f32 {
 /// high; how many. The partials' magnitudes are spent as notes explain them.
 pub fn notes(partials: &mut [Partial], a4: f32, out: &mut [f32; NOTES]) -> usize {
     let top = partials.iter().fold(0.0f32, |m, q| m.max(q.mag));
-    if !(top > 0.0) || !(a4 > 0.0) {
+    if !(top.is_finite() && top > 0.0 && a4.is_finite() && a4 > 0.0) {
         return 0;
     }
     let mut n = 0;
