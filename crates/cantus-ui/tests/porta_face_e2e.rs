@@ -54,6 +54,8 @@ struct Rig {
     fx: EffectId,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// The app's words with no editor open (painted under the window).
+    under: Vec<(String, Rect)>,
 }
 
 impl Rig {
@@ -90,8 +92,11 @@ impl Rig {
             strip,
             fx,
             words: Vec::new(),
+            under: Vec::new(),
         };
+        // The app's own words, under where the window opens.
         r.frames(3);
+        r.under = std::mem::take(&mut r.words);
         r.app.open_effect_editor(strip, fx);
         r.frames(4);
         (r, proc)
@@ -221,6 +226,7 @@ impl Rig {
             .words
             .iter()
             .filter(|(t, r)| !t.trim().is_empty() && body.expand(12.0).contains(r.center()))
+            .filter(|w| !self.under.contains(w))
             .collect();
         let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
         for (i, (a, ra)) in face.iter().enumerate() {
@@ -533,6 +539,10 @@ fn the_door_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.click(r.app.fx.gate.chrome.more_button.unwrap().center());
     r.frames(1);
     r.click(Pos2::new(5.0, 5.0));
+    // Classic names its slope's keys by their help line.
+    if classic.remove("The key filters' slope, dB per octave.") {
+        classic.insert("Slope".to_string());
+    }
     assert!(
         classic.is_subset(&seen),
         "Classic's controls are on the door: {classic:?} vs {seen:?}"
@@ -623,18 +633,24 @@ fn the_glass_reads_what_the_engine_runs() {
     assert_eq!(r.now().lit, (want * 10.0).round() as usize);
     assert!(r.app.fx.gate.door.live(), "playing: the face wants frames");
 
-    // Stopped: the tails die, the blocks still run; the glass holds and the face rests.
+    // Stopped: the tails die while the blocks still run (a stopped song's units run
+    // theirs); past a quarter of a second of silence the glass holds and the face rests.
     r.app.toggle_play();
-    heard(&mut proc, 600);
-    r.frames(8);
+    heard(&mut proc, 400);
+    for _ in 0..6 {
+        heard(&mut proc, 30);
+        r.frames(1);
+    }
+    r.frames(6);
     let held = r.now();
-    assert!(
-        held.held_back > 0,
-        "the silence after the stop is held back: {held:?}"
-    );
-    heard(&mut proc, 100);
-    r.frames(8);
+    assert!(held.held_back > 0, "the silence held back: {held:?}");
+    for _ in 0..4 {
+        heard(&mut proc, 30);
+        r.frames(1);
+    }
+    r.frames(6);
     assert_eq!(r.now().columns, held.columns, "the glass holds (ADR 0192)");
+    assert_eq!(r.now().open, held.open, "and so do the lamps");
     assert!(
         !r.app.fx.gate.door.live(),
         "at rest, the face asks for no frame"
@@ -674,4 +690,56 @@ fn the_glass_reads_what_the_engine_runs() {
         "the velocities the part plays: {velocities:?} of {played:?}"
     );
     assert!(r.has("NOTES FROM drums") || r.has("NOTES FROM Drums"));
+}
+
+/// A gate whose blocks keep running on silence (a stopped song's units still run theirs):
+/// the history keeps a quarter of a second of the silence, then holds — its newest silent
+/// columns are held back, the picture stands still and the face asks for no frame.
+#[test]
+fn a_silent_gate_holds_its_glass() {
+    use cantus_dsp::porta::{self, Porta};
+    use cantus_ui::views::fx::unit_view::set_view;
+    set_view("porta", "door");
+    let mut r = Rig::new();
+    let spec = r.app.project().effect(r.strip, r.fx).unwrap().spec.clone();
+    let mut g = Porta::new(48_000.0);
+    g.set(&cantus_engine::fx::gate::settings(&spec));
+    // One frame's worth of blocks: 24 columns of 5 ms.
+    let mut frame = |r: &mut Rig, g: &mut Porta, loud: bool| {
+        let mut t = [0.0f32; 64];
+        for b in 0..12 {
+            let mut l: Vec<f32> = (0..480)
+                .map(|i| {
+                    if loud && b < 4 {
+                        0.5 * cantus_dsp::math::sin(i as f32 * 0.07)
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+            let mut rr = l.clone();
+            g.process(&mut l, &mut rr, None);
+        }
+        g.write_telemetry(&mut t);
+        r.app.fx.injected = Some(t);
+        r.frames(1);
+    };
+    for _ in 0..10 {
+        frame(&mut r, &mut g, true);
+    }
+    assert!(r.app.fx.gate.door.live(), "sounding: frames wanted");
+    assert_eq!(r.now().held_back, 0);
+    let mut last = r.now();
+    for i in 0..12 {
+        frame(&mut r, &mut g, false);
+        let now = r.now();
+        if i >= 6 {
+            assert!(now.held_back > last.held_back, "silence held back: {now:?}");
+            assert_eq!(now.columns, last.columns, "the glass stands still");
+        }
+        last = now;
+    }
+    r.frames(8);
+    assert!(!r.app.fx.gate.door.live(), "silent: the face rests");
+    let _ = porta::COLUMN_MS;
 }

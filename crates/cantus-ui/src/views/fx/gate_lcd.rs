@@ -462,7 +462,7 @@ fn swatch(
     if hatch {
         hatch_in(b, m, p, r);
     }
-    sans(11.0, p.link, Weight::Medium).put(
+    sans(11.0, p.link, Weight::Regular).put(
         b,
         s,
         m,
@@ -547,7 +547,12 @@ fn phase_and_clock(
             k,
             p.ldim,
         );
-        let label = ["\u{2212}4 s", "\u{2212}3 s", "\u{2212}2 s", "\u{2212}1 s"];
+        let label = [
+            "\u{2212}4\u{a0}s",
+            "\u{2212}3\u{a0}s",
+            "\u{2212}2\u{a0}s",
+            "\u{2212}1\u{a0}s",
+        ];
         let src = if q == 4 {
             Src::Key("face.porta.now")
         } else {
@@ -593,7 +598,7 @@ fn range_words(gs: &GateSettings) -> String {
     if gs.infinite_range() && gs.style.spec().mode != Mode::Up {
         "\u{221e}".to_string()
     } else {
-        format!("{:.0} dB", gs.swing_db())
+        format!("{:.0}\u{a0}dB", gs.swing_db())
     }
 }
 
@@ -663,7 +668,7 @@ fn level(
             (x + 12.0, (ga0 + ga1) * 0.5 + 4.0),
             50.0,
             Align2::LEFT_CENTER,
-            Src::Key("gate.gain"),
+            Src::Key("face.porta.gain"),
         );
         let foot = if gs.style.spec().mode == Mode::Up {
             format!("+{:.0}", gs.swing_db())
@@ -773,7 +778,7 @@ fn level(
                 2.0 * k,
                 Fill::Solid(p.link),
             );
-            sans(11.0, p.link, Weight::Medium).put(
+            sans(11.0, p.link, Weight::Regular).put(
                 b,
                 s,
                 m,
@@ -790,7 +795,7 @@ fn level(
                 false,
             );
             b.circle(m.p(GX1 + 25.0, lv0 + 34.0), 3.5 * k, Fill::Solid(p.link));
-            sans(11.0, p.link, Weight::Medium).put(
+            sans(11.0, p.link, Weight::Regular).put(
                 b,
                 s,
                 m,
@@ -883,7 +888,7 @@ fn level(
                 p,
                 ov - 14.0,
                 "face.porta.opens",
-                &format!("{} dB", Signed(gs.threshold_db, 1)),
+                &format!("{}\u{a0}dB", Signed(gs.threshold_db, 1)),
             );
             gutter(
                 b,
@@ -892,7 +897,7 @@ fn level(
                 p,
                 cw_,
                 "face.porta.closes",
-                &format!("{} dB", Signed(gs.close_db(), 1)),
+                &format!("{}\u{a0}dB", Signed(gs.close_db(), 1)),
             );
         }
         // Range: the gain lane's handle, named like the lines.
@@ -900,7 +905,7 @@ fn level(
         b.rrect(m.r(GX1 + 2.0, ga1 - 4.5, 9.0, 9.0), k, Fill::Solid(p.link));
         gutter(b, s, m, p, ga1 - 2.0, "fx.gate.range", &range_words(gs));
         if n == 0 {
-            sans(12.0, p.ldim, Weight::Medium).put(
+            sans(12.0, p.ldim, Weight::Regular).put(
                 b,
                 s,
                 m,
@@ -1236,7 +1241,7 @@ fn transfer_words(
     let mode = gs.style.spec().mode;
     let range = range_words(gs);
     let mut buf = String::new();
-    let body = sans(11.5, p.link, Weight::Medium);
+    let body = sans(11.5, p.link, Weight::Regular);
     let (title, para): (&str, [&str; 3]) = match mode {
         Mode::Down => (
             "face.porta.tr.down",
@@ -1309,7 +1314,7 @@ fn transfer_words(
             legend(b, top + 50.0, p.l_gain, frame::tr("face.porta.tr.clear"));
         }
     }
-    let dim = sans(11.5, p.ldim, Weight::Medium);
+    let dim = sans(11.5, p.ldim, Weight::Regular);
     for (i, key) in para.iter().enumerate() {
         dim.put(
             b,
@@ -1352,7 +1357,7 @@ fn transfer_words(
                 Fill::Solid(p.l_gain),
             ),
         }
-        sans(11.5, p.link, Weight::Medium).put(
+        sans(11.5, p.link, Weight::Regular).put(
             b,
             s,
             m,
@@ -1624,7 +1629,7 @@ fn key_filter(
         gutter(b, s, m, p, top + 12.0, "face.porta.from", &source);
         let r = m.r(GX1 + 16.0, top + 88.0, 16.0, 10.0);
         b.rrect(r, k, Fill::Solid(with_alpha(p.l_open, 0.30)));
-        sans(11.0, p.link, Weight::Medium).put(
+        sans(11.0, p.link, Weight::Regular).put(
             b,
             s,
             m,
@@ -1635,7 +1640,7 @@ fn key_filter(
         );
         let r = m.r(GX1 + 16.0, top + 106.0, 16.0, 10.0);
         b.rrect(r, k, Fill::Solid(with_alpha(p.link, 0.14)));
-        sans(11.0, p.link, Weight::Medium).put(
+        sans(11.0, p.link, Weight::Regular).put(
             b,
             s,
             m,

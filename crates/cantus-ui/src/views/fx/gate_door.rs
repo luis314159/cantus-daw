@@ -194,9 +194,10 @@ impl Face {
     }
 }
 
-/// Whether a column carries anything: sound in, a key, or the door not at rest.
+/// Whether a column draws anything on the glass: sound in or a key above its floor
+/// (−72 dB: under it the lanes are flat), or the door not at rest.
 pub(super) fn sounds(c: &cantus_dsp::porta::Column) -> bool {
-    c.input_db > -119.0 || c.key_db > -119.0 || c.phase != Phase::Closed
+    c.input_db > -72.0 || c.key_db > -72.0 || c.phase != Phase::Closed
 }
 
 /// Words in the board's sans at `size`, `weight`.
@@ -207,6 +208,30 @@ pub(super) fn sans(size: f32, color: Color32, weight: Weight) -> Words {
 /// A label as the board engraves it: semi-bold capitals, `track` of the size apart.
 pub(super) fn caps(size: f32, color: Color32, track: f32) -> Words {
     Words::new(size, color).strong().caps(size * track)
+}
+
+/// Capitals that fit `avail` board points (a language's longer word): the board's
+/// tracking; else none; else a half point smaller (never under 11).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn fit_caps(
+    b: &Brush,
+    s: &Style,
+    m: &Map,
+    size: f32,
+    color: Color32,
+    track: f32,
+    src: Src<'_>,
+    avail: f32,
+) -> Words {
+    let w = caps(size, color, track);
+    if text_w(b, s, m, &w, src) <= avail {
+        return w;
+    }
+    let w = caps(size, color, 0.0);
+    if text_w(b, s, m, &w, src) <= avail || size <= 11.0 {
+        return w;
+    }
+    caps((size - 0.5).max(11.0), color, 0.0)
 }
 
 /// The board's mono at `size`.
@@ -502,7 +527,7 @@ pub(super) fn readout(
 ) {
     let (num, unit) = bd::split(text);
     let value = mono(12.5, p.ink);
-    let units = sans(11.0, p.dim, Weight::Medium);
+    let units = sans(11.0, p.dim, Weight::Regular);
     let vw = text_w(b, s, m, &value, Src::Str(num)) * m.k;
     let uw = if unit.is_empty() {
         0.0
@@ -561,8 +586,10 @@ fn lamp(
     let k = m.k;
     let c = m.p(cx, cy);
     let rs = r * k;
+    b.circle(c, rs + 3.5 * k, Fill::V(p.chrome_hi, p.chrome_lo));
+    b.circle(c, rs + k, Fill::Solid(p.lamp_hole));
     if lit > 0.0 {
-        // The glow: the light recipe's rings, stronger at night.
+        // The glow over the bezel: the light recipe's rings, stronger at night.
         let a = (0.5 + 0.2 * night(p)) * lit;
         b.radial(
             Rect::from_center_size(c, Vec2::splat(rs * 5.0)),
@@ -572,13 +599,12 @@ fn lamp(
             12,
         );
     }
-    b.circle(c, rs + 3.5 * k, Fill::V(p.chrome_hi, p.chrome_lo));
-    b.circle(c, rs + k, Fill::Solid(p.lamp_hole));
+    // The jewel: a hot spot up and left, the hue, its deep edge (the board's radial).
     let spot = c + vec2(-0.2 * rs, -0.3 * rs);
     let (d0, d1) = (mix(hue, p.black, 0.45), mix(hue, p.black, 0.8));
     let deep = mix(hue, p.black, 0.35);
     shaded_disc(b, c, rs, |q| {
-        let f = (q.distance(spot) / (1.3 * rs)).clamp(0.0, 1.0);
+        let f = (q.distance(spot) / rs).clamp(0.0, 1.0);
         let dark = mix(d0, d1, f);
         let on = if f < 0.35 {
             mix(p.white, hue, f / 0.35)
@@ -588,7 +614,7 @@ fn lamp(
         mix(dark, on, lit)
     });
     let word = if lit >= 0.5 { p.label } else { p.dim };
-    caps(11.5, word, 0.14).put(
+    fit_caps(b, s, m, 11.5, word, 0.14, Src::Key(key), 54.0).put(
         b,
         s,
         m,
@@ -784,8 +810,6 @@ struct Knob {
     from: Option<f32>,
     /// The cell on the board (x, y, w, h): what it reaches and paints in.
     cell: (f32, f32, f32, f32),
-    /// The well's width (column cells).
-    well_w: f32,
     value: fn(Rect, &Style) -> Rect,
 }
 
@@ -808,7 +832,7 @@ fn inline_well(rect: Rect, _s: &Style) -> Rect {
 }
 
 /// A column knob centred at `cx` whose name sits on `top + 11`, its centre `gap` under the
-/// top plus its radius, its well `well_w` wide 11 under it, its cell `cw` wide.
+/// top plus its radius, its well (`value`) 11 under it, its cell `cw` wide.
 #[allow(clippy::too_many_arguments)]
 fn column(
     key: &'static str,
@@ -819,7 +843,6 @@ fn column(
     gap: f32,
     cw: f32,
     value: fn(Rect, &Style) -> Rect,
-    well_w: f32,
 ) -> Knob {
     let cy = top + gap + r;
     let bottom = cy + r + 11.0 + 22.0;
@@ -833,7 +856,6 @@ fn column(
         marks: &[],
         from: Some(0.0),
         cell: (cx - cw * 0.5, top - 2.0, cw, bottom - top + 2.0),
-        well_w,
         value,
     }
 }
@@ -850,7 +872,6 @@ fn inline(key: &'static str, label: &'static str, x: f32, cy: f32) -> Knob {
         marks: &[],
         from: Some(0.0),
         cell: (x, cy - 24.0, 126.0, 48.0),
-        well_w: 70.0,
         value: inline_well,
     }
 }
@@ -890,7 +911,6 @@ fn knobs(
         28.0,
         106.0,
         col_well::<92, 106>,
-        92.0,
     );
     thr.marks = &THR_MARKS;
     thr.from = Some(0.5);
@@ -903,7 +923,6 @@ fn knobs(
         26.0,
         92.0,
         col_well::<78, 92>,
-        78.0,
     );
     let time = |key, label, i: usize| {
         column(
@@ -915,7 +934,6 @@ fn knobs(
             24.0,
             100.0,
             col_well::<72, 100>,
-            72.0,
         )
     };
     let mut all: Vec<Knob> = vec![
@@ -939,7 +957,6 @@ fn knobs(
             24.0,
             100.0,
             col_well::<80, 100>,
-            80.0,
         ));
         hits.hpf = Rect::NOTHING;
         hits.lpf = Rect::NOTHING;
@@ -953,7 +970,6 @@ fn knobs(
             24.0,
             86.0,
             col_well::<72, 86>,
-            72.0,
         ));
         let mut lp = column(
             "lpf",
@@ -964,7 +980,6 @@ fn knobs(
             24.0,
             86.0,
             col_well::<72, 86>,
-            72.0,
         );
         lp.from = Some(1.0);
         all.push(lp);
@@ -1021,8 +1036,10 @@ fn cell(
         return;
     };
     let k = m.k;
-    let name = caps(11.5, p.label, 0.10);
     let (cx, cy) = kn.c;
+    // The inline names end at the panel's moulding; the column names at their cell's edge.
+    let avail = if kn.inline { 77.0 } else { kn.cell.2 + 4.0 };
+    let name = fit_caps(b, s, m, 11.5, p.label, 0.10, Src::Key(kn.label), avail);
     if kn.inline {
         let lx = cx + kn.r + 12.0;
         name.put(
@@ -1063,7 +1080,6 @@ fn cell(
         l.value,
         if kn.inline { Some(8.0) } else { None },
     );
-    let _ = kn.well_w;
     bd::marks(b, c, (kn.r + 11.0) * k, s, st, l);
 }
 
@@ -1128,7 +1144,7 @@ fn style_panel(
             if on {
                 sans(11.5, c, Weight::SemiBold)
             } else {
-                sans(11.5, c, Weight::Medium)
+                sans(11.5, c, Weight::Regular)
             }
         };
         let w = with_brush(ui.painter(), |b| {
@@ -1260,7 +1276,7 @@ fn style_panel(
     }
     if let Some((_, _, a, b2)) = &face.words {
         with_brush(ui.painter(), |b| {
-            sans(11.5, p.label, Weight::Medium).put(
+            sans(11.5, p.label, Weight::Regular).put(
                 b,
                 s,
                 m,
@@ -1269,7 +1285,7 @@ fn style_panel(
                 Align2::CENTER_CENTER,
                 Src::Str(a),
             );
-            sans(11.5, p.dim, Weight::Medium).put(
+            sans(11.5, p.dim, Weight::Regular).put(
                 b,
                 s,
                 m,
@@ -1331,7 +1347,7 @@ fn trig_bat(
         let words = if on {
             sans(11.5, p.acc_t, Weight::SemiBold)
         } else {
-            sans(11.5, p.dim, Weight::Medium)
+            sans(11.5, p.dim, Weight::Regular)
         };
         let w = with_brush(ui.painter(), |b| text_w(b, s, m, &words, Src::Key(key)));
         let x0 = if i == 0 { lx - w } else { lx };
@@ -1345,7 +1361,7 @@ fn trig_bat(
         let sst = State::of(&resp, false).lit(on);
         with_brush(ui.painter(), |b| {
             let words = if sst.hovered && !on {
-                sans(11.5, p.label, Weight::Medium)
+                sans(11.5, p.label, Weight::Regular)
             } else {
                 words
             };
@@ -1456,7 +1472,7 @@ fn menu_box(
             Fill::V(mix(p.key, p.white, lift), mix(p.key, p.black, 0.15)),
         );
         b.rrect_stroke(r, 3.0 * k, k, p.key_edge);
-        sans(12.0, p.label, Weight::Medium).put(
+        sans(12.0, p.label, Weight::Regular).put(
             b,
             s,
             m,
@@ -1541,7 +1557,7 @@ fn segments(
                     Weight::SemiBold,
                 )
             } else {
-                sans(11.5, p.label, Weight::Medium)
+                sans(11.5, p.label, Weight::Regular)
             };
             words.put(
                 b,
@@ -1737,7 +1753,7 @@ fn notes_panel(
             Align2::LEFT_CENTER,
             Src::Key("face.porta.from"),
         );
-        let note = sans(11.5, p.dim, Weight::Medium);
+        let note = sans(11.5, p.dim, Weight::Regular);
         for (i, key) in [
             "face.porta.note_a",
             "face.porta.note_b",

@@ -70,3 +70,4 @@ face.porta.filter_drag_tip = Drag a handle: HP at the left, LP at the right; pas
 face.porta.ph.open = Open
 face.porta.ph.hold = Hold
 face.porta.ph.release = Release
+face.porta.gain = Gain

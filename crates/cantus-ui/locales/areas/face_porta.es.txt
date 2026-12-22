@@ -70,3 +70,4 @@ face.porta.filter_drag_tip = Arrastra un tirador: PA a la izquierda, PB a la der
 face.porta.ph.open = Abierta
 face.porta.ph.hold = Retención
 face.porta.ph.release = Liberación
+face.porta.gain = Gan.
