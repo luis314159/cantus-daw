@@ -813,11 +813,13 @@ pub(crate) fn desk_meter(
     p: &Pal,
 ) {
     let w = 2.0 * bw + gap;
+    // (Square: a 1.5-pt corner on a well this tall is not seen, and two triangles are
+    // cheaper than a rounded one's fan, 64 strips over.)
     let well = Rect::from_min_max(pos2(mx - 1.0, top - 1.0), pos2(mx + w + 1.0, bot + 1.0));
-    b.rrect(b.snap_rect(well), 1.5, Fill::Solid(s.t.meter_well));
+    b.rect(b.snap_rect(well), Fill::Solid(s.t.meter_well));
     let lamp = Rect::from_min_size(pos2(mx - 1.0, top - 7.0), vec2(w + 2.0, 4.0));
     let lit = if clipped { p.clip } else { s.t.meter_well };
-    b.rrect(b.snap_rect(lamp), 1.0, Fill::Solid(lit));
+    crate::kit::baked::rrect(b, b.snap_rect(lamp), 1.0, lit);
     meter_fill(b, (mx, bw, gap), (top, bot), bars, None, dim, p);
 }
 

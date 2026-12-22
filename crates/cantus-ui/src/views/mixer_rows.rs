@@ -1809,7 +1809,7 @@ pub(super) fn level(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, pass: &mut Pa
         };
         let well = Rect::from_center_size(pos2(cx, cy), vec2(ww, wh));
         if !c.vca {
-            b.rrect(b.snap_rect(well), 3.0, Fill::Solid(p.sunk.plate));
+            crate::kit::baked::rrect(b, b.snap_rect(well), 3.0, p.sunk.plate);
         }
         look::write_db_short(&mut buf, c.sn.gain, compact);
         look::say(
