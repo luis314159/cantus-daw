@@ -832,7 +832,13 @@ pub(in crate::views::mixer) fn folded(
         let mut mx = cx - span * 0.5;
         let top = fa.max(list.bottom() + 24.0);
         for (i, _) in &members {
-            let peak = app.engine.meters().strips.get(*i).copied().unwrap_or(0.0);
+            let peak = app
+                .engine
+                .meters()
+                .strip_lr
+                .get(*i)
+                .copied()
+                .unwrap_or([0.0; 2]);
             let lv = v.meters.strip(*i, peak, pass.now, false);
             let bars = (lv.level[0] > crate::kit::meter::MIN_DB).then_some(look::Bars {
                 level: lv.level,

@@ -1499,13 +1499,14 @@ pub(super) fn fader(
             v.meters
                 .master(app.engine.meters().master, pass.now, pass.wave)
         } else {
+            // r51:desk — left and right apart (`Meters::strip_lr`).
             let peak = app
                 .engine
                 .meters()
-                .strips
+                .strip_lr
                 .get(c.sn.index)
                 .copied()
-                .unwrap_or(0.0);
+                .unwrap_or([0.0; 2]);
             v.meters.strip(c.sn.index, peak, pass.now, pass.wave)
         };
         let held = if c.master {

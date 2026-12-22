@@ -258,6 +258,25 @@ holds.
   343 → 341, the base's**; the mixer of 16 with a track, 323 → 321, the base's.
   `desk_mixer_e2e` (docked folding) 4 green, `frame_budget` 20, `views_budget` 1, clippy clean.
 
+## Pass 4: the meters left and right
+
+- **The editors builder's engine commit cherry-picked** (`532b1692f` → `1e79a7402` here,
+  `Meters::strip_lr`): each strip after its fader, left and right apart; `Meters::strips` stays
+  the louder of the two, to the bit (its `strip_lr` tests 2, `rt_memory` 77 green here).
+- **The desk's meters read it:** `mixer_meters::Meters::strip` takes the two sides and keeps a
+  level and a held peak for each, as the master's always did (the wave and the held peak's
+  readout are the louder side). Wide, Compact and the instruments' family bands
+  (`mixer_group_paint`) all read `strip_lr`; the master reads `Meters::master`, already two.
+  Before, the pair showed one mono peak twice.
+- **Held by** `desk_mixer_e2e::a_hard_left_signal_lights_only_the_left_bar` (the song's first
+  track panned hard left, through `CantusApp::assemble` and the real engine: in Wide and in
+  Compact its strip's left bar lights and the right bar's every point is the well's colour) and
+  `mixer_meters`'s unit test of the two sides apart.
+- **Runs:** `desk_mixer_e2e` 5, `mixer_desk` 38, `frame_budget` 20 (whole window **341**, the
+  base's), `views_budget` 1, `slate_window_golden` 6 (no golden moved: the goldens' songs are
+  still), the engine's `rt_memory` 77 and `strip_lr` 2, clippy `-D warnings` and fmt clean.
+  The mixer's shots and sheets are re-shot: the pairs now differ where a sound is not centred.
+
 ## Score and what is still open
 
 | Screen | Score | What is still known to differ |

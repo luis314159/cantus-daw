@@ -374,3 +374,69 @@ fn docked_the_empty_strips_fold_until_the_user_chooses() {
     assert!(cantus_ui::views::mixer::docked(&r.app), "still docked");
     assert!(r.text(&more).is_none(), "no fold");
 }
+
+/// r51:desk — the strip's meter is left and right apart (`Meters::strip_lr`): the song's first
+/// track panned hard left, playing through the real engine, lights its strip's left bar and
+/// leaves the right bar dark, in Wide and in Compact.
+#[test]
+fn a_hard_left_signal_lights_only_the_left_bar() {
+    let _one = serial();
+    let mut p = cantus_ui::demos::startup_project();
+    let lead = p.tracks[0].strip.expect("the first track has a strip");
+    p.strips
+        .iter_mut()
+        .find(|s| s.id == lead)
+        .expect("its strip")
+        .pan = -1.0;
+    let (mut r, mut proc) = Rig::with_engine(p);
+    r.app.workspace.toggle_fold(Pane::Arrangement);
+    mixer(&mut r);
+    let mut audio = vec![0f32; 800 * 2];
+    if !r.app.engine.is_playing() {
+        r.app.toggle_play();
+    }
+    let well = cantus_ui::kit::Style::current().t.meter_well;
+    for mode in [WidthMode::Wide, WidthMode::Compact] {
+        mixer::set_width_mode(&mut r.app, mode);
+        // The desk laid out again in its new width before its meter is read.
+        for _ in 0..4 {
+            proc.process(&mut audio, 2);
+            r.idle(1);
+        }
+        let (mut left, mut right) = (0usize, 0usize);
+        for _ in 0..90 {
+            proc.process(&mut audio, 2);
+            r.idle(1);
+            let m = control_rect(&r.ctx, Some(lead), Control::Meter).expect("the meter");
+            let c = r.canvas();
+            let ppp = r.ctx.pixels_per_point();
+            // The two bars either side of the meter's middle, a point apart.
+            let (bw, gap) = if mode == WidthMode::Wide {
+                (5.5, 1.0)
+            } else {
+                (4.5, 1.0)
+            };
+            let lit = |x: f32| {
+                let mut n = 0;
+                let mut y = m.top() + 10.0;
+                while y < m.bottom() - 4.0 {
+                    let px = c.pixel((x * ppp) as usize, (y * ppp) as usize);
+                    let d = (0..3)
+                        .map(|k| (px[k] as i32 - [well.r(), well.g(), well.b()][k] as i32).abs())
+                        .max()
+                        .unwrap_or(0);
+                    if d > 40 {
+                        n += 1;
+                    }
+                    y += 1.0;
+                }
+                n
+            };
+            let cx = m.center().x;
+            left = left.max(lit(cx - (gap + bw) * 0.5));
+            right = right.max(lit(cx + (gap + bw) * 0.5));
+        }
+        assert!(left > 10, "{mode:?}: the left bar lit ({left} points)");
+        assert_eq!(right, 0, "{mode:?}: the right bar dark");
+    }
+}
