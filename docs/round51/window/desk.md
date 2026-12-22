@@ -304,3 +304,21 @@ channel rack, owner look, arrangement, desk tokens, i18n): 54 passed. `slate_win
 after the re-bless. `frame_budget` 20 (8 timing ignored), `views_budget` 1. Clippy `-D warnings`
 on the library, both shooters and the eight test files changed: clean. `rustfmt --check`:
 clean.
+
+## At integration (r51/window, 2026-12-22)
+
+- **The short desk's height.** `views::mixer::layout`'s
+  `a_short_desk_drops_rows_in_des_mixers_order_then_scrolls` held «Wide at 445: nothing leaves»
+  (round 48's rows). This round's board 1 (`mixer51.py`, `strip_wide51`) writes the level in a
+  20-pt well (16 before), the sends as two rows of 16 (28) and the route at 11 pt in 16 (14):
+  ten points more. Measured, Wide keeps every row from **449** (24 + 72 + 12 + 18 + 47 + 18 + the
+  least fader 132 + 20 + 32 + 16 + the cable band 18, 4 apart) and at 448.5 the EQ leaves first.
+  The board draws no short desk to hold to, and its rows are the approved ones, so the test now
+  holds 449 and the half point under it, with this reason in its comment.
+- **The right dock folds with the rest.** Docked, a new song's right dock (its last three places,
+  kept for returns) stayed pinned at the desk's far edge as three empty columns past a wide gap,
+  after «7–13 · +7» and the add key (`shoot_rec`). Board 1b draws the empty strips folded and
+  nothing after the add key, so where every right-dock place is unused, unchosen and follows the
+  middle's run, it folds into the same column («7–16 · +10»). ADR 0198 says so; held by
+  `desk_mixer_e2e::docked_the_right_dock_s_empty_places_fold_with_the_rest`. A right dock with a
+  return in it is untouched (the demo song's 14 and 15).

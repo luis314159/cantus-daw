@@ -914,8 +914,18 @@ mod tests {
     #[test]
     fn a_short_desk_drops_rows_in_des_mixers_order_then_scrolls() {
         // Option C's 24-pt keys: Wide held every row from 460; round 48's rows (board 3), from 445.
-        let tall = fit_at(445.0, WidthMode::Wide);
-        assert_eq!(tall.dropped, 0, "Wide at 445: nothing leaves");
+        // Round 51's board 1 (`mixer51.py`, `strip_wide51`) writes the level in a 20-pt well
+        // (16 before), two send rows of 16 (28) and the route at 11 pt in 16 (14): the
+        // board's own rows total 449 with the least fader, so Wide keeps every row from 449
+        // and drops the EQ first below it (measured: 24 + 72 + 12 + 18 + 47 + 18 + the fader's
+        // 132 + 20 + 32 + 16 + the cable band's 18, 4 apart).
+        let tall = fit_at(449.0, WidthMode::Wide);
+        assert_eq!(tall.dropped, 0, "Wide at 449: nothing leaves");
+        assert_eq!(
+            fit_at(448.5, WidthMode::Wide).dropped,
+            1,
+            "a half point less and the EQ leaves first"
+        );
         // At rest the cable band is off (the owner's option C).
         let mut rest = RowSet::default();
         rest.set(Row::Cables, false);
