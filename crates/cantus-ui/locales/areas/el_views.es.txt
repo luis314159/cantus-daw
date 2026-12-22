@@ -13,6 +13,7 @@ rack.add_channel_tip = Añadir un canal: elige su instrumento
 rack.drop_title = Suelta aquí un sonido para un canal nuevo
 rack.drop_sub = o sobre un canal para cambiar su muestra
 rack.drop_row = o suelta aquí un sonido · sobre un canal, cambia su muestra
+rack.drop_row.short = o suelta aquí un sonido
 samples.section.favourites = Favoritos
 samples.star = Marcar este sonido con una estrella: aparece primero, en Favoritos
 samples.unstar = Quitar la estrella

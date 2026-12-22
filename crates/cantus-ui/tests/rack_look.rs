@@ -297,7 +297,8 @@ fn the_calm_rows_are_the_default_and_the_old_ones_a_choice_that_is_kept() {
     .unwrap();
     let a = assembled(song(0));
     assert_eq!(a.settings.look.rack.rows, Rows::Calm, "an older file");
-    assert_eq!(a.settings.look.rack.steps, StepColour::Accent);
+    // r51:desk — a lit step wears its channel's colour by default (board «Pasos en su color»).
+    assert_eq!(a.settings.look.rack.steps, StepColour::Channel);
     let mut r = Rack::open(song(0));
     let row = |r: &Rack| r.a.rack.geometry().unwrap().rows[0].height;
     assert_eq!(row(&r), 34.0);
@@ -973,17 +974,25 @@ fn the_track_colour_tints_the_keys_and_the_step_colour_the_steps() {
     views::owner_look::set(&mut r.a, next);
 }
 
+/// r51:desk — the colour of the bass's lit steps as the rack draws them by default: its
+/// channel's (board «Pasos en su color»).
+fn bass_lit(r: &Rack) -> egui::Color32 {
+    let d = desk_tokens::of(&cantus_ui::kit::Style::current().t);
+    let bass = r.a.project().tracks[BASS].color;
+    d.track(d.hue(cantus_ui::theme::track_color(bass))).step_lit
+}
+
 #[test]
 fn a_rudiment_is_drawn_in_its_step() {
     let _g = turn();
     let mut r = Rack::open(song(0));
     let at = r.step(BASS, 0);
     let plain = picture(&mut r, vec2(W, H));
-    let d = desk_tokens::of(&cantus_ui::kit::Style::current().t);
+    let lit = bass_lit(&r);
     let lit_in = |c: &cantus_ui::raster::Canvas| {
         let y = (at.y + 6.0) as usize;
         (0..26)
-            .filter(|i| near(c.pixel((at.x - 13.0) as usize + i, y), d.step_lit, 8))
+            .filter(|i| near(c.pixel((at.x - 13.0) as usize + i, y), lit, 8))
             .count()
     };
     let whole = lit_in(&plain);
@@ -1010,7 +1019,7 @@ fn a_chance_and_repeats_are_drawn_in_their_step() {
     let _g = turn();
     let mut r = Rack::open(song(0));
     let at = r.step(BASS, 0);
-    let d = desk_tokens::of(&cantus_ui::kit::Style::current().t);
+    let lit = bass_lit(&r);
     let mut drawn = |chance: u8, repeat: u8| {
         let (t, c) = (r.id(BASS), r.a.project().tracks[BASS].clips[0].id);
         let mut n = r.notes(BASS)[0].clone();
@@ -1031,7 +1040,7 @@ fn a_chance_and_repeats_are_drawn_in_their_step() {
         (0..32)
             .map(|y| {
                 (0..40)
-                    .map(|x| near(p.pixel(x0 + x, y0 + y), d.step_lit, 8))
+                    .map(|x| near(p.pixel(x0 + x, y0 + y), lit, 8))
                     .collect()
             })
             .collect::<Vec<Vec<bool>>>()

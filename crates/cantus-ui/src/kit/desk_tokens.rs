@@ -1162,7 +1162,8 @@ impl Desk {
         let i = &self.from;
         let face = |fill: Color32, ink: Color32| {
             let mark = ensure(i.disabled, &[fill], 3.0, i.up());
-            let sunk = Sunk::of(i, fill, ink, mark);
+            let lit = [self.plain.arc, self.plain.arc_auto, self.plain.modulated];
+            let sunk = Sunk::of(i, fill, ink, mark, &lit);
             Face {
                 fill,
                 ink,
@@ -1376,13 +1377,22 @@ pub struct Sunk {
 }
 
 impl Sunk {
-    fn of(i: &In, body: Color32, ink: Color32, mark: Color32) -> Sunk {
+    /// `lit`: what the knob lights on its plate (its value's arc, automated, modulated),
+    /// held at 3:1 there: a light theme's plate on a strong colour gives back some of its
+    /// 7 % until they read.
+    fn of(i: &In, body: Color32, ink: Color32, mark: Color32, lit: &[Color32]) -> Sunk {
         let deep = mix(i.well, BLACK, 0.40);
         let (plate, slot) = if i.dark {
             (mix(body, deep, 0.40), mix(body, deep, 0.72))
         } else {
             (mix(body, BLACK, 0.07), mix(body, BLACK, 0.28))
         };
+        let away = if i.dark { deep } else { WHITE };
+        let reads = |c: Color32| lit.iter().all(|l| contrast(*l, c) >= 3.0);
+        let plate = (0..=40)
+            .map(|n| mix(plate, away, n as f32 / 40.0))
+            .find(|c| reads(*c))
+            .unwrap_or(plate);
         let lip = if i.dark {
             mix(body, WHITE, 0.10)
         } else {

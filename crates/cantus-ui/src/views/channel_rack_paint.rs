@@ -1006,19 +1006,23 @@ pub(super) fn foot_row(b: &mut Brush, (add, zone): (Rect, Rect), hot: bool, lit:
         s.tk(),
     );
     let sub = if lit { room.accent } else { room.ink3 };
-    let drop = Text::key("rack.drop_row", Role::Label, sub)
-        .caps(false)
-        .align(Align2::LEFT_CENTER)
-        .policy(Policy::Elide(Elide::End));
-    let _ = text::paint(
-        b,
-        Rect::from_min_max(
-            pos2(zone.left() + 4.0 * k, zone.top()),
-            pos2(zone.right() - 8.0 * k, zone.bottom()),
-        ),
-        &drop,
-        s.tk(),
+    // Its words whole or their short form, never cut (a narrow rack: «or drop a sound here»).
+    let at = Rect::from_min_max(
+        pos2(zone.left() + 4.0 * k, zone.top()),
+        pos2(zone.right() - 8.0 * k, zone.bottom()),
     );
+    let words = ["rack.drop_row", "rack.drop_row.short"]
+        .into_iter()
+        .map(|key| {
+            Text::key(key, Role::Label, sub)
+                .caps(false)
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End))
+        })
+        .find(|t| text::measure(b.ctx(), t, s.tk()).x <= at.width());
+    if let Some(drop) = words {
+        let _ = text::paint(b, at, &drop, s.tk());
+    }
 }
 
 /// "Add a channel": a well with a plus and the words in ink 2 (lifted under the pointer).
