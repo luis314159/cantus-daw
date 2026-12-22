@@ -32,10 +32,10 @@ sys.path.insert(0, str(HERE.parents[0] / "winds-sax"))
 
 CLS = {"pp": "soft", "mf": "mid", "ff": "loud"}
 NEIGH = False                       # round 17: `--nb`, the target the TinySOL neighbours' median
-FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh", "fast", "law", "lawr")
+FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh", "fast", "law", "lawr", "crest")
 DEEP = {"amid": "am_mid", "churn": "phase_spread", "coh": "coh_fm",
         "fast": "psd_level_fast", "law": "law",   # round 18: deep_figs' readers; round 19: the
-        "lawr": None}               # colour law within the note (dB above 1.5 kHz per dB under it) and its r
+        "lawr": None, "crest": "crest"}   # colour law within the note (dB above 1.5 kHz per dB under it), its r; round 21: the crest factor
 ROOM = None                         # round 18: `--room`, TinySOL's centroid targets x the set
 # difference (Iowa / TinySOL) fitted by `room` at notes outside the fit
 K_GRAIN = "m:grain, level 2-20 Hz (dB)"
@@ -197,6 +197,8 @@ def room():
     T, LW, C, D, battery, deep = _env()
     from collections import defaultdict
     cen = defaultdict(list)
+    shape = defaultdict(list)       # round 21: the crest factor and churn (deep_figs marks both
+    # room-sensitive) per set and dynamic at the same notes outside the fit
     for e in C.catalogue("trombone"):
         if e["art"] == "vib" or any(abs(e["note"] - n) <= 1 for n in FIT_NOTES):
             continue
@@ -208,6 +210,9 @@ def room():
         c = (m.get("bright") or {}).get("centroid") if isinstance(m, dict) else None
         if c:
             cen[(e["dyn"], e["note"], st)].append(float(c))
+        if isinstance(m, dict):
+            d_ = _deep_shape(m)
+            shape[(e["dyn"], st)].append(d_)
     out = {}
     for dyn in ("pp", "mf", "ff"):
         xs, ys = [], []
@@ -225,6 +230,25 @@ def room():
             print(f"{dyn}: Iowa / TinySOL = exp({aa:+.3f} {bb:+.4f} (midi - 60)): x{np.exp(aa + bb * -19):.2f} "
                   f"at F2, x{np.exp(aa):.2f} at C4, x{np.exp(aa + bb * 10):.2f} at B-flat 4", flush=True)
     (C.OUT / "room18.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    for dyn in ("pp", "mf", "ff"):
+        for st in ("tinysol", "iowa"):
+            rows = shape.get((dyn, st), [])
+            if rows:
+                print(f"{dyn} {st:8s}: crest median {np.nanmedian([r[0] for r in rows]):.2f} "
+                      f"churn median {np.nanmedian([r[1] for r in rows]):.3f} (n {len(rows)})", flush=True)
+
+
+def _deep_shape(m):
+    import deep_figs as DF
+    rd = {k: f for k, _, _, f, _ in DF.FEATURES}
+    out = []
+    for k in ("crest", "phase_spread"):
+        try:
+            v = rd[k](m)
+            out.append(np.nan if v is None else float(v))
+        except Exception:           # noqa: BLE001
+            out.append(np.nan)
+    return out
 
 
 def cells(version, feats):

@@ -1388,7 +1388,15 @@ def tb_controls(n, sr, dur, dyn, p, seed):
     if ov:                          # the pressure built behind the tongue, let go
         ovs = p.get("overshoot_s", 0.03)     # round 7: one per dynamic as a dict
         ovs = ovs[dyn] if isinstance(ovs, dict) else ovs
-        on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / ovs))
+        if p.get("overshoot_delay"):    # round 21: the pulse let go `overshoot_delay` ms after
+            # the tongue (a raised cosine up to it, then the same decay): with the lips held at
+            # the release (`start_damp`) the push arrives as they are let go, the attack's peak
+            # after the build as in the takes, not spent on held lips
+            t0_ = p["t_tongue"] + p["overshoot_delay"] / 1000.0
+            rise_ = 0.5 * (1.0 - np.cos(np.pi * np.clip(t / t0_, 0.0, 1.0)))
+            on = on * (1 + ov * rise_ * np.exp(-np.maximum(t - t0_, 0) / ovs))
+        else:
+            on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / ovs))
     rel = np.clip(1 - (t - dur) / p["t_release"], 0, 1)
     gam = g0 * on * rel
     LAST["gam_env"] = gam.copy()    # the course without the breath's wander (the press follows it)
@@ -1564,6 +1572,21 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                 env = LAST["press_base"] + sg_.lfilter([1 - a_], [1, -a_], LAST["press_dev"])
             x0 = p["x0"] - p["x0_rel"] * sum(k * s for r, q, k, s in p["lips"]) * \
                 ((1 - pf) * p["gamma"][dyn] + pf * env)
+    if p.get("press_course") and p.get("x0_rel"):   # round 21: the press held for the start, then
+        # lightened for the steady note: x0_rel -> `press_course` (x0_rel_end, ms) over ms after the
+        # release (a raised cosine). At F2 the press that keeps the start on pitch is the one that
+        # weakens the odd partials (round 20: x0_rel 0.56 meets the takes' odd/even, its start
+        # +291-312 cents); this lets the start keep it and the note lighten it
+        rel_end, ms_ = p["press_course"]
+        t_ = np.arange(n) / sr2 - S.PRE
+        cr_ = 0.5 * (1.0 - np.cos(np.pi * np.clip(t_ / (ms_ / 1000.0), 0.0, 1.0)))
+        rel_t = p["x0_rel"] + (rel_end - p["x0_rel"]) * cr_
+        k_ = sum(k * s for r, q, k, s in p["lips"])
+        if p.get("press_follow"):
+            pf = float(p["press_follow"])
+            x0 = p["x0"] - rel_t * k_ * ((1 - pf) * p["gamma"][dyn] + pf * LAST["gam_env"])
+        else:
+            x0 = p["x0"] - rel_t * k_ * p["gamma"][dyn]
     h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
     zeta = p["zeta"]
     if p.get("zeta_exp"):           # round 9: the lip channel's conductance per note. In the loop's
