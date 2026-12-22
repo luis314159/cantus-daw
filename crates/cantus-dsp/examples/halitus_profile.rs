@@ -164,6 +164,8 @@ fn main() {
     let mut p = vec![0.0f64; loops];
     let reed_ns = best(frames, || {
         reed.load(&w, &note.data.q[..n], &note.c[..n], note.data.d);
+        let (wr_hz, qr, tau) = note.data.reed;
+        reed.set_reed(wr_hz, qr, tau);
         for ((ch, po), c) in ins.chunks(TICK).zip(p.chunks_mut(TICK)).zip(&cents) {
             reed.detune(math::exp2(c / 1200.0));
             for (&(g, push, z, nz, t), o) in ch.iter().zip(po.iter_mut()) {

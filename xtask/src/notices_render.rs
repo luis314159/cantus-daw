@@ -190,7 +190,9 @@ pub fn content(m: &Manifest) -> String {
          IRCAM; CC BY 4.0), **Good-sounds** (Music Technology Group, Universitat Pompeu \
          Fabra; CC BY 4.0) and, credited as a courtesy, Karoryfer's Weresax, the Versilian \
          Community Sample Library and SaxTimbre (INESC TEC), all CC0 — no sample of them is \
-         bundled or played (ADR 0193).\n\n",
+         bundled or played (ADR 0193). Its reed's resonance and how the reed stiffens under the \
+         lip follow D. Tonetti & E. Piana, *Imaging-based saxophone reed modelling*, Forum \
+         Acusticum 2025 (CC BY 3.0).\n\n",
     );
     s.push_str("### Under CC BY — the credit the licence asks for\n\n");
     let by: Vec<_> = list

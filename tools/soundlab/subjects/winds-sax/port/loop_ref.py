@@ -1,7 +1,7 @@
 """The reed loop's reference for the Rust null test (plan §7 step 2): the Python `loop` on
 closed-form inputs that the Rust test computes the same way, alto C-sharp 4 (61), v15's modes
 (the bore is v20's too), with v18's tongue push on the reed (2.0, let go with the tongue's
-opening), 0.1 s at 96 kHz, and `resample_poly`'s decimation of it. Writes
+opening) and v45's reed at that note, 0.1 s at 96 kHz, and `resample_poly`'s decimation of it. Writes
 `crates/cantus-dsp/src/halitus_loop_ref.bin`: u32 n, f64 P[n], f64 pm[n / 2] (little endian).
 
     python -I tools/soundlab/subjects/winds-sax/port/loop_ref.py
@@ -41,8 +41,9 @@ def main():
     C[v.i_note] *= 10 ** (p["first_db"]["alto"] / 20)
     w = v.voiced(p["voicing"], p["voice_top"]["alto"]) * (v.f / v.f_mode)
     g, z, nz, tg, dt, pu = inputs()
-    P, U, X = m.loop(N, SR2, w, v.Q, C, v.d, g, z, 2 * np.pi * p["wr_hz"], p["qr"], noise=nz, tongue=tg, detune=dt,
-                     push=pu)
+    wr_hz, qr, tau = m.reed_at(p, "alto", 61, v.horn.x0)      # v45 on: the note's own reed and its flow
+    P, U, X = m.loop(N, SR2, w, v.Q, C, v.d, g, z, 2 * np.pi * wr_hz, qr, noise=nz, tongue=tg, detune=dt,
+                     push=pu, reed_tau=tau)
     pm = signal.resample_poly(P, 1, 2)
     with open(OUT, "wb") as f:
         f.write(struct.pack("<I", N))

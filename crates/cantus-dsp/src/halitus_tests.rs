@@ -88,6 +88,8 @@ fn the_loop_and_the_decimation_reproduce_the_python_within_1e_9() {
     let w: Vec<f64> = w.iter().map(|x| x * scale).collect();
     let mut reed = Reed::new(96_000.0);
     reed.load(&w, note.q, &c, note.d);
+    let (wr_hz, qr, tau) = note.reed;
+    reed.set_reed(wr_hz, qr, tau);
     let mut dec = Decimator::default();
     let tau = std::f64::consts::TAU;
     let mut p = vec![0.0; n];
@@ -563,29 +565,57 @@ fn v40s_b_flat_2_loud_breath_sits_under_the_near_octave_reed() {
 }
 
 #[test]
-fn v41s_tenor_calibration_holds_below_178_hz_and_its_turbulence_follows_the_level() {
+fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
     use super::bore::eq_db;
-    // round 13: the tenor's 112 and 141 Hz points were fitted on renders that played tenor 46 and
-    // 50 in the octave or near it; v41 holds the curve at its 178 Hz point below it, every class
-    for (d, eq) in data::TENOR_EQ.iter().enumerate() {
-        assert_eq!(eq.fc[2], 178.18);
+    // v45: each note's reed under the lip there (Tonetti & Piana 2025's 250 g at the bottom note
+    // to 1000 g at the top), its damping twice that foam lip's, its own flow shrinking as it
+    // stiffens
+    let tau = std::f64::consts::TAU;
+    for inst in [Instrument::Alto, Instrument::Tenor] {
+        let notes = inst.notes();
+        let (lo, hi) = (&notes[0], &notes[notes.len() - 1]);
         assert!(
-            eq.db[0] == eq.db[2] && eq.db[1] == eq.db[2],
-            "tenor curve {d}: {:?}",
-            &eq.db[..3]
+            (lo.reed.0 - 9.59e3 / tau).abs() < 1e-9,
+            "{inst:?} bottom {:?}",
+            lo.reed
         );
-        for f in [103.83, 116.54, 146.83, 178.18] {
-            assert_eq!(eq_db(eq, f), eq.db[2], "tenor curve {d} at {f} Hz");
+        assert!(
+            (hi.reed.0 - 1.12e4 / tau).abs() < 1e-9,
+            "{inst:?} top {:?}",
+            hi.reed
+        );
+        assert!((lo.reed.1 - 0.216).abs() < 1e-12 && (hi.reed.1 - 0.3084).abs() < 1e-12);
+        for w in notes.windows(2) {
+            assert!(
+                w[1].reed.0 >= w[0].reed.0 - 30.0,
+                "{inst:?} {}: {:?}",
+                w[1].midi,
+                w[1].reed
+            );
+            assert!(
+                w[1].reed.2 > 0.0 && w[1].reed.2 < 2e-5,
+                "{inst:?} {}: {:?}",
+                w[1].midi,
+                w[1].reed
+            );
         }
+        assert!(hi.reed.2 < lo.reed.2);
     }
-    // the alto's curve is v19's (its lowest note, 49, is over 138 Hz)
-    assert_eq!(&data::ALTO_EQ[0].db[..3], &[-6.95, -3.31, 2.75]);
-    // the turbulence of tenor 44-53 moved down by the level the loudness law added; 54 up as was
+    // v46: the calibration fitted on v45; under 224 Hz the alto's change is its 224 Hz one
+    let a = &data::ALTO_EQ[0];
+    assert_eq!(a.fc[3], 224.49);
+    assert!((eq_db(a, 224.49) - a.db[3]).abs() < 1e-12);
+    // the turbulence is v41's
     let t = |midi, d| Instrument::Tenor.terms(midi, d).noise_db;
     assert_eq!((t(46, 4), t(46, 2), t(46, 0)), (-4.8, 2.3, 2.5));
-    assert_eq!((t(50, 4), t(45, 3)), (-5.3, -8.7));
-    assert_eq!((t(54, 4), t(55, 4), t(60, 2)), (0.4, 1.5, 4.5));
-    assert_eq!(data::VERSION, "v41");
+    // v47: the tenor's palm keys at mf breathe firmer (70 +0.02, 71 +0.06, 72 +0.04), nothing else
+    let g = |midi, d| Instrument::Tenor.terms(midi, d).dgamma;
+    assert_eq!(
+        (g(69, 2), g(70, 2), g(71, 2), g(72, 2), g(73, 2)),
+        (0.0, 0.02, 0.06, 0.04, 0.0)
+    );
+    assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
+    assert_eq!(data::VERSION, "v47");
 }
 
 #[test]
@@ -622,6 +652,8 @@ fn a_start_never_blends_two_registers_scales() {
             }
         }
     }
-    // the shipped table has one such pair: tenor E♭5 mf (scale 0.98) and f (1.71)
-    assert_eq!(jumps, 19, "the places between two registers");
+    // the table (round 15) has four such pairs: alto G5 pp-p and p-mf (the scaled bore's lower
+    // mode 1.71, the note's own 0.98, 1.71) and tenor D5 and E♭5 f-ff (own mode 1.01 / 0.99,
+    // lower mode 1.70 / 1.73 at ff)
+    assert_eq!(jumps, 78, "the places between two registers");
 }

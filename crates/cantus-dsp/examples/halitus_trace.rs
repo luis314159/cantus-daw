@@ -45,6 +45,8 @@ fn main() {
     let (q, c) = (&note.data.q[..m], &note.c[..m]);
     let mut reed = Reed::new(SR_LOOP);
     reed.load(&w[..m], q, c, note.data.d);
+    let (wr_hz, qr, tau) = note.data.reed;
+    reed.set_reed(wr_hz, qr, tau);
     let art = Articulation::of(inst, midi, d);
     let mut p = Player::new();
     // the render's note seed (`unit::note_seed`, key `midi`, id 1)

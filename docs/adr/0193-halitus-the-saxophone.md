@@ -6,12 +6,12 @@ necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
 round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
 mejorándolos», toward a 10, and rounds 9 and 10 after it) ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) and 2026-12-21 (twice) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) and 2026-12-21 (three times) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v36 (`docs/winds/analysis.md`; v15 until round 4,
-v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v47 (`docs/winds/analysis.md`; v15 until round 4,
+v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36-v41 in rounds 9-14)
 
 ## Context
 
@@ -77,6 +77,13 @@ fundamentals of tenor 44–53 by 6–13 dB, points fitted on renders that played
 octave or a near-octave reed; once round 12 put them on their fundamental the held note was mostly
 fundamental (−1 to −4 dB re the whole against the takes' −10 to −17), and no gate reads colour
 (MODELLING M73).
+
+**Round 15.** winds/w0's fifteenth round (v45–v47, `docs/winds/analysis.md` §19) and the engine's
+(`docs/round51/sax.md`, *Round 15*; `DSP_VERSION` 36). Every note had played on one reed (2 kHz,
+q_r 0.6), and the reed's motion moved no air. Round 14 found that missing flow was what B♭2's upper
+partials lacked, but at a fixed reed it stopped the top notes beating (MODELLING M74). A published
+tenor reed under an artificial lip (Tonetti & Piana, Forum Acusticum 2025, CC BY 3.0) gives the
+reed's resonance and how it stiffens as the lip presses harder.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -321,6 +328,25 @@ named after the instrument. Commits and work folders from before the rename say 
     tract is weak and not tuned to the note, and it leaves 71–72's multiphonic or moves the failure
     to 75; only the altissimo's strength (15–33 MPa s m⁻³) changes the regime, and it breaks every
     note. Both stay reference trials, off.
+- **Round 15** (`DSP_VERSION` 36, the reference's v47):
+  - **each note's reed** (`NoteData::reed`, `Reed::set_reed`): its resonance from 1.53 kHz at the
+    bottom note to 1.78 kHz at the top, Tonetti & Piana's reed under a lip loaded 250 to 1000 g,
+    the load a straight line over the range (players bite harder up high; no measurement per note
+    was found); its damping twice that foam lip's (q_r 0.22–0.31; with theirs alto E♭5 stopped
+    sounding);
+  - **the flow its motion displaces** (`Reed::step`): −τ dx/dt, added as the reference adds it,
+    its equivalent volume 0.085 × the missing apex at 250 g (the takes' size; smaller as the reed
+    stiffens); none while the reed is on the lay or the tongue holds it shut;
+  - **v46's calibration** (`deep.py calibrate-ex --hold alto:224,tenor:178`: the tenor's curve
+    flat under 178 Hz as v41's, the alto's change held where no calibration note's fundamental
+    reaches; MODELLING M75) and **v47's palm-key breath** (tenor 70–72 mf +0.02 / +0.06 / +0.04:
+    at the class's breath B♭4 played its bore's lower mode);
+  - the table tuned again whole; tenor E♭5 speaks on its own mode at pp–f (35: the scaled lower
+    mode). The engine's battery 26 → 20, G8 60 of 60; held-out and fresh notes better on both
+    instruments, the tenor's calibration notes 0.3–0.6 dB worse;
+  - not taken: the measured damping (alto E♭5 silent), the reed's volume taken out of the cavity
+    (tenor 52 ff and 68 4–5 dB worse held out), flows of 0.06 / 0.11 / 0.15, loads of 250–750 and
+    500–1000 g.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -350,6 +376,10 @@ named after the instrument. Commits and work folders from before the rename say 
   UNSW data:** its two constants were fitted again to the free takes alone (Iowa, TinySOL,
   Weresax, VCSL, SaxTimbre, Good-sounds), and the file, the source switch and the fallback
   are gone. Nothing waits on the authors' answer any more.
+
+  Since v45 (round 15) the reed's resonance and its stiffening with the lip's load are Tonetti &
+  Piana's (Forum Acusticum 2025, CC BY 3.0), credited in *Help ▸ About* and THIRD-PARTY-NOTICES.
+  The reed's flow volume is the takes' fit; UNSW's 3.25 ml agrees with it but is not used.
 
   v19's calibration and v27's release are derived from Iowa MIS 1997 (free use, credited by
   courtesy). The EQ curves and the level law are measured off TinySOL (Cella et al., IRCAM) and
@@ -432,7 +462,9 @@ named after the instrument. Commits and work folders from before the rename say 
   `DSP_VERSION` 31, once for round 10 with `DSP_VERSION` 32 and once for round 11 with
   `DSP_VERSION` 33. Round 12 (`DSP_VERSION` 34) moved neither phrase: neither plays tenor B♭2 f/ff
   or E♭5 between mf and f. Round 13 re-pinned the tenor's with `DSP_VERSION` 35 (the line plays
-  50: −14.40 → −14.32 dBFS, the difference −13.5 dB re the old); the alto's did not move.
+  50: −14.40 → −14.32 dBFS, the difference −13.5 dB re the old); the alto's did not move. Round 15
+  re-pinned both with `DSP_VERSION` 36 (each note's reed and its flow: the alto phrase −13.81 →
+  −13.67 dBFS, the difference +2.4 dB re the old; the tenor line −14.32 → −14.96 dBFS, −2.6 dB).
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -484,3 +516,11 @@ named after the instrument. Commits and work folders from before the rename say 
   calibration and the turbulence alone; tenor notes over 53 move under 200 Hz only, by less than
   −25 dB; the alto renders to the bit; B♭2 mf's share −6 dB or over at v40, between −18 and −8 at
   v41).
+- Round 15: `v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys` holds each note's reed
+  at the table's ends (the resonance, q_r twice the foam lip's, the flow shrinking up the range),
+  the alto's calibration held under 224 Hz, v41's turbulence and the palm keys' offsets;
+  `the_loop_and_the_decimation_reproduce_the_python_within_1e_9` runs with v45's reed and flow;
+  `a_start_never_blends_two_registers_scales` counts the new table's 78 places;
+  `a_note_after_rest_is_a_new_units_note_to_the_bit` held the tongue-stop's rule (it failed
+  without it). On the reference: `RoundFifteen` (the reed's table and cavity, the calibration's
+  holds, B♭4 mf over its lower mode, B♭2's h7) and `RoundFourteen` (v41's trials off).

@@ -308,6 +308,8 @@ impl Voice {
             &note.c[..n],
             note.data.d,
         );
+        let (wr_hz, qr, tau) = note.data.reed;
+        self.reed.set_reed(wr_hz, qr, tau);
         self.dec.clear();
         self.anchor = (s.dynamic.round() as usize).min(4);
         self.tilt_anchor = data::TILT[self.anchor];

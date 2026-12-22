@@ -42,6 +42,7 @@ _sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from soundlab import octave  # noqa: E402
 
 RHO, C = 1.2, 343.0
+C_AIR = C                  # the speed of sound, where `C` names the modes' weights
 
 
 def _unflanged(ka):
@@ -67,7 +68,7 @@ def wavenumber(f, r):
 
 ALTO = dict(f_low=138.59, r_in=0.0062, theta=math.radians(1.9), hole_ratio=0.78, t=0.004,
             flare=0.12, r_bell=0.062, f_modes=5000.0, n_holes=22, mp_vol=1.4, reg_r=0.002,
-            reg_t=0.008, reg_at=0.2, reg_loss=False, neck_from=None, neck_at=None)
+            reg_t=0.008, reg_at=0.2, reg_loss=False, neck_from=None, neck_at=None, hole_fc=None)
 TENOR = dict(ALTO, f_low=103.83, r_in=0.0078, r_bell=0.075)
 # v32-v33: the register vent as a real one (`geometry`): Keefe's losses in its narrow chimney,
 # and from the written A4 fingering up (n_open >= NECK_FROM: written A5 and over, alto concert
@@ -104,8 +105,29 @@ class Horn:
             i = int(np.clip(np.searchsorted(xs, xh), 0, n - 1))
             a = r[i]
             self.holes.append((i, a * g["hole_ratio"], a))
+        if g.get("hole_fc"):
+            self.size_holes(g["hole_fc"])
         self.mp_len = g["mp_vol"] * self.x0 / 3.0         # the mouthpiece cylinder (same volume)
         self.Zc_in = RHO * C / (np.pi * g["r_in"] ** 2)
+
+    def size_holes(self, fc):
+        """Round 14 trial: each hole's radius set so the open-hole lattice's cutoff there is `fc`
+        (Benade's f_c = 0.11 c (b / a) / sqrt(s t_e), s half the spacing to the hole above, t_e
+        the chimney with Keefe's end corrections), at most 0.95 of the bore: a lattice whose
+        cutoff holds across the range, where one hole ratio for every hole lets it rise from the
+        bell to the top (tenor 725 Hz at B-flat 2 to 1.56 kHz at E-flat 5)."""
+        t = self.g["t"]
+        out = []
+        for m, (i, b, a) in enumerate(self.holes):
+            j = self.holes[m + 1][0] if m + 1 < len(self.holes) else self.holes[m - 1][0]
+            s_ = abs(self.x[i] - self.x[j]) / 2
+            lo, hi = 0.05 * a, 0.95 * a
+            for _ in range(60):
+                bb = 0.5 * (lo + hi)
+                f_ = 0.11 * C * (bb / a) / math.sqrt(s_ * (t + bb * (1.40 - 0.58 * (bb / a) ** 2)))
+                lo, hi = (bb, hi) if f_ < fc else (lo, bb)
+            out.append((i, 0.5 * (lo + hi), a))
+        self.holes = out
 
     def walk(self, f, n_open, register=1):
         """(Zin, Ztop, shunts): the input impedance (ohms) with holes 1..n_open open (the
@@ -271,7 +293,7 @@ def opening(y, lay):
 
 
 def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None, lay=0.0, push=None,
-         contact=None, tract=None):
+         contact=None, tract=None, reed_tau=0.0):
     """The reed on the modal bore for n samples at rate sr. gamma, zeta: arrays (n) or
     scalars; noise: an array (n) of relative flow noise (u -> u (1 + noise)); tongue: an array
     (n) in [0, 1], the share of the reed's opening the tongue leaves (0: closed); detune: an
@@ -284,6 +306,9 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
     tract: (w, Q, C) or None (round 13 trial): one resonance of the player's vocal tract in series
     with the reed, in the bore's units (Z / Z_c at the mouthpiece): the mouth pressure the reed
     sees is gamma less the tract's response to the same flow.
+    reed_tau (round 14 trial): the flow the reed's own motion displaces, -reed_tau dx/dt in the
+    bore's units (reed_tau = V_r / (S c), V_r the reed's equivalent volume, S the mouthpiece's
+    section); it stops when the reed stops on the lay, and while the tongue holds it shut.
     Returns (p, u, x): the mouthpiece pressure, the flow and the reed's displacement."""
     gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
     zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
@@ -322,10 +347,17 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
         if contact is not None and 1.0 + x1 < contact[0]:
             gf -= contact[1] * (contact[0] - 1.0 - x1) ** 2 / contact[0]
         x = ((pp - gf) - x1 * (1.0 - 2.0 * c1) - x2 * (c1 - c2)) / den
+        xprev = x1
         if x < -1.0:
             x = -1.0
             x1 = -1.0                                  # it stops on the lay
         W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2))
+        # the flow the reed's own motion displaces; none while the tongue holds it shut (an opening
+        # share of exactly 0: the engine's tongue-stop; the reference's tongue leaks)
+        flows = reed_tau and tongue[i] != 0.0
+        ur = -reed_tau * sr * (x - xprev) if flows else 0.0
+        if flows:
+            W += V * ur
         A = zeta[i] * opening(1.0 + x, lay) * tongue[i] * (1.0 + noise[i])
         if A <= 0.0:
             u = 0.0
@@ -336,6 +368,8 @@ def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune
                 u = 0.5 * (-A2 * V + math.sqrt(A2 * A2 * V * V + 4.0 * A2 * dg))
             else:
                 u = 0.5 * (A2 * V - math.sqrt(A2 * A2 * V * V - 4.0 * A2 * dg))
+        if flows:
+            u += ur
         pn = b0 * u + b2 * u2 - a1 * p1 - a2 * p2
         p = float(pn.sum()) + d * u
         if tract is not None:
@@ -491,7 +525,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -991,7 +1025,40 @@ VERSIONS["v41"] = dict(eq="v41", noise_note_db={
     "tenor": {"ff": [(44, -6.3), (45, -8.7), (46, -4.8), (47, -6.7), (48, -4.1), (49, -5.1), (50, -5.3), (51, -3.7), (52, -2.3), (53, -1.0), (54, 0.4), (55, 1.5), (60, 5.0), (70, -7.0)],
               "mf": [(44, 1.2), (45, -1.1), (46, 2.3), (47, 0.7), (48, 3.2), (49, 3.7), (50, 4.3), (51, 3.8), (52, 3.0), (53, 2.4), (54, 1.0), (55, 0.0), (60, 4.5), (65, -3.0), (70, 1.5)],
               "pp": [(44, 0.9), (45, -0.7), (46, 2.5), (47, 0.4), (48, 1.8), (49, 1.5), (50, 1.5), (51, 1.3), (52, 1.0), (53, 0.9), (54, 0.6), (55, 0.0), (60, 4.0), (65, 4.0), (70, -10.0)]}})
-LATEST = "v41"
+# v42 (round 14, a trial for v43's calibration): the tenor's mouthpiece cavity 1.2 times the missing
+# apex's volume (1.4 since v1, never sized). Analysis 18.1
+VERSIONS["v42"] = dict(mp_vol={"tenor": 1.2})
+# v43: the tenor's calibration moved by the curve v42's renders ask (`deep.py calibrate-ex --per-class
+# --pp-own` on modal:v42, every calibration note in its own register); the alto's is v41's.
+# Analysis 18.1
+VERSIONS["v43"] = dict(eq="v43")
+# v44 (round 14 trial): the reed's own motion as a flow (Chaigne & Kergomard's -S_r dy/dt), its
+# equivalent volume a share of the mouthpiece's (the cavity smaller by the same, so the volume the
+# bore sees at low frequency is v41's): UNSW's tenor reed, 3.25 ml against the missing apex's 15.0 cm3.
+VERSIONS["v44"] = dict(mp_vol=None, eq="v41", reed_flow={"tenor": 0.217, "alto": 0.217})
+# v45 (round 15): the reed under the player's lip, per register, and the flow its own motion
+# displaces (round 14's missing piece at B-flat 2). The reed's resonance and the growth of its
+# stiffness with the lip's load are Tonetti & Piana's (2025, a tenor reed under an artificial lip,
+# CC BY 3.0): 1.53 kHz at 250 g to 1.78 kHz at 1000 g, the load taken from the lightest at the
+# bottom note to the heaviest at the top (players bite harder up high; no measurement per register
+# was found). Its damping twice that foam lip's (q_r 0.22-0.31; v1-v44 2 kHz, 0.6) and its
+# equivalent volume 0.085 x the missing apex at 250 g, shrinking as the reed stiffens, are fitted to
+# the takes (analysis 19.1; 0.085 is also UNSW's 3.25 ml tenor reed scaled from a bare reed to a
+# lipped one). The cavity stays v41's 1.4: the reed's volume is added to it, not taken from it.
+VERSIONS["v45"] = dict(reed_flow=None, mp_vol={"tenor": 1.485, "alto": 1.485}, reed_reg={
+    "tenor": {"lip": [(44, 250.0), (75, 1000.0)], "r": 0.085, "qx": 2.0},
+    "alto": {"lip": [(49, 250.0), (80, 1000.0)], "r": 0.085, "qx": 2.0}})
+# v46: the calibration moved by the curve v45's renders ask (`deep.py calibrate-ex --per-class
+# --pp-own` on modal:v45), both instruments. Analysis 19.2
+VERSIONS["v46"] = dict(eq="v46")
+# v47: the breath law with the reed of v45: the tenor's palm keys at mf. Under v45 (and v41) tenor
+# B-flat 4 mf at the class's breath (0.52) plays its bore's lower mode louder than the note (19-28 dB);
+# the offset is the least breath, on a 0.02 grid, that holds each note clean (the note 10 dB or more
+# over 0.4-0.9 f, every 0.5 s, 3 seeds of 3; `hold12.py`): 70 +0.02, 71 +0.06, 72 +0.04, none at 69
+# and 73 (74 and 75 fall to the lower mode from 0.56). The alto's are v21's. Analysis 19.3
+VERSIONS["v47"] = dict(gamma_note={**VERSIONS["v21"]["gamma_note"], "tenor": {
+    "mf": [(69, 0.0), (70, 0.02), (71, 0.06), (72, 0.04), (73, 0.0)]}})
+LATEST = "v47"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1221,19 +1288,63 @@ _VOICES = {}
 
 
 def geometry(inst, p=None):
-    """The body for a version's parameters: v32's vent losses (`vent_loss`) and v33's neck vent
-    (`neck_vent`) on the instrument's dict."""
+    """The body for a version's parameters: v32's vent losses (`vent_loss`), v33's neck vent
+    (`neck_vent`) and v42's mouthpiece volume (`mp_vol`, re the missing apex) on the instrument's
+    dict."""
     g = dict(ALTO if inst == "alto" else TENOR)
     if p is not None and p.get("vent_loss"):
         g["reg_loss"] = True
     if p is not None and p.get("neck_vent"):
         g["neck_from"], g["neck_at"] = NECK_FROM, (p.get("neck_at") or NECK_AT)[inst]
+    mv = p.get("mp_vol") if p is not None else None
+    if mv is not None:
+        g["mp_vol"] = mv.get(inst, g["mp_vol"]) if isinstance(mv, dict) else mv
+    rf = reed_vol(p, inst)
+    if rf:
+        g["mp_vol"] = g["mp_vol"] - rf      # the reed's share of the volume moves to its motion
     return g
+
+
+def reed_vol(p, inst):
+    """The reed's equivalent volume re the missing apex (round 14 trial `reed_flow`; round 15's
+    `reed_reg`: its value at the lightest lip of the table, the cavity's share), or 0."""
+    rr = (p.get("reed_reg") or {}).get(inst) if p is not None else None
+    if rr:
+        return float(rr["r"])
+    rf = p.get("reed_flow") if p is not None else None
+    return float(rf.get(inst, 0.0) if isinstance(rf, dict) else (rf or 0.0))
+
+
+# Round 15: a tenor reed (Legere 3) on its mouthpiece under an artificial lip, the lip's load (g)
+# against the fitted one-mass reed: stiffness k_r (Pa/m), resonance (rad/s), damping ratio. Tonetti
+# & Piana, "Imaging-based saxophone reed modelling", Forum Acusticum 2025 (CC BY 3.0), table 1.
+REED_LIP = ((0.0, 6.01e6, 6.97e3, 3.95e-2), (250.0, 1.54e7, 9.59e3, 5.40e-2),
+            (500.0, 1.50e7, 9.92e3, 6.24e-2), (750.0, 1.78e7, 1.04e4, 6.27e-2),
+            (1000.0, 1.95e7, 1.12e4, 7.71e-2))
+
+
+def reed_at(p, inst, midi, x0):
+    """(resonance Hz, q_r, the reed flow's time constant s) for a note. Without `reed_reg` the
+    version's wr_hz and qr and round 14's `reed_flow`. With it (round 15 trial): the lip's load
+    interpolated over the note from `reed_reg[inst]["lip"]` [(midi, g), ...], the reed of REED_LIP at
+    that load (q_r = 2 zeta), and its equivalent volume `r` (re the missing apex) at the table's
+    lightest playing load (250 g) scaled by that load's stiffness over the note's."""
+    rr = (p.get("reed_reg") or {}).get(inst)
+    if not rr:
+        return p["wr_hz"], p["qr"], reed_vol(p, inst) * x0 / 3.0 / C_AIR
+    ms, gs = zip(*rr["lip"])
+    load = float(np.interp(midi, ms, gs))
+    tab = np.array(REED_LIP)
+    kr = float(np.interp(load, tab[:, 0], tab[:, 1]))
+    w = float(np.interp(load, tab[:, 0], tab[:, 2]))
+    z = float(np.interp(load, tab[:, 0], tab[:, 3]))
+    q = 2.0 * z * float(rr.get("qx", 1.0))
+    return w / (2 * np.pi), q, float(rr["r"]) * (1.54e7 / kr) * x0 / 3.0 / C_AIR
 
 
 def voice(midi, inst, p=None):
     g = geometry(inst, p)
-    k = (midi, inst, bool(g["reg_loss"]), g["neck_from"], g["neck_at"])
+    k = (midi, inst, bool(g["reg_loss"]), g["neck_from"], g["neck_at"], g["mp_vol"])
     if k not in _VOICES:
         _VOICES[k] = Voice(midi, inst, g)
     return _VOICES[k]
@@ -1371,9 +1482,11 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
             t2 = np.arange(n) / sr2 - (PRE + p["tongue_ms"] / 1000)
             breath = breath * (1 + (10 ** (a_db / 20) - 1) * np.exp(-np.maximum(t2, 0) / (tau / 1000)))
     sr_ = (p["soft_reed"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
-    P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
+    wr_hz, qr, tau = reed_at(p, inst, midi, v.horn.x0)
+    P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * wr_hz, qr,
                    noise=noise, tongue=tongue, detune=detune, lay=p["lay"], push=push,
-                   contact=tuple(sr_) if sr_ else None, tract=tract_of(p, v, inst, midi))
+                   contact=tuple(sr_) if sr_ else None, tract=tract_of(p, v, inst, midi),
+                   reed_tau=tau)
     pm = signal.resample_poly(P, 1, OS)
     info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
     if not p["radiate"]:

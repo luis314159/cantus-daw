@@ -94,6 +94,9 @@ pub struct NoteData {
     pub q: &'static [f64],
     pub c: &'static [f64],
     pub d: f64,
+    /// v45: the reed under the lip's load at this note: resonance (Hz), damping (q_r) and the
+    /// flow its motion displaces (s).
+    pub reed: (f64, f64, f64),
     /// The moving tilt's ladder for this note.
     pub shelf: ShelfLadder,
 }

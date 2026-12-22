@@ -7,9 +7,10 @@ never edited by hand.
 Writes, beside the voice in `crates/cantus-dsp/src/`:
 
 - `halitus_data.rs`: per instrument and note, the bore's modes as fitted (`Voice.w`, Q, C, d,
-  the note's own mode, the register) **before** the voicing and the first-register balance,
+  the note's own mode, the register; v45's reed there, `reed_at`) **before** the voicing and
+  the first-register balance,
   which the engine applies itself from v25's constants (`VOICE_TOP`, `FIRST_DB`: fitted to the
-  free takes alone, no UNSW number since v25); the calibration curves per dynamic (v41),
+  free takes alone, no UNSW number since v25); the calibration curves per dynamic (v46),
   resolved as `load_eq` resolves them; the moving tilt's shelf ladder per note (positions and
   gains, fitted here against `tilt_bands`' response); the player's constants; round 5's
   per-note terms (v21-v24) resolved per instrument, note and dynamic; v27's release.
@@ -292,8 +293,8 @@ def build():
     # round 4 (v16-v20): what the engine hard-codes about the new terms is checked here
     assert p["shimmer_db"] == 0.0, "the engine has no shimmer stage (v16 took it out)"
     assert tuple(p["fluct_lp_on"]) == ("gamma", "cents"), "the engine low-passes the breath's and the pitch's wander"
-    assert p["eq"] == "v41", ("the engine's calibration is v41's (v19's, v14's with the alto's loud class "
-                              "moved, with the tenor's curve held at its 178 Hz point below it)")
+    assert p["eq"] == "v46", ("the engine's calibration is v46's (fitted on v45's reed; the alto's change "
+                              "under 224 Hz held at its 224 Hz one)")
     trims, accents = [], []
     for inst in ("alto", "tenor"):
         row = []
@@ -353,6 +354,7 @@ def build():
             U = f"{inst.upper()}_{midi}"
             w(f"    NoteData {{ midi: {midi}, register: {v.register}, i_note: {v.i_note}, f: {fl(v.f)}, "
               f"f_mode: {fl(v.f_mode)}, w: {U}_W, q: {U}_Q, c: {U}_C, d: {fl(v.d)}, "
+              f"reed: ({', '.join(fl(x) for x in m.reed_at(p, inst, midi, v.horn.x0))}), "
               f"shelf: ShelfLadder {{ pos: {U}_SHELF, gains: {U}_GAINS }} }},\n")
         w("];\n\n")
         for which, name in ((p["eq"], "EQ"),):

@@ -30,7 +30,7 @@ halitus.notes = Do, Do#, Re, Mib, Mi, Fa, Fa#, Sol, Lab, La, Sib, Si
 halitus.read.folded = Llevada por octavas a su registro
 
 # ---- el crédito (Acerca de) ----
-about.credits.halitus = Halitus, el saxofón, toma su color y su sonoridad en cada dinámica de mediciones de TinySOL (Cella et al., IRCAM; CC BY 4.0) y Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), y de Karoryfer Weresax, VCSL y SaxTimbre (CC0, con gusto los nombramos). No se incluye ni se reproduce ninguna de sus muestras.
+about.credits.halitus = Halitus, el saxofón, toma su color y su sonoridad en cada dinámica de mediciones de TinySOL (Cella et al., IRCAM; CC BY 4.0) y Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), y de Karoryfer Weresax, VCSL y SaxTimbre (CC0, con gusto los nombramos). La resonancia de su caña y cómo se endurece bajo el labio siguen a Tonetti y Piana, Forum Acusticum 2025 (CC BY 3.0). No se incluye ni se reproduce ninguna de sus muestras.
 
 # ---- los presets ----
 halitus.preset.alto = Alto, sencillo

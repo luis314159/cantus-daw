@@ -30,7 +30,7 @@ halitus.notes = C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B
 halitus.read.folded = Moved by octaves into the range
 
 # ---- the credit (About) ----
-about.credits.halitus = Halitus, the saxophone, takes its colour and its loudness at each dynamic from measurements of TinySOL (Cella et al., IRCAM; CC BY 4.0) and Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), and of Karoryfer Weresax, VCSL and SaxTimbre (CC0, credited gladly). No sample of them is bundled or played.
+about.credits.halitus = Halitus, the saxophone, takes its colour and its loudness at each dynamic from measurements of TinySOL (Cella et al., IRCAM; CC BY 4.0) and Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), and of Karoryfer Weresax, VCSL and SaxTimbre (CC0, credited gladly). Its reed's resonance and how it stiffens under the lip follow Tonetti & Piana, Forum Acusticum 2025 (CC BY 3.0). No sample of them is bundled or played.
 
 # ---- the presets ----
 halitus.preset.alto = Alto, plain
