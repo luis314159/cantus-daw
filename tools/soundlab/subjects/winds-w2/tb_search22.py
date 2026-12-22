@@ -103,7 +103,7 @@ def distance(o, t):
 def line(o):
     return (f"g20 {o['g20']:+5.0f} pk {o['pk']:+5.1f} oe {o['oe']:+5.1f} cen {o['cen']:5.0f} grain {o['grain']:.2f} "
             f"| regime {'ok' if o['reg_ok'] else 'OFF'} {o['reg_share']:.2f} med {o['reg_med']:+4.0f} worst "
-            f"{o['reg_worst']:+5.0f} | {o['gates']}")
+            f"{o['reg_worst']:+5.0f} | coh {o['coh']:.2f} churn {o['churn']:.2f} | {o['gates']}")
 
 
 def search(version, c, push, end, ms, damp, delay, damp_f=None, damp_ms=None):
