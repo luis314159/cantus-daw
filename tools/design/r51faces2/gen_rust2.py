@@ -75,6 +75,8 @@ EXTRA = {
                    nickel2="#6f6976", nickel_n0="#c9c5cf", nickel_n1="#8f8996", nickel_n2="#5a5461",
                    badge_rule="#3a2450", badge_name="#3a1f52", badge_name_n="#1f0f30",
                    badge_line="#2a1838"),
+    "saltus": dict(black="#000000", white="#ffffff", heard_ink="#141a04", mesh="#9ab07a",
+                   bezel0="#2a2e35", bezel1="#0a0b0d", glass_mid="#0b0f0b"),
 }
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")

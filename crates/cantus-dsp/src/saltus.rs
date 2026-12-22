@@ -49,6 +49,8 @@ use crate::tonus::Scale;
 
 pub use crate::tonus::NoteEvent;
 
+#[path = "saltus_chord.rs"]
+pub mod chord;
 #[path = "saltus_octave.rs"]
 pub mod octave;
 #[path = "saltus_poly.rs"]
@@ -768,5 +770,15 @@ impl Saltus {
     /// The pitch classes held on MIDI (bit 0 = C).
     pub fn held_classes(&self) -> u16 {
         self.keys.classes()
+    }
+
+    /// r51: the notes of the chord the poly engine heard in its last frame (MIDI against
+    /// the reference, low to high), into `out`; how many — none on the other engines, whose
+    /// one note is [`Self::detected`]. Telemetry only ([`chord`]).
+    pub fn chord(&self, out: &mut [f32; chord::NOTES]) -> usize {
+        match self.path {
+            Path::Poly => self.poly.notes(self.s.a4, out),
+            Path::Psola | Path::Divider => 0,
+        }
     }
 }

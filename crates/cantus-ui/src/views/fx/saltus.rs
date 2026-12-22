@@ -8,7 +8,14 @@
 //! keyboard in side view, rocking from heel to toe. The four modes are the legends along the
 //! display's top. Under it, the mode's controls: the voices, the harmony's key and scale or
 //! the octaves, the sound (engine, formants, throat) and the mix.
+//!
+//! Since round 51 the window is **the leap** (`saltus_leap.rs` and its glass,
+//! `saltus_glass.rs`, ADR 0190's way): the keyboard across a VFD glass with every note heard
+//! and each voice's leaps, a strip per voice at the left, Sound and Mix in one row at the
+//! foot. The display and cards it wore before stay as *Classic* in the ⋯ menu
+//! (`unit_views`: `{"saltus": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -30,6 +37,18 @@ mod pedal;
 mod staff;
 #[path = "saltus_words.rs"]
 pub mod words;
+/// The leap, the face of round 51.
+#[path = "saltus_leap.rs"]
+pub mod leap;
+/// Its glass: the keyboard, the notes heard, the voices' leaps.
+#[path = "saltus_glass.rs"]
+pub mod glass;
+
+/// Its two faces: the leap (the default) and the display and cards before it.
+pub const FACES: Faces = Faces {
+    unit: "saltus",
+    own: ("leap", "face.saltus.new"),
+};
 
 const KIND: EffectKind = EffectKind::PitchShift;
 
@@ -45,8 +64,12 @@ pub struct State {
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
     view: display::View,
-    /// Where the display was drawn last frame (tests point at it).
+    /// Where the display was drawn last frame (tests point at it; the leap's glass).
     pub display: Option<Rect>,
+    /// What the leap remembers (round 51).
+    pub leap: leap::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face_chosen: Option<&'static str>,
 }
 
 /// Saltus's editor in Cantus's own window: the host is the project.
@@ -65,6 +88,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "saltus"), &mut st, ui);
+    // The face chosen is the user's for every Saltus, kept in the settings.
+    if let Some(id) = st.face_chosen.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.saltus = st;
     out
 }
@@ -78,19 +105,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let latency = cantus_dsp::saltus::latency_for(&ss, sr) as f32;
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ss)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ss)
+        } else {
+            leap::body_ui(host, st, ui, s, body, &tel, &ss)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.face_chosen = Some(id);
+    }
+    // The leap moves only with the unit's telemetry: when it holds, it rests and asks for
+    // no frame (ADR 0106, 0115, 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.leap.live(),
+        ..out
+    }
 }
 
 /// The display over a row of the mode's cards.
@@ -550,8 +592,8 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     )
 }
 
-/// The settings `--editor saltus` and the screenshot tool open it with: the starting
-/// preset, the twelve-string.
+/// The settings `--editor saltus` and the screenshot tool open it with: «Octaves both
+/// ways» (round 51: the leap's board — both voices sound, one up, one down).
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     DawHost::new(app, strip, effect, "saltus").set_many(DEMO, "cmd.fx_preset");
 }
@@ -559,14 +601,20 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 pub const DEMO: &[(&str, f32)] = &[
     ("engine", 1.0),
     ("st1", 12.0),
-    ("lvl1", 0.6),
+    ("lvl1", 0.45),
+    ("pan1", -0.4),
+    ("st2", -12.0),
+    ("lvl2", 0.5),
+    ("pan2", 0.4),
     ("dry", 1.0),
-    ("out", -0.9),
+    ("out", -1.3),
 ];
 
-/// What a playing engine would feed the editor, for screenshots with no engine: a sung A3
-/// a few cents flat, with a vibrato, through the real unit at the editor's settings — and
-/// for the MIDI sources, an A minor chord held — its telemetry as the engine sends it.
+/// What a playing engine would feed the editor, for screenshots with no engine: what each
+/// mode's board hears — on the poly engine an A minor chord strummed (A3, C4, E4), in
+/// Harmony a sung E4, in Octave a sung E3, else a sung A3, each with a vibrato — through the
+/// real unit at the editor's settings, and for the MIDI sources an A minor chord held; its
+/// telemetry as the engine sends it.
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = super::modfx::open_spec(app) else {
         return;
@@ -601,19 +649,31 @@ pub fn demo_telemetry(spec: &EffectSpec, held: &[u8]) -> [f32; 64] {
             },
         );
     }
-    let f0 = 220.0 * cantus_dsp::math::exp2(-6.0 / 1200.0);
-    let mut phase = 0.0f32;
+    let ss = cantus_engine::fx::saltus::settings(spec);
+    let sung: &[f32] = match (ss.mode, cantus_dsp::saltus::path_of(&ss)) {
+        (_, cantus_dsp::saltus::Path::Poly) => &[57.0, 60.0, 64.0],
+        (Mode::Harmony, _) => &[64.0],
+        (Mode::Octave, _) => &[52.0],
+        _ => &[57.0],
+    };
+    let mut phase = [0.0f32; 3];
     let n = 480;
+    let gain = 1.0 / sung.len() as f32;
     for blk in 0..100 {
         let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
         for i in 0..n {
             let t = (blk * n + i) as f32 / sr;
             let vib = 1.0 + 0.0025 * cantus_dsp::math::sin(t * 5.5 * std::f32::consts::TAU);
-            phase = (phase + f0 * vib / sr).fract();
-            let p = phase * std::f32::consts::TAU;
-            let x = 0.32 * cantus_dsp::math::sin(p)
-                + 0.16 * cantus_dsp::math::sin(2.0 * p)
-                + 0.08 * cantus_dsp::math::sin(3.0 * p);
+            let mut x = 0.0;
+            for (j, m) in sung.iter().enumerate() {
+                let f0 = 440.0 * cantus_dsp::math::exp2((m - 69.0) / 12.0);
+                phase[j] = (phase[j] + f0 * vib / sr).fract();
+                let p = phase[j] * std::f32::consts::TAU;
+                x += gain
+                    * (0.32 * cantus_dsp::math::sin(p)
+                        + 0.16 * cantus_dsp::math::sin(2.0 * p)
+                        + 0.08 * cantus_dsp::math::sin(3.0 * p));
+            }
             l[i] = x;
             r[i] = x;
         }

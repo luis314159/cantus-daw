@@ -295,6 +295,30 @@ impl Poly {
         self.shifts.get(i).copied().flatten()
     }
 
+    /// r51 (Saltus's face): the notes the last frame heard, MIDI against `a4`, into `out`
+    /// from low to high; how many ([`super::chord`]). Read from the analysis the frame
+    /// already made — both channels' magnitudes summed, each partial at its true frequency
+    /// (the phase advance of its louder channel) — for telemetry only: nothing here touches
+    /// the vocoder's state, so the output is the same whether it is asked or not.
+    pub fn notes(&self, a4: f32, out: &mut [f32; super::chord::NOTES]) -> usize {
+        let (a, b) = (&self.ana[0], &self.ana[1]);
+        let bins = a.mag.len();
+        let to_hz = self.sr / (2.0 * PI);
+        let top_bin = ((6_000.0 / self.sr * self.n as f32) as usize + 3).min(bins.saturating_sub(2));
+        let m = |k: usize| a.mag[k] + b.mag[k];
+        let mut s = super::chord::Strongest::default();
+        // A sine at −80 dBFS: the least a partial may be to be heard at all.
+        let floor = self.n as f32 * 0.25 * 1e-4;
+        for k in 2..top_bin {
+            let v = m(k);
+            if v > floor && v > m(k - 1) && v >= m(k + 1) && v > m(k - 2) && v >= m(k + 2) {
+                let w = if a.mag[k] >= b.mag[k] { a.omega[k] } else { b.omega[k] };
+                s.push(w * to_hz, v);
+            }
+        }
+        super::chord::notes(s.partials(), a4, out)
+    }
+
     /// One stereo sample in; the voices' sum `latency` samples later.
     #[inline]
     pub fn tick(&mut self, l: f32, r: f32, plan: &Plan) -> Sum {
