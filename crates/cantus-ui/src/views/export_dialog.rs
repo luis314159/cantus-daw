@@ -191,7 +191,7 @@ pub(super) fn put(ui: &Ui, name: impl Into<String>, r: Rect) {
 fn presets(ui: &mut Ui, d: &mut ExportSettings) {
     // r51:panels — board 11: the presets as choice cards, each with what it gives; the one
     // for this export marked (Streaming for a mix, Stems for mastering for stems).
-    use crate::kit::dialog_parts::{cards_in, Card};
+    use crate::kit::dialog_parts::{cards_at, Card};
     band_row(ui, "export_audio.band.presets");
     let current = d.preset();
     let recommended = if d.scope == Scope::Stems {
@@ -220,13 +220,14 @@ fn presets(ui: &mut Ui, d: &mut ExportSettings) {
     let mut sel = current
         .and_then(|c| Preset::ALL.iter().position(|p| *p == c))
         .unwrap_or(Preset::ALL.len());
-    let (changed, rects) = cards_in(
+    let (changed, rects) = cards_at(
         ui,
         Id::new("cantus-export-presets"),
         "",
         &mut sel,
         &cards,
         1,
+        true,
     );
     for (p, r) in Preset::ALL.iter().zip(&rects) {
         put(ui, format!("preset#{}", *p as u8), *r);

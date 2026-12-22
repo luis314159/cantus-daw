@@ -301,8 +301,47 @@ after). Each screen over it, before round 51 (`fe47e550d`) → after:
 - The Logo and icon tab's logos and taskbar icons are drawn from the kit's atlas (one quad
   each in one mesh) instead of a texture each.
 
+## Pass 3 · Export fully in board 11 (2026-12-22)
+Export had the pattern's sentence and footer over the old form. Its body is the board's now
+(`views/export_dialog.rs`, `views/export_rows.rs`):
+- **The numbers as tiles above the form, live:** the length with the tail (a clock; for stems
+  «each of N files»); the estimated size on disk (exact for WAV, «about» for the compressed
+  formats); the loudness target («−14 LUFS», «peaks at or under −1.0 dBTP» under it) or «Mixed — the level as
+  mixed, not normalised»; the format summary («MP3 320 kbps» over «48 kHz · Stereo»). The old
+  summary line at the bottom is gone.
+- **Presets as choice cards** down the left column, each with its one-line consequence
+  (Streaming, CD, Stems for mastering, Podcast, Custom). Streaming is marked Recommended; Stems
+  for mastering when the scope is stems. A card's hint gives its settings in full. On the light
+  looks the cards are lifted to the dialog's face (`dialog_parts::cards_at(…, raised)`), so they
+  read as sheets on the side column's grey; on the dark looks they keep the tile tint.
+- **«Details» folded** under the form, its line naming what it holds: the tail, the sample
+  rate, MP3's bit-rate mode, and the tags (Title, Artist, Album, Year, Comment).
+- **Tests:** `panels51_e2e::the_export_size_tile_follows_the_format` opens Export through the
+  rig (`assemble`), clicks WAV then MP3 on the real rows and reads the tiles: the format tile
+  names each, the WAV's size is more than twice the MP3's, the length reads as a clock. The fit
+  test already shot Export, Stems and Convert to MIDI in both languages; it passes with the new
+  bodies. Two older tests reached rows now folded: `export_options`' `rect()` opens «Details»
+  when a row is not drawn, and `text_fields::esc_in_an_export_tag…` opens it before the tag.
+  Every other export test is unchanged and green.
 
-## Scores (out of 10), after pass 2
+**Separate stems** gets the tiles (seconds of audio and in how many clips; 4 or 6 stems as new
+tracks under the source; the model's download size, or Ready) above its choices, which were
+already cards (Parts, Quality). The licence sentence in the foot now stands apart from the
+rows scrolling above it. **Convert to MIDI** gets the tiles (the source's seconds and name; the
+model's size, or Ready) above its three cards (Melody, Notes and chords — recommended, Drums).
+Its knobs and the destination rows stay rows: they are settings, not a choice between ways.
+
+Shots: `built/panels-dlg-{export,stems,transcribe}-{calm,night,paper}-{100,200}-es.jpg`, each
+beside board 11. Tests run for this pass (all green, 148 in 11 binaries): click_paths 17,
+dialogs51_fit 17, export_dialog 8, export_files 12, export_options 18, pack_sounds 19 (1
+ignored, as before), panels51_e2e 11, stems_dialog_foot 1, stems_review2 25, text_fields 7,
+transcribe_convert 13; clippy `-D warnings` clean on the touched targets.
+
+Score for Export: **9.5**. Known: the form's right column is short beside the preset cards, so
+at 100 % a band of the dialog stays empty under «Details»; the board has no Export sheet to say
+how tall it should be, and shrinking the dialog would move it each time Details opens.
+
+## Scores (out of 10), after pass 3
 - 8 · Settings › Appearance — **9.5**: to the board in the three looks; 18 draw calls over the
   window (59 before the round). Still known: the section titles are the kit's Section weight,
   a step lighter than the board's bold (a kit-wide role, not this page's).
@@ -312,7 +351,7 @@ after). Each screen over it, before round 51 (`fe47e550d`) → after:
   titles.
 - 10 · Session view — **10**: nothing more is known to change.
 - 11 · Dialogs — **9.5**: the pattern in every dialog that is one, each with a fit test in both
-  languages. Known: the dance import and Make… windows are tools more than questions; their
+  languages; Export, Separate stems and Convert to MIDI now fully in the board (pass 3). Known: the dance import and Make… windows are tools more than questions; their
   body keeps its own layout under the pattern's sentence and footer.
 - 12 · Menus — **9**: the painter does its part in every menu; the Edit menu's order, its
   section titles and the Undo/Redo icons wait for `transport_menus.rs`'s owner.

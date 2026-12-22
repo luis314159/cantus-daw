@@ -151,6 +151,8 @@ pub fn actions(
         }
         ModelStatus::Absent { accepted } => {
             if !accepted {
+                // Apart from the rows scrolling above it: the note is the foot's, not a row's.
+                ui.add_space(8.0 * s.k);
                 ws::wrapped(ui, &t("stems.accept_note"), Role::Body, s.t.text_dim, w);
             }
             let label = if *accepted {

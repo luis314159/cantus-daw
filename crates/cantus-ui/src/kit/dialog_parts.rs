@@ -195,8 +195,27 @@ pub fn cards_in(
     items: &[Card],
     per_row: usize,
 ) -> (bool, Vec<Rect>) {
+    cards_at(ui, id, title, sel, items, per_row, false)
+}
+
+/// [`cards_in`] on a side column's ground (`raised`): a light look lifts each card to the
+/// dialog's own face, which reads as a sheet on the grey; a dark one keeps the tile's tint.
+pub fn cards_at(
+    ui: &mut Ui,
+    id: Id,
+    title: &str,
+    sel: &mut usize,
+    items: &[Card],
+    per_row: usize,
+    raised: bool,
+) -> (bool, Vec<Rect>) {
     let s = Style::current();
     let k = s.k;
+    let base = if raised && !s.t.dark {
+        s.t.menu
+    } else {
+        tile_fill(&s)
+    };
     if !title.is_empty() {
         head(ui, title);
     }
@@ -250,9 +269,9 @@ pub fn cards_in(
             b.register(r, "dialog_card", TOKENS, &[]);
             let rr = b.snap_rect(r);
             let fill = if resp.hovered() && c.enabled && !on {
-                mix(tile_fill(&s), s.t.text, 0.05)
+                mix(base, s.t.text, 0.05)
             } else {
-                tile_fill(&s)
+                base
             };
             b.rrect(rr, s.r(6.0), Fill::Solid(fill));
             if on {
