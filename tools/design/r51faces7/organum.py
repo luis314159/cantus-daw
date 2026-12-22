@@ -60,21 +60,21 @@ THEMES = {
                   WELL="#150f0b", WELL_EDGE="#000000", RULE="#6b553f", SHADE=0.45, SCALE="#c8b195",
                   DIAL=("#6a5240", "#3f2f22", "#22180f"), PAPER="#efe8d6", PAPER2="#e6dec9", PGRID="#c4cfd6",
                   PGRID2="#d6dde2", PINK="#3a2e22", PDIM="#6d5c49", TAB=("#fbf4e2", "#e9dcbd", "#bfae8c"),
-                  TAB_OFF=("#cdbf9f", "#b3a383", "#8f8165"), TAB_INK="#2d2216", TAB_OFF_INK="#4d4130",
+                  TAB_OFF=("#cdbf9f", "#b3a383", "#8f8165"), TAB_INK="#2d2216", TAB_OFF_INK="#342a1e",
                   KEYS="#f6f3ec", BLACK="#17120e", VIOLET="#b48cf0", SCREW="#a8957d", CHIP="#d6b16f"),
     "paper": dict(GLOW=0, CASE=("#d9c6ae", "#c7b095"), WOOD=("#e8d6bd", "#dcc6a7", "#ccb18f"), GRAIN="#c9ad88",
-                  EDGE="#8c7254", LABEL="#33251a", DIM="#5d4834", INK="#1d140c", ACC="#3d6e1c", AMBER="#9a5a07",
+                  EDGE="#8c7254", LABEL="#33251a", DIM="#4b3826", INK="#1d140c", ACC="#2c5510", AMBER="#9a5a07",
                   WELL="#fbf6ee", WELL_EDGE="#9c8466", RULE="#b29673", SHADE=0.14, SCALE="#5d4834",
                   DIAL=("#7a5f49", "#4d392a", "#2a1e14"), PAPER="#f4eedd", PAPER2="#ebe3cf", PGRID="#c4cfd6",
                   PGRID2="#d6dde2", PINK="#3a2e22", PDIM="#6d5c49", TAB=("#fffaf0", "#f1e6cc", "#c9b896"),
                   TAB_OFF=("#d8cbad", "#c3b394", "#9c8e72"), TAB_INK="#2d2216", TAB_OFF_INK="#4d4130",
-                  KEYS="#fbf9f4", BLACK="#1d1712", VIOLET="#7444c4", SCREW="#9c8466", CHIP="#86601c"),
+                  KEYS="#fbf9f4", BLACK="#1d1712", VIOLET="#7444c4", SCREW="#9c8466", CHIP="#634208"),
     "night": dict(GLOW=2.4, CASE=("#16100c", "#0d0907"), WOOD=("#382a1e", "#2b2016", "#1f1710"), GRAIN="#47362a",
                   EDGE="#050302", LABEL="#e8dccb", DIM="#c2ad94", INK="#f7efe2", ACC="#7cc947", AMBER="#e89a30",
                   WELL="#0d0906", WELL_EDGE="#000000", RULE="#5a4634", SHADE=0.55, SCALE="#bea78c",
                   DIAL=("#5e4838", "#38291d", "#1d140d"), PAPER="#ddd5c2", PAPER2="#d3cab5", PGRID="#b3bec4",
                   PGRID2="#c5cdd1", PINK="#33281d", PDIM="#5f5040", TAB=("#efe6d0", "#dccfaf", "#b2a280"),
-                  TAB_OFF=("#c0b292", "#a69677", "#83755a"), TAB_INK="#2a1f14", TAB_OFF_INK="#43382a",
+                  TAB_OFF=("#c0b292", "#a69677", "#83755a"), TAB_INK="#2a1f14", TAB_OFF_INK="#2b2318",
                   KEYS="#e9e5dc", BLACK="#120e0b", VIOLET="#ad86ec", SCREW="#9a8770", CHIP="#c9a565"),
 }
 THEME = "slate"
@@ -89,7 +89,7 @@ def use(theme):
 use("slate")
 
 # Amber printed on the chart (≥ 4.5:1 on its cream in every theme).
-AMBER_P = "#874600"
+AMBER_P = "#7a3d00"
 
 # ------------------------------------------------------------------ the state (today's shot)
 FEET = ["16′", "5⅓′", "8′", "4′", "2⅔′", "2′", "1⅗′", "1⅓′", "1′"]
@@ -102,6 +102,7 @@ HORN_ANG, DRUM_ANG = 0.13, 0.62          # turns (telemetry)
 SPEED = 2                                # 0 stop, 1 slow, 2 fast
 PERC_ON, PERC_THIRD, PERC_FAST, PERC_SOFT, PERC_STEAL = True, True, True, False, True
 PERC_T60 = 1.00
+PERC_ENV = 0.35                          # the telemetry's percussion level now
 VIB_MODE, VIB_UP, VIB_LOW, SCAN_POS = 5, False, False, 0.64
 VIB_MODES = ["V1", "V2", "V3", "C1", "C2", "C3"]
 SPAN = [3, 6, 10]
@@ -285,7 +286,8 @@ def drawbar(s, cx, rail, step, value, kind, foot):
     tw_, th = 31, 24
     s.rect(cx - tw_ / 2, bottom + 2, tw_, th, 6, fill="#000", op=0.5)
     s.rect(cx - tw_ / 2, bottom, tw_, th, 6, fill=s.lin([(0, col[0]), (1, col[1])]),
-           stroke="#000" if kind != "white" else "#7d715e", sw=0.8)
+           stroke="#000" if kind != "white" else ("#7d715e" if THEME != "paper" else "#4f4332"),
+           sw=0.8 if not (kind == "white" and THEME == "paper") else 1.4)
     s.line(cx - tw_ / 2 + 5, bottom + 2, cx + tw_ / 2 - 5, bottom + 2, "#ffffff", 0.9, op=0.35)
     s.text(cx, bottom + th / 2 + 4.6, str(int(value)), 13, col[2], MONO, 600, "middle")
 
@@ -307,8 +309,12 @@ def drawbar_card(s, x, y, w, h, es=False):
     rail = y + 46
     s.rect(x + 8, rail - 12, w - 16, 12, 2, fill=s.lin([(0, mix(WOOD[2], "#000000", 0.35)), (1, mix(WOOD[2], "#000000", 0.6))]))
     s.line(x + 8, rail, x + w - 8, rail, "#000", 1.2, op=0.6)
+    chan = mix(WOOD[2], "#000000", 0.30) if THEME != "paper" else mix(WOOD[2], "#000000", 0.12)
     for i, cx in enumerate(COLS):
         cx += x - 10
+        s.rect(cx - 8, rail, 16, 8 * 22 + 4, 3, fill=chan, op=0.55)
+        for n in range(1, 9):
+            s.line(cx - 8, rail + n * 22, cx - 5, rail + n * 22, DIM, 0.8, op=0.5)
         s.rect(cx - 9, rail - 9, 18, 7, 2, fill="#0b0806")
         drawbar(s, cx, rail, 22, UPPER[i], KIND[i], FEET[i])
         s.text(cx, y + h - 14, FEET[i], 12.5, LABEL, SANS, 600, "middle")
@@ -447,7 +453,9 @@ def perc_card(s, x, y, w, h, es=False):
     x0, x1, y0, y1 = px + 6, px + pw - 8, py + 18, py + ph - 4
     s.poly([(x0, y1), (x0, y0), (x0 + (x1 - x0) / 1.1, y1)], fill=AMBER_P, op=0.18, closed=True)
     s.line(x0, y0, x0 + (x1 - x0) / 1.1, y1, AMBER_P, 2)
-    s.circle(x0 + (x1 - x0) / 1.1 * 0.25, y0 + (y1 - y0) * 0.25, 3.4, fill=AMBER_P)
+    # where the percussion is now (telemetry 0.35 = −9.1 dB, so 0.15 of its −60 dB fall)
+    f = -20 * math.log10(PERC_ENV) / 60
+    s.circle(x0 + (x1 - x0) / 1.1 * f, y0 + (y1 - y0) * f, 3.4, fill=AMBER_P)
     data_close(s)
     names = (("2.º", "3.º"), ("Rápida", "Lenta"), ("Normal", "Suave")) if es else \
         (("2nd", "3rd"), ("Fast", "Slow"), ("Normal", "Soft"))
@@ -488,13 +496,13 @@ def selector(s, cx, cy, r, pos, labels):
 def vib_card(s, x, y, w, h, es=False):
     wood(s, x, y, w, h, seed=15)
     title(s, x + 12, y + 20, "Vibrato / coro" if es else "Vibrato / chorus", w - 24)
-    px, py, pw, ph = x + 10, y + 30, w - 20, 46
+    px, py, pw, ph = x + 10, y + 30, w - 20, 36
     paper(s, px, py, pw, ph, fine=11)
     span = SPAN[VIB_MODE % 3]
     t = (f"{VIB_MODES[VIB_MODE]}: sweeps {(span - 1) * TAP_MS:.2f} ms of line at {VIB_HZ:.2f} Hz" if not es else
          f"{VIB_MODES[VIB_MODE]}: recorre {(span - 1) * TAP_MS:.2f} ms de línea a {VIB_HZ:.2f} Hz")
     s.text(px + 6, py + 13, t, 11, PINK, SANS, 500)
-    ly = py + 30
+    ly = py + 26
     x0, x1 = px + 12, px + pw - 12
     dx = (x1 - x0) / (TAPS - 1)
     s.rect(x0 - 5, ly - 7, (span - 1) * dx + 10, 14, 4, fill=AMBER_P, op=0.16)
@@ -506,7 +514,7 @@ def vib_card(s, x, y, w, h, es=False):
         sx = x0 + SCAN_POS * (x1 - x0)
         s.line(sx, ly - 10, sx, ly + 10, AMBER_P, 2.5)
         data_close(s)
-    sel_cx, sel_cy = x + 62, y + h - 36
+    sel_cx, sel_cy = x + 62, y + h - 30
     selector(s, sel_cx, sel_cy, 19, VIB_MODE, VIB_MODES)
     tx = x + 132
     tw_ = (x + w - 10 - tx - 6) / 2
@@ -548,12 +556,18 @@ def dial_cards(s, x, y, w, h, es=False, r=20, gap=6, pad=8, size=11):
         cx0 += cw + gap * k
 
 
+def menu_key(s, x, y):
+    """The card's ••• menu: a small key with three round dots."""
+    key = mix(WOOD[2], "#000000", 0.35) if THEME != "paper" else mix(WOOD[0], "#ffffff", 0.35)
+    s.rect(x, y, 26, 14, 3, fill=key, stroke=EDGE, sw=0.6)
+    for k in range(3):
+        s.circle(x + 7 + k * 6, y + 7, 1.6, fill=LABEL)
+
+
 def macros_card(s, x, y, w, h, es=False):
     wood(s, x, y, w, h, seed=30)
     caps(s, x + 12, y + 22, "Macros", 12, track=0.12)
-    s.rect(x + 12, y + 32, 26, 14, 3, fill=mix(WOOD[2], "#000000", 0.35), stroke=EDGE, sw=0.6)
-    for k in range(3):
-        s.circle(x + 19 + k * 6, y + 39, 1.6, fill=LABEL)
+    menu_key(s, x + 12, y + 32)
     step = (w - 110) / 4
     for i, (name, amt) in enumerate(MACROS):
         cx = x + 104 + step * i
@@ -565,9 +579,7 @@ def macros_card(s, x, y, w, h, es=False):
 def mod_card(s, x, y, w, h, es=False):
     wood(s, x, y, w, h, seed=31)
     caps(s, x + 12, y + 22, "Modulación" if es else "Modulation", 12, track=0.12)
-    s.rect(x + 12, y + 32, 26, 14, 3, fill=mix(WOOD[2], "#000000", 0.35), stroke=EDGE, sw=0.6)
-    for k in range(3):
-        s.circle(x + 19 + k * 6, y + 39, 1.6, fill=LABEL)
+    menu_key(s, x + 12, y + 32)
     cx = x + 14 + caps_w("Modulación" if es else "Modulation", 12, 0.12) + 18
     cw = (x + w - 12 - cx - 3 * 6) / 4
     for i, n in enumerate(MOD_SRC):
@@ -650,10 +662,10 @@ def pairs():
         ("on tab word", TAB_INK, TAB[1], "text"), ("off tab word", TAB_OFF_INK, TAB_OFF[1], "text"),
         ("on tab against off tab", TAB[0], TAB_OFF[2], "ui"),
         ("value arc on walnut", ACC, WOOD[2], "ui"), ("macro reach on walnut", VIOLET, WOOD[2], "ui"),
-        ("dial rim on walnut", mix(DIAL[0], "#ffffff", 0.40), WOOD[2], "ui"),
+        ("dial edge on its wood", mix(DIAL[0], "#ffffff", 0.40) if THEME != "paper" else DIAL[2], WOOD[2], "ui"),
         ("dial index on knob", "#f4ead6", DIAL[1], "ui"), ("default notch on walnut", INK, WOOD[2], "ui"),
         ("scale tick on walnut", SCALE, WOOD[2], "ui"), ("drawbar on chart", PINK, PAPER2, "ui"),
-        ("green tab on walnut", ACC, WOOD[1], "ui"), ("white drawbar tip on walnut", "#fbf8f1", WOOD[2], "ui"),
+        ("green tab on walnut", ACC, WOOD[1], "ui"), ("white drawbar tip on walnut", "#fbf8f1" if THEME != "paper" else "#4f4332", WOOD[2], "ui"),
         ("brown tip number", "#f4e6cf", "#5c3815", "text"), ("white tip number", "#2a1f14", "#d9d1c2", "text"),
         ("shaft number", "#4a3e2e", "#e3dccd", "text"), ("plate digits", TAB_INK, TAB[1], "text"),
         ("drawbar footage", LABEL, WOOD[2], "text"), ("chip bar on chip", CHIP, WOOD[2], "ui"),
@@ -692,7 +704,7 @@ TEXT = dict(
          "percussion as the B-3's tabs over its decay; the vibrato's six-position selector with its scanner line "
          "and the manuals' tabs; three rows of numbered dials; macros, modulation and keyboard as today",
     B_en="«Tabs»: every switch an ivory tab in one rank across the top, the drawbars wide in the middle, every "
-         "dial in one row; no charts",
+         "dial in one row; no charts (a direction sketch: no rotary picture, no readings)",
     why_en="A shows what each drawbar sounds right under it and gives every switch its ivory tab, as the "
            "instrument does; B is true to the B-3 but shows nothing of the sound",
 )
@@ -702,7 +714,51 @@ PASSES = [
          changed=["First board: the drawbars hanging from the rail over the chart of what they sound, the "
                   "cabinet from the front with the speed tabs, percussion and vibrato as tabs and a selector, "
                   "three dial rows, macros, modulation, keyboard"],
-         still=["to be measured and compared with today"]),
+         still=["the chart's dB scale under the first column; Leakage and Release click touching; the sweep read "
+                "1.10 ms (span × 0.11) where today's law gives 0.99"]),
+    dict(n=2, lenses=(5, 4, 5, 5, 4), score=9.2,
+         changed=["the drawbars' columns 45 → 38 px (tips 31 wide) so the dial row gets 626 px: each dial's slot as "
+                  "wide as its longer label in English or Spanish, the cards' widths shared out by those needs and "
+                  "their titles; the chart's dB scale (0, −12, −24) clear of the first column",
+                  "the scanner's sweep by its law, (span − 1) × 0.11 ms = 0.99 ms for C3, as today",
+                  "the cabinet redrawn: the speaking bell flared and foreshortened by the horn's angle, the dummy "
+                  "arm, the drum a cylinder with its scoop's window where it faces",
+                  "Spanish: «Preamp. y expresión» (the full «Preamplificador y expresión» does not fit a third of "
+                  "the row)"],
+         still=["compare mark by mark with today; contrast on Paper and Night"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 4), score=9.6,
+         changed=["compared with today's 200 % shot mark by mark: the L and R microphones of today's rotary card "
+                  "were missing — drawn before the cabinet at the horn's height on dashed leads; the modulation "
+                  "chips carry today's gold bar (not invented colours); everything else found: the registration "
+                  "88 8000 000, the nine tips and their B-3 colours, the footages, the rotary's pilot, Horn 318 → "
+                  "420 and Drum 131 → 357 rpm, Stop / Slow / Fast, the percussion's pilot, its decay «to −60 dB in "
+                  "1.00 s» and the dot of its level now, 2nd / 3rd, Fast / Slow, Normal / Soft, Takes the 1′, the "
+                  "scanner's line and span, «no manual goes through it», V1 … C3, Upper and Lower, the nine dials "
+                  "with their values, the violet reach of Drive, Key click and Brilliance (macros 1, 3, 4), Gain's "
+                  "green arc from 0 dB, every default notch, the macros' and modulation's ••• menus, the keyboard",
+                  "turns from cantus-core's ranges (click −60 … +6, leak −80 … −20, levels −40 … +6, gain −48 … +12)",
+                  "contrast: off tab words darker (≥ 4.76:1 in every theme), Paper's dim ink, green arc and chip "
+                  "bars, Night's amber on the chart; the ••• keys light on Paper",
+                  "each drawbar's channel recessed in the wood, its eight steps ticked, so the bars pushed in read "
+                  "as travel, not empty wood",
+                  "the vibrato's chart 36 px tall so the selector's V3 and C1 clear it"],
+         still=["the percussion's envelope dot was placed by eye"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the percussion's dot where the law puts it: the telemetry's level 0.35 is −9.1 dB, 0.15 of its "
+                  "fall to −60 dB in 1.00 s",
+                  "self-review at 100 % and 2× in Slate, Paper and Night and in Spanish: nothing touches, nothing "
+                  "over data, every control of today's Play view present; measure2: covered none, smallest text 11 "
+                  "px, nine dials 40.1 px and four macros 38.1 px visible, densest 200 × 200 the drawbars' shafts "
+                  "(36 items against a median of 17: their printed steps, earned)"],
+         still=["new strings for the code: «What it sounds on a C4», «drawbar», «percussion», «dB · 3 dB a step», "
+                "«taken», «Through it» and their Spanish; «Preamp. y expresión» as the Spanish card title",
+                "for the code: the chart's columns follow the drawbars' (the same x); the percussion's hollow bar is "
+                "drawn at its normal level (0 dB), Soft lowers it by perc.soft; the horn's foreshortening and the "
+                "scoop come from tel::HORN_ANGLE and DRUM_ANGLE; Night's bloom as the kit's glow rings",
+                "differs from today on purpose: the rotary seen from the front instead of from above (Rota's A owns "
+                "the view from above and the half-moon); the percussion and vibrato pairs as ivory stop tabs (the "
+                "skin's own switch) and the vibrato's six modes as the B-3's chicken-head selector; the "
+                "registration's sound shown under the bars (new)"]),
 ]
 
 
