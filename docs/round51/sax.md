@@ -1305,6 +1305,32 @@ Nothing held, so the engine, its goldens, gates and CPU are round 15's.
 **For the ear**: `escucha-rust\dsp38\` puts DSP 36's B♭2 f beside the three real tenors' (SaxTimbre,
 Brett, Good-sounds), with `NOTAS.txt` in Spanish: does it sound like one more tenor among them?
 
+## Round 17: the geometry searched again, a calibration per register (nothing in the engine, DSP 36, 2026-12-22)
+
+The reference first (winds/w0, `docs/winds/analysis.md` §21). Nothing held, so the engine is
+round 16's.
+
+- **The tenor geometry.** No measured tenor bore, bow, neck or mouthpiece interior turned up under
+  a licence that lets a number ship:
+  - OpenWInD (GPL-3.0) has no saxophone;
+  - a CT-scanned Jupiter tenor (Jensch & Grothe, DAGA 2021) keeps its profile in an unpublished
+    bachelor thesis. The paper's tone-hole ratio, 0.54 against v41's unsized 0.78, worsened the
+    tenor (5.73 → 6.13 dB; 70 pp off its regime).
+
+  A request to UNSW for their tenor impedance as a fitting target is drafted for the owner
+  (`winds-archive\rust-work\r17\draft-request-unsw.txt`, not sent).
+- **v48, a calibration per register** (round 16's trade-off between B♭2 and tenor 55–65), fitted
+  on each register's calibration notes and blended by the note:
+  - the tenor gains on every set (fresh notes 7.22 / 7.58 → 4.92 / 5.73 dB, 21 of 23 cells better);
+  - the alto loses (fresh 6.39 / 7.04 → 7.08 / 7.43);
+  - the reference's battery goes 17 → 27, because the curves move the air between the harmonics.
+
+  **Not taken.** The engine's half (`EqBlend` per note in the kernels) was written and withdrawn;
+  r51/sax builds at round 16's state.
+
+  Next: the tenor's register curves together with its turbulence per note fitted again to the
+  takes' air.
+
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
 | What | How it was measured | Result |
