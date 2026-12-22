@@ -116,7 +116,7 @@ impl Song {
     }
 
     /// The next frame, left and right.
-    pub fn next(&mut self) -> (f32, f32) {
+    pub fn frame(&mut self) -> (f32, f32) {
         let n = self.n;
         self.n += 1;
         let bar = n / BAR;

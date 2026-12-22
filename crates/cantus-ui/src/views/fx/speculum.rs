@@ -820,7 +820,7 @@ pub fn demo_feed(app: &mut CantusApp) {
     let mut song = demo::Song::default();
     for blk in 0..demo::LEN / block {
         for (a, b) in l.iter_mut().zip(r.iter_mut()) {
-            (*a, *b) = song.next();
+            (*a, *b) = song.frame();
         }
         let last = (blk * block + block - 1) as f64;
         v.feed(&l, &r, Some((last / demo::BEAT as f64, 128.0)));
