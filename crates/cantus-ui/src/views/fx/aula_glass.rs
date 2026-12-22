@@ -699,7 +699,10 @@ impl Glass {
         }
         let foot = m.p(0.0, YF).y;
         let (top, bot) = (m.p(0.0, Y0).y, foot);
-        for (edge, col, fop) in [(&lows, p.gold_d, 0.40f32), (&highs, p.blue_d, 0.42)] {
+        // The lows' body under, the highs' over it, the denser: where both lie the blue
+        // reads, and where the lows outlast the highs (or the highs ring over them) the
+        // band between the two edges is the one colour alone.
+        for (edge, col, fop) in [(&lows, p.gold_d, 0.40f32), (&highs, p.blue_d, 0.58)] {
             if edge.len() < 2 {
                 continue;
             }
@@ -1164,19 +1167,22 @@ impl Glass {
                     let t = g.pre + v.max(0.0) / 1000.0;
                     let x = g.x(t);
                     let y = (self.edge_at(g, t) + 1.0).clamp(Y0, YF);
-                    (
-                        pos2(x, y),
-                        true,
-                        [
-                            Some((x + 10.0, Y0 - 24.0, false)),
-                            Some((x - 10.0, Y0 - 24.0, true)),
-                            // Reversed, the inset has that corner: beside its dot.
-                            Some((x + 12.0, y - 34.0, false)),
-                            Some((x + 14.0, y - 10.0, false)),
-                            None,
-                            None,
-                        ],
-                    )
+                    // Above the plot, as the board; beside its dot when the dot is low (a
+                    // reversed response starts quiet), so the chip stays by what it moves.
+                    let top = [
+                        Some((x + 10.0, Y0 - 24.0, false)),
+                        Some((x - 10.0, Y0 - 24.0, true)),
+                    ];
+                    let near = [
+                        Some((x + 12.0, y - 34.0, false)),
+                        Some((x + 14.0, y - 10.0, false)),
+                    ];
+                    let (a, b) = if y > (Y0 + YF) * 0.5 {
+                        (near, top)
+                    } else {
+                        (top, near)
+                    };
+                    (pos2(x, y), true, [a[0], a[1], b[0], b[1], None, None])
                 }
                 Grip::Decay => {
                     let t = g.pre + g.kept * g.decay_share();
