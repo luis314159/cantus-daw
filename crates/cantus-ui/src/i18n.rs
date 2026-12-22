@@ -227,6 +227,12 @@ impl Locale {
                 include_str!("../locales/areas/face_speculum.en.txt"), // r51:faces2
                 include_str!("../locales/areas/face_discrimen.en.txt"), // r51:faces2
                 include_str!("../locales/areas/face_nitor.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_flexus.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_saltus.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_exemplar.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_porta.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_tonus.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_culmen.en.txt"), // r51:faces3
                 include_str!("../locales/areas/rack_look.en.txt"), // r48:contract
             ],
             Locale::Es => &[
@@ -422,6 +428,12 @@ impl Locale {
                 include_str!("../locales/areas/face_speculum.es.txt"), // r51:faces2
                 include_str!("../locales/areas/face_discrimen.es.txt"), // r51:faces2
                 include_str!("../locales/areas/face_nitor.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_flexus.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_saltus.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_exemplar.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_porta.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_tonus.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_culmen.es.txt"), // r51:faces3
                 include_str!("../locales/areas/rack_look.es.txt"), // r48:contract
             ],
         }

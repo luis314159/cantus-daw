@@ -111,6 +111,26 @@ pub use discrimen::*;
 mod nitor;
 pub use nitor::*;
 
+// The third batch (docs/round51/faces3.md).
+#[path = "boards_flexus.rs"]
+mod flexus;
+pub use flexus::*;
+#[path = "boards_saltus.rs"]
+mod saltus;
+pub use saltus::*;
+#[path = "boards_exemplar.rs"]
+mod exemplar;
+pub use exemplar::*;
+#[path = "boards_porta.rs"]
+mod porta;
+pub use porta::*;
+#[path = "boards_tonus.rs"]
+mod tonus;
+pub use tonus::*;
+#[path = "boards_culmen.rs"]
+mod culmen;
+pub use culmen::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;
