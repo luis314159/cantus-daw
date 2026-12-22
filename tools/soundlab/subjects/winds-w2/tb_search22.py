@@ -16,6 +16,8 @@ A point counts only when the gates and the regime both pass; among those the dis
 takes |g20| / 50 + |pk| / 2 + |oe| / 3 + |cen| / 200 orders them.
 
     python -I tb_search22.py v74 41mf push=2.5,3.5,4.5 end=0.56,0.75 ms=80,160 damp=6,50 delay=40
+    python -I tb_search22.py v74 41mf damp_f=2,4 damp_ms=20,35 push=2.5,4 end=0.9,0.56 ms=80   # round 23: the lip's
+        # own damping searched too (factor, ms of `start_damp`)
     python -I tb_search22.py regime v74 41mf start_damp=6,50 overshoot_delay=40   # one point's track
 """
 import sys
@@ -104,7 +106,7 @@ def line(o):
             f"{o['reg_worst']:+5.0f} | {o['gates']}")
 
 
-def search(version, c, push, end, ms, damp, delay):
+def search(version, c, push, end, ms, damp, delay, damp_f=None, damp_ms=None):
     F.NEIGH = True
     env = F._env()
     T = env[0]
@@ -115,22 +117,24 @@ def search(version, c, push, end, ms, damp, delay):
     base = point(env, cell, version, {})
     print(f"  {'(as is)':44s} {line(base)}  d {distance(base, t):.2f}", flush=True)
     rows = []
-    for pu in push:
-        for en in end:
-            for m_ in ms:
-                over = F.with_entry(T, version, {}, "overshoot", cell.dyn, cell.midi, pu)
-                over.update(start_damp=tuple(damp), overshoot_delay=delay, press_course=(en, m_))
-                o = point(env, cell, version, over)
-                d = distance(o, t)
-                passed = o["reg_ok"] and o["gates"] == "ok"
-                rows.append((passed, d, pu, en, m_))
-                print(f"  push {pu:3.1f} end {en:4.2f} ms {m_:3.0f} {'PASS' if passed else 'fail':4s}            "
-                      f"{line(o)}  d {d:.2f}", flush=True)
+    damps = [(f_, m2) for f_ in (damp_f or [damp[0]]) for m2 in (damp_ms or [damp[1]])]   # round 23
+    for dmp in damps:
+        for pu in push:
+            for en in end:
+                for m_ in ms:
+                    over = F.with_entry(T, version, {}, "overshoot", cell.dyn, cell.midi, pu)
+                    over.update(start_damp=tuple(dmp), overshoot_delay=delay, press_course=(en, m_))
+                    o = point(env, cell, version, over)
+                    d = distance(o, t)
+                    passed = o["reg_ok"] and o["gates"] == "ok"
+                    rows.append((passed, d, pu, en, m_, dmp))
+                    print(f"  damp {dmp[0]:3.1f}/{dmp[1]:3.0f} push {pu:3.1f} end {en:4.2f} ms {m_:3.0f} "
+                          f"{'PASS' if passed else 'fail':4s} {line(o)}  d {d:.2f}", flush=True)
     ok = sorted(r for r in rows if r[0])
     print(f"  base passes: {base['reg_ok'] and base['gates'] == 'ok'}, d {distance(base, t):.2f}", flush=True)
     if ok:
-        p_, d_, pu, en, m_ = ok[0]
-        print(f"  -> best passing point: push {pu} end {en} ms {m_} (d {d_:.2f})", flush=True)
+        p_, d_, pu, en, m_, dmp = ok[0]
+        print(f"  -> best passing point: damp {dmp} push {pu} end {en} ms {m_} (d {d_:.2f})", flush=True)
     else:
         print("  -> no point passes every gate and the regime", flush=True)
 
@@ -150,7 +154,7 @@ def main(argv):
         return 0
     kv = {a.split("=")[0]: [float(x) for x in a.split("=")[1].split(",")] for a in argv[2:] if "=" in a}
     search(argv[0], argv[1], kv.get("push", [2.5]), kv.get("end", [0.56]), kv.get("ms", [80.0]),
-           kv.get("damp", [6.0, 50.0]), kv.get("delay", [40.0])[0])
+           kv.get("damp", [6.0, 50.0]), kv.get("delay", [40.0])[0], kv.get("damp_f"), kv.get("damp_ms"))
     return 0
 
 

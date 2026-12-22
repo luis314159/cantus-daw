@@ -245,8 +245,9 @@ def room():
             rows = shape.get((dyn, st), [])
             if rows:
                 med[st] = (float(np.nanmedian([r[0] for r in rows])), float(np.nanmedian([r[1] for r in rows])))
-                print(f"{dyn} {st:8s}: crest median {med[st][0]:.2f} churn median {med[st][1]:.3f} (n {len(rows)})",
-                      flush=True)
+                pw = float(np.nanmedian([r[2] for r in rows]))
+                print(f"{dyn} {st:8s}: crest median {med[st][0]:.2f} churn median {med[st][1]:.3f} "
+                      f"pitch wander 0.5-2 Hz {pw:+.1f} dB (n {len(rows)})", flush=True)
         if len(med) == 2:           # round 22: Iowa / TinySOL for `--roomshape`
             out.setdefault("shape", {})[dyn] = [med["iowa"][0] / med["tinysol"][0], med["iowa"][1] / med["tinysol"][1]]
     (C.OUT / "room18.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
@@ -256,7 +257,7 @@ def _deep_shape(m):
     import deep_figs as DF
     rd = {k: f for k, _, _, f, _ in DF.FEATURES}
     out = []
-    for k in ("crest", "phase_spread"):
+    for k in ("crest", "phase_spread", "psd_pitch_slow"):   # round 23: the slow pitch wander too
         try:
             v = rd[k](m)
             out.append(np.nan if v is None else float(v))
