@@ -62,6 +62,12 @@ def sheet(shots, unit, extras):
         for theme in ("slate", "paper", "night"):
             path = shots / f"{unit}-{theme}-100-{tag}.png"
             if path.exists():
+                # A state the designer drew too (`<unit>-A-<tag>.png`, Slate): beside its board.
+                drawn = BOARDS / f"{unit}-A-{tag}.png"
+                if theme == "slate" and drawn.exists():
+                    rows.append((f"{tag.capitalize()} — board (left), built at 100 % (right)",
+                                 [fit(Image.open(drawn), W), fit(Image.open(path), W)]))
+                    continue
                 rows.append((f"{theme.capitalize()} at 100 % — {tag}", [fit(Image.open(path), W)]))
     # Extras pair up two to a row.
     packed, pending = [], None
