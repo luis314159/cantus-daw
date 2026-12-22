@@ -71,6 +71,8 @@ pub(crate) struct StripSlot {
     pub active: bool,
     /// The block's peak, and the block it belongs to.
     pub peak: f32,
+    /// r51:w-editors — the block's peak, left and right apart (`peak` is their larger).
+    pub peak_lr: [f32; 2],
     pub peak_block: u64,
     /// Its compensation lines: the output edge, each send, each latent insert's dry path.
     pub out_line: Option<usize>,
@@ -137,6 +139,7 @@ impl StripSlot {
             rec_tap: None, // r40:pads
             active: false,
             peak: 0.0,
+            peak_lr: [0.0; 2], // r51:w-editors
             peak_block: 0,
             out_line: None,
             send_line: [None; MAX_SENDS_PER_STRIP],
@@ -445,6 +448,7 @@ pub(crate) fn run_strip(nodes: &Nodes, frame: &Frame, node: usize, slot: usize, 
     };
     if st.peak_block != ctx.block {
         st.peak = 0.0;
+        st.peak_lr = [0.0; 2]; // r51:w-editors
         st.peak_block = ctx.block;
     }
     // ---- gather, in canonical order, into the scratch pair ------------------------------
@@ -510,5 +514,7 @@ pub(crate) fn run_strip(nodes: &Nodes, frame: &Frame, node: usize, slot: usize, 
         super::strip_run::strip_outputs(nodes, ctx, slot, &mut st, &mut out, sc, fader);
     }
     nodes.strip_peak[slot].store(st.peak.to_bits(), Relaxed);
+    nodes.strip_peak_l[slot].store(st.peak_lr[0].to_bits(), Relaxed); // r51:w-editors
+    nodes.strip_peak_r[slot].store(st.peak_lr[1].to_bits(), Relaxed); // r51:w-editors
     nodes.strip_gr[slot].store(st.gr().to_bits(), Relaxed);
 }

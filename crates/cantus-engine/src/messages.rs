@@ -248,8 +248,11 @@ pub struct Meters {
     /// Each track's own output, before its strip: what the arrangement header shows.
     pub tracks: [f32; MAX_TRACKS],
     pub strip_count: usize,
-    /// Each strip after its fader: what the mixer shows.
+    /// Each strip after its fader: what the mixer shows (the louder of its two sides).
     pub strips: [f32; MAX_STRIPS],
+    /// Each strip after its fader, left and right apart (r51:w-editors): a strip panned
+    /// hard left reads on the left only. `strips` is the larger of the two, to the bit.
+    pub strip_lr: [[f32; 2]; MAX_STRIPS],
     /// Each strip's compressor gain reduction, dB (positive): the deepest of its working
     /// compressors in the block, 0 without one.
     pub strip_gr: [f32; MAX_STRIPS],
@@ -317,6 +320,7 @@ impl Default for Meters {
             tracks: [0.0; MAX_TRACKS],
             strip_count: 0,
             strips: [0.0; MAX_STRIPS],
+            strip_lr: [[0.0; 2]; MAX_STRIPS], // r51:w-editors
             strip_gr: [0.0; MAX_STRIPS],
             strip_own: [0; MAX_STRIPS],  // r46:input-well
             strip_wait: [0; MAX_STRIPS], // r46:input-well
