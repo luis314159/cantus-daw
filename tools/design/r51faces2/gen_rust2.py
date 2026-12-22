@@ -75,8 +75,15 @@ EXTRA = {
                    nickel2="#6f6976", nickel_n0="#c9c5cf", nickel_n1="#8f8996", nickel_n2="#5a5461",
                    badge_rule="#3a2450", badge_name="#3a1f52", badge_name_n="#1f0f30",
                    badge_line="#2a1838"),
+    "exemplar": dict(black="#000000", white="#ffffff", key_white="#f4f1fa", key_lit="#d6c4ff",
+                     key_edge="#3b3448", key_black="#1d1924", flag_ink="#120c1e", dot_paper="#f3eefc",
+                     src_env="#e8a040", src_int="#5aa8f0", src_play="#6cc070"),
     "saltus": dict(black="#000000", white="#ffffff", heard_ink="#141a04", mesh="#9ab07a",
                    bezel0="#2a2e35", bezel1="#0a0b0d", glass_mid="#0b0f0b"),
+    "porta": dict(black="#000000", white="#ffffff", pointer="#f1e4d4", hatch="#f4f7ee",
+                  nut_hi="#e8e2dc", nut_lo="#6e6660", bush_hi="#f4f0ec", bush_lo="#7a726c",
+                  lever="#cfc8c2", tip_lo="#8a827c", chrome_hi="#e9e4e0", chrome_lo="#5d5752",
+                  lamp_hole="#0b0705", seg_ink="#0c1a10"),
 }
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
