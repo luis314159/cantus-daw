@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Exemplar's paint in one room.
     ExemplarPal, ExemplarInk {
-        screen, screen_hi, vio, vio_hi, vio_dim, teal, ph_ink, ph_dim, grid, case, case_hi, plate, plate_edge, label, dim, ink, acc, acc_t, well, well_edge, disc, rim, track, key, key_ink, key_on, key_on_ink, rule, bezel,
+        screen, screen_hi, vio, vio_hi, vio_dim, teal, ph_ink, ph_dim, grid, case, case_hi, plate, plate_edge, label, dim, ink, acc, acc_t, well, well_edge, disc, rim, track, key, key_ink, key_on, key_on_ink, rule, bezel, black, white, key_white, key_lit, key_edge, key_black, flag_ink, dot_paper, src_env, src_int, src_play,
     } {
         glow, shade,
     }
@@ -45,6 +45,17 @@ pub const EXEMPLAR_SLATE: ExemplarPal = ExemplarPal {
     key_on_ink: hsl(260.0, 0.5556, 0.1059),
     rule: hsl(261.8, 0.1392, 0.3098),
     bezel: hsl(257.1, 0.2800, 0.0490),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    key_white: hsl(260.0, 0.4737, 0.9627),
+    key_lit: hsl(258.3, 1.0000, 0.8843),
+    key_edge: hsl(261.0, 0.1613, 0.2431),
+    key_black: hsl(261.8, 0.1803, 0.1196),
+    flag_ink: hsl(260.0, 0.4286, 0.0824),
+    dot_paper: hsl(261.4, 0.7000, 0.9608),
+    src_env: hsl(34.3, 0.7850, 0.5804),
+    src_int: hsl(208.8, 0.8333, 0.6471),
+    src_play: hsl(122.9, 0.4000, 0.5882),
     glow: 0.0,
     shade: 0.45,
 };
@@ -79,6 +90,17 @@ pub const EXEMPLAR_NIGHT: ExemplarPal = ExemplarPal {
     key_on_ink: hsl(260.0, 0.5556, 0.1059),
     rule: hsl(262.1, 0.1570, 0.2373),
     bezel: hsl(255.0, 0.3333, 0.0235),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    key_white: hsl(260.0, 0.4737, 0.9627),
+    key_lit: hsl(258.3, 1.0000, 0.8843),
+    key_edge: hsl(261.0, 0.1613, 0.2431),
+    key_black: hsl(261.8, 0.1803, 0.1196),
+    flag_ink: hsl(260.0, 0.4286, 0.0824),
+    dot_paper: hsl(261.4, 0.7000, 0.9608),
+    src_env: hsl(34.3, 0.7850, 0.5804),
+    src_int: hsl(208.8, 0.8333, 0.6471),
+    src_play: hsl(122.9, 0.4000, 0.5882),
     glow: 2.2,
     shade: 0.55,
 };
@@ -113,6 +135,17 @@ pub const EXEMPLAR_PAPER: ExemplarPal = ExemplarPal {
     key_on_ink: hsl(0.0, 0.0000, 1.0000),
     rule: hsl(264.5, 0.1897, 0.7725),
     bezel: hsl(261.0, 0.1042, 0.3765),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    key_white: hsl(260.0, 0.4737, 0.9627),
+    key_lit: hsl(258.3, 1.0000, 0.8843),
+    key_edge: hsl(261.0, 0.1613, 0.2431),
+    key_black: hsl(261.8, 0.1803, 0.1196),
+    flag_ink: hsl(260.0, 0.4286, 0.0824),
+    dot_paper: hsl(261.4, 0.7000, 0.9608),
+    src_env: hsl(34.3, 0.7850, 0.5804),
+    src_int: hsl(208.8, 0.8333, 0.6471),
+    src_play: hsl(122.9, 0.4000, 0.5882),
     glow: 0.0,
     shade: 0.12,
 };

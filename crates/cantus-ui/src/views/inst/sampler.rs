@@ -30,6 +30,9 @@ mod presets;
 pub mod sf2;
 #[path = "sampler_sfz.rs"]
 pub mod sfz;
+/// r51:faces3 — the station, Exemplar's face of its own (ADR 0190).
+#[path = "sampler_station.rs"]
+pub mod station;
 #[path = "sampler_slices.rs"] // r37:piano (ADR 0099): Sectio's card
 mod slices;
 #[path = "sampler_wave.rs"]
@@ -83,6 +86,8 @@ pub struct State {
     /// r42:strings-rec — the zone card's page: 0 its ranges and levels, 1 how it is played
     /// (articulation, bow, the controller crossfade; ADR 0158).
     pub zone_page: u8,
+    /// r51:faces3 — what the station face keeps between frames.
+    pub station: station::Face,
 }
 
 /// Every command that replaces the instrument's zones and groups with an import's: one

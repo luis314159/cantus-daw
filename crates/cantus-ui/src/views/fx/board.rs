@@ -56,6 +56,12 @@ impl Map {
         Map::sized(body, 38.0, vec2(w, h - 62.0))
     }
 
+    /// r51:faces3 — an instrument's board drawn on a `w` × `h` window: the instrument
+    /// shell's 28-point header and 24-point footer round its body (Exemplar's 1040 × 680).
+    pub fn instrument(body: Rect, w: f32, h: f32) -> Map {
+        Map::sized(body, 28.0, vec2(w, h - 52.0))
+    }
+
     fn sized(body: Rect, head: f32, size: Vec2) -> Map {
         let k = (body.width() / size.x)
             .min(body.height() / size.y)

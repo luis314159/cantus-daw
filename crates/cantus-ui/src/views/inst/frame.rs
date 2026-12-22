@@ -532,10 +532,16 @@ fn shell_body(
     // rows there: the Edit view keeps them).
     let mixer_shown = (app.inst.view == View::Mixer && has_mixer(spec.kind))
         || (app.inst.view == View::Play && spec.kind == InstrumentKind::Chorda);
+    // r51:faces3 — Exemplar's station face lays its macros and sources out itself, at its
+    // foot beside the zone's inspector (the approved board); the keyboard docks under it.
+    let station = spec.kind == InstrumentKind::Sampler
+        && app.inst.view == View::Edit
+        && sampler::station::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
-    ) && !mixer_shown)
+    ) && !mixer_shown
+        && !station)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -559,11 +565,24 @@ fn shell_body(
     });
     // r49:tympanum — the new face's stage and walls reach the body's edges (its Matrix
     // keeps the ground's padding).
+    let station_keys = (station && keyboard_shown(app)).then(|| {
+        Rect::from_min_max(
+            Pos2::new(body_rect.left(), body_rect.bottom() - shell::KEYBOARD * s.k),
+            body_rect.max,
+        )
+    });
     let area = if spec.kind == InstrumentKind::AcousticDrums
         && app.inst.view != View::Matrix
         && tympanum::face::on()
     {
         body_rect
+    } else if station {
+        // r51:faces3 — the station's case reaches the body's edges.
+        let mut a = body_rect;
+        if let Some(kr) = station_keys {
+            a.max.y = kr.top();
+        }
+        a
     } else {
         grid.rest()
     };
@@ -603,6 +622,9 @@ fn shell_body(
                 });
         }
         View::Play => play(app, &mut view, track, spec, s),
+        // r51:faces3 — Exemplar's station: the board in the window, the instrument's cards
+        // under it (the face scrolls them itself).
+        View::Edit if station => sampler::station::view(app, &mut view, track, spec, s, area),
         // r37:finish — the Edit view lays its sections out in at least `BODY_MIN` and
         // scrolls when the window is shorter (a short window crushed sections to their
         // headers and cut their labels).
@@ -632,6 +654,9 @@ fn shell_body(
             InstrumentKind::AcousticDrums => tympanum::mixer(app, &mut view, track, spec, s),
             _ => play(app, &mut view, track, spec, s),
         },
+    }
+    if let Some(kr) = station_keys {
+        keyboard_band(app, ui, track, s, kr);
     }
     let Some(br) = br else {
         return;
@@ -841,11 +866,13 @@ fn popups(
                         .map(|(key, _)| entry(Src::Key(key), Check::None)),
                 );
             }
-            // r49:tympanum — the face it wears (ADR 0190).
-            if spec.kind == InstrumentKind::AcousticDrums && crate::kit::skin::enabled() {
-                let classic = !tympanum::face::on();
+            // r49:tympanum — the face it wears (ADR 0190); r51:faces3 — any instrument's.
+            if let Some((unit, _, name)) =
+                face_of(spec.kind).filter(|_| crate::kit::skin::enabled())
+            {
+                let classic = crate::views::fx::unit_view::face::classic(unit);
                 v.push(Item::Band(Src::Key("face.band")));
-                v.push(entry(Src::Key("face.tympanum.new"), Check::Radio(!classic)));
+                v.push(entry(Src::Key(name), Check::Radio(!classic)));
                 v.push(entry(Src::Key("face.classic"), Check::Radio(classic)));
             }
             v
@@ -926,13 +953,14 @@ fn popups(
                 _ => {
                     // r49:tympanum — past the Calm rows, the face's band and its two.
                     let face_at = 3 + if calm.is_empty() { 0 } else { 1 + calm.len() };
-                    if spec.kind == InstrumentKind::AcousticDrums && i > face_at {
+                    let face = face_of(spec.kind).filter(|_| i > face_at);
+                    if let Some((unit, new, _)) = face {
                         let id = if i == face_at + 1 {
-                            tympanum::face::NEW
+                            new
                         } else {
                             crate::views::fx::unit_view::face::CLASSIC
                         };
-                        app.set_unit_view(tympanum::face::UNIT, id);
+                        app.set_unit_view(unit, id);
                     } else if let Some((_, ev)) = i.checked_sub(4).and_then(|j| calm.get(j)) {
                         crate::kit::shell::queue_event(ctx, shell.id, *ev);
                     }
@@ -970,6 +998,25 @@ fn popups(
     if clicks.clicked.is_some() || (elsewhere && !opening) {
         app.inst.popup = Popup::None;
         app.inst.popup_from = None;
+    }
+}
+
+/// r51:faces3 — an instrument with a face of its own (ADR 0190): its unit's name in the
+/// settings' unit views, its face's view id and the ⋯ menu's name for it. *Classic* is the
+/// other choice.
+pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'static str)> {
+    match kind {
+        InstrumentKind::AcousticDrums => Some((
+            tympanum::face::UNIT,
+            tympanum::face::NEW,
+            "face.tympanum.new",
+        )),
+        InstrumentKind::Sampler => Some((
+            sampler::station::UNIT,
+            sampler::station::NEW,
+            "face.exemplar.new",
+        )),
+        _ => None,
     }
 }
 
@@ -1129,7 +1176,7 @@ fn macro_columns(ctx: &egui::Context, s: &Style, width: f32, names: &[String]) -
 
 /// r45:polish — the macros the card shows: those that mean something — named, moved or
 /// connected — or the first four of an untouched instrument.
-fn macros_shown(spec: &NativeSpec) -> Vec<usize> {
+pub(crate) fn macros_shown(spec: &NativeSpec) -> Vec<usize> {
     let shown: Vec<usize> = (0..MACROS)
         .filter(|&m| {
             spec.text(MACRO_NAME_KEYS[m]).is_some()
@@ -1147,7 +1194,7 @@ fn macros_shown(spec: &NativeSpec) -> Vec<usize> {
 /// r45:polish — the shown macros' names. r41:fides-all — a factory preset names its macros
 /// by locale key (Fides's `fides.macro.*`): shown in the window's language; a name typed by
 /// hand as it is.
-fn macro_names(spec: &NativeSpec, shown: &[usize]) -> Vec<String> {
+pub(crate) fn macro_names(spec: &NativeSpec, shown: &[usize]) -> Vec<String> {
     shown
         .iter()
         .map(|&m| {
@@ -1190,7 +1237,7 @@ fn macro_needs(ctx: &egui::Context, s: &Style, names: &[String]) -> Vec<f32> {
 }
 
 /// Make `rect` a drag source for the modulation source `tag`.
-fn drag_source(ui: &mut egui::Ui, rect: Rect, tag: &'static str) {
+pub(crate) fn drag_source(ui: &mut egui::Ui, rect: Rect, tag: &'static str) {
     let id = ui.id().with(("mod-src", tag));
     let r = ui.interact(rect, id, egui::Sense::drag());
     if r.drag_started() {

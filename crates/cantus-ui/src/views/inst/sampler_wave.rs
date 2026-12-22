@@ -139,11 +139,11 @@ pub fn audio_of(app: &mut CantusApp, z: &Zone) -> Option<Audio> {
     }
 }
 
-fn marker_x(rect: Rect, view: (f64, f64), frame: f64) -> f32 {
+pub(super) fn marker_x(rect: Rect, view: (f64, f64), frame: f64) -> f32 {
     rect.left() + ((frame - view.0) / (view.1 - view.0).max(1.0)) as f32 * rect.width()
 }
 
-fn frame_at(rect: Rect, view: (f64, f64), x: f32) -> f64 {
+pub(super) fn frame_at(rect: Rect, view: (f64, f64), x: f32) -> f64 {
     view.0 + ((x - rect.left()) / rect.width()) as f64 * (view.1 - view.0)
 }
 
@@ -156,7 +156,7 @@ pub fn selected(app: &mut CantusApp, spec: &NativeSpec) -> Option<(usize, Zone, 
 }
 
 /// Where the loop is, in frames: (looping, start, end, loop start, loop end).
-fn points(z: &Zone, frames: f64) -> (bool, f64, f64, f64, f64) {
+pub(super) fn points(z: &Zone, frames: f64) -> (bool, f64, f64, f64, f64) {
     let end = if z.get(zf::END) > 0.0 {
         z.get(zf::END) as f64
     } else {
@@ -251,7 +251,26 @@ pub fn waveform(
             &heads,
         );
     });
-    handle_drag(app, ui, &resp, rect, view, &handles, n, track, spec, audio);
+    gestures(app, ui, track, spec, n, audio, rect, &resp, view, &handles);
+}
+
+/// The waveform's gestures over `resp` (`rect` the frames' span): its handles dragged (Alt
+/// snaps to a zero crossing), Ctrl + wheel zooms, double-click fits, the help line.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn gestures(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    n: usize,
+    audio: &Audio,
+    rect: Rect,
+    resp: &egui::Response,
+    view: (f64, f64),
+    handles: &[(Which, f64, &str)],
+) {
+    let frames = audio.frames() as f64;
+    handle_drag(app, ui, resp, rect, view, handles, n, track, spec, audio);
     if resp.hovered() {
         // egui hands Ctrl+wheel over as its zoom factor, never a scroll (warp, round 29's
         // second review: read as a scroll, the zoom never came).
@@ -464,10 +483,10 @@ fn handle_drag(
 }
 
 /// Frames either side of the seam the view shows.
-const SEAM_FRAMES: i64 = 48;
+pub(super) const SEAM_FRAMES: i64 = 48;
 
 /// Channel `c` of frame `i`, silence outside the file.
-fn at(a: &Audio, i: i64, c: usize) -> f32 {
+pub(super) fn at(a: &Audio, i: i64, c: usize) -> f32 {
     if i < 0 || i as usize >= a.frames() {
         return 0.0;
     }
@@ -476,7 +495,7 @@ fn at(a: &Audio, i: i64, c: usize) -> f32 {
 
 /// Channel `c` of frame `b` as the loop plays it: inside the crossfade (`xf` frames before
 /// the loop end) the audio one loop earlier fades in, as in the engine.
-fn played(a: &Audio, ls: i64, le: i64, xf: i64, b: i64, c: usize) -> f32 {
+pub(super) fn played(a: &Audio, ls: i64, le: i64, xf: i64, b: i64, c: usize) -> f32 {
     let len = le - ls + 1;
     let xf = xf.clamp(0, ls.min(len - 1).max(0));
     if xf > 0 && b > le - xf && b <= le {

@@ -272,3 +272,131 @@ fn flexus() {
 fn saltus() {
     fits(EffectKind::PitchShift);
 }
+
+// Instruments (round 51, third batch on): the editor hosted at its own size, as the shots
+// host it (`views::inst::window_in`), its header the instrument shell's 28 points.
+
+/// The words `kind`'s editor paints at scale `k` in `locale` (Edit view, its demo
+/// instrument), and the window's rect.
+fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
+    use cantus_ui::kit::shell::Shell;
+    cantus_ui::i18n::set_thread_locale(locale);
+    let files = Files::read(data(), Some(locale));
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    cantus_ui::design::install_style(&ctx);
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    let mut p = Project::new("Words");
+    let mut t = p.make_track("Keys");
+    t.strip = Some(p.strips[0].id);
+    t.instrument = InstrumentSpec::Native(NativeSpec::new(kind));
+    let track = t.id;
+    p.tracks.push(t);
+    let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+    cantus_ui::views::inst::demo_setup(&mut app, track, kind);
+    app.open_inst_editor(track);
+    app.inst.view = cantus_ui::views::inst::View::Edit;
+    Shell::new(("inst", track.0)).set_scale(&ctx, k);
+    let at = pos2(40.0, 40.0);
+    let window = Rect::from_min_size(at, cantus_ui::views::inst::editor_size(kind) * k);
+    let mut out = Vec::new();
+    for i in 0..5 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
+            time: Some(i as f64 * 0.05),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((
+                    t.galley.text().to_string(),
+                    t.galley.rect.translate(t.pos.to_vec2()),
+                )),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let mut full = ctx.run_ui(input, |ui| {
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(window));
+            cantus_ui::views::inst::window_in(&mut app, &mut child);
+            out.clear();
+            if let Some(layer) = ui.ctx().layer_id_at(window.center()) {
+                ui.ctx().graphics(|g| {
+                    if let Some(list) = g.get(layer) {
+                        for c in list.all_entries() {
+                            // Only what shows: a word clipped out of the view (the face's
+                            // second screen, scrolled to) is not on the window.
+                            if c.clip_rect.intersects(c.shape.visual_bounding_rect()) {
+                                walk(&c.shape, &mut out);
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        full.textures_delta.clear();
+    }
+    (out, window)
+}
+
+/// Every word of `kind`'s face inside the body, unelided, none on another.
+fn check_inst(kind: InstrumentKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
+    let (all, window) = inst_words(kind, locale, k);
+    let body = Rect::from_min_max(
+        pos2(window.left(), window.top() + 28.0 * k),
+        pos2(window.right(), window.bottom() - FOOTER * k),
+    );
+    let face: Vec<&(String, Rect)> = all
+        .iter()
+        .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
+        .collect();
+    let tag = format!("{kind:?} {locale:?} {:.0} %", k * 100.0);
+    if face.len() < 12 {
+        failures.push(format!("{tag}: only {} words on the face", face.len()));
+        return;
+    }
+    for (t, r) in &face {
+        if t.trim_end().ends_with('\u{2026}') && !t.contains("SFZ") {
+            failures.push(format!("{tag}: «{t}» elided at {r:?}"));
+        }
+        if !body.expand(0.5).contains_rect(*r) {
+            failures.push(format!("{tag}: «{t}» leaves the body: {r:?} in {body:?}"));
+        }
+    }
+    let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
+    for (i, (a, ra)) in face.iter().enumerate() {
+        for (b, rb) in &face[i + 1..] {
+            let x = row(ra).intersect(row(rb));
+            if x.width() > 0.5 && x.height() > 0.5 {
+                failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
+            }
+        }
+    }
+}
+
+/// `kind`'s face in Spanish and English at 75 %, 100 % and 200 %: every word fits.
+fn fits_inst(kind: InstrumentKind) {
+    let mut failures = Vec::new();
+    for locale in [Locale::Es, Locale::En] {
+        for k in [0.75, 1.0, 2.0] {
+            check_inst(kind, locale, k, &mut failures);
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} words that do not fit:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+#[test]
+fn exemplar() {
+    fits_inst(InstrumentKind::Sampler);
+}
+
+#[test]
+fn porta() {
+    fits(EffectKind::Gate);
+}
