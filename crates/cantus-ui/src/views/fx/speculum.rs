@@ -43,6 +43,8 @@ mod draw;
 /// What its glass shows.
 #[path = "speculum_glass.rs"]
 pub mod glass;
+#[path = "speculum_smooth.rs"]
+pub mod smooth;
 
 /// Its two faces: the meter bridge (the default) and the tabs and cards before it.
 pub const FACES: Faces = Faces {

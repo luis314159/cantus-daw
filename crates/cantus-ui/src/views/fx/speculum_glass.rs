@@ -160,12 +160,6 @@ pub fn fx(hz: f32) -> f32 {
     X0 + (X1 - X0) * t.clamp(0.0, 1.0)
 }
 
-/// The frequency at board x.
-fn hz_at(x: f32) -> f32 {
-    let t = ((x - X0) / (X1 - X0)).clamp(0.0, 1.0);
-    LO_HZ * cantus_dsp::math::powf(HI_HZ / LO_HZ, t)
-}
-
 /// A spectrum's board y of `db` between `top` (0 dB) and `foot` (the floor).
 fn dy(db: f32, floor: f32, top: f32, foot: f32) -> f32 {
     top + (-db).clamp(0.0, -floor) / -floor * (foot - top)
@@ -266,7 +260,7 @@ fn board_x(m: &Map, x: f32) -> f32 {
 }
 
 /// Columns the spectrum is read at across the pane (one every two board points).
-const COLS: usize = 304;
+use super::smooth::{Smooth, COLS};
 
 /// The spectrum from 0 dB at the pane's top to the floor at `foot`: the first curve's
 /// average filled (lime from 42 % at the top to 6 % at the foot) and its line; the held
@@ -275,7 +269,7 @@ pub fn spectrum(
     b: &mut Brush,
     m: &Map,
     p: &SpeculumInk,
-    v: &View,
+    (v, sm): (&View, &Smooth),
     set: &SpeculumSettings,
     foot: f32,
 ) {
@@ -288,7 +282,6 @@ pub fn spectrum(
     let curves = set.channel.curves();
     let colours = [p.lime, p.link];
     let (ytop, yfoot) = (m.p(0.0, TOP).y, m.p(0.0, foot).y);
-    let half = 0.5 * (X1 - X0) / (COLS - 1) as f32;
     let fill = |y: f32| {
         let t = ((y - ytop) / (yfoot - ytop).max(1.0)).clamp(0.0, 1.0);
         with_alpha(p.lime, 0.46 + (0.1 - 0.46) * t)
@@ -297,11 +290,12 @@ pub fn spectrum(
         let mut avg = [Pos2::ZERO; COLS];
         let mut held = [Pos2::ZERO; COLS];
         for j in 0..COLS {
+            // Column j sits at smooth::col_hz(j): the curves are read 1/6 octave wide (the
+            // average) and 1/12 (the held peaks), as analysers of this class draw them.
             let bx = X0 + (X1 - X0) * j as f32 / (COLS - 1) as f32;
-            let (f0, f1) = (hz_at(bx - half), hz_at(bx + half));
             let x = m.p(bx, 0.0).x;
-            let ya = dy(a.spectrum_span_db(which, f0, f1, false), floor, TOP, foot);
-            let yh = dy(a.spectrum_span_db(which, f0, f1, true), floor, TOP, foot);
+            let ya = dy(sm.avg[which][j], floor, TOP, foot);
+            let yh = dy(sm.held[which][j], floor, TOP, foot);
             avg[j] = pos2(x, m.p(0.0, ya).y);
             held[j] = pos2(x, m.p(0.0, yh).y);
         }

@@ -19,6 +19,7 @@ use super::super::board::{self as bd, Map, Readout, Words};
 use super::super::host::FxHost;
 use super::super::{controls, frame, modfx};
 use super::glass::{self, caps, cond, mono, Gram, Readings, BRIDGE, HERO};
+use super::smooth::Smooth;
 use super::{View, CHAN_KEYS, FFT_KEYS, VIEW_KEYS};
 use crate::kit::board as part;
 use crate::kit::cell::CellLook;
@@ -91,6 +92,8 @@ pub struct Face {
     pub hits: Hits,
     /// The spectrogram's picture.
     pub gram: Gram,
+    /// The spectrum smoothed by fractions of an octave (worked out on new analyses).
+    pub smooth: Smooth,
     /// What the bridge read last frame (tests compare its words with these).
     pub shown: Readings,
     /// Frames measured last frame, and when that last changed: the glass moves while
@@ -152,6 +155,9 @@ pub fn body_ui(
     } else {
         None
     };
+    if which <= 1 {
+        face.smooth.update(view, set);
+    }
     let hero = m.r(HERO.0, HERO.1, HERO.2, HERO.3);
     let bridge = m.r(BRIDGE.0, BRIDGE.1, BRIDGE.2, BRIDGE.3);
     face.hits.hero = hero;
@@ -171,7 +177,18 @@ pub fn body_ui(
     });
     let readings = face.shown;
     with_brush(&ui.painter_at(hero), |b| {
-        hero_glass(b, &s, &m, &p, view, set, which, tex, &readings, buf);
+        hero_glass(
+            b,
+            &s,
+            &m,
+            &p,
+            (view, &face.smooth),
+            set,
+            which,
+            tex,
+            &readings,
+            buf,
+        );
         glass::glow(b, &m, &p, HERO);
     });
     with_brush(&ui.painter_at(bridge), |b| {
@@ -280,7 +297,7 @@ fn hero_glass(
     s: &Style,
     m: &Map,
     p: &SpeculumInk,
-    view: &mut View,
+    (view, sm): (&mut View, &Smooth),
     set: &SpeculumSettings,
     which: usize,
     tex: Option<egui::TextureId>,
@@ -297,13 +314,13 @@ fn hero_glass(
     match which {
         0 => {
             glass::spectrum_grid(b, s, m, p, set.floor_db, glass::SPEC_FOOT, glass::FOOT, buf);
-            glass::spectrum(b, m, p, view, set, glass::SPEC_FOOT);
+            glass::spectrum(b, m, p, (view, sm), set, glass::SPEC_FOOT);
             glass::spectrogram(b, s, m, p, view, tex, (glass::SG_TOP, glass::FOOT), buf);
             glass::hz_axis(b, s, m, p);
         }
         1 => {
             glass::spectrum_grid(b, s, m, p, set.floor_db, glass::FOOT, glass::FOOT, buf);
-            glass::spectrum(b, m, p, view, set, glass::FOOT);
+            glass::spectrum(b, m, p, (view, sm), set, glass::FOOT);
             glass::hz_axis(b, s, m, p);
         }
         2 => {
