@@ -267,3 +267,8 @@ fn aula() {
 fn flexus() {
     fits(EffectKind::Flanger);
 }
+
+#[test]
+fn saltus() {
+    fits(EffectKind::PitchShift);
+}
