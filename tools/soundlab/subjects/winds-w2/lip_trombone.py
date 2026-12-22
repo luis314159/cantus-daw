@@ -1325,6 +1325,19 @@ TB_VERSIONS["v74"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep
 # but fires BLUNT (attack -4.0 dB, take +7.1): not in a version
 
 
+# round 21: v74 with B-flat 4 pp's linear part falling above the bell's cutoff at the knee round 12
+# fitted to Beauchamp's measured played T (Second Vienna Talk 2010, Figs. 8-12: pp -10 / -15 dB at
+# 2-3 / 4-5 kHz re 0.7-1.3 kHz; `tb_probe12.py fit`'s best over B-flat 2-F4: 1.1 kHz, order 2).
+# B-flat 4 pp's linear part reads +6.3 dB there (`tb_probe12.py v74 70`), -16.5 with the knee
+_t75 = dict(_t73)
+_t75["lin_lp_hz"] = {"pp": dict(zip(_MID7, (20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 1500.0, 1100.0)))}
+TB_VERSIONS["v75"] = dict(_base="v55", slide_guard=150.0, note_table=_t75, steep_follow_lp=3.0)
+# Round 21: v75 TinySOL 0.80 (1), listener 0, 0, but odd/even 1.29 -> 1.49 and the colour law 2.30 ->
+# 2.54 against v74: not a candidate. F2 mf with start_damp 6, 50 ms and overshoot_delay 40: pitch at
+# 20 ms +16 cents, attack +8.1 dB (take +8 / +7.1) but another regime (PITCH); press_course 0.56, 80
+# ms: odd/even -7.2 -> +2.0 (take +0.2) but BLUNT. Not in a version
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the
