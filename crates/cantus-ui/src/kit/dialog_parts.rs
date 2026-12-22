@@ -182,13 +182,26 @@ pub struct Card {
 /// The cards of one choice under their title, two to a row; `sel` the chosen one. Returns
 /// whether a click changed it.
 pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) -> bool {
+    cards_in(ui, id, title, sel, items, 2).0
+}
+
+/// [`cards`] `per_row` to a row (one, down a narrow column); also where each card was drawn.
+/// A `sel` past the last card chooses none.
+pub fn cards_in(
+    ui: &mut Ui,
+    id: Id,
+    title: &str,
+    sel: &mut usize,
+    items: &[Card],
+    per_row: usize,
+) -> (bool, Vec<Rect>) {
     let s = Style::current();
     let k = s.k;
     if !title.is_empty() {
         head(ui, title);
     }
     let w = ui.available_width();
-    let per_row = 2usize.min(items.len().max(1));
+    let per_row = per_row.max(1).min(items.len().max(1));
     let cw = (w - (per_row as f32 - 1.0) * GAP * k) / per_row as f32;
     let rows = items.len().div_ceil(per_row);
     // Each consequence wraps rather than being cut; a row is as tall as its tallest card.
@@ -208,6 +221,7 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
     let total: f32 = row_h.iter().sum::<f32>() + rows.saturating_sub(1) as f32 * GAP * k;
     let (area, _) = ui.allocate_exact_size(Vec2::new(w, total), Sense::hover());
     let mut changed = false;
+    let mut rects = Vec::with_capacity(items.len());
     let rec_word = crate::i18n::t("panels51.dialog.recommended");
     for (i, c) in items.iter().enumerate() {
         let (col, row) = (i % per_row, i / per_row);
@@ -216,6 +230,7 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
             Pos2::new(area.left() + col as f32 * (cw + GAP * k), area.top() + top),
             Vec2::new(cw, row_h[row]),
         );
+        rects.push(r);
         let resp = ui.interact(
             r,
             id.with(i),
@@ -286,12 +301,17 @@ pub fn cards(ui: &mut Ui, id: Id, title: &str, sel: &mut usize, items: &[Card]) 
                 super::prose::paint(b, at, &lines[i], Role::Label, s.tk(), dim, Align2::LEFT_TOP);
         });
     }
-    changed
+    (changed, rects)
 }
 
 /// «› Details: …» folded; a click opens it and `body` is laid out under it. Returns whether
 /// it is open.
 pub fn details(ui: &mut Ui, id: Id, summary: &str, body: impl FnOnce(&mut Ui)) -> bool {
+    details_at(ui, id, summary, body).0
+}
+
+/// [`details`], and where its «› Details» line was drawn (tests and tools click it).
+pub fn details_at(ui: &mut Ui, id: Id, summary: &str, body: impl FnOnce(&mut Ui)) -> (bool, Rect) {
     let s = Style::current();
     let k = s.k;
     let open_id = id.with("open");
@@ -337,7 +357,7 @@ pub fn details(ui: &mut Ui, id: Id, summary: &str, body: impl FnOnce(&mut Ui)) -
     if open {
         ui.indent(id.with("body"), body);
     }
-    open
+    (open, r)
 }
 
 /// What the footer's buttons did.

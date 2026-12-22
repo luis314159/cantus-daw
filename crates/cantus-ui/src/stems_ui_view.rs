@@ -199,10 +199,57 @@ fn body(
             }
         }
     }
-    // The choices — r51:panels, board 11: as cards, each with what it gives, the
-    // recommended one marked.
-    use crate::kit::dialog_parts::{self as dp, Card};
+    // The choices — r51:panels, board 11: the numbers that matter as tiles (what it
+    // separates, into how many parts, the model to fetch), then the choices as cards, each
+    // with what it gives, the recommended one marked.
+    use crate::kit::dialog_parts::{self as dp, Card, Tile};
     let mut model = app.settings.stems.model.clone();
+    {
+        let p = app.project();
+        let clips = target.clips(p);
+        let secs: f64 = clips
+            .iter()
+            .filter_map(|r| super::arrangement_clip(p, *r))
+            .map(|c| crate::views::bars::seconds_between(p, c.start, c.start + c.length))
+            .sum();
+        let parts = if model == MODELS[1].0 { 6 } else { 4 };
+        let ready = app.ml.models().status(&model) == ModelStatus::Ready;
+        let size = app
+            .ml
+            .models()
+            .manifest()
+            .model(&model)
+            .map_or(0, |m| m.download_size());
+        let (mb, unit) = crate::record_mode::size_parts(size);
+        dp::tiles(
+            ui,
+            &[
+                Tile {
+                    value: format!("{:.1}", secs),
+                    unit: "s".into(),
+                    what: crate::i18n::tf_count("panels51.stems.clips", clips.len(), &[]),
+                },
+                Tile {
+                    value: parts.to_string(),
+                    unit: t("panels51.stems.stems"),
+                    what: t("panels51.stems.tracks"),
+                },
+                if ready {
+                    Tile {
+                        value: t("panels51.stems.ready"),
+                        unit: String::new(),
+                        what: t("panels51.stems.ready_what"),
+                    }
+                } else {
+                    Tile {
+                        value: mb,
+                        unit,
+                        what: t("panels51.stems.download"),
+                    }
+                },
+            ],
+        );
+    }
     let mut m = MODELS.iter().position(|(id, _)| *id == model).unwrap_or(0);
     let parts = [
         (

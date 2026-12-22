@@ -513,3 +513,68 @@ fn find_text(shape: &egui::Shape, word: &str, out: &mut Option<(egui::Color32, R
         _ => {}
     }
 }
+
+/// Export's numbers are live (board 11): clicking another format changes the size tile — a
+/// WAV of the song is larger than its MP3 — and the format tile names it.
+#[test]
+fn the_export_size_tile_follows_the_format() {
+    let _t = turn();
+    let mut r = rig();
+    cantus_ui::views::export::open(&mut r.app, None);
+    r.idle(4);
+    let geo = |r: &Rig, name: &str| {
+        cantus_ui::views::export_dialog::geo(&r.ctx, name)
+            .unwrap_or_else(|| panic!("{name} not drawn"))
+    };
+    let words_in = |r: &Rig, at: Rect| -> Vec<String> {
+        r.texts
+            .iter()
+            .filter(|p| at.contains(p.rect.center()))
+            .map(|p| p.text.clone())
+            .collect()
+    };
+    // The size as a number of megabytes (the tile's value and its unit).
+    let megabytes = |r: &Rig| -> f64 {
+        let words = words_in(r, geo(r, "tile.size"));
+        let value: f64 = words
+            .iter()
+            .find_map(|w| w.replace(',', ".").parse::<f64>().ok())
+            .unwrap_or_else(|| panic!("a number in the size tile: {words:?}"));
+        if words.iter().any(|w| w == "GB") {
+            value * 1024.0
+        } else {
+            value
+        }
+    };
+    let wav = geo(&r, "export_audio.row.format#0");
+    r.click(wav.center());
+    r.idle(2);
+    assert!(words_in(&r, geo(&r, "tile.format"))
+        .iter()
+        .any(|w| w == "WAV"));
+    let as_wav = megabytes(&r);
+    let mp3 = geo(&r, "export_audio.row.format#2");
+    r.click(mp3.center());
+    r.idle(2);
+    assert!(words_in(&r, geo(&r, "tile.format"))
+        .iter()
+        .any(|w| w == "MP3"));
+    let as_mp3 = megabytes(&r);
+    assert!(
+        as_wav > as_mp3 * 2.0,
+        "the size follows the format: WAV {as_wav} MB, MP3 {as_mp3} MB"
+    );
+    // The length tile reads as a clock.
+    assert!(
+        words_in(&r, geo(&r, "tile.length"))
+            .iter()
+            .any(|w| w.contains(':')),
+        "the length as m:ss"
+    );
+    // The seldom-touched rows are folded until «Details» is opened.
+    assert!(cantus_ui::views::export_dialog::geo(&r.ctx, "export_audio.row.tail").is_none());
+    let details = geo(&r, "details");
+    r.click(details.center());
+    r.idle(2);
+    assert!(cantus_ui::views::export_dialog::geo(&r.ctx, "export_audio.row.tail").is_some());
+}

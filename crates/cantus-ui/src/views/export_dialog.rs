@@ -189,99 +189,77 @@ pub(super) fn put(ui: &Ui, name: impl Into<String>, r: Rect) {
 
 /// The presets as cards, and *Custom* lit when the choices match none.
 fn presets(ui: &mut Ui, d: &mut ExportSettings) {
-    let s = Style::current();
-    let k = s.k;
+    // r51:panels — board 11: the presets as choice cards, each with what it gives; the one
+    // for this export marked (Streaming for a mix, Stems for mastering for stems).
+    use crate::kit::dialog_parts::{cards_in, Card};
     band_row(ui, "export_audio.band.presets");
     let current = d.preset();
-    let w = ui.available_width();
-    let recessed = s.t.system.recessed();
-    for p in Preset::ALL {
-        let (name, hint) = p.keys();
-        let h = if recessed { 46.0 } else { 58.0 };
-        let (r, _) = ui.allocate_exact_size(Vec2::new(w, h * k), Sense::hover());
-        let id = Id::new(("export-preset", p as u8));
-        let resp = if recessed {
-            preset_row(ui, r, id, &t(name), &t(hint), current == Some(p))
-        } else {
-            parts::choice_key(
-                ui,
-                r,
-                id,
-                &t(name),
-                &t(hint),
-                Some(preset_dot(p)),
-                current == Some(p),
-            )
-        };
-        put(ui, format!("preset#{}", p as u8), r);
-        if resp.clicked() {
+    let recommended = if d.scope == Scope::Stems {
+        Preset::MasteringStems
+    } else {
+        Preset::Streaming
+    };
+    let mut cards: Vec<Card> = Preset::ALL
+        .iter()
+        .map(|p| {
+            let (name, _) = p.keys();
+            Card {
+                word: t(name),
+                line: t(consequence(*p)),
+                recommended: *p == recommended,
+                enabled: true,
+            }
+        })
+        .collect();
+    cards.push(Card {
+        word: t("export_audio.preset.custom"),
+        line: t("panels51.export.preset.custom"),
+        recommended: false,
+        enabled: true,
+    });
+    let mut sel = current
+        .and_then(|c| Preset::ALL.iter().position(|p| *p == c))
+        .unwrap_or(Preset::ALL.len());
+    let (changed, rects) = cards_in(
+        ui,
+        Id::new("cantus-export-presets"),
+        "",
+        &mut sel,
+        &cards,
+        1,
+    );
+    for (p, r) in Preset::ALL.iter().zip(&rects) {
+        put(ui, format!("preset#{}", *p as u8), *r);
+    }
+    if changed {
+        if let Some(p) = Preset::ALL.get(sel) {
             *d = p.apply(d);
         }
-        ui.add_space(if recessed { 2.0 } else { 6.0 } * k);
     }
-    let h = if recessed { 46.0 } else { 40.0 };
-    let (r, _) = ui.allocate_exact_size(Vec2::new(w, h * k), Sense::hover());
-    let custom = t("export_audio.preset.custom");
-    let hint = t("export_audio.preset.custom_hint");
-    let id = Id::new("export-preset-custom");
-    if recessed {
-        preset_row(ui, r, id, &custom, &hint, current.is_none());
-    } else {
-        parts::choice_key(ui, r, id, &custom, &hint, None, current.is_none());
-    }
-}
-
-/// A preset as `dir-a` draws it (round 39): its name 12 Medium over its hint 10 in ink 3,
-/// the chosen one a raised pill with a 2 × 14 accent bar, as Settings' pages. // r39:el-topbar
-fn preset_row(ui: &mut Ui, r: Rect, id: Id, name: &str, hint: &str, on: bool) -> Response {
-    let s = Style::current();
-    let k = s.k;
-    let resp = ui.interact(r, id, Sense::click());
-    let resp = super::hint::said_with(resp, || format!("{name} \u{2014} {hint}"));
-    with_brush(ui.painter(), |b| {
-        if on {
-            b.rrect(b.snap_rect(r), s.r(4.0), Fill::Solid(s.t.menu));
-            let bar = Rect::from_center_size(
-                Pos2::new(r.left() + 1.0 * k, r.center().y),
-                Vec2::new(2.0, 14.0) * k,
-            );
-            b.rect(b.snap_rect(bar), Fill::Solid(s.t.highlight));
-        } else if resp.hovered() {
-            b.rrect(
-                b.snap_rect(r),
-                s.r(4.0),
-                Fill::Solid(crate::kit::color::with_alpha(s.t.text, 0.05)),
+    // A hint on the hand: the preset's settings in full.
+    if let Some(i) = ui
+        .ctx()
+        .pointer_hover_pos()
+        .and_then(|at| rects.iter().position(|r| r.contains(at)))
+    {
+        if let Some(p) = Preset::ALL.get(i) {
+            crate::kit::hint::set_text(
+                ui.ctx(),
+                &t(p.keys().0),
+                &t(p.keys().1),
+                Default::default(),
             );
         }
-        let inner = r.shrink2(Vec2::new(12.0 * k, 6.0 * k));
-        let top = Rect::from_min_max(inner.min, Pos2::new(inner.right(), inner.center().y));
-        let bottom = Rect::from_min_max(Pos2::new(inner.left(), inner.center().y), inner.max);
-        let _ = text::paint(
-            b,
-            top,
-            &Text::new(name, Role::Control, s.t.text)
-                .align(Align2::LEFT_CENTER)
-                .policy(Policy::Elide(Elide::End)),
-            s.tk(),
-        );
-        let _ = text::paint(
-            b,
-            bottom,
-            &Text::new(hint, Role::Label, s.t.text_dim)
-                .align(Align2::LEFT_CENTER)
-                .policy(Policy::Elide(Elide::End)),
-            s.tk() * 10.0 / Role::Label.size().max(1.0),
-        );
-    });
-    resp
+    }
 }
 
-fn preset_dot(p: Preset) -> Tok {
+/// What a preset gives, in a line.
+fn consequence(p: Preset) -> &'static str {
     match p {
-        Preset::Streaming => Tok::Selection,
-        Preset::Cd => Tok::Led,
-        Preset::MasteringStems => Tok::Brand,
-        Preset::Podcast => Tok::Highlight,
+        Preset::Streaming => "panels51.export.preset.streaming",
+        Preset::Cd => "panels51.export.preset.cd",
+        Preset::MasteringStems => "panels51.export.preset.stems",
+        Preset::Podcast => "panels51.export.preset.podcast",
     }
 }
 

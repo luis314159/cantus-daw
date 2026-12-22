@@ -148,18 +148,45 @@ fn rows(app: &CantusApp, ui: &mut Ui, d: &mut run::Dialog) -> bool {
     let k = s.k;
     let st = &mut d.settings;
     let w = ui.available_width() / k - CAPTION - 14.0;
+    // r51:panels — board 11: the numbers that matter as tiles (what it listens to, the model
+    // it needs), then the choices as cards.
     if let Ok(src) = super::source(app, d.track, d.clip) {
-        line(
+        let id = run::needed(st.mode).unwrap_or(NOTE_MODEL);
+        let status = app.ml().models().status(id);
+        let size = app
+            .ml()
+            .models()
+            .manifest()
+            .model(id)
+            .map_or(0, |m| m.download_size());
+        let model = if status == ModelStatus::Ready {
+            crate::kit::dialog_parts::Tile {
+                value: t("panels51.stems.ready"),
+                unit: String::new(),
+                what: t("panels51.transcribe.model_ready"),
+            }
+        } else {
+            let text = bytes(size);
+            let (v, u) = text.split_once(' ').unwrap_or((&text, ""));
+            crate::kit::dialog_parts::Tile {
+                value: v.to_string(),
+                unit: u.to_string(),
+                what: t("panels51.transcribe.model_download"),
+            }
+        };
+        crate::kit::dialog_parts::tiles(
             ui,
-            &tf(
-                "transcribe.source",
-                &[
-                    ("clip", &src.clip_name),
-                    ("track", &src.track_name),
-                    ("secs", &format!("{:.1}", src.seconds())),
-                ],
-            ),
-            false,
+            &[
+                crate::kit::dialog_parts::Tile {
+                    value: format!("{:.1}", src.seconds()),
+                    unit: "s".into(),
+                    what: tf(
+                        "panels51.transcribe.source",
+                        &[("clip", &src.clip_name), ("track", &src.track_name)],
+                    ),
+                },
+                model,
+            ],
         );
     }
     band_row(ui, "transcribe.band.what");
