@@ -1350,6 +1350,21 @@ TB_VERSIONS["v76"] = dict(_base="v55", slide_guard=150.0, note_table=_t76, steep
 # (takes 526 / -12.7), the set's odd/even 1.29 -> 1.49: not a candidate (the rest is the lip's spectrum)
 
 
+# round 23: v74 with F2 mf's start searched as one (`tb_search22.py`: the lip's damping, the push and
+# the press course on a grid, the regime tracked at 5 ms hops). The best point passing every gate
+# and the regime: the lips' damping x(1 + 2) let go over 35 ms, the push 4.0 at 40 ms after the
+# tongue, the press 0.9 -> 0.56 over 80 ms: odd/even -7.2 -> -3.0 dB (takes +0.2), centroid 349 ->
+# 499 Hz (581), grain 0.34 -> 0.19 (0.15); pitch at 20 ms +163 -> +180 c (+8), attack +6.4 -> +5.0 dB
+# (+7.1). F2 pp and ff: no point of the grid passes
+_t77 = dict(_t73)
+_t77["overshoot"] = dict(_t73["overshoot"], mf={**_t73["overshoot"]["mf"], 41: 4.0})
+TB_VERSIONS["v77"] = dict(_base="v55", slide_guard=150.0, note_table=_t77, steep_follow_lp=3.0,
+                          cell_params={(41, "mf"): dict(start_damp=(2.0, 35.0), overshoot_delay=40.0,
+                                                        press_course=(0.56, 80.0))})
+# Round 23: v77 TinySOL 0.80 (2), listener 0, 0: colour law 2.30 -> 1.96 but frequency coherence 1.31 ->
+# 2.02 against v74's 0.80 (1): not a candidate
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the
@@ -1523,6 +1538,9 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         p = dict(p, gamma=g)
     if p.get("note_table"):         # round 16: the player per note, fitted cell by cell on TinySOL
         p = note_params(p, midi, dyn)
+    if p.get("cell_params") and (midi, dyn) in p["cell_params"]:   # round 23: switches set for one
+        # cell only (the start's `start_damp`, `overshoot_delay`, `press_course` are not table knots)
+        p = dict(p, **p["cell_params"][(midi, dyn)])
     if p.get("low_notes") and v.f < p["low_notes"][0]:   # round 15: the long positions' partial-2
         # notes (F2 at 87 Hz, its second peak 177 cents under the note), whose regime the bore's
         # upper peaks hold and its second only weakly: (split Hz, {param: value}); "overshoot"

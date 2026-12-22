@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-22 (sections 6-22) supersede the summary below: the trombone is now v70** (round 18;
+**Rounds 6-23 (sections 6-23) supersede the summary below: the trombone is now v70** (round 18;
 TinySOL 0.87 (3 features over 1.5), Iowa held out 1.06 (7), 0 listener failures at either gate,
 against v27's 0.88 (6), 1.09 (9), 0; clips 70-73 for the owner's ear; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
@@ -38,7 +38,9 @@ for F2's start (held lip, push 40 ms later: pitch and peak the take's, in anothe
 press that gives it odd partials, and measured the sets' own crest and churn difference; no new
 candidate; round 22 searched F2's start with the regime tracked (no point passes), put the room
 on the crest and churn targets (the opening does not move the crest) and found B-flat 4 pp's
-bright top in the steepened part (v76, sized on Beauchamp, not a candidate), 8 / 10).
+bright top in the steepened part (v76, sized on Beauchamp, not a candidate); round 23's search found
+F2 mf a start that passes (v77: brighter, but its coherence falls), and the shock cannot meet the
+crest factor with the centroid, 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -2815,6 +2817,143 @@ at 2-3 / 4-5 kHz relative to 0.7-1.3 kHz; Beauchamp's pp -10 / -15):
    is right.
 4. **Pitch wander 0.5-2 Hz on Iowa** (1.71).
 
+## 23. Round 23 (2026-12-22): the lip's damping in F2's search, the shock on the crest, the lip read
+
+The order was the coordinator's: (1) F2, the lip's own damping during the build, searched with the
+push and the press; (2) the crest factor, a shock-sharpening knob fitted with `--roomshape` together
+with the centroid; (3) B-flat 4 pp's lip spectrum, sized from a published lip-motion or mouthpiece
+measurement if one can be found; (4) Iowa's slow pitch wander.
+
+**Result: no candidate.**
+
+- v77 (F2 mf's searched start) ties v74's TinySOL median, 0.80, but has 2 features over 1.5
+  against 1.
+- v70 stays official. v73 and v74 are still with the owner's ear. No clips.
+
+New in `lip_trombone.py`:
+
+- `cell_params` sets switches for one cell only (F2 mf). It is off unless set, so v27 and v70 stay
+  bit-identical.
+
+New in `tb_search22.py`:
+
+- `damp_f` / `damp_ms` search `start_damp` (the lip's damping factor and its release time) with
+  the push and the press.
+
+### 23.1 F2's start with the lip's damping (item 1)
+
+The grid: damping x(1 + 2 / 4) let go over 20 / 35 ms; push 2.5 / 4.0, 40 ms after the tongue;
+press 0.9 (none) or 0.9 -> 0.56 over 80 ms. That is 16 points per dynamic, with the regime check
+as a hard constraint.
+
+| F2 | points passing gates + regime | the best |
+|---|---|---|
+| pp | 0 of 16 | - |
+| mf | **3 of 16** | damping x3 over 35 ms, push 4.0, press -> 0.56 over 80 ms |
+| ff | 0 of 16 | - |
+
+F2 mf at the best point (as v74 -> searched; the TinySOL neighbours in brackets):
+
+- odd/even: -7.2 -> -3.0 dB (+0.2);
+- centroid: 349 -> 499 Hz (581), the brightest F2 mf yet that passes every gate;
+- grain: 0.34 -> 0.19 (0.15);
+- pitch at 20 ms: +163 -> +180 cents (+8);
+- attack peak: +6.4 -> +5.0 dB (+7.1).
+
+The lighter damping (x3, not round 20's x7) lets the attack keep a peak. The pitch at 20 ms does
+not move.
+
+**v77** carries this point at F2 mf. On TinySOL:
+
+- the colour law goes 2.30 -> 1.96;
+- noise locked to the period goes 1.39 -> 1.12;
+- frequency coherence goes 1.31 -> 2.02, and partials 2-5 after the fundamental 0.92 -> 1.23;
+- the median is 0.80 for both; features over 1.5 go 1 -> 2.
+
+The start's three switches move F2 mf's colour toward the takes but its partials' frequencies
+apart (the coherence). Which switch does that has not been measured; the press course, which
+moves during the note's first 80 ms, is the first to try.
+
+### 23.2 The shock on the crest factor (item 2)
+
+`steepen_split` runs without wall loss in v74 (`steep_loss` unset), so the shock is already as
+sharp as the wave's amplitude makes it. The one knob that sharpens it is that amplitude: the
+steepening's gain.
+
+The attempt raised it and pulled the linear part's top down (`lin_lp_hz` 1300) to hold the
+centroid, fitted on the room-corrected crest (`--roomshape`):
+
+| cell | gain | crest | corrected target | centroid | takes | gates |
+|---|---|---|---|---|---|---|
+| F2 ff | 1.3 / 1.6 | 6.06 / 6.46 | 6.74 | 846 / 1053 | 852 | AIR, PITCH |
+| G3 ff | 1.3 / 1.6 | 5.85 / 6.41 | 5.74 | 1927 / 2556 | 1001 | ok / AIR |
+| D3 ff | 1.0 / 1.3 | 5.45 / 6.34 | 5.46 | 1145 / 1830 | 858 | ok / AIR |
+| B-flat 4 ff | 0.6 / 0.8 | 2.44 / 3.38 | 3.50 | 992 / 1265 | 915 | ok |
+
+- The corrected crest is reached at G3 and D3 ff only with the centroid 1.3-1.9x the takes'.
+- The linear part's knee does not hold the centroid against the shock.
+- So the crest factor and the centroid cannot both be met with the steepening, and nothing was
+  adopted. The crest factor stays a room-sensitive feature that TinySOL's targets fit.
+
+### 23.3 B-flat 4 pp's lip, from the literature (item 3)
+
+**Read** (`C:\projects\daw-winds\lit-r23`, never committed):
+
+- **Copley & Strong, JASA 99 (1996) 1219-1226.** Stroboscopy of one player's lips at six notes
+  from B-flat 2 to A(-flat) 4, mezzo piano and forte. The accidentals are lost in the PDF's text.
+  - The soft tones' open-area functions are "nearly symmetric" about the maximum opening.
+  - The loud tones open rapidly and close gradually.
+  - The amplitude falls as the note rises, and area is nearly linear in the opening's height.
+  - Their per-frame values are in the appendix's tables AI-AII. These are images in the PDF, and
+    no tool here reads them (no OCR, no page renderer).
+- **Boutin, Fletcher, Smith & Wolfe, SMAC 2013.**
+  - The lips close completely in every cycle, as Copley & Strong's video showed.
+  - In the high range (B-flat 3) the motion is almost entirely transverse: a (-1, +1) valve.
+  - No soft or B-flat 4 numbers.
+- **Not reached:** Bromage's thesis and Bromage, Campbell & Gilbert (Acta Acustica 2010) are
+  behind a 403 and a bot wall.
+
+**No published number sizes B-flat 4 pp's lip spectrum.** Copley & Strong's soft area functions
+are what would, once their tables are read by eye from the figures or a scan. So nothing was
+changed, as the rule asks.
+
+v74's B-flat 4 pp lips shut for 19 % of the cycle (`shut`). The papers say the real lips close
+completely every cycle, which fits.
+
+### 23.4 Iowa's slow pitch wander (item 4)
+
+Pitch wander 0.5-2 Hz at the catalogue notes outside the fit (`tb_fit16.py room`, which now prints
+it):
+
+| dynamic | TinySOL | Iowa | Iowa - TinySOL |
+|---|---|---|---|
+| pp | +2.4 dB | +0.1 | -2.3 |
+| mf | +1.5 | -1.8 | -3.3 |
+| ff | -0.1 | +4.7 | +4.8 |
+
+- The two sets' players differ, and not in one direction: Iowa's are steadier at pp and mf and
+  wander 5 dB more at ff.
+- v74 is sized on TinySOL (0.81 there), so Iowa's 1.71 is the sets' own difference.
+- Fitting it would mean fitting Iowa. It is not a room effect to correct, so the model stays.
+
+### 23.5 The ladder
+
+| version | TinySOL median (> 1.5) | odd/even | colour law | coherence | Iowa median (> 1.5) | listener |
+|---|---|---|---|---|---|---|
+| v27 (bit-identical) | 0.88 (6) | 5.37 | 2.97 | 2.64 | 1.09 (9) | 0 / 0 |
+| **v70** (official, bit-identical) | 0.87 (3) | 2.41 | 3.09 | 1.24 | 1.06 (7) | 0 / 0 |
+| v74 (with the owner's ear) | 0.80 (1) | 1.29 | 2.30 | 1.31 | 1.21 (6) | 0 / 0 |
+| v77: v74 + F2 mf's searched start | 0.80 (2) | 1.29 | 1.96 | 2.02 | - | 0 / 0 |
+
+### 23.6 What is still to change
+
+1. **F2 mf's coherence under the searched start:** find which of the three switches moves it.
+   F2 pp and ff still need a point that passes.
+2. **Copley & Strong's soft area functions,** read by eye from their figures. They would size
+   B-flat 4 pp's lip.
+3. **The crest factor:** it cannot be met with the centroid by the steepening. It is left
+   room-sensitive.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -2884,6 +3023,8 @@ python -I tb_search22.py v74 41mf push=2.5,3.5,4.5 end=0.56,0.75 ms=80,160 damp=
 python -I tb_search22.py regime v74 41mf start_damp=6,50 overshoot_delay=40   # one point's regime
 python -I tb_fit16.py fit v74 55mf x0 crest 0.5,1.0 --nb --roomshape          # the crest factor and churn targets x the sets' ratio outside the fit
 python -I tb_probe12.py v75 70 "note_table=$(cat nt.json)"                     # a stage's scale through the table (JSON)
+python -I tb_search22.py v74 41mf damp_f=2,4 damp_ms=20,35 push=2.5,4 end=0.9,0.56 ms=80 delay=40   # round 23: the lip's damping searched too
+python -I tb_fit16.py fit v74 55ff steep_gain crest 1.3,1.6 --nb --roomshape -- lin_lp_hz=1300   # the shock against the corrected crest
 ```
 
 | file | what |
@@ -2925,6 +3066,9 @@ python -I tb_probe12.py v75 70 "note_table=$(cat nt.json)"                     #
 | `tb_search22.py` | round 22: F2's start searched on a grid (held lip, push, press course), the regime tracked at 5 ms hops as a constraint |
 | `tb_fit16.py` (round 22) | `measure_y`, `--roomshape`, `room` writes the crest and churn ratios to `room18.json` |
 | `lip_trombone.py` (round 22) | version v76 (B-flat 4 pp's steepening sized on Beauchamp's pp bands) |
+| `lip_trombone.py` (round 23) | `cell_params` (switches for one cell, off unless set), version v77 |
+| `tb_search22.py` (round 23) | `damp_f` / `damp_ms`: the lip's start damping in the grid |
+| `tb_fit16.py` (round 23) | `room` prints the sets' slow pitch wander |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
