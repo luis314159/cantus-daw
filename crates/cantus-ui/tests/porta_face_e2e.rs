@@ -697,7 +697,7 @@ fn the_glass_reads_what_the_engine_runs() {
 /// columns are held back, the picture stands still and the face asks for no frame.
 #[test]
 fn a_silent_gate_holds_its_glass() {
-    use cantus_dsp::porta::{self, Porta};
+    use cantus_dsp::porta::Porta;
     use cantus_ui::views::fx::unit_view::set_view;
     set_view("porta", "door");
     let mut r = Rig::new();
@@ -705,7 +705,7 @@ fn a_silent_gate_holds_its_glass() {
     let mut g = Porta::new(48_000.0);
     g.set(&cantus_engine::fx::gate::settings(&spec));
     // One frame's worth of blocks: 24 columns of 5 ms.
-    let mut frame = |r: &mut Rig, g: &mut Porta, loud: bool| {
+    let frame = |r: &mut Rig, g: &mut Porta, loud: bool| {
         let mut t = [0.0f32; 64];
         for b in 0..12 {
             let mut l: Vec<f32> = (0..480)
@@ -741,5 +741,4 @@ fn a_silent_gate_holds_its_glass() {
     }
     r.frames(8);
     assert!(!r.app.fx.gate.door.live(), "silent: the face rests");
-    let _ = porta::COLUMN_MS;
 }

@@ -1077,8 +1077,11 @@ fn transfer(
     let close = gs.close_db();
     let open_at = |d: f32| porta::transfer_db(d, gs, true);
     let shut_at = |d: f32| porta::transfer_db(d, gs, false);
+    // The curves are read a hair either side of their lines: at a line itself the static
+    // curve is already the other state's.
+    const EPS: f32 = 0.01;
     let dot = (thr, open_at(thr));
-    let ring = (close, open_at(close));
+    let ring = (close, open_at(close + EPS));
     let sq_in = (thr - 30.0).max(-80.0);
     let square = (sq_in, shut_at(sq_in));
     let g = &mut st.door.glass;
@@ -1162,10 +1165,10 @@ fn transfer(
         if mode == Mode::Up {
             b.polyline(&line(-80.0, 0.0, true), 2.4 * k, p.link);
         } else {
-            b.polyline(&line(-80.0, thr, false), 2.4 * k, p.l_gain);
-            b.polyline(&line(close, 0.0, true), 2.4 * k, p.link);
+            b.polyline(&line(-80.0, thr - EPS, false), 2.4 * k, p.l_gain);
+            b.polyline(&line(close + EPS, 0.0, true), 2.4 * k, p.link);
             // The jumps: at the open line from shut to open, at the close line back.
-            let (a, z) = (shut_at(thr), open_at(thr));
+            let (a, z) = (shut_at(thr - EPS), open_at(thr));
             if (z - a).abs() > 0.5 {
                 b.segment(
                     m.p(xd(thr), yd(a)),
@@ -1176,7 +1179,7 @@ fn transfer(
                 );
                 head(b, m, p.link, (xd(thr), yd(z)), yd(z) > yd(a));
             }
-            let (a, z) = (open_at(close), shut_at(close));
+            let (a, z) = (open_at(close + EPS), shut_at(close - EPS));
             if (z - a).abs() > 0.5 && gs.hysteresis_db > 0.0 {
                 crate::views::fx::canvas::dashed(
                     b,
