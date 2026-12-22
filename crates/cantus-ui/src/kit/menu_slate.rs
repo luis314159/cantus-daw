@@ -1,7 +1,10 @@
 //! Menus in a recessed family (round 39, `des-controls`' menu sheet, owner-approved): a
 //! raised sheet (6-pt corners, one soft shadow, a 1-px edge), rows of 24 pt, a 26-pt
 //! column at the left for the check or the radio dot so labels align either way, the
-//! shortcut at the right in ink 2 (round 43; ink 3 before), a submenu's chevron in its place; a section is a quiet
+//! shortcut at the right in ink 2 (round 43; ink 3 before), a submenu's chevron in its place;
+//! round 51 (board 12, «Menú que enseña»): the column holds the app's own icons as well as
+//! the checks, a line that only tells is in ink 2 and never lit, an action that deletes is in
+//! the destructive red with the eraser, last; a section is a quiet
 //! heading in ink 3, title case — never a capital bar; the hover an inset pill of the
 //! accent at 24 % (Paper 13 %); a disabled row stays, in ink 4 held at [`DISABLED_ROW`], so
 //! its key is still learnt.
@@ -32,8 +35,8 @@ pub const ROW: f32 = 24.0;
 pub const HEAD: f32 = 24.0;
 pub const SEP: f32 = 9.0;
 pub const PAD: f32 = 5.0;
-/// The check column.
-pub const GUTTER: f32 = 26.0;
+/// The check and icon column (round 51: 32, room for a 18-pt icon; 26 before).
+pub const GUTTER: f32 = 32.0;
 
 /// How far a disabled row's words stand from the sheet (WCAG contrast): off, still legible.
 pub const DISABLED_ROW: f32 = 2.6;
@@ -61,6 +64,13 @@ pub fn hover_fill(s: &Style) -> Color32 {
         0.13
     };
     mix(s.t.menu, s.t.focus, if s.t.dark { 0.24 } else { paper })
+}
+
+/// An action that deletes: the destructive red, held at 4.5:1 on the sheet (and on the
+/// hover's pill when `hot`).
+pub fn danger_ink(s: &Style, hot: bool) -> Color32 {
+    let ground = if hot { hover_fill(s) } else { s.t.menu };
+    super::color::ensure_contrast(s.t.destructive, ground, 4.5)
 }
 
 /// The sheet alone: one soft shadow (0 6 18 at 50 %, Paper 18 %), the face, its edge.
@@ -123,6 +133,21 @@ pub fn paint(
                 );
                 let _ = text::paint(b, lr, &tt, s.tk() * 10.5 / 11.0);
             }
+            Item::Info(label) => {
+                let tt = Text {
+                    src: label,
+                    role: Role::Body,
+                    caps: false,
+                    align: Align2::LEFT_CENTER,
+                    policy: Policy::Elide(Elide::End),
+                    color: super::color::ensure_contrast(t.text_dim, t.menu, 4.5),
+                };
+                let lr = Rect::from_min_max(
+                    Pos2::new(rr.left() + s.s(GUTTER - 4.0), rr.top()),
+                    Pos2::new(rr.right() - s.s(8.0), rr.bottom()),
+                );
+                let _ = text::paint(b, lr, &tt, s.tk());
+            }
             Item::Action {
                 label,
                 check,
@@ -130,6 +155,10 @@ pub fn paint(
                 submenu,
                 enabled,
             } => {
+                let check = match check {
+                    Check::None => super::menu::auto_check(label).unwrap_or(Check::None),
+                    c => c,
+                };
                 let hot = enabled && hovered == Some(i);
                 if hot {
                     b.rrect(rr, s.s(4.0), Fill::Solid(hover_fill(s)));
@@ -146,6 +175,13 @@ pub fn paint(
                     super::color::ensure_contrast(h.rgb(), t.menu, DISABLED_ROW)
                 };
                 let ink = if enabled { t.menu_text } else { off };
+                // r51:panels — an action that deletes, in the destructive red (4.5:1 on the
+                // sheet and on the hover's pill).
+                let ink = if enabled && check == Check::Danger {
+                    danger_ink(s, hot)
+                } else {
+                    ink
+                };
                 // r46:input-well - a taken row (ADR 0176) in ink 2: it reads as in use.
                 let ink = if enabled && !hot && super::menu::taken(i) {
                     super::color::ensure_contrast(t.placeholder, t.menu, 4.5)
@@ -162,7 +198,7 @@ pub fn paint(
                 } else {
                     off
                 };
-                let cx = rr.left() + s.s(10.0);
+                let cx = rr.left() + s.s(13.0);
                 let cy = rr.center().y;
                 match check {
                     Check::On => {
@@ -193,6 +229,25 @@ pub fn paint(
                         );
                     }
                     Check::Off | Check::None => {}
+                    Check::Icon(name) => {
+                        let col = Rect::from_center_size(
+                            Pos2::new(cx, cy),
+                            egui::Vec2::new(s.s(22.0), rr.height()),
+                        );
+                        let main = if hot {
+                            super::color::ensure_contrast(t.menu_text_hover, hover_fill(s), 4.5)
+                        } else {
+                            ink
+                        };
+                        super::menu::icon(b, col, name, main, quiet, s);
+                    }
+                    Check::Danger => {
+                        let col = Rect::from_center_size(
+                            Pos2::new(cx, cy),
+                            egui::Vec2::new(s.s(22.0), rr.height()),
+                        );
+                        super::menu::icon(b, col, "erase", ink, ink, s);
+                    }
                     // fx:colourways
                     Check::Swatch(c, on) => {
                         let col = Rect::from_center_size(
@@ -264,6 +319,9 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
             Item::Separator => 0.0,
             Item::Band(label) => {
                 s.s(4.0 + 8.0 + 8.0 + 4.0) + measure(label, Role::Section, s.tk() * 10.5 / 11.0)
+            }
+            Item::Info(label) => {
+                s.s(4.0 + GUTTER - 4.0 + 8.0 + 4.0) + measure(label, Role::Body, s.tk())
             }
             Item::Action {
                 label,

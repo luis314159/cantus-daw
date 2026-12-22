@@ -8,6 +8,7 @@
 pub mod about;
 pub mod appearance;
 pub mod appearance_file;
+pub mod appearance_logo; // r51:panels — Logo and icon (R3)
 pub mod appearance_look;
 pub mod appearance_panels;
 pub mod appearance_preview; // r45:looks — the look rows' previews (ADR 0177)

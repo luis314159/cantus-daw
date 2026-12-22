@@ -7,7 +7,6 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::Style;
 use crate::recovery_restore::Item;
-use crate::views::interop::form;
 use egui::{Align2, Vec2};
 
 /// "just now", "12 min ago", "3 h ago", "2 days ago".
@@ -64,29 +63,55 @@ pub fn frame(app: &mut CantusApp, ctx: &egui::Context) {
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
         .show(ctx, |ui| {
+            // r51:panels — board 11's pattern: what happened in one sentence, what is left
+            // as tiles, the rest folded, Discard at the left and Restore at the right.
+            use crate::kit::dialog_parts::{self as dp, Tile};
             let s = Style::current();
+            ui.set_width(s.s(480.0));
+            ui.spacing_mut().item_spacing.y = s.s(10.0);
             // r39:el-controls — the kit's title row; closing it keeps the work for later.
             let _ = crate::kit::dialog::heading(ui, &t("recovery.title"));
-            // The window's title says what this is; the band names what is offered.
-            form::band(ui, "recovery.left");
-            for (i, line) in text.iter().enumerate() {
-                let color = if i == 0 { s.t.text } else { s.t.text_dim };
-                ui.label(
-                    egui::RichText::new(line)
-                        .text_style(crate::design::caption())
-                        .color(color),
-                );
+            dp::lead(ui, &text[0]);
+            let mut tiles = Vec::new();
+            match (item.autosave.is_some(), item.autosaved_at) {
+                (true, Some(at)) => tiles.push(Tile {
+                    value: when(at, now),
+                    unit: String::new(),
+                    what: t("panels51.dialog.recovery.autosaved"),
+                }),
+                (true, None) => {}
+                (false, _) => tiles.push(Tile {
+                    value: "—".into(),
+                    unit: String::new(),
+                    what: t("panels51.dialog.recovery.no_autosave"),
+                }),
             }
-            ui.add_space(crate::design::space::S2);
-            ui.label(
-                egui::RichText::new(t("recovery.discard_note"))
-                    .text_style(crate::design::caption())
-                    .color(s.t.text_dim),
-            );
-            form::buttons(ui, |ui| {
-                restore = form::button(ui, &t("recovery.restore"), true, true);
-                discard = form::button(ui, &t("recovery.discard"), false, true);
+            tiles.push(Tile {
+                value: item.take_count().to_string(),
+                unit: t("panels51.dialog.recovery.takes"),
+                what: t("panels51.dialog.recovery.takes_what"),
             });
+            dp::tiles(ui, &tiles);
+            dp::details(
+                ui,
+                egui::Id::new("cantus-recovery-details"),
+                &t("panels51.dialog.recovery.details"),
+                |ui| {
+                    for line in text.iter().skip(1) {
+                        dp::para(ui, line, s.t.text_dim);
+                    }
+                    dp::para(ui, &t("recovery.discard_note"), s.t.text_dim);
+                },
+            );
+            let p = dp::footer_with(
+                ui,
+                Some(&t("recovery.discard")),
+                None,
+                Some(&t("recovery.restore")),
+                true,
+            );
+            restore = p.primary;
+            discard = p.secondary;
         });
     if restore {
         app.restore_recovery(0);

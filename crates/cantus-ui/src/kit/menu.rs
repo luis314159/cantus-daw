@@ -107,6 +107,12 @@ pub enum Check {
     /// fx:colourways — a colourway's swatch (surface, accent, second voice), ringed when
     /// chosen: a radio row that shows what it picks.
     Swatch([egui::Color32; 3], bool),
+    /// r51:panels — the app's own icon in the column (board 12, «Menú que enseña»), by the
+    /// icon family's name (`kit::icons`: "undo", "slice", "pianoRoll", "plugins"…).
+    Icon(&'static str),
+    /// r51:panels — an action that deletes: the eraser in the column and its words in the
+    /// destructive red. Put it last, after a separator.
+    Danger,
 }
 
 /// fx:colourways — a swatch in the check column: three stripes, a ring when chosen.
@@ -146,6 +152,9 @@ pub enum Item<'a> {
         enabled: bool,
     },
     Band(Src<'a>),
+    /// r51:panels — a line that tells, not an action: in the secondary ink, never lit under
+    /// the hand, never chosen («Cantus Test ARA renders this clip»).
+    Info(Src<'a>),
     Separator,
 }
 
@@ -169,13 +178,13 @@ impl<'a> Item<'a> {
     fn height_of(&self, recessed: bool) -> f32 {
         if recessed {
             match self {
-                Item::Action { .. } => super::menu_slate::ROW,
+                Item::Action { .. } | Item::Info(_) => super::menu_slate::ROW,
                 Item::Band(_) => super::menu_slate::HEAD,
                 Item::Separator => super::menu_slate::SEP,
             }
         } else {
             match self {
-                Item::Action { .. } => ROW,
+                Item::Action { .. } | Item::Info(_) => ROW,
                 Item::Band(_) => BAND,
                 Item::Separator => SEPARATOR,
             }
@@ -191,6 +200,61 @@ impl<'a> Item<'a> {
     pub fn is_action(&self) -> bool {
         matches!(self, Item::Action { enabled: true, .. })
     }
+}
+
+/// r51:panels — what a row whose words are a well-known key wears in its column when its
+/// menu gives it nothing (board 12: every menu gets the icons and the red, not only those
+/// written for them): the app's own icon for the edit and view actions, and an action that
+/// deletes or removes is [`Check::Danger`].
+pub fn auto_check(label: Src<'_>) -> Option<Check> {
+    let Src::Key(key) = label else {
+        return None;
+    };
+    let icon = match key {
+        "menu.undo" => Some("undo"),
+        "menu.redo" => Some("redo"),
+        "menu.cut" => Some("slice"),
+        "menu.select_all" => Some("select"),
+        "menu.settings" => Some("gear"),
+        "menu.mixer" | "view.mixer" => Some("mixer"),
+        "menu.piano_roll" | "view.piano_roll" => Some("pianoRoll"),
+        "menu.browser" | "view.browser" => Some("browser"),
+        "menu.rack" | "view.rack" => Some("rack"),
+        "menu.inspector" | "view.inspector" => Some("inspector"),
+        "menu.arrangement" | "view.arrangement" => Some("arrangement"),
+        "menu.metronome" => Some("metronome"),
+        "menu.loop" => Some("loop"),
+        "menu.plugins" => Some("plugins"),
+        _ => None,
+    };
+    if let Some(i) = icon {
+        return Some(Check::Icon(i));
+    }
+    let last = key.rsplit('.').next().unwrap_or(key);
+    let danger = matches!(last, "delete" | "remove" | "erase")
+        || last.starts_with("delete_")
+        || last.starts_with("remove_");
+    danger.then_some(Check::Danger)
+}
+
+/// r51:panels — an icon of the family in a menu's check column `col`, `main` and `second`
+/// its inks; the kit's own glyph where the family has no drawing of that size.
+pub(super) fn icon(
+    b: &mut Brush,
+    col: Rect,
+    name: &'static str,
+    main: egui::Color32,
+    second: egui::Color32,
+    s: &Style,
+) {
+    let key = Rect::from_center_size(col.center(), Vec2::splat(s.s(18.0)));
+    let inks = super::icons::Inks {
+        main,
+        second,
+        rec: s.t.danger,
+        cut: s.t.menu,
+    };
+    let _ = super::icons::paint_name(b, key, name, &inks, 1.0);
 }
 
 /// Whether the installed theme builds its keys recessed (Slate and its siblings).
@@ -291,6 +355,18 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                 };
                 let _ = text::paint(b, rr.shrink2(Vec2::new(s.s(8.0), 0.0)), &tt, s.tk());
             }
+            Item::Info(label) => {
+                let tt = Text {
+                    src: label,
+                    role: Role::Body,
+                    caps: false,
+                    align: Align2::LEFT_CENTER,
+                    policy: Policy::Elide(Elide::End),
+                    color: dim,
+                };
+                let lr = Rect::from_min_max(Pos2::new(rr.left() + s.s(22.0), rr.top()), rr.max);
+                let _ = text::paint(b, lr, &tt, s.tk());
+            }
             Item::Action {
                 label,
                 check,
@@ -298,6 +374,10 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                 submenu,
                 enabled,
             } => {
+                let check = match check {
+                    Check::None => auto_check(label).unwrap_or(Check::None),
+                    c => c,
+                };
                 let hot = enabled && hovered == Some(i);
                 if hot {
                     b.rrect(
@@ -307,6 +387,15 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                     );
                 }
                 let ink = if hot { t.menu_text_hover } else { t.menu_text };
+                let ink = if check == Check::Danger {
+                    super::color::ensure_contrast(
+                        t.destructive,
+                        if hot { t.menu_hover } else { t.menu },
+                        4.5,
+                    )
+                } else {
+                    ink
+                };
                 let ink = if enabled { ink } else { with_alpha(ink, 0.45) };
                 let ink = if enabled && !hot && taken(i) {
                     dim
@@ -325,6 +414,8 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                     }
                     Check::None => {}
                     Check::Swatch(c, on) => swatch(b, col, c, on, ink, s), // fx:colourways
+                    Check::Icon(name) => icon(b, col, name, ink, dim, s),
+                    Check::Danger => icon(b, col, "erase", ink, ink, s),
                 }
                 let mut right = rr.right() - s.s(8.0);
                 if submenu {
@@ -394,6 +485,7 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
         .map(|(i, it)| match *it {
             Item::Separator => 0.0,
             Item::Band(label) => inset + s.s(16.0) + measure(label, Role::Section, true),
+            Item::Info(label) => inset + s.s(22.0) + measure(label, Role::Body, false) + s.s(8.0),
             Item::Action {
                 label,
                 shortcut,

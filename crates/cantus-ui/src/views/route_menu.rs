@@ -909,6 +909,7 @@ fn width_of(ctx: &Context, items: &[Item<'_>], s: &Style) -> f32 {
                 ..
             } => (*label, *shortcut, *submenu, false),
             Item::Band(label) => (*label, None, false, true),
+            Item::Info(label) => (*label, None, false, false),
             Item::Separator => continue,
         };
         // A band is set in capitals in the section role: measured as it is painted.

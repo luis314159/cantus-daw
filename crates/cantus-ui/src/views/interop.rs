@@ -461,8 +461,9 @@ fn export_midi_opts(
     }
 }
 
-fn dialog(title: String) -> egui::Window<'static> {
+fn dialog(title: String, id: &str) -> egui::Window<'static> {
     crate::kit::dialog::window(title) // r39:el-controls
+        .id(egui::Id::new(id.to_string()))
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
@@ -492,8 +493,8 @@ fn para(ui: &mut egui::Ui, text: String, dim: bool) {
 /// switches as lamps beside their words, fields as wells, buttons as caps.
 pub(crate) mod form {
     use crate::kit::light::{self, RaisedOpts};
-    use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
-    use crate::kit::{band, led, well, with_brush, State, Style, Tok};
+    use crate::kit::text::{self, Elide, Policy, Role, Text};
+    use crate::kit::{led, well, with_brush, State, Style, Tok};
     use egui::{Align2, Rect, Response, Sense, Ui, Vec2};
 
     /// The narrowest a dialog's rows are.
@@ -506,11 +507,17 @@ pub(crate) mod form {
         (r, resp, s)
     }
 
-    /// A band naming the group of rows under it.
+    /// A title naming the group of rows under it: r51:panels — board 11's quiet section
+    /// title (Section, the text's ink, no bar: «the bars were the heaviest thing in a
+    /// dialog»).
     pub fn band(ui: &mut Ui, key: &str) {
-        let (r, _, s) = row(ui, band::BAND, Sense::hover());
+        let (r, _, s) = row(ui, 24.0, Sense::hover());
         with_brush(ui.painter(), |b| {
-            band::section(b, r, &s, State::REST, Src::Key(key), None, false)
+            b.register(r, "section", &[Tok::Text], &[]);
+            let t = Text::key(key, Role::Section, s.t.text)
+                .align(Align2::LEFT_BOTTOM)
+                .policy(Policy::Elide(Elide::End));
+            let _ = text::paint(b, r.shrink2(Vec2::new(0.0, s.s(2.0))), &t, s.tk());
         });
     }
 
@@ -734,74 +741,117 @@ fn midi_export_window(app: &mut CantusApp, ctx: &egui::Context) {
     let tuned = !app.project().tuning.is_default()
         || app.project().tracks.iter().any(|t| !t.tuning.is_follow());
     let (mut export, mut close) = (false, false);
-    dialog(t("interop.midi_export.title")).show(ctx, |ui| {
+    dialog(t("interop.midi_export.title"), "cantus-midi-export").show(ctx, |ui| {
         if crate::kit::dialog::title(ui, &t("interop.midi_export.title")) {
             close = true; // r39:el-controls
         }
-        form::band(ui, "interop.midi_export.what");
-        if form::choice(
+        // r51:panels — wide enough for three tiles and two cards side by side.
+        ui.set_width(crate::kit::Style::current().s(520.0));
+        // r51:panels — board 11: the choices as cards, each with what it writes.
+        use crate::kit::dialog_parts::{self as dp, Card};
+        dp::lead(ui, &t("panels51.dialog.midi_export.lead"));
+        let scopes = [MidiScope::Song, MidiScope::Track, MidiScope::Clip];
+        let mut sc = scopes.iter().position(|x| *x == d.scope).unwrap_or(0);
+        let tn = track_name.clone().unwrap_or_default();
+        let cn = clip_name.clone().unwrap_or_default();
+        let cards = [
+            Card {
+                word: t("panels51.dialog.midi_export.song"),
+                line: t("panels51.dialog.midi_export.song_line"),
+                recommended: false,
+                enabled: true,
+            },
+            Card {
+                word: t("panels51.dialog.midi_export.track"),
+                line: if tn.is_empty() {
+                    t("panels51.dialog.midi_export.none")
+                } else {
+                    tn
+                },
+                recommended: false,
+                enabled: track_name.is_some(),
+            },
+            Card {
+                word: t("panels51.dialog.midi_export.clip"),
+                line: if cn.is_empty() {
+                    t("panels51.dialog.midi_export.none")
+                } else {
+                    cn
+                },
+                recommended: false,
+                enabled: clip_name.is_some(),
+            },
+        ];
+        if dp::cards(
             ui,
-            d.scope == MidiScope::Song,
-            true,
-            &t("interop.midi_export.song"),
+            egui::Id::new("cantus-midi-export-scope"),
+            &t("interop.midi_export.what"),
+            &mut sc,
+            &cards,
         ) {
-            d.scope = MidiScope::Song;
+            d.scope = scopes[sc];
         }
-        let name = track_name.clone().unwrap_or_default();
-        if form::choice(
+        let mut pl = usize::from(!d.played);
+        let notes = [
+            Card {
+                word: t("notefx.midi.played"),
+                line: t("panels51.dialog.midi_export.played_line"),
+                recommended: true,
+                enabled: true,
+            },
+            Card {
+                word: t("notefx.midi.written"),
+                line: t("panels51.dialog.midi_export.written_line"),
+                recommended: false,
+                enabled: true,
+            },
+        ];
+        if dp::cards(
             ui,
-            d.scope == MidiScope::Track,
-            track_name.is_some(),
-            &tf("interop.midi_export.track", &[("name", &name)]),
+            egui::Id::new("cantus-midi-export-notes"),
+            &t("notefx.midi.band"),
+            &mut pl,
+            &notes,
         ) {
-            d.scope = MidiScope::Track;
+            d.played = pl == 0;
         }
-        let name = clip_name.clone().unwrap_or_default();
-        if form::choice(
+        dp::details(
             ui,
-            d.scope == MidiScope::Clip,
-            clip_name.is_some(),
-            &tf("interop.midi_export.clip", &[("name", &name)]),
-        ) {
-            d.scope = MidiScope::Clip;
-        }
-        ui.add_space(space::S2);
-        let field = form::value(ui, &t("interop.midi_export.ppq"), &d.ppq.to_string(), true);
-        egui::Popup::menu(&field)
-            .frame(egui::Frame::NONE)
-            .show(|ui| {
-                use crate::kit::menu::{Check, Item};
-                use crate::kit::text::Src;
-                let labels = PPQ_CHOICES.map(|p| p.to_string());
-                let items: [Item<'_>; 5] = std::array::from_fn(|i| Item::Action {
-                    label: Src::Str(&labels[i]),
-                    check: Check::Radio(PPQ_CHOICES[i] == d.ppq),
-                    shortcut: None,
-                    submenu: false,
-                    enabled: true,
-                });
-                if let Some(i) = crate::kit::widgets::menu_list(ui, &items, 160.0).1.clicked {
-                    d.ppq = PPQ_CHOICES[i];
-                    ui.close();
-                }
-            });
-        hint(ui, t("interop.midi_export.ppq_hint"));
-        hint(ui, t("interop.midi_export.note"));
-        // Round 31 (ADR 0069): what a clip with a groove or note effects writes.
-        form::band(ui, "notefx.midi.band");
-        if form::choice(ui, d.played, true, &t("notefx.midi.played")) {
-            d.played = true;
-        }
-        if form::choice(ui, !d.played, true, &t("notefx.midi.written")) {
-            d.played = false;
-        }
-        hint(
-            ui,
-            t(if d.played {
-                "notefx.midi.played_hint"
-            } else {
-                "notefx.midi.written_hint"
-            }),
+            egui::Id::new("cantus-midi-export-details"),
+            &t("panels51.dialog.midi_export.details"),
+            |ui| {
+                let field =
+                    form::value(ui, &t("interop.midi_export.ppq"), &d.ppq.to_string(), true);
+                egui::Popup::menu(&field)
+                    .frame(egui::Frame::NONE)
+                    .show(|ui| {
+                        use crate::kit::menu::{Check, Item};
+                        use crate::kit::text::Src;
+                        let labels = PPQ_CHOICES.map(|p| p.to_string());
+                        let items: [Item<'_>; 5] = std::array::from_fn(|i| Item::Action {
+                            label: Src::Str(&labels[i]),
+                            check: Check::Radio(PPQ_CHOICES[i] == d.ppq),
+                            shortcut: None,
+                            submenu: false,
+                            enabled: true,
+                        });
+                        if let Some(i) = crate::kit::widgets::menu_list(ui, &items, 160.0).1.clicked
+                        {
+                            d.ppq = PPQ_CHOICES[i];
+                            ui.close();
+                        }
+                    });
+                hint(ui, t("interop.midi_export.ppq_hint"));
+                hint(ui, t("interop.midi_export.note"));
+                hint(
+                    ui,
+                    t(if d.played {
+                        "notefx.midi.played_hint"
+                    } else {
+                        "notefx.midi.written_hint"
+                    }),
+                );
+            },
         );
         // r42 fix2-model (review 7, ADR 0155): the tuning, as MIDI Tuning Standard messages.
         form::band(ui, "tuning.midi.band");
@@ -816,10 +866,15 @@ fn midi_export_window(app: &mut CantusApp, ctx: &egui::Context) {
                 "tuning.midi.none"
             }),
         );
-        form::buttons(ui, |ui| {
-            close |= form::button(ui, &t("interop.cancel"), false, true);
-            export = form::button(ui, &t("interop.export"), true, true);
-        });
+        let p = crate::kit::dialog_parts::footer(
+            ui,
+            None,
+            &t("interop.cancel"),
+            &t("interop.export"),
+            true,
+        );
+        close |= p.cancel;
+        export = p.primary;
     });
     app.interop.midi_export = (!close && !export).then_some(d.clone());
     if export {
@@ -854,30 +909,73 @@ fn midi_import_window(app: &mut CantusApp, ctx: &egui::Context) {
         .unwrap_or(app.project().time_signature)
         .to_string();
     let bar = crate::views::bars::bbt(app.project(), d.at).0;
-    dialog(t("interop.midi_import.title")).show(ctx, |ui| {
+    dialog(t("interop.midi_import.title"), "cantus-midi-import").show(ctx, |ui| {
         if crate::kit::dialog::title(ui, &t("interop.midi_import.title")) {
             close = true; // r39:el-controls
         }
-        ui.label(tf(
-            "interop.midi_import.summary",
+        // r51:panels — wide enough for three tiles and two cards side by side.
+        ui.set_width(crate::kit::Style::current().s(520.0));
+        // r51:panels — board 11: where it lands in one sentence, the file's numbers as
+        // tiles, the tempo's choice as cards.
+        use crate::kit::dialog_parts::{self as dp, Card, Tile};
+        dp::lead(
+            ui,
+            &tf(
+                "panels51.dialog.midi_import.lead",
+                &[("file", &file_name(&d.path)), ("bar", &bar)],
+            ),
+        );
+        dp::tiles(
+            ui,
             &[
-                ("file", &file_name(&d.path)),
-                ("format", &p.format),
-                ("tracks", &p.tracks.len()),
-                ("notes", &p.note_count()),
-                ("bpm", &p.tempo_bpm),
+                Tile {
+                    value: p.tracks.len().to_string(),
+                    unit: t("panels51.dialog.midi_import.tracks"),
+                    what: tf(
+                        "panels51.dialog.midi_import.format",
+                        &[("format", &p.format)],
+                    ),
+                },
+                Tile {
+                    value: p.note_count().to_string(),
+                    unit: t("panels51.dialog.midi_import.notes"),
+                    what: t("panels51.dialog.midi_import.notes_what"),
+                },
+                Tile {
+                    value: format!("{}", p.tempo_bpm),
+                    unit: "BPM".into(),
+                    what: changes.as_ref().map_or_else(
+                        || t("panels51.dialog.midi_import.one_tempo"),
+                        |n| tf("panels51.dialog.midi_import.changes", &[("n", n)]),
+                    ),
+                },
             ],
-        ));
-        ui.add_space(space::S2);
-        if let Some(n) = &changes {
-            hint(ui, tf("interop.midi_import.tempo_changes", &[("n", n)]));
-            if form::choice(ui, !d.keep_time, true, &t("interop.midi_import.keep_bars")) {
-                d.keep_time = false;
+        );
+        if changes.is_some() {
+            let mut kt = usize::from(d.keep_time);
+            let cards = [
+                Card {
+                    word: t("panels51.dialog.midi_import.bars"),
+                    line: t("panels51.dialog.midi_import.bars_line"),
+                    recommended: true,
+                    enabled: true,
+                },
+                Card {
+                    word: t("panels51.dialog.midi_import.time"),
+                    line: t("panels51.dialog.midi_import.time_line"),
+                    recommended: false,
+                    enabled: true,
+                },
+            ];
+            if dp::cards(
+                ui,
+                egui::Id::new("cantus-midi-import-keep"),
+                &t("panels51.dialog.midi_import.keep"),
+                &mut kt,
+                &cards,
+            ) {
+                d.keep_time = kt == 1;
             }
-            if form::choice(ui, d.keep_time, true, &t("interop.midi_import.keep_time")) {
-                d.keep_time = true;
-            }
-            ui.add_space(space::S2);
         }
         let apply = tf(
             "interop.midi_import.apply_tempo",
@@ -895,11 +993,9 @@ fn midi_import_window(app: &mut CantusApp, ctx: &egui::Context) {
         } else if d.apply_tempo && !d.keep_time && has_map {
             hint(ui, t("tempo.midi.map_kept"));
         }
-        hint(ui, tf("interop.midi_import.at", &[("bar", &bar)]));
-        form::buttons(ui, |ui| {
-            close |= form::button(ui, &t("interop.cancel"), false, true);
-            import = form::button(ui, &t("interop.import"), true, true);
-        });
+        let p = dp::footer(ui, None, &t("interop.cancel"), &t("interop.import"), true);
+        close |= p.cancel;
+        import = p.primary;
     });
     if import {
         let name = file_name(&d.path);
@@ -1274,6 +1370,7 @@ fn report_window(app: &mut CantusApp, ctx: &egui::Context) {
     };
     let mut close = false;
     crate::kit::dialog::window(w.title.clone()) // r39:el-controls
+        .id(egui::Id::new("cantus-interop-report"))
         .collapsible(false)
         .resizable(true)
         .default_width(space::GRID * 110.0)
@@ -1308,8 +1405,15 @@ fn report_window(app: &mut CantusApp, ctx: &egui::Context) {
                         }
                     }
                 });
-            let clicked = form::buttons(ui, |ui| form::button(ui, &t("interop.close"), true, true));
-            close |= clicked || ui.input(|i| i.key_pressed(egui::Key::Escape));
+            // r51:panels — board 11's footer, its one key at the right.
+            let p = crate::kit::dialog_parts::footer_with(
+                ui,
+                None,
+                None,
+                Some(&t("interop.close")),
+                true,
+            );
+            close |= p.primary || ui.input(|i| i.key_pressed(egui::Key::Escape));
         });
     if close {
         app.interop.report = None;

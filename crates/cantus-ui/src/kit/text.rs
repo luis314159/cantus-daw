@@ -664,6 +664,36 @@ pub fn paint_face(
     })
 }
 
+/// r51:panels — `text` set along a line that starts at `foot` and rises at `angle` radians
+/// from the horizontal (the routing matrix's column names at 60°, board 9), at most `len`
+/// long (shortened by its policy). The line runs through the middle of the letters.
+pub fn paint_along(
+    brush: &mut Brush,
+    foot: Pos2,
+    len: f32,
+    angle: f32,
+    text: &Text<'_>,
+    k: f32,
+) -> Option<Painted> {
+    let (g, shortened) = brush.with_cache(|ctx, c| fit_face(ctx, c, text, k, len, Face::ROLE))?;
+    let size = g.size();
+    // egui turns a galley round its top left by `rot` (clockwise for positive y down): a
+    // rise is a negative turn.
+    let rot = -angle;
+    let (sin, cos) = rot.sin_cos();
+    let half = size.y * 0.5;
+    // The top left sits half the letters' height off the line, across it.
+    let pos = foot + Vec2::new(sin * half, -cos * half);
+    let along = Vec2::new(cos, sin) * size.x;
+    let across = Vec2::new(-sin, cos) * size.y;
+    let painted = Rect::from_points(&[pos, pos + along, pos + across, pos + along + across]);
+    brush.text(pos, g, text.color, rot);
+    Some(Painted {
+        rect: painted,
+        shortened,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

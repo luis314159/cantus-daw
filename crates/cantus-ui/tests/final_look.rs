@@ -204,7 +204,11 @@ fn the_layout_name_dialog_is_a_kit_dialog_in_the_middle() {
         );
         let buttons = cantus_ui::kit::inspect::items(&r.ctx)
             .into_iter()
-            .filter(|i| i.part == "audio-button" && (i.rect.center().y - c.y).abs() < 200.0)
+            // r51:panels — board 11's footer: the kit's dialog buttons.
+            .filter(|i| {
+                (i.part == "button" || i.part == "audio-button")
+                    && (i.rect.center().y - c.y).abs() < 200.0
+            })
             .count();
         assert!(
             buttons >= 2,
@@ -250,19 +254,20 @@ fn a_long_hint_reads_whole_at_1280_by_720() {
 #[test]
 fn the_colours_with_a_meaning_are_named_whole() {
     let _theme_turn = theme_turn();
+    // r51:panels — board 8's twelve, by the names the board gives them.
     const ROLES: [&str; 12] = [
-        "kit.token.accent.selection",
-        "kit.token.accent.highlight",
-        "kit.token.accent.focus",
-        "kit.token.accent.led_on",
-        "kit.token.accent.record",
-        "kit.token.accent.brand",
-        "kit.token.steps.odd_lit",
-        "kit.token.steps.even_lit",
-        "kit.token.meters.low",
-        "kit.token.meters.high",
-        "kit.token.meters.clip",
-        "kit.token.text.primary",
+        "appearance51.role.selection",
+        "appearance51.role.highlight",
+        "appearance51.role.focus",
+        "appearance51.role.record",
+        "appearance51.role.led",
+        "appearance51.role.brand",
+        "appearance51.role.meter_low",
+        "appearance51.role.meter_mid",
+        "appearance51.role.meter_high",
+        "appearance51.role.steps_odd",
+        "appearance51.role.steps_even",
+        "appearance51.role.text",
     ];
     for locale in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
         let mut r = Rig::new(vec2(1280.0, 720.0));

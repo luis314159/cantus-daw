@@ -10,7 +10,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::glyph::Glyph;
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
-use crate::kit::{band, well, with_brush, Fill, State, Style, Tok};
+use crate::kit::{well, with_brush, Fill, State, Style, Tok};
 use crate::views::audio_parts as parts;
 use cantus_content::models::ModelStatus;
 use cantus_ml::transcribe::spec::Mode;
@@ -65,9 +65,14 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
             if crate::kit::dialog::head(ui, head, &s, Glyph::PianoRoll, "transcribe.title") {
                 close = true;
             }
+            // r51:panels — board 11: a status line, then the footer band (Esc at the left,
+            // Close and Convert at the right).
             let foot = Rect::from_min_max(
-                Pos2::new(rect.left() + 18.0 * k, rect.bottom() - 52.0 * k),
-                Pos2::new(rect.right() - 18.0 * k, rect.bottom() - 14.0 * k),
+                Pos2::new(
+                    rect.left() + 18.0 * k,
+                    rect.bottom() - 14.0 * k - s.s(crate::kit::dialog::HEIGHT) - 38.0 * k,
+                ),
+                Pos2::new(rect.right() - 18.0 * k, rect.bottom()),
             );
             let body = Rect::from_min_max(
                 Pos2::new(rect.left() + 18.0 * k, head.bottom() + 10.0 * k),
@@ -85,7 +90,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
                         get_drums = rows(app, ui, &mut d);
                     });
                 });
-            let (c, go, st) = footer(app, ui, foot, &d);
+            let (c, go, st) = footer(app, ui, foot, rect, &d);
             close |= c;
             convert |= go;
             stop |= st;
@@ -113,17 +118,11 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
     }
 }
 
-/// A band naming the rows under it.
+/// A title naming the rows under it (r51:panels — board 11's quiet section title).
 fn band_row(ui: &mut Ui, key: &str) {
     let s = Style::current();
     ui.add_space(4.0 * s.k);
-    let (r, _) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width(), s.d(band::BAND)),
-        Sense::hover(),
-    );
-    with_brush(ui.painter(), |b| {
-        band::section(b, r, &s, State::REST, Src::Key(key), None, false)
-    });
+    crate::kit::dialog_parts::head(ui, &t(key));
 }
 
 fn row<R>(ui: &mut Ui, key: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
@@ -136,24 +135,11 @@ fn row<R>(ui: &mut Ui, key: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     .inner
 }
 
-/// One line of text the width of the body, dimmed or warning.
+/// A line of text the width of the body, dimmed or warning — r51:panels: wrapped, never cut
+/// (a long one ran off with «…»).
 fn line(ui: &mut Ui, text: &str, warn: bool) {
     let s = Style::current();
-    let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), s.d(18.0)), Sense::hover());
-    with_brush(ui.painter(), |b| {
-        let _ = text::paint(
-            b,
-            r,
-            &Text::new(
-                text,
-                Role::Body,
-                if warn { s.t.danger } else { s.t.text_dim },
-            )
-            .align(Align2::LEFT_CENTER)
-            .policy(Policy::Elide(Elide::End)),
-            s.tk(),
-        );
-    });
+    crate::kit::dialog_parts::para(ui, text, if warn { s.t.danger } else { s.t.text_dim });
 }
 
 /// The choices. Returns whether *Download the drum model* was clicked.
@@ -162,38 +148,68 @@ fn rows(app: &CantusApp, ui: &mut Ui, d: &mut run::Dialog) -> bool {
     let k = s.k;
     let st = &mut d.settings;
     let w = ui.available_width() / k - CAPTION - 14.0;
+    // r51:panels — board 11: the numbers that matter as tiles (what it listens to, the model
+    // it needs), then the choices as cards.
     if let Ok(src) = super::source(app, d.track, d.clip) {
-        line(
+        let id = run::needed(st.mode).unwrap_or(NOTE_MODEL);
+        let status = app.ml().models().status(id);
+        let size = app
+            .ml()
+            .models()
+            .manifest()
+            .model(id)
+            .map_or(0, |m| m.download_size());
+        let model = if status == ModelStatus::Ready {
+            crate::kit::dialog_parts::Tile {
+                value: t("panels51.stems.ready"),
+                unit: String::new(),
+                what: t("panels51.transcribe.model_ready"),
+            }
+        } else {
+            let text = bytes(size);
+            let (v, u) = text.split_once(' ').unwrap_or((&text, ""));
+            crate::kit::dialog_parts::Tile {
+                value: v.to_string(),
+                unit: u.to_string(),
+                what: t("panels51.transcribe.model_download"),
+            }
+        };
+        crate::kit::dialog_parts::tiles(
             ui,
-            &tf(
-                "transcribe.source",
-                &[
-                    ("clip", &src.clip_name),
-                    ("track", &src.track_name),
-                    ("secs", &format!("{:.1}", src.seconds())),
-                ],
-            ),
-            false,
+            &[
+                crate::kit::dialog_parts::Tile {
+                    value: format!("{:.1}", src.seconds()),
+                    unit: "s".into(),
+                    what: tf(
+                        "panels51.transcribe.source",
+                        &[("clip", &src.clip_name), ("track", &src.track_name)],
+                    ),
+                },
+                model,
+            ],
         );
     }
     band_row(ui, "transcribe.band.what");
+    // r51:panels — board 11: what to write as cards, each saying what it gives.
     let modes = [Mode::Melody, Mode::Polyphonic, Mode::Drums];
     let mut i = modes.iter().position(|m| *m == st.mode).unwrap_or(1);
-    row(ui, "transcribe.mode", |ui| {
-        crate::kit::widgets::segmented(
-            ui,
-            &mut i,
-            &[
-                Src::Key("transcribe.mode.melody"),
-                Src::Key("transcribe.mode.poly"),
-                Src::Key("transcribe.mode.drums"),
-            ],
-            &t("transcribe.mode"),
-            w,
-        );
-    });
+    let cards: Vec<crate::kit::dialog_parts::Card> = modes
+        .iter()
+        .zip([
+            "transcribe.mode.melody",
+            "transcribe.mode.poly",
+            "transcribe.mode.drums",
+        ])
+        .map(|(m, key)| crate::kit::dialog_parts::Card {
+            word: t(key),
+            line: t(mode_hint(*m)),
+            recommended: *m == Mode::Polyphonic,
+            enabled: true,
+        })
+        .collect();
+    let _ = w;
+    crate::kit::dialog_parts::cards(ui, Id::new("cantus-transcribe-mode"), "", &mut i, &cards);
     st.mode = modes[i];
-    line(ui, &t(mode_hint(st.mode)), false);
     band_row(ui, "transcribe.band.listen");
     ui.horizontal(|ui| {
         ui.add_space((CAPTION + 6.0) * k);
@@ -400,21 +416,19 @@ fn model_line(app: &CantusApp, ui: &mut Ui, id: &str, status: &ModelStatus) {
 }
 
 /// The progress or the last outcome, and the buttons. Returns (close, convert, stop).
-fn footer(app: &CantusApp, ui: &mut Ui, rect: Rect, d: &run::Dialog) -> (bool, bool, bool) {
+fn footer(
+    app: &CantusApp,
+    ui: &mut Ui,
+    rect: Rect,
+    sheet: Rect,
+    d: &run::Dialog,
+) -> (bool, bool, bool) {
     let s = Style::current();
     let k = s.k;
-    let buttons = Rect::from_min_max(Pos2::new(rect.right() - 250.0 * k, rect.top()), rect.max);
-    let status = Rect::from_min_max(
-        rect.min,
-        Pos2::new(buttons.left() - 16.0 * k, rect.bottom()),
-    );
+    let status = Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 22.0 * k));
     if let Some(r) = &app.transcribe.running {
-        let bar = Rect::from_min_max(
-            Pos2::new(status.left(), status.center().y - 11.0 * k),
-            Pos2::new(status.right(), status.center().y + 11.0 * k),
-        );
         with_brush(ui.painter(), |b| {
-            progress(b, bar, &s, &t(r.stage.key()), r.done)
+            progress(b, status, &s, &t(r.stage.key()), r.done)
         });
     } else if let Some(last) = &app.transcribe.last {
         let (msg, warn) = match last {
@@ -438,12 +452,23 @@ fn footer(app: &CantusApp, ui: &mut Ui, rect: Rect, d: &run::Dialog) -> (bool, b
     }
     let mut child = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(buttons)
-            .layout(egui::Layout::right_to_left(egui::Align::Center)),
+            .max_rect(Rect::from_min_max(
+                Pos2::new(rect.left(), status.bottom() - 10.0 * k),
+                rect.max,
+            ))
+            .layout(egui::Layout::top_down(egui::Align::Min)),
     );
+    child.set_clip_rect(sheet.shrink(1.0));
     let (mut close, mut convert, mut stop) = (false, false, false);
     if app.transcribe.busy() {
-        stop = parts::button(&mut child, &t("transcribe.stop"), true, true, 96.0).clicked();
+        let p = crate::kit::dialog_parts::footer_with(
+            &mut child,
+            None,
+            None,
+            Some(&t("transcribe.stop")),
+            true,
+        );
+        stop = p.primary;
     } else {
         let needs =
             run::needed(d.settings.mode).is_some_and(|id| app.ml().models().ready(id).is_none());
@@ -453,9 +478,11 @@ fn footer(app: &CantusApp, ui: &mut Ui, rect: Rect, d: &run::Dialog) -> (bool, b
             t("transcribe.convert")
         };
         let any = d.settings.mode != Mode::Drums || d.settings.classes.iter().any(|c| *c);
-        convert = parts::button(&mut child, &label, true, any, 110.0).clicked() && any;
-        child.add_space(8.0 * k);
-        close = parts::button(&mut child, &t("transcribe.close"), false, true, 80.0).clicked();
+        let p =
+            crate::kit::dialog_parts::footer(&mut child, None, &t("transcribe.close"), &label, any);
+        convert = p.primary && any;
+        // Esc is the window's (a list open or a field typed in keeps it).
+        close = p.cancel && !child.input(|i| i.key_pressed(egui::Key::Escape));
     }
     (close, convert, stop)
 }

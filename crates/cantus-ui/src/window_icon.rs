@@ -55,8 +55,12 @@ impl Taskbar {
 #[derive(Debug, Default)]
 pub struct WindowIcon {
     want: Option<MarkColours>,
+    /// r51:panels — the user's own logo, worn in place of the mark when it is set.
+    own: Option<std::sync::Arc<crate::kit::logo_own::OwnImage>>,
     /// The colours and sizes last given to the window.
     applied: Option<(MarkColours, u32, u32)>,
+    /// The own logo last given to the window (its id), if it was one.
+    applied_own: Option<u64>,
 }
 
 impl WindowIcon {
@@ -75,6 +79,32 @@ impl WindowIcon {
         self.applied
     }
 
+    /// r51:panels — wear the user's own logo (`Some`), or the mark again (`None`); applied
+    /// on the next [`Self::sync`].
+    pub fn want_own(&mut self, own: Option<std::sync::Arc<crate::kit::logo_own::OwnImage>>) {
+        self.own = own;
+    }
+
+    /// The own logo asked for (its id).
+    pub fn wanted_own(&self) -> Option<u64> {
+        self.own.as_ref().map(|o| o.id)
+    }
+
+    /// The own logo the window was last given (its id): `None` while it wears the mark.
+    pub fn applied_own(&self) -> Option<u64> {
+        self.applied_own
+    }
+
+    /// The icon the window is asked to wear, at `px` (premultiplied): the own logo when set,
+    /// else the mark in its colours.
+    pub fn render_wanted(&self, px: u32) -> Option<resvg::tiny_skia::Pixmap> {
+        match (&self.own, &self.want) {
+            (Some(o), _) => o.render(px),
+            (None, Some(c)) => render(c, px),
+            _ => None,
+        }
+    }
+
     /// Give the window the icon asked for, if it does not have it yet. `window` is the
     /// native window (eframe's `Frame`).
     pub fn sync(&mut self, ctx: &egui::Context, window: &impl raw_window_handle::HasWindowHandle) {
@@ -83,13 +113,16 @@ impl WindowIcon {
         };
         let hwnd = native_handle(window);
         let (big, small) = cantus_launch::taskicon::icon_sizes(hwnd.unwrap_or(0));
-        if self.applied == Some((c, big, small)) {
+        let own = self.wanted_own();
+        if self.applied == Some((c, big, small)) && self.applied_own == own {
             return;
         }
         // Whatever happens next, this colour at these sizes is not tried again every frame.
         self.applied = Some((c, big, small));
+        self.applied_own = own;
+        let encode = |px: u32| self.render_wanted(px)?.encode_png().ok();
         if let Some(hwnd) = hwnd {
-            if let (Some(b), Some(s)) = (png(&c, big), png(&c, small)) {
+            if let (Some(b), Some(s)) = (encode(big), encode(small)) {
                 if cantus_launch::taskicon::set_window_icons(hwnd, &b, big, &s, small) {
                     return;
                 }
@@ -99,7 +132,7 @@ impl WindowIcon {
                 return;
             }
         }
-        if let Some(icon) = icon_data(&c, big) {
+        if let Some(icon) = self.render_wanted(big).map(|p| straight(&p)) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(std::sync::Arc::new(icon))));
         }
     }
@@ -151,7 +184,12 @@ pub fn png(c: &MarkColours, px: u32) -> Option<Vec<u8>> {
 
 /// The mark in `c` at `px` pixels as an icon (straight RGBA, as window icons want it).
 pub fn icon_data(c: &MarkColours, px: u32) -> Option<egui::IconData> {
-    let pix = render(c, px)?;
+    Some(straight(&render(c, px)?))
+}
+
+/// A premultiplied pixmap as an icon (straight RGBA).
+fn straight(pix: &resvg::tiny_skia::Pixmap) -> egui::IconData {
+    let px = pix.width();
     let rgba = pix
         .pixels()
         .iter()
@@ -160,11 +198,11 @@ pub fn icon_data(c: &MarkColours, px: u32) -> Option<egui::IconData> {
             [s.red(), s.green(), s.blue(), s.alpha()]
         })
         .collect();
-    Some(egui::IconData {
+    egui::IconData {
         rgba,
         width: px,
-        height: px,
-    })
+        height: pix.height(),
+    }
 }
 
 #[cfg(test)]

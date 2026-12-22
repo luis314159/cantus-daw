@@ -62,13 +62,168 @@ pub fn khz(hz: u32) -> String {
 }
 
 /// Every row.
+///
+/// r51:panels — board 11: the numbers that matter as tiles first (length, size, loudness,
+/// format), live as the choices change; then what, the format and the loudness; the rows
+/// seldom touched (the tail, the sample rate, MP3's bit-rate mode) and the tags folded under
+/// «Details».
 pub fn body(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
+    numbers(app, ui, d);
     what(app, ui, d);
     format(app, ui, d);
     loudness(ui, d);
-    tags(ui, d);
-    ui.add_space(4.0);
-    super::workspace_settings::note(ui, &summary(app, d), false);
+    let summary_words = t("panels51.export.details");
+    let (_, r) = crate::kit::dialog_parts::details_at(
+        ui,
+        egui::Id::new("cantus-export-details"),
+        &summary_words,
+        |ui| {
+            tail_row(ui, d);
+            rate_row(app, ui, d);
+            if d.format == Format::Mp3 {
+                mp3_mode(app, ui, d);
+            }
+            tags(ui, d);
+        },
+    );
+    put(ui, "details", r);
+}
+
+/// The song's length as the export renders it, in seconds: the range (or the song), and the
+/// tail after it.
+pub fn length_seconds(app: &CantusApp, d: &ExportSettings) -> f64 {
+    let music = match super::export::range(app, d.scope) {
+        Some((from, to)) => crate::views::bars::seconds_between(app.project(), from, to),
+        None => crate::record_mode::song_seconds(app.project()),
+    };
+    music + d.tail_seconds as f64
+}
+
+/// How many files the export writes: one, or one per stem.
+pub fn files(app: &CantusApp, d: &ExportSettings) -> usize {
+    if d.scope == Scope::Stems {
+        crate::views::interop::stem_specs(app.project(), d.stems.tracks, d.stems.master)
+            .len()
+            .max(1)
+    } else {
+        1
+    }
+}
+
+/// The bytes the export will write, about: the format's rate of bytes over the length, for
+/// each file (FLAC at about 55 % of the WAV it holds).
+pub fn estimated_bytes(app: &CantusApp, d: &ExportSettings) -> u64 {
+    let session = app.engine.sample_rate.round() as u32;
+    let rate = d.file_rate(session) as f64;
+    let ch = if d.channels == Channels::Mono {
+        1.0
+    } else {
+        2.0
+    };
+    let secs = length_seconds(app, d);
+    let per_second = match d.format {
+        Format::Wav => rate * ch * f64::from(d.depth.bits()) / 8.0,
+        Format::Flac => rate * ch * f64::from(d.flac_depth().bits()) / 8.0 * 0.55,
+        Format::Mp3 => {
+            let kbps = match d.mp3 {
+                Mp3Mode::Cbr(k) => k as f64,
+                Mp3Mode::Vbr(v) => vbr_kbps(v) as f64,
+            };
+            kbps * 1000.0 / 8.0
+        }
+        Format::Ogg => ogg_kbps(d.ogg_quality) as f64 * 1000.0 / 8.0,
+    };
+    (per_second * secs * files(app, d) as f64).round() as u64
+}
+
+/// «3:42», «0:07».
+fn clock(secs: f64) -> String {
+    let s = secs.max(0.0).round() as u64;
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
+/// The four numbers that matter, as tiles over the form (board 11).
+fn numbers(app: &CantusApp, ui: &mut Ui, d: &ExportSettings) {
+    use crate::kit::dialog_parts::{tiles, Tile};
+    let session = app.engine.sample_rate.round() as u32;
+    let n = files(app, d);
+    let length = Tile {
+        value: clock(length_seconds(app, d)),
+        unit: String::new(),
+        what: if n > 1 {
+            tf(
+                "panels51.export.length_stems",
+                &[("n", &n), ("tail", &format!("{:.1}", d.tail_seconds))],
+            )
+        } else {
+            tf(
+                "panels51.export.length",
+                &[("tail", &format!("{:.1}", d.tail_seconds))],
+            )
+        },
+    };
+    let bytes = estimated_bytes(app, d);
+    let (value, unit) = crate::record_mode::size_parts(bytes);
+    let size = Tile {
+        value,
+        unit,
+        what: t(if d.format == Format::Wav {
+            "panels51.export.size_exact"
+        } else {
+            "panels51.export.size_about"
+        }),
+    };
+    let loud = match (d.normalises(), d.loudness.target_lufs) {
+        (true, Some(l)) => Tile {
+            value: format!("{l:.0}").replace('-', "−"),
+            unit: "LUFS".into(),
+            what: tf(
+                "panels51.export.ceiling",
+                &[(
+                    "dbtp",
+                    &format!("{:.1}", d.loudness.ceiling_dbtp).replace('-', "−"),
+                )],
+            ),
+        },
+        _ => Tile {
+            value: t("panels51.export.mixed"),
+            unit: String::new(),
+            what: t(if d.scope == Scope::Stems {
+                "panels51.export.stems_level"
+            } else {
+                "panels51.export.not_normalised"
+            }),
+        },
+    };
+    let quality = match d.format {
+        Format::Wav => match d.depth {
+            Depth::Float32 => "32 f".to_string(),
+            dd => format!("{} bit", dd.bits()),
+        },
+        Format::Flac => format!("{} bit", d.flac_depth().bits()),
+        Format::Mp3 => match d.mp3 {
+            Mp3Mode::Cbr(k) => format!("{k} kbps"),
+            Mp3Mode::Vbr(v) => format!("V{v}"),
+        },
+        Format::Ogg => format!("q{}", d.ogg_quality),
+    };
+    let ch = if d.channels == Channels::Mono {
+        t("export_audio.mono")
+    } else {
+        t("export_audio.stereo")
+    };
+    let format = Tile {
+        value: d.format.label().to_string(),
+        unit: quality,
+        what: format!("{} · {ch}", khz(d.file_rate(session))),
+    };
+    let rects = tiles(ui, &[length, size, loud, format]);
+    for (name, r) in ["tile.length", "tile.size", "tile.loudness", "tile.format"]
+        .iter()
+        .zip(rects)
+    {
+        put(ui, *name, r);
+    }
 }
 
 /// The line under the range: the bars it covers (its last bar is the one holding its last
@@ -187,6 +342,10 @@ fn what(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
             });
         });
     }
+}
+
+/// The tail after the music (in «Details»).
+fn tail_row(ui: &mut Ui, d: &mut ExportSettings) {
     let tail = format!("{:.1} s", d.tail_seconds);
     let f = row(ui, "export_audio.row.tail", |ui| {
         field(ui, &tail, "export_audio.row.tail")
@@ -236,7 +395,7 @@ fn format(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
                 d.depth = if i == 0 { Depth::Int16 } else { Depth::Int24 };
             }
         }
-        Format::Mp3 => mp3_rows(app, ui, d),
+        Format::Mp3 => mp3_quality(app, ui, d),
         Format::Ogg => {
             let q = tf(
                 "export_audio.ogg_q",
@@ -259,7 +418,6 @@ fn format(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
             }
         }
     }
-    rate_row(app, ui, d);
     let at = usize::from(d.channels == Channels::Mono);
     let labels = [
         Src::Key("export_audio.stereo"),
@@ -300,12 +458,9 @@ fn vbr_kbps(v: u8) -> u32 {
     [245, 225, 190, 175, 165, 130, 115, 100, 85, 65][v.min(9) as usize]
 }
 
-fn mp3_rows(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
-    // Each mode keeps its own last choice while the dialog is open.
-    match d.mp3 {
-        Mp3Mode::Cbr(k) => app.export.mp3_cbr = Some(k),
-        Mp3Mode::Vbr(v) => app.export.mp3_vbr = Some(v),
-    }
+/// MP3's bit-rate mode, constant or variable (in «Details»).
+fn mp3_mode(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
+    remember_mp3(app, d);
     let vbr = matches!(d.mp3, Mp3Mode::Vbr(_));
     let labels = [Src::Key("export_audio.cbr"), Src::Key("export_audio.vbr")];
     if let Some(i) = row(ui, "export_audio.row.mode", |ui| {
@@ -317,6 +472,19 @@ fn mp3_rows(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
             Mp3Mode::Vbr(app.export.mp3_vbr.unwrap_or(0))
         };
     }
+}
+
+/// Each mode keeps its own last choice while the dialog is open.
+fn remember_mp3(app: &mut CantusApp, d: &ExportSettings) {
+    match d.mp3 {
+        Mp3Mode::Cbr(k) => app.export.mp3_cbr = Some(k),
+        Mp3Mode::Vbr(v) => app.export.mp3_vbr = Some(v),
+    }
+}
+
+/// MP3's quality: the bit rate, or the VBR level.
+fn mp3_quality(app: &mut CantusApp, ui: &mut Ui, d: &mut ExportSettings) {
+    remember_mp3(app, d);
     let (value, options): (String, Vec<(Mp3Mode, String)>) = match d.mp3 {
         Mp3Mode::Cbr(k) => (
             format!("{k} kbps"),

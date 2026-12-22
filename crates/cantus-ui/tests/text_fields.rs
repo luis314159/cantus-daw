@@ -378,6 +378,19 @@ fn esc_in_an_export_tag_cancels_the_tag_and_keeps_the_dialog() {
     r.idle(2);
     cantus_ui::views::export::open(&mut r.app, None);
     r.idle(3);
+    // r51:panels — the tags are folded under «Details» (board 11): a person opens it first.
+    let details = cantus_ui::views::export_dialog::geo(&r.ctx, "details").expect("Details");
+    r.pointer = Some(details.center());
+    r.frame(Vec::new());
+    for pressed in [true, false] {
+        r.frame(vec![Event::PointerButton {
+            pos: details.center(),
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }]);
+    }
+    r.idle(3);
     let artist =
         cantus_ui::kit::field::edit_id(egui::Id::new(("export-tag", "export_audio.tag.artist")));
     let at = r
