@@ -1,6 +1,7 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-24 (sections 6-24) supersede the summary below: the trombone is now v70** (round 18;
+**Rounds 6-25 (sections 6-25) supersede the summary below: the trombone is now v74** (the owner's
+ear, 2026-12-22, section 25.0: he picked v73 / v74 over v70 on all six notes; before that v70, round 18;
 TinySOL 0.87 (3 features over 1.5), Iowa held out 1.06 (7), 0 listener failures at either gate,
 against v27's 0.88 (6), 1.09 (9), 0; clips 70-73 for the owner's ear; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
@@ -3066,6 +3067,27 @@ done. `lip_trombone.py` is unchanged since round 23, so v27 and v70 stay as roun
    odd partials and the attack. The next lever is the lip itself at F2, sized on Copley &
    Strong's B-flat 2 mp column: closed 0.10, peak 144 deg, h2 -15.7.
 3. **The crest factor:** a room-sensitive feature, left as it is.
+
+## 25. Round 25 (2026-12-22): v74 official by the owner's ear; the lip across the register
+
+### 25.0 The owner's verdict, and v74 official
+
+The owner listened blind to clips 60-65, the real take first, and picked the candidate over v70
+on all six notes:
+
+- v73 on 60 (G3 ff), 61 (G3 mf), 62 (B-flat 4 ff) and 63 (F2 mf);
+- v74 on 64 (D3 ff) and 65 (F4 ff).
+
+On 61 he wrote: «Suena real, diferente al real pero real».
+
+The measures disagreed on Iowa: TinySOL better on both summaries, Iowa fewer features far off
+but a worse median. Under rule I the ear decides. So the line of rounds 19-20 replaces v70:
+
+- the lips opened at D3-G3;
+- the brightness following the breath.
+
+**v74 is official.** It is v73 with the brightness following only the breath's slower motion,
+and it measures better than v73 on TinySOL: 0.80 (1) against 0.83 (1).
 
 ## How to run
 

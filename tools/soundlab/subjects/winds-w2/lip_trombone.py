@@ -50,7 +50,8 @@ GEO = dict(cup_v=9.0e-6, r_throat=0.0034, throat_len=0.008, bb_len=0.075, r_bb=0
            lp_len=0.25, r_lp=0.00625, slide_len=1.30, r_slide=0.00625, tune_len=0.55, r_tune=0.0066,
            bell_len=0.90, r_bell=0.108, bell_eps=1.3, f_modes=1600.0, dx=0.005)
 # the positions' semitones and the resonance used, per target (the usual slide chart)
-CHART = {41: (5, 2), 46: (0, 2), 50: (3, 3), 53: (0, 3), 55: (3, 4), 58: (0, 4), 60: (2, 5), 65: (0, 6), 70: (0, 8)}
+CHART = {41: (5, 2), 46: (0, 2), 50: (3, 3), 53: (0, 3), 55: (3, 4), 58: (0, 4), 60: (2, 5), 62: (0, 5), 65: (0, 6),
+         68: (2, 6), 70: (0, 8)}   # round 25: D4 (1st position, partial 5) and A-flat 4 (3rd, 6) for Copley & Strong's notes
 
 
 # Round 5 (`docs/winds/w2-brass.md`): a measured tenor trombone, Braden's template of a Conn 88H
