@@ -316,7 +316,7 @@ pub(super) fn cell_parts_in(
     let name = match action {
         Some(_) if lined && row == LaneRow::Velocity => Rect::from_min_max(
             top.min,
-            pos2((top.right() - s.s(30.0)).max(top.left()), top.bottom()),
+            pos2((top.right() - s.s(22.0)).max(top.left()), top.bottom()),
         ),
         Some(a) => Rect::from_min_max(top.min, pos2(a.left() - s.s(2.0), top.bottom())),
         None => top,
@@ -388,7 +388,8 @@ pub fn paint_cells(b: &mut Brush, v: &LanesView, rows: &[RowRects], s: &Style) {
         if v.lined && rr.row == LaneRow::Velocity {
             // r51:w-editors — «Velocity» in the head, where the board has it.
             let words = row_name(rr.row, v.kit);
-            let tx = Text::new(&words, Role::Control, t.text)
+            let tx = Text::new(&words, Role::Label, t.text)
+                .caps(false)
                 .align(Align2::LEFT_CENTER)
                 .policy(text::Policy::Elide(text::Elide::End));
             let _ = text::paint(b, parts.name, &tx, s.tk());
