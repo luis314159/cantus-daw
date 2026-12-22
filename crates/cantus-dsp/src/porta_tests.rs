@@ -1043,3 +1043,70 @@ fn two_full_blocks_of_notes_waiting_through_the_lookahead_keep_their_timing() {
     }
     assert!(opened[0] == opened[1], "the same at any block size");
 }
+
+/// Round 51 (Porta's face, the notes lane): played by notes, the hits the telemetry sends
+/// are the note-ons — where each acted on the input's timeline and its velocity, read back
+/// exactly — and the key's level crossings are not; by level, the crossings as before.
+#[test]
+fn played_by_notes_the_hits_are_the_note_ons_with_their_velocity() {
+    use telemetry::*;
+    for v in 1..=127u8 {
+        assert_eq!(db_velocity(velocity_db(v)), v, "velocity {v} kept");
+    }
+    assert_eq!(velocity_db(127), 0.0);
+    let n = ms(200.0);
+    // A loud burst at 50 ms: a level crossing, by level.
+    let mut x = vec![0.0f32; n];
+    for v in &mut x[ms(50.0)..ms(60.0)] {
+        *v = 0.5;
+    }
+    let run = |midi: bool, notes: bool| {
+        let mut p = gate(GateSettings {
+            midi,
+            lookahead_ms: 3.0,
+            ..GateSettings::default()
+        });
+        let (mut l, mut r) = (x.clone(), x.clone());
+        let mut at = 0;
+        while at < n {
+            let end = (at + 480).min(n);
+            if notes {
+                for (t, trig) in [
+                    (
+                        ms(20.0) + 3,
+                        Trigger::On {
+                            pitch: 38,
+                            velocity: 112,
+                        },
+                    ),
+                    (ms(30.0), Trigger::Off { pitch: 38 }),
+                    (
+                        ms(120.0) + 7,
+                        Trigger::On {
+                            pitch: 40,
+                            velocity: 64,
+                        },
+                    ),
+                ] {
+                    if t >= at && t < end {
+                        p.note(t - at, trig);
+                    }
+                }
+            }
+            p.process(&mut l[at..end], &mut r[at..end], None);
+            at = end;
+        }
+        let mut t = [0.0f32; 64];
+        p.write_telemetry(&mut t);
+        t
+    };
+    let t = run(true, true);
+    assert_eq!(t[HITS], 2.0, "two note-ons, no level crossing");
+    // Newest first: the second note, then the first, each where it acted.
+    assert_eq!(n - t[EVENTS_AT] as usize, ms(120.0) + 7);
+    assert_eq!(db_velocity(t[EVENTS_AT + 1]), 64);
+    assert_eq!(n - t[EVENTS_AT + 2] as usize, ms(20.0) + 3);
+    assert_eq!(db_velocity(t[EVENTS_AT + 3]), 112);
+    let t = run(false, false);
+    assert_eq!(t[HITS], 1.0, "by level, the burst is the hit");
+}

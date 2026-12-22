@@ -54,6 +54,20 @@ pub const MAX_BOOST_DB: f32 = 24.0;
 pub const COLUMN_MS: f32 = 5.0;
 /// How long after an opening its peak is measured, for the hit's velocity.
 pub const HIT_WINDOW_MS: f32 = 10.0;
+
+/// A note's velocity as a hit's peak (MIDI mode, round 51): 127 is 0 dB, the softer ones
+/// as far under as their share of 127 (an amplitude), so a hit's velocity is kept exactly
+/// ([`db_velocity`] reads it back) and the loudest note's hits stay the loudest.
+pub fn velocity_db(velocity: u8) -> f32 {
+    20.0 * math::log10(velocity.clamp(1, 127) as f32 / 127.0)
+}
+
+/// A hit's peak read back as the note's velocity (MIDI mode): [`velocity_db`]'s inverse.
+pub fn db_velocity(peak_db: f32) -> u8 {
+    (127.0 * math::db_to_gain(peak_db.min(0.0)))
+        .round()
+        .clamp(1.0, 127.0) as u8
+}
 /// Below this, a gain with ∞ range is exact silence.
 const SILENCE_DB: f32 = -99.0;
 /// The level of silence, dB.
@@ -484,7 +498,9 @@ pub mod telemetry {
     pub const SAMPLE_RATE: usize = 7;
     /// The last [`super::EVENTS`] hits, newest first, two numbers each: how many samples
     /// before the end of the last block the key crossed the threshold (on the input's
-    /// timeline), and the key's peak in the [`super::HIT_WINDOW_MS`] after it, dB.
+    /// timeline), and the key's peak in the [`super::HIT_WINDOW_MS`] after it, dB. Played
+    /// by notes (round 51), the hits are the note-ons: where each acted, and its velocity
+    /// as [`super::velocity_db`].
     pub const EVENTS_AT: usize = 8;
     /// The last [`super::HISTORY_COLUMNS`] columns, oldest first, two numbers each.
     pub const COLUMNS_AT: usize = 16;
@@ -714,6 +730,13 @@ impl Porta {
                     self.held_count += 1;
                 }
                 self.velocity = velocity.clamp(1, 127);
+                if self.s.midi {
+                    // Played by notes, the openings are the notes: each note-on is a hit,
+                    // where it acts on the input's timeline, its velocity as its peak
+                    // ([`velocity_db`]). The display draws them; nothing heard changes.
+                    let at = self.n.saturating_sub(self.key_delay as u64);
+                    self.push_event(at, velocity_db(self.velocity));
+                }
             }
             Trigger::Off { pitch } => {
                 let p = (pitch & 0x7f) as usize;
@@ -1041,8 +1064,11 @@ impl Porta {
             let t_open = s.threshold_db;
             let t_close = s.close_db();
             // A hit: the key rising through the threshold after it was below the close
-            // threshold — whether or not the gate had closed in between.
-            if l < t_close {
+            // threshold — whether or not the gate had closed in between. Played by notes,
+            // the hits are the note-ons instead (`apply_trigger`).
+            if s.midi {
+                self.armed = false;
+            } else if l < t_close {
                 self.armed = true;
             } else if l >= t_open && self.armed {
                 self.armed = false;

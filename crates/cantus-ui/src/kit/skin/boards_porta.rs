@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Porta's paint in one room.
     PortaPal, PortaInk {
-        lcd, lcd_hi, lcd_edge, link, ldim, lgrid, l_open, l_rel, l_gain, green, amber, mould, mould_hi, ink, label, dim, engrave, rule, well, well_edge, rubber, rim, acc, acc_t, key, key_edge, screw, wood0, wood1, wood2, panel0, panel1, bezel0, bezel1,
+        lcd, lcd_hi, lcd_edge, link, ldim, lgrid, l_open, l_rel, l_gain, green, amber, mould, mould_hi, ink, label, dim, engrave, rule, well, well_edge, rubber, rim, acc, acc_t, key, key_edge, screw, wood0, wood1, wood2, panel0, panel1, bezel0, bezel1, black, white, pointer, hatch, nut_hi, nut_lo, bush_hi, bush_lo, lever, tip_lo, chrome_hi, chrome_lo, lamp_hole, seg_ink,
     } {
         shade,
     }
@@ -50,6 +50,20 @@ pub const PORTA_SLATE: PortaPal = PortaPal {
     panel1: hsl(16.0, 0.4206, 0.2098),
     bezel0: hsl(16.4, 0.3548, 0.1216),
     bezel1: hsl(17.1, 0.4118, 0.0333),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    pointer: hsl(33.1, 0.5088, 0.8882),
+    hatch: hsl(80.0, 0.3600, 0.9510),
+    nut_hi: hsl(30.0, 0.2069, 0.8863),
+    nut_lo: hsl(25.7, 0.0680, 0.4039),
+    bush_hi: hsl(30.0, 0.2667, 0.9412),
+    bush_lo: hsl(25.7, 0.0609, 0.4510),
+    lever: hsl(27.7, 0.1193, 0.7863),
+    tip_lo: hsl(25.7, 0.0565, 0.5137),
+    chrome_hi: hsl(26.7, 0.1698, 0.8961),
+    chrome_lo: hsl(27.3, 0.0629, 0.3431),
+    lamp_hole: hsl(20.0, 0.3750, 0.0314),
+    seg_ink: hsl(137.1, 0.3684, 0.0745),
     shade: 0.5,
 };
 
@@ -88,6 +102,20 @@ pub const PORTA_NIGHT: PortaPal = PortaPal {
     panel1: hsl(15.7, 0.4510, 0.1000),
     bezel0: hsl(18.8, 0.4000, 0.0784),
     bezel1: hsl(20.0, 0.4286, 0.0137),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    pointer: hsl(33.1, 0.5088, 0.8882),
+    hatch: hsl(80.0, 0.3600, 0.9510),
+    nut_hi: hsl(30.0, 0.2069, 0.8863),
+    nut_lo: hsl(25.7, 0.0680, 0.4039),
+    bush_hi: hsl(30.0, 0.2667, 0.9412),
+    bush_lo: hsl(25.7, 0.0609, 0.4510),
+    lever: hsl(27.7, 0.1193, 0.7863),
+    tip_lo: hsl(25.7, 0.0565, 0.5137),
+    chrome_hi: hsl(26.7, 0.1698, 0.8961),
+    chrome_lo: hsl(27.3, 0.0629, 0.3431),
+    lamp_hole: hsl(20.0, 0.3750, 0.0314),
+    seg_ink: hsl(137.1, 0.3684, 0.0745),
     shade: 0.6,
 };
 
@@ -126,6 +154,20 @@ pub const PORTA_PAPER: PortaPal = PortaPal {
     panel1: hsl(26.0, 0.4054, 0.8549),
     bezel0: hsl(20.0, 0.2449, 0.3843),
     bezel1: hsl(20.0, 0.2609, 0.1804),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    pointer: hsl(33.1, 0.5088, 0.8882),
+    hatch: hsl(80.0, 0.3600, 0.9510),
+    nut_hi: hsl(30.0, 0.2069, 0.8863),
+    nut_lo: hsl(25.7, 0.0680, 0.4039),
+    bush_hi: hsl(30.0, 0.2667, 0.9412),
+    bush_lo: hsl(25.7, 0.0609, 0.4510),
+    lever: hsl(27.7, 0.1193, 0.7863),
+    tip_lo: hsl(25.7, 0.0565, 0.5137),
+    chrome_hi: hsl(26.7, 0.1698, 0.8961),
+    chrome_lo: hsl(27.3, 0.0629, 0.3431),
+    lamp_hole: hsl(20.0, 0.3750, 0.0314),
+    seg_ink: hsl(137.1, 0.3684, 0.0745),
     shade: 0.15,
 };
 

@@ -21,7 +21,14 @@
 //!   turns the gate's openings into a MIDI clip on a new drum track, as one undo step.
 //!
 //! Every drag and knob turn is one step of the project's undo.
+//!
+//! Since round 51 the window is **the door** (`gate_door.rs`, ADR 0190's way): one
+//! liquid-crystal glass with the gain, the key and the phase on one clock (its other views
+//! the transfer and the key's filters, `gate_lcd.rs`), the door's two lamps over its gain,
+//! and four raised mahogany panels. The cards it wore before stay as *Classic* in the ⋯
+//! menu (`unit_views`: `{"porta": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -44,6 +51,19 @@ use cantus_dsp::porta::{self, telemetry, Column, GateSettings, Mode, Phase, Styl
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 use std::collections::VecDeque;
 use std::fmt::Write as _;
+
+/// The door, the face of round 51.
+#[path = "gate_door.rs"]
+pub mod door;
+/// The door's glass: the history, the transfer and the key's filters.
+#[path = "gate_lcd.rs"]
+pub mod lcd;
+
+/// Its two faces: the door (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "porta",
+    own: ("door", "face.porta.new"),
+};
 
 /// The level scale of the history and the transfer curve, dB.
 const LO_DB: f32 = -80.0;
@@ -115,7 +135,19 @@ pub struct State {
     scratch: Vec<f32>,
     /// What the tap held when it was last analysed (length, newest, oldest).
     analysed: Option<Pair3>,
+    /// Columns taken since the editor opened: the newest is `cols - 1` (round 51).
+    pub cols: u64,
+    /// Every hit as it came, oldest first: its column and its peak — played by notes, the
+    /// note-ons and their velocity (`porta::velocity_db`) — for the door's notes lane.
+    pub marks: VecDeque<(u64, f32)>,
+    /// What the door remembers (round 51).
+    pub door: door::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
+
+/// How many hits the door keeps for its notes lane.
+const MARKS: usize = 512;
 
 /// A cheap signature of the tap's contents.
 type Pair3 = (usize, Option<(u32, u32)>, Option<(u32, u32)>);
@@ -172,6 +204,7 @@ impl State {
                 self.history.pop_front();
             }
             self.history.push_back(Col { c, tick });
+            self.cols += 1;
         }
         let hits = match self.last_hits {
             Some(last) => since(t[HITS], last),
@@ -179,6 +212,17 @@ impl State {
         }
         .min(porta::EVENTS as u32) as usize;
         self.last_hits = Some(t[HITS]);
+        // Each hit's column, counted back from the newest by its age (the column under way
+        // is not sent: at most one column, 5 ms, early).
+        let col_samples = (t[COLUMN_MS] * 0.001 * t[SAMPLE_RATE]).max(1.0) as f64;
+        for j in (0..hits).rev() {
+            let back = (t[EVENTS_AT + 2 * j] as f64 / col_samples) as u64;
+            let col = (self.cols.max(1) - 1).saturating_sub(back);
+            if self.marks.len() == MARKS {
+                self.marks.pop_front();
+            }
+            self.marks.push_back((col, t[EVENTS_AT + 2 * j + 1]));
+        }
         if let (true, Some(now)) = (self.capturing, now) {
             let sr = t[SAMPLE_RATE].max(1.0) as f64;
             for j in (0..hits).rev() {
@@ -187,6 +231,39 @@ impl State {
                 self.hits.push((tick.max(0), t[EVENTS_AT + 2 * j + 1]));
             }
         }
+    }
+}
+
+impl State {
+    /// Analyse what comes in (the effect's input) for the key's spectrum — only when the
+    /// tap brought something new: the analysis is the costliest thing the editor does, and
+    /// an editor at rest must cost next to nothing.
+    pub(crate) fn analyse(&mut self, host: &mut dyn FxHost) {
+        let an = self
+            .spectrum
+            .get_or_insert_with(|| cantus_dsp::SpectrumAnalyser::new(4096));
+        let pairs = host.pairs();
+        let sig = (
+            pairs.len(),
+            pairs.back().map(|p| (p.0.to_bits(), p.1.to_bits())),
+            pairs.front().map(|p| (p.0.to_bits(), p.1.to_bits())),
+        );
+        if self.analysed != Some(sig) {
+            self.analysed = Some(sig);
+            let take = pairs.len().min(an.size());
+            self.scratch.clear();
+            for (a, b) in pairs.iter().skip(pairs.len() - take) {
+                self.scratch.push(*a);
+                self.scratch.push(*b);
+            }
+            an.push(&self.scratch);
+            an.compute();
+        }
+    }
+
+    /// The input's spectrum, when there is one to draw.
+    pub(crate) fn spectrum(&self) -> Option<&cantus_dsp::SpectrumAnalyser> {
+        self.spectrum.as_ref()
     }
 }
 
@@ -505,6 +582,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "gate"), &mut st, ui);
+    // The face chosen is the user's for every Porta, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.gate = st;
     out
 }
@@ -536,19 +617,35 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [c.c.output_db; 2],
         hold: [c.c.output_db; 2],
     });
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Gate,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, sr)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, sr)
+        } else {
+            door::body_ui(host, st, ui, s, body, &tel, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The door moves only with the unit's blocks: stopped, it rests and asks for no frame
+    // (ADR 0106, 0115, 0192). Classic draws as it always has.
+    let live = st.door.live();
+    frame::Out {
+        at_rest: !classic && !live,
+        ..out
+    }
 }
 
 /// The gate inside the frame: the style row, the displays, the cells.
@@ -1609,30 +1706,7 @@ fn key_strip(
     let y =
         |d: f32| rect.top() + ((top_db - d) / (top_db - bot_db)).clamp(0.0, 1.0) * rect.height();
     // What comes in (the effect's input), behind.
-    {
-        let an = st
-            .spectrum
-            .get_or_insert_with(|| cantus_dsp::SpectrumAnalyser::new(4096));
-        let pairs = host.pairs();
-        // Only when the tap brought something new: the analysis is the costliest thing
-        // the editor does, and an editor at rest must cost next to nothing.
-        let sig = (
-            pairs.len(),
-            pairs.back().map(|p| (p.0.to_bits(), p.1.to_bits())),
-            pairs.front().map(|p| (p.0.to_bits(), p.1.to_bits())),
-        );
-        if st.analysed != Some(sig) {
-            st.analysed = Some(sig);
-            let take = pairs.len().min(an.size());
-            st.scratch.clear();
-            for (a, b) in pairs.iter().skip(pairs.len() - take) {
-                st.scratch.push(*a);
-                st.scratch.push(*b);
-            }
-            an.push(&st.scratch);
-            an.compute();
-        }
-    }
+    st.analyse(host);
     let any_pairs = !host.pairs().is_empty();
     let (lo, hi) = (
         if gs.hpf_on() { gs.hpf_hz } else { F_LO },
@@ -2117,14 +2191,59 @@ pub fn demo_feed(app: &mut CantusApp) {
     };
     let sr = 48_000.0;
     let mut g = porta::Porta::new(sr);
-    g.set(&cantus_engine::fx::gate::settings(&spec));
-    let x = demo_signal(4.2, sr);
+    let gs = cantus_engine::fx::gate::settings(&spec);
+    g.set(&gs);
+    // Four seconds and a half: the history full, the last snare hit just come (the door open).
+    let x = demo_signal(4.53, sr);
     let block = 480;
     let mut t = [0.0f32; 64];
+    // Played by notes: the snare's own part (each hit a note, the ghost a soft one), from
+    // the project's drum track — or its first.
+    let mut notes: Vec<(usize, porta::Trigger)> = Vec::new();
+    if gs.midi {
+        let beat = (sr * 0.5) as usize;
+        for b in 0..10usize {
+            let (at, vel) = match b % 4 {
+                1 | 3 => (b * beat, if b % 8 == 1 { 112 } else { 100 }),
+                2 => (b * beat + beat / 2, 64),
+                _ => continue,
+            };
+            let pitch = 38;
+            notes.push((
+                at,
+                porta::Trigger::On {
+                    pitch,
+                    velocity: vel,
+                },
+            ));
+            notes.push((at + (0.09 * sr) as usize, porta::Trigger::Off { pitch }));
+        }
+        notes.sort_by_key(|n| n.0);
+        let track = app
+            .project()
+            .tracks
+            .iter()
+            .find(|t| t.name.to_lowercase().contains("drum"))
+            .or(app.project().tracks.first())
+            .map(|t| t.id);
+        if track.is_some() {
+            app.exec(Command::SetEffectMidiSource {
+                strip,
+                effect,
+                source: track,
+            });
+        }
+    }
     let st = &mut app.fx.gate;
     *st = State {
         effect: Some(effect),
         ..State::default()
+    };
+    // The screenshot tool's other views of the door's glass.
+    st.door.view = match std::env::var("CANTUS_SHOOT_VIEW").as_deref() {
+        Ok("transfer") => door::View::Transfer,
+        Ok("keyfilter") => door::View::KeyFilter,
+        _ => door::View::Level,
     };
     // Hits are captured, as they would be with the button on.
     st.capturing = true;
@@ -2133,6 +2252,10 @@ pub fn demo_feed(app: &mut CantusApp) {
     let tps = 120.0 / 60.0 * cantus_core::PPQ as f64;
     for (b, chunk) in x.chunks(block).enumerate() {
         let (mut l, mut r) = (chunk.to_vec(), chunk.to_vec());
+        let at = b * block;
+        for (n, trig) in notes.iter().filter(|n| n.0 >= at && n.0 < at + chunk.len()) {
+            g.note(n - at, *trig);
+        }
         g.process(&mut l, &mut r, None);
         g.write_telemetry(&mut t);
         let now = ((b + 1) * block) as f64 / sr as f64 * tps;

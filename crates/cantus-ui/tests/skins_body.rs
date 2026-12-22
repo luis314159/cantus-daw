@@ -131,6 +131,7 @@ const COMPOSED: &[&str] = &[
     "aula",
     "flexus",
     "saltus",
+    "gate",
 ];
 
 fn vertices_in(
@@ -205,7 +206,8 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
         // hsl(328°, 0.22).)
         if COMPOSED.contains(name) {
             use cantus_ui::views::fx::unit_view::{face, set_view};
-            set_view(name, face::CLASSIC);
+            // Porta's unit is «porta»; its demo is the gate's.
+            set_view(if *name == "gate" { "porta" } else { name }, face::CLASSIC);
         }
         let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
         app.demo_editor(name);
