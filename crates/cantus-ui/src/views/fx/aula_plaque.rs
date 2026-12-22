@@ -833,7 +833,7 @@ fn rooms(
         let st = State::of(&resp, false).lit(on);
         let decay = cantus_dsp::aula_gen::FACTORY
             .get(ir)
-            .map_or(0.0, |f| f.rt[1]);
+            .map_or(0.0, |f| f.heard_rt());
         pq.buf.clear();
         let _ = write!(pq.buf, "{decay:.1} s");
         let buf = &pq.buf;

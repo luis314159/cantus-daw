@@ -73,7 +73,16 @@ pub fn capacity_for(taps: usize) -> Layout {
 /// fit `cap`: then the returned layout is that room, and a new [`State`] is needed).
 /// Allocates: off the audio thread.
 pub fn prepare(src: &Ir, rate: f32, s: &Shape, cap: Option<Layout>) -> (Ir, Kernel) {
-    let ir = shape(src, rate, s, true);
+    prepare_at(src, rate, s, cap, 1.0)
+}
+
+/// [`prepare`], the shaped response then scaled by `gain` (round 51: one of Cantus's own
+/// rooms at its level after the normalisation, [`crate::aula_gen::trim`]).
+pub fn prepare_at(src: &Ir, rate: f32, s: &Shape, cap: Option<Layout>, gain: f32) -> (Ir, Kernel) {
+    let mut ir = shape(src, rate, s, true);
+    if gain != 1.0 {
+        ir.channels.iter_mut().flatten().for_each(|v| *v *= gain);
+    }
     let own = Layout::for_taps(ir.len());
     let cap = match cap {
         Some(c) if c.holds(&own) => c,

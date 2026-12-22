@@ -416,7 +416,7 @@ fn ir_list(
         }
         let decay = cantus_dsp::aula_gen::FACTORY
             .get(i)
-            .map_or(0.0, |f| f.rt[1]);
+            .map_or(0.0, |f| f.heard_rt());
         with_brush(ui.painter(), |b| {
             let well = r.shrink2(egui::vec2(0.0, 1.0 * k));
             let fill = well_fill(s, State { lit: false, ..st });

@@ -14,7 +14,7 @@
 
 use super::aula::{AulaNeed, Memory};
 use cantus_core::Snapshot;
-use cantus_dsp::aula::prepare as prepare_kernel;
+use cantus_dsp::aula::prepare_at as prepare_kernel;
 use cantus_dsp::aula_conv::State;
 use cantus_dsp::aula_kernel::{Kernel, Layout};
 use cantus_dsp::aula_shape::{bands, overview, Ir, Shape};
@@ -146,7 +146,11 @@ pub fn outline(source: u64, shape: [u32; 9]) -> Outline {
         cap: Layout::default(),
     }
     .shape();
-    let ir = cantus_dsp::aula_shape::shape(&src, PREVIEW_RATE, &shape_of, true);
+    let mut ir = cantus_dsp::aula_shape::shape(&src, PREVIEW_RATE, &shape_of, true);
+    let gain = trim_of(source);
+    if gain != 1.0 {
+        ir.channels.iter_mut().flatten().for_each(|v| *v *= gain);
+    }
     let (lows, highs) = bands(&ir, OUTLINE);
     let o = Outline {
         peaks: overview(&ir, OUTLINE).into(),
@@ -267,6 +271,16 @@ pub fn retry(path: &str) {
     }
 }
 
+/// The gain a source plays at after the normalisation: Cantus's own rooms with the air keep
+/// their loudness on music (round 51, [`cantus_dsp::aula_gen::trim`]); a file 1.
+fn trim_of(source: u64) -> f32 {
+    if is_file(source) {
+        1.0
+    } else {
+        cantus_dsp::aula_gen::trim(source as usize)
+    }
+}
+
 /// The source a key names, at `rate` for Cantus's own.
 fn source(s: &mut Store, key: u64, rate: f32) -> Option<Arc<Ir>> {
     if is_file(key) {
@@ -318,7 +332,13 @@ pub fn kernel(need: &AulaNeed, rate: f32) -> Built {
         Some(src) => {
             // The store stays locked while the kernel is made: two builds of one response
             // never run twice over, and a build is a few tens of milliseconds.
-            let (ir, k) = prepare_kernel(&src, rate, &need.shape(), Some(need.cap));
+            let (ir, k) = prepare_kernel(
+                &src,
+                rate,
+                &need.shape(),
+                Some(need.cap),
+                trim_of(need.source),
+            );
             let (lows, highs) = bands(&ir, OUTLINE);
             Built {
                 outline: overview(&ir, OUTLINE).into(),

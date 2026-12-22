@@ -1,7 +1,8 @@
 # Aula's built-in responses, measured band by band (round 51)
 
-A measurement, not a change. The Aula face drew the shaped response's lows and highs, and
-that showed the concert hall's highs lasting about as long as its lows. Real halls lose
+First a measurement, then a change (**built: proposals 1 and 2, `DSP_VERSION` 26** — see
+*Built* at the end). The Aula face drew the shaped response's lows and highs, and that
+showed the concert hall's highs lasting about as long as its lows. Real halls lose
 their highs sooner, through air and the audience. This note measures every built-in
 response the way ISO 3382 measures a room and sets the figures beside published
 references. It ends with a proposal. **Nothing in the DSP has changed:** each fix below
@@ -205,3 +206,113 @@ expected.
 - this table re-run beside the targets;
 - before/after clips of the same dry phrase through concert, stone, cathedral and plate for
   the owner's ear.
+
+## Built (`DSP_VERSION` 26)
+
+The coordinator approved proposals 1 and 2; Damping keeps its law and its 0 % default, and
+the plates, springs and small rooms are left alone.
+
+**What changed in `aula_gen`:**
+- **Which responses:** wood, live, chamber, stone, concert, large and cathedral are now
+  `aired`. Studio, small, ambience, the plates and the springs still run the first generator
+  to the bit; `aula_bands --compare` asserts it.
+- **The split:** the late field of an aired room is one noise draw split by fourth-order
+  Linkwitz–Riley filters at 300 Hz and 3 kHz (`late_steep`), each band with its own decay.
+- **The air:** ISO 9613-1 (§6 equations, 20 °C, 50 % RH, `air_db_per_s`) is applied to the
+  whole response by absolute time, in short frames: every frequency falls by α(f)·c dB per
+  second. A test holds the coefficients to the standard's Table 1 within 2 %.
+- **New `rt` values** (they now mean the surfaces' and seats' share):
+
+  | response | `rt` before | `rt` after |
+  |---|---|---|
+  | wood | [0.7, 0.55, 0.35] | [0.7, 0.62, 0.6] |
+  | live | [1.0, 0.9, 0.6] | [1.0, 0.94, 0.92] |
+  | chamber | [1.4, 1.3, 0.9] | [1.55, 1.36, 1.3] |
+  | stone | [1.9, 1.8, 1.4] | [2.15, 1.89, 1.82] |
+  | concert | [2.6, 2.2, 1.4] | [2.95, 2.47, 2.35] |
+  | large | [3.4, 3.0, 2.0] | [3.95, 3.37, 3.2] |
+  | cathedral | [7.0, 6.0, 3.5] | [7.9, 7.33, 7.0] |
+
+- **The middle stays where it was:** each hall's mid RT as heard is unchanged — concert
+  2.35 → 2.38 s, large 3.14 → 3.18, cathedral 6.35 → 6.35, stone 1.82 → 1.83. The editor
+  now prints that heard value (`Factory::heard_rt`) beside each name.
+- **Level:** loudness normalisation is by white noise. The air takes the top octaves, where
+  white noise has most of its energy, so the aired rooms came out of that normalisation
+  louder on music (pink noise, K-weighted): wood +1.35, live +2.02, chamber +2.42,
+  stone +2.97, concert +3.28, large +3.76, cathedral +4.20 dB.
+  - Each gets that much back as `trim_db`, applied after the normalisation:
+    `aula::prepare_at`, the engine's store and its preview, and Tympanum's Hall room.
+  - Their loudness on pink noise is now the same as before, to ±0.01 dB.
+  - On the drum phrase at mix 40 %, the whole clip came out about 1 dB louder (more low
+    end).
+
+**Measured after** (T30, Damping 0 %):
+
+| response | 125 | 250 | 500 | 1k | 2k | 4k | 8k | BR | 2k/mid | 4k/mid | 8k/mid |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| wood | 0.67 | 0.66 | 0.62 | 0.60 | 0.59 | 0.55 | 0.46 | 1.08 | 0.96 | 0.90 | 0.76 |
+| live | 0.99 | 0.94 | 0.95 | 0.91 | 0.87 | 0.79 | 0.64 | 1.04 | 0.94 | 0.85 | 0.69 |
+| chamber | 1.55 | 1.46 | 1.36 | 1.32 | 1.24 | 1.08 | 0.83 | 1.13 | 0.92 | 0.81 | 0.62 |
+| stone | 2.15 | 2.07 | 1.88 | 1.77 | 1.67 | 1.43 | 1.06 | 1.16 | 0.92 | 0.79 | 0.58 |
+| concert | 2.95 | 2.72 | 2.45 | 2.31 | 2.12 | 1.78 | 1.28 | 1.19 | 0.89 | 0.75 | 0.54 |
+| large | 3.93 | 3.70 | 3.29 | 3.07 | 2.78 | 2.27 | 1.57 | 1.20 | 0.87 | 0.71 | 0.49 |
+| cathedral | 7.82 | 7.29 | 6.60 | 6.09 | 5.28 | 3.96 | 2.46 | 1.19 | 0.83 | 0.62 | 0.39 |
+
+**Against the references:**
+- **Concert and large hall:** bass ratio 1.19–1.20, 2k/mid 0.87–0.89 and 4k/mid 0.71–0.75,
+  all inside Beranek's ranges (1.1–1.25, 0.85–0.95, 0.70–0.85).
+- **What the air alone predicts.** The earlier air-only table evaluated the air at each
+  band's centre. A T30 of the whole octave band (the same Butterworth weighting, a flat
+  surface decay at the room's mid RT) comes out higher at 8 kHz. That is because the band's
+  lower edge, where the air is gentler, rings longest. Measured that way, the air alone
+  gives:
+
+  | response | 2k/mid | 4k/mid | 8k/mid |
+  |---|---|---|---|
+  | wood | 0.97 | 0.91 | 0.77 |
+  | live | 0.96 | 0.87 | 0.70 |
+  | chamber | 0.94 | 0.83 | 0.64 |
+  | stone | 0.93 | 0.80 | 0.59 |
+  | concert | 0.91 | 0.77 | 0.55 |
+  | large | 0.89 | 0.73 | 0.50 |
+  | cathedral | 0.84 | 0.64 | 0.39 |
+
+  Every aired response measures within 0.02 of this at 2, 4 and 8 kHz.
+- **Small rooms, plates and springs:** unchanged to the bit.
+
+**The generator's time** (one response, four paths, 48 kHz, median of five; off the audio
+thread):
+
+| response | before ms | after ms |
+|---|---|---|
+| wood | 0.8 | 11.5 |
+| live | 1.1 | 16.3 |
+| chamber | 2.1 | 26.0 |
+| stone | 3.9 | 36.6 |
+| concert | 2.7 | 46.0 |
+| large | 3.8 | 63.0 |
+| cathedral | 8.4 | 131.6 |
+
+The air's short-frame filter is most of the extra time. The engine makes a response once
+per rate and keeps it (the store's `MADE`). The editor's preview makes it at 12 kHz, about a
+quarter of this, once per source.
+
+**Size of the change** (`aula_bands --compare`; the shaped responses as they play):
+
+| response | max diff | RMS of diff | RMS before → after | length s |
+|---|---|---|---|---|
+| wood | 0.0863 | −45.3 dBFS | −46.1 → −47.4 dBFS | 0.83 → 0.83 |
+| live | 0.0665 | −46.6 dBFS | −47.5 → −49.5 dBFS | 1.17 → 1.17 |
+| chamber | 0.0561 | −48.6 dBFS | −49.3 → −51.7 dBFS | 1.61 → 1.77 |
+| stone | 0.0433 | −49.8 dBFS | −50.7 → −53.7 dBFS | 2.16 → 2.44 |
+| concert | 0.0397 | −50.8 dBFS | −52.0 → −55.2 dBFS | 2.94 → 3.33 |
+| large | 0.0364 | −52.1 dBFS | −53.3 → −57.1 dBFS | 3.84 → 4.44 |
+| cathedral | 0.0240 | −55.0 dBFS | −56.3 → −60.5 dBFS | 7.82 → 8.81 |
+
+Each response's loudness on music is unchanged (±0.00 dB on pink noise, K-weighted). No
+golden hash holds Aula's output: `null_tests`' v5 golden has no Aula, and Tympanum's
+pinned groove uses no Aula room.
+
+**The owner's clips:** `C:\projects\winds-archive\aula-salas.zip` (8.1 MB): the preset
+browser's drum phrase through concert, large, cathedral and stone, before and after, each at
+−23 LUFS, with `NOTAS.txt` in Spanish.

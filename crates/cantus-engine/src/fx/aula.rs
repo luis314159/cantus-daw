@@ -258,7 +258,9 @@ mod tests {
         let _ = u.supply(EffectMemory::build(need, rate));
         let b = aula_store::built(source, bits, rate).expect("built");
         let src = cantus_dsp::aula_gen::factory(6, rate);
-        let ir = cantus_dsp::aula_shape::shape(&src, rate, &shape(&spec), true);
+        let mut ir = cantus_dsp::aula_shape::shape(&src, rate, &shape(&spec), true);
+        let gain = cantus_dsp::aula_gen::trim(6);
+        ir.channels.iter_mut().flatten().for_each(|v| *v *= gain);
         let (lows, highs) = cantus_dsp::aula_shape::bands(&ir, aula_store::OUTLINE);
         assert_eq!((&*b.lows, &*b.highs), (&lows[..], &highs[..]));
         assert!(
