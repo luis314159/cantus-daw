@@ -127,7 +127,7 @@ class Cell:
         t = self.target
         return (f"take   cen {t['cen']:5.0f} grain {t['grain']:.2f} wander {t['wander']:4.1f} "
                 f"pk {t['pk']:+5.1f} g20 {t['g20']:+5.0f} oe {t['oe']:+5.1f} amid {t['amid']:.2f} "
-                f"churn {t['churn']:.2f} coh {t['coh']:.2f} fast {t['fast']:.0f} law {t['law']:.2f} r {t['lawr']:.2f}")
+                f"churn {t['churn']:.2f} coh {t['coh']:.2f} fast {t['fast']:.0f} law {t['law']:.2f} r {t['lawr']:.2f} crest {t['crest']:.2f}")
 
 
 def measure(env, cell, version, over):
@@ -154,7 +154,7 @@ def measure_y(env, cell, y, info):
 def fmt(o):
     return (f"cen {o['cen']:5.0f} grain {o['grain']:.2f} wander {o['wander']:4.1f} pk {o['pk']:+5.1f} "
             f"g20 {o['g20']:+5.0f} oe {o['oe']:+5.1f} amid {o['amid']:.2f} churn {o['churn']:.2f} "
-            f"coh {o['coh']:.2f} fast {o['fast']:.0f} law {o['law']:.2f} r {o['lawr']:.2f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
+            f"coh {o['coh']:.2f} fast {o['fast']:.0f} law {o['law']:.2f} r {o['lawr']:.2f} crest {o['crest']:.2f} shut {o['shut']:.2f} lip {o['lip']:+4.0f} slide {o['slide']:+4.0f} {o['gates']}")
 
 
 def with_entry(T, version, over, param, dyn, midi, val):

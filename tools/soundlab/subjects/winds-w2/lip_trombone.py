@@ -1338,6 +1338,18 @@ TB_VERSIONS["v75"] = dict(_base="v55", slide_guard=150.0, note_table=_t75, steep
 # ms: odd/even -7.2 -> +2.0 (take +0.2) but BLUNT. Not in a version
 
 
+# round 22: v75 with B-flat 4 pp's steepening sized on Beauchamp's pp bands too. With the stages
+# switched off one at a time (`tb_probe12.py v74 70`): noise off leaves the pp bands as they are
+# (+4.7 / -1.7 dB at 2-3 / 4-5 kHz re 0.7-1.3 kHz), the bell's directivity off +6.8 / +0.4, the
+# steepening off leaves the linear part's -16.5: the steepened part holds the top 20 dB over his
+# measured pp fall (-10 / -15). Its scale x0.3 gives -3.7 / -10.7, x0.1 -7.8 / -15.6 (in his +-3)
+_t76 = dict(_t75)
+_t76["steep_gain"] = dict(_t75["steep_gain"], pp=dict(zip(_MID7, (1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.1))))
+TB_VERSIONS["v76"] = dict(_base="v55", slide_guard=150.0, note_table=_t76, steep_follow_lp=3.0)
+# Round 22: v76 TinySOL 0.80 (1), listener 0, 0; B-flat 4 pp 814 -> 739 Hz but odd/even -12.2 -> -19.1
+# (takes 526 / -12.7), the set's odd/even 1.29 -> 1.49: not a candidate (the rest is the lip's spectrum)
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the

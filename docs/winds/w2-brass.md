@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-21 (sections 6-21) supersede the summary below: the trombone is now v70** (round 18;
+**Rounds 6-22 (sections 6-22) supersede the summary below: the trombone is now v70** (round 18;
 TinySOL 0.87 (3 features over 1.5), Iowa held out 1.06 (7), 0 listener failures at either gate,
 against v27's 0.88 (6), 1.09 (9), 0; clips 70-73 for the owner's ear; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
@@ -36,7 +36,9 @@ TinySOL 0.80 (1), Iowa 1.21 (6), clips 64-65) and found F2's sharp start in the 
 (`start_damp` gets +7 cents at 20 ms, but not yet the attack's peak); round 21 found the order
 for F2's start (held lip, push 40 ms later: pitch and peak the take's, in another regime) and the
 press that gives it odd partials, and measured the sets' own crest and churn difference; no new
-candidate, 8 / 10).
+candidate; round 22 searched F2's start with the regime tracked (no point passes), put the room
+on the crest and churn targets (the opening does not move the crest) and found B-flat 4 pp's
+bright top in the steepened part (v76, sized on Beauchamp, not a candidate), 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -2684,6 +2686,135 @@ The odd/even gain is the larger and the surer one, so the opening stays whole.
    targets, like round 18's centroid, is the honest route if they are to be fitted.
 4. **Pitch wander 0.5-2 Hz on Iowa** (1.71).
 
+## 22. Round 22 (2026-12-22): one search for F2, the room on the period, B-flat 4 pp by stage
+
+The order was the coordinator's: (1) F2's held lip, push and press course as one search, with the
+note's regime tracked directly and used as a constraint; (2) the room correction on TinySOL's
+crest factor and churn targets, then a refit, with Iowa read only as held out; (3) B-flat 4 pp,
+each stage switched off in turn, and fixed only where a published measurement sizes the fix;
+(4) clips 66-69 only for a candidate that passes rule I.
+
+**Result: no candidate.**
+
+- v76 (item 3, sized on Beauchamp) ties v74's TinySOL median, 0.80 with one feature over 1.5.
+  It loses on odd/even (1.29 -> 1.49) and the colour law (2.30 -> 2.49).
+- F2's search finds no point that passes every gate and the regime.
+- The crest factor does not answer to the D3-G3 opening.
+- v70 stays official. v73 and v74 are still with the owner's ear. No clips.
+
+### 22.1 F2's start as one search (item 1)
+
+**`tb_search22.py`** renders each point once and reads it three ways:
+
+- tb_fit16's readings against the TinySOL neighbours;
+- the listener's gates;
+- a regime check.
+
+**The regime check** tracks the fundamental at 5 ms hops:
+
+- the estimate is the best of a harmonic sum (weights 0.85^k, k = 1..8) on a grid of +-600 cents
+  round the note;
+- a frame whose odd partials sit 20 dB under the even is read as the octave above;
+- it runs from 30 ms after the onset to 100 ms before the end;
+- the regime holds when 95 % of those hops, and their median, sit within +-50 cents of the note.
+
+On synthetic tones it passes the note at 0 and +30 cents and an odd-weak note (-9 dB). It fails
+a fifth (+600, the grid's edge) and the octave (+1202).
+
+**The grid:** the lip held 6 / 50 ms, the push 40 ms after the release at 2.5 / 3.5 / 4.5, the
+press course to 0.56 / 0.75 over 80 / 160 ms. That is 12 points and v74 as is, at each dynamic.
+
+| F2 | v74 as is | points passing gates + regime | what fails |
+|---|---|---|---|
+| pp | +70 c, +6.0 dB, odd/even -8.8 (regime 0.98): passes | 0 of 12 | BLUNT at 11 (peak -4.4 to +0.5 dB, takes +8.5); the 12th leaves the regime (0.27) |
+| mf | +163 c, +6.4 dB, -7.2 (0.99): passes | 0 of 12 | BLUNT at all 12: peak -9.0 to -0.7, takes +7.1. Regime 0.92-0.95 |
+| ff | +255 c, +7.1 dB, -5.8 (0.97): passes | 0 of 12 | AIR at all 12, with BLUNT or PITCH. Three points leave the note (median +816 to +852 c: the next resonance up) |
+
+- **The held lip costs the attack's peak at every point.** The push 40 ms later does not restore it
+  at any push size or press setting.
+- The press course does what round 21 found: F2 mf's odd/even goes -7.2 -> -0.6 to -1.4 at a
+  press end of 0.56. The best near-pass there is push 3.5, end 0.56, 160 ms: +40 c, odd/even -1.1,
+  but BLUNT and 0.93 in the regime.
+- At ff, three points (push 2.5-3.5, press end 0.56-0.75) throw the note onto the next
+  resonance up. The regime check catches it where the listener reads PITCH.
+- What the takes do, a 40 ms build that still peaks 7-8 dB over the steady note, is not in this
+  lip's reach by the start's controls. The next step is the lip's own growth rate (its
+  mechanical damping during the build), not the breath.
+
+### 22.2 The room on the crest factor and churn (item 2)
+
+**Where the correction comes from.** No published room response for TinySOL was found, and none
+was measured. So the correction is the two sets' own difference at catalogue notes more than a
+semitone from the fitted ones (`tb_fit16.py room`, round 21; no Iowa take at a fitted note is
+read):
+
+| dynamic | crest Iowa / TinySOL | churn Iowa / TinySOL |
+|---|---|---|
+| pp | x0.86 | x1.63 |
+| mf | x1.13 | x1.63 |
+| ff | x1.17 | x2.48 |
+
+`--roomshape[=share]` multiplies TinySOL's crest and churn targets by these, written to
+`room18.json` with the centroid's.
+
+**The refit.** The knob that moved the crest factor in v73 is the D3-G3 rest opening. On the
+corrected targets it barely moves, while odd/even swings:
+
+| cell | x0 0.5 / 1 / 2 (v74) crest | corrected target | odd/even at 0.5 / 1 / 2 | takes |
+|---|---|---|---|---|
+| G3 mf | 2.34 / 2.36 / 2.40 | 2.97 | +2.1 / +0.4 / -2.8 | -2.4 |
+| G3 ff | 4.81 / 4.86 / 4.92 | 5.74 | -0.1 / -0.7 / -1.6 | -1.5 |
+| D3 ff | 4.93 / 4.90 / 4.92 (0.7) | 5.46 | -1.1 / -1.6 / -1.3 | +0.1 |
+
+- Once the press is lifted, the crest factor is not the opening's to set, and nothing was
+  adopted.
+- The crest factor rose in v73 because the lifted press changed the period's shape. Raising it
+  back toward Iowa's needs a knob that sharpens the period without closing the lips, most likely
+  the steepening's shock. That trades with the centroid, which is fitted on its own.
+- Iowa was not read this round. No candidate changed what it would judge.
+
+### 22.3 B-flat 4 pp by stage (item 3)
+
+**Each stage switched off** (`tb_probe12.py v74 70` with the linear part at Beauchamp's knee; bands
+at 2-3 / 4-5 kHz relative to 0.7-1.3 kHz; Beauchamp's pp -10 / -15):
+
+| stage off | pp bands |
+|---|---|
+| none (the knee only, v75) | +4.7 / -1.5 |
+| turbulence and breath wander | +4.7 / -1.7 |
+| the bell's directivity | +6.8 / +0.4 |
+| the steepening | the linear part alone: -16.5 |
+
+- The lip's own spectrum cancels out of T, which is the radiated sound over the mouthpiece
+  pressure. The mouthpiece is where it shows, in odd/even below.
+- **The steepened part holds B-flat 4 pp's top about 20 dB above Beauchamp's measured fall.**
+  Scaling it to x0.3 gives -3.7 / -10.7; x0.1 gives -7.8 / -15.6, inside his +-3 dB.
+- **v76** = v75 with the steepening at B-flat 4 pp x0.1:
+  - the centroid goes 814 -> 739 Hz (takes 526);
+  - odd/even goes -12.2 -> -19.1 dB (takes -12.7).
+- With the radiation right by the published measurement, the rest of the gap is in the mouthpiece
+  spectrum. B-flat 4 pp's lip makes its odd partials too weak and its top too strong. That is
+  the source, not the bell.
+
+### 22.4 The ladder
+
+| version | TinySOL median (> 1.5) | odd/even | colour law | Iowa median (> 1.5) | listener |
+|---|---|---|---|---|---|
+| v27 (bit-identical) | 0.88 (6) | 5.37 | 2.97 | 1.09 (9) | 0 / 0 |
+| **v70** (official, bit-identical) | 0.87 (3) | 2.41 | 3.09 | 1.06 (7) | 0 / 0 |
+| v74 (with the owner's ear) | 0.80 (1) | 1.29 | 2.30 | 1.21 (6) | 0 / 0 |
+| v76: v74 + Beauchamp's knee and pp steepening at B-flat 4 | 0.80 (1) | 1.49 | 2.49 | - | 0 / 0 |
+
+### 22.5 What is still to change
+
+1. **F2:** the lip's growth during the build, its damping, so that it grows small and still
+   peaks.
+2. **The crest factor:** a knob that sharpens the period without closing the lips (the shock),
+   refitted on `--roomshape` together with the centroid.
+3. **B-flat 4 pp:** the lip's mouthpiece spectrum. Its odd partials are too weak once the bell
+   is right.
+4. **Pitch wander 0.5-2 Hz on Iowa** (1.71).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -2749,6 +2880,10 @@ python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r20 trombone:v74 trom
 python -I tb_fit16.py look v74 41mf start_damp=6,50 overshoot_delay=40 --nb   # round 21: the push after the held lip
 python -I tb_fit16.py look v74 41mf press_course=0.56,80 --nb                # the press lightened after the start
 python -I tb_probe12.py v74 70 'lin_lp=[1100, 2]'                           # B-flat 4's T against Beauchamp's bands
+python -I tb_search22.py v74 41mf push=2.5,3.5,4.5 end=0.56,0.75 ms=80,160 damp=6,50 delay=40   # round 22: F2's start as one search, the regime tracked
+python -I tb_search22.py regime v74 41mf start_damp=6,50 overshoot_delay=40   # one point's regime
+python -I tb_fit16.py fit v74 55mf x0 crest 0.5,1.0 --nb --roomshape          # the crest factor and churn targets x the sets' ratio outside the fit
+python -I tb_probe12.py v75 70 "note_table=$(cat nt.json)"                     # a stage's scale through the table (JSON)
 ```
 
 | file | what |
@@ -2787,6 +2922,9 @@ python -I tb_probe12.py v74 70 'lin_lp=[1100, 2]'                           # B-
 | `tb_clips.py` (round 20) | clips 64-65 (`--r20`) |
 | `lip_trombone.py` (round 21) | `overshoot_delay`, `press_course` (off unless set), version v75 |
 | `tb_fit16.py` (round 21) | `room` prints both sets' crest factor and churn outside the fit; the reading `crest` |
+| `tb_search22.py` | round 22: F2's start searched on a grid (held lip, push, press course), the regime tracked at 5 ms hops as a constraint |
+| `tb_fit16.py` (round 22) | `measure_y`, `--roomshape`, `room` writes the crest and churn ratios to `room18.json` |
+| `lip_trombone.py` (round 22) | version v76 (B-flat 4 pp's steepening sized on Beauchamp's pp bands) |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
