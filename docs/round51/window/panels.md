@@ -256,6 +256,25 @@ then alternate once for the page instead of once per knob, chip and field; each 
 paints its names and wells in one pass, and the swatch grid in one brush. The appearance page's
 body is drawn inside it.
 
+### Tests in pass 2
+- `tests/dialogs51_fit.rs` — 17 (one per dialog), English and Spanish, the kit's own cut probe
+  (what a word would say whole against what was shown) and the sheet whole in the window.
+- `tests/panels51_budget.rs` — allocations, triangles and meshes per screen under ceilings a
+  little above the measured values (below).
+- `keymap::tests::keys_read_in_the_interface_s_language` — the keys in Spanish, the file in
+  English.
+- Each converted dialog's own tests, green after the change (263 in 17 binaries): `app_flows`,
+  `clip_make_e2e`, `crash_recovery`, `dance_import`, `dance_import_e2e`, `dropdowns_audit`,
+  `export_dialog`, `grooves_e2e`, `interop_flows`, `menus_audit`, `pack_sounds`, `record_mode`,
+  `stems_review2`, `text_fields`, `transcribe_convert`, `warp_review`, `workflow`; with
+  `stems_dialog_foot`, `settings_scroll`, `session_view` (after the stop-square change) and the
+  library's tests of the touched modules and i18n (36).
+- `final_look`: two of its tests held round 39's look and were brought to the approved one — the
+  meaning colours by board 8's names, and the layout dialog's buttons being the kit's dialog
+  buttons (board 11's footer) as well as the audio parts'.
+- `ws::wrapped` (Settings' and the dialogs' wrapped text) now breaks a word longer than its
+  line (a URL in the Stems model's card) after a «/», «-», «_» or «.» instead of cutting it.
+
 ### Allocations, triangles and meshes per screen
 `tests/panels51_budget.rs` (a counting allocator, this thread, the median of 30 idle frames of
 the whole 1600 × 900 window; triangles and meshes once tessellated), over the window alone:
