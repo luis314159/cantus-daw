@@ -27,10 +27,68 @@ pub struct State {
     buf: String,
     /// r51:desk — the playhead tab's words last measured, and their width: measured again
     /// only when the place they say changes (a measure lays the words out afresh).
-    tab_words: String,
-    tab_k: f32,
-    tab_ink: Color32,
-    tab_galley: Option<std::sync::Arc<egui::Galley>>,
+    figures: Option<Figures>,
+}
+
+/// r51:desk — the playhead tab's figures, «0»–«9» and «.», each laid out once for its size,
+/// scale and ink and painted as glyphs set in tabular widths: the tab's place changes every
+/// sixteenth and costs no allocation when it does.
+#[derive(Debug)]
+struct Figures {
+    key: (u32, u32, Color32),
+    glyphs: [std::sync::Arc<egui::Galley>; 11],
+    /// A digit's cell (the widest digit), the dot's, the line's height.
+    digit: f32,
+    dot: f32,
+    height: f32,
+}
+
+impl Figures {
+    fn key(b: &Brush, s: &Style, ink: Color32) -> (u32, u32, Color32) {
+        (s.tk().to_bits(), b.ppp().to_bits(), ink)
+    }
+
+    fn make(b: &mut Brush, s: &Style, ink: Color32) -> Option<Figures> {
+        const CHARS: [&str; 11] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."];
+        let mut out: Vec<std::sync::Arc<egui::Galley>> = Vec::with_capacity(11);
+        for c in CHARS {
+            out.push(super::slate::galley(b, c, W::Regular, 11.0, ink, s)?);
+        }
+        let digit = out[..10].iter().map(|g| g.size().x).fold(0.0, f32::max);
+        let dot = out[10].size().x;
+        let height = out.iter().map(|g| g.size().y).fold(0.0, f32::max);
+        Some(Figures {
+            key: Figures::key(b, s, ink),
+            glyphs: out.try_into().ok()?,
+            digit,
+            dot,
+            height,
+        })
+    }
+
+    /// How wide `words` (figures and dots) is set.
+    fn width(&self, words: &str) -> f32 {
+        words
+            .bytes()
+            .map(|c| if c == b'.' { self.dot } else { self.digit })
+            .sum()
+    }
+
+    /// Paint `words` from `x` with its line's top at `y`.
+    fn paint(&self, b: &mut Brush, words: &str, x: f32, y: f32, ink: Color32) {
+        let mut at = x;
+        for c in words.bytes() {
+            let (i, cell) = match c {
+                b'0'..=b'9' => ((c - b'0') as usize, self.digit),
+                b'.' => (10, self.dot),
+                _ => continue,
+            };
+            let g = &self.glyphs[i];
+            let gx = b.snap(at + (cell - g.size().x) * 0.5);
+            b.text(egui::pos2(gx, b.snap(y)), g.clone(), ink, 0.0);
+            at += cell;
+        }
+    }
 }
 
 const TOKENS: &[Tok] = &[
@@ -254,15 +312,11 @@ pub(super) fn paint(
         }
     }
     // The playhead's cap at the ruler's foot; where play started, hollow.
-    if playing {
-        cap(
-            b,
-            geo.x(ticks_to_beats(st.play_from)),
-            bottom,
-            &ink,
-            (true, mark),
-            k,
-        );
+    // Where play started, hollow — but not where the tab's line already stands (play just
+    // began there): the two never touch (r51:desk).
+    let from = geo.x(ticks_to_beats(st.play_from));
+    if playing && cap_shown(geo.x(ticks_to_beats(pos)), from, k) {
+        cap(b, from, bottom, &ink, (true, mark), k);
     }
     // r51:desk — the playhead's tab at the bars' row's top (board «Regla que guía»): its
     // place, bar.beat.sixteenth, on the accent, pointing down at its line.
@@ -274,18 +328,26 @@ pub(super) fn paint(
         let _ = write!(st.buf, "{bar}.{beat}.{sixteenth}");
     }
     let _ = mark;
-    // The words laid out again only when the place they say changes: a frame of a playing
-    // song costs the tab no allocation.
+    // Its figures laid out once and set as glyphs: a frame of a playing song costs the tab
+    // no allocation, whatever place it says.
     let ink = s.t.primary_ink;
-    if st.tab_galley.is_none() || st.buf != st.tab_words || st.tab_k != s.k || st.tab_ink != ink {
-        st.tab_galley = super::slate::galley(b, &st.buf, W::Regular, 11.0, ink, s);
-        st.tab_words.clear();
-        st.tab_words.push_str(&st.buf);
-        st.tab_k = s.k;
-        st.tab_ink = ink;
+    if st
+        .figures
+        .as_ref()
+        .is_none_or(|f| f.key != Figures::key(b, s, ink))
+    {
+        st.figures = Figures::make(b, s, ink);
     }
-    if let Some(g) = st.tab_galley.clone() {
-        tab(b, geo.x(ticks_to_beats(pos)), bars_top, bottom, g, ink, s);
+    if let Some(f) = st.figures.as_ref() {
+        tab(
+            b,
+            geo.x(ticks_to_beats(pos)),
+            (bars_top, bottom),
+            &st.buf,
+            f,
+            ink,
+            s,
+        );
     }
 }
 
@@ -334,36 +396,51 @@ pub(super) fn end_mark(
 fn tab(
     b: &mut Brush,
     x: f32,
-    top: f32,
-    bottom: f32,
-    words: std::sync::Arc<egui::Galley>,
+    (top, bottom): (f32, f32),
+    words: &str,
+    figures: &Figures,
     ink: Color32,
     s: &Style,
 ) {
     let k = s.k;
     let accent = super::calm::grid::inks(s).playhead;
-    let size = words.size();
-    let w = size.x + 14.0 * k;
+    let ww = figures.width(words);
+    let w = ww + 14.0 * k;
     let r = b.snap_rect(Rect::from_min_size(
         pos2(x - w * 0.5, top),
-        vec2(w, 16.0 * k),
+        vec2(w, TAB_H * k),
     ));
     b.rrect(r, s.r(3.0), Fill::Solid(accent));
-    let at = pos2(
-        b.snap(r.center().x - size.x * 0.5),
-        b.snap(r.center().y - size.y * 0.5),
+    figures.paint(
+        b,
+        words,
+        r.center().x - ww * 0.5,
+        r.center().y - figures.height * 0.5,
+        ink,
     );
-    b.text(at, words, ink, 0.0);
     let pts = [
         pos2(x - 5.0 * k, r.bottom()),
         pos2(x + 5.0 * k, r.bottom()),
-        pos2(x, r.bottom() + 6.0 * k),
+        pos2(x, r.bottom() + TAB_POINT * k),
     ];
     b.polygon(&pts, accent);
     b.rect(
         Rect::from_min_max(pos2(x - 0.75 * k, r.bottom()), pos2(x + 0.75 * k, bottom)),
         Fill::Solid(accent),
     );
+}
+
+/// r51:desk — the tab's height and its point's: 16 + 4 = 20 pt of the bars' row's 28, so the
+/// hollow cap (its foot's 7.5) stays below it wherever the two are.
+const TAB_H: f32 = 16.0;
+const TAB_POINT: f32 = 4.0;
+/// The hollow cap's half width.
+const CAP_HALF: f32 = 4.5;
+
+/// r51:desk — whether the hollow cap where play started is drawn beside the playhead at
+/// `x`: not within a point of the tab's line and point (they would touch).
+fn cap_shown(x: f32, from: f32, k: f32) -> bool {
+    (from - x).abs() > (CAP_HALF + 5.0 + 1.0) * k
 }
 
 /// The playhead's cap: a 9 × 7.5 pentagon pointing down at `y`.
@@ -399,3 +476,48 @@ mod grid;
 pub(super) use grid::{grid, overlay};
 #[path = "arrangement_sections.rs"]
 pub mod sections;
+
+#[cfg(test)]
+mod tab_tests {
+    use super::*;
+
+    /// r51:desk — the hollow «play from» cap never touches the playhead's tab, wherever the
+    /// two are: the tab (16) and its point (4) end above the cap's top (7.5 over the row's
+    /// foot) in the 28-pt bars' row, and where they would meet across, the cap stands aside.
+    #[test]
+    fn the_play_from_cap_never_touches_the_tab() {
+        for k in [1.0f32, 1.25, 2.0] {
+            // The bars' row: the loop lane at its top, the numbers to its foot.
+            let (top, bottom) = (100.0 * k, 100.0 * k + RULER_H * k);
+            let tab_foot = top + (TAB_H + TAB_POINT) * k;
+            let cap_top = bottom - 7.5 * k;
+            assert!(
+                cap_top > tab_foot,
+                "{k}: the cap below the tab and its point"
+            );
+            let x = 400.0 * k;
+            let half_w = 30.0 * k; // a tab «12.4.3» is about 60 pt wide at 11 pt
+            for i in -400..=400 {
+                let from = x + i as f32 * 0.25 * k;
+                if !cap_shown(x, from, k) {
+                    continue;
+                }
+                let cap = Rect::from_min_max(
+                    pos2(from - CAP_HALF * k, cap_top),
+                    pos2(from + CAP_HALF * k, bottom),
+                );
+                let boxed =
+                    Rect::from_min_max(pos2(x - half_w, top), pos2(x + half_w, top + TAB_H * k));
+                let point = Rect::from_min_max(
+                    pos2(x - 5.0 * k, top + TAB_H * k),
+                    pos2(x + 5.0 * k, tab_foot),
+                );
+                let line =
+                    Rect::from_min_max(pos2(x - 0.75 * k, tab_foot), pos2(x + 0.75 * k, bottom));
+                for part in [boxed, point, line] {
+                    assert!(!cap.intersects(part), "{k}: cap at {from} against {part:?}");
+                }
+            }
+        }
+    }
+}
