@@ -992,13 +992,13 @@ fn toolbar(
     let q_w = tw(&ctx, s, m, &lab, Src::Key("smp.quality"));
     let (_, a) = pill_rects(&ctx, s, m, 0.0, y, &rr_names, 14.0);
     let (_, bq) = pill_rects(&ctx, s, m, 0.0, y, &q_names, 11.0);
-    let need = 18.0 + rr_w + 10.0 + a + 18.0 + q_w + 10.0 + bq;
+    let need = 22.0 + rr_w + 10.0 + a + 22.0 + q_w + 10.0 + bq;
     let gap = if x + need <= WINDOW.0 - 14.0 {
         1.0
     } else {
         0.5
     };
-    let mut x = x + 18.0 * gap;
+    let mut x = x + 22.0 * gap;
     with_brush(ui.painter(), |b| {
         lab.put(
             b,
@@ -1026,7 +1026,7 @@ fn toolbar(
         &rr_names,
         "smp.rr_order",
     );
-    x = nx + 18.0 * gap;
+    x = nx + 22.0 * gap;
     with_brush(ui.painter(), |b| {
         lab.put(
             b,

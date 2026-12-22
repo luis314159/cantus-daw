@@ -120,16 +120,80 @@ pub(super) fn map(
         |b| {
             screen(b, m, p, (x, y, w, h - KB - 6.0));
             let kx = |key: f32| geo.key_x(key);
+            let fill_of = |n: usize| {
+                if lit.iter().any(|(i, _)| *i == n) {
+                    0.42
+                } else {
+                    0.20
+                }
+            };
+            // The names first laid out (one per stack of equal plates, wrapped at their
+            // spaces into the lines the plate holds): no line of the glass and no other
+            // zone's edge runs through one — they stop at it, as a printed legend's rule does.
+            let mut labels: Vec<(usize, Vec<String>, (f32, f32), f32, Rect, f32)> = Vec::new();
+            for (n, z) in &zones {
+                let zr = geo.zone_rect(z).intersect(area);
+                if zr.width() < 14.0 * k
+                    || zr.height() < 16.0 * k
+                    || labels.iter().any(|l| {
+                        let r = geo
+                            .zone_rect(&zones.iter().find(|(i, _)| *i == l.0).unwrap().1)
+                            .intersect(area);
+                        (r.min - zr.min).length() < 0.5 && (r.max - zr.max).length() < 0.5
+                    })
+                {
+                    continue;
+                }
+                let stack = zones
+                    .iter()
+                    .filter(|(_, o)| {
+                        let or = geo.zone_rect(o).intersect(area);
+                        (or.min - zr.min).length() < 0.5 && (or.max - zr.max).length() < 0.5
+                    })
+                    .count();
+                let mut nm = map::zone_name(z);
+                if stack > 1 {
+                    nm = format!("\u{00d7}{stack} {nm}");
+                }
+                let zw = zr.width() / k - 9.0;
+                // A word wider than its plate at 11.5 points is set at 11 (never under).
+                let wide = nm.split(' ').any(|wd| {
+                    super::tw(b.ctx(), s, m, &sans(11.5, p.ph_ink, true), Src::Str(wd)) > zw
+                });
+                let size = if wide { 11.0 } else { 11.5 };
+                let words = sans(size, p.ph_ink, true);
+                let at = (bx(m, zr.left()) + 6.0, by(m, zr.top()) + 17.0);
+                let most = ((zr.height() / k - 6.0) / 14.0).floor().clamp(1.0, 3.0) as usize;
+                let lines = wrap(b.ctx(), s, m, &words, &nm, zw, most);
+                let pw = lines
+                    .iter()
+                    .map(|l| super::tw(b.ctx(), s, m, &words, Src::Str(l)))
+                    .fold(0.0f32, f32::max)
+                    .min(zw);
+                let ph = 14.0 + 14.0 * (lines.len() as f32 - 1.0);
+                let pr = m.r(at.0 - 3.0, at.1 - 12.0, pw + 6.0, ph);
+                labels.push((*n, lines, at, zw, pr, size));
+            }
+            let holes = |not: Option<usize>| -> Vec<Rect> {
+                labels
+                    .iter()
+                    .filter(|l| Some(l.0) != not)
+                    .map(|l| l.4)
+                    .collect()
+            };
+            let all = holes(None);
             // The velocity's quarters, dashed; every C's line.
             for v in [32.0, 64.0, 96.0, 127.0] {
                 let yy = geo.vel_y(v);
-                b.dashed(
-                    &[pos2(area.left(), yy), pos2(area.right(), yy)],
-                    k,
-                    p.grid,
-                    2.0 * k,
-                    4.0 * k,
-                );
+                for (a, bb) in gaps(
+                    area.left(),
+                    area.right(),
+                    all.iter()
+                        .filter(|r| r.top() <= yy && yy <= r.bottom())
+                        .map(|r| (r.left(), r.right())),
+                ) {
+                    b.dashed(&[pos2(a, yy), pos2(bb, yy)], k, p.grid, 2.0 * k, 4.0 * k);
+                }
                 mono(11.0, p.ph_dim).put(
                     b,
                     s,
@@ -142,7 +206,15 @@ pub(super) fn map(
             }
             for key in (k0..=k1).filter(|k| k % 12 == 0) {
                 let xx = kx(key as f32);
-                b.vline(xx, area.top(), area.bottom(), k, p.grid);
+                for (a, bb) in gaps(
+                    area.top(),
+                    area.bottom(),
+                    all.iter()
+                        .filter(|r| r.left() <= xx && xx <= r.right())
+                        .map(|r| (r.top(), r.bottom())),
+                ) {
+                    b.vline(xx, a, bb, k, p.grid);
+                }
                 let last = key + 12 > k1;
                 let cx = bx(m, xx);
                 let (ax, al) = if last {
@@ -161,13 +233,6 @@ pub(super) fn map(
                 );
             }
             // The zones: the others first, then the chosen one over them, bright.
-            let fill_of = |n: usize| {
-                if lit.iter().any(|(i, _)| *i == n) {
-                    0.42
-                } else {
-                    0.20
-                }
-            };
             for (n, z) in &zones {
                 if Some(*n) == selected {
                     continue;
@@ -178,29 +243,26 @@ pub(super) fn map(
                 }
                 plate(b, &geo, z, zr, with_alpha(p.vio, fill_of(*n)), p, k);
                 let hot = lit.iter().any(|(i, _)| i == n);
-                b.rrect_stroke(
-                    zr,
-                    2.0 * k,
-                    1.2 * k,
-                    with_alpha(if hot { p.vio_hi } else { p.vio }, 0.75),
-                );
+                let c = with_alpha(if hot { p.vio_hi } else { p.vio }, 0.75);
+                outline(b, zr, 1.2 * k, 2.0 * k, c, &holes(Some(*n)));
             }
             if let Some((n, z)) = &chosen {
                 let zr = geo.zone_rect(z).intersect(area).shrink(k);
                 if zr.width() > 0.0 && zr.height() > 0.0 {
                     bloom(b, zr, p.vio, p.glow, k);
-                    let a = if lit.iter().any(|(i, _)| i == n) {
-                        0.7
-                    } else {
-                        0.55
-                    };
+                    // Its words stay 4.5:1 on its top (the board's pair: white on the glass half
+                    // lit); sounding, its edge glows instead.
+                    let a = 0.5;
+                    if lit.iter().any(|(i, _)| i == n) {
+                        bloom(b, zr, p.vio_hi, 2.2, k);
+                    }
                     b.rrect(
                         zr,
                         2.0 * k,
                         Fill::V(with_alpha(p.vio_hi, a), with_alpha(p.vio, 0.40)),
                     );
                     fades(b, &geo, z, zr, p);
-                    b.rrect_stroke(zr, 2.0 * k, 2.0 * k, p.vio_hi);
+                    outline(b, zr, 2.0 * k, 2.0 * k, p.vio_hi, &holes(Some(*n)));
                 }
             }
             // Each zone's root: a teal mark on its plate's foot (how far each sample stretches).
@@ -219,79 +281,19 @@ pub(super) fn map(
                     );
                 }
             }
-            // The names, one per stack of equal plates, split in two words when narrow.
-            let mut named: Vec<Rect> = Vec::new();
-            for (n, z) in &zones {
-                let zr = geo.zone_rect(z).intersect(area);
-                if zr.width() < 14.0 * k
-                    || zr.height() < 16.0 * k
-                    || named
-                        .iter()
-                        .any(|r| (r.min - zr.min).length() < 0.5 && (r.max - zr.max).length() < 0.5)
-                {
-                    continue;
-                }
-                named.push(zr);
-                let stack = zones
-                    .iter()
-                    .filter(|(_, o)| {
-                        let or = geo.zone_rect(o).intersect(area);
-                        (or.min - zr.min).length() < 0.5 && (or.max - zr.max).length() < 0.5
-                    })
-                    .count();
-                let mut nm = map::zone_name(z);
-                if stack > 1 {
-                    nm = format!("\u{00d7}{stack} {nm}");
-                }
+            for (n, lines, (nx, ny), zw, _, size) in &labels {
                 let ink = if Some(*n) == selected {
                     p.white
                 } else {
                     p.ph_ink
                 };
-                let words = sans(11.5, ink, true);
-                let zw = zr.width() / k - 10.0;
-                let (nx, ny) = (bx(m, zr.left()) + 6.0, by(m, zr.top()) + 17.0);
-                // The name wrapped at its spaces into as many lines as the plate holds (two
-                // or three: «Colchón de conjunto» on a one-octave pad), the last elided only
-                // past that.
-                let most = ((zr.height() / k - 6.0) / 14.0).floor().clamp(1.0, 3.0) as usize;
-                let lines = wrap(b.ctx(), s, m, &words, &nm, zw, most);
-                let pw = lines
-                    .iter()
-                    .map(|l| super::tw(b.ctx(), s, m, &words, Src::Str(l)))
-                    .fold(0.0f32, f32::max)
-                    .min(zw);
-                let ph = 16.0 + 14.0 * (lines.len() as f32 - 1.0);
-                // Under the name, its own plate's colour over the glass: no other zone's edge
-                // (overlapping zones, a crossfade) runs through the word.
-                let pr = m.r(nx - 2.0, ny - 12.0, pw + 4.0, ph);
-                let own = if Some(*n) == selected {
-                    crate::kit::color::over(with_alpha(p.vio_hi, 0.55), p.screen)
-                } else {
-                    crate::kit::color::over(with_alpha(p.vio, fill_of(*n)), p.screen)
-                };
-                let crossed = zones.iter().any(|(o, oz)| {
-                    let or = geo.zone_rect(oz).intersect(area);
-                    let across = |x: f32| x > pr.left() && x < pr.right();
-                    let down = |y: f32| y > pr.top() && y < pr.bottom();
-                    o != n
-                        && ((across(or.left()) || across(or.right()))
-                            && or.top() < pr.bottom()
-                            && or.bottom() > pr.top()
-                            || (down(or.top()) || down(or.bottom()))
-                                && or.left() < pr.right()
-                                && or.right() > pr.left())
-                });
-                if crossed {
-                    b.rrect(pr, 2.0 * k, Fill::Solid(own));
-                }
                 for (li, l) in lines.iter().enumerate() {
-                    words.put(
+                    sans(*size, ink, true).put(
                         b,
                         s,
                         m,
-                        (nx, ny + 14.0 * li as f32),
-                        zw,
+                        (*nx, ny + 14.0 * li as f32),
+                        *zw,
                         Align2::LEFT_CENTER,
                         Src::Str(l),
                     );
@@ -359,6 +361,76 @@ pub(super) fn map(
         chosen.as_ref().map(|(_, z)| z),
         &held,
     );
+}
+
+/// The pieces of `a … b` left when `cuts` are taken out.
+fn gaps(a: f32, b: f32, cuts: impl Iterator<Item = (f32, f32)>) -> Vec<(f32, f32)> {
+    let mut out = vec![(a, b)];
+    for (c0, c1) in cuts {
+        out = out
+            .into_iter()
+            .flat_map(|(x0, x1)| {
+                let mut v = Vec::with_capacity(2);
+                if c1 <= x0 || c0 >= x1 {
+                    v.push((x0, x1));
+                } else {
+                    if c0 > x0 {
+                        v.push((x0, c0));
+                    }
+                    if c1 < x1 {
+                        v.push((c1, x1));
+                    }
+                }
+                v
+            })
+            .filter(|(x0, x1)| x1 - x0 > 0.5)
+            .collect();
+    }
+    out
+}
+
+/// A zone's outline `w` wide, broken where a name (`holes`) sits on it; whole, its corners
+/// rounded.
+fn outline(b: &mut Brush, r: Rect, w: f32, rad: f32, c: Color32, holes: &[Rect]) {
+    let crossing: Vec<&Rect> = holes
+        .iter()
+        .filter(|h| h.intersects(r.expand(w)) && !r.shrink(w).contains_rect(**h))
+        .collect();
+    if crossing.is_empty() {
+        b.rrect_stroke(r, rad, w, c);
+        return;
+    }
+    let half = w * 0.5;
+    for (y, x0, x1) in [
+        (r.top() + half, r.left(), r.right()),
+        (r.bottom() - half, r.left(), r.right()),
+    ] {
+        for (a, bb) in gaps(
+            x0,
+            x1,
+            crossing
+                .iter()
+                .filter(|h| h.top() <= y && y <= h.bottom())
+                .map(|h| (h.left(), h.right())),
+        ) {
+            b.hline(a, bb, y, w, c);
+        }
+    }
+    for (x, y0, y1) in [
+        (r.left() + half, r.top(), r.bottom()),
+        (r.right() - half, r.top(), r.bottom()),
+    ] {
+        for (a, bb) in gaps(
+            y0,
+            y1,
+            crossing
+                .iter()
+                .filter(|h| h.left() <= x && x <= h.right())
+                .map(|h| (h.top(), h.bottom())),
+        ) {
+            b.vline(x, a, bb, w, c);
+        }
+    }
 }
 
 /// `text` wrapped at its spaces into at most `most` lines `w` wide (board points).
@@ -1020,7 +1092,7 @@ pub(super) fn seam(
             s,
             m,
             (x + 10.0, y + 20.0),
-            w * 0.5 - 12.0,
+            w - 20.0,
             Align2::LEFT_CENTER,
             Src::Key("face.exemplar.loop_end"),
         );
@@ -1029,7 +1101,7 @@ pub(super) fn seam(
             s,
             m,
             (x + w - 10.0, y + 20.0),
-            w * 0.5 - 12.0,
+            w - 20.0,
             Align2::RIGHT_CENTER,
             Src::Key("face.exemplar.loop_start"),
         );

@@ -236,7 +236,7 @@ fn well_w(ctx: &egui::Context, s: &Style, m: &Map, text: &str) -> f32 {
         ) + 5.0
     };
     // Rounded up to whole fours, so a value that grows a digit while dragged moves less.
-    ((nw + uw + 16.0) / 4.0).ceil().max(10.0) * 4.0
+    ((nw + uw + 14.0) / 2.0).ceil().max(20.0) * 2.0
 }
 
 /// A zone field's readout as a well shows it: Low-pass at 0 is *Off*.

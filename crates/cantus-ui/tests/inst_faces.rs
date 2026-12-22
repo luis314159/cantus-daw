@@ -19,6 +19,12 @@ use egui::{Pos2, Rect};
 use inst_keys::frame;
 
 fn opened(kind: InstrumentKind, view: View) -> CantusApp {
+    // Exemplar's classic Edit view of cards (round 51: the station is its default face,
+    // `exemplar_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "exemplar",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     let name = match kind {
         InstrumentKind::Wavetable => "unda",
