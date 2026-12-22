@@ -236,7 +236,10 @@ mod tests {
             let mut ch = n.chars();
             let l = ch.next().unwrap();
             let base = LETTERS.iter().find(|(x, _)| *x == l).unwrap().1 as i16;
-            let acc: i16 = ch.map(|c| if c == '#' { 1 } else { -1 }).sum();
+            // r51: the names carry the signs (♯ ♭); # and b are read too.
+            let acc: i16 = ch
+                .map(|c| if matches!(c, '#' | '\u{266f}') { 1 } else { -1 })
+                .sum();
             (base + acc).rem_euclid(12) as u8
         };
         let letter = |n: &str| LETTERS.iter().position(|(x, _)| n.starts_with(*x)).unwrap();
@@ -249,13 +252,16 @@ mod tests {
                 "{} {third}",
                 key_name(root)
             );
-            assert!(!third.contains("##") && !third.contains("bb"), "{third}");
+            assert!(
+                !third.contains("\u{266f}\u{266f}") && !third.contains("\u{266d}\u{266d}"),
+                "{third}"
+            );
         }
-        assert_eq!(major_third(4), "G#");
+        assert_eq!(major_third(4), "G\u{266f}");
         assert_eq!(major_third(8), "C");
-        assert_eq!(major_third(1), "E#");
+        assert_eq!(major_third(1), "E\u{266f}");
         assert_eq!(major_third(3), "G");
-        assert_eq!(major_third(11), "D#");
+        assert_eq!(major_third(11), "D\u{266f}");
     }
 
     /// r42 fix-ui (review ui#5): every root's fifth is a fifth — four letters up, seven
@@ -265,20 +271,26 @@ mod tests {
         let letter = |n: &str| LETTERS.iter().position(|(x, _)| n.starts_with(*x)).unwrap();
         let pc = |n: &str| {
             let base = LETTERS[letter(n)].1 as i16;
-            let acc: i16 = n[1..].chars().map(|c| if c == '#' { 1 } else { -1 }).sum();
+            let acc: i16 = n[1..]
+                .chars()
+                .map(|c| if matches!(c, '#' | '\u{266f}') { 1 } else { -1 })
+                .sum();
             (base + acc).rem_euclid(12) as u8
         };
         for root in 0..12u8 {
             let f = fifth_above(root);
             assert_eq!(pc(&f), (root + 7) % 12, "{} {f}", key_name(root));
             assert_eq!((letter(key_name(root)) + 4) % 7, letter(&f), "{f}");
-            assert!(!f.contains("##") && !f.contains("bb"), "{f}");
+            assert!(
+                !f.contains("\u{266f}\u{266f}") && !f.contains("\u{266d}\u{266d}"),
+                "{f}"
+            );
         }
-        assert_eq!(fifth_above(11), "F#");
-        assert_eq!(fifth_above(6), "C#");
-        assert_eq!(fifth_above(8), "Eb");
+        assert_eq!(fifth_above(11), "F\u{266f}");
+        assert_eq!(fifth_above(6), "C\u{266f}");
+        assert_eq!(fifth_above(8), "E\u{266d}");
         assert_eq!(key_with_octave(60), "C4");
-        assert_eq!(key_with_octave(63), "Eb4");
+        assert_eq!(key_with_octave(63), "E\u{266d}4");
         assert_eq!(key_with_octave(69), "A4");
     }
     use cantus_core::tuning::Temperament;
@@ -296,7 +308,10 @@ mod tests {
             },
             map: None,
         };
-        assert_eq!(summary_of(&w, None), "Werckmeister III in Eb \u{b7} A415");
+        assert_eq!(
+            summary_of(&w, None),
+            "Werckmeister III in E\u{266d} \u{b7} A415"
+        );
         let a432 = Tuning {
             a4_hz: 432.0,
             ..Tuning::default()

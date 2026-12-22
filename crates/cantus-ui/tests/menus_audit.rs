@@ -133,8 +133,13 @@ fn targets() -> Vec<(&'static str, Find)> {
     v.push(("desk-strip", |r| {
         r.app.workspace.reveal(Pane::Mixer);
         r.settle();
-        let strip = r.app.project().strips.get(1)?.id;
-        let head = mixer::control_rect(&r.ctx, Some(strip), Control::Head)?;
+        // Docked under the arrangement the desk folds the strips nothing uses into «+N»
+        // (round 51, ADR 0198), the project's second among them: the head right-clicked is
+        // the first strip the desk draws (the track's, at the desk's left as before).
+        let ids: Vec<_> = r.app.project().strips.iter().map(|s| s.id).collect();
+        let head = ids
+            .iter()
+            .find_map(|&s| mixer::control_rect(&r.ctx, Some(s), Control::Head))?;
         Some(right(head.center()))
     }));
     v.push(("inspector-parameter", |r| {

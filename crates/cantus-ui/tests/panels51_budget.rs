@@ -97,10 +97,14 @@ fn screens() -> Vec<(&'static str, Open, (u64, usize, usize))> {
             },
             (160, 4_800, 15),
         ),
+        // The matrix takes the docked desk's place, and since round 51 the docked desk folds its
+        // empty strips (ADR 0198): the window alone draws 690 triangles fewer (20 188 → 19 498),
+        // which the matrix gives back. The ceiling over the window rises by those 690 and the
+        // window with the matrix keeps its ceiling of 29 188 (19 498 + 9 690).
         (
             "routing matrix",
             |r| r.app.show_pane(Pane::Routing),
-            (40, 9_000, 12),
+            (40, 9_690, 12),
         ),
         (
             "session view",

@@ -1286,7 +1286,7 @@ mod summary_tests {
         });
         let line = super::summary(&app);
         assert!(
-            line.ends_with(" \u{b7} Werckmeister III in Eb \u{b7} A415"),
+            line.ends_with(" \u{b7} Werckmeister III in E\u{266d} \u{b7} A415"),
             "{line}"
         );
         // The full form is as wide as the name and the whole line (none of it elided).

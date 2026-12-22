@@ -357,7 +357,8 @@ mod tests {
     fn a_sounds_tags_and_format_read_from_its_name_and_file() {
         crate::i18n::set_thread_locale(crate::i18n::Locale::En);
         assert_eq!(tags("Drum Loop 124 BPM"), ["124 BPM", "Drums", "Loops"]);
-        assert_eq!(tags("Pad Swell F#m"), ["F#m", "Melodic"]);
+        // r51: read as typed, written with the sign.
+        assert_eq!(tags("Pad Swell F#m"), ["F\u{266f}m", "Melodic"]);
         let th = Thumb {
             peaks: [0.5; samples_thumbs::COLUMNS],
             seconds: 2.6,

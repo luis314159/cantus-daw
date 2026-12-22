@@ -2615,7 +2615,10 @@ fn dragging_the_ruler_selects_time_and_dragging_the_loop_lane_sets_the_loop() {
     drag_the_arrangement(
         &mut a,
         |g| {
-            let y = (g.ruler_top + g.loop_lane_bottom) * 0.5;
+            // Round 51 (ADR 0197): the sections' lane is the ruler's top, the loop lane the
+            // top of the bars' row under it.
+            let top = g.markers.map_or(g.ruler_top, |m| m.1);
+            let y = (top + g.loop_lane_bottom) * 0.5;
             (egui::pos2(g.x(8.0), y), egui::pos2(g.x(16.0), y))
         },
         egui::Modifiers::NONE,
@@ -3499,13 +3502,11 @@ fn groups_gather_fold_and_dissolve() {
 fn width_modes_show_more_of_each_strip() {
     use cantus_ui::views::mixer::layout::WidthMode;
     let mut a = app(starter_project());
-    // Round 39 (`el-mixer`, des-mixer's desk): no row names; Compact has no level row,
-    // Wide adds it (as `mixer_desk::wider_modes_show_more`), Large names the inserts.
+    // Round 39 (`el-mixer`, des-mixer's desk): no row names; Large names the inserts.
+    // Round 51 (board 1b, `docs/round51/window/desk.md`): Compact has its level under the
+    // fader as Wide does (`mixer_desk::wider_modes_show_more`).
     let compact = paint_mixer(&mut a, 1600.0);
-    assert!(
-        !compact.contains("| 0.0 |"),
-        "Compact has no level row: {compact}"
-    );
+    assert!(compact.contains("| 0.0 |"), "Compact's level: {compact}");
     views::mixer::set_width_mode(&mut a, WidthMode::Wide);
     let wide = paint_mixer(&mut a, 1600.0);
     assert!(wide.contains("| 0.0 |"), "the level: {wide}");

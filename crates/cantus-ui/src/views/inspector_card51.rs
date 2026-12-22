@@ -369,7 +369,11 @@ pub fn settings_row(app: &mut CantusApp, ui: &mut egui::Ui) {
             Src::Key("inspector51.layout.rows"),
         ];
         let name = crate::i18n::t("inspector51.layout");
-        if crate::kit::widgets::segmented(ui, &mut sel, &labels, &name, 300.0).changed() {
+        // As wide as the page leaves it, 300 at most (at 200 % on a 1 366-px screen the page
+        // is narrower than the label and 300: `tests/appearance_tiles_fit.rs`).
+        let k = crate::kit::Style::current().k;
+        let width = (ui.available_width() / k - 8.0).clamp(160.0, 300.0);
+        if crate::kit::widgets::segmented(ui, &mut sel, &labels, &name, width).changed() {
             app.settings.look.inspector_layout = if sel == 1 { Layout::Rows } else { Layout::Card };
             app.store_settings();
         }

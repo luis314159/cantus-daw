@@ -670,12 +670,22 @@ fn the_details_labels_are_drawn_whole_and_clear_of_their_values() {
         let mut a = browser_app(&f, m.clone());
         let shapes = content_window_shapes(&mut a, &piano.id);
         let mut value_x = Vec::new();
-        for key in cantus_ui::views::samples_content::DETAIL_LABELS {
+        // Round 51 (board 11, `samples_content::details`): the download, the size on disk and
+        // the files are tiles above the table, these labels their captions (painted whole,
+        // under their numbers); the rest stay label and value.
+        const TILED: [usize; 3] = [0, 1, 3];
+        for (i, key) in cantus_ui::views::samples_content::DETAIL_LABELS
+            .into_iter()
+            .enumerate()
+        {
             let label = cantus_ui::i18n::t(key);
             let (_, at) = shapes
                 .iter()
                 .find(|(s, _)| *s == label)
                 .unwrap_or_else(|| panic!("{locale:?}: {label:?} not painted whole: {shapes:?}"));
+            if TILED.contains(&i) {
+                continue;
+            }
             // Its value: the first text to its right on its row.
             let (value, v) = shapes
                 .iter()
