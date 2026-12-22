@@ -429,12 +429,21 @@ fn the_booth_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(face::classic("tonus"));
     assert!(!r.has("Retune"), "the cards, not the booth");
     assert!(r.has("More"));
-    let more = r.app.fx.tonus.geometry.expect("the cards drawn");
-    let _ = more;
+    assert!(r.app.fx.tonus.geometry.is_some(), "the cards drawn");
     r.app.fx.tonus.more = true;
     r.frames(2);
-    let classic = r.controls();
+    let mut classic = r.controls();
     r.app.fx.tonus.more = false;
+    // Classic names its menus and its source's keys by their help lines.
+    for (tip, name) in [
+        ("tonus.key_tip", "Key"),
+        ("tonus.scale_tip", "Scale"),
+        ("tonus.src_tip", "Targets"),
+    ] {
+        if classic.remove(&cantus_ui::i18n::t(tip)) {
+            classic.insert(name.to_string());
+        }
+    }
     assert!(
         classic.is_subset(&seen),
         "Classic's controls are on the booth: {classic:?} vs {seen:?}"

@@ -415,7 +415,13 @@ fn names(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, lo: i32, buf: &mut Str
             note.div_euclid(12) - 1
         );
         let ink = if is_black(pc) { p.key_black_ink } else { p.paper_ink };
-        mono(11.5, ink).put(
+        // The Cs stronger: the octaves at a glance.
+        let words = if pc == 0 {
+            mono(11.5, ink)
+        } else {
+            super::super::board::Words::new(11.5, ink).mono()
+        };
+        words.put(
             b,
             s,
             m,
@@ -494,7 +500,7 @@ fn legend(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, editable: bool) {
     } else {
         &[(0, "face.tonus.held")]
     };
-    let words = sans(11.5, p.label, Weight::Medium);
+    let words = sans(11.5, p.label, Weight::Regular);
     for (kind, key) in items {
         let c = m.p(lx + 4.0, y - 4.0);
         match kind {

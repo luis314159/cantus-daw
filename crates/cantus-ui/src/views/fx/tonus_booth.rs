@@ -335,11 +335,27 @@ pub(super) fn night(p: &TonusInk) -> f32 {
 /// The case: the smoked magenta glass (`Material::Glass`) — a deep ground down the
 /// window, one sheen from the left.
 fn case(b: &mut Brush, m: &Map, p: &TonusInk) {
-    let r = m.r(0.0, 38.0, 1000.0, 578.0);
-    b.rect(
-        b.snap_rect(r),
-        Fill::Stops(&[(0.0, p.case1), (0.5, p.case0), (1.0, p.case2)]),
-    );
+    // The board's diagonal (its gradient runs to 30 % across as it goes down), laid as a
+    // grid of shaded quads.
+    let at = |u: f32, v: f32| {
+        let t = (0.3 * u + v) / 1.09;
+        if t < 0.5 {
+            mix(p.case1, p.case0, t / 0.5)
+        } else {
+            mix(p.case0, p.case2, (t - 0.5) / 0.5)
+        }
+    };
+    const N: usize = 8;
+    for i in 0..N {
+        for j in 0..N {
+            let (u0, u1) = (i as f32 / N as f32, (i + 1) as f32 / N as f32);
+            let (v0, v1) = (j as f32 / N as f32, (j + 1) as f32 / N as f32);
+            let q = |u: f32, v: f32| m.p(1000.0 * u, 38.0 + 578.0 * v);
+            let (a, bb, c, d) = (q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1));
+            b.shaded_tri([a, bb, c], [at(u0, v0), at(u1, v0), at(u1, v1)]);
+            b.shaded_tri([a, c, d], [at(u0, v0), at(u1, v1), at(u0, v1)]);
+        }
+    }
     let paper = p.shade < 0.3;
     let a = if paper { 0.3 } else { 0.05 };
     b.hrect(
@@ -406,7 +422,7 @@ fn readout(
 ) {
     let (num, unit) = bd::split(text);
     let value = mono(12.5, ink);
-    let units = sans(11.0, dim, Weight::Medium);
+    let units = sans(11.0, dim, Weight::Regular);
     let vw = text_w(b, s, m, &value, Src::Str(num)) * m.k;
     let uw = if unit.is_empty() {
         0.0
@@ -589,21 +605,14 @@ fn lamp_key(
         if on {
             crate::kit::light::glow(b, lamp, 9.0 * k, p.acc, 0.25 + 0.35 * night(p));
             b.dot(lamp, 7.0 * k, with_alpha(p.acc, 0.25));
-            radial_disc(
-                b,
-                lamp,
-                3.6 * k,
-                (0.4, 0.35),
-                0.5,
-                p.white,
-                Some((0.4, p.acc_t)),
-                p.acc,
-            );
+            b.dot(lamp, 3.6 * k, p.acc);
+            b.dot(lamp, 2.7 * k, p.acc_t);
+            b.dot(lamp + vec2(-0.5, -0.6) * k, 1.3 * k, mix(p.acc_t, p.white, 0.8));
         } else {
             b.dot(lamp, 3.6 * k, p.black);
             b.dot(lamp, 3.0 * k, mix(p.key, p.black, 0.45));
         }
-        let weight = if on { Weight::SemiBold } else { Weight::Medium };
+        let weight = if on { Weight::SemiBold } else { Weight::Regular };
         sans(11.5, p.key_ink, weight).put(
             b,
             s,
@@ -656,7 +665,7 @@ fn menu_box(
         if st.hovered || open {
             b.rrect_stroke(r, 3.0 * k, k, with_alpha(p.acc, 0.6));
         }
-        sans(12.5, p.ink, Weight::Medium).put(
+        sans(12.5, p.ink, Weight::Regular).put(
             b,
             s,
             m,
@@ -1003,15 +1012,21 @@ fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>
     if r.is_some() {
         // The lit note's bloom: the kit's glow (the light recipe's rings, not a blur) laid
         // over the letters' box, stronger at night.
-        let g = 0.55 + 0.35 * night(p);
+        let g = night(p);
         let tw = text_w(b, s, m, &note, Src::Str(buf));
         let (top, cap) = (y + 82.0 - 40.0, 40.0);
-        let cols = (tw / 16.0).ceil().max(1.0) as usize;
+        let cols = (tw / 12.0).ceil().max(1.0) as usize;
         for i in 0..cols {
-            for j in 0..2 {
+            for j in 0..3 {
                 let gx = cx - tw * 0.5 + tw * (i as f32 + 0.5) / cols as f32;
-                let gy = top + cap * (0.28 + 0.44 * j as f32);
-                crate::kit::light::glow(b, m.p(gx, gy), 17.0 * k, p.acc, 0.16 * g);
+                let gy = top + cap * (0.18 + 0.32 * j as f32);
+                crate::kit::light::glow(
+                    b,
+                    m.p(gx, gy),
+                    (13.0 + 4.0 * g) * k,
+                    p.acc,
+                    0.13 + 0.17 * g,
+                );
             }
         }
     }
@@ -1044,7 +1059,7 @@ fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>
     b.dot(c, 6.0 * k, p.pivot_edge);
     b.dot(c, 5.0 * k, p.pivot);
     // What the needles count from.
-    let from = Words::new(11.0, p.t_scale).weight(Weight::Medium);
+    let from = Words::new(11.0, p.t_scale);
     buf.clear();
     match r {
         Some(r) => {
@@ -1354,7 +1369,7 @@ fn knob_cell(
             (1.0, "face.tonus.natural", -2.0, Align2::LEFT_CENTER),
         ] {
             let e = part::at(pos2(cx, cy), kn.r + 12.0, part::ang(v));
-            sans(11.0, p.scale, Weight::Medium).put(
+            sans(11.0, p.scale, Weight::Regular).put(
                 b,
                 s,
                 m,
