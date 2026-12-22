@@ -1038,7 +1038,7 @@ fn cell(
     let k = m.k;
     let (cx, cy) = kn.c;
     // The inline names end at the panel's moulding; the column names at their cell's edge.
-    let avail = if kn.inline { 77.0 } else { kn.cell.2 + 4.0 };
+    let avail = if kn.inline { 82.0 } else { kn.cell.2 + 4.0 };
     let name = fit_caps(b, s, m, 11.5, p.label, 0.10, Src::Key(kn.label), avail);
     if kn.inline {
         let lx = cx + kn.r + 12.0;
@@ -1456,7 +1456,7 @@ fn menu_box(
     let k = m.k;
     let r = m.r(x, y, w, h);
     let resp = ui.interact(r, id, Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let open_id = id.with("open");
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
     if resp.clicked() {
