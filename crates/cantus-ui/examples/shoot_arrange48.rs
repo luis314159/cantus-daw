@@ -154,15 +154,40 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
                 strip_count: 10,
                 ..Meters::default()
             };
-            for (i, db) in [
-                -13.0f32, -16.0, -90.0, -21.0, -33.0, -90.0, -36.0, 0.5, -34.0,
+            // Each track's level, left and right (r51:window: the strips read their two
+            // sides apart since `Meters::strip_lr`; a mono source is the same on both, the
+            // stereo ones — the chords, the pad, the harp — differ).
+            for (i, (l, r)) in [
+                (-13.0f32, -13.0f32),
+                (-16.0, -16.0),
+                (-90.0, -90.0),
+                (-21.0, -21.0),
+                (-33.0, -35.5),
+                (-90.0, -90.0),
+                (-37.5, -36.0),
+                (0.5, 0.5),
+                (-34.0, -38.0),
             ]
             .into_iter()
             .enumerate()
             {
-                m.tracks[i] = cantus_core::db_to_linear(db);
-                m.strips[i] = m.tracks[i];
+                let (l, r) = (cantus_core::db_to_linear(l), cantus_core::db_to_linear(r));
+                m.tracks[i] = l.max(r);
+                m.strips[i] = l.max(r);
+                m.strip_lr[i] = [l, r];
             }
+            // The master: the mix, the vocal on top of it, a shade louder on the left.
+            m.master = [
+                cantus_core::db_to_linear(-4.6),
+                cantus_core::db_to_linear(-5.3),
+            ];
+            // Its loudness, the board's «−9,8 LUFS» short-term.
+            m.master_loudness = cantus_engine::MasterLoudness {
+                momentary: -9.1,
+                short_term: -9.8,
+                integrated: -10.4,
+                true_peak: cantus_core::db_to_linear(-1.2),
+            };
             app.engine.set_meters(m);
         }
         if whole {
