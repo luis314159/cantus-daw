@@ -744,13 +744,20 @@ pub fn chain_text(effects: &[EffectSlot]) -> String {
 }
 
 /// r51:desk — the desk shares the window with the arrangement: the arrangement was drawn
-/// this pass or the last (`now`), and the desk is not floating on its own.
+/// this pass or the last (`now`), and the desk is on the main surface, not floating.
 pub fn docked(app: &CantusApp, now: u64) -> bool {
     use crate::views::workspace::Pane;
     app.session_view
         .arrangement_pass
         .is_some_and(|p| p + 1 >= now)
-        && !app.workspace.is_floating(Pane::Mixer)
+        // On the main surface: not floating in a window of its own. (Asked of the main
+        // surface alone: `Workspace::is_floating` walks every surface through a list it
+        // makes, two allocations a frame — found by backtrace in round 51's pass 4.)
+        && app
+            .workspace
+            .dock
+            .find_main_surface_tab(&Pane::Mixer)
+            .is_some()
 }
 
 /// The width of an item at a strip pitch of `pitch` points.

@@ -241,12 +241,29 @@ holds.
   and its shorter point: 157 / 158 pixels, 0.017 %, arrangement and the piano roll's window,
   Night / Paper), clippy `-D warnings` and `rustfmt --check` clean.
 
+## Pass 4: the last 2 allocations, found
+
+- The `Face` and `Pal` structs carry colours only (`Copy`, no heap), and the Settings row's
+  docked flag is a thread-local `Cell`: neither allocates.
+- **A backtrace probe named the line.** A test binary of its own (temporary, removed) with a
+  counting allocator that captured the backtrace of every allocation in one playing frame of the
+  whole window, built with line tables for `cantus-ui`, run at HEAD and at the base, diffed by
+  our first two frames: 678 at the base, 680 at HEAD, and the one site that differs is
+  `Workspace::find` ← `DockState::find_tab_from`, **+2** — `egui_dock`'s `find_tab` walks every
+  surface through a list it makes (`valid_surface_indices`). It was called every frame by
+  `mixer_desk::docked` through `Workspace::is_floating(Pane::Mixer)`. (The pass-2 probe that
+  forced «docked» off still called it, so it could not see it.)
+- **Fixed at the cause:** `docked` asks the main surface alone
+  (`dock.find_main_surface_tab(&Pane::Mixer)`), which makes no list. **Whole window, playing:
+  343 → 341, the base's**; the mixer of 16 with a track, 323 → 321, the base's.
+  `desk_mixer_e2e` (docked folding) 4 green, `frame_budget` 20, `views_budget` 1, clippy clean.
+
 ## Score and what is still open
 
 | Screen | Score | What is still known to differ |
 |---|---|---|
 | 1 · Mixer, Wide and Master | **9.5** | The minor ticks read at 2:1 where the board's are fainter (held there for the marks rule); the board's EQ curve is an illustration, the app draws the real one (flat in the shot). |
-| 1b · Mixer, Compact, docked | **9.5** | Where the desk is tall the head keeps round 48's icon and name up the strip (declared), so the insert dots sit above the plate rather than under the number; the mixer's files carry 2 allocations a frame in the whole window, not found. |
+| 1b · Mixer, Compact, docked | **9.5** | Where the desk is tall the head keeps round 48's icon and name up the strip (declared), so the insert dots sit above the plate rather than under the number. |
 | 2 · Arrangement | **10** | Nothing known: the tab costs no allocation, the cap never touches it, the ruler as the board. |
 | 3 · Channel rack | **10** | Nothing known: the steps, the foot row and its words at the board's places, never cut. |
 
