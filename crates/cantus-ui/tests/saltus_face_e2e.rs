@@ -56,6 +56,8 @@ struct Rig {
     fx: EffectId,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// The app's words with no editor open (painted under the window).
+    under: Vec<(String, Rect)>,
 }
 
 impl Rig {
@@ -67,8 +69,17 @@ impl Rig {
     /// `project` as the app starts with it, the unit on its first track's strip, its
     /// editor open; the engine's processor to play it.
     fn with(project: Project) -> (Rig, cantus_engine::Processor) {
-        cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
-        let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+        Rig::in_locale(project, cantus_ui::i18n::Locale::En, 1.0)
+    }
+
+    /// [`Rig::with`] in `locale`, the window at scale `k`.
+    fn in_locale(
+        project: Project,
+        locale: cantus_ui::i18n::Locale,
+        k: f32,
+    ) -> (Rig, cantus_engine::Processor) {
+        cantus_ui::i18n::set_thread_locale(locale);
+        let files = Files::read(data(), Some(locale));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
@@ -85,6 +96,7 @@ impl Rig {
             .last()
             .unwrap()
             .id;
+        cantus_ui::views::fx::frame::shell_of(EffectKind::PitchShift).set_scale(&ctx, k);
         let mut r = Rig {
             app,
             ctx,
@@ -92,8 +104,10 @@ impl Rig {
             strip,
             fx,
             words: Vec::new(),
+            under: Vec::new(),
         };
         r.frames(3);
+        r.under = std::mem::take(&mut r.words);
         r.app.open_effect_editor(strip, fx);
         r.frames(4);
         (r, proc)
@@ -582,4 +596,107 @@ fn the_glass_lights_the_chord_the_engine_hears() {
         !r.app.fx.saltus.leap.live(),
         "at rest, the face asks for no frame"
     );
+}
+
+/// Every mode's words apart and whole, in English and Spanish, at the window's smallest
+/// scale and at 100 % (the words test holds the default state; this one each mode, a
+/// chord's black key lit, and Harmony counting in a MIDI chord).
+#[test]
+fn every_mode_sets_its_words_apart() {
+    use cantus_ui::i18n::Locale;
+    use cantus_ui::views::fx::unit_view::set_view;
+    set_view("saltus", "leap");
+    let states: [(&str, &[(&str, f32)]); 6] = [
+        (
+            "shift",
+            &[
+                ("mode", 0.0),
+                ("st1", 7.0),
+                ("lvl1", 0.6),
+                ("st2", -11.0),
+                ("lvl2", 0.5),
+            ],
+        ),
+        (
+            "harmony",
+            &[
+                ("mode", 1.0),
+                ("deg1", -3.0),
+                ("deg2", 4.0),
+                ("lvl2", 0.5),
+                ("key", 6.0),
+                ("scale", 3.0),
+            ],
+        ),
+        ("chord", &[("mode", 1.0), ("hsrc", 1.0)]),
+        (
+            "octave",
+            &[
+                ("mode", 2.0),
+                ("sub1", 0.7),
+                ("sub2", 0.5),
+                ("up1", 0.4),
+                ("ostyle", 1.0),
+            ],
+        ),
+        (
+            "pedal",
+            &[
+                ("mode", 3.0),
+                ("pedal", 0.97),
+                ("heel", -5.0),
+                ("toe", 12.0),
+                ("wsrc", 1.0),
+            ],
+        ),
+        (
+            "pedal heel",
+            &[
+                ("mode", 3.0),
+                ("pedal", 0.02),
+                ("heel", -12.0),
+                ("toe", -24.0),
+            ],
+        ),
+    ];
+    let mut bad = Vec::new();
+    for locale in [Locale::En, Locale::Es] {
+        for k in [0.75, 1.0] {
+            let (mut r, _proc) = Rig::in_locale(cantus_ui::starter_project(), locale, k);
+            for (name, sets) in states {
+                for (key, v) in sets {
+                    r.set(key, *v);
+                }
+                r.frames(2);
+                let h = r.hits();
+                let face = h
+                    .glass
+                    .union(h.knob("out").unwrap_or(h.glass))
+                    .union(h.modes[0]);
+                let left = h.knobs.first().map_or(h.glass, |(_, r)| *r);
+                let face = face.union(left).expand(40.0);
+                let words: Vec<&(String, Rect)> = r
+                    .words
+                    .iter()
+                    .filter(|(t, rr)| !t.trim().is_empty() && face.contains(rr.center()))
+                    .filter(|w| !r.under.contains(w))
+                    .collect();
+                let tag = format!("{locale:?} {:.0} % {name}", k * 100.0);
+                let row = |q: &Rect| q.shrink2(Vec2::new(0.5, q.height() * 0.25));
+                for (i, (a, ra)) in words.iter().enumerate() {
+                    if a.trim_end().ends_with('\u{2026}') {
+                        bad.push(format!("{tag}: «{a}» elided"));
+                    }
+                    for (b, rb) in &words[i + 1..] {
+                        let x = row(ra).intersect(row(rb));
+                        if x.width() > 0.5 && x.height() > 0.5 {
+                            bad.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    cantus_ui::i18n::set_thread_locale(Locale::En);
+    assert!(bad.is_empty(), "{bad:#?}");
 }

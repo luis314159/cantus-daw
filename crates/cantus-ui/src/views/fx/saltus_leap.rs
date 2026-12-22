@@ -369,7 +369,7 @@ fn legend(
     let words = sans(12.0, p.label, Weight::SemiBold).caps(12.0 * 0.16);
     words.put(b, s, m, (tx, y), w, Align2::LEFT_CENTER, Src::Key(key));
     let x0 = tx + text_w(b, s, m, &words, Src::Key(key)) + 10.0;
-    let end = x + w - if col.is_some() { 9.0 } else { 0.0 };
+    let end = x + w;
     if x0 < end {
         let yy = b.snap_mid(m.p(0.0, y - 4.0).y);
         b.hline(m.p(x0, 0.0).x, m.p(end, 0.0).x, yy, k, p.rule);
@@ -1019,11 +1019,14 @@ fn pills(
             let inner = m.r(px + 2.5, y + 2.5, cw - 5.0, h - 5.0);
             let rr = (h - 5.0) * 0.5 * k;
             if chosen {
-                b.rrect(
-                    inner,
-                    rr,
-                    Fill::V(fade(mix(p.c1, p.white, 0.18)), fade(p.c1)),
-                );
+                // Lit from above in the dark rooms; in Paper the white word needs the green
+                // whole (4.5:1), so the light falls the other way, a shade under it.
+                let (top, bottom) = if p.light {
+                    (p.c1, mix(p.c1, p.black, 0.12))
+                } else {
+                    (mix(p.c1, p.white, 0.18), p.c1)
+                };
+                b.rrect(inner, rr, Fill::V(fade(top), fade(bottom)));
             } else if st.hovered && on {
                 b.rrect(inner, rr, Fill::Solid(with_alpha(p.c1, 0.12)));
             }

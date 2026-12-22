@@ -754,15 +754,20 @@ fn keyboard(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &
                 b.rrect_stroke(r, 2.5 * k, k, l.2);
                 buf.clear();
                 words::note(n, buf);
-                Words::new(11.0, l.3).mono().put(
-                    b,
-                    s,
-                    m,
-                    (x + w * 0.5, y + h - 8.0),
-                    w + 10.0,
-                    Align2::CENTER_CENTER,
-                    Src::Str(buf),
-                );
+                // Named where the name fits the key («F#4»; Spanish's «Fa#4» may not: the
+                // HEARD readout and the voices' lines name it then).
+                let wd = Words::new(11.0, l.3).mono();
+                if text_w(b, s, m, &wd, Src::Str(buf)) <= w - 2.0 {
+                    wd.put(
+                        b,
+                        s,
+                        m,
+                        (x + w * 0.5, y + h - 8.0),
+                        w + 10.0,
+                        Align2::CENTER_CENTER,
+                        Src::Str(buf),
+                    );
+                }
             }
             None => {
                 b.rrect(r, 2.5 * k, Fill::Solid(p.key_b));
@@ -1339,7 +1344,7 @@ fn stepped_chip(
         .spec()
         .param(key)
         .map_or("", |i| frame::tr(i.label_key));
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
     if learnt {
         ui.data_mut(|d| d.insert_temp(id.with("open"), false));
