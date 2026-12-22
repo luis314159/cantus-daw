@@ -109,7 +109,9 @@ impl ClipLook {
 /// in the colour itself with FL's ▸ and the name tinted toward the colour, kept on
 /// screen while the clip's start scrolls off to the left. A linked clip (ADR 0037) shows
 /// a chain mark before its name and how many copies share it ("×3", `linked`) at the
-/// bar's right. Returns the body's inner rect for the preview.
+/// bar's right. Returns the body's inner rect for the preview, and where the content's
+/// own words may start: after the name when the name is written over the content (a row
+/// with no bar), else anywhere (`f32::NEG_INFINITY`).
 pub(super) fn clip_chrome(
     b: &mut Brush,
     body: Rect,
@@ -118,7 +120,8 @@ pub(super) fn clip_chrome(
     linked: Option<&str>,
     look: ClipLook,
     s: &Style,
-) -> Rect {
+) -> (Rect, f32) {
+    let mut words_from = f32::NEG_INFINITY;
     b.register(body, "clip", CLIP_TOKENS, &[]);
     let t = &s.t;
     let k = s.k;
@@ -293,7 +296,12 @@ pub(super) fn clip_chrome(
             let tx = Text::new(name, Role::Label, ink)
                 .align(Align2::LEFT_CENTER)
                 .policy(Policy::Elide(Elide::End));
-            let _ = text::paint(b, name_box, &tx, s.tk() * fit);
+            let painted = text::paint(b, name_box, &tx, s.tk() * fit);
+            // Over the content, the name owns its words' run: what the content writes (a
+            // missing file's name) starts after it.
+            if let Some(p) = painted.filter(|_| title_h <= 0.0) {
+                words_from = p.rect.right() + 4.0 * k;
+            }
         }
     }
     let top = body.top()
@@ -302,9 +310,12 @@ pub(super) fn clip_chrome(
         } else {
             3.0 * k
         };
-    Rect::from_min_max(
-        pos2(body.left() + 2.0 * k, top),
-        pos2(body.right() - 2.0 * k, body.bottom() - 2.0 * k),
+    (
+        Rect::from_min_max(
+            pos2(body.left() + 2.0 * k, top),
+            pos2(body.right() - 2.0 * k, body.bottom() - 2.0 * k),
+        ),
+        words_from,
     )
 }
 

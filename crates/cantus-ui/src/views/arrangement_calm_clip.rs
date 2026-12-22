@@ -664,7 +664,7 @@ pub fn sample_with(
         }
         inner
     } else {
-        super::super::paint::clip_chrome(b, body, lane, &track.name, None, look, s)
+        super::super::paint::clip_chrome(b, body, lane, &track.name, None, look, s).0
     };
     let ink = super::super::paint::note_ink(&look, s);
     if inner.height() < 8.0 * k {

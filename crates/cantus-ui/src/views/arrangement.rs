@@ -1558,12 +1558,22 @@ fn clips(
             let name = paint::clip_label(scratch, &clip.name, clip.muted && !calm);
             // r48:arrange — the calm dress, or round 47's.
             let worn = calm.then(|| calm::clip::inks(&look, s));
+            // Where the content's own words may start (a missing file's name): after the
+            // clip's name when a row too short for a strip writes the name over the content.
+            let mut words_from = f32::NEG_INFINITY;
             let drawn = if let Some(c) = worn.as_ref() {
                 let named = !(comped && clip.comp && clip.lane == 0) || rides(clip);
-                calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, c, s)
+                let d =
+                    calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, c, s);
+                if calm::clip::strip_h(body, s.k) <= 0.0 {
+                    words_from = d.words.0;
+                }
+                d
             } else {
+                let (inner, from) = paint::clip_chrome(b, body, lanes, name, linked, look, s);
+                words_from = from;
                 calm::clip::Drawn {
-                    inner: paint::clip_chrome(b, body, lanes, name, linked, look, s),
+                    inner,
                     link: None,
                     cut: false,
                     speaker: false,
@@ -1609,6 +1619,7 @@ fn clips(
                     &shown,
                     body,
                     inner,
+                    words_from,
                     &look,
                     pointer,
                     dragging,
