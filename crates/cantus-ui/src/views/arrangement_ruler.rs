@@ -14,8 +14,10 @@ use cantus_core::Ticks;
 use egui::{pos2, vec2, Align2, Color32, Rect};
 
 /// The ruler's height (logical px, punch lane apart), and the sections lane's.
-pub const RULER_H: f32 = 24.0;
-pub const SECTIONS_H: f32 = 20.0;
+/// r51:desk — board «Regla que guía»: the bars' row 28 (was 24), the sections 18 over it
+/// (were 20 under it).
+pub const RULER_H: f32 = 28.0;
+pub const SECTIONS_H: f32 = 18.0;
 
 /// What the ruler keeps between frames: where play started, and a text buffer.
 #[derive(Debug, Default)]
@@ -75,14 +77,17 @@ pub(super) fn paint(
         st.play_from = pos;
     }
     let play_bar = map.bbt(pos).0;
-    // The loop's bars under the numbers, while it is on.
+    // r51:desk — the bars' row, under the sections: the loop lane at its top, the numbers.
+    let bars_top = geo.markers.map_or(rect.top(), |m| m.1);
+    // The loop, while it is on, as a band over the whole row (board «Regla que guía»: the
+    // accent at 16 %, its top 2 pt and its two ends solid; were a 5-px band at the top).
     let lp = p.loop_region.as_ref();
     if let (Some(l), true) = (lp, p.loop_enabled) {
         let x0 = geo.x(ticks_to_beats(l.start)).max(rect.left());
         let x1 = geo.x(ticks_to_beats(l.end)).min(rect.right());
         if x1 > x0 {
-            let r = Rect::from_min_max(pos2(x0, numbers.top()), pos2(x1, numbers.bottom()));
-            b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.accent, 0.06)));
+            let r = Rect::from_min_max(pos2(x0, bars_top + k), pos2(x1, numbers.bottom() - k));
+            b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.accent, 0.16)));
         }
     }
     // Beat and sixteenth ticks, and bars' ticks.
@@ -94,7 +99,8 @@ pub(super) fn paint(
         if l.bar {
             return;
         }
-        b.vline(x, bottom - 4.0 * k, bottom, b.px(), ink.ink4);
+        // r51:desk — the beats 6 pt in ink 3 (board «Regla que guía»; were 4 in ink 4).
+        b.vline(x, bottom - 6.0 * k, bottom, b.px(), ink.ink3);
     });
     if beats_named {
         let step = 0.25;
@@ -113,10 +119,11 @@ pub(super) fn paint(
     crate::views::bars::each_bar(&map, first, last, |n, start, len| {
         let x = geo.x(start);
         let labelled = (n - 1).rem_euclid(every) == 0;
+        // r51:desk — a numbered bar's tick 15 pt in ink 2 beside its number, the others 7.
         if labelled {
-            b.vline(x, numbers.top(), bottom, b.px(), ink.ink3);
+            b.vline(x, bottom - 15.0 * k, bottom, b.px(), ink.ink2);
         } else {
-            b.vline(x, bottom - 7.0 * k, bottom, b.px(), ink.ink4);
+            b.vline(x, bottom - 7.0 * k, bottom, b.px(), ink.ink3);
         }
         // A metre change's chip after the number, from 36 px a bar.
         let mut after = 0.0;
@@ -129,22 +136,23 @@ pub(super) fn paint(
             }
         }
         if labelled {
-            // r39:lapis2 — the bar numbers are readouts (the logo's gold in Slate Lapis).
-            let c = if n == play_bar {
-                s.t.readout_or(ink.ink1, false)
+            // r51:desk — the numbers in the words' ink, Regular 11 at the row's top, the
+            // playing bar's Medium (board «Regla que guía»; were the readout's gold).
+            let (c, wt) = if n == play_bar {
+                (ink.ink1, W::Medium)
             } else {
-                s.t.readout_or(ink.ink2, true)
+                (ink.ink1, W::Regular)
             };
             let r = Rect::from_min_max(
-                pos2(x + 5.0 * k + after, numbers.top()),
-                pos2(x + len * beat_px * every as f32 - 2.0 * k, bottom),
+                pos2(x + 4.0 * k + after, bottom - 24.0 * k),
+                pos2(x + len * beat_px * every as f32 - 2.0 * k, bottom - 8.0 * k),
             );
             // Round 43 (a review: "11" cut in half at the ruler's end): a number is written
             // whole or not at all.
             let label = digits.fmt(n);
-            let w = super::slate::width(b.ctx(), label, W::Medium, 11.0, s);
+            let w = super::slate::width(b.ctx(), label, wt, 11.0, s);
             if r.left() + w <= rect.right() {
-                let _ = say(b, r, label, W::Medium, 11.0, c, Align2::LEFT_CENTER, s);
+                let _ = say(b, r, label, wt, 11.0, c, Align2::LEFT_CENTER, s);
             }
         }
         // Beats named "41.2" when close.
@@ -159,15 +167,15 @@ pub(super) fn paint(
                 use std::fmt::Write as _;
                 let _ = write!(st.buf, "{n}.{}", j + 1);
                 let r = Rect::from_min_max(
-                    pos2(bx + 4.0 * k, numbers.top()),
-                    pos2(bx + 40.0 * k, bottom),
+                    pos2(bx + 4.0 * k, bottom - 24.0 * k),
+                    pos2(bx + 40.0 * k, bottom - 8.0 * k),
                 );
                 let _ = say(
                     b,
                     r,
                     &st.buf,
                     W::Regular,
-                    9.0,
+                    11.0,
                     ink.ink3,
                     Align2::LEFT_CENTER,
                     s,
@@ -185,33 +193,47 @@ pub(super) fn paint(
     } else {
         ink.accent
     };
-    // The loop band: the ruler's top 5 px.
+    // The loop band: the bars' row's top; on, 2 pt of the accent over the row's band and its
+    // two ends the row's height (r51:desk, board «Regla que guía»); off, a quiet 5-px band.
     if let Some(l) = lp {
         let x0 = geo.x(ticks_to_beats(l.start));
         let x1 = geo.x(ticks_to_beats(l.end));
         let on = p.loop_enabled;
-        let band = Rect::from_min_max(pos2(x0, rect.top()), pos2(x1, rect.top() + 5.0 * k));
+        let band = if on {
+            Rect::from_min_max(pos2(x0, bars_top + k), pos2(x1, bars_top + 3.0 * k))
+        } else {
+            Rect::from_min_max(pos2(x0, bars_top), pos2(x1, bars_top + 5.0 * k))
+        };
         let (fill, end) = if on {
-            (Ink::a(ink.accent, if ink.dark { 0.32 } else { 0.24 }), mark)
+            (ink.accent, ink.accent)
         } else {
             (Ink::a(ink.ink4, 0.45), ink.ink3)
         };
-        b.rrect(band, 1.5 * k, Fill::Solid(fill));
+        if on {
+            b.rect(b.snap_rect(band), Fill::Solid(fill));
+        } else {
+            b.rrect(band, 1.5 * k, Fill::Solid(fill));
+        }
         // r39:lapis2 — the region's edges along its whole length, where the theme gives
         // them a colour (the logo's gold in Slate Lapis; Slate draws none).
         let edge = s.t.loop_edge;
-        if edge.a() > 0 {
-            let e = if on {
-                edge
-            } else {
-                Ink::a(crate::kit::color::opaque(edge), 0.4)
-            };
+        if edge.a() > 0 && !on {
+            let e = Ink::a(crate::kit::color::opaque(edge), 0.4);
             let px = b.px();
             b.hline(x0, x1, band.top() + 0.5 * px, px, e);
             b.hline(x0, x1, band.bottom() - 0.5 * px, px, e);
         }
-        for x in [x0, x1] {
-            let e = Rect::from_center_size(pos2(x, rect.top() + 3.5 * k), vec2(2.0 * k, 7.0 * k));
+        for (x, start) in [(x0, true), (x1, false)] {
+            let e = if on {
+                let (a, z) = if start {
+                    (x, x + 2.0 * k)
+                } else {
+                    (x - 2.0 * k, x)
+                };
+                Rect::from_min_max(pos2(a, bars_top + k), pos2(z, numbers.bottom() - k))
+            } else {
+                Rect::from_center_size(pos2(x, bars_top + 3.5 * k), vec2(2.0 * k, 7.0 * k))
+            };
             b.rect(b.snap_rect(e), Fill::Solid(end));
         }
     }
@@ -219,7 +241,7 @@ pub(super) fn paint(
     if let Some((from, to)) = app.time_selection {
         let x0 = geo.x(ticks_to_beats(from));
         let x1 = geo.x(ticks_to_beats(to));
-        let r = Rect::from_min_max(pos2(x0, rect.top() + 7.0 * k), pos2(x1, bottom));
+        let r = Rect::from_min_max(pos2(x0, bars_top + 4.0 * k), pos2(x1, bottom));
         b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.ink1, 0.08)));
         for x in [x0, x1] {
             b.vline(x, r.top(), r.bottom(), b.px(), ink.ink3);
@@ -236,13 +258,89 @@ pub(super) fn paint(
             k,
         );
     }
-    cap(
+    // r51:desk — the playhead's tab at the bars' row's top (board «Regla que guía»): its
+    // place, bar.beat.sixteenth, on the accent, pointing down at its line.
+    let (bar, beat, tick) = map.bbt(pos);
+    st.buf.clear();
+    {
+        use std::fmt::Write as _;
+        let sixteenth = tick / (cantus_core::PPQ / 4) + 1;
+        let _ = write!(st.buf, "{bar}.{beat}.{sixteenth}");
+    }
+    let _ = mark;
+    tab(b, geo.x(ticks_to_beats(pos)), bars_top, bottom, &st.buf, s);
+}
+
+/// r51:desk — the song's end in the ruler (board «Regla que guía»): its 2-pt line in ink 3
+/// down the ruler and «End» beside it, in the sections' lane (the bars' row without it).
+pub(super) fn end_mark(
+    b: &mut Brush,
+    app: &CantusApp,
+    geo: &TimelineGeometry,
+    rect: Rect,
+    s: &Style,
+) {
+    let p = app.project();
+    if p.content_end().0 <= 0 {
+        return;
+    }
+    let x = geo.x(ticks_to_beats(p.content_end()));
+    if x < rect.left() || x > rect.right() {
+        return;
+    }
+    let k = s.k;
+    let ink = Ink::of(s);
+    let line = Rect::from_min_max(
+        pos2(x, rect.top() + 2.0 * k),
+        pos2(x + 2.0 * k, rect.bottom()),
+    );
+    b.rect(b.snap_rect(line), Fill::Solid(ink.ink3));
+    let (top, bottom) = geo
+        .markers
+        .unwrap_or((rect.top(), rect.top() + SECTIONS_H * k));
+    let word = Rect::from_min_max(pos2(x + 8.0 * k, top), pos2(x + 80.0 * k, bottom));
+    let _ = say(
         b,
-        geo.x(ticks_to_beats(pos)),
-        bottom,
-        &ink,
-        (false, mark),
-        k,
+        word,
+        crate::views::clips_chrome::word("arrange_look.end"),
+        W::Medium,
+        12.0,
+        ink.ink2,
+        Align2::LEFT_CENTER,
+        s,
+    );
+}
+
+/// r51:desk — the playhead's tab: `words` on the accent, 16 pt high at `top`, centred on
+/// `x`, its point 6 pt under it, its line down to `bottom` 1.5 pt wide.
+fn tab(b: &mut Brush, x: f32, top: f32, bottom: f32, words: &str, s: &Style) {
+    let k = s.k;
+    let accent = super::calm::grid::inks(s).playhead;
+    let w = super::slate::width(b.ctx(), words, W::Regular, 11.0, s) + 14.0 * k;
+    let r = b.snap_rect(Rect::from_min_size(
+        pos2(x - w * 0.5, top),
+        vec2(w, 16.0 * k),
+    ));
+    b.rrect(r, s.r(3.0), Fill::Solid(accent));
+    let _ = say(
+        b,
+        r,
+        words,
+        W::Regular,
+        11.0,
+        s.t.primary_ink,
+        Align2::CENTER_CENTER,
+        s,
+    );
+    let pts = [
+        pos2(x - 5.0 * k, r.bottom()),
+        pos2(x + 5.0 * k, r.bottom()),
+        pos2(x, r.bottom() + 6.0 * k),
+    ];
+    b.polygon(&pts, accent);
+    b.rect(
+        Rect::from_min_max(pos2(x - 0.75 * k, r.bottom()), pos2(x + 0.75 * k, bottom)),
+        Fill::Solid(accent),
     );
 }
 

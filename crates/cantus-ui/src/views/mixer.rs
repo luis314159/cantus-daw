@@ -426,7 +426,6 @@ pub(crate) struct Words {
     /// FL's next empty strips' hint (round 39, lo-mixer).
     pub next_strip: String,
     pub more_left: String,
-    pub routes: String,
     pub tag_out: String,
     pub tag_send: String,
     pub tag_key: String,
@@ -513,7 +512,6 @@ impl Words {
             more_right: t("mixer.look.more_right"),
             next_strip: t("lo_mixer.next_strip"),
             more_left: t("mixer.look.more_left"),
-            routes: t("mixer.look.routes"),
             tag_out: t("mixer.look.tag_out"),
             tag_send: t("mixer.look.tag_send"),
             tag_key: t("mixer.look.tag_key"),
@@ -900,6 +898,12 @@ pub fn open_cable_options(app: &mut CantusApp, ctx: &egui::Context, at: egui::Po
 
 /// Show the desk. Takes the view out of the app for the frame, so painting can borrow
 /// the project while the view's own buffers are written.
+/// r51:desk — whether the desk is docked under the arrangement, where its empty strips
+/// fold until the user chooses.
+pub fn docked(app: &CantusApp) -> bool {
+    desk::docked(app)
+}
+
 pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let mut view = std::mem::take(&mut app.mixer);
     view.frame(app, ui);

@@ -323,8 +323,9 @@ impl Desk {
         let p = app.project();
         let locale = crate::i18n::locale();
         // r48:desk — *Empty strips: fold*.
-        let wants =
-            app.settings.look.desk.empty_strips == crate::views::owner_look_desk::EmptyStrips::Fold;
+        // r51:desk — docked under the arrangement, folded until the user chooses.
+        let wants = app.settings.look.desk.empties(docked(app))
+            == crate::views::owner_look_desk::EmptyStrips::Fold;
         self.unfolded &= wants;
         let fold = (wants && !self.unfolded, app.selected_strip);
         let refold = match self.built_fold {
@@ -724,6 +725,18 @@ pub fn chain_text(effects: &[EffectSlot]) -> String {
         out.push_str(&format!("+{}", effects.len() - 2));
     }
     out
+}
+
+/// r51:desk — the desk shares the window with the arrangement above it: docked, not the
+/// whole central view nor floating.
+pub fn docked(app: &CantusApp) -> bool {
+    use crate::views::workspace::Pane;
+    let w = &app.workspace;
+    w.maximised.is_none()
+        && w.is_visible(Pane::Arrangement)
+        && !w.is_folded(Pane::Arrangement)
+        && w.is_visible(Pane::Mixer)
+        && !w.is_floating(Pane::Mixer)
 }
 
 /// The width of an item at a strip pitch of `pitch` points.

@@ -958,6 +958,69 @@ pub(super) fn foot_rects(channels: Rect, grid: Rect, below: f32, s: &Style) -> (
     (add, zone)
 }
 
+/// r51:desk — the calm rows' foot (board «Pasos en su color», `add_row`): one row under
+/// the last, `row_h` high: its channel column's part, and its grid's.
+pub(super) fn foot_row_rects(channels: Rect, grid: Rect, below: f32, row_h: f32) -> (Rect, Rect) {
+    let add = Rect::from_min_max(
+        pos2(channels.left(), below),
+        pos2(channels.right(), below + row_h),
+    );
+    let zone = Rect::from_min_max(pos2(grid.left(), below), pos2(grid.right(), below + row_h));
+    (add, zone)
+}
+
+/// r51:desk — the calm rows' foot: a «+» and «Add a channel» in ink 2 at the name plates'
+/// edge (ink 1 under the pointer), then «or drop a sound here · …» in ink 3 at the steps'
+/// edge, a divider under it; the row in the accent's tint while a sound is held over it.
+pub(super) fn foot_row(b: &mut Brush, (add, zone): (Rect, Rect), hot: bool, lit: bool, s: &Style) {
+    let k = s.k;
+    let room = crate::views::room::Room::of(&s.t);
+    let row = add.union(zone);
+    b.register(row, "rack_add", ROW_TOKENS, &[]);
+    if lit {
+        b.rect(b.snap_rect(row), Fill::Solid(with_alpha(room.accent, 0.10)));
+    }
+    let line = crate::kit::desk_tokens::of(&s.t).rack_divider;
+    b.hline(
+        row.left(),
+        row.right(),
+        b.snap(row.bottom()) - 0.5 * b.px(),
+        b.px(),
+        line,
+    );
+    let ink = if hot { room.ink1 } else { room.ink2 };
+    let px = add.left() + (PLATE_X - 30.0) * k;
+    let g = Rect::from_center_size(pos2(px, add.center().y), vec2(10.0, 10.0) * k);
+    crate::kit::glyph::paint(b, g, crate::kit::glyph::Glyph::Plus, ink);
+    let words = Text::key("rack.add_channel", Role::Control, ink)
+        .caps(false)
+        .align(Align2::LEFT_CENTER)
+        .policy(Policy::Elide(Elide::End));
+    let _ = text::paint(
+        b,
+        Rect::from_min_max(
+            pos2(px + 14.0 * k, add.top()),
+            pos2(add.right() - 4.0 * k, add.bottom()),
+        ),
+        &words,
+        s.tk(),
+    );
+    let sub = if lit { room.accent } else { room.ink3 };
+    let drop = Text::key("rack.drop_row", Role::Label, sub)
+        .caps(false)
+        .align(Align2::LEFT_CENTER)
+        .policy(Policy::Elide(Elide::End));
+    let _ = text::paint(
+        b,
+        Rect::from_min_max(
+            pos2(zone.left() + 4.0 * k, zone.top()),
+            pos2(zone.right() - 8.0 * k, zone.bottom()),
+        ),
+        &drop,
+        s.tk(),
+    );
+}
+
 /// "Add a channel": a well with a plus and the words in ink 2 (lifted under the pointer).
 pub(super) fn add_well(b: &mut Brush, r: Rect, hovered: bool, s: &Style) {
     let k = s.k;

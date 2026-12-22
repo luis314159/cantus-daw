@@ -1059,7 +1059,9 @@ pub(super) fn pan(
             pos2(c.x + inset, cy - plate_h * 0.5),
             pos2(c.x + c.w - 1.0 - inset, cy + plate_h * 0.5),
         );
-        knob_calm::plate(b, plate, corner, pass.s);
+        // r51:desk — the plate in its strip's own colour, sunk (board «Calma que se lee»;
+        // was the theme's navy plate on every body).
+        knob_calm::plate_in(b, plate, corner, pass.s, pass.pal.sunk.plate);
     }
     let (px, wx) = if mode == WidthMode::Xl {
         (c.x + c.w * 0.32, c.x + c.w * 0.72)
@@ -1544,26 +1546,23 @@ pub(super) fn fader(
             ))
             .intersect(pass.clip),
         );
-    if reading && mode != WidthMode::Compact && (c.master || mode == WidthMode::Xl) {
-        let (x, al) = if c.master {
-            (
-                c.x + g.meter_x + 2.0 * g.bar_w + g.gap + 4.0,
-                Align2::LEFT_BOTTOM,
-            )
-        } else {
-            (
-                c.x + (g.groove_x + g.cap.x * 0.5 + g.meter_x) * 0.5 + 1.0,
-                Align2::CENTER_BOTTOM,
-            )
-        };
-        look::scale_numbers(b, s, x, al, top, bot, &p);
-    }
+    // r51:desk — board «Calma que se lee»: the slot cut into the strip's own colour and the
+    // scale's six ticks beside it at rest (round 48: a light line, the ticks under the hand);
+    // the numbers once, on the master, at rest — and Large's strips' under the hand.
     // An empty strip's shows under the hand (board 4: at rest its number alone).
     if !c.empty || c.hot {
-        look::desk_groove(b, s, gx, top, bot);
+        look::desk_slot(b, gx, top, bot, &p);
     }
-    if reading && mode == WidthMode::Wide && !c.master {
-        look::ticks(b, gx + g.cap.x * 0.5 + 3.0, top, bot, &p);
+    if !c.empty {
+        let len = if mode == WidthMode::Compact { 3.0 } else { 4.0 };
+        let from = look::desk_ticks(b, gx, top, bot, len, &p);
+        if c.master && mode != WidthMode::Compact {
+            look::desk_numbers(b, s, from - 2.0, top, bot, &p);
+        }
+    }
+    if reading && mode == WidthMode::Xl && !c.master {
+        let x = c.x + (g.groove_x + g.cap.x * 0.5 + g.meter_x) * 0.5 + 1.0;
+        look::scale_numbers(b, s, x, Align2::CENTER_BOTTOM, top, bot, &p);
     }
     let mut gain = c.sn.gain;
     let resp = sense(
@@ -1726,6 +1725,10 @@ pub(super) fn level(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, pass: &mut Pa
     let Some((a, z)) = pass.row(Row::Readout) else {
         return;
     };
+    if c.master && pass.mode() == WidthMode::Compact {
+        // r51:desk — Compact's master shows its loudness here (`loudness`).
+        return;
+    }
     let s = pass.s;
     let p = pass.pal;
     let held = if c.master {
@@ -1789,19 +1792,54 @@ pub(super) fn level(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, pass: &mut Pa
             p.clip,
         );
     } else {
-        look::write_db(&mut buf, c.sn.gain);
+        // r51:desk — the level in a well cut into the strip's own colour (board «Calma que
+        // se lee»: 40 × 18, Compact the strip's width less 3 × 16), Regular 12; the master's
+        // a well at the left, its held peak beside it.
+        let compact = pass.mode() == WidthMode::Compact;
+        let (ww, wh) = if compact {
+            (c.w - 3.0, 16.0)
+        } else {
+            (40.0, 18.0)
+        };
+        let cy = (a + z) * 0.5;
+        let cx = if c.master && !compact {
+            c.x + 6.0 + ww * 0.5
+        } else {
+            c.x + (c.w - 1.0) * 0.5
+        };
+        let well = Rect::from_center_size(pos2(cx, cy), vec2(ww, wh));
+        if !c.vca {
+            b.rrect(b.snap_rect(well), 3.0, Fill::Solid(p.sunk.plate));
+        }
+        look::write_db_short(&mut buf, c.sn.gain, compact);
         look::say(
             b,
             s,
             &buf,
-            c.cx(),
-            a + 12.0,
+            cx,
+            cy + 4.3,
             Align2::CENTER_BOTTOM,
-            c.w - 6.0,
-            11.0,
+            ww - 4.0,
+            if compact { 11.0 } else { 12.0 },
             W::Regular,
-            col,
+            if c.vca { col } else { p.sunk.plate_text },
         );
+        if c.master && !compact && held > crate::kit::meter::MIN_DB {
+            buf.clear();
+            look::write_db(&mut buf, held);
+            look::say(
+                b,
+                s,
+                &buf,
+                well.right() + 2.0 + (c.x + c.w - well.right() - 4.0) * 0.5,
+                cy + 4.0,
+                Align2::CENTER_BOTTOM,
+                c.x + c.w - well.right() - 4.0,
+                11.0,
+                W::Regular,
+                p.ink2,
+            );
+        }
     }
     v.buf = buf;
     if let Some(resp) = sense(ui, pass, r, pid(c.id(), Part::Peak), Sense::click()) {
@@ -2071,7 +2109,8 @@ fn send_row(
             buf.push_str(name);
         }
     }
-    let size = if large { 11.0 } else { 10.0 };
+    // r51:desk — 11 pt and up (board «Calma que se lee»; Wide's were 10).
+    let size = 11.0;
     let ink = if hot {
         p.ink1
     } else if on {
@@ -2321,7 +2360,15 @@ pub(super) fn loudness(
     pass: &Pass,
     c: &Col,
 ) {
-    let Some((a, z)) = pass.row(Row::SendList) else {
+    // r51:desk — Compact's in the level's row, where the strips' levels are (board
+    // «Calma que se lee», `master_compact51`).
+    let compact = pass.mode() == WidthMode::Compact;
+    let row = if compact {
+        pass.row(Row::Readout)
+    } else {
+        pass.row(Row::SendList)
+    };
+    let Some((a, z)) = row else {
         return;
     };
     let (s, p) = (pass.s, pass.pal);
@@ -2344,11 +2391,11 @@ pub(super) fn loudness(
     );
     let ink = if heard { gold } else { p.ink3 };
     let unit = "LUFS";
-    if z - a >= 26.0 {
-        // The value over its unit.
+    if !compact && z - a >= 26.0 {
+        // The value over its unit, «LUFS short-term», both 11 pt and up (r51:desk).
         for (word, y, size, w, ink) in [
-            (buf.as_str(), a + 14.0, 14.0, W::Regular, ink),
-            (unit, a + 26.0, 9.0, W::SemiBold, p.ink2),
+            (buf.as_str(), a + 13.0, 12.0, W::Regular, ink),
+            (v.words.lufs.as_str(), a + 27.0, 11.0, W::Regular, p.ink2),
         ] {
             look::say(
                 b,
@@ -2364,20 +2411,20 @@ pub(super) fn loudness(
             );
         }
     } else {
-        // Compact: one line.
-        let vw = look::width_of(ui.ctx(), s, &buf, 10.0, W::Regular);
-        let uw = look::width_of(ui.ctx(), s, unit, 8.0, W::Regular);
+        // Compact: one line, 11 pt (r51:desk; was 10 and 8).
+        let vw = look::width_of(ui.ctx(), s, &buf, 11.0, W::Regular);
+        let uw = look::width_of(ui.ctx(), s, unit, 11.0, W::Regular);
         let x = c.cx() - (vw + 3.0 + uw) * 0.5;
         for (word, x, size, ink) in [
-            (buf.as_str(), x, 10.0, ink),
-            (unit, x + vw + 3.0, 8.0, p.ink2),
+            (buf.as_str(), x, 11.0, ink),
+            (unit, x + vw + 3.0, 11.0, ink),
         ] {
             look::say(
                 b,
                 s,
                 word,
                 x,
-                a + 10.0,
+                (a + z) * 0.5 + 4.0,
                 Align2::LEFT_BOTTOM,
                 c.w,
                 size,
@@ -2415,7 +2462,7 @@ pub(super) fn output(
     let p = pass.pal;
     let mode = pass.mode();
     let r = Rect::from_min_max(pos2(c.x + 3.0, a), pos2(c.x + c.w - 3.0, z));
-    let base = a + if mode == WidthMode::Xl { 13.0 } else { 10.0 };
+    let base = a + if mode == WidthMode::Xl { 13.0 } else { 12.0 };
     let mut buf = std::mem::take(&mut v.buf);
     buf.clear();
     if c.master {
@@ -2427,30 +2474,16 @@ pub(super) fn output(
     }
     let dest = c.sn.output.and_then(|o| app.project().strip_index(o));
     let lit = reach(app, pass.lit, c);
-    let routes = routes_out(v, c);
     if let Some(how) = lit {
         v.buf = buf;
         dest_tag(v, b, pass, c, how);
         buf = std::mem::take(&mut v.buf);
         buf.clear();
     }
+    // r51:desk — the route always says where the strip goes, «→ Master» too (board «Calma
+    // que se lee»); its sends are listed above it (were «2 routes» for a strip with sends).
     match (dest, mode) {
         _ if lit.is_some() && mode != WidthMode::Compact => {}
-        (_, m) if routes >= 2 && m != WidthMode::Compact => {
-            fill_n(&mut buf, &v.words.routes, routes);
-            look::say(
-                b,
-                s,
-                &buf,
-                c.cx(),
-                base,
-                Align2::CENTER_BOTTOM,
-                c.w - 6.0,
-                10.0,
-                W::Regular,
-                p.ink3,
-            );
-        }
         (Some(i), WidthMode::Compact) => {
             let hue = v
                 .desk
@@ -2469,22 +2502,7 @@ pub(super) fn output(
         }
         (None, WidthMode::Compact) => {}
         (None, _) => {
-            // The default destination stays the row's quietest word, but read: 4.5:1 on the
-            // strip, chosen or not (round 44's review: 2.05:1, and 1.52:1 on a chosen strip).
-            let quiet = if p.dark { p.ink4 } else { p.ink3 };
-            let ink = crate::kit::color::ensure_contrast(quiet, p.surface, 4.5);
-            look::say(
-                b,
-                s,
-                &v.words.master_short,
-                c.cx(),
-                base,
-                Align2::CENTER_BOTTOM,
-                c.w - 6.0,
-                10.0,
-                W::Regular,
-                ink,
-            );
+            out_label(b, s, &p, c, &v.words.master_short, base, ui.ctx());
         }
     }
     v.buf = buf;
@@ -2527,16 +2545,16 @@ fn out_label(
     base: f32,
     ctx: &egui::Context,
 ) {
+    // r51:desk — 11 pt (board «Calma que se lee»; were 10, then 9): a name too long lets
+    // the glyph go before it is cut.
     let with_glyph = c.w - 14.0;
     let bare = c.w - 6.0;
-    let w10 = look::width_of(ctx, s, name, 10.0, W::Regular);
-    let w9 = look::width_of(ctx, s, name, 9.0, W::Regular);
-    let (size, glyph, room) = if w10 <= with_glyph {
-        (10.0, true, with_glyph)
-    } else if w9 <= with_glyph {
-        (9.0, true, with_glyph)
+    let size = 11.0;
+    let w = look::width_of(ctx, s, name, size, W::Regular);
+    let (glyph, room) = if w <= with_glyph {
+        (true, with_glyph)
     } else {
-        (9.0, false, bare)
+        (false, bare)
     };
     let lw = look::width_of(ctx, s, name, size, W::Regular).min(room);
     let gw = if glyph { 12.0 } else { 0.0 };
@@ -2692,12 +2710,6 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
         ink,
     );
     v.buf = buf;
-}
-
-/// How many routes leave strip `c`: its output to a strip, its sends, its keys into other
-/// strips' inserts.
-pub(super) fn routes_out(v: &MixerView, c: &Col) -> usize {
-    v.desk.routes_out.get(c.sn.index).copied().unwrap_or(0) as usize
 }
 
 #[cfg(test)]

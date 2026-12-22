@@ -12,6 +12,7 @@ rack.add_channel = Add a channel
 rack.add_channel_tip = Add a channel: choose its instrument
 rack.drop_title = Drop a sound here for a new channel
 rack.drop_sub = or onto a channel to replace its sample
+rack.drop_row = or drop a sound here · onto a channel, it replaces its sample
 samples.section.favourites = Favourites
 samples.star = Star this sound: it is listed first, under Favourites
 samples.unstar = Take the star away

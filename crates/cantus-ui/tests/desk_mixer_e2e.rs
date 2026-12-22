@@ -327,3 +327,50 @@ fn the_empty_strips_fold_into_one_column_and_unfold_at_a_click() {
     assert!(r.text(&more).is_none(), "unfolded");
     assert!(control_rect(&r.ctx, Some(last), Control::Head).is_some());
 }
+
+/// r51:desk — docked under the arrangement, the desk folds its empty strips into «+N» until
+/// the user chooses (board «Calma que se lee», 1b); with the mixer on its own they show, as
+/// round 48 approved; *Show* chosen in Settings shows them docked too.
+#[test]
+fn docked_the_empty_strips_fold_until_the_user_chooses() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let last = {
+        let p = r.app.project();
+        p.strips
+            .iter()
+            .rev()
+            .find(|x| {
+                x.name.is_empty()
+                    && x.effects.is_empty()
+                    && x.dock == cantus_core::Dock::Middle
+                    && p.tracks_on_strip(x.id).next().is_none()
+            })
+            .expect("an unused strip")
+            .id
+    };
+    let shown = |r: &mut Rig| {
+        control_rect(&r.ctx, Some(last), Control::Head)
+            .is_some_and(|h| r.app.mixer.rows_seen().contains_rect(h))
+    };
+    assert!(shown(&mut r), "the mixer on its own: shown");
+    assert_eq!(r.app.settings.look.desk.empty_docked, None);
+    // Docked under the arrangement: folded, the fold's key in its place.
+    r.app.workspace.toggle_fold(Pane::Arrangement);
+    r.idle(4);
+    assert!(cantus_ui::views::mixer::docked(&r.app), "docked");
+    let more = t("desk.fold.more");
+    assert!(r.text(&more).is_some(), "the fold's key");
+    assert!(!shown(&mut r), "docked: folded");
+    // *Show* chosen: shown docked too, and the choice is kept for both.
+    choose(&mut r, "desk.empty", &t("desk.empty.show"));
+    mixer(&mut r);
+    r.idle(3);
+    assert_eq!(
+        r.app.settings.look.desk.empty_docked,
+        Some(EmptyStrips::Show)
+    );
+    assert!(cantus_ui::views::mixer::docked(&r.app), "still docked");
+    assert!(r.text(&more).is_none(), "no fold");
+}

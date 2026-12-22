@@ -71,6 +71,8 @@ pub(crate) struct Pal {
     pub on_ink: Color32,
     /// The selection's tint over a selected strip's body (clear in Slate; r39:lapis2).
     pub sel_tint: Color32,
+    /// r51:desk — what is cut into the body: the plate, the fader's slot, the ticks.
+    pub sunk: crate::kit::desk_tokens::Sunk,
 }
 
 impl Pal {
@@ -185,6 +187,13 @@ impl Pal {
             cap_index: if dark { mix(edge, t.ink, 0.4) } else { t.text },
             on_ink: if dark { t.ink } else { t.light },
             sel_tint: t.selection_tint,
+            sunk: crate::kit::desk_tokens::of(t)
+                .face(
+                    None,
+                    crate::kit::desk_tokens::TrackColour::Band,
+                    crate::kit::desk_tokens::Touch::Rest,
+                )
+                .sunk,
         }
     }
 
@@ -266,6 +275,7 @@ impl Pal {
             ink2: f.ink,
             ink3: f.quiet,
             ink4: f.mark,
+            sunk: f.sunk,
             ..*self
         }
     }
@@ -340,12 +350,15 @@ pub(crate) fn geom(mode: WidthMode, master: bool) -> Geom {
         // and 26 × 14); with its
         // 1-px rim a cap's half stays within the travel's 10-pt overhang (`layout::OVERHANG`),
         // so at either end it never reaches the row beside the fader.
-        (WidthMode::Compact, false) => (13.0, 14.0, 22.0, 23.0, 3.0, 1.0),
-        (WidthMode::Wide, false) => (23.0, 18.0, 32.0, 40.0, 3.0, 1.0),
-        (WidthMode::Xl, false) => (28.0, 22.0, 32.0, 64.0, 4.0, 1.0),
-        (WidthMode::Compact, true) => (14.0, 16.0, 22.0, 28.0, 5.0, 3.0),
-        (WidthMode::Wide, true) => (26.0, 18.0, 32.0, 50.0, 7.0, 3.0),
-        (WidthMode::Xl, true) => (44.0, 22.0, 32.0, 84.0, 9.0, 3.0),
+        // r51:desk — board «Calma que se lee» (`mixer51.py`): the meter one readable stereo
+        // pair (2 × 5.5 wide, 2 × 4.5 compact, the master 2 × 7; were 3, 3 and 5–9 with a
+        // gap of 3), the slot moved so its ticks fit to its left.
+        (WidthMode::Compact, false) => (10.0, 14.0, 22.0, 19.0, 4.5, 1.0),
+        (WidthMode::Wide, false) => (24.0, 18.0, 32.0, 38.0, 5.5, 1.0),
+        (WidthMode::Xl, false) => (30.0, 22.0, 32.0, 62.0, 7.0, 1.0),
+        (WidthMode::Compact, true) => (16.0, 16.0, 22.0, 30.0, 7.0, 1.0),
+        (WidthMode::Wide, true) => (30.0, 18.0, 32.0, 52.0, 7.0, 1.0),
+        (WidthMode::Xl, true) => (50.0, 22.0, 32.0, 90.0, 9.0, 1.0),
     };
     let cap = match (line, mode) {
         (false, _) => vec2(cw, ch),
@@ -367,7 +380,8 @@ pub(crate) fn geom(mode: WidthMode, master: bool) -> Geom {
 pub(crate) fn master_w(mode: WidthMode) -> f32 {
     match mode {
         // r48:desk — one strip and a half (the owner's board 4).
-        WidthMode::Compact => 48.0,
+        // r51:desk — 54 (board «Calma que se lee»): its loudness in one line at 11 pt.
+        WidthMode::Compact => 54.0,
         WidthMode::Wide => 93.0,
         WidthMode::Xl => 144.0,
     }
@@ -521,11 +535,66 @@ pub(crate) fn groove(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
     );
 }
 
-/// r48:desk — a desk fader's groove (the owner's board 4): one quiet line, 3 pt wide.
-pub(crate) fn desk_groove(b: &mut Brush, s: &Style, gx: f32, top: f32, bot: f32) {
-    let r = Rect::from_min_max(pos2(gx - 1.5, top - 3.0), pos2(gx + 1.5, bot + 3.0));
-    let c = crate::kit::desk_tokens::of(&s.t).groove;
-    b.rrect(b.snap_rect(r), 1.5, Fill::Solid(c));
+/// r51:desk — a desk fader's slot (the owner's board «Calma que se lee», `fader_slot`): cut
+/// 4 pt wide into the strip's own colour, 2 past each end of the travel, its lip in the
+/// light under its foot. Round 48's was one quiet light line.
+pub(crate) fn desk_slot(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
+    let r = b.snap_rect(Rect::from_min_max(
+        pos2(gx - 2.0, top - 2.0),
+        pos2(gx + 2.0, bot + 2.0),
+    ));
+    b.rrect(r, 2.0, Fill::Solid(p.sunk.slot));
+    let lip = Rect::from_min_size(pos2(r.left(), r.bottom()), vec2(r.width(), 1.0));
+    b.rect(b.snap_rect(lip), Fill::Solid(p.sunk.lip));
+}
+
+/// r51:desk — the desk's scale: six marks, the 0 dB one the long, brighter one.
+pub(crate) const DESK_TICKS: [(f32, &str); 6] = [
+    (6.0, "+6"),
+    (0.0, "0"),
+    (-6.0, "\u{2212}6"),
+    (-12.0, "\u{2212}12"),
+    (-24.0, "\u{2212}24"),
+    (-48.0, "\u{2212}48"),
+];
+
+/// r51:desk — the scale's ticks to the left of the slot at `gx`, always shown (board «Calma
+/// que se lee»): `len` long (4, Compact 3), 0 dB 3 longer, a point thick (0 dB 1.4) in the
+/// body's [`crate::kit::desk_tokens::Sunk`] inks. Returns where the longest tick starts.
+pub(crate) fn desk_ticks(b: &mut Brush, gx: f32, top: f32, bot: f32, len: f32, p: &Pal) -> f32 {
+    let x1 = gx - 5.0;
+    for (d, _) in DESK_TICKS {
+        let zero = d == 0.0;
+        let y = top + (bot - top) * law::frac(d);
+        let (w, h, c) = if zero {
+            (len + 3.0, 1.4, p.sunk.zero)
+        } else {
+            (len, 1.0, p.sunk.tick)
+        };
+        let r = Rect::from_min_max(pos2(x1 - w, y - h * 0.5), pos2(x1, y + h * 0.5));
+        b.rect(b.snap_rect(r), Fill::Solid(c));
+    }
+    x1 - len - 3.0
+}
+
+/// r51:desk — the scale's numbers once on the desk, on the master (board «Calma que se
+/// lee»): Regular 11 in ink 2, right-aligned at `right`, each on its tick.
+pub(crate) fn desk_numbers(b: &mut Brush, st: &Style, right: f32, top: f32, bot: f32, p: &Pal) {
+    for (d, s) in DESK_TICKS {
+        let y = (top + (bot - top) * law::frac(d)).round() + 4.0;
+        say(
+            b,
+            st,
+            s,
+            right,
+            y,
+            Align2::RIGHT_BOTTOM,
+            22.0,
+            11.0,
+            W::Regular,
+            p.ink2,
+        );
+    }
 }
 
 /// r48:desk — a strip's EQ as the owner's board 3 draws it: one line on the strip, no panel
@@ -750,11 +819,14 @@ pub(crate) fn meter(
     // Round 43, `polish` (the look plan): at rest the meter is its well alone — no zones
     // tinted, no idle clip cell; colour is spent on a signal. The clip cell lights when it
     // has clipped.
-    meter_fill(b, (mx, bw, gap), (top, bot), bars, clipped, dim, p);
+    meter_fill(b, (mx, bw, gap), (top, bot), bars, Some(clipped), dim, p);
 }
 
-/// r48:desk — a desk strip's meter (the owner's board 4): its two bars alone, on the theme's
-/// meter ground, `gap` between them, no well round them.
+/// r51:desk — a desk strip's meter (the owner's board «Calma que se lee», 2026-12-21;
+/// `mixer51.py`, `meter_bars`): one stereo meter in a recessed well (the theme's meter
+/// ground, a point round the bars), its two bars on the fader's law with `gap` between, a
+/// held peak 1.5 pt tall on each, and the clip lamp over the well — the well's own colour
+/// at rest, lit once the strip went over. Round 48's were two bare 3-pt bars.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn desk_meter(
     b: &mut Brush,
@@ -766,25 +838,29 @@ pub(crate) fn desk_meter(
     dim: bool,
     p: &Pal,
 ) {
-    for k in 0..2 {
-        let x = mx + k as f32 * (bw + gap);
-        let r = Rect::from_min_max(pos2(x, top - 3.0), pos2(x + bw, bot + 3.0));
-        b.rrect(b.snap_rect(r), 1.0, Fill::Solid(s.t.meter_well));
-    }
-    meter_fill(b, (mx, bw, gap), (top, bot), bars, clipped, dim, p);
+    let w = 2.0 * bw + gap;
+    let well = Rect::from_min_max(pos2(mx - 1.0, top - 1.0), pos2(mx + w + 1.0, bot + 1.0));
+    b.rrect(b.snap_rect(well), 1.5, Fill::Solid(s.t.meter_well));
+    let lamp = Rect::from_min_size(pos2(mx - 1.0, top - 7.0), vec2(w + 2.0, 4.0));
+    let lit = if clipped { p.clip } else { s.t.meter_well };
+    b.rrect(b.snap_rect(lamp), 1.0, Fill::Solid(lit));
+    meter_fill(b, (mx, bw, gap), (top, bot), bars, None, dim, p);
 }
 
 /// What a meter's two bars show (see [`meter`]).
+/// `cell`: the old meter's clip cell and its bars 3 past the travel's foot (`Some`,
+/// whether it clipped); the desk's (`None`) stops at the foot, its peak 1.5 pt in ink 2.
 fn meter_fill(
     b: &mut Brush,
     (mx, bw, gap): (f32, f32, f32),
     (top, bot): (f32, f32),
     bars: Option<Bars>,
-    clipped: bool,
+    cell: Option<bool>,
     dim: bool,
     p: &Pal,
 ) {
-    if clipped {
+    let desk = cell.is_none();
+    if cell == Some(true) {
         let cw = 2.0 * bw + gap;
         let cell = Rect::from_min_size(pos2(mx, top - 8.0), vec2(cw, 3.0));
         b.rrect(b.snap_rect(cell), 1.0, Fill::Solid(p.clip));
@@ -802,10 +878,12 @@ fn meter_fill(
     let snap = move |v: f32| (v * ppp).round() / ppp;
     let fy = move |d: f32| snap(top + (bot - top) * law::frac(d));
     let (ylo, yhi, y0) = (fy(-12.0), fy(-3.0), fy(0.0));
-    let bottom = snap(bot + 3.0);
+    let bottom = snap(if desk { bot } else { bot + 3.0 });
     let px = b.px();
+    let peak_h = if desk { snap(1.5).max(px) } else { px };
     for k in 0..2 {
         let x = snap(mx + k as f32 * (bw + gap));
+        let bw = snap(mx + k as f32 * (bw + gap) + bw) - x;
         let v = bars.level[k];
         if v > crate::kit::meter::MIN_DB {
             let ty = fy(v);
@@ -839,11 +917,14 @@ fn meter_fill(
             };
             let c = if h > 0.0 {
                 p.clip
+            } else if desk {
+                p.ink2
             } else {
                 mix(zone, p.ink1, 0.35)
             };
+            let y = if desk { fy(h) - snap(0.5) } else { fy(h) };
             b.rect(
-                Rect::from_min_size(pos2(x, fy(h)), vec2(bw, px)),
+                Rect::from_min_size(pos2(x, y), vec2(bw, peak_h)),
                 Fill::Solid(c),
             );
         }
@@ -947,9 +1028,36 @@ pub(crate) fn write_db(out: &mut String, db: f32) {
     }
 }
 
+/// r51:desk — [`write_db`], and in a narrow well (`short`) a level of 10 dB or more whole:
+/// "−12", "−4.5" (board «Calma que se lee», Compact).
+pub(crate) fn write_db_short(out: &mut String, db: f32, short: bool) {
+    use std::fmt::Write as _;
+    if !short || db.abs() < 9.95 || db <= cantus_core::MIN_GAIN_DB + 0.01 {
+        return write_db(out, db);
+    }
+    if db < 0.0 {
+        let _ = write!(out, "\u{2212}{:.0}", -db);
+    } else {
+        let _ = write!(out, "+{:.0}", db);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_narrow_well_writes_ten_decibels_whole() {
+        let w = |db: f32, short: bool| {
+            let mut s = String::new();
+            write_db_short(&mut s, db, short);
+            s
+        };
+        assert_eq!(w(-12.04, true), "\u{2212}12");
+        assert_eq!(w(-12.04, false), "\u{2212}12.0");
+        assert_eq!(w(-4.5, true), "\u{2212}4.5");
+        assert_eq!(w(cantus_core::MIN_GAIN_DB, true), "");
+    }
 
     #[test]
     fn the_law_is_des_mixers_and_inverts() {
@@ -979,7 +1087,7 @@ mod tests {
         assert_eq!(WidthMode::Wide.pitch(), 62.0);
         assert_eq!(WidthMode::Xl.pitch(), 96.0);
         assert_eq!(master_w(WidthMode::Wide), 93.0);
-        assert_eq!(geom(WidthMode::Wide, false).meter_x, 40.0);
+        assert_eq!(geom(WidthMode::Wide, false).meter_x, 38.0);
     }
 
     #[test]

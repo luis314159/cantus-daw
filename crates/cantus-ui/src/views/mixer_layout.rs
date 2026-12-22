@@ -512,10 +512,11 @@ pub const FADER_MAX: f32 = 520.0;
 pub const DEFAULT_RATIO: f32 = 0.30;
 /// A send row: Wide 14, Large 20 (des-mixer), and how many each shows.
 pub fn send_row(mode: WidthMode) -> f32 {
-    if mode == WidthMode::Xl {
-        20.0
-    } else {
-        14.0
+    match mode {
+        WidthMode::Xl => 20.0,
+        // r51:desk — a send's name at 11 pt beside its knob (board «Calma que se lee»).
+        WidthMode::Wide => 16.0,
+        WidthMode::Compact => 14.0,
     }
 }
 pub fn send_rows(mode: WidthMode) -> usize {
@@ -603,13 +604,16 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
         (Row::MuteSolo, Compact) => 16.0,
         (Row::MuteSolo, Wide) => 18.0,
         (Row::MuteSolo, Xl) => 20.0,
-        (Row::Readout, Wide) => 16.0,
+        // r51:desk — the level in a well (board «Calma que se lee»: 18 high, Compact 16);
+        // Compact had no level before.
+        (Row::Readout, Compact) => 18.0,
+        (Row::Readout, Wide) => 20.0,
         (Row::Readout, Xl) => 18.0,
         (Row::SendList, Compact) => 12.0,
-        (Row::SendList, Wide) => 28.0,
+        (Row::SendList, Wide) => 32.0, // r51:desk — two rows of 16
         (Row::SendList, Xl) => 60.0,
         (Row::Output, Compact) => 12.0,
-        (Row::Output, Wide) => 14.0,
+        (Row::Output, Wide) => 16.0, // r51:desk — the route at 11 pt
         (Row::Output, Xl) => 18.0,
         (Row::Sends, _) => TARGET + 2.0,
         (Row::Cables, _) => band,
@@ -818,9 +822,9 @@ mod tests {
             (Row::PhaseSwap, 18.0),
             (Row::Pan, 47.0),
             (Row::MuteSolo, 18.0),
-            (Row::Readout, 16.0),
-            (Row::SendList, 28.0),
-            (Row::Output, 14.0),
+            (Row::Readout, 20.0), // r51:desk — the level's well
+            (Row::SendList, 32.0),
+            (Row::Output, 16.0),
             (Row::Cables, 18.0),
         ] {
             assert_eq!(span(&w, r), h, "{r:?}");
@@ -850,9 +854,14 @@ mod tests {
             12.0,
             "a dot per send (the owner's choice 3)"
         );
-        for r in [Row::Eq, Row::PhaseSwap, Row::Readout] {
+        for r in [Row::Eq, Row::PhaseSwap] {
             assert!(c.row(r).is_none(), "Compact has no {r:?}");
         }
+        assert_eq!(
+            span(&c, Row::Readout),
+            18.0,
+            "r51:desk — the level in a well"
+        );
         assert!(c.rotated);
         let l = fit_at(616.0, WidthMode::Xl);
         assert_eq!(span(&l, Row::Chain), 94.0);
