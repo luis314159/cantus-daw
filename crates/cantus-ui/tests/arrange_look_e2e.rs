@@ -894,7 +894,9 @@ fn the_ruler_guides_sections_on_top_the_loop_in_the_bars_row_the_playhead_s_plac
     let intro = r.must("Intro");
     assert!(intro.center().y > st && intro.center().y < sb, "{intro:?}");
     // The playhead's tab: its place, bar.beat.sixteenth.
-    let tab = r.must("1.1.1");
+    // (Its figures are glyphs set one by one: the ruler says what it drew.)
+    let (tab, words) = r.app.arrangement.ruler.tab().expect("the tab drawn");
+    assert_eq!(words, "1.1.1");
     assert!(
         tab.center().y > sb && tab.center().y < geo.body_top,
         "{tab:?}"

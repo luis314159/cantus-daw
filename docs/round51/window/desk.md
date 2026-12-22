@@ -206,13 +206,48 @@ holds.
   folds its empty strips until the user chooses — with the note that a deliberate *Show* of
   rounds 48–50 cannot be told from the default).
 
+## Pass 3: the last allocations
+
+- **The tab's 2 are gone.** Its figures, «0»–«9» and «.», are laid out once per size, scale
+  and ink (`arrangement_ruler::Figures`) and set as glyphs in tabular widths (each digit in the
+  widest digit's cell), so a place that changes every frame lays nothing out. Whole window,
+  playing: 345 → **343**, the same as with the tab switched off.
+- **The hollow «play from» cap stays** and never touches the tab: the tab's point is 4 pt (the
+  tab and its point end 20 pt into the 28-pt bars' row, the cap's top is 20.5), and within a
+  point of the tab's line the cap is not drawn (play has just begun there).
+  `arrangement_ruler::tab_tests::the_play_from_cap_never_touches_the_tab` sweeps every place
+  at 100, 125 and 200 %.
+- **The other 2, bisected.** By commit: the base 341; `277254935` (the first, the whole of the
+  three screens at once) 353; every later commit lowers it to 343 now. Within the code, by
+  file group, reverted to the base in place:
+
+  | At HEAD, with … at the base | Whole window |
+  |---|---|
+  | nothing | 343 |
+  | the mixer's files (`mixer*`, `owner_look_desk`, `desk_tokens`, `knob_calm`) | **341** |
+  | the arrangement's files (`arrangement*`, `ara_menu`) | 343 |
+
+  Inside the mixer's group, each switched off alone (one build, read once): the plate in its
+  own colour, the meter's well and lamp, the slot and ticks, the whole level row (its well, its
+  words, its sensed area), the route row, the master's loudness, the Compact master's width,
+  round 50's row heights (no level row in Compact, no headphones' line), the docked desk's
+  fold, key and ghosts, the jacks, and the default palette's sunk colours made without the
+  desk's cache. **None of them moves it: 343 in each.** What is left in the group and was not
+  switched: the `Face`/`Pal` structs carrying the sunk colours, and the Settings row's docked
+  flag. Not found; 2 of 341 (0.6 %), within `WINDOW_ALLOCS`.
+- **Runs:** `arrange_look_e2e` 18 (the ruler's test reads the tab from `ruler::State::tab`, its
+  figures being glyphs), `frame_budget` 20 (8 timing ignored), `views_budget` 1, the ruler's
+  unit test, `slate_window_golden` 6 after a re-bless on purpose (the tab in tabular figures
+  and its shorter point: 157 / 158 pixels, 0.017 %, arrangement and the piano roll's window,
+  Night / Paper), clippy `-D warnings` and `rustfmt --check` clean.
+
 ## Score and what is still open
 
 | Screen | Score | What is still known to differ |
 |---|---|---|
 | 1 · Mixer, Wide and Master | **9.5** | The minor ticks read at 2:1 where the board's are fainter (held there for the marks rule); the board's EQ curve is an illustration, the app draws the real one (flat in the shot). |
-| 1b · Mixer, Compact, docked | **9.5** | Where the desk is tall the head keeps round 48's icon and name up the strip (declared), so the insert dots sit above the plate rather than under the number. |
-| 2 · Arrangement | **9.5** | +2 allocations a frame while playing from the tab's words, and 2 more not found; the hollow «play from» cap of round 48 remains beside the tab. |
+| 1b · Mixer, Compact, docked | **9.5** | Where the desk is tall the head keeps round 48's icon and name up the strip (declared), so the insert dots sit above the plate rather than under the number; the mixer's files carry 2 allocations a frame in the whole window, not found. |
+| 2 · Arrangement | **10** | Nothing known: the tab costs no allocation, the cap never touches it, the ruler as the board. |
 | 3 · Channel rack | **10** | Nothing known: the steps, the foot row and its words at the board's places, never cut. |
 
 ## Commits

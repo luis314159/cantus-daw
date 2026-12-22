@@ -28,6 +28,16 @@ pub struct State {
     /// r51:desk — the playhead tab's words last measured, and their width: measured again
     /// only when the place they say changes (a measure lays the words out afresh).
     figures: Option<Figures>,
+    /// r51:desk — where the tab was drawn last, and what it said (its words are glyphs, not a
+    /// text a test can read whole).
+    tab_at: Option<Rect>,
+}
+
+impl State {
+    /// r51:desk — the playhead's tab as last drawn: its box and its place, bar.beat.sixteenth.
+    pub fn tab(&self) -> Option<(Rect, &str)> {
+        self.tab_at.map(|r| (r, self.buf.as_str()))
+    }
 }
 
 /// r51:desk — the playhead tab's figures, «0»–«9» and «.», each laid out once for its size,
@@ -338,7 +348,7 @@ pub(super) fn paint(
     {
         st.figures = Figures::make(b, s, ink);
     }
-    if let Some(f) = st.figures.as_ref() {
+    st.tab_at = st.figures.as_ref().map(|f| {
         tab(
             b,
             geo.x(ticks_to_beats(pos)),
@@ -347,8 +357,8 @@ pub(super) fn paint(
             f,
             ink,
             s,
-        );
-    }
+        )
+    });
 }
 
 /// r51:desk — the song's end in the ruler (board «Regla que guía»): its 2-pt line in ink 3
@@ -401,7 +411,7 @@ fn tab(
     figures: &Figures,
     ink: Color32,
     s: &Style,
-) {
+) -> Rect {
     let k = s.k;
     let accent = super::calm::grid::inks(s).playhead;
     let ww = figures.width(words);
@@ -428,6 +438,7 @@ fn tab(
         Rect::from_min_max(pos2(x - 0.75 * k, r.bottom()), pos2(x + 0.75 * k, bottom)),
         Fill::Solid(accent),
     );
+    r
 }
 
 /// r51:desk — the tab's height and its point's: 16 + 4 = 20 pt of the bars' row's 28, so the
