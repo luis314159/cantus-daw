@@ -8,6 +8,7 @@ use super::{Rename, SessionView};
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{with_brush, Fill, Style};
 use cantus_core::session::{Quantize, SessionCommand};
@@ -199,7 +200,7 @@ fn header(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style) {
     );
     egui::Popup::menu(&resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let all: Vec<Quantize> = Quantize::ALL
                 .into_iter()
                 .filter(|x| *x != Quantize::Global)

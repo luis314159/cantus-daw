@@ -11,6 +11,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::glyph::Glyph;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{band, well, with_brush, Fill, State, Style, Tok};
 use cantus_export::{ExportSettings, Preset, Scope};
@@ -313,7 +314,7 @@ pub(super) fn pick<T: Copy + PartialEq>(
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             // The list is in the foreground like the dialog, which moves itself to the
             // top every frame: as a sublayer it is drawn — and clicked — just above it.
             ui.ctx().set_sublayer(layer(), ui.layer_id());

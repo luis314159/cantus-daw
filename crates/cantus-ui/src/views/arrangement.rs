@@ -10,6 +10,7 @@
 use super::clips_chrome::{self as chrome, Digits, Tints};
 use super::{beats_to_ticks, ticks_to_beats, GRIDS};
 use crate::app::CantusApp;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 
 use crate::i18n::{t, tf};
 use crate::kit::hint::{self, Caps};
@@ -1030,13 +1031,13 @@ fn corner(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     }
     egui::Popup::context_menu(&plus_r)
         .frame(chrome::menu_frame())
-        .show(|ui| menus::add_track(app, ui, None));
+        .show_fit(|ui| menus::add_track(app, ui, None));
     if lanes_r.hovered() {
         hint::set_text(ui.ctx(), chrome::word("arrange.lanes.tip"), "", Caps::NONE);
     }
     egui::Popup::menu(&lanes_r)
         .frame(chrome::menu_frame())
-        .show(|ui| lanes_menu(app, ui));
+        .show_fit(|ui| lanes_menu(app, ui));
 }
 
 /// The top lanes' menu: what shows above the tracks.
@@ -2309,7 +2310,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     };
     popup
         .frame(chrome::menu_frame())
-        .show(|ui| match (menu_target, fade_menu) {
+        .show_fit(|ui| match (menu_target, fade_menu) {
             (Some(r), Some(fade)) => audio::edit::fade_menu(app, ui, r, fade),
             // A crossfade's or an envelope's own menu (ADR 0070).
             (Some(r), None) if audio::edit::handle_menu(app, ui, r, handle_menu) => {}

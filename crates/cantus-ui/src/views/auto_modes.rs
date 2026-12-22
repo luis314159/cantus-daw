@@ -7,6 +7,7 @@ use crate::app::CantusApp;
 use crate::kit::cap::KeyFace;
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Policy, Role, Src, Text};
 use crate::kit::{self, cap, with_brush, Brush, State, Style};
 use cantus_core::{AutoMode, TrackId};
@@ -141,7 +142,7 @@ pub fn menu_on(
     let frame = crate::views::clips_chrome::menu_frame();
     let shown = egui::Popup::menu(resp)
         .frame(frame)
-        .show(|ui| {
+        .show_fit(|ui| {
             if let Some(m) = mode_menu(ui, current) {
                 picked = Some(m);
                 ui.close();
@@ -149,7 +150,7 @@ pub fn menu_on(
         })
         .is_some();
     if !shown {
-        egui::Popup::context_menu(resp).frame(frame).show(|ui| {
+        egui::Popup::context_menu(resp).frame(frame).show_fit(|ui| {
             if let Some(m) = mode_menu(ui, current) {
                 picked = Some(m);
                 ui.close();
@@ -268,7 +269,7 @@ pub fn arm_wire(app: &mut CantusApp, ui: &mut Ui, resp: &egui::Response, m: &egu
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(crate::views::record_options::frame_for(&Style::current()))
         .gap(4.0)
-        .show(|ui| options(app, ui));
+        .show_fit(|ui| options(app, ui));
 }
 
 /// The options' popover: arm, every track's mode at once, the touch glide.

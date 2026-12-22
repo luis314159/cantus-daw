@@ -16,6 +16,7 @@ use super::super::slate::{say, width, Ink, W};
 use super::super::{beats_to_ticks, chrome, ticks_to_beats, TimelineGeometry};
 use crate::app::CantusApp;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{Brush, Fill, Style};
 use cantus_core::arrange::{ArrangeCommand, Section, SectionId};
 use cantus_core::{Command, MergeKey, Ticks};
@@ -432,7 +433,7 @@ pub fn input(
         }
         egui::Popup::context_menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| section_menu(app, ui, sec.id));
+            .show_fit(|ui| section_menu(app, ui, sec.id));
     }
     app.arrangement.sections.drawn = drawn;
     say_landing(app, ui);

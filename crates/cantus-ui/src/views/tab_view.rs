@@ -15,6 +15,7 @@
 //! cursor, and digits there write a new note of the roll's last length.
 
 use crate::app::CantusApp;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{Style, Tok};
 use cantus_core::play_profile::{tech, NoteTech};
 use cantus_core::play_profile_inst::{profile_of, Family};
@@ -313,31 +314,33 @@ fn header(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, tuning: &Tunin
         120.0,
         || t("roll_views.tuning_tip"),
     ) {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            use crate::kit::menu::{Check, Item};
-            let items: Vec<Item<'_>> = cantus_core::tab::PRESETS
-                .iter()
-                .map(|(k, open)| Item::Action {
-                    label: Src::Key(k),
-                    check: Check::Radio(*open == tuning.open.as_slice()),
-                    shortcut: None,
-                    submenu: false,
-                    enabled: true,
-                })
-                .collect();
-            let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
-            if let Some(i) = clicks.clicked {
-                set_tuning(
-                    app,
-                    track,
-                    Tuning {
-                        open: cantus_core::tab::PRESETS[i].1.to_vec(),
-                        capo: tuning.capo,
-                    },
-                );
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                use crate::kit::menu::{Check, Item};
+                let items: Vec<Item<'_>> = cantus_core::tab::PRESETS
+                    .iter()
+                    .map(|(k, open)| Item::Action {
+                        label: Src::Key(k),
+                        check: Check::Radio(*open == tuning.open.as_slice()),
+                        shortcut: None,
+                        submenu: false,
+                        enabled: true,
+                    })
+                    .collect();
+                let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
+                if let Some(i) = clicks.clicked {
+                    set_tuning(
+                        app,
+                        track,
+                        Tuning {
+                            open: cantus_core::tab::PRESETS[i].1.to_vec(),
+                            capo: tuning.capo,
+                        },
+                    );
+                    ui.close();
+                }
+            });
     }
     let capo = if tuning.capo == 0 {
         t("roll_views.capo.none")
@@ -352,41 +355,43 @@ fn header(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, tuning: &Tunin
         44.0,
         || t("roll_views.capo_tip"),
     ) {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            use crate::kit::menu::{Check, Item};
-            let labels: Vec<String> = (0..=12u8)
-                .map(|c| {
-                    if c == 0 {
-                        t("roll_views.capo.none")
-                    } else {
-                        c.to_string()
-                    }
-                })
-                .collect();
-            let items: Vec<Item<'_>> = labels
-                .iter()
-                .enumerate()
-                .map(|(c, l)| Item::Action {
-                    label: Src::Str(l),
-                    check: Check::Radio(c as u8 == tuning.capo),
-                    shortcut: None,
-                    submenu: false,
-                    enabled: true,
-                })
-                .collect();
-            let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 90.0);
-            if let Some(i) = clicks.clicked {
-                set_tuning(
-                    app,
-                    track,
-                    Tuning {
-                        open: tuning.open.clone(),
-                        capo: i as u8,
-                    },
-                );
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                use crate::kit::menu::{Check, Item};
+                let labels: Vec<String> = (0..=12u8)
+                    .map(|c| {
+                        if c == 0 {
+                            t("roll_views.capo.none")
+                        } else {
+                            c.to_string()
+                        }
+                    })
+                    .collect();
+                let items: Vec<Item<'_>> = labels
+                    .iter()
+                    .enumerate()
+                    .map(|(c, l)| Item::Action {
+                        label: Src::Str(l),
+                        check: Check::Radio(c as u8 == tuning.capo),
+                        shortcut: None,
+                        submenu: false,
+                        enabled: true,
+                    })
+                    .collect();
+                let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 90.0);
+                if let Some(i) = clicks.clicked {
+                    set_tuning(
+                        app,
+                        track,
+                        Tuning {
+                            open: tuning.open.clone(),
+                            capo: i as u8,
+                        },
+                    );
+                    ui.close();
+                }
+            });
     }
 }
 

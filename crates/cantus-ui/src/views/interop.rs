@@ -9,6 +9,7 @@
 use crate::app::CantusApp;
 use crate::design::{self, space};
 use crate::i18n::{t, tf};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 
 use cantus_core::{Command, InstrumentSpec, Project, Ticks};
 use cantus_engine::{stem_file_name, StemSource, StemSpec};
@@ -824,7 +825,7 @@ fn midi_export_window(app: &mut CantusApp, ctx: &egui::Context) {
                     form::value(ui, &t("interop.midi_export.ppq"), &d.ppq.to_string(), true);
                 egui::Popup::menu(&field)
                     .frame(egui::Frame::NONE)
-                    .show(|ui| {
+                    .show_fit(|ui| {
                         use crate::kit::menu::{Check, Item};
                         use crate::kit::text::Src;
                         let labels = PPQ_CHOICES.map(|p| p.to_string());

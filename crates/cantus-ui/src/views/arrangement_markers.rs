@@ -15,6 +15,7 @@ use crate::i18n::t;
 use crate::kit::color::with_alpha;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Role, Src, Text};
 use crate::kit::{self, Brush, Fill, Style, Tok};
 use cantus_core::tempo::{Marker, MarkerId};
@@ -278,7 +279,7 @@ pub(super) fn input(
     }
     egui::Popup::context_menu(&resp)
         .frame(chrome::menu_frame())
-        .show(|ui| lane_menu(app, ui));
+        .show_fit(|ui| lane_menu(app, ui));
 
     // r39:el-arrange — the sections over the lane's own response, under the markers' tabs.
     super::ruler::sections::input(app, ui, geo, lane, s);
@@ -350,7 +351,7 @@ pub(super) fn input(
         }
         egui::Popup::context_menu(&r)
             .frame(chrome::menu_frame())
-            .show(|ui| marker_menu(app, ui, id));
+            .show_fit(|ui| marker_menu(app, ui, id));
         if app.arrangement.markers.colours_open() == Some(id) {
             colours(app, ui, id, tab, s);
         }

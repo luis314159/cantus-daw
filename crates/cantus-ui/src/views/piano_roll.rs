@@ -18,6 +18,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::icons::Icon;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Style};
 use crate::note_names::name as pitch_name; // r45:integration — the owner's Note names setting
@@ -1840,7 +1841,7 @@ fn rows_field(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     }
     egui::Popup::menu(&resp)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             use kit::menu::{Check, Item};
             const HEIGHTS: [(&str, f32); 3] = [
                 ("pianoroll.rows_compact", 8.0),
@@ -2037,7 +2038,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     // r39:lo-arrange — des-views' head: the panel's menu at the right end (dir-a's "…"),
     // then the selection readout before it.
     if let Some(r) = bar.menu_right(ui, id.with("menu"), || t("pianoroll.menu")) {
-        egui::Popup::menu(&r).show(|ui| {
+        egui::Popup::menu(&r).show_fit(|ui| {
             for (action, key) in [
                 (Action::SelectAll, "menu.select_all"),
                 (Action::Quantize, "menu.quantize"),
@@ -2080,7 +2081,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     if let Some(r) = menu {
         egui::Popup::menu(&r)
             .frame(egui::Frame::NONE)
-            .show(|ui| clip_menu(app, ui, track, clip));
+            .show_fit(|ui| clip_menu(app, ui, track, clip));
     }
     // r51:w-editors — the board's five units (what is edited · tools · grid and snap ·
     // what is seen · key · actions), each parted by a line.
@@ -2220,13 +2221,15 @@ fn grid_field(
     if let Some(r) = field {
         let keys = app.keymap.display_for(Action::GridTriplets);
         let keys = (!keys.is_empty()).then_some(keys);
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            let v = &mut app.piano_roll;
-            if let Some(pick) = grid::grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
-                grid::apply(&mut v.grid, &mut v.grid_auto, pick);
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                let v = &mut app.piano_roll;
+                if let Some(pick) = grid::grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
+                    grid::apply(&mut v.grid, &mut v.grid_auto, pick);
+                    ui.close();
+                }
+            });
     }
 }
 

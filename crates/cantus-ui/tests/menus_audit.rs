@@ -423,3 +423,35 @@ fn every_menu_opens_opaque_where_it_was_asked_its_submenus_beside_their_rows() {
         out.iter().map(Finding::line).collect::<Vec<_>>().join("\n")
     );
 }
+
+/// GitHub issue #6 — the same audit on a 1080p screen at 125 % (a maximised window of
+/// 1 536 × 816 points), Slate Paper and Slate Night: every menu opens inside the window, opaque,
+/// its submenus beside their rows.
+#[test]
+fn every_menu_fits_a_1080p_screen_at_125_percent() {
+    let sounds = sound_folder();
+    let mut r = Rig::new(cantus_ui::starter_project());
+    r.screen = Some(Physical::maximised(egui::vec2(1920.0, 1080.0), 1.25));
+    r.app.add_sample_folder(sounds.path().to_path_buf());
+    r.idle(4);
+    assert!(
+        (r.size - egui::vec2(1536.0, 816.0)).length() < 1.0,
+        "{:?}",
+        r.size
+    );
+    let mut out = Vec::new();
+    let mut log = Vec::new();
+    for (look, light) in LOOKS.into_iter().take(2) {
+        wear(&mut r, look, light);
+        for (name, find) in targets() {
+            audit(&mut r, look, name, find, &mut out, &mut log);
+        }
+    }
+    println!("{}", log.join("\n"));
+    assert!(
+        out.is_empty(),
+        "{} problems at 125 %:\n{}",
+        out.len(),
+        out.iter().map(Finding::line).collect::<Vec<_>>().join("\n")
+    );
+}

@@ -8,6 +8,7 @@ use super::{Choice, Kind, StripInput};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{Brush, Fill, State, Style};
 use crate::views::inspector::look::{self as ilook, Lead};
 use crate::views::mixer::look::{self, Pal, W};
@@ -699,7 +700,7 @@ pub fn show(
             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
             .frame(crate::views::record_options::frame_for(s))
             .gap(4.0)
-            .show(|ui| {
+            .show_fit(|ui| {
                 let (v, end) = offset_popover(ui, strip, &figures);
                 if v.is_some() {
                     out.delay = v;

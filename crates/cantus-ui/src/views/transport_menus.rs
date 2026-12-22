@@ -11,6 +11,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{shade, with_alpha};
 use crate::kit::glyph::Glyph;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Role;
 use crate::kit::{with_brush, Fill, State};
 use crate::views;
@@ -243,6 +244,10 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
     view_page_forget_when_closed(ui.ctx()); // r46:grooves
     let k = s.k;
     let mut x = r.left() - MENU_GAP * k * 0.5;
+    // r51:window (GitHub issue #6) — with one of the bar's menus open, the pointer on another
+    // word opens that one, as Windows' menu bars and FL's do (File → Edit → Clip).
+    let popup_id = |i: usize| egui::Id::new(("toolbar-menu", i)).with("popup");
+    let any_open = (0..MENUS.len()).any(|i| egui::Popup::is_id_open(ui.ctx(), popup_id(i)));
     for (i, key) in MENUS.iter().enumerate() {
         let w = menu_word_width(ui.ctx(), s, key) + MENU_GAP * k;
         let rect = Rect::from_min_size(Pos2::new(x, r.top()), Vec2::new(w, r.height()));
@@ -263,7 +268,14 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 },
             );
         }
-        let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
+        let mut open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
+        let switched = any_open && !open && resp.hovered();
+        if switched {
+            // (One popup is open at a time: opening this one closes the other.)
+            egui::Popup::open_id(ui.ctx(), popup_id(i));
+            open = true;
+        }
+        debug_assert_eq!(popup_id(i), egui::Popup::default_response_id(&resp));
         let build = open || resp.clicked();
         with_brush(ui.painter(), |b| {
             if resp.hovered() || open {
@@ -307,7 +319,7 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 } else {
                     egui::PopupCloseBehavior::CloseOnClick
                 })
-                .show(|ui| menu_body(app, ui, i, room, resp.clicked()));
+                .show(|ui| menu_body(app, ui, i, room, resp.clicked() || switched));
         }
     }
 }
@@ -343,7 +355,7 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         );
     }
     if open || resp.clicked() {
-        egui::Popup::menu(&resp).style(menu_look).show(|ui| {
+        egui::Popup::menu(&resp).style(menu_look).show_fit(|ui| {
             let room =
                 (ui.ctx().content_rect().height() - 2.0 * crate::kit::menu::FIT_MARGIN).max(80.0);
             for (i, key) in MENUS.iter().enumerate() {

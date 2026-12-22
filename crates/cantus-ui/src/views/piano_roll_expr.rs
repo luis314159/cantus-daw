@@ -11,6 +11,7 @@ use super::lanes::LaneTool;
 use super::{ticks_to_beats, Geo};
 use crate::app::CantusApp;
 use crate::i18n::t;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{self, Brush, Fill, Style};
 use cantus_core::model::note_expr::{ops, with_curve, ExprEdit, ExprKind, ExprPoint};
 use cantus_core::{Clip, ClipId, Note, NoteId, Ticks, TrackId};
@@ -288,7 +289,7 @@ pub(crate) fn input(
     }
     egui::Popup::context_menu(resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let items = [
                 (ExprEdit::Smooth, "mpe.edit.smooth"),
                 (ExprEdit::Thin, "mpe.edit.thin"),

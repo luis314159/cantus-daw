@@ -8,6 +8,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::glyph::Glyph;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::widgets::{menu_field, menu_list, segmented};
 use crate::kit::{with_brush, Fill, Style};
@@ -532,7 +533,7 @@ fn pick<T: Copy + PartialEq>(field: &Response, options: &[(T, String)], current:
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             ui.ctx().set_sublayer(layer(), ui.layer_id());
             let items: Vec<Item<'_>> = options
                 .iter()

@@ -9,6 +9,7 @@
 use super::drum_grid_feel::{caption, card_frame, note, title};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Style};
 use crate::views::piano_roll::tech::RollPrefs;
@@ -210,5 +211,5 @@ pub fn field_card(app: &mut CantusApp, r: &egui::Response) {
     egui::Popup::menu(r)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(card_frame())
-        .show(|ui| card(app, ui));
+        .show_fit(|ui| card(app, ui));
 }

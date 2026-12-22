@@ -8,6 +8,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::Item;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, Brush, Fill, Style, Tok};
 use crate::views::GRIDS;
@@ -315,7 +316,7 @@ pub(super) fn show(
     let ground = ui.interact(rect, id, Sense::click());
     egui::Popup::context_menu(&ground)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             let items = [Item::action(Src::Key("rack.fit"))];
             let (_, clicks) = kit::widgets::menu_list(ui, &items, 220.0);
             if clicks.clicked.is_some() {
@@ -393,7 +394,7 @@ pub(super) fn show(
     }
     egui::Popup::menu(&responses[GRID])
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             if let Some(g) = crate::views::arrangement::grid_menu(ui, app.rack.grid) {
                 app.rack.grid = g;
                 app.rack.scroll_steps = 0.0;

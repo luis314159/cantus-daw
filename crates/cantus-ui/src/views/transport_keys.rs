@@ -11,6 +11,7 @@ use crate::keymap::Action;
 use crate::kit::color::{mix, opaque};
 use crate::kit::glyph::Glyph;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{Role, Src};
 use crate::kit::{with_brush, Fill, State};
 use crate::views::workspace::Pane;
@@ -712,7 +713,7 @@ pub(super) fn zoom_well(app: &mut CantusApp, ui: &mut Ui, zr: Rect, s: &Style) {
     if is_open || resp.clicked() {
         egui::Popup::menu(&resp)
             .frame(egui::Frame::NONE)
-            .show(|ui| {
+            .show_fit(|ui| {
                 let labels: Vec<String> = crate::settings::UI_SCALES
                     .iter()
                     .map(|z| format!("{:.0} %", z * 100.0))

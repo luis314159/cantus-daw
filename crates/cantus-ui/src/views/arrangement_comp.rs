@@ -18,6 +18,7 @@ use crate::comping;
 use crate::kit::color::with_alpha;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Policy, Role, Src, Text};
 use crate::kit::{self, Brush, Fill, Style};
 use cantus_core::{ClipId, Ticks, Track, TrackId};
@@ -199,7 +200,7 @@ pub(super) fn input(
         }
         egui::Popup::context_menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| seam_menu(app, ui, tid, r));
+            .show_fit(|ui| seam_menu(app, ui, tid, r));
     }
 }
 
@@ -299,7 +300,7 @@ pub(super) fn chip_input(app: &mut CantusApp, ui: &mut egui::Ui, tid: TrackId, r
     }
     egui::Popup::menu(&resp)
         .frame(chrome::menu_frame())
-        .show(|ui| comp_menu(app, ui, tid));
+        .show_fit(|ui| comp_menu(app, ui, tid));
     rename_field(app, ui, tid, r);
 }
 

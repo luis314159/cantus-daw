@@ -54,6 +54,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::hint::{self, Caps};
 use crate::kit::knob::KnobSize;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Style};
 use crate::theme;
@@ -1495,7 +1496,7 @@ fn track_controls(
                 },
             );
         }
-        egui::Popup::menu(&resp).show(|ui| {
+        egui::Popup::menu(&resp).show_fit(|ui| {
             crate::views::inspector::route_picker(app, ui, id, strip);
         });
     }
@@ -1791,17 +1792,19 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId,
     let id = ui.id().with("rack-toolbar");
     let mut bar = Toolbar::new(ui).named(crate::kit::glyph::Glyph::Rack); // r39:el-views
     if let Some(r) = bar.menu(ui, id.with("menu"), "rack.menu") {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            let items = [kit::menu::Item::action(Src::Key("rack.fit"))];
-            if kit::widgets::menu_list(ui, &items, 220.0)
-                .1
-                .clicked
-                .is_some()
-            {
-                app.rack.fit = true;
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                let items = [kit::menu::Item::action(Src::Key("rack.fit"))];
+                if kit::widgets::menu_list(ui, &items, 220.0)
+                    .1
+                    .clicked
+                    .is_some()
+                {
+                    app.rack.fit = true;
+                    ui.close();
+                }
+            });
     }
     let (from, _, _) = crate::views::bars::bbt(app.project(), pattern.start);
     let (to, _, _) =
@@ -1836,14 +1839,16 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId,
         || t("rack.grid_tip"),
     );
     if let Some(r) = field {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            if let Some(g) = super::arrangement::grid_menu(ui, app.rack.grid) {
-                app.rack.grid = g;
-                app.rack.scroll_steps = 0.0;
-                app.rack.fit = true;
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                if let Some(g) = super::arrangement::grid_menu(ui, app.rack.grid) {
+                    app.rack.grid = g;
+                    app.rack.scroll_steps = 0.0;
+                    app.rack.fit = true;
+                    ui.close();
+                }
+            });
     }
     bar.divider(ui);
     // The velocity a step switched on by hand gets: a knob, its value in the hint and

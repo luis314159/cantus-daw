@@ -11,6 +11,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, Brush, Fill, Style};
 use cantus_core::note_step::{self, StepProp};
@@ -412,7 +413,7 @@ fn chooser(
     }
     egui::Popup::menu(&resp)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             // What this channel's instrument plays, and nothing else.
             let offered = Kind::ALL.map(|k| k.plays_on(app.project(), of.0).then_some(k));
             let items = offered.iter().flatten().map(|k| Item::Action {

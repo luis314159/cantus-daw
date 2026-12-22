@@ -20,6 +20,7 @@ use crate::icons::Icon;
 use crate::keymap::Action;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Style};
 use cantus_core::{ClipId, Command, MergeKey, Ticks, TrackId, PPQ};
@@ -297,7 +298,7 @@ pub(super) fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui) {
     if let Some(r) = menu {
         egui::Popup::menu(&r)
             .frame(chrome::menu_frame())
-            .show(|ui| super::panel_menu(app, ui));
+            .show_fit(|ui| super::panel_menu(app, ui));
     }
     let follow = bar.follow_right(
         ui,
@@ -340,14 +341,16 @@ pub(super) fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui) {
     if let Some(r) = field {
         let keys = app.keymap.display_for(Action::GridTriplets);
         let keys = (!keys.is_empty()).then_some(keys);
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            let v = &mut app.arrangement;
-            if let Some(pick) = grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
-                apply(&mut v.grid, &mut v.grid_auto, pick);
-                v.snap = true;
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                let v = &mut app.arrangement;
+                if let Some(pick) = grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
+                    apply(&mut v.grid, &mut v.grid_auto, pick);
+                    v.snap = true;
+                    ui.close();
+                }
+            });
     }
 }
 

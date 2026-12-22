@@ -11,6 +11,7 @@ use crate::app::{CantusApp, CentralView, EditFocus};
 use crate::i18n::t;
 use crate::kit::glyph::Glyph;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Role;
 use crate::kit::{with_brush, State};
 use crate::views::workspace::Pane;
@@ -235,7 +236,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
     if open || resp.clicked() {
         egui::Popup::menu(&resp)
             .frame(egui::Frame::NONE)
-            .show(|ui| {
+            .show_fit(|ui| {
                 let checked = if target.is_some() { Ticks(-1) } else { grid };
                 if let Some(g) = crate::views::arrangement::grid_menu(ui, checked) {
                     set_grid(app, e, g);

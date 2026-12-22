@@ -9,6 +9,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{cache, segmented, Fill, Function, State};
 use crate::record_session::{input_choices, input_label, monitor_key};
@@ -113,7 +114,7 @@ pub fn show(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option
     let acts = &mut *sh.acts;
     egui::Popup::menu(&resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             if let Some(cmd) = input_list(ui, app, tid, input.as_ref()) {
                 acts.push(Act::Exec(cmd));
                 ui.close();

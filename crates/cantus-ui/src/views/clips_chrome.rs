@@ -16,6 +16,7 @@
 
 use crate::icons::{self, Icon};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, cap, chrome, glyph, well, Brush, Fill, State, Style, Tok};
 use egui::{Align2, Color32, CursorIcon, Id, PointerButton, Pos2, Rect, Response, Sense, Ui, Vec2};
@@ -941,7 +942,7 @@ impl Toolbar {
         let open = chev.as_ref().unwrap_or(&key);
         egui::Popup::menu(open)
             .frame(egui::Frame::NONE)
-            .show(|ui| {
+            .show_fit(|ui| {
                 let items: Vec<kit::menu::Item<'_>> = set
                     .iter()
                     .enumerate()

@@ -10,6 +10,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::shade;
 use crate::kit::glyph::Glyph;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{Role, Src};
 use crate::kit::{with_brush, Fill, Style};
 use crate::samples::{BrowserGeometry, Drag, Root, RootKind, Row};
@@ -715,7 +716,7 @@ fn tree(app: &mut CantusApp, ui: &mut Ui, s: &Style, body: Rect) -> Vec<Row> {
                 if item.kind == Kind::File && super::inst::sampler::is_audio(&item.path) {
                     egui::Popup::context_menu(&resp)
                         .frame(super::clips_chrome::menu_frame())
-                        .show(|ui| file_menu(app, ui, &item.path));
+                        .show_fit(|ui| file_menu(app, ui, &item.path));
                 }
                 if resp.drag_started() && item.kind == Kind::File {
                     let from = ui

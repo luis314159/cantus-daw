@@ -13,6 +13,7 @@ use super::{clip_of, Geo, SelSet};
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Brush, Fill, Style};
 use crate::views::ticks_to_beats;
@@ -466,7 +467,7 @@ pub(super) fn grid_menu(
         .frame(crate::views::clips_chrome::menu_frame())
         .at_position(place)
         .open_bool(&mut open)
-        .show(|ui| {
+        .show_fit(|ui| {
             let refs: Vec<kit::menu::Item<'_>> = rows.iter().map(|i| i.item()).collect();
             if let Some(i) = kit::widgets::menu_list(ui, &refs, MENU_W).1.clicked {
                 picked = picks.get(i).copied().flatten();

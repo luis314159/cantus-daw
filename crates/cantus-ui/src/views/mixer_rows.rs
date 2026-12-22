@@ -17,6 +17,7 @@ use crate::kit::glyph_mixer::{Ink, MGlyph};
 use crate::kit::hint::{self, Caps};
 use crate::kit::knob::{self, KnobLook, KnobSize};
 use crate::kit::knob_calm; // r48:desk
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{Brush, Fill, State};
 use cantus_core::{Command, MergeKey, StripId};
 use egui::{pos2, vec2, Align2, Color32, Rect, Sense, Ui};
@@ -1447,7 +1448,7 @@ pub(super) fn input_well(app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass: 
     let mut pick = None;
     egui::Popup::menu(&resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             if let Some(ch) = well::menu(ui, app, sid) {
                 pick = Some(ch);
                 ui.close();

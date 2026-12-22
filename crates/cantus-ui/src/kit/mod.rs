@@ -142,6 +142,7 @@ pub mod menu;
 pub mod menu_slate; // r39:el-controls
 pub mod meter;
 pub mod oklab; // r48:desk
+pub mod popup_fit; // r51:window — every menu and popover inside the window (issue #6)
 pub mod segmented;
 pub mod shell;
 pub mod skin;

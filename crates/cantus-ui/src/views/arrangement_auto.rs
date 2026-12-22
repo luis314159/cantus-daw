@@ -15,6 +15,7 @@ use super::{ticks_to_beats, TimelineGeometry, TrackRow};
 use crate::app::CantusApp;
 use crate::kit::color::with_alpha;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{Brush, Fill, Style, Tok};
 use crate::views::auto_curve::{self as curve, Frame};
 use crate::views::clips_chrome::Tint;
@@ -697,7 +698,7 @@ pub(super) fn header_input(
         }
         egui::Popup::context_menu(&resp)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 let items = [
                     crate::kit::menu::Item::action(crate::kit::text::Src::Key("auto.lane.hide")),
                     crate::kit::menu::Item::action(crate::kit::text::Src::Key("auto.lane.delete")),
@@ -864,7 +865,7 @@ pub(super) fn input(app: &mut CantusApp, ui: &mut egui::Ui, lanes: Rect, s: &Sty
         if let Some(Grab::Point(i)) = grab {
             egui::Popup::context_menu(&resp)
                 .frame(crate::views::clips_chrome::menu_frame())
-                .show(|ui| point_menu(app, ui, r, i));
+                .show_fit(|ui| point_menu(app, ui, r, i));
         }
     }
     app.arrangement.auto.drawn = drawn;

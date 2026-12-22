@@ -14,6 +14,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Role, Text};
 use crate::kit::{self, Brush, Fill, Style};
 use cantus_core::clip_lanes::{ClipLane, LaneKind, MAX_CC, NAMED};
@@ -606,7 +607,7 @@ fn add_menu(app: &mut CantusApp, ui: &mut Ui, resp: &egui::Response, track: Trac
     let mut picked: Option<Pick> = None;
     egui::Popup::menu(resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let page = app.piano_roll.lanes.page;
             let (items, picks) = menu_items(&app.piano_roll.lanes, &have, page);
             let refs: Vec<kit::menu::Item<'_>> = items.iter().map(|i| i.item()).collect();

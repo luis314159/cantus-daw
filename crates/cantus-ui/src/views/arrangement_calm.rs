@@ -12,6 +12,7 @@ use super::look::{self, TrackButtons};
 use super::slate::{say, W};
 use crate::kit::color::{ensure_contrast, mix};
 use crate::kit::desk_tokens::{self, Desk, Face, Touch};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{Brush, Fill, Style};
 use cantus_core::Track;
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
@@ -596,7 +597,7 @@ pub fn comp_input(app: &mut crate::app::CantusApp, ui: &mut egui::Ui) {
         }
         egui::Popup::menu(&resp)
             .frame(super::chrome::menu_frame())
-            .show(|ui| super::comp::comp_menu(app, ui, c.track));
+            .show_fit(|ui| super::comp::comp_menu(app, ui, c.track));
     }
     app.arrangement.comp_chips = chips;
 }

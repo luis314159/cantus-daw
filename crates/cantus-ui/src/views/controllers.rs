@@ -12,6 +12,7 @@
 use crate::app::CantusApp;
 use crate::controllers::{channel_text, control_text, mode_text, port_text, takeover_text, Scope};
 use crate::i18n::{t, tf};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 
 fn t_(key: &str) -> String {
     t(key)
@@ -174,7 +175,7 @@ fn pick<T: Clone + PartialEq>(
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(crate::kit::automate::frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let items: Vec<Item<'_>> = options
                 .iter()
                 .map(|(v, label)| Item::Action {

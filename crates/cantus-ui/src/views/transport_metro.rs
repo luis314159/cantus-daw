@@ -12,6 +12,7 @@ use crate::i18n::t;
 use crate::keymap::Action;
 use crate::kit::glyph::Glyph;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, with_brush, State};
 use crate::views::record_options as ro;
@@ -86,7 +87,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(ro::frame_for(s))
         .gap(4.0)
-        .show(|ui| {
+        .show_fit(|ui| {
             ro::band_row(ui, "topbar.metronome", s);
             options(app, ui)
         });

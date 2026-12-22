@@ -9,6 +9,7 @@ use super::grid::blink_on;
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Policy, Role, Text};
 use crate::kit::{with_brush, Style};
 use cantus_core::controller::MappingTarget;
@@ -323,7 +324,7 @@ pub(crate) fn master(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style
         let subject = app.session_view.menu_on;
         egui::Popup::context_menu(&resp)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 if let Some(h) = subject {
                     if super::super::menu::grid_menu(app, ui, h) {
                         ui.close();

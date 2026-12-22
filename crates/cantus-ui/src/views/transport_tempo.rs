@@ -18,6 +18,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::keymap::Action;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{Role, Src};
 use crate::kit::{self, with_brush, State};
 use cantus_core::TimeSignature;
@@ -689,7 +690,7 @@ pub(super) fn metre_field(app: &mut CantusApp, ui: &mut Ui, well: Rect, s: &Styl
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(crate::views::record_options::frame_for(s))
         .gap(4.0)
-        .show(|ui| {
+        .show_fit(|ui| {
             let at = app.engine.position();
             metre_editor(app, ui, at, false)
         });

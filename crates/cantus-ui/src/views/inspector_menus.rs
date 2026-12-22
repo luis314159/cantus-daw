@@ -4,6 +4,7 @@
 use super::{Inspector, Subject, WIDTH};
 use crate::app::CantusApp;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{widgets, Style};
 use cantus_core::{
@@ -962,7 +963,7 @@ pub fn route_picker(app: &mut CantusApp, ui: &mut Ui, id: TrackId, current: Opti
         })
         .collect();
     let chosen = popup
-        .show(|ui| widgets::menu_list(ui, &items, 180.0).1.clicked)
+        .show_fit(|ui| widgets::menu_list(ui, &items, 180.0).1.clicked)
         .and_then(|r| r.inner);
     if let Some(Choice::Route(strip)) = chosen
         .and_then(|i| entries.get(i))

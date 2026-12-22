@@ -6,6 +6,7 @@
 use crate::i18n::{t, tf};
 use crate::kit;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use cantus_core::model::Note;
 use cantus_core::play_profile::{tech, Group, NoteTech, Tech, TechId};
@@ -659,12 +660,14 @@ pub fn toolbar(
         if let Some(r) = bar.field(ui, id.with("brush"), Some(&caption), &value, 96.0, || {
             t("roll.brush.tip")
         }) {
-            egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-                if let Some(pick) = brush_menu(ui, &prof, map.as_ref(), current) {
-                    set_brush(app, track, pick);
-                    ui.close();
-                }
-            });
+            egui::Popup::menu(&r)
+                .frame(egui::Frame::NONE)
+                .show_fit(|ui| {
+                    if let Some(pick) = brush_menu(ui, &prof, map.as_ref(), current) {
+                        set_brush(app, track, pick);
+                        ui.close();
+                    }
+                });
         }
     }
     // r47:drummer (ADR 0183) — note repeat on a kit: its rate, and its card.
@@ -686,13 +689,15 @@ pub fn toolbar(
     if let Some(r) = bar.field(ui, id.with("strum"), Some(&caption), &value, 84.0, || {
         t("roll.strum.tip")
     }) {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            if let Some(done) = strum_menu(app, ui, track, clip) {
-                if done {
-                    ui.close();
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                if let Some(done) = strum_menu(app, ui, track, clip) {
+                    if done {
+                        ui.close();
+                    }
                 }
-            }
-        });
+            });
     }
 }
 

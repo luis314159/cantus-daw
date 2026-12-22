@@ -21,6 +21,7 @@
 use super::menu::Item;
 use super::text::Src;
 use super::{Brush, Fill, Style};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use egui::{Pos2, Rect, Response, Ui};
 
 /// Every parameter control drawn on this thread while a probe runs (review 1): its name and
@@ -284,54 +285,56 @@ pub enum Choice {
 /// The menu on a right-click of `resp`; the choice, the frame it is made.
 pub fn menu(ui: &Ui, resp: &Response, offer: Offer) -> Option<Choice> {
     let mut chosen = None;
-    egui::Popup::context_menu(resp).frame(frame()).show(|ui| {
-        let mut items = vec![Item::action(Src::Key(if offer.automated {
-            "auto.param.open"
-        } else {
-            "auto.param.create"
-        }))];
-        let mut choices = vec![Choice::Automate];
-        if offer.modulation.is_some() {
-            items.push(Item::Action {
-                label: Src::Key("mods.param.modulate"),
-                check: super::menu::Check::None,
-                shortcut: None,
-                submenu: true,
-                enabled: true,
-            });
-            choices.push(Choice::Modulate);
-        }
-        if offer.typing {
-            items.push(Item::action(Src::Key("auto.param.type")));
-            choices.push(Choice::Type);
-        }
-        // MIDI learn (round 29, ADR 0062).
-        if let Some(l) = offer.learn() {
-            items.push(Item::action(Src::Key(if l.mapped {
-                "ctl.param.relearn"
+    egui::Popup::context_menu(resp)
+        .frame(frame())
+        .show_fit(|ui| {
+            let mut items = vec![Item::action(Src::Key(if offer.automated {
+                "auto.param.open"
             } else {
-                "ctl.param.learn"
-            })));
-            choices.push(Choice::Learn);
-            if l.mapped {
-                items.push(Item::action(Src::Key("ctl.param.forget")));
-                choices.push(Choice::Forget);
+                "auto.param.create"
+            }))];
+            let mut choices = vec![Choice::Automate];
+            if offer.modulation.is_some() {
+                items.push(Item::Action {
+                    label: Src::Key("mods.param.modulate"),
+                    check: super::menu::Check::None,
+                    shortcut: None,
+                    submenu: true,
+                    enabled: true,
+                });
+                choices.push(Choice::Modulate);
             }
-        }
-        items.push(Item::Separator);
-        choices.push(Choice::Reset);
-        items.push(Item::action(Src::Key("auto.param.reset")));
-        if let Some(i) = super::widgets::menu_list(ui, &items, 220.0).1.clicked {
-            // The separator is not a choice: rows after it shift by one.
-            let k = if i >= items.len() - 1 {
-                choices.len() - 1
-            } else {
-                i
-            };
-            chosen = choices.get(k).copied();
-            ui.close();
-        }
-    });
+            if offer.typing {
+                items.push(Item::action(Src::Key("auto.param.type")));
+                choices.push(Choice::Type);
+            }
+            // MIDI learn (round 29, ADR 0062).
+            if let Some(l) = offer.learn() {
+                items.push(Item::action(Src::Key(if l.mapped {
+                    "ctl.param.relearn"
+                } else {
+                    "ctl.param.learn"
+                })));
+                choices.push(Choice::Learn);
+                if l.mapped {
+                    items.push(Item::action(Src::Key("ctl.param.forget")));
+                    choices.push(Choice::Forget);
+                }
+            }
+            items.push(Item::Separator);
+            choices.push(Choice::Reset);
+            items.push(Item::action(Src::Key("auto.param.reset")));
+            if let Some(i) = super::widgets::menu_list(ui, &items, 220.0).1.clicked {
+                // The separator is not a choice: rows after it shift by one.
+                let k = if i >= items.len() - 1 {
+                    choices.len() - 1
+                } else {
+                    i
+                };
+                chosen = choices.get(k).copied();
+                ui.close();
+            }
+        });
     let _ = ui;
     chosen
 }

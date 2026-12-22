@@ -20,6 +20,7 @@ use crate::kit::cap::{self, KeyFace};
 use crate::kit::color::{shade, with_alpha};
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, well, with_brush, Brush, Fill, State, Style};
 use cantus_core::audio::TakeMode;
@@ -85,7 +86,7 @@ pub fn key(app: &mut CantusApp, ui: &mut Ui, rect: Rect, record: &egui::Response
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(frame_for(s))
         .gap(4.0)
-        .show(|ui| body(app, ui));
+        .show_fit(|ui| body(app, ui));
 }
 
 /// The options opened from the record key alone (round 39, `dir-a`'s top bar has no ▾ beside
@@ -102,7 +103,7 @@ pub fn popover(app: &mut CantusApp, ui: &mut Ui, record: &egui::Response, s: &St
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(frame_for(s))
         .gap(4.0)
-        .show(|ui| body(app, ui));
+        .show_fit(|ui| body(app, ui));
 }
 
 fn kit_word(key: &'static str) -> &'static str {

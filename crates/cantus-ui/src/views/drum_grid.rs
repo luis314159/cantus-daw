@@ -10,6 +10,7 @@
 //! in which order, with which names.
 
 use crate::app::CantusApp;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use cantus_core::notation::DrumName;
 use cantus_core::play_profile_inst::{profile_of, Family};
 use cantus_core::{Clip, Track, TrackId};
@@ -316,25 +317,27 @@ fn grouped_toolbar(
     }) else {
         return;
     };
-    egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-        let mut labels: Vec<(String, String)> = vec![(String::new(), main.clone())];
-        labels.extend(strokes.iter().cloned());
-        let items: Vec<Item<'_>> = labels
-            .iter()
-            .map(|(sid, label)| Item::Action {
-                label: Src::Str(label),
-                check: Check::Radio(*sid == now),
-                shortcut: None,
-                submenu: false,
-                enabled: true,
-            })
-            .collect();
-        let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
-        if let Some(i) = clicks.clicked {
-            gg::set_stroke(app, &labels[i].0);
-            ui.close();
-        }
-    });
+    egui::Popup::menu(&r)
+        .frame(egui::Frame::NONE)
+        .show_fit(|ui| {
+            let mut labels: Vec<(String, String)> = vec![(String::new(), main.clone())];
+            labels.extend(strokes.iter().cloned());
+            let items: Vec<Item<'_>> = labels
+                .iter()
+                .map(|(sid, label)| Item::Action {
+                    label: Src::Str(label),
+                    check: Check::Radio(*sid == now),
+                    shortcut: None,
+                    submenu: false,
+                    enabled: true,
+                })
+                .collect();
+            let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
+            if let Some(i) = clicks.clicked {
+                gg::set_stroke(app, &labels[i].0);
+                ui.close();
+            }
+        });
 }
 
 /// The kit's pieces the grid does not show for the selected clip: what *+ Row* offers.
@@ -399,21 +402,23 @@ fn add_row(
     ) else {
         return;
     };
-    egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-        let items: Vec<Item<'_>> = missing
-            .iter()
-            .map(|row| Item::Action {
-                label: Src::Str(&row.name),
-                check: Check::None,
-                shortcut: None,
-                submenu: false,
-                enabled: true,
-            })
-            .collect();
-        let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 220.0);
-        if let Some(i) = clicks.clicked {
-            add_piece(app, track, missing[i].key);
-            ui.close();
-        }
-    });
+    egui::Popup::menu(&r)
+        .frame(egui::Frame::NONE)
+        .show_fit(|ui| {
+            let items: Vec<Item<'_>> = missing
+                .iter()
+                .map(|row| Item::Action {
+                    label: Src::Str(&row.name),
+                    check: Check::None,
+                    shortcut: None,
+                    submenu: false,
+                    enabled: true,
+                })
+                .collect();
+            let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 220.0);
+            if let Some(i) = clicks.clicked {
+                add_piece(app, track, missing[i].key);
+                ui.close();
+            }
+        });
 }
