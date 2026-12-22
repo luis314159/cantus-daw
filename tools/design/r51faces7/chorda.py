@@ -207,14 +207,15 @@ def pill(s, x, y, w, h, text, icon=True):
     s.text(tx, y + h / 2 + 4.2, text, 11.5, INK, SANS, 600, "middle")
 
 
-def scene(s, theme, x, y, w, h):
-    """Today's scene, cropped from today's 200 % shot in this theme (the renderer's own pixels,
-    shown at native resolution: 2 shot px per board px)."""
-    src = today(UNIT, theme, 200)
+def scene(s, theme, x, y, w=597, h=397):
+    """Today's scene, cropped from today's 100 % shot in this theme, pixel for pixel: the
+    renderer frames the piano by the window's pixel size, so only the 100 % shot shows what a
+    user sees (a halved 200 % crop frames it closer). No 2× detail crop includes the scene."""
+    src = today(UNIT, theme, 100)
     WORK.mkdir(parents=True, exist_ok=True)
-    out = WORK / f"chorda-scene-{theme}.png"
-    Image.open(src).convert("RGB").crop((488, 124, 1686, 918)).save(out)
-    s.image(x, y, w, h, out)
+    out = WORK / f"chorda-scene100-{theme}.png"
+    Image.open(src).convert("RGB").crop((245, 62, 842, 459)).save(out)
+    s.image(x, y, 597, 397, out)
 
 
 # ------------------------------------------------------------------ the source (left)
@@ -408,7 +409,7 @@ def scene_card(s, theme, x=256, y=36, w=607, h=430):
     lacquer(s, x, y, w, h)
     heading(s, x + 14, y + 19, w - 28, "The piano and its room", size=12.5)
     s.rect(x + 3, y + 25, w - 6, 401, 3, fill="#000000")
-    scene(s, theme, x + 4, y + 26, 599, 397)
+    scene(s, theme, x + 5, y + 26)
     s.rect(x + 3.5, y + 25.5, w - 7, 398, 3, fill="none", stroke=GOLD, sw=1, op=0.55)
 
 
@@ -466,7 +467,7 @@ def option_b():
     s = frame(UNIT, CASE, header=HEAD, footer=FOOT)
     case(s)
     lacquer(s, 8, 34, 615, 410)
-    scene(s, "slate", 16, 40, 599, 397)
+    scene(s, "slate", 17, 40)
     lacquer(s, 8, 450, 615, 88)
     heading(s, 20, 468, 590, "Source", note="All · Recorded · Modelled")
     cards = [("Chorda 2", "modelled"), ("Salamander", "742 MB"), ("Accurate-Sal.", "785 MB"),
@@ -588,7 +589,15 @@ PASSES = [
                 "new strings: «on the strings» (the dampers' curve) and the lid's degrees",
                 "for code: the lid's tip and the stage's dot drag their parameters; the faders are the instrument "
                 "mixer's own levels"]),
+    dict(n=4, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the coordinator, 2026-12-21: «scene now from the 100 % shot, as a user sees it» — the renderer frames "
+                  "the piano by pixel size, so the halved 200 % crop showed it larger and closer than a 100 % window "
+                  "does; the scene is now today's 100 % shot cropped pixel for pixel (597 × 397) in each theme, in the "
+                  "same frame; no 2× detail crop includes it",
+                  "measure2 re-run in Slate, Paper and Night"],
+         still=[]),
 ]
+PASSES[-1]['still'] = PASSES[-2]['still']
 
 
 def main():
@@ -601,7 +610,7 @@ def main():
                      ("slate", (8, 36, 236, 400), "Slate: la fuente"),
                      ("paper", (855, 400, 1111, 650), "Paper: los pedales"),
                      ("night", (240, 466, 847, 650), "Night: el teclado y la tapa del teclado")],
-                    note="Misma ventana (1119 × 680) y marco real; la escena del piano es la de hoy, sin tocar.")
+                    note="Misma ventana (1119 × 680) y marco real; la escena del piano es la de hoy, tomada píxel a píxel de la captura al 100 % (los detalles al 200 % no la incluyen).")
 
 
 if __name__ == "__main__":

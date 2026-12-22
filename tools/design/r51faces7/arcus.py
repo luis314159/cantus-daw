@@ -236,20 +236,21 @@ def mark_trem(s, x, y, ink):  # tremolo: the three slashes
 
 
 # ------------------------------------------------------------------ the scene (kept)
-def scene(s, theme, x, y, w, h, box=(16, 124, 1198, 980)):
-    """Today's scene, cropped from today's 200 % shot in this theme (its own pixels at native
-    resolution: 2 shot px per board px), its read-out on it as today."""
+def scene(s, theme, x, y, box=(8, 62, 600, 490)):
+    """Today's scene, cropped from today's 100 % shot in this theme, pixel for pixel, its read-out
+    on it as today: the renderer frames the cello by the window's pixel size, so only the 100 %
+    shot shows what a user sees. No 2× detail crop includes the scene."""
     WORK.mkdir(parents=True, exist_ok=True)
-    out = WORK / f"arcus-scene-{theme}-{box[0]}-{box[1]}.png"
-    Image.open(today(UNIT, theme, 200)).convert("RGB").crop(box).save(out)
-    s.image(x, y, w, h, out)
+    out = WORK / f"arcus-scene100-{theme}-{box[0]}-{box[1]}.png"
+    Image.open(today(UNIT, theme, 100)).convert("RGB").crop(box).save(out)
+    s.image(x, y, box[2] - box[0], box[3] - box[1], out)
 
 
 def scene_card(s, theme, x=8, y=36, w=595, h=460):
     wood(s, x, y, w, h)
     heading(s, x + 12, y + 18, w - 24, "Arcus")
     s.rect(x + 1, y + 25, w - 2, h - 27, 3, fill="#000000")
-    scene(s, theme, x + 2, y + 26, 591, 428)
+    scene(s, theme, x + 1, y + 26)
 
 
 # ------------------------------------------------------------------ the instrument
@@ -449,7 +450,7 @@ def option_b():
     wood(s, 8, 36, 330, 460)
     heading(s, 20, 54, 306, "Arcus")
     s.rect(9, 61, 328, 380, 3, fill="#000000")
-    scene(s, "slate", 10, 62, 326, 378, box=(330, 124, 982, 880))
+    scene(s, "slate", 10, 62, box=(165, 62, 491, 440))
     s.text(22, 456, "Note A3 · String D · Dynamic mf", 11.5, LABEL, SANS, 500)
     s.text(22, 472, "Contact ×1.00 · β 0.10 · Force ×1.00 · 1.60 N", 11, DIM, SANS, 400)
     s.text(22, 487, "(0.50–2.10) · Bow speed ×1.00 · 15 cm/s", 11, DIM, SANS, 400)
@@ -586,8 +587,16 @@ PASSES = [
                   "new contrast pairs: the silhouette and the length words on the chosen and the other tiles",
                   "checked at 100 % and 2× in Slate, Paper and Night; measure2 re-run in the three themes"],
          still=[]),
+    dict(n=6, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["the coordinator, 2026-12-21: «scene now from the 100 % shot, as a user sees it» — the renderer frames "
+                  "the cello by pixel size, so the halved 200 % crop showed a closer framing and other light than a "
+                  "100 % window; the scene is now today's 100 % shot cropped pixel for pixel (592 × 428) in each "
+                  "theme, its read-out on it, in the same frame (B's crop too); no 2× detail crop includes it",
+                  "measure2 re-run in Slate, Paper and Night"],
+         still=[]),
 ]
-PASSES[-1]['still'] = PASSES[-3]['still'] + ["the lengths are numbers: no new string"]
+PASSES[-2]['still'] = PASSES[-4]['still'] + ["the lengths are numbers: no new string"]
+PASSES[-1]['still'] = PASSES[-2]['still']
 
 
 def main():
@@ -600,7 +609,7 @@ def main():
                      ("slate", (611, 296, 1032, 500), "Slate: vibrato, cuerpo y salida"),
                      ("paper", (611, 36, 1032, 300), "Paper: el arco"),
                      ("night", (8, 496, 1032, 650), "Night: macros, modulación y teclado")],
-                    note="Misma ventana (1040 × 680) y marco real; la escena es la de hoy, sin tocar.")
+                    note="Misma ventana (1040 × 680) y marco real; la escena es la de hoy, tomada píxel a píxel de la captura al 100 % (los detalles al 200 % no la incluyen).")
 
 
 if __name__ == "__main__":
