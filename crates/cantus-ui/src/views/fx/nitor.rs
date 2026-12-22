@@ -404,11 +404,27 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     )
 }
 
-/// `--editor nitor`: its starting preset (*Gentle shine*), with the low end and the
-/// exciter at the approved board's settings (round 51): a sub on the song's tonic, some
-/// harmonics, tight and lift, the exciter on presence and air.
+/// `--editor nitor`: its starting preset (*Gentle shine*) loaded as a user loads it, then
+/// the low end and the exciter turned to the approved board's settings (round 51): a sub
+/// on the song's tonic, some harmonics, tight and lift, the exciter on presence and air.
+/// The header names *Gentle shine*, marked as changed (the values are no factory preset).
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
-    DawHost::new(app, strip, effect, "nitor").set_many(
+    let mut host = DawHost::new(app, strip, effect, "nitor");
+    let gentle = crate::i18n::t("preset.nitor.gentle");
+    let loaded = host
+        .presets()
+        .into_iter()
+        .enumerate()
+        .find(|(_, e)| e.factory && e.name == gentle)
+        .map(|(index, e)| {
+            host.load_preset(&e);
+            frame::Loaded {
+                index,
+                name: e.name,
+                params: e.params,
+            }
+        });
+    host.set_many(
         &[
             ("amount", 0.35),
             ("sub", 0.4),
@@ -422,6 +438,16 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
         ],
         "cmd.fx_preset",
     );
+    drop(host);
+    // The editor's state for this effect, its well naming what was loaded.
+    if app.fx.nitor.effect != Some(effect) {
+        app.fx.nitor = State {
+            effect: Some(effect),
+            ..State::default()
+        };
+    }
+    app.fx.nitor.chrome.reset_for(effect.0);
+    app.fx.nitor.chrome.loaded = loaded;
 }
 
 /// What a playing engine would feed the editor, for screenshots with no engine: the real
@@ -478,13 +504,13 @@ fn noise(seed: &mut u32) -> f32 {
 }
 
 /// The demo's song at `t` seconds, in G at 120 BPM: a kick on the beat, a snare on two and
-/// four, hats, a bass on G1, a G major chord.
+/// four, hats, a bass on G1 held through the beat, a G major chord.
 fn song(t: f32, seed: &mut u32) -> (f32, f32) {
     use cantus_dsp::math::{exp, sin};
     use std::f32::consts::TAU;
     let beat = 0.5;
     let tb = t % beat;
-    let kick = 0.7 * exp(-tb / 0.15) * sin(TAU * (50.0 * tb + 3.0 * (1.0 - exp(-tb / 0.03))));
+    let kick = 0.4 * exp(-tb / 0.15) * sin(TAU * (50.0 * tb + 3.0 * (1.0 - exp(-tb / 0.03))));
     let ts = (t % (2.0 * beat) - beat).max(0.0);
     let n = noise(seed);
     let snare = if ts > 0.0 {
@@ -494,7 +520,9 @@ fn song(t: f32, seed: &mut u32) -> (f32, f32) {
     };
     let th = t % (beat * 0.5);
     let hats = 0.06 * exp(-th / 0.025) * noise(seed);
-    let bass = 0.25 * exp(-tb / 0.5) * (sin(TAU * 49.0 * t) + 0.35 * sin(TAU * 98.0 * t));
+    // The bass held through the beat, as a bass line plays (round 51: its sub reads
+    // −18 dBFS on the low end, where a quick pluck under a heavy kick read −27).
+    let bass = 0.45 * exp(-tb / 2.0) * (sin(TAU * 49.0 * t) + 0.35 * sin(TAU * 98.0 * t));
     let mut chord = 0.0;
     for f in [196.0f32, 246.94, 293.66] {
         chord += 0.04 * sin(TAU * f * t) + 0.012 * sin(TAU * 2.0 * f * t);

@@ -241,7 +241,9 @@ pub fn corona(b: &mut Brush, s: &Style, m: &Map, p: &NitorInk, pic: &Picture, bu
         b.arc(c, RING_R * k, a0, a1, 7.0 * k, p.ring_track, true);
         let db = pic.bands_db[i];
         let share = (db.abs() / DB).min(1.0);
-        if share > 0.005 {
+        // Under a third of a dB the arc would be its round cap alone, a stray dot: the
+        // gain's words say it.
+        if share >= 0.05 {
             let col = if db > 0.0 { p.gold } else { p.rose };
             b.arc(
                 c,
