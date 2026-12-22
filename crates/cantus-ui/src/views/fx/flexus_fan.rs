@@ -413,7 +413,9 @@ fn badge(b: &mut Brush, s: &Style, m: &Map, p: &FlexusInk) {
         Align2::CENTER_CENTER,
         Src::Str("FLEXUS"),
     );
-    cond(11.0, p.badge_line, Weight::Medium).put(
+    // The line sits low on the nickel, where it is darkest: its ink a touch deeper than the
+    // board's so it keeps 4.5:1 there (the checker measured 4.44 at 200 %).
+    cond(11.0, mix(p.badge_line, p.black, 0.4), Weight::Medium).put(
         b,
         s,
         m,
@@ -984,14 +986,15 @@ fn knobs(
     let hand = [Knob {
         key: "manual",
         label: "fx.flexus.manual",
-        c: (348.0, PY + 128.0),
+        // Six points lower than the board's: its «50» clear of its name.
+        c: (348.0, PY + 134.0),
         r: 40.0,
         label_y: PY + 62.0,
         label_size: 12.0,
         ticks: 11,
         marks: &POS_MARKS,
         from: Some(0.0),
-        well: (PY + 186.0, 84.0, 22.0),
+        well: (PY + 192.0, 84.0, 22.0),
         value_size: 14.0,
         width: 140.0,
         value: well::<84, 22, 140>,

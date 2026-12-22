@@ -53,6 +53,8 @@ struct Rig {
     fx: EffectId,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// The app's words with no editor open (painted under the window).
+    under: Vec<(String, Rect)>,
 }
 
 impl Rig {
@@ -82,7 +84,6 @@ impl Rig {
             .last()
             .unwrap()
             .id;
-        app.open_effect_editor(strip, fx);
         let mut r = Rig {
             app,
             ctx,
@@ -90,7 +91,12 @@ impl Rig {
             strip,
             fx,
             words: Vec::new(),
+            under: Vec::new(),
         };
+        // The app's own words, under where the window opens.
+        r.frames(3);
+        r.under = std::mem::take(&mut r.words);
+        r.app.open_effect_editor(strip, fx);
         r.frames(4);
         (r, proc)
     }
@@ -188,6 +194,34 @@ impl Rig {
 
     fn word(&self, text: &str) -> Option<Rect> {
         self.words.iter().find(|(t, _)| t == text).map(|(_, r)| *r)
+    }
+
+    /// No two words of the face overlap (their glyph rows), in whatever state it is in:
+    /// the words test holds the default state; this one each way of the sweep.
+    fn apart(&self, state: &str) {
+        let h = self.hits();
+        let body = h
+            .tube
+            .union(h.depth)
+            .union(h.fb)
+            .union(h.out)
+            .union(h.mode[2]);
+        let face: Vec<&(String, Rect)> = self
+            .words
+            .iter()
+            .filter(|(t, r)| !t.trim().is_empty() && body.expand(12.0).contains(r.center()))
+            .filter(|w| !self.under.contains(w))
+            .collect();
+        let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
+        for (i, (a, ra)) in face.iter().enumerate() {
+            for (b, rb) in &face[i + 1..] {
+                let x = row(ra).intersect(row(rb));
+                assert!(
+                    !(x.width() > 0.5 && x.height() > 0.5),
+                    "{state}: «{a}» {ra:?} on «{b}» {rb:?}"
+                );
+            }
+        }
     }
 
     fn hits(&self) -> Hits {
@@ -370,6 +404,7 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.get("sync"), 0.0, "one step");
     r.frames(1);
     r.click(r.hits().clock[1].center());
+    r.apart("Sync");
     let rate = r.hits().rate;
     r.nudge(rate, "div");
     let mut seen = r.controls();
@@ -396,6 +431,7 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.get("tz"), 0.0, "through zero off");
     r.frames(1);
     assert!(r.has("behind the dry") && !r.has("← the wet ahead of the dry"));
+    r.apart("plain");
     let delay = r.hits().delay;
     r.nudge(delay, "delay");
     seen.extend(r.controls());
@@ -412,6 +448,7 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.get("mode"), 1.0);
     assert!(r.hits().rate == Rect::NOTHING, "the LFO's controls gone");
     assert!(r.has("Playing harder") && r.has("sweeps further."));
+    r.apart("Envelope");
     let h = r.hits();
     for (rect, key) in [(h.att, "att"), (h.rel, "rel"), (h.sens, "sens")] {
         r.nudge(rect, key);
@@ -420,6 +457,7 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.click(r.hits().mode[2].center());
     assert_eq!(r.get("mode"), 2.0);
     assert!(!r.has("Playing harder"));
+    r.apart("Manual");
     let manual = r.hits().manual;
     r.nudge(manual, "manual");
     seen.extend(r.controls());
