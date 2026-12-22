@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-23 (sections 6-23) supersede the summary below: the trombone is now v70** (round 18;
+**Rounds 6-24 (sections 6-24) supersede the summary below: the trombone is now v70** (round 18;
 TinySOL 0.87 (3 features over 1.5), Iowa held out 1.06 (7), 0 listener failures at either gate,
 against v27's 0.88 (6), 1.09 (9), 0; clips 70-73 for the owner's ear; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
@@ -40,7 +40,9 @@ candidate; round 22 searched F2's start with the regime tracked (no point passes
 on the crest and churn targets (the opening does not move the crest) and found B-flat 4 pp's
 bright top in the steepened part (v76, sized on Beauchamp, not a candidate); round 23's search found
 F2 mf a start that passes (v77: brighter, but its coherence falls), and the shock cannot meet the
-crest factor with the centroid, 8 / 10).
+crest factor with the centroid; round 24 read Copley & Strong's measured lip openings
+(B-flat 4 pp's lip too pure and shut too long) and traced F2 mf's lost coherence to the press
+course, with no F2 point passing once the coherence is held, 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -2954,6 +2956,117 @@ it):
 3. **The crest factor:** it cannot be met with the centroid by the steepening. It is left
    room-sensitive.
 
+## 24. Round 24 (2026-12-22): Copley & Strong read, F2 mf's coherence traced, F2 searched again
+
+The order was the coordinator's: (1) read Copley & Strong's appendix tables, transcribe the soft
+open areas, and size B-flat 4 pp's lip from them; (2) find which of F2 mf's three start switches
+costs the frequency coherence, then search again with the coherence as a constraint; (3) F2 pp
+and ff with a wider damping range; (4) leave the crest factor as a room-sensitive feature.
+
+### 24.1 Copley & Strong's open areas (item 1)
+
+- **The tables** are CCITT G4 images inside the PDF.
+  - This machine has no `pdftoppm`, so a short script did the extraction: the image streams
+    were wrapped as TIFF and decoded with the lab's Pillow.
+  - The tables were then read from the PNGs (`C:\projects\daw-winds\lit-r23\img`, not
+    committed).
+- **`copley_strong_1996_area.csv`** holds the open area (cm^2) at 20 phases (phase 0 = the
+  closing frame), forte and mezzo piano, for B-flat 2, F3, B-flat 3, D4, F4 and A-flat 4.
+  - JASA 99 (1996), Appendix: Table AI p. 1224, Table AII p. 1225.
+  - The F4 and A-flat 4 columns were read twice, at two zooms, and agree.
+- **`tb_lip24.py`** reads one period of open area the same way from a column and from a model
+  cell: the closed share, the phase of the peak, the harmonics h2-h5 re h1, and odd (3, 5) over
+  even (2, 4).
+
+| | closed | peak | h2 | h3 | odd/even |
+|---|---|---|---|---|---|
+| A-flat 4 mp (measured) | 0.10 | 180 deg | -15.3 dB | -16.5 | -1.3 |
+| F4 mp (measured) | 0.10 | 144 | -23.0 | -22.5 | -2.7 |
+| B-flat 4 pp, v74 (x0 2.9) | 0.19 | 147 | -28.2 | -30.4 | -2.6 |
+| the same, x0 1.5 | 0.29 | 129 | -17.7 | -22.8 | -5.2 |
+| the same, x0 4 | 0.00 | 180 | -49.0 | -70.6 | -18.6 |
+| the same, x0 6 | 0.00 | 180 | -50.0 | -55.3 | -4.7 |
+
+What the measurement says about B-flat 4 pp's lip:
+
+- **Its odd/even is the player's.** -2.6 dB against -1.3 at A-flat 4 mp and -2.7 at F4 mp. So the
+  sound's too-weak odd partials (round 22) are not the lip's.
+- **It is too pure.** h2 and h3 sit 13-14 dB under the measured soft opening's.
+- **It closes too long.** It is shut for 19 % of the period against 10 %.
+- **The rest opening cannot fix both.** Opening it (x0 4-6) ends the closure and makes the motion
+  a near-sinusoid. Closing it (x0 1.5) adds harmonics but lengthens the closure (29 %).
+- The measured soft opening, rich in harmonics but shut for only a tenth of the cycle, needs a
+  larger lip excursion round a near-touching rest position. That is the lip's amplitude (its
+  pressure gain), a second knob the table does not set. So it is a two-knob fit, left for the
+  next round. Nothing was changed this round.
+
+### 24.2 Which switch costs F2 mf's coherence (item 2)
+
+Round 23's best point (damping x3 over 35 ms, push 4.0 at 40 ms, press 0.9 -> 0.56 over 80 ms),
+each switch taken off in turn (2.5 s renders):
+
+| F2 mf | pitch at 20 ms | attack | odd/even | coherence | regime | gates |
+|---|---|---|---|---|---|---|
+| v74 as is | +163 | +6.4 | -7.2 | 0.94 | ok | ok |
+| all three | +180 | +5.0 | -3.0 | **0.89** | ok | ok |
+| without the damping | +113 | +13.5 | -23.0 | - | another (+860 c) | AIR, GRAIN, PITCH |
+| without the push (2.5, at once) | -214 | +5.9 | -29.9 | 0.66 | another (+844 c) | AIR, GRAIN, PITCH |
+| without the press course | +110 | -0.3 | -8.3 | **0.96** | 0.92 | BLUNT |
+
+- **The press course costs the coherence** (0.96 without it, 0.89 with it). It also gives the odd
+  partials (-8.3 -> -3.0) and the attack (-0.3 -> +5.0).
+- The damping and the push hold the regime: without either the note jumps to the next resonance
+  up.
+
+### 24.3 F2 searched again, the coherence a constraint (items 2 and 3)
+
+`tb_search22.py` takes `coh_min`: a point passes only with the gates, the regime check and the
+frequency coherence at or above v74's own (0.94).
+
+**F2 mf.** Gentler press courses (to 0.7 / 0.8 over 160 / 300 ms), damping x3 / x4 over 35 ms,
+push 3.5 / 4.0 / 4.5: 24 points.
+
+- None passes.
+- 20 fire BLUNT and fall just short of the regime (0.92-0.95 of the hops in band); 3 leave it
+  with AIR and GRAIN.
+- The one that passes the gates and the regime (damping x3, push 3.5, press to 0.70 over 160 ms:
+  odd/even -3.5, centroid 490 Hz, pitch at 20 ms +165 c) reads coherence 0.85.
+- Where the press course lightens the steady note enough to give the odd partials, the partials'
+  frequencies part. Where it does not, the attack has no peak.
+
+**F2 pp and ff.** Damping x2 / x3 / x9 over 35 / 60 ms, push 2.5 / 4.0, press none or to 0.56:
+24 points each.
+
+| F2 | passing | how the points fail |
+|---|---|---|
+| pp | 0 of 24 | 21 hold the regime but fire BLUNT (5 also ATTACK); 3 leave it (AIR, GRAIN) |
+| ff | 0 of 24 | 23 leave the regime, with AIR / ATTACK / BLUNT / PITCH; the one that keeps it fires AIR and BLUNT |
+
+At pp the held lip always costs the attack's peak. At ff the wider damping range throws the note
+off its resonance as often as the narrow one did.
+
+### 24.4 The ladder
+
+No version was made this round. Nothing passed the search, and the lip's two-knob fit is not
+done. `lip_trombone.py` is unchanged since round 23, so v27 and v70 stay as round 23 checked them
+(42 of 42 renders byte-identical).
+
+| version | TinySOL median (> 1.5) | Iowa median (> 1.5) | listener |
+|---|---|---|---|
+| v27 | 0.88 (6) | 1.09 (9) | 0 / 0 |
+| **v70** (official) | 0.87 (3) | 1.06 (7) | 0 / 0 |
+| v74 (with the owner's ear; laddered again this round, same numbers) | 0.80 (1) | 1.21 (6) | 0 / 0 |
+
+### 24.5 What is still to change
+
+1. **B-flat 4 pp's lip:** a two-knob fit (the rest opening and the lip's pressure gain) against
+   Copley & Strong's A-flat 4 mp: closed 0.10, h2 -15, h3 -16.5, odd/even -1.3. The same table
+   sizes F4 mp and the soft lower notes.
+2. **F2's start:** with the coherence held, the press course has no setting that gives both the
+   odd partials and the attack. The next lever is the lip itself at F2, sized on Copley &
+   Strong's B-flat 2 mp column: closed 0.10, peak 144 deg, h2 -15.7.
+3. **The crest factor:** a room-sensitive feature, left as it is.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -3025,6 +3138,10 @@ python -I tb_fit16.py fit v74 55mf x0 crest 0.5,1.0 --nb --roomshape          # 
 python -I tb_probe12.py v75 70 "note_table=$(cat nt.json)"                     # a stage's scale through the table (JSON)
 python -I tb_search22.py v74 41mf damp_f=2,4 damp_ms=20,35 push=2.5,4 end=0.9,0.56 ms=80 delay=40   # round 23: the lip's damping searched too
 python -I tb_fit16.py fit v74 55ff steep_gain crest 1.3,1.6 --nb --roomshape -- lin_lp_hz=1300   # the shock against the corrected crest
+python -I tb_lip24.py table                                                   # round 24: Copley & Strong's measured open areas, read
+python -I tb_lip24.py model v74 70pp "" "|" x0=1.5                           # the model's opening, read the same way
+python -I tb_search22.py v74 41mf damp_f=2 damp_ms=35 push=4 end=0.9 ms=80 delay=40   # one switch off (end 0.9 = no press course)
+python -I tb_search22.py v74 41mf damp_f=2,3 damp_ms=35 push=3.5,4 end=0.7,0.8 ms=160,300 coh_min=0.94   # the coherence held
 ```
 
 | file | what |
@@ -3069,6 +3186,9 @@ python -I tb_fit16.py fit v74 55ff steep_gain crest 1.3,1.6 --nb --roomshape -- 
 | `lip_trombone.py` (round 23) | `cell_params` (switches for one cell, off unless set), version v77 |
 | `tb_search22.py` (round 23) | `damp_f` / `damp_ms`: the lip's start damping in the grid |
 | `tb_fit16.py` (round 23) | `room` prints the sets' slow pitch wander |
+| `copley_strong_1996_area.csv` | round 24: Copley & Strong 1996, Tables AI-AII: lip open area at 20 phases, f and mp, six notes (transcribed) |
+| `tb_lip24.py` | round 24: closed share, peak phase, harmonics and odd/even of one period of open area, measured and modelled |
+| `tb_search22.py` (round 24) | `coh_min`; coherence and churn in each line |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |

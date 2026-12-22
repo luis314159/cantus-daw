@@ -18,6 +18,7 @@ takes |g20| / 50 + |pk| / 2 + |oe| / 3 + |cen| / 200 orders them.
     python -I tb_search22.py v74 41mf push=2.5,3.5,4.5 end=0.56,0.75 ms=80,160 damp=6,50 delay=40
     python -I tb_search22.py v74 41mf damp_f=2,4 damp_ms=20,35 push=2.5,4 end=0.9,0.56 ms=80   # round 23: the lip's
         # own damping searched too (factor, ms of `start_damp`)
+    python -I tb_search22.py v74 41mf ... coh_min=0.94       # round 24: the coherence as a constraint too
     python -I tb_search22.py regime v74 41mf start_damp=6,50 overshoot_delay=40   # one point's track
 """
 import sys
@@ -106,7 +107,7 @@ def line(o):
             f"{o['reg_worst']:+5.0f} | coh {o['coh']:.2f} churn {o['churn']:.2f} | {o['gates']}")
 
 
-def search(version, c, push, end, ms, damp, delay, damp_f=None, damp_ms=None):
+def search(version, c, push, end, ms, damp, delay, damp_f=None, damp_ms=None, coh_min=None):
     F.NEIGH = True
     env = F._env()
     T = env[0]
@@ -127,6 +128,8 @@ def search(version, c, push, end, ms, damp, delay, damp_f=None, damp_ms=None):
                     o = point(env, cell, version, over)
                     d = distance(o, t)
                     passed = o["reg_ok"] and o["gates"] == "ok"
+                    if coh_min is not None:     # round 24: the frequency coherence as a constraint
+                        passed = passed and np.isfinite(o["coh"]) and o["coh"] >= coh_min
                     rows.append((passed, d, pu, en, m_, dmp))
                     print(f"  damp {dmp[0]:3.1f}/{dmp[1]:3.0f} push {pu:3.1f} end {en:4.2f} ms {m_:3.0f} "
                           f"{'PASS' if passed else 'fail':4s} {line(o)}  d {d:.2f}", flush=True)
@@ -154,7 +157,8 @@ def main(argv):
         return 0
     kv = {a.split("=")[0]: [float(x) for x in a.split("=")[1].split(",")] for a in argv[2:] if "=" in a}
     search(argv[0], argv[1], kv.get("push", [2.5]), kv.get("end", [0.56]), kv.get("ms", [80.0]),
-           kv.get("damp", [6.0, 50.0]), kv.get("delay", [40.0])[0], kv.get("damp_f"), kv.get("damp_ms"))
+           kv.get("damp", [6.0, 50.0]), kv.get("delay", [40.0])[0], kv.get("damp_f"), kv.get("damp_ms"),
+           kv.get("coh_min", [None])[0])
     return 0
 
 
