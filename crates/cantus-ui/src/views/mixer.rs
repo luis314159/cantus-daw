@@ -1149,7 +1149,7 @@ impl MixerView {
         }
         let add = egui::Rect::from_min_max(
             egui::pos2(x + 2.0, geo.y0),
-            egui::pos2(x + 2.0 + desk::ADD, geo.y0 + fit.height),
+            egui::pos2(x + 2.0 + self.desk.add_w(), geo.y0 + fit.height),
         );
         if add.left() <= clip.right() {
             parts::add_button(self, app, ui, &mut b, &pass, add);
@@ -1170,7 +1170,7 @@ impl MixerView {
         // scroll (it fits): after the right dock, else after the middle's add column.
         self.ghosts_drawn = 0;
         if !geo.scrolls {
-            let content = desk::items_width(&self.desk.middle, geo.pitch) + desk::ADD + 6.0;
+            let content = desk::items_width(&self.desk.middle, geo.pitch) + self.desk.add_w() + 6.0;
             // r40:look — with the dock at the edge, the next strips run from the add
             // column up to the dock; after the strips, from the dock to the edge.
             let edge = self.dock_at_edge && geo.right.width() > 0.0;
@@ -1273,6 +1273,7 @@ impl MixerView {
                 // r39:el-cables — the sockets' row and the channel the cables hang in
                 // (Subway's lanes may ask for more).
                 band: wires::JACK_ROW + self.band.channel.max(wires::CHANNEL),
+                monitor: self.desk.heard.iter().any(Option::is_some), // r51:desk
             },
         )
     }
@@ -1320,7 +1321,7 @@ impl MixerView {
         // them, not across an empty gap at the window's edge (the judge: dead space before
         // the buses); pinned at the edge only while the middle scrolls.
         let strips_w = desk::items_width(&self.desk.middle, pitch);
-        let content = strips_w + desk::ADD + 6.0;
+        let content = strips_w + self.desk.add_w() + 6.0;
         let end = if right_w > 0.0 {
             right_edge - right_w - size::DIVIDER
         } else {
@@ -1398,7 +1399,7 @@ impl MixerView {
             pos2(mid_l, rows.top()),
             pos2(mid_r.max(mid_l), rows.bottom()),
         );
-        let content_w = desk::items_width(&self.desk.middle, pitch) + desk::ADD + 6.0;
+        let content_w = desk::items_width(&self.desk.middle, pitch) + self.desk.add_w() + 6.0;
         let hbar = Rect::from_min_max(
             pos2(middle.left(), rows.bottom()),
             pos2(middle.right(), rows.bottom() + 3.0),

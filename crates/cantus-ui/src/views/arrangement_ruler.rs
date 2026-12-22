@@ -25,6 +25,12 @@ pub struct State {
     /// The playhead while stopped: where the next play starts (the hollow cap).
     pub play_from: Ticks,
     buf: String,
+    /// r51:desk — the playhead tab's words last measured, and their width: measured again
+    /// only when the place they say changes (a measure lays the words out afresh).
+    tab_words: String,
+    tab_k: f32,
+    tab_ink: Color32,
+    tab_galley: Option<std::sync::Arc<egui::Galley>>,
 }
 
 const TOKENS: &[Tok] = &[
@@ -268,7 +274,19 @@ pub(super) fn paint(
         let _ = write!(st.buf, "{bar}.{beat}.{sixteenth}");
     }
     let _ = mark;
-    tab(b, geo.x(ticks_to_beats(pos)), bars_top, bottom, &st.buf, s);
+    // The words laid out again only when the place they say changes: a frame of a playing
+    // song costs the tab no allocation.
+    let ink = s.t.primary_ink;
+    if st.tab_galley.is_none() || st.buf != st.tab_words || st.tab_k != s.k || st.tab_ink != ink {
+        st.tab_galley = super::slate::galley(b, &st.buf, W::Regular, 11.0, ink, s);
+        st.tab_words.clear();
+        st.tab_words.push_str(&st.buf);
+        st.tab_k = s.k;
+        st.tab_ink = ink;
+    }
+    if let Some(g) = st.tab_galley.clone() {
+        tab(b, geo.x(ticks_to_beats(pos)), bars_top, bottom, g, ink, s);
+    }
 }
 
 /// r51:desk — the song's end in the ruler (board «Regla que guía»): its 2-pt line in ink 3
@@ -313,25 +331,29 @@ pub(super) fn end_mark(
 
 /// r51:desk — the playhead's tab: `words` on the accent, 16 pt high at `top`, centred on
 /// `x`, its point 6 pt under it, its line down to `bottom` 1.5 pt wide.
-fn tab(b: &mut Brush, x: f32, top: f32, bottom: f32, words: &str, s: &Style) {
+fn tab(
+    b: &mut Brush,
+    x: f32,
+    top: f32,
+    bottom: f32,
+    words: std::sync::Arc<egui::Galley>,
+    ink: Color32,
+    s: &Style,
+) {
     let k = s.k;
     let accent = super::calm::grid::inks(s).playhead;
-    let w = super::slate::width(b.ctx(), words, W::Regular, 11.0, s) + 14.0 * k;
+    let size = words.size();
+    let w = size.x + 14.0 * k;
     let r = b.snap_rect(Rect::from_min_size(
         pos2(x - w * 0.5, top),
         vec2(w, 16.0 * k),
     ));
     b.rrect(r, s.r(3.0), Fill::Solid(accent));
-    let _ = say(
-        b,
-        r,
-        words,
-        W::Regular,
-        11.0,
-        s.t.primary_ink,
-        Align2::CENTER_CENTER,
-        s,
+    let at = pos2(
+        b.snap(r.center().x - size.x * 0.5),
+        b.snap(r.center().y - size.y * 0.5),
     );
+    b.text(at, words, ink, 0.0);
     let pts = [
         pos2(x - 5.0 * k, r.bottom()),
         pos2(x + 5.0 * k, r.bottom()),

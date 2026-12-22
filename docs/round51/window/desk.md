@@ -95,12 +95,10 @@ sheet's A strips 4–8 beside the app at 200 %). `built/before/`: the app before
 | Numbers | «−3,1» | «−3.1» | the app writes a point in every locale (round 44) |
 | Silent level | «−∞» | an empty well | the app never writes «−∞» (its test holds it) |
 | Minor ticks | `fader.tick`, about 1.1:1 on the body | 2:1 on the body | the 0 dB mark carries the reading at 3:1; the others are a rhythm |
-| Jacks | 2.2-pt discs | round 48's port dots | the cable band's ports, unchanged |
 | Compact docked head | the number band alone | where the desk is tall, the icon and the name up the strip | round 48's declared difference, unchanged |
-| Sections | name only | name and length | the length was in round 48's v2; now 11 pt |
+| Sections | name only | the name; the length too where 48 pt are left after it | the length was in round 48's v2; a wide chip keeps it |
 | Loop off | not drawn | the quiet 5-pt band | it must be findable to switch on |
 | Playhead while playing | the tab | the tab, and round 48's hollow cap where play started | that cap is a function |
-| Rack foot | «+» at 72, words at 100 | «+» at the plates' edge − 30, words beside it | the app's columns |
 
 ## Tests
 
@@ -152,36 +150,86 @@ compiling beside it:
 The first build drew the meter's well and lamp and the level's well as rounded vectors: 64
 strips cost 4 400 triangles more. The well is square now (a 1.5-pt corner on a well that tall
 is not seen) and the lamp and the level's well are baked quads: the desk is back to round 48's
-count. **The whole window, playing, allocates 8 more a frame**: the playhead's tab writes its
-place, and its words change while the song plays (as the clock's do). Bytes a frame: desk 40 →
-45 KB, window 234 → 244 KB. Every counted budget holds.
+count. Bytes a frame: desk 40 → 45 KB, window 234 → 244 KB. Every counted budget holds.
+
+**Allocations, whole window, playing: 341 before, 349 at the first build, 345 now.** Pass 2
+hunted the 8 with switches read once (ten probes, each its own build, then removed):
+
+| Switched off | Whole window |
+|---|---|
+| nothing | 345 (349 before the tab kept its words) |
+| the playhead's tab entirely | 343 |
+| the tab painted but its words kept (`arrangement_slate::galley`) | 345 |
+| the master's peak words, the «End» mark, the master's scale numbers | 345 each |
+| the docked «+» key, the jacks' discs, docking itself | 345 each |
+| the level wells' baking, the clip lamp's baking, the Compact level words | 345 each |
+
+So the tab's paint costs nothing now; its **2** come from laying its words out again, which this
+scene asks for every frame (it advances more than a sixteenth a frame while playing; at 60 fps
+and 120 bpm the words change once every ~7 frames, and the median frame pays nothing). The other
+**2** are in none of the new parts switched off; not found. 4 of 341 (1.2 %); `WINDOW_ALLOCS`
+holds.
+
+## Pass 2 (the coordinator's review of the beside sheets)
+
+- **The docked «+» is the board's 28-pt boxed key** (`mixer_parts::add_button`): docked, the
+  add column is 36 pt (`Desk::add_w`), the key a point of the controls' edge with a 10-pt «+»
+  in ink 2 (ink 1 and a tint under the pointer).
+- **The jacks at rest are the board's discs**: 2.2 pt in the strip's quiet ink (were 1.25-pt
+  dots in the ring's colour). Plugged, hovered, a drop target: unchanged, as are the jacks'
+  places and hit areas (`mixer_cables_view`, `cables39_e2e` green).
+- **Compact's Monitor headphones have a line of their own** under M and S (`Wants::monitor`,
+  `MONITOR_LINE` 14 pt) when a strip on the desk shows them; every strip's M and S stay on the
+  row's first line, level. Three keys in 30 pt touched («MS» and the headphones together).
+  Held by `strip_monitor_e2e` (M and S at least 2 pt apart in every mode, the headphones under
+  them in Compact) and `mixer_layout`'s `compact_s_headphones_get_a_line_of_their_own`.
+- **Compact's insert dots** are drawn — in the Chain row just above the knob's plate, under the
+  icon and the name (round 48's tall head, kept as declared). The docked shot's song has no
+  inserts on its tracks, so none show there; `mixer-compact-*` (the board's song) shows them.
+  On a short desk the head is the board's: the band, then the dots.
+- **The Wide EQ line is the strip's real curve**: `eq_line` draws the response of the strip's
+  EQ and its EQ inserts; the shot's song adds EQ inserts at their defaults, flat, so the line is
+  flat. The board's curve is an illustration.
+- **Section chips** keep their length only with 48 pt to spare after it (were: whenever it fit);
+  on the board's chips, and most others, the name stands alone.
+- **The rack's foot** at the board's places: «Add a channel» where the name plates begin, its
+  «+» 17 pt before them.
+- **The clip's menu** (board W15, `arrangement::clip_menu`): its title on top, «Clip · name
+  (N bars)» (`arrange_look.clip_title`, the track's name when the clip has none); the ARA
+  section's status rows are information that cannot be clicked
+  (`// r51 integration: Item::Info` in `ara_menu.rs`); «Delete the clip» last, after a line,
+  its key shown (`// r51 integration: Check::Danger` for its red). Held by
+  `arrange_look_e2e::a_clip_s_menu_says_whose_it_is_and_ends_with_its_delete`.
+- **The playhead's tab keeps its laid-out words** (`arrangement_slate::galley`) and lays them out
+  again only when its place changes.
+- **ADRs:** 0197 (the ruler: sections on top, the loop in the bars' row) and 0198 (a docked desk
+  folds its empty strips until the user chooses — with the note that a deliberate *Show* of
+  rounds 48–50 cannot be told from the default).
 
 ## Score and what is still open
 
-| Screen | Score | Why not 10 |
+| Screen | Score | What is still known to differ |
 |---|---|---|
-| 1 · Mixer, Wide and Master | **9.5** | The jacks are round 48's small port dots, not the board's 2.2-pt discs (the cable band owns them); the minor ticks read at 2:1 where the board's are fainter. |
-| 1b · Mixer, Compact, docked | **9** | Where the desk is tall the head keeps round 48's icon and name up the strip (declared then); the «+» after the strips is round 48's small one, not the board's 28-pt box. |
-| 2 · Arrangement | **9.5** | The tab's live words cost 8 allocations a frame while playing; the section chips keep their length. |
-| 3 · Channel rack | **9.5** | The foot's «+» sits at the plates' edge less 30 pt, not the board's 72; on a narrow rack the drop words step down to «or drop a sound here». |
-
-**Departures from the boards I would make, not built (for the coordinator):**
-
-1. The docked desk's «+» as the board's 28-pt boxed key (it is round 48's small «+» today).
-2. The jacks as the board's 2.2-pt discs in ink 3 at rest (they are the cable band's ports;
-   the panels/cables owner should agree).
-3. The playhead's tab without allocations: keep its galley while the sixteenth does not
-   change.
-
-**Choices made that the owner may want to see:**
-
-- *Empty strips* when docked: never chosen means folded; Settings shows the choice the desk on
-  screen follows, and a choice there applies docked and not. A user of rounds 48–50 who had
-  picked *Show* on purpose sees the docked desk fold until he picks *Show* again (the old file
-  cannot tell a choice from the default).
-- The rack's steps: a settings file that held the old default (the accent) takes the
-  channel's colour once; the accent picked again after that stays.
+| 1 · Mixer, Wide and Master | **9.5** | The minor ticks read at 2:1 where the board's are fainter (held there for the marks rule); the board's EQ curve is an illustration, the app draws the real one (flat in the shot). |
+| 1b · Mixer, Compact, docked | **9.5** | Where the desk is tall the head keeps round 48's icon and name up the strip (declared), so the insert dots sit above the plate rather than under the number. |
+| 2 · Arrangement | **9.5** | +2 allocations a frame while playing from the tab's words, and 2 more not found; the hollow «play from» cap of round 48 remains beside the tab. |
+| 3 · Channel rack | **10** | Nothing known: the steps, the foot row and its words at the board's places, never cut. |
 
 ## Commits
 
-`277254935`, `69ea89e03`, `c86ee5c5f` (goldens), `49d049824`, `4775b3fbb`, and this report's.
+`277254935`, `69ea89e03`, `c86ee5c5f` (goldens), `49d049824`, `4775b3fbb`, `ce02ae369`, and
+pass 2's (goldens re-blessed on purpose, looked at beside the old: the docked «+» key and the
+jacks' discs — arrangement 4 353 / 4 355 pixels (0.47 %), mixer 420 / 420 (0.05 %), Night / Paper).
+
+### Pass 2's runs
+
+24 test binaries, `--no-fail-fast`: `strip_monitor_e2e` 5, `desk_mixer_e2e` 4, `desk_tokens` 4,
+`rack_foot_e2e` 1, `rack_look` 24 (1 ignored), `mixer_desk` 38, `mixer39_e2e` 4,
+`arrange_look_e2e` 18, `mixer_cables_view` 3, `cables39_e2e` 1, `arrange_e2e` 7, `arrange_frame`
+2, `desk_calm_e2e` 3, `desk_knobs_e2e` 1, `mixer_targets` 6, `owner_look_e2e` 10, `rack_tokens`
+3, `lo_arrange_e2e` 6, `mixer_bands_e2e` 4, `mixer_icon_e2e` 1, `mixer_vca` 4, `pad_track_e2e` 1,
+`arrangement_header_width` 1, `ara_ui` 2 — 148 passed, 0 failed. `--lib` filtered (mixer,
+channel rack, owner look, arrangement, desk tokens, i18n): 54 passed. `slate_window_golden` 6
+after the re-bless. `frame_budget` 20 (8 timing ignored), `views_budget` 1. Clippy `-D warnings`
+on the library, both shooters and the eight test files changed: clean. `rustfmt --check`:
+clean.

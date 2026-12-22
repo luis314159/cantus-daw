@@ -543,7 +543,13 @@ pub const TARGET: f32 = 24.0;
 pub struct Wants {
     pub send_rows: usize,
     pub band: f32,
+    /// r51:desk — a strip on the desk shows Monitor's headphones: Compact gives them a line
+    /// of their own under M and S (three keys in 30 points touched).
+    pub monitor: bool,
 }
+
+/// r51:desk — Compact's M · S row and, under it, the headphones' line when a strip has them.
+pub const MONITOR_LINE: f32 = 14.0;
 
 /// What a short desk gives up inside its rows.
 #[derive(Copy, Clone, Debug, PartialEq, Default)]
@@ -555,6 +561,8 @@ struct Short {
     /// r48:desk — a Compact head under *Bright band* gives up its full name row; it
     /// shows what still fits of the name (r49, `name_room`).
     nameless: bool,
+    /// r51:desk — [`Wants::monitor`].
+    monitor: bool,
 }
 
 /// r49 — the name up a short Compact strip (the owner, 2026-12-13: where it fits): the
@@ -601,6 +609,7 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
         (Row::Pan, Compact) => 35.0,
         (Row::Pan, Wide) => 47.0,
         (Row::Pan, Xl) => 61.0,
+        (Row::MuteSolo, Compact) if short.monitor => 16.0 + MONITOR_LINE,
         (Row::MuteSolo, Compact) => 16.0,
         (Row::MuteSolo, Wide) => 18.0,
         (Row::MuteSolo, Xl) => 20.0,
@@ -732,7 +741,10 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     } else {
         GAP
     };
-    let mut short = Short::default();
+    let mut short = Short {
+        monitor: wants.monitor,
+        ..Short::default()
+    };
     let need = |on: RowSet, short: Short| -> f32 {
         let (mut sum, mut n) = (0.0f32, 0usize);
         for r in ORDER.iter().filter(|r| on.has(**r)) {
@@ -868,6 +880,33 @@ mod tests {
         assert_eq!(span(&l, Row::SendList), 60.0);
         assert_eq!(l.row(Row::Chain).unwrap().0, 38.0 + GAP_LARGE);
         assert_eq!(l.send_rows, 3);
+    }
+
+    /// r51:desk — Compact gives Monitor's headphones a line of their own under M and S when a
+    /// strip has them; Wide and Large keep the three side by side.
+    #[test]
+    fn compact_s_headphones_get_a_line_of_their_own() {
+        let with = |mode| {
+            fit(
+                616.0,
+                mode,
+                RowSet::default(),
+                DEFAULT_RATIO,
+                Wants {
+                    monitor: true,
+                    ..Wants::default()
+                },
+            )
+        };
+        assert_eq!(
+            span(&with(WidthMode::Compact), Row::MuteSolo),
+            16.0 + MONITOR_LINE
+        );
+        assert_eq!(
+            span(&fit_at(616.0, WidthMode::Compact), Row::MuteSolo),
+            16.0
+        );
+        assert_eq!(span(&with(WidthMode::Wide), Row::MuteSolo), 18.0);
     }
 
     /// The short desk (`strips-*`: Wide at 440 keeps everything, at 288 the EQ, polarity,

@@ -2631,6 +2631,8 @@ enum Entry<'a> {
     /// the action's key is shown, the caller runs it.
     Shown(crate::keymap::Action, &'a str),
     Band(&'a str),
+    /// r51:desk — a menu's own title, words already made («Clip · Chords (4 bars)»).
+    Title(&'a str),
     /// Something of the view's own with a check mark: a setting switched on or off.
     Toggle(&'a str, bool),
     Separator,
@@ -2663,6 +2665,7 @@ fn menu(app: &mut CantusApp, ui: &mut egui::Ui, entries: &[Entry<'_>]) -> Option
                 enabled: true,
             },
             Entry::Band(label) => Item::Band(Src::Key(label)),
+            Entry::Title(words) => Item::Band(Src::Str(words)),
             Entry::Toggle(label, on) => Item::Action {
                 label: Src::Key(label),
                 check: if on { Check::On } else { Check::Off },
@@ -2919,7 +2922,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
         .and_then(|t| t.clip(clip))
         .map(|c| (c.muted, c.content_length.is_some(), c.audio.is_some()))
         .unwrap_or((false, false, false));
+    // r51:desk — board W15 («Menú que enseña»): the menu says whose it is at the top, its
+    // sections under small titles, the destructive entry last, after a line.
+    let title = clip_title(app, track, clip);
     let mut entries = vec![
+        Entry::Title(&title),
         Entry::Run(Action::SplitClip, "clip.split"),
         Entry::Run(Action::GlueClips, "clip.glue"),
         Entry::Run(Action::Duplicate, "clip.duplicate"),
@@ -2969,17 +2976,10 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
             },
         ));
     }
-    entries.push(Entry::Separator);
-    entries.push(Entry::Own("clip.delete"));
-    let delete = entries.len() - 1;
     if !is_audio {
         entries.push(Entry::Band("clip.color"));
     }
     match menu(app, ui, &entries) {
-        Some(i) if i == delete => {
-            app.delete_clip_selection();
-            ui.close();
-        }
         // r46:clip-make
         Some(i) if i == make_at => {
             if made {
@@ -3014,6 +3014,42 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     autolanes::clip_menu(app, ui, (track, clip));
     // r46:drum-song — a block's clip: back to the block's groove, out of the block.
     super::drum_blocks::clip_menu(app, ui, (track, clip));
+    // r51:desk — the destructive entry last, after a line, its key shown (board W15).
+    // r51 integration: Check::Danger — «Delete the clip» in the danger colour.
+    let last = [
+        Entry::Separator,
+        Entry::Shown(Action::Delete, "clip.delete"),
+    ];
+    if menu(app, ui, &last) == Some(1) {
+        app.delete_clip_selection();
+        ui.close();
+    }
+}
+
+/// r51:desk — the clip menu's title: «Clip · Chords (4 bars)», its length in whole bars or
+/// to a tenth.
+fn clip_title(app: &CantusApp, track: TrackId, clip: ClipId) -> String {
+    let p = app.project();
+    let Some(t) = p.track(track) else {
+        return String::new();
+    };
+    let Some(c) = t.clip(clip) else {
+        return String::new();
+    };
+    let name = if c.name.is_empty() { &t.name } else { &c.name };
+    let bars = crate::views::bars::bar_position(p, c.start + c.length)
+        - crate::views::bars::bar_position(p, c.start);
+    let n = if (bars - bars.round()).abs() < 0.05 {
+        format!("{}", bars.round() as i64)
+    } else {
+        format!("{bars:.1}")
+    };
+    let key = if n == "1" {
+        "arrange_look.clip_title.one"
+    } else {
+        "arrange_look.clip_title"
+    };
+    crate::i18n::tf(key, &[("name", name), ("n", &n)])
 }
 
 /// Normalise the selected audio clips (their loudest sample to −0.1 dBFS, through clip

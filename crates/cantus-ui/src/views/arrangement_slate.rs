@@ -231,6 +231,23 @@ pub fn say(
     text::paint(b, rect, &tx, text_k(s, w, size))
 }
 
+/// r51:desk — `str` laid out once at `size` and weight `w` in `ink`, to be kept and painted
+/// again with [`Brush::text`] while it says the same (a live readout that changes now and
+/// then: the playhead's tab).
+pub fn galley(
+    b: &mut Brush,
+    str: &str,
+    w: W,
+    size: f32,
+    ink: Color32,
+    s: &Style,
+) -> Option<std::sync::Arc<egui::Galley>> {
+    let tx = Text::new(str, role(w), ink).caps(false);
+    let k = text_k(s, w, size);
+    b.with_cache(|ctx, c| text::fit(ctx, c, &tx, k, f32::INFINITY))
+        .map(|(g, _)| g)
+}
+
 /// How wide `str` is at `size` and weight `w`.
 pub fn width(ctx: &egui::Context, str: &str, w: W, size: f32, s: &Style) -> f32 {
     let tx = Text::new(str, role(w), egui::Color32::PLACEHOLDER).caps(false);

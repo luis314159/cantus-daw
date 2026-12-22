@@ -38,6 +38,9 @@ fn rows(app: &CantusApp, r: ClipRef) -> Vec<Row> {
             Some(cantus_host::ara::AraStatus::Live)
         );
         if let Some(st) = app.ara_status_text(r) {
+            // r51:desk — how the clip stands is information, not an action (board W15): a
+            // line in the quiet ink that cannot be clicked.
+            // r51 integration: Item::Info — this row, and the other unclickable ones below.
             out.push((st, false, Check::None, None));
         }
         if !live {

@@ -989,7 +989,8 @@ pub(super) fn foot_row(b: &mut Brush, (add, zone): (Rect, Rect), hot: bool, lit:
         line,
     );
     let ink = if hot { room.ink1 } else { room.ink2 };
-    let px = add.left() + (PLATE_X - 30.0) * k;
+    // The board's places: the words where the name plates begin, the «+» 17 pt before them.
+    let px = add.left() + (PLATE_X - 17.0) * k;
     let g = Rect::from_center_size(pos2(px, add.center().y), vec2(10.0, 10.0) * k);
     crate::kit::glyph::paint(b, g, crate::kit::glyph::Glyph::Plus, ink);
     let words = Text::key("rack.add_channel", Role::Control, ink)
@@ -999,7 +1000,7 @@ pub(super) fn foot_row(b: &mut Brush, (add, zone): (Rect, Rect), hot: bool, lit:
     let _ = text::paint(
         b,
         Rect::from_min_max(
-            pos2(px + 14.0 * k, add.top()),
+            pos2(add.left() + PLATE_X * k, add.top()),
             pos2(add.right() - 4.0 * k, add.bottom()),
         ),
         &words,

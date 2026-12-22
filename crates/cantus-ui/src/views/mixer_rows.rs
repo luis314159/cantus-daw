@@ -1150,13 +1150,37 @@ pub(super) fn msr(
                 face: Glyph::Heard(h, desk.badge_solo),
                 on: always.then(|| lit(desk.badge_solo, desk.badge_ink)),
             };
-            let [mr, sr, pr] = keys(ui, b, pass, c, r, [m, so, ph], ghost);
-            if let Some(pr) = pr {
-                monitor_key(v, app, ui, pass, sid, h, pr);
+            if pass.mode() == WidthMode::Compact && z - a >= 16.0 + super::layout::MONITOR_LINE {
+                // r51:desk — Compact: M and S on their line, the headphones on their own under
+                // them (three keys in 30 points touched: «MS🎧»).
+                let top = Rect::from_min_max(r.min, pos2(r.right(), a + 16.0));
+                let low = Rect::from_min_max(pos2(r.left(), a + 16.0), r.max);
+                let [mr, sr] = keys(ui, b, pass, c, top, [m, so], ghost);
+                let [pr] = keys(ui, b, pass, c, low, [ph], false);
+                if let Some(pr) = pr {
+                    monitor_key(v, app, ui, pass, sid, h, pr);
+                }
+                [mr, sr]
+            } else {
+                let [mr, sr, pr] = keys(ui, b, pass, c, r, [m, so, ph], ghost);
+                if let Some(pr) = pr {
+                    monitor_key(v, app, ui, pass, sid, h, pr);
+                }
+                [mr, sr]
             }
-            [mr, sr]
         }
-        None => keys(ui, b, pass, c, r, [m, so], ghost),
+        None => {
+            // r51:desk — where the row holds a headphones' line, M and S stay on its first
+            // line, level with the heard strips' M and S.
+            let r = if pass.mode() == WidthMode::Compact
+                && z - a >= 16.0 + super::layout::MONITOR_LINE
+            {
+                Rect::from_min_max(r.min, pos2(r.right(), a + 16.0))
+            } else {
+                r
+            };
+            keys(ui, b, pass, c, r, [m, so], ghost)
+        }
     };
     let ctx = ui.ctx().clone();
     for (k, resp) in [(0, mr), (1, sr)] {

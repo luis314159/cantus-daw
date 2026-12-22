@@ -143,7 +143,9 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
                 .map_or("", String::as_str);
             let lx = used.map_or(x, |u| u.rect.right()) + 6.0 * k;
             let need = width(b.ctx(), len, W::Regular, 11.0, s);
-            if lx + need <= room.right() {
+            // r51:desk — the board's chips say the name alone; the length only on a chip with
+            // room to spare after it (48 pt), so a chip never reads full.
+            if lx + need + 48.0 * k <= room.right() {
                 let r2 =
                     Rect::from_min_max(pos2(lx, lane.top()), pos2(room.right(), lane.bottom()));
                 let _ = say(

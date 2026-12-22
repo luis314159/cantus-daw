@@ -240,6 +240,10 @@ pub const MASTER_END: u32 = u32::MAX;
 pub const SEPARATOR: f32 = 12.0; // r40:tymp-ui — a band's gap (the groups sheets)
 /// The `+` after the last strip of the middle.
 pub const ADD: f32 = 24.0;
+/// r51:desk — docked, the `+` is the board's 28-pt boxed key (board «Calma que se lee», 1b).
+pub const ADD_DOCKED: f32 = 36.0;
+/// r51:desk — the boxed key's side.
+pub const ADD_KEY: f32 = 28.0;
 
 #[derive(Debug, Default)]
 pub struct Desk {
@@ -320,6 +324,15 @@ pub struct Desk {
 }
 
 impl Desk {
+    /// r51:desk — the `+` column's width: wider docked, where it holds the boxed key.
+    pub fn add_w(&self) -> f32 {
+        if self.docked {
+            ADD_DOCKED
+        } else {
+            ADD
+        }
+    }
+
     /// Bring the cache up to date with the project; a no-op while nothing changed.
     pub fn refresh(&mut self, app: &CantusApp) {
         let rev = app.bus.revision();

@@ -921,3 +921,46 @@ fn the_ruler_guides_sections_on_top_the_loop_in_the_bars_row_the_playhead_s_plac
     assert!(r.app.time_selection.is_some(), "a stretch of time");
     assert_eq!(r.app.project().loop_region, Some(l), "the loop kept");
 }
+
+/// r51:desk — board W15 («Menú que enseña»): a clip's menu says whose it is at its top,
+/// «Clip · name (N bars)», and its destructive entry comes last, under everything else.
+#[test]
+fn a_clip_s_menu_says_whose_it_is_and_ends_with_its_delete() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let at = strip_of(&r, 0, 0) + egui::vec2(30.0, 14.0);
+    r.right_click(at);
+    r.idle(3);
+    let c = &r.app.project().tracks[0].clips[0];
+    let name = if c.name.is_empty() {
+        r.app.project().tracks[0].name.clone()
+    } else {
+        c.name.clone()
+    };
+    let title = r
+        .texts
+        .iter()
+        .find(|t| t.text.starts_with(&format!("Clip · {name} (")))
+        .unwrap_or_else(|| panic!("the title «Clip · {name} (…)»"))
+        .rect;
+    let word = cantus_ui::i18n::t("clip.delete");
+    let del = r
+        .texts
+        .iter()
+        .find(|t| t.text.trim() == word)
+        .expect("the delete entry")
+        .clone();
+    let delete = del.rect;
+    let split = r.must(&cantus_ui::i18n::t("clip.split"));
+    assert!(title.top() < split.top(), "the title first");
+    // In the menu (its texts share its clip), nothing under the delete but its key.
+    let below: Vec<String> = r
+        .texts
+        .iter()
+        .filter(|t| t.clip == del.clip && t.rect.top() > delete.center().y)
+        .map(|t| t.text.clone())
+        .collect();
+    assert!(delete.top() > split.top(), "after the actions");
+    assert!(below.is_empty(), "«{word}» is the last entry: {below:?}");
+}
