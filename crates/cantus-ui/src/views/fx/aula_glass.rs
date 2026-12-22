@@ -137,6 +137,9 @@ struct Drag {
     grip: Grip,
     from: Pos2,
     start: f32,
+    /// What the gate left, s, at the press: the length's handle moves over it while the
+    /// picture of the new length is still being drawn (round 51: off the frame).
+    gated: f32,
 }
 
 /// The lows and highs of the response as built to play (`aula_store::built`): measured at
@@ -226,19 +229,22 @@ fn peak(v: &[f32]) -> f32 {
 impl Glass {
     /// The pictures for `spec` played at `rate`: made again only when its source or shape
     /// changed (or a file was not read yet); the lows and highs at the full rate taken
-    /// once the response has been built to play.
-    pub fn refresh(&mut self, spec: &EffectSpec, rate: f32) {
+    /// once the response has been built to play. The pictures are drawn off this thread
+    /// (round 51: `aula_store::outline_now`): until they arrive the glass keeps the last
+    /// ones it drew (or none), and this returns `true` — the frame asks for another.
+    pub fn refresh(&mut self, spec: &EffectSpec, rate: f32) -> bool {
         let want = unit::want(spec);
         let found = self.shaped.as_ref().is_some_and(|o| o.found);
+        let mut waiting = false;
         if self.want != Some(want) || !found {
-            self.preview(spec, want);
+            waiting = !self.preview(spec, want);
         }
         let bits = rate.to_bits();
         let stale = match &self.fine {
             Some(f) => f.want != want || f.rate != bits,
             None => true,
         };
-        if stale {
+        if stale && self.want == Some(want) {
             self.fine = None;
             if let (Some(b), Some(o)) = (aula_store::built(want.0, want.1, rate), &self.shaped) {
                 let ratio = peak(&b.outline) / peak(&o.peaks).max(1e-12);
@@ -252,28 +258,42 @@ impl Glass {
                 });
             }
         }
+        waiting
     }
 
-    /// The preview's pictures (at its low rate, at once for a drag).
-    fn preview(&mut self, spec: &EffectSpec, want: (u64, [u32; 9])) {
-        let shaped = aula_store::outline(want.0, want.1);
-        let orig = aula_store::outline(want.0, aula_store::shape_bits(&Shape::default()));
+    /// The preview's pictures (at its low rate): taken when the store has drawn all three
+    /// (`false` while one is still being drawn — every one asked at once).
+    fn preview(&mut self, spec: &EffectSpec, want: (u64, [u32; 9])) -> bool {
+        let shaped = aula_store::outline_now(want.0, want.1);
+        let orig = aula_store::outline_now(want.0, aula_store::shape_bits(&Shape::default()));
         let stretch = unit::shape(spec).stretch;
         // The gate measures the response as stretched (before the other controls): its
         // peak is the axis's 0 dB, so the gate's line is where the gate cuts.
-        let top = if stretch == 1.0 {
-            peak(&orig.peaks)
+        let only = if stretch == 1.0 {
+            None
         } else {
             let only = Shape {
                 stretch,
                 ..Shape::default()
             };
-            peak(&aula_store::outline(want.0, aula_store::shape_bits(&only)).peaks)
+            Some(aula_store::outline_now(
+                want.0,
+                aula_store::shape_bits(&only),
+            ))
+        };
+        let (Some(shaped), Some(orig)) = (shaped, orig) else {
+            return false;
+        };
+        let top = match only {
+            None => peak(&orig.peaks),
+            Some(Some(o)) => peak(&o.peaks),
+            Some(None) => return false,
         };
         self.top = top.max(peak(&shaped.peaks)).max(1e-12);
         self.want = Some(want);
         self.shaped = Some(shaped);
         self.orig = Some(orig);
+        true
     }
 }
 
@@ -1313,6 +1333,7 @@ impl Glass {
                     grip,
                     from,
                     start: v,
+                    gated: g.gated,
                 });
                 self.held = Some(g.span);
             }
@@ -1400,7 +1421,7 @@ fn dragged(g: &Geo, d: &Drag, at: Pos2, m: &Map, fine: bool) -> f32 {
             round(ms, if fine { 0.1 } else { 1.0 }).clamp(0.0, top)
         }
         Grip::Length => {
-            let l = d.start + dx / g.pxs() / g.gated.max(1e-3);
+            let l = d.start + dx / g.pxs() / d.gated.max(1e-3);
             round(l, 0.001).clamp(0.02, 1.0)
         }
         Grip::Decay => {

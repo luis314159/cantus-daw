@@ -283,19 +283,41 @@ the plates, springs and small rooms are left alone.
 **The generator's time** (one response, four paths, 48 kHz, median of five; off the audio
 thread):
 
-| response | before ms | after ms |
-|---|---|---|
-| wood | 0.8 | 11.5 |
-| live | 1.1 | 16.3 |
-| chamber | 2.1 | 26.0 |
-| stone | 3.9 | 36.6 |
-| concert | 2.7 | 46.0 |
-| large | 3.8 | 63.0 |
-| cathedral | 8.4 | 131.6 |
+| response | before ms (`DSP_VERSION` 25) | first build of 26 | 26 as shipped |
+|---|---|---|---|
+| wood | 0.8 | 11.5 | 6.8 |
+| live | 1.1 | 16.3 | 9.3 |
+| chamber | 2.1 | 26.0 | 17.6 |
+| stone | 3.9 | 36.6 | 24.5 |
+| concert | 2.7 | 46.0 | 29.4 |
+| large | 3.8 | 63.0 | 40.0 |
+| cathedral | 8.4 | 131.6 | 81.8 |
 
-The air's short-frame filter is most of the extra time. The engine makes a response once
-per rate and keeps it (the store's `MADE`). The editor's preview makes it at 12 kHz, about a
-quarter of this, once per source.
+Two changes cut the air's cost by about 40 % without moving any figure in the tables:
+- the air's filter now carries two paths in one transform;
+- each frequency's gain now steps from one frame to the next by one multiplication, where it
+  used to cost a power per frame.
+
+The engine makes a response once per rate and keeps it (the store's `MADE`).
+
+**Never on the interface's thread** (the coordinator's follow-up):
+- **Outlines:** the editor's pictures (`aula_store::outline_now`) are drawn on the store's
+  worker thread. Until a picture arrives, the glass, the Classic face and the inspector keep
+  the last picture they drew (or none) and ask for another frame. The cathedral took about
+  33 ms at the outlines' rate.
+- **Live units' responses:** these are made on the same worker. `EngineHandle::poll` hands
+  the need to it (`build_later`) and sends what it made on a later poll, through an inbox per
+  handle. ADR 0022 had them made on the interface's thread, up to a tenth of a second for a
+  hall with the air.
+- **The store:** it is now locked only to look and to keep, never while making.
+- **The test:** `aula_face_e2e`'s `choosing_a_room_never_makes_the_frame_wait` times a click
+  on the cathedral against frames at rest and against making the cathedral, all timed beside
+  it.
+
+**Pinned:** `cantus-engine/tests/aula_golden.rs` hashes the engine's Aula, at its starting
+preset, on concert, cathedral, plate and spring. The input is a fixed 3.2-second phrase; the
+render must agree to the bit at blocks of 512 and 333. Pinned at `DSP_VERSION` 26. The dumps
+go to `CANTUS_GOLDEN_DUMP` as `aula_<room>.f32`.
 
 **Size of the change** (`aula_bands --compare`; the shaped responses as they play):
 

@@ -96,6 +96,10 @@ pub struct EngineHandle {
     known_pedals: crate::fx::tabula::KnownPedals,
     /// r47:recorder — the recorders' memories (ADR 0182): only the live engine has them.
     strip_recs: crate::fx::strip_rec_ring::RecStore, // r47:recorder
+    /// r51:aula-air — where the Aula store's worker leaves the responses this engine's units
+    /// asked for (made off the interface's thread: a hall with the air takes up to a tenth
+    /// of a second).
+    aula_ready: crate::fx::aula_store::Inbox,
     /// For each track hosting a native or hosted instrument, the kind and serial of the
     /// unit the engine holds (or has been sent) for it.
     known_instruments: HashMap<TrackId, (UnitKind, u64)>,
@@ -389,6 +393,7 @@ impl EngineHandle {
             known_effects: HashMap::new(),
             known_pedals: Default::default(), // fx3:tabula
             strip_recs: Default::default(),   // r47:recorder
+            aula_ready: Default::default(),   // r51:aula-air
             known_instruments: HashMap::new(),
             parts_sent: Default::default(),
             cells_sent: (crate::parts::START_TRACKS, crate::parts::START_STRIPS),
@@ -513,6 +518,7 @@ impl EngineHandle {
             known_effects: HashMap::new(),
             known_pedals: Default::default(), // fx3:tabula
             strip_recs: Default::default(),   // r47:recorder
+            aula_ready: Default::default(),   // r51:aula-air
             known_instruments: HashMap::new(),
             parts_sent: Default::default(),
             cells_sent: (crate::parts::START_TRACKS, crate::parts::START_STRIPS),
@@ -1499,6 +1505,14 @@ impl EngineHandle {
     /// events were processed.
     pub fn poll(&mut self) -> usize {
         self.sync_devices();
+        // r51:aula-air — the responses the Aula store's worker made since the last poll.
+        for (effect, pedal, m) in crate::fx::aula_store::take_ready(&self.aula_ready) {
+            self.send(EngineMessage::EffectMemory {
+                effect,
+                pedal,
+                memory: crate::effects::EffectMemory::Aula(Box::new(m)),
+            });
+        }
         let mut n = 0;
         // The master's true peak is the highest of every block drained, not the last's
         // (ADR 0052, review 1).
@@ -1603,6 +1617,18 @@ impl EngineHandle {
                 } => {
                     // fxc:comparatio — the live answer: a Comparatio's reference too.
                     let memory = match need.need() {
+                        // r51:aula-air — Aula's response made on the store's worker, off
+                        // this (the interface's) thread; a later poll sends it.
+                        crate::effects::MemoryNeed::Aula(n) => {
+                            crate::fx::aula_store::build_later(
+                                &self.aula_ready,
+                                effect,
+                                pedal,
+                                n,
+                                self.sample_rate as f32,
+                            );
+                            continue;
+                        }
                         // r47:recorder — a recorder's ring, from the live engine's store.
                         crate::effects::MemoryNeed::StripRec(n) => {
                             crate::effects::EffectMemory::StripRec(Some(self.strip_recs.ring(

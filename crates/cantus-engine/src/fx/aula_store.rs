@@ -91,54 +91,35 @@ pub struct Outline {
     pub highs: Arc<[f32]>,
 }
 
-/// The rate the editor's outlines are drawn at.
-const PREVIEW_RATE: f32 = 12_000.0;
-const PREVIEWS: usize = 8;
-const OUTLINES: usize = 24;
-
-/// The outline of the response `source` shaped by `shape` (the bits of
-/// [`shape_bits`]): from the store when drawn before. For the interface's thread.
-pub fn outline(source: u64, shape: [u32; 9]) -> Outline {
-    let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, o)) = s.outlines.iter().find(|(k, _)| *k == (source, shape)) {
-        return o.clone();
-    }
-    let src = if let Some((_, ir)) = s.previews.iter().find(|(k, _)| *k == source) {
-        Some(ir.clone())
-    } else {
-        let made = if is_file(source) {
-            match s.files.get(&source) {
-                Some((_, Ok(ir))) => Some(Arc::new(cantus_dsp::aula_shape::shape(
-                    ir,
-                    PREVIEW_RATE,
-                    &Shape::default(),
-                    false,
-                ))),
-                _ => None,
-            }
-        } else {
-            Some(Arc::new(cantus_dsp::aula_gen::factory(
-                source as usize,
-                PREVIEW_RATE,
-            )))
-        };
-        if let Some(ir) = &made {
-            s.previews.push((source, ir.clone()));
-            if s.previews.len() > PREVIEWS {
-                s.previews.remove(0);
-            }
-        }
-        made
-    };
-    let Some(src) = src else {
-        return Outline {
+impl Outline {
+    /// No response (a file not read): nothing to draw.
+    pub fn empty() -> Outline {
+        Outline {
             peaks: vec![0.0; OUTLINE].into(),
             seconds: 0.0,
             paths: 0,
             found: false,
             lows: vec![0.0; OUTLINE].into(),
             highs: vec![0.0; OUTLINE].into(),
-        };
+        }
+    }
+}
+
+/// The rate the editor's outlines are drawn at.
+const PREVIEW_RATE: f32 = 12_000.0;
+const PREVIEWS: usize = 8;
+const OUTLINES: usize = 24;
+
+/// The outline of the response `source` shaped by `shape` (the bits of
+/// [`shape_bits`]): from the store when drawn before, else drawn here and kept. The store
+/// is locked only to look and to keep, never while drawing. Off the interface's thread
+/// since round 51 ([`outline_now`] asks for it); a render's or a test's to call.
+pub fn outline(source: u64, shape: [u32; 9]) -> Outline {
+    if let Some(o) = cached_outline(source, shape) {
+        return o;
+    }
+    let Some(src) = preview_source(source) else {
+        return Outline::empty();
     };
     let shape_of = AulaNeed {
         source,
@@ -160,11 +141,71 @@ pub fn outline(source: u64, shape: [u32; 9]) -> Outline {
         lows: lows.into(),
         highs: highs.into(),
     };
-    s.outlines.push(((source, shape), o.clone()));
-    if s.outlines.len() > OUTLINES {
-        s.outlines.remove(0);
+    let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
+    if !s.outlines.iter().any(|(k, _)| *k == (source, shape)) {
+        s.outlines.push(((source, shape), o.clone()));
+        if s.outlines.len() > OUTLINES {
+            s.outlines.remove(0);
+        }
     }
     o
+}
+
+/// The outline drawn before for `source` and `shape`, if it is in the store.
+fn cached_outline(source: u64, shape: [u32; 9]) -> Option<Outline> {
+    let s = store().lock().unwrap_or_else(|e| e.into_inner());
+    s.outlines
+        .iter()
+        .find(|(k, _)| *k == (source, shape))
+        .map(|(_, o)| o.clone())
+}
+
+/// `source` at the outlines' rate: from the store, else made (outside the lock) and kept;
+/// `None` for a file not read (yet).
+fn preview_source(source: u64) -> Option<Arc<Ir>> {
+    let file = {
+        let s = store().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, ir)) = s.previews.iter().find(|(k, _)| *k == source) {
+            return Some(ir.clone());
+        }
+        if is_file(source) {
+            match s.files.get(&source) {
+                Some((_, Ok(ir))) => Some(ir.clone()),
+                _ => return None,
+            }
+        } else {
+            None
+        }
+    };
+    let made = Arc::new(match file {
+        Some(ir) => cantus_dsp::aula_shape::shape(&ir, PREVIEW_RATE, &Shape::default(), false),
+        None => cantus_dsp::aula_gen::factory(source as usize, PREVIEW_RATE),
+    });
+    let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, ir)) = s.previews.iter().find(|(k, _)| *k == source) {
+        return Some(ir.clone());
+    }
+    s.previews.push((source, made.clone()));
+    if s.previews.len() > PREVIEWS {
+        s.previews.remove(0);
+    }
+    Some(made)
+}
+
+/// The outline of `source` shaped by `shape` if it is drawn; else `None`, and it is asked
+/// of the store's worker (once), which draws it off this thread — the interface's frame
+/// never waits for a response to be made (round 51: the cathedral took about 33 ms at the
+/// outlines' rate). Ask again on a later frame; [`pending`] says whether any is coming.
+pub fn outline_now(source: u64, shape: [u32; 9]) -> Option<Outline> {
+    if let Some(o) = cached_outline(source, shape) {
+        return Some(o);
+    }
+    // A file not read yet draws nothing to wait for: its empty outline at once.
+    if is_file(source) && file_ir(source).is_none() {
+        return Some(outline(source, shape));
+    }
+    ask(Job::Outline(source, shape));
+    None
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -281,27 +322,173 @@ fn trim_of(source: u64) -> f32 {
     }
 }
 
-/// The source a key names, at `rate` for Cantus's own.
-fn source(s: &mut Store, key: u64, rate: f32) -> Option<Arc<Ir>> {
-    if is_file(key) {
-        return match s.files.get(&key) {
-            Some((_, Ok(ir))) => Some(ir.clone()),
-            _ => None,
-        };
-    }
+/// The source a key names, at `rate` for Cantus's own: from the store, else made outside
+/// the lock and kept.
+fn source(key: u64, rate: f32) -> Option<Arc<Ir>> {
     let id = (key, rate.to_bits());
-    if let Some(i) = s.made.iter().position(|(k, _)| *k == id) {
-        let e = s.made.remove(i);
-        let ir = e.1.clone();
-        s.made.push(e);
-        return Some(ir);
+    {
+        let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
+        if is_file(key) {
+            return match s.files.get(&key) {
+                Some((_, Ok(ir))) => Some(ir.clone()),
+                _ => None,
+            };
+        }
+        if let Some(i) = s.made.iter().position(|(k, _)| *k == id) {
+            let e = s.made.remove(i);
+            let ir = e.1.clone();
+            s.made.push(e);
+            return Some(ir);
+        }
     }
     let ir = Arc::new(cantus_dsp::aula_gen::factory(key as usize, rate));
+    let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, made)) = s.made.iter().find(|(k, _)| *k == id) {
+        return Some(made.clone());
+    }
     s.made.push((id, ir.clone()));
     if s.made.len() > MADE {
         s.made.remove(0);
     }
     Some(ir)
+}
+
+/// What the store's worker does (round 51): the interface's thread asks and never waits.
+enum Job {
+    /// An outline for the editor ([`outline_now`]).
+    Outline(u64, [u32; 9]),
+    /// A unit's response for the live engine ([`build_later`]), into its handle's inbox.
+    Kernel {
+        inbox: Inbox,
+        effect: cantus_core::EffectId,
+        pedal: Option<cantus_core::fx::tabula::PedalId>,
+        need: AulaNeed,
+        rate: f32,
+    },
+}
+
+/// A response the worker made for the live engine: the effect, its pedal and the memory.
+pub type Ready = (
+    cantus_core::EffectId,
+    Option<cantus_core::fx::tabula::PedalId>,
+    Memory,
+);
+
+/// Where the worker leaves a live engine's responses: one per engine handle, so two
+/// engines in one process (tests, an audition) never take each other's.
+pub type Inbox = Arc<Mutex<Vec<Ready>>>;
+
+/// The worker's mailbox and what it has to hand back.
+struct Worker {
+    tx: Option<std::sync::mpsc::Sender<Job>>,
+    /// Outlines asked and not drawn yet (asked once each).
+    asked: Vec<(u64, [u32; 9])>,
+    /// Jobs asked and not finished.
+    busy: usize,
+}
+
+fn worker() -> &'static Mutex<Worker> {
+    static W: OnceLock<Mutex<Worker>> = OnceLock::new();
+    W.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<Job>();
+        let started = std::thread::Builder::new()
+            .name("aula-store".into())
+            .spawn(move || {
+                while let Ok(job) = rx.recv() {
+                    run(job);
+                    let mut w = worker().lock().unwrap_or_else(|e| e.into_inner());
+                    w.busy = w.busy.saturating_sub(1);
+                }
+            })
+            .is_ok();
+        Mutex::new(Worker {
+            tx: started.then_some(tx),
+            asked: Vec::new(),
+            busy: 0,
+        })
+    })
+}
+
+/// One job, on whichever thread runs it.
+fn run(job: Job) {
+    match job {
+        Job::Outline(source, shape) => {
+            let _ = outline(source, shape);
+            let mut w = worker().lock().unwrap_or_else(|e| e.into_inner());
+            w.asked.retain(|k| *k != (source, shape));
+        }
+        Job::Kernel {
+            inbox,
+            effect,
+            pedal,
+            need,
+            rate,
+        } => {
+            let m = build(need, rate);
+            inbox
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((effect, pedal, m));
+        }
+    }
+}
+
+/// Hand `job` to the worker (an outline asked before and not drawn yet is not asked
+/// again). Where no worker could start, it runs here.
+fn ask(job: Job) {
+    let mut w = worker().lock().unwrap_or_else(|e| e.into_inner());
+    if let Job::Outline(source, shape) = job {
+        if w.asked.contains(&(source, shape)) {
+            return;
+        }
+        w.asked.push((source, shape));
+    }
+    let sent = match w.tx.clone() {
+        Some(tx) => {
+            w.busy += 1;
+            match tx.send(job) {
+                Ok(()) => None,
+                Err(e) => {
+                    w.busy -= 1;
+                    Some(e.0)
+                }
+            }
+        }
+        None => Some(job),
+    };
+    drop(w);
+    if let Some(job) = sent {
+        run(job);
+    }
+}
+
+/// Make the response a live unit asked for off the interface's thread (round 51: a hall
+/// with the air takes up to a tenth of a second to make): [`take_ready`] hands it back.
+pub fn build_later(
+    inbox: &Inbox,
+    effect: cantus_core::EffectId,
+    pedal: Option<cantus_core::fx::tabula::PedalId>,
+    need: AulaNeed,
+    rate: f32,
+) {
+    ask(Job::Kernel {
+        inbox: inbox.clone(),
+        effect,
+        pedal,
+        need,
+        rate,
+    });
+}
+
+/// The responses the worker made into `inbox` since the last call, for its engine to send.
+pub fn take_ready(inbox: &Inbox) -> Vec<Ready> {
+    std::mem::take(&mut *inbox.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// Whether the worker has anything still to do (an outline or a response coming): the
+/// editor draws again until it is done.
+pub fn pending() -> bool {
+    worker().lock().unwrap_or_else(|e| e.into_inner()).busy > 0
 }
 
 /// The silence a convolver of capacity `cap` runs before its first response, kept here.
@@ -323,15 +510,17 @@ pub fn kernel(need: &AulaNeed, rate: f32) -> Built {
         rate: rate.to_bits(),
         cap: need.cap,
     };
-    let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
-    prune(&mut s);
-    if let Some((_, b)) = s.pool.iter().find(|(k, _)| *k == key) {
-        return b.clone();
+    {
+        let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
+        prune(&mut s);
+        if let Some((_, b)) = s.pool.iter().find(|(k, _)| *k == key) {
+            return b.clone();
+        }
     }
-    let built = match source(&mut s, need.source, rate) {
+    // Made outside the lock (round 51: the interface's thread looks into the store every
+    // frame while the worker makes a response, which can take a tenth of a second).
+    let built = match source(need.source, rate) {
         Some(src) => {
-            // The store stays locked while the kernel is made: two builds of one response
-            // never run twice over, and a build is a few tens of milliseconds.
             let (ir, k) = prepare_kernel(
                 &src,
                 rate,
@@ -359,8 +548,13 @@ pub fn kernel(need: &AulaNeed, rate: f32) -> Built {
         },
     };
     // A file not read yet builds silence, but that silence is not kept: once the file is
-    // in, the next ask makes the real kernel.
+    // in, the next ask makes the real kernel. Two builds of one response at once (two
+    // renders) keep the first.
     if built.found {
+        let mut s = store().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, b)) = s.pool.iter().find(|(k, _)| *k == key) {
+            return b.clone();
+        }
         s.pool.push((key, built.clone()));
     }
     built

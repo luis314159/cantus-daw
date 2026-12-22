@@ -28,16 +28,24 @@ pub fn format_key(channels: usize) -> &'static str {
 }
 
 /// The outline for `spec`, from the editor's state when it was drawn for the same source
-/// and shape.
-fn outline_of(st: &mut State, spec: &EffectSpec) -> Outline {
+/// and shape; else the store's, drawn off this thread (round 51): until it arrives the
+/// last one drawn (or none), and `true` — the frame asks for another.
+fn outline_of(st: &mut State, spec: &EffectSpec) -> (Outline, bool) {
     let want = unit::want(spec);
     match &st.outline {
-        Some((k, o)) if *k == want => o.clone(),
-        _ => {
-            let o = aula_store::outline(want.0, want.1);
-            st.outline = Some((want, o.clone()));
-            o
-        }
+        Some((k, o)) if *k == want => (o.clone(), false),
+        _ => match aula_store::outline_now(want.0, want.1) {
+            Some(o) => {
+                st.outline = Some((want, o.clone()));
+                (o, false)
+            }
+            None => (
+                st.outline
+                    .as_ref()
+                    .map_or_else(Outline::empty, |(_, o)| o.clone()),
+                true,
+            ),
+        },
     }
 }
 
@@ -71,7 +79,11 @@ pub fn display(
     tel: &[f32; 64],
 ) {
     let spec = host.spec().clone();
-    let o = outline_of(st, &spec);
+    let (o, waiting) = outline_of(st, &spec);
+    if waiting {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(30));
+    }
     let k = s.k;
     let ink = Ink::of(s);
     let pre = spec.get("predelay") / 1000.0;
@@ -208,14 +220,22 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
         let mut c = cell.borrow_mut();
         if c.as_ref().is_none_or(|p| p.0 != *spec) {
             let (src, shape) = unit::want(spec);
-            let o = aula_store::outline(src, shape);
-            let words = format!(
-                "{} \u{b7} {:.1} s \u{b7} {:.0} %",
-                name_of(spec),
-                o.seconds + spec.get("predelay") / 1000.0,
-                spec.get("mix") * 100.0
-            );
-            *c = Some((spec.clone(), o, words));
+            // Drawn off this thread (round 51): until it arrives, the last picture (or
+            // none) and another frame asked for.
+            match aula_store::outline_now(src, shape) {
+                Some(o) => {
+                    let words = format!(
+                        "{} \u{b7} {:.1} s \u{b7} {:.0} %",
+                        name_of(spec),
+                        o.seconds + spec.get("predelay") / 1000.0,
+                        spec.get("mix") * 100.0
+                    );
+                    *c = Some((spec.clone(), o, words));
+                }
+                None => ui
+                    .ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(30)),
+            }
         }
         let Some((_, o, words)) = c.as_ref() else {
             return;

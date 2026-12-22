@@ -297,10 +297,22 @@ pub fn factory(index: usize, rate: f32) -> Ir {
 /// before it joins the set: `examples/aula_bands.rs`).
 #[doc(hidden)]
 pub fn factory_from(f: &Factory, rate: f32) -> Ir {
-    let channels = match f.family {
+    let mut channels: Vec<Vec<f32>> = match f.family {
         Family::Spring => springs(f, rate),
         _ => (0..4).map(|c| field(f, rate, c)).collect(),
     };
+    // The air over the four paths, two at a time (one transform carries two real paths),
+    // then their ends faded.
+    if f.air {
+        for pair in channels.chunks_mut(2) {
+            if let [a, b] = pair {
+                air(a, b, rate);
+            }
+        }
+        for c in channels.iter_mut() {
+            fade_end(c, rate);
+        }
+    }
     Ir {
         rate,
         format: Format::TrueStereo,
@@ -373,7 +385,8 @@ fn field(f: &Factory, rate: f32, c: usize) -> Vec<f32> {
     if f.air {
         let from = start.min(out.len());
         late_steep(&mut out[from..], &mut rng, rate, [rl, rm, rh], rb, late);
-        air(&mut out, rate);
+        // The air and the fade: in `factory_from`, two paths at a time.
+        return out;
     } else {
         let (a1, a2) = (pole(300.0, rate), pole(3_000.0, rate));
         let (mut el, mut em, mut eh, mut q) = (1.0f32, 1.0f32, 1.0f32, 1.0f32);
@@ -483,54 +496,65 @@ pub fn air_db_per_s(hz: f32) -> f32 {
     (a * 343.2) as f32
 }
 
-/// The air over a whole response by absolute time: short frames (512, hop 256, √Hann both
-/// ways, which sums to one), each frame's every frequency lowered by [`air_db_per_s`] times
-/// the frame's time from the response's start.
-fn air(x: &mut Vec<f32>, rate: f32) {
+/// The air over two paths of a response by absolute time: short frames (512, hop 256,
+/// √Hann both ways, which sums to one; the two real paths as one complex signal), each
+/// frame's every frequency lowered by [`air_db_per_s`] times the frame's time from the
+/// response's start — that gain carried from frame to frame by one multiplication per
+/// frequency (each hop's own fall), not a power each time.
+fn air(a: &mut Vec<f32>, b: &mut Vec<f32>, rate: f32) {
     const N: usize = 512;
     const HOP: usize = N / 2;
     let fft = crate::aula_fft::Fft::new(N);
     let win: Vec<f32> = (0..N)
         .map(|i| math::sin(std::f32::consts::PI * i as f32 / N as f32))
         .collect();
-    let per_s: Vec<f32> = (0..=N / 2)
-        .map(|k| air_db_per_s(k as f32 * rate / N as f32))
+    let step: Vec<f32> = (0..=N / 2)
+        .map(|k| math::db_to_gain(-air_db_per_s(k as f32 * rate / N as f32) * HOP as f32 / rate))
         .collect();
-    let len = x.len();
-    let mut out = vec![0.0f32; len];
+    let mut gain = vec![1.0f32; N / 2 + 1];
+    let len = a.len().max(b.len());
+    let (mut out_a, mut out_b) = (vec![0.0f32; len], vec![0.0f32; len]);
     let (mut re, mut im) = (vec![0.0f32; N], vec![0.0f32; N]);
+    let at_of = |x: &[f32], at: isize| -> f32 {
+        if at >= 0 {
+            x.get(at as usize).copied().unwrap_or(0.0)
+        } else {
+            0.0
+        }
+    };
     let mut start: isize = -(HOP as isize);
     while start < len as isize {
         for i in 0..N {
             let at = start + i as isize;
-            re[i] = if at >= 0 && (at as usize) < len {
-                x[at as usize] * win[i]
-            } else {
-                0.0
-            };
-            im[i] = 0.0;
+            re[i] = at_of(a, at) * win[i];
+            im[i] = at_of(b, at) * win[i];
         }
         fft.run(&mut re, &mut im, false);
-        let t = (start + HOP as isize).max(0) as f32 / rate;
+        // The frame's time is (start + HOP) / rate: 0 for the first, a hop more each.
         for k in 0..=N / 2 {
-            let g = math::db_to_gain(-per_s[k] * t);
+            let g = gain[k];
             re[k] *= g;
             im[k] *= g;
             if k > 0 && k < N / 2 {
                 re[N - k] *= g;
                 im[N - k] *= g;
             }
+            gain[k] *= step[k];
         }
         fft.run(&mut re, &mut im, true);
         for i in 0..N {
             let at = start + i as isize;
             if at >= 0 && (at as usize) < len {
-                out[at as usize] += re[i] / N as f32 * win[i];
+                out_a[at as usize] += re[i] / N as f32 * win[i];
+                out_b[at as usize] += im[i] / N as f32 * win[i];
             }
         }
         start += HOP as isize;
     }
-    *x = out;
+    out_a.truncate(a.len());
+    out_b.truncate(b.len());
+    *a = out_a;
+    *b = out_b;
 }
 
 /// Two springs, each an impulse round a loop: delay, a chain of all-passes, a low-pass.

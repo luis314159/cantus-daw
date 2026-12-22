@@ -244,7 +244,12 @@ pub(super) fn body_ui(
     // hands its body may carry a display's ground).
     let p = AulaPal::pick(&AULA_ROOMS, &crate::kit::tokens::current());
     let sr = host.sample_rate();
-    pq.glass.refresh(host.spec(), sr);
+    // The pictures come from the store's worker: while one is on its way (or a response
+    // the engine asked for), the frame asks for another, and none once all are in.
+    if pq.glass.refresh(host.spec(), sr) || cantus_engine::fx::aula_store::pending() {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(30));
+    }
     let g = pq.glass.geo(host.spec());
     title_of(host, pq, &g);
     let (gx, gy, gw, gh) = glass::GLASS;

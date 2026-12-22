@@ -123,10 +123,22 @@ impl Rig {
         }
     }
 
+    /// `n` frames, then more until the Aula store's worker has nothing left to draw or
+    /// make (round 51: the pictures and the responses are made off the frame), and always
+    /// one more that takes what it made.
     fn frames(&mut self, n: usize) {
         for _ in 0..n {
             self.frame(Vec::new());
         }
+        for _ in 0..2000 {
+            if !cantus_engine::fx::aula_store::pending() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            self.frame(Vec::new());
+        }
+        // Always one more: a job finished after the last frame looked is taken here.
+        self.frame(Vec::new());
     }
 
     fn button(p: Pos2, pressed: bool, modifiers: Modifiers) -> Event {
@@ -691,4 +703,80 @@ fn the_engine_builds_the_response_the_glass_shows() {
         "the title row says nothing of it"
     );
     r.app.toggle_play();
+}
+
+/// Choosing a room never makes the frame wait for its picture (round 51: the cathedral's
+/// response takes a long while to make, even at the outlines' rate). The frames from the
+/// click on to the next two are timed against frames at rest timed beside them, and the
+/// work a waiting frame would have done — making the cathedral at the outlines' rate,
+/// timed beside it too (RELEASING L3: never a fixed time): the click's frames may not cost
+/// half of that more than a frame at rest. Then the picture arrives on its own.
+#[test]
+fn choosing_a_room_never_makes_the_frame_wait() {
+    use std::time::Instant;
+    let mut r = Rig::new();
+    r.frames(4);
+    let timed = |r: &mut Rig, events: Vec<Event>| {
+        let t0 = Instant::now();
+        r.frame(events);
+        t0.elapsed().as_secs_f64()
+    };
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    // The halls' tab, then the cathedral's plate (no test in this binary shows it before).
+    r.click(r.hits().tabs[1].center());
+    let h = r.hits();
+    let at = h
+        .room_ir
+        .iter()
+        .position(|i| *i == 9)
+        .expect("the cathedral's plate");
+    let p = h.rooms[at].center();
+    let before = median((0..9).map(|_| timed(&mut r, Vec::new())).collect());
+    r.frame(vec![Event::PointerMoved(p)]);
+    r.frame(vec![Rig::button(p, true, Modifiers::NONE)]);
+    let click = [
+        timed(&mut r, vec![Rig::button(p, false, Modifiers::NONE)]),
+        timed(&mut r, Vec::new()),
+        timed(&mut r, Vec::new()),
+    ]
+    .into_iter()
+    .fold(0.0f64, f64::max);
+    assert_eq!(r.get("ir"), 9.0, "the cathedral chosen");
+    let after = median((0..9).map(|_| timed(&mut r, Vec::new())).collect());
+    // What a frame that waited would have made: the cathedral at the outlines' rate.
+    let make = (0..3)
+        .map(|_| {
+            let t0 = Instant::now();
+            std::hint::black_box(cantus_dsp::aula_gen::factory(9, 12_000.0));
+            t0.elapsed().as_secs_f64()
+        })
+        .fold(f64::MAX, f64::min);
+    let rest = before.max(after);
+    assert!(
+        click - rest < 0.5 * make,
+        "the click's frames {:.1} ms against {:.1} ms at rest: they waited for the \
+         cathedral ({:.1} ms to make)",
+        click * 1e3,
+        rest * 1e3,
+        make * 1e3
+    );
+    // The picture arrives without anything else asked.
+    let want = cantus_engine::fx::aula::want(&r.app.project().effect(r.strip, r.fx).unwrap().spec);
+    let mut arrived = false;
+    for _ in 0..1000 {
+        r.frame(Vec::new());
+        let gl = &r.app.fx.aula.plaque.glass;
+        if gl.shaped.as_ref().is_some_and(|o| o.found)
+            && cantus_engine::fx::aula_store::outline_now(want.0, want.1)
+                .is_some_and(|o| Some(o.seconds) == gl.shaped.as_ref().map(|s| s.seconds))
+        {
+            arrived = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(arrived, "the cathedral's picture never came");
 }
