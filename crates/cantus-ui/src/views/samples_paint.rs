@@ -92,7 +92,11 @@ pub fn detail_cols(ctx: &egui::Context, s: &Style, d: &Details) -> SoundCols {
             .key
             .as_deref()
             .map_or(0.0, |t| label_w(ctx, s, t) + 2.0 * CHIP_PAD * k),
-        bpm: d.bpm.as_deref().map_or(0.0, |t| label_w(ctx, s, t)),
+        // r51:w-editors — room for the tempo's tag pill too.
+        bpm: d
+            .bpm
+            .as_deref()
+            .map_or(0.0, |t| label_w(ctx, s, t) + 2.0 * CHIP_PAD * k),
         len: label_w(ctx, s, &d.len),
     }
 }
@@ -115,6 +119,15 @@ impl SoundCols {
             .map(|w| w + COL_GAP * k)
             .sum()
     }
+}
+
+/// r51:w-editors — the row's leading waveform in a tall row, wide.
+const BIG_WAVE: f32 = 56.0;
+
+/// r51:w-editors — a sound's row is tall (the board's 30 pt): the waveform leads it and its
+/// tags are quiet pills.
+fn tall(r: Rect, s: &Style) -> bool {
+    r.height() >= 28.0 * s.k
 }
 
 /// The thumbnail's width.
@@ -204,23 +217,42 @@ pub fn row_with(
         );
     }
     x += 13.0 * k;
-    let ir = Rect::from_center_size(pos2(x + 7.0 * k, cy), vec2(14.0, 12.0) * k);
     let ink = if look.playing || look.selected {
         room.accent
     } else {
         room.ink3
     };
+    // r51:w-editors — the board «Formas de onda»: in a tall row (30 pt) the sound's own
+    // waveform, 56 wide, leads it, so a hit, a loop and a pad read apart before they are
+    // heard (computed once from the file on the thumbnails' worker, `samples_thumbs`).
     match wave {
-        Some((peaks, _, _)) if peaks.len() >= 2 => thumb(b, ir, peaks, ink, s),
-        _ => paint_icon(b, ir, s, icon, ink),
+        Some((peaks, _, _)) if peaks.len() >= 2 && tall(r, s) => {
+            let wr = Rect::from_min_size(pos2(x, cy - 10.0 * k), vec2(BIG_WAVE * k, 20.0 * k));
+            let wink = if look.playing || look.selected {
+                room.accent
+            } else {
+                crate::kit::color::mix(room.ink3, room.ink2, 0.5)
+            };
+            self::wave(b, wr, peaks, wink, s);
+            x += (BIG_WAVE + 8.0) * k;
+        }
+        Some((peaks, _, _)) if peaks.len() >= 2 => {
+            let ir = Rect::from_center_size(pos2(x + 7.0 * k, cy), vec2(14.0, 12.0) * k);
+            thumb(b, ir, peaks, ink, s);
+            x += 20.0 * k;
+        }
+        _ => {
+            let ir = Rect::from_center_size(pos2(x + 7.0 * k, cy), vec2(14.0, 12.0) * k);
+            paint_icon(b, ir, s, icon, ink);
+            x += 20.0 * k;
+        }
     }
-    x += 20.0 * k;
     let right = if look.playing {
         r.right() - 20.0 * k
     } else {
         r.right() - 6.0 * k
     };
-    let ink = if look.dim || wave.is_some() {
+    let ink = if look.dim || (wave.is_some() && !tall(r, s)) {
         room.ink2
     } else {
         room.ink1
@@ -710,6 +742,20 @@ pub fn line(
 /// table drops it for every row alike, then the key; the name is what is cut, never a
 /// length or a tempo.
 #[allow(clippy::too_many_arguments)]
+/// r51:w-editors — a key or a tempo as a quiet tag: the well's colour, the words in ink 2.
+fn quiet_tag(b: &mut Brush, chip: Rect, word: &str, s: &Style) {
+    let room = super::room::Room::of(&s.t);
+    let fill = crate::kit::color::mix(room.base, room.well, 0.85);
+    b.rrect(b.snap_rect(chip), chip.height() * 0.5, Fill::Solid(fill));
+    let ink = crate::kit::color::ensure_contrast(room.ink2, fill, 4.5);
+    let _ = text::paint(
+        b,
+        chip,
+        &Text::new(word, Role::Label, ink).align(Align2::CENTER_CENTER),
+        s.tk(),
+    );
+}
+
 fn sound_columns(
     b: &mut Brush,
     r: Rect,
@@ -772,26 +818,30 @@ fn sound_columns(
                 pos2(cx + cols.key - tw, cy - 8.0 * k),
                 pos2(cx + cols.key, cy + 8.0 * k),
             );
-            b.rrect(
-                chip,
-                chip.height() * 0.5,
-                Fill::Solid(with_alpha(
-                    s.t.selection,
-                    if s.t.dark { 0.20 } else { 0.12 },
-                )),
-            );
-            b.rrect_stroke(
-                chip,
-                chip.height() * 0.5,
-                b.px(),
-                with_alpha(s.t.selection, 0.5),
-            );
-            let _ = text::paint(
-                b,
-                chip,
-                &Text::new(key, Role::Label, s.t.text).align(Align2::CENTER_CENTER),
-                s.tk(),
-            );
+            if tall(r, s) {
+                quiet_tag(b, chip, key, s);
+            } else {
+                b.rrect(
+                    chip,
+                    chip.height() * 0.5,
+                    Fill::Solid(with_alpha(
+                        s.t.selection,
+                        if s.t.dark { 0.20 } else { 0.12 },
+                    )),
+                );
+                b.rrect_stroke(
+                    chip,
+                    chip.height() * 0.5,
+                    b.px(),
+                    with_alpha(s.t.selection, 0.5),
+                );
+                let _ = text::paint(
+                    b,
+                    chip,
+                    &Text::new(key, Role::Label, s.t.text).align(Align2::CENTER_CENTER),
+                    s.tk(),
+                );
+            }
         }
         cx += cols.key + COL_GAP * k;
     }
@@ -803,12 +853,23 @@ fn sound_columns(
             continue;
         }
         if let Some(t) = t {
-            let _ = text::paint(
-                b,
-                Rect::from_min_max(pos2(cx - 2.0 * k, r.top()), pos2(cx + w, r.bottom())),
-                &Text::new(t, Role::Label, c).align(Align2::RIGHT_CENTER),
-                s.tk(),
-            );
+            let tempo = d.bpm.as_deref() == Some(t) && w == cols.bpm;
+            if tempo && tall(r, s) {
+                // r51:w-editors — the tempo a quiet tag, as the key.
+                let tw = label_w(b.ctx(), s, t) + 2.0 * CHIP_PAD * k;
+                let chip = Rect::from_min_max(
+                    pos2(cx + w - tw, cy - 8.0 * k),
+                    pos2(cx + w, cy + 8.0 * k),
+                );
+                quiet_tag(b, chip, t, s);
+            } else {
+                let _ = text::paint(
+                    b,
+                    Rect::from_min_max(pos2(cx - 2.0 * k, r.top()), pos2(cx + w, r.bottom())),
+                    &Text::new(t, Role::Label, c).align(Align2::RIGHT_CENTER),
+                    s.tk(),
+                );
+            }
         }
         cx += w + COL_GAP * k;
     }

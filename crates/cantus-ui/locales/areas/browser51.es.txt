@@ -1,0 +1,6 @@
+# Ronda 51 (w-editors): browser51
+browser51.starter_line = {pack} · {mb} MB · {licence}
+browser51.licence_by = {licence}, crédito {author}
+browser51.key = {root} {mode}
+browser51.minor = menor
+browser51.major = mayor

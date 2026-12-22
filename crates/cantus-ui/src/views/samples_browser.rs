@@ -409,26 +409,44 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
         .filter(|_| body.height() >= super::samples_detail::MIN_BODY * k);
     let (body, detail) = match chosen {
         Some(p) => {
+            // r51:w-editors — the board «Formas de onda»: the chosen sound's player at the
+            // foot, the panel's width, where the hint line was.
             let card = Rect::from_min_max(
-                pos2(
-                    full.left() + 8.0 * k,
-                    body.bottom() - (super::samples_detail::HEIGHT + 6.0) * k,
-                ),
-                pos2(full.right() - 8.0 * k, body.bottom() - 6.0 * k),
+                pos2(full.left(), full.bottom() - super::samples_detail::HEIGHT * k),
+                full.max,
             );
             let wave = super::samples_detail::card(app, ui, &s, card, &p);
             // r39:lo-rest — the preview's keys inside its card (des-views).
             let (.., keys) = super::samples_detail::card_rects(card, k);
             card_keys = Some(card_controls(app, ui, &s, keys, &p));
+            // A notice (installed, failed) keeps its line, over the player.
+            let above = if app.samples.notice.is_some() || app.samples.preview.error.is_some() {
+                card.top() - foot.height()
+            } else {
+                card.top()
+            };
             (
-                Rect::from_min_max(body.min, pos2(body.right(), card.top() - 6.0 * k)),
+                Rect::from_min_max(body.min, pos2(body.right(), above)),
                 Some((card, wave)),
             )
         }
         None => (body, None),
     };
     let rows = tree(app, ui, &s, body);
-    let preview = foot_line(app, ui, &s, foot, detail.is_some()).or(card_keys);
+    let preview = match detail {
+        // r51:w-editors — the player holds the foot; a notice sits over it.
+        Some((card, _)) => {
+            if app.samples.notice.is_some() || app.samples.preview.error.is_some() {
+                let line = Rect::from_min_max(
+                    pos2(foot.left(), card.top() - foot.height()),
+                    pos2(foot.right(), card.top()),
+                );
+                let _ = foot_line(app, ui, &s, line, true);
+            }
+            card_keys
+        }
+        None => foot_line(app, ui, &s, foot, false),
+    };
     app.samples.geometry = Some(BrowserGeometry {
         rect: full,
         search,
@@ -504,6 +522,8 @@ fn tree(app: &mut CantusApp, ui: &mut Ui, s: &Style, body: Rect) -> Vec<Row> {
                     Kind::Group(_) => 26.0 * k,
                     Kind::Chips => 30.0 * k,
                     Kind::File if searching => 36.0 * k,
+                    // r51:w-editors — a sound's row 30 high: its waveform leads it.
+                    Kind::File => 30.0 * k,
                     _ => row_h,
                 };
                 let sense = match item.kind {
@@ -831,40 +851,53 @@ fn starter_card(
         .map(super::samples_content::install_error_text);
     let k = s.k;
     let lang = crate::i18n::locale().code();
-    // The words wrap to the card's width; the card grows to hold them.
-    let text_left = area.left() + 44.0 * k;
-    let wrap = (area.right() - 12.0 * k - text_left).max(40.0);
+    // r51:w-editors — the board «Formas de onda»: the card a line shorter — its title, then
+    // the pack, its size and its licence on one line (the licence's sentence on the hint).
+    let text_left = area.left() + 10.0 * k;
+    let wrap = (area.right() - 10.0 * k - text_left).max(40.0);
     let mb = pack.download_size() as f64 / 1e6;
+    // What the licence asks: nothing (CC0), or credit to the author (CC BY, whose full
+    // credit line Sound packs… shows before the download — ADR 0042), said on the line.
+    let (licence_word, licence) = match (pack.licence_kind(), &pack.attribution) {
+        (Some(l), Some(a)) if l.needs_credit() => (
+            tf(
+                "browser51.licence_by",
+                &[("licence", &l.name()), ("author", &a.author)],
+            ),
+            tf(
+                "samples.starter.licence_by",
+                &[("licence", &l.name()), ("author", &a.author)],
+            ),
+        ),
+        (Some(l), _) => (l.name().to_string(), t("samples.starter.licence")),
+        _ => ("CC0".to_string(), t("samples.starter.licence")),
+    };
     let body = tf(
-        "samples.starter.body",
-        &[("pack", &pack.name.get(lang)), ("mb", &format!("{mb:.0}"))],
+        "browser51.starter_line",
+        &[
+            ("pack", &pack.name.get(lang)),
+            ("mb", &format!("{mb:.0}")),
+            ("licence", &licence_word),
+        ],
     );
     let body_g = ui
         .painter()
-        .layout(body, Role::Body.font(s.tk()), s.t.text_dim, wrap);
-    // What the licence asks, in a line: nothing (CC0), or credit to the author (CC BY,
-    // whose full credit line Sound packs… shows before the download — ADR 0042).
-    let licence = match (pack.licence_kind(), &pack.attribution) {
-        (Some(l), Some(a)) if l.needs_credit() => tf(
-            "samples.starter.licence_by",
-            &[("licence", &l.name()), ("author", &a.author)],
-        ),
-        _ => t("samples.starter.licence"),
-    };
-    let lic_g = ui
-        .painter()
-        .layout(licence, Role::Micro.font(s.tk()), s.t.text_dim, wrap);
-    let title_h = 26.0 * k;
-    let text_h = title_h + body_g.size().y + 4.0 * k + lic_g.size().y;
+        .layout(body, Role::Label.font(s.tk()), s.t.text_dim, wrap);
+    let title_h = 20.0 * k;
+    let text_h = title_h + body_g.size().y;
     let actions_h = if matches!(status, cantus_content::Status::Busy(_)) {
         76.0 * k
     } else {
-        40.0 * k
+        34.0 * k
     };
     let rect = Rect::from_min_size(
         area.min,
-        vec2(area.width(), 12.0 * k + text_h + 10.0 * k + actions_h),
+        vec2(area.width(), 8.0 * k + text_h + 6.0 * k + actions_h),
     );
+    let hover = ui.interact(rect, egui::Id::new("samples-starter-card"), Sense::hover());
+    if hover.hovered() {
+        crate::kit::hint::set_text(ui.ctx(), &licence, "", crate::kit::hint::Caps::NONE);
+    }
     with_brush(ui.painter(), |b| {
         crate::kit::light::raised(
             b,
@@ -877,33 +910,24 @@ fn starter_card(
                 ..Default::default()
             },
         );
-        // r37:finish — the kit's own picture (the track headers' drums), not a brown box.
         paint::line(
             b,
             Rect::from_min_max(
-                pos2(text_left, rect.top() + 10.0 * k),
-                pos2(rect.right() - 10.0 * k, rect.top() + 10.0 * k + title_h),
+                pos2(text_left, rect.top() + 8.0 * k),
+                pos2(rect.right() - 10.0 * k, rect.top() + 8.0 * k + title_h),
             ),
             s,
             Src::Key("samples.starter.title"),
-            Role::Title,
+            Role::Control,
             s.t.text,
             Align2::LEFT_CENTER,
         );
     });
-    let body_at = pos2(text_left, rect.top() + 10.0 * k + title_h);
-    let lic_at = body_at + vec2(0.0, body_g.size().y + 4.0 * k);
-    crate::icons::paint_track_icon(
-        ui.painter(),
-        Rect::from_min_size(rect.min + vec2(11.0, 13.0) * k, vec2(24.0, 24.0) * k),
-        cantus_core::TrackIcon::Drums,
-        s.t.text,
-    ); // r37:finish
+    let body_at = pos2(text_left, rect.top() + 8.0 * k + title_h);
     ui.painter().galley(body_at, body_g, s.t.text_dim);
-    ui.painter().galley(lic_at, lic_g, s.t.text_dim);
     let inner = Rect::from_min_max(
-        pos2(rect.left() + 12.0 * k, rect.bottom() - actions_h),
-        pos2(rect.right() - 12.0 * k, rect.bottom() - 6.0 * k),
+        pos2(rect.left() + 10.0 * k, rect.bottom() - actions_h),
+        pos2(rect.right() - 10.0 * k, rect.bottom() - 6.0 * k),
     );
     ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
         ui.spacing_mut().item_spacing = vec2(6.0 * k, 6.0 * k);
@@ -1382,76 +1406,59 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
     let k = s.k;
     let fam_id = egui::Id::new("samples-family");
     let mut fam = ui.ctx().data(|d| d.get_temp::<usize>(fam_id)).unwrap_or(0);
-    // r46:grooves — the families, then «Grooves» (a tab that opens the Grooves panel).
+    // r46:grooves — the families, then «Grooves» (a chip that opens the Grooves panel).
     let tabs: Vec<&str> = FAMILIES.iter().copied().chain([GROOVES_TAB]).collect(); // r46:grooves
-    let n = tabs.len(); // r46:grooves
-    let widest = tabs // r46:grooves
-        .iter()
-        .map(|key| {
-            crate::kit::text::measure(
-                ui.ctx(),
-                &crate::kit::text::Text::key(key, Role::Control, s.t.text),
-                s.tk(),
-            )
-            .x
-        })
-        .fold(0.0f32, f32::max);
-    let seg = widest + 16.0 * k;
-    let fit = ((width / seg).floor() as usize).clamp(1, n);
-    let rows = n.div_ceil(fit);
-    let per_row = n.div_ceil(rows);
-    let row_h = 24.0 * k;
-    let gap = 4.0 * k;
-    let mut keys = Vec::with_capacity(n);
+    // r51:w-editors — the board «Formas de onda»: chips as wide as their words, wrapping
+    // as the panel narrows (round 39's two rows of equal keys left gaps).
+    let (h, gap, pad) = (22.0 * k, 6.0 * k, 9.0 * k);
+    let room = super::room::Room::of(&s.t);
+    let mut keys = Vec::with_capacity(tabs.len());
+    let mut chips = Vec::with_capacity(tabs.len());
+    let (mut x, mut y) = (left, top);
+    for key in &tabs {
+        let tx = crate::kit::text::Text::key(key, Role::Control, s.t.text);
+        let w = crate::kit::text::measure(ui.ctx(), &tx, s.tk()).x + 2.0 * pad;
+        if x > left && x + w > left + width {
+            x = left;
+            y += h + gap;
+        }
+        chips.push(Rect::from_min_size(pos2(x, y), vec2(w, h)));
+        x += w + gap;
+    }
     let mut hovered_any = false;
-    for row in 0..rows {
-        let first = row * per_row;
-        let last = (first + per_row).min(n);
-        let rect = Rect::from_min_size(
-            pos2(left, top + row as f32 * (row_h + gap)),
-            vec2(width, row_h),
-        );
-        let resp = ui.interact(rect, egui::Id::new(("samples-tabs", row)), Sense::click());
-        let count = last - first;
-        let hovered = resp
-            .hover_pos()
-            .and_then(|p| crate::kit::segmented::hit(rect, count, p.x));
+    for (i, (key, r)) in tabs.iter().zip(&chips).enumerate() {
+        let resp = ui.interact(*r, egui::Id::new(("samples-chip", i)), Sense::click());
         if resp.clicked() {
-            if let Some(i) = hovered {
-                if first + i == FAMILIES.len() {
-                    // r46:grooves — the Grooves tab: the panel opens; the family stays.
-                    ui.ctx()
-                        .data_mut(|d| d.insert_temp(open_grooves_id(), true)); // r46:grooves
-                } else {
-                    fam = first + i;
-                    ui.ctx().data_mut(|d| d.insert_temp(fam_id, fam));
-                }
+            if i == FAMILIES.len() {
+                // r46:grooves — the Grooves chip: the panel opens; the family stays.
+                ui.ctx()
+                    .data_mut(|d| d.insert_temp(open_grooves_id(), true)); // r46:grooves
+            } else {
+                fam = i;
+                ui.ctx().data_mut(|d| d.insert_temp(fam_id, fam));
             }
         }
         hovered_any |= resp.hovered();
-        let labels: Vec<Src<'_>> = tabs[first..last].iter().map(|k| Src::Key(k)).collect(); // r46:grooves
-        let selected = if (first..last).contains(&fam) {
-            fam - first
+        let on = i == fam;
+        let fill = if on {
+            crate::kit::color::mix(room.raised, room.accent, if room.dark { 0.30 } else { 0.22 })
+        } else if resp.hovered() {
+            room.well_hi
         } else {
-            count + 1 // none in this row
+            crate::kit::color::mix(room.base, room.raised, 0.70)
+        };
+        let ink = if on || resp.hovered() {
+            room.ink1
+        } else {
+            crate::kit::color::ensure_contrast(room.ink2, fill, 4.5)
         };
         with_brush(ui.painter(), |b| {
-            crate::kit::segmented::paint(
-                b,
-                rect,
-                s,
-                crate::kit::State::of(&resp, false),
-                &labels,
-                selected,
-                hovered,
-            )
+            b.register(*r, "samples_chip", &[crate::kit::Tok::Panel], &[]);
+            b.rrect(b.snap_rect(*r), 0.5 * h, Fill::Solid(fill));
+            paint::line(b, *r, s, Src::Key(key), Role::Control, ink, Align2::CENTER_CENTER);
         });
-        for i in 0..count {
-            // r46:grooves — the Grooves tab is not a family: its place is kept apart.
-            if first + i == FAMILIES.len() {
-                continue;
-            }
-            keys.push(crate::kit::segmented::segment(rect, count, i));
+        if i != FAMILIES.len() {
+            keys.push(*r);
         }
     }
     if hovered_any {
@@ -1462,10 +1469,7 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
             crate::kit::hint::Caps::NONE,
         );
     }
-    let all = Rect::from_min_size(
-        pos2(left, top),
-        vec2(width, rows as f32 * row_h + (rows - 1) as f32 * gap),
-    );
+    let all = Rect::from_min_max(pos2(left, top), pos2(left + width, y + h));
     (all, keys)
 }
 

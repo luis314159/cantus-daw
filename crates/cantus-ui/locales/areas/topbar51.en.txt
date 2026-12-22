@@ -1,0 +1,4 @@
+# Round 51 (w-editors): topbar51
+# Every key here needs its twin in topbar51.es.txt.
+topbar51.armed_n_one = 1 armed
+topbar51.armed_n = {n} armed

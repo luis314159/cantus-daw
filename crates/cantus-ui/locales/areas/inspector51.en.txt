@@ -1,0 +1,11 @@
+# Round 51 (w-editors): inspector51
+# Every key here needs its twin in inspector51.es.txt.
+inspector51.more = More
+inspector51.prefx = Pre FX · Latency
+inspector51.level = Level
+inspector51.level_tip = Click for the width, the VCAs and the safe switches
+inspector51.open = Open
+inspector51.layout = Inspector
+inspector51.layout.card = Card and tiles
+inspector51.layout.rows = Rows (round 39)
+inspector51.layout.note = Card and tiles: the strip's level, pan, M and S on a card at the top; the folded sections as tiles that show their value. Rows keeps the earlier sheet.

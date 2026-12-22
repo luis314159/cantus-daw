@@ -23,6 +23,8 @@
 
 #[path = "inspector_audio.rs"]
 pub mod audio;
+#[path = "inspector_card51.rs"]
+pub mod card; // r51:w-editors — the channel card (the board «Ficha del canal»)
 #[path = "inspector_channel.rs"]
 mod channel;
 #[path = "inspector_eq.rs"]
@@ -280,6 +282,7 @@ impl Inspector {
             s: *s,
             col,
             last_led: Rect::NOTHING,
+            flow: Default::default(), // r51:w-editors
         }
     }
 }
@@ -527,8 +530,19 @@ impl Inspector {
         }
         self.brush.begin(ui.ctx());
         let mut chan = std::mem::take(&mut self.chan);
+        // r51:w-editors — the channel's card: a strip shown in the card look.
+        let carded = card_strip(app, subject);
         {
             let mut sh = self.sheet(ui, s, col);
+            sh.flow.card = card::on(app);
+            if let Some((ms, hue)) = carded.and_then(|(id, hue)| {
+                app.project().strip(id).map(|m| (m, hue))
+            }) {
+                card::card(&mut sh, app, ms, hue, &mut chan.level_meter);
+                if sheet::is_open(sh.ui.ctx(), "inspector.level") {
+                    sections::level(&mut sh, app, Some(ms), false, &mut chan.level_meter);
+                }
+            }
             channel::show(&mut sh, &mut chan, app, subject, strip);
             // The Modulators of the track, its channel, the master (ADR 0057): folded with
             // their count after the channel's sections (des-mixer), a click away.
@@ -547,6 +561,11 @@ impl Inspector {
                 if sh.fold(key, n > 0, &count) {
                     modulators::show(&mut sh, app, host, key);
                 }
+            }
+            // r51:w-editors — the card look's last tile: Pre FX and the delay compensation.
+            if card::on(app) {
+                record::input_tile(&mut sh, app, strip);
+                sh.flow.on = false;
             }
             sh.ui.add_space(s.d(10.0));
         }
@@ -621,16 +640,39 @@ impl Inspector {
             ],
             &[],
         );
-        b.rect(b.snap_rect(rect), Fill::Solid(p.surface));
-        let stripe = subject_hue(app, subject).unwrap_or(p.ink3);
-        b.rect(
-            b.snap_rect(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height()))),
-            Fill::Solid(stripe),
-        );
-        let base = rect.top() + 18.0;
+        // r51:w-editors — in the card look a strip's title is its card's band: the desk's
+        // bright band in its colour, inset as the card, its words in the band's ink.
+        let banded = card_strip(app, subject).map(|(_, hue)| card::band(hue, s));
+        let (ink1, ink3) = match banded {
+            Some((_, ink)) => (ink, ink),
+            None => (p.ink1, p.ink3),
+        };
+        if let Some((fill, _)) = banded {
+            b.rect(b.snap_rect(rect), Fill::Solid(p.base));
+            let band = Rect::from_min_max(
+                pos2(rect.left() + s.s(card::INSET), rect.top() + s.s(4.0)),
+                pos2(rect.right() - s.s(card::INSET), rect.bottom()),
+            );
+            b.rrect(b.snap_rect(band), s.r(6.0), Fill::Solid(fill));
+            let low = Rect::from_min_max(pos2(band.left(), band.center().y), band.max);
+            b.rect(b.snap_rect(low), Fill::Solid(fill));
+        } else {
+            b.rect(b.snap_rect(rect), Fill::Solid(p.surface));
+            let stripe = subject_hue(app, subject).unwrap_or(p.ink3);
+            b.rect(
+                b.snap_rect(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height()))),
+                Fill::Solid(stripe),
+            );
+        }
+        let inset = if banded.is_some() {
+            s.s(card::INSET)
+        } else {
+            0.0
+        };
+        let base = rect.top() + 18.0 + inset * 0.2;
         // The more key at the right: the panel's menu.
         let more = Rect::from_center_size(
-            pos2(rect.right() - 16.0, rect.center().y),
+            pos2(rect.right() - 16.0 - inset, rect.center().y + inset * 0.2),
             Vec2::new(20.0, 20.0),
         );
         let mr = ui.interact(more, Id::new("inspector-title-menu"), Sense::click());
@@ -643,12 +685,12 @@ impl Inspector {
             more.center(),
             12.0,
             crate::kit::glyph_mixer::MGlyph::More,
-            if mr.hovered() {
-                crate::kit::glyph_mixer::Ink::Hover
-            } else {
-                crate::kit::glyph_mixer::Ink::Rest
+            match (banded, mr.hovered()) {
+                (Some((_, ink)), _) => crate::kit::glyph_mixer::Ink::Solid(ink),
+                (None, true) => crate::kit::glyph_mixer::Ink::Hover,
+                (None, false) => crate::kit::glyph_mixer::Ink::Rest,
             },
-            p.surface,
+            banded.map_or(p.surface, |(f, _)| f),
         );
         if mr.hovered() {
             // r39:ux-a — the help line (ADR 0109).
@@ -680,9 +722,9 @@ impl Inspector {
             what_w + 1.0,
             11.0,
             W::Regular,
-            p.ink3,
+            ink3,
         );
-        let mut x = rect.left() + 12.0;
+        let mut x = rect.left() + 12.0 + inset;
         if let Some(n) = match subject {
             Subject::Strip(id) => app.project().strip_number(id),
             _ => None,
@@ -702,7 +744,7 @@ impl Inspector {
                 24.0,
                 10.0,
                 W::Regular,
-                p.ink3,
+                ink3,
             );
             x += nw + 6.0;
         }
@@ -718,7 +760,7 @@ impl Inspector {
             (right - x).max(10.0),
             13.0,
             W::Medium,
-            p.ink1,
+            ink1,
         );
     }
 
@@ -782,6 +824,20 @@ impl Inspector {
         if r.clicked() {
             self.collapsed = false;
         }
+    }
+}
+
+/// r51:w-editors — the strip a card is drawn for, and its colour: a strip's own sheet in
+/// the card look.
+fn card_strip(app: &CantusApp, subject: Subject) -> Option<(StripId, egui::Color32)> {
+    if !card::on(app) {
+        return None;
+    }
+    match subject {
+        Subject::Strip(id) if app.project().strip(id).is_some() => {
+            Some((id, subject_hue(app, subject).unwrap_or(Style::current().t.brand)))
+        }
+        _ => None,
     }
 }
 

@@ -375,10 +375,26 @@ pub(super) fn windows_in(app: &mut CantusApp, ui: &mut Ui, c: &[Rect; 7], box_h:
         let all = Rect::from_min_max(c[0].min, c[6].max);
         b.register(all, "toolbar_key", crate::kit::cap::WELL_KEY_TOKENS, &[]);
         p::joined(b, c, s);
+        // r51:w-editors — the board: a shown view's glyph in the primary ink with a line of
+        // the accent under it (round 45 tinted its key, hard to tell from three of seven).
+        let line = crate::kit::color::ensure_contrast(s.t.highlight, s.t.well, 3.0);
         for i in 0..7 {
-            let st = State::of(&resps[i], keys[i].1);
+            let on = keys[i].1;
+            let st = State::of(&resps[i], false);
             p::tint(b, c[i], s, st, s.t.highlight, 0.16);
-            p::icon(b, c[i], s, keys[i].0, st, s.t.highlight, box_h);
+            let ink = State {
+                hovered: st.hovered || on,
+                ..st
+            };
+            p::icon(b, c[i], s, keys[i].0, ink, s.t.highlight, box_h);
+            if on {
+                let w = 16.0 * s.k;
+                let r = Rect::from_min_size(
+                    Pos2::new(c[i].center().x - 0.5 * w, c[i].bottom() - 4.0 * s.k),
+                    egui::vec2(w, 2.0 * s.k),
+                );
+                b.rrect(b.snap_rect(r), s.k, Fill::Solid(line));
+            }
         }
     });
     for (i, resp) in resps.into_iter().enumerate() {
@@ -393,6 +409,12 @@ pub(super) fn windows_in(app: &mut CantusApp, ui: &mut Ui, c: &[Rect; 7], box_h:
 // ---- the inputs ----------------------------------------------------------------------
 
 const LAMP_WORDS: [&str; 2] = ["topbar.midi", "topbar.armed"];
+
+thread_local! {
+    /// r51:w-editors — «1 armed», rebuilt only when the count or the language changes.
+    static ARMED_WORDS: std::cell::RefCell<(Option<(usize, crate::i18n::Locale)>, String)> =
+        const { std::cell::RefCell::new((None, String::new())) };
+}
 
 /// Where the inputs' parts sit, from the well's left: the divider, the arm ring, the word,
 /// the count's right edge; and the well's width.
@@ -532,36 +554,32 @@ pub fn inputs(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 b.px(),
                 opaque(s.t.inner_shadow),
             );
+            // r51:w-editors — the board's lamps: the armed tracks a disc like MIDI's, red
+            // while any is armed, and its count in the words («1 armed»).
             let rc = Pos2::new(well.left() + ring, well.center().y);
             let ac = if armed > 0 {
                 s.t.danger
             } else {
                 mix(s.t.well, ink3(s), 0.5)
             };
-            b.circle_stroke(rc, 3.5 * k, 1.2 * k, ac);
             if armed > 0 {
-                b.circle(rc, 1.6 * k, Fill::Solid(ac));
+                b.circle(rc, 4.5 * k, Fill::Solid(ac.gamma_multiply(0.2)));
             }
+            b.circle(rc, 2.5 * k, Fill::Solid(ac));
             let wr = Rect::from_min_max(
                 Pos2::new(well.left() + word, well.top()),
                 Pos2::new(well.left() + count, well.bottom()),
             );
-            p::words_key(
-                b,
-                wr,
-                LAMP_WORDS[1],
-                Role::Label,
-                11.0,
-                ink2(s),
-                Align2::LEFT_CENTER,
-                s,
-            );
-            let (role, ink) = if armed > 0 {
-                (Role::Control, s.t.danger)
-            } else {
-                (Role::Label, ink3(s))
-            };
-            p::words(b, wr, &n, role, 11.0, ink, Align2::RIGHT_CENTER, s);
+            ARMED_WORDS.with(|c| {
+                let mut c = c.borrow_mut();
+                let lang = crate::i18n::locale();
+                if c.0 != Some((armed, lang)) {
+                    c.0 = Some((armed, lang));
+                    c.1 = crate::i18n::tf_count("topbar51.armed_n", armed, &[]);
+                }
+                let ink = if armed > 0 { ink1(s) } else { ink2(s) };
+                p::words(b, wr, &c.1, Role::Label, 11.0, ink, Align2::LEFT_CENTER, s);
+            });
         });
     });
     let m_settings = m.secondary_clicked();

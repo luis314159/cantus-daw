@@ -51,6 +51,8 @@ pub mod sync_service;
 pub mod tap;
 #[path = "transport_tempo.rs"]
 pub(crate) mod tempo;
+/// r51:w-editors — the tempo's typed words and the metre's steps (the tests read them).
+pub use tempo::{metre_stepped as step_metre, parse_typed as parse_typed_tempo};
 #[path = "transport_title.rs"]
 pub mod title;
 
@@ -90,6 +92,23 @@ pub fn group_style_at(_g: Group, width: f32) -> Style {
     bar_style_at(width)
 }
 
+/// r51:w-editors — where the parts of a control take the pointer (none before a frame).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Spots<const N: usize>(pub [egui::Rect; N]);
+
+impl<const N: usize> Default for Spots<N> {
+    fn default() -> Self {
+        Spots([egui::Rect::NOTHING; N])
+    }
+}
+
+impl<const N: usize> std::ops::Deref for Spots<N> {
+    type Target = [egui::Rect; N];
+    fn deref(&self) -> &[egui::Rect; N] {
+        &self.0
+    }
+}
+
 /// The top bar's own state, kept on the application (`CantusApp::topbar`).
 #[derive(Debug, Default)]
 pub struct TopBar {
@@ -97,8 +116,19 @@ pub struct TopBar {
     pub tap: tap::TapTempo,
     /// Where the tempo well was drawn last frame (published geometry: tests aim with it).
     pub tempo_well: Option<egui::Rect>,
-    /// What a drag on the tempo moved under a tenth of a BPM so far.
+    /// Where each part of the tempo's number takes the pointer last frame — the whole BPM,
+    /// its tenths, hundredths and thousandths (round 51, FL's way; published: tests aim
+    /// with it).
+    pub tempo_parts: Spots<4>,
+    /// Where the metre's numerator and denominator take the pointer last frame.
+    pub metre_parts: Spots<2>,
+    /// What a drag on the tempo moved under one step of its part so far.
     pub(crate) tempo_rest: f64,
+    /// The drag under way on the tempo: the part it took and the tempo it started from (the
+    /// pill says the change from there).
+    pub(crate) tempo_drag: Option<(tempo::Part, f64)>,
+    /// What a drag on the metre moved under one step so far, and the part it took.
+    pub(crate) metre_drag: Option<(usize, f32)>,
     /// What the wheel turned under a whole notch so far (a touchpad's fractions).
     pub(crate) tempo_notches: f32,
     pub(crate) tap_origin: Option<std::time::Instant>,

@@ -149,7 +149,9 @@ fn a_wheel_step_inside_a_ramp_moves_its_start_by_one() {
         .clear();
     };
     frame(&mut a, vec![]);
-    let well = a.topbar.tempo_well.expect("the tempo well is drawn");
+    // r51:w-editors — the whole BPM's part of the number (each part is its own control).
+    let well = a.topbar.tempo_parts[0];
+    assert!(well.width() > 0.0, "the tempo well is drawn");
     frame(&mut a, vec![egui::Event::PointerMoved(well.center())]);
     frame(
         &mut a,

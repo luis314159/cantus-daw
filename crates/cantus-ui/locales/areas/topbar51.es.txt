@@ -1,0 +1,3 @@
+# Ronda 51 (w-editors): topbar51
+topbar51.armed_n_one = 1 armada
+topbar51.armed_n = {n} armadas

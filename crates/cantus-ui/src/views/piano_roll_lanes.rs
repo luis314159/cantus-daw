@@ -120,6 +120,9 @@ pub struct LanesView {
     /// r48:drum (ADR 0185) — the kit's grid is the calm rows': the cells beside the lanes say
     /// which row they edit and hold the hi-hat's scale.
     pub calm: bool,
+    /// r51:w-editors — the roll is in the board's look: the velocity's + at the cell's left,
+    /// its scale (0 · 64 · 127) at its right.
+    pub lined: bool,
     /// r48:motor (ADR 0188) — the rows of the notes' chance, repeats, pan and fine pitch
     /// shown; which of them the instrument plays; a stroke in one under way.
     pub step: [bool; 4],
@@ -143,7 +146,8 @@ impl Default for LanesView {
             expr_drag: None,
             art: false,  // r42:strings-rec
             kit: false,  // r47:drummer
-            calm: false, // r48:drum
+            calm: false,  // r48:drum
+            lined: false, // r51:w-editors
             step: [false; 4],
             plays: [true; 4],
             step_drag: None,
@@ -275,6 +279,17 @@ pub(super) struct CellParts {
 }
 
 pub(super) fn cell_parts(cell: Rect, row: LaneRow, calm: bool, s: &Style) -> CellParts {
+    cell_parts_in(cell, row, calm, false, s)
+}
+
+/// [`cell_parts`], in the board's look when `lined` (r51:w-editors).
+pub(super) fn cell_parts_in(
+    cell: Rect,
+    row: LaneRow,
+    calm: bool,
+    lined: bool,
+    s: &Style,
+) -> CellParts {
     if calm {
         return calm_parts(cell, row, s); // r48:drum
     }
@@ -287,12 +302,20 @@ pub(super) fn cell_parts(cell: Rect, row: LaneRow, calm: bool, s: &Style) -> Cel
     let key = s.s(14.0);
     let action = match row {
         LaneRow::Release | LaneRow::Art => None, // r42:strings-rec
+        // r51:w-editors — the scale takes the right: the + at the left.
+        LaneRow::Velocity if lined => Some(Rect::from_center_size(
+            pos2(top.left() + key * 0.5, top.center().y),
+            vec2(key, key),
+        )),
         _ => Some(Rect::from_center_size(
             pos2(top.right() - key * 0.5, top.center().y),
             vec2(key, key),
         )),
     };
     let name = match action {
+        Some(a) if lined && row == LaneRow::Velocity => {
+            Rect::from_min_max(pos2(a.right() + s.s(2.0), top.top()), top.max)
+        }
         Some(a) => Rect::from_min_max(top.min, pos2(a.left() - s.s(2.0), top.bottom())),
         None => top,
     };
@@ -356,7 +379,7 @@ pub fn paint_cells(b: &mut Brush, v: &LanesView, rows: &[RowRects], s: &Style) {
             b.px(),
             t.grid,
         );
-        let parts = cell_parts(rr.cell, rr.row, false, s);
+        let parts = cell_parts_in(rr.cell, rr.row, false, v.lined, s);
         if parts.name.height() > rr.cell.height() {
             continue;
         }
@@ -413,7 +436,8 @@ pub fn cell_input(
     }
     for rr in rows {
         let calm = app.piano_roll.lanes.calm; // r48:drum
-        let parts = cell_parts(rr.cell, rr.row, calm, &s);
+        let lined = app.piano_roll.lanes.lined; // r51:w-editors
+        let parts = cell_parts_in(rr.cell, rr.row, calm, lined, &s);
         // r48:drum — a click on the chosen row's name shows every row's notes again.
         let frees = calm && rr.row == LaneRow::Velocity && app.piano_roll.drum_row.is_some();
         let name = ui.interact(

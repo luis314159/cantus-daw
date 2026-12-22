@@ -366,6 +366,33 @@ fn input_list(
     (input.as_ref() != current).then_some(Command::SetTrackInput { id: tid, input })
 }
 
+/// r51:w-editors — the card look's last tile: «Pre FX · Latency», the strip's delay
+/// compensation as its value; open, the input row (`input_row`) under its band.
+pub fn input_tile(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
+    use crate::views::input_well::{self as well, Kind};
+    let Some(id) = strip else {
+        return;
+    };
+    if well::of(app.project(), id).kind == Kind::Never {
+        return;
+    }
+    let (own, wait) = well::row::delay_frames(app, id);
+    let frames = u64::from(own) + u64::from(wait);
+    let rate = app.engine.sample_rate.max(1.0);
+    let state = super::sheet::name(sh.fmt.get(
+        crate::kit::cache::key(("insp-prefx", id)),
+        frames ^ ((crate::i18n::locale() as u64) << 60),
+        |b| {
+            use std::fmt::Write as _;
+            let _ = write!(b, "{:.1} ms", frames as f64 * 1000.0 / rate);
+        },
+    ));
+    if sh.fold("inspector51.prefx", false, &state) {
+        sh.band("inspector51.prefx", crate::kit::Function::Output, None, false, None);
+        input_row(sh, app, strip);
+    }
+}
+
 /// r46:input-well — the strip's input row under its source (ADR 0176 §1, FL's insert panel):
 /// the pickup, the input and the delay compensation as one unit. Always there for a strip
 /// that can record (not the master, not a VCA), whatever plays into it.

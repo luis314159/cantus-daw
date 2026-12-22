@@ -573,6 +573,8 @@ pub struct PianoRollView {
     pub folds: std::cell::Cell<Folds>,
     /// r45:roll — the technique map's editor, while it is open (a hosted instrument's).
     pub map_edit: Option<map::MapEdit>,
+    /// r51:w-editors — how many keys the keyboard named last frame (the tests read it).
+    pub keys_named: usize,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -638,7 +640,7 @@ impl Default for PianoRollView {
         PianoRollView {
             px_per_beat: 48.0,
             scroll_beats: 0.0,
-            key_height: 14.0,
+            key_height: 16.0, // r51:w-editors — the board's rows (round 45: 14)
             ghosts: true,
             ghost_names: String::new(),
             bar_fold: 0,
@@ -680,6 +682,7 @@ impl Default for PianoRollView {
             calm: false,    // r48:drum
             folds: Default::default(),
             map_edit: None, // r45:roll
+            keys_named: 0,  // r51:w-editors
         }
     }
 }
@@ -701,6 +704,10 @@ pub(crate) struct Geo<'a> {
     pub(crate) stem: f32,     // r48:drum
     /// r48:kits (ADR 0189) — the keys the kit's rows keep silent, a bit a key.
     pub(crate) silent: u128, // r48:kits
+    /// r51:w-editors — every key named on the keyboard (the setting «All»), not only each C.
+    pub(crate) all_names: bool,
+    /// r51:w-editors — the board's look («Rejilla que se lee», the default) or round 45's.
+    pub(crate) lined: bool,
 }
 
 // r48:kits
@@ -962,6 +969,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let calm_on = calm::on(app, &axis); // r48:drum
     app.piano_roll.calm = calm_on;
     app.piano_roll.lanes.calm = calm_on;
+    let lined = tech::lined(&app.settings.roll) && !calm_on; // r51:w-editors
+    app.piano_roll.lanes.lined = lined;
     let keys_w = s.s(if calm_on {
         calm::keys_width(ui.ctx(), &axis, &s) // r48:drum
     } else if axis.pads() {
@@ -1074,7 +1083,9 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         } else {
             0.0
         },
-        silent, // r48:kits
+        silent,                                // r48:kits
+        all_names: app.settings.roll.key_names_all, // r51:w-editors
+        lined,                                      // r51:w-editors
     };
     // r47:drummer — the kit's rows on screen, for the feel column.
     let feel_rows = if feel_w > 0.0 {
@@ -1164,10 +1175,13 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 b.vline(x, f.grid.top(), f.grid.bottom(), 1.5 * s.k, s.t.danger);
             }
             if ph_x >= f.grid.left() && ph_x <= f.grid.right() {
-                b.vline(ph_x, f.grid.top(), f.grid.bottom(), 1.5 * s.k, s.t.playhead);
+                // r51:w-editors — the board's playhead in the accent, as the arrangement's.
+                let c = if geo.lined { s.t.highlight } else { s.t.playhead };
+                b.vline(ph_x, f.grid.top(), f.grid.bottom(), 1.5 * s.k, c);
             }
             drawn
         });
+        let mut named = 0;
         kit::with_brush(&ui.painter().with_clip_rect(f.keys), |b| {
             let light = keys::KeyLight {
                 hover: hover_key,
@@ -1190,7 +1204,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     };
                     calm::headers(b, &geo, f.keys, c, &h, &s);
                 }
-                None => paint::keys(b, &geo, f.keys, &light, &s),
+                None => {
+                    // r51:w-editors — how many keys it named (published for the tests).
+                    named = paint::keys(b, &geo, f.keys, &light, &s);
+                }
             }
             scale::keys(b, a, &geo, f.keys, &s); // r31 midi: the key on the keyboard
                                                  // fix-ui (review B-M4): the live zone's keys, greyed.
@@ -1286,7 +1303,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     calm::notes::seam(b, rr.body, &s); // r48:drum
                 }
                 if ph_x >= rr.body.left() && ph_x <= rr.body.right() {
-                    b.vline(ph_x, rr.body.top(), rr.body.bottom(), s.k, s.t.playhead);
+                    let c = if geo.lined { s.t.highlight } else { s.t.playhead };
+                    b.vline(ph_x, rr.body.top(), rr.body.bottom(), s.k, c); // r51:w-editors
                 }
                 let (kit, calm) = (v.lanes.kit, v.lanes.calm); // r48:drum
                 lanes::paint_name(b, rr.row, rr.body, kit, calm, &s); // r47:drummer
@@ -1302,6 +1320,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         };
         Hits {
             drawn,
+            named,
             hover: pointer.and_then(|p| geo.hit(&clip.notes, p)),
             press: press.and_then(|p| geo.hit(&clip.notes, p)),
             vel_press: press.filter(in_notes_lane).and_then(|p| {
@@ -1320,6 +1339,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         }
     };
     app.piano_roll_notes_drawn = hits.drawn;
+    app.piano_roll.keys_named = hits.named; // r51:w-editors
     app.piano_roll.ghost_names = ghost_names;
     chrome_parts(app, ui, &f, &hits, axis.len(), &s);
     rows_field(app, ui, &f, &s);
@@ -1331,6 +1351,12 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 calm::notes::cells(b, &app.piano_roll.lanes, &rows, row, &s)
             }
             None => lanes::paint_cells(b, &app.piano_roll.lanes, &rows, &s),
+        }
+        // r51:w-editors — the velocity's scale beside its lane.
+        if lined {
+            for rr in rows.iter().filter(|r| r.row == LaneRow::Velocity) {
+                paint::velocity_scale(b, rr.cell, rr.body, &s);
+            }
         }
     });
 
@@ -1520,6 +1546,8 @@ fn sounding(clip: &cantus_core::Clip, at: Ticks) -> u128 {
 /// What the painting pass found, for the input pass.
 struct Hits {
     drawn: usize,
+    /// r51:w-editors — the keys the keyboard named.
+    named: usize,
     /// The note under the pointer now, and whether it is on the resize grip.
     hover: Option<(NoteId, bool)>,
     /// The note under the pointer when the button went down.
@@ -1840,6 +1868,9 @@ pub enum More {
     /// r46:clip-make — the selected notes as an audio clip, or a riser made of them.
     ClipFromNotes,
     RiserFromNotes,
+    /// r51:w-editors — the keyboard's names: only each C, or every key (the owner's request).
+    KeyNamesC,
+    KeyNamesAll,
 }
 
 /// The "⋯" menu's view band for `track`: the keys the toolbar drops first on a short row,
@@ -1887,6 +1918,13 @@ pub fn more_items(app: &CantusApp, track: TrackId) -> Vec<(More, String, Option<
         v.push((More::ClipFromNotes, t("clip_make.menu.clip"), None));
         v.push((More::RiserFromNotes, t("clip_make.menu.riser"), None));
     }
+    // r51:w-editors — the keyboard's names, a pair of choices under their band (a keyboard,
+    // not a kit's named rows).
+    if !kit {
+        let all = app.settings.roll.key_names_all;
+        v.push((More::KeyNamesC, t("key_names.only_c"), Some(!all)));
+        v.push((More::KeyNamesAll, t("key_names.all"), Some(all)));
+    }
     v
 }
 
@@ -1917,6 +1955,8 @@ pub fn more(app: &mut CantusApp, track: TrackId, what: More) {
             app.import_expression_map(track);
         }
         More::TechniqueMap => map::open(app, track),
+        More::KeyNamesC => tech::set_key_names(app, false), // r51:w-editors
+        More::KeyNamesAll => tech::set_key_names(app, true), // r51:w-editors
         // r46:clip-make
         More::ClipFromNotes | More::RiserFromNotes => {
             if let Some(clip) = app.selected_clip {
@@ -1937,7 +1977,15 @@ fn overflow_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId) -> bool
     use kit::menu::{Check, Item};
     let entries = more_items(app, track);
     let mut items: Vec<Item<'_>> = vec![Item::Separator];
-    for (_, words, on) in &entries {
+    // Which entry each row is (a band is none).
+    let mut of: Vec<Option<usize>> = vec![None];
+    for (i, (what, words, on)) in entries.iter().enumerate() {
+        if *what == More::KeyNamesC {
+            // r51:w-editors — «Key names on the keyboard», its two choices under it.
+            items.push(Item::Band(Src::Key("key_names.band")));
+            of.push(None);
+        }
+        of.push(Some(i));
         items.push(Item::Action {
             label: Src::Str(words),
             check: match on {
@@ -1951,7 +1999,7 @@ fn overflow_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId) -> bool
         });
     }
     let (_, clicks) = kit::widgets::menu_list(ui, &items, 220.0);
-    let Some(i) = clicks.clicked.and_then(|i| i.checked_sub(1)) else {
+    let Some(i) = clicks.clicked.and_then(|i| of.get(i).copied().flatten()) else {
         return false;
     };
     let what = entries[i].0;
@@ -2023,6 +2071,12 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
             .frame(egui::Frame::NONE)
             .show(|ui| clip_menu(app, ui, track, clip));
     }
+    // r51:w-editors — the board's five units (what is edited · tools · grid and snap ·
+    // what is seen · key · actions), each parted by a line.
+    let lined = tech::lined(&app.settings.roll);
+    if lined {
+        unit_line(&mut bar, ui);
+    }
     // r39:el-views — one radio set, folded to the chosen tool when the row runs short.
     let set = Tool::ALL.map(|t| (t.icon(), t.label_key()));
     let chosen = Tool::ALL
@@ -2035,10 +2089,17 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
         app.piano_roll.tool = Tool::ALL[i];
     }
     tech::toolbar(app, ui, &mut bar, id, track, clip); // r45:roll — the brush, the strum tool
-    bar.divider(ui);
+    if lined {
+        unit_line(&mut bar, ui);
+    } else {
+        bar.divider(ui);
+    }
     let caption = t("pianoroll.grid");
     grid_field(app, ui, &mut bar, id, Some(&caption), 54.0); // r48:drum
     snap_key(app, ui, &mut bar, id); // r48:drum
+    if lined {
+        unit_line(&mut bar, ui);
+    }
     ghosts_key(app, ui, &mut bar, id); // r48:drum
     if app.piano_roll.ghosts && !app.piano_roll.ghost_names.is_empty() {
         let s = Style::current();
@@ -2064,7 +2125,13 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
             });
         }
     }
+    if lined {
+        unit_line(&mut bar, ui);
+    }
     scale::toolbar(app, ui, &mut bar, id); // r31 midi: the key, Scale, Fold, Snap
+    if lined {
+        unit_line(&mut bar, ui);
+    }
     let q = t("menu.quantize");
     let quant = bar.word(ui, id.with("quantize"), &q, 72.0, || {
         let keys = app.keymap.display_for(Action::Quantize);
@@ -2106,6 +2173,20 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
         zoom_to_notes(app, track, clip);
     }
     app.piano_roll.bar_fold = bar.fold();
+}
+
+/// r51:w-editors — a line between two of the toolbar's units: 1 px, 16 pt tall, in the
+/// lines' ink, 5 pt clear each side (the board's dividers; `Toolbar::divider` is a gap).
+fn unit_line(bar: &mut Toolbar, ui: &egui::Ui) {
+    let Some(r) = bar.take_left(11.0, 16.0) else {
+        return;
+    };
+    let s = Style::current();
+    kit::with_brush(ui.painter(), |b| {
+        b.register(r, "toolbar_unit_line", &[kit::Tok::Edge], &[]);
+        let x = b.snap_mid(r.center().x);
+        b.vline(x, r.top(), r.bottom(), b.px(), s.t.edge);
+    });
 }
 
 // r48:drum — the toolbar's parts the calm drum grid's shares, each its own function.

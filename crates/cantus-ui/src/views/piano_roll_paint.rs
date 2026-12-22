@@ -376,11 +376,18 @@ pub(super) fn ladder(
     let (bar_ink, beat_ink, step_ink) = (ink.bar, ink.beat, ink.step);
     let first = beats_to_ticks(geo.beats(rect.left()).max(0.0)).snap_floor(step);
     let last = beats_to_ticks(geo.beats(rect.right()));
+    // r51:w-editors — the board's three weights: the bar 1.5 pt and strong, the beat a
+    // pixel at its ink, the step a pixel fainter still (round 45: one pixel each).
+    let (bar_w, step_ink) = if geo.lined {
+        (lined_bar_w(b, s), mix(step_ink, ink.white, 0.40))
+    } else {
+        (b.px(), step_ink)
+    };
     let mut tick = first;
     while tick <= last {
         let x = geo.x(ticks_to_beats(tick));
         if tick.0 % bar.0 == 0 {
-            b.vline(x, rect.top(), rect.bottom(), b.px(), bar_ink);
+            b.vline(x, rect.top(), rect.bottom(), bar_w, bar_ink);
         } else if tick.0 % beat.0 == 0 {
             b.vline(x, rect.top(), rect.bottom(), b.px(), beat_ink);
         } else {
@@ -390,25 +397,32 @@ pub(super) fn ladder(
     }
 }
 
+/// r51:w-editors — a bar line's width in the board's look: 1.5 pt, two pixels at least.
+fn lined_bar_w(b: &Brush, s: &Style) -> f32 {
+    let px = b.px();
+    ((1.5 * s.k / px).round().max(2.0)) * px
+}
+
 /// A real keyboard: full white keys, each spanning half of the black rows beside it, so
 /// the white keys have a piano's proportions, and short black keys over them with a lit
 /// front — contrasting with the panel in every theme (`cantus-audit.md` #31: the old keys
 /// vanished into the background). A kit's rows are named pads instead. `hover` lights the
 /// key under the pointer.
+/// Returns how many keys of a keyboard it named (r51:w-editors; 0 for a kit's pads).
 pub(super) fn keys(
     b: &mut Brush,
     geo: &Geo<'_>,
     rect: Rect,
     light: &super::keys::KeyLight,
     s: &Style,
-) {
+) -> usize {
     let hover = light.hover;
     let t = &s.t;
     let rect = b.snap_rect(rect);
     b.register(rect, "keyboard", KEY_TOKENS, &[]);
     // r31 midi (ADR 0069): a keyboard folded to the key is drawn as named rows there.
     if !geo.axis.pads() && !geo.axis.is_chromatic() {
-        return;
+        return 0;
     }
     let lo = geo.lane(rect.bottom()).floor().max(0.0) as i32;
     let hi = (geo.lane(rect.top()).ceil() as i32).min(geo.axis.len() as i32);
@@ -458,10 +472,10 @@ pub(super) fn keys(
                 let _ = text::paint(b, r.shrink2(vec2(6.0 * s.k, 0.0)), &name, s.tk());
             }
         }
-        return;
+        return 0;
     }
     // r39:el-views — the keyboard as an instrument (des-views).
-    super::keys::piano(b, geo, rect, light, s);
+    super::keys::piano(b, geo, rect, light, s)
 }
 
 /// The ruler over the grid: bar numbers in the *arrangement's* count, thinned by doubling
@@ -491,7 +505,7 @@ pub(super) fn ruler(
     let map = crate::views::bars::map(app.project());
     if !map.is_one_metre() {
         metre_ruler(b, &map, geo, rect, clip, s);
-        playhead_mark(b, rect, playhead, s);
+        playhead_mark(b, rect, playhead, geo.lined, s);
         return;
     }
     let ts = app.project().time_signature;
@@ -566,7 +580,7 @@ pub(super) fn ruler(
                     pos2(x + 5.0 * k, rect.bottom() - 8.0 * k),
                     pos2(x, rect.bottom()),
                 ],
-                t.playhead,
+                if geo.lined { t.highlight } else { t.playhead }, // r51:w-editors
             );
         }
     }
@@ -607,6 +621,7 @@ pub(super) fn note(
     look: Look,
     hover: bool,
     label: Option<&str>,
+    lined: bool,
     s: &Style,
 ) {
     let (fill, edge) = match look {
@@ -658,7 +673,9 @@ pub(super) fn note(
                     } else {
                         ink.name_on(fill)
                     };
-                    let tx = Text::new(l, Role::Micro, c)
+                    // r51:w-editors — the board's names: 11 pt where they fit (round 45: 8.5).
+                    let role = if lined { Role::Label } else { Role::Micro };
+                    let tx = Text::new(l, role, c)
                         .caps(false)
                         .align(Align2::LEFT_CENTER)
                         .policy(Policy::Elide(Elide::End));
@@ -738,7 +755,7 @@ pub(super) fn notes(
             let label = (geo.key_h >= 9.0
                 && group.is_none_or(crate::views::drum_grid_paint::plain_label))
             .then(|| geo.axis.name_ref(lane));
-            note(b, r, &ink, look, hover == Some(n.id), label, s);
+            note(b, r, &ink, look, hover == Some(n.id), label, geo.lined, s);
             if let Some(gl) = group {
                 // r46:drum-song — a stroke past the main one on a folded piece's row.
                 let fill = ink.fill(n.velocity as f32 / 127.0);
@@ -811,10 +828,18 @@ pub(super) fn velocity(
     let gi = GridInk::of(s);
     b.rect(lane, Fill::Solid(gi.white));
     ladder(b, app, geo, lane, clip, grid_ticks, s);
-    let (top, bottom) = (lane.top() + 8.0 * s.k, lane.bottom() - 3.0 * s.k);
+    let (top, bottom) = velocity_span(lane, s);
     let level = |v: f32| bottom - (bottom - top) * v / 127.0;
-    for v in [127.0, 64.0] {
-        b.hline(lane.left(), lane.right(), level(v), b.px(), gi.beat);
+    if geo.lined {
+        // r51:w-editors — the board's scale: 0 and 127 at the grid's ink, 64 at the beat's
+        // (the numbers are in the lane's head, `velocity_scale`).
+        for (v, c) in [(127.0, gi.step), (64.0, gi.beat), (0.0, gi.step)] {
+            b.hline(lane.left(), lane.right(), b.snap(level(v)), b.px(), c);
+        }
+    } else {
+        for v in [127.0, 64.0] {
+            b.hline(lane.left(), lane.right(), level(v), b.px(), gi.beat);
+        }
     }
     let ink = NoteInk::of(track_color, s);
     let room = crate::views::room::Room::of(t);
@@ -876,7 +901,19 @@ pub(super) fn velocity(
         } else {
             b.vline(x, y, bottom, w, fill);
         }
-        if caps {
+        if caps && geo.lined {
+            // r51:w-editors — a stem with a head: a disc 3.4 pt across its top.
+            let at = Pos2::new(x, y);
+            let r = 3.4 * s.k;
+            if selected {
+                b.circle(at, r + px, Fill::Solid(room.ink1));
+                b.circle(at, r - px, Fill::Solid(fill));
+            } else if quiet {
+                b.circle_stroke(at, r - 0.5 * px, px, fill);
+            } else {
+                b.circle(at, r, Fill::Solid(fill));
+            }
+        } else if caps {
             let cap = Rect::from_center_size(
                 Pos2::new(x, y + 1.5 * s.k),
                 egui::vec2(w + 5.0 * s.k, 3.0 * s.k),
@@ -890,6 +927,30 @@ pub(super) fn velocity(
                 b.rrect(cap, s.k, Fill::Solid(fill));
             }
         }
+    }
+}
+
+/// The top and the floor of the velocity's travel in a lane (127 and 0).
+pub(super) fn velocity_span(lane: Rect, s: &Style) -> (f32, f32) {
+    (lane.top() + 8.0 * s.k, lane.bottom() - 3.0 * s.k)
+}
+
+/// r51:w-editors — the velocity lane's scale in its head (`head`, the label column beside
+/// the lane `lane`): 0, 64 and 127 right-aligned against the grid, on their lines.
+pub(super) fn velocity_scale(b: &mut Brush, head: Rect, lane: Rect, s: &Style) {
+    let room = crate::views::room::Room::of(&s.t);
+    let (top, bottom) = velocity_span(lane, s);
+    let ink = crate::kit::color::ensure_contrast(room.ink3, room.surface, 4.5);
+    for (v, w) in [(127.0f32, "127"), (64.0, "64"), (0.0, "0")] {
+        let y = bottom - (bottom - top) * v / 127.0;
+        let r = Rect::from_min_max(
+            pos2(head.right() - 30.0 * s.k, y - 7.0 * s.k),
+            pos2(head.right() - 4.0 * s.k, y + 7.0 * s.k),
+        );
+        let tx = Text::new(w, Role::Label, ink)
+            .caps(false)
+            .align(Align2::RIGHT_CENTER);
+        let _ = text::paint(b, r, &tx, s.tk());
     }
 }
 
@@ -940,6 +1001,12 @@ fn metre_ladder(
     }
     let first = beats_to_ticks(geo.beats(rect.left()).max(0.0)) + to_timeline;
     let last = beats_to_ticks(geo.beats(rect.right())) + to_timeline;
+    // r51:w-editors — the board's three weights, as `ladder`.
+    let (bar_w, step_ink) = if geo.lined {
+        (lined_bar_w(b, s), mix(ink.step, ink.white, 0.40))
+    } else {
+        (b.px(), ink.step)
+    };
     for bar in map.bar_lines(map.bar_start(first), last + Ticks(1)) {
         let end = map.bar_end(bar);
         let beat = map.beat_len_at(bar).max(Ticks(1));
@@ -947,11 +1014,11 @@ fn metre_ladder(
         while tick < end && tick <= last {
             let x = geo.x(ticks_to_beats(tick - to_timeline));
             if tick == bar {
-                b.vline(x, rect.top(), rect.bottom(), b.px(), ink.bar);
+                b.vline(x, rect.top(), rect.bottom(), bar_w, ink.bar);
             } else if (tick - bar).0 % beat.0 == 0 {
                 b.vline(x, rect.top(), rect.bottom(), b.px(), ink.beat);
             } else {
-                b.vline(x, rect.top(), rect.bottom(), b.px(), ink.step);
+                b.vline(x, rect.top(), rect.bottom(), b.px(), step_ink);
             }
             tick += step;
         }
@@ -1020,8 +1087,10 @@ fn metre_ruler(
 }
 
 /// The playhead's marker on a ruler.
-fn playhead_mark(b: &mut Brush, rect: Rect, playhead: Option<f32>, s: &Style) {
+fn playhead_mark(b: &mut Brush, rect: Rect, playhead: Option<f32>, lined: bool, s: &Style) {
     let t = &s.t;
+    // r51:w-editors — the board's playhead in the accent.
+    let ink = if lined { t.highlight } else { t.playhead };
     if let Some(x) = playhead {
         if x >= rect.left() - 6.0 && x <= rect.right() + 6.0 {
             let k = s.k;
@@ -1031,7 +1100,7 @@ fn playhead_mark(b: &mut Brush, rect: Rect, playhead: Option<f32>, s: &Style) {
                     pos2(x + 5.0 * k, rect.bottom() - 8.0 * k),
                     pos2(x, rect.bottom()),
                 ],
-                t.playhead,
+                ink,
             );
         }
     }
