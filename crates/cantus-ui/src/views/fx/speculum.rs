@@ -36,6 +36,8 @@ use std::collections::VecDeque;
 /// The meter bridge, the face of round 51.
 #[path = "speculum_bridge.rs"]
 pub mod bridge;
+#[path = "speculum_demo.rs"]
+pub mod demo;
 #[path = "speculum_draw.rs"]
 mod draw;
 /// What its glass shows.
@@ -781,83 +783,6 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
         .set_many(&[("view", 0.0), ("floor", 0.0)], "cmd.fx_preset");
 }
 
-/// A mix to look at (the shots' demo, never the view's data): a kick on every beat, a snare
-/// on two and four, hats on the off-beats, a bass, a pad, an arpeggio and a little air, the
-/// right channel a little different from the left, at 128 BPM — so the spectrum fills from
-/// 30 Hz to 20 kHz, the spectrogram shows the beat and the vectorscope a stereo cloud.
-pub fn demo_signal(n: usize) -> (f32, f32) {
-    use cantus_dsp::math::{exp, sin};
-    use std::f32::consts::TAU;
-    let sr = 48_000.0f32;
-    // A tone's phase from the sample count, in f64: exact over the twelve seconds.
-    let ph = |f: f32| (n as f64 * f as f64 / 48_000.0).fract() as f32 * TAU;
-    // White noise from the sample count and a seed, −1…1.
-    let noise = |seed: u32| {
-        let mut x = (n as u32).wrapping_mul(0x9E37_79B1) ^ seed;
-        x ^= x >> 15;
-        x = x.wrapping_mul(0x85EB_CA77);
-        x ^= x >> 13;
-        x = x.wrapping_mul(0xC2B2_AE3D);
-        x ^= x >> 16;
-        x as f32 / u32::MAX as f32 * 2.0 - 1.0
-    };
-    // Noise falling 4.5 dB an octave (a mix's tilt, flat on the default slope): white
-    // noise held for 1, 2, 4… samples, the slower rows louder (Voss's way, stateless).
-    let pink = |seed: u32| {
-        let mut sum = 0.0;
-        let mut w = 1.0;
-        for j in 0..12u32 {
-            let mut x =
-                ((n >> j) as u32).wrapping_mul(0x9E37_79B1) ^ seed.wrapping_mul(31).wrapping_add(j);
-            x ^= x >> 15;
-            x = x.wrapping_mul(0x85EB_CA77);
-            x ^= x >> 13;
-            sum += w * (x as f32 / u32::MAX as f32 * 2.0 - 1.0);
-            w *= 1.19;
-        }
-        sum / 40.0
-    };
-    let per_beat = (60.0 / 128.0 * sr) as usize;
-    let beat = n / per_beat;
-    let tb = (n % per_beat) as f32 / sr;
-    let half = per_beat / 2;
-    let t8 = (n % half) as f32 / sr;
-    let kick = exp(-tb / 0.08) * sin(TAU * (50.0 + 90.0 * exp(-tb / 0.02)) * tb);
-    let snare = if beat % 2 == 1 {
-        exp(-tb / 0.09) * (0.5 * pink(7) + 0.08 * sin(ph(190.0)))
-    } else {
-        0.0
-    };
-    let off = (n / half) % 2 == 1;
-    let hat = if off { 0.02 * exp(-t8 / 0.03) } else { 0.0 };
-    let bass = 0.16 * sin(ph(55.0)) + 0.05 * sin(ph(110.0)) + 0.025 * sin(ph(165.0));
-    // The pad's right side a few cents sharp, its arpeggio panned left: a stereo cloud.
-    let (mut pad_l, mut pad_r) = (0.0, 0.0);
-    for f in [220.0f32, 277.2, 329.6, 440.0] {
-        for k in 1..=12 {
-            let a = 0.022 / k as f32;
-            pad_l += a * sin(ph(f * k as f32));
-            pad_r += a * sin(ph(f * 1.006 * k as f32));
-        }
-    }
-    let note = [659.3f32, 880.0, 987.8, 1318.5][(n / half) % 4];
-    let mut lead = 0.0;
-    for k in 1..=16 {
-        lead += 0.035 / k as f32 * sin(ph(note * k as f32));
-    }
-    lead *= exp(-t8 / 0.15);
-    let shared = 0.4 * kick + snare + bass;
-    let l = shared + pad_l + lead + hat * (0.5 * noise(1) + 0.5 * noise(2)) + 0.15 * pink(4);
-    let r = shared
-        + 0.6 * pad_r
-        + 0.2 * lead
-        + hat * (0.5 * noise(1) + 0.5 * noise(3))
-        + 0.15 * pink(5);
-    (1.12 * l, 1.12 * r)
-}
-
-/// What a playing engine would feed the editor: twelve seconds of [`demo_signal`] with the
-/// song's position, measured.
 /// The floating editor's measurements as [`demo_feed`] left them, taken (tests and
 /// screenshots of a docked tab).
 pub fn take_view(app: &mut CantusApp) -> Option<View> {
@@ -879,6 +804,8 @@ pub fn feed(app: &mut CantusApp, l: &[f32], r: &[f32]) {
     app.fx.speculum = st;
 }
 
+/// What a playing engine would feed the editor: the 32-second [`demo::Song`] with the
+/// song's position, measured (the shots; the view only measures what it is fed).
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = super::modfx::open_spec(app) else {
         return;
@@ -886,19 +813,17 @@ pub fn demo_feed(app: &mut CantusApp) {
     let set = cantus_engine::fx::speculum::settings(&spec);
     let mut st = std::mem::take(&mut app.fx.speculum);
     st.effect = app.fx.open.map(|o| o.1);
-    let v = st.view(48_000.0);
+    let v = st.view(demo::SR);
     v.analysis.set(&set);
     let block = 800;
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
-    let per_beat = 60.0 / 128.0 * 48_000.0;
-    for blk in 0..720 {
-        for i in 0..block {
-            let (a, b) = demo_signal(blk * block + i);
-            l[i] = a;
-            r[i] = b;
+    let mut song = demo::Song::default();
+    for blk in 0..demo::LEN / block {
+        for (a, b) in l.iter_mut().zip(r.iter_mut()) {
+            (*a, *b) = song.next();
         }
         let last = (blk * block + block - 1) as f64;
-        v.feed(&l, &r, Some((last / per_beat, 128.0)));
+        v.feed(&l, &r, Some((last / demo::BEAT as f64, 128.0)));
     }
     app.fx.speculum = st;
 }

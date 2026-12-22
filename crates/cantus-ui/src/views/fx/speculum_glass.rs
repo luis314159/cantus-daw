@@ -336,11 +336,11 @@ pub fn span(v: &View) -> (usize, f32) {
 }
 
 /// The spectrogram's ramp on the backlit glass: dark olive, lime, pale lime, white — lime
-/// only on the loud parts. `floor + 8` dB is the glass's own colour, −6 dB white (a mix's
-/// loudest bins on the default slope stand near −24 dB: lime).
+/// only on the loud parts. `floor + 8` dB is the glass's own colour, −20 dB white (a mix's
+/// bins on the default slope stand between −50 and −25 dB: olive to lime).
 fn heat(p: &SpeculumInk, db: f32, floor: f32) -> Color32 {
     let lo = floor + 8.0;
-    let t = ((db - lo) / (-6.0 - lo)).clamp(0.0, 1.0);
+    let t = ((db - lo) / (-20.0 - lo)).clamp(0.0, 1.0);
     let stops = [
         (0.0, p.lcd),
         (0.45, p.heat_mid),
