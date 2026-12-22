@@ -615,7 +615,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v54");
+    assert_eq!(data::VERSION, "v57");
 }
 
 #[test]
@@ -682,4 +682,42 @@ fn a_start_never_blends_two_registers_scales() {
     // mode 1.71, the note's own 0.98, 1.71) and tenor D5 and E♭5 f-ff (own mode 1.01 / 0.99,
     // lower mode 1.70 / 1.73 at ff)
     assert_eq!(jumps, 78, "the places between two registers");
+}
+
+#[test]
+fn v57s_air_has_its_own_curve_and_the_scaled_bore_its_mode_down() {
+    use super::bore::tilt_filter;
+    // v56: v55's air curve on the alto's f and ff alone; v57: the scaled bore's own mode -6 dB
+    let ff = Some([0.64, 1.46, -1.27]);
+    assert_eq!(data::AIR_SHAPE[0], [None, None, None, ff, ff]);
+    assert_eq!(data::AIR_SHAPE[1], [None; 5]);
+    assert_eq!((data::SCALED_AT, data::SCALED_DB), (1.3, [-6.0, -6.0]));
+    // the curve acts between the partials and leaves them: on alto A-flat 3 ff's FIR, half way
+    // between h3 and h4 (~730 Hz, between the bands' first two centres) the response moves by
+    // nearly the curve there; on h3 itself by a fraction (the FIR's taper smooths the comb)
+    let inst = Instrument::Alto;
+    let nd = inst.notes().iter().find(|n| n.midi == 56).expect("alto 56");
+    let eq = &data::ALTO_EQ[4];
+    let spectrum = |ir: &[f64], f: f64| -> f64 {
+        let (mut re, mut im) = (0.0f64, 0.0f64);
+        for (k, v) in ir.iter().enumerate() {
+            let ph = -2.0 * std::f64::consts::PI * f * k as f64 / 48_000.0;
+            re += v * crate::math::cos(ph);
+            im += v * crate::math::sin(ph);
+        }
+        10.0 * crate::math::log10(re * re + im * im)
+    };
+    let a = tilt_filter(inst, nd, data::TILT[4], Some(eq), None, None);
+    let b = tilt_filter(inst, nd, data::TILT[4], Some(eq), None, ff.as_ref());
+    let f0 = nd.f;
+    let between = spectrum(&b, 3.5 * f0) - spectrum(&a, 3.5 * f0);
+    let on = spectrum(&b, 3.0 * f0) - spectrum(&a, 3.0 * f0);
+    let x = (crate::math::log2(3.5 * f0) - crate::math::log2(447.2))
+        / (crate::math::log2(1414.2) - crate::math::log2(447.2));
+    let want = 0.64 + (1.46 - 0.64) * x;
+    assert!(
+        (between - want).abs() < 0.35,
+        "between: {between:.2} dB, the curve {want:.2}"
+    );
+    assert!(on.abs() < 0.6 * want, "on h3: {on:.2} dB");
 }

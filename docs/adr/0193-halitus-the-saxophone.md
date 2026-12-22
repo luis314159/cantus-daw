@@ -368,6 +368,12 @@ named after the instrument. Commits and work folders from before the rename say 
 - **Round 23** (`DSP_VERSION` 38, the reference's v54): tenor B♭2 pp's air refitted on its takes
   (−2.0 dB at that cell; real air, its 0.2–1 kHz to the takes' highest), the engine's battery 20 → 19,
   no golden moved; tenor 50 ff's (one loud take) left.
+- **Round 25** (`DSP_VERSION` 39, the reference's v57): one measure for the breath (the spectral
+  residual with the battery's air bands inside it; nothing published sizes the reed channel's
+  noise), which puts the air at the takes' own spread and the rest in the partials. The alto's f
+  and ff take an air curve of their own between the partials (`AIR_SHAPE`); on the scaled bore the
+  fingering's own mode is 6 dB down (`SCALED_DB`: alto F♯5 mf's 1–2 kHz air +16 → +1 dB over its
+  takes), those top entries tuned again. The alto's golden moved; the null proof holds 38's hashes.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six

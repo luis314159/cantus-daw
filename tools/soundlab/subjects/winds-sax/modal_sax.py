@@ -520,12 +520,12 @@ BASE = dict(
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
-    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0, first_db=0.0,
+    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0, first_db=0.0, first_db2=0.0, zeta_drift=0.0, scaled_db=0.0, voicing2=None, gamma2=1.0,
     noise_trim_db=None, tongue_push=None, accent_low=None, tongue_open_ms=4.0, fluct_lp=0.0,
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False, air_shape=None,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -1111,7 +1111,33 @@ VERSIONS["v53"] = dict(eq="v53", air_db="v53")
 # Its 1-2 kHz air, 7 dB under the takes', is the noise's shape, not its level. Tenor 50 ff's (one loud
 # take) is left. Analysis 27
 VERSIONS["v54"] = dict(air_db="v54")
-LATEST = "v54"
+# v55 (round 24): the breath between the partials gets its own curve per instrument and class
+# (`air_shape`, between the partials only), fitted on the calibration cells: the median over each
+# class's cells of the takes' air less the model's in the battery's bands (0.2-1, 1-2, 2-4 kHz); the
+# model's air was 3-7 dB dry at 1-2 kHz and up to 6 dB breathy under 1 kHz at mf. The level-matched
+# air of v51-v54 stays. **Not adopted** (LATEST stays v54): the reference's battery 16 -> 14, but rule I
+# fails: held out the tenor 5.74 / 5.55 -> 5.44 / 5.59 dB (9 of 19 cells better), the alto 5.56 / 6.65
+# -> 5.68 / 6.73 (12 of 30); fresh the tenor 6.03 / 6.69 -> 5.75 / 6.94 (8 of 23), the alto 6.39 / 7.04
+# -> 6.14 / 7.09 (20 of 48). Analysis 28
+VERSIONS["v55"] = dict(air_shape="v55")
+# v56 (round 25): v55's curve where one measure asks for it. The battery's three air bands put
+# inside the spectral residual (17 third octaves + 3 air bands, RMS, model less takes: one number
+# per cell, for fitting and judging); v55's curve scaled per instrument and class by 0, 0.5 or 1,
+# the scale chosen on the calibration cells alone: the alto's loud class takes it whole, every
+# other class none. Held out the alto 5.62 / 6.49 -> 5.62 / 6.45 dB (8 of its 10 loud cells
+# better), fresh 6.50 / 6.85 -> 6.41 / 6.83 (13 of 16); the tenor's pick (pp whole) failed fresh
+# and is not taken. Analysis 29
+VERSIONS["v56"] = dict(air_shape="v56")
+# v57 (round 25): alto F#5's air. The top notes the tuner plays on the scaled bore (a tuned scale
+# over 1.3: alto 78-80, tenor 74-75 loud) sound the fingering's lower mode; the fingering's own mode
+# then sits at ~1.7 f, between the first two partials, where the real body has no resonance, and
+# the breath rang in it (alto 78 mf 1-2 kHz +16 dB over its takes). Its weight down by 0, 6, 12 or
+# 20 dB, fitted on alto 78 alone (seeds 7 and 11, the one measure: 6.33 / 5.70 -> 5.71 / 5.55 dB at
+# -6, -12 and -20 worse). Held out has no note on the scaled bore; fresh, read once, every one of
+# the eight cells that play there is nearer its takes (alto 79-80 9.58 -> 8.65 ... 4.87 -> 4.77,
+# tenor 74 ff 6.69 -> 6.26, 75 ff 5.41 -> 5.12). Analysis 29
+VERSIONS["v57"] = dict(scaled_db=-6.0)
+LATEST = "v57"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1310,6 +1336,19 @@ def controls(n, sr, dur, dyn, p, seed):
         cmul = (1.0 if cmul is None else cmul) * (1.0 + bl_[1] * blm) / (1.0 + bl_[0] * blm)
     if p["fluct_zeta"]:
         zeta = zeta * (1 + p["fluct_zeta"] * held_draw(lambda k, s: slow(pink(k, rng + 2 + s, p["fluct_hi"], sr), "zeta"), n, nr, sr))
+    if p["zeta_drift"]:           # r25 trial: the lip's own slow drift (the player's voicing), drawn
+        # as the breath's drift (stationary, under `drift_hz`) but on its own seed: the reed's
+        # opening moves the colour against the level by a ratio of its own, the breath by the law's
+        from scipy import signal as _sz
+
+        def zdrift(k, s):
+            L = int((p["drift_lead"] or 30.0) * 100)
+            m = int(np.ceil(k / sr * 100)) + 2 * L
+            dv = np.random.default_rng(rng + 14 + s).standard_normal(m)
+            dv = _sz.sosfiltfilt(_sz.butter(2, p["drift_hz"], fs=100.0, output="sos"), dv)
+            dv = (dv / (np.std(dv) + 1e-12))[L:m - L]
+            return np.interp(np.arange(k) / sr, np.arange(len(dv)) / 100.0, dv)
+        zeta = zeta * (1 + p["zeta_drift"] * held_draw(zdrift, n, nr, sr))
     cents = np.zeros(n)
     if p["fluct_cents"]:
         cents += p["fluct_cents"] * held_draw(lambda k, s: slow(pink(k, rng + 3 + s, p["fluct_hi"], sr), "cents"), n, nr, sr)
@@ -1445,12 +1484,27 @@ def air_db(p, inst, midi, dyn):
     return partials_db(p, inst, midi, dyn) + float(fix.get(midi, 0.0))
 
 
-def tilt_filter(v, s_db_oct, eq=None):
+AIR_BANDS = (447.2, 1414.2, 2828.4)   # v55: the battery's air bands' centres (0.2-1, 1-2, 2-4 kHz)
+
+
+def air_shape(p, inst, dyn):
+    """v55: the air's own curve for an instrument and class, (fc, dB) at AIR_BANDS (held beyond,
+    straight between in log frequency), from `modal_sax_airshape-<name>.json`; None without one."""
+    name = p.get("air_shape")
+    if not name:
+        return None
+    d = json.loads((Path(__file__).resolve().parent / f"modal_sax_airshape-{name}.json").read_text(encoding="utf-8"))
+    rows = (d.get(inst) or {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
+    return (np.array(AIR_BANDS), np.array(rows, float)) if rows else None
+
+
+def tilt_filter(v, s_db_oct, eq=None, air=None):
     """The radiation FIR with a tilt of s dB an octave above the note (re the note's
     fundamental, held flat above TILT_TOP: a tilt carried to 24 kHz lifts the reed's clicks
     above the bore's cut-off by tens of dB) and, if given, the calibration curve eq = (fc, dB)
     by partial frequency. v50: eq = (fc, dB, dB_partials) shapes the air between the partials by
-    the first curve and the partials by the second (`partial_comb`)."""
+    the first curve and the partials by the second (`partial_comb`). v55: `air` = (fc, dB), the air's
+    own curve, between the partials only."""
     fr = np.arange(NFIR // 2 + 1) * SR / NFIR
     g = s_db_oct * np.log2(np.clip(fr, v.f, max(TILT_TOP, v.f)) / v.f)
     if eq is not None:
@@ -1462,6 +1516,8 @@ def tilt_filter(v, s_db_oct, eq=None):
             g = g + comb * dg
             if len(eq) == 4 and eq[3]:          # v51: the air at the partials' level
                 g = g + (1.0 - comb) * eq[3]
+    if air is not None:
+        g = g + (1.0 - partial_comb(fr, v.f)) * np.interp(np.log2(np.maximum(fr, 20.0)), np.log2(air[0]), air[1])
     H = v.H * 10 ** (g / 20)
     ir = np.fft.irfft(H, NFIR)
     tail = NFIR // 4
@@ -1469,14 +1525,14 @@ def tilt_filter(v, s_db_oct, eq=None):
     return ir / np.max(np.abs(np.fft.irfft(v.H, NFIR)))
 
 
-def tilt_bands(v, s_db_oct, eq=None):
+def tilt_bands(v, s_db_oct, eq=None, air=None):
     """[(octave L, FIR)]: tilt_filter's response split by triangular weights in log2(f / f0)
     centred on whole octaves 0..L_top (L_top: TILT_TOP's octave), the first and last bands
     holding everything beyond them; the FIRs sum to tilt_filter's."""
     fr = np.arange(NFIR // 2 + 1) * SR / NFIR
     x = np.log2(np.clip(fr, v.f, max(TILT_TOP, v.f)) / v.f)
     top = int(np.ceil(x.max()))
-    H = np.fft.rfft(tilt_filter(v, s_db_oct, eq))
+    H = np.fft.rfft(tilt_filter(v, s_db_oct, eq, air))
     out = []
     for L in range(top + 1):
         wgt = np.clip(1.0 - np.abs(x - L), 0.0, 1.0)
@@ -1563,6 +1619,8 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         p = dict(p, bloom=p["bloom"].get(inst))
     gamma, zeta, noise, tongue, detune, breath, cmul = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
+    if p["gamma2"] != 1.0 and v.register == 2:   # r25 trial: the second register nearer its threshold
+        gamma = gamma * p["gamma2"]
     top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]
     if top == "lattice":          # v25: the lattice's cutoff, computed from this body (Benade)
         top = v.lattice_fc()
@@ -1571,6 +1629,15 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     if fdb and v.register == 1:   # v15: the note's own resonance against the next
         C = C.copy()
         C[v.i_note] *= 10 ** (fdb / 20)
+    fdb2 = p["first_db2"][inst] if isinstance(p["first_db2"], dict) else p["first_db2"]
+    if fdb2 and v.register == 2:  # r25 trial: the note's own resonance in the second register
+        C = C.copy()
+        C[v.i_note] *= 10 ** (fdb2 / 20)
+    if p["scaled_db"] and scale > 1.3:   # r25 trial: on the scaled bore (the top notes' lower mode
+        # plays the note) the fingering's own mode sits at ~1.7 f, between the first two partials,
+        # where no resonance of the real body is: its strength, dB
+        C = C.copy()
+        C[v.i_note] *= 10 ** (p["scaled_db"] / 20)
     trim = (p["noise_trim_db"] or {}).get(inst, {}).get(dyn, 0.0)
     if isinstance(trim, (tuple, list)):   # (dB, from, to): none at MIDI <= from, all from `to` up
         trim = trim[0] * float(np.clip((midi - trim[1]) / (trim[2] - trim[1]), 0.0, 1.0))
@@ -1592,7 +1659,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
             breath = breath * (1 + (10 ** (a_db / 20) - 1) * np.exp(-np.maximum(t2, 0) / (tau / 1000)))
     sr_ = (p["soft_reed"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
     wr_hz, qr, tau = reed_at(p, inst, midi, v.horn.x0)
-    P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * wr_hz, qr,
+    P, U, X = loop(n, sr2, v.voiced(p["voicing"] if p["voicing2"] is None or v.register != 2 else p["voicing2"], top) * scale, v.Q, C, v.d, gamma, zeta, 2 * np.pi * wr_hz, qr,
                    noise=noise, tongue=tongue, detune=detune, lay=p["lay"], push=push,
                    contact=tuple(sr_) if sr_ else None, tract=tract_of(p, v, inst, midi),
                    reed_tau=tau)
@@ -1612,6 +1679,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     eq = load_eq(inst, p["eq"], dyn, midi, split=p["eq_partials"]) if p["eq"] else None
     if eq is not None and len(eq) == 3 and p["air_db"]:
         eq = (*eq, air_db(p, inst, midi, dyn))
+    air = air_shape(p, inst, dyn)
     s0 = p["tilt"][dyn]
     cw = (p["colour_wander"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
     cws = float(np.interp(midi, [w[0] for w in cw], [w[2] if len(w) > 2 else 0.0 for w in cw])) if cw else 0.0
@@ -1626,7 +1694,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         ds = p["tilt_law"] * rl
         if p["vib_tilt"] and p["vib_cents"]:
             ds = ds + p["vib_tilt"] * vib_wave(np.arange(len(pm)) / SR, p)
-        bands = [(L, signal.fftconvolve(pm, ir)[:len(pm)]) for L, ir in tilt_bands(v, s0, eq)]
+        bands = [(L, signal.fftconvolve(pm, ir)[:len(pm)]) for L, ir in tilt_bands(v, s0, eq, air)]
         piv = 0.0
         cwv = None
         if cw or cws:             # v24: the colour's own wander (dB an octave rms: a 1/f part to
@@ -1714,7 +1782,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
                               + (cdv * (L - pivn) if cdv is not None else 0.0)
                               + (ocv * (L - pivo) if ocv is not None else 0.0)) / 20)
     elif s0 or eq is not None:
-        y = signal.fftconvolve(pm, tilt_filter(v, s0, eq))[:len(pm)]
+        y = signal.fftconvolve(pm, tilt_filter(v, s0, eq, air))[:len(pm)]
     else:
         y = signal.fftconvolve(pm, v.ir)[:len(pm)]
     if p["gain_follow"]:

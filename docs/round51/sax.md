@@ -1331,6 +1331,61 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 25: the breath inside one measure, alto F♯5's air (v57, DSP 39, 2026-12-22)
+
+The reference first (winds/w0, `docs/winds/analysis.md` §29).
+
+**The breath's source.** No published measurement sizes the turbulence in a single reed's channel
+(Verge, Hirschberg et al., Wijnands, Chatziioannou & van Walstijn, Bilbao, da Silva, Fletcher &
+Rossing: mechanisms, no spectrum against flow). The model's noise band widened at the source (2.5 →
+5 and 9 kHz) was no better. So the fallback: **one measure** for fitting and judging, the
+spectral residual's 17 third octaves with the battery's three air bands inside it.
+
+**Where the air sits.** In that measure the takes' own sets sit 2.83 (tenor) and 3.00 dB (alto)
+from their median; v54 sits 4.73 and 4.93. Split: the air is at the sets' spread on the alto (3.26
+against 3.33) and 0.5 dB over it on the tenor (2.87 against 2.34); the excitation is 2.0–2.5 dB
+over. What is left is in the partials, not the breath.
+
+**What changed (v56, v57).**
+- v56: v55's air curve between the partials, scaled per instrument and class on the calibration
+  notes alone. Only the alto's loud class takes it (0.64 / 1.46 / −1.27 dB at 0.45 / 1.41 / 2.83
+  kHz); the tenor's pick (its soft class) failed fresh. Alto held out 5.62 / 6.49 → 5.62 / 6.45,
+  fresh 6.50 / 6.85 → 6.41 / 6.83 (8 of 10 and 13 of 16 loud cells better).
+- v57: alto F♯5's air. The top notes the tuner plays on the scaled bore (alto 78–80, tenor 74–75
+  ff) sound the fingering's lower mode; its own mode sits at ~1.7 f between the first two
+  partials, where the real body has none, and the breath rang there (78 mf's 1–2 kHz air +16 dB
+  over its takes). That mode −6 dB (fitted on 78 alone, two seeds): 78 mf's air +16.0 → +1.2;
+  fresh, every one of the eight scaled cells nearer its takes.
+- The engine: `AIR_SHAPE` and `AIR_BANDS` (the air curve in `tilt_filter`, between the partials,
+  built with the kernels: no cost per sample); `SCALED_AT` and `SCALED_DB` (the voice copies the
+  modes' weights into its own buffer at note-on when the tuned scale is over 1.3: no allocation).
+- The table: alto 78–80 and tenor 74–75 ff tuned again on 16 seeds' rules (the pitch had moved
+  +3 to +6 cents; alto 80 p–ff and tenor 75 ff from the scaled start, where the reference plays
+  them). Every other alto f and ff level moved by what the air alone moves it, −0.23 dB median
+  (the refinish measure on DSP 39's build less on DSP 38's, entry by entry: the alto's levels
+  already read 0.1–0.5 dB off their target on DSP 38's own build, a drift left as it was).
+
+| | DSP 38 | DSP 39 |
+|---|---|---|
+| The engine's battery (33 cells × 4 seeds) | 19 | **18** (alto 56 ff's AIR at 2–4 kHz gone) |
+| G8 (60 × 16 seeds) | 60 of 60 | **60 of 60** (G9's listening set: the same four readings) |
+| The scaled notes' pitch (alto 77–80, tenor 73–75, 16 seeds) | 3 fail (alto 77 f, 79 p, tenor 75 pp) | **2 fail** (79 p and 75 pp, the same as DSP 38's; every retuned entry within 3 cents) |
+| The reference's battery | 16 | **16** (the same cells) |
+| CPU ratio (10 runs) | 1.19 | **1.21** (1.12–1.31; no new work per sample) |
+
+- **`DSP_VERSION` 39.** The alto phrase's golden moved (−13.67 → −13.66 dBFS, max |Δ| 0.025, the
+  difference −35.7 dB re the old); with `AIR_SHAPE` and `SCALED_DB` empty the voice renders 38's
+  hashes to the bit (the null proof); the tenor's did not move.
+- **Tests:**
+  - `cantus-dsp` Halitus 34/34 (a new one: the air curve between the partials, the data);
+  - `cantus-engine` (release): `halitus_image`, `inst_contract` 59, `inst_halitus` 7, `null_tests` 26,
+    `rt_memory` halitus;
+  - clippy `-D warnings` on dsp and engine is clean; the reference's winds tests 99/99.
+- **Clips:** `escucha-rust\dsp41\` (alto F♯5 mf, alto A♭3 ff; `NOTAS.txt`).
+- **Not taken** (analysis §29): the source's band; the lip's own drift for the colour's motion
+  apart from the level (residual 0.107 → 0.101–0.112 dB/s, the takes 0.22–0.28); three trials on
+  the second register's h2 (the note's resonance, the voicing, the breath), which none moves.
+
 ## Round 23: tenor B♭2 pp's air (v54, DSP 38, 2026-12-22)
 
 DSP 37's engine battery had two cells over DSP 36's, each on one seed of four:

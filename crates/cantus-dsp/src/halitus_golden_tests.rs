@@ -95,7 +95,12 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// register on its partials, the air and the onset at the partials' level): -14.96 -> -14.78 dBFS,
 /// max |Δ| 0.106, the difference -19.0 dB re the old; the alto's did not move (no alto number
 /// changed). 36's tenor: 0x71d3_bc2a_092a_79c1.
-const GOLDEN_ALTO: u64 = 0x54b9_d187_c49b_dd01;
+/// The alto's re-pinned when `DSP_VERSION` became 39 (round 25, v57: the air's own curve between the
+/// alto's f and ff partials, the scaled bore's own mode 6 dB down, the alto's f and ff levels moved
+/// by what the air moves them): -13.67 -> -13.66 dBFS, max |Δ| 0.025, the difference -35.7 dB re
+/// the old; with `AIR_SHAPE` and `SCALED_DB` empty the voice renders 38's hashes to the bit; the
+/// tenor's did not move (the line plays 50). 38's alto: 0x54b9_d187_c49b_dd01.
+const GOLDEN_ALTO: u64 = 0x7af5_e765_b4b7_0d65;
 const GOLDEN_TENOR: u64 = 0x28e9_1af9_ebd0_4559;
 
 #[test]

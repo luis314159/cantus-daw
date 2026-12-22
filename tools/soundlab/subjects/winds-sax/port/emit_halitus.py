@@ -317,6 +317,23 @@ def build():
     w("/// v52: the onset's level follows the partials' (`NoteTerms::onset_db`), gone with this time\n"
       "/// constant (s) per instrument (alto, tenor) and dynamic: the breath's settle, 90 ms where none.\n"
       "pub const ONSET_TAU: [[f64; 5]; 2] = [" + ", ".join("[" + ", ".join(fl(x) for x in r) + "]" for r in taus) + "];\n")
+    w("/// v56: the air's own curve between the partials (`air_shape`), dB at [`AIR_BANDS`] (Hz; held\n"
+      "/// beyond, straight between in log frequency), per instrument (alto, tenor) and dynamic; None:\n"
+      "/// none.\n"
+      f"pub const AIR_BANDS: [f64; 3] = [{', '.join(fl(x) for x in m.AIR_BANDS)}];\n"
+      "pub const AIR_SHAPE: [[Option<[f64; 3]>; 5]; 2] = [\n")
+    for inst in ("alto", "tenor"):
+        row = []
+        for d in DYNS:
+            ash = m.air_shape(p, inst, d)
+            row.append("None" if ash is None else "Some([" + ", ".join(fl(x) for x in ash[1]) + "])")
+        w("    [" + ", ".join(row) + "],\n")
+    w("];\n")
+    sdb = p["scaled_db"] if isinstance(p["scaled_db"], dict) else {"alto": p["scaled_db"], "tenor": p["scaled_db"]}
+    w("/// v57: on the scaled bore (a tuned scale over `SCALED_AT`: the top notes' lower mode plays the\n"
+      "/// note) the fingering's own mode's weight, dB, per instrument (alto, tenor); 0: untouched.\n"
+      "pub const SCALED_AT: f64 = 1.3;\n"
+      f"pub const SCALED_DB: [f64; 2] = [{fl(sdb['alto'])}, {fl(sdb['tenor'])}];\n")
     trims, accents = [], []
     for inst in ("alto", "tenor"):
         row = []

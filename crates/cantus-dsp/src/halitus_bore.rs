@@ -179,15 +179,34 @@ pub fn partial_comb(f: f64, f0: f64) -> f64 {
     c.clamp(0.0, 1.0)
 }
 
-/// `tilt_filter(v, s, eq)`: the radiation with a tilt of `s` dB an octave above the note
+/// v56: the air's own curve at `f` (dB at [`data::AIR_BANDS`], held beyond them, straight between
+/// in log frequency: `np.interp` over log2 f, f no lower than 20 Hz, as `modal_sax.tilt_filter`).
+fn air_curve_db(a: &[f64; 3], f: f64) -> f64 {
+    let x = math::log2(f.max(20.0));
+    let b = data::AIR_BANDS;
+    if x <= math::log2(b[0]) {
+        return a[0];
+    }
+    for i in 0..2 {
+        let (lo, hi) = (math::log2(b[i]), math::log2(b[i + 1]));
+        if x <= hi {
+            return a[i] + (a[i + 1] - a[i]) * (x - lo) / (hi - lo);
+        }
+    }
+    a[2]
+}
+
+/// `tilt_filter(v, s, eq, air)`: the radiation with a tilt of `s` dB an octave above the note
 /// (flat above [`data::TILT_TOP`]) and the calibration curve, as an FIR at 48 kHz; with `reg`
-/// (v50) the curve per register on the partials and the air at the partials' level.
+/// (v50) the curve per register on the partials and the air at the partials' level; with `air`
+/// (v56) the air's own curve, between the partials only.
 pub fn tilt_filter(
     inst: Instrument,
     note: &NoteData,
     s: f64,
     eq: Option<&EqCurve>,
     reg: Option<EqRegister>,
+    air: Option<&[f64; 3]>,
 ) -> Vec<f64> {
     let (norm, h) = rad_h(inst, note.midi).expect("every note has its radiation");
     let top = data::TILT_TOP.max(note.f);
@@ -210,6 +229,10 @@ pub fn tilt_filter(
                     db += comb * (r.db(f) - whole);
                     db += (1.0 - comb) * r.air_db;
                 }
+            }
+            if let Some(ac) = air {
+                let f = k as f64 * SR / NFIR as f64;
+                db += (1.0 - partial_comb(f, note.f)) * air_curve_db(ac, f);
             }
             let a = math::powf(10.0, db / 20.0);
             (re * a, im * a)
@@ -515,7 +538,8 @@ fn build_inst(inst: Instrument) -> InstTable {
                     )),
                     _ => None,
                 };
-                let ir = tilt_filter(inst, nd, data::TILT[d], Some(&eqs[d]), reg);
+                let air = data::AIR_SHAPE[inst.index()][d].as_ref();
+                let ir = tilt_filter(inst, nd, data::TILT[d], Some(&eqs[d]), reg, air);
                 let f: Vec<f32> = ir.iter().map(|&v| v as f32).collect();
                 Arc::new(Kernel::new(Format::Mono, &[f], cap))
             });

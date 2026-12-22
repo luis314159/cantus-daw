@@ -239,6 +239,8 @@ pub struct Voice {
     cur: Tick,
     pm: [f32; OUT_TICK],
     w_scaled: [f64; MAX_MODES],
+    /// v56: the modes' weights when the note plays on the scaled bore (its own mode damped).
+    c_scaled: [f64; MAX_MODES],
     /// The register guard (`halitus_guard.rs`).
     pub guard: Guard,
     f_note: f64,
@@ -285,6 +287,7 @@ impl Voice {
             cur: Tick::default(),
             pm: [0.0; OUT_TICK],
             w_scaled: [0.0; MAX_MODES],
+            c_scaled: [0.0; MAX_MODES],
             guard: Guard::new(SR),
             f_note: 440.0,
             piv: 0.0,
@@ -310,12 +313,22 @@ impl Voice {
         for (o, w) in self.w_scaled[..n].iter_mut().zip(&note.w) {
             *o = w * scale;
         }
-        self.reed.load(
-            &self.w_scaled[..n],
-            &note.data.q[..n],
-            &note.c[..n],
-            note.data.d,
-        );
+        // v56: on the scaled bore (the top notes' lower mode plays the note) the fingering's own
+        // mode sits at ~1.7 f, between the first two partials, where the real body has no
+        // resonance: its weight goes down by `SCALED_DB` (`modal_sax.synth`'s `scaled_db`)
+        let sdb = data::SCALED_DB[s.inst.index()];
+        let c: &[f64] = if sdb != 0.0 && scale > data::SCALED_AT {
+            self.c_scaled[..n].copy_from_slice(&note.c[..n]);
+            let i0 = note.data.i_note as usize;
+            if i0 < n {
+                self.c_scaled[i0] *= math::powf(10.0, sdb / 20.0);
+            }
+            &self.c_scaled[..n]
+        } else {
+            &note.c[..n]
+        };
+        self.reed
+            .load(&self.w_scaled[..n], &note.data.q[..n], c, note.data.d);
         let (wr_hz, qr, tau) = note.data.reed;
         self.reed.set_reed(wr_hz, qr, tau);
         self.dec.clear();
