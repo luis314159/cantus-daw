@@ -1541,6 +1541,10 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
     if p.get("cell_params") and (midi, dyn) in p["cell_params"]:   # round 23: switches set for one
         # cell only (the start's `start_damp`, `overshoot_delay`, `press_course` are not table knots)
         p = dict(p, **p["cell_params"][(midi, dyn)])
+    if p.get("lip_kscale"):         # round 25: the lips' pressure gain (each mode's k, its opening
+        # per unit pressure) scaled, a table knot: with the rest opening it sizes the opening's
+        # waveform on Copley & Strong's measured open areas (closed share, h2, h3)
+        p = dict(p, lips=tuple((r, q, k * float(p["lip_kscale"]), s_) for r, q, k, s_ in p["lips"]))
     if p.get("low_notes") and v.f < p["low_notes"][0]:   # round 15: the long positions' partial-2
         # notes (F2 at 87 Hz, its second peak 177 cents under the note), whose regime the bore's
         # upper peaks hold and its second only weakly: (split Hz, {param: value}); "overshoot"
