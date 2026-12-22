@@ -16,7 +16,7 @@ use crate::kit::skin::boards::SpeculumInk;
 use crate::kit::skin::Weight;
 use crate::kit::text::Src;
 use crate::kit::{Brush, Fill, Style};
-use cantus_dsp::speculum::{Channel, SpeculumSettings, HI_HZ, LO_HZ, SPECTRO_BANDS};
+use cantus_dsp::speculum::{Channel, SpeculumSettings, HI_HZ, LO_HZ, SPECTRO_BANDS, SPECTRO_ROWS};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use std::fmt::Write as _;
 
@@ -359,6 +359,10 @@ pub struct Gram {
     tex: Option<egui::TextureHandle>,
     made: Option<(u64, usize, i32, Color32)>,
     pixels: Vec<Color32>,
+    /// The rows smoothed across 1/6 octave, a ring as the analysis keeps them (allocated
+    /// once), and how many of the analysis's rows are in it.
+    smoothed: Vec<f32>,
+    smoothed_upto: u64,
 }
 
 impl std::fmt::Debug for Gram {
@@ -385,10 +389,31 @@ impl Gram {
         let key = (have, rows, set.floor_db as i32, p.lcd);
         if self.made != Some(key) || self.tex.is_none() {
             self.made = Some(key);
+            // Each new row smoothed across 1/6 octave once, as it arrives (the curve's
+            // window, over the bands): smooth bands, not the loudest bin's stripes.
+            let ring = SPECTRO_ROWS * SPECTRO_BANDS;
+            if self.smoothed.len() != ring || have < self.smoothed_upto {
+                self.smoothed.clear();
+                self.smoothed.resize(ring, -200.0);
+                self.smoothed_upto = 0;
+            }
+            let from = self
+                .smoothed_upto
+                .max(have.saturating_sub(SPECTRO_ROWS as u64));
+            for idx in from..have {
+                let ago = (have - 1 - idx) as usize;
+                let at = (idx as usize % SPECTRO_ROWS) * SPECTRO_BANDS;
+                super::smooth::smooth_row(
+                    a.spectrogram_row(ago),
+                    &mut self.smoothed[at..at + SPECTRO_BANDS],
+                );
+            }
+            self.smoothed_upto = have;
             self.pixels.clear();
             for r in 0..rows {
                 if (r as u64) < have {
-                    let row = a.spectrogram_row(r);
+                    let at = ((have - 1 - r as u64) as usize % SPECTRO_ROWS) * SPECTRO_BANDS;
+                    let row = &self.smoothed[at..at + SPECTRO_BANDS];
                     self.pixels
                         .extend(row.iter().map(|db| heat(p, *db, set.floor_db)));
                 } else {
