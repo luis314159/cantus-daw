@@ -272,7 +272,7 @@ pub(super) fn body_ui(
 ) -> bool {
     let m = Map::window(body);
     let s = s.scaled(m.k);
-    let p = DelayPal::pick(&DELAY_ROOMS, &s.t);
+    let p = DelayPal::pick(&DELAY_ROOMS, &crate::kit::tokens::current());
     let bpm = super::bpm_of(host);
     let ds = super::heard_at(host.spec(), bpm);
     let sr = host.sample_rate().max(1.0);

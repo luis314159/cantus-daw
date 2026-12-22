@@ -206,8 +206,8 @@ const GEO: [Geo; 9] = [
 ];
 
 /// How strong Night's bloom is: none in Slate and Paper, whole in Night.
-fn bloom(s: &Style) -> f32 {
-    ((night(&s.t) - 0.6) / 0.4).clamp(0.0, 1.0)
+fn bloom(_s: &Style) -> f32 {
+    ((night(&crate::kit::tokens::current()) - 0.6) / 0.4).clamp(0.0, 1.0)
 }
 
 /// The readings now, when the unit has run.
@@ -246,7 +246,7 @@ pub(super) fn body_ui(
 ) {
     let m = Map::window(body);
     let s = super::super::modfx::body(s).scaled(m.k);
-    let p = DiscrimenPal::pick(&DISCRIMEN_ROOMS, &s.t);
+    let p = DiscrimenPal::pick(&DISCRIMEN_ROOMS, &crate::kit::tokens::current());
     let glow = bloom(&s);
     let fc = &mut st.lanes;
     let now = ui.ctx().input(|i| i.time);

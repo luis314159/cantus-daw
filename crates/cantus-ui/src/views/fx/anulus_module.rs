@@ -225,7 +225,7 @@ pub(super) fn body_ui(
     let m = Map::window(body);
     // The unit's accent, never the theme's modulation hue (round 32), at the board's scale.
     let s = modfx::body(s).scaled(m.k);
-    let p = AnulusPal::pick(&ANULUS_ROOMS, &s.t);
+    let p = AnulusPal::pick(&ANULUS_ROOMS, &crate::kit::tokens::current());
     let sr = host.sample_rate();
     let md = &mut st.module;
     md.scope.measure(host.pairs(), sr);

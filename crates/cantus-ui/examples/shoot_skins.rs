@@ -426,6 +426,17 @@ fn shoot_unit(
         format!("{name}-{theme}-{scale}-plain.png")
     };
     let path = dir.join(file);
+    // The editor at the canvas's corner, where it was last placed: placed for the first
+    // time it keeps 8 points off the workspace's edges (`free_spot`), which on a canvas the
+    // window's own size cut its right edge and its footer's words (round 51, faces2).
+    if let (What::Fx(_), Some((_, effect, _))) = (what, app.fx.open) {
+        let key = egui::Id::new(("fx-editor", effect.0)).value();
+        views::workspace_device::remember_place(
+            &ctx,
+            key,
+            egui::Rect::from_min_size(egui::Pos2::ZERO, size),
+        );
+    }
     shoot(&ctx, size, 1.0, 8, Some(&path), |ui| {
         draw(&mut app, ui, what)
     });

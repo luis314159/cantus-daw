@@ -98,7 +98,7 @@ pub(super) fn body_ui(
 ) {
     let m = Map::window(body);
     let s = super::super::modfx::body(s).scaled(m.k);
-    let p = ImpetusPal::pick(&IMPETUS_ROOMS, &s.t);
+    let p = ImpetusPal::pick(&IMPETUS_ROOMS, &crate::kit::tokens::current());
     let knobs = &mut st.knobs;
     knobs.hits.hit = m.r(24.0, 56.0, 560.0, 242.0);
     knobs.hits.history = m.r(592.0, 56.0, 236.0, 242.0);

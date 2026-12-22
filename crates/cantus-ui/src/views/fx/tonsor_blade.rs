@@ -213,7 +213,7 @@ pub(super) fn body_ui(
 ) {
     let m = Map::window(body);
     let s = super::super::modfx::body(s).scaled(m.k);
-    let p = TonsorPal::pick(&TONSOR_ROOMS, &s.t);
+    let p = TonsorPal::pick(&TONSOR_ROOMS, &crate::kit::tokens::current());
     let [(share, _), (_, overs), _] = st.rates.over(f64::from(sr), sr);
     let ball = st.ball;
     {

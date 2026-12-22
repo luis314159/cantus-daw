@@ -243,7 +243,7 @@ pub(super) fn body_ui(
     let m = Map::window(body);
     // The unit's accent, never the theme's modulation hue (round 32), at the board's scale.
     let s = modfx::body(s).scaled(m.k);
-    let p = FluctusPal::pick(&FLUCTUS_ROOMS, &s.t);
+    let p = FluctusPal::pick(&FLUCTUS_ROOMS, &crate::kit::tokens::current());
     // The sound over one cycle, from the analyser, placed by the cycle's phase.
     let cb = cycle_beats(host);
     let tempo = if tel[tel::TEMPO] > 0.0 {

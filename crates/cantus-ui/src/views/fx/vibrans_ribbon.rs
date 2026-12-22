@@ -119,7 +119,7 @@ pub(super) fn body_ui(
     let m = Map::window(body);
     // The unit's accent, never the theme's modulation hue (round 32), at the board's scale.
     let s = modfx::body(s).scaled(m.k);
-    let p = VibransPal::pick(&VIBRANS_ROOMS, &s.t);
+    let p = VibransPal::pick(&VIBRANS_ROOMS, &crate::kit::tokens::current());
     let (x, y, w, h) = LCD;
     let lcd = m.r(x, y, w, h);
     st.ribbon.hits.ribbon = lcd;

@@ -257,7 +257,7 @@ pub(super) fn body_ui(
     st.sweep.heard(tel, ui.input(|i| i.time));
     // The unit's accent, never the theme's modulation hue (round 32), at the board's scale.
     let s = modfx::body(s).scaled(m.k);
-    let p = PhasisPal::pick(&PHASIS_ROOMS, &s.t);
+    let p = PhasisPal::pick(&PHASIS_ROOMS, &crate::kit::tokens::current());
     let (fs, tempo) = rates(&*host, tel, ps);
     let face = &mut st.sweep;
     if !face.sweep.as_ref().is_some_and(|w| w.shows(ps, fs, tempo)) {
