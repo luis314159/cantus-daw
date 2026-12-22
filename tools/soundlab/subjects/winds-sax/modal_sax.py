@@ -1104,7 +1104,14 @@ VERSIONS["v52"] = dict(air_db="v52", onset_follow=True)
 # 46: +3.5 dB at 112 Hz brings it to the takes' range (-16.1 to -6.1; v52 -19.6). The air measured
 # again on it, 70 mf's fix kept (the high register is unchanged). Analysis 26
 VERSIONS["v53"] = dict(eq="v53", air_db="v53")
-LATEST = "v53"
+# v54 (round 23): tenor B-flat 2 pp's air refitted on its takes: real air (the note 46-53 dB over the
+# band under it), its 0.2-1 kHz air -41.2 dB median against the takes' -43.6 and -42.2 at most. The
+# file's fix at 46 pp alone, sized until that median reaches the takes' highest: -1.0 dB moved it 0.5
+# (the air term acts between the partials, the band holds their lobes too), -2.0 brings it to -42.2.
+# Its 1-2 kHz air, 7 dB under the takes', is the noise's shape, not its level. Tenor 50 ff's (one loud
+# take) is left. Analysis 27
+VERSIONS["v54"] = dict(air_db="v54")
+LATEST = "v54"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made

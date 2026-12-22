@@ -6,11 +6,11 @@ necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
 round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
 mejorándolos», toward a 10, and rounds 9 and 10 after it) ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times), 2026-12-21 (three times) and 2026-12-22 ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times), 2026-12-21 (three times) and 2026-12-22 (twice) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v53 (`docs/winds/analysis.md`; v15 until round 4,
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v54 (`docs/winds/analysis.md`; v15 until round 4,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36-v41 in rounds 9-14)
 
 ## Context
@@ -365,6 +365,9 @@ named after the instrument. Commits and work folders from before the rename say 
   - not taken on the way: a calibration per register on both instruments (v48: the alto lost), with
     the turbulence refitted (v49: the battery 23), the split alone (v50: 24), the air level alone
     (v51: 18), and the published tone-hole ratio 0.54 (the tenor worse).
+- **Round 23** (`DSP_VERSION` 38, the reference's v54): tenor B♭2 pp's air refitted on its takes
+  (−2.0 dB at that cell; real air, its 0.2–1 kHz to the takes' highest), the engine's battery 20 → 19,
+  no golden moved; tenor 50 ff's (one loud take) left.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six

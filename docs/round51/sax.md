@@ -4,7 +4,7 @@ Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md
 reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v47 since round 15 (v15 at first,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9, v37 in
 round 10, v39 in round 11, v40 in round 12, v41 in rounds 13 and 14; each round's section below;
-round 6 is the engine's own fixes; v53 since round 22). Schema 107. `DSP_VERSION` 37.
+round 6 is the engine's own fixes; v53 since round 22, v54 since round 23). Schema 107. `DSP_VERSION` 38.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -1330,6 +1330,39 @@ round 16's.
 
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
+
+## Round 23: tenor B♭2 pp's air (v54, DSP 38, 2026-12-22)
+
+DSP 37's engine battery had two cells over DSP 36's, each on one seed of four:
+- tenor 46 pp AIR at 0.2–1 kHz;
+- tenor 50 ff AIR at 2–4 kHz.
+
+Both are air, not a mode: the note stands 46–53 dB over the band under it. Both are also the
+noise's shape:
+- 46 pp is breathy under 1 kHz and 7 dB dry at 1–2 kHz;
+- 50 ff is breathy at 2–4 kHz and has one loud take.
+
+So the fit takes the least change, on the calibration data, that brings the failing band into the
+takes' range: 46 pp's air −2.0 dB (`NoteTerms::air_db` −0.66 → −2.66), its 0.2–1 kHz median from
+−41.2 to −42.2 dB, the takes' highest. 50 ff is left, as round 22 left 50's fundamental on one take.
+The table's tenor 46 levels were measured again: pp +0.95 dB to keep its loudness.
+
+| | DSP 37 | DSP 38 |
+|---|---|---|
+| The engine's battery (33 cells × 4 seeds) | 20 | **19** (46 pp's AIR gone) |
+| G8 (60 × 16 seeds) | 60 of 60 | **60 of 60** |
+| The reference's battery | 16 | **16** |
+| Held-out and fresh | — | v53's (only 46 pp changed) |
+| CPU ratio (10 runs) | 1.18 | **1.19** (1.07–1.21) |
+
+- **`DSP_VERSION` 38.** Neither golden moved; they play tenor 50 and the alto.
+- **Tests:**
+  - `cantus-dsp` Halitus 33/33;
+  - `cantus-engine` (release): `halitus_image`, `inst_contract` 59, `inst_halitus` 7, `null_tests` 26,
+    `rt_memory` halitus;
+  - clippy `-D warnings` on dsp and engine is clean.
+- **Clips:** `escucha-rust\dsp40\` (tenor B♭2 pp, with `NOTAS.txt`). The take's 1–4 kHz "sss",
+  13 dB over Halitus's, is what B♭2 pp still lacks.
 
 ## Round 22: the tenor's curves per register in the engine (v53, DSP 37, 2026-12-22)
 
