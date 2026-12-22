@@ -99,9 +99,14 @@ class Cell:
         self._room()
 
     def _room(self):
-        if ROOM and np.isfinite(self.target["cen"]):
+        if ROOM and np.isfinite(self.target["cen"]) and not ROOM.get("_shape_only"):
             a, b = ROOM[self.dyn]           # log(Iowa / TinySOL) = a + b (midi - 60)
             self.target["cen"] *= float(np.exp(ROOM["_share"] * (a + b * (self.midi - 60))))
+        if ROOM and ROOM.get("_shape") and "shape" in ROOM:   # round 22: `--roomshape[=share]`, the
+            # crest factor and churn targets x the sets' ratio at the notes outside the fit
+            rc, rh = ROOM["shape"][self.dyn]
+            self.target["crest"] *= rc ** ROOM["_shape"]
+            self.target["churn"] *= rh ** ROOM["_shape"]
 
     def _neigh(self, env):
         T, LW, C, D, battery, deep = env
@@ -126,8 +131,13 @@ class Cell:
 
 
 def measure(env, cell, version, over):
+    y, info = env[0].tb_render(cell.midi, cell.dyn, 2.5, version=version, **over)
+    return measure_y(env, cell, y, info)
+
+
+def measure_y(env, cell, y, info):
+    """Round 22: the readings of a render already made (tb_search22 also tracks its regime)."""
     T, LW, C, D, battery, deep = env
-    y, info = T.tb_render(cell.midi, cell.dyn, 2.5, version=version, **over)
     y = 0.5 * np.asarray(y, float) / (np.max(np.abs(y)) or 1.0)
     f0 = C.midi_hz(cell.midi)
     mb = battery.readings(y, T.SR, f0, anechoic=any(e["anechoic"] for e in cell.es))
@@ -229,13 +239,17 @@ def room():
             out[dyn] = [float(aa), float(bb)]
             print(f"{dyn}: Iowa / TinySOL = exp({aa:+.3f} {bb:+.4f} (midi - 60)): x{np.exp(aa + bb * -19):.2f} "
                   f"at F2, x{np.exp(aa):.2f} at C4, x{np.exp(aa + bb * 10):.2f} at B-flat 4", flush=True)
-    (C.OUT / "room18.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     for dyn in ("pp", "mf", "ff"):
+        med = {}
         for st in ("tinysol", "iowa"):
             rows = shape.get((dyn, st), [])
             if rows:
-                print(f"{dyn} {st:8s}: crest median {np.nanmedian([r[0] for r in rows]):.2f} "
-                      f"churn median {np.nanmedian([r[1] for r in rows]):.3f} (n {len(rows)})", flush=True)
+                med[st] = (float(np.nanmedian([r[0] for r in rows])), float(np.nanmedian([r[1] for r in rows])))
+                print(f"{dyn} {st:8s}: crest median {med[st][0]:.2f} churn median {med[st][1]:.3f} (n {len(rows)})",
+                      flush=True)
+        if len(med) == 2:           # round 22: Iowa / TinySOL for `--roomshape`
+            out.setdefault("shape", {})[dyn] = [med["iowa"][0] / med["tinysol"][0], med["iowa"][1] / med["tinysol"][1]]
+    (C.OUT / "room18.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
 
 def _deep_shape(m):
@@ -280,13 +294,18 @@ def main(argv):
     if "--nb" in argv:
         NEIGH = True
         argv = [a for a in argv if a != "--nb"]
+    global ROOM
+    rs = [a for a in argv if a.startswith("--roomshape")]
+    argv = [a for a in argv if not a.startswith("--roomshape")]
     rm = [a for a in argv if a.startswith("--room")]
-    if rm:                          # `--room` the whole difference, `--room=0.5` half of it
-        global ROOM
+    argv = [a for a in argv if not a.startswith("--room")]
+    if rm or rs:                    # `--room` the whole difference, `--room=0.5` half of it (the
+        # centroid); round 22: `--roomshape[=share]` the crest factor and churn, from the same file
         import w2common as C
         ROOM = json.loads((C.OUT / "room18.json").read_text(encoding="utf-8"))
-        ROOM["_share"] = float(rm[0].split("=")[1]) if "=" in rm[0] else 1.0
-        argv = [a for a in argv if not a.startswith("--room")]
+        ROOM["_share"] = (float(rm[0].split("=")[1]) if "=" in rm[0] else 1.0) if rm else 0.0
+        ROOM["_shape_only"] = not rm
+        ROOM["_shape"] = (float(rs[0].split("=")[1]) if "=" in rs[0] else 1.0) if rs else 0.0
     if argv and argv[0] == "room":
         room()
         return 0
