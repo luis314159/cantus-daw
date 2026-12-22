@@ -40,6 +40,17 @@ pub struct DeskLook {
     pub empty_docked: Option<EmptyStrips>,
 }
 
+thread_local! {
+    /// r51:desk — whether the desk was last drawn docked under the arrangement.
+    static DOCKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// r51:desk — the mixer says each frame whether it is docked: Settings shows the choice the
+/// desk on screen follows.
+pub fn seen_docked(docked: bool) {
+    DOCKED.with(|d| d.set(docked));
+}
+
 impl DeskLook {
     /// What the desk does with its empty strips, `docked` under the arrangement or not.
     pub fn empties(&self, docked: bool) -> EmptyStrips {
@@ -137,9 +148,11 @@ pub fn settings_rows(look: &LookSettings, next: &mut LookSettings, ui: &mut egui
             }) as Painting
         })
         .collect();
+    // r51:desk — the choice the desk on screen follows: docked and never chosen, folded.
+    let shown = d.empties(DOCKED.with(|x| x.get()));
     let now = EmptyStrips::ALL
         .iter()
-        .position(|c| *c == d.empty_strips)
+        .position(|c| *c == shown)
         .unwrap_or(0);
     let keys = ["desk.empty.show", "desk.empty.fold"];
     if let Some(i) = at(&empties, &keys, now, ui, "desk.empty", "desk.empty.what") {

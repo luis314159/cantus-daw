@@ -641,32 +641,6 @@ pub(crate) fn ticks(b: &mut Brush, tx: f32, top: f32, bot: f32, p: &Pal) {
     }
 }
 
-/// The scale's numbers (Regular 9, ink 3; 0 in ink 2), anchored at `x` by `align`.
-pub(crate) fn scale_numbers(
-    b: &mut Brush,
-    st: &Style,
-    x: f32,
-    align: Align2,
-    top: f32,
-    bot: f32,
-    p: &Pal,
-) {
-    for (d, s) in [
-        (6.0, "+6"),
-        (0.0, "0"),
-        (-6.0, "\u{2212}6"),
-        (-12.0, "\u{2212}12"),
-        (-18.0, "\u{2212}18"),
-        (-24.0, "\u{2212}24"),
-        (-36.0, "\u{2212}36"),
-        (-48.0, "\u{2212}48"),
-    ] {
-        let y = (top + (bot - top) * law::frac(d)).round() + 3.0;
-        let c = if d == 0.0 { p.ink2 } else { p.ink3 };
-        say(b, st, s, x, y, align, 18.0, 9.0, W::Regular, c);
-    }
-}
-
 /// The cap at `y` (its centre line): a 1-px `edge`, the `fcap` gradient, two grip lines
 /// when it is tall enough, the centre line (ink 1, or the strip's colour when selected).
 pub(crate) fn cap_flat(

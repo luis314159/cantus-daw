@@ -901,7 +901,7 @@ pub fn open_cable_options(app: &mut CantusApp, ctx: &egui::Context, at: egui::Po
 /// r51:desk — whether the desk is docked under the arrangement, where its empty strips
 /// fold until the user chooses.
 pub fn docked(app: &CantusApp) -> bool {
-    desk::docked(app)
+    app.mixer.desk.docked
 }
 
 pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
@@ -1034,6 +1034,8 @@ impl MixerView {
         self.dock_at_edge = app.settings.look.mixer_dock == super::owner_look::DockPlace::Edge; // r40:look
         self.words.refresh();
         self.prefs.follow(&app.layouts.current.name);
+        self.desk.docked = desk::docked(app, now); // r51:desk
+        super::owner_look_desk::seen_docked(self.desk.docked);
         self.desk.refresh(app);
         self.meters.begin_frame();
         let s = style();

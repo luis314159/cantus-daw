@@ -243,6 +243,9 @@ pub const ADD: f32 = 24.0;
 
 #[derive(Debug, Default)]
 pub struct Desk {
+    /// r51:desk — the desk shares the window with the arrangement drawn above it ([`docked`]),
+    /// set by the view before each refresh.
+    pub docked: bool,
     revision: Option<u64>,
     locale: Option<crate::i18n::Locale>,
     strips: usize,
@@ -324,7 +327,7 @@ impl Desk {
         let locale = crate::i18n::locale();
         // r48:desk — *Empty strips: fold*.
         // r51:desk — docked under the arrangement, folded until the user chooses.
-        let wants = app.settings.look.desk.empties(docked(app))
+        let wants = app.settings.look.desk.empties(self.docked)
             == crate::views::owner_look_desk::EmptyStrips::Fold;
         self.unfolded &= wants;
         let fold = (wants && !self.unfolded, app.selected_strip);
@@ -727,16 +730,14 @@ pub fn chain_text(effects: &[EffectSlot]) -> String {
     out
 }
 
-/// r51:desk — the desk shares the window with the arrangement above it: docked, not the
-/// whole central view nor floating.
-pub fn docked(app: &CantusApp) -> bool {
+/// r51:desk — the desk shares the window with the arrangement: the arrangement was drawn
+/// this pass or the last (`now`), and the desk is not floating on its own.
+pub fn docked(app: &CantusApp, now: u64) -> bool {
     use crate::views::workspace::Pane;
-    let w = &app.workspace;
-    w.maximised.is_none()
-        && w.is_visible(Pane::Arrangement)
-        && !w.is_folded(Pane::Arrangement)
-        && w.is_visible(Pane::Mixer)
-        && !w.is_floating(Pane::Mixer)
+    app.session_view
+        .arrangement_pass
+        .is_some_and(|p| p + 1 >= now)
+        && !app.workspace.is_floating(Pane::Mixer)
 }
 
 /// The width of an item at a strip pitch of `pitch` points.

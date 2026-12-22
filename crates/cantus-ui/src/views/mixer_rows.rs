@@ -1561,8 +1561,8 @@ pub(super) fn fader(
         }
     }
     if reading && mode == WidthMode::Xl && !c.master {
-        let x = c.x + (g.groove_x + g.cap.x * 0.5 + g.meter_x) * 0.5 + 1.0;
-        look::scale_numbers(b, s, x, Align2::CENTER_BOTTOM, top, bot, &p);
+        // Large: the same six numbers at 11 pt between the cap and the meter.
+        look::desk_numbers(b, s, c.x + g.meter_x - 3.0, top, bot, &p);
     }
     let mut gain = c.sn.gain;
     let resp = sense(
@@ -1895,10 +1895,10 @@ pub(super) fn sends(
             s,
             &buf,
             c.cx(),
-            a + 11.0,
+            a + 12.0,
             Align2::CENTER_BOTTOM,
             c.w - 6.0,
-            10.0,
+            11.0, // r51:desk
             W::Regular,
             p.ink3,
         );
@@ -1925,7 +1925,7 @@ pub(super) fn sends(
                         a + 12.0 + 2.0 * 20.0,
                         Align2::RIGHT_BOTTOM,
                         30.0,
-                        9.0,
+                        11.0, // r51:desk
                         W::SemiBold,
                         p.ink3,
                     );
@@ -1958,10 +1958,10 @@ pub(super) fn sends(
                 s,
                 &buf,
                 c.cx(),
-                a + 11.0,
+                a + 12.0,
                 Align2::CENTER_BOTTOM,
                 c.w - 4.0,
-                10.0,
+                11.0, // r51:desk — 11 pt and up under the fader
                 W::Regular,
                 p.ink3,
             );
@@ -2000,10 +2000,10 @@ pub(super) fn sends(
                 s,
                 &buf,
                 x0,
-                ry + rh * 0.5 + 3.5,
+                ry + rh * 0.5 + 4.0,
                 Align2::LEFT_BOTTOM,
                 w,
-                9.0,
+                11.0, // r51:desk
                 W::SemiBold,
                 if hot { p.ink2 } else { p.ink3 },
             );

@@ -151,6 +151,32 @@ fn words_and_marks_read_in_every_preset() {
                         f.fill,
                         4.5,
                     );
+                    // r51:desk — what is cut into the body: the level's words on its well,
+                    // the knob's lit value on its plate, the scale's 0 dB mark and its
+                    // quieter ticks (2:1, a rhythm the 0 dB mark is read against).
+                    let k = f.sunk;
+                    let on = format!("{h} {level:?} {touch:?}");
+                    need(
+                        &format!("level on its well {on}"),
+                        k.plate_text,
+                        k.plate,
+                        4.5,
+                    );
+                    need(&format!("arc on the plate {on}"), d.arc, k.plate, 3.0);
+                    need(
+                        &format!("arc auto on the plate {on}"),
+                        d.arc_auto,
+                        k.plate,
+                        3.0,
+                    );
+                    need(
+                        &format!("modulated on the plate {on}"),
+                        d.modulated,
+                        k.plate,
+                        3.0,
+                    );
+                    need(&format!("0 dB tick {on}"), k.zero, f.fill, 3.0);
+                    need(&format!("tick {on}"), k.tick, f.fill, 2.0);
                 }
                 for pad in [false, true] {
                     for sel in [false, true] {
@@ -180,6 +206,32 @@ fn words_and_marks_read_in_every_preset() {
                 x.beat,
                 3.0,
             );
+            // r51:desk — a lit step in its channel's hue, on its off steps.
+            need(
+                &format!("{h} own lit step on its beat"),
+                x.step_lit,
+                x.beat,
+                3.0,
+            );
+            need(
+                &format!("{h} own lit step off beat"),
+                x.step_lit,
+                t.step_odd,
+                3.0,
+            );
+        }
+        // r51:desk — a strip without a colour (the master's) and what is cut into it.
+        for touch in [Touch::Rest, Touch::Hover, Touch::Selected] {
+            let f = d.face(None, TrackColour::Band, touch);
+            let k = f.sunk;
+            need(
+                &format!("plain level {touch:?}"),
+                k.plate_text,
+                k.plate,
+                4.5,
+            );
+            need(&format!("plain arc {touch:?}"), d.arc, k.plate, 3.0);
+            need(&format!("plain 0 dB {touch:?}"), k.zero, f.fill, 3.0);
         }
         // The marks on the families' bodies.
         for hue in [
