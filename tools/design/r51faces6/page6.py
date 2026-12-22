@@ -115,6 +115,8 @@ def main():
       "por control y marca por marca (la lección del quinto lote), y después hice mi revisión. Tu regla: «buscamos "
       "un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar». <b>Lo que no marques = sigo con la "
       "recomendada.</b></p>")
+    w("<p class=nota><b>Tu respuesta del 21/12:</b> «Apruebo … el lote 6, dale». Las ocho quedan en A, en 10 sin "
+      "nada conocido por cambiar; sigo con el séptimo lote.</p>")
     w("<p class=nota><b>Preguntas en amarillo:</b> donde la A quita algo de la cara de hoy a cambio de algo mejor, "
       "te lo pregunto con mi recomendación ya marcada.</p>")
     w("<p class=lead>Nota /10 = composición (C) + personalidad (P) + controles (K) + pantalla (D) + legibilidad "
