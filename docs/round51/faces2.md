@@ -356,3 +356,95 @@ python tools/design/r51faces2/contrast2.py      # contrast.md
 python tools/design/r51faces2/page2.py          # preguntas.html
 python tools/design/r51faces2/doc2.py           # the generated tables in this file
 ```
+
+## Built (21/12)
+
+Each of the eight is built in code the way the first five were (`docs/round51/faces.md`,
+«Built» and «Polish»): ADR 0190's *composition of its own*, the default face, with the face
+it replaces kept as *Classic* in the ⋯ menu (kept in `settings.json`); the kit only (no stock
+widget, no literal colour — every ink from `kit/skin/boards_<unit>.rs`, generated from the
+approved board by `tools/design/r51faces2/gen_rust2.py`); every knob through the kit's cell
+(drag, wheel, keys, double-click to type, Shift fine, reset, the right button's menu, learn,
+modulation); hover help on every new control; both locales; the displays stop at rest (ADR
+0192). One builder per face, two at a time on the one build slot; the coordinator's groundwork
+first (`085f6f14e`) and the shared fixes last.
+
+| Unit | Face (code) | Beside its board | Score C P K D L | /10 |
+|---|---|---|---|---:|
+| Delay | `views/fx/delay_tape.rs` | `built/delay.jpg` (+ Free, triplet) | 4.5 4.5 5 4.5 4.5 | 9.2 |
+| Anulus | `anulus_module.rs`, `anulus_scope.rs` | `built/anulus.jpg` | 5 4 5 5 4 → 5 5 5 5 4 | 9.6 |
+| Translatio | `translatio_rack.rs`, `translatio_screen.rs` | `built/translatio.jpg` | 5 4.5 5 5 4.5 → 5 5 5 5 4.5 | 9.8 |
+| Phasis | `phasis_sweep.rs`, `phasis_law.rs` | `built/phasis.jpg` (+ lamp vibe) | 5 5 5 5 4.5 | 9.8 |
+| Speculum | `speculum_bridge.rs`, `speculum_glass.rs` | `built/speculum.jpg` (+ the five other views) | see below | |
+| Discrimen | `discrimen_beams.rs`, `discrimen_lanes.rs` | `built/discrimen.jpg` | 5 4.5 5 5 5 | 9.8 |
+| Aula | `aula_plaque.rs`, `aula_glass.rs` (window 1100 × 640) | `built/aula.jpg` (+ reverse, plate) | 5 4.5 4.5 4.5 4.5 | 9.2 |
+| Nitor | `nitor_sun.rs`, `nitor_glass.rs`, `nitor_lowend.rs` | `built/nitor.jpg` | 5 4.5 5 4.5 4.5 | 9.4 |
+
+(The arrows are the shared fixes below: Anulus's and Translatio's Slate covering was darker
+than the board until the palette's room was taken from the installed theme.)
+
+### What each face reads, and what is left
+
+- **Delay** — the echoes on the song's beat grid, left over right, each repeat a hit cooling
+  coral → rust by Tone's real loss per pass; the Time handle drags across (synced: the
+  nearest base note, the feel kept; free: `time_ms`), the Feedback handle up and down on the
+  third repeat, one undo each; the strip under the seconds (repeats heard to −60 dB, tail,
+  tone per repeat at 8 kHz, legend) computed from the parameters. The Note dial is the base
+  and the Feel keys the feel of the one `note` parameter (base × 3 + feel); a Feel key while
+  Free turns Sync on at the nearest note, as one step. **New telemetry** (`cantus-dsp`
+  `delay::tel`: blocks, input, each side's echo, tempo — held peaks, written only, zeroed on
+  reset/skip): the dry hit lights with the input, each repeat glows with the input one
+  repeat-time ago, a thin meter per lane. Left: Night's scale numbers a little less pink than
+  the board's, «1/4» not singled out in coral on the scale, the live lane meters (not on the
+  board) to be judged by the owner.
+- **Anulus** — the walnut case (Carrier, LFO, Output) beside the lab scope. Measured: the
+  input partials (a Hann FFT of the analyser's input, the top 12 peaks, parabolic
+  interpolation, re-measured only when new pairs arrive) and the IN row; computed: the
+  sidebands n·c ± f from those partials and the carrier's harmonic series, × CARRIER, = OUT,
+  the swing bar. The IN/OUT meter reads the unit's existing `IN_PEAK`/`OUT_PEAK` (faces2.md's
+  «new telemetry» was not needed); a DSP test pins them. Left: the real six-harmonic IN trace
+  is busier than the board's drawn curve; «10 ms» and «1 k» set with the kit's narrow
+  number/unit gap.
+- **Translatio** — the 19" rack: the phosphor spectrum (measured input partials, every
+  partial moved by the real shift, feedback's next turn, the hollow harmonic marks, the
+  rejection from telemetry or the filter's design value at rest), the slide-rule dial with
+  its red needle (click to tune, drag, Shift fine; a live pointer while the LFO swings), the
+  chicken-head Shift, the rack row; the LFO group dims with a word when Swing is 0. Left: the
+  down partials drawn at their real level (the board drew them at 94 %); partials shifted
+  below 0 Hz drawn folded where they are heard; Rate's arc from its real default.
+- **Phasis** — the sweep map and the response share the DSP's own law: a TPT allpass
+  cascade, `tan(π f_k/fs) = tan(π fc/fs)·tan((2k−1)π/2N)` (`phasis_law.rs`, 4 tests), and
+  with feedback the notch is the response's real minimum — so at the board's moment the
+  upper notch reads 5.04 / 6.1 kHz where the board drew the analog 5.2 kHz. The playhead is
+  the LFO's real phase; the lamp vibe now sends `PHASE_L/R` as the classic does (telemetry
+  only, a DSP test). At rest when the phase and the stages hold for 0.25 s (a stopped song's
+  units still run blocks). Left: the powder coat uses the kit's `TolexFine` (no speckle tile
+  yet); shape keys 4–6 use `modfx::shape_glyph`.
+- **Discrimen** — **new telemetry** (`cantus-dsp/src/discrimen_scope.rs`): scope columns at
+  375 a second (transient, body and input peaks in 0.75 dB steps and the mask, packed in one
+  f32, a ring of 48 in slots 16–63), onsets heard/taken (slots 11–15), the input peak (slot
+  10); written into fixed arrays, the audio path untouched. The sweep is a run of the unit's
+  own columns, triggered, held until the next complete one; «Hits taken 3 of 4», «Under
+  sensitivity», Length's window, the lane cards with their peak meters. Left: the transient
+  beams decay with the real mask, not the board's sharp triangles; the demo's body Comp at
+  65 % so the reading is not 0.0 dB; the fibre is the kit's tile laid faint.
+- **Aula** — the response is an envelope editor: pre-delay, attack, decay, gate and length
+  are round handles (drag with undo, Shift fine, double-click resets, the menu types,
+  automates, modulates; gate below the floor turns it Off), chips beside the tail; lows
+  (gold) and highs (blue) measured from the shaped preview response (`aula_shape::bands`,
+  `Outline.lows/highs` — the picture only, playback untouched); the Tone inset (the real cut
+  response at the start, the damping law at 1 s) in the same view, as the owner chose; rooms
+  as engraved plates with their times, «Load file» and the drop target; Stretch and Mix
+  heroes. The window is 1100 × 640 (Classic lays out at that width too). Left: the preview is
+  computed at 12 kHz, so the highs reach only 6 kHz and the blue dies only a little sooner
+  than the gold — true to this response, quieter than the board; a faster band split would
+  cost the drag.
+- **Nitor** — the sun is the Amount knob (148 px, eleven marks, one rose arc) in its corona;
+  «What it does» is the band gains (telemetry when live) plus the lift's exact bell at the
+  tonic and its octave, the sub and the harmonics from the unit's real levels; the low end:
+  the Key list, the keyboard (C and the tuned note), the measured bass (an FFT of the
+  analyser's pairs, sixth-octave smoothing), the crossover handle on the real `xover` with
+  undo and its «UP TO» chip, «Tight now» and «Sub now» from the existing telemetry (`T_TIGHT`,
+  `T_SUB` … were already sent). Left: the readings are the demo's real ones (Sub now −27 dBFS
+  where the board drew −9.6); the header shows «Default» where the board shows the preset's
+  name; Mix and Output 4 px higher so their wells stay in the body at 75 %.
