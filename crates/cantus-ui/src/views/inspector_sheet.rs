@@ -727,11 +727,25 @@ impl<'a> Sheet<'a> {
             None
         };
         let state = empty_word.as_deref().unwrap_or(state);
-        let title = self.fmt.tr(key);
+        // A name too long for the tile takes its designed short form (`<key>.short`, ADR
+        // 0024) where there is one: «Moduladores del canal» in a pair at 1 920 × 1 080.
+        let room = (right - x).max(8.0);
+        let full = name(self.fmt.tr(key));
+        // (The short key is made only when the name does not fit: no allocation a frame.)
+        let title = if look::width_of(self.ui.ctx(), &s, &full, 11.0, W::Regular) > room {
+            let short = format!("{key}.short");
+            if crate::i18n::has(crate::i18n::locale(), &short) {
+                name(self.fmt.tr(&short))
+            } else {
+                full
+            }
+        } else {
+            full
+        };
         look::say(
             self.b,
             &s,
-            title,
+            &title,
             x,
             r.top() + s.s(16.0),
             Align2::LEFT_BOTTOM,
