@@ -615,7 +615,33 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v47");
+    assert_eq!(data::VERSION, "v53");
+}
+
+#[test]
+fn v52s_tenor_partials_take_their_register_curve_and_its_air_their_level() {
+    use super::bore::partial_comb;
+    // v49-v52: the tenor's curves per register (low to 50, high from 55), on its partials only
+    const { assert!(data::EQ_PARTIALS) };
+    assert_eq!(data::TENOR_EQ_SPAN, Some((50.0, 55.0)));
+    assert_eq!(data::ALTO_EQ_SPAN, None);
+    // the comb: 1 on each partial, nothing half way between them
+    for k in [1.0, 2.0, 7.0, 30.0] {
+        assert!(partial_comb(k * 116.54, 116.54) > 0.999_999);
+        assert!(partial_comb((k + 0.5) * 116.54, 116.54) < 1e-12);
+    }
+    // the air and the onset per note: none on the alto, the measured change on the tenor, and
+    // tenor B-flat 4 mf's air refitted on its takes (+1.67 measured, -3.7 to the takes' median)
+    for midi in 49..=80 {
+        for d in 0..5 {
+            let t = Instrument::Alto.terms(midi, d);
+            assert_eq!((t.air_db, t.onset_db), (0.0, 0.0));
+        }
+    }
+    let t = Instrument::Tenor.terms(70, 2);
+    assert!((t.onset_db - 1.67).abs() < 1e-12 && (t.air_db - (1.67 - 3.7)).abs() < 1e-12);
+    let t = Instrument::Tenor.terms(55, 2);
+    assert!((t.onset_db - 2.67).abs() < 1e-12 && t.air_db == t.onset_db);
 }
 
 #[test]

@@ -525,7 +525,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -1058,7 +1058,53 @@ VERSIONS["v46"] = dict(eq="v46")
 # and 73 (74 and 75 fall to the lower mode from 0.56). The alto's are v21's. Analysis 19.3
 VERSIONS["v47"] = dict(gamma_note={**VERSIONS["v21"]["gamma_note"], "tenor": {
     "mf": [(69, 0.0), (70, 0.02), (71, 0.06), (72, 0.04), (73, 0.0)]}})
-LATEST = "v47"
+# v48 (round 17): the calibration per register. One curve over the range was fitted on B-flat 2's
+# second harmonic at 141-283 Hz and took tenor 55-65's fundamentals 1-3 dB further under their takes
+# (analysis 20.4); a curve fitted on each register's calibration notes alone, the low one to
+# tenor 50 / alto 61 and the high one from tenor 55 / alto 66, straight between, held out tenor
+# 5.86 / 5.99 -> 5.22 / 5.53 dB and alto 5.15 / 6.03 -> 4.70 / 5.59 (median / mean) when estimated
+# from v46's residuals. **Not adopted** (LATEST stays v47): fitted for real, the tenor gains on every
+# set (fresh 7.22 / 7.58 -> 4.92 / 5.73) but the alto loses (fresh 6.39 / 7.04 -> 7.08 / 7.43) and the
+# battery 17 -> 27 (the air between the harmonics moves with the curve). Analysis 21.2
+VERSIONS["v48"] = dict(eq="v48")
+# v49 (round 18): v48's curves per register for the tenor alone (its fresh notes 7.22 / 7.58 -> 4.92 /
+# 5.73 dB); the alto keeps v46's one curve (two calibration notes per register were too few).
+# **Not adopted** (LATEST stays v47): the reference's battery 17 -> 23, and 23 again with the
+# tenor's turbulence per note moved to the takes' air (`fit_air18.py`): the curve shapes the air
+# between the harmonics with them, and a level per note cannot undo a shape. Analysis 22
+VERSIONS["v49"] = dict(eq="v49")
+# v50 (round 19): v49's curves per register on the partials only. The calibration's whole-range
+# curve (v46's, unchanged) shapes the radiated note between its partials, where the air is, and the
+# register's curve shapes lobes at each partial (`partial_comb`, a Gaussian of 0.05 f around k f):
+# round 18 found the register curve reshaping the air with the partials. **Not adopted** (LATEST
+# stays v47): the tenor's held-out 6.41 / 6.19 -> 5.73 / 5.61 dB and fresh 7.22 / 7.58 -> 6.05 / 6.73,
+# but the battery 17 -> 24, its air read re the note's whole level, which the partials' curve moves.
+# Analysis 23
+VERSIONS["v50"] = dict(eq_partials=True)
+# v51 (round 20): v50 with the air following the partials' level: each note's air between the
+# partials raised or lowered by the change in its radiated partials' energy that the register curve
+# makes, measured on renders per note and dynamic (`modal_sax_air-v51.json`, `air_db`), its shape
+# the whole range's curve. A spectral template (1/k^n, n 2-8) missed the measured change by 2.5-3 dB
+# RMS. **Not adopted** (LATEST stays v47): the tenor's held-out 6.41 / 6.19 -> 5.74 / 5.56 dB and
+# fresh 7.22 / 7.58 -> 6.03 / 6.70, the battery 17 -> 18 (tenor 60 mf's attack peak 0.2-0.3 dB lower
+# re its steady note, two seeds of six under the gate; 70 mf's air under 1 kHz on one seed). Analysis 24
+VERSIONS["v51"] = dict(air_db="v51")
+# v52 (round 21): v51 with the onset at the partials' level (`onset_follow`) and tenor 70 mf's air
+# refitted on its takes (the file's `fix`: its air under 1 kHz -38.4 dB median against the takes'
+# -42.1, the bore's lower mode 43-45 dB under the note: air, not a regime). It passes rule I here
+# (the battery 16, the tenor's held-out 6.41 / 6.19 -> 5.74 / 5.56 and fresh 7.22 / 7.58 -> 6.03 /
+# 6.69 dB), and its engine port is built and null at v47's data (`rust-work\r21\port-v52.patch`),
+# but **not adopted** (LATEST stays v47): in the engine tenor B-flat 2 between f and ff reads its
+# fundamental -18.5 dB re the harmonics, under round 13's guard (-18; the takes -10.5 to -17), the
+# low register's loud curve (4 pairs) taking it 3 dB down. Analysis 25
+VERSIONS["v52"] = dict(air_db="v52", onset_follow=True)
+# v53 (round 22): v52 with the tenor's low register's loud curve held to its fundamental's share. The
+# calibration's 112 Hz band reads h2-h3's spread as well as h1, and asked 3 dB less there where the
+# fundamental re the harmonics (round 13's guard's measure) already sat under every loud take at
+# 46: +3.5 dB at 112 Hz brings it to the takes' range (-16.1 to -6.1; v52 -19.6). The air measured
+# again on it, 70 mf's fix kept (the high register is unchanged). Analysis 26
+VERSIONS["v53"] = dict(eq="v53", air_db="v53")
+LATEST = "v53"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1356,15 +1402,59 @@ EQ_FILE = Path(__file__).resolve().parent / "modal_sax_eq.json"
 TILT_TOP = 6000.0
 
 
+PARTIAL_LOBE = 0.05   # v50: the partials' lobes, a Gaussian of this share of the note's frequency
+
+
+def partial_comb(fr, f0):
+    """v50: 1 at each partial k f0 (to the top), falling as a Gaussian of PARTIAL_LOBE f0 around it,
+    0 between them: where the partials are and the air between them is not."""
+    k = np.arange(1, int(fr[-1] / f0) + 2)
+    d = fr[:, None] - k[None, :] * f0
+    return np.clip(np.exp(-0.5 * (d / (PARTIAL_LOBE * f0)) ** 2).sum(axis=1), 0.0, 1.0)
+
+
+def partials_db(p, inst, midi, dyn):
+    """v51: the change in a note's radiated partials' energy (dB) that the register curve makes,
+    measured on renders (`modal_sax_air-<name>.json`, per dynamic, straight between the notes);
+    0 without a table."""
+    name = p.get("air_db")
+    if not name:
+        return 0.0
+    d = json.loads((Path(__file__).resolve().parent / f"modal_sax_air-{name}.json").read_text(encoding="utf-8"))
+    rows = (d.get(inst) or {}).get(dyn)
+    if not rows:
+        return 0.0
+    return float(np.interp(midi, [r[0] for r in rows], [r[1] for r in rows]))
+
+
+def air_db(p, inst, midi, dyn):
+    """v51: the air's level (dB) for a note: its partials' change (`partials_db`); v52: plus the
+    file's `fix` at that note and dynamic, refitted on the calibration notes' takes."""
+    name = p.get("air_db")
+    if not name:
+        return 0.0
+    d = json.loads((Path(__file__).resolve().parent / f"modal_sax_air-{name}.json").read_text(encoding="utf-8"))
+    fix = dict(map(tuple, ((d.get("fix") or {}).get(inst) or {}).get(dyn) or []))
+    return partials_db(p, inst, midi, dyn) + float(fix.get(midi, 0.0))
+
+
 def tilt_filter(v, s_db_oct, eq=None):
     """The radiation FIR with a tilt of s dB an octave above the note (re the note's
     fundamental, held flat above TILT_TOP: a tilt carried to 24 kHz lifts the reed's clicks
     above the bore's cut-off by tens of dB) and, if given, the calibration curve eq = (fc, dB)
-    by partial frequency."""
+    by partial frequency. v50: eq = (fc, dB, dB_partials) shapes the air between the partials by
+    the first curve and the partials by the second (`partial_comb`)."""
     fr = np.arange(NFIR // 2 + 1) * SR / NFIR
     g = s_db_oct * np.log2(np.clip(fr, v.f, max(TILT_TOP, v.f)) / v.f)
     if eq is not None:
-        g = g + np.interp(np.log2(np.maximum(fr, 20.0)), np.log2(eq[0]), eq[1])
+        lf = np.log2(np.maximum(fr, 20.0))
+        g = g + np.interp(lf, np.log2(eq[0]), eq[1])
+        if len(eq) >= 3:
+            comb = partial_comb(fr, v.f)
+            dg = np.interp(lf, np.log2(eq[0]), eq[2]) - np.interp(lf, np.log2(eq[0]), eq[1])
+            g = g + comb * dg
+            if len(eq) == 4 and eq[3]:          # v51: the air at the partials' level
+                g = g + (1.0 - comb) * eq[3]
     H = v.H * 10 ** (g / 20)
     ir = np.fft.irfft(H, NFIR)
     tail = NFIR // 4
@@ -1399,18 +1489,30 @@ def eq_file(which=True):
 CLASS = {"pp": "soft", "p": "soft", "mf": "mid", "f": "loud", "ff": "loud"}
 
 
-def load_eq(inst, which=True, dyn=None):
+def load_eq(inst, which=True, dyn=None, midi=None, split=False):
     """(fc, dB) of a calibration curve; a file with a curve per dynamic class (`by_class`, v12)
-    gives the class's where it has one, the pooled one otherwise."""
+    gives the class's where it has one, the pooled one otherwise. v48: a file with a curve per
+    register (`by_register`: "low" and "high", each fitted on its own calibration notes) gives
+    the low one up to `from` and the high one from `to`, straight between by the note (`midi`;
+    without it, the whole range's curve)."""
     f = eq_file(which)
     if not f.exists():
         return None
     d = json.loads(f.read_text(encoding="utf-8")).get(inst)
     if not d:
         return None
-    bc = d.get("by_class") or {}
-    db = bc.get("pp") if dyn == "pp" and "pp" in bc else bc.get(CLASS.get(dyn), d["db"])
-    return np.array(d["fc"], float), np.array(db, float)
+
+    def pick(c):
+        bc = c.get("by_class") or {}
+        return np.array(bc.get("pp") if dyn == "pp" and "pp" in bc else bc.get(CLASS.get(dyn), c["db"]), float)
+    br = d.get("by_register")
+    if br and midi is not None:
+        w = float(np.clip((midi - br["from"]) / (br["to"] - br["from"]), 0.0, 1.0))
+        reg = (1.0 - w) * pick(br["low"]) + w * pick(br["high"])
+        if split:              # v50: the whole range's curve for the air, the register's for the partials
+            return np.array(d["fc"], float), pick(d), reg
+        return np.array(d["fc"], float), reg
+    return np.array(d["fc"], float), pick(d)
 
 
 def gamma_offset(p, midi, inst, dyn):
@@ -1500,7 +1602,9 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         rl = r
     else:
         rl = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), cb)[::OS][:len(pm)] - 1.0
-    eq = load_eq(inst, p["eq"], dyn) if p["eq"] else None
+    eq = load_eq(inst, p["eq"], dyn, midi, split=p["eq_partials"]) if p["eq"] else None
+    if eq is not None and len(eq) == 3 and p["air_db"]:
+        eq = (*eq, air_db(p, inst, midi, dyn))
     s0 = p["tilt"][dyn]
     cw = (p["colour_wander"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
     cws = float(np.interp(midi, [w[0] for w in cw], [w[2] if len(w) > 2 else 0.0 for w in cw])) if cw else 0.0
@@ -1608,6 +1712,17 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         y = signal.fftconvolve(pm, v.ir)[:len(pm)]
     if p["gain_follow"]:
         y = y * np.maximum(1.0 + r, 0.0) ** p["gain_follow"]
+    if p["onset_follow"] and p["air_db"]:
+        # v52: the attack's transient at the partials' level: the register curve lifts the held
+        # note's partials and not the onset's broadband part, so the attack read re the held note
+        # fell; the same change (`partials_db`) on the onset, full before the tongue lets go and
+        # gone with the breath's settle (v34's time, mf 90 ms where the class has none)
+        L = partials_db(p, inst, midi, dyn)
+        if L:
+            st = p["settle"] or {}
+            tau = (st.get({"p": "pp", "f": "ff"}.get(dyn, dyn)) or (0.0, 90.0))[1] / 1000.0
+            t_ = np.arange(len(y)) / SR - (PRE + p["tongue_ms"] / 1000)
+            y = y * (1.0 + (10 ** (L / 20) - 1.0) * np.exp(-np.maximum(t_, 0.0) / tau))
     lk = (p["lip_leak"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
     if lk:                        # v23: the breath that leaks past the lips and the mouthpiece,
         # heard beside the note and not through the bore: [(lo Hz, hi Hz, [(midi, dB), ...])]

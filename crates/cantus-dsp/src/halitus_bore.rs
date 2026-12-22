@@ -130,9 +130,65 @@ pub fn eq_db(eq: &EqCurve, f: f64) -> f64 {
     eq.db[last]
 }
 
+/// v48-v51: a note's calibration when its instrument has curves per register: the register's
+/// curve (the low and the high blended by where the note sits between them) on the partials, the
+/// whole range's between them, the air there raised by `air_db` (`modal_sax.tilt_filter`'s split).
+#[derive(Clone, Copy, Debug)]
+pub struct EqRegister<'a> {
+    pub low: &'a EqCurve,
+    pub high: &'a EqCurve,
+    /// The high curve's share.
+    pub w: f64,
+    pub air_db: f64,
+}
+
+impl EqRegister<'_> {
+    /// The note's place between the span's ends.
+    pub fn of<'a>(
+        low: &'a EqCurve,
+        high: &'a EqCurve,
+        span: (f64, f64),
+        midi: u8,
+        air_db: f64,
+    ) -> EqRegister<'a> {
+        let w = ((midi as f64 - span.0) / (span.1 - span.0)).clamp(0.0, 1.0);
+        EqRegister {
+            low,
+            high,
+            w,
+            air_db,
+        }
+    }
+
+    fn db(&self, f: f64) -> f64 {
+        (1.0 - self.w) * eq_db(self.low, f) + self.w * eq_db(self.high, f)
+    }
+}
+
+/// v50: 1 at each partial k f0, a Gaussian of [`data::PARTIAL_LOBE`] f0 around it, 0 between
+/// (`modal_sax.partial_comb`; the partials past the nearest one on each side add under 1e-21).
+pub fn partial_comb(f: f64, f0: f64) -> f64 {
+    let kn = (f / f0).round().max(1.0);
+    let mut c = 0.0;
+    for k in [kn - 1.0, kn, kn + 1.0] {
+        if k >= 1.0 {
+            let d = (f - k * f0) / (data::PARTIAL_LOBE * f0);
+            c += math::exp(-0.5 * d * d);
+        }
+    }
+    c.clamp(0.0, 1.0)
+}
+
 /// `tilt_filter(v, s, eq)`: the radiation with a tilt of `s` dB an octave above the note
-/// (flat above [`data::TILT_TOP`]) and the calibration curve, as an FIR at 48 kHz.
-pub fn tilt_filter(inst: Instrument, note: &NoteData, s: f64, eq: Option<&EqCurve>) -> Vec<f64> {
+/// (flat above [`data::TILT_TOP`]) and the calibration curve, as an FIR at 48 kHz; with `reg`
+/// (v50) the curve per register on the partials and the air at the partials' level.
+pub fn tilt_filter(
+    inst: Instrument,
+    note: &NoteData,
+    s: f64,
+    eq: Option<&EqCurve>,
+    reg: Option<EqRegister>,
+) -> Vec<f64> {
     let (norm, h) = rad_h(inst, note.midi).expect("every note has its radiation");
     let top = data::TILT_TOP.max(note.f);
     let g: Vec<(f64, f64)> = h
@@ -146,7 +202,14 @@ pub fn tilt_filter(inst: Instrument, note: &NoteData, s: f64, eq: Option<&EqCurv
             };
             let mut db = s * math::log2(fr.clamp(note.f, top) / note.f);
             if let Some(e) = eq {
-                db += eq_db(e, k as f64 * SR / NFIR as f64);
+                let f = k as f64 * SR / NFIR as f64;
+                let whole = eq_db(e, f);
+                db += whole;
+                if let Some(r) = &reg {
+                    let comb = partial_comb(f, note.f);
+                    db += comb * (r.db(f) - whole);
+                    db += (1.0 - comb) * r.air_db;
+                }
             }
             let a = math::powf(10.0, db / 20.0);
             (re * a, im * a)
@@ -420,9 +483,19 @@ pub fn layout() -> Layout {
 }
 
 fn build_inst(inst: Instrument) -> InstTable {
-    let eqs = match inst {
-        Instrument::Alto => &data::ALTO_EQ,
-        Instrument::Tenor => &data::TENOR_EQ,
+    let (eqs, lows, highs, span) = match inst {
+        Instrument::Alto => (
+            &data::ALTO_EQ,
+            &data::ALTO_EQ_LOW,
+            &data::ALTO_EQ_HIGH,
+            data::ALTO_EQ_SPAN,
+        ),
+        Instrument::Tenor => (
+            &data::TENOR_EQ,
+            &data::TENOR_EQ_LOW,
+            &data::TENOR_EQ_HIGH,
+            data::TENOR_EQ_SPAN,
+        ),
     };
     let cap = layout();
     let notes = inst
@@ -432,7 +505,17 @@ fn build_inst(inst: Instrument) -> InstTable {
         .map(|(i, nd)| {
             let (w, c) = modes(inst, nd);
             let kernels = std::array::from_fn(|d| {
-                let ir = tilt_filter(inst, nd, data::TILT[d], Some(&eqs[d]));
+                let reg = match span {
+                    Some(sp) if data::EQ_PARTIALS => Some(EqRegister::of(
+                        &lows[d],
+                        &highs[d],
+                        sp,
+                        nd.midi,
+                        inst.terms(nd.midi, d).air_db,
+                    )),
+                    _ => None,
+                };
+                let ir = tilt_filter(inst, nd, data::TILT[d], Some(&eqs[d]), reg);
                 let f: Vec<f32> = ir.iter().map(|&v| v as f32).collect();
                 Arc::new(Kernel::new(Format::Mono, &[f], cap))
             });

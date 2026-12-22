@@ -250,6 +250,11 @@ pub struct Voice {
     held_db: f64,
     /// v23's leak off for the next notes (the tuner's search; never set by the engine).
     pub leak_off: bool,
+    /// v52: the onset at the partials' level: 10^(onset_db / 20) - 1 (0: none), its time constant
+    /// (s) and the output samples since the note's start.
+    onset_gain: f64,
+    onset_tau: f64,
+    n_out: u64,
 }
 
 impl Voice {
@@ -287,6 +292,9 @@ impl Voice {
             leak_gain: [0.0; 2],
             held_db: -200.0,
             leak_off: false,
+            onset_gain: 0.0,
+            onset_tau: 0.09,
+            n_out: 0,
         }
     }
 
@@ -312,6 +320,14 @@ impl Voice {
         self.reed.set_reed(wr_hz, qr, tau);
         self.dec.clear();
         self.anchor = (s.dynamic.round() as usize).min(4);
+        let onset_db = s.inst.terms(s.midi, self.anchor).onset_db;
+        self.onset_gain = if onset_db != 0.0 {
+            math::powf(10.0, onset_db / 20.0) - 1.0
+        } else {
+            0.0
+        };
+        self.onset_tau = data::ONSET_TAU[s.inst.index()][self.anchor];
+        self.n_out = 0;
         self.tilt_anchor = data::TILT[self.anchor];
         self.tilt_now = tilt;
         // back to the stream's start every note: a convolver at rest keeps its block grid's
@@ -413,6 +429,12 @@ impl Voice {
                 let r = self.prev.r + (self.cur.r - self.prev.r) * fr;
                 let follow = (1.0 + r).max(0.0);
                 let mut y = self.ladder.run(self.pm[j] as f64) * follow * self.level;
+                if self.onset_gain != 0.0 {
+                    // v52: full before the tongue lets go, gone with the settle's time after
+                    let t = self.n_out as f64 / SR - data::TONGUE_MS / 1000.0;
+                    y *= 1.0 + self.onset_gain * math::exp(-t.max(0.0) / self.onset_tau);
+                }
+                self.n_out += 1;
                 if leaks {
                     // v23: the breath past the lips, beside the note, riding the breath
                     let b = (self.prev.b + (self.cur.b - self.prev.b) * fr).max(0.0);

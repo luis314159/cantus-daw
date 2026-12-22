@@ -6,11 +6,11 @@ necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
 round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
 mejorándolos», toward a 10, and rounds 9 and 10 after it) ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times) and 2026-12-21 (three times) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times), 2026-12-21 (three times) and 2026-12-22 ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v47 (`docs/winds/analysis.md`; v15 until round 4,
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v53 (`docs/winds/analysis.md`; v15 until round 4,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36-v41 in rounds 9-14)
 
 ## Context
@@ -347,6 +347,24 @@ named after the instrument. Commits and work folders from before the rename say 
   - not taken: the measured damping (alto E♭5 silent), the reed's volume taken out of the cavity
     (tenor 52 ff and 68 4–5 dB worse held out), flows of 0.06 / 0.11 / 0.15, loads of 250–750 and
     500–1000 g.
+- **Round 22** (`DSP_VERSION` 37, the reference's v53, rounds 17–22):
+  - **the tenor's calibration per register on its partials**:
+    - one curve per register, each fitted on its own calibration notes, low to 50 and high from 55,
+      straight between (`TENOR_EQ_LOW` / `_HIGH` / `_SPAN`);
+    - it shapes Gaussian lobes of 0.05 f at each partial (`EqRegister`, `partial_comb`), and the
+      whole range's curve shapes the air between them;
+  - **the air and the onset at the partials' level**:
+    - each note's air, and its onset until the breath settles, take the change in its radiated
+      partials' energy that the register curve makes, measured per note and dynamic
+      (`NoteTerms::air_db`, `onset_db`, `ONSET_TAU`);
+    - tenor B♭4 mf's air is refitted on its takes;
+  - **the low register's loud fundamental is held to its takes**: +3.5 dB at 112 Hz, so B♭2 f/ff's
+    fundamental re its harmonics (round 13's guard's measure) sits in its takes' range;
+  - the alto is unchanged; the tenor's held-out 6.41 → 5.74 dB and fresh 7.22 → 6.03 (median), the
+    engine's battery 20 → 20, G8 60 of 60;
+  - not taken on the way: a calibration per register on both instruments (v48: the alto lost), with
+    the turbulence refitted (v49: the battery 23), the split alone (v50: 24), the air level alone
+    (v51: 18), and the published tone-hole ratio 0.54 (the tenor worse).
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -464,7 +482,9 @@ named after the instrument. Commits and work folders from before the rename say 
   or E♭5 between mf and f. Round 13 re-pinned the tenor's with `DSP_VERSION` 35 (the line plays
   50: −14.40 → −14.32 dBFS, the difference −13.5 dB re the old); the alto's did not move. Round 15
   re-pinned both with `DSP_VERSION` 36 (each note's reed and its flow: the alto phrase −13.81 →
-  −13.67 dBFS, the difference +2.4 dB re the old; the tenor line −14.32 → −14.96 dBFS, −2.6 dB).
+  −13.67 dBFS, the difference +2.4 dB re the old; the tenor line −14.32 → −14.96 dBFS, −2.6 dB). Round
+  22 re-pinned the tenor's with `DSP_VERSION` 37 (−14.96 → −14.78 dBFS, −19.0 dB re the old); the
+  alto's did not move.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -524,3 +544,7 @@ named after the instrument. Commits and work folders from before the rename say 
   `a_note_after_rest_is_a_new_units_note_to_the_bit` held the tongue-stop's rule (it failed
   without it). On the reference: `RoundFifteen` (the reed's table and cavity, the calibration's
   holds, B♭4 mf over its lower mode, B♭2's h7) and `RoundFourteen` (v41's trials off).
+- Round 22: `v52s_tenor_partials_take_their_register_curve_and_its_air_their_level` holds the curves
+  per register (the tenor's span 50–55, none on the alto), the comb (1 on each partial, under 1e-12
+  half way) and the air and onset terms (none on the alto, B♭4 mf's refit). At v47's data the new
+  code renders DSP 36's goldens to the bit. On the reference: `RoundSeventeen` to `RoundTwentyOne`.

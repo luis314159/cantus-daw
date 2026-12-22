@@ -117,6 +117,11 @@ pub struct NoteTerms {
     pub colour_slow: f64,
     /// v23: the lip leak's two bands ([`data::LEAK_BANDS`]), dB re the held note; -200: none.
     pub leak_db: [f64; 2],
+    /// v51: the air between the partials raised by the change the register curve makes in the
+    /// note's radiated partials (dB; 0 without curves per register).
+    pub air_db: f64,
+    /// v52: the onset at the partials' level (dB), gone with [`data::ONSET_TAU`]; 0: none.
+    pub onset_db: f64,
 }
 
 /// A calibration curve: dB at third-octave centres (interpolated in log frequency, held

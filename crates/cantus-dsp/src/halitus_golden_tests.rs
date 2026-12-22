@@ -1,4 +1,4 @@
-//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 36): what the saxophone sounds
+//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 37): what the saxophone sounds
 //! like, pinned to the bit, so that no refactor can change it while every other test still
 //! passes. Two phrases through the instrument's own path (`Halitus`, the shipped tables and
 //! tuning): the alto tongued — a soft, a mezzo and a loud note, each cutting the last, then
@@ -91,8 +91,12 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// dBFS, max |Δ| 0.985, the difference +2.4 dB re the old; the tenor line -14.32 -> -14.96 dBFS,
 /// max |Δ| 1.067, the difference -2.6 dB re the old. 35's: 0x82d7_e22c_5abd_9ded and
 /// 0x5341_c0bc_a27a_03c9.
+/// The tenor's re-pinned when `DSP_VERSION` became 37 (round 22, v53: the tenor's calibration per
+/// register on its partials, the air and the onset at the partials' level): -14.96 -> -14.78 dBFS,
+/// max |Δ| 0.106, the difference -19.0 dB re the old; the alto's did not move (no alto number
+/// changed). 36's tenor: 0x71d3_bc2a_092a_79c1.
 const GOLDEN_ALTO: u64 = 0x54b9_d187_c49b_dd01;
-const GOLDEN_TENOR: u64 = 0x71d3_bc2a_092a_79c1;
+const GOLDEN_TENOR: u64 = 0x28e9_1af9_ebd0_4559;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {

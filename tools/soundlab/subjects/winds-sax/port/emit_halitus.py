@@ -20,6 +20,7 @@ Writes, beside the voice in `crates/cantus-dsp/src/`:
 `--check` regenerates in memory and fails if the files on disk differ (the test M31 asks for).
 """
 import argparse
+import json
 import io
 import math
 import struct
@@ -140,12 +141,21 @@ def arr(xs):
     return "&[" + ", ".join(fl(x) for x in xs) + "]"
 
 
-def eq_curves(inst, which):
+def eq_curves(inst, which, midi=None):
+    """The calibration per dynamic: the whole range's (`midi` None), or a register's (v48 on: far
+    under the span the low curve, far over it the high one)."""
     out = {}
     for dyn in DYNS:
-        fc, db = m.load_eq(inst, which, dyn)
+        fc, db = m.load_eq(inst, which, dyn, midi)[:2]
         out[dyn] = (fc, db)
     return out
+
+
+def eq_span(inst, which):
+    """(from, to) of the curves per register, MIDI; None for a file with one curve."""
+    d = json.loads(m.eq_file(which).read_text(encoding="utf-8")).get(inst) or {}
+    br = d.get("by_register")
+    return (float(br["from"]), float(br["to"])) if br else None
 
 
 def note_terms(p):
@@ -183,9 +193,11 @@ def note_terms(p):
                     j = LEAK_BANDS.index((lo_, hi_))
                     v = float(np.interp(midi, [q[0] for q in pts], [q[1] for q in pts]))
                     leak[j] = v if v > -100.0 else -200.0
+                air = m.air_db(p, inst, midi, d) if p["eq_partials"] else 0.0
+                ons = m.partials_db(p, inst, midi, d) if p["onset_follow"] and p["air_db"] else 0.0
                 cells.append(f"NoteTerms {{ dgamma: {fl(dg)}, noise_db: {fl(nd)}, wander_z: {fl(wz)}, "
                              f"wander_g: {fl(wg)}, colour_fast: {fl(cf)}, colour_slow: {fl(cs)}, "
-                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}] }}")
+                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}], air_db: {fl(air)}, onset_db: {fl(ons)} }}")
             w("    [\n" + "".join(f"        {c},\n" for c in cells) + "    ],\n")
         w("];\n\n")
     w(f"/// v23's two leak bands (Hz): the low breath and the bright hiss.\npub const LEAK_BANDS: [(f64, f64); 2] = "
@@ -293,8 +305,18 @@ def build():
     # round 4 (v16-v20): what the engine hard-codes about the new terms is checked here
     assert p["shimmer_db"] == 0.0, "the engine has no shimmer stage (v16 took it out)"
     assert tuple(p["fluct_lp_on"]) == ("gamma", "cents"), "the engine low-passes the breath's and the pitch's wander"
-    assert p["eq"] == "v46", ("the engine's calibration is v46's (fitted on v45's reed; the alto's change "
-                              "under 224 Hz held at its 224 Hz one)")
+    assert p["eq"] in ("v46", "v53"), "the engine's calibration is v46's or v53's (the tenor's curves per register, its low register's loud fundamental held to its takes)"
+    w("/// v50: the curve per register shapes only the partials (lobes of `PARTIAL_LOBE` f at k f),\n"
+      "/// the whole range's the air between them, raised by the note's `air_db`.\n"
+      f"pub const EQ_PARTIALS: bool = {'true' if p['eq_partials'] else 'false'};\n"
+      f"pub const PARTIAL_LOBE: f64 = {fl(m.PARTIAL_LOBE)};\n")
+    taus = []
+    for inst in ("alto", "tenor"):
+        st = (p["settle"] or {}).get(inst) or {}
+        taus.append([((st.get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 90.0))[1]) / 1000.0 for d in DYNS])
+    w("/// v52: the onset's level follows the partials' (`NoteTerms::onset_db`), gone with this time\n"
+      "/// constant (s) per instrument (alto, tenor) and dynamic: the breath's settle, 90 ms where none.\n"
+      "pub const ONSET_TAU: [[f64; 5]; 2] = [" + ", ".join("[" + ", ".join(fl(x) for x in r) + "]" for r in taus) + "];\n")
     trims, accents = [], []
     for inst in ("alto", "tenor"):
         row = []
@@ -357,14 +379,19 @@ def build():
               f"reed: ({', '.join(fl(x) for x in m.reed_at(p, inst, midi, v.horn.x0))}), "
               f"shelf: ShelfLadder {{ pos: {U}_SHELF, gains: {U}_GAINS }} }},\n")
         w("];\n\n")
-        for which, name in ((p["eq"], "EQ"),):
-            cur = eq_curves(inst, which)
-            w(f"/// The {inst}'s calibration ({which}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
+        span = eq_span(inst, p["eq"])
+        for name, midi_at, what in (("EQ", None, "the whole range's"), ("EQ_LOW", -1000, "the low register's"),
+                                    ("EQ_HIGH", 1000, "the high register's")):
+            cur = eq_curves(inst, p["eq"], midi_at if span else None)
+            w(f"/// The {inst}'s calibration ({p['eq']}, {what}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
             w(f"pub const {inst.upper()}_{name}: [EqCurve; 5] = [\n")
             for dyn in DYNS:
                 fc, db = cur[dyn]
                 w(f"    EqCurve {{ fc: {arr(fc)}, db: {arr(db)} }},\n")
-            w("];\n\n")
+            w("];\n")
+        sp = f"Some(({fl(span[0])}, {fl(span[1])}))" if span else "None"
+        w(f"/// v48: the {inst}'s curves per register: the low one to the first MIDI, the high from the\n"
+          f"/// second, straight between; None: one curve.\npub const {inst.upper()}_EQ_SPAN: Option<(f64, f64)> = {sp};\n\n")
     blob.write(struct.pack("<II", 1, len(entries)))
     for inst, midi, H, norm in entries:
         blob.write(struct.pack("<BBHId", 0 if inst == "alto" else 1, midi, 0, len(H), norm))

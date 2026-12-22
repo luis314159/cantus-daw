@@ -11,6 +11,8 @@ the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
     python -I deep.py calibrate-ex <out> --from modal:v8 --to v9  # the same in the ear's domain (v9)
     python -I deep.py calibrate-ex <out> --from modal:v11 --to v12 --per-class  # and per dynamic class
     python -I deep.py calibrate-ex <out> --from modal:v45 --to v46 --per-class --pp-own --hold alto:224,tenor:178
+    python -I deep.py calibrate-ex <out> --from modal:v47 --to v48lo --per-class --pp-own --min-pairs 3 \
+        --notes tenor:46+50,alto:56+61 --hold alto:224,tenor:178   # a register's curve (round 17)
     python -I deep.py tilt <out> --from modal:v4        # the per-dynamic tilt and colour law (v5)
     python -I deep.py steps|vibrato <out>               # every model step side by side; the vibrato
     python -I deep.py audit <out>                       # the octave-aware check on every render measured
@@ -428,7 +430,8 @@ def exc_pattern(x, fc):
                      for f in fc])
 
 
-def calibrate_excitation(out, model, to, per_class=False, min_pairs=8, pp_own=False, pp_min=5, hold=None):
+def calibrate_excitation(out, model, to, per_class=False, min_pairs=8, pp_own=False, pp_min=5, hold=None,
+                         notes=None):
     """The radiation's calibration in the ear's domain (v9): per instrument, minus the median
     over the calibration sets (CAL_SETS) of each set's median (model - take) excitation
     difference per third of an octave, every take at the model's note and dynamic class, the
@@ -450,7 +453,10 @@ def calibrate_excitation(out, model, to, per_class=False, min_pairs=8, pp_own=Fa
     hold (round 15, MODELLING M75): {inst: Hz}; under the band nearest Hz the change is that band's,
     pooled and per class, so a curve held there (v41's tenor under 178 Hz) stays as it was shaped,
     and bands under every calibration note's fundamental (the alto's under 224 Hz) take no fitted
-    number of their own."""
+    number of their own.
+
+    notes (round 17): {inst: set of MIDI}: fit on those calibration notes alone (a register's curve,
+    `register_eq`)."""
     import modal_sax
     from collections import defaultdict
     edges = 2 ** np.arange(np.log2(100), np.log2(12000), 1 / 3)
@@ -486,7 +492,7 @@ def calibrate_excitation(out, model, to, per_class=False, min_pairs=8, pp_own=Fa
         per = defaultdict(list)
         cls = defaultdict(lambda: defaultdict(list))
         for r in rows:
-            if r["group"] != g:
+            if r["group"] != g or (notes and g in notes and r["midi"] not in notes[g]):
                 continue
             m = json.loads((Path(out) / "cache" / (r["key"] + ".json")).read_text(encoding="utf-8"))
             if not sounds(m):
@@ -600,7 +606,10 @@ def main(argv):
         calibrate_excitation(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1],
                              per_class="--per-class" in argv, pp_own="--pp-own" in argv,
                              hold={k: float(v) for k, v in (h.split(":") for h in
-                                   argv[argv.index("--hold") + 1].split(","))} if "--hold" in argv else None)
+                                   argv[argv.index("--hold") + 1].split(","))} if "--hold" in argv else None,
+                             min_pairs=int(argv[argv.index("--min-pairs") + 1]) if "--min-pairs" in argv else 8,
+                             notes={k: {int(x) for x in v.split("+")} for k, v in (h.split(":") for h in
+                                    argv[argv.index("--notes") + 1].split(","))} if "--notes" in argv else None)
         return 0
     if argv and argv[0] == "calibrate":
         calibrate(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1] if "--to" in argv else True)

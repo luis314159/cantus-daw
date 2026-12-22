@@ -4,7 +4,7 @@ Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md
 reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v47 since round 15 (v15 at first,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9, v37 in
 round 10, v39 in round 11, v40 in round 12, v41 in rounds 13 and 14; each round's section below;
-round 6 is the engine's own fixes). Schema 107. `DSP_VERSION` 36.
+round 6 is the engine's own fixes; v53 since round 22). Schema 107. `DSP_VERSION` 37.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -1330,6 +1330,56 @@ round 16's.
 
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
+
+## Round 22: the tenor's curves per register in the engine (v53, DSP 37, 2026-12-22)
+
+The reference first (winds/w0, `docs/winds/analysis.md` §26, MODELLING M77).
+
+**What changed.** Round 21's held port is now in, with v53's data:
+- the tenor's calibration per register shapes only the partials;
+- the air between them, and the onset, follow the partials' measured level;
+- tenor B♭4 mf's air is refitted on its takes;
+- **the low register's loud curve is held to the fundamental's share of the harmonics.** That is
+  round 13's guard's own measure, applied to the takes at each one's own pitch. Tenor 46 f/ff read
+  −19.6 dB at v52, under every loud take (−16.1 to −6.1). +3.5 dB at 112 Hz brings it to −16.5,
+  the takes' quiet edge. 50 has one loud take, so it is left as fitted.
+- No honest extra loud pairs exist in the low register: its other notes are all held out or fresh.
+
+**The score.**
+
+| | DSP 36 (v47) | DSP 37 (v53) |
+|---|---|---|
+| The engine's battery (33 cells × 4 seeds, both builds) | 20 | **20** |
+| G8 (60 notes × 16 seeds) | 60 of 60 | **60 of 60** |
+| The reference's battery (33 cells × 2 seeds) | 17 | **16** |
+| Tenor held-out, reference, absolute (median / mean, dB) | 6.41 / 6.19 | **5.74 / 5.55** |
+| Tenor fresh notes | 7.22 / 7.58 | **6.03 / 6.69** (20 of 23 better) |
+| Round 13's B♭2 guard (f–ff fundamental re its harmonics ≥ −18) | passes | **passes** |
+| CPU ratio to the cello (10 runs) | 1.18 | **1.18** (1.12–1.22) |
+
+The engine's battery changes cell by cell:
+- new: tenor 46 pp AIR at 0.2–1 kHz, tenor 50 ff AIR at 2–4 kHz;
+- gone: tenor 70 mf's two BLUNTs, one tenor 60 pp ATTACK.
+
+The alto is unchanged to the bit.
+
+**The golden, tests and cost.**
+- **`DSP_VERSION` 37.** The tenor's golden was re-pinned against DSP 36's dumps, rendered from round
+  16's commit in its own target folder (it reproduces 36's hashes): −14.96 → −14.78 dBFS,
+  max |Δ| 0.106, the difference −19.0 dB re the old; `0x28e9_1af9_ebd0_4559`. The alto's did not move.
+- **The engine null proof.** At v47's data the new code renders both goldens of DSP 36 to the bit.
+- **Tests:**
+  - `cantus-dsp` Halitus 33/33, with the new `v52s_tenor_partials_take_their_register_curve_and_its_air_their_level`;
+  - `cantus-engine` (release): `halitus_image`, `inst_contract` 59, `inst_halitus` 7, `null_tests` 26,
+    `rt_memory` halitus;
+  - clippy `-D warnings` on dsp and engine, all targets, is clean, and rustfmt touched only the
+    changed files;
+  - `emit_halitus.py` wrote the data.
+
+**For the ear.** `escucha-rust\dsp39\` (with `NOTAS.txt` in Spanish) puts DSP 36 beside DSP 37 and a take:
+- tenor B♭2 f and ff;
+- the fresh notes that improved most: B3, A3, G♯3 mf, where the fundamental comes up 4–5 dB and
+  the brightness comes down toward the takes, and B4 mf.
 
 ## Rounds 18–21: the tenor's curves per register (built, held; DSP 36, 2026-12-22)
 
