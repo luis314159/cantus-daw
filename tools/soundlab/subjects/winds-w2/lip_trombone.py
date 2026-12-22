@@ -468,7 +468,7 @@ LAST = {}
 
 def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None, detune=None, lip_detune=None,
               sweep=0.0, w_note=1.0, area_q=1.0, h_s=1.0, contact=0.0, contact_exp=1.0, gap_at=None,
-              stick=False, cdamp=0.0, ceil=0.0, ceil_k=0.0, ceil_damp=0.0, swing=None):
+              stick=False, cdamp=0.0, ceil=0.0, ceil_k=0.0, ceil_damp=0.0, swing=None, sdamp=None):
     """The lip with one or two mechanical modes on the modal bore. `lips`: [(w_j, Q_j, k_j,
     s_j)], each mode x_j'' + (w_j / Q_j) x_j' + w_j^2 x_j = w_j^2 s_j k_j (gamma - p): s = +1 the
     outward-striking mode (the mouth pressure opens it: plays above its frequency), s = -1 the
@@ -537,6 +537,8 @@ def lip2_loop(n, sr, w, Q, C, d, gamma, zeta, lips, x0, noise=None, tongue=None,
             cj = c2[j] * (1.0 + cdamp) if (cdamp and hp < 0.0) else c2[j]   # round 7: the tissue's
             if ceil_damp and ceil and hp > ceil * h_s:
                 cj = c2[j] * (1.0 + ceil_damp)
+            if sdamp is not None:       # round 20: the lips held by the player at the release,
+                cj = cj * (1.0 + sdamp[i])   # their own ringing damped (`start_damp`)
             x = (drv - xa[j] * (1.0 - 2.0 * c1[j]) - xb[j] * (c1[j] - cj)) / (c1[j] + cj)   # loss in contact
             if sweep and j == 0:        # the outward mode's motion into the cup displaces air
                 us = sweep * (x - xa[j]) * sr / w_note
@@ -1312,6 +1314,13 @@ TB_VERSIONS["v73"] = dict(_base="v55", slide_guard=150.0, note_table=_t73)
 # goes to the owner's ear (clips 60-63) and v70 stays; v27 and v70 bit-identical
 
 
+# round 20: v73 with the following slowed (`steep_follow_lp` 3 Hz): the brightness follows the
+# breath's slower motion only. C4 mf / B-flat 4 ff / F4 ff / G3 mf: level flutter 3-8 Hz 0.27 / 0.22
+# / 0.19 / 0.16 -> 0.18 / 0.16 / 0.17 / 0.14 (takes 0.17 / 0.15 / 0.10 / 0.15), the law 1.02 / 2.53 /
+# 2.46 / 3.14 -> 0.85 / 2.39 / 2.30 / 3.06 (takes 2.78 / 2.47 / 2.41 / 4.14); churn unchanged
+TB_VERSIONS["v74"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep_follow_lp=3.0)
+
+
 def tb_params(version):
     d_ = TB_VERSIONS.get(version, {})
     if "_base" in d_:               # round 12: a version on another's parameters, not on the
@@ -1348,6 +1357,21 @@ def _flutter_match(order, sr):
             sh.append(P[m].sum() / P.sum())
         _FM[key] = math.sqrt(sh[0] / sh[1])
     return _FM[key]
+
+
+def _start_damp(p, n, sr):
+    """Round 20: `start_damp` (factor, ms): the lip modes' damping raised by `factor` at the
+    tongue's release and let go over `ms` (a raised cosine), or None (off: v27-v73 unchanged).
+    The release then does not ring the lips at their own frequency, sharp of the note (F2 mf
+    +390 cents at 5 ms, at full level in 10 ms); the tone starts small and the bore's feedback
+    grows it at the note, as the TinySOL take builds over ~40 ms (-15 / -24 dB in its first two
+    10 ms, on pitch by 20 ms)"""
+    sd = p.get("start_damp")
+    if not sd or not sd[0]:
+        return None
+    t = np.arange(n) / sr - S.PRE
+    u = np.clip(t / (sd[1] / 1000.0), 0.0, 1.0)
+    return sd[0] * 0.5 * (1.0 + np.cos(np.pi * u))
 
 
 def tb_controls(n, sr, dur, dyn, p, seed):
@@ -1553,7 +1577,7 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                          p.get("ceil_abs", 0.0) / p["gamma"][dyn] if p.get("ceil_abs") else p.get("ceil", 0.0),
                          p.get("ceil_k", 0.0), p.get("ceil_damp", 0.0),
                          (2 * np.pi * v.f * p["swing"][0], p["swing"][1], p["swing"][2], p["swing"][3])
-                         if p.get("swing") else None)
+                         if p.get("swing") else None, _start_damp(p, n, sr2))
     pm = signal.resample_poly(P, 1, OS)
     um = signal.resample_poly(U, 1, OS)
     y = signal.fftconvolve(um, v.ir)[:len(um)]
@@ -1629,6 +1653,10 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
             # follows, not the level)
             fol_ = np.ones(len(pf))
             w_ = signal.resample_poly(LAST["breath_w"], 1, OS)[:len(pf)]
+            if p.get("steep_follow_lp"):    # round 20: only the breath's slower motion followed
+                # (Hz, two passes): the following at 8-30 Hz changed the wave's shape from one
+                # cycle to the next (churn 0.72 -> 1.04, Iowa's crest factor 1.05 -> 1.50)
+                w_ = 1.0 + signal.sosfiltfilt(signal.butter(2, p["steep_follow_lp"], fs=SR, output="sos"), w_ - 1.0)
             fol_[:len(w_)] = np.maximum(w_, 0.05) ** p["steep_follow"]
             pf = pf * fol_
         L = v.bore.L_steep
