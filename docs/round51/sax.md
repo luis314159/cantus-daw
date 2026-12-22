@@ -1283,6 +1283,28 @@ breath, G8's named exception), alto A♭3 mf's DRY on 2 and one more tenor C4 pp
   timed beside it; the ratio was 1.10–1.22, **median 1.18** (round 13: 1.19). The log is
   `r15\cpu36.log`.
 
+## Round 16: what the takes agree on at B♭2 (nothing in the engine, DSP 36, 2026-12-21)
+
+Every item went to the reference first (winds/w0, `docs/winds/analysis.md` §20, MODELLING M76).
+Nothing held, so the engine, its goldens, gates and CPU are round 15's.
+
+- **B♭2's three sets of takes disagree on h3–h5**: SaxTimbre's h5 is −2 dB re the whole, Brett's
+  −13 with h3–h4 at −3/−6. The "strong h5, weak h3–h4" rounds 13–15 chased is one saxophone's; the
+  model sits inside the sets' spread there, nearest Brett's. All three sets give h6 5–10 dB and
+  h9–h10 8–15 dB over the model, a brightness over ~700 Hz the bottom octave lacks.
+- **Where it is lost**: in the loop's mouthpiece pressure. The modal fit reproduces the bore within
+  1–2 dB, and the bore's 9th–11th peaks barely change with the holes. A lighter lip at the bottom
+  note (Tonetti & Piana's 0 g reed, its resonance at B♭2's h9–h10) moves h6 by only 2 dB. What is
+  left needs a measured tenor's geometry (bore profile with the bow and the neck, the mouthpiece's
+  interior), and none was found under a licence that lets a number ship.
+- **The lip per register**: an alto study (Applied Acoustics 2022) reports the lip force rising with
+  the pitch over the first register, v45's direction; its numbers were not reachable. **The vents**:
+  no published sizes. **The tenor's calibration notes 55–65**: v46's −2 to −3 dB at 141–283 Hz was
+  fitted on B♭2's second harmonic and reaches their fundamentals; one curve cannot serve both.
+
+**For the ear**: `escucha-rust\dsp38\` puts DSP 36's B♭2 f beside the three real tenors' (SaxTimbre,
+Brett, Good-sounds), with `NOTAS.txt` in Spanish: does it sound like one more tenor among them?
+
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
 | What | How it was measured | Result |
@@ -1487,8 +1509,10 @@ listener and the ratio unable to tell it from the takes):
    grid and its upper modes ring longer than a measured tenor's. Next: the upper modes' loss at
    the bottom notes from a published, licensed measurement. The reed's opening at rest speeds
    every start alike (round 13), so it is not the answer alone.
-3. **The bottom octave's upper partials**: B♭2 f/ff's strongest partial is still h3 where its
-   takes' is h5. Round 15 took the reed's own flow at the size the takes allow (0.085, with each
+3. **The bottom octave's upper partials**: B♭2's h3–h5 differ between the sets of takes, and the
+   model sits among them (round 16); what every set has and the model lacks is h6 (5–10 dB) and
+   h9–h10 (8–15 dB), which needs a measured tenor geometry. Before round 16: B♭2 f/ff's strongest
+   partial is still h3 where SaxTimbre's is h5. Round 15 took the reed's own flow at the size the takes allow (0.085, with each
    note's reed): h7–h8 came up 4–5 dB, h5–h6 did not (h5 −13 against −2/−3), and h9–h11 sit 11–15 dB
    under. No bore change or flow size answers h5–h6 without costing the top notes (rounds 14–15).
    Tenor 52's takes disagree by 15 dB, and the model sits with Brett's.
