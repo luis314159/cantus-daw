@@ -144,9 +144,12 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     let pct = |v: f32, b: &mut String| {
         let _ = write!(b, "{:+.0} %", v * 100.0);
     };
+    // r51:panels — a row's knobs first, then all its words and wells in one pass: the kit's
+    // atlas and the font's texture alternate once a row, not once a knob (draw calls).
+    let mut units = Vec::with_capacity(5);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        knob_unit(
+        units.push(knob_unit(
             ui,
             &mut knobs.hue,
             -180.0..=180.0,
@@ -154,56 +157,70 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
             |v, b| {
                 let _ = write!(b, "{v:+.0}°");
             },
-        );
-        knob_unit(
+        ));
+        units.push(knob_unit(
             ui,
             &mut knobs.saturation,
             -1.0..=1.0,
             "theme.knobs.saturation",
             pct,
-        );
-        knob_unit(
+        ));
+        units.push(knob_unit(
             ui,
             &mut knobs.brightness,
             -1.0..=1.0,
             "theme.knobs.brightness",
             pct,
-        );
-        knob_unit(
+        ));
+        units.push(knob_unit(
             ui,
             &mut knobs.contrast,
             -1.0..=1.0,
             "theme.knobs.contrast",
             pct,
-        );
-        knob_unit(ui, &mut knobs.text, -1.0..=1.0, "theme.knobs.text", pct);
+        ));
+        units.push(knob_unit(
+            ui,
+            &mut knobs.text,
+            -1.0..=1.0,
+            "theme.knobs.text",
+            pct,
+        ));
     });
+    paint_units(ui, &units);
     if knobs != before {
         change(app, |a| a.slot_mut(mode).knobs = Some(knobs));
     }
     crate::kit::dialog_parts::head(ui, &t("workspace.appearance.form"));
     let mut form = app.appearance.slot(mode).form.unwrap_or(base.form);
     let before = form;
+    let mut units = Vec::with_capacity(3);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         let pct = |v: f32, b: &mut String| {
             let _ = write!(b, "{:.0} %", v * 100.0);
         };
-        knob_unit(ui, &mut form.depth, 0.0..=1.5, "theme.form.depth", pct);
-        knob_unit(
+        units.push(knob_unit(
+            ui,
+            &mut form.depth,
+            0.0..=1.5,
+            "theme.form.depth",
+            pct,
+        ));
+        units.push(knob_unit(
             ui,
             &mut form.roundness,
             0.0..=2.5,
             "theme.form.roundness",
             pct,
-        );
-        knob_unit(
+        ));
+        units.push(knob_unit(
             ui,
             &mut form.text_size,
             0.8..=1.4,
             "theme.form.text_size",
             pct,
-        );
+        ));
         ui.add_space(10.0 * k);
         ui.vertical(|ui| {
             ui.add_space(10.0 * k);
@@ -225,6 +242,7 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
             }
         });
     });
+    paint_units(ui, &units);
     if form != before {
         change(app, |a| a.slot_mut(mode).form = Some(form));
     }
@@ -232,44 +250,71 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     let tokens = tokens::current();
     let overrides = app.appearance.slot(mode).overrides.clone();
     let col_w = (ui.available_width() / 3.0).min(156.0 * k);
-    for row in ROLES.chunks(3) {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            for (key, tok) in row {
-                let name = t(key);
-                let (cell, _) = ui.allocate_exact_size(Vec2::new(col_w, 34.0 * k), Sense::hover());
-                let sw = Rect::from_min_size(
-                    Pos2::new(cell.left(), cell.center().y - 14.0 * k),
-                    Vec2::splat(28.0 * k),
-                );
-                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(sw));
-                let r = w::swatch(
-                    &mut child,
-                    tokens.get(*tok),
-                    Vec2::splat(28.0),
-                    overrides.contains_key(tok.key()),
-                    &name,
-                );
-                if r.clicked() {
-                    app.appearance_page.editing = Some((*tok, r.rect.right_top()));
-                }
-                with_brush(ui.painter(), |b| {
-                    let nr = Rect::from_min_max(
-                        Pos2::new(sw.right() + 8.0 * k, cell.top()),
-                        Pos2::new(cell.right() - 4.0 * k, cell.bottom()),
-                    );
-                    let _ = text::paint(
-                        b,
-                        nr,
-                        &Text::new(&name, Role::Body, s.t.text)
-                            .align(Align2::LEFT_CENTER)
-                            .policy(Policy::Elide(Elide::End)),
-                        s.tk(),
-                    );
-                });
-            }
-        });
+    // The twelve as one grid in one brush (swatches, then their names): two draw calls.
+    let (grid, _) = ui.allocate_exact_size(Vec2::new(col_w * 3.0, 34.0 * k * 4.0), Sense::hover());
+    let mut cells = Vec::with_capacity(ROLES.len());
+    for (i, (key, tok)) in ROLES.iter().enumerate() {
+        let cell = Rect::from_min_size(
+            Pos2::new(
+                grid.left() + (i % 3) as f32 * col_w,
+                grid.top() + (i / 3) as f32 * 34.0 * k,
+            ),
+            Vec2::new(col_w, 34.0 * k),
+        );
+        let sw = Rect::from_min_size(
+            Pos2::new(cell.left(), cell.center().y - 14.0 * k),
+            Vec2::splat(28.0 * k),
+        );
+        let resp = ui.interact(sw, Id::new(("cantus-meaning", i)), Sense::click());
+        let name = t(key);
+        if resp.hovered() {
+            crate::kit::hint::set_text(ui.ctx(), &name, "", crate::kit::hint::Caps::NONE);
+        }
+        if resp.clicked() {
+            app.appearance_page.editing = Some((*tok, resp.rect.right_top()));
+        }
+        cells.push((cell, sw, name, *tok, resp.hovered()));
     }
+    with_brush(ui.painter(), |b| {
+        for (cell, sw, name, tok, hovered) in &cells {
+            let c = tokens.get(*tok).to_opaque();
+            b.register(*sw, "swatch", w::SWATCH_TOKENS, &[]);
+            let r = b.snap_rect(*sw);
+            let rad = s.r(3.0);
+            b.rrect(
+                r,
+                rad,
+                crate::kit::Fill::Solid(crate::kit::color::shade(
+                    s.t.edge,
+                    if *hovered { 0.1 } else { 0.0 },
+                )),
+            );
+            b.rrect(
+                r.shrink(b.px()),
+                (rad - b.px()).max(0.0),
+                crate::kit::Fill::Solid(c),
+            );
+            if overrides.contains_key(tok.key()) {
+                b.circle(
+                    Pos2::new(r.right() - 4.0 * k, r.top() + 4.0 * k),
+                    2.5 * k,
+                    crate::kit::Fill::Solid(crate::kit::color::on_fill(c)),
+                );
+            }
+            let nr = Rect::from_min_max(
+                Pos2::new(sw.right() + 8.0 * k, cell.top()),
+                Pos2::new(cell.right() - 4.0 * k, cell.bottom()),
+            );
+            let _ = text::paint(
+                b,
+                nr,
+                &Text::new(name, Role::Body, s.t.text)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End)),
+                s.tk(),
+            );
+        }
+    });
     ui.add_space(4.0 * k);
     ui.horizontal(|ui| {
         if w::button(
@@ -285,15 +330,24 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     });
 }
 
+/// A knob unit's words and well, painted after its row's knobs ([`paint_units`]).
+struct Unit {
+    label: Rect,
+    well: Rect,
+    name: String,
+    value: String,
+}
+
 /// A theme knob as board 8 draws it: its name in full, the desk's calm knob (Ø28), its value
-/// in a well. Drag, wheel-less (the page scrolls), double-click to the default.
+/// in a well. Drag, wheel-less (the page scrolls), double-click to the default. The knob is
+/// painted here; its name and value by [`paint_units`] with the rest of the row.
 fn knob_unit(
     ui: &mut Ui,
     v: &mut f32,
     range: std::ops::RangeInclusive<f32>,
     key: &'static str,
     fmt: impl Fn(f32, &mut String),
-) {
+) -> Unit {
     let s = Style::current();
     let k = s.k;
     let default = if key.starts_with("theme.form") {
@@ -322,24 +376,37 @@ fn knob_unit(
         .show(&mut child);
     let mut value = String::new();
     fmt(*v, &mut value);
+    Unit {
+        label,
+        well,
+        name,
+        value,
+    }
+}
+
+/// A row of knob units' names, wells and values, in one brush.
+fn paint_units(ui: &Ui, units: &[Unit]) {
+    let s = Style::current();
     with_brush(ui.painter(), |b| {
-        let _ = text::paint(
-            b,
-            label,
-            &Text::new(&name, Role::Label, s.t.text_dim)
-                .caps(false)
-                .align(Align2::CENTER_CENTER)
-                .policy(Policy::Elide(Elide::End)),
-            s.tk(),
-        );
-        let wr = b.snap_rect(well);
-        b.rrect(wr, s.r(3.0), crate::kit::Fill::Solid(s.t.well));
-        let _ = text::paint(
-            b,
-            wr,
-            &Text::new(&value, Role::Value, s.t.text).align(Align2::CENTER_CENTER),
-            s.tk(),
-        );
+        for u in units {
+            let _ = text::paint(
+                b,
+                u.label,
+                &Text::new(&u.name, Role::Label, s.t.text_dim)
+                    .caps(false)
+                    .align(Align2::CENTER_CENTER)
+                    .policy(Policy::Elide(Elide::End)),
+                s.tk(),
+            );
+            let wr = b.snap_rect(u.well);
+            b.rrect(wr, s.r(3.0), crate::kit::Fill::Solid(s.t.well));
+            let _ = text::paint(
+                b,
+                wr,
+                &Text::new(&u.value, Role::Value, s.t.text).align(Align2::CENTER_CENTER),
+                s.tk(),
+            );
+        }
     });
 }
 

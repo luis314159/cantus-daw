@@ -91,6 +91,7 @@ pub fn dialog(app: &mut CantusApp, ctx: &Context) {
                 pos2(inner.left(), foot_top),
                 pos2(inner.right() - 8.0 * k, rect.bottom()),
             )));
+            foot.set_clip_rect(rect.shrink(1.0));
             let mut child = ui.new_child(UiBuilder::new().max_rect(inner));
             let shown = egui::ScrollArea::vertical()
                 .id_salt("stems-dialog")
@@ -148,7 +149,14 @@ fn body(
                     s.t.text_dim,
                     ui.available_width(),
                 );
-                return form::buttons(foot, |ui| form::button(ui, &t("stems.close"), true, true));
+                return crate::kit::dialog_parts::footer_with(
+                    foot,
+                    None,
+                    None,
+                    Some(&t("stems.close")),
+                    true,
+                )
+                .primary;
             }
             Phase::Failed(why) => {
                 ws::wrapped(
@@ -175,41 +183,86 @@ fn body(
                     s.t.text_dim,
                     ui.available_width(),
                 );
-                let close = form::buttons(foot, |ui| {
-                    if form::button(ui, &t("stems.cancel"), false, true) {
-                        run::cancel(app, i);
-                    }
-                    form::button(ui, &t("stems.hide"), true, true)
-                });
+                // The separation goes on hidden; Cancel (at the left) stops it.
+                let p = crate::kit::dialog_parts::footer_with(
+                    foot,
+                    Some(&t("stems.cancel")),
+                    None,
+                    Some(&t("stems.hide")),
+                    true,
+                );
+                if p.secondary {
+                    run::cancel(app, i);
+                }
+                let close = p.primary;
                 return close;
             }
         }
     }
-    // The choices.
-    form::band(ui, "stems.choose");
+    // The choices — r51:panels, board 11: as cards, each with what it gives, the
+    // recommended one marked.
+    use crate::kit::dialog_parts::{self as dp, Card};
     let mut model = app.settings.stems.model.clone();
-    for (id, key) in MODELS {
-        if form::choice(ui, model == id, true, &t(key)) {
-            model = id.to_string();
-        }
+    let mut m = MODELS.iter().position(|(id, _)| *id == model).unwrap_or(0);
+    let parts = [
+        (
+            "panels51.dialog.stems.four",
+            "panels51.dialog.stems.four_line",
+        ),
+        (
+            "panels51.dialog.stems.six",
+            "panels51.dialog.stems.six_line",
+        ),
+    ];
+    let cards: Vec<Card> = parts
+        .iter()
+        .enumerate()
+        .map(|(i, (word, line))| Card {
+            word: t(word),
+            line: t(line),
+            recommended: i == 0,
+            enabled: true,
+        })
+        .collect();
+    if dp::cards(
+        ui,
+        egui::Id::new("cantus-stems-parts"),
+        &t("panels51.dialog.stems.parts"),
+        &mut m,
+        &cards,
+    ) {
+        model = MODELS[m].0.to_string();
     }
     if model != app.settings.stems.model {
         app.settings.stems.model = model.clone();
         app.store_settings();
     }
-    let best = app.settings.stems.best;
-    if form::choice(ui, !best, true, &t("stems.fast")) && best {
-        app.settings.stems.best = false;
-        app.store_settings();
-    }
-    if form::choice(
+    let mut q = usize::from(app.settings.stems.best);
+    let quality = [
+        Card {
+            word: t("stems.fast"),
+            line: t("panels51.dialog.stems.fast_line"),
+            recommended: true,
+            enabled: true,
+        },
+        Card {
+            word: t("panels51.dialog.stems.best"),
+            line: tf(
+                "panels51.dialog.stems.best_line",
+                &[("n", &super::BEST_SHIFTS)],
+            ),
+            recommended: false,
+            enabled: true,
+        },
+    ];
+    if dp::cards(
         ui,
-        best,
-        true,
-        &tf("stems.best", &[("n", &super::BEST_SHIFTS)]),
-    ) && !best
-    {
-        app.settings.stems.best = true;
+        egui::Id::new("cantus-stems-quality"),
+        &t("panels51.dialog.stems.quality"),
+        &mut q,
+        &quality,
+    ) {
+        app.settings.stems.best = q == 1;
         app.store_settings();
     }
     // Offered only where the runtime this system downloads carries a graphics provider
@@ -234,21 +287,25 @@ fn body(
     super::models::summary(app, ui, s, &model);
     match status {
         ModelStatus::Ready => {
-            close = form::buttons(foot, |ui| {
-                let cancel = form::button(ui, &t("stems.close"), false, true);
-                let can = super::models::ready(app, &model).is_some();
-                if form::button(ui, &t("stems.separate"), true, can) {
-                    match super::models::ready(app, &model) {
-                        Some(ready) => {
-                            if let Err(e) = run::start(app, target.clone(), ready) {
-                                app.set_error(e);
-                            }
+            let can = super::models::ready(app, &model).is_some();
+            let p = crate::kit::dialog_parts::footer(
+                foot,
+                None,
+                &t("stems.close"),
+                &t("stems.separate"),
+                can,
+            );
+            if p.primary {
+                match super::models::ready(app, &model) {
+                    Some(ready) => {
+                        if let Err(e) = run::start(app, target.clone(), ready) {
+                            app.set_error(e);
                         }
-                        None => app.set_error(t("stems.removing")),
                     }
+                    None => app.set_error(t("stems.removing")),
                 }
-                cancel
-            });
+            }
+            close = p.cancel;
         }
         other => {
             if super::models::actions(app, foot, s, &model, &other) {

@@ -11,7 +11,6 @@ use crate::kit::menu::Item;
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::widgets::MenuField;
 use crate::kit::{with_brush, Fill, Style};
-use crate::views::audio_parts as parts;
 use cantus_core::make::{Aim, Kind, Make, MakeKind};
 use cantus_core::{ClipId, Command, MergeKey, Ticks, TrackId};
 use egui::{Align2, Id, Pos2, Rect, Sense, Ui, Vec2};
@@ -313,9 +312,10 @@ pub(super) fn window_at(app: &CantusApp, make: &Make) -> Option<(Ticks, Ticks)> 
 fn footer(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) -> (bool, bool) {
     let s = Style::current();
     let k = s.k;
+    // r51:panels — board 11: the status on its own line, then the footer band: Esc and
+    // *Listen* at the left, Cancel and Create (or Close) at the right.
     let (rect, _) =
-        ui.allocate_exact_size(Vec2::new(ui.available_width(), 34.0 * k), Sense::hover());
-    let buttons = Rect::from_min_max(Pos2::new(rect.right() - 430.0 * k, rect.top()), rect.max);
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0 * k), Sense::hover());
     let busy = app.engine.samples.loading();
     let words = o.note.clone().unwrap_or_else(|| {
         t(if busy {
@@ -328,34 +328,36 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) -> (bool,
         let dot = Pos2::new(rect.left() + 6.0 * k, rect.center().y);
         let ink = if busy { s.t.readout } else { s.t.selection };
         b.circle(dot, 4.0 * k, Fill::Solid(ink));
-        let r = Rect::from_min_max(
-            Pos2::new(rect.left() + 18.0 * k, rect.top()),
-            Pos2::new(buttons.left() - 12.0 * k, rect.bottom()),
-        );
+        let r = Rect::from_min_max(Pos2::new(rect.left() + 18.0 * k, rect.top()), rect.max);
         let words = Text::new(&words, Role::Body, s.t.text_dim)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));
         let _ = text::paint(b, r, &words, s.tk());
     });
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(buttons)
-            .layout(egui::Layout::right_to_left(egui::Align::Center)),
-    );
-    let mut cancel = false;
-    let done = if o.fresh {
-        let d = parts::button(&mut child, &t("make.create"), true, true, 126.0).clicked();
-        child.add_space(8.0 * k);
-        cancel = parts::button(&mut child, &t("make.cancel"), false, true, 100.0).clicked();
-        d
+    let listen_words = t("make.listen");
+    let p = if o.fresh {
+        crate::kit::dialog_parts::footer(
+            ui,
+            Some(&listen_words),
+            &t("make.cancel"),
+            &t("make.create"),
+            true,
+        )
     } else {
-        parts::button(&mut child, &t("make.close"), true, true, 100.0).clicked()
+        crate::kit::dialog_parts::footer_with(
+            ui,
+            Some(&listen_words),
+            None,
+            Some(&t("make.close")),
+            true,
+        )
     };
-    child.add_space(8.0 * k);
-    if parts::button(&mut child, &t("make.listen"), false, true, 130.0).clicked() {
+    if p.secondary {
         listen(app, o, make);
     }
-    (cancel, done)
+    // Esc is the window's to take (a list open or a field typed in keeps it).
+    let cancel = p.cancel && !ui.input(|i| i.key_pressed(egui::Key::Escape));
+    (cancel, p.primary)
 }
 
 /// *Listen*: the result (the clip's render) or the source window, as *Listen to* says,

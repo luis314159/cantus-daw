@@ -69,13 +69,32 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
             if super::workspace_settings::title(ui, head, &s, Glyph::Send, "export_audio.title") {
                 close = true;
             }
+            // r51:panels — board 11: one sentence under the title; a status line, then the
+            // footer band (Esc at the left, Cancel and Export at the right).
+            let lead = Rect::from_min_max(
+                Pos2::new(rect.left() + 18.0 * k, head.bottom() + 4.0 * k),
+                Pos2::new(rect.right() - 18.0 * k, head.bottom() + 24.0 * k),
+            );
+            with_brush(ui.painter(), |b| {
+                let _ = text::paint(
+                    b,
+                    lead,
+                    &Text::key("panels51.dialog.export.lead", Role::Label, s.t.text_dim)
+                        .align(Align2::LEFT_CENTER)
+                        .policy(Policy::Elide(Elide::End)),
+                    s.tk(),
+                );
+            });
             let foot = Rect::from_min_max(
-                Pos2::new(rect.left() + 18.0 * k, rect.bottom() - 52.0 * k),
-                Pos2::new(rect.right() - 18.0 * k, rect.bottom() - 14.0 * k),
+                Pos2::new(
+                    rect.left() + 18.0 * k,
+                    rect.bottom() - 14.0 * k - s.s(crate::kit::dialog::HEIGHT) - 38.0 * k,
+                ),
+                Pos2::new(rect.right() - 18.0 * k, rect.bottom()),
             );
             let left = Rect::from_min_max(
-                Pos2::new(rect.left() + 18.0 * k, head.bottom() + 12.0 * k),
-                Pos2::new(rect.left() + (18.0 + LEFT) * k, foot.top() - 10.0 * k),
+                Pos2::new(rect.left() + 18.0 * k, lead.bottom() + 8.0 * k),
+                Pos2::new(rect.left() + (18.0 + LEFT) * k, foot.top() - 4.0 * k),
             );
             let right = Rect::from_min_max(
                 Pos2::new(left.right() + 20.0 * k, left.top()),
@@ -105,7 +124,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
                     });
                 });
             app.export.dialog = Some(d);
-            if footer(app, ui, foot) {
+            if footer(app, ui, foot, rect) {
                 close = true;
             }
         });
@@ -349,23 +368,15 @@ pub(super) fn pick<T: Copy + PartialEq>(
 
 /// The footer: the progress (or how the last export ended) and the buttons. Returns
 /// whether the dialog should close.
-fn footer(app: &mut CantusApp, ui: &mut Ui, rect: Rect) -> bool {
+fn footer(app: &mut CantusApp, ui: &mut Ui, rect: Rect, sheet: Rect) -> bool {
     let s = Style::current();
     let k = s.k;
-    let buttons = Rect::from_min_max(Pos2::new(rect.right() - 250.0 * k, rect.top()), rect.max);
-    let status = Rect::from_min_max(
-        rect.min,
-        Pos2::new(buttons.left() - 16.0 * k, rect.bottom()),
-    );
+    let status = Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 22.0 * k));
     let busy = app.export.busy();
     if let Some((phase, fraction)) = app.export.progress() {
-        let bar = Rect::from_min_max(
-            Pos2::new(status.left(), status.center().y - 11.0 * k),
-            Pos2::new(status.right(), status.center().y + 11.0 * k),
-        );
         let time = ui.input(|i| i.time);
         with_brush(ui.painter(), |b| {
-            progress(b, bar, &s, &t(phase), fraction, time)
+            progress(b, status, &s, &t(phase), fraction, time)
         });
     } else if let Some(last) = &app.export.last {
         let (msg, warn) = match last {
@@ -389,20 +400,26 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, rect: Rect) -> bool {
     }
     let mut child = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(buttons)
-            .layout(egui::Layout::right_to_left(egui::Align::Center)),
+            .max_rect(Rect::from_min_max(
+                Pos2::new(rect.left(), status.bottom() - 10.0 * k),
+                rect.max,
+            ))
+            .layout(egui::Layout::top_down(egui::Align::Min)),
     );
+    child.set_clip_rect(sheet.shrink(1.0));
     let mut close = false;
     if busy {
-        let b = parts::button(
+        let p = crate::kit::dialog_parts::footer_with(
             &mut child,
-            &t("export_audio.stop"),
-            !s.t.system.recessed(),
+            None,
+            None,
+            Some(&t("export_audio.stop")),
             true,
-            96.0,
         );
-        put(&child, "button.stop", b.rect);
-        if b.clicked() {
+        if let Some(r) = p.primary_rect {
+            put(&child, "button.stop", r);
+        }
+        if p.primary {
             ex::stop(app);
         }
     } else {
@@ -412,20 +429,23 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, rect: Rect) -> bool {
         } else {
             t("export_audio.export")
         };
-        let b = parts::button(&mut child, &label, true, true, 110.0);
-        put(&child, "button.export", b.rect);
-        if b.clicked() {
-            ex::choose_and_start(app);
-        }
-        child.add_space(8.0 * k);
         let close_label = if app.export.last.is_some() {
             t("export_audio.close")
         } else {
             t("export_audio.cancel")
         };
-        let b = parts::button(&mut child, &close_label, false, true, 90.0);
-        put(&child, "button.close", b.rect);
-        close = b.clicked();
+        let p = crate::kit::dialog_parts::footer(&mut child, None, &close_label, &label, true);
+        if let Some(r) = p.primary_rect {
+            put(&child, "button.export", r);
+        }
+        if let Some(r) = p.cancel_rect {
+            put(&child, "button.close", r);
+        }
+        if p.primary {
+            ex::choose_and_start(app);
+        }
+        // Esc is the window's to take (a tag being typed keeps it).
+        close = p.cancel && !child.input(|i| i.key_pressed(egui::Key::Escape));
     }
     close
 }

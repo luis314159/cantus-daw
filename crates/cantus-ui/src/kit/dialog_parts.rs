@@ -327,11 +327,15 @@ pub fn details(ui: &mut Ui, id: Id, summary: &str, body: impl FnOnce(&mut Ui)) -
 }
 
 /// What the footer's buttons did.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Pressed {
     pub primary: bool,
     pub secondary: bool,
     pub cancel: bool,
+    /// Where the keys were drawn (tests and tools find them by these).
+    pub primary_rect: Option<Rect>,
+    pub secondary_rect: Option<Rect>,
+    pub cancel_rect: Option<Rect>,
 }
 
 /// The footer: «Esc cancels» and the secondary action at the left; Cancel and the primary
@@ -342,6 +346,19 @@ pub fn footer(
     secondary: Option<&str>,
     cancel: &str,
     primary: &str,
+    primary_enabled: bool,
+) -> Pressed {
+    footer_with(ui, secondary, Some(cancel), Some(primary), primary_enabled)
+}
+
+/// [`footer`] with any of its keys left out: no `cancel`, no «Esc cancels» and Esc does
+/// nothing (a question that must be answered); no `primary` (a dialog whose action is in its
+/// body, ending with Close).
+pub fn footer_with(
+    ui: &mut Ui,
+    secondary: Option<&str>,
+    cancel: Option<&str>,
+    primary: Option<&str>,
     primary_enabled: bool,
 ) -> Pressed {
     let s = Style::current();
@@ -356,7 +373,10 @@ pub fn footer(
             Pos2::new(row.left() - 20.0, row.top() - s.s(14.0)),
             Pos2::new(row.right() + 20.0, row.bottom() + 14.0),
         );
-        let painter = ui.painter().with_clip_rect(full.expand(1.0));
+        // Within the dialog's sheet: a caller in an `Area` clips its footer's ui to it.
+        let painter = ui
+            .painter()
+            .with_clip_rect(full.expand(1.0).intersect(ui.clip_rect()));
         with_brush(&painter, |b| {
             b.rect(
                 full.shrink2(Vec2::new(1.0, 0.0)),
@@ -371,46 +391,58 @@ pub fn footer(
             );
         });
     }
-    // The right end: the primary, then Cancel before it.
-    let pw = dialog::width(ui.ctx(), &s, super::text::Src::Str(primary), false, false);
-    let cw = dialog::width(ui.ctx(), &s, super::text::Src::Str(cancel), false, false);
-    let pr = Rect::from_min_size(
-        Pos2::new(row.right() - pw, row.top()),
-        Vec2::new(pw, row.height()),
-    );
-    let cr = Rect::from_min_size(
-        Pos2::new(pr.left() - 10.0 * k - cw, row.top()),
-        Vec2::new(cw, row.height()),
-    );
     let put = |ui: &mut Ui, r: Rect, words: &str, kind: Kind, enabled: bool| {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
         dialog::button_ui(&mut child, words, kind, enabled)
     };
-    out.primary = put(ui, pr, primary, Kind::Primary, primary_enabled);
-    out.cancel = put(ui, cr, cancel, Kind::Secondary, true);
-    // The left end: Esc cancels, then the secondary action.
-    let esc = crate::i18n::t("panels51.dialog.esc");
-    let mut x = row.left();
-    with_brush(ui.painter(), |b| {
-        let at = Pos2::new(x, row.center().y);
-        let kw = dialog::keycap(b, at, &s, "Esc");
-        let tt = Text::new(&esc, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
-        let tw = text::measure(b.ctx(), &tt, s.tk()).x;
-        let r = Rect::from_min_size(
-            Pos2::new(x + kw + 6.0 * k, row.top()),
-            Vec2::new(tw + 2.0, row.height()),
+    // The right end: the primary, then Cancel before it.
+    let mut right = row.right();
+    if let Some(p) = primary {
+        let pw = dialog::width(ui.ctx(), &s, super::text::Src::Str(p), false, false);
+        let pr = Rect::from_min_size(
+            Pos2::new(right - pw, row.top()),
+            Vec2::new(pw, row.height()),
         );
-        let _ = text::paint(b, r, &tt, s.tk());
-        x = r.right() + 18.0 * k;
-    });
+        out.primary = put(ui, pr, p, Kind::Primary, primary_enabled);
+        out.primary_rect = Some(pr);
+        right = pr.left() - 10.0 * k;
+    }
+    if let Some(c) = cancel {
+        let cw = dialog::width(ui.ctx(), &s, super::text::Src::Str(c), false, false);
+        let cr = Rect::from_min_size(
+            Pos2::new(right - cw, row.top()),
+            Vec2::new(cw, row.height()),
+        );
+        out.cancel = put(ui, cr, c, Kind::Secondary, true);
+        out.cancel_rect = Some(cr);
+        right = cr.left() - 10.0 * k;
+    }
+    // The left end: Esc cancels (when there is a Cancel), then the secondary action.
+    let mut x = row.left();
+    if cancel.is_some() {
+        let esc = crate::i18n::t("panels51.dialog.esc");
+        with_brush(ui.painter(), |b| {
+            let at = Pos2::new(x, row.center().y);
+            let kw = dialog::keycap(b, at, &s, "Esc");
+            let tt = Text::new(&esc, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
+            let tw = text::measure(b.ctx(), &tt, s.tk()).x;
+            let r = Rect::from_min_size(
+                Pos2::new(x + kw + 6.0 * k, row.top()),
+                Vec2::new(tw + 2.0, row.height()),
+            );
+            let _ = text::paint(b, r, &tt, s.tk());
+            x = r.right() + 18.0 * k;
+        });
+    }
     if let Some(sec) = secondary {
         let sw = dialog::width(ui.ctx(), &s, super::text::Src::Str(sec), false, false);
-        if x + sw < cr.left() - 8.0 * k {
-            let r = Rect::from_min_size(Pos2::new(x, row.top()), Vec2::new(sw, row.height()));
-            out.secondary = put(ui, r, sec, Kind::Quiet, true);
-        }
+        // Beside Esc where it fits, else in Esc's place.
+        let at = if x + sw < right { x } else { row.left() };
+        let r = Rect::from_min_size(Pos2::new(at, row.top()), Vec2::new(sw, row.height()));
+        out.secondary = put(ui, r, sec, Kind::Quiet, true);
+        out.secondary_rect = Some(r);
     }
-    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+    if cancel.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         out.cancel = true;
     }
     out

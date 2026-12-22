@@ -16,6 +16,40 @@ use egui::{Color32, Context, Galley, Painter, Pos2, Rect, Shape, TextureId, Vec2
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+// r51:panels — words held back to the end of a region ([`words_last`]): the font's texture
+// and the kit's atlas then alternate once for the region, not once a widget (each change of
+// texture is a draw call; a settings page of knobs and chips made sixty).
+thread_local! {
+    static HELD: std::cell::RefCell<Option<Vec<(Painter, TextShape)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Keep `s` for the end of the region, if one is holding words; whether it was kept.
+fn held(painter: &Painter, s: &TextShape) -> bool {
+    HELD.with(|h| match h.borrow_mut().as_mut() {
+        Some(v) => {
+            v.push((painter.clone(), s.clone()));
+            true
+        }
+        None => false,
+    })
+}
+
+/// Paint everything `f` paints with the kit's brushes, its words after all the rest: each
+/// word keeps its painter (its layer and its clip) and is added there when `f` is done, in
+/// the order it was painted. For a region where no word is meant to lie under a shape.
+pub fn words_last<R>(f: impl FnOnce() -> R) -> R {
+    let outer = HELD.with(|h| h.borrow_mut().replace(Vec::new()));
+    let r = f();
+    let mine = HELD.with(|h| std::mem::replace(&mut *h.borrow_mut(), outer));
+    for (painter, s) in mine.unwrap_or_default() {
+        if !held(&painter, &s) {
+            painter.add(s);
+        }
+    }
+    r
+}
+
 /// Empty a mesh and keep its buffers. (epaint 0.36's `Mesh::clear` frees the vertex
 /// buffer despite its documentation, which would make every frame allocate.)
 fn reset(m: &mut Mesh) {
@@ -378,7 +412,9 @@ impl Brush {
             if t.angle != 0.0 {
                 s = s.with_angle(t.angle);
             }
-            painter.add(s);
+            if !held(painter, &s) {
+                painter.add(s);
+            }
         }
     }
 

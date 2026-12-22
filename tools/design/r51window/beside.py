@@ -43,7 +43,8 @@ def main(shots, out):
             if "element" in rects:
                 x, y, w, h = rects["element"]
                 shot = shot.crop((x, y, x + w, y + h))
-        board_path = os.path.join(BOARD_DIR, f"{BOARDS[case]}-{look}.png")
+        board_name = BOARDS.get(case, "dialogos-A" if case.startswith("dlg-") else None)
+        board_path = os.path.join(BOARD_DIR, f"{board_name}-{look}.png")
         board = Image.open(board_path).convert("RGB")
         hgt = max(shot.height, 400)
         def fit(im):
@@ -55,7 +56,7 @@ def main(shots, out):
         canvas.paste(a, (pad, cap + pad))
         canvas.paste(b, (a.width + 2 * pad, cap + pad))
         d = ImageDraw.Draw(canvas)
-        d.text((pad, 8), f"board {BOARDS[case]}-{look}", fill=(200, 205, 215))
+        d.text((pad, 8), f"board {board_name}-{look}", fill=(200, 205, 215))
         d.text((a.width + 2 * pad, 8), f"app: {case} · {look} · {pct} % · {lang}", fill=(200, 205, 215))
         dst = os.path.join(out, f"panels-{case}-{look}-{pct}{'' if lang == 'en' else '-' + lang}.png")
         canvas.save(dst)

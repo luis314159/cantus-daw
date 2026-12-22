@@ -5422,25 +5422,30 @@ fn layout_name_dialog(ctx: &egui::Context, mut name: String) -> (String, bool, b
                 Some(crate::kit::field::Event::Cancel) => close = true,
                 None => {}
             }
-            let buttons = Rect::from_min_max(
-                pos2(x0, rect.bottom() - 44.0 * k),
-                pos2(x1, rect.bottom() - 14.0 * k),
+            // r51:panels — board 11's footer: Esc at the left, Cancel and Save at the right.
+            let foot = Rect::from_min_max(
+                pos2(
+                    x0,
+                    rect.bottom() - 14.0 * k - s.s(crate::kit::dialog::HEIGHT) - 26.0 * k,
+                ),
+                pos2(x1, rect.bottom()),
             );
             let mut row = ui.new_child(
                 egui::UiBuilder::new()
-                    .max_rect(buttons)
-                    .layout(egui::Layout::right_to_left(egui::Align::Center)),
+                    .max_rect(foot)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
             );
             let ok = !name.trim().is_empty();
-            if views::audio_parts::button(&mut row, &t("layout.save"), true, ok, 90.0).clicked() {
-                save = true;
-            }
-            row.add_space(8.0 * k);
-            if views::audio_parts::button(&mut row, &t("layout.cancel"), false, true, 90.0)
-                .clicked()
-            {
-                close = true;
-            }
+            row.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer_with(
+                &mut row,
+                None,
+                Some(&t("layout.cancel")),
+                Some(&t("layout.save")),
+                ok,
+            );
+            save |= p.primary;
+            close |= p.cancel && !crate::kit::field::active(ui.ctx());
         });
     // Esc with the field already let go leaves the dialog too — when it is what opened
     // last (r39:ux-b, ADR 0110).

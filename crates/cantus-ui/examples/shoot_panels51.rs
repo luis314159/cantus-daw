@@ -27,6 +27,27 @@ const LOOKS: [(&str, &str, bool); 3] = [
     ("night", "slate_lapis_night", true),
     ("paper", "slate_lapis_paper", false),
 ];
+/// r51:panels pass 2 — every dialog in board 11's pattern: `dlg-<name>`.
+const DIALOGS: [&str; 17] = [
+    "dlg-unsaved",
+    "dlg-recovery",
+    "dlg-template",
+    "dlg-layout",
+    "dlg-quantise",
+    "dlg-grooves",
+    "dlg-dance",
+    "dlg-export",
+    "dlg-transcribe",
+    "dlg-stems",
+    "dlg-midi-export",
+    "dlg-midi-import",
+    "dlg-report",
+    "dlg-packs",
+    "dlg-make",
+    "record",
+    "mastering",
+];
+
 const CASES: [&str; 8] = [
     "look",
     "logo",
@@ -128,6 +149,7 @@ fn shoot(dir: &Path, case: &str, look: (&str, &str, bool), zoom: f32, es: bool) 
         "matrix" => app.show_pane(Pane::Routing),
         "session" => app.show_pane(Pane::Session),
         "record" => app.record_mode_ask(),
+        c if c.starts_with("dlg-") => open_dialog(&mut app, c, &tmp, &ctx),
         "mastering" => {
             cantus_ui::ai_tools::listen::panel::open(&mut app);
             cantus_ui::ai_tools::listen::panel::start(&mut app);
@@ -204,10 +226,152 @@ fn shoot(dir: &Path, case: &str, look: (&str, &str, bool), zoom: f32, es: bool) 
             )
         }),
         "session" => app.session_view.geo.as_ref().map(|g| g.rect),
+        c if c.starts_with("dlg-") => {
+            let id = dialog_area(c);
+            ctx.memory(|m| m.area_rect(id))
+        }
         _ => None,
     };
     studio::sidecar(&path, size, zoom, &[("element", area)]);
     println!("{}", path.display());
+}
+
+/// A second of a 220 Hz tone imported as an audio clip, selected; its track and clip.
+fn audio_clip(app: &mut CantusApp, dir: &Path) -> (cantus_core::TrackId, cantus_core::ClipId) {
+    let f = dir.join("tone.wav");
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 48_000,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut w = hound::WavWriter::create(&f, spec).expect("wav");
+    for i in 0..48_000 {
+        let x = (i as f32 * 220.0 * std::f32::consts::TAU / 48_000.0).sin() * 0.5;
+        w.write_sample((x * 32767.0) as i16).expect("sample");
+    }
+    w.finalize().expect("wav");
+    app.import_audio(&[f], cantus_core::Ticks::ZERO, None);
+    app.clip_selection()[0]
+}
+
+/// Open the dialog `case` names, as the app opens it.
+fn open_dialog(app: &mut CantusApp, case: &str, dir: &Path, _ctx: &egui::Context) {
+    use cantus_ui::views::interop;
+    match case {
+        "dlg-unsaved" => app.unsaved_prompt = Some(cantus_ui::views::unsaved::Then::New),
+        "dlg-recovery" => {
+            use cantus_ui::recovery_restore::{Item, Offer};
+            app.recovery = Some(Offer {
+                items: vec![Item {
+                    orphan: cantus_ui::recovery::Orphan {
+                        journal: Default::default(),
+                        json: dir.join("gone.json"),
+                    },
+                    name: "Song".into(),
+                    project_path: Some(dir.join("Song.cantus")),
+                    autosave: None,
+                    autosaved_at: None,
+                    crashed: true,
+                    passes: Vec::new(),
+                }],
+            });
+        }
+        "dlg-template" => app.run_action(cantus_ui::keymap::Action::SaveAsTemplate),
+        "dlg-layout" => app.naming_layout = Some("Mix A".into()),
+        "dlg-quantise" => {
+            let c = audio_clip(app, dir);
+            app.open_quantise(vec![c]);
+        }
+        "dlg-grooves" => {
+            let t = app.project().tracks[0].id;
+            let mut p = app.project().clone();
+            let mut clip = p.make_clip("Beat", cantus_core::Ticks::ZERO, cantus_core::Ticks(3840));
+            for (at, key) in [(0, 36), (960, 38), (1920, 36), (2880, 38)] {
+                clip.notes.push(p.make_note(
+                    cantus_core::Ticks(at),
+                    cantus_core::Ticks(120),
+                    key,
+                    100,
+                ));
+            }
+            let id = clip.id;
+            app.exec(cantus_core::Command::InsertClip {
+                track: t,
+                clip: Box::new(clip),
+            });
+            cantus_ui::views::grooves_save::ask_from_clip(app, t, id, false);
+        }
+        "dlg-dance" => {
+            use cantus_dance::import::samples;
+            let track = app.project().tracks[0].id;
+            app.exec(cantus_core::Command::SetInstrument {
+                track,
+                spec: Box::new(cantus_core::InstrumentSpec::Native(
+                    cantus_core::NativeSpec::new(cantus_core::InstrumentKind::Dancer),
+                )),
+            });
+            samples::write(dir, &samples::dotlottie("Sunny")).expect("sample");
+            cantus_ui::dance_import::begin(app, track, dir.join("Sunny.lottie"), None);
+            cantus_ui::dance_import::poll(app, true);
+        }
+        "dlg-export" => cantus_ui::views::export::open(app, None),
+        "dlg-transcribe" => {
+            let (t, c) = audio_clip(app, dir);
+            cantus_ui::transcribe_ui::run::open(app, t, c);
+        }
+        "dlg-stems" => {
+            let (t, c) = audio_clip(app, dir);
+            app.stems.dialog = Some(cantus_ui::stems_ui::Target::Clips(vec![(t, c)]));
+        }
+        "dlg-midi-export" => {
+            app.interop.midi_export = Some(interop::MidiExportDialog {
+                scope: interop::MidiScope::Song,
+                ppq: 960,
+                played: true,
+                tuning: false,
+            })
+        }
+        "dlg-midi-import" => {
+            let path = dir.join("song.mid");
+            interop::export_midi_with(app, &path, interop::MidiScope::Song, 960, false, false);
+            interop::open_midi_import(app, &path);
+        }
+        "dlg-report" => {
+            app.interop.report = Some(interop::ReportWindow {
+                title: cantus_ui::i18n::t("panels51.dialog.report_title"),
+                report: Default::default(),
+            })
+        }
+        "dlg-packs" => app.samples.window.open = true,
+        "dlg-make" => {
+            let (t, c) = audio_clip(app, dir);
+            app.select_clip(t, c);
+            app.make_riser();
+        }
+        _ => {}
+    }
+}
+
+/// The area a dialog case is drawn in.
+fn dialog_area(case: &str) -> egui::Id {
+    match case {
+        "dlg-unsaved" => egui::Id::new("cantus-unsaved"),
+        "dlg-recovery" => egui::Id::new("cantus-recovery"),
+        "dlg-template" => egui::Id::new("cantus-template-name"),
+        "dlg-layout" => egui::Id::new("cantus-layout-name"),
+        "dlg-quantise" => egui::Id::new("cantus-warp-quantise"),
+        "dlg-grooves" => egui::Id::new("cantus-grooves-save"),
+        "dlg-dance" => egui::Id::new("cantus-dance-import"),
+        "dlg-export" => egui::Id::new("cantus-export"),
+        "dlg-transcribe" => egui::Id::new("cantus-transcribe"),
+        "dlg-stems" => egui::Id::new("cantus-stems-dialog"),
+        "dlg-midi-export" => egui::Id::new("cantus-midi-export"),
+        "dlg-midi-import" => egui::Id::new("cantus-midi-import"),
+        "dlg-report" => egui::Id::new("cantus-interop-report"),
+        "dlg-packs" => egui::Id::new("cantus-content"),
+        _ => egui::Id::new("cantus-clip-make"),
+    }
 }
 
 /// The Edit menu's sheet, when it is open.
@@ -247,7 +411,11 @@ fn main() {
         } else if a == "--es" {
             es = true;
         } else {
-            cases = a.split(',').map(str::to_string).collect();
+            cases = if a == "dialogs" {
+                DIALOGS.iter().map(|s| s.to_string()).collect()
+            } else {
+                a.split(',').map(str::to_string).collect()
+            };
         }
     }
     for case in &cases {

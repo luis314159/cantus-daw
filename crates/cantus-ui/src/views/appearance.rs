@@ -216,12 +216,14 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
                 .show(&mut child, |ui| {
                     ui.set_width(body.width() - 14.0 * s.k);
                     ui.spacing_mut().item_spacing = Vec2::new(8.0 * s.k, 6.0 * s.k);
-                    match app.appearance_page.tab {
+                    // r51:panels — the page's words after its shapes: two draw calls for the
+                    // page, not one per knob and chip.
+                    crate::kit::brush::words_last(|| match app.appearance_page.tab {
                         Tab::Look => panels::look(app, ui),
                         Tab::Colours => panels::colours(app, ui),
                         Tab::Themes => panels::themes(app, ui),
                         Tab::Logo => super::appearance_logo::tab(app, ui),
-                    }
+                    });
                 });
         });
     panels::popups(app, ctx);

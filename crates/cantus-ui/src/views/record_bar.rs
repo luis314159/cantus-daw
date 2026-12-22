@@ -264,8 +264,25 @@ fn ask(app: &mut CantusApp, ctx: &egui::Context) {
         return;
     };
     let mut opts = app.freeze.record.options;
-    // The estimate follows the choices (a baked master is one render more).
-    let est = rm::estimate(app, &plan, opts);
+    // The estimate follows the choices (a baked master is one render more) — r51:panels:
+    // worked out when they or the song change, not every frame (it hashed every strip's
+    // content: thirty thousand allocations a frame while the question was open).
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<(rm::Options, u64, rm::Estimate)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let rev = app.bus.revision();
+    let est = LAST.with(|l| {
+        let mut l = l.borrow_mut();
+        match l.as_ref() {
+            Some((o, r, e)) if *o == opts && *r == rev => e.clone(),
+            _ => {
+                let e = rm::estimate(app, &plan, opts);
+                *l = Some((opts, rev, e.clone()));
+                e
+            }
+        }
+    });
     let mut go = false;
     let mut cancel = false;
     crate::kit::dialog::window(t("record.ask.title")) // r39:el-controls
