@@ -117,6 +117,8 @@ def main():
       "violonchelo que ya aprobaste) y lo que mejora es lo de alrededor; las etiquetas de Vetus siguen siendo tu ajuste "
       "configurable de la ronda 44. Tu regla: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué "
       "más cambiar». <b>Lo que no marques = sigo con la recomendada.</b></p>")
+    w("<p class=nota><b>Tu respuesta del 21/12:</b> «Apruebo el lote 7, dale, mejoremos más». Las ocho quedan en A, "
+      "en 10 sin nada conocido por cambiar; sigo con el último pase: pulir Concentus, Fragor y Tympanum.</p>")
     w("<p class=nota><b>Preguntas en amarillo:</b> donde la A quita algo de la cara de hoy a cambio de algo mejor, "
       "te lo pregunto con mi recomendación ya marcada.</p>")
     w("<p class=lead>Nota /10 = composición (C) + personalidad (P) + controles (K) + pantalla (D) + legibilidad "

@@ -2,7 +2,9 @@
 
 **Branch:** `r51/faces` (design only, no Rust).
 
-**Status:** drawn, reviewed and measured; waiting for the owner. Each unit has two directions, A and B, with A recommended. The page for him is `docs/round51/faces7/preguntas.html`.
+**Status:** approved by the owner on 2026-12-21. Each unit has two directions, A and B, with A recommended. The page for him is `docs/round51/faces7/preguntas.html`.
+
+**Approved, 2026-12-21:** all eight A faces, in his words «Apruebo el lote 7, dale, mejoremos más». All eight stand at 10, with nothing known left to change on the boards. They go to code as drawn; the next work is the last pass, batch 8, which polishes Concentus, Fragor and Tympanum (`docs/round51/faces8.md`).
 
 The bar is his: «buscamos un 10; aceptaríamos un 9 o 9.5 si y solo si no sabemos qué más cambiar».
 
