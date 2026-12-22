@@ -221,6 +221,9 @@ impl Locale {
                 include_str!("../locales/areas/face_fluctus.en.txt"), // r51:faces
                 include_str!("../locales/areas/face_delta.en.txt"), // r51:faces (ADR 0195)
                 include_str!("../locales/areas/rack_look.en.txt"), // r48:contract
+                include_str!("../locales/areas/appearance51.en.txt"), // r51:panels
+                include_str!("../locales/areas/logo_own.en.txt"), // r51:panels
+                include_str!("../locales/areas/panels51.en.txt"), // r51:panels
             ],
             Locale::Es => &[
                 include_str!("../locales/es.txt"),
@@ -409,6 +412,9 @@ impl Locale {
                 include_str!("../locales/areas/face_fluctus.es.txt"), // r51:faces
                 include_str!("../locales/areas/face_delta.es.txt"), // r51:faces (ADR 0195)
                 include_str!("../locales/areas/rack_look.es.txt"), // r48:contract
+                include_str!("../locales/areas/appearance51.es.txt"), // r51:panels
+                include_str!("../locales/areas/logo_own.es.txt"), // r51:panels
+                include_str!("../locales/areas/panels51.es.txt"), // r51:panels
             ],
         }
     }

@@ -1234,7 +1234,17 @@ impl CantusApp {
             log::warn!("cannot write appearance file: {e}");
         }
         self.appearance_watch.saw_write(&self.appearance_path);
+        self.remember_splash();
+    }
+
+    /// Leave the logo the splash should show where the next launch finds it: the user's
+    /// own when it is worn and read (r51:panels), else the chosen one of Cantus's.
+    fn remember_splash(&mut self) {
+        if self.scratch {
+            return;
+        }
         let logo = self.appearance.logo;
+        let own = self.own_logo_image();
         let themed = logo.tint != crate::kit::logo::Tint::Original;
         let key = (
             logo,
@@ -1243,10 +1253,40 @@ impl CantusApp {
             } else {
                 0
             },
+            own.as_ref().map(|o| o.id),
         );
         if self.appearance_page.remembered != Some(key) {
             self.appearance_page.remembered = Some(key);
-            crate::boot::remember_logo(logo, &crate::kit::tokens::current());
+            crate::boot::remember_logo(logo, &crate::kit::tokens::current(), own);
+        }
+    }
+
+    /// The folder the settings live in (the appearance file's): the user's own logo is
+    /// copied there, never into a song (r51:panels).
+    pub fn settings_dir(&self) -> std::path::PathBuf {
+        self.appearance_path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(config_dir)
+    }
+
+    /// The user's own logo, when it is worn and has been read (a worker reads it the first
+    /// time; until then, and if it cannot be read, Cantus's is worn).
+    pub fn own_logo_image(&self) -> Option<std::sync::Arc<crate::kit::logo_own::OwnImage>> {
+        let own = self.appearance.own_logo.as_ref().filter(|o| o.on)?;
+        match crate::kit::logo_own::current(&self.settings_dir(), &own.file) {
+            crate::kit::logo_own::Now::Ready(img) => Some(img),
+            _ => None,
+        }
+    }
+
+    /// r51:panels — the window's icon and the splash follow the user's own logo once it is
+    /// read; a steady frame only compares two ids.
+    pub fn sync_own_logo(&mut self) {
+        let want = self.own_logo_image();
+        if self.window_icon.wanted_own() != want.as_ref().map(|o| o.id) {
+            self.window_icon.want_own(want);
+            self.remember_splash();
         }
     }
 
@@ -5322,6 +5362,7 @@ impl eframe::App for CantusApp {
         if self.taskbar.poll() {
             self.follow_taskbar();
         }
+        self.sync_own_logo();
         self.window_icon.sync(root.ctx(), frame);
     }
 }

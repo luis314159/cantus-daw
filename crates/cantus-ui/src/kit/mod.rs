@@ -132,7 +132,10 @@ pub mod knob_calm; // r48:desk — the calm knob and the plain mini one
 pub mod knob_slate; // r39:el-controls
 pub mod lcd;
 pub mod led;
+pub mod chips; // r51:panels
+pub mod dialog_parts; // r51:panels — board 11, one pattern for dialogs
 pub mod logo;
+pub mod logo_own; // r51:panels
 pub mod logo_small;
 pub mod mark;
 pub mod menu;

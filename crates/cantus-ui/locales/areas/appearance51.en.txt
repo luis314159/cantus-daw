@@ -1,0 +1,18 @@
+# appearance51 — round 51, board 8 «Ajuste con vista»: Settings › Appearance in four tabs,
+# the theme's knobs named in full, the colours with a meaning, a live miniature.
+# Owned by the panels builder. Every key here needs its twin in appearance51.es.txt.
+workspace.appearance.tab.logo = Logo and icon
+appearance51.mini = How it looks
+appearance51.mini.hint = Every change shows here at once, and in the window behind.
+appearance51.role.selection = Selection
+appearance51.role.highlight = Highlight
+appearance51.role.focus = Focus
+appearance51.role.record = Record
+appearance51.role.led = LED on
+appearance51.role.brand = Brand
+appearance51.role.meter_low = Meter, low
+appearance51.role.meter_mid = Meter, −6 dB
+appearance51.role.meter_high = Meter, 0 dB
+appearance51.role.steps_odd = Odd steps
+appearance51.role.steps_even = Even steps
+appearance51.role.text = Text

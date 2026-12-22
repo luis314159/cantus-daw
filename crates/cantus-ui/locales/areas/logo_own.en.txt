@@ -1,0 +1,37 @@
+# logo_own — round 51, the owner's request R3 (board peticion-logo): the logo and the taskbar
+# icon in one place, and the user's own logo. Owned by the panels builder. Every key here
+# needs its twin in logo_own.es.txt.
+logo_own.where = Cantus's ten logos and yours: the window, the taskbar and the splash wear the one chosen.
+logo_own.yours = Your logo
+logo_own.yours_tip = Your own logo: a square PNG or SVG
+logo_own.hint = Your logo: a square PNG or SVG, from 256 px. It is kept with your settings, never in your songs.
+logo_own.upload = Upload image…
+logo_own.checking = Checking…
+logo_own.remove = Remove and go back to Cantus's
+logo_own.removed = Back to Cantus's logo. Upload again any time.
+logo_own.in_use = Your logo is in use: the window, the taskbar and the next splash.
+logo_own.missing = Your logo cannot be read ({why}): Cantus's is shown meanwhile.
+logo_own.dialog = Choose your logo
+logo_own.filter = PNG or SVG pictures
+logo_own.tint.original = Original
+logo_own.tint.theme = From the theme
+logo_own.tint.icon = From the icon
+logo_own.icon.auto = Automatic
+logo_own.icon.original = Original
+logo_own.icon.theme = From the theme
+logo_own.icon.graphite = Graphite
+logo_own.icon.other = Other…
+logo_own.icon.shipped = Shipped colours
+logo_own.note = Automatic follows the taskbar: the designed amber on a dark one, deep copper on a light one.
+logo_own.note_own = With your logo, «Logo colours» stays Original and the icon's colour does not apply: your picture is shown as it is.
+logo_own.preview = How it will look
+logo_own.taskbar = Taskbar
+logo_own.splash = Splash screen
+logo_own.problem.unreadable = The file could not be read.
+logo_own.problem.format = Not a PNG or SVG picture.
+logo_own.problem.broken = The picture is damaged and cannot be opened.
+logo_own.problem.square = The picture is {w} × {h} px: it must be square.
+logo_own.problem.small = The picture is {side} px: it must be at least {min} px on a side.
+logo_own.problem.large = The picture is too large: at most {max} px on a side and 32 MB.
+logo_own.problem.empty = The SVG draws nothing Cantus can show (turn text into paths; embedded pictures are not drawn).
+logo_own.problem.copy = The picture could not be copied into the settings folder.

@@ -101,15 +101,8 @@ pub(crate) fn heads(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style)
                 selected: *selected,
             };
             paint::head(b, *r, s, &look);
-            paint::glyph_key(
-                b,
-                keys[0],
-                s,
-                crate::kit::glyph::Glyph::Record,
-                armed.then_some(s.t.danger),
-                hov(keys[0]),
-            );
-            paint::key(
+            paint::arm_dot(b, keys[0], s, *armed, hov(keys[0]));
+            paint::bare_key(
                 b,
                 keys[1],
                 s,
@@ -117,7 +110,7 @@ pub(crate) fn heads(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style)
                 muted.then_some(s.t.highlight),
                 hov(keys[1]),
             );
-            paint::key(
+            paint::bare_key(
                 b,
                 keys[2],
                 s,
@@ -125,14 +118,17 @@ pub(crate) fn heads(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style)
                 soloed.then_some(s.t.selection),
                 hov(keys[2]),
             );
-            paint::glyph_key(
-                b,
-                keys[3],
-                s,
-                crate::kit::glyph::Glyph::Arrangement,
-                held.then_some(s.t.highlight),
-                hov(keys[3]),
-            );
+            // Back to the arrangement: shown while the session holds the track.
+            if *held || hov(keys[3]) {
+                paint::glyph_key(
+                    b,
+                    keys[3],
+                    s,
+                    crate::kit::glyph::Glyph::Arrangement,
+                    held.then_some(s.t.highlight),
+                    hov(keys[3]),
+                );
+            }
         }
     });
     for (i, n) in clicks {
@@ -355,12 +351,12 @@ pub(crate) fn master(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style
     let any = app.session_view.live.busy();
     with_brush(ui.painter(), |b| {
         paint::stop_button(b, sa, s, any, None, sresp.hovered());
-        let tx = Text::key("session.stop_all", Role::Label, s.t.text_dim)
+        let tx = Text::key("session.stop_all", Role::Control, s.t.text)
             .align(egui::Align2::LEFT_CENTER)
             .policy(Policy::Elide(text::Elide::End));
         let _ = text::paint(
             b,
-            Rect::from_min_max(pos2(sa.center().x + 8.0 * k, sa.top()), sa.max),
+            Rect::from_min_max(pos2(sa.left() + 24.0 * k, sa.top()), sa.max),
             &tx,
             s.tk(),
         );
@@ -408,7 +404,12 @@ pub(crate) fn stops(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style)
         let playing = on.is_some();
         let stopping =
             on.and_then(|(_, p)| matches!(p, SlotPhase::Stopping { .. }).then_some(blink));
-        buttons.push((r, playing, stopping, resp.hovered()));
+        let colour = app
+            .project()
+            .track(id)
+            .map(|t| crate::theme::track_color(t.color));
+        let hue = colour.map(|c| app.session_view.tints.of(c, s).small);
+        buttons.push((r, hue, playing, stopping, resp.hovered()));
         resp.widget_info(|| {
             let name = app
                 .project()
@@ -428,8 +429,8 @@ pub(crate) fn stops(app: &mut CantusApp, ui: &mut Ui, geo: &Geometry, s: &Style)
         }
     }
     with_brush(&painter, |b| {
-        for (r, playing, stopping, hovered) in &buttons {
-            paint::stop_button(b, *r, s, *playing, *stopping, *hovered);
+        for (r, hue, playing, stopping, hovered) in &buttons {
+            paint::stop_key(b, *r, s, *hue, *playing, *stopping, *hovered);
         }
     });
     if let Some(id) = clicked {

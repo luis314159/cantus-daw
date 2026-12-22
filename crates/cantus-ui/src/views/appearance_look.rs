@@ -5,7 +5,7 @@
 use super::appearance::change;
 use super::workspace_widgets as w;
 use crate::app::CantusApp;
-use crate::i18n::{t, tf};
+use crate::i18n::t;
 use crate::kit::appearance::{self as appearance, IconColour, IconPreset};
 use crate::kit::mark::MarkColours;
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
@@ -130,52 +130,108 @@ pub fn paint_preview(b: &mut Brush, rect: Rect, t: &Tokens, k: f32) {
     b.rrect_stroke(r, rad, 1.0, t.edge);
 }
 
-/// The square chips of the icon's colours, and what each chooses.
-fn choices() -> Vec<(IconColour, String)> {
-    let mut v = vec![
-        (IconColour::Auto, t("look.icon.auto")),
-        (IconColour::Original, t("look.icon.original")),
-        (IconColour::Theme, t("look.icon.theme")),
+/// r51:panels — the window in miniature, painted with the tokens `t` (board 8's «Así se
+/// ve»): the top bar, the browser and the inspector, six tracks' heads and clips in the
+/// sections' hues, the mixer's strips tinted 10 % with their meters. A knob turned on the
+/// page shows here at once.
+pub fn paint_window(b: &mut Brush, rect: Rect, t: &Tokens, k: f32) {
+    use crate::kit::color::{mix, with_alpha};
+    let r = b.snap_rect(rect);
+    let rad = 6.0 * k;
+    b.rrect(r, rad, Fill::Solid(t.ink));
+    let (x, y, w, h) = (r.left(), r.top(), r.width(), r.height());
+    let u = h / 240.0;
+    let top = Rect::from_min_size(r.min, Vec2::new(w, 12.0 * u));
+    b.rrect(top, rad, Fill::Solid(t.toolbar));
+    b.rect(
+        Rect::from_min_max(Pos2::new(x, top.center().y), top.right_bottom()),
+        Fill::Solid(t.toolbar),
+    );
+    let play = Rect::from_min_size(Pos2::new(x + w * 0.42, y + 3.0 * u), Vec2::splat(6.0 * u));
+    b.rrect(play, 1.0 * u, Fill::Solid(t.meter_low));
+    let side = w * 0.16;
+    b.rect(
+        Rect::from_min_size(Pos2::new(x + 1.0, top.bottom()), Vec2::new(side, h - 13.0 * u)),
+        Fill::Solid(t.panel_raised),
+    );
+    b.rect(
+        Rect::from_min_size(
+            Pos2::new(x + w - side - 1.0, top.bottom()),
+            Vec2::new(side, h - 13.0 * u),
+        ),
+        Fill::Solid(t.panel_raised),
+    );
+    let ax = x + side + 2.0;
+    let aw = w * 0.68 - 4.0;
+    let hues = [
+        t.hue_dynamics,
+        t.hue_dynamics,
+        t.hue_source,
+        t.hue_tone,
+        t.hue_mod,
+        t.hue_space,
     ];
-    for p in IconPreset::ALL {
-        v.push((IconColour::Preset(p), t(p.name_key())));
+    let tint = |hue| mix(t.strip, hue, 0.10);
+    for (i, hue) in hues.iter().enumerate() {
+        let ry = y + 18.0 * u + i as f32 * 12.0 * u;
+        b.rrect(
+            Rect::from_min_size(Pos2::new(ax, ry), Vec2::new(30.0 * u, 10.0 * u)),
+            1.0,
+            Fill::Solid(tint(*hue)),
+        );
+        let off = (i % 3) as f32 * 20.0 * u;
+        b.rrect(
+            Rect::from_min_size(
+                Pos2::new(ax + 34.0 * u + off, ry + 1.0 * u),
+                Vec2::new((aw - 60.0 * u - off).max(4.0), 8.0 * u),
+            ),
+            1.0,
+            Fill::Solid(with_alpha(*hue, 0.6)),
+        );
     }
-    v
+    let my = y + (18.0 + 6.0 * 12.0 + 6.0) * u;
+    let sw = aw / 14.0;
+    for i in 0..14 {
+        let hue = hues[i % 6];
+        let sx = ax + i as f32 * sw;
+        b.rrect(
+            Rect::from_min_max(Pos2::new(sx, my), Pos2::new(sx + sw - 1.0, y + h - 4.0 * u)),
+            1.0,
+            Fill::Solid(tint(hue)),
+        );
+        let mt = my + (20.0 + (i % 4) as f32 * 6.0) * u;
+        b.rect(
+            Rect::from_min_max(
+                Pos2::new(sx + sw * 0.5, mt),
+                Pos2::new(sx + sw * 0.5 + (2.0 * u).max(1.0), y + h - 8.0 * u),
+            ),
+            Fill::Solid(t.meter_low),
+        );
+    }
+    b.rrect_stroke(r, rad, 1.0, t.edge);
 }
 
-/// **Taskbar icon**: the chips, the user's own colour, and what changes where.
-pub fn icon_section(app: &mut CantusApp, ui: &mut Ui) {
+/// The shipped colours of the icon as square chips, each the mark in its colour on the
+/// taskbar it suits (round 25's chips; since round 51 inside *Other…*'s popup).
+fn preset_chips(app: &mut CantusApp, ui: &mut Ui) {
     let s = Style::current();
     let k = s.k;
-    w::band(ui, Src::Key("look.icon"));
     let tokens = crate::kit::tokens::current();
     let current = app.appearance.icon;
-    let side = 40.0 * k;
-    let custom = match current {
-        IconColour::Custom(c) => c,
-        _ => {
-            let [r, g, b, _] = tokens.brand.to_array();
-            [r, g, b]
-        }
-    };
-    let mut all = choices();
-    all.push((IconColour::Custom(custom), t("look.icon.custom")));
+    let side = 34.0 * k;
     let backs = appearance::taskbar_previews();
-    let last = all.len() - 1;
+    let light = app.taskbar.light();
     ui.horizontal_wrapped(|ui| {
-        for (i, (choice, name)) in all.iter().enumerate() {
+        ui.spacing_mut().item_spacing = Vec2::splat(4.0 * k);
+        for p in IconPreset::ALL {
+            let choice = IconColour::Preset(p);
             let (rect, resp) = ui.allocate_exact_size(Vec2::splat(side + 6.0 * k), Sense::click());
-            let on = match (choice, current) {
-                (IconColour::Custom(_), IconColour::Custom(_)) => true,
-                (a, b) => *a == b,
-            };
-            // A dark taskbar behind the light colours, a light one behind Graphite, and
-            // behind the automatic choice the taskbar this Windows has.
-            let light = app.taskbar.light();
-            let back = match choice {
-                IconColour::Preset(IconPreset::Graphite) => backs[1],
-                IconColour::Auto if light => backs[1],
-                _ => backs[0],
+            let on = choice == current;
+            // A dark taskbar behind the light colours, a light one behind Graphite.
+            let back = if p == IconPreset::Graphite {
+                backs[1]
+            } else {
+                backs[0]
             };
             let mark = choice.mark_on(&tokens, light);
             let tex = mark_texture(
@@ -199,42 +255,13 @@ pub fn icon_section(app: &mut CantusApp, ui: &mut Ui) {
                     let at = b.snap_rect(Rect::from_center_size(chip.center(), Vec2::splat(px)));
                     b.foreign(tex.id(), Rect::from_min_size(at.min, Vec2::splat(px)));
                 }
-                // The last chip opens a colour picker: it says so with the eyedropper.
-                if i == last {
-                    let g = Rect::from_min_size(
-                        chip.right_bottom() - Vec2::splat(13.0 * k),
-                        Vec2::splat(11.0 * k),
-                    );
-                    b.circle(g.center(), 7.5 * k, Fill::Solid(backs[1]));
-                    crate::kit::glyph::paint(
-                        b,
-                        g.shrink(1.0 * k),
-                        crate::kit::glyph::Glyph::Pick,
-                        backs[0],
-                    );
-                }
             });
-            let resp = resp.on_hover_text(name.as_str());
+            let resp = resp.on_hover_text(t(p.name_key()));
             if resp.clicked() {
-                let c = *choice;
-                change(app, |a| a.icon = c);
-                if i == last {
-                    app.appearance_page.icon_picker = Some(resp.rect.right_top());
-                }
+                change(app, |a| a.icon = choice);
             }
         }
     });
-    // What the choice is called, and what it reaches.
-    let name = all
-        .iter()
-        .find(|(c, _)| match (c, current) {
-            (IconColour::Custom(_), IconColour::Custom(_)) => true,
-            (a, b) => *a == b,
-        })
-        .map(|(_, n)| n.clone())
-        .unwrap_or_default();
-    caption(ui, &tf("look.icon.chosen", &[("name", &name)]), s.t.text);
-    caption(ui, &t("look.icon.note"), s.t.text_dim);
 }
 
 /// The fader cap every fader wears (round 37, the owner's choice): Classic or Metal, live.
@@ -313,7 +340,9 @@ pub fn popups(app: &mut CantusApp, ctx: &Context) {
                 .corner_radius(s.r(6.0))
                 .inner_margin(10.0 * s.k)
                 .show(ui, |ui| {
-                    ui.set_max_width(260.0 * s.k);
+                    ui.set_max_width(320.0 * s.k);
+                    caption(ui, &t("logo_own.icon.shipped"), s.t.menu_text);
+                    preset_chips(app, ui);
                     caption(ui, &t("look.icon.pick"), s.t.menu_text);
                     if egui::widgets::color_picker::color_picker_color32(
                         ui,

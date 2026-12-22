@@ -4,8 +4,14 @@
 //! A slot with a clip is FL's clip face made a cell: a title line in the clip's colour
 //! with the launcher at its left (▶; lit while it plays, blinking while queued, a red dot
 //! recording), the name beside it, a miniature of its notes or its waveform under it on the
-//! colour's deep ground, and the playing position as a bar along its foot. An empty slot
-//! is a sunken well with its track's stop square (or, armed, the record dot).
+//! colour's deep ground.
+//!
+//! Round 51, board 10 «Escenas que se leen»: an empty slot is blank — under the hand its
+//! launcher (the stop square) and «+ clip»; on an armed track a record ring. A playing clip
+//! carries a progress ring at its top right and a lit edge; a queued one an outline that
+//! pulses. The heads are the desk's: the colour's band, unboxed M and S, a record dot. Each
+//! column's stop key wears its track's colour and lights while the column plays; a playing
+//! scene is lit with a green edge.
 
 use crate::kit::color::{mix, shade, with_alpha};
 use crate::kit::glyph::{self, Glyph};
@@ -208,27 +214,63 @@ pub fn slot_clip(
             _ => notes(b, mini, s, clip, ink),
         }
     }
-    // Where it plays: a bar along the foot, in the playing colour.
+    let lit = playing_ink(t);
+    // Where it plays: a ring at the title's right end (board 10).
     if let Some(p) = look.progress {
-        let foot = Rect::from_min_max(
-            pos2(cell.left() + 2.0 * k, cell.bottom() - 3.0 * k),
-            pos2(cell.right() - 2.0 * k, cell.bottom() - 1.0 * k),
-        );
-        b.rect(foot, Fill::Solid(with_alpha(shade(body_c, -0.25), alpha)));
-        let x = foot.left() + foot.width() * p.clamp(0.0, 1.0);
-        let c = if look.launcher == Launcher::Recording {
+        let c = pos2(title.right() - 9.0 * k, title.center().y);
+        let ring = if look.launcher == Launcher::Recording {
             t.danger
         } else {
-            t.led
+            lit
         };
-        b.rect(
-            Rect::from_min_max(foot.min, pos2(x, foot.bottom())),
-            Fill::Solid(c),
-        );
+        progress_ring(b, c, 4.5 * k, 1.6 * k, p, ring, shade(bar_c, -0.45));
     }
     outline(b, cell, s, look.selected, look.cursor, look.hovered);
-    if look.launcher == Launcher::Recording {
-        b.rrect_stroke(cell.shrink(0.75 * k), r, 1.5 * k, t.danger);
+    match look.launcher {
+        Launcher::Recording => b.rrect_stroke(cell.shrink(0.75 * k), r, 1.5 * k, t.danger),
+        Launcher::Playing | Launcher::Stopping { .. } if !look.selected => {
+            b.rrect_stroke(cell.shrink(0.75 * k), r, 1.5 * k, lit)
+        }
+        Launcher::Queued { on } | Launcher::RecordQueued { on } => {
+            // Waiting for its boundary: the outline pulses.
+            let c = if matches!(look.launcher, Launcher::RecordQueued { .. }) {
+                t.danger
+            } else {
+                t.highlight
+            };
+            b.rrect_stroke(
+                cell.expand(0.5 * k),
+                r + 0.5 * k,
+                1.5 * k,
+                with_alpha(c, if on { 1.0 } else { 0.35 }),
+            );
+        }
+        _ => {}
+    }
+}
+
+/// The colour of what plays (a playing clip's edge and ring, a playing scene's edge): the
+/// meters' low green.
+pub fn playing_ink(t: &crate::kit::Tokens) -> Color32 {
+    t.meter_low
+}
+
+/// A progress ring round `c`: its track in `ground`, the part done from twelve o'clock
+/// clockwise in `ink`.
+pub fn progress_ring(
+    b: &mut Brush,
+    c: Pos2,
+    r: f32,
+    w: f32,
+    done: f32,
+    ink: Color32,
+    ground: Color32,
+) {
+    use std::f32::consts::{FRAC_PI_2, TAU};
+    b.circle_stroke(c, r, w, with_alpha(ground, 0.6));
+    let d = done.clamp(0.0, 1.0);
+    if d > 0.002 {
+        b.arc(c, r, -FRAC_PI_2, -FRAC_PI_2 + TAU * d, w, ink, false);
     }
 }
 
@@ -277,39 +319,36 @@ pub fn slot_empty(
     let k = s.k;
     let cell = b.snap_rect(cell);
     let r = s.r(2.5);
-    b.rrect(cell, r, Fill::Solid(s.t.well));
-    b.hline(
-        cell.left() + r,
-        cell.right() - r,
-        cell.top() + b.px(),
-        b.px(),
-        shade(s.t.well, -0.12),
-    );
+    // Blank at rest (board 10): the column reads by its clips, not by a row of squares.
     let g = Rect::from_center_size(
         pos2(cell.left() + 10.0 * k, cell.center().y),
         vec2(8.0 * k, 8.0 * k),
     );
+    if hovered && !matches!(what, Empty::Recording) {
+        b.rrect_stroke(cell.shrink(0.5 * k), r, k, s.t.edge);
+        let tx = Text::key("panels51.session.add_clip", Role::Label, s.t.text_dim)
+            .align(Align2::CENTER_CENTER)
+            .policy(Policy::Elide(Elide::End));
+        let _ = text::paint(b, cell.shrink2(vec2(18.0 * k, 0.0)), &tx, s.tk());
+    }
     match what {
-        Empty::Stop => {
-            let c = if hovered {
-                s.t.text_dim
-            } else {
-                with_alpha(s.t.text_dim, 0.5)
-            };
+        Empty::Stop if hovered => {
+            // Its launcher, under the hand only: a press stops the track.
             b.rrect(
                 Rect::from_center_size(g.center(), vec2(6.0 * k, 6.0 * k)),
                 0.8 * k,
-                Fill::Solid(c),
+                Fill::Solid(s.t.text_dim),
             );
         }
-        Empty::NoStop => {}
+        Empty::Stop | Empty::NoStop => {}
         Empty::Record => {
+            // Armed: a record ring in every empty slot.
             let c = if hovered {
                 s.t.danger
             } else {
-                with_alpha(s.t.danger, 0.6)
+                with_alpha(s.t.danger, 0.7)
             };
-            b.circle(g.center(), 3.6 * k, Fill::Solid(c));
+            b.circle_stroke(g.center(), 3.5 * k, k, c);
         }
         Empty::RecordQueued { on } => {
             let c = if on {
@@ -412,38 +451,71 @@ pub struct HeadLook<'a> {
     pub selected: bool,
 }
 
-/// The rects of a head's three switches (arm, mute, solo) and its back-to-arrangement key.
+/// The rects of a head's three switches (arm, mute, solo) and its back-to-arrangement key:
+/// M and S at the left under the name, the record dot at the right, *back* beside it (shown
+/// only while the session holds the track).
 pub fn head_keys(head: Rect, k: f32) -> [Rect; 4] {
     let y = head.bottom() - 17.0 * k;
     let w = 18.0 * k;
     let x = head.left() + 3.0 * k;
     let at =
         |i: usize| Rect::from_min_size(pos2(x + i as f32 * (w + 2.0 * k), y), vec2(w, 14.0 * k));
-    let back = Rect::from_min_size(
-        pos2(head.right() - 3.0 * k - 22.0 * k, y),
-        vec2(22.0 * k, 14.0 * k),
-    );
-    [at(0), at(1), at(2), back]
+    let arm = Rect::from_min_size(pos2(head.right() - 4.0 * k - 16.0 * k, y), vec2(16.0 * k, 14.0 * k));
+    let back = Rect::from_min_size(pos2(arm.left() - 2.0 * k - 22.0 * k, y), vec2(22.0 * k, 14.0 * k));
+    [arm, at(0), at(1), back]
+}
+
+/// The head's ground: the track's colour a tenth of the way over the strip (the desk's).
+pub fn head_ground(t: &crate::kit::Tokens, colour: Color32) -> Color32 {
+    mix(t.strip, colour, 0.10)
 }
 
 pub fn head(b: &mut Brush, rect: Rect, s: &Style, look: &HeadLook<'_>) {
     let k = s.k;
     let rect = b.snap_rect(rect);
     let r = s.r(2.5);
-    b.rrect(rect, r, Fill::Solid(s.t.header_cell));
+    b.rrect(rect, r, Fill::Solid(head_ground(&s.t, look.tint.large)));
     if look.selected {
         b.rrect_stroke(rect.shrink(0.75 * k), r, 1.25 * k, s.t.selection);
     }
-    let band = Rect::from_min_size(rect.min, vec2(rect.width(), 4.0 * k));
-    b.rrect(band, r, Fill::Solid(look.tint.small));
+    let band = Rect::from_min_size(rect.min, vec2(rect.width(), 3.0 * k));
+    b.rrect(band, r.min(1.5 * k), Fill::Solid(look.tint.small));
     let name = Rect::from_min_max(
-        pos2(rect.left() + 5.0 * k, band.bottom() + 1.0 * k),
-        pos2(rect.right() - 5.0 * k, rect.top() + 22.0 * k),
+        pos2(rect.left() + 6.0 * k, band.bottom() + 1.0 * k),
+        pos2(rect.right() - 6.0 * k, rect.top() + 21.0 * k),
     );
-    let tx = Text::new(look.name, Role::Body, s.t.text)
+    let tx = Text::new(look.name, Role::Control, s.t.text)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
     let _ = text::paint(b, name, &tx, s.tk());
+}
+
+/// The desk's unboxed switch (round 48): its letter in the secondary ink, in `lit` while on;
+/// under the hand a well behind it.
+pub fn bare_key(b: &mut Brush, rect: Rect, s: &Style, word: &str, lit: Option<Color32>, hovered: bool) {
+    let rect = b.snap_rect(rect);
+    if hovered {
+        b.rrect(rect, s.r(2.0), Fill::Solid(crate::kit::chips::key_hover(&s.t)));
+    }
+    let ink = lit.unwrap_or(if hovered { s.t.text } else { s.t.text_dim });
+    let tx = Text::new(word, Role::Label, ink)
+        .caps(false)
+        .align(Align2::CENTER_CENTER)
+        .policy(Policy::Elide(Elide::End));
+    let _ = text::paint(b, rect, &tx, s.tk());
+}
+
+/// The head's record dot: armed, filled in the record colour with a ring; not, a hollow ring.
+pub fn arm_dot(b: &mut Brush, rect: Rect, s: &Style, armed: bool, hovered: bool) {
+    let k = s.k;
+    let c = rect.center();
+    if armed {
+        b.circle_stroke(c, 5.0 * k, 1.2 * k, with_alpha(s.t.danger, 0.55));
+        b.circle(c, 3.5 * k, Fill::Solid(s.t.danger));
+    } else {
+        let ink = if hovered { s.t.danger } else { s.t.placeholder };
+        b.circle_stroke(c, 3.5 * k, k, ink);
+    }
 }
 
 /// A small key with a word or a glyph (the heads' arm / M / S, the header's switches).
@@ -532,41 +604,53 @@ pub struct SceneLook<'a> {
 pub fn scene(b: &mut Brush, rect: Rect, s: &Style, look: &SceneLook<'_>) {
     let k = s.k;
     let rect = b.snap_rect(rect);
-    let r = s.r(2.5);
-    let face = look
-        .colour
-        .map_or(s.t.panel_raised, |c| mix(s.t.panel_raised, c, 0.45));
+    let r = s.r(3.0);
+    let playing = matches!(look.launcher, Launcher::Playing);
+    // Board 10: the playing scene on the toolbar's lit key with a green edge; the others on
+    // the panel; a scene's own colour as its edge.
+    let face = if playing {
+        crate::kit::chips::key_on(&s.t)
+    } else {
+        s.t.panel
+    };
     let face = if look.hovered {
-        shade(face, 0.05)
+        mix(face, s.t.text, 0.07)
     } else {
         face
     };
-    b.rrect(
-        rect,
-        r,
-        Fill::V(
-            shade(face, 0.04 * s.t.depth),
-            shade(face, -0.04 * s.t.depth),
-        ),
-    );
-    b.rrect_stroke(rect.shrink(b.px() * 0.5), r, b.px(), shade(face, -0.25));
-    if let Some(c) = look.colour {
-        b.rect(
-            Rect::from_min_size(
-                rect.min + vec2(b.px(), b.px()),
-                vec2(3.0 * k, rect.height() - 2.0 * b.px()),
-            ),
+    b.rrect(rect, r, Fill::Solid(face));
+    let edge = if playing {
+        Some(playing_ink(&s.t))
+    } else {
+        look.colour
+    };
+    if let Some(c) = edge {
+        b.rrect(
+            Rect::from_min_size(rect.min, vec2(3.0 * k, rect.height())),
+            r.min(1.5 * k),
             Fill::Solid(c),
         );
     }
     let lr = Rect::from_min_size(
-        pos2(rect.left() + 3.0 * k, rect.top()),
-        vec2(16.0 * k, rect.height()),
+        pos2(rect.left() + 5.0 * k, rect.top()),
+        vec2(14.0 * k, rect.height()),
     );
-    launcher_glyph(b, lr, s, look.launcher, s.t.text);
-    let mut right = rect.right() - 5.0 * k;
+    let g = Rect::from_center_size(lr.center(), vec2(9.0 * k, 9.0 * k));
+    let ink = match look.launcher {
+        Launcher::Playing => playing_ink(&s.t),
+        Launcher::Queued { on } => {
+            if on {
+                s.t.highlight
+            } else {
+                with_alpha(s.t.highlight, 0.35)
+            }
+        }
+        _ => s.t.text_dim,
+    };
+    glyph::paint(b, g, Glyph::Play, ink);
+    let mut right = rect.right() - 6.0 * k;
     if let Some(tag) = look.tag {
-        let t = Text::new(tag, Role::Micro, s.t.text_dim).align(Align2::RIGHT_CENTER);
+        let t = Text::new(tag, Role::Label, s.t.text_dim).align(Align2::RIGHT_CENTER);
         let w = text::measure(b.ctx(), &t, s.tk()).x.min(rect.width() * 0.5);
         let _ = text::paint(
             b,
@@ -582,14 +666,14 @@ pub fn scene(b: &mut Brush, rect: Rect, s: &Style, look: &SceneLook<'_>) {
         } else {
             look.name.to_string()
         };
-        let tx = Text::new(&label, Role::Label, s.t.text)
+        let tx = Text::new(&label, Role::Control, s.t.text)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));
         let _ = text::paint(
             b,
             Rect::from_min_max(
-                pos2(lr.right() + 2.0 * k, rect.top()),
-                pos2(right.max(lr.right() + 4.0 * k), rect.bottom()),
+                pos2(lr.right() + 4.0 * k, rect.top()),
+                pos2(right.max(lr.right() + 6.0 * k), rect.bottom()),
             ),
             &tx,
             s.tk(),
@@ -601,6 +685,9 @@ pub fn scene(b: &mut Brush, rect: Rect, s: &Style, look: &SceneLook<'_>) {
 }
 
 /// A track's stop button: lit while its track plays a clip, blinking while it stops.
+/// Round 51 (board 10): the key wears its track's colour (`hue`, a tenth over the strip) and
+/// its square lights in it while the column plays; without a hue (*Stop all*) the square is
+/// the record colour.
 pub fn stop_button(
     b: &mut Brush,
     rect: Rect,
@@ -609,31 +696,44 @@ pub fn stop_button(
     blink: Option<bool>,
     hovered: bool,
 ) {
+    stop_key(b, rect, s, None, playing, blink, hovered);
+}
+
+/// [`stop_button`] in a track's colour.
+pub fn stop_key(
+    b: &mut Brush,
+    rect: Rect,
+    s: &Style,
+    hue: Option<Color32>,
+    playing: bool,
+    blink: Option<bool>,
+    hovered: bool,
+) {
     let k = s.k;
     let rect = b.snap_rect(rect);
-    let r = s.r(2.0);
-    let face = if hovered {
-        shade(s.t.panel_raised, 0.06)
-    } else {
-        s.t.panel_raised
+    let r = s.r(3.0);
+    let face = match hue {
+        Some(h) => head_ground(&s.t, h),
+        None => s.t.panel,
     };
-    b.rrect(
-        rect,
-        r,
-        Fill::V(
-            shade(face, 0.05 * s.t.depth),
-            shade(face, -0.05 * s.t.depth),
-        ),
-    );
-    b.rrect_stroke(rect.shrink(b.px() * 0.5), r, b.px(), shade(face, -0.25));
+    let face = if hovered { mix(face, s.t.text, 0.07) } else { face };
+    b.rrect(rect, r, Fill::Solid(face));
+    let lit = hue.unwrap_or(s.t.danger);
     let ink = match blink {
-        Some(true) => s.t.danger,
-        Some(false) => with_alpha(s.t.danger, 0.3),
-        None if playing => s.t.danger,
-        None => s.t.text_dim,
+        Some(true) => lit,
+        Some(false) => with_alpha(lit, 0.3),
+        None if playing || hue.is_none() => lit,
+        None => s.t.placeholder,
     };
-    let sq = Rect::from_center_size(rect.center(), vec2(8.0 * k, 8.0 * k));
-    b.rrect(sq, 0.8 * k, Fill::Solid(ink));
+    let sq = Rect::from_center_size(
+        if hue.is_some() {
+            rect.center()
+        } else {
+            pos2(rect.left() + 13.0 * k, rect.center().y)
+        },
+        vec2(10.0 * k, 10.0 * k),
+    );
+    b.rrect(sq, 2.0 * k, Fill::Solid(ink));
 }
 
 /// The session ring a grid controller shows: a box around its slots.

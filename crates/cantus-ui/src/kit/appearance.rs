@@ -247,6 +247,9 @@ pub struct Appearance {
     pub dark: Slot,
     pub light: Slot,
     pub logo: LogoChoice,
+    /// The user's own logo (round 51, R3): a copy kept in the settings folder, and whether
+    /// it is worn. Absent in files written before it: Cantus's.
+    pub own_logo: Option<super::logo_own::OwnLogo>,
     /// The colour of the window's and the taskbar's icon. Absent in files written before
     /// round 25: the mark as designed.
     pub icon: IconColour,
@@ -269,6 +272,7 @@ impl Default for Appearance {
             dark: Slot::shipped(Mode::Dark),
             light: Slot::shipped(Mode::Light),
             logo: LogoChoice::default(),
+            own_logo: None,
             icon: IconColour::default(),
             themes: Vec::new(),
             fader: super::fader::FaderCap::StudioLine, // r48:desk

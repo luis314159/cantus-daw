@@ -6,33 +6,31 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::appearance::{self as appearance, Mode, PRESETS};
 use crate::kit::knob::KnobSize;
-use crate::kit::logo::{self, Logo, Tint};
 use crate::kit::menu::Item;
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::tokens::{self, Density};
-use crate::kit::widgets::{menu_field, segmented, Param};
+use crate::kit::widgets::{menu_field, Param};
 use crate::kit::{with_brush, Group, Style, Tok};
 use egui::{Align2, Context, Id, Order, Pos2, Rect, Sense, Ui, Vec2};
 use std::fmt::Write as _;
 
-/// The role pickers (FL's Theme page): the colours that carry a meaning, by name.
+/// The role pickers (FL's Theme page): the colours that carry a meaning, by name, in board
+/// 8's order (three to a row).
 const ROLES: [(&str, Tok); 12] = [
-    ("kit.token.accent.selection", Tok::Selection),
-    ("kit.token.accent.highlight", Tok::Highlight),
-    ("kit.token.accent.focus", Tok::Focus),
-    ("kit.token.accent.led_on", Tok::Led),
-    ("kit.token.accent.record", Tok::Danger),
-    ("kit.token.accent.brand", Tok::Brand),
-    ("kit.token.steps.odd_lit", Tok::StepOddLit),
-    ("kit.token.steps.even_lit", Tok::StepEvenLit),
-    ("kit.token.meters.low", Tok::MeterLow),
-    ("kit.token.meters.high", Tok::MeterHigh),
-    ("kit.token.meters.clip", Tok::MeterClip),
-    ("kit.token.text.primary", Tok::Text),
+    ("appearance51.role.selection", Tok::Selection),
+    ("appearance51.role.highlight", Tok::Highlight),
+    ("appearance51.role.focus", Tok::Focus),
+    ("appearance51.role.record", Tok::Danger),
+    ("appearance51.role.led", Tok::Led),
+    ("appearance51.role.brand", Tok::Brand),
+    ("appearance51.role.meter_low", Tok::MeterLow),
+    ("appearance51.role.meter_mid", Tok::MeterMid),
+    ("appearance51.role.meter_high", Tok::MeterHigh),
+    ("appearance51.role.steps_odd", Tok::StepOddLit),
+    ("appearance51.role.steps_even", Tok::StepEvenLit),
+    ("appearance51.role.text", Tok::Text),
 ];
 
-/// The width of a label column in the page's rows.
-const LABEL_W: f32 = 132.0;
 
 fn base_name(app: &CantusApp, base: &str) -> String {
     if let Some(id) = base.strip_prefix("preset:") {
@@ -45,34 +43,38 @@ fn base_name(app: &CantusApp, base: &str) -> String {
     base.strip_prefix("user:").unwrap_or(base).to_string()
 }
 
-/// **Look**: mode, the base theme of each mode, the knobs, the form, the role pickers.
+/// **Look** (round 51, board 8 «Ajuste con vista»): the mode and each mode's theme; the
+/// theme's knobs and its form as the desk's calm knobs, each named in full with its value in
+/// a well; the colours with a meaning as a 3 × 4 grid; and beside them, where the page is
+/// wide enough, a live miniature of the window.
 pub fn look(app: &mut CantusApp, ui: &mut Ui) {
     let s = Style::current();
     let k = s.k;
-    w::band(ui, Src::Key("theme.mode"));
-    let mut sel = match app.appearance.mode {
-        Mode::Dark => 0,
-        Mode::Light => 1,
-        Mode::System => 2,
-    };
-    let labels = [
-        Src::Key("theme.mode.dark"),
-        Src::Key("theme.mode.light"),
-        Src::Key("theme.mode.system"),
-    ];
-    let width = ui.available_width() / k;
-    if segmented(ui, &mut sel, &labels, &t("theme.mode"), width).changed() {
-        let m = [Mode::Dark, Mode::Light, Mode::System][sel];
-        change(app, |a| a.mode = m);
-    }
+    ui.horizontal(|ui| {
+        w::row_label_left(ui, "theme.mode", 106.0, 24.0);
+        let mut sel = match app.appearance.mode {
+            Mode::Dark => 0,
+            Mode::Light => 1,
+            Mode::System => 2,
+        };
+        let labels = [
+            Src::Key("theme.mode.dark"),
+            Src::Key("theme.mode.light"),
+            Src::Key("theme.mode.system"),
+        ];
+        if crate::kit::chips::chips(ui, &mut sel, &labels, true, &t("theme.mode")).changed() {
+            let m = [Mode::Dark, Mode::Light, Mode::System][sel];
+            change(app, |a| a.mode = m);
+        }
+    });
     for (mode, key) in [
         (Mode::Dark, "workspace.appearance.base_dark"),
         (Mode::Light, "workspace.appearance.base_light"),
     ] {
         ui.horizontal(|ui| {
-            w::row_label(ui, key, LABEL_W, 24.0);
+            w::row_label_left(ui, key, 106.0, 24.0);
             let name = base_name(app, &app.appearance.slot(mode).base);
-            let fw = (ui.available_width() / k - 8.0).max(80.0);
+            let fw = (ui.available_width() / k - 8.0).clamp(80.0, 300.0);
             let (resp, clicks) = menu_field(ui, &name, false, false, &t(key), fw);
             if clicks.open {
                 app.appearance_page.base_menu = Some((mode, resp.rect.left_bottom()));
@@ -92,7 +94,47 @@ pub fn look(app: &mut CantusApp, ui: &mut Ui) {
             &[("mode", &mode_name), ("theme", &showing)],
         ),
     );
+    ui.add_space(6.0 * k);
+    // The knobs and the swatches on the left; the miniature on the right when it fits.
+    let full = ui.available_width();
+    let left_w = LEFT_W * k;
+    let beside = full >= left_w + 24.0 * k + 300.0 * k;
+    let top = ui.cursor().min;
+    let left = ui
+        .allocate_ui_with_layout(
+            Vec2::new(if beside { left_w } else { full }, 0.0),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                ui.set_width(if beside { left_w } else { full });
+                knobs_and_colours(app, ui, mode);
+            },
+        )
+        .response
+        .rect;
+    if beside {
+        let x = top.x + left_w + 24.0 * k;
+        let w_ = (full - left_w - 24.0 * k).min(420.0 * k);
+        let r = Rect::from_min_size(Pos2::new(x, top.y), Vec2::new(w_, left.height()));
+        miniature_at(ui, r);
+    } else {
+        ui.add_space(8.0 * k);
+        let (r, _) = ui.allocate_exact_size(
+            Vec2::new(full, (full * 0.62).min(300.0 * k) + 44.0 * k),
+            Sense::hover(),
+        );
+        miniature_at(ui, r);
+    }
+}
 
+/// The left column's width at 100 %: five knob units of 90 and their margins.
+const LEFT_W: f32 = 470.0;
+/// A knob unit: its width and height at 100 % (board 8: label, Ø28 knob, value well).
+const UNIT: Vec2 = Vec2::new(90.0, 88.0);
+
+/// The theme's knobs, its form and the colours with a meaning.
+fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
+    let s = Style::current();
+    let k = s.k;
     // FL's knobs: they move the whole ladder at once.
     w::band(ui, Src::Key("workspace.appearance.adjust"));
     let base = app
@@ -100,125 +142,99 @@ pub fn look(app: &mut CantusApp, ui: &mut Ui) {
         .base_theme(&app.appearance.slot(mode).base, mode);
     let mut knobs = app.appearance.slot(mode).knobs.unwrap_or(base.knobs);
     let before = knobs;
-    ui.horizontal_wrapped(|ui| {
-        knob(
-            ui,
-            &mut knobs.hue,
-            -180.0..=180.0,
-            "theme.knobs.hue",
-            |v, b| {
-                let _ = write!(b, "{v:+.0}°");
-            },
-        );
-        let pct = |v: f32, b: &mut String| {
-            let _ = write!(b, "{:+.0} %", v * 100.0);
-        };
-        knob(
-            ui,
-            &mut knobs.saturation,
-            -1.0..=1.0,
-            "theme.knobs.saturation",
-            pct,
-        );
-        knob(
-            ui,
-            &mut knobs.brightness,
-            -1.0..=1.0,
-            "theme.knobs.brightness",
-            pct,
-        );
-        knob(
-            ui,
-            &mut knobs.contrast,
-            -1.0..=1.0,
-            "theme.knobs.contrast",
-            pct,
-        );
-        knob(ui, &mut knobs.text, -1.0..=1.0, "theme.knobs.text", pct);
+    let pct = |v: f32, b: &mut String| {
+        let _ = write!(b, "{:+.0} %", v * 100.0);
+    };
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        knob_unit(ui, &mut knobs.hue, -180.0..=180.0, "theme.knobs.hue", |v, b| {
+            let _ = write!(b, "{v:+.0}°");
+        });
+        knob_unit(ui, &mut knobs.saturation, -1.0..=1.0, "theme.knobs.saturation", pct);
+        knob_unit(ui, &mut knobs.brightness, -1.0..=1.0, "theme.knobs.brightness", pct);
+        knob_unit(ui, &mut knobs.contrast, -1.0..=1.0, "theme.knobs.contrast", pct);
+        knob_unit(ui, &mut knobs.text, -1.0..=1.0, "theme.knobs.text", pct);
     });
     if knobs != before {
         change(app, |a| a.slot_mut(mode).knobs = Some(knobs));
     }
-
     w::band(ui, Src::Key("workspace.appearance.form"));
     let mut form = app.appearance.slot(mode).form.unwrap_or(base.form);
     let before = form;
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
         let pct = |v: f32, b: &mut String| {
             let _ = write!(b, "{:.0} %", v * 100.0);
         };
-        knob(ui, &mut form.depth, 0.0..=1.5, "theme.form.depth", pct);
-        knob(
-            ui,
-            &mut form.roundness,
-            0.0..=2.5,
-            "theme.form.roundness",
-            pct,
-        );
-        knob(
-            ui,
-            &mut form.text_size,
-            0.8..=1.4,
-            "theme.form.text_size",
-            pct,
-        );
-    });
-    ui.horizontal(|ui| {
-        w::row_label(ui, "theme.form.density", LABEL_W, 24.0);
-        let mut d = match form.density {
-            Density::Compact => 0,
-            Density::Normal => 1,
-            Density::Comfortable => 2,
-        };
-        let labels = [
-            Src::Key("theme.form.density.compact"),
-            Src::Key("theme.form.density.normal"),
-            Src::Key("theme.form.density.comfortable"),
-        ];
-        let fw = (ui.available_width() / k - 8.0).max(120.0);
-        if segmented(ui, &mut d, &labels, &t("theme.form.density"), fw).changed() {
-            form.density = [Density::Compact, Density::Normal, Density::Comfortable][d];
-        }
+        knob_unit(ui, &mut form.depth, 0.0..=1.5, "theme.form.depth", pct);
+        knob_unit(ui, &mut form.roundness, 0.0..=2.5, "theme.form.roundness", pct);
+        knob_unit(ui, &mut form.text_size, 0.8..=1.4, "theme.form.text_size", pct);
+        ui.add_space(10.0 * k);
+        ui.vertical(|ui| {
+            ui.add_space(10.0 * k);
+            w::row_label_left(ui, "theme.form.density", 120.0, 22.0);
+            let mut d = match form.density {
+                Density::Compact => 0,
+                Density::Normal => 1,
+                Density::Comfortable => 2,
+            };
+            let labels = [
+                Src::Key("theme.form.density.compact"),
+                Src::Key("theme.form.density.normal"),
+                Src::Key("theme.form.density.comfortable"),
+            ];
+            if crate::kit::chips::chips(ui, &mut d, &labels, true, &t("theme.form.density"))
+                .changed()
+            {
+                form.density = [Density::Compact, Density::Normal, Density::Comfortable][d];
+            }
+        });
     });
     if form != before {
         change(app, |a| a.slot_mut(mode).form = Some(form));
     }
-
     w::band(ui, Src::Key("workspace.appearance.roles"));
     let tokens = tokens::current();
     let overrides = app.appearance.slot(mode).overrides.clone();
-    // The names' column as wide as the longest name in this language, two pairs a row
-    // where they fit, else one (final review: Spanish names were cut with room beside).
-    let label_w = ROLES
-        .iter()
-        .map(|(key, _)| text::measure(ui.ctx(), &Text::key(key, Role::Body, s.t.text), s.tk()).x)
-        .fold(0.0f32, f32::max)
-        / k
-        + 4.0;
-    let pair = (26.0 + 8.0 + label_w + 8.0) * k;
-    let two = 2.0 * pair <= ui.available_width();
-    egui::Grid::new("cantus-roles")
-        .num_columns(if two { 4 } else { 2 })
-        .spacing(Vec2::new(8.0 * k, 6.0 * k))
-        .show(ui, |ui| {
-            for (i, (key, tok)) in ROLES.iter().enumerate() {
+    let col_w = (ui.available_width() / 3.0).min(156.0 * k);
+    for row in ROLES.chunks(3) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for (key, tok) in row {
                 let name = t(key);
+                let (cell, _) = ui.allocate_exact_size(Vec2::new(col_w, 34.0 * k), Sense::hover());
+                let sw = Rect::from_min_size(
+                    Pos2::new(cell.left(), cell.center().y - 14.0 * k),
+                    Vec2::splat(28.0 * k),
+                );
+                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(sw));
                 let r = w::swatch(
-                    ui,
+                    &mut child,
                     tokens.get(*tok),
-                    Vec2::new(26.0, 20.0),
+                    Vec2::splat(28.0),
                     overrides.contains_key(tok.key()),
                     &name,
                 );
                 if r.clicked() {
                     app.appearance_page.editing = Some((*tok, r.rect.right_top()));
                 }
-                w::row_label_left(ui, key, label_w, 20.0);
-                if !two || i % 2 == 1 {
-                    ui.end_row();
-                }
+                with_brush(ui.painter(), |b| {
+                    let nr = Rect::from_min_max(
+                        Pos2::new(sw.right() + 8.0 * k, cell.top()),
+                        Pos2::new(cell.right() - 4.0 * k, cell.bottom()),
+                    );
+                    let _ = text::paint(
+                        b,
+                        nr,
+                        &Text::new(&name, Role::Body, s.t.text)
+                            .align(Align2::LEFT_CENTER)
+                            .policy(Policy::Elide(Elide::End)),
+                        s.tk(),
+                    );
+                });
             }
         });
+    }
     ui.add_space(4.0 * k);
     ui.horizontal(|ui| {
         if w::button(
@@ -234,27 +250,108 @@ pub fn look(app: &mut CantusApp, ui: &mut Ui) {
     });
 }
 
-/// A theme knob as a cell: value pill, knob, label.
-fn knob(
+/// A theme knob as board 8 draws it: its name in full, the desk's calm knob (Ø28), its value
+/// in a well. Drag, wheel-less (the page scrolls), double-click to the default.
+fn knob_unit(
     ui: &mut Ui,
     v: &mut f32,
     range: std::ops::RangeInclusive<f32>,
     key: &'static str,
     fmt: impl Fn(f32, &mut String),
 ) {
+    let s = Style::current();
+    let k = s.k;
     let default = if key.starts_with("theme.form") {
         1.0
     } else {
         0.0
     };
+    let (rect, _) = ui.allocate_exact_size(UNIT * k, Sense::hover());
+    let label = Rect::from_min_size(rect.min, Vec2::new(rect.width(), 16.0 * k));
+    let size = (KnobSize::M.diameter() + 6.0) * k;
+    let knob = Rect::from_center_size(
+        Pos2::new(rect.center().x, rect.top() + 39.0 * k),
+        Vec2::splat(size),
+    );
+    let well = Rect::from_center_size(
+        Pos2::new(rect.center().x, rect.top() + 75.0 * k),
+        Vec2::new(60.0 * k, 18.0 * k),
+    );
     let name = t(key);
+    crate::kit::knob_slate::desk_next(crate::kit::knob_slate::DeskKnob::Flat, None);
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(knob));
     Param::new(v, range, default)
-        .format(fmt)
-        .size(KnobSize::S)
-        .cell(Src::Key(key))
+        .format(&fmt)
+        .size(KnobSize::M)
         .name(&name)
-        .show(ui);
+        .show(&mut child);
+    let mut value = String::new();
+    fmt(*v, &mut value);
+    with_brush(ui.painter(), |b| {
+        let _ = text::paint(
+            b,
+            label,
+            &Text::new(&name, Role::Label, s.t.text_dim)
+                .caps(false)
+                .align(Align2::CENTER_CENTER)
+                .policy(Policy::Elide(Elide::End)),
+            s.tk(),
+        );
+        let wr = b.snap_rect(well);
+        b.rrect(wr, s.r(3.0), crate::kit::Fill::Solid(s.t.well));
+        let _ = text::paint(
+            b,
+            wr,
+            &Text::new(&value, Role::Value, s.t.text).align(Align2::CENTER_CENTER),
+            s.tk(),
+        );
+    });
 }
+
+/// «Así se ve»: the miniature with its title above and its line below, in `r`.
+fn miniature_at(ui: &mut Ui, r: Rect) {
+    let s = Style::current();
+    let k = s.k;
+    let band = Rect::from_min_size(r.min, Vec2::new(r.width(), 22.0 * k));
+    let h = (r.width() * 0.63).min(r.height() - 50.0 * k).max(120.0 * k);
+    let pic = Rect::from_min_size(Pos2::new(r.left(), band.bottom() + 4.0 * k), Vec2::new(r.width(), h));
+    with_brush(ui.painter(), |b| {
+        let _ = text::paint(
+            b,
+            band,
+            &Text::key("appearance51.mini", Role::Section, s.t.text).align(Align2::LEFT_CENTER),
+            s.tk(),
+        );
+        b.register(pic, "appearance_miniature", MINI_TOKENS, &[]);
+        super::appearance_look::paint_window(b, pic, &s.t, k);
+        let _ = text::paint(
+            b,
+            Rect::from_min_size(
+                Pos2::new(pic.left(), pic.bottom() + 6.0 * k),
+                Vec2::new(pic.width(), 16.0 * k),
+            ),
+            &Text::key("appearance51.mini.hint", Role::Label, s.t.text_dim)
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End)),
+            s.tk(),
+        );
+    });
+}
+
+/// The tokens the miniature paints with.
+const MINI_TOKENS: &[Tok] = &[
+    Tok::Ink,
+    Tok::Toolbar,
+    Tok::PanelRaised,
+    Tok::Strip,
+    Tok::Edge,
+    Tok::MeterLow,
+    Tok::HueDynamics,
+    Tok::HueSource,
+    Tok::HueTone,
+    Tok::HueMod,
+    Tok::HueSpace,
+];
 
 /// A dim line of explanation, in a box.
 fn caption(ui: &mut Ui, s: &str) {
@@ -464,7 +561,8 @@ fn token_row(
     });
 }
 
-/// **Themes and logo**: save, duplicate, delete, share and import; the logo and its tint.
+/// **Themes**: save, duplicate, delete, share and import; the faders' cap and the desk's knob
+/// (the logo and the icon moved to *Logo and icon*, round 51).
 pub fn themes(app: &mut CantusApp, ui: &mut Ui) {
     let s = Style::current();
     let k = s.k;
@@ -541,57 +639,6 @@ pub fn themes(app: &mut CantusApp, ui: &mut Ui) {
         });
     }
 
-    w::band(ui, Src::Key("theme.logo"));
-    let choice = app.appearance.logo;
-    let tokens = tokens::current();
-    let side = 56.0 * k;
-    ui.horizontal_wrapped(|ui| {
-        for logo in Logo::all() {
-            let (rect, resp) = ui.allocate_exact_size(Vec2::splat(side + 8.0 * k), Sense::click());
-            let on = choice.number == logo.0;
-            with_brush(ui.painter(), |b| {
-                if on || resp.hovered() {
-                    b.rrect(
-                        rect,
-                        s.r(6.0),
-                        crate::kit::Fill::Solid(crate::kit::color::with_alpha(
-                            if on { s.t.selection } else { s.t.text },
-                            if on { 0.22 } else { 0.08 },
-                        )),
-                    );
-                }
-                if on {
-                    b.rrect_stroke(rect, s.r(6.0), 1.5 * k, s.t.selection);
-                }
-            });
-            let this = logo::LogoChoice {
-                number: logo.0,
-                tint: choice.tint,
-            };
-            w::paint_logo(ui.painter(), rect.shrink(4.0 * k), this, &tokens);
-            let resp = resp.on_hover_text(t(logo.name_key()));
-            if resp.clicked() {
-                change(app, |a| a.logo.number = logo.0);
-            }
-        }
-    });
-    ui.horizontal(|ui| {
-        w::row_label(ui, "theme.logo.tint", LABEL_W, 24.0);
-        const TINTS: [Tint; 3] = [Tint::Original, Tint::Theme, Tint::Icon];
-        let mut sel = TINTS.iter().position(|x| *x == choice.tint).unwrap_or(0);
-        let labels = [
-            Src::Key("kit.logo.tint.original"),
-            Src::Key("kit.logo.tint.theme"),
-            Src::Key("kit.logo.tint.icon"),
-        ];
-        let fw = (ui.available_width() / k - 8.0).max(200.0);
-        if segmented(ui, &mut sel, &labels, &t("theme.logo.tint"), fw).changed() {
-            let tint = TINTS[sel];
-            change(app, |a| a.logo.tint = tint);
-        }
-    });
-
-    super::appearance_look::icon_section(app, ui);
     super::appearance_look::fader_section(app, ui); // r37:finish
 }
 

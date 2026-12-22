@@ -497,6 +497,12 @@ fn paint(
     })
 }
 
+/// r51:panels — the splash in miniature over `ui`'s rect, wearing `logo` (Settings ›
+/// Appearance › Logo and icon shows what the next start will look like).
+pub fn paint_preview(ui: &mut egui::Ui, logo: Option<&TextureHandle>) {
+    let _ = paint(ui, logo, "kit.splash.song", 0.62, true, SplashVerse::None);
+}
+
 /// The splash as the screenshots show it: the logo rendered on the spot, the MIDI scan
 /// under way.
 pub fn paint_splash(root: &mut egui::Ui, progress: f32) {
@@ -716,9 +722,15 @@ fn read_png(path: &Path) -> Option<ColorImage> {
 /// Leave the chosen logo where the next launch's splash finds it (on a worker: the
 /// detailed logos take tens of milliseconds to render). The default, as designed, needs
 /// nothing: it is baked into the executable.
-pub fn remember_logo(choice: LogoChoice, tokens: &Tokens) {
+///
+/// r51:panels — the user's own logo (`own`), when it is worn, is what the splash shows.
+pub fn remember_logo(
+    choice: LogoChoice,
+    tokens: &Tokens,
+    own: Option<std::sync::Arc<crate::kit::logo_own::OwnImage>>,
+) {
     let dir = app::config_dir().join("cache");
-    if choice.is_default() {
+    if choice.is_default() && own.is_none() {
         for scale in [1, 2] {
             let _ = std::fs::remove_file(cache_path(scale));
         }
@@ -729,6 +741,12 @@ pub fn remember_logo(choice: LogoChoice, tokens: &Tokens) {
         let _ = std::fs::create_dir_all(&dir);
         for scale in [1u32, 2] {
             let px = (LOGO * scale as f32) as u32;
+            if let Some(o) = &own {
+                if let Some(bytes) = o.render(px).and_then(|p| p.encode_png().ok()) {
+                    let _ = std::fs::write(cache_path(scale), bytes);
+                }
+                continue;
+            }
             let svg = logo::svg_for(choice.logo(), choice.tint, &t, px);
             let Some(img) = logo::render_svg(&svg, px) else {
                 continue;

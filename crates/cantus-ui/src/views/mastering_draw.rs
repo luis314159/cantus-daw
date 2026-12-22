@@ -44,9 +44,12 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
             if ws::title(ui, header, &s, Glyph::Gear, "listen.panel.title") {
                 open = false;
             }
+            // r51:panels — the footer stays at the foot (board 11): Esc, *Listen again*,
+            // Cancel and the primary; the body scrolls above it.
+            let foot_h = (crate::kit::dialog::HEIGHT + 28.0) * s.k;
             let body = Rect::from_min_max(
-                pos2(rect.left() + 12.0 * s.k, header.bottom() + 8.0 * s.k),
-                pos2(rect.right() - 6.0 * s.k, rect.bottom() - 10.0 * s.k),
+                pos2(rect.left() + 20.0 * s.k, header.bottom() + 8.0 * s.k),
+                pos2(rect.right() - 6.0 * s.k, rect.bottom() - foot_h),
             );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
             let mut area = egui::ScrollArea::vertical()
@@ -57,9 +60,18 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
             }
             area.show(&mut child, |ui| {
                 ui.set_width(body.width() - 14.0 * s.k);
-                ui.spacing_mut().item_spacing = vec2(8.0 * s.k, 6.0 * s.k);
+                ui.spacing_mut().item_spacing = vec2(8.0 * s.k, 8.0 * s.k);
                 contents(app, ui, &s);
             });
+            let foot = Rect::from_min_max(
+                pos2(rect.left() + 20.0 * s.k, rect.bottom() - foot_h),
+                pos2(rect.right() - 20.0 * s.k, rect.bottom() - 8.0 * s.k),
+            );
+            let mut fui = ui.new_child(egui::UiBuilder::new().max_rect(foot));
+            fui.set_clip_rect(rect.shrink(1.0));
+            if footer(app, &mut fui) {
+                open = false;
+            }
         });
     list(app, ctx, &s);
     if !open {
@@ -67,14 +79,6 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
         app.listen.panel.open = false;
         app.listen.panel.menu = None;
     }
-}
-
-/// A row: its label, then what `f` lays out beside it.
-fn row(ui: &mut Ui, key: &str, f: impl FnOnce(&mut Ui)) {
-    ui.horizontal(|ui| {
-        w::row_label(ui, key, LABEL_W, ROW_H);
-        f(ui);
-    });
 }
 
 /// A menu field with ‹ › that steps through `n` choices; the field itself opens their list
@@ -150,26 +154,130 @@ fn list(app: &mut CantusApp, ctx: &Context, s: &Style) {
     }
 }
 
+/// The footer (board 11): Esc cancels; *Listen again* once something was heard; Cancel;
+/// the primary — *Listen and propose* before, *Apply to the master* after. Returns whether
+/// the window closes.
+fn footer(app: &mut CantusApp, ui: &mut Ui) -> bool {
+    use crate::kit::dialog_parts as dp;
+    let busy = app.listen.panel.running.is_some();
+    let done = app.listen.panel.done.is_some();
+    let replace = app.listen.panel.done.as_ref().is_some_and(|d| d.replace);
+    let primary = if done {
+        let removed = super::super::run::removed_names(app.project(), replace);
+        if !removed.is_empty() {
+            crate::i18n::tf_count("listen.panel.apply_replace", removed.len(), &[])
+        } else if replace {
+            t("listen.panel.apply")
+        } else {
+            t("listen.panel.apply_append")
+        }
+    } else {
+        t("listen.panel.listen")
+    };
+    let again = t("panels51.dialog.master.again");
+    let pressed = dp::footer(
+        ui,
+        done.then_some(again.as_str()),
+        &t("record.ask.cancel"),
+        &primary,
+        !busy,
+    );
+    if pressed.primary {
+        if done {
+            super::apply(app);
+        } else {
+            super::start(app);
+        }
+    }
+    if pressed.secondary && !busy {
+        super::start(app);
+    }
+    pressed.cancel
+}
+
+/// A field's label above it (the board's three choices side by side).
+fn above(ui: &mut Ui, key: &str, s: &Style) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 16.0 * s.k), Sense::hover());
+    with_brush(ui.painter(), |b| {
+        let _ = text::paint(
+            b,
+            r,
+            &Text::key(key, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER),
+            s.tk(),
+        );
+    });
+}
+
 fn contents(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
+    use crate::kit::dialog_parts as dp;
     let has_chain = !app.project().master.effects.is_empty();
     let has_loop = app.project().loop_region.is_some();
     let busy = app.listen.panel.running.is_some();
-    w::band(ui, Src::Key("listen.panel.target"));
+    dp::lead(ui, &t("panels51.dialog.master.lead"));
+    let reference = app.listen.panel.reference.as_ref().map(|(p, _)| {
+        p.file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+    });
+    let mut load = false;
+    let mut clear = false;
+    let col_w = (ui.available_width() - 16.0 * s.k) / 3.0;
     {
         let p = &mut app.listen.panel;
-        let name = PLATFORMS[p.platform].name;
-        row(ui, "listen.panel.platform", |ui| {
-            stepper(
-                ui,
-                name,
-                &t("listen.panel.platform"),
-                &mut p.platform,
-                PLATFORMS.len(),
-                220.0,
-                super::Pick::Platform,
-                &mut p.menu,
-            );
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0 * s.k;
+            ui.vertical(|ui| {
+                ui.set_width(col_w);
+                above(ui, "listen.panel.platform", s);
+                let name = PLATFORMS[p.platform].name;
+                stepper(
+                    ui,
+                    name,
+                    &t("listen.panel.platform"),
+                    &mut p.platform,
+                    PLATFORMS.len(),
+                    col_w / s.k,
+                    super::Pick::Platform,
+                    &mut p.menu,
+                );
+            });
+            ui.vertical(|ui| {
+                ui.set_width(col_w);
+                above(ui, "panels51.dialog.master.style", s);
+                match &reference {
+                    Some(file) => {
+                        note(ui, &tf("listen.panel.reference_is", &[("file", file)]), s, false);
+                    }
+                    None => {
+                        let words = t(CURVES[p.curve].name_key);
+                        stepper(
+                            ui,
+                            &words,
+                            &t("listen.panel.balance"),
+                            &mut p.curve,
+                            CURVES.len(),
+                            col_w / s.k,
+                            super::Pick::Curve,
+                            &mut p.menu,
+                        );
+                    }
+                }
+            });
+            ui.vertical(|ui| {
+                ui.set_width(col_w);
+                above(ui, "listen.panel.range", s);
+                let labels = [
+                    Src::Key("listen.panel.whole"),
+                    Src::Key("listen.panel.loop"),
+                ];
+                let mut sel = usize::from(p.loop_only && has_loop);
+                if crate::kit::chips::chips(ui, &mut sel, &labels, has_loop || sel == 1, &t("listen.panel.range"))
+                    .changed()
+                {
+                    p.loop_only = sel == 1;
+                }
+            });
         });
+        // The platform's aim, and the balance from a reference instead of a style.
         let pl = &PLATFORMS[p.platform];
         let numbers = tf(
             "listen.panel.platform_numbers",
@@ -178,68 +286,24 @@ fn contents(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
                 ("ceiling", &format!("{:.1}", pl.ceiling_dbtp)),
             ],
         );
-        row(ui, "listen.panel.aim", |ui| note(ui, &numbers, s, false));
-    }
-    let reference = app.listen.panel.reference.as_ref().map(|(p, _)| {
-        p.file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
-    });
-    let mut load = false;
-    let mut clear = false;
-    {
-        let p = &mut app.listen.panel;
-        row(ui, "listen.panel.balance", |ui| match &reference {
-            Some(file) => {
-                note(
-                    ui,
-                    &tf("listen.panel.reference_is", &[("file", file)]),
-                    s,
-                    false,
-                );
+        ui.horizontal(|ui| {
+            note(ui, &numbers, s, false);
+            if reference.is_some() {
                 clear = w::button(ui, Src::Key("listen.panel.clear"), 0.0, !busy).clicked();
-            }
-            None => {
-                let words = t(CURVES[p.curve].name_key);
-                stepper(
-                    ui,
-                    &words,
-                    &t("listen.panel.balance"),
-                    &mut p.curve,
-                    CURVES.len(),
-                    160.0,
-                    super::Pick::Curve,
-                    &mut p.menu,
-                );
+            } else {
                 load = w::button(ui, Src::Key("listen.panel.load"), 0.0, !busy).clicked();
             }
         });
-        row(ui, "listen.panel.range", |ui| {
-            let labels = [
-                Src::Key("listen.panel.whole"),
-                Src::Key("listen.panel.loop"),
-            ];
-            let mut sel = usize::from(p.loop_only && has_loop);
-            if kit::widgets::segmented(ui, &mut sel, &labels, &t("listen.panel.range"), 220.0)
-                .changed()
-            {
-                p.loop_only = sel == 1;
-            }
-        });
         if has_chain {
-            row(ui, "listen.panel.chain_now", |ui| {
+            ui.horizontal(|ui| {
+                w::row_label_left(ui, "listen.panel.chain_now", LABEL_W, ROW_H);
                 let labels = [
                     Src::Key("listen.panel.replace"),
                     Src::Key("listen.panel.append"),
                 ];
                 let mut sel = usize::from(p.append);
-                if kit::widgets::segmented(
-                    ui,
-                    &mut sel,
-                    &labels,
-                    &t("listen.panel.chain_now"),
-                    260.0,
-                )
-                .changed()
+                if crate::kit::chips::chips(ui, &mut sel, &labels, true, &t("listen.panel.chain_now"))
+                    .changed()
                 {
                     p.append = sel == 1;
                 }
@@ -252,32 +316,25 @@ fn contents(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
     if clear {
         app.listen.panel.reference = None;
     }
-    ui.add_space(4.0 * s.k);
-    ui.horizontal(|ui| {
-        ui.add_space(LABEL_W * s.k + 8.0 * s.k);
-        match &app.listen.panel.running {
-            Some(r) => {
-                let f = f32::from_bits(r.progress.load(std::sync::atomic::Ordering::Relaxed));
-                note(
-                    ui,
-                    &tf(
-                        "listen.panel.listening",
-                        &[("percent", &format!("{:.0}", f * 100.0))],
-                    ),
-                    s,
-                    false,
-                );
-                if w::button(ui, Src::Key("listen.panel.stop"), 0.0, true).clicked() {
-                    r.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
-                }
-            }
-            None => {
-                if w::button(ui, Src::Key("listen.panel.listen"), 200.0, true).clicked() {
-                    super::start(app);
-                }
-            }
+    if let Some(r) = &app.listen.panel.running {
+        let f = f32::from_bits(r.progress.load(std::sync::atomic::Ordering::Relaxed));
+        let mut stop = false;
+        ui.horizontal(|ui| {
+            note(
+                ui,
+                &tf(
+                    "listen.panel.listening",
+                    &[("percent", &format!("{:.0}", f * 100.0))],
+                ),
+                s,
+                false,
+            );
+            stop = w::button(ui, Src::Key("listen.panel.stop"), 0.0, true).clicked();
+        });
+        if stop {
+            r.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         }
-    });
+    }
     if let Some(e) = app.listen.panel.error.clone() {
         let width = ui.available_width();
         ws::wrapped(ui, &e, Role::Label, s.t.danger, width);
@@ -384,13 +441,195 @@ fn table_rows(d: &Done) -> Vec<(&'static str, String, String, String)> {
     ]
 }
 
+/// What was heard and proposed (board 11): the three numbers that matter as tiles (now →
+/// proposed, the target under), the chain as cards in their units' hues with why each is
+/// there, the A/B; the full table and the octave chart folded under «Details».
 fn heard(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
+    use crate::kit::dialog_parts::{self as dp, Tile};
     let k = s.k;
-    w::band(ui, Src::Key("listen.panel.heard"));
     let Some(d) = app.listen.panel.done.as_ref() else {
         return;
     };
-    // The numbers: a label column, then mix | proposed master | target.
+    dp::head(ui, &t("panels51.dialog.master.heard"));
+    let (a, b): (&Reading, &Reading) = (&d.proposal.before, &d.proposal.predicted);
+    let tg = &d.proposal.target;
+    let pair = |x: Option<f64>, y: Option<f64>| {
+        let f = |v: Option<f64>| match v {
+            Some(v) if v.is_finite() => format!("{v:.1}"),
+            _ => "—".into(),
+        };
+        format!("{} → {}", f(x), f(y))
+    };
+    dp::tiles(
+        ui,
+        &[
+            Tile {
+                value: pair(a.integrated_lufs, b.integrated_lufs),
+                unit: "LUFS".into(),
+                what: tf(
+                    "panels51.dialog.master.integrated",
+                    &[("goal", &format!("{:.0}", tg.platform.lufs))],
+                ),
+            },
+            Tile {
+                value: pair(Some(a.true_peak_dbtp as f64), Some(b.true_peak_dbtp as f64)),
+                unit: "dBTP".into(),
+                what: tf(
+                    "panels51.dialog.master.true_peak",
+                    &[("goal", &format!("{:.1}", tg.platform.ceiling_dbtp))],
+                ),
+            },
+            Tile {
+                value: pair(a.range_lu, b.range_lu),
+                unit: "LU".into(),
+                what: tf(
+                    "panels51.dialog.master.range",
+                    &[("lo", &format!("{:.0}", tg.lra.0)), ("hi", &format!("{:.0}", tg.lra.1))],
+                ),
+            },
+        ],
+    );
+    // The chain and why, a card per unit in its hue.
+    dp::head(ui, &t("listen.panel.chain"));
+    let lines: Vec<(String, String, egui::Color32)> = d
+        .proposal
+        .why
+        .iter()
+        .map(|why| {
+            let args: Vec<(&str, &dyn std::fmt::Display)> = why
+                .args
+                .iter()
+                .map(|(k, v)| (*k, v as &dyn std::fmt::Display))
+                .collect();
+            let hue = s.t.hue(crate::views::fx::frame::hue_of(why.kind));
+            (t(why.kind.name_key()), tf(why.key, &args), hue)
+        })
+        .collect();
+    for (unit, why, hue) in &lines {
+        let width = ui.available_width();
+        let lines_ = crate::kit::prose::wrap(ui.ctx(), why, Role::Label, s.tk(), width - 26.0 * k);
+        let h = 24.0 * k + lines_.height() + 6.0 * k;
+        let (r, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
+        with_brush(ui.painter(), |b| {
+            let rr = b.snap_rect(r);
+            b.rrect(rr, s.r(6.0), Fill::Solid(dp::tile_fill(s)));
+            b.rrect(
+                Rect::from_min_size(rr.min, vec2(3.0 * k, rr.height())),
+                s.r(1.5),
+                Fill::Solid(*hue),
+            );
+            let _ = text::paint(
+                b,
+                Rect::from_min_size(rr.min + vec2(14.0 * k, 3.0 * k), vec2(width - 28.0 * k, 20.0 * k)),
+                &Text::new(unit, Role::Control, s.t.text).align(Align2::LEFT_CENTER),
+                s.tk(),
+            );
+            let _ = crate::kit::prose::paint(
+                b,
+                Rect::from_min_size(rr.min + vec2(14.0 * k, 23.0 * k), vec2(width - 26.0 * k, lines_.height())),
+                &lines_,
+                Role::Label,
+                s.tk(),
+                s.t.text_dim,
+                Align2::LEFT_TOP,
+            );
+        });
+    }
+    let replace = d.replace;
+    let d_short = d.proposal.short_of_target_lu;
+    let source = format!(
+        "{} ({})",
+        d.proposal.target.platform.source, d.proposal.target.platform.checked
+    );
+    let playing = app.listen.panel.ab.map(|(side, _)| side);
+    let removed = super::super::run::removed_names(app.project(), replace);
+    // Compare: Off · A · Mix · B · Master.
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(80.0 * k, 24.0 * k), Sense::hover());
+        with_brush(ui.painter(), |b| {
+            let _ = text::paint(
+                b,
+                r,
+                &Text::key("panels51.dialog.master.compare", Role::Control, s.t.text)
+                    .align(Align2::LEFT_CENTER),
+                s.tk(),
+            );
+        });
+        let labels = [
+            Src::Key("listen.panel.ab_off"),
+            Src::Key("listen.panel.ab_mix"),
+            Src::Key("listen.panel.ab_master"),
+        ];
+        let mut sel = match playing {
+            None => 0,
+            Some(Side::Mix) => 1,
+            Some(Side::Master) => 2,
+        };
+        if crate::kit::chips::chips(ui, &mut sel, &labels, true, &t("listen.panel.ab")).changed() {
+            match sel {
+                1 => super::play_ab(app, Side::Mix),
+                2 => super::play_ab(app, Side::Master),
+                _ => super::stop_ab(app),
+            }
+        }
+    });
+    let width = ui.available_width();
+    // What must not be missed stays out of the fold.
+    if let Some(lu) = d_short {
+        ws::wrapped(
+            ui,
+            &tf("listen.panel.short", &[("lu", &format!("{lu:.1}"))]),
+            Role::Label,
+            s.t.danger,
+            width,
+        );
+    }
+    if !removed.is_empty() {
+        ws::wrapped(
+            ui,
+            &tf("listen.panel.removes", &[("effects", &removed.join(", "))]),
+            Role::Label,
+            s.t.text_dim,
+            width,
+        );
+    }
+    if !super::super::run::post_moves(app.project()).is_empty() {
+        ws::wrapped(
+            ui,
+            &t("listen.panel.post_moves"),
+            Role::Label,
+            s.t.danger,
+            width,
+        );
+    }
+    let Some(d) = app.listen.panel.done.as_ref() else {
+        return;
+    };
+    dp::details(
+        ui,
+        Id::new("cantus-mastering-details"),
+        &t("panels51.dialog.master.details"),
+        |ui| {
+            table(ui, d, s);
+            ui.add_space(4.0 * k);
+            let width = ui.available_width();
+            let (chart, _) = ui.allocate_exact_size(vec2(width, 150.0 * k), Sense::hover());
+            spectrum(ui, chart, d, s);
+            ws::wrapped(ui, &t("listen.panel.ab_note"), Role::Label, s.t.text_dim, width);
+            ws::wrapped(
+                ui,
+                &tf("listen.panel.source", &[("source", &source)]),
+                Role::Label,
+                s.t.text_dim,
+                width,
+            );
+        },
+    );
+}
+
+/// The full table: a label column, then mix | proposed master | target.
+fn table(ui: &mut Ui, d: &Done, s: &Style) {
+    let k = s.k;
     let rows = table_rows(d);
     let width = ui.available_width();
     let h = ROW_H * k * (rows.len() + 1) as f32;
@@ -456,124 +695,6 @@ fn heard(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
             }
         }
     });
-    // The octave balance: the mix's bars, the proposed master's line, the target's dots.
-    ui.add_space(4.0 * k);
-    let (chart, _) = ui.allocate_exact_size(vec2(width, 150.0 * k), Sense::hover());
-    spectrum(ui, chart, d, s);
-    // The chain and why.
-    w::band(ui, Src::Key("listen.panel.chain"));
-    let lines: Vec<(String, String)> = d
-        .proposal
-        .why
-        .iter()
-        .map(|why| {
-            let args: Vec<(&str, &dyn std::fmt::Display)> = why
-                .args
-                .iter()
-                .map(|(k, v)| (*k, v as &dyn std::fmt::Display))
-                .collect();
-            (t(why.kind.name_key()), tf(why.key, &args))
-        })
-        .collect();
-    for (unit, why) in lines {
-        ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(LABEL_W * k, ROW_H * k), Sense::hover());
-            with_brush(ui.painter(), |b| {
-                let _ = text::paint(
-                    b,
-                    r,
-                    &Text::new(&unit, Role::Body, s.t.text).align(Align2::RIGHT_CENTER),
-                    s.tk(),
-                );
-            });
-            // Its own column, so the lines it breaks into stack under each other.
-            let width = ui.available_width();
-            ui.vertical(|ui| ws::wrapped(ui, &why, Role::Body, s.t.text_dim, width));
-        });
-    }
-    let replace = d.replace;
-    let d_short = d.proposal.short_of_target_lu;
-    let source = format!(
-        "{} ({})",
-        d.proposal.target.platform.source, d.proposal.target.platform.checked
-    );
-    ui.add_space(6.0 * k);
-    let playing = app.listen.panel.ab.map(|(side, _)| side);
-    // Replacing says what it takes out (review 1): a count on the key, the names in full
-    // under the row (review 2: six names overflowed the key).
-    let removed = super::super::run::removed_names(app.project(), replace);
-    ui.horizontal(|ui| {
-        ui.add_space(LABEL_W * k + 8.0 * k);
-        let words = if !removed.is_empty() {
-            crate::i18n::tf_count("listen.panel.apply_replace", removed.len(), &[])
-        } else if replace {
-            t("listen.panel.apply")
-        } else {
-            t("listen.panel.apply_append")
-        };
-        if w::button(ui, Src::Str(&words), 0.0, true).clicked() {
-            super::apply(app);
-        }
-        let labels = [
-            Src::Key("listen.panel.ab_off"),
-            Src::Key("listen.panel.ab_mix"),
-            Src::Key("listen.panel.ab_master"),
-        ];
-        let mut sel = match playing {
-            None => 0,
-            Some(Side::Mix) => 1,
-            Some(Side::Master) => 2,
-        };
-        if kit::widgets::segmented(ui, &mut sel, &labels, &t("listen.panel.ab"), 240.0).changed() {
-            match sel {
-                1 => super::play_ab(app, Side::Mix),
-                2 => super::play_ab(app, Side::Master),
-                _ => super::stop_ab(app),
-            }
-        }
-    });
-    let width = ui.available_width();
-    if let Some(lu) = d_short {
-        ws::wrapped(
-            ui,
-            &tf("listen.panel.short", &[("lu", &format!("{lu:.1}"))]),
-            Role::Label,
-            s.t.danger,
-            width,
-        );
-    }
-    if !removed.is_empty() {
-        ws::wrapped(
-            ui,
-            &tf("listen.panel.removes", &[("effects", &removed.join(", "))]),
-            Role::Label,
-            s.t.text_dim,
-            width,
-        );
-    }
-    if !super::super::run::post_moves(app.project()).is_empty() {
-        ws::wrapped(
-            ui,
-            &t("listen.panel.post_moves"),
-            Role::Label,
-            s.t.danger,
-            width,
-        );
-    }
-    ws::wrapped(
-        ui,
-        &t("listen.panel.ab_note"),
-        Role::Label,
-        s.t.text_dim,
-        width,
-    );
-    ws::wrapped(
-        ui,
-        &tf("listen.panel.source", &[("source", &source)]),
-        Role::Label,
-        s.t.text_dim,
-        width,
-    );
 }
 
 /// The octave chart (see [`heard`]): every value relative to its own mean over 63 Hz …

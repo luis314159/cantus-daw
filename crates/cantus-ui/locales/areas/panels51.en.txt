@@ -1,0 +1,42 @@
+# panels51 — round 51: the routing matrix (board 9), the session view (10), the dialogs'
+# pattern (11) and the menus (12). Owned by the panels builder. Every key here needs its twin
+# in panels51.es.txt.
+panels51.matrix.strips = Mixer strips
+panels51.matrix.legend.output = Output
+panels51.matrix.legend.send = Send (the arc is its level)
+panels51.matrix.legend.key = Sidechain
+panels51.matrix.legend.no = Not possible (itself or a loop)
+panels51.matrix.footer.idle = Point at a cell to read its route. Click: send · Ctrl+click: output · Alt+click: sidechain · right-click: the route menu
+panels51.matrix.footer.level = send {level}
+panels51.session.add_clip = + clip
+panels51.dialog.recommended = Recommended
+panels51.dialog.details = Details: {what}
+panels51.dialog.esc = cancels
+panels51.dialog.live = Live
+panels51.dialog.baked = Baked
+panels51.dialog.locked = Locked
+panels51.dialog.record.lead = Cantus fixes the sound of what is already mixed, so the card works less and you can lower the buffer.
+panels51.dialog.record.strips = strips
+panels51.dialog.record.strips_one = strip
+panels51.dialog.record.render_each = {n} to render, {seconds} s each
+panels51.dialog.record.in_folder = new, in the project's folder
+panels51.dialog.record.live = live
+panels51.dialog.record.live_one = {name} stays live
+panels51.dialog.record.live_many = {name} and {more} more stay live
+panels51.dialog.record.live_none = everything is baked
+panels51.dialog.record.master_live = The master's chain runs on the sum
+panels51.dialog.record.master_baked = The whole mix in one render
+panels51.dialog.record.mix_live = Fader, pan, mute and solo work
+panels51.dialog.record.mix_locked = Until you leave the mode
+panels51.dialog.record.details = why each strip stays live, what stays locked, a strip that cannot be rendered, what the mode does not shorten
+panels51.dialog.record.fail_live = Leave it live
+panels51.dialog.record.fail_stop = Stop preparing
+panels51.dialog.master.lead = Listens to the song and proposes a chain for the master that takes it to the chosen platform.
+panels51.dialog.master.style = Style
+panels51.dialog.master.again = Listen again
+panels51.dialog.master.heard = What it hears · now → proposed (target)
+panels51.dialog.master.integrated = integrated ({goal})
+panels51.dialog.master.true_peak = true peak (≤ {goal})
+panels51.dialog.master.range = range ({lo}–{hi})
+panels51.dialog.master.compare = Compare
+panels51.dialog.master.details = the full table (range, loudest 3 s, width, mono), the balance by octave, where the numbers come from
