@@ -330,27 +330,53 @@ fn the_three_keys_fit_the_narrowest_strip_side_by_side() {
         r.frames(3);
         let [m, so, h] = [Control::Mute, Control::Solo, Control::Monitor]
             .map(|c| r.at(s, c).unwrap_or_else(|| panic!("{mode:?} {c:?}")));
-        assert!(
-            m.right() <= so.left() + 0.5 && so.right() <= h.left() + 0.5,
-            "{mode:?}"
-        );
-        assert!(h.height() >= 20.0 && h.width() >= 12.0, "{mode:?}: {h:?}");
+        if mode == WidthMode::Compact {
+            // r51:desk — Compact: M and S side by side, the headphones on a line of their own
+            // under them (three in 30 points touched, «MS» and the headphones together).
+            assert!(m.right() <= so.left() + 0.5, "{mode:?}");
+            assert!(
+                h.top() >= m.center().y && h.top() >= so.center().y,
+                "{mode:?}: {h:?}"
+            );
+            assert!(h.width() >= 12.0, "{mode:?}: {h:?}");
+        } else {
+            assert!(
+                m.right() <= so.left() + 0.5 && so.right() <= h.left() + 0.5,
+                "{mode:?}"
+            );
+            assert!(h.height() >= 20.0 && h.width() >= 12.0, "{mode:?}: {h:?}");
+        }
         assert!(
             h.right() - m.left() <= mode.pitch(),
             "{mode:?}: within the strip"
         );
-        // The letters are drawn whole, one each.
+        // The letters are drawn whole, one each, and never touch (r51:desk: «MS» did).
+        let mut drawn = Vec::new();
         for (w, at) in [("M", m), ("S", so)] {
-            let n = r
+            let found: Vec<Rect> = r
                 .texts
                 .iter()
                 .filter(|(t, p, _)| t == w && at.expand(2.0).contains(p.center()))
-                .count();
-            assert_eq!(n, 1, "{mode:?}: {w}");
+                .map(|(_, p, _)| *p)
+                .collect();
+            assert_eq!(found.len(), 1, "{mode:?}: {w}");
+            drawn.push(found[0]);
         }
+        assert!(
+            drawn[1].left() - drawn[0].right() >= 2.0,
+            "{mode:?}: M and S apart: {drawn:?}"
+        );
         // A strip with no input keeps its two keys where they were.
         let [bm, bs] = [Control::Mute, Control::Solo].map(|c| r.at(bass, c).unwrap());
-        assert!((bm.width() - bs.width()).abs() < 0.5 && bm.width() > m.width());
+        assert!((bm.width() - bs.width()).abs() < 0.5);
+        if mode == WidthMode::Compact {
+            assert!(
+                (bm.width() - m.width()).abs() < 0.5,
+                "Compact: the same two keys"
+            );
+        } else {
+            assert!(bm.width() > m.width());
+        }
     }
 }
 

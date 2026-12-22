@@ -829,7 +829,15 @@ impl Track {
         let note_row = ensure(note, &rows, 3.0, i.extreme());
         let chosen = |c| i.on_chosen(c, p.step_lit);
         let off = [i.odd, beat, chosen(i.odd), chosen(beat)];
-        let step_lit = ensure(note, &off, 3.0, i.extreme());
+        // r51:desk — a lit step in its channel's own hue (board «Pasos en su color»,
+        // `rack51.py`, `lit_of`): 10 % lighter on a dark theme, as it is on a light one,
+        // 3:1 on its off steps (was its notes' paler colour).
+        let step_lit = ensure(
+            if i.dark { mix(hue, WHITE, 0.10) } else { hue },
+            &off,
+            3.0,
+            i.extreme(),
+        );
         let muted_body = mix(p.clip_muted_body, body, 0.30);
         let muted_name = mix(p.clip_muted_name, name, 0.30);
         Track {
@@ -862,7 +870,11 @@ impl Track {
             note_row,
             rack_base: mix(i.panel, hue, 0.18),
             step_lit,
-            step_edge: mix(step_lit, if i.dark { WHITE } else { BLACK }, 0.30),
+            step_edge: if i.dark {
+                mix(hue, WHITE, 0.55)
+            } else {
+                mix(hue, BLACK, 0.25)
+            },
             step_muted: ensure(i.disabled, &off, 3.0, i.extreme()),
             clip_body: body,
             clip_name: name,
@@ -1148,12 +1160,18 @@ impl Desk {
 
     fn make_face(&self, hue: Option<Color32>, level: TrackColour, touch: Touch) -> Face {
         let i = &self.from;
-        let face = |fill: Color32, ink: Color32| Face {
-            fill,
-            ink,
-            text: ensure(i.text, &[fill], 4.5, i.extreme()),
-            quiet: ensure(i.placeholder, &[fill], 4.5, i.up()),
-            mark: ensure(i.disabled, &[fill], 3.0, i.up()),
+        let face = |fill: Color32, ink: Color32| {
+            let mark = ensure(i.disabled, &[fill], 3.0, i.up());
+            let lit = [self.plain.arc, self.plain.arc_auto, self.plain.modulated];
+            let sunk = Sunk::of(i, fill, ink, mark, &lit);
+            Face {
+                fill,
+                ink,
+                text: ensure(i.text, &[fill], 4.5, i.extreme()),
+                quiet: ensure(i.placeholder, &[fill], 4.5, i.up()),
+                mark,
+                sunk,
+            }
         };
         let Some(t) = hue
             .filter(|_| level != TrackColour::Band)
@@ -1331,6 +1349,66 @@ pub struct Face {
     pub text: Color32,
     pub quiet: Color32,
     pub mark: Color32,
+    /// r51:desk — what is cut into this body ([`Sunk`]).
+    pub sunk: Sunk,
+}
+
+/// r51:desk — what a strip's body has cut into it, in its own colour (the owner's board
+/// «Calma que se lee», 2026-12-21; `tools/design/r51window/mixer51.py`, `plate_of`,
+/// `slot_of`): the knob's plate and the level's well, the fader's slot, and the scale's
+/// ticks beside it. A dark theme's are the body taken toward the theme's deepest ground
+/// (`plate` 40 %, `slot` 72 %), a light theme's toward black (7 %, 28 %), so the plate still
+/// reads as a recess but never as navy on amber.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Sunk {
+    /// The knob's plate and the level's well.
+    pub plate: Color32,
+    /// The level's words on the plate, 4.5:1.
+    pub plate_text: Color32,
+    /// The fader's slot.
+    pub slot: Color32,
+    /// The slot's lip at its foot, in the light.
+    pub lip: Color32,
+    /// The scale's 0 dB tick, 3:1 on the body.
+    pub zero: Color32,
+    /// The other ticks: quieter, 2:1 on the body (a scale is read against the 0 dB mark;
+    /// the four between it and the foot are a rhythm, not a word).
+    pub tick: Color32,
+}
+
+impl Sunk {
+    /// `lit`: what the knob lights on its plate (its value's arc, automated, modulated),
+    /// held at 3:1 there: a light theme's plate on a strong colour gives back some of its
+    /// 7 % until they read.
+    fn of(i: &In, body: Color32, ink: Color32, mark: Color32, lit: &[Color32]) -> Sunk {
+        let deep = mix(i.well, BLACK, 0.40);
+        let (plate, slot) = if i.dark {
+            (mix(body, deep, 0.40), mix(body, deep, 0.72))
+        } else {
+            (mix(body, BLACK, 0.07), mix(body, BLACK, 0.28))
+        };
+        let away = if i.dark { deep } else { WHITE };
+        let reads = |c: Color32| lit.iter().all(|l| contrast(*l, c) >= 3.0);
+        let plate = (0..=40)
+            .map(|n| mix(plate, away, n as f32 / 40.0))
+            .find(|c| reads(*c))
+            .unwrap_or(plate);
+        let lip = if i.dark {
+            mix(body, WHITE, 0.10)
+        } else {
+            mix(body, WHITE, 0.55)
+        };
+        let zero = ensure(ink, &[body], 3.0, i.up());
+        let tick = ensure(mix(body, mark, 0.55), &[body], 2.0, i.up());
+        Sunk {
+            plate,
+            plate_text: ensure(i.text, &[plate], 4.5, i.extreme()),
+            slot,
+            lip,
+            zero,
+            tick,
+        }
+    }
 }
 
 /// A rack row's raised key: its face, its darker foot line, its words.

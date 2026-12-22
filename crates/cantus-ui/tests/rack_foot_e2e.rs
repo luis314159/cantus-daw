@@ -5,7 +5,8 @@
 //!   262, 3 × 14 — read from the rows the rack drew;
 //! - a kit's chevron folds its pads under its own row and opens them again;
 //! - the foot under the last row: "Add a channel" (150 × 24) opens the instrument picker
-//!   for a new channel at the end, and the drop zone (56 high) is drawn with its words.
+//!   for a new channel at the end, and the drop zone (56 high) is drawn with its words;
+//!   the calm rows' foot is one quiet row (r51:desk).
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -181,8 +182,46 @@ fn the_plates_the_marks_a_kits_fold_and_the_foot() {
     r.click(fold.center());
     assert_eq!(r.rows(), before, "and come back");
     the_foot(&mut r);
-    // The calm rows' rack (the rest of it is `rack_look`'s) has the same foot.
-    the_foot(&mut boot(dir.path(), "Calm"));
+    // r51:desk — the calm rows' rack (the rest of it is `rack_look`'s): its foot is one
+    // quiet row (board «Pasos en su color»).
+    the_calm_foot(&mut boot(dir.path(), "Calm"));
+}
+
+/// r51:desk — the calm rows' foot: one row under the last, as high as a row, «+ Add a
+/// channel» over the channel column and «or drop a sound here» over the steps; a click on
+/// its words opens the picker.
+fn the_calm_foot(r: &mut Rig) {
+    r.app.rack.scroll_y = 10_000.0;
+    let texts = r.frames(3, None);
+    let (add, zone) = r.app.rack.foot.expect("the foot");
+    let last = r.app.rack.geometry().unwrap().rows.last().copied().unwrap();
+    assert!(
+        add.top() >= last.top + last.height - 0.5,
+        "under the last row"
+    );
+    let row_h = r.app.rack.row_h;
+    assert!((add.height() - row_h).abs() < 0.5, "a row high: {add:?}");
+    assert!((zone.height() - row_h).abs() < 0.5 && (zone.top() - add.top()).abs() < 0.5);
+    assert!(zone.left() >= add.right() - 0.5, "the words over the steps");
+    let words = seen(&texts, "Add a channel").expect("its words");
+    assert!(add.contains_rect(words.shrink(0.5)), "{words:?} in {add:?}");
+    let drop = texts
+        .iter()
+        .find(|(t, _)| t.starts_with("or drop a sound here"))
+        .map(|(_, r)| *r)
+        .expect("the row's words");
+    assert!(zone.contains_rect(drop.shrink(0.5)), "{drop:?} in {zone:?}");
+    assert!(
+        seen(&texts, "Drop a sound here for a new channel").is_none(),
+        "no box"
+    );
+    assert!(r.app.picker.is_none());
+    r.click(words.center());
+    assert_eq!(
+        r.app.picker,
+        Some(cantus_ui::picker::PickPurpose::AddInstrument { index: None }),
+        "the picker, for a channel at the end"
+    );
 }
 
 /// The foot's own: where it is, what it says, and the picker its button opens.

@@ -426,7 +426,6 @@ pub(crate) struct Words {
     /// FL's next empty strips' hint (round 39, lo-mixer).
     pub next_strip: String,
     pub more_left: String,
-    pub routes: String,
     pub tag_out: String,
     pub tag_send: String,
     pub tag_key: String,
@@ -513,7 +512,6 @@ impl Words {
             more_right: t("mixer.look.more_right"),
             next_strip: t("lo_mixer.next_strip"),
             more_left: t("mixer.look.more_left"),
-            routes: t("mixer.look.routes"),
             tag_out: t("mixer.look.tag_out"),
             tag_send: t("mixer.look.tag_send"),
             tag_key: t("mixer.look.tag_key"),
@@ -900,6 +898,12 @@ pub fn open_cable_options(app: &mut CantusApp, ctx: &egui::Context, at: egui::Po
 
 /// Show the desk. Takes the view out of the app for the frame, so painting can borrow
 /// the project while the view's own buffers are written.
+/// r51:desk — whether the desk is docked under the arrangement, where its empty strips
+/// fold until the user chooses.
+pub fn docked(app: &CantusApp) -> bool {
+    app.mixer.desk.docked
+}
+
 pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let mut view = std::mem::take(&mut app.mixer);
     view.frame(app, ui);
@@ -1030,6 +1034,8 @@ impl MixerView {
         self.dock_at_edge = app.settings.look.mixer_dock == super::owner_look::DockPlace::Edge; // r40:look
         self.words.refresh();
         self.prefs.follow(&app.layouts.current.name);
+        self.desk.docked = desk::docked(app, now); // r51:desk
+        super::owner_look_desk::seen_docked(self.desk.docked);
         self.desk.refresh(app);
         self.meters.begin_frame();
         let s = style();
@@ -1143,7 +1149,7 @@ impl MixerView {
         }
         let add = egui::Rect::from_min_max(
             egui::pos2(x + 2.0, geo.y0),
-            egui::pos2(x + 2.0 + desk::ADD, geo.y0 + fit.height),
+            egui::pos2(x + 2.0 + self.desk.add_w(), geo.y0 + fit.height),
         );
         if add.left() <= clip.right() {
             parts::add_button(self, app, ui, &mut b, &pass, add);
@@ -1164,7 +1170,7 @@ impl MixerView {
         // scroll (it fits): after the right dock, else after the middle's add column.
         self.ghosts_drawn = 0;
         if !geo.scrolls {
-            let content = desk::items_width(&self.desk.middle, geo.pitch) + desk::ADD + 6.0;
+            let content = desk::items_width(&self.desk.middle, geo.pitch) + self.desk.add_w() + 6.0;
             // r40:look — with the dock at the edge, the next strips run from the add
             // column up to the dock; after the strips, from the dock to the edge.
             let edge = self.dock_at_edge && geo.right.width() > 0.0;
@@ -1267,6 +1273,7 @@ impl MixerView {
                 // r39:el-cables — the sockets' row and the channel the cables hang in
                 // (Subway's lanes may ask for more).
                 band: wires::JACK_ROW + self.band.channel.max(wires::CHANNEL),
+                monitor: self.desk.heard.iter().any(Option::is_some), // r51:desk
             },
         )
     }
@@ -1314,7 +1321,7 @@ impl MixerView {
         // them, not across an empty gap at the window's edge (the judge: dead space before
         // the buses); pinned at the edge only while the middle scrolls.
         let strips_w = desk::items_width(&self.desk.middle, pitch);
-        let content = strips_w + desk::ADD + 6.0;
+        let content = strips_w + self.desk.add_w() + 6.0;
         let end = if right_w > 0.0 {
             right_edge - right_w - size::DIVIDER
         } else {
@@ -1392,7 +1399,7 @@ impl MixerView {
             pos2(mid_l, rows.top()),
             pos2(mid_r.max(mid_l), rows.bottom()),
         );
-        let content_w = desk::items_width(&self.desk.middle, pitch) + desk::ADD + 6.0;
+        let content_w = desk::items_width(&self.desk.middle, pitch) + self.desk.add_w() + 6.0;
         let hbar = Rect::from_min_max(
             pos2(middle.left(), rows.bottom()),
             pos2(middle.right(), rows.bottom() + 3.0),

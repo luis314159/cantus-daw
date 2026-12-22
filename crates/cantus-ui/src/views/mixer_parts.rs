@@ -547,9 +547,28 @@ pub(super) fn add_button(
         .unwrap_or(r.top() + 12.0)
         .max(r.top() + 12.0);
     let side = r.width().clamp(18.0, 24.0);
-    // r39:el-mixer — des-mixer: the header's `+` adds a strip; here a faint `+` at rest,
-    // the key only under the pointer.
-    if !hovered {
+    // r51:desk — docked, the board's boxed key at rest (board «Calma que se lee», 1b): 28 pt,
+    // its edge a point of the controls' edge, the `+` in ink 2; lifted under the pointer.
+    if v.desk.docked {
+        let key = b.snap_rect(Rect::from_min_size(
+            pos2(r.center().x - super::desk::ADD_KEY * 0.5, r.top() + 4.0),
+            vec2(super::desk::ADD_KEY, super::desk::ADD_KEY),
+        ));
+        if hovered {
+            b.rrect(key, s.r(4.0), Fill::Solid(with_alpha(t.text, 0.08)));
+        }
+        b.rrect_stroke(key.shrink(b.px() * 0.5), s.r(4.0), b.px(), t.edge);
+        let ink = if hovered { t.text } else { t.text_dim };
+        let (c, w) = (key.center(), (1.5 * b.ppp()).round().max(1.0) * b.px());
+        b.rect(
+            b.snap_rect(Rect::from_center_size(c, vec2(10.0, w))),
+            Fill::Solid(ink),
+        );
+        b.rect(
+            b.snap_rect(Rect::from_center_size(c, vec2(w, 10.0))),
+            Fill::Solid(ink),
+        );
+    } else if !hovered {
         look::plus(b, pos2(r.center().x, y), look::mark_ink(&look::Pal::of(s)));
     } else {
         crate::kit::cap::row_key(

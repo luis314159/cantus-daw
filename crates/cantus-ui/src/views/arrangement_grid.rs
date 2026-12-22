@@ -193,13 +193,17 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
             y += h + gap;
         }
     }
-    // After the song's end: a veil and a line.
+    // After the song's end: a veil and a line (r51:desk, board «Regla que guía»: a step
+    // quieter, 45 % (was 35), the line 2 pt in ink 3 as the ruler's «End» mark).
     let end = geo.x(ticks_to_beats(p.content_end()));
     if p.content_end().0 > 0 && end < rect.right() {
         let r = Rect::from_min_max(pos2(end.max(rect.left()), rect.top()), rect.max);
-        b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.gutter, 0.35)));
+        b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.gutter, 0.45)));
         if end >= rect.left() {
-            b.vline(end, rect.top(), rect.bottom(), b.px(), ink.ink4);
+            let k = s.k;
+            let line =
+                Rect::from_min_max(pos2(end, rect.top()), pos2(end + 2.0 * k, rect.bottom()));
+            b.rect(b.snap_rect(line), Fill::Solid(ink.ink3));
         }
     }
     // Below the last track (round 43, the owner's pick of FL's padded playlist): the
@@ -313,7 +317,15 @@ pub fn overlay(
     let ph = geo.x(ticks_to_beats(app.engine.position()));
     if ph >= rect.left() && ph <= rect.right() {
         let c = calm.map_or(ink.accent, |c| c.playhead);
-        b.vline(ph, rect.top(), rect.bottom(), b.px(), c);
+        // r51:desk — 1.5 pt, as its tab's line in the ruler (board «Regla que guía»).
+        let w = if calm.is_some() { 1.5 * s.k } else { b.px() };
+        b.rect(
+            Rect::from_min_max(
+                pos2(ph - 0.5 * w, rect.top()),
+                pos2(ph + 0.5 * w, rect.bottom()),
+            ),
+            Fill::Solid(c),
+        );
     }
     drop_hint(b, app, geo, rect, s);
 }

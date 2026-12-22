@@ -372,6 +372,9 @@ pub(crate) struct Nodes {
     /// The jobs tasks fork (an instrument's voices) and the slots present to take them.
     pub forks: cantus_rt::fork::Forks,
     pub strip_peak: Box<[AtomicU32]>,
+    /// r51:w-editors — each strip's block peak, left and right apart.
+    pub strip_peak_l: Box<[AtomicU32]>,
+    pub strip_peak_r: Box<[AtomicU32]>,
     pub strip_gr: Box<[AtomicU32]>,
     /// Per plan node.
     pub timing: Box<[NodeTime]>,
@@ -488,6 +491,8 @@ impl Nodes {
             track_splits: (0..MAX_TRACKS).map(|_| AtomicBool::new(false)).collect(),
             forks: cantus_rt::fork::Forks::new(),
             strip_peak: atoms(MAX_STRIPS),
+            strip_peak_l: atoms(MAX_STRIPS), // r51:w-editors
+            strip_peak_r: atoms(MAX_STRIPS), // r51:w-editors
             strip_gr: atoms(MAX_STRIPS),
             timing: (0..crate::graph::MAX_NODES)
                 .map(|_| NodeTime::default())

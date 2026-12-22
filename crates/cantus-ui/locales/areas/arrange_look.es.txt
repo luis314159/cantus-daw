@@ -35,3 +35,8 @@ arrange_look.input.stereo = {name} · estéreo
 arrange_look.input.one = Entrada {n}
 arrange_look.input.two = Entradas {n}-{m}
 arrange_look.over.tip = La pista pasó del máximo. Clic: borrar
+# r51:desk — la regla (tablero «Regla que guía»)
+arrange_look.ruler_tip = Arrastra por lo alto de los compases para el bucle, por debajo para seleccionar un tramo de tiempo
+arrange_look.end = Fin
+arrange_look.clip_title = Clip · {name} ({n} compases)
+arrange_look.clip_title.one = Clip · {name} (1 compás)

@@ -508,6 +508,14 @@ pub(super) fn ghosts(
     {
         return 0; // r48:desk — the empty strips are folded: no more after them.
     }
+    // r51:desk — nor where the desk folds its empty strips, though none are there to fold:
+    // docked under the arrangement, the next places no longer fill half the screen (board
+    // «Calma que se lee», 1b).
+    if app.settings.look.desk.empties(v.desk.docked)
+        == crate::views::owner_look_desk::EmptyStrips::Fold
+    {
+        return 0;
+    }
     let room = cantus_engine::MAX_STRIPS.saturating_sub(have);
     let n = (((to - from) / pitch).floor().max(0.0) as usize).min(room);
     let Some((na, _)) = pass.row(Row::Number) else {

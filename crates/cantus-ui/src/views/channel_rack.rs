@@ -853,9 +853,10 @@ fn calm_tip(app: &CantusApp, pattern: &Pattern, row: Option<&RackRow>) -> &'stat
 }
 
 /// The rows' full height.
-fn content_height(geo_rows: usize, row_h: f32) -> f32 {
-    // r39:lo-rest — and the foot under them ("Add a channel", the drop zone).
-    geo_rows as f32 * row_h + paint::FOOT_H
+fn content_height(geo_rows: usize, row_h: f32, calm: bool) -> f32 {
+    // r39:lo-rest — and the foot under them ("Add a channel", the drop zone); r51:desk —
+    // the calm rows' foot is one row like the others.
+    geo_rows as f32 * row_h + if calm { row_h } else { paint::FOOT_H }
 }
 
 /// The foot under the last row (des-views): "Add a channel" opens the instrument picker
@@ -868,20 +869,33 @@ fn foot(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &RackGeometry, s
         .map_or(f.grid.top() - app.rack.scroll_y, |r| {
             r.top + r.height + r.lane_h
         });
-    let (add, zone) = paint::foot_rects(f.channels, f.grid, below, s);
+    let calm = look::of(app).rows == look::Rows::Calm;
+    let (add, zone) = if calm {
+        paint::foot_row_rects(f.channels, f.grid, below, app.rack.row_h)
+    } else {
+        paint::foot_rects(f.channels, f.grid, below, s)
+    };
     app.rack.foot = Some((add, zone));
     let seen = add.intersect(f.channels);
     let hovered = seen.is_positive() && ui.rect_contains_pointer(seen);
-    // r48:rack — the calm rows: no zone where its words would be cut.
-    let told = look::of(app).rows == look::Rows::Classic || zone.width() >= s.s(240.0);
-    if zone.intersects(f.grid) && told {
-        let lit = crate::samples::drop::hovered(app, ui.ctx()).is_some_and(|(_, t)| {
-            t == crate::samples::drop::Target::Rack
-                && ui
-                    .ctx()
-                    .pointer_latest_pos()
-                    .is_some_and(|p| zone.contains(p))
-        });
+    let lit = crate::samples::drop::hovered(app, ui.ctx()).is_some_and(|(_, t)| {
+        t == crate::samples::drop::Target::Rack
+            && ui
+                .ctx()
+                .pointer_latest_pos()
+                .is_some_and(|p| zone.contains(p))
+    });
+    if calm {
+        // r51:desk — board «Pasos en su color»: the dashed drop zone is one quiet row,
+        // «+ Add a channel · or drop a sound here».
+        let row = add.union(zone);
+        if row.intersects(f.channels.union(f.grid)) {
+            kit::with_brush(
+                &ui.painter().with_clip_rect(f.channels.union(f.grid)),
+                |b| paint::foot_row(b, (add, zone), hovered, lit, s),
+            );
+        }
+    } else if zone.intersects(f.grid) {
         kit::with_brush(&ui.painter().with_clip_rect(f.grid), |b| {
             paint::drop_zone(b, zone, lit, s)
         });
@@ -889,9 +903,11 @@ fn foot(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &RackGeometry, s
     if !seen.is_positive() {
         return;
     }
-    kit::with_brush(&ui.painter().with_clip_rect(f.channels), |b| {
-        paint::add_well(b, add, hovered, s)
-    });
+    if !calm {
+        kit::with_brush(&ui.painter().with_clip_rect(f.channels), |b| {
+            paint::add_well(b, add, hovered, s)
+        });
+    }
     let resp = ui.interact(seen, ui.id().with("rack-add-channel"), Sense::click());
     if resp.hovered() {
         hint::set_text(
@@ -1019,7 +1035,7 @@ fn navigate(
         v.step_w = (f.grid.width() / n.len).clamp(MIN_STEP_W, MAX_STEP_W);
         v.scroll_steps = n.start.max(0.0);
     }
-    let content = content_height(n_rows, v.row_h) + lanes;
+    let content = content_height(n_rows, v.row_h, calm) + lanes;
     let span = Span::new(v.scroll_y.max(0.0), f.grid.height(), content + v.row_h);
     let zoom = Some((
         f.grid.height() * v.row_h / MAX_ROW_H,
@@ -1043,7 +1059,7 @@ fn navigate(
         v.row_h = (v.row_h * span.len / n.len.max(1.0)).clamp(MIN_ROW_H, MAX_ROW_H);
         v.scroll_y = n.start * v.row_h / before;
     }
-    let content = content_height(n_rows, v.row_h) + lanes;
+    let content = content_height(n_rows, v.row_h, calm) + lanes;
     v.scroll_y = v
         .scroll_y
         .clamp(0.0, (content + v.row_h - f.grid.height()).max(0.0));

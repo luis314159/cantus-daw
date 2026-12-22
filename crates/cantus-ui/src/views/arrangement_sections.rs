@@ -66,11 +66,24 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
             continue;
         }
         let body = r.intersect(lane);
-        if rank(p, sec) % 2 == 1 {
-            b.rect(
-                b.snap_rect(body),
-                Fill::Solid(Ink::to(ground, ink.ink1, 0.035)),
-            );
+        // r51:desk — a section as a chip tinted in its colour (board «Regla que guía»): its
+        // own, or the families' in turn; its start a 2-pt edge in that colour.
+        let hue = sec
+            .color
+            .map(crate::theme::track_color)
+            .unwrap_or_else(|| [s.t.hue_tone, s.t.hue_mod, s.t.hue_dynamics][rank(p, sec) % 3]);
+        let chip = Rect::from_min_max(
+            pos2(r.left() + k, lane.top() + 2.0 * k),
+            pos2(r.right() - k, lane.bottom() - k),
+        );
+        b.rrect(
+            b.snap_rect(chip.intersect(lane)),
+            s.r(3.0),
+            Fill::Solid(Ink::a(crate::kit::color::opaque(hue), 0.22)),
+        );
+        if r.left() >= lane.left() {
+            let e = Rect::from_min_max(chip.left_top(), pos2(chip.left() + 2.0 * k, chip.bottom()));
+            b.rect(b.snap_rect(e), Fill::Solid(crate::kit::color::opaque(hue)));
         }
         let selected = st.selected == Some(sec.id);
         let hovered = pointer.is_some_and(|q| body.contains(q));
@@ -96,14 +109,6 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
             b.rect(g, Fill::Solid(ink.ink3));
         }
         let playing = sec.contains(pos);
-        let line = if playing {
-            ink.ink3
-        } else {
-            Ink::a(ink.ink3, 0.7)
-        };
-        if r.left() >= lane.left() {
-            b.vline(r.left(), lane.top(), lane.bottom(), b.px(), line);
-        }
         if st.rename.as_ref().is_some_and(|(id, _)| *id == sec.id) {
             continue;
         }
@@ -117,12 +122,10 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
             continue;
         }
         // The name keeps to the left edge when the section began before the view.
-        let x = r.left().max(lane.left()) + 6.0 * k;
-        let (w, c) = if playing {
-            (W::Medium, ink.ink1)
-        } else {
-            (W::Regular, ink.ink2)
-        };
+        let x = r.left().max(lane.left()) + 8.0 * k;
+        // r51:desk — every name Medium in the words' ink on its chip; the playing one too.
+        let _ = playing;
+        let (w, c) = (W::Medium, ink.ink1);
         let room = Rect::from_min_max(
             pos2(x, lane.top()),
             pos2(r.right() - 4.0 * k, lane.bottom()),
@@ -130,7 +133,7 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
         if room.width() < 8.0 * k {
             continue;
         }
-        let used = say(b, room, &sec.name, w, 11.0, c, Align2::LEFT_CENTER, s);
+        let used = say(b, room, &sec.name, w, 12.0, c, Align2::LEFT_CENTER, s);
         if bar_px >= 20.0 * k {
             let len = app
                 .arrangement
@@ -139,8 +142,10 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
                 .get(si)
                 .map_or("", String::as_str);
             let lx = used.map_or(x, |u| u.rect.right()) + 6.0 * k;
-            let need = width(b.ctx(), len, W::Regular, 10.0, s);
-            if lx + need <= room.right() {
+            let need = width(b.ctx(), len, W::Regular, 11.0, s);
+            // r51:desk — the board's chips say the name alone; the length only on a chip with
+            // room to spare after it (48 pt), so a chip never reads full.
+            if lx + need + 48.0 * k <= room.right() {
                 let r2 =
                     Rect::from_min_max(pos2(lx, lane.top()), pos2(room.right(), lane.bottom()));
                 let _ = say(
@@ -148,8 +153,8 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lane: Rect,
                     r2,
                     len,
                     W::Regular,
-                    10.0,
-                    ink.ink3,
+                    11.0,
+                    ink.ink2,
                     Align2::LEFT_CENTER,
                     s,
                 );

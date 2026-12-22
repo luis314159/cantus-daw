@@ -240,9 +240,16 @@ pub const MASTER_END: u32 = u32::MAX;
 pub const SEPARATOR: f32 = 12.0; // r40:tymp-ui — a band's gap (the groups sheets)
 /// The `+` after the last strip of the middle.
 pub const ADD: f32 = 24.0;
+/// r51:desk — docked, the `+` is the board's 28-pt boxed key (board «Calma que se lee», 1b).
+pub const ADD_DOCKED: f32 = 36.0;
+/// r51:desk — the boxed key's side.
+pub const ADD_KEY: f32 = 28.0;
 
 #[derive(Debug, Default)]
 pub struct Desk {
+    /// r51:desk — the desk shares the window with the arrangement drawn above it ([`docked`]),
+    /// set by the view before each refresh.
+    pub docked: bool,
     revision: Option<u64>,
     locale: Option<crate::i18n::Locale>,
     strips: usize,
@@ -317,14 +324,24 @@ pub struct Desk {
 }
 
 impl Desk {
+    /// r51:desk — the `+` column's width: wider docked, where it holds the boxed key.
+    pub fn add_w(&self) -> f32 {
+        if self.docked {
+            ADD_DOCKED
+        } else {
+            ADD
+        }
+    }
+
     /// Bring the cache up to date with the project; a no-op while nothing changed.
     pub fn refresh(&mut self, app: &CantusApp) {
         let rev = app.bus.revision();
         let p = app.project();
         let locale = crate::i18n::locale();
         // r48:desk — *Empty strips: fold*.
-        let wants =
-            app.settings.look.desk.empty_strips == crate::views::owner_look_desk::EmptyStrips::Fold;
+        // r51:desk — docked under the arrangement, folded until the user chooses.
+        let wants = app.settings.look.desk.empties(self.docked)
+            == crate::views::owner_look_desk::EmptyStrips::Fold;
         self.unfolded &= wants;
         let fold = (wants && !self.unfolded, app.selected_strip);
         let refold = match self.built_fold {
@@ -724,6 +741,23 @@ pub fn chain_text(effects: &[EffectSlot]) -> String {
         out.push_str(&format!("+{}", effects.len() - 2));
     }
     out
+}
+
+/// r51:desk — the desk shares the window with the arrangement: the arrangement was drawn
+/// this pass or the last (`now`), and the desk is on the main surface, not floating.
+pub fn docked(app: &CantusApp, now: u64) -> bool {
+    use crate::views::workspace::Pane;
+    app.session_view
+        .arrangement_pass
+        .is_some_and(|p| p + 1 >= now)
+        // On the main surface: not floating in a window of its own. (Asked of the main
+        // surface alone: `Workspace::is_floating` walks every surface through a list it
+        // makes, two allocations a frame — found by backtrace in round 51's pass 4.)
+        && app
+            .workspace
+            .dock
+            .find_main_surface_tab(&Pane::Mixer)
+            .is_some()
 }
 
 /// The width of an item at a strip pitch of `pitch` points.

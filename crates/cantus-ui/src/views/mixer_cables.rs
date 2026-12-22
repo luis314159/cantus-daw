@@ -807,8 +807,10 @@ fn jack(
         _ => ink.unwrap_or(tok.ring),
     };
     if quiet && ink.is_none() && target == Target::Idle {
-        // r48:desk — nothing plugged and no hand near: a dot where the jack is.
-        b.dot(c, 1.25, ring);
+        // r48:desk — nothing plugged and no hand near: a dot where the jack is; r51:desk — the
+        // board's disc, 2.2 pt in the strip's quiet ink (board «Calma que se lee»; was 1.25 in
+        // the ring's colour, hard to find).
+        b.dot(c, 2.2, p.ink3);
         return;
     }
     b.circle(c, wires::JACK_R, Fill::Solid(tok.hole));

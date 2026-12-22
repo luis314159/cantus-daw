@@ -902,14 +902,16 @@ fn layout(app: &mut CantusApp, f: &Frame) -> TimelineGeometry {
     geo.left = f.lanes.left();
     geo.width = f.lanes.width();
     geo.ruler_top = f.ruler.top();
-    geo.loop_lane_bottom = f.ruler.top() + LOOP_LANE_H;
+    // r51:desk — board «Regla que guía»: the sections on top, then the bars' row with the
+    // loop lane at its top (were the loop lane on top, the sections at the ruler's foot).
+    geo.loop_lane_bottom = f.ruler.top() + f.markers_h + LOOP_LANE_H;
     geo.body_top = f.lanes.top();
     geo.lanes_bottom = f.lanes.bottom();
     // The punch lane under the loop lane; the sections and markers lane at the ruler's foot
     // (r39:el-arrange; ADR 0060, 0113).
     geo.punch =
         (f.punch_h > 0.0).then_some((geo.loop_lane_bottom, geo.loop_lane_bottom + f.punch_h));
-    geo.markers = (f.markers_h > 0.0).then_some((f.ruler.bottom() - f.markers_h, f.ruler.bottom()));
+    geo.markers = (f.markers_h > 0.0).then_some((f.ruler.top(), f.ruler.top() + f.markers_h));
     geo.tempo = (f.tempo.height() > 0.0).then_some((f.tempo.top(), f.tempo.bottom()));
     geo.px_per_beat = v.px_per_beat;
     geo.scroll_beats = v.scroll_beats;
@@ -925,8 +927,13 @@ fn layout(app: &mut CantusApp, f: &Frame) -> TimelineGeometry {
 /// The band under the loop (and punch) lane where the bar numbers are.
 fn numbers_rect(geo: &TimelineGeometry, ruler: Rect) -> Rect {
     let top = geo.punch.map_or(geo.loop_lane_bottom, |p| p.1);
-    let bottom = geo.markers.map_or(ruler.bottom(), |m| m.0);
-    Rect::from_min_max(pos2(ruler.left(), top), pos2(ruler.right(), bottom))
+    Rect::from_min_max(pos2(ruler.left(), top), pos2(ruler.right(), ruler.bottom()))
+}
+
+/// r51:desk — whether `y` is in the loop lane, the top of the bars' row.
+fn in_loop_lane(geo: &TimelineGeometry, y: f32) -> bool {
+    let top = geo.markers.map_or(geo.ruler_top, |m| m.1);
+    y >= top && y < geo.loop_lane_bottom
 }
 
 /// The corner over the headers (r39:el-arrange): a plus in a well (the add-track menu),
@@ -935,9 +942,11 @@ fn numbers_rect(geo: &TimelineGeometry, ruler: Rect) -> Rect {
 fn corner(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     let ink = slate::Ink::of(s);
     let k = s.k;
+    // r51:desk — the sections' header on top, beside their lane (board «Regla que guía»);
+    // the add key and the count beside the bars.
     let row = Rect::from_min_max(
-        f.corner.min,
-        pos2(f.corner.right(), f.corner.top() + s.s(RULER_H)),
+        pos2(f.corner.left(), f.corner.top() + f.markers_h),
+        f.corner.max,
     );
     let plus = Rect::from_center_size(
         pos2(row.left() + 18.0 * k, row.center().y),
@@ -951,8 +960,8 @@ fn corner(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     let lanes_r = ui.interact(lanes_key, ui.id().with("arr-lanes-key"), Sense::click());
     super::device_chrome::publish(ui.ctx(), super::device_chrome::Spot::AddTrack, plus);
     let sections = Rect::from_min_max(
-        pos2(f.corner.left(), f.corner.bottom() - f.markers_h),
-        f.corner.max,
+        f.corner.min,
+        pos2(f.corner.right(), f.corner.top() + f.markers_h),
     );
     {
         let words = &app.arrangement.words;
@@ -1976,6 +1985,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
                 ruler::sections::paint(b, a, view, lane, s);
                 markers::paint(b, a, view, lane, s);
             }
+            ruler::end_mark(b, a, view, f.ruler, s); // r51:desk
         });
         ruler_st = rst;
         // The tempo track under the ruler, its name and tempo in the header column.
@@ -2071,15 +2081,14 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     // ---- the pointer's shape, and the hint for where it is ----------------------------
     if let Some(pos) = pointer {
         if pos.y < body_top && app.arrangement.drag.is_none() {
-            ui.ctx()
-                .set_cursor_icon(if pos.y < rect.top() + LOOP_LANE_H {
-                    egui::CursorIcon::ResizeHorizontal
-                } else {
-                    egui::CursorIcon::Text
-                });
+            ui.ctx().set_cursor_icon(if in_loop_lane(view, pos.y) {
+                egui::CursorIcon::ResizeHorizontal
+            } else {
+                egui::CursorIcon::Text
+            });
             hint::set_text(
                 ui.ctx(),
-                chrome::word("arrangement.ruler_tip"),
+                chrome::word("arrange_look.ruler_tip"),
                 "",
                 Caps::NONE,
             );
@@ -2184,7 +2193,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             if pos.y < body_top {
                 let beats = view.beats(pos.x).max(0.0);
                 app.seek(snap_to(beats_to_ticks(beats), mods.command));
-                if pos.y >= rect.top() + LOOP_LANE_H {
+                if !in_loop_lane(view, pos.y) {
                     app.focus_arrangement();
                     app.clear_time_selection();
                 }
@@ -2303,7 +2312,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             if pos.y < body_top {
                 app.arrangement.drag = None;
                 let at = snap_to(beats_to_ticks(view.beats(pos.x).max(0.0)), mods.command);
-                if pos.y < rect.top() + LOOP_LANE_H {
+                if in_loop_lane(view, pos.y) {
                     app.arrangement.looping = Some(at);
                 } else {
                     app.focus_arrangement();
@@ -2622,6 +2631,8 @@ enum Entry<'a> {
     /// the action's key is shown, the caller runs it.
     Shown(crate::keymap::Action, &'a str),
     Band(&'a str),
+    /// r51:desk — a menu's own title, words already made («Clip · Chords (4 bars)»).
+    Title(&'a str),
     /// Something of the view's own with a check mark: a setting switched on or off.
     Toggle(&'a str, bool),
     Separator,
@@ -2654,6 +2665,7 @@ fn menu(app: &mut CantusApp, ui: &mut egui::Ui, entries: &[Entry<'_>]) -> Option
                 enabled: true,
             },
             Entry::Band(label) => Item::Band(Src::Key(label)),
+            Entry::Title(words) => Item::Band(Src::Str(words)),
             Entry::Toggle(label, on) => Item::Action {
                 label: Src::Key(label),
                 check: if on { Check::On } else { Check::Off },
@@ -2910,7 +2922,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
         .and_then(|t| t.clip(clip))
         .map(|c| (c.muted, c.content_length.is_some(), c.audio.is_some()))
         .unwrap_or((false, false, false));
+    // r51:desk — board W15 («Menú que enseña»): the menu says whose it is at the top, its
+    // sections under small titles, the destructive entry last, after a line.
+    let title = clip_title(app, track, clip);
     let mut entries = vec![
+        Entry::Title(&title),
         Entry::Run(Action::SplitClip, "clip.split"),
         Entry::Run(Action::GlueClips, "clip.glue"),
         Entry::Run(Action::Duplicate, "clip.duplicate"),
@@ -2960,17 +2976,10 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
             },
         ));
     }
-    entries.push(Entry::Separator);
-    entries.push(Entry::Own("clip.delete"));
-    let delete = entries.len() - 1;
     if !is_audio {
         entries.push(Entry::Band("clip.color"));
     }
     match menu(app, ui, &entries) {
-        Some(i) if i == delete => {
-            app.delete_clip_selection();
-            ui.close();
-        }
         // r46:clip-make
         Some(i) if i == make_at => {
             if made {
@@ -3005,6 +3014,42 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     autolanes::clip_menu(app, ui, (track, clip));
     // r46:drum-song — a block's clip: back to the block's groove, out of the block.
     super::drum_blocks::clip_menu(app, ui, (track, clip));
+    // r51:desk — the destructive entry last, after a line, its key shown (board W15).
+    // r51 integration: Check::Danger — «Delete the clip» in the danger colour.
+    let last = [
+        Entry::Separator,
+        Entry::Shown(Action::Delete, "clip.delete"),
+    ];
+    if menu(app, ui, &last) == Some(1) {
+        app.delete_clip_selection();
+        ui.close();
+    }
+}
+
+/// r51:desk — the clip menu's title: «Clip · Chords (4 bars)», its length in whole bars or
+/// to a tenth.
+fn clip_title(app: &CantusApp, track: TrackId, clip: ClipId) -> String {
+    let p = app.project();
+    let Some(t) = p.track(track) else {
+        return String::new();
+    };
+    let Some(c) = t.clip(clip) else {
+        return String::new();
+    };
+    let name = if c.name.is_empty() { &t.name } else { &c.name };
+    let bars = crate::views::bars::bar_position(p, c.start + c.length)
+        - crate::views::bars::bar_position(p, c.start);
+    let n = if (bars - bars.round()).abs() < 0.05 {
+        format!("{}", bars.round() as i64)
+    } else {
+        format!("{bars:.1}")
+    };
+    let key = if n == "1" {
+        "arrange_look.clip_title.one"
+    } else {
+        "arrange_look.clip_title"
+    };
+    crate::i18n::tf(key, &[("name", name), ("n", &n)])
 }
 
 /// Normalise the selected audio clips (their loudest sample to −0.1 dBFS, through clip
