@@ -183,9 +183,9 @@ pub fn wave_solid(b: &mut Brush, rect: Rect, peaks: &[f32], ink: egui::Color32, 
         top[i] = pos2(x, cy - h);
         bottom[i] = pos2(x, cy + h);
     }
-    for i in 0..n - 1 {
-        b.polygon(&[top[i], top[i + 1], bottom[i + 1], bottom[i]], ink);
-    }
+    // One unfeathered strip (no seams between its quads), its edges anti-aliased by the
+    // two outlines.
+    b.between(&top[..n], &bottom[..n], ink);
     let w = b.px();
     b.polyline(&top[..n], w, ink);
     b.polyline(&bottom[..n], w, ink);
@@ -768,10 +768,12 @@ pub fn line(
 fn quiet_tag(b: &mut Brush, chip: Rect, word: &str, s: &Style) {
     let room = super::room::Room::of(&s.t);
     // Darker than the rows' ground in a dark room, a step of ink over it in a light one.
+    // The rows lie on the panel a step down (`samples_browser::show`): the tag a clear step
+    // under that in a dark room, over it in a light one.
     let fill = if room.dark {
-        crate::kit::color::mix(room.base, room.gutter, 0.85)
+        crate::kit::color::shade(s.t.panel, -0.16)
     } else {
-        crate::kit::color::mix(room.base, room.ink1, 0.08)
+        crate::kit::color::mix(s.t.panel, room.ink1, 0.09)
     };
     b.rrect(b.snap_rect(chip), chip.height() * 0.5, Fill::Solid(fill));
     let ink = crate::kit::color::ensure_contrast(room.ink2, fill, 4.5);
