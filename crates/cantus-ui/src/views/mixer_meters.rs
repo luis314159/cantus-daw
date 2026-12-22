@@ -293,7 +293,12 @@ mod tests {
     fn the_wave_keeps_the_last_levels_in_order() {
         let mut m = Meters::default();
         for i in 0..(WAVE_LEN + 10) {
-            m.strip(0, if i % 2 == 0 { 1.0 } else { 0.0 }, i as f64, true);
+            m.strip(
+                0,
+                if i % 2 == 0 { [1.0; 2] } else { [0.0; 2] },
+                i as f64,
+                true,
+            );
         }
         let w = m.wave(0).unwrap();
         assert_eq!(w.len(), WAVE_LEN);

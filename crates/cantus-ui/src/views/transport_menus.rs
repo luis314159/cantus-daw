@@ -500,6 +500,17 @@ impl Row {
         self.key = Some(action);
         self
     }
+    /// r51 — the app's own icon in the check column (board 12, `kit::menu::Check::Icon`).
+    fn icon(mut self, name: &'static str) -> Row {
+        self.check = crate::kit::menu::Check::Icon(name);
+        self
+    }
+    /// r51 — an action that deletes: the eraser and the destructive red
+    /// (`kit::menu::Check::Danger`).
+    fn danger(mut self) -> Row {
+        self.check = crate::kit::menu::Check::Danger;
+        self
+    }
     fn enabled(mut self, on: bool) -> Row {
         self.enabled = on;
         self
@@ -642,8 +653,10 @@ fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
 /// r51:w-editors — the Edit menu as the board W15 (`menu51.py`, `menus-A-*`) orders it: Undo
 /// and Redo first, the clipboard, «Select» and its rows under a section title, the magnet
 /// and following the playhead, the edits that remain, and the destructive Delete last, after
-/// a separator. The kit painter's icons, danger ink and section titles live on
-/// `r51/w-panels`; the spots that take them are marked `// r51 integration`.
+/// a separator. The icons, the danger ink and the section title are the kit painter's
+/// (`kit::menu`: `Check::Icon`, `Check::Danger`, `Item::Band`). The magnet and following keep
+/// their tick (what the user needs to read is whether they are on); the board's icons beside
+/// those two are not drawn, the painter's column holding one mark.
 fn edit_rows(app: &CantusApp) -> Vec<Row> {
     use crate::keymap::Action;
     let undo = app.bus.undo_label_key();
@@ -651,47 +664,42 @@ fn edit_rows(app: &CantusApp) -> Vec<Row> {
     // Through `run_action`, not straight to the note methods: these mean one thing in the
     // piano roll and another in the arrangement (ADR 0010).
     vec![
-        // r51 integration: Check::Icon("undo")
         Row::new("menu.undo", Do::Undo)
             .text(undo.map_or_else(
                 || t("menu.undo"),
                 |k| tf("menu.undo_named", &[("what", &t(k))]),
             ))
             .key(Action::Undo)
+            .icon("undo")
             .enabled(undo.is_some()),
-        // r51 integration: Check::Icon("redo")
         Row::new("menu.redo", Do::Redo)
             .text(redo.map_or_else(
                 || t("menu.redo"),
                 |k| tf("menu.redo_named", &[("what", &t(k))]),
             ))
             .key(Action::Redo)
+            .icon("redo")
             .enabled(redo.is_some()),
         Row::separator(),
-        // r51 integration: Check::Icon("slice")
-        Row::run(Action::Cut, "menu.cut"),
+        Row::run(Action::Cut, "menu.cut").icon("slice"),
         Row::run(Action::Copy, "menu.copy"),
         Row::run(Action::Paste, "menu.paste"),
         Row::run(Action::Duplicate, "menu.duplicate"),
         Row::separator(),
-        // r51 integration: section title (the kit's band until then)
+        // «Select», the section's title (the painter draws a band as the board's title).
         Row::band(Words::Key("menu51.select")),
-        // r51 integration: Check::Icon("select")
-        Row::run(Action::SelectAll, "menu51.select_all"),
+        Row::run(Action::SelectAll, "menu51.select_all").icon("select"),
         Row::run(Action::SelectLinked, "menu51.select_linked"),
         Row::run(Action::ClearSelection, "menu51.select_none"),
         Row::separator(),
-        // r51 integration: Check::Icon("snap") beside the check
         Row::new("menu51.snap", Do::ToggleSnap).checked(app.arrangement.snap),
-        // r51 integration: Check::Icon("follow") beside the check
         Row::new("menu51.follow", Do::ToggleFollow).checked(app.arrangement.follow),
         Row::separator(),
         Row::run(Action::Quantize, "menu.quantize"),
         // The selected strip's route menu (round 25).
         Row::run(Action::RouteMenu, "routing.menu.route_menu"),
         Row::separator(),
-        // r51 integration: Check::Danger (the destructive red) and Check::Icon("erase")
-        Row::run(Action::Delete, "menu.delete"),
+        Row::run(Action::Delete, "menu.delete").danger(),
     ]
 }
 

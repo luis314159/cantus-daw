@@ -150,9 +150,13 @@ fn body(app: &mut CantusApp, ui: &mut Ui) {
     let mut rs = app.project().recording.clone();
     let before = rs.clone();
     band_row(ui, "rec.options", &s);
-    // r51:w-editors — the dialog pattern (board W14): one sentence of what these decide.
-    // r51 integration: kit::dialog's lead sentence
-    sentence(ui, "rec51.sentence", &s);
+    // r51:w-editors — the dialog pattern (board 11): one sentence of what these decide,
+    // the pattern's own lead (`kit::dialog_parts`).
+    let w = (LABEL_W + CONTROL_W + 8.0) * s.k;
+    ui.vertical(|ui| {
+        ui.set_width(w);
+        kit::dialog_parts::lead(ui, &crate::i18n::t("rec51.sentence"));
+    });
 
     ui.horizontal(|ui| {
         label(ui, "rec.count_in", &s);
@@ -241,118 +245,42 @@ fn body(app: &mut CantusApp, ui: &mut Ui) {
         }
     });
     // r51:w-editors — the take mode as choice cards, each with what it does, the
-    // recommended one marked (the dialog pattern's cards).
-    // r51 integration: kit::dialog choice cards
+    // recommended one marked: the dialog pattern's cards (`kit::dialog_parts`), one to a row
+    // down the popover's narrow column.
     let modes = [TakeMode::Stack, TakeMode::Replace, TakeMode::Overdub];
-    for m in modes {
-        if choice_card(ui, m, rs.take_mode == m, m == TakeMode::Stack, &s) {
-            rs.take_mode = m;
+    let cards: Vec<kit::dialog_parts::Card> = modes
+        .iter()
+        .map(|&m| kit::dialog_parts::Card {
+            word: crate::i18n::t(crate::record_session::take_mode_key(m)),
+            line: crate::i18n::t(take_mode_line(m)),
+            recommended: m == TakeMode::Stack,
+            enabled: true,
+        })
+        .collect();
+    let mut sel = modes.iter().position(|&m| m == rs.take_mode).unwrap_or(0);
+    ui.vertical(|ui| {
+        ui.set_width(w);
+        let title = crate::i18n::t("rec.take_mode");
+        if kit::dialog_parts::cards_in(ui, Id::new("rec-take-mode"), &title, &mut sel, &cards, 1).0
+        {
+            rs.take_mode = modes[sel];
         }
-    }
+    });
     if rs != before {
         app.set_record_settings(rs);
     }
-    // r51:w-editors — the rest folded under «Details» (the dialog pattern).
-    // r51 integration: kit::dialog details fold
-    if details(ui, &s) {
-        // Low-latency monitoring (round 29, ADR 0064 §4).
-        super::freeze_monitor::popover_rows(app, ui, CONTROL_W);
-    }
+    // r51:w-editors — the rest folded under «Details» (the dialog pattern's fold): low-latency
+    // monitoring (round 29, ADR 0064 §4).
+    ui.vertical(|ui| {
+        ui.set_width(w);
+        let what = crate::i18n::t("rec51.details_what");
+        kit::dialog_parts::details(ui, Id::new("rec-options-details"), &what, |ui| {
+            super::freeze_monitor::popover_rows(app, ui, CONTROL_W);
+        });
+    });
     if ui.input(|i| i.pointer.any_released()) {
         app.end_gesture();
     }
-}
-
-/// r51:w-editors — the popover's one sentence, in ink 2, the width of its rows.
-fn sentence(ui: &mut Ui, key: &'static str, s: &Style) {
-    let w = (LABEL_W + CONTROL_W + 8.0) * s.k;
-    let (r, _) = ui.allocate_exact_size(vec2(w, s.d(22.0)), Sense::hover());
-    with_brush(ui.painter(), |b| {
-        let t = Text::key(key, Role::Label, s.t.text_dim)
-            .align(Align2::LEFT_CENTER)
-            .policy(Policy::Elide(Elide::End));
-        let _ = text::paint(b, r.shrink2(vec2(6.0 * s.k, 0.0)), &t, s.tk());
-    });
-}
-
-/// r51:w-editors — a take mode as a choice card: a radio, its name, «Recommended» on the one
-/// Cantus suggests, what it does under it; the chosen one ringed in the accent. Returns
-/// whether it was clicked.
-fn choice_card(ui: &mut Ui, mode: TakeMode, on: bool, recommended: bool, s: &Style) -> bool {
-    let k = s.k;
-    let w = (LABEL_W + CONTROL_W + 8.0) * k;
-    let (r, resp) = ui.allocate_exact_size(vec2(w, 40.0 * k), Sense::click());
-    let r = r.shrink2(vec2(4.0 * k, 1.0 * k));
-    let hot = resp.hovered();
-    with_brush(ui.painter(), |b| {
-        b.register(r, "rec_choice", &[kit::Tok::Panel, kit::Tok::Text], &[]);
-        let ground = if on {
-            kit::color::mix(s.t.panel, s.t.highlight, 0.10)
-        } else if hot {
-            kit::color::mix(s.t.panel, s.t.text, 0.05)
-        } else {
-            kit::color::mix(s.t.panel, s.t.text, 0.03)
-        };
-        b.rrect(b.snap_rect(r), s.r(5.0), Fill::Solid(ground));
-        if on {
-            let ring = kit::color::ensure_contrast(s.t.highlight, s.t.panel, 3.0);
-            b.rrect_stroke(b.snap_rect(r), s.r(5.0), (1.2 * k).max(b.px()), ring);
-        }
-        // The radio.
-        let c = pos2(r.left() + 14.0 * k, r.top() + 13.0 * k);
-        let ink = kit::color::ensure_contrast(s.t.text_dim, ground, 3.0);
-        b.circle_stroke(
-            c,
-            5.5 * k,
-            (1.2 * k).max(b.px()),
-            if on { s.t.highlight } else { ink },
-        );
-        if on {
-            b.circle(c, 3.0 * k, Fill::Solid(s.t.highlight));
-        }
-        let x = r.left() + 26.0 * k;
-        let name = Text::key(
-            crate::record_session::take_mode_key(mode),
-            Role::Control,
-            s.t.text,
-        )
-        .align(Align2::LEFT_CENTER);
-        let nr = Rect::from_min_max(
-            pos2(x, r.top() + 4.0 * k),
-            pos2(r.right() - 8.0 * k, r.top() + 22.0 * k),
-        );
-        let _ = text::paint(b, nr, &name, s.tk());
-        if recommended {
-            let tag = Text::key("rec51.recommended", Role::Label, s.t.text)
-                .caps(false)
-                .align(Align2::CENTER_CENTER);
-            let tw = text::measure(b.ctx(), &tag, s.tk()).x + 14.0 * k;
-            let tr = Rect::from_min_size(
-                pos2(r.right() - 8.0 * k - tw, r.top() + 5.0 * k),
-                vec2(tw, 16.0 * k),
-            );
-            b.rrect(
-                b.snap_rect(tr),
-                8.0 * k,
-                Fill::Solid(kit::color::mix(ground, s.t.highlight, 0.22)),
-            );
-            let _ = text::paint(b, tr, &tag, s.tk());
-        }
-        let what = Text::key(take_mode_line(mode), Role::Label, ink)
-            .caps(false)
-            .align(Align2::LEFT_CENTER)
-            .policy(Policy::Elide(Elide::End));
-        let wr = Rect::from_min_max(
-            pos2(x, r.top() + 21.0 * k),
-            pos2(r.right() - 8.0 * k, r.bottom() - 3.0 * k),
-        );
-        let _ = text::paint(b, wr, &what, s.tk());
-    });
-    if hot {
-        let tip = crate::i18n::t(take_mode_line(mode));
-        hint::set_text(ui.ctx(), &tip, "", Caps::NONE);
-    }
-    resp.clicked()
 }
 
 /// What a take mode does, in a line.
@@ -362,32 +290,6 @@ fn take_mode_line(mode: TakeMode) -> &'static str {
         TakeMode::Replace => "rec51.replace_line",
         TakeMode::Overdub => "rec51.overdub_line",
     }
-}
-
-/// r51:w-editors — «› Details», folded: a click opens what is used less (low-latency
-/// monitoring). Returns whether it is open.
-fn details(ui: &mut Ui, s: &Style) -> bool {
-    let id = Id::new("rec-options-details");
-    let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    let w = (LABEL_W + CONTROL_W + 8.0) * s.k;
-    let (r, resp) = ui.allocate_exact_size(vec2(w, s.d(22.0)), Sense::click());
-    with_brush(ui.painter(), |b| {
-        let ink = if resp.hovered() {
-            s.t.text
-        } else {
-            s.t.text_dim
-        };
-        let c = pos2(r.left() + 10.0 * s.k, r.center().y);
-        let g = Rect::from_center_size(c, vec2(9.0, 9.0) * s.k);
-        glyph::paint(b, g, if open { Glyph::Down } else { Glyph::Next }, ink);
-        let t = Text::key("rec51.details", Role::Label, ink).align(Align2::LEFT_CENTER);
-        let tr = Rect::from_min_max(pos2(r.left() + 20.0 * s.k, r.top()), r.max);
-        let _ = text::paint(b, tr, &t, s.tk());
-    });
-    if resp.clicked() {
-        ui.data_mut(|d| d.insert_temp(id, !open));
-    }
-    open
 }
 
 /// The click's level: a value in a well, dragged (200 pt for −24…+6 dB, Shift for fine),

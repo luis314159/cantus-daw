@@ -2630,6 +2630,9 @@ enum Entry<'a> {
     /// Something of the view's own that does what an action does, somewhere particular:
     /// the action's key is shown, the caller runs it.
     Shown(crate::keymap::Action, &'a str),
+    /// r51 — a [`Entry::Shown`] that deletes: the eraser and the destructive red
+    /// (`kit::menu::Check::Danger`, board 12).
+    Danger(crate::keymap::Action, &'a str),
     Band(&'a str),
     /// r51:desk — a menu's own title, words already made («Clip · Chords (4 bars)»).
     Title(&'a str),
@@ -2647,7 +2650,7 @@ fn menu(app: &mut CantusApp, ui: &mut egui::Ui, entries: &[Entry<'_>]) -> Option
     let keys: Vec<Option<String>> = entries
         .iter()
         .map(|e| match e {
-            Entry::Run(a, _) | Entry::Shown(a, _) => {
+            Entry::Run(a, _) | Entry::Shown(a, _) | Entry::Danger(a, _) => {
                 app.keymap.bindings_for(*a).first().map(|b| b.display())
             }
             _ => None,
@@ -2660,6 +2663,13 @@ fn menu(app: &mut CantusApp, ui: &mut egui::Ui, entries: &[Entry<'_>]) -> Option
             Entry::Run(_, label) | Entry::Own(label) | Entry::Shown(_, label) => Item::Action {
                 label: Src::Key(label),
                 check: Check::None,
+                shortcut: k.as_deref(),
+                submenu: false,
+                enabled: true,
+            },
+            Entry::Danger(_, label) => Item::Action {
+                label: Src::Key(label),
+                check: Check::Danger,
                 shortcut: k.as_deref(),
                 submenu: false,
                 enabled: true,
@@ -3014,11 +3024,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     autolanes::clip_menu(app, ui, (track, clip));
     // r46:drum-song — a block's clip: back to the block's groove, out of the block.
     super::drum_blocks::clip_menu(app, ui, (track, clip));
-    // r51:desk — the destructive entry last, after a line, its key shown (board W15).
-    // r51 integration: Check::Danger — «Delete the clip» in the danger colour.
+    // r51:desk — the destructive entry last, after a line, its key shown, in the danger
+    // colour (board W15).
     let last = [
         Entry::Separator,
-        Entry::Shown(Action::Delete, "clip.delete"),
+        Entry::Danger(Action::Delete, "clip.delete"),
     ];
     if menu(app, ui, &last) == Some(1) {
         app.delete_clip_selection();
