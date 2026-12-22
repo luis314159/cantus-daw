@@ -244,6 +244,12 @@ pub fn use_face(ctx: &Context, face: crate::kit::system::Face) -> bool {
 /// and no chain ever used them). Same bytes, same 0.9 scale as egui gave it.
 const EMOJI: &str = "emoji-icon-font";
 
+/// r51:w-editors — the music signs ♭ ♮ ♯ (Noto Music, SIL OFL 1.1, subset to those three by
+/// `tools/fonts/music_signs.py`): none of the interface's faces has them, so every chain
+/// holds this before the emoji fallback and a note named «C♯4» never shows a box.
+pub const MUSIC_SIGNS: &str = "music-signs";
+static MUSIC_SIGNS_TTF: &[u8] = include_bytes!("../assets/fonts/NotoMusic-Signs.ttf");
+
 /// The fonts Cantus draws with: the bundled IBM Plex faces, each family's chain falling
 /// back to the emoji face so a stray symbol still resolves to something rather than a
 /// tofu box. `tests/font_coverage.rs` checks every character the interface shows against
@@ -258,6 +264,19 @@ pub fn font_definitions() -> egui::FontDefinitions {
                     scale: 0.90,
                     ..Default::default()
                 }),
+        ),
+    );
+    // r51:w-editors — the music signs, the size of the capitals beside them (a sharp is 0.76
+    // em tall, Plex's capitals 0.70) and raised 0.15 em: Noto Music centres them on a staff
+    // line near the baseline, the letters' middle is 0.35 em up.
+    fonts.font_data.insert(
+        MUSIC_SIGNS.to_owned(),
+        Arc::new(
+            egui::FontData::from_static(MUSIC_SIGNS_TTF).tweak(egui::FontTweak {
+                scale: 0.92,
+                y_offset_factor: -0.15,
+                ..Default::default()
+            }),
         ),
     );
     let mut add = |key: &str, bytes: &'static [u8]| {
@@ -298,6 +317,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
         if back != first {
             v.push(back.to_owned());
         }
+        v.push(MUSIC_SIGNS.to_owned()); // r51:w-editors
         v.push(EMOJI.to_owned());
         v
     };
@@ -314,7 +334,13 @@ pub fn font_definitions() -> egui::FontDefinitions {
     }
     // The units' lettering (ADR 0074) and the plain mono readout: IBM Plex, whatever the
     // theme's face.
-    let plain = |first: &str| vec![first.to_owned(), EMOJI.to_owned()];
+    let plain = |first: &str| {
+        vec![
+            first.to_owned(),
+            MUSIC_SIGNS.to_owned(), // r51:w-editors
+            EMOJI.to_owned(),
+        ]
+    };
     for (name, key) in [
         (role::PLEX_SANS, SANS),
         (role::PLEX_SANS_STRONG, SANS_STRONG),

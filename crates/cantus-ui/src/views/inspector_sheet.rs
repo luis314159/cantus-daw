@@ -383,6 +383,31 @@ pub struct Sheet<'a> {
     pub col: f32,
     /// Where the last LED row's key is (a learn spot goes over it).
     pub last_led: Rect,
+    /// r51:w-editors — folded sections drawn as tiles two to a row (the board «Ficha del
+    /// canal»), and the right half of the last row while it waits for its tile.
+    pub flow: Flow,
+}
+
+/// r51:w-editors — whether a folded section is a tile (two to a row, its value under its
+/// name, a click opens it in place) or round 39's row; and the half row still free.
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Flow {
+    pub on: bool,
+    /// The card look is in force (the EQ's words a size up: 11 and 12).
+    pub card: bool,
+    /// A tile waiting for its pair: its key, its value, its id and the row kept for it. It
+    /// is drawn half wide when a second tile comes, the whole row wide when none does.
+    left: Option<(NameBuf, NameBuf, Id, Rect)>,
+}
+
+/// r51:w-editors — whether the folding section `key` is open (its tile or row clicked).
+pub fn is_open(ctx: &egui::Context, key: &str) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(fold_id(key)).unwrap_or(false))
+}
+
+/// r51:w-editors — open or fold the section `key`.
+pub fn set_open(ctx: &egui::Context, key: &str, open: bool) {
+    ctx.data_mut(|d| d.insert_temp(fold_id(key), open));
 }
 
 impl<'a> Sheet<'a> {
@@ -544,7 +569,14 @@ impl<'a> Sheet<'a> {
             .ui
             .data_mut(|d| *d.get_temp_mut_or_insert_with(id, || open_by_default));
         if open {
+            // An open section takes the whole width: a tile waiting for its pair has the
+            // row to itself.
+            self.end_pair();
             return true;
+        }
+        if self.flow.on {
+            self.tile(key, state, id);
+            return false;
         }
         let s = self.s;
         let p = look::Pal::of(&s);
@@ -612,6 +644,132 @@ impl<'a> Sheet<'a> {
             self.ui.data_mut(|d| d.insert_temp(id, true));
         }
         false
+    }
+
+    /// r51:w-editors — a folded section as a tile (the board's «Más»): its name Regular 11
+    /// in ink 3, its value Medium 12 in ink 1 under it, a › at its right; two to a row, 40
+    /// high, 6 apart. A click opens the section in place, whose band folds it again.
+    fn tile(&mut self, key: &str, state: &str, id: Id) {
+        let s = self.s;
+        let (m, gap, h, under) = (s.s(10.0), s.s(6.0), s.s(40.0), s.s(4.0));
+        let w = self.width();
+        let top = self.ui.cursor().top();
+        // The tile waiting for its pair, if nothing was laid out under its row since: the
+        // two share the row.
+        match self.flow.left.take() {
+            Some((k0, v0, id0, row)) if (top - (row.bottom() + under)).abs() < 0.5 => {
+                let cw = ((row.width() - 2.0 * m - gap) * 0.5).max(10.0);
+                let left = Rect::from_min_size(pos2(row.left() + m, row.top()), Vec2::new(cw, h));
+                let right =
+                    Rect::from_min_size(pos2(left.right() + gap, row.top()), Vec2::new(cw, h));
+                self.paint_tile(left, &k0, &v0, id0);
+                self.paint_tile(right, key, state, id);
+                return;
+            }
+            Some(stale) => {
+                self.flow.left = Some(stale);
+                self.end_pair();
+            }
+            None => {}
+        }
+        let (row, _) = self
+            .ui
+            .allocate_exact_size(Vec2::new(w, h + under), Sense::hover());
+        let row = Rect::from_min_size(row.min, Vec2::new(row.width(), h));
+        self.flow.left = Some((name(key), name(state), id, row));
+    }
+
+    /// r51:w-editors — a tile left without a pair takes its whole row (an odd count never
+    /// leaves one hanging alone at the left).
+    pub fn end_pair(&mut self) {
+        if let Some((k, v, id, row)) = self.flow.left.take() {
+            let m = self.s.s(10.0);
+            let r = Rect::from_min_max(
+                pos2(row.left() + m, row.top()),
+                pos2(row.right() - m, row.bottom()),
+            );
+            self.paint_tile(r, &k, &v, id);
+        }
+    }
+
+    /// r51:w-editors — the tiles end here (the rows after them are the sheet's own).
+    pub fn end_tiles(&mut self) {
+        self.end_pair();
+        self.flow.on = false;
+    }
+
+    fn paint_tile(&mut self, r: Rect, key: &str, state: &str, id: Id) {
+        use crate::views::mixer::look::{self, W};
+        let s = self.s;
+        let resp = self.ui.interact(r, id.with("tile"), Sense::click());
+        let p = look::Pal::of(&s);
+        let hot = resp.hovered();
+        let fill = if hot {
+            crate::kit::color::mix(p.surface, p.ink1, 0.05)
+        } else {
+            p.surface
+        };
+        self.b
+            .register(r, "inspector_tile", &[Tok::Strip, Tok::Text], &[]);
+        self.b
+            .rrect(self.b.snap_rect(r), s.r(5.0), Fill::Solid(fill));
+        let x = r.left() + s.s(8.0);
+        let right = r.right() - s.s(18.0);
+        // A section with nothing to say reads «None» («No» for Freeze), never blank.
+        let empty_word = if state.trim().is_empty() {
+            let k = if key.contains("freeze") {
+                "inspector51.no"
+            } else {
+                "inspector.none"
+            };
+            Some(name(self.fmt.tr(k)))
+        } else {
+            None
+        };
+        let state = empty_word.as_deref().unwrap_or(state);
+        let title = self.fmt.tr(key);
+        look::say(
+            self.b,
+            &s,
+            title,
+            x,
+            r.top() + s.s(16.0),
+            Align2::LEFT_BOTTOM,
+            (right - x).max(8.0),
+            11.0,
+            W::Regular,
+            p.ink3,
+        );
+        look::say(
+            self.b,
+            &s,
+            state,
+            x,
+            r.top() + s.s(33.0),
+            Align2::LEFT_BOTTOM,
+            (right - x).max(8.0),
+            12.0,
+            W::Medium,
+            p.ink1,
+        );
+        let c = pos2(r.right() - s.s(11.0), r.center().y);
+        let ink = if hot { p.ink1 } else { p.ink3 };
+        self.b.polyline(
+            &[
+                pos2(c.x - 2.0 * s.k, c.y - 4.0 * s.k),
+                pos2(c.x + 2.0 * s.k, c.y),
+                pos2(c.x - 2.0 * s.k, c.y + 4.0 * s.k),
+            ],
+            1.2 * s.k,
+            ink,
+        );
+        if hot {
+            let name = self.fmt.tr(key);
+            hint::set_text(self.ui.ctx(), name, state, Caps::NONE);
+        }
+        if resp.clicked() {
+            self.ui.data_mut(|d| d.insert_temp(id, true));
+        }
     }
 
     /// Allocate one label | value row.
@@ -1060,6 +1218,7 @@ pub fn name(s: &str) -> NameBuf {
 
 /// A short name kept on the stack: hint names are one line, so 64 bytes hold them without
 /// touching the heap; a longer one is cut at a character boundary.
+#[derive(Copy, Clone, Debug)]
 pub struct NameBuf {
     buf: [u8; 64],
     len: usize,

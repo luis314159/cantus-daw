@@ -1,0 +1,7 @@
+# Ronda 51 (w-editors): roll51
+roll51.settings.page = Piano roll
+roll51.settings.band = Piano roll
+roll51.settings.look = Aspecto
+roll51.settings.lined = Rejilla que se lee
+roll51.settings.classic = Ronda 45
+roll51.settings.look_note = Rejilla que se lee: tres pesos de línea, filas de 16 pt, las notas de las otras pistas en sus propios colores, una escala de velocidad. La de la ronda 45 conserva la rejilla anterior.

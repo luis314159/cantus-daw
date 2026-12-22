@@ -67,6 +67,7 @@ pub mod owner_look_desk; // r48:desk — the desk's look choices (ADR 0184)
 pub mod owner_look_more; // r45:looks — round 45's look choices (ADR 0177)
 pub mod palette;
 pub mod piano_roll;
+pub mod piano_roll_settings; // r51:w-editors
 pub mod picker;
 pub mod picker_cover;
 pub mod picker_details;

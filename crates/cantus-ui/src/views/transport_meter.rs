@@ -138,10 +138,26 @@ fn label_w(ctx: &egui::Context, s: &Style) -> f32 {
         .fold(0.0, f32::max)
 }
 
+/// The lanes' width beside the mode word (r51:w-editors: the board's 84; round 45: 88).
+const LANES_W: f32 = 84.0;
+
+/// The loudest peak's figure: its width («−88.8», Value 12).
+fn figure_w(ctx: &egui::Context, s: &Style) -> f32 {
+    p::measure(ctx, "\u{2212}88.8", Role::Value, 12.0, s)
+}
+
 /// The meter's widths: compact (the lanes alone, 92) and full (the mode word before them,
-/// 132), wider where a language's word needs it.
+/// the loudest peak's figure after them — round 51, the board), wider where a language's
+/// word needs it.
 pub fn widths(ctx: &egui::Context, s: &Style) -> (f32, f32) {
-    let full = (8.0 * s.k + label_w(ctx, s) + 4.0 * s.k + 88.0 * s.k + 10.0 * s.k).max(132.0 * s.k);
+    let full = (8.0 * s.k
+        + label_w(ctx, s)
+        + 4.0 * s.k
+        + LANES_W * s.k
+        + 6.0 * s.k
+        + figure_w(ctx, s)
+        + 8.0 * s.k)
+        .max(160.0 * s.k);
     (92.0 * s.k, full)
 }
 
@@ -159,9 +175,10 @@ fn lanes_paint(
     let groove = mix(s.t.well, p::ink4(s), 0.28);
     let (amber, red) = (pos_of(-6.0), pos_of(-1.0));
     for (i, lv) in levels.into_iter().enumerate() {
+        // r51:w-editors — lanes 4 high and 2 apart (round 45: 3 and 2), easier to read.
         let lane = Rect::from_min_size(
-            Pos2::new(lanes.left(), lanes.top() + i as f32 * 5.0 * k),
-            Vec2::new(lanes.width(), 3.0 * k),
+            Pos2::new(lanes.left(), lanes.top() + i as f32 * 6.0 * k),
+            Vec2::new(lanes.width(), 4.0 * k),
         );
         let lane = b.snap_rect(lane);
         b.rrect(lane, 1.0 * k, Fill::Solid(groove));
@@ -183,15 +200,20 @@ fn lanes_paint(
         seg(b, red, at, s.t.meter_clip);
     }
     let ticks_y = lanes.top() + 11.0 * k;
-    for db in [-48.0f32, -24.0, -12.0, -6.0, 0.0] {
+    for db in [-48.0f32, -24.0, -12.0, -6.0] {
         let x = b.snap_mid(lanes.left() + lanes.width() * pos_of(db));
-        let (h, c) = if db == 0.0 {
-            (3.0, ink3(s))
-        } else {
-            (2.0, p::ink4(s))
-        };
-        b.vline(x, ticks_y, ticks_y + h * k, b.px(), c);
+        b.vline(x, ticks_y, ticks_y + 2.0 * k, b.px(), p::ink4(s));
     }
+    // r51:w-editors — the 0 dB mark through both lanes (the board): 1.5 pt, held at 3:1.
+    let x = lanes.left() + lanes.width() * pos_of(0.0);
+    let unity = crate::kit::color::ensure_contrast(ink3(s), s.t.well, 3.0);
+    b.vline(
+        x,
+        lanes.top() - 2.0 * k,
+        lanes.top() + 12.0 * k,
+        (1.5 * k).max(b.px()),
+        unity,
+    );
     let mark = if lufs { TARGET_LUFS } else { hold };
     if mark.is_finite() && pos_of(mark) > 0.0 {
         let x = b.snap_mid(lanes.left() + lanes.width() * pos_of(mark));
@@ -203,6 +225,12 @@ fn lanes_paint(
             ink1(s),
         );
     }
+}
+
+thread_local! {
+    /// r51:w-editors — the figure shown and the tenths it was written for.
+    static FIGURE: std::cell::RefCell<(Option<Option<i32>>, String)> =
+        const { std::cell::RefCell::new((None, String::new())) };
 }
 
 pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool) {
@@ -218,14 +246,19 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
     let row = p::row(r, s);
     let mw = if compact { 92.0 * k } else { full };
     let well = Rect::from_min_size(row.min, Vec2::new(mw, row.height()));
+    let fig_w = if compact {
+        0.0
+    } else {
+        figure_w(ui.ctx(), s) + 6.0 * k
+    };
     let x0 = if compact {
         8.0 * k
     } else {
-        mw - 88.0 * k - 10.0 * k
+        mw - LANES_W * k - 8.0 * k - fig_w
     };
     let lanes = Rect::from_min_max(
         Pos2::new(well.left() + x0, well.top() + 6.0 * k),
-        Pos2::new(well.right() - 10.0 * k, well.top() + 15.0 * k),
+        Pos2::new(well.right() - 8.0 * k - fig_w, well.top() + 16.0 * k),
     );
     let label_r = Rect::from_min_max(
         well.min,
@@ -337,6 +370,49 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
             },
             lufs,
         );
+        if !compact {
+            // r51:w-editors — the loudest peak (or integrated loudness), in figures.
+            let v = if lufs {
+                loud.integrated
+            } else if held > 0.0 {
+                db(held)
+            } else {
+                f32::NEG_INFINITY
+            };
+            let fr = Rect::from_min_max(
+                Pos2::new(well.right() - fig_w, well.top()),
+                Pos2::new(well.right() - 8.0 * k, well.bottom()),
+            );
+            FIGURE.with(|f| {
+                let mut f = f.borrow_mut();
+                let key = if v.is_finite() {
+                    Some((v * 10.0).round() as i32)
+                } else {
+                    None
+                };
+                if f.0 != Some(key) || f.1.is_empty() {
+                    f.0 = Some(key);
+                    f.1.clear();
+                    match key {
+                        Some(t) if t < 0 => {
+                            let _ = write!(f.1, "\u{2212}{:.1}", -t as f32 / 10.0);
+                        }
+                        Some(t) => {
+                            let _ = write!(f.1, "{:.1}", t as f32 / 10.0);
+                        }
+                        None => f.1.push('\u{2014}'),
+                    }
+                }
+                let ink = if clip && !lufs {
+                    s.t.meter_clip
+                } else if key.is_some() {
+                    ink1(s)
+                } else {
+                    ink3(s)
+                };
+                p::words(b, fr, &f.1, Role::Value, 12.0, ink, Align2::RIGHT_CENTER, s);
+            });
+        }
         if clip && !lufs {
             let lamp = Rect::from_min_size(
                 Pos2::new(well.right() - 7.0 * k, well.top() + 5.0 * k),

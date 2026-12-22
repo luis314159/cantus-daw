@@ -925,17 +925,16 @@ fn a_chosen_sound_shows_its_card_and_its_waveform_plays_it() {
     let (card, wave) = g.detail.expect("the chosen sound's card");
     let inside = |s: &str| texts.iter().any(|(t, r)| t == s && card.contains_rect(*r));
     assert!(inside("Pad Swell F#m"), "its name: {texts:?}");
-    // r39:lo-rest — where it lives under its name; on the keys' line inside the card,
-    // its length and what it is in numbers.
-    assert!(inside("Sounds"), "its place: {texts:?}");
+    // r51:w-editors — the board «Formas de onda»: under its name the sound's own line (its
+    // key in words, its length, its rate; where it lives is on the hint), and on the keys'
+    // line «Follows the tempo».
     assert!(
-        texts
-            .iter()
-            .any(|(t, r)| t == "0:00.1 \u{b7} 44.1 kHz \u{b7} Mono" && card.contains_rect(*r)),
-        "its numbers in the card: {texts:?}"
+        inside("F\u{266f} minor \u{b7} 0.1 s \u{b7} 44.1 kHz"),
+        "its line: {texts:?}"
     );
+    assert!(inside("Follows the tempo"), "its keys: {texts:?}");
     assert!(
-        inside("F#m") && inside("Melodic"),
+        inside("F\u{266f}m") && inside("Melodic"),
         "its tags as chips: {texts:?}"
     );
     let list_bottom = g
@@ -1156,12 +1155,15 @@ fn the_preview_s_star_lists_a_sound_under_favourites() {
         .unwrap()
         .detail
         .expect("the card");
+    // r51:w-editors — the board's 32 (round 39: 38).
     assert!(
-        (wave.height() - 38.0).abs() < 0.5,
-        "the well is 38 high: {wave:?}"
+        (wave.height() - 32.0).abs() < 0.5,
+        "the well is 32 high: {wave:?}"
     );
     let inside = |s: &str| texts.iter().any(|(t, r)| t == s && card.contains_rect(*r));
-    assert!(inside("My kick") && inside("My Sounds"), "{texts:?}");
+    // r51:w-editors — its name; where it lives is on the hint now (the board's line says
+    // what the sound is).
+    assert!(inside("My kick"), "{texts:?}");
     // Its keys are inside the card: play, loop beside it, the level.
     let g = a.samples.geometry.as_ref().unwrap();
     let key = g.preview_key.expect("the play key");

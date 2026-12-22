@@ -7,14 +7,16 @@ use super::samples_paint as paint;
 use super::samples_thumbs::{self, Thumb, FAMILIES};
 use crate::app::CantusApp;
 use crate::i18n::t;
-use crate::kit::color::{shade, with_alpha};
+use crate::kit::color::with_alpha;
 use crate::kit::text::{self, Role, Src, Text};
 use crate::kit::{with_brush, Fill, Style};
 use egui::{pos2, vec2, Align2, Rect, Sense, Ui};
 use std::path::Path;
 
 /// The card's height at 100 %.
-pub const HEIGHT: f32 = 118.0; // r39:lo-rest: name, place, a 38-high well, the keys (r37: 84)
+/// r51:w-editors — the player at the browser's foot: name, the sound's line, a 32-high well,
+/// the keys (round 39: 118 as a card over the foot; r37: 84).
+pub const HEIGHT: f32 = 108.0;
 /// The least body height that keeps a card (below it the list has the room).
 pub const MIN_BODY: f32 = 330.0;
 
@@ -105,10 +107,62 @@ pub fn fitted(peaks: &[f32; samples_thumbs::COLUMNS]) -> [f32; samples_thumbs::C
     peaks.map(|p| (p * gain).min(1.0))
 }
 
+/// r51:w-editors — a sound's line: its key in words where its name says one, its length and
+/// its rate ("F♯ minor · 2.6 s · 48 kHz").
+pub fn sound_line(stem: &str, th: Option<&Thumb>) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(k) = samples_thumbs::key_in(stem) {
+        parts.push(key_words(&k));
+    }
+    if let Some(th) = th {
+        parts.push(format!("{:.1} s", th.seconds.max(0.0)));
+        if th.rate > 0 {
+            let khz = th.rate as f32 / 1000.0;
+            parts.push(if (khz - khz.round()).abs() < 0.05 {
+                format!("{khz:.0} kHz")
+            } else {
+                format!("{khz:.1} kHz")
+            });
+        }
+    }
+    parts.join(" \u{b7} ")
+}
+
+/// A key as a name writes it ("F#m", "C") in words: "F♯ minor", "C major", in the user's
+/// note names.
+pub fn key_words(key: &str) -> String {
+    let minor = key.ends_with('m') && key.len() > 1;
+    let root = key.trim_end_matches('m');
+    let pc = match root.chars().next().map(|c| c.to_ascii_uppercase()) {
+        Some('C') => 0,
+        Some('D') => 2,
+        Some('E') => 4,
+        Some('F') => 5,
+        Some('G') => 7,
+        Some('A') => 9,
+        Some('B') => 11,
+        _ => return key.to_string(),
+    };
+    let shift: i32 = if root.contains('#') || root.contains('\u{266f}') {
+        1
+    } else if root.len() > 1 && (root.ends_with('b') || root.contains('\u{266d}')) {
+        -1
+    } else {
+        0
+    };
+    let name = crate::note_names::key_class((pc + shift).rem_euclid(12));
+    let mode = if minor {
+        t("browser51.minor")
+    } else {
+        t("browser51.major")
+    };
+    crate::i18n::tf("browser51.key", &[("root", &name), ("mode", &mode)])
+}
+
 /// The preview's parts in `rect` (des-views, *Preview*): the name and the star on the
 /// first line, the place under it, the waveform's well, 38 high, then the keys' line.
 pub fn card_rects(rect: Rect, k: f32) -> (Rect, Rect, Rect, Rect, Rect) {
-    let inner = rect.shrink2(vec2(10.0 * k, 6.0 * k));
+    let inner = rect.shrink2(vec2(10.0 * k, 7.0 * k));
     let title = Rect::from_min_size(inner.min, vec2(inner.width(), 18.0 * k));
     let star = Rect::from_center_size(
         pos2(inner.right() - 8.0 * k, title.center().y),
@@ -116,18 +170,18 @@ pub fn card_rects(rect: Rect, k: f32) -> (Rect, Rect, Rect, Rect, Rect) {
     );
     let place = Rect::from_min_size(
         pos2(inner.left(), title.bottom()),
-        vec2(inner.width(), 14.0 * k),
+        vec2(inner.width(), 15.0 * k),
     );
     let well = Rect::from_min_size(
-        pos2(inner.left(), place.bottom() + 6.0 * k),
+        pos2(inner.left(), place.bottom() + 4.0 * k),
         vec2(inner.width(), WELL * k),
     );
-    let keys = Rect::from_min_max(pos2(inner.left(), well.bottom() + 6.0 * k), inner.max);
+    let keys = Rect::from_min_max(pos2(inner.left(), well.bottom() + 4.0 * k), inner.max);
     (title, star, place, well, keys)
 }
 
-/// The waveform's well, at 100 %.
-pub const WELL: f32 = 38.0;
+/// The waveform's well, at 100 % (r51:w-editors: the board's 32; round 39: 38).
+pub const WELL: f32 = 32.0;
 
 /// Draw the card for `path` in `rect`; returns the waveform's rect (a click plays).
 pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path) -> Rect {
@@ -139,6 +193,9 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
     let name = super::samples_browser::shown_name(&stem).to_string();
+    // r51:w-editors — under its name the sound's own line: its key in words, its length,
+    // its rate («F♯ minor · 2.6 s · 48 kHz»); where it lives is on the hint.
+    let info = sound_line(&stem, th.as_deref());
     let where_ = place(app, path);
     let (title, star, place_r, wave, _) = card_rects(rect, k);
     let resp = ui.interact(wave, egui::Id::new("samples-detail-wave"), Sense::click());
@@ -160,8 +217,15 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
             &[crate::kit::Tok::Panel, crate::kit::Tok::Text],
             &[],
         );
-        let m = crate::kit::light::Material::of(&s.t);
-        crate::kit::light::recess(b, rect, s.r(4.0), shade(s.t.panel, -0.02), &m, 1.0, k);
+        // r51:w-editors — the player's ground: the toolbar's surface, a line over it.
+        b.rect(b.snap_rect(rect), Fill::Solid(room.surface));
+        b.hline(
+            rect.left(),
+            rect.right(),
+            b.snap(rect.top()) + 0.5 * b.px(),
+            b.px(),
+            room.edge,
+        );
         // The star: outlined in ink 3, filled in `solo` once starred.
         let (g, ink) = if starred {
             (crate::kit::glyph_browser::Glyph::StarFilled, room.solo)
@@ -176,7 +240,7 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
             Rect::from_min_max(title.min, pos2(star.left() - 6.0 * k, title.bottom())),
             s,
             Src::Str(&name),
-            Role::Title,
+            Role::Control,
             room.ink1,
             Align2::LEFT_CENTER,
         );
@@ -215,7 +279,7 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
             b,
             Rect::from_min_max(place_r.min, pos2(x - 6.0 * k, place_r.bottom())),
             s,
-            Src::Str(&where_),
+            Src::Str(&info),
             Role::Label,
             room.ink3,
             Align2::LEFT_CENTER,
@@ -232,7 +296,6 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
         b.rrect(w.shrink(b.px()), s.r(3.0), Fill::Solid(fill));
         if let Some(th) = th.as_ref() {
             let body = w.shrink2(vec2(4.0 * k, 3.0 * k));
-            let rest = crate::kit::color::mix(room.well, room.ink2, 0.80);
             // Drawn to the sound's own loudest column (a quiet sound reads, not a flat
             // line), at most 16 times up.
             let peaks = fitted(&th.peaks);
@@ -245,12 +308,15 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
                     let x = body.left() + body.width() * i as f32 / (n - 1) as f32;
                     let a = Rect::from_min_max(body.min, pos2(x, body.bottom()));
                     let z = Rect::from_min_max(pos2(x, body.top()), body.max);
-                    paint::wave(b, a, &th.peaks[..=i], room.accent, s);
-                    paint::wave(b, z, &th.peaks[i..], rest, s);
+                    // r51:w-editors — solid, as the board: heard in the accent, the rest a
+                    // step quieter.
+                    let rest = crate::kit::color::mix(room.well, room.accent, 0.55);
+                    paint::wave_solid(b, a, &th.peaks[..=i], room.accent, s);
+                    paint::wave_solid(b, z, &th.peaks[i..], rest, s);
                     let at = b.snap(body.left() + body.width() * f);
                     b.vline(at, w.top() + b.px(), w.bottom() - b.px(), b.px(), room.ink1);
                 }
-                None => paint::wave(b, body, &th.peaks, room.accent, s),
+                None => paint::wave_solid(b, body, &th.peaks, room.accent, s),
             }
         }
     });
@@ -258,7 +324,7 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
         crate::kit::hint::set_text(
             ui.ctx(),
             &t("samples.preview.play"),
-            &name,
+            &where_,
             crate::kit::hint::Caps::NONE,
         );
     }

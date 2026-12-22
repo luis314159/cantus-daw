@@ -1,0 +1,6 @@
+# Round 51 (w-editors): key_names
+# Every key here needs its twin in key_names.es.txt.
+key_names.band = Key names on the keyboard
+key_names.only_c = Only C
+key_names.all = Every key
+key_names.what = Which keys of the piano roll's keyboard carry their name, in your note names (C D E or Do Re Mi)

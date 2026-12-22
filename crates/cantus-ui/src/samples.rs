@@ -38,37 +38,95 @@ pub const AUDITION_GAIN: f32 = 0.7;
 /// How many decoded auditions are kept, so clicking back and forth is instant.
 const RECENT: usize = 24;
 
-type Decoded = (PathBuf, Result<Arc<SampleData>, String>);
+/// A decode asked for: the file, and the speed it plays at (r51:w-editors: 1 as it is; else
+/// stretched to the song's tempo — «Follows the tempo»).
+type Job = (PathBuf, f64);
+type Decoded = (PathBuf, f64, Result<Arc<SampleData>, String>);
+
+/// The cache's key for a speed: its bits (1.0 is the sound as it is).
+fn speed_key(speed: f64) -> u64 {
+    speed.to_bits()
+}
+
+/// r51:w-editors — `s` played `speed` times as fast without changing its pitch (the warp's
+/// stretcher, ADR 0061, its Complex mode): a loop at 124 BPM in a song at 128 is
+/// 124/128 as long. Offline, on the audition's worker — never on the audio thread. A
+/// speed of 1, a streamed sample (only its head is in memory) or an empty one comes back
+/// as it is, the same frames to the bit.
+pub fn stretched(s: &Arc<SampleData>, speed: f64) -> Arc<SampleData> {
+    let ch = usize::from(s.channels.max(1));
+    let frames = s.frames.len() / ch;
+    if !(speed.is_finite() && speed > 0.0) || speed == 1.0 || s.stream.is_some() || frames == 0 {
+        return s.clone();
+    }
+    let split: Vec<Vec<f32>> = (0..ch)
+        .map(|c| s.frames.iter().skip(c).step_by(ch).copied().collect())
+        .collect();
+    let refs: Vec<&[f32]> = split.iter().map(|v| v.as_slice()).collect();
+    let map = cantus_dsp::stretch::Map::linear(0.0, speed);
+    let len = ((frames as f64) / speed).round().max(1.0) as usize;
+    let req = cantus_dsp::stretch::Request {
+        mode: cantus_dsp::stretch::Mode::Complex,
+        map: &map,
+        len,
+        semitones: 0.0,
+        formants: false,
+        onsets: &[],
+        pitch: None,
+        tail: cantus_dsp::stretch::Tail::Fade,
+        origin: 0,
+    };
+    let out = cantus_dsp::stretch::render(&refs, s.rate as f32, &req);
+    let mut inter = Vec::with_capacity(len * ch);
+    for i in 0..len {
+        for c in out.iter().take(ch) {
+            inter.push(c.get(i).copied().unwrap_or(0.0));
+        }
+    }
+    Arc::new(SampleData {
+        rate: s.rate,
+        channels: s.channels,
+        frames: inter.into(),
+        stream: None,
+    })
+}
 
 /// Decodes auditions on its own thread and remembers the last few.
 pub struct Previewer {
-    jobs: Sender<PathBuf>,
+    jobs: Sender<Job>,
     done: Receiver<Decoded>,
-    recent: VecDeque<(PathBuf, Arc<SampleData>)>,
-    /// What was asked for and is still decoding.
+    recent: VecDeque<(PathBuf, u64, Arc<SampleData>)>,
+    /// What was asked for and is still decoding, and at what speed.
     pub pending: Option<PathBuf>,
+    pending_speed: f64,
     /// What is playing: the file, when it started and how long it lasts.
     pub playing: Option<(PathBuf, Instant, Duration)>,
     /// The last decode error, for the status line.
     pub error: Option<String>,
     /// The preview card's loop key (r39:lo-rest): a sound that ends starts again.
     pub looping: bool,
+    /// r51:w-editors — «Follows the tempo»: a sound whose name says its tempo plays at the
+    /// song's (off by default: the sound as it is, to the bit).
+    pub follow_tempo: bool,
 }
 
 impl Default for Previewer {
     fn default() -> Self {
-        let (jobs, rx) = channel::<PathBuf>();
+        let (jobs, rx) = channel::<Job>();
         let (tx, done) = channel::<Decoded>();
         let _ = std::thread::Builder::new()
             .name("cantus-audition".into())
             .spawn(move || {
-                while let Ok(mut path) = rx.recv() {
+                while let Ok(mut job) = rx.recv() {
                     // Only the newest request matters when clicks come quickly.
                     while let Ok(newer) = rx.try_recv() {
-                        path = newer;
+                        job = newer;
                     }
-                    let r = cantus_engine::SampleCache::new().load(&path);
-                    if tx.send((path, r)).is_err() {
+                    let (path, speed) = job;
+                    let r = cantus_engine::SampleCache::new()
+                        .load(&path)
+                        .map(|s| stretched(&s, speed));
+                    if tx.send((path, speed, r)).is_err() {
                         break;
                     }
                 }
@@ -78,7 +136,9 @@ impl Default for Previewer {
             done,
             recent: VecDeque::new(),
             pending: None,
+            pending_speed: 1.0,
             looping: false,
+            follow_tempo: false,
             playing: None,
             error: None,
         }
@@ -86,35 +146,39 @@ impl Default for Previewer {
 }
 
 impl Previewer {
-    /// The decoded sample, if it is among the recent ones.
-    pub fn cached(&self, path: &Path) -> Option<Arc<SampleData>> {
+    /// The decoded sample at `speed` (1: as it is), if it is among the recent ones.
+    pub fn cached(&self, path: &Path, speed: f64) -> Option<Arc<SampleData>> {
+        let key = speed_key(speed);
         self.recent
             .iter()
-            .find(|(p, _)| p == path)
-            .map(|(_, s)| s.clone())
+            .find(|(p, k, _)| p == path && *k == key)
+            .map(|(_, _, s)| s.clone())
     }
 
-    /// Ask for `path` to be decoded; [`Previewer::poll`] returns it when it is.
-    pub fn request(&mut self, path: &Path) {
+    /// Ask for `path` to be decoded at `speed`; [`Previewer::poll`] returns it when it is.
+    pub fn request(&mut self, path: &Path, speed: f64) {
         self.pending = Some(path.to_path_buf());
+        self.pending_speed = speed;
         self.error = None;
-        let _ = self.jobs.send(path.to_path_buf());
+        let _ = self.jobs.send((path.to_path_buf(), speed));
     }
 
     /// A decoded sample that was asked for and is still wanted.
     pub fn poll(&mut self) -> Option<(PathBuf, Arc<SampleData>)> {
         let mut ready = None;
-        while let Ok((path, r)) = self.done.try_recv() {
+        while let Ok((path, speed, r)) = self.done.try_recv() {
+            let wanted = self.pending.as_deref() == Some(path.as_path())
+                && speed_key(self.pending_speed) == speed_key(speed);
             match r {
                 Ok(s) => {
-                    self.remember(&path, s.clone());
-                    if self.pending.as_deref() == Some(path.as_path()) {
+                    self.remember(&path, speed, s.clone());
+                    if wanted {
                         self.pending = None;
                         ready = Some((path, s));
                     }
                 }
                 Err(e) => {
-                    if self.pending.as_deref() == Some(path.as_path()) {
+                    if wanted {
                         self.pending = None;
                         self.error = Some(e);
                     }
@@ -124,9 +188,10 @@ impl Previewer {
         ready
     }
 
-    fn remember(&mut self, path: &Path, s: Arc<SampleData>) {
-        self.recent.retain(|(p, _)| p != path);
-        self.recent.push_front((path.to_path_buf(), s));
+    fn remember(&mut self, path: &Path, speed: f64, s: Arc<SampleData>) {
+        let key = speed_key(speed);
+        self.recent.retain(|(p, k, _)| !(p == path && *k == key));
+        self.recent.push_front((path.to_path_buf(), key, s));
         self.recent.truncate(RECENT);
     }
 
@@ -362,10 +427,28 @@ impl crate::app::CantusApp {
     pub fn audition_sample(&mut self, path: &Path) {
         // r46:grooves — the voice is the browser's from the click (review A3).
         self.take_audition_voice(crate::audition_voice::Voice::Sample);
-        if let Some(s) = self.samples.preview.cached(path) {
+        let speed = self.preview_speed(path);
+        if let Some(s) = self.samples.preview.cached(path, speed) {
             self.start_audition(path, s);
         } else {
-            self.samples.preview.request(path);
+            self.samples.preview.request(path, speed);
+        }
+    }
+
+    /// r51:w-editors — the speed the browser's preview plays `path` at: the song's tempo over
+    /// the tempo its name says, with «Follows the tempo» on (held to half and double); 1
+    /// otherwise (the sound as it is).
+    pub fn preview_speed(&self, path: &Path) -> f64 {
+        if !self.samples.preview.follow_tempo {
+            return 1.0;
+        }
+        let name = path
+            .file_stem()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        match crate::views::samples_thumbs::bpm_in(&name) {
+            Some(own) if own > 0 => (self.tempo_now() / f64::from(own)).clamp(0.5, 2.0),
+            _ => 1.0,
         }
     }
 

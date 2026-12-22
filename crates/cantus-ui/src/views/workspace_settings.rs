@@ -43,15 +43,18 @@ pub enum SettingsPage {
     Ai, // r34:mcp
     /// The machine-learning models (round 34, ADR 0085). // r34:stems
     Models,
+    /// The piano roll's keyboard names and look (round 51). // r51:w-editors
+    PianoRoll,
 }
 
 impl SettingsPage {
-    pub const ALL: [SettingsPage; 11] = [
+    pub const ALL: [SettingsPage; 12] = [
         // r34:mcp (10), r34:stems (11)
         SettingsPage::General,
         SettingsPage::Audio,
         SettingsPage::Midi,
         SettingsPage::Editing,
+        SettingsPage::PianoRoll, // r51:w-editors
         SettingsPage::Appearance,
         SettingsPage::Saving,
         SettingsPage::Cache,
@@ -75,6 +78,7 @@ impl SettingsPage {
             SettingsPage::Plugins => "ship.settings.plugins",
             SettingsPage::Ai => "ai.settings.page", // r34:mcp
             SettingsPage::Models => "stems.models.page", // r34:stems
+            SettingsPage::PianoRoll => "roll51.settings.page", // r51:w-editors
         }
     }
 }
@@ -261,6 +265,7 @@ fn page_body(app: &mut CantusApp, ui: &mut Ui) {
         }
         SettingsPage::Ai => crate::ai_mcp::settings_page::page(app, ui), // r34:mcp
         SettingsPage::Models => crate::stems_ui::models::page(app, ui),  // r34:stems
+        SettingsPage::PianoRoll => super::piano_roll_settings::page(app, ui), // r51:w-editors
     }
 }
 
@@ -891,6 +896,7 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
                                                             // The drum grid's look and its notes' colours (ADR 0185). r48:drum
     super::drum_grid_look::settings(app, ui); // r48:drum
     super::arrangement::look::settings(app, ui); // r48:arrange
+    super::inspector::card::settings_row(app, ui); // r51:w-editors
     ui.horizontal(|ui| {
         w::row_label(ui, "settings.colours", LABEL_W, 24.0);
         if w::button(ui, Src::Key("settings.edit_colours"), 0.0, true).clicked() {

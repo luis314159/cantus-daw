@@ -5,7 +5,7 @@
 //! own with a 1-px gap under it where the bed shows, its front corners rounded, a lit top
 //! and a shade at its foot; the black keys, one row high and 0.60 of the depth, lift off
 //! them with a lit upper side and front end and a soft shadow onto the whites. Every C is
-//! named in its key, middle C stronger; from 16-px rows every white key is named.
+//! named in its key, middle C stronger; with the setting «All» (round 51) every key is.
 //!
 //! The key under the pointer, the key heard by a click and the keys sounding while the
 //! song plays each have their own tint (`des-views/README.md`, *Key states*).
@@ -90,7 +90,14 @@ fn front_lip(b: &mut Brush, key: Rect, pitch: u8, light: &KeyLight, rad: f32, s:
 
 /// The keyboard: the bed, the white keys, their depth, the black keys and their shadows,
 /// the C names. Drawn on the visible rows only.
-pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, s: &Style) {
+/// Returns how many keys it named.
+pub(crate) fn piano(
+    b: &mut Brush,
+    geo: &Geo<'_>,
+    rect: Rect,
+    light: &KeyLight,
+    s: &Style,
+) -> usize {
     let t = &s.t;
     let room = Room::of(t);
     let k = Piano::of(t);
@@ -212,20 +219,50 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
         px,
         room.edge,
     );
-    names(b, geo, rect, lo, hi, &k, s);
+    names(b, geo, rect, lo, hi, &k, s)
 }
 
 /// Every C in its key, right-aligned 5 from the front: middle C SemiBold 10, the others
-/// Medium 10; from 16-px rows, every white key in Regular 11, quieter.
-fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, s: &Style) {
+/// Medium 10. With «All» (round 51, the owner's request: off by default, a setting saved
+/// with the app's), every white key too, Regular 11 held at 4.5:1 on the ivory, and every
+/// black key on its own key in a light ink — in the user's notation (C D E or Do Re Mi).
+fn names(
+    b: &mut Brush,
+    geo: &Geo<'_>,
+    rect: Rect,
+    lo: i32,
+    hi: i32,
+    k: &Piano,
+    s: &Style,
+) -> usize {
     let row = geo.key_h;
     if row < 7.0 {
-        return;
+        return 0;
     }
-    let every = row >= 16.0;
+    let mut named = 0;
+    let every = geo.all_names;
+    let ensure = crate::kit::color::ensure_contrast;
+    let white_ink = ensure(k.name, k.ivory, 4.5);
+    let black_ink = ensure(mix(k.ebony_top, s.t.light, 0.82), k.ebony_top, 4.5);
+    let bw = (rect.width() * 0.60).round();
     for lane in lo..hi {
         let pitch = geo.axis.pitch(lane as usize);
         let Some((w0, w1)) = super::paint::white_rows(pitch) else {
+            // A black key's name, on the key, from rows tall enough to read it.
+            if every && row >= 9.0 {
+                let y1 = geo.y(lane as f32);
+                let r = Rect::from_min_max(
+                    pos2(rect.left() + 4.0 * s.k, y1 - row),
+                    pos2(rect.left() + bw - 3.0 * s.k, y1),
+                );
+                let tx = Text::new(super::pitch_label(pitch), Role::Label, black_ink)
+                    .caps(false)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
+                let size = if row >= 14.0 { 1.0 } else { 10.0 / 11.0 };
+                let _ = text::paint(b, r, &tx, s.tk() * size);
+                named += 1;
+            }
             continue;
         };
         let c = pitch.is_multiple_of(12);
@@ -245,7 +282,7 @@ fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, 
         } else if c {
             (Role::Label, k.c, Weight::Medium, 10.0 / 11.0)
         } else {
-            (Role::Label, k.name, Weight::Regular, 1.0)
+            (Role::Label, white_ink, Weight::Regular, 1.0)
         };
         let tx = Text::new(label, role, ink)
             .caps(false)
@@ -256,5 +293,7 @@ fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, 
             ..Face::ROLE
         };
         let _ = text::paint_face(b, r, &tx, s.tk() * size, face);
+        named += 1;
     }
+    named
 }

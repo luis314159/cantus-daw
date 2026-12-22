@@ -436,6 +436,10 @@ enum Do {
     /// r46:grooves — the View menu's *Panels ▸* page, and back from it.
     PanelsPage, // r46:grooves
     MainPage, // r46:grooves
+    /// r51:w-editors — the Edit menu's magnet and follow rows: the arrangement's snap and
+    /// its following the playhead, toggled.
+    ToggleSnap,
+    ToggleFollow,
     Band,
     Separator,
 }
@@ -565,6 +569,10 @@ fn bar_list(app: &CantusApp, ui: &mut Ui, rows: &[Row], width: f32) -> Option<Do
 
 fn run_row(app: &mut CantusApp, ctx: &egui::Context, what: Do) {
     match what {
+        // r51:w-editors
+        Do::ToggleSnap => app.arrangement.snap = !app.arrangement.snap,
+        Do::ToggleFollow => app.arrangement.follow = !app.arrangement.follow,
+
         Do::Run(a) => app.run_action(a),
         Do::Command(c) => c.run(app, ctx),
         Do::Undo => app.undo(),
@@ -627,12 +635,23 @@ fn file_menu(app: &mut CantusApp, ui: &mut Ui) {
 }
 
 fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
+    let rows = edit_rows(app);
+    bar_menu(app, ui, &rows);
+}
+
+/// r51:w-editors — the Edit menu as the board W15 (`menu51.py`, `menus-A-*`) orders it: Undo
+/// and Redo first, the clipboard, «Select» and its rows under a section title, the magnet
+/// and following the playhead, the edits that remain, and the destructive Delete last, after
+/// a separator. The kit painter's icons, danger ink and section titles live on
+/// `r51/w-panels`; the spots that take them are marked `// r51 integration`.
+fn edit_rows(app: &CantusApp) -> Vec<Row> {
     use crate::keymap::Action;
     let undo = app.bus.undo_label_key();
     let redo = app.bus.redo_label_key();
     // Through `run_action`, not straight to the note methods: these mean one thing in the
     // piano roll and another in the arrangement (ADR 0010).
-    let rows = [
+    vec![
+        // r51 integration: Check::Icon("undo")
         Row::new("menu.undo", Do::Undo)
             .text(undo.map_or_else(
                 || t("menu.undo"),
@@ -640,6 +659,7 @@ fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
             ))
             .key(Action::Undo)
             .enabled(undo.is_some()),
+        // r51 integration: Check::Icon("redo")
         Row::new("menu.redo", Do::Redo)
             .text(redo.map_or_else(
                 || t("menu.redo"),
@@ -648,19 +668,45 @@ fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
             .key(Action::Redo)
             .enabled(redo.is_some()),
         Row::separator(),
+        // r51 integration: Check::Icon("slice")
         Row::run(Action::Cut, "menu.cut"),
         Row::run(Action::Copy, "menu.copy"),
         Row::run(Action::Paste, "menu.paste"),
         Row::run(Action::Duplicate, "menu.duplicate"),
         Row::separator(),
-        Row::run(Action::SelectAll, "menu.select_all"),
-        Row::run(Action::Delete, "menu.delete"),
+        // r51 integration: section title (the kit's band until then)
+        Row::band(Words::Key("menu51.select")),
+        // r51 integration: Check::Icon("select")
+        Row::run(Action::SelectAll, "menu51.select_all"),
+        Row::run(Action::SelectLinked, "menu51.select_linked"),
+        Row::run(Action::ClearSelection, "menu51.select_none"),
+        Row::separator(),
+        // r51 integration: Check::Icon("snap") beside the check
+        Row::new("menu51.snap", Do::ToggleSnap).checked(app.arrangement.snap),
+        // r51 integration: Check::Icon("follow") beside the check
+        Row::new("menu51.follow", Do::ToggleFollow).checked(app.arrangement.follow),
+        Row::separator(),
         Row::run(Action::Quantize, "menu.quantize"),
         // The selected strip's route menu (round 25).
-        Row::separator(),
         Row::run(Action::RouteMenu, "routing.menu.route_menu"),
-    ];
-    bar_menu(app, ui, &rows);
+        Row::separator(),
+        // r51 integration: Check::Danger (the destructive red) and Check::Icon("erase")
+        Row::run(Action::Delete, "menu.delete"),
+    ]
+}
+
+/// r51:w-editors — the Edit menu's rows by their words, in order (the tests read it).
+pub fn edit_menu_keys(app: &CantusApp) -> Vec<String> {
+    edit_rows(app)
+        .into_iter()
+        .filter(|r| !matches!(r.what, Do::Separator))
+        .map(|r| match (r.what, r.words) {
+            (Do::Undo, _) => "menu.undo".to_string(),
+            (Do::Redo, _) => "menu.redo".to_string(),
+            (_, Words::Key(k)) => k.to_string(),
+            (_, Words::Text(t)) => t,
+        })
+        .collect()
 }
 
 /// The area a View menu key shows or hides (what its check says), for a controller's

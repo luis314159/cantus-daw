@@ -171,7 +171,8 @@ pub fn eq_display(
             rect.bottom() - 3.0,
             Align2::CENTER_BOTTOM,
             30.0,
-            9.0,
+            // r51:w-editors — the board's axis at 11 (round 39: 9).
+            11.0,
             crate::views::mixer::look::W::Regular,
             p.ink3,
         );
@@ -323,8 +324,11 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
         // The band's name, its short form where the column is narrow ("Shelf agudo" →
         // "Agudo").
         let full = sheet::name(sh.fmt.tr(key));
+        // r51:w-editors — the card look's band names at 11, frequencies at 12 (the board).
+        let card = sh.flow.card;
+        let name_px = if card { 11.0 } else { 10.0 };
         let fits =
-            look::width_of(sh.ui.ctx(), &s, &full, 10.0, W::Regular) <= col.width() - s.s(10.0);
+            look::width_of(sh.ui.ctx(), &s, &full, name_px, W::Regular) <= col.width() - s.s(10.0);
         let name = if fits {
             full
         } else {
@@ -341,7 +345,7 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
             col.top() + s.s(12.0),
             Align2::LEFT_BOTTOM,
             col.width() - s.s(10.0),
-            10.0,
+            name_px,
             W::Regular,
             pal.ink3.gamma_multiply(a),
         );
@@ -375,7 +379,7 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
             let f = sh.fmt.get(cache::key(("insp-eq-fw", sid, i)), stamp, |t| {
                 sheet::hz(b.freq_hz, t)
             });
-            look::width_of(&ctx, &s, f, 11.0, W::Regular)
+            look::width_of(&ctx, &s, f, if card { 12.0 } else { 11.0 }, W::Regular)
         };
         let short = long + 4.0 > col.width();
         let line = |n: f32| col.top() + s.s(16.0) * n;
@@ -418,8 +422,10 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
             );
             let hot = !dim && (d.resp.hovered() || d.resp.dragged());
             let (size, ink, align, x) = match field {
+                EqField::Freq if card => (12.0, pal.ink1, Align2::LEFT_BOTTOM, cell.left()),
                 EqField::Freq => (11.0, pal.ink2, Align2::LEFT_BOTTOM, cell.left()),
                 EqField::Gain => (11.0, pal.ink1, Align2::RIGHT_BOTTOM, cell.right()),
+                EqField::Q if card => (11.0, pal.ink3, Align2::LEFT_BOTTOM, cell.left()),
                 EqField::Q => (10.0, pal.ink3, Align2::LEFT_BOTTOM, cell.left()),
             };
             look::say(
