@@ -136,7 +136,7 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     let s = Style::current();
     let k = s.k;
     // FL's knobs: they move the whole ladder at once.
-    w::band(ui, Src::Key("workspace.appearance.adjust"));
+    crate::kit::dialog_parts::head(ui, &t("workspace.appearance.adjust"));
     let base = app
         .appearance
         .base_theme(&app.appearance.slot(mode).base, mode);
@@ -158,7 +158,7 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     if knobs != before {
         change(app, |a| a.slot_mut(mode).knobs = Some(knobs));
     }
-    w::band(ui, Src::Key("workspace.appearance.form"));
+    crate::kit::dialog_parts::head(ui, &t("workspace.appearance.form"));
     let mut form = app.appearance.slot(mode).form.unwrap_or(base.form);
     let before = form;
     ui.horizontal(|ui| {
@@ -193,7 +193,7 @@ fn knobs_and_colours(app: &mut CantusApp, ui: &mut Ui, mode: Mode) {
     if form != before {
         change(app, |a| a.slot_mut(mode).form = Some(form));
     }
-    w::band(ui, Src::Key("workspace.appearance.roles"));
+    crate::kit::dialog_parts::head(ui, &t("workspace.appearance.roles"));
     let tokens = tokens::current();
     let overrides = app.appearance.slot(mode).overrides.clone();
     let col_w = (ui.available_width() / 3.0).min(156.0 * k);

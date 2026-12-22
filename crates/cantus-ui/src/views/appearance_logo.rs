@@ -148,7 +148,7 @@ pub fn tab(app: &mut CantusApp, ui: &mut Ui) {
     };
     caption(ui, &t(note), s.t.placeholder);
     ui.add_space(12.0 * k);
-    w::band(ui, Src::Key("logo_own.preview"));
+    crate::kit::dialog_parts::head(ui, &t("logo_own.preview"));
     preview(app, ui);
 }
 

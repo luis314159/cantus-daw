@@ -136,7 +136,7 @@ fn shoot(dir: &Path, case: &str, look: (&str, &str, bool), zoom: f32, es: bool) 
             return ev;
         }
         if case == "menu" && f == 6 {
-            cantus_ui::views::transport_menus::open_menu(c, 1);
+            cantus_ui::views::transport::open_menu(c, 1);
         }
         if let Some(p) = hover.get() {
             ev.push(egui::Event::PointerMoved(p));

@@ -131,6 +131,7 @@ fn a_png_logo_is_uploaded_worn_kept_and_removed() {
     assert!(r.text_starting("Your logo is in use").is_some(), "it says so");
     // The window's icon wears it.
     let id = r.app.window_icon.wanted_own().expect("the icon asks for it");
+    give_icon(&mut r);
     assert_eq!(r.app.window_icon.applied_own(), Some(id), "and was given it");
     // Its colours stay as drawn: the tint is Original and its chips do not move.
     assert_eq!(r.app.appearance.logo.tint, cantus_ui::kit::logo::Tint::Original);
@@ -151,6 +152,7 @@ fn a_png_logo_is_uploaded_worn_kept_and_removed() {
     let dir = r.dir.clone();
     let mut again = Rig::in_dir(&dir, Some(cantus_ui::demos::startup_project()));
     for _ in 0..200 {
+        give_icon(&mut again);
         if again.app.window_icon.applied_own().is_some() {
             break;
         }
@@ -163,6 +165,7 @@ fn a_png_logo_is_uploaded_worn_kept_and_removed() {
     let remove = again.must("Remove and go back to Cantus's");
     again.click(remove.center());
     again.idle(2);
+    give_icon(&mut again);
     assert!(again.app.appearance.own_logo.is_none());
     assert_eq!(again.app.window_icon.wanted_own(), None, "the mark again");
     assert_eq!(again.app.window_icon.applied_own(), None);
@@ -188,6 +191,7 @@ fn an_svg_logo_is_drawn_at_every_size() {
         let p = img.render(px).unwrap();
         assert!(p.pixel(px / 2, px / 2).unwrap().alpha() > 200, "{px} px drawn");
     }
+    give_icon(&mut r);
     assert_eq!(r.app.window_icon.applied_own(), Some(img.id));
 }
 
@@ -266,11 +270,10 @@ fn the_matrix_footer_spells_out_the_cell_under_the_hand() {
     r.hover(own.center());
     r.idle(2);
     assert!(
-        r.text_starting("1 ").is_some_and(|_| r
-            .texts
+        r.texts
             .iter()
-            .any(|p| p.text.contains("cannot route into itself"))),
-        "the footer says why"
+            .any(|p| p.text.contains("cannot route into itself") && p.text.contains('→')),
+        "the footer names the route and says why"
     );
     // An empty cell clicked: a send, and the footer names its level.
     let cell = g.cell_rect(0, g.cols - 1);
@@ -363,7 +366,16 @@ fn the_mastering_assistant_has_its_footer() {
 fn a_menu_says_delete_in_the_destructive_red() {
     let _t = turn();
     let mut r = rig();
-    let edit = r.must("Edit");
+    let bar = cantus_ui::views::transport::last_layout(&r.ctx)
+        .map(|(b, _)| b)
+        .expect("the top bar");
+    let edit = r
+        .texts
+        .iter()
+        .rev()
+        .find(|t| t.text.trim() == "Edit" && bar.contains_rect(t.rect))
+        .map(|t| t.rect)
+        .unwrap_or_else(|| panic!("Edit in the bar: {:?}", r.texts.iter().map(|t| &t.text).collect::<Vec<_>>()));
     r.click(edit.center());
     r.idle(3);
     let at: Rect = r.must("Delete");
@@ -382,6 +394,21 @@ fn a_menu_says_delete_in_the_destructive_red() {
         find_text(&c.shape, "Copy", &mut copy);
     }
     assert_ne!(copy.expect("Copy").0, want);
+}
+
+/// What `eframe::App::ui` does after the frame: the window is given the icon it asks for
+/// (here a window with no native handle, so through eframe's viewport command).
+fn give_icon(r: &mut Rig) {
+    struct NoWindow;
+    impl raw_window_handle::HasWindowHandle for NoWindow {
+        fn window_handle(
+            &self,
+        ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+            Err(raw_window_handle::HandleError::Unavailable)
+        }
+    }
+    let ctx = r.ctx.clone();
+    r.app.window_icon.sync(&ctx, &NoWindow);
 }
 
 fn find_text(shape: &egui::Shape, word: &str, out: &mut Option<(egui::Color32, Rect)>) {

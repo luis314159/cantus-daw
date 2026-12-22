@@ -270,7 +270,8 @@ fn contents(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
                     Src::Key("listen.panel.loop"),
                 ];
                 let mut sel = usize::from(p.loop_only && has_loop);
-                if crate::kit::chips::chips(ui, &mut sel, &labels, has_loop || sel == 1, &t("listen.panel.range"))
+                let can = has_loop || sel == 1;
+                if crate::kit::chips::chips(ui, &mut sel, &labels, can, &t("listen.panel.range"))
                     .changed()
                 {
                     p.loop_only = sel == 1;
@@ -458,7 +459,8 @@ fn heard(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
             Some(v) if v.is_finite() => format!("{v:.1}"),
             _ => "—".into(),
         };
-        format!("{} → {}", f(x), f(y))
+        // No-break spaces: a value's first space parts the number from its unit.
+        format!("{}\u{a0}→\u{a0}{}", f(x), f(y))
     };
     dp::tiles(
         ui,

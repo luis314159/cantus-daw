@@ -5037,6 +5037,8 @@ impl CantusApp {
     /// floating windows. `eframe::App::ui` calls it; so do the splash (`crate::boot`) once
     /// the application is up, and the whole-window screenshots.
     pub fn frame(&mut self, root: &mut egui::Ui) {
+        // r51:panels — the user's own logo, once read, for the window's icon and the splash.
+        self.sync_own_logo();
         crate::font_fallback::note_input(root.ctx());
         crate::font_fallback::poll(root.ctx());
         let ctx = root.ctx().clone();
@@ -5362,7 +5364,6 @@ impl eframe::App for CantusApp {
         if self.taskbar.poll() {
             self.follow_taskbar();
         }
-        self.sync_own_logo();
         self.window_icon.sync(root.ctx(), frame);
     }
 }
