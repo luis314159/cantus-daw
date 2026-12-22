@@ -17,7 +17,7 @@ LOOKS = ("calm", "night", "paper")
 # screen: (board file, board crop, app file, app crop) — crops as (left, top, right, bottom)
 SCREENS = {
     "mixer-wide": ("mezclador-A-{l}.png", (20, 95, 1370, 1055), "mixer-wide-{l}-es.png", (0, 95, 1350, 1060)),
-    "mixer-compact": ("mezclador-compacto-{l}.png", (20, 98, 1336, 572), "window-playing-{l}-es.png", (0, 535, 1640, 1060)),
+    "mixer-compact": ("mezclador-compacto-{l}.png", (20, 98, 1336, 572), "board51-window-playing-{l}-es.png", (0, 535, 1640, 1060)),
     "arrangement": ("arreglo-A-{l}.png", (20, 96, 1510, 584), "board51-playing-{l}-es.png", (0, 0, 856, 560)),
     "rack": ("rack-A-{l}.png", (20, 62, 712, 410), "rack-{l}-es.png", (0, 95, 1640, 725)),
 }

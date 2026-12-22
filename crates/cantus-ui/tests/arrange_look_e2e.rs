@@ -872,3 +872,52 @@ fn a_clip_says_its_chords() {
     drop(r);
     look::publish(ArrangeLook::default());
 }
+
+/// r51:desk — board «Regla que guía», through the window as a user meets it: the sections
+/// on top of the ruler, the bars' row under them with the loop lane at its top (a drag there
+/// makes the loop; a drag lower selects time), the playhead's tab saying where it is, and
+/// the song's end marked «End».
+#[test]
+fn the_ruler_guides_sections_on_top_the_loop_in_the_bars_row_the_playhead_s_place() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let geo = r.app.arrangement.geometry().expect("drawn");
+    let (st, sb) = geo.markers.expect("the sections' lane");
+    assert!((st - geo.ruler_top).abs() < 0.5, "the sections on top");
+    assert!(
+        geo.loop_lane_bottom > sb && geo.loop_lane_bottom <= sb + 8.5,
+        "the loop lane at the top of the bars' row"
+    );
+    assert!(geo.body_top - sb >= 28.0 - 0.5, "a bars' row of 28");
+    // The sections' names on their chips, in the top lane.
+    let intro = r.must("Intro");
+    assert!(intro.center().y > st && intro.center().y < sb, "{intro:?}");
+    // The playhead's tab: its place, bar.beat.sixteenth.
+    let tab = r.must("1.1.1");
+    assert!(
+        tab.center().y > sb && tab.center().y < geo.body_top,
+        "{tab:?}"
+    );
+    // The song's end.
+    let end = r.must("End");
+    assert!(end.center().y < sb, "«End» in the sections' lane: {end:?}");
+    // A drag along the top of the bars: the loop, bars 2 to 4.
+    let bar = r.app.project().time_signature.numerator as f32 * 4.0
+        / r.app.project().time_signature.denominator as f32;
+    let y = sb + 4.0;
+    r.drag(pos2(geo.x(bar), y), pos2(geo.x(3.0 * bar), y));
+    r.idle(2);
+    let l = r.app.project().loop_region.clone().expect("a loop");
+    let beats = |t: cantus_core::Ticks| t.0 as f32 / cantus_core::PPQ as f32;
+    assert!(
+        (beats(l.start) - bar).abs() < 0.6 && (beats(l.end) - 3.0 * bar).abs() < 0.6,
+        "{l:?}"
+    );
+    // Lower in the row, a stretch of time, and the loop stays.
+    let y = geo.body_top - 6.0;
+    r.drag(pos2(geo.x(4.0 * bar), y), pos2(geo.x(5.0 * bar), y));
+    r.idle(2);
+    assert!(r.app.time_selection.is_some(), "a stretch of time");
+    assert_eq!(r.app.project().loop_region, Some(l), "the loop kept");
+}
