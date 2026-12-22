@@ -138,6 +138,10 @@ fn label_w(ctx: &egui::Context, s: &Style) -> f32 {
         .fold(0.0, f32::max)
 }
 
+/// The lanes' width beside the mode word (r51:w-editors: 80, round 45's 88 less the room
+/// the figure takes).
+const LANES_W: f32 = 80.0;
+
 /// The loudest peak's figure: its width («−88.8», Value 12).
 fn figure_w(ctx: &egui::Context, s: &Style) -> f32 {
     p::measure(ctx, "\u{2212}88.8", Role::Value, 12.0, s)
@@ -150,11 +154,11 @@ pub fn widths(ctx: &egui::Context, s: &Style) -> (f32, f32) {
     let full = (8.0 * s.k
         + label_w(ctx, s)
         + 4.0 * s.k
-        + 88.0 * s.k
-        + 8.0 * s.k
+        + LANES_W * s.k
+        + 6.0 * s.k
         + figure_w(ctx, s)
         + 8.0 * s.k)
-        .max(160.0 * s.k);
+        .max(146.0 * s.k);
     (92.0 * s.k, full)
 }
 
@@ -246,12 +250,12 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
     let fig_w = if compact {
         0.0
     } else {
-        figure_w(ui.ctx(), s) + 8.0 * k
+        figure_w(ui.ctx(), s) + 6.0 * k
     };
     let x0 = if compact {
         8.0 * k
     } else {
-        mw - 88.0 * k - 8.0 * k - fig_w
+        mw - LANES_W * k - 8.0 * k - fig_w
     };
     let lanes = Rect::from_min_max(
         Pos2::new(well.left() + x0, well.top() + 6.0 * k),

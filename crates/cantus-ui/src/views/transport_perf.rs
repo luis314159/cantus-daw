@@ -159,7 +159,7 @@ struct Parts {
     width: f32,
 }
 
-const GAUGE_W: f32 = 34.0;
+const GAUGE_W: f32 = 30.0;
 
 fn parts(ctx: &egui::Context, s: &Style) -> Parts {
     let k = s.k;
@@ -169,8 +169,8 @@ fn parts(ctx: &egui::Context, s: &Style) -> Parts {
     let gauge = 8.0 * k + label + 5.0 * k;
     let value_x = gauge + GAUGE_W * k + 6.0 * k;
     let cpu_end = value_x + value + 4.0 * k;
-    let ram_x = cpu_end + 6.0 * k;
-    let width = (ram_x + ram + 4.0 * k + 18.0 * k).max(142.0 * k);
+    let ram_x = cpu_end + 4.0 * k;
+    let width = (ram_x + ram + 18.0 * k).max(142.0 * k);
     Parts {
         gauge,
         value: value_x,

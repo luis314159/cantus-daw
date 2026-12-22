@@ -44,7 +44,7 @@ pub const INSET: f32 = 10.0;
 /// The card's ground: the panel 10 % toward the strip's colour (the desk's *Track colour*,
 /// ADR 0184).
 pub(crate) fn ground(p: &Pal, hue: Color32) -> Color32 {
-    crate::kit::color::mix(p.base, hue, 0.10)
+    crate::kit::color::mix(p.surface, hue, 0.12)
 }
 
 /// The band's fill and its ink: the desk's bright band (round 48).
