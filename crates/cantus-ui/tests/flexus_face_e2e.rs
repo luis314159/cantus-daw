@@ -305,11 +305,25 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         r.has("Set by") && r.has("through zero"),
         "the delay set by through zero"
     );
+    // Before a block, the LFO's start: the wet on the dry, its ghosts where it came from.
+    let now = r.now();
+    assert!(!now.heard, "no block yet: the sweep's start");
+    assert_eq!(now.tau, 0.0, "{now:?}");
+    assert_eq!(now.count, 0, "at the crossing no notch under 20 kHz");
+    assert!(r.has("Now +0.00 ms · no notch under 20 kHz"));
+    assert_eq!(
+        now.ghost_count, 3,
+        "three ghosts behind the needle: {now:?}"
+    );
+    // The hand holds it where it says: ±4 ms × (2 × 0.8 − 1) = +2.40 ms.
+    r.set("mode", 2.0);
+    r.set("manual", 0.8);
+    r.frames(2);
     // The needle and the notches it lights: the comb's law at its delay (odd multiples of
     // 1/2τ: the wet the right way up, the feedback below the mix).
     let now = r.now();
-    assert!(!now.heard, "no block yet: the sweep's start");
-    assert!(now.tau.abs() > 0.1, "{now:?}");
+    assert!((now.tau - 2.4).abs() < 1e-4, "{now:?}");
+    assert_eq!(now.ghost_count, 0, "the hand leaves no trail");
     let every = 1_000.0 / now.tau.abs();
     assert!(
         r.has(&format!(
@@ -329,10 +343,6 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
             gutter(*f, i == 0)
         );
     }
-    assert_eq!(
-        now.ghost_count, 3,
-        "three ghosts behind the needle: {now:?}"
-    );
     // Upside down, the notches fall on whole multiples of 1/τ.
     r.set("invert", 1.0);
     r.frames(2);
@@ -346,6 +356,7 @@ fn the_fan_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.now().count, 0);
     assert!(r.has("Mix is 0 %: the sound passes untouched"));
     r.set("mix", 0.5);
+    r.set("mode", 0.0);
     r.frames(2);
 
     // The LFO's controls: the clock's bat (Sync: the note value), the shapes, the knobs.

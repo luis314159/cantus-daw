@@ -135,11 +135,23 @@ pub struct Face {
     /// runs; when it holds the face rests (a stopped song's units still run blocks).
     heard: (f32, f32),
     moved_at: Option<f64>,
+    /// The LFO's phase and the needle's delay the last time the unit sounded: silent (the
+    /// song stopped, nothing coming in) its blocks still turn the LFO, but the tube holds
+    /// what was last heard (ADR 0192).
+    held: Option<(f32, f32)>,
+    /// What the held needle was heard with: a change of the sweep's ground lets it go.
+    held_for: Option<(Mode, bool, f32, f32)>,
     /// The envelope's trail: where the needle was, newest first, and when it was kept.
     trail: [f32; 3],
     trail_n: usize,
     trail_at: f64,
     last_tau: f32,
+}
+
+/// Whether the unit's last block carried sound, in or out (silence is −200 dBFS; a tail
+/// dies far under −150).
+fn sounding(t: &[f32; 64]) -> bool {
+    t[tel::BLOCKS] > 0.0 && (t[tel::IN_PEAK] > -150.0 || t[tel::OUT_PEAK] > -150.0)
 }
 
 impl Face {
@@ -151,7 +163,7 @@ impl Face {
     /// Note this frame's telemetry at `now` (seconds).
     fn heard(&mut self, t: &[f32; 64], now: f64) {
         let at = (t[tel::PHASE_L], t[T_DELAY_MS]);
-        if t[tel::BLOCKS] > 0.0 && at != self.heard {
+        if sounding(t) && at != self.heard {
             self.heard = at;
             self.moved_at = Some(now);
         } else if self.moved_at.is_some_and(|w| now - w > STALE_S || now < w) {
@@ -203,23 +215,25 @@ pub(super) fn body_ui(
     // The unit's accent, never the theme's modulation hue (round 32), at the board's scale.
     let s = modfx::body(s).scaled(m.k);
     let p = FlexusPal::pick(&FLEXUS_ROOMS, &crate::kit::tokens::current());
-    // The needle: the telemetry's delay once the unit has run, else the sweep's start.
-    let seen = t[tel::BLOCKS] > 0.0;
-    let tau = if seen {
-        t[T_DELAY_MS]
-    } else {
-        super::delay_at(fs, 0.0, 0.0).0
-    };
+    // The needle: the telemetry's delay while the unit sounds, what it last heard while it
+    // is silent, the sweep's start before it has sounded.
+    let ground = (fs.mode, fs.through_zero, fs.depth_ms, fs.delay_ms);
+    if sounding(t) {
+        face.held = Some((t[tel::PHASE_L], t[T_DELAY_MS]));
+        face.held_for = Some(ground);
+    } else if face.held_for != Some(ground) || fs.mode == Mode::Manual {
+        // Silent, and the sweep's ground moved (or the hand sets it): the place the
+        // settings give, not one heard on another ground.
+        face.held = None;
+    }
+    let seen = face.held.is_some();
+    let (phase, tau) = face.held.unwrap_or((0.0, super::delay_at(fs, 0.0, 0.0).0));
     let mut ghosts = [0.0f32; 3];
     let mut gn = 0;
     match fs.mode {
         Mode::Lfo => {
             // Where the LFO carried it from: the same path a 56th of a cycle back, each.
-            let c = if seen {
-                f64::from(t[tel::PHASE_L])
-            } else {
-                0.0
-            };
+            let c = f64::from(phase);
             let base = super::delay_at(fs, c, 0.0).0;
             for j in 1..=3 {
                 let back = super::delay_at(fs, c + 1.0 - GHOST_STEP * j as f64, 0.0).0;
@@ -1211,7 +1225,10 @@ fn bat(
         if let Some(slot) = words.get_mut(i) {
             *slot = hit;
         }
-        let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
+        // The ways the sweep is moved each answer to their own name (as Classic's keys do);
+        // a switch's Off and On, to the switch's.
+        let learn = if key == "mode" { label } else { name };
+        let learnt = controls::stepped_offer(ui, s, host, key, learn, &resp);
         if resp.clicked() && !on && !learnt {
             host.set(key, *value, None);
         }
