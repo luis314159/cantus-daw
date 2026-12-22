@@ -260,3 +260,10 @@ fn nitor() {
 fn aula() {
     fits(EffectKind::Aula);
 }
+
+// The third batch.
+
+#[test]
+fn flexus() {
+    fits(EffectKind::Flanger);
+}

@@ -69,6 +69,12 @@ EXTRA = {
                  key_ink="#3a2210", chip="#24101a", ray_off="#5a3a2a", strip="#0a0508",
                  ring_track="#4a2a3a", cap_hi="#f4f5f6", cap_mid="#9aa1aa", cap_lo="#5d646d",
                  cap_ptr="#111317"),
+    "flexus": dict(black="#000000", white="#ffffff", index="#f1edf4", inlay_paper="#c9a0f0",
+                   nut_hi="#f4f2f6", nut_lo="#5d5863", bezel0="#4a3a58", bezel1="#241a2e",
+                   bezel2="#0c0810", glass_hi="#170c22", nickel0="#e9e6ec", nickel1="#a9a3af",
+                   nickel2="#6f6976", nickel_n0="#c9c5cf", nickel_n1="#8f8996", nickel_n2="#5a5461",
+                   badge_rule="#3a2450", badge_name="#3a1f52", badge_name_n="#1f0f30",
+                   badge_line="#2a1838"),
 }
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")

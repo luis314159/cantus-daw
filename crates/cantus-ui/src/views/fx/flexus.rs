@@ -6,7 +6,13 @@
 //! when through-zero is on — and the **comb as it is now**: the response the dry and the
 //! wet make together at the sweep's present delay, feedback and polarity included, so the
 //! notches you hear are the notches you see.
+//!
+//! Since round 51 the window is **the fan** (`flexus_fan.rs`, ADR 0190's way): the comb
+//! across the sweep on one CRT between Depth and Feedback (`flexus_tube.rs`), over a violet
+//! lacquer deck whose Sweep section shows only the controls of the way it is moved. The cards
+//! it wore before stay as *Classic* in the ⋯ menu (`unit_views`: `{"flexus": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -25,6 +31,19 @@ use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::Flanger;
 
+/// The fan, the face of round 51.
+#[path = "flexus_fan.rs"]
+pub mod fan;
+/// The tube: the comb across the sweep, its law and its picture.
+#[path = "flexus_tube.rs"]
+pub mod tube;
+
+/// Its two faces: the fan (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "flexus",
+    own: ("fan", "face.flexus.new"),
+};
+
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -39,8 +58,12 @@ pub struct State {
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
     ends: (f32, bool, String, String),
-    /// Where the sweep display was drawn last frame.
+    /// Where the sweep display was drawn last frame (the tube's glass in the fan's face).
     pub display: Option<Rect>,
+    /// What the fan remembers (round 51).
+    pub fan: fan::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 pub fn framed(
@@ -58,6 +81,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "flexus"), &mut st, ui);
+    // The face chosen is the user's for every Flexus, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.flexus = st;
     out
 }
@@ -74,19 +101,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &fs)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &fs)
+        } else {
+            fan::body_ui(host, st, ui, s, body, &tel, &fs)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The fan moves only with the unit's blocks: stopped, it rests and asks for no frame
+    // (ADR 0106, 0115, 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.fan.live(),
+        ..out
+    }
 }
 
 const SHAPES: [Shape; 2] = [Shape::Sine, Shape::Triangle];
@@ -522,12 +564,12 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
 }
 
 /// The settings `--editor flexus` and the screenshot tool open it with: tape flanging
-/// through zero.
+/// through zero, the wet the right way up (round 51: the fan's board).
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     DawHost::new(app, strip, effect, "flexus").set_many(
         &[
             ("tz", 1.0),
-            ("invert", 1.0),
+            ("invert", 0.0),
             ("mix", 0.5),
             ("fb", 0.4),
             ("rate", 0.3),
