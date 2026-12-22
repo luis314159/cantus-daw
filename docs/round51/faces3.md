@@ -232,3 +232,57 @@ python tools/design/r51faces3/contrast3.py      # contrast.md
 python tools/design/r51faces3/page3.py          # preguntas.html
 python tools/design/r51faces3/doc3.py           # the generated tables in this file
 ```
+
+## Built (22/12)
+
+Built the way the second batch was (`docs/round51/faces2.md`, «Built»): each approved A is the
+unit's default face, the face it replaces kept as *Classic* in the ⋯ menu (`unit_views`), the
+kit only, every ink from `kit/skin/boards_<unit>.rs` (`gen_rust2.py --from r51faces3`), every
+knob through the kit's cell, hover help on every new control, both locales, the displays
+stopped at rest (ADR 0192), an e2e test through `CantusApp::assemble` and the real engine, a
+`faces_words_fit` entry (Spanish and English at 75, 100 and 200 %), the display checker at 0
+findings, and a sheet beside the boards in `docs/round51/faces3/built/`. No schema change and no
+new command in this batch.
+
+| Unit | Face (code) | Sheet | C P K D L | /10 |
+|---|---|---|---|---:|
+| Flexus | `views/fx/flexus_fan.rs`, `flexus_tube.rs` | `built/flexus.jpg` (+ Envelope, Manual, plain) | 5 4.5 5 5 5 | 9.8 |
+| Saltus | `views/fx/saltus_leap.rs`, `saltus_glass.rs` | `built/saltus.jpg` (+ Harmony, Octave, Pedal beside their boards) | 5 5 5 5 4.5 | 9.8 |
+| Exemplar | `views/inst/sampler_station.rs`, `_glass.rs`, `_rows.rs` | `built/exemplar.jpg` | 4 5 5 5 5 | 9.6 |
+| Porta | `views/fx/gate_door.rs`, `gate_lcd.rs` | `built/porta.jpg` (+ Transfer, Key filter, Notes) | 5 5 5 5 4 | 9.6 |
+
+- **Flexus** — the CRT «the comb across the sweep»: across is the wet's delay against the dry
+  (−5…+5 ms through zero with the lime «0 · dry» line, else 0…5/10/15 ms), 14 orders of notches
+  each side following the comb's real law `g_d + σ·g_w·z/(1−f·z)` (odd multiples of 1/2τ, or
+  whole multiples with Invert or a dominant feedback), the fan's strength the real notch depth,
+  the peaks dashed between them; the needle is the telemetry's `T_DELAY_MS`, held while the unit
+  is silent (a stopped song's units still turn the free LFO); «Now +3.36 ms · a notch every
+  298 Hz». The Sweep group shows only the live mode's controls (LFO, Envelope, Manual); Delay is
+  greyed «Set by through zero». The static picture is baked once and replayed until the settings
+  change. Left: the board's silver flake is the kit's `TolexFine` laid faint (no speck tile yet).
+- **Saltus** — four modes each matched to its board. **New telemetry**: the chord the poly
+  engine heard (engine slots 15–21, `cantus-dsp/src/saltus_chord.rs`, an iterative harmonic sum
+  on the vocoder's last analysis, run only in `telemetry()` — output identical to the bit, a
+  test holds it), so «HEARD A3 · C4 · E4» is real. Dragging a landing on the glass changes the
+  interval. Engine pills (Harmony, Octave) and Formants/Throat (Octave Analog) are greyed with
+  their reason, where the board drew them plain. Left: the boards' mono at 600 (now possible
+  with the kit's strong mono, below).
+- **Exemplar** — the station on the Edit view: the key × velocity map on violet phosphor (zones
+  with fades, the chosen zone's bloom in glow rings, roots in teal, the keyboard under it plays
+  and lights), the sample and seam screens (Find, Snap, Make loop), the inspector in engraved
+  groups; the rest of today's inventory (45 zone fields, every action, SOFT and FIT) on a second
+  screen in the same style. The instrument ⋯ menu gained a generic `face_of(kind)` (Tympanum
+  moved onto it) and `Map::instrument()` the 28-point instrument header. Left: the second
+  screen's instrument cards keep the classic card look; the ⋯ Macros/Modulation toggles do not
+  fold the station's foot.
+- **Porta** — the door: the glass's Level, Notes, Transfer (`transfer_db` for Down, Upward,
+  Ducking, its dot/ring/square/slope dragging threshold, hysteresis, range and ratio) and Key
+  filter (the input's real spectrum, HP/LP handles) views; Style as a rotary of six words.
+  **Telemetry, re-used**: no slot was free, so in Notes mode (`trig = 1`) the existing hit events
+  carry the note-ons with their velocity (Level mode unchanged; Classic's Hits capture now
+  captures notes in Notes mode); a DSP test holds it. Left: the boards' mono semibold (now
+  possible, below).
+
+**Shared, for the whole house:** `Words::mono_strong()` (Plex Mono Medium through the kit's
+text, `Role::mono_strong`) — the boards' mono at 500–600 that Saltus, Porta and Speculum could
+not reach.

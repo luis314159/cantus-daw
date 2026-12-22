@@ -140,6 +140,14 @@ impl Words {
         self
     }
 
+    /// The mono face of a readout in its medium weight (the boards' mono at 500–600).
+    pub fn mono_strong(mut self) -> Words {
+        self.role = Role::Value;
+        self.face = Some((Weight::Medium, false));
+        self.mono = true;
+        self
+    }
+
     /// Capitals, `spacing` points apart.
     pub fn caps(mut self, spacing: f32) -> Words {
         self.caps = true;

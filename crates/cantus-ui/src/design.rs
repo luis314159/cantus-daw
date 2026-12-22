@@ -319,6 +319,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
         (role::PLEX_SANS, SANS),
         (role::PLEX_SANS_STRONG, SANS_STRONG),
         (role::PLEX_MONO, MONO),
+        (role::PLEX_MONO_STRONG, MONO_STRONG),
         (role::PLEX_COND, role::COND),
         (role::PLEX_COND_MEDIUM, role::COND_MEDIUM),
         (role::PLEX_COND_SEMIBOLD, role::COND_SEMIBOLD),
@@ -455,6 +456,9 @@ pub mod role {
     pub(super) const PLEX_SANS: &str = "plex:sans";
     pub(super) const PLEX_SANS_STRONG: &str = "plex:sans-strong";
     pub(super) const PLEX_MONO: &str = "plex:mono";
+    /// The plain mono's medium weight (IBM Plex Mono Medium): a unit's readout set strong
+    /// (round 51's faces: the boards' mono at 500–600).
+    pub(super) const PLEX_MONO_STRONG: &str = "plex:mono-strong";
     pub(super) const PLEX_COND: &str = "plex:cond";
     pub(super) const PLEX_COND_MEDIUM: &str = "plex:cond-medium";
     pub(super) const PLEX_COND_SEMIBOLD: &str = "plex:cond-semibold";
@@ -578,6 +582,11 @@ pub mod role {
         /// lettering asks for `mono_values`).
         pub fn mono_plain(self, k: f32) -> FontId {
             FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO.into()))
+        }
+
+        /// [`Self::mono_plain`] in its medium weight, whatever the theme's face.
+        pub fn mono_strong(self, k: f32) -> FontId {
+            FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO_STRONG.into()))
         }
 
         /// Extra space between letters, in points at 100 %: for roles set in caps, and
