@@ -535,9 +535,9 @@ impl Inspector {
         {
             let mut sh = self.sheet(ui, s, col);
             sh.flow.card = card::on(app);
-            if let Some((ms, hue)) = carded.and_then(|(id, hue)| {
-                app.project().strip(id).map(|m| (m, hue))
-            }) {
+            if let Some((ms, hue)) =
+                carded.and_then(|(id, hue)| app.project().strip(id).map(|m| (m, hue)))
+            {
                 card::card(&mut sh, app, ms, hue, &mut chan.level_meter);
                 if sheet::is_open(sh.ui.ctx(), "inspector.level") {
                     sections::level(&mut sh, app, Some(ms), false, &mut chan.level_meter);
@@ -834,9 +834,10 @@ fn card_strip(app: &CantusApp, subject: Subject) -> Option<(StripId, egui::Color
         return None;
     }
     match subject {
-        Subject::Strip(id) if app.project().strip(id).is_some() => {
-            Some((id, subject_hue(app, subject).unwrap_or(Style::current().t.brand)))
-        }
+        Subject::Strip(id) if app.project().strip(id).is_some() => Some((
+            id,
+            subject_hue(app, subject).unwrap_or(Style::current().t.brand),
+        )),
         _ => None,
     }
 }

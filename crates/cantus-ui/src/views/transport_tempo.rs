@@ -264,7 +264,9 @@ fn tempo(app: &mut CantusApp, ui: &mut Ui, well: Rect, s: &Style) {
     app.topbar.tempo_parts = super::Spots(sp.hits);
     // The part a gesture takes: the one a drag started on, else the one under the hand.
     if resp.drag_started() {
-        let from = ui.input(|i| i.pointer.press_origin()).unwrap_or(well.center());
+        let from = ui
+            .input(|i| i.pointer.press_origin())
+            .unwrap_or(well.center());
         let part = part_at(&sp.hits, from).unwrap_or(Part::Whole);
         app.topbar.tempo_drag = Some((part, app.tempo_point_now()));
         app.topbar.tempo_rest = 0.0;
@@ -591,12 +593,12 @@ pub(super) fn metre_field(app: &mut CantusApp, ui: &mut Ui, well: Rect, s: &Styl
     ];
     app.topbar.metre_parts = super::Spots(hits);
     if resp.drag_started() {
-        let from = ui.input(|i| i.pointer.press_origin()).unwrap_or(well.center());
+        let from = ui
+            .input(|i| i.pointer.press_origin())
+            .unwrap_or(well.center());
         app.topbar.metre_drag = Some((usize::from(from.x >= cut), 0.0));
     }
-    let hover = resp
-        .hover_pos()
-        .map(|pos| usize::from(pos.x >= cut));
+    let hover = resp.hover_pos().map(|pos| usize::from(pos.x >= cut));
     let part = app
         .topbar
         .metre_drag

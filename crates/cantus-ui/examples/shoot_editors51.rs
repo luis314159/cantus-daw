@@ -278,7 +278,12 @@ fn run() {
                     ppp,
                     10,
                     None,
-                    |_, _| at.get().map(egui::Event::PointerMoved).into_iter().collect(),
+                    |_, _| {
+                        at.get()
+                            .map(egui::Event::PointerMoved)
+                            .into_iter()
+                            .collect()
+                    },
                     |root| {
                         frame += 1;
                         app.frame(root);

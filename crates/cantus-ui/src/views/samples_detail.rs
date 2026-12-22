@@ -219,7 +219,13 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
         );
         // r51:w-editors — the player's ground: the toolbar's surface, a line over it.
         b.rect(b.snap_rect(rect), Fill::Solid(room.surface));
-        b.hline(rect.left(), rect.right(), b.snap(rect.top()) + 0.5 * b.px(), b.px(), room.edge);
+        b.hline(
+            rect.left(),
+            rect.right(),
+            b.snap(rect.top()) + 0.5 * b.px(),
+            b.px(),
+            room.edge,
+        );
         // The star: outlined in ink 3, filled in `solo` once starred.
         let (g, ink) = if starred {
             (crate::kit::glyph_browser::Glyph::StarFilled, room.solo)

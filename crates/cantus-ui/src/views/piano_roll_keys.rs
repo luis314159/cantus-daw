@@ -91,7 +91,13 @@ fn front_lip(b: &mut Brush, key: Rect, pitch: u8, light: &KeyLight, rad: f32, s:
 /// The keyboard: the bed, the white keys, their depth, the black keys and their shadows,
 /// the C names. Drawn on the visible rows only.
 /// Returns how many keys it named.
-pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, s: &Style) -> usize {
+pub(crate) fn piano(
+    b: &mut Brush,
+    geo: &Geo<'_>,
+    rect: Rect,
+    light: &KeyLight,
+    s: &Style,
+) -> usize {
     let t = &s.t;
     let room = Room::of(t);
     let k = Piano::of(t);
@@ -220,7 +226,15 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
 /// Medium 10. With «All» (round 51, the owner's request: off by default, a setting saved
 /// with the app's), every white key too, Regular 11 held at 4.5:1 on the ivory, and every
 /// black key on its own key in a light ink — in the user's notation (C D E or Do Re Mi).
-fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, s: &Style) -> usize {
+fn names(
+    b: &mut Brush,
+    geo: &Geo<'_>,
+    rect: Rect,
+    lo: i32,
+    hi: i32,
+    k: &Piano,
+    s: &Style,
+) -> usize {
     let row = geo.key_h;
     if row < 7.0 {
         return 0;

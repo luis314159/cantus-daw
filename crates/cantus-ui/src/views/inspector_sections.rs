@@ -226,7 +226,10 @@ pub fn meter_levels(
     if !live {
         return None;
     }
-    crate::views::workspace_ticker::moving(ui.ctx(), crate::views::workspace_ticker::Reason::Meters);
+    crate::views::workspace_ticker::moving(
+        ui.ctx(),
+        crate::views::workspace_ticker::Reason::Meters,
+    );
     Some(m.level)
 }
 

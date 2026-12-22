@@ -1083,7 +1083,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         } else {
             0.0
         },
-        silent,                                // r48:kits
+        silent,                                     // r48:kits
         all_names: app.settings.roll.key_names_all, // r51:w-editors
         lined,                                      // r51:w-editors
     };
@@ -1176,7 +1176,11 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             }
             if ph_x >= f.grid.left() && ph_x <= f.grid.right() {
                 // r51:w-editors — the board's playhead in the accent, as the arrangement's.
-                let c = if geo.lined { s.t.highlight } else { s.t.playhead };
+                let c = if geo.lined {
+                    s.t.highlight
+                } else {
+                    s.t.playhead
+                };
                 b.vline(ph_x, f.grid.top(), f.grid.bottom(), 1.5 * s.k, c);
             }
             drawn
@@ -1303,7 +1307,11 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     calm::notes::seam(b, rr.body, &s); // r48:drum
                 }
                 if ph_x >= rr.body.left() && ph_x <= rr.body.right() {
-                    let c = if geo.lined { s.t.highlight } else { s.t.playhead };
+                    let c = if geo.lined {
+                        s.t.highlight
+                    } else {
+                        s.t.playhead
+                    };
                     b.vline(ph_x, rr.body.top(), rr.body.bottom(), s.k, c); // r51:w-editors
                 }
                 let (kit, calm) = (v.lanes.kit, v.lanes.calm); // r48:drum

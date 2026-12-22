@@ -412,7 +412,10 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
             // r51:w-editors — the board «Formas de onda»: the chosen sound's player at the
             // foot, the panel's width, where the hint line was.
             let card = Rect::from_min_max(
-                pos2(full.left(), full.bottom() - super::samples_detail::HEIGHT * k),
+                pos2(
+                    full.left(),
+                    full.bottom() - super::samples_detail::HEIGHT * k,
+                ),
                 full.max,
             );
             let wave = super::samples_detail::card(app, ui, &s, card, &p);
@@ -1408,8 +1411,8 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
     let mut fam = ui.ctx().data(|d| d.get_temp::<usize>(fam_id)).unwrap_or(0);
     // r46:grooves — the families, then «Grooves» (a chip that opens the Grooves panel).
     let tabs: Vec<&str> = FAMILIES.iter().copied().chain([GROOVES_TAB]).collect(); // r46:grooves
-    // r51:w-editors — the board «Formas de onda»: chips as wide as their words, wrapping
-    // as the panel narrows (round 39's two rows of equal keys left gaps).
+                                                                                   // r51:w-editors — the board «Formas de onda»: chips as wide as their words, wrapping
+                                                                                   // as the panel narrows (round 39's two rows of equal keys left gaps).
     let (h, gap, pad) = (22.0 * k, 6.0 * k, 9.0 * k);
     let room = super::room::Room::of(&s.t);
     let mut keys = Vec::with_capacity(tabs.len());
@@ -1441,7 +1444,11 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
         hovered_any |= resp.hovered();
         let on = i == fam;
         let fill = if on {
-            crate::kit::color::mix(room.raised, room.accent, if room.dark { 0.30 } else { 0.22 })
+            crate::kit::color::mix(
+                room.raised,
+                room.accent,
+                if room.dark { 0.30 } else { 0.22 },
+            )
         } else if resp.hovered() {
             room.well_hi
         } else {
@@ -1455,7 +1462,15 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
         with_brush(ui.painter(), |b| {
             b.register(*r, "samples_chip", &[crate::kit::Tok::Panel], &[]);
             b.rrect(b.snap_rect(*r), 0.5 * h, Fill::Solid(fill));
-            paint::line(b, *r, s, Src::Key(key), Role::Control, ink, Align2::CENTER_CENTER);
+            paint::line(
+                b,
+                *r,
+                s,
+                Src::Key(key),
+                Role::Control,
+                ink,
+                Align2::CENTER_CENTER,
+            );
         });
         if i != FAMILIES.len() {
             keys.push(*r);

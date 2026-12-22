@@ -10,10 +10,10 @@ use super::Style;
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::color::mix;
-use crate::kit::Fill;
 use crate::kit::hint::{self, Caps};
 use crate::kit::text::Role;
 use crate::kit::with_brush;
+use crate::kit::Fill;
 use egui::{Align2, Id, Pos2, Rect, Sense, Ui, Vec2};
 use std::cell::RefCell;
 use std::fmt::Write as _;
@@ -248,10 +248,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
     let well = Rect::from_min_size(row.min, Vec2::new(pt.width, row.height()));
     let busy = live && stats.load >= 0.7;
     let drops = if live { stats.overruns } else { 0 };
-    let cpu_r = Rect::from_min_max(
-        well.min,
-        Pos2::new(well.left() + pt.cpu_end, well.bottom()),
-    );
+    let cpu_r = Rect::from_min_max(well.min, Pos2::new(well.left() + pt.cpu_end, well.bottom()));
     let ram_r = Rect::from_min_max(Pos2::new(cpu_r.right(), well.top()), well.max);
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
@@ -291,7 +288,11 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
             ));
             let groove = mix(s.t.well, p::ink4(s), 0.32);
             b.rrect(gr, 3.0 * k, Fill::Solid(groove));
-            let load = if live { stats.load.clamp(0.0, 1.0) } else { 0.0 };
+            let load = if live {
+                stats.load.clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             if load > 0.0 {
                 let w = (gr.width() * load).max(gr.height());
                 let fill = Rect::from_min_size(gr.min, Vec2::new(w, gr.height()));

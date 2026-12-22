@@ -115,7 +115,11 @@ pub fn card(
         lw.width(),
         11.0,
         W::Regular,
-        if lr.hovered() || level_open { p.ink1 } else { ink3 },
+        if lr.hovered() || level_open {
+            p.ink1
+        } else {
+            ink3
+        },
     );
     if lr.hovered() {
         let tip = sheet::name(sh.fmt.tr("inspector51.level_tip"));
@@ -165,16 +169,10 @@ pub fn card(
     );
     if st.hovered || d.resp.dragged() {
         let name = sheet::name(sh.fmt.tr("inspector.volume"));
-        hint::set(
-            sh.ui.ctx(),
-            &name,
-            Caps::PARAM,
-            d.resp.dragged(),
-            |b| {
-                b.push_str(&text);
-                Ok(())
-            },
-        );
+        hint::set(sh.ui.ctx(), &name, Caps::PARAM, d.resp.dragged(), |b| {
+            b.push_str(&text);
+            Ok(())
+        });
     }
     // Pan: the word, the calm knob, its value.
     let px0 = card.left() + s.s(92.0);
@@ -228,11 +226,12 @@ pub fn card(
     } else {
         crate::kit::knob::paint(sh.b, kc, &s, kst, &look_);
     }
-    let pv = sheet::name(sh.fmt.get(
-        cache::key(("insp-card-pan-v", id)),
-        sheet::bits(pan),
-        |b| sheet::pan(pan, b),
-    ));
+    let pv = sheet::name(
+        sh.fmt
+            .get(cache::key(("insp-card-pan-v", id)), sheet::bits(pan), |b| {
+                sheet::pan(pan, b)
+            }),
+    );
     look::say(
         sh.b,
         &s,
@@ -246,16 +245,10 @@ pub fn card(
         p.ink1,
     );
     if kst.hovered || d.resp.dragged() {
-        hint::set(
-            sh.ui.ctx(),
-            &word,
-            Caps::PARAM,
-            d.resp.dragged(),
-            |b| {
-                b.push_str(&pv);
-                Ok(())
-            },
-        );
+        hint::set(sh.ui.ctx(), &word, Caps::PARAM, d.resp.dragged(), |b| {
+            b.push_str(&pv);
+            Ok(())
+        });
     }
     // M and S, unboxed, at the right (round 48's keys).
     let keys = [
@@ -294,13 +287,7 @@ pub fn card(
 
 /// The strip's level as two bars in `r` on the fader's travel (green, amber from −12,
 /// the hot colours to 0, the clip colour above), with the Level section's ballistics.
-fn meter_bars(
-    sh: &mut Sheet<'_>,
-    app: &CantusApp,
-    ms: &MixerStrip,
-    r: Rect,
-    m: &mut LevelMeter,
-) {
+fn meter_bars(sh: &mut Sheet<'_>, app: &CantusApp, ms: &MixerStrip, r: Rect, m: &mut LevelMeter) {
     let s = sh.s;
     let p = Pal::of(&s);
     sh.b.rrect(sh.b.snap_rect(r), s.r(2.0), Fill::Solid(p.meter_groove));
@@ -348,11 +335,7 @@ pub fn settings_row(app: &mut CantusApp, ui: &mut egui::Ui) {
         ];
         let name = crate::i18n::t("inspector51.layout");
         if crate::kit::widgets::segmented(ui, &mut sel, &labels, &name, 300.0).changed() {
-            app.settings.look.inspector_layout = if sel == 1 {
-                Layout::Rows
-            } else {
-                Layout::Card
-            };
+            app.settings.look.inspector_layout = if sel == 1 { Layout::Rows } else { Layout::Card };
             app.store_settings();
         }
     });

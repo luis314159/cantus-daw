@@ -857,10 +857,8 @@ fn sound_columns(
             if tempo && tall(r, s) {
                 // r51:w-editors — the tempo a quiet tag, as the key.
                 let tw = label_w(b.ctx(), s, t) + 2.0 * CHIP_PAD * k;
-                let chip = Rect::from_min_max(
-                    pos2(cx + w - tw, cy - 8.0 * k),
-                    pos2(cx + w, cy + 8.0 * k),
-                );
+                let chip =
+                    Rect::from_min_max(pos2(cx + w - tw, cy - 8.0 * k), pos2(cx + w, cy + 8.0 * k));
                 quiet_tag(b, chip, t, s);
             } else {
                 let _ = text::paint(

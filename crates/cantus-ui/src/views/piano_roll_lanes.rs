@@ -144,8 +144,8 @@ impl Default for LanesView {
             expr: [false; 3],
             on_notes: [true; 3],
             expr_drag: None,
-            art: false,  // r42:strings-rec
-            kit: false,  // r47:drummer
+            art: false,   // r42:strings-rec
+            kit: false,   // r47:drummer
             calm: false,  // r48:drum
             lined: false, // r51:w-editors
             step: [false; 4],

@@ -676,8 +676,10 @@ impl<'a> Sheet<'a> {
         } else {
             p.surface
         };
-        self.b.register(r, "inspector_tile", &[Tok::Strip, Tok::Text], &[]);
-        self.b.rrect(self.b.snap_rect(r), s.r(5.0), Fill::Solid(fill));
+        self.b
+            .register(r, "inspector_tile", &[Tok::Strip, Tok::Text], &[]);
+        self.b
+            .rrect(self.b.snap_rect(r), s.r(5.0), Fill::Solid(fill));
         let x = r.left() + s.s(8.0);
         let right = r.right() - s.s(18.0);
         let title = self.fmt.tr(key);

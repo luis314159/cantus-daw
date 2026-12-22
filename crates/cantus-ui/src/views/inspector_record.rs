@@ -388,7 +388,13 @@ pub fn input_tile(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
         },
     ));
     if sh.fold("inspector51.prefx", false, &state) {
-        sh.band("inspector51.prefx", crate::kit::Function::Output, None, false, None);
+        sh.band(
+            "inspector51.prefx",
+            crate::kit::Function::Output,
+            None,
+            false,
+            None,
+        );
         input_row(sh, app, strip);
     }
 }

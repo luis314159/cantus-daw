@@ -186,9 +186,9 @@ impl Default for LookSettings {
             clock_face: ClockFace::default(),
             knobs_light: KnobChoice::LIGHT_DEFAULT,
             knobs_dark: KnobChoice::DARK_DEFAULT,
-            desk: Default::default(),    // r48:desk
-            arrange: Default::default(), // r48:arrange
-            rack: Default::default(),    // r48:rack
+            desk: Default::default(),             // r48:desk
+            arrange: Default::default(),          // r48:arrange
+            rack: Default::default(),             // r48:rack
             inspector_layout: Default::default(), // r51:w-editors
         }
     }

@@ -172,7 +172,11 @@ fn the_wheel_steps_the_part_of_the_tempo_under_the_hand() {
     // Down a notch on the tenths: the other parts keep theirs.
     let at = a.topbar.tempo_parts[1].center();
     bar.wheel(&mut a, at, -1.0);
-    assert!(close(a.project().tempo_bpm, 121.011), "{}", a.project().tempo_bpm);
+    assert!(
+        close(a.project().tempo_bpm, 121.011),
+        "{}",
+        a.project().tempo_bpm
+    );
 }
 
 /// R1: a drag on a decimal steps that decimal, a step per four points, in its own unit;
@@ -188,7 +192,10 @@ fn a_drag_steps_its_part_and_shift_is_ten_times_finer() {
     let moved = a.project().tempo_bpm - 120.0;
     // 40 points up less the drag's start threshold: 9 or 10 steps of a tenth.
     assert!((0.8..=1.0 + 1e-9).contains(&moved), "moved {moved}");
-    assert!(close((moved * 10.0).round(), moved * 10.0), "in tenths: {moved}");
+    assert!(
+        close((moved * 10.0).round(), moved * 10.0),
+        "in tenths: {moved}"
+    );
     assert_eq!(a.bus.history().len(), undo + 1, "one undo step");
     // Shift on the whole BPM: tenths, not wholes.
     let before = a.project().tempo_bpm;
@@ -208,7 +215,10 @@ fn a_double_click_types_the_tempo_and_alt_returns_to_120() {
     bar.frame(&mut a, vec![]);
     let at = a.topbar.tempo_parts[0].center();
     bar.double_click(&mut a, at, egui::Modifiers::NONE);
-    assert!(close(a.project().tempo_bpm, 120.0), "a double-click alone sets nothing");
+    assert!(
+        close(a.project().tempo_bpm, 120.0),
+        "a double-click alone sets nothing"
+    );
     // The field holds the keyboard with its words selected: what is typed replaces them.
     bar.frame(&mut a, vec![egui::Event::Text("128,5".into())]);
     bar.frame(
@@ -228,7 +238,11 @@ fn a_double_click_types_the_tempo_and_alt_returns_to_120() {
         a.project().tempo_bpm
     );
     bar.double_click(&mut a, at, egui::Modifiers::ALT);
-    assert!(close(a.project().tempo_bpm, 120.0), "{}", a.project().tempo_bpm);
+    assert!(
+        close(a.project().tempo_bpm, 120.0),
+        "{}",
+        a.project().tempo_bpm
+    );
 }
 
 /// R1: the metre FL's way too — the wheel on the numerator steps the beats, on the
@@ -239,7 +253,10 @@ fn the_metres_numerator_and_denominator_each_take_the_wheel() {
     let mut bar = Bar::new();
     bar.frame(&mut a, vec![]);
     let [num, den] = a.topbar.metre_parts.0;
-    assert!(num.width() > 0.0 && den.width() > 0.0, "the metre is on the bar");
+    assert!(
+        num.width() > 0.0 && den.width() > 0.0,
+        "the metre is on the bar"
+    );
     bar.wheel(&mut a, num.center(), 1.0);
     assert_eq!(a.project().time_signature, TimeSignature::new(5, 4));
     bar.wheel(&mut a, pos2(den.center().x, den.center().y), 1.0);
@@ -309,7 +326,10 @@ fn every_key_is_named_when_asked_and_the_choice_is_kept_in_the_settings() {
         roll(&mut a, &ctx);
     }
     let every = a.piano_roll.keys_named;
-    assert!(every >= 12 * only_c.max(1), "every key named: {every} (Cs: {only_c})");
+    assert!(
+        every >= 12 * only_c.max(1),
+        "every key named: {every} (Cs: {only_c})"
+    );
     // Kept in the app's settings, not in the song.
     assert!(a.settings.roll.key_names_all);
     a.store_settings();

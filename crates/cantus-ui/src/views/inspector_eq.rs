@@ -327,8 +327,8 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
         // r51:w-editors — the card look's band names at 11, frequencies at 12 (the board).
         let card = sh.flow.card;
         let name_px = if card { 11.0 } else { 10.0 };
-        let fits = look::width_of(sh.ui.ctx(), &s, &full, name_px, W::Regular)
-            <= col.width() - s.s(10.0);
+        let fits =
+            look::width_of(sh.ui.ctx(), &s, &full, name_px, W::Regular) <= col.width() - s.s(10.0);
         let name = if fits {
             full
         } else {
