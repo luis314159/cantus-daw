@@ -14,6 +14,7 @@ generator does (`listen_w2.find_ref`, `tone_window`, `match`, the held length fr
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r16 trombone:v62 trombone:v27 --r16
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r18 trombone:v70 trombone:v27 --r18
     python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r19 trombone:v73 trombone:v70 --r19
+    python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r20 trombone:v74 trombone:v70 --r20
 """
 import json
 import sys
@@ -218,6 +219,19 @@ CLIPS_R19 = [    # round 19: v73 against the official v70: `--r19` (60-63: 74-79
 ]
 
 
+CLIPS_R20 = [    # round 20: v74 (v73 with a slower following) against the official v70: `--r20`
+    ("64-trombon-Re3-ff", 50, "ff",
+     "Ojo: «v74 (ronda 20)» es un CANDIDATO (v73 de las carpetas 60-63 con el brillo siguiendo solo el "
+     "movimiento lento del soplo) y «v70 (oficial nuevo)» el oficial. En TinySOL gana con las dos medidas "
+     "(0,80 contra 0,87); en Iowa tiene menos rasgos lejos (6 contra 7) pero peor mediana (1,21 contra "
+     "1,06). Decide el oído. Re3 fuerte: los labios ya no se cierran medio ciclo (impares contra pares "
+     "-1,3 dB; TinySOL +0,1; v70 +2,9)."),
+    ("65-trombon-Fa4-ff", 65, "ff",
+     "Fa4 fuerte: el brillo sube y baja con el soplo como en las tomas (2,3 dB arriba por dB abajo; "
+     "TinySOL 2,4; v70 1,9), sin temblar más (temblor 3-8 Hz 0,17 dB; v70 0,18)."),
+]
+
+
 def build(out, new_m, prev_m="trombone:v7", clips=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -267,5 +281,5 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "trombone:v7",
-          CLIPS_R19 if "--r19" in sys.argv else CLIPS_R18 if "--r18" in sys.argv else CLIPS_R16 if "--r16" in sys.argv else CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
+          CLIPS_R20 if "--r20" in sys.argv else CLIPS_R19 if "--r19" in sys.argv else CLIPS_R18 if "--r18" in sys.argv else CLIPS_R16 if "--r16" in sys.argv else CLIPS_R11B if "--r11b" in sys.argv else CLIPS_R11 if "--r11" in sys.argv else CLIPS_R10 if "--r10" in sys.argv else CLIPS_R9 if "--r9" in sys.argv else CLIPS_R8 if "--r8" in sys.argv else CLIPS_R7 if "--r7" in sys.argv
           else CLIPS_R6 if "--r6" in sys.argv else None)

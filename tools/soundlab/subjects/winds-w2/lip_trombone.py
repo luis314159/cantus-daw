@@ -1319,6 +1319,10 @@ TB_VERSIONS["v73"] = dict(_base="v55", slide_guard=150.0, note_table=_t73)
 # / 0.19 / 0.16 -> 0.18 / 0.16 / 0.17 / 0.14 (takes 0.17 / 0.15 / 0.10 / 0.15), the law 1.02 / 2.53 /
 # 2.46 / 3.14 -> 0.85 / 2.39 / 2.30 / 3.06 (takes 2.78 / 2.47 / 2.41 / 4.14); churn unchanged
 TB_VERSIONS["v74"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep_follow_lp=3.0)
+# Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
+# v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
+# `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
+# but fires BLUNT (attack -4.0 dB, take +7.1): not in a version
 
 
 def tb_params(version):

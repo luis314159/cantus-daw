@@ -1,6 +1,6 @@
 # Winds W2, round 5 (2026-12-20): what the trombone lacked, and what changed
 
-**Rounds 6-19 (sections 6-19) supersede the summary below: the trombone is now v70** (round 18;
+**Rounds 6-20 (sections 6-20) supersede the summary below: the trombone is now v70** (round 18;
 TinySOL 0.87 (3 features over 1.5), Iowa held out 1.06 (7), 0 listener failures at either gate,
 against v27's 0.88 (6), 1.09 (9), 0; clips 70-73 for the owner's ear; round 6 fixed the sharp start and the
 coherence, round 7 made the bell radiate as an open end, round 8 measured the mouthpiece pressure
@@ -31,7 +31,9 @@ round 18 made the open lips steady (the breath's wander had been low-passed at 3
 and took half the Iowa/TinySOL difference out of the ff colour targets: v70 beats v27 and v62
 on both sets and both summaries; round 19 let the colour follow the breath and opened the lips at
 D3-G3 (v73: TinySOL 0.83 (1), odd/even 2.41 -> 1.29, but Iowa 1.23 (6) against v70's 1.06 (7), so
-it goes to the owner's ear, clips 60-63, and v70 stays), 8 / 10).
+it goes to the owner's ear, clips 60-63, and v70 stays); round 20 slowed the following (v74:
+TinySOL 0.80 (1), Iowa 1.21 (6), clips 64-65) and found F2's sharp start in the lips' own ringing
+(`start_damp` gets +7 cents at 20 ms, but not yet the attack's peak), 8 / 10).
 
 The owner read the round-4 mark (trombone v7, 7 out of 10) and asked what it lacks and to improve
 it. This round takes v7's open items one by one, finds each cause with a probe that switches one
@@ -2444,6 +2446,118 @@ By rule I it goes to the owner's ear (clips 60-63; 74-79 hold older trombone cli
 4. **F2-B-flat 2 odd/even:** odd partials too weak, the opposite of the closure.
 5. **Pitch wander 0.5-2 Hz on Iowa** (1.71): item 5, not reached this round.
 
+## 20. Round 20 (2026-12-21): the following slowed, F2's start held, the rest probed
+
+The order was the coordinator's: (1) steady the following brightness: churn, level flutter 3-8 Hz
+and Iowa's crest factor back to v70's, keeping the colour law's gain; (2) F2's start, a lip that
+starts small and grows through the bore, sized against the take's 40 ms build and its pitch at
+20 ms; (3) the odd partials at F2-B-flat 2; (4) B-flat 4 pp.
+
+**Result:** v74 (v73 with a slower following) beats v73, v70 and v27 on TinySOL on both
+summaries: 0.80 with one feature over 1.5, and 0 listener failures. On Iowa (held out) the
+summaries still disagree with v70: 1.21 (6) against 1.06 (7). v70 stays official. v74 joins v73
+before the owner's ear (clips 64-65).
+
+### 20.1 The following slowed (item 1)
+
+`steep_follow_lp` (Hz) low-passes the breath's wander before the steepening follows it, so the
+brightness follows the breath's slower motion only. At 3 Hz:
+
+| cell | level flutter 3-8 Hz v73 -> v74 | takes | colour law v73 -> v74 | takes |
+|---|---|---|---|---|
+| C4 mf | 0.27 -> 0.18 | 0.17 | 1.02 -> 0.85 | 2.78 |
+| B-flat 4 ff | 0.22 -> 0.16 | 0.15 | 2.53 -> 2.39 | 2.47 |
+| F4 ff | 0.19 -> 0.17 | 0.10 | 2.46 -> 2.30 | 2.41 |
+| G3 mf | 0.16 -> 0.14 | 0.15 | 3.14 -> 3.06 | 4.14 |
+
+**On TinySOL:**
+
+- level flutter 3-8 Hz returns to v70's (0.95 -> 0.72);
+- the colour law gives back part of its gain (1.96 -> 2.30; v70 3.09);
+- the median falls from 0.83 to 0.80.
+
+**On Iowa:**
+
+- level flutter 3-8 Hz goes 1.24 -> 0.84, under v70's 1.07.
+- Churn (1.20) and the crest factor (1.51) do not move: neither comes from the following.
+  - The probes put churn at B-flat 4 ff (0.12; takes 0.02) at any following speed.
+  - Iowa's crest factor rose in v73 with the D3-G3 lips opened, while TinySOL's fell (1.15 ->
+    0.65). The two sets ask for different period shapes there, and the held-out rule keeps
+    Iowa's out of the fit.
+
+### 20.2 F2's start (item 2)
+
+**New switch `start_damp` (factor, ms).** The lip modes' damping is raised by `factor` at the
+tongue's release and let go over `ms` (a raised cosine).
+
+- The lips are held as the player holds them: they cannot ring at their own frequency, so the
+  bore has to grow the tone.
+- It is off unless set (`_start_damp` returns None), so v27 and v70 are untouched.
+
+F2 mf, on v73 / v74 (takes: pitch +8 cents at 20 ms, attack peak +7.1 dB):
+
+| start_damp | overshoot | pitch at 20 ms | attack peak | gates |
+|---|---|---|---|---|
+| - | 2.5 | +163 | +6.4 | ok |
+| 4, 40 ms | 2.5 | +159 | -1.1 | BLUNT |
+| 6, 50 ms | 2.5 | -92 | -9.1 | BLUNT |
+| 10, 70 ms | 2.5 | -180 | -15.4 | BLUNT |
+| 10, 40 ms | 2.5 | -412 (another regime) | +5.9 | AIR, GRAIN, PITCH |
+| **6, 50 ms** | **4.0** | **+7** | -4.0 | BLUNT |
+| 6, 50 ms | 4.3 | -12 | -2.8 | BLUNT |
+| 6, 50 ms | 5.0 | +111 | +13.2 | AIR, GRAIN, PITCH |
+
+- **The held lip gets the pitch.** With the overshoot raised to 4.0, F2 mf is +7 cents at 20 ms,
+  where the take is +8. The sharp start was the lips ringing at their own frequency.
+- **It loses the attack's peak.** The take's +7 dB peak comes after its build. The held lips damp
+  the overshoot's push with their own ringing, and BLUNT fires at every setting that keeps the
+  regime. Not adopted.
+- **What is left:** a breath pulse that arrives as the lips are let go (the overshoot delayed to
+  the end of `start_damp`), not at the release.
+
+### 20.3 F2-B-flat 2's odd partials (item 3)
+
+- **F2 ff:** a lighter press gives the takes' odd/even (`x0_rel` 0.56 meets -0.1 dB; 0.5 gives
+  +0.8, 0.7 gives -2.2). But the start goes +291-312 cents sharp and fires AIR and BLUNT.
+- At F2 the press that keeps the start right is the one that weakens the odd partials. The two
+  have to be separated (a press that follows the start, then lightens) before odd/even moves
+  there.
+- **B-flat 2** is near the takes already: -3.9 / -3.0 / -1.3 dB against -3.3 / -1.5 / -1.7.
+
+### 20.4 B-flat 4 pp (item 4)
+
+- The darker lip (conductance 0.15: 642 Hz, takes 526) loses its attack.
+- An overshoot does not bring the attack back:
+  - 0.5: peak -14.1 dB;
+  - 1.5: -5.2, takes +1.3, odd/even -30 against -12.7.
+- Not adopted. Rounds 19-20 have now tried every lip, breath and steepening knot at this cell:
+  - lip opening, pressure, conductance;
+  - overshoot, steepening, turbulence;
+  - the linear fall above the cutoff.
+
+  The brightness there is the bore's and the bell's.
+
+### 20.5 The ladder
+
+| version | the change | TinySOL median (> 1.5) | Iowa median (> 1.5) | listener sax / W2 |
+|---|---|---|---|---|
+| v27 | (bit-identical) | 0.88 (6) | 1.09 (9) | 0 / 0 |
+| **v70** | official (bit-identical) | 0.87 (3) | **1.06** (7) | 0 / 0 |
+| v73 | round 19, with the owner's ear | 0.83 (1) | 1.23 (6) | 0 / 0 |
+| **v74** | v73 + the following at 3 Hz | **0.80 (1)** | 1.21 (**6**) | 0 / 0 |
+
+Rule I sends v74 to the owner's ear: clips 64 (D3 ff, the lips opened) and 65 (F4 ff, the
+brightness following the breath), against v70.
+
+### 20.6 What is still to change
+
+1. **Iowa's crest factor and churn** (1.51, 1.20), from the D3-G3 opening. The period shape
+   differs between the two sets here.
+2. **F2's start:** the held lip with the overshoot after it, so the peak comes after the build.
+3. **F2's odd partials:** a press that holds for the start and lightens for the steady note.
+4. **B-flat 4 pp:** the bore's and the bell's brightness at pp.
+5. **Pitch wander 0.5-2 Hz on Iowa** (1.71).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -2502,6 +2616,10 @@ python -I tb_fit16.py cells v73 law,lawr,cen,oe                              # r
 python -I tb_fit16.py look v70 60mf "" "|" steep_follow=2 "|" steep_follow=6 --nb   # the steepening following the breath's wander, (1 + w)^k
 python -I tb_fit16.py fit v72 65pp lin_lp_hz cen 900,1500 --nb               # the linear part's fall above the cutoff as a knot
 python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r19 trombone:v73 trombone:v70 --r19
+python -I tb_fit16.py look v73 41mf start_damp=6,50 --nb                      # round 20: the lips held at the release (factor, ms)
+python -I tb_fit16.py fit v74 41mf overshoot pk 4.0,4.3 --nb -- start_damp=6,50   # with a plain override after "--"
+python -I tb_fit16.py look v73 60mf "" "|" steep_follow_lp=3 --nb             # the following low-passed (Hz)
+python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r20 trombone:v74 trombone:v70 --r20
 ```
 
 | file | what |
@@ -2536,6 +2654,8 @@ python -I tb_clips.py C:/projects/daw-winds/w2-brass-clips-r19 trombone:v73 trom
 | `lip_trombone.py` (round 19) | `steep_follow` (the steepening's scale follows the breath's wander), `lin_lp_hz` (the linear fall as a knot), versions v71-v73 |
 | `tb_fit16.py` (round 19) | `cells`, the readings `law` / `lawr` |
 | `tb_clips.py` (round 19) | clips 60-63 (`--r19`) |
+| `lip_trombone.py` (round 20) | `start_damp` (`_start_damp`, `lip2_loop`'s `sdamp`; off unless set), `steep_follow_lp`, version v74 |
+| `tb_clips.py` (round 20) | clips 64-65 (`--r20`) |
 | `tb_probe9.py` (round 11) | `look`: the gates with centroid, odd/even, colour law, pitch at 20 ms and attack peak, the TinySOL take above |
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
