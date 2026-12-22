@@ -1331,6 +1331,26 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Rounds 18–21: the tenor's curves per register (built, held; DSP 36, 2026-12-22)
+
+The reference's §22–25 (winds/w0). The engine is unchanged.
+
+**Round 21's v52 passes rule I in the reference:**
+- the tenor's calibration curve per register shapes only the lobes at its partials;
+- the air between the partials follows their measured level, the onset takes the same gain, and
+  tenor 70 mf's air is refitted on its takes;
+- the battery is 16 (v47 17);
+- tenor held-out notes 6.41 / 6.19 → 5.74 / 5.56 dB, fresh notes 7.22 / 7.58 → 6.03 / 6.69.
+
+**Its port is built** (`winds-archive\rust-work\r21\port-v52.patch`: `EqRegister` and `partial_comb` in
+each note's kernels, `NoteTerms::air_db`/`onset_db`, `ONSET_TAU`, the onset gain in the voice):
+- at v47's data it is null, both goldens DSP 36's to the bit;
+- at v52's the alto's golden is unchanged and the tenor's line differs by −19.0 dB re the old.
+
+**It is held.** Round 13's guard fails: tenor B♭2 between f and ff reads its fundamental −18.5 dB re
+the harmonics, under −18 (the takes −10.5 to −17). The low register's loud curve takes it 3 dB down.
+r51/sax stays at round 16's code.
+
 ## The Rust voice against the Python (first pass, v15, DSP 26)
 
 | What | How it was measured | Result |
