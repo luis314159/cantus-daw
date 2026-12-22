@@ -96,6 +96,11 @@ Screens 4–7 and the owner's requests R1 and R2, built to the boards the owner 
 - **Top bar**: MIDI and armed stay their own group (the bar's customise panel moves and hides
   groups), beside the CPU's well rather than inside it.
 - Black keys are named «C#» as the app's notation writes them; the board writes «C♯».
+- **Note brightness in Night**: the board's loud notes are a bright pink with dark names; the
+  owner ruled on 2026-12-06 that a note's name in Night is never dark, so round 43's measured
+  note inks stay (names held at 4.8:1, light).
+- **Top bar widths**: the peak's lanes are 66 (board 84) and its figure 11 pt, the inputs' lamps a little closer, so that MIDI and
+  the armed tracks still fit a 1920 bar in Spanish beside the wider CPU well.
 
 ## Tests
 - `tests/editors51_e2e.rs` (through `CantusApp::assemble`, real input events):
@@ -107,6 +112,22 @@ Screens 4–7 and the owner's requests R1 and R2, built to the boards the owner 
   `tempo_review3_ui`.
 - `owner_look` round-trip covers `inspector_layout`; the i18n test covers the six new areas.
 
-## Frame budget, goldens
-See the report; the whole-window goldens (`slate_window_golden`) change on purpose: the top
-bar, the inspector and the roll are in every one of them.
+## Counts
+- `editors51_e2e`: 6 passed. `tempo_review2`: 9, `tempo_review3_ui`: 13 passed.
+- lib, filtered `i18n owner_look samples_detail transport_perf`: 14 passed.
+- `kit_lint` 4, `desk_tokens` 4, `frame_budget` 20 passed (8 timing ones ignored as always).
+
+## Frame budget (after; `frame_budget -- --nocapture`)
+- mixer64, whole window: 336 allocations, 235 KB a frame (median); 28 166 triangles, 68 draw
+  calls (limits 121 000 and 96).
+- mixer16 and a plain track, whole window: 321 allocations, 227 KB; 20 954 triangles, 71 draws.
+- The new painters allocate nothing per frame where a string is cached (the armed words, the
+  peak's figure, the tempo's parts measured through the text cache); the browser's player
+  formats its line each frame as its card did before.
+
+## Goldens
+`slate_window_golden` changes on purpose (the top bar, the inspector and the roll are in all
+six whole-window pictures): arrangement and mixer 5.7 % of pixels (Night) and 9.3 %
+(Paper); the piano roll 8.4 % (Night) and 14.2 % (Paper). Looked at beside the boards;
+re-blessed in one commit. The desk builder's work changes the same pictures: the integrator
+re-blesses after the merge.

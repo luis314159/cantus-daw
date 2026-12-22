@@ -424,10 +424,11 @@ fn inputs_parts(ctx: &egui::Context, s: &Style) -> (f32, f32, f32, f32, f32) {
     let armed = p::measure_key(ctx, LAMP_WORDS[1], Role::Label, 11.0, s);
     let digits = p::measure(ctx, "88", Role::Control, 11.0, s);
     // The count right-aligned 104 in (the sheet), further only where the words need it.
-    let div = (18.0 * k + midi + 9.0 * k).max(50.0 * k);
-    let ring = div + 10.0 * k;
-    let word = ring + 8.0 * k;
-    let count = (word + armed + 4.0 * k + digits).max(104.0 * k);
+    // r51:w-editors — the board's lamps sit closer: 6 after MIDI's word, the armed lamp 9 in.
+    let div = (18.0 * k + midi + 6.0 * k).max(46.0 * k);
+    let ring = div + 9.0 * k;
+    let word = ring + 7.0 * k;
+    let count = (word + armed + 4.0 * k + digits).max(96.0 * k);
     (div, ring, word, count, count + 8.0 * k)
 }
 

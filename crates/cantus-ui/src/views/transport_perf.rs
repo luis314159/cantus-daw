@@ -170,7 +170,7 @@ fn parts(ctx: &egui::Context, s: &Style) -> Parts {
     let value_x = gauge + GAUGE_W * k + 6.0 * k;
     let cpu_end = value_x + value + 4.0 * k;
     let ram_x = cpu_end + 4.0 * k;
-    let width = (ram_x + ram + 18.0 * k).max(142.0 * k);
+    let width = (ram_x + ram + 16.0 * k).max(142.0 * k);
     Parts {
         gauge,
         value: value_x,
@@ -322,7 +322,10 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
             );
             let mr = Rect::from_min_max(
                 Pos2::new(well.left() + pt.ram, well.top()),
-                Pos2::new(well.right() - 20.0 * k, well.bottom()),
+                Pos2::new(
+                    well.right() - if drops > 0 { 20.0 } else { 4.0 } * k,
+                    well.bottom(),
+                ),
             );
             p::words(
                 b,
