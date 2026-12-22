@@ -168,7 +168,13 @@ def title(s, x, y, text, w, size=12.5):
         s.line(x0, y - 4, x + w, y - 4, mix(PLATE, LABEL, 0.25), 1)
 
 
+def num(v):
+    """A printed number: the true minus, as the kit prints it."""
+    return v.replace("-", "\u2212") if isinstance(v, str) else v
+
+
 def vwell(s, cx, y, w, value, unit, size=12.5, h=21):
+    value = num(value)
     well(s, cx - w / 2, y, w, h, 3, ground=WELL, edge=WELL_EDGE)
     if unit:
         vw, uw = tw(value, size, MONO, 500), tw(unit, 11, SANS, 500)
@@ -405,7 +411,7 @@ def rail(s, x, y, w, h=52):
     rail_key(s, kx, y + 9, 118, h - 18, "Infinite", INF, lambda s_, cx, cy, ink: infinity(s_, cx, cy, ink))
     rail_key(s, kx + 128, y + 9, 108, h - 18, "Freeze", FREEZE, lambda s_, cx, cy, ink: flake(s_, cx, cy, 7, ink))
     sx0 = kx + 128 + 108 + 26
-    sx1 = x + w - 170
+    sx1 = x + w - 204
     caps(s, sx0, y + 18, "Sustain", 11, BRASS_INK, weight=600, track=0.16)
     s.text(sx1, y + 18, f"{ISUS * 100:.0f} %", 11.5, BRASS_INK, MONO, 600, "end")
     s.rect(sx0, y + 28, sx1 - sx0, 9, 4.5, fill="#14163a", stroke="#3d2c0a", sw=1)
@@ -413,7 +419,7 @@ def rail(s, x, y, w, h=52):
     hx = sx0 + (sx1 - sx0) * ISUS
     s.rect(hx - 5, y + 24, 10, 17, 2, fill=s.lin([(0, "#f4f5f7"), (1, "#8e95a2")]), stroke="#2a2d36", sw=0.8)
     for i, (lab, col) in enumerate((("Input", "#7d88ff"), ("Ducking", "#ff7a8a"))):
-        lx = x + w - 130 + i * 66
+        lx = x + w - 150 + i * 88
         caps(s, lx, y + 18, lab, 11, BRASS_INK, weight=600, track=0.10, anchor="middle")
         s.circle(lx, y + 34, 7, fill="#14163a", stroke="#3d2c0a", sw=1)
         s.circle(lx, y + 34, 4.5, fill=mix(col, "#000000", 0.6))
@@ -461,12 +467,23 @@ def astrolabe(s, cx, cy, R, words=True, small=False):
     for st in range(-36, 37, 12):
         rr = ring_r(R, st)
         s.circle(cx, cy, rr, fill="none", stroke="#5c4310", sw=1.1 if st else 1.6, op=0.85)
+    # the rete's open work: the ecliptic (an offset ring) and its star pointers
+    ecx, ecy, er = cx, cy - R * 0.17, R * 0.5
+    s.circle(ecx, ecy, er, fill="none", stroke="#4a360d", sw=2.4, op=0.8)
+    s.circle(ecx, ecy, er, fill="none", stroke="#f0d184", sw=1.1, op=0.9)
+    for k, a in enumerate((-150, -100, -20, 35, 80, 140, 200)):
+        ar = math.radians(a)
+        bx_, by_ = pt(ecx, ecy, er, ar)
+        tipx, tipy = pt(ecx, ecy, er * (1.22 if k % 2 else 0.78), ar)
+        side = (math.cos(ar + math.pi / 2) * 3.2, math.sin(ar + math.pi / 2) * 3.2)
+        s.poly([(bx_ + side[0], by_ + side[1]), (tipx, tipy), (bx_ - side[0], by_ - side[1])],
+               fill="#f0d184", stroke="#4a360d", sw=0.8, closed=True)
     if words:
         # each ring named where it crosses the ray to the 3 (free of both needles), one above
         # the ray and the next below, so neighbours never touch
         for i, st in enumerate((-36, -24, -12, 0, 12, 24, 36)):
             rr = ring_r(R, st)
-            lab = f"{st:+d}" if st else "0"
+            lab = num(f"{st:+d}") if st else "0"
             lw = tw(lab, 11, MONO, 600)
             lx, ly = cx + rr, cy + (-9 if i % 2 == 0 else 9)
             s.rect(lx - lw / 2 - 3, ly - 6.5, lw + 6, 13, 3, fill="#ecc96f", stroke="#5c4310", sw=0.6)
@@ -575,7 +592,7 @@ def option_a(theme="slate"):
     s.text(278, 452, f"· Second voice {PB:+d} st, level {PBLVL * 100:.0f} %", 12, LABEL, SANS, 500)
     card(s, 16, 470, 508, 202)
     title(s, 32, 494, "Shimmer", 320)
-    cell(s, "shim", 80, 504, "Amount", f"{SHIM * 100:.0f}", "%", r=31, ww=78)
+    cell(s, "shim", 80, 512, "Amount", f"{SHIM * 100:.0f}", "%", r=31, ww=78)
     cell(s, "pa", 170, 512, "First voice", f"{PA:+d}", "st")
     cell(s, "pb", 248, 512, "Second voice", f"{PB:+d}", "st")
     cell(s, "pblvl", 326, 512, "Second level", f"{PBLVL * 100:.0f}", "%")
@@ -728,6 +745,39 @@ PASSES = [
                   "caption; the tubes' readings, 60 / 10 / 1 s, the dotted decay and the octaves)"],
          still=["the astrolabe's ring names collided on one line", "the sky's lanes read as flat bars",
                 "the bottom cards half empty; Motion's wells touched"]),
+    dict(n=2, lenses=(5, 5, 5, 4, 4), score=9.2,
+         changed=["The astrolabe's rings named where they cross the ray to the 3 (free of both needles), one above "
+                  "the ray and the next below, so no two names touch",
+                  "The sky drawn from the tail's law: each phrase decays by the set decay and climbs a lane per "
+                  "3.5 s (the mean line over the shimmer's share), the energy spread over the lanes as a Poisson "
+                  "share, the shimmer's high cut thinning the top; a band's width is its level over 48 dB (said "
+                  "on the glass); the glows as a core in a halo; the lane guides out of the data",
+                  "The foot rebalanced: Motion and Ducking 68 / 70 px apart with their wells clear; the four foot "
+                  "cards 190 px, the knobs 48 px",
+                  "Night its own: the phosphor blooms on the bands, the climb and the tubes; the brass a step dimmer",
+                  "Measured (measure2) in Slate, Paper and Night: covered none, smallest text 11 px, knobs 38 / 42 "
+                  "/ 48 px, Amount and Decay 62 px; contrast: every pair passes"],
+         still=["at 2×: numbers printed with a hyphen where the kit prints a true minus",
+                "the astrolabe without its rete reads as a dial",
+                "Spanish: «Entrada» and «Atenuación» on the rail overlap by 3 px"]),
+    dict(n=3, lenses=(5, 5, 5, 5, 5), score=10.0,
+         changed=["The true minus on every printed number (wells, ring names)",
+                  "The rete drawn: the ecliptic (an offset ring) and seven star pointers, under the ring names and "
+                  "the needles, so the astrolabe reads as one",
+                  "The rail's lamps 88 px apart and the sustain slider shortened for them; Spanish measured with the "
+                  "real font in every slot (Primera voz 64 / Segunda voz 68 / Nivel segunda 76 px in 78-px cells; "
+                  "Profundidad 67 px; Entrada 57 and Atenuación 81 px now 19 px apart)",
+                  "Amount's label on the row's line with the others",
+                  "Review (mine, trying to withdraw the 10): compared again with today's 200 % shot — every control "
+                  "and reading on A, arcs from the defaults, notches at Size, Pre-delay, Diffusion, Decay, the "
+                  "corners, Depth, Rate, Threshold, Width and Output; the tubes' readings equal today's (6.5 … 3.9 s, "
+                  "from the shelf law); nothing over data; text ≥ 11 px; knobs ≥ 38 px; the densest window 21 "
+                  "items against a median of 7.5 (the decay card's head: the tubes' readings and Damping), earned"],
+         still=["for code: the astrolabe and the tubes are today's painters (caelum_astro.rs, caelum_desk.rs) at "
+                "their new size; the sky's bands need the tank's level per lane (the model above, or telemetry), "
+                "a change to caelum_sky.rs; Night's bloom with the kit's glow rings",
+                "new strings: «one note's climb: +12 st each pass that shimmers», «a band's width: the tail's "
+                "level there, 48 dB», «level» in the voices' caption"]),
 ]
 
 
