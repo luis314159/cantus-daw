@@ -51,6 +51,11 @@ fn every_tone_unit_paints_its_second_voice() {
         "speculum",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // So is Tonus's sung pitch (the booth draws it in its own palette's deep teal).
+    cantus_ui::views::fx::unit_view::set_view(
+        "tonus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut missing = Vec::new();
     for (theme_name, theme) in [
         ("slate", cantus_ui::theme::slate()),

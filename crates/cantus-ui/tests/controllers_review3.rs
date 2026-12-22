@@ -1394,6 +1394,11 @@ fn a_curve_is_typed_into_its_cell_as_typed() {
 #[test]
 fn a_black_keys_right_half_learns_the_black_key() {
     use cantus_core::fx::tonus::NOTE_KEYS;
+    // The classic keyboard (round 51: the booth's key column learns its own way).
+    cantus_ui::views::fx::unit_view::set_view(
+        "tonus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = keys_app();
     let s = strip(&a);
     a.add_effect(s, EffectKind::AutoTune);
