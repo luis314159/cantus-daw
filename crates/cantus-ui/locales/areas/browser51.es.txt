@@ -4,3 +4,6 @@ browser51.licence_by = {licence}, crédito {author}
 browser51.key = {root} {mode}
 browser51.minor = menor
 browser51.major = mayor
+browser51.follow = Sigue el tempo
+browser51.follow_tip = Sigue el tempo: un sonido cuyo nombre dice su tempo suena al de la canción, con su afinación
+browser51.follow_none = Sigue el tempo: el nombre de este sonido no dice su tempo, así que suena tal cual

@@ -302,9 +302,10 @@ pub(super) fn cell_parts_in(
     let key = s.s(14.0);
     let action = match row {
         LaneRow::Release | LaneRow::Art => None, // r42:strings-rec
-        // r51:w-editors — the scale takes the right: the + at the left.
+        // r51:w-editors — the board's head: the name at the top left, the + under it, the
+        // scale at the right.
         LaneRow::Velocity if lined => Some(Rect::from_center_size(
-            pos2(top.left() + key * 0.5, top.center().y),
+            pos2(top.left() + key * 0.5, top.bottom() + s.s(2.0) + key * 0.5),
             vec2(key, key),
         )),
         _ => Some(Rect::from_center_size(
@@ -313,9 +314,10 @@ pub(super) fn cell_parts_in(
         )),
     };
     let name = match action {
-        Some(a) if lined && row == LaneRow::Velocity => {
-            Rect::from_min_max(pos2(a.right() + s.s(2.0), top.top()), top.max)
-        }
+        Some(_) if lined && row == LaneRow::Velocity => Rect::from_min_max(
+            top.min,
+            pos2((top.right() - s.s(30.0)).max(top.left()), top.bottom()),
+        ),
         Some(a) => Rect::from_min_max(top.min, pos2(a.left() - s.s(2.0), top.bottom())),
         None => top,
     };
@@ -382,6 +384,14 @@ pub fn paint_cells(b: &mut Brush, v: &LanesView, rows: &[RowRects], s: &Style) {
         let parts = cell_parts_in(rr.cell, rr.row, false, v.lined, s);
         if parts.name.height() > rr.cell.height() {
             continue;
+        }
+        if v.lined && rr.row == LaneRow::Velocity {
+            // r51:w-editors — «Velocity» in the head, where the board has it.
+            let words = row_name(rr.row, v.kit);
+            let tx = Text::new(&words, Role::Control, t.text)
+                .align(Align2::LEFT_CENTER)
+                .policy(text::Policy::Elide(text::Elide::End));
+            let _ = text::paint(b, parts.name, &tx, s.tk());
         }
         cell_keys(b, v, rr.row, &parts, s);
     }

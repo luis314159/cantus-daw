@@ -71,7 +71,7 @@ pub use more::open_customise;
 pub const HEIGHT: f32 = paint::BAR;
 /// The space between two groups, the margin at each end, the least space between the two
 /// clusters (`dir-a`: 10, 12, 24).
-const GAP: f32 = 10.0;
+const GAP: f32 = 8.0; // r51:w-editors — the board's 8 between boxes (round 39: 10)
 const EDGE: f32 = 12.0;
 const SPLIT: f32 = 24.0;
 /// The space between two cells of a group that are not joined (the sync group's).
@@ -143,6 +143,9 @@ pub struct TopBar {
     pub(crate) customise: more::Customise,
     /// The master meter's peak hold.
     pub(crate) hold: meter::Hold,
+    /// r51:w-editors — the one well CPU, RAM, MIDI and the armed tracks share this frame,
+    /// when their groups sit side by side.
+    pub(crate) status_well: Option<egui::Rect>,
     /// The MIDI lamp: the events counted last, and when the count last moved.
     pub(crate) midi: (u64, Option<std::time::Instant>),
 }
@@ -419,6 +422,22 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
     });
 
     let name_line = menus::left_block(app, ui, at(l.left), l.brand, &s);
+    // r51:w-editors — the board's one status well: CPU and RAM, then MIDI and the armed
+    // tracks, when the two groups sit side by side (as the default order has them); split
+    // as soon as the user moves one away or hides one.
+    app.topbar.status_well = None;
+    let placed = l.placed();
+    for w in placed.windows(2) {
+        let joined = w[0].group == Group::Performance
+            && w[1].group == Group::Inputs
+            && !w[0].compact
+            && !app.settings.look.topbar_typing;
+        if joined {
+            let a = paint::row(at(w[0].span), &s);
+            let z = paint::row(at(w[1].span), &s);
+            app.topbar.status_well = Some(a.union(z));
+        }
+    }
     for p in l.placed() {
         draw(p.group, app, ui, at(p.span), &s, p.compact);
     }

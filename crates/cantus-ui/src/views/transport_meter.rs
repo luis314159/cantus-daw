@@ -138,13 +138,12 @@ fn label_w(ctx: &egui::Context, s: &Style) -> f32 {
         .fold(0.0, f32::max)
 }
 
-/// The lanes' width beside the mode word (r51:w-editors: 80, round 45's 88 less the room
-/// the figure takes).
-const LANES_W: f32 = 66.0;
+/// The lanes' width beside the mode word (r51:w-editors: the board's 84; round 45: 88).
+const LANES_W: f32 = 84.0;
 
 /// The loudest peak's figure: its width («−88.8», Value 12).
 fn figure_w(ctx: &egui::Context, s: &Style) -> f32 {
-    p::measure(ctx, "\u{2212}88.8", Role::Label, 11.0, s)
+    p::measure(ctx, "\u{2212}88.8", Role::Value, 12.0, s)
 }
 
 /// The meter's widths: compact (the lanes alone, 92) and full (the mode word before them,
@@ -158,7 +157,7 @@ pub fn widths(ctx: &egui::Context, s: &Style) -> (f32, f32) {
         + 6.0 * s.k
         + figure_w(ctx, s)
         + 8.0 * s.k)
-        .max(132.0 * s.k);
+        .max(160.0 * s.k);
     (92.0 * s.k, full)
 }
 
@@ -411,7 +410,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
                 } else {
                     ink3(s)
                 };
-                p::words(b, fr, &f.1, Role::Label, 11.0, ink, Align2::RIGHT_CENTER, s);
+                p::words(b, fr, &f.1, Role::Value, 12.0, ink, Align2::RIGHT_CENTER, s);
             });
         }
         if clip && !lufs {

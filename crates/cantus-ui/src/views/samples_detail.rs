@@ -296,7 +296,6 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
         b.rrect(w.shrink(b.px()), s.r(3.0), Fill::Solid(fill));
         if let Some(th) = th.as_ref() {
             let body = w.shrink2(vec2(4.0 * k, 3.0 * k));
-            let rest = crate::kit::color::mix(room.well, room.ink2, 0.80);
             // Drawn to the sound's own loudest column (a quiet sound reads, not a flat
             // line), at most 16 times up.
             let peaks = fitted(&th.peaks);
@@ -309,12 +308,15 @@ pub fn card(app: &mut CantusApp, ui: &mut Ui, s: &Style, rect: Rect, path: &Path
                     let x = body.left() + body.width() * i as f32 / (n - 1) as f32;
                     let a = Rect::from_min_max(body.min, pos2(x, body.bottom()));
                     let z = Rect::from_min_max(pos2(x, body.top()), body.max);
-                    paint::wave(b, a, &th.peaks[..=i], room.accent, s);
-                    paint::wave(b, z, &th.peaks[i..], rest, s);
+                    // r51:w-editors — solid, as the board: heard in the accent, the rest a
+                    // step quieter.
+                    let rest = crate::kit::color::mix(room.well, room.accent, 0.55);
+                    paint::wave_solid(b, a, &th.peaks[..=i], room.accent, s);
+                    paint::wave_solid(b, z, &th.peaks[i..], rest, s);
                     let at = b.snap(body.left() + body.width() * f);
                     b.vline(at, w.top() + b.px(), w.bottom() - b.px(), b.px(), room.ink1);
                 }
-                None => paint::wave(b, body, &th.peaks, room.accent, s),
+                None => paint::wave_solid(b, body, &th.peaks, room.accent, s),
             }
         }
     });

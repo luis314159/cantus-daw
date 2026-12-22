@@ -565,7 +565,9 @@ impl Inspector {
             // r51:w-editors — the card look's last tile: Pre FX and the delay compensation.
             if card::on(app) {
                 record::input_tile(&mut sh, app, strip);
-                sh.flow.on = false;
+            }
+            if sh.flow.on {
+                sh.end_tiles();
             }
             sh.ui.add_space(s.d(10.0));
         }

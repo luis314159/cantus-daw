@@ -115,7 +115,18 @@ pub fn show(
                 + ms.effects.iter().filter(|e| e.sidechain.is_some()).count()
                 // r41:key-wiring — an instrument on it keyed from another strip.
                 + p.tracks_on_strip(ms.id).filter(|t| t.key().is_some()).count();
-            if others == 0 && cantus_core::routing::is_fed(p, ms.id) {
+            if carded {
+                // r51:w-editors — the board's «Recibe» tile: who feeds it in a few words
+                // («Kick ← key», «Bass +2»), the list in place when opened.
+                let state = sheet::name(sh.fmt.get(
+                    cache::key(("insp-recv-tile", ms.id)),
+                    app.bus.revision() ^ ((crate::i18n::locale() as u64) << 60),
+                    |b| receives_words(app, ms, b),
+                ));
+                if sh.fold("routing.receives.band", false, &state) {
+                    super::receives::receives(sh, app, Some(ms));
+                }
+            } else if others == 0 && cantus_core::routing::is_fed(p, ms.id) {
                 let none = sheet::name(sh.fmt.tr("inspector.none"));
                 if sh.fold("routing.receives.band", false, &none) {
                     super::receives::receives(sh, app, Some(ms));
@@ -158,6 +169,38 @@ pub fn show(
             // A track straight to the master: the master's level (the pinned strip's).
             super::sections::level(sh, app, None, true, &mut st.level_meter);
         }
+    }
+}
+
+/// r51:w-editors — who feeds `ms`, in a few words for its tile: a key first («Kick ←
+/// key»), else the first strip that sends or routes into it with how many more («Bass +2»),
+/// else «None».
+fn receives_words(app: &CantusApp, ms: &cantus_core::MixerStrip, b: &mut String) {
+    let p = app.project();
+    let keyed = ms
+        .effects
+        .iter()
+        .find_map(|e| e.sidechain)
+        .or_else(|| p.tracks_on_strip(ms.id).find_map(|t| t.key()));
+    if let Some(src) = keyed {
+        super::strip_label(app, src, b);
+        b.push_str(" \u{2190} ");
+        b.push_str(&crate::i18n::t("inspector51.key"));
+        return;
+    }
+    let mut from = p
+        .strips
+        .iter()
+        .filter(|x| x.id != ms.id && (x.send_to(ms.id).is_some() || x.output == Some(ms.id)));
+    match from.next() {
+        Some(first) => {
+            super::strip_label(app, first.id, b);
+            let more = from.count();
+            if more > 0 {
+                let _ = write!(b, " +{more}");
+            }
+        }
+        None => b.push_str(&crate::i18n::t("inspector.none")),
     }
 }
 

@@ -364,3 +364,79 @@ fn every_key_is_named_when_asked_and_the_choice_is_kept_in_the_settings() {
     roll(&mut a, &ctx);
     assert_eq!(a.piano_roll.keys_named, only_c);
 }
+
+/// Click a sound in the browser's model and let the audition's worker decode it: the
+/// preview's length once it plays.
+fn audition(a: &mut CantusApp, ctx: &egui::Context, path: &std::path::Path) -> std::time::Duration {
+    a.stop_audition();
+    a.audition_sample(path);
+    for _ in 0..400 {
+        a.poll_samples(ctx);
+        if let Some((p, _, len)) = &a.samples.preview.playing {
+            if p == path {
+                return *len;
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("the preview never played {}", path.display());
+}
+
+/// Browser, «Follows the tempo» — the null test: off (the default), the preview is the
+/// sound as decoded, every frame to the bit; on, a name with no tempo is not touched either.
+#[test]
+fn a_preview_that_does_not_follow_the_tempo_is_the_sound_to_the_bit() {
+    let (mut a, _d) = assembled(song());
+    let ctx = context();
+    let dir = cantus_ui::shot_scene::demo_sounds();
+    let looped = dir.join("Drum Loop 124 BPM.wav");
+    let plain = dir.join("Kick Punch.wav");
+    assert!(!a.samples.preview.follow_tempo, "off by default");
+    let raw = cantus_engine::SampleCache::new().load(&looped).unwrap();
+    let len = audition(&mut a, &ctx, &looped);
+    let heard = a.samples.preview.cached(&looped, 1.0).expect("decoded");
+    assert_eq!(heard.frames.len(), raw.frames.len());
+    assert!(
+        heard
+            .frames
+            .iter()
+            .zip(raw.frames.iter())
+            .all(|(x, y)| x.to_bits() == y.to_bits()),
+        "every frame to the bit"
+    );
+    let secs = raw.frames.len() as f64 / f64::from(raw.channels) / f64::from(raw.rate);
+    assert!((len.as_secs_f64() - secs).abs() < 1e-3, "{len:?} vs {secs}");
+    // On, a sound whose name says no tempo plays as it is.
+    a.samples.preview.follow_tempo = true;
+    let raw = cantus_engine::SampleCache::new().load(&plain).unwrap();
+    assert_eq!(a.preview_speed(&plain), 1.0);
+    let _ = audition(&mut a, &ctx, &plain);
+    let heard = a.samples.preview.cached(&plain, 1.0).expect("decoded");
+    assert!(heard
+        .frames
+        .iter()
+        .zip(raw.frames.iter())
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
+}
+
+/// Browser, «Follows the tempo» on: a loop whose name says 124 BPM, in a song at 155, plays
+/// 124/155 as long (its pitch kept by the warp's stretcher, offline); at 124 it is untouched.
+#[test]
+fn a_preview_that_follows_the_tempo_scales_with_the_songs_bpm() {
+    let (mut a, _d) = assembled(song());
+    let ctx = context();
+    let looped = cantus_ui::shot_scene::demo_sounds().join("Drum Loop 124 BPM.wav");
+    let off = audition(&mut a, &ctx, &looped).as_secs_f64();
+    a.samples.preview.follow_tempo = true;
+    a.set_tempo_now(155.0, "test");
+    let speed = a.preview_speed(&looped);
+    assert!((speed - 155.0 / 124.0).abs() < 1e-9, "speed {speed}");
+    let on = audition(&mut a, &ctx, &looped).as_secs_f64();
+    let want = off * 124.0 / 155.0;
+    assert!((on - want).abs() < 0.002, "{on} s, wanted {want} s");
+    // At the loop's own tempo: the sound as it is.
+    a.set_tempo_now(124.0, "test");
+    assert_eq!(a.preview_speed(&looped), 1.0);
+    let same = audition(&mut a, &ctx, &looped).as_secs_f64();
+    assert!((same - off).abs() < 1e-6);
+}

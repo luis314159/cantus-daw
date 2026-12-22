@@ -395,7 +395,9 @@ pub struct Flow {
     pub on: bool,
     /// The card look is in force (the EQ's words a size up: 11 and 12).
     pub card: bool,
-    right: Option<Rect>,
+    /// A tile waiting for its pair: its key, its value, its id and the row kept for it. It
+    /// is drawn half wide when a second tile comes, the whole row wide when none does.
+    left: Option<(NameBuf, NameBuf, Id, Rect)>,
 }
 
 /// r51:w-editors — whether the folding section `key` is open (its tile or row clicked).
@@ -567,8 +569,9 @@ impl<'a> Sheet<'a> {
             .ui
             .data_mut(|d| *d.get_temp_mut_or_insert_with(id, || open_by_default));
         if open {
-            // An open section takes the whole width: the tiles' half row is given up.
-            self.flow.right = None;
+            // An open section takes the whole width: a tile waiting for its pair has the
+            // row to itself.
+            self.end_pair();
             return true;
         }
         if self.flow.on {
@@ -647,27 +650,57 @@ impl<'a> Sheet<'a> {
     /// in ink 3, its value Medium 12 in ink 1 under it, a › at its right; two to a row, 40
     /// high, 6 apart. A click opens the section in place, whose band folds it again.
     fn tile(&mut self, key: &str, state: &str, id: Id) {
-        use crate::views::mixer::look::{self, W};
         let s = self.s;
         let (m, gap, h, under) = (s.s(10.0), s.s(6.0), s.s(40.0), s.s(4.0));
         let w = self.width();
         let top = self.ui.cursor().top();
-        // The half row left free last time, if nothing was laid out under it since.
-        let r = match self.flow.right.take() {
-            Some(r) if (top - (r.bottom() + under)).abs() < 0.5 => r,
-            _ => {
-                let (row, _) = self
-                    .ui
-                    .allocate_exact_size(Vec2::new(w, h + under), Sense::hover());
+        // The tile waiting for its pair, if nothing was laid out under its row since: the
+        // two share the row.
+        match self.flow.left.take() {
+            Some((k0, v0, id0, row)) if (top - (row.bottom() + under)).abs() < 0.5 => {
                 let cw = ((row.width() - 2.0 * m - gap) * 0.5).max(10.0);
                 let left = Rect::from_min_size(pos2(row.left() + m, row.top()), Vec2::new(cw, h));
-                self.flow.right = Some(Rect::from_min_size(
-                    pos2(left.right() + gap, row.top()),
-                    Vec2::new(cw, h),
-                ));
-                left
+                let right =
+                    Rect::from_min_size(pos2(left.right() + gap, row.top()), Vec2::new(cw, h));
+                self.paint_tile(left, &k0, &v0, id0);
+                self.paint_tile(right, key, state, id);
+                return;
             }
-        };
+            Some(stale) => {
+                self.flow.left = Some(stale);
+                self.end_pair();
+            }
+            None => {}
+        }
+        let (row, _) = self
+            .ui
+            .allocate_exact_size(Vec2::new(w, h + under), Sense::hover());
+        let row = Rect::from_min_size(row.min, Vec2::new(row.width(), h));
+        self.flow.left = Some((name(key), name(state), id, row));
+    }
+
+    /// r51:w-editors — a tile left without a pair takes its whole row (an odd count never
+    /// leaves one hanging alone at the left).
+    pub fn end_pair(&mut self) {
+        if let Some((k, v, id, row)) = self.flow.left.take() {
+            let m = self.s.s(10.0);
+            let r = Rect::from_min_max(
+                pos2(row.left() + m, row.top()),
+                pos2(row.right() - m, row.bottom()),
+            );
+            self.paint_tile(r, &k, &v, id);
+        }
+    }
+
+    /// r51:w-editors — the tiles end here (the rows after them are the sheet's own).
+    pub fn end_tiles(&mut self) {
+        self.end_pair();
+        self.flow.on = false;
+    }
+
+    fn paint_tile(&mut self, r: Rect, key: &str, state: &str, id: Id) {
+        use crate::views::mixer::look::{self, W};
+        let s = self.s;
         let resp = self.ui.interact(r, id.with("tile"), Sense::click());
         let p = look::Pal::of(&s);
         let hot = resp.hovered();
@@ -1185,6 +1218,7 @@ pub fn name(s: &str) -> NameBuf {
 
 /// A short name kept on the stack: hint names are one line, so 64 bytes hold them without
 /// touching the heap; a longer one is cut at a character boundary.
+#[derive(Copy, Clone, Debug)]
 pub struct NameBuf {
     buf: [u8; 64],
     len: usize,

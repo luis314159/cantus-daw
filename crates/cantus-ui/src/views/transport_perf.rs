@@ -264,7 +264,9 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         }
         with_brush(ui.painter(), |b| {
             b.register(well, "perf", crate::kit::cap::WELL_KEY_TOKENS, &[]);
-            p::well(b, well, s, None);
+            // r51:w-editors — one well with MIDI and the armed tracks beside it (the board).
+            let joined = app.topbar.status_well.filter(|u| u.contains(well.center()));
+            p::well(b, joined.unwrap_or(well), s, None);
             // «CPU», quiet, then its gauge: a groove 6 high with the load in it (the
             // meter's green, amber when busy) — round 45's line graph read as broken at
             // 0 % (the board); the graph stays in the More panel.

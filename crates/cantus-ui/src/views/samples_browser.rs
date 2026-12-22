@@ -1254,39 +1254,34 @@ fn card_controls(
     let cy = row.center().y;
     let key = Rect::from_min_size(pos2(row.left(), cy - 10.0 * k), vec2(26.0, 20.0) * k);
     let lp = Rect::from_min_size(pos2(key.right() + 4.0 * k, key.top()), key.size());
-    let numbers = super::samples_thumbs::thumb(path).map(|th| {
-        let len = th.seconds.max(0.0);
-        let at = match progress {
-            Some(p) => format!("{} / {}", clock(p * len), clock(len)),
-            None => clock(len),
-        };
-        format!("{at} \u{b7} {}", super::samples_detail::short_format(&th))
-    });
-    // The level's bar gives way (60 pt down to 36) before the file's numbers are cut
-    // (round 44's review: "0:01.2 · 44.1 kHz · Ste…").
-    // Measured in its longest form ("len / len", as while it plays), so the bar does not
-    // move under the hand when the sound starts.
-    let numbers_w = super::samples_thumbs::thumb(path).map_or(0.0, |th| {
-        let len = th.seconds.max(0.0);
-        let n = format!(
-            "{} / {} \u{b7} {}",
-            clock(len),
-            clock(len),
-            super::samples_detail::short_format(&th)
-        );
-        let t = crate::kit::text::Text::new(&n, Role::Label, room.ink3).caps(false);
-        crate::kit::text::measure(ui.ctx(), &t, s.tk() * 10.0 / 11.0).x
-    });
-    let vol_w = (row.right() - lp.right() - 18.0 * k - numbers_w).clamp(36.0 * k, 60.0 * k);
+    // r51:w-editors — «Follows the tempo» after the loop key (the board), the level after
+    // it; the file's numbers are on the line under the name.
+    let follow_on = app.samples.preview.follow_tempo;
+    let has_tempo = path
+        .file_stem()
+        .and_then(|n| super::samples_thumbs::bpm_in(&n.to_string_lossy()))
+        .is_some();
+    let fw = crate::kit::text::measure(
+        ui.ctx(),
+        &crate::kit::text::Text::key("browser51.follow", Role::Label, room.ink2).caps(false),
+        s.tk(),
+    )
+    .x + 22.0 * k;
+    let follow = Rect::from_min_size(
+        pos2(lp.right() + 6.0 * k, key.top()),
+        vec2(fw, key.height()),
+    );
     let vol = Rect::from_min_max(
-        pos2(lp.right() + 10.0 * k, row.top()),
-        pos2(
-            (lp.right() + 10.0 * k + vol_w).min(row.right()),
-            row.bottom(),
-        ),
+        pos2(follow.right() + 10.0 * k, row.top()),
+        pos2(row.right(), row.bottom()),
     );
     let resp = ui.interact(key, egui::Id::new("samples-preview-key"), Sense::click());
     let lresp = ui.interact(lp, egui::Id::new("samples-preview-loop"), Sense::click());
+    let fresp = ui.interact(
+        follow,
+        egui::Id::new("samples-preview-follow"),
+        Sense::click(),
+    );
     let vresp = ui.interact(
         vol,
         egui::Id::new("samples-preview-volume"),
@@ -1342,20 +1337,37 @@ fn card_controls(
         );
         b.dot(pos2(x, cy), 4.5 * k, room.edge);
         b.dot(pos2(x, cy), 4.0 * k, room.raised);
-        if let Some(n) = numbers.as_deref() {
-            let tx = crate::kit::text::Text::new(n, Role::Label, room.ink3)
-                .caps(false)
-                .align(Align2::RIGHT_CENTER)
-                .policy(crate::kit::text::Policy::Elide(
-                    crate::kit::text::Elide::End,
-                ));
-            let _ = crate::kit::text::paint(
-                b,
-                Rect::from_min_max(pos2(vol.right() + 8.0 * k, row.top()), row.max),
-                &tx,
-                s.tk() * 10.0 / 11.0,
-            );
+        // «Follows the tempo»: a lamp and its words; quiet where the name says no tempo.
+        let lit = follow_on && has_tempo;
+        if fresp.hovered() {
+            b.rrect(b.snap_rect(follow), s.r(3.0), Fill::Solid(room.well_hi));
         }
+        let lc = pos2(follow.left() + 8.0 * k, cy);
+        if lit {
+            b.circle(lc, 4.5 * k, Fill::Solid(room.accent.gamma_multiply(0.25)));
+        }
+        let lamp = if lit {
+            room.accent
+        } else if follow_on {
+            room.ink3
+        } else {
+            crate::kit::color::mix(room.well, room.ink3, 0.6)
+        };
+        b.circle(lc, 2.5 * k, Fill::Solid(lamp));
+        let ink = if lit || fresp.hovered() {
+            room.ink1
+        } else {
+            room.ink2
+        };
+        paint::line(
+            b,
+            Rect::from_min_max(pos2(follow.left() + 16.0 * k, follow.top()), follow.max),
+            s,
+            Src::Key("browser51.follow"),
+            Role::Label,
+            ink,
+            Align2::LEFT_CENTER,
+        );
     });
     // A new level is heard at once, as it is dragged (the sound goes on at it).
     if level != was && on {
@@ -1379,6 +1391,21 @@ fn card_controls(
     }
     if lresp.clicked() {
         app.samples.preview.looping = !looping;
+    }
+    if fresp.hovered() {
+        let tip = if has_tempo {
+            t("browser51.follow_tip")
+        } else {
+            t("browser51.follow_none")
+        };
+        crate::kit::hint::set_text(ui.ctx(), &tip, "", crate::kit::hint::Caps::NONE);
+    }
+    if fresp.clicked() {
+        app.samples.preview.follow_tempo = !follow_on;
+        // Heard at once: a sound playing starts again at its new speed.
+        if on {
+            app.audition_sample(path);
+        }
     }
     if resp.hovered() {
         let tip = if on {

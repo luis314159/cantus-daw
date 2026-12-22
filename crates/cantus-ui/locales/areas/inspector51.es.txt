@@ -9,3 +9,4 @@ inspector51.layout.card = Ficha y fichas
 inspector51.layout.rows = Filas (ronda 39)
 inspector51.layout.note = Ficha y fichas: el nivel, el paneo, M y S de la pista en una ficha arriba; las secciones plegadas como fichas que muestran su valor. Filas conserva la hoja anterior.
 inspector51.no = No
+inspector51.key = clave

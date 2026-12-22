@@ -163,6 +163,34 @@ pub fn wave(b: &mut Brush, rect: Rect, peaks: &[f32], ink: egui::Color32, s: &St
     b.hline(rect.left(), rect.right(), cy, b.px(), with_alpha(ink, 0.5));
 }
 
+/// r51:w-editors — a waveform drawn solid (the board «Formas de onda»): the envelope
+/// mirrored about the middle and filled with `ink` whole, its edges anti-aliased in it; no
+/// middle line.
+pub fn wave_solid(b: &mut Brush, rect: Rect, peaks: &[f32], ink: egui::Color32, s: &Style) {
+    let n = peaks.len();
+    if n < 2 || rect.width() < 4.0 {
+        return;
+    }
+    let cy = rect.center().y;
+    let half = rect.height() * 0.5;
+    let n = n.min(64);
+    let step = rect.width() / (n - 1) as f32;
+    let mut top = [pos2(0.0, 0.0); 64];
+    let mut bottom = [pos2(0.0, 0.0); 64];
+    for (i, p) in peaks.iter().take(n).enumerate() {
+        let h = (p.clamp(0.0, 1.0) * half).max(0.75 * s.k);
+        let x = rect.left() + i as f32 * step;
+        top[i] = pos2(x, cy - h);
+        bottom[i] = pos2(x, cy + h);
+    }
+    for i in 0..n - 1 {
+        b.polygon(&[top[i], top[i + 1], bottom[i + 1], bottom[i]], ink);
+    }
+    let w = b.px();
+    b.polyline(&top[..n], w, ink);
+    b.polyline(&bottom[..n], w, ink);
+}
+
 /// [`row`] with a waveform thumbnail (its columns' peaks, 0…1) between the name and the
 /// detail: a sound shows what it is before it is heard. // r37:finish
 #[allow(clippy::too_many_arguments)]
@@ -233,7 +261,7 @@ pub fn row_with(
             } else {
                 crate::kit::color::mix(room.ink3, room.ink2, 0.5)
             };
-            self::wave(b, wr, peaks, wink, s);
+            wave_solid(b, wr, peaks, wink, s);
             x += (BIG_WAVE + 8.0) * k;
         }
         Some((peaks, _, _)) if peaks.len() >= 2 => {

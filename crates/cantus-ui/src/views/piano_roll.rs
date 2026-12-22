@@ -1315,7 +1315,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     b.vline(ph_x, rr.body.top(), rr.body.bottom(), s.k, c); // r51:w-editors
                 }
                 let (kit, calm) = (v.lanes.kit, v.lanes.calm); // r48:drum
-                lanes::paint_name(b, rr.row, rr.body, kit, calm, &s); // r47:drummer
+                                                               // r51:w-editors — the board's velocity lane has its name in the head.
+                if !(lined && rr.row == LaneRow::Velocity) {
+                    lanes::paint_name(b, rr.row, rr.body, kit, calm, &s); // r47:drummer
+                }
             });
         }
         let pointer = resp.hover_pos();

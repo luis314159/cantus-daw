@@ -513,7 +513,23 @@ pub fn inputs(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         let _ = write!(n, "{armed}");
         with_brush(ui.painter(), |b| {
             b.register(well, "inputs", crate::kit::cap::WELL_KEY_TOKENS, &[]);
-            p::well(b, well, s, None);
+            // r51:w-editors — in the status well CPU's group drew: a divider, no well.
+            if app
+                .topbar
+                .status_well
+                .is_some_and(|u| u.contains(well.center()))
+            {
+                let x = b.snap_mid(well.left() - 5.0 * k);
+                b.vline(
+                    x,
+                    well.top() + 6.0 * k,
+                    well.bottom() - 6.0 * k,
+                    b.px(),
+                    opaque(s.t.inner_shadow),
+                );
+            } else {
+                p::well(b, well, s, None);
+            }
             for (resp, rr) in [(&m, mr), (&a, ar)] {
                 p::tint(b, rr, s, State::of(resp, false), s.t.highlight, 0.2);
             }

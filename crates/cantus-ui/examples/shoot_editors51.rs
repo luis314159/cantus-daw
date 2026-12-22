@@ -151,6 +151,13 @@ fn window(preset: &str, size: (f32, f32), ppp: f32, setup: fn(&mut CantusApp)) -
     })
 }
 
+/// The lead's strip in the inspector: it sounds at the shot's place, so its meter is live.
+fn lead_strip(app: &mut CantusApp) {
+    if let Some(strip) = app.project().tracks.get(7).and_then(|t| t.strip) {
+        app.select_strip(strip);
+    }
+}
+
 fn none(_: &CantusApp, _: usize) -> Option<Pos2> {
     None
 }
@@ -243,7 +250,14 @@ fn run() {
             }
             let n = name("inspector");
             if want(&n) {
-                let c = alone(preset, (300.0, 900.0), ppp, nothing, draw_inspector, none);
+                let c = alone(
+                    preset,
+                    (300.0, 900.0),
+                    ppp,
+                    lead_strip,
+                    draw_inspector,
+                    none,
+                );
                 save(&c, None, &dir.join(format!("{n}.png")));
             }
             let n = name("browser");
