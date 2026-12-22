@@ -214,23 +214,56 @@ pub(super) fn body_ui(
     let mut buf = std::mem::take(&mut face.buf);
     tail(ss, sr, &mut buf);
     with_brush(&ui.painter_at(body), |b| {
-        b.rect(b.snap_rect(m.r(0.0, 38.0, WINDOW.0, WINDOW.1 - 62.0)), Fill::Solid(p.deck));
+        b.rect(
+            b.snap_rect(m.r(0.0, 38.0, WINDOW.0, WINDOW.1 - 62.0)),
+            Fill::Solid(p.deck),
+        );
         for (i, r) in STRIPS.iter().enumerate() {
             anodised(b, &m, &p, *r);
             let (x, y, w, h) = *r;
             let col = strip_colour(&p, ss.mode, i);
-            b.rrect(m.r(x + w - 4.0, y + 10.0, 2.5, h - 20.0), m.k, Fill::Solid(with_alpha(col, 0.85)));
-            legend(b, &s, &m, &p, (x + 14.0, y + 26.0), w - 28.0, STRIP_TITLES[ss.mode as usize][i], Some(col));
+            b.rrect(
+                m.r(x + w - 4.0, y + 10.0, 2.5, h - 20.0),
+                m.k,
+                Fill::Solid(with_alpha(col, 0.85)),
+            );
+            legend(
+                b,
+                &s,
+                &m,
+                &p,
+                (x + 14.0, y + 26.0),
+                w - 28.0,
+                STRIP_TITLES[ss.mode as usize][i],
+                Some(col),
+            );
         }
         anodised(b, &m, &p, SOUND);
         anodised(b, &m, &p, MIX);
-        legend(b, &s, &m, &p, (30.0, 676.0), 848.0, "saltus.card.sound", None);
-        legend(b, &s, &m, &p, (918.0, 676.0), 312.0, "saltus.card.mix", None);
+        legend(
+            b,
+            &s,
+            &m,
+            &p,
+            (30.0, 676.0),
+            848.0,
+            "saltus.card.sound",
+            None,
+        );
+        legend(
+            b,
+            &s,
+            &m,
+            &p,
+            (918.0, 676.0),
+            312.0,
+            "saltus.card.mix",
+            None,
+        );
         let tail = buf.clone();
         glass::paint(b, &s, &m, &p, &sc, &tail, &mut buf);
     });
-    face.hits.modes = glass::modes(host, ui, &s, &m, &p);
-    face.hits.chips = glass::chips(host, ui, &s, &m, &p, ss);
+    // The glass's own gesture first: the pills and menus on it, made after, answer first.
     if ss.mode == Mode::Shift {
         glass::drag(host, ui, &m, &sc, &mut face.drag, face.hits.glass);
     } else if ui.rect_contains_pointer(face.hits.glass) {
@@ -241,6 +274,8 @@ pub(super) fn body_ui(
             Caps::NONE,
         );
     }
+    face.hits.modes = glass::modes(host, ui, &s, &m, &p);
+    face.hits.chips = glass::chips(host, ui, &s, &m, &p, ss);
     face.buf = buf;
     let hits = &mut face.hits;
     hits.knobs.clear();
@@ -272,15 +307,33 @@ fn strip_colour(p: &SaltusInk, mode: Mode, i: usize) -> Color32 {
 fn anodised(b: &mut Brush, m: &Map, p: &SaltusInk, (x, y, w, h): (f32, f32, f32, f32)) {
     let k = m.k;
     let r = m.r(x, y, w, h);
-    b.rrect(r.translate(vec2(0.0, 2.0 * k)), 6.0 * k, Fill::Solid(with_alpha(p.black, p.shade)));
+    b.rrect(
+        r.translate(vec2(0.0, 2.0 * k)),
+        6.0 * k,
+        Fill::Solid(with_alpha(p.black, p.shade)),
+    );
     b.rrect(r, 6.0 * k, Fill::V(p.plate0, p.plate1));
     b.rrect_stroke(r, 6.0 * k, k, p.edge);
     let ink = if p.light { p.black } else { p.white };
+    // The board's lines are half a point: under a pixel they are drawn a pixel wide with
+    // the ink they would have spread over it.
+    let px = 1.0 / b.ppp();
+    let (lw, thin) = if 0.5 * k < px {
+        (px, 0.3 * k / px)
+    } else {
+        (0.5 * k, 0.6)
+    };
     let mut i = 0;
     let mut yy = y + 3.0;
     while yy < y + h - 2.0 {
-        let a = p.brush * (0.6 + 0.4 * ((i * 7) % 5) as f32 / 4.0);
-        b.hline(m.p(x + 4.0, 0.0).x, m.p(x + w - 4.0, 0.0).x, m.p(0.0, yy).y, 0.5 * k, with_alpha(ink, a));
+        let a = thin * p.brush * (0.6 + 0.4 * ((i * 7) % 5) as f32 / 4.0);
+        b.hline(
+            m.p(x + 4.0, 0.0).x,
+            m.p(x + w - 4.0, 0.0).x,
+            m.p(0.0, yy).y,
+            lw,
+            with_alpha(ink, a),
+        );
         yy += 3.0;
         i += 1;
     }
@@ -342,14 +395,36 @@ fn ring(
     let c = m.p(cx, cy);
     let fade = |x: Color32| if dim { mix(x, p.plate1, 0.5) } else { x };
     let gap = 4f32.to_radians();
-    b.arc(c, r * k, part::ang(0.0) - gap, part::ang(1.0) + gap, 2.4 * k, fade(p.track), false);
+    b.arc(
+        c,
+        r * k,
+        part::ang(0.0) - gap,
+        part::ang(1.0) + gap,
+        2.4 * k,
+        fade(p.track),
+        false,
+    );
     if (v - from).abs() > 1e-3 {
-        b.arc(c, r * k, part::ang(v.min(from)), part::ang(v.max(from)), 3.6 * k, fade(col), true);
+        b.arc(
+            c,
+            r * k,
+            part::ang(v.min(from)),
+            part::ang(v.max(from)),
+            3.6 * k,
+            fade(col),
+            true,
+        );
     }
     b.circle(c, (r - 7.0) * k, Fill::Solid(with_alpha(fade(p.hub), 0.55)));
     b.circle(c, 2.2 * k, Fill::Solid(fade(col)));
     let a = part::ang(v);
-    b.segment(part::at(c, (r - 12.0) * k, a), part::at(c, (r - 3.0) * k, a), 2.2 * k, fade(col), true);
+    b.segment(
+        part::at(c, (r - 12.0) * k, a),
+        part::at(c, (r - 3.0) * k, a),
+        2.2 * k,
+        fade(col),
+        true,
+    );
 }
 
 /// A readout in its well (screen `well`): the number, then its unit set apart in a dim ink,
@@ -358,7 +433,7 @@ fn ring(
 fn readout(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, well: Rect, text: &str, dim: bool) {
     let (num, unit) = bd::split(text);
     let value = Words::new(12.5, if dim { p.dim } else { p.ink }).mono();
-    let units = sans(11.0, p.dim, Weight::Medium);
+    let units = sans(11.0, p.dim, Weight::Regular);
     let vw = text_w(b, s, m, &value, Src::Str(num)) * m.k;
     let uw = if unit.is_empty() {
         0.0
@@ -366,10 +441,19 @@ fn readout(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, well: Rect, text: &
         text_w(b, s, m, &units, Src::Str(unit)) * m.k + 4.0 * m.k
     };
     let x0 = well.center().x - (vw + uw) * 0.5;
-    let band = |x: f32, w: f32| Rect::from_min_max(pos2(x, well.top()), pos2(x + w + 2.0 * m.k, well.bottom()));
+    let band = |x: f32, w: f32| {
+        Rect::from_min_max(pos2(x, well.top()), pos2(x + w + 2.0 * m.k, well.bottom()))
+    };
     value.put_in(b, s, m.tk, band(x0, vw), egui::Align::Min, Src::Str(num));
     if !unit.is_empty() {
-        units.put_in(b, s, m.tk, band(x0 + vw + 4.0 * m.k, uw), egui::Align::Min, Src::Str(unit));
+        units.put_in(
+            b,
+            s,
+            m.tk,
+            band(x0 + vw + 4.0 * m.k, uw),
+            egui::Align::Min,
+            Src::Str(unit),
+        );
     }
 }
 
@@ -377,7 +461,10 @@ fn readout(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, well: Rect, text: &
 fn well_c<const W: u32, const H: u32, const CW: u32>(rect: Rect, _s: &Style) -> Rect {
     let kk = rect.width() / CW as f32;
     Rect::from_min_size(
-        pos2(rect.center().x - W as f32 * 0.5 * kk, rect.bottom() - H as f32 * kk),
+        pos2(
+            rect.center().x - W as f32 * 0.5 * kk,
+            rect.bottom() - H as f32 * kk,
+        ),
         vec2(W as f32, H as f32) * kk,
     )
 }
@@ -423,7 +510,16 @@ struct Knob {
 
 /// A knob's cell as the board draws it: its name, the ring, its readout in a well.
 #[allow(clippy::too_many_arguments)]
-fn cell(b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>, p: &SaltusInk, m: &Map, kn: &Knob) {
+fn cell(
+    b: &mut Brush,
+    rect: Rect,
+    s: &Style,
+    st: State,
+    l: &CellLook<'_>,
+    p: &SaltusInk,
+    m: &Map,
+    kn: &Knob,
+) {
     let Some(kl) = bd::look(l) else {
         return;
     };
@@ -431,15 +527,37 @@ fn cell(b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>, p: &S
     let dim = st.disabled;
     let words = sans(11.5, p.label, Weight::SemiBold).caps(11.5 * 0.10);
     match kn.lay {
-        Lay::Centre => words.put(b, s, m, (kn.c.0, kn.label_y), 160.0, Align2::CENTER_CENTER, Src::Key(kn.label)),
-        Lay::Left => words.put(b, s, m, (kn.cell.0, kn.label_y), kn.cell.2 + 20.0, Align2::LEFT_CENTER, Src::Key(kn.label)),
+        Lay::Centre => words.put(
+            b,
+            s,
+            m,
+            (kn.c.0, kn.label_y),
+            160.0,
+            Align2::CENTER_CENTER,
+            Src::Key(kn.label),
+        ),
+        Lay::Left => words.put(
+            b,
+            s,
+            m,
+            (kn.cell.0, kn.label_y),
+            kn.cell.2 + 20.0,
+            Align2::LEFT_CENTER,
+            Src::Key(kn.label),
+        ),
     };
     if let Some([lo, hi]) = kn.hero {
         let c = m.p(kn.c.0, kn.c.1);
         for i in 0..5 {
             let a = part::ang(i as f32 / 4.0);
             let len = if i % 2 == 0 { 9.0 } else { 7.0 };
-            b.segment(part::at(c, (kn.r + 4.0) * k, a), part::at(c, (kn.r + len) * k, a), 1.2 * k, p.dim, false);
+            b.segment(
+                part::at(c, (kn.r + 4.0) * k, a),
+                part::at(c, (kn.r + len) * k, a),
+                1.2 * k,
+                p.dim,
+                false,
+            );
         }
         let ends = Words::new(11.0, p.dim).mono();
         for (v, word) in [(0.0, lo), (1.0, hi)] {
@@ -465,14 +583,26 @@ fn cell(b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>, p: &S
 }
 
 /// Draw `kn` with every gesture of the kit's cell; note its cell in `hits`.
-fn place(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &SaltusInk, kn: Knob, hits: &mut Hits) {
+fn place(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    m: &Map,
+    p: &SaltusInk,
+    kn: Knob,
+    hits: &mut Hits,
+) {
     let (x, y, w, h) = kn.cell;
     let r = m.r(x, y, w, h);
     hits.knobs.push((kn.key, r));
     let paint = |b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         cell(b, rect, s, st, l, p, m, &kn);
     };
-    let why = if kn.why.is_empty() { "modfx.greyed.mode" } else { kn.why };
+    let why = if kn.why.is_empty() {
+        "modfx.greyed.mode"
+    } else {
+        kn.why
+    };
     modfx::region_why(ui, r, kn.on, kn.label, why, |ui| {
         bd::knob(ui, s, host, kn.key, kn.pill, r, kn.value, &paint);
     });
@@ -632,20 +762,74 @@ fn strips(
                 let cw = (w - 20.0) / 3.0;
                 let top = y + SMALL_TOP;
                 let cx = |j: f32| x + 10.0 + cw * (j + 0.5);
-                knobs.push(small(cx(0.0), top, ct, "saltus.l.fine", col, 0.5, SMALL_R, &cents_pill));
-                knobs.push(small(cx(1.0), top, lvl, "saltus.l.level", col, 0.0, SMALL_R, &pct_pill));
-                knobs.push(small(cx(2.0), top, pan, "saltus.l.balance", col, 0.5, SMALL_R, &words::pan_pill));
+                knobs.push(small(
+                    cx(0.0),
+                    top,
+                    ct,
+                    "saltus.l.fine",
+                    col,
+                    0.5,
+                    SMALL_R,
+                    &cents_pill,
+                ));
+                knobs.push(small(
+                    cx(1.0),
+                    top,
+                    lvl,
+                    "saltus.l.level",
+                    col,
+                    0.0,
+                    SMALL_R,
+                    &pct_pill,
+                ));
+                knobs.push(small(
+                    cx(2.0),
+                    top,
+                    pan,
+                    "saltus.l.balance",
+                    col,
+                    0.5,
+                    SMALL_R,
+                    &words::pan_pill,
+                ));
             }
         }
         Mode::Octave => {
             let below = STRIPS[0];
             let c2 = strip_colour(p, ss.mode, 0);
-            knobs.push(hero(below, "sub1", "saltus.l.down1", c2, 0.0, None, false, &pct_pill));
+            knobs.push(hero(
+                below,
+                "sub1",
+                "saltus.l.down1",
+                c2,
+                0.0,
+                None,
+                false,
+                &pct_pill,
+            ));
             let (x, y, w, _) = below;
-            knobs.push(small(x + w * 0.5, y + SMALL_TOP, "sub2", "saltus.l.down2", c2, 0.0, SMALL_R, &pct_pill));
+            knobs.push(small(
+                x + w * 0.5,
+                y + SMALL_TOP,
+                "sub2",
+                "saltus.l.down2",
+                c2,
+                0.0,
+                SMALL_R,
+                &pct_pill,
+            ));
             let above = STRIPS[1];
             let c1 = strip_colour(p, ss.mode, 1);
-            knobs.push(hero(above, "up1", "saltus.l.up1", c1, 0.0, None, false, &pct_pill));
+            knobs.push(hero(
+                above,
+                "up1",
+                "saltus.l.up1",
+                c1,
+                0.0,
+                None,
+                false,
+                &pct_pill,
+            ));
             let (x, y, w, _) = above;
             let top = y + SMALL_TOP;
             with_brush(ui.painter(), |b| {
@@ -682,15 +866,36 @@ fn strips(
                 "face.saltus.position",
                 c1,
                 0.0,
-                Some([Src::Key("face.saltus.heel_end"), Src::Key("face.saltus.toe_end")]),
+                Some([
+                    Src::Key("face.saltus.heel_end"),
+                    Src::Key("face.saltus.toe_end"),
+                ]),
                 false,
                 &pct_pill,
             ));
             let (x, y, w, _) = pedal;
             let cw = (w - 20.0) / 2.0;
             let top = y + SMALL_TOP;
-            knobs.push(small(x + 10.0 + cw * 0.5, top, "heel", "saltus.l.heel", c1, 0.5, SMALL_R, &words::semitone_pill));
-            knobs.push(small(x + 10.0 + cw * 1.5, top, "toe", "saltus.l.toe", c1, 0.5, SMALL_R, &words::semitone_pill));
+            knobs.push(small(
+                x + 10.0 + cw * 0.5,
+                top,
+                "heel",
+                "saltus.l.heel",
+                c1,
+                0.5,
+                SMALL_R,
+                &words::semitone_pill,
+            ));
+            knobs.push(small(
+                x + 10.0 + cw * 1.5,
+                top,
+                "toe",
+                "saltus.l.toe",
+                c1,
+                0.5,
+                SMALL_R,
+                &words::semitone_pill,
+            ));
             let (x, y, w, _) = STRIPS[1];
             hits.wsrc = pills(
                 host,
@@ -707,7 +912,7 @@ fn strips(
             );
             let notes = ss.whammy_notes;
             with_brush(ui.painter(), |b| {
-                sans(11.5, p.dim, Weight::Medium).put(
+                sans(11.5, p.dim, Weight::Regular).put(
                     b,
                     s,
                     m,
@@ -732,8 +937,26 @@ fn strips(
                         Src::Key("face.saltus.notes_from"),
                     );
             });
-            hits.notes = glass::notes_chip(host, ui, s, m, p, (x + 16.0, y + 142.0, w - 36.0, 30.0), notes, true);
-            knobs.push(small(x + w * 0.5, y + 196.0, "glide", "saltus.l.glide", c1, 0.0, 19.0, &glide_pill));
+            hits.notes = glass::notes_chip(
+                host,
+                ui,
+                s,
+                m,
+                p,
+                (x + 16.0, y + 142.0, w - 36.0, 30.0),
+                notes,
+                true,
+            );
+            knobs.push(small(
+                x + w * 0.5,
+                y + 196.0,
+                "glide",
+                "saltus.l.glide",
+                c1,
+                0.0,
+                19.0,
+                &glide_pill,
+            ));
         }
     }
     for kn in knobs {
@@ -761,7 +984,10 @@ fn pills(
 ) -> [Rect; 2] {
     let k = m.k;
     let v = host.spec().get(key);
-    let now = places.iter().position(|(_, pv)| (pv - v).abs() < 0.5).unwrap_or(0);
+    let now = places
+        .iter()
+        .position(|(_, pv)| (pv - v).abs() < 0.5)
+        .unwrap_or(0);
     let name = host
         .spec()
         .param(key)
@@ -785,13 +1011,19 @@ fn pills(
         let id = ui.id().with(("saltus-pill", key, i));
         let resp = ui.interact(r, id, if on { Sense::click() } else { Sense::hover() });
         let label = frame::tr(word);
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, on, chosen, label));
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, on, chosen, label)
+        });
         let st = State::of(&resp, false).lit(chosen);
         with_brush(ui.painter(), |b| {
             let inner = m.r(px + 2.5, y + 2.5, cw - 5.0, h - 5.0);
             let rr = (h - 5.0) * 0.5 * k;
             if chosen {
-                b.rrect(inner, rr, Fill::V(fade(mix(p.c1, p.white, 0.18)), fade(p.c1)));
+                b.rrect(
+                    inner,
+                    rr,
+                    Fill::V(fade(mix(p.c1, p.white, 0.18)), fade(p.c1)),
+                );
             } else if st.hovered && on {
                 b.rrect(inner, rr, Fill::Solid(with_alpha(p.c1, 0.12)));
             }
@@ -820,7 +1052,11 @@ fn pills(
                     }
                 }
                 None => {
-                    let w = if chosen { Weight::SemiBold } else { Weight::Medium };
+                    let w = if chosen {
+                        Weight::SemiBold
+                    } else {
+                        Weight::Regular
+                    };
                     sans(11.5, ink, w).put(
                         b,
                         s,
@@ -897,23 +1133,35 @@ fn foot(
     let engine_on = matches!(ss.mode, Mode::Shift | Mode::Whammy);
     // The analog octave is the divider: no formants, no throat.
     let analog = ss.mode == Mode::Octave && ss.octave_style == OctaveStyle::Analog;
-    let subs: Vec<String> = [cantus_dsp::saltus::Engine::Mono, cantus_dsp::saltus::Engine::Poly]
-        .into_iter()
-        .map(|e| {
-            let mut t = *ss;
-            t.engine = e;
-            if !engine_on {
-                t.mode = Mode::Shift;
-            }
-            let mut w = String::new();
-            latency_words(&t, sr, &mut w);
-            w
-        })
-        .collect();
+    let subs: Vec<String> = [
+        cantus_dsp::saltus::Engine::Mono,
+        cantus_dsp::saltus::Engine::Poly,
+    ]
+    .into_iter()
+    .map(|e| {
+        let mut t = *ss;
+        t.engine = e;
+        if !engine_on {
+            t.mode = Mode::Shift;
+        }
+        let mut w = String::new();
+        latency_words(&t, sr, &mut w);
+        glass::whole(&mut w);
+        w
+    })
+    .collect();
     with_brush(ui.painter(), |b| {
         let cap = sans(11.5, p.label, Weight::SemiBold).caps(11.5 * 0.10);
         for (x, key) in [(32.0, "saltus.l.engine"), (336.0, "saltus.l.formants")] {
-            cap.put(b, s, m, (x, y + 52.0), 200.0, Align2::LEFT_CENTER, Src::Key(key));
+            cap.put(
+                b,
+                s,
+                m,
+                (x, y + 52.0),
+                200.0,
+                Align2::LEFT_CENTER,
+                Src::Key(key),
+            );
         }
     });
     hits.engine = pills(
@@ -945,10 +1193,50 @@ fn foot(
     let c1 = p.c1;
     let a4_from = (440.0 - 415.0) / 51.0;
     for kn in [
-        foot_knob(530.0, "throat", "saltus.l.throat", c1, 0.5, well_r::<80, 22, 142>, 142.0, &throat_pill, (!analog, "face.saltus.analog_why")),
-        foot_knob(700.0, "a4", "saltus.l.reference", c1, a4_from, well_r::<96, 22, 168>, 168.0, &a4_pill, (true, "")),
-        foot_knob(920.0, "dry", "saltus.l.dry", c1, 0.0, well_r::<72, 22, 128>, 128.0, &pct_pill, (true, "")),
-        foot_knob(1072.0, "out", "saltus.l.output", c1, 0.5, well_r::<88, 22, 152>, 152.0, &modfx::db_pill, (true, "")),
+        foot_knob(
+            530.0,
+            "throat",
+            "saltus.l.throat",
+            c1,
+            0.5,
+            well_r::<80, 22, 142>,
+            142.0,
+            &throat_pill,
+            (!analog, "face.saltus.analog_why"),
+        ),
+        foot_knob(
+            700.0,
+            "a4",
+            "saltus.l.reference",
+            c1,
+            a4_from,
+            well_r::<96, 22, 168>,
+            168.0,
+            &a4_pill,
+            (true, ""),
+        ),
+        foot_knob(
+            920.0,
+            "dry",
+            "saltus.l.dry",
+            c1,
+            0.0,
+            well_r::<72, 22, 128>,
+            128.0,
+            &pct_pill,
+            (true, ""),
+        ),
+        foot_knob(
+            1072.0,
+            "out",
+            "saltus.l.output",
+            c1,
+            0.5,
+            well_r::<88, 22, 152>,
+            152.0,
+            &modfx::db_pill,
+            (true, ""),
+        ),
     ] {
         place(host, ui, s, m, p, kn, hits);
     }

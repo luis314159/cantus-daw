@@ -21,7 +21,6 @@ use super::words;
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::skin::boards::SaltusInk;
-use crate::kit::skin::textures::{self, Tile};
 use crate::kit::skin::Weight;
 use crate::kit::text::Src;
 use crate::kit::{with_brush, Brush, Fill, State, Style};
@@ -94,7 +93,12 @@ impl Keys {
     pub fn key(&self, m: i32) -> (f32, f32, f32, f32) {
         if black(m) {
             let bw = self.kw * 0.6;
-            (self.cx(m as f32) - bw * 0.5, self.kt - 0.5, bw, self.kh * 0.62)
+            (
+                self.cx(m as f32) - bw * 0.5,
+                self.kt - 0.5,
+                bw,
+                self.kh * 0.62,
+            )
         } else {
             let x = self.x0 + self.whites_before(m) * self.kw;
             (x + 1.0, self.kt, self.kw - 2.0, self.kh)
@@ -236,6 +240,14 @@ pub fn note_cents(m: f32, out: &mut String) {
         out.push(' ');
         words::signed(ct, out);
         out.push_str(" ct");
+    }
+}
+
+/// `s` with its spaces unbreakable: a mono line set whole, as the board sets it (the kit
+/// splits a value at its first space and sets the rest as a unit).
+pub fn whole(s: &mut String) {
+    if s.contains(' ') {
+        *s = s.replace(' ', "\u{a0}");
     }
 }
 
@@ -547,7 +559,8 @@ pub fn colours(p: &SaltusInk, who: Who) -> (Color32, Color32) {
     }
 }
 
-/// Words at `size` in `color`, at the board's weight `w` (500 Medium, 600 SemiBold).
+/// Words at `size` in `color`, at weight `w`: the board's 600 is SemiBold; its 500 is set
+/// Regular (the kit's Plex Sans Medium is its SemiBold, a step heavier than the board's).
 pub fn sans(size: f32, color: Color32, w: Weight) -> Words {
     Words::new(size, color).weight(w)
 }
@@ -576,14 +589,52 @@ pub fn bezel(b: &mut Brush, m: &Map, p: &SaltusInk) {
         &[(0.0, p.glass_mid), (1.0, p.vfd)],
         12,
     );
-    textures::lay_rounded(b, glass, 8.0 * k, Tile::Mesh, p.mesh, 0.07);
+    mesh(b, m, p);
     b.rrect(
         m.r(x + 6.0, y + 3.0, w - 12.0, 26.0),
         6.0 * k,
         Fill::V(with_alpha(p.white, 0.045), with_alpha(p.white, 0.0)),
     );
     let yy = b.snap_mid(m.p(0.0, y + 48.0).y);
-    b.hline(m.p(x + 12.0, 0.0).x, m.p(x + w - 12.0, 0.0).x, yy, k, p.vgrid);
+    b.hline(
+        m.p(x + 12.0, 0.0).x,
+        m.p(x + w - 12.0, 0.0).x,
+        yy,
+        k,
+        p.vgrid,
+    );
+}
+
+/// The VFD's faint mesh: a lattice of diamonds 6 points across, half-point lines of the
+/// phosphor's green at 7 % (under a pixel, a pixel wide at the ink it would spread).
+fn mesh(b: &mut Brush, m: &Map, p: &SaltusInk) {
+    let k = m.k;
+    let (x, y, w, h) = GLASS;
+    let (x0, y0, x1, y1) = (x + 3.0, y + 3.0, x + w - 3.0, y + h - 3.0);
+    let px = b.px();
+    let (lw, a) = if 0.5 * k < px {
+        (px, 0.07 * 0.5 * k / px)
+    } else {
+        (0.5 * k, 0.07)
+    };
+    let ink = with_alpha(p.mesh, a);
+    // Lines x − y = c and x + y = c, every 6 points (the diamonds' corners on the grid).
+    let mut c = (x0 - y1) - (x0 - y1).rem_euclid(6.0);
+    while c <= x1 - y0 {
+        let (xa, xb) = ((y0 + c).max(x0), (y1 + c).min(x1));
+        if xb > xa {
+            b.segment(m.p(xa, xa - c), m.p(xb, xb - c), lw, ink, false);
+        }
+        c += 6.0;
+    }
+    let mut c = (x0 + y0) - (x0 + y0).rem_euclid(6.0) + 3.0;
+    while c <= x1 + y1 {
+        let (xa, xb) = ((c - y1).max(x0), (c - y0).min(x1));
+        if xb > xa {
+            b.segment(m.p(xa, c - xa), m.p(xb, c - xb), lw, ink, false);
+        }
+        c += 6.0;
+    }
 }
 
 /// A leap's room above the keys (and below them).
@@ -655,7 +706,11 @@ fn keyboard(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &
         let (f, e, ink) = if sc.live {
             (p.chart, p.chart_hi, p.heard_ink)
         } else {
-            (mix(p.key_w, p.chart, 0.14), with_alpha(p.chart, 0.55), p.chart)
+            (
+                mix(p.key_w, p.chart, 0.14),
+                with_alpha(p.chart, 0.55),
+                p.chart,
+            )
         };
         lit.push((n.round() as i32, f, e, ink));
     }
@@ -815,17 +870,38 @@ fn captions(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene) {
     let title = |col| sans(12.0, col, Weight::SemiBold).caps(12.0 * 0.16);
     let name = |col| sans(19.0, col, Weight::SemiBold);
     let line = Words::new(12.0, p.vink).mono();
+    let lines: Vec<String> = sc
+        .voices
+        .iter()
+        .map(|v| {
+            let mut l = v.line.clone();
+            whole(&mut l);
+            l
+        })
+        .collect();
     let widths: Vec<f32> = sc
         .voices
         .iter()
         .map(|v| {
             let (col, _) = colours(p, v.who);
-            text_w(b, s, m, &title(col), Src::Key(v.title))
-                .max(text_w(b, s, m, &name(col), Src::Str(&v.name)))
-                .max(text_w(b, s, m, &line, Src::Str(&v.line)))
+            text_w(b, s, m, &title(col), Src::Key(v.title)).max(text_w(
+                b,
+                s,
+                m,
+                &name(col),
+                Src::Str(&v.name),
+            ))
         })
+        .zip(&lines)
+        .map(|(w, l)| w.max(text_w(b, s, m, &line, Src::Str(l))))
         .collect();
-    for ((v, (x, y, left)), w) in sc.voices.iter().zip(caption_places(sc, &widths)).zip(&widths) {
+    for (((v, (x, y, left)), w), l) in sc
+        .voices
+        .iter()
+        .zip(caption_places(sc, &widths))
+        .zip(&widths)
+        .zip(&lines)
+    {
         let (col, _) = colours(p, v.who);
         let (ax, align) = if left {
             (x, Align2::LEFT_CENTER)
@@ -836,7 +912,7 @@ fn captions(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene) {
         title(col).put(b, s, m, (ax, y), box_w, align, Src::Key(v.title));
         let ink = if v.off { p.vdim } else { col };
         name(ink).put(b, s, m, (ax, y + 24.0), box_w, align, Src::Str(&v.name));
-        line.put(b, s, m, (ax, y + 44.0), box_w, align, Src::Str(&v.line));
+        line.put(b, s, m, (ax, y + 44.0), box_w, align, Src::Str(l));
     }
 }
 
@@ -884,7 +960,15 @@ fn ruler(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mut
         };
         buf.clear();
         words::signed(d, buf);
-        Words::new(size, col).mono().put(b, s, m, (x, y), 30.0, Align2::CENTER_CENTER, Src::Str(buf));
+        Words::new(size, col).mono().put(
+            b,
+            s,
+            m,
+            (x, y),
+            30.0,
+            Align2::CENTER_CENTER,
+            Src::Str(buf),
+        );
     }
 }
 
@@ -902,7 +986,10 @@ fn travel(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mu
     b.segment(m.p(xa, ty), m.p(xp, ty), 4.0 * k, p.chart, true);
     b.circle(m.p(xp, ty), 6.0 * k, Fill::Solid(p.chart_hi));
     let label = sans(11.0, p.vdim, Weight::SemiBold).caps(11.0 * 0.08);
-    for (x, key, st) in [(xa, "face.saltus.heel_at", t.heel_st), (xb, "face.saltus.toe_at", t.toe_st)] {
+    for (x, key, st) in [
+        (xa, "face.saltus.heel_at", t.heel_st),
+        (xb, "face.saltus.toe_at", t.toe_st),
+    ] {
         b.segment(
             pos2(m.p(x, 0.0).x, y - 6.0 * k),
             pos2(m.p(x, 0.0).x, y + 6.0 * k),
@@ -914,32 +1001,39 @@ fn travel(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mu
         buf.push_str(frame::tr(key));
         buf.push_str(" \u{b7} ");
         words::semitone_pill(st, buf);
-        label.put(b, s, m, (x, ty + 24.0), 160.0, Align2::CENTER_CENTER, Src::Str(buf));
+        label.put(
+            b,
+            s,
+            m,
+            (x, ty + 24.0),
+            160.0,
+            Align2::CENTER_CENTER,
+            Src::Str(buf),
+        );
     }
     buf.clear();
-    let _ = write!(buf, "{:.0} %", t.pedal * 100.0);
+    let _ = write!(buf, "{:.0}\u{a0}%", t.pedal * 100.0);
     let near = (xp - xa).abs() < 64.0 || (xp - xb).abs() < 64.0;
     let py = if near { ty - 16.0 } else { ty + 24.0 };
-    Words::new(12.0, p.chart_hi)
-        .mono()
-        .put(b, s, m, (xp, py), 80.0, Align2::CENTER_CENTER, Src::Str(buf));
+    Words::new(12.0, p.chart_hi).mono().put(
+        b,
+        s,
+        m,
+        (xp, py),
+        80.0,
+        Align2::CENTER_CENTER,
+        Src::Str(buf),
+    );
 }
 
 /// The legend at the glass's foot: what each lit key means; and at its right, what the
 /// engine running does and costs (none in Harmony, whose menus stand there).
-fn legend(
-    b: &mut Brush,
-    s: &Style,
-    m: &Map,
-    p: &SaltusInk,
-    sc: &Scene,
-    tail: &str,
-) {
+fn legend(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, tail: &str) {
     let k = m.k;
     let (gx, gy, gw, gh) = GLASS;
     let ly = gy + gh - 22.0;
     let mut lx = gx + 26.0;
-    let word = sans(11.5, p.vink, Weight::Medium);
+    let word = sans(11.5, p.vink, Weight::Regular);
     let mut items: Vec<(Color32, Color32, &'static str)> =
         vec![(p.chart, p.chart, "face.saltus.heard_key")];
     for v in &sc.voices {
@@ -953,11 +1047,19 @@ fn legend(
         b.rrect(r, 2.0 * k, Fill::Solid(fill));
         b.rrect_stroke(r, 2.0 * k, 1.2 * k, col);
         let w = text_w(b, s, m, &word, Src::Key(key));
-        word.put(b, s, m, (lx + 20.0, ly - 4.0), w + 8.0, Align2::LEFT_CENTER, Src::Key(key));
+        word.put(
+            b,
+            s,
+            m,
+            (lx + 20.0, ly - 4.0),
+            w + 8.0,
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         lx += 20.0 + w + 22.0;
     }
     if !tail.is_empty() {
-        sans(11.5, p.vdim, Weight::Medium).put(
+        sans(11.5, p.vdim, Weight::Regular).put(
             b,
             s,
             m,
@@ -983,10 +1085,19 @@ fn heard(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mut
     } else {
         buf.push('\u{2014}');
     }
+    whole(buf);
     let value = Words::new(13.0, p.chart_hi).mono();
     let x = gx + gw - 18.0;
     let w = text_w(b, s, m, &value, Src::Str(buf));
-    value.put(b, s, m, (x, gy + 30.0), w + 10.0, Align2::RIGHT_CENTER, Src::Str(buf));
+    value.put(
+        b,
+        s,
+        m,
+        (x, gy + 30.0),
+        w + 10.0,
+        Align2::RIGHT_CENTER,
+        Src::Str(buf),
+    );
     sans(11.0, p.vdim, Weight::SemiBold).caps(11.0 * 0.12).put(
         b,
         s,
@@ -1050,7 +1161,9 @@ pub fn modes(
         let on = i == now;
         let resp = ui.interact(r, ui.id().with(("saltus-mode", i)), Sense::click());
         let label = frame::tr(key);
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, label));
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, label)
+        });
         let st = State::of(&resp, false).lit(on);
         with_brush(ui.painter(), |b| {
             if on {
@@ -1068,7 +1181,15 @@ pub fn modes(
             };
             let mut w = word;
             w.color = ink;
-            w.put(b, s, m, (mx + pw * 0.5, gy + 30.0), pw, Align2::CENTER_CENTER, Src::Key(key));
+            w.put(
+                b,
+                s,
+                m,
+                (mx + pw * 0.5, gy + 30.0),
+                pw,
+                Align2::CENTER_CENTER,
+                Src::Key(key),
+            );
             if st.focused {
                 crate::kit::focus_ring(b, r, 13.0 * k, s);
             }
@@ -1083,7 +1204,7 @@ pub fn modes(
         mx += pw + 8.0;
     }
     with_brush(ui.painter(), |b| {
-        sans(11.5, p.vdim, Weight::Medium).put(
+        sans(11.5, p.vdim, Weight::Regular).put(
             b,
             s,
             m,
@@ -1141,7 +1262,16 @@ fn chip(
         );
         let edge = if st.hovered || open { p.chart } else { p.vdim };
         b.rrect(rect, 14.0 * k, Fill::Solid(mix(p.vfd, p.chart, 0.08)));
-        b.rrect_stroke(rect, 14.0 * k, k, if enabled { edge } else { with_alpha(p.vdim, 0.5) });
+        b.rrect_stroke(
+            rect,
+            14.0 * k,
+            k,
+            if enabled {
+                edge
+            } else {
+                with_alpha(p.vdim, 0.5)
+            },
+        );
         let ink = if enabled { p.vink } else { p.vdim };
         sans(12.0, ink, Weight::SemiBold).put(
             b,
@@ -1154,7 +1284,11 @@ fn chip(
         );
         let (ax, ay) = (x + w - 16.0, y + 14.0);
         b.polygon(
-            &[m.p(ax - 4.5, ay - 2.0), m.p(ax + 4.5, ay - 2.0), m.p(ax, ay + 3.5)],
+            &[
+                m.p(ax - 4.5, ay - 2.0),
+                m.p(ax + 4.5, ay - 2.0),
+                m.p(ax, ay + 3.5),
+            ],
             ink,
         );
         if st.focused {
@@ -1250,7 +1384,17 @@ pub fn notes_chip(
         let (resp, _) = if pill {
             plate_menu(ui, s, m, p, r, frame::tr("saltus.midi_host"), id, false)
         } else {
-            chip(ui, s, m, p, r, "face.saltus.notes_from", frame::tr("saltus.midi_host"), id, false)
+            chip(
+                ui,
+                s,
+                m,
+                p,
+                r,
+                "face.saltus.notes_from",
+                frame::tr("saltus.midi_host"),
+                id,
+                false,
+            )
         };
         return resp.rect;
     };
@@ -1287,7 +1431,10 @@ pub fn notes_chip(
             .iter()
             .map(|t| (t.id, t.name.clone()))
             .collect();
-        let mut items = vec![frame::radio(Src::Key("saltus.midi_none"), current.is_none())];
+        let mut items = vec![frame::radio(
+            Src::Key("saltus.midi_none"),
+            current.is_none(),
+        )];
         items.extend(
             tracks
                 .iter()
@@ -1353,7 +1500,7 @@ pub fn plate_menu(
         };
         b.rrect_stroke(rect, h * 0.5 * k, k, fade(edge));
         let ink = if enabled { p.label } else { p.dim };
-        sans(12.0, ink, Weight::Medium).put(
+        sans(12.0, ink, Weight::Regular).put(
             b,
             s,
             m,
@@ -1365,7 +1512,11 @@ pub fn plate_menu(
         if enabled {
             let (ax, ay) = (x + w - 16.0, y + h * 0.5);
             b.polygon(
-                &[m.p(ax - 4.5, ay - 2.0), m.p(ax + 4.5, ay - 2.0), m.p(ax, ay + 3.5)],
+                &[
+                    m.p(ax - 4.5, ay - 2.0),
+                    m.p(ax + 4.5, ay - 2.0),
+                    m.p(ax, ay + 3.5),
+                ],
                 ink,
             );
         }
@@ -1467,7 +1618,10 @@ pub fn drag(
     };
     let (up_per, down_per) = (per(sc, true), per(sc, false));
     if g.drag_started() {
-        if let Some(q) = pointer {
+        // Where the press began, not where the drag was recognised: a quick drag starts
+        // on the ring it was meant for.
+        let origin = ui.input(|i| i.pointer.press_origin()).or(pointer);
+        if let Some(q) = origin {
             let (bx, by) = board(q);
             *held = sc
                 .voices
