@@ -45,6 +45,11 @@ pub struct Built {
     pub seconds: f32,
     /// Whether its source was there (a file that failed builds silence).
     pub found: bool,
+    /// Round 51 (Aula's face): the same spans' peaks of the shaped response's lows and
+    /// highs at the rate it plays at (`cantus_dsp::aula_shape::bands`), linear — the
+    /// highs as high as they go, measured once when the kernel is made.
+    pub lows: Arc<[f32]>,
+    pub highs: Arc<[f32]>,
 }
 
 /// Points in a response's outline.
@@ -314,11 +319,14 @@ pub fn kernel(need: &AulaNeed, rate: f32) -> Built {
             // The store stays locked while the kernel is made: two builds of one response
             // never run twice over, and a build is a few tens of milliseconds.
             let (ir, k) = prepare_kernel(&src, rate, &need.shape(), Some(need.cap));
+            let (lows, highs) = bands(&ir, OUTLINE);
             Built {
                 outline: overview(&ir, OUTLINE).into(),
                 seconds: ir.seconds(),
                 kernel: Arc::new(k),
                 found: true,
+                lows: lows.into(),
+                highs: highs.into(),
             }
         }
         None => Built {
@@ -326,6 +334,8 @@ pub fn kernel(need: &AulaNeed, rate: f32) -> Built {
             outline: vec![0.0; OUTLINE].into(),
             seconds: 0.0,
             found: false,
+            lows: vec![0.0; OUTLINE].into(),
+            highs: vec![0.0; OUTLINE].into(),
         },
     };
     // A file not read yet builds silence, but that silence is not kept: once the file is
@@ -334,6 +344,20 @@ pub fn kernel(need: &AulaNeed, rate: f32) -> Built {
         s.pool.push((key, built.clone()));
     }
     built
+}
+
+/// The response `source` shaped by `shape` as built to play at `rate`, when a unit has had
+/// it built (any capacity): its outline and its lows and highs at the full rate, for the
+/// editor once the controls settle. Never builds. For the interface's thread.
+pub fn built(source: u64, shape: [u32; 9], rate: f32) -> Option<Built> {
+    let s = store().lock().unwrap_or_else(|e| e.into_inner());
+    s.pool
+        .iter()
+        .rev()
+        .find(|(k, b)| {
+            b.found && k.source == source && k.shape == shape && k.rate == rate.to_bits()
+        })
+        .map(|(_, b)| b.clone())
 }
 
 /// The memory a unit asked for: the kernel, and a state when the kernel needs more room.

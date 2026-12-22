@@ -30,6 +30,7 @@ use cantus_engine::fx::aula as unit;
 use cantus_engine::fx::aula_store::{self, Outline};
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 /// The glass on the board (x, y, w, h).
 pub const GLASS: (f32, f32, f32, f32) = (24.0, 54.0, 1052.0, 328.0);
@@ -47,16 +48,6 @@ pub const INSET: (f32, f32, f32, f32) = (810.0, 86.0, 256.0, 112.0);
 const LEGEND: (f32, f32) = (842.0, 73.0);
 pub const REVERSE: (f32, f32, f32, f32) = (330.0, 61.0, 108.0, 21.0);
 
-/// Where the Tone inset sits: in the response's quiet corner — the top right, where its
-/// tail has fallen; reversed, its swell peaks there, so the top left (only the loaded
-/// response's faint outline passes under it).
-pub fn inset_box(reverse: bool) -> (f32, f32, f32, f32) {
-    if reverse {
-        (X0 + 10.0, INSET.1, INSET.2, INSET.3)
-    } else {
-        INSET
-    }
-}
 /// Where the decay's handle sits along the kept response (its share, in the DSP's order).
 const DECAY_AT: f32 = 0.4;
 /// The time Tone's dashed curve is drawn at, seconds into the response.
@@ -148,6 +139,21 @@ struct Drag {
     start: f32,
 }
 
+/// The lows and highs of the response as built to play (`aula_store::built`): measured at
+/// the full rate, so the highs reach as high as they sound.
+#[derive(Clone, Debug)]
+pub struct Fine {
+    /// The source and shape, and the rate's bits, they were built for.
+    pub want: (u64, [u32; 9]),
+    pub rate: u32,
+    pub lows: Arc<[f32]>,
+    pub highs: Arc<[f32]>,
+    pub seconds: f32,
+    /// The axis's 0 dB in their units: the preview's, times the ratio of their response's
+    /// peak to the preview's.
+    pub top: f32,
+}
+
 /// What the glass remembers between frames.
 #[derive(Debug)]
 pub struct Glass {
@@ -158,6 +164,9 @@ pub struct Glass {
     pub shaped: Option<Outline>,
     pub orig: Option<Outline>,
     pub top: f32,
+    /// The response's lows and highs at the rate it plays at, once a unit has had it built
+    /// (until then, and while a drag changes it, the preview's).
+    pub fine: Option<Fine>,
     /// The time axis's span, held while a handle is dragged.
     held: Option<f32>,
     drag: Option<Drag>,
@@ -172,8 +181,11 @@ pub struct Glass {
     /// The data's points this frame (board): the ghost's and the lows' edge.
     ghost: Vec<Pos2>,
     lows: Vec<Pos2>,
-    /// How many of the lows' first points stay under the floor (not in `lows`).
+    /// How many of the lows' first points stay under the floor (not in `lows`), how many
+    /// they were in all, over how many seconds.
     lows_from: usize,
+    lows_n: usize,
+    lows_s: f32,
     highs: Vec<Pos2>,
     /// A polyline's points on screen (kept so a frame allocates nothing).
     scr: Vec<Pos2>,
@@ -187,6 +199,7 @@ impl Default for Glass {
             shaped: None,
             orig: None,
             top: 1.0,
+            fine: None,
             held: None,
             drag: None,
             handles: [Rect::NOTHING; 5],
@@ -196,6 +209,8 @@ impl Default for Glass {
             ghost: Vec::new(),
             lows: Vec::new(),
             lows_from: 0,
+            lows_n: 0,
+            lows_s: 0.0,
             highs: Vec::new(),
             scr: Vec::new(),
             buf: String::new(),
@@ -209,14 +224,38 @@ fn peak(v: &[f32]) -> f32 {
 }
 
 impl Glass {
-    /// The pictures for `spec`: made again only when its source or shape changed (or a
-    /// file was not read yet).
-    pub fn refresh(&mut self, spec: &EffectSpec) {
+    /// The pictures for `spec` played at `rate`: made again only when its source or shape
+    /// changed (or a file was not read yet); the lows and highs at the full rate taken
+    /// once the response has been built to play.
+    pub fn refresh(&mut self, spec: &EffectSpec, rate: f32) {
         let want = unit::want(spec);
         let found = self.shaped.as_ref().is_some_and(|o| o.found);
-        if self.want == Some(want) && found {
-            return;
+        if self.want != Some(want) || !found {
+            self.preview(spec, want);
         }
+        let bits = rate.to_bits();
+        let stale = match &self.fine {
+            Some(f) => f.want != want || f.rate != bits,
+            None => true,
+        };
+        if stale {
+            self.fine = None;
+            if let (Some(b), Some(o)) = (aula_store::built(want.0, want.1, rate), &self.shaped) {
+                let ratio = peak(&b.outline) / peak(&o.peaks).max(1e-12);
+                self.fine = Some(Fine {
+                    want,
+                    rate: bits,
+                    lows: b.lows,
+                    highs: b.highs,
+                    seconds: b.seconds,
+                    top: self.top * ratio.max(1e-6),
+                });
+            }
+        }
+    }
+
+    /// The preview's pictures (at its low rate, at once for a drag).
+    fn preview(&mut self, spec: &EffectSpec, want: (u64, [u32; 9])) {
         let shaped = aula_store::outline(want.0, want.1);
         let orig = aula_store::outline(want.0, aula_store::shape_bits(&Shape::default()));
         let stretch = unit::shape(spec).stretch;
@@ -412,7 +451,7 @@ impl Glass {
     }
 
     /// The board points of `o`'s `v` from `t0`, dB under the axis's top, into `out`.
-    fn points(&self, g: &Geo, v: &[f32], seconds: f32, t0: f32, out: &mut Vec<Pos2>) {
+    fn points(&self, g: &Geo, v: &[f32], (seconds, top): (f32, f32), t0: f32, out: &mut Vec<Pos2>) {
         out.clear();
         let n = v.len();
         if n < 2 || seconds <= 0.0 {
@@ -420,21 +459,65 @@ impl Glass {
         }
         for (i, x) in v.iter().enumerate() {
             let t = t0 + seconds * i as f32 / (n - 1) as f32;
-            let db = 20.0 * math::log10((x / self.top).max(1e-9));
+            let db = 20.0 * math::log10((x / top).max(1e-9));
             out.push(pos2(g.x(t), Geo::y(db)));
         }
+    }
+
+    /// Where the Tone inset sits (board): where it covers the least of what this frame drew —
+    /// the top right where a tail has fallen (the board's corner), else the clearest place
+    /// along the top (a reversed swell peaks on the right): the fewest columns of the
+    /// shaped response's bodies, then of the loaded one's faint line.
+    pub fn inset_spot(&self) -> (f32, f32, f32, f32) {
+        let (_, y, w, h) = INSET;
+        // The shaped response first, then the loaded one's line.
+        let cost = |x: f32| {
+            let (line, body) = self.inset_cover(x);
+            (body, line)
+        };
+        let mut best = (INSET.0, cost(INSET.0));
+        let mut x = X0 + 10.0;
+        while best.1 > (0, 0) && x < INSET.0 {
+            let c = cost(x);
+            if c < best.1 {
+                best = (x, c);
+            }
+            x += 24.0;
+        }
+        (best.0, y, w, h)
+    }
+
+    /// What the Tone inset would cover at `x` (board), in columns of board points: where
+    /// the loaded response's line passes under it, and where a shaped body reaches into it.
+    pub fn inset_cover(&self, x: f32) -> (usize, usize) {
+        let (_, y, w, h) = INSET;
+        let r = Rect::from_min_size(pos2(x, y), vec2(w, h)).expand(3.0);
+        let mut line = [false; 264];
+        let mut body = [false; 264];
+        let col = |q: &Pos2| ((q.x - r.left()) as usize).min(263);
+        let inside = |q: &Pos2| q.x >= r.left() && q.x <= r.right();
+        for q in self.ghost.iter().filter(|q| inside(q) && r.contains(**q)) {
+            line[col(q)] = true;
+        }
+        for q in self.lows.iter().chain(&self.highs) {
+            if inside(q) && q.y < r.bottom() {
+                body[col(q)] = true;
+            }
+        }
+        let n = |v: &[bool; 264]| v.iter().filter(|b| **b).count();
+        (n(&line), n(&body))
     }
 
     /// The lows' edge at `t` (board y), the highest of its points near it.
     fn edge_at(&self, g: &Geo, t: f32) -> f32 {
         // The points' count as measured (the drawn edge leaves out what stays under the
         // floor at either end): past the drawn ones the edge is on the floor.
-        let n = self.shaped.as_ref().map_or(0, |o| o.lows.len());
+        let (n, secs) = (self.lows_n, self.lows_s);
         let drawn = self.lows.len() as isize;
-        if n < 2 || g.kept <= 0.0 {
+        if n < 2 || secs <= 0.0 {
             return Geo::y(-6.0);
         }
-        let i = (((t - g.pre) / g.kept) * (n - 1) as f32).round() as isize;
+        let i = (((t - g.pre) / secs) * (n - 1) as f32).round() as isize;
         let from = self.lows_from as isize;
         let lo = (i - 3).clamp(0, n as isize - 1) - from;
         let hi = (i + 3).clamp(0, n as isize - 1) - from;
@@ -570,13 +653,21 @@ impl Glass {
             std::mem::take(&mut self.highs),
         );
         match &self.orig {
-            Some(o) if o.found => self.points(g, &o.peaks, o.seconds, 0.0, &mut ghost),
+            Some(o) if o.found => self.points(g, &o.peaks, (o.seconds, self.top), 0.0, &mut ghost),
             _ => ghost.clear(),
         }
         match &self.shaped {
             Some(o) if o.found => {
-                self.points(g, &o.lows, o.seconds, g.pre, &mut lows);
-                self.points(g, &o.highs, o.seconds, g.pre, &mut highs);
+                // The lows and highs as built to play when they are there, else the
+                // preview's.
+                let (l, h, at) = match &self.fine {
+                    Some(f) => (&f.lows, &f.highs, (f.seconds, f.top)),
+                    None => (&o.lows, &o.highs, (o.seconds, self.top)),
+                };
+                self.points(g, l, at, g.pre, &mut lows);
+                self.points(g, h, at, g.pre, &mut highs);
+                self.lows_n = l.len();
+                self.lows_s = at.0;
                 // What lies under the floor before the start or after the end (a tail
                 // fallen, a swell reversed) is not drawn along it: a line on the floor
                 // would read as a level held.
@@ -595,6 +686,7 @@ impl Glass {
             _ => {
                 lows.clear();
                 highs.clear();
+                self.lows_n = 0;
             }
         }
         let scr = |q: &Pos2| m.p(q.x, q.y);
@@ -803,9 +895,10 @@ pub fn inset(
     spec: &EffectSpec,
     sr: f32,
     buf: &mut String,
+    at: (f32, f32, f32, f32),
 ) {
     let k = m.k;
-    let (x, y, w, h) = inset_box(g.reverse);
+    let (x, y, w, h) = at;
     let r = m.r(x, y, w, h);
     b.rrect(r, 3.0 * k, Fill::Solid(p.inset));
     b.rrect_stroke(r, 3.0 * k, k, p.grid_hi);
@@ -1039,7 +1132,7 @@ impl Glass {
                 .param(key)
                 .map_or("", |q| frame::tr(q.label_key));
             let xl = g.x(g.pre + g.kept);
-            let (c, lit, spots): (Pos2, bool, [Option<Spot>; 4]) = match grip {
+            let (c, lit, spots): (Pos2, bool, [Option<Spot>; 6]) = match grip {
                 Grip::Predelay => {
                     let x = g.x(g.pre);
                     (
@@ -1048,6 +1141,8 @@ impl Glass {
                         [
                             Some((x + 10.0, RY - 2.0, false)),
                             Some((x - 10.0, RY - 2.0, true)),
+                            None,
+                            None,
                             None,
                             None,
                         ],
@@ -1059,6 +1154,8 @@ impl Glass {
                     [
                         Some((xl - 12.0, RY - 2.0, true)),
                         Some((xl + 12.0, RY - 2.0, false)),
+                        None,
+                        None,
                         None,
                         None,
                     ],
@@ -1076,6 +1173,8 @@ impl Glass {
                             // Reversed, the inset has that corner: beside its dot.
                             Some((x + 12.0, y - 34.0, false)),
                             Some((x + 14.0, y - 10.0, false)),
+                            None,
+                            None,
                         ],
                     )
                 }
@@ -1091,6 +1190,9 @@ impl Glass {
                             Some((x - 12.0, y - 34.0, true)),
                             Some((x + 12.0, y - 58.0, false)),
                             Some((x - 12.0, y - 58.0, true)),
+                            // Under its dot, when the inset or a chip has the space above.
+                            Some((x + 12.0, y + 14.0, false)),
+                            Some((x - 12.0, y + 14.0, true)),
                         ],
                     )
                 }
@@ -1108,6 +1210,8 @@ impl Glass {
                             Some((X1 - 14.0, y - 24.0, true)),
                             Some((X1 - 14.0, y + 6.0, true)),
                             Some((xl - 14.0, y + 6.0, true)),
+                            None,
+                            None,
                         ],
                     )
                 }

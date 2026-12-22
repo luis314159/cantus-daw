@@ -597,7 +597,9 @@ fn the_glass_draws_the_response_the_unit_plays() {
     assert!((late + 48.0 * 0.6 * frac * 0.25).abs() < 1e-3, "{late}");
     assert!(r.has("at 1 s") || r.has("at the end"));
 
-    // Reverse: the response played from its end, the decay's handle across.
+    // Reverse: the response played from its end, the decay's handle across. (The gate
+    // off: the whole tail kept, so the swell peaks in the corner the inset sits in.)
+    r.set("gate", -120.0);
     r.set("reverse", 1.0);
     r.frames(2);
     let g = r
@@ -611,12 +613,20 @@ fn the_glass_draws_the_response_the_unit_plays() {
     // The swell peaks in the top right: the Tone inset moves to the quiet top left, and no
     // handle's chip lies on it.
     let h = r.hits();
+    let k = scale(&r);
+    let gl = &r.app.fx.aula.plaque.glass;
+    let at = (h.inset.left() - h.glass.left()) / k + glass::GLASS.0;
     assert!(
-        h.inset.center().x < h.glass.center().x,
-        "the inset on the left: {:?}",
+        gl.inset_cover(glass::INSET.0).1 > 0,
+        "the swell reaches into the corner: {:?}",
+        gl.inset_cover(glass::INSET.0)
+    );
+    assert_eq!(
+        gl.inset_cover(at).1,
+        0,
+        "the inset covers none of the response as shaped: at {at}, {:?}",
         h.inset
     );
-    let k = scale(&r);
     let o = h.glass.min - Vec2::new(glass::GLASS.0, glass::GLASS.1) * k;
     for c in r.app.fx.aula.plaque.glass.chips {
         let c = Rect::from_min_size(o + c.min.to_vec2() * k, c.size() * k);
@@ -638,15 +648,22 @@ fn the_engine_builds_the_response_the_glass_shows() {
     let (mut r, mut proc) = Rig::with(band);
     r.set("decay", 0.5);
     r.app.toggle_play();
+    let spec = r.app.project().effect(r.strip, r.fx).unwrap().spec.clone();
+    let (source, bits) = cantus_engine::fx::aula::want(&spec);
+    let rate = r.app.engine.sample_rate as f32;
     let mut out = vec![0f32; 512 * 2];
     let mut ready = false;
-    for _ in 0..200 {
+    for _ in 0..400 {
         for _ in 0..4 {
             proc.process(&mut out, 2);
         }
         r.frames(1);
         let t = r.app.fx_telemetry_of(r.fx, EffectKind::Aula);
-        if t[cantus_dsp::aula::T_PATHS] > 0.0 && t[cantus_engine::fx::aula::T_READY] == 1.0 {
+        // The response the parameters ask for (the decay just set), built and playing.
+        if t[cantus_dsp::aula::T_PATHS] > 0.0
+            && t[cantus_engine::fx::aula::T_READY] == 1.0
+            && cantus_engine::fx::aula_store::built(source, bits, rate).is_some()
+        {
             ready = true;
             break;
         }
@@ -654,6 +671,21 @@ fn the_engine_builds_the_response_the_glass_shows() {
     }
     assert!(ready, "the kernel asked for was built");
     r.frames(2);
+    // The glass now draws the lows and highs of the response as built to play: measured at
+    // the engine's rate, the store's own.
+    let built = cantus_engine::fx::aula_store::built(source, bits, rate).expect("in the store");
+    let fine = r
+        .app
+        .fx
+        .aula
+        .plaque
+        .glass
+        .fine
+        .clone()
+        .expect("the glass took them");
+    assert!(std::sync::Arc::ptr_eq(&fine.lows, &built.lows));
+    assert!(std::sync::Arc::ptr_eq(&fine.highs, &built.highs));
+    assert_eq!(fine.rate, rate.to_bits());
     assert!(
         !r.has("Building the response\u{2026}"),
         "the title row says nothing of it"

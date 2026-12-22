@@ -244,14 +244,13 @@ pub(super) fn body_ui(
     // hands its body may carry a display's ground).
     let p = AulaPal::pick(&AULA_ROOMS, &crate::kit::tokens::current());
     let sr = host.sample_rate();
-    pq.glass.refresh(host.spec());
+    pq.glass.refresh(host.spec(), sr);
     let g = pq.glass.geo(host.spec());
     title_of(host, pq, &g);
     let (gx, gy, gw, gh) = glass::GLASS;
     pq.hits.glass = m.r(gx, gy, gw, gh);
-    let (ix, iy, iw, ih) = glass::inset_box(g.reverse);
-    pq.hits.inset = m.r(ix, iy, iw, ih);
     let mut title_end = 0.0;
+    let mut spot = glass::INSET;
     with_brush(&ui.painter_at(body), |b| {
         b.rect(b.snap_rect(body), Fill::Solid(p.deck));
         brass(b, &m, &p, (14.0, 46.0, 1072.0, 344.0), false);
@@ -259,10 +258,13 @@ pub(super) fn body_ui(
         pq.glass.paint(b, &s, &m, &p, &g);
         title_end = glass::title(b, &s, &m, &p, &pq.title);
         glass::legend(b, &s, &m, &p);
-        glass::inset(b, &s, &m, &p, &g, host.spec(), sr, &mut pq.buf);
+        spot = pq.glass.inset_spot();
+        glass::inset(b, &s, &m, &p, &g, host.spec(), sr, &mut pq.buf, spot);
         brass(b, &m, &p, (14.0, 398.0, 1072.0, 210.0), true);
         printed(b, &s, &m, &p);
     });
+    let (ix, iy, iw, ih) = spot;
+    pq.hits.inset = m.r(ix, iy, iw, ih);
     // Words on the title row after the Reverse key: the kernel being built, or a mix of 0.
     let rev = glass::reverse_at(title_end);
     let alive = tel[cantus_dsp::aula::T_PATHS] > 0.0;
