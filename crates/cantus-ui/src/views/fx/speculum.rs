@@ -830,6 +830,90 @@ pub fn demo_feed(app: &mut CantusApp) {
     app.fx.speculum = st;
 }
 
+/// The demo song the master shot measures, and how much of it ends on the glass.
+pub const MASTER_SONG: &str = "heart";
+/// Seconds of the song fed (the loudness history's thirty and a little).
+const MASTER_SECONDS: f64 = 32.0;
+
+/// The shots' other state (round 51): Speculum on the master of a whole demo song, as a
+/// mastering engineer reads one. The song [`MASTER_SONG`] is rendered offline once per
+/// process (the export's render, latency compensated); the app becomes that project with a
+/// Speculum last on its master, editor open; the glass measures the 32 seconds that end two
+/// thirds into the song, block by block with the song's position. `false` when the song is
+/// missing or does not render.
+pub fn demo_master(app: &mut CantusApp) -> bool {
+    use std::sync::{Arc, OnceLock};
+    static RENDER: OnceLock<Option<(u32, Vec<f32>)>> = OnceLock::new();
+    let Some(demo) = crate::demos::find(MASTER_SONG) else {
+        return false;
+    };
+    let project = (demo.build)();
+    let bpm = project.tempo_bpm;
+    let render = RENDER.get_or_init(|| {
+        cantus_engine::render(
+            Arc::new(cantus_core::Snapshot::compile(&project, 0)),
+            &cantus_engine::RenderOptions {
+                start: cantus_core::Ticks::ZERO,
+                end: None,
+                tail_seconds: 0.0,
+                compensate_latency: true,
+                ..Default::default()
+            },
+        )
+        .ok()
+        .filter(|r| r.channels == 2)
+        .map(|r| (r.sample_rate, r.samples))
+    });
+    let Some((rate, samples)) = render.as_ref() else {
+        return false;
+    };
+    *app = CantusApp::from_parts(Some(project), cantus_engine::EngineHandle::dummy(), false);
+    app.add_effect(StripId::MASTER, EffectKind::Analyzer);
+    let Some(effect) = app
+        .project()
+        .effects_of(StripId::MASTER)
+        .and_then(|e| e.last())
+        .map(|e| e.id)
+    else {
+        return false;
+    };
+    demo_setup(app, StripId::MASTER, effect);
+    app.open_effect_editor(StripId::MASTER, effect);
+    app.fx.pos = Some(egui::pos2(0.0, 0.0));
+    // The master's own effects (`modfx::open_spec` reads a track's strip).
+    let Some(spec) = app
+        .project()
+        .effects_of(StripId::MASTER)
+        .and_then(|e| e.iter().find(|s| s.id == effect))
+        .map(|s| s.spec.clone())
+    else {
+        return false;
+    };
+    let set = cantus_engine::fx::speculum::settings(&spec);
+    let sr = *rate as f32;
+    let frames = samples.len() / 2;
+    let len = ((MASTER_SECONDS * f64::from(sr)) as usize).min(frames);
+    let end = (frames * 2 / 3).max(len);
+    let start = end - len;
+    let mut st = std::mem::take(&mut app.fx.speculum);
+    st.effect = Some(effect);
+    let v = st.view(sr);
+    v.analysis.set(&set);
+    let block = 800;
+    let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
+    let per_beat = 60.0 / bpm.max(1.0) * f64::from(sr);
+    let mut at = start;
+    while at + block <= end {
+        for (i, (a, b)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
+            (*a, *b) = (samples[2 * (at + i)], samples[2 * (at + i) + 1]);
+        }
+        at += block;
+        v.feed(&l, &r, Some(((at - 1) as f64 / per_beat, bpm)));
+    }
+    app.fx.speculum = st;
+    true
+}
+
 /// Dock a Speculum in the workspace: a tab of its own from the next frame, with its own
 /// measurements (the floating editor's, when it is that one).
 pub fn dock(app: &mut CantusApp, strip: StripId, effect: EffectId) {

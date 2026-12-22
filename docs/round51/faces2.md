@@ -375,7 +375,7 @@ first (`085f6f14e`) and the shared fixes last.
 | Anulus | `anulus_module.rs`, `anulus_scope.rs` | `built/anulus.jpg` | 5 4 5 5 4 → 5 5 5 5 4 | 9.6 |
 | Translatio | `translatio_rack.rs`, `translatio_screen.rs` | `built/translatio.jpg` | 5 4.5 5 5 4.5 → 5 5 5 5 4.5 | 9.8 |
 | Phasis | `phasis_sweep.rs`, `phasis_law.rs` | `built/phasis.jpg` (+ lamp vibe) | 5 5 5 5 4.5 | 9.8 |
-| Speculum | `speculum_bridge.rs`, `speculum_glass.rs` | `built/speculum.jpg` (+ the five other views) | see below | |
+| Speculum | `speculum_bridge.rs`, `speculum_glass.rs`, `speculum_smooth.rs` | `built/speculum.jpg` (+ on a song's master, the five other views) | 5 5 5 5 4.5 | 9.8 |
 | Discrimen | `discrimen_beams.rs`, `discrimen_lanes.rs` | `built/discrimen.jpg` | 5 4.5 5 5 5 | 9.8 |
 | Aula | `aula_plaque.rs`, `aula_glass.rs` (window 1100 × 640) | `built/aula.jpg` (+ reverse, plate) | 5 4.5 4.5 4.5 4.5 | 9.2 |
 | Nitor | `nitor_sun.rs`, `nitor_glass.rs`, `nitor_lowend.rs` | `built/nitor.jpg` | 5 4.5 5 4.5 4.5 | 9.4 |
@@ -420,6 +420,24 @@ than the board until the palette's room was taken from the installed theme.)
   only, a DSP test). At rest when the phase and the stages hold for 0.25 s (a stopped song's
   units still run blocks). Left: the powder coat uses the kit's `TolexFine` (no speckle tile
   yet); shape keys 4–6 use `modfx::shape_glyph`.
+- **Speculum** — the meter bridge: the spectrum is the hero over the spectrogram on one Hz
+  axis, the bridge beside it (integrated as the big number, the LUFS column with the target,
+  momentary, short-term, true peak, range, peak/RMS, the goniometer, correlation), the views
+  as pill keys, one settings row with Target the hero. Every reading is the analysis's own
+  (`cantus_dsp::speculum::Analysis` on the UI thread — no new telemetry); `Analysis` lends
+  its bins and the slope read-only. The curves are smoothed as band analysers draw them
+  (`speculum_smooth.rs`): a Hann window in log frequency, 1/6 octave for the average and
+  1/12 for the held peaks, read as **power per 1/6-octave band referred to the band at
+  1 kHz** (IEC 61260-style: at a 3 dB slope every band reads its own power — a test feeds
+  pink noise at a known band level; a full-scale sine still reads 0 dB); the spectrogram's
+  rows smoothed the same way as they arrive; nothing worked out at rest. Two shot states:
+  a Keys track fed a 32-second demo song in sections (`speculum_demo.rs`), and — the
+  analyser's own job — **on the master of the demo song «heart»** (`shoot_skins --master`:
+  the song rendered offline once, 32 s two thirds in measured block by block): −9.9 LUFS
+  integrated, −1.1 dBTP, 1.7 LU range, correlation +0.62. Fixed on the way: the Classic
+  vectorscope drew a left-only signal up the right diagonal. Left: on the Keys track the
+  pad's harmonics leave a few dB of ripple in the low mids (honest at 1/6 octave); the
+  header shows «Default» where the board shows the preset's name.
 - **Discrimen** — **new telemetry** (`cantus-dsp/src/discrimen_scope.rs`): scope columns at
   375 a second (transient, body and input peaks in 0.75 dB steps and the mask, packed in one
   f32, a ring of 48 in slots 16–63), onsets heard/taken (slots 11–15), the input peak (slot

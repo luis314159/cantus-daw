@@ -645,7 +645,7 @@ pub fn bridge(
     } else {
         p.ldim
     };
-    mono(40.0, big).put(
+    let number = mono(40.0, big).put(
         b,
         s,
         m,
@@ -654,11 +654,14 @@ pub fn bridge(
         Align2::LEFT_CENTER,
         Src::Str(buf),
     );
+    // «LUFS» set 6 points after the number as painted (a short «−9.9» keeps its unit
+    // beside it), never further right than the board's place for it.
+    let unit_x = ((number.right() - m.p(0.0, 0.0).x) / m.k + 6.0).min(856.0);
     caps(13.0, p.ldim, Weight::SemiBold, 0.06).put(
         b,
         s,
         m,
-        (856.0, 172.0),
+        (unit_x, 172.0),
         60.0,
         Align2::LEFT_CENTER,
         Src::Str("LUFS"),

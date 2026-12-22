@@ -24,6 +24,8 @@
 //! - The shots see a clean install: `CANTUS_DATA_DIR` is an empty folder of their own unless
 //!   it is set, so no pack this machine downloaded shows as on disk.
 //! - `--es`: the editors in Spanish (same file names: give another out-dir).
+//! - `--master` (round 51): Speculum on the master of a whole demo song instead of a track
+//!   fed the demo mix (`views::fx::speculum::demo_master`); give it a `--tag` (e.g. `master`).
 //! - `--scales <list>` (round 51's polish): the window scales to shoot instead of 100 % and
 //!   200 %, comma-separated (`0.75,1,2`: the smallest window too, named `-75`).
 //! - `--try <sample>`: every unit shot wears one of the sample sheets below instead of its
@@ -280,6 +282,8 @@ const UNITS: &[(&str, &str, What)] = &[
 
 /// `--night`.
 static NIGHT: AtomicBool = AtomicBool::new(false);
+/// `--master` (round 51): Speculum on a demo song's master.
+static MASTER: AtomicBool = AtomicBool::new(false);
 /// `--set key=value` (each parameter and its value) and `--tag word` (round 51).
 type Sets = (Vec<(String, f32)>, Option<String>);
 static SETS: std::sync::OnceLock<Sets> = std::sync::OnceLock::new();
@@ -390,6 +394,12 @@ fn shoot_unit(
     skin::set_override(sample.map(|s| &s.1));
     let ctx = context(dark);
     let mut app = app_with(demo, what);
+    if MASTER.load(Ordering::Relaxed) && matches!(what, What::Fx(EffectKind::Analyzer)) {
+        assert!(
+            views::fx::speculum::demo_master(&mut app),
+            "the master demo song renders"
+        );
+    }
     let (sets, tag) = SETS
         .get()
         .map(|(s, t)| (s.as_slice(), t.as_deref()))
@@ -534,6 +544,7 @@ fn main() {
     }
     let quick = flag("--quick");
     NIGHT.store(flag("--night"), Ordering::Relaxed);
+    MASTER.store(flag("--master"), Ordering::Relaxed);
     let tried =
         args.iter()
             .position(|a| a == "--try")
