@@ -56,16 +56,16 @@ use std::sync::Arc;
 mod art;
 #[path = "comparatio_demo.rs"]
 mod demo;
-#[path = "comparatio_picture.rs"]
-pub mod picture;
-#[path = "comparatio_screen.rs"]
-pub mod screen;
 /// «La diferencia», the face of round 51.
 #[path = "comparatio_difference.rs"]
 pub mod difference;
 /// Its displays: the towers, the hero glass, the overview.
 #[path = "comparatio_glass.rs"]
 pub mod glass;
+#[path = "comparatio_picture.rs"]
+pub mod picture;
+#[path = "comparatio_screen.rs"]
+pub mod screen;
 
 /// Its two faces: «La diferencia» (the default) and the console before it.
 pub const FACES: Faces = Faces {

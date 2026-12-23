@@ -23,9 +23,10 @@ use cantus_ui::CantusApp;
 use egui::{pos2, Pos2, Rect, Vec2};
 use std::path::Path;
 
-// Wide enough for a 1240-wide face at 200 % (Phasis, Culmen): a smaller screen clamps the
-// window, and the frame's own footer then lands on the face.
-const SCREEN: Vec2 = Vec2::new(2800.0, 1600.0);
+// Wide enough for a 1240-wide face at 200 % (Phasis, Culmen) and tall enough for a 900-high
+// one (Comparatio): a smaller screen clamps the window, and the frame's own footer then
+// lands on the face.
+const SCREEN: Vec2 = Vec2::new(2900.0, 1900.0);
 /// The window's header and footer at 100 %: the face is the body between them.
 const HEADER: f32 = 38.0;
 const FOOTER: f32 = 24.0;
@@ -135,9 +136,15 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
         failures.push(format!("{tag}: only {} words on the face", face.len()));
         return;
     }
+    // Words whose own text ends in an ellipsis (a key that opens a dialog: «Load
+    // reference…»), whole as they are.
+    let dialogs: Vec<String> = ["comparatio.ref.load"]
+        .iter()
+        .map(|k| cantus_ui::i18n::t(k))
+        .collect();
     for (t, r) in &face {
         // The kit elides at the end; an ellipsis inside is a range («20 Hz … 20 kHz»).
-        if t.trim_end().ends_with('\u{2026}') {
+        if t.trim_end().ends_with('\u{2026}') && !dialogs.iter().any(|d| d == t.trim()) {
             failures.push(format!("{tag}: «{t}» elided at {r:?}"));
         }
         if !body.expand(0.5).contains_rect(*r) {
@@ -429,6 +436,12 @@ fn multiplex() {
 #[test]
 fn comprimo() {
     fits(EffectKind::Compressor);
+}
+
+// r51:faces4 — Comparatio's «La diferencia».
+#[test]
+fn comparatio() {
+    fits(EffectKind::Reference);
 }
 
 // r51:faces4 — Fides's plan.

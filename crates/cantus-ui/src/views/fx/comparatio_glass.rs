@@ -28,7 +28,8 @@ use egui::{pos2, Align2, Color32, Pos2, Rect};
 use std::fmt::Write as _;
 
 /// The towers' boxes (x, y, w, h on the board): your mix's, the reference's.
-pub const TOWERS: [(f32, f32, f32, f32); 2] = [(60.0, 72.0, 240.0, 416.0), (1100.0, 72.0, 240.0, 416.0)];
+pub const TOWERS: [(f32, f32, f32, f32); 2] =
+    [(60.0, 72.0, 240.0, 416.0), (1100.0, 72.0, 240.0, 416.0)];
 /// The hero glass.
 pub const HERO: (f32, f32, f32, f32) = (314.0, 72.0, 772.0, 416.0);
 /// The hero glass's frequency axis: 20 Hz at `X0`, 20 kHz at `X1`.
@@ -88,10 +89,26 @@ pub fn signed(v: f32, d: usize, plus: bool, out: &mut String) {
 /// baseline `y` — the board's «−10 dB», «16 kHz» (the kit sets a value's unit smaller; the
 /// board's scale keeps it whole).
 #[allow(clippy::too_many_arguments)]
-fn mono_pair(b: &mut Brush, s: &Style, m: &Map, words: &crate::views::fx::board::Words, num: &str, unit: &str, (x, y): (f32, f32)) {
+fn mono_pair(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    words: &crate::views::fx::board::Words,
+    num: &str,
+    unit: &str,
+    (x, y): (f32, f32),
+) {
     let uw = text_w(b, s, m, words, Src::Str(unit));
     put(b, s, m, words, (x, y), Align2::RIGHT_CENTER, Src::Str(unit));
-    put(b, s, m, words, (x - uw - words.size * 0.6, y), Align2::RIGHT_CENTER, Src::Str(num));
+    put(
+        b,
+        s,
+        m,
+        words,
+        (x - uw - words.size * 0.6, y),
+        Align2::RIGHT_CENTER,
+        Src::Str(num),
+    );
 }
 
 /// The board's glass at `(x, y, w, h)`: a bezel in the console's edge, the dark glass, a
@@ -222,7 +239,15 @@ pub fn tower(
             12,
         );
     }
-    put(b, s, m, &big, (x + w - 16.0, gy + 50.0), Align2::RIGHT_CENTER, Src::Str(buf));
+    put(
+        b,
+        s,
+        m,
+        &big,
+        (x + w - 16.0, gy + 50.0),
+        Align2::RIGHT_CENTER,
+        Src::Str(buf),
+    );
     put(
         b,
         s,
@@ -251,7 +276,13 @@ pub fn tower(
         } else {
             (colx - 4.0, colx - 8.0)
         };
-        b.hline(m.p(a.min(z), 0.0).x, m.p(a.max(z), 0.0).x, m.p(0.0, yy).y, k, p.s_dim);
+        b.hline(
+            m.p(a.min(z), 0.0).x,
+            m.p(a.max(z), 0.0).x,
+            m.p(0.0, yy).y,
+            k,
+            p.s_dim,
+        );
     }
     let level = readings[R_MOMENTARY];
     const SEGS: usize = 34;
@@ -303,7 +334,13 @@ pub fn tower(
             4.0 * k,
             3.0 * k,
         );
-        b.hline(m.p(colx - 4.0, 0.0).x, m.p(colx + 18.0, 0.0).x, m.p(0.0, iy).y, 1.6 * k, p.s_ink);
+        b.hline(
+            m.p(colx - 4.0, 0.0).x,
+            m.p(colx + 18.0, 0.0).x,
+            m.p(0.0, iy).y,
+            1.6 * k,
+            p.s_ink,
+        );
         let (tx, al) = if left {
             (bx + 104.0, Align2::LEFT_CENTER)
         } else {
@@ -335,11 +372,35 @@ pub fn tower(
     );
     // The readings.
     let ry = cy1 + 40.0;
-    b.hline(m.p(x + 12.0, 0.0).x, m.p(x + w - 12.0, 0.0).x, m.p(0.0, ry - 12.0).y, k, p.grat);
+    b.hline(
+        m.p(x + 12.0, 0.0).x,
+        m.p(x + w - 12.0, 0.0).x,
+        m.p(0.0, ry - 12.0).y,
+        k,
+        p.grat,
+    );
     let rows: [(&str, f32, usize, bool, &str); 8] = [
-        ("comparatio.r.integrated", readings[R_INTEGRATED], 1, false, "LUFS"),
-        ("comparatio.r.momentary", readings[R_MOMENTARY], 1, false, "LUFS"),
-        ("comparatio.r.true_peak", readings[R_TRUE_PEAK], 1, false, "dBTP"),
+        (
+            "comparatio.r.integrated",
+            readings[R_INTEGRATED],
+            1,
+            false,
+            "LUFS",
+        ),
+        (
+            "comparatio.r.momentary",
+            readings[R_MOMENTARY],
+            1,
+            false,
+            "LUFS",
+        ),
+        (
+            "comparatio.r.true_peak",
+            readings[R_TRUE_PEAK],
+            1,
+            false,
+            "dBTP",
+        ),
         ("comparatio.r.range", readings[R_RANGE], 1, false, "LU"),
         ("comparatio.d.crest", readings[R_CREST], 1, false, "dB"),
         ("comparatio.d.plr", readings[R_PLR], 1, false, "dB"),
@@ -350,15 +411,39 @@ pub fn tower(
     let unit_w = sans(11.0, p.s_dim, Weight::Regular);
     for (i, (key, v, d, plus, unit)) in rows.iter().enumerate() {
         let yy = ry + i as f32 * 16.5 + 4.0;
-        put(b, s, m, &label, (x + 14.0, yy), Align2::LEFT_CENTER, Src::Key(key));
+        put(
+            b,
+            s,
+            m,
+            &label,
+            (x + 14.0, yy),
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         let mut vx = x + w - 14.0;
         if !unit.is_empty() {
-            put(b, s, m, &unit_w, (vx, yy), Align2::RIGHT_CENTER, Src::Str(unit));
+            put(
+                b,
+                s,
+                m,
+                &unit_w,
+                (vx, yy),
+                Align2::RIGHT_CENTER,
+                Src::Str(unit),
+            );
             vx -= 4.0 + text_w(b, s, m, &unit_w, Src::Str(unit));
         }
         signed(*v, *d, *plus, buf);
         let ink = if i == 0 { hue } else { p.s_ink };
-        put(b, s, m, &mono(13.0, ink), (vx, yy), Align2::RIGHT_CENTER, Src::Str(buf));
+        put(
+            b,
+            s,
+            m,
+            &mono(13.0, ink),
+            (vx, yy),
+            Align2::RIGHT_CENTER,
+            Src::Str(buf),
+        );
     }
     // The line under the tower, printed on the faceplate.
     put(
@@ -395,12 +480,37 @@ pub fn hero(
     let g = glass(b, m, p, HERO, 6.0);
     // The head: the title, each voice named, the resolution.
     let title = caps(12.0, p.s_ink, 0.12, Weight::SemiBold);
-    put(b, s, m, &title, (x + 18.0, y + 24.0), Align2::LEFT_CENTER, Src::Key("comparatio.d.tonal"));
+    put(
+        b,
+        s,
+        m,
+        &title,
+        (x + 18.0, y + 24.0),
+        Align2::LEFT_CENTER,
+        Src::Key("comparatio.d.tonal"),
+    );
     let legend = sans(11.5, p.s_ink, Weight::Regular);
     let mut lx = x + 30.0 + text_w(b, s, m, &title, Src::Key("comparatio.d.tonal"));
-    for (key, col) in [("comparatio.d.mix", p.mixc), ("comparatio.d.reference", p.refc)] {
-        b.segment(m.p(lx, y + 20.0), m.p(lx + 16.0, y + 20.0), 2.4 * k, col, false);
-        put(b, s, m, &legend, (lx + 22.0, y + 24.0), Align2::LEFT_CENTER, Src::Key(key));
+    for (key, col) in [
+        ("comparatio.d.mix", p.mixc),
+        ("comparatio.d.reference", p.refc),
+    ] {
+        b.segment(
+            m.p(lx, y + 20.0),
+            m.p(lx + 16.0, y + 20.0),
+            2.4 * k,
+            col,
+            false,
+        );
+        put(
+            b,
+            s,
+            m,
+            &legend,
+            (lx + 22.0, y + 24.0),
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         lx += 34.0 + text_w(b, s, m, &legend, Src::Key(key));
     }
     put(
@@ -412,17 +522,40 @@ pub fn hero(
         Align2::RIGHT_CENTER,
         Src::Key("comparatio.l.res"),
     );
-    segmented(b, s, m, p, RES, &["comparatio.l.thirds", "comparatio.l.sixths"], res, res_hot);
+    segmented(
+        b,
+        s,
+        m,
+        p,
+        RES,
+        &["comparatio.l.thirds", "comparatio.l.sixths"],
+        res,
+        res_hot,
+    );
     // The balances, dB.
     let yl1 = |v: f32| L1.0 + ((DB1.0 - v) / (DB1.0 - DB1.1)).clamp(0.0, 1.0) * (L1.1 - L1.0);
     let scale = mono(11.0, p.s_dim);
     for v in [-10.0f32, -25.0, -40.0] {
-        b.hline(m.p(X0, 0.0).x, m.p(X1, 0.0).x, b.snap_mid(m.p(0.0, yl1(v)).y), 0.8 * k, p.grat);
+        b.hline(
+            m.p(X0, 0.0).x,
+            m.p(X1, 0.0).x,
+            b.snap_mid(m.p(0.0, yl1(v)).y),
+            0.8 * k,
+            p.grat,
+        );
         signed(v, 0, false, buf);
         if v == -10.0 {
             mono_pair(b, s, m, &scale, buf, "dB", (X0 - 8.0, yl1(v) + 4.0));
         } else {
-            put(b, s, m, &scale, (X0 - 8.0, yl1(v) + 4.0), Align2::RIGHT_CENTER, Src::Str(buf));
+            put(
+                b,
+                s,
+                m,
+                &scale,
+                (X0 - 8.0, yl1(v) + 4.0),
+                Align2::RIGHT_CENTER,
+                Src::Str(buf),
+            );
         }
     }
     for hz in GRID_HZ {
@@ -462,7 +595,15 @@ pub fn hero(
             3.0 * k,
             Fill::Solid(with_alpha(p.glass_f, 0.92)),
         );
-        put(b, s, m, &words, (cx, c + 4.0), Align2::CENTER_CENTER, Src::Key(key));
+        put(
+            b,
+            s,
+            m,
+            &words,
+            (cx, c + 4.0),
+            Align2::CENTER_CENTER,
+            Src::Key(key),
+        );
     }
     difference(b, s, m, p, pic, buf);
     // The frequency axis, once for every lane.
@@ -477,7 +618,15 @@ pub fn hero(
         if hz == 16_000.0 {
             mono_pair(b, s, m, &scale, "16", "kHz", (X1 + 6.0, ay));
         } else {
-            put(b, s, m, &scale, (x_of(hz), ay), Align2::CENTER_CENTER, Src::Str(buf));
+            put(
+                b,
+                s,
+                m,
+                &scale,
+                (x_of(hz), ay),
+                Align2::CENTER_CENTER,
+                Src::Str(buf),
+            );
         }
     }
     stereo(b, s, m, p, pic, ay + 28.0, buf);
@@ -535,7 +684,15 @@ fn difference(b: &mut Brush, s: &Style, m: &Map, p: &Ink, pic: &Picture, buf: &m
     let (x, y, _, _) = HERO;
     let hy = y + 152.0;
     let title = caps(12.0, p.s_ink, 0.12, Weight::SemiBold);
-    put(b, s, m, &title, (x + 18.0, hy), Align2::LEFT_CENTER, Src::Key("comparatio.d.diff_title"));
+    put(
+        b,
+        s,
+        m,
+        &title,
+        (x + 18.0, hy),
+        Align2::LEFT_CENTER,
+        Src::Key("comparatio.d.diff_title"),
+    );
     let legend = sans(11.5, p.s_ink, Weight::Regular);
     let mut lx = x + 30.0 + text_w(b, s, m, &title, Src::Key("comparatio.d.diff_title"));
     for (key, col, kind) in [
@@ -549,14 +706,30 @@ fn difference(b: &mut Brush, s: &Style, m: &Map, p: &Ink, pic: &Picture, buf: &m
             lx += 22.0;
         } else {
             let tri = if kind == 0 {
-                [m.p(lx, yy + 4.0), m.p(lx + 10.0, yy + 4.0), m.p(lx + 5.0, yy - 4.0)]
+                [
+                    m.p(lx, yy + 4.0),
+                    m.p(lx + 10.0, yy + 4.0),
+                    m.p(lx + 5.0, yy - 4.0),
+                ]
             } else {
-                [m.p(lx, yy - 4.0), m.p(lx + 10.0, yy - 4.0), m.p(lx + 5.0, yy + 4.0)]
+                [
+                    m.p(lx, yy - 4.0),
+                    m.p(lx + 10.0, yy - 4.0),
+                    m.p(lx + 5.0, yy + 4.0),
+                ]
             };
             b.polygon(&tri, col);
             lx += 16.0;
         }
-        put(b, s, m, &legend, (lx, hy), Align2::LEFT_CENTER, Src::Key(key));
+        put(
+            b,
+            s,
+            m,
+            &legend,
+            (lx, hy),
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         lx += 20.0 + text_w(b, s, m, &legend, Src::Key(key));
     }
     let zero = (L2.0 + L2.1) * 0.5;
@@ -576,13 +749,29 @@ fn difference(b: &mut Brush, s: &Style, m: &Map, p: &Ink, pic: &Picture, buf: &m
             if v > 0.0 {
                 mono_pair(b, s, m, &scale, buf, "dB", (X0 - 8.0, yl2(v) + 4.0));
             } else {
-                put(b, s, m, &scale, (X0 - 8.0, yl2(v) + 4.0), Align2::RIGHT_CENTER, Src::Str(buf));
+                put(
+                    b,
+                    s,
+                    m,
+                    &scale,
+                    (X0 - 8.0, yl2(v) + 4.0),
+                    Align2::RIGHT_CENTER,
+                    Src::Str(buf),
+                );
             }
         }
     }
     let zy = b.snap_mid(m.p(0.0, zero).y);
     b.hline(m.p(X0, 0.0).x, m.p(X1, 0.0).x, zy, k, p.s_dim);
-    put(b, s, m, &scale, (X0 - 8.0, zero + 4.0), Align2::RIGHT_CENTER, Src::Str("0"));
+    put(
+        b,
+        s,
+        m,
+        &scale,
+        (X0 - 8.0, zero + 4.0),
+        Align2::RIGHT_CENTER,
+        Src::Str("0"),
+    );
     let Some(df) = pic.diff.as_deref() else {
         return;
     };
@@ -644,11 +833,47 @@ fn stereo(b: &mut Brush, s: &Style, m: &Map, p: &Ink, pic: &Picture, sy: f32, bu
     let (rw, rc) = (sy + 26.0, sy + 70.0);
     let row = sans(12.0, p.s_ink, Weight::SemiBold);
     let key = sans(11.0, p.s_dim, Weight::Regular);
-    put(b, s, m, &row, (x + 18.0, rw + 4.0), Align2::LEFT_CENTER, Src::Key("face.comparatio.width_row"));
-    put(b, s, m, &row, (x + 18.0, rc + 4.0), Align2::LEFT_CENTER, Src::Key("face.comparatio.corr_row"));
-    put(b, s, m, &key, (x + 18.0, rw + 26.0), Align2::LEFT_CENTER, Src::Key("face.comparatio.width_key"));
-    put(b, s, m, &key, (x + 18.0, rc + 22.0), Align2::LEFT_CENTER, Src::Key("face.comparatio.corr_key"));
-    let bands = ["comparatio.d.lows", "comparatio.d.mids", "comparatio.d.highs"];
+    put(
+        b,
+        s,
+        m,
+        &row,
+        (x + 18.0, rw + 4.0),
+        Align2::LEFT_CENTER,
+        Src::Key("face.comparatio.width_row"),
+    );
+    put(
+        b,
+        s,
+        m,
+        &row,
+        (x + 18.0, rc + 4.0),
+        Align2::LEFT_CENTER,
+        Src::Key("face.comparatio.corr_row"),
+    );
+    put(
+        b,
+        s,
+        m,
+        &key,
+        (x + 18.0, rw + 26.0),
+        Align2::LEFT_CENTER,
+        Src::Key("face.comparatio.width_key"),
+    );
+    put(
+        b,
+        s,
+        m,
+        &key,
+        (x + 18.0, rc + 22.0),
+        Align2::LEFT_CENTER,
+        Src::Key("face.comparatio.corr_key"),
+    );
+    let bands = [
+        "comparatio.d.lows",
+        "comparatio.d.mids",
+        "comparatio.d.highs",
+    ];
     let spans = [
         "face.comparatio.band_lows",
         "face.comparatio.band_mids",
@@ -664,25 +889,75 @@ fn stereo(b: &mut Brush, s: &Style, m: &Map, p: &Ink, pic: &Picture, sy: f32, bu
         if bnd > 0 {
             b.vline(vx(cl - 4.0), vy(sy - 10.0), vy(sy + 86.0), k, p.grat);
         }
-        put(b, s, m, &name, (cl + 8.0, sy), Align2::LEFT_CENTER, Src::Key(bands[bnd]));
+        put(
+            b,
+            s,
+            m,
+            &name,
+            (cl + 8.0, sy),
+            Align2::LEFT_CENTER,
+            Src::Key(bands[bnd]),
+        );
         let nw = text_w(b, s, m, &name, Src::Key(bands[bnd]));
-        put(b, s, m, &key, (cl + 14.0 + nw, sy), Align2::LEFT_CENTER, Src::Key(spans[bnd]));
+        put(
+            b,
+            s,
+            m,
+            &key,
+            (cl + 14.0 + nw, sy),
+            Align2::LEFT_CENTER,
+            Src::Key(spans[bnd]),
+        );
         for u in [-2.0f32, -1.0, 1.0, 2.0] {
             let w = if u.abs() == 1.0 { 1.2 } else { 1.0 };
-            b.vline(vx(cx + u * W_UNIT), vy(rw - 12.0), vy(rw + 12.0), w * k, p.grat);
+            b.vline(
+                vx(cx + u * W_UNIT),
+                vy(rw - 12.0),
+                vy(rw + 12.0),
+                w * k,
+                p.grat,
+            );
         }
         b.vline(vx(cx), vy(rw - 14.0), vy(rw + 14.0), k, p.s_dim);
         b.hline(vx(cx - C_HALF), vx(cx + C_HALF), vy(rc), 1.2 * k, p.grat);
         for u in [-1.0f32, 0.0, 1.0] {
             let col = if u == 0.0 { p.s_dim } else { p.grat };
-            b.vline(vx(cx + u * C_HALF), vy(rc - 6.0), vy(rc + 6.0), 1.2 * k, col);
+            b.vline(
+                vx(cx + u * C_HALF),
+                vy(rc - 6.0),
+                vy(rc + 6.0),
+                1.2 * k,
+                col,
+            );
         }
         if bnd == 0 {
-            for (u, wd) in [(-2.0f32, "2"), (-1.0, "1"), (0.0, "0"), (1.0, "1"), (2.0, "2")] {
-                put(b, s, m, &scale, (cx + u * W_UNIT, rw + 26.0), Align2::CENTER_CENTER, Src::Str(wd));
+            for (u, wd) in [
+                (-2.0f32, "2"),
+                (-1.0, "1"),
+                (0.0, "0"),
+                (1.0, "1"),
+                (2.0, "2"),
+            ] {
+                put(
+                    b,
+                    s,
+                    m,
+                    &scale,
+                    (cx + u * W_UNIT, rw + 26.0),
+                    Align2::CENTER_CENTER,
+                    Src::Str(wd),
+                );
             }
             for (u, wd) in [(-1.0f32, "\u{2212}1"), (0.0, "0"), (1.0, "+1")] {
-                put(b, s, m, &scale, (cx + u * C_HALF, rc + 22.0), Align2::CENTER_CENTER, Src::Str(wd));
+                put(
+                    b,
+                    s,
+                    m,
+                    &scale,
+                    (cx + u * C_HALF, rc + 22.0),
+                    Align2::CENTER_CENTER,
+                    Src::Str(wd),
+                );
             }
         }
         for (j, (st, col)) in [(&pic.mix_stereo, p.mixc), (&pic.ref_stereo, p.refc)]
@@ -700,15 +975,34 @@ fn stereo(b: &mut Brush, s: &Style, m: &Map, p: &Ink, pic: &Picture, sy: f32, bu
             }
             if corr.is_finite() {
                 let nx = cx + corr.clamp(-1.0, 1.0) * C_HALF;
-                b.rrect(m.r(nx - 1.5, rc - 11.0 + j as f32 * 12.0, 3.0, 10.0), 1.5 * k, Fill::Solid(col));
+                b.rrect(
+                    m.r(nx - 1.5, rc - 11.0 + j as f32 * 12.0, 3.0, 10.0),
+                    1.5 * k,
+                    Fill::Solid(col),
+                );
             }
         }
         let cr = c0 + (bnd + 1) as f32 * cw - 8.0;
         for (yy, which) in [(rw, 1usize), (rc, 0usize)] {
-            for (dx, st, col) in [(46.0, &pic.mix_stereo, p.mixc), (0.0, &pic.ref_stereo, p.refc)] {
-                let v = if which == 1 { st[bnd + 1].1 } else { st[bnd + 1].0 };
+            for (dx, st, col) in [
+                (46.0, &pic.mix_stereo, p.mixc),
+                (0.0, &pic.ref_stereo, p.refc),
+            ] {
+                let v = if which == 1 {
+                    st[bnd + 1].1
+                } else {
+                    st[bnd + 1].0
+                };
                 signed(v, 2, which == 0, buf);
-                put(b, s, m, &mono(11.5, col), (cr - dx, yy + 4.0), Align2::RIGHT_CENTER, Src::Str(buf));
+                put(
+                    b,
+                    s,
+                    m,
+                    &mono(11.5, col),
+                    (cr - dx, yy + 4.0),
+                    Align2::RIGHT_CENTER,
+                    Src::Str(buf),
+                );
             }
         }
     }
@@ -732,6 +1026,9 @@ pub struct OverviewWords<'a> {
     pub len: f32,
     pub empty: Src<'a>,
     pub status: Option<(&'a str, Color32)>,
+    /// The file is not as it was read (missing, changed, unreadable): its picture ghosted
+    /// under the warning.
+    pub ghost: bool,
 }
 
 /// The reference's overview: its whole file mirrored in its blue, the loop over it, the
@@ -750,21 +1047,16 @@ pub fn overview(
     let g = glass(b, m, p, OVERVIEW, 4.0);
     let mid = y + h * 0.5 - 6.0;
     let amp = h * 0.5 - 18.0;
-    if let Some((a, z)) = w.region {
-        let (x0, x1) = (overview_x(a.min(z), w.len), overview_x(a.max(z), w.len));
-        b.rect(m.r(x0, y + 3.0, x1 - x0, h - 26.0), Fill::Solid(with_alpha(p.matchc, 0.16)));
-        for xx in [x0, x1] {
-            b.vline(m.p(xx, 0.0).x, m.p(0.0, y + 3.0).y, m.p(0.0, y + h - 23.0).y, 1.4 * k, p.matchc);
-        }
-    }
     let n = pic.overview.len();
     if n > 1 {
         let span = ww - 16.0;
         let top = m.p(0.0, mid - amp).y;
         let foot = m.p(0.0, mid + amp * 0.92).y;
-        let hi = with_alpha(p.refc, 0.9);
-        let lo = with_alpha(mix(p.refc, p.glass_f, 0.5), 0.9);
-        let at = |yy: f32| hi.lerp_to_gamma(lo, ((yy - top) / (foot - top).max(1.0)).clamp(0.0, 1.0));
+        let a = if w.ghost { 0.3 } else { 0.9 };
+        let hi = with_alpha(p.refc, a);
+        let lo = with_alpha(mix(p.refc, p.glass_f, 0.5), a);
+        let at =
+            |yy: f32| hi.lerp_to_gamma(lo, ((yy - top) / (foot - top).max(1.0)).clamp(0.0, 1.0));
         let pt = |i: usize| {
             let v = pic.overview[i].clamp(0.0, 1.0).max(0.15);
             let xx = x + 8.0 + span * i as f32 / (n - 1) as f32;
@@ -779,9 +1071,31 @@ pub fn overview(
             b.shaded_tri([a, z0, a0], [at(a.y), at(z0.y), at(a0.y)]);
             prev = next;
         }
+        if let Some((a, z)) = w.region {
+            let (x0, x1) = (overview_x(a.min(z), w.len), overview_x(a.max(z), w.len));
+            b.rect(
+                m.r(x0, y + 3.0, x1 - x0, h - 26.0),
+                Fill::Solid(with_alpha(p.matchc, 0.18)),
+            );
+            for xx in [x0, x1] {
+                b.vline(
+                    m.p(xx, 0.0).x,
+                    m.p(0.0, y + 3.0).y,
+                    m.p(0.0, y + h - 23.0).y,
+                    1.4 * k,
+                    p.matchc,
+                );
+            }
+        }
         if pic.ref_at.is_finite() && w.len > 0.0 {
             let px = m.p(overview_x(pic.ref_at, w.len), 0.0).x;
-            b.vline(px, m.p(0.0, y + 4.0).y, m.p(0.0, y + h - 26.0).y, 1.6 * k, p.white);
+            b.vline(
+                px,
+                m.p(0.0, y + 4.0).y,
+                m.p(0.0, y + h - 26.0).y,
+                1.6 * k,
+                p.white,
+            );
         }
     } else {
         put(
@@ -802,17 +1116,45 @@ pub fn overview(
             buf.clear();
             let _ = write!(buf, "{}:{:02}", secs / 60, secs % 60);
             if q == 4 {
-                put(b, s, m, &scale, (x + ww - 8.0, y + h - 9.0), Align2::RIGHT_CENTER, Src::Str(buf));
+                put(
+                    b,
+                    s,
+                    m,
+                    &scale,
+                    (x + ww - 8.0, y + h - 9.0),
+                    Align2::RIGHT_CENTER,
+                    Src::Str(buf),
+                );
             } else {
-                put(b, s, m, &scale, (overview_x(t, w.len) + 3.0, y + h - 9.0), Align2::LEFT_CENTER, Src::Str(buf));
+                put(
+                    b,
+                    s,
+                    m,
+                    &scale,
+                    (overview_x(t, w.len) + 3.0, y + h - 9.0),
+                    Align2::LEFT_CENTER,
+                    Src::Str(buf),
+                );
             }
         }
     }
     if let Some((words, col)) = w.status {
         let t = sans(11.0, col, Weight::SemiBold);
         let tw = text_w(b, s, m, &t, Src::Str(words)).min(ww - 24.0);
-        b.rrect(m.r(x + 8.0, y + 8.0, tw + 12.0, 18.0), 3.0 * k, Fill::Solid(with_alpha(p.glass_f, 0.92)));
-        put(b, s, m, &t, (x + 14.0, y + 21.0), Align2::LEFT_CENTER, Src::Str(words));
+        b.rrect(
+            m.r(x + 8.0, y + 8.0, tw + 12.0, 18.0),
+            3.0 * k,
+            Fill::Solid(with_alpha(p.glass_f, 0.92)),
+        );
+        put(
+            b,
+            s,
+            m,
+            &t,
+            (x + 14.0, y + 21.0),
+            Align2::LEFT_CENTER,
+            Src::Str(words),
+        );
     }
     g
 }

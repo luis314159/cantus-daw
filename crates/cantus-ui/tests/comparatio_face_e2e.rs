@@ -311,8 +311,12 @@ impl Rig {
     /// The reference at `path` loaded as *Load reference…* loads it, and read.
     fn load(&mut self, path: &Path) {
         {
-            let mut host =
-                cantus_ui::views::fx::host::DawHost::new(&mut self.app, self.strip, self.fx, "comparatio");
+            let mut host = cantus_ui::views::fx::host::DawHost::new(
+                &mut self.app,
+                self.strip,
+                self.fx,
+                "comparatio",
+            );
             assert!(cantus_ui::views::fx::comparatio::add_references(
                 &mut host,
                 &[path.to_path_buf()]
@@ -337,7 +341,10 @@ impl Rig {
 fn the_difference_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let _turn = turn();
     let mut r = Rig::new();
-    assert!(!face::classic("comparatio"), "«La diferencia» with nothing chosen");
+    assert!(
+        !face::classic("comparatio"),
+        "«La diferencia» with nothing chosen"
+    );
     for w in [
         "Reference comparator",
         "Your mix",
@@ -453,14 +460,21 @@ fn the_difference_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.get("listen"), 2.0);
     let trial = r.get("trial");
     r.click(h.answers[1].center());
-    assert_eq!(r.get("trial"), trial + 1.0, "an answer moves to the next trial");
+    assert_eq!(
+        r.get("trial"),
+        trial + 1.0,
+        "an answer moves to the next trial"
+    );
     assert_eq!(r.app.fx.comparatio.blind.answers.len(), 1);
     r.frames(1);
     assert!(
         r.has("1 of 1 right") || r.has("0 of 1 right"),
         "the score in the start line's place"
     );
-    assert!(r.words.iter().any(|(t, _)| t.starts_with("chance of guessing:")));
+    assert!(r
+        .words
+        .iter()
+        .any(|(t, _)| t.starts_with("chance of guessing:")));
     assert!(!r.has("Listen to A, B and X, then say which X is"));
     let seed = r.get("seed");
     r.click(r.hits().restart.center());
@@ -497,17 +511,40 @@ fn the_difference_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.load(&reference);
     assert!(r.has("1"), "its memory key");
     assert!(
-        r.words.iter().any(|(t, _)| t.starts_with("Finished master \u{b7} 0:06")),
+        r.words
+            .iter()
+            .any(|(t, _)| t.starts_with("Finished master \u{b7} 0:06")),
         "the reference's line: {:?}",
-        r.words.iter().filter(|(t, _)| t.contains("master")).collect::<Vec<_>>()
+        r.words
+            .iter()
+            .filter(|(t, _)| t.contains("master"))
+            .collect::<Vec<_>>()
     );
     let second = wav("Album master.wav", 0x1234_5678, 0.3, 0.2, 3 * SR);
     cantus_ui::views::fx::comparatio::pick_for_tests(vec![second]);
     r.click(r.hits().load.center());
-    assert_eq!(r.spec().refs.as_deref().unwrap().list.len(), 2, "Load reference… adds it");
-    assert!(r.spec().ir.as_deref().unwrap().path.ends_with("Album master.wav"));
+    assert_eq!(
+        r.spec().refs.as_deref().unwrap().list.len(),
+        2,
+        "Load reference… adds it"
+    );
+    assert!(r
+        .spec()
+        .ir
+        .as_deref()
+        .unwrap()
+        .path
+        .ends_with("Album master.wav"));
     r.click(r.hits().memories[0].center());
-    assert!(r.spec().ir.as_deref().unwrap().path.ends_with("Finished master.wav"), "its key compares it");
+    assert!(
+        r.spec()
+            .ir
+            .as_deref()
+            .unwrap()
+            .path
+            .ends_with("Finished master.wav"),
+        "its key compares it"
+    );
     r.app.undo();
     r.app.undo();
     r.frames(2);
@@ -524,7 +561,11 @@ fn the_difference_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let from = Pos2::new(at(0.5), o.center().y);
     r.drag(from, Vec2::new(at(4.5) - at(0.5), 0.0));
     assert_eq!(r.get("sync"), 2.0, "the drag loops");
-    assert!((r.get("lstart") - 0.5).abs() < 0.15, "from {}", r.get("lstart"));
+    assert!(
+        (r.get("lstart") - 0.5).abs() < 0.15,
+        "from {}",
+        r.get("lstart")
+    );
     assert!((r.get("lend") - 4.5).abs() < 0.15, "to {}", r.get("lend"));
     r.app.undo();
     assert_eq!(r.get("sync"), 0.0, "one step");
@@ -542,7 +583,11 @@ fn the_difference_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         classic.difference(&seen).collect::<Vec<_>>()
     );
     assert_eq!(
-        r.app.settings.unit_views.get("comparatio").map(String::as_str),
+        r.app
+            .settings
+            .unit_views
+            .get("comparatio")
+            .map(String::as_str),
         Some("classic")
     );
     let kept = std::fs::read_to_string(data().join("settings.json")).unwrap();
@@ -618,19 +663,35 @@ fn the_towers_read_what_the_engine_measures() {
     let tel = r.app.fx_telemetry_of(r.fx, EffectKind::Reference);
     let pic = &r.app.fx.comparatio.pic;
     use cantus_engine::fx::comparatio::t;
-    assert_eq!(pic.mix[R_INTEGRATED], tel[t::MIX + R_INTEGRATED], "the tower's integrated is the unit's");
+    assert_eq!(
+        pic.mix[R_INTEGRATED],
+        tel[t::MIX + R_INTEGRATED],
+        "the tower's integrated is the unit's"
+    );
     assert!(pic.mix[R_INTEGRATED].is_finite(), "measured");
-    assert!(pic.reference[R_INTEGRATED].is_finite(), "the reference measured as it plays");
+    assert!(
+        pic.reference[R_INTEGRATED].is_finite(),
+        "the reference measured as it plays"
+    );
     let mix_hist: f32 = pic.mix_hist.iter().sum();
-    assert!(mix_hist > 0.0, "the distribution is the short-term histogram");
-    let (short, integ, tp) = (pic.mix[R_SHORT], pic.mix[R_INTEGRATED], pic.reference[R_TRUE_PEAK]);
+    assert!(
+        mix_hist > 0.0,
+        "the distribution is the short-term histogram"
+    );
+    let (short, integ, tp) = (
+        pic.mix[R_SHORT],
+        pic.mix[R_INTEGRATED],
+        pic.reference[R_TRUE_PEAK],
+    );
     r.frames(1);
     for v in [short, integ, tp] {
         let w = reading(v);
         assert!(r.has(&w), "«{w}» on a tower");
     }
     assert!(
-        r.words.iter().any(|(t, _)| t.starts_with("Lowered") || t.starts_with("Raised")),
+        r.words
+            .iter()
+            .any(|(t, _)| t.starts_with("Lowered") || t.starts_with("Raised")),
         "the match under the reference's tower"
     );
 

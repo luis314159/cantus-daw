@@ -149,7 +149,13 @@ pub fn radial_disc(
     let span = (reach * 2.0 * r).max(1e-3);
     let col = |q: Pos2| at(q.distance(spot) / span);
     let px = b.px();
-    let rim = |i: usize| part::at(c, r - 0.25 * px, std::f32::consts::TAU * i as f32 / N as f32);
+    let rim = |i: usize| {
+        part::at(
+            c,
+            r - 0.25 * px,
+            std::f32::consts::TAU * i as f32 / N as f32,
+        )
+    };
     b.circle(c, r, Fill::Solid(col(part::at(c, r, 1.0))));
     for ring in RINGS.windows(2) {
         let (u0, u1) = (ring[0], ring[1]);
@@ -169,7 +175,15 @@ pub fn radial_disc(
 
 /// A jewel lamp at board `(cx, cy)`: its chrome rim, the lens lit by `lit` (0 … 1) in `hue`
 /// with its glow, dark otherwise.
-pub fn jewel(b: &mut Brush, m: &Map, p: &Ink, (cx, cy): (f32, f32), r: f32, hue: Color32, lit: f32) {
+pub fn jewel(
+    b: &mut Brush,
+    m: &Map,
+    p: &Ink,
+    (cx, cy): (f32, f32),
+    r: f32,
+    hue: Color32,
+    lit: f32,
+) {
     let k = m.k;
     let c = m.p(cx, cy);
     let lit = lit.clamp(0.0, 1.0);
@@ -179,11 +193,7 @@ pub fn jewel(b: &mut Brush, m: &Map, p: &Ink, (cx, cy): (f32, f32), r: f32, hue:
         (0.0, mix(hue, p.black, 0.55)),
         (1.0, mix(hue, p.black, 0.8)),
     ];
-    let on = [
-        (0.0, p.white),
-        (0.4, hue),
-        (1.0, mix(hue, p.black, 0.4)),
-    ];
+    let on = [(0.0, p.white), (0.4, hue), (1.0, mix(hue, p.black, 0.4))];
     if lit > 0.02 {
         let reach = rr * 2.6;
         b.radial(
@@ -220,10 +230,11 @@ fn specks(b: &mut Brush, m: &Map, p: &Ink, r: Rect) {
     let tile = 120.0 * m.k;
     let ppp = b.ppp();
     let px = (tile * ppp).round().max(8.0) as usize;
-    let grain = p.grain;
+    let (grain, shade) = (p.grain, p.black);
     let key = crate::kit::cache::key(("comparatio-specks", crate::kit::cache::ckey(grain), px));
     let uv = b.layer(key, px, px, |pix| {
         let [rr, gg, bb, _] = grain.to_array();
+        let [kr, kg, kb, _] = shade.to_array();
         let mut seed = 11u32;
         let mut rnd = || {
             seed ^= seed << 13;
@@ -234,13 +245,20 @@ fn specks(b: &mut Brush, m: &Map, p: &Ink, r: Rect) {
         let scale = px as f32 / 120.0;
         for _ in 0..700 {
             let (x, y) = (rnd() * px as f32, rnd() * px as f32);
-            let rad = (0.2 + 0.5 * rnd()) * scale;
-            let a = 0.35 + 0.65 * rnd();
+            let rad = (0.25 + 0.45 * rnd()) * scale;
+            // Six in ten in the grain's ink, four in ten shade; each 0.15 … 0.22 strong (the
+            // board's `grain`, the tile laid at 0.22).
+            let (r0, g0, b0) = if rnd() < 0.6 {
+                (rr, gg, bb)
+            } else {
+                (kr, kg, kb)
+            };
+            let a = 0.68 + 0.32 * rnd();
             let paint = tiny_skia::Paint {
                 shader: tiny_skia::Shader::SolidColor(tiny_skia::Color::from_rgba8(
-                    rr,
-                    gg,
-                    bb,
+                    r0,
+                    g0,
+                    b0,
                     (a * 255.0) as u8,
                 )),
                 anti_alias: true,
@@ -267,10 +285,8 @@ fn specks(b: &mut Brush, m: &Map, p: &Ink, r: Rect) {
         let h = side.min(r.bottom() - y);
         while x < r.right() {
             let w = side.min(r.right() - x);
-            let sub = Rect::from_min_size(
-                uv.min,
-                vec2(uv.width() * w / side, uv.height() * h / side),
-            );
+            let sub =
+                Rect::from_min_size(uv.min, vec2(uv.width() * w / side, uv.height() * h / side));
             b.layer_quad(Rect::from_min_size(pos2(x, y), vec2(w, h)), sub, 0.22);
             x += side;
         }
@@ -333,7 +349,13 @@ fn console(b: &mut Brush, m: &Map, p: &Ink, body: Rect) {
         (1.0, grey(1.0)),
     ];
     b.rrect(plate, 4.0 * k, Fill::Stops(&light));
-    b.hline(m.p(x0 + 30.0, 0.0).x, m.p(x1 - 30.0, 0.0).x, m.p(0.0, y0 + 5.0).y, 1.2 * k, with_alpha(p.top, 0.8));
+    b.hline(
+        m.p(x0 + 30.0, 0.0).x,
+        m.p(x1 - 30.0, 0.0).x,
+        m.p(0.0, y0 + 5.0).y,
+        1.2 * k,
+        with_alpha(p.top, 0.8),
+    );
     for cx in [x0, x1 - 30.0] {
         let r = m.r(cx, y0, 30.0, y1 - y0);
         let (l, c, d) = (p.cheek_l, p.cheek, p.cheek_d);
@@ -356,14 +378,25 @@ fn console(b: &mut Brush, m: &Map, p: &Ink, body: Rect) {
                 .map(|j| {
                     let t = j as f32 / 12.0;
                     let u = 1.0 - t;
-                    let bx = u * u * u * a.0 + 3.0 * u * u * t * b1.0 + 3.0 * u * t * t * c1.0 + t * t * t * z.0;
-                    let by = u * u * u * a.1 + 3.0 * u * u * t * b1.1 + 3.0 * u * t * t * c1.1 + t * t * t * z.1;
+                    let bx = u * u * u * a.0
+                        + 3.0 * u * u * t * b1.0
+                        + 3.0 * u * t * t * c1.0
+                        + t * t * t * z.0;
+                    let by = u * u * u * a.1
+                        + 3.0 * u * u * t * b1.1
+                        + 3.0 * u * t * t * c1.1
+                        + t * t * t * z.1;
                     m.p(bx, by)
                 })
                 .collect();
             b.polyline(&pts, k, with_alpha(p.cheek_g, 0.55));
         }
-        b.rrect_stroke(m.r(cx + 2.0, y0 + 2.0, 26.0, y1 - y0 - 4.0), 8.0 * k, 0.8 * k, with_alpha(l, 0.5));
+        b.rrect_stroke(
+            m.r(cx + 2.0, y0 + 2.0, 26.0, y1 - y0 - 4.0),
+            8.0 * k,
+            0.8 * k,
+            with_alpha(l, 0.5),
+        );
     }
     for sx in [x0 + 40.0, x1 - 40.0] {
         for sy in [y0 + 16.0, y1 - 14.0] {
@@ -374,14 +407,26 @@ fn console(b: &mut Brush, m: &Map, p: &Ink, body: Rect) {
 
 /// A recessed section of the faceplate at board `(x, y, w, h)`, its name printed in the
 /// legend.
-fn section(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y, w, h): (f32, f32, f32, f32), title: &str) {
+fn section(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    (x, y, w, h): (f32, f32, f32, f32),
+    title: &str,
+) {
     let k = m.k;
     b.rrect(
         m.r(x, y, w, h),
         6.0 * k,
         Fill::V(mix(p.panel, p.black, 0.25), mix(p.panel, p.face, 0.35)),
     );
-    b.rrect_stroke(m.r(x + 0.5, y + 0.5, w - 1.0, h - 1.0), 6.0 * k, 0.9 * k, with_alpha(p.edge, 0.55));
+    b.rrect_stroke(
+        m.r(x + 0.5, y + 0.5, w - 1.0, h - 1.0),
+        6.0 * k,
+        0.9 * k,
+        with_alpha(p.edge, 0.55),
+    );
     put(
         b,
         s,
@@ -395,7 +440,15 @@ fn section(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y, w, h): (f32, f32, 
 
 /// A label printed on the faceplate in wide capitals at its baseline `(x, y)`.
 fn label(b: &mut Brush, s: &Style, m: &Map, p: &Ink, at: (f32, f32), align: Align2, key: &str) {
-    put(b, s, m, &caps(11.0, p.print, 0.12, Weight::SemiBold), at, align, Src::Key(key));
+    put(
+        b,
+        s,
+        m,
+        &caps(11.0, p.print, 0.12, Weight::SemiBold),
+        at,
+        align,
+        Src::Key(key),
+    );
 }
 
 /// A lamp key (`SwitchShape::Lamp` on the console) at board `r`: a keycap with its lamp at
@@ -414,12 +467,33 @@ fn lamp_key(
     st: KitState,
 ) {
     let k = m.k;
-    b.rrect(m.r(x, y + 1.5, w, h), 4.0 * k, Fill::Solid(with_alpha(p.black, 0.5)));
-    let lift = if st.hovered && !st.disabled { 0.06 } else { 0.0 };
+    b.rrect(
+        m.r(x, y + 1.5, w, h),
+        4.0 * k,
+        Fill::Solid(with_alpha(p.black, 0.5)),
+    );
+    let lift = if st.hovered && !st.disabled {
+        0.06
+    } else {
+        0.0
+    };
     let r = m.r(x, y, w, h);
-    b.rrect(r, 4.0 * k, Fill::V(mix(p.key_top, p.white, lift), mix(p.key_body, p.white, lift * 0.5)));
+    b.rrect(
+        r,
+        4.0 * k,
+        Fill::V(
+            mix(p.key_top, p.white, lift),
+            mix(p.key_body, p.white, lift * 0.5),
+        ),
+    );
     b.rrect_stroke(r, 4.0 * k, 0.8 * k, p.engrave);
-    b.hline(m.p(x + 4.0, 0.0).x, m.p(x + w - 4.0, 0.0).x, m.p(0.0, y + 1.0).y, 0.8 * k, with_alpha(p.white, 0.14));
+    b.hline(
+        m.p(x + 4.0, 0.0).x,
+        m.p(x + w - 4.0, 0.0).x,
+        m.p(0.0, y + 1.0).y,
+        0.8 * k,
+        with_alpha(p.white, 0.14),
+    );
     let (lx, ly) = (x + 12.0, y + h * 0.5);
     let c = m.p(lx, ly);
     if on {
@@ -439,8 +513,16 @@ fn lamp_key(
         b.circle_stroke(c, 3.6 * k, 0.6 * k, p.black);
     }
     let ink = if on { p.lit_ink } else { p.key_ink };
-    let ink = if st.disabled { with_alpha(ink, 0.45) } else { ink };
-    let weight = if on { Weight::SemiBold } else { Weight::Regular };
+    let ink = if st.disabled {
+        with_alpha(ink, 0.45)
+    } else {
+        ink
+    };
+    let weight = if on {
+        Weight::SemiBold
+    } else {
+        Weight::Regular
+    };
     sans(size, ink, weight).put(
         b,
         s,
@@ -456,12 +538,31 @@ fn lamp_key(
 }
 
 /// A plain keycap at board `r` with its word centred (the blind test's answers).
-fn plain_key(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y, w, h): (f32, f32, f32, f32), key: &str, st: KitState) {
+fn plain_key(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    (x, y, w, h): (f32, f32, f32, f32),
+    key: &str,
+    st: KitState,
+) {
     let k = m.k;
-    b.rrect(m.r(x, y + 1.5, w, h), 4.0 * k, Fill::Solid(with_alpha(p.black, 0.5)));
+    b.rrect(
+        m.r(x, y + 1.5, w, h),
+        4.0 * k,
+        Fill::Solid(with_alpha(p.black, 0.5)),
+    );
     let lift = if st.hovered { 0.06 } else { 0.0 };
     let r = m.r(x, y, w, h);
-    b.rrect(r, 4.0 * k, Fill::V(mix(p.key_top, p.white, lift), mix(p.key_body, p.white, lift * 0.5)));
+    b.rrect(
+        r,
+        4.0 * k,
+        Fill::V(
+            mix(p.key_top, p.white, lift),
+            mix(p.key_body, p.white, lift * 0.5),
+        ),
+    );
     b.rrect_stroke(r, 4.0 * k, 0.8 * k, p.engrave);
     sans(11.5, p.key_ink, Weight::Regular).put(
         b,
@@ -496,35 +597,87 @@ fn skirted(b: &mut Brush, m: &Map, p: &Ink, c: Pos2, r: f32, v: f32, d: f32, hot
         );
     }
     if (v - d).abs() > 1e-3 {
-        b.arc(c, rr + 2.6 * k, part::ang(v.min(d)), part::ang(v.max(d)), 2.4 * k, p.lamp_hot, true);
+        b.arc(
+            c,
+            rr + 2.6 * k,
+            part::ang(v.min(d)),
+            part::ang(v.max(d)),
+            2.4 * k,
+            p.lamp_hot,
+            true,
+        );
     }
     if d > 0.01 && d < 0.99 {
         let a = part::ang(d);
-        b.segment(part::at(c, rr + 4.5 * k, a), part::at(c, rr + 11.0 * k, a), 2.0 * k, p.white, false);
+        b.segment(
+            part::at(c, rr + 4.5 * k, a),
+            part::at(c, rr + 11.0 * k, a),
+            2.0 * k,
+            p.white,
+            false,
+        );
     }
     part::round_shadow(b, c, rr, 1.5 * k, p.black, 0.6);
     b.circle(c, rr, Fill::V(p.knob0, p.knob1));
     let chamfer = mix(p.edge, p.white, 0.15);
-    b.circle_stroke(c, rr - 0.7 * k, 1.4 * k, if hot { mix(chamfer, p.lamp_hot, 0.5) } else { chamfer });
+    b.circle_stroke(
+        c,
+        rr - 0.7 * k,
+        1.4 * k,
+        if hot {
+            mix(chamfer, p.lamp_hot, 0.5)
+        } else {
+            chamfer
+        },
+    );
     let n = (r * 1.4) as usize;
     for i in 0..n {
         let a = std::f32::consts::TAU * i as f32 / n as f32;
-        b.segment(part::at(c, rr * 0.74, a), part::at(c, rr - 1.2 * k, a), 0.8 * k, with_alpha(p.flute, 0.8), false);
+        b.segment(
+            part::at(c, rr * 0.74, a),
+            part::at(c, rr - 1.2 * k, a),
+            0.8 * k,
+            with_alpha(p.flute, 0.8),
+            false,
+        );
     }
     let cr = rr * 0.66;
     let stops = [(0.0, p.cap0), (1.0, p.cap1)];
     radial_disc(b, c, cr, (0.4, 0.3, 0.8), |t| stop_at(&stops, t));
     b.circle_stroke(c, cr, 0.6 * k, with_alpha(p.white, 0.18));
     let a = part::ang(v);
-    b.segment(part::at(c, rr * 0.2, a), part::at(c, rr - 2.0 * k, a), (r * 0.08).max(2.0) * k, p.ptr, false);
+    b.segment(
+        part::at(c, rr * 0.2, a),
+        part::at(c, rr - 2.0 * k, a),
+        (r * 0.08).max(2.0) * k,
+        p.ptr,
+        false,
+    );
 }
 
 /// A value in its well at screen `r`: the number in the mono at `size`, its unit at 11 in
 /// the dim ink, 4 points after it, the two centred.
 #[allow(clippy::too_many_arguments)]
-fn well_value(b: &mut Brush, s: &Style, m: &Map, p: &Ink, r: Rect, text: &str, size: f32, st: KitState) {
+fn well_value(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    r: Rect,
+    text: &str,
+    size: f32,
+    st: KitState,
+) {
     let k = m.k;
-    part::well(b, r, 3.0 * k, p.glass_f, with_alpha(p.black, 0.6), p.white, k);
+    part::well(
+        b,
+        r,
+        3.0 * k,
+        p.glass_f,
+        with_alpha(p.black, 0.6),
+        p.white,
+        k,
+    );
     if st.hovered || st.active {
         b.rrect_stroke(r, 3.0 * k, k, with_alpha(p.lamp_hot, 0.5));
     }
@@ -532,13 +685,25 @@ fn well_value(b: &mut Brush, s: &Style, m: &Map, p: &Ink, r: Rect, text: &str, s
     let nw = mono(size, p.s_ink);
     let uw = sans(11.0, p.s_dim, Weight::Regular);
     let a = text_w(b, s, m, &nw, Src::Str(num));
-    let z = if unit.is_empty() { 0.0 } else { 4.0 + text_w(b, s, m, &uw, Src::Str(unit)) };
+    let z = if unit.is_empty() {
+        0.0
+    } else {
+        4.0 + text_w(b, s, m, &uw, Src::Str(unit))
+    };
     let (cx, cy) = board_of(m, r.center());
     let base = cy + 4.6;
     let x0 = cx - (a + z) * 0.5;
     put(b, s, m, &nw, (x0, base), Align2::LEFT_CENTER, Src::Str(num));
     if !unit.is_empty() {
-        put(b, s, m, &uw, (x0 + a + 4.0, base), Align2::LEFT_CENTER, Src::Str(unit));
+        put(
+            b,
+            s,
+            m,
+            &uw,
+            (x0 + a + 4.0, base),
+            Align2::LEFT_CENTER,
+            Src::Str(unit),
+        );
     }
     if st.focused {
         crate::kit::focus_ring(b, r, 3.0 * k, s);
@@ -547,12 +712,33 @@ fn well_value(b: &mut Brush, s: &Style, m: &Map, p: &Ink, r: Rect, text: &str, s
 
 /// A reference's memory key at board `r`: its number, lit in the reference's blue when it
 /// is the one compared.
-fn memory_key(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y, w, h): (f32, f32, f32, f32), n: &str, on: bool, st: KitState) {
+#[allow(clippy::too_many_arguments)]
+fn memory_key(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    (x, y, w, h): (f32, f32, f32, f32),
+    n: &str,
+    on: bool,
+    st: KitState,
+) {
     let k = m.k;
-    b.rrect(m.r(x, y + 1.5, w, h), 3.0 * k, Fill::Solid(with_alpha(p.black, 0.5)));
+    b.rrect(
+        m.r(x, y + 1.5, w, h),
+        3.0 * k,
+        Fill::Solid(with_alpha(p.black, 0.5)),
+    );
     let r = m.r(x, y, w, h);
     let lift = if st.hovered { 0.06 } else { 0.0 };
-    b.rrect(r, 3.0 * k, Fill::V(mix(p.key_top, p.white, lift), mix(p.key_body, p.white, lift * 0.5)));
+    b.rrect(
+        r,
+        3.0 * k,
+        Fill::V(
+            mix(p.key_top, p.white, lift),
+            mix(p.key_body, p.white, lift * 0.5),
+        ),
+    );
     if on {
         b.rrect_stroke(r, 3.0 * k, 1.4 * k, p.refc);
     } else {
@@ -575,9 +761,24 @@ fn memory_key(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y, w, h): (f32, f3
 /// A blind-test key (A, B or X) at board `(x, y)`, 52 × 50: lit in its `hue` when heard,
 /// its lamp strip, its letter, its caption under it.
 #[allow(clippy::too_many_arguments)]
-fn blind_key(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y): (f32, f32), letter: &str, caption: &str, hue: Color32, on: bool, st: KitState) {
+fn blind_key(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    (x, y): (f32, f32),
+    letter: &str,
+    caption: &str,
+    hue: Color32,
+    on: bool,
+    st: KitState,
+) {
     let k = m.k;
-    b.rrect(m.r(x, y + 2.0, 52.0, 50.0), 5.0 * k, Fill::Solid(with_alpha(p.black, 0.5)));
+    b.rrect(
+        m.r(x, y + 2.0, 52.0, 50.0),
+        5.0 * k,
+        Fill::Solid(with_alpha(p.black, 0.5)),
+    );
     let r = m.r(x, y, 52.0, 50.0);
     let lift = if st.hovered { 0.06 } else { 0.0 };
     let (top, foot) = if on {
@@ -585,14 +786,31 @@ fn blind_key(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (x, y): (f32, f32), let
     } else {
         (p.key_top, p.key_body)
     };
-    b.rrect(r, 5.0 * k, Fill::V(mix(top, p.white, lift), mix(foot, p.white, lift * 0.5)));
-    b.rrect_stroke(r, 5.0 * k, 1.4 * k, if on { hue } else { mix(hue, p.black, 0.35) });
+    b.rrect(
+        r,
+        5.0 * k,
+        Fill::V(mix(top, p.white, lift), mix(foot, p.white, lift * 0.5)),
+    );
+    b.rrect_stroke(
+        r,
+        5.0 * k,
+        1.4 * k,
+        if on { hue } else { mix(hue, p.black, 0.35) },
+    );
     b.rrect(
         m.r(x + 6.0, y + 4.0, 40.0, 4.0),
         2.0 * k,
         Fill::Solid(if on { hue } else { mix(hue, p.key_body, 0.55) }),
     );
-    put(b, s, m, &sans(20.0, p.key_ink, Weight::SemiBold), (x + 26.0, y + 38.0), Align2::CENTER_CENTER, Src::Str(letter));
+    put(
+        b,
+        s,
+        m,
+        &sans(20.0, p.key_ink, Weight::SemiBold),
+        (x + 26.0, y + 38.0),
+        Align2::CENTER_CENTER,
+        Src::Str(letter),
+    );
     put(
         b,
         s,
@@ -624,7 +842,18 @@ fn selector_angle(heard: super::picture::Heard, fade: f32) -> f32 {
 /// jewels and words, the knurled chrome, the domed cap, the bar handle toward `angle` with
 /// its tip lit in the voice heard.
 #[allow(clippy::too_many_arguments)]
-fn selector(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (cx, cy): (f32, f32), r: f32, angle: f32, lit: [f32; 2], tip: Option<Color32>, hot: bool) {
+fn selector(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    (cx, cy): (f32, f32),
+    r: f32,
+    angle: f32,
+    lit: [f32; 2],
+    tip: Option<Color32>,
+    hot: bool,
+) {
     let k = m.k;
     let c = m.p(cx, cy);
     for (i, (deg, key, hue)) in [
@@ -642,18 +871,43 @@ fn selector(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (cx, cy): (f32, f32), r:
         } else {
             (cx + 14.0, Align2::LEFT_CENTER)
         };
-        put(b, s, m, &caps(12.5, p.print, 0.1, Weight::SemiBold), (tx, j.y - 18.0), al, Src::Key(key));
-        b.segment(part::at(c, (r + 6.0) * k, a), part::at(c, (r + 13.0) * k, a), 2.0 * k, p.print, false);
+        put(
+            b,
+            s,
+            m,
+            &caps(12.5, p.print, 0.1, Weight::SemiBold),
+            (tx, j.y - 18.0),
+            al,
+            Src::Key(key),
+        );
+        b.segment(
+            part::at(c, (r + 6.0) * k, a),
+            part::at(c, (r + 13.0) * k, a),
+            2.0 * k,
+            p.print,
+            false,
+        );
     }
     let rr = r * k;
     part::round_shadow(b, c, rr + 4.0 * k, 3.0 * k, p.black, 0.55);
     b.circle(c, rr + 4.0 * k, Fill::V(p.chrome_d, p.sel_ring));
     let stops = [(0.0, p.chrome_l), (0.5, p.chrome), (1.0, p.chrome_d)];
     b.circle(c, rr, Fill::Stops(&stops));
-    b.circle_stroke(c, rr - 0.6 * k, 1.2 * k, if hot { p.lamp_hot } else { p.glint });
+    b.circle_stroke(
+        c,
+        rr - 0.6 * k,
+        1.2 * k,
+        if hot { p.lamp_hot } else { p.glint },
+    );
     for i in 0..48 {
         let a = std::f32::consts::TAU * i as f32 / 48.0;
-        b.segment(part::at(c, rr * 0.80, a), part::at(c, rr - 1.5 * k, a), k, with_alpha(p.chrome_d, 0.55), false);
+        b.segment(
+            part::at(c, rr * 0.80, a),
+            part::at(c, rr - 1.5 * k, a),
+            k,
+            with_alpha(p.chrome_d, 0.55),
+            false,
+        );
     }
     let cr = rr * 0.72;
     let cap = [(0.0, p.glint), (0.6, p.chrome), (1.0, p.chrome_d)];
@@ -764,7 +1018,15 @@ fn signature(pic: &super::picture::Picture) -> u64 {
         f(v);
     }
     for r in [&pic.mix, &pic.reference] {
-        for i in [R_MOMENTARY, R_SHORT, R_INTEGRATED, R_RANGE, R_TRUE_PEAK, R_CREST, R_PLR] {
+        for i in [
+            R_MOMENTARY,
+            R_SHORT,
+            R_INTEGRATED,
+            R_RANGE,
+            R_TRUE_PEAK,
+            R_CREST,
+            R_PLR,
+        ] {
             f(r[i]);
         }
     }
@@ -806,7 +1068,10 @@ const KNOB_H: f32 = 108.0;
 fn foot<const W: u32, const CW: u32>(rect: Rect, _s: &Style) -> Rect {
     let kk = rect.width() / CW as f32;
     Rect::from_min_size(
-        pos2(rect.center().x - W as f32 * 0.5 * kk, rect.bottom() - 22.0 * kk),
+        pos2(
+            rect.center().x - W as f32 * 0.5 * kk,
+            rect.bottom() - 22.0 * kk,
+        ),
         vec2(W as f32, 22.0) * kk,
     )
 }
@@ -863,10 +1128,32 @@ fn knob_ui(
         let Some(kl) = bd::look(l) else {
             return;
         };
-        label(b, s, m, p, (kn.cx, KNOB_TOP + 11.0), Align2::CENTER_CENTER, kn.label);
+        label(
+            b,
+            s,
+            m,
+            p,
+            (kn.cx, KNOB_TOP + 11.0),
+            Align2::CENTER_CENTER,
+            kn.label,
+        );
         let c = m.p(kn.cx, KNOB_TOP + 26.0 + 24.0);
-        skirted(b, m, p, c, 24.0, kl.value, kl.default, st.hovered || st.active);
-        let wr = m.r(kn.cx - kn.well * 0.5, KNOB_TOP + KNOB_H - 22.0, kn.well, 22.0);
+        skirted(
+            b,
+            m,
+            p,
+            c,
+            24.0,
+            kl.value,
+            kl.default,
+            st.hovered || st.active,
+        );
+        let wr = m.r(
+            kn.cx - kn.well * 0.5,
+            KNOB_TOP + KNOB_H - 22.0,
+            kn.well,
+            22.0,
+        );
         well_value(b, s, m, p, wr, l.value, 13.0, KitState::REST);
         bd::marks(b, c, 34.0 * m.k, s, st, l);
     };
@@ -939,7 +1226,11 @@ fn spot(
     lit: bool,
     enabled: bool,
 ) -> (egui::Response, KitState) {
-    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
     let resp = ui.interact(rect, ui.id().with(("comparatio-face", id)), sense);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, lit, name));
     if resp.hovered() {
@@ -959,10 +1250,19 @@ enum Learn {
 }
 
 /// Whether `resp`'s click is the key's (not taken by the learn mode or a menu).
-fn clicked(ui: &mut egui::Ui, s: &Style, host: &mut dyn FxHost, learn: Learn, resp: &egui::Response) -> bool {
+fn clicked(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    learn: Learn,
+    resp: &egui::Response,
+) -> bool {
     let learnt = match learn {
         Learn::Value(key) => {
-            let name = host.spec().param(key).map_or("", |i| frame::tr(i.label_key));
+            let name = host
+                .spec()
+                .param(key)
+                .map_or("", |i| frame::tr(i.label_key));
             controls::stepped_offer(ui, s, host, key, name, resp)
         }
         Learn::Listen(rest, v) => {
@@ -975,7 +1275,11 @@ fn clicked(ui: &mut egui::Ui, s: &Style, host: &mut dyn FxHost, learn: Learn, re
 
 /// The reference compared in words, as the board prints it: «Finished master · 0:12 ·
 /// −13.8 LUFS» (its name while it is read; «No reference loaded» with none).
-fn reference_line(spec: &cantus_core::EffectSpec, pic: &super::picture::Picture, warn: bool) -> String {
+fn reference_line(
+    spec: &cantus_core::EffectSpec,
+    pic: &super::picture::Picture,
+    warn: bool,
+) -> String {
     use cantus_engine::fx::comparatio_store as store;
     let Some(f) = spec.ir.as_deref() else {
         return frame::tr("comparatio.ref.none").to_string();
@@ -997,7 +1301,10 @@ fn reference_line(spec: &cantus_core::EffectSpec, pic: &super::picture::Picture,
                     &[("name", &f.name()), ("len", &len), ("lufs", &l)],
                 )
             }
-            None => crate::i18n::tf("face.comparatio.ref_len", &[("name", &f.name()), ("len", &len)]),
+            None => crate::i18n::tf(
+                "face.comparatio.ref_len",
+                &[("name", &f.name()), ("len", &len)],
+            ),
         }
     } else if warn {
         f.name().to_string()
@@ -1021,7 +1328,11 @@ fn choice_keys<const N: usize>(
     tip: &'static str,
 ) -> [Rect; N] {
     let now = host.spec().get(key).round() as i32;
-    let name = host.spec().param(key).map_or("", |i| frame::tr(i.label_key)).to_string();
+    let name = host
+        .spec()
+        .param(key)
+        .map_or("", |i| frame::tr(i.label_key))
+        .to_string();
     let mut out = [Rect::NOTHING; N];
     for i in 0..N {
         let r = rects[i];
@@ -1096,21 +1407,102 @@ pub fn body_ui(
             Align2::CENTER_CENTER,
             Src::Key("comparatio.model"),
         );
-        hits.towers[0] = glass::tower(b, s, &m, &p, Side::Mix, &st.pic, &TowerWords { foot: foot_mix }, &mut buf);
+        hits.towers[0] = glass::tower(
+            b,
+            s,
+            &m,
+            &p,
+            Side::Mix,
+            &st.pic,
+            &TowerWords { foot: foot_mix },
+            &mut buf,
+        );
         let ref_foot = st.words.match_line.clone();
-        hits.towers[1] = glass::tower(b, s, &m, &p, Side::Reference, &st.pic, &TowerWords { foot: &ref_foot }, &mut buf);
-        section(b, s, &m, &p, (60.0, 520.0, 498.0, 188.0), "comparatio.card.match");
-        label(b, s, &m, &p, (74.0, 566.0), Align2::LEFT_CENTER, "comparatio.l.match");
-        label(b, s, &m, &p, (74.0, 630.0), Align2::LEFT_CENTER, "comparatio.l.refl");
-        section(b, s, &m, &p, (842.0, 520.0, 218.0, 188.0), "comparatio.card.match_eq");
-        section(b, s, &m, &p, (1072.0, 520.0, 268.0, 188.0), "comparatio.blind.title");
-        section(b, s, &m, &p, (60.0, 720.0, 312.0, 138.0), "comparatio.ref.title");
-        section(b, s, &m, &p, (912.0, 720.0, 428.0, 138.0), "comparatio.card.playback");
-        for (i, key) in ["comparatio.l.ahead", "comparatio.l.start", "comparatio.l.end"]
-            .into_iter()
-            .enumerate()
+        hits.towers[1] = glass::tower(
+            b,
+            s,
+            &m,
+            &p,
+            Side::Reference,
+            &st.pic,
+            &TowerWords { foot: &ref_foot },
+            &mut buf,
+        );
+        section(
+            b,
+            s,
+            &m,
+            &p,
+            (60.0, 520.0, 498.0, 188.0),
+            "comparatio.card.match",
+        );
+        label(
+            b,
+            s,
+            &m,
+            &p,
+            (74.0, 566.0),
+            Align2::LEFT_CENTER,
+            "comparatio.l.match",
+        );
+        label(
+            b,
+            s,
+            &m,
+            &p,
+            (74.0, 630.0),
+            Align2::LEFT_CENTER,
+            "comparatio.l.refl",
+        );
+        section(
+            b,
+            s,
+            &m,
+            &p,
+            (842.0, 520.0, 218.0, 188.0),
+            "comparatio.card.match_eq",
+        );
+        section(
+            b,
+            s,
+            &m,
+            &p,
+            (1072.0, 520.0, 268.0, 188.0),
+            "comparatio.blind.title",
+        );
+        section(
+            b,
+            s,
+            &m,
+            &p,
+            (60.0, 720.0, 312.0, 138.0),
+            "comparatio.ref.title",
+        );
+        section(
+            b,
+            s,
+            &m,
+            &p,
+            (912.0, 720.0, 428.0, 138.0),
+            "comparatio.card.playback",
+        );
+        for (i, key) in [
+            "comparatio.l.ahead",
+            "comparatio.l.start",
+            "comparatio.l.end",
+        ]
+        .into_iter()
+        .enumerate()
         {
-            label(b, s, &m, &p, (990.0 + i as f32 * 136.0, 804.0), Align2::CENTER_CENTER, key);
+            label(
+                b,
+                s,
+                &m,
+                &p,
+                (990.0 + i as f32 * 136.0, 804.0),
+                Align2::CENTER_CENTER,
+                key,
+            );
         }
     });
     // The resolution's segments on the glass's head, then the glass.
@@ -1138,7 +1530,10 @@ pub fn body_ui(
     let dragging = st.dragging.is_some();
     st.face.resting = !dragging
         && st.pic.heard != super::picture::Heard::Fading
-        && st.face.moved_at.is_some_and(|t| now - t >= TAIL_S || now < t);
+        && st
+            .face
+            .moved_at
+            .is_some_and(|t| now - t >= TAIL_S || now < t);
     st.face.hits.hero
 }
 
@@ -1164,8 +1559,16 @@ fn controls_ui(
         p,
         host,
         "match",
-        [(74.0, 574.0, 108.0, 28.0), (188.0, 574.0, 118.0, 28.0), (312.0, 574.0, 90.0, 28.0)],
-        ["face.comparatio.match.0", "face.comparatio.match.1", "face.comparatio.match.2"],
+        [
+            (74.0, 574.0, 108.0, 28.0),
+            (188.0, 574.0, 118.0, 28.0),
+            (312.0, 574.0, 90.0, 28.0),
+        ],
+        [
+            "face.comparatio.match.0",
+            "face.comparatio.match.1",
+            "face.comparatio.match.2",
+        ],
         "face.comparatio.tip.match",
     );
     h.refl = choice_keys(
@@ -1180,10 +1583,38 @@ fn controls_ui(
         "face.comparatio.tip.refl",
     );
     let knobs = [
-        Knob { key: "offset", label: "comparatio.l.offset", cx: 436.0, value: foot::<72, 80>, well: 72.0, cell: 80.0 },
-        Knob { key: "fade", label: "comparatio.l.fade", cx: 516.0, value: foot::<72, 80>, well: 72.0, cell: 80.0 },
-        Knob { key: "eqamt", label: "comparatio.l.eqamt", cx: 894.0, value: foot::<76, 92>, well: 76.0, cell: 92.0 },
-        Knob { key: "eqmax", label: "face.comparatio.eqmax", cx: 994.0, value: foot::<76, 92>, well: 76.0, cell: 92.0 },
+        Knob {
+            key: "offset",
+            label: "comparatio.l.offset",
+            cx: 436.0,
+            value: foot::<72, 80>,
+            well: 72.0,
+            cell: 80.0,
+        },
+        Knob {
+            key: "fade",
+            label: "comparatio.l.fade",
+            cx: 516.0,
+            value: foot::<72, 80>,
+            well: 72.0,
+            cell: 80.0,
+        },
+        Knob {
+            key: "eqamt",
+            label: "comparatio.l.eqamt",
+            cx: 894.0,
+            value: foot::<76, 92>,
+            well: 76.0,
+            cell: 92.0,
+        },
+        Knob {
+            key: "eqmax",
+            label: "face.comparatio.eqmax",
+            cx: 994.0,
+            value: foot::<76, 92>,
+            well: 76.0,
+            cell: 92.0,
+        },
     ];
     let pills: [controls::Pill<'_>; 4] = [&pill_offset, &pill_ms, &pill_percent, &pill_most];
     let mut rects = [Rect::NOTHING; 4];
@@ -1198,7 +1629,10 @@ fn controls_ui(
         ui,
         sel,
         "selector",
-        (frame::tr("fx.comparatio.listen"), frame::tr("comparatio.tip.selector")),
+        (
+            frame::tr("fx.comparatio.listen"),
+            frame::tr("comparatio.tip.selector"),
+        ),
         false,
         true,
     );
@@ -1218,7 +1652,14 @@ fn controls_ui(
         } else {
             m.r(scx + 12.0, 534.0, 118.0, 46.0)
         };
-        let (resp, _) = spot(ui, r, ("listen", i), (frame::tr("fx.comparatio.listen"), frame::tr(tip)), false, true);
+        let (resp, _) = spot(
+            ui,
+            r,
+            ("listen", i),
+            (frame::tr("fx.comparatio.listen"), frame::tr(tip)),
+            false,
+            true,
+        );
         let rest = if v == 0.0 { 1.0 } else { 0.0 };
         if clicked(ui, s, host, Learn::Listen(rest, v), &resp) {
             super::press(host, &mut st.blind, &st.pic, Act::Listen(v));
@@ -1239,7 +1680,18 @@ fn controls_ui(
         _ => Some(p.mixc),
     };
     with_brush(ui.painter(), |b| {
-        selector(b, s, m, p, (scx, scy), sr, selector_angle(pic.heard, pic.fade), lit, tip, sst.hovered);
+        selector(
+            b,
+            s,
+            m,
+            p,
+            (scx, scy),
+            sr,
+            selector_angle(pic.heard, pic.fade),
+            lit,
+            tip,
+            sst.hovered,
+        );
         if sst.focused {
             crate::kit::focus_ring(b, sel, sel.width() * 0.5, s);
         }
@@ -1248,9 +1700,30 @@ fn controls_ui(
     let can_send = st.pic.match_eq.is_some() && host.can_send_match_eq();
     let r = (856.0, 668.0, 190.0, 28.0);
     let rect = m.r(r.0, r.1, r.2, r.3);
-    let (resp, kst) = spot(ui, rect, "send", (frame::tr("comparatio.d.send"), frame::tr("comparatio.tip.send")), false, can_send);
+    let (resp, kst) = spot(
+        ui,
+        rect,
+        "send",
+        (
+            frame::tr("comparatio.d.send"),
+            frame::tr("comparatio.tip.send"),
+        ),
+        false,
+        can_send,
+    );
     with_brush(ui.painter(), |b| {
-        lamp_key(b, s, m, p, r, Src::Key("comparatio.d.send"), false, p.matchc, 12.0, kst)
+        lamp_key(
+            b,
+            s,
+            m,
+            p,
+            r,
+            Src::Key("comparatio.d.send"),
+            false,
+            p.matchc,
+            12.0,
+            kst,
+        )
     });
     if can_send && resp.clicked() {
         super::press(host, &mut st.blind, &st.pic, Act::SendEq);
@@ -1266,14 +1739,31 @@ fn controls_ui(
         p,
         host,
         "sync",
-        [(926.0, 752.0, 134.0, 28.0), (1066.0, 752.0, 140.0, 28.0), (1212.0, 752.0, 118.0, 28.0)],
-        ["face.comparatio.sync.0", "face.comparatio.sync.1", "face.comparatio.sync.2"],
+        [
+            (926.0, 752.0, 134.0, 28.0),
+            (1066.0, 752.0, 140.0, 28.0),
+            (1212.0, 752.0, 118.0, 28.0),
+        ],
+        [
+            "face.comparatio.sync.0",
+            "face.comparatio.sync.1",
+            "face.comparatio.sync.2",
+        ],
         "face.comparatio.tip.sync",
     );
     let mut wells = [Rect::NOTHING; 3];
     for (i, key) in ["soff", "lstart", "lend"].into_iter().enumerate() {
         let cx = 990.0 + i as f32 * 136.0;
-        wells[i] = well_ui(ui, s, m, p, host, key, (cx - 52.0, 812.0, 104.0, 24.0), &pill_seconds);
+        wells[i] = well_ui(
+            ui,
+            s,
+            m,
+            p,
+            host,
+            key,
+            (cx - 52.0, 812.0, 104.0, 24.0),
+            &pill_seconds,
+        );
     }
     [h.soff, h.lstart, h.lend] = wells;
     st.face.hits = h;
@@ -1282,7 +1772,16 @@ fn controls_ui(
 /// The blind test: A, B and X (what is heard), both answers, New test, the start line or
 /// the score with a lamp a trial and the chance of guessing it.
 #[allow(clippy::too_many_arguments)]
-fn blind_ui(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style, m: &Map, p: &Ink, listen: i32, h: &mut Hits) {
+fn blind_ui(
+    host: &mut dyn FxHost,
+    st: &mut State,
+    ui: &mut egui::Ui,
+    s: &Style,
+    m: &Map,
+    p: &Ink,
+    listen: i32,
+    h: &mut Hits,
+) {
     let name = frame::tr("fx.comparatio.listen");
     for (i, (letter, caption, tip)) in [
         ("A", "comparatio.blind.a", "comparatio.tip.a"),
@@ -1297,7 +1796,9 @@ fn blind_ui(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style,
         let on = listen == i as i32;
         let (resp, kst) = spot(ui, rect, ("abx", i), (name, frame::tr(tip)), on, true);
         let hue = [p.mixc, p.refc, p.lamp_hot][i];
-        with_brush(ui.painter(), |b| blind_key(b, s, m, p, (x, y), letter, caption, hue, on, kst));
+        with_brush(ui.painter(), |b| {
+            blind_key(b, s, m, p, (x, y), letter, caption, hue, on, kst)
+        });
         let v = i as f32;
         let rest = if v == 0.0 { 1.0 } else { 0.0 };
         if clicked(ui, s, host, Learn::Listen(rest, v), &resp) {
@@ -1307,18 +1808,49 @@ fn blind_ui(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style,
     }
     let r = (1224.0, 528.0, 104.0, 24.0);
     let rect = m.r(r.0, r.1, r.2, r.3);
-    let (resp, kst) = spot(ui, rect, "restart", (frame::tr("comparatio.blind.restart"), frame::tr("comparatio.tip.restart")), false, true);
+    let (resp, kst) = spot(
+        ui,
+        rect,
+        "restart",
+        (
+            frame::tr("comparatio.blind.restart"),
+            frame::tr("comparatio.tip.restart"),
+        ),
+        false,
+        true,
+    );
     with_brush(ui.painter(), |b| {
-        lamp_key(b, s, m, p, r, Src::Key("comparatio.blind.restart"), false, p.lamp_hot, 11.0, kst)
+        lamp_key(
+            b,
+            s,
+            m,
+            p,
+            r,
+            Src::Key("comparatio.blind.restart"),
+            false,
+            p.lamp_hot,
+            11.0,
+            kst,
+        )
     });
     if resp.clicked() {
         super::press(host, &mut st.blind, &st.pic, Act::Restart);
     }
     h.restart = rect;
-    for (i, key) in ["comparatio.blind.x_is_a", "comparatio.blind.x_is_b"].into_iter().enumerate() {
+    for (i, key) in ["comparatio.blind.x_is_a", "comparatio.blind.x_is_b"]
+        .into_iter()
+        .enumerate()
+    {
         let r = (1086.0 + i as f32 * 124.0, 632.0, 118.0, 26.0);
         let rect = m.r(r.0, r.1, r.2, r.3);
-        let (resp, kst) = spot(ui, rect, ("answer", i), (frame::tr(key), frame::tr("comparatio.tip.answer")), false, true);
+        let (resp, kst) = spot(
+            ui,
+            rect,
+            ("answer", i),
+            (frame::tr(key), frame::tr("comparatio.tip.answer")),
+            false,
+            true,
+        );
         with_brush(ui.painter(), |b| plain_key(b, s, m, p, r, key, kst));
         if resp.clicked() {
             super::press(host, &mut st.blind, &st.pic, Act::Answer(i == 1));
@@ -1329,24 +1861,52 @@ fn blind_ui(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style,
     let words = &st.words;
     with_brush(ui.painter(), |b| {
         if answers.is_empty() {
-            put(b, s, m, &sans(11.5, p.key_ink, Weight::Regular), (1086.0, 688.0), Align2::LEFT_CENTER, Src::Key("comparatio.blind.start"));
+            put(
+                b,
+                s,
+                m,
+                &sans(11.5, p.key_ink, Weight::Regular),
+                (1086.0, 688.0),
+                Align2::LEFT_CENTER,
+                Src::Key("comparatio.blind.start"),
+            );
             return;
         }
-        let r = put(b, s, m, &sans(11.5, p.key_ink, Weight::SemiBold), (1086.0, 682.0), Align2::LEFT_CENTER, Src::Str(&words.score));
+        let r = put(
+            b,
+            s,
+            m,
+            &sans(11.5, p.key_ink, Weight::SemiBold),
+            (1086.0, 682.0),
+            Align2::LEFT_CENTER,
+            Src::Str(&words.score),
+        );
         let (mut lx, _) = board_of(m, r.right_center());
         lx += 10.0;
         for a in answers.iter().rev().take(12).rev() {
             if lx > 1328.0 {
                 break;
             }
-            b.circle(m.p(lx, 678.0), 4.0 * m.k, Fill::Solid(if *a { p.right } else { p.wrong }));
+            b.circle(
+                m.p(lx, 678.0),
+                4.0 * m.k,
+                Fill::Solid(if *a { p.right } else { p.wrong }),
+            );
             lx += 11.0;
         }
         let n = answers.len() as u32;
         let right = answers.iter().filter(|a| **a).count() as u32;
         let pv = cantus_dsp::comparatio::blind::p_value(right, n) * 100.0;
         let chance = crate::i18n::tf("face.comparatio.chance", &[("p", &format!("{pv:.1}"))]);
-        put(b, s, m, &sans(11.0, p.s_dim, Weight::Regular), (1086.0, 700.0), Align2::LEFT_CENTER, Src::Str(&chance));
+        put(
+            b,
+            s,
+            m,
+            &sans(11.0, p.s_dim, Weight::Regular),
+            (1086.0, 700.0),
+            Align2::LEFT_CENTER,
+            Src::Str(&chance),
+        );
     });
 }
 
@@ -1372,10 +1932,22 @@ fn references_ui(
         let r = (74.0 + i as f32 * 36.0, 752.0, 30.0, 26.0);
         let rect = m.r(r.0, r.1, r.2, r.3);
         let on = at == Some(i);
-        let (resp, kst) = spot(ui, rect, ("memory", i), (frame::tr("comparatio.ref.title"), frame::tr("comparatio.tip.select")), on, true);
+        let (resp, kst) = spot(
+            ui,
+            rect,
+            ("memory", i),
+            (
+                frame::tr("comparatio.ref.title"),
+                frame::tr("comparatio.tip.select"),
+            ),
+            on,
+            true,
+        );
         digits.clear();
         let _ = write!(digits, "{}", i + 1);
-        with_brush(ui.painter(), |b| memory_key(b, s, m, p, r, &digits, on, kst));
+        with_brush(ui.painter(), |b| {
+            memory_key(b, s, m, p, r, &digits, on, kst)
+        });
         if resp.clicked() {
             super::press(host, &mut st.blind, &st.pic, Act::Select(i));
         }
@@ -1383,20 +1955,74 @@ fn references_ui(
     }
     let line = reference_line(spec, &st.pic, st.words.warn);
     with_brush(ui.painter(), |b| {
-        sans(12.5, p.key_ink, Weight::Regular).put(b, s, m, (74.0, 802.0), 290.0, Align2::LEFT_CENTER, Src::Str(&line));
+        sans(12.5, p.key_ink, Weight::Regular).put(
+            b,
+            s,
+            m,
+            (74.0, 802.0),
+            290.0,
+            Align2::LEFT_CENTER,
+            Src::Str(&line),
+        );
     });
     let r = (74.0, 816.0, 150.0, 28.0);
     let rect = m.r(r.0, r.1, r.2, r.3);
-    let (resp, kst) = spot(ui, rect, "load", (frame::tr("comparatio.ref.load"), frame::tr("comparatio.tip.load")), false, true);
-    with_brush(ui.painter(), |b| lamp_key(b, s, m, p, r, Src::Key("comparatio.ref.load"), false, p.lamp_hot, 12.0, kst));
+    let (resp, kst) = spot(
+        ui,
+        rect,
+        "load",
+        (
+            frame::tr("comparatio.ref.load"),
+            frame::tr("comparatio.tip.load"),
+        ),
+        false,
+        true,
+    );
+    with_brush(ui.painter(), |b| {
+        lamp_key(
+            b,
+            s,
+            m,
+            p,
+            r,
+            Src::Key("comparatio.ref.load"),
+            false,
+            p.lamp_hot,
+            12.0,
+            kst,
+        )
+    });
     if resp.clicked() {
         super::press(host, &mut st.blind, &st.pic, Act::Load);
     }
     h.load = rect;
     let r = (230.0, 816.0, 128.0, 28.0);
     let rect = m.r(r.0, r.1, r.2, r.3);
-    let (resp, kst) = spot(ui, rect, "remove", (frame::tr("comparatio.ref.remove"), frame::tr("comparatio.tip.remove")), false, at.is_some());
-    with_brush(ui.painter(), |b| lamp_key(b, s, m, p, r, Src::Key("comparatio.ref.remove"), false, p.lamp_hot, 12.0, kst));
+    let (resp, kst) = spot(
+        ui,
+        rect,
+        "remove",
+        (
+            frame::tr("comparatio.ref.remove"),
+            frame::tr("comparatio.tip.remove"),
+        ),
+        false,
+        at.is_some(),
+    );
+    with_brush(ui.painter(), |b| {
+        lamp_key(
+            b,
+            s,
+            m,
+            p,
+            r,
+            Src::Key("comparatio.ref.remove"),
+            false,
+            p.lamp_hot,
+            12.0,
+            kst,
+        )
+    });
     if at.is_some() && resp.clicked() {
         super::press(host, &mut st.blind, &st.pic, Act::Remove);
     }
@@ -1405,9 +2031,18 @@ fn references_ui(
     let (ox, oy, ow, oh) = glass::OVERVIEW;
     let orect = m.r(ox, oy, ow, oh);
     let len = super::ref_seconds(&st.pic, st.summary.as_deref());
-    let resp = ui.interact(orect, ui.id().with("comparatio-face-overview"), Sense::drag());
+    let resp = ui.interact(
+        orect,
+        ui.id().with("comparatio-face-overview"),
+        Sense::drag(),
+    );
     if resp.hovered() && len > 0.0 {
-        hint::set_text(ui.ctx(), frame::tr("effect.comparatio"), frame::tr("comparatio.tip.loop"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            frame::tr("effect.comparatio"),
+            frame::tr("comparatio.tip.loop"),
+            Caps::NONE,
+        );
     }
     if len > 0.0 {
         let t_at = |q: Pos2| (glass::overview_t(board_of(m, q).0, len) * 10.0).round() / 10.0;
@@ -1426,7 +2061,10 @@ fn references_ui(
             if let Some((a, z)) = st.dragging.take() {
                 let (lo, hi) = (a.min(z), a.max(z));
                 if hi - lo >= 0.1 {
-                    host.set_many(&[("sync", 2.0), ("lstart", lo), ("lend", hi)], "cmd.comparatio_loop");
+                    host.set_many(
+                        &[("sync", 2.0), ("lstart", lo), ("lend", hi)],
+                        "cmd.comparatio_loop",
+                    );
                 }
             }
         }
@@ -1441,7 +2079,16 @@ fn references_ui(
         })
     });
     let status = (!st.words.status.is_empty()).then(|| {
-        let col = if st.words.warn { p.wrong } else { p.s_ink };
+        // A warning reads at 4.5:1 on the glass under it (its plate and the glass's foot).
+        let col = if st.words.warn {
+            crate::kit::color::ensure_contrast_all(
+                p.wrong,
+                &[p.glass_f, p.glass_t, mix(p.glass_t, p.glass_f, 0.5)],
+                4.6,
+            )
+        } else {
+            p.s_ink
+        };
         (st.words.status.as_str(), col)
     });
     let words = glass::OverviewWords {
@@ -1449,6 +2096,7 @@ fn references_ui(
         len,
         empty: Src::Key("comparatio.ref.drop"),
         status,
+        ghost: st.words.warn,
     };
     let mut buf = std::mem::take(&mut st.face.buf);
     with_brush(&ui.painter_at(body), |b| {
