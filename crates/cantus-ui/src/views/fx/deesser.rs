@@ -23,7 +23,13 @@
 //!
 //! The editor runs on any [`FxHost`] (ADR 0020): in Cantus the key is any strip of the
 //! desk; in a plug-in window the host routes the sidechain and the editor switches to it.
+//!
+//! Since round 51 the window is **«Ventana de la ese»**, the s-window (`deesser_window.rs`,
+//! `deesser_glass.rs`, ADR 0190's way): a meter bridge, Threshold and Range beside the band
+//! window, the same three lanes as one slim history and a rack unit of rockers and caps. The
+//! cards before it stay as *Classic* in the ⋯ menu (`unit_views`: `{"sibilus": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Cell, Size};
 use super::frame;
@@ -46,6 +52,19 @@ use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::fmt::Write as _;
+
+/// The s-window, the default face since round 51.
+#[path = "deesser_window.rs"]
+pub mod window;
+/// Its three glasses: the meter bridge, the band window and the history.
+#[path = "deesser_glass.rs"]
+mod glass;
+
+/// Its two faces: the s-window (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "sibilus",
+    own: ("window", "face.sibilus.new"),
+};
 
 /// Columns of history kept: about 30 s at 48 kHz.
 pub const HISTORY_COLS: usize = 2_800;
@@ -201,6 +220,10 @@ pub struct State {
     /// What the tap held when it was last analysed (length, newest, oldest): the analysis
     /// runs only when the tap brought something new.
     analysed: Option<Pair3>,
+    /// What the s-window remembers (round 51).
+    pub face: window::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen: Option<&'static str>,
 }
 
 type Pair3 = (usize, Option<(u32, u32)>, Option<(u32, u32)>);
@@ -232,6 +255,8 @@ impl Default for State {
             scratch: Vec::new(),
             pts: Vec::new(),
             analysed: None,
+            face: window::Face::default(),
+            chosen: None,
         }
     }
 }
@@ -386,11 +411,13 @@ impl CantusApp {
     }
 }
 
-/// Bring in the columns the engine measured since the last frame.
-fn pump(st: &mut State, tel: &cantus_engine::Telemetry) {
+/// Bring in the columns the engine measured since the last frame; how many came in. With
+/// `hold` (the s-window, ADR 0192) silence is taken only for [`window::TAIL`] columns, then
+/// the history holds until sound comes back — a stopped song's unit still runs its blocks.
+fn pump(st: &mut State, tel: &cantus_engine::Telemetry, hold: bool) -> usize {
     let h = tele::header(tel);
     if h.chunk == 0 || h.sample_rate <= 0.0 {
-        return;
+        return 0;
     }
     st.sr = h.sample_rate;
     st.chunk = h.chunk;
@@ -402,25 +429,43 @@ fn pump(st: &mut State, tel: &cantus_engine::Telemetry) {
         // The first look, or the effect was reset.
         _ => held,
     };
+    let mut taken = 0;
+    let mut take = |st: &mut State, c: Column| {
+        let silent = c.input <= 1e-6 && c.gr_db <= 0.01;
+        st.face.quiet = if silent { st.face.quiet + 1 } else { 0 };
+        if !hold || st.face.quiet <= window::TAIL {
+            st.push(c);
+            taken += 1;
+        }
+    };
     // A stretch the editor did not see (it was closed, or a frame took too long) is
     // drawn empty, so the time axis stays true.
     let missing = held.saturating_sub(from).min(HISTORY_COLS as u64);
     for _ in 0..missing {
-        st.push(Column {
-            det_db: -120.0,
-            ..Column::default()
-        });
+        take(
+            st,
+            Column {
+                det_db: -120.0,
+                ..Column::default()
+            },
+        );
     }
     for index in from.max(held)..h.seq {
         if let Some(c) = tele::column(tel, h.seq, index) {
-            st.push(c);
+            take(st, c);
         }
     }
     st.last_seq = Some(h.seq);
+    taken
 }
 
 /// The spectrum of what the analyser tap brought, and the split's shape for the settings.
-fn update_spectrum(st: &mut State, pairs: &VecDeque<(f32, f32)>, s: &DeessSettings) {
+fn update_spectrum(
+    st: &mut State,
+    pairs: &VecDeque<(f32, f32)>,
+    s: &DeessSettings,
+    analyse: bool,
+) {
     let n = st.analyser.size();
     let sig = (
         pairs.len(),
@@ -429,7 +474,7 @@ fn update_spectrum(st: &mut State, pairs: &VecDeque<(f32, f32)>, s: &DeessSettin
     );
     // Only when the tap brought something new: the analysis is the costliest thing the
     // editor does, and an editor at rest must cost next to nothing.
-    if pairs.len() >= n && st.analysed != Some(sig) {
+    if analyse && pairs.len() >= n && st.analysed != Some(sig) {
         st.analysed = Some(sig);
         st.scratch.clear();
         for (a, b) in pairs.iter().skip(pairs.len() - n) {
@@ -548,17 +593,29 @@ pub fn framed(
             };
         }
         st.chrome.reset_for(effect.0);
-        editor(&mut DawHost::new(app, strip, effect, "deesser"), st, ui)
+        let out = editor(&mut DawHost::new(app, strip, effect, "deesser"), st, ui);
+        // The face chosen is the user's for every Sibilus, kept in the settings.
+        if let Some(id) = st.chosen.take() {
+            app.set_unit_view(FACES.unit, id);
+        }
+        out
     })
 }
 
 /// Sibilus's editor on any host (ADR 0020): the device frame and the de-esser inside it.
 /// Everything it needs from the host goes through [`FxHost`].
 pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame::Out {
+    let classic = FACES.classic();
     let tel = host.telemetry();
-    pump(st, &tel);
+    let came = pump(st, &tel, !classic);
+    let now = ui.input(|i| i.time);
+    if came > 0 {
+        st.face.fed_at = Some(now);
+    }
     let dss = tele::settings(host.spec());
-    update_spectrum(st, host.pairs(), &dss);
+    // The s-window's spectrum holds with its history (ADR 0192).
+    let analyse = classic || st.face.quiet <= window::TAIL;
+    update_spectrum(st, host.pairs(), &dss, analyse);
     let sr = if st.sr > 1_000.0 {
         st.sr
     } else {
@@ -577,19 +634,33 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             hold: [db; 2],
         }
     });
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::DeEsser,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &dss)
+        if classic {
+            body_ui(host, st, ui, s, body, &dss)
+        } else {
+            window::body_ui(host, st, ui, s, body, &dss)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.chosen = Some(id);
+    }
+    // The s-window moves only while columns come in (or something is held, or Learn
+    // listens): silent, it rests and asks for no frame. Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.face.live(st, now),
+        ..out
+    }
 }
 
 /// The de-esser inside the frame: the lanes on top; the spectrum, the switches and the
@@ -829,42 +900,7 @@ fn history(
             .then(|| (pt, end - 1 - back as usize))
     });
     if let Some((_, i)) = hovered {
-        let lang = crate::i18n::locale();
-        let key = (i, st.last_seq.unwrap_or(0) as usize, lang);
-        if st.words.hover != Some(key) {
-            let c = st.history[i];
-            let db = |lin: f32| {
-                if lin > 1e-6 {
-                    format!("{:.1}", 20.0 * lin.log10())
-                } else {
-                    "\u{2212}\u{221e}".to_string()
-                }
-            };
-            let mut text = tf(
-                "ds.hover",
-                &[
-                    (
-                        "ago",
-                        &format!("{:.2}", (end - 1 - i + st.scroll) as f32 * st.col_s()),
-                    ),
-                    ("in", &db(c.input)),
-                    ("det", &format!("{:.1}", c.det_db.max(-120.0))),
-                    ("cut", &format!("{:.1}", c.gr_db)),
-                ],
-            );
-            if voice {
-                text.push_str(&tf(
-                    "ds.hover_conf",
-                    &[("conf", &format!("{:.0}", c.conf * 100.0))],
-                ));
-            }
-            if c.gr_db >= ds::EVENT_ON_DB && c.hz > 0.0 {
-                text.push_str(&tf("ds.hover_hz", &[("hz", &Hz(c.hz))]));
-            }
-            // En spaces: the readout keeps one face (a plain space starts a unit).
-            st.words.hover_text = text.replace(' ', "\u{2002}");
-            st.words.hover = Some(key);
-        }
+        hover_words(st, i, voice, end);
     }
     let e = st.events;
     let recent = (10.0 / st.col_s()) as usize;
@@ -1352,6 +1388,48 @@ fn history(
             }),
             Caps::NONE,
         );
+    }
+}
+
+/// The words of history column `i` (the hover readout), when it is a new one: how long
+/// ago, the input, the band's level, the cut, the classifier, the centre. `end` is the
+/// column after the last one drawn.
+fn hover_words(st: &mut State, i: usize, voice: bool, end: usize) {
+    let lang = crate::i18n::locale();
+    let key = (i, st.last_seq.unwrap_or(0) as usize, lang);
+    if st.words.hover != Some(key) {
+        let c = st.history[i];
+        let db = |lin: f32| {
+            if lin > 1e-6 {
+                format!("{:.1}", 20.0 * lin.log10())
+            } else {
+                "\u{2212}\u{221e}".to_string()
+            }
+        };
+        let mut text = tf(
+            "ds.hover",
+            &[
+                (
+                    "ago",
+                    &format!("{:.2}", (end - 1 - i + st.scroll) as f32 * st.col_s()),
+                ),
+                ("in", &db(c.input)),
+                ("det", &format!("{:.1}", c.det_db.max(-120.0))),
+                ("cut", &format!("{:.1}", c.gr_db)),
+            ],
+        );
+        if voice {
+            text.push_str(&tf(
+                "ds.hover_conf",
+                &[("conf", &format!("{:.0}", c.conf * 100.0))],
+            ));
+        }
+        if c.gr_db >= ds::EVENT_ON_DB && c.hz > 0.0 {
+            text.push_str(&tf("ds.hover_hz", &[("hz", &Hz(c.hz))]));
+        }
+        // En spaces: the readout keeps one face (a plain space starts a unit).
+        st.words.hover_text = text.replace(' ', "\u{2002}");
+        st.words.hover = Some(key);
     }
 }
 

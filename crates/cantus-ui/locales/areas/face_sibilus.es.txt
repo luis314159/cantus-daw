@@ -1,1 +1,20 @@
 # Round 51's Sibilus face (docs/round51/faces5.md).
+face.sibilus.new = La ventana de la ese
+face.sibilus.band = Banda
+face.sibilus.cut = Corte
+face.sibilus.input = entrada
+face.sibilus.output = salida
+face.sibilus.taken = quitado
+face.sibilus.hears = lo que oye el detector
+face.sibilus.peaked = dónde picaron las eses
+face.sibilus.signal = señal
+face.sibilus.lane_cut = reducción
+face.sibilus.level = nivel de banda
+face.sibilus.threshold = umbral
+face.sibilus.sibilance = sibilancia
+face.sibilus.turned_down = Qué se baja
+face.sibilus.hear = Escuchar
+face.sibilus.learning = Clic para fijar · {n} oídas
+face.sibilus.bridge_tip = El nivel de la banda ahora contra el umbral (la marca dorada), y el corte ahora contra el rango (la marca clara), cada uno en su escala
+face.sibilus.glass_tip = El espectro de la última «s»: la ventana encendida es lo que oye el detector; el rayado, lo quitado. Arrastra una agarradera, o el centro de la ventana para mover las dos; un doble clic restablece la banda
+face.sibilus.edge_tip = Dónde empieza o acaba la banda que oye el detector. Arrastra, usa la rueda o haz doble clic para escribir
