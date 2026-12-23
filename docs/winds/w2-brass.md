@@ -3089,6 +3089,37 @@ but a worse median. Under rule I the ear decides. So the line of rounds 19-20 re
 **v74 is official.** It is v73 with the brightness following only the breath's slower motion,
 and it measures better than v73 on TinySOL: 0.80 (1) against 0.83 (1).
 
+### 25.1 The lip fitted across Copley & Strong's columns (item 1)
+
+`tb_lipfit25.py grid v74 x0=... k=... hold=D4`: per column (mp read at mf, f at ff), the lip's
+rest opening `x0` (with `x0_rel` 0) and its pressure gain `lip_kscale` on a grid, each point a
+2 s render folded over its period; the cost weighs the closed share (0.05) and h2/h3 of the
+opening (3 dB). Two grids were run: x0 -2..+4 with k 0.6-1.6, then x0 +4..+10 with k 0.3-0.6.
+
+| column | measured closed | v74 closed | v74 cost | best x0 / k | best cost |
+|---|---|---|---|---|---|
+| B-flat 2 f | 0.05 | 0.48 | 115.5 | +7 / 0.60 | 36.1 |
+| B-flat 2 mp | 0.10 | 0.38 | 68.6 | +4 / 0.60 | 12.8 |
+| F3 f | 0.15 | 0.29 | 21.6 | +4 / 0.45 | 14.9 |
+| F3 mp | 0.05 | 0.41 | 55.8 | +4 / 0.30 | 1.0 |
+| B-flat 3 f | 0.10 | 0.38 | 32.6 | +4 / 0.45 | 19.5 |
+| B-flat 3 mp | 0.10 | 0.27 | 12.3 | +4 / 0.60 | 9.0 |
+| F4 f | 0.15 | 0.00 | 14.3 | +4 / 0.60 | 13.3 |
+| F4 mp | 0.10 | 0.00 | 41.7 | +4 / 0.45 | 20.6 |
+| A-flat 4 f | 0.10 | 0.00 | 9.2 | +4 / 0.60 | 5.7 |
+| A-flat 4 mp | 0.10 | 0.00 | 99.3 | +4 / 0.60 | 36.6 |
+
+The smooth lines: mp x0 = +4.00, k = exp(-0.698 + 0.0046 (midi - 60)); f x0 = +4.37 - 0.113
+(midi - 60), k = exp(-0.617 + 0.0045 (midi - 60)). **The held-out column fails**: D4 mp costs
+45.1 on the line against 27.4 as v74 is; D4 f 24.3 against 21.1.
+
+What it says. The two parameters move the opening's shape, not its closure: every best point
+closes 0.00 above B-flat 3, where the player's lips close 10-20 % of the cycle, and the low
+columns' best points close less than v74 only by opening the lips wide. The optimum is pinned
+to the grid's edge both times. A third parameter is needed, and it is the closure itself (the
+lips' contact: how they meet and stay shut), a change to the lip's law, not a knot. Not a
+candidate; v74 stays.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
