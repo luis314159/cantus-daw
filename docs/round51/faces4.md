@@ -368,3 +368,38 @@ python -I contrast4.py          # contrast.md
 python -I page4.py              # preguntas.html
 python -I doc4.py               # the generated tables in this file
 ```
+
+## Built (23/12, in progress)
+
+Built the way batches 2 and 3 were (`docs/round51/faces2.md` and `faces3.md`, «Built»): the
+approved A is the unit's default face, the face it replaces kept as *Classic* in the ⋯ menu, the
+kit only, every ink from `kit/skin/boards_<unit>.rs` (`gen_rust2.py --from r51faces4`; a colour
+named after a Rust keyword takes `_c`), every knob through the kit's cell, hover help, both
+locales, displays stopped at rest, an e2e test through `CantusApp::assemble` and the real engine,
+a `faces_words_fit` entry, the display checker at 0 findings, a sheet in `docs/round51/faces4/built/`.
+
+| Unit | Face (code) | Sheet | C P K D L | /10 |
+|---|---|---|---|---:|
+| Comprimo | `views/comp_editor/paper.rs`, `paper_chart.rs`, `paper_deck.rs`, `paper_key.rs` (window 1260 × 780) | `built/comprimo.jpg` | 5 5 5 4.5 5 | 9.8 |
+| Multiplex | `views/fx/multiband_curtains.rs`, `multiband_glass.rs` (window 1040 × 640) | `built/multiplex.jpg` | 5 5 5 5 4.5 | 9.8 |
+
+- **Comprimo** — paper and needle: the chart recorder (history columns, IN/GR/OUT and held
+  peaks from the meter Classic read), the backlit VU with the classic ballistics and the real
+  output over lamp, the transfer as set and as the feedback detector really settles («feedback:
+  really N:1»), the burst (`step_response` through the real DSP), the key source and key-EQ paper
+  with its band row; Dynamics, Time, Style and engine (an engine knob makes the style Custom in
+  one step), Output; GR now / 10-s average / peak, crest in→out, auto gain, M/S/I loudness from
+  the existing telemetry. Classic's gestures are shared, not copied (`history::gestures`,
+  `transfer::curve_gestures`, `key::key_eq_gestures`). The warm editor frame costs 122
+  allocations (Classic 191, limit 200). Left: the edited style's mark is upright (the kit has no
+  semi-bold italic; a new font asset and its notice would be the owner's call); the demo's history
+  and burst are the real DSP's, denser than the board's drawing.
+- **Multiplex** — the curtains: every control of the old band editor (mode, slope, listen, key;
+  per band on, solo, mute, place, key, free key, Remove; the 13 band knobs; Output) on one glass
+  where thresholds, gain dots, crossovers and the free key's ends drag, a click selects, a
+  double-click splits; the curtain's hem is the DSP's own `response_part_db` for mid and side,
+  the hold line the band's gain plus the deepest telemetry gain of the last 2 s (the owner's
+  pick, replacing the history lanes); the transfer's points drag. Classic's meter and spectrum
+  falls now run on the frame's clock (deterministic rest). Left: the hem is the device's real
+  Dynamic-mode response, not the board's idealised sum; band 4's «side» pill drops at 75 %; the
+  Spanish «Liberación»/«Anticipación» sit 5 px apart (the board measured 9).
