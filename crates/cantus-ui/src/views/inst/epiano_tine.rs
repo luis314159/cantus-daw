@@ -192,6 +192,18 @@ fn tw(ctx: &egui::Context, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f
     ktext::measure_face(ctx, &t, k, face).x / m.k
 }
 
+/// `words` at their size, or a half point smaller (down to nine tenths) where `src` is wider
+/// than `room` board points: the window drawn at a scale between the text's eighths sets
+/// the words a little larger than the board.
+fn fitted(ctx: &egui::Context, s: &Style, m: &Map, words: Words, src: Src<'_>, room: f32) -> Words {
+    let mut w = words;
+    let least = words.size * 0.9;
+    while w.size > least && tw(ctx, s, m, &w, src) > room {
+        w.size = (w.size - 0.25).max(least);
+    }
+    w
+}
+
 /// A number's minus as the boards write it (U+2212).
 fn minus(text: &str) -> std::borrow::Cow<'_, str> {
     if text.contains('-') {
@@ -1140,13 +1152,14 @@ fn bands(
             let key: &'static str = MACRO_KEYS[mi];
             let room = step - 52.0;
             let lr = m.r(x + 46.0, y + 8.0, room, 16.0);
+            let words = fitted(&ctx, s, m, sans(11.5, p.label, true), Src::Str(label), room);
             with_brush(ui.painter(), |b| {
-                sans(11.5, p.label, true).put(
+                words.put(
                     b,
                     s,
                     m,
                     (x + 48.0, y + h * 0.5 - 3.0),
-                    room,
+                    room + 2.0,
                     Align2::LEFT_CENTER,
                     Src::Str(label),
                 );

@@ -303,7 +303,11 @@ fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rec
     cantus_ui::views::inst::demo_setup(&mut app, track, kind);
     app.open_inst_editor(track);
     // r51:faces4 — Fides's face is its Play view (the others' their Edit).
-    app.inst.view = if kind == InstrumentKind::Resonator {
+    // r51:faces4 — and Lamina's.
+    app.inst.view = if matches!(
+        kind,
+        InstrumentKind::Resonator | InstrumentKind::ElectricPiano
+    ) {
         cantus_ui::views::inst::View::Play
     } else {
         cantus_ui::views::inst::View::Edit
@@ -448,4 +452,10 @@ fn comparatio() {
 #[test]
 fn fides() {
     fits_inst(InstrumentKind::Resonator);
+}
+
+// r51:faces4 — Lamina's tine and pickup.
+#[test]
+fn lamina() {
+    fits_inst(InstrumentKind::ElectricPiano);
 }

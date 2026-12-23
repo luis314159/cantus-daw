@@ -108,10 +108,20 @@ EXTRA = {
                   tube0="#e9e2d4", tube1="#fbf8f1", tube2="#cfc6b6", stick="#8a6a4a", stick_hi="#c8a77f",
                   head="#c4563c", head_edge="#3a1a10", cap0="#f6f3ef", cap1="#b1aaa3", cap2="#6c645d",
                   pointer="#16100d", lamp="#fff3d6", key_label="#5b4a40", metal0="#eceae6", metal1="#b9b6b0"),
+    "lamina": dict(black="#000000", white="#ffffff", alu0="#f3f3f4", alu1="#b9b9be", alu2="#7d7c83",
+                   ptr_dark="#1a1013", clamp0="#9aa0a8", clamp1="#5d636b", clamp_edge="#2a2d31", screw="#3a3f45",
+                   spring="#e7e9ee", stick="#7b6a60", coil0="#c07a4a", coil1="#6a3a22", coil_line="#3a1d10",
+                   rod0="#8a9099", rod1="#f4f6f9", rod2="#7a8089", pole0="#d5d9df", pole1="#7d838b",
+                   grip="#40454c", pedal0="#e2e3e7", pedal1="#7e7f86", pedal_edge="#2a2a2e", pedal_rib="#5b5c62",
+                   hinge="#3a3a40", hinge_edge="#c9cbd0", key_label="#5b4a50", lit_dark="#3a2430",
+                   slip_paper="#d6c3cb"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
 LISTS = ("multiplex",)
+# The units whose boards set their room's colours with `use(theme)` beyond `THEMES` (Lamina's
+# glass and modulation violet): read after `use(room)`, room by room.
+ROOM_USE = ("lamina",)
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 
@@ -155,6 +165,10 @@ def gen(unit):
         shared.update({k: v for k, v in vars(mod).items() if k.isupper() and k not in SKIP and listed(v)})
     rooms = []
     for room in ROOMS:
+        if unit in ROOM_USE:
+            mod.use(room)
+            shared = {k: v for k, v in vars(mod).items()
+                      if k.isupper() and is_hex(v) and k not in SKIP}
         cols, nums = {}, {}
         for k, v in shared.items():
             flat(k, v, cols, nums)

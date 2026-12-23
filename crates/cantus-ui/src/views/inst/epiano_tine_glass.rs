@@ -505,26 +505,21 @@ fn elevation(
     }
     b.dashed(&circle, k, p.gl_dim, 3.0 * k, 3.0 * k);
     if tine {
+        // A short (treble) tine brings its spring under «pickup»: its word a line lower.
+        let ctx = b.ctx().clone();
+        let spring_w = super::tw(&ctx, s, m, &words, Src::Key("face.lamina.spring"));
+        let pickup_w = super::tw(&ctx, s, m, &words, Src::Key("face.lamina.pickup"));
+        let under = sx + e(7.0) + spring_w * 0.5 + 6.0 > tip + e(6.0) + 11.0 - pickup_w;
+        let y = RY + e(48.0) + if under { 16.0 } else { 0.0 };
         put(
             b,
             s,
             m,
             words,
-            (sx + e(7.0), RY + e(48.0)),
+            (sx + e(7.0), y),
             140.0,
             Align2::CENTER_CENTER,
             &t("face.lamina.spring"),
-        );
-    } else {
-        put(
-            b,
-            s,
-            m,
-            words,
-            (tip - e(3.0), RY + e(24.0)),
-            140.0,
-            Align2::CENTER_CENTER,
-            &t("face.lamina.solder"),
         );
     }
     let low = e(24.0).max((centre.abs() + amp) * big);
@@ -592,9 +587,9 @@ fn detail(
     let tine = ls.engine == Engine::Tine;
     let (gap, align, gap_key, align_key) = pickup_of(ls);
     let bottom = GY1 - 8.0;
-    // Down the page at true scale while the pole shows 14 points; a wider gap is drawn
+    // Down the page at true scale while the pole shows 26 points; a wider gap is drawn
     // closer (its words say the true one).
-    let gv = DK.min((bottom - 14.0 - REST_Y) / gap.max(0.05));
+    let gv = DK.min((bottom - 26.0 - REST_Y) / gap.max(0.05));
     let pole_top = REST_Y + gap * gv;
     let pw = if tine { 2.4 } else { 3.6 } * DK;
     let pole_board = (xm(align) - pw * 0.5, pole_top, pw, bottom - pole_top);
@@ -690,7 +685,9 @@ fn detail(
         }
         b.area(&pts, q(m, 0.0, CURVE_B).y, with_alpha(p.rose, 0.10));
         b.polyline(&pts, 1.2 * k, p.gl_dim);
-        let (lo, hi) = (centre - amp, centre + amp);
+        // The travel drawn within the axis' ±3 mm (a bass tine struck hard swings wider: the
+        // elevation's words say how far).
+        let (lo, hi) = ((centre - amp).max(-3.0), (centre + amp).min(3.0));
         if amp > 0.0 {
             let mut lit = [Pos2::ZERO; 41];
             for (i, pt) in lit.iter_mut().enumerate() {
@@ -705,16 +702,13 @@ fn detail(
         } else {
             "face.lamina.capacitance"
         };
-        put(
-            b,
-            s,
-            m,
-            dim,
-            (DX0 + 2.0, CURVE_T + 6.0),
-            90.0,
-            Align2::LEFT_CENTER,
-            &t(law),
-        );
+        // Its name in the top corner the curve leaves free.
+        let (lx, la) = if align < -0.5 {
+            (DX1 - 2.0, Align2::RIGHT_CENTER)
+        } else {
+            (DX0 + 2.0, Align2::LEFT_CENTER)
+        };
+        put(b, s, m, dim, (lx, CURVE_T + 6.0), 90.0, la, &t(law));
         // The tip turned a quarter: its end on the rest line, its swing either side.
         let r_tip = if tine { 0.75 } else { 0.4 } * DK;
         let rod_top = CURVE_B + 32.0;
@@ -817,7 +811,8 @@ fn detail(
         } else {
             (gx + 6.0, Align2::LEFT_CENTER)
         };
-        let base = pole_top.max(REST_Y + 37.0);
+        // The four lines clear of the rod above and inside the glass below.
+        let base = pole_top.clamp(REST_Y + 37.0, bottom - 32.0);
         let strong = sans(11.0, p.gold, true);
         let figure = mono(12.0, p.gl_ink);
         // Clear of the lead line on the left (Spanish «desplazamiento» takes its short form).
@@ -949,9 +944,11 @@ fn made(
         &t("face.lamina.harmonics"),
     );
     let (b0, b1) = (262.0, 334.0);
+    // The bars under the strongest (the first, unless the pole is centred under the tip).
+    let top = hs.iter().fold(f32::NEG_INFINITY, |a, h| a.max(*h));
     for (i, h) in hs.iter().enumerate() {
         let x = OX0 + 4.0 + i as f32 * 21.0;
-        let hgt = ((h + 48.0) / 48.0 * (b1 - b0)).clamp(2.0, b1 - b0);
+        let hgt = ((h - top + 48.0) / 48.0 * (b1 - b0)).clamp(2.0, b1 - b0);
         let fill = if i == 0 {
             with_alpha(p.gl_ink, 0.85)
         } else {
@@ -976,16 +973,23 @@ fn made(
     } else {
         minus(&format!("{db:+.0}")).into_owned()
     };
-    let bark = tf("face.lamina.bark", &[("db", &db)]);
+    // Centred, the first all but vanishes: the note an octave up.
+    let bark = if hs[1] > 12.0 {
+        t("face.lamina.octave")
+    } else {
+        tf("face.lamina.bark", &[("db", &db)])
+    };
     let bark = nb(&bark);
     hits.read("bark", bark.clone());
+    let room = GX1 - 6.0 - OX0;
+    let words = super::fitted(&ctx, s, m, sans(11.0, p.rose, true), Src::Str(&bark), room);
     put(
         b,
         s,
         m,
-        sans(11.0, p.rose, true),
+        words,
         (OX0, b1 + 34.0),
-        GX1 - OX0 - 8.0,
+        room + 2.0,
         Align2::LEFT_CENTER,
         &bark,
     );
@@ -1133,14 +1137,21 @@ pub(super) fn dampers(
             Align2::RIGHT_CENTER,
             &t("face.lamina.down"),
         );
+        // «dampers on» where the curve has left the top: over the travel's end, or, when the
+        // lift point is late, low at its start.
+        let (lx, ly, la) = if lift <= 0.55 {
+            (gx1 - 4.0, gt + 10.0, Align2::RIGHT_CENTER)
+        } else {
+            (gx0 + 4.0, gb - 6.0, Align2::LEFT_CENTER)
+        };
         put(
             b,
             s,
             m,
             dim,
-            (gx1 - 4.0, gt + 10.0),
+            (lx, ly),
             gx1 - gx0 - 40.0,
-            Align2::RIGHT_CENTER,
+            la,
             &t("face.lamina.dampers_graph"),
         );
     });

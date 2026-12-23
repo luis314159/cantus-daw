@@ -136,6 +136,7 @@ const COMPOSED: &[&str] = &[
     "culmen",
     "multiband",
     "comp",
+    "lamina",
 ];
 
 fn vertices_in(
