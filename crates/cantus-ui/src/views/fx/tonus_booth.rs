@@ -179,7 +179,10 @@ impl Face {
     /// the chart holds, its silent columns held back until a voice comes again (they come
     /// in then, so the clock stays true).
     fn take(&mut self, st: &super::State, dt: f32, now: f64) {
-        let fresh = st.taken.saturating_sub(self.seen).min(st.history.len() as u64) as usize;
+        let fresh = st
+            .taken
+            .saturating_sub(self.seen)
+            .min(st.history.len() as u64) as usize;
         self.seen = st.taken;
         let quiet_cols = (QUIET_S / dt.max(1e-4)).ceil() as usize;
         let mut moved = false;
@@ -360,7 +363,10 @@ fn case(b: &mut Brush, m: &Map, p: &TonusInk) {
     let a = if paper { 0.3 } else { 0.05 };
     b.hrect(
         m.r(0.0, 38.0, 450.0, 578.0),
-        &[(0.0, with_alpha(p.white, a)), (1.0, with_alpha(p.white, 0.0))],
+        &[
+            (0.0, with_alpha(p.white, a)),
+            (1.0, with_alpha(p.white, 0.0)),
+        ],
     );
 }
 
@@ -583,7 +589,11 @@ fn lamp_key(
         .spec()
         .param(key)
         .map_or("", |i| frame::tr(i.label_key));
-    let resp = ui.interact(rect, ui.id().with(("tonus-lamp", key, value as i32)), Sense::click());
+    let resp = ui.interact(
+        rect,
+        ui.id().with(("tonus-lamp", key, value as i32)),
+        Sense::click(),
+    );
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name));
     let st = State::of(&resp, false);
     with_brush(ui.painter(), |b| {
@@ -607,12 +617,20 @@ fn lamp_key(
             b.dot(lamp, 7.0 * k, with_alpha(p.acc, 0.25));
             b.dot(lamp, 3.6 * k, p.acc);
             b.dot(lamp, 2.7 * k, p.acc_t);
-            b.dot(lamp + vec2(-0.5, -0.6) * k, 1.3 * k, mix(p.acc_t, p.white, 0.8));
+            b.dot(
+                lamp + vec2(-0.5, -0.6) * k,
+                1.3 * k,
+                mix(p.acc_t, p.white, 0.8),
+            );
         } else {
             b.dot(lamp, 3.6 * k, p.black);
             b.dot(lamp, 3.0 * k, mix(p.key, p.black, 0.45));
         }
-        let weight = if on { Weight::SemiBold } else { Weight::Regular };
+        let weight = if on {
+            Weight::SemiBold
+        } else {
+            Weight::Regular
+        };
         sans(11.5, p.key_ink, weight).put(
             b,
             s,
@@ -652,7 +670,7 @@ fn menu_box(
     let k = m.k;
     let r = m.r(x, y, w, h);
     let resp = ui.interact(r, id, Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let open_id = id.with("open");
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
     if resp.clicked() {
@@ -730,10 +748,22 @@ fn head(
     let label = caps(11.5, p.label, 0.12);
     let words = ["fx.tonus.src.0", "fx.tonus.src.1", "fx.tonus.src.2"];
     let midi = ss.source != Source::Scale;
-    let second = if midi { "face.tonus.track" } else { "fx.tonus.key" };
+    let second = if midi {
+        "face.tonus.track"
+    } else {
+        "fx.tonus.key"
+    };
     // The row's widths, measured in the language shown.
     let (lw, kws, kw2, sw2) = with_brush(ui.painter(), |b| {
-        let key_w = |w: &str| 22.0 + text_w(b, s, m, &sans(11.5, p.key_ink, Weight::SemiBold), Src::Key(w)) + 14.0;
+        let key_w = |w: &str| {
+            22.0 + text_w(
+                b,
+                s,
+                m,
+                &sans(11.5, p.key_ink, Weight::SemiBold),
+                Src::Key(w),
+            ) + 14.0
+        };
         (
             text_w(b, s, m, &label, Src::Key("fx.tonus.src")),
             words.map(key_w),
@@ -742,7 +772,15 @@ fn head(
         )
     });
     with_brush(ui.painter(), |b| {
-        label.put(b, s, m, (24.0, y + 18.0), lw + 4.0, Align2::LEFT_CENTER, Src::Key("fx.tonus.src"));
+        label.put(
+            b,
+            s,
+            m,
+            (24.0, y + 18.0),
+            lw + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key("fx.tonus.src"),
+        );
     });
     let mut kx = 24.0 + lw + 12.0;
     for (i, word) in words.iter().enumerate() {
@@ -761,7 +799,15 @@ fn head(
     }
     kx += 11.0;
     with_brush(ui.painter(), |b| {
-        label.put(b, s, m, (kx, y + 18.0), kw2 + 4.0, Align2::LEFT_CENTER, Src::Key(second));
+        label.put(
+            b,
+            s,
+            m,
+            (kx, y + 18.0),
+            kw2 + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key(second),
+        );
     });
     kx += kw2 + 10.0;
     if midi {
@@ -797,7 +843,15 @@ fn head(
     }
     kx += 54.0 + 16.0;
     with_brush(ui.painter(), |b| {
-        label.put(b, s, m, (kx, y + 18.0), sw2 + 4.0, Align2::LEFT_CENTER, Src::Key("fx.tonus.scale"));
+        label.put(
+            b,
+            s,
+            m,
+            (kx, y + 18.0),
+            sw2 + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key("fx.tonus.scale"),
+        );
     });
     kx += sw2 + 10.0;
     let scale = (ss.scale as usize).min(12);
@@ -851,7 +905,10 @@ fn track_menu(
         });
         return Rect::NOTHING;
     };
-    let current = app.project().effect(strip, effect).and_then(|e| e.midi_from);
+    let current = app
+        .project()
+        .effect(strip, effect)
+        .and_then(|e| e.midi_from);
     let name = current
         .and_then(|id| app.project().track(id))
         .map(|t| t.name.clone())
@@ -909,7 +966,11 @@ fn arc_a(ct: f32) -> f32 {
 fn tuner_glass(b: &mut Brush, m: &Map, p: &TonusInk) {
     let k = m.k;
     let (x, y, w, h) = TUNER;
-    b.rrect(m.r(x - 4.0, y - 4.0, w + 8.0, h + 8.0), 8.0 * k, Fill::Solid(p.glass_edge));
+    b.rrect(
+        m.r(x - 4.0, y - 4.0, w + 8.0, h + 8.0),
+        8.0 * k,
+        Fill::Solid(p.glass_edge),
+    );
     b.rrect(
         m.r(x, y, w, h),
         6.0 * k,
@@ -926,7 +987,12 @@ fn tuner_glass(b: &mut Brush, m: &Map, p: &TonusInk) {
         for i in 0..6 {
             let f = 1.0 - i as f32 / 6.0;
             b.rrect_stroke(
-                m.r(x + 2.5 + i as f32, y + 2.5 + i as f32, w - 5.0 - 2.0 * i as f32, h - 5.0 - 2.0 * i as f32),
+                m.r(
+                    x + 2.5 + i as f32,
+                    y + 2.5 + i as f32,
+                    w - 5.0 - 2.0 * i as f32,
+                    h - 5.0 - 2.0 * i as f32,
+                ),
                 (5.0 - i as f32 * 0.6).max(1.0) * k,
                 k,
                 with_alpha(p.acc, 0.06 * f * g),
@@ -941,7 +1007,15 @@ fn tuner_glass(b: &mut Brush, m: &Map, p: &TonusInk) {
     );
     let (ax, ay, ar) = ARC;
     let c = m.p(ax, ay);
-    b.arc(c, ar * k, arc_a(-50.0), arc_a(50.0), 8.0 * k, p.t_track, false);
+    b.arc(
+        c,
+        ar * k,
+        arc_a(-50.0),
+        arc_a(50.0),
+        8.0 * k,
+        p.t_track,
+        false,
+    );
     b.arc(
         c,
         ar * k,
@@ -973,7 +1047,14 @@ fn tuner_glass(b: &mut Brush, m: &Map, p: &TonusInk) {
 
 /// The tuner's live part: the note big with its glow, the two needles, what they count
 /// from, the three readings.
-fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>, buf: &mut String) {
+fn tuner_now(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &TonusInk,
+    r: Option<Reading>,
+    buf: &mut String,
+) {
     let k = m.k;
     let (x, y, w, h) = TUNER;
     let cx = x + w * 0.5;
@@ -1005,7 +1086,12 @@ fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>
     buf.clear();
     match r {
         Some(r) => {
-            let _ = write!(buf, "{}{}", crate::note_names::class(r.note), r.note.div_euclid(12) - 1);
+            let _ = write!(
+                buf,
+                "{}{}",
+                crate::note_names::class(r.note),
+                r.note.div_euclid(12) - 1
+            );
         }
         None => buf.push('\u{2014}'),
     }
@@ -1015,17 +1101,17 @@ fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>
         let g = night(p);
         let tw = text_w(b, s, m, &note, Src::Str(buf));
         let (top, cap) = (y + 82.0 - 40.0, 40.0);
-        let cols = (tw / 12.0).ceil().max(1.0) as usize;
+        let cols = (tw / 8.0).ceil().max(1.0) as usize;
         for i in 0..cols {
-            for j in 0..3 {
+            for j in 0..4 {
                 let gx = cx - tw * 0.5 + tw * (i as f32 + 0.5) / cols as f32;
-                let gy = top + cap * (0.18 + 0.32 * j as f32);
+                let gy = top + cap * (0.12 + 0.25 * j as f32);
                 crate::kit::light::glow(
                     b,
                     m.p(gx, gy),
-                    (13.0 + 4.0 * g) * k,
+                    (10.0 + 3.0 * g) * k,
                     p.acc,
-                    0.13 + 0.17 * g,
+                    0.08 + 0.12 * g,
                 );
             }
         }
@@ -1063,7 +1149,11 @@ fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>
     buf.clear();
     match r {
         Some(r) => {
-            let name = format!("{}{}", crate::note_names::class(r.note), r.note.div_euclid(12) - 1);
+            let name = format!(
+                "{}{}",
+                crate::note_names::class(r.note),
+                r.note.div_euclid(12) - 1
+            );
             let key = if r.left_alone {
                 "face.tonus.left_alone"
             } else {
@@ -1073,7 +1163,15 @@ fn tuner_now(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, r: Option<Reading>
         }
         None => buf.push_str(frame::tr("tonus.no_voice")),
     }
-    from.put(b, s, m, (cx, ay + 22.0), w - 24.0, Align2::CENTER_CENTER, Src::Str(buf));
+    from.put(
+        b,
+        s,
+        m,
+        (cx, ay + 22.0),
+        w - 24.0,
+        Align2::CENTER_CENTER,
+        Src::Str(buf),
+    );
     // The readings: a row each, the name at the left, the value at the right.
     let ry = y + h - 140.0;
     let rows: [(&str, Option<f32>, Option<Color32>); 3] = [
@@ -1155,7 +1253,10 @@ struct Knob {
 fn foot_well<const W: u32, const CW: u32>(rect: Rect, _s: &Style) -> Rect {
     let kk = rect.width() / CW as f32;
     Rect::from_min_size(
-        pos2(rect.center().x - W as f32 * 0.5 * kk, rect.bottom() - 22.0 * kk),
+        pos2(
+            rect.center().x - W as f32 * 0.5 * kk,
+            rect.bottom() - 22.0 * kk,
+        ),
         vec2(W as f32, 22.0) * kk,
     )
 }
@@ -1263,11 +1364,51 @@ fn deck_knobs() -> [Knob; 9] {
             pill: &pct,
         },
         small("human", "fx.tonus.human", 374.0, y + 50.0, 0.0, 86.0, &pct),
-        small("flex", "fx.tonus.flex", 464.0, y + 50.0, 0.0, 86.0, &super::cents_pill),
-        small("vib", "face.tonus.singers", 576.0, y + 50.0, 0.5, 74.0, &signed_pct),
-        small("vdepth", "fx.tonus.vdepth.short", 652.0, y + 50.0, 0.0, 74.0, &super::cents_pill),
-        small("vrate", "fx.tonus.vrate", 728.0, y + 50.0, 0.375, 74.0, &super::rate_pill),
-        small("throat", "fx.tonus.throat", 926.0, y + 50.0, 0.5, 100.0, &throat_pill),
+        small(
+            "flex",
+            "fx.tonus.flex",
+            464.0,
+            y + 50.0,
+            0.0,
+            86.0,
+            &super::cents_pill,
+        ),
+        small(
+            "vib",
+            "face.tonus.singers",
+            576.0,
+            y + 50.0,
+            0.5,
+            74.0,
+            &signed_pct,
+        ),
+        small(
+            "vdepth",
+            "fx.tonus.vdepth.short",
+            652.0,
+            y + 50.0,
+            0.0,
+            74.0,
+            &super::cents_pill,
+        ),
+        small(
+            "vrate",
+            "fx.tonus.vrate",
+            728.0,
+            y + 50.0,
+            0.375,
+            74.0,
+            &super::rate_pill,
+        ),
+        small(
+            "throat",
+            "fx.tonus.throat",
+            926.0,
+            y + 50.0,
+            0.5,
+            100.0,
+            &throat_pill,
+        ),
         // The tuner's two fields: the reference and the transposition.
         Knob {
             key: "a4",
@@ -1298,7 +1439,14 @@ fn trans_field() -> Knob {
 }
 
 /// The face's knobs and fields, each with every gesture of the kit's cell.
-fn knobs(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &TonusInk, hits: &mut Hits) {
+fn knobs(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    m: &Map,
+    p: &TonusInk,
+    hits: &mut Hits,
+) {
     hits.knobs.clear();
     let all = deck_knobs();
     for kn in all.iter().copied().chain(std::iter::once(trans_field())) {
@@ -1365,15 +1513,15 @@ fn knob_cell(
     if kn.ends {
         // Speed's scale is its two printed ends: Hard (0 ms) and Natural.
         for (v, key, dx, align) in [
-            (0.0, "tonus.hard", 2.0, Align2::RIGHT_CENTER),
-            (1.0, "face.tonus.natural", -2.0, Align2::LEFT_CENTER),
+            (0.0, "tonus.hard", -1.0, Align2::RIGHT_CENTER),
+            (1.0, "face.tonus.natural", 1.0, Align2::LEFT_CENTER),
         ] {
             let e = part::at(pos2(cx, cy), kn.r + 12.0, part::ang(v));
             sans(11.0, p.scale, Weight::Regular).put(
                 b,
                 s,
                 m,
-                (e.x + dx, e.y + 12.0),
+                (e.x + dx, e.y + 9.0),
                 70.0,
                 align,
                 Src::Key(key),
@@ -1460,7 +1608,17 @@ fn deck_words(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk) {
     ] {
         title(b, s, m, p, x, y, w, key);
     }
-    fit_caps(b, s, m, 11.5, p.label, 0.10, Src::Key("fx.tonus.formant"), 100.0).put(
+    fit_caps(
+        b,
+        s,
+        m,
+        11.5,
+        p.label,
+        0.10,
+        Src::Key("fx.tonus.formant"),
+        100.0,
+    )
+    .put(
         b,
         s,
         m,

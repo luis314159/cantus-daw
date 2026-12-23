@@ -313,9 +313,25 @@ fn the_booth_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     }
     r.frames(2);
     for w in [
-        "Targets", "Scale", "MIDI notes", "MIDI melody", "Key", "Minor", "Retune",
-        "Expression", "Vibrato", "Voice", "Note sung", "Reference A4", "Transpose",
-        "Keep", "Follow", "Target", "Removed", "Left alone", "now",
+        "Targets",
+        "Scale",
+        "MIDI notes",
+        "MIDI melody",
+        "Key",
+        "Minor",
+        "Retune",
+        "Expression",
+        "Vibrato",
+        "Voice",
+        "Note sung",
+        "Reference A4",
+        "Transpose",
+        "Keep",
+        "Follow",
+        "Target",
+        "Removed",
+        "Left alone",
+        "now",
     ] {
         assert!(r.has(w), "«{w}» on the booth");
     }
@@ -341,7 +357,10 @@ fn the_booth_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.click(r.hits().targets[2].center());
     assert_eq!(r.get("src"), 2.0, "MIDI melody");
     r.frames(1);
-    assert!(r.has("Track") && r.has("Held now"), "played by notes: the track");
+    assert!(
+        r.has("Track") && r.has("Held now"),
+        "played by notes: the track"
+    );
     assert!(r.hits().key == Rect::NOTHING && r.hits().track != Rect::NOTHING);
     r.apart("MIDI");
     seen.extend(r.controls());

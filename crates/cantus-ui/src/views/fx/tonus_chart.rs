@@ -128,10 +128,7 @@ fn follow(face: &mut Face, now: f64) -> i32 {
 fn keys(m: &Map, lo: i32) -> impl Iterator<Item = (i32, Rect)> + '_ {
     (lo..lo + LANES).map(move |note| {
         let top = lane_top(lo, note);
-        (
-            note,
-            m.r(CHART.0, top + 0.5, KEYS_W - 2.0, lane_h() - 1.0),
-        )
+        (note, m.r(CHART.0, top + 0.5, KEYS_W - 2.0, lane_h() - 1.0))
     })
 }
 
@@ -227,9 +224,7 @@ fn column_ui(
                 face.buf_tip.push_str(frame::tr("tonus.keys_tip"));
                 hint::set_text(ui.ctx(), name, &face.buf_tip, Caps::NONE);
             }
-            _ if editable => {
-                hint::set_text(ui.ctx(), frame::tr("tonus.keys_tip"), "", Caps::NONE)
-            }
+            _ if editable => hint::set_text(ui.ctx(), frame::tr("tonus.keys_tip"), "", Caps::NONE),
             _ => hint::set_text(ui.ctx(), frame::tr("tonus.midi_held"), "", Caps::NONE),
         }
         // The wheel scrolls the lanes: up for higher notes.
@@ -282,7 +277,15 @@ fn stroke(b: &mut Brush, pts: &mut Vec<Pos2>, w: f32, color: egui::Color32) {
 }
 
 /// The paper, its lanes and time grid, the key column with its lamps and caps.
-fn paper(b: &mut Brush, m: &Map, p: &TonusInk, lo: i32, classes: (u16, u16), editable: bool, hover: Option<i32>) {
+fn paper(
+    b: &mut Brush,
+    m: &Map,
+    p: &TonusInk,
+    lo: i32,
+    classes: (u16, u16),
+    editable: bool,
+    hover: Option<i32>,
+) {
     let k = m.k;
     let (x, y, w, h) = CHART;
     let lane = lane_h();
@@ -414,7 +417,11 @@ fn names(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, lo: i32, buf: &mut Str
             crate::note_names::class(note),
             note.div_euclid(12) - 1
         );
-        let ink = if is_black(pc) { p.key_black_ink } else { p.paper_ink };
+        let ink = if is_black(pc) {
+            p.key_black_ink
+        } else {
+            p.paper_ink
+        };
         // The Cs stronger: the octaves at a glance.
         let words = if pc == 0 {
             mono(11.5, ink)
@@ -435,7 +442,14 @@ fn names(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, lo: i32, buf: &mut Str
 
 /// Sung and out over the last three seconds; an arrow at the edge for a voice now out of
 /// the lanes in view. Returns the columns drawn and the voiced ones.
-fn traces(b: &mut Brush, m: &Map, p: &TonusInk, face: &mut Face, lo: i32, dt: f32) -> (usize, usize) {
+fn traces(
+    b: &mut Brush,
+    m: &Map,
+    p: &TonusInk,
+    face: &mut Face,
+    lo: i32,
+    dt: f32,
+) -> (usize, usize) {
     let k = m.k;
     let (top, bottom) = (CHART.1, CHART.1 + CHART.3);
     let n = face.cols.len();
@@ -468,7 +482,10 @@ fn traces(b: &mut Brush, m: &Map, p: &TonusInk, face: &mut Face, lo: i32, dt: f3
             let y = pitch_y(lo, v);
             if v > 0.0 && (y < top || y > bottom) {
                 let (edge, dir) = if y < top { (top, 1.0) } else { (bottom, -1.0) };
-                let tip = (RIGHT - 22.0 - if output { 0.0 } else { 12.0 }, edge + dir * 2.0);
+                let tip = (
+                    RIGHT - 22.0 - if output { 0.0 } else { 12.0 },
+                    edge + dir * 2.0,
+                );
                 let base = edge + dir * 9.0;
                 b.polygon(
                     &[
@@ -506,18 +523,46 @@ fn legend(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, editable: bool) {
         match kind {
             0 => b.dot(c, 3.6 * k, p.acc_t),
             1 => {
-                b.segment(m.p(lx + 1.0, y - 7.0), m.p(lx + 7.0, y - 1.0), 1.5 * k, p.label, false);
-                b.segment(m.p(lx + 1.0, y - 1.0), m.p(lx + 7.0, y - 7.0), 1.5 * k, p.label, false);
+                b.segment(
+                    m.p(lx + 1.0, y - 7.0),
+                    m.p(lx + 7.0, y - 1.0),
+                    1.5 * k,
+                    p.label,
+                    false,
+                );
+                b.segment(
+                    m.p(lx + 1.0, y - 1.0),
+                    m.p(lx + 7.0, y - 7.0),
+                    1.5 * k,
+                    p.label,
+                    false,
+                );
             }
             _ => b.circle_stroke(c, 3.6 * k, 1.4 * k, p.label),
         }
         let tw = text_w(b, s, m, &words, Src::Key(key));
-        words.put(b, s, m, (lx + 14.0, y), tw + 4.0, Align2::LEFT_CENTER, Src::Key(key));
+        words.put(
+            b,
+            s,
+            m,
+            (lx + 14.0, y),
+            tw + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         lx += 14.0 + tw + 20.0;
     }
     let time = mono(11.0, p.dim);
     for (t, word) in [(-2.0f32, "\u{2212}2 s"), (-1.0, "\u{2212}1 s")] {
-        time.put(b, s, m, (time_x(t), y), 60.0, Align2::CENTER_CENTER, Src::Str(word));
+        time.put(
+            b,
+            s,
+            m,
+            (time_x(t), y),
+            60.0,
+            Align2::CENTER_CENTER,
+            Src::Str(word),
+        );
     }
     time.put(
         b,
@@ -552,7 +597,13 @@ pub(super) fn chart_ui(
         .ctx()
         .pointer_hover_pos()
         .filter(|_| editable)
-        .and_then(|q| face.hits.keys.iter().find(|(_, r)| r.contains(q)).map(|(n, _)| *n));
+        .and_then(|q| {
+            face.hits
+                .keys
+                .iter()
+                .find(|(_, r)| r.contains(q))
+                .map(|(n, _)| *n)
+        });
     let plot = m.r(x0(), CHART.1, CHART.2 - KEYS_W, CHART.3);
     face.hits.plot = plot;
     if ui.rect_contains_pointer(plot) {
@@ -576,10 +627,7 @@ pub(super) fn chart_ui(
             if (lo..lo + LANES).contains(&r.note) {
                 let top = lane_top(lo, r.note);
                 let yb = top + lane_h() * 0.5;
-                b.rect(
-                    m.r(RIGHT - 6.0, top, 6.0, lane_h()),
-                    Fill::Solid(p.out_ink),
-                );
+                b.rect(m.r(RIGHT - 6.0, top, 6.0, lane_h()), Fill::Solid(p.out_ink));
                 b.polygon(
                     &[
                         m.p(RIGHT + 5.0, yb - 5.0),
