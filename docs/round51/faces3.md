@@ -250,6 +250,8 @@ new command in this batch.
 | Saltus | `views/fx/saltus_leap.rs`, `saltus_glass.rs` | `built/saltus.jpg` (+ Harmony, Octave, Pedal beside their boards) | 5 5 5 5 4.5 | 9.8 |
 | Exemplar | `views/inst/sampler_station.rs`, `_glass.rs`, `_rows.rs` | `built/exemplar.jpg` | 4 5 5 5 5 | 9.6 |
 | Porta | `views/fx/gate_door.rs`, `gate_lcd.rs` | `built/porta.jpg` (+ Transfer, Key filter, Notes) | 5 5 5 5 4 | 9.6 |
+| Tonus | `views/fx/tonus_booth.rs`, `tonus_chart.rs` | `built/tonus.jpg` (+ targets from MIDI) | 5 5 5 4.5 4.5 | 9.6 |
+| Culmen | `views/fx/maximizer_summit.rs`, `maximizer_glass.rs`, `maximizer_deck.rs` (window 1240 × 720) | `built/culmen.jpg` (+ two bands, Delta on) | 5 5 5 4.5 5 | 9.8 |
 
 - **Flexus** — the CRT «the comb across the sweep»: across is the wet's delay against the dry
   (−5…+5 ms through zero with the lime «0 · dry» line, else 0…5/10/15 ms), 14 orders of notches
@@ -282,6 +284,28 @@ new command in this batch.
   carry the note-ons with their velocity (Level mode unchanged; Classic's Hits capture now
   captures notes in Notes mode); a DSP test holds it. Left: the boards' mono semibold (now
   possible, below).
+
+- **Tonus** — the booth: the Targets lamp keys (Scale / MIDI notes / MIDI melody) with Key and
+  Scale (or the Track when the targets come from MIDI); the tuner with the note large and a
+  needle each for the sung pitch and the output in cents from the target (Sung / Out / Shift);
+  A4 and Transpose are real fields; the chart paper's 20 lanes (C3–G4 until a voice says
+  otherwise) — the key column is the per-note control (click: target/removed, right-click: left
+  alone, one undo each), scrolling with ▲/▼ and the wheel and following the voice; the deck
+  (Retune, Expression, Vibrato, Voice). At rest the chart scrolls 0.25 s into a silence, then
+  holds, and fills the silent stretch when the voice returns so the time axis stays true.
+  «Reset notes» moved to the ⋯ menu. Left: Speed's travel is linear 0–400 ms where the board
+  drew a square-root scale (a taper would be a model change); the Night glow is discs over the
+  note's box rather than hugging its letters.
+- **Culmen** — the summit: Loudness (the target menu and well, M and S bars to the summit mark,
+  the integrated value large with its verdict, six readings, Learn and Reset, all from the
+  column energies the unit sends), Gain over time (output peaks filled, input as a line, the
+  brickwall's reduction from the top, the ceiling dragged on the plot, four band lanes, the Δ
+  badge), Brickwall (Drive, Ceiling, Character), Hear (Output/1:1/Match, Δ, true peak, DC,
+  Dither, noise shaping), Bands (count, crossover, slopes, four band modules with their real
+  transfer curves and on/solo, the selected band large with Stereo / Mid / Side, thresholds,
+  ratios and ranges dragged on its curve). The full band's S takes no click (the core has no
+  `all.solo`); its help says so. Left: the gain picture is busier than the board's (the real
+  limiter on the demo mix at 7 dB of drive); the Δ badge sits over the plot's corner.
 
 **Shared, for the whole house:** `Words::mono_strong()` (Plex Mono Medium through the kit's
 text, `Role::mono_strong`) — the boards' mono at 500–600 that Saltus, Porta and Speculum could

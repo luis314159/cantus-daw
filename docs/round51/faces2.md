@@ -377,8 +377,8 @@ first (`085f6f14e`) and the shared fixes last.
 | Phasis | `phasis_sweep.rs`, `phasis_law.rs` | `built/phasis.jpg` (+ lamp vibe) | 5 5 5 5 4.5 | 9.8 |
 | Speculum | `speculum_bridge.rs`, `speculum_glass.rs`, `speculum_smooth.rs` | `built/speculum.jpg` (+ on a song's master, the five other views) | 5 5 5 5 4.5 | 9.8 |
 | Discrimen | `discrimen_beams.rs`, `discrimen_lanes.rs` | `built/discrimen.jpg` | 5 4.5 5 5 5 | 9.8 |
-| Aula | `aula_plaque.rs`, `aula_glass.rs` (window 1100 × 640) | `built/aula.jpg` (+ reverse, plate) | 5 4.5 4.5 4.5 4.5 | 9.2 |
-| Nitor | `nitor_sun.rs`, `nitor_glass.rs`, `nitor_lowend.rs` | `built/nitor.jpg` | 5 4.5 5 4.5 4.5 | 9.4 |
+| Aula | `aula_plaque.rs`, `aula_glass.rs` (window 1100 × 640) | `built/aula.jpg` (+ reverse, plate) | 5 4.5 4.5 4.5 4.5 → 5 4.5 5 5 4.5 | 9.6 |
+| Nitor | `nitor_sun.rs`, `nitor_glass.rs`, `nitor_lowend.rs` | `built/nitor.jpg` | 5 4.5 5 4.5 4.5 → 5 5 5 4.5 4.5 | 9.6 |
 
 (The arrows are the shared fixes below: Anulus's and Translatio's Slate covering was darker
 than the board until the palette's room was taken from the installed theme.)
@@ -466,3 +466,41 @@ than the board until the palette's room was taken from the installed theme.)
   `T_SUB` … were already sent). Left: the readings are the demo's real ones (Sub now −27 dBFS
   where the board drew −9.6); the header shows «Default» where the board shows the preset's
   name; Mix and Output 4 px higher so their wells stay in the body at 75 %.
+
+### The second pass (22/12)
+
+- **Shared:** every round-51 face picks its palette's room from the installed theme
+  (`tokens::current()`; the unit frame's style mixed Night part of the way, so Slate faces —
+  the first five too — were darker than their boards: Tremor's covering 22/31/29 against
+  29/40/38, now equal); `shoot_skins` places the editor at the canvas's corner (placed for the
+  first time it kept 8 points off the edges, which cut the right edge and the status strip on
+  every 100 % shot — the strip itself measures as the board's: same glyphs, same 24-point band);
+  `Words::mono_strong()` (Plex Mono Medium) for the boards' bold mono.
+- **Aula** — the lows and highs are measured on the response as it plays (in the engine's kernel
+  build, off the audio thread; the 12 kHz preview only while a drag changes it); the gold body
+  under, the blue over; the Tone inset placed where it covers the least of the response; chips
+  beside their dots. Measuring that showed the built-in halls keeping their highs too long
+  (`docs/round51/aula-bands.md`: T30 per octave band against Beranek and ISO 9613-1), so
+  **`DSP_VERSION` 26**: wood, live, the chambers and the halls split their late field with
+  fourth-order Linkwitz–Riley filters and take ISO 9613-1's air by absolute time, their RT
+  retuned to the surfaces' (bass ratio 1.16–1.20), their loudness on music kept; small rooms,
+  plates and springs the same bits. Golden hashes of the engine's Aula at its starting preset
+  (concert, cathedral, plate, spring; `tests/aula_golden.rs`), and ADR 0022 amended: Aula's
+  responses are built on the store's worker and handed to the engine at a later poll (renders,
+  freeze and listen stay synchronous). Before/after clips: `crates/cantus-ui/examples/aula_clips.rs`.
+- **Nitor** — the demo loads «Gentle shine» from the factory list as a user does (the header names
+  it, marked changed), the demo's bass held through the beat (Sub now −18 dBFS), Mix and Output
+  back at the board's r 26 inside their plate. The board's Sub now −9.6 and heard +0.2 cannot be
+  reached with its own ring values; the face shows the real readings.
+- **Speculum** — the shots play a 32-second demo song in sections (drums, bass line, pad, a
+  room, width), and a second shot puts Speculum on the master of the demo song «heart»
+  (`shoot_skins --master`); the average is drawn over 1/6 octave and the held peak over 1/12
+  (Hann windows in log frequency, power per band referred to the 1 kHz band — IEC 61260-1's
+  convention, named in the hover help), the spectrogram rows smoothed the same way.
+
+**What is left in this batch** (the owner's eye decides the rest): Delay's Night scale numbers a
+little less pink than the board's and «1/4» not singled out; Anulus's real IN trace busier than
+the drawn one; Aula's halls start with their highs a few dB above the lows for the first second
+(true of these responses); Speculum's low mids ripple a few dB on a single track at 1/6 octave;
+Discrimen's and Phasis's speck as the kit's faint `TolexFine` (no speck tile yet — an extra
+atlas tile once made the gallery repack every frame).
