@@ -15,7 +15,6 @@ face.lamina.flux = flujo
 face.lamina.capacitance = capacidad
 face.lamina.gap = distancia
 face.lamina.offset = desplazamiento
-face.lamina.offset.short = despl.
 face.lamina.what = Lo que produce
 face.lamina.swing_word = oscilación
 face.lamina.out = salida

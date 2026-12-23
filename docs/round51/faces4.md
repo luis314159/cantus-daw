@@ -369,7 +369,7 @@ python -I page4.py              # preguntas.html
 python -I doc4.py               # the generated tables in this file
 ```
 
-## Built (23/12, in progress)
+## Built (23–27/12)
 
 Built the way batches 2 and 3 were (`docs/round51/faces2.md` and `faces3.md`, «Built»): the
 approved A is the unit's default face, the face it replaces kept as *Classic* in the ⋯ menu, the
@@ -384,6 +384,10 @@ a `faces_words_fit` entry, the display checker at 0 findings, a sheet in `docs/r
 | Multiplex | `views/fx/multiband_curtains.rs`, `multiband_glass.rs` (window 1040 × 640) | `built/multiplex.jpg` | 5 5 5 5 4.5 | 9.8 |
 | Comparatio | `views/fx/comparatio_difference.rs`, `comparatio_glass.rs` (window 1400 × 900) | `built/comparatio.jpg` (+ blind test, loop) | 5 5 5 4.5 5 | 9.8 |
 | Fides | `views/inst/fides_plan.rs`, `fides_plan_paper.rs`, `fides_plan_marks.rs` | `built/fides.jpg` (+ string, bell, pan) | 5 5 5 5 4.5 | 9.8 |
+| Fractus | `views/fx/fractus_lanes.rs`, `fractus_deck.rs`, `fractus_cloud.rs`, `fractus_parts.rs` (window 1340 × 720) | `built/fractus.jpg` (+ filter lane, Spanish) | 5 5 5 4.5 5 | 9.8 |
+| Lamina | `views/inst/epiano_tine.rs`, `epiano_tine_glass.rs` | `built/lamina.jpg` (+ reed, far gap, centred pole) | 5 5 5 5 4.5 | 9.8 |
+| Pulsus | `views/pulsus_editor_face.rs`, `_vfd.rs`, `_keys.rs` | `built/pulsus.jpg` (+ snare, low tom, open hat) | 5 5 5 5 4.5 | 9.8 |
+| Rota | `views/fx/rota_moon.rs`, `rota_glass.rs` (window 1260 × 700) | `built/rota.jpg` (+ Fast, brake) | 5 5 5 5 4.5 | 9.8 |
 
 - **Comprimo** — paper and needle: the chart recorder (history columns, IN/GR/OUT and held
   peaks from the meter Classic read), the backlit VU with the classic ballistics and the real
@@ -425,6 +429,35 @@ a `faces_words_fit` entry, the display checker at 0 findings, a sheet in `docs/r
   ⋯ Keyboard / Macros / Modulation toggles fold the bands and the board closes over them. Left:
   Paper's 0.6-px grid is one pixel at half alpha; the other resonators' elevations follow the
   Marimba's style without a board of their own.
+
+- **Fractus** — the lanes: ten lanes on the scope glass, each name opening its module below in
+  place of the four pages (the owner's pick); blocks as tall as their amount, notched starts,
+  dashed edges under 100 % chance, the playing step lit, the LED row and the seven-segment counter;
+  each lane's main setting in a well at its row's end; the grain cloud's own glass with Freeze and
+  all eleven cloud and grain knobs; the picked block's Amount and Chance; all 47 parameters
+  reachable. Left: the spray band drawn from the position to position + spray (the DSP's law, the
+  board drew ±spray/2); grain lenses one height (telemetry carries no level per grain).
+- **Lamina** — the tine and its pickup: the tine's (or reed's) length for the key, the first
+  mode's swing ×5, the flux (or capacitance) curve, the output cycle and its five harmonics (a DFT
+  in the UI), the dampers' curve — all from the DSP's laws; the key, velocity, swing, pedal and
+  dampers from the existing telemetry; the pole piece drags for offset and gap, the lift point
+  along the pedal graph; the reed engine and far settings drawn in the same style.
+- **Pulsus** — the hit at the centre: the pad rendered through the real DSP with its envelope and
+  pitch on a log axis («Kick · 43.7 Hz = F1 +0 ct»), handles A/H/D and P/T on the rails (a drag now
+  moves by how far the handle moves — it fixes the old absolute D drag that ran away), Tune and
+  Decay heroes with leads, Character for every voice, the keys with choke buses, FX chips, mute and
+  sample drop, the legend line with the kit's model and Add insert. Fixed on the way: Pulsus's ⋯,
+  kit and size menus closed on the click that opened them (`popup_pass`).
+- **Rota** — the half moon: the switch (left/middle/right sets the speed, following the unit as
+  notes throw it), the rockers, eleven numbered dials; rev counters on a log 20…500 rpm scale with
+  the telemetry's needles, the cabinet from above with the drum's fan and the horn's ghosts swept in
+  the last 0.1 s at the engine's angles and the microphones as drag handles, and the ramps on the
+  DSP's lag law with «now» read back from the rotors' rpm. Left: the rotors stand at their real
+  angles, not the board's pose; the dial bodies take a vertical gradient (the kit has no
+  disc-clipped radial); Cherry and Black stay on Classic.
+
+**Every face of this batch** sits about 5 points higher than its board: the app frame's header is
+33 points where the boards' shell was 38 — one shared offset, not a face's layout.
 
 **Shared, since batch 3:** IBM Plex Sans SemiBold Italic (the published file, unmodified — the
 OFL's reserved name «Plex» rules out a subset; `Weight::SemiBoldItalic`, notices regenerated,
