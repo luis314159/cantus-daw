@@ -61,7 +61,7 @@ pub const ROTA_SLATE: RotaPal = RotaPal {
     lid_edge: hsl(25.5, 0.3143, 0.4118),
     pointer: hsl(36.4, 0.5600, 0.9020),
     horn_paper: hsl(206.1, 0.4894, 0.2765),
-    drum_paper: hsl(7.7, 0.5962, 0.4078),
+    drum_paper: hsl(8.0, 0.6250, 0.3765),
     glow: 0.0,
     shade: 0.45,
 };
@@ -112,7 +112,7 @@ pub const ROTA_NIGHT: RotaPal = RotaPal {
     lid_edge: hsl(25.5, 0.3143, 0.4118),
     pointer: hsl(36.4, 0.5600, 0.9020),
     horn_paper: hsl(206.1, 0.4894, 0.2765),
-    drum_paper: hsl(7.7, 0.5962, 0.4078),
+    drum_paper: hsl(8.0, 0.6250, 0.3765),
     glow: 2.2,
     shade: 0.55,
 };
@@ -163,7 +163,7 @@ pub const ROTA_PAPER: RotaPal = RotaPal {
     lid_edge: hsl(25.5, 0.3143, 0.4118),
     pointer: hsl(36.4, 0.5600, 0.9020),
     horn_paper: hsl(206.1, 0.4894, 0.2765),
-    drum_paper: hsl(7.7, 0.5962, 0.4078),
+    drum_paper: hsl(8.0, 0.6250, 0.3765),
     glow: 0.0,
     shade: 0.14,
 };

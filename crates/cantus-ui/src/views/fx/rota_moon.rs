@@ -247,7 +247,10 @@ pub(super) fn body_ui(
             face.baked_for = Some(key);
         }
         for (key, x, y, w) in TITLES {
-            title(b, &s, &m, &p, (x, y, w), key);
+            // The brake's lamp sits over the cheek's rule: the rule parts round it.
+            let gap =
+                (key == "rota.d.speed" && shown == 0).then_some((MOON.0 - 14.0, MOON.0 + 14.0));
+            title(b, &s, &m, &p, (x, y, w), key, gap);
         }
     });
     // The controls that change the settings first, so this frame draws what they set.
@@ -407,7 +410,15 @@ fn ground(b: &mut Brush, m: &Map, p: &RotaInk) {
 }
 
 /// A section's name: a steel-blue tab, wide capitals, a printed rule to the section's end.
-fn title(b: &mut Brush, s: &Style, m: &Map, p: &RotaInk, (x, y, w): (f32, f32, f32), key: &str) {
+fn title(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &RotaInk,
+    (x, y, w): (f32, f32, f32),
+    key: &str,
+    gap: Option<(f32, f32)>,
+) {
     let k = m.k;
     b.rrect(m.r(x, y - 10.0, 3.0, 12.0), k, Fill::Solid(p.acc));
     let got = Words::new(12.0, p.label).strong().caps(12.0 * 0.14).put(
@@ -421,8 +432,18 @@ fn title(b: &mut Brush, s: &Style, m: &Map, p: &RotaInk, (x, y, w): (f32, f32, f
     );
     let x0 = got.right() + 10.0 * k;
     let x1 = m.p(x + w, 0.0).x;
-    if got.is_positive() && x0 < x1 {
-        b.hline(x0, x1, m.p(0.0, y - 4.0).y, k, p.rule);
+    let yy = m.p(0.0, y - 4.0).y;
+    match gap {
+        Some((g0, g1)) => {
+            let (g0, g1) = (m.p(g0, 0.0).x, m.p(g1, 0.0).x);
+            for (a, z) in [(x0, g0.min(x1)), (g1.max(x0), x1)] {
+                if got.is_positive() && a < z {
+                    b.hline(a, z, yy, k, p.rule);
+                }
+            }
+        }
+        None if got.is_positive() && x0 < x1 => b.hline(x0, x1, yy, k, p.rule),
+        None => {}
     }
 }
 

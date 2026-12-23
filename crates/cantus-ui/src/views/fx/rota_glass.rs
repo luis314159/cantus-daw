@@ -524,7 +524,9 @@ pub fn above(
         b,
         s,
         m,
-        (AC.0, AC.1 + ch * 0.5 + 16.0),
+        // A little lower than the board's 16: the horn pointing at the front reaches 9
+        // points past the lid, and its bell must not cover the word.
+        (AC.0, AC.1 + ch * 0.5 + 23.0),
         cw,
         Align2::CENTER_CENTER,
         Src::Key("rota.d.front"),
