@@ -369,7 +369,7 @@ fn band_module(
         return;
     }
     // The lamps on its head: on (the power sign) and solo (S); the full band has no solo —
-    // it is the whole sound — so its S stays dark and says why.
+    // it is the whole sound — so its S stays dark, takes no click and says why.
     for j in 0..2 {
         let field = if j == 0 { "on" } else { "solo" };
         let kr = (
@@ -397,7 +397,8 @@ fn band_module(
             b.rrect(r, 3.0 * k, Fill::Solid(g));
             b.rrect_stroke(r, 3.0 * k, k, p.vgrid_hi);
             let ink = if on { p.outc } else { p.v_dim };
-            let ink = if real { ink } else { with_alpha(ink, 0.4) };
+            // The full band's S is the board's (dark, as an S at rest): its help says why
+            // it does nothing.
             if j == 0 {
                 power(b, m.p(kr.0 + 9.0, y + 14.0), k, ink);
             } else {
@@ -755,8 +756,8 @@ fn editor(
     let place = key(band, "place");
     let now = host.spec().get(place).round() as usize;
     let mut picked = None;
-    for i in 0..3 {
-        const WORDS: [&str; 3] = ["mb.place.0", "mb.place.1", "mb.place.2"];
+    const WORDS: [&str; 3] = ["mb.place.0", "mb.place.1", "mb.place.2"];
+    for (i, word) in WORDS.iter().enumerate() {
         let (r, clicked) = key_ui(
             ui,
             s,
@@ -764,11 +765,11 @@ fn editor(
             p,
             host,
             (CURVE.0 + i as f32 * (kw3 + 4.0), ny + 312.0, kw3, 24.0),
-            Src::Key(WORDS[i]),
+            Src::Key(word),
             i == now,
             Role::Choice(place),
             ui.id().with(("culmen-place", i)),
-            frame::tr(WORDS[i]),
+            frame::tr(word),
             frame::tr("fx.max.place_tip"),
         );
         hits.place[i] = r;

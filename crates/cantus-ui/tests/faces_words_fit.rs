@@ -405,3 +405,8 @@ fn porta() {
 fn tonus() {
     fits(EffectKind::AutoTune);
 }
+
+#[test]
+fn culmen() {
+    fits(EffectKind::Maximizer);
+}

@@ -432,6 +432,7 @@ pub(super) fn shaded_disc(b: &mut Brush, c: Pos2, r: f32, at: impl Fn(Pos2) -> C
 /// The LED-ring encoder (`KnobShape::Custom(led_ring_encoder)`) at screen `c`, radius `r`
 /// board points: a ring of LED dots lit from `from` to the value `v` (0…1), a knurled black
 /// encoder with a lit rim, its cap, its pointer. The hero has 27 dots, the others 15.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn encoder(
     b: &mut Brush,
     m: &Map,
@@ -1235,6 +1236,22 @@ fn wall(
     }
 }
 
+/// A toggle key of Hear: its parameter, where (board), its word and its help.
+type Toggle = (
+    &'static str,
+    (f32, f32, f32, f32),
+    &'static str,
+    &'static str,
+);
+/// A menu of Hear: its parameter, its name, its words per value, how many, its help.
+type Menu<'a> = (
+    &'static str,
+    &'static str,
+    &'a dyn Fn(usize) -> String,
+    usize,
+    &'static str,
+);
+
 /// What you hear: Output / 1:1 / Match, Delta, True peak and the DC filter, Dither and its
 /// noise shaping — on one grid, 28 points between every item.
 fn hear(
@@ -1278,7 +1295,7 @@ fn hear(
     if let Some(i) = picked {
         host.set("monitor", i as f32, None);
     }
-    let toggles: [(&str, (f32, f32, f32, f32), &str, &str); 3] = [
+    let toggles: [Toggle; 3] = [
         (
             "delta",
             (ox + 16.0, oy + 42.0 + step, ow - 32.0, kh),
@@ -1339,7 +1356,7 @@ fn hear(
     };
     const SHAPES: [&str; 3] = ["lim.shape.0", "lim.shape.1", "lim.shape.2"];
     let shape = |i: usize| crate::i18n::t(SHAPES[i.min(2)]);
-    let menus: [(&str, &str, &dyn Fn(usize) -> String, usize, &str); 2] = [
+    let menus: [Menu<'_>; 2] = [
         ("dither", "fx.max.dither", &dither, 6, "fx.max.dither_tip"),
         ("shape", "fx.max.shape", &shape, 3, "face.culmen.shape_tip"),
     ];

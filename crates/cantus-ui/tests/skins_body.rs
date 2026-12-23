@@ -133,6 +133,7 @@ const COMPOSED: &[&str] = &[
     "saltus",
     "gate",
     "tonus",
+    "culmen",
 ];
 
 fn vertices_in(
