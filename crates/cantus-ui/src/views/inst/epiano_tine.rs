@@ -861,9 +861,10 @@ fn rocker(
 
 // ---- the rail ------------------------------------------------------------------------------
 
-/// The tremolo's three modes, in its switch's order.
+/// The tremolo's three modes, in its switch's order (the classic switch's words: each drawn
+/// whole where it fits, else its short form — «The engine's» is «Auto» on the rocker).
 const TREMS: [&str; 3] = [
-    "epiano.trem_auto.short",
+    "epiano.trem_auto",
     "epiano.trem_pan",
     "epiano.trem_amp",
 ];
