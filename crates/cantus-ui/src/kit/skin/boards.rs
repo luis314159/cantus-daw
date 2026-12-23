@@ -157,6 +157,32 @@ pub use pulsus::*;
 mod rota;
 pub use rota::*;
 
+// The fifth batch (docs/round51/faces5.md).
+#[path = "boards_sibilus.rs"]
+mod sibilus;
+pub use sibilus::*;
+#[path = "boards_terminus.rs"]
+mod terminus;
+pub use terminus::*;
+#[path = "boards_spatium.rs"]
+mod spatium;
+pub use spatium::*;
+#[path = "boards_latitudo.rs"]
+mod latitudo;
+pub use latitudo::*;
+#[path = "boards_calor.rs"]
+mod calor;
+pub use calor::*;
+#[path = "boards_gravis.rs"]
+mod gravis;
+pub use gravis::*;
+#[path = "boards_modulus.rs"]
+mod modulus;
+pub use modulus::*;
+#[path = "boards_unda.rs"]
+mod unda;
+pub use unda::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;

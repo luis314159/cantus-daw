@@ -241,6 +241,14 @@ impl Locale {
                 include_str!("../locales/areas/face_lamina.en.txt"), // r51:faces4
                 include_str!("../locales/areas/face_pulsus.en.txt"), // r51:faces4
                 include_str!("../locales/areas/face_rota.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_sibilus.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_terminus.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_spatium.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_latitudo.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_calor.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_gravis.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_modulus.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_unda.en.txt"), // r51:faces5
                 include_str!("../locales/areas/rack_look.en.txt"), // r48:contract
             ],
             Locale::Es => &[
@@ -450,6 +458,14 @@ impl Locale {
                 include_str!("../locales/areas/face_lamina.es.txt"), // r51:faces4
                 include_str!("../locales/areas/face_pulsus.es.txt"), // r51:faces4
                 include_str!("../locales/areas/face_rota.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_sibilus.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_terminus.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_spatium.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_latitudo.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_calor.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_gravis.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_modulus.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_unda.es.txt"), // r51:faces5
                 include_str!("../locales/areas/rack_look.es.txt"), // r48:contract
             ],
         }
