@@ -1,1 +1,5 @@
 # Round 51's Pulsus face (docs/round51/faces4.md).
+face.pulsus.new = Golpe
+face.pulsus.below = Debajo: {list}
+face.pulsus.fold = Lo que hay debajo
+face.pulsus.fold_tip = Clic para bajar a las demás tarjetas del pad: velocidad, corte y voces, su cadena, sus capas y el kit

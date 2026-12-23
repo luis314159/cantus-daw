@@ -186,7 +186,7 @@ pub fn tuned_readout(hz: f32) -> String {
 }
 
 /// The amplitude envelope at `t`, 0…1: attack, hold, then the decay with its curve.
-fn env_at(pad: &DrumPad, t: f32) -> f32 {
+pub(super) fn env_at(pad: &DrumPad, t: f32) -> f32 {
     let a = pad.attack_ms / 1000.0;
     let h = pad.hold_ms / 1000.0;
     if t < a {

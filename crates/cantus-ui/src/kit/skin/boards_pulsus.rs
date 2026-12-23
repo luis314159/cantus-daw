@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Pulsus's paint in one room.
     PulsusPal, PulsusInk {
-        lit, lit_t, lit_ink, v_yel, v_dim, v_grid, v_wave, v_env, v_ink, case, speck, print, dim, rule, key_t, key_b, key_edge, key_ink, key_dim, sel, sel_ink, choke, well, well_edge, val, uink, body, rim, cap, dot, arc, track, wave_pad, screw, vfd, vfd_edge, lens_off, choke_ink,
+        lit, lit_t, lit_ink, v_yel, v_dim, v_grid, v_wave, v_env, v_ink, case, speck, print, dim, rule, key_t, key_b, key_edge, key_ink, key_dim, sel, sel_ink, choke, well, well_edge, val, uink, body, rim, cap, dot, arc, track, wave_pad, screw, vfd, vfd_edge, lens_off, choke_ink, black, white, lens_lit, vfd_hi,
     } {
         shade, glow,
     }
@@ -54,6 +54,10 @@ pub const PULSUS_SLATE: PulsusPal = PulsusPal {
     vfd_edge: hsl(0.0, 0.0000, 0.0000),
     lens_off: hsl(52.9, 0.3043, 0.2706),
     choke_ink: hsl(16.4, 0.6111, 0.0706),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    lens_lit: hsl(52.3, 1.0000, 0.9392),
+    vfd_hi: hsl(54.0, 0.5263, 0.1490),
     shade: 0.5,
     glow: 0.0,
 };
@@ -97,6 +101,10 @@ pub const PULSUS_NIGHT: PulsusPal = PulsusPal {
     vfd_edge: hsl(0.0, 0.0000, 0.0000),
     lens_off: hsl(52.9, 0.2982, 0.2235),
     choke_ink: hsl(16.4, 0.6111, 0.0706),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    lens_lit: hsl(52.3, 1.0000, 0.9392),
+    vfd_hi: hsl(54.0, 0.5263, 0.1490),
     shade: 0.6,
     glow: 2.4,
 };
@@ -140,6 +148,10 @@ pub const PULSUS_PAPER: PulsusPal = PulsusPal {
     vfd_edge: hsl(214.3, 0.0603, 0.4549),
     lens_off: hsl(51.2, 0.2752, 0.7078),
     choke_ink: hsl(0.0, 0.0000, 1.0000),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    lens_lit: hsl(52.3, 1.0000, 0.9392),
+    vfd_hi: hsl(54.0, 0.5263, 0.1490),
     shade: 0.16,
     glow: 0.0,
 };
