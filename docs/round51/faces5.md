@@ -334,3 +334,13 @@ python -I contrast5.py          # contrast.md
 python -I page5.py              # preguntas.html
 python -I doc5.py               # the generated tables in this file
 ```
+
+## Built
+
+**The 5-point header offset, decided (shared, every batch):** the app frame's header is 33 points
+and its footer 29, where the boards' shell drew 38 and 24 — the body between them is the same 578
+points either way. A face is laid against that body (`Map::window`, `Map::window_of`,
+`Map::instrument`), so it keeps every distance to the body's edges that its board has, and reads
+5 points higher than the board only against the window's top. Moving the content down by 5 would
+push its last row into the footer's strip, so the layout stays body-relative and the shell is not
+changed; the sheets' first rows show the difference as it is.
