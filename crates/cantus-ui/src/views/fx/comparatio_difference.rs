@@ -115,40 +115,56 @@ pub fn board_of(m: &Map, q: Pos2) -> (f32, f32) {
     ((q.x - o.x) / m.k, (q.y - o.y) / m.k)
 }
 
-/// A disc round `c`, radius `r`, each vertex coloured by `at` (a radial laid as geometry).
-pub fn shaded_disc(b: &mut Brush, c: Pos2, r: f32, at: impl Fn(Pos2) -> Color32) {
-    const N: usize = 36;
-    let cc = at(c);
-    let mut prev = part::at(c, r, 0.0);
-    for i in 1..=N {
-        let q = part::at(c, r, std::f32::consts::TAU * i as f32 / N as f32);
-        b.shaded_tri([c, prev, q], [cc, at(prev), at(q)]);
-        prev = q;
-    }
-}
-
-/// A radial's colour at `q` round the spot `(fx, fy)` of the disc `c`, `r` (an SVG radial on
-/// the disc's box: `cx=0.4 cy=0.35`, its radius `reach` of the box — SVG's default 0.5):
-/// `stops` from the spot out.
-fn radial_at(
-    q: Pos2,
-    c: Pos2,
-    r: f32,
-    (fx, fy, reach): (f32, f32, f32),
-    stops: &[(f32, Color32)],
-) -> Color32 {
-    let spot = c + vec2((fx - 0.5) * 2.0 * r, (fy - 0.5) * 2.0 * r);
-    let t = (q.distance(spot) / (reach * 2.0 * r)).clamp(0.0, 1.0);
+/// The colour of `stops` at `t` (0 … 1).
+fn stop_at(stops: &[(f32, Color32)], t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
     let mut out = stops[0].1;
     for w in stops.windows(2) {
         let ((t0, c0), (t1, c1)) = (w[0], w[1]);
         if t >= t0 && t <= t1 {
-            out = c0.lerp_to_gamma(c1, (t - t0) / (t1 - t0).max(1e-4));
-        } else if t > t1 {
+            return c0.lerp_to_gamma(c1, (t - t0) / (t1 - t0).max(1e-4));
+        }
+        if t > t1 {
             out = c1;
         }
     }
     out
+}
+
+/// A disc round `c`, radius `r`, filled as an SVG radial on its box is (its spot at `(fx,
+/// fy)` of the box, its radius `reach` of the box — SVG's default 0.5): rings of shaded
+/// triangles out from the spot, so the highlight is where the board has it, over a
+/// feathered disc of the rim's colour (a clean edge). `at(t)`: the colour `t` of the
+/// gradient's radius from the spot.
+pub fn radial_disc(
+    b: &mut Brush,
+    c: Pos2,
+    r: f32,
+    (fx, fy, reach): (f32, f32, f32),
+    at: impl Fn(f32) -> Color32,
+) {
+    const N: usize = 40;
+    const RINGS: [f32; 4] = [0.0, 0.3, 0.65, 1.0];
+    let spot = c + vec2((fx - 0.5) * 2.0 * r, (fy - 0.5) * 2.0 * r);
+    let span = (reach * 2.0 * r).max(1e-3);
+    let col = |q: Pos2| at(q.distance(spot) / span);
+    let px = b.px();
+    let rim = |i: usize| part::at(c, r - 0.25 * px, std::f32::consts::TAU * i as f32 / N as f32);
+    b.circle(c, r, Fill::Solid(col(part::at(c, r, 1.0))));
+    for ring in RINGS.windows(2) {
+        let (u0, u1) = (ring[0], ring[1]);
+        for i in 0..N {
+            let (e0, e1) = (rim(i), rim(i + 1));
+            let a0 = spot + (e0 - spot) * u0;
+            let a1 = spot + (e1 - spot) * u0;
+            let z0 = spot + (e0 - spot) * u1;
+            let z1 = spot + (e1 - spot) * u1;
+            b.shaded_tri([a0, z0, z1], [col(a0), col(z0), col(z1)]);
+            if u0 > 0.0 {
+                b.shaded_tri([a0, z1, a1], [col(a0), col(z1), col(a1)]);
+            }
+        }
+    }
 }
 
 /// A jewel lamp at board `(cx, cy)`: its chrome rim, the lens lit by `lit` (0 … 1) in `hue`
@@ -181,10 +197,8 @@ pub fn jewel(b: &mut Brush, m: &Map, p: &Ink, (cx, cy): (f32, f32), r: f32, hue:
             12,
         );
     }
-    shaded_disc(b, c, rr, |q| {
-        let d = radial_at(q, c, rr, (0.4, 0.35, 0.5), &dark);
-        let l = radial_at(q, c, rr, (0.4, 0.35, 0.5), &on);
-        d.lerp_to_gamma(l, lit)
+    radial_disc(b, c, rr, (0.4, 0.35, 0.5), |t| {
+        stop_at(&dark, t).lerp_to_gamma(stop_at(&on, t), lit)
     });
 }
 
@@ -194,7 +208,7 @@ fn screw(b: &mut Brush, m: &Map, p: &Ink, (x, y): (f32, f32)) {
     let c = m.p(x, y);
     let r = 4.4 * k;
     let (hi, lo) = (mix(p.screw, p.white, 0.5), mix(p.screw, p.black, 0.45));
-    shaded_disc(b, c, r, |q| radial_at(q, c, r, (0.35, 0.3, 0.5), &[(0.0, hi), (1.0, lo)]));
+    radial_disc(b, c, r, (0.35, 0.3, 0.5), |t| hi.lerp_to_gamma(lo, t));
     let a = 30f32.to_radians();
     let d = vec2(a.cos(), a.sin()) * r * 0.7;
     b.segment(c - d, c + d, 1.1 * k, mix(p.screw, p.black, 0.6), false);
@@ -419,7 +433,7 @@ fn lamp_key(
         );
         let rr = 3.6 * k;
         let stops = [(0.0, p.white), (0.5, hue), (1.0, mix(hue, p.black, 0.3))];
-        shaded_disc(b, c, rr, |q| radial_at(q, c, rr, (0.4, 0.35, 0.5), &stops));
+        radial_disc(b, c, rr, (0.4, 0.35, 0.5), |t| stop_at(&stops, t));
     } else {
         b.circle(c, 3.6 * k, Fill::Solid(p.lamp_off));
         b.circle_stroke(c, 3.6 * k, 0.6 * k, p.black);
@@ -499,7 +513,7 @@ fn skirted(b: &mut Brush, m: &Map, p: &Ink, c: Pos2, r: f32, v: f32, d: f32, hot
     }
     let cr = rr * 0.66;
     let stops = [(0.0, p.cap0), (1.0, p.cap1)];
-    shaded_disc(b, c, cr, |q| radial_at(q, c, cr, (0.4, 0.3, 0.8), &stops));
+    radial_disc(b, c, cr, (0.4, 0.3, 0.8), |t| stop_at(&stops, t));
     b.circle_stroke(c, cr, 0.6 * k, with_alpha(p.white, 0.18));
     let a = part::ang(v);
     b.segment(part::at(c, rr * 0.2, a), part::at(c, rr - 2.0 * k, a), (r * 0.08).max(2.0) * k, p.ptr, false);
@@ -643,7 +657,7 @@ fn selector(b: &mut Brush, s: &Style, m: &Map, p: &Ink, (cx, cy): (f32, f32), r:
     }
     let cr = rr * 0.72;
     let cap = [(0.0, p.glint), (0.6, p.chrome), (1.0, p.chrome_d)];
-    shaded_disc(b, c, cr, |q| radial_at(q, c, cr, (0.38, 0.3, 0.9), &cap));
+    radial_disc(b, c, cr, (0.38, 0.3, 0.9), |t| stop_at(&cap, t));
     let tail = part::at(c, rr * 0.62, angle + std::f32::consts::PI);
     let head = part::at(c, rr * 0.86, angle);
     b.segment(tail, head, rr * 0.22, p.bar0, true);
@@ -735,9 +749,13 @@ pub struct Face {
 /// How long the face keeps drawing after its picture last changed, s.
 const TAIL_S: f64 = 0.6;
 
-/// A hash of what the displays draw: the telemetry's readings and both histograms, what is
-/// heard, the curves.
+/// A hash of what the displays draw: the readings shown, both histograms over the towers'
+/// scale, what is heard, the curves (not the seconds measured: they count on while a
+/// stopped song's blocks still run).
 fn signature(pic: &super::picture::Picture) -> u64 {
+    use cantus_engine::fx::comparatio::{
+        R_CREST, R_INTEGRATED, R_MOMENTARY, R_PLR, R_RANGE, R_SHORT, R_TRUE_PEAK,
+    };
     use std::hash::{Hash, Hasher};
     let mut h = std::hash::DefaultHasher::new();
     let mut f = |v: f32| v.to_bits().hash(&mut h);
@@ -745,12 +763,20 @@ fn signature(pic: &super::picture::Picture) -> u64 {
     for v in [pic.fade, pic.gain, pic.ref_at, pic.ref_len] {
         f(v);
     }
-    pic.mix.iter().chain(&pic.reference).for_each(|v| f(*v));
+    for r in [&pic.mix, &pic.reference] {
+        for i in [R_MOMENTARY, R_SHORT, R_INTEGRATED, R_RANGE, R_TRUE_PEAK, R_CREST, R_PLR] {
+            f(r[i]);
+        }
+    }
     for (a, z) in pic.mix_stereo.iter().chain(&pic.ref_stereo) {
         f(*a);
         f(*z);
     }
-    pic.mix_hist.iter().chain(&pic.ref_hist).for_each(|v| f(*v));
+    let shown = glass::hist_shown();
+    pic.mix_hist[shown.clone()]
+        .iter()
+        .chain(&pic.ref_hist[shown])
+        .for_each(|v| f(*v));
     for cv in [&pic.mix_curve, &pic.ref_curve].into_iter().flatten() {
         cv.db[..cv.bands.count].iter().for_each(|v| f(*v));
     }

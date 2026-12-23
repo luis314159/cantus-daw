@@ -52,6 +52,14 @@ const GRID_HZ: [f32; 10] = [
     31.5, 63.0, 125.0, 250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0, 16_000.0,
 ];
 
+/// The histogram's bins the towers show: −40 … −6 LUFS (a bin a LU from `HIST_LO`).
+pub fn hist_shown() -> std::ops::Range<usize> {
+    let lo = cantus_dsp::comparatio::measure::HIST_LO as f32;
+    let a = (LUFS_BOT - lo).max(0.0) as usize;
+    let z = ((LUFS_TOP - lo) as usize).min(cantus_dsp::comparatio::measure::HIST_BINS);
+    a..z
+}
+
 /// The board x of `hz` on the hero glass.
 pub fn x_of(hz: f32) -> f32 {
     X0 + cantus_dsp::math::log10(hz.max(1.0) / 20.0) / 3.0 * (X1 - X0)
@@ -114,7 +122,7 @@ fn night(p: &Ink) -> f32 {
 fn line(b: &mut Brush, m: &Map, p: &Ink, pts: &[Pos2], w: f32, col: Color32) {
     let n = night(p);
     if n > 0.0 {
-        b.glow_polyline(pts, w * m.k, col, with_alpha(col, 0.32 * n), 5.0 * n * m.k);
+        b.glow_polyline(pts, w * m.k, col, with_alpha(col, 0.26 * n), 4.2 * n * m.k);
     } else {
         b.polyline(pts, w * m.k, col);
     }
@@ -263,15 +271,13 @@ pub fn tower(
     let bx = if left { colx + 52.0 } else { colx - 38.0 };
     let dir = if left { 1.0 } else { -1.0 };
     let lo = cantus_dsp::comparatio::measure::HIST_LO as f32;
-    let most = hist.iter().fold(0.0f32, |a, v| a.max(*v));
+    let shown = hist_shown();
+    let most = hist[shown.clone()].iter().fold(0.0f32, |a, v| a.max(*v));
     if most > 0.0 {
         let mut pts: Vec<Pos2> = Vec::with_capacity(40);
-        for (i, v) in hist.iter().enumerate() {
+        for i in shown {
             let lufs = lo + i as f32 + 0.5;
-            if !(LUFS_BOT..=LUFS_TOP).contains(&lufs) {
-                continue;
-            }
-            pts.push(m.p(bx + dir * v / most * 92.0, ly(lufs)));
+            pts.push(m.p(bx + dir * hist[i] / most * 92.0, ly(lufs)));
         }
         if pts.len() > 1 {
             pts.reverse();

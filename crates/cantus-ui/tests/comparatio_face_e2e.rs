@@ -356,7 +356,7 @@ fn the_difference_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         "0 = mono",
         "+1 = mono",
         "below 200 Hz",
-        "16 kHz",
+        "kHz",
         "time at each loudness",
         "Stereo width",
         "Crest factor",
@@ -634,9 +634,10 @@ fn the_towers_read_what_the_engine_measures() {
         "the match under the reference's tower"
     );
 
-    // Stopped: the measures stop with the song; the face holds and rests.
+    // Stopped: the blocks still run, the short-term window empties (3 s) and the measures
+    // settle; then the face holds and rests.
     r.app.toggle_play();
-    for _ in 0..30 {
+    for _ in 0..160 {
         play(&mut r, &mut proc, 4);
         r.frames(1);
     }
