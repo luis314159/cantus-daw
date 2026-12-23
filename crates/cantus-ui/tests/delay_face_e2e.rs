@@ -528,12 +528,18 @@ fn the_demo_feed_lights_the_face_with_the_units_telemetry() {
 #[test]
 fn the_pictures_app_holds_the_demos_moment() {
     let _turn = turn();
+    // An app built from parts holds the default settings, not the data folder's: kept, they
+    // would overwrite the shared `settings.json` (setup undone, the start page on) and the
+    // next test's app would open under the start page, its clicks lost. It keeps none, and
+    // wears the face on this thread only.
+    let kept = std::fs::read_to_string(data().join("settings.json")).unwrap();
     let mut app = CantusApp::from_parts(
         Some(cantus_ui::welcome_project()),
         EngineHandle::dummy(),
         false,
     );
-    app.set_unit_view("delay", "tape");
+    app.scratch = true;
+    cantus_ui::views::fx::unit_view::set_view("delay", "tape");
     app.demo_editor("delay");
     cantus_ui::views::fx::demo_feed(&mut app, EffectKind::Delay);
     let ctx = egui::Context::default();
@@ -569,4 +575,9 @@ fn the_pictures_app_holds_the_demos_moment() {
     }
     assert!(!app.fx.delay.tape.hearing(), "stopped: forgotten, at rest");
     app.fx.injected = None;
+    assert_eq!(
+        std::fs::read_to_string(data().join("settings.json")).unwrap(),
+        kept,
+        "the pictures' app leaves the data folder's settings as they were"
+    );
 }
