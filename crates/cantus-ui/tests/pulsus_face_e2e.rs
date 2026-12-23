@@ -226,10 +226,7 @@ impl Rig {
 
     /// Where the word `text` was painted on the last frame.
     fn text(&self, text: &str) -> Option<egui::Rect> {
-        self.texts
-            .iter()
-            .find(|(t, _)| t == text)
-            .map(|(_, r)| *r)
+        self.texts.iter().find(|(t, _)| t == text).map(|(_, r)| *r)
     }
 }
 
@@ -335,7 +332,10 @@ fn the_face_shows_the_kick_and_keeps_every_control() {
     want.extend(order.iter().map(|p| format!("pad.{p}")));
     let names = r.names();
     let missing: Vec<&String> = want.iter().filter(|w| !names.contains(w)).collect();
-    assert!(missing.is_empty(), "not on the face: {missing:?}\n{names:?}");
+    assert!(
+        missing.is_empty(),
+        "not on the face: {missing:?}\n{names:?}"
+    );
     // What scrolls under the fold is named, and there: the velocity and the kit's cards.
     let fold = r.value("fold");
     assert!(fold.starts_with("Below: Velocity"), "{fold}");
@@ -353,7 +353,11 @@ fn a_knob_a_handle_a_stepper_and_a_key_set_it_one_undo_step_each() {
         knob.center() - egui::vec2(0.0, 20.0),
         egui::vec2(0.0, -40.0),
     );
-    assert!(r.pad(36).tune > before + 1.0, "tuned up: {}", r.pad(36).tune);
+    assert!(
+        r.pad(36).tune > before + 1.0,
+        "tuned up: {}",
+        r.pad(36).tune
+    );
     assert_eq!(r.value("Tune"), {
         let mut s = String::new();
         let v = r.pad(36).tune;
@@ -396,7 +400,11 @@ fn a_knob_a_handle_a_stepper_and_a_key_set_it_one_undo_step_each() {
     r.idle(2);
     assert_eq!(r.hits().lit, Some(38));
     assert_eq!(r.value("voice"), "Snare");
-    assert!(r.value("readout").starts_with("Snare"), "{}", r.value("readout"));
+    assert!(
+        r.value("readout").starts_with("Snare"),
+        "{}",
+        r.value("readout")
+    );
     // Its pitch envelope sits where the kick's drop did, its leads still drawn.
     for name in ["PitchEnv", "PitchEnvTime", "handle.P", "handle.T"] {
         r.control(name);

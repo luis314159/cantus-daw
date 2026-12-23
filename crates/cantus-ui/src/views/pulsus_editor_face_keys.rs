@@ -20,7 +20,7 @@ use crate::views::fx::board::Map;
 use crate::views::inst::sampler::parts;
 use crate::views::pulsus_editor::{audition, set_field, Preview};
 use cantus_core::{DrumPad, PadField, PadId, PadVoice, PulsusParams, TrackId};
-use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
+use egui::{vec2, Align2, Pos2, Rect, Sense};
 
 /// The legend line's baseline row and the keys' first row (board points).
 const LINE: f32 = 496.0;
@@ -74,20 +74,19 @@ pub(super) fn show(
     selected: Option<PadId>,
 ) {
     line(app, ui, s, m, p, hits, track, kit, selected);
-    let k = m.k;
     let n = kit.pads.len();
     let add = n < cantus_dsp::MAX_PADS;
     let slots = n + usize::from(add);
-    let (rows, kh, rgap) = rows_of(slots);
-    let x0 = 18.0 + (crate::views::pulsus_editor::face::WINDOW.0 - 36.0 - COLS as f32 * KEY_W
-        - (COLS - 1) as f32 * GAP)
-        * 0.5;
+    let (_, kh, rgap) = rows_of(slots);
+    let x0 = 18.0
+        + (crate::views::pulsus_editor::face::WINDOW.0
+            - 36.0
+            - COLS as f32 * KEY_W
+            - (COLS - 1) as f32 * GAP)
+            * 0.5;
     let place = |i: usize| {
         let (c, r) = (i % COLS, i / COLS);
-        (
-            x0 + c as f32 * (KEY_W + GAP),
-            ROW1 + r as f32 * (kh + rgap),
-        )
+        (x0 + c as f32 * (KEY_W + GAP), ROW1 + r as f32 * (kh + rgap))
     };
     let chains: Vec<usize> = kit
         .pads
@@ -109,7 +108,11 @@ pub(super) fn show(
     for (i, pad) in kit.pads.iter().enumerate() {
         let (x, y) = place(i);
         let r = m.r(x, y, KEY_W, kh);
-        let resp = ui.interact(r, ui.id().with(("pulsus-face-key", pad.id.0)), Sense::click());
+        let resp = ui.interact(
+            r,
+            ui.id().with(("pulsus-face-key", pad.id.0)),
+            Sense::click(),
+        );
         crate::samples::drop::publish(
             ui.ctx(),
             r,
@@ -163,12 +166,10 @@ pub(super) fn show(
             );
         }
     });
-    let _ = k;
     if add {
         let (x, y) = place(n);
         add_key(app, ui, s, m, p, hits, track, (x, y, KEY_W, kh));
     }
-    let _ = rows;
     if let Some((id, pitch, vel)) = clicked {
         app.pulsus.selected = Some(id);
         audition(app, track, pitch, vel);
@@ -222,7 +223,15 @@ fn line(
             Src::Key("pulsus.card.pads"),
         );
         let wr = m.r(mx, LINE - 12.0, mw, 24.0);
-        crate::kit::board::well(b, wr, 3.0 * k, p.well, with_alpha(p.well_edge, 0.6), p.white, k);
+        crate::kit::board::well(
+            b,
+            wr,
+            3.0 * k,
+            p.well,
+            with_alpha(p.well_edge, 0.6),
+            p.white,
+            k,
+        );
         sans(12.0, p.uink, false).put_in(b, s, m.tk, wr, egui::Align::Center, Src::Str(&model));
         chain_words.put(
             b,
@@ -246,10 +255,21 @@ fn line(
         let ur = m.r(ux, LINE - 12.0, uw, 24.0);
         let resp = ui.interact(ur, ui.id().with("pulsus-face-upgrade"), Sense::click());
         with_brush(ui.painter(), |b| {
-            let top = if resp.hovered() { p.lit_t } else { mix(p.lit_t, p.lit, 0.5) };
+            let top = if resp.hovered() {
+                p.lit_t
+            } else {
+                mix(p.lit_t, p.lit, 0.5)
+            };
             b.rrect(ur, 4.0 * k, Fill::V(top, p.lit));
             b.rrect_stroke(ur, 4.0 * k, k, p.sel);
-            up_words.put_in(b, s, m.tk, ur, egui::Align::Center, Src::Key("pulsus.upgrade"));
+            up_words.put_in(
+                b,
+                s,
+                m.tk,
+                ur,
+                egui::Align::Center,
+                Src::Key("pulsus.upgrade"),
+            );
         });
         if resp.hovered() {
             let tip = if kit.version <= 1 {
@@ -340,19 +360,36 @@ fn key(
         if p.glow > 0.0 {
             // Night: the lit key glows on the dark carbon — the kit's glow rings.
             for (grow, a) in [(1.5, 0.34), (3.5, 0.18), (6.0, 0.08)] {
-                b.rrect_stroke(r.expand(grow * k), (5.0 + grow) * k, 3.0 * k, with_alpha(p.lit, a));
+                b.rrect_stroke(
+                    r.expand(grow * k),
+                    (5.0 + grow) * k,
+                    3.0 * k,
+                    with_alpha(p.lit, a),
+                );
             }
         }
-        let top = if hot { mix(p.lit_t, p.white, 0.12) } else { p.lit_t };
+        let top = if hot {
+            mix(p.lit_t, p.white, 0.12)
+        } else {
+            p.lit_t
+        };
         b.rrect(r, 5.0 * k, Fill::V(top, p.lit));
         b.rrect_stroke(r.shrink(0.8 * k), 5.0 * k, 1.6 * k, p.sel);
     } else {
-        let top = if hot { mix(p.key_t, p.white, 0.07) } else { p.key_t };
+        let top = if hot {
+            mix(p.key_t, p.white, 0.07)
+        } else {
+            p.key_t
+        };
         b.rrect(r, 5.0 * k, Fill::V(top, p.key_b));
         b.rrect_stroke(r.shrink(0.5 * k), 5.0 * k, k, p.key_edge);
     }
     let lens = if lit { p.lens_lit } else { p.lens_off };
-    b.rrect(m.r(x + 8.0, y + 5.0, w - 16.0, 3.5), 1.75 * k, Fill::Solid(lens));
+    b.rrect(
+        m.r(x + 8.0, y + 5.0, w - 16.0, 3.5),
+        1.75 * k,
+        Fill::Solid(lens),
+    );
     let (ink, dim) = if lit {
         (p.lit_ink, p.lit_ink)
     } else {
@@ -363,7 +400,11 @@ fn key(
     let chip_x = x + w - 20.0;
     let mut name_end = x + w - 8.0;
     if pad.choke > 0 {
-        b.rrect(m.r(chip_x, chip_y, 13.0, 14.0), 3.0 * k, Fill::Solid(p.choke));
+        b.rrect(
+            m.r(chip_x, chip_y, 13.0, 14.0),
+            3.0 * k,
+            Fill::Solid(p.choke),
+        );
         let mut letter = [0u8; 4];
         let l = crate::views::pulsus_editor::choke_letter(pad.choke).encode_utf8(&mut letter);
         let mut wd = sans(11.0, p.choke_ink, true);
@@ -389,7 +430,14 @@ fn key(
     }
     let name_y = if full { y + 21.0 } else { y + 22.0 };
     let name_ink = if pad.muted { dim } else { ink };
-    let put = sans(12.5, name_ink, true).put(
+    // A long name (a localised «Hi-hat de pedal») a hair smaller before it is elided.
+    let ctx = b.ctx().clone();
+    let room = name_end - x - 9.0;
+    let size = [12.5, 12.0, 11.5, 11.0]
+        .into_iter()
+        .find(|z| tw(&ctx, s, m, &sans(*z, name_ink, true), Src::Str(&pad.name)) <= room)
+        .unwrap_or(11.0);
+    let put = sans(size, name_ink, true).put(
         b,
         s,
         m,
@@ -425,7 +473,13 @@ fn key(
     }
     if full {
         let x1 = x + w - 9.0 - if pad.choke > 0 { 24.0 } else { 0.0 };
-        wave(b, m, (x + 9.0, x1, y + 31.0), preview, if lit { p.lit_ink } else { p.wave_pad });
+        wave(
+            b,
+            m,
+            (x + 9.0, x1, y + 31.0),
+            preview,
+            if lit { p.lit_ink } else { p.wave_pad },
+        );
     }
 }
 
@@ -433,7 +487,13 @@ fn key(
 /// to `x1` about `mid`, 5.5 points to its peak — on a square-root scale, so a key 11 points
 /// tall still shows how long its hit rings (a tail at −24 dB draws at a quarter of the
 /// peak, not invisible under a pixel).
-fn wave(b: &mut Brush, m: &Map, (x0, x1, mid): (f32, f32, f32), preview: &Preview, ink: egui::Color32) {
+fn wave(
+    b: &mut Brush,
+    m: &Map,
+    (x0, x1, mid): (f32, f32, f32),
+    preview: &Preview,
+    ink: egui::Color32,
+) {
     let n = preview.columns.len();
     if n == 0 || x1 <= x0 + 2.0 {
         return;
@@ -632,5 +692,4 @@ fn pad_menu(
         Some(_) => app.remove_pad(track, i),
         None => {}
     }
-    let _ = pos2;
 }

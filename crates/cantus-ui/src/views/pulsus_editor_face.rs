@@ -289,7 +289,11 @@ fn soft(b: &mut Brush, k: f32, p: &PulsusInk, c: Pos2, r: f32, v: f32, def: f32,
     b.arc(c, r + 4.0 * k, ang(0.0), ang(1.0), 2.6 * k, p.track, true);
     if def > 0.01 && def < 0.99 {
         let a = ang(def);
-        let notch = if live { p.dim } else { mix(p.dim, p.case, 0.35) };
+        let notch = if live {
+            p.dim
+        } else {
+            mix(p.dim, p.case, 0.35)
+        };
         b.segment(
             at(c, r + 7.0 * k, a),
             at(c, r + 11.0 * k, a),
@@ -381,7 +385,11 @@ fn value_well(
         (_, "\u{b0}") => (text.as_str(), ""),
         pair => pair,
     };
-    let (ink, uink) = if live { (p.val, p.uink) } else { (p.uink, p.uink) };
+    let (ink, uink) = if live {
+        (p.val, p.uink)
+    } else {
+        (p.uink, p.uink)
+    };
     let ctx = b.ctx().clone();
     let nw = tw(&ctx, s, m, &mono(size, ink), Src::Str(num));
     let uw = if unit.is_empty() {
@@ -465,7 +473,8 @@ fn number(
             *b = minus(b);
         }
     };
-    hits.values.push((format!("{field:?}"), field_text(pad, field)));
+    hits.values
+        .push((format!("{field:?}"), field_text(pad, field)));
     let k = m.k;
     let paint = |b: &mut Brush, _rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let kv = bd::look(l).map_or(0.0, |kl| kl.value);
@@ -487,19 +496,23 @@ fn number(
         Rect::from_min_max(pos2(r.left(), r.bottom() - 22.0 * k), r.max)
     }
     let cr = knob_cell(m, &look);
-    let cell = controls::Cell::new(v.clamp(info.min, info.max), info.min..=info.max, info.default)
-        .log(info.logarithmic)
-        .stepped(info.stepped)
-        .name(&name)
-        .label(Src::Key(info.label_key))
-        .format(&fmt)
-        .wheel(true)
-        .plain()
-        .face(controls::Face {
-            size: cr.size() / s.k,
-            value: if look.hero { under_hero } else { under },
-            paint: &paint,
-        });
+    let cell = controls::Cell::new(
+        v.clamp(info.min, info.max),
+        info.min..=info.max,
+        info.default,
+    )
+    .log(info.logarithmic)
+    .stepped(info.stepped)
+    .name(&name)
+    .label(Src::Key(info.label_key))
+    .format(&fmt)
+    .wheel(true)
+    .plain()
+    .face(controls::Face {
+        size: cr.size() / s.k,
+        value: if look.hero { under_hero } else { under },
+        paint: &paint,
+    });
     let mut c = bd::at(ui, cr);
     if !look.live {
         c.disable();
@@ -620,7 +633,12 @@ fn row_labels(
             let right = i + 1 == n && cx + wi * 0.5 > hi;
             if (left || right) && !short[i] && forms[i].1.is_some() {
                 // The wider of the pair gives way.
-                let j = if left && i > 0 && shown(&short, i - 1) > wi && !short[i - 1] && forms[i - 1].1.is_some() {
+                let j = if left
+                    && i > 0
+                    && shown(&short, i - 1) > wi
+                    && !short[i - 1]
+                    && forms[i - 1].1.is_some()
+                {
                     i - 1
                 } else {
                     i
@@ -882,7 +900,15 @@ fn plain_well(
     let r = m.r(x, y, w, 24.0);
     let resp = ui.interact(r, ui.id().with(("pulsus-face-well", name)), Sense::click());
     with_brush(ui.painter(), |b| {
-        crate::kit::board::well(b, r, 3.0 * k, p.well, with_alpha(p.well_edge, 0.6), p.white, k);
+        crate::kit::board::well(
+            b,
+            r,
+            3.0 * k,
+            p.well,
+            with_alpha(p.well_edge, 0.6),
+            p.white,
+            k,
+        );
         sans(12.5, p.uink, false).put(
             b,
             s,
@@ -968,7 +994,21 @@ fn character(
             .enumerate()
             .map(|(i, f)| (*f, 54.0 + i as f32 * 78.0))
             .collect();
-        row(app, ui, s, m, p, hits, track, pad, &cells, 56.0, (22.0, 70.0), ends, true);
+        row(
+            app,
+            ui,
+            s,
+            m,
+            p,
+            hits,
+            track,
+            pad,
+            &cells,
+            56.0,
+            (22.0, 70.0),
+            ends,
+            true,
+        );
         // The pitch's two level with the P handle, as near it as the row above allows.
         let cy = y_p.unwrap_or(210.0).clamp(206.0, 270.0);
         let c = row(
@@ -991,7 +1031,11 @@ fn character(
         let mut all = first.clone();
         all.extend([fall, drop]);
         let rows = all.len().div_ceil(3);
-        let (r, step) = if rows <= 2 { (22.0, 100.0) } else { (18.0, 88.0) };
+        let (r, step) = if rows <= 2 {
+            (22.0, 100.0)
+        } else {
+            (18.0, 90.0)
+        };
         let empty = rows * 3 - all.len();
         // Row by row, the last row's empty places first: the pitch's two end nearest the
         // display.
@@ -1179,7 +1223,18 @@ fn voice(
         );
     }
     let cy = y_t.unwrap_or(244.0).clamp(176.0, 266.0);
-    hero(app, ui, s, m, p, hits, track, pad, PadField::Tune, (826.0, cy));
+    hero(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        pad,
+        PadField::Tune,
+        (826.0, cy),
+    );
     if let Some(yt) = y_t {
         with_brush(ui.painter(), |b| {
             if (cy - yt).abs() <= 12.0 {
@@ -1263,13 +1318,41 @@ fn legend_row(
         (PadField::FilterEnv, 254.0),
     ];
     let live = pad.filter != 0;
-    row(app, ui, s, m, p, hits, track, pad, &filter, r2 + 12.0, (20.0, 74.0), (14.0, 306.0), live);
+    row(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        pad,
+        &filter,
+        r2 + 12.0,
+        (20.0, 74.0),
+        (14.0, 306.0),
+        live,
+    );
     let envelope = [
         (PadField::Attack, 364.0),
         (PadField::Hold, 454.0),
         (PadField::Curve, 544.0),
     ];
-    row(app, ui, s, m, p, hits, track, pad, &envelope, r2 + 12.0, (22.0, 70.0), (316.0, 590.0), true);
+    row(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        pad,
+        &envelope,
+        r2 + 12.0,
+        (22.0, 70.0),
+        (316.0, 590.0),
+        true,
+    );
     let dx = xd.clamp(626.0, 692.0);
     with_brush(ui.painter(), |b| {
         if (dx - xd).abs() <= 12.0 {
@@ -1316,7 +1399,21 @@ fn legend_row(
         (PadField::TransSustain, 874.0),
         (PadField::Drive, 968.0),
     ];
-    row(app, ui, s, m, p, hits, track, pad, &shape, r2 + 12.0, (20.0, 74.0), (724.0, 1026.0), true);
+    row(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        pad,
+        &shape,
+        r2 + 12.0,
+        (20.0, 74.0),
+        (724.0, 1026.0),
+        true,
+    );
 }
 
 /// What scrolls under the fold, named: «Below: Velocity · Choke and voices · …».
@@ -1339,7 +1436,14 @@ fn below_words(app: &CantusApp, pad: Option<&DrumPad>) -> String {
 
 /// The fold: a dashed rule, a chevron and what scrolls under it; a click scrolls there.
 /// Returns whether it was clicked.
-fn fold(ui: &mut egui::Ui, s: &Style, m: &Map, p: &PulsusInk, hits: &mut Hits, words: &str) -> bool {
+fn fold(
+    ui: &mut egui::Ui,
+    s: &Style,
+    m: &Map,
+    p: &PulsusInk,
+    hits: &mut Hits,
+    words: &str,
+) -> bool {
     let k = m.k;
     let fy = 632.0;
     let ctx = ui.ctx().clone();
@@ -1373,7 +1477,12 @@ fn fold(ui: &mut egui::Ui, s: &Style, m: &Map, p: &PulsusInk, hits: &mut Hits, w
         );
     });
     if resp.hovered() {
-        hint::set_text(&ctx, &t("face.pulsus.fold"), &t("face.pulsus.fold_tip"), Caps::NONE);
+        hint::set_text(
+            &ctx,
+            &t("face.pulsus.fold"),
+            &t("face.pulsus.fold_tip"),
+            Caps::NONE,
+        );
     }
     hits.fold = r;
     hits.values.push(("fold".into(), words.to_string()));

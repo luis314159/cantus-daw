@@ -294,7 +294,13 @@ fn paint(
     if let Some(pts) = pitch {
         let pts: Vec<Pos2> = pts.iter().map(|&(x, y)| m.p(x, y)).collect();
         if bloom > 0.0 {
-            b.glow_polyline(&pts, 2.6 * k, p.v_yel, with_alpha(p.v_yel, 0.28), bloom * 1.4);
+            b.glow_polyline(
+                &pts,
+                2.6 * k,
+                p.v_yel,
+                with_alpha(p.v_yel, 0.28),
+                bloom * 1.4,
+            );
         } else {
             b.polyline(&pts, 2.6 * k, p.v_yel);
         }

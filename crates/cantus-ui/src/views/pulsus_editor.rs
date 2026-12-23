@@ -85,6 +85,9 @@ pub struct State {
     pub pending_kit: Option<crate::padout_ui::PendingKit>,
     /// r51:faces4 — what the hit face drew last frame (tests point at it).
     pub face: face::Face,
+    /// r51:faces4 — the pass a pop-up opened on: the click that opened it is not a click
+    /// elsewhere (it closed the ⋯ menu, the kits and the sizes on the frame they opened).
+    pub popup_pass: u64,
 }
 
 impl State {
@@ -389,9 +392,18 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             Event::Redo => app.redo(),
             Event::PresetPrev => step_kit(app, track, -1),
             Event::PresetNext => step_kit(app, track, 1),
-            Event::PresetBrowse | Event::Menu => app.pulsus.popup = Popup::Kits,
-            Event::More => app.pulsus.popup = Popup::More,
-            Event::SizeMenu => app.pulsus.popup = Popup::Sizes,
+            Event::PresetBrowse | Event::Menu => {
+                app.pulsus.popup = Popup::Kits;
+                app.pulsus.popup_pass = ctx.cumulative_pass_nr();
+            }
+            Event::More => {
+                app.pulsus.popup = Popup::More;
+                app.pulsus.popup_pass = ctx.cumulative_pass_nr();
+            }
+            Event::SizeMenu => {
+                app.pulsus.popup = Popup::Sizes;
+                app.pulsus.popup_pass = ctx.cumulative_pass_nr();
+            }
             Event::Scale(k) => shell.set_scale(ctx, k),
             Event::Ab(_) | Event::Favourite | Event::Help | Event::Bypass => {}
             // The window's own buttons (round 20).
@@ -576,7 +588,8 @@ fn popups(
             Popup::None => {}
         }
     }
-    if chosen.is_some() || area.inner.clicked_elsewhere() {
+    let opening = app.pulsus.popup_pass == ctx.cumulative_pass_nr();
+    if chosen.is_some() || (area.inner.clicked_elsewhere() && !opening) {
         app.pulsus.popup = Popup::None;
     }
 }

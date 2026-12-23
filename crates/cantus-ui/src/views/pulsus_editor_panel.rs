@@ -21,7 +21,12 @@ use std::fmt::Write as _;
 #[path = "pulsus_editor_chain.rs"] // r37:drums — a chain per pad (ADR 0100 §6)
 pub(super) mod chain;
 
-pub(super) fn write_field(field: PadField, info: &cantus_core::PadParamInfo, v: f32, b: &mut String) {
+pub(super) fn write_field(
+    field: PadField,
+    info: &cantus_core::PadParamInfo,
+    v: f32,
+    b: &mut String,
+) {
     match field {
         PadField::Polyphony if v < 0.5 => b.push_str(&t("pulsus.poly.inf")),
         PadField::Pan => write_pan(v * 100.0, b),
