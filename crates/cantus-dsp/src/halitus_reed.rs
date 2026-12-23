@@ -31,6 +31,11 @@ fn ringing(x1: f64, x2: f64, a1: f64, a2: f64) -> Option<f64> {
 /// The most modes a note has (the tenor's lowest: 35).
 pub const MAX_MODES: usize = 40;
 
+/// What leaving a mode without a partner costs when a slur across the register key pairs the
+/// old modes with the new ([`Reed::remap`]): ln 1.22, so two modes further apart than ln 1.5
+/// (a fifth) are not one mode moving.
+pub const REMAP_ALONE: f64 = 0.2;
+
 /// The reed and the bore's modes for one note.
 #[derive(Clone, Debug)]
 pub struct Reed {
@@ -186,7 +191,12 @@ impl Reed {
     /// moves them there); the reed and every mode's state carry on. A mode the new fingering
     /// lacks fades out where it stands; one the old lacked fades in at its own place. `loss`:
     /// how far the modes' Q falls mid-way; `reed`, the new note's own reed (resonance Hz,
-    /// damping, flow time), reached along the slide.
+    /// damping, flow time), reached along the slide. `shift` (round 25, part 5): the mode that
+    /// plays moves by this many places (the register key: its vent adds a resonance under the
+    /// note, or takes it away). Non-zero, the old modes are paired with the new by the partial
+    /// each one carries (`ratio`, the new pitch over the old) rather than by place
+    /// ([`Reed::remap`]); zero, by place, as before.
+    #[allow(clippy::too_many_arguments)]
     pub fn slur_to(
         &mut self,
         w: &[f64],
@@ -195,14 +205,20 @@ impl Reed {
         d: f64,
         loss: f64,
         reed: (f64, f64, f64),
+        shift: isize,
+        ratio: f64,
     ) {
         self.loss = loss;
         self.from_rp = self.rp;
         self.to_rp = reed;
+        if shift != 0 {
+            self.remap(&w[..w.len().min(MAX_MODES)], ratio);
+        }
         let nb = w.len().min(MAX_MODES);
         let n = self.n.max(nb);
         for j in 0..n {
-            let had = j < self.n;
+            // (a mode `remap` left empty has no frequency yet: it starts at the new one's)
+            let had = j < self.n && self.w[j] > 0.0;
             let has = j < nb;
             self.from_w[j] = if had { self.w[j] } else { w[j] };
             self.from_q[j] = if had { self.q[j] } else { q[j] };
@@ -216,6 +232,112 @@ impl Reed {
         self.n = n;
         self.morph = Some(0.0);
         self.set_place(0.0);
+    }
+
+    /// Pair the old modes with the new ones `w` by the partial each carries — each in order, a
+    /// pair costing the log of the ratio of their frequencies over their notes' (the old ones
+    /// times `ratio`, the new pitch over the old) and a mode left alone [`REMAP_ALONE`] (so a
+    /// pair further apart than 2 × that is no pair): the old note's second partial's resonance
+    /// goes to the new note's, not to the second register's inharmonic one beside it, which
+    /// would seed a regime at half the pitch — and reorder the old modes (frequencies, Q, weights,
+    /// coefficients and states) so each sits at its partner's place. The old modes without a
+    /// partner follow at the end (they fade out); the new ones without one start silent at their
+    /// own place (`slur_to` fills them in: `from_c` 0). No allocation.
+    fn remap(&mut self, w: &[f64], ratio: f64) {
+        let (na, nb) = (self.n, w.len());
+        let mut cost = [[0.0f64; MAX_MODES + 1]; MAX_MODES + 1];
+        let mut step = [[0u8; MAX_MODES + 1]; MAX_MODES + 1];
+        for i in 0..=na {
+            for j in 0..=nb {
+                if i == 0 && j == 0 {
+                    continue;
+                }
+                let mut best = (f64::INFINITY, 0u8);
+                if i > 0 {
+                    best = (cost[i - 1][j] + REMAP_ALONE, 1);
+                }
+                if j > 0 && cost[i][j - 1] + REMAP_ALONE < best.0 {
+                    best = (cost[i][j - 1] + REMAP_ALONE, 2);
+                }
+                if i > 0 && j > 0 && self.w[i - 1] > 0.0 && w[j - 1] > 0.0 {
+                    let c = cost[i - 1][j - 1] + math::ln(self.w[i - 1] * ratio / w[j - 1]).abs();
+                    if c < best.0 {
+                        best = (c, 3);
+                    }
+                }
+                cost[i][j] = best.0;
+                step[i][j] = best.1;
+            }
+        }
+        // the partner of each new mode (an old index, or none), back from the end
+        let mut partner = [usize::MAX; MAX_MODES];
+        let mut used = [false; MAX_MODES];
+        let (mut i, mut j) = (na, nb);
+        while i > 0 || j > 0 {
+            match step[i][j] {
+                3 => {
+                    partner[j - 1] = i - 1;
+                    used[i - 1] = true;
+                    i -= 1;
+                    j -= 1;
+                }
+                1 => i -= 1,
+                _ => j -= 1,
+            }
+        }
+        let old = (
+            self.w, self.q, self.c, self.b0, self.a1, self.a2, self.p1, self.p2,
+        );
+        let put = |r: &mut Reed, k: usize, i: Option<usize>| match i {
+            Some(i) => {
+                r.w[k] = old.0[i];
+                r.q[k] = old.1[i];
+                r.c[k] = old.2[i];
+                r.b0[k] = old.3[i];
+                r.a1[k] = old.4[i];
+                r.a2[k] = old.5[i];
+                r.p1[k] = old.6[i];
+                r.p2[k] = old.7[i];
+            }
+            None => {
+                // a mode the old fingering lacked: silent, no weight (`slur_to` places it)
+                r.w[k] = 0.0;
+                r.q[k] = 1.0;
+                r.c[k] = 0.0;
+                r.b0[k] = 0.0;
+                r.a1[k] = 0.0;
+                r.a2[k] = 0.0;
+                r.p1[k] = 0.0;
+                r.p2[k] = 0.0;
+            }
+        };
+        let mut k = 0;
+        for &pj in partner.iter().take(nb) {
+            put(self, k, (pj != usize::MAX).then_some(pj));
+            k += 1;
+        }
+        for (i, u) in used.iter().enumerate().take(na) {
+            if !u && k < MAX_MODES {
+                put(self, k, Some(i));
+                k += 1;
+            }
+        }
+        for j in k..MAX_MODES {
+            put(self, j, None);
+        }
+        self.n = k;
+        self.ahead = false;
+    }
+
+    /// The mode nearest `w` (rad/s), of the ones sounding.
+    pub fn mode_near(&self, w: f64) -> usize {
+        let mut best = 0;
+        for j in 1..self.n {
+            if (self.w[j] - w).abs() < (self.w[best] - w).abs() {
+                best = j;
+            }
+        }
+        best
     }
 
     /// Whether a slur is under way.
@@ -257,6 +379,7 @@ impl Reed {
             self.q[j] = (self.from_q[j] + (self.to_q[j] - self.from_q[j]) * e) * damp;
             self.c[j] = self.from_c[j] + (self.to_c[j] - self.from_c[j]) * e;
         }
+
         self.d = self.from_d + (self.to_d - self.from_d) * e;
         let (a, b) = (self.from_rp, self.to_rp);
         if a != b {

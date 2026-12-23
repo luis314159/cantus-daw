@@ -64,6 +64,15 @@ pub struct Halitus {
     /// Another slur, (length ms, loss, breath dip) (the tools' trials, round 25); never set by
     /// the engine.
     pub slur_override: Option<(f64, f64, f64)>,
+    /// The register key's mode map off on the next slurs (round 25 part 5, the tools'
+    /// comparison); never set by the engine.
+    pub register_map_off: bool,
+    /// Another slur guard, (headroom dB, length in output samples; 0: none) (the tools'
+    /// trials); never set by the engine.
+    pub lim_trial: Option<(f64, i64)>,
+    /// Another handover, (split, ring, ring fade) in output samples (the tools' trials); never
+    /// set by the engine.
+    pub hand_trial: Option<(i64, i64, i64)>,
     /// Round 25: the slur's second convolver, one for the unit, lent to the voice that slurs
     /// ([`Voice::lend`] gives it back); made with the unit, so a slur allocates nothing.
     spare: Option<Convolver>,
@@ -102,6 +111,9 @@ impl Halitus {
             leak_off: false,
             push_override: None,
             slur_override: None,
+            register_map_off: false,
+            lim_trial: None,
+            hand_trial: None,
             spare: Some(Convolver::new(
                 Box::new(State::new(layout())),
                 t.inst(Instrument::Alto).notes[0].kernels[2].clone(),
@@ -217,6 +229,13 @@ impl Halitus {
                     self.spare = self.voices.iter_mut().find_map(|v| v.lend());
                 }
                 let v = &mut self.voices[i];
+                v.register_map = !self.register_map_off;
+                v.lim_trial = self.lim_trial;
+                v.hand = self.hand_trial.unwrap_or((
+                    super::voice::SPLIT,
+                    super::voice::RING,
+                    super::voice::RING_FADE,
+                ));
                 v.slur(t, &start, key, id, self.slur_override, &mut self.spare);
                 v.ext_cents = cents;
                 return;

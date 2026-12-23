@@ -380,6 +380,13 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 25, part 5** (`DSP_VERSION` 43): **slurs across the register key.** The slide had
+  paired modes by place, so a slur up across the key followed the old playing mode down to the
+  vent's resonance and played an octave low for up to 350 ms. When the playing mode changes place,
+  the old modes are now paired with the new by the partial each carries (`Reed::remap`), the
+  unpaired fading out or in from silence; the guard holds only over the radiations' overlap, the
+  old radiation fades over 5 ms. Held out: the crossings down 4.83 / 4.75 -> 4.52 / 4.62 JND, up
+  measurable at last (4.68 / 4.61), the dip −3.2 -> −3.7 dB.
 - **Round 25, part 4** (`DSP_VERSION` 42): **each radiation hears its own fingering.** Under a
   slur the fingering left is held still and driven by the reed's flow (`reed::Shadow`); its
   radiation hears that pressure until the slide is through, the new note's hears the loop's from

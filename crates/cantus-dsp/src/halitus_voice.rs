@@ -19,16 +19,17 @@ pub const OUT_TICK: usize = TICK / data::OS;
 /// own fingering's pressure — the old one the fingering left, held still and driven by the
 /// reed's flow ([`Shadow`]), until the slide is through; the new one the loop's, whose modes
 /// are its own from there — handed over in [`SPLIT`] (10 ms, a raised cosine). The old one then
-/// rings out what it heard for [`RING`] (10 ms) and fades over [`RING_FADE`] (10 ms).
+/// rings out what it heard for [`RING`] and fades over [`RING_FADE`] (round 25, part 5: 0 and
+/// 5 ms, fitted on the calibration scales; part 4's 10 and 10 left two pitches sounding
+/// together longer).
 pub const SPLIT: i64 = 480;
-pub const RING: i64 = 480;
-pub const RING_FADE: i64 = 480;
-/// The slur's level guard: the headroom over the louder note's held level (dB) and how long
-/// from the slur it stays (output samples, 80 ms: the two radiations overlap for the first
-/// 38, and a slur across the register key leaves the old register sounding for some 60), and
-/// its smoothing (1 ms level, the gain down in 0.2 ms and back up over 5 ms).
+pub const RING: i64 = 0;
+pub const RING_FADE: i64 = 240;
+/// The slur's level guard: the headroom over the louder note's held level (dB), held while the
+/// two radiations overlap (round 25, part 5: the register key's mode map took away the
+/// lingering old register that needed 80 ms), and its smoothing (1 ms level, the gain down in
+/// 0.2 ms and back up over 5 ms).
 pub const LIM_HEAD_DB: f64 = 0.0;
-pub const LIM_LEN: i64 = 3_840;
 const LIM_A: f64 = 1.0 / 48.0;
 const LIM_DOWN: f64 = 1.0 / 10.0;
 const LIM_UP: f64 = 1.0 / 240.0;
@@ -306,6 +307,13 @@ pub struct Voice {
     held_db: f64,
     /// v23's leak off for the next notes (the tuner's search; never set by the engine).
     pub leak_off: bool,
+    /// Round 25, part 5: the register key's mode map on a slur (the tools may turn it off).
+    pub register_map: bool,
+    /// Another guard (headroom dB, length in output samples; 0: none) — the tools' trials.
+    pub lim_trial: Option<(f64, i64)>,
+    /// The handover, (split, ring, ring fade) in output samples ([`SPLIT`], [`RING`],
+    /// [`RING_FADE`]; the tools may change it).
+    pub hand: (i64, i64, i64),
     /// v52: the onset at the partials' level: 10^(onset_db / 20) - 1 (0: none), its time constant
     /// (s) and the output samples since the note's start.
     onset_gain: f64,
@@ -377,6 +385,9 @@ impl Voice {
             leak_gain: [0.0; 2],
             held_db: -200.0,
             leak_off: false,
+            register_map: true,
+            lim_trial: None,
+            hand: (SPLIT, RING, RING_FADE),
             onset_gain: 0.0,
             onset_tau: 0.09,
             n_out: 0,
@@ -528,6 +539,21 @@ impl Voice {
         // the fingering left, held still where the loop has it, its pressure decimated alike
         self.sh_a.hold(&self.reed);
         self.dec_a = self.dec.clone();
+        // round 25, part 5: across the register key the mode that plays moves to the mode that
+        // will play (the one nearest each note's own pitch)
+        let shift = if self.register_map {
+            let tw = std::f64::consts::TAU;
+            let from = self.reed.mode_near(tw * self.f_note) as isize;
+            let mut to = 0;
+            for (j, w) in self.w_scaled[..n].iter().enumerate() {
+                if (w - tw * note.data.f).abs() < (self.w_scaled[to] - tw * note.data.f).abs() {
+                    to = j;
+                }
+            }
+            from - to as isize
+        } else {
+            0
+        };
         self.reed.slur_to(
             &self.w_scaled[..n],
             &note.data.q[..n],
@@ -535,6 +561,8 @@ impl Voice {
             note.data.d,
             loss.clamp(0.0, 0.95),
             note.data.reed,
+            shift,
+            note.data.f / self.f_note,
         );
         self.anchor = (s.dynamic.round() as usize).min(4);
         self.onset_gain = 0.0;
@@ -556,9 +584,12 @@ impl Voice {
         self.level = to;
         // the guard on the level: the louder of the two notes' held levels, plus the headroom
         let held = self.held_db.max(bd.held_db);
-        if held > -100.0 {
-            self.lim_cap = math::powf(10.0, (held + LIM_HEAD_DB) / 20.0);
-            self.lim_left = LIM_LEN;
+        let (sp, rg, rf) = self.hand;
+        let overlap = (self.slur_ms / 1000.0 * SR) as i64 + sp + rg + rf;
+        let (head, len) = self.lim_trial.unwrap_or((LIM_HEAD_DB, overlap));
+        if held > -100.0 && len > 0 {
+            self.lim_cap = math::powf(10.0, (held + head) / 20.0);
+            self.lim_left = len;
         }
         self.piv = bd.piv;
         self.held_db = bd.held_db;
@@ -713,11 +744,11 @@ impl Voice {
                     if i < 0 {
                         self.pm2[j] = 0.0;
                         self.pm[j] = va;
-                    } else if i >= SPLIT {
+                    } else if i >= self.hand.0 {
                         self.pm2[j] = vb;
                         self.pm[j] = 0.0;
                     } else {
-                        let x = i as f64 / SPLIT as f64;
+                        let x = i as f64 / self.hand.0 as f64;
                         let g = (0.5 - 0.5 * math::cos(std::f64::consts::PI * x)) as f32;
                         self.pm2[j] = g * vb;
                         self.pm[j] = (1.0 - g) * va;
@@ -729,15 +760,16 @@ impl Voice {
             }
             self.conv.process_mono(&mut self.pm[..run]);
             if fading {
-                let ring0 = self.split_at + SPLIT + RING;
+                let (_, ring, ring_fade) = self.hand;
+                let ring0 = self.split_at + self.hand.0 + ring;
                 for j in 0..run {
                     let i = self.xf - ring0;
                     // the old radiation rings out, then fades; past it the new one alone, to
                     // the bit, wherever a block ends
-                    if i >= RING_FADE {
+                    if i >= ring_fade {
                         self.pm[j] = self.pm2[j];
                     } else if i > 0 {
-                        let x = i as f64 / RING_FADE as f64;
+                        let x = i as f64 / ring_fade as f64;
                         let g = (0.5 + 0.5 * math::cos(std::f64::consts::PI * x)) as f32;
                         self.pm[j] = self.pm2[j] + g * self.pm[j];
                     } else {
@@ -745,7 +777,7 @@ impl Voice {
                     }
                     self.xf += 1;
                 }
-                if self.xf >= ring0 + RING_FADE {
+                if self.xf >= ring0 + ring_fade {
                     if let Some(c2) = &mut self.conv2 {
                         std::mem::swap(&mut self.conv, c2);
                     }

@@ -114,7 +114,10 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// `DSP_VERSION` 42 (round 25, part 4: each radiation hears its own fingering): the slurred
 /// alto -13.95 -> -14.06 dBFS, max |Δ| 0.608, the difference -4.8 dB re the old; the tongued
 /// alto and the tenor did not move. 41's slurred alto: 0xd865_8946_4ff6_761d.
-const GOLDEN_ALTO: u64 = 0xc520_de86_fbab_cf5d;
+/// `DSP_VERSION` 43 (round 25, part 5: slurs across the register key): the slurred alto
+/// -14.06 -> -13.62 dBFS, max |Δ| 0.982, the difference +4.0 dB re the old (its slurs cross
+/// the key); the tongued alto and the tenor did not move. 42's: 0xc520_de86_fbab_cf5d.
+const GOLDEN_ALTO: u64 = 0xd15a_8737_9d18_b95d;
 const GOLDEN_ALTO_TONGUED: u64 = 0x2398_b900_3f5f_9dbd;
 const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 

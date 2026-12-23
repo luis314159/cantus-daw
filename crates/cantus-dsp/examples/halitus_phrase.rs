@@ -10,7 +10,7 @@
 //! another slur length, `legato 0` every note tongued.
 //! Writes a mono float WAV at 48 kHz, the last note's tail rung out for `tail` s.
 //!
-//! cargo run -p cantus-dsp --release --example halitus_phrase -- <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents] [slur ms] [legato 0|1] [slur loss] [slur dip]
+//! cargo run -p cantus-dsp --release --example halitus_phrase -- <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents] [slur ms] [legato 0|1] [slur loss] [slur dip] [register map 0|1] [guard dB guard ms] [split ring ring-fade ms]
 //!
 //! `fine` tunes the instrument as the take was tuned (a player a few cents off A 440).
 
@@ -21,7 +21,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
         eprintln!(
-            "usage: halitus_phrase <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents] [slur ms] [legato 0|1] [slur loss] [slur dip]"
+            "usage: halitus_phrase <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents] [slur ms] [legato 0|1] [slur loss] [slur dip] [register map 0|1] [guard dB guard ms] [split ring ring-fade ms]"
         );
         std::process::exit(2);
     }
@@ -71,6 +71,21 @@ fn main() {
     };
     let mut c = Halitus::with_tables(sr as f32, tables());
     c.set(&s);
+    // round 25 part 5: the register key's mode map off (`0`), for the tools' comparison
+    c.register_map_off = a.get(11).is_some_and(|v| v == "0");
+    // and another guard: headroom dB, length ms (0: none)
+    if let (Some(h), Some(l)) = (
+        a.get(12).and_then(|v| v.parse::<f64>().ok()),
+        a.get(13).and_then(|v| v.parse::<f64>().ok()),
+    ) {
+        c.lim_trial = Some((h, (l / 1000.0 * sr) as i64));
+    }
+    // and another handover: split, ring, ring fade (ms)
+    let ms = |i: usize| a.get(i).and_then(|v| v.parse::<f64>().ok());
+    if let (Some(sp), Some(rg), Some(rf)) = (ms(14), ms(15), ms(16)) {
+        let n = |v: f64| ((v / 1000.0 * sr) as i64).max(1);
+        c.hand_trial = Some((n(sp), n(rg), n(rf)));
+    }
     c.slur_override = match (slur_ms, slur_loss, slur_dip) {
         (None, None, None) => None,
         (m, l, d) => Some((

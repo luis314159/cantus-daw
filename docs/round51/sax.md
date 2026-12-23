@@ -1331,6 +1331,59 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 25, part 5: slurs across the register key (DSP 43, 2026-12-23)
+
+**What was wrong.** The slide moved each old mode to the new mode in the same place. Across the
+register key the mode that plays changes place (tenor 59, first register, plays its first mode;
+60, second register, its second, with the vent's own resonance under it), so the oscillation
+followed the old first mode down to the vent's resonance: tenor 59 → 60, 58 → 61, 55 → 62 and
+alto 64 → 71 played an octave low, or at half the pitch, for 100-350 ms (alto 64 → 71 held 153 Hz
+for the whole note). The legato measure had silently dropped every slur up across the key (17 of
+238 on each half: the model never reached the new note); the loud line's alto over-full-scale was
+the same fault.
+
+**What changed.** When the mode nearest each note's pitch has a different place (the register key,
+or a scaled top note), the slide pairs the old modes with the new by the partial each carries
+(`Reed::remap`: in order, a pair costing the log of the ratio of their frequencies over their
+notes', a mode alone costing ln 1.22, `REMAP_ALONE`): the playing mode goes to the playing mode,
+the old note's second partial's resonance to the new note's (not to the second register's
+inharmonic resonance beside it, which seeded a regime at half the pitch), and the modes without a
+partner fade out (old) or in from silence (new: the vent's resonance). Pairing by plain frequency
+fixed 59 → 60 but left 58 → 61 and 55 → 62 at half the pitch for 70-140 ms; growing the vent's
+resonance in more slowly made it worse. The tenor's crossings now land in the right octave in
+14-42 ms (tracker, the slide included).
+- **Sized on the takes' crossings:** a crossing slide of its own length (up 8-24 ms, down 3-8 ms)
+  moved nothing measurable on the calibration crossings (up 4.66-4.79, down 4.53-4.60 JND); the
+  8 ms slide stays.
+- **The guard** now holds only while the two radiations overlap (the slide and the handover; DSP
+  42: 80 ms); without any guard the loud lines peak 0.88 / 0.95, with it 0.86 / 0.75.
+- **The noise rise** did not answer to the loss (0.9, 0.5, 0), the slide (5, 8, 12 ms), the breath
+  dip (0, 0.15) or the old radiation's ring: +0.45 to +0.49 against the takes' +0.28. The held
+  notes' aperiodicity is the takes' (median 0.002 both); the excess is the transition's peak. The
+  old radiation now fades over 5 ms with no ring (DSP 42: rings 10, fades 10): the same
+  excitation course, the tracker's transition 7.5 → 5 ms, the rise +0.47 → +0.45. Not solved.
+
+| held out (odd scales) | DSP 42 | **DSP 43** | the takes |
+|---|---|---|---|
+| slurs across the key, down (17; JND) | 4.83 / 4.75 | **4.52 / 4.62** | |
+| slurs across the key, up (17) | not measurable (wrong octave) | **4.68 / 4.61** | |
+| the other slurs (204) | 3.87 / 4.00 | 3.87 / 3.99 | |
+| all (238; 220 for DSP 42) | 3.92 / 4.06 | 3.97 / 4.08 | |
+| the level's dip | −3.2 dB | **−3.7 dB** | −4.0 |
+| the tracker's transition | 7.5 ms | 5.0 ms | 7.5 |
+| the noise rise | +0.48 | +0.46 | +0.28 |
+
+- **`DSP_VERSION` 43.** The slurred alto phrase re-pinned (its slurs cross the key): −14.06 →
+  −13.62 dBFS, max |Δ| 0.982, +4.0 dB re the old; the tongued alto (the null proof) and the tenor
+  did not move, so every single note is 42's (the batteries and G8 too). CPU ratio 1.22
+  (1.20–1.26; the single-note path is unchanged).
+- **Tests:** `cantus-dsp` halitus 37 of 37; `cantus-engine` halitus_image 1, inst_contract 59,
+  inst_halitus 7, null_tests 26, rt_memory's halitus 1; clippy `-D warnings` on core, dsp and
+  engine, clean. No ui code or string changed (the UI build skipped; DSP 42's e2e stands).
+- **The owner's page:** `escucha-rust\escucha-sax-legato3-r25.html` — the two real scales (they
+  cross the key) with DSP 42 against DSP 43, and six slurs across the key on tenor and alto, the
+  pairing off against on, blind.
+
 ## Round 25, part 4: each radiation hears its own fingering (DSP 42, 2026-12-23)
 
 **Why DSP 41's slur needed a fade and a guard.** A note's radiation is measured as the bell's
