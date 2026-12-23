@@ -4,7 +4,7 @@
 
 use super::key::{band_menu, key_bands, key_curve, key_eq_gestures, KeyBandView};
 use super::paper::{
-    caps, knob_ui, menu_ui, mono, paper, sans, toggle_ui, well_ui, write, Plus, Role2,
+    caps, knob_ui, menu_ui, mono, paper, paper_plate, sans, toggle_ui, well_ui, write, Plus, Role2,
 };
 use super::*;
 use crate::kit::color::{mix, with_alpha};
@@ -325,7 +325,7 @@ fn display(
                 continue;
             }
             let at = dot(v);
-            let at = pos2(at.x, at.y.clamp(rect.top() + 20.0 * k, axis - 4.0 * k));
+            let at = pos2(at.x, at.y.clamp(rect.top() + 23.0 * k, axis - 4.0 * k));
             let sel = selected == Some(i) || hovered == Some(i);
             let r = if sel { 7.0 } else { 6.0 } * k;
             b.dashed(
@@ -347,6 +347,9 @@ fn display(
             };
             b.circle(at, r, Fill::Solid(fill));
             b.circle_stroke(at, r, 1.6 * k, if v.on { p.trace } else { p.trace_in });
+            let num =
+                Rect::from_center_size(pos2(at.x, rect.top() + 9.0 * k), vec2(12.0, 12.0) * k);
+            paper_plate(b, m, p, num);
             buf.clear();
             let _ = write!(buf, "{}", i + 1);
             sans(11.5, p.paper_ink, Weight::SemiBold).put_in(
@@ -538,7 +541,7 @@ fn row(
         }
     }
     // Its numbers: frequency, then gain and Q, or a cut's slope, or Q.
-    let mut wells: [(usize, (f32, f32, f32, f32), controls::Pill<'_>); 3] = [
+    let mut wells: [Field<'_>; 3] = [
         (F_FREQ, (659.0, ROW_Y, 54.0, 22.0), &freq),
         (F_GAIN, (716.0, ROW_Y, 50.0, 22.0), &gain),
         (F_Q, (769.0, ROW_Y, 41.0, 22.0), &q),
@@ -588,6 +591,9 @@ fn row(
         host.set(on_key, if v.on { 0.0 } else { 1.0 }, None);
     }
 }
+
+/// A band's number under the paper: its field, where (board), how it reads.
+type Field<'a> = (usize, (f32, f32, f32, f32), controls::Pill<'a>);
 
 fn gain(v: f32, b: &mut String) {
     let _ = write!(b, "{} dB", Plus(v));

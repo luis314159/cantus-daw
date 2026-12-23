@@ -15,7 +15,16 @@ const MINUS_80: &str = "\u{2212}80";
 
 /// The ratio's click stops on its log 1 … ∞ travel (1, 1.5, 2, 3, 4, 6, 8, 10, 20, ∞).
 const RATIO_MARKS: [f32; 10] = [
-    0.0, 0.088_046, 0.150_515, 0.238_561, 0.301_03, 0.389_076, 0.451_545, 0.5, 0.650_515, 1.0,
+    0.0,
+    0.088_046,
+    0.150_515,
+    0.238_561,
+    std::f32::consts::LOG10_2,
+    0.389_076,
+    0.451_545,
+    0.5,
+    0.650_515,
+    1.0,
 ];
 
 /// A knob of a row: `r` in radius, its well `ww` wide, its cell `cw`.
@@ -574,19 +583,27 @@ fn engine(
         );
         let ex = 58.0 + text_w(b, s, m, &words, Src::Key("comp.engine"));
         let sub = sans(12.0, lit_ink, Weight::SemiBold);
-        let mut line = String::with_capacity(name.len() + 4);
-        line.push_str("\u{b7} ");
-        line.push_str(name);
+        let dot = "\u{b7} ";
         sub.put(
             b,
             s,
             m,
             (ex + 8.0, 641.0),
-            352.0 - ex - 12.0,
+            20.0,
             Align2::LEFT_CENTER,
-            Src::Str(&line),
+            Src::Str(dot),
         );
-        let rx = ex + 8.0 + text_w(b, s, m, &sub, Src::Str(&line)) + 10.0;
+        let nx = ex + 8.0 + text_w(b, s, m, &sub, Src::Str(dot));
+        sub.put(
+            b,
+            s,
+            m,
+            (nx, 641.0),
+            352.0 - nx - 4.0,
+            Align2::LEFT_CENTER,
+            Src::Str(name),
+        );
+        let rx = nx + text_w(b, s, m, &sub, Src::Str(name)) + 10.0;
         if rx < 352.0 {
             b.hline(
                 m.p(rx, 0.0).x,
@@ -764,7 +781,13 @@ pub(super) fn output(
         for (i, (key, l)) in letters.iter().zip(lufs).enumerate() {
             let x = 896.0 + i as f32 * 64.0;
             let ok = i == 1;
-            let (lc, vc) = if ok { (p.ok, p.ok) } else { (p.dim, p.ink) };
+            // S in the ok green, held at 4.5:1 on the plate's darkest.
+            let green = crate::kit::color::ensure_contrast(
+                p.ok,
+                crate::kit::color::mix(p.plate, p.black, 0.08),
+                4.7,
+            );
+            let (lc, vc) = if ok { (green, green) } else { (p.dim, p.ink) };
             let letter = sans(11.5, lc, Weight::SemiBold);
             let lw = text_w(b, s, m, &letter, Src::Key(key));
             letter.put(

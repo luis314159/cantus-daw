@@ -490,17 +490,25 @@ pub(super) fn pair_in(
         }
     }
     let units = sans(11.0, dim, Weight::Regular);
-    let vw = text_w(b, s, m, &value, Src::Str(num)) * m.k;
     let uw = if unit.is_empty() {
         0.0
     } else {
         text_w(b, s, m, &units, Src::Str(unit)) * m.k + 3.0 * m.k
     };
+    // A number with its unit kept inside its well: half a point smaller at a time, never
+    // under 11 (a narrow well's «1.20 Q»).
+    while !unit.is_empty()
+        && value.size > 11.0
+        && text_w(b, s, m, &value, Src::Str(num)) * m.k + uw > r.width() - 4.0 * m.k
+    {
+        value.size -= 0.5;
+    }
+    let vw = text_w(b, s, m, &value, Src::Str(num)) * m.k;
     let x0 = r.center().x - (vw + uw) * 0.5;
     let band = |x: f32, w: f32| Rect::from_min_max(pos2(x, r.top()), pos2(x + w + m.k, r.bottom()));
     value.put_in(b, s, m.tk, band(x0, vw), egui::Align::Min, Src::Str(num));
     if !unit.is_empty() {
-        let lift = (size * 0.36 - 11.0 * 0.36) * m.k;
+        let lift = (value.size * 0.36 - 11.0 * 0.36) * m.k;
         let ur = band(x0 + vw + 3.0 * m.k, uw).translate(vec2(0.0, lift));
         units.put_in(b, s, m.tk, ur, egui::Align::Min, Src::Str(unit));
     }
@@ -758,6 +766,11 @@ pub(super) fn menu_face(
     }
 }
 
+/// A small plate of the paper under words printed over its traces and grid (screen `r`).
+pub(super) fn paper_plate(b: &mut Brush, m: &Map, p: &ComprimoInk, r: Rect) {
+    b.rrect(r, 2.0 * m.k, Fill::Solid(with_alpha(p.paper, 0.94)));
+}
+
 /// Cream chart paper at screen `r`: its shadow, a faint top light, the paper itself.
 pub(super) fn paper(b: &mut Brush, m: &Map, p: &ComprimoInk, r: Rect) {
     let k = m.k;
@@ -849,7 +862,7 @@ pub(super) fn skirt(
     let shade = |q: Pos2| mix(top, foot, ((q.y - (c.y - cr)) / (2.0 * cr)).clamp(0.0, 1.0));
     let n = 44;
     let pt = |i: usize| {
-        let rr = if i % 2 == 0 { cr } else { cr * 0.93 };
+        let rr = if i.is_multiple_of(2) { cr } else { cr * 0.93 };
         part::at(c, rr, std::f32::consts::TAU * i as f32 / n as f32)
     };
     for i in 0..n {

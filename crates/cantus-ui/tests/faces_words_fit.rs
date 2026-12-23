@@ -415,3 +415,9 @@ fn culmen() {
 fn multiplex() {
     fits(EffectKind::Multiband);
 }
+
+// r51:faces4 — Comprimo's paper and needle.
+#[test]
+fn comprimo() {
+    fits(EffectKind::Compressor);
+}

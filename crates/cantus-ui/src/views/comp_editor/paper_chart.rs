@@ -6,8 +6,8 @@
 //! telemetry's loudness and statistics, the burst run through the real DSP.
 
 use super::paper::{
-    caps, key_ui, menu_ui, mono, mono_reading, paper, sans, text_w, toggle_ui, KeyLook, Role2,
-    Signed,
+    caps, key_ui, menu_ui, mono, mono_reading, paper, paper_plate, sans, text_w, toggle_ui,
+    KeyLook, Role2, Signed,
 };
 use super::*;
 use crate::kit::board as part;
@@ -77,7 +77,7 @@ fn head(
     let id = ui.id().with("comp-paper-head");
     let kw = (190.0 - 6.0) / 3.0;
     let mut speed = None;
-    for i in 0..3 {
+    for (i, tip) in SPEED_TIPS.iter().enumerate() {
         let look = KeyLook {
             word: Src::Key(Speed::KEYS[i]),
             on: st.speed.index() == i,
@@ -96,7 +96,7 @@ fn head(
             &look,
             Role2::Own,
             id.with(("speed", i)),
-            (frame::tr("comp.history"), frame::tr(SPEED_TIPS[i])),
+            (frame::tr("comp.history"), frame::tr(tip)),
         );
         st.paper.hits.speed[i] = r;
         if click {
@@ -658,16 +658,39 @@ fn chart_words(
     } else {
         ty_b + 15.0
     };
+    // On a plate of its paper: the traces pass under it, not through it.
+    let reading = mono(11.0, p.paper_dim);
+    let wide = text_w(b, s, m, &reading, Src::Str(buf))
+        + 11.0 * 0.6
+        + text_w(b, s, m, &reading, Src::Str("dB"));
+    paper_plate(
+        b,
+        m,
+        p,
+        m.r(HX1 - 10.0 - wide, base - 11.0, wide + 8.0, 15.0),
+    );
     mono_reading(
         b,
         s,
         m,
-        &mono(11.0, p.paper_dim),
+        &reading,
         (buf.as_str(), "dB"),
         (HX1 - 6.0, base),
         Align2::RIGHT_CENTER,
     );
-    sans(11.5, p.paper_ink, Weight::SemiBold).put(
+    // The curve's two lines on a plate of their paper, over the transfer's grid.
+    let head = sans(11.5, p.paper_ink, Weight::SemiBold);
+    let low = sans(11.0, p.paper_dim, Weight::Regular);
+    let w1 = text_w(b, s, m, &head, Src::Str(line));
+    let w2 = effective.map_or(0.0, |e| text_w(b, s, m, &low, Src::Str(e)));
+    let tall = if effective.is_some() { 32.0 } else { 17.0 };
+    paper_plate(
+        b,
+        m,
+        p,
+        m.r(TX0 + 4.0, PY0 + 4.0, w1.max(w2).min(SIDE - 8.0) + 8.0, tall),
+    );
+    head.put(
         b,
         s,
         m,
@@ -677,7 +700,7 @@ fn chart_words(
         Src::Str(line),
     );
     if let Some(e) = effective {
-        sans(11.0, p.paper_dim, Weight::Regular).put(
+        low.put(
             b,
             s,
             m,
@@ -1013,7 +1036,7 @@ fn vu(st: &mut State, ui: &mut egui::Ui, s: &Style, m: &Map, p: &ComprimoInk, te
             );
             if major {
                 let col = if kk >= 10 { p.vu_red } else { p.vu_ink };
-                let q = part::at(c, big_r + 13.0 * k, a);
+                let q = part::at(c, big_r + 15.0 * k, a);
                 let label = ["0", "1", "2", "3", "5", "7", "10", "20"];
                 let i = [0, 1, 2, 3, 5, 7, 10, 20]
                     .iter()
@@ -1061,10 +1084,11 @@ fn vu(st: &mut State, ui: &mut egui::Ui, s: &Style, m: &Map, p: &ComprimoInk, te
             );
         }
         let a = at(vu_t(gr));
-        let (n0, n1) = (
-            part::at(c, h * 0.46 * k, a),
-            part::at(c, big_r + 6.0 * k, a),
-        );
+        // The needle rises from behind the dial's lower band (its words stay clear of it).
+        let band_top = m.p(0.0, y + h - 22.0).y;
+        let up = (-a.sin()).max(0.2);
+        let from = ((c.y - band_top) / up).max(h * 0.46 * k);
+        let (n0, n1) = (part::at(c, from, a), part::at(c, big_r + 6.0 * k, a));
         let off = vec2(2.0, 3.0) * k;
         b.segment(
             n0 + off,
@@ -1287,12 +1311,16 @@ fn burst(
         if let Some(rel) = r.release_ms {
             ring(b, pos2(px(r.drop_ms + rel), py(r.settled_db * 0.368)));
         }
-        sans(11.0, p.burst_ink, Weight::SemiBold).put(
+        let mut head = sans(11.0, p.burst_ink, Weight::SemiBold);
+        if text_w(b, s, m, &head, Src::Str(line)) > w - 12.0 {
+            head = sans(11.0, p.burst_ink, Weight::Regular);
+        }
+        head.put(
             b,
             s,
             m,
             (x + 8.0, y + 14.0),
-            w - 12.0,
+            w - 10.0,
             Align2::LEFT_CENTER,
             Src::Str(line),
         );

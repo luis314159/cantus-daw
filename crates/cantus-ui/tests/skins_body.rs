@@ -135,6 +135,7 @@ const COMPOSED: &[&str] = &[
     "tonus",
     "culmen",
     "multiband",
+    "comp",
 ];
 
 fn vertices_in(
@@ -213,6 +214,7 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
             let unit = match *name {
                 "gate" => "porta",
                 "multiband" => "multiplex",
+                "comp" => "comprimo",
                 n => n,
             };
             set_view(unit, face::CLASSIC);

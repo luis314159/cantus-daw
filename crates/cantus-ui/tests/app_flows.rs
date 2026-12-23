@@ -3608,6 +3608,12 @@ fn the_eq_editor_paints_its_display_and_band_panel() {
 /// undone like anything else; the editor paints its displays and names its style.
 #[test]
 fn the_compressor_is_keyed_from_the_desk_and_its_editor_explains_itself() {
+    // Its *Classic* face, the cards these words were written for (round 51: paper and
+    // needle is the face with nothing chosen; `comprimo_face_e2e` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "comprimo",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(three_tracks());
     let (s0, s1) = (
         a.project().tracks[0].strip.unwrap(),
