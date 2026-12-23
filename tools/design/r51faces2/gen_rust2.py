@@ -115,6 +115,12 @@ EXTRA = {
                    grip="#40454c", pedal0="#e2e3e7", pedal1="#7e7f86", pedal_edge="#2a2a2e", pedal_rib="#5b5c62",
                    hinge="#3a3a40", hinge_edge="#c9cbd0", key_label="#5b4a50", lit_dark="#3a2430",
                    slip_paper="#d6c3cb"),
+    "fractus": dict(black="#000000", white="#ffffff", grat="#bfe6ee", screw0="#d4d6dc", screw1="#8a8c94",
+                    screw2="#4c4e55", slot="#26272b", cap0="#f4f5f7", cap1="#a5a9b2", cap2="#5f636c",
+                    pointer="#121216", lit_pink="#ffd0e4", green_hi="#d9ffc0", lit_green="#effee4",
+                    led_off="#3a1626", row_well="#08070a", freeze_key="#1d1b22", freeze_off="#6a6578",
+                    octave="#2a2f33", lens_edge="#e4ffd2", pink_dark="#22101a", green_dark="#13240b",
+                    green_paper="#3f7a1c"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).

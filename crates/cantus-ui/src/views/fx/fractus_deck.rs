@@ -224,6 +224,7 @@ pub(super) fn knob(
 }
 
 /// A caption centred on `cx` over a control, on the baseline `y`.
+#[allow(clippy::too_many_arguments)]
 fn caption(
     b: &mut crate::kit::Brush,
     s: &Style,

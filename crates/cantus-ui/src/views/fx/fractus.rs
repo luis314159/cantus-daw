@@ -32,16 +32,16 @@ mod cloud;
 /// The deck under the lanes (round 51).
 #[path = "fractus_deck.rs"]
 mod deck;
+#[path = "fractus_display.rs"]
+pub mod display;
 /// The lanes, the face of round 51.
 #[path = "fractus_lanes.rs"]
 pub mod lanes;
+#[path = "fractus_paint.rs"]
+pub mod paint;
 /// The board's parts (round 51).
 #[path = "fractus_parts.rs"]
 mod parts;
-#[path = "fractus_display.rs"]
-pub mod display;
-#[path = "fractus_paint.rs"]
-pub mod paint;
 #[path = "fractus_scope.rs"]
 mod scope;
 

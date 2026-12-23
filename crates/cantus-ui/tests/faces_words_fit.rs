@@ -115,6 +115,11 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect
         });
         full.textures_delta.clear();
     }
+    // r51:faces4 — the window where it was drawn: the workspace keeps a window under its top
+    // edge, so one asked for at (40, 40) may stand lower (Fractus's deck sits 5 points over
+    // the footer, closer than the clamp).
+    let key = egui::Id::new(("fx-editor", fx.0)).value();
+    let window = cantus_ui::views::workspace_device::shown(&ctx, key).map_or(window, |(w, _)| w);
     (out, window, app)
 }
 
@@ -452,6 +457,12 @@ fn comparatio() {
 #[test]
 fn fides() {
     fits_inst(InstrumentKind::Resonator);
+}
+
+// r51:faces4 — Fractus's lanes.
+#[test]
+fn fractus() {
+    fits(EffectKind::Glitch);
 }
 
 // r51:faces4 — Lamina's tine and pickup.

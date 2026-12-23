@@ -442,7 +442,7 @@ fn lanes(
                 let x0 = step_x(i, steps) + 1.5;
                 let x1 = step_x(i + 1, steps) - 1.5;
                 let r = m.r(x0, y + 2.0, x1 - x0, RH - 4.0);
-                let ground = if (i / per_beat) % 2 == 0 {
+                let ground = if (i / per_beat).is_multiple_of(2) {
                     p.cell
                 } else {
                     p.beat
@@ -454,7 +454,11 @@ fn lanes(
             for beat in 0..(steps / per_beat).max(1) {
                 let x0 = step_x(beat * per_beat, steps) + 1.0;
                 let x1 = step_x((beat + 1) * per_beat, steps) - 1.0;
-                let ground = if beat % 2 == 0 { p.cell } else { p.beat };
+                let ground = if beat.is_multiple_of(2) {
+                    p.cell
+                } else {
+                    p.beat
+                };
                 let r = m.r(x0, y + 2.0, x1 - x0, RH - 4.0);
                 b.rrect(r, 2.0 * k, Fill::Solid(ground));
                 b.rrect_stroke(r, 2.0 * k, 0.8 * k, p.cell_edge);
@@ -814,7 +818,7 @@ fn wells_ui(
                 crate::kit::focus_ring(b, r, 3.0 * k, s);
             }
         };
-        bd::knob(ui, s, host, key, &*pill, r, |r, _| r, &paint);
+        bd::knob(ui, s, host, key, pill, r, |r, _| r, &paint);
         if ui.rect_contains_pointer(r) && !ui.input(|i| i.pointer.any_down()) {
             let name = host
                 .spec()
