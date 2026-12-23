@@ -382,6 +382,8 @@ a `faces_words_fit` entry, the display checker at 0 findings, a sheet in `docs/r
 |---|---|---|---|---:|
 | Comprimo | `views/comp_editor/paper.rs`, `paper_chart.rs`, `paper_deck.rs`, `paper_key.rs` (window 1260 × 780) | `built/comprimo.jpg` | 5 5 5 4.5 5 | 9.8 |
 | Multiplex | `views/fx/multiband_curtains.rs`, `multiband_glass.rs` (window 1040 × 640) | `built/multiplex.jpg` | 5 5 5 5 4.5 | 9.8 |
+| Comparatio | `views/fx/comparatio_difference.rs`, `comparatio_glass.rs` (window 1400 × 900) | `built/comparatio.jpg` (+ blind test, loop) | 5 5 5 4.5 5 | 9.8 |
+| Fides | `views/inst/fides_plan.rs`, `fides_plan_paper.rs`, `fides_plan_marks.rs` | `built/fides.jpg` (+ string, bell, pan) | 5 5 5 5 4.5 | 9.8 |
 
 - **Comprimo** — paper and needle: the chart recorder (history columns, IN/GR/OUT and held
   peaks from the meter Classic read), the backlit VU with the classic ballistics and the real
@@ -403,3 +405,31 @@ a `faces_words_fit` entry, the display checker at 0 findings, a sheet in `docs/r
   falls now run on the frame's clock (deterministic rest). Left: the hem is the device's real
   Dynamic-mode response, not the board's idealised sum; band 4's «side» pill drops at 75 %; the
   Spanish «Liberación»/«Anticipación» sit 5 px apart (the board measured 9).
+- **Comparatio** — the difference: the towers (short-term large, the level column on the LUFS
+  scale, the short-term histogram as time at each loudness, the integrated line, eight readings,
+  «never changed»/«hidden» and the match line), the hero glass (both tonal balances, the
+  difference filled rose/blue from zero, the match EQ's suggestion, the stereo band by band with
+  correlation needles, Thirds/Sixths), every Classic control (Match, Measured over, Playback,
+  Offset, Crossfade, Amount, Most change, Ahead by, the loop, the blind test A/B/X with its score
+  and chance, the memories, Load reference, Send to Aequalis, a file dropped on the console). At
+  rest it hashes only what it shows (the «seconds measured» counter keeps counting while a stopped
+  song's blocks run). Left: the column shows the momentary as today's face did (the board drew the
+  short-term); the curves end at the analyser's top band (~16 kHz); the new face wears Walnut only
+  (Ivory and Broadcast colourways stay on Classic).
+- **Fides** — the plan: the resonator on plan paper with its first mode and inside nodes from the
+  DSP's mode shapes (B under A), the exciter and the mic as drag handles with dimension lines and
+  wells that are kit cells, the partials ladder from `fides::ladder` with the DSP's T60 law, drawn
+  for the newest note (C4 at rest); the Exciter card (six templates, Contact the hero, the knob set
+  following the exciter kind), Resonator (twelve templates, Decay the hero), Body (the lamp in the
+  heading, six bodies), Output, macros, modulation chips, the keyboard that plays and lights. The
+  ⋯ Keyboard / Macros / Modulation toggles fold the bands and the board closes over them. Left:
+  Paper's 0.6-px grid is one pixel at half alpha; the other resonators' elevations follow the
+  Marimba's style without a board of their own.
+
+**Shared, since batch 3:** IBM Plex Sans SemiBold Italic (the published file, unmodified — the
+OFL's reserved name «Plex» rules out a subset; `Weight::SemiBoldItalic`, notices regenerated,
+`font_coverage` holds it) for Comprimo's edited-style mark; `Tile::Speck`, a kit speck texture
+(round flecks 0.25–0.75 pt, stored as one 96² tile at 1 px/pt) measured against the atlas with
+`tests/speck_atlas.rs`: the atlas got smaller (Phasis, Speculum, Flexus 63 % → 24 % of 512 rows at
+1 px/pt; Discrimen no longer grows it to 1024²), meshes and allocations per frame unchanged — now
+drawn on Phasis, Discrimen, Speculum and Flexus at each board's measured fine-detail contrast.
