@@ -537,11 +537,16 @@ fn shell_body(
     let station = spec.kind == InstrumentKind::Sampler
         && app.inst.view == View::Edit
         && sampler::station::on();
+    // r51:faces4 — Fides's plan lays the bands out itself, in the bench's dress (the board).
+    let plan = spec.kind == InstrumentKind::Resonator
+        && app.inst.view == View::Play
+        && fides::plan::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
     ) && !mixer_shown
-        && !station)
+        && !station
+        && !plan)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -576,6 +581,8 @@ fn shell_body(
         && tympanum::face::on()
     {
         body_rect
+    } else if plan {
+        body_rect // r51:faces4
     } else if station {
         // r51:faces3 — the station's case reaches the body's edges.
         let mut a = body_rect;
@@ -611,6 +618,8 @@ fn shell_body(
     // Bassus's and others' cards; Exemplar reflows instead).
     let least = least_view(spec.kind, shown, s, bands.as_ref());
     match shown {
+        // r51:faces4 — Fides's plan: the board in the window.
+        View::Play if plan => fides::plan::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
             egui::ScrollArea::new([least.x > area.width() + 0.5, least.y > area.height() + 0.5])
                 .id_salt(("inst-play", track.0))
@@ -1016,6 +1025,8 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
             sampler::station::NEW,
             "face.exemplar.new",
         )),
+        // r51:faces4
+        InstrumentKind::Resonator => Some((fides::plan::UNIT, fides::plan::NEW, "face.fides.new")),
         _ => None,
     }
 }
