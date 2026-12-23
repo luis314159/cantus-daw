@@ -619,25 +619,49 @@ fn b_m3_strumming_two_chords_strums_each_on_its_own() {
     assert_eq!(roll::chords(&n).len(), 2, "two chords, still");
 }
 
-#[test]
-fn b_m4_a_line_drawn_up_over_a_chord_strums_it_down() {
+/// B-M4: a strum line drawn up over a chord strums it down, drawn down strums it up — at
+/// the interface's `zoom`.
+///
+/// Round 51 (r51/window): the gesture is the user's, aimed at what is on screen. The roll's
+/// board look (16-pt rows, the velocity lane under the grid) left the chord's low note, 47,
+/// below the grid's foot at the old fixed scroll: the press at its row landed on the velocity
+/// lane, which took the drag, and nothing was strummed. The chord is brought into view as
+/// opening a clip does (`fit_clip`), and the line runs from the low note's body to the high
+/// note's, both asserted inside the grid.
+fn strum_line_over_a_chord_at(zoom: f32) {
     use cantus_core::note_art::Bow;
     let mut r = Roll::open(band());
+    if zoom != 1.0 {
+        let ctx = r.ctx.clone();
+        r.a.apply_ui_scale(&ctx, zoom);
+        r.frame(vec![]);
+    }
     let spec: Vec<_> = [47u8, 52, 56, 59]
         .iter()
         .map(|k| (*k, 1.0f32, 1.0f32, None))
         .collect();
     put(&mut r.a, 0, &spec);
+    let (t, c) = track_clip(&r.a, 0);
+    views::piano_roll::fit_clip(&mut r.a, t, c);
+    r.frame(vec![]);
     r.frame(vec![]);
     r.a.piano_roll.strum_line = true;
-    // Drawn from the lowest note up to the highest, leaning a little across time.
-    let from = r.at(47, 1.0);
-    let to = r.at(59, 1.08);
+    // Drawn from the lowest note's body up to the highest's, leaning a little across time.
+    let from = r.at(47, 1.05);
+    let to = r.at(59, 1.12);
+    let grid = r.a.piano_roll.grid_rect;
+    assert!(
+        grid.contains(from) && grid.contains(to),
+        "at {zoom}: the line's ends {from:?} {to:?} are on the notes in the grid {grid:?}"
+    );
     r.drag(from, to, 6);
     let n = notes_of(&r.a, 0);
     let low = n.iter().find(|n| n.pitch == 47).unwrap();
     let high = n.iter().find(|n| n.pitch == 59).unwrap();
-    assert!(low.start < high.start, "the low string first: a down strum");
+    assert!(
+        low.start < high.start,
+        "at {zoom}: the low string first: a down strum"
+    );
     assert!(n
         .iter()
         .all(|n| n.tech.is_some_and(|q| q.dir == Some(Bow::Down))));
@@ -645,15 +669,29 @@ fn b_m4_a_line_drawn_up_over_a_chord_strums_it_down() {
     // Drawn down: an up strum.
     r.a.undo();
     r.a.piano_roll.strum_line = true;
-    let (a, b) = (r.at(59, 1.0), r.at(47, 1.0));
+    let (a, b) = (r.at(59, 1.05), r.at(47, 1.05));
     r.drag(a, b, 6);
     let n = notes_of(&r.a, 0);
     let low = n.iter().find(|n| n.pitch == 47).unwrap();
     let high = n.iter().find(|n| n.pitch == 59).unwrap();
-    assert!(high.start < low.start, "the high string first: an up strum");
+    assert!(
+        high.start < low.start,
+        "at {zoom}: the high string first: an up strum"
+    );
     assert!(n
         .iter()
         .all(|n| n.tech.is_some_and(|q| q.dir == Some(Bow::Up))));
+}
+
+#[test]
+fn b_m4_a_line_drawn_up_over_a_chord_strums_it_down() {
+    strum_line_over_a_chord_at(1.0);
+}
+
+/// The same at 150 %.
+#[test]
+fn b_m4_a_line_over_a_chord_strums_at_150_percent() {
+    strum_line_over_a_chord_at(1.5);
 }
 
 #[test]
