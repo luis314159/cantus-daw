@@ -226,15 +226,15 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(al, 56, 4).noise_db, 3.5);
     assert_eq!(t(te, 50, 4).noise_db, -5.3); // v41 (round 13): v22's -4.0 less the level added
                                              // v35 (round 8): where v32-v33's vents moved the air the bore carries out
-    assert_eq!(t(al, 73, 2).noise_db, -12.0);
-    assert_eq!(t(al, 73, 4).noise_db, -4.0);
+    assert_eq!(t(al, 73, 2).noise_db, -15.0); // v61: 3 dB lower at 73 mf and ff (its h2's trim)
+    assert_eq!(t(al, 73, 4).noise_db, -7.0);
     assert_eq!(t(al, 78, 4).noise_db, 0.5);
     assert_eq!(t(al, 78, 2).noise_db, -15.0);
     assert_eq!(t(te, 70, 2).noise_db, 1.5);
     assert_eq!(t(te, 70, 0).noise_db, -10.0);
     assert_eq!(t(te, 65, 0).noise_db, 4.0);
     let j = Articulation::of(al, 73, 2.0).jitter;
-    assert!((j - crate::math::powf(10.0, -12.0 / 20.0)).abs() < 1e-12);
+    assert!((j - crate::math::powf(10.0, -15.0 / 20.0)).abs() < 1e-12);
     assert_eq!(Articulation::of(te, 50, 2.0).jitter, 1.0);
     // v23: the leak's bands, none where the table says -100 dB or under
     assert_eq!(t(al, 56, 2).leak_db, [-54.0, -45.0]);
@@ -649,7 +649,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v60");
+    assert_eq!(data::VERSION, "v61");
 }
 
 #[test]
@@ -817,4 +817,21 @@ fn v58s_burst_onset_and_wander_per_note() {
     }
     assert!(early.iter().all(|&r| r > 3.0), "the burst at the release");
     assert!(late.iter().all(|&r| r == 1.0), "gone after it, to the bit");
+}
+
+/// v61 (round 25, part 6): the alto's top notes' second partial, its lobe 8 dB down from 73 to
+/// 76 and 4 at 78, none at 71, straight between; nothing else and no tenor note.
+#[test]
+fn v61s_partial_trim_is_the_alto_tops_second_partial() {
+    assert!(data::HTRIM[1].is_empty());
+    let [(k, pts)] = data::HTRIM[0] else {
+        panic!("one trim on the alto")
+    };
+    assert_eq!(*k, 2);
+    assert_eq!(super::bore::interp(70.0, pts), 0.0);
+    assert_eq!(super::bore::interp(72.0, pts), -4.0);
+    assert_eq!(super::bore::interp(75.0, pts), -8.0);
+    // and half of it at 78, whose second partial sits only 3-13 dB over its takes'
+    assert_eq!(super::bore::interp(78.0, pts), -4.0);
+    assert_eq!(super::bore::interp(80.0, pts), -4.0);
 }

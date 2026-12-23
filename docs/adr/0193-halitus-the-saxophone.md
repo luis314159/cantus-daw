@@ -384,7 +384,9 @@ named after the instrument. Commits and work folders from before the rename say 
   with pp and p apart, the p attack was near and the pp far; the pp settle per note
   (`SETTLE_NOTE`) and a darker onset at the low pp notes, p unchanged. Held out the attack 5.60 /
   7.23 -> 5.60 / 6.40 JND (the pp cells 11.7 -> 7.8 median), fresh 6.54 / 8.12 -> 6.50 / 7.47; the
-  top notes' h2 trim (v60a) left for the battery's AIR gate.
+  top notes' second partial: its lobe 8 dB down from 73 with C#5's turbulence 3 dB lower
+  (`DSP_VERSION` 45, v61; `HTRIM` in the radiation), the attack and held spectrum nearer on
+  held-out and fresh notes.
 - **Round 25, part 5** (`DSP_VERSION` 43): **slurs across the register key.** The slide had
   paired modes by place, so a slur up across the key followed the old playing mode down to the
   vent's resonance and played an octave low for up to 350 ms. When the playing mode changes place,

@@ -1191,7 +1191,29 @@ VERSIONS["v60"] = dict(
     onset_colour={"alto": {"pp": [(56, 12.0, 250.0), (61, 6.0, 250.0), (64, 0.0, 250.0)], "p": (0.0, 80.0),
                            "mf": [(56, 6.0, 120.0), (70, 6.0, 120.0), (73, 3.0, 80.0)]},
                   "tenor": {"mf": (3.0, 80.0)}})
-LATEST = "v60"
+# v61 (round 25, part 6): the alto's top notes' second partial. From 72 up every class's h2 sits 10-25 dB
+# over its takes' (h1 3-13 dB under): partial 2's lobe -8 dB from 73 to 76, -4 at 78 (its h2 3-13 dB over),
+# none at 71 (`htrim`). Alone (v60a)
+# it put alto C#5's air over its takes at mf and ff (the battery's AIR: its partials lower, its air re
+# them higher); the turbulence at 73 then 3 dB lower at mf and ff (`noise_note_db`); at 78 -8 put the
+# engine's F#5 ff air over its takes (its battery's AIR), -4 does not. Analysis 35
+VERSIONS["v61"] = dict(
+    htrim={"alto": {2: [(71, 0.0), (73, -8.0), (76, -8.0), (78, -4.0)]}},
+    noise_note_db={
+        "alto": {
+            "ff": [(56, 3.5), (61, 4.0), (66, 2.0), (68, -3.0), (73, -7.0), (78, 0.5)],
+            "mf": [(56, 0.0), (61, 3.5), (66, 2.5), (68, -0.5), (73, -15.0), (78, -15.0)],
+            "pp": [(56, -3.0), (61, -11.5), (66, -5.0), (68, -19.5), (73, -24.0), (78, -8.0)],
+        },
+        "tenor": {
+            "ff": [(44, -6.3), (45, -8.7), (46, -4.8), (47, -6.7), (48, -4.1), (49, -5.1), (50, -5.3),
+                  (51, -3.7), (52, -2.3), (53, -1.0), (54, 0.4), (55, 1.5), (60, 5.0), (70, -7.0)],
+            "mf": [(44, 1.2), (45, -1.1), (46, 2.3), (47, 0.7), (48, 3.2), (49, 3.7), (50, 4.3), (51, 3.8),
+                  (52, 3.0), (53, 2.4), (54, 1.0), (55, 0.0), (60, 4.5), (65, -3.0), (70, 1.5)],
+            "pp": [(44, 0.9), (45, -0.7), (46, 2.5), (47, 0.4), (48, 1.8), (49, 1.5), (50, 1.5), (51, 1.3),
+                  (52, 1.0), (53, 0.9), (54, 0.6), (55, 0.0), (60, 4.0), (65, 4.0), (70, -10.0)],
+        }})
+LATEST = "v61"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made

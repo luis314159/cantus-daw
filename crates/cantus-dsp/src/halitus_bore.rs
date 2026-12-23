@@ -210,6 +210,12 @@ pub fn tilt_filter(
 ) -> Vec<f64> {
     let (norm, h) = rad_h(inst, note.midi).expect("every note has its radiation");
     let top = data::TILT_TOP.max(note.f);
+    // v61: partial k's own lobe moved per note (`HTRIM`), the dB at this note
+    let trims: Vec<(f64, f64)> = data::HTRIM[inst.index()]
+        .iter()
+        .map(|&(k, pts)| (k as f64, interp(note.midi as f64, pts)))
+        .filter(|&(_, d)| d != 0.0)
+        .collect();
     let g: Vec<(f64, f64)> = h
         .iter()
         .enumerate()
@@ -233,6 +239,11 @@ pub fn tilt_filter(
             if let Some(ac) = air {
                 let f = k as f64 * SR / NFIR as f64;
                 db += (1.0 - partial_comb(f, note.f)) * air_curve_db(ac, f);
+            }
+            for &(kk, d) in &trims {
+                let f = k as f64 * SR / NFIR as f64;
+                let x = (f - kk * note.f) / (data::PARTIAL_LOBE * note.f);
+                db += d * math::exp(-0.5 * x * x);
             }
             let a = math::powf(10.0, db / 20.0);
             (re * a, im * a)
@@ -309,6 +320,26 @@ pub struct Breath {
     /// v60: a dynamic's settle per note ([`data::SETTLE_NOTE`]), each note's own curve from its
     /// instrument's lowest note up; empty where the dynamic has none.
     s30n: [[Vec<Vec<f64>>; 5]; 2],
+}
+
+/// Straight between the points `(x, y)` (sorted by x), flat past the ends (the tables').
+pub fn interp(x: f64, pts: &[(f64, f64)]) -> f64 {
+    match pts {
+        [] => 0.0,
+        [only] => only.1,
+        _ => {
+            if x <= pts[0].0 {
+                return pts[0].1;
+            }
+            for w in pts.windows(2) {
+                if x <= w[1].0 {
+                    let u = (x - w[0].0) / (w[1].0 - w[0].0);
+                    return w[0].1 + (w[1].1 - w[0].1) * u;
+                }
+            }
+            pts[pts.len() - 1].1
+        }
+    }
 }
 
 /// v60: the settle (the share a missing at the release, its time constant in ms) of instrument

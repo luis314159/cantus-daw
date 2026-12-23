@@ -1367,11 +1367,28 @@ The pp cells: held out 52 18.1 → 12.2, 58 13.2 → 5.5, 60 13.7 → 5.9; fresh
 → 13.2, 59 15.5 → 8.3. Worse: fresh 79 and 80 pp (12.5 → 13.4, 12.4 → 13.9), and the fresh held
 spectrum's median by 0.1. The tenor did not move; so the three approved cuts are as they were.
 
+**The top notes' second partial (v61, DSP 45).** From 72 up every class's h2 sits 10-25 dB over
+the takes' (h1 3-13 dB under). Partial 2's lobe 8 dB down from 73 to 76 and 4 at 78 (its h2 3-13 dB
+over), none at 71 (`data::HTRIM`, in `bore::tilt_filter` beside the partials' calibration). Alone (v60a) it put alto C♯5's air over its
+takes on the battery's AIR gate at mf and ff (its partials lower, its air re them higher); with
+C♯5's turbulence 3 dB lower at mf and ff (`noise_note_db`) both batteries keep their cells (-8 at
+78 had put the engine's F♯5 ff air over its takes; -4 does not).
+
+| alto, against DSP 44 (JND, median / mean) | DSP 44 | **DSP 45** |
+|---|---|---|
+| attack, held out / fresh | 5.60 / 6.40, 6.50 / 7.47 | **5.52 / 6.21, 6.42 / 7.13** |
+| held spectrum, held out / fresh | 4.09 / 4.55, 4.39 / 4.77 | **4.03 / 4.38, 3.81 / 4.38** |
+| held motion, held out / fresh | 3.27 / 3.52, 3.45 / 3.72 | 3.43 / 3.51, 3.47 / 3.67 |
+| the reference's battery / the engine's | 16 / 18 | 16 / 18 (the same cells) |
+| G8 (16 seeds) | 60 of 60 | 60 of 60 |
+| CPU ratio (10 runs) | 1.21 | 1.17 (0.98-1.33, a busy machine) |
+
+The top cells, held out and fresh: 72-77 1-2.6 JND nearer in attack and held spectrum (first
+fit, -8 to 80: fresh 74 ff 6.1 → 4.7, 76 ff 10.6 → 8.1), 78-80 less so with half the trim. The held motion's median on held-out notes is 0.16 worse (72 mf and ff),
+its mean and the fresh notes' better: the steadiness is not this. No golden moved (neither phrase
+reaches the alto's top notes); the tenor did not move.
+
 **Not taken.**
-- *The top notes' second partial.* From 72 up every class's h2 sits 10-25 dB over the takes'. Partial
-  2's lobe -8 dB from 73 (v60a) closed the upper cells on held-out and fresh notes, but the
-  battery's AIR gate flagged alto C♯5's air at mf and ff (its partials lower, its air re them
-  higher); -5 dB the same. The air has to move with it: the next step.
 - *The upper register's motion.* The second register's wander ×1.5 and ×2 read worse (motion
   3.42 → 3.64, 3.74 on the calibration cells) and left 78 unmoved: not the wander's amount.
 

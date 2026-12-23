@@ -338,7 +338,17 @@ def build():
       "/// the whole range's the air between them, raised by the note's `air_db`.\n"
       f"pub const EQ_PARTIALS: bool = {'true' if p['eq_partials'] else 'false'};\n"
       f"pub const PARTIAL_LOBE: f64 = {fl(m.PARTIAL_LOBE)};\n")
-    assert not p.get("htrim"), "the engine has no per-partial trim (v60a's trial)"
+    # v61: partial k's own lobe moved per note (`htrim`)
+    ht = p.get("htrim") or {}
+    w("/// v61: partial k's own lobe (`PARTIAL_LOBE`) moved by dB per note: (k, [(MIDI, dB)]) per\n"
+      "/// instrument (alto, tenor), straight between the notes and flat past the ends.\n"
+      "pub type PartialTrim = (u32, &'static [(f64, f64)]);\n"
+      "pub const HTRIM: [&[PartialTrim]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        rows = (ht.get(i) or {})
+        w("    &[" + ", ".join(f"({int(k)}, &[" + ", ".join(f"({fl(a)}, {fl(b)})" for a, b in pts) + "])"
+                            for k, pts in rows.items()) + "],\n")
+    w("];\n")
     taus = []
     for inst in ("alto", "tenor"):
         st = (p["settle"] or {}).get(inst) or {}
