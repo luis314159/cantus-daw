@@ -28,7 +28,12 @@
 //! arrangement's time selection and a peak label moves the playhead; in a plug-in window
 //! the history is stamped with what the host's transport says, and those two are not
 //! offered.
+//!
+//! Round 51: its own face, **the ceiling** (`limiter_ceiling.rs`, the approved board
+//! «El techo»), is the default; these cards stay as *Classic* in the ⋯ menu
+//! (`unit_views`: `{"terminus": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -53,6 +58,19 @@ use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt::Write as _;
+
+#[path = "limiter_ceiling.rs"]
+pub mod ceiling;
+#[path = "limiter_delivery.rs"]
+mod delivery;
+#[path = "limiter_glass.rs"]
+mod glass;
+
+/// Its two faces: the ceiling (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "terminus",
+    own: ("ceiling", "face.terminus.new"),
+};
 
 /// Columns of live history kept: a minute.
 const LIVE_MAX: usize = 6_000;
@@ -247,6 +265,10 @@ pub struct State {
     cands: Vec<(usize, f32)>,
     peaks: Vec<(usize, f32)>,
     pts: Vec<Pos2>,
+    /// What the ceiling's face remembers (round 51).
+    pub face: ceiling::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    pick: Option<&'static str>,
 }
 
 /// Where the display put its handles in the last frame.
@@ -301,6 +323,8 @@ impl Default for State {
             cands: Vec::new(),
             peaks: Vec::new(),
             pts: Vec::new(),
+            face: ceiling::Face::default(),
+            pick: None,
         }
     }
 }
@@ -1013,6 +1037,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Terminus, kept in the settings.
+    if let Some(id) = st.pick.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     let spare = std::mem::replace(&mut app.fx.limiter, st);
     SPARE.with(|c| *c.borrow_mut() = Some(spare));
     out
@@ -1041,19 +1069,35 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: st.meter_out,
         hold: [st.hold[0].0, st.hold[1].0],
     });
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Limiter,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ls)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ls)
+        } else {
+            ceiling::body_ui(host, st, ui, s, body, &tel, &ls)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.pick = Some(id);
+    }
+    // The ceiling moves only while sound comes through (or the transport plays, a meter
+    // falls, a line is dragged): silent, it rests and asks for no frame (ADR 0192).
+    // Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.face.live(),
+        ..out
+    }
 }
 
 /// A row of the grid as an array: no list is built per frame.

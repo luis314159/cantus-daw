@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Terminus's paint in one room.
     TerminusPal, TerminusInk {
-        glass, glass_hi, grid, g_ink, g_dim, red, red_hi, wave, loud, amber, sel, plate, edge, ink, label, dim, acc, acc_t, stripe, track, disc, rim, pointer, well, well_edge, pill, pill_on, pill_on_ink, pill_ink, rule, case0, case1,
+        glass, glass_hi, grid, g_ink, g_dim, red, red_hi, wave, loud, amber, sel, plate, edge, ink, label, dim, acc, acc_t, stripe, track, disc, rim, pointer, well, well_edge, pill, pill_on, pill_on_ink, pill_ink, rule, case0, case1, black, white, meter_ground, meter0, meter1, grip0, grip1, grip_edge, grip_line,
     } {
         glow, shade,
     }
@@ -48,6 +48,15 @@ pub const TERMINUS_SLATE: TerminusPal = TerminusPal {
     rule: hsl(354.0, 0.1235, 0.3176),
     case0: hsl(350.8, 0.1262, 0.2020),
     case1: hsl(348.0, 0.1351, 0.1451),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    meter_ground: hsl(340.0, 0.2727, 0.0216),
+    meter0: hsl(136.2, 0.6410, 0.6941),
+    meter1: hsl(143.8, 0.5053, 0.3725),
+    grip0: hsl(5.7, 1.0000, 0.9176),
+    grip1: hsl(3.3, 0.4033, 0.6451),
+    grip_edge: hsl(350.0, 0.3333, 0.0353),
+    grip_line: hsl(2.4, 0.3788, 0.2588),
     glow: 0.0,
     shade: 0.45,
 };
@@ -85,6 +94,15 @@ pub const TERMINUS_NIGHT: TerminusPal = TerminusPal {
     rule: hsl(352.9, 0.1360, 0.2451),
     case0: hsl(354.0, 0.1613, 0.1216),
     case1: hsl(352.5, 0.2105, 0.0745),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    meter_ground: hsl(340.0, 0.2727, 0.0216),
+    meter0: hsl(136.2, 0.6410, 0.6941),
+    meter1: hsl(143.8, 0.5053, 0.3725),
+    grip0: hsl(5.7, 1.0000, 0.9176),
+    grip1: hsl(3.3, 0.4033, 0.6451),
+    grip_edge: hsl(350.0, 0.3333, 0.0353),
+    grip_line: hsl(2.4, 0.3788, 0.2588),
     glow: 2.2,
     shade: 0.55,
 };
@@ -122,6 +140,15 @@ pub const TERMINUS_PAPER: TerminusPal = TerminusPal {
     rule: hsl(4.1, 0.2320, 0.7549),
     case0: hsl(4.6, 0.3714, 0.9314),
     case1: hsl(3.3, 0.2647, 0.8667),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    meter_ground: hsl(340.0, 0.2727, 0.0216),
+    meter0: hsl(136.2, 0.6410, 0.6941),
+    meter1: hsl(143.8, 0.5053, 0.3725),
+    grip0: hsl(5.7, 1.0000, 0.9176),
+    grip1: hsl(3.3, 0.4033, 0.6451),
+    grip_edge: hsl(350.0, 0.3333, 0.0353),
+    grip_line: hsl(2.4, 0.3788, 0.2588),
     glow: 0.0,
     shade: 0.12,
 };
