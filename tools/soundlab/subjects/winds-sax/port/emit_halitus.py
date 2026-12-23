@@ -59,7 +59,8 @@ ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)},
           # sized on Good-sounds' legato scales (`rust-work\\r25\\tools\\legato25.py`)
           "slur_ms": {"alto": 8.0, "tenor": 8.0},
           "slur_loss": {"alto": 0.9, "tenor": 0.9},
-          "slur_dip": {"alto": 0.0, "tenor": 0.0}}
+          # round 25 part 4: the breath dip fitted with the split radiation (calibration takes)
+          "slur_dip": {"alto": 0.15, "tenor": 0.15}}
 
 
 def g_exact(f, f0, ds):

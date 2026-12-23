@@ -90,6 +90,9 @@ pub struct Reed {
     rp: (f64, f64, f64),
     from_rp: (f64, f64, f64),
     to_rp: (f64, f64, f64),
+    /// The last sample's flow change (round 25, part 4: the fingering a slur leaves hears
+    /// the same flow, [`Shadow`]).
+    du: f64,
 }
 
 impl Reed {
@@ -137,7 +140,13 @@ impl Reed {
             rp: (data::WR_HZ, data::QR, 0.0),
             from_rp: (data::WR_HZ, data::QR, 0.0),
             to_rp: (data::WR_HZ, data::QR, 0.0),
+            du: 0.0,
         }
+    }
+
+    /// The last sample's flow change and flow.
+    pub fn flow(&self) -> (f64, f64) {
+        (self.du, self.u1)
     }
 
     /// The note's own reed (v45): its resonance (Hz) and damping (q_r), and the flow its motion
@@ -380,6 +389,7 @@ impl Reed {
         };
         let u = if flows { u + ur } else { u };
         let du = u - self.u2;
+        self.du = du;
         let mut lane = [0.0f64; 4];
         let mut next = [0.0f64; 4];
         {
@@ -422,6 +432,91 @@ impl Reed {
         self.pp.abs() < floor
             && self.p1[..self.n].iter().all(|v| v.abs() < floor)
             && self.p2[..self.n].iter().all(|v| v.abs() < floor)
+    }
+}
+
+/// The fingering a slur leaves, held still (round 25, part 4): its bore's modes, driven by the
+/// reed's flow as the loop makes it. A note's radiation is the bell's pressure over the
+/// mouthpiece's (H = Z_t / Z_in, its poles at its own Z_in's zeros); fed the loop's pressure
+/// while the loop's modes move to another fingering, it rings at those poles, which no longer
+/// cancel. Fed the pressure its own fingering makes of the same flow, H·Z_in is the bell's own
+/// transfer, Z_t·u, and nothing rings that should not.
+#[derive(Clone, Debug)]
+pub struct Shadow {
+    n: usize,
+    sr: f64,
+    w: [f64; MAX_MODES],
+    q: [f64; MAX_MODES],
+    c: [f64; MAX_MODES],
+    d: f64,
+    b0: [f64; MAX_MODES],
+    a1: [f64; MAX_MODES],
+    a2: [f64; MAX_MODES],
+    p1: [f64; MAX_MODES],
+    p2: [f64; MAX_MODES],
+}
+
+impl Default for Shadow {
+    fn default() -> Shadow {
+        Shadow {
+            n: 0,
+            sr: 1.0,
+            w: [0.0; MAX_MODES],
+            q: [1.0; MAX_MODES],
+            c: [0.0; MAX_MODES],
+            d: 0.0,
+            b0: [0.0; MAX_MODES],
+            a1: [0.0; MAX_MODES],
+            a2: [0.0; MAX_MODES],
+            p1: [0.0; MAX_MODES],
+            p2: [0.0; MAX_MODES],
+        }
+    }
+}
+
+impl Shadow {
+    /// The fingering the loop holds now, its states as they are (call it before
+    /// [`Reed::slur_to`]).
+    pub fn hold(&mut self, r: &Reed) {
+        self.n = r.n;
+        self.sr = r.sr;
+        self.w = r.w;
+        self.q = r.q;
+        self.c = r.c;
+        self.d = r.d;
+        self.b0 = r.b0;
+        self.a1 = r.a1;
+        self.a2 = r.a2;
+        self.p1 = r.p1;
+        self.p2 = r.p2;
+    }
+
+    /// The biquads at `ratio` (the loop's detune: the vibrato and the bends move it too).
+    pub fn detune(&mut self, ratio: f64) {
+        let t = 1.0 / self.sr;
+        for j in 0..self.n {
+            let w = self.w[j] * ratio;
+            let k = w / math::tan(w * t / 2.0);
+            let bw = w / self.q[j];
+            let a0 = k * k + bw * k + w * w;
+            self.b0[j] = self.c[j] * k / a0;
+            self.a1[j] = (2.0 * w * w - 2.0 * k * k) / a0;
+            self.a2[j] = (k * k - bw * k + w * w) / a0;
+        }
+    }
+
+    /// One loop sample: the mouthpiece pressure this fingering makes of the flow change `du`
+    /// and the flow `u`.
+    #[inline]
+    pub fn step(&mut self, du: f64, u: f64) -> f64 {
+        let mut p = 0.0;
+        for j in 0..self.n {
+            let pn = self.b0[j] * du - (self.a1[j] * self.p1[j] + self.a2[j] * self.p2[j]);
+            self.p2[j] = self.p1[j];
+            self.p1[j] = pn;
+            p += pn;
+        }
+        p + self.d * u
     }
 }
 

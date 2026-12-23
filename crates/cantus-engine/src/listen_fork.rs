@@ -357,7 +357,7 @@ impl Processor {
             // tables (every note's radiation per dynamic) are shared by the process, not the
             // unit's: `tests/halitus_image.rs` holds the fork's count. Round 25: 1 003 KB — one
             // more Aula state for the unit, the slur's second radiation (lent to the voice
-            // that slurs).
+            // that slurs); 1 016 KB with each voice's held fingering (round 25, part 4).
             I::Reed => 1000.0,
         };
         let n = &self.nodes;

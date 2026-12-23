@@ -380,6 +380,15 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 25, part 4** (`DSP_VERSION` 42): **each radiation hears its own fingering.** Under a
+  slur the fingering left is held still and driven by the reed's flow (`reed::Shadow`); its
+  radiation hears that pressure until the slide is through, the new note's hears the loop's from
+  there (10 ms handover, the old ringing out 10 ms and fading over 10), so neither rings at poles
+  its fingering does not cancel. DSP 41's output fade is gone, the guard reduced to the louder
+  held level for 80 ms, the breath dip 0.15 fitted. Held out: the tracker's transition 22.5 ->
+  7.5 ms (the takes'), the dip −1.9 -> −3.2 dB (takes −4.0), the excitation course 4.02 / 4.16 ->
+  3.92 / 4.06 JND. A radiation that moves with the modes would be a new radiation (per mode, with
+  a pitch-following comb), not an interpolation of the stored responses.
 - **Round 25, part 3** (`DSP_VERSION` 41, the reference's v59): **the slur**, the engine's own (the
   reference renders single notes): a note that starts while the last is held slides the bore's
   modes to the new fingering under a sounding reed (`SLUR_MS` 8 ms, `SLUR_LOSS` 0.9), sized on

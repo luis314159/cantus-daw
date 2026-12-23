@@ -1331,6 +1331,65 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 25, part 4: each radiation hears its own fingering (DSP 42, 2026-12-23)
+
+**Why DSP 41's slur needed a fade and a guard.** A note's radiation is measured as the bell's
+pressure over the mouthpiece's, H = Z_t / Z_in: its poles sit at its own fingering's Z_in zeros
+(between that note's partials), where the pressure of that fingering has nothing to excite. Fed
+the loop's pressure while the loop's modes move to another fingering, those poles no longer
+cancel: the new note's H rang at the old note's partials (+22 dB at one of them), the old note's
+coloured the new one, and every switch of the two convolvers left a swell. Each kernel also rings
+for 10-20 ms (half its energy by 6-7 ms).
+
+**What changed.** The radiation cannot be interpolated as it is stored (an 8 192-tap response per
+note, its comb on that note's partials), so each radiation is fed only pressure its own fingering
+makes:
+- the fingering a slur leaves is held still (`halitus::reed::Shadow`: its modes and states as the
+  loop had them) and driven by the reed's flow, which the loop gives out each sample; its pressure,
+  decimated alike, is what the old note's radiation hears until the slide is through;
+- the new note's radiation hears the loop's pressure from the end of the slide, where the loop's
+  modes are its own, handed over in 10 ms; the old one rings out 10 ms and fades over 10, and the
+  two convolvers trade places (`SPLIT`, `RING`, `RING_FADE`). DSP 41's output fade is gone;
+- the guard stays, smaller: the louder note's held level itself (DSP 41: + 3 dB), for 80 ms from
+  the slur. The two radiations overlap for 38 ms, and a slur across the register key (alto 64 ->
+  71) leaves the old register sounding in the loop for some 60 ms; without a guard the loud line
+  reached 1.05 (alto) and 1.43 (tenor);
+- the breath dips 0.15 over twice the slide (`SLUR_DIP`), fitted with the new radiation on the
+  even-numbered scales (0, 0.15, 0.2, 0.3: 0.15 kept the excitation course best).
+
+| held-out scales (220 transitions) | DSP 41 | **DSP 42** | the takes |
+|---|---|---|---|
+| the transition's excitation course (JND, median / mean) | 4.02 / 4.16 | **3.92 / 4.06** | |
+| the pitch tracker's transition (ms) | 22.5 | **7.5** | 7.5 |
+| the level's dip (dB) | −1.9 | **−3.2** | −4.0 |
+| the aperiodicity's rise | +0.51 | **+0.48** | +0.28 |
+| the loud lines' peak (alto / tenor; tongued 0.90 / 0.70) | 0.96 / 0.96 | **0.86 / 0.72** | |
+
+The calibration half: 3.92 / 4.10, −3.2 dB, 7.5 ms, +0.44. Tried and left (calibration): the
+split centred on the slide with the loop's pressure on both sides (3.92 / 4.12, dip −1.7, but
+1.45 on the loud tenor line); the new fingering held too, from the slur (its states carried, or
+from silence: the dip −3.8 but the tracker 12.5 ms); a lower loss (no change in the noise).
+
+- **Not done:** the guard does not go. The two radiations still overlap while the old one rings
+  out, and the loop's own register change is slow; a radiation that moves with the modes would
+  need the radiation as modes (the bell's transfer per mode, Z_t's residues) and a comb that
+  follows the pitch, not a measured response per note: a new radiation, with its own goldens.
+  The spare convolver stays (two radiations sound at once); each voice adds the held fingering
+  (3 KB).
+
+- **`DSP_VERSION` 42.** The slurred alto phrase re-pinned: −13.95 → −14.06 dBFS, max |Δ| 0.608,
+  the difference −4.8 dB re the old; the tongued alto (40's hash, the null proof) and the tenor
+  line did not move, so every single note renders 41's bits: the batteries and G8, which play
+  single notes, are 41's (18 the same cells; 60 of 60). CPU ratio (10 runs) **1.21** (1.19–1.23;
+  41: 1.20). A fork 1 003 → 1 016 KB.
+- **Tests:** `cantus-dsp` halitus 37 of 37; `cantus-engine` halitus_image 1, inst_contract 59 (split
+  invariance and the at-rest twins through slurs), inst_halitus 7 (the loud lines 0.86 / 0.72),
+  null_tests 26, rt_memory's halitus 1; `cantus-ui` halitus_e2e 3 — overlapping notes from a clip
+  through the app: slurred, the level dips 4.9 dB and settles at 311.16 Hz (+0.2 ct); tongued, 9.6
+  dB; clippy `-D warnings` on core, dsp and engine, clean (no ui code or string changed).
+- **The owner's page:** `escucha-rust\escucha-sax-legato2-r25.html` — the two real scales and
+  Amazing Grace, DSP 41's legato against DSP 42's, blind.
+
 ## Round 25, part 3: the slur, the tenor's start (v59, DSP 41, 2026-12-22)
 
 The reference first for the tenor's start (winds/w0 analysis 32); the slur is the engine's own.

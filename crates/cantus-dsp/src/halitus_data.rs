@@ -125,7 +125,7 @@ pub const SLUR_MS: [f64; 2] = [8.0, 8.0];
 pub const SLUR_LOSS: [f64; 2] = [0.9, 0.9];
 /// Over twice the slur the mouth pressure dips to (1 - this) at its middle, per instrument
 /// (the takes' level dips 4 dB as the fingering changes).
-pub const SLUR_DIP: [f64; 2] = [0.0, 0.0];
+pub const SLUR_DIP: [f64; 2] = [0.15, 0.15];
 /// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,
 /// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is
 /// the larger of this and the dynamic's.

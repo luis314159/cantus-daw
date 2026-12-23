@@ -8,23 +8,27 @@ use super::data;
 use super::guard::Guard;
 use super::noise::BandNoise;
 use super::player::{Articulation, Player, Tick};
-use super::reed::{Decimator, Reed, MAX_MODES};
+use super::reed::{Decimator, Reed, Shadow, MAX_MODES};
 use super::{Instrument, SR, SR_LOOP, TICK};
 use crate::aula_conv::{Convolver, State};
 use crate::math;
 
 /// Output samples per control tick.
 pub const OUT_TICK: usize = TICK / data::OS;
-/// A slur's radiation (round 25): the new note's convolver starts with the slur and is faded
-/// in this long after it (output samples, 5 ms) over this long (10 ms, a raised cosine).
-pub const XF_HOLD: i64 = 240;
-pub const XF_LEN: i64 = 480;
-/// The slur's level guard: the headroom over the louder note's held level (dB), how long after
-/// the slide it stays (output samples, 150 ms: a note's radiation rings that long with the
-/// other note's partials in it), and its smoothing (1 ms level, the gain down in 0.2 ms and
-/// back up over 5 ms).
-pub const LIM_HEAD_DB: f64 = 3.0;
-pub const LIM_AFTER: i64 = 7_200;
+/// A slur's radiation (round 25, part 4), in output samples: each note's radiation hears its
+/// own fingering's pressure — the old one the fingering left, held still and driven by the
+/// reed's flow ([`Shadow`]), until the slide is through; the new one the loop's, whose modes
+/// are its own from there — handed over in [`SPLIT`] (10 ms, a raised cosine). The old one then
+/// rings out what it heard for [`RING`] (10 ms) and fades over [`RING_FADE`] (10 ms).
+pub const SPLIT: i64 = 480;
+pub const RING: i64 = 480;
+pub const RING_FADE: i64 = 480;
+/// The slur's level guard: the headroom over the louder note's held level (dB) and how long
+/// from the slur it stays (output samples, 80 ms: the two radiations overlap for the first
+/// 38, and a slur across the register key leaves the old register sounding for some 60), and
+/// its smoothing (1 ms level, the gain down in 0.2 ms and back up over 5 ms).
+pub const LIM_HEAD_DB: f64 = 0.0;
+pub const LIM_LEN: i64 = 3_840;
 const LIM_A: f64 = 1.0 / 48.0;
 const LIM_DOWN: f64 = 1.0 / 10.0;
 const LIM_UP: f64 = 1.0 / 240.0;
@@ -249,15 +253,23 @@ pub struct Voice {
     dec: Decimator,
     pub player: Player,
     conv: Convolver,
-    /// Round 25: the slurred note's radiation, fed beside the sounding one from the slur and
-    /// crossfaded in ([`XF_HOLD`] after it, over [`XF_LEN`]); the two then trade places. The
-    /// unit's one spare, lent for the slur (a slur allocates nothing, and the unit holds one
-    /// more convolver, not one a voice: one reed, one slur at a time); idle once `xf` < 0, and
-    /// taken back by the next slur that needs it ([`Voice::lend`]).
+    /// Round 25: the slurred note's radiation, beside the sounding one from the slur (see
+    /// [`SPLIT`]); the two then trade places. The unit's one spare, lent for the slur (a slur
+    /// allocates nothing, and the unit holds one more convolver, not one a voice: one reed,
+    /// one slur at a time); idle once `xf` < 0, and taken back by the next slur that needs it
+    /// ([`Voice::lend`]).
     conv2: Option<Convolver>,
     pm2: [f32; OUT_TICK],
-    /// Output samples since the slur's crossfade began (< 0: none under way).
+    /// Output samples since the slur began (< 0: no handover under way).
     xf: i64,
+    /// Round 25, part 4: the fingering the slur left, held still and driven by the flow, its
+    /// own decimation and output; `sh_on` while the old radiation hears it.
+    sh_a: Shadow,
+    dec_a: Decimator,
+    pa: [f32; OUT_TICK],
+    sh_on: bool,
+    /// Output samples from the slur to the handover (the slide's length).
+    split_at: i64,
     ladder: Ladder,
     pub active: bool,
     pub key: u8,
@@ -333,6 +345,11 @@ impl Voice {
             conv2: None,
             pm2: [0.0; OUT_TICK],
             xf: -1,
+            sh_a: Shadow::default(),
+            dec_a: Decimator::default(),
+            pa: [0.0; OUT_TICK],
+            sh_on: false,
+            split_at: 0,
             ladder: Ladder::default(),
             active: false,
             key: 0,
@@ -440,6 +457,7 @@ impl Voice {
         // and rounded differently from a new unit's (round 8). `reset` clears nothing at rest.
         self.conv.reset();
         self.xf = -1;
+        self.sh_on = false;
         let _ = self.conv.supply(note.kernels[self.anchor].clone(), None);
         self.ladder
             .load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
@@ -507,6 +525,9 @@ impl Voice {
                 self.c_scaled[i0] *= math::powf(10.0, sdb / 20.0);
             }
         }
+        // the fingering left, held still where the loop has it, its pressure decimated alike
+        self.sh_a.hold(&self.reed);
+        self.dec_a = self.dec.clone();
         self.reed.slur_to(
             &self.w_scaled[..n],
             &note.data.q[..n],
@@ -521,6 +542,8 @@ impl Voice {
         self.tilt_now = bd.tilt;
         // the new radiation on a second convolver, crossfaded in once it has heard enough
         self.fade_to(note.kernels[self.anchor].clone(), spare);
+        self.sh_on = self.xf >= 0;
+        self.split_at = (self.slur_ms / 1000.0 * SR) as i64;
         self.ladder
             .retune(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
         let art = Articulation::of(s.inst, s.midi, s.dynamic);
@@ -535,7 +558,7 @@ impl Voice {
         let held = self.held_db.max(bd.held_db);
         if held > -100.0 {
             self.lim_cap = math::powf(10.0, (held + LIM_HEAD_DB) / 20.0);
-            self.lim_left = (self.slur_ms / 1000.0 * SR) as i64 + LIM_AFTER;
+            self.lim_left = LIM_LEN;
         }
         self.piv = bd.piv;
         self.held_db = bd.held_db;
@@ -648,6 +671,7 @@ impl Voice {
             let k0 = self.k;
             for j in 0..run {
                 let mut ab = [0.0; 2];
+                let mut sa = [0.0; 2];
                 // round 25: the breath dips while a slur changes the fingering
                 let dip = if self.dip_x >= 0.0 {
                     let d = 1.0 - self.dip_depth * math::sin(std::f64::consts::PI * self.dip_x);
@@ -667,37 +691,66 @@ impl Voice {
                         g *= d;
                     }
                     *o = self.reed.step(g, push, z, n, t);
+                    if self.sh_on {
+                        let (du, u) = self.reed.flow();
+                        sa[h] = self.sh_a.step(du, u);
+                    }
                 }
                 self.pm[j] = self.dec.push2(ab[0], ab[1]) as f32;
+                if self.sh_on {
+                    self.pa[j] = self.dec_a.push2(sa[0], sa[1]) as f32;
+                }
             }
             self.guard.listen(&self.pm[..run]);
-            let fading = match (&mut self.conv2, self.xf >= 0) {
-                (Some(c2), true) => {
-                    self.pm2[..run].copy_from_slice(&self.pm[..run]);
-                    c2.process_mono(&mut self.pm2[..run]);
-                    true
+            let fading = self.xf >= 0 && self.conv2.is_some();
+            if fading {
+                // each radiation hears its own fingering: the old the held one's pressure, the
+                // new the loop's once the slide is through
+                for j in 0..run {
+                    let i = self.xf + j as i64 - self.split_at;
+                    let va = if self.sh_on { self.pa[j] } else { self.pm[j] };
+                    let vb = self.pm[j];
+                    if i < 0 {
+                        self.pm2[j] = 0.0;
+                        self.pm[j] = va;
+                    } else if i >= SPLIT {
+                        self.pm2[j] = vb;
+                        self.pm[j] = 0.0;
+                    } else {
+                        let x = i as f64 / SPLIT as f64;
+                        let g = (0.5 - 0.5 * math::cos(std::f64::consts::PI * x)) as f32;
+                        self.pm2[j] = g * vb;
+                        self.pm[j] = (1.0 - g) * va;
+                    }
                 }
-                _ => false,
-            };
+                if let Some(c2) = &mut self.conv2 {
+                    c2.process_mono(&mut self.pm2[..run]);
+                }
+            }
             self.conv.process_mono(&mut self.pm[..run]);
             if fading {
+                let ring0 = self.split_at + SPLIT + RING;
                 for j in 0..run {
-                    let i = self.xf - XF_HOLD;
-                    // past the fade the new radiation alone, to the bit, wherever a block ends
-                    if i >= XF_LEN {
+                    let i = self.xf - ring0;
+                    // the old radiation rings out, then fades; past it the new one alone, to
+                    // the bit, wherever a block ends
+                    if i >= RING_FADE {
                         self.pm[j] = self.pm2[j];
                     } else if i > 0 {
-                        let x = i as f64 / XF_LEN as f64;
-                        let g = (0.5 - 0.5 * math::cos(std::f64::consts::PI * x)) as f32;
-                        self.pm[j] += g * (self.pm2[j] - self.pm[j]);
+                        let x = i as f64 / RING_FADE as f64;
+                        let g = (0.5 + 0.5 * math::cos(std::f64::consts::PI * x)) as f32;
+                        self.pm[j] = self.pm2[j] + g * self.pm[j];
+                    } else {
+                        self.pm[j] += self.pm2[j];
                     }
                     self.xf += 1;
                 }
-                if self.xf >= XF_HOLD + XF_LEN {
+                if self.xf >= ring0 + RING_FADE {
                     if let Some(c2) = &mut self.conv2 {
                         std::mem::swap(&mut self.conv, c2);
                     }
                     self.xf = -1;
+                    self.sh_on = false;
                 }
             }
             let leaks = self.leak_gain[0] > 0.0 || self.leak_gain[1] > 0.0;
@@ -771,6 +824,9 @@ impl Voice {
                 .slide(TICK as f64 / (self.slur_ms / 1000.0 * SR_LOOP));
         }
         self.reed.detune(ratio);
+        if self.sh_on {
+            self.sh_a.detune(ratio);
+        }
         self.guard.tune(self.f_note * ratio);
         let ds = data::TILT_LAW * t.rl
             + self.vib_tilt * t.vib
@@ -809,6 +865,7 @@ impl Voice {
             c2.reset();
         }
         self.xf = -1;
+        self.sh_on = false;
     }
 
     pub fn instrument(&self) -> Instrument {

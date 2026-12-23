@@ -111,7 +111,10 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// on (the default) they are slurred: -13.66 -> -13.95 dBFS, max |Δ| 1.066, the difference
 /// +0.6 dB re the old (another phrase); the same notes with legato off render 40's hash to
 /// the bit, pinned beside it as the tongued alto; the tenor's line (one note) did not move.
-const GOLDEN_ALTO: u64 = 0xd865_8946_4ff6_761d;
+/// `DSP_VERSION` 42 (round 25, part 4: each radiation hears its own fingering): the slurred
+/// alto -13.95 -> -14.06 dBFS, max |Δ| 0.608, the difference -4.8 dB re the old; the tongued
+/// alto and the tenor did not move. 41's slurred alto: 0xd865_8946_4ff6_761d.
+const GOLDEN_ALTO: u64 = 0xc520_de86_fbab_cf5d;
 const GOLDEN_ALTO_TONGUED: u64 = 0x2398_b900_3f5f_9dbd;
 const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 
