@@ -706,6 +706,9 @@ fn edit_rows(app: &CantusApp) -> Vec<Row> {
         // «Select», the section's title (the painter draws a band as the board's title).
         Row::band(Words::Key("menu51.select")),
         Row::run(Action::SelectAll, "menu51.select_all").icon("select"),
+        Row::run(Action::SelectSameColor, "menu51.select_same_color")
+            .enabled(app.can_select_same_color()),
+        Row::run(Action::InvertSelection, "menu51.select_invert"),
         Row::run(Action::SelectLinked, "menu51.select_linked"),
         Row::run(Action::ClearSelection, "menu51.select_none"),
         Row::separator(),

@@ -321,3 +321,45 @@ clean.
   they are FL's right-docked inserts, where a send goes, and `click_paths` p07 routes a send to
   strip 14 in two clicks, which the fold broke (the strip was inside «+12»). The gap between is
   the desk's own width, empty because the middle's unused strips are folded. ADR 0198 says so.
+
+### The board's last two «Select» rows, and the matrix's frozen heads (2026-12-23)
+
+- **«Same colour» and «Invert selection»** (board W15) are actions now: `select-same-color`
+  and `invert-selection` (`Action::SelectSameColor`, `Action::InvertSelection`, Edit
+  category, both named in the palette in English and Spanish; `src/select_more.rs`). They act
+  where Select all acts. In the arrangement that means every clip; in the piano roll, the
+  edited clip's notes; in the pitch editor (an audio clip), its notes. «Same colour» matches
+  what is painted:
+  - a clip's colour is its own or, unset, its track's;
+  - a note has a colour only in the drum grid, where its row wears its family's
+    (ADR 0185);
+  - the melodic roll paints every note in the clip's one hue, so the row is off there and
+    the action says why on the status line.
+
+  Selection stays the view's, as Select all's is: no command and no undo step. The rows
+  appear in four menus:
+  - the Edit menu's «Select» section, as the board orders it (All · Same colour · Invert);
+  - the clip's right-click menu (*Select the same colour*);
+  - the empty timeline's right-click menu (*Invert the selection*);
+  - the roll's and the drum grid's «⋯» menus.
+
+  No key: the board's Ctrl+I is the session view's *Insert scene*, and the keymap has one
+  binding per chord across views. No other conventional chord is free, so both are reached
+  through the menus and the palette.
+
+  Tests:
+  - `select_more_e2e`: a clip is right-clicked, then the timeline, then the Edit menu is
+    opened, all through the assembled window;
+  - `drum_look::the_drum_grids_menu_selects_a_family_and_inverts_it`;
+  - `drum_look::the_melodic_roll_has_no_colours_to_match`.
+- **The matrix in a short pane.** The column heads and the row heads were already frozen: the
+  body scrolls under both. The corner, though, always read «Mixer strips», so a short pane
+  scrolled down to the tracks named a block no longer seen. The corner's title now names the
+  block at the body's top (`Geometry::tracks_on_top`: «Tracks» once the band between the
+  blocks has scrolled under the column heads).
+  `panels51_e2e::the_matrix_heads_stay_put_in_a_short_pane` checks this with a
+  1 600 × 560 window, 80 buses and 12 tracks:
+  - scrolled down, the column names and their rect stay where they were and the corner reads
+    «Tracks»;
+  - scrolled sideways (Shift and the wheel), the row names stay where they were;
+  - back at the top, the corner reads «Mixer strips» again.

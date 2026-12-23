@@ -407,7 +407,7 @@ pub fn col_heads(
 }
 
 /// The corner over the row headers: which way the routes run ("From ↓ · To →").
-pub fn corner(b: &mut Brush, rect: Rect, s: &Style) {
+pub fn corner(b: &mut Brush, rect: Rect, tracks: bool, s: &Style) {
     b.register(
         rect,
         "routing_corner",
@@ -417,6 +417,8 @@ pub fn corner(b: &mut Brush, rect: Rect, s: &Style) {
     b.rect(b.snap_rect(rect), Fill::Solid(s.t.panel));
     let pad = s.s(8.0);
     // r51:panels — «To →» beside the names' feet, the strips block's title over its rows.
+    // r51:window — the title of the block at the body's top, so in a short pane scrolled
+    // to the tracks the corner names them (a frozen header's title, never a stale one).
     let to = Rect::from_min_max(
         pos2(rect.left() + pad, rect.bottom() - s.s(48.0)),
         pos2(rect.right() - s.s(4.0), rect.bottom() - s.s(30.0)),
@@ -429,7 +431,12 @@ pub fn corner(b: &mut Brush, rect: Rect, s: &Style) {
         .align(Align2::RIGHT_CENTER)
         .policy(Policy::Elide(Elide::End));
     let _ = text::paint(b, to, &t, s.tk());
-    let t = Text::key("panels51.matrix.strips", Role::Section, s.t.text)
+    let title = if tracks {
+        "matrix.tracks"
+    } else {
+        "panels51.matrix.strips"
+    };
+    let t = Text::key(title, Role::Section, s.t.text)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
     let _ = text::paint(b, block, &t, s.tk());

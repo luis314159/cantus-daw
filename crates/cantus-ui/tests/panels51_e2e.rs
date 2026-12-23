@@ -344,6 +344,98 @@ fn the_matrix_footer_spells_out_the_cell_under_the_hand() {
     );
 }
 
+/// r51:window — the matrix in a short pane (a 1 600 × 560 window, where the routing tab under
+/// the arrangement shows three rows and a half; eighty buses, a dozen tracks): its heads are
+/// frozen. Scrolled down, the column names stay where they were and
+/// the corner's block title names the block now under them («Tracks», not the strips no
+/// longer seen); scrolled sideways (Shift and the wheel), the row names stay where they were.
+#[test]
+fn the_matrix_heads_stay_put_in_a_short_pane() {
+    let _t = turn();
+    let mut p = cantus_core::Project::new("Many");
+    for i in 0..80 {
+        let s = p.make_strip(format!("Bus {}", i + 1));
+        p.strips.push(s);
+    }
+    for i in 0..12 {
+        let t = p.make_track(format!("Track {}", i + 1));
+        p.tracks.push(t);
+    }
+    let mut r = Rig::new(p);
+    r.size = egui::vec2(1600.0, 560.0);
+    // *All*, as the toolbar's filter chooses it: eighty buses are past *In use*'s default.
+    r.app.routing_view.set_in_use(false);
+    r.app.show_pane(Pane::Routing);
+    r.idle(6);
+    r.shot("matrix-short-top");
+    let g = r.app.routing_view.geometry().cloned().expect("drawn");
+    let content = g.content();
+    assert!(
+        content.y > g.body.height() * 2.0 && content.x > g.body.width(),
+        "the pane is short and narrow for its matrix: {content:?} in {:?}",
+        g.body
+    );
+    let corner = Rect::from_min_max(
+        egui::pos2(g.row_head.left(), g.col_head.top()),
+        egui::pos2(g.row_head.right(), g.body.top()),
+    );
+    r.must_in("Mixer strips", corner);
+    let col_name = r.must_in("Bus 1", g.col_head);
+    let row_name = r.must_in("Track 1", g.row_head);
+    // Down to the foot: the tracks under the frozen column names.
+    for _ in 0..80 {
+        r.wheel(g.body.center(), -5.0, Modifiers::NONE);
+        let now = r.app.routing_view.geometry().unwrap();
+        if now.scroll.y + now.body.height() >= now.content().y - 0.5 {
+            break;
+        }
+    }
+    let down = r.app.routing_view.geometry().cloned().unwrap();
+    assert!(down.scroll.y > 0.0, "the wheel scrolled the block");
+    assert_eq!(down.col_head, g.col_head, "the column heads did not move");
+    assert_eq!(
+        r.must_in("Bus 1", g.col_head),
+        col_name,
+        "the first column's name is where it was"
+    );
+    assert!(down.tracks_on_top(), "the tracks are the block on top");
+    r.must_in("Tracks", corner);
+    assert!(
+        r.texts
+            .iter()
+            .all(|t| !(t.text.trim() == "Mixer strips" && t.seen.is_positive())),
+        "the corner no longer names the strips"
+    );
+    let last = r.must_in("Track 12", g.row_head);
+    r.shot("matrix-short-foot");
+    // Sideways: the row names stay; the columns pass under the corner.
+    for _ in 0..80 {
+        r.wheel(g.body.center(), -5.0, Modifiers::SHIFT);
+        let now = r.app.routing_view.geometry().unwrap();
+        if now.scroll.x > 0.0 {
+            break;
+        }
+    }
+    let side = r.app.routing_view.geometry().cloned().unwrap();
+    assert!(side.scroll.x > 0.0, "Shift and the wheel scrolled sideways");
+    assert_eq!(side.row_head, g.row_head, "the row heads did not move");
+    assert_eq!(
+        r.must_in("Track 12", g.row_head),
+        last,
+        "the row names are where they were"
+    );
+    r.shot("matrix-short-side");
+    // Back to the top: the strips' title again.
+    for _ in 0..80 {
+        r.wheel(g.body.center(), 5.0, Modifiers::NONE);
+        if r.app.routing_view.geometry().unwrap().scroll.y == 0.0 {
+            break;
+        }
+    }
+    r.must_in("Mixer strips", corner);
+    assert_eq!(r.must_in("Track 1", g.row_head).left(), row_name.left());
+}
+
 #[test]
 fn the_session_slots_are_blank_and_its_heads_are_the_desk_s() {
     let _t = turn();

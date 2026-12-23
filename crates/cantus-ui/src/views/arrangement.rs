@@ -2810,6 +2810,8 @@ fn timeline_menu_after(
     let entries = [
         Entry::Shown(Action::Paste, "menu.paste"),
         Entry::Run(Action::SelectAll, "menu.select_all"),
+        // r51:window — the selection turned inside out (board W15's «Select»).
+        Entry::Run(Action::InvertSelection, "action.invert-selection"),
         Entry::Separator,
         Entry::Own("swap.add_instrument"),
         Entry::Run(Action::AddAudioTrack, "rec.add_audio_track"),
@@ -2967,6 +2969,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
         entries.push(Entry::Run(Action::MakeUnique, "clip.make_unique"));
         entries.push(Entry::Run(Action::SelectLinked, "clip.select_linked"));
     }
+    // r51:window — every clip of this one's colour (board W15's «Same colour»).
+    entries.push(Entry::Run(
+        Action::SelectSameColor,
+        "clip.select_same_color",
+    ));
     // The right-clicked clip is the edited clip now (`clip_menu_opened`), so the entry and
     // its key are one action with one target.
     if selection.len() > 1 {

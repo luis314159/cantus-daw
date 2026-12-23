@@ -160,6 +160,13 @@ impl Geometry {
         )
     }
 
+    /// r51:window — whether the tracks block is the one at the body's top: the band between
+    /// the blocks has scrolled up under the column heads, so the corner's block title — the
+    /// matrix's frozen header — names «Tracks», not the strips no longer seen.
+    pub fn tracks_on_top(&self) -> bool {
+        self.band > 0.0 && self.band_rect().bottom() <= self.body.top() + 0.5
+    }
+
     /// The content's size: every column and row, and the band.
     pub fn content(&self) -> Vec2 {
         vec2(
@@ -339,7 +346,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             paint::row_heads(b, &v.grid, &geo, hover, focus, &s)
         });
         kit::with_brush(ui.painter(), |b| {
-            paint::corner(b, corner, &s);
+            paint::corner(b, corner, geo.tracks_on_top(), &s);
             for c in [
                 Rect::from_min_max(
                     pos2(full.right() - bar, full.top()),

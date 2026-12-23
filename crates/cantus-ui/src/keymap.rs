@@ -92,6 +92,11 @@ pub enum Action {
     Paste,
     Duplicate,
     SelectAll,
+    /// r51:window — every clip (or, in the drum grid, every note) of the selection's colour
+    /// (the Edit menu's «Same colour», board W15).
+    SelectSameColor,
+    /// r51:window — the selection turned inside out, within what Select all reaches.
+    InvertSelection,
     Delete,
     Quantize,
     ClearSelection,
@@ -356,7 +361,8 @@ impl Action {
         )
     }
 
-    pub const ALL: [Action; 149] = [
+    pub const ALL: [Action; 151] = [
+        // r51:window: 151 (SelectSameColor, InvertSelection)
         // r51:window: 149 (ToggleSnap, ToggleFollow)
         // r46:clip-make: 147
         // r35:video — 122 with ExportVideo
@@ -388,6 +394,8 @@ impl Action {
         Action::Paste,
         Action::Duplicate,
         Action::SelectAll,
+        Action::SelectSameColor,
+        Action::InvertSelection,
         Action::Delete,
         Action::Quantize,
         Action::ClearSelection,
@@ -555,6 +563,8 @@ impl Action {
             Action::Paste => "paste",
             Action::Duplicate => "duplicate",
             Action::SelectAll => "select-all",
+            Action::SelectSameColor => "select-same-color",
+            Action::InvertSelection => "invert-selection",
             Action::Delete => "delete",
             Action::Quantize => "quantize",
             Action::ClearSelection => "clear-selection",
@@ -699,7 +709,7 @@ impl Action {
             NewProject | DemoSongs | Open | Save | SaveAs | ExportWav | OpenSettings
             | NewFromTemplate | SaveAsTemplate | SaveTrackTemplate => Category::File,
             Undo | Redo | Cut | Copy | Paste | Duplicate | SelectAll | Delete | Quantize
-            | ClearSelection => Category::Edit,
+            | ClearSelection | SelectSameColor | InvertSelection => Category::Edit,
             // Recording sits with the arrangement, where its tracks and lanes are.
             LoopToSelection | ZoomToSelection | SelectPrevTrack | SelectNextTrack | ArmTrack
             | AddAudioTrack | ShowTakes | ToggleCountIn | TogglePunch | AutomateLastTweaked

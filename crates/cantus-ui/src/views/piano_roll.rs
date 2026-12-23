@@ -2041,6 +2041,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
         egui::Popup::menu(&r).show_fit(|ui| {
             for (action, key) in [
                 (Action::SelectAll, "menu.select_all"),
+                (Action::InvertSelection, "action.invert-selection"), // r51:window
                 (Action::Quantize, "menu.quantize"),
                 (Action::TransposeOctaveUp, "action.transpose-octave-up"),
                 (Action::TransposeOctaveDown, "action.transpose-octave-down"),

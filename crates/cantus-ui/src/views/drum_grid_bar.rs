@@ -331,6 +331,10 @@ fn more(app: &mut CantusApp, ui: &mut Ui, page_id: Id, track: TrackId, clip: Cli
 fn main_page(app: &mut CantusApp, ui: &mut Ui, page_id: Id, track: TrackId, clip: ClipId) {
     for (action, key) in [
         (Action::SelectAll, "menu.select_all"),
+        // r51:window — the rows' colours are their families': the same colour is the same
+        // family (board W15's «Same colour»).
+        (Action::SelectSameColor, "action.select-same-color"),
+        (Action::InvertSelection, "action.invert-selection"),
         (Action::Quantize, "menu.quantize"),
         (Action::TransposeOctaveUp, "action.transpose-octave-up"),
         (Action::TransposeOctaveDown, "action.transpose-octave-down"),

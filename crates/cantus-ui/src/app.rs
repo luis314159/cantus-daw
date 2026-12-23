@@ -4482,6 +4482,9 @@ impl CantusApp {
                     self.select_all_notes();
                 }
             }
+            // r51:window — the Select section's other two (board W15).
+            SelectSameColor => self.select_same_color(),
+            InvertSelection => self.invert_selection(),
             Delete => {
                 // A cable selected on the focused desk is what Delete means there — never
                 // the notes still selected in the piano roll (round 25).
