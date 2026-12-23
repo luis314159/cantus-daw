@@ -540,12 +540,17 @@ fn shell_body(
     // r51:faces4 — Fides's plan lays the bands out itself, in the bench's dress (the board).
     let plan =
         spec.kind == InstrumentKind::Resonator && app.inst.view == View::Play && fides::plan::on();
+    // r51:faces4 — Lamina's tine face too.
+    let tine = spec.kind == InstrumentKind::ElectricPiano
+        && app.inst.view == View::Play
+        && epiano::tine::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
     ) && !mixer_shown
         && !station
-        && !plan)
+        && !plan
+        && !tine)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -580,6 +585,7 @@ fn shell_body(
         && app.inst.view != View::Matrix
         && tympanum::face::on())
         || plan
+        || tine
     {
         body_rect
     } else if station {
@@ -619,6 +625,8 @@ fn shell_body(
     match shown {
         // r51:faces4 — Fides's plan: the board in the window.
         View::Play if plan => fides::plan::view(app, &mut view, track, spec, s, area),
+        // r51:faces4 — Lamina's tine face: the board in the window.
+        View::Play if tine => epiano::tine::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
             egui::ScrollArea::new([least.x > area.width() + 0.5, least.y > area.height() + 0.5])
                 .id_salt(("inst-play", track.0))
@@ -1026,6 +1034,11 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
         )),
         // r51:faces4
         InstrumentKind::Resonator => Some((fides::plan::UNIT, fides::plan::NEW, "face.fides.new")),
+        InstrumentKind::ElectricPiano => Some((
+            epiano::tine::UNIT,
+            epiano::tine::NEW,
+            "face.lamina.new",
+        )),
         _ => None,
     }
 }
