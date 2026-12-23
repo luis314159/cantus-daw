@@ -169,14 +169,16 @@ fn sans(size: f32, color: Color32, strong: bool) -> Words {
     })
 }
 
-/// The board's mono figures, at its 500.
+/// The board's mono figures, at its 500. A unit after its number keeps their size and ink
+/// when the space between them is a no-break one ([`nb`]), as the board writes "−24 dB".
 fn mono(size: f32, color: Color32) -> Words {
-    // The body's role in the mono face: a unit keeps the number's size and ink, as the
-    // board writes "−24 dB" and "0.1 s" (the value role sets it smaller).
-    let mut w = Words::new(size, color);
-    w.face = Some((Weight::Medium, false));
-    w.mono = true;
-    w
+    Words::new(size, color).mono_strong()
+}
+
+/// `text` with its spaces made no-break ones: the value role sets a number and its unit
+/// whole, as one figure.
+fn nb(text: &str) -> String {
+    text.replace(' ', "\u{a0}")
 }
 
 /// The chips' condensed capitals.
@@ -324,7 +326,15 @@ fn title(
         (p.black, 0.45)
     };
     let width = tw(ctx, s, m, &words(p.label), src);
-    words(with_alpha(shadow, alpha)).put(b, s, m, (x, y + 1.0), width + 6.0, Align2::LEFT_CENTER, src);
+    words(with_alpha(shadow, alpha)).put(
+        b,
+        s,
+        m,
+        (x, y + 1.0),
+        width + 6.0,
+        Align2::LEFT_CENTER,
+        src,
+    );
     words(p.label).put(b, s, m, (x, y), width + 6.0, Align2::LEFT_CENTER, src);
     let tx = x + width + 10.0;
     if tx < x + w {
@@ -357,7 +367,13 @@ fn knob_paint(b: &mut Brush, k: f32, p: &FidesInk, c: Pos2, r: f32, v: f32, def:
     }
     if def > 0.01 && def < 0.99 {
         let a = ang(def);
-        b.segment(at(c, r + 7.0 * k, a), at(c, r + 9.0 * k, a), 1.5 * k, p.dim, false);
+        b.segment(
+            at(c, r + 7.0 * k, a),
+            at(c, r + 9.0 * k, a),
+            1.5 * k,
+            p.dim,
+            false,
+        );
     }
     round_shadow(b, c + vec2(0.0, k), r, 2.0 * k, p.black, 0.55);
     b.circle(
@@ -370,7 +386,13 @@ fn knob_paint(b: &mut Brush, k: f32, p: &FidesInk, c: Pos2, r: f32, v: f32, def:
     let knurl = with_alpha(mix(p.skirt, p.white, 0.16), 0.8);
     for i in 0..n.max(12) {
         let a = std::f32::consts::TAU * i as f32 / n.max(12) as f32;
-        b.segment(at(c, r * 0.8, a), at(c, r - 2.0 * k, a), 0.7 * k, knurl, false);
+        b.segment(
+            at(c, r * 0.8, a),
+            at(c, r - 2.0 * k, a),
+            0.7 * k,
+            knurl,
+            false,
+        );
     }
     let cr = r * 0.6;
     b.circle(c, cr + 0.8 * k, Fill::Solid(with_alpha(p.black, 0.5)));
@@ -423,7 +445,10 @@ fn value_well(b: &mut Brush, s: &Style, m: &Map, p: &FidesInk, r: Rect, text: &s
         tw(&ctx, s, m, &sans(11.0, p.dim, false), Src::Str(unit)) + 4.0
     };
     let x0 = r.center().x - (nw + uw) * 0.5 * k;
-    let nr = Rect::from_min_max(pos2(x0 - 2.0 * k, r.top()), pos2(x0 + (nw + 2.0) * k, r.bottom()));
+    let nr = Rect::from_min_max(
+        pos2(x0 - 2.0 * k, r.top()),
+        pos2(x0 + (nw + 2.0) * k, r.bottom()),
+    );
     mono(12.0, p.ink).put_in(b, s, m.tk, nr, egui::Align::Center, Src::Str(num));
     if !unit.is_empty() {
         let ur = Rect::from_min_max(
@@ -493,7 +518,15 @@ fn number(
     let mut v = spec.get(key);
     let mut rings = crate::views::inst::frame::rings_for(spec, key, s);
     let mut mod_rings = [(0.0, Color32::TRANSPARENT); crate::views::modulator::MAX_RINGS];
-    let w = crate::views::inst::frame::wire(app, track, key, &mut v, (min, max, log), s, &mut mod_rings);
+    let w = crate::views::inst::frame::wire(
+        app,
+        track,
+        key,
+        &mut v,
+        (min, max, log),
+        s,
+        &mut mod_rings,
+    );
     rings.extend_from_slice(&mod_rings[..w.n]);
     let name = t(info.label_key);
     let (pkey, unit) = (info.key, info.unit);
@@ -534,7 +567,7 @@ fn number(
             Look::Macro { c, r, text } => {
                 knob_paint(b, k, p, c, r, kv, kd);
                 bd::marks(b, c, r + 6.0 * k, s, st, l);
-                let shown = minus(l.value);
+                let shown = nb(&minus(l.value));
                 mono(12.0, p.ink).put_in(b, s, m.tk, text, egui::Align::Min, Src::Str(&shown));
             }
             Look::Paper => {
@@ -554,11 +587,17 @@ fn number(
     }
     fn beside(r: Rect, _: &Style) -> Rect {
         let k = r.height() / 46.0;
-        Rect::from_min_max(pos2(r.left() + 57.0 * k, r.top() + 25.0 * k), pos2(r.right(), r.top() + 45.0 * k))
+        Rect::from_min_max(
+            pos2(r.left() + 57.0 * k, r.top() + 25.0 * k),
+            pos2(r.right(), r.top() + 45.0 * k),
+        )
     }
     fn macro_value(r: Rect, _: &Style) -> Rect {
         let k = r.height() / 34.0;
-        Rect::from_min_size(pos2(r.left() + 46.0 * k, r.top() + 15.0 * k), vec2(60.0, 18.0) * k)
+        Rect::from_min_size(
+            pos2(r.left() + 46.0 * k, r.top() + 15.0 * k),
+            vec2(60.0, 18.0) * k,
+        )
     }
     let value: fn(Rect, &Style) -> Rect = match look {
         Look::Knob { .. } => under,
@@ -634,19 +673,44 @@ fn cell(
     with_brush(ui.painter(), |b| {
         let mut wd = sans(11.5, p.label, true);
         wd.spacing = 11.5 * 0.02;
-        wd.put(b, s, m, (cx, top + 11.0), 96.0, Align2::CENTER_CENTER, Src::Str(&label));
+        wd.put(
+            b,
+            s,
+            m,
+            (cx, top + 11.0),
+            96.0,
+            Align2::CENTER_CENTER,
+            Src::Str(&label),
+        );
     });
     let cy = top + 20.0 + r + 5.0;
     if let Some((lo, hi)) = ends {
         // The scale's two words beside the arc's ends, clear of the well under it.
         with_brush(ui.painter(), |b| {
             let wd = sans(11.0, p.scale, false);
-            wd.put(b, s, m, (cx - r - 7.0, cy + r + 4.0), 60.0, Align2::RIGHT_CENTER, Src::Key(lo));
-            wd.put(b, s, m, (cx + r + 7.0, cy + r + 4.0), 60.0, Align2::LEFT_CENTER, Src::Key(hi));
+            wd.put(
+                b,
+                s,
+                m,
+                (cx - r - 7.0, cy + r + 4.0),
+                60.0,
+                Align2::RIGHT_CENTER,
+                Src::Key(lo),
+            );
+            wd.put(
+                b,
+                s,
+                m,
+                (cx + r + 7.0, cy + r + 4.0),
+                60.0,
+                Align2::LEFT_CENTER,
+                Src::Key(hi),
+            );
         });
     }
     let text = value_text(spec, key);
-    let w = ww.unwrap_or_else(|| (tw(&ctx, s, m, &mono(12.0, p.ink), Src::Str(&text)) + 16.0).max(60.0));
+    let w = ww
+        .unwrap_or_else(|| (tw(&ctx, s, m, &mono(12.0, p.ink), Src::Str(&text)) + 16.0).max(60.0));
     let well = m.r(cx - w * 0.5, cy + r + gap, w, 20.0);
     let c = m.p(cx, cy);
     let rect = knob_cell(m, c, m.s(r), well);
@@ -683,6 +747,20 @@ fn press(ui: &mut egui::Ui, id: egui::Id, r: Rect, name: &str, tip: &str) -> egu
 /// What a set of templates draws: the exciters', the resonators' or the bodies'.
 type Template = fn(&mut Brush, usize, Pos2, f32, Color32);
 
+/// A template's tile: its board rect (x, y, w, h) and the value it sets.
+type Tile = ((f32, f32, f32, f32), usize);
+
+/// A scale's two words (locale keys), under its arc's ends.
+type Ends = Option<(&'static str, &'static str)>;
+
+/// The exciter's knobs: the hero and its scale's words, the first row, the second row.
+type ExciterKnobs = (
+    &'static str,
+    Ends,
+    [&'static str; 3],
+    &'static [&'static str],
+);
+
 /// Templates for the stepped `key`: `tiles` are (board rect, the value it sets); a click
 /// sets it (learnt as the classic switch is); `words` its words by value.
 #[allow(clippy::too_many_arguments)]
@@ -696,7 +774,7 @@ fn templates(
     track: TrackId,
     spec: &NativeSpec,
     key: &str,
-    tiles: &[((f32, f32, f32, f32), usize)],
+    tiles: &[Tile],
     words: &[&'static str],
     draw: Template,
     lit: Option<usize>,
@@ -722,16 +800,34 @@ fn templates(
         with_brush(ui.painter(), |b| {
             let fill = if on { p.tile_on } else { p.tile };
             let lift = if st.hovered { 0.12 } else { 0.06 };
-            b.rrect(r, 7.0 * k, Fill::V(mix(fill, p.white, lift), mix(fill, p.black, 0.08)));
+            b.rrect(
+                r,
+                7.0 * k,
+                Fill::V(mix(fill, p.white, lift), mix(fill, p.black, 0.08)),
+            );
             if on {
                 b.rrect_stroke(r, 7.0 * k, 1.4 * k, p.acc);
             } else {
                 b.rrect_stroke(r, 7.0 * k, k, p.plate_edge);
             }
             let ink = if on { p.acc_t } else { p.tile_ink };
-            draw(b, value, m.p(x + w * 0.5, y + (h - 16.0) * 0.5 + 1.5), k, ink);
+            draw(
+                b,
+                value,
+                m.p(x + w * 0.5, y + (h - 16.0) * 0.5 + 1.5),
+                k,
+                ink,
+            );
             let wd = sans(11.0, if on { p.ink } else { p.tile_ink }, on);
-            wd.put(b, s, m, (x + w * 0.5, y + h - 5.0), w - 2.0, Align2::CENTER_CENTER, Src::Str(&word));
+            wd.put(
+                b,
+                s,
+                m,
+                (x + w * 0.5, y + h - 5.0),
+                w - 2.0,
+                Align2::CENTER_CENTER,
+                Src::Str(&word),
+            );
             if st.focused {
                 focus_ring(b, r, 7.0 * k, s);
             }
@@ -746,7 +842,15 @@ fn templates(
 
 /// The band's own ••• menu: three round dots on a small key under its name; it opens the
 /// editor's ⋯ menu (what the editor shows, the face it wears).
-fn menu_key(app: &mut CantusApp, ui: &mut egui::Ui, m: &Map, p: &FidesInk, hits: &mut Hits, (x, y): (f32, f32), name: &str) {
+fn menu_key(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    m: &Map,
+    p: &FidesInk,
+    hits: &mut Hits,
+    (x, y): (f32, f32),
+    name: &str,
+) {
     let k = m.k;
     let r = m.r(x, y, 26.0, 14.0);
     let id = egui::Id::new(("fides-plan-menu", name));
@@ -754,10 +858,18 @@ fn menu_key(app: &mut CantusApp, ui: &mut egui::Ui, m: &Map, p: &FidesInk, hits:
     let st = State::of(&resp, false);
     with_brush(ui.painter(), |b| {
         let lift = if st.hovered { 0.14 } else { 0.06 };
-        b.rrect(r, 4.0 * k, Fill::V(mix(p.tile, p.white, lift), mix(p.tile, p.black, 0.08)));
+        b.rrect(
+            r,
+            4.0 * k,
+            Fill::V(mix(p.tile, p.white, lift), mix(p.tile, p.black, 0.08)),
+        );
         b.rrect_stroke(r, 4.0 * k, k, p.plate_edge);
         for i in 0..3 {
-            b.circle(m.p(x + 7.0 + i as f32 * 6.0, y + 7.0), 1.7 * k, Fill::Solid(p.tile_ink));
+            b.circle(
+                m.p(x + 7.0 + i as f32 * 6.0, y + 7.0),
+                1.7 * k,
+                Fill::Solid(p.tile_ink),
+            );
         }
     });
     if resp.clicked() {
@@ -771,9 +883,7 @@ fn menu_key(app: &mut CantusApp, ui: &mut egui::Ui, m: &Map, p: &FidesInk, hits:
 
 /// The exciter's knobs by kind: the hero (and its scale's words), the first row's three,
 /// the second row's (the strike point is the plan's handle).
-fn exciter_knobs(
-    kind: cantus_dsp::fides::exciter::ExciterKind,
-) -> (&'static str, Option<(&'static str, &'static str)>, [&'static str; 3], &'static [&'static str]) {
+fn exciter_knobs(kind: cantus_dsp::fides::exciter::ExciterKind) -> ExciterKnobs {
     use cantus_dsp::fides::exciter::ExciterKind as E;
     match kind {
         E::Pluck | E::Pick | E::Mallet => (
@@ -820,20 +930,69 @@ fn exciter_card(
     let (x0, y0, x1, y1) = (568.0, 34.0, 1028.0, 346.0);
     with_brush(ui.painter(), |b| {
         panel(b, m, p, (x0, y0, x1 - x0, y1 - y0));
-        title(b, &ctx, s, m, p, (x0 + 14.0, y0 + 22.0), x1 - x0 - 28.0, Src::Key("fides.exc.type"));
+        title(
+            b,
+            &ctx,
+            s,
+            m,
+            p,
+            (x0 + 14.0, y0 + 22.0),
+            x1 - x0 - 28.0,
+            Src::Key("fides.exc.type"),
+        );
     });
     let w = (x1 - x0 - 28.0 - 5.0 * 4.0) / 6.0;
     let tiles: Vec<_> = (0..6)
         .map(|i| ((x0 + 14.0 + i as f32 * (w + 4.0), y0 + 32.0, w, 46.0), i))
         .collect();
     let now = spec.get("exc.type").round().max(0.0) as usize;
-    templates(app, ui, s, m, p, hits, track, spec, "exc.type", &tiles, &EXC_KEYS, marks::exciter, Some(now));
+    templates(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "exc.type",
+        &tiles,
+        &EXC_KEYS,
+        marks::exciter,
+        Some(now),
+    );
     let (hero, ends, first, second) = exciter_knobs(kind);
     let hx = x0 + 78.0;
-    cell(app, ui, s, m, p, hits, track, spec, hero, (hx, y0 + 90.0), (30.0, Some(74.0), 9.0), ends);
+    cell(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        hero,
+        (hx, y0 + 90.0),
+        (30.0, Some(74.0), 9.0),
+        ends,
+    );
     let cols = [x0 + 196.0, x0 + 296.0, x0 + 396.0];
     for (cx, key) in cols.iter().zip(first) {
-        cell(app, ui, s, m, p, hits, track, spec, key, (*cx, y0 + 96.0), (19.0, None, 9.0), None);
+        cell(
+            app,
+            ui,
+            s,
+            m,
+            p,
+            hits,
+            track,
+            spec,
+            key,
+            (*cx, y0 + 96.0),
+            (19.0, None, 9.0),
+            None,
+        );
     }
     if kind == cantus_dsp::fides::exciter::ExciterKind::Input {
         // What it hears: the strip whose audio excites it (ADR 0154), across two columns.
@@ -841,12 +1000,38 @@ fn exciter_card(
         let sd = s.function(crate::kit::Function::Dynamics);
         super::input_source(app, ui, r, track, &sd);
         hits.note("input.from", r);
-        cell(app, ui, s, m, p, hits, track, spec, second[0], (cols[2], y0 + 206.0), (19.0, None, 9.0), None);
+        cell(
+            app,
+            ui,
+            s,
+            m,
+            p,
+            hits,
+            track,
+            spec,
+            second[0],
+            (cols[2], y0 + 206.0),
+            (19.0, None, 9.0),
+            None,
+        );
         return;
     }
     let row = [hx, cols[0], cols[1], cols[2]];
     for (cx, key) in row.iter().zip(second) {
-        cell(app, ui, s, m, p, hits, track, spec, key, (*cx, y0 + 206.0), (19.0, None, 9.0), None);
+        cell(
+            app,
+            ui,
+            s,
+            m,
+            p,
+            hits,
+            track,
+            spec,
+            key,
+            (*cx, y0 + 206.0),
+            (19.0, None, 9.0),
+            None,
+        );
     }
 }
 
@@ -867,19 +1052,63 @@ fn resonator_card(
     let (x0, y0, x1, y1) = (12.0, 354.0, 560.0, 556.0);
     with_brush(ui.painter(), |b| {
         panel(b, m, p, (x0, y0, x1 - x0, y1 - y0));
-        title(b, &ctx, s, m, p, (x0 + 14.0, y0 + 22.0), x1 - x0 - 28.0, Src::Key("fides.res.type"));
+        title(
+            b,
+            &ctx,
+            s,
+            m,
+            p,
+            (x0 + 14.0, y0 + 22.0),
+            x1 - x0 - 28.0,
+            Src::Key("fides.res.type"),
+        );
     });
     let (w, h) = (76.0, 35.0);
     let tiles: Vec<_> = (0..12)
         .map(|i| {
             let (r, c) = (i / 3, i % 3);
-            ((x0 + 14.0 + c as f32 * (w + 4.0), y0 + 32.0 + r as f32 * (h + 4.0), w, h), i)
+            (
+                (
+                    x0 + 14.0 + c as f32 * (w + 4.0),
+                    y0 + 32.0 + r as f32 * (h + 4.0),
+                    w,
+                    h,
+                ),
+                i,
+            )
         })
         .collect();
     let now = spec.get("a.type").round().max(0.0) as usize;
-    templates(app, ui, s, m, p, hits, track, spec, "a.type", &tiles, &RES_KEYS, marks::resonator, Some(now));
+    templates(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "a.type",
+        &tiles,
+        &RES_KEYS,
+        marks::resonator,
+        Some(now),
+    );
     let kx = x0 + 14.0 + 3.0 * (w + 4.0) + 8.0;
-    cell(app, ui, s, m, p, hits, track, spec, "a.decay", (kx + 50.0, y0 + 40.0), (32.0, Some(76.0), 9.0), None);
+    cell(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "a.decay",
+        (kx + 50.0, y0 + 40.0),
+        (32.0, Some(76.0), 9.0),
+        None,
+    );
     cell(
         app,
         ui,
@@ -894,7 +1123,20 @@ fn resonator_card(
         (19.0, None, 9.0),
         Some(("face.fides.wood", "face.fides.metal")),
     );
-    cell(app, ui, s, m, p, hits, track, spec, "a.inharm", (kx + 238.0, y0 + 52.0), (19.0, None, 9.0), None);
+    cell(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "a.inharm",
+        (kx + 238.0, y0 + 52.0),
+        (19.0, None, 9.0),
+        None,
+    );
 }
 
 /// The body: off is the lamp in its heading, the six bodies a 3 × 2 grid; Body mix, Size
@@ -916,13 +1158,26 @@ fn body_card(
     let (x0, y0, x1, y1) = (568.0, 354.0, 848.0, 556.0);
     let now = spec.get("body.type").round().max(0.0) as usize;
     let on = now > 0;
-    let word = Src::Key(if on { "face.fides.on" } else { "face.fides.off" });
+    let word = Src::Key(if on {
+        "face.fides.on"
+    } else {
+        "face.fides.off"
+    });
     let lw = 26.0 + tw(&ctx, s, m, &sans(11.0, p.ink, true), word);
     let lx = x1 - 14.0 - lw;
     let lr = m.r(lx, y0 + 8.0, lw, 18.0);
     with_brush(ui.painter(), |b| {
         panel(b, m, p, (x0, y0, x1 - x0, y1 - y0));
-        title(b, &ctx, s, m, p, (x0 + 14.0, y0 + 22.0), lx - 10.0 - (x0 + 14.0), Src::Key("fides.body.type"));
+        title(
+            b,
+            &ctx,
+            s,
+            m,
+            p,
+            (x0 + 14.0, y0 + 22.0),
+            lx - 10.0 - (x0 + 14.0),
+            Src::Key("fides.body.type"),
+        );
     });
     let name = t("fides.body.type");
     let resp = press(
@@ -936,7 +1191,11 @@ fn body_card(
     with_brush(ui.painter(), |b| {
         let fill = if on { p.tile_on } else { p.tile };
         let lift = if st.hovered { 0.12 } else { 0.06 };
-        b.rrect(lr, 9.0 * k, Fill::V(mix(fill, p.white, lift), mix(fill, p.black, 0.08)));
+        b.rrect(
+            lr,
+            9.0 * k,
+            Fill::V(mix(fill, p.white, lift), mix(fill, p.black, 0.08)),
+        );
         if on {
             b.rrect_stroke(lr, 9.0 * k, 1.2 * k, p.acc);
         } else {
@@ -951,14 +1210,26 @@ fn body_card(
             b.circle_stroke(c, 3.2 * k, 0.9 * k, p.tile_ink);
         }
         let wd = sans(11.0, if on { p.ink } else { p.tile_ink }, true);
-        wd.put(b, s, m, (lx + 19.0, y0 + 21.0), lw - 20.0, Align2::LEFT_CENTER, word);
+        wd.put(
+            b,
+            s,
+            m,
+            (lx + 19.0, y0 + 21.0),
+            lw - 20.0,
+            Align2::LEFT_CENTER,
+            word,
+        );
         if st.focused {
             focus_ring(b, lr, 9.0 * k, s);
         }
     });
     let learning = crate::controllers::stepped_inst(app, ui, track, spec, "body.type", &resp);
     if resp.clicked() && !learning {
-        let v = if on { 0 } else { body_last.filter(|b| *b > 0).unwrap_or(1) };
+        let v = if on {
+            0
+        } else {
+            body_last.filter(|b| *b > 0).unwrap_or(1)
+        };
         app.set_inst_value(track, "body.type", v as f32, false);
     }
     hits.note("body.lamp", lr);
@@ -967,13 +1238,48 @@ fn body_card(
         .map(|v| {
             let i = v - 1;
             let (r, c) = (i / 3, i % 3);
-            ((x0 + 14.0 + c as f32 * (w + 4.0), y0 + 30.0 + r as f32 * (h + 4.0), w, h), v)
+            (
+                (
+                    x0 + 14.0 + c as f32 * (w + 4.0),
+                    y0 + 30.0 + r as f32 * (h + 4.0),
+                    w,
+                    h,
+                ),
+                v,
+            )
         })
         .collect();
-    templates(app, ui, s, m, p, hits, track, spec, "body.type", &tiles, &BODY_KEYS, marks::body, on.then_some(now));
+    templates(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "body.type",
+        &tiles,
+        &BODY_KEYS,
+        marks::body,
+        on.then_some(now),
+    );
     for (i, key) in ["body.mix", "body.size", "body.decay"].iter().enumerate() {
         let cx = x0 + 56.0 + i as f32 * 84.0;
-        cell(app, ui, s, m, p, hits, track, spec, key, (cx, y0 + 106.0), (19.0, Some(60.0), 6.0), None);
+        cell(
+            app,
+            ui,
+            s,
+            m,
+            p,
+            hits,
+            track,
+            spec,
+            key,
+            (cx, y0 + 106.0),
+            (19.0, Some(60.0), 6.0),
+            None,
+        );
     }
 }
 
@@ -993,23 +1299,63 @@ fn output_card(
     let (x0, y0, x1, y1) = (856.0, 354.0, 1028.0, 556.0);
     with_brush(ui.painter(), |b| {
         panel(b, m, p, (x0, y0, x1 - x0, y1 - y0));
-        title(b, &ctx, s, m, p, (x0 + 14.0, y0 + 22.0), x1 - x0 - 28.0, Src::Key("fides.output"));
+        title(
+            b,
+            &ctx,
+            s,
+            m,
+            p,
+            (x0 + 14.0, y0 + 22.0),
+            x1 - x0 - 28.0,
+            Src::Key("fides.output"),
+        );
     });
     for (i, key) in ["release", "width", "gain"].iter().enumerate() {
         let cy = y0 + 62.0 + i as f32 * 52.0;
         let Some(info) = spec.kind.param(key) else {
             continue;
         };
-        let label = fit_word(&ctx, s, m, &sans(11.5, p.label, true), info.label_key, x1 - x0 - 80.0);
+        let label = fit_word(
+            &ctx,
+            s,
+            m,
+            &sans(11.5, p.label, true),
+            info.label_key,
+            x1 - x0 - 80.0,
+        );
         with_brush(ui.painter(), |b| {
-            sans(11.5, p.label, true).put(b, s, m, (x0 + 72.0, cy - 5.0), x1 - x0 - 80.0, Align2::LEFT_CENTER, Src::Str(&label));
+            sans(11.5, p.label, true).put(
+                b,
+                s,
+                m,
+                (x0 + 72.0, cy - 5.0),
+                x1 - x0 - 80.0,
+                Align2::LEFT_CENTER,
+                Src::Str(&label),
+            );
         });
         let text = value_text(spec, key);
         let w = tw(&ctx, s, m, &mono(12.0, p.ink), Src::Str(&text)) + 14.0;
         let well = m.r(x0 + 72.0, cy + 1.0, w, 20.0);
         let c = m.p(x0 + 38.0, cy);
         let rect = Rect::from_min_max(m.p(x0 + 15.0, cy - 24.0), m.p(x1 - 6.0, cy + 22.0));
-        number(app, ui, s, m, p, hits, track, spec, key, rect, Look::Row { c, r: m.s(19.0), well });
+        number(
+            app,
+            ui,
+            s,
+            m,
+            p,
+            hits,
+            track,
+            spec,
+            key,
+            rect,
+            Look::Row {
+                c,
+                r: m.s(19.0),
+                well,
+            },
+        );
     }
 }
 
@@ -1041,7 +1387,8 @@ fn bands(
     let heading = |b: &mut Brush, x: f32, src: Src<'_>| {
         let mut wd = sans(12.5, p.label, true);
         wd.spacing = 12.5 * 0.06;
-        wd.put(b, s, m, (x, y + 19.0), 80.0, Align2::LEFT_CENTER, src);
+        let w = tw(&ctx, s, m, &wd, src) + 6.0;
+        wd.put(b, s, m, (x, y + 19.0), w, Align2::LEFT_CENTER, src);
     };
     if !app.inst.macros_closed {
         with_brush(ui.painter(), |b| {
@@ -1054,9 +1401,18 @@ fn bands(
                 let r = m.r(56.0 + j as f32 * 18.0, y + 24.0, 16.0, 16.0);
                 let tip = crate::i18n::tf(
                     "face.fides.macro_page",
-                    &[("n", &(face.macro_page + 1).to_string()), ("of", &pages.to_string())],
+                    &[
+                        ("n", &(face.macro_page + 1).to_string()),
+                        ("of", &pages.to_string()),
+                    ],
                 );
-                let resp = press(ui, egui::Id::new(("fides-plan-page", track.0, j)), r, &t("shell.macros"), &tip);
+                let resp = press(
+                    ui,
+                    egui::Id::new(("fides-plan-page", track.0, j)),
+                    r,
+                    &t("shell.macros"),
+                    &tip,
+                );
                 let st = State::of(&resp, false);
                 with_brush(ui.painter(), |b| {
                     let c = if st.hovered { p.acc_t } else { p.dim };
@@ -1073,20 +1429,50 @@ fn bands(
             }
         }
         let step = (split - 100.0) / 4.0;
-        for (i, (&mi, label)) in shown.iter().zip(&names).skip(face.macro_page * 4).take(4).enumerate() {
+        for (i, (&mi, label)) in shown
+            .iter()
+            .zip(&names)
+            .skip(face.macro_page * 4)
+            .take(4)
+            .enumerate()
+        {
             let x = 104.0 + i as f32 * step;
             let key: &'static str = MACRO_KEYS[mi];
             let room = step - 52.0;
             let lr = m.r(x + 46.0, y + 8.0, room, 16.0);
             with_brush(ui.painter(), |b| {
-                sans(11.5, p.label, true).put(b, s, m, (x + 48.0, y + h * 0.5 - 3.0), room, Align2::LEFT_CENTER, Src::Str(label));
+                sans(11.5, p.label, true).put(
+                    b,
+                    s,
+                    m,
+                    (x + 48.0, y + h * 0.5 - 3.0),
+                    room,
+                    Align2::LEFT_CENTER,
+                    Src::Str(label),
+                );
             });
             // Its name is the source: drag it onto a number to modulate it with the macro.
             crate::views::inst::frame::drag_source(ui, lr, key);
             let c = m.p(x + 20.0, y + h * 0.5);
             let rect = Rect::from_min_size(m.p(x, y + 5.0), vec2(108.0, 34.0) * k);
             let text = m.r(x + 48.0, y + h * 0.5 + 5.0, room, 14.0);
-            number(app, ui, s, m, p, hits, track, spec, key, rect, Look::Macro { c, r: m.s(18.0), text });
+            number(
+                app,
+                ui,
+                s,
+                m,
+                p,
+                hits,
+                track,
+                spec,
+                key,
+                rect,
+                Look::Macro {
+                    c,
+                    r: m.s(18.0),
+                    text,
+                },
+            );
         }
     }
     if !app.inst.mods_closed {
@@ -1120,22 +1506,47 @@ fn bands(
                 } else {
                     mix(p.plate, p.black, 0.25)
                 };
-                let ground = if hovered { mix(ground, p.acc, 0.12) } else { ground };
+                let ground = if hovered {
+                    mix(ground, p.acc, 0.12)
+                } else {
+                    ground
+                };
                 b.rrect(r, 3.0 * k, Fill::Solid(ground));
                 b.rrect_stroke(r, 3.0 * k, 0.8 * k, p.plate_edge);
                 b.rrect(m.r(x + 3.0, yy + 3.0, 2.4, 11.0), k, Fill::Solid(hue));
-                let room = cw - 18.0 - if count > 0 { 10.0 } else { 0.0 };
-                cond(11.0, p.ink).put(b, s, m, (x + 10.0, yy + 12.6), room, Align2::LEFT_CENTER, Src::Str(&label));
+                let room = cw - 15.0 - if count > 0 { 10.0 } else { 0.0 };
+                // At 11 points, or a half point smaller where a long word needs it (the
+                // window drawn at a scale between the text's eighths).
+                let size = [11.0, 10.5, 10.0]
+                    .into_iter()
+                    .find(|z| tw(&ctx, s, m, &cond(*z, p.ink), Src::Str(&label)) <= room)
+                    .unwrap_or(10.0);
+                cond(size, p.ink).put(
+                    b,
+                    s,
+                    m,
+                    (x + 10.0, yy + 12.6),
+                    room + 2.0,
+                    Align2::LEFT_CENTER,
+                    Src::Str(&label),
+                );
                 if count > 0 {
                     let n = count.min(9).to_string();
-                    mono(10.5, p.dim).put(b, s, m, (x + cw - 9.0, yy + 12.6), 10.0, Align2::RIGHT_CENTER, Src::Str(&n));
+                    mono(10.5, p.dim).put(
+                        b,
+                        s,
+                        m,
+                        (x + cw - 9.0, yy + 12.6),
+                        10.0,
+                        Align2::RIGHT_CENTER,
+                        Src::Str(&n),
+                    );
                 }
             });
             crate::views::inst::frame::drag_source(ui, r, tag);
             hits.note(format!("src.{tag}"), r);
         }
     }
-    let _ = ctx;
 }
 
 /// The docked keyboard: a key slip in the bench's wood, ivory whites, the keys sounding lit
@@ -1216,13 +1627,29 @@ fn keyboard(
             };
             let word = crate::controllers::note_name(*n);
             let x = (keys.left() + i as f32 * wk - m.p(0.0, 0.0).x) / k + 4.0;
-            sans(11.0, ink, false).put(b, s, m, (x, y + 6.0 + h - 8.0 - 4.0), wk / k, Align2::LEFT_CENTER, Src::Str(&word));
+            sans(11.0, ink, false).put(
+                b,
+                s,
+                m,
+                (x, y + 6.0 + h - 8.0 - 4.0),
+                wk / k,
+                Align2::LEFT_CENTER,
+                Src::Str(&word),
+            );
         }
     });
     hits.keyboard = keys;
     hits.lit = lit;
-    crate::views::device_chrome::publish(ui.ctx(), crate::views::device_chrome::Spot::InstKeys(track), keys);
-    let resp = ui.interact(keys, egui::Id::new(("fides-plan-keys", track.0)), Sense::click_and_drag());
+    crate::views::device_chrome::publish(
+        ui.ctx(),
+        crate::views::device_chrome::Spot::InstKeys(track),
+        keys,
+    );
+    let resp = ui.interact(
+        keys,
+        egui::Id::new(("fides-plan-keys", track.0)),
+        Sense::click_and_drag(),
+    );
     let resp = crate::views::hint::said_with(resp, || t("ux.hint.keyboard"));
     let pointer = resp.interact_pointer_pos();
     let down = resp.is_pointer_button_down_on();
@@ -1235,7 +1662,8 @@ fn keyboard(
         }
         if let (Some(n), Some(q)) = (under, pointer) {
             let frac = ((q.y - keys.top()) / keys.height()).clamp(0.0, 1.0);
-            app.engine.note_on(track, n, (40.0 + 87.0 * frac).round() as u8);
+            app.engine
+                .note_on(track, n, (40.0 + 87.0 * frac).round() as u8);
             app.inst.held.push(n);
         }
     } else if !down {

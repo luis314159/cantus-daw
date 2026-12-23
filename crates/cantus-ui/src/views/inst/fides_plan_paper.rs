@@ -12,7 +12,7 @@
 //! · ratio^−p`, `p = fides_voice::material_p`). Everything is computed from the settings;
 //! nothing here moves on its own (ADR 0192).
 
-use super::{mono, number, sans, tw, Hits, Look, Now};
+use super::{mono, nb, number, sans, tw, Hits, Look, Now};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{mix, with_alpha};
@@ -48,8 +48,10 @@ fn bar_x(u: f32) -> f32 {
     BX0 + (BX1 - BX0) * u
 }
 
-fn lad_x(r: f32) -> f32 {
-    LX0 + (r.max(0.5).ln() - 0.8f32.ln()) / (64f32.ln() - 0.8f32.ln()) * (LX1 - LX0)
+/// A ratio's x on the ladder whose left end is the ratio `lo` (×0.8, or under the lowest
+/// partial: a bell's hum sits at ×0.5).
+fn lad_x(r: f32, lo: f32) -> f32 {
+    LX0 + (r.max(lo).ln() - lo.ln()) / (64f32.ln() - lo.ln()) * (LX1 - LX0)
 }
 
 fn db(v: f32) -> f32 {
@@ -154,14 +156,14 @@ fn paper(b: &mut Brush, m: &Map, p: &FidesInk, night: f32) {
     let mut x = x0 + 8.0;
     while x < x1 {
         let major = ((x - x0 - 8.0) as i32) % 60 == 0;
-        let c = if major { p.p_grid2 } else { p.p_grid };
+        let c = with_alpha(if major { p.p_grid2 } else { p.p_grid }, 0.5);
         b.vline(m.p(x, 0.0).x, r.top() + k, r.bottom() - k, 0.6 * k, c);
         x += 12.0;
     }
     let mut y = y0 + 8.0;
     while y < y1 {
         let major = ((y - y0 - 8.0) as i32) % 60 == 0;
-        let c = if major { p.p_grid2 } else { p.p_grid };
+        let c = with_alpha(if major { p.p_grid2 } else { p.p_grid }, 0.5);
         b.hline(r.left() + k, r.right() - k, m.p(0.0, y).y, 0.6 * k, c);
         y += 12.0;
     }
@@ -185,6 +187,7 @@ fn paper(b: &mut Brush, m: &Map, p: &FidesInk, night: f32) {
 
 /// A plan's dimension line from `x0` to `x1` at `y` in `ink`, arrows at both ends: where its
 /// word and its well go (the well's rect on screen).
+#[allow(clippy::too_many_arguments)]
 fn dim_line(
     b: &mut Brush,
     s: &Style,
@@ -199,12 +202,16 @@ fn dim_line(
     b.segment(m.p(x0, y), m.p(x1, y), k, ink, false);
     for (x, d) in [(x0, 1.0f32), (x1, -1.0)] {
         b.polygon(
-            &[m.p(x + d * 6.0, y - 2.6), m.p(x, y), m.p(x + d * 6.0, y + 2.6)],
+            &[
+                m.p(x + d * 6.0, y - 2.6),
+                m.p(x, y),
+                m.p(x + d * 6.0, y + 2.6),
+            ],
             ink,
         );
     }
     let lw = tw(ctx, s, m, &sans(11.5, ink, true), Src::Str(label));
-    let vw = tw(ctx, s, m, &mono(12.0, ink), Src::Str(value));
+    let vw = tw(ctx, s, m, &mono(12.0, ink), Src::Str(&nb(value)));
     let (px0, _, px1, _) = PAPER;
     let mx = (x0 + x1) * 0.5;
     let x = (mx - (lw + 6.0 + vw) * 0.5)
@@ -227,7 +234,7 @@ pub fn paper_well(b: &mut Brush, s: &Style, m: &Map, p: &FidesInk, r: Rect, text
     let k = m.k;
     b.rrect(r, 2.5 * k, Fill::Solid(p.dim_well));
     b.rrect_stroke(r, 2.5 * k, 0.8 * k, p.p_dim);
-    let text = super::minus(text);
+    let text = nb(&super::minus(text));
     mono(12.0, p.p_ink).put_in(
         b,
         s,
@@ -290,8 +297,8 @@ fn one_ended(kind: ResKind) -> bool {
 fn elevation(b: &mut Brush, m: &Map, p: &FidesInk, fs: &FidesSettings) {
     let kind = fs.a.kind;
     let k = m.k;
-    let wood = fs.a.material <= 0.5
-        && matches!(kind, ResKind::Bar | ResKind::Marimba | ResKind::Drumhead);
+    let wood =
+        fs.a.material <= 0.5 && matches!(kind, ResKind::Bar | ResKind::Marimba | ResKind::Drumhead);
     let (hi, lo) = match kind {
         ResKind::Tube | ResKind::Pipe | ResKind::Glass => (p.tube1, p.tube2),
         _ if wood => (p.bar_hi, p.p_wood),
@@ -357,8 +364,14 @@ fn elevation(b: &mut Brush, m: &Map, p: &FidesInk, fs: &FidesSettings) {
     let mid = BY + BH * 0.5;
     match kind {
         ResKind::String => {
-            b.rect(m.r(BX0 - 3.0, BY - 1.0, 6.0, BH + 2.0), Fill::Solid(p.p_ink));
-            b.rect(m.r(BX1 - 2.0, BY + 3.0, 4.0, BH - 6.0), Fill::Solid(p.p_ink));
+            b.rect(
+                m.r(BX0 - 3.0, BY - 1.0, 6.0, BH + 2.0),
+                Fill::Solid(p.p_ink),
+            );
+            b.rect(
+                m.r(BX1 - 2.0, BY + 3.0, 4.0, BH - 6.0),
+                Fill::Solid(p.p_ink),
+            );
             b.segment(m.p(BX0, mid), m.p(BX1, mid), 1.8 * k, p.p_copper, false);
             b.segment(
                 m.p(BX0, mid - 0.6),
@@ -379,18 +392,34 @@ fn elevation(b: &mut Brush, m: &Map, p: &FidesInk, fs: &FidesSettings) {
             }
         }
         ResKind::Tube => {
-            b.rrect(m.r(BX1 - 7.0, BY + 1.0, 7.0, BH - 2.0), 1.5 * k, Fill::Solid(p.p_ink));
+            b.rrect(
+                m.r(BX1 - 7.0, BY + 1.0, 7.0, BH - 2.0),
+                1.5 * k,
+                Fill::Solid(p.p_ink),
+            );
         }
         ResKind::Pipe => {
             for x in [BX0, BX1] {
-                b.segment(m.p(x, BY + 1.0), m.p(x, BY + BH - 1.0), 1.6 * k, p.p_ink, false);
+                b.segment(
+                    m.p(x, BY + 1.0),
+                    m.p(x, BY + BH - 1.0),
+                    1.6 * k,
+                    p.p_ink,
+                    false,
+                );
             }
         }
         ResKind::Pan => {
             for dx in [-0.18f32, 0.0, 0.18] {
                 let u = 0.5 + dx;
                 let y = BY + 2.0 + 12.0 * (std::f32::consts::PI * u).sin();
-                b.segment(m.p(bar_x(u) - 14.0, y - 1.0), m.p(bar_x(u) + 14.0, y - 1.0), 0.9 * k, p.p_dim, true);
+                b.segment(
+                    m.p(bar_x(u) - 14.0, y - 1.0),
+                    m.p(bar_x(u) + 14.0, y - 1.0),
+                    0.9 * k,
+                    p.p_dim,
+                    true,
+                );
             }
         }
         _ => {}
@@ -430,7 +459,11 @@ fn mode_line(kind: ResKind) -> (Vec<(f32, f32)>, Vec<f32>) {
     for w in pts.windows(2) {
         if (w[0].1 > 0.0) != (w[1].1 > 0.0) && w[0].1 != 0.0 {
             let f = w[0].1 / (w[0].1 - w[1].1);
-            nodes.push(w[0].0 + (w[1].0 - w[0].0) * f);
+            let u = w[0].0 + (w[1].0 - w[0].0) * f;
+            // An end is held, not a node inside it.
+            if u > 0.03 && u < 0.97 {
+                nodes.push(u);
+            }
         }
     }
     (pts, nodes)
@@ -443,7 +476,13 @@ fn exciter_handle(b: &mut Brush, m: &Map, p: &FidesInk, kind: ExciterKind, x: f3
     let hy = y - 9.0;
     match kind {
         ExciterKind::Mallet => {
-            b.segment(m.p(x + 4.0, hy - 6.0), m.p(x + 44.0, hy - 56.0), 3.0 * k, p.stick, true);
+            b.segment(
+                m.p(x + 4.0, hy - 6.0),
+                m.p(x + 44.0, hy - 56.0),
+                3.0 * k,
+                p.stick,
+                true,
+            );
             b.segment(
                 m.p(x + 4.0, hy - 6.0),
                 m.p(x + 44.0, hy - 56.0),
@@ -475,17 +514,33 @@ fn exciter_handle(b: &mut Brush, m: &Map, p: &FidesInk, kind: ExciterKind, x: f3
                 .collect();
             b.polygon(&pts, p.stick_hi);
             b.polyline(&pts, 1.0 * k, p.p_ink);
-            b.segment(m.p(x - 4.0, hy - 9.0), m.p(x + 4.0, hy - 9.0), 1.0 * k, p.p_dim, true);
+            b.segment(
+                m.p(x - 4.0, hy - 9.0),
+                m.p(x + 4.0, hy - 9.0),
+                1.0 * k,
+                p.p_dim,
+                true,
+            );
         }
         ExciterKind::Pick => {
-            let tri = [m.p(x, y - 1.0), m.p(x + 8.0, y - 19.0), m.p(x - 8.0, y - 19.0)];
+            let tri = [
+                m.p(x, y - 1.0),
+                m.p(x + 8.0, y - 19.0),
+                m.p(x - 8.0, y - 19.0),
+            ];
             b.polygon(&tri, p.head);
             let mut ring = tri.to_vec();
             ring.push(tri[0]);
             b.polyline(&ring, 0.8 * k, p.head_edge);
         }
         ExciterKind::Bow => {
-            b.segment(m.p(x - 46.0, y - 3.0), m.p(x + 46.0, y - 3.0), 1.0 * k, p.p_ink, false);
+            b.segment(
+                m.p(x - 46.0, y - 3.0),
+                m.p(x + 46.0, y - 3.0),
+                1.0 * k,
+                p.p_ink,
+                false,
+            );
             let mut stick = Vec::with_capacity(17);
             for i in 0..=16 {
                 let u = i as f32 / 16.0;
@@ -493,7 +548,11 @@ fn exciter_handle(b: &mut Brush, m: &Map, p: &FidesInk, kind: ExciterKind, x: f3
                 stick.push(m.p(x - 46.0 + 92.0 * u, y - 10.0 + bow));
             }
             b.polyline(&stick, 2.4 * k, p.stick);
-            b.rrect(m.r(x + 40.0, y - 12.0, 9.0, 9.0), 1.5 * k, Fill::Solid(p.head));
+            b.rrect(
+                m.r(x + 40.0, y - 12.0, 9.0, 9.0),
+                1.5 * k,
+                Fill::Solid(p.head),
+            );
         }
         ExciterKind::Noise => {
             let mut s = 7u32;
@@ -510,9 +569,19 @@ fn exciter_handle(b: &mut Brush, m: &Map, p: &FidesInk, kind: ExciterKind, x: f3
             }
         }
         ExciterKind::Input => {
-            b.rrect(m.r(x - 4.0, hy - 16.0, 8.0, 13.0), 2.0 * k, Fill::Solid(p.p_ink));
+            b.rrect(
+                m.r(x - 4.0, hy - 16.0, 8.0, 13.0),
+                2.0 * k,
+                Fill::Solid(p.p_ink),
+            );
             b.segment(m.p(x, hy - 3.0), m.p(x, y - 1.0), 2.0 * k, p.p_copper, true);
-            b.segment(m.p(x, hy - 16.0), m.p(x + 10.0, hy - 30.0), 1.4 * k, p.p_ink, true);
+            b.segment(
+                m.p(x, hy - 16.0),
+                m.p(x + 10.0, hy - 30.0),
+                1.4 * k,
+                p.p_ink,
+                true,
+            );
         }
     }
     for d in [-1.0f32, 1.0] {
@@ -531,7 +600,13 @@ fn mic(b: &mut Brush, m: &Map, p: &FidesInk, x: f32, y: f32) {
     let k = m.k;
     b.circle(m.p(x, y - 8.0), 5.0 * k, Fill::Solid(p.p_teal));
     for d in [-1.0f32, 1.0] {
-        b.segment(m.p(x + d * 9.0, y - 8.0), m.p(x + d * 13.0, y - 8.0), 1.4 * k, p.p_teal, false);
+        b.segment(
+            m.p(x + d * 9.0, y - 8.0),
+            m.p(x + d * 13.0, y - 8.0),
+            1.4 * k,
+            p.p_teal,
+            false,
+        );
     }
     b.rect(m.r(x - 1.0, y - 3.0, 2.0, 3.0), Fill::Solid(p.p_teal));
 }
@@ -554,13 +629,20 @@ fn resonator_b(b: &mut Brush, s: &Style, m: &Map, p: &FidesInk, fs: &FidesSettin
         };
         let x = r.left() + r.width() * i as f32 / 20.0;
         b.rect(
-            Rect::from_min_max(pos2(x, r.top()), pos2(x + r.width() / 20.0 + 0.3, r.bottom())),
+            Rect::from_min_max(
+                pos2(x, r.top()),
+                pos2(x + r.width() / 20.0 + 0.3, r.bottom()),
+            ),
             Fill::Solid(c),
         );
     }
     b.rrect_stroke(r, 3.0 * k, 1.2 * k, p.p_ink);
     match fs.b.kind {
-        ResKind::Tube => b.rrect(m.r(tx - 20.0, bot + 54.0, 40.0, 6.0), 2.0 * k, Fill::Solid(p.p_ink)),
+        ResKind::Tube => b.rrect(
+            m.r(tx - 20.0, bot + 54.0, 40.0, 6.0),
+            2.0 * k,
+            Fill::Solid(p.p_ink),
+        ),
         ResKind::Pipe => {}
         kind => super::marks::resonator(b, kind as usize, m.p(tx, bot + 16.0), k * 0.8, p.p_dim),
     }
@@ -578,7 +660,15 @@ fn letter(b: &mut Brush, s: &Style, m: &Map, p: &FidesInk, (x, y): (f32, f32), w
     let k = m.k;
     b.circle(m.p(x, y), 8.0 * k, Fill::Solid(p.paper));
     b.circle_stroke(m.p(x, y), 8.0 * k, k, p.p_ink);
-    sans(11.0, p.p_ink, true).put(b, s, m, (x, y + 4.0), 20.0, Align2::CENTER_CENTER, Src::Str(word));
+    sans(11.0, p.p_ink, true).put(
+        b,
+        s,
+        m,
+        (x, y + 4.0),
+        20.0,
+        Align2::CENTER_CENTER,
+        Src::Str(word),
+    );
 }
 
 /// The ladder's key in one row: each mark beside its word.
@@ -610,18 +700,44 @@ fn legend(b: &mut Brush, s: &Style, m: &Map, p: &FidesInk, ctx: &egui::Context, 
             0 => b.rect(m.r(x, y - 9.0, 7.0, 10.0), Fill::Solid(p.p_copper)),
             1 => b.rrect_stroke(m.r(x, y - 9.0, 7.0, 10.0), 0.5 * k, k, p.p_copper),
             2 => {
-                b.dashed(&[m.p(x - 2.0, y - 4.0), m.p(x + 12.0, y - 4.0)], 1.3 * k, p.p_copper, 5.0 * k, 3.0 * k);
+                b.dashed(
+                    &[m.p(x - 2.0, y - 4.0), m.p(x + 12.0, y - 4.0)],
+                    1.3 * k,
+                    p.p_copper,
+                    5.0 * k,
+                    3.0 * k,
+                );
                 x += 6.0;
             }
             3 => {
-                b.segment(m.p(x, y - 8.0), m.p(x + 6.0, y - 2.0), 1.1 * k, p.p_dim, false);
-                b.segment(m.p(x, y - 2.0), m.p(x + 6.0, y - 8.0), 1.1 * k, p.p_dim, false);
+                b.segment(
+                    m.p(x, y - 8.0),
+                    m.p(x + 6.0, y - 2.0),
+                    1.1 * k,
+                    p.p_dim,
+                    false,
+                );
+                b.segment(
+                    m.p(x, y - 2.0),
+                    m.p(x + 6.0, y - 8.0),
+                    1.1 * k,
+                    p.p_dim,
+                    false,
+                );
             }
             _ => b.rect(m.r(x, y - 9.0, 6.0, 10.0), Fill::Solid(p.p_teal)),
         }
         let ink = if *mark == 4 { p.p_teal } else { p.p_ink };
         let w = tw(ctx, s, m, &sans(11.0, ink, false), Src::Key(key));
-        sans(11.0, ink, false).put(b, s, m, (x + 11.0, y), w + 4.0, Align2::LEFT_CENTER, Src::Key(key));
+        sans(11.0, ink, false).put(
+            b,
+            s,
+            m,
+            (x + 11.0, y),
+            w + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         x += 11.0 + w + 14.0;
     }
 }
@@ -629,11 +745,11 @@ fn legend(b: &mut Brush, s: &Style, m: &Map, p: &FidesInk, ctx: &egui::Context, 
 /// Seconds as the ladder writes them: `0.24 s`, `1.4 s`, `12 s`.
 fn secs(t: f32) -> String {
     if t < 1.0 {
-        format!("{t:.2} s")
+        format!("{t:.2}\u{a0}s")
     } else if t < 10.0 {
-        format!("{t:.1} s")
+        format!("{t:.1}\u{a0}s")
     } else {
-        format!("{t:.0} s")
+        format!("{t:.0}\u{a0}s")
     }
 }
 
@@ -658,10 +774,19 @@ fn ladder_view(
         .copied()
         .filter(|r| r.ratio <= 66.0)
         .collect();
+    let lo = shown
+        .iter()
+        .fold(0.8f32, |a, r| a.min(r.ratio * 0.85))
+        .max(0.1);
+    let lad_x = |r: f32| lad_x(r, lo);
     // The lower lane: the board's 14 points a decade from 10 ms, closer when it rings longer.
     let tmax = shown.iter().fold(0.0101f32, |a, r| a.max(r.t60));
     let decades = (tmax / 0.01).log10();
-    let dec = if decades * DN_PX <= DN_ROOM { DN_PX } else { DN_ROOM / decades };
+    let dec = if decades * DN_PX <= DN_ROOM {
+        DN_PX
+    } else {
+        DN_ROOM / decades
+    };
     let dn = |t: f32| ((t.max(0.0101) / 0.01).log10() * dec).max(1.0);
     // The first two partials' times, beside their bars, where they clear the next bar.
     let mut labels: Vec<(f32, f32, f32, String)> = Vec::new();
@@ -677,16 +802,34 @@ fn ladder_view(
     // The scales in the gutter.
     for v in [0.0f32, -24.0, -48.0] {
         let y = db_y(v);
-        b.dashed(&[m.p(LX0 - 6.0, y), m.p(LX1, y)], 0.7 * k, p.p_grid2, 3.0 * k, 3.0 * k);
+        b.dashed(
+            &[m.p(LX0 - 6.0, y), m.p(LX1, y)],
+            0.7 * k,
+            p.p_grid2,
+            3.0 * k,
+            3.0 * k,
+        );
         let word = if v == 0.0 {
-            "0 dB".to_string()
+            "0\u{a0}dB".to_string()
         } else {
-            format!("\u{2212}{:.0} dB", -v)
+            format!("\u{2212}{:.0}\u{a0}dB", -v)
         };
-        mono(11.0, p.p_dim).put(b, s, m, (LX0 - 10.0, y + 4.0), 60.0, Align2::RIGHT_CENTER, Src::Str(&word));
+        mono(11.0, p.p_dim).put(
+            b,
+            s,
+            m,
+            (LX0 - 10.0, y + 4.0),
+            60.0,
+            Align2::RIGHT_CENTER,
+            Src::Str(&word),
+        );
     }
     let mut last_y = f32::MIN;
-    for (t, word) in [(0.1f32, "0.1 s"), (1.0, "1 s"), (10.0, "10 s")] {
+    for (t, word) in [
+        (0.1f32, "0.1\u{a0}s"),
+        (1.0, "1\u{a0}s"),
+        (10.0, "10\u{a0}s"),
+    ] {
         let y = LAX + 2.0 + (t / 0.01).log10() * dec;
         if y > LAX + 2.0 + DN_ROOM + 0.5 || y - last_y < 11.0 {
             continue;
@@ -696,20 +839,53 @@ fn ladder_view(
         let mut x = LX0 - 6.0;
         for (lx, ly, w, _) in &labels {
             if (ly - 9.0..ly + 2.0).contains(&y) && *lx > x {
-                b.dashed(&[m.p(x, y), m.p(lx - 4.0, y)], 0.7 * k, p.p_grid2, 3.0 * k, 3.0 * k);
+                b.dashed(
+                    &[m.p(x, y), m.p(lx - 4.0, y)],
+                    0.7 * k,
+                    p.p_grid2,
+                    3.0 * k,
+                    3.0 * k,
+                );
                 x = lx + w + 4.0;
             }
         }
-        b.dashed(&[m.p(x, y), m.p(LX1, y)], 0.7 * k, p.p_grid2, 3.0 * k, 3.0 * k);
-        mono(11.0, p.p_dim).put(b, s, m, (LX0 - 10.0, y + 4.0), 60.0, Align2::RIGHT_CENTER, Src::Str(word));
+        b.dashed(
+            &[m.p(x, y), m.p(LX1, y)],
+            0.7 * k,
+            p.p_grid2,
+            3.0 * k,
+            3.0 * k,
+        );
+        mono(11.0, p.p_dim).put(
+            b,
+            s,
+            m,
+            (LX0 - 10.0, y + 4.0),
+            60.0,
+            Align2::RIGHT_CENTER,
+            Src::Str(word),
+        );
     }
     b.segment(m.p(LX0 - 6.0, LAX), m.p(LX1, LAX), 1.1 * k, p.p_ink, false);
-    let mut r = 1.0f32;
+    // From the first octave over the ladder's left end: ×0.5 under a bell's hum.
+    let mut r = lo.log2().ceil().exp2();
     while r <= 64.0 {
         let x = lad_x(r);
         b.segment(m.p(x, LAX + 38.0), m.p(x, LAX + 42.0), k, p.p_dim, false);
-        let word = format!("\u{d7}{r:.0}");
-        mono(11.0, p.p_dim).put(b, s, m, (x, PAPER.3 - 8.0), 40.0, Align2::CENTER_CENTER, Src::Str(&word));
+        let word = if r < 1.0 {
+            format!("\u{d7}{r}")
+        } else {
+            format!("\u{d7}{r:.0}")
+        };
+        mono(11.0, p.p_dim).put(
+            b,
+            s,
+            m,
+            (x, PAPER.3 - 8.0),
+            40.0,
+            Align2::CENTER_CENTER,
+            Src::Str(&word),
+        );
         r *= 2.0;
     }
     legend(b, s, m, p, ctx, fs.exc.kind);
@@ -718,14 +894,20 @@ fn ladder_view(
         let reference = contact(now.f0, fs.exc.contact_ms);
         let mut pts = Vec::with_capacity(182);
         for i in 0..=180 {
-            let r = 0.8 * 80f32.powf(i as f32 / 180.0);
+            let r = lo * (80.0 / lo).powf(i as f32 / 180.0);
             let v = db(contact(r * now.f0, fs.exc.contact_ms) / reference);
             if v < DB_LO || r > 64.0 {
                 break;
             }
             pts.push(m.p(lad_x(r), db_y(v)));
         }
-        b.dashed(&pts, 1.3 * k, with_alpha(p.p_copper, 0.95), 5.0 * k, 3.0 * k);
+        b.dashed(
+            &pts,
+            1.3 * k,
+            with_alpha(p.p_copper, 0.95),
+            5.0 * k,
+            3.0 * k,
+        );
     }
     for r in &shown {
         let x = lad_x(r.ratio);
@@ -737,14 +919,39 @@ fn ladder_view(
                 b.rect(m.r(x - 4.0, yh, 8.0, LAX - yh), Fill::Solid(p.p_copper));
             }
         } else {
-            b.segment(m.p(x - 3.0, LAX - 6.0), m.p(x + 3.0, LAX - 12.0), 1.1 * k, p.p_dim, false);
-            b.segment(m.p(x - 3.0, LAX - 12.0), m.p(x + 3.0, LAX - 6.0), 1.1 * k, p.p_dim, false);
+            b.segment(
+                m.p(x - 3.0, LAX - 6.0),
+                m.p(x + 3.0, LAX - 12.0),
+                1.1 * k,
+                p.p_dim,
+                false,
+            );
+            b.segment(
+                m.p(x - 3.0, LAX - 12.0),
+                m.p(x + 3.0, LAX - 6.0),
+                1.1 * k,
+                p.p_dim,
+                false,
+            );
         }
-        b.rrect(m.r(x - 3.0, LAX + 2.0, 6.0, dn(r.t60)), 0.5 * k, Fill::Solid(p.p_teal));
+        b.rrect(
+            m.r(x - 3.0, LAX + 2.0, 6.0, dn(r.t60)),
+            0.5 * k,
+            Fill::Solid(p.p_teal),
+        );
     }
     for (x, y, w, text) in &labels {
-        mono(11.0, p.p_teal).put(b, s, m, (*x, *y), w + 4.0, Align2::LEFT_CENTER, Src::Str(text));
-        hits.values.push(("t60".into(), text.clone()));
+        mono(11.0, p.p_teal).put(
+            b,
+            s,
+            m,
+            (*x, *y),
+            w + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Str(text),
+        );
+        hits.values
+            .push(("t60".into(), text.replace('\u{a0}', " ")));
     }
     hits.rungs = shown.len();
 }
@@ -786,15 +993,47 @@ pub fn plan(
         if left {
             b.segment(m.p(BX0, 82.0), m.p(BX0, 66.0), 0.8 * k, p.p_dim, false);
         }
-        b.dashed(&[m.p(xm, BY - 14.0), m.p(xm, 66.0)], 0.8 * k, p.p_teal, 2.0 * k, 2.0 * k);
-        let pw = dim_line(b, s, m, &ctx, (BX0, (xs - 10.0).max(BX0 + 8.0), 88.0), p.p_copper, &pos_name, &pos_text);
+        b.dashed(
+            &[m.p(xm, BY - 14.0), m.p(xm, 66.0)],
+            0.8 * k,
+            p.p_teal,
+            2.0 * k,
+            2.0 * k,
+        );
+        let pw = dim_line(
+            b,
+            s,
+            m,
+            &ctx,
+            (BX0, (xs - 10.0).max(BX0 + 8.0), 88.0),
+            p.p_copper,
+            &pos_name,
+            &pos_text,
+        );
         let span = if left { (BX0, xm) } else { (xm, BX1) };
-        let lw = dim_line(b, s, m, &ctx, (span.0, span.1, 72.0), p.p_teal, &listen_name, &listen_text);
+        let lw = dim_line(
+            b,
+            s,
+            m,
+            &ctx,
+            (span.0, span.1, 72.0),
+            p.p_teal,
+            &listen_name,
+            &listen_text,
+        );
         if xm > xs {
-            b.segment(m.p(xs, 88.0), m.p(xm, 88.0), k, with_alpha(p.p_copper, 0.45), false);
+            b.segment(
+                m.p(xs, 88.0),
+                m.p(xm, 88.0),
+                k,
+                with_alpha(p.p_copper, 0.45),
+                false,
+            );
         }
         // Position's modulation, laid along its own line from the strike to where it reaches.
-        for c in cantus_core::inst::modulation::connections(spec).filter(|c| c.dst == "exc.pos" && c.on) {
+        for c in
+            cantus_core::inst::modulation::connections(spec).filter(|c| c.dst == "exc.pos" && c.on)
+        {
             let family = crate::views::inst::source_family(c.src);
             let ink = if family == crate::kit::Function::Mod {
                 p.p_mod
@@ -809,7 +1048,10 @@ pub fn plan(
         let (line, nodes) = mode_line(kind);
         let half = one_ended(kind);
         let mid = BY + BH * 0.5;
-        let pts: Vec<Pos2> = line.iter().map(|(u, v)| m.p(bar_x(*u), mid - 9.0 * v)).collect();
+        let pts: Vec<Pos2> = line
+            .iter()
+            .map(|(u, v)| m.p(bar_x(*u), mid - 9.0 * v))
+            .collect();
         b.polyline(&pts, 1.1 * k, with_alpha(p.p_teal, 0.85));
         let bot = BY + BH;
         let mut named = 0;
@@ -819,10 +1061,24 @@ pub fn plan(
                 b.circle(m.p(x, BY + 7.0), 2.8 * k, Fill::Solid(p.paper));
                 b.circle_stroke(m.p(x, BY + 7.0), 2.8 * k, k, p.p_ink);
             }
-            b.segment(m.p(x, bot + 2.0), m.p(x, bot + 12.0), 0.9 * k, p.p_dim, false);
+            b.segment(
+                m.p(x, bot + 2.0),
+                m.p(x, bot + 12.0),
+                0.9 * k,
+                p.p_dim,
+                false,
+            );
             let clear = !fs.b_on || (x - bar_x(0.5)).abs() > 36.0;
             if clear && named < 4 && !half {
-                sans(11.0, p.p_dim, false).put(b, s, m, (x, bot + 24.0), 60.0, Align2::CENTER_CENTER, Src::Key("face.fides.node"));
+                sans(11.0, p.p_dim, false).put(
+                    b,
+                    s,
+                    m,
+                    (x, bot + 24.0),
+                    60.0,
+                    Align2::CENTER_CENTER,
+                    Src::Key("face.fides.node"),
+                );
                 named += 1;
             }
         }
@@ -836,19 +1092,60 @@ pub fn plan(
         let a_line = if kind.is_guide() {
             tf("face.fides.a_guide", &[("kind", &res_name(kind, false))])
         } else {
-            tf("face.fides.a_line", &[("kind", &res_name(kind, false)), ("n", &count.to_string())])
+            tf(
+                "face.fides.a_line",
+                &[("kind", &res_name(kind, false)), ("n", &count.to_string())],
+            )
         };
-        sans(12.0, p.p_ink, false).put(b, s, m, (BX0 + 4.0, bot + 44.0), 196.0, Align2::LEFT_CENTER, Src::Str(&a_line));
+        sans(12.0, p.p_ink, false).put(
+            b,
+            s,
+            m,
+            (BX0 + 4.0, bot + 44.0),
+            196.0,
+            Align2::LEFT_CENTER,
+            Src::Str(&a_line),
+        );
         if fs.b_on {
-            let key = if fs.serial { "face.fides.b_serial" } else { "face.fides.b_parallel" };
+            let key = if fs.serial {
+                "face.fides.b_serial"
+            } else {
+                "face.fides.b_parallel"
+            };
             let b_line = tf(key, &[("kind", &res_name(fs.b.kind, true))]);
-            sans(12.0, p.p_ink, false).put(b, s, m, (BX0 + 4.0, bot + 60.0), 196.0, Align2::LEFT_CENTER, Src::Str(&b_line));
+            sans(12.0, p.p_ink, false).put(
+                b,
+                s,
+                m,
+                (BX0 + 4.0, bot + 60.0),
+                196.0,
+                Align2::LEFT_CENTER,
+                Src::Str(&b_line),
+            );
         }
-        let note = format!("{} \u{b7} {:.1} Hz", crate::controllers::note_name(now.key), now.f0);
-        mono(12.0, p.p_ink).put(b, s, m, (BX1, bot + 44.0), 200.0, Align2::RIGHT_CENTER, Src::Str(&note));
+        let note = format!(
+            "{} \u{b7} {:.1} Hz",
+            crate::controllers::note_name(now.key),
+            now.f0
+        );
+        mono(12.0, p.p_ink).put(
+            b,
+            s,
+            m,
+            (BX1, bot + 44.0),
+            200.0,
+            Align2::RIGHT_CENTER,
+            Src::Str(&note),
+        );
         hits.values.push(("note".into(), note));
         hits.values.push(("a_line".into(), a_line));
-        mic(b, m, p, xm, top_at(if left { listen } else { 1.0 - listen }));
+        mic(
+            b,
+            m,
+            p,
+            xm,
+            top_at(if left { listen } else { 1.0 - listen }),
+        );
         exciter_handle(b, m, p, fs.exc.kind, xs, top_at(pos));
         ladder_view(b, s, m, p, &ctx, fs, now, hits);
         (pw, lw)
@@ -858,7 +1155,13 @@ pub fn plan(
     let mic_r = m.r(xm - 15.0, BY - 22.0, 30.0, 20.0);
     for (key, area, name, tip, from_right) in [
         ("exc.pos", strike, &pos_name, "face.fides.pos_tip", false),
-        ("a.listen", mic_r, &listen_name, "face.fides.listen_tip", !left),
+        (
+            "a.listen",
+            mic_r,
+            &listen_name,
+            "face.fides.listen_tip",
+            !left,
+        ),
     ] {
         let id = egui::Id::new(("fides-plan-handle", track.0, key));
         let resp = ui.interact(area, id, Sense::click_and_drag());
@@ -880,6 +1183,30 @@ pub fn plan(
         hits.note(format!("handle.{key}"), area);
     }
     // Their wells: the kit's cell, every gesture of a knob.
-    number(app, ui, s, m, p, hits, track, spec, "exc.pos", wells.0, Look::Paper);
-    number(app, ui, s, m, p, hits, track, spec, "a.listen", wells.1, Look::Paper);
+    number(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "exc.pos",
+        wells.0,
+        Look::Paper,
+    );
+    number(
+        app,
+        ui,
+        s,
+        m,
+        p,
+        hits,
+        track,
+        spec,
+        "a.listen",
+        wells.1,
+        Look::Paper,
+    );
 }

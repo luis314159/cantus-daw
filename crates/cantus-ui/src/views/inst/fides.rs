@@ -16,11 +16,11 @@
 
 #[path = "fides_draw.rs"]
 mod draw;
-#[path = "fides_presets.rs"]
-mod presets;
 /// r51:faces4 — the plan, Fides's face of its own (ADR 0190).
 #[path = "fides_plan.rs"]
 pub mod plan;
+#[path = "fides_presets.rs"]
+mod presets;
 
 pub use draw::ladder;
 pub use presets::FACTORY_PRESETS;

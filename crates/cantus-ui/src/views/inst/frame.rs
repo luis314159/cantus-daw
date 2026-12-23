@@ -538,9 +538,8 @@ fn shell_body(
         && app.inst.view == View::Edit
         && sampler::station::on();
     // r51:faces4 — Fides's plan lays the bands out itself, in the bench's dress (the board).
-    let plan = spec.kind == InstrumentKind::Resonator
-        && app.inst.view == View::Play
-        && fides::plan::on();
+    let plan =
+        spec.kind == InstrumentKind::Resonator && app.inst.view == View::Play && fides::plan::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
@@ -576,13 +575,13 @@ fn shell_body(
             body_rect.max,
         )
     });
-    let area = if spec.kind == InstrumentKind::AcousticDrums
+    // r51:faces4 — Fides's plan too.
+    let area = if (spec.kind == InstrumentKind::AcousticDrums
         && app.inst.view != View::Matrix
-        && tympanum::face::on()
+        && tympanum::face::on())
+        || plan
     {
         body_rect
-    } else if plan {
-        body_rect // r51:faces4
     } else if station {
         // r51:faces3 — the station's case reaches the body's edges.
         let mut a = body_rect;

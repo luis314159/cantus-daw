@@ -1,10 +1,10 @@
 # Round 51's Fides face (docs/round51/faces4.md).
 face.fides.new = Plano
 face.fides.node = nodo
-face.fides.a_line = A  {kind} · {n} parciales
-face.fides.a_guide = A  {kind} · sus armónicos
-face.fides.b_serial = B  {kind} · A la excita
-face.fides.b_parallel = B  {kind} · junto a A
+face.fides.a_line = A {kind} · {n} parciales
+face.fides.a_guide = A {kind} · sus armónicos
+face.fides.b_serial = B {kind} · A la excita
+face.fides.b_parallel = B {kind} · junto a A
 face.fides.tube_closed = Tubo cerrado
 face.fides.pipe_open = Caño abierto
 face.fides.legend.mallet = esta baqueta

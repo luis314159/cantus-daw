@@ -224,7 +224,7 @@ fn the_plan_shows_the_instrument_and_keeps_every_control() {
     // The plan is drawn for C4 at rest, its partials' times by the DSP's law
     // (1.40 s · 3.99^−3(1 − 0.35)² for the second).
     assert_eq!(r.value("note"), "C4 \u{b7} 261.6 Hz");
-    assert_eq!(r.value("a_line"), "A  Marimba bar \u{b7} 8 partials");
+    assert_eq!(r.value("a_line"), "A Marimba bar \u{b7} 8 partials");
     let times: Vec<&str> = r
         .hits()
         .values
@@ -277,7 +277,10 @@ fn the_plan_shows_the_instrument_and_keeps_every_control() {
     want.extend((1..7).map(|i| format!("body.type={i}")));
     let names = r.names();
     let missing: Vec<&String> = want.iter().filter(|w| !names.contains(w)).collect();
-    assert!(missing.is_empty(), "not on the face: {missing:?}\n{names:?}");
+    assert!(
+        missing.is_empty(),
+        "not on the face: {missing:?}\n{names:?}"
+    );
 }
 
 #[test]
@@ -286,7 +289,10 @@ fn a_knob_a_template_the_lamp_and_the_handle_set_it_one_undo_step_each() {
     let mut r = Rig::new();
     let before = r.get("a.decay");
     let knob = r.control("a.decay");
-    r.drag(knob.center() - egui::vec2(0.0, 20.0), egui::vec2(0.0, -40.0));
+    r.drag(
+        knob.center() - egui::vec2(0.0, 20.0),
+        egui::vec2(0.0, -40.0),
+    );
     let after = r.get("a.decay");
     assert!(after > before * 1.2, "Decay turned up: {after}");
     r.app.undo();
@@ -314,11 +320,16 @@ fn a_knob_a_template_the_lamp_and_the_handle_set_it_one_undo_step_each() {
     // The strike, dragged along the bar from its 40 % toward the end.
     let pos = r.get("exc.pos");
     let handle = r.control("handle.exc.pos");
-    let from = egui::pos2(handle.left() + 6.0 + handle.width() * 0.4, handle.bottom() - 8.0);
+    let from = egui::pos2(
+        handle.left() + 6.0 + handle.width() * 0.4,
+        handle.bottom() - 8.0,
+    );
     r.drag(from, egui::vec2(-handle.width() * 0.25, 0.0));
     let moved = r.get("exc.pos");
     assert!(moved < pos - 0.1, "struck nearer the end: {moved}");
-    assert!(r.value("exc.pos").starts_with(&format!("{:.0}", moved * 100.0)));
+    assert!(r
+        .value("exc.pos")
+        .starts_with(&format!("{:.0}", moved * 100.0)));
     r.app.undo();
     r.idle(2);
     assert_eq!(r.get("exc.pos"), pos, "one undo step");
@@ -348,7 +359,10 @@ fn a_note_redraws_the_plan_for_its_key_and_the_keyboard_plays() {
         frames += 20;
     }
     assert!(r.hits().lit.is_empty(), "dark when the note has rung out");
-    assert!(r.value("note").starts_with("C5"), "the plan keeps the last note");
+    assert!(
+        r.value("note").starts_with("C5"),
+        "the plan keeps the last note"
+    );
 
     let kb = r.hits().keyboard;
     let at = egui::pos2(kb.left() + kb.width() * 0.5, kb.bottom() - 4.0);
@@ -376,7 +390,10 @@ fn classic_is_chosen_from_the_menu_and_kept() {
     assert!(kept.contains("\"fides\""), "{kept}");
     r.app.inst.fides.hits.plan = egui::Rect::NOTHING;
     r.idle(3);
-    assert!(!r.hits().plan.is_positive(), "the classic cards, not the plan");
+    assert!(
+        !r.hits().plan.is_positive(),
+        "the classic cards, not the plan"
+    );
     choose_face(&mut r, window, "Plan");
     assert_eq!(r.view(), Some("plan"));
     assert!(fides::plan::on());

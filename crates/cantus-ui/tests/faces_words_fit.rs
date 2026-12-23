@@ -295,7 +295,12 @@ fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rec
     let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
     cantus_ui::views::inst::demo_setup(&mut app, track, kind);
     app.open_inst_editor(track);
-    app.inst.view = cantus_ui::views::inst::View::Edit;
+    // r51:faces4 — Fides's face is its Play view (the others' their Edit).
+    app.inst.view = if kind == InstrumentKind::Resonator {
+        cantus_ui::views::inst::View::Play
+    } else {
+        cantus_ui::views::inst::View::Edit
+    };
     Shell::new(("inst", track.0)).set_scale(&ctx, k);
     let at = pos2(40.0, 40.0);
     let window = Rect::from_min_size(at, cantus_ui::views::inst::editor_size(kind) * k);
@@ -367,6 +372,10 @@ fn check_inst(kind: InstrumentKind, locale: Locale, k: f32, failures: &mut Vec<S
     let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
     for (i, (a, ra)) in face.iter().enumerate() {
         for (b, rb) in &face[i + 1..] {
+            // An engraved word's shadow (the same string a point or two off) is one word.
+            if a == b && (ra.min - rb.min).length() <= 2.5 * k {
+                continue;
+            }
             let x = row(ra).intersect(row(rb));
             if x.width() > 0.5 && x.height() > 0.5 {
                 failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
@@ -420,4 +429,10 @@ fn multiplex() {
 #[test]
 fn comprimo() {
     fits(EffectKind::Compressor);
+}
+
+// r51:faces4 — Fides's plan.
+#[test]
+fn fides() {
+    fits_inst(InstrumentKind::Resonator);
 }

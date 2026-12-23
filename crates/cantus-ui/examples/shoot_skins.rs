@@ -419,6 +419,12 @@ fn shoot_unit(
             views::fx::demo_feed(&mut app, kind);
         }
     }
+    // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
+    if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
+        for (key, value) in sets {
+            app.set_inst_value(t, key, *value, false);
+        }
+    }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
     let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {

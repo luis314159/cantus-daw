@@ -47,11 +47,25 @@ fn ellipse(c: Pos2, rx: f32, ry: f32) -> Vec<Pos2> {
         .collect()
 }
 
-fn line(b: &mut Brush, c: Pos2, k: f32, (x0, y0, x1, y1): (f32, f32, f32, f32), w: f32, ink: Color32) {
+fn line(
+    b: &mut Brush,
+    c: Pos2,
+    k: f32,
+    (x0, y0, x1, y1): (f32, f32, f32, f32),
+    w: f32,
+    ink: Color32,
+) {
     b.segment(q(c, k, x0, y0), q(c, k, x1, y1), w * k, ink, true);
 }
 
-fn rect_stroke(b: &mut Brush, c: Pos2, k: f32, (x, y, w, h, r): (f32, f32, f32, f32, f32), sw: f32, ink: Color32) {
+fn rect_stroke(
+    b: &mut Brush,
+    c: Pos2,
+    k: f32,
+    (x, y, w, h, r): (f32, f32, f32, f32, f32),
+    sw: f32,
+    ink: Color32,
+) {
     b.rrect_stroke(
         Rect::from_min_size(q(c, k, x, y), vec2(w, h) * k),
         r * k,
@@ -60,7 +74,13 @@ fn rect_stroke(b: &mut Brush, c: Pos2, k: f32, (x, y, w, h, r): (f32, f32, f32, 
     );
 }
 
-fn rect_fill(b: &mut Brush, c: Pos2, k: f32, (x, y, w, h, r): (f32, f32, f32, f32, f32), ink: Color32) {
+fn rect_fill(
+    b: &mut Brush,
+    c: Pos2,
+    k: f32,
+    (x, y, w, h, r): (f32, f32, f32, f32, f32),
+    ink: Color32,
+) {
     b.rrect(
         Rect::from_min_size(q(c, k, x, y), vec2(w, h) * k),
         r * k,
@@ -75,22 +95,60 @@ pub fn exciter(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
         0 => {
             line(b, c, k, (-18.0, 4.0, 18.0, 4.0), 1.3, ink);
             let mut p = vec![q(c, k, -4.0, -9.0)];
-            cubic(&mut p, q(c, k, -4.0, -9.0), q(c, k, -6.0, -1.0), q(c, k, 4.0, 3.0), q(c, k, 7.0, -4.0), 8);
-            cubic(&mut p, q(c, k, 7.0, -4.0), q(c, k, 6.0, -9.0), q(c, k, 1.0, -11.0), q(c, k, -4.0, -9.0), 8);
+            cubic(
+                &mut p,
+                q(c, k, -4.0, -9.0),
+                q(c, k, -6.0, -1.0),
+                q(c, k, 4.0, 3.0),
+                q(c, k, 7.0, -4.0),
+                8,
+            );
+            cubic(
+                &mut p,
+                q(c, k, 7.0, -4.0),
+                q(c, k, 6.0, -9.0),
+                q(c, k, 1.0, -11.0),
+                q(c, k, -4.0, -9.0),
+                8,
+            );
             b.polygon(&p, soft);
         }
         1 => {
             line(b, c, k, (-18.0, 4.0, 18.0, 4.0), 1.3, ink);
             let mut p = vec![q(c, k, -7.0, -10.0)];
-            quad(&mut p, q(c, k, -7.0, -10.0), q(c, k, 0.0, -13.0), q(c, k, 7.0, -10.0), 6);
-            quad(&mut p, q(c, k, 7.0, -10.0), q(c, k, 4.0, -1.0), q(c, k, 0.0, 3.0), 6);
-            quad(&mut p, q(c, k, 0.0, 3.0), q(c, k, -4.0, -1.0), q(c, k, -7.0, -10.0), 6);
+            quad(
+                &mut p,
+                q(c, k, -7.0, -10.0),
+                q(c, k, 0.0, -13.0),
+                q(c, k, 7.0, -10.0),
+                6,
+            );
+            quad(
+                &mut p,
+                q(c, k, 7.0, -10.0),
+                q(c, k, 4.0, -1.0),
+                q(c, k, 0.0, 3.0),
+                6,
+            );
+            quad(
+                &mut p,
+                q(c, k, 0.0, 3.0),
+                q(c, k, -4.0, -1.0),
+                q(c, k, -7.0, -10.0),
+                6,
+            );
             b.polygon(&p, soft);
         }
         2 => {
             line(b, c, k, (-18.0, 6.0, 18.0, 6.0), 1.3, ink);
             let mut p = vec![q(c, k, -18.0, -6.0)];
-            quad(&mut p, q(c, k, -18.0, -6.0), q(c, k, 0.0, -11.0), q(c, k, 18.0, -6.0), 12);
+            quad(
+                &mut p,
+                q(c, k, -18.0, -6.0),
+                q(c, k, 0.0, -11.0),
+                q(c, k, 18.0, -6.0),
+                12,
+            );
             b.polyline(&p, 1.6 * k, ink);
             line(b, c, k, (-17.0, -3.0, 17.0, -3.0), 1.0, ink);
             line(b, c, k, (-18.0, -6.0, -17.0, -3.0), 1.2, ink);
@@ -108,7 +166,11 @@ pub fn exciter(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
                 (x >> 8) as f32 / 16_777_216.0
             };
             for _ in 0..26 {
-                let (dx, dy, r) = (-17.0 + 34.0 * next(), -9.0 + 16.0 * next(), 0.7 + 0.7 * next());
+                let (dx, dy, r) = (
+                    -17.0 + 34.0 * next(),
+                    -9.0 + 16.0 * next(),
+                    0.7 + 0.7 * next(),
+                );
                 b.circle(q(c, k, dx, dy), r * k, Fill::Solid(ink));
             }
         }
@@ -117,7 +179,13 @@ pub fn exciter(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
             line(b, c, k, (-2.0, 0.0, 10.0, 0.0), 2.2, ink);
             b.circle(q(c, k, 12.0, 0.0), 2.0 * k, Fill::Solid(ink));
             let mut p = vec![q(c, k, -16.0, 0.0)];
-            quad(&mut p, q(c, k, -16.0, 0.0), q(c, k, -22.0, 0.0), q(c, k, -22.0, 7.0), 6);
+            quad(
+                &mut p,
+                q(c, k, -16.0, 0.0),
+                q(c, k, -22.0, 0.0),
+                q(c, k, -22.0, 7.0),
+                6,
+            );
             b.polyline(&p, 1.4 * k, ink);
         }
     }
@@ -145,7 +213,13 @@ pub fn resonator(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
                 q(c, k, 18.0, 4.0),
                 q(c, k, 10.0, 4.0),
             ];
-            quad(&mut p, q(c, k, 10.0, 4.0), q(c, k, 0.0, -2.0), q(c, k, -10.0, 4.0), 10);
+            quad(
+                &mut p,
+                q(c, k, 10.0, 4.0),
+                q(c, k, 0.0, -2.0),
+                q(c, k, -10.0, 4.0),
+                10,
+            );
             p.push(q(c, k, -18.0, 4.0));
             p.push(q(c, k, -18.0, -5.0));
             b.polyline(&p, 1.3 * k, ink);
@@ -154,7 +228,13 @@ pub fn resonator(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
             rect_fill(b, c, k, (-18.0, -7.0, 7.0, 13.0, 1.0), ink);
             line(b, c, k, (-11.0, -1.0, 18.0, -1.0), 1.6, ink);
             let mut p = vec![q(c, k, -11.0, -1.0)];
-            quad(&mut p, q(c, k, -11.0, -1.0), q(c, k, 4.0, -2.0), q(c, k, 17.0, -6.0), 10);
+            quad(
+                &mut p,
+                q(c, k, -11.0, -1.0),
+                q(c, k, 4.0, -2.0),
+                q(c, k, 17.0, -6.0),
+                10,
+            );
             b.polyline(&p, 0.9 * k, faint);
         }
         4 => {
@@ -168,10 +248,26 @@ pub fn resonator(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
             b.polyline(&ellipse(c, 8.0 * k, 3.0 * k), 0.8 * k, faint);
         }
         6 => {
-            b.polyline(&ellipse(q(c, k, 0.0, -4.0), 15.0 * k, 4.5 * k), 1.3 * k, ink);
+            b.polyline(
+                &ellipse(q(c, k, 0.0, -4.0), 15.0 * k, 4.5 * k),
+                1.3 * k,
+                ink,
+            );
             let mut p = vec![q(c, k, -15.0, -4.0)];
-            quad(&mut p, q(c, k, -15.0, -4.0), q(c, k, -12.0, 8.0), q(c, k, 0.0, 8.0), 8);
-            quad(&mut p, q(c, k, 0.0, 8.0), q(c, k, 12.0, 8.0), q(c, k, 15.0, -4.0), 8);
+            quad(
+                &mut p,
+                q(c, k, -15.0, -4.0),
+                q(c, k, -12.0, 8.0),
+                q(c, k, 0.0, 8.0),
+                8,
+            );
+            quad(
+                &mut p,
+                q(c, k, 0.0, 8.0),
+                q(c, k, 12.0, 8.0),
+                q(c, k, 15.0, -4.0),
+                8,
+            );
             b.polyline(&p, 1.3 * k, ink);
         }
         7 => {
@@ -181,7 +277,11 @@ pub fn resonator(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
         8 => {
             line(b, c, k, (-17.0, -5.0, 17.0, -5.0), 1.3, ink);
             line(b, c, k, (-17.0, 5.0, 17.0, 5.0), 1.3, ink);
-            b.polyline(&ellipse(q(c, k, -17.0, 0.0), 2.0 * k, 5.0 * k), 1.1 * k, ink);
+            b.polyline(
+                &ellipse(q(c, k, -17.0, 0.0), 2.0 * k, 5.0 * k),
+                1.1 * k,
+                ink,
+            );
             b.polyline(&ellipse(q(c, k, 17.0, 0.0), 2.0 * k, 5.0 * k), 1.1 * k, ink);
         }
         9 => {
@@ -194,22 +294,52 @@ pub fn resonator(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
                 quad(&mut p, q(c, k, ax, ay), q(c, k, bx, by), q(c, k, zx, zy), 6);
             }
             p.push(q(c, k, 13.0, 6.0));
-            quad(&mut p, q(c, k, 13.0, 6.0), q(c, k, 9.0, 4.0), q(c, k, 8.0, -1.0), 6);
-            quad(&mut p, q(c, k, 8.0, -1.0), q(c, k, 8.0, -8.0), q(c, k, 3.0, -9.0), 6);
+            quad(
+                &mut p,
+                q(c, k, 13.0, 6.0),
+                q(c, k, 9.0, 4.0),
+                q(c, k, 8.0, -1.0),
+                6,
+            );
+            quad(
+                &mut p,
+                q(c, k, 8.0, -1.0),
+                q(c, k, 8.0, -8.0),
+                q(c, k, 3.0, -9.0),
+                6,
+            );
             p.push(q(c, k, -3.0, -9.0));
             b.polyline(&p, 1.3 * k, ink);
         }
         10 => {
             let mut p = vec![q(c, k, -7.0, -9.0)];
-            quad(&mut p, q(c, k, -7.0, -9.0), q(c, k, -7.0, 1.0), q(c, k, 0.0, 1.0), 6);
-            quad(&mut p, q(c, k, 0.0, 1.0), q(c, k, 7.0, 1.0), q(c, k, 7.0, -9.0), 6);
+            quad(
+                &mut p,
+                q(c, k, -7.0, -9.0),
+                q(c, k, -7.0, 1.0),
+                q(c, k, 0.0, 1.0),
+                6,
+            );
+            quad(
+                &mut p,
+                q(c, k, 0.0, 1.0),
+                q(c, k, 7.0, 1.0),
+                q(c, k, 7.0, -9.0),
+                6,
+            );
             b.polyline(&p, 1.3 * k, ink);
             line(b, c, k, (0.0, 1.0, 0.0, 6.0), 1.2, ink);
             line(b, c, k, (-5.0, 7.0, 5.0, 7.0), 1.3, ink);
         }
         _ => {
             let mut p = vec![q(c, k, -17.0, -4.0)];
-            quad(&mut p, q(c, k, -17.0, -4.0), q(c, k, 0.0, 9.0), q(c, k, 17.0, -4.0), 12);
+            quad(
+                &mut p,
+                q(c, k, -17.0, -4.0),
+                q(c, k, 0.0, 9.0),
+                q(c, k, 17.0, -4.0),
+                12,
+            );
             b.polyline(&p, 1.3 * k, ink);
             line(b, c, k, (-17.0, -4.0, 17.0, -4.0), 1.1, ink);
             for dx in [-8.0f32, 0.0, 8.0] {
@@ -274,12 +404,25 @@ pub fn body(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
         3 => violin(b, q(c, k, -3.0, 0.5), k, ink, 1.35, 1.08),
         4 => {
             let mut p = vec![q(c, k, -12.0, 8.0), q(c, k, -12.0, -9.0)];
-            quad(&mut p, q(c, k, -12.0, -9.0), q(c, k, 0.0, -10.0), q(c, k, 12.0, 4.0), 10);
+            quad(
+                &mut p,
+                q(c, k, -12.0, -9.0),
+                q(c, k, 0.0, -10.0),
+                q(c, k, 12.0, 4.0),
+                10,
+            );
             p.push(q(c, k, -12.0, 8.0));
             b.polyline(&p, 1.3 * k, ink);
             for j in 1..5 {
                 let x = -12.0 + j as f32 * 4.5;
-                line(b, c, k, (x, -9.0 + j as f32 * 2.6, x, 7.0 - j as f32 * 0.6), 0.8, faint);
+                line(
+                    b,
+                    c,
+                    k,
+                    (x, -9.0 + j as f32 * 2.6, x, 7.0 - j as f32 * 0.6),
+                    0.8,
+                    faint,
+                );
             }
         }
         5 => {
@@ -288,12 +431,30 @@ pub fn body(b: &mut Brush, i: usize, c: Pos2, k: f32, ink: Color32) {
         }
         _ => {
             let mut p = vec![q(c, k, -14.0, -4.0)];
-            quad(&mut p, q(c, k, -14.0, -4.0), q(c, k, -13.0, 9.0), q(c, k, 0.0, 9.0), 8);
-            quad(&mut p, q(c, k, 0.0, 9.0), q(c, k, 13.0, 9.0), q(c, k, 14.0, -4.0), 8);
+            quad(
+                &mut p,
+                q(c, k, -14.0, -4.0),
+                q(c, k, -13.0, 9.0),
+                q(c, k, 0.0, 9.0),
+                8,
+            );
+            quad(
+                &mut p,
+                q(c, k, 0.0, 9.0),
+                q(c, k, 13.0, 9.0),
+                q(c, k, 14.0, -4.0),
+                8,
+            );
             p.push(q(c, k, -14.0, -4.0));
             b.polyline(&p, 1.3 * k, ink);
             let mut s = vec![q(c, k, -9.0, -4.0)];
-            quad(&mut s, q(c, k, -9.0, -4.0), q(c, k, 0.0, 4.0), q(c, k, 9.0, -4.0), 8);
+            quad(
+                &mut s,
+                q(c, k, -9.0, -4.0),
+                q(c, k, 0.0, 4.0),
+                q(c, k, 9.0, -4.0),
+                8,
+            );
             b.polyline(&s, 0.8 * k, crate::kit::color::with_alpha(ink, 0.7));
         }
     }

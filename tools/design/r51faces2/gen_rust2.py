@@ -101,6 +101,10 @@ EXTRA = {
     "multiplex": dict(black="#000000", white="#ffffff", spec_fill="#8f80ad", xover="#e6defa", diamond="#efe9fb",
                       meter_hot="#cdd067", meter_warm="#acd273", meter_cool="#5dce8a", meter_track="#333144",
                       band_glass4="#9ff4b6", band_glass5="#b29ff4", band_glass6="#9fccf4", band_glass7="#f49ff0"),
+    "fides": dict(black="#000000", white="#ffffff", dim_well="#fffdf8", bar_hi="#d9b48c", bar_grain="#a87a52",
+                  tube0="#e9e2d4", tube1="#fbf8f1", tube2="#cfc6b6", stick="#8a6a4a", stick_hi="#c8a77f",
+                  head="#c4563c", head_edge="#3a1a10", cap0="#f6f3ef", cap1="#b1aaa3", cap2="#6c645d",
+                  pointer="#16100d", lamp="#fff3d6", key_label="#5b4a40", metal0="#eceae6", metal1="#b9b6b0"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
