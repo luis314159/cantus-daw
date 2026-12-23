@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Spatium's paint in one room.
     SpatiumPal, SpatiumInk {
-        glass, glass_hi, pgrid, pgrid_hi, p_ink, p_dim, late, late_hi, early, early_hi, tone, meter, warn, plate, edge, ink, label, dim, acc, acc_t, track, well, well_edge, body, rim, scale, rule, key_on_ink, lamp_off, cyan, deck0, deck1, key0, key1, key_on0, key_on1,
+        glass, glass_hi, pgrid, pgrid_hi, p_ink, p_dim, late, late_hi, early, early_hi, tone, meter, warn, plate, edge, ink, label, dim, acc, acc_t, track, well, well_edge, body, rim, scale, rule, key_on_ink, lamp_off, cyan, deck0, deck1, key0, key1, key_on0, key_on1, black, white, badge_ink, eq_ink, danger,
     } {
         glow, shade,
     }
@@ -52,6 +52,11 @@ pub const SPATIUM_SLATE: SpatiumPal = SpatiumPal {
     key1: hsl(238.8, 0.3121, 0.3078),
     key_on0: hsl(237.6, 1.0000, 0.8510),
     key_on1: hsl(238.2, 0.7727, 0.7412),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    badge_ink: hsl(237.5, 0.5000, 0.0941),
+    eq_ink: hsl(296.1, 0.5439, 0.1118),
+    danger: hsl(6.5, 1.0000, 0.7098),
     glow: 0.0,
     shade: 0.45,
 };
@@ -93,6 +98,11 @@ pub const SPATIUM_NIGHT: SpatiumPal = SpatiumPal {
     key1: hsl(238.6, 0.3621, 0.2275),
     key_on0: hsl(237.3, 1.0000, 0.8255),
     key_on1: hsl(237.8, 0.7237, 0.7020),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    badge_ink: hsl(237.5, 0.5000, 0.0941),
+    eq_ink: hsl(296.1, 0.5439, 0.1118),
+    danger: hsl(6.5, 1.0000, 0.7098),
     glow: 2.2,
     shade: 0.55,
 };
@@ -134,6 +144,11 @@ pub const SPATIUM_PAPER: SpatiumPal = SpatiumPal {
     key1: hsl(237.6, 0.4717, 0.8961),
     key_on0: hsl(240.9, 0.6821, 0.6176),
     key_on1: hsl(240.9, 0.5317, 0.5059),
+    black: hsl(0.0, 0.0000, 0.0000),
+    white: hsl(0.0, 0.0000, 1.0000),
+    badge_ink: hsl(237.5, 0.5000, 0.0941),
+    eq_ink: hsl(296.1, 0.5439, 0.1118),
+    danger: hsl(6.5, 1.0000, 0.7098),
     glow: 0.0,
     shade: 0.12,
 };

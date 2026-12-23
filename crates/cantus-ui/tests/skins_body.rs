@@ -139,6 +139,7 @@ const COMPOSED: &[&str] = &[
     "lamina",
     "rota",
     "pulsus",
+    "space",
 ];
 
 fn vertices_in(
@@ -218,6 +219,7 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
                 "gate" => "porta",
                 "multiband" => "multiplex",
                 "comp" => "comprimo",
+                "space" => "spatium",
                 n => n,
             };
             set_view(unit, face::CLASSIC);

@@ -952,7 +952,7 @@ fn gestures(
 }
 
 /// A band's menu, while open: its shapes, and remove it.
-fn menu(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style) {
+pub(super) fn menu(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style) {
     let Some((curve, n, at)) = st.menu else {
         return;
     };

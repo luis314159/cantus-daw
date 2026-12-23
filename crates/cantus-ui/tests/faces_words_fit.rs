@@ -592,3 +592,9 @@ fn pulsus() {
         failures.join("\n")
     );
 }
+
+// r51:faces5 — Spatium's vault.
+#[test]
+fn spatium() {
+    fits(EffectKind::Space);
+}
