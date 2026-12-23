@@ -248,6 +248,15 @@ pub fn paint(
                         );
                         super::menu::icon(b, col, "erase", ink, ink, s);
                     }
+                    // r51:window — a switch wearing its icon: lit when on.
+                    Check::Lit(name, on) => {
+                        let col = Rect::from_center_size(
+                            Pos2::new(cx, cy),
+                            egui::Vec2::new(s.s(22.0), rr.height()),
+                        );
+                        let main = if on && enabled { t.focus } else { quiet };
+                        super::menu::icon(b, col, name, main, quiet, s);
+                    }
                     // fx:colourways
                     Check::Swatch(c, on) => {
                         let col = Rect::from_center_size(

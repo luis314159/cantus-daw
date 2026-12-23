@@ -517,6 +517,11 @@ impl Row {
         self.check = crate::kit::menu::Check::Icon(name);
         self
     }
+    /// r51:window — a switch wearing its icon, lit when `on` (board W15's magnet and follow).
+    fn lit(mut self, name: &'static str, on: bool) -> Row {
+        self.check = crate::kit::menu::Check::Lit(name, on);
+        self
+    }
     /// r51 — an action that deletes: the eraser and the destructive red
     /// (`kit::menu::Check::Danger`).
     fn danger(mut self) -> Row {
@@ -666,9 +671,9 @@ fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
 /// and Redo first, the clipboard, «Select» and its rows under a section title, the magnet
 /// and following the playhead, the edits that remain, and the destructive Delete last, after
 /// a separator. The icons, the danger ink and the section title are the kit painter's
-/// (`kit::menu`: `Check::Icon`, `Check::Danger`, `Item::Band`). The magnet and following keep
-/// their tick (what the user needs to read is whether they are on); the board's icons beside
-/// those two are not drawn, the painter's column holding one mark.
+/// (`kit::menu`: `Check::Icon`, `Check::Danger`, `Item::Band`). The magnet and following wear
+/// their icons as the board draws them, lit in the focus colour while on (`Check::Lit`), so
+/// whether they are on still reads.
 fn edit_rows(app: &CantusApp) -> Vec<Row> {
     use crate::keymap::Action;
     let undo = app.bus.undo_label_key();
@@ -705,10 +710,10 @@ fn edit_rows(app: &CantusApp) -> Vec<Row> {
         Row::run(Action::ClearSelection, "menu51.select_none"),
         Row::separator(),
         Row::new("menu51.snap", Do::ToggleSnap)
-            .checked(app.arrangement.snap)
+            .lit("snap", app.arrangement.snap)
             .key(Action::ToggleSnap),
         Row::new("menu51.follow", Do::ToggleFollow)
-            .checked(app.arrangement.follow)
+            .lit("follow", app.arrangement.follow)
             .key(Action::ToggleFollow),
         Row::separator(),
         Row::run(Action::Quantize, "menu.quantize"),

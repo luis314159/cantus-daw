@@ -230,7 +230,9 @@ fn run() {
     let want = |n: &str| only.is_empty() || only.iter().any(|o| n.contains(o.as_str()));
     for (theme, preset) in THEMES {
         for (scale, ppp) in [("100", 1.0f32), ("200", 2.0)] {
-            let lang = if theme == "paper" {
+            // r51:window — `CANTUS_SHOOT_LANG=es`: every look in Spanish, as the boards are.
+            let all_es = std::env::var("CANTUS_SHOOT_LANG").is_ok_and(|l| l == "es");
+            let lang = if theme == "paper" || all_es {
                 cantus_ui::i18n::Locale::Es
             } else {
                 cantus_ui::i18n::Locale::En

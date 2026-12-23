@@ -113,6 +113,9 @@ pub enum Check {
     /// r51:panels — an action that deletes: the eraser in the column and its words in the
     /// destructive red. Put it last, after a separator.
     Danger,
+    /// r51:window — a switch that wears its icon (board W15's «Imán», «Seguir el cursor»):
+    /// the icon lit in the focus colour when on, in the quiet ink when off.
+    Lit(&'static str, bool),
 }
 
 /// fx:colourways — a swatch in the check column: three stripes, a ring when chosen.
@@ -416,6 +419,10 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                     Check::Swatch(c, on) => swatch(b, col, c, on, ink, s), // fx:colourways
                     Check::Icon(name) => icon(b, col, name, ink, dim, s),
                     Check::Danger => icon(b, col, "erase", ink, ink, s),
+                    Check::Lit(name, on) => {
+                        let main = if on && enabled { t.focus } else { dim };
+                        icon(b, col, name, main, dim, s)
+                    }
                 }
                 let mut right = rr.right() - s.s(8.0);
                 if submenu {

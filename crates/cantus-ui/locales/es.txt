@@ -15,7 +15,7 @@ menu.redo = Rehacer
 menu.undo_named = Deshacer {what}
 menu.redo_named = Rehacer {what}
 menu.select_all = Seleccionar todo
-menu.delete = Eliminar
+menu.delete = Borrar
 menu.quantize = Cuantizar
 menu.view = Ver
 menu.language = Idioma
@@ -48,7 +48,7 @@ track.no_selection = Selecciona una pista para editar su instrumento.
 
 clip.new = Clip
 clip.new_tip = Doble clic en un área vacía para crear un clip
-clip.delete = Eliminar clip
+clip.delete = Borrar el clip
 clip.none_selected = Selecciona o crea un clip para abrirlo en el piano roll.
 
 pianoroll.title = Piano roll
