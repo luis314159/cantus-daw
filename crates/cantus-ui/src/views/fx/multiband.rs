@@ -33,7 +33,15 @@
 //! inside it, top-left, and what is under the pointer top-right. The editor runs on any
 //! [`FxHost`] (ADR 0020): Cantus's window, or the exported plug-in's. Every drag and knob
 //! turn is one step of the host's undo.
+//!
+//! Since round 51 the window is **the curtains** (`multiband_curtains.rs` and
+//! `multiband_glass.rs`, ADR 0190's way; the board `docs/round51/faces4/multiplex-A.png`):
+//! one glass in band columns, what each band takes now hanging from a 0 dB rail as a
+//! curtain whose hem is the device's response, its level against its thresholds under it,
+//! and the band picked in one engraved card. The cards of before stay as *Classic* in the ⋯
+//! menu (`unit_views`: `{"multiplex": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -149,6 +157,19 @@ const KEY_TIPS: [&str; 2] = ["mb.key_band_tip", "mb.key_band_tip"];
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
 
+/// The curtains, the face of round 51.
+#[path = "multiband_curtains.rs"]
+pub mod curtains;
+/// The curtains' glass and the band's transfer.
+#[path = "multiband_glass.rs"]
+mod glass;
+
+/// Its two faces: the curtains (the default) and the cards before them.
+pub const FACES: Faces = Faces {
+    unit: "multiplex",
+    own: ("curtains", "face.multiplex.new"),
+};
+
 /// What the editor remembers between frames.
 #[derive(Debug)]
 pub struct State {
@@ -160,9 +181,11 @@ pub struct State {
     /// needed.
     pre: Vec<f32>,
     post: Vec<f32>,
-    last: Option<std::time::Instant>,
+    last: Option<f64>,
     /// Per frame: each band's dynamic gain, dB, by band number.
     history: VecDeque<[f32; MB_BANDS]>,
+    /// When each frame of the history came, seconds (the hold lines keep two of them).
+    stamps: VecDeque<f64>,
     /// Meter levels as drawn (dB, with the house fall): in L, in R, out L, out R.
     meters: [f32; 4],
     drag: Option<Drag>,
@@ -186,6 +209,10 @@ pub struct State {
     ghost: [Pos2; POINTS],
     /// What the tap held when it was last analysed (length, newest, oldest).
     analysed: Option<Pair3>,
+    /// What the curtains remember (round 51).
+    pub face: curtains::Face,
+    /// A face chosen in the ⋯ menu this frame, for the app to keep.
+    view: Option<&'static str>,
 }
 
 /// A cheap signature of the tap's contents.
@@ -201,6 +228,7 @@ impl Default for State {
             post: Vec::new(),
             last: None,
             history: VecDeque::new(),
+            stamps: VecDeque::new(),
             meters: [-120.0; 4],
             drag: None,
             transfer: None,
@@ -215,6 +243,8 @@ impl Default for State {
             side: [Pos2::ZERO; POINTS],
             ghost: [Pos2::ZERO; POINTS],
             analysed: None,
+            face: curtains::Face::default(),
+            view: None,
         }
     }
 }
@@ -223,10 +253,18 @@ impl State {
     /// Add one frame of history directly — what the engine's telemetry does each frame,
     /// for screenshots and tests with no engine.
     pub fn feed_history(&mut self, gains_db: [f32; MB_BANDS]) {
+        let at = self.stamps.back().map_or(0.0, |t| t + 1.0 / 60.0);
+        self.feed_history_at(gains_db, at);
+    }
+
+    /// One frame of history that came at `at` (seconds).
+    fn feed_history_at(&mut self, gains_db: [f32; MB_BANDS], at: f64) {
         if self.history.len() == HISTORY {
             self.history.pop_front();
+            self.stamps.pop_front();
         }
         self.history.push_back(gains_db);
+        self.stamps.push_back(at);
     }
 
     pub fn history_len(&self) -> usize {
@@ -238,6 +276,8 @@ impl State {
         if self.effect != Some(effect) {
             self.effect = Some(effect);
             self.history.clear();
+            self.stamps.clear();
+            self.face = curtains::Face::default();
             self.meters = [-120.0; 4];
             self.pre.iter_mut().for_each(|v| *v = -120.0);
             self.post.iter_mut().for_each(|v| *v = -120.0);
@@ -799,6 +839,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Multiplex, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.multiband = st;
     out
 }
@@ -817,13 +861,16 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     } else {
         host.sample_rate()
     };
-    ingest(host, st, &tel, sr);
+    ingest(host, st, &tel, sr, ui.input(|i| i.time));
     st.words.refresh();
     let mut chips = std::mem::take(&mut st.chips);
     // The latency, shown whether or not it is zero: a delay that appears silently is the
     // complaint the research heard most.
     let chip = [chips.latency(tel[T_LATENCY], sr)];
     let out_db = [st.meters[2], st.meters[3]];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Multiband,
         chips: &chip,
@@ -831,29 +878,43 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             level: out_db,
             hold: out_db,
         }),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &set, &lay, &tel, sr)
+        if classic {
+            body_ui(host, st, ui, s, body, &set, &lay, &tel, sr)
+        } else {
+            curtains::body_ui(host, st, ui, s, body, &set, &lay, &tel, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The curtains move only while sound comes through (or something is dragged): silent,
+    // they rest and ask for no frame (ADR 0106, 0115, 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.face.live(),
+        ..out
+    }
 }
 
 /// What came in since the last frame: a column of gain history, the spectrum (with its
 /// fall) from the analyser tap's latest pairs, and the meters (instant rise, steady fall).
-fn ingest(host: &dyn FxHost, st: &mut State, tel: &cantus_engine::Telemetry, sr: f32) {
+fn ingest(host: &dyn FxHost, st: &mut State, tel: &cantus_engine::Telemetry, sr: f32, now: f64) {
     let mut gains = [0.0f32; MB_BANDS];
     gains.copy_from_slice(&tel[T_GAIN..T_GAIN + MB_BANDS]);
-    st.feed_history(gains);
-    let now = std::time::Instant::now();
+    // A frame's time; a demo's history (fed a frame at a time with no clock) runs on.
+    let at = st.stamps.back().map_or(now, |t| now.max(*t + 1e-3));
+    st.feed_history_at(gains, at);
+    // The falls run on the frame's clock (the app's: the window's time).
     let dt = st
         .last
-        .map(|l| now.duration_since(l).as_secs_f32())
+        .map(|l| (now - l) as f32)
         .unwrap_or(0.0)
-        .min(0.25);
+        .clamp(0.0, 0.25);
     st.last = Some(now);
     if st.pre.len() != POINTS {
         st.pre.resize(POINTS, -120.0);

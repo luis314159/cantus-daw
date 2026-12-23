@@ -7,7 +7,12 @@ use cantus_core::*;
 use cantus_ui::views::fx::multiband as mb;
 use support::*;
 
+/// The app with Multiplex on the first track — in its *Classic* face, the cards and the
+/// display this file was written for (round 51: the curtains are the face with nothing
+/// chosen; `multiplex_face_e2e` holds them).
 fn with_multiband() -> (cantus_ui::CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("multiplex", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     // The unit at its defaults: a neutral insert (ADR 0071).

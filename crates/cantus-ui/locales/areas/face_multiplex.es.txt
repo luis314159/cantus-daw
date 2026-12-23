@@ -1,1 +1,10 @@
 # Round 51's Multiplex face (docs/round51/faces4.md).
+face.multiplex.new = Las cortinas
+face.multiplex.curtain = cortina: ganancia ahora
+face.multiplex.deepest = lo más hondo, 2 s
+face.multiplex.range = rango
+face.multiplex.own = ganancia propia
+face.multiplex.in = ent. →
+face.multiplex.solo = Solo
+face.multiplex.mute = Silencio
+face.multiplex.remove_tip = Quitar esta banda: su rango pasa a su vecina. Un paso de deshacer la devuelve.
