@@ -981,6 +981,17 @@ built as Chorda, Tympanum and Arcus were:
        blind-compared with recordings of real saxophones (CC0/CC BY references in
        `tools/sound-refs`, measured with the sound lab) and the owner cannot pick ours
        above chance. The tenor and the alto come first.
+     - **Future task: a radiation that moves with the modes (round 51, Halitus round 25;
+       `docs/round51/sax.md`, *Future task: the per-mode radiation*).** Today each note radiates
+       through its own measured response (8 192 taps: the bell's pressure over the
+       mouthpiece's, H = Z_t / Z_in, times a comb on that note's partials). Under a slur that
+       response cannot follow the moving modes, so the engine feeds each response only its own
+       fingering's pressure and keeps a short level guard. A radiation per mode would follow
+       them. Feasibility (the reference's tenor 46, 52, 59, 64, 71 and alto 61, 73): H at each
+       partial's nearest mode misses H at the partial by 1-3 dB median, 5-20 dB at worst, and
+       the modes end near 5 kHz. So it is a new radiation (per-mode weights, a smooth per-note
+       correction, a comb that follows the pitch, a broadband path above the modes), with its
+       own goldens, behind a switch until rule I and the owner's ear approve it.
 3. **Choir: "aah" and "ooh" by formants.** Pads and worship parts, sections of 1–16 voices
    with seeded variation, the vowel morphed by a control. Sung lyrics come later, under §7a,
    when a freely licensed recorded voice exists.

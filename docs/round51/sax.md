@@ -1331,6 +1331,51 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Future task: the per-mode radiation (written 2026-12-23; not scheduled)
+
+**Why.** Each note radiates through its own measured response (`bore::tilt_filter`: 8 192 taps,
+H = Z_t / Z_in from the reference's transmission-line walk, times the tilt, the calibration curve
+and a comb that shapes the partials apart from the air between them). Under a slur nothing in that
+response can move with the modes: DSP 42 feeds each response only its own fingering's pressure,
+and a short level guard covers the overlap (parts 4 and 5). A radiation that follows the modes
+would end both: each mode's state weighted by the bell's transfer at that mode (Z_t's residue
+over Z_in's), the weights moving with the slide, a comb that follows the pitch.
+
+**Feasibility, measured on the reference** (tenor 46, 52, 59, 64, 71; alto 61, 73): sampling H at
+each partial's nearest mode, against H at the partial itself —
+
+| note | modes (top) | below 2 kHz: median / worst | 2-8 kHz: median / worst |
+|---|---|---|---|
+| tenor 46 | 31 (4.9 kHz) | 1.0 / 5.3 dB | 2.4 / 5.9 dB |
+| tenor 52 | 24 (5.0 kHz) | 1.5 / 7.7 | 2.1 / 6.1 |
+| tenor 59 | 20 (4.8 kHz) | 1.7 / 13.8 | 3.1 / 7.4 |
+| tenor 64 | 24 (5.0 kHz) | 1.9 / 6.3 | 2.3 / 7.7 |
+| tenor 71 | 20 (4.8 kHz) | 3.0 / 14.1 | 3.1 / 6.2 |
+| alto 61 | 17 (4.9 kHz) | 1.1 / 20.3 | 3.3 / 11.4 |
+| alto 73 | 17 (4.9 kHz) | 1.2 / 6.2 | 3.1 / 10.9 |
+
+Per-mode weights alone are 1-3 dB off at the median and up to 20 dB at a partial that falls
+between modes, and nothing above ~5 kHz has a mode. It is therefore a new radiation, not a
+setting of today's.
+
+**The plan, in steps, each with its own gate:**
+1. *In the reference (Python).* The modal output per mode (each mode's pressure, its quadrature
+   from its two past values, weighted by H's magnitude and phase at the mode), plus a direct
+   path for the non-resonant part. Measure on steady notes against today's renders: the
+   spectral distance in JND per note and dynamic, the three approved cuts.
+2. *A smooth per-note correction* (a short FIR or the shelf ladder) for what step 1 misses below
+   the top mode, and a broadband path above it (today's response high-passed, or its smooth
+   envelope).
+3. *The comb that follows the pitch*: the partials-against-air shaping as a comb tuned by a
+   fractional delay at the current pitch, instead of a comb baked at the note's.
+4. *Fit* on the calibration notes (rule I: held-out and fresh notes both better, batteries no
+   worse, the three cuts no worse), then slurs: the weights moving with the slide, no guard.
+5. *The engine*: behind a switch (a spec parameter, off by default), its own goldens, the null
+   proof (off = today's bits), split invariance, rt_memory, the CPU ratio (one voice's modes
+   are already computed; the comb adds a delay line), memory (the tables may shrink: 21 MB of
+   responses against per-mode weights and short corrections).
+6. *The owner's ear*, blind against today's radiation, before it becomes the default.
+
 ## Round 25, part 5: slurs across the register key (DSP 43, 2026-12-23)
 
 **What was wrong.** The slide moved each old mode to the new mode in the same place. Across the
