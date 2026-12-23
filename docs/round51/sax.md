@@ -1331,6 +1331,57 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 25, part 2: the attack and the held note's motion (v58, DSP 40, 2026-12-22)
+
+**The owner's ear first.** On a blind page of swaps (the real take with one of the model's
+components) he rated nearly everything "already the model" and said the sax **"ya suena casi igual
+que el real"** on three tenor cuts (B♭2 f, B3 mf, B4 mf; DSP 37 = 39). From here every change must
+stay at least as close on those cuts, and the bar is music (winds/w0 analysis 30-31).
+
+**What changed (v58).** Measured on the takes and the model alike (`onset25.py`: the first 150 ms'
+excitation course and the modulation filterbank's depths, in JNDs), fitted on the calibration notes:
+- the alto's tongue lets a **burst of air** through at its release (mf: the turbulence +12 dB, gone in
+  30 ms): its first 40 ms were too quiet and too dark against its takes. At f and ff as well it passed
+  rule I but blunted the engine's alto A♭3 ff on one seed (BLUNT, the battery 18 → 19): kept to mf;
+- the alto's **mf onset** darker and longer where its takes' upper partials arrive 60-150 ms after
+  the low ones (6 dB an octave over 120 ms to its 70, v36's 3 / 80 ms by 73);
+- the **colour's fast wander** x0.5 (tenor) and x0.6 (alto) in the first register, where the model's
+  2-16 Hz modulation was 2-5 dB over its takes'.
+- The engine: `NoteTerms` gains `oc_db`/`oc_ms` (the onset's colour per note, replacing
+  `ONSET_COLOUR`) and `burst_db`/`burst_ms` (the player multiplies the flow noise from the start to
+  12 time constants after the release; no cost after). The emitter writes them and scales
+  `colour_fast` per register. With the old terms the voice renders DSP 39's goldens to the bit.
+- `examples/halitus_phrase.rs`: the engine plays a phrase from a list of notes (for the owner's music
+  page; tongued, as the instrument plays: it has no slur).
+
+| | DSP 39 | DSP 40 |
+|---|---|---|
+| The alto's attack, held-out / fresh (JND, median / mean) | 7.05 / 8.32, 7.43 / 8.57 | **6.44 / 8.04, 6.90 / 8.35** |
+| The alto's motion, held-out / fresh | 3.64 / 3.85, 3.64 / 4.01 | **3.26 / 3.52, 3.50 / 3.89** |
+| The tenor's attack, held-out / fresh | 4.74 / 5.33, 5.33 / 6.21 | 4.74 / 5.32, 5.33 / 6.20 |
+| The tenor's motion, held-out / fresh | 3.13 / 3.53, 4.36 / 4.53 | **2.69 / 3.17, 3.85 / 3.89** |
+| The three approved cuts (reference, 3 seeds, JND) | 13.06, 11.45, 11.67 | **12.58, 11.30, 11.67** |
+| The reference's battery | 16 | **16** (the same cells) |
+| The engine's battery (33 cells × 4 seeds) | 18 | **18** (the same cells) |
+| G8 (60 × 16 seeds) | 60 of 60 | **60 of 60** |
+| CPU ratio (10 runs) | 1.21 | **1.20** (1.17–1.22) |
+
+- **`DSP_VERSION` 40.** Both goldens moved: the alto phrase −13.66 → −13.66 dBFS, max |Δ| 0.090,
+  the difference −28.1 dB re the old; the tenor line −14.78 → −14.78 dBFS, max |Δ| 0.036, −33.2 dB.
+  With the old terms the voice renders DSP 39's hashes to the bit (the null proof).
+- **Not taken:** the tenor's burst (its held-out attack's mean 5.33 → 5.37, one cell: A♭2 ff), a
+  glide in, the tongue's leak, a slower alto pp swell, the breath's and lip's wander per register,
+  the alto's second register's colour wander up.
+- **Tests:**
+  - `cantus-dsp` Halitus 35/35 (a new one: the burst, the onset per note, the null draw);
+  - `cantus-engine` (release): `halitus_image`, `inst_contract` 59, `inst_halitus` 7, `null_tests` 26,
+    `rt_memory` halitus;
+  - clippy `-D warnings` on dsp and engine is clean; the reference's winds tests 101/101.
+- **The owner's page:** `escucha-rust\escucha-sax-musica-r25.html` (real scales from Good-sounds
+  played by the engine with the same notes and timing, six long notes with their release, the real
+  legato beside the model's tongued notes, Amazing Grace on both saxophones; the current and the
+  candidate blind as X / Y).
+
 ## Round 25: the breath inside one measure, alto F♯5's air (v57, DSP 39, 2026-12-22)
 
 The reference first (winds/w0, `docs/winds/analysis.md` §29).

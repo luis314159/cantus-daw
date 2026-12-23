@@ -520,7 +520,7 @@ BASE = dict(
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
-    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0, first_db=0.0, first_db2=0.0, zeta_drift=0.0, scaled_db=0.0, voicing2=None, gamma2=1.0,
+    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0, first_db=0.0, first_db2=0.0, zeta_drift=0.0, scaled_db=0.0, voicing2=None, gamma2=1.0, wander_reg=None, onset_noise=None, cwander_reg=None,
     noise_trim_db=None, tongue_push=None, accent_low=None, tongue_open_ms=4.0, fluct_lp=0.0,
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
@@ -1137,7 +1137,31 @@ VERSIONS["v56"] = dict(air_shape="v56")
 # the eight cells that play there is nearer its takes (alto 79-80 9.58 -> 8.65 ... 4.87 -> 4.77,
 # tenor 74 ff 6.69 -> 6.26, 75 ff 5.41 -> 5.12). Analysis 29
 VERSIONS["v57"] = dict(scaled_db=-6.0)
-LATEST = "v57"
+# v58 (round 25, after the owner's "ya suena casi igual que el real", analysis 31): the attack
+# and the held note's motion, measured the same way on the takes and the model (`onset25.py`: the
+# first 150 ms' excitation course and the modulation filterbank's 2-64 Hz depths, in JNDs),
+# fitted on the calibration notes:
+# - the alto at mf: the tongue's release lets a burst of air through, the turbulence +12 dB gone
+#   in 30 ms (`onset_noise`: its first 40 ms too quiet and too dark against the takes'), and its
+#   onset darker and longer where its takes' upper partials come 60-150 ms after the low ones
+#   (6 dB an octave over 120 ms to its 70, back to v36's 3 / 80 ms by 73). The burst at f and ff
+#   too passed rule I, but blunted the engine's alto A-flat 3 ff attack on one seed (its peak
+#   2.9 -> 1.1 dB re the held note, the battery's BLUNT): kept to mf;
+# - the colour's fast wander down in the first register (tenor x0.5, alto x0.6): the model's
+#   2-16 Hz modulation there was 2-5 dB over its takes'.
+# Held out and fresh (median / mean, JND): the alto's attack 7.05 / 8.32 -> 6.44 / 8.04 and
+# 7.43 / 8.57 -> 6.90 / 8.35, its motion 3.64 / 3.85 -> 3.26 / 3.52 and 3.64 / 4.01 -> 3.50 / 3.89;
+# the tenor's motion 3.13 / 3.53 -> 2.69 / 3.17 and 4.36 / 4.53 -> 3.85 / 3.89, its attack held
+# (4.74 / 5.33 -> 4.74 / 5.32, 5.33 / 6.21 -> 5.33 / 6.20). The three cuts the owner
+# approved (3 seeds): B-flat 2 f 13.06 -> 12.58, B3 mf 11.45 -> 11.30, B4 mf 11.67 -> 11.67 JND.
+# The tenor's burst (+12 dB at f and ff, at mf from 50, gone by 71) took those cuts further
+# (11.57 / 10.48 / 11.67) and its fresh notes too, but its held-out attack's mean went 5.33 ->
+# 5.37 (one cell, A-flat 2 ff, 8.5 -> 11.0): not taken.
+VERSIONS["v58"] = dict(
+    onset_noise={"alto": {"mf": (12.0, 30.0)}},
+    onset_colour={"alto": {"mf": [(56, 6.0, 120.0), (70, 6.0, 120.0), (73, 3.0, 80.0)]}, "tenor": {"mf": (3.0, 80.0)}},
+    cwander_reg={"tenor": (0.5, 1.0), "alto": (0.6, 1.0)})
+LATEST = "v58"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1363,6 +1387,15 @@ def controls(n, sr, dur, dyn, p, seed):
     if p["glide_cents"]:
         cents += p["glide_cents"] * np.exp(-np.maximum(t - t_rel, 0) / (p["glide_ms"] / 1000))
     noise = max(p["noise"], p["seed_noise"]) * held_draw(lambda k, s: band_noise(k, rng + 4 + s, p["noise_band"][0], p["noise_band"][1], sr), n, nr, sr)
+    on_ = (p["onset_noise"] or {}).get(dyn) if isinstance(p["onset_noise"], dict) else p["onset_noise"]
+    if on_ and isinstance(on_[0], (list, tuple)):      # per note: [(midi, dB, ms), ...]
+        mi = p.get("_midi", 0)
+        on_ = (float(np.interp(mi, [w[0] for w in on_], [w[1] for w in on_])),
+               float(np.interp(mi, [w[0] for w in on_], [w[2] for w in on_])))
+    if on_ and on_[0]:                       # r25 trial: the tongue's release lets a burst of air through (the
+        # takes' first 40 ms brighter and louder than the reed's own start): the turbulence up by
+        # A dB at the release, gone with tau ms
+        noise = noise * 10 ** (on_[0] * np.exp(-np.maximum(t - t_rel, 0.0) / (on_[1] / 1000.0)) / 20)
     if p["aire_db"]:              # «Aire»: the player's choice of a breathier tone (the owner,
         # 18 Dec: "more airy, if one wants"): the turbulence in the reed channel, in dB. At 0 the
         # line is skipped and the render is v12's to the bit (test_winds_modal.Aire)
@@ -1613,10 +1646,17 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         ms = [w[0] for w in wn]
         p = dict(p, fluct_zeta=p["fluct_zeta"] * float(np.interp(midi, ms, [w[1] for w in wn])),
                  fluct_gamma=p["fluct_gamma"] * float(np.interp(midi, ms, [w[2] for w in wn])))
+    wr = (p["wander_reg"] or {}).get(inst)
+    if wr:                                    # r25 trial: the held note's motion per register
+        k = wr[0] if v.register == 1 else wr[1]
+        p = dict(p, fluct_zeta=p["fluct_zeta"] * k, fluct_gamma=p["fluct_gamma"] * k)
     if p["settle"] and inst in p["settle"]:   # r9: the settle per instrument
         p = dict(p, settle=p["settle"][inst])
     if p["bloom"]:                            # r11: the bloom per instrument
         p = dict(p, bloom=p["bloom"].get(inst))
+    if p["onset_noise"]:          # r25 trial: the burst per instrument and note
+        onz = p["onset_noise"]
+        p = dict(p, _midi=midi, onset_noise=onz.get(inst) if isinstance(onz, dict) and inst in onz else onz)
     gamma, zeta, noise, tongue, detune, breath, cmul = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
     if p["gamma2"] != 1.0 and v.register == 2:   # r25 trial: the second register nearer its threshold
@@ -1684,6 +1724,9 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     cw = (p["colour_wander"] or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
     cws = float(np.interp(midi, [w[0] for w in cw], [w[2] if len(w) > 2 else 0.0 for w in cw])) if cw else 0.0
     cw = float(np.interp(midi, [w[0] for w in cw], [w[1] for w in cw])) if cw else 0.0
+    cr = (p["cwander_reg"] or {}).get(inst)
+    if cr:                        # r25 trial: the colour's fast wander per register
+        cw = cw * (cr[0] if v.register == 1 else cr[1])
     cdr = (p["colour_drift"] or {}).get(inst, 0.0)
     if p["tilt_law"] or (p["vib_tilt"] and p["vib_cents"]) or cw or cws or cdr:
         # a tilt that moves in time, ds (dB an octave): the note split into octave bands above
@@ -1749,6 +1792,9 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
             cdv = cdr * held_draw(cdrift, len(pm), nro, SR)
         ocv, pivo = None, 0.0
         oc_ = (p.get("onset_colour") or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
+        if oc_ and isinstance(oc_[0], (list, tuple)):   # r25 trial: per note, [(midi, A, tau), ...]
+            oc_ = (float(np.interp(midi, [w[0] for w in oc_], [w[1] for w in oc_])),
+                   float(np.interp(midi, [w[0] for w in oc_], [w[2] for w in oc_])))
         if oc_ and oc_[0]:        # r9 trial: the onset darker than the held note, turned about
             # the note's loudness octave (or the power octave + an offset), so the loudness holds
             seg = slice(int(PRE * SR), int((PRE + dur) * SR))

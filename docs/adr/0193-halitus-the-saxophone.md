@@ -374,6 +374,12 @@ named after the instrument. Commits and work folders from before the rename say 
   and ff take an air curve of their own between the partials (`AIR_SHAPE`); on the scaled bore the
   fingering's own mode is 6 dB down (`SCALED_DB`: alto F♯5 mf's 1–2 kHz air +16 → +1 dB over its
   takes), those top entries tuned again. The alto's golden moved; the null proof holds 38's hashes.
+- **Round 25, part 2** (`DSP_VERSION` 40, the reference's v58): after the owner heard three tenor
+  cuts as "casi igual que el real", the attack and the held note's motion, measured on the takes:
+  the alto's burst of air at the tongue's release (`NoteTerms::burst_db`), the onset's colour per
+  note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
+  register; never further from the three approved cuts. Both goldens moved; the null proof holds
+  39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six

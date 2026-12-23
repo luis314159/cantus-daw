@@ -193,11 +193,25 @@ def note_terms(p):
                     j = LEAK_BANDS.index((lo_, hi_))
                     v = float(np.interp(midi, [q[0] for q in pts], [q[1] for q in pts]))
                     leak[j] = v if v > -100.0 else -200.0
+                cr = (p.get("cwander_reg") or {}).get(inst)
+                if cr:                    # v58: the colour's fast wander per register
+                    cf *= cr[0] if m.voice(midi, inst, p).register == 1 else cr[1]
+                oc = (p.get("onset_colour") or {}).get(inst, {}).get(key)
+                if oc and isinstance(oc[0], (list, tuple)):   # v58: per note
+                    oc = (at(oc, 1), at(oc, 2))
+                oc = tuple(oc) if oc and oc[0] else (0.0, 50.0)
+                onz = p.get("onset_noise") or {}
+                onz = onz.get(inst, {}) if inst in onz else onz
+                bu = onz.get(d)           # `controls` reads the dynamic itself (no p -> pp)
+                if bu and isinstance(bu[0], (list, tuple)):
+                    bu = (at(bu, 1), at(bu, 2))
+                bu = tuple(bu) if bu and bu[0] else (0.0, 30.0)
                 air = m.air_db(p, inst, midi, d) if p["eq_partials"] else 0.0
                 ons = m.partials_db(p, inst, midi, d) if p["onset_follow"] and p["air_db"] else 0.0
                 cells.append(f"NoteTerms {{ dgamma: {fl(dg)}, noise_db: {fl(nd)}, wander_z: {fl(wz)}, "
                              f"wander_g: {fl(wg)}, colour_fast: {fl(cf)}, colour_slow: {fl(cs)}, "
-                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}], air_db: {fl(air)}, onset_db: {fl(ons)} }}")
+                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}], air_db: {fl(air)}, onset_db: {fl(ons)}, "
+                             f"oc_db: {fl(oc[0])}, oc_ms: {fl(oc[1])}, burst_db: {fl(bu[0])}, burst_ms: {fl(bu[1])} }}")
             w("    [\n" + "".join(f"        {c},\n" for c in cells) + "    ],\n")
         w("];\n\n")
     w(f"/// v23's two leak bands (Hz): the low breath and the bright hiss.\npub const LEAK_BANDS: [(f64, f64); 2] = "
@@ -258,15 +272,8 @@ def build():
         sts = [sti[i].get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
         w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in sts) + "],\n")
     w("];\n")
-    # v36: the onset's colour, -A e^(-t / tau) dB an octave from the release, about the power pivot
+    # v36: the onset's colour, now per note (`NoteTerms::oc_db`, `oc_ms`; v58)
     oci = p.get("onset_colour") or {}
-    w("/// v36: the onset's colour per instrument and dynamic: (A dB an octave, tau ms); the tilt is\n"
-      "/// -A e^(-t / tau) from the tongue's release, turned about the note's power octave (`piv`).\n"
-      "pub const ONSET_COLOUR: [[(f64, f64); 5]; 2] = [\n")
-    for i in ("alto", "tenor"):
-        oc = [(oci.get(i) or {}).get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
-        w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in oc) + "],\n")
-    w("];\n")
     assert not oci or p.get("onset_pivot") == 0.0, "the engine turns the onset's colour about the power pivot"
     # v39 (round 11): the mf note blooms, then relaxes
     bli = p.get("bloom") or {}

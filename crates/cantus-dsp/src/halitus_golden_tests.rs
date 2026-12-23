@@ -100,8 +100,14 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// by what the air moves them): -13.67 -> -13.66 dBFS, max |Δ| 0.025, the difference -35.7 dB re
 /// the old; with `AIR_SHAPE` and `SCALED_DB` empty the voice renders 38's hashes to the bit; the
 /// tenor's did not move (the line plays 50). 38's alto: 0x54b9_d187_c49b_dd01.
-const GOLDEN_ALTO: u64 = 0x7af5_e765_b4b7_0d65;
-const GOLDEN_TENOR: u64 = 0x28e9_1af9_ebd0_4559;
+/// Both re-pinned when `DSP_VERSION` became 40 (round 25, v58: the alto's burst of air at the
+/// tongue's release, the onset's colour per note, the colour's fast wander down in the first
+/// register): the alto phrase -13.66 -> -13.66 dBFS, max |Δ| 0.090, the difference -28.1 dB re
+/// the old; the tenor line -14.78 -> -14.78 dBFS, max |Δ|
+/// 0.036, -33.2 dB; with the old terms the voice renders 39's hashes to the bit. 39's:
+/// 0x7af5_e765_b4b7_0d65 and 0x28e9_1af9_ebd0_4559.
+const GOLDEN_ALTO: u64 = 0x2398_b900_3f5f_9dbd;
+const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {

@@ -122,6 +122,14 @@ pub struct NoteTerms {
     pub air_db: f64,
     /// v52: the onset at the partials' level (dB), gone with [`data::ONSET_TAU`]; 0: none.
     pub onset_db: f64,
+    /// v36, per note since v58: the onset's colour, −A e^(−t/τ) dB an octave from the tongue's
+    /// release (A dB an octave, τ ms; A 0: none), turned about the note's power octave.
+    pub oc_db: f64,
+    pub oc_ms: f64,
+    /// v58: the tongue's release lets a burst of air through: the turbulence up by A dB, gone
+    /// as e^(−t/τ) after the release (full while the tongue holds the reed); A 0: none.
+    pub burst_db: f64,
+    pub burst_ms: f64,
 }
 
 /// A calibration curve: dB at third-octave centres (interpolated in log frequency, held

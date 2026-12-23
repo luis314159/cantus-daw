@@ -75,9 +75,13 @@ pub struct Articulation {
     /// v34: the breath's settle after the tongue's release, on the level only: the two
     /// neighbour dynamics (pp … ff as 0 … 4) and the share of each, already weighted.
     pub settle: [(usize, f64); 2],
-    /// v36: the onset's colour, the two neighbour dynamics and the amplitude of each (dB an
-    /// octave), already weighted; the tilt is −A e^(−t/τ) from the tongue's release.
-    pub onset: [(usize, f64); 2],
+    /// v36: the onset's colour, the two neighbour dynamics' τ (ms) and amplitude (dB an
+    /// octave, already weighted; per note since v58); the tilt is −A e^(−t/τ) from the
+    /// tongue's release.
+    pub onset: [(f64, f64); 2],
+    /// v58: the burst of air at the tongue's release, the two neighbour dynamics' τ (ms) and dB
+    /// (already weighted): the turbulence times 10^(Σ A e^(−t/τ) / 20), t from the release.
+    pub burst: [(f64, f64); 2],
     /// v39: the held note's bloom, the two neighbour dynamics and the weight of each (their
     /// shares and times in [`data::BLOOM`]).
     pub bloom: [(usize, f64); 2],
@@ -126,9 +130,10 @@ impl Articulation {
                 (i, data::SETTLE[k][i].0 * (1.0 - a)),
                 (i + 1, data::SETTLE[k][i + 1].0 * a),
             ],
-            onset: [
-                (i, data::ONSET_COLOUR[k][i].0 * (1.0 - a)),
-                (i + 1, data::ONSET_COLOUR[k][i + 1].0 * a),
+            onset: [(t0.oc_ms, t0.oc_db * (1.0 - a)), (t1.oc_ms, t1.oc_db * a)],
+            burst: [
+                (t0.burst_ms, t0.burst_db * (1.0 - a)),
+                (t1.burst_ms, t1.burst_db * a),
             ],
             bloom: [(i, 1.0 - a), (i + 1, a)],
         }
@@ -155,7 +160,8 @@ impl Default for Articulation {
             accent_db: 0.0,
             inst: 0,
             settle: [(0, 0.0), (1, 0.0)],
-            onset: [(0, 0.0), (1, 0.0)],
+            onset: [(50.0, 0.0), (50.0, 0.0)],
+            burst: [(30.0, 0.0), (30.0, 0.0)],
             bloom: [(0, 0.0), (1, 0.0)],
         }
     }
@@ -431,6 +437,7 @@ impl Player {
             accent_db: self.art.accent_db,
             settle: self.art.settle,
             onset: self.art.onset,
+            burst: self.art.burst,
             ..*art
         };
         if self.off.is_none() {
@@ -562,9 +569,9 @@ impl Player {
         let hold = 1.0 + data::COLOUR_HOLD * ((1.0 + w8) * drift - 1.0);
         // v36: the onset's colour, from the tongue's release
         let mut oc = 0.0;
-        for &(d, a) in &self.art.onset {
+        for &(ms, a) in &self.art.onset {
             if a != 0.0 {
-                let tau = data::ONSET_COLOUR[self.art.inst][d].1 / 1000.0;
+                let tau = ms / 1000.0;
                 oc -= a * math::exp(-(s - data::TONGUE_MS / 1000.0).max(0.0) / tau);
             }
         }
@@ -612,7 +619,20 @@ impl Player {
         };
         let g = self.g0 * env * stop * (1.0 + wg);
         let zeta = data::ZETA * (1.0 + wz);
-        let noise = self.noise_gain * self.flow.next();
+        let mut noise = self.noise_gain * self.flow.next();
+        // v58: the burst of air at the tongue's release, until it has gone (12 time constants)
+        if self.art.burst[0].1 != 0.0 || self.art.burst[1].1 != 0.0 {
+            let since = (s - t_rel).max(0.0);
+            let mut db = 0.0;
+            for &(ms, a) in &self.art.burst {
+                if a != 0.0 && since < 0.012 * ms {
+                    db += a * math::exp(-since / (ms / 1000.0));
+                }
+            }
+            if db != 0.0 {
+                noise *= math::powf(10.0, db / 20.0);
+            }
+        }
         let open = ((s - t_rel) / (data::TONGUE_OPEN_MS / 1000.0)).clamp(0.0, 1.0);
         let mut tongue = data::TONGUE_LEAK + (1.0 - data::TONGUE_LEAK) * open;
         // v18: the tongue holds the reed shut while the pressure builds, let go as it opens

@@ -241,11 +241,12 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(te, 52, 4).leak_db, [-44.0, -45.0]);
     assert_eq!(t(te, 50, 3).leak_db, [-47.0, -200.0]);
     assert_eq!(Articulation::of(al, 61, 2.0).leak, [0.0, 0.0]);
-    // v24: the wanders' scales and the colour's depths
+    // v24: the wanders' scales and the colour's depths (v58: the fast part x0.5 in the tenor's
+    // first register)
     assert_eq!((t(al, 56, 4).wander_z, t(al, 56, 4).wander_g), (0.55, 0.0));
     assert_eq!(
         (t(te, 50, 4).colour_fast, t(te, 50, 4).colour_slow),
-        (0.15, 0.25)
+        (0.15 * 0.5, 0.25)
     );
     // between the classes everything is interpolated
     let m = Articulation::of(al, 56, 3.5);
@@ -410,17 +411,19 @@ fn v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp() {
 }
 
 /// v36 (round 9): the onset's colour at mf, −A e^(−t/τ) dB an octave from the tongue's
-/// release; none at pp and ff, to the bit; it touches neither the level's nor the colour's
-/// breath (the voice turns it about the note's power octave).
+/// release (per note since v58); none at pp and ff, to the bit; it touches neither the level's
+/// nor the colour's breath (the voice turns it about the note's power octave).
 #[test]
 fn v36s_onset_colour_darkens_the_mf_onset_only() {
     use super::player::{Articulation, Player, FS_CTRL};
     let tb = tables();
-    let (amp, tau) = data::ONSET_COLOUR[1][2];
-    assert!(amp > 0.0 && tau > 0.0);
-    for k in [0usize, 1] {
-        for d in [0usize, 1, 3, 4] {
-            assert_eq!(data::ONSET_COLOUR[k][d].0, 0.0);
+    for inst in [Instrument::Alto, Instrument::Tenor] {
+        let (lo, hi) = inst.range();
+        for midi in lo..=hi {
+            assert!(inst.terms(midi, 2).oc_db > 0.0 && inst.terms(midi, 2).oc_ms > 0.0);
+            for d in [0usize, 1, 3, 4] {
+                assert_eq!(inst.terms(midi, d).oc_db, 0.0);
+            }
         }
     }
     for (inst, midi, dynamic, on_) in [
@@ -430,8 +433,9 @@ fn v36s_onset_colour_darkens_the_mf_onset_only() {
         (Instrument::Tenor, 46, 0.0, false),
     ] {
         let art = Articulation::of(inst, midi, dynamic);
+        let (amp, tau) = (inst.terms(midi, 2).oc_db, inst.terms(midi, 2).oc_ms);
         let mut flat = art;
-        flat.onset = [(0, 0.0), (1, 0.0)];
+        flat.onset = [(50.0, 0.0), (50.0, 0.0)];
         let (mut on, mut off) = (Player::new(), Player::new());
         on.start(0.52, 0.0, 0.0, 5.0, 11, &art);
         off.start(0.52, 0.0, 0.0, 5.0, 11, &flat);
@@ -615,7 +619,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v57");
+    assert_eq!(data::VERSION, "v58");
 }
 
 #[test]
@@ -720,4 +724,60 @@ fn v57s_air_has_its_own_curve_and_the_scaled_bore_its_mode_down() {
         "between: {between:.2} dB, the curve {want:.2}"
     );
     assert!(on.abs() < 0.6 * want, "on h3: {on:.2} dB");
+}
+
+/// v58 (round 25): the alto's tongue lets a burst of air through at mf (the
+/// turbulence +12 dB, gone in 30 ms), none on the tenor and none at the other dynamics; its
+/// mf onset darker and longer to its 70 (6 dB an octave over 120 ms, v36's 3 / 80 ms by 73); the
+/// colour's fast wander down in the first register. With no burst the player draws the
+/// turbulence it drew before, to the bit.
+#[test]
+fn v58s_burst_onset_and_wander_per_note() {
+    use super::player::{Articulation, Player};
+    for midi in 49..=80u8 {
+        for d in 0..5 {
+            let t = Instrument::Alto.terms(midi, d);
+            let want = if d == 2 { (12.0, 30.0) } else { (0.0, 30.0) };
+            assert_eq!((t.burst_db, t.burst_ms), want, "alto {midi} {d}");
+        }
+    }
+    for midi in 44..=75u8 {
+        for d in 0..5 {
+            assert_eq!(Instrument::Tenor.terms(midi, d).burst_db, 0.0);
+        }
+    }
+    let oc = |m: u8| {
+        let t = Instrument::Alto.terms(m, 2);
+        (t.oc_db, t.oc_ms)
+    };
+    assert_eq!(
+        (oc(60), oc(70), oc(73), oc(78)),
+        ((6.0, 120.0), (6.0, 120.0), (3.0, 80.0), (3.0, 80.0))
+    );
+    // the burst raises the flow noise at the release and is gone after it
+    let art = Articulation::of(Instrument::Alto, 61, 2.0);
+    let mut flat = art;
+    flat.burst = [(30.0, 0.0), (30.0, 0.0)];
+    let (mut a, mut b) = (Player::new(), Player::new());
+    a.start(0.52, 0.0, 0.0, 5.0, 11, &art);
+    b.start(0.52, 0.0, 0.0, 5.0, 11, &flat);
+    let tb = tables();
+    let (mut early, mut late) = (Vec::new(), Vec::new());
+    for c in 0..(0.6 * super::player::FS_CTRL) as usize {
+        a.tick(&tb.breath);
+        b.tick(&tb.breath);
+        for j in 0..TICK {
+            let (na, nb) = (a.sample(j).3, b.sample(j).3);
+            if nb != 0.0 {
+                let r = na / nb;
+                if c < 4 {
+                    early.push(r);
+                } else if c as f64 > 0.45 * super::player::FS_CTRL {
+                    late.push(r);
+                }
+            }
+        }
+    }
+    assert!(early.iter().all(|&r| r > 3.0), "the burst at the release");
+    assert!(late.iter().all(|&r| r == 1.0), "gone after it, to the bit");
 }
