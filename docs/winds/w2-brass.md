@@ -3120,6 +3120,66 @@ to the grid's edge both times. A third parameter is needed, and it is the closur
 lips' contact: how they meet and stay shut), a change to the lip's law, not a knot. Not a
 candidate; v74 stays.
 
+## 26. Round 26 (2026-12-23): what separates v74 from the real trombone, swapped part by part
+
+### 26.1 The ranking (`tb_swap26.py rank v74`)
+
+The winds' analysis by synthesis (the saxophone's `swap25`, ported as `tb_swap26.py`): each of the
+21 cells (7 notes x pp/mf/ff), the TinySOL take against v74's render, both split into partials
+(level, amplitude motion, phase motion, relative phase), noise and attack; hybrids "the take with
+v74's X" and "v74 with the take's X"; each read by the perceptual distance in JNDs (held
+excitation, the first 150 ms, 1-16 Hz fluctuation, modulation at f0, modulation filterbank). Iowa
+is read only as the yardstick (TinySOL against Iowa: two real trombones), never swapped or tuned
+on. Results: `docs/winds/w2-brass-swap26/` (a json per cell, the table).
+
+**v74 against the real instrument.** Median 12.9 JND from the take where another real trombone
+is 8.0: 1.61 times the gap between two real trombones, farther in 21 of 21 cells. Part by part
+(model / other trombone, median, cells where v74 is farther):
+
+| part | v74 | other trombone | ratio | cells farther |
+|---|---|---|---|---|
+| attack, first 150 ms | 10.4 | 3.9 | 2.13 | 21/21 |
+| held excitation (colour) | 5.2 | 3.4 | 1.57 | 16/21 |
+| modulation at f0 (buzz) | 2.6 | 1.5 | 1.50 | 18/21 |
+| fluctuation 1-16 Hz | 3.6 | 2.9 | 1.18 | 15/21 |
+| modulation filterbank | 3.0 | 3.6 | 0.82 | 8/21 |
+| total | 12.9 | 8.0 | 1.61 | 21/21 |
+
+The swaps (mean share of the gap each closes; fwd the take with v74's part, rev v74 with the
+take's):
+
+| swap | fwd | rev | low (41-50) | high (55-70) | pp | mf | ff |
+|---|---|---|---|---|---|---|---|
+| harm (every harmonic part at once) | +44 % | +55 % | +31 % | +54 % | +41 % | +55 % | +36 % |
+| rise (first 200 ms) | +37 % | +37 % | +37 % | +37 % | +38 % | +31 % | +41 % |
+| attack (first 80 ms) | +25 % | +24 % | +29 % | +22 % | +31 % | +19 % | +25 % |
+| noise | +14 % | +18 % | +11 % | +17 % | +14 % | +16 % | +13 % |
+| env (the partials' held levels) | +9 % | +26 % | +7 % | +11 % | +1 % | +17 % | +10 % |
+| amp (amplitude motion) | +9 % | +8 % | | | | | |
+| motion (amplitude and phase motion) | +7 % | +7 % | | | | | |
+| phase (relative phases) | +2 % | +12 % | | | | | |
+| freq (phase motion alone) | +0 % | -0 % | | | | | |
+
+Read: the first 200 ms carry over a third of the gap by themselves, at every register and
+dynamic; the harmonic part as a whole carries the rest of what is not noise, its held levels
+(colour) about a tenth; the micro-motion and the relative phases almost nothing. The attack is
+first.
+
+### 26.2 The attack's course (`tb_swap26.py attack`)
+
+Loudness re the held note and the loudness centroid re the held note's, from 20 ms before the
+onset (46 pp, 55 mf, 60 ff, 65 ff; take / other trombone / v74):
+
+- **Loudness.** Both real trombones reach the held level slowly: the take -2 to -5 dB at 60 ms and
+  -1 to -3 dB at 100 ms, Iowa slower still (-3 to -5 dB at 100 ms). v74 is within 1 dB by
+  60-70 ms and overshoots the held level by 0.2-0.4 dB at ff.
+- **Brightness.** At ff the real trombones stay darker through the attack (centroid -2 to -6 ERB at
+  40-60 ms, still -0.5 to -2.5 at 100 ms); v74 is at the held brightness by 60 ms and brighter
+  than it at 60-100 ms (+0.4 to +1.1). At 46 pp v74 starts bright (+3.8 ERB at 20 ms) where the
+  take is at its held colour: pp's tongue overshoot (1.2) blows a bright start.
+- The TinySOL takes also start 20-30 ms before the detected onset at -15 to -27 dB (a soft
+  start); v74 and Iowa start from silence.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
