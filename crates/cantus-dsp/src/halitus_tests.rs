@@ -619,7 +619,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v58");
+    assert_eq!(data::VERSION, "v59");
 }
 
 #[test]
@@ -727,7 +727,8 @@ fn v57s_air_has_its_own_curve_and_the_scaled_bore_its_mode_down() {
 }
 
 /// v58 (round 25): the alto's tongue lets a burst of air through at mf (the
-/// turbulence +12 dB, gone in 30 ms), none on the tenor and none at the other dynamics; its
+/// turbulence +12 dB, gone in 30 ms; v59: the tenor's too, from its 55, gone by 71), none at the
+/// other dynamics; its
 /// mf onset darker and longer to its 70 (6 dB an octave over 120 ms, v36's 3 / 80 ms by 73); the
 /// colour's fast wander down in the first register. With no burst the player draws the
 /// turbulence it drew before, to the bit.
@@ -741,9 +742,15 @@ fn v58s_burst_onset_and_wander_per_note() {
             assert_eq!((t.burst_db, t.burst_ms), want, "alto {midi} {d}");
         }
     }
+    // v59: the tenor's at mf alone, from its 55 to its 65, none to its D3 and from 71
     for midi in 44..=75u8 {
         for d in 0..5 {
-            assert_eq!(Instrument::Tenor.terms(midi, d).burst_db, 0.0);
+            let b = Instrument::Tenor.terms(midi, d).burst_db;
+            if d != 2 || midi <= 50 || midi >= 71 {
+                assert_eq!(b, 0.0, "tenor {midi} {d}");
+            } else if (55..=65).contains(&midi) {
+                assert_eq!(b, 12.0, "tenor {midi} {d}");
+            }
         }
     }
     let oc = |m: u8| {

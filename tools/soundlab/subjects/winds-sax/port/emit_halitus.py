@@ -54,7 +54,12 @@ FIT_F = np.geomspace(30.0, 16000.0, 600)
 #   400 ms, tenor 46 mf rose in 284 ms, alto 49 mf in 325; the soft SaxTimbre takes of tenor
 #   B-flat 2 and C3 rise in 62-162 ms with a peak +1.5..+6.4 dB) and catch the octave on most
 #   seeds (tenor 44 mf held 1 seed of 6; with the push and a breath x0.94, 16 of 16)
-ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)}}
+ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)},
+          # round 25: the slur's length, ms (the engine's own: the reference plays single notes),
+          # sized on Good-sounds' legato scales (`rust-work\\r25\\tools\\legato25.py`)
+          "slur_ms": {"alto": 8.0, "tenor": 8.0},
+          "slur_loss": {"alto": 0.9, "tenor": 0.9},
+          "slur_dip": {"alto": 0.0, "tenor": 0.0}}
 
 
 def g_exact(f, f0, ds):
@@ -359,6 +364,16 @@ def build():
     w("];\n")
     w(f"/// v18's tongue push on the reed per dynamic (the mouth pressure's units).\n"
       f"pub const TONGUE_PUSH: [f64; 5] = [{', '.join(fl((p['tongue_push'] or {}).get(d, 0.0)) for d in DYNS)}];\n")
+    sm = ENGINE["slur_ms"]
+    w("/// Round 25 (the engine's own): a slur's length per instrument (alto, tenor), ms: the bore's\n"
+      "/// modes slide from the old fingering's to the new one's while the reed sounds on.\n"
+      f"pub const SLUR_MS: [f64; 2] = [{fl(sm['alto'])}, {fl(sm['tenor'])}];\n"
+      "/// Mid-slur the modes' Q falls to (1 - this) of the straight line, per instrument (a tone\n"
+      "/// hole half open radiates and rubs).\n"
+      f"pub const SLUR_LOSS: [f64; 2] = [{fl(ENGINE['slur_loss']['alto'])}, {fl(ENGINE['slur_loss']['tenor'])}];\n"
+      "/// Over twice the slur the mouth pressure dips to (1 - this) at its middle, per instrument\n"
+      "/// (the takes' level dips 4 dB as the fingering changes).\n"
+      f"pub const SLUR_DIP: [f64; 2] = [{fl(ENGINE['slur_dip']['alto'])}, {fl(ENGINE['slur_dip']['tenor'])}];\n")
     lp = ENGINE["low_push"]
     w("/// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,\n"
       "/// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is\n"

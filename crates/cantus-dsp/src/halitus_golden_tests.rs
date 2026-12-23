@@ -1,10 +1,11 @@
 //! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 37): what the saxophone sounds
 //! like, pinned to the bit, so that no refactor can change it while every other test still
-//! passes. Two phrases through the instrument's own path (`Halitus`, the shipped tables and
-//! tuning): the alto tongued — a soft, a mezzo and a loud note, each cutting the last, then
-//! released into its tail — and the tenor with the jaw's vibrato and «Aire», its dynamic moved
-//! by a breath controller, at 44.1 kHz (the resampler inside the hash). Each at two block
-//! sizes, which must agree to the bit before the hash is read.
+//! passes. Phrases through the instrument's own path (`Halitus`, the shipped tables and
+//! tuning): the alto — a soft, a mezzo and a loud note, each starting over the last, then
+//! released into its tail — slurred (round 25: legato, the default) and tongued (legato off);
+//! and the tenor with the jaw's vibrato and «Aire», its dynamic moved by a breath controller,
+//! at 44.1 kHz (the resampler inside the hash). Each at two block sizes, which must agree to
+//! the bit before the hash is read.
 //!
 //! `CANTUS_GOLDEN_DUMP=<folder>` writes each render (`halitus_<name>.f32`, raw little-endian),
 //! so a re-bless can state how far each golden moved.
@@ -106,23 +107,28 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// the old; the tenor line -14.78 -> -14.78 dBFS, max |Δ|
 /// 0.036, -33.2 dB; with the old terms the voice renders 39's hashes to the bit. 39's:
 /// 0x7af5_e765_b4b7_0d65 and 0x28e9_1af9_ebd0_4559.
-const GOLDEN_ALTO: u64 = 0x2398_b900_3f5f_9dbd;
+/// `DSP_VERSION` 41 (round 25, the slur): the alto's notes start over the last, so with legato
+/// on (the default) they are slurred: -13.66 -> -13.95 dBFS, max |Δ| 1.066, the difference
+/// +0.6 dB re the old (another phrase); the same notes with legato off render 40's hash to
+/// the bit, pinned beside it as the tongued alto; the tenor's line (one note) did not move.
+const GOLDEN_ALTO: u64 = 0xd865_8946_4ff6_761d;
+const GOLDEN_ALTO_TONGUED: u64 = 0x2398_b900_3f5f_9dbd;
 const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {
-    let alto = pinned(
-        "alto",
-        &Settings::default(),
-        48_000.0,
-        &[
-            (0, Ev::On(61, 40.0 / 127.0, 1)),
-            (24_000, Ev::On(66, 70.0 / 127.0, 2)),
-            (48_000, Ev::On(56, 110.0 / 127.0, 3)),
-            (84_000, Ev::Off(56, 3)),
-        ],
-        120_000,
-    );
+    let line = [
+        (0, Ev::On(61, 40.0 / 127.0, 1)),
+        (24_000, Ev::On(66, 70.0 / 127.0, 2)),
+        (48_000, Ev::On(56, 110.0 / 127.0, 3)),
+        (84_000, Ev::Off(56, 3)),
+    ];
+    let alto = pinned("alto", &Settings::default(), 48_000.0, &line, 120_000);
+    let tongued = Settings {
+        legato: false,
+        ..Settings::default()
+    };
+    let alto_tongued = pinned("alto_tongued", &tongued, 48_000.0, &line, 120_000);
     let tenor_s = Settings {
         instrument: Instrument::Tenor,
         vib_cents: 12.0,
@@ -137,8 +143,8 @@ fn the_saxophone_renders_the_bits_it_is_pinned_to() {
     ev.push((66_150, Ev::Off(50, 1)));
     let tenor = pinned("tenor", &tenor_s, 44_100.0, &ev, 100_000);
     assert_eq!(
-        (alto, tenor),
-        (GOLDEN_ALTO, GOLDEN_TENOR),
+        (alto, alto_tongued, tenor),
+        (GOLDEN_ALTO, GOLDEN_ALTO_TONGUED, GOLDEN_TENOR),
         "the golden moved: a DSP_VERSION bump, on purpose"
     );
 }

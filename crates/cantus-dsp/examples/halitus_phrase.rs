@@ -5,10 +5,12 @@
 //! <on s> <off s> <midi> <velocity 0..1>
 //! ```
 //!
-//! A new note while one sounds tongues it shut, as the instrument does (it has no slur yet).
+//! A note that starts before the last one's end is slurred (round 25), as the instrument
+//! plays a player's legato; one that starts after it is tongued. `slur` (the tools' trials)
+//! another slur length, `legato 0` every note tongued.
 //! Writes a mono float WAV at 48 kHz, the last note's tail rung out for `tail` s.
 //!
-//! cargo run -p cantus-dsp --release --example halitus_phrase -- <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents]
+//! cargo run -p cantus-dsp --release --example halitus_phrase -- <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents] [slur ms] [legato 0|1] [slur loss] [slur dip]
 //!
 //! `fine` tunes the instrument as the take was tuned (a player a few cents off A 440).
 
@@ -19,7 +21,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
         eprintln!(
-            "usage: halitus_phrase <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents]"
+            "usage: halitus_phrase <alto|tenor> <notes.txt> <out.wav> [tail s] [seed] [fine cents] [slur ms] [legato 0|1] [slur loss] [slur dip]"
         );
         std::process::exit(2);
     }
@@ -31,6 +33,13 @@ fn main() {
     let tail: f64 = a.get(4).and_then(|v| v.parse().ok()).unwrap_or(1.5);
     let seed: u32 = a.get(5).and_then(|v| v.parse().ok()).unwrap_or(0);
     let fine_ct: f64 = a.get(6).and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let slur_ms: Option<f64> = a
+        .get(7)
+        .and_then(|v| v.parse().ok())
+        .filter(|v: &f64| *v > 0.0);
+    let legato = a.get(8).map(|v| v != "0").unwrap_or(true);
+    let slur_loss: Option<f64> = a.get(9).and_then(|v| v.parse().ok());
+    let slur_dip: Option<f64> = a.get(10).and_then(|v| v.parse().ok());
     let text = std::fs::read_to_string(&a[2]).expect("read the notes");
     let sr = 48_000.0f64;
     // (frame, on?, midi, velocity, id)
@@ -57,10 +66,19 @@ fn main() {
         instrument: inst,
         seed,
         fine_ct,
+        legato,
         ..Settings::default()
     };
     let mut c = Halitus::with_tables(sr as f32, tables());
     c.set(&s);
+    c.slur_override = match (slur_ms, slur_loss, slur_dip) {
+        (None, None, None) => None,
+        (m, l, d) => Some((
+            m.unwrap_or(cantus_dsp::halitus::data::SLUR_MS[inst.index()]),
+            l.unwrap_or(cantus_dsp::halitus::data::SLUR_LOSS[inst.index()]),
+            d.unwrap_or(cantus_dsp::halitus::data::SLUR_DIP[inst.index()]),
+        )),
+    };
     let (mut l, mut r) = (vec![0.0f32; 64], vec![0.0f32; 64]);
     let mut y = Vec::with_capacity(total);
     let (mut t, mut next) = (0usize, 0usize);

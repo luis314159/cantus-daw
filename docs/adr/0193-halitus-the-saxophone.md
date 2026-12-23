@@ -380,6 +380,17 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 25, part 3** (`DSP_VERSION` 41, the reference's v59): **the slur**, the engine's own (the
+  reference renders single notes): a note that starts while the last is held slides the bore's
+  modes to the new fingering under a sounding reed (`SLUR_MS` 8 ms, `SLUR_LOSS` 0.9), sized on
+  Good-sounds' legato scales and judged on held-out ones (the transition's excitation course halved
+  against tongued notes); `legato` a spec switch, on by default. The new note's radiation is
+  crossfaded in 5–15 ms after the slur on a second convolver, one per unit and lent to the voice
+  that slurs (a fork 800 -> 1 003 KB), and a level guard holds the slur and the 150 ms after it
+  under the louder note's held level + 3 dB: the per-note radiations differ by up to ±22 dB at
+  each other's partials, and a loud tenor fifth swelled to 3x its level without it. The tenor's burst at mf (v59). Every
+  note starts on parts as good as a new voice's. The alto golden re-pinned slurred, the tongued
+  phrase pinned beside it at 40's hash.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six

@@ -23,8 +23,10 @@
 //!    the note (v23). Round 5's terms are per note ([`NoteTerms`]).
 //!
 //! A saxophone is monophonic: a new note tongues the reed shut on the one before (its bore and
-//! radiation ring out) and starts its own attack. Legato, growl, subtone and the altissimo are
-//! not in the reference and are not invented here (plan §4).
+//! radiation ring out) and starts its own attack; one that starts while the last is still held
+//! is slurred (round 25: the reed sounds on while the bore's modes slide to the new fingering,
+//! `voice::Voice::slur`), as a player's legato, unless `Settings::legato` is off. Growl,
+//! subtone and the altissimo are not in the reference and are not invented here (plan §4).
 //!
 //! The voice runs at 48 kHz, the rate its radiation was computed at; at any other session rate
 //! its output is resampled ([`resample`]).
@@ -256,6 +258,9 @@ pub struct Settings {
     /// The output's gain, dB.
     pub gain_db: f64,
     pub seed: u32,
+    /// Round 25: a note that starts while the last is still held is slurred (the reed sounds
+    /// on, the fingering changes), as a player's legato; off, every note is tongued.
+    pub legato: bool,
 }
 
 impl Default for Settings {
@@ -271,6 +276,7 @@ impl Default for Settings {
             dyn_src: DynSource::Velocity,
             gain_db: 0.0,
             seed: 0,
+            legato: true,
         }
     }
 }

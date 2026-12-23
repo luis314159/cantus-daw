@@ -3,7 +3,9 @@
 //! Halitus (an alto, its model stored); a MIDI note on that track plays through the real
 //! engine wiring (a processor driven block by block) at its pitch **and in its octave** —
 //! measured on the output; and the tenor's factory preset, applied as the browser applies
-//! it, plays its own note in its octave through the same path.
+//! it, plays its own note in its octave through the same path. Round 25: two overlapping notes
+//! drawn in a clip (as the piano roll draws them) are slurred — the level never falls as a
+//! tongued change's does — and with the editor's legato switch set to tongued, they are not.
 
 use cantus_core::{InstrumentKind, Project, Ticks, PPQ};
 use cantus_engine::EngineHandle;
@@ -173,4 +175,75 @@ fn choosing_halitus_adds_a_track_whose_note_sounds_at_its_pitch_and_octave() {
     one_note(&mut app, track, 50);
     let mono = play(&mut app, &mut proc_, 3);
     check(&mono, 50, "tenor D3");
+}
+
+/// 5 ms levels (dB) of `x`.
+fn levels(x: &[f32]) -> Vec<f64> {
+    x.chunks(240)
+        .map(|c| {
+            let e = c.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() / c.len() as f64;
+            10.0 * cantus_dsp::math::log10(e + 1e-20)
+        })
+        .collect()
+}
+
+/// The deepest 5 ms level within 120 ms after `at` s, re the 90 ms before it (dB).
+fn dip(mono: &[f32], at: f64) -> f64 {
+    let lv = levels(mono);
+    let i = (at / 0.005) as usize;
+    let before = lv[i - 18..i].iter().sum::<f64>() / 18.0;
+    lv[i..i + 24].iter().cloned().fold(f64::INFINITY, f64::min) - before
+}
+
+#[test]
+fn overlapping_notes_from_a_clip_are_slurred_and_the_switch_tongues_them() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut app, mut proc_) = app_with_song(data.path());
+    let purpose = PickPurpose::AddInstrument { index: None };
+    app.open_picker(purpose.clone());
+    app.apply_pick(purpose, PickChoice::Instrument(InstrumentKind::Reed));
+    app.picker = None;
+    let track = app.project().tracks.last().unwrap().id;
+    assert!(app.exec(cantus_core::Command::SetTempo { bpm: 60.0 }));
+    // C#4 for a beat and a half, D#4 from the first beat on: they overlap by half a beat, as
+    // a player's legato is drawn in the piano roll
+    let mut p = app.project().clone();
+    let mut c = p.make_clip("Legato", Ticks::ZERO, Ticks::beats(4));
+    c.notes
+        .push(p.make_note(Ticks::ZERO, Ticks(3 * PPQ / 2), 61, 64));
+    c.notes
+        .push(p.make_note(Ticks(PPQ), Ticks(2 * PPQ), 63, 64));
+    assert!(app.exec(cantus_core::Command::InsertClip {
+        track,
+        clip: Box::new(c)
+    }));
+    let slurred = play(&mut app, &mut proc_, 3);
+    let ds = dip(&slurred, 1.0);
+    let want = 440.0 * cantus_dsp::math::exp2((63.0 - 69.0) / 12.0);
+    let (f, at_t, _) = pitch(&slurred[60_000..120_000], want);
+    println!(
+        "slurred: dip {ds:.1} dB, then {f:.2} Hz ({:+.1} ct)",
+        cents(f, want)
+    );
+    assert!(
+        cents(f, want).abs() < 8.0 && at_t > 0.9,
+        "the slurred note's pitch"
+    );
+
+    // the editor's switch: tongued
+    let spec = app
+        .project()
+        .track(track)
+        .and_then(|t| t.instrument.native())
+        .cloned()
+        .expect("a native instrument");
+    assert_eq!(spec.get("legato"), 1.0, "slurred by default");
+    let mut target = spec.clone();
+    target.set("legato", 0.0).unwrap();
+    app.apply_inst_spec(track, &target, "cmd.fx_preset");
+    let tongued = play(&mut app, &mut proc_, 3);
+    let dt = dip(&tongued, 1.0);
+    println!("tongued: dip {dt:.1} dB");
+    assert!(ds > -6.0, "the slur dips {ds:.1} dB");
+    assert!(ds > dt + 3.0, "slurred {ds:.1} dB, tongued {dt:.1} dB");
 }

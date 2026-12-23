@@ -2,7 +2,7 @@
 instrument.halitus = Halitus
 picker.dev.halitus.name = Halitus
 picker.dev.halitus.what = Saxophone: alto and tenor
-picker.dev.halitus.about = A modelled saxophone — alto or tenor: a beating reed on the bore's own resonances, radiated through the bell and the open holes, played by a modelled player. One reed: a new note tongues the last one shut. The velocity is the dynamic, or a breath controller or the expression pedal.
+picker.dev.halitus.about = A modelled saxophone — alto or tenor: a beating reed on the bore's own resonances, radiated through the bell and the open holes, played by a modelled player. One reed: a new note tongues the last one shut, or slurs from it while it is still held. The velocity is the dynamic, or a breath controller or the expression pedal.
 
 # ---- the parameters ----
 halitus.model = Model
@@ -15,6 +15,7 @@ halitus.bend = Bend range
 halitus.transpose = Transpose
 halitus.fine = Fine
 halitus.seed = Seed
+halitus.legato = Overlapping notes
 
 # ---- the choices ----
 halitus.inst_kind.alto = Alto saxophone
@@ -22,6 +23,8 @@ halitus.inst_kind.tenor = Tenor saxophone
 halitus.dyn_src_kind.vel = Velocity
 halitus.dyn_src_kind.breath = Breath
 halitus.dyn_src_kind.expr = Expression
+halitus.legato_kind.tongued = Tongued
+halitus.legato_kind.slurred = Slurred
 
 # ---- the editor ----
 halitus.dynamic = Dynamic and tuning

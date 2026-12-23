@@ -15,6 +15,19 @@ use crate::math;
 
 /// Output samples per control tick.
 pub const OUT_TICK: usize = TICK / data::OS;
+/// A slur's radiation (round 25): the new note's convolver starts with the slur and is faded
+/// in this long after it (output samples, 5 ms) over this long (10 ms, a raised cosine).
+pub const XF_HOLD: i64 = 240;
+pub const XF_LEN: i64 = 480;
+/// The slur's level guard: the headroom over the louder note's held level (dB), how long after
+/// the slide it stays (output samples, 150 ms: a note's radiation rings that long with the
+/// other note's partials in it), and its smoothing (1 ms level, the gain down in 0.2 ms and
+/// back up over 5 ms).
+pub const LIM_HEAD_DB: f64 = 3.0;
+pub const LIM_AFTER: i64 = 7_200;
+const LIM_A: f64 = 1.0 / 48.0;
+const LIM_DOWN: f64 = 1.0 / 10.0;
+const LIM_UP: f64 = 1.0 / 240.0;
 /// The most shelves a note's ladder has.
 pub const MAX_SHELVES: usize = 24;
 
@@ -58,6 +71,26 @@ impl Ladder {
         }
         self.gains = gains;
         self.s = [[0.0; 2]; MAX_SHELVES];
+        self.ds = f64::NAN;
+    }
+
+    /// A slur's new note (round 25): its shelves' places and rows, the filters' states kept
+    /// where a shelf carries on (zeroing them mid-note is a click); a shelf it adds starts
+    /// silent.
+    pub fn retune(&mut self, f: f64, pos: &'static [f64], gains: &'static [f64]) {
+        let was = self.n;
+        let n = pos.len().min(MAX_SHELVES);
+        self.n = n;
+        for (k, p) in pos[..n].iter().enumerate() {
+            let w0 = 2.0 * std::f64::consts::PI * f * math::exp2(*p) / SR;
+            let (s, c) = math::sin_cos(w0);
+            self.sn[k] = s;
+            self.cs[k] = c;
+        }
+        for s in self.s.iter_mut().take(n).skip(was) {
+            *s = [0.0; 2];
+        }
+        self.gains = gains;
         self.ds = f64::NAN;
     }
 
@@ -216,6 +249,15 @@ pub struct Voice {
     dec: Decimator,
     pub player: Player,
     conv: Convolver,
+    /// Round 25: the slurred note's radiation, fed beside the sounding one from the slur and
+    /// crossfaded in ([`XF_HOLD`] after it, over [`XF_LEN`]); the two then trade places. The
+    /// unit's one spare, lent for the slur (a slur allocates nothing, and the unit holds one
+    /// more convolver, not one a voice: one reed, one slur at a time); idle once `xf` < 0, and
+    /// taken back by the next slur that needs it ([`Voice::lend`]).
+    conv2: Option<Convolver>,
+    pm2: [f32; OUT_TICK],
+    /// Output samples since the slur's crossfade began (< 0: none under way).
+    xf: i64,
     ladder: Ladder,
     pub active: bool,
     pub key: u8,
@@ -257,6 +299,26 @@ pub struct Voice {
     onset_gain: f64,
     onset_tau: f64,
     n_out: u64,
+    /// A slur's level, from the old note's to the new one's over the slur (`slur_x` < 0: none).
+    slur_from: f64,
+    slur_to: f64,
+    slur_x: f64,
+    slur_dx: f64,
+    /// The slur's length under way, ms.
+    slur_ms: f64,
+    /// The breath's dip over a slur: −`dip_depth` at its middle, a sine over twice the slur
+    /// (`dip_x` < 0: none), in output samples.
+    dip_x: f64,
+    dip_dx: f64,
+    dip_depth: f64,
+    /// A slur's guard on the radiated level (`lim_left` output samples to go; 0: none): the
+    /// radiation's two transfer functions are each a note's, and the pressure between the
+    /// notes meets neither (up to 20 dB apart at a partial), so for the slur the output's
+    /// short-term level is held under the louder note's held level + [`LIM_HEAD_DB`].
+    lim_left: i64,
+    lim_cap: f64,
+    lim_env: f64,
+    lim_g: f64,
 }
 
 impl Voice {
@@ -268,6 +330,9 @@ impl Voice {
             dec: Decimator::default(),
             player: Player::new(),
             conv: Convolver::new(state, note.kernels[2].clone()),
+            conv2: None,
+            pm2: [0.0; OUT_TICK],
+            xf: -1,
             ladder: Ladder::default(),
             active: false,
             key: 0,
@@ -298,11 +363,33 @@ impl Voice {
             onset_gain: 0.0,
             onset_tau: 0.09,
             n_out: 0,
+            slur_from: 1.0,
+            slur_to: 1.0,
+            slur_x: -1.0,
+            slur_dx: 0.0,
+            slur_ms: 25.0,
+            dip_x: -1.0,
+            dip_dx: 0.0,
+            dip_depth: 0.0,
+            lim_left: 0,
+            lim_cap: 1.0,
+            lim_env: 0.0,
+            lim_g: 1.0,
         }
     }
 
     /// Start a note. No allocation: the kernels are shared, the state is the voice's own.
     pub fn start(&mut self, tables: &Tables, s: &Start, key: u8, id: u64, order: u64) {
+        // round 25: a note starts on parts as good as a new voice's (a slur leaves a voice's
+        // reed, player and shelves where its last note took them; rest leaves them near zero,
+        // not at it). Plain values, no allocation; the tools' sag switch is kept.
+        let sag = self.player.sag;
+        self.player = Player::new();
+        self.player.sag = sag;
+        self.reed = Reed::new(SR_LOOP);
+        self.ladder = Ladder::default();
+        self.guard = Guard::new(SR);
+        self.leak = data::LEAK_BANDS.map(|(lo, hi)| BandNoise::new(lo, hi, SR));
         let note = tables.inst(s.inst).note(s.midi);
         let mut bd = by_dynamic_start(note, s.inst, s.dynamic);
         if let Some([sc, g, l, h, pv]) = s.tune {
@@ -341,12 +428,18 @@ impl Voice {
         };
         self.onset_tau = data::ONSET_TAU[s.inst.index()][self.anchor];
         self.n_out = 0;
+        self.slur_x = -1.0;
+        self.dip_x = -1.0;
+        self.lim_left = 0;
+        self.lim_g = 1.0;
+        self.lim_env = 0.0;
         self.tilt_anchor = data::TILT[self.anchor];
         self.tilt_now = tilt;
         // back to the stream's start every note: a convolver at rest keeps its block grid's
         // phase, and a note on a voice whose last one was tongued shut fell on other blocks
         // and rounded differently from a new unit's (round 8). `reset` clears nothing at rest.
         self.conv.reset();
+        self.xf = -1;
         let _ = self.conv.supply(note.kernels[self.anchor].clone(), None);
         self.ladder
             .load(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
@@ -373,6 +466,137 @@ impl Voice {
         self.cur = Tick::default();
         self.f_note = note.data.f;
         self.guard.start(note.data.f);
+    }
+
+    /// A slur (round 25): the next note without the tongue. The reed keeps vibrating while the
+    /// fingering changes: the bore's modes slide to the new note's over [`data::SLUR_MS`] (a
+    /// tone hole opening or closing, the modes' Q dipping by [`data::SLUR_LOSS`] mid-way;
+    /// `trial`, the tools' trials: another length and loss), the
+    /// oscillation follows them, and the breath, the level, the radiation and the round-5
+    /// terms move to the new note's; the attack is not played again. No allocation.
+    pub fn slur(
+        &mut self,
+        tables: &Tables,
+        s: &Start,
+        key: u8,
+        id: u64,
+        trial: Option<(f64, f64, f64)>,
+        spare: &mut Option<Convolver>,
+    ) {
+        let k = s.inst.index();
+        let (ms, loss, dip) =
+            trial.unwrap_or((data::SLUR_MS[k], data::SLUR_LOSS[k], data::SLUR_DIP[k]));
+        self.slur_ms = ms.max(1.0);
+        self.dip_depth = dip.clamp(0.0, 0.5);
+        self.dip_x = if self.dip_depth > 0.0 { 0.0 } else { -1.0 };
+        self.dip_dx = 1000.0 / (2.0 * self.slur_ms * SR);
+        let note = tables.inst(s.inst).note(s.midi);
+        let mut bd = by_dynamic_start(note, s.inst, s.dynamic);
+        if let Some([sc, g, l, h, pv]) = s.tune {
+            (bd.scale, bd.gamma, bd.level_db, bd.held_db, bd.piv) = (sc, g, l, h, pv);
+        }
+        let n = note.w.len().min(MAX_MODES);
+        for (o, w) in self.w_scaled[..n].iter_mut().zip(&note.w) {
+            *o = w * bd.scale;
+        }
+        self.c_scaled[..n].copy_from_slice(&note.c[..n]);
+        let sdb = data::SCALED_DB[s.inst.index()];
+        if sdb != 0.0 && bd.scale > data::SCALED_AT {
+            let i0 = note.data.i_note as usize;
+            if i0 < n {
+                self.c_scaled[i0] *= math::powf(10.0, sdb / 20.0);
+            }
+        }
+        self.reed.slur_to(
+            &self.w_scaled[..n],
+            &note.data.q[..n],
+            &self.c_scaled[..n],
+            note.data.d,
+            loss.clamp(0.0, 0.95),
+            note.data.reed,
+        );
+        self.anchor = (s.dynamic.round() as usize).min(4);
+        self.onset_gain = 0.0;
+        self.tilt_anchor = data::TILT[self.anchor];
+        self.tilt_now = bd.tilt;
+        // the new radiation on a second convolver, crossfaded in once it has heard enough
+        self.fade_to(note.kernels[self.anchor].clone(), spare);
+        self.ladder
+            .retune(note.data.f, note.data.shelf.pos, note.data.shelf.gains);
+        let art = Articulation::of(s.inst, s.midi, s.dynamic);
+        self.player.set_dynamic(bd.gamma, &art);
+        let to = math::powf(10.0, bd.level_db / 20.0);
+        self.slur_from = self.level_now();
+        self.slur_to = to;
+        self.slur_x = 0.0;
+        self.slur_dx = 1000.0 / (self.slur_ms * SR);
+        self.level = to;
+        // the guard on the level: the louder of the two notes' held levels, plus the headroom
+        let held = self.held_db.max(bd.held_db);
+        if held > -100.0 {
+            self.lim_cap = math::powf(10.0, (held + LIM_HEAD_DB) / 20.0);
+            self.lim_left = (self.slur_ms / 1000.0 * SR) as i64 + LIM_AFTER;
+        }
+        self.piv = bd.piv;
+        self.held_db = bd.held_db;
+        self.set_leak(&art);
+        self.expr_cents = 0.0;
+        self.key = key;
+        self.id = id;
+        self.midi = s.midi;
+        self.f_note = note.data.f;
+        self.guard.start(note.data.f);
+    }
+
+    /// The slur's radiation: a crossfade under way is finished at once (the faded-in convolver
+    /// becomes the sounding one); the second (this voice's, or else `spare`) is cleared and
+    /// given `kernel`. With neither (another voice's slur still fading), the sounding
+    /// convolver takes the kernel itself, level by level.
+    fn fade_to(
+        &mut self,
+        kernel: std::sync::Arc<crate::aula_kernel::Kernel>,
+        spare: &mut Option<Convolver>,
+    ) {
+        if self.conv2.is_none() {
+            self.conv2 = spare.take();
+        }
+        match &mut self.conv2 {
+            Some(c2) => {
+                if self.xf >= 0 {
+                    std::mem::swap(&mut self.conv, c2);
+                }
+                c2.reset();
+                let _ = c2.supply(kernel, None);
+                self.xf = 0;
+            }
+            None => {
+                let _ = self.conv.supply(kernel, None);
+                self.xf = -1;
+            }
+        }
+    }
+
+    /// The spare convolver back from a voice whose slur has faded (none while one fades).
+    pub fn lend(&mut self) -> Option<Convolver> {
+        if self.xf < 0 {
+            self.conv2.take()
+        } else {
+            None
+        }
+    }
+
+    /// The output's level now: mid-slur, between the two notes'.
+    fn level_now(&self) -> f64 {
+        if self.slur_x < 0.0 {
+            return self.level;
+        }
+        let e = 0.5 - 0.5 * math::cos(std::f64::consts::PI * self.slur_x);
+        self.slur_from + (self.slur_to - self.slur_from) * e
+    }
+
+    /// Whether the note's breath still holds (not released): a slur can follow it.
+    pub fn holding(&self) -> bool {
+        self.active && !self.player.released()
     }
 
     /// A controller moved the dynamic while the note sounds: the mouth pressure, the level
@@ -424,9 +648,21 @@ impl Voice {
             let k0 = self.k;
             for j in 0..run {
                 let mut ab = [0.0; 2];
+                // round 25: the breath dips while a slur changes the fingering
+                let dip = if self.dip_x >= 0.0 {
+                    let d = 1.0 - self.dip_depth * math::sin(std::f64::consts::PI * self.dip_x);
+                    self.dip_x += self.dip_dx;
+                    if self.dip_x >= 1.0 {
+                        self.dip_x = -1.0;
+                    }
+                    d
+                } else {
+                    1.0
+                };
                 for (h, o) in ab.iter_mut().enumerate() {
                     let i = 2 * (k0 + j) + h;
                     let (mut g, push, z, n, t) = self.player.sample(i);
+                    g *= dip;
                     if let Some(d) = self.guard.dip(i as f64 / SR_LOOP) {
                         g *= d;
                     }
@@ -435,13 +671,68 @@ impl Voice {
                 self.pm[j] = self.dec.push2(ab[0], ab[1]) as f32;
             }
             self.guard.listen(&self.pm[..run]);
+            let fading = match (&mut self.conv2, self.xf >= 0) {
+                (Some(c2), true) => {
+                    self.pm2[..run].copy_from_slice(&self.pm[..run]);
+                    c2.process_mono(&mut self.pm2[..run]);
+                    true
+                }
+                _ => false,
+            };
             self.conv.process_mono(&mut self.pm[..run]);
+            if fading {
+                for j in 0..run {
+                    let i = self.xf - XF_HOLD;
+                    // past the fade the new radiation alone, to the bit, wherever a block ends
+                    if i >= XF_LEN {
+                        self.pm[j] = self.pm2[j];
+                    } else if i > 0 {
+                        let x = i as f64 / XF_LEN as f64;
+                        let g = (0.5 - 0.5 * math::cos(std::f64::consts::PI * x)) as f32;
+                        self.pm[j] += g * (self.pm2[j] - self.pm[j]);
+                    }
+                    self.xf += 1;
+                }
+                if self.xf >= XF_HOLD + XF_LEN {
+                    if let Some(c2) = &mut self.conv2 {
+                        std::mem::swap(&mut self.conv, c2);
+                    }
+                    self.xf = -1;
+                }
+            }
             let leaks = self.leak_gain[0] > 0.0 || self.leak_gain[1] > 0.0;
             for j in 0..run {
                 let fr = (k0 + j) as f64 / OUT_TICK as f64;
                 let r = self.prev.r + (self.cur.r - self.prev.r) * fr;
                 let follow = (1.0 + r).max(0.0);
-                let mut y = self.ladder.run(self.pm[j] as f64) * follow * self.level;
+                let lv = if self.slur_x >= 0.0 {
+                    let l = self.level_now();
+                    self.slur_x += self.slur_dx;
+                    if self.slur_x >= 1.0 {
+                        self.slur_x = -1.0;
+                    }
+                    l
+                } else {
+                    self.level
+                };
+                let mut y = self.ladder.run(self.pm[j] as f64) * follow * lv;
+                if self.lim_left > 0 {
+                    // a short-term level (1 ms), and a gain that falls at once and rises over 5 ms
+                    self.lim_env += LIM_A * (y * y - self.lim_env);
+                    let rms = self.lim_env.sqrt();
+                    let want = if rms > self.lim_cap {
+                        self.lim_cap / rms
+                    } else {
+                        1.0
+                    };
+                    let k = if want < self.lim_g { LIM_DOWN } else { LIM_UP };
+                    self.lim_g += k * (want - self.lim_g);
+                    self.lim_left -= 1;
+                    if self.lim_left == 0 {
+                        self.lim_g = 1.0;
+                    }
+                    y *= self.lim_g;
+                }
                 if self.onset_gain != 0.0 {
                     // v52: full before the tongue lets go, gone with the settle's time after
                     let t = self.n_out as f64 / SR - data::TONGUE_MS / 1000.0;
@@ -475,6 +766,10 @@ impl Voice {
     fn begin_tick(&mut self, tables: &Tables) {
         let mut t = self.player.tick(&tables.breath);
         let ratio = math::exp2((t.cents + self.ext_cents) / 1200.0);
+        if self.reed.sliding() {
+            self.reed
+                .slide(TICK as f64 / (self.slur_ms / 1000.0 * SR_LOOP));
+        }
         self.reed.detune(ratio);
         self.guard.tune(self.f_note * ratio);
         let ds = data::TILT_LAW * t.rl
@@ -501,7 +796,7 @@ impl Voice {
         if self.cur.done && self.prev.done {
             return true; // the breath has stopped: the level follows it to nothing
         }
-        self.player.reed_stopped() && self.reed.quiet(1e-9) && self.conv.at_rest()
+        self.xf < 0 && self.player.reed_stopped() && self.reed.quiet(1e-9) && self.conv.at_rest()
     }
 
     /// Silence at once (a reset, or a voice stolen).
@@ -510,6 +805,10 @@ impl Voice {
         self.reed.clear();
         self.dec.clear();
         self.conv.reset();
+        if let Some(c2) = &mut self.conv2 {
+            c2.reset();
+        }
+        self.xf = -1;
     }
 
     pub fn instrument(&self) -> Instrument {

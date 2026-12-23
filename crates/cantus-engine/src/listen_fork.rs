@@ -355,8 +355,10 @@ impl Processor {
             I::BowedString => 770.0,
             // r51:sax — four voices, each Aula's state for 8 192 taps and its reed; the
             // tables (every note's radiation per dynamic) are shared by the process, not the
-            // unit's: `tests/halitus_image.rs` holds the fork's count.
-            I::Reed => 800.0,
+            // unit's: `tests/halitus_image.rs` holds the fork's count. Round 25: 1 003 KB — one
+            // more Aula state for the unit, the slur's second radiation (lent to the voice
+            // that slurs).
+            I::Reed => 1000.0,
         };
         let n = &self.nodes;
         let lines: usize = (0..n.lines.len())

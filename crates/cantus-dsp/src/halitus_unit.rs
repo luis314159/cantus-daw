@@ -1,12 +1,14 @@
 //! The saxophone as an instrument: one reed, so one sounding note — a new note tongues the
-//! one before shut (its bore and radiation ring out on a voice of their own) — the dynamic
+//! one before shut (its bore and radiation ring out on a voice of their own), or, started while
+//! the last is held, is slurred on the same voice (round 25, `Settings::legato`) — the dynamic
 //! from the velocity or a controller, the pitch bend, the fine tune and the track's tuning on
 //! the modes, and the 48 kHz voice resampled to the session's rate.
 
-use super::bore::{tables, Tables};
+use super::bore::{layout, tables, Tables};
 use super::resample::Resampler;
 use super::voice::{Start, Voice, OUT_TICK};
-use super::{dyn_of_velocity, DynSource, Settings, SR};
+use super::{dyn_of_velocity, DynSource, Instrument, Settings, SR};
+use crate::aula_conv::{Convolver, State};
 
 /// Voices: the note that sounds and the tails still ringing.
 pub const VOICES: usize = 4;
@@ -59,6 +61,12 @@ pub struct Halitus {
     pub leak_off: bool,
     /// Another tongue push for the next notes (the tools' trials); never set by the engine.
     pub push_override: Option<f64>,
+    /// Another slur, (length ms, loss, breath dip) (the tools' trials, round 25); never set by
+    /// the engine.
+    pub slur_override: Option<(f64, f64, f64)>,
+    /// Round 25: the slur's second convolver, one for the unit, lent to the voice that slurs
+    /// ([`Voice::lend`] gives it back); made with the unit, so a slur allocates nothing.
+    spare: Option<Convolver>,
 }
 
 impl Halitus {
@@ -93,6 +101,11 @@ impl Halitus {
             sag_off: false,
             leak_off: false,
             push_override: None,
+            slur_override: None,
+            spare: Some(Convolver::new(
+                Box::new(State::new(layout())),
+                t.inst(Instrument::Alto).notes[0].kernels[2].clone(),
+            )),
         }
     }
 
@@ -180,6 +193,35 @@ impl Halitus {
             _ => 4.0 * self.cc_dyn,
         };
         self.last_dyn = dynamic;
+        let seed = note_seed(self.s.seed, key, id);
+        let start = Start {
+            inst: self.s.instrument,
+            midi,
+            dynamic,
+            aire_db: self.s.aire_db,
+            vib_cents: self.s.vib_cents,
+            vib_rate: self.s.vib_rate,
+            seed,
+            tune: self.tune_override,
+        };
+        // round 25: a note while the last is held is slurred, on the voice that sounds
+        if self.s.legato {
+            if let Some(i) = self
+                .voices
+                .iter()
+                .position(|v| v.holding() && v.instrument() == self.s.instrument)
+            {
+                let cents = self.key_cents(key);
+                let t = self.t;
+                if self.spare.is_none() {
+                    self.spare = self.voices.iter_mut().find_map(|v| v.lend());
+                }
+                let v = &mut self.voices[i];
+                v.slur(t, &start, key, id, self.slur_override, &mut self.spare);
+                v.ext_cents = cents;
+                return;
+            }
+        }
         // one reed: the note that sounds is tongued shut
         for v in &mut self.voices {
             if v.active && !v.player.released() {
@@ -200,17 +242,6 @@ impl Halitus {
             }
         };
         self.order += 1;
-        let seed = note_seed(self.s.seed, key, id);
-        let start = Start {
-            inst: self.s.instrument,
-            midi,
-            dynamic,
-            aire_db: self.s.aire_db,
-            vib_cents: self.s.vib_cents,
-            vib_rate: self.s.vib_rate,
-            seed,
-            tune: self.tune_override,
-        };
         let cents = self.key_cents(key);
         let t = self.t;
         let v = &mut self.voices[slot];

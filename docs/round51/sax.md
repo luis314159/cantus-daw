@@ -1331,6 +1331,89 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 25, part 3: the slur, the tenor's start (v59, DSP 41, 2026-12-22)
+
+The reference first for the tenor's start (winds/w0 analysis 32); the slur is the engine's own.
+
+**The slur.** A saxophonist's legato changes the fingering while the reed sounds on. The engine now
+plays a note that starts while the last is held that way (`Settings::legato`, on by default; the
+spec's `legato`, a switch in the editor's instrument card: *Tongued* / *Slurred*):
+- the bore's modes slide from the old fingering's to the new one's over `SLUR_MS` (frequencies in
+  log, Q and weights straight, a raised cosine), the reed, the flow and every mode's state carried on
+  (`Reed::slur_to`, `Reed::slide`, once a control tick); mid-way the modes' Q dips to (1 − `SLUR_LOSS`)
+  of the straight line (a tone hole half open radiates and rubs);
+- the new note's radiation runs beside the old one from the slur and is crossfaded in 5–15 ms
+  after it (a second convolver: the unit's one spare, lent to the voice that slurs — one reed,
+  one slur at a time — and taken back by the next slur; a fork holds 1 003 KB, 800 before;
+  past the fade the new radiation alone, to the bit, wherever a block ends), the shelves
+  retuned with their states kept,
+  the breath glides to the new note's (the player's 20 ms), the level crossfades over the slur,
+  the round-5 terms move; no new attack, no onset;
+- **a level guard** for the slur and 150 ms after it holds the output under the louder note's held
+  level + 3 dB. Each note's radiation is its own (one note's kernel over another's differs by up to
+  ±22 dB at that note's partials: tenor 52 → 59 −0.7, +21.9, −2.9, +13.6, −13.9 dB on partials
+  1–5), and while the oscillation settles into the new bore its pressure still holds the old
+  note's partials: a loud tenor fifth swelled to 3× its held level for ~100 ms with the radiation
+  taken over at once (with the past convolved first, 4.7×), 1.45× crossfaded in early, and under
+  1.0 with the guard (the headroom test's line, alto 0.96 and tenor 0.96 against tongued 0.90 and
+  0.70).
+- `examples/halitus_phrase.rs` plays a note list: a note that starts before the last one's end is
+  slurred.
+
+**Sized on real legato.** Good-sounds' 34 tenor legato scales (`rust-work\r25\tools\legato25.py`):
+a transition takes 7.5 ms (median; IQR 5–12.5) and dips the level 4.0 dB. The engine played each
+scale's notes in its time and tuning; the slide's length and loss fitted on the even-numbered
+scales (with the radiation swapped level by level, before the fade and the guard), judged on the
+others with the final voice:
+
+| held-out scales | tongued (DSP 40) | slide alone (the fit) | **DSP 41** (fade + guard) |
+|---|---|---|---|
+| the transition's excitation course (JND, median / mean) | 8.46 / 8.48 | 4.23 / 4.38 | **4.02 / 4.16** |
+| the level's dip (the takes −4.0 dB) | −8.3 | −1.5 | **−1.9** |
+| the pitch's time between the notes (the takes 5 ms) | 7.5 | 2.5 | 2.5 |
+| the pitch tracker's transition (the takes 7.5 ms) | 12.5 | 12.5 | 22.5 |
+| aperiodicity's rise (the takes +0.28) | +0.30 | +0.37 | +0.51 |
+
+The calibration half reads the same (4.07 / 4.22 with the final voice). The fade costs the
+pitch tracker's reading: for 5–15 ms the old note's radiation colours the new note's partials
+(by up to ±22 dB), and the track holds within 35 cents of the new note 10 ms later; a fade from
+the slur on (0–5 ms) or 2.5–10 ms put the loud alto line over full scale (1.68, 1.29) even with
+the guard, so 5–15 ms it is.
+
+**The tenor's quiet start (v59).** Its burst at mf from 55 to 65, gone by 71 (the alto's rule: none
+at f and ff). A♭2 ff, which v58's tenor burst lost, is untouched; held out and fresh the attack
+4.74 / 5.32 → 4.68 / 5.27 and 5.33 / 6.20 → 5.26 / 6.15 JND; the approved cuts 12.58 / 11.30 /
+11.67 → 12.58 / 10.48 / 11.67. From 50 the reference's battery lost a cell (tenor D3 mf's air): from
+55 it keeps its 16.
+
+**As good as new.** Every note now starts on a voice whose reed, player, shelves, guard and leak
+are a new voice's (plain values, no allocation): a slurred voice brought to rest differed from a new
+one's next note in the instrument contract's at-rest twins.
+
+| | DSP 40 | DSP 41 |
+|---|---|---|
+| The engine's battery (33 cells × 4 seeds) | 18 | **18** (the same cells) |
+| G8 (60 × 16 seeds) | 60 of 60 | **60 of 60** |
+| The reference's battery | 16 | **16** (the same cells) |
+| CPU ratio (10 runs) | 1.20 | **1.20** (1.14–1.25) |
+
+- **`DSP_VERSION` 41.** The alto phrase (notes starting over the last) re-pinned slurred; the same
+  phrase with legato off renders DSP 40's hash to the bit, pinned beside it (the null proof); the
+  tenor line did not move (its one note is no mf note between 55 and 65): the alto −13.66 →
+  −13.95 dBFS, max |Δ| 1.066, the difference +0.6 dB re the old (another phrase).
+- **Tests:** `cantus-dsp` halitus 37 of 37 (new: a note over a held one is slurred, dips less
+  than a tongued change and settles at its pitch, the first note's release does not stop it,
+  blocks of 64 and 480 alike; notes that do not overlap are not moved; the burst's cells);
+  `cantus-core` 2; `cantus-engine` halitus_image 1 (the fork 1 003 KB against 1 000),
+  inst_contract 59 (split invariance and the at-rest twins with slurs: past the fade the new
+  radiation alone, to the bit, wherever a block ends), inst_halitus 7 (the loud lines' headroom:
+  0.96 / 0.96), null_tests 26, rt_memory's halitus 1 (the alto's line slurred, the tenor's
+  tongued); `cantus-ui` halitus_e2e 3 — the new one plays overlapping notes from a clip through
+  the app: slurred, the level dips 1.7 dB and settles at 311.16 Hz (+0.2 ct); the switch on
+  *Tongued*, 9.6 dB — and i18n 7; clippy `-D warnings` on core, dsp, engine and the ui's lib
+  and test, clean.
+- **The owner's page:** `escucha-rust\escucha-sax-legato-r25.html`.
+
 ## Round 25, part 2: the attack and the held note's motion (v58, DSP 40, 2026-12-22)
 
 **The owner's ear first.** On a blind page of swaps (the real take with one of the model's

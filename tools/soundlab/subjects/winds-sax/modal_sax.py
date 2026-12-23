@@ -1161,7 +1161,18 @@ VERSIONS["v58"] = dict(
     onset_noise={"alto": {"mf": (12.0, 30.0)}},
     onset_colour={"alto": {"mf": [(56, 6.0, 120.0), (70, 6.0, 120.0), (73, 3.0, 80.0)]}, "tenor": {"mf": (3.0, 80.0)}},
     cwander_reg={"tenor": (0.5, 1.0), "alto": (0.6, 1.0)})
-LATEST = "v58"
+# v59 (round 25, part 3): the tenor's quiet start, its burst at mf alone (as the alto's: at f and
+# ff the burst blunted the engine's alto A-flat 3 ff, so the loud class keeps none on both), from
+# its 55, gone by 71 (B4 mf, an approved cut, as v58). From 50 instead, the reference's battery
+# went 16 -> 17 (tenor D3 mf's 0.2-1 kHz air), so it starts at 55. Held out and fresh (median /
+# mean, JND): the attack 4.74 / 5.32 -> 4.68 / 5.27 and 5.33 / 6.20 -> 5.26 / 6.15, the motion
+# unmoved; A-flat 2 ff (the held-out cell v58's tenor burst lost) untouched; the three cuts
+# 12.58 / 11.30 / 11.67 -> 12.58 / 10.48 / 11.67; the reference's battery 16, the same cells.
+# Analysis 32
+VERSIONS["v59"] = dict(
+    onset_noise={"alto": {"mf": (12.0, 30.0)},
+                 "tenor": {"mf": [(50, 0.0, 30.0), (55, 12.0, 30.0), (65, 12.0, 30.0), (71, 0.0, 30.0)]}})
+LATEST = "v59"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made

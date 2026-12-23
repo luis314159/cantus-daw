@@ -279,6 +279,11 @@ fn a_note_after_rest_is_a_new_units_note_to_the_bit() {
 #[test]
 fn a_new_note_tongues_the_last_one_shut() {
     let mut c = Halitus::new(48_000.0);
+    // round 25: over a held note it would be slurred; with legato off, tongued
+    c.set(&Settings {
+        legato: false,
+        ..Settings::default()
+    });
     let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
     c.note_on(61, 0.6, 1);
     c.process(&mut l, &mut r);
@@ -293,6 +298,90 @@ fn a_new_note_tongues_the_last_one_shut() {
         cents(f, hz(66)).abs() < 8.0 && at_t > 0.9,
         "{f:.2} {at_t:.3}"
     );
+}
+
+/// 5 ms levels (dB) of `x`.
+fn levels(x: &[f32]) -> Vec<f64> {
+    x.chunks(240)
+        .map(|c| {
+            10.0 * crate::math::log10(
+                c.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() / c.len() as f64 + 1e-20,
+            )
+        })
+        .collect()
+}
+
+/// Two notes, the second from 0.75 s, the first released at `off` s (over the second's start
+/// when it is later), `legato` on or off.
+fn two_notes(legato: bool, off: f64, block: usize) -> Vec<f32> {
+    let mut c = Halitus::new(48_000.0);
+    c.set(&Settings {
+        legato,
+        ..Settings::default()
+    });
+    let n = 96_000;
+    let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+    let ev = [(0usize, 0u8), (36_000, 1), ((off * 48_000.0) as usize, 2)];
+    let mut at = 0;
+    while at < n {
+        for &(f, what) in &ev {
+            if f == at {
+                match what {
+                    0 => c.note_on(61, 0.6, 1),
+                    1 => c.note_on(63, 0.6, 2),
+                    _ => c.note_off(61, 1),
+                }
+            }
+        }
+        let mut end = (at + block).min(n);
+        for &(f, _) in &ev {
+            if f > at && f < end {
+                end = f;
+            }
+        }
+        c.process(&mut l[at..end], &mut r[at..end]);
+        at = end;
+    }
+    l
+}
+
+/// Round 25: a note that starts while the last is held is slurred — the reed sounds on, so
+/// the level never falls as a tongued change's does — and it settles at its own pitch; the
+/// first note's release afterwards does not stop it. Its render does not depend on the
+/// block size, to the bit.
+#[test]
+fn a_note_over_a_held_one_is_slurred_and_settles_at_its_pitch() {
+    let slur = two_notes(true, 0.8, 64);
+    let tongued = two_notes(false, 0.8, 64);
+    let dip = |x: &[f32]| {
+        let lv = levels(x);
+        let before = lv[130..148].iter().sum::<f64>() / 18.0;
+        let low = lv[148..170].iter().cloned().fold(f64::INFINITY, f64::min);
+        low - before
+    };
+    let (ds, dt) = (dip(&slur), dip(&tongued));
+    assert!(ds > -6.0, "the slur dips {ds:.1} dB");
+    assert!(ds > dt + 3.0, "slurred {ds:.1} dB, tongued {dt:.1} dB");
+    let (f, at_t, _) = pitch(&slur[48_000..90_000], 48_000.0, hz(63));
+    assert!(
+        cents(f, hz(63)).abs() < 8.0 && at_t > 0.9,
+        "{f:.2} {at_t:.3}"
+    );
+    let lv = levels(&slur);
+    assert!(
+        lv[350] > lv[150] - 6.0,
+        "the first note's release stopped the slurred one"
+    );
+    assert!(
+        slur == two_notes(true, 0.8, 480),
+        "the slur depends on the block size"
+    );
+}
+
+/// Notes that do not overlap are tongued, legato on or off: the same bits.
+#[test]
+fn legato_moves_no_note_that_does_not_overlap() {
+    assert!(two_notes(true, 0.7, 64) == two_notes(false, 0.7, 64));
 }
 
 /// The register guard (round 51): alto A♭3 ff, the note the first table let jump to the

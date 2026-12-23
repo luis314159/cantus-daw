@@ -15,6 +15,19 @@
 use super::data;
 use crate::math;
 
+/// A mode's ringing amplitude² from its two past outputs and its recursion (`None` when its
+/// poles are not a resonance's): (x1² + a2 x2² + a1 x1 x2) / sin²θ, cos θ = −a1 / (2 √a2).
+fn ringing(x1: f64, x2: f64, a1: f64, a2: f64) -> Option<f64> {
+    if a2 <= 0.0 {
+        return None;
+    }
+    let s2 = 1.0 - a1 * a1 / (4.0 * a2);
+    if s2 <= 1e-12 {
+        return None;
+    }
+    Some((x1 * x1 + a2 * x2 * x2 + a1 * x1 * x2) / s2)
+}
+
 /// The most modes a note has (the tenor's lowest: 35).
 pub const MAX_MODES: usize = 40;
 
@@ -53,6 +66,30 @@ pub struct Reed {
     /// The reed's own flow: its equivalent volume over the mouthpiece's section and the speed
     /// of sound (s); 0 leaves Bernoulli's flow alone.
     tau: f64,
+    /// A slur (round 25): the fingering changes under a sounding reed. The modes move from
+    /// `from` to `to` (frequencies in log, Q and weight straight, the direct term too) while
+    /// the reed, the flow and every mode's state carry on; `morph` is how far (0 … 1), `None`
+    /// when no slur is under way.
+    from_w: [f64; MAX_MODES],
+    from_q: [f64; MAX_MODES],
+    from_c: [f64; MAX_MODES],
+    to_w: [f64; MAX_MODES],
+    to_q: [f64; MAX_MODES],
+    to_c: [f64; MAX_MODES],
+    from_d: f64,
+    to_d: f64,
+    morph: Option<f64>,
+    /// The slur's losses: mid-way the modes' Q falls to (1 − `loss`) of the straight line (a
+    /// tone hole half open radiates and rubs, both fingerings' resonances weak), back at the ends.
+    loss: f64,
+    /// The next `detune` follows a slide: each mode's ringing keeps its amplitude across the
+    /// new coefficients (its state rescaled), as a resonance that moves does not jump.
+    keep: bool,
+    /// The reed's own (resonance Hz, damping, flow time) now, and a slur's from and to: the
+    /// lip's hold moves with the fingering rather than at once.
+    rp: (f64, f64, f64),
+    from_rp: (f64, f64, f64),
+    to_rp: (f64, f64, f64),
 }
 
 impl Reed {
@@ -86,12 +123,27 @@ impl Reed {
             c2,
             den: c1 + c2,
             tau: 0.0,
+            from_w: [0.0; MAX_MODES],
+            from_q: [1.0; MAX_MODES],
+            from_c: [0.0; MAX_MODES],
+            to_w: [0.0; MAX_MODES],
+            to_q: [1.0; MAX_MODES],
+            to_c: [0.0; MAX_MODES],
+            from_d: 0.0,
+            to_d: 0.0,
+            morph: None,
+            loss: 0.0,
+            keep: false,
+            rp: (data::WR_HZ, data::QR, 0.0),
+            from_rp: (data::WR_HZ, data::QR, 0.0),
+            to_rp: (data::WR_HZ, data::QR, 0.0),
         }
     }
 
     /// The note's own reed (v45): its resonance (Hz) and damping (q_r), and the flow its motion
     /// displaces (`tau`, s).
     pub fn set_reed(&mut self, wr_hz: f64, qr: f64, tau: f64) {
+        self.rp = (wr_hz, qr, tau);
         let (c1, c2) = reed_coef(self.sr, wr_hz, qr);
         self.c1 = c1;
         self.c2 = c2;
@@ -115,8 +167,97 @@ impl Reed {
         self.a1[n..].fill(0.0);
         self.a2[n..].fill(0.0);
         self.d = d;
+        self.morph = None;
         self.clear();
         self.detune(1.0);
+    }
+
+    /// A slur to another fingering: the modes `w` (voiced and scaled), `q` and `c` and the
+    /// direct term `d` are where the bore will be once the slur is through ([`Reed::slide`]
+    /// moves them there); the reed and every mode's state carry on. A mode the new fingering
+    /// lacks fades out where it stands; one the old lacked fades in at its own place. `loss`:
+    /// how far the modes' Q falls mid-way; `reed`, the new note's own reed (resonance Hz,
+    /// damping, flow time), reached along the slide.
+    pub fn slur_to(
+        &mut self,
+        w: &[f64],
+        q: &[f64],
+        c: &[f64],
+        d: f64,
+        loss: f64,
+        reed: (f64, f64, f64),
+    ) {
+        self.loss = loss;
+        self.from_rp = self.rp;
+        self.to_rp = reed;
+        let nb = w.len().min(MAX_MODES);
+        let n = self.n.max(nb);
+        for j in 0..n {
+            let had = j < self.n;
+            let has = j < nb;
+            self.from_w[j] = if had { self.w[j] } else { w[j] };
+            self.from_q[j] = if had { self.q[j] } else { q[j] };
+            self.from_c[j] = if had { self.c[j] } else { 0.0 };
+            self.to_w[j] = if has { w[j] } else { self.w[j] };
+            self.to_q[j] = if has { q[j] } else { self.q[j] };
+            self.to_c[j] = if has { c[j] } else { 0.0 };
+        }
+        self.from_d = self.d;
+        self.to_d = d;
+        self.n = n;
+        self.morph = Some(0.0);
+        self.set_place(0.0);
+    }
+
+    /// Whether a slur is under way.
+    pub fn sliding(&self) -> bool {
+        self.morph.is_some()
+    }
+
+    /// Move a slur on by `dx` of its length (the voice calls it once a control tick, before
+    /// `detune`): the fingering's opening follows a raised cosine. At its end the modes are
+    /// the new note's, and the ones it lacks are dropped.
+    pub fn slide(&mut self, dx: f64) {
+        let Some(x) = self.morph else { return };
+        self.keep = true;
+        let x = (x + dx).min(1.0);
+        let e = 0.5 - 0.5 * math::cos(std::f64::consts::PI * x);
+        self.set_place(e);
+        if x >= 1.0 {
+            self.morph = None;
+            while self.n > 0 && self.c[self.n - 1] == 0.0 && self.to_c[self.n - 1] == 0.0 {
+                self.n -= 1;
+                let j = self.n;
+                self.w[j] = 0.0;
+                self.q[j] = 1.0;
+                self.b0[j] = 0.0;
+                self.a1[j] = 0.0;
+                self.a2[j] = 0.0;
+                self.p1[j] = 0.0;
+                self.p2[j] = 0.0;
+            }
+        } else {
+            self.morph = Some(x);
+        }
+    }
+
+    fn set_place(&mut self, e: f64) {
+        let damp = 1.0 - self.loss * math::sin(std::f64::consts::PI * e);
+        for j in 0..self.n {
+            self.w[j] = self.from_w[j] * math::powf(self.to_w[j] / self.from_w[j], e);
+            self.q[j] = (self.from_q[j] + (self.to_q[j] - self.from_q[j]) * e) * damp;
+            self.c[j] = self.from_c[j] + (self.to_c[j] - self.from_c[j]) * e;
+        }
+        self.d = self.from_d + (self.to_d - self.from_d) * e;
+        let (a, b) = (self.from_rp, self.to_rp);
+        if a != b {
+            self.set_reed(
+                a.0 * math::powf(b.0 / a.0, e),
+                a.1 + (b.1 - a.1) * e,
+                a.2 + (b.2 - a.2) * e,
+            );
+        }
+        self.ahead = false;
     }
 
     /// Silence: every state to zero (the modes stay).
@@ -141,7 +282,15 @@ impl Reed {
         let t = 1.0 / self.sr;
         let mut sb0 = 0.0;
         let mut sb2 = 0.0;
+        let keep = std::mem::take(&mut self.keep);
         for j in 0..self.n {
+            // a slide: the ringing's amplitude before the coefficients move (the quadratic
+            // invariant of x[n] = -a1 x[n-1] - a2 x[n-2], over sin² of its angle)
+            let amp = if keep {
+                ringing(self.p1[j], self.p2[j], self.a1[j], self.a2[j])
+            } else {
+                None
+            };
             let w = self.w[j] * ratio;
             let k = w / math::tan(w * t / 2.0);
             let bw = w / self.q[j];
@@ -150,6 +299,15 @@ impl Reed {
             self.b0[j] = b0;
             self.a1[j] = (2.0 * w * w - 2.0 * k * k) / a0;
             self.a2[j] = (k * k - bw * k + w * w) / a0;
+            if let Some(before) = amp {
+                if let Some(now) = ringing(self.p1[j], self.p2[j], self.a1[j], self.a2[j]) {
+                    if now > 0.0 {
+                        let g = (before / now).sqrt();
+                        self.p1[j] *= g;
+                        self.p2[j] *= g;
+                    }
+                }
+            }
             sb0 += b0;
             sb2 += -self.c[j] * k / a0;
         }
