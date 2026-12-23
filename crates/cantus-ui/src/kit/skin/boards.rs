@@ -131,6 +131,32 @@ pub use tonus::*;
 mod culmen;
 pub use culmen::*;
 
+// The fourth batch (docs/round51/faces4.md).
+#[path = "boards_comprimo.rs"]
+mod comprimo;
+pub use comprimo::*;
+#[path = "boards_multiplex.rs"]
+mod multiplex;
+pub use multiplex::*;
+#[path = "boards_comparatio.rs"]
+mod comparatio;
+pub use comparatio::*;
+#[path = "boards_fides.rs"]
+mod fides;
+pub use fides::*;
+#[path = "boards_fractus.rs"]
+mod fractus;
+pub use fractus::*;
+#[path = "boards_lamina.rs"]
+mod lamina;
+pub use lamina::*;
+#[path = "boards_pulsus.rs"]
+mod pulsus;
+pub use pulsus::*;
+#[path = "boards_rota.rs"]
+mod rota;
+pub use rota::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;

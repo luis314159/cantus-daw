@@ -233,6 +233,14 @@ impl Locale {
                 include_str!("../locales/areas/face_porta.en.txt"), // r51:faces3
                 include_str!("../locales/areas/face_tonus.en.txt"), // r51:faces3
                 include_str!("../locales/areas/face_culmen.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_comprimo.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_multiplex.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_comparatio.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fides.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fractus.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_lamina.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_pulsus.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_rota.en.txt"), // r51:faces4
                 include_str!("../locales/areas/rack_look.en.txt"), // r48:contract
             ],
             Locale::Es => &[
@@ -434,6 +442,14 @@ impl Locale {
                 include_str!("../locales/areas/face_porta.es.txt"), // r51:faces3
                 include_str!("../locales/areas/face_tonus.es.txt"), // r51:faces3
                 include_str!("../locales/areas/face_culmen.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_comprimo.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_multiplex.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_comparatio.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fides.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fractus.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_lamina.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_pulsus.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_rota.es.txt"), // r51:faces4
                 include_str!("../locales/areas/rack_look.es.txt"), // r48:contract
             ],
         }

@@ -99,7 +99,16 @@ ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 
 
+# Rust's keywords cannot name a field: such a colour takes a trailing `_c` (`MOD` → `mod_c`).
+KEYWORDS = {"as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn",
+            "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref",
+            "return", "self", "static", "struct", "super", "trait", "true", "type", "unsafe",
+            "use", "where", "while", "async", "await", "dyn", "box", "yield", "try", "gen"}
+
+
 def flat(name, v, cols, nums):
+    if name.lower() in KEYWORDS:
+        name = name + "_c"
     if isinstance(v, bool):
         nums[name.lower()] = 1.0 if v else 0.0
     else:
