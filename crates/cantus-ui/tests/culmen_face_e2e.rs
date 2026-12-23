@@ -261,9 +261,7 @@ impl Rig {
         let more = self.app.fx.maximizer.chrome.more_button.expect("the ⋯ key");
         self.click(more.center());
         assert!(self.word("Face").is_some() || self.word("FACE").is_some());
-        let r = self
-            .word(row)
-            .unwrap_or_else(|| panic!("no row {row:?}"));
+        let r = self.word(row).unwrap_or_else(|| panic!("no row {row:?}"));
         self.click(r.center());
     }
 }
@@ -301,10 +299,14 @@ fn the_summit_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         r.set(k, v);
     }
     r.frames(2);
-    assert!(r.has("+7.0dB"), "the drive's well");
-    assert!(r.has("−1.0dB"), "the ceiling's well");
+    // A well paints its number and its unit apart.
+    assert!(r.has("+7.0") && r.has("dB"), "the drive's well");
+    assert!(r.has("−1.0"), "the ceiling's well");
     assert!(r.has("Ceiling −1.0 dB"), "the ceiling in the legend");
-    assert!(r.has("Streaming −14") && r.has("−14.0LUFS"), "the target");
+    assert!(
+        r.has("Streaming −14") && r.has("−14.0") && r.has("LUFS"),
+        "the target"
+    );
     r.set("target", -12.0);
     r.frames(2);
     assert!(r.has("Custom −12.0"), "a target of no delivery");
@@ -372,7 +374,7 @@ fn the_summit_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.app.undo();
     assert_eq!(r.get("xmode"), 0.0, "one step");
     r.frames(1);
-    r.pick(h.dither, "16 bits");
+    r.pick(h.dither, "16 bit");
     assert_eq!(r.get("dither"), 5.0);
     r.pick(h.shape, "Optimized");
     assert_eq!(r.get("shape"), 2.0);
@@ -425,7 +427,10 @@ fn the_summit_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let plot = r.hits().plot;
     let x_of = |db: f32| plot.left() + (db + 60.0) / 60.0 * plot.width();
     let y_of = |db: f32| plot.bottom() - (db + 60.0) / 60.0 * plot.height();
-    r.drag(Pos2::new(x_of(-24.0), y_of(-24.0)), Vec2::new(x_of(-12.0) - x_of(-24.0), 0.0));
+    r.drag(
+        Pos2::new(x_of(-24.0), y_of(-24.0)),
+        Vec2::new(x_of(-12.0) - x_of(-24.0), 0.0),
+    );
     assert!(
         (r.get("all.thr") + 12.0).abs() < 1.0,
         "the threshold dragged to −12: {}",
@@ -501,7 +506,18 @@ fn the_summit_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     assert!(face::classic("culmen"));
     assert!(!r.has("Not measured yet"), "the cards, not the summit");
-    let classic = r.controls();
+    // Classic's two segmented rows are named by their help line (`fx.max.bands_tip`,
+    // `fx.max.xmode_tip`); the summit names them by their parameters.
+    let named = |n: String| {
+        if n == cantus_ui::i18n::t("fx.max.bands_tip") {
+            "Bands".to_string()
+        } else if n == cantus_ui::i18n::t("fx.max.xmode_tip") {
+            "Crossovers".to_string()
+        } else {
+            n
+        }
+    };
+    let classic: BTreeSet<String> = r.controls().into_iter().map(named).collect();
     r.click(r.app.fx.maximizer.chrome.more_button.unwrap().center());
     r.frames(1);
     r.click(Pos2::new(5.0, 5.0));
@@ -531,7 +547,13 @@ fn the_summit_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     again.app.apply_unit_faces();
     again.frames(2);
     assert!(!again.has("Not measured yet"));
-    let more = again.app.fx.maximizer.chrome.more_button.expect("the ⋯ key");
+    let more = again
+        .app
+        .fx
+        .maximizer
+        .chrome
+        .more_button
+        .expect("the ⋯ key");
     again.click(more.center());
     assert!(again.word("The summit").is_none(), "no face rows");
     again.app.settings.unit_faces = true;

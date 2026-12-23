@@ -9,9 +9,7 @@
 use super::super::board::{self as bd, Map, Words};
 use super::super::frame;
 use super::super::host::FxHost;
-use super::summit::{
-    self, caps, menu_box, sans, text_w, Grab, Plus, Signed, Verdict, HIST, LOUD,
-};
+use super::summit::{self, caps, menu_box, sans, text_w, Grab, Plus, Signed, Verdict, HIST, LOUD};
 use super::{learn, target_of, State, HISTORY, TARGETS};
 use crate::i18n::{t, tf};
 use crate::kit::cell::CellLook;
@@ -197,7 +195,10 @@ fn target_ui(
             .collect();
         if let Some(i) = super::super::controls::list(ui, s, id, at, fw + 60.0, &items) {
             let t = TARGETS[i];
-            host.set_many(&[("target", t.lufs), ("ceiling", t.ceiling)], "cmd.max_target");
+            host.set_many(
+                &[("target", t.lufs), ("ceiling", t.ceiling)],
+                "cmd.max_target",
+            );
         }
     }
     let field = (p.field, p.vgrid_hi, p.v_ink, p.v_dim);
@@ -305,7 +306,10 @@ fn column(st: &mut State, ui: &mut egui::Ui, s: &Style, m: &Map, p: &CulmenInk, 
         // The target: the summit mark and its line across both bars.
         let ty = m.p(0.0, yl(target)).y;
         b.dashed(
-            &[pos2(m.p(bx - 2.0, 0.0).x, ty), pos2(m.p(bx + 48.0, 0.0).x, ty)],
+            &[
+                pos2(m.p(bx - 2.0, 0.0).x, ty),
+                pos2(m.p(bx + 48.0, 0.0).x, ty),
+            ],
             1.6 * k,
             p.green,
             4.0 * k,
@@ -322,13 +326,7 @@ fn column(st: &mut State, ui: &mut egui::Ui, s: &Style, m: &Map, p: &CulmenInk, 
         );
         if let Some(i) = integrated.filter(|v| v.is_finite() && *v as f32 > L1) {
             let iy = m.p(0.0, yl(i as f32)).y;
-            b.hline(
-                m.p(bx, 0.0).x,
-                m.p(bx + 46.0, 0.0).x,
-                iy,
-                2.4 * k,
-                p.white,
-            );
+            b.hline(m.p(bx, 0.0).x, m.p(bx + 46.0, 0.0).x, iy, 2.4 * k, p.white);
         }
     });
     if ui.rect_contains_pointer(rect) {
@@ -364,11 +362,19 @@ fn readings(
         ("max.range", st.loud.range(), "LU", ""),
         ("max.tp_max", tp, "dB", "face.culmen.tp_tip"),
         ("max.plr", plr, "dB", "max.plr_tip"),
-        ("max.input", st.loud_in.integrated(), "LUFS", "max.input_tip"),
+        (
+            "max.input",
+            st.loud_in.integrated(),
+            "LUFS",
+            "max.input_tip",
+        ),
     ];
     // While learning, the verdict's line says how far it got.
     let learning = st.learn.as_ref().map(|l| match l.measured() {
-        Some(v) => tf("face.culmen.learning", &[("lufs", &format!("{}", Lu(Some(v))))]),
+        Some(v) => tf(
+            "face.culmen.learning",
+            &[("lufs", &format!("{}", Lu(Some(v))))],
+        ),
         None => t("max.learn.waiting"),
     });
     let face = &mut st.summit;
@@ -581,7 +587,14 @@ fn actions(
 
 /// An area under a line down to `base`, its colour by height: `top_c` at `y_top`, `foot_c`
 /// at `base` (the board's gradient).
-fn shaded_area(b: &mut Brush, pts: &[Pos2], base: f32, y_top: f32, top_c: Color32, foot_c: Color32) {
+fn shaded_area(
+    b: &mut Brush,
+    pts: &[Pos2],
+    base: f32,
+    y_top: f32,
+    top_c: Color32,
+    foot_c: Color32,
+) {
     let at = |y: f32| {
         let f = ((y - y_top) / (base - y_top).max(1.0)).clamp(0.0, 1.0);
         mix(top_c, foot_c, f)
@@ -627,7 +640,11 @@ pub(super) fn history(
     let k = m.k;
     let plot = Rect::from_min_max(m.p(gx0, hy0), m.p(gx1, hy1));
     let area = plot.expand2(egui::vec2(10.0 * k, 8.0 * k));
-    let resp = ui.interact(area, ui.id().with("culmen-history"), Sense::click_and_drag());
+    let resp = ui.interact(
+        area,
+        ui.id().with("culmen-history"),
+        Sense::click_and_drag(),
+    );
     let face = &mut st.summit;
     face.hits.history = plot;
     let ceiling = ms.limiter.ceiling_db;
@@ -731,7 +748,13 @@ pub(super) fn history(
             );
             if p.glow > 0.0 {
                 // Night: the phosphor blooms round the output's edge.
-                b.glow_polyline(o, 1.2 * k, p.outc, with_alpha(p.outc, 0.5), p.glow * 1.4 * k);
+                b.glow_polyline(
+                    o,
+                    1.2 * k,
+                    p.outc,
+                    with_alpha(p.outc, 0.5),
+                    p.glow * 1.4 * k,
+                );
             } else {
                 b.polyline(o, 1.2 * k, p.outc);
             }
@@ -768,10 +791,24 @@ pub(super) fn history(
             4.0 * k,
         );
         let hc = pos2(plot.left(), cy);
-        b.circle(hc, if hot { 5.5 } else { 4.5 } * k, Fill::Solid(p.ceil_line));
+        b.circle(
+            hc,
+            if hot { 5.5 } else { 4.5 } * k,
+            Fill::Solid(p.ceil_line),
+        );
         b.circle_stroke(hc, if hot { 5.5 } else { 4.5 } * k, 1.5 * k, p.vfd);
         legend(b, s, m, p, &mut buf, ceiling, now.limit_db, now.output_db);
-        lanes(b, s, m, p, ms, &mut buf, &bands[..groups], (gx0, gx1, hy1 + 26.0), dx);
+        lanes(
+            b,
+            s,
+            m,
+            p,
+            ms,
+            &mut buf,
+            &bands[..groups],
+            (gx0, gx1, hy1 + 26.0),
+            dx,
+        );
         if host.spec().get("delta") >= 0.5 {
             bd::delta_badge(
                 b,
@@ -886,7 +923,13 @@ fn legend(
                 4.0 * k,
                 3.0 * k,
             ),
-            3 => b.segment(m.p(lx - 16.0, y + 17.0), m.p(lx, y + 17.0), 2.0 * k, col, false),
+            3 => b.segment(
+                m.p(lx - 16.0, y + 17.0),
+                m.p(lx, y + 17.0),
+                2.0 * k,
+                col,
+                false,
+            ),
             _ => b.rrect(
                 m.r(lx - 14.0, y + 12.0, 14.0, 9.0),
                 2.0 * k,
@@ -919,15 +962,23 @@ fn lanes(
         let cy = ly + band as f32 * 20.0;
         let used = ms.band_in_use(band);
         let col = band_ink(p, band);
-        b.hline(m.p(gx0, 0.0).x, m.p(gx1, 0.0).x, m.p(0.0, cy).y, k, p.vgrid_hi);
-        caps(11.0, if used { col } else { p.v_dim }, 0.1, Weight::SemiBold).put(
+        b.hline(
+            m.p(gx0, 0.0).x,
+            m.p(gx1, 0.0).x,
+            m.p(0.0, cy).y,
+            k,
+            p.vgrid_hi,
+        );
+        let ink = if used { col } else { p.v_dim };
+        let name = Src::Key(BAND_NAMES[band]);
+        summit::fit_caps(b, s, m, 11.0, ink, 0.1, Weight::SemiBold, name, 44.0).put(
             b,
             s,
             m,
             (x + 16.0, cy + 4.0),
-            gx0 - x - 60.0,
+            48.0,
             Align2::LEFT_CENTER,
-            Src::Key(BAND_NAMES[band]),
+            name,
         );
         buf.clear();
         if used {

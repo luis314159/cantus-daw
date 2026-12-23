@@ -516,10 +516,7 @@ pub(super) fn lamp_key(
     let fill = if on {
         Fill::V(mix(p.key_on, p.white, 0.08 + lift), p.key_on)
     } else {
-        Fill::V(
-            mix(p.key, p.white, 0.07 + lift),
-            mix(p.key, p.black, 0.18),
-        )
+        Fill::V(mix(p.key, p.white, 0.07 + lift), mix(p.key, p.black, 0.18))
     };
     b.rrect(r, 3.0 * k, fill);
     b.rrect_stroke(r, 3.0 * k, 0.8 * k, p.edge);
@@ -690,8 +687,18 @@ pub(super) fn choice_menu(
     let id = ui.id().with(("culmen-menu", key));
     let value = words(now);
     let inks = (p.well, p.well_edge, p.ink, p.dim);
-    let (rect, resp, at) =
-        menu_box(ui, s, m, inks, r, (10.0, 14.0), id, &value, name, frame::tr(tip));
+    let (rect, resp, at) = menu_box(
+        ui,
+        s,
+        m,
+        inks,
+        r,
+        (10.0, 14.0),
+        id,
+        &value,
+        name,
+        frame::tr(tip),
+    );
     let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
     if let Some(at) = at.filter(|_| !learnt) {
         let labels: Vec<String> = (0..count).map(words).collect();

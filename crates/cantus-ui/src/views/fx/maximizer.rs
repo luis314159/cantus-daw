@@ -50,8 +50,14 @@ mod bands;
 #[path = "maximizer_cards.rs"]
 mod cards;
 pub use cards::section_hue; // r45:looks — Culmen's section colours (the Appearance preview)
+/// The summit's Bands module.
+#[path = "maximizer_deck.rs"]
+mod deck;
 #[path = "maximizer_display.rs"]
 mod display;
+/// The summit's two displays: the loudness and the gain over time.
+#[path = "maximizer_glass.rs"]
+mod glass;
 #[path = "maximizer_learn.rs"]
 pub mod learn;
 #[path = "maximizer_meters.rs"]
@@ -59,12 +65,6 @@ mod meters;
 /// The summit, the face of round 51.
 #[path = "maximizer_summit.rs"]
 pub mod summit;
-/// The summit's two displays: the loudness and the gain over time.
-#[path = "maximizer_glass.rs"]
-mod glass;
-/// The summit's Bands module.
-#[path = "maximizer_deck.rs"]
-mod deck;
 
 /// Its two faces: the summit (the default) and the cards before it.
 pub const FACES: Faces = Faces {

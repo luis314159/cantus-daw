@@ -12,8 +12,7 @@ use super::super::frame;
 use super::super::host::FxHost;
 use super::glass::{band_ink, BAND_NAMES};
 use super::summit::{
-    self, caps, choice_menu, enc_ui, fit_caps, foot, key_ui, sans, Enc, Grab, Role, Signed,
-    BANDS,
+    self, caps, choice_menu, enc_ui, fit_caps, foot, key_ui, sans, Enc, Grab, Role, Signed, BANDS,
 };
 use super::{key, State};
 use crate::kit::cell::CellLook;
@@ -279,12 +278,7 @@ fn band_module(
     let mut buf = std::mem::take(&mut face.buf);
     with_brush(ui.painter(), |b| {
         if selected {
-            b.rrect_stroke(
-                rect.expand(3.0 * k),
-                8.0 * k,
-                k,
-                with_alpha(p.acc, 0.35),
-            );
+            b.rrect_stroke(rect.expand(3.0 * k), 8.0 * k, k, with_alpha(p.acc, 0.35));
         }
         b.rrect(rect, 6.0 * k, Fill::Solid(p.vfd));
         let edge = if selected {
@@ -330,7 +324,16 @@ fn band_module(
         }
         let plot = m.r(x + 12.0, y + 28.0, w - 24.0, h - 54.0);
         let ink = if bs.on { col } else { p.v_dim };
-        two_sided(b, plot, &bs, ink, if selected { 1.8 } else { 1.5 } * k, p, level, k);
+        two_sided(
+            b,
+            plot,
+            &bs,
+            ink,
+            if selected { 1.8 } else { 1.5 } * k,
+            p,
+            level,
+            k,
+        );
         buf.clear();
         if bs.on {
             let _ = write!(buf, "{} dB", Signed(gain_now, 1));
@@ -369,7 +372,12 @@ fn band_module(
     // it is the whole sound — so its S stays dark and says why.
     for j in 0..2 {
         let field = if j == 0 { "on" } else { "solo" };
-        let kr = (x + w - if j == 0 { 44.0 } else { 23.0 }, y + 5.0, 18.0, 17.0);
+        let kr = (
+            x + w - if j == 0 { 44.0 } else { 23.0 },
+            y + 5.0,
+            18.0,
+            17.0,
+        );
         let r = m.r(kr.0, kr.1, kr.2, kr.3);
         let real = !(j == 1 && i == FULL);
         let pkey = key(i, field);
@@ -381,7 +389,11 @@ fn band_module(
         let kst = KitState::of(&resp, on);
         with_brush(ui.painter(), |b| {
             let g = if on { p.band_key_on } else { p.band_key };
-            let g = if kst.hovered && real { mix(g, p.v_ink, 0.08) } else { g };
+            let g = if kst.hovered && real {
+                mix(g, p.v_ink, 0.08)
+            } else {
+                g
+            };
             b.rrect(r, 3.0 * k, Fill::Solid(g));
             b.rrect_stroke(r, 3.0 * k, k, p.vgrid_hi);
             let ink = if on { p.outc } else { p.v_dim };
@@ -410,7 +422,12 @@ fn band_module(
         }
         if !real {
             if resp.hovered() {
-                hint::set_text(ui.ctx(), name, frame::tr("face.culmen.full_solo"), Caps::NONE);
+                hint::set_text(
+                    ui.ctx(),
+                    name,
+                    frame::tr("face.culmen.full_solo"),
+                    Caps::NONE,
+                );
             }
             continue;
         }
@@ -526,7 +543,11 @@ fn curve(
     };
     let thr_p = pos(bs.thr_db, out_of(bs.thr_db));
     let lo_p = pos(bs.thr_lo_db, out_of(bs.thr_lo_db));
-    let resp = ui.interact(rect, ui.id().with(("culmen-curve", band)), Sense::click_and_drag());
+    let resp = ui.interact(
+        rect,
+        ui.id().with(("culmen-curve", band)),
+        Sense::click_and_drag(),
+    );
     let hover = resp.hover_pos();
     // The limit lines: out = in − range (above), out = in + range (below), with the gain.
     let up_y = |i: f32| pos(i, i - bs.range_db + g).y;
@@ -577,7 +598,13 @@ fn curve(
             b.hline(plot.left(), plot.right(), q.y, k, p.vgrid);
         }
         let painter_clip = |b: &mut Brush, a: Pos2, z: Pos2, c: egui::Color32, hot: bool| {
-            b.dashed(&[a, z], if hot { 1.8 } else { 1.0 } * k, c, 3.0 * k, 3.0 * k);
+            b.dashed(
+                &[a, z],
+                if hot { 1.8 } else { 1.0 } * k,
+                c,
+                3.0 * k,
+                3.0 * k,
+            );
         };
         // Above: from where out = in − range meets the floor to the top's edge.
         let a0 = (LO + bs.range_db - g).max(LO);
@@ -596,7 +623,16 @@ fn curve(
             with_alpha(p.green, 0.55),
             hot == Some(Grab::Range(true)),
         );
-        two_sided(b, plot, &bs, if bs.on { col } else { p.v_dim }, 2.0 * k, p, level, k);
+        two_sided(
+            b,
+            plot,
+            &bs,
+            if bs.on { col } else { p.v_dim },
+            2.0 * k,
+            p,
+            level,
+            k,
+        );
         for (q, grab, c) in [
             (thr_p, Grab::Thr(false), p.red),
             (lo_p, Grab::Thr(true), p.green),
@@ -647,10 +683,18 @@ fn curve(
                     host.set(key(band, "ratio_lo"), ratio_of(slope), Some("curve"));
                 }
                 Grab::Range(false) => {
-                    host.set(key(band, "range"), r1(lv - out).clamp(0.0, 60.0), Some("curve"));
+                    host.set(
+                        key(band, "range"),
+                        r1(lv - out).clamp(0.0, 60.0),
+                        Some("curve"),
+                    );
                 }
                 Grab::Range(true) => {
-                    host.set(key(band, "range_lo"), r1(out - lv).clamp(0.0, 60.0), Some("curve"));
+                    host.set(
+                        key(band, "range_lo"),
+                        r1(out - lv).clamp(0.0, 60.0),
+                        Some("curve"),
+                    );
                 }
                 _ => {}
             }
@@ -744,8 +788,22 @@ fn editor(
         (p.red, p.green)
     };
     with_brush(ui.painter(), |b| {
-        for (cx, word) in cols.iter().zip(["fx.max.thr", "fx.max.ratio", "fx.max.range"]) {
-            fit_caps(b, s, m, 11.0, p.label, 0.05, Weight::Regular, Src::Key(word), 68.0).put(
+        for (cx, word) in cols
+            .iter()
+            .zip(["fx.max.thr", "fx.max.ratio", "fx.max.range"])
+        {
+            fit_caps(
+                b,
+                s,
+                m,
+                11.0,
+                p.label,
+                0.05,
+                Weight::Regular,
+                Src::Key(word),
+                68.0,
+            )
+            .put(
                 b,
                 s,
                 m,
@@ -761,7 +819,18 @@ fn editor(
         {
             let wy = ny + 178.0 + j as f32 * 26.0;
             b.circle(m.p(rx0 + 4.0, wy + 11.0), 3.6 * m.k, Fill::Solid(c));
-            fit_caps(b, s, m, 11.0, c, 0.05, Weight::SemiBold, Src::Key(word), 60.0).put(
+            fit_caps(
+                b,
+                s,
+                m,
+                11.0,
+                c,
+                0.05,
+                Weight::SemiBold,
+                Src::Key(word),
+                60.0,
+            )
+            .put(
                 b,
                 s,
                 m,
@@ -819,7 +888,12 @@ fn editor(
             cw: 68.0,
             bipolar,
             value: foot::<60, 21, 68>,
-            ..summit::small(key(band, field), label, nx + 230.0 + i as f32 * 72.0, ny + 245.0)
+            ..summit::small(
+                key(band, field),
+                label,
+                nx + 230.0 + i as f32 * 72.0,
+                ny + 245.0,
+            )
         };
         let r = enc_ui(ui, s, m, p, host, &e, pill, false);
         let h = &mut st.summit.hits;
