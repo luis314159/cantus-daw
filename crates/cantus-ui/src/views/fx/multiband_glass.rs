@@ -529,8 +529,8 @@ fn paint(
         }
         let col = glass_of(p, bn);
         let (mut lo, mut hi) = (rail, rail);
-        for i in i0..=i1 {
-            let y = ygain(mid[i]);
+        for v in &mid[i0..=i1] {
+            let y = ygain(*v);
             lo = lo.min(y);
             hi = hi.max(y);
         }

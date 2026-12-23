@@ -134,6 +134,7 @@ const COMPOSED: &[&str] = &[
     "gate",
     "tonus",
     "culmen",
+    "multiband",
 ];
 
 fn vertices_in(
@@ -208,8 +209,13 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
         // hsl(328°, 0.22).)
         if COMPOSED.contains(name) {
             use cantus_ui::views::fx::unit_view::{face, set_view};
-            // Porta's unit is «porta»; its demo is the gate's.
-            set_view(if *name == "gate" { "porta" } else { name }, face::CLASSIC);
+            // Porta's unit is «porta»; its demo is the gate's (Multiplex's the multiband's).
+            let unit = match *name {
+                "gate" => "porta",
+                "multiband" => "multiplex",
+                n => n,
+            };
+            set_view(unit, face::CLASSIC);
         }
         let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
         app.demo_editor(name);

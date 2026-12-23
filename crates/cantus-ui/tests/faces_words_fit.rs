@@ -410,3 +410,8 @@ fn tonus() {
 fn culmen() {
     fits(EffectKind::Maximizer);
 }
+
+#[test]
+fn multiplex() {
+    fits(EffectKind::Multiband);
+}

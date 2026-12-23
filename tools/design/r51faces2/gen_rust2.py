@@ -94,7 +94,13 @@ EXTRA = {
                    field="#0c1424", act0="#1c2a4a", act1="#121c33", band_key="#0f1a2e",
                    band_key_on="#13284a", hero="#eaf3ff", pointer="#eef3fb", red_p="#b3261e",
                    green_p="#17683a", slot="#04070d"),
+    "multiplex": dict(black="#000000", white="#ffffff", spec_fill="#8f80ad", xover="#e6defa", diamond="#efe9fb",
+                      meter_hot="#cdd067", meter_warm="#acd273", meter_cool="#5dce8a", meter_track="#333144",
+                      band_glass4="#9ff4b6", band_glass5="#b29ff4", band_glass6="#9fccf4", band_glass7="#f49ff0"),
 }
+# The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
+# `band_glass0` …, `groups_above` … (one line per unit).
+LISTS = ("multiplex",)
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 
@@ -106,9 +112,23 @@ KEYWORDS = {"as", "break", "const", "continue", "crate", "else", "enum", "extern
             "use", "where", "while", "async", "await", "dyn", "box", "yield", "try", "gen"}
 
 
+def listed(v):
+    """A list of colours, or a dict of them (a board's BAND_GLASS, GROUPS)."""
+    if isinstance(v, list):
+        return bool(v) and all(is_hex(c) for c in v)
+    if isinstance(v, dict):
+        return bool(v) and all(is_hex(c) for c in v.values())
+    return False
+
+
 def flat(name, v, cols, nums):
     if name.lower() in KEYWORDS:
         name = name + "_c"
+    if listed(v):
+        items = enumerate(v) if isinstance(v, list) else v.items()
+        for i, c in items:
+            cols[f"{name.lower()}{i}" if isinstance(v, list) else f"{name.lower()}_{i}"] = c
+        return
     if isinstance(v, bool):
         nums[name.lower()] = 1.0 if v else 0.0
     else:
@@ -120,6 +140,8 @@ def gen(unit):
     title = unit.capitalize()
     shared = {k: v for k, v in vars(mod).items()
               if k.isupper() and is_hex(v) and k not in SKIP}
+    if unit in LISTS:
+        shared.update({k: v for k, v in vars(mod).items() if k.isupper() and k not in SKIP and listed(v)})
     rooms = []
     for room in ROOMS:
         cols, nums = {}, {}
