@@ -21,7 +21,15 @@
 //!
 //! Comparatio never changes your mix: the mix heard is the input to the bit; a render (an
 //! export, a stem, a freeze) hears the mix, never the reference (ADR 0143).
+//!
+//! Since round 51 the window is **«La diferencia»** (`comparatio_difference.rs`,
+//! `comparatio_glass.rs`, ADR 0190's way): two loudness towers either side of one hero glass
+//! (the balances, the difference with the match EQ on it, the stereo band by band), the
+//! selector between the loudness match, the match EQ and the blind test, the reference strip
+//! along the foot. The console and cards it wore before stay as *Classic* in the ⋯ menu
+//! (`unit_views`: `{"comparatio": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::fxa_cells::{self as cells, Item};
@@ -52,6 +60,18 @@ mod demo;
 pub mod picture;
 #[path = "comparatio_screen.rs"]
 pub mod screen;
+/// «La diferencia», the face of round 51.
+#[path = "comparatio_difference.rs"]
+pub mod difference;
+/// Its displays: the towers, the hero glass, the overview.
+#[path = "comparatio_glass.rs"]
+pub mod glass;
+
+/// Its two faces: «La diferencia» (the default) and the console before it.
+pub const FACES: Faces = Faces {
+    unit: "comparatio",
+    own: ("difference", "face.comparatio.new"),
+};
 
 use picture::{num, Heard, Picture};
 
@@ -126,6 +146,10 @@ pub struct State {
     pub dragging: Option<(f32, f32)>,
     /// Where the reference's overview was drawn last frame (tests drag across it).
     pub overview: Option<Rect>,
+    /// What «La diferencia» remembers (round 51).
+    pub face: difference::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 #[derive(Debug, Default)]
@@ -225,6 +249,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Comparatio, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.comparatio = st;
     out
 }
@@ -234,18 +262,30 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
-    let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+    let mut out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            st.display = Some(difference::body_ui(host, st, ui, s, body, &tel));
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // At rest, «La diferencia» asks for no frame (ADR 0192).
+    out.at_rest = !classic && st.face.resting;
     out
 }
 

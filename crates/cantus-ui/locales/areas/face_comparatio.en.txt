@@ -1,1 +1,30 @@
 # Round 51's Comparatio face (docs/round51/faces4.md).
+face.comparatio.new = The difference
+face.comparatio.integrated = Integrated
+face.comparatio.time = time at each loudness
+face.comparatio.st_width = Stereo width
+face.comparatio.st_corr = Correlation
+face.comparatio.stereo = Stereo
+face.comparatio.width_row = Width
+face.comparatio.corr_row = Correlation
+face.comparatio.width_key = 0 = mono
+face.comparatio.corr_key = +1 = mono
+face.comparatio.band_lows = below 200 Hz
+face.comparatio.band_mids = 200 Hz – 4 kHz
+face.comparatio.band_highs = above 4 kHz
+face.comparatio.eqmax = Most change
+face.comparatio.match.0 = Integrated
+face.comparatio.match.1 = Short-term
+face.comparatio.match.2 = By hand
+face.comparatio.refl.0 = What has played
+face.comparatio.refl.1 = Whole file
+face.comparatio.sync.0 = Its own playhead
+face.comparatio.sync.1 = Locked to song
+face.comparatio.sync.2 = Loop
+face.comparatio.ref = {name} · {len} · {lufs} LUFS
+face.comparatio.ref_len = {name} · {len}
+face.comparatio.chance = chance of guessing: {p} %
+face.comparatio.tip.match = Which loudness the reference is matched to: the integrated loudness, the short-term loudness as it moves, or an offset you set by hand
+face.comparatio.tip.refl = Over what the reference's loudness is measured: the stretch that has played, or the whole file
+face.comparatio.tip.sync = How the reference plays: on its own playhead, locked to the song's position, or looping the stretch you set (drag across the overview)
+face.comparatio.tip.res = How finely the tonal balance is measured: thirds or sixths of an octave
