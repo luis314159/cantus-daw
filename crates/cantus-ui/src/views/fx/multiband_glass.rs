@@ -4,7 +4,8 @@
 //! and the band's transfer in its card.
 
 use super::curtains::{
-    bloom, caps, deck_of, glass_of, mono, mono_words, sans, text_w, Grab, Hover, Plus, Whole, NP,
+    bloom, caps, deck_of, glass_of, mono, mono_bold, mono_words, sans, text_w, Grab, Hover, Plus,
+    Whole, NP,
 };
 use super::{
     centre_hz, key, quick_bands, reach, remove_band, split_at, with_fmt, Flags, Hz, Menu, Ratio,
@@ -241,6 +242,166 @@ fn band_at(lay: &Layout, x: f32) -> Option<usize> {
         .find(|b| span(lay, *b).is_some_and(|(x0, x1)| x >= x0 && x < x1))
 }
 
+/// The band a split curve at board `x` belongs to: of the bands on the mid or the side
+/// alone, the one whose column is nearest (it is what lifts the side there).
+fn side_band(set: &Settings, lay: &Layout, x: f32) -> Option<usize> {
+    (0..lay.n)
+        .map(|p| lay.order[p])
+        .filter(|b| set.bands[*b].placement != Placement::Stereo)
+        .min_by(|a, b| {
+            let d = |bn: usize| {
+                span(lay, bn).map_or(f32::MAX, |(x0, x1)| {
+                    if x < x0 {
+                        x0 - x
+                    } else if x > x1 {
+                        x - x1
+                    } else {
+                        0.0
+                    }
+                })
+            };
+            d(*a).total_cmp(&d(*b))
+        })
+}
+
+/// Where the glass's words stand (board rects): the vertical lines (the grid's decades, the
+/// crossovers) give way to them, so no line runs through a word.
+pub(super) struct Holes {
+    r: [Rect; 2 * MB_BANDS + MB_BANDS + 1],
+    n: usize,
+}
+
+impl Holes {
+    fn push(&mut self, r: Rect) {
+        if self.n < self.r.len() {
+            self.r[self.n] = r;
+            self.n += 1;
+        }
+    }
+
+    /// A vertical line at board `x` down the glass, in pieces round the words; dashed when
+    /// `dash` (on, off) is given.
+    fn vline(
+        &self,
+        b: &mut Brush,
+        m: &Map,
+        x: f32,
+        w: f32,
+        c: egui::Color32,
+        dash: Option<(f32, f32)>,
+    ) {
+        let mut cuts = [(0.0f32, 0.0f32); 2 * MB_BANDS + MB_BANDS + 1];
+        let mut nc = 0;
+        for r in &self.r[..self.n] {
+            if x >= r.left() && x <= r.right() {
+                cuts[nc] = (r.top(), r.bottom());
+                nc += 1;
+            }
+        }
+        cuts[..nc].sort_by(|a, z| a.0.total_cmp(&z.0));
+        let mut y = GY0;
+        let piece = |b: &mut Brush, y0: f32, y1: f32| {
+            if y1 - y0 < 0.5 {
+                return;
+            }
+            match dash {
+                Some((on, off)) => b.dashed(&[m.p(x, y0), m.p(x, y1)], w, c, on, off),
+                None => b.vline(m.p(x, 0.0).x, m.p(0.0, y0).y, m.p(0.0, y1).y, w, c),
+            }
+        };
+        for (top, bottom) in &cuts[..nc] {
+            piece(b, y, top.max(y));
+            y = y.max(*bottom);
+        }
+        piece(b, y, GY1);
+    }
+}
+
+/// The words' rects in the glass, as [`glass_words`] lays them.
+#[allow(clippy::too_many_arguments)]
+fn holes(
+    b: &Brush,
+    s: &Style,
+    m: &Map,
+    st: &State,
+    set: &Settings,
+    lay: &Layout,
+    bands: &Bands,
+) -> Holes {
+    let mut h = Holes {
+        r: [Rect::NOTHING; 2 * MB_BANDS + MB_BANDS + 1],
+        n: 0,
+    };
+    if lay.n == 0 {
+        return h;
+    }
+    // The legend: one row.
+    let words = sans(11.0, egui::Color32::TRANSPARENT, Weight::Regular);
+    let mut x = GX0 + 12.0;
+    for (i, (gap, key)) in [
+        (19.0, "face.multiplex.curtain"),
+        (21.0, "face.multiplex.deepest"),
+        (19.0, "face.multiplex.range"),
+        (15.0, "face.multiplex.own"),
+        (19.0, "mb.flag_side"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i == 4 && !bands.split {
+            continue;
+        }
+        x += gap + text_w(b, s, m, &words, Src::Key(key)) + 14.0;
+    }
+    let (y0, y1) = (GY0 + 4.0, GY0 + 23.0);
+    h.push(Rect::from_min_max(pos2(GX0 + 8.0, y0), pos2(x - 10.0, y1)));
+    // Each column's readings, and its free key's word.
+    let rows = key_rows(set, lay);
+    for pos in 0..lay.n {
+        let bn = lay.order[pos];
+        let band = &set.bands[bn];
+        let Some((x0, x1)) = span(lay, bn) else {
+            continue;
+        };
+        let show_lo = lower_on(band) || st.selected == Some(bn);
+        let mut wide = 0.0f32;
+        let mut n = 0.0;
+        for (lower, thr, ratio) in [
+            (false, band.thr_db, band.ratio),
+            (true, band.thr_lo_db, band.ratio_lo),
+        ] {
+            if lower && !show_lo {
+                continue;
+            }
+            n += 1.0;
+            with_fmt(
+                format_args!("{} \u{b7} {}", Whole(thr), Ratio(ratio)),
+                |t| {
+                    let tw = text_w(b, s, m, &words, Src::Str(t));
+                    if x0 + 26.0 + tw <= x1 - 4.0 {
+                        wide = wide.max(tw);
+                    }
+                },
+            );
+        }
+        if wide > 0.0 {
+            h.push(Rect::from_min_max(
+                pos2(x0 + 24.0, LV0 + 3.0),
+                pos2(x0 + 28.0 + wide, LV0 + 18.0 + (n - 1.0) * 13.0),
+            ));
+        }
+        if let Some(ky) = rows[bn] {
+            let kx0 = fx(band.key_lo_hz);
+            let w = text_w(b, s, m, &words, Src::Key("mb.flag_key"));
+            h.push(Rect::from_min_max(
+                pos2(kx0 - 8.0 - w, ky - 6.0),
+                pos2(kx0 - 4.0, ky + 7.0),
+            ));
+        }
+    }
+    h
+}
+
 /// The glass's geometry, in one mesh, clipped to it.
 #[allow(clippy::too_many_arguments)]
 fn paint(
@@ -253,6 +414,7 @@ fn paint(
     tel: &[f32; 64],
     bands: &Bands,
     hot: Option<Grab>,
+    holes: &Holes,
 ) {
     let k = m.k;
     let sel = st.selected;
@@ -314,7 +476,7 @@ fn paint(
         } else {
             p.grid
         };
-        b.vline(m.p(fx(dec), 0.0).x, m.p(0.0, GY0).y, m.p(0.0, GY1).y, k, c);
+        holes.vline(b, m, fx(dec), k, c, None);
     }
     // The spectrum: the input a faint body and a line, the output a bright line.
     if st.pre.len() == super::POINTS && st.pre.iter().any(|v| *v > -119.0) {
@@ -446,7 +608,7 @@ fn paint(
                 continue;
             }
             let (xa, xb) = (point(i).0, point(i + 1).0);
-            let col = band_at(lay, (xa + xb) * 0.5).map_or(p.ph_ink, |bn| glass_of(p, bn));
+            let col = side_band(set, lay, (xa + xb) * 0.5).map_or(p.ph_ink, |bn| glass_of(p, bn));
             let (ya, yb) = (ygain(side[i]), ygain(side[i + 1]));
             let (ra, rb, sa, sb) = (m.p(xa, rail), m.p(xb, rail), m.p(xa, ya), m.p(xb, yb));
             let (c0, c1) = (with_alpha(col, 0.18), with_alpha(col, 0.42));
@@ -485,12 +647,13 @@ fn paint(
     for pos in 1..lay.n {
         let x = fx(lay.crossovers[pos - 1]);
         let held = hot == Some(Grab::Crossover(lay.order[pos]));
-        b.dashed(
-            &[m.p(x, GY0), m.p(x, GY1)],
+        holes.vline(
+            b,
+            m,
+            x,
             if held { 2.0 * k } else { k },
             with_alpha(p.xover, if held { 1.0 } else { 0.55 }),
-            2.0 * k,
-            3.0 * k,
+            Some((2.0 * k, 3.0 * k)),
         );
     }
     // Each band's own gain: a dot at its gain in its column's middle, the picked one ringed.
@@ -639,7 +802,7 @@ fn glass_words(
 ) {
     let k = m.k;
     if lay.n == 0 {
-        sans(13.0, p.ph_ink, Weight::Medium).put(
+        sans(13.0, p.ph_ink, Weight::Regular).put(
             b,
             s,
             m,
@@ -652,7 +815,7 @@ fn glass_words(
     }
     // The legend.
     let c = p.ph_dim;
-    let words = sans(11.0, c, Weight::Medium);
+    let words = sans(11.0, c, Weight::Regular);
     let (mut x, y) = (GX0 + 12.0, GY0 + 18.0);
     let items: &[(u8, Src<'static>)] = &[
         (0, Src::Key("face.multiplex.curtain")),
@@ -745,7 +908,7 @@ fn glass_words(
             let ry = LV0 + 14.0 + row * 13.0;
             row += 1.0;
             let ink = if on { col } else { p.ph_dim };
-            let w = sans(11.0, ink, Weight::Medium);
+            let w = sans(11.0, ink, Weight::Regular);
             with_fmt(
                 format_args!("{} \u{b7} {}", Whole(thr), Ratio(ratio)),
                 |t| {
@@ -817,7 +980,7 @@ fn frame_words(
             )
         });
     }
-    sans(11.0, p.dim, Weight::Medium).put(
+    sans(11.0, p.dim, Weight::Regular).put(
         b,
         s,
         m,
@@ -851,7 +1014,7 @@ fn frame_words(
             Src::Str(text),
         );
     }
-    sans(11.0, p.dim, Weight::Medium).put(
+    sans(11.0, p.dim, Weight::Regular).put(
         b,
         s,
         m,
@@ -870,7 +1033,7 @@ fn frame_words(
         let col = deck_of(p, bn);
         let picked = st.selected == Some(bn);
         let g = tel[T_GAIN + bn];
-        let vw_words = mono(12.0, col);
+        let vw_words = mono_bold(12.0, col);
         let fw_words = sans(11.0, col, Weight::SemiBold);
         let (vw, fw) = with_fmt(format_args!("{}", Plus(g)), |t| {
             let vw = text_w(b, s, m, &vw_words, Src::Str(t));
@@ -892,10 +1055,14 @@ fn frame_words(
         let xl = (cx - tot * 0.5).clamp(x0 + 2.0, (x1 - 2.0 - tot).max(x0 + 2.0));
         let c = m.p(xl + 9.0, GY0 - 13.0);
         st.face.hits.badges[bn] = m.r(xl, GY0 - 23.0, tot.max(20.0), 20.0);
-        b.circle(c, 9.0 * k, Fill::Solid(if picked { col } else { p.glass }));
+        // On the light deck (Paper) the disc is the deck's well and the lit one's number
+        // white: the board's dark disc held its number at 2.8:1 there.
+        let disc = if p.light { p.well } else { p.glass };
+        let lit_ink = if p.light { p.white } else { p.glass };
+        b.circle(c, 9.0 * k, Fill::Solid(if picked { col } else { disc }));
         b.circle_stroke(c, 9.0 * k, 1.6 * k, col);
         with_fmt(format_args!("{}", bn + 1), |t| {
-            sans(11.5, if picked { p.glass } else { col }, Weight::SemiBold).put(
+            sans(11.5, if picked { lit_ink } else { col }, Weight::SemiBold).put(
                 b,
                 s,
                 m,
@@ -942,7 +1109,7 @@ fn frame_words(
         let hz = lay.crossovers[pos - 1];
         let x = fx(hz);
         let held = hot == Some(Grab::Crossover(bn));
-        let words = mono(11.5, p.ink);
+        let words = mono_bold(11.5, p.ink);
         let zero = text_w(b, s, m, &words, Src::Str("0"));
         let w = with_fmt(format_args!("{}", Hz(hz)), |t| {
             t.split(' ')
@@ -974,6 +1141,7 @@ fn frame_words(
                 t,
                 11.5,
                 p.ink,
+                true,
             );
         });
         st.face.hits.xovers[bn] = wr;
@@ -1006,7 +1174,7 @@ fn frame_words(
         }
         axis.put(b, s, m, (at, GY1 + 21.0), lw + 4.0, align, Src::Str(lab));
     }
-    sans(11.0, p.dim, Weight::Medium).put(
+    sans(11.0, p.dim, Weight::Regular).put(
         b,
         s,
         m,
@@ -1070,7 +1238,8 @@ pub(super) fn glass(
     st.face.hits.badges = [Rect::NOTHING; MB_BANDS];
     st.face.hits.xovers = [Rect::NOTHING; MB_BANDS];
     with_brush(&ui.painter_at(g.expand(2.0 * k)), |b| {
-        paint(b, m, p, st, set, lay, tel, &bands, hot);
+        let holes = holes(b, s, m, st, set, lay, &bands);
+        paint(b, m, p, st, set, lay, tel, &bands, hot, &holes);
         glass_words(b, s, m, p, st, set, lay, &bands);
     });
     with_brush(ui.painter(), |b| {
@@ -1418,10 +1587,11 @@ pub(super) fn transfer(
                     t,
                     11.0,
                     p.ph_ink,
+                    false,
                 );
             },
         );
-        sans(11.0, p.ph_dim, Weight::Medium).put(
+        sans(11.0, p.ph_dim, Weight::Regular).put(
             b,
             s,
             m,

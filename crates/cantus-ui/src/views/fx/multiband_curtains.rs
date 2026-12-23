@@ -24,8 +24,8 @@ use super::super::controls;
 use super::super::frame;
 use super::super::host::{FxHost, KeySource, KeyTarget};
 use super::{
-    flip, key, key_set, Hz, Ratio, State, KEY_LABELS, KEY_TIPS, LISTEN_LABELS, LISTEN_TIPS,
-    MODE_LABELS, MODE_TIPS, PLACE_LABELS, PLACE_TIPS, SLOPE_LABELS, SLOPE_TIPS,
+    flip, key, key_set, remove_band, Hz, Ratio, State, KEY_LABELS, KEY_TIPS, LISTEN_LABELS,
+    LISTEN_TIPS, MODE_LABELS, MODE_TIPS, PLACE_LABELS, PLACE_TIPS, SLOPE_LABELS, SLOPE_TIPS,
 };
 use crate::kit::board as part;
 use crate::kit::brush::Baked;
@@ -276,6 +276,13 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     w
 }
 
+/// The boards' mono at 600 (the bands' gains over their columns, the crossovers' wells).
+pub(super) fn mono_bold(size: f32, color: Color32) -> Words {
+    let mut w = mono(size, color);
+    w.face = Some((Weight::SemiBold, false));
+    w
+}
+
 /// How wide `src` reads in `words`, board points.
 pub(super) fn text_w(b: &Brush, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f32 {
     use crate::kit::text::{self as ktext, Elide, Face as TFace, Policy, Text};
@@ -312,8 +319,13 @@ pub(super) fn mono_words(
     text: &str,
     size: f32,
     ink: Color32,
+    bold: bool,
 ) -> f32 {
-    let w = mono(size, ink);
+    let w = if bold {
+        mono_bold(size, ink)
+    } else {
+        mono(size, ink)
+    };
     let space = text_w(b, s, m, &w, Src::Str("0"));
     let mut total = 0.0;
     for (i, word) in text.split(' ').enumerate() {
@@ -538,7 +550,7 @@ pub(super) fn seg(
         let words = if i == chosen {
             sans(11.5, p.seg_on_ink, Weight::SemiBold)
         } else {
-            sans(11.5, p.seg_ink, Weight::Medium)
+            sans(11.5, p.seg_ink, Weight::Regular)
         };
         words.put(
             b,
@@ -649,7 +661,7 @@ pub(super) fn value(
 ) {
     let (num, unit) = split(text);
     let nw = mono(size, ink);
-    let uw = sans(11.0, dim, Weight::Medium);
+    let uw = sans(11.0, dim, Weight::Regular);
     let vw = text_w(b, s, m, &nw, Src::Str(num));
     let w_u = if unit.is_empty() {
         0.0
@@ -935,7 +947,7 @@ fn knob_cell(
     let name = if kn.hero {
         sans(12.0, p.label, Weight::SemiBold)
     } else {
-        sans(11.5, p.label, Weight::Medium)
+        sans(11.5, p.label, Weight::Regular)
     };
     name.put(
         b,
@@ -1083,7 +1095,7 @@ fn head(
         host.set("listen", i as f32, None);
     }
     with_brush(ui.painter(), |b| {
-        sans(11.0, p.dim, Weight::Medium).put(
+        sans(11.0, p.dim, Weight::Regular).put(
             b,
             s,
             m,
@@ -1126,7 +1138,7 @@ fn menu_box(
         if st.hovered || open {
             b.rrect(r, 3.0 * k, Fill::Solid(with_alpha(p.ink, 0.05)));
         }
-        sans(12.0, p.ink, Weight::Medium).put(
+        sans(12.0, p.ink, Weight::Regular).put(
             b,
             s,
             m,
@@ -1286,14 +1298,14 @@ fn head_words(
 ) {
     let keyed = set.bands.iter().filter(|b| b.used && b.key_ext).count();
     st.words.prepare(lay.n, keyed);
-    let words = sans(11.5, p.dim, Weight::Medium);
+    let words = sans(11.5, p.dim, Weight::Regular);
     let at = (1024.0, 63.5);
     let w = 1024.0 - 842.0;
     with_brush(ui.painter(), |b| match hover {
         Some(h) => super::with_fmt(
             format_args!("{}  \u{b7}  {}  \u{b7}  {}", Hz(h.hz), super::Note(h.hz), h),
             |text| {
-                sans(11.5, p.ink, Weight::Medium).put(
+                sans(11.5, p.ink, Weight::Regular).put(
                     b,
                     s,
                     m,
@@ -1508,7 +1520,7 @@ fn band_card(
         st.face.now.band = None;
         // The same card, empty, so the window does not jump when the first band comes.
         with_brush(ui.painter(), |bb| {
-            sans(12.0, p.dim, Weight::Medium).put(
+            sans(12.0, p.dim, Weight::Regular).put(
                 bb,
                 s,
                 m,
@@ -1572,7 +1584,17 @@ fn band_card(
                 Hz(hi.unwrap_or(super::HI_HZ))
             ),
             |t| {
-                mono_words(bb, s, m, (ix, y + 50.0), egui::Align::Min, t, 11.5, p.dim);
+                mono_words(
+                    bb,
+                    s,
+                    m,
+                    (ix, y + 50.0),
+                    egui::Align::Min,
+                    t,
+                    11.5,
+                    p.dim,
+                    false,
+                );
             },
         );
         // The rules: what is right of each is not the group's before.
@@ -1710,6 +1732,10 @@ fn band_card(
             Caps::NONE,
         );
     }
+    if rresp.clicked() {
+        remove_band(host, st, b);
+        return;
+    }
 
     // The transfer, ABOVE, then BELOW and KEY, then RESPONSE.
     super::glass::transfer(host, st, ui, s, m, p, b, &band, tel);
@@ -1794,15 +1820,15 @@ fn band_card(
             !band.key_free,
         ),
         (
-            small(b, "knee", "fx.mb.knee", 0, 530.0, gr),
+            small(b, "knee", "fx.mb.knee", 0, 527.0, gr),
             &pill_width,
             false,
         ),
-        (small(b, "att", "fx.mb.att", 1, 530.0, gr), &pill_ms, false),
-        (small(b, "rel", "fx.mb.rel", 2, 530.0, gr), &pill_ms, false),
-        (small(b, "la", "fx.mb.la", 3, 530.0, gr), &pill_la, false),
+        (small(b, "att", "fx.mb.att", 1, 527.0, gr), &pill_ms, false),
+        (small(b, "rel", "fx.mb.rel", 2, 527.0, gr), &pill_ms, false),
+        (small(b, "la", "fx.mb.la", 3, 527.0, gr), &pill_la, false),
         (
-            small(b, "gain", "fx.mb.gain", 4, 530.0, gr),
+            small(b, "gain", "fx.mb.gain", 4, 527.0, gr),
             &pill_plus,
             false,
         ),
