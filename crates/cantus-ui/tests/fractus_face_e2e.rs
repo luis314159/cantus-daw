@@ -221,9 +221,12 @@ impl Rig {
     /// A control moved by a drag (up, or down when up moves nothing), then undone.
     fn nudge(&mut self, rect: Rect, key: &str) {
         let before = self.get(key);
-        self.drag(rect.center(), Vec2::new(0.0, -60.0));
-        if self.get(key) == before {
-            self.drag(rect.center(), Vec2::new(0.0, 60.0));
+        // Up, else down; a two-way switch's knob needs a longer throw.
+        for dy in [-60.0, 60.0, -180.0, 180.0] {
+            self.drag(rect.center(), Vec2::new(0.0, dy));
+            if self.get(key) != before {
+                break;
+            }
         }
         assert_ne!(self.get(key), before, "{key} dragged");
         self.app.undo();
@@ -530,15 +533,16 @@ fn the_lanes_read_what_the_engine_runs() {
     for _ in 0..80 {
         loud = loud.max(heard(&mut proc, 6));
         r.frames(1);
-        let tel = r.app.fx_telemetry_of(r.fx, EffectKind::Glitch);
-        let now = r.app.fx.fractus.face.now;
-        assert_eq!(
-            now,
-            fr::display::Reading::of(&tel),
-            "the face reads the unit's telemetry"
-        );
-        lit |= now.active != 0;
+        lit |= r.app.fx.fractus.face.now.active != 0;
     }
+    r.frames(1);
+    let tel = r.app.fx_telemetry_of(r.fx, EffectKind::Glitch);
+    let now = r.app.fx.fractus.face.now;
+    assert_eq!(
+        now,
+        fr::display::Reading::of(&tel),
+        "the face reads the unit's telemetry"
+    );
     assert!(loud > 1e-3, "the part plays");
     assert!(lit, "a lane sounds as the playhead crosses its block");
     let now = r.app.fx.fractus.face.now;

@@ -287,7 +287,7 @@ fn scope(b: &mut Brush, s: &Style, m: &Map, p: &FractusInk, now: &Reading, spec:
             Src::Str(&t),
         );
     }
-    sans(11.0, p.sc_dim, Weight::Medium).put(
+    sans(11.0, p.sc_dim, Weight::Regular).put(
         b,
         s,
         m,

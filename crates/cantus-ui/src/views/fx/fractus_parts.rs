@@ -45,7 +45,8 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
 
 /// The board's mono at 600.
 pub(super) fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
+    let mut w = Words::new(size, color).mono_strong();
+    w.size = size;
     w.face = Some((Weight::SemiBold, false));
     w
 }
@@ -88,7 +89,7 @@ pub(super) fn value(
     let (num, unit) = bd::split(text);
     let nw = mono(size, ink);
     let vw = text_w(b, s, m, &nw, Src::Str(num));
-    let uw_words = sans(11.0, unit_ink, Weight::Medium);
+    let uw_words = sans(11.0, unit_ink, Weight::Regular);
     let uw = if unit.is_empty() {
         0.0
     } else {
@@ -366,7 +367,7 @@ pub(super) fn cap(
             (r + 2.2) * k,
             part::ang(v.min(from)),
             part::ang(v.max(from)),
-            2.6 * k,
+            3.0 * k,
             col,
             true,
         );
@@ -395,14 +396,18 @@ pub(super) fn cap(
     b.circle(
         c,
         cr * k,
-        Fill::V(mix(p.cap1, p.cap0, 0.45), mix(p.cap1, p.cap2, 0.75)),
+        Fill::V(mix(p.cap1, p.cap0, 0.6), mix(p.cap1, p.cap2, 0.55)),
     );
     let spot = c + vec2(-0.24 * cr, -0.4 * cr) * k;
     b.radial(
         Rect::from_center_size(c, egui::Vec2::splat(2.0 * cr * k)),
         spot,
         egui::Vec2::splat(0.53 * cr * k),
-        &[(0.0, p.cap0), (1.0, with_alpha(p.cap0, 0.0))],
+        &[
+            (0.0, p.cap0),
+            (0.5, with_alpha(p.cap0, 0.7)),
+            (1.0, with_alpha(p.cap0, 0.0)),
+        ],
         10,
     );
     let a = part::ang(v);
@@ -467,7 +472,7 @@ fn knob_cell(
         return;
     };
     let k = m.k;
-    sans(11.5, p.label, Weight::Medium).put(
+    sans(11.5, p.label, Weight::Regular).put(
         b,
         s,
         m,
@@ -605,7 +610,7 @@ pub(super) fn key(
     let words = if on {
         sans(11.5, p.key_on_ink, Weight::SemiBold)
     } else {
-        sans(11.5, p.key_ink, Weight::Medium)
+        sans(11.5, p.key_ink, Weight::Regular)
     };
     words.put(
         b,

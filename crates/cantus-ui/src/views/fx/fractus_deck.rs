@@ -234,7 +234,7 @@ fn caption(
     w: f32,
     key: &'static str,
 ) {
-    sans(11.5, p.label, Weight::Medium).put(
+    sans(11.5, p.label, Weight::Regular).put(
         b,
         s,
         m,
@@ -337,7 +337,7 @@ pub(super) fn show(
                 .iter()
                 .enumerate()
             {
-                sans(11.5, p.dim, Weight::Medium).put(
+                sans(11.5, p.dim, Weight::Regular).put(
                     b,
                     s,
                     m,
@@ -376,7 +376,7 @@ pub(super) fn show(
                         .iter()
                         .enumerate()
                     {
-                        sans(11.5, p.dim, Weight::Medium).put(
+                        sans(11.5, p.dim, Weight::Regular).put(
                             b,
                             s,
                             m,

@@ -153,8 +153,11 @@ pub struct Face {
     /// lane's first).
     pub at: Option<u16>,
     pub hits: Hits,
-    /// What the unit's telemetry said this frame (tests read it).
+    /// What the unit's telemetry said, as the face shows it: this frame's while the unit
+    /// sounds or the song plays, else the last it heard (tests read it).
     pub now: Reading,
+    /// The song played when it was heard (the steps run only then).
+    pub playing: bool,
     /// The telemetry's reading last frame, and when it last moved.
     heard: Option<[u32; 6]>,
     moved_at: Option<f64>,
@@ -168,24 +171,41 @@ impl Face {
         self.moved_at.is_some() || self.gesture.is_some()
     }
 
-    /// Note this frame's reading at `now` (seconds).
-    fn hear(&mut self, r: &Reading, now: f64) {
-        let first = r.shown().first().map_or(0, |g| g.0.to_bits());
-        let key = [
-            r.phase.to_bits(),
-            r.active,
-            r.notes,
-            r.grains.to_bits(),
-            first,
-            u32::from(r.frozen),
-        ];
-        if r.seen && self.heard.is_some_and(|h| h != key) {
-            self.moved_at = Some(now);
-        } else if self.moved_at.is_some_and(|t| now - t > STALE_S || now < t) {
+    /// Note this frame's telemetry at `now` (seconds). The face holds what it last heard
+    /// while the unit is still — the song stopped (the steps rest) and nothing sounding —
+    /// so the grains of a silent cloud do not wander over the glass (ADR 0192).
+    fn hear(&mut self, tel: &[f32; 64], now: f64) {
+        use cantus_dsp::modfx_clock::tel as clock;
+        let r = Reading::of(tel);
+        let playing = tel[clock::PLAYING] >= 0.5;
+        let audible = tel[clock::IN_PEAK].max(tel[clock::OUT_PEAK]) > -100.0;
+        if !r.seen {
+            // No report (another editor analysed, the unit bypassed): nothing on the glass.
+            self.now = r;
+            self.playing = false;
+            self.heard = None;
             self.moved_at = None;
+            return;
         }
-        if r.seen {
+        if playing || audible || r.notes != 0 || r.frozen {
+            let first = r.shown().first().map_or(0, |g| g.0.to_bits());
+            let key = [
+                r.phase.to_bits(),
+                r.active,
+                r.notes,
+                r.grains.to_bits(),
+                first,
+                u32::from(r.frozen) | u32::from(playing) << 1,
+            ];
+            if self.heard.is_some_and(|h| h != key) {
+                self.moved_at = Some(now);
+            }
             self.heard = Some(key);
+            self.now = r;
+            self.playing = playing;
+        }
+        if self.moved_at.is_some_and(|t| now - t > STALE_S || now < t) {
+            self.moved_at = None;
         }
     }
 
@@ -231,10 +251,10 @@ pub(super) fn body_ui(
     let m = Map::window_of(body, WINDOW.0, WINDOW.1);
     let s = modfx::body(s).scaled(m.k);
     let p = ink();
-    let now = Reading::of(tel);
     let time = ui.input(|i| i.time);
-    st.face.hear(&now, time);
-    st.face.now = now;
+    st.face.hear(tel, time);
+    let now = st.face.now;
+    let playing = st.face.playing;
     st.face.hits.knobs.clear();
     st.face.hits.keys.clear();
     let spec = host.spec().clone();
@@ -247,7 +267,16 @@ pub(super) fn body_ui(
         );
         let glass = parts::bezel(b, &m, &p, LANES_AT, LANES_TOP);
         bezel_words(b, &s, &m, &p, &spec);
-        laid = Some(lanes(b, &s, &m, &p, &now, &spec, st.face.lane, picked));
+        laid = Some(lanes(
+            b,
+            &s,
+            &m,
+            &p,
+            (&now, playing),
+            &spec,
+            st.face.lane,
+            picked,
+        ));
         st.face.hits.lanes = m.r(glass.0, glass.1, glass.2, glass.3);
     });
     // The pointer on the lanes: a press picks the lane and the block under it, then paints.
@@ -328,7 +357,7 @@ fn lanes(
     s: &Style,
     m: &Map,
     p: &FractusInk,
-    now: &Reading,
+    (now, running): (&Reading, bool),
     spec: &EffectSpec,
     picked_lane: usize,
     picked: Option<Block>,
@@ -339,7 +368,7 @@ fn lanes(
     let per_beat = (steps / (4 * bars)).max(1);
     let sw = (SX1 - SX0) / steps as f32;
     let cells = sw >= 7.0;
-    let playing = now.seen && now.steps == steps;
+    let playing = running && now.seen && now.steps == steps;
     let glow = bloom(p);
     // The beats numbered over the pads, the one playing bright.
     if per_beat as f32 * sw >= 14.0 {
@@ -576,8 +605,8 @@ fn lanes(
             );
         }
     }
-    // The playhead, where the cycle is.
-    if now.seen {
+    // The playhead, where the cycle is (the steps rest while the song stops).
+    if playing {
         let px = SX0 + now.phase.clamp(0.0, 1.0) * (SX1 - SX0);
         let sx = m.p(px, 0.0).x;
         b.vline(
@@ -656,7 +685,7 @@ fn foot(
     } else {
         let bar = m.r(SX0, LEDY - 2.0, SX1 - SX0, 4.0);
         b.rrect(bar, 2.0 * k, Fill::Solid(p.led_off));
-        if now.seen {
+        if playing {
             let to = SX0 + now.phase.clamp(0.0, 1.0) * (SX1 - SX0);
             b.rrect(
                 m.r(SX0, LEDY - 2.0, to - SX0, 4.0),
@@ -668,7 +697,7 @@ fn foot(
     // The counter: the step playing in seven segments (faint eights at rest), its cycle after.
     let n = if playing { now.step + 1 } else { 0 };
     let digits = if steps >= 100 { 3 } else { 2 };
-    let (dw, dh) = (8.6, 12.6);
+    let (dw, dh) = (11.0, 14.0);
     let mut x = NX0;
     let mut lead = true;
     for d in (0..digits).rev() {
@@ -682,10 +711,10 @@ fn foot(
             } else {
                 with_alpha(p.pink_hi, 0.12)
             };
-            super::art::digit(b, r, if playing { v as u8 } else { 8 }, col);
+            super::art::digit_ghost(b, r, if playing { v as u8 } else { 8 }, col, 0.03);
         }
         if !blank || d == 0 {
-            x += dw + 1.6;
+            x += dw + 1.4;
         }
     }
     let mut t = String::new();
