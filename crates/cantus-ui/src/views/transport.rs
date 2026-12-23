@@ -25,9 +25,9 @@ mod keys;
 pub mod layout;
 #[path = "transport_menus.rs"]
 pub(crate) mod menus;
-/// r51:w-editors — the Edit menu's rows in order (the tests read them).
-pub use menus::edit_menu_keys;
 pub use menus::view_menu_ticks;
+/// r51:w-editors — the Edit menu's rows in order (the tests read them).
+pub use menus::{edit_menu_keys, edit_menu_walked};
 #[path = "transport_meter.rs"]
 mod meter;
 #[path = "transport_metro.rs"]

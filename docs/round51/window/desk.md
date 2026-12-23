@@ -368,3 +368,18 @@ clean.
     «Tracks»;
   - scrolled sideways (Shift and the wheel), the row names stay where they were;
   - back at the top, the corner reads «Mixer strips» again.
+- **«Imán ›» as board W15 draws it.** It is a submenu now, FL's Snap menu. The page turns
+  in place, as View's *Panels ▸* does, and opens fresh on the first page each time. On it:
+  - ‹ Back;
+  - the magnet's switch, with its lit icon and the same action as before;
+  - the toolbar's grid list itself (`arrangement::tools::grid_rows`, one source for the
+    toolbar's menu and this page): the six values, Triplets with its key, Follow the zoom;
+  - «Sin ajuste», the toolbar field's word for the magnet off.
+
+  A grid picked here does what the toolbar's does (`tools::pick_grid`: the value set, the
+  magnet on). Tests:
+  - `select_more_e2e::the_edit_menus_snap_page_picks_the_toolbars_grid`: Edit → Snap → 1/8,
+    the toolbar reads 1/8 and the switch is unchanged; then No snap and the switch, as
+    clicks through the window;
+  - `keyboard_reach::the_edit_menus_snap_page_is_walked_and_chosen_from_the_keyboard`: the
+    row lit with the arrows, Enter turns the page, its 11 rows walked, Enter on 1/8.

@@ -312,9 +312,10 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 .align(egui::RectAlign::BOTTOM_START)
                 .align_alternatives(&[])
                 .gap(BAR_MENU_GAP)
-                // r46:grooves — View turns to its *Panels ▸* page in place: a click inside it
-                // does not close it (each of its rows closes it as it runs).
-                .close_behavior(if i == 3 {
+                // r46:grooves — View turns to its *Panels ▸* page in place, and Edit (r51:window)
+                // to its «Snap ›»: a click inside them does not close them (each of their rows
+                // closes it as it runs).
+                .close_behavior(if i == 3 || i == 1 {
                     egui::PopupCloseBehavior::CloseOnClickOutside
                 } else {
                     egui::PopupCloseBehavior::CloseOnClick
@@ -363,7 +364,8 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 // too: a click inside it does not close the tree (each row closes it as it
                 // runs), as on the bar.
                 let mut config = egui::containers::menu::MenuConfig::find(ui);
-                if i == 3 {
+                if i == 3 || i == 1 {
+                    // r51:window — and Edit's «Snap ›».
                     config = config.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
                 }
                 egui::containers::menu::SubMenuButton::new(t(key))
@@ -381,7 +383,7 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
 fn menu_body(app: &mut CantusApp, ui: &mut Ui, i: usize, room: f32, opening: bool) {
     crate::kit::menu::fit_in(ui, room, opening, |ui| match i {
         0 => file_menu(app, ui),
-        1 => edit_menu(app, ui),
+        1 => edit_menu(app, ui, opening), // r51:window — a fresh Edit opens on its first page
         2 => clip_menu(app, ui),
         3 => view_menu(app, ui, opening), // r46:grooves — a fresh menu opens on its first page
         4 => options_menu(app, ui),
@@ -452,6 +454,11 @@ enum Do {
     /// its following the playhead, toggled.
     ToggleSnap,
     ToggleFollow,
+    /// r51:window — the Edit menu's «Snap ›» page (board W15, FL's Snap menu): the switch,
+    /// the toolbar's grid list (`arrangement::tools::grid_rows`) and «No snap».
+    SnapPage,
+    Grid(crate::views::arrangement::tools::GridPick),
+    SnapOff,
     Band,
     Separator,
 }
@@ -582,7 +589,7 @@ fn bar_list(app: &CantusApp, ui: &mut Ui, rows: &[Row], width: f32) -> Option<Do
                     label,
                     check: r.check,
                     shortcut: k.as_deref(),
-                    submenu: matches!(r.what, Do::PanelsPage), // r46:grooves
+                    submenu: matches!(r.what, Do::PanelsPage | Do::SnapPage), // r46:grooves, r51:window
                     enabled: r.enabled,
                 },
             }
@@ -600,6 +607,9 @@ fn run_row(app: &mut CantusApp, ctx: &egui::Context, what: Do) {
         // r51:w-editors
         Do::ToggleSnap => app.arrangement.snap = !app.arrangement.snap,
         Do::ToggleFollow => app.arrangement.follow = !app.arrangement.follow,
+        Do::Grid(pick) => crate::views::arrangement::tools::pick_grid(&mut app.arrangement, pick),
+        Do::SnapOff => app.arrangement.snap = false,
+        Do::SnapPage => {}
 
         Do::Run(a) => app.run_action(a),
         Do::Command(c) => c.run(app, ctx),
@@ -662,9 +672,74 @@ fn file_menu(app: &mut CantusApp, ui: &mut Ui) {
     bar_menu(app, ui, &rows);
 }
 
-fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
-    let rows = edit_rows(app);
-    bar_menu(app, ui, &rows);
+/// The Edit menu, on its first page or on «Snap ›» (r51:window, board W15): the page turns
+/// in place, as the View menu's *Panels ▸* does.
+fn edit_menu(app: &mut CantusApp, ui: &mut Ui, opening: bool) {
+    let page = Id::new(EDIT_PAGE);
+    if opening {
+        ui.ctx().data_mut(|d| d.remove_temp::<bool>(page));
+    }
+    let pass = ui.ctx().cumulative_pass_nr();
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(Id::new(EDIT_SEEN), pass));
+    let snap = ui.ctx().data(|d| d.get_temp::<bool>(page)).unwrap_or(false);
+    let rows = if snap { snap_rows(app) } else { edit_rows(app) };
+    let Some(what) = bar_list(app, ui, &rows, 240.0) else {
+        return;
+    };
+    let ctx = ui.ctx().clone();
+    match what {
+        Do::SnapPage => {
+            ctx.data_mut(|d| d.insert_temp(page, true));
+        }
+        Do::MainPage => {
+            ctx.data_mut(|d| d.remove_temp::<bool>(page));
+        }
+        other => {
+            ctx.data_mut(|d| d.remove_temp::<bool>(page));
+            ui.close();
+            run_row(app, &ctx, other);
+        }
+    }
+}
+
+/// r51:window — the temporary memory that the Edit menu shows its «Snap ›» page, and the
+/// pass it was last drawn in.
+const EDIT_PAGE: &str = "edit-menu-snap";
+const EDIT_SEEN: &str = "edit-menu-seen";
+
+/// r51:window — the Edit menu's «Snap ›» page (board W15; FL's Snap menu lists the grid):
+/// the way back, the magnet's switch as the first page has it, the toolbar's grid list
+/// (one source, `arrangement::tools::grid_rows`, so a choice in either shows in both), and
+/// «No snap», the toolbar field's word for the magnet off.
+fn snap_rows(app: &CantusApp) -> Vec<Row> {
+    use crate::keymap::Action;
+    let v = &app.arrangement;
+    let mut rows = vec![
+        Row::new("arrange.menu.back", Do::MainPage),
+        Row::separator(),
+        Row::new("menu51.snap", Do::ToggleSnap)
+            .lit("snap", v.snap)
+            .key(Action::ToggleSnap),
+        Row::separator(),
+    ];
+    for g in crate::views::arrangement::tools::grid_rows(v.grid, v.grid_auto) {
+        let Some(pick) = g.pick else {
+            rows.push(Row::separator());
+            continue;
+        };
+        let mut row = Row::new(g.label, Do::Grid(pick));
+        row.check = g.check;
+        if g.triplets {
+            row = row.key(Action::GridTriplets);
+        }
+        rows.push(row);
+    }
+    rows.push(Row::separator());
+    let mut off = Row::new("arrange.grid.off", Do::SnapOff);
+    off.check = crate::kit::menu::Check::Radio(!v.snap);
+    rows.push(off);
+    rows
 }
 
 /// r51:w-editors — the Edit menu as the board W15 (`menu51.py`, `menus-A-*`) orders it: Undo
@@ -712,9 +787,8 @@ fn edit_rows(app: &CantusApp) -> Vec<Row> {
         Row::run(Action::SelectLinked, "menu51.select_linked"),
         Row::run(Action::ClearSelection, "menu51.select_none"),
         Row::separator(),
-        Row::new("menu51.snap", Do::ToggleSnap)
-            .lit("snap", app.arrangement.snap)
-            .key(Action::ToggleSnap),
+        // r51:window — «Snap ›»: the board's submenu, the switch and the grid on its page.
+        Row::new("menu51.snap", Do::SnapPage).lit("snap", app.arrangement.snap),
         Row::new("menu51.follow", Do::ToggleFollow)
             .lit("follow", app.arrangement.follow)
             .key(Action::ToggleFollow),
@@ -732,6 +806,21 @@ pub fn edit_menu_keys(app: &CantusApp) -> Vec<String> {
     edit_rows(app)
         .into_iter()
         .filter(|r| !matches!(r.what, Do::Separator))
+        .map(|r| match (r.what, r.words) {
+            (Do::Undo, _) => "menu.undo".to_string(),
+            (Do::Redo, _) => "menu.redo".to_string(),
+            (_, Words::Key(k)) => k.to_string(),
+            (_, Words::Text(t)) => t,
+        })
+        .collect()
+}
+
+/// r51:window — the Edit menu's rows the keys walk (enabled, not a title or a line), by their
+/// words, in order: the arrows count over these (`menu_keys`).
+pub fn edit_menu_walked(app: &CantusApp) -> Vec<String> {
+    edit_rows(app)
+        .into_iter()
+        .filter(|r| r.enabled && !matches!(r.what, Do::Separator | Do::Band))
         .map(|r| match (r.what, r.words) {
             (Do::Undo, _) => "menu.undo".to_string(),
             (Do::Redo, _) => "menu.redo".to_string(),
@@ -812,12 +901,15 @@ const VIEW_SEEN: &str = "view-menu-seen";
 /// on its first page.
 fn view_page_forget_when_closed(ctx: &egui::Context) {
     let pass = ctx.cumulative_pass_nr();
-    let seen = ctx.data(|d| d.get_temp::<u64>(Id::new(VIEW_SEEN)));
-    if seen.is_some_and(|s| s + 1 < pass) {
-        ctx.data_mut(|d| {
-            d.remove_temp::<bool>(Id::new(VIEW_PAGE));
-            d.remove_temp::<u64>(Id::new(VIEW_SEEN));
-        });
+    // r51:window — the Edit menu's «Snap ›» page the same way.
+    for (page, seen) in [(VIEW_PAGE, VIEW_SEEN), (EDIT_PAGE, EDIT_SEEN)] {
+        let last = ctx.data(|d| d.get_temp::<u64>(Id::new(seen)));
+        if last.is_some_and(|s| s + 1 < pass) {
+            ctx.data_mut(|d| {
+                d.remove_temp::<bool>(Id::new(page));
+                d.remove_temp::<u64>(Id::new(seen));
+            });
+        }
     }
 }
 

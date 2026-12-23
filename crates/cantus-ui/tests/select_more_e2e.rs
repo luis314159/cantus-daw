@@ -1,9 +1,9 @@
-//! r51:window — board W15's «Select» section, its two rows the app lacked: «Same colour» and
-//! «Invert selection», reached as a user reaches them (the paths rig: `CantusApp::assemble`,
-//! the whole window, the pointer). A clip right-clicked → *Select the same colour* → every
-//! clip painted in its colour (its own, or its track's); the empty timeline right-clicked →
-//! *Invert the selection* → the rest; the top bar's Edit menu inverts it back. Selection is
-//! the view's, as Select all's is: no undo step.
+//! r51:window — board W15's rows the app lacked: «Same colour» and «Invert selection» in
+//! the «Select» section, and «Snap ›» with the grid on its page, reached as a user reaches
+//! them (the paths rig: `CantusApp::assemble`, the whole window, the pointer). A clip
+//! right-clicked → *Select the same colour* → every clip painted in its colour (its own, or
+//! its track's); the empty timeline right-clicked → *Invert the selection* → the rest; the top
+//! bar's Edit menu inverts it back. Selection is the view's, as Select all's is: no undo step.
 
 mod paths_rig;
 
@@ -156,4 +156,59 @@ fn same_colour_with_nothing_selected_says_what_to_select() {
     // Inverting nothing in the arrangement is every clip.
     r.app.run_action(cantus_ui::keymap::Action::InvertSelection);
     assert_eq!(selected(&r), ["Blue 1", "Blue 2", "Red 1", "Red 2"]);
+}
+
+/// r51:window — board W15's «Snap ›»: Edit → Snap → 1/8, and the arrangement's toolbar reads
+/// 1/8 (one list for both, `arrangement::tools::grid_rows`); the magnet's switch is unchanged.
+/// The page's switch and «No snap» turn the magnet off, and the toolbar says so.
+#[test]
+fn the_edit_menus_snap_page_picks_the_toolbars_grid() {
+    data();
+    let mut r = rig();
+    r.app.arrangement.snap = true;
+    r.app.arrangement.grid = Ticks::beats(4);
+    r.app.arrangement.grid_auto = false;
+    r.idle(2);
+    let leaf = r
+        .leaf_of(Pane::Arrangement)
+        .expect("the arrangement's area");
+    r.must_in("1 bar", leaf);
+    let open_page = |r: &mut Rig| {
+        let edit = r.must("Edit");
+        r.click(edit.center());
+        r.idle(3);
+        let snap = r.must("Snap");
+        r.click(snap.center());
+        r.idle(3);
+        r.must("‹ Back");
+    };
+    open_page(&mut r);
+    let eighth = r.must("1/8");
+    r.click(eighth.center());
+    r.idle(3);
+    assert_eq!(r.app.arrangement.grid, Ticks(cantus_core::PPQ / 2));
+    assert!(r.app.arrangement.snap, "the switch is unchanged");
+    assert!(r.text("‹ Back").is_none(), "the menu closed");
+    r.must_in("1/8", leaf);
+    // «No snap» at the page's foot: the magnet off, the toolbar's field says so.
+    open_page(&mut r);
+    let off = r.must("No snap");
+    r.click(off.center());
+    r.idle(3);
+    assert!(!r.app.arrangement.snap);
+    r.must_in("No snap", leaf);
+    // The switch at the page's top: on again, the grid kept.
+    open_page(&mut r);
+    let switch = r
+        .texts
+        .iter()
+        .rev()
+        .find(|t| t.text.trim() == "Snap" && t.seen.is_positive())
+        .map(|t| t.seen)
+        .expect("the page's switch");
+    r.click(switch.center());
+    r.idle(3);
+    assert!(r.app.arrangement.snap);
+    assert_eq!(r.app.arrangement.grid, Ticks(cantus_core::PPQ / 2));
+    r.must_in("1/8", leaf);
 }
