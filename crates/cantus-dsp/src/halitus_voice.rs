@@ -454,7 +454,12 @@ impl Voice {
         } else {
             0.0
         };
-        self.onset_tau = data::ONSET_TAU[s.inst.index()][self.anchor];
+        // v60: a settle per note has its own time
+        self.onset_tau = if data::SETTLE_NOTE[s.inst.index()][self.anchor].is_empty() {
+            data::ONSET_TAU[s.inst.index()][self.anchor]
+        } else {
+            super::bore::settle_at(s.inst.index(), self.anchor, s.midi as f64).1 / 1000.0
+        };
         self.n_out = 0;
         self.slur_x = -1.0;
         self.dip_x = -1.0;

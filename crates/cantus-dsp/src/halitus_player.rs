@@ -23,7 +23,7 @@
 //! follows only [`data::COLOUR_HOLD`] of the law; the attack, the accent and the release keep
 //! all of it.
 
-use super::bore::{release_stop, Breath};
+use super::bore::{release_stop, settle_at, Breath};
 use super::data;
 use super::noise::{BandNoise, Biquad, Pink};
 use super::{Instrument, SR_LOOP, TICK};
@@ -75,6 +75,8 @@ pub struct Articulation {
     /// v34: the breath's settle after the tongue's release, on the level only: the two
     /// neighbour dynamics (pp … ff as 0 … 4) and the share of each, already weighted.
     pub settle: [(usize, f64); 2],
+    /// v60: the note's place from its instrument's lowest (the settle per note's curve).
+    pub note: usize,
     /// v36: the onset's colour, the two neighbour dynamics' τ (ms) and amplitude (dB an
     /// octave, already weighted; per note since v58); the tilt is −A e^(−t/τ) from the
     /// tongue's release.
@@ -127,9 +129,10 @@ impl Articulation {
             accent_db: lerp(accent(i), accent(i + 1)),
             inst: k,
             settle: [
-                (i, data::SETTLE[k][i].0 * (1.0 - a)),
-                (i + 1, data::SETTLE[k][i + 1].0 * a),
+                (i, settle_at(k, i, m).0 * (1.0 - a)),
+                (i + 1, settle_at(k, i + 1, m).0 * a),
             ],
+            note: midi.saturating_sub(inst.range().0) as usize,
             onset: [(t0.oc_ms, t0.oc_db * (1.0 - a)), (t1.oc_ms, t1.oc_db * a)],
             burst: [
                 (t0.burst_ms, t0.burst_db * (1.0 - a)),
@@ -160,6 +163,7 @@ impl Default for Articulation {
             accent_db: 0.0,
             inst: 0,
             settle: [(0, 0.0), (1, 0.0)],
+            note: 0,
             onset: [(50.0, 0.0), (50.0, 0.0)],
             burst: [(30.0, 0.0), (30.0, 0.0)],
             bloom: [(0, 0.0), (1, 0.0)],
@@ -526,7 +530,7 @@ impl Player {
         // colour does not (the colour's share slowed the attacks' loudness, round 8)
         for &(d, a) in &self.art.settle {
             if a != 0.0 {
-                b30 -= a * breath.settle(self.art.inst, d, c);
+                b30 -= a * breath.settle(self.art.inst, d, c, self.art.note);
             }
         }
         // v39: the held note blooms, then relaxes: flat from the release to t1, a raised cosine

@@ -306,6 +306,32 @@ pub struct Breath {
     /// v34's settle per instrument (alto, tenor; v36) and dynamic (pp … ff): the attack's breath times its decay from the
     /// tongue's release, smoothed at 30 Hz; a note subtracts it times its share.
     s30: [[Vec<f64>; 5]; 2],
+    /// v60: a dynamic's settle per note ([`data::SETTLE_NOTE`]), each note's own curve from its
+    /// instrument's lowest note up; empty where the dynamic has none.
+    s30n: [[Vec<Vec<f64>>; 5]; 2],
+}
+
+/// v60: the settle (the share a missing at the release, its time constant in ms) of instrument
+/// `k` (alto, tenor) at dynamic `d` (pp … ff as 0 … 4) for note `midi`: [`data::SETTLE_NOTE`]'s
+/// line where the dynamic has one, else [`data::SETTLE`]'s.
+pub fn settle_at(k: usize, d: usize, midi: f64) -> (f64, f64) {
+    let pts = data::SETTLE_NOTE[k][d];
+    if pts.is_empty() {
+        return data::SETTLE[k][d];
+    }
+    // straight between the points, flat past the ends (no allocation: a note's start reads it)
+    let n = pts.len();
+    if n == 1 || midi <= pts[0].0 {
+        return (pts[0].1, pts[0].2);
+    }
+    for j in 1..n {
+        let (p0, p1) = (pts[j - 1], pts[j]);
+        if midi <= p1.0 {
+            let u = (midi - p0.0) / (p1.0 - p0.0);
+            return (p0.1 + (p1.1 - p0.1) * u, p0.2 + (p1.2 - p0.2) * u);
+        }
+    }
+    (pts[n - 1].1, pts[n - 1].2)
 }
 
 /// `sosfiltfilt(butter(2, fc), x)` for a signal that starts at rest at `x[0]` and ends held
@@ -393,6 +419,30 @@ impl Breath {
         let (s30, s8) = release(0);
         let (m30, m8) = release(1);
         let (l30, l8) = release(2);
+        // v60: the settle per note where a dynamic has one
+        let s30n = std::array::from_fn(|k| {
+            std::array::from_fn(|d| {
+                if data::SETTLE_NOTE[k][d].is_empty() {
+                    return Vec::new();
+                }
+                let inst = if k == 0 {
+                    Instrument::Alto
+                } else {
+                    Instrument::Tenor
+                };
+                let (lo, hi) = inst.range();
+                (lo..=hi)
+                    .map(|m| {
+                        let (a, ms) = settle_at(k, d, m as f64);
+                        if a == 0.0 {
+                            vec![0.0]
+                        } else {
+                            accent(ms).0
+                        }
+                    })
+                    .collect()
+            })
+        });
         Breath {
             a30,
             a8,
@@ -401,13 +451,20 @@ impl Breath {
             k30: [k30a, k30t],
             k8: [k8a, k8t],
             s30: settle,
+            s30n,
         }
     }
 
     /// v34's settle of instrument `k` (alto, tenor) and dynamic `d` (pp … ff as 0 … 4) at
-    /// control tick `c`, for a share of 1 (v36: per instrument).
-    pub fn settle(&self, k: usize, d: usize, c: usize) -> f64 {
-        let s = &self.s30[k][d];
+    /// control tick `c`, for a share of 1 (v36: per instrument; v60: per note, `note` its
+    /// place from the instrument's lowest, where the dynamic has a settle per note).
+    pub fn settle(&self, k: usize, d: usize, c: usize, note: usize) -> f64 {
+        let per = &self.s30n[k][d];
+        let s = if per.is_empty() {
+            &self.s30[k][d]
+        } else {
+            &per[note.min(per.len() - 1)]
+        };
         s[c.min(s.len() - 1)]
     }
 

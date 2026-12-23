@@ -117,8 +117,13 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// `DSP_VERSION` 43 (round 25, part 5: slurs across the register key): the slurred alto
 /// -14.06 -> -13.62 dBFS, max |Δ| 0.982, the difference +4.0 dB re the old (its slurs cross
 /// the key); the tongued alto and the tenor did not move. 42's: 0xc520_de86_fbab_cf5d.
-const GOLDEN_ALTO: u64 = 0xd15a_8737_9d18_b95d;
-const GOLDEN_ALTO_TONGUED: u64 = 0x2398_b900_3f5f_9dbd;
+/// `DSP_VERSION` 44 (round 25, part 6, v60: the alto's pp onset): the phrase's soft notes swell
+/// in per note: the slurred alto -13.62 -> -13.72 dBFS, max |Δ| 0.033, -30.5 dB re the old; the
+/// tongued alto (legato off, no slur's code) -13.66 -> -13.66, max |Δ| 0.031, -32.3 dB — it no
+/// longer pins 40's bits, the default sound moved under it; the tenor did not move. 43's:
+/// 0xd15a_8737_9d18_b95d and 0x2398_b900_3f5f_9dbd.
+const GOLDEN_ALTO: u64 = 0xae20_cc2a_01bd_bf4d;
+const GOLDEN_ALTO_TONGUED: u64 = 0xf17b_3922_0a36_8925;
 const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 
 #[test]

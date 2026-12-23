@@ -212,7 +212,14 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(al, 78, 0).dgamma, 0.04);
     assert_eq!(t(al, 73, 2).dgamma, 0.03);
     assert_eq!(t(al, 68, 2).dgamma, 0.0);
+    // (v60: the alto's low pp onset colour is pp's own; every other term p reads from pp's row)
     assert_eq!(t(al, 73, 1), t(al, 73, 0));
+    let (a0, a1) = (t(al, 56, 0), t(al, 56, 1));
+    assert_eq!(
+        (a1.dgamma, a1.noise_db, a1.leak_db),
+        (a0.dgamma, a0.noise_db, a0.leak_db)
+    );
+    assert!(a0.oc_db > 0.0 && a1.oc_db == 0.0);
     assert_eq!(t(al, 73, 3), t(al, 73, 4));
     assert_eq!(t(te, 50, 4).dgamma, 0.0);
     // v22: the turbulence per note; the jitter follows it down, never up
@@ -356,8 +363,17 @@ fn v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp() {
     // mf: the level's breath comes in SETTLE's share under its held value and reaches it
     let (a, tau) = data::SETTLE[0][2];
     assert!(a > 0.0 && data::SETTLE[1][0].0 == 0.0 && data::SETTLE[1][1].0 == 0.0);
-    // v36: the alto's pp swells in (its takes 6-13 dB under the held level at 25-50 ms)
-    assert!(data::SETTLE[0][0].0 >= 0.5 && data::SETTLE[0][0].1 == 100.0);
+    // v36: the alto's pp swells in (its takes 6-13 dB under the held level at 25-50 ms); v60:
+    // per note, slower low (TinySOL's pp rises in 130-670 ms), p keeps v36's
+    assert!(data::SETTLE[0][1] == (0.75, 100.0) && !data::SETTLE_NOTE[0][0].is_empty());
+    assert_eq!(super::bore::settle_at(0, 0, 56.0), (0.8, 380.0));
+    assert_eq!(super::bore::settle_at(0, 0, 50.0), (0.8, 380.0));
+    let (a64, t64) = super::bore::settle_at(0, 0, 64.0);
+    assert!(
+        (a64 - 0.8).abs() < 1e-12 && (t64 - 96.0).abs() < 1e-9,
+        "{t64}"
+    );
+    assert_eq!(super::bore::settle_at(0, 2, 64.0), data::SETTLE[0][2]);
     let art = Articulation::of(Instrument::Alto, 61, 2.0);
     let mut flat = art;
     flat.settle = [(0, 0.0), (1, 0.0)];
@@ -411,8 +427,9 @@ fn v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp() {
 }
 
 /// v36 (round 9): the onset's colour at mf, −A e^(−t/τ) dB an octave from the tongue's
-/// release (per note since v58); none at pp and ff, to the bit; it touches neither the level's
-/// nor the colour's breath (the voice turns it about the note's power octave).
+/// release (per note since v58); none at p, ff and the tenor's pp, to the bit (v60: the alto's
+/// pp has its own); it touches neither the level's nor the colour's breath (the voice turns it
+/// about the note's power octave).
 #[test]
 fn v36s_onset_colour_darkens_the_mf_onset_only() {
     use super::player::{Articulation, Player, FS_CTRL};
@@ -422,7 +439,20 @@ fn v36s_onset_colour_darkens_the_mf_onset_only() {
         for midi in lo..=hi {
             assert!(inst.terms(midi, 2).oc_db > 0.0 && inst.terms(midi, 2).oc_ms > 0.0);
             for d in [0usize, 1, 3, 4] {
-                assert_eq!(inst.terms(midi, d).oc_db, 0.0);
+                if d == 0 && inst == Instrument::Alto && midi < 64 {
+                    // v60: the alto's low pp brightens late (TinySOL's upper partials 140-170
+                    // ms after the first): 12 dB an octave at 56, 6 at 61, none from 64
+                    let got = inst.terms(midi, d).oc_db;
+                    let want = if midi <= 56 {
+                        12.0
+                    } else {
+                        12.0 - 6.0 * (midi as f64 - 56.0) / 5.0
+                    };
+                    assert!(midi > 61 || (got - want).abs() < 1e-9, "{midi}: {got}");
+                    assert_eq!(inst.terms(midi, d).oc_ms, 250.0);
+                } else {
+                    assert_eq!(inst.terms(midi, d).oc_db, 0.0);
+                }
             }
         }
     }
@@ -619,7 +649,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v59");
+    assert_eq!(data::VERSION, "v60");
 }
 
 #[test]

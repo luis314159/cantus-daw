@@ -202,7 +202,7 @@ def note_terms(p):
                 cr = (p.get("cwander_reg") or {}).get(inst)
                 if cr:                    # v58: the colour's fast wander per register
                     cf *= cr[0] if m.voice(midi, inst, p).register == 1 else cr[1]
-                oc = (p.get("onset_colour") or {}).get(inst, {}).get(key)
+                oc = m.dyn_entry((p.get("onset_colour") or {}).get(inst), d)   # v60: p apart from pp
                 if oc and isinstance(oc[0], (list, tuple)):   # v58: per note
                     oc = (at(oc, 1), at(oc, 2))
                 oc = tuple(oc) if oc and oc[0] else (0.0, 50.0)
@@ -274,9 +274,24 @@ def build():
       "/// time constant (ms); the level's breath is times 1 - a e^(-t / tau) from the release (v36:\n"
       "/// per instrument, the alto's pp swells in).\n"
       "pub const SETTLE: [[(f64, f64); 5]; 2] = [\n")
+    def per_note(v):
+        return isinstance(v, (list, tuple)) and len(v) > 0 and isinstance(v[0], (list, tuple))
     for i in ("alto", "tenor"):
-        sts = [sti[i].get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 50.0) for d in DYNS]
+        sts = [m.dyn_entry(sti[i], d) or (0.0, 50.0) for d in DYNS]
+        # v60: a dynamic's settle per note goes to SETTLE_NOTE; here its first point (unused)
+        sts = [(v[0][1], v[0][2]) if per_note(v) else v for v in sts]
         w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in sts) + "],\n")
+    w("];\n")
+    w("/// v60: a dynamic's settle per note, (MIDI, a, ms) straight between the notes and flat past\n"
+      "/// the ends, per instrument (alto, tenor) and dynamic; empty: [`SETTLE`]'s.\n"
+      "pub type SettleNote = &'static [(f64, f64, f64)];\n"
+      "pub const SETTLE_NOTE: [[SettleNote; 5]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        cells = []
+        for d in DYNS:
+            v = m.dyn_entry(sti[i], d)
+            cells.append("&[" + ", ".join(f"({fl(q[0])}, {fl(q[1])}, {fl(q[2])})" for q in v) + "]" if per_note(v) else "&[]")
+        w("    [" + ", ".join(cells) + "],\n")
     w("];\n")
     # v36: the onset's colour, now per note (`NoteTerms::oc_db`, `oc_ms`; v58)
     oci = p.get("onset_colour") or {}
@@ -323,10 +338,13 @@ def build():
       "/// the whole range's the air between them, raised by the note's `air_db`.\n"
       f"pub const EQ_PARTIALS: bool = {'true' if p['eq_partials'] else 'false'};\n"
       f"pub const PARTIAL_LOBE: f64 = {fl(m.PARTIAL_LOBE)};\n")
+    assert not p.get("htrim"), "the engine has no per-partial trim (v60a's trial)"
     taus = []
     for inst in ("alto", "tenor"):
         st = (p["settle"] or {}).get(inst) or {}
-        taus.append([((st.get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 90.0))[1]) / 1000.0 for d in DYNS])
+        # (v60: a settle per note has its own time, `SETTLE_NOTE`; here its first point's)
+        taus.append([((lambda v: (v[0][1], v[0][2]) if per_note(v) else v)(m.dyn_entry(st, d) or (0.0, 90.0)))[1] / 1000.0
+                     for d in DYNS])
     w("/// v52: the onset's level follows the partials' (`NoteTerms::onset_db`), gone with this time\n"
       "/// constant (s) per instrument (alto, tenor) and dynamic: the breath's settle, 90 ms where none.\n"
       "pub const ONSET_TAU: [[f64; 5]; 2] = [" + ", ".join("[" + ", ".join(fl(x) for x in r) + "]" for r in taus) + "];\n")

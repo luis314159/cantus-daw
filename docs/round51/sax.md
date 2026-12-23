@@ -1331,6 +1331,59 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 25, part 6: the alto's pp attack (v60, DSP 44, 2026-12-23)
+
+**The swaps first** (winds/w0 analysis 35). At the alto's soft cells the held envelope closed 29 %
+of the distance and the first 80 ms 16 %; at its upper register the envelope 14-52 % and the
+amplitude motion up to 25 %.
+
+**The soft class was two dynamics.** The measure had pooled TinySOL's pp and Weresax's p against
+the model's pp render. Kept apart (the model rendered at each), the alto's p attack is already
+near its takes (3.6-5.4 JND) and its pp far (7-18): TinySOL's pp swells in over 130-670 ms with its
+upper partials later, where the model rose in 165-190 ms at every note.
+
+**What changed (v60).** The pp settle per note (56 380 ms, 61 150, 66 60, 68 200, 73 200, 78 50;
+`data::SETTLE_NOTE`, `bore::settle_at`, each note's curve built with the tables, the onset's v52
+time following it) and a darker onset at the low pp notes alone (12 dB an octave over 250 ms at
+56, 6 at 61, none from 64, where TinySOL's upper partials do not come late); p keeps its own
+entries, unchanged (the reference's `dyn_entry`, the emitter reading the dynamic itself). Fitted
+on the calibration cells, then held back by the engine's battery: the first fit (12 dB at every
+note, 61 300 ms) read better in the reference (held-out attack 5.51 / 6.13, fresh 6.13 / 6.91) but
+the engine, on its tuned breath, rose too slowly at 61 and 66 (ATTACK) and too bluntly at 78 pp.
+
+| alto, pp and p apart (JND, median / mean) | DSP 43 | **DSP 44** |
+|---|---|---|
+| attack, held out | 5.60 / 7.23 | **5.60 / 6.40** |
+| attack, fresh | 6.54 / 8.12 | **6.50 / 7.47** |
+| the pp cells' attack, held out / fresh | 11.74 / 12.69, 14.46 / 14.45 | **7.78 / 9.46, 12.28 / 11.70** |
+| held motion / held spectrum, held out | 3.27 / 3.52, 4.09 / 4.55 | 3.27 / 3.52, 4.09 / 4.55 |
+| held motion / held spectrum, fresh | 3.45 / 3.69, 4.29 / 4.75 | 3.45 / 3.72, 4.39 / 4.77 |
+| the reference's battery | 16 | 16 (the same cells) |
+| the engine's battery (4 seeds) | 18 | **18** (the same cells) |
+| G8 (16 seeds) | 60 of 60 | **60 of 60** |
+| CPU ratio (10 runs) | 1.22 | 1.21 (1.10-1.30, a busy machine) |
+
+The pp cells: held out 52 18.1 → 12.2, 58 13.2 → 5.5, 60 13.7 → 5.9; fresh 55 14.4 → 7.7, 57 20.1
+→ 13.2, 59 15.5 → 8.3. Worse: fresh 79 and 80 pp (12.5 → 13.4, 12.4 → 13.9), and the fresh held
+spectrum's median by 0.1. The tenor did not move; so the three approved cuts are as they were.
+
+**Not taken.**
+- *The top notes' second partial.* From 72 up every class's h2 sits 10-25 dB over the takes'. Partial
+  2's lobe -8 dB from 73 (v60a) closed the upper cells on held-out and fresh notes, but the
+  battery's AIR gate flagged alto C♯5's air at mf and ff (its partials lower, its air re them
+  higher); -5 dB the same. The air has to move with it: the next step.
+- *The upper register's motion.* The second register's wander ×1.5 and ×2 read worse (motion
+  3.42 → 3.64, 3.74 on the calibration cells) and left 78 unmoved: not the wander's amount.
+
+- **`DSP_VERSION` 44.** Both alto goldens moved (the phrase's soft notes): slurred −13.62 → −13.72
+  dBFS, max |Δ| 0.033, −30.5 dB re the old; tongued −13.66 → −13.66, max |Δ| 0.031, −32.3 dB (it
+  no longer pins DSP 40's bits: the default sound moved under it). The tenor did not move.
+- **Tests:** `cantus-dsp` halitus 37 of 37 (the settle per note, p's own onset colour);
+  `cantus-engine` halitus_image 1, inst_contract 59, inst_halitus 7, null_tests 26, rt_memory's
+  halitus 1; clippy `-D warnings` clean; the reference's winds tests 48 of 48 (its v60 class run again on the final values). No ui code changed.
+- **The owner's page:** `escucha-rust\escucha-sax-alto-pp-r25.html` — six held-out and fresh pp
+  notes, the real take against v59 and v60 (the reference's renders), blind.
+
 ## Future task: the per-mode radiation (written 2026-12-23; not scheduled)
 
 **Why.** Each note radiates through its own measured response (`bore::tilt_filter`: 8 192 taps,
