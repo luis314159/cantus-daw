@@ -48,8 +48,6 @@ pub(super) fn show(
     let lo = -st.range_db;
     let x = |d: f32| rect.left() + ((d - lo) / -lo).clamp(0.0, 1.0) * rect.width();
     let y = |d: f32| rect.bottom() - ((d - lo) / -lo).clamp(0.0, 1.0) * rect.height();
-    let dx_of = |px: f32| lo + (px - rect.left()) / rect.width() * -lo;
-    let dy_of = |py: f32| lo + (rect.bottom() - py) / rect.height() * -lo;
     let mix = cs.mix;
     let out_of = |d: f32| d - mix * effective_gain_reduction_db(d, cs);
     let fb = cs.detector().feedback;
@@ -215,7 +213,37 @@ pub(super) fn show(
         }
     });
 
-    // Gestures.
+    curve_gestures(host, st, ui, cs, rect, &resp, k);
+}
+
+/// The transfer's gestures on its plot `rect` (in across, out up, the editor's scale): drag
+/// the threshold point, the slope above it (the ratio, with click stops; Shift for free),
+/// the knee rings or the dashed range floor; the wheel widens the knee (one step of undo a
+/// burst); a double-click puts back 4:1 and a 6 dB knee. Paper and needle's chart shares it.
+pub(super) fn curve_gestures(
+    host: &mut dyn FxHost,
+    st: &mut State,
+    ui: &mut egui::Ui,
+    cs: &CompSettings,
+    rect: Rect,
+    resp: &egui::Response,
+    k: f32,
+) {
+    let lo = -st.range_db;
+    let x = |d: f32| rect.left() + ((d - lo) / -lo).clamp(0.0, 1.0) * rect.width();
+    let y = |d: f32| rect.bottom() - ((d - lo) / -lo).clamp(0.0, 1.0) * rect.height();
+    let dx_of = |px: f32| lo + (px - rect.left()) / rect.width() * -lo;
+    let dy_of = |py: f32| lo + (rect.bottom() - py) / rect.height() * -lo;
+    let mix = cs.mix;
+    let out_of = |d: f32| d - mix * effective_gain_reduction_db(d, cs);
+    let floor_shown = cs.range_db < -lo;
+    let t_pt = pos2(x(cs.threshold_db), y(out_of(cs.threshold_db)));
+    let k_lo = cs.threshold_db - cs.knee_db * 0.5;
+    let k_hi = cs.threshold_db + cs.knee_db * 0.5;
+    let k_pts = [
+        pos2(x(k_lo), y(out_of(k_lo))),
+        pos2(x(k_hi), y(out_of(k_hi))),
+    ];
     let shift = ui.input(|i| i.modifiers.shift);
     if resp.drag_started() {
         if let Some(pt) = ui.input(|i| i.pointer.press_origin()) {

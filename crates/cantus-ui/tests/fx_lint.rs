@@ -67,6 +67,11 @@ const ON_THE_KIT: &[&str] = &[
     "views/comp_editor/history.rs",
     "views/comp_editor/key.rs",
     "views/comp_editor/transfer.rs",
+    // r51:faces4 — Comprimo's paper and needle: its palette is kit/skin/boards_comprimo.rs.
+    "views/comp_editor/paper.rs",
+    "views/comp_editor/paper_chart.rs",
+    "views/comp_editor/paper_deck.rs",
+    "views/comp_editor/paper_key.rs",
     "views/eq_editor.rs",
     "views/eq_editor_display.rs",
     "views/eq_editor_panel.rs",
