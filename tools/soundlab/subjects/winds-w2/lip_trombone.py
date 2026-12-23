@@ -1438,6 +1438,12 @@ def tb_controls(n, sr, dur, dyn, p, seed):
             on = on * (1 + ov * rise_ * np.exp(-np.maximum(t - t0_, 0) / ovs))
         else:
             on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / ovs))
+    st_ = p.get("settle")
+    if st_:                         # round 26: the breath's last part arrives slowly (the takes'
+        # loudness and brightness reach the held note's over 100-200 ms; v74's by 60-80 ms):
+        # (share, ms), or one per dynamic; the share missing at the tongue, gone with the time
+        st_ = st_[dyn] if isinstance(st_, dict) else st_
+        on = on * (1 - st_[0] * np.exp(-np.maximum(t - p["t_tongue"], 0) / (st_[1] / 1000.0)))
     rel = np.clip(1 - (t - dur) / p["t_release"], 0, 1)
     gam = g0 * on * rel
     LAST["gam_env"] = gam.copy()    # the course without the breath's wander (the press follows it)

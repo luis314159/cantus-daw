@@ -4,6 +4,8 @@ trombone's tool lives in its repository; the method and the distances are unchan
 
     python -I tb_swap26.py rank v74 [cells] [--out DIR]     # cells "41-mf,46-ff" (default: all 21)
     python -I tb_swap26.py table [--out DIR]                 # the ranking from the cells done so far
+    python -I tb_swap26.py attack v74 46-pp,60-ff            # the attack's course: take, other, model
+    python -I tb_swap26.py var v74 46-pp,60-ff "settle=(0.3,60.0) | settle=(0.5,80.0)"   # variants
 
 Per cell (target note x pp/mf/ff), the TinySOL take (Iowa stays held out: it is read only as the
 yardstick below, never swapped) against the model's render (3.4 s, the cell's own seed). Both are
@@ -271,6 +273,75 @@ def table(out):
               f"  | pp {by['pp']:+.0%} mf {by['mf']:+.0%} ff {by['ff']:+.0%}")
 
 
+def attack_course(x, f):
+    """The first 150 ms as the att distance reads it (t 0 is 20 ms before the onset): the short-term
+    loudness re the held part's (dB) and the specific loudness's centroid (ERB-number), per 10 ms."""
+    y = match(x)
+    tc = percept.timecourse(y[:int(1.2 * SR)], SR, scale=percept.spl_scale(y, SR))
+    hold = (tc["t"] >= 0.5) & (tc["t"] < 1.0)
+    Nh = float(np.mean(tc["N"][hold]))
+    en = percept.erb_number(tc["fc"])
+    hc = float(np.sum(en[:, None] * tc["N1"][:, hold]) / np.sum(tc["N1"][:, hold]))
+    rows = []
+    for t in np.arange(0.0, 0.151, 0.01):
+        j = int(np.argmin(np.abs(tc["t"] - t)))
+        n1 = tc["N1"][:, j]
+        rows.append((t, 10 * np.log10(max(tc["N"][j], 1e-6) / Nh), float(np.sum(en * n1) / max(np.sum(n1), 1e-9)) - hc))
+    return rows
+
+
+def attack(ver, cells):
+    """Per cell: the take's, the other trombone's and the model's attack course."""
+    import lip_trombone
+    for midi, dyn in cells:
+        e = take(midi, dyn, ("tinysol-trombone",))
+        ei = take(midi, dyn, ("iowa-trombone",))
+        ym, _ = lip_trombone.tb_render(midi, dyn, DUR, version=ver)
+        clips = {"take": C.read(e).astype(float), "model": np.asarray(ym, float)}
+        if ei is not None:
+            clips["other"] = C.read(ei).astype(float)
+        fn = C.midi_hz(midi)
+        cs = {}
+        for k, x in clips.items():
+            (x,), _ = aligned([x], 3.3)
+            cs[k] = attack_course(x, fn)
+        print(f"{midi}-{dyn}  loudness re held (dB) | centroid re held (ERB)", flush=True)
+        for i, t in enumerate(cs["take"]):
+            print(f"  {1000 * t[0]:4.0f} ms  " + "  ".join(f"{k} {cs[k][i][1]:+6.1f}" for k in cs) + "  |  "
+                  + "  ".join(f"{k} {cs[k][i][2]:+5.2f}" for k in cs), flush=True)
+
+
+def variants(ver, cells, specs, out):
+    """Each variant ('k=v k2=v2', values Python literals, ' | ' between variants) against the take:
+    the distance as in `rank` (the as-is row read from the cell's json) and the attack's course."""
+    import ast
+    import lip_trombone
+    vs = []
+    for s in specs.split("|"):
+        kw = {}
+        for a in s.split():
+            k, v = a.split("=", 1)
+            kw[k] = ast.literal_eval(v)
+        vs.append((s.strip(), kw))
+    for midi, dyn in cells:
+        e = take(midi, dyn, ("tinysol-trombone",))
+        fn = C.midi_hz(midi)
+        p0 = out / f"cell-{midi}-{dyn}.json"
+        if p0.exists():
+            d0 = json.loads(p0.read_text())["real_vs_model"]
+            print(f"{midi}-{dyn} as is: " + " ".join(f"{k} {v:.1f}" for k, v in d0.items()), flush=True)
+        for s, kw in vs:
+            ym, _ = lip_trombone.tb_render(midi, dyn, DUR, version=ver, **kw)
+            (xr, xm), L = aligned([C.read(e).astype(float), np.asarray(ym, float)], 3.3)
+            t1 = min(2.5, L / SR - 0.35)
+            d = dist(features(xr, fn, t1), features(xm, fn, t1))
+            ok, f0, oe = octave.sounds_at(np.asarray(ym, float), SR, fn)
+            ac = attack_course(xm, fn)
+            print(f"  {s}: " + " ".join(f"{k} {v:.1f}" for k, v in d.items())
+                  + f" | sounds {ok} | at 30/60/100 ms {ac[3][1]:+.1f}/{ac[6][1]:+.1f}/{ac[10][1]:+.1f} dB, "
+                  f"{ac[3][2]:+.1f}/{ac[6][2]:+.1f}/{ac[10][2]:+.1f} ERB", flush=True)
+
+
 def main(argv):
     out = OUT
     if "--out" in argv:
@@ -282,6 +353,12 @@ def main(argv):
         table(out)
         return
     ver = argv[1]
+    if argv[0] == "attack":
+        attack(ver, [(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")])
+        return
+    if argv[0] == "var":
+        variants(ver, [(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")], argv[3], out)
+        return
     cells = ([(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")] if len(argv) > 2
              else [(m, d) for m in C.INSTRUMENTS["trombone"]["targets"] for d in DYNS])
     for midi, dyn in cells:
