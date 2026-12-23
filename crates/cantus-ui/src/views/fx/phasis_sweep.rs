@@ -329,13 +329,9 @@ fn covering(b: &mut Brush, m: &Map, p: &PhasisInk) {
     let k = m.k;
     let body = m.r(0.0, 38.0, WINDOW.0, WINDOW.1 - 62.0);
     b.rect(b.snap_rect(body), Fill::Solid(p.coat0));
-    textures::lay(
-        b,
-        body,
-        Tile::TolexFine,
-        p.speck,
-        if p.light { 0.35 } else { 0.5 },
-    );
+    // The board's `grain` (700 flecks in 80 × 80, r ≤ 0.8, opacity 0.15–0.45, six in ten
+    // in the speck's colour): the kit's speck, its relief measured against the board's.
+    textures::lay(b, body, Tile::Speck, p.speck, 0.45);
     let glow = bloom(p);
     if glow > 0.0 {
         b.rrect_soft(
@@ -968,14 +964,8 @@ fn plate(b: &mut Brush, s: &Style, m: &Map, p: &PhasisInk, ps: &PhasisSettings) 
         Fill::Solid(with_alpha(p.black, p.shade)),
     );
     b.rrect(r, m.s(7.0), Fill::Solid(p.plate));
-    textures::lay_rounded(
-        b,
-        r,
-        m.s(7.0),
-        Tile::TolexFine,
-        p.speck,
-        if p.light { 0.4 } else { 0.55 },
-    );
+    // The board's plate `grain`: 900 flecks in 90 × 90, opacity 0.15–0.5.
+    textures::lay_rounded(b, r, m.s(7.0), Tile::Speck, p.speck, 0.45);
     b.rrect(
         r,
         m.s(7.0),

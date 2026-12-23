@@ -245,10 +245,11 @@ fn enamel(b: &mut Brush, m: &Map, p: &SpeculumInk, (x, y, w, h): (f32, f32, f32,
         2.0 * k,
     );
     b.rrect(r, 6.0 * k, Fill::Solid(p.enamel1));
-    // The board's fine speckle: lit flecks on the dark enamels; on Paper's light one the
-    // tile's own shading is what shows, so it is laid fainter.
-    let fleck = p.speck * if p.light { 0.6 } else { 2.0 };
-    textures::lay_rounded(b, r, 6.0 * k, Tile::TolexFine, p.white, fleck);
+    // The board's fine speckle (`grain`: 500 flecks in 80 × 80, r ≤ 0.7, opacity 0.15 to
+    // 4 × the room's speck, six in ten white): the kit's speck, its relief measured
+    // against the board's.
+    let fleck = (0.15 + 4.0 * p.speck) / 1.3 * 0.6;
+    textures::lay_rounded(b, r, 6.0 * k, Tile::Speck, p.white, fleck);
     b.rrect(
         r,
         6.0 * k,

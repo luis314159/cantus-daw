@@ -321,12 +321,15 @@ pub(super) fn body_ui(
 fn covering(b: &mut Brush, m: &Map, p: &FlexusInk) {
     let body = m.r(0.0, 38.0, 1000.0, 578.0);
     b.rect(b.snap_rect(body), Fill::V(p.lacq0, p.lacq1));
+    // The board's flake (`grain`: 700 flecks in 120 × 120, r ≤ 0.7, opacity 0.15–0.22 —
+    // Paper 0.5 — the layer at 0.35, Night's at 0.14): the kit's speck, twice as dense,
+    // its relief measured against the board's.
     let flake = if p.light {
-        0.10
+        0.12
     } else {
-        0.07 - 0.03 * tube::bloom(p)
+        0.065 - 0.039 * tube::bloom(p)
     };
-    textures::lay(b, body, Tile::TolexFine, p.white, flake);
+    textures::lay(b, body, Tile::Speck, p.white, flake);
     let top = if p.light { 0.25 } else { 0.05 };
     b.rect(
         m.r(0.0, 38.0, 1000.0, 578.0 * 0.35),
