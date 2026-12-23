@@ -419,6 +419,14 @@ fn shoot_unit(
             views::fx::demo_feed(&mut app, kind);
         }
     }
+    // r51:faces4 — Fractus's lanes with another lane's module open: `--tag lane<N>`.
+    if let (What::Fx(EffectKind::Glitch), Some(n)) = (
+        what,
+        tag.and_then(|t| t.strip_prefix("lane"))
+            .and_then(|n| n.parse::<usize>().ok()),
+    ) {
+        views::fx::fractus::pick_lane(&mut app, n, None);
+    }
     // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
     if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
         for (key, value) in sets {

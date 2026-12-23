@@ -23,6 +23,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// Gestures are numbered across every editor and context: two strokes never merge.
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
+/// A new gesture's number (round 51: the face's block knobs merge their turns by it).
+pub fn next_gesture() -> u64 {
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 /// What the pointer is doing on the lanes, kept between frames.
 #[derive(Debug, Default)]
 pub struct Stroke {

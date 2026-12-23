@@ -168,6 +168,8 @@ fn loquax_s_display_keeps_its_size_in_every_language_and_scale() {
 #[test]
 fn fractus_s_pages_never_cut_or_clip_a_word() {
     let _theme_turn = theme_turn();
+    // r51:faces4 — the pages of cards are Classic's now (the lanes' face is the default).
+    views::fx::unit_view::set_view("fractus", views::fx::unit_view::face::CLASSIC);
     let pages = views::fx::fractus::PAGES.len();
     assert_eq!(pages, 4);
     let mut bad = Vec::new();
@@ -210,6 +212,8 @@ fn fractus_s_pages_never_cut_or_clip_a_word() {
 #[test]
 fn fractus_s_pages_are_one_row_each() {
     let _theme_turn = theme_turn();
+    // r51:faces4 — the pages of cards are Classic's now.
+    views::fx::unit_view::set_view("fractus", views::fx::unit_view::face::CLASSIC);
     for lang in [Locale::En, Locale::Es] {
         cantus_ui::i18n::set_thread_locale(lang);
         let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);

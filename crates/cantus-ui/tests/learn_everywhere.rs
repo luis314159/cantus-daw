@@ -392,10 +392,10 @@ fn not_drawn(name: &str, get: &dyn Fn(&str) -> f32, shown: &str) -> Option<&'sta
         ("Reference", "seed" | "trial") => {
             Some("the blind test's order and trial, kept by its keys")
         }
-        // fxa:fractus — the cards stand on four pages; the demo opens the first.
-        // `every_fractus_page_offers_its_stepped_parameters` opens the others.
-        ("Glitch", k) if fractus_page(k).is_some_and(|p| p != 0) => {
-            Some("a card on another of Fractus's pages")
+        // r51:faces4 — the lanes' face shows one lane's module at a time (the first, open
+        // by default); `every_fractus_lane_offers_its_stepped_parameters` opens the others.
+        ("Glitch", k) if !cantus_ui::views::fx::fractus::lanes::shown(0, k) => {
+            Some("a module of another of Fractus's lanes")
         }
         // fx:fragor — a footswitch of a pedal not on the board: nothing of it is drawn.
         ("Pedal", k)
@@ -969,6 +969,11 @@ fn fractus_page(key: &str) -> Option<usize> {
 /// a page (none left without a control).
 #[test]
 fn every_fractus_page_offers_its_stepped_parameters() {
+    // r51:faces4 — the pages of cards are Classic's now.
+    cantus_ui::views::fx::unit_view::set_view(
+        "fractus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let kind = EffectKind::Glitch;
     let mut bad = Vec::new();
     for info in kind.params().iter().filter(|i| i.stepped) {
@@ -1006,6 +1011,55 @@ fn every_fractus_page_offers_its_stepped_parameters() {
             };
             if !offered.contains(&target) {
                 bad.push(format!("page {page}: {}", info.key));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "drawn without their offer: {bad:#?}");
+}
+
+/// r51:faces4 — Fractus's lanes (its face since round 51) show one lane's module at a time
+/// in the deck: with each lane's module open, every stepped key it shows is drawn with its
+/// parameter's offer; and every stepped key is shown with some lane open.
+#[test]
+fn every_fractus_lane_offers_its_stepped_parameters() {
+    use cantus_ui::views::fx::fractus::lanes;
+    let kind = EffectKind::Glitch;
+    let mut bad = Vec::new();
+    for info in kind.params().iter().filter(|i| i.stepped) {
+        if !(0..cantus_core::fx::fractus::LANES).any(|l| lanes::shown(l, info.key)) {
+            bad.push(format!("{} with no lane open", info.key));
+        }
+    }
+    for lane in 0..cantus_core::fx::fractus::LANES {
+        let mut a = app(cantus_ui::starter_project());
+        let s0 = a.project().tracks[0].strip.unwrap();
+        a.settings.insert_neutral = true;
+        a.add_effect(s0, kind);
+        let fx = a
+            .project()
+            .strip(s0)
+            .unwrap()
+            .effects
+            .iter()
+            .find(|e| e.spec.kind == kind)
+            .unwrap()
+            .id;
+        cantus_ui::views::fx::demo_setup(&mut a, s0, fx, kind);
+        a.open_effect_editor(s0, fx);
+        cantus_ui::views::fx::fractus::pick_lane(&mut a, lane, None);
+        probe::start();
+        paint_editors(&mut a, egui::vec2(1800.0, 3000.0));
+        let offered = probe::take_offers();
+        for info in kind.params().iter().filter(|i| i.stepped) {
+            if !lanes::shown(lane, info.key) {
+                continue;
+            }
+            let target = AutoTarget::Effect {
+                effect: fx,
+                key: info.key.into(),
+            };
+            if !offered.contains(&target) {
+                bad.push(format!("lane {lane}: {}", info.key));
             }
         }
     }

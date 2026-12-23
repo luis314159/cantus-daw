@@ -4,7 +4,15 @@
 //! lit; the grains sounding where they read and at their pitch; the ten keys that play the
 //! lanes. Every number from the engine's telemetry (`cantus_dsp::fractus::t`); the blocks
 //! from the project (`EffectSpec::fractus`).
+//!
+//! Since round 51 the window is **the lanes** (`fractus_lanes.rs`, with `fractus_deck.rs`,
+//! `fractus_cloud.rs` and `fractus_parts.rs`, ADR 0190's way): the lanes on the scope's glass
+//! with each row's main setting at its end, a lane's name opening its module in the deck
+//! under them, the cloud in its own column with all its knobs in sight. The display and the
+//! four pages of cards it wore before stay as *Classic* in the ⋯ menu
+//! (`unit_views`: `{"fractus": "classic"}`).
 
+use super::board::Faces;
 use super::frame;
 use super::fxa_cells::{self as cells, Item};
 use super::host::{DawHost, FxHost};
@@ -18,6 +26,18 @@ use egui::Rect;
 
 #[path = "fractus_art.rs"]
 mod art;
+/// The cloud's column (round 51).
+#[path = "fractus_cloud.rs"]
+mod cloud;
+/// The deck under the lanes (round 51).
+#[path = "fractus_deck.rs"]
+mod deck;
+/// The lanes, the face of round 51.
+#[path = "fractus_lanes.rs"]
+pub mod lanes;
+/// The board's parts (round 51).
+#[path = "fractus_parts.rs"]
+mod parts;
 #[path = "fractus_display.rs"]
 pub mod display;
 #[path = "fractus_paint.rs"]
@@ -26,6 +46,12 @@ pub mod paint;
 mod scope;
 
 const KIND: EffectKind = EffectKind::Glitch;
+
+/// Its two faces: the lanes (the default) and the display and pages of cards before them.
+pub const FACES: Faces = Faces {
+    unit: "fractus",
+    own: ("lanes", "face.fractus.new"),
+};
 
 /// The locale keys `prefix.0` … `prefix.{n−1}` of a stepped parameter's choices.
 macro_rules! names {
@@ -60,6 +86,10 @@ pub struct State {
     /// The rows each page's cards took last frame, and the width they had (the design: one
     /// row each, in both languages).
     pub card_rows: ([usize; PAGES.len()], f32),
+    /// What the lanes remember (round 51).
+    pub face: lanes::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face_chosen: Option<&'static str>,
 }
 
 /// Fractus's editor in Cantus's own window: the host is the project.
@@ -82,6 +112,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Fractus, kept in the settings.
+    if let Some(id) = st.face_chosen.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.fractus = st;
     out
 }
@@ -93,19 +127,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            lanes::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.face_chosen = Some(id);
+    }
+    // The lanes move only with the unit's telemetry: when it holds (the song stopped), the
+    // face rests and asks for no frame (ADR 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.face.live() && !st.stroke.painting(),
+        ..out
+    }
 }
 
 const GRID: &[Item] = &[
@@ -502,6 +551,15 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     DawHost::new(app, strip, effect, "fractus").set_many(DEMO_CLOUD, "cmd.fx_preset");
 }
 
+/// Pick lane `lane` of the open Fractus and the block holding step `at` (the screenshots'
+/// and the tests' states; a user picks with a lane's name or a press on the lanes).
+pub fn pick_lane(app: &mut CantusApp, lane: usize, at: Option<u16>) {
+    if let Some(st) = open_state(app) {
+        st.face.lane = lane.min(cantus_core::fx::fractus::LANES - 1);
+        st.face.at = at;
+    }
+}
+
 /// The open Fractus's state, made for the effect open (the first frame would otherwise make
 /// it anew and drop what the demo put in it).
 fn open_state(app: &mut CantusApp) -> Option<&mut State> {
@@ -535,6 +593,9 @@ pub fn demo_feed(app: &mut CantusApp) {
     let readings: Vec<display::Reading> = series.iter().map(display::Reading::of).collect();
     if let Some(st) = open_state(app) {
         st.view.seed(&readings);
+        // The board's picked lane: the throw, its block on step 7.
+        st.face.lane = 8;
+        st.face.at = Some(6);
     }
 }
 
