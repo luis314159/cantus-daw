@@ -84,6 +84,11 @@ EXTRA = {
                   nut_hi="#e8e2dc", nut_lo="#6e6660", bush_hi="#f4f0ec", bush_lo="#7a726c",
                   lever="#cfc8c2", tip_lo="#8a827c", chrome_hi="#e9e4e0", chrome_lo="#5d5752",
                   lamp_hole="#0b0705", seg_ink="#0c1a10"),
+    "tonus": dict(black="#000000", white="#ffffff", octave="#9db4c6", key_black="#2b2128",
+                  key_white="#fbfaf7", key_edge="#8f8088", key_black_ink="#f4eef1", out_lit="#ff7cbd",
+                  mark_black="#c9bfc6", cap="#e7e1e5", t_scale="#d6aec5", t_words="#e3c3d5",
+                  t_value="#fff1f8", t_note="#ff9fd0", t_track="#5a3a50", t_tune="#3fbf8a",
+                  pivot="#3a2433", pivot_edge="#7a5a6e", t_rule="#4a2c40", t_well="#07020a"),
 }
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")

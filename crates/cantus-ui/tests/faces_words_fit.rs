@@ -400,3 +400,8 @@ fn exemplar() {
 fn porta() {
     fits(EffectKind::Gate);
 }
+
+#[test]
+fn tonus() {
+    fits(EffectKind::AutoTune);
+}
