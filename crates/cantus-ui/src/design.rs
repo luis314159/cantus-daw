@@ -61,12 +61,19 @@ const SANS: &str = "cantus-sans";
 const SANS_STRONG: &str = "cantus-sans-strong";
 const MONO: &str = "cantus-mono";
 const MONO_STRONG: &str = "cantus-mono-strong";
+/// IBM Plex Sans SemiBold Italic (round 51): the units' lettering's one italic of the sans,
+/// for a word set apart as the kit sets an edited preset's name (Comprimo's edited style).
+const SANS_STRONG_ITALIC: &str = "cantus-sans-strong-italic";
 /// The music font: Bravura (SMuFL, SIL OFL 1.1), the score's (ADR 0075).
 const MUSIC: &str = "cantus-music";
 
 static PLEX_SANS: &[u8] = include_bytes!("../assets/fonts/IBMPlexSans-Regular.ttf");
 static PLEX_SANS_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/IBMPlexSans-SemiBold.ttf");
 static PLEX_COND_ITALIC: &[u8] = include_bytes!("../assets/fonts/IBMPlexSansCondensed-Italic.ttf");
+/// As IBM publishes it (IBM Plex 6.4.0, Plex Sans 3.005), unmodified: "Plex" is a Reserved
+/// Font Name, so a subset — a Modified Version under the OFL — could not keep the name.
+static PLEX_SANS_SEMIBOLD_ITALIC: &[u8] =
+    include_bytes!("../assets/fonts/IBMPlexSans-SemiBoldItalic.ttf");
 
 /// The family the score's music glyphs are drawn in.
 pub fn family_music() -> FontFamily {
@@ -127,6 +134,12 @@ pub fn family_mono_light() -> FontFamily {
     static F: OnceLock<FontFamily> = OnceLock::new();
     F.get_or_init(|| FontFamily::Name("mono-light".into()))
         .clone()
+}
+
+/// The [`FontFamily`] of IBM Plex Sans SemiBold Italic (round 51): what a unit's lettering
+/// in [`Weight::SemiBoldItalic`](crate::kit::skin::Weight::SemiBoldItalic) is set in.
+pub fn family_sans_strong_italic() -> FontFamily {
+    FontFamily::Name(role::PLEX_SANS_STRONG_ITALIC.into())
 }
 
 /// Named [`FontFamily`] for medium mono — numeric readouts that must carry weight.
@@ -267,6 +280,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
     };
     add(SANS, PLEX_SANS);
     add(SANS_STRONG, PLEX_SANS_SEMIBOLD);
+    add(SANS_STRONG_ITALIC, PLEX_SANS_SEMIBOLD_ITALIC);
     add(
         MONO,
         include_bytes!("../assets/fonts/IBMPlexMono-Regular.ttf"),
@@ -318,6 +332,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
     for (name, key) in [
         (role::PLEX_SANS, SANS),
         (role::PLEX_SANS_STRONG, SANS_STRONG),
+        (role::PLEX_SANS_STRONG_ITALIC, SANS_STRONG_ITALIC),
         (role::PLEX_MONO, MONO),
         (role::PLEX_MONO_STRONG, MONO_STRONG),
         (role::PLEX_COND, role::COND),
@@ -455,6 +470,8 @@ pub mod role {
     /// Families that are IBM Plex whatever the theme's face: the units' lettering.
     pub(super) const PLEX_SANS: &str = "plex:sans";
     pub(super) const PLEX_SANS_STRONG: &str = "plex:sans-strong";
+    /// IBM Plex Sans SemiBold Italic: [`Weight::SemiBoldItalic`] in a unit's lettering.
+    pub(super) const PLEX_SANS_STRONG_ITALIC: &str = "plex:sans-strong-italic";
     pub(super) const PLEX_MONO: &str = "plex:mono";
     /// The plain mono's medium weight (IBM Plex Mono Medium): a unit's readout set strong
     /// (round 51's faces: the boards' mono at 500–600).
@@ -565,10 +582,12 @@ pub mod role {
         /// The font of a role in a unit's own lettering (round 32, ADR 0074): its size, in
         /// the face `weight` and `condensed` name — IBM Plex Sans Condensed Regular, Medium
         /// or SemiBold, or IBM Plex Sans (whose Medium is set in its SemiBold, the bundled
-        /// face nearest to it).
+        /// face nearest to it). [`Weight::SemiBoldItalic`] is IBM Plex Sans SemiBold Italic,
+        /// condensed or not (the condensed family bundles no semi-bold italic).
         pub fn lettered(self, weight: Weight, condensed: bool, k: f32) -> FontId {
             let name = |n: &str| FontFamily::Name(n.into());
             let family = match (condensed, weight) {
+                (_, Weight::SemiBoldItalic) => name(PLEX_SANS_STRONG_ITALIC),
                 (true, Weight::Regular) => name(PLEX_COND),
                 (true, Weight::Medium) => name(PLEX_COND_MEDIUM),
                 (true, Weight::SemiBold) => name(PLEX_COND_SEMIBOLD),

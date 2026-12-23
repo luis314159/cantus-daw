@@ -225,6 +225,8 @@ fn every_character_the_interface_shows_has_a_glyph() {
         FontFamily::Monospace,
         design::family_strong(),
         design::family_mono_strong(),
+        // Round 51: the lettering's semi-bold italic (Comprimo's edited style).
+        design::family_sans_strong_italic(),
     ];
     families.extend(Role::ALL.iter().map(|r| r.family()));
     let mut missing = Vec::new();
@@ -367,4 +369,36 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
 #[test]
 fn the_models_manifest_is_scanned() {
     assert!(MANIFESTS.contains(&"cantus-content/manifest/models.json"));
+}
+
+/// The lettering's semi-bold italic (round 51) is IBM Plex Sans SemiBold Italic as IBM
+/// publishes it — "Plex" is a Reserved Font Name, so it is bundled unmodified — and a unit's
+/// lettering in `Weight::SemiBoldItalic` is set in it, condensed or not.
+#[test]
+fn the_semi_bold_italic_is_plex_sans_as_published() {
+    use cantus_ui::kit::skin::Weight;
+    use skrifa::raw::types::NameId;
+    use skrifa::MetadataProvider;
+    let defs = design::font_definitions();
+    let chain = &defs.families[&design::family_sans_strong_italic()];
+    let data = &defs.font_data[&chain[0]];
+    let font = skrifa::FontRef::from_index(&data.font, data.index).unwrap();
+    let name = |id| {
+        font.localized_strings(id)
+            .english_or_first()
+            .map(|s| s.chars().collect::<String>())
+            .unwrap_or_default()
+    };
+    assert_eq!(name(NameId::TYPOGRAPHIC_FAMILY_NAME), "IBM Plex Sans");
+    assert_eq!(name(NameId::TYPOGRAPHIC_SUBFAMILY_NAME), "SemiBold Italic");
+    assert!(name(NameId::VERSION_STRING).starts_with("Version 3.005"));
+    // The release's file, byte for byte (IBM/plex v6.4.0, IBM-Plex-Sans/fonts/complete/ttf).
+    assert_eq!(data.font.len(), 211_072);
+    for c in "AÁÉÍÑÓÚÜaáéíñóúü0123456789.,;:¿?¡!«»—–·%°".chars() {
+        assert!(maps(data, c), "{c:?} has no glyph in the semi-bold italic");
+    }
+    for condensed in [false, true] {
+        let f = Role::Body.lettered(Weight::SemiBoldItalic, condensed, 1.0);
+        assert_eq!(f.family, design::family_sans_strong_italic());
+    }
 }

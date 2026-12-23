@@ -621,25 +621,19 @@ pub(super) fn push_key(
     } else {
         Weight::Regular
     };
-    let weight = if l.edited { Weight::SemiBold } else { weight };
     if l.edited {
-        // The kit's italic (its one italic face), drawn twice a hair apart: the board's
-        // semi-bold italic.
-        let mut words = sans(l.size + 0.5, ink, weight);
-        words.role = Role::Placeholder;
-        words.face = None;
+        // The board's semi-bold italic (IBM Plex Sans SemiBold Italic), the gold dot after it.
+        let words = sans(l.size, ink, Weight::SemiBoldItalic);
         let lw = text_w(b, s, m, &words, l.word).min(w - 30.0);
-        for dx in [0.0, 0.45] {
-            words.put(
-                b,
-                s,
-                m,
-                (tx - 4.0 + dx, base),
-                w - 26.0,
-                Align2::CENTER_CENTER,
-                l.word,
-            );
-        }
+        words.put(
+            b,
+            s,
+            m,
+            (tx - 4.0, base),
+            w - 26.0,
+            Align2::CENTER_CENTER,
+            l.word,
+        );
         b.circle(
             m.p(tx - 4.0 + lw * 0.5 + 5.5, base - l.size * 0.32),
             2.4 * m.k,
