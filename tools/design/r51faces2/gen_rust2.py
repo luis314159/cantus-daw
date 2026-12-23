@@ -121,6 +121,9 @@ EXTRA = {
                     led_off="#3a1626", row_well="#08070a", freeze_key="#1d1b22", freeze_off="#6a6578",
                     octave="#2a2f33", lens_edge="#e4ffd2", pink_dark="#22101a", green_dark="#13240b",
                     green_paper="#3f7a1c"),
+    "rota": dict(black="#000000", white="#ffffff", chrome0="#f1f2f3", chrome1="#9aa0a6", chrome2="#4c5157",
+                 paddle0="#fbf3e4", paddle1="#bfae94", lamp_deep="#4a6a82", lid="#6a4429", lid_edge="#8a6448",
+                 pointer="#f4e9d8", horn_paper="#244b69", drum_paper="#9c3424"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).

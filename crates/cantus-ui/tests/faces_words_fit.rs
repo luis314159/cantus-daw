@@ -470,3 +470,9 @@ fn fractus() {
 fn lamina() {
     fits_inst(InstrumentKind::ElectricPiano);
 }
+
+// r51:faces4 — Rota's half-moon.
+#[test]
+fn rota() {
+    fits(EffectKind::Rotary);
+}
