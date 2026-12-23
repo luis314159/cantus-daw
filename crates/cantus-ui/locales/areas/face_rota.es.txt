@@ -1,1 +1,11 @@
 # Round 51's Rota face (docs/round51/faces4.md).
+face.rota.new = Media luna
+face.rota.trails = Estelas: dónde estuvo cada rotor en la última décima de segundo
+face.rota.down_slow = baja a Lento
+face.rota.up_fast = sube a Rápido
+face.rota.down_stop = baja a Parado
+face.rota.now = ahora · {} s
+face.rota.left = I
+face.rota.right = D
+face.rota.notes_tip = Sí: cada nota tocada en la pista cambia entre Lento y Rápido. No: solo la media luna lo cambia.
+face.rota.back_tip = Cerrada: el mueble con su trasera, el sonido sale por las persianas. Abierta: sin trasera, el sonido sale también por detrás.

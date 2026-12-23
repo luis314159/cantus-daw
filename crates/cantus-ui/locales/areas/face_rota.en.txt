@@ -1,1 +1,11 @@
 # Round 51's Rota face (docs/round51/faces4.md).
+face.rota.new = Half-moon
+face.rota.trails = Trails: where each rotor was in the last 0.1 s
+face.rota.down_slow = down to Slow
+face.rota.up_fast = up to Fast
+face.rota.down_stop = down to Stop
+face.rota.now = now · {} s
+face.rota.left = L
+face.rota.right = R
+face.rota.notes_tip = On: each note played on the track throws the switch between Slow and Fast. Off: only the half-moon throws it.
+face.rota.back_tip = Closed: the cabinet's back on, the sound out of its louvres. Open: the back off, the sound out behind it too.
