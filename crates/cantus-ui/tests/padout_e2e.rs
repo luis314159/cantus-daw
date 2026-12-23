@@ -341,6 +341,9 @@ fn find(shapes: &[egui::epaint::ClippedShape], what: &str) -> egui::Pos2 {
 fn a_pads_chain_is_made_and_emptied_by_clicking_its_card() {
     use cantus_ui::i18n::t;
     let (mut app, _proc) = boot(kit_song());
+    // r51:faces4 — the classic Edit view's chain card (the hit face scrolls it under its
+    // fold; `pulsus_face_e2e` holds the face's own Add insert).
+    app.set_unit_view("pulsus", cantus_ui::views::fx::unit_view::face::CLASSIC);
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);

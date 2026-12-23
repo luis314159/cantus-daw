@@ -435,14 +435,14 @@ fn key(
     let room = name_end - x - 9.0;
     let size = [12.5, 12.0, 11.5, 11.0]
         .into_iter()
-        .find(|z| tw(&ctx, s, m, &sans(*z, name_ink, true), Src::Str(&pad.name)) <= room)
+        .find(|z| tw(&ctx, s, m, &sans(*z, name_ink, true), Src::Str(&pad.name)) <= room - 1.5)
         .unwrap_or(11.0);
     let put = sans(size, name_ink, true).put(
         b,
         s,
         m,
         (x + 9.0, name_y),
-        name_end - x - 9.0,
+        room + 2.0,
         Align2::LEFT_CENTER,
         Src::Str(&pad.name),
     );

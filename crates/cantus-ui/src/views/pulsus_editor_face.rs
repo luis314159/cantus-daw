@@ -215,7 +215,10 @@ fn board_pt(m: &Map, p: Pos2) -> Pos2 {
 /// board's corners.
 fn case(b: &mut Brush, area: Rect, m: &Map, p: &PulsusInk) {
     b.rect(area, Fill::Solid(p.case));
-    textures::lay(b, area, Tile::Speck, p.speck, 0.45);
+    // The board's grain: its flecks 0.15 … 0.45 opaque. On the light carbon fainter, so no
+    // fleck under a printed word is an edge (the display checker's 1.6:1).
+    let speck = if p.light { 0.2 } else { 0.45 };
+    textures::lay(b, area, Tile::Speck, p.speck, speck);
     // The twill: a diagonal every 8 points, as the board's pattern.
     let k = m.k;
     let step = 8.0 * k;

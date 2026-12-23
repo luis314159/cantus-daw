@@ -138,6 +138,7 @@ const COMPOSED: &[&str] = &[
     "comp",
     "lamina",
     "rota",
+    "pulsus",
 ];
 
 fn vertices_in(

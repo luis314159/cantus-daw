@@ -433,6 +433,20 @@ fn shoot_unit(
             app.set_inst_value(t, key, *value, false);
         }
     }
+    // r51:faces4 — Pulsus with another pad selected (`--tag pad<note>`, `pad38` the snare),
+    // and the classic Edit view (`--tag classic`).
+    if let (What::Pulsus, Some(tag)) = (what, tag) {
+        if let (Some(n), Some(t)) = (
+            tag.strip_prefix("pad").and_then(|n| n.parse::<u8>().ok()),
+            app.pulsus.open,
+        ) {
+            app.pulsus.selected = views::pulsus_editor::kit_of(&app, t)
+                .and_then(|kit| kit.pads.iter().find(|p| p.pitch == n).map(|p| p.id));
+        }
+        if tag == "classic" {
+            views::fx::unit_view::set_view("pulsus", views::fx::unit_view::face::CLASSIC);
+        }
+    }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
     let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {

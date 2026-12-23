@@ -421,6 +421,35 @@ fn a_knob_a_handle_a_stepper_and_a_key_set_it_one_undo_step_each() {
 }
 
 #[test]
+fn the_chain_line_adds_an_insert_and_the_key_counts_it() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let chain = r.control("chain");
+    r.click(chain.center());
+    let compressor = cantus_ui::i18n::t(EffectKind::Compressor.name_key());
+    let item = r
+        .text(&compressor)
+        .unwrap_or_else(|| panic!("no {compressor} in the list"))
+        .center();
+    r.click(item);
+    r.idle(2);
+    let kick = r.pad(36);
+    let fx = padout::chain_effects(r.app.project(), &kick);
+    assert_eq!(fx.len(), 1, "the kick's chain holds the compressor");
+    assert_eq!(fx[0].spec.kind, EffectKind::Compressor);
+    // The key counts it, and the fold names the chain now under it.
+    assert!(r.text("FX1").is_some(), "the kick's key counts its insert");
+    assert!(r.value("fold").contains("Chain"), "{}", r.value("fold"));
+    r.app.undo();
+    r.idle(2);
+    let kick = r.pad(36);
+    assert!(
+        padout::chain_effects(r.app.project(), &kick).is_empty(),
+        "one undo step"
+    );
+}
+
+#[test]
 fn nothing_moves_at_rest() {
     let _turn = turn();
     let mut r = Rig::new();

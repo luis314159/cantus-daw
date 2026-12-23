@@ -476,3 +476,119 @@ fn lamina() {
 fn rota() {
     fits(EffectKind::Rotary);
 }
+
+// r51:faces4 — Pulsus's hit face: its own window (`pulsus_editor::window_in`), the studio
+// kit with the kick selected, Edit view; the instrument shell's 28-point header.
+
+/// The words Pulsus's editor paints at scale `k` in `locale`, and the window's rect.
+fn pulsus_words(locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
+    use cantus_ui::kit::shell::Shell;
+    use cantus_ui::views::pulsus_editor;
+    cantus_ui::i18n::set_thread_locale(locale);
+    let files = Files::read(data(), Some(locale));
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    cantus_ui::design::install_style(&ctx);
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    let mut p = Project::new("Words");
+    let mut t = p.make_track("Keys");
+    t.strip = Some(p.strips[0].id);
+    t.instrument = InstrumentSpec::Pulsus(PulsusParams::studio());
+    let track = t.id;
+    p.tracks.push(t);
+    let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+    app.open_instrument_window(track);
+    app.pulsus.view = pulsus_editor::View::Edit;
+    app.pulsus.selected = app.project().tracks[0]
+        .instrument
+        .pulsus()
+        .and_then(|kit| kit.pads.iter().find(|q| q.pitch == 36))
+        .map(|q| q.id);
+    Shell::new(("pulsus", track.0)).set_scale(&ctx, k);
+    let at = pos2(40.0, 40.0);
+    let window = Rect::from_min_size(at, cantus_ui::kit::shell::INSTRUMENT * k);
+    let mut out = Vec::new();
+    for i in 0..5 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
+            time: Some(i as f64 * 0.05),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((
+                    t.galley.text().to_string(),
+                    t.galley.rect.translate(t.pos.to_vec2()),
+                )),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let mut full = ctx.run_ui(input, |ui| {
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(window));
+            pulsus_editor::window_in(&mut app, &mut child);
+            out.clear();
+            if let Some(layer) = ui.ctx().layer_id_at(window.center()) {
+                ui.ctx().graphics(|g| {
+                    if let Some(list) = g.get(layer) {
+                        for c in list.all_entries() {
+                            // Only what shows: the cards under the fold are clipped out.
+                            if c.clip_rect.intersects(c.shape.visual_bounding_rect()) {
+                                walk(&c.shape, &mut out);
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        full.textures_delta.clear();
+    }
+    (out, window)
+}
+
+#[test]
+fn pulsus() {
+    let mut failures = Vec::new();
+    for locale in [Locale::Es, Locale::En] {
+        for k in [0.75, 1.0, 2.0] {
+            let (all, window) = pulsus_words(locale, k);
+            let body = Rect::from_min_max(
+                pos2(window.left(), window.top() + 28.0 * k),
+                pos2(window.right(), window.bottom() - FOOTER * k),
+            );
+            let face: Vec<&(String, Rect)> = all
+                .iter()
+                .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
+                .collect();
+            let tag = format!("Pulsus {locale:?} {:.0} %", k * 100.0);
+            if face.len() < 40 {
+                failures.push(format!("{tag}: only {} words on the face", face.len()));
+                continue;
+            }
+            for (t, r) in &face {
+                if t.trim_end().ends_with('\u{2026}') {
+                    failures.push(format!("{tag}: «{t}» elided at {r:?}"));
+                }
+                if !body.expand(0.5).contains_rect(*r) {
+                    failures.push(format!("{tag}: «{t}» leaves the body: {r:?} in {body:?}"));
+                }
+            }
+            let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
+            for (i, (a, ra)) in face.iter().enumerate() {
+                for (b, rb) in &face[i + 1..] {
+                    let x = row(ra).intersect(row(rb));
+                    if x.width() > 0.5 && x.height() > 0.5 {
+                        failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} words that do not fit:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
