@@ -48,6 +48,10 @@ def menu(name, items, W=290):
     return p
 
 
+# r51:window (integration, 2026-12-23): the chords are the app's default keymap's —
+# Duplicate is FL's Ctrl+B; Invert selection and Follow have none (Ctrl+I is Insert scene,
+# Ableton's chord in the session view; Ctrl+Shift+I is Pick an element; a bare F is no
+# convention for Follow).
 EDIT = [
     ("item", "Deshacer «Mover clip»", "undo", "Ctrl+Z", ""),
     ("item", "Rehacer", "redo", "Ctrl+Y", "disabled"),
@@ -55,15 +59,15 @@ EDIT = [
     ("item", "Cortar", "slice", "Ctrl+X", ""),
     ("item", "Copiar", None, "Ctrl+C", "hover"),
     ("item", "Pegar", None, "Ctrl+V", ""),
-    ("item", "Duplicar", None, "Ctrl+D", ""),
+    ("item", "Duplicar", None, "Ctrl+B", ""),
     None,
     ("head", "Seleccionar"),
     ("item", "Todo", "select", "Ctrl+A", ""),
     ("item", "Del mismo color", None, "", ""),
-    ("item", "Invertir selección", None, "Ctrl+I", ""),
+    ("item", "Invertir selección", None, "", ""),
     None,
     ("item", "Imán", "snap", "›", ""),
-    ("item", "Seguir el cursor", "follow", "F", ""),
+    ("item", "Seguir el cursor", "follow", "", ""),
     None,
     ("item", "Borrar", "erase", "Supr", "danger"),
 ]

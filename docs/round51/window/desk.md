@@ -343,9 +343,14 @@ clean.
   - the empty timeline's right-click menu (*Invert the selection*);
   - the roll's and the drum grid's «⋯» menus.
 
-  No key: the board's Ctrl+I is the session view's *Insert scene*, and the keymap has one
-  binding per chord across views. No other conventional chord is free, so both are reached
-  through the menus and the palette.
+  Neither action has a key; both are reached through the menus and the palette. The keymap
+  has one binding per chord across all views, and the conventional chords are taken:
+  - Ctrl+I stays the session view's *Insert scene*, which is Ableton's own chord for it.
+  - Ctrl+Shift+I (Photoshop's «invert selection») is *Pick an element to recolour*.
+
+  Board W15 (`tools/design/r51window/menu51.py`, `menus-A-*.png`) now shows the chords the
+  app uses: Duplicar Ctrl+B (the default keymap's, FL's), and no chord on «Invertir
+  selección» or «Seguir el cursor».
 
   Tests:
   - `select_more_e2e`: a clip is right-clicked, then the timeline, then the Edit menu is
