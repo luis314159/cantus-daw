@@ -136,6 +136,11 @@ pub enum Action {
     ToolZoom,
     /// r39:lo-arrange — the grid's triplets on or off, in the view being worked in.
     GridTriplets,
+    /// r51:window — the arrangement's magnet on or off (the Edit menu's «Snap», board W15).
+    ToggleSnap,
+    /// r51:window — the arrangement following the playhead or not (the Edit menu's «Follow
+    /// the playhead»).
+    ToggleFollow,
     /// r40:ripple — empty time over the time selection (or a bar at the playhead), on every
     /// track (ADR 0116).
     InsertTime,
@@ -351,7 +356,8 @@ impl Action {
         )
     }
 
-    pub const ALL: [Action; 147] = [
+    pub const ALL: [Action; 149] = [
+        // r51:window: 149 (ToggleSnap, ToggleFollow)
         // r46:clip-make: 147
         // r35:video — 122 with ExportVideo
         Action::PlayPause,
@@ -416,6 +422,8 @@ impl Action {
         Action::ToolPlayback,
         Action::ToolZoom,
         Action::GridTriplets,
+        Action::ToggleSnap,
+        Action::ToggleFollow,
         Action::InsertTime,
         Action::DeleteTime,
         Action::CycleRipple,
@@ -581,6 +589,8 @@ impl Action {
             Action::ToolPlayback => "tool-playback",
             Action::ToolZoom => "tool-zoom",
             Action::GridTriplets => "grid-triplets",
+            Action::ToggleSnap => "toggle-snap",
+            Action::ToggleFollow => "toggle-follow",
             Action::InsertTime => "insert-time",
             Action::DeleteTime => "delete-time",
             Action::CycleRipple => "ripple-mode",
@@ -700,7 +710,7 @@ impl Action {
             NudgeLeft | NudgeRight | NudgeLeftBar | NudgeRightBar | TransposeUp | TransposeDown
             | TransposeOctaveUp | TransposeOctaveDown => Category::Notes,
             ToolDraw | ToolPaint | ToolSelect | ToolDelete | ToolMute | ToolSlice
-            | ToolPlayback | ToolZoom | GridTriplets => Category::Tools,
+            | ToolPlayback | ToolZoom | GridTriplets | ToggleSnap | ToggleFollow => Category::Tools,
             ToggleTypingPiano
             | ViewPianoRoll
             | ViewChannelRack

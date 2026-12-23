@@ -301,6 +301,9 @@ fn four_inputs_on_four_strips_record_their_own_input_to_the_sample() {
     // 4. From the inspector, on the instrument's strip: an audio track beside the synth.
     r.app.show_pane(Pane::Inspector);
     r.app.select_strip(synth_strip);
+    // Round 51's inspector card (board 5): the input row is the «Pre FX · Latency» tile's,
+    // opened by a click on it.
+    r.click_word(&cantus_ui::i18n::t("inspector51.prefx"));
     let after = r.one_step("inspector", |r| {
         r.click_part("inspector", "input", synth_strip);
         r.click_word("In 5");

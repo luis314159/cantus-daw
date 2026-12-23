@@ -659,12 +659,20 @@ impl<'a> Sheet<'a> {
         match self.flow.left.take() {
             Some((k0, v0, id0, row)) if (top - (row.bottom() + under)).abs() < 0.5 => {
                 let cw = ((row.width() - 2.0 * m - gap) * 0.5).max(10.0);
-                let left = Rect::from_min_size(pos2(row.left() + m, row.top()), Vec2::new(cw, h));
-                let right =
-                    Rect::from_min_size(pos2(left.right() + gap, row.top()), Vec2::new(cw, h));
-                self.paint_tile(left, &k0, &v0, id0);
-                self.paint_tile(right, key, state, id);
-                return;
+                // r51:window — a pair only where both say their words whole in half a row
+                // (`ux_whole_words`: «Automatización», «Pre FX · Latencia» were cut at 150 %
+                // and in a narrow inspector); else each takes its whole row.
+                if self.tile_fits(&k0, &v0, cw) && self.tile_fits(key, state, cw) {
+                    let left =
+                        Rect::from_min_size(pos2(row.left() + m, row.top()), Vec2::new(cw, h));
+                    let right =
+                        Rect::from_min_size(pos2(left.right() + gap, row.top()), Vec2::new(cw, h));
+                    self.paint_tile(left, &k0, &v0, id0);
+                    self.paint_tile(right, key, state, id);
+                    return;
+                }
+                self.flow.left = Some((k0, v0, id0, row));
+                self.end_pair();
             }
             Some(stale) => {
                 self.flow.left = Some(stale);
@@ -677,6 +685,22 @@ impl<'a> Sheet<'a> {
             .allocate_exact_size(Vec2::new(w, h + under), Sense::hover());
         let row = Rect::from_min_size(row.min, Vec2::new(row.width(), h));
         self.flow.left = Some((name(key), name(state), id, row));
+    }
+
+    /// r51:window — whether a tile `w` wide says its name (or its short form) and its value
+    /// whole (the painter's room: 8 pt before the words, 18 for the chevron).
+    fn tile_fits(&mut self, key: &str, state: &str, w: f32) -> bool {
+        use crate::views::mixer::look::{self, W};
+        let s = self.s;
+        let room = w - s.s(26.0);
+        let ctx = self.ui.ctx().clone();
+        let full = name(self.fmt.tr(key));
+        let name_fits = look::width_of(&ctx, &s, &full, 11.0, W::Regular) <= room || {
+            let short = format!("{key}.short");
+            crate::i18n::has(crate::i18n::locale(), &short)
+                && look::width_of(&ctx, &s, &name(self.fmt.tr(&short)), 11.0, W::Regular) <= room
+        };
+        name_fits && look::width_of(&ctx, &s, state, 12.0, W::Medium) <= room
     }
 
     /// r51:w-editors — a tile left without a pair takes its whole row (an odd count never

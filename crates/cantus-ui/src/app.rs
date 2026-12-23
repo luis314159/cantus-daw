@@ -4604,6 +4604,9 @@ impl CantusApp {
                 views::arrangement::tools::pick_by_key(self, action);
             }
             ToolZoom => {}
+            // r51:window — the Edit menu's magnet and following, as the menu does them.
+            ToggleSnap => self.arrangement.snap = !self.arrangement.snap,
+            ToggleFollow => self.arrangement.follow = !self.arrangement.follow,
             GridTriplets => {
                 use views::arrangement::tools::toggle_triplets;
                 if self.focus == EditFocus::Arrangement {

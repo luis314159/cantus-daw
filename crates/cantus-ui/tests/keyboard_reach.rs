@@ -145,6 +145,8 @@ fn is_heading(row: &str) -> bool {
     const SUBMENUS: [&str; 2] = ["layout", "panels"]; // r46:grooves — View ▸ Panels ▸
     let n = name_of(row);
     SUBMENUS.contains(&n.as_str())
+        // r51 (board W15): the Edit menu's section title «Select» heads its rows.
+        || n == name_of(&cantus_ui::i18n::t("menu51.select"))
         || row.chars().all(|c| c.is_ascii_digit() || c.is_whitespace())
         || row.chars().count() <= 1
 }

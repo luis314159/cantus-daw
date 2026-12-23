@@ -186,6 +186,8 @@ fn sends_and_the_level_section_offer_modulate() {
         paint(&ctx(), egui::vec2(360.0, 2400.0), 3, |ui| {
             // r39:lo-mixer — the Level section stands where the pinned strip stood.
             cantus_ui::views::inspector::unfold(ui.ctx(), "inspector.level");
+            // Round 51's card: Receives is a tile, opened as a click opens it.
+            cantus_ui::views::inspector::unfold(ui.ctx(), "routing.receives.band");
             cantus_ui::views::inspector::show(a, ui)
         });
         let drawn = probe::take();

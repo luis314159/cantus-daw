@@ -704,8 +704,12 @@ fn edit_rows(app: &CantusApp) -> Vec<Row> {
         Row::run(Action::SelectLinked, "menu51.select_linked"),
         Row::run(Action::ClearSelection, "menu51.select_none"),
         Row::separator(),
-        Row::new("menu51.snap", Do::ToggleSnap).checked(app.arrangement.snap),
-        Row::new("menu51.follow", Do::ToggleFollow).checked(app.arrangement.follow),
+        Row::new("menu51.snap", Do::ToggleSnap)
+            .checked(app.arrangement.snap)
+            .key(Action::ToggleSnap),
+        Row::new("menu51.follow", Do::ToggleFollow)
+            .checked(app.arrangement.follow)
+            .key(Action::ToggleFollow),
         Row::separator(),
         Row::run(Action::Quantize, "menu.quantize"),
         // The selected strip's route menu (round 25).

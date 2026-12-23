@@ -311,6 +311,8 @@ action.tool-slice = Herramienta de corte
 action.tool-playback = Herramienta de escucha
 action.tool-zoom = Herramienta de zoom
 action.grid-triplets = Rejilla de tresillos
+action.toggle-snap = Imán
+action.toggle-follow = Seguir el cursor
 action.toggle-typing-piano = El teclado del ordenador toca notas
 keymap.mouse = Ratón y rueda
 

@@ -386,6 +386,17 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
         let half = col.width() * 0.5;
         // The gain's unit where the half column holds the widest gain with it.
         let unit = look::width_of(&ctx, &s, "\u{2212}12.0 dB", 11.0, W::Regular) <= half;
+        // r51:window — the width's «Q» where the half column holds it whole («Q 0.71» was cut
+        // to «Q 0.…» at 150 %, `ux_whole_words`); the number alone otherwise (its name is in
+        // the hint).
+        let q_word = look::width_of(
+            &ctx,
+            &s,
+            "Q 10.0",
+            if card { 12.0 } else { 11.0 },
+            W::Regular,
+        ) + s.s(4.0)
+            <= half;
         let cells = [
             Rect::from_min_size(
                 pos2(col.left(), line(1.0)),
@@ -403,7 +414,7 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
             let d = sheet::drag(sh.ui, id, cell, v, &range, false);
             let shown = d.value.unwrap_or(v);
             let text = sh.fmt.get(
-                cache::key(("insp-eqt", sid, i, k, short, unit)),
+                cache::key(("insp-eqt", sid, i, k, short, unit, q_word)),
                 sheet::bits(shown),
                 |t| match field {
                     EqField::Freq if short => short_hz(shown, t),
@@ -415,7 +426,9 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
                         }
                     }
                     EqField::Q => {
-                        t.push_str("Q ");
+                        if q_word {
+                            t.push_str("Q ");
+                        }
                         short_q(shown, t);
                     }
                 },

@@ -45,7 +45,7 @@ impl State {
 /// sixteenth and costs no allocation when it does.
 #[derive(Debug)]
 struct Figures {
-    key: (u32, u32, Color32),
+    key: (u32, u32, Color32, u64),
     glyphs: [std::sync::Arc<egui::Galley>; 11],
     /// A digit's cell (the widest digit), the dot's, the line's height.
     digit: f32,
@@ -54,8 +54,16 @@ struct Figures {
 }
 
 impl Figures {
-    fn key(b: &Brush, s: &Style, ink: Color32) -> (u32, u32, Color32) {
-        (s.tk().to_bits(), b.ppp().to_bits(), ink)
+    /// r51:window — its fonts too ([`crate::kit::cache::fonts_seen`]): a dark↔light switch
+    /// rebuilds egui's font atlas, and glyphs laid out before it point at where the old
+    /// glyphs were (`theme_roundtrip`: 83 pixels of the tab off after a round trip).
+    fn key(b: &Brush, s: &Style, ink: Color32) -> (u32, u32, Color32, u64) {
+        (
+            s.tk().to_bits(),
+            b.ppp().to_bits(),
+            ink,
+            crate::kit::cache::fonts_seen(b.ctx()),
+        )
     }
 
     fn make(b: &mut Brush, s: &Style, ink: Color32) -> Option<Figures> {
