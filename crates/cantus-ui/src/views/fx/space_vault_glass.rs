@@ -498,10 +498,22 @@ impl Pic<'_> {
     }
 
     /// Words at board `(x, y)` (their baseline), `w` wide, by `align`.
+    /// A mono word's spaces are set no-break (`vault::mono_spaces`): «5 s», «58.1 ms» keep
+    /// the board's whole mono space between the number and its unit.
     fn put(&mut self, words: Words, (x, y): (f32, f32), w: f32, align: Align2, src: Src<'_>) {
-        words.put(self.b, self.s, self.m, (x, y), w, align, src);
+        if words.mono {
+            let text = match src {
+                Src::Str(t) => t.to_string(),
+                Src::Key(k) => crate::i18n::t(k),
+            };
+            let text = super::vault::mono_spaces(&text);
+            words.put(self.b, self.s, self.m, (x, y), w, align, Src::Str(&text));
+        } else {
+            words.put(self.b, self.s, self.m, (x, y), w, align, src);
+        }
     }
 
+    /// The glass's mono words (the value role: the readouts' face).
     fn mono(&self, size: f32, c: egui::Color32) -> Words {
         Words::new(size, c).mono()
     }
@@ -853,6 +865,13 @@ impl Pic<'_> {
 /// `text` at board `(x, y)` (its baseline), left-aligned in the room to the glass's edge.
 fn words_at(pic: &mut Pic<'_>, w: Words, (x, y): (f32, f32), text: &str) {
     let room = GLASS.0 + GLASS.2 - x - 1.0;
+    let spaced;
+    let text = if w.mono {
+        spaced = super::vault::mono_spaces(text);
+        spaced.as_str()
+    } else {
+        text
+    };
     w.put(
         pic.b,
         pic.s,

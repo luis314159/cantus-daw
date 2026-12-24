@@ -843,6 +843,7 @@ pub(super) fn body_ui(
     let p = SpatiumPal::pick(&SPATIUM_ROOMS, &crate::kit::tokens::current());
     choose_band(host, st);
     let mut hits = std::mem::take(&mut st.vault.hits);
+    let shift = name_shifts(ui.ctx(), &s, &m, &p);
     with_brush(&ui.painter_at(body), |b| {
         b.rect(b.snap_rect(body), Fill::Solid(p.deck1));
         lacquer(b, &m, &p);
@@ -856,7 +857,7 @@ pub(super) fn body_ui(
         ] {
             plate(b, &m, &p, r);
         }
-        printed(b, &s, &m, &p);
+        printed(b, &s, &m, &p, &shift);
     });
     super::vault_glass::show(host, st, ui, &s, &m, &p, view, &mut hits);
     room_column(host, st, ui, &s, &m, &p, view, &mut hits);
@@ -869,9 +870,88 @@ pub(super) fn body_ui(
     hits.glass
 }
 
+/// The knobs' names printed on the plates (the band's three are the band card's).
+const PRINTED_NAMES: [(usize, &str); 14] = [
+    (0, "fx.space.space"),
+    (1, "fx.space.decay"),
+    (2, "face.spatium.time"),
+    (6, "fx.space.er.short"),
+    (7, "fx.space.er_size.short"),
+    (8, "fx.space.distance"),
+    (9, "fx.space.character"),
+    (10, "fx.space.bright"),
+    (11, "fx.space.duck"),
+    (12, "fx.space.duck_thr"),
+    (13, "fx.space.duck_att"),
+    (14, "fx.space.duck_rel"),
+    (15, "fx.space.width"),
+    (16, "fx.space.mix"),
+];
+
+/// The least room between two knobs' names side by side, in board points (the boards'
+/// own gap between «Character» and «Brightness»).
+const NAME_GAP: f32 = 7.0;
+
+/// Each printed name's offset across and its width (board points): names that would come
+/// closer than [`NAME_GAP`] to their neighbour in a row are moved apart, half each, as the
+/// board sets them (our letters run a little wider than the board's).
+fn name_shifts(ctx: &egui::Context, s: &Style, m: &Map, p: &SpatiumInk) -> [(f32, f32); 17] {
+    let mut out = [(0.0f32, 0.0f32); 17];
+    for &(i, key) in PRINTED_NAMES.iter() {
+        if !KNOBS[i].hero {
+            out[i].1 = word_w(ctx, s, m, &sans(12.0, p.label), Src::Key(key));
+        }
+    }
+    let mut row: Vec<usize> = PRINTED_NAMES
+        .iter()
+        .map(|(i, _)| *i)
+        .filter(|i| !KNOBS[*i].hero)
+        .collect();
+    row.sort_by(|a, b| KNOBS[*a].cx.total_cmp(&KNOBS[*b].cx));
+    for _ in 0..4 {
+        for w in row.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let (ka, kb) = (&KNOBS[a], &KNOBS[b]);
+            if ka.top != kb.top || kb.cx - ka.cx > 90.0 {
+                continue;
+            }
+            let right = ka.cx + out[a].0 + out[a].1 * 0.5;
+            let left = kb.cx + out[b].0 - out[b].1 * 0.5;
+            let short = NAME_GAP - (left - right);
+            if short > 0.0 {
+                out[a].0 -= short * 0.5;
+                out[b].0 += short * 0.5;
+            }
+        }
+    }
+    out
+}
+
+/// The width of `src` set in `w` (board points), as [`Words::put`] sets it.
+fn word_w(ctx: &egui::Context, s: &Style, m: &Map, w: &Words, src: Src<'_>) -> f32 {
+    use crate::kit::text::{measure_face, Elide, Face, Policy, Text};
+    let grow = w.size / w.role.size();
+    let k = m.tk * s.t.text_scale * grow;
+    let extra = (w.spacing / w.size - w.role.tracking() / w.role.size()) * 1000.0;
+    let face = Face {
+        letters: w.face,
+        tracking_milli: extra.round() as i16,
+        mono: w.mono,
+    };
+    let text = Text {
+        src,
+        role: w.role,
+        caps: w.caps,
+        align: Align2::CENTER_CENTER,
+        policy: Policy::Elide(Elide::End),
+        color: w.color,
+    };
+    measure_face(ctx, &text, k, face).x / m.k
+}
+
 /// What is printed on the plates and does not move: the sections' names and rules, the
 /// knobs' names that do not change with the band, the rule between early and character.
-fn printed(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk) {
+fn printed(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk, shift: &[(f32, f32); 17]) {
     let k = m.k;
     let acc = p.acc;
     for ((x, y), end, key, tab) in [
@@ -892,23 +972,8 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk) {
         k,
         p.rule,
     );
-    for (i, key) in [
-        (0usize, "fx.space.space"),
-        (1, "fx.space.decay"),
-        (2, "face.spatium.time"),
-        (6, "fx.space.er.short"),
-        (7, "fx.space.er_size.short"),
-        (8, "fx.space.distance"),
-        (9, "fx.space.character"),
-        (10, "fx.space.bright"),
-        (11, "fx.space.duck"),
-        (12, "fx.space.duck_thr"),
-        (13, "fx.space.duck_att"),
-        (14, "fx.space.duck_rel"),
-        (15, "fx.space.width"),
-        (16, "fx.space.mix"),
-    ] {
-        knob_name(b, s, m, p, i, Src::Key(key));
+    for &(i, key) in PRINTED_NAMES.iter() {
+        knob_name(b, s, m, p, i, Src::Key(key), shift[i]);
     }
     sans(12.0, p.label).put(
         b,
@@ -921,8 +986,31 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk) {
     );
 }
 
+/// A mono readout's spaces made no-break («1.8 dB», «58.1 ms», «1.97 s → 1.08 s»): the
+/// value role then sets it whole in the mono face, each space a whole mono column as the
+/// board sets it — a plain space would part the number from a unit set a hair after it
+/// in the smaller label face (the kit's value text), and the body role has no mono face.
+pub(super) fn mono_spaces(s: &str) -> String {
+    s.replace(' ', "\u{a0}")
+}
+
+/// `buf`'s spaces made no-break, in place (`mono_spaces`).
+fn nb(buf: &mut String) {
+    if buf.contains(' ') {
+        *buf = mono_spaces(buf);
+    }
+}
+
 /// Knob `i`'s name over it (a hero's larger and bolder).
-fn knob_name(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk, i: usize, src: Src<'_>) {
+fn knob_name(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
+    p: &SpatiumInk,
+    i: usize,
+    src: Src<'_>,
+    (dx, wide): (f32, f32),
+) {
     let kn = &KNOBS[i];
     let words = if kn.hero {
         let mut w = Words::new(13.0, p.label).strong();
@@ -934,13 +1022,13 @@ fn knob_name(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk, i: usize, src: S
     let room = if kn.hero {
         104.0
     } else {
-        2.0 * kn.half() + 4.0
+        (2.0 * kn.half() + 4.0).max(wide + 4.0)
     };
     words.put(
         b,
         s,
         m,
-        (kn.cx, kn.top + 11.0),
+        (kn.cx + dx, kn.top + 11.0),
         room,
         Align2::CENTER_CENTER,
         src,
@@ -1525,10 +1613,9 @@ fn band_card(
                 Secs(c.t60(freq))
             );
             let rr = m.r(30.0, 487.0, 182.0, 16.0);
-            // Two readouts in one line: the body's role, so neither unit is set apart
-            // as a single value's would be.
-            let mut words = Words::new(12.0, p.ink).mono_strong();
-            words.role = crate::kit::text::Role::Body;
+            // Two readouts in one line, set whole in the mono face (`mono_spaces`).
+            nb(&mut label);
+            let words = Words::new(12.0, p.ink).mono_strong();
             with_brush(ui.painter(), |b| {
                 words.put(
                     b,
@@ -1601,12 +1688,12 @@ fn band_card(
         Curve::Decay => None,
     };
     with_brush(ui.painter(), |b| {
-        knob_name(b, s, m, p, 3, Src::Key("fx.space.band.freq"));
+        knob_name(b, s, m, p, 3, Src::Key("fx.space.band.freq"), (0.0, 0.0));
         if let Some((_, word, _, _)) = middle {
-            knob_name(b, s, m, p, 4, Src::Key(word));
+            knob_name(b, s, m, p, 4, Src::Key(word), (0.0, 0.0));
         }
         if !cut {
-            knob_name(b, s, m, p, 5, Src::Key("fx.space.band.q"));
+            knob_name(b, s, m, p, 5, Src::Key("fx.space.band.q"), (0.0, 0.0));
         }
     });
     knob(
@@ -1759,7 +1846,7 @@ fn duck_card(
     key_menu(host, st, ui, s, m, p, hits);
     let now = view.tel[tel::DUCK_DB];
     let buf = &mut String::with_capacity(12);
-    let _ = write!(buf, "{now:.1} dB");
+    let _ = write!(buf, "{now:.1}\u{a0}dB");
     with_brush(ui.painter(), |b| {
         duck_trace(b, m, p, &st.duck, view.s.duck_db);
         Words::new(12.0, p.ink).mono_strong().put(
@@ -1989,6 +2076,7 @@ fn taps(
     buf.clear();
     if shown {
         let _ = write!(buf, "{}", Ms(pat.window_ms));
+        nb(buf);
     } else {
         buf.push('\u{2013}');
     }
@@ -2118,6 +2206,7 @@ fn balance(
             }
             None => buf.push_str(frame::tr("space.off")),
         }
+        nb(buf);
         Words::new(11.0, p.p_ink).mono().put(
             b,
             s,
