@@ -56,6 +56,11 @@ fn every_tone_unit_paints_its_second_voice() {
         "tonus",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // Spatium's early reflections too (round 51's vault draws them in its board's cyan).
+    cantus_ui::views::fx::unit_view::set_view(
+        "spatium",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     // And Latitudo's side (round 51's river draws it in its board's orange).
     cantus_ui::views::fx::unit_view::set_view(
         "latitudo",

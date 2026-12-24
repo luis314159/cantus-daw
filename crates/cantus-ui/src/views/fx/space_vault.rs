@@ -1131,7 +1131,7 @@ fn menu_box(
 ) -> (Rect, egui::Response, Option<controls::Anchor>) {
     let rect = m.r(r.0, r.1, r.2, r.3);
     let resp = ui.interact(rect, id, Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let open_id = id.with("open");
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
     if resp.clicked() {
