@@ -128,7 +128,7 @@ def model_area(version, midi, dyn, over, fold="cycle", info=None):
     return np.roll(fold, -i0), info
 
 
-def model(version, cell, variants):
+def model(version, cell, variants, meas=None):
     import tb_fit16 as F
     import lip_trombone as T
     midi, dyn = int(cell[:2]), cell[2:]
@@ -143,7 +143,10 @@ def model(version, cell, variants):
         area, info = model_area(version, midi, dyn, o)
         old, _ = model_area(version, midi, dyn, o, fold="period", info=info)
         tag = " ".join(f"{k}={v}" for k, v in over.items()) or "(as is)"
-        print(f"  {cell} {tag[:30]:30s} {line(stats(area))}", flush=True)
+        st = stats(area)
+        c = (f"  cost {((st['closed'] - meas['closed']) / 0.05) ** 2 + ((st['h2'] - meas['h2']) / 3) ** 2 + ((st['h3'] - meas['h3']) / 3) ** 2:6.1f}"
+             if meas else "")
+        print(f"  {cell} {tag[:30]:30s} {line(st)}{c}", flush=True)
         print(f"  {'':4s} {'(rounds 24-25 fold)':30s} {line(stats(old))}", flush=True)
 
 
@@ -155,12 +158,15 @@ def main(argv):
         for k, s in table().items():
             print(f"  {k:7s} {line(s)}")
         return 0
-    if argv[0] == "columns":     # round 27: a version at every measured column, both folds
+    if argv[0] == "columns":     # round 27: a version at every measured column, both folds, and
+        # the cost tb_lipfit25 weighs (closed share 0.05, h2 / h3 3 dB); `columns v74 contact=0.1`
+        import tb_probe as TP
         notes = {"Bb2": 46, "F3": 53, "Bb3": 58, "D4": 62, "F4": 65, "Ab4": 68}
+        over = TP.parse(argv[2:])
         for k, m in table().items():
             name, d = k.split("_")
             print(f"{k:7s} measured {line(m)}", flush=True)
-            model(argv[1], f"{notes[name]}{'mf' if d == 'mp' else 'ff'}", [{}])
+            model(argv[1], f"{notes[name]}{'mf' if d == 'mp' else 'ff'}", [over], m)
         return 0
     import tb_probe as TP
     rest = " ".join(argv[3:]).split("|")

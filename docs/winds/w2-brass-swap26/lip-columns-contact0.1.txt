@@ -1,0 +1,36 @@
+Bb2_f   measured closed 0.05 peak    90 deg  h2   -9.2 h3  -15.6 h4  -22.0 h5  -28.3 dB  odd/even   -6.4 dB
+  46ff contact=0.1 contact_exp=1.5 co closed 0.40 peak   130 deg  h2  -11.8 h3  -19.3 h4  -31.1 h5  -27.9 dB  odd/even   -7.0 dB  cost   49.9
+       (rounds 24-25 fold)            closed 0.33 peak   139 deg  h2  -12.5 h3  -21.2 h4  -35.1 h5  -34.1 dB  odd/even   -8.5 dB
+Bb2_mp  measured closed 0.10 peak   144 deg  h2  -15.7 h3  -19.2 h4  -27.7 h5  -24.1 dB  odd/even   -2.5 dB
+  46mf contact=0.1 contact_exp=1.5 co closed 0.39 peak   130 deg  h2  -12.2 h3  -19.5 h4  -31.9 h5  -28.7 dB  odd/even   -6.9 dB  cost   35.1
+       (rounds 24-25 fold)            closed 0.29 peak   144 deg  h2  -13.5 h3  -23.6 h4  -41.6 h5  -47.5 dB  odd/even  -10.1 dB
+F3_f    measured closed 0.15 peak   108 deg  h2   -9.6 h3  -19.2 h4  -25.1 h5  -27.0 dB  odd/even   -9.0 dB
+  53ff contact=0.1 contact_exp=1.5 co closed 0.30 peak   135 deg  h2  -19.2 h3  -21.8 h4  -28.7 h5  -45.6 dB  odd/even   -3.0 dB  cost   20.7
+       (rounds 24-25 fold)            closed 0.14 peak   162 deg  h2  -22.7 h3  -35.3 h4  -41.4 h5  -51.2 dB  odd/even  -12.5 dB
+F3_mp   measured closed 0.05 peak   162 deg  h2  -15.5 h3  -19.4 h4  -36.5 h5  -24.5 dB  odd/even   -2.8 dB
+  53mf contact=0.1 contact_exp=1.5 co closed 0.32 peak   133 deg  h2  -18.2 h3  -21.4 h4  -29.3 h5  -43.4 dB  odd/even   -3.5 dB  cost   29.3
+       (rounds 24-25 fold)            closed 0.28 peak   137 deg  h2  -18.5 h3  -22.2 h4  -31.0 h5  -45.7 dB  odd/even   -3.9 dB
+Bb3_f   measured closed 0.10 peak   108 deg  h2  -11.9 h3  -20.2 h4  -21.8 h5  -30.7 dB  odd/even   -8.4 dB
+  58ff contact=0.1 contact_exp=1.5 co closed 0.29 peak   135 deg  h2  -20.3 h3  -22.4 h4  -28.5 h5  -42.9 dB  odd/even   -2.7 dB  cost   22.7
+       (rounds 24-25 fold)            closed 0.23 peak   143 deg  h2  -21.0 h3  -24.0 h4  -31.7 h5  -48.4 dB  odd/even   -3.4 dB
+Bb3_mp  measured closed 0.10 peak   162 deg  h2  -18.1 h3  -26.8 h4  -24.1 h5  -30.2 dB  odd/even   -8.1 dB
+  58mf contact=0.1 contact_exp=1.5 co closed 0.17 peak   151 deg  h2  -39.0 h3  -35.2 h4  -35.6 h5  -37.3 dB  odd/even   +0.8 dB  cost   58.6
+       (rounds 24-25 fold)            closed 0.16 peak   154 deg  h2  -39.5 h3  -35.9 h4  -37.2 h5  -39.9 dB  odd/even   +0.7 dB
+D4_f    measured closed 0.20 peak   108 deg  h2  -14.5 h3  -22.5 h4  -26.1 h5  -26.8 dB  odd/even   -6.9 dB
+  62ff contact=0.1 contact_exp=1.5 co closed 0.28 peak   139 deg  h2  -22.1 h3  -23.6 h4  -28.4 h5  -38.1 dB  odd/even   -2.3 dB  cost    8.8
+       (rounds 24-25 fold)            closed 0.00 peak   194 deg  h2  -29.0 h3  -28.3 h4  -35.9 h5  -45.9 dB  odd/even   -0.1 dB
+D4_mp   measured closed 0.15 peak   162 deg  h2  -22.8 h3  -24.9 h4  -32.6 h5  -29.6 dB  odd/even   -1.3 dB
+  62mf contact=0.1 contact_exp=1.5 co closed 0.18 peak   149 deg  h2  -34.8 h3  -33.3 h4  -34.1 h5  -36.3 dB  odd/even   -0.1 dB  cost   24.2
+       (rounds 24-25 fold)            closed 0.00 peak   177 deg  h2  -45.1 h3  -46.6 h4  -39.3 h5  -49.4 dB  odd/even   -6.5 dB
+F4_f    measured closed 0.15 peak   144 deg  h2  -16.6 h3  -15.2 h4  -20.9 h5  -29.9 dB  odd/even   +0.2 dB
+  65ff contact=0.1 contact_exp=1.5 co closed 0.24 peak   142 deg  h2  -26.0 h3  -26.7 h4  -29.6 h5  -34.9 dB  odd/even   -1.6 dB  cost   28.0
+       (rounds 24-25 fold)            closed 0.00 peak   152 deg  h2  -26.1 h3  -24.8 h4  -25.4 h5  -39.5 dB  odd/even   -1.9 dB
+F4_mp   measured closed 0.10 peak   144 deg  h2  -23.0 h3  -22.5 h4  -21.3 h5  -29.7 dB  odd/even   -2.7 dB
+  65mf contact=0.1 contact_exp=1.5 co closed 0.24 peak   142 deg  h2  -25.3 h3  -26.2 h4  -29.4 h5  -35.1 dB  odd/even   -1.8 dB  cost    9.9
+       (rounds 24-25 fold)            closed 0.00 peak   189 deg  h2  -20.1 h3  -26.3 h4  -39.8 h5  -48.7 dB  odd/even   -6.2 dB
+Ab4_f   measured closed 0.10 peak   144 deg  h2  -16.8 h3  -27.6 h4  -24.5 h5  -29.2 dB  odd/even   -9.2 dB
+  68ff contact=0.1 contact_exp=1.5 co closed 0.21 peak   148 deg  h2  -29.6 h3  -29.9 h4  -31.8 h5  -35.1 dB  odd/even   -1.2 dB  cost   23.8
+       (rounds 24-25 fold)            closed 0.00 peak   186 deg  h2  -34.9 h3  -36.8 h4  -41.9 h5  -44.2 dB  odd/even   -2.0 dB
+Ab4_mp  measured closed 0.10 peak   180 deg  h2  -15.3 h3  -16.5 h4  -29.4 h5  -32.0 dB  odd/even   -1.3 dB
+  68mf contact=0.1 contact_exp=1.5 co closed 0.20 peak   149 deg  h2  -30.6 h3  -30.9 h4  -32.5 h5  -35.4 dB  odd/even   -1.1 dB  cost   52.8
+       (rounds 24-25 fold)            closed 0.00 peak   177 deg  h2  -34.1 h3  -35.5 h4  -41.3 h5  -46.8 dB  odd/even   -1.9 dB
