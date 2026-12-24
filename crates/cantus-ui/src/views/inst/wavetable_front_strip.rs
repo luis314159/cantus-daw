@@ -214,8 +214,11 @@ fn tab(
             Align2::LEFT_CENTER,
             &(i + 1).to_string(),
         );
-        let room = LX1 - 58.0 - 6.0 - (LX0 + 57.0);
+        // The name's room runs to the cycle's drawing, which gives way to a long name (to
+        // 34 points) so ten points always part them.
+        let room = LX1 - 14.0 - 34.0 - 10.0 - (LX0 + 57.0);
         let wd = fitted(&ctx, s, m, sans(12.0, ink, true), Src::Str(&name), room);
+        let name_end = LX0 + 57.0 + tw(&ctx, s, m, &wd, Src::Str(&name));
         put(
             b,
             s,
@@ -244,7 +247,8 @@ fn tab(
         } else {
             p.rim
         };
-        let (tx, ty, tw_, th) = (LX1 - 58.0, y + 9.0, 44.0, 24.0);
+        let tx = (LX1 - 58.0).max(name_end + 10.0);
+        let (ty, tw_, th) = (y + 9.0, LX1 - 14.0 - tx, 24.0);
         let n = cycle.len().max(2) - 1;
         let pts: Vec<Pos2> = cycle
             .iter()

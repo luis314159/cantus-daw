@@ -338,6 +338,8 @@ pub fn demo_feed(app: &mut CantusApp) {
         Some(_) => {
             tel_v[tel::POS] = 0.585;
             tel_v[tel::ENV] = 0.9;
+            // Grain Cloud's filter is not modulated: the voice's cutoff is the knob's.
+            tel_v[tel::CUTOFF] = 5_000.0;
         }
         None => {}
     }

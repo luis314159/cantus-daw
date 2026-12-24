@@ -701,25 +701,29 @@ fn grana(
     let half = 5.5f32.min((y1 - y0) / top * 0.5 + 2.0).max(2.5);
     for (t0, f) in &list {
         let y = yf(*f as f32);
-        let mut pts: Vec<Pos2> = (0..15)
+        // Its window above and below its frame: a Hann lens, pointed at both ends (not
+        // convex, so filled as the band between its two edges; its first and last points,
+        // of no height, left out so the edge's feather draws no whisker past the tips).
+        let mid = m.p(0.0, y).y;
+        let up: Vec<Pos2> = (1..14)
             .map(|i| {
                 let tt = (t0 + glen * i as f32 / 14.0).min(SPAN);
                 let hh = half * (0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / 14.0).cos());
                 m.p(xt(tt), y - hh)
             })
             .collect();
-        let back: Vec<Pos2> = pts
-            .iter()
-            .rev()
-            .skip(1)
-            .take(13)
-            .map(|q| Pos2::new(q.x, 2.0 * m.p(0.0, y).y - q.y))
-            .collect();
-        pts.extend(back);
-        b.polygon(&pts, with_alpha(p.mg, 0.80));
+        let down: Vec<Pos2> = up.iter().map(|q| Pos2::new(q.x, 2.0 * mid - q.y)).collect();
+        b.between(&up, &down, with_alpha(p.mg, 0.80));
     }
     if let Some(src) = lfo {
-        let word = tf("face.unda.carries", &[("src", &src)]);
+        // Which way it carries the position first.
+        let up = path.len() < 2 || path[1].1 >= path[0].1;
+        let key = if up {
+            "face.unda.carries_up"
+        } else {
+            "face.unda.carries_down"
+        };
+        let word = tf(key, &[("src", &src)]);
         put(
             b,
             s,
@@ -751,12 +755,16 @@ fn grana(
     list.len()
 }
 
-/// A count as the caption says it: whole when it is near one, else one decimal.
+/// A count as the caption says it: a word when it is near one to nine, else whole, else one
+/// decimal.
 fn about(v: f32) -> String {
-    if (v - v.round()).abs() < 0.05 {
-        format!("{:.0}", v.round())
-    } else {
+    let n = v.round();
+    if (v - n).abs() >= 0.05 {
         format!("{v:.1}")
+    } else if (1.0..=9.0).contains(&n) {
+        t(&format!("face.unda.count_{n:.0}"))
+    } else {
+        format!("{n:.0}")
     }
 }
 

@@ -1121,7 +1121,10 @@ fn bands(
         .iter()
         .map(|(i, n)| label_w(n).max(read_w(*i)))
         .collect();
-    let mut split = 266.0f32;
+    // The board's rule first (a first name of seven letters or more takes 330), then wider
+    // still while a name would not fit.
+    let long = on_page.first().is_some_and(|(_, n)| n.chars().count() >= 7);
+    let mut split = if long { 330.0f32 } else { 266.0 };
     while split < 420.0 {
         let x2 = 110.0 + (split - 90.0) * 0.5;
         let first = need.first().is_none_or(|w| 135.0 + w <= x2 - 26.0);
