@@ -4449,6 +4449,59 @@ The key is beside the page (`escucha-trombon-r32-clave.json`), and none of the v
 seed or the key appear in the page's text. v87r1's renders were made again for it; C4 ff seed 1
 reproduces 30.5's attack distance exactly (5.73).
 
+### 32.3 Step 3: the low notes' onset peak, measured against all the takes
+
+`tb_f2_31.py curve` gives the loudness at 25 ms to 1 s after the tongue, as a share of the steady
+loudness. It was run for v74 on seeds 0-4 at F2, B-flat 2 and D3, mf and ff, and for v88 at F2 ff.
+`tb_law32.py onset` then reads each course. It does not take the 100-150 ms value alone, because
+the Iowa takes fade by 18-27 %/s over the note and that alone makes an early value read high. It
+gives:
+- the peak over 100-300 ms;
+- the overshoot: that peak over the same note's level at 600-1000 ms.
+
+The takes are the listener's cell's six (TinySOL and Iowa, the note and a semitone either side).
+Outputs: `w2-brass-swap26/peak32.txt` and `peak32-sum.txt`.
+
+| cell | the takes' overshoot | v74's overshoot, seeds 0-4 | the takes' peak 100-300 ms | v74's peak | reading |
+|---|---|---|---|---|---|
+| F2 ff | 87-157 (median 106) | 68-91 (median 75) | 101-162 | 62-89 | **missing**: under all six takes' peak on every seed |
+| F2 mf | 75-114 | 99-123 | 78-115 | 103-140 | no deficit; at or above the top |
+| B-flat 2 ff | 92-108 | 114-122 | 97-123 | 114-123 | the opposite: a bump at 150 ms, about 10 points above every take's overshoot |
+| B-flat 2 mf | 92-136 | 72-113 | 87-155 | 76-113 | the low part of the range; seed 4 under it (72 %, rise 544 ms): B-flat 2 mf's slow build (32.2) |
+| D3 ff | 102-117 | 96-117 | 109-142 | 96-110 | **short by about 10 points**: four seeds of five under the lowest take's peak |
+| D3 mf | 92-127 | 95-105 | 91-130 | 93-103 | inside |
+
+What this corrects in round 31's picture:
+- **The 139-162 % at F2 ff is one take.** It is TinySOL's F2 ff. The other five takes in the cell
+  peak at 101-120 % of the steady and overshoot by 87-118 %.
+- **The missing peak is F2 ff's, with a smaller one at D3 ff.** It is not a law of the low, loud
+  notes:
+  - F2 mf and D3 mf have none;
+  - B-flat 2 ff has the opposite error.
+- **D3 ff's gap has a different shape from F2 ff's.** There the takes climb 9-42 % above the steady
+  level at 200-300 ms and then fade. v74 arrives on time and stays flat (slope -5 to +5 %/s), with no
+  late sag to make up.
+
+**How much the 10 % take-off already recovers at F2 ff (v88 against v74, seeds 0-4):**
+
+| | the takes (median) | v74 (median) | v88 (median) | the gap recovered |
+|---|---|---|---|---|
+| loudness at 100 ms | 74-139 % (88) | 54-79 (61) | 77-106 (84) | about 85 % |
+| overshoot | 87-157 % (106) | 68-91 (75) | 84-105 (93) | about 60 % |
+| inside the takes' overshoot range | | 1 seed of 5 | 3 of 5; the other two at 84 and 86 against a floor of 87 | |
+
+So v88 puts F2 ff's start on time and at the takes' level, but most seeds still rise and then sit
+flat. Only seed 1 overshoots (105 %), and seed 3 reaches 100 %. None comes near TinySOL's 157 %, and five of six takes do
+not either.
+
+No candidate was made in this step: the brief asks for the measurement, and v88 is with the owner.
+A peak for D3 ff and F2 ff together would have to:
+- leave F2 mf and D3 mf alone;
+- take about 10 points off B-flat 2 ff's bump.
+
+That pattern follows the dynamic and the note separately, so it is not obviously one law over pitch.
+It is noted here for after the owner's answer.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -4555,6 +4608,10 @@ python -I tb_f2_31b.py switch 41 ff v74,v74r1 'base:' 'sg:steep_gain=0.75'  # wh
 python -I tb_attack31.py spread                                             # the real takes' own spread of the start per loud cell
 python -I tb_attack31.py ramp v74 60-ff 0.25 60,100,140                     # the steepening ramped in over the start (a0, T)
 python -I tb_attack31.py attseeds v74 v88 41-ff,41-pp 1,2,3,4               # 31.0's (d) and (e) from the stored renders, paired by seed
+python -I tb_page32.py                                                      # round 32's page for the owner and its key (C:\projects\winds-archive)
+python -I tb_law32.py sigma v74                                             # each cell's steepening against shock onset (sigma_s, sigma_a, shock share)
+python -I tb_f2_31.py curve 50 loud v74,v74r1                               # the loudness course over the start, re steady, beside the cell's takes
+python -I tb_law32.py onset peak32.txt                                      # that course read as peak 100-300 ms and overshoot over the late level
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
 
@@ -4626,5 +4683,7 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_f2_31.py` | round 31: `curve` (the listener's rise, the loudness, h1 and partials 2-5 over the start, the steady window's slope and wander) |
 | `tb_f2_31b.py` | round 31: `inside` (the model's mouth pressure, bore pressure and flow over the start), `switch` (whole-note variants per seed through `battery.readings`) |
 | `tb_attack31.py` | round 31: `spread` (the takes' start per cell), `ramp` (`steep_ramp` spliced), `attseeds` (31.0's (d) and (e)) |
+| `tb_page32.py` | round 32: the owner's page (F2 ff/pp v74 against v88; G3, C4, B-flat 4 ff v74 against v87), balanced A / B, key beside it |
+| `tb_law32.py` | round 32: `sigma` (the forward wave against shock onset per cell), `onset` (the start's peak and overshoot from `tb_f2_31.py curve`) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |
