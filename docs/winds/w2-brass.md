@@ -4641,6 +4641,74 @@ A peak for D3 ff and F2 ff together would have to:
 That pattern follows the dynamic and the note separately, so it is not obviously one law over pitch.
 It is noted here for after the owner's answer.
 
+## Round 33: the slow pitch wander as one law, on v74
+
+### 33.0 The plan (written 2026-12-24, before any target is read or anything fitted)
+
+**What stays untouched.** These are what the owner's pages ask about:
+- F2 ff and F2 pp are left as v74 has them (v88's cells);
+- the starts of the pp cells where v86 changes the tongue's gap (B-flat 2, D3, G3 and C4 pp) keep
+  v74's start. Any change there is spliced in after it (`start_splice`, start from v74's values,
+  crossfade 0.12-0.15 s, as v86);
+- v86, v87 and v88 stay apart.
+
+**The four new untouched seeds.** Seeds 5-8 were read for the failures' causes in 32.2, so the
+untouched check moves to four new offsets, fixed here: 67003, 74017, 81019, 88037 (r9-r12). The
+roles are:
+- seed 0 tunes;
+- seeds 1-4 judge, paired with v74 under 30.0 as amended;
+- seeds 9-12 are the untouched check, with v74 rendered on them too.
+
+**1. The target.** The slow pitch wander, measured one way for takes and model alike
+(`tb_wander33.py`):
+- the window is fixed at 1.2 s, from 0.35 s after the onset (battery's `onset_end`);
+- the pitch comes from the harmonic tracks of `battery.motion`, every 10 ms;
+- its 0.5 s moving mean, less that mean's straight line, gives one std in cents.
+
+Every plain take at the seven notes and a semitone either side counts, from three players:
+- TinySOL;
+- Iowa;
+- VSCO-2 Community Edition's tenor trombone sustains (CC0; fetched to C: scratch only, never
+  committed). It covers F2, B-flat 2, D3, F3, C4 and F4 at three layers, read as pp / mf / ff.
+
+**Judging the players apart.** Per player and cell, I take the median of the log wander. Then:
+- the players' spread is the std across players of a cell, averaged over the cells;
+- the notes' spread is the std across the cells of one player's values within a dynamic, averaged
+  over the players.
+
+If the players' spread is the larger, the difference is a habit, and the target is one player's:
+the median player of the three, if it covers all 21 cells, or else the covering player nearer the
+median. Otherwise the target is the median over all takes. Either way, the target per cell is a
+smooth curve over the note within each dynamic: a straight line of log wander in the note number,
+fitted to that player's or the pooled medians. The 10-90 % band of the takes is kept beside it.
+
+**2. The law.** The lip's slow wander reaches the note scaled by a transfer T, the output's slow
+cents per input cent:
+- T is measured per cell on seed 0, as the regression of the note's slow pitch on the lip's slow
+  drive (`LAST["cents_slow"]` x `lip_gain`), both through the same 0.5 s mean and line;
+- it is then explained, if one quantity does, by the bore's played mode (its Q and its place
+  against the lip's resonance) or by the blowing pressure over threshold;
+- the law is `lip_gain = target / (fluct_cents x T)`, with T from that quantity, smooth over the
+  note, and one correction factor per dynamic if seed 0 shows the response is not linear. No
+  per-cell factor.
+
+**3. Two candidates on v74, judged separately.** B-flat 2 mf's `steep_gain` 1.5 goes in both:
+- **v89 (a):** the law's value only where it lowers the lip: B-flat 2 mf and pp, F2 mf, and any
+  other cell where v74's wander is over the takes' band;
+- **v90 (b):** the whole law at every cell but F2 ff and F2 pp. It also raises F4, B-flat 4, G3 pp
+  and C4 pp. That is the risky half: more life, but also more smear in the air.
+
+**4. G3 pp's noise, its own candidate, v91.** The noise's level is set so that each pp cell's air at
+0.2-1 kHz sits at its takes' median. If what that needs follows the blowing pressure, gamma, across
+the pp cells (a power law fits with a residual under 2 dB), the law sets the noise at every pp cell
+but F2. If it does not, G3 pp gets its own value, and this says so. Either way, held note only at
+the tongue-gap cells.
+
+**Judging** follows 30.0 as amended and 31.0 for anything that reaches the start:
+- the ladder's paired medians, the count and the listener on seeds 1-4, then the same on seeds 9-12;
+- the wander itself reported against the target on every judging seed;
+- a candidate that passes waits for the next page (five are waiting), and the result is reported.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

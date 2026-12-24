@@ -1424,6 +1424,11 @@ SEED_OFFSETS_EXTRA = (38069, 45007, 52021, 60013)
 for _b in ("v74", "v88", "v88h"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
+# Round 33 (w2-brass.md 33.0): seeds 5-8 were read for the failures' causes (32.2), so the untouched
+# check moves to four new offsets, fixed before any round 33 fit: r9-r12
+SEED_OFFSETS_R33 = (67003, 74017, 81019, 88037)
+for _k, _o in enumerate(SEED_OFFSETS_R33, 9):
+    TB_VERSIONS[f"v74r{_k}"] = dict(TB_VERSIONS["v74"], seed_offset=_o)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
