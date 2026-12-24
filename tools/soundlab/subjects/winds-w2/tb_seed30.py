@@ -101,6 +101,8 @@ def why(midi, dyn, ver, dur):
 SAME_AS_V74 = {   # the cells where a version renders v74's samples, by construction (30.0 amended)
     "v78": lambda midi, dyn: dyn == "pp" or (dyn == "ff" and midi <= 55) or (dyn == "mf" and (midi <= 50 or midi == 70)),
     "v86": lambda midi, dyn: not (dyn == "pp" and midi in (46, 50, 55, 60)),
+    "v88": lambda midi, dyn: not (midi == 41 and dyn in ("ff", "pp")),     # round 31: F2 ff and pp only
+    "v88h": lambda midi, dyn: not (midi == 41 and dyn == "ff"),
 }
 
 

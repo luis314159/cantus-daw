@@ -1411,6 +1411,19 @@ TB_VERSIONS["v87"] = dict(TB_VERSIONS["v74"], start_splice={
 for _b in ("v70", "v74", "v78", "v86", "v87"):
     for _k, _o in enumerate(SEED_OFFSETS, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
+# Round 31 step 1 (w2-brass.md 31.1-31.2): F2's swell. F2 takes off barely above threshold, and at
+# ff the steepening sits near its shock onset. v88h: F2 ff's held steepening 0.85 (its sharpness
+# into the takes' range, air and wander down) and a take-off pressure 10 % higher decaying over
+# 100 ms (`settle` with a negative share), the whole note. v88: v88h with F2 pp's take-off the
+# same, spliced in the start only (from 0.5 s; the held note is v88h's from 0.6 s)
+TB_VERSIONS["v88h"] = dict(TB_VERSIONS["v74"], cell_params={(41, "ff"): {"steep_gain": 0.85, "settle": (-0.10, 100.0)}})
+TB_VERSIONS["v88"] = dict(TB_VERSIONS["v88h"], start_splice={
+    "base": "v88h", "t0": 0.5, "t1": 0.6, "over": {"pp": {"settle": {41: (-0.10, 100.0)}}}})
+# the four extra judging seeds fixed in 30.0's amendment, r5-r8
+SEED_OFFSETS_EXTRA = (38069, 45007, 52021, 60013)
+for _b in ("v74", "v88", "v88h"):
+    for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA, 1):
+        TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
@@ -1870,6 +1883,11 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
                         u_sw=signal.resample_poly(LAST["us"], 1, OS))
         if p.get("steep_amount") is not None:   # round 30: the steepened part scaled (a start swap
             y_add = y_add * float(p["steep_amount"])    # through `start_splice`; off unless set)
+        if p.get("steep_ramp"):     # round 31: the steepened part let in over the start, (a0, T ms):
+            # a0 at the tongue rising to 1 at T by a raised cosine (a start swap; off unless set)
+            a0_, T_ = p["steep_ramp"]
+            u_ = np.clip((np.arange(len(y_add)) / SR - S.PRE) / (float(T_) / 1000.0), 0.0, 1.0)
+            y_add = y_add * (float(a0_) + (1.0 - float(a0_)) * 0.5 * (1.0 - np.cos(np.pi * u_)))
         y = y + y_add
         info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
     if p.get("bell_dir"):           # round 7: the bell's on-axis gain over the monopole

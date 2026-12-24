@@ -4265,6 +4265,32 @@ changes, with 31.0's (d) and (e) reported for the starts. Seeds 1 and 2 were see
 diagnosis above, though no value was chosen on them. The four extra seeds (38069, 45007, 52021,
 60013), never rendered, are therefore read too, as an untouched check.
 
+### 31.3 F2's fit on seed 0, frozen as v88
+
+F2 ff (`f2-fit.txt`; takes: sharpness 1.10 / 1.34, peak +11.6 / +9.1 dB, air -40.1 / -31.3):
+
+| steep_gain | held sharpness | s 0.05: rise, peak | s 0.10: rise, peak | s 0.15: rise, peak | air 4-8 kHz |
+|---|---|---|---|---|---|
+| 0.65 | 0.92 | 244, +5.0 | 70, +6.2 | 40, +7.4 | -52 |
+| 0.75 | 1.06 | 256, +5.7 | 44, +7.1 | 38, +8.6 | -45 |
+| **0.85** | **1.25** | 268, +6.6 | **42, +8.3** | 38, +10.1 | -38 |
+
+- **steep_gain 0.85** is nearest the takes' mean sharpness. With it, **s 0.10** is the smallest
+  take-off share that meets the rise (at most 264 ms) and the peak (+7.6 to +13.6 dB).
+- At s 0.10 the loudness is 92 % at 100 ms and 89 % at 200 ms, against v74's 74 % and 73 %. The
+  pitch is right, and the wander is 9.4 % against v74's 10.7 %.
+
+F2 pp, spliced from 0.5 s (`f2-fit-pp.txt`; takes: rise 204 / 284 ms, peak +6.5 / +4.1):
+
+| s | 0.10 | 0.15 | 0.20 |
+|---|---|---|---|
+| rise, peak | **274, +6.7** | 238, +6.9 | 202, +7.1 |
+
+- **s 0.10** is the smallest within the slowest take's 284 ms.
+
+Frozen as **v88h** (F2 ff alone, `cell_params`) and **v88** (v88h plus F2 pp's spliced start), with
+r1-r8 on the four judging seeds and the four extra ones.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

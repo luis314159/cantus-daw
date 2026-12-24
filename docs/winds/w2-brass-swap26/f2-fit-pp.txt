@@ -1,0 +1,6 @@
+  take iowa-trombon                 rise   284  peak  +4.1  air4-8  -50.2  sharp 0.68 grain 0.38 colour 0.11
+  take tinysol-trom                 rise   204  peak  +6.5  air4-8  -57.6  sharp 0.62 grain 0.17 colour 0.04
+  v74    sp0.10                 rise   274  peak  +6.7  air4-8  -64.2  sounds True   sharp 0.72 grain 0.28 colour 0.15  wander  5.3  N% at 50/100/150/200/400/800:   74   69   76   82   95   93
+  v74    sp0.15                 rise   238  peak  +6.9  air4-8  -64.2  sounds True   sharp 0.72 grain 0.28 colour 0.15  wander  5.3  N% at 50/100/150/200/400/800:   77   72   80   86   98   93
+  v74    sp0.20                 rise   202  peak  +7.1  air4-8  -64.2  sounds True   sharp 0.72 grain 0.28 colour 0.15  wander  5.4  N% at 50/100/150/200/400/800:   80   76   85   90  100   93
+END 0
