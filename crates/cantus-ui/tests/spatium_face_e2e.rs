@@ -458,7 +458,8 @@ fn the_glass_edits_the_decay_by_frequency() {
 
     // Long halls: the time axis steps to 10 and 30 s.
     assert!(r.tight("5 s"), "{:?}", r.all());
-    r.set("decay", 8.0);
+    // 6 s: the lows' longest (×1.25 here) still under 10.
+    r.set("decay", 6.0);
     r.frames(2);
     assert!(r.tight("10 s") && !r.tight("5 s"), "{:?}", r.all());
     r.set("decay", 20.0);
