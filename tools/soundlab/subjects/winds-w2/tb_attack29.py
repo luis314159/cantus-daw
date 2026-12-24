@@ -337,6 +337,46 @@ def floor_run(ver, cells, out):
     floor_table(out)
 
 
+def fit_start(ver, midi, param, values, out, dyn="pp"):
+    """Step B2: one start-only parameter at one cell, three values, each spliced into the version's
+    render: the centroid re held at 20-40 ms against the take's (the target), and the attack distance
+    read with the take's floor given to the model (29.0 amended). Each value saved as it ends."""
+    import lip_trombone as LT
+    import tb_swap26 as W
+    p = out / f"fit-{param}-{midi}-{dyn}.json"
+    res = json.loads(p.read_text()) if p.exists() else {}
+    e = W.take(midi, dyn, ("tinysol-trombone",))
+    f = C.midi_hz(midi)
+    xr = C.read(e).astype(float)
+    fr = floor_of(xr)
+    tk = course(xr, f)
+    seed = LT.S._seed(midi, dyn)
+    base = None
+    for v in [ver] + list(values):
+        key = str(v)
+        if key not in res:
+            if base is None:
+                base = LT.tb_render(midi, dyn, W.DUR, version=ver)
+            if v == ver:
+                y, ok = base[0], bool(base[1].get("ok"))
+            else:
+                y, info = LT._spliced_render(midi, dyn, W.DUR, True, seed,
+                                             {"base": ver, "over": {dyn: {param: float(v)}}}, base_render=base)
+                ok = bool(info.get("variant_ok", True))
+            c = course(y, f)
+            res[key] = {"excess": float(np.mean([c[i][2] - tk[i][2] for i in (2, 3, 4)])),
+                        "cen": [c[i][2] for i in (1, 2, 3, 4, 6)], "loud": [c[i][1] for i in (2, 4)],
+                        "att_floor": att(xr, add_floor(y, fr), f), "ok": ok}
+            p.write_text(json.dumps(C.jl(res)))
+        r = res[key]
+        print(f"{midi}-{dyn} {param} {key:>5s}: excess 20-40 ms {r['excess']:+5.2f} ERB | centroid "
+              + " ".join(f"{u:+5.2f}" for u in r["cen"]) + f" | loudness {r['loud'][0]:+5.1f} {r['loud'][1]:+5.1f}"
+              f" | att (floor) {r['att_floor']:5.2f} | sounds {r['ok']}", flush=True)
+    vals = [str(v) for v in values]
+    best = min(vals, key=lambda k: abs(res[k]["excess"]))
+    print(f"  -> {param} {best} (the best of three on the excess)", flush=True)
+
+
 def main(argv):
     out = OUT
     if "--out" in argv:
@@ -352,6 +392,9 @@ def main(argv):
         cells = ([(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")] if len(argv) > 2
                  else [(m, d) for m in C.INSTRUMENTS["trombone"]["targets"] for d in DYNS])
         floor_run(argv[1], cells, out)
+        return 0
+    if argv and argv[0] == "fit":       # python -I tb_attack29.py fit v74 46 tongue_gap 0,0.5,1.0
+        fit_start(argv[1], int(argv[2]), argv[3], [float(u) for u in argv[4].split(",")], out)
         return 0
     if argv and argv[0] == "floortable":
         floor_table(out)

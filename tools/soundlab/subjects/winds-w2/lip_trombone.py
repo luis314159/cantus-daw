@@ -1996,6 +1996,10 @@ def _spliced_render(midi, dyn, dur, tune, seed, sp, base_render=None):
         return y0, dict(info, splice_lag=None)
     ov = {k: (table_value(v, midi) if isinstance(v, dict) and v and all(isinstance(u, int) for u in v) else v)
           for k, v in ov.items()}
+    pb_ = tb_params(base)
+    pb_ = note_params(pb_, midi, dyn) if pb_.get("note_table") else pb_
+    if all(k in pb_ and pb_[k] == v for k, v in ov.items()):
+        return y0, dict(info, splice_lag=None)      # nothing changes at this note: the base as is
     nt = tb_params(base).get("note_table") or {}
     ov["note_table"] = {k: ({d: kn for d, kn in per.items() if d != dyn} if k in ov else per) for k, per in nt.items()}
     y1, info1 = tb_render(midi, dyn, dur, version=base, tune=tune, seed=seed, **ov)
