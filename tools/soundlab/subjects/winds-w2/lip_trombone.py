@@ -1673,6 +1673,14 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
             x0 = p["x0"] - rel_t * k_ * ((1 - pf) * p["gamma"][dyn] + pf * LAST["gam_env"])
         else:
             x0 = p["x0"] - rel_t * k_ * p["gamma"][dyn]
+    if p.get("closure_law"):        # round 28: the lips' closure (their contact and the tissue's
+        # loss while they touch) as one smooth law of the note and the blowing pressure, sized on
+        # Copley & Strong's columns: s = D (gamma / 1.6)^a exp(b (midi - 60)); contact = kc s,
+        # contact_damp = kd s (off unless set)
+        D_, a_, b_, kc_, kd_ = p["closure_law"]
+        m_ = 69.0 + 12.0 * math.log2(v.f / 440.0)
+        s_ = D_ * (p["gamma"][dyn] / 1.6) ** a_ * math.exp(b_ * (m_ - 60.0))
+        p = dict(p, contact=kc_ * s_, contact_damp=kd_ * s_)
     h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
     zeta = p["zeta"]
     if p.get("zeta_exp"):           # round 9: the lip channel's conductance per note. In the loop's
