@@ -200,6 +200,14 @@ impl Rig {
         self.words.iter().any(|(t, _)| t.eq_ignore_ascii_case(text))
     }
 
+    /// `text` drawn, spaces aside (the kit sets a tick's unit a hair from its number).
+    fn tight(&self, text: &str) -> bool {
+        let want = text.replace([' ', '\u{a0}'], "");
+        self.words
+            .iter()
+            .any(|(t, _)| t.replace([' ', '\u{a0}'], "") == want)
+    }
+
     fn word(&self, text: &str) -> Option<Rect> {
         self.words.iter().find(|(t, _)| t == text).map(|(_, r)| *r)
     }
@@ -449,13 +457,13 @@ fn the_glass_edits_the_decay_by_frequency() {
     assert_ne!(r.hits().early, Pos2::ZERO, "back on Room");
 
     // Long halls: the time axis steps to 10 and 30 s.
-    assert!(r.has("5 s"), "{:?}", r.all());
+    assert!(r.tight("5 s"), "{:?}", r.all());
     r.set("decay", 8.0);
     r.frames(2);
-    assert!(r.has("10 s") && !r.has("5 s"), "{:?}", r.all());
+    assert!(r.tight("10 s") && !r.tight("5 s"), "{:?}", r.all());
     r.set("decay", 20.0);
     r.frames(2);
-    assert!(r.has("30 s"), "{:?}", r.all());
+    assert!(r.tight("30 s"), "{:?}", r.all());
     r.app.undo();
     r.app.undo();
     r.frames(2);
@@ -466,5 +474,5 @@ fn the_glass_edits_the_decay_by_frequency() {
     let m = r.app.fx.space.capture.measured.clone().expect("measured");
     let bb = m.broadband.expect("a broadband decay");
     let want = format!("measured {bb:.2} s");
-    assert!(r.has(&want), "«{want}»: {:?}", r.all());
+    assert!(r.tight(&want), "«{want}»: {:?}", r.all());
 }
