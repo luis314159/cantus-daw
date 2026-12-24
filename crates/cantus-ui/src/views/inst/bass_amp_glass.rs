@@ -4,7 +4,9 @@
 //! parameters and the engine's report. Nothing here moves unless the report does.
 
 use super::law;
-use super::{glass_frame, head_words, line, mono, nb, put, sans, tri, tw, Face, Grab, Hit, Played};
+use super::{
+    glass_frame, head_words, line, mono, mono_lit, nb, put, sans, tri, tw, Face, Grab, Hit, Played,
+};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{mix, with_alpha};
@@ -88,6 +90,7 @@ fn star(
     (top, low): (Color32, Color32),
     (y0, y1): (f32, f32),
     edge: (f32, Color32),
+    gaps: &[Rect],
 ) {
     let at = |q: Pos2| top.lerp_to_gamma(low, ((q.y - y0) / (y1 - y0).max(1.0)).clamp(0.0, 1.0));
     let n = pts.len();
@@ -95,9 +98,30 @@ fn star(
         let (a, z) = (pts[i], pts[(i + 1) % n]);
         b.shaded_tri([centre, a, z], [at(centre), at(a), at(z)]);
     }
-    let mut ring = pts.to_vec();
-    ring.push(pts[0]);
-    b.polyline(&ring, edge.0, edge.1);
+    // The outline, broken where a word sits on it (a fret number on a horn), as a map
+    // knocks a road out under a name.
+    let mut run: Vec<Pos2> = Vec::new();
+    let clear = |q: Pos2| !gaps.iter().any(|g| g.contains(q));
+    for i in 0..n {
+        let (a, z) = (pts[i], pts[(i + 1) % n]);
+        let steps = ((z - a).length() / 1.5).ceil().max(1.0) as usize;
+        for j in 0..=steps {
+            let q = a.lerp(z, j as f32 / steps as f32);
+            if clear(q) {
+                if run.last() != Some(&q) {
+                    run.push(q);
+                }
+            } else if !run.is_empty() {
+                if run.len() > 1 {
+                    b.polyline(&run, edge.0, edge.1);
+                }
+                run.clear();
+            }
+        }
+    }
+    if run.len() > 1 {
+        b.polyline(&run, edge.0, edge.1);
+    }
 }
 
 /// A handle (screen): its halo, the disc in `ink` with a white edge; a wider halo when
@@ -226,6 +250,23 @@ struct Neck {
     row: usize,
     vib: f32,
     lit: bool,
+    /// The fret the finger stops, when a note sounds on a fret the board has.
+    finger: Option<usize>,
+}
+
+/// The frets whose numbers the board shows: the dots', and the finger's wherever it is.
+fn numbered(frets: usize, finger: Option<usize>) -> Vec<usize> {
+    let mut all: Vec<usize> = dots(frets).collect();
+    if let Some(f) = finger.filter(|f| !all.contains(f)) {
+        all.push(f);
+    }
+    all
+}
+
+/// Where fret `f`'s number sits (board units): under the neck, midway between its wires.
+fn number_at(n: usize, scale: f32, f: usize) -> (f32, f32) {
+    let mid = (law::vib_mm(scale, f as f32) + law::vib_mm(scale, f as f32 - 1.0)) * 0.5;
+    (xm(mid), YC + neck_half(n, mid, scale) + 15.0)
 }
 
 /// The bass from above: the body, the bridge, the fingerboard with its frets and dots, the
@@ -257,6 +298,10 @@ pub(super) fn bass(
         row: n - 1 - string,
         vib: law::vib_mm(scale, play.fret),
         lit: live.sounding,
+        finger: {
+            let fret = play.fret.round() as usize;
+            (live.sounding && play.fret > 0.25 && fret <= st.frets).then_some(fret)
+        },
     };
     let inner = with_brush(ui.painter(), |b| {
         glass_frame(b, m, p, (GX0, GY0, GX1, GY1), (0.4, 0.5, 0.6), night)
@@ -348,7 +393,7 @@ pub(super) fn bass(
         if neck.lit {
             sounding(b, m, p, gs, neck, play, live.tele[tel::ENV]);
         }
-        marks(b, s, m, p, face, gs, neck, play, hot);
+        marks(b, s, m, p, face, gs, neck, hot);
     });
 }
 
@@ -365,8 +410,21 @@ fn instrument(
     let k = m.k;
     let st = &gs.string;
     let Neck {
-        n, scale, row, lit, ..
+        n,
+        scale,
+        row,
+        lit,
+        finger,
+        ..
     } = neck;
+    // The fret numbers' rooms, kept clear of the body's outline.
+    let gaps: Vec<Rect> = numbered(st.frets, finger)
+        .into_iter()
+        .map(|f| {
+            let (x, y) = number_at(n, scale, f);
+            m.r(x - 9.5, y - 7.5, 19.0, 15.0)
+        })
+        .collect();
     // The body: its tail bulge at the left, the two horns either side of the neck, off the
     // glass above and below.
     let (y0, y1) = (GY0 + 2.5, GY1 - 2.5);
@@ -452,6 +510,7 @@ fn instrument(
         (mix(p.body, p.white, 0.05), p.body),
         (m.p(0.0, top).y, m.p(0.0, low).y),
         (1.4 * k, p.body_line),
+        &gaps,
     );
     // The bridge and its saddles.
     let bw = half_span(n, 0.0, scale) + 16.0;
@@ -517,6 +576,7 @@ fn instrument(
         (p.body, p.body),
         (0.0, 1.0),
         (1.1 * k, p.body_line),
+        &gaps,
     );
     b.rrect(
         m.r(xm(scale) - 1.5, YC - hn, 4.0, 2.0 * hn),
@@ -638,7 +698,6 @@ fn marks(
     face: &mut Face,
     gs: &GravisSettings,
     neck: Neck,
-    play: Played,
     hot: Option<Grab>,
 ) {
     let ctx = b.ctx().clone();
@@ -649,6 +708,7 @@ fn marks(
         row,
         vib,
         lit,
+        finger,
     } = neck;
     // The title and the facts: the strings, the length, the neck, the string's stiffness at
     // the note and how sharp it makes the 10th partial.
@@ -760,27 +820,19 @@ fn marks(
         face.hits.read(if i == 0 { "pu1" } else { "pu2" }, word);
     }
     // The dots' fret numbers, and the finger's fret wherever it is.
-    let fret = play.fret.round() as usize;
-    let finger = (lit && play.fret > 0.25 && fret <= st.frets).then_some(fret);
-    let mut numbers: Vec<usize> = dots(st.frets).collect();
-    if let Some(f) = finger.filter(|f| !numbers.contains(f)) {
-        numbers.push(f);
-    }
-    for f in numbers {
-        let mid = (law::vib_mm(scale, f as f32) + law::vib_mm(scale, f as f32 - 1.0)) * 0.5;
+    for f in numbered(st.frets, finger) {
         let on = finger == Some(f);
         let wd = if on {
-            mono(11.0, p.blue)
+            mono_lit(11.0, p.blue)
         } else {
             mono(11.0, p.gl_dim)
         };
-        let y = YC + neck_half(n, mid, scale) + 15.0;
         put(
             b,
             s,
             m,
             wd,
-            (xm(mid), y),
+            number_at(n, scale, f),
             24.0,
             Align2::CENTER_CENTER,
             &f.to_string(),
@@ -812,7 +864,7 @@ fn marks(
         let on = lit && j == row;
         let name = crate::views::inst::bass::note_name(st.open[idx]);
         let wd = if on {
-            mono(11.0, p.blue)
+            mono_lit(11.0, p.blue)
         } else {
             mono(11.0, p.gl_ink)
         };

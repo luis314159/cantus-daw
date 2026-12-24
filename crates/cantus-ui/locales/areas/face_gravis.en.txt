@@ -28,6 +28,7 @@ face.gravis.notches = notches:
 face.gravis.pluck = pluck
 face.gravis.bridge = bridge
 face.gravis.neck = neck
+face.gravis.round = Round
 face.gravis.length = Length
 face.gravis.held = held
 face.gravis.let_go = let go

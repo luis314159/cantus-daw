@@ -289,12 +289,8 @@ fn saltus() {
 // host it (`views::inst::window_in`), its header the instrument shell's 28 points.
 
 /// The words `kind`'s editor paints at scale `k` in `locale` (Edit view, its demo
-/// instrument), and the window's rect.
-fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
-    inst_words_at(kind, locale, k, None)
-}
-
-/// [`inst_words`] with Gravis's demo of one engine (r51:faces5: each its own layout).
+/// instrument), and the window's rect; `gravis` picks Gravis's demo engine (r51:faces5:
+/// each its own layout).
 fn inst_words_at(
     kind: InstrumentKind,
     locale: Locale,

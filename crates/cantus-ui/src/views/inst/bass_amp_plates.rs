@@ -29,8 +29,9 @@ const PANEL: (f32, f32, f32, f32) = (12.0, 284.0, 400.0, 272.0);
 const FACE: (f32, f32, f32, f32) = (420.0, 284.0, 608.0, 272.0);
 
 /// The words of the pilots' choices.
+/// (The face's «Round», as the board writes it: «Roundwound» filled its lamp's row.)
 const TYPES: [&str; 4] = [
-    "bass.type.round",
+    "face.gravis.round",
     "bass.type.half",
     "bass.type.flat",
     "bass.type.tape",
@@ -254,7 +255,9 @@ pub(super) fn pickups(
                 &n.to_string(),
             );
         }
-        // The legend on the title's line: `notches: ▼ pluck ▼ bridge ▽ neck`, from the right.
+        // The legend on the title's line: `notches: ▼ pluck ▼ bridge ▽ neck`, from the right;
+        // a quarter point smaller at a time where it would meet the title, and without its
+        // `notches:` when even that is not enough (the marks say it).
         let ly = gy0 + 20.0;
         let words = [
             (
@@ -269,21 +272,40 @@ pub(super) fn pickups(
             ),
             ("face.gravis.pluck", Some(p.red), p.red),
         ];
+        let title_w = super::tw(
+            &ctx,
+            s,
+            m,
+            &super::head_words(11.5, p.gl_ink),
+            Src::Key("face.gravis.comb_title"),
+        );
+        let room = (gx1 - 12.0) - (gx0 + 14.0 + title_w + 12.0);
+        let lead = t("face.gravis.notches");
+        let need = |size: f32, with_lead: bool| {
+            let wd = sans(size, p.gl_dim, false);
+            let marks: f32 = words
+                .iter()
+                .map(|(key, _, _)| super::tw(&ctx, s, m, &wd, Src::Str(&t(key))) + 22.0)
+                .sum();
+            marks
+                + if with_lead {
+                    super::tw(&ctx, s, m, &wd, Src::Str(&lead)) - 3.0
+                } else {
+                    0.0
+                }
+        };
+        let mut size = 11.0;
+        while size > 10.0 && need(size, true) > room {
+            size -= 0.25;
+        }
+        let with_lead = need(size, true) <= room;
+        let wd = sans(size, p.gl_dim, false);
         let mut x = gx1 - 12.0;
         for (key, fill, edge) in words {
             let word = t(key);
-            let w = super::tw(&ctx, s, m, &sans(11.0, p.gl_dim, false), Src::Str(&word));
+            let w = super::tw(&ctx, s, m, &wd, Src::Str(&word));
             x -= w;
-            put(
-                b,
-                s,
-                m,
-                sans(11.0, p.gl_dim, false),
-                (x, ly),
-                w + 4.0,
-                Align2::LEFT_CENTER,
-                &word,
-            );
+            put(b, s, m, wd, (x, ly), w + 4.0, Align2::LEFT_CENTER, &word);
             tri(
                 b,
                 m,
@@ -297,17 +319,18 @@ pub(super) fn pickups(
             );
             x -= 22.0;
         }
-        let word = t("face.gravis.notches");
-        put(
-            b,
-            s,
-            m,
-            sans(11.0, p.gl_dim, false),
-            (x + 3.0, ly),
-            90.0,
-            Align2::RIGHT_CENTER,
-            &word,
-        );
+        if with_lead {
+            put(
+                b,
+                s,
+                m,
+                wd,
+                (x + 3.0, ly),
+                90.0,
+                Align2::RIGHT_CENTER,
+                &lead,
+            );
+        }
     });
     let top = 444.0;
     for (i, (cx, key)) in [(92.0, "str.pu1_level"), (206.0, "str.pu2_level")]

@@ -347,11 +347,12 @@ pub fn demo_feed(app: &mut CantusApp) {
     t[tel::TARGET] = note;
     t[tel::F0] = 440.0 * 2f32.powf((note - 69.0) / 12.0);
     t[tel::ENV] = 0.8;
-    t[tel::CUTOFF] = 900.0;
-    t[tel::SWEEP] = 0.45;
+    // The synth's board: 60 ms into an accented A1, the filter at 415 Hz, the sweep 43 %.
+    t[tel::CUTOFF] = 415.0;
+    t[tel::SWEEP] = 0.43;
     t[tel::STRING] = string;
     t[tel::FRET] = fret;
-    t[tel::AGE_MS] = 120.0;
+    t[tel::AGE_MS] = 60.0;
     t[tel::PEAK] = 0.5;
     t[tel::VELOCITY] = 0.8;
     app.inst.injected = Some(t);

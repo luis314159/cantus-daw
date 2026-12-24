@@ -184,6 +184,13 @@ fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The mono figures at the board's 600: what sounds (the string's name, the finger's fret).
+fn mono_lit(size: f32, color: Color32) -> Words {
+    let mut w = mono(size, color);
+    w.face = Some((Weight::SemiBold, false));
+    w
+}
+
 /// The skin's lettering: tracked capitals, semi-bold, condensed (the board's `head`).
 fn head_words(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color);
@@ -309,11 +316,34 @@ fn vinyl(b: &mut Brush, r: Rect, p: &GravisInk, amount: f32) {
     textures::lay(b, r, Tile::Tolex, p.white, a);
 }
 
-/// Black Tolex (Material::Tolex): a ground with one soft sheen from above, pebbled.
+/// A colour's luminance, 0 … 1 (sRGB weights on its stored values).
+fn lum(c: Color32) -> f32 {
+    (0.2126 * c.r() as f32 + 0.7152 * c.g() as f32 + 0.0722 * c.b() as f32) / 255.0
+}
+
+/// Black Tolex (Material::Tolex): a ground with one soft sheen from above, pebbled. The board
+/// lays its vinyl in overlay, whose strength follows the ground's distance from black or
+/// white (faint on the night's near-black, full on Paper's light grey); the kit lays it over,
+/// so it is weighed that way and the ground set back by what the grain adds on average (its
+/// texels average a mid grey over 65 % of the tile), as overlay keeps the mean.
 fn case(b: &mut Brush, area: Rect, m: &Map, p: &GravisInk) {
-    let stops = [(0.0, p.case_hi), (0.5, p.case), (1.0, p.case)];
+    let l = lum(p.case);
+    let amount = p.case_grain / 0.72 * l.min(1.0 - l) / 0.17;
+    let shift = 0.16 * amount * 0.65 * (0.51 - l);
+    let back = |c: Color32| {
+        if shift > 0.0 {
+            mix(c, p.black, (shift / lum(c).max(0.02)).min(1.0))
+        } else {
+            mix(c, p.white, (-shift / (1.0 - lum(c)).max(0.02)).min(1.0))
+        }
+    };
+    let stops = [
+        (0.0, back(p.case_hi)),
+        (0.5, back(p.case)),
+        (1.0, back(p.case)),
+    ];
     b.rect(area, Fill::Stops(&stops));
-    vinyl(b, area, p, p.case_grain / 0.72);
+    vinyl(b, area, p, amount);
     let _ = m;
 }
 
@@ -776,13 +806,21 @@ fn cell(
     let word = fit_word(&ctx, s, m, &wd, label.unwrap_or(info.label_key), 92.0);
     let wd = fitted(&ctx, s, m, wd, Src::Str(&word), 92.0);
     let lw = tw(&ctx, s, m, &wd, Src::Str(&word));
+    // What modulates the number rings it 3 points apart past its scale; on a hero knob the
+    // rings reach the label's line, so the label stands that much higher (none, none moves).
+    let rings = crate::views::inst::frame::rings_for(spec, key, s).len() as f32;
+    let lift = if rings > 0.0 {
+        (r + 7.5 + 3.0 * rings - 34.0).max(0.0)
+    } else {
+        0.0
+    };
     with_brush(ui.painter(), |b| {
         put(
             b,
             s,
             m,
             wd,
-            (cx, top + 8.0),
+            (cx, top + 8.0 - lift),
             96.0,
             Align2::CENTER_CENTER,
             &word,
@@ -1449,11 +1487,13 @@ fn bands(
                 b.rrect(r, 3.0 * k, Fill::Solid(ground));
                 b.rrect_stroke(r, 3.0 * k, 0.8 * k, p.plate_edge);
                 b.rrect(m.r(x + 4.0, yy + 4.0, 2.6, 14.0), k, Fill::Solid(hue));
-                let room = cw - 19.0 - if count > 0 { 10.0 } else { 0.0 };
-                let size = [11.0, 10.5, 10.0]
+                // From the hue bar to 4 points short of the chip's edge (its count's room
+                // kept), so a long word («RUEDA» at 200 %) never runs onto the border.
+                let room = cw - 23.0 - if count > 0 { 10.0 } else { 0.0 };
+                let size = [11.0, 10.5, 10.0, 9.5]
                     .into_iter()
                     .find(|z| tw(&ctx, s, m, &cond(*z, p.ink), Src::Str(&label)) <= room)
-                    .unwrap_or(10.0);
+                    .unwrap_or(9.5);
                 put(
                     b,
                     s,
