@@ -377,6 +377,84 @@ def fit_start(ver, midi, param, values, out, dyn="pp"):
     print(f"  -> {param} {best} (the best of three on the excess)", flush=True)
 
 
+def same(tag_a, tag_b):
+    """Two versions' stored renders (W2_OUT/renders/trombone-<tag>/): byte-identical files, and for
+    those that differ, the part after 150 ms of the tongue compared once each file's 0.5 x peak
+    scaling is undone (the largest difference re the peak, and where the first one lies)."""
+    from soundlab import audio
+    import modal_sax as S
+    da, db_ = C.OUT / "renders" / f"trombone-{tag_a}", C.OUT / "renders" / f"trombone-{tag_b}"
+    for pa in sorted(da.glob("trombone-*.wav")):
+        pb = db_ / pa.name
+        if not pb.exists():
+            print(f"  {pa.name}: missing in {tag_b}")
+            continue
+        if pa.read_bytes() == pb.read_bytes():
+            print(f"  {pa.name}: IDENTICAL")
+            continue
+        a, _ = audio.read(str(pa), SR, channels=1)
+        b, _ = audio.read(str(pb), SR, channels=1)
+        a, b = a[:, 0] / np.max(np.abs(a)), b[:, 0] / np.max(np.abs(b))
+        n1 = int((S.PRE + 0.15) * SR)
+        k = float(np.dot(a[n1:], b[n1:]) / np.dot(b[n1:], b[n1:]))     # the peak scalings' ratio
+        d = np.abs(a[n1:] - k * b[n1:])
+        first = np.flatnonzero(np.abs(a - k * b) > 1e-3)
+        print(f"  {pa.name}: differs; after 150 ms max |a - k b| {float(d.max()):.2e} re peak (k {k:.4f});"
+              f" first difference > 1e-3 at {1000 * (first[0] / SR - S.PRE) if len(first) else float('nan'):.1f} ms re the tongue")
+
+
+def gatesens(ver, cells, out, offs=(5, 15, 25)):
+    """The attack distance and the total with the pre-onset span gated at several offsets before the
+    onset (ms), the model and the other trombone against the take on the short window; the version's
+    render kept as .npy (`<out>/renders-<ver>/`)."""
+    import lip_trombone as LT
+    import tb_swap26 as W
+    rd = out / f"renders-{ver}"
+    rd.mkdir(parents=True, exist_ok=True)
+    for midi, dyn in cells:
+        p = out / f"gatesens-{midi}-{dyn}.json"
+        if p.exists():
+            continue
+        e = W.take(midi, dyn, ("tinysol-trombone",))
+        ei = W.take(midi, dyn, ("iowa-trombone",))
+        f = C.midi_hz(midi)
+        xr, xo = C.read(e).astype(float), C.read(ei).astype(float)
+        rp = rd / f"{midi}-{dyn}.npy"
+        if rp.exists():
+            ym = np.load(rp)
+        else:
+            ym = np.asarray(LT.tb_render(midi, dyn, W.DUR, version=ver)[0], float)
+            np.save(rp, ym)
+        _, Ln = W.aligned([xr, xo], 3.3)
+        tn = min(2.5, Ln / SR - 0.35)
+        row = {}
+        for ms in offs:
+            def g(y, ms=ms):
+                y = np.array(y, float)
+                i = max(onset(y) - int(ms / 1000 * SR), 0)
+                r = int(0.002 * SR)
+                a = max(i - r, 0)
+                y[:a] = 0.0
+                y[a:i] *= np.linspace(0.0, 1.0, i - a, endpoint=False)
+                return y
+            (a, b), _ = W.aligned([g(xr), g(xo)], Ln / SR)
+            (a2, m2), _ = W.aligned([g(xr), g(ym)], Ln / SR)
+            row[str(ms)] = {"real_vs_real": W.dist(W.features(a, f, tn), W.features(b, f, tn)),
+                            "real_vs_model": W.dist(W.features(a2, f, tn), W.features(m2, f, tn))}
+        p.write_text(json.dumps(C.jl(row)))
+        print(f"{midi}-{dyn}: " + "  ".join(f"{ms} ms att {row[str(ms)]['real_vs_model']['att']:.1f}/{row[str(ms)]['real_vs_real']['att']:.1f}"
+                                            for ms in offs), flush=True)
+    rows = {p.stem[9:]: json.loads(p.read_text()) for p in sorted(out.glob("gatesens-*.json"))}
+    for ms in offs:
+        s = []
+        for part in ("att", "total"):
+            m = np.array([v[str(ms)]["real_vs_model"][part] for v in rows.values()])
+            o = np.array([v[str(ms)]["real_vs_real"][part] for v in rows.values()])
+            r = m / np.maximum(o, 1e-9)
+            s.append(f"{part} {np.median(m):.1f}/{np.median(o):.1f} = {np.median(r):.2f} ({int((r > 1).sum())}/{len(r)})")
+        print(f"  gated {ms:2d} ms before the onset: " + "  ".join(s), flush=True)
+
+
 def main(argv):
     out = OUT
     if "--out" in argv:
@@ -395,6 +473,14 @@ def main(argv):
         return 0
     if argv and argv[0] == "fit":       # python -I tb_attack29.py fit v74 46 tongue_gap 0,0.5,1.0
         fit_start(argv[1], int(argv[2]), argv[3], [float(u) for u in argv[4].split(",")], out)
+        return 0
+    if argv and argv[0] == "same":      # python -I tb_attack29.py same v85 v74
+        same(argv[1], argv[2])
+        return 0
+    if argv and argv[0] == "gatesens":  # python -I tb_attack29.py gatesens v74 [41-pp,...]
+        cells = ([(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")] if len(argv) > 2
+                 else [(m, d) for m in C.INSTRUMENTS["trombone"]["targets"] for d in DYNS])
+        gatesens(argv[1], cells, out)
         return 0
     if argv and argv[0] == "floortable":
         floor_table(out)

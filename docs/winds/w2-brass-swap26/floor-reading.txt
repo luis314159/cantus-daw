@@ -1,0 +1,25 @@
+21 cells; per part: model / other trombone, median of the per-cell ratios (cells where the model is farther)
+  raw   att 10.4/3.9 = 2.13 (21)  exc 5.2/3.4 = 1.57 (16)  mf0 2.6/1.5 = 1.50 (18)  fluct 3.6/2.9 = 1.18 (15)  mod 3.0/3.6 = 0.82 (8)  total 12.9/8.0 = 1.61 (21)
+  floor att 10.4/4.0 = 2.13 (21)  exc 5.2/3.4 = 1.57 (16)  mf0 2.9/1.8 = 1.97 (17)  fluct 3.6/2.8 = 1.28 (15)  mod 3.4/4.3 = 0.80 (7)  total 12.9/8.2 = 1.60 (21)
+  gated att 10.4/6.0 = 1.36 (18)  exc 5.2/3.4 = 1.57 (16)  mf0 2.6/1.5 = 1.50 (18)  fluct 3.6/2.9 = 1.19 (15)  mod 3.0/3.6 = 0.82 (8)  total 13.3/8.9 = 1.23 (20)
+  41-ff  floor dB re held take -19.85296 other -24.93368 model -98.98336  att model/other: raw 10.4/2.6  floor 10.4/2.6  gated 10.4/2.6
+  41-mf  floor dB re held take None other -20.29653 model -93.95991  att model/other: raw 7.8/3.9  floor 7.8/3.9  gated 7.8/5.5
+  41-pp  floor dB re held take None other -17.88505 model -91.62068  att model/other: raw 11.8/6.6  floor 11.8/6.5  gated 16.2/13.8
+  46-ff  floor dB re held take -23.65961 other -32.21543 model -125.75105  att model/other: raw 6.2/5.7  floor 6.1/4.6  gated 6.2/5.7
+  46-mf  floor dB re held take -28.1124 other -26.81398 model -120.59305  att model/other: raw 5.9/3.3  floor 5.9/3.3  gated 5.9/3.2
+  46-pp  floor dB re held take None other -20.58418 model -115.19439  att model/other: raw 14.9/7.4  floor 14.9/7.3  gated 15.5/15.2
+  50-ff  floor dB re held take None other -28.96841 model -127.37068  att model/other: raw 8.2/3.8  floor 8.2/3.6  gated 8.9/7.2
+  50-mf  floor dB re held take None other -27.58894 model -122.95564  att model/other: raw 10.5/9.5  floor 10.5/9.5  gated 11.7/13.7
+  50-pp  floor dB re held take None other -17.96616 model -120.62989  att model/other: raw 15.7/7.0  floor 15.7/6.9  gated 17.5/17.3
+  55-ff  floor dB re held take -27.84084 other -30.03444 model -128.2338  att model/other: raw 6.8/2.3  floor 6.7/2.6  gated 6.8/2.3
+  55-mf  floor dB re held take None other -26.06458 model -113.33421  att model/other: raw 12.9/5.8  floor 12.9/5.6  gated 13.6/10.8
+  55-pp  floor dB re held take None other -19.70741 model -117.63365  att model/other: raw 15.1/10.1  floor 15.1/10.1  gated 16.9/19.8
+  60-ff  floor dB re held take None other -41.52339 model -123.83523  att model/other: raw 10.4/3.7  floor 10.4/3.7  gated 10.4/3.8
+  60-mf  floor dB re held take None other -26.65962 model -29.76661  att model/other: raw 8.6/3.0  floor 8.1/3.0  gated 9.4/4.9
+  60-pp  floor dB re held take None other -20.58639 model -127.49718  att model/other: raw 13.8/9.5  floor 13.8/9.5  gated 15.1/16.7
+  65-ff  floor dB re held take None other -43.36377 model -134.77032  att model/other: raw 13.2/3.7  floor 13.2/3.7  gated 13.1/3.7
+  65-mf  floor dB re held take None other -31.00969 model -135.0388  att model/other: raw 12.6/3.2  floor 12.6/3.2  gated 12.8/5.1
+  65-pp  floor dB re held take None other -22.19183 model -135.78624  att model/other: raw 9.0/3.7  floor 9.0/4.0  gated 9.2/6.8
+  70-ff  floor dB re held take None other -39.42729 model -136.57083  att model/other: raw 10.0/4.7  floor 10.0/4.7  gated 10.4/6.0
+  70-mf  floor dB re held take None other -33.07767 model -135.32498  att model/other: raw 6.3/3.2  floor 6.3/3.2  gated 6.3/3.2
+  70-pp  floor dB re held take None other -24.6715 model -134.86973  att model/other: raw 8.3/6.0  floor 8.3/6.0  gated 8.4/6.2

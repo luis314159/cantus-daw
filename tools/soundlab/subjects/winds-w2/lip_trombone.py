@@ -1380,6 +1380,14 @@ TB_VERSIONS["v83"] = dict(TB_VERSIONS["v81"], note_table=_t83)
 _t84 = dict(_t83, overshoot={"ff": {**_t83["overshoot"]["ff"], 46: 1.607},
                              "mf": {**_t83["overshoot"]["mf"], 46: 0.457}})
 TB_VERSIONS["v84"] = dict(TB_VERSIONS["v81"], note_table=_t84)
+# v85 (round 29, w2-brass.md 29.2-29.4): v74 with pp's start only replaced (`start_splice`, the held
+# note v74's bit for bit from 150 ms): the tongue's gap at the release fitted on the TinySOL take's
+# start centroid (`tb_attack29.py fit v74 <note> tongue_gap ...`, best of three): F2 0, B-flat 2 0,
+# D3 1.0, G3 0, C4 2.0 (v74 3; F4 and B-flat 4 pp keep 3 and render as v74). The excess brightness
+# at 20-40 ms: 2.59 / 3.08 / 0.71 / 1.92 / 0.31 -> 0.82 / 1.32 / 0.14 / 0.10 / 0.05 ERB.
+TB_VERSIONS["v85"] = dict(TB_VERSIONS["v74"], start_splice={
+    "base": "v74", "t0": 0.12, "t1": 0.15,
+    "over": {"pp": {"tongue_gap": {41: 0.0, 46: 0.0, 50: 1.0, 55: 0.0, 60: 2.0, 65: 3.0, 70: 3.0}}}})
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
@@ -1994,7 +2002,8 @@ def _spliced_render(midi, dyn, dur, tune, seed, sp, base_render=None):
     y0, info = base_render if base_render is not None else tb_render(midi, dyn, dur, version=base, tune=tune, seed=seed)
     if not ov:
         return y0, dict(info, splice_lag=None)
-    ov = {k: (table_value(v, midi) if isinstance(v, dict) and v and all(isinstance(u, int) for u in v) else v)
+    ov = {k: ((v[midi] if midi in v else table_value(v, midi))
+              if isinstance(v, dict) and v and all(isinstance(u, int) for u in v) else v)
           for k, v in ov.items()}
     pb_ = tb_params(base)
     pb_ = note_params(pb_, midi, dyn) if pb_.get("note_table") else pb_
