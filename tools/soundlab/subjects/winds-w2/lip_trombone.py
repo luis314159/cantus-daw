@@ -1342,6 +1342,14 @@ _cd79 = {"ff": {41: 2.0, 46: 2.0, 50: 2.0, 55: 2.0, 60: 2.0, 65: 0.0, 70: 0.0},
 _t79 = dict(_t73, contact=dict(_cl79, pp=_cl79["mf"]), contact_damp=dict(_cd79, pp=_cd79["mf"]))
 TB_VERSIONS["v79"] = dict(_base="v55", slide_guard=150.0, note_table=_t79, steep_follow_lp=3.0,
                           contact_exp=1.5)
+# v79 on the takes (`tb_swap26.py var`, total JND as is -> v79): G3 ff 11.3 -> 9.5 and C4 ff
+# 14.7 -> 14.1, their starts darker and slower as the real ones (-4 to -8 ERB and -10 to -13 dB
+# at 30 ms); B-flat 2 ff 9.3 -> 13.7 and mf 10.3 -> 14.0 (a bright start, +1.8 dB over: its start
+# was fitted on the old lip). v80: the closure only where it is mild, ff D3-C4 (contact 0.1).
+_t80 = dict(_t73, contact={"ff": {41: 0.0, 46: 0.0, 50: 0.1, 55: 0.1, 60: 0.1, 65: 0.0, 70: 0.0}},
+            contact_damp={"ff": {41: 0.0, 46: 0.0, 50: 2.0, 55: 2.0, 60: 2.0, 65: 0.0, 70: 0.0}})
+TB_VERSIONS["v80"] = dict(_base="v55", slide_guard=150.0, note_table=_t80, steep_follow_lp=3.0,
+                          contact_exp=1.5)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
