@@ -1861,6 +1861,8 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         if p.get("_debug"):
             info.update(pm=pm, pf=pf, y_lin=y.copy(), y_add=y_add, h_open=Hh[::OS], u_lip=um,
                         u_sw=signal.resample_poly(LAST["us"], 1, OS))
+        if p.get("steep_amount") is not None:   # round 30: the steepened part scaled (a start swap
+            y_add = y_add * float(p["steep_amount"])    # through `start_splice`; off unless set)
         y = y + y_add
         info["shock_share"] = float(np.sqrt(np.mean(d_[a // OS:b // OS] ** 2)) / (np.sqrt(np.mean(pm[a // OS:b // OS] ** 2)) + 1e-12))
     if p.get("bell_dir"):           # round 7: the bell's on-axis gain over the monopole
@@ -2018,9 +2020,12 @@ def _spliced_render(midi, dyn, dur, tune, seed, sp, base_render=None):
     y0, info = base_render if base_render is not None else tb_render(midi, dyn, dur, version=base, tune=tune, seed=seed)
     if not ov:
         return y0, dict(info, splice_lag=None)
-    ov = {k: ((v[midi] if midi in v else table_value(v, midi))
-              if isinstance(v, dict) and v and all(isinstance(u, int) for u in v) else v)
-          for k, v in ov.items()}
+    def _knots(v):
+        return isinstance(v, dict) and v and all(isinstance(u, int) for u in v)
+    # (round 30: knots interpolate between the notes they name; outside that range the note
+    #  keeps the base, the override is not extrapolated)
+    ov = {k: ((v[midi] if midi in v else table_value(v, midi)) if _knots(v) else v)
+          for k, v in ov.items() if not (_knots(v) and not min(v) <= midi <= max(v))}
     pb_ = tb_params(base)
     pb_ = note_params(pb_, midi, dyn) if pb_.get("note_table") else pb_
     if all(k in pb_ and pb_[k] == v for k, v in ov.items()):

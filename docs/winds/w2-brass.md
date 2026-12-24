@@ -3977,6 +3977,67 @@ border, not a regime change.
   attack must not end too dark: the centroid re held at 100 ms is reported against the take's
   beside the attack distance. The candidate is judged on the four seeds as above.
 
+### 30.3 v74, v78 and v86 on four paired seeds
+
+`tb_seed30.py table v78,v86 0,1,2,3,4` (`seeds-table.txt`, `seeds-listener.txt`). The
+construction was checked first: v78r1 at D3 ff and v86r1 at F2 pp render IDENTICAL to v74r1, so
+their cells shared with v74 are v74's own renders.
+
+| TinySOL: median (over 1.5), partials 2-5 | seed 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| v74 | 0.80 (1) 0.92 | 0.93 (2) 1.31 | 0.91 (4) 1.08 | 0.91 (4) 0.92 | 0.93 (4) 1.04 |
+| v78 | 0.77 (1) 1.31 | 0.93 (4) 1.62 | 0.83 (5) 1.27 | 0.93 (5) 1.62 | 0.92 (5) 1.65 |
+| v86 | 0.81 (1) 0.85 | 0.93 (3) 0.85 | 0.85 (3) 0.77 | 0.85 (4) 0.62 | 0.91 (4) 0.62 |
+
+| Iowa: median (over 1.5), partials 2-5 | seed 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| v74 | 1.21 (6) 1.31 | 1.18 (7) 1.46 | 1.22 (5) 1.42 | 1.15 (7) 1.54 | 1.12 (8) 1.54 |
+| v78 | 1.22 (7) 2.08 | 1.19 (8) 2.00 | 1.22 (6) 2.19 | 1.15 (7) 2.15 | 1.12 (8) 2.12 |
+| v86 | 1.10 (6) 0.85 | 1.18 (7) 1.46 | 1.17 (5) 1.12 | 1.13 (6) 1.12 | 1.10 (6) 1.04 |
+
+Paired over seeds 1-4, the version minus v74 (mean, 95 % interval):
+
+| | TinySOL median | count over 1.5 | partials 2-5 | Iowa median | Iowa count | Iowa partials 2-5 |
+|---|---|---|---|---|---|---|
+| v78 | -0.020 [-0.084, +0.045] | **+1.25 [+0.45, +2.05]** | **+0.45 [+0.07, +0.83]** | +0.003 | +0.50 | **+0.63 [+0.46, +0.79]** |
+| v86 | -0.038 [-0.083, +0.007] | 0.00 [-1.30, +1.30] | **-0.375 [-0.50, -0.25]** | -0.025 [-0.063, +0.014] | -0.75 | -0.31 [-0.66, +0.04] |
+
+The listener's failures summed over seeds 1-4 (the saxophone's thresholds / W2's): v74 20 / 20,
+v78 22 / 20, v86 20 / 20 (per seed 7 / 8, 5 / 5, 4 / 4, 4 / 3 for v74; 7 / 8, 5 / 5, 4 / 4,
+4 / 3 for v86; 8 / 8, 5 / 5, 5 / 4, 4 / 3 for v78).
+
+- **v74's true level is TinySOL 0.92** (sd 0.012 over the four seeds), not 0.80, and Iowa 1.17
+  (sd 0.043). Its 0 / 0 listener on the original seed was also a good draw: 3 to 8 failures on
+  the four judging seeds. The smallest difference the four seeds detect on the median is about 0.045
+  (3.18 x 0.028 / 2), under 30.0's 0.05, so no more seeds are added.
+- **v78 is out for good.** Its median is not separable from v74's, but it is worse on two
+  established counts: more features over 1.5 (+1.25) and partials 2-5 later on both sets (+0.45,
+  +0.63). That is the lag round 26 saw, now measured beyond the seed's noise.
+- **v86 at least equals v74** by the amended rule:
+  - median -0.038 on TinySOL and -0.025 on Iowa, both below 0 but neither interval excludes 0;
+  - the same count;
+  - the same listener failures;
+  - partials 2-5 established earlier on TinySOL (-0.375), which is closer to the takes.
+
+  Both means are below 0 but the difference is not established, so by the rule **it goes to the
+  owner's ear**. v74 stays official until they answer. The page is
+  `C:\projects\winds-archive\escucha-trombon-r30.html`. It is built on judging seed r1 (the first
+  of the four, by the order fixed in the amendment), the held notes loudness-matched. The key is
+  beside it, not in it.
+
+**What v74's 20 listener failures are** (the saxophone's thresholds, seeds 1-4):
+- **F2 ff fails on every seed**: a swell, the attack rising over 404-904 ms where the slowest take
+  takes 264 (4 of 4); air at 4-8 kHz (3 of 4); BLUNT, its peak +4.0 / +5.9 dB against the takes'
+  +8.6 (2 of 4); and once the octave read for the note (the weak fundamental, 30.2).
+- **F2 pp**: the same swell, 458-550 ms against the slowest take's 284 (3 of 4).
+- B-flat 2 mf: air at 4-8 kHz (3 of 4), plus GRAIN and BLUNT once. G3 pp: air at 0.2-1 kHz
+  (2 of 4).
+
+**F2 is the dominating cause**: 13 of the 20 failures (10 at ff, 3 at pp), and F2 ff fails on every seed. Its attack
+swells instead of speaking. A player would hear it on the lowest notes, at ff and at pp alike.
+The loud-attack fit (30.4) works from G3 up and leaves F2 as v74, so F2's slow start stays on the
+list for the next round.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
