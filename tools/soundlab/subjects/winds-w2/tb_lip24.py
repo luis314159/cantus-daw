@@ -13,6 +13,7 @@ taken as an area through `area_q` (area ~ h^q, open only).
 
     python -I tb_lip24.py table                       # the measured columns
     python -I tb_lip24.py columns v74                 # round 27: the version at every column
+    python -I tb_lip24.py columns v74 hold=D4 contact=0.03 contact_damp=0.6   # round 28: a note held out
     python -I tb_lip24.py model v74 70pp "" "|" x0=1.5 "|" x0=4   # a cell, then variants (table knots
                                                        # of that cell are set as knots)
 """
@@ -162,9 +163,12 @@ def main(argv):
         # the cost tb_lipfit25 weighs (closed share 0.05, h2 / h3 3 dB); `columns v74 contact=0.1`
         import tb_probe as TP
         notes = {"Bb2": 46, "F3": 53, "Bb3": 58, "D4": 62, "F4": 65, "Ab4": 68}
-        over = TP.parse(argv[2:])
+        hold = [a.split("=", 1)[1] for a in argv[2:] if a.startswith("hold=")]
+        over = TP.parse([a for a in argv[2:] if not a.startswith("hold=")])
         for k, m in table().items():
             name, d = k.split("_")
+            if name in hold:        # round 28: a held-out note is not read
+                continue
             print(f"{k:7s} measured {line(m)}", flush=True)
             model(argv[1], f"{notes[name]}{'mf' if d == 'mp' else 'ff'}", [over], m)
         return 0

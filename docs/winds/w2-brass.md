@@ -3375,6 +3375,36 @@ its own first, and it did not deliver. Item 2's source check was run once, read 
 
 The next reading is the shape: a plateau before the main rise or not, per take.
 
+## 28. Round 28 (2026-12-23): the lip rebuilt on the closure law
+
+A branch of versions from v74 (left untouched). The order was the coordinator's: (1) freeze the
+contact law on Copley & Strong's columns alone, D4 held out, the mp law above B-flat 3 a continuous
+function of the dynamic, not a register switch; (2) refit on it, in order, the steepening and
+colour knots, the press, B-flat 2's start, on TinySOL only (Iowa unread until a candidate is
+frozen, read once); (3) a stopping rule fixed before the first fit; (4) the precursor and pp's
+start after the lip is settled. Rounds 24-26's statements that rested on the old fold are marked
+where they stand (24.1, 24.5, 25.1, 26.3).
+
+### 28.0 The stopping rule (written before the first fit)
+
+- **The law.** One scale `s` for both parts of the contact (`contact` 0.1 s, `contact_damp` 2 s,
+  `contact_exp` 1.5), as one smooth function of the note and the blowing pressure:
+  s = D (gamma / 1.6)^a exp(b (midi - 60)). Read at s = 0, 0.3, 1 and 3 on the ten columns other
+  than D4 (s = 0 is v74, s = 1 round 27's reading); per column the cost interpolated in log s;
+  D, a, b fitted once on the summed cost. D4 f and mp read once with the frozen law. No refit after
+  D4.
+- **The steepening and colour knots.** One sweep of three values of `steep_gain` per ff and mf
+  cell whose lip the law changes, on the TinySOL neighbours' centroid (`tb_fit16.py fit --nb`);
+  the best of the three is kept, no second pass.
+- **The press.** One sweep of three values of `x0_rel` per cell where the press is on (0.9), on the
+  neighbours' odd/even; one pass.
+- **B-flat 2's start.** One sweep of three values of `overshoot` at B-flat 2 ff and mf, on the
+  neighbours' attack peak; one pass.
+- **The judgement.** The TinySOL ladder once. Only if it at least equals v74 (median 0.80, one
+  feature over 1.5, no listener failure), Iowa once. If the rebuilt lip does not at least equal
+  v74 on both within these fits, the round stops and reports which measured quantity is still in
+  conflict.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
