@@ -4831,6 +4831,81 @@ A power law in gamma leaves 3.2 dB rms (6.3 dB at most), against 3.3 for one val
 do not support a law over the blowing pressure. **v91** sets G3 pp alone: 0.012 to 0.005, held note
 only, start spliced from v74's noise.
 
+### 33.5 The judgement
+
+**Seed 0 (tuning).** No correction factor was applied. Per dynamic, v90 / v74's wander on the same
+seed against the knots' ratio has a median of 1.04 at pp, 0.98 at mf and 0.95 at ff. The exceptions
+are single cells:
+- B-flat 4 mf rose x110 for x15.5 in lip_gain, and failed GRAIN;
+- C4 pp and B-flat 4 pp rose about 2x more than linear.
+
+33.0 allows no per-cell factor, so v90 went on as frozen. Listener failures on seed 0: v74 0,
+v89 0, v91 0, v90 1.
+
+**Seeds 1-4 (judging) and 9-12 (untouched)** (`seeds33-table-*.txt`, `fails33.txt`,
+`wander33-seeds.txt`). Rows are paired differences from v74, with 95 % intervals:
+
+| | TinySOL median | count | Iowa median | count | listener failures (v74's) |
+|---|---|---|---|---|---|
+| v89, seeds 1-4 | -0.006 [-0.050, +0.039] | -1.0 | +0.041 [-0.155, +0.237] | 0.0 | 17 (20) |
+| v89, seeds 9-12 | +0.020 [-0.048, +0.088] | -0.25 | +0.029 [-0.005, +0.063] | +0.25 | 10 (16) |
+| v90, seeds 1-4 | **+0.135 [+0.056, +0.214]** | +1.0 | +0.139 [-0.015, +0.293] | **+2.0 [+0.16, +3.84]** | **28** (20) |
+| v91, seeds 1-4 | -0.000 [-0.011, +0.011] | 0 | 0.000 | 0 | 18 (20) |
+| v91, seeds 9-12 | +0.008 [-0.018, +0.035] | 0 | -0.002 [-0.070, +0.066] | 0 | 15 (16) |
+
+**v90 (the whole law) fails.** It is established worse on TinySOL's median and Iowa's count, and the
+listener has 8 more failures: GRAIN and AIR at G3 pp, C4 pp, B-flat 4 pp and B-flat 4 mf. Raising the
+lip does not stay linear. On seeds 1-4:
+- C4 pp wanders 3.65 cents against a target of 0.79;
+- B-flat 4 mf wanders 3.19 against 0.31.
+
+Its untouched seeds were not rendered. **The raising half is rejected.** The steadiness of the high
+pp and mf notes is not reached through the lip's wander.
+
+**v89 (lowering only): the listener is better, the ladder cannot tell.**
+- **Listener failures it removes:**
+  - B-flat 2 mf's AIR: 3 of 3 on seeds 1-4, 2 of 2 on 9-12;
+  - B-flat 2 mf's GRAIN (1);
+  - F2 mf's GRAIN (3 of 3 on 9-11);
+  - F2 mf's BLUNT (1);
+  - B-flat 2 pp's GRAIN (1);
+  - B-flat 2 mf's BLUNT on seed 11.
+- **Listener failures it adds:**
+  - B-flat 2 mf's BLUNT on seed 9;
+  - B-flat 2 pp's AIR at 0.2-1 kHz on seed 1. That is -26.0 against a gate of -26.3, where v74
+    passed just under it; the breath noise is the same against a slightly weaker tone.
+- **The wander** (median over seeds 1-4 and 9-12) drops into the takes' bands:
+
+  | cell | v74 | v89 | the takes' band |
+  |---|---|---|---|
+  | B-flat 2 mf | 1.55 | 1.05 | 0.55-1.22 |
+  | F2 mf | 1.13 | 0.68 | 0.35-1.12 |
+  | B-flat 2 pp | 1.28 | 1.24 | 0.35-2.09 |
+
+  The drop is less than linear, because each cell's own wander remains.
+- **The ladder** is not separable on either seed set. Its Iowa means are positive on both, and
+  TinySOL's on 9-12. So by the letter, v89 does not "at least equal" v74 on the ladder.
+- **Verdict:** undecided, so it goes to the owner's ear. It is held for the next page.
+
+**v91 (G3 pp's noise): it removes exactly its own failures.**
+- G3 pp's AIR at 0.2-1 kHz is gone on 3 of 3 seeds (1, 2, 10), and it adds nothing.
+- The ladder ties: 0.000 / 0.000 on seeds 1-4, and +0.008 / -0.002 on 9-12, against v74's own
+  sd of 0.043 over the seeds.
+- On seeds 1-4 it at least equals v74 by every part of the rule. On 9-12, TinySOL's mean is +0.008,
+  not separable.
+- **Verdict:** it goes to the owner's ear, held for the next page. Its one audible change is less
+  breath on G3 pp's held note.
+
+v89 and v91 touch different cells (F2 mf, B-flat 2 mf and pp; G3 pp). They are not combined here,
+as with v86-v88, until the owner has heard them.
+
+**What is left.**
+- B-flat 2 mf's slow start (BLUNT on 1 seed in 4 either way) is the steepening's, not the lip's.
+- B-flat 2 pp's air sits on the gate: its breath noise against the tone.
+- The pp tongue-gap starts and F2 ff / F2 pp are untouched, for the owner's pages.
+- v74 itself does not sound F2 mf or F2 ff on seed 12 (`DOES NOT SOUND ITS NOTE` in the ladder's
+  log). Neither do v89 and v91 there, so it is v74's own.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -4943,6 +5018,12 @@ python -I tb_f2_31.py curve 50 loud v74,v74r1                               # th
 python -I tb_law32.py onset peak32.txt                                      # that course read as peak 100-300 ms and overshoot over the late level
 python -I tb_law32.py wander v74 1,2,3,4,5,6,7,8                            # per cell from the stored seed renders: slow pitch and level wander, grain, air, beside the takes
 python -I tb_law32.py ratios v74 1,2,3,4,5,6,7,8                            # the same as ratios to the takes, the partials' smear at 6 kHz, sigma_s
+python -I tb_wander33.py target                                             # the takes' slow pitch wander per player and cell (TinySOL, Iowa, VSCO-2 CE in TB_VSCO)
+python -I tb_wander33.py model v74 1,2,3,4                                  # the same reading on stored renders
+python -I tb_wander33.py transfer2 v74 0,1,2,3,4,5,6,7,8                    # the lip's transfer per cell from stored renders, the drive made again
+python -I tb_wander33.py mechanism v74                                      # which one quantity explains the transfer
+python -I tb_wander33.py law v74                                            # the target line, the knots for v89 / v90
+python -I tb_wander33.py fails v74,v89 1,2,3,4                              # the listener's failures per version and seed
 TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
@@ -5017,5 +5098,6 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_attack31.py` | round 31: `spread` (the takes' start per cell), `ramp` (`steep_ramp` spliced), `attseeds` (31.0's (d) and (e)) |
 | `tb_page32.py` | round 32: the owner's page (F2 ff/pp v74 against v88; G3, C4, B-flat 4 ff v74 against v87), balanced A / B, key beside it |
 | `tb_law32.py` | round 32: `sigma` (the forward wave against shock onset per cell), `onset` (the start's peak and overshoot from `tb_f2_31.py curve`), `wander` and `ratios` (each cell's slow wander, grain and air against its takes, from the stored seed renders) |
+| `tb_wander33.py` | round 33: `target`, `model`, `transfer` / `transfer2`, `mechanism`, `law`, `fails` (the slow pitch wander as one law) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |

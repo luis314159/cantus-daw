@@ -263,7 +263,27 @@ def law(ver="v74"):
     return dict(b=b, a=a, d0=d0, line=line, knots_a=ka, knots_b=kb)
 
 
+def fails(versions, seeds):
+    """The listener's failures (the sax's thresholds) per version and seed, from its reports."""
+    import re
+    for v in versions:
+        tot, cells = 0, {}
+        for sd in seeds:
+            f = C.OUT / f"listener-trombone-{v}r{sd}.txt" if sd else C.OUT / f"listener-trombone-{v}.txt"
+            if not f.exists():
+                print(f"  {v} seed {sd}: no report")
+                continue
+            got = re.findall(r"^  sax  (\d+ \w+): (\w+)", f.read_text(encoding="utf-8"), re.M)
+            tot += len(got)
+            for c, g in got:
+                cells.setdefault(f"{c} {g}", []).append(sd)
+        print(f"  {v}: {tot} failures over seeds {','.join(map(str, seeds))}: " + "; ".join(f"{k} (seeds {','.join(map(str, x))})" for k, x in sorted(cells.items())))
+
+
 def main(argv):
+    if argv and argv[0] == "fails":      # fails v74,v89 1,2,3,4
+        fails(argv[1].split(","), [int(x) for x in argv[2].split(",")])
+        return 0
     if argv and argv[0] == "law":
         print(json.dumps(law(*argv[1:2])))
         return 0
