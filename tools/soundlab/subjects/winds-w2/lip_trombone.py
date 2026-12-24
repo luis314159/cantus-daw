@@ -1320,6 +1320,13 @@ TB_VERSIONS["v73"] = dict(_base="v55", slide_guard=150.0, note_table=_t73)
 # / 0.19 / 0.16 -> 0.18 / 0.16 / 0.17 / 0.14 (takes 0.17 / 0.15 / 0.10 / 0.15), the law 1.02 / 2.53 /
 # 2.46 / 3.14 -> 0.85 / 2.39 / 2.30 / 3.06 (takes 2.78 / 2.47 / 2.41 / 4.14); churn unchanged
 TB_VERSIONS["v74"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep_follow_lp=3.0)
+# Round 26: v78 (on v74), the breath's last share arriving slowly where the swap ranking put the
+# attack first (`tb_swap26.py`, w2-brass.md section 26): `settle_share` / `settle_ms` per note, read
+# off `tb_swap26.py var` on the TinySOL takes (high ff and mf 55 / 65 gain, the low ff and mf 70 lose)
+_t78 = dict(_t73, settle_share={"ff": {41: 0.0, 46: 0.0, 50: 0.0, 55: 0.0, 60: 0.5, 65: 0.5, 70: 0.6},
+                                "mf": {41: 0.0, 46: 0.0, 50: 0.0, 55: 0.5, 60: 0.3, 65: 0.5, 70: 0.0}},
+              settle_ms={"ff": {41: 80.0, 70: 120.0}, "mf": {41: 80.0, 70: 80.0}})
+TB_VERSIONS["v78"] = dict(_base="v55", slide_guard=150.0, note_table=_t78, steep_follow_lp=3.0)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
@@ -1439,6 +1446,8 @@ def tb_controls(n, sr, dur, dyn, p, seed):
         else:
             on = on * (1 + ov * np.exp(-np.maximum(t - p["t_tongue"], 0) / ovs))
     st_ = p.get("settle")
+    if not st_ and p.get("settle_share"):   # the same as two note-table knots (v78)
+        st_ = (float(p["settle_share"]), float(p.get("settle_ms") or 80.0))
     if st_:                         # round 26: the breath's last part arrives slowly (the takes'
         # loudness and brightness reach the held note's over 100-200 ms; v74's by 60-80 ms):
         # (share, ms), or one per dynamic; the share missing at the tongue, gone with the time
