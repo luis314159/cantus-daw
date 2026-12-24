@@ -554,11 +554,13 @@ pub(super) fn title(
     w: f32,
     src: Src<'_>,
     tab: Color32,
-) {
+) -> Rect {
     let k = m.k;
     b.rrect(m.r(x, y - 10.0, 3.0, 12.0), k, Fill::Solid(tab));
     let words = Words::new(12.0, p.label).strong().caps(12.0 * 0.08);
-    let r = words.put(b, s, m, (x + 9.0, y), w + 30.0, Align2::LEFT_CENTER, src);
+    // No section end (`w` 0): the name as long as it is; what follows starts after it.
+    let room = if w > 0.0 { w + 30.0 } else { 400.0 };
+    let r = words.put(b, s, m, (x + 9.0, y), room, Align2::LEFT_CENTER, src);
     if w > 0.0 && r.is_positive() {
         let x0 = r.right() + 8.0 * k;
         let x1 = m.p(x + w, 0.0).x;
@@ -566,6 +568,7 @@ pub(super) fn title(
             b.hline(x0, x1, m.p(0.0, y - 4.0).y, k, p.rule);
         }
     }
+    r
 }
 
 /// A disc lit by a radial light: `stops` from `light` (0) to `reach` (1), as a shaded fan
@@ -604,7 +607,15 @@ fn disc(b: &mut Brush, c: Pos2, rr: f32, light: Pos2, reach: f32, stops: &[(f32,
 
 /// A disabled control's words: as dim as 4.5:1 lets them be (the app's r45 rule).
 pub(super) fn off_ink(p: &LatitudoInk) -> Color32 {
-    mix(p.dim, p.plate, p.off)
+    printed_ink(p, mix(p.dim, p.plate, p.off))
+}
+
+/// `c` printed on a brushed plate, made to keep 4.5:1 on the plate's lighter and darker
+/// strokes too (the board measures it on the plain plate; the steel's brushing moves it).
+pub(super) fn printed_ink(p: &LatitudoInk, c: Color32) -> Color32 {
+    let lo = mix(p.plate, p.black, p.brush * 2.0);
+    let hi = mix(p.plate, p.white, p.brush * 2.0);
+    crate::kit::color::ensure_contrast_all(c, &[p.plate, lo, hi], 4.6)
 }
 
 /// How a dial is drawn this frame.
@@ -647,7 +658,7 @@ pub(super) fn dial(
         );
         if let (Some(nums), true) = (numbers, big) {
             let lab = nums[i / 5];
-            let words = mono(11.0, p.scale);
+            let words = mono(11.0, printed_ink(p, p.scale));
             let hw = text_w(b.ctx(), s, m, &words, Src::Str(lab)) * 0.5;
             let reach = r + 14.0 + a.cos().abs() * hw + a.sin().abs() * 3.0;
             let at = part::at(c, reach * k, a);
@@ -801,6 +812,25 @@ pub(super) fn rocker(
     size: f32,
     hover: Option<usize>,
 ) {
+    // One size for the bar, small enough that its longest word (set strong, as when lit)
+    // keeps 5 points clear of its key's edges («Estéreo» in a 45-point key).
+    let fit = {
+        let ctx = b.ctx().clone();
+        let cw = w / cols as f32;
+        let strong = Words::new(size, p.ink).strong();
+        labels
+            .iter()
+            .map(|lab| {
+                let tw = text_w(&ctx, s, m, &strong, *lab);
+                if tw > cw - 10.0 {
+                    size * (cw - 10.0) / tw
+                } else {
+                    size
+                }
+            })
+            .fold(size, f32::min)
+            .max(10.0)
+    };
     let k = m.k;
     let ground = mix(p.rock, p.black, if p.light { 0.3 } else { 0.45 });
     b.rrect(m.r(x, y, w, h), 3.0 * k, Fill::Solid(ground));
@@ -839,11 +869,11 @@ pub(super) fn rocker(
             (false, false) => p.dim,
         };
         let words = if on {
-            Words::new(size, ink).strong()
+            Words::new(fit, ink).strong()
         } else {
-            sans(size, ink)
+            sans(fit, ink)
         };
-        let base = by + ch * 0.5 + size * 0.36 - if on { 1.0 } else { 0.0 };
+        let base = by + ch * 0.5 + fit * 0.36 - if on { 1.0 } else { 0.0 };
         words.put(
             b,
             s,
@@ -984,12 +1014,11 @@ pub(super) fn body_ui(
 /// mode leaves it alone, or how to start — made into `river.comb` when it changes; its ink.
 fn haas_line(river: &mut River, ss: &StereoSettings, p: &LatitudoInk) -> Color32 {
     let lang = crate::i18n::locale();
-    let ensure = |c: Color32| crate::kit::color::ensure_contrast(c, p.plate, 4.5);
     // 0 off, 1 mono-safe, 2 + the frequency a classic delay combs from.
     let (code, col) = match ss.mono_comb_hz() {
-        Some(f) => (2 + f.round() as u32, ensure(p.bad)),
-        None if ss.haas_on() => (1, ensure(p.acc)),
-        None => (0, p.dim),
+        Some(f) => (2 + f.round() as u32, printed_ink(p, p.bad)),
+        None if ss.haas_on() => (1, printed_ink(p, p.acc)),
+        None => (0, printed_ink(p, p.dim)),
     };
     if river
         .comb
@@ -1010,7 +1039,7 @@ fn haas_line(river: &mut River, ss: &StereoSettings, p: &LatitudoInk) -> Color32
 /// rules, the river's legend, Width's caption, the keys' captions.
 fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
     let k = m.k;
-    title(
+    let head = title(
         b,
         s,
         m,
@@ -1020,10 +1049,15 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
         Src::Key("face.latitudo.title"),
         p.acc,
     );
-    // The legend on the river's heading row: orange, past the speakers; the streamlines.
+    // The legend on the river's heading row: orange, past the speakers; the streamlines —
+    // where the board has it, or after a longer title.
     let ctx = b.ctx().clone();
     let words = sans(11.5, p.label);
-    let lx = 226.0;
+    let lx = if head.is_positive() {
+        (226.0f32).max((head.right() - m.p(0.0, 0.0).x) / k + 16.0)
+    } else {
+        226.0
+    };
     b.rrect(m.r(lx, 51.0, 16.0, 9.0), k, Fill::Solid(p.acc2));
     words.put(
         b,
@@ -1108,7 +1142,7 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
         k,
         p.rule,
     );
-    sans(11.5, p.dim).put(
+    sans(11.5, printed_ink(p, p.dim)).put(
         b,
         s,
         m,
@@ -1252,6 +1286,9 @@ fn cell(
     r
 }
 
+/// The keys whose learn offer is named by its tip (as Classic's segmented keys name theirs).
+const TIP_NAMED: [&str; 3] = ["tone_slope", "mono_slope", "haas_mode"];
+
 /// A bar of keys on one stepped parameter: each key sets `values[i]` (or, with `values`
 /// `None`, a single key turns `key` on and off), one undo step; right-click learns it; its
 /// help while pointed at. Writes the keys' screen rects into `out`.
@@ -1275,6 +1312,14 @@ fn key_bar(
         .spec()
         .param(key)
         .map_or("", |i| frame::tr(i.label_key));
+    // The learn offer's name: Classic's segmented keys offer theirs by the tip of the value
+    // they hold, and a mapping keeps one name whichever face made it.
+    let learn = if TIP_NAMED.contains(&key) {
+        let at = (now.round().max(0.0) as usize).min(tips.len().saturating_sub(1));
+        tips.get(at).map_or(name, |t| frame::tr(t))
+    } else {
+        name
+    };
     let (cw, ch) = (w / cols as f32, h / rows as f32);
     let mut lit = [false; 4];
     let mut hover = None;
@@ -1301,7 +1346,7 @@ fn key_bar(
             let tip = tips.get(i).or(tips.first()).copied().unwrap_or("");
             hint::set_text(ui.ctx(), name, frame::tr(tip), Caps::NONE);
         }
-        let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
+        let learnt = controls::stepped_offer(ui, s, host, key, learn, &resp);
         if resp.clicked() && !learnt {
             match values {
                 Some(vs) if !on => host.set(key, vs[i], None),

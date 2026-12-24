@@ -513,6 +513,9 @@ fn the_river_reads_what_the_engine_runs() {
     set_view("latitudo", "river");
     let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);
     let (mut r, mut proc) = Rig::with(band);
+    // The river whatever the settings file kept (the other test may have stopped on Classic).
+    set_view("latitudo", "river");
+    r.frames(2);
     let others: Vec<StripId> = r
         .app
         .project()
@@ -528,11 +531,15 @@ fn the_river_reads_what_the_engine_runs() {
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut lit = 0;
     for _ in 0..80 {
         loud = loud.max(heard(&mut proc, 6));
         r.frames(1);
+        lit += usize::from(r.app.fx.stereo.river.live());
     }
     assert!(loud > 1e-3, "the part plays");
+    // The part has its rests: past a quarter of a second of one the face rests too.
+    assert!(lit > 40, "playing: the face wants frames ({lit} of 80)");
     let now = r.app.fx.stereo.river.now;
     assert!(now.heard, "sound came: {now:?}");
     assert!(now.points > 100, "the scope drew the points: {now:?}");
@@ -548,10 +555,6 @@ fn the_river_reads_what_the_engine_runs() {
         r.has(&corr),
         "the correlation printed {corr}: {:?}",
         r.all()
-    );
-    assert!(
-        r.app.fx.stereo.river.live(),
-        "playing: the face wants frames"
     );
 
     // Stopped: the tail dies while the blocks still run; past it the scope holds and the

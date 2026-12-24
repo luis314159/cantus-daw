@@ -476,6 +476,15 @@ fn grab_from(g: Grab) -> Pos2 {
     }
 }
 
+/// A value on the glass set whole in the mono face, its unit as large as its number and a
+/// full space between them, as the board prints them («220 Hz», «115 %»): the kit sets a
+/// readout's unit smaller after the first plain space, so that space becomes a no-break one.
+fn whole(buf: &mut String) {
+    if let Some(i) = buf.find(' ') {
+        buf.replace_range(i..i + 1, "\u{a0}");
+    }
+}
+
 /// Move what is held by `d` (board points) from where it was pressed.
 fn drag(host: &mut dyn FxHost, ss: &StereoSettings, geo: &Geo, g: Grab, d: egui::Vec2) {
     match g {
@@ -717,7 +726,7 @@ fn river(
                 let _ = write!(buf, "{} 100", crate::i18n::side_right());
             }
             2 => buf.push('0'),
-            _ => buf.push_str("200 %"),
+            _ => buf.push_str("200\u{a0}%"),
         }
         let ink = if w == 1.0 { p.p_ink } else { p.p_dim };
         let words = Words { color: ink, ..axis };
@@ -844,6 +853,7 @@ fn handles(
         }
         buf.clear();
         rv::hz_words(hz, buf);
+        whole(buf);
         let ctx = b.ctx().clone();
         let ww = text_w(&ctx, s, m, &words, Src::Str(buf)) + 12.0;
         let r = m.r(tab - ww * 0.5, RY - 8.0, ww, 17.0);
@@ -929,7 +939,7 @@ fn handles(
         );
         let w = global(ss) * [ss.w_lo, ss.w_mid, ss.w_hi][i];
         buf.clear();
-        let _ = write!(buf, "{:.0} %", w * 100.0);
+        let _ = write!(buf, "{:.0}\u{a0}%", w * 100.0);
         if w > 1.12 {
             level.put(
                 b,
@@ -1348,10 +1358,11 @@ fn scope(
         if !heard {
             buf.push('\u{2014}');
         } else if side <= cantus_dsp::latitudo::view::SIDE_FLOOR_DB {
-            buf.push_str("\u{2212}\u{221e} dB");
+            buf.push_str("\u{2212}\u{221e}\u{a0}dB");
         } else {
             crate::views::fx::modfx::db_pill(side, buf);
         }
+        whole(buf);
         let right = 1058.0;
         let vw = mono(11.0, p.p_ink);
         let ctx = b.ctx().clone();
