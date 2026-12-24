@@ -1795,7 +1795,7 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         S1 = float(np.percentile(sl, 99)) if len(sl) else 1.0
         p_ref = p["steep_shock"][dyn] * RHO * C ** 3 / (p["beta"] * v.bore.L_steep * max(S1, 1e-12))
         info["steep_pa"] = p_ref * float(np.percentile(np.abs(pf1[ia:ib]), 99)) if ib > ia + 100 else 0.0
-    if p_ref:
+    if p_ref and not p.get("steep_off"):   # round 29: `steep_off` drops the steepened part (a start swap)
         pf = signal.fftconvolve(pm, v.g_fwd)[:len(pm)] * p_ref
         if p.get("steep_follow") and LAST.get("breath_w") is not None:
             # round 19: the steepening's scale follows the breath's wander, (1 + w)^k: the lip
@@ -1982,6 +1982,46 @@ def aligned_voice(v, frac=1.0):
     return _ALIGNED[key]
 
 
+def _spliced_render(midi, dyn, dur, tune, seed, sp, base_render=None):
+    """Round 29: a start replaced, the held note kept bit for bit. `sp` = {"base": version,
+    "over": {dyn: {param: value or {midi: knot}}}, "t0": s, "t1": s}: the base version rendered as
+    is, and again with the start-only overrides (a dict of knots is read at the note, PCHIP as the
+    note table; an overridden parameter's own note-table knots at that dynamic are dropped); the
+    variant aligned to the base within half a period over t0-t1 after the tongue and crossfaded
+    into it by a raised cosine there. From t1 on the samples are the base's."""
+    base = sp.get("base", "v74")
+    ov = dict((sp.get("over") or {}).get(dyn) or {})
+    y0, info = base_render if base_render is not None else tb_render(midi, dyn, dur, version=base, tune=tune, seed=seed)
+    if not ov:
+        return y0, dict(info, splice_lag=None)
+    ov = {k: (table_value(v, midi) if isinstance(v, dict) and v and all(isinstance(u, int) for u in v) else v)
+          for k, v in ov.items()}
+    nt = tb_params(base).get("note_table") or {}
+    ov["note_table"] = {k: ({d: kn for d, kn in per.items() if d != dyn} if k in ov else per) for k, per in nt.items()}
+    y1, info1 = tb_render(midi, dyn, dur, version=base, tune=tune, seed=seed, **ov)
+    n0 = int((S.PRE + sp.get("t0", 0.12)) * SR)
+    n1 = int((S.PRE + sp.get("t1", 0.15)) * SR)
+    half = int(0.5 * SR * 2 ** (-(midi - 69) / 12) / 440.0)
+    ref = np.asarray(y0[n0:n1], float)
+    best, lag = -np.inf, 0
+    for L in range(-half, half + 1):
+        a = n0 + L
+        if a < 0 or a + len(ref) > len(y1):
+            continue
+        seg = np.asarray(y1[a:a + len(ref)], float)
+        c = float(np.dot(seg, ref) / max(np.sqrt(np.dot(seg, seg) * np.dot(ref, ref)), 1e-20))
+        if c > best:
+            best, lag = c, L
+    idx = np.arange(n1) + lag
+    y1s = np.where((idx >= 0) & (idx < len(y1)), np.asarray(y1)[np.clip(idx, 0, len(y1) - 1)], 0.0)
+    w = np.ones(n1)
+    u = (np.arange(n0, n1) - n0) / max(n1 - n0, 1)
+    w[n0:n1] = 0.5 * (1.0 + np.cos(np.pi * u))
+    y = np.array(y0, copy=True)
+    y[:n1] = (w * y1s + (1.0 - w) * np.asarray(y0[:n1], float)).astype(y.dtype)
+    return y, dict(info, splice_lag=lag, splice_corr=best, variant_ok=info1.get("ok"))
+
+
 def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, **over):
     """(y at SR, info): the player finds the note's slot and tunes it with the slide. On 0.8 s
     renders the lip's frequencies are moved by LIP_TRIES (the lip's tension) until the note
@@ -1995,6 +2035,8 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     p = tb_params(version)
     p.update(over)
     seed = S._seed(midi, dyn) if seed is None else seed
+    if p.get("start_splice"):
+        return _spliced_render(midi, dyn, dur, tune, seed, p["start_splice"])
     f = 440.0 * 2 ** ((midi - 69) / 12)
     v = voice(midi, p.get("geo", "v1"), p.get("cup_v"), p.get("slide"))
     # round 14: at a position the slide stays where the position is; the lip finds the note

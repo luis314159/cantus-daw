@@ -106,7 +106,7 @@ def shape_take(e):
     plateau = bool(s_main > 0 and s_lead <= 0.3 * s_main and (floor != floor or lv - floor >= 10.0))
     return {"note": e["note"], "dyn": e["dyn"], "path": e["path"], "lead": lv, "s_lead": s_lead,
             "s_main": s_main, "plateau_ms": io - 5 - k, "floor": floor, "pitched": pitched(seg, f),
-            "cen": centroid_erb(seg) - cen_h, "before_ms": io, "plateau": plateau}
+            "cen": centroid_erb(seg) - cen_h, "before_ms": io, "plateau": plateau, "held_db": float(db(held))}
 
 
 def shape(sets, out):
@@ -129,7 +129,10 @@ def shape(sets, out):
                 if r:
                     rows.append(r)
             p.write_text(json.dumps(C.jl(rows), indent=0))
+        for r in rows:              # the lead's own level (dBFS): a recording's floor stays put
+            r["lead_abs"] = r["lead"] + r["held_db"]    # across the dynamics, a player's does not
         allrows[s] = rows
+        print(f"{s}: {sum(1 for e in cat if e['inst'] == s)} takes in the catalogue", flush=True)
         print_set(s, rows)
     return allrows
 
@@ -155,7 +158,83 @@ def print_set(s, rows):
               f"  plateau {med(sp, 'plateau_ms')[0]:4.0f} ms"
               f"  pitched {med(sp, 'pitched')[0]:+.2f} (others {med([r for r in sub if not r['plateau']], 'pitched')[0]:+.2f})"
               f"  cen {med(sp, 'cen')[0]:+5.1f} ERB  floor {med(sub, 'floor')[0]:+6.1f} dB ({med(sub, 'floor')[1]} read)"
-              f"  before {med(sub, 'before_ms')[0]:3.0f} ms", flush=True)
+              f"  before {med(sub, 'before_ms')[0]:3.0f} ms"
+              f"  | dBFS: held {med(sub, 'held_db')[0]:+6.1f}, lead {med(sub, 'lead_abs')[0]:+6.1f}"
+              f" (plateaus {med(sp, 'lead_abs')[0]:+6.1f})", flush=True)
+
+
+SUSPECTS = (("overshoot", {"overshoot": {"pp": 0.0, "mf": 1.2, "ff": 0.5}}),
+            ("t_tongue", {"t_tongue": 0.03}),
+            ("press", {"press_follow": 0.0}),
+            ("steep", {"steep_off": True}),
+            ("gap", {"tongue_gap": 0.0}),
+            ("noise", {"noise": 0.0}))
+RANK_DUR = 3.4
+
+
+def course(x, f):
+    import tb_swap26 as W
+    (x,), _ = W.aligned([np.asarray(x, float)], 3.3)
+    return W.attack_course(x, f)
+
+
+def att(xr, xm, f):
+    import tb_swap26 as W
+    (a, b), L = W.aligned([np.asarray(xr, float), np.asarray(xm, float)], 3.3)
+    t1 = min(2.5, L / SR - 0.35)
+    return W.dist(W.features(a, f, t1), W.features(b, f, t1))["att"]
+
+
+def rank_cell(midi, ver, suspects, dyn="pp"):
+    """One cell: the take's, the version's and each suspect's start (each spliced into the version's
+    render), the centroid and loudness re held per 10 ms and the attack distance to the take."""
+    import lip_trombone as LT
+    import tb_swap26 as W
+    e = W.take(midi, dyn, ("tinysol-trombone",))
+    if e is None:
+        return {"error": "no TinySOL take"}
+    f = C.midi_hz(midi)
+    xr = C.read(e).astype(float)
+    seed = LT.S._seed(midi, dyn)
+    y0, i0 = LT.tb_render(midi, dyn, RANK_DUR, version=ver)
+    row = {"take": e["path"], "course": {"take": course(xr, f), ver: course(y0, f)},
+           "att": {ver: att(xr, y0, f)}, "ok": {ver: bool(i0.get("ok"))}, "lag": {}, "bitid": {}}
+    n1 = int((LT.S.PRE + 0.15) * SR)
+    for name, ov in suspects:
+        sp = {"base": ver, "over": {dyn: ov}, "t0": 0.12, "t1": 0.15}
+        y, info = LT._spliced_render(midi, dyn, RANK_DUR, True, seed, sp, base_render=(y0, i0))
+        row["course"][name] = course(y, f)
+        row["att"][name] = att(xr, y, f)
+        row["ok"][name] = bool(info.get("variant_ok"))
+        row["lag"][name] = info.get("splice_lag")
+        row["bitid"][name] = bool(np.array_equal(np.asarray(y)[n1:], np.asarray(y0)[n1:]))
+    return row
+
+
+def show_rank(midi, row, ver):
+    print(f"{midi}-pp ({row['take']}): centroid re held (ERB) at 10/20/30/40/60 ms | loudness re held (dB) at 20/40 ms"
+          f" | att (JND) | variant sounds | held after 150 ms bit-identical", flush=True)
+    tk = row["course"]["take"]
+    for k, c in row["course"].items():
+        ex = np.mean([c[i][2] - tk[i][2] for i in (2, 3, 4)])
+        print(f"  {k:9s} " + " ".join(f"{c[i][2]:+5.2f}" for i in (1, 2, 3, 4, 6))
+              + f" | {c[2][1]:+5.1f} {c[4][1]:+5.1f} | excess 20-40 ms {ex:+5.2f} ERB"
+              + (f" | att {row['att'][k]:5.2f} | {row['ok'][k]} | {row['bitid'][k]} lag {row['lag'][k]}" if k in row["att"] and k != "take" and k != ver
+                 else (f" | att {row['att'][k]:5.2f}" if k in row["att"] else "")), flush=True)
+
+
+def rank(ver, notes, out):
+    for m in notes:
+        p = out / f"rank-{m}-pp.json"
+        if p.exists():
+            row = json.loads(p.read_text())
+        else:
+            row = rank_cell(m, ver, SUSPECTS)
+            p.write_text(json.dumps(C.jl(row)))
+        if "error" in row:
+            print(f"{m}-pp: {row['error']}", flush=True)
+        else:
+            show_rank(m, row, ver)
 
 
 def main(argv):
@@ -168,6 +247,10 @@ def main(argv):
     if argv and argv[0] == "shape":
         sets = (argv[1] if len(argv) > 1 else "tinysol-trombone,iowa-trombone").split(",")
         shape(sets, out)
+        return 0
+    if argv and argv[0] == "rank":
+        notes = [int(u) for u in argv[2].split(",")] if len(argv) > 2 else list(C.INSTRUMENTS["trombone"]["targets"])
+        rank(argv[1], notes, out)
         return 0
     print(__doc__)
     return 2

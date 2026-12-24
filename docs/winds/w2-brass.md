@@ -3522,8 +3522,10 @@ into the note 1.17 -> **2.44**, noise locked to the period 1.39 -> 1.75, partial
 fundamental 0.92 -> 1.69, period crest factor 0.65 -> 1.51, slope change soft to loud 1.06 -> 1.50.
 Odd/even is the one colour feature that improves (1.29 -> 1.16). By 28.0's rule the rebuilt lip
 does not equal v74 within its fits: **v84 is rejected, Iowa stays unread, v74 stays official.**
-The listener's reading of v84 ran after the verdict and cannot change it
-(`listener-v84.txt`).
+The listener's reading of v84 ran after the verdict and confirms it (`listener-v84.txt`):
+16 failures at the saxophone's thresholds and 18 at W2's (v74: 0 / 0), nearly all AIR (F2-B-flat 2
+at every dynamic, every pp cell to C4), with GRAIN at B-flat 2-C4 pp and a swell at D3 ff (ATTACK
+244 ms against the slowest take's 152).
 
 **The measured quantity still in conflict.** Copley & Strong's columns ask for a lip that is
 shut only 5-20 % of the cycle, and at the low and soft notes the only term the model has that
@@ -3597,11 +3599,42 @@ v74's held note stays bit-identical after it.
   TinySOL take. Suspects, fixed now: the tongue's overshoot, the tongue's ramp (`t_tongue`), the press
   set before the tongue, the steepening's following of the start's pressure, the lip's start
   damping, the breath's noise at the start. One pass, no second list.
+  *(Amended before the ranking was read: `start_damp` is off at every pp cell in v74, so there is
+  nothing to switch off; the tongue's gap, the lips held apart at the release (`tongue_gap` 3, on at
+  every cell), takes its place. The swaps: `overshoot` pp 1.2 -> 0; `t_tongue` 3 -> 30 ms;
+  `press_follow` 1 -> 0, the press at the held pressure from the start (no press at F4-B-flat 4 pp,
+  where `x0_rel` is 0); `steep_off`, the steepened part dropped; `tongue_gap` 3 -> 0; `noise` -> 0.)*
 - **Step B2.** The top-ranked suspect only (if it closes at least a third of B-flat 2 pp's start
   excess): one sweep of three values per pp cell on the take's centroid re held at 20-40 ms, the best
   of three kept, frozen; the TinySOL ladder once; Iowa once only if it at least equals v74.
 - **Then stop.** The two candidates are judged apart; together only if each passes alone. If
   neither passes, the round stops and reports which measured quantity is still in conflict.
+
+### 29.1 The precursor's shape: the recording's floor, not the player (step A)
+
+`tb_attack29.py shape` (`docs/winds/w2-brass-swap26/precursor-shape.txt`):
+
+| source | takes read | plateau | lead re held | lead, dBFS | held, dBFS | pitched | centroid re held |
+|---|---|---|---|---|---|---|---|
+| TinySOL | 3 of 116 | 3 | -26.1 dB | -65.6 | -33.5 | (too short) | -5.0 ERB |
+| Iowa, all | 98 | 43 (44 %) | -29.2 dB | -65.3 | -34.3 | 0.22 | +12.5 ERB |
+| Iowa pp | 32 | 23 | -20.4 dB | -68.0 | -47.6 | 0.05 | +16.2 ERB |
+| Iowa mf | 33 | 14 | -31.1 dB | -65.3 | -34.0 | 0.41 | +7.1 ERB |
+| Iowa ff | 33 | 6 | -34.6 dB | -64.5 | -25.9 | 0.39 | -7.9 ERB |
+
+- **TinySOL cannot be read**: 113 of its 116 trombone takes keep less than 35 ms before the onset,
+  so the 30-5 ms lead is not there to read. The three that can be read sit at -55 to -67 dBFS.
+- **Iowa's lead is a fixed level**: -64 to -68 dBFS at every dynamic, while the held note moves
+  22 dB (-48 to -26 dBFS). That is why it reads -20 dB re held at pp and -35 at ff. It is not
+  pitched (0.05 at pp, where it is a plateau most often) and is bright (+16 ERB above the held
+  note's centroid at pp): hiss. A player's precursor would scale with the breath and sound at the
+  note. This one is the recording's noise floor, let in when the gate opens before the note
+  (between notes the runs are gated to digital silence, -139 dB).
+- Against 29.0: criterion 1 fails (Iowa 44 %, TinySOL unreadable) and criterion 3 fails (pitched
+  0.22). **Not the player's: the precursor is not modelled.** 26.2's "soft start 20-30 ms before the
+  onset at -15 to -27 dB" was read through the loudness model's time course on four cells. Its
+  integration window reaches back from the attack, and the floor is under it. Nothing in either
+  source shows a pitched buzz before the tongue.
 
 ## How to run
 
