@@ -190,14 +190,18 @@ pub struct Face {
     /// «Dither: Off», «Noise shaping: Flat»: per dither, shape and language.
     pub(super) fields: Option<((usize, usize, crate::i18n::Locale), String, String)>,
     /// The profile's rule and where its lines break: per profile, language, scale.
-    pub(super) rule: Option<(
-        (Option<usize>, crate::i18n::Locale, u32),
-        String,
-        [usize; 2],
-    )>,
+    pub(super) rule: Option<Rule>,
     /// The verdict's split onto a second line: per its words and the scale.
     pub(super) verdict_split: Option<((u64, u32), usize)>,
 }
+
+/// The profile's rule, cached: (its key — profile, language, scale), its words, where its
+/// lines break.
+pub(super) type Rule = (
+    (Option<usize>, crate::i18n::Locale, u32),
+    String,
+    [usize; 2],
+);
 
 /// Whether a column carries sound (or the limiter still moves it).
 pub fn sounds(c: &Col) -> bool {
@@ -738,11 +742,9 @@ pub(super) fn menu(
             with_alpha(p.dim, 0.45),
         );
     }
-    let ink = if enabled {
-        p.ink
-    } else {
-        with_alpha(p.dim, 0.55)
-    };
+    // Disabled, the word dims but stays legible (ADR 0175's 4.5:1); the dashed outline says
+    // the field rests.
+    let ink = if enabled { p.ink } else { p.dim };
     sans(11.5, ink, Weight::Regular).put(
         b,
         s,

@@ -833,6 +833,14 @@ fn head(
     let mut hits = [Rect::NOTHING; 2];
     let id = ui.id().with("terminus-view");
     let name = frame::tr("lim.card.history");
+    // The views as wide as their words need (Spanish's «Canción»); the keys after them move
+    // by what they grow.
+    let vw = with_brush(ui.painter(), |b| {
+        let words = sans(11.5, p.ink, Weight::SemiBold);
+        let w = views.map(|v| text_w(b, s, m, &words, v));
+        (2.0 * (w[0].max(w[1]) + 16.0)).max(98.0)
+    });
+    let dx = vw - 98.0;
     let (_, clicked) = seg_ui(
         ui,
         s,
@@ -840,7 +848,7 @@ fn head(
         p,
         id,
         name,
-        (154.0, 52.0, 98.0, 22.0),
+        (154.0, 52.0, vw, 22.0),
         &views,
         &tips,
         now,
@@ -851,7 +859,7 @@ fn head(
     }
     st.face.hits.views = hits;
     // Where the head's keys end (board x): its words keep clear of them.
-    let mut end = 474.0;
+    let mut end = 474.0 + dx;
     match st.view {
         View::Song => {
             // The keys as wide as their words need (Spanish's «Toda la canción»).
@@ -865,14 +873,14 @@ fn head(
                     w("lim.forget_song").max(56.0),
                 )
             });
-            end = 348.0 + ww + fw;
+            end = 348.0 + dx + ww + fw;
             let r = act_ui(
                 ui,
                 s,
                 m,
                 p,
                 "follow",
-                (258.0, 52.0, 78.0, 22.0),
+                (258.0 + dx, 52.0, 78.0, 22.0),
                 Src::Key("lim.follow"),
                 (st.follow, true, 11.5),
                 (frame::tr("lim.follow"), frame::tr("lim.follow_tip")),
@@ -887,7 +895,7 @@ fn head(
                 m,
                 p,
                 "whole",
-                (342.0, 52.0, ww, 22.0),
+                (342.0 + dx, 52.0, ww, 22.0),
                 Src::Key("lim.whole_song"),
                 (false, false, 11.0),
                 (frame::tr("lim.whole_song"), frame::tr("lim.whole_song_tip")),
@@ -908,7 +916,7 @@ fn head(
                 m,
                 p,
                 "forget",
-                (348.0 + ww, 52.0, fw, 22.0),
+                (348.0 + dx + ww, 52.0, fw, 22.0),
                 Src::Key("lim.forget_song"),
                 (false, false, 11.0),
                 (
@@ -936,7 +944,7 @@ fn head(
                 p,
                 id,
                 name,
-                (258.0, 52.0, 128.0, 22.0),
+                (258.0 + dx, 52.0, 128.0, 22.0),
                 &spans,
                 &tips,
                 now,
@@ -953,7 +961,7 @@ fn head(
                 m,
                 p,
                 "freeze",
-                (392.0, 52.0, 82.0, 22.0),
+                (392.0 + dx, 52.0, 82.0, 22.0),
                 Src::Key("lim.freeze"),
                 (frozen, true, 11.5),
                 (frame::tr("lim.freeze"), frame::tr("lim.freeze_tip")),
@@ -1104,14 +1112,14 @@ pub(super) fn meters(
             });
         }
         // The reduction, per channel.
-        for ch in 0..2 {
+        for (ch, gr) in st.meter_gr.iter().enumerate() {
             let bx = gx + ch as f32 * 12.0;
             b.rrect(
                 m.r(bx, my0, 10.0, my1 - my0),
                 2.0 * k,
                 Fill::Solid(p.meter_ground),
             );
-            let now = st.meter_gr[ch].max(0.0);
+            let now = gr.max(0.0);
             if now > 0.02 {
                 if glow > 0.0 {
                     let r = m.r(bx - 1.0, my0 - 1.0, 12.0, ry(now) - my0 + 3.0);
@@ -1126,20 +1134,20 @@ pub(super) fn meters(
             }
         }
         // The output's true peaks, per channel, and the ceiling over them.
-        for ch in 0..2 {
+        for (ch, (lv, hold)) in st.meter_out.iter().zip(&st.hold).enumerate() {
             let bx = ox + ch as f32 * 14.0;
             b.rrect(
                 m.r(bx, my0, 12.0, my1 - my0),
                 2.0 * k,
                 Fill::Solid(p.meter_ground),
             );
-            let lv = st.meter_out[ch];
+            let lv = *lv;
             if lv > -30.0 {
                 let top = oy(-lv);
                 let r = m.r(bx + 1.0, top, 10.0, my1 - top);
                 b.rrect(r, k, Fill::V(p.meter0, p.meter1));
             }
-            let held = st.hold[ch].0;
+            let held = hold.0;
             if held > -30.0 {
                 let yy = m.p(0.0, oy(-held)).y;
                 b.hline(m.p(bx, 0.0).x, m.p(bx + 12.0, 0.0).x, yy, 1.6 * k, p.white);
