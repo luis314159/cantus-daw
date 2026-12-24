@@ -4131,6 +4131,13 @@ python -I tb_attack29.py floor v74 41-pp                                     # r
 python -I tb_attack29.py fit v74 46 tongue_gap 0,0.5,1.0                     # a start-only knot on the take's start centroid (a json per cell)
 python -I tb_attack29.py same v85 v74                                        # two versions' stored renders: identical, or where they differ
 python -I tb_attack29.py gatesens v74                                        # the gated yardstick at 5 / 15 / 25 ms before the onset
+python -I tb_attack30.py rank v74                                            # round 30: the loud start's suspects spliced into v74 (a json per cell)
+python -I tb_attack30.py fit v74 60-ff steep_amount 0.0,0.25,0.5,0.75        # a start-only amount; the best on att that keeps partials 2-5's gate
+python -I tb_seed30.py compare v74 v74s                                      # two versions per feature and cell against the TinySOL takes
+python -I tb_seed30.py why 41 ff v74 3.4                                     # one cell's regime readings
+python -I tb_seed30.py prep 1                                                # copy v74r1's cells where v78r1 / v86r1 are the same
+python -I deep_w2.py models trombone --models trombone:v74r1,trombone:v86r1  # a version on judging seed 1 (r1-r4: seed_offset 7919 / 15401 / 23003 / 30011)
+python -I tb_seed30.py table v78,v86 0,1,2,3,4                               # the paired judgement over seeds (TinySOL and Iowa), attack/seeds30.json
 ```
 
 | file | what |
@@ -4195,3 +4202,6 @@ python -I tb_attack29.py gatesens v74                                        # t
 | `lip_trombone.py` (round 28) | `closure_law` (`contact` and `contact_damp` from one scale s of the note and gamma, capped), versions v81-v84 |
 | `tb_attack29.py` | round 29: `shape` (the precursor), `rank` (start suspects spliced), `floor` / `floortable` / `gatesens` (the yardstick with the floor equalised or gated), `fit` (a start-only knot), `same` (renders compared) |
 | `lip_trombone.py` (round 29) | `start_splice` (a start replaced, the held note bit for bit from 150 ms), `steep_off`, version v85 |
+| `tb_attack30.py` | round 30: `rank` (the loud start's suspects spliced, with loudness, centroid, peak and partials 2-5), `fit` (a start-only amount under the partials 2-5 gate) |
+| `tb_seed30.py` | round 30: `compare`, `why`, `prep` / `check` (cells shared with v74 copied, checked identical), `table` (the paired judgement over seeds) |
+| `lip_trombone.py` (round 30) | `seed_offset`, `steep_amount` (off unless set), start-splice knots kept inside their range, versions v86, v74s and the r1-r4 seed versions |
