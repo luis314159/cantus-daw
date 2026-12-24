@@ -4405,6 +4405,31 @@ against the takes' spread rather than TinySOL alone, v87 is not the half fix 30.
 spread is a check the coordinator may want to put in 31.0's (e) for later candidates. Per the
 ruling, it is not applied backwards to v87 here.
 
+## Round 32: one page for the owner, v74 + v88's remaining failures, the low notes' onset peak
+
+### 32.0 Rulings and an amendment (2026-12-24, before any new candidate)
+
+**31.0 (e) amended, from 2026-12-24 on.** The colour at 100 ms is judged against the spread of all
+the takes in the listener's cell: TinySOL, Iowa and the semitone either side (`tb_attack31.py
+spread`). It is no longer judged against TinySOL's one take. A candidate passes (e) at a cell when
+its centroid re held at 100 ms (mean over the judging seeds):
+- lies inside that range; or
+- lies no further outside it than the official version's.
+
+Otherwise the report names it as a cost, cell by cell, with the ERB.
+
+**v87 is undecided, and undecided goes to the owner's ear.** It was held back in 30.5 because it
+looked too dark at C4 ff, and that rested on the brightest of six takes (31.6). The premise was
+wrong, so the hold is lifted. This is not 31.0 applied backwards and not a promotion. On v87's own
+record:
+- the attack distance is -30 %, established;
+- the ladder and the listener are tied with v74;
+- the colour at 100 ms is inside the takes at four of five cells.
+
+**Step 2's ramp is closed.**
+
+v86, v87 and v88 are not combined until the owner has answered.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
