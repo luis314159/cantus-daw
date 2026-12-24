@@ -1350,6 +1350,11 @@ _t80 = dict(_t73, contact={"ff": {41: 0.0, 46: 0.0, 50: 0.1, 55: 0.1, 60: 0.1, 6
             contact_damp={"ff": {41: 0.0, 46: 0.0, 50: 2.0, 55: 2.0, 60: 2.0, 65: 0.0, 70: 0.0}})
 TB_VERSIONS["v80"] = dict(_base="v55", slide_guard=150.0, note_table=_t80, steep_follow_lp=3.0,
                           contact_exp=1.5)
+# Round 28: v81, v74's player on the closure law fitted on Copley & Strong's ten columns (D4 held
+# out; `tb_closure28.py fit`): s = 0.076 (gamma / 1.6)^-1.25 exp(-0.20 (midi - 60)), capped at 3
+# (the largest s read); contact 0.1 s, contact_damp 2 s. Summed column cost 450 -> 261.
+TB_VERSIONS["v81"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep_follow_lp=3.0,
+                          contact_exp=1.5, closure_law=(0.076, -1.25, -0.20, 0.1, 2.0, 3.0))
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
@@ -1677,9 +1682,11 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # loss while they touch) as one smooth law of the note and the blowing pressure, sized on
         # Copley & Strong's columns: s = D (gamma / 1.6)^a exp(b (midi - 60)); contact = kc s,
         # contact_damp = kd s (off unless set)
-        D_, a_, b_, kc_, kd_ = p["closure_law"]
+        D_, a_, b_, kc_, kd_ = p["closure_law"][:5]
         m_ = 69.0 + 12.0 * math.log2(v.f / 440.0)
         s_ = D_ * (p["gamma"][dyn] / 1.6) ** a_ * math.exp(b_ * (m_ - 60.0))
+        if len(p["closure_law"]) > 5:   # capped at the largest s the columns were read at
+            s_ = min(s_, p["closure_law"][5])
         p = dict(p, contact=kc_ * s_, contact_damp=kd_ * s_)
     h_s = p.get("area_h", 1.0) * sum(k * s for r, q, k, s in p["lips"]) * p["gamma"][dyn]
     zeta = p["zeta"]
