@@ -3688,6 +3688,68 @@ The attack distance (`att`, JND, v74 -> gap): F2 11.83 -> 11.30, B-flat 2 14.89 
   stay as v74 in this candidate. A `t_tongue` change at F4-B-flat 4 pp would be a separate candidate
   with its own rule, written before it is fitted, and judged alone.
 
+### 29.3 Round 26's yardstick read again: the floor equalised, the span before the onset gated
+
+`tb_attack29.py floor v74` (`floor-reading.txt`; median of the per-cell ratios model / other
+trombone, cells where the model is farther):
+
+| reading | attack (JND, model / other) | ratio | total | ratio |
+|---|---|---|---|---|
+| raw (round 26) | 10.4 / 3.9 | 2.13 (21/21) | 12.9 / 8.0 | 1.61 (21/21) |
+| floor | 10.4 / 4.0 | 2.13 (21/21) | 12.9 / 8.2 | 1.60 (21/21) |
+| gated, 5 ms before the onset | 10.4 / 6.0 | 1.36 (18/21) | 13.3 / 8.9 | 1.23 (20/21) |
+
+- `raw` reproduces round 26's 2.13 / 1.61 exactly, which checks the reading.
+- **`floor` is not a valid equalisation and is not the corrected number.** In 17 of the 21 cells
+  the TinySOL take keeps less than 15 ms before its onset, so it has no readable floor (from its
+  start to 10 ms before the onset), and the model received nothing. Its 2.13 is `raw` again. The
+  amendment's choice of `floor` as the reading is withdrawn for that reason.
+- **`gated` gives 1.36 (attack) and 1.23 (total), but not by bringing the model closer.** The
+  model's median attack distance stays at 10.4. What grows is the two real trombones' distance
+  (3.9 -> 6.0), because gating cuts each one's start differently. The idea that the recording's
+  floor inflated the model's distance is not supported. Gating may also cut part of a real
+  attack's toe, or add a hard edge where the two onset estimates differ, so its sensitivity to the
+  gate's position is read at 5, 15 and 25 ms before the onset (29.5).
+- **What gating does show, cell by cell (attack, model / other):** pp from B-flat 2 to C4 is
+  already about as far as another real trombone (15.5 / 15.2, 17.5 / 17.3, 16.9 / 19.8,
+  15.1 / 16.7). The loud attacks are not: F2 ff 10.4 / 2.6, G3 ff 6.8 / 2.3, C4 ff 10.4 / 3.8,
+  F4 ff 13.1 / 3.7, F4 mf 12.8 / 5.1. The attack's gap is the loud attack. A caution on the pp
+  cells: their agreement under gating comes from the other trombone's distance doubling (B-flat 2
+  pp 7.4 -> 15.2, D3 7.0 -> 17.3, G3 10.1 -> 19.8, C4 9.5 -> 16.7), while the model's rose a
+  little (14.9 -> 15.5). The real pp attacks rise slowly, so a gate placed from the 10 % onset
+  likely cuts a long toe differently in each. The ff cells barely move under gating, which is why
+  their gap is the one to trust.
+- **The corrected statement, until 29.5:** the attack gap lies between 1.4x (gated) and 2.1x
+  (raw) the gap between two real trombones, and the total between 1.2x and 1.6x.
+
+### 29.4 Step B2: the tongue's gap fitted, v85 frozen
+
+`tb_attack29.py fit v74 <note> tongue_gap <three values>` (`fit-gap-pp.txt`; the excess is the
+start's centroid re held minus the take's, mean over 20-40 ms of the course; `att` read with the
+take's floor, which, as 29.3 found, is mostly absent, so it is the raw reading):
+
+| pp cell | v74 (gap 3) | the three values: excess | kept | excess | att v74 -> kept |
+|---|---|---|---|---|---|
+| F2 | +2.59 | 0: +0.82, 0.5: +2.03, 1.0: +2.19 | 0 | +0.82 | 11.83 -> 11.30 |
+| B-flat 2 | +3.08 | 0: +1.32, 0.5: +2.30, 1.0: +2.57 | 0 | +1.32 | 14.89 -> 14.75 |
+| D3 | +0.71 | 1.0: +0.14, 1.75: +0.46, 2.5: +0.63 | 1.0 | +0.14 | 15.76 -> 15.77 |
+| G3 | +1.92 | 0: +0.10, 0.5: +0.82, 1.0: +1.23 | 0 | +0.10 | 15.18 -> 15.05 |
+| C4 | +0.31 | 2.0: +0.05, 2.5: +0.20, 2.8: +0.27 | 2.0 | +0.05 | 13.92 -> 14.11 |
+
+Every variant sounds its note. The gap's effect is not linear: half the gap (0.5) keeps most of
+the brightness, and only removing it darkens the start. The start is also 1.5-3 dB softer at
+20-40 ms without the gap (B-flat 2 -7.4 / -2.7 dB against v74's -5.4 / -1.1; the take -7.6 /
+-4.4), so it moves the level the takes' way too. **v85** = v74 with these knots through
+`start_splice` (F4 and B-flat 4 pp keep 3 and render as v74, as do mf and ff).
+
+**Iowa as held out.** Iowa was read as a whole for v74 (round 20), for v78 (26.3) and for round
+26's yardstick and this round's floor reading, which use its takes cell by cell as "the other
+trombone". No knot was fitted on it, and it was never used to choose between values inside a
+step. But it has steered decisions: v78 was rejected on it, and the attack's ranking is stated
+against it. So it is held out for fitting, not for design: a candidate's Iowa reading is still a
+check no fit has seen, but it is no longer a blind test of the method's choices, and its weight
+in rule I should be read as a strong check rather than an untouched judge.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -3775,6 +3837,12 @@ python -I tb_lip24.py columns v74 contact=0.03 contact_damp=0.6 hold=D4     # ro
 python -I tb_closure28.py fit 0=cols-v74.txt 0.3=cols-s03.txt 1=cols-s1.txt 3=cols-s3.txt   # the closure law fitted on the columns' cost (D4 held out)
 python -I tb_lip24.py columns v81                                          # the frozen law at every column (D4 read once)
 python -I tb_fit16.py fit v81 46ff steep_gain cen 0.77,1.15,1.7 --nb --to=v74   # a knot refitted on v74's own reading of the cell
+TB_ATTACK_OUT=C:/some/scratch python -I tb_attack29.py shape                 # round 29: the level before the onset per take, both sources (a json per set)
+python -I tb_attack29.py rank v74 46                                         # pp's start: each suspect spliced into v74's render (a json per cell)
+python -I tb_attack29.py floor v74 41-pp                                     # round 26's yardstick read raw / floor / gated (a json per cell); floortable
+python -I tb_attack29.py fit v74 46 tongue_gap 0,0.5,1.0                     # a start-only knot on the take's start centroid (a json per cell)
+python -I tb_attack29.py same v85 v74                                        # two versions' stored renders: identical, or where they differ
+python -I tb_attack29.py gatesens v74                                        # the gated yardstick at 5 / 15 / 25 ms before the onset
 ```
 
 | file | what |
@@ -3837,3 +3905,5 @@ python -I tb_fit16.py fit v81 46ff steep_gain cen 0.77,1.15,1.7 --nb --to=v74   
 | `tb_closure28.py` | round 28: `fit` (the closure law's D, a, b on the columns' cost read at several s, the cost interpolated in log s, a column held out) |
 | `tb_fit16.py` (round 28) | `--to=VER` (the target is that version's own reading of the cell) |
 | `lip_trombone.py` (round 28) | `closure_law` (`contact` and `contact_damp` from one scale s of the note and gamma, capped), versions v81-v84 |
+| `tb_attack29.py` | round 29: `shape` (the precursor), `rank` (start suspects spliced), `floor` / `floortable` / `gatesens` (the yardstick with the floor equalised or gated), `fit` (a start-only knot), `same` (renders compared) |
+| `lip_trombone.py` (round 29) | `start_splice` (a start replaced, the held note bit for bit from 150 ms), `steep_off`, version v85 |
