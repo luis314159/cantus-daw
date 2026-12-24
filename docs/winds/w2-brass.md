@@ -4906,6 +4906,61 @@ as with v86-v88, until the owner has heard them.
 - v74 itself does not sound F2 mf or F2 ff on seed 12 (`DOES NOT SOUND ITS NOTE` in the ladder's
   log). Neither do v89 and v91 there, so it is v74's own.
 
+## Round 34: notes that do not sound; the five undecided parts summed
+
+### 34.0 What comes first
+
+v74 does not sound F2 mf or F2 ff on seed r12. A silent or wrong note is worse than anything on
+the ladder, so step 1 is to find out why and how often. Step 2 is the sum. B-flat 2 mf's slow start
+stays open unless step 1 shows it is the same weakness.
+
+### 34.2 The sum's rule (written 2026-12-24, before v92 is rendered or any of its numbers read)
+
+**v92 = v86 + v87 + v88 + v89 + v91 + step 1's cure**, built part by part so that each part can be
+taken out (`lip_trombone.py`: `v92h` holds the held note, `v92`'s `start_splice` the starts).
+
+| cell | part acting there | where in the note |
+|---|---|---|
+| F2 ff | v88: `steep_gain` 0.85, take-off +10 % over 100 ms | whole note |
+| F2 pp | v88: take-off +10 % over 100 ms | start, spliced 0.5-0.6 s (its own span, `windows`) |
+| F2 mf | v89: lip_gain 1.48 | whole note |
+| B-flat 2 mf | v89: lip_gain 1.03, `steep_gain` 1.5 | whole note |
+| B-flat 2 pp | **v86 (tongue gap 0) + v89 (lip 1.82)** | v86 in the start; v89 in the held note. One start variant carries v86's gap with v74's lip 3.0, spliced 0.12-0.15 s into the held note at 1.82 |
+| D3 pp | v86: tongue gap 1 | start, 0.12-0.15 s |
+| G3 pp | **v86 (tongue gap 0) + v91 (noise 0.005)** | as B-flat 2 pp: the start variant has v86's gap and v74's noise 0.012 |
+| C4 pp | v86: tongue gap 2 | start |
+| G3, C4, F4, B-flat 4 ff; F4 mf | v87: the steepening at 0.25 in the start | start, 0.12-0.15 s |
+| every cell | step 1's cure (`slide_revert`) | the tuning, where the slide meets another regime |
+| B-flat 2 ff; D3 mf, ff; G3 mf; C4 mf; F4 pp; B-flat 4 pp, mf | none | v74 |
+
+**The splice where two parts meet (B-flat 2 pp, G3 pp).** I report, per judging seed:
+- the alignment's correlation in the crossfade span (`splice_corr`);
+- the largest step of a 5 ms RMS envelope (dB per 5 ms) over 0.10-0.20 s after the tongue, against
+  the same span in v86's own render (one part, the same start) and in v74's (no splice).
+
+"Joins cleanly" means the correlation is at least v86's own at that cell and seed less 0.05, and the
+step is no larger than the larger of v86's and v74's plus 1 dB.
+
+**The judgement, 30.0 as amended:**
+- **Seeds 1-4:** the TinySOL and Iowa ladders' paired medians and counts, and the listener's
+  failures summed over the four seeds, against v74's on the same seeds.
+- **The untouched check** uses four new offsets, fixed here: 95003, 102001, 109013, 116009
+  (r13-r16). v74 is rendered on them too.
+- **Round 26's yardstick, read again on the judging seeds:** per cell, the total distance from the
+  TinySOL take to the model, over the distance from the take to Iowa's (raw reading). The median
+  over the 21 cells is given per seed for v92 and v74 beside it (round 26: 1.61 for v74's original
+  seed), paired by seed with the 95 % interval. It is read on the stored 2.5 s renders, the same for
+  both.
+
+**The outcomes:**
+- **v92 passes** if it at least equals v74 on seeds 1-4 and on r13-r16: both paired means ≤ 0, no
+  higher count, no more listener failures.
+- **It fails** if any of these is established worse.
+- **Otherwise it is undecided.**
+
+None of this decides the parts. If the owner prefers v74 in one of the notes on his pages, that part
+comes out and v92 is read again.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

@@ -1460,6 +1460,31 @@ _t91["noise"] = dict(_t91["noise"], pp={**_t91["noise"]["pp"], 55: 0.005})
 TB_VERSIONS["v91h"] = dict(TB_VERSIONS["v74"], note_table=_t91)
 TB_VERSIONS["v91"] = dict(TB_VERSIONS["v91h"], start_splice={
     "base": "v91h", "t0": 0.12, "t1": 0.15, "over": {"pp": {"noise": {55: 0.012}}}})
+# Round 34 step 1 (w2-brass.md 34.1): v74 with the slide moved back when its last move threw the note
+# into another regime (`slide_revert`; v74r12's F2 mf and ff did not sound)
+TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True)
+# Round 34 step 2 (w2-brass.md 34.2): v92, the five undecided parts summed with step 1's cure. The
+# held note: v88h's F2 ff, v89h's lips (F2 mf, B-flat 2 mf and pp) and B-flat 2 mf's steepening,
+# v91h's G3 pp noise, `slide_revert`. The starts, each part's own: v86's pp tongue gap, v87's loud
+# steepening from G3 up, v88's F2 pp take-off (its own 0.5-0.6 s span), v89's B-flat 2 pp lip and
+# v91's G3 pp noise kept at v74's in the start (where v86's gap also acts, one variant carries both)
+_t92 = dict(_t89)
+_t92["noise"] = _t91["noise"]
+TB_VERSIONS["v92h"] = dict(TB_VERSIONS["v74"], note_table=_t92, slide_revert=True,
+                           cell_params={(41, "ff"): {"steep_gain": 0.85, "settle": (-0.10, 100.0)}})
+TB_VERSIONS["v92"] = dict(TB_VERSIONS["v92h"], start_splice={
+    "base": "v92h", "t0": 0.12, "t1": 0.15, "windows": {"41-pp": (0.5, 0.6)},
+    "over": {"pp": {"tongue_gap": {41: 3.0, 46: 0.0, 50: 1.0, 55: 0.0, 60: 2.0, 65: 3.0, 70: 3.0},
+                    "lip_gain": {46: 3.0}, "noise": {55: 0.012}, "settle": {41: (-0.10, 100.0)}},
+             "ff": {"steep_amount": {55: 0.25, 60: 0.25, 65: 0.25, 70: 0.25}},
+             "mf": {"steep_amount": {65: 0.25}}}})
+# the untouched check's four new offsets, fixed in 34.2 before v92 was rendered: r13-r16
+SEED_OFFSETS_R34 = (95003, 102001, 109013, 116009)
+for _k, _o in enumerate(SEED_OFFSETS_R34, 13):
+    TB_VERSIONS[f"v74r{_k}"] = dict(TB_VERSIONS["v74"], seed_offset=_o)
+    TB_VERSIONS[f"v92r{_k}"] = dict(TB_VERSIONS["v92"], seed_offset=_o)
+for _k, _o in enumerate(SEED_OFFSETS, 1):
+    TB_VERSIONS[f"v92r{_k}"] = dict(TB_VERSIONS["v92"], seed_offset=_o)
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
@@ -2097,8 +2122,9 @@ def _spliced_render(midi, dyn, dur, tune, seed, sp, base_render=None):
     nt = tb_params(base).get("note_table") or {}
     ov["note_table"] = {k: ({d: kn for d, kn in per.items() if d != dyn} if k in ov else per) for k, per in nt.items()}
     y1, info1 = tb_render(midi, dyn, dur, version=base, tune=tune, seed=seed, **ov)
-    n0 = int((S.PRE + sp.get("t0", 0.12)) * SR)
-    n1 = int((S.PRE + sp.get("t1", 0.15)) * SR)
+    t0_, t1_ = (sp.get("windows") or {}).get(f"{midi}-{dyn}", (sp.get("t0", 0.12), sp.get("t1", 0.15)))
+    n0 = int((S.PRE + t0_) * SR)    # (round 34: `windows` {"midi-dyn": (t0, t1)}, a cell's own span)
+    n1 = int((S.PRE + t1_) * SR)
     half = int(0.5 * SR * 2 ** (-(midi - 69) / 12) / 440.0)
     ref = np.asarray(y0[n0:n1], float)
     best, lag = -np.inf, 0
@@ -2187,6 +2213,7 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     else:
         q, lip_c = found
     sc = sc0
+    slide_ev = []                   # round 34: what the slide's tries met (info["slide_events"])
     if tune and found is not None and at_pos and p.get("slide_rebuild"):
         # round 14: the slide moves the bore itself (modes, radiation, forward wave), not a scale
         # on the modes: the position's length moved by the pitch's error, in semitones
@@ -2203,17 +2230,26 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
             off = off + c / 100.0
         q = dict(q, _slide_off=off)
     elif tune and found is not None:
+        sc_ok = sc
         for _ in range(4):
             y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
             fm = baselines.pitch_of(y, f)
             if not fm:
+                slide_ev.append(("silent", float(sc)))
+                if p.get("slide_revert"):
+                    sc = sc_ok
                 break
             c = 1200 * np.log2(fm / f)
             if abs(c) < 0.5:
                 break
             if at_pos and p.get("slide_guard") and abs(c) > p["slide_guard"]:
-                break               # round 15: at a position the slide follows the pitch only near
+                # round 15: at a position the slide follows the pitch only near
                 # the note; a reading in another regime (F2 mf heard at C3) moved it 7 semitones
+                slide_ev.append(("regime", float(sc), float(c)))
+                if p.get("slide_revert"):   # round 34: the slide's last move threw the note into
+                    sc = sc_ok              # another regime (v74r12's F2 mf: +17 c, then -371 c at
+                break                       # 0.99 of the bore), so the player moves it back
+            sc_ok = sc
             sc = sc * f / fm
     y, info = tb_synth(midi, dyn, dur, q, sc, seed)
     vc = 0.0
@@ -2229,7 +2265,7 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     return y, {"version": version, "scale": sc, "slide_cents": 1200 * np.log2(sc / sc0) + 100 * float(q.get("_slide_off", 0.0)), "lip_cents": lip_c,
                "lip_scale": q["lips"][0][0] / base_lips[0][0], "vari_cents": vc, "gamma": p["gamma"][dyn],
                "ok": ok, "cents": c, "harmonic_db": h, "fundamental_db": f1, "sounds_at_note": sounds,
-               "shs_f0": f_shs, **info}
+               "shs_f0": f_shs, "slide_events": slide_ev, **info}
 
 
 def main(argv):
