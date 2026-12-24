@@ -4430,6 +4430,25 @@ record:
 
 v86, v87 and v88 are not combined until the owner has answered.
 
+### 32.1 One page for the owner
+
+`C:\projects\winds-archive\escucha-trombon-r32.html` replaces round 31's page, which was never
+sent and has been deleted with its key. It is built by `tb_page32.py`, in the same format:
+- the real take, then A / B per note;
+- v74 against v88 at F2 ff and F2 pp, and v74 against v87 at G3, C4 and B-flat 4 ff;
+- judging seed r1;
+- the held note loudness-matched at -26 LUFS.
+
+Two refinements over round 31's page:
+- **The A / B order is drawn to be balanced.** The official version is A on two or three of the
+  five notes; the draw gave two, F2 ff and B-flat 4 ff.
+- **The questions.** Each note asks how the start sounds. F2 ff also asks about the held sound
+  (too bright / too dull / like the real one).
+
+The key is beside the page (`escucha-trombon-r32-clave.json`), and none of the version names, the
+seed or the key appear in the page's text. v87r1's renders were made again for it; C4 ff seed 1
+reproduces 30.5's attack distance exactly (5.73).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
