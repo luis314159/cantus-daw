@@ -1,0 +1,60 @@
+41ff take   cen   852 grain 0.19 wander  1.0 pk  +8.7 g20   -16 oe  -0.1 amid 0.08 churn 0.03 coh 0.98 fast -33 law 3.29 r 0.98 crest 5.78  | fitting x0_rel on oe -> -0.06
+  x0_rel  0.900  cen   333 grain 0.63 wander  2.5 pk +19.2 g20  +431 oe  +0.5 amid 0.08 churn 0.14 coh 0.88 fast -42 law 0.77 r 0.96 crest 3.45 shut 0.37 lip  -72 slide  +96 AIR/GRAIN
+  x0_rel  0.600  cen   404 grain 0.28 wander  1.6 pk +14.7 g20  +332 oe  -0.3 amid nan churn 0.10 coh nan fast -41 law 0.77 r 0.83 crest 3.71 shut 0.28 lip   -5 slide  +10 AIR
+  x0_rel  0.300  cen   415 grain 0.21 wander  0.5 pk +11.9 g20  +436 oe  +0.4 amid nan churn 0.07 coh nan fast -43 law 0.11 r 0.08 crest 3.20 shut 0.25 lip   -6 slide  +12 AIR
+  -> x0_rel 0.695 meets the take's oe -0.06
+END 0
+41mf take   cen   581 grain 0.15 wander  1.4 pk  +7.1 g20    +8 oe  +0.2 amid 0.05 churn 0.04 coh 0.98 fast -36 law 3.17 r 0.43 crest 4.69  | fitting x0_rel on oe -> 0.22
+  x0_rel  0.900  cen   317 grain 0.61 wander  3.1 pk +11.4 g20  -449 oe  -1.0 amid 0.12 churn 0.18 coh 0.86 fast -42 law 0.81 r 0.84 crest 3.41 shut 0.35 lip  -71 slide +107 AIR/GRAIN
+  x0_rel  0.600  cen   365 grain 0.37 wander  1.5 pk  +3.5 g20    +1 oe  -0.3 amid 0.08 churn 0.09 coh 0.87 fast -38 law 0.55 r 0.59 crest 3.30 shut 0.29 lip  -70 slide +102 AIR
+  x0_rel  0.300  cen   387 grain 0.40 wander  1.6 pk  +8.6 g20  +189 oe  -2.5 amid 0.04 churn nan coh nan fast -33 law -0.02 r -0.03 crest 2.57 shut 0.21 lip   +9 slide  +55 AIR
+  -> x0_rel nan meets the take's oe 0.22
+END 0
+41pp take   cen   404 grain 0.27 wander  1.0 pk  +8.5 g20   -22 oe  -0.2 amid 0.15 churn 0.05 coh 0.96 fast -42 law 0.51 r 0.31 crest 3.84  | fitting x0_rel on oe -> -0.19
+  x0_rel  0.900  cen   330 grain 1.22 wander  2.9 pk +25.5 g20  +416 oe  -0.9 amid 0.43 churn 0.28 coh -0.01 fast -33 law 1.05 r 0.94 crest 3.75 shut 0.30 lip -107 slide +136 AIR/GRAIN
+  x0_rel  0.600  cen   358 grain 0.43 wander  1.2 pk +16.3 g20  +259 oe  +0.0 amid 0.13 churn 0.10 coh 0.37 fast -41 law 0.72 r 0.85 crest 3.33 shut 0.25 lip  -69 slide +110 AIR
+  x0_rel  0.300  cen   385 grain 0.33 wander  0.8 pk +12.0 g20  +236 oe  +0.7 amid 0.12 churn 0.07 coh nan fast -41 law 0.97 r 0.82 crest 2.98 shut 0.22 lip  -71 slide +109 AIR
+  -> x0_rel 0.671 meets the take's oe -0.19
+END 0
+46ff take   cen   848 grain 0.08 wander  0.9 pk  +7.6 g20   +59 oe  -1.7 amid 0.07 churn 0.02 coh 0.98 fast -38 law 2.19 r 0.93 crest 5.06  | fitting x0_rel on oe -> -1.71
+  x0_rel  0.900  cen   572 grain 0.22 wander  0.6 pk  +5.4 g20  +165 oe  +2.5 amid 0.13 churn 0.05 coh 0.91 fast -39 law 3.36 r 0.99 crest 4.66 shut 0.39 lip   +3 slide   -4 AIR
+  x0_rel  0.600  cen  1501 grain 0.14 wander  0.2 pk  +9.7 g20  +164 oe  -1.0 amid 0.08 churn 0.03 coh 0.96 fast -37 law 2.41 r 0.98 crest 6.78 shut 0.36 lip   +5 slide   -6 AIR
+  x0_rel  0.300  cen  1998 grain 0.12 wander  0.3 pk  +9.8 g20  +119 oe  -2.0 amid 0.07 churn 0.03 coh 0.98 fast -40 law 1.66 r 0.98 crest 7.08 shut 0.33 lip   +4 slide   -4 AIR
+  -> x0_rel 0.400 meets the take's oe -1.71
+END 0
+46mf take   cen   568 grain 0.15 wander  0.6 pk  +7.6 g20   -28 oe  -1.5 amid 0.13 churn 0.03 coh 0.96 fast -38 law 4.84 r 0.95 crest 3.71  | fitting x0_rel on oe -> -1.52
+  x0_rel  0.900  cen   279 grain 4.21 wander  9.4 pk +17.3 g20  -122 oe  +0.3 amid nan churn 0.83 coh nan fast -22 law 0.75 r 0.84 crest 2.09 shut 0.28 lip   +1 slide   -1 AIR/GRAIN/PITCH
+  x0_rel  0.600  cen   357 grain 0.14 wander  1.1 pk  +8.6 g20   +65 oe  -1.7 amid 0.09 churn 0.08 coh 0.84 fast -43 law 0.70 r 0.68 crest 2.21 shut 0.29 lip   +1 slide   -1 AIR
+  x0_rel  0.300  cen   352 grain 0.14 wander  0.6 pk  +6.8 g20   +35 oe  -0.7 amid 0.10 churn 0.05 coh 0.73 fast -40 law 0.98 r 0.79 crest 2.08 shut 0.25 lip   +2 slide   -3 AIR
+  -> x0_rel 0.628 meets the take's oe -1.52
+END 0
+46pp take   cen   414 grain 0.18 wander  0.8 pk  +6.4 g20   -32 oe  -3.3 amid 0.14 churn 0.06 coh 0.97 fast -41 law -0.02 r -0.06 crest 3.27  | fitting x0_rel on oe -> -3.29
+  x0_rel  0.900  cen   350 grain 2.15 wander  5.7 pk +21.9 g20  +360 oe  -1.7 amid nan churn nan coh nan fast -42 law 0.61 r 0.92 crest 2.92 shut 0.23 lip   +3 slide   -7 AIR/GRAIN
+  x0_rel  0.600  cen   346 grain 0.20 wander  1.5 pk +11.1 g20   +86 oe  -0.6 amid 0.16 churn 0.13 coh 0.85 fast -42 law 0.74 r 0.54 crest 2.19 shut 0.26 lip   +1 slide   -1 AIR
+  x0_rel  0.300  cen   346 grain 0.20 wander  0.9 pk  +8.6 g20    -7 oe  -0.0 amid 0.13 churn nan coh nan fast -41 law 1.01 r 0.62 crest 1.98 shut 0.23 lip   +2 slide   -3 AIR
+  -> x0_rel nan meets the take's oe -3.29
+END 0
+50mf take   cen   620 grain 0.11 wander  0.7 pk  +5.6 g20   +18 oe  +1.2 amid 0.11 churn 0.02 coh 0.94 fast -40 law 2.16 r 0.88 crest 3.40  | fitting x0_rel on oe -> 1.19
+  x0_rel  0.900  cen   311 grain 0.39 wander  0.1 pk +12.0 g20  -264 oe  +3.7 amid 0.10 churn 0.03 coh 0.85 fast -46 law 1.28 r 0.86 crest 2.00 shut 0.36 lip   +0 slide   +0 ok
+  x0_rel  0.600  cen   324 grain 0.18 wander  0.2 pk  +5.9 g20   -78 oe  +2.4 amid 0.12 churn 0.04 coh 0.65 fast -47 law 1.19 r 0.82 crest 1.93 shut 0.30 lip   -2 slide   +2 ok
+  x0_rel  0.300  cen   326 grain 0.17 wander  0.4 pk  +3.9 g20   -50 oe  -3.4 amid 0.09 churn 0.03 coh 0.79 fast -48 law 0.57 r 0.65 crest 2.00 shut 0.26 lip   -2 slide   +2 ok
+  -> x0_rel 0.539 meets the take's oe 1.19
+END 0
+50pp take   cen   408 grain 0.31 wander  0.2 pk  +7.0 g20    +6 oe  +1.1 amid 0.36 churn 0.08 coh 0.92 fast -42 law 2.85 r 0.78 crest 3.03  | fitting x0_rel on oe -> 1.10
+  x0_rel  0.900  cen   263 grain 0.97 wander  0.3 pk +18.5 g20   -86 oe  +0.1 amid 0.35 churn 0.12 coh 0.57 fast -42 law 1.07 r 0.88 crest 1.86 shut 0.27 lip   -1 slide   +1 AIR/GRAIN
+  x0_rel  0.600  cen   254 grain 0.39 wander  0.6 pk  +9.9 g20    -1 oe  -0.5 amid 0.18 churn 0.09 coh 0.73 fast -47 law 1.26 r 0.85 crest 2.02 shut 0.21 lip   -5 slide   +5 AIR
+  x0_rel  0.300  cen   256 grain 0.29 wander  0.3 pk  +5.9 g20   -57 oe  -3.4 amid 0.11 churn 0.02 coh nan fast -47 law 0.88 r 0.75 crest 1.96 shut 0.18 lip   -3 slide   +3 AIR
+  -> x0_rel nan meets the take's oe 1.10
+END 0
+55pp take   cen   353 grain 0.15 wander  0.7 pk  +3.7 g20   -45 oe  -4.4 amid 0.19 churn 0.11 coh 0.78 fast -44 law 1.46 r 0.26 crest 2.60  | fitting x0_rel on oe -> -4.43
+  x0_rel  0.900  cen   237 grain 0.52 wander  0.1 pk +18.3 g20  -196 oe  -3.1 amid 0.26 churn nan coh nan fast -43 law 0.55 r 0.38 crest 1.70 shut 0.19 lip   +2 slide   -2 AIR/GRAIN
+  x0_rel  0.600  cen   238 grain 0.17 wander  0.1 pk  +8.3 g20  +170 oe  -6.3 amid 0.14 churn 0.07 coh nan fast -49 law 1.57 r 0.83 crest 1.72 shut 0.16 lip   +2 slide   -2 AIR
+  x0_rel  0.300  cen   247 grain 0.12 wander  0.1 pk  +3.9 g20  +179 oe -11.5 amid 0.09 churn 0.03 coh nan fast -50 law 2.13 r 0.68 crest 1.74 shut 0.14 lip   +3 slide   -3 AIR
+  -> x0_rel 0.776 meets the take's oe -4.43
+END 0
+60pp take   cen   487 grain 0.13 wander  0.9 pk  +2.9 g20   +55 oe  -2.8 amid 0.19 churn 0.06 coh 0.95 fast -45 law 3.33 r 0.77 crest 2.34  | fitting x0_rel on oe -> -2.82
+  x0_rel  0.900  cen   388 grain 0.57 wander  0.3 pk  +7.5 g20  +269 oe  +3.1 amid 0.30 churn 0.12 coh 0.97 fast -42 law 1.18 r 0.85 crest 1.89 shut 0.38 lip  -11 slide  +12 AIR/GRAIN
+  x0_rel  0.600  cen   421 grain 0.25 wander  0.1 pk  +2.0 g20   +92 oe +11.3 amid 0.21 churn 0.10 coh 0.96 fast -48 law 1.22 r 0.95 crest 1.75 shut 0.33 lip  -11 slide  +12 ok
+  x0_rel  0.300  cen   420 grain 0.19 wander  0.3 pk  +2.6 g20   +76 oe  +4.9 amid 0.21 churn 0.06 coh 0.62 fast -49 law 1.21 r 0.89 crest 1.89 shut 0.30 lip  -11 slide  +12 ok
+  -> x0_rel nan meets the take's oe -2.82
+END 0

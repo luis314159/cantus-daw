@@ -1364,6 +1364,16 @@ TB_VERSIONS["v81"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep
 _t82 = dict(_t73, steep_gain={"ff": {**_t73["steep_gain"]["ff"], 46: 1.7, 50: 1.019},
                               "mf": {**_t73["steep_gain"]["mf"], 55: 1.578}})
 TB_VERSIONS["v82"] = dict(TB_VERSIONS["v81"], note_table=_t82)
+# v83: v82 with the press refitted (`tb_fit16.py fit v82 <cell> x0_rel oe 0.9,0.6,0.3 --nb`, one
+# sweep per cell where it is on; met or the best of three): F2 ff 0.695, B-flat 2 ff 0.40, F2 mf
+# 0.6, B-flat 2 mf 0.628, D3 mf 0.539, F2 pp 0.671, G3 pp 0.776; B-flat 2, D3 and C4 pp keep 0.9.
+# Lightening the press gives the low notes back their regime (B-flat 2 mf grain 4.2 -> 0.14) but
+# not their colour (B-flat 2 / D3 mf 352-357 / 324 Hz against the takes' 568 / 620); every pp cell
+# from F2 to G3 fires AIR at every press.
+_t83 = dict(_t82, x0_rel={"ff": {**_t82["x0_rel"]["ff"], 41: 0.695, 46: 0.40},
+                          "mf": {**_t82["x0_rel"]["mf"], 41: 0.6, 46: 0.628, 50: 0.539},
+                          "pp": {**_t82["x0_rel"]["pp"], 41: 0.671, 55: 0.776}})
+TB_VERSIONS["v83"] = dict(TB_VERSIONS["v81"], note_table=_t83)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
