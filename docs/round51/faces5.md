@@ -344,3 +344,54 @@ points either way. A face is laid against that body (`Map::window`, `Map::window
 5 points higher than the board only against the window's top. Moving the content down by 5 would
 push its last row into the footer's strip, so the layout stays body-relative and the shell is not
 changed; the sheets' first rows show the difference as it is.
+
+| Face | Built in | /10 | Accepted |
+|---|---|---:|---|
+| Sibilus «The s window» | `deesser_window.rs`, `deesser_glass.rs` | 9.8 | the coordinator, 24/12, after the second pass |
+| Terminus «The ceiling» | `limiter_ceiling.rs`, `limiter_glass.rs`, `limiter_delivery.rs` | 9.8 | the coordinator, 24/12 |
+| Spatium «The vault» | `space_vault.rs`, `space_vault_glass.rs` | 9.8 | the coordinator, 24/12, after the second pass |
+
+**Sibilus — the s window (built, A).** The band window draws the real "last s" spectrum against
+the band. Its scale follows the signal: 54 dB tall, its top the peak plus 3 dB rounded up to a
+12 dB step within −12…+12 dB, rising at once and falling only after 3 s below it, so a loud s keeps
+its peak and its taken area inside the glass (`sibilus_face_e2e`
+`a_loud_s_keeps_its_peak_inside_the_band_window`). The first build clipped every level above
+−12 dB to the top edge. The demo voice gained a voiced body (150 Hz harmonics shaped by formants
+at 500 Hz and 1.7 kHz) under its s bursts; that is demo data only, with no DSP change. The rocker
+paddles take their word's width plus an equal share, so «Removed» keeps its neighbours' margin.
+Left: the board's idealised gentle curve against the real voice; the Spanish LIBERACIÓN /
+ANTICIPACIÓN pair is tight at 100 %.
+
+**Terminus — the ceiling (built, A).** The song's history under the ceiling, with the cuts per
+bar, loudness against its target, the delivery ruler, the verdict and the readings table. Every
+value is real: the history, the integrated, short and momentary loudness, range, true peak and
+the selection's bars. The ceiling, the target and the ruler drag; a cut moves the playhead.
+Left: Dither and shaping read the classic «Off» / «Flat» where the board is lowercase; the rule
+line says «Plays at −14 LUFS» without the platform's name; the cut spikes are as thin as the real
+demo makes them.
+
+**Spatium — the vault (built, A).** The vault replaces the Tail glass and the Decay curve /
+Post EQ tabs. Decay by frequency is drawn as six fading 10 dB slices under the −60 dB roof, on a
+√-time axis that steps to 10 or 30 s. It shows the curve without the bands (dashed), the engine's
+achieved decay (dotted, from telemetry `ACHIEVED` or the local fit) and the measured decay as
+rings. Under the same axis are the octave table (Curve / Engine / Measured) and the post-EQ lane.
+Everything comes from the model's own law and the editor's existing capture, so nothing new was
+needed from the engine. The glass is the editor: the roof for Decay, a handle for a band, the sill
+for early size, the floor for pre-delay; double-click adds a band; a click on the lane chooses a
+band and the card becomes its card. Plate and Spring hide the sill. Second pass: the knob names
+keep the board's 7 pt gap, and the readouts keep a full mono space between number and unit.
+Left: the Spanish margin says «refl.» (no room for «tempranas» with the time).
+
+**The display checker's gap between words** (`tools/shots/check_displays.py`, Spatium's second
+pass). Before, two words were flagged only when their boxes overlapped by 2 px each way, so words
+that touched passed. Two new kinds are now measured ink to ink:
+- *crowded*: neighbours on one line closer than 0.2 em, or a number and its unit closer than
+  0.1 em and 1.5 px;
+- *glued*: a digit and its unit inside one word closer than 0.06 em.
+
+The thresholds were measured on 23 earlier faces (216 shots): the boards keep words at 0.28 em at
+the least. *crowded* finds none on them. *glued* finds two real ones: Impetus's «+60%» / «−40%»
+heroes, and Aequalis's «100%». It cannot see the kit's own 2 pt hair between a value and its
+unit, which renders as close as a glued pair at small sizes: «120ms» on Aula, Delay, Impetus and
+Exemplar, where their boards print «120 ms». That is one line in `kit::text` (`job()`, the
+`2.0 * k` offset), left for the final pass.
