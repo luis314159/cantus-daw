@@ -212,14 +212,17 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(al, 78, 0).dgamma, 0.04);
     assert_eq!(t(al, 73, 2).dgamma, 0.03);
     assert_eq!(t(al, 68, 2).dgamma, 0.0);
-    // (v60: the alto's low pp onset colour is pp's own; every other term p reads from pp's row)
-    assert_eq!(t(al, 73, 1), t(al, 73, 0));
-    let (a0, a1) = (t(al, 56, 0), t(al, 56, 1));
-    assert_eq!(
-        (a1.dgamma, a1.noise_db, a1.leak_db),
-        (a0.dgamma, a0.noise_db, a0.leak_db)
-    );
-    assert!(a0.oc_db > 0.0 && a1.oc_db == 0.0);
+    // (v60: the alto's low pp onset colour is pp's own, v62: its top pp's too; every other term
+    // p reads from pp's row)
+    assert_eq!(t(al, 66, 1), t(al, 66, 0));
+    for m in [56u8, 73] {
+        let (a0, a1) = (t(al, m, 0), t(al, m, 1));
+        assert_eq!(
+            (a1.dgamma, a1.noise_db, a1.leak_db),
+            (a0.dgamma, a0.noise_db, a0.leak_db)
+        );
+        assert!(a0.oc_db > 0.0 && a1.oc_db == 0.0);
+    }
     assert_eq!(t(al, 73, 3), t(al, 73, 4));
     assert_eq!(t(te, 50, 4).dgamma, 0.0);
     // v22: the turbulence per note; the jitter follows it down, never up
@@ -450,6 +453,18 @@ fn v36s_onset_colour_darkens_the_mf_onset_only() {
                     };
                     assert!(midi > 61 || (got - want).abs() < 1e-9, "{midi}: {got}");
                     assert_eq!(inst.terms(midi, d).oc_ms, 250.0);
+                } else if d == 0 && inst == Instrument::Alto && midi > 70 {
+                    // v62: and its top pp too (TinySOL's starts dark there): from 0 at 70 to 24
+                    // dB an octave at 73 over 200 ms, 24 at 78 over 80 ms, held past it
+                    let t = inst.terms(midi, d);
+                    let m = midi.min(78) as f64;
+                    let (want_db, want_ms) = if m <= 73.0 {
+                        (8.0 * (m - 70.0), 200.0)
+                    } else {
+                        (24.0, 200.0 - 24.0 * (m - 73.0))
+                    };
+                    assert!((t.oc_db - want_db).abs() < 1e-9, "{midi}: {}", t.oc_db);
+                    assert!((t.oc_ms - want_ms).abs() < 1e-9, "{midi}: {}", t.oc_ms);
                 } else {
                     assert_eq!(inst.terms(midi, d).oc_db, 0.0);
                 }
@@ -649,7 +664,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v61");
+    assert_eq!(data::VERSION, "v62");
 }
 
 #[test]

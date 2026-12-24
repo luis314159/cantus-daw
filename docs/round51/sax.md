@@ -4,7 +4,7 @@ Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md
 reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v47 since round 15 (v15 at first,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9, v37 in
 round 10, v39 in round 11, v40 in round 12, v41 in rounds 13 and 14; each round's section below;
-round 6 is the engine's own fixes; v53 since round 22, v54 since round 23). Schema 107. `DSP_VERSION` 38.
+round 6 is the engine's own fixes; v53 since round 22, v54 since round 23, v62 since round 27). Schema 107. `DSP_VERSION` 46.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -1330,6 +1330,83 @@ round 16's.
 
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
+
+## Round 27: the upper register's motion, the top pp onsets (v62, DSP 46, 2026-12-24)
+
+**The upper register is not too steady** (winds/w0 analysis 36). The held note's motion was taken
+apart (the common level, each partial's own motion, the pitch, the noise's level, and their
+couplings; drift, slow and fast bands), and each component of the model swapped for one take's,
+the hybrid read against the *other* source's take of the same cell. No component closes the
+distance against both sources but each partial's own motion at 78 ff (+12-14 % from TinySOL or
+Weresax; from Iowa -21 %); a swap from a take that moves much takes the model 20-57 % further from
+one that does not. On the calibration's upper cells the model is as far from a real alto as one
+real alto is from another (78 ff 11.8 against 12.1 JND, 73 ff 14.5 / 14.4, 78 mf 12.2 / 12.0, 73 mf
+12.0 / 12.5, 68 mf 10.6 / 14.1). So no motion parameter changed. Held out (72 and 75, mf and ff) the
+1-16 Hz fluctuation is nearer the takes than they are to each other in all four cells, the
+modulation spectrum in two; where 75 is farther in total it is its attack and held colour.
+
+**The old "too steady" reading** (round 25: modulation depth -3 to -4 dB at 2-16 Hz) was the
+model's depth against *the median* of the takes, on v57 with pp and p pooled: the loud class
+under the middle take (about -4.6 dB at 65-78) while the three sources spread 10-16 dB among
+themselves. On v61 with pp and p apart it is -0.9 dB from 68 up and inside the takes' range in 11
+of the 12 cells with two or more sources; only **78 ff** sits under every source (4.1-9.0 dB), the
+one cell where the partials' swap helped. The reading is kept with its limits: against the range,
+never only the median; too steady only under every source; soft cells with pp and p apart.
+
+**The top pp onsets (v62).** TinySOL's pp at 72-78 starts dark and lets its upper partials in
+late (78: 29 ms after h1-h2, the model's 7); v61 started 22-29 dB brighter at 1-4 kHz over the
+first 60 ms (73 pp all through the first 150). v60's pp onset darkening stopped at 64; it now
+rises again from 70: 0 at 70, 24 dB an octave at 73 over 200 ms, at 78 over 80 ms, held above
+(`NoteTerms::oc_db` / `oc_ms`; the emitter interpolates, 71 8 / 200 ... 77 24 / 104). The time at 78
+is the take's loudness rise (142 ms; the 80 ms darkening rises in 148-152, 200 ms in 306-372). p,
+mf, ff and the tenor are unchanged. Not taken: less turbulence at the release on the top pp notes
+(the noise before the tone is the reed's start; 78 pp 10.27 -> 10.92).
+
+| alto attack (JND, median / mean) | v61 / DSP 45 | **v62 / DSP 46** |
+|---|---|---|
+| calibration, every cell / the pp cells | 5.12 / 5.94, 9.96 / 9.13 | 5.06 / 5.56, 7.25 / 7.62 |
+| held out, every cell / the pp cells | 5.52 / 6.21, 7.15 / 9.20 | **5.52 / 6.19, 6.88 / 9.10** |
+| fresh (read once), every cell / the pp cells | 6.42 / 7.13, 12.28 / 11.32 | **6.42 / 6.94, 8.79 / 10.52** |
+
+Calibration 73 pp 9.88 -> 4.85, 78 pp 10.27 -> 6.19; held out 72 pp 4.26 -> 3.89, 75 pp 7.76 -> 7.21;
+fresh 71 6.23 -> 5.53, 76 15.14 -> 12.58, 77 19.14 -> 18.24, **79 12.73 -> 8.25, 80 13.25 -> 8.28**
+(round 25's loss there more than undone), **74 7.53 -> 9.03, worse** (reported as it stands; that
+set is read, so nothing was tuned on it). The held motion and spectrum do not move (the darkening
+is gone by 0.3 s).
+
+**The alto against one real alto from another** (the trombone's yardstick: per cell the median
+over the takes of the model's distance, against the median over pairs of sources of one take's
+distance from another; JND, swap25's total). mf and ff only; pp has no second pp source (its pairs
+are TinySOL pp against Weresax p), so it is never pooled into the figure.
+
+| alto, mf and ff (v61 = v62 there) | cells | model | real gap | ratio | cells farther |
+|---|---|---|---|---|---|
+| calibration | 12 | 10.13 | 11.75 | 0.86 | 5 |
+| held out | 20 | 10.85 | 11.32 | 0.96 | 7 |
+| fresh (read once, v62) | 31 | 10.71 | 11.23 | 0.95 | 13 |
+
+By class: calibration mf 0.85, ff 0.85; held out mf 0.96, ff 0.91; fresh mf 0.95, ff 0.94. Under
+the total the attack sits at the gap (0.99-1.07), the fluctuation and the modulation under it
+(0.62-0.96). The fresh cells farthest past the gap are the top ones: 77 ff 17.6 against 11.3, 77 mf
+15.9 / 11.9, 76 ff 16.2 / 12.4 (and 64 ff 11.2 / 7.7). pp apart, the model against TinySOL's pp
+alone (the only pp source): calibration 11.3 (attack 9.4, v61), held out 11.5 (8.3, v61), fresh
+13.4 (9.4, v62); against Weresax's p 20.9-22.7. No pp-to-pp gap exists to divide by.
+
+- **`DSP_VERSION` 46.** No golden moved: the alto 0xae20cc2a01bdbf4d, the tongued alto
+  0xf17b39220a368925, the tenor 0x82ff52686c7af2e5, as DSP 45 pinned them (neither phrase plays the
+  alto's top notes at pp). Data only (the emitter's `halitus_data.rs`); the tenor did not move, so
+  the three approved cuts are bit for bit as they were.
+- **Tests:** `cantus-dsp` halitus 38 of 38 (the onset colour's rows above 70; pp against p at 56
+  and 73); `cantus-core` halitus 2; `cantus-engine` halitus_image 1, inst_contract 59, inst_halitus
+  7, null_tests 26, rt_memory's halitus 1; clippy `-D warnings` clean; CPU ratio to the cello 1.19
+  (10 runs, 1.12-1.26, a busy machine; DSP 45 1.17). G8 and the engine battery: below. No ui code changed.
+- **The owner's page:** `escucha-rust\escucha-sax-alto-r27.html` (its key apart, in
+  `clave-sax-alto-r27.json`) — 73, 75, 78, 79, 80 and 74 pp, the real take against v61 and v62,
+  blind; 58 mf, 68 ff and 76 mf of v62 against the real take. It replaces the round 25 pp page.
+
+**Open:** 78 ff's partials move less than every source's; 73 pp's AIR gate at 0.2-1 kHz (v61's
+too); 75's attack and held colour; the model's p rises in about 170 ms where Weresax's p rises in
+20-50.
 
 ## Round 25, part 6: the alto's pp attack (v60, DSP 44, 2026-12-23)
 

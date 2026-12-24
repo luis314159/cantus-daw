@@ -380,6 +380,15 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 27** (`DSP_VERSION` 46, the reference's v62): **the alto's top pp onsets.** The upper
+  register's held motion was taken apart first (level, each partial, pitch, the noise's level, their
+  couplings; each swapped from one take and read against another source's): the model is as far
+  from a real alto as one real alto is from another, so no motion parameter changed, and the old
+  "too steady" reading is kept only against the takes' range, with pp and p apart. The pp onset's
+  darkening (`NoteTerms::oc_db`, `oc_ms`) now continues above 70: 24 dB an octave at 73 over
+  200 ms and at 78 over 80 ms, held past 78; p, mf, ff and the tenor unchanged. Calibration pp
+  attack 9.96 -> 7.25 JND (median), held out 7.15 -> 6.88, fresh 12.28 -> 8.79 (79 and 80 pp
+  12.7 / 13.3 -> 8.3; 74 pp 7.5 -> 9.0 worse).
 - **Round 25, part 6** (`DSP_VERSION` 44, the reference's v60): **the alto's pp attack.** Measured
   with pp and p apart, the p attack was near and the pp far; the pp settle per note
   (`SETTLE_NOTE`) and a darker onset at the low pp notes, p unchanged. Held out the attack 5.60 /

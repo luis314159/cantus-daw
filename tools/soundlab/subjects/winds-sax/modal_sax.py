@@ -1213,7 +1213,22 @@ VERSIONS["v61"] = dict(
             "pp": [(44, 0.9), (45, -0.7), (46, 2.5), (47, 0.4), (48, 1.8), (49, 1.5), (50, 1.5), (51, 1.3),
                   (52, 1.0), (53, 0.9), (54, 0.6), (55, 0.0), (60, 4.0), (65, 4.0), (70, -10.0)],
         }})
-LATEST = "v61"
+# v62 (round 27): the alto's top pp onset. TinySOL's pp at 72-78 starts dark, its upper partials late; the
+# model's first 60 ms sat 20-29 dB over it at 1-4 kHz (78 pp: +22 to +26, +1 by 150 ms; 73 pp: +22 to +29
+# all through). v60's onset darkening stopped at 64; it comes back from 70: 0 at 70, 24 dB an octave at 73
+# over 200 ms and at 78 over 80 ms, held past 78 (`onset_colour`'s pp per note; p, mf and ff untouched).
+# 78's time is the one whose loudness rise matches its pp take (148-152 ms against 142; 200 ms read 306-372,
+# 120 ms 180-192), fitted on the calibration's 73 and 78 pp. Calibration pp attack 9.88 -> 4.85 (73), 10.27
+# -> 6.19 (78); held out 72 4.26 -> 3.89, 75 7.76 -> 7.21; fresh (read once) 71, 76, 77, 79, 80 nearer (79
+# 12.73 -> 8.25, 80 13.25 -> 8.28), 74 farther (7.53 -> 9.03). A lower turbulence at the release first
+# (the model's pre-tone noise 11 dB over the take's at 75 and 78 pp) raised that noise: not taken.
+# Analysis 37
+VERSIONS["v62"] = dict(
+    onset_colour={"alto": {"pp": [(56, 12.0, 250.0), (61, 6.0, 250.0), (64, 0.0, 250.0), (70, 0.0, 200.0),
+                                  (73, 24.0, 200.0), (78, 24.0, 80.0)],
+                           "p": (0.0, 80.0), "mf": [(56, 6.0, 120.0), (70, 6.0, 120.0), (73, 3.0, 80.0)]},
+                  "tenor": {"mf": (3.0, 80.0)}})
+LATEST = "v62"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
