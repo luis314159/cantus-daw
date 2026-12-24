@@ -4117,6 +4117,48 @@ are no longer extrapolated outside their range.
   owner's ear should hear it is left to the coordinator. If it goes, the page needs C4 ff and
   G3 ff, because that is where the dark end is largest.
 
+**The coordinator's ruling (round 31):**
+- The r30 page goes to the owner as it is: v74 against v86.
+- v87 is not promoted and not added to the page. It trades a bright peak for a dark end, a half
+  fix, and stays as the base for round 31's step 2.
+
+## Round 31: F2's swell, the loud start's timing, and the rule for a change confined to starts
+
+### 31.0 The rule for a change confined to starts (written before any round 31 candidate is read)
+
+**Which candidates it covers.** A candidate whose samples are the official version's from its
+splice's end on. The end is at most 0.6 s after the tongue, and `tb_attack29.py same` checks it.
+A candidate that changes the held note beyond that is judged by 30.0 as amended, and the report
+names what the held note pays. The rule is not applied backwards to v87.
+
+**Tuning and judging.**
+- Tuning is on the original seed (seed 0) only.
+- Judging is on the four fixed seeds (`seed_offset` 7919, 15401, 23003, 30011).
+- The four extra seeds (38069, 45007, 52021, 60013) are added where 30.0 calls for them: when the
+  smallest difference the four seeds detect on the TinySOL median is over 0.05.
+- Every comparison is paired by seed against the official version (v74): the mean of the
+  differences and the 95 % t interval. "Separably" means the interval excludes 0.
+
+**The candidate passes only if all five hold:**
+- **(a) The ladder is not separably worse.** On the TinySOL median and the count over 1.5, the
+  interval does not lie wholly above 0. The same holds on Iowa, read as a check.
+- **(b) The listener's failures, summed over the seeds, are not higher.** This holds at the
+  saxophone's thresholds and at W2's.
+- **(c) Partials 2-5 after the fundamental are not separably later**, on TinySOL or on Iowa.
+- **(d) The attack distance is separably better.** `att` is summed over the cells the candidate
+  changes, paired by seed, read from the stored renders; the interval lies wholly below 0.
+- **(e) The colour at 100 ms is no further from the take than the official's.** Per changed cell,
+  the centroid re held at 100 ms (mean over the four seeds) must not move further from the TinySOL
+  take's than v74's is. Otherwise the report names it as a cost, cell by cell, with the ERB.
+
+**What follows a pass.**
+- The candidate goes to the owner's ear on a second blind page in the r30 page's format: held-note
+  loudness matching, a judging seed fixed before it is built, the key outside the page.
+- If step 1 (F2) and step 2 (the loud start's timing) both pass, they are frozen together as one
+  candidate and also judged apart, so that each one's share is known.
+- A candidate that fails is reported with the part that failed. No second candidate per step is
+  fitted after a reading on the judging seeds.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
