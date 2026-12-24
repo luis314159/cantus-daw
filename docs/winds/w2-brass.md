@@ -3748,6 +3748,23 @@ the brightness, and only removing it darkens the start. The start is also 1.5-3 
 -4.4), so it moves the level the takes' way too. **v85** = v74 with these knots through
 `start_splice` (F4 and B-flat 4 pp keep 3 and render as v74, as do mf and ff).
 
+### 29.5 v85 judged: TinySOL equal, one listener failure; v86
+
+The TinySOL ladder, once (`ladder-v85-tinysol.txt`): v85 0.80 with 1 feature over 1.5, the same as
+v74. Only the start's features move: fundamental rise 10-90 % 0.79 -> 0.69, pitch wander and flutter
+within 0.02. The median over every set goes 0.95 -> 0.93. **The listener** (`listener-v85.txt`):
+one cell fails, F2 pp BLUNT. Its attack peaks +1.7 dB over the steady level, against the paired
+take's +7.4 and the takes' median +6.9 (W2 5.66 against the takes' 95th percentile 3.72, and
+5.21 against 2.97). v74 had 0 / 0. **v85 fails the rule as written; Iowa stays unread.**
+
+At F2 pp the take's attack peaks well over its steady level and v85's no longer does. **The gap was
+also giving F2's attack its peak**: the lips held apart let a burst through before the regime
+settles. That matters for round 30 (the loud attack): the gap is one lever on both the start's
+brightness and its peak, and the two cannot be set apart with it.
+
+v86, the one repair the second amendment allows (F2 pp back to v74's gap 3, nothing refitted), is
+judged in 29.6.
+
 **Iowa as held out.** Iowa was read as a whole for v74 (round 20), for v78 (26.3) and for round
 26's yardstick and this round's floor reading, which use its takes cell by cell as "the other
 trombone". No knot was fitted on it, and it was never used to choose between values inside a
