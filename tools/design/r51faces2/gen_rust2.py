@@ -136,13 +136,19 @@ EXTRA = {
     "latitudo": dict(black="#000000", white="#ffffff", lamp="#62e6a6", disc_ink="#0b1512",
                      rock_on0="#3a5a4d", rock_on1="#4b6e60", bezel0="#0a0f0d", bezel1="#2b3833",
                      bar_ground="#030706"),
+    "gravis": dict(black="#000000", white="#ffffff", bridge0="#8a929e", bridge1="#4b525d",
+                   bridge_edge="#20252d", saddle="#b9c0ca", saddle_edge="#3a414b", nut="#e9edf4",
+                   coil="#0a0e16", lamp_edge="#05070b", lamp_off="#7b8796", key_label="#4b525c",
+                   board_tint="#6a7a95", src_env="#e0a03a", src_lfo="#b07be0", src_cue="#5fb6d8",
+                   src_ctl="#8cc04a", src_env_p="#8f5a00", src_lfo_p="#6a3fc4", src_cue_p="#1f6f93",
+                   src_ctl_p="#4a7512"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
 LISTS = ("multiplex",)
 # The units whose boards set their room's colours with `use(theme)` beyond `THEMES` (Lamina's
 # glass and modulation violet): read after `use(room)`, room by room.
-ROOM_USE = ("lamina",)
+ROOM_USE = ("lamina", "gravis")
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 

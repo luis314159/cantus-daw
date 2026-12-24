@@ -20,6 +20,9 @@
 //! - **What needs the host is said so**: the kick duck and the song's key have their
 //!   parameters here and name the hook they wait for.
 
+/// r51:faces5 — the bass, Gravis's face of its own (ADR 0190).
+#[path = "bass_amp.rs"]
+pub mod amp;
 #[path = "bass_808.rs"]
 mod e808;
 #[path = "bass_edit.rs"]
@@ -27,7 +30,7 @@ mod edit;
 #[path = "bass_string.rs"]
 mod strings;
 #[path = "bass_synth.rs"]
-mod synth;
+pub(crate) mod synth;
 
 use super::analog::parts;
 use super::FactoryPreset;
@@ -297,6 +300,16 @@ pub fn demo_setup(app: &mut CantusApp, track: TrackId) {
         Ok("synth") => 1,
         _ => 2,
     };
+    demo_engine(app, track, engine);
+    app.inst.view = match std::env::var("GRAVIS_VIEW").as_deref() {
+        Ok("edit") => super::View::Edit,
+        _ => super::View::Play,
+    };
+}
+
+/// The demo of one engine (0 808, 1 Synth, 2 String): its board's preset (a five-string
+/// for the String) and what a playing engine would report. r51:faces5
+pub fn demo_engine(app: &mut CantusApp, track: TrackId, engine: usize) {
     let preset = match engine {
         0 => "bass.preset.trap_long",
         1 => "bass.preset.acid",
@@ -312,10 +325,6 @@ pub fn demo_setup(app: &mut CantusApp, track: TrackId) {
     if engine == 2 {
         app.set_inst_value(track, "str.strings", 5.0, false);
     }
-    app.inst.view = match std::env::var("GRAVIS_VIEW").as_deref() {
-        Ok("edit") => super::View::Edit,
-        _ => super::View::Play,
-    };
     demo_feed(app);
 }
 

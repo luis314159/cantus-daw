@@ -22,6 +22,12 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
 }
 
 fn with_bass() -> (cantus_ui::CantusApp, TrackId) {
+    // The classic Play view of cards (round 51: the bass is the default face,
+    // `gravis_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "gravis",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(cantus_ui::starter_project());
     let track = a.project().tracks[0].id;
     a.set_instrument(

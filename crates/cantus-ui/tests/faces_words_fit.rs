@@ -291,6 +291,16 @@ fn saltus() {
 /// The words `kind`'s editor paints at scale `k` in `locale` (Edit view, its demo
 /// instrument), and the window's rect.
 fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
+    inst_words_at(kind, locale, k, None)
+}
+
+/// [`inst_words`] with Gravis's demo of one engine (r51:faces5: each its own layout).
+fn inst_words_at(
+    kind: InstrumentKind,
+    locale: Locale,
+    k: f32,
+    gravis: Option<usize>,
+) -> (Vec<(String, Rect)>, Rect) {
     use cantus_ui::kit::shell::Shell;
     cantus_ui::i18n::set_thread_locale(locale);
     let files = Files::read(data(), Some(locale));
@@ -306,12 +316,15 @@ fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rec
     p.tracks.push(t);
     let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
     cantus_ui::views::inst::demo_setup(&mut app, track, kind);
+    if let Some(e) = gravis {
+        cantus_ui::views::inst::bass::demo_engine(&mut app, track, e);
+    }
     app.open_inst_editor(track);
     // r51:faces4 — Fides's face is its Play view (the others' their Edit).
     // r51:faces4 — and Lamina's.
     app.inst.view = if matches!(
         kind,
-        InstrumentKind::Resonator | InstrumentKind::ElectricPiano
+        InstrumentKind::Resonator | InstrumentKind::ElectricPiano | InstrumentKind::Bass
     ) {
         cantus_ui::views::inst::View::Play
     } else {
@@ -363,7 +376,18 @@ fn inst_words(kind: InstrumentKind, locale: Locale, k: f32) -> (Vec<(String, Rec
 
 /// Every word of `kind`'s face inside the body, unelided, none on another.
 fn check_inst(kind: InstrumentKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
-    let (all, window) = inst_words(kind, locale, k);
+    check_inst_at(kind, locale, k, None, failures);
+}
+
+/// [`check_inst`] for Gravis's demo of one engine.
+fn check_inst_at(
+    kind: InstrumentKind,
+    locale: Locale,
+    k: f32,
+    engine: Option<usize>,
+    failures: &mut Vec<String>,
+) {
+    let (all, window) = inst_words_at(kind, locale, k, engine);
     let body = Rect::from_min_max(
         pos2(window.left(), window.top() + 28.0 * k),
         pos2(window.right(), window.bottom() - FOOTER * k),
@@ -372,7 +396,7 @@ fn check_inst(kind: InstrumentKind, locale: Locale, k: f32, failures: &mut Vec<S
         .iter()
         .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
         .collect();
-    let tag = format!("{kind:?} {locale:?} {:.0} %", k * 100.0);
+    let tag = format!("{kind:?}{engine:?} {locale:?} {:.0} %", k * 100.0);
     if face.len() < 12 {
         failures.push(format!("{tag}: only {} words on the face", face.len()));
         return;
@@ -615,4 +639,23 @@ fn spatium() {
 #[test]
 fn latitudo() {
     fits(EffectKind::Stereo);
+}
+
+// r51:faces5 — Gravis's bass, each engine its own layout.
+#[test]
+fn gravis() {
+    let mut failures = Vec::new();
+    for engine in [0, 1, 2] {
+        for locale in [Locale::Es, Locale::En] {
+            for k in [0.75, 1.0, 2.0] {
+                check_inst_at(InstrumentKind::Bass, locale, k, Some(engine), &mut failures);
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} words that do not fit:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

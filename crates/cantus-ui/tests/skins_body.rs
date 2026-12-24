@@ -143,6 +143,7 @@ const COMPOSED: &[&str] = &[
     "limiter",
     "space",
     "latitudo",
+    "gravis",
 ];
 
 fn vertices_in(
