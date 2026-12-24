@@ -228,15 +228,6 @@ impl Rig {
         self.frames(1);
     }
 
-    /// A menu opened and its row `row` chosen.
-    fn pick(&mut self, menu: Rect, row: &str) {
-        self.click(menu.center());
-        let r = self
-            .word(row)
-            .unwrap_or_else(|| panic!("no row {row:?} in the menu"));
-        self.click(r.center());
-    }
-
     /// The names of the controls the next frame draws: the cells (from their probe) and the
     /// stepped controls (from their learn offers).
     fn controls(&mut self) -> BTreeSet<String> {
