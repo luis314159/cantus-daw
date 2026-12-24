@@ -3301,6 +3301,65 @@ Swept at two columns, then read at all twelve (cost as 25.1: closed share in 0.0
 v79 is that law as knots: 0.3 at F2-B-flat 2, 0.2 at D3, 0.1 at G3-C4 ff (0.05 at G3 mf), off
 above C4 ff and from C4 at mf and pp (pp takes mf's; there is no pp column).
 
+### 27.3 The closure on the takes, v79 and v80: it darkens the start, and the held note with it
+
+`tb_swap26.py var v79` (total JND to the TinySOL take, as is -> v79; the attack's loudness and
+centroid re held at 30 / 60 / 100 ms; `docs/winds/w2-brass-swap26/var-v79.txt`):
+
+| cell | v74 | v79 | v79's start |
+|---|---|---|---|
+| B-flat 2 ff | 9.3 | 13.7 | -0.6 / -0.2 / +0.2 dB, +2.7 / +1.2 / +0.5 ERB |
+| B-flat 2 mf | 10.3 | 14.0 | +1.8 / +1.8 / +1.5 dB, +3.7 / +1.9 / +0.9 ERB |
+| G3 ff | 11.3 | **9.5** | -10.1 / -5.5 / -1.2 dB, -4.4 / -4.4 / -1.0 ERB |
+| C4 ff | 14.7 | **14.1** | -12.9 / -4.3 / -0.3 dB, -8.2 / -3.5 / +0.0 ERB |
+
+Where the contact is mild (0.1, G3-C4 ff) the start does what 26.2 asked: darker and slower, as
+the real ones (-2 to -6 ERB, -2 to -5 dB at 60 ms). At B-flat 2 (0.3) the start overshoots and
+is bright: B-flat 2's start (overshoot 2.2-2.5, the press 0.9) was fitted on the old lip. **v80**
+keeps the law only at ff D3-C4 (`contact` 0.1, `contact_damp` 2; every other cell renders as
+v74). The ladder (`ladder-v80-tinysol.txt`, `listener-v80.txt`):
+
+| | v27 | v74 | v80 |
+|---|---|---|---|
+| TinySOL median ratio (features over 1.5) | 0.88 (6) | 0.80 (1) | 0.86 (6) |
+| listener failures (sax / W2) | 0 / 0 | 0 / 0 | 0 / 1 (D3 ff BLUNT 3.15, takes' 95th pct 2.97) |
+
+The features v80 loses are the colour's course over the dynamics, from three ff cells: brightening
+soft to loud 1.09 -> 2.00, slope change soft to loud 1.06 -> 1.89, odd/even 1.29 -> 2.41,
+frequency coherence 1.31 -> 2.02, pitch at 20 ms 1.17 -> 1.52, the centroid 0.61 -> 0.89.
+Partials 2-5 after the fundamental hold (0.92, where v78 had 2.08). Rule I fails on TinySOL;
+Iowa was not run (held out for a real candidate). **v74 stays.**
+
+What was learned:
+
+1. **The lip reading was wrong above B-flat 3 in rounds 24-25**; read cycle by cycle, v74's lips
+   are shut 2-5 times too long at every measured column, and the harmonics of its opening are
+   close to the measured ones above B-flat 3.
+2. **The tissue's loss in contact is the closure's law** that moves the opening the measured way
+   (shorter closure; B-flat 2's odd harmonics back), and it does darken and slow the ff start
+   where it is mild.
+3. **It cannot be added alone.** The held loud colour darkens with the start, so the ff
+   steepening and colour knots (fitted on the old lip's flow) no longer give the takes'
+   brightening soft to loud; B-flat 2's start (overshoot, press) needs refitting on the new lip.
+   The closure is a lip rebuild (the contact law, then the steepening, the press and the start
+   refitted on it, the colour targets on TinySOL), not one knob.
+
+The soft precursor (item 2) and pp's bright start (item 3) were not modelled: item 1 is judged on
+its own first, and it did not deliver. Item 2's source check was run once, read only
+(`tb_precursor27.py`; `docs/winds/w2-brass-swap26/precursor-sources.txt`), and is inconclusive:
+
+- The TinySOL brass files keep only ~40-55 ms before the onset, so most takes have no room
+  to read a precursor (3 of the trombone's could be read).
+- Iowa's notes, read with the segmentation's cut moved 150 ms back, also sit at -25 dB re the
+  held note 30-5 ms before the onset (trombone, 98 takes). So the soft start is not TinySOL's
+  alone: 26.2's "Iowa starts from silence" was the segmentation's cut.
+- Iowa's runs are gated to digital silence between notes (floor -139 dB), so "rise over the
+  floor" counts nearly every take.
+- The lead window does not separate a plateau (a precursor) from the attack's own toe (an onset
+  at 10 % of the peak puts the toe there). Its pitchedness is weak (0.30).
+
+The next reading is the shape: a plateau before the main rise or not, per take.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -3381,6 +3440,9 @@ TB_SWAP_OUT=C:/some/scratch python -I tb_swap26.py rank v74             # round 
 python -I tb_swap26.py table                                            # the ranking from the cells' jsons
 python -I tb_swap26.py attack v74 46pp,55mf,60ff,65ff                   # loudness and centroid re held, 10 ms steps: take / other trombone / model
 python -I tb_swap26.py var v74 60ff,65ff "settle=(0.3,60) | settle=(0.5,80)"   # each variant's distance to the take
+python -I tb_lip24.py columns v74 contact=0.1 contact_exp=1.5 contact_damp=2   # round 27: a version (and overrides) at every column, cycle fold and cost
+python -I tb_lip24.py model v74 58ff contact=0.1 contact_damp=2 "|" contact=0.3 contact_damp=2   # one column's note, variants
+python -I tb_precursor27.py trombone,trumpet,horn,tuba                     # the level before the onset per source (Iowa read 150 ms before its cut)
 ```
 
 | file | what |
@@ -3436,3 +3498,6 @@ python -I tb_swap26.py var v74 60ff,65ff "settle=(0.3,60) | settle=(0.5,80)"   #
 | `tb_swap26.py` | round 26: analysis by synthesis (the saxophone's `swap25`): `rank` (a component swapped each way, share of the distance), `table`, `attack`, `var` |
 | `lip_trombone.py` (round 26) | `settle` / `settle_share` / `settle_ms` (the breath's last part arrives slowly; off unless set), version v78 (rejected) |
 | `docs/winds/w2-brass-swap26/` | round 26: the ranking's per-cell jsons and tables, the ladder for v78 |
+| `tb_lip24.py` (round 27) | `fold_cycles` (the opening folded cycle by cycle; the old fold smeared the high notes), `columns` (a version at every column with the cost) |
+| `lip_trombone.py` (round 27) | versions v79 (the closure per register) and v80 (ff D3-C4 only), both rejected |
+| `tb_precursor27.py` | round 27: the level 30-5 ms before the onset per source, Iowa's cut moved back (inconclusive: does not yet separate a plateau from the attack's toe) |
