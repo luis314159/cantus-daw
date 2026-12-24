@@ -396,11 +396,15 @@ def same(tag_a, tag_b):
         a, _ = audio.read(str(pa), SR, channels=1)
         b, _ = audio.read(str(pb), SR, channels=1)
         a, b = a[:, 0] / np.max(np.abs(a)), b[:, 0] / np.max(np.abs(b))
-        n1 = int((S.PRE + 0.15) * SR)
+        if len(a) != len(b):    # round 31: a held-note change retunes the slide (another length)
+            print(f"  {pa.name}: differs in length ({len(a)} / {len(b)} samples): the held note changed")
+            continue
+        sp_ = LT.TB_VERSIONS.get(tag_a, {}).get("start_splice") or {}
+        n1 = int((S.PRE + max(0.15, float(sp_.get("t1", 0.15)))) * SR)   # from the splice's end
         k = float(np.dot(a[n1:], b[n1:]) / np.dot(b[n1:], b[n1:]))     # the peak scalings' ratio
         d = np.abs(a[n1:] - k * b[n1:])
         first = np.flatnonzero(np.abs(a - k * b) > 1e-3)
-        print(f"  {pa.name}: differs; after 150 ms max |a - k b| {float(d.max()):.2e} re peak (k {k:.4f});"
+        print(f"  {pa.name}: differs; after {1000 * (n1 / SR - S.PRE):.0f} ms max |a - k b| {float(d.max()):.2e} re peak (k {k:.4f});"
               f" first difference > 1e-3 at {1000 * (first[0] / SR - S.PRE) if len(first) else float('nan'):.1f} ms re the tongue")
 
 

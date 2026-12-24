@@ -4177,6 +4177,11 @@ which climbs from 74 % to 101 % at 300 ms.
 - a dip to 50-70 % at 100-150 ms;
 - a slow climb that reaches steady at 400-1000 ms.
 
+This is the shape the coordinator asked about for the oboe. F2 is not a slow build from nothing.
+It is an early arrival followed by a sag, with the onset peak missing: the TinySOL take peaks at
+139-162 % at 100-150 ms. The sag is deeper and longer than the oboe's 1-2 dB for 200-600 ms. The
+levels of the fundamental and of partials 2-5 (40 ms frames, `f2-curve.txt`) show the same course.
+
 Partials 2-5 are 6-9 dB under steady at 25-100 ms (the takes' are within 2 dB by 100 ms). The
 held loudness also wanders by 8-12 % at ff, against the takes' 4-10 %, so the 90 % crossing
 falls anywhere from 302 to 904 ms with the seed.
@@ -4312,6 +4317,93 @@ instead.
     kept. Ties go to the smaller summed attack distance.
 - **The candidate.** It is frozen as v89 and judged by 31.0 on seeds 1-4. If v88 and v89 both
   pass, v90 = both together is judged as well.
+
+### 31.5 v88 judged: F2 fixed by the listener, the ladder tied, to the owner's ear
+
+**Construction.**
+- `check` is IDENTICAL at three shared cells.
+- `same v88 v74` (`same-v88.txt`):
+  - 19 cells are identical;
+  - F2 pp differs from 9 ms after the tongue and is identical from 0.6 s on (max difference 0);
+  - F2 ff's held note changes by design, so its length differs once the slide is retuned.
+
+**The ladders** (`seeds-v88-table.txt`), v88 - v74 paired:
+
+| | TinySOL median | TinySOL count | partials 2-5 | Iowa median | Iowa count |
+|---|---|---|---|---|---|
+| seeds 1-4 | -0.009 [-0.052, +0.033] | -0.75 | +0.038 n.s. | -0.024 [-0.112, +0.063] | +0.50 n.s. |
+| seeds 5-8 (untouched) | -0.008 [-0.046, +0.030] | -0.25 | +0.010 n.s. | +0.006 | 0 |
+
+On seeds 1-4 the smallest median difference the scheme detects is 0.043, under 0.05, so no extra
+seeds were called for. Seeds 5-8 were read as the untouched check of 31.2.
+
+**The listener's failures** (`seeds-v88-listener.txt`), at the saxophone's thresholds / W2's:
+
+| | v74 | v88 |
+|---|---|---|
+| seeds 1-4 | 20 / 20 | **7 / 7** |
+| seeds 5-8 | 16 / 17 | **10 / 11** |
+
+- **F2 ff fails on none of the eight seeds.** v74 failed it on six (seeds 1-5 and 8).
+- **F2 pp** fails once, on seed 7 (664 ms, the same as v74 there), against v74's six.
+- What remains is v74's own and unchanged: B-flat 2 mf's air 4-8 kHz, grain and BLUNT; G3 pp's
+  and B-flat 2 pp's air 0.2-1 kHz; F2 mf's grain.
+- On seed 4 the ladder's own check reads F2 ff as not sounding its note, but the listener's pitch
+  gate passes it. v74 fails the ladder's check the same way on seed 5, so this is the cell's
+  existing fragility.
+
+**31.0's (d) and (e) for the starts** (`seeds-v88-att.txt`):
+- (d) The attack distance summed over F2 ff and pp is separably better: -0.65 [-1.02, -0.28] on
+  seeds 1-4, and -0.95 [-1.42, -0.49] on seeds 5-8.
+- (e) F2 ff's centroid at 100 ms comes nearer the take: 0.56 ERB off against v74's 2.08 (0.52
+  against 1.18 on seeds 5-8).
+- **A cost:** F2 pp's comes 0.10 ERB further from the take (0.48 against 0.38; 0.43 against 0.34).
+
+**What the held note pays (F2 ff).**
+- Its sharpness moves from 1.47-1.86 into the takes' 1.10-1.34.
+- Air at 4-8 kHz falls under the takes' highest, and the octave misreading is gone.
+- The ladder sees no separable change: TinySOL's count falls by 0.75 and Iowa's rises by 0.5,
+  neither separable.
+
+**Verdict by 30.0 as amended.**
+- **v88 at least equals v74:** median mean -0.009 on TinySOL, count not higher, listener failures
+  20 down to 7.
+- **It does not separably beat it:** both median means are below 0 on seeds 1-4 (TinySOL -0.009,
+  Iowa -0.024) but not established.
+- **So it goes to the owner's ear.** v74 stays official until he answers.
+- The page is `C:\projects\winds-archive\escucha-trombon-r31.html`, in the r30 page's format: the
+  real take, then v74 and v88 as A / B at F2 ff and F2 pp, on judging seed r1 (fixed before
+  building, as for r30's), held-note loudness matched at -26 LUFS for headroom. Its key is beside
+  it (`escucha-trombon-r31-clave.json`).
+
+### 31.6 Step 2: no ramp time is eligible; what the takes' spread says about v87
+
+**The takes' spread** (`spread31.txt`, the six takes of each listener cell):
+
+| cell | centroid at 100 ms re held, the takes' range (ERB) | v87 | peak, the takes' range (dB) |
+|---|---|---|---|
+| G3 ff | -3.14 to -1.70 | -2.84 inside | +2.0 to +5.2 |
+| C4 ff | -3.31 to -0.44 | -2.52 inside | -0.6 to +3.6 |
+| F4 ff | -4.26 to -2.26 | -2.39 inside | -3.1 to -1.3 |
+| B-flat 4 ff | -2.88 to -1.62 | -1.53, 0.09 too bright | -2.8 to -1.6 |
+| F4 mf | -3.97 to -0.69 | -2.17 inside | -5.5 to +2.0 |
+
+**v87's "dark end" was a comparison with one take.** At C4 ff the TinySOL take (-0.44) is the
+brightest of six. v87's colour at 100 ms is inside the takes' own spread at four of the five
+cells.
+
+**The ramp** (`ramp31.txt`, a0 0.25, T 60 / 100 / 140 ms, seed 0):
+- The attack's peaks at G3 ff are +5.7 / +4.7 / +3.6 dB. v87's is +2.2, so the eligibility bound
+  is +3.2, and **no T is eligible**.
+- At T 140 the colour at 100 ms is brighter than every take at G3 ff (-0.84), F4 ff (-0.82) and
+  B-flat 4 ff (-0.80).
+- Letting the steepening in by 100-140 ms brings back v74's bright early start along with its
+  peak.
+
+Step 2 therefore has no candidate under 31.4, and none is fitted after this reading. Measured
+against the takes' spread rather than TinySOL alone, v87 is not the half fix 30.5 called it. The
+spread is a check the coordinator may want to put in 31.0's (e) for later candidates. Per the
+ruling, it is not applied backwards to v87 here.
 
 ## How to run
 

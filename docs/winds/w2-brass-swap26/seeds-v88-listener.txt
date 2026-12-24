@@ -1,0 +1,263 @@
+The artificial listener on trombone-v88r1 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 4 failures at the sax's thresholds, 4 at W2's
+  sax  46 mid: AIR: air 4-8 kHz (dB) -40.9 over every take (at most -56.1; median -56.8) - breathier than the takes
+  sax  46 mid: GRAIN: the level moves 0.46 dB at 2-20 Hz; the takes at most 0.19
+  sax  46 mid: BLUNT: the attack peaks +1.4 dB over the steady; the pair's take +3.8, the median +5.4 (not 'de golpe')
+  sax  55 soft: AIR: air 0.2-1 kHz (dB) -34.0 over every take (at most -37.0; median -41.9) - breathier than the takes
+  W2   46 mid: AIR 4-8 kHz (dB) 15.22 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: GRAIN_ratio 2.40 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   46 mid: BLUNT_med 4.02 (real takes' 95th pct 2.97, the sax's 1.00)
+  W2   55 soft: AIR 0.2-1 kHz (dB) 3.04 (real takes' 95th pct 0.05, the sax's 3.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.9  bar   +1.0  over   +2.9
+    E:top 5-12 kHz                           model   +4.0  bar   +2.0  over   +2.0
+    h2 re total (dB)                         model   +1.4  bar   +0.1  over   +1.3
+    t:order                                  model   +1.9  bar   +1.3  over   +0.7
+    t:low_fall                               model   +1.0  bar   +0.4  over   +0.7
+    air 0.2-1 kHz (dB)                       model   +0.9  bar   +0.4  over   +0.5
+    t:atk -20 to -1 dB                       model   +1.5  bar   +1.3  over   +0.2
+    t:high_fall                              model   +0.7  bar   +0.6  over   +0.2
+    h1 re total (dB)                         model   +0.5  bar   +0.5  over   +0.1
+    h9 re total (dB)                         model   +1.0  bar   +0.9  over   +0.1
+    t:high_t50                               model   +1.2  bar   +1.2  over   +0.0
+
+
+END 0
+The artificial listener on trombone-v88r2 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 1 failures at the sax's thresholds, 1 at W2's
+  sax  55 soft: AIR: air 0.2-1 kHz (dB) -33.9 over every take (at most -37.0; median -41.9) - breathier than the takes
+  W2   55 soft: AIR 0.2-1 kHz (dB) 3.11 (real takes' 95th pct 0.05, the sax's 3.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:top 5-12 kHz                           model   +4.1  bar   +2.0  over   +2.1
+    h2 re total (dB)                         model   +1.4  bar   +0.1  over   +1.3
+    t:low_fall                               model   +1.4  bar   +0.4  over   +1.0
+    t:high_fall                              model   +1.4  bar   +0.6  over   +0.8
+    E:presence 3-5 kHz                       model   +1.7  bar   +1.0  over   +0.7
+    t:order                                  model   +1.9  bar   +1.3  over   +0.6
+    air 0.2-1 kHz (dB)                       model   +0.9  bar   +0.4  over   +0.5
+    t:atk -20 to -1 dB                       model   +1.5  bar   +1.3  over   +0.2
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+    h1 re total (dB)                         model   +0.5  bar   +0.5  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v88r3 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 1 failures at the sax's thresholds, 1 at W2's
+  sax  46 mid: AIR: air 4-8 kHz (dB) -52.3 over every take (at most -56.1; median -56.8) - breathier than the takes
+  W2   46 mid: AIR 4-8 kHz (dB) 3.78 (real takes' 95th pct 1.70, the sax's 3.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +4.0  bar   +1.0  over   +3.0
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +1.9
+    t:high_fall                              model   +1.9  bar   +0.6  over   +1.3
+    h2 re total (dB)                         model   +1.2  bar   +0.1  over   +1.1
+    t:low_fall                               model   +1.3  bar   +0.4  over   +0.9
+    t:order                                  model   +2.1  bar   +1.3  over   +0.8
+    air 0.2-1 kHz (dB)                       model   +0.8  bar   +0.4  over   +0.4
+    h10 re total (dB)                        model   +2.0  bar   +1.9  over   +0.2
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+    h7 re total (dB)                         model   +1.8  bar   +1.7  over   +0.1
+    h1 re total (dB)                         model   +0.5  bar   +0.5  over   +0.0
+
+
+END 0
+The artificial listener on trombone-v88r4 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 1 failures at the sax's thresholds, 1 at W2's
+  sax  46 mid: AIR: air 4-8 kHz (dB) -52.5 over every take (at most -56.1; median -56.8) - breathier than the takes
+  W2   46 mid: AIR 4-8 kHz (dB) 3.57 (real takes' 95th pct 1.70, the sax's 3.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:top 5-12 kHz                           model   +3.5  bar   +2.0  over   +1.5
+    h2 re total (dB)                         model   +1.1  bar   +0.1  over   +1.0
+    t:low_fall                               model   +1.2  bar   +0.4  over   +0.9
+    t:high_fall                              model   +1.4  bar   +0.6  over   +0.8
+    t:order                                  model   +2.0  bar   +1.3  over   +0.7
+    E:presence 3-5 kHz                       model   +1.6  bar   +1.0  over   +0.7
+    air 0.2-1 kHz (dB)                       model   +1.0  bar   +0.4  over   +0.7
+    h1 re total (dB)                         model   +0.7  bar   +0.5  over   +0.2
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v74r5 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 7 failures at the sax's thresholds, 7 at W2's
+  sax  41 loud: ATTACK: rises in 918 ms; the slowest take 264 ms (a swell)
+  sax  41 loud: AIR: air 4-8 kHz (dB) -26.1 over every take (at most -31.3; median -36.0) - breathier than the takes
+  sax  41 mid: GRAIN: the level moves 0.44 dB at 2-20 Hz; the takes at most 0.21
+  sax  41 soft: ATTACK: rises in 468 ms; the slowest take 284 ms (a swell)
+  sax  46 mid: AIR: air 4-8 kHz (dB) -50.7 over every take (at most -56.1; median -56.8) - breathier than the takes
+  sax  46 mid: GRAIN: the level moves 0.51 dB at 2-20 Hz; the takes at most 0.19
+  sax  46 mid: BLUNT: the attack peaks +0.6 dB over the steady; the pair's take +3.8, the median +5.4 (not 'de golpe')
+  W2   41 loud: ATTACK_ratio 3.48 (real takes' 95th pct 1.39, the sax's 1.50)
+  W2   41 loud: AIR 4-8 kHz (dB) 5.21 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   41 mid: GRAIN_ratio 2.07 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   41 soft: ATTACK_ratio 1.65 (real takes' 95th pct 1.39, the sax's 1.50)
+  W2   46 mid: AIR 4-8 kHz (dB) 5.45 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: GRAIN_ratio 2.66 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   46 mid: BLUNT_med 4.81 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.7  bar   +1.0  over   +2.8
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +2.0
+    h2 re total (dB)                         model   +1.5  bar   +0.1  over   +1.4
+    t:high_fall                              model   +1.8  bar   +0.6  over   +1.3
+    air 0.2-1 kHz (dB)                       model   +1.4  bar   +0.4  over   +1.0
+    t:low_fall                               model   +1.3  bar   +0.4  over   +0.9
+    t:order                                  model   +1.5  bar   +1.3  over   +0.2
+    h7 re total (dB)                         model   +1.9  bar   +1.7  over   +0.2
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+    h1 re total (dB)                         model   +0.5  bar   +0.5  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v88r5 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 4 failures at the sax's thresholds, 4 at W2's
+  sax  41 mid: GRAIN: the level moves 0.44 dB at 2-20 Hz; the takes at most 0.21
+  sax  46 mid: AIR: air 4-8 kHz (dB) -50.7 over every take (at most -56.1; median -56.8) - breathier than the takes
+  sax  46 mid: GRAIN: the level moves 0.51 dB at 2-20 Hz; the takes at most 0.19
+  sax  46 mid: BLUNT: the attack peaks +0.6 dB over the steady; the pair's take +3.8, the median +5.4 (not 'de golpe')
+  W2   41 mid: GRAIN_ratio 2.07 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   46 mid: AIR 4-8 kHz (dB) 5.45 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: GRAIN_ratio 2.66 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   46 mid: BLUNT_med 4.81 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.7  bar   +1.0  over   +2.8
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +2.0
+    h2 re total (dB)                         model   +1.5  bar   +0.1  over   +1.4
+    t:high_fall                              model   +1.8  bar   +0.6  over   +1.3
+    t:low_fall                               model   +1.3  bar   +0.4  over   +0.9
+    t:order                                  model   +1.9  bar   +1.3  over   +0.6
+    air 0.2-1 kHz (dB)                       model   +0.9  bar   +0.4  over   +0.5
+    t:high_t50                               model   +1.4  bar   +1.2  over   +0.2
+    h7 re total (dB)                         model   +1.9  bar   +1.7  over   +0.2
+    h1 re total (dB)                         model   +0.5  bar   +0.5  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v74r6 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 3 failures at the sax's thresholds, 3 at W2's
+  sax  41 loud: GRAIN: the level moves 0.41 dB at 2-20 Hz; the takes at most 0.20
+  sax  41 mid: GRAIN: the level moves 0.51 dB at 2-20 Hz; the takes at most 0.21
+  sax  46 soft: AIR: air 0.2-1 kHz (dB) -26.0 over every take (at most -29.3; median -31.7) - breathier than the takes
+  W2   41 loud: GRAIN_ratio 2.10 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   41 mid: GRAIN_ratio 2.41 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   46 soft: AIR 0.2-1 kHz (dB) 3.38 (real takes' 95th pct 0.05, the sax's 3.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:top 5-12 kHz                           model   +3.8  bar   +2.0  over   +1.8
+    h2 re total (dB)                         model   +1.6  bar   +0.1  over   +1.5
+    t:high_fall                              model   +1.6  bar   +0.6  over   +1.0
+    E:presence 3-5 kHz                       model   +1.9  bar   +1.0  over   +0.9
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    air 0.2-1 kHz (dB)                       model   +1.1  bar   +0.4  over   +0.7
+    t:low_fall                               model   +1.1  bar   +0.4  over   +0.7
+    h1 re total (dB)                         model   +1.0  bar   +0.5  over   +0.5
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v88r6 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 2 failures at the sax's thresholds, 2 at W2's
+  sax  41 mid: GRAIN: the level moves 0.51 dB at 2-20 Hz; the takes at most 0.21
+  sax  46 soft: AIR: air 0.2-1 kHz (dB) -26.0 over every take (at most -29.3; median -31.7) - breathier than the takes
+  W2   41 mid: GRAIN_ratio 2.41 (real takes' 95th pct 1.14, the sax's 2.00)
+  W2   46 soft: AIR 0.2-1 kHz (dB) 3.38 (real takes' 95th pct 0.05, the sax's 3.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +1.9
+    h2 re total (dB)                         model   +1.6  bar   +0.1  over   +1.5
+    t:high_fall                              model   +1.6  bar   +0.6  over   +1.0
+    E:presence 3-5 kHz                       model   +1.9  bar   +1.0  over   +0.9
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    air 0.2-1 kHz (dB)                       model   +1.1  bar   +0.4  over   +0.7
+    t:low_fall                               model   +1.1  bar   +0.4  over   +0.7
+    h1 re total (dB)                         model   +1.0  bar   +0.5  over   +0.5
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v74r7 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 3 failures at the sax's thresholds, 3 at W2's
+  sax  41 soft: ATTACK: rises in 664 ms; the slowest take 284 ms (a swell)
+  sax  46 mid: AIR: air 4-8 kHz (dB) -50.4 over every take (at most -56.1; median -56.8) - breathier than the takes
+  sax  46 mid: BLUNT: the attack peaks +1.3 dB over the steady; the pair's take +3.8, the median +5.4 (not 'de golpe')
+  W2   41 soft: ATTACK_ratio 2.34 (real takes' 95th pct 1.39, the sax's 1.50)
+  W2   46 mid: AIR 4-8 kHz (dB) 5.72 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: BLUNT_med 4.13 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.6  bar   +1.0  over   +2.6
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +1.9
+    t:high_fall                              model   +1.8  bar   +0.6  over   +1.2
+    t:low_fall                               model   +1.3  bar   +0.4  over   +0.9
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    h2 re total (dB)                         model   +0.9  bar   +0.1  over   +0.8
+    h1 re total (dB)                         model   +0.6  bar   +0.5  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v88r7 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 3 failures at the sax's thresholds, 3 at W2's
+  sax  41 soft: ATTACK: rises in 664 ms; the slowest take 284 ms (a swell)
+  sax  46 mid: AIR: air 4-8 kHz (dB) -50.4 over every take (at most -56.1; median -56.8) - breathier than the takes
+  sax  46 mid: BLUNT: the attack peaks +1.3 dB over the steady; the pair's take +3.8, the median +5.4 (not 'de golpe')
+  W2   41 soft: ATTACK_ratio 2.34 (real takes' 95th pct 1.39, the sax's 1.50)
+  W2   46 mid: AIR 4-8 kHz (dB) 5.72 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: BLUNT_med 4.13 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.6  bar   +1.0  over   +2.6
+    E:top 5-12 kHz                           model   +3.8  bar   +2.0  over   +1.9
+    t:high_fall                              model   +1.8  bar   +0.6  over   +1.2
+    t:low_fall                               model   +1.3  bar   +0.4  over   +0.9
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    h2 re total (dB)                         model   +0.9  bar   +0.1  over   +0.8
+    h1 re total (dB)                         model   +0.6  bar   +0.5  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v74r8 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 3 failures at the sax's thresholds, 4 at W2's
+  sax  41 loud: ATTACK: rises in 504 ms; the slowest take 264 ms (a swell)
+  sax  41 soft: ATTACK: rises in 468 ms; the slowest take 284 ms (a swell)
+  sax  46 mid: AIR: air 4-8 kHz (dB) -50.4 over every take (at most -56.1; median -56.8) - breathier than the takes
+  W2   41 loud: ATTACK_ratio 1.91 (real takes' 95th pct 1.39, the sax's 1.50)
+  W2   41 soft: ATTACK_ratio 1.65 (real takes' 95th pct 1.39, the sax's 1.50)
+  W2   46 mid: AIR 4-8 kHz (dB) 5.75 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: BLUNT_med 3.42 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.8  bar   +1.0  over   +2.9
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +1.9
+    h2 re total (dB)                         model   +1.3  bar   +0.1  over   +1.2
+    t:low_fall                               model   +1.5  bar   +0.4  over   +1.1
+    t:high_fall                              model   +1.5  bar   +0.6  over   +0.9
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    air 0.2-1 kHz (dB)                       model   +0.8  bar   +0.4  over   +0.4
+    h1 re total (dB)                         model   +0.7  bar   +0.5  over   +0.2
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+
+
+END 0
+The artificial listener on trombone-v88r8 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 1 failures at the sax's thresholds, 2 at W2's
+  sax  46 mid: AIR: air 4-8 kHz (dB) -50.4 over every take (at most -56.1; median -56.8) - breathier than the takes
+  W2   46 mid: AIR 4-8 kHz (dB) 5.75 (real takes' 95th pct 1.70, the sax's 3.00)
+  W2   46 mid: BLUNT_med 3.42 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:presence 3-5 kHz                       model   +3.8  bar   +1.0  over   +2.9
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +1.9
+    h2 re total (dB)                         model   +1.3  bar   +0.1  over   +1.2
+    t:low_fall                               model   +1.5  bar   +0.4  over   +1.1
+    t:high_fall                              model   +1.5  bar   +0.6  over   +0.9
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    air 0.2-1 kHz (dB)                       model   +0.8  bar   +0.4  over   +0.4
+    h1 re total (dB)                         model   +0.7  bar   +0.5  over   +0.2
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+
+
+END 0

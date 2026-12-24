@@ -103,7 +103,49 @@ def ramp(ver, midi, dyn, a0, Ts, tag="ramp31"):
     return res
 
 
+def attseeds(va, vb, cells, ks):
+    """31.0's (d) and (e) from the stored renders: per cell and seed, the attack distance to the
+    TinySOL take and the centroid re held at 100 ms; (d) the summed distance vb - va paired by
+    seed with its 95 % interval; (e) per cell, |centroid - take's| for each, mean over the seeds."""
+    import soundfile as sf
+    import tb_swap26 as W
+    from scipy import stats
+    R = C.OUT / "renders"
+    nm = lambda v, k: f"{v}r{k}" if k else v  # noqa: E731
+    att_d, far = [], {}
+    rows = {}
+    for midi, dyn in cells:
+        e = W.take(midi, dyn, ("tinysol-trombone",))
+        f = C.midi_hz(midi)
+        xr = C.read(e).astype(float)
+        c_take = A.course(xr, f)[10][2]
+        rows[(midi, dyn)] = []
+        for k in ks:
+            r = {}
+            for v in (va, vb):
+                y, _ = sf.read(str(R / f"trombone-{nm(v, k)}" / f"trombone-{midi}-{dyn}.wav"))
+                y = np.asarray(y, float)
+                y = y.mean(axis=1) if y.ndim > 1 else y
+                r[v] = (A.att(xr, y, f), A.course(y, f)[10][2])
+            rows[(midi, dyn)].append(r)
+            print(f"{midi}-{dyn} seed {k}: att {va} {r[va][0]:5.2f} {vb} {r[vb][0]:5.2f}  cen100 {va} {r[va][1]:+5.2f} {vb} {r[vb][1]:+5.2f} take {c_take:+5.2f}", flush=True)
+        far[(midi, dyn)] = (float(np.mean([abs(r[va][1] - c_take) for r in rows[(midi, dyn)]])),
+                            float(np.mean([abs(r[vb][1] - c_take) for r in rows[(midi, dyn)]])))
+    d = np.array([[rows[c][i][vb][0] - rows[c][i][va][0] for i in range(len(ks))] for c in rows]).sum(axis=0)
+    m, s = float(d.mean()), float(d.std(ddof=1)) if len(d) > 1 else 0.0
+    h = float(stats.t.ppf(0.975, len(d) - 1) * s / np.sqrt(len(d))) if len(d) > 1 else float("nan")
+    print(f"(d) att summed over the cells, {vb} - {va} per seed: {np.round(d, 2).tolist()}; mean {m:+.2f}, 95 % [{m - h:+.2f}, {m + h:+.2f}]"
+          + ("  (separably better)" if m + h < 0 else "  (not separably better)"))
+    for c, (a, b) in far.items():
+        print(f"(e) {c[0]}-{c[1]}: centroid at 100 ms off the take by {a:.2f} ERB ({va}) and {b:.2f} ({vb})" + ("" if b <= a else "  <- a cost"))
+    return d, far
+
+
 def main(argv):
+    if argv and argv[0] == "attseeds":   # attseeds v74 v88 41-ff,41-pp 1,2,3,4
+        cells = [(int(c.split("-")[0]), c.split("-")[1]) for c in argv[3].split(",")]
+        attseeds(argv[1], argv[2], cells, [int(u) for u in argv[4].split(",")])
+        return 0
     if argv and argv[0] == "spread":
         spread()
         return 0
