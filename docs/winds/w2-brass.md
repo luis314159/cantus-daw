@@ -3180,6 +3180,52 @@ onset (46 pp, 55 mf, 60 ff, 65 ff; take / other trombone / v74):
 - The TinySOL takes also start 20-30 ms before the detected onset at -15 to -27 dB (a soft
   start); v74 and Iowa start from silence.
 
+### 26.3 The attack's slow arrival tried (`settle`), v78 judged; v74 stays
+
+The first-ranked part made into one switch: `settle = (share, ms)` takes `share` of the breath
+away at the tongue's end and gives it back with time constant `ms`
+(`on *= 1 - share * exp(-(t - t_tongue) / ms)`); off unless set, so v74, v70 and v27 render as
+before (checked byte for byte against the round's starting code, 9d7b4cd32, three notes each).
+`tb_swap26.py var` measured each variant's total distance to the take (JND, the 2.5 s window):
+
+| cell | v74 | settle 0.3, 60 ms | 0.5, 80 ms | 0.5, 40 ms | 0.6, 120 ms |
+|---|---|---|---|---|---|
+| 46 pp | 17.9 | 17.9 | 18.9 | 18.1 | |
+| 50 pp | 19.6 | 19.4 | 21.0 | 20.2 | |
+| 70 pp | 11.3 | 13.8 | 14.0 | 12.4 | |
+| 46 mf | 10.3 | 10.8 | 11.3 | | |
+| 55 mf | 16.2 | 15.6 | 15.4 | 15.9 | |
+| 60 mf | 13.8 | 13.8 | 14.0 | | |
+| 65 mf | 16.4 | 15.7 | 15.4 | | |
+| 70 mf | 8.0 | 9.6 | 12.4 | | |
+| 41 ff | 12.5 | | 20.1 | | 21.7 |
+| 46 ff | 9.3 | | 13.6 | | 15.2 |
+| 50 ff | 9.8 | | 13.3 | | 15.6 |
+| 55 ff | 11.3 | | 11.5 | | 12.9 |
+| 60 ff | 14.7 | 13.1 | 12.8 | 13.5 | |
+| 65 ff | 14.2 | 12.6 | 10.8 | 12.8 | |
+| 70 ff | 11.3 | | 7.4 | | 6.3 |
+
+The slow arrival helps where the real attack is slow and bright notes are blown hard (D4-B-flat 4
+ff, G3-F4 mf) and hurts below D3 at ff and at pp, where the low notes' fast start is right. pp's
+bright start is not the overshoot: pp overshoot 0.0 / 0.4 made every pp cell worse (41 pp 14.3 ->
+16.0 / 15.4, 55 pp 19.9 -> 22.0 / 20.8). **v78** = v74 with `settle` as two note-table knots
+(`settle_share` 0.5-0.6 at ff 60-70, 0.3-0.5 at mf 55-65, 0 elsewhere; `settle_ms` 80, 120 at
+ff B-flat 4). Every render sounds its note.
+
+| table | v27 | v74 | v78 |
+|---|---|---|---|
+| TinySOL: median ratio (features over 1.5) | 0.88 (6) | 0.80 (1) | 0.77 (1) |
+| Iowa, held out: median ratio (features over 1.5) | 1.09 (9) | 1.21 (6) | 1.22 (7) |
+| listener failures (sax / W2 thresholds) | | 0 / 0 | 0 / 0 |
+
+v78 is better on TinySOL and worse on Iowa in both median and count: partials 2-5 after the
+fundamental 1.31 -> 2.08 (Iowa), 0.92 -> 1.31 (TinySOL) - the slower breath delays the upper
+partials' rise, which the real ones do not. Rule I: not a candidate, no clips, v74 stays official.
+What the attack needs is not a slower breath but a start that is darker at ff while the partials
+2-5 still rise with the fundamental (the lip's closure through the start, 25.1's missing
+third parameter), and a soft precursor 20-30 ms before the onset.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -3255,6 +3301,11 @@ python -I tb_lip24.py table                                                   # 
 python -I tb_lip24.py model v74 70pp "" "|" x0=1.5                           # the model's opening, read the same way
 python -I tb_search22.py v74 41mf damp_f=2 damp_ms=35 push=4 end=0.9 ms=80 delay=40   # one switch off (end 0.9 = no press course)
 python -I tb_search22.py v74 41mf damp_f=2,3 damp_ms=35 push=3.5,4 end=0.7,0.8 ms=160,300 coh_min=0.94   # the coherence held
+python -I tb_lipfit25.py grid v74 x0=... k=... hold=D4                  # round 25: the lip fitted on Copley & Strong's columns, D4 held out
+TB_SWAP_OUT=C:/some/scratch python -I tb_swap26.py rank v74             # round 26: swap one part at a time between take and model (a json per cell, resumable)
+python -I tb_swap26.py table                                            # the ranking from the cells' jsons
+python -I tb_swap26.py attack v74 46pp,55mf,60ff,65ff                   # loudness and centroid re held, 10 ms steps: take / other trombone / model
+python -I tb_swap26.py var v74 60ff,65ff "settle=(0.3,60) | settle=(0.5,80)"   # each variant's distance to the take
 ```
 
 | file | what |
@@ -3306,3 +3357,7 @@ python -I tb_search22.py v74 41mf damp_f=2,3 damp_ms=35 push=3.5,4 end=0.7,0.8 m
 | `lip_trombone.py` (round 8) | versions v30-v31; `tb_probe6.py flow` prints the cup pressure's h2-4 and its amplitude over the mouth pressure |
 | `lip_trombone.py` (round 7) | `bell_gain` / `bell_fir` (`bell_dir`, `bell_axis`), `gap_release`, `overshoot_s` per dynamic, `stick`, `contact_damp`, versions v24-v29 |
 | `tb_probe7.py` | round 7's probes: `colour`, `axis`, `cells` |
+| `tb_lipfit25.py` | round 25: the lip's rest opening and pressure gain fitted on Copley & Strong's closed share and h2/h3, one column held out |
+| `tb_swap26.py` | round 26: analysis by synthesis (the saxophone's `swap25`): `rank` (a component swapped each way, share of the distance), `table`, `attack`, `var` |
+| `lip_trombone.py` (round 26) | `settle` / `settle_share` / `settle_ms` (the breath's last part arrives slowly; off unless set), version v78 (rejected) |
+| `docs/winds/w2-brass-swap26/` | round 26: the ranking's per-cell jsons and tables, the ladder for v78 |
