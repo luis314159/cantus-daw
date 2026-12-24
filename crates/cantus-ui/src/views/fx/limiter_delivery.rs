@@ -304,7 +304,7 @@ fn mark_at(
         if lit {
             Weight::SemiBold
         } else {
-            Weight::Medium
+            Weight::Regular
         },
     );
     let (at, al) = match i {
@@ -357,7 +357,7 @@ fn words(
     let rule_key = (profile, lang, m.tk.to_bits());
     let pass = st.words.verdict.is_some_and(|v| v.1);
     let verdict_w = sans(12.5, if pass { p.ink } else { p.acc_t }, Weight::SemiBold);
-    let rule_w = sans(11.0, p.dim, Weight::Medium);
+    let rule_w = sans(11.0, p.dim, Weight::Regular);
     with_brush(ui.painter(), |b| {
         let text = &st.words.verdict_text;
         let vkey = (print_of(text), m.tk.to_bits());
@@ -475,14 +475,14 @@ fn platform(
     }
     // The target: its name, its well (every gesture of a knob: drag, type, menu, learn).
     with_brush(ui.painter(), |b| {
-        let w = sans(11.5, p.label, Weight::Medium);
+        let w = sans(11.5, p.label, Weight::Regular);
         put(
             b,
             s,
             m,
             &w,
-            (312.0, 423.0),
-            egui::Align::Min,
+            (350.0, 423.0),
+            egui::Align::Max,
             Src::Key("fx.lim.target"),
         );
     });
@@ -578,7 +578,7 @@ fn table(
         stretch(sel),
     ];
     with_brush(ui.painter(), |b| {
-        let head = sans(11.0, p.dim, Weight::Medium);
+        let head = sans(11.0, p.dim, Weight::Regular);
         for (cx, key, _) in COLS {
             put(b, s, m, &head, (cx, y), egui::Align::Max, Src::Key(key));
         }
@@ -587,7 +587,7 @@ fn table(
             let words = if i == 0 {
                 sans(11.5, p.ink, Weight::SemiBold)
             } else {
-                sans(11.5, p.label, Weight::Medium)
+                sans(11.5, p.label, Weight::Regular)
             };
             match (i, sel.as_ref()) {
                 (3, Some(w)) if w.bars.1 > 0 => {

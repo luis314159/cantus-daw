@@ -1034,6 +1034,10 @@ fn pill_ceiling_db(v: f32, b: &mut String) {
     let _ = write!(b, "{} dB", Signed(v));
 }
 
+fn pill_look(v: f32, b: &mut String) {
+    let _ = write!(b, "{v:.2} ms");
+}
+
 fn pill_ms(v: f32, b: &mut String) {
     controls::write_readout(v, "ms", b);
 }
@@ -1370,7 +1374,7 @@ fn deck(
 
     // The seven rings.
     let rings: [(&str, controls::Pill<'_>); 7] = [
-        ("fx.lim.look", &pill_ms),
+        ("fx.lim.look", &pill_look),
         ("fx.lim.att", &pill_ms),
         ("fx.lim.rel", &pill_ms),
         ("fx.lim.knee", &knee),

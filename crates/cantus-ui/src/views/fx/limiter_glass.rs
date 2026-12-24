@@ -14,7 +14,7 @@
 use super::super::board::Map;
 use super::super::frame;
 use super::super::host::FxHost;
-use super::ceiling::{act_ui, bloom, mono, put, sans, seg_ui, sounds, Grab};
+use super::ceiling::{act_ui, bloom, mono, put, sans, seg_ui, sounds, text_w, Grab};
 use super::{fill_strips, live_step, SongCtx, State, View, BUCKET, SPANS};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::hint::{self, Caps};
@@ -196,7 +196,7 @@ pub(super) fn glass(
             });
             db += 6.0;
         }
-        let words = sans(11.0, p.g_dim, Weight::Medium);
+        let words = sans(11.0, p.g_dim, Weight::Regular);
         put(
             b,
             s,
@@ -341,7 +341,7 @@ pub(super) fn glass(
                 Src::Str(t),
             );
         });
-        sans(11.0, p.g_dim, Weight::Medium).put(
+        sans(11.0, p.g_dim, Weight::Regular).put(
             b,
             s,
             m,
@@ -665,7 +665,7 @@ fn groups(
         View::Song => {
             let len = st.song_len.max(1.0);
             let bar_w = song.bar as f32 / len as f32 * (PX1 - PX0);
-            let every = (40.0 / bar_w.max(0.1)).ceil().max(1.0) as i64;
+            let every = (34.0 / bar_w.max(0.1)).ceil().max(1.0) as i64;
             let x_of = |t: f64| music.left() + ((t - st.song_start) / len) as f32 * music.width();
             for (i, &(bar, at)) in bars.iter().enumerate() {
                 if bar.rem_euclid(every) != 0 {
@@ -724,7 +724,7 @@ fn cuts(
     let (row1, row2) = (LY1 + 14.0, LY1 + 30.0);
     let live = st.view == View::Live;
     with_brush(ui.painter(), |b| {
-        let label = sans(11.0, p.g_dim, Weight::Medium);
+        let label = sans(11.0, p.g_dim, Weight::Regular);
         let first = if live {
             "face.terminus.secs"
         } else {
@@ -850,8 +850,22 @@ fn head(
         st.view = if i == 0 { View::Live } else { View::Song };
     }
     st.face.hits.views = hits;
+    // Where the head's keys end (board x): its words keep clear of them.
+    let mut end = 474.0;
     match st.view {
         View::Song => {
+            // The keys as wide as their words need (Spanish's «Toda la canción»).
+            let (ww, fw) = with_brush(ui.painter(), |b| {
+                let w = |key| {
+                    let words = sans(11.0, p.ink, Weight::SemiBold);
+                    text_w(b, s, m, &words, Src::Key(key)) + 18.0
+                };
+                (
+                    w("lim.whole_song").max(82.0),
+                    w("lim.forget_song").max(56.0),
+                )
+            });
+            end = 348.0 + ww + fw;
             let r = act_ui(
                 ui,
                 s,
@@ -873,7 +887,7 @@ fn head(
                 m,
                 p,
                 "whole",
-                (342.0, 52.0, 82.0, 22.0),
+                (342.0, 52.0, ww, 22.0),
                 Src::Key("lim.whole_song"),
                 (false, false, 11.0),
                 (frame::tr("lim.whole_song"), frame::tr("lim.whole_song_tip")),
@@ -894,7 +908,7 @@ fn head(
                 m,
                 p,
                 "forget",
-                (430.0, 52.0, 56.0, 22.0),
+                (348.0 + ww, 52.0, fw, 22.0),
                 Src::Key("lim.forget_song"),
                 (false, false, 11.0),
                 (
@@ -956,11 +970,12 @@ fn head(
     }
 
     // The head's right: one thing at a time, the legend when nothing else speaks.
-    let (right, base, room) = (GX + GW - 10.0, GY + 23.0, 222.0);
+    let (right, base) = (GX + GW - 10.0, GY + 23.0);
+    let room = right - end - 10.0;
     let near_clip = ls.lookahead_ms * ls.style.spec().ramp < 0.1;
     let frozen = st.view == View::Live && st.frozen_at.is_some();
     with_brush(ui.painter(), |b| {
-        let words = |c| sans(11.0, c, Weight::Medium);
+        let words = |c| sans(11.0, c, Weight::Regular);
         let say = |b: &mut Brush, c, src: Src<'_>| {
             words(c).put(b, s, m, (right, base), room, Align2::RIGHT_CENTER, src);
         };
@@ -1138,7 +1153,7 @@ pub(super) fn meters(
             1.6 * k,
             p.red,
         );
-        let lr = sans(11.0, p.g_dim, Weight::Medium);
+        let lr = sans(11.0, p.g_dim, Weight::Regular);
         for (lx, lab) in [
             (gx + 5.0, "L"),
             (gx + 17.0, "R"),

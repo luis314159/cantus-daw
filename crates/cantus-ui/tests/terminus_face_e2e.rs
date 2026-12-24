@@ -470,7 +470,7 @@ fn the_ceiling_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.choose("Classic");
     r.frames(2);
     assert!(face::classic("terminus"));
-    assert!(!r.has("On play"), "the cards, not the ceiling");
+    assert!(!r.has("The song"), "the cards, not the ceiling");
     let classic = r.controls();
     r.click(r.app.fx.limiter.chrome.more_button.unwrap().center());
     r.frames(1);
@@ -494,11 +494,11 @@ fn the_ceiling_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     // The next start wears it.
     let mut again = Rig::new();
     assert!(face::classic("terminus"), "kept across starts");
-    assert!(!again.has("On play"));
+    assert!(!again.has("The song"));
     again.choose("The ceiling");
     again.frames(2);
     assert!(!face::classic("terminus"));
-    assert!(again.has("On play"), "the ceiling again");
+    assert!(again.has("The song"), "the ceiling again");
 }
 
 /// Through the real engine: a band's first part, Terminus on its strip driven into its
