@@ -593,6 +593,12 @@ fn pulsus() {
     );
 }
 
+// r51:faces5 — Sibilus's s-window.
+#[test]
+fn sibilus() {
+    fits(EffectKind::DeEsser);
+}
+
 // r51:faces5 — Spatium's vault.
 #[test]
 fn spatium() {

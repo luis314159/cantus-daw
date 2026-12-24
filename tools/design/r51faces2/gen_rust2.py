@@ -125,6 +125,9 @@ EXTRA = {
     "rota": dict(black="#000000", white="#ffffff", chrome0="#f1f2f3", chrome1="#9aa0a6", chrome2="#4c5157",
                  paddle0="#fbf3e4", paddle1="#bfae94", lamp_deep="#4a6a82", lid="#6a4429", lid_edge="#8a6448",
                  pointer="#f4e9d8", horn_paper="#244b69", drum_paper="#9c3424"),
+    "sibilus": dict(black="#000000", white="#ffffff", cap0="#f6f8f9", cap1="#aab3ba", cap2="#66707a",
+                    pointer="#0d1114", grip0="#f3f6f7", grip1="#8d979e", grip_edge="#0a1211",
+                    grip_line="#4c565c", deep="#020807", danger="#ff7b6b"),
     "spatium": dict(black="#000000", white="#ffffff", badge_ink="#0c0d24", eq_ink="#2a0d2c",
                     danger="#ff7b6b"),
 }

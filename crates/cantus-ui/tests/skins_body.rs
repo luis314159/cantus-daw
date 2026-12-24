@@ -139,6 +139,7 @@ const COMPOSED: &[&str] = &[
     "lamina",
     "rota",
     "pulsus",
+    "deesser",
     "space",
 ];
 
@@ -219,6 +220,7 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
                 "gate" => "porta",
                 "multiband" => "multiplex",
                 "comp" => "comprimo",
+                "deesser" => "sibilus",
                 "space" => "spatium",
                 n => n,
             };
