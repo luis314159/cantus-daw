@@ -4709,6 +4709,128 @@ the tongue-gap cells.
 - the wander itself reported against the target on every judging seed;
 - a candidate that passes waits for the next page (five are waiting), and the result is reported.
 
+### 33.1 The target: three players, one level (`tb_wander33.py target`, `target33.txt`)
+
+Every take was read as 33.0 fixes: 1.2 s from 0.35 s after the onset, the 0.5 s mean less its line.
+There are 116 TinySOL takes (nonvib, as the listener uses them), 98 Iowa takes and 18 VSCO-2 CE
+sustains. VSCO covers six notes at three layers.
+
+**The players against the notes.**
+- The players' spread is 0.51 in log wander, averaged over 21 cells.
+- The notes' spread is 0.54, averaged over nine player-and-dynamic pairs. So by 33.0's rule the
+  target is pooled over every take, not one player's.
+- Paired cell by cell, TinySOL and Iowa agree on average: x0.98, with a sd of 0.62 in the log
+  ratio, over 21 cells.
+- VSCO is steadier than both by about 3x: x3.05 and x2.94, over 15 cells. It is a habit (or its
+  recording) that is consistent across notes. It is one take of about seven in a cell, so the
+  pooled median sits at the TinySOL / Iowa level. That is the one consistent player 33.0 asks
+  for, without averaging VSCO in.
+
+**The target** is a line of log wander in the note, per dynamic, through the pooled cell medians:
+
+| dynamic | wander, cents (F2 → B-flat 4) |
+|---|---|
+| pp | 0.88 → 0.74 (almost flat) |
+| mf | 0.82 → 0.31 |
+| ff | 0.92 → 0.48 |
+
+**v74 against it** (median over seeds 0-8):
+
+| v74 against the takes' 10-90 % band | cells |
+|---|---|
+| over the band | F2 mf 1.38 (band 0.35-1.12), B-flat 2 mf 2.02 (0.55-1.22), F2 ff 1.14 (0.43-1.09) |
+| under the band | F2 pp, G3 pp, C4 pp, B-flat 4 pp, B-flat 4 mf (0.02-0.41) |
+
+By this reading, B-flat 2 pp is 1.42: inside its band (0.35-2.09) and 1.6x the line. The battery's
+longer window had read 2.2x in 32.2.
+
+### 33.2 The mechanism: the bore's hold on the fundamental explains B-flat 2, not the rest
+
+**The transfer T.** This is the note's slow cents per cent of the lip's slow drive. The drive is
+made again without the lip loop (`tb_wander33.py transfer2`: `tb_controls` with the parameters
+`tb_synth` gives it). It is regressed on the stored renders of seeds 0-8 over 0.35-2.2 s, and
+seed 0 matches the render-captured value within 0.01.
+
+| cell | T over the dynamics |
+|---|---|
+| B-flat 2 | 0.39 / 0.41 / 1.25 |
+| D3 | 0.11-0.18 |
+| G3 | 0.04-0.10 |
+| C4 | 0.06-0.18 |
+| F4 | 0.16-0.21 |
+| B-flat 4 | 0.03-0.20 |
+| F2 mf, ff | 0.29 / 0.39 |
+| F2 pp | no relation (r 0.06): its wander is not the lip's |
+
+`transfer33b.txt` has the full table.
+- The response is linear in the drive. Adding log lip_gain to the fit gives it a slope of +0.08.
+- **So B-flat 2 mf's excess is the transfer, not the knot.** At the same lip_gain 3.0, T is 0.41
+  at B-flat 2 against 0.17 at D3 and 0.09 at G3.
+
+**Which quantity** (`tb_wander33.py mechanism`, `mechanism33.txt`). On 20 cells, one slope for
+every dynamic and one intercept each:
+
+| quantity | R2 | leave-one-out error |
+|---|---|---|
+| the bore's hold on h1: the phase slope of the mode it sits on, Q (r + 1/r) / (1 + Q^2 (r - 1/r)^2) | 0.55 | x2.15 |
+| the same over h1-h4 | 0.28 | x2.57 |
+| the blowing pressure | 0.35 | x2.40 |
+
+- **The hold on h1 is the best of the three.** T ~ K1^-0.53, and it predicts B-flat 2 mf / D3 mf
+  at x2.3 against x2.4 measured.
+- B-flat 2's fundamental sits 77 cents above its own resonance (Q 22), from the first position's
+  flat second peak (Braden; `position_len`'s doc). D3 sits 10 cents off (Q 24) and G3 0 cents
+  (Q 33).
+- But it leaves x2 between cells, which no quantity tried here removes:
+  - B-flat 4 has T 0.03 at mf and 0.20 at ff, on the same bore;
+  - F2, whose fundamental sits 173 cents off, holds more firmly than K1 says (0.29 against 0.52):
+    its harmonics sit on modes within 14 cents.
+
+**What the law therefore uses.** Set from K1, the lip would put B-flat 2 ff at 3x the takes and
+F4 pp at 2x (`law33.txt`, "wander foreseen"). So 33.0's "one quantity" is kept as the explanation,
+and the values come from the measured transfer instead:
+
+  lip_gain = v74's lip_gain x target / v74's wander (seeds 0-8)
+
+This holds because the response is linear. Between the seven notes, lip_gain follows the note
+table's PCHIP, as every knot already does. The knots are a measurement against one target, not a
+fit by ear. It is still a table, and this says so.
+
+### 33.3 The candidates (frozen before any seed is read)
+
+| cell | v74 | v89 (a) | v90 (b) |
+|---|---|---|---|
+| F2 mf | 2.5 | 1.48 | 1.48 |
+| B-flat 2 mf | 3.0 (`steep_gain` 3.0) | 1.03 (`steep_gain` 1.5) | 1.03 (`steep_gain` 1.5) |
+| B-flat 2 pp | 3.0 | 1.82, held only | 1.82, held only |
+| D3 pp / mf / ff | 3.0 / 3.0 / 3.0 | v74 | 4.71 (held only) / 2.61 / 2.48 |
+| G3 pp / mf / ff | 3.0 / 3.0 / 3.0 | v74 | 11.11 (held only) / 3.21 / 4.18 |
+| C4 pp / mf / ff | 3.0 / 3.0 / 3.0 | v74 | 18.72 (held only) / 1.88 / 4.01 |
+| F4 pp / mf / ff | 1.0 / 1.0 / 1.0 | v74 | 3.24 / 1.08 / 1.39 |
+| B-flat 4 pp / mf / ff | 1.0 / 0.8 / 1.0 | v74 | 11.36 / 12.39 / 2.78 |
+| B-flat 2 ff | 0.5 | v74 | 0.38 |
+| F2 ff, F2 pp | 1.5, 0.5 | v74 | v74 |
+
+"Held only" means the start keeps v74's lip, spliced 0.12-0.15 s as in v86.
+
+v90's raises reach x6-15 at C4 pp and B-flat 4, where v74's wander is near nothing (0.02-0.13
+cents). That is the risky half, as briefed. It is kept as computed, not capped: a cap would be a
+second rule.
+
+### 33.4 G3 pp's noise: the cell alone
+
+Each pp cell's noise was set where its air at 0.2-1 kHz would meet its takes' median. The floor
+follows the noise dB for dB (32.2). What that needs:
+
+| cell | F2 | B-flat 2 | D3 | G3 | C4 | F4 | B-flat 4 |
+|---|---|---|---|---|---|---|---|
+| noise | 0.0055 | 0.0074 | 0.0079 | 0.0052 | 0.0082 | 0.0094 | 0.0176 |
+| gamma | 0.45 | 0.45 | 0.45 | 0.2 | 0.25 | 0.25 | 0.25 |
+
+A power law in gamma leaves 3.2 dB rms (6.3 dB at most), against 3.3 for one value. So the pp cells
+do not support a law over the blowing pressure. **v91** sets G3 pp alone: 0.012 to 0.005, held note
+only, start spliced from v74's noise.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

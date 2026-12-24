@@ -1,0 +1,36 @@
+every take: player, note, dynamic, slow pitch wander (cents)
+  pp: ti34:1.03  ti35:2.40  ti36:1.40  ti37:0.50  ti38:0.98  ti39:3.86  io40:1.76  ti40:0.35  io41:1.59  ti41:1.25  vs41:0.56  io42:1.18  ti42:1.43  io43:1.10  ti43:1.54  io44:0.55  io45:0.58  ti45:0.62  io46:0.33  ti46:1.22  vs46:0.37  io47:0.66  ti47:4.68  io48:1.17  ti48:0.83  io49:0.96  ti49:0.24  io50:0.00  ti50:0.78  vs50:0.34  io51:0.73  ti51:0.69  io52:0.28  io53:0.46  ti53:0.56  vs53:2.35  io54:0.74  io55:1.04  ti55:1.35  io56:1.15  ti56:0.76  io57:0.33  ti57:0.27  io58:0.97  ti58:1.53  io59:0.73  ti59:1.69  io60:0.67  ti60:0.37  vs60:0.14  io61:0.78  ti61:0.67  io62:0.65  ti62:1.39  io63:0.55  ti63:0.91  io64:0.53  ti64:0.75  io65:0.52  ti65:0.77  vs65:0.08  ti66:2.06  ti67:0.34  io68:0.99  ti68:0.60  io69:1.10  ti69:1.45  io70:0.16  ti70:0.44  io71:0.82  ti71:1.40  io72:0.04  ti72:0.84
+  mf: ti34:0.48  ti35:0.97  ti36:1.81  ti37:1.32  ti38:0.28  ti39:1.06  io40:0.50  ti40:0.21  io41:0.72  ti41:1.16  vs41:0.67  io42:1.10  ti42:0.55  io43:1.54  ti43:1.28  io44:1.00  ti44:1.92  io45:0.82  ti45:1.08  io46:0.85  ti46:1.46  vs46:0.43  io47:0.65  ti47:0.95  io48:0.29  ti48:0.81  io49:0.44  ti49:0.43  io50:0.96  ti50:0.58  vs50:0.23  io51:0.71  ti51:0.41  io52:1.96  ti52:0.36  io53:0.43  ti53:0.46  vs53:0.45  io54:0.20  ti54:1.31  io55:1.20  ti55:0.99  io56:0.38  ti56:1.44  io57:1.65  ti57:1.03  io58:0.68  ti58:0.50  io59:0.88  ti59:0.12  io60:0.23  ti60:0.67  vs60:0.11  io61:0.24  ti61:0.77  io62:0.16  ti62:0.78  io63:0.39  io64:0.91  ti64:0.49  io65:0.53  ti65:0.28  vs65:0.14  io66:0.74  ti66:0.43  io67:0.84  ti67:0.45  io68:0.46  ti68:1.15  io69:0.20  ti69:0.11  io70:0.34  ti70:0.01  io71:0.87  ti71:0.35  io72:0.66  ti72:1.20
+  ff: ti34:1.30  ti35:2.03  ti36:2.35  ti37:1.95  ti38:1.46  ti39:2.74  io40:0.84  ti40:0.84  io41:0.60  ti41:0.77  vs41:0.26  io42:1.36  ti42:0.94  io43:1.29  ti43:1.09  io44:1.43  ti44:0.92  io45:1.12  ti45:0.95  io46:1.89  ti46:1.63  vs46:0.63  io47:1.12  ti47:0.98  io48:1.61  ti48:0.14  io49:0.46  ti49:0.81  io50:1.10  ti50:0.61  vs50:0.43  io51:0.36  ti51:1.25  io52:1.33  ti52:0.31  io53:0.40  ti53:0.50  vs53:0.18  io54:0.45  ti54:0.14  io55:0.99  ti55:0.93  io56:1.80  ti56:0.26  io57:1.83  ti57:0.54  io58:0.48  ti58:0.45  io59:0.55  ti59:0.02  io60:0.63  ti60:0.85  vs60:0.06  io61:0.87  ti61:0.38  io62:0.85  ti62:1.35  io63:0.91  ti63:0.35  io64:1.36  ti64:1.41  io65:0.73  ti65:0.21  vs65:0.13  io66:0.32  ti66:0.64  io67:0.69  ti67:0.03  io68:0.47  ti68:0.54  io69:0.49  ti69:0.40  io70:0.34  ti70:0.09  io71:0.75  ti71:0.95  io72:0.42  ti72:0.37
+
+per cell (the note and a semitone either side): the median wander per player (cents), and over every take
+  41-pp  tinysol  1.25  iowa     1.59  vsco     0.56   all: median  1.25, 10-90 %  0.46- 1.65 (7 takes)
+  46-pp  tinysol  1.22  iowa     0.58  vsco     0.37   all: median  0.62, 10-90 %  0.35- 2.09 (7 takes)
+  50-pp  tinysol  0.69  iowa     0.73  vsco     0.34   all: median  0.69, 10-90 %  0.03- 0.85 (7 takes)
+  55-pp  tinysol  1.01  iowa     1.04  vsco      -     all: median  1.04, 10-90 %  0.74- 1.27 (5 takes)
+  60-pp  tinysol  0.67  iowa     0.73  vsco     0.14   all: median  0.67, 10-90 %  0.25- 1.06 (7 takes)
+  65-pp  tinysol  0.77  iowa     0.53  vsco     0.08   all: median  0.63, 10-90 %  0.20- 1.26 (6 takes)
+  70-pp  tinysol  1.40  iowa     0.82  vsco      -     all: median  0.95, 10-90 %  0.27- 1.42 (6 takes)
+  41-mf  tinysol  0.55  iowa     0.72  vsco     0.67   all: median  0.67, 10-90 %  0.35- 1.12 (7 takes)
+  46-mf  tinysol  1.08  iowa     0.82  vsco     0.43   all: median  0.85, 10-90 %  0.55- 1.22 (7 takes)
+  50-mf  tinysol  0.43  iowa     0.71  vsco     0.23   all: median  0.44, 10-90 %  0.32- 0.80 (7 takes)
+  55-mf  tinysol  1.31  iowa     0.38  vsco      -     all: median  1.09, 10-90 %  0.28- 1.37 (6 takes)
+  60-mf  tinysol  0.67  iowa     0.24  vsco     0.11   all: median  0.24, 10-90 %  0.11- 0.81 (7 takes)
+  65-mf  tinysol  0.43  iowa     0.74  vsco     0.14   all: median  0.49, 10-90 %  0.21- 0.81 (7 takes)
+  70-mf  tinysol  0.11  iowa     0.34  vsco      -     all: median  0.26, 10-90 %  0.04- 0.55 (6 takes)
+  41-ff  tinysol  0.84  iowa     0.84  vsco     0.26   all: median  0.84, 10-90 %  0.43- 1.09 (7 takes)
+  46-ff  tinysol  0.98  iowa     1.12  vsco     0.63   all: median  1.12, 10-90 %  0.80- 1.73 (7 takes)
+  50-ff  tinysol  0.81  iowa     0.46  vsco     0.43   all: median  0.61, 10-90 %  0.40- 1.16 (7 takes)
+  55-ff  tinysol  0.26  iowa     0.99  vsco      -     all: median  0.65, 10-90 %  0.19- 1.33 (6 takes)
+  60-ff  tinysol  0.38  iowa     0.63  vsco     0.06   all: median  0.55, 10-90 %  0.04- 0.86 (7 takes)
+  65-ff  tinysol  0.64  iowa     0.73  vsco     0.13   all: median  0.64, 10-90 %  0.17- 1.38 (7 takes)
+  70-ff  tinysol  0.40  iowa     0.49  vsco      -     all: median  0.44, 10-90 %  0.17- 0.85 (6 takes)
+
+the players' spread (std of log wander across players within a cell, mean over 21 cells): 0.506
+the notes' spread (std of log wander across cells within a player and dynamic, mean over 9): 0.539
+  tinysol: 21 cells, geometric mean wander 0.66 cents
+  iowa   : 21 cells, geometric mean wander 0.67 cents
+  vsco   : 15 cells, geometric mean wander 0.24 cents
+  tinysol / iowa: x0.98 on 21 shared cells, the log ratio's sd 0.62
+  tinysol / vsco: x3.05 on 15 shared cells, the log ratio's sd 0.63
+  iowa / vsco: x2.94 on 15 shared cells, the log ratio's sd 0.65

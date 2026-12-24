@@ -1429,6 +1429,40 @@ for _b in ("v74", "v88", "v88h"):
 SEED_OFFSETS_R33 = (67003, 74017, 81019, 88037)
 for _k, _o in enumerate(SEED_OFFSETS_R33, 9):
     TB_VERSIONS[f"v74r{_k}"] = dict(TB_VERSIONS["v74"], seed_offset=_o)
+# Round 33 (w2-brass.md 33.1-33.3): the lip's slow wander set from one target. The target: a line of
+# log slow pitch wander in the note per dynamic through the takes' pooled cell medians (TinySOL,
+# Iowa, VSCO-2 CE; `tb_wander33.py target`). The note's wander is linear in the lip's drive (the
+# transfer's own slope on lip_gain +0.08, `tb_wander33.py mechanism`), so lip_gain = v74's x target /
+# v74's wander (seeds 0-8), knot by knot (`tb_wander33.py law`). B-flat 2 mf's steepening 1.5 in both
+# (32.2). F2 ff and F2 pp keep v74's; at the pp cells where v86 moves the tongue's gap (B-flat 2,
+# D3, G3, C4) the start keeps v74's lip (spliced from 0.12-0.15 s, as v86).
+_t89 = dict(TB_VERSIONS["v74"]["note_table"])
+_t89["lip_gain"] = {d: dict(kn) for d, kn in _t89["lip_gain"].items()}
+_t89["lip_gain"]["pp"][46] = 1.82
+_t89["lip_gain"]["mf"].update({41: 1.48, 46: 1.03})
+_t89["steep_gain"] = dict(_t89["steep_gain"], mf={**_t89["steep_gain"]["mf"], 46: 1.5})
+TB_VERSIONS["v89h"] = dict(TB_VERSIONS["v74"], note_table=_t89)
+TB_VERSIONS["v89"] = dict(TB_VERSIONS["v89h"], start_splice={
+    "base": "v89h", "t0": 0.12, "t1": 0.15, "over": {"pp": {"lip_gain": {46: 3.0}}}})
+_t90 = dict(_t89)
+_t90["lip_gain"] = {
+    "pp": {41: 0.5, 46: 1.82, 50: 4.71, 55: 11.11, 60: 18.72, 65: 3.24, 70: 11.36},
+    "mf": {41: 1.48, 46: 1.03, 50: 2.61, 55: 3.21, 60: 1.88, 65: 1.08, 70: 12.39},
+    "ff": {41: 1.5, 46: 0.38, 50: 2.48, 55: 4.18, 60: 4.01, 65: 1.39, 70: 2.78}}
+TB_VERSIONS["v90h"] = dict(TB_VERSIONS["v74"], note_table=_t90)
+TB_VERSIONS["v90"] = dict(TB_VERSIONS["v90h"], start_splice={
+    "base": "v90h", "t0": 0.12, "t1": 0.15, "over": {"pp": {"lip_gain": {46: 3.0, 50: 3.0, 55: 3.0, 60: 3.0}}}})
+# v91: G3 pp's breath noise alone (no law over the blowing pressure: a power law in gamma leaves
+# 3.2 dB rms against 3.3 for one value, w2-brass.md 33.4): 0.012 -> 0.005, where its air at 0.2-1 kHz
+# meets the takes' median; held note only (a tongue-gap cell)
+_t91 = dict(TB_VERSIONS["v74"]["note_table"])
+_t91["noise"] = dict(_t91["noise"], pp={**_t91["noise"]["pp"], 55: 0.005})
+TB_VERSIONS["v91h"] = dict(TB_VERSIONS["v74"], note_table=_t91)
+TB_VERSIONS["v91"] = dict(TB_VERSIONS["v91h"], start_splice={
+    "base": "v91h", "t0": 0.12, "t1": 0.15, "over": {"pp": {"noise": {55: 0.012}}}})
+for _b in ("v89", "v90", "v91"):
+    for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
+        TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)

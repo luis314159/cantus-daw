@@ -103,6 +103,10 @@ SAME_AS_V74 = {   # the cells where a version renders v74's samples, by construc
     "v86": lambda midi, dyn: not (dyn == "pp" and midi in (46, 50, 55, 60)),
     "v88": lambda midi, dyn: not (midi == 41 and dyn in ("ff", "pp")),     # round 31: F2 ff and pp only
     "v88h": lambda midi, dyn: not (midi == 41 and dyn == "ff"),
+    # round 33: v89 at F2 mf, B-flat 2 mf and pp; v90 everywhere but F2 ff and pp; v91 at G3 pp
+    "v89": lambda midi, dyn: (midi, dyn) not in ((41, "mf"), (46, "mf"), (46, "pp")),
+    "v90": lambda midi, dyn: (midi, dyn) in ((41, "ff"), (41, "pp")),
+    "v91": lambda midi, dyn: (midi, dyn) != (55, "pp"),
 }
 
 
