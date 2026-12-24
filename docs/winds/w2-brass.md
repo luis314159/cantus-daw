@@ -3636,6 +3636,58 @@ v74's held note stays bit-identical after it.
   integration window reaches back from the attack, and the floor is under it. Nothing in either
   source shows a pitched buzz before the tongue.
 
+### 29.2 pp's start: the suspects ranked (step B)
+
+`tb_attack29.py rank v74` (`docs/winds/w2-brass-swap26/rank-pp-start.txt`). Each suspect is
+spliced into v74's own render. v74 was checked IDENTICAL (`tb_bitid`, B-flat 2 and F4, all three
+dynamics) after the code change, and every spliced render keeps v74's samples bit for bit after
+150 ms. Excess = the model's centroid re held minus the take's, mean over 20-40 ms of the course
+(t 0 = 20 ms before the onset):
+
+| pp cell | v74 excess | overshoot 0 | t_tongue 30 ms | press_follow 0 | steep_off | tongue_gap 0 | noise 0 |
+|---|---|---|---|---|---|---|---|
+| F2 | +2.59 | +2.25 | +0.85 | +2.61 | +2.56 | **+0.82** | +2.60 |
+| B-flat 2 | +3.08 | +2.67 | +1.35 | +2.89 | +3.06 | **+1.32** | +3.10 |
+| D3 | +0.71 | +0.23 | -1.21 | +0.49 | +0.68 | -0.97 | +0.70 |
+| G3 | +1.92 | +1.64 | +0.45 | +1.75 | +1.90 | **+0.10** | +1.94 |
+| C4 | +0.31 | -0.12 | -1.51 | -0.01 | +0.30 | -1.91 | +0.32 |
+| F4 | -3.45 | -4.33 | -4.66 | -3.45 | -3.45 | -2.88 | -3.49 |
+| B-flat 4 | -2.48 | -3.96 | -3.81 | -2.48 | -2.51 | -3.77 | -2.44 |
+
+The attack distance (`att`, JND, v74 -> gap): F2 11.83 -> 11.30, B-flat 2 14.89 -> 14.75, D3 15.76
+-> 15.46, G3 15.18 -> 15.05, C4 13.92 -> 14.68, F4 8.87 -> 10.11, B-flat 4 8.31 -> 7.58.
+`t_tongue` lowers F4 / B-flat 4's (8.87 -> 6.29, 8.31 -> 6.75) and raises every lower cell's.
+
+- **The tongue's gap is the bright start.** Lips held apart at the release (`tongue_gap` 3) start
+  the low pp notes on an open, bright flow. Off, B-flat 2's excess falls 3.08 -> 1.32 (more than
+  the third 29.0 asks), F2's 2.59 -> 0.82 and G3's 1.92 -> 0.10. It overshoots where the excess
+  was small (D3 -0.97, C4 -1.91). The overshoot, the press, the steepening and the noise each move
+  it by 0.5 ERB or less. `t_tongue` darkens as much, but it also takes the start 4-7 dB down.
+- **"pp starts bright" holds only up to G3.** F4 and B-flat 4 pp start too dull (-3.45 / -2.48)
+  and too slow (-14 / -16 dB at 20 ms against the takes' -10 / -7). The gap does not cure that.
+- **The attack distance barely moves while the brightness error halves.** At 10 ms of the course
+  v74 reads -12.4 ERB where the take reads +1.0. That is the span before the onset, where the take
+  holds its recording floor (29.1) and v74 is silent. That floor may dominate the attack distance,
+  which leads to the amendment below.
+
+### 29.0 amended (2026-12-24, before any candidate was read with it)
+
+- **The attack distance with the floor equalised.** Before any fit, the attack distance and round
+  26's yardstick are read three ways on the same short window (`tb_attack29.py floor v74`):
+  - `raw`: round 26's reading;
+  - `floor`: each side given the other's own measured floor. The floor is the clip from its start
+    to 10 ms before its onset, as a noise of that spectrum and level re held, over the whole clip.
+    The model gets the take's floor; the take gets nothing, since v74 has none; the two real
+    trombones get each other's.
+  - `gated`: the span before 5 ms ahead of the onset silenced in all three.
+
+  **`floor` is this round's reading** (it equalises the recording and removes no sample of a take);
+  `gated` is its check. Round 26's 2.13x (attack) and 1.61x (total) are restated with it in 29.3.
+  Every candidate's attack distance from here on is the `floor` reading.
+- **Step B2's scope.** The tongue's gap only, three values per pp cell, F2 to C4. F4 and B-flat 4 pp
+  stay as v74 in this candidate. A `t_tongue` change at F4-B-flat 4 pp would be a separate candidate
+  with its own rule, written before it is fitted, and judged alone.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

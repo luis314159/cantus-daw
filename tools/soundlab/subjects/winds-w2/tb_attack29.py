@@ -237,6 +237,106 @@ def rank(ver, notes, out):
             show_rank(m, row, ver)
 
 
+def floor_of(x):
+    """(segment, rms re held): the clip's own floor, from its start to 10 ms before its onset
+    (none when fewer than 5 ms are kept)."""
+    i = onset(x)
+    seg = np.asarray(x[:max(i - int(0.010 * SR), 0)], float)
+    held = float(np.sqrt(np.mean(np.asarray(x[i + int(0.5 * SR):i + int(1.0 * SR)], float) ** 2)))
+    if len(seg) < int(0.005 * SR) or held <= 0:
+        return None, 0.0
+    return seg, float(np.sqrt(np.mean(seg ** 2))) / held
+
+
+def add_floor(y, fl, seed=29):
+    """y with a noise of the floor's spectrum and level re held (`fl` = floor_of(another clip))
+    added over its whole length."""
+    seg, rel = fl
+    y = np.asarray(y, float)
+    if seg is None or rel <= 0:
+        return y
+    n = len(y)
+    S0 = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
+    f0 = np.fft.rfftfreq(len(seg), 1 / SR)
+    F = np.fft.rfftfreq(n, 1 / SR)
+    g = np.sqrt(np.interp(F, f0, S0))
+    Z = np.fft.rfft(np.random.default_rng(seed).standard_normal(n)) * g
+    z = np.fft.irfft(Z, n)
+    i = onset(y)
+    held = float(np.sqrt(np.mean(y[i + int(0.5 * SR):i + int(1.0 * SR)] ** 2)))
+    return y + z * (rel * held / max(float(np.sqrt(np.mean(z ** 2))), 1e-20))
+
+
+def gate(y):
+    """Silence before 5 ms ahead of the onset (a 2 ms rise): the pre-onset span gated."""
+    y = np.array(y, float)
+    i = max(onset(y) - int(0.005 * SR), 0)
+    r = int(0.002 * SR)
+    a = max(i - r, 0)
+    y[:a] = 0.0
+    y[a:i] *= np.linspace(0.0, 1.0, i - a, endpoint=False)
+    return y
+
+
+def floor_cell(midi, dyn, ver):
+    """One cell, on the short window as round 26's yardstick: the take against the model and against
+    the other real trombone, read three ways: as round 26 (raw), with each side given the other's
+    floor (floor), with the pre-onset span gated in all three (gated)."""
+    import lip_trombone as LT
+    import tb_swap26 as W
+    e = W.take(midi, dyn, ("tinysol-trombone",))
+    ei = W.take(midi, dyn, ("iowa-trombone",))
+    if e is None or ei is None:
+        return {"error": "no pair of takes"}
+    f = C.midi_hz(midi)
+    xr, xo = C.read(e).astype(float), C.read(ei).astype(float)
+    ym, _ = LT.tb_render(midi, dyn, W.DUR, version=ver)
+    ym = np.asarray(ym, float)
+    fr, fo, fm = floor_of(xr), floor_of(xo), floor_of(ym)
+    ways = {"raw": (xr, xo, xr, ym),
+            "floor": (add_floor(xr, fo), add_floor(xo, fr), add_floor(xr, fm), add_floor(ym, fr)),
+            "gated": (gate(xr), gate(xo), gate(xr), gate(ym))}
+    row = {"take": e["path"], "other": ei["path"], "floor_db": {k: (20 * np.log10(v[1]) if v[1] > 0 else None)
+                                                             for k, v in (("take", fr), ("other", fo), ("model", fm))}}
+    (a, b), Ln = W.aligned([xr, xo], 3.3)
+    tn = min(2.5, Ln / SR - 0.35)
+    for k, (r1, o1, r2, m2) in ways.items():
+        (a, b), _ = W.aligned([r1, o1], Ln / SR)
+        (a2, m2_), _ = W.aligned([r2, m2], Ln / SR)
+        row[k] = {"real_vs_real": W.dist(W.features(a, f, tn), W.features(b, f, tn)),
+                  "real_vs_model": W.dist(W.features(a2, f, tn), W.features(m2_, f, tn))}
+    return row
+
+
+def floor_table(out):
+    rows = {p.stem[6:]: json.loads(p.read_text()) for p in sorted(out.glob("floor-*.json"))}
+    rows = {k: v for k, v in rows.items() if "error" not in v}
+    print(f"{len(rows)} cells; per part: model / other trombone, median of the per-cell ratios (cells where the model is farther)")
+    for way in ("raw", "floor", "gated"):
+        s = []
+        for part in ("att", "exc", "mf0", "fluct", "mod", "total"):
+            m = np.array([v[way]["real_vs_model"][part] for v in rows.values()])
+            o = np.array([v[way]["real_vs_real"][part] for v in rows.values()])
+            r = m / np.maximum(o, 1e-9)
+            s.append(f"{part} {np.median(m):.1f}/{np.median(o):.1f} = {np.median(r):.2f} ({int((r > 1).sum())})")
+        print(f"  {way:5s} " + "  ".join(s))
+    for k, v in rows.items():
+        print(f"  {k:6s} floor dB re held take {v['floor_db']['take']} other {v['floor_db']['other']} model {v['floor_db']['model']}"
+              + "  att model/other: " + "  ".join(f"{w} {v[w]['real_vs_model']['att']:.1f}/{v[w]['real_vs_real']['att']:.1f}"
+                                                   for w in ("raw", "floor", "gated")))
+
+
+def floor_run(ver, cells, out):
+    for midi, dyn in cells:
+        p = out / f"floor-{midi}-{dyn}.json"
+        if p.exists():
+            continue
+        row = floor_cell(midi, dyn, ver)
+        p.write_text(json.dumps(C.jl(row)))
+        print(f"{midi}-{dyn} done", flush=True)
+    floor_table(out)
+
+
 def main(argv):
     out = OUT
     if "--out" in argv:
@@ -247,6 +347,14 @@ def main(argv):
     if argv and argv[0] == "shape":
         sets = (argv[1] if len(argv) > 1 else "tinysol-trombone,iowa-trombone").split(",")
         shape(sets, out)
+        return 0
+    if argv and argv[0] == "floor":     # python -I tb_attack29.py floor v74 [41-pp,...]
+        cells = ([(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")] if len(argv) > 2
+                 else [(m, d) for m in C.INSTRUMENTS["trombone"]["targets"] for d in DYNS])
+        floor_run(argv[1], cells, out)
+        return 0
+    if argv and argv[0] == "floortable":
+        floor_table(out)
         return 0
     if argv and argv[0] == "rank":
         notes = [int(u) for u in argv[2].split(",")] if len(argv) > 2 else list(C.INSTRUMENTS["trombone"]["targets"])
