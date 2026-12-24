@@ -2415,6 +2415,23 @@ pub fn demo_voice(sr: f32) -> Vec<f32> {
                     );
                     chain.extend(c[..k].iter().map(|co| (*co, [0.0; 2])));
                 }
+                // Under the hiss, the voice it sits in (an "s" in running speech carries the
+                // vowels around it): a voiced body, harmonics of 150 Hz through an "e"'s
+                // formants under 3 kHz, fading across the "s" — so the band window draws a
+                // voice's curve with the "s" on top, as a sung or spoken take shows it.
+                let body: Vec<(f32, f32)> = (1..)
+                    .map(|h| h as f32 * 150.0)
+                    .take_while(|f| *f < 3_000.0)
+                    .map(|f| {
+                        let w: f32 = [(500.0f32, 90.0f32, 1.0f32), (1_700.0, 140.0, 0.35)]
+                            .iter()
+                            .map(|(fc, bw, g)| g / (1.0 + ((f - fc) / bw).powi(2)))
+                            .sum::<f32>()
+                            + 0.01;
+                        (f, w)
+                    })
+                    .collect();
+                let body_norm: f32 = body.iter().map(|(_, w)| w).sum();
                 for i in 0..n {
                     let tt = i as f32 / sr;
                     let env = (tt / 0.012).min(1.0) * ((len - tt) / 0.02).clamp(0.0, 1.0);
@@ -2422,7 +2439,12 @@ pub fn demo_voice(sr: f32) -> Vec<f32> {
                     for (co, z) in chain.iter_mut() {
                         x = tdf(co, z, x);
                     }
-                    out.push(level * env * x * 2.0);
+                    let fade = 0.5 - 0.35 * (tt / len);
+                    let v: f32 = body
+                        .iter()
+                        .map(|(f, w)| w * (std::f32::consts::TAU * f * tt).sin())
+                        .sum();
+                    out.push(level * env * (x * 2.0 + fade * v / body_norm * 2.5));
                 }
             }
         }

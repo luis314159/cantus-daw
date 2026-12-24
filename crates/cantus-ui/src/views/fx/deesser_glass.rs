@@ -23,8 +23,16 @@ use std::fmt::Write as _;
 /// The band window's axis: frequency and level.
 const F0: f32 = 300.0;
 const F1: f32 = 20_000.0;
-const DB0: f32 = -12.0;
-const DB1: f32 = -66.0;
+/// The band window's scale: 54 dB tall (the board's −12 … −66), its top following the
+/// signal in 12 dB steps between −12 and +12 dB — a loud "s" keeps its peak and what was
+/// taken inside the glass instead of running flat along the ceiling.
+const SPAN_DB: f32 = 54.0;
+const TOP_MIN: f32 = -12.0;
+const TOP_MAX: f32 = 12.0;
+/// Headroom over the loudest point before the scale steps up, dB; and how long a quieter
+/// spectrum waits before the scale steps down, s (it never pumps with every "s").
+const TOP_ROOM: f32 = 3.0;
+const TOP_HOLD_S: f64 = 3.0;
 
 /// The band window's plot (board): its left, right, top and foot.
 const PX0: f32 = GLASS.0 + 40.0;
@@ -43,8 +51,8 @@ fn f_at(x: f32) -> f32 {
 }
 
 /// The plot's y of a level (board).
-fn dy(db: f32) -> f32 {
-    let f = ((db - DB0) / (DB1 - DB0)).clamp(0.0, 1.0);
+fn dy(db: f32, top: f32) -> f32 {
+    let f = ((top - db) / SPAN_DB).clamp(0.0, 1.0);
     PY0 + (PY1 - PY0) * f
 }
 
@@ -322,11 +330,17 @@ pub(super) fn window(
     let (gx, gy, gw, _) = GLASS;
     let (lo, hi) = ds::band_edges(dss.lo_hz, dss.hi_hz, st.sr);
     // What is drawn: the last "s" and its cut, or (none yet) the spectrum now and the cut now.
-    let (cut, spec): (f32, &[f32]) = if st.face.last_s.len() == POINTS {
-        (st.face.last_s_cut, &st.face.last_s)
+    // Drawn smoothed over a third of an octave (the analyser's sixth resolves a voice's
+    // single harmonics into steps): the curve a mix engineer reads, as the board draws it.
+    let mut shown = std::mem::take(&mut st.face.shown);
+    let cut = if st.face.last_s.len() == POINTS {
+        smooth(&st.face.last_s, &mut shown);
+        st.face.last_s_cut
     } else {
-        (st.history.back().map_or(0.0, |c| c.gr_db), &st.spec_in)
+        smooth(&st.spec_in, &mut shown);
+        st.history.back().map_or(0.0, |c| c.gr_db)
     };
+    let spec: &[f32] = &shown;
     st.face.now.window_cut = cut;
     let g = 10f32.powf(-cut / 20.0);
     let gain_db = |i: usize| 20.0 * (1.0 + (g - 1.0) * st.cut_amp[i]).abs().max(1e-4).log10();
@@ -344,19 +358,59 @@ pub(super) fn window(
     let near_x = |x: f32| hover.is_some_and(|q| (q.x - x).abs() < grab_w);
     let drag = st.drag;
     let first = (0..POINTS).find(|&i| super::point_hz(i) >= F0).unwrap_or(0);
+    // The scale's top: the loudest point drawn plus headroom, in 12 dB steps; up at once,
+    // down only after the spectrum has wanted less for a while.
+    let peak = spec[first..]
+        .iter()
+        .copied()
+        .fold(f32::NEG_INFINITY, f32::max);
+    let want = (12.0 * ((peak + TOP_ROOM) / 12.0).ceil()).clamp(TOP_MIN, TOP_MAX);
+    let clock = ui.input(|i| i.time);
+    let top = match st.face.top {
+        Some(t) if want > t => want,
+        Some(t) if want < t => {
+            let since = *st.face.top_low_since.get_or_insert(clock);
+            if clock - since >= TOP_HOLD_S {
+                want
+            } else {
+                t
+            }
+        }
+        Some(t) => t,
+        None => want,
+    };
+    if want >= top {
+        st.face.top_low_since = None;
+    }
+    st.face.top = Some(top);
+    st.face.now.window_top_db = top;
+    st.face.now.window_peak_db = peak;
     let mut pts = std::mem::take(&mut st.pts);
     let mut buf = std::mem::take(&mut st.face.buf);
     with_brush(&ui.painter_at(m.r(gx, gy, gw, GLASS.3)), |b| {
         // The grid and its words.
-        for db in [-24.0f32, -36.0, -48.0, -60.0] {
-            b.hline(plot.left(), plot.right(), m.p(0.0, dy(db)).y, k, p.pgrid);
+        for step in 1..=4 {
+            let db = top - 12.0 * step as f32;
+            b.hline(
+                plot.left(),
+                plot.right(),
+                m.p(0.0, dy(db, top)).y,
+                k,
+                p.pgrid,
+            );
             buf.clear();
-            let _ = write!(buf, "\u{2212}{:.0}", -db);
+            if db < -0.5 {
+                let _ = write!(buf, "\u{2212}{:.0}", -db);
+            } else if db > 0.5 {
+                let _ = write!(buf, "+{db:.0}");
+            } else {
+                buf.push('0');
+            }
             mono(11.0, p.p_dim).put(
                 b,
                 s,
                 m,
-                (PX0 - 6.0, dy(db) + 4.0),
+                (PX0 - 6.0, dy(db, top) + 4.0),
                 30.0,
                 Align2::RIGHT_CENTER,
                 Src::Str(&buf),
@@ -406,7 +460,7 @@ pub(super) fn window(
         }
         b.area(&pts, plot.bottom(), with_alpha(p.cyan, 0.13));
         // The output's fill, what was taken hatched over the input, the two lines.
-        let at = |i: usize, db: f32| m.p(fx(super::point_hz(i)), dy(db));
+        let at = |i: usize, db: f32| m.p(fx(super::point_hz(i)), dy(db, top));
         pts.clear();
         for (i, v) in spec.iter().enumerate().skip(first) {
             pts.push(at(i, v + gain_db(i)));
@@ -698,6 +752,24 @@ pub(super) fn window(
             frame::tr("face.sibilus.glass_tip"),
             Caps::NONE,
         );
+    }
+    st.face.shown = shown;
+}
+
+/// `src` smoothed into `out` (same length): a triangular window five points to each side,
+/// a sixth of an octave on the analyser's 200 points (no allocation once grown).
+fn smooth(src: &[f32], out: &mut Vec<f32>) {
+    const HALF: usize = 5;
+    out.clear();
+    for i in 0..src.len() {
+        let (a, z) = (i.saturating_sub(HALF), (i + HALF).min(src.len() - 1));
+        let (mut sum, mut wsum) = (0.0f32, 0.0f32);
+        for (j, v) in src.iter().enumerate().take(z + 1).skip(a) {
+            let w = (HALF + 1 - i.abs_diff(j)) as f32;
+            sum += w * v;
+            wsum += w;
+        }
+        out.push(sum / wsum);
     }
 }
 

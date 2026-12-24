@@ -120,6 +120,10 @@ pub struct Now {
     pub recent: usize,
     /// The cut the band window's hatch was drawn for (the last "s"'s deepest), dB.
     pub window_cut: f32,
+    /// The band window's top (its scale follows the signal, in 12 dB steps) and the loudest
+    /// point of the spectrum it drew, dB.
+    pub window_top_db: f32,
+    pub window_peak_db: f32,
 }
 
 /// What the face remembers between frames.
@@ -142,6 +146,12 @@ pub struct Face {
     pub(super) quiet: usize,
     /// When a column last came into the history (the UI clock).
     pub(super) fed_at: Option<f64>,
+    /// The band window's top, dB (none before the first frame), and since when (UI clock)
+    /// the spectrum has wanted a lower one: it rises at once and falls only after a hold.
+    pub(super) top: Option<f32>,
+    pub(super) top_low_since: Option<f64>,
+    /// The spectrum as the band window draws it (smoothed), rewritten each frame.
+    pub(super) shown: Vec<f32>,
 }
 
 impl Face {
@@ -656,19 +666,28 @@ fn knob_cell(
     let fade = |col: Color32| if off { with_alpha(col, 0.45) } else { col };
     let track = if kn.r > 30.0 { 0.10 } else { 0.08 };
     // Within the cell, so two neighbours never touch (Spanish «LIBERACIÓN ANTICIPACIÓN»): a
-    // longer name is set smaller, by at most 2.5 pt.
+    // longer name first loses its letter-spacing (a capital's tracking is the cheapest room),
+    // and only then is set smaller, by at most 1.5 pt.
     let room = kn.cell.2 - 2.0;
-    let tw = text_w(
-        b,
-        s,
-        m,
-        &cond(kn.label_size, p.label, track),
-        Src::Key(kn.label),
-    );
-    let size = if tw > room {
-        (kn.label_size * room / tw).max(kn.label_size - 2.5)
+    let wide = |b: &Brush, tr: f32| {
+        text_w(
+            b,
+            s,
+            m,
+            &cond(kn.label_size, p.label, tr),
+            Src::Key(kn.label),
+        )
+    };
+    let (size, track) = if wide(b, track) <= room {
+        (kn.label_size, track)
     } else {
-        kn.label_size
+        let tight = wide(b, 0.0);
+        let size = if tight > room {
+            (kn.label_size * room / tight).max(kn.label_size - 1.5)
+        } else {
+            kn.label_size
+        };
+        (size, 0.0)
     };
     cond(size, fade(p.label), track).put(
         b,
@@ -896,11 +915,43 @@ pub(super) fn bank<const N: usize>(
         .spec()
         .param(key)
         .map_or("", |i| frame::tr(i.label_key));
-    let kw = (w - 3.0 * (N as f32 - 1.0)) / N as f32;
+    // Equal paddles, as the board draws them, while every word fits one with its margins;
+    // otherwise each paddle as wide as its word needs and the rest shared out equally, so
+    // every word keeps the same side margin (English «Removed», Spanish «Banda completa»).
+    let avail = w - 3.0 * (N as f32 - 1.0);
+    let kw = avail / N as f32;
+    let mut widths = [kw; N];
+    {
+        let mut need = [0.0f32; N];
+        with_brush(ui.painter(), |b| {
+            for (i, word) in words.iter().enumerate() {
+                let tw = text_w(
+                    b,
+                    s,
+                    m,
+                    &sans(11.5, p.ink, Weight::SemiBold),
+                    Src::Key(word),
+                );
+                need[i] = tw + 30.0;
+            }
+        });
+        if need.iter().any(|n| *n > kw) {
+            let total: f32 = need.iter().sum();
+            for (wd, n) in widths.iter_mut().zip(need) {
+                *wd = if total <= avail {
+                    n + (avail - total) / N as f32
+                } else {
+                    avail * n / total
+                };
+            }
+        }
+    }
     let mut out = [Rect::NOTHING; N];
     let mut pick = None;
+    let mut px = x;
     for (i, word) in words.iter().enumerate() {
-        let r = (x + i as f32 * (kw + 3.0), y, kw, h);
+        let r = (px, y, widths[i], h);
+        px += widths[i] + 3.0;
         let rect = m.r(r.0, r.1, r.2, r.3);
         let resp = ui.interact(rect, ui.id().with(("ds-face-bank", key, i)), Sense::click());
         let label = frame::tr(word);

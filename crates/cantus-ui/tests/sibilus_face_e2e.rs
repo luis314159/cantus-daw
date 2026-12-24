@@ -531,3 +531,39 @@ fn the_s_window_reads_what_the_engine_runs() {
         "at rest, the face asks for no frame"
     );
 }
+
+/// A loud "s" (the demo voice through the real DSP: its spectrum passes −12 dB, the board's
+/// ceiling) keeps its peak, and so what was taken under it, inside the band window: the
+/// scale steps up to hold it, and holds while nothing new arrives.
+#[test]
+fn a_loud_s_keeps_its_peak_inside_the_band_window() {
+    use cantus_ui::views::fx::deesser;
+    use cantus_ui::views::fx::unit_view::set_view;
+    set_view("sibilus", "window");
+    let mut r = Rig::new();
+    let (strip, fx) = (r.strip, r.fx);
+    deesser::demo_setup(&mut r.app, strip, fx);
+    deesser::demo_feed(&mut r.app);
+    r.frames(3);
+    let now = r.now();
+    assert!(
+        now.window_peak_db > -12.0,
+        "the demo's s is louder than the board's ceiling: {now:?}"
+    );
+    assert!(
+        now.window_peak_db <= now.window_top_db,
+        "the peak stays under the window's top: {now:?}"
+    );
+    assert!(
+        now.window_top_db - 54.0 < now.window_peak_db && now.window_top_db <= 12.0,
+        "the scale follows the signal, no further: {now:?}"
+    );
+    assert_eq!(
+        (now.window_top_db / 12.0).fract(),
+        0.0,
+        "the top steps by 12 dB"
+    );
+    let top = now.window_top_db;
+    r.frames(4);
+    assert_eq!(r.now().window_top_db, top, "the scale holds at rest");
+}
