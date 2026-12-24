@@ -40,6 +40,9 @@ pub mod tel {
     pub const CPU_NS: usize = 45;
     pub const LATENCY: usize = 46;
     pub const NEWEST_CARD: usize = 47;
+    /// r51:faces5 — the newest voice's amplifier envelope stage: 0 idle, 1 attack, 2 decay,
+    /// 3 sustain, 4 release (the face's dot on its envelope).
+    pub const ENV2_STAGE: usize = 48;
 }
 
 #[derive(Clone)]

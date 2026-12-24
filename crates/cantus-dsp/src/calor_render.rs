@@ -6,6 +6,7 @@ use super::super::voice::Shared;
 use super::super::CARDS;
 use super::{tel, Calor, CHUNK, LANES, TAIL};
 use crate::par::{add_into, clear_lane, run_each, Parallel, Serial};
+use crate::va::EnvStage;
 
 impl Calor {
     /// Render added into `left`/`right`. Returns whether anything but zeros was written.
@@ -160,7 +161,7 @@ impl Calor {
     /// What the editor draws: the frame's slots, then the cards, the level into the
     /// filter, the newest voice's cutoff and envelopes, the quality, the CPU.
     pub fn telemetry(&self, t: &mut [f32]) {
-        if t.len() < 48 {
+        if t.len() <= tel::ENV2_STAGE {
             return;
         }
         t[0] = self.alloc.active() as f32;
@@ -186,5 +187,16 @@ impl Calor {
         t[tel::CPU_NS] = self.cpu_ns;
         t[tel::LATENCY] = self.latency() as f32;
         t[tel::NEWEST_CARD] = if v.active { v.card as f32 } else { -1.0 };
+        t[tel::ENV2_STAGE] = if v.active {
+            match v.env[1].stage {
+                EnvStage::Idle => 0.0,
+                EnvStage::Attack => 1.0,
+                EnvStage::Decay => 2.0,
+                EnvStage::Sustain => 3.0,
+                EnvStage::Release => 4.0,
+            }
+        } else {
+            0.0
+        };
     }
 }
