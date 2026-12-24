@@ -4291,6 +4291,28 @@ F2 pp, spliced from 0.5 s (`f2-fit-pp.txt`; takes: rise 204 / 284 ms, peak +6.5 
 Frozen as **v88h** (F2 ff alone, `cell_params`) and **v88** (v88h plus F2 pp's spliced start), with
 r1-r8 on the four judging seeds and the four extra ones.
 
+### 31.4 Step 2's plan: the loud start's steepening let in later (written before the fit)
+
+v87 scaled the steepened part by 0.25 through the whole start. That lowered the attack's peak, but
+it left the colour at 100 ms too dark (C4 ff by 2.1 ERB). Step 2 lets the steepening in over time
+instead.
+
+- **The ramp.** `steep_ramp` (a0, T): the steepened part times a raised cosine, from a0 at the
+  tongue to 1 at T ms. It is spliced into v74 at the same five cells (G3, C4, F4, B-flat 4 ff and
+  F4 mf), and the splice's crossfade starts at max(120 ms, T), lasting 30 ms.
+- **Few parameters.** a0 is held at v87's 0.25, which set the peak. One T is shared by all five
+  cells, from {60, 100, 140} ms.
+- **The target, the real takes' own spread.** `tb_attack31.py spread` reads every real take of
+  each cell: TinySOL, Iowa, and the semitone either side, as the listener's cell holds them. The
+  target is the range of their centroid re held at 100 ms.
+- **The choice, on seed 0.**
+  - Eligible are the T whose attack's peak is at most v87's + 1 dB at every cell, and that keep
+    partials 2-5 within 30.0's gate.
+  - Among those, the T that puts the most cells' centroid at 100 ms inside the takes' range is
+    kept. Ties go to the smaller summed attack distance.
+- **The candidate.** It is frozen as v89 and judged by 31.0 on seeds 1-4. If v88 and v89 both
+  pass, v90 = both together is judged as well.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
