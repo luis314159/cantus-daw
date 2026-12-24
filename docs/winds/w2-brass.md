@@ -3561,6 +3561,48 @@ is started.
   shape. Its test: closed share 0.05-0.20 at the columns with h2/h3 within 3 dB, and the soft
   low notes' centroid within the TinySOL neighbours' spread before any refit of the steepening.
 
+## 29. Round 29 (2026-12-24): the attack, on v74
+
+The attack is still the largest gap (26.1: 2.13 times two real trombones' distance, farther in
+21 of 21 cells). The coordinator's order: (1) the soft precursor, its shape per take in both
+sources with the segmentation's cut moved back, to decide whether it is the player's; if it is,
+sized on TinySOL and judged alone; (2) pp's bright start (+3.8 ERB at B-flat 2 pp, 26.2), its
+causes ranked by swaps before anything changes. Every change is confined to the first ~150 ms, so
+v74's held note stays bit-identical after it.
+
+### 29.0 The stopping rule (written before the first reading)
+
+- **Confined by construction.** A candidate is v74's own render with only its start replaced
+  (`start_splice` in `lip_trombone.py`): the variant (v74 with start-only overrides) is rendered,
+  aligned to v74 within half a period at the splice, and crossfaded into v74's render by a raised
+  cosine over 120-150 ms after the tongue; from 150 ms on the samples are v74's, bit for bit (checked
+  on every candidate cell). The precursor is added only in the render's pre-roll, before the
+  tongue (v74 is silent there), so it touches no sample of v74's note.
+- **Step A, the precursor's shape (read once, no fit).** `tb_attack29.py shape`: every trombone take
+  in TinySOL and Iowa (Iowa's cut moved 150 ms back), the 2 ms RMS level each ms from the earliest
+  readable time to 40 ms after the onset. Per take: the lead's level (30-5 ms before the onset) re
+  the held note; the lead's slope against the main rise's (dB/ms; the main rise from the onset to
+  -6 dB re held); the plateau's length (how long before the main rise the level stays within 6 dB of
+  the lead's); the lead's pitchedness at the note (autocorrelation at the period) and its centroid.
+  **It is the player's only if, in both sources:** (1) at least half the readable takes show a
+  plateau (the lead's slope at most 0.3 of the main rise's, and where the floor is readable, the lead
+  10 dB or more above it); (2) the plateaus' median level agrees within 6 dB between the sources;
+  (3) the lead is pitched at the note (median 0.5 or more) in both. Otherwise it is not modelled.
+- **Step A2, only if the player's.** One switch, the precursor sized from step A's TinySOL medians
+  (level per dynamic, the plateau's length): no sweep. Judged alone: the TinySOL ladder once; Iowa
+  once only if it at least equals v74 (median 0.80, one feature over 1.5, no listener failure).
+- **Step B, pp's bright start: the ranking first (read only, one pass).** `tb_attack29.py rank` at
+  the seven pp cells: each suspect switched off (to its held value) in the start only, spliced into
+  v74; read the centroid re held at 20 / 40 / 60 ms and the attack distance (`att`, JND) to the
+  TinySOL take. Suspects, fixed now: the tongue's overshoot, the tongue's ramp (`t_tongue`), the press
+  set before the tongue, the steepening's following of the start's pressure, the lip's start
+  damping, the breath's noise at the start. One pass, no second list.
+- **Step B2.** The top-ranked suspect only (if it closes at least a third of B-flat 2 pp's start
+  excess): one sweep of three values per pp cell on the take's centroid re held at 20-40 ms, the best
+  of three kept, frozen; the TinySOL ladder once; Iowa once only if it at least equals v74.
+- **Then stop.** The two candidates are judged apart; together only if each passes alone. If
+  neither passes, the round stops and reports which measured quantity is still in conflict.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
