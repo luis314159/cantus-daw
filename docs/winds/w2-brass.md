@@ -4159,6 +4159,112 @@ names what the held note pays. The rule is not applied backwards to v87.
 - A candidate that fails is reported with the part that failed. No second candidate per step is
   fitted after a reading on the judging seeds.
 
+### 31.1 F2's swell: the cause (step 1, diagnosis, nothing fitted)
+
+**How the listener reads the rise.** `battery.readings`' `rise_ms` is the time from 10 % to 90 %
+of the total short-term loudness's mean over the steady window. That window runs from 0.25 s or
+20 % of the note after the onset to 15 % before its end, at most 1.6 s. `tb_f2_31.py curve` reads
+the same quantities on the real takes and on the renders (`f2-curve.txt`).
+
+**The measurement is sound at F2.** On the real F2 takes and their semitone neighbours (TinySOL
+and Iowa, ff and pp), it gives 54-284 ms at ff and 76-284 ms at pp. All of them reach their steady
+loudness by about 100 ms (ff 85-162 %, pp 50-109 % at 100 ms). The slowest is TinySOL's F#2 ff,
+which climbs from 74 % to 101 % at 300 ms.
+
+**What v74 does instead, at both dynamics:**
+- an early burst from the tongue's push, 55-84 % of steady at 25-50 ms (at pp already 73-76 % at
+  25 ms, against the takes' 14-31 %);
+- a dip to 50-70 % at 100-150 ms;
+- a slow climb that reaches steady at 400-1000 ms.
+
+Partials 2-5 are 6-9 dB under steady at 25-100 ms (the takes' are within 2 dB by 100 ms). The
+held loudness also wanders by 8-12 % at ff, against the takes' 4-10 %, so the 90 % crossing
+falls anywhere from 302 to 904 ms with the seed.
+
+**Inside the model** (`tb_f2_31b.py inside`, `f2-inside.txt`, seeds 0 and 1). At ff the mouth
+pressure is 101-111 % of held by 100 ms, so the breath arrives in time. The bore's pressure does
+not: its fundamental is -2.8 to -3.9 dB at 100 ms and -1.4 to -2.0 at 200 ms, and on seed 1 it
+stays about 1 dB low until 800 ms. The flow is nearer its steady level early.
+
+**Whole-note switches per seed** (`tb_f2_31b.py switch`, seeds 0-2; `f2-switch.txt`,
+`f2-sg.txt`, `f2-pp.txt`, `f2-oboe.txt`, `f2-ffpress.txt`). Each entry is the rise in ms on
+seeds 0 / 1 / 2.
+
+F2 ff, v74 302 / 904 / 496:
+
+| switch | rise (ms) | what else changes |
+|---|---|---|
+| the steepening off | 242 / 278 / 362 | wander 2.3-3.9 %, air 4-8 kHz -55 to -58 dB (v74 -24 to -32), the octave misreading on seed 2 gone; held sharpness 0.74 against the takes' 1.10-1.34 |
+| the breath's wander off | 360 / 358 / 506 | wander 5.8-7.4 % |
+| the noise off | 302 / 906 / 482 | air -31 to -42 dB |
+| `steep_gain` 0.75 | 300 / 358 / 494 | held sharpness 1.07 / 1.21 / 1.25 (takes 1.10 / 1.34; v74 1.47 / 1.86 / 1.81); air -44 / -38 / -35 (takes up to -31.3); no octave misreading; peak +3 to +4 dB (takes +9.1 / +11.6) |
+| `steep_gain` 2.5 | 50 / 60 / 48 | wander 1.5-1.9 %, peak +10 to +12; held sharpness 2.4-2.5, air -14 to -17, the octave misread on all three |
+| the press freed (`press_follow` 0) | 72 / 904 / 16 | inconsistent: seed 2 bursts to 187 % then dips |
+| mouth pressure +10 % in the take-off (`settle` (-0.1, 100 ms)) | 38 / 266 / 414 | peak +11.4 / +8.7 / +10.3 dB |
+| mouth pressure +20 % in the take-off | 12 / 38 / 16 | peak +13 to +16, loudness 127-175 % early (too much) |
+
+F2 pp, v74 400 / 318 / 468:
+
+| switch | rise (ms) | what else changes |
+|---|---|---|
+| the steepening off | 390 / 310 / 468 | none to speak of |
+| the noise off | 400 / 318 / 468 | none to speak of |
+| the press freed | 162 / 146 / runaway | seed 2 runs away: loudness 7x steady, peak +31 dB |
+| the tongue gap 0 | 262 / 228 / runaway | seed 2 runs away |
+| the tongue's ramp 30 ms | runaway on all three | |
+| mouth pressure +10 % in the take-off | 274 / 240 / 354 | peak +6.6 / +7.0 / +6.9 (takes +4.1 / +6.5) |
+| mouth pressure +20 % in the take-off | 204 / 158 / 228 | peak +7.1 / +7.5 / +7.4 |
+
+**The causes:**
+1. **F2 takes off barely above its threshold.** After the push the note converges slowly from a
+   weak start, as a limit cycle near its threshold does, over 400-1000 ms. The noise draw does not
+   set the length: with the noise off the rises and their spread are unchanged. A slightly higher
+   mouth pressure in the take-off only shortens the rise at both dynamics, and narrows its spread
+   at ff from 302-904 to 38-414 ms.
+   - This is the oboe's suspect in part: a take-off barely above threshold, but at F2 it does not
+     grow out of the noise.
+   - At pp the margin is thin both ways. Removing the press or the tongue's gap shortens the rise
+     on two seeds and runs away on the third, so the start has to be pushed gently.
+2. **At ff the steepening sits near its shock onset, where the added part is most sensitive to
+   amplitude. This part lives in the held note.**
+   - It turns the bore's slow build into a slower loudness build.
+   - It turns the breath's 2.5 % wander into a 8-12 % loudness wander.
+   - It makes the held note too bright and seed-dependent (sharpness 1.47-1.86 against the takes'
+     1.10-1.34).
+   - It makes the air at 4-8 kHz: the floor between the partials is the steepening's.
+   - It makes the octave misreading (seed 2).
+
+   F2 ff's AIR and PITCH failures therefore share this cause. Its BLUNT does not, in the same way:
+   the listener's peak is a 2 ms envelope against the steady RMS, so the takes' +9 to +12 dB is a
+   shocked, peaky waveform in the first periods. Less steepening in the held note lowers it (+3 to
+   +4 dB at 0.75), and a firmer take-off restores it (+9 to +11 at +10 %).
+
+**What the held note pays.** At ff, cause 2 can only be removed in the held note. Its
+`steep_gain` knot at F2 ff from 1.0 to about 0.75 moves the held sharpness into the takes' range,
+air under theirs and the wander down. The ladder's reading of that is part of the judgement
+(30.0 as amended, since the held note changes).
+
+### 31.2 F2's fix: the plan (written before the fit)
+
+**F2 ff, a held-note change** (`cell_params` at (41, ff), the whole note):
+- `steep_gain` from {0.65, 0.75, 0.85}. The value whose held sharpness on seed 0 is nearest the
+  takes' mean (1.22) is kept.
+- With it, a take-off pressure share `s` from {0.05, 0.10, 0.15} (`settle` (-s, 100 ms)). The
+  smallest `s` is kept for which, on seed 0, the rise is at most the cell's slowest take (264 ms)
+  and the attack's peak is at least the takes' median less 1 dB (+7.6) and at most their highest
+  plus 2 dB (+13.6).
+
+**F2 pp, a start-only change**, spliced through `start_splice` from 0.5 s, crossfaded to 0.6 s:
+- `s` from {0.10, 0.15, 0.20}. The smallest is kept for which the rise on seed 0 is at most the
+  cell's slowest take (284 ms) and the peak at most the takes' highest plus 2 dB.
+- Seed 0 already read +10 % at 274 ms with the whole note (31.1), so the spliced render is read
+  to confirm it.
+
+**Frozen as one candidate (v88).** It is judged by 30.0 as amended, because F2 ff's held note
+changes, with 31.0's (d) and (e) reported for the starts. Seeds 1 and 2 were seen in the
+diagnosis above, though no value was chosen on them. The four extra seeds (38069, 45007, 52021,
+60013), never rendered, are therefore read too, as an untouched check.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
