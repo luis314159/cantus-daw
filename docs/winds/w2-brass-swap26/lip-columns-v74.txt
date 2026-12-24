@@ -1,0 +1,36 @@
+Bb2_f   measured closed 0.05 peak    90 deg  h2   -9.2 h3  -15.6 h4  -22.0 h5  -28.3 dB  odd/even   -6.4 dB
+  46ff (as is)                        closed 0.49 peak    94 deg  h2   -7.8 h3  -34.7 h4  -21.8 h5  -41.3 dB  odd/even  -26.2 dB
+       (rounds 24-25 fold)            closed 0.48 peak    96 deg  h2   -7.9 h3  -34.8 h4  -22.1 h5  -41.8 dB  odd/even  -26.2 dB
+Bb2_mp  measured closed 0.10 peak   144 deg  h2  -15.7 h3  -19.2 h4  -27.7 h5  -24.1 dB  odd/even   -2.5 dB
+  46mf (as is)                        closed 0.49 peak    95 deg  h2   -8.0 h3  -32.5 h4  -21.9 h5  -38.8 dB  odd/even  -23.8 dB
+       (rounds 24-25 fold)            closed 0.38 peak   112 deg  h2   -9.4 h3  -36.2 h4  -31.2 h5  -56.8 dB  odd/even  -26.7 dB
+F3_f    measured closed 0.15 peak   108 deg  h2   -9.6 h3  -19.2 h4  -25.1 h5  -27.0 dB  odd/even   -9.0 dB
+  53ff (as is)                        closed 0.41 peak   106 deg  h2  -11.1 h3  -22.3 h4  -30.5 h5  -28.7 dB  odd/even  -10.3 dB
+       (rounds 24-25 fold)            closed 0.29 peak   179 deg  h2  -13.4 h3  -29.8 h4  -52.7 h5  -39.5 dB  odd/even  -16.0 dB
+F3_mp   measured closed 0.05 peak   162 deg  h2  -15.5 h3  -19.4 h4  -36.5 h5  -24.5 dB  odd/even   -2.8 dB
+  53mf (as is)                        closed 0.43 peak   103 deg  h2  -10.4 h3  -23.2 h4  -27.7 h5  -28.9 dB  odd/even  -11.8 dB
+       (rounds 24-25 fold)            closed 0.41 peak   165 deg  h2  -10.6 h3  -23.7 h4  -28.6 h5  -30.5 dB  odd/even  -12.4 dB
+Bb3_f   measured closed 0.10 peak   108 deg  h2  -11.9 h3  -20.2 h4  -21.8 h5  -30.7 dB  odd/even   -8.4 dB
+  58ff (as is)                        closed 0.41 peak   106 deg  h2  -11.5 h3  -21.9 h4  -32.6 h5  -28.8 dB  odd/even   -9.6 dB
+       (rounds 24-25 fold)            closed 0.38 peak   110 deg  h2  -11.7 h3  -22.3 h4  -33.7 h5  -30.2 dB  odd/even  -10.0 dB
+Bb3_mp  measured closed 0.10 peak   162 deg  h2  -18.1 h3  -26.8 h4  -24.1 h5  -30.2 dB  odd/even   -8.1 dB
+  58mf (as is)                        closed 0.30 peak   126 deg  h2  -18.7 h3  -22.9 h4  -30.1 h5  -54.4 dB  odd/even   -4.5 dB
+       (rounds 24-25 fold)            closed 0.27 peak   131 deg  h2  -19.0 h3  -23.7 h4  -31.7 h5  -57.1 dB  odd/even   -4.9 dB
+D4_f    measured closed 0.20 peak   108 deg  h2  -14.5 h3  -22.5 h4  -26.1 h5  -26.8 dB  odd/even   -6.9 dB
+  62ff (as is)                        closed 0.39 peak   112 deg  h2  -12.7 h3  -21.4 h4  -42.0 h5  -29.8 dB  odd/even   -8.1 dB
+       (rounds 24-25 fold)            closed 0.00 peak   203 deg  h2  -19.0 h3  -27.5 h4  -47.0 h5  -37.0 dB  odd/even   -8.0 dB
+D4_mp   measured closed 0.15 peak   162 deg  h2  -22.8 h3  -24.9 h4  -32.6 h5  -29.6 dB  odd/even   -1.3 dB
+  62mf (as is)                        closed 0.29 peak   128 deg  h2  -19.1 h3  -23.2 h4  -30.0 h5  -48.0 dB  odd/even   -4.4 dB
+       (rounds 24-25 fold)            closed 0.00 peak   181 deg  h2  -30.7 h3  -35.1 h4  -37.1 h5  -64.6 dB  odd/even   -5.3 dB
+F4_f    measured closed 0.15 peak   144 deg  h2  -16.6 h3  -15.2 h4  -20.9 h5  -29.9 dB  odd/even   +0.2 dB
+  65ff (as is)                        closed 0.34 peak   119 deg  h2  -15.4 h3  -21.5 h4  -34.9 h5  -35.9 dB  odd/even   -6.0 dB
+       (rounds 24-25 fold)            closed 0.00 peak   155 deg  h2  -16.2 h3  -22.1 h4  -31.3 h5  -41.3 dB  odd/even   -5.9 dB
+F4_mp   measured closed 0.10 peak   144 deg  h2  -23.0 h3  -22.5 h4  -21.3 h5  -29.7 dB  odd/even   -2.7 dB
+  65mf (as is)                        closed 0.35 peak   117 deg  h2  -14.9 h3  -21.3 h4  -36.7 h5  -34.4 dB  odd/even   -6.2 dB
+       (rounds 24-25 fold)            closed 0.00 peak   239 deg  h2   -6.3 h3  -14.8 h4  -32.0 h5  -34.4 dB  odd/even   -8.5 dB
+Ab4_f   measured closed 0.10 peak   144 deg  h2  -16.8 h3  -27.6 h4  -24.5 h5  -29.2 dB  odd/even   -9.2 dB
+  68ff (as is)                        closed 0.32 peak   124 deg  h2  -17.2 h3  -22.1 h4  -31.4 h5  -45.5 dB  odd/even   -5.1 dB
+       (rounds 24-25 fold)            closed 0.00 peak   183 deg  h2  -22.9 h3  -30.7 h4  -40.1 h5  -55.1 dB  odd/even   -7.8 dB
+Ab4_mp  measured closed 0.10 peak   180 deg  h2  -15.3 h3  -16.5 h4  -29.4 h5  -32.0 dB  odd/even   -1.3 dB
+  68mf (as is)                        closed 0.32 peak   124 deg  h2  -17.0 h3  -22.0 h4  -31.7 h5  -43.6 dB  odd/even   -5.1 dB
+       (rounds 24-25 fold)            closed 0.00 peak   180 deg  h2  -34.9 h3  -38.3 h4  -56.4 h5  -51.6 dB  odd/even   -3.2 dB
