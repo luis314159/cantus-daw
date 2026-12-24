@@ -1227,9 +1227,11 @@ fn spectrum(
             s,
             m,
             sans(11.0, p.lcd_dim, false),
-            (PX0 - 6.0, PY1 + 15.0),
+            // Beside the levels' column, not under its «−72» (a line apart they touched at
+            // 150 %), still left of the first frequency.
+            (PX0 - 4.0, PY1 + 15.0),
             30.0,
-            Align2::RIGHT_CENTER,
+            Align2::LEFT_CENTER,
             "Hz",
         );
         // Nyquist, the plot's right edge, and Carson's edge left of it.
