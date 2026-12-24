@@ -10,6 +10,10 @@ use support::*;
 
 /// An app with Latitudo on the first strip, its editor open.
 fn with_stereo() -> (CantusApp, StripId, EffectId) {
+    // These tests read the cards of before: this thread's Latitudo wears Classic (round 51's
+    // river is `latitudo_face_e2e.rs`'s).
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("latitudo", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Stereo);

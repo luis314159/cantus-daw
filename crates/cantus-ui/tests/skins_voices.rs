@@ -56,6 +56,11 @@ fn every_tone_unit_paints_its_second_voice() {
         "tonus",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // And Latitudo's side (round 51's river draws it in its board's orange).
+    cantus_ui::views::fx::unit_view::set_view(
+        "latitudo",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut missing = Vec::new();
     for (theme_name, theme) in [
         ("slate", cantus_ui::theme::slate()),

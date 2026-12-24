@@ -142,6 +142,7 @@ const COMPOSED: &[&str] = &[
     "deesser",
     "limiter",
     "space",
+    "latitudo",
 ];
 
 fn vertices_in(

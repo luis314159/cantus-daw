@@ -610,3 +610,9 @@ fn terminus() {
 fn spatium() {
     fits(EffectKind::Space);
 }
+
+// r51:faces5 — Latitudo's river.
+#[test]
+fn latitudo() {
+    fits(EffectKind::Stereo);
+}

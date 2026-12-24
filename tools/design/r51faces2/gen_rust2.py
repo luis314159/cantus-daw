@@ -133,6 +133,9 @@ EXTRA = {
                      grip_line="#5b2b29"),
     "spatium": dict(black="#000000", white="#ffffff", badge_ink="#0c0d24", eq_ink="#2a0d2c",
                     danger="#ff7b6b"),
+    "latitudo": dict(black="#000000", white="#ffffff", lamp="#62e6a6", disc_ink="#0b1512",
+                     rock_on0="#3a5a4d", rock_on1="#4b6e60", bezel0="#0a0f0d", bezel1="#2b3833",
+                     bar_ground="#030706"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).

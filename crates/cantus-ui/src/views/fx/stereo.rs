@@ -40,8 +40,24 @@ use std::collections::VecDeque;
 
 #[path = "stereo_map.rs"]
 mod map;
+/// The river, the face of round 51.
+#[path = "stereo_river.rs"]
+pub mod river;
+#[path = "stereo_river_glass.rs"]
+mod river_glass;
 #[path = "stereo_scope.rs"]
 mod scope;
+
+use super::board::Faces;
+
+/// Its two faces: the river (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "latitudo",
+    own: ("river", "face.latitudo.new"),
+};
+
+/// A point this close to the centre is no sound (a silent block's points, as packed).
+const QUIET: f32 = 1.5e-3;
 
 /// Vectorscope points kept: about half a second.
 pub const SCOPE_POINTS: usize = 1_536;
@@ -75,6 +91,15 @@ pub struct State {
     chips: frame::ChipText,
     /// The Haas card's warning, per frequency and language.
     comb: Option<(u32, crate::i18n::Locale, String)>,
+    /// What the river remembers (round 51).
+    pub river: river::River,
+    /// The points the last telemetry brought with sound (0: none new, or silence).
+    pub fresh: usize,
+    /// The last telemetry that came with sound: the readings the river holds while the
+    /// sound has stopped (ADR 0192).
+    pub held: Option<[f32; 64]>,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 /// The displays as the last frame laid them out.
@@ -105,7 +130,9 @@ impl Geometry {
 
 impl State {
     /// Take what the telemetry brought since the last frame: new points into the scope,
-    /// this frame's correlation into the three-second memory.
+    /// this frame's correlation into the three-second memory. Points of silence (a stopped
+    /// song's units still run their blocks) are not taken: the scope and its readings hold
+    /// what was last heard (ADR 0192).
     pub fn ingest(&mut self, t: &[f32; 64]) {
         let new = match self.last_seq {
             Some(last) => telemetry::since(t[telemetry::SEQ], last),
@@ -113,7 +140,17 @@ impl State {
         }
         .min(latitudo::POINTS as u32) as usize;
         self.last_seq = Some(t[telemetry::SEQ]);
-        for j in latitudo::POINTS - new..latitudo::POINTS {
+        let start = latitudo::POINTS - new;
+        let loud = (start..latitudo::POINTS).any(|j| {
+            let (l, r) = unpack_point(t[telemetry::POINTS_AT + j]);
+            l.abs() > QUIET || r.abs() > QUIET
+        });
+        self.fresh = if loud { new } else { 0 };
+        if !loud {
+            return;
+        }
+        self.held = Some(*t);
+        for j in start..latitudo::POINTS {
             if self.points.len() == SCOPE_POINTS {
                 self.points.pop_front();
             }
@@ -150,6 +187,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "stereo"), &mut st, ui);
+    // The face chosen is the user's for every Latitudo, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.stereo = st;
     out
 }
@@ -171,19 +212,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [tel[telemetry::PEAK_L], tel[telemetry::PEAK_R]],
         hold: [tel[telemetry::PEAK_L], tel[telemetry::PEAK_R]],
     });
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Stereo,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, sr)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, sr)
+        } else {
+            river::body_ui(host, st, ui, s, body, &tel, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The river moves only while sound comes through (or a handle is held): silent, it
+    // holds and asks for no frame (ADR 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.river.live(),
+        ..out
+    }
 }
 
 /// The cards' widths at 100 %, from what they hold.
