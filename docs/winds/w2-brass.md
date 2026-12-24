@@ -3226,6 +3226,81 @@ What the attack needs is not a slower breath but a start that is darker at ff wh
 2-5 still rise with the fundamental (the lip's closure through the start, 25.1's missing
 third parameter), and a soft precursor 20-30 ms before the onset.
 
+## 27. Round 27 (2026-12-23): the lips' closure, read again and sized on Copley & Strong
+
+The order was the coordinator's: (1) the lips' closure as the missing third lip parameter, sized
+on Copley & Strong's measurements (not the takes), aiming at a darker ff start with partials 2-5
+still rising with the fundamental; judged alone before (2) the soft precursor and (3) pp's bright
+start.
+
+### 27.1 The closure was misread: v74's lips close too long, not never
+
+Before sizing anything the lip's opening was looked at directly (`h` over the steady note): at
+A-flat 4 mf v74's lips are shut 31 % of the time, yet rounds 24-25 read "closed 0.00" there.
+`tb_lip24.py` folded the opening on a whole-sample period; at A-flat 4 (106.3 samples) the fold
+slides through every phase in the 0.8 s read and smears the closure (and the harmonics) away.
+At B-flat 2 (380 samples) the error is small, which is why the low columns looked plausible.
+The reading now cuts each cycle at the band-passed opening's crossings and resamples it
+(`fold_cycles`); `tb_lip24.py columns v74` reads every column both ways
+(`docs/winds/w2-brass-swap26/lip-columns-v74.txt`):
+
+| column | measured closed / h2 / h3 | v74, cycle fold | v74, rounds 24-25's fold |
+|---|---|---|---|
+| B-flat 2 f | 0.05 / -9.2 / -15.6 | 0.49 / -7.8 / -34.7 | 0.48 / -7.9 / -34.8 |
+| B-flat 2 mp | 0.10 / -15.7 / -19.2 | 0.49 / -8.0 / -32.5 | 0.38 / -9.4 / -36.2 |
+| F3 f | 0.15 / -9.6 / -19.2 | 0.41 / -11.1 / -22.3 | 0.29 / -13.4 / -29.8 |
+| F3 mp | 0.05 / -15.5 / -19.4 | 0.43 / -10.4 / -23.2 | 0.41 / -10.6 / -23.7 |
+| B-flat 3 f | 0.10 / -11.9 / -20.2 | 0.41 / -11.5 / -21.9 | 0.38 / -11.7 / -22.3 |
+| B-flat 3 mp | 0.10 / -18.1 / -26.8 | 0.30 / -18.7 / -22.9 | 0.27 / -19.0 / -23.7 |
+| D4 f | 0.20 / -14.5 / -22.5 | 0.39 / -12.7 / -21.4 | **0.00** / -19.0 / -27.5 |
+| D4 mp | 0.15 / -22.8 / -24.9 | 0.29 / -19.1 / -23.2 | **0.00** / -30.7 / -35.1 |
+| F4 f | 0.15 / -16.6 / -15.2 | 0.34 / -15.4 / -21.5 | **0.00** / -16.2 / -22.1 |
+| F4 mp | 0.10 / -23.0 / -22.5 | 0.35 / -14.9 / -21.3 | **0.00** / -6.3 / -14.8 |
+| A-flat 4 f | 0.10 / -16.8 / -27.6 | 0.32 / -17.2 / -22.1 | **0.00** / -22.9 / -30.7 |
+| A-flat 4 mp | 0.10 / -15.3 / -16.5 | 0.32 / -17.0 / -22.0 | **0.00** / -34.9 / -38.3 |
+
+So rounds 24-25's conclusions above B-flat 3 are withdrawn: B-flat 4 pp is not "too pure" nor
+"shut too long" by that reading, and 25.1's grid was fitted on smeared folds. What the measurement
+says instead: **the model's lips are shut 2-5 times too long at every column** (0.29-0.49 against
+0.05-0.20), the harmonics of the opening are near the measured ones above B-flat 3 (within 1-5 dB),
+and B-flat 2's opening lacks its third harmonic (odd/even -24 to -26 dB against -2.5 / -6.4).
+v74's lips pass through each other when they close (no contact): the overlap is the closure.
+
+### 27.2 The closure law sized on the columns
+
+The third parameter is how the lips meet: a light elastic contact (`contact`, Hertz-like
+`contact_exp` 1.5) with the tissue's loss while they touch (`contact_damp` 2, round 7's law).
+Swept at two columns, then read at all twelve (cost as 25.1: closed share in 0.05, h2 / h3 in
+3 dB; `docs/winds/w2-brass-swap26/lip-contact-sweeps.txt`, `lip-columns-contact0.1.txt`):
+
+| column | v74 | contact 0.03 | 0.1 | 0.3 | 1.0 |
+|---|---|---|---|---|---|
+| B-flat 2 f | 118.2 | | 49.9 | **32.9** | |
+| B-flat 2 mp | 87.1 | | 35.1 | **21.2** | |
+| F3 f | 28.4 | | **20.7** | | |
+| F3 mp | 62.3 | | **29.3** | | |
+| B-flat 3 f | 38.8 | | **22.7** | 35.2 | 43.8 |
+| B-flat 3 mp | **17.7** | 49.7 | 58.6 | | |
+| D4 f (held out) | 14.9 | | **8.8** | | |
+| D4 mp (held out) | **9.7** | | 24.2 | | |
+| F4 f | **19.0** | 23.4 | 28.0 | | |
+| F4 mp | 32.4 | | **9.9** | 16.5 | 35.1 |
+| A-flat 4 f | 22.7 | **18.6** | 23.8 | | |
+| A-flat 4 mp | **23.0** | 39.7 | 52.8 | | |
+
+- **The closure shortens** with the contact at every column (0.41 -> 0.29 / 0.24 / 0.18 at
+  B-flat 3 f for 0.1 / 0.3 / 1.0), but not to the measured 0.10: a contact stiff enough to
+  reach it (1.0) leaves an opening as pure as a sine (h2 -24, h3 -35 against -12 / -20).
+- **The loss does the work, not the stiffness**: 0.03 and 0.1 read alike. The loss while touching
+  is what gives B-flat 2 its third harmonic (odd/even -26 -> -7.0, measured -6.4; h3 -35 -> -19.8
+  at 0.3, measured -15.6).
+- **Above B-flat 3 at mp the contact makes the opening too pure** (B-flat 3 / A-flat 4 mp h2 -39 /
+  -31 against -18 / -15), while F4 mp gains. At f it helps up to D4 (the held-out D4 f 14.9 ->
+  8.8) and loses at F4.
+
+v79 is that law as knots: 0.3 at F2-B-flat 2, 0.2 at D3, 0.1 at G3-C4 ff (0.05 at G3 mf), off
+above C4 ff and from C4 at mf and pp (pp takes mf's; there is no pp column).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
