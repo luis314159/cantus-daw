@@ -313,7 +313,12 @@ fn inst_words_at(
     let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
     cantus_ui::views::inst::demo_setup(&mut app, track, kind);
     if let Some(e) = gravis {
-        cantus_ui::views::inst::bass::demo_engine(&mut app, track, e);
+        // r51:faces5 — Unda's frame too, each engine its own picture.
+        if kind == InstrumentKind::Wavetable {
+            cantus_ui::views::inst::wavetable::demo_engine(&mut app, track, e);
+        } else {
+            cantus_ui::views::inst::bass::demo_engine(&mut app, track, e);
+        }
     }
     app.open_inst_editor(track);
     // r51:faces4 — Fides's face is its Play view (the others' their Edit).
@@ -325,6 +330,7 @@ fn inst_words_at(
             | InstrumentKind::ElectricPiano
             | InstrumentKind::Analog
             | InstrumentKind::Bass
+            | InstrumentKind::Wavetable
     ) {
         cantus_ui::views::inst::View::Play
     } else {
@@ -655,6 +661,31 @@ fn gravis() {
         for locale in [Locale::Es, Locale::En] {
             for k in [0.75, 1.0, 2.0] {
                 check_inst_at(InstrumentKind::Bass, locale, k, Some(engine), &mut failures);
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} words that do not fit:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+// r51:faces5 — Unda's frame, each engine its own picture.
+#[test]
+fn unda() {
+    let mut failures = Vec::new();
+    for engine in [0, 1, 2] {
+        for locale in [Locale::Es, Locale::En] {
+            for k in [0.75, 1.0, 2.0] {
+                check_inst_at(
+                    InstrumentKind::Wavetable,
+                    locale,
+                    k,
+                    Some(engine),
+                    &mut failures,
+                );
             }
         }
     }

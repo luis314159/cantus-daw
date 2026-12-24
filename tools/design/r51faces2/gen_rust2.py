@@ -149,13 +149,17 @@ EXTRA = {
                    board_tint="#6a7a95", src_env="#e0a03a", src_lfo="#b07be0", src_cue="#5fb6d8",
                    src_ctl="#8cc04a", src_env_p="#8f5a00", src_lfo_p="#6a3fc4", src_cue_p="#1f6f93",
                    src_ctl_p="#4a7512"),
+    "unda": dict(black="#000000", white="#ffffff", src_env="#efb04f", src_lfo="#b79bff", src_note="#8f97ff",
+                 src_mpe="#ff8fc0", src_ctl="#9fd35c", src_env_p="#8f5a00", src_lfo_p="#6a3fc4",
+                 src_note_p="#4a50c8", src_mpe_p="#b0286a", src_ctl_p="#4d7a12", key_label="#474f6c",
+                 key_lit_label="#07222a"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
 LISTS = ("multiplex",)
 # The units whose boards set their room's colours with `use(theme)` beyond `THEMES` (Lamina's
 # glass and modulation violet): read after `use(room)`, room by room.
-ROOM_USE = ("lamina", "gravis")
+ROOM_USE = ("lamina", "gravis", "unda")
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 

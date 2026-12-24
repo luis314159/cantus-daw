@@ -43,6 +43,12 @@ fn opened(kind: InstrumentKind, view: View) -> CantusApp {
         "gravis",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // Unda's classic Play view of cards (round 51: the frame is its default,
+    // `unda_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "unda",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     let name = match kind {
         InstrumentKind::Wavetable => "unda",

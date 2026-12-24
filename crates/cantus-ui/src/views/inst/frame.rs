@@ -549,6 +549,10 @@ fn shell_body(
         spec.kind == InstrumentKind::Analog && app.inst.view == View::Play && analog::chain::on();
     // r51:faces5 — Gravis's bass too.
     let amp = spec.kind == InstrumentKind::Bass && app.inst.view == View::Play && bass::amp::on();
+    // r51:faces5 — Unda's frame too.
+    let unda = spec.kind == InstrumentKind::Wavetable
+        && app.inst.view == View::Play
+        && wavetable::front::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
@@ -557,7 +561,8 @@ fn shell_body(
         && !plan
         && !tine
         && !chain
-        && !amp)
+        && !amp
+        && !unda)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -595,6 +600,7 @@ fn shell_body(
         || tine
         || chain
         || amp
+        || unda
     {
         body_rect
     } else if station {
@@ -640,6 +646,8 @@ fn shell_body(
         View::Play if chain => analog::chain::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Gravis's bass: the board in the window.
         View::Play if amp => bass::amp::view(app, &mut view, track, spec, s, area),
+        // r51:faces5 — Unda's frame: the board in the window.
+        View::Play if unda => wavetable::front::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
             egui::ScrollArea::new([least.x > area.width() + 0.5, least.y > area.height() + 0.5])
                 .id_salt(("inst-play", track.0))
@@ -1055,6 +1063,11 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
         // r51:faces5
         InstrumentKind::Analog => Some((analog::chain::UNIT, analog::chain::NEW, "face.calor.new")),
         InstrumentKind::Bass => Some((bass::amp::UNIT, bass::amp::NEW, "face.gravis.new")),
+        InstrumentKind::Wavetable => Some((
+            wavetable::front::UNIT,
+            wavetable::front::NEW,
+            "face.unda.new",
+        )),
         _ => None,
     }
 }

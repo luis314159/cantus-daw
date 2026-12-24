@@ -53,6 +53,9 @@ pub mod tel {
     pub const LANES: usize = 29;
     pub const ALIVE: usize = 30;
     pub const OVERSAMPLE: usize = 31;
+    /// The keys sounding: their count here, then up to [`KEYS_MAX`] keys after it.
+    pub const KEYS: usize = 32;
+    pub const KEYS_MAX: usize = cantus_dsp::unda::METER_KEYS;
 }
 
 /// The parameter key of every modulatable value, in `cantus_dsp::unda::target` order.
@@ -543,6 +546,10 @@ impl InstrumentUnit for Unit {
         t[tel::LANES] = m.lanes as f32;
         t[tel::ALIVE] = 1.0;
         t[tel::OVERSAMPLE] = self.dsp.settings().oversample as f32;
+        t[tel::KEYS] = m.key_count as f32;
+        for (slot, key) in t[tel::KEYS + 1..].iter_mut().zip(&m.keys[..m.key_count]) {
+            *slot = *key as f32;
+        }
         t
     }
 }
