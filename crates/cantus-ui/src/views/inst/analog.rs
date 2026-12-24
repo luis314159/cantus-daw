@@ -25,6 +25,9 @@ use egui::{Pos2, Rect};
 
 #[path = "analog_cards.rs"]
 mod cards;
+/// r51:faces5 — the chain, Calor's face of its own (ADR 0190).
+#[path = "analog_chain.rs"]
+pub mod chain;
 #[path = "analog_draw.rs"]
 mod draw;
 #[path = "analog_edit.rs"]
@@ -46,6 +49,8 @@ pub struct State {
     pub selected_card: Option<usize>,
     /// A drag on the filter display: the cutoff and resonance it started from.
     drag: Option<(f32, f32)>,
+    /// r51:faces5 — what the chain face keeps between frames.
+    pub chain: chain::Face,
 }
 
 /// Telemetry slots (the DSP's `calor::tel`, from slot 8).

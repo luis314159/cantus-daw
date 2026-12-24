@@ -544,6 +544,9 @@ fn shell_body(
     let tine = spec.kind == InstrumentKind::ElectricPiano
         && app.inst.view == View::Play
         && epiano::tine::on();
+    // r51:faces5 — Calor's chain too.
+    let chain =
+        spec.kind == InstrumentKind::Analog && app.inst.view == View::Play && analog::chain::on();
     // r51:faces5 — Gravis's bass too.
     let amp = spec.kind == InstrumentKind::Bass && app.inst.view == View::Play && bass::amp::on();
     let bands = (!matches!(
@@ -553,6 +556,7 @@ fn shell_body(
         && !station
         && !plan
         && !tine
+        && !chain
         && !amp)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
@@ -589,6 +593,7 @@ fn shell_body(
         && tympanum::face::on())
         || plan
         || tine
+        || chain
         || amp
     {
         body_rect
@@ -631,6 +636,8 @@ fn shell_body(
         View::Play if plan => fides::plan::view(app, &mut view, track, spec, s, area),
         // r51:faces4 — Lamina's tine face: the board in the window.
         View::Play if tine => epiano::tine::view(app, &mut view, track, spec, s, area),
+        // r51:faces5 — Calor's chain: the board in the window.
+        View::Play if chain => analog::chain::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Gravis's bass: the board in the window.
         View::Play if amp => bass::amp::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
@@ -1045,6 +1052,8 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
             epiano::tine::NEW,
             "face.lamina.new",
         )),
+        // r51:faces5
+        InstrumentKind::Analog => Some((analog::chain::UNIT, analog::chain::NEW, "face.calor.new")),
         InstrumentKind::Bass => Some((bass::amp::UNIT, bass::amp::NEW, "face.gravis.new")),
         _ => None,
     }

@@ -31,6 +31,12 @@ fn opened(kind: InstrumentKind, view: View) -> CantusApp {
         "lamina",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // Calor's classic Play view of cards (round 51: the chain is its default,
+    // `calor_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "calor",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     // Gravis's classic Play view of cards (round 51: the bass is its default,
     // `gravis_face_e2e.rs` holds it).
     cantus_ui::views::fx::unit_view::set_view(

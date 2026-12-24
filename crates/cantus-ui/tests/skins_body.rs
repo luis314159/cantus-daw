@@ -143,6 +143,7 @@ const COMPOSED: &[&str] = &[
     "limiter",
     "space",
     "latitudo",
+    "calor",
     "gravis",
 ];
 

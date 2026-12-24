@@ -322,9 +322,13 @@ fn inst_words_at(
     app.open_inst_editor(track);
     // r51:faces4 — Fides's face is its Play view (the others' their Edit).
     // r51:faces4 — and Lamina's.
+    // r51:faces5 — and Calor's.
     app.inst.view = if matches!(
         kind,
-        InstrumentKind::Resonator | InstrumentKind::ElectricPiano | InstrumentKind::Bass
+        InstrumentKind::Resonator
+            | InstrumentKind::ElectricPiano
+            | InstrumentKind::Analog
+            | InstrumentKind::Bass
     ) {
         cantus_ui::views::inst::View::Play
     } else {
@@ -639,6 +643,12 @@ fn spatium() {
 #[test]
 fn latitudo() {
     fits(EffectKind::Stereo);
+}
+
+// r51:faces5 — Calor's chain.
+#[test]
+fn calor() {
+    fits_inst(InstrumentKind::Analog);
 }
 
 // r51:faces5 — Gravis's bass, each engine its own layout.
