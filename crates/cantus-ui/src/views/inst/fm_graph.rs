@@ -312,7 +312,7 @@ fn algorithm_field(
 const ALGS: usize = DX_ALGORITHMS.len();
 
 /// The 32 DX topologies as pictures in a floating kit menu.
-fn algorithm_popup(
+pub(super) fn algorithm_popup(
     app: &mut CantusApp,
     ui: &egui::Ui,
     track: TrackId,
@@ -428,6 +428,18 @@ fn dx7_field(app: &mut CantusApp, ui: &egui::Ui, track: TrackId, s: &Style, rect
     if c.open {
         parts::toggle_popup(ui, id.with("menu"));
     }
+    dx7_menu(app, ui, track, s, id.with("menu"), rect);
+}
+
+/// The DX7 field's menu (Import…, a cartridge's voices, Forget), under `rect`.
+pub(super) fn dx7_menu(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    s: &Style,
+    menu: egui::Id,
+    rect: Rect,
+) {
     let bank = app.inst.fm.bank.clone();
     let names: Vec<String> = bank
         .as_ref()
@@ -441,7 +453,7 @@ fn dx7_field(app: &mut CantusApp, ui: &egui::Ui, track: TrackId, s: &Style, rect
         items.push(Item::action(Src::Key("fm.import.forget")));
     }
     let anchor = Rect::from_min_size(rect.min, Vec2::new(s.s(200.0), rect.height()));
-    match parts::popup(ui, id.with("menu"), anchor, s, &items) {
+    match parts::popup(ui, menu, anchor, s, &items) {
         Some(0) => super::import_dialog(app, track),
         Some(i) if !names.is_empty() && i >= 2 && i < 2 + names.len() => {
             if let Some(v) = bank.as_ref().and_then(|b| b.get(i - 2)) {

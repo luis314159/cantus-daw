@@ -43,6 +43,8 @@ mod presets;
 mod sound;
 #[path = "fm_sysex.rs"]
 pub mod sysex;
+#[path = "fm_algo.rs"]
+pub mod algo;
 
 pub use presets::FACTORY_PRESETS;
 
@@ -76,6 +78,8 @@ pub struct State {
     spectrum: sound::Cache,
     /// A cartridge read from disk, waiting for a voice to be picked.
     pub bank: Option<Vec<sysex::DxVoice>>,
+    /// The algorithm face's own (round 51).
+    pub algo: algo::Face,
 }
 
 // ---- commands: each is one undo step -------------------------------------------------------
