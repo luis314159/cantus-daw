@@ -1,0 +1,19 @@
+The artificial listener on trombone-v85 (gates: the saxophone's thresholds / W2's calibrated ones)
+
+== trombone: 21 cells; 1 failures at the sax's thresholds, 2 at W2's
+  sax  41 soft: BLUNT: the attack peaks +1.7 dB over the steady; the pair's take +7.4, the median +6.9 (not 'de golpe')
+  W2   41 soft: BLUNT_pair 5.66 (real takes' 95th pct 3.72, the sax's 2.00)
+  W2   41 soft: BLUNT_med 5.21 (real takes' 95th pct 2.97, the sax's 1.00)
+  readings over the real takes' 90th percentile (model's median excess - the bar, JND):
+    E:top 5-12 kHz                           model   +3.9  bar   +2.0  over   +2.0
+    h2 re total (dB)                         model   +1.4  bar   +0.1  over   +1.3
+    t:high_fall                              model   +1.7  bar   +0.6  over   +1.1
+    t:low_fall                               model   +1.3  bar   +0.4  over   +0.9
+    E:presence 3-5 kHz                       model   +1.8  bar   +1.0  over   +0.8
+    t:order                                  model   +2.0  bar   +1.3  over   +0.8
+    air 0.2-1 kHz (dB)                       model   +0.7  bar   +0.4  over   +0.3
+    h4 re total (dB)                         model   +0.8  bar   +0.7  over   +0.1
+    t:high_t50                               model   +1.3  bar   +1.2  over   +0.1
+    h7 re total (dB)                         model   +1.8  bar   +1.7  over   +0.0
+
+

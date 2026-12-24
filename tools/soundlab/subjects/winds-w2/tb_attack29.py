@@ -382,7 +382,8 @@ def same(tag_a, tag_b):
     those that differ, the part after 150 ms of the tongue compared once each file's 0.5 x peak
     scaling is undone (the largest difference re the peak, and where the first one lies)."""
     from soundlab import audio
-    import modal_sax as S
+    import lip_trombone as LT
+    S = LT.S
     da, db_ = C.OUT / "renders" / f"trombone-{tag_a}", C.OUT / "renders" / f"trombone-{tag_b}"
     for pa in sorted(da.glob("trombone-*.wav")):
         pb = db_ / pa.name

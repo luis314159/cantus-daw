@@ -1388,6 +1388,12 @@ TB_VERSIONS["v84"] = dict(TB_VERSIONS["v81"], note_table=_t84)
 TB_VERSIONS["v85"] = dict(TB_VERSIONS["v74"], start_splice={
     "base": "v74", "t0": 0.12, "t1": 0.15,
     "over": {"pp": {"tongue_gap": {41: 0.0, 46: 0.0, 50: 1.0, 55: 0.0, 60: 2.0, 65: 3.0, 70: 3.0}}}})
+# v85's ladder: TinySOL 0.80 (1) as v74, but the listener fails F2 pp BLUNT (the attack +1.7 dB over
+# the steady, the take +7.4): at F2 the gap also gave the attack its peak. v86 (the one repair 29.0's
+# amendment allows): v85 with F2 pp's gap put back to v74's 3, nothing refitted
+TB_VERSIONS["v86"] = dict(TB_VERSIONS["v74"], start_splice={
+    "base": "v74", "t0": 0.12, "t1": 0.15,
+    "over": {"pp": {"tongue_gap": {41: 3.0, 46: 0.0, 50: 1.0, 55: 0.0, 60: 2.0, 65: 3.0, 70: 3.0}}}})
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)

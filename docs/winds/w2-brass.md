@@ -3687,6 +3687,12 @@ The attack distance (`att`, JND, v74 -> gap): F2 11.83 -> 11.30, B-flat 2 14.89 
 - **Step B2's scope.** The tongue's gap only, three values per pp cell, F2 to C4. F4 and B-flat 4 pp
   stay as v74 in this candidate. A `t_tongue` change at F4-B-flat 4 pp would be a separate candidate
   with its own rule, written before it is fitted, and judged alone.
+- **Second amendment (after v85's ladder, before v86 was rendered).** v85 equals v74 on TinySOL
+  but fails the listener once (29.5), so it fails the rule, and the rule is not relaxed. One repair
+  is allowed: **v86 = v85 with F2 pp's gap put back to v74's 3**, nothing refitted (it removes a
+  change rather than adding one). Then `same` against v74, the TinySOL ladder once, the listener;
+  Iowa once only if it at least equals v74 with 0 / 0 failures. If v86 fails anything, v74 stays
+  and round 29 closes: no third version.
 
 ### 29.3 Round 26's yardstick read again: the floor equalised, the span before the onset gated
 
