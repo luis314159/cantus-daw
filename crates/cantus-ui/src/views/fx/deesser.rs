@@ -53,12 +53,12 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::fmt::Write as _;
 
-/// The s-window, the default face since round 51.
-#[path = "deesser_window.rs"]
-pub mod window;
 /// Its three glasses: the meter bridge, the band window and the history.
 #[path = "deesser_glass.rs"]
 mod glass;
+/// The s-window, the default face since round 51.
+#[path = "deesser_window.rs"]
+pub mod window;
 
 /// Its two faces: the s-window (the default) and the cards before it.
 pub const FACES: Faces = Faces {
@@ -460,12 +460,7 @@ fn pump(st: &mut State, tel: &cantus_engine::Telemetry, hold: bool) -> usize {
 }
 
 /// The spectrum of what the analyser tap brought, and the split's shape for the settings.
-fn update_spectrum(
-    st: &mut State,
-    pairs: &VecDeque<(f32, f32)>,
-    s: &DeessSettings,
-    analyse: bool,
-) {
+fn update_spectrum(st: &mut State, pairs: &VecDeque<(f32, f32)>, s: &DeessSettings, analyse: bool) {
     let n = st.analyser.size();
     let sig = (
         pairs.len(),
@@ -2445,7 +2440,8 @@ pub fn demo_feed(app: &mut CantusApp) {
         return;
     };
     let sr = DEFAULT_SR;
-    let voice = demo_voice(sr);
+    // Three times over (4.7 s each): the s-window's history spans ten seconds, full in use.
+    let voice = demo_voice(sr).repeat(3);
     let mut d = Sibilus::new(sr);
     d.set(&tele::settings(&spec));
     let st = &mut app.fx.deesser;

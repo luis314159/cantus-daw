@@ -101,7 +101,11 @@ pub(super) fn bridge(
     let (x, y, w, h) = BRIDGE;
     let k = m.k;
     let last = st.history.back().copied().unwrap_or_default();
-    let level = if last.det_db > -119.0 { last.det_db } else { -120.0 };
+    let level = if last.det_db > -119.0 {
+        last.det_db
+    } else {
+        -120.0
+    };
     let cut = last.gr_db.max(0.0);
     let peak = st.face.now.peak_db;
     let mid = x + w * 0.56;
@@ -129,7 +133,11 @@ pub(super) fn bridge(
                 Align2::LEFT_CENTER,
                 Src::Key(name),
             );
-            b.rrect(m.r(x0, y + 14.0, x1 - x0, 13.0), 2.0 * k, Fill::Solid(p.deep));
+            b.rrect(
+                m.r(x0, y + 14.0, x1 - x0, 13.0),
+                2.0 * k,
+                Fill::Solid(p.deep),
+            );
             let g = bloom(p);
             let bar = |b: &mut Brush, a: f32, z: f32, c: Color32| {
                 if z - a > 0.2 {
@@ -221,26 +229,46 @@ pub(super) fn bridge(
                     (12.0, p.p_ink, p.p_dim),
                 );
             } else {
-                // Now and the deepest the history shows, as the classic cut lane prints.
+                // Now and the deepest the history shows, as the classic cut lane prints: laid
+                // from the bridge's right edge leftwards, so a longer word (Spanish «ahora»)
+                // takes room from the gap, never from the other reading.
                 let words = sans(11.0, p.p_dim, Weight::Medium);
-                for (i, (key, v)) in [("ds.tag.now", cut), ("ds.tag.peak", peak)]
-                    .into_iter()
-                    .enumerate()
-                {
-                    let lx = x1 + 16.0 + i as f32 * 84.0;
-                    words.put(b, s, m, (lx, y + 26.0), 28.0, Align2::LEFT_CENTER, Src::Key(key));
-                    let lw = text_w(b, s, m, &words, Src::Key(key)).max(24.0);
+                let right = BRIDGE.0 + BRIDGE.2 - 12.0;
+                let mut widths = [(0.0f32, 0.0f32); 2];
+                let pairs = [("ds.tag.now", cut), ("ds.tag.peak", peak)];
+                for (i, (key, v)) in pairs.into_iter().enumerate() {
                     buf.clear();
                     let _ = write!(buf, "{}", Minus(-v));
-                    reading(
+                    let num = text_w(b, s, m, &mono(12.0, p.p_ink), Src::Str(&buf));
+                    let unit = text_w(b, s, m, &words, Src::Str("dB")) + 4.0;
+                    widths[i] = (text_w(b, s, m, &words, Src::Key(key)), num + unit);
+                }
+                let total: f32 = widths.iter().map(|(w, r)| w + 4.0 + r).sum();
+                let gap = (right - x1 - 10.0 - total).clamp(6.0, 14.0);
+                let mut rx = right;
+                for (i, (key, v)) in pairs.into_iter().enumerate().rev() {
+                    buf.clear();
+                    let _ = write!(buf, "{}", Minus(-v));
+                    let (l, _) = reading(
                         b,
                         s,
                         m,
                         (&buf, "dB"),
-                        (lx + lw + 4.0, y + 26.0),
-                        Align2::LEFT_CENTER,
+                        (rx, y + 26.0),
+                        Align2::RIGHT_CENTER,
                         (12.0, p.p_ink, p.p_dim),
                     );
+                    let lw = widths[i].0;
+                    words.put(
+                        b,
+                        s,
+                        m,
+                        (l - 4.0, y + 26.0),
+                        lw + 4.0,
+                        Align2::RIGHT_CENTER,
+                        Src::Key(key),
+                    );
+                    rx = l - 4.0 - lw - gap;
                 }
             }
         }
@@ -301,20 +329,21 @@ pub(super) fn window(
     };
     st.face.now.window_cut = cut;
     let g = 10f32.powf(-cut / 20.0);
-    let gain_db =
-        |i: usize| 20.0 * (1.0 + (g - 1.0) * st.cut_amp[i]).abs().max(1e-4).log10();
+    let gain_db = |i: usize| 20.0 * (1.0 + (g - 1.0) * st.cut_amp[i]).abs().max(1e-4).log10();
     let plot = Rect::from_min_max(m.p(PX0, PY0), m.p(PX1, PY1));
     st.face.hits.plot = plot;
     let area = Rect::from_min_max(m.p(PX0, PY0 - 18.0), m.p(PX1, PY1));
-    let resp = ui.interact(area, ui.id().with("ds-face-window"), Sense::click_and_drag());
+    let resp = ui.interact(
+        area,
+        ui.id().with("ds-face-window"),
+        Sense::click_and_drag(),
+    );
     let hover = resp.hover_pos();
     let (xl, xh) = (m.p(fx(lo), 0.0).x, m.p(fx(hi), 0.0).x);
     let grab_w = 7.0 * k;
     let near_x = |x: f32| hover.is_some_and(|q| (q.x - x).abs() < grab_w);
     let drag = st.drag;
-    let first = (0..POINTS)
-        .find(|&i| super::point_hz(i) >= F0)
-        .unwrap_or(0);
+    let first = (0..POINTS).find(|&i| super::point_hz(i) >= F0).unwrap_or(0);
     let mut pts = std::mem::take(&mut st.pts);
     let mut buf = std::mem::take(&mut st.face.buf);
     with_brush(&ui.painter_at(m.r(gx, gy, gw, GLASS.3)), |b| {
@@ -432,8 +461,9 @@ pub(super) fn window(
         for f in [5_000.0f32, 12_000.0] {
             b.polygon(
                 &[
-                    m.p(fx(f) - 4.0, PY1 + 6.0),
-                    m.p(fx(f) + 4.0, PY1 + 6.0),
+                    // 5 points tall (the board's 6 touched the «5k» under it at 200 %).
+                    m.p(fx(f) - 3.5, PY1 + 5.0),
+                    m.p(fx(f) + 3.5, PY1 + 5.0),
                     m.p(fx(f), PY1),
                 ],
                 p.p_ink,
@@ -452,7 +482,12 @@ pub(super) fn window(
             let (bx, _) = board_of(m, pos2(x, 0.0));
             let grip = m.r(bx - 6.0, PY0 - 16.0, 12.0, 22.0);
             b.rrect(grip, 3.0 * k, Fill::V(p.grip0, p.grip1));
-            b.rrect_stroke(grip, 3.0 * k, 0.8 * k, if hot { p.cyan } else { p.grip_edge });
+            b.rrect_stroke(
+                grip,
+                3.0 * k,
+                0.8 * k,
+                if hot { p.cyan } else { p.grip_edge },
+            );
             for j in 0..3 {
                 let yy = PY0 - 10.0 + j as f32 * 4.0;
                 b.hline(
@@ -505,8 +540,19 @@ pub(super) fn window(
                 ),
             }
             let ink = if i == 1 || i == 2 { p.p_ink } else { p.p_dim };
-            let w = Words { color: ink, ..words };
-            w.put(b, s, m, (hx + 21.0, hy), 200.0, Align2::LEFT_CENTER, Src::Key(key));
+            let w = Words {
+                color: ink,
+                ..words
+            };
+            w.put(
+                b,
+                s,
+                m,
+                (hx + 21.0, hy),
+                200.0,
+                Align2::LEFT_CENTER,
+                Src::Key(key),
+            );
             hx += 21.0 + text_w(b, s, m, &w, Src::Key(key)) + 14.0;
         }
         buf.clear();
@@ -663,7 +709,6 @@ fn khz_pill(v: f32, b: &mut String) {
     }
 }
 
-
 // ---- the history -----------------------------------------------------------------------
 
 /// The history: three lanes on one time axis, each on its own scale — the signal (what is
@@ -691,7 +736,8 @@ pub(super) fn ribbon(
     let range = dss.range_db.max(0.5);
     // The level lane's scale: −20 … −60 dB, or 0 … −60 when the threshold is above −22.
     let top_db = if dss.threshold_db > -22.0 { 0.0 } else { -20.0 };
-    let ly = |db: f32| det.0 + (det.1 - det.0) * (top_db - db.clamp(-60.0, top_db)) / (top_db + 60.0);
+    let ly =
+        |db: f32| det.0 + (det.1 - det.0) * (top_db - db.clamp(-60.0, top_db)) / (top_db + 60.0);
     let ldb = |by: f32| top_db - (by - det.0) / (det.1 - det.0) * (top_db + 60.0);
     let cy = |g: f32| cut.0 + (cut.1 - cut.0) * (g / range).clamp(0.0, 1.0);
     let mid = (sig.0 + sig.1) * 0.5;
@@ -703,7 +749,11 @@ pub(super) fn ribbon(
     let level_r = Rect::from_min_max(m.p(gx0, det.0), m.p(gx1, det.1));
     st.face.hits.lanes = lanes;
     st.face.hits.level = level_r;
-    let resp = ui.interact(lanes, ui.id().with("ds-face-ribbon"), Sense::click_and_drag());
+    let resp = ui.interact(
+        lanes,
+        ui.id().with("ds-face-ribbon"),
+        Sense::click_and_drag(),
+    );
     // Ten seconds across the lanes.
     let col_s = st.col_s();
     let span = (10.0 / col_s).round().max(2.0) as usize;
@@ -746,11 +796,27 @@ pub(super) fn ribbon(
     with_brush(&ui.painter_at(m.r(x, y, w, h)), |b| {
         let px = b.px();
         for yy in [y + 61.5, y + 88.0] {
-            b.hline(m.p(x + 6.0, 0.0).x, m.p(x + w - 6.0, 0.0).x, m.p(0.0, yy).y, k, p.pgrid_hi);
+            b.hline(
+                m.p(x + 6.0, 0.0).x,
+                m.p(x + w - 6.0, 0.0).x,
+                m.p(0.0, yy).y,
+                k,
+                p.pgrid_hi,
+            );
         }
-        let labels = if top_db < -1.0 { [-30.0f32, -50.0] } else { [-20.0, -40.0] };
+        let labels = if top_db < -1.0 {
+            [-30.0f32, -50.0]
+        } else {
+            [-20.0, -40.0]
+        };
         for db in labels {
-            b.hline(m.p(gx0, 0.0).x, m.p(gx1, 0.0).x, m.p(0.0, ly(db)).y, k, p.pgrid);
+            b.hline(
+                m.p(gx0, 0.0).x,
+                m.p(gx1, 0.0).x,
+                m.p(0.0, ly(db)).y,
+                k,
+                p.pgrid,
+            );
             buf.clear();
             let _ = write!(buf, "\u{2212}{:.0}", -db);
             mono(11.0, p.p_dim).put(
@@ -800,10 +866,22 @@ pub(super) fn ribbon(
             let silent = c.det_db < -119.0;
             if let Some((x0, q)) = prev {
                 let (h0, h1) = (amp(q.input), amp(c.input));
-                b.area(&[sp(x0, mid - h0), sp(bx, mid - h1)], m.p(0.0, mid).y, dim_in);
-                b.area(&[sp(x0, mid + h0), sp(bx, mid + h1)], m.p(0.0, mid).y, dim_in);
+                b.area(
+                    &[sp(x0, mid - h0), sp(bx, mid - h1)],
+                    m.p(0.0, mid).y,
+                    dim_in,
+                );
+                b.area(
+                    &[sp(x0, mid + h0), sp(bx, mid + h1)],
+                    m.p(0.0, mid).y,
+                    dim_in,
+                );
                 if active(c.gr_db) {
-                    let i0 = if active(q.gr_db) { amp(q.output).min(h0) } else { 0.0 };
+                    let i0 = if active(q.gr_db) {
+                        amp(q.output).min(h0)
+                    } else {
+                        0.0
+                    };
                     let i1 = amp(c.output).min(h1);
                     for sg in [-1.0f32, 1.0] {
                         b.between(
@@ -815,20 +893,46 @@ pub(super) fn ribbon(
                     let xl = m.p(bx - step * 0.5, 0.0).x;
                     let cw = (step * k).max(px);
                     let (a1, o1) = (m.p(0.0, mid - h1).y, m.p(0.0, mid - i1).y);
-                    super::hatch_col(b, xl, a1, o1, cw, 4.0 * k, px.max(0.8 * k), with_alpha(p.cyan, 0.85));
+                    super::hatch_col(
+                        b,
+                        xl,
+                        a1,
+                        o1,
+                        cw,
+                        4.0 * k,
+                        px.max(0.8 * k),
+                        with_alpha(p.cyan, 0.85),
+                    );
                     let (a2, o2) = (m.p(0.0, mid + i1).y, m.p(0.0, mid + h1).y);
-                    super::hatch_col(b, xl, a2, o2, cw, 4.0 * k, px.max(0.8 * k), with_alpha(p.cyan, 0.85));
+                    super::hatch_col(
+                        b,
+                        xl,
+                        a2,
+                        o2,
+                        cw,
+                        4.0 * k,
+                        px.max(0.8 * k),
+                        with_alpha(p.cyan, 0.85),
+                    );
                     b.area(&[sp(x0, mid - i0), sp(bx, mid - i1)], m.p(0.0, mid).y, left);
                     b.area(&[sp(x0, mid + i0), sp(bx, mid + i1)], m.p(0.0, mid).y, left);
                 }
                 if q.gr_db > 0.01 || c.gr_db > 0.01 {
-                    b.area(&[sp(x0, cy(q.gr_db)), sp(bx, cy(c.gr_db))], m.p(0.0, cut.0).y, left);
+                    b.area(
+                        &[sp(x0, cy(q.gr_db)), sp(bx, cy(c.gr_db))],
+                        m.p(0.0, cut.0).y,
+                        left,
+                    );
                 }
                 if !silent {
                     let (d0, d1) = (ly(q.det_db), ly(c.det_db));
                     b.area(&[sp(x0, d0), sp(bx, d1)], m.p(0.0, det.1).y, lvl);
                     if c.det_db > dss.threshold_db || q.det_db > dss.threshold_db {
-                        b.area(&[sp(x0, d0.min(ty)), sp(bx, d1.min(ty))], m.p(0.0, ty).y, over);
+                        b.area(
+                            &[sp(x0, d0.min(ty)), sp(bx, d1.min(ty))],
+                            m.p(0.0, ty).y,
+                            over,
+                        );
                     }
                 }
             }
@@ -870,7 +974,9 @@ pub(super) fn ribbon(
             if lo + 3.0 > top_db + 0.01 {
                 continue;
             }
-            let len = (*n as f32 * 7.0).min(7.0 * (most.min(8.0)) * (*n as f32 / most)).min(56.0);
+            let len = (*n as f32 * 7.0)
+                .min(7.0 * (most.min(8.0)) * (*n as f32 / most))
+                .min(56.0);
             let r = Rect::from_min_max(
                 m.p(gx1 + 7.0, ly(lo + 3.0) + 0.6),
                 m.p(gx1 + 7.0 + len.max(3.0), ly(lo) - 0.6),
@@ -893,14 +999,42 @@ pub(super) fn ribbon(
             4.0 * k,
         );
         b.polygon(
-            &[m.p(gx0 - 9.0, ty - 4.5), m.p(gx0, ty), m.p(gx0 - 9.0, ty + 4.5)],
+            &[
+                m.p(gx0 - 9.0, ty - 4.5),
+                m.p(gx0, ty),
+                m.p(gx0 - 9.0, ty + 4.5),
+            ],
             p.thr_ink,
         );
         // The lanes' names.
         let names = sans(11.0, p.p_dim, Weight::Medium);
-        names.put(b, s, m, (x + 12.0, mid + 4.0), 104.0, Align2::LEFT_CENTER, Src::Key("face.sibilus.signal"));
-        names.put(b, s, m, (x + 12.0, cut.0 + 14.0), 104.0, Align2::LEFT_CENTER, Src::Key("face.sibilus.lane_cut"));
-        names.put(b, s, m, (x + 12.0, det.0 + 9.0), 104.0, Align2::LEFT_CENTER, Src::Key("face.sibilus.level"));
+        names.put(
+            b,
+            s,
+            m,
+            (x + 12.0, mid + 4.0),
+            104.0,
+            Align2::LEFT_CENTER,
+            Src::Key("face.sibilus.signal"),
+        );
+        names.put(
+            b,
+            s,
+            m,
+            (x + 12.0, cut.0 + 14.0),
+            104.0,
+            Align2::LEFT_CENTER,
+            Src::Key("face.sibilus.lane_cut"),
+        );
+        names.put(
+            b,
+            s,
+            m,
+            (x + 12.0, det.0 + 9.0),
+            104.0,
+            Align2::LEFT_CENTER,
+            Src::Key("face.sibilus.level"),
+        );
         let thr_y = (ty + 8.0).clamp(det.0 + 22.0, y + h - 14.0);
         sans(11.0, p.thr_ink, Weight::Medium).put(
             b,
@@ -912,7 +1046,15 @@ pub(super) fn ribbon(
             Src::Key("face.sibilus.threshold"),
         );
         if voice {
-            names.put(b, s, m, (x + 12.0, y + h - 3.0), 104.0, Align2::LEFT_CENTER, Src::Key("face.sibilus.sibilance"));
+            names.put(
+                b,
+                s,
+                m,
+                (x + 12.0, y + h - 3.0),
+                104.0,
+                Align2::LEFT_CENTER,
+                Src::Key("face.sibilus.sibilance"),
+            );
         }
         if let Some(q) = hover.filter(|q| lanes.contains(*q) && q.x > m.p(gx0, 0.0).x) {
             b.vline(q.x, m.p(0.0, sig.0).y, m.p(0.0, det.1).y, k, p.pgrid_hi);
@@ -933,13 +1075,28 @@ pub(super) fn ribbon(
         let words = sans(11.0, p.p_dim, Weight::Medium);
         let mut hx = x + 72.0;
         if e.count == 0 {
-            words.put(b, s, m, (hx, hy), 300.0, Align2::LEFT_CENTER, Src::Key("ds.stats_none"));
+            words.put(
+                b,
+                s,
+                m,
+                (hx, hy),
+                300.0,
+                Align2::LEFT_CENTER,
+                Src::Key("ds.stats_none"),
+            );
+            // The legend's marks stop short of it (`rx < hx` below).
+            hx += text_w(b, s, m, &words, Src::Key("ds.stats_none")) + 16.0;
         } else {
             let heavy = e.mean_gr_db > super::HEAVY_DB;
             for (key, val, unit, ink) in [
                 ("ds.tag.events", e.count as f32, "", p.p_ink),
                 ("ds.tag.recent", rate as f32, "", p.p_ink),
-                ("ds.tag.avg", e.mean_gr_db, "dB", if heavy { p.danger } else { p.p_ink }),
+                (
+                    "ds.tag.avg",
+                    e.mean_gr_db,
+                    "dB",
+                    if heavy { p.danger } else { p.p_ink },
+                ),
                 ("ds.tag.max", e.max_gr_db, "dB", p.p_ink),
             ] {
                 words.put(b, s, m, (hx, hy), 120.0, Align2::LEFT_CENTER, Src::Key(key));
@@ -957,7 +1114,15 @@ pub(super) fn ribbon(
                     (&buf, unit),
                     (hx, hy),
                     Align2::LEFT_CENTER,
-                    (11.5, ink, if heavy && !unit.is_empty() { ink } else { p.p_ink }),
+                    (
+                        11.5,
+                        ink,
+                        if heavy && !unit.is_empty() {
+                            ink
+                        } else {
+                            p.p_ink
+                        },
+                    ),
                 );
                 hx = r + 16.0;
             }
@@ -978,25 +1143,42 @@ pub(super) fn ribbon(
                     Align2::RIGHT_CENTER,
                     (11.5, p.thr_ink, p.thr_ink),
                 );
-                tag.put(b, s, m, (l - 5.0, hy), 80.0, Align2::RIGHT_CENTER, Src::Key("ds.tag.paused"));
-                rx = l - 5.0 - text_w(b, s, m, &tag, Src::Key("ds.tag.paused")) - 16.0;
-            }
-            None => {
-                b.circle(m.p(x + w - 46.0, y + 12.0), 3.2 * k, Fill::Solid(p.cyan));
-                sans(11.5, p.p_ink, Weight::SemiBold).put(
+                tag.put(
                     b,
                     s,
                     m,
-                    (x + w - 38.0, hy),
-                    36.0,
+                    (l - 5.0, hy),
+                    80.0,
+                    Align2::RIGHT_CENTER,
+                    Src::Key("ds.tag.paused"),
+                );
+                rx = l - 5.0 - text_w(b, s, m, &tag, Src::Key("ds.tag.paused")) - 16.0;
+            }
+            None => {
+                // Right-aligned on the board's edge: Spanish «En vivo» is longer than «Live».
+                let tag = sans(11.5, p.p_ink, Weight::SemiBold);
+                let tw = text_w(b, s, m, &tag, Src::Key("ds.tag.live"));
+                let l = x + w - 16.0 - tw;
+                tag.put(
+                    b,
+                    s,
+                    m,
+                    (l, hy),
+                    tw + 4.0,
                     Align2::LEFT_CENTER,
                     Src::Key("ds.tag.live"),
                 );
+                b.circle(m.p(l - 8.0, y + 12.0), 3.2 * k, Fill::Solid(p.cyan));
+                rx = rx.min(l - 8.0 - 3.2 - 16.0);
             }
         }
-        for (i, key) in ["face.sibilus.peaked", "face.sibilus.taken", "ds.legend.left"]
-            .into_iter()
-            .enumerate()
+        for (i, key) in [
+            "face.sibilus.peaked",
+            "face.sibilus.taken",
+            "ds.legend.left",
+        ]
+        .into_iter()
+        .enumerate()
         {
             rx -= text_w(b, s, m, &words, Src::Key(key));
             if rx < hx {
@@ -1040,10 +1222,22 @@ pub(super) fn ribbon(
             with_brush(ui.painter(), |b| {
                 let words = mono(11.0, p.p_ink);
                 let tw = text_w(b, s, m, &words, Src::Str(text));
-                let tx = if bx + 12.0 + tw < gx1 { bx + 8.0 } else { (bx - 8.0 - tw).max(gx0) };
+                let tx = if bx + 12.0 + tw < gx1 {
+                    bx + 8.0
+                } else {
+                    (bx - 8.0 - tw).max(gx0)
+                };
                 let r = m.r(tx - 4.0, sig.0 - 2.0, tw + 8.0, 16.0);
                 b.rrect(r, 2.0 * k, Fill::Solid(with_alpha(p.deep, 0.92)));
-                words.put(b, s, m, (tx, sig.0 + 10.0), tw + 4.0, Align2::LEFT_CENTER, Src::Str(text));
+                words.put(
+                    b,
+                    s,
+                    m,
+                    (tx, sig.0 + 10.0),
+                    tw + 4.0,
+                    Align2::LEFT_CENTER,
+                    Src::Str(text),
+                );
             });
         }
     }

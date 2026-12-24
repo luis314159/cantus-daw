@@ -147,9 +147,7 @@ pub struct Face {
 impl Face {
     /// Whether the face still moves: columns lately, something held, Learn listening.
     pub fn live(&self, st: &State, now: f64) -> bool {
-        let fed = self
-            .fed_at
-            .is_some_and(|t| now >= t && now - t < STALE_S);
+        let fed = self.fed_at.is_some_and(|t| now >= t && now - t < STALE_S);
         fed || st.drag.is_some() || st.learning
     }
 }
@@ -300,7 +298,8 @@ fn plate(b: &mut Brush, m: &Map, p: &SibilusInk, (x, y, w, h): (f32, f32, f32, f
         6.0 * k,
         Tile::Brushed,
         p.brush,
-        if p.light { 0.22 } else { 0.10 },
+        // The board's strokes (2–6 %, Paper's 12 %): measured, its grain half the tile's.
+        if p.light { 0.11 } else { 0.06 },
     );
     b.rrect_stroke(r.shrink(0.5 * k), 6.0 * k, k, p.edge);
     b.hline(
@@ -370,7 +369,13 @@ fn case(b: &mut Brush, m: &Map, p: &SibilusInk) {
     glass(b, m, p, RIBBON);
     plate(b, m, p, LOWER);
     vents(b, m, p, (430.0, 486.0, 120.0), 8);
-    b.vline(m.p(582.0, 0.0).x, m.p(0.0, 494.0).y, m.p(0.0, 598.0).y, k, p.rule);
+    b.vline(
+        m.p(582.0, 0.0).x,
+        m.p(0.0, 494.0).y,
+        m.p(0.0, 598.0).y,
+        k,
+        p.rule,
+    );
 }
 
 /// A sunken well at screen `r`.
@@ -406,8 +411,7 @@ pub(super) fn pair_in(
     {
         value = sans(11.0, ink, Weight::SemiBold);
     }
-    while value.size > 11.0 && text_w(b, s, m, &value, Src::Str(num)) + uw > r.width() / m.k - 6.0
-    {
+    while value.size > 11.0 && text_w(b, s, m, &value, Src::Str(num)) + uw > r.width() / m.k - 6.0 {
         value.size -= 0.5;
     }
     let vw = text_w(b, s, m, &value, Src::Str(num));
@@ -651,7 +655,22 @@ fn knob_cell(
     let off = st.disabled;
     let fade = |col: Color32| if off { with_alpha(col, 0.45) } else { col };
     let track = if kn.r > 30.0 { 0.10 } else { 0.08 };
-    cond(kn.label_size, fade(p.label), track).put(
+    // Within the cell, so two neighbours never touch (Spanish «LIBERACIÓN ANTICIPACIÓN»): a
+    // longer name is set smaller, by at most 2.5 pt.
+    let room = kn.cell.2 - 2.0;
+    let tw = text_w(
+        b,
+        s,
+        m,
+        &cond(kn.label_size, p.label, track),
+        Src::Key(kn.label),
+    );
+    let size = if tw > room {
+        (kn.label_size * room / tw).max(kn.label_size - 2.5)
+    } else {
+        kn.label_size
+    };
+    cond(size, fade(p.label), track).put(
         b,
         s,
         m,
@@ -780,7 +799,10 @@ fn paddle(
             Rect::from_center_size(lamp, vec2(16.0, 16.0) * k),
             lamp,
             vec2(7.0, 7.0) * k,
-            &[(0.0, with_alpha(p.acc, 0.45)), (1.0, with_alpha(p.acc, 0.0))],
+            &[
+                (0.0, with_alpha(p.acc, 0.45)),
+                (1.0, with_alpha(p.acc, 0.0)),
+            ],
             8,
         );
         b.circle(lamp, 3.2 * k, Fill::Solid(p.acc));
@@ -797,14 +819,6 @@ fn paddle(
         ];
         b.rrect(r, 3.0 * k, Fill::Stops(&stops));
         b.rrect_stroke(r, 3.0 * k, 0.8 * k, p.edge);
-        b.hline(
-            r.left() + 3.0 * k,
-            r.right() - 3.0 * k,
-            r.center().y,
-            0.7 * k,
-            with_alpha(p.black, 0.22),
-        );
-        b.circle(lamp, 2.6 * k, Fill::Solid(mix(p.rock, p.black, 0.45)));
     }
     let size = 11.5;
     let ink = if on { p.ink } else { p.rock_ink };
@@ -814,6 +828,40 @@ fn paddle(
         ink
     };
     let weight = if on { Weight::SemiBold } else { Weight::Medium };
+    // A word longer than its paddle (Spanish «Banda completa») is set a little smaller, down
+    // to 10 pt, before it would be cut.
+    let room = w - 18.0;
+    let tw = text_w(b, s, m, &sans(size, ink, weight), word);
+    // Fitted 4 points inside the room: at 200 % the glyphs' hinting widens a word a little
+    // past its 100 % measure, and the kit elides what passes the room.
+    let size = if tw > room - 4.0 {
+        (size * (room - 4.0) / tw).max(10.0)
+    } else {
+        size
+    };
+    if !on {
+        // The paddle's hinge across its middle, broken where the word stands (a line through
+        // a word reads as struck out), then the dark lamp over it.
+        let cx = x + 10.0 + (w - 10.0) * 0.5;
+        let half = 0.5 * tw * size / 11.5 + 5.0;
+        let groove = with_alpha(p.black, 0.22);
+        let cy = r.center().y;
+        b.hline(
+            r.left() + 3.0 * k,
+            m.p(cx - half, 0.0).x,
+            cy,
+            0.7 * k,
+            groove,
+        );
+        b.hline(
+            m.p(cx + half, 0.0).x,
+            r.right() - 3.0 * k,
+            cy,
+            0.7 * k,
+            groove,
+        );
+        b.circle(lamp, 2.6 * k, Fill::Solid(mix(p.rock, p.black, 0.45)));
+    }
     sans(size, ink, weight).put(
         b,
         s,
@@ -913,7 +961,12 @@ pub(super) fn push_key(
         b.rrect_stroke(r, 3.0 * k, 0.8 * k, p.edge);
     }
     let size = 11.5;
-    sans(size, if st.lit { p.ink } else { p.rock_ink }, Weight::SemiBold).put(
+    sans(
+        size,
+        if st.lit { p.ink } else { p.rock_ink },
+        Weight::SemiBold,
+    )
+    .put(
         b,
         s,
         m,
@@ -955,8 +1008,20 @@ fn menu_face(
         text,
     );
     let (cx, cy) = (x + w - 12.0, y + h * 0.5);
-    b.segment(m.p(cx - 4.0, cy - 2.0), m.p(cx, cy + 2.5), 1.5 * k, p.dim, true);
-    b.segment(m.p(cx, cy + 2.5), m.p(cx + 4.0, cy - 2.0), 1.5 * k, p.dim, true);
+    b.segment(
+        m.p(cx - 4.0, cy - 2.0),
+        m.p(cx, cy + 2.5),
+        1.5 * k,
+        p.dim,
+        true,
+    );
+    b.segment(
+        m.p(cx, cy + 2.5),
+        m.p(cx + 4.0, cy - 2.0),
+        1.5 * k,
+        p.dim,
+        true,
+    );
     if st.focused {
         crate::kit::focus_ring(b, r, 3.0 * k, s);
     }
@@ -1174,7 +1239,16 @@ pub(super) fn body_ui(
             face.baked_for = Some(key);
         }
         // The printed legends.
-        let w = legend(b, s, m, &p, (34.0, 122.0), "ds.card.cells", Align2::LEFT_CENTER, 190.0);
+        let w = legend(
+            b,
+            s,
+            m,
+            &p,
+            (34.0, 122.0),
+            "ds.card.cells",
+            Align2::LEFT_CENTER,
+            190.0,
+        );
         b.hline(
             m.p(34.0 + w + 8.0, 0.0).x,
             m.p(230.0, 0.0).x,
@@ -1182,9 +1256,36 @@ pub(super) fn body_ui(
             m.k,
             p.rule,
         );
-        legend(b, s, m, &p, (34.0, 287.0), "ds.key", Align2::LEFT_CENTER, 40.0);
-        legend(b, s, m, &p, (34.0, 503.0), "fx.ds.mode", Align2::LEFT_CENTER, 190.0);
-        legend(b, s, m, &p, (236.0, 503.0), "fx.ds.stereo", Align2::LEFT_CENTER, 230.0);
+        legend(
+            b,
+            s,
+            m,
+            &p,
+            (34.0, 287.0),
+            "ds.key",
+            Align2::LEFT_CENTER,
+            40.0,
+        );
+        legend(
+            b,
+            s,
+            m,
+            &p,
+            (34.0, 503.0),
+            "fx.ds.mode",
+            Align2::LEFT_CENTER,
+            190.0,
+        );
+        legend(
+            b,
+            s,
+            m,
+            &p,
+            (236.0, 503.0),
+            "fx.ds.stereo",
+            Align2::LEFT_CENTER,
+            230.0,
+        );
         legend(
             b,
             s,
@@ -1195,8 +1296,19 @@ pub(super) fn body_ui(
             Align2::LEFT_CENTER,
             314.0,
         );
-        legend(b, s, m, &p, (360.0, 557.0), "face.sibilus.hear", Align2::LEFT_CENTER, 212.0);
+        legend(
+            b,
+            s,
+            m,
+            &p,
+            (360.0, 557.0),
+            "face.sibilus.hear",
+            Align2::LEFT_CENTER,
+            212.0,
+        );
     });
+    // The history first: the bridge prints the deepest cut it shows.
+    super::glass::ribbon(host, st, ui, s, m, &p, dss);
     super::glass::bridge(st, ui, s, m, &p, dss);
     // The heroes, the key and Learn.
     st.face.hits.thr = knob_ui(ui, s, m, &p, host, &THR, &thr_pill, true);
@@ -1204,7 +1316,6 @@ pub(super) fn body_ui(
     st.face.hits.key = key_menu(host, st, ui, s, m, &p, (76.0, 273.0, 154.0, 21.0));
     learn_key(host, st, ui, s, m, &p, dss);
     super::glass::window(host, st, ui, s, m, &p, dss);
-    super::glass::ribbon(host, st, ui, s, m, &p, dss);
     // The lower unit.
     st.face.hits.mode = bank(
         ui,
@@ -1294,7 +1405,9 @@ fn learn_key(
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let kst = KitState::of(&resp, st.learning);
     let text = st.words.learn_text.as_str();
-    with_brush(ui.painter(), |b| push_key(b, s, m, p, at, Src::Str(text), kst));
+    with_brush(ui.painter(), |b| {
+        push_key(b, s, m, p, at, Src::Str(text), kst)
+    });
     if resp.hovered() {
         hint::set_text(ui.ctx(), name, frame::tr("ds.learn_tip"), Caps::NONE);
     }
