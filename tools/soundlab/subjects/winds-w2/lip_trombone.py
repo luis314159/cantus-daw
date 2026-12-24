@@ -1327,6 +1327,21 @@ _t78 = dict(_t73, settle_share={"ff": {41: 0.0, 46: 0.0, 50: 0.0, 55: 0.0, 60: 0
                                 "mf": {41: 0.0, 46: 0.0, 50: 0.0, 55: 0.5, 60: 0.3, 65: 0.5, 70: 0.0}},
               settle_ms={"ff": {41: 80.0, 70: 120.0}, "mf": {41: 80.0, 70: 80.0}})
 TB_VERSIONS["v78"] = dict(_base="v55", slide_guard=150.0, note_table=_t78, steep_follow_lp=3.0)
+# Round 27: the lips' closure. Read cycle by cycle (`tb_lip24.py columns`), v74's lips are shut
+# 0.29-0.49 of the cycle at every Copley & Strong column (measured 0.05-0.20; rounds 24-25's fold
+# had read 0.00 above B-flat 3). The tissue's loss while they touch (`contact_damp` 2, with a
+# light elastic contact, Hertz-like `contact_exp` 1.5) shortens the closure and gives B-flat 2
+# its odd partials; sized per register on the columns (cost: closed share 0.05, h2 / h3 3 dB;
+# D4 held out): 0.3 at B-flat 2 (cost 118 / 87 -> 33 / 21 f / mp), 0.1 from F3 to D4 at f
+# (28 / 39 / 15 -> 21 / 23 / 9), off above (F4 / A-flat 4 f 19 / 23 -> 28 / 24 with it) and
+# off from B-flat 3 at mp (18 / 10 / 23 -> 59 / 24 / 53 with it). pp takes mf's law (no column).
+_cl79 = {"ff": {41: 0.3, 46: 0.3, 50: 0.2, 55: 0.1, 60: 0.1, 65: 0.0, 70: 0.0},
+         "mf": {41: 0.3, 46: 0.3, 50: 0.2, 55: 0.05, 60: 0.0, 65: 0.0, 70: 0.0}}
+_cd79 = {"ff": {41: 2.0, 46: 2.0, 50: 2.0, 55: 2.0, 60: 2.0, 65: 0.0, 70: 0.0},
+         "mf": {41: 2.0, 46: 2.0, 50: 2.0, 55: 2.0, 60: 0.0, 65: 0.0, 70: 0.0}}
+_t79 = dict(_t73, contact=dict(_cl79, pp=_cl79["mf"]), contact_damp=dict(_cd79, pp=_cd79["mf"]))
+TB_VERSIONS["v79"] = dict(_base="v55", slide_guard=150.0, note_table=_t79, steep_follow_lp=3.0,
+                          contact_exp=1.5)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
