@@ -322,7 +322,8 @@ pub(super) fn title(
         s,
         m,
         (x + 9.0, y),
-        end - x - 9.0,
+        // The words may pass the rule's end by a few points (a long title in Spanish).
+        end - x - 1.0,
         Align2::LEFT_CENTER,
         src,
     );
@@ -449,8 +450,8 @@ pub(super) fn menu_face(
         b,
         s,
         m,
-        (x + 9.0, y + h * 0.5 + 4.3),
-        w - 30.0,
+        (x + 8.0, y + h * 0.5 + 4.3),
+        w - 25.0,
         Align2::LEFT_CENTER,
         text,
     );
@@ -1524,8 +1525,12 @@ fn band_card(
                 Secs(c.t60(freq))
             );
             let rr = m.r(30.0, 487.0, 182.0, 16.0);
+            // Two readouts in one line: the body's role, so neither unit is set apart
+            // as a single value's would be.
+            let mut words = Words::new(12.0, p.ink).mono_strong();
+            words.role = crate::kit::text::Role::Body;
             with_brush(ui.painter(), |b| {
-                Words::new(12.0, p.ink).mono_strong().put(
+                words.put(
                     b,
                     s,
                     m,

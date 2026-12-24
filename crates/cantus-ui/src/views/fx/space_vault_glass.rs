@@ -238,11 +238,7 @@ fn handles(host: &dyn FxHost, st: &State, view: &View, geo: &Geo) -> Handles {
             } else {
                 25.0
             };
-            let by = if hy - up < YT + 10.0 {
-                hy + up
-            } else {
-                hy - up
-            };
+            let by = if hy - up < YT - 2.0 { hy + up } else { hy - up };
             *slot = Some((pos2(hx, hy), pos2(hx, by)));
         }
     }
@@ -405,7 +401,15 @@ pub(super) fn show(
     let h = handles(host, st, view, &geo);
     let mg = margin(view, &geo);
     let resp = ui.interact(rect, ui.id().with("space-vault"), Sense::click_and_drag());
-    let pointer = resp.interact_pointer_pos().or(resp.hover_pos());
+    // A drag is aimed where it was pressed: by the frame egui calls it a drag, the
+    // pointer has left a handle's few points.
+    let pointer = if resp.drag_started() {
+        ui.input(|i| i.pointer.press_origin())
+    } else {
+        None
+    }
+    .or(resp.interact_pointer_pos())
+    .or(resp.hover_pos());
     let target = pointer.and_then(|pt| {
         let (bx, by) = board_of(m, pt);
         target_at(pos2(bx, by), &h, &mg, view, &geo)
@@ -848,7 +852,7 @@ impl Pic<'_> {
 
 /// `text` at board `(x, y)` (its baseline), left-aligned in the room to the glass's edge.
 fn words_at(pic: &mut Pic<'_>, w: Words, (x, y): (f32, f32), text: &str) {
-    let room = GLASS.0 + GLASS.2 - x - 4.0;
+    let room = GLASS.0 + GLASS.2 - x - 1.0;
     w.put(
         pic.b,
         pic.s,
@@ -1010,9 +1014,17 @@ impl Pic<'_> {
             let mut run = [Pos2::ZERO; N];
             let mut n = 0;
             let base = self.at(0.0, Geo::ey(0.0)).y;
+            // What the EQ takes or gives, between its curve and 0 dB, across the lane (a
+            // cut below its foot fills to the foot).
+            let mut all = [Pos2::ZERO; N];
+            for (i, q) in all.iter_mut().enumerate() {
+                let hz = hz_at(i);
+                let db = post_db(self.view, hz).clamp(-LANE_DB, LANE_DB);
+                *q = self.at(Geo::x(hz), Geo::ey(db));
+            }
+            self.b.area(&all, base, with_alpha(p.tone, 0.16));
             let flush = |pic: &mut Pic<'_>, run: &[Pos2]| {
                 if run.len() > 1 {
-                    pic.b.area(run, base, with_alpha(p.tone, 0.16));
                     if p.glow > 0.0 {
                         let g = (p.glow / 2.2).min(1.0);
                         pic.b.polyline(run, 10.0 * k, with_alpha(p.tone, 0.10 * g));
@@ -1103,7 +1115,10 @@ fn gestures(
     let curve = view.s.target_curve();
     let at = resp.interact_pointer_pos().map(|pt| board_of(m, pt));
     if resp.drag_started() {
-        if let (Some(t), Some((bx, by))) = (target, at) {
+        let origin = ui
+            .input(|i| i.pointer.press_origin())
+            .map(|pt| board_of(m, pt));
+        if let (Some(t), Some((bx, by))) = (target, origin.or(at)) {
             let spec = host.spec();
             let what = match t {
                 Target::Band(n) => {
