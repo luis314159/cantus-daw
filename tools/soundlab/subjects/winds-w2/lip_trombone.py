@@ -1394,6 +1394,10 @@ TB_VERSIONS["v85"] = dict(TB_VERSIONS["v74"], start_splice={
 TB_VERSIONS["v86"] = dict(TB_VERSIONS["v74"], start_splice={
     "base": "v74", "t0": 0.12, "t1": 0.15,
     "over": {"pp": {"tongue_gap": {41: 3.0, 46: 0.0, 50: 1.0, 55: 0.0, 60: 2.0, 65: 3.0, 70: 3.0}}}})
+# v86's ladder: TinySOL 0.81 (1) against v74's 0.80 (1), listener 0 / 0: over the rule's median by
+# 0.01, so v74 stays (w2-brass.md 29.6); v86 is the best pp start so far.
+# Round 30: v74 on another seed (every parameter v74's), the ladder's own noise (30.0's tolerance)
+TB_VERSIONS["v74s"] = dict(TB_VERSIONS["v74"], seed_offset=7919)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
@@ -2054,6 +2058,8 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
     p = tb_params(version)
     p.update(over)
     seed = S._seed(midi, dyn) if seed is None else seed
+    if p.get("seed_offset"):        # round 30: the same version on another seed (the ladder's own noise)
+        seed = seed + int(p["seed_offset"])
     if p.get("start_splice"):
         return _spliced_render(midi, dyn, dur, tune, seed, p["start_splice"])
     f = 440.0 * 2 ** ((midi - 69) / 12)

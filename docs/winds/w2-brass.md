@@ -3824,6 +3824,59 @@ against it. So it is held out for fitting, not for design: a candidate's Iowa re
 check no fit has seen, but it is no longer a blind test of the method's choices, and its weight
 in rule I should be read as a strong check rather than an untouched judge.
 
+## 30. Round 30 (2026-12-24): the loud attack, on v74
+
+The attack's gap stands at 2.13 times two real trombones' distance (29.7), and it lies in the
+loud attacks. The worst cells (attack JND, v74 / the other trombone): F2 ff 10.4 / 2.6, F4 mf
+12.6 / 3.2, F4 ff 13.2 / 3.7, C4 ff 10.4 / 3.7, G3 ff 6.8 / 2.3. The real ones reach the held
+level more slowly and stay darker through the first 100 ms (26.2). v74 is at the held level and
+brightness by 60 ms and overshoots both. v78's slower breath (26.3) helped F4 and B-flat 4 ff
+but made partials 2-5 lag the fundamental on Iowa (1.31 -> 2.08). The lip's closure stays parked
+(28.6).
+
+### 30.0 The stopping rule (written before the first reading)
+
+- **Confined by construction.** Every change goes through `start_splice` on v74. From 150 ms
+  after the tongue the samples are v74's, checked with `tb_attack29.py same` on every candidate.
+- **Step 1, the ranking (read only, one pass).** `tb_attack30.py rank` on the eight loud cells:
+  F2, B-flat 2, D3, G3, C4, F4 and B-flat 4 ff, and F4 mf. Each suspect is switched in the start
+  only and spliced into v74. The suspects, fixed now:
+  - the tongue's overshoot -> 0;
+  - the tongue's ramp `t_tongue` -> 30 ms;
+  - the tongue's gap -> 0 (29.5: at F2 pp it set both the start's brightness and its peak, so its
+    effect on the peak is read alongside);
+  - the press following the pressure (`press_follow`) -> 0;
+  - the steepened part dropped (`steep_off`);
+  - the breath's noise -> 0;
+  - the breath's slow arrival `settle` (0.5, 80 ms), start-only this time.
+
+  Per variant, against the TinySOL take, the readings are:
+  - the loudness and the centroid re held at 30, 60 and 100 ms of the course, and their excess
+    over the take (mean over 30-100 ms);
+  - the attack's peak over the steady level;
+  - the attack distance (`att`, round 26's raw reading, which stands);
+  - **partials 2-5 after the fundamental** (ms, the median of `t20` over partials 2-5, as the
+    ladder reads it).
+- **Partials 2-5 gate, from the first reading.** A suspect is eligible only if, at no ranked cell,
+  it puts partials 2-5 more than 5 ms later than both v74's reading and the take's.
+- **Step 2, the fit.** The eligible suspect that lowers the attack distance most, summed over the
+  eight cells, and only if it lowers it at five of them or more. Its one knot, three values per
+  loud cell, on the attack distance to the TinySOL take; the best of three is kept, provided it
+  passes the partials 2-5 gate. One pass. The other mf cells and every pp cell stay v74.
+- **The ladder's tolerance, measured before any candidate is read.** v74 rendered again with
+  another seed (`seed_offset`, every other parameter the same) and put through the same TinySOL
+  ladder. Its distance from v74's median, `d`, and its count of features over 1.5 are the ladder's
+  own noise. From round 30 on, "at least equals v74" means:
+  - the median at most 0.80 + d;
+  - at most one feature over 1.5;
+  - 0 / 0 listener failures;
+  - partials 2-5 after the fundamental at most v74's (0.92) + d.
+
+  A median difference within d is a tie. A tie passes only if the count and the listener pass.
+- **The judgement.** Freeze; `same`; the TinySOL ladder once; the listener; Iowa once only if it
+  at least equals v74 as defined above. If it does not, v74 stays and the round reports the
+  measured quantity still in conflict; no second candidate.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
