@@ -131,11 +131,61 @@ impl Hits {
     }
 }
 
-/// The partials last worked out, and what for: the spec, the note and the rate.
+/// What the partials are worked out for: the spec, the note and the rate.
+type Asked = (NativeSpec, u8, f32);
+
+/// The partials last worked out, and what for. The first are worked out at once (the face
+/// opens with them); later ones on a thread of their own, the glass keeping the last until
+/// they arrive — a voice rendered four times over (tens of milliseconds) never stalls a
+/// frame while a knob turns or notes change.
 #[derive(Debug, Default)]
 pub struct Partials {
-    made_for: Option<(NativeSpec, u8, f32)>,
+    made_for: Option<Asked>,
     pub strike: law::Strike,
+    working: Option<(Asked, std::sync::mpsc::Receiver<law::Strike>)>,
+}
+
+impl Partials {
+    /// Whether nothing is being worked out: the partials drawn are the last asked for.
+    pub fn ready(&self) -> bool {
+        self.working.is_none()
+    }
+
+    /// Ask for the partials of `spec` struck on `key` at `rate`; take what a thread finished.
+    fn ask(&mut self, ctx: &egui::Context, spec: &NativeSpec, key: u8, rate: f32) {
+        use std::sync::mpsc::TryRecvError;
+        if let Some((asked, rx)) = &self.working {
+            match rx.try_recv() {
+                Ok(strike) => {
+                    self.strike = strike;
+                    self.made_for = Some(asked.clone());
+                    self.working = None;
+                }
+                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Disconnected) => self.working = None,
+            }
+        }
+        let same = |a: &Asked| a.0 == *spec && a.1 == key && a.2 == rate;
+        if self.made_for.as_ref().is_some_and(same) {
+            return;
+        }
+        if self.made_for.is_none() {
+            self.strike = law::strike(spec, key, rate);
+            self.made_for = Some((spec.clone(), key, rate));
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (asked, ctx) = (spec.clone(), ctx.clone());
+        let started = std::thread::Builder::new()
+            .name("modulus-partials".into())
+            .spawn(move || {
+                let _ = tx.send(law::strike(&asked, key, rate));
+                ctx.request_repaint();
+            });
+        if started.is_ok() {
+            self.working = Some(((spec.clone(), key, rate), rx));
+        }
+    }
 }
 
 /// What the face keeps between frames.
@@ -213,8 +263,21 @@ fn tw(ctx: &egui::Context, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f
 /// `words` at their size, or a quarter point smaller at a time (down to nine tenths) where
 /// `src` is wider than `room` board points.
 fn fitted(ctx: &egui::Context, s: &Style, m: &Map, words: Words, src: Src<'_>, room: f32) -> Words {
+    fitted_to(ctx, s, m, words, src, room, 0.9)
+}
+
+/// [`fitted`] down to `least` of the size (a macro's name, which its user writes).
+fn fitted_to(
+    ctx: &egui::Context,
+    s: &Style,
+    m: &Map,
+    words: Words,
+    src: Src<'_>,
+    room: f32,
+    least: f32,
+) -> Words {
     let mut w = words;
-    let least = words.size * 0.9;
+    let least = words.size * least;
     while w.size > least && tw(ctx, s, m, &w, src) > room {
         w.size = (w.size - 0.25).max(least);
     }
@@ -231,17 +294,15 @@ fn nb(text: &str) -> String {
     text.replace(' ', "\u{a0}")
 }
 
-/// `key`'s word, or its short form where the whole one is wider than `w` board points.
-fn fit_word(ctx: &egui::Context, s: &Style, m: &Map, words: &Words, key: &str, w: f32) -> String {
-    let whole = t(key);
-    if tw(ctx, s, m, words, Src::Str(&whole)) <= w {
-        return whole;
-    }
+/// `key`'s word as the board prints it: its short form where the language has one (the
+/// Spanish board's «ARMÓN.», «SOST.», «PORT.», a group abbreviated alike; English's are its
+/// whole words), else the whole word.
+fn board_word(key: &str) -> String {
     let short = format!("{key}.short");
     if crate::i18n::has(crate::i18n::locale(), &short) {
         t(&short)
     } else {
-        whole
+        t(key)
     }
 }
 
@@ -376,8 +437,12 @@ fn soft(b: &mut Brush, k: f32, p: &ModulusInk, c: Pos2, r: f32, v: f32, def: f32
     );
 }
 
+/// The room between a number and its unit (the board's 3, half a point more so the
+/// smallest window keeps them apart).
+const GAP: f32 = 3.5;
+
 /// A readout without a well (the board's `vtext`): the number in the mono at `size`, its
-/// unit 3 points after it in the dim sans at 11, the pair centred on `cx` at baseline `y`.
+/// unit [`GAP`] after it in the dim sans at 11, the pair centred on `cx` at baseline `y`.
 #[allow(clippy::too_many_arguments)]
 fn vtext(
     b: &mut Brush,
@@ -395,17 +460,26 @@ fn vtext(
     let uw = if unit.is_empty() {
         0.0
     } else {
-        tw(&ctx, s, m, &sans(11.0, p.dim, false), Src::Str(unit)) + 3.0
+        tw(&ctx, s, m, &sans(11.0, p.dim, false), Src::Str(unit)) + GAP
     };
     let x0 = cx - (nw + uw) * 0.5;
-    put(b, s, m, mono(size, p.ink), (x0, y), nw + 4.0, Align2::LEFT_CENTER, num);
+    put(
+        b,
+        s,
+        m,
+        mono(size, p.ink),
+        (x0, y),
+        nw + 4.0,
+        Align2::LEFT_CENTER,
+        num,
+    );
     if !unit.is_empty() {
         put(
             b,
             s,
             m,
             sans(11.0, p.dim, false),
-            (x0 + nw + 3.0, y),
+            (x0 + nw + GAP, y),
             uw + 6.0,
             Align2::LEFT_CENTER,
             unit,
@@ -459,7 +533,16 @@ fn stripe(
     let word = t(key);
     let wd = cond(size, p.label, 0.10, true);
     let ww = tw(&ctx, s, m, &wd, Src::Str(&word));
-    put(b, s, m, wd, (x + 9.0, y), ww + 6.0, Align2::LEFT_CENTER, &word);
+    put(
+        b,
+        s,
+        m,
+        wd,
+        (x + 9.0, y),
+        ww + 6.0,
+        Align2::LEFT_CENTER,
+        &word,
+    );
     let x1 = x + 9.0 + ww;
     if let Some(w) = w {
         line(
@@ -512,11 +595,7 @@ fn membrane_paint(
     b.rrect(
         bar,
         k,
-        Fill::Solid(if on {
-            p.acc
-        } else {
-            mix(p.key, p.label, 0.30)
-        }),
+        Fill::Solid(if on { p.acc } else { mix(p.key, p.label, 0.30) }),
     );
     let text = Rect::from_min_max(pos2(r.left(), r.top() + 4.0 * k), r.max);
     cond(size, if on { p.ink } else { p.label }, 0.04, false).put_in(
@@ -565,7 +644,12 @@ fn menu_paint(b: &mut Brush, s: &Style, m: &Map, p: &ModulusInk, r: Rect, word: 
 
 /// A chevron stepping a menu (the board's `chevron`): `d` 1 points left, −1 right.
 fn chevron(b: &mut Brush, m: &Map, (cx, cy): (f32, f32), d: f32, ink: Color32) {
-    let q = [(cx + 3.0 * d, cy - 5.0), (cx - 3.0 * d, cy), (cx + 3.0 * d, cy + 5.0)].map(|(x, y)| m.p(x, y));
+    let q = [
+        (cx + 3.0 * d, cy - 5.0),
+        (cx - 3.0 * d, cy),
+        (cx + 3.0 * d, cy + 5.0),
+    ]
+    .map(|(x, y)| m.p(x, y));
     b.polyline(&q, 1.6 * m.k, ink);
 }
 
@@ -759,10 +843,19 @@ fn knob(
 ) {
     let ctx = ui.ctx().clone();
     let wd = cond(label_size, p.label, 0.05, true);
-    let name = fit_word(&ctx, s, m, &wd, word, room);
+    let name = board_word(word);
     let wd = fitted(&ctx, s, m, wd, Src::Str(&name), room);
     with_brush(ui.painter(), |b| {
-        put(b, s, m, wd, (cx, label_y), room + 12.0, Align2::CENTER_CENTER, &name);
+        put(
+            b,
+            s,
+            m,
+            wd,
+            (cx, label_y),
+            room + 12.0,
+            Align2::CENTER_CENTER,
+            &name,
+        );
     });
     let hero = r > 30.0;
     let half = if hero { 52.0 } else { 38.0 };
@@ -882,7 +975,11 @@ fn head(
             alg_id.with(("step", j)),
             r,
             &name,
-            &t(if j == 0 { "face.modulus.prev" } else { "face.modulus.next" }),
+            &t(if j == 0 {
+                "face.modulus.prev"
+            } else {
+                "face.modulus.next"
+            }),
         );
         let ink = if resp.hovered() { p.acc } else { p.dim };
         with_brush(ui.painter(), |b| chevron(b, m, (cx, 54.0), d, ink));
@@ -894,7 +991,10 @@ fn head(
             };
             apply_algorithm(app, track, spec, to as usize);
         }
-        hits.note(format!("algorithm.{}", if j == 0 { "prev" } else { "next" }), r);
+        hits.note(
+            format!("algorithm.{}", if j == 0 { "prev" } else { "next" }),
+            r,
+        );
     }
     let open: bool = ui.data(|d| d.get_temp(menu_id)).unwrap_or(false);
     if open {
@@ -905,7 +1005,9 @@ fn head(
     let dx = m.r(334.0, 42.0, 86.0, 24.0);
     let resp = press(ui, dx_id, dx, &t("fm.dx7"), &t("fm.import.tip"));
     let st = State::of(&resp, false);
-    with_brush(ui.painter(), |b| menu_paint(b, s, m, p, dx, &t("fm.dx7"), st));
+    with_brush(ui.painter(), |b| {
+        menu_paint(b, s, m, p, dx, &t("fm.dx7"), st)
+    });
     if resp.clicked() {
         crate::views::inst::wavetable::parts::toggle_popup(ui, dx_id.with("menu"));
     }
@@ -965,7 +1067,11 @@ fn easy(
             &t("fm.bake.tip"),
         )
     } else {
-        let resp = ui.interact(r, egui::Id::new(("modulus-algo-bake", track.0)), Sense::hover());
+        let resp = ui.interact(
+            r,
+            egui::Id::new(("modulus-algo-bake", track.0)),
+            Sense::hover(),
+        );
         if resp.hovered() {
             hint::set_text(ui.ctx(), &word, &t("face.modulus.bake_idle"), Caps::NONE);
         }
@@ -1056,7 +1162,16 @@ fn lower(
         line(b, m, (588.0, 287.0), (1020.0, 287.0), 1.0, rule);
         stripe(b, s, m, p, (588.0, 305.0), "fm.morph", 12.0, Some(280.0));
         line(b, m, (874.0, 296.0), (874.0, 520.0), 1.0, rule);
-        stripe(b, s, m, p, (886.0, 305.0), "fm.sec.voice", 12.0, Some(134.0));
+        stripe(
+            b,
+            s,
+            m,
+            p,
+            (886.0, 305.0),
+            "fm.sec.voice",
+            12.0,
+            Some(134.0),
+        );
     });
     glass::pad(app, ui, s, m, p, hits, track, spec);
     for (key, word, top) in [
@@ -1253,10 +1368,27 @@ fn bands(
         for (i, (mi, label)) in on_page.iter().enumerate() {
             let cx = 128.0 + i as f32 * 92.0;
             let key: &'static str = MACRO_KEYS[*mi];
-            let room = if i == 0 { 58.0 } else { 46.0 };
-            let words = fitted(&ctx, s, m, cond(11.5, p.label, 0.05, true), Src::Str(label), room);
+            let room = if i == 0 { 58.0 } else { 48.0 };
+            let words = fitted_to(
+                &ctx,
+                s,
+                m,
+                cond(11.5, p.label, 0.05, true),
+                Src::Str(label),
+                room,
+                0.8,
+            );
             with_brush(ui.painter(), |b| {
-                put(b, s, m, words, (cx + 28.0, 558.0), room + 2.0, Align2::LEFT_CENTER, label);
+                put(
+                    b,
+                    s,
+                    m,
+                    words,
+                    (cx + 28.0, 558.0),
+                    room + 2.0,
+                    Align2::LEFT_CENTER,
+                    label,
+                );
             });
             let rect = m.r(cx - 22.0, 536.7, 50.0 + room, 44.0);
             let text = m.r(cx + 28.0, 561.7, room, 16.0);
@@ -1315,7 +1447,9 @@ fn bands(
                 let room = cw - 22.0 - if count > 0 { 10.0 } else { 0.0 };
                 let size = [11.5, 11.0, 10.5]
                     .into_iter()
-                    .find(|z| tw(&ctx, s, m, &cond(*z, p.ink, 0.02, false), Src::Str(&word)) <= room)
+                    .find(|z| {
+                        tw(&ctx, s, m, &cond(*z, p.ink, 0.02, false), Src::Str(&word)) <= room
+                    })
                     .unwrap_or(10.5);
                 put(
                     b,
@@ -1395,7 +1529,10 @@ fn keyboard(
                 pos2(keys.left() + i as f32 * wk + 0.5 * k, keys.top()),
                 vec2(wk - k, keys.height()),
             );
-            let fill = if lit.contains(n) {
+            // A light room's accent is deep: the lit key paler under its name (4.5:1).
+            let fill = if lit.contains(n) && p.light {
+                Fill::V(mix(p.acc, p.white, 0.4), mix(p.acc, p.white, 0.16))
+            } else if lit.contains(n) {
                 Fill::V(mix(p.acc, p.white, 0.3), p.acc)
             } else {
                 Fill::V(p.key_w, mix(p.key_w, p.black, 0.08))
@@ -1502,10 +1639,7 @@ pub fn view(
         matte(b, &m, &p, (576.0, 34.0, 456.0, 494.0), 6.0);
     });
     head(app, ui, s, &m, &p, &mut face.hits, track, spec);
-    let live = glass::Live {
-        sounding,
-        tele,
-    };
+    let live = glass::Live { sounding, tele };
     glass::screen(app, ui, s, &m, &p, &mut face, track, spec, &live);
     easy(app, ui, s, &m, &p, &mut face.hits, track, spec);
     lower(app, ui, s, &m, &p, &mut face.hits, track, spec);

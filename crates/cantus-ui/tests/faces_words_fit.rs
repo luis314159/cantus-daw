@@ -331,6 +331,7 @@ fn inst_words_at(
             | InstrumentKind::Analog
             | InstrumentKind::Bass
             | InstrumentKind::Wavetable
+            | InstrumentKind::Fm
     ) {
         cantus_ui::views::inst::View::Play
     } else {
@@ -651,6 +652,12 @@ fn latitudo() {
 #[test]
 fn calor() {
     fits_inst(InstrumentKind::Analog);
+}
+
+// r51:faces5 — Modulus's algorithm.
+#[test]
+fn modulus() {
+    fits_inst(InstrumentKind::Fm);
 }
 
 // r51:faces5 — Gravis's bass, each engine its own layout.

@@ -43,6 +43,12 @@ fn opened(kind: InstrumentKind, view: View) -> CantusApp {
         "gravis",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // Modulus's classic Play view of cards (round 51: the algorithm is its default,
+    // `modulus_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "modulus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     // Unda's classic Play view of cards (round 51: the frame is its default,
     // `unda_face_e2e.rs` holds it).
     cantus_ui::views::fx::unit_view::set_view(

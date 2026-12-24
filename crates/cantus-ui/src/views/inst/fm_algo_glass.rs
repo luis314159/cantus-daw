@@ -76,7 +76,9 @@ fn drag_num(
         egui::WidgetInfo::labeled(
             egui::WidgetType::DragValue,
             true,
-            spec.kind.param(key).map_or(key.to_string(), |i| t(i.label_key)),
+            spec.kind
+                .param(key)
+                .map_or(key.to_string(), |i| t(i.label_key)),
         )
     });
     if resp.dragged() {
@@ -122,9 +124,9 @@ fn pill(
     };
     b.rrect(r, 3.0 * k, Fill::Solid(ground));
     if framed {
-        b.rrect_stroke(r.shrink(1.1 * k), 2.2 * k, 2.2 * k, p.lcd_violet);
+        b.rrect_stroke(r, 3.0 * k, 2.2 * k, p.lcd_violet);
     } else {
-        b.rrect_stroke(r.shrink(0.6 * k), 2.6 * k, 1.2 * k, p.lcd_ink);
+        b.rrect_stroke(r, 3.0 * k, 1.2 * k, p.lcd_ink);
     }
     mono_bold(size, p.lcd_ink).put_in(b, s, m.tk, r, egui::Align::Center, Src::Str(text));
     if st.focused {
@@ -278,7 +280,11 @@ fn bezier(q: [Pos2; 4], n: usize) -> Vec<Pos2> {
 fn arrow(b: &mut Brush, k: f32, tip: Pos2, dir: Vec2, ink: Color32) {
     let n = vec2(-dir.y, dir.x);
     b.polygon(
-        &[tip, tip - dir * 8.0 * k + n * 5.0 * k, tip - dir * 8.0 * k - n * 5.0 * k],
+        &[
+            tip,
+            tip - dir * 8.0 * k + n * 5.0 * k,
+            tip - dir * 8.0 * k - n * 5.0 * k,
+        ],
         ink,
     );
 }
@@ -304,7 +310,9 @@ fn wire(
         let e = pos2(z.x, z.y - off_z);
         b.segment(s, e - vec2(0.0, 7.0 * k), 2.4 * k, ink, false);
         arrow(b, k, e, vec2(0.0, 1.0), ink);
-        return (s, e, pos2(a.x, (s.y + e.y) * 0.5 - 5.0 * k));
+        // Its number 57/120 of the way down (the board's: the same whether the upper ring is
+        // ringed twice or not).
+        return (s, e, pos2(a.x, a.y + (z.y - a.y) * 0.475));
     }
     let ctrl = if back {
         let side = if a.x <= z.x { -1.0 } else { 1.0 };
@@ -346,6 +354,7 @@ fn wire(
 /// spare one small and dim, its letter only. `c` and `rr` on screen.
 #[allow(clippy::too_many_arguments)]
 fn ring(
+    ctx: &egui::Context,
     b: &mut Brush,
     s: &Style,
     m: &Map,
@@ -362,7 +371,15 @@ fn ring(
     }
     if amp > 0.0 {
         let a0 = -FRAC_PI_2;
-        b.arc(c, rr + 4.6 * k, a0, a0 + TAU * amp.min(1.0), 4.0 * k, p.lcd_blue, false);
+        b.arc(
+            c,
+            rr + 4.6 * k,
+            a0,
+            a0 + TAU * amp.min(1.0),
+            4.0 * k,
+            p.lcd_blue,
+            false,
+        );
     }
     let fill = if carrier && !spare {
         mix(p.lcd_lo, p.lcd_ink, p.carr)
@@ -374,17 +391,53 @@ fn ring(
     let g = rr / k / 32.0;
     if spare {
         let wd = super::cond(12.5, ink, 0.0, false);
-        wd.put_in(b, s, m.tk, Rect::from_center_size(c, Vec2::splat(2.0 * rr)), egui::Align::Center, Src::Str(letter));
+        wd.put_in(
+            b,
+            s,
+            m.tk,
+            Rect::from_center_size(c, Vec2::splat(2.0 * rr)),
+            egui::Align::Center,
+            Src::Str(letter),
+        );
         return;
     }
     let big = (21.0 * g).max(13.0);
-    let ctr = |dy: f32, h: f32| Rect::from_center_size(c + vec2(0.0, dy * k), vec2(2.0 * rr, h * k));
+    let ctr =
+        |dy: f32, h: f32| Rect::from_center_size(c + vec2(0.0, dy * k), vec2(2.0 * rr, h * k));
     if g >= 0.8 {
         // The letter's baseline 1 point under the centre, the ratio's 19 (the board's).
-        super::cond(big, ink, 0.0, false).put_in(b, s, m.tk, ctr(1.0 - big * 0.36, big * 1.6), egui::Align::Center, Src::Str(letter));
-        mono_bold(12.5, ink).put_in(b, s, m.tk, ctr(19.0 - 12.5 * 0.36, 18.0), egui::Align::Center, Src::Str(ratio));
+        super::cond(big, ink, 0.0, false).put_in(
+            b,
+            s,
+            m.tk,
+            ctr(1.0 - big * 0.36, big * 1.6),
+            egui::Align::Center,
+            Src::Str(letter),
+        );
+        // The ratio inside the ring, on its chord 19 points down less the stroke's room.
+        let chord = 2.0
+            * ((rr / k).powi(2) - (19.0 * g - 4.5).powi(2))
+                .max(0.0)
+                .sqrt()
+            - 8.0;
+        let wd = super::fitted_to(ctx, s, m, mono_bold(12.5, ink), Src::Str(ratio), chord, 0.8);
+        wd.put_in(
+            b,
+            s,
+            m.tk,
+            ctr(19.0 - 12.5 * 0.36, 18.0),
+            egui::Align::Center,
+            Src::Str(ratio),
+        );
     } else {
-        super::cond(big, ink, 0.0, false).put_in(b, s, m.tk, ctr(0.0, big * 1.6), egui::Align::Center, Src::Str(letter));
+        super::cond(big, ink, 0.0, false).put_in(
+            b,
+            s,
+            m.tk,
+            ctr(0.0, big * 1.6),
+            egui::Align::Center,
+            Src::Str(letter),
+        );
         let at = Rect::from_min_size(c + vec2(rr + 6.0 * k, -2.0 * k), vec2(56.0, 16.0) * k);
         mono_bold(11.0, ink).put_in(b, s, m.tk, at, egui::Align::Min, Src::Str(ratio));
     }
@@ -427,9 +480,21 @@ fn graph(
     hits.patch = m.r(LX, LY, LW, 266.0);
     let mut nums: Vec<Num> = Vec::new();
     with_brush(ui.painter(), |b| {
-        b.rrect(out_bar, 2.0 * k, Fill::Solid(mix(p.lcd_lo, p.lcd_ink, 0.78)));
+        b.rrect(
+            out_bar,
+            2.0 * k,
+            Fill::Solid(mix(p.lcd_lo, p.lcd_ink, 0.78)),
+        );
         let word = t("face.modulus.out");
-        super::cond(11.0, p.out_ink, 0.1, true).put(b, s, m, (44.0, OUT_Y + 11.0), 80.0, Align2::LEFT_CENTER, Src::Str(&word));
+        super::cond(11.0, p.out_ink, 0.1, true).put(
+            b,
+            s,
+            m,
+            (44.0, OUT_Y + 11.0),
+            80.0,
+            Align2::LEFT_CENTER,
+            Src::Str(&word),
+        );
         // Into OUT: each carrier's level on its wire.
         for o in 0..OPS {
             if !tp.carrier(o) || pl.spare[o] {
@@ -437,7 +502,13 @@ fn graph(
             }
             let c = pos[o];
             let top = c.y + rr + 7.0 * k;
-            b.segment(pos2(c.x, top), pos2(c.x, out_bar.top() - 7.0 * k), 2.4 * k, p.lcd_ink, false);
+            b.segment(
+                pos2(c.x, top),
+                pos2(c.x, out_bar.top() - 7.0 * k),
+                2.4 * k,
+                p.lcd_ink,
+                false,
+            );
             arrow(b, k, pos2(c.x, out_bar.top()), vec2(0.0, 1.0), p.lcd_ink);
             let mut text = String::new();
             text.push_str(&format!("{:+.1}\u{a0}dB", tp.out[o]));
@@ -485,7 +556,16 @@ fn graph(
         if any_spare {
             let wd = sans(11.5, p.lcd_dim, false);
             let word = t("face.modulus.spare");
-            put(b, s, m, wd, (518.0, 96.0), 60.0, Align2::CENTER_CENTER, &word);
+            put(
+                b,
+                s,
+                m,
+                wd,
+                (518.0, 96.0),
+                60.0,
+                Align2::CENTER_CENTER,
+                &word,
+            );
         }
         for o in 0..OPS {
             let amp = if live.sounding && !pl.spare[o] {
@@ -498,13 +578,19 @@ fn graph(
             }
             let ratio = freq_text(spec, o);
             ring(
+                &ctx,
                 b,
                 s,
                 m,
                 p,
                 (pos[o], radius(o)),
                 (NAMES[o], &ratio),
-                (tp.carrier(o), sel == o && !pl.spare[o], pl.spare[o], !tp.on[o]),
+                (
+                    tp.carrier(o),
+                    sel == o && !pl.spare[o],
+                    pl.spare[o],
+                    !tp.on[o],
+                ),
                 amp,
             );
             hits.rings.push((o, pos[o], radius(o), pl.spare[o]));
@@ -517,10 +603,23 @@ fn graph(
             let (x, y) = pl.at[sel];
             let right = x - pl.r - 18.0;
             let clear = (0..OPS).all(|o| {
-                o == sel || pl.spare[o] || (pl.at[o].1 - y).abs() > pl.r * 2.0 || pl.at[o].0 + pl.r < right - w - 8.0 || pl.at[o].0 > x
+                o == sel
+                    || pl.spare[o]
+                    || (pl.at[o].1 - y).abs() > pl.r * 2.0
+                    || pl.at[o].0 + pl.r < right - w - 8.0
+                    || pl.at[o].0 > x
             });
             if right - w >= 28.0 && clear {
-                put(b, s, m, wd, (right, y + 4.0), w + 4.0, Align2::RIGHT_CENTER, &word);
+                put(
+                    b,
+                    s,
+                    m,
+                    wd,
+                    (right, y + 4.0),
+                    w + 4.0,
+                    Align2::RIGHT_CENTER,
+                    &word,
+                );
             }
         }
         // The arcs' key, while they are drawn.
@@ -533,7 +632,15 @@ fn graph(
             } else {
                 (546.0 - w, OUT_Y + 11.0)
             };
-            b.arc(m.p(kx - 13.0, ky - 4.0), m.s(6.0), -FRAC_PI_2, std::f32::consts::PI * 0.7, 3.4 * k, p.lcd_blue, false);
+            b.arc(
+                m.p(kx - 13.0, ky - 4.0),
+                m.s(6.0),
+                -FRAC_PI_2,
+                std::f32::consts::PI * 0.7,
+                3.4 * k,
+                p.lcd_blue,
+                false,
+            );
             put(b, s, m, wd, (kx, ky), w + 4.0, Align2::LEFT_CENTER, &word);
         }
     });
@@ -552,7 +659,9 @@ fn graph(
         };
         let resp = drag_num(app, ui, track, spec, n.key, r, range, per_px, k);
         let st = State::of(&resp, resp.dragged());
-        with_brush(ui.painter(), |b| pill(b, s, m, p, r, &n.text, (framed, 13.0), st));
+        with_brush(ui.painter(), |b| {
+            pill(b, s, m, p, r, &n.text, (framed, 13.0), st)
+        });
         let src = framed.then(|| source_of(spec, n.key)).flatten();
         if framed {
             hits.framed.push(n.key.to_string());
@@ -563,11 +672,38 @@ fn graph(
             with_brush(ui.painter(), |b| {
                 let index = t("face.modulus.index");
                 if let Some(name) = &src {
-                    put(b, s, m, sans(11.5, p.lcd_dim, false), (x, y - 3.0), 90.0, Align2::LEFT_CENTER, &index);
+                    put(
+                        b,
+                        s,
+                        m,
+                        sans(11.5, p.lcd_dim, false),
+                        (x, y - 3.0),
+                        90.0,
+                        Align2::LEFT_CENTER,
+                        &index,
+                    );
                     let by = tf("face.modulus.by", &[("src", name)]);
-                    put(b, s, m, sans(11.5, p.lcd_violet_w, true), (x, y + 11.0), 90.0, Align2::LEFT_CENTER, &by);
+                    put(
+                        b,
+                        s,
+                        m,
+                        sans(11.5, p.lcd_violet_w, true),
+                        (x, y + 11.0),
+                        90.0,
+                        Align2::LEFT_CENTER,
+                        &by,
+                    );
                 } else {
-                    put(b, s, m, sans(11.5, p.lcd_dim, false), (x, y + 4.0), 90.0, Align2::LEFT_CENTER, &index);
+                    put(
+                        b,
+                        s,
+                        m,
+                        sans(11.5, p.lcd_dim, false),
+                        (x, y + 4.0),
+                        90.0,
+                        Align2::LEFT_CENTER,
+                        &index,
+                    );
                 }
             });
         }
@@ -577,8 +713,16 @@ fn graph(
             }
             if resp.hovered() || resp.dragged() {
                 let mut tip = tf(
-                    if a < z { "fm.edge.back_tip" } else { "fm.edge.tip" },
-                    &[("from", &NAMES[a]), ("to", &NAMES[z]), ("v", &format!("{:.2}", tp.m[a][z]))],
+                    if a < z {
+                        "fm.edge.back_tip"
+                    } else {
+                        "fm.edge.tip"
+                    },
+                    &[
+                        ("from", &NAMES[a]),
+                        ("to", &NAMES[z]),
+                        ("v", &format!("{:.2}", tp.m[a][z])),
+                    ],
                 );
                 if let Some(name) = &src {
                     tip = format!("{tip} \u{b7} {}", tf("face.modulus.by", &[("src", name)]));
@@ -586,7 +730,10 @@ fn graph(
                 hint::set_text(&ctx, &tip, "", Caps::PARAM);
             }
         } else if resp.hovered() || resp.dragged() {
-            let name = spec.kind.param(n.key).map_or(String::new(), |i| t(i.label_key));
+            let name = spec
+                .kind
+                .param(n.key)
+                .map_or(String::new(), |i| t(i.label_key));
             hint::set_text(&ctx, &name, &n.text, Caps::PARAM);
         }
         hits.note(n.key, r);
@@ -623,7 +770,11 @@ fn rings_act(
             Sense::click_and_drag(),
         );
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tf("fm.node.tip", &[("op", &NAMES[o])]))
+            egui::WidgetInfo::labeled(
+                egui::WidgetType::Button,
+                true,
+                tf("fm.node.tip", &[("op", &NAMES[o])]),
+            )
         });
         if resp.hovered() {
             hint::set_text(
@@ -677,7 +828,8 @@ fn rings_act(
             ),
             _ => {}
         }
-        face.hits.note(format!("op.{}", NAMES[o].to_lowercase()), node);
+        face.hits
+            .note(format!("op.{}", NAMES[o].to_lowercase()), node);
     }
     if face.wiring.is_some() && !ui.input(|i| i.pointer.primary_down()) {
         face.wiring = None;
@@ -708,13 +860,21 @@ fn grid(
     let ctx = ui.ctx().clone();
     let k = m.k;
     let tp = Topo::of(spec);
-    let sel = app.inst.fm.selected;
     let hits = &mut face.hits;
     hits.patch = m.r(LX, LY, LW, 266.0);
     let out_word = t("face.modulus.out");
     with_brush(ui.painter(), |b| {
         let wd = sans(11.0, p.lcd_dim, false);
-        put(b, s, m, wd, (LX + 16.0, GY - 8.0), 60.0, Align2::LEFT_BOTTOM, &t("face.modulus.grid_from"));
+        put(
+            b,
+            s,
+            m,
+            wd,
+            (LX + 16.0, GY - 8.0),
+            60.0,
+            Align2::LEFT_BOTTOM,
+            &t("face.modulus.grid_from"),
+        );
         for c in 0..=OPS {
             let (word, lit) = if c < OPS {
                 (NAMES[c].to_string(), tp.used(c))
@@ -723,25 +883,49 @@ fn grid(
             };
             let ink = if lit { p.lcd_ink } else { p.lcd_dim };
             let x = GX + (c as f32 + 0.5) * CW + 4.0;
-            super::cond(12.5, ink, 0.0, false).put(b, s, m, (x, GY - 8.0), CW, Align2::CENTER_BOTTOM, Src::Str(&word));
+            super::cond(12.5, ink, 0.0, true).put(
+                b,
+                s,
+                m,
+                (x, GY - 8.0),
+                CW,
+                Align2::CENTER_BOTTOM,
+                Src::Str(&word),
+            );
         }
     });
     let mut said: Vec<String> = Vec::new();
     for r in 0..OPS {
         let row = m.r(LX + 26.0, GY + r as f32 * CH, 24.0, CH - 4.0);
-        let rresp = ui.interact(row, egui::Id::new(("modulus-algo-row", track.0, r)), Sense::click());
+        let rresp = ui.interact(
+            row,
+            egui::Id::new(("modulus-algo-row", track.0, r)),
+            Sense::click(),
+        );
         if rresp.clicked() {
             app.inst.fm.selected = r;
         }
         let ink = if tp.used(r) { p.lcd_ink } else { p.lcd_dim };
         with_brush(ui.painter(), |b| {
-            if sel == r {
-                b.rrect_stroke(row, 3.0 * k, 1.4 * k, p.lcd_ink);
-            }
-            super::cond(13.0, ink, 0.0, false).put_in(b, s, m.tk, row, egui::Align::Center, Src::Str(NAMES[r]));
+            let y = GY + (r as f32 + 0.5) * CH + 4.5;
+            let wd = super::cond(13.0, ink, 0.0, false);
+            wd.put(
+                b,
+                s,
+                m,
+                (LX + 38.0, y),
+                24.0,
+                Align2::CENTER_BOTTOM,
+                Src::Str(NAMES[r]),
+            );
         });
         for c in 0..=OPS {
-            let cell = m.r(GX + c as f32 * CW + 5.0, GY + r as f32 * CH, CW - 4.0, CH - 4.0);
+            let cell = m.r(
+                GX + c as f32 * CW + 5.0,
+                GY + r as f32 * CH,
+                CW - 4.0,
+                CH - 4.0,
+            );
             let (key, range, per_px, v, on) = if c < OPS {
                 let key = matrix_key(r, c);
                 let v = spec.get(key);
@@ -766,13 +950,26 @@ fn grid(
             let resp = drag_num(app, ui, track, spec, key, cell, range, per_px, k);
             if resp.double_clicked() {
                 let default = spec.kind.param(key).map(|i| i.default).unwrap_or(0.0);
-                crate::views::inst::fm::batch(app, track, spec, "cmd.fm_disconnect", &[(key, default)]);
+                crate::views::inst::fm::batch(
+                    app,
+                    track,
+                    spec,
+                    "cmd.fm_disconnect",
+                    &[(key, default)],
+                );
             }
             let framed = connections(spec).any(|x| x.on && x.dst == key);
             if framed {
-                let to = if c < OPS { NAMES[c].to_string() } else { out_word.clone() };
+                let to = if c < OPS {
+                    NAMES[c].to_string()
+                } else {
+                    out_word.clone()
+                };
                 if let Some(name) = source_of(spec, key) {
-                    said.push(tf("face.modulus.grid_by", &[("from", &NAMES[r]), ("to", &to), ("src", &name)]));
+                    said.push(tf(
+                        "face.modulus.grid_by",
+                        &[("from", &NAMES[r]), ("to", &to), ("src", &name)],
+                    ));
                 }
                 hits.framed.push(key.to_string());
             }
@@ -793,9 +990,16 @@ fn grid(
                 } else {
                     (0.8, p.lcd_grid)
                 };
-                b.rrect_stroke(cell.shrink(w * 0.5 * k), 2.0 * k, w * k, ink);
+                b.rrect_stroke(cell, 2.0 * k, w * k, ink);
                 if on {
-                    mono_bold(12.5, p.lcd_ink).put_in(b, s, m.tk, cell, egui::Align::Center, Src::Str(&text));
+                    mono_bold(12.5, p.lcd_ink).put_in(
+                        b,
+                        s,
+                        m.tk,
+                        cell,
+                        egui::Align::Center,
+                        Src::Str(&text),
+                    );
                 }
                 if resp.has_focus() {
                     crate::kit::focus_ring(b, cell, 2.0 * k, s);
@@ -821,10 +1025,35 @@ fn grid(
         let ky = GY + OPS as f32 * CH + 14.0;
         let text = said.join(", ");
         with_brush(ui.painter(), |b| {
-            b.rrect(m.r(GX + 5.0, ky - 10.0, 18.0, 12.0), 2.0 * k, Fill::Solid(mix(p.lcd, p.white, 0.35)));
-            b.rrect_stroke(m.r(GX + 6.1, ky - 8.9, 15.8, 9.8), 2.0 * k, 2.2 * k, p.lcd_violet);
-            let wd = super::fitted(&ctx, s, m, sans(11.5, p.lcd_violet_w, true), Src::Str(&text), LX + LW - 16.0 - (GX + 30.0));
-            put(b, s, m, wd, (GX + 30.0, ky), LX + LW - 16.0 - (GX + 30.0), Align2::LEFT_CENTER, &text);
+            b.rrect(
+                m.r(GX + 5.0, ky - 10.0, 18.0, 12.0),
+                2.0 * k,
+                Fill::Solid(mix(p.lcd, p.white, 0.35)),
+            );
+            b.rrect_stroke(
+                m.r(GX + 5.0, ky - 10.0, 18.0, 12.0),
+                2.0 * k,
+                2.2 * k,
+                p.lcd_violet,
+            );
+            let wd = super::fitted(
+                &ctx,
+                s,
+                m,
+                sans(11.5, p.lcd_violet_w, true),
+                Src::Str(&text),
+                LX + LW - 16.0 - (GX + 30.0),
+            );
+            put(
+                b,
+                s,
+                m,
+                wd,
+                (GX + 30.0, ky),
+                LX + LW - 16.0 - (GX + 30.0),
+                Align2::LEFT_CENTER,
+                &text,
+            );
         });
     }
 }
@@ -837,6 +1066,11 @@ const PXW: f32 = LW - 62.0;
 
 /// The rate the partials are worked out at while nothing sounds (the classic's).
 const QUIET_RATE: f32 = 48_000.0;
+
+/// The plot's figures: the plain mono at 11 (the board's 500).
+fn axis(ink: Color32) -> crate::views::fx::board::Words {
+    crate::views::fx::board::Words::new(11.0, ink).mono()
+}
 
 /// A level's height on the plot (board y), clamped to its floor.
 fn sy(db: f32) -> f32 {
@@ -870,14 +1104,14 @@ fn spectrum(
     } else {
         QUIET_RATE
     };
-    let want = (spec.clone(), key, rate);
-    if face.partials.made_for.as_ref() != Some(&want) {
-        face.partials.strike = law::strike(spec, key, rate);
-        face.partials.made_for = Some(want);
-    }
+    face.partials.ask(&ctx, spec, key, rate);
     let st = &face.partials.strike;
     let (bw, factor, tame) = if live.sounding {
-        (live.tele[tel::BANDWIDTH], live.tele[tel::FACTOR], live.tele[tel::TAME])
+        (
+            live.tele[tel::BANDWIDTH],
+            live.tele[tel::FACTOR],
+            live.tele[tel::TAME],
+        )
     } else {
         (st.bandwidth, st.factor, st.tame)
     };
@@ -888,12 +1122,30 @@ fn spectrum(
     hits.plot = m.r(PX0, PY0, PXW, PY1 - PY0);
     with_brush(ui.painter(), |b| {
         let y = LY + 266.0;
-        b.dashed(&[m.p(LX + 14.0, y), m.p(LX + LW - 14.0, y)], k, with_alpha(p.lcd_dim, 0.55), 2.0 * k, 4.0 * k);
+        b.dashed(
+            &[m.p(LX + 14.0, y), m.p(LX + LW - 14.0, y)],
+            k,
+            with_alpha(p.lcd_dim, 0.55),
+            2.0 * k,
+            4.0 * k,
+        );
         // The title and the stacks' keys.
         let ty = LY + 282.0;
-        let title = tf("face.modulus.strike", &[("note", &crate::note_names::name(key))]);
-        let r = put(b, s, m, sans(12.0, p.lcd_ink, true), (LX + 16.0, ty), 140.0, Align2::LEFT_CENTER, &title);
-        let mut kx = (r.right() - m.p(0.0, 0.0).x) / k + 18.0;
+        let title = tf(
+            "face.modulus.strike",
+            &[("note", &crate::note_names::name(key))],
+        );
+        let r = put(
+            b,
+            s,
+            m,
+            sans(12.0, p.lcd_ink, true),
+            (LX + 16.0, ty),
+            140.0,
+            Align2::LEFT_CENTER,
+            &title,
+        );
+        let mut kx = ((r.right() - m.p(0.0, 0.0).x) / k + 18.0).max(LX + 134.0);
         let keys: Vec<(String, bool)> = if st.apart {
             st.stacks
                 .iter()
@@ -921,7 +1173,7 @@ fn spectrum(
                 b.rrect(swatch, 0.5 * k, Fill::Solid(p.lcd_ink));
             } else {
                 b.rrect(swatch, 0.5 * k, Fill::Solid(mix(p.lcd, p.white, 0.35)));
-                b.rrect_stroke(swatch.shrink(0.65 * k), 0.5 * k, 1.3 * k, p.lcd_ink);
+                b.rrect_stroke(swatch, 0.5 * k, 1.3 * k, p.lcd_ink);
             }
             let wd = sans(11.5, p.lcd_ink, false);
             let x = kx + if *solid { 11.0 } else { 12.0 };
@@ -935,9 +1187,20 @@ fn spectrum(
         for db in [0.0f32, -24.0, -48.0, -72.0] {
             line(b, m, (PX0, sy(db)), (right, sy(db)), 0.9, p.lcd_grid);
             let lab = super::minus(&format!("{db:.0}"));
-            put(b, s, m, super::mono(11.0, p.lcd_dim), (PX0 - 6.0, sy(db) + 4.0), 30.0, Align2::RIGHT_CENTER, &lab);
+            put(
+                b,
+                s,
+                m,
+                axis(p.lcd_dim),
+                (PX0 - 6.0, sy(db) + 4.0),
+                30.0,
+                Align2::RIGHT_CENTER,
+                &lab,
+            );
         }
-        for f in [100.0f32, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0] {
+        for f in [
+            100.0f32, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0,
+        ] {
             if f >= nyq {
                 continue;
             }
@@ -947,25 +1210,66 @@ fn spectrum(
             } else {
                 format!("{f:.0}")
             };
-            put(b, s, m, super::mono(11.0, p.lcd_dim), (sx(f), PY1 + 15.0), 40.0, Align2::CENTER_CENTER, &lab);
+            put(
+                b,
+                s,
+                m,
+                axis(p.lcd_dim),
+                (sx(f), PY1 + 15.0),
+                40.0,
+                Align2::CENTER_CENTER,
+                &lab,
+            );
         }
-        put(b, s, m, sans(11.0, p.lcd_dim, false), (PX0 - 6.0, PY1 + 15.0), 30.0, Align2::RIGHT_CENTER, "Hz");
+        put(
+            b,
+            s,
+            m,
+            sans(11.0, p.lcd_dim, false),
+            (PX0 - 6.0, PY1 + 15.0),
+            30.0,
+            Align2::RIGHT_CENTER,
+            "Hz",
+        );
         // Nyquist, the plot's right edge, and Carson's edge left of it.
         line(b, m, (right, PY0), (right, PY1), 1.4, p.lcd_dim);
         let nyq_word = t("fm.nyquist");
-        let nw = tw(&ctx, s, m, &sans(11.5, p.lcd_dim, false), Src::Str(&nyq_word));
-        put(b, s, m, sans(11.5, p.lcd_dim, false), (right + 2.0, ty), nw + 4.0, Align2::RIGHT_CENTER, &nyq_word);
+        let nw = tw(
+            &ctx,
+            s,
+            m,
+            &sans(11.5, p.lcd_dim, false),
+            Src::Str(&nyq_word),
+        );
+        put(
+            b,
+            s,
+            m,
+            sans(11.5, p.lcd_dim, false),
+            (right + 2.0, ty),
+            nw + 4.0,
+            Align2::RIGHT_CENTER,
+            &nyq_word,
+        );
         if bw > 0.0 {
             let cx = sx(bw).min(right);
             if bw < nyq {
-                b.dashed(&[m.p(cx, PY0), m.p(cx, PY1)], 1.4 * k, p.lcd_ink, 4.0 * k, 3.0 * k);
+                b.dashed(
+                    &[m.p(cx, PY0), m.p(cx, PY1)],
+                    1.4 * k,
+                    p.lcd_ink,
+                    4.0 * k,
+                    3.0 * k,
+                );
             }
             let mut hz = String::new();
             crate::views::inst::write_readout(bw, "Hz", &mut hz);
             let word = super::nb(&tf("fm.carson", &[("hz", &hz)]));
             let wd = sans(11.5, p.lcd_ink, false);
             let w = tw(&ctx, s, m, &wd, Src::Str(&word));
-            let end = (cx + 4.0).min(right + 2.0 - nw - 12.0).max(legend_end + 14.0 + w);
+            let end = (cx + 4.0)
+                .min(right + 2.0 - nw - 12.0)
+                .max(legend_end + 14.0 + w);
             if end <= right + 2.0 - nw - 10.0 {
                 put(b, s, m, wd, (end, ty), w + 4.0, Align2::RIGHT_CENTER, &word);
             }
@@ -995,7 +1299,7 @@ fn spectrum(
                     b.rrect(bar, 0.6 * k, Fill::Solid(p.lcd_ink));
                 } else {
                     b.rrect(bar, 0.6 * k, Fill::Solid(mix(p.lcd, p.white, 0.35)));
-                    b.rrect_stroke(bar.shrink(0.65 * k), 0.6 * k, 1.3 * k, p.lcd_ink);
+                    b.rrect_stroke(bar, 0.6 * k, 1.3 * k, p.lcd_ink);
                 }
                 hits.bars.push((i, f, db));
             }
@@ -1006,7 +1310,10 @@ fn spectrum(
     let q = spec.get("quality").round() as usize;
     let g = spec.get("guard").round() as usize;
     let verdict = if tame < 0.999 {
-        tf("fm.guard.tamed", &[("pct", &format!("{:.0}", tame * 100.0))])
+        tf(
+            "fm.guard.tamed",
+            &[("pct", &format!("{:.0}", tame * 100.0))],
+        )
     } else if folds && factor <= 1.0 {
         t("fm.guard.folds")
     } else {
@@ -1024,11 +1331,32 @@ fn spectrum(
     hits.read("status", status.clone());
     with_brush(ui.painter(), |b| {
         let ink = if warn { p.lcd_ink } else { p.lcd_dim };
-        let wd = super::fitted(&ctx, s, m, sans(11.5, ink, warn), Src::Str(&status), LW - 32.0);
-        put(b, s, m, wd, (LX + 16.0, LY + LH - 9.0), LW - 32.0, Align2::LEFT_CENTER, &status);
+        let wd = super::fitted(
+            &ctx,
+            s,
+            m,
+            sans(11.5, ink, warn),
+            Src::Str(&status),
+            LW - 32.0,
+        );
+        put(
+            b,
+            s,
+            m,
+            wd,
+            (LX + 16.0, LY + LH - 9.0),
+            LW - 32.0,
+            Align2::LEFT_CENTER,
+            &status,
+        );
     });
     let resp = ui.interact(plot, egui::Id::new("modulus-algo-plot"), Sense::hover());
-    parts::display_hint(ui, &resp, "face.modulus.partials", &t("face.modulus.partials_tip"));
+    parts::display_hint(
+        ui,
+        &resp,
+        "face.modulus.partials",
+        &t("face.modulus.partials_tip"),
+    );
 }
 
 /// The screen: the patch (or the matrix) over its partials.
@@ -1100,14 +1428,23 @@ pub(super) fn pad(
     parts::display_hint(ui, &resp, "fm.morph.tip", "");
     hits.note("pad", travel);
     // The corners: 1 bottom-left, 2 bottom-right, 3 top-left, 4 top-right (the classic's).
-    let corners = [(gx0, gy1, -1.0, 1.0), (gx1, gy1, 1.0, 1.0), (gx0, gy0, -1.0, -1.0), (gx1, gy0, 1.0, -1.0)];
+    let corners = [
+        (gx0, gy1, -1.0, 1.0),
+        (gx1, gy1, 1.0, 1.0),
+        (gx0, gy0, -1.0, -1.0),
+        (gx1, gy0, 1.0, -1.0),
+    ];
     let mut keys = [(Rect::NOTHING, false, false); 4];
     for (i, (cx, cy, ox, oy)) in corners.iter().enumerate() {
         let r = m.r(cx + ox * KEY_OFF - 9.0, cy + oy * KEY_OFF - 9.0, 18.0, 18.0);
         let stored = spec.text(MORPH_CORNERS[i]).is_some();
         let n = (i + 1).to_string();
         let tip = tf("fm.morph.corner_tip", &[("n", &n)]);
-        let cresp = ui.interact(r.expand(2.0 * k), egui::Id::new(("modulus-algo-corner", track.0, i)), Sense::click());
+        let cresp = ui.interact(
+            r.expand(2.0 * k),
+            egui::Id::new(("modulus-algo-corner", track.0, i)),
+            Sense::click(),
+        );
         cresp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &tip));
         if cresp.clicked() {
             app.set_inst_text(track, MORPH_CORNERS[i], Some(morph_snapshot(spec)));
@@ -1122,12 +1459,29 @@ pub(super) fn pad(
         keys[i] = (r, stored, cresp.hovered());
     }
     let any = keys.iter().any(|q| q.1);
-    let (mx, my) = (spec.get("morph.x").clamp(0.0, 1.0), spec.get("morph.y").clamp(0.0, 1.0));
+    let (mx, my) = (
+        spec.get("morph.x").clamp(0.0, 1.0),
+        spec.get("morph.y").clamp(0.0, 1.0),
+    );
     with_brush(ui.painter(), |b| {
         for i in 0..=4 {
             let a = i as f32 / 4.0;
-            line(b, m, (gx0 + (gx1 - gx0) * a, gy0), (gx0 + (gx1 - gx0) * a, gy1), 0.9, p.lcd_grid);
-            line(b, m, (gx0, gy0 + (gy1 - gy0) * a), (gx1, gy0 + (gy1 - gy0) * a), 0.9, p.lcd_grid);
+            line(
+                b,
+                m,
+                (gx0 + (gx1 - gx0) * a, gy0),
+                (gx0 + (gx1 - gx0) * a, gy1),
+                0.9,
+                p.lcd_grid,
+            );
+            line(
+                b,
+                m,
+                (gx0, gy0 + (gy1 - gy0) * a),
+                (gx1, gy0 + (gy1 - gy0) * a),
+                0.9,
+                p.lcd_grid,
+            );
         }
         for (i, (r, stored, hot)) in keys.iter().enumerate() {
             let fill = if *stored {
@@ -1138,14 +1492,39 @@ pub(super) fn pad(
                 mix(p.lcd, p.white, 0.18)
             };
             b.rrect(*r, 3.0 * k, Fill::Solid(fill));
-            b.rrect_stroke(r.shrink(0.7 * k), 3.0 * k, 1.4 * k, p.lcd_ink);
+            b.rrect_stroke(*r, 3.0 * k, 1.4 * k, p.lcd_ink);
             let ink = if *stored { p.lcd } else { p.lcd_ink };
-            mono_bold(12.0, ink).put_in(b, s, m.tk, *r, egui::Align::Center, Src::Str(&(i + 1).to_string()));
+            mono_bold(12.0, ink).put_in(
+                b,
+                s,
+                m.tk,
+                *r,
+                egui::Align::Center,
+                Src::Str(&(i + 1).to_string()),
+            );
         }
         if !any {
             let wd = sans(12.5, p.lcd_ink, true);
-            put(b, s, m, wd, (x + w / 2.0, y + w / 2.0 - 6.0), w - 24.0, Align2::CENTER_CENTER, &t("face.modulus.empty1"));
-            put(b, s, m, wd, (x + w / 2.0, y + w / 2.0 + 10.0), w - 24.0, Align2::CENTER_CENTER, &t("face.modulus.empty2"));
+            put(
+                b,
+                s,
+                m,
+                wd,
+                (x + w / 2.0, y + w / 2.0 - 6.0),
+                w - 24.0,
+                Align2::CENTER_CENTER,
+                &t("face.modulus.empty1"),
+            );
+            put(
+                b,
+                s,
+                m,
+                wd,
+                (x + w / 2.0, y + w / 2.0 + 10.0),
+                w - 24.0,
+                Align2::CENTER_CENTER,
+                &t("face.modulus.empty2"),
+            );
         }
         let c = m.p(gx0 + (gx1 - gx0) * mx, gy1 - (gy1 - gy0) * my);
         b.circle_stroke(c, 11.0 * k, 1.8 * k, p.lcd_ink);

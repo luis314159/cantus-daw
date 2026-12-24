@@ -553,6 +553,8 @@ fn shell_body(
     let unda = spec.kind == InstrumentKind::Wavetable
         && app.inst.view == View::Play
         && wavetable::front::on();
+    // r51:faces5 — Modulus's algorithm too.
+    let algo = spec.kind == InstrumentKind::Fm && app.inst.view == View::Play && fm::algo::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
@@ -562,7 +564,8 @@ fn shell_body(
         && !tine
         && !chain
         && !amp
-        && !unda)
+        && !unda
+        && !algo)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -601,6 +604,7 @@ fn shell_body(
         || chain
         || amp
         || unda
+        || algo
     {
         body_rect
     } else if station {
@@ -648,6 +652,8 @@ fn shell_body(
         View::Play if amp => bass::amp::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Unda's frame: the board in the window.
         View::Play if unda => wavetable::front::view(app, &mut view, track, spec, s, area),
+        // r51:faces5 — Modulus's algorithm: the board in the window.
+        View::Play if algo => fm::algo::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
             egui::ScrollArea::new([least.x > area.width() + 0.5, least.y > area.height() + 0.5])
                 .id_salt(("inst-play", track.0))
@@ -1068,6 +1074,7 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
             wavetable::front::NEW,
             "face.unda.new",
         )),
+        InstrumentKind::Fm => Some((fm::algo::UNIT, fm::algo::NEW, "face.modulus.new")),
         _ => None,
     }
 }

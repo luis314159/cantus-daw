@@ -340,7 +340,10 @@ fn knobs_numbers_rings_and_cells_set_it_one_undo_step_each() {
     r.double_click(r.control("m.b.a").center());
     assert_eq!(r.get("m.b.a"), 0.0, "the wire gone");
     r.idle(2);
-    assert!(r.hits().rings.iter().any(|x| x.0 == 1 && x.3), "B on the shelf");
+    assert!(
+        r.hits().rings.iter().any(|x| x.0 == 1 && x.3),
+        "B on the shelf"
+    );
     r.app.undo();
     r.idle(2);
     assert_eq!(r.get("m.b.a"), idx);
@@ -351,7 +354,10 @@ fn knobs_numbers_rings_and_cells_set_it_one_undo_step_each() {
     r.drag(e, a - e);
     assert_ne!(r.get("m.e.a"), 0.0, "E into A");
     r.idle(2);
-    assert!(r.hits().rings.iter().any(|x| x.0 == 4 && !x.3), "E off the shelf");
+    assert!(
+        r.hits().rings.iter().any(|x| x.0 == 4 && !x.3),
+        "E off the shelf"
+    );
     r.app.undo();
     r.idle(2);
     assert_eq!(r.get("m.e.a"), 0.0, "one undo step");
@@ -393,6 +399,15 @@ fn notes_draw_the_arcs_light_the_keys_and_the_partials_follow_the_note() {
     );
     assert!(ops.iter().all(|o| *o < 4), "no arc on a spare: {ops:?}");
     assert!(r.hits().lit.contains(&72), "C5 lit");
+    // The partials of the new note are worked out on a thread: the glass keeps the last
+    // until they arrive.
+    let mut frames = 0;
+    while !r.app.inst.fm.algo.partials.ready() && frames < 600 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        r.idle(1);
+        frames += 1;
+    }
+    r.idle(1);
     let spec = r.app.native_of(r.track).unwrap();
     assert_eq!(
         r.app.inst.fm.algo.partials.strike,
@@ -406,7 +421,10 @@ fn notes_draw_the_arcs_light_the_keys_and_the_partials_follow_the_note() {
         frames += 20;
     }
     r.idle(4);
-    assert!(r.hits().arcs.is_empty(), "no arc when the note has rung out");
+    assert!(
+        r.hits().arcs.is_empty(),
+        "no arc when the note has rung out"
+    );
     assert!(r.hits().lit.is_empty());
 
     // The face's keyboard plays.

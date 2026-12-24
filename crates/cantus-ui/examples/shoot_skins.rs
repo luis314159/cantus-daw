@@ -447,6 +447,10 @@ fn shoot_unit(
             views::fx::unit_view::set_view("pulsus", views::fx::unit_view::face::CLASSIC);
         }
     }
+    // r51:faces5 — Modulus with the matrix in the graph's place (`--tag grid`).
+    if let (What::Inst(InstrumentKind::Fm), Some("grid")) = (what, tag) {
+        app.inst.fm.matrix_view = true;
+    }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
     let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {

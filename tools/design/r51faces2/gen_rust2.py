@@ -153,6 +153,9 @@ EXTRA = {
                  src_mpe="#ff8fc0", src_ctl="#9fd35c", src_env_p="#8f5a00", src_lfo_p="#6a3fc4",
                  src_note_p="#4a50c8", src_mpe_p="#b0286a", src_ctl_p="#4d7a12", key_label="#474f6c",
                  key_lit_label="#07222a"),
+    "modulus": dict(black="#000000", white="#ffffff", src_env="#f5b13d", src_lfo="#b48cf0",
+                    src_vel="#6aa6f0", src_mpe="#f07aa6", src_ctl="#9ccf5a", key_lit_label="#0d2017",
+                    key_label="#5a4a40", slip_paper="#cfbfb5"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).

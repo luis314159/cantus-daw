@@ -27,6 +27,8 @@
 //! modulation, the voice and quality in output. Every gesture is one command, so one step
 //! of the project's undo.
 
+#[path = "fm_algo.rs"]
+pub mod algo;
 #[path = "fm_env.rs"]
 mod env;
 #[path = "fm_graph.rs"]
@@ -43,8 +45,6 @@ mod presets;
 mod sound;
 #[path = "fm_sysex.rs"]
 pub mod sysex;
-#[path = "fm_algo.rs"]
-pub mod algo;
 
 pub use presets::FACTORY_PRESETS;
 

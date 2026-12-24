@@ -145,6 +145,7 @@ const COMPOSED: &[&str] = &[
     "latitudo",
     "calor",
     "gravis",
+    "modulus",
     "unda",
 ];
 

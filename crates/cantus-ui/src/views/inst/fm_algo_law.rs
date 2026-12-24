@@ -332,7 +332,11 @@ mod tests {
         }
         // C: ×1 under D's ×1 at 2.20, 4 dB lower: its second harmonic is J₁ + J₋₃ folded.
         let h2 = db(bessel(1, 2.2) - bessel(-3, 2.2)) - 4.0;
-        assert!((near(c, 2.0 * f0) - h2).abs() < 0.8, "C's 2nd: {} vs {h2}", near(c, 2.0 * f0));
+        assert!(
+            (near(c, 2.0 * f0) - h2).abs() < 0.8,
+            "C's 2nd: {} vs {h2}",
+            near(c, 2.0 * f0)
+        );
         // Carson: the widest band the voice makes.
         assert!(s.bandwidth > 1000.0, "{}", s.bandwidth);
     }
@@ -355,7 +359,11 @@ mod tests {
         let mut lone = Patch::default();
         lone.ops[0].out_db = 0.0;
         let s = strike_of(&lone, 69, 48_000.0);
-        let top = s.stacks[0].partials.iter().map(|p| p.1).fold(f32::MIN, f32::max);
+        let top = s.stacks[0]
+            .partials
+            .iter()
+            .map(|p| p.1)
+            .fold(f32::MIN, f32::max);
         assert!(top.abs() < 0.2, "a carrier alone at 0 dB: {top}");
     }
 }
