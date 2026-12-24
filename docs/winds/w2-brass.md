@@ -3405,6 +3405,44 @@ where they stand (24.1, 24.5, 25.1, 26.3).
   v74 on both within these fits, the round stops and reports which measured quantity is still in
   conflict.
 
+### 28.1 The closure law, frozen (step 1)
+
+Every column but D4 read at s = 0.3 and 3 (`lip-columns-s03.txt`, `lip-columns-s3.txt`), with
+round 27's s = 0 (v74) and s = 1; cost per column (`tb_closure28.py fit`,
+`closure-law-fit.txt`):
+
+| column | gamma | s 0 (v74) | 0.3 | 1 | 3 | the law's s | the law's cost |
+|---|---|---|---|---|---|---|---|
+| B-flat 2 f | 1.96 | 118.2 | 65.8 | 51.3 | 68.2 | 0.97 | 51.6 |
+| B-flat 2 mp | 0.75 | 87.1 | 53.7 | 35.0 | 22.3 | 3.0 (cap) | 22.3 |
+| F3 f | 1.67 | 28.4 | 21.9 | 20.0 | 27.8 | 0.29 | 21.9 |
+| F3 mp | 0.75 | 62.3 | 44.2 | 30.4 | 20.6 | 0.80 | 33.1 |
+| B-flat 3 f | 1.50 | 38.8 | 28.0 | 22.8 | 31.3 | 0.12 | 31.9 |
+| B-flat 3 mp | 0.75 | 17.7 | 12.6 | 58.3 | 71.4 | 0.29 | 12.6 |
+| F4 f | 1.28 | 19.0 | 15.5 | 27.8 | 62.9 | 0.04 | 18.0 |
+| F4 mp | 0.75 | 32.4 | 17.7 | 9.9 | 21.3 | 0.07 | 25.7 |
+| A-flat 4 f | 1.19 | 22.7 | 15.3 | 23.6 | 37.2 | 0.02 | 21.3 |
+| A-flat 4 mp | 0.75 | 23.0 | 22.1 | 53.1 | 86.5 | 0.04 | 22.8 |
+
+**The law** (a grid over D, a, b on the summed cost of the ten columns): s = 0.076 (gamma /
+1.6)^-1.25 exp(-0.20 (midi - 60)), capped at 3 (the largest s read); `contact` 0.1 s,
+`contact_damp` 2 s, `contact_exp` 1.5. The summed cost goes from 450 to 261. The closure is
+strongest low and soft and fades towards the top. The register switch is gone: at mp above
+B-flat 3 the law gives s 0.04-0.3, which is where the small s helps. Frozen as **v81** (v74's
+player, `closure_law`). By dynamic and note:
+
+| s | F2 | B-flat 2 | D3 | G3 | C4 | F4 | B-flat 4 |
+|---|---|---|---|---|---|---|---|
+| pp | 3 (cap) | 3 (cap) | 2.75 | 2.78 | 0.77 | 0.28 | 0.10 |
+| mf | 3 (cap) | 3 (cap) | 1.45 | 0.53 | 0.20 | 0.07 | 0.03 |
+| ff | 2.29 | 0.97 | 0.49 | 0.21 | 0.09 | 0.04 | 0.02 |
+
+**D4, held out, read once with v81:** f cost 14.9 (v74) -> **12.5** (closed 0.38, h2 -13.6, h3
+-21.1 against 0.20 / -14.5 / -22.5); mp 9.7 -> **5.3** (0.27 / -22.2 / -24.8 against 0.15 /
+-22.8 / -24.9). Both better, so the law holds out of sample. (Round 27 had read D4 at s = 1; the
+law's s, 0.06 / 0.13, had not been read.) The closure is still longer than measured at every
+column: 0.27-0.38 at D4.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
