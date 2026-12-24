@@ -3001,6 +3001,11 @@ What the measurement says about B-flat 4 pp's lip:
   pressure gain), a second knob the table does not set. So it is a two-knob fit, left for the
   next round. Nothing was changed this round.
 
+> **Corrected in round 27 (27.1).** The model rows above were read with a whole-sample fold, which
+> smears a high note's cycles (B-flat 4: 189.3 samples) over the 0.8 s read. The closed share
+> agrees with the direct reading (`shut` 0.19), but the harmonics and the "too pure" verdict are
+> not to be trusted, and neither is the conclusion drawn from them (the two-knob fit, 24.5 item 1).
+
 ### 24.2 Which switch costs F2 mf's coherence (item 2)
 
 Round 23's best point (damping x3 over 35 ms, push 4.0 at 40 ms, press 0.9 -> 0.56 over 80 ms),
@@ -3063,6 +3068,7 @@ done. `lip_trombone.py` is unchanged since round 23, so v27 and v70 stay as roun
 1. **B-flat 4 pp's lip:** a two-knob fit (the rest opening and the lip's pressure gain) against
    Copley & Strong's A-flat 4 mp: closed 0.10, h2 -15, h3 -16.5, odd/even -1.3. The same table
    sizes F4 mp and the soft lower notes.
+   *(Withdrawn in round 27: it rested on the smeared fold; see 27.1.)*
 2. **F2's start:** with the coherence held, the press course has no setting that gives both the
    odd partials and the attack. The next lever is the lip itself at F2, sized on Copley &
    Strong's B-flat 2 mp column: closed 0.10, peak 144 deg, h2 -15.7.
@@ -3119,6 +3125,13 @@ columns' best points close less than v74 only by opening the lips wide. The opti
 to the grid's edge both times. A third parameter is needed, and it is the closure itself (the
 lips' contact: how they meet and stay shut), a change to the lip's law, not a knot. Not a
 candidate; v74 stays.
+
+> **Corrected in round 27 (27.1).** This grid was read with the whole-sample fold. Above B-flat 3
+> it smeared the closure to 0.00. v74's lips are in fact shut 0.29-0.49 of the cycle at every
+> column, too long rather than never, so "every best point closes 0.00 above B-flat 3" and the
+> fitted lines are withdrawn. What survives is the low columns' reading (B-flat 2: the two folds
+> agree within 0.01 at f) and the need for a closure law, which round 27 found to be the tissue's
+> loss in contact.
 
 ## 26. Round 26 (2026-12-23): what separates v74 from the real trombone, swapped part by part
 
@@ -3224,7 +3237,9 @@ fundamental 1.31 -> 2.08 (Iowa), 0.92 -> 1.31 (TinySOL) - the slower breath dela
 partials' rise, which the real ones do not. Rule I: not a candidate, no clips, v74 stays official.
 What the attack needs is not a slower breath but a start that is darker at ff while the partials
 2-5 still rise with the fundamental (the lip's closure through the start, 25.1's missing
-third parameter), and a soft precursor 20-30 ms before the onset.
+third parameter), and a soft precursor 20-30 ms before the onset. *(Round 27: 25.1's premise,
+"the lips never close above B-flat 3", was a misreading; they close too long. The closure law
+is still the lever, now in the other direction: 27.1-27.3.)*
 
 ## 27. Round 27 (2026-12-23): the lips' closure, read again and sized on Copley & Strong
 
