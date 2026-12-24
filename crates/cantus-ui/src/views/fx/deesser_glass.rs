@@ -408,8 +408,8 @@ pub(super) fn window(
         // The output's fill, what was taken hatched over the input, the two lines.
         let at = |i: usize, db: f32| m.p(fx(super::point_hz(i)), dy(db));
         pts.clear();
-        for i in first..POINTS {
-            pts.push(at(i, spec[i] + gain_db(i)));
+        for (i, v) in spec.iter().enumerate().skip(first) {
+            pts.push(at(i, v + gain_db(i)));
         }
         grad_area(
             b,
@@ -451,8 +451,8 @@ pub(super) fn window(
         }
         let out_pts = std::mem::take(&mut pts);
         pts.clear();
-        for i in first..POINTS {
-            pts.push(at(i, spec[i]));
+        for (i, v) in spec.iter().enumerate().skip(first) {
+            pts.push(at(i, *v));
         }
         b.polyline(&pts, 1.3 * k, p.in_ink);
         lit_line(b, p, &out_pts, 2.0 * k, p.cyan, k);
@@ -781,7 +781,7 @@ pub(super) fn ribbon(
     });
     let recent = (10.0 / col_s) as usize;
     let rate = super::closed_events(st.history.range(st.history.len().saturating_sub(recent)..));
-    let paused = (st.scroll > 0).then(|| st.scroll as f32 * col_s);
+    let paused = (st.scroll > 0).then_some(st.scroll as f32 * col_s);
     let mut peak = 0.0f32;
     for c in st.history.range(start..end) {
         peak = peak.max(c.gr_db);
