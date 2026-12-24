@@ -12,6 +12,7 @@ The model's opening is v.Hh (lip2_loop's h) over the steady part, folded on its 
 taken as an area through `area_q` (area ~ h^q, open only).
 
     python -I tb_lip24.py table                       # the measured columns
+    python -I tb_lip24.py columns v74                 # round 27: the version at every column
     python -I tb_lip24.py model v74 70pp "" "|" x0=1.5 "|" x0=4   # a cell, then variants (table knots
                                                        # of that cell are set as knots)
 """
@@ -56,16 +57,59 @@ def table():
     return out
 
 
-def model_area(version, midi, dyn, over):
+def fold_cycles(h, f, sr, q=1.0, n_ph=200):
+    """Round 27: one period of open area as the cycles' mean, each cycle cut at the band-passed
+    opening's upward crossings (interpolated) and resampled to `n_ph` phases. Rounds 24-25 folded
+    on a whole-sample period: at A-flat 4 (106.3 samples) the fold slid through every phase in
+    0.8 s and smeared the closure away (v74 at A-flat 4 mf read closed 0.00 with h < 0 for 31 %
+    of the time); the cycle fold follows the pitch's wander."""
+    from scipy import signal as sg
+    x = np.asarray(h, float)
+    sos = sg.butter(2, [0.6 * f / (sr / 2), 1.6 * f / (sr / 2)], btype="band", output="sos")
+    xb = sg.sosfiltfilt(sos, x - x.mean())
+    i = np.flatnonzero((xb[:-1] < 0) & (xb[1:] >= 0))
+    t = i + xb[i] / (xb[i] - xb[i + 1])           # the crossing between samples i and i + 1
+    t = t[np.r_[True, np.diff(t) > 0.6 * sr / f]]
+    area = np.maximum(x, 0.0) ** q
+    idx = np.arange(len(x))
+    cyc = []
+    for a, b in zip(t[:-1], t[1:]):
+        if not 0.7 * sr / f < b - a < 1.4 * sr / f:
+            continue
+        cyc.append(np.interp(a + (b - a) * np.arange(n_ph) / n_ph, idx, area))
+    return np.mean(cyc, axis=0), len(cyc)
+
+
+def to_closure(fold):
+    """Phase 0 at the closure: the last frame of the longest closed run, else the minimum."""
+    i0 = int(np.argmin(fold))
+    closed = fold < 0.02 * fold.max()
+    if closed.any():
+        idx = np.flatnonzero(closed)
+        runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
+        if closed[0] and closed[-1] and len(runs) > 1:     # a run across the period's ends
+            runs = [np.r_[runs[-1], runs[0]]] + runs[1:-1]
+        r = max(runs, key=len)
+        i0 = int(r[-1])         # the measured phase 0 is the last closed frame before opening
+    return np.roll(fold, -i0)
+
+
+def model_area(version, midi, dyn, over, fold="cycle", info=None):
+    """One period of the model's open area (`fold` "cycle", round 27; "period", rounds 24-25's);
+    `info` a render's info to read again instead of rendering."""
     import lip_trombone as T
-    y, info = T.tb_render(midi, dyn, 2.0, version=version, _debug=True, **over)
+    if info is None:
+        y, info = T.tb_render(midi, dyn, 2.0, version=version, _debug=True, **over)
     h = np.asarray(info["h_open"], float)
     p = T.tb_params(version)
     q = float(over.get("area_q", p.get("area_q", 1.0)) or 1.0)
     sr = T.SR
     f = 440.0 * 2 ** ((midi - 69) / 12)
     a, b = int(0.8 * sr), int(1.6 * sr)
-    seg = np.maximum(h[a:b], 0.0) ** q
+    if fold == "cycle":
+        fd, _ = fold_cycles(h[a:b], f, sr, q)
+        return to_closure(fd), info
+    seg = np.maximum(h[a:b], 0.0) ** q      # rounds 24-25's fold (smears the high notes; see above)
     # the period from the opening itself (autocorrelation near the note), then fold on it
     per0 = sr / f
     ac = np.correlate(seg - seg.mean(), seg - seg.mean(), "full")[len(seg) - 1:]
@@ -97,8 +141,10 @@ def model(version, cell, variants):
             else:
                 o[k] = v
         area, info = model_area(version, midi, dyn, o)
+        old, _ = model_area(version, midi, dyn, o, fold="period", info=info)
         tag = " ".join(f"{k}={v}" for k, v in over.items()) or "(as is)"
         print(f"  {cell} {tag[:30]:30s} {line(stats(area))}", flush=True)
+        print(f"  {'':4s} {'(rounds 24-25 fold)':30s} {line(stats(old))}", flush=True)
 
 
 def main(argv):
@@ -108,6 +154,13 @@ def main(argv):
     if argv[0] == "table":
         for k, s in table().items():
             print(f"  {k:7s} {line(s)}")
+        return 0
+    if argv[0] == "columns":     # round 27: a version at every measured column, both folds
+        notes = {"Bb2": 46, "F3": 53, "Bb3": 58, "D4": 62, "F4": 65, "Ab4": 68}
+        for k, m in table().items():
+            name, d = k.split("_")
+            print(f"{k:7s} measured {line(m)}", flush=True)
+            model(argv[1], f"{notes[name]}{'mf' if d == 'mp' else 'ff'}", [{}])
         return 0
     import tb_probe as TP
     rest = " ".join(argv[3:]).split("|")
