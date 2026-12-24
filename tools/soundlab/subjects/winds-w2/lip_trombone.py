@@ -1355,6 +1355,15 @@ TB_VERSIONS["v80"] = dict(_base="v55", slide_guard=150.0, note_table=_t80, steep
 # (the largest s read); contact 0.1 s, contact_damp 2 s. Summed column cost 450 -> 261.
 TB_VERSIONS["v81"] = dict(_base="v55", slide_guard=150.0, note_table=_t73, steep_follow_lp=3.0,
                           contact_exp=1.5, closure_law=(0.076, -1.25, -0.20, 0.1, 2.0, 3.0))
+# v82: v81 with the steepening refitted (`tb_fit16.py fit v81 <cell> steep_gain cen ... --nb
+# --to=v74`, one sweep of three per ff and mf cell the law changes; the best of three, the current
+# value on a tie): B-flat 2 ff 0.77 -> 1.7 (centroid 444 -> 572, v74 980), D3 ff 0.8 -> 1.019 (met),
+# G3 mf 1.0 -> 1.578 (met). F2 ff/mf, B-flat 2 mf and D3 mf do not move with the steepening at all
+# (the closure's loss leaves the flow too weak to steepen): 317-333 Hz / 279 / 311 against v74's
+# 643-349 / 508 / 618.
+_t82 = dict(_t73, steep_gain={"ff": {**_t73["steep_gain"]["ff"], 46: 1.7, 50: 1.019},
+                              "mf": {**_t73["steep_gain"]["mf"], 55: 1.578}})
+TB_VERSIONS["v82"] = dict(TB_VERSIONS["v81"], note_table=_t82)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)

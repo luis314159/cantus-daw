@@ -1,0 +1,63 @@
+  v74 as is  cen   643 grain 0.30 wander  1.5 pk  +7.1 g20  +255 oe  -5.8 amid 0.07 churn 0.07 coh 0.89 fast -38 law 2.80 r 0.95 crest 5.10 shut 0.50 lip  -15 slide  +31 ok
+41ff take   cen   852 grain 0.19 wander  1.0 pk  +8.7 g20   -16 oe  -0.1 amid 0.08 churn 0.03 coh 0.98 fast -33 law 3.29 r 0.98 crest 5.78  | fitting steep_gain on cen -> 643.08
+  steep_gain  1.000  cen   333 grain 0.63 wander  2.5 pk +19.2 g20  +431 oe  +0.5 amid 0.08 churn 0.14 coh 0.88 fast -42 law 0.77 r 0.96 crest 3.45 shut 0.37 lip  -72 slide  +96 AIR/GRAIN
+  steep_gain  1.500  cen   328 grain 0.63 wander  2.5 pk +21.6 g20  +432 oe  +0.5 amid 0.08 churn 0.14 coh 0.89 fast -41 law 0.75 r 0.93 crest 3.39 shut 0.37 lip  -72 slide  +96 AIR/GRAIN
+  steep_gain  2.200  cen   321 grain 0.64 wander  2.5 pk +26.6 g20  +414 oe  +0.5 amid 0.08 churn 0.14 coh 0.89 fast -41 law 1.02 r 0.87 crest 3.21 shut 0.37 lip  -73 slide  +97 AIR/GRAIN
+  -> steep_gain nan meets the take's cen 643.08
+END 0
+  v74 as is  cen   349 grain 0.34 wander  2.5 pk  +6.4 g20  +163 oe  -7.2 amid 0.07 churn 0.11 coh 0.94 fast -43 law 1.06 r 0.75 crest 3.46 shut 0.48 lip  -15 slide  +32 ok
+41mf take   cen   581 grain 0.15 wander  1.4 pk  +7.1 g20    +8 oe  +0.2 amid 0.05 churn 0.04 coh 0.98 fast -36 law 3.17 r 0.43 crest 4.69  | fitting steep_gain on cen -> 349.01
+  steep_gain  1.000  cen   317 grain 0.61 wander  3.1 pk +11.4 g20  -449 oe  -1.0 amid 0.12 churn 0.18 coh 0.86 fast -42 law 0.81 r 0.84 crest 3.41 shut 0.35 lip  -71 slide +107 AIR/GRAIN
+  steep_gain  1.600  cen   314 grain 0.60 wander  2.9 pk +11.3 g20  -449 oe  -1.0 amid 0.12 churn 0.18 coh 0.86 fast -42 law 0.71 r 0.79 crest 3.39 shut 0.35 lip  -71 slide +106 AIR/GRAIN
+  steep_gain  2.500  cen   317 grain 0.60 wander  2.9 pk +11.1 g20  -431 oe  -1.1 amid 0.12 churn 0.19 coh 0.87 fast -42 law 0.63 r 0.79 crest 3.52 shut 0.35 lip  -71 slide +106 AIR/GRAIN
+  -> steep_gain nan meets the take's cen 349.01
+END 0
+  v74 as is  cen   980 grain 0.18 wander  1.6 pk  +8.0 g20   +90 oe  -1.3 amid 0.10 churn 0.03 coh 0.97 fast -41 law 2.18 r 0.95 crest 5.69 shut 0.49 lip   +5 slide  -14 ok
+46ff take   cen   848 grain 0.08 wander  0.9 pk  +7.6 g20   +59 oe  -1.7 amid 0.07 churn 0.02 coh 0.98 fast -38 law 2.19 r 0.93 crest 5.06  | fitting steep_gain on cen -> 980.26
+  steep_gain  0.770  cen   444 grain 0.21 wander  0.4 pk  +5.6 g20  +170 oe  +1.9 amid 0.12 churn 0.05 coh 0.82 fast -43 law 0.70 r 0.72 crest 3.62 shut 0.39 lip   +3 slide   -4 AIR
+  steep_gain  1.150  cen   467 grain 0.21 wander  0.4 pk  +5.3 g20  +162 oe  +2.2 amid 0.12 churn 0.05 coh 0.82 fast -41 law 2.86 r 0.95 crest 3.86 shut 0.39 lip   +3 slide   -4 AIR
+  steep_gain  1.700  cen   572 grain 0.22 wander  0.6 pk  +5.4 g20  +165 oe  +2.5 amid 0.13 churn 0.05 coh 0.91 fast -39 law 3.36 r 0.99 crest 4.66 shut 0.39 lip   +3 slide   -4 AIR
+  -> steep_gain nan meets the take's cen 980.26
+END 0
+  v74 as is  cen   508 grain 0.35 wander  3.1 pk  +2.8 g20   +37 oe  -3.0 amid 0.14 churn 0.07 coh 0.96 fast -39 law 3.86 r 0.98 crest 4.13 shut 0.48 lip   +3 slide   -6 ok
+46mf take   cen   568 grain 0.15 wander  0.6 pk  +7.6 g20   -28 oe  -1.5 amid 0.13 churn 0.03 coh 0.96 fast -38 law 4.84 r 0.95 crest 3.71  | fitting steep_gain on cen -> 507.79
+  steep_gain  3.000  cen   279 grain 4.21 wander  9.4 pk +17.3 g20  -122 oe  +0.3 amid nan churn 0.83 coh nan fast -22 law 0.75 r 0.84 crest 2.09 shut 0.28 lip   +1 slide   -1 AIR/GRAIN/PITCH
+  steep_gain  4.500  cen   279 grain 4.11 wander  9.8 pk +17.3 g20  -252 oe  +0.5 amid nan churn 0.83 coh nan fast -19 law 0.80 r 0.85 crest 2.07 shut 0.28 lip   +1 slide   -1 AIR/GRAIN/PITCH
+  steep_gain  6.500  cen   267 grain 3.32 wander  8.2 pk +16.2 g20  -254 oe  +1.4 amid nan churn 0.62 coh nan fast -16 law 1.20 r 0.76 crest 2.01 shut 0.28 lip   +2 slide   -3 AIR/GRAIN/PITCH
+  -> steep_gain nan meets the take's cen 507.79
+END 0
+  v74 as is  cen   852 grain 0.14 wander  1.1 pk  +4.4 g20   +60 oe  -1.3 amid 0.10 churn 0.05 coh 0.98 fast -36 law 2.94 r 1.00 crest 4.92 shut 0.41 lip   -2 slide   +2 ok
+50ff take   cen   858 grain 0.09 wander  1.4 pk  +6.4 g20   +42 oe  +0.1 amid 0.06 churn 0.03 coh 0.99 fast -40 law 1.67 r 0.71 crest 4.68  | fitting steep_gain on cen -> 852.27
+  steep_gain  0.800  cen   646 grain 0.18 wander  0.9 pk  +2.8 g20    -5 oe  -6.5 amid 0.10 churn 0.05 coh 0.96 fast -39 law 2.56 r 1.00 crest 3.91 shut 0.33 lip   -2 slide   +2 ok
+  steep_gain  1.200  cen  1023 grain 0.22 wander  0.9 pk  +3.8 g20   -11 oe  -4.9 amid 0.10 churn 0.03 coh 0.95 fast -35 law 2.69 r 1.00 crest 5.37 shut 0.33 lip   -1 slide   +1 ATTACK
+  steep_gain  1.800  cen  1946 grain 0.21 wander  0.7 pk  +4.9 g20   -21 oe  -4.0 amid 0.08 churn 0.04 coh 0.98 fast -35 law 1.80 r 1.00 crest 6.53 shut 0.33 lip   -3 slide   +3 AIR
+  -> steep_gain 1.019 meets the take's cen 852.27
+END 0
+  v74 as is  cen   618 grain 0.27 wander  0.2 pk  +4.6 g20   +13 oe  +2.8 amid 0.09 churn 0.03 coh 0.96 fast -40 law 2.15 r 0.99 crest 4.33 shut 0.48 lip   -2 slide   +2 ok
+50mf take   cen   620 grain 0.11 wander  0.7 pk  +5.6 g20   +18 oe  +1.2 amid 0.11 churn 0.02 coh 0.94 fast -40 law 2.16 r 0.88 crest 3.40  | fitting steep_gain on cen -> 617.77
+  steep_gain  2.330  cen   311 grain 0.39 wander  0.1 pk +12.0 g20  -264 oe  +3.7 amid 0.10 churn 0.03 coh 0.85 fast -46 law 1.28 r 0.86 crest 2.00 shut 0.36 lip   +0 slide   +0 ok
+  steep_gain  3.500  cen   311 grain 0.39 wander  0.1 pk +11.7 g20  -307 oe  +4.1 amid 0.10 churn 0.03 coh 0.85 fast -46 law 1.22 r 0.82 crest 2.06 shut 0.36 lip   +0 slide   +0 ok
+  steep_gain  5.000  cen   313 grain 0.38 wander  0.1 pk +11.6 g20  -311 oe  +4.6 amid 0.10 churn 0.03 coh 0.81 fast -46 law 1.08 r 0.76 crest 2.20 shut 0.36 lip   +0 slide   +0 ok
+  -> steep_gain nan meets the take's cen 617.77
+END 0
+  v74 as is  cen  1047 grain 0.29 wander  0.7 pk  +6.3 g20   +65 oe  -1.6 amid 0.09 churn 0.04 coh 0.97 fast -34 law 2.59 r 1.00 crest 4.92 shut 0.40 lip   +2 slide   -2 ok
+55ff take   cen  1001 grain 0.08 wander  0.0 pk  +3.2 g20   +25 oe  -1.5 amid 0.06 churn 0.02 coh 0.98 fast -44 law 2.28 r 0.98 crest 4.93  | fitting steep_gain on cen -> 1047.41
+  steep_gain  0.970  cen  1109 grain 0.31 wander  0.7 pk  +5.2 g20   +67 oe  -3.3 amid 0.10 churn 0.04 coh 0.98 fast -34 law 2.71 r 1.00 crest 5.14 shut 0.37 lip   +4 slide   -4 ok
+  steep_gain  1.450  cen  2397 grain 0.27 wander  0.7 pk  +5.6 g20   +44 oe  -2.4 amid 0.08 churn 0.04 coh 0.98 fast -35 law 1.90 r 0.99 crest 6.56 shut 0.37 lip   +3 slide   -3 AIR
+  steep_gain  2.100  cen  2940 grain 0.16 wander  0.7 pk  +5.0 g20   +75 oe  -1.7 amid 0.03 churn 0.05 coh 0.98 fast -40 law 1.26 r 0.98 crest 6.78 shut 0.37 lip   +3 slide   -4 AIR
+  -> steep_gain nan meets the take's cen 1047.41
+END 0
+  v74 as is  cen   563 grain 0.13 wander  0.4 pk  +4.5 g20   +32 oe  -2.8 amid 0.14 churn 0.06 coh 0.90 fast -42 law 3.06 r 0.95 crest 2.40 shut 0.37 lip   +0 slide   +0 ok
+55mf take   cen   539 grain 0.10 wander  0.5 pk  +1.6 g20   +34 oe  -2.4 amid 0.15 churn 0.03 coh 0.97 fast -42 law 4.14 r 0.85 crest 2.64  | fitting steep_gain on cen -> 563.15
+  steep_gain  1.000  cen   514 grain 0.15 wander  0.3 pk  +4.7 g20   +49 oe  -9.7 amid 0.16 churn 0.06 coh 0.92 fast -42 law 2.94 r 0.84 crest 2.54 shut 0.29 lip   +2 slide   -2 ok
+  steep_gain  1.600  cen   565 grain 0.20 wander  0.3 pk  +5.6 g20   +36 oe  -7.8 amid 0.18 churn 0.04 coh 0.96 fast -40 law 4.18 r 0.90 crest 3.08 shut 0.29 lip   +2 slide   -2 ok
+  steep_gain  2.500  cen   796 grain 0.31 wander  0.3 pk  +7.7 g20   +35 oe  -5.0 amid 0.18 churn 0.04 coh 0.94 fast -38 law 5.05 r 0.95 crest 4.44 shut 0.29 lip   +3 slide   -3 AIR
+  -> steep_gain 1.578 meets the take's cen 563.15
+END 0
+  v74 as is  cen   684 grain 0.21 wander  0.7 pk  +2.0 g20   +14 oe  -0.3 amid 0.18 churn 0.03 coh 0.97 fast -45 law 0.85 r 0.52 crest 2.79 shut 0.23 lip  -13 slide  +16 ok
+60mf take   cen   671 grain 0.09 wander  0.4 pk  +2.0 g20   +51 oe  -1.1 amid 0.17 churn 0.06 coh 0.97 fast -45 law 2.78 r 0.92 crest 2.65  | fitting steep_gain on cen -> 683.78
+  steep_gain  1.000  cen   696 grain 0.16 wander  0.7 pk  +2.1 g20   +15 oe  +1.1 amid 0.18 churn 0.02 coh 0.97 fast -48 law 1.95 r 0.74 crest 2.88 shut 0.20 lip  -11 slide  +13 ok
+  steep_gain  1.600  cen   924 grain 0.15 wander  0.7 pk  +2.3 g20    +7 oe  +0.3 amid 0.13 churn 0.03 coh 0.99 fast -46 law 5.27 r 0.92 crest 4.20 shut 0.20 lip  -11 slide  +13 ok
+  steep_gain  2.500  cen  2165 grain 0.12 wander  0.6 pk  +2.6 g20   +17 oe  -0.7 amid 0.09 churn 0.08 coh 0.98 fast -40 law 9.25 r 0.95 crest 6.40 shut 0.20 lip  -10 slide  +13 AIR
+  -> steep_gain nan meets the take's cen 683.78
+END 0
