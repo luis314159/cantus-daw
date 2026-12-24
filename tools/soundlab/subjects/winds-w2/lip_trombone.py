@@ -1401,7 +1401,14 @@ TB_VERSIONS["v74s"] = dict(TB_VERSIONS["v74"], seed_offset=7919)
 # Round 30 (30.0 amended): the judgement on four seeds, the same for every version, fixed before
 # any of them was read: <version>r<k>, k = 1..4 (seed 7919 is v74s's)
 SEED_OFFSETS = (7919, 15401, 23003, 30011)
-for _b in ("v70", "v74", "v78", "v86"):
+# Round 30 step 2: v87, the steepened part scaled in the start only from G3 up at ff and at F4 mf;
+# the best of 0.25 / 0.5 / 0.75 on the attack distance was 0.25 at all five cells (fit30-steep.txt).
+# Below G3, at pp and at the other mf notes, v87 is v74 (the knots are not extrapolated)
+TB_VERSIONS["v87"] = dict(TB_VERSIONS["v74"], start_splice={
+    "base": "v74", "t0": 0.12, "t1": 0.15,
+    "over": {"ff": {"steep_amount": {55: 0.25, 60: 0.25, 65: 0.25, 70: 0.25}},
+             "mf": {"steep_amount": {65: 0.25}}}})
+for _b in ("v70", "v74", "v78", "v86", "v87"):
     for _k, _o in enumerate(SEED_OFFSETS, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against

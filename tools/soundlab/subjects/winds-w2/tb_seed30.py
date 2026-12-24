@@ -104,6 +104,20 @@ SAME_AS_V74 = {   # the cells where a version renders v74's samples, by construc
 }
 
 
+def same_as_v74(v, midi, dyn):
+    """By construction, from the table above or, for a start splice on v74 whose overrides are
+    knot dicts, where the dynamic has no override or the note is outside every knot range."""
+    if v in SAME_AS_V74:
+        return SAME_AS_V74[v](midi, dyn)
+    import lip_trombone as LT
+    p = LT.TB_VERSIONS[v]
+    sp = p.get("start_splice")
+    if not sp or sp.get("base") != "v74" or any(k not in ("start_splice",) and LT.TB_VERSIONS["v74"].get(k) != p[k] for k in p):
+        return False
+    ov = (sp.get("over") or {}).get(dyn) or {}
+    return all(isinstance(kn, dict) and kn and not min(kn) <= midi <= max(kn) for kn in ov.values())
+
+
 def prep(k, versions=("v78", "v86")):
     """v74r<k>'s cached measure and render copied to each version's r<k> name where it renders v74's
     samples (deep_w2 then renders only the cells that differ)."""
@@ -112,7 +126,7 @@ def prep(k, versions=("v78", "v86")):
     for v in versions:
         for midi in C.INSTRUMENTS["trombone"]["targets"]:
             for dyn in DYNS:
-                if not SAME_AS_V74[v](midi, dyn):
+                if not same_as_v74(v, midi, dyn):
                     continue
                 src = C.OUT / "cache" / f"model-trombone-{'v74r' + str(k) if k else 'v74'}-trombone-{midi}-{dyn}.json"
                 dst = C.OUT / "cache" / f"model-trombone-{v + 'r' + str(k) if k else v}-trombone-{midi}-{dyn}.json"
@@ -127,10 +141,10 @@ def prep(k, versions=("v78", "v86")):
     print(f"seed {k}: {n} cells copied from v74r{k}")
 
 
-def check_same(k=1):
-    """The construction checked once: v78r<k> and v86r<k> rendered at a cell they share with v74r<k>."""
+def check_same(k=1, pairs=(("v78", (50, "ff")), ("v86", (41, "pp")))):
+    """The construction checked once: a version's r<k> rendered at a cell it shares with v74r<k>."""
     import lip_trombone as LT
-    for v, (midi, dyn) in (("v78", (50, "ff")), ("v86", (41, "pp"))):
+    for v, (midi, dyn) in pairs:
         a = LT.tb_render(midi, dyn, 2.5, version=f"v74r{k}")[0]
         b = LT.tb_render(midi, dyn, 2.5, version=f"{v}r{k}")[0]
         print(f"  {v}r{k} at {midi}-{dyn} against v74r{k}: {'IDENTICAL' if np.array_equal(np.asarray(a), np.asarray(b)) else 'DIFFERENT'}", flush=True)
@@ -159,10 +173,10 @@ def table(versions, ks, out):
     for held in ("tinysol-trombone", "iowa-trombone"):
         for k in ks:
             key = f"{held}|{k}"
-            if key in allr:
-                continue
             names = [f"{v}r{k}" if k else v for v in ["v74"] + list(versions)]
-            allr[key] = ladder(names, held)
+            if key in allr and all(n in allr[key] for n in names):
+                continue
+            allr[key] = dict(allr.get(key) or {}, **ladder(names, held))
             p.write_text(json.dumps(allr, indent=1))
     from scipy import stats
     for held in ("tinysol-trombone", "iowa-trombone"):
@@ -199,10 +213,13 @@ def table(versions, ks, out):
 
 def main(argv):
     if argv and argv[0] == "prep":
-        prep(int(argv[1]))
+        prep(int(argv[1]), tuple(argv[2].split(",")) if len(argv) > 2 else ("v78", "v86"))
         return 0
     if argv and argv[0] == "check":
-        check_same(int(argv[1]) if len(argv) > 1 else 1)
+        if len(argv) > 2:     # check 1 v87:50-ff,v87:70-mf
+            check_same(int(argv[1]), [(u.split(":")[0], (int(u.split(":")[1].split("-")[0]), u.split("-")[1])) for u in argv[2].split(",")])
+        else:
+            check_same(int(argv[1]) if len(argv) > 1 else 1)
         return 0
     if argv and argv[0] == "table":     # python -I tb_seed30.py table v78,v86 0,1,2,3,4
         out = Path(os.environ.get("TB_ATTACK_OUT", "C:/projects/daw-winds/scratch-r30/attack"))

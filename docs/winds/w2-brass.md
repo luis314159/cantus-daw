@@ -4033,10 +4033,45 @@ v78 22 / 20, v86 20 / 20 (per seed 7 / 8, 5 / 5, 4 / 4, 4 / 3 for v74; 7 / 8, 5 
 - B-flat 2 mf: air at 4-8 kHz (3 of 4), plus GRAIN and BLUNT once. G3 pp: air at 0.2-1 kHz
   (2 of 4).
 
-**F2 is the dominating cause**: 13 of the 20 failures (10 at ff, 3 at pp), and F2 ff fails on every seed. Its attack
-swells instead of speaking. A player would hear it on the lowest notes, at ff and at pp alike.
-The loud-attack fit (30.4) works from G3 up and leaves F2 as v74, so F2's slow start stays on the
-list for the next round.
+**F2 is the dominating cause**: 13 of the 20 failures (10 at ff, 3 at pp), and F2 ff fails on
+every seed. Its attack swells instead of speaking. A player would hear it on the lowest notes, at
+ff and at pp alike. The loud-attack fit (30.4) works from G3 up and leaves F2 as v74, so F2's slow
+start stays on the list for the next round.
+
+### 30.4 The steepening's amount in the start, from G3 up (step 2)
+
+30.1 ranked `steep_off` as the eligible suspect. It helped G3, C4, F4 and B-flat 4 ff and F4 mf,
+and it worsened F2, B-flat 2 and D3 ff, so the fit is on those five cells only. The knot is
+`steep_amount`, the steepened part scaled (1 is v74, 0 is `steep_off`), set in the start only
+through `start_splice`. Below G3, at pp and at the other mf notes, v87 is v74, because the knots
+are no longer extrapolated outside their range.
+
+`tb_attack30.py fit v74 <cell> steep_amount 0.0,0.25,0.5,0.75` (`fit30-steep.txt`, seed 0). Per
+30.0 the choice is among the three planned values, 0.25 / 0.5 / 0.75. The fourth, 0.0, is
+`steep_off` itself, read again only for reference.
+
+| cell | att: v74 | 0.25 | 0.5 | 0.75 | (0.0) | centroid at 100 ms re held: take | v74 | 0.25 | (0.0) |
+|---|---|---|---|---|---|---|---|---|---|
+| G3 ff | 6.81 | **4.05** | 4.97 | 5.97 | 4.43 | -1.84 | +0.05 | -2.84 | -4.62 |
+| C4 ff | 10.33 | **6.35** | 8.14 | 9.36 | 5.42 | -0.44 | +0.44 | -2.52 | -4.92 |
+| F4 ff | 13.17 | **8.41** | 10.73 | 12.10 | 7.44 | -2.51 | -0.07 | -2.39 | -3.23 |
+| B-flat 4 ff | 9.95 | **8.15** | 8.65 | 9.32 | 8.14 | -2.88 | -0.12 | -1.53 | -1.65 |
+| F4 mf | 12.76 | **10.14** | 11.06 | 11.97 | 9.88 | -1.25 | -0.53 | -2.17 | -2.40 |
+
+- **0.25 at all five cells.** The attack distance summed over them goes from 53.0 to 37.1. Partials
+  2-5 stay within the gate everywhere (at most +1.5 ms over v74). The attack's peak over the steady
+  falls from +5.7 / +6.8 / +3.7 / +3.2 / +2.8 dB to +2.2 / +2.9 / +2.9 / +3.0 / +2.3. The takes'
+  peaks are +3.2 / +3.6 / -2.5 / -1.6 / -0.1.
+- **The end of the attack, checked as 30.0 asks.** At 0.25 the centroid at 100 ms matches F4 ff
+  (-2.39 against -2.51). It stays brighter than B-flat 4 ff's take. It ends darker than the take at
+  G3 ff (1.0 ERB), at F4 mf (0.9 ERB) and most at **C4 ff (2.1 ERB)**. That is half of
+  `steep_off`'s 4.5, but C4 ff's start now runs from too bright (v74, +0.9) to too dark. The rest
+  of the start is too quiet as well (loudness excess -1.57 dB over 30-100 ms). A single amount per
+  note cannot fix both the bright peak and the colour at 100 ms. The steepening would need to come
+  in later, not merely smaller. That is a shape, not an amount, and is left for after this
+  judgement.
+- Frozen as **v87**, with r1-r4 on the four judging seeds. Its cells shared with v74 are copied
+  (`tb_seed30.py prep k v87`), checked identical once (`check 1 v87:50-ff,v87:70-mf,v87:55-pp`).
 
 ## How to run
 
