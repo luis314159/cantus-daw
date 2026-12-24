@@ -349,6 +349,17 @@ fn off_word(p: &CalorInk) -> Color32 {
     }
 }
 
+/// The filter's second row of rockers: its key, the first step's value, the words, the learn
+/// words, its title and its hint.
+type Second = (
+    &'static str,
+    f32,
+    &'static [&'static str],
+    &'static [&'static str],
+    &'static str,
+    &'static str,
+);
+
 /// The silver cap of radius `cr` at `c`: the board's radial light (its centre up and left of
 /// the cap's, reaching 1.7 radii), drawn as a shaded disc inside an antialiased edge.
 fn cap_face(b: &mut Brush, k: f32, p: &CalorInk, c: Pos2, cr: f32) {
@@ -908,7 +919,7 @@ fn push(
     let r = m.r(x, y, w, h);
     let resp = press(ui, egui::Id::new(("calor-chain-key", name)), r, shown, tip);
     let st = State::of(&resp, false);
-    with_brush(ui.painter(), |b| key_paint(b, s, m, p, r, &shown, st));
+    with_brush(ui.painter(), |b| key_paint(b, s, m, p, r, shown, st));
     hits.note(name, r);
     resp.clicked()
 }
@@ -1139,14 +1150,7 @@ fn deck_filter(
     let model = cantus_dsp::va::Model::from_index(spec.get("vcf.model"));
     // The slope (a four-pole's), the morph's middle (a state-variable's) or nothing (a
     // Sallen-Key is two-pole): then Circuit takes the middle.
-    let second: Option<(
-        &str,
-        f32,
-        &[&'static str],
-        &'static [&'static str],
-        &str,
-        &str,
-    )> = if model.four_pole() {
+    let second: Option<Second> = if model.four_pole() {
         Some((
             "vcf.slope",
             1.0,
