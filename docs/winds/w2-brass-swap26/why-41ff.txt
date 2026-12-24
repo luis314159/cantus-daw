@@ -1,0 +1,10 @@
+{'ok': False, 'cents': np.float64(-0.04522515312301407), 'sounds_at_note': False, 'shs_f0': 174.18960927813762, 'vari_cents': np.float64(1.1880757048803463), 'lip_scale': 1.1755631411002017, 'slide_cents': np.float64(30.755170636582598)}
+   0.1- 0.5 s: pitch    +0.1 cents, sounds at the note True, shs f0 87.09
+   0.5- 0.9 s: pitch    -1.7 cents, sounds at the note False, shs f0 174.19
+   0.9- 1.3 s: pitch    -1.7 cents, sounds at the note False, shs f0 174.19
+   1.3- 1.7 s: pitch    -0.5 cents, sounds at the note False, shs f0 174.19
+   1.7- 2.1 s: pitch    -0.9 cents, sounds at the note False, shs f0 174.19
+   2.1- 2.5 s: pitch    +1.9 cents, sounds at the note True, shs f0 87.09
+   2.5- 2.9 s: pitch    +0.3 cents, sounds at the note True, shs f0 87.09
+   2.9- 3.3 s: pitch    -2.8 cents, sounds at the note False, shs f0 174.19
+   3.3- 3.7 s: pitch    -1.7 cents, sounds at the note False, shs f0 174.19

@@ -1,0 +1,80 @@
+41-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-F2-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -7.3  -1.7  +0.8 dB  cen -3.81 -1.14 +1.06 ERB  peak +11.6 dB  build   0.0 ms
+  v74        loud  -3.8  -1.5  -1.3 dB  cen +0.91 +0.20 -0.97 ERB  peak  +8.6 dB  build  13.0 ms  | excess loud +0.03 cen +0.83  att 10.42  | sounds False same True
+  overshoot  loud -10.6 -10.1 -10.0 dB  cen -5.46 -6.43 -6.89 ERB  peak  +4.5 dB  build   2.0 ms  | excess loud -8.15 cen -5.37  att 18.65  | sounds True same True
+  t_tongue   loud -12.1 -10.1  -6.6 dB  cen -5.87 -6.30 -5.42 ERB  peak  +4.4 dB  build   7.0 ms  | excess loud -7.52 cen -5.05  att 12.81  | sounds True same True
+  gap        loud  -3.5  -0.5  +1.2 dB  cen +0.50 +1.68 +2.40 ERB  peak +12.6 dB  build  18.0 ms  | excess loud +1.21 cen +2.37  att  9.54  | sounds True same True
+  press      loud  -3.9  -0.6  +0.5 dB  cen +0.04 +1.37 +1.14 ERB  peak +12.1 dB  build  15.5 ms  | excess loud +1.05 cen +1.83  att 10.67  | sounds True same True
+  steep      loud  -6.7  -5.1  -4.5 dB  cen -4.40 -5.51 -6.05 ERB  peak  +4.4 dB  build  12.0 ms  | excess loud -3.11 cen -4.44  att 12.73  | sounds True same True
+  noise      loud  -3.8  -1.5  -1.4 dB  cen +0.90 +0.33 -0.93 ERB  peak  +8.8 dB  build  12.0 ms  | excess loud +0.02 cen +0.88  att 10.60  | sounds True same True
+  settle     loud  -8.7  -7.7  -7.6 dB  cen -4.58 -5.83 -6.48 ERB  peak  +4.5 dB  build   3.5 ms  | excess loud -5.80 cen -4.76  att 17.14  | sounds True same True
+65-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-F4-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -8.6  -4.6  -2.9 dB  cen -5.37 -3.50 -2.51 ERB  peak  -2.5 dB  build  14.0 ms
+  v74        loud -15.5  -2.4  +0.0 dB  cen -9.05 -1.81 -0.07 ERB  peak  +3.7 dB  build  21.5 ms  | excess loud +0.47 cen +0.72  att 13.17  | sounds True same True
+  overshoot  loud -15.5  -2.4  +0.0 dB  cen -9.05 -1.81 -0.07 ERB  peak  +3.7 dB  build  21.5 ms  | excess loud +0.47 cen +0.72  att 13.17  | sounds True same True
+  t_tongue   loud -11.1  -1.0  +0.2 dB  cen -7.35 -0.71 +0.15 ERB  peak  +3.4 dB  build  21.5 ms  | excess loud +2.36 cen +1.83  att 13.30  | sounds True same True
+  gap        loud -12.2  -1.2  +0.2 dB  cen -7.96 -0.84 +0.15 ERB  peak  +3.4 dB  build  23.0 ms  | excess loud +2.08 cen +1.67  att 13.26  | sounds True same True
+  press      loud -15.5  -2.4  +0.0 dB  cen -9.05 -1.81 -0.07 ERB  peak  +3.7 dB  build  21.5 ms  | excess loud +0.47 cen +0.72  att 13.17  | sounds True same True
+  steep      loud -15.6  -3.8  -1.9 dB  cen -9.14 -4.13 -3.23 ERB  peak  +2.8 dB  build  22.0 ms  | excess loud -0.84 cen -1.40  att  7.44  | sounds True same True
+  noise      loud -15.5  -2.4  +0.0 dB  cen -9.10 -1.76 -0.07 ERB  peak  +3.7 dB  build  20.5 ms  | excess loud +0.51 cen +0.74  att 13.22  | sounds True same True
+  settle     loud -15.4  -4.0  -1.1 dB  cen -9.10 -3.36 -1.17 ERB  peak  +1.6 dB  build  43.5 ms  | excess loud -0.61 cen -0.42  att 10.27  | sounds True same True
+65-mf (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-F4-mf-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -5.7  -2.7  -1.5 dB  cen -2.49 -1.75 -1.25 ERB  peak  -0.1 dB  build   1.0 ms
+  v74        loud -14.1  -3.4  -0.4 dB  cen -7.80 -2.70 -0.53 ERB  peak  +2.8 dB  build  22.5 ms  | excess loud -1.83 cen -1.40  att 12.76  | sounds True same True
+  overshoot  loud -14.1  -3.4  -0.4 dB  cen -7.80 -2.70 -0.53 ERB  peak  +2.8 dB  build  22.5 ms  | excess loud -1.83 cen -1.40  att 12.76  | sounds True same True
+  t_tongue   loud -13.0  -2.3  -0.3 dB  cen -7.71 -1.85 -0.42 ERB  peak  +2.4 dB  build  26.0 ms  | excess loud -0.86 cen -0.88  att 11.82  | sounds True same True
+  gap        loud -11.6  -1.9  -0.2 dB  cen -7.21 -1.60 -0.37 ERB  peak  +2.6 dB  build  29.0 ms  | excess loud -0.37 cen -0.62  att 11.92  | sounds True same True
+  press      loud -14.1  -3.4  -0.4 dB  cen -7.80 -2.70 -0.53 ERB  peak  +2.8 dB  build  22.5 ms  | excess loud -1.83 cen -1.40  att 12.76  | sounds True same True
+  steep      loud -14.2  -4.1  -1.6 dB  cen -7.87 -3.59 -2.40 ERB  peak  +2.2 dB  build  24.5 ms  | excess loud -2.58 cen -2.47  att  9.88  | sounds True same True
+  noise      loud -14.2  -3.5  -0.4 dB  cen -7.78 -2.73 -0.54 ERB  peak  +2.8 dB  build  23.5 ms  | excess loud -1.87 cen -1.43  att 12.78  | sounds True same True
+  settle     loud -18.1 -12.0  -2.6 dB  cen -7.87 -7.44 -2.34 ERB  peak  +1.3 dB  build  48.5 ms  | excess loud -7.31 cen -4.14  att 11.31  | sounds True same True
+60-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-C4-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -7.3  -2.2  -0.3 dB  cen -4.63 -1.63 -0.44 ERB  peak  +3.6 dB  build  -1.0 ms
+  v74        loud  -9.9  -1.0  +0.3 dB  cen -6.50 +0.44 +0.44 ERB  peak  +6.8 dB  build  -1.0 ms  | excess loud +0.22 cen +0.95  att 10.33  | sounds True same True
+  overshoot  loud -10.4  -1.6  +0.1 dB  cen -6.74 -0.15 +0.26 ERB  peak  +6.4 dB  build  -1.0 ms  | excess loud -0.28 cen +0.50  att  9.82  | sounds True same True
+  t_tongue   loud -12.8  -1.0  +0.1 dB  cen -8.85 +0.52 +0.17 ERB  peak  +5.4 dB  build  32.0 ms  | excess loud -0.30 cen +0.51  att  9.64  | sounds True same True
+  gap        loud -12.8  -1.1  +0.1 dB  cen -9.06 +0.48 +0.16 ERB  peak  +5.0 dB  build  27.0 ms  | excess loud -0.34 cen +0.47  att  9.64  | sounds True same True
+  press      loud  -9.9  -1.0  +0.3 dB  cen -6.50 +0.44 +0.44 ERB  peak  +6.8 dB  build  -1.0 ms  | excess loud +0.22 cen +0.95  att 10.33  | sounds True same True
+  steep      loud -10.6  -4.4  -2.5 dB  cen -7.29 -5.43 -4.92 ERB  peak  +2.9 dB  build   0.5 ms  | excess loud -2.50 cen -3.86  att  5.42  | sounds True same True
+  noise      loud  -9.9  -1.1  +0.3 dB  cen -6.47 +0.38 +0.44 ERB  peak  +6.8 dB  build  -1.0 ms  | excess loud +0.19 cen +0.90  att 10.29  | sounds True same True
+  settle     loud -13.7  -7.2  -2.2 dB  cen -7.25 -5.36 -1.81 ERB  peak  +2.9 dB  build   1.0 ms  | excess loud -4.47 cen -2.76  att  7.48  | sounds True same True
+55-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-G3-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -9.1  -3.8  -1.6 dB  cen -5.58 -3.48 -1.84 ERB  peak  +3.2 dB  build  10.5 ms
+  v74        loud  -9.5  -3.5  -0.1 dB  cen -5.62 -2.96 +0.05 ERB  peak  +5.7 dB  build  -0.5 ms  | excess loud +0.36 cen +0.71  att  6.81  | sounds True same True
+  overshoot  loud -11.3  -6.6  -1.1 dB  cen -6.10 -5.59 -0.96 ERB  peak  +3.3 dB  build   1.0 ms  | excess loud -1.88 cen -0.86  att  5.88  | sounds True same True
+  t_tongue   loud -14.6  -2.9  -0.2 dB  cen -10.63 -2.01 -0.20 ERB  peak  +3.9 dB  build  40.5 ms  | excess loud -0.14 cen +0.24  att  7.04  | sounds True same True
+  gap        loud -13.8  -3.4  -0.4 dB  cen -10.42 -2.57 -0.40 ERB  peak  +4.0 dB  build  29.5 ms  | excess loud -0.32 cen -0.05  att  6.36  | sounds True same True
+  press      loud  -9.5  -3.5  -0.1 dB  cen -5.62 -2.96 +0.05 ERB  peak  +5.7 dB  build  -0.5 ms  | excess loud +0.36 cen +0.71  att  6.81  | sounds True same True
+  steep      loud  -9.9  -5.4  -2.5 dB  cen -6.11 -5.74 -4.62 ERB  peak  +2.2 dB  build  -1.0 ms  | excess loud -1.34 cen -2.23  att  4.43  | sounds True same True
+  noise      loud  -9.5  -3.5  -0.1 dB  cen -5.64 -2.92 +0.08 ERB  peak  +5.6 dB  build  -1.0 ms  | excess loud +0.40 cen +0.73  att  6.83  | sounds True same True
+  settle     loud -12.5  -9.1  -3.3 dB  cen -6.13 -6.70 -3.15 ERB  peak  +2.2 dB  build   2.0 ms  | excess loud -4.07 cen -2.15  att  6.56  | sounds True same True
+46-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-A#2-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -8.4  -2.5  -0.6 dB  cen -4.68 -1.96 -0.80 ERB  peak  +7.6 dB  build   6.0 ms
+  v74        loud  -6.6  -4.3  -1.7 dB  cen -3.57 -4.23 -2.13 ERB  peak  +7.7 dB  build   1.0 ms  | excess loud -1.03 cen -1.49  att  6.15  | sounds True same True
+  overshoot  loud -11.7 -10.9  -8.5 dB  cen -5.44 -6.23 -6.53 ERB  peak  +7.3 dB  build  -1.0 ms  | excess loud -7.34 cen -4.06  att 12.67  | sounds True same True
+  t_tongue   loud -11.2  -7.5  -3.8 dB  cen -6.11 -6.10 -4.56 ERB  peak  +7.4 dB  build   6.5 ms  | excess loud -4.23 cen -3.65  att  7.66  | sounds True same True
+  gap        loud  -6.9  -4.3  -0.9 dB  cen -4.41 -3.80 -0.94 ERB  peak  +8.8 dB  build   2.5 ms  | excess loud -0.99 cen -1.39  att  7.42  | sounds True same True
+  press      loud  -6.4  -2.8  -0.7 dB  cen -3.50 -2.68 -0.14 ERB  peak  +8.5 dB  build  10.0 ms  | excess loud -0.04 cen -0.30  att  6.99  | sounds True same True
+  steep      loud  -7.2  -5.0  -3.6 dB  cen -4.35 -5.20 -5.22 ERB  peak  +7.4 dB  build   0.5 ms  | excess loud -2.04 cen -2.92  att  7.19  | sounds True same True
+  noise      loud  -6.5  -4.3  -1.7 dB  cen -3.54 -4.20 -2.15 ERB  peak  +7.7 dB  build   1.5 ms  | excess loud -1.00 cen -1.46  att  6.14  | sounds True same True
+  settle     loud  -9.8  -8.4  -6.9 dB  cen -4.92 -6.07 -6.25 ERB  peak  +7.3 dB  build  -1.0 ms  | excess loud -5.24 cen -3.79  att 10.97  | sounds True same True
+50-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-D3-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud -10.3  -3.3  -0.4 dB  cen -6.61 -2.94 -0.57 ERB  peak  +8.0 dB  build   2.0 ms
+  v74        loud  -9.3  -6.1  -0.5 dB  cen -4.71 -4.90 -0.04 ERB  peak  +5.1 dB  build   0.5 ms  | excess loud -1.22 cen -0.22  att  8.70  | sounds True same True
+  overshoot  loud -10.7  -8.5  -2.0 dB  cen -5.02 -5.85 -1.65 ERB  peak  +3.6 dB  build  -1.5 ms  | excess loud -3.25 cen -1.38  att  9.63  | sounds True same True
+  t_tongue   loud -15.5  -4.4  -0.5 dB  cen -8.97 -3.19 -0.25 ERB  peak  +4.2 dB  build  47.5 ms  | excess loud -1.56 cen -0.46  att  3.67  | sounds True same True
+  gap        loud -15.7  -4.3  -0.5 dB  cen -10.03 -3.09 -0.22 ERB  peak  +4.4 dB  build  35.5 ms  | excess loud -1.45 cen -0.49  att  3.70  | sounds True same True
+  press      loud  -9.3  -6.1  -0.5 dB  cen -4.71 -4.90 -0.04 ERB  peak  +5.1 dB  build   0.5 ms  | excess loud -1.22 cen -0.22  att  8.70  | sounds True same True
+  steep      loud  -9.6  -6.8  -2.9 dB  cen -4.94 -5.31 -4.01 ERB  peak  +3.1 dB  build  -1.0 ms  | excess loud -2.44 cen -1.89  att 11.11  | sounds True same True
+  noise      loud  -9.3  -6.1  -0.5 dB  cen -4.71 -4.86 -0.08 ERB  peak  +5.0 dB  build   0.5 ms  | excess loud -1.24 cen -0.23  att  8.80  | sounds True same True
+  settle     loud -11.7 -10.5  -4.5 dB  cen -5.18 -6.14 -3.82 ERB  peak  +3.1 dB  build   5.5 ms  | excess loud -5.21 cen -2.21  att 12.30  | sounds True same True
+70-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-A#4-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -8.5  -4.6  -2.9 dB  cen -5.95 -3.88 -2.88 ERB  peak  -1.6 dB  build  22.0 ms
+  v74        loud -14.3  -1.2  +0.1 dB  cen -7.31 -0.67 -0.12 ERB  peak  +3.2 dB  build  17.5 ms  | excess loud +1.69 cen +2.44  att  9.95  | sounds True same True
+  overshoot  loud  -7.8  -0.9  -0.2 dB  cen -3.98 -0.63 -0.37 ERB  peak  +2.4 dB  build  21.0 ms  | excess loud +2.89 cen +2.78  att  7.33  | sounds True same True
+  t_tongue   loud  -7.9  -0.6  -0.0 dB  cen -3.77 -0.31 -0.22 ERB  peak  +2.9 dB  build  15.0 ms  | excess loud +3.11 cen +3.05  att  7.90  | sounds True same True
+  gap        loud  -9.6  -0.8  -0.1 dB  cen -4.92 -0.52 -0.25 ERB  peak  +2.7 dB  build  13.5 ms  | excess loud +2.67 cen +2.78  att  7.65  | sounds True same True
+  press      loud -14.3  -1.2  +0.1 dB  cen -7.31 -0.67 -0.12 ERB  peak  +3.2 dB  build  17.5 ms  | excess loud +1.69 cen +2.44  att  9.95  | sounds True same True
+  steep      loud -14.3  -2.3  -0.9 dB  cen -7.39 -2.25 -1.65 ERB  peak  +2.9 dB  build  19.0 ms  | excess loud +0.76 cen +0.98  att  8.14  | sounds True same True
+  noise      loud -14.1  -1.2  +0.1 dB  cen -7.26 -0.64 -0.11 ERB  peak  +3.2 dB  build  17.0 ms  | excess loud +1.76 cen +2.47  att  9.95  | sounds True same True
+  settle     loud -13.5  -3.6  -1.2 dB  cen -7.15 -2.53 -1.17 ERB  peak  +0.3 dB  build  43.5 ms  | excess loud -0.00 cen +0.93  att  5.37  | sounds True same True

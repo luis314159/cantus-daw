@@ -3877,6 +3877,106 @@ but made partials 2-5 lag the fundamental on Iowa (1.31 -> 2.08). The lip's clos
   at least equals v74 as defined above. If it does not, v74 stays and the round reports the
   measured quantity still in conflict; no second candidate.
 
+### 30.1 The loud attack's suspects ranked (step 1)
+
+`tb_attack30.py rank v74` (`rank30-loud.txt`). Every spliced render keeps v74's samples after
+150 ms. The attack distance (`att`, JND) per cell:
+
+| cell | v74 | overshoot 0 | t_tongue 30 ms | gap 0 | press_follow 0 | steep_off | noise 0 | settle |
+|---|---|---|---|---|---|---|---|---|
+| F2 ff | 10.42 | 18.65 | 12.81 | 9.54 | 10.67 | 12.73 | 10.60 | 17.14 |
+| B-flat 2 ff | 6.15 | 12.67 | 7.66 | 7.42 | 6.99 | 7.19 | 6.14 | 10.97 |
+| D3 ff | 8.70 | 9.63 | 3.67 | 3.70 | 8.70 | 11.11 | 8.80 | 12.30 |
+| G3 ff | 6.81 | 5.88 | 7.04 | 6.36 | 6.81 | **4.43** | 6.83 | 6.56 |
+| C4 ff | 10.33 | 9.82 | 9.64 | 9.64 | 10.33 | **5.42** | 10.29 | 7.48 |
+| F4 ff | 13.17 | 13.17 | 13.30 | 13.26 | 13.17 | **7.44** | 13.22 | 10.27 |
+| B-flat 4 ff | 9.95 | 7.33 | 7.90 | 7.65 | 9.95 | 8.14 | 9.95 | 5.37 |
+| F4 mf | 12.76 | 12.76 | 11.82 | 11.92 | 12.76 | **9.88** | 12.78 | 11.31 |
+| sum | 78.3 | 89.9 | 73.7 | 69.5 | 79.0 | **66.3** | 78.6 | 81.4 |
+
+Partials 2-5 after the fundamental (ms; v74 / the take / the suspect where the gate fails):
+- `t_tongue`: D3 ff 0.5 / 2.0 / 47.5, G3 ff 40.5, C4 ff 32.0.
+- `gap`: D3 ff 35.5, G3 ff 29.5, C4 ff 27.0.
+- `settle`: F4 ff 21.5 / 14.0 / 43.5, B-flat 4 ff 43.5, F4 mf 48.5.
+
+All three fail the partials 2-5 gate: each delays the upper partials. `steep_off` stays within
+0.5-2 ms of v74 everywhere. The overshoot lowers the distance at three cells only. **`steep_off` is
+the suspect:**
+- It lowers the attack distance at five cells: G3, C4, F4 and B-flat 4 ff, and F4 mf.
+- It worsens the three low ones: F2, B-flat 2 and D3 ff.
+- It keeps partials 2-5 in the gate.
+
+At those five cells it takes the start's loudness and centroid down through the first 100 ms
+(C4 ff 30-100 ms: centroid excess +0.95 -> -3.86 ERB, loudness +0.22 -> -2.50 dB). But removing the
+steepened part entirely overshoots: C4 ff ends the first 100 ms at -4.92 ERB against the take's
+-0.44. So the fit needs a start-only steepening amount, not off. v74's high ff attacks also peak
+over the steady level (F4 / B-flat 4 ff +3.7 / +3.2 dB) where the takes do not (-2.5 / -1.6).
+
+### 30.2 The ladder's tolerance: one seed cannot separate the recent candidates
+
+v74 rendered on another seed (`v74s`, `seed_offset` 7919, every parameter v74's) through the same
+TinySOL ladder (`tol-ladder.txt`):
+
+| | v74 | v74s |
+|---|---|---|
+| median ratio, TinySOL (features over 1.5) | 0.80 (1) | 0.93 (2) |
+| median ratio, every set (over 1.5) | 0.95 (2) | 1.03 (5) |
+| partials 2-5 after the fundamental | 0.92 | 1.31 |
+
+So `d` = 0.13. **30.0's tie rule is not applied with it**: a tolerance of 0.13 would let almost
+anything pass. What it does say:
+- A one-seed ladder cannot separate the recent candidates.
+- v74's 0.80 is partly a lucky draw, since v74 was picked as the best of many on that seed.
+- Rulings decided by a few hundredths are in doubt: v86 (0.81 against 0.80) and v78 (Iowa 1.22
+  against 1.21) above all.
+
+**What the seed moves** (`tb_seed30.py compare v74 v74s`, `seed-compare.txt`):
+- **No cell changes regime.** The lip scale, the slide, the closed share, the fundamental and the
+  odd/even are the same in every cell to within the noise (closed share within 0.01, lip scale
+  within 0.02).
+- **The features that move are those set by the noise draw.** Frequency coherence across
+  partials 1.31 -> 2.57 (F4 pp 0.47 -> 0.66, F4 mf 0.92 -> 0.73, B-flat 4 mf 0.60 -> 0.74, F2 pp
+  0.81 -> 0.68). Colour law within the note 2.30 -> 2.97 (C4 ff 1.79 -> 3.91). Level and pitch
+  flutter 10-30 Hz 0.53 -> 1.15 and 0.34 -> 0.79. The start's draws: pitch 20 ms into the note at
+  B-flat 2 pp +414 -> +80 cents (take +55); the fundamental's rise at F2 pp 381 -> 31 ms (take 38)
+  and F2 ff 29 -> 260 ms (take 0).
+- These are features a single render reads once. The breath's wander, the flutter and the
+  turbulence enter them through one random path, and on the start the lip can catch or miss its
+  regime by a few ms.
+
+**F2 ff's "sounds False"** in 30.1 (`tb_seed30.py why 41 ff v74 3.4`): at 3.4 s the render's
+pitch stays within 3 cents of F2 throughout, but the window-by-window subharmonic f0 reads
+174 Hz (the octave) in most 0.4 s windows after 0.5 s. F2 ff's fundamental is weak against its
+second partial (odd/even -5.6 dB), so the octave detector flips. On the ladder's 2.5 s render the
+whole-clip reading is 87 Hz, which is why the ladder counts 21 of 21. It is the detector at its
+border, not a regime change.
+
+### 30.0 amended: the judgement on several seeds (before any new candidate)
+
+- **Paired seeds.** Every version is judged on the same four seeds, fixed now before any of them
+  is read: `seed_offset` 7919, 15401, 23003, 30011 (`<version>r1`-`r4`). The original seed (the
+  one v74 was selected on) is reported apart, not judged.
+- **Per seed:** the TinySOL ladder (median ratio, count over 1.5, partials 2-5) and the Iowa
+  ladder, read under the same scheme. Iowa has now been read more often than TinySOL's design
+  allows; it is a check, not a blind judge (29.4).
+- **The comparison is paired by seed.** For each seed, the version's value minus v74's. Report the
+  mean of the four differences, their standard deviation, and the 95 % interval (t with 3 degrees
+  of freedom, mean +- 3.18 sd / 2).
+- **The number of seeds is set from the spread.** After the four, the smallest difference the
+  scheme can detect is 3.18 sd / 2. If that is over 0.05 on the median, four more seeds are added,
+  fixed now: 38069, 45007, 52021, 60013.
+- **The rule.** A version at least equals v74 when its paired mean difference on the median is at
+  most 0, its mean count is not higher, and its listener failures summed over the seeds are not
+  more than v74's. It beats v74 (rule I) when both TinySOL and Iowa paired means are below 0. The
+  difference is established when the interval excludes 0; otherwise it is not separable, and the
+  owner's ear decides.
+- **Re-judged first, under this scheme:** v74, v78 and v86. v70 is left out: it needs 84 new
+  renders, against 6 for v78 and 4 for v86, which differ from v74 only at those cells. v80 and v84
+  failed by 0.06 and 0.21 and need no re-run unless the spread is that large.
+- **Then the fit (step 2).** A start-only steepening amount, G3 and up, three values per cell. The
+  attack must not end too dark: the centroid re held at 100 ms is reported against the take's
+  beside the attack distance. The candidate is judged on the four seeds as above.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

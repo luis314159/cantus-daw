@@ -1,0 +1,80 @@
+TinySOL ratio per feature, v74 -> v74s (largest change first):
+  frequency coherence across partials           1.31 ->  2.57
+  colour law within the note                    2.30 ->  2.97
+  level flutter power 10-30 Hz                  0.53 ->  1.15
+  pitch flutter power 10-30 Hz                  0.34 ->  0.79
+  partials 2-5 after the fundamental            0.92 ->  1.31
+  level wander power 0.5-2 Hz                   0.26 ->  0.57
+  period crest factor                           0.65 ->  0.94
+  level flutter 8-20 Hz                         0.53 ->  0.75
+  pitch flutter 8-20 Hz                         0.52 ->  0.33
+  pitch wander power 0.5-2 Hz                   0.81 ->  0.95
+  fundamental rise 10-90 %                      0.79 ->  0.93
+  level's strongest periodic peak 3-9 Hz        1.23 ->  1.36
+  pitch 20 ms into the note                     1.17 ->  1.04
+  slope change soft to loud                     1.06 ->  0.95
+  harmonic centroid                             0.61 ->  0.72
+  jitter                                        1.04 ->  0.93
+  brightening soft to loud                      1.09 ->  1.18
+  noise locked to the period                    1.39 ->  1.31
+  level coherence across partials               0.85 ->  0.92
+  noise 2-8 kHz re harmonics                    0.34 ->  0.40
+  noise to harmonics                            0.61 ->  0.66
+  odd/even partials                             1.29 ->  1.25
+  waveform-shape churn                          0.78 ->  0.82
+  shimmer                                       0.56 ->  0.54
+  level flutter 3-8 Hz                          0.72 ->  0.71
+  harmonic slope                                1.00 ->  0.98
+  release decay, partials 1-4                   0.87 ->  0.88
+  breath before the tone                        0.55 ->  0.55
+  median 0.80 -> 0.93
+
+the cells and features that move most (v74 -> v74s; value, take's median; distance in nulls):
+  pitch 20 ms into the note              46-pp    413.669 ->    79.634  take    55.003  |   9.65 ->  0.66 nulls
+  frequency coherence across partials    65-pp      0.465 ->     0.660  take     0.882  |  17.55 ->  9.34 nulls
+  frequency coherence across partials    65-mf      0.920 ->     0.730  take     0.984  |   2.71 -> 10.71 nulls
+  frequency coherence across partials    70-mf      0.600 ->     0.736  take     0.953  |  14.88 ->  9.14 nulls
+  frequency coherence across partials    41-pp      0.806 ->     0.679  take     0.959  |   6.45 -> 11.81 nulls
+  frequency coherence across partials    41-mf      0.945 ->     0.824  take     0.976  |   1.31 ->  6.41 nulls
+  level flutter 8-20 Hz                  55-ff      0.185 ->     0.064  take     0.048  |   4.52 ->  0.54 nulls
+  colour law within the note             60-ff      1.790 ->     3.906  take     1.853  |   0.13 ->  4.09 nulls
+  pitch 20 ms into the note              55-pp     23.148 ->   163.428  take   -44.629  |   1.82 ->  5.60 nulls
+  frequency coherence across partials    55-pp      0.923 ->     0.837  take     0.777  |   6.16 ->  2.56 nulls
+  colour law within the note             70-mf      2.639 ->     1.093  take     3.791  |   2.30 ->  5.38 nulls
+  frequency coherence across partials    70-pp      0.477 ->     0.409  take     0.843  |  15.42 -> 18.30 nulls
+  fundamental rise 10-90 %               41-pp    381.000 ->    31.000  take    38.000  |   2.88 ->  0.06 nulls
+  waveform-shape churn                   46-mf      0.073 ->     0.151  take     0.030  |   1.52 ->  4.29 nulls
+  level coherence across partials        55-mf      0.791 ->     0.416  take     0.816  |   0.19 ->  2.90 nulls
+  level's strongest periodic peak 3-9 Hz 50-ff     10.694 ->     4.002  take     3.302  |   2.81 ->  0.27 nulls
+  pitch flutter power 10-30 Hz           55-ff    -22.005 ->   -34.690  take   -21.323  |   0.12 ->  2.39 nulls
+  pitch wander power 0.5-2 Hz            46-mf      7.337 ->    15.309  take     0.894  |   1.77 ->  3.96 nulls
+  level flutter 3-8 Hz                   50-pp      0.305 ->     0.405  take     0.401  |   2.25 ->  0.09 nulls
+  period crest factor                    55-ff      4.917 ->     4.128  take     4.925  |   0.02 ->  2.05 nulls
+  colour law within the note             41-ff      2.797 ->     1.800  take     3.288  |   0.98 ->  2.97 nulls
+  pitch wander power 0.5-2 Hz            70-pp    -12.590 ->    -5.409  take    -2.353  |   2.81 ->  0.84 nulls
+  frequency coherence across partials    46-pp      0.944 ->     0.898  take     0.974  |   1.24 ->  3.19 nulls
+  fundamental rise 10-90 %               41-ff     29.000 ->   260.000  take     0.000  |   0.24 ->  2.18 nulls
+  frequency coherence across partials    65-ff      0.933 ->     0.888  take     0.792  |   5.96 ->  4.07 nulls
+
+each cell's regime (v74 | v74s): lip scale, slide cents, closed share, shs f0, odd/even dB
+  41-pp   1.117  +106.7  0.49   87.09  -9.61 ok  |   1.118  +107.0  0.49   87.09  -8.99 ok
+  41-mf   1.179   +32.4  0.48   87.09  -7.11 ok  |   1.178   +30.2  0.48   87.09  -7.43 ok
+  41-ff   1.176   +30.8  0.50   87.09  -5.56 ok  |   1.172   +33.8  0.50   87.73  -5.63 ok
+  46-pp   1.155    -5.1  0.47  116.26  -3.42 ok  |   1.154    -5.0  0.47  116.26  -2.86 ok
+  46-mf   1.148    -5.7  0.48  116.26  -2.88 ok  |   1.154    -8.0  0.48  116.26  -3.32 ok
+  46-ff   1.137   -14.5  0.49  116.26  -1.23 ok  |   1.136   -13.2  0.49  116.26  -0.88 ok
+  50-pp   0.985    +2.1  0.48  146.48  +1.48 ok  |   0.984    +1.8  0.48  146.48  +1.83 ok
+  50-mf   0.982    +1.9  0.48  146.48  +4.08 ok  |   1.000    +0.0  0.49  146.48  +3.00 ok
+  50-ff   0.975    +1.8  0.41  146.48  +0.22 ok  |   0.972    +1.5  0.41  146.48  +0.19 ok
+  55-pp   0.950    +0.0  0.46  195.52  -0.34 ok  |   0.950    +0.0  0.46  195.52  -0.70 ok
+  55-mf   0.950    +0.0  0.37  195.52  +0.76 ok  |   0.950    +0.0  0.37  195.52  +1.02 ok
+  55-ff   0.970    -2.0  0.40  195.52  -0.08 ok  |   0.950    +0.9  0.40  195.52  -0.56 ok
+  60-pp   0.950   +10.8  0.48  260.99  +6.87 ok  |   0.950    +8.8  0.48  260.99  +6.54 ok
+  60-mf   0.950   +15.7  0.23  260.99  +1.45 ok  |   0.967   +12.4  0.24  260.99  +1.40 ok
+  60-ff   0.950   +12.5  0.40  260.99  +1.73 ok  |   0.950   +14.9  0.40  260.99  +1.54 ok
+  65-pp   0.977   -18.7  0.30  348.38  -1.57 ok  |   0.977   -18.6  0.30  348.38  -1.58 ok
+  65-mf   0.976   -18.9  0.34  348.38  -1.50 ok  |   0.978   -18.9  0.34  348.38  -1.65 ok
+  65-ff   0.977   -19.3  0.33  348.38  -2.63 ok  |   0.979   -19.3  0.33  348.38  -2.54 ok
+  70-pp   0.981   +18.0  0.19  465.03  -2.54 ok  |   0.975   +20.3  0.18  465.03  -2.36 ok
+  70-mf   0.975   +17.9  0.27  465.03  +1.34 ok  |   0.975   +18.0  0.27  465.03  +1.17 ok
+  70-ff   0.990   +20.5  0.30  465.03  -3.25 ok  |   1.000   +16.3  0.31  465.03  -3.64 ok

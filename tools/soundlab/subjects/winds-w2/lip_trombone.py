@@ -1398,6 +1398,12 @@ TB_VERSIONS["v86"] = dict(TB_VERSIONS["v74"], start_splice={
 # 0.01, so v74 stays (w2-brass.md 29.6); v86 is the best pp start so far.
 # Round 30: v74 on another seed (every parameter v74's), the ladder's own noise (30.0's tolerance)
 TB_VERSIONS["v74s"] = dict(TB_VERSIONS["v74"], seed_offset=7919)
+# Round 30 (30.0 amended): the judgement on four seeds, the same for every version, fixed before
+# any of them was read: <version>r<k>, k = 1..4 (seed 7919 is v74s's)
+SEED_OFFSETS = (7919, 15401, 23003, 30011)
+for _b in ("v70", "v74", "v78", "v86"):
+    for _k, _o in enumerate(SEED_OFFSETS, 1):
+        TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)
