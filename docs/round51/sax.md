@@ -1380,7 +1380,7 @@ judge it. Item 4 (73 pp's AIR gate) was not reached.
 - **Tests:** `cantus-dsp` halitus 38 of 38 (the p settle per note); `cantus-core` halitus 2;
   `cantus-engine` halitus_image 1, inst_contract 59, inst_halitus 7, null_tests 26, rt_memory's
   halitus 1; clippy `-D warnings` clean; CPU ratio 1.19 (10 runs, 1.16-1.29); the reference's winds
-  tests 51 of 51. GATES47 No ui code changed.
+  tests 51 of 51. G8 (16 seeds) 60 of 60; the engine battery (4 seeds) 18 gate failures in the same cells as DSP 46 (its soft cells render pp). No ui code changed.
 
 ## Round 27: the upper register's motion, the top pp onsets (v62, DSP 46, 2026-12-24)
 
