@@ -3507,6 +3507,60 @@ The start's peak is met at both, but it moves nothing else: B-flat 2 ff's colour
 339 Hz (an octave below), and both fire AIR whatever the overshoot (the lips shut 0.28-0.34 of
 the cycle). **v84** = v83 with these two knots: the frozen candidate.
 
+### 28.5 The judgement: v84 rejected on TinySOL, v74 stays
+
+The TinySOL ladder, once (`deep_w2.py steps trombone --models trombone:v27,trombone:v74,trombone:v84
+--held tinysol-trombone`; `ladder-v84-tinysol.txt`):
+
+| | v27 | v74 | v84 |
+|---|---|---|---|
+| TinySOL median ratio (features over 1.5) | 0.88 (6) | 0.80 (1) | **1.01 (8)** |
+
+The features over 1.5 (v74 -> v84): frequency coherence across partials 1.31 -> **4.52**,
+brightening soft to loud 1.09 -> **4.13**, colour law within the note 2.30 -> **3.59**, pitch 20 ms
+into the note 1.17 -> **2.44**, noise locked to the period 1.39 -> 1.75, partials 2-5 after the
+fundamental 0.92 -> 1.69, period crest factor 0.65 -> 1.51, slope change soft to loud 1.06 -> 1.50.
+Odd/even is the one colour feature that improves (1.29 -> 1.16). By 28.0's rule the rebuilt lip
+does not equal v74 within its fits: **v84 is rejected, Iowa stays unread, v74 stays official.**
+The listener's reading of v84 ran after the verdict and cannot change it
+(`listener-v84.txt`).
+
+**The measured quantity still in conflict.** Copley & Strong's columns ask for a lip that is
+shut only 5-20 % of the cycle, and at the low and soft notes the only term the model has that
+shortens the closure that far is the tissue's loss in contact (s up to 3 at F2-D3 mf/pp). That
+loss takes the upper harmonics out of the flow; the low notes then do not steepen, so:
+
+- the colour's course over the dynamics breaks (the soft cells an octave dark: D3 mf 324 Hz
+  against the takes' 620, D3 pp 256 against 408; ff, with s 0.02-0.5, keeps its brightness), hence
+  the brightening soft to loud 4.13 and the slope change 1.50;
+- the weak flow lets the bore's noise and the slow wander through, unlocked from the partials
+  (frequency coherence 4.52, AIR at every pp cell F2-D3 and at B-flat 2 ff/mf);
+- the start, fitted to the peak, lands off pitch (pitch at 20 ms 2.44).
+
+The area's motion improved (the summed column cost 450 -> 261, D4 held out better at f and mp);
+the radiated sound did not. **The columns and the takes pull the one loss term in opposite
+directions at the low, soft notes.**
+
+### 28.6 Parked: the lip's physics (rounds 26-28), and the stiffer lip as future work
+
+Three rounds moved the lip's measured motion towards Copley & Strong and each cost the sound
+(v78 26.3, v80 27.3, v84 28.5; v74 stayed through all three). The lip is parked; nothing below
+is started.
+
+**Future work: a closure from a stiffer lip, not from tissue loss.** The evidence:
+
+- The loss does the closing (27.2: `contact` 0.03 and 0.1 read alike; the loss gives B-flat 2 its
+  third harmonic) and the loss darkens the flow (28.2: F2-D3 mf 280-320 Hz whatever the
+  steepening, where s is 1 or more).
+- A stiff contact alone (1.0) shortens the closure towards the measured share but leaves the
+  opening as pure as a sine (27.2: h2 -24, h3 -35 against -12 / -20), so contact stiffness as
+  written is not it either.
+- What would satisfy both: a lip whose closing phase is shortened by its own restoring force
+  (a stiffer outward mode or a nonlinear stiffness on the opening, so the lips spend less time
+  pressed together without losing energy there), leaving the flow's harmonics to the opening's
+  shape. Its test: closed share 0.05-0.20 at the columns with h2/h3 within 3 dB, and the soft
+  low notes' centroid within the TinySOL neighbours' spread before any refit of the steepening.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
