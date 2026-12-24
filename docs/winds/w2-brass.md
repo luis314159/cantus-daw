@@ -4872,8 +4872,8 @@ pp and mf notes is not reached through the lip's wander.
   - B-flat 2 mf's BLUNT on seed 11.
 - **Listener failures it adds:**
   - B-flat 2 mf's BLUNT on seed 9;
-  - B-flat 2 pp's AIR at 0.2-1 kHz on seed 1. That is -26.0 against a gate of -26.3, where v74
-    passed just under it; the breath noise is the same against a slightly weaker tone.
+  - B-flat 2 pp's AIR at 0.2-1 kHz on seed 1. That is -26.0 against a gate of -26.3, which v74
+    passes on that seed; the breath noise is the same against a slightly weaker tone.
 - **The wander** (median over seeds 1-4 and 9-12) drops into the takes' bands:
 
   | cell | v74 | v89 | the takes' band |
