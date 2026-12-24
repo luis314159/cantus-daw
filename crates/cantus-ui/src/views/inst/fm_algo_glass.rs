@@ -187,17 +187,20 @@ fn place(tp: &Topo) -> Places {
         .max()
         .unwrap_or(1)
         .max(1);
+    // Deeper patches start higher (the top ring 84 points down, the board's two rows 92) and
+    // keep 26 points between rings: a wire long enough for its arrow.
+    let top = if rows <= 2 { 92.0 } else { 84.0 };
     let by_rows = if rows <= 2 {
         32.0
     } else {
-        (184.0 - 18.0 * (rows as f32 - 1.0)) / (2.0 * rows as f32)
+        (OUT_Y - 42.0 - top - 26.0 * (rows as f32 - 1.0)) / (2.0 * rows as f32)
     };
     let by_cols = (MAIN.1 - MAIN.0) / widest as f32 * 0.5 - 8.0;
-    let r = by_rows.min(by_cols).clamp(12.0, 32.0);
+    let r = by_rows.min(by_cols).clamp(10.0, 32.0);
     let inline = rows <= 2 && r >= 26.0;
     let y_car = OUT_Y - 42.0 - r;
     let pitch = if rows > 1 {
-        (y_car - (92.0 + r)) / (rows as f32 - 1.0)
+        (y_car - (top + r)) / (rows as f32 - 1.0)
     } else {
         0.0
     };
@@ -314,7 +317,13 @@ fn wire(
         // ringed twice or not).
         return (s, e, pos2(a.x, a.y + (z.y - a.y) * 0.475));
     }
-    let ctrl = if back {
+    let ctrl = if (a.y - z.y).abs() < 0.5 {
+        // Two operators on one row: an arch over it, clear of the rings between, its top
+        // (three quarters of the handles' height) 30 points over the rings so the number on
+        // it leaves both legs seen.
+        let h = (rr + 30.0 * k) / 0.75;
+        [a - vec2(0.0, h), z - vec2(0.0, h)]
+    } else if back {
         let side = if a.x <= z.x { -1.0 } else { 1.0 };
         let dx = side * (rr + 30.0 * k);
         [a + vec2(dx, 0.0), z + vec2(dx, 0.0)]
@@ -363,6 +372,7 @@ fn ring(
     (letter, ratio): (&str, &str),
     (carrier, selected, spare, muted): (bool, bool, bool, bool),
     amp: f32,
+    left_free: bool,
 ) {
     let k = m.k;
     let ink = if spare || muted { p.lcd_dim } else { p.lcd_ink };
@@ -404,32 +414,47 @@ fn ring(
     let big = (21.0 * g).max(13.0);
     let ctr =
         |dy: f32, h: f32| Rect::from_center_size(c + vec2(0.0, dy * k), vec2(2.0 * rr, h * k));
-    if g >= 0.8 {
-        // The letter's baseline 1 point under the centre, the ratio's 19 (the board's).
+    if g >= INSIDE {
+        // The letter's baseline 1 point under the centre, the ratio's 19 (the board's), both
+        // scaled with the ring.
         super::cond(big, ink, 0.0, false).put_in(
             b,
             s,
             m.tk,
-            ctr(1.0 - big * 0.36, big * 1.6),
+            ctr(g - big * 0.36, big * 1.6),
             egui::Align::Center,
             Src::Str(letter),
         );
         // The ratio inside the ring, on its chord 19 points down less the stroke's room.
+        let size = (12.5 * g).max(10.0);
         let chord = 2.0
-            * ((rr / k).powi(2) - (19.0 * g - 4.5).powi(2))
+            * ((rr / k).powi(2) - (19.0 * g - size * 0.36).powi(2))
                 .max(0.0)
                 .sqrt()
             - 8.0;
-        let wd = super::fitted_to(ctx, s, m, mono_bold(12.5, ink), Src::Str(ratio), chord, 0.8);
+        // Never under 9 points: from INSIDE up the widest ratio («×14.00») fits at that.
+        let least = (9.0 / size).min(1.0);
+        let wd = super::fitted_to(
+            ctx,
+            s,
+            m,
+            mono_bold(size, ink),
+            Src::Str(ratio),
+            chord,
+            least,
+        );
         wd.put_in(
             b,
             s,
             m.tk,
-            ctr(19.0 - 12.5 * 0.36, 18.0),
+            ctr(19.0 * g - size * 0.36, size * 1.5),
             egui::Align::Center,
             Src::Str(ratio),
         );
     } else {
+        // A small ring (a deep stack): the ratio left of it where the row leaves room, the
+        // right kept for the index beside the wire under it; in a crowded row the letter
+        // alone (the help line says the ratio).
         super::cond(big, ink, 0.0, false).put_in(
             b,
             s,
@@ -438,10 +463,30 @@ fn ring(
             egui::Align::Center,
             Src::Str(letter),
         );
-        let at = Rect::from_min_size(c + vec2(rr + 6.0 * k, -2.0 * k), vec2(56.0, 16.0) * k);
-        mono_bold(11.0, ink).put_in(b, s, m.tk, at, egui::Align::Min, Src::Str(ratio));
+        if left_free {
+            let at = Rect::from_min_size(c + vec2(-rr - 62.0 * k, -8.0 * k), vec2(56.0, 16.0) * k);
+            mono_bold(11.0, ink).put_in(b, s, m.tk, at, egui::Align::Max, Src::Str(ratio));
+        }
     }
 }
+
+/// Whether a small ring's ratio has room on its left: 64 points clear of the glass's edge
+/// and of any ring on its row.
+fn left_free(pl: &Places, o: usize) -> bool {
+    let (x, y) = pl.at[o];
+    let edge = x - pl.r;
+    edge - 64.0 >= LX + 4.0
+        && (0..OPS).all(|q| {
+            q == o
+                || pl.spare[q]
+                || (pl.at[q].1 - y).abs() > pl.r * 2.0
+                || pl.at[q].0 > x
+                || pl.at[q].0 + pl.r <= edge - 64.0
+        })
+}
+
+/// The ring's scale (radius / 32) from which its ratio fits inside it.
+const INSIDE: f32 = 0.7;
 
 /// A number on the patch: its key, where (screen), its text, the edge it belongs to (none
 /// for an output level), the operator whose words go beside it (an inline index).
@@ -476,6 +521,11 @@ fn graph(
     let pos: [Pos2; OPS] = std::array::from_fn(|o| m.p(pl.at[o].0, pl.at[o].1));
     let radius = |o: usize| if pl.spare[o] { m.s(14.0) } else { rr };
     let out_bar = m.r(36.0, OUT_Y, 420.0, 14.0);
+    let heard = (0..OPS)
+        .filter(|o| tp.carrier(*o) && !pl.spare[*o])
+        .count()
+        .max(1);
+    let out_w = ((MAIN.1 - MAIN.0) / heard as f32 - 6.0).min(72.0);
     let hits = &mut face.hits;
     hits.patch = m.r(LX, LY, LW, 266.0);
     let mut nums: Vec<Num> = Vec::new();
@@ -495,7 +545,8 @@ fn graph(
             Align2::LEFT_CENTER,
             Src::Str(&word),
         );
-        // Into OUT: each carrier's level on its wire.
+        // Into OUT: each carrier's level on its wire (without its unit where the carriers
+        // stand too close for the board's 72-point box; the help line says it).
         for o in 0..OPS {
             if !tp.carrier(o) || pl.spare[o] {
                 continue;
@@ -510,8 +561,11 @@ fn graph(
                 false,
             );
             arrow(b, k, pos2(c.x, out_bar.top()), vec2(0.0, 1.0), p.lcd_ink);
-            let mut text = String::new();
-            text.push_str(&format!("{:+.1}\u{a0}dB", tp.out[o]));
+            let text = if out_w >= 62.0 {
+                format!("{:+.1}\u{a0}dB", tp.out[o])
+            } else {
+                format!("{:+.1}", tp.out[o])
+            };
             nums.push(Num {
                 key: OP_KEYS[o].out,
                 at: pos2(c.x, c.y + rr + 21.5 * k),
@@ -537,6 +591,14 @@ fn graph(
                     mid
                 };
                 let straight = (pos[a].x - pos[z].x).abs() < 0.5 && a > z;
+                // Where the rings stand too close for the number on its wire (three rows or
+                // more), it stands beside the wire, the wire and its arrow seen whole.
+                let gap = (pos[z].y - pos[a].y) / k - 2.0 * pl.r;
+                let at = if straight && !pl.inline && gap < 44.0 {
+                    pos2(at.x + 31.0 * k, at.y)
+                } else {
+                    at
+                };
                 nums.push(Num {
                     key: matrix_key(a, z),
                     at,
@@ -592,11 +654,12 @@ fn graph(
                     !tp.on[o],
                 ),
                 amp,
+                left_free(&pl, o),
             );
             hits.rings.push((o, pos[o], radius(o), pl.spare[o]));
         }
         // «selected» left of the operator ringed twice, where the row leaves it room.
-        if !pl.spare[sel] {
+        if !pl.spare[sel] && pl.r / 32.0 >= INSIDE {
             let word = t("face.modulus.selected");
             let wd = sans(11.5, p.lcd_ink, false);
             let w = tw(&ctx, s, m, &wd, Src::Str(&word));
@@ -649,7 +712,7 @@ fn graph(
         let framed = connections(spec).any(|c| c.on && c.dst == n.key);
         let w = match n.edge {
             Some(_) => 50.0,
-            None => 72.0,
+            None => out_w,
         };
         let r = Rect::from_center_size(n.at, vec2(w, 20.0) * k);
         let (range, per_px) = match n.edge {
