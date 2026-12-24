@@ -11,6 +11,7 @@ listener reads it), plus the listener's rise_ms. Every reading re the steady win
 from __future__ import annotations
 
 import ast
+import os
 import sys
 from pathlib import Path
 
@@ -88,6 +89,9 @@ def with_knot(ver, dyn, over):
     return o
 
 
+BAND02 = bool(os.environ.get("TB_AIR02"))   # round 32: render again an entry stored without the 0.2-1 kHz air
+
+
 def switch(midi, dyn, vers, specs, out):
     """Whole-note variants per seed through the listener's own readings (`battery.readings`)."""
     import json
@@ -100,22 +104,22 @@ def switch(midi, dyn, vers, specs, out):
         if e["note"] != midi:
             continue
         m = L.ref_readings(e)
-        print(f"  take {e['inst'][:12]:12s}{'':16s} rise {m['rise_ms']:5.0f}  peak {m['atk peak re steady (dB)']:+5.1f}  air4-8 {m['air 4-8 kHz (dB)']:+6.1f}"
+        print(f"  take {e['inst'][:12]:12s}{'':16s} rise {m['rise_ms']:5.0f}  peak {m['atk peak re steady (dB)']:+5.1f}  air4-8 {m['air 4-8 kHz (dB)']:+6.1f}  air.2-1 {m['air 0.2-1 kHz (dB)']:+6.1f}"
               f"  sharp {m['sharp']:.2f} grain {m['m:grain, level 2-20 Hz (dB)']:.2f} colour {m['m:colour 0.3-2 Hz (dB)']:.2f}", flush=True)
     for ver in vers:
         for key, ov in specs:
             tag = f"{ver}|{key}"
-            if tag not in res:
+            if tag not in res or (BAND02 and "air02" not in res[tag]):   # round 32: the air at 0.2-1 kHz
                 y, info = LT.tb_render(midi, dyn, 2.5, version=ver, **with_knot(ver, dyn, ov))
                 m = battery.readings(np.asarray(y, float), LT.SR, f0)
                 r = F.curve_of(y, f0)
                 res[tag] = {"rise": m["rise_ms"], "peak": m["atk peak re steady (dB)"], "sharp": m["sharp"],
                             "grain": m["m:grain, level 2-20 Hz (dB)"], "colour": m["m:colour 0.3-2 Hz (dB)"],
-                            "air48": m["air 4-8 kHz (dB)"], "sounds": m["_pitch"]["sounds"],
+                            "air48": m["air 4-8 kHz (dB)"], "air02": m["air 0.2-1 kHz (dB)"], "sounds": m["_pitch"]["sounds"],
                             "N": r["N_at"], "wander": r["wander"], "ok": bool(info.get("ok"))}
                 out.write_text(json.dumps(LT.S.jl(res) if hasattr(LT.S, "jl") else res, default=float))
             q = res[tag]
-            print(f"  {ver:6s} {key:22s} rise {q['rise']:5.0f}  peak {q['peak']:+5.1f}  air4-8 {q['air48']:+6.1f}  sounds {q['sounds']!s:5s}"
+            print(f"  {ver:6s} {key:22s} rise {q['rise']:5.0f}  peak {q['peak']:+5.1f}  air4-8 {q['air48']:+6.1f}" + (f"  air.2-1 {q['air02']:+6.1f}" if "air02" in q else "") + f"  sounds {q['sounds']!s:5s}"
                   + (f"  sharp {q['sharp']:.2f} grain {q['grain']:.2f} colour {q['colour']:.2f}" if "sharp" in q else "")
                   + f"  wander {q['wander']:4.1f}  N% at 50/100/150/200/400/800: " + " ".join(f"{q['N'][i]:4.0f}" for i in (1, 2, 3, 4, 6, 8)), flush=True)
     return res

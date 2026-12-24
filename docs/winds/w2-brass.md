@@ -4449,6 +4449,145 @@ The key is beside the page (`escucha-trombon-r32-clave.json`), and none of the v
 seed or the key appear in the page's text. v87r1's renders were made again for it; C4 ff seed 1
 reproduces 30.5's attack distance exactly (5.73).
 
+### 32.2 Step 2: v74 + v88's remaining failures, by note and cause
+
+v88 has 17 listener failures on seeds 1-8: 7 on seeds 1-4 and 10 on seeds 5-8 (31.5). v88 equals
+v74 everywhere but F2 ff and F2 pp, so all of them except F2 pp's are v74's too. Each cause below
+was read by switching one thing off, or down, on the failing seeds. `tb_f2_31b.py switch` makes
+those switches and now also reads the air at 0.2-1 kHz (`TB_AIR02=1`).
+
+| note | gate | seeds | cause |
+|---|---|---|---|
+| B-flat 2 mf | AIR 4-8 kHz | 1, 3, 4, 5, 7, 8 | the lip's slow pitch wander, about 4x the takes', made into air by the steepening (knot 3.0) |
+| B-flat 2 mf | BLUNT | 1, 5, 7 | the steepening at 3.0: it slows the start (rise 320 ms on seed 1, 254 with it off; takes 104-168) |
+| B-flat 2 mf | GRAIN | 1, 5 | the lip's wander |
+| F2 mf | GRAIN | 5, 6 | the lip's wander (pitch 2.3x the takes' median, level wander 2.6x their largest; not switched) |
+| B-flat 2 pp | AIR 0.2-1 kHz | 6 | the lip's wander (fails by 0.3 dB) |
+| G3 pp | AIR 0.2-1 kHz | 1, 2 | the breath noise, on the lowest blowing pressure of any pp cell (gamma 0.2) |
+| F2 pp | ATTACK | 7 | v88's own take-off at pp (rise 664 ms, 31.5) |
+
+So 14 of the 17 share one cause: the lip's wander is too large at B-flat 2 and F2 mf. **It is not
+F2 ff's cause.**
+
+**B-flat 2 mf, the switches** (`bb2mf32.txt`, `bb2mf32b.txt`). The takes read air -56.5 / -56.1
+dB, so the gate is -53.1. Their grain is 0.13 / 0.15, their rise 104 / 168 ms, and their level
+wander 3-5 %.
+
+| seed 1 (seed 3) | air 4-8 kHz | grain | rise ms | level wander % |
+|---|---|---|---|---|
+| v74 | **-40.9** (-52.3) | 0.46 (0.34) | 320 (218) | 21 (17) |
+| steepening off | -44.3 (-56.9) | 0.36 (0.25) | 254 (166) | 9 (7) |
+| `steep_gain` 1.5 | -47.0 (-59.0) | 0.39 (0.29) | 270 (178) | 10 (8) |
+| breath noise off | -39.2 (-61.7) | 0.43 (0.33) | 338 (216) | 20 (17) |
+| jitter off / flutter off | -40.8 / -39.2 (-52.1 / -52.7) | 0.46 / 0.43 | 322 / 344 | 21 / 19 |
+| the lip's slow wander off (`fluct_cents` 0) | -56.1 (-55.8) | 0.20 (0.21) | 414 (234) | 6 (7) |
+| `lip_gain` 3.0 -> 1.0 | -55.0 (-54.7) | 0.22 (0.24) | 372 (228) | 9 (10) |
+| `lip_gain` 1.0 and `steep_gain` 1.5 | **-62.0** (-62.3) | 0.20 (0.21) | **280** (188) | **4** (5) |
+
+What the switches show:
+- On seed 1 neither the steepening nor the noise clears the air; only the lip's wander does.
+- The steepening's knot (3.0, the largest of any cell) is what slows the start. With the lip
+  calmed, it multiplies the remaining wander into air.
+- Both together clear every reading but the rise. The rise comes down from 320 to 280 ms on
+  seed 1, against takes at 104-168.
+
+**B-flat 2 pp, seed 6** (`pp-air32.txt`). The takes read -31.8 / -29.3, so the gate is -26.3.
+
+| | air 0.2-1 kHz | rise ms |
+|---|---|---|
+| v74 | -26.0 | 12, starting 19-30 % over its held level |
+| the lip's wander off | -27.3 | 128 |
+| `lip_gain` 1.0 | -27.4 | 110 |
+
+The takes' rise is 106-126 ms. Turning the breath noise off clears it as well (-57.4). Halving the
+noise threw the note off its pitch (`sounds` False): near threshold, the noise changes the regime,
+not only the floor.
+
+**G3 pp** (`pp-air32.txt`). The takes read -38.1 / -45.9, so the gate is -35.1. v74 reads
+-34.0 / -33.9 on seeds 1 / 2.
+
+| | air 0.2-1 kHz, seeds 1 / 2 |
+|---|---|
+| breath noise 0.012 -> 0.003 | -46.0 / -46.0 |
+| breath noise off | -62.0 / -61.9 |
+| the lip's wander off | -34.4 / -34.7 |
+| `lip_gain` 1.0 | -34.3 / -34.5 |
+| the steepening off (`g3pp.txt`, air 4-8 kHz only) | no change |
+
+The floor follows the noise dB for dB. The noise multiplies the flow (`u = zeta h (1 + noise)
+sqrt(...)`), and G3 pp blows at gamma 0.2, the lowest of any pp cell. So the same 0.012 sits
+highest against the tone there.
+
+**The survey across the cells** (`tb_law32.py wander` and `ratios` from the stored seed renders 1-8,
+`wander32.txt`, `ratios32.txt`). The slow pitch wander (0.3-2 Hz) against the takes' median:
+
+| cell | the lip's knots | pitch wander / the takes' median | level wander / the takes' largest | grain / the takes' largest |
+|---|---|---|---|---|
+| B-flat 2 mf | 3.0 x 4.5 c | **3.9** | 1.9 | 1.8 |
+| F2 mf | 2.5 x 4.5 c | **2.3** | 2.6 | 1.8 |
+| B-flat 2 pp | 3.0 x 4.5 c | **2.2** | 1.7 | 1.3 |
+| C4 ff / mf | 3.0 x 4.5 c | 2.5 / 2.3 | 1.7 / 0.7 | 0.5 / 0.7 |
+| F2 ff | 1.5 x 4.5 c | 1.2 | 0.7 | 1.2 |
+| D3, G3 (mf, ff) | 3.0 x 4.5 c | 0.9-1.4 | 0.4-2.1 | 0.6-1.0 |
+| F4 and B-flat 4 (all but B-flat 4 ff), G3 pp, C4 pp | 0.8-3.0 | 0.2-0.6 (steadier than the takes) | 0.1-0.4 | 0.4-1.2 |
+
+Two things follow:
+- **The same `lip_gain` gives different wander at different notes.** At 3.0 it gives 3.9x the
+  takes' wander at B-flat 2 mf but about 1x at D3 and G3. The `lip_gain` knots are per cell. The
+  output wander they give is not a law over pitch, and where it overshoots the takes the listener
+  fails.
+- **The air at 4-8 kHz is the partials smeared into the floor.** A slow wander of c cents widens
+  harmonic k by k c cents, so the smear at 6 kHz is (6000 / f0) x c:
+
+  | cell | smear | the takes' |
+  |---|---|---|
+  | B-flat 2 mf | 151 | 38 |
+  | F2 ff | 76 | 66 |
+  | F2 mf | 159 | 69 |
+  | D3 ff | 46 | 48 |
+  | C4 ff | 16 | 7 |
+
+  The floor fails where a large smear meets the steepening's energy at 4-8 kHz:
+  - B-flat 2 mf: a large smear and the largest steepening knot;
+  - F2 ff: the largest shock share (0.085) with a smear near the takes';
+  - F2 mf: a large smear and little steepened energy (shock share 0.021); its air passes and its
+    grain fails.
+
+**Shock onset is not the shared cause** (`tb_law32.py sigma`, `law32.txt`). The ratio is sigma_s = beta
+L S99 / (rho c^3) on the forward wave the steepening is given, over the steady window, at seed 0:
+
+| dynamic | sigma_s by cell |
+|---|---|
+| pp | 0.03-0.22 |
+| mf | 0.30-0.84 (B-flat 2 mf 0.77) |
+| ff | 0.79-1.63: F2 1.32, B-flat 2 1.22, D3 1.16, G3 1.36, C4 1.63, F4 1.05, B-flat 4 0.79 |
+
+- v88's 0.85 brings F2 ff to 1.19. v74's seed 1, which fails there, reads 1.51.
+- G3 ff and C4 ff sit as close to shock onset as F2 ff, or closer, and pass.
+- B-flat 2 mf, the cell with the most failures, is below onset.
+
+A law on sigma would therefore not separate the failing cells from the passing ones, and 0.85 at
+F2 ff cannot come out of it. F2 ff's cause is the steepened part's own level: its air at 4-8 kHz is
+2.9 dB over the takes' highest, while its pitch wander is at the takes' level (1.2x). A wander law
+would barely touch it (smear 76 against the takes' 66).
+
+**The law I propose, for after the owner's answer.** Replace the per-cell `lip_gain` with one
+target: the lip's wander set so that the note's slow pitch wander (0.3-2 Hz) equals the cell's
+takes' median. That is one measured quantity over pitch and dynamic, read by the listener's own
+reading.
+- It would lower the lip at B-flat 2 (about 4x at mf, 2x at pp) and at F2 mf (about 2x).
+- It would raise it at F4, B-flat 4, G3 pp and C4 pp, which are steadier than the takes.
+- It leaves F2 ff where it is, so v88's 0.85 stays a per-cell value beside it. I could not find a
+  law that yields it.
+
+B-flat 2 mf's start also needs its steepening knot lowered (3.0 -> about 1.5), as the switch table
+shows. G3 pp's noise is a separate cause: either its own value (about 0.006-0.008 puts it at
+-40 to -37.5, inside the takes) or a noise law. Over pitch, the model's floor at 0.2-1 kHz falls about
+15 dB from B-flat 2 pp to B-flat 4 pp, while the takes' highest stays within -29 to -37.
+
+No candidate was made: v86, v87 and v88 wait for the owner, and the law above touches cells that v87
+and v88 also touch.
+
 ### 32.3 Step 3: the low notes' onset peak, measured against all the takes
 
 `tb_f2_31.py curve` gives the loudness at 25 ms to 1 s after the tongue, as a share of the steady
@@ -4612,6 +4751,9 @@ python -I tb_page32.py                                                      # ro
 python -I tb_law32.py sigma v74                                             # each cell's steepening against shock onset (sigma_s, sigma_a, shock share)
 python -I tb_f2_31.py curve 50 loud v74,v74r1                               # the loudness course over the start, re steady, beside the cell's takes
 python -I tb_law32.py onset peak32.txt                                      # that course read as peak 100-300 ms and overshoot over the late level
+python -I tb_law32.py wander v74 1,2,3,4,5,6,7,8                            # per cell from the stored seed renders: slow pitch and level wander, grain, air, beside the takes
+python -I tb_law32.py ratios v74 1,2,3,4,5,6,7,8                            # the same as ratios to the takes, the partials' smear at 6 kHz, sigma_s
+TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
 
@@ -4684,6 +4826,6 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_f2_31b.py` | round 31: `inside` (the model's mouth pressure, bore pressure and flow over the start), `switch` (whole-note variants per seed through `battery.readings`) |
 | `tb_attack31.py` | round 31: `spread` (the takes' start per cell), `ramp` (`steep_ramp` spliced), `attseeds` (31.0's (d) and (e)) |
 | `tb_page32.py` | round 32: the owner's page (F2 ff/pp v74 against v88; G3, C4, B-flat 4 ff v74 against v87), balanced A / B, key beside it |
-| `tb_law32.py` | round 32: `sigma` (the forward wave against shock onset per cell), `onset` (the start's peak and overshoot from `tb_f2_31.py curve`) |
+| `tb_law32.py` | round 32: `sigma` (the forward wave against shock onset per cell), `onset` (the start's peak and overshoot from `tb_f2_31.py curve`), `wander` and `ratios` (each cell's slow wander, grain and air against its takes, from the stored seed renders) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |

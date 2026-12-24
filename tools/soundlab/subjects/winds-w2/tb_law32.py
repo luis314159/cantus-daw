@@ -16,6 +16,20 @@ A json per version in TB_ATTACK_OUT.
 Reads `tb_f2_31.py curve` output and prints, per take and model, the loudness at 100 and 150 ms, the
 peak over 100-300 ms, the late level (600-1000 ms) and the overshoot (peak / late): the onset peak
 measured against the note's own later level, so a take that fades over the note is not read as one.
+
+  python -I tb_law32.py wander v74 1,2,3,4,5,6,7,8
+
+From the stored renders (W2_OUT/renders/trombone-<ver>r<seed>), per cell: the slow pitch wander
+(`m:pitch 0.3-2 Hz`, cents), the slow level wander (`m:colour 0.3-2 Hz`), the grain (`m:grain`) and the
+air at 0.2-1 and 4-8 kHz, the seeds' median and range beside the cell's takes, and v74's lip knots
+(`lip_gain` x `fluct_cents`: the lip's own wander). Does the model wander more than the takes where
+the listener fails, and does it follow the lip's knots?
+
+  python -I tb_law32.py ratios v74 1,2,3,4,5,6,7,8
+
+The same stored readings as ratios: the slow pitch wander over the takes' median, the level wander and
+grain over the takes' largest, the air at 4-8 kHz over the takes' highest, the partials' smear at 6 kHz
+(6000 / f0 x the slow pitch wander, cents x harmonic number) beside the takes', and sigma_s from `sigma`.
 """
 from __future__ import annotations
 
@@ -101,7 +115,71 @@ def onset(path):
                   f"late600-1000 {late:5.0f}  over {100 * pk / late:4.0f}%  slope {sl:+6.1f}")
 
 
+WK = (("pitch", "m:pitch 0.3-2 Hz (cents)"), ("colour", "m:colour 0.3-2 Hz (dB)"),
+      ("grain", "m:grain, level 2-20 Hz (dB)"), ("air.2-1", "air 0.2-1 kHz (dB)"), ("air4-8", "air 4-8 kHz (dB)"))
+
+
+def wander(ver, seeds):
+    from soundlab import audio, battery
+    import w2common as C
+    import listener_w2 as L
+    out = Path(os.environ.get("TB_ATTACK_OUT", "C:/projects/daw-winds/scratch-r30/attack")) / f"wander32-{ver}.json"
+    res = json.loads(out.read_text()) if out.exists() else {}
+    P = LT.tb_params(ver)
+    for (note, c), es in sorted(L.cells("trombone").items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        dyn = L.MODEL_DYN[c]
+        refs = [L.ref_readings(e) for e in es]
+        refs = [r for r in refs if "error" not in r]
+        for sd in seeds:
+            tag = f"{note}-{dyn}-{sd}"
+            if tag in res:
+                continue
+            pth = C.OUT / "renders" / f"trombone-{ver}r{sd}" / f"trombone-{note}-{dyn}.wav"
+            if not pth.exists():
+                continue
+            y = audio.read(pth, LT.SR, channels=1)[0][:, 0]
+            m = battery.readings(y, LT.SR, C.midi_hz(note), anechoic=any(e["anechoic"] for e in es))
+            res[tag] = {k: (None if m.get(key) is None else float(m[key])) for k, key in WK}
+            out.write_text(json.dumps(res, indent=0))
+        q = LT.note_params(P, note, dyn)
+        lg = q.get("lip_gain")
+        lg = lg.get(dyn) if isinstance(lg, dict) else lg
+        row = f"{note}-{dyn:2s} lip {lg:3.1f}x{q.get('fluct_cents', 0):3.1f}c"
+        for k, key in WK:
+            tv = [r[key] for r in refs if r.get(key) is not None and np.isfinite(r[key])]
+            mv = [res[f"{note}-{dyn}-{sd}"][k] for sd in seeds if f"{note}-{dyn}-{sd}" in res and res[f"{note}-{dyn}-{sd}"][k] is not None]
+            if tv and mv:
+                row += f" | {k} takes {min(tv):6.2f}..{max(tv):6.2f} model {np.median(mv):6.2f} ({min(mv):6.2f}..{max(mv):6.2f})"
+        print(row, flush=True)
+    return res
+
+
+def ratios(ver, seeds):
+    import w2common as C
+    import listener_w2 as L
+    d0 = Path(os.environ.get("TB_ATTACK_OUT", "C:/projects/daw-winds/scratch-r30/attack"))
+    res = json.loads((d0 / f"wander32-{ver}.json").read_text())
+    law = json.loads((d0 / f"law32-{ver}.json").read_text())
+    K = dict(WK)
+    print("cell    f0  pitch model / takes' median   colour / max  grain / max  air4-8 - max  smear model takes  sigma_s")
+    for (n, c), es in sorted(L.cells("trombone").items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        d, f0 = L.MODEL_DYN[c], C.midi_hz(n)
+        refs = [L.ref_readings(e) for e in es]
+        tk = lambda k: [r[K[k]] for r in refs if np.isfinite(r.get(K[k], np.nan))]
+        md = lambda k: float(np.median([res[f"{n}-{d}-{s}"][k] for s in seeds]))
+        pm, pt = md("pitch"), float(np.median(tk("pitch")))
+        print(f"{n}-{d}  {f0:5.0f}  {pm:5.2f} / {pt:4.2f} = {pm / pt:4.1f}         {md('colour') / max(tk('colour')):4.1f}"
+              f"         {md('grain') / max(tk('grain')):4.1f}        {md('air4-8') - max(tk('air4-8')):+6.1f}"
+              f"    {6000 / f0 * pm:5.0f} {6000 / f0 * pt:5.0f}     {law[f'{n}-{d}']['sigma_s']:.2f}")
+
+
 def main(argv):
+    if argv and argv[0] == "ratios":
+        ratios(argv[1], [int(x) for x in argv[2].split(",")])
+        return 0
+    if argv and argv[0] == "wander":
+        wander(argv[1], [int(x) for x in argv[2].split(",")])
+        return 0
     if argv and argv[0] == "onset":
         onset(argv[1])
         return 0
