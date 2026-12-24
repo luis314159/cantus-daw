@@ -876,10 +876,9 @@ fn grid(
             &t("face.modulus.grid_from"),
         );
         for c in 0..=OPS {
-            let (word, lit) = if c < OPS {
-                (NAMES[c].to_string(), tp.used(c))
-            } else {
-                (out_word.clone(), true)
+            let (word, lit) = match NAMES.get(c) {
+                Some(name) => (name.to_string(), tp.used(c)),
+                None => (out_word.clone(), true),
             };
             let ink = if lit { p.lcd_ink } else { p.lcd_dim };
             let x = GX + (c as f32 + 0.5) * CW + 4.0;
@@ -920,6 +919,8 @@ fn grid(
             );
         });
         for c in 0..=OPS {
+            // The column's operator, or OUT past them.
+            let to = NAMES.get(c).copied().unwrap_or_default();
             let cell = m.r(
                 GX + c as f32 * CW + 5.0,
                 GY + r as f32 * CH,
@@ -961,7 +962,7 @@ fn grid(
             let framed = connections(spec).any(|x| x.on && x.dst == key);
             if framed {
                 let to = if c < OPS {
-                    NAMES[c].to_string()
+                    to.to_string()
                 } else {
                     out_word.clone()
                 };
@@ -1009,7 +1010,7 @@ fn grid(
                 let tip = if c < OPS && r == c {
                     tf("fm.cell.fb", &[("op", &NAMES[r])])
                 } else if c < OPS {
-                    tf("fm.cell.index", &[("from", &NAMES[r]), ("to", &NAMES[c])])
+                    tf("fm.cell.index", &[("from", &NAMES[r]), ("to", &to)])
                 } else {
                     tf("fm.cell.out", &[("op", &NAMES[r])])
                 };

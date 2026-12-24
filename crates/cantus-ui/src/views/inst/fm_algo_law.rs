@@ -61,9 +61,9 @@ pub fn reach(p: &Patch, carrier: usize) -> Vec<usize> {
     seen[carrier] = true;
     let mut todo = vec![carrier];
     while let Some(t) = todo.pop() {
-        for s in 0..OPS {
-            if !seen[s] && s != t && p.ops[s].on && p.m[s][t] != 0.0 {
-                seen[s] = true;
+        for (s, seen) in seen.iter_mut().enumerate() {
+            if !*seen && s != t && p.ops[s].on && p.m[s][t] != 0.0 {
+                *seen = true;
                 todo.push(s);
             }
         }
