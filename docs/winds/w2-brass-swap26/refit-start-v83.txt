@@ -1,0 +1,13 @@
+# round 28 step 2c: tb_fit16.py fit v83 46ff overshoot pk 0.8,1.5,2.2 --nb
+46ff take   cen   848 grain 0.08 wander  0.9 pk  +7.6 g20   +59 oe  -1.7 amid 0.07 churn 0.02 coh 0.98 fast -38 law 2.19 r 0.93 crest 5.06  | fitting overshoot on pk -> 7.65
+  overshoot  0.800  cen  1920 grain 0.12 wander  0.3 pk  +5.0 g20   +49 oe  -1.9 amid 0.07 churn 0.03 coh 0.97 fast -38 law 1.70 r 0.99 crest 6.97 shut 0.34 lip   +4 slide   -4 AIR/BLUNT
+  overshoot  1.500  cen  1922 grain 0.12 wander  0.6 pk  +7.3 g20  +107 oe  -1.9 amid 0.08 churn 0.03 coh 0.98 fast -39 law 1.79 r 0.99 crest 6.97 shut 0.34 lip   +4 slide   -4 AIR
+  overshoot  2.200  cen  1923 grain 0.13 wander  0.6 pk  +9.6 g20  +124 oe  -1.9 amid 0.07 churn 0.03 coh 0.97 fast -39 law 1.81 r 0.99 crest 6.96 shut 0.34 lip   +4 slide   -4 AIR
+  -> overshoot 1.607 meets the take's pk 7.65
+
+# tb_fit16.py fit v83 46mf overshoot pk 0.4,0.8,1.2 --nb
+46mf take   cen   568 grain 0.15 wander  0.6 pk  +7.6 g20   -28 oe  -1.5 amid 0.13 churn 0.03 coh 0.96 fast -38 law 4.84 r 0.95 crest 3.71  | fitting overshoot on pk -> 7.65
+  overshoot  0.400  cen   339 grain 0.17 wander  1.3 pk  +7.5 g20  -157 oe  -2.7 amid 0.05 churn 0.08 coh nan fast -43 law 0.77 r 0.62 crest 2.13 shut 0.28 lip   +5 slide   -6 AIR
+  overshoot  0.800  cen   337 grain 0.18 wander  1.7 pk  +8.7 g20  +198 oe  -2.8 amid 0.05 churn 0.08 coh nan fast -40 law 0.79 r 0.59 crest 2.13 shut 0.28 lip   +5 slide   -7 AIR
+  overshoot  1.200  cen   340 grain 0.17 wander  1.5 pk  +9.8 g20   +67 oe  -2.6 amid 0.05 churn 0.08 coh nan fast -40 law 0.92 r 0.65 crest 2.16 shut 0.28 lip   +5 slide   -6 AIR
+  -> overshoot 0.457 meets the take's pk 7.65

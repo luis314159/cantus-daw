@@ -1374,6 +1374,12 @@ _t83 = dict(_t82, x0_rel={"ff": {**_t82["x0_rel"]["ff"], 41: 0.695, 46: 0.40},
                           "mf": {**_t82["x0_rel"]["mf"], 41: 0.6, 46: 0.628, 50: 0.539},
                           "pp": {**_t82["x0_rel"]["pp"], 41: 0.671, 55: 0.776}})
 TB_VERSIONS["v83"] = dict(TB_VERSIONS["v81"], note_table=_t83)
+# v84: v83 with B-flat 2's start refitted (`tb_fit16.py fit v83 <cell> overshoot pk ... --nb`, one
+# sweep each): ff 2.2 -> 1.607, mf 1.2 -> 0.457 meet the neighbours' attack peak (7.65 dB); both
+# fire AIR at every value and keep their colour (ff 1920 Hz against the take's 848, mf 339 / 568).
+_t84 = dict(_t83, overshoot={"ff": {**_t83["overshoot"]["ff"], 46: 1.607},
+                             "mf": {**_t83["overshoot"]["mf"], 46: 0.457}})
+TB_VERSIONS["v84"] = dict(TB_VERSIONS["v81"], note_table=_t84)
 # Round 20's ladder: v74 TinySOL 0.80 (1) / listener 0, 0; Iowa once at the end 1.21 (6) against
 # v70's 1.06 (7): the summaries disagree, v74 goes to the owner's ear (clips 64-65), v70 stays.
 # `start_damp` 6, 50 ms with F2 mf's overshoot 4.0 puts its pitch at 20 ms at +7 cents (take +8)

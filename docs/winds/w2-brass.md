@@ -3469,6 +3469,44 @@ takes' 570-620. The same cells also leave their regime's start: B-flat 2 mf's gr
 0.15), slow wander 9.4, attack peak +17 dB; D3 mf's pitch at 20 ms -264 cents; F2 ff AIR and
 GRAIN. **v82** = v81 with the three knots that moved (B-flat 2 ff 1.7, D3 ff 1.019, G3 mf 1.578).
 
+### 28.3 The press refitted (step 2b)
+
+`tb_fit16.py fit v82 <cell> x0_rel oe 0.9,0.6,0.3 --nb`: one sweep per cell where the press is on,
+on the TinySOL neighbours' odd/even (`refit-press-v82.txt`):
+
+| cell | take: centroid / odd/even | v82 at 0.9 / 0.6 / 0.3: centroid, gates | kept |
+|---|---|---|---|
+| F2 ff | 852 / -0.1 | 333 AIR GRAIN / 404 AIR / 415 AIR | 0.695 (met) |
+| B-flat 2 ff | 848 / -1.7 | 572 AIR / 1501 ok / 1998 ok | 0.40 (met) |
+| F2 mf | 581 / +0.2 | 317 / 365 / 387 (no AIR; grain 0.6 / 0.4 / 0.4) | 0.6 |
+| B-flat 2 mf | 568 / -1.5 | 279 (grain 4.2) / 357 / 352 | 0.628 (met) |
+| D3 mf | 620 / +1.2 | 311 / 324 / 326 | 0.539 (met) |
+| F2 pp | 404 / -0.2 | 330 AIR GRAIN / 358 AIR / 385 AIR | 0.671 (met) |
+| B-flat 2 pp | 414 / -3.3 | 350 AIR GRAIN / 346 AIR / 346 AIR | 0.9 |
+| D3 pp | 408 / +1.1 | 263 AIR GRAIN / 254 AIR / 256 AIR | 0.9 |
+| G3 pp | 353 / -4.4 | 237 / 238 / 247 | 0.776 (met) |
+| C4 pp | 487 / -2.8 | 388 / 421 / 420 | 0.9 |
+
+Lightening the press gives the low notes back their regime (B-flat 2 mf's grain 4.2 -> 0.14,
+F2 mf's pitch at 20 ms -449 -> +1 cents), and at B-flat 2 ff the colour too. At mf and pp the
+colour stays an octave low (D3 mf 324 against 620, D3 pp 256 against 408), and every pp cell from
+F2 to D3 fires AIR at every press. **v83** = v82 with the press knots kept.
+
+### 28.4 B-flat 2's start refitted (step 2c)
+
+`tb_fit16.py fit v83 46ff overshoot pk 0.8,1.5,2.2 --nb` and `46mf ... 0.4,0.8,1.2`
+(`refit-start-v83.txt`):
+
+| cell | take: centroid / attack peak | v83 at the three values: attack peak, centroid, gates | kept |
+|---|---|---|---|
+| B-flat 2 ff | 848 / +7.6 | +5.0 / +7.3 / +9.6; 1920 Hz; AIR BLUNT / AIR / AIR | 1.607 (met) |
+| B-flat 2 mf | 568 / +7.6 | +7.5 / +8.7 / +9.8; 339 Hz; AIR at all three | 0.457 (met) |
+
+The start's peak is met at both, but it moves nothing else: B-flat 2 ff's colour stays at 1920 Hz
+(the press refit's light 0.40 left it more than twice as bright as the take), B-flat 2 mf's at
+339 Hz (an octave below), and both fire AIR whatever the overshoot (the lips shut 0.28-0.34 of
+the cycle). **v84** = v83 with these two knots: the frozen candidate.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -3552,6 +3590,10 @@ python -I tb_swap26.py var v74 60ff,65ff "settle=(0.3,60) | settle=(0.5,80)"   #
 python -I tb_lip24.py columns v74 contact=0.1 contact_exp=1.5 contact_damp=2   # round 27: a version (and overrides) at every column, cycle fold and cost
 python -I tb_lip24.py model v74 58ff contact=0.1 contact_damp=2 "|" contact=0.3 contact_damp=2   # one column's note, variants
 python -I tb_precursor27.py trombone,trumpet,horn,tuba                     # the level before the onset per source (Iowa read 150 ms before its cut)
+python -I tb_lip24.py columns v74 contact=0.03 contact_damp=0.6 hold=D4     # round 28: the columns at one s (0.1 s / 2 s), D4 left unread
+python -I tb_closure28.py fit 0=cols-v74.txt 0.3=cols-s03.txt 1=cols-s1.txt 3=cols-s3.txt   # the closure law fitted on the columns' cost (D4 held out)
+python -I tb_lip24.py columns v81                                          # the frozen law at every column (D4 read once)
+python -I tb_fit16.py fit v81 46ff steep_gain cen 0.77,1.15,1.7 --nb --to=v74   # a knot refitted on v74's own reading of the cell
 ```
 
 | file | what |
@@ -3610,3 +3652,7 @@ python -I tb_precursor27.py trombone,trumpet,horn,tuba                     # the
 | `tb_lip24.py` (round 27) | `fold_cycles` (the opening folded cycle by cycle; the old fold smeared the high notes), `columns` (a version at every column with the cost) |
 | `lip_trombone.py` (round 27) | versions v79 (the closure per register) and v80 (ff D3-C4 only), both rejected |
 | `tb_precursor27.py` | round 27: the level 30-5 ms before the onset per source, Iowa's cut moved back (inconclusive: does not yet separate a plateau from the attack's toe) |
+| `tb_lip24.py` (round 28) | `columns ... hold=D4` (a column left unread) |
+| `tb_closure28.py` | round 28: `fit` (the closure law's D, a, b on the columns' cost read at several s, the cost interpolated in log s, a column held out) |
+| `tb_fit16.py` (round 28) | `--to=VER` (the target is that version's own reading of the cell) |
+| `lip_trombone.py` (round 28) | `closure_law` (`contact` and `contact_damp` from one scale s of the note and gamma, capped), versions v81-v84 |
