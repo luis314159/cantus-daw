@@ -12,6 +12,9 @@ TinySOL, into the model's `note_table` (interpolated between the fitted notes).
     python -I tb_fit16.py fit v62 55ff steep_gain cen 0.8,1.2 --nb
         # round 17: the target the median of the TinySOL take and its neighbours a semitone
         # either side (Iowa stays held out); `shut` is the lip's closed share of the cycle
+    python -I tb_fit16.py fit v81 60ff steep_gain cen 0.8,1.0,1.3 --to=v74
+        # round 28: the target that version's own reading of the cell (a rebuilt lip refitted to
+        # keep what the official one fitted on the takes)
     python -I tb_fit16.py room
         # round 18: the sets' centroid ratio at notes outside the fit -> W2_OUT/room18.json;
         # `--room` then corrects TinySOL's centroid targets by it (amid / churn / coh: level
@@ -36,6 +39,8 @@ FEATS = ("cen", "grain", "wander", "pk", "g20", "oe", "amid", "churn", "coh", "f
 DEEP = {"amid": "am_mid", "churn": "phase_spread", "coh": "coh_fm",
         "fast": "psd_level_fast", "law": "law",   # round 18: deep_figs' readers; round 19: the
         "lawr": None, "crest": "crest"}   # colour law within the note (dB above 1.5 kHz per dB under it), its r; round 21: the crest factor
+TO = None                           # round 28: `--to=v74`, the target that version's own reading of
+# the cell (a rebuilt lip refitted to keep what the official one fitted on the takes)
 ROOM = None                         # round 18: `--room`, TinySOL's centroid targets x the set
 # difference (Iowa / TinySOL) fitted by `room` at notes outside the fit
 K_GRAIN = "m:grain, level 2-20 Hz (dB)"
@@ -182,6 +187,10 @@ def fit(version, c, param, feat, values, over):
     takes = env[3].refs("trombone", log=lambda *a: None)
     cell = Cell(env, takes, c)
     tgt = cell.target[feat]
+    if TO:
+        o0 = measure(env, cell, TO, {})
+        tgt = o0[feat]
+        print(f"  {TO} as is  {fmt(o0)}", flush=True)
     print(f"{c} {cell.line()}  | fitting {param} on {feat} -> {tgt:.2f}", flush=True)
     got = []
     for val in values:
@@ -295,7 +304,11 @@ def main(argv):
     if "--nb" in argv:
         NEIGH = True
         argv = [a for a in argv if a != "--nb"]
-    global ROOM
+    global ROOM, TO
+    to_ = [a for a in argv if a.startswith("--to=")]
+    argv = [a for a in argv if not a.startswith("--to=")]
+    if to_:
+        TO = to_[0].split("=", 1)[1]
     rs = [a for a in argv if a.startswith("--roomshape")]
     argv = [a for a in argv if not a.startswith("--roomshape")]
     rm = [a for a in argv if a.startswith("--room")]
