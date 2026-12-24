@@ -212,14 +212,10 @@ fn minus(text: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-/// A number with the interface's decimal sign in running words ("−3,8" in Spanish).
+/// A number in running words with the face's one decimal mark, the point ("−3.8").
 fn decimal(v: f32, places: usize) -> String {
+    // One decimal mark on the face: the point, as every value box writes it (in Spanish too).
     let s = format!("{v:.places$}");
-    let s = if crate::i18n::locale() == crate::i18n::Locale::Es {
-        s.replace('.', ",")
-    } else {
-        s
-    };
     minus(&s).into_owned()
 }
 
@@ -1339,7 +1335,8 @@ fn deck_right(
     // The CPU the voices cost, as the engine measures it.
     let ns = tele[super::tel::CPU_NS];
     let line = if ns > 0.0 {
-        format!("{} % \u{b7} {:.0} ns", decimal(ns * 48_000.0 / 1e7, 2), ns)
+        // One decimal: the line keeps clear of Gain's value box (two read «2.21 %»).
+        format!("{} % \u{b7} {:.0} ns", decimal(ns * 48_000.0 / 1e7, 1), ns)
     } else {
         "\u{2014}".to_string()
     };
@@ -1548,7 +1545,8 @@ fn bands(
                 );
             });
             let rect = m.r(76.0, 540.0, 120.0, 44.0);
-            let text = m.r(128.0, 568.0, room, 14.0);
+            // Centred 0.36 of its size over the board's baseline (577), as `Words::put` sets.
+            let text = m.r(128.0, 565.7, room, 14.0);
             number(
                 app,
                 ui,
@@ -1804,4 +1802,19 @@ pub fn view(
         keyboard(app, ui, s, &m, &p, &mut face.hits, track, y, &sounding);
     }
     app.inst.analog.chain = face;
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::i18n::{set_thread_locale, Locale};
+
+    /// One decimal mark on the face, the value boxes' point, in Spanish too («graves −3.8 dB»,
+    /// «2.2 %» beside «1.40 kHz»).
+    #[test]
+    fn running_words_keep_the_value_boxes_point_in_spanish() {
+        set_thread_locale(Locale::Es);
+        let es = (super::decimal(-3.84, 1), super::decimal(2.214, 1));
+        set_thread_locale(Locale::En);
+        assert_eq!(es, ("\u{2212}3.8".to_string(), "2.2".to_string()));
+    }
 }

@@ -1423,7 +1423,9 @@ fn bands(
             crate::views::inst::frame::drag_source(ui, lr, key);
             let c = m.p(x, y + h * 0.5);
             let rect = m.r(x - 22.0, y + 3.5, 130.0, 44.0);
-            let text = m.r(x + 30.0, y + h * 0.5 + 5.0, room, 16.0);
+            // r51:faces5 — centred 0.36 of its size over the board's baseline (h/2 + 13), as
+            // `Words::put` sets a word on its baseline: it sat 4 points low.
+            let text = m.r(x + 30.0, y + h * 0.5 + 0.7, room, 16.0);
             number(
                 app,
                 ui,

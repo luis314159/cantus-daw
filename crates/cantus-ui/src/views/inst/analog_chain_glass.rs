@@ -69,9 +69,10 @@ fn rule(b: &mut Brush, m: &Map, p: &CalorInk, x0: f32, x1: f32, y: f32) {
 }
 
 /// A quarter turn of the path round the corner `(cx, cy)`, from `a` to `b` (board points):
-/// the board's `Q` curves, as a few points.
+/// the board's `Q` curves, as a few points. Its first point is the line's last, so it is left
+/// out: a point given twice doubles the polyline's width there (its mitre meets nothing).
 fn corner(out: &mut Vec<Pos2>, m: &Map, a: (f32, f32), c: (f32, f32), z: (f32, f32)) {
-    for i in 0..=6 {
+    for i in 1..=6 {
         let u = i as f32 / 6.0;
         let v = 1.0 - u;
         let x = v * v * a.0 + 2.0 * v * u * c.0 + u * u * z.0;
