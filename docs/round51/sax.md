@@ -4,7 +4,7 @@ Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md
 reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v47 since round 15 (v15 at first,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9, v37 in
 round 10, v39 in round 11, v40 in round 12, v41 in rounds 13 and 14; each round's section below;
-round 6 is the engine's own fixes; v53 since round 22, v54 since round 23, v62 since round 27). Schema 107. `DSP_VERSION` 46.
+round 6 is the engine's own fixes; v53 since round 22, v54 since round 23, v62 since round 27, v63 since round 28). Schema 107. `DSP_VERSION` 47.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -1330,6 +1330,57 @@ round 16's.
 
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
+
+## Round 28: a new fresh set, the seeds, the p attack (v63, DSP 47, 2026-12-24)
+
+**What is still unread** (winds/w0 analysis 38.1, written before any fit). Every alto note 49-80 had
+been read; never read by any tool: Weresax's second round robin (`*_rr2_cnd`, p and f, all notes) and
+Iowa's vibrato takes (their attack). They are the new fresh set, **fresh2**, at every note but the
+calibration's (at the calibration's six, "cal2", for diagnosis and fitting). Its limit: no new player or
+horn, only second performances of players already read.
+
+**Seeds** (analysis 38.4). Every reference reading had rendered seed 7. On seeds 11, 12 and 13, fixed
+before reading and paired: the yardstick (mf and ff) calibration 0.86 / 0.86 / 0.86 / 0.87, held out
+0.96 / 0.97 / 0.95 / 0.97 (seeds 7 / 11 / 12 / 13); v62's pp gain on the spent fresh set 12.28 -> 8.79,
+12.08 -> 9.12, 12.37 -> 9.55, 11.69 -> 8.35, 79 pp 12.7-13.0 -> 8.2-8.4 and 80 pp 13.1-13.6 -> 8.2-8.8 at
+every seed. Round 27's figures hold. Candidates are judged paired on 11-13 from here.
+
+**The p attack (v63).** Weresax, the only p source, rises in 16-50 ms from 61 up. Its files are cut at
+the note, but every p take starts 26-43 dB under its held level, below the rise; both round robins and
+both microphones agree; it overshoots +1 to +3 dB in 60 ms (tongued); and its p is 3.5-5 dB under its f
+(a light mezzo-piano). So it is the player's, and the model's p (settle from 25 % over 100 ms: 143-187
+ms) was too slow. The p settle is now 0.2 over 40 ms to 73 and v62's 0.75 over 100 ms at 78, straight
+between (`data::SETTLE_NOTE`; 78's p colour, too bright, read worse heard sooner on calibration against
+both round robins at every seed). What is left of the p attack is its colour, the same in every 30 ms
+slice (66 and 73 p darker over 1-2 kHz, 78 p brighter at 2-4 kHz).
+
+| alto p attack (median / mean), v62 -> v63 | seed 11 | seed 12 | seed 13 |
+|---|---|---|---|
+| calibration | 4.50 / 4.47 -> 4.12 / 4.14 | 4.51 / 4.46 -> 4.26 / 4.25 | 4.95 / 4.95 -> 4.45 / 4.52 |
+| held out (9 cells) | 4.65 / 4.74 -> 4.49 / 4.53 | 4.57 / 4.73 -> 4.45 / 4.67 | 5.57 / 5.30 -> 5.10 / 4.91 |
+| fresh2 (25 cells) | 5.63 / 5.66 -> 5.21 / 5.50 | 5.20 / 5.53 -> 5.09 / 5.45 | 6.03 / 6.06 -> 5.87 / 5.73 |
+
+The held colour does not move; pp, mf, ff and the tenor render as v62's. The 78 knot rests on
+calibration, but fresh2's top notes had been seen with the first candidate (0.2 / 40 ms everywhere)
+before it was set.
+
+**The upper register at mf and ff, 75-78** (analysis 38.3). Swaps on calibration and held-out cells
+rank the held colour first in every cell (+16 to +32 % against another source's take; the attack 0 to
++15 %). Its cause is a hole at partial 5 at 72-75 (under every take by 21-30 dB at mf, 7-25 at ff).
+Partial 5 +22 dB at 73-76 (fitted at 73) helped held-out mf and ff (75 mf 12.6 -> 11.4, 75 ff 15.3 ->
+14.4) but **fresh2 refused it** at f and ff (the held colour against Weresax's second round robin 4.16 ->
+4.37; 74 3.4 -> 5.0): not taken. The mf hole is deeper than the ff one; a lift per dynamic would need a
+radiation per dynamic, which neither the reference nor the engine has, and fresh2 has no mf take to
+judge it. Item 4 (73 pp's AIR gate) was not reached.
+
+- **`DSP_VERSION` 47.** Data only (the emitter: `SETTLE_NOTE`'s p row, `ONSET_TAU`'s p). Both alto
+  goldens moved (the phrase's first note is p): slurred -13.72 -> -13.71 dBFS, max |Δ| 0.029, -36.9 dB
+  re the old; tongued -13.66 -> -13.65, max |Δ| 0.029, -37.0 dB. The tenor did not move, so the three
+  approved cuts are bit for bit as they were.
+- **Tests:** `cantus-dsp` halitus 38 of 38 (the p settle per note); `cantus-core` halitus 2;
+  `cantus-engine` halitus_image 1, inst_contract 59, inst_halitus 7, null_tests 26, rt_memory's
+  halitus 1; clippy `-D warnings` clean; CPU ratio 1.19 (10 runs, 1.16-1.29); the reference's winds
+  tests 51 of 51. GATES47 No ui code changed.
 
 ## Round 27: the upper register's motion, the top pp onsets (v62, DSP 46, 2026-12-24)
 

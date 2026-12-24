@@ -1228,7 +1228,18 @@ VERSIONS["v62"] = dict(
                                   (73, 24.0, 200.0), (78, 24.0, 80.0)],
                            "p": (0.0, 80.0), "mf": [(56, 6.0, 120.0), (70, 6.0, 120.0), (73, 3.0, 80.0)]},
                   "tenor": {"mf": (3.0, 80.0)}})
-LATEST = "v62"
+# v63 (round 28): the alto's p attack. Weresax, the only p source, plays a light tongued p (3.5-5 dB under
+# its f, +1 to +3 dB of overshoot in its first 60 ms; its files are cut below the rise, both round robins
+# and both microphones agree): h1 rises in 16-50 ms from 61 up. v62's p settled from 25 % over 100 ms
+# (143-187 ms). The p settle 0.2 over 40 ms to 73; 78 keeps v62's (its p colour, too bright, read worse
+# heard sooner: calibration, both round robins, every seed). Judged paired on seeds 11-13. Analysis 38.2
+VERSIONS["v63"] = dict(
+    settle={"alto": {"pp": [(56, 0.8, 380.0), (61, 0.8, 150.0), (66, 0.8, 60.0), (68, 0.8, 200.0),
+                            (73, 0.8, 200.0), (78, 0.8, 50.0)],
+                     "p": [(56, 0.2, 40.0), (73, 0.2, 40.0), (78, 0.75, 100.0)],
+                     "mf": (0.206, 90.0), "ff": (0.06, 80.0)},
+            "tenor": {"mf": (0.206, 90.0), "ff": (0.06, 80.0)}})
+LATEST = "v63"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made

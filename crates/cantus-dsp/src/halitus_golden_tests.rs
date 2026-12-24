@@ -124,8 +124,12 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// 0xd15a_8737_9d18_b95d and 0x2398_b900_3f5f_9dbd.
 /// `DSP_VERSION` 45 and 46 (v61, the top notes' second partial; v62, the top pp onsets) moved
 /// none of the three: the phrase does not reach the alto's top notes.
-const GOLDEN_ALTO: u64 = 0xae20_cc2a_01bd_bf4d;
-const GOLDEN_ALTO_TONGUED: u64 = 0xf17b_3922_0a36_8925;
+/// `DSP_VERSION` 47 (round 28, v63: the alto's p settles 0.2 over 40 ms, its first note is p):
+/// the slurred alto -13.72 -> -13.71 dBFS, max |Δ| 0.029, the difference -36.9 dB re the old; the
+/// tongued alto -13.66 -> -13.65, max |Δ| 0.029, -37.0 dB; the tenor did not move. 46's:
+/// 0xae20_cc2a_01bd_bf4d and 0xf17b_3922_0a36_8925.
+const GOLDEN_ALTO: u64 = 0x2496_637a_c28d_e035;
+const GOLDEN_ALTO_TONGUED: u64 = 0x2753_cc8b_1d9b_7455;
 const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 
 #[test]

@@ -367,8 +367,18 @@ fn v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp() {
     let (a, tau) = data::SETTLE[0][2];
     assert!(a > 0.0 && data::SETTLE[1][0].0 == 0.0 && data::SETTLE[1][1].0 == 0.0);
     // v36: the alto's pp swells in (its takes 6-13 dB under the held level at 25-50 ms); v60:
-    // per note, slower low (TinySOL's pp rises in 130-670 ms), p keeps v36's
-    assert!(data::SETTLE[0][1] == (0.75, 100.0) && !data::SETTLE_NOTE[0][0].is_empty());
+    // per note, slower low (TinySOL's pp rises in 130-670 ms); v63: the p settles 0.2 over 40 ms
+    // to 73 (Weresax's tongued p rises in 16-50 ms), v36's 0.75 over 100 ms at 78, straight between
+    assert!(data::SETTLE[0][1] == (0.2, 40.0) && !data::SETTLE_NOTE[0][0].is_empty());
+    assert_eq!(super::bore::settle_at(0, 1, 50.0), (0.2, 40.0));
+    assert_eq!(super::bore::settle_at(0, 1, 73.0), (0.2, 40.0));
+    assert_eq!(super::bore::settle_at(0, 1, 78.0), (0.75, 100.0));
+    let (a76, t76) = super::bore::settle_at(0, 1, 76.0);
+    assert!(
+        (a76 - 0.53).abs() < 1e-9 && (t76 - 76.0).abs() < 1e-9,
+        "{a76} {t76}"
+    );
+    assert!(data::SETTLE_NOTE[1][1].is_empty() && data::SETTLE[1][1].0 == 0.0);
     assert_eq!(super::bore::settle_at(0, 0, 56.0), (0.8, 380.0));
     assert_eq!(super::bore::settle_at(0, 0, 50.0), (0.8, 380.0));
     let (a64, t64) = super::bore::settle_at(0, 0, 64.0);
@@ -664,7 +674,7 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v62");
+    assert_eq!(data::VERSION, "v63");
 }
 
 #[test]

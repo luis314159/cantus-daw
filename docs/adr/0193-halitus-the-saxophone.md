@@ -380,6 +380,14 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 28** (`DSP_VERSION` 47, the reference's v63): **the alto's p attack.** Weresax's p, the
+  only p source, is a light tongued p rising in 16-50 ms (its files are cut below the rise; both
+  round robins and microphones agree); the model's p rose in 143-187 ms. The p settle is 0.2 over
+  40 ms to 73 and 0.75 over 100 ms at 78 (`SETTLE_NOTE`). A new fresh set was set aside before the
+  fit (Weresax's unread second round robin, Iowa's vibrato attacks), and from this round candidates
+  are judged paired on three noise seeds (11-13): the p attack is better on every set and seed.
+  The upper register's mf/ff distance is its held colour (partial 5 under the takes at 72-75);
+  the trim fitted for it failed the new fresh set and was not taken.
 - **Round 27** (`DSP_VERSION` 46, the reference's v62): **the alto's top pp onsets.** The upper
   register's held motion was taken apart first (level, each partial, pitch, the noise's level, their
   couplings; each swapped from one take and read against another source's): the model is as far
