@@ -1399,7 +1399,11 @@ alone (the only pp source): calibration 11.3 (attack 9.4, v61), held out 11.5 (8
 - **Tests:** `cantus-dsp` halitus 38 of 38 (the onset colour's rows above 70; pp against p at 56
   and 73); `cantus-core` halitus 2; `cantus-engine` halitus_image 1, inst_contract 59, inst_halitus
   7, null_tests 26, rt_memory's halitus 1; clippy `-D warnings` clean; CPU ratio to the cello 1.19
-  (10 runs, 1.12-1.26, a busy machine; DSP 45 1.17). G8 and the engine battery: below. No ui code changed.
+  (10 runs, 1.12-1.26, a busy machine; DSP 45 1.17). G8 (16 seeds) 60 of 60, as DSP 45; the
+  engine's battery (4 seeds) 18 gate failures in the same cells as DSP 45 (73 pp's AIR gate as
+  before); its 78 pp now rises in 142-198 ms (DSP 45 68-88; the take 142), its 73 pp in 380-454
+  (DSP 45 184-360; the take's onset rise 624). The reference's winds tests 50 of 50. No ui code
+  changed.
 - **The owner's page:** `escucha-rust\escucha-sax-alto-r27.html` (its key apart, in
   `clave-sax-alto-r27.json`) — 73, 75, 78, 79, 80 and 74 pp, the real take against v61 and v62,
   blind; 58 mf, 68 ff and 76 mf of v62 against the real take. It replaces the round 25 pp page.
