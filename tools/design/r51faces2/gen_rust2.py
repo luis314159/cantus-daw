@@ -128,6 +128,9 @@ EXTRA = {
     "sibilus": dict(black="#000000", white="#ffffff", cap0="#f6f8f9", cap1="#aab3ba", cap2="#66707a",
                     pointer="#0d1114", grip0="#f3f6f7", grip1="#8d979e", grip_edge="#0a1211",
                     grip_line="#4c565c", deep="#020807", danger="#ff7b6b"),
+    "terminus": dict(black="#000000", white="#ffffff", meter_ground="#070405", meter0="#7fe39a",
+                     meter1="#2f8f55", grip0="#ffd9d5", grip1="#c98480", grip_edge="#0c0607",
+                     grip_line="#5b2b29"),
     "spatium": dict(black="#000000", white="#ffffff", badge_ink="#0c0d24", eq_ink="#2a0d2c",
                     danger="#ff7b6b"),
 }

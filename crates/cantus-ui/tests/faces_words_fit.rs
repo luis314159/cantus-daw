@@ -599,6 +599,12 @@ fn sibilus() {
     fits(EffectKind::DeEsser);
 }
 
+// r51:faces5 — Terminus's ceiling.
+#[test]
+fn terminus() {
+    fits(EffectKind::Limiter);
+}
+
 // r51:faces5 — Spatium's vault.
 #[test]
 fn spatium() {
