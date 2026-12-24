@@ -278,8 +278,7 @@ fn margin(view: &View, geo: &Geo) -> Margin {
     let half = geo.y(geo.t0 + t_end * 0.5);
     let early = early_shown(view).then(|| {
         let (a, b) = early_window(view);
-        let mid = (geo.y(geo.pre + a / 1000.0) + geo.y(geo.pre + b / 1000.0)) * 0.5;
-        mid
+        (geo.y(geo.pre + a / 1000.0) + geo.y(geo.pre + b / 1000.0)) * 0.5
     });
     let pre = geo.y(geo.pre) + 1.0;
     // Wanted places, then each kept clear of the one above it, the last kept off the table.
@@ -715,7 +714,8 @@ impl Pic<'_> {
             let _ = write!(
                 bufs.early,
                 "{} {}",
-                frame::tr("space.tail.early_word"),
+                // The face's own short word: Spanish «tempranas» left no room for the time.
+                frame::tr("face.spatium.early_word"),
                 Ms(z)
             );
             let grow = if hot == Some(Target::Early) {

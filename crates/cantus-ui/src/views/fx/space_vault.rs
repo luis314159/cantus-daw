@@ -1772,7 +1772,7 @@ fn duck_card(
             Src::Str(buf),
         );
     });
-    if ui.rect_contains_pointer(m.r(768.0, 461.0, 112.0, 36.0)) {
+    if ui.rect_contains_pointer(m.r(773.0, 461.0, 107.0, 36.0)) {
         hint::set_text(
             ui.ctx(),
             frame::tr("space.gr_name"),
@@ -1814,7 +1814,8 @@ fn key_menu(
     let name = frame::tr("space.key_name");
     let tip = frame::tr("space.key_tip");
     let id = ui.id().with("space-face-key");
-    let r = (630.0, 468.0, 128.0, 22.0);
+    // Wider than the board's 128 by 8: «Su propia entrada» whole in Spanish.
+    let r = (630.0, 468.0, 136.0, 22.0);
     let mut target = None;
     match st.key.as_ref().and_then(|(_, k)| k.as_ref()) {
         Some(KeySource::Strips {
@@ -2138,7 +2139,7 @@ fn duck_trace(
     hist: &std::collections::VecDeque<f32>,
     range: f32,
 ) {
-    let (x, y, w, h) = (768.0, 461.0, 56.0, 36.0);
+    let (x, y, w, h) = (773.0, 461.0, 56.0, 36.0);
     glass(b, m, p, (x, y, w, h), 4.0);
     let k = m.k;
     let n = hist.len().min(super::DUCK_HISTORY);

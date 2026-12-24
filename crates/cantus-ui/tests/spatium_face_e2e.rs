@@ -395,7 +395,12 @@ fn the_glass_edits_the_decay_by_frequency() {
     r.frames(2);
 
     // A double-click under the roof makes a decay band there, chosen, on the card.
-    assert!(r.used(false).is_empty() && r.has("Double-click the vault to add a band"));
+    assert!(r.used(false).is_empty(), "no decay band yet");
+    assert!(
+        r.has("Add one with a double-click"),
+        "the empty card says how: {:?}",
+        r.all()
+    );
     let roof = r.hits().roof;
     r.double_click(roof + Vec2::new(0.0, 40.0 * k));
     let made = r.used(false);
