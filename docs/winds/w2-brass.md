@@ -4505,6 +4505,13 @@ python -I tb_seed30.py why 41 ff v74 3.4                                     # o
 python -I tb_seed30.py prep 1                                                # copy v74r1's cells where v78r1 / v86r1 are the same
 python -I deep_w2.py models trombone --models trombone:v74r1,trombone:v86r1  # a version on judging seed 1 (r1-r4: seed_offset 7919 / 15401 / 23003 / 30011)
 python -I tb_seed30.py table v78,v86 0,1,2,3,4                               # the paired judgement over seeds (TinySOL and Iowa), attack/seeds30.json
+python -I tb_f2_31.py curve 41 loud v74,v74r1                               # round 31: the listener's rise read on the takes and renders, loudness and partials over time
+python -I tb_f2_31b.py inside 41 ff v74,v74r1                               # inside the model: mouth pressure, the bore's and the flow's partials over the start
+python -I tb_f2_31b.py switch 41 ff v74,v74r1 'base:' 'sg:steep_gain=0.75'  # whole-note switches per seed through the listener's readings
+python -I tb_attack31.py spread                                             # the real takes' own spread of the start per loud cell
+python -I tb_attack31.py ramp v74 60-ff 0.25 60,100,140                     # the steepening ramped in over the start (a0, T)
+python -I tb_attack31.py attseeds v74 v88 41-ff,41-pp 1,2,3,4               # 31.0's (d) and (e) from the stored renders, paired by seed
+python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
 
 | file | what |
@@ -4572,3 +4579,8 @@ python -I tb_seed30.py table v78,v86 0,1,2,3,4                               # t
 | `tb_attack30.py` | round 30: `rank` (the loud start's suspects spliced, with loudness, centroid, peak and partials 2-5), `fit` (a start-only amount under the partials 2-5 gate) |
 | `tb_seed30.py` | round 30: `compare`, `why`, `prep` / `check` (cells shared with v74 copied, checked identical), `table` (the paired judgement over seeds) |
 | `lip_trombone.py` (round 30) | `seed_offset`, `steep_amount` (off unless set), start-splice knots kept inside their range, versions v86, v74s and the r1-r4 seed versions |
+| `tb_f2_31.py` | round 31: `curve` (the listener's rise, the loudness, h1 and partials 2-5 over the start, the steady window's slope and wander) |
+| `tb_f2_31b.py` | round 31: `inside` (the model's mouth pressure, bore pressure and flow over the start), `switch` (whole-note variants per seed through `battery.readings`) |
+| `tb_attack31.py` | round 31: `spread` (the takes' start per cell), `ramp` (`steep_ramp` spliced), `attseeds` (31.0's (d) and (e)) |
+| `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
+| `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |
