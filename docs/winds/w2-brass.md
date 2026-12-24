@@ -3765,6 +3765,57 @@ brightness and its peak, and the two cannot be set apart with it.
 v86, the one repair the second amendment allows (F2 pp back to v74's gap 3, nothing refitted), is
 judged in 29.6.
 
+### 29.6 v86 judged: 0.01 over the rule; v74 stays, round 29 closed
+
+`tb_attack29.py same v86 v74` (`same-v86.txt`):
+- Every mf and ff cell, and F2, F4 and B-flat 4 pp, is IDENTICAL to v74 byte for byte.
+- The four changed pp cells differ only before 150 ms: after it, the largest difference is
+  3.6e-07 of the peak once the files' peak scaling is undone.
+- G3 pp's scaling constant is 1.5034, because the new start no longer holds the file's peak. Any
+  listening page must therefore be loudness-matched, not peak-matched.
+- `same v85 v74` reads the same after the import fix.
+
+The TinySOL ladder, once (`ladder-v86-tinysol.txt`): **v86 0.81 with 1 feature over 1.5, against
+v74's 0.80 with 1.** The listener: 0 / 0. Over every set: 0.92 against v74's 0.95. Partials 2-5
+after the fundamental: 1.08 -> 0.85.
+
+**Verdict.** 29.0's rule (as 28.0's) says the median must be at most 0.80. v86 fails it by 0.01,
+and the rule is not relaxed after seeing the number. **v74 stays official, Iowa stays unread, and
+round 29 closes with no third version.** v86 is recorded as the best pp start so far: B-flat 2,
+D3, G3 and C4 pp with the tongue's gap fitted, the held note v74's. Its four notes can go before
+the owner's ear, which outranks the rule, as a section of the next trombone page, loudness-matched
+(G3 pp especially).
+
+The 0.01 has no defined meaning yet, because the ladder has no stated tolerance. From round 30 on,
+the rule fixes beforehand how a difference on the median is treated (30.0).
+
+### 29.7 The gate's position: round 26's 2.13 / 1.61 stand
+
+`tb_attack29.py gatesens v74` (`gatesens.txt`; median of the per-cell ratios, model / other
+trombone, the span before the gate silenced in all three clips):
+
+| gate before the onset | attack (model / other) | ratio | total | ratio |
+|---|---|---|---|---|
+| 5 ms | 10.4 / 6.0 | 1.36 | 13.3 / 8.9 | 1.23 |
+| 15 ms | 10.4 / 4.0 | 1.99 | 12.9 / 8.0 | 1.56 |
+| 25 ms | 10.4 / 3.9 | 2.13 | 12.9 / 8.0 | 1.61 |
+| none (raw, round 26) | 10.4 / 3.9 | 2.13 | 12.9 / 8.0 | 1.61 |
+
+The model's distance hardly moves with the gate. The two real trombones' distance does: a gate
+5 ms before the 10 % onset cuts the real pp attacks' slow toes, each differently. By 25 ms the
+gate changes nothing. **Round 26's 2.13x (attack) and 1.61x (total) stand**, and 29.3's interim
+"1.4-2.1x" is withdrawn. The attack's gap is real and lies in the loud attacks (29.3: F2 ff 10.4 /
+2.6, F4 mf 12.6 / 3.2, F4 ff 13.2 / 3.7, C4 ff 10.4 / 3.7, G3 ff 6.8 / 2.3).
+
+What round 29 learned:
+1. The soft precursor in the takes is the recording's floor, not the player.
+2. pp's bright start up to G3 is the tongue's gap. Fitted, it halves the start's brightness error,
+   holds the TinySOL median to within 0.01 and passes the listener once F2 keeps its gap.
+3. At F2 the same gap gives the attack its peak: one lever sets both the start's brightness and
+   its peak.
+4. The `start_splice` construction holds: four notes' starts changed with every other sample
+   identical.
+
 **Iowa as held out.** Iowa was read as a whole for v74 (round 20), for v78 (26.3) and for round
 26's yardstick and this round's floor reading, which use its takes cell by cell as "the other
 trombone". No knot was fitted on it, and it was never used to choose between values inside a
