@@ -1,0 +1,28 @@
+55-ff seed 0: att v74  7.48 v87  4.17  cen100 v74 +0.43 v87 -2.48 take -1.84
+55-ff seed 1: att v74  7.54 v87  4.21  cen100 v74 +1.25 v87 -1.57 take -1.84
+55-ff seed 2: att v74  8.11 v87  4.39  cen100 v74 +0.89 v87 -2.05 take -1.84
+55-ff seed 3: att v74  8.49 v87  4.64  cen100 v74 +0.91 v87 -2.07 take -1.84
+55-ff seed 4: att v74  6.89 v87  4.24  cen100 v74 +0.37 v87 -2.38 take -1.84
+60-ff seed 0: att v74 10.95 v87  6.73  cen100 v74 +0.60 v87 -2.36 take -0.44
+60-ff seed 1: att v74  9.12 v87  5.73  cen100 v74 -0.09 v87 -2.94 take -0.44
+60-ff seed 2: att v74  9.94 v87  5.98  cen100 v74 +0.23 v87 -2.67 take -0.44
+60-ff seed 3: att v74  9.35 v87  5.86  cen100 v74 -0.21 v87 -3.10 take -0.44
+60-ff seed 4: att v74 10.39 v87  6.40  cen100 v74 +0.85 v87 -2.10 take -0.44
+65-ff seed 0: att v74 13.21 v87  8.55  cen100 v74 -0.28 v87 -2.56 take -2.51
+65-ff seed 1: att v74 13.38 v87  8.78  cen100 v74 -0.26 v87 -2.56 take -2.51
+65-ff seed 2: att v74 12.32 v87  7.98  cen100 v74 -0.63 v87 -2.79 take -2.51
+65-ff seed 3: att v74 13.56 v87  8.84  cen100 v74 -0.09 v87 -2.43 take -2.51
+65-ff seed 4: att v74 12.88 v87  8.26  cen100 v74 -0.64 v87 -2.91 take -2.51
+70-ff seed 0: att v74 10.11 v87  8.20  cen100 v74 -0.07 v87 -1.53 take -2.88
+70-ff seed 1: att v74 10.08 v87  8.16  cen100 v74 -0.11 v87 -1.61 take -2.88
+70-ff seed 2: att v74 10.38 v87  8.18  cen100 v74 +0.11 v87 -1.44 take -2.88
+70-ff seed 3: att v74 10.02 v87  8.15  cen100 v74 -0.35 v87 -1.82 take -2.88
+70-ff seed 4: att v74  9.95 v87  8.18  cen100 v74 +0.01 v87 -1.41 take -2.88
+65-mf seed 0: att v74 13.00 v87 10.31  cen100 v74 -0.45 v87 -2.11 take -1.25
+65-mf seed 1: att v74 12.95 v87 10.27  cen100 v74 -0.41 v87 -2.04 take -1.25
+65-mf seed 2: att v74 13.36 v87 10.46  cen100 v74 -0.35 v87 -2.08 take -1.25
+65-mf seed 3: att v74 13.25 v87 10.36  cen100 v74 -0.39 v87 -2.12 take -1.25
+65-mf seed 4: att v74 13.22 v87 10.41  cen100 v74 -0.33 v87 -2.02 take -1.25
+att summed over the five cells, v87 - v74 per seed 1-4: [-15.93, -17.11, -16.8, -15.84]; mean -16.42, 95 % [-17.43, -15.41]
+v74 sums per seed 1-4: [53.07, 54.1, 54.66, 53.32]
+END 0

@@ -4073,6 +4073,50 @@ are no longer extrapolated outside their range.
 - Frozen as **v87**, with r1-r4 on the four judging seeds. Its cells shared with v74 are copied
   (`tb_seed30.py prep k v87`), checked identical once (`check 1 v87:50-ff,v87:70-mf,v87:55-pp`).
 
+### 30.5 v87 judged on the four seeds
+
+- **Construction.** `check` is IDENTICAL at the three shared cells. `same v87 v74`
+  (`same-v87.txt`): 16 cells are identical. At the five changed cells the first difference over
+  1e-3 comes 8-10 ms after the tongue. After 150 ms the difference is at most 4.9e-07 of the peak
+  once the peak scaling is undone (k 1.09-2.05; C4 ff's stored render is scaled 2.05x because its
+  start's peak fell by that much).
+- **The ladders** (`seeds-v87-table.txt`), paired over seeds 1-4:
+
+  | v87 - v74 | median | count over 1.5 | partials 2-5 |
+  |---|---|---|---|
+  | TinySOL | +0.004 [-0.008, +0.015] | 0 | +0.058 [-0.004, +0.119] |
+  | Iowa | 0.000 | 0 | 0.000 |
+
+  Iowa's readings are v74's to two decimals on every seed, even though the Iowa set has takes at
+  all seven notes of each dynamic. Its medians over 21 cells do not move when five starts change.
+- **The listener** (`seeds-v87-listener.txt`): 7 / 8, 5 / 5, 4 / 4, 4 / 3, the same failures as
+  v74 on every seed (20 / 20). No BLUNT appears at the softened high ff cells.
+- **The attack distance, read on every seed from the stored renders** (`seeds-v87-att.txt`):
+
+  | | summed over the five cells, v87 - v74 |
+  |---|---|
+  | seeds 1-4 | -15.93, -17.11, -16.80, -15.84 |
+  | mean | **-16.42, 95 % [-17.43, -15.41]**, established |
+  | v74's sums on those seeds | 53.1-54.7 (about -30 %) |
+
+  Every cell improves on every seed. The stored 2.5 s renders read the distance a little higher
+  than the fit's direct renders (G3 ff seed 0: 7.48 against 6.81), but the differences agree.
+  The darker end is just as stable. At 100 ms v87 is -1.6 to -2.4 ERB at G3 ff (take -1.84) and
+  -2.1 to -3.1 at C4 ff (take -0.44). It is -2.4 to -2.9 at F4 ff (take -2.51), -1.4 to -1.8 at
+  B-flat 4 ff (take -2.88) and -2.0 to -2.1 at F4 mf (take -1.25).
+- **Verdict by 30.0 as amended: v87 does not at least equal v74.** Its paired mean on the median is
+  +0.004, where the rule asks for at most 0. The difference is not separable, a tenth of what four
+  seeds can detect (0.045), and the count, the listener and Iowa are identical. **v74 stays
+  official.** What this round measured:
+  - the ladder and the listener are blind to a change confined to five starts;
+  - the measure the fit aimed at, the attack distance, improves by 30 % on every seed;
+  - that improvement costs C4 ff's colour at 100 ms, which moves from 0.9 ERB too bright to 2.1
+    too dark.
+
+  The rule has no step for a candidate that only the attack distance separates. Whether the
+  owner's ear should hear it is left to the coordinator. If it goes, the page needs C4 ff and
+  G3 ff, because that is where the dark end is largest.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

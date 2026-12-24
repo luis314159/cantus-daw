@@ -1,0 +1,22 @@
+  trombone-41-ff.wav: IDENTICAL
+  trombone-41-mf.wav: IDENTICAL
+  trombone-41-pp.wav: IDENTICAL
+  trombone-46-ff.wav: IDENTICAL
+  trombone-46-mf.wav: IDENTICAL
+  trombone-46-pp.wav: IDENTICAL
+  trombone-50-ff.wav: IDENTICAL
+  trombone-50-mf.wav: IDENTICAL
+  trombone-50-pp.wav: IDENTICAL
+  trombone-55-ff.wav: differs; after 150 ms max |a - k b| 3.29e-07 re peak (k 1.3878); first difference > 1e-3 at 9.8 ms re the tongue
+  trombone-55-mf.wav: IDENTICAL
+  trombone-55-pp.wav: IDENTICAL
+  trombone-60-ff.wav: differs; after 150 ms max |a - k b| 4.89e-07 re peak (k 2.0544); first difference > 1e-3 at 9.0 ms re the tongue
+  trombone-60-mf.wav: IDENTICAL
+  trombone-60-pp.wav: IDENTICAL
+  trombone-65-ff.wav: differs; after 150 ms max |a - k b| 2.61e-07 re peak (k 1.0979); first difference > 1e-3 at 8.9 ms re the tongue
+  trombone-65-mf.wav: differs; after 150 ms max |a - k b| 2.59e-07 re peak (k 1.0907); first difference > 1e-3 at 8.7 ms re the tongue
+  trombone-65-pp.wav: IDENTICAL
+  trombone-70-ff.wav: differs; after 150 ms max |a - k b| 3.28e-07 re peak (k 1.3797); first difference > 1e-3 at 8.0 ms re the tongue
+  trombone-70-mf.wav: IDENTICAL
+  trombone-70-pp.wav: IDENTICAL
+END 0
