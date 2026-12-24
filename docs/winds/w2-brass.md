@@ -3443,6 +3443,32 @@ player, `closure_law`). By dynamic and note:
 law's s, 0.06 / 0.13, had not been read.) The closure is still longer than measured at every
 column: 0.27-0.38 at D4.
 
+### 28.2 The steepening refitted on the law (step 2a)
+
+`tb_fit16.py fit v81 <cell> steep_gain cen <three values> --nb --to=v74`: the target is v74's own
+centroid at the cell. That is the colour v74 fitted on the TinySOL neighbours (with half the
+room), so no Iowa reading is needed. One sweep per ff and mf cell where the law's s is 0.1 or more
+(`refit-steepening-v81.txt`):
+
+| cell | s | v74 centroid | v81 centroid at the three values | kept |
+|---|---|---|---|---|
+| F2 ff | 2.29 | 643 | 333 / 328 / 321 (1.0 / 1.5 / 2.2) | 1.0 |
+| B-flat 2 ff | 0.97 | 980 | 444 / 467 / 572 (0.77 / 1.15 / 1.7) | 1.7 |
+| D3 ff | 0.49 | 852 | 646 / 1023 / 1946 (0.8 / 1.2 / 1.8) | 1.019 (met) |
+| G3 ff | 0.21 | 1047 | 1109 / 2397 / 2940 (0.97 / 1.45 / 2.1) | 0.97 |
+| F2 mf | 3 | 349 | 317 / 314 / 317 (1.0 / 1.6 / 2.5) | 1.0 |
+| B-flat 2 mf | 3 | 508 | 279 / 279 / 267 (3.0 / 4.5 / 6.5) | 3.0 |
+| D3 mf | 1.45 | 618 | 311 / 311 / 313 (2.33 / 3.5 / 5.0) | 2.33 |
+| G3 mf | 0.53 | 563 | 514 / 565 / 796 (1.0 / 1.6 / 2.5) | 1.578 (met) |
+| C4 mf | 0.20 | 684 | 696 / 924 / 2165 (1.0 / 1.6 / 2.5) | 1.0 |
+
+**Where s is near 1 or more, the steepening no longer reaches the colour.** The closure's loss
+takes the flow's harmonics, and the wave is too weak to steepen. At mf it does not steepen at
+all: F2, B-flat 2 and D3 mf stay at 280-320 Hz whatever the gain, against v74's 350-620 and the
+takes' 570-620. The same cells also leave their regime's start: B-flat 2 mf's grain 4.2 (take
+0.15), slow wander 9.4, attack peak +17 dB; D3 mf's pitch at 20 ms -264 cents; F2 ff AIR and
+GRAIN. **v82** = v81 with the three knots that moved (B-flat 2 ff 1.7, D3 ff 1.019, G3 mf 1.578).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
