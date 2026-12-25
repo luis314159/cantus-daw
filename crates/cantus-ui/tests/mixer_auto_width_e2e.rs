@@ -578,7 +578,7 @@ fn the_returns_say_the_chosen_strips_sends_in_one_form() {
             .collect();
         assert_eq!(sends.len(), 2);
         for db in [-9.0f32, -60.0] {
-            let mut send = r.app.project().strip(id).expect("it").sends[1].clone();
+            let mut send = r.app.project().strip(id).expect("it").sends[1];
             send.level = cantus_core::db_to_linear(db);
             r.app.exec(Command::SetStripSend { id, send });
             r.pointer = AWAY;
