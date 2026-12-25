@@ -623,9 +623,9 @@ pub(super) fn body_ui(
         switches[n] = Some(super::console_steps::step(host, ui, s, m, i, DECK, step));
     }
     st.switches = switches;
-    for n in 0..KNOBS.len() {
+    for (n, kn) in KNOBS.iter().enumerate() {
         // The valve colour is the vari-mu's own.
-        if KNOBS[n].key != "colour" || which == 2 {
+        if kn.key != "colour" || which == 2 {
             hits.knobs[n] = cell(host, ui, s, m, i, n);
         }
     }
