@@ -4914,6 +4914,79 @@ v74 does not sound F2 mf or F2 ff on seed r12. A silent or wrong note is worse t
 the ladder, so step 1 is to find out why and how often. Step 2 is the sum. B-flat 2 mf's slow start
 stays open unless step 1 shows it is the same weakness.
 
+### 34.1 Notes that do not sound: the reader, the slide, the semitones
+
+**v74r12's F2 mf** (`tb_sound34.py diag 41 mf v74r12`): the lip finds the note (+17 c). The slide's
+first move, to 0.990 of the bore, throws it into the next regime (-371 c by the tracker). The guard
+stops the slide but keeps that bore, so the whole note sounds 103.6 Hz, and the varispeed moves it by
+313 c. Nothing in the lip or the start is at fault.
+
+**The survey** (`tb_sound34.py survey`): short renders (0.6 s) of the whole player, the test being
+"sounds the asked note by 400 ms" (`octave.sounds_at` on 0.30-0.45 s). v74 on 40 seeds: F2 mf, F2
+pp and B-flat 2 ff 40/40, but F2 ff 16/40, the other 24 reading 174-175 Hz.
+
+**The reader was at fault, not the trombone** (`tb_reader34.py`). On 4 failing and 4 passing seeds
+of F2 ff the partials (k f, k = 1..8, dB re the strongest) are the same:
+
+| | k1 | k2 | k3 | k4 | k5 | k6 | k7 | k8 | odd/even |
+|---|---|---|---|---|---|---|---|---|---|
+| v74, failing seeds 1, 2, 4, 5 | -14.4 to -14.7 | -0.9 to -1.2 | -5.2 to -5.9 | 0 | -3.1 to -3.9 | -1.1 to -1.4 | -8.4 to -10.6 | -1.6 to -2.4 | -5.2 to -5.9 dB |
+| v74, passing seeds 3, 10, 11, 13 | -13.6 to -14.3 | -0.6 to -1.2 | -5.2 to -6.4 | 0 | -2.6 to -4.2 | -1.2 to -1.9 | -7.4 to -10.9 | -2.2 to -3.1 | -4.9 to -6.3 dB |
+
+The passing seeds read 174 Hz too on 3 of 4 in the next window (0.45-0.60 s). The lip sits at 83.8-84.5
+Hz and 122.6-123.7 Hz (0.82 and 1.2 of the note times the scale 1.17-1.18 the tuning chose), the
+same on every seed. The same reader over the real takes at their own onsets:
+
+| take | reader 1 | odd/even | k1 |
+|---|---|---|---|
+| Iowa F2 ff | **174.9 Hz** | -1.2 dB | -12.5 dB |
+| TinySOL F2 ff | 87.6 Hz | -0.1 dB | -15.5 dB |
+| Iowa E2 ff | **168.3 Hz** | -0.1 dB | -14.2 dB |
+| TinySOL E2 ff | **164.4 Hz** | -0.4 dB | -16.4 dB |
+| Iowa F-sharp 2 ff | **185.8 Hz** | -2.6 dB | -14.0 dB |
+| TinySOL F-sharp 2 ff | 92.8 Hz | -0.8 dB | -17.2 dB |
+
+Four of the six real takes "do not sound their note" by it. At the bottom of the loud range the
+fundamental is 12-17 dB under the strongest partial, and the subharmonic sum prefers the octave above.
+
+**Reader 2:** the same SHS pitch, but a reading of the octave above counts as the note when the
+note's odd partials are there (odd/even > -15 dB, the test reader 1 already made). A tone on F3 has
+none of F2's odd partials. It reads all six real takes as their note. It keeps every reader-1 pass
+and changes nothing else. On it, v74's F2 ff is **39/40**. The one left, seed 29, is the slide again
+(-205 c at 0.990 of the bore, the whole note at 138-141 Hz).
+
+The ladder used reader 1 too (`deep_w2.py`: the render's own `sounds_throughout` and
+`octave.sounds_at`). Of the renders it left out as `DOES NOT SOUND ITS NOTE` that are still on disk,
+17 of 20 sound their note by reader 2 (`tb_reader34.py ladder`). All 17 are F2 ff: v74 r2-r5 and
+r12, v86 r2-r4, v88 r4, v89 r2-r4 and r12, v91 r2-r4 and r12. The three real ones are F2 mf on r12
+(v74 and v91 at 103.6 Hz, v89 at 124 Hz). **So F2 ff has been in the ladder's comparisons with v74
+on seed 1 of the four judging seeds only.**
+
+**The semitones between the cells** (2 seeds each, 23 notes x 3 dynamics, v74, reader 2). The model
+knew only its cells' slide positions, so the standard tenor chart was added for the notes in between
+(`CHART_SEMI`, used only where `CHART` has none: every cell keeps its bore to the bit). 137 of 138
+sound. The one failure, **A-flat 2 pp, seed 1**: the lip finds the note (+6.7 c). The tracker reads
+the slide's first move (0.996) as +146 c, under the 150 c guard, although the reader hears +8 c
+there. The slide follows that reading 150 c out into C-sharp 3's regime, and the whole note sounds
+138-139 Hz (+496 c). F-sharp 2 pp met the regime guard on one seed and still sounds.
+
+(`CHART`'s own A-flat 4 entry, (2, 6), names partial 6 at third position, which is E-flat 4's; the
+chart has A-flat 4 on partial 8. It is kept as it was, and A-flat 4 sounds on both seeds anyway.)
+
+**The cure, `v93` = v74 + `slide_revert` + `slide_check`.** The slide goes back to its last good
+bore when a move meets another regime (`slide_revert`). It also goes back when the tracker's reading
+is not the pitch reader 2 hears, within 50 c (`slide_check`). On the three wrong notes found (renders
+of 1.2 s, reader 2 at 0.30, 0.60 and 1.00 s):
+
+| note, seed | v74 | v93 |
+|---|---|---|
+| A-flat 2 pp, survey 1 | 139.3 Hz throughout | 103.6, 103.6, 101.4 Hz |
+| F2 ff, survey 29 | 138.3 Hz throughout | 86.5, 87.7, 87.7 Hz |
+| F2 mf, r12 | 154-155 Hz throughout | 85.8, 87.1, 87.1 Hz |
+| F2 ff, r12 (no event) | 87.7, 87.1, 87.1 Hz | the same render |
+
+v92's "step 1's cure" (34.2) is this pair: `v92h` carries both.
+
 ### 34.2 The sum's rule (written 2026-12-24, before v92 is rendered or any of its numbers read)
 
 **v92 = v86 + v87 + v88 + v89 + v91 + step 1's cure**, built part by part so that each part can be
@@ -4930,7 +5003,7 @@ taken out (`lip_trombone.py`: `v92h` holds the held note, `v92`'s `start_splice`
 | G3 pp | **v86 (tongue gap 0) + v91 (noise 0.005)** | as B-flat 2 pp: the start variant has v86's gap and v74's noise 0.012 |
 | C4 pp | v86: tongue gap 2 | start |
 | G3, C4, F4, B-flat 4 ff; F4 mf | v87: the steepening at 0.25 in the start | start, 0.12-0.15 s |
-| every cell | step 1's cure (`slide_revert`) | the tuning, where the slide meets another regime |
+| every cell | step 1's cure (`slide_revert`, and `slide_check` added once 34.1 found it) | the tuning, where the slide meets another regime or follows a misreading |
 | B-flat 2 ff; D3 mf, ff; G3 mf; C4 mf; F4 pp; B-flat 4 pp, mf | none | v74 |
 
 **The splice where two parts meet (B-flat 2 pp, G3 pp).** I report, per judging seed:
@@ -5079,6 +5152,12 @@ python -I tb_wander33.py transfer2 v74 0,1,2,3,4,5,6,7,8                    # th
 python -I tb_wander33.py mechanism v74                                      # which one quantity explains the transfer
 python -I tb_wander33.py law v74                                            # the target line, the knots for v89 / v90
 python -I tb_wander33.py fails v74,v89 1,2,3,4                              # the listener's failures per version and seed
+python -I tb_sound34.py survey v74 41-ff,41-mf 1-40                         # round 34: does the note sound by 400 ms (reader 2), 40 seeds
+python -I tb_sound34.py diag 44 pp v74 1                                     # one note on survey seed 1: the tuning's tries, the pitch over time
+python -I tb_reader34.py model v74 41 ff 1,2,3                               # partials and both readers on short renders
+python -I tb_reader34.py real 41 ff 40,42                                    # both readers over the real takes
+python -I tb_reader34.py ladder                                              # the ladder's left-out renders read again
+python -I tb_sum34.py yard v74,v92 1,2,3,4                                   # round 26's yardstick on stored renders, paired by seed (34.2)
 TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
@@ -5154,5 +5233,8 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_page32.py` | round 32: the owner's page (F2 ff/pp v74 against v88; G3, C4, B-flat 4 ff v74 against v87), balanced A / B, key beside it |
 | `tb_law32.py` | round 32: `sigma` (the forward wave against shock onset per cell), `onset` (the start's peak and overshoot from `tb_f2_31.py curve`), `wander` and `ratios` (each cell's slow wander, grain and air against its takes, from the stored seed renders) |
 | `tb_wander33.py` | round 33: `target`, `model`, `transfer` / `transfer2`, `mechanism`, `law`, `fails` (the slow pitch wander as one law) |
+| `tb_sound34.py` | round 34: `survey` (does the note sound by 400 ms, many seeds; reader 2) and `diag` (one note's tuning and pitch over time) |
+| `tb_reader34.py` | round 34: the reader checked: `model`, `real`, `ladder`; reader 2 (`fixed`) |
+| `tb_sum34.py` | round 34: v92's yardstick (`yard`) and the splice check (`splice`) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |

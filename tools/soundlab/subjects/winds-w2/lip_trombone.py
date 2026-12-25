@@ -52,6 +52,16 @@ GEO = dict(cup_v=9.0e-6, r_throat=0.0034, throat_len=0.008, bb_len=0.075, r_bb=0
 # the positions' semitones and the resonance used, per target (the usual slide chart)
 CHART = {41: (5, 2), 46: (0, 2), 50: (3, 3), 53: (0, 3), 55: (3, 4), 58: (0, 4), 60: (2, 5), 62: (0, 5), 65: (0, 6),
          68: (2, 6), 70: (0, 8)}   # round 25: D4 (1st position, partial 5) and A-flat 4 (3rd, 6) for Copley & Strong's notes
+# Round 34: the semitones between the cells, at the standard tenor chart's positions (position - 1,
+# partial): only where CHART has no entry, so every cell note keeps its bore to the bit. (CHART's
+# 68 entry, kept as it was, names partial 6 at third position, Eb4's; A-flat 4 there is partial 8.)
+CHART_SEMI = {42: (4, 2), 43: (3, 2), 44: (2, 2), 45: (1, 2), 47: (6, 3), 48: (5, 3), 49: (4, 3), 51: (2, 3),
+              52: (1, 3), 54: (4, 4), 56: (2, 4), 57: (1, 4), 59: (3, 5), 61: (1, 5), 63: (2, 6), 64: (1, 6),
+              66: (4, 8), 67: (3, 8), 69: (1, 8)}
+
+
+def chart_of(midi):
+    return CHART[midi] if midi in CHART else CHART_SEMI[midi]
 
 
 # Round 5 (`docs/winds/w2-brass.md`): a measured tenor trombone, Braden's template of a Conn 88H
@@ -236,7 +246,7 @@ def slide_for(midi, g=None):
     """The slide length that puts resonance `mode` (counted from the lowest peak, the pedal's
     missing one included) at the note."""
     g = g or GEO
-    pos, mode = CHART[midi]
+    pos, mode = chart_of(midi)
     f = 440.0 * 2 ** ((midi - 69) / 12)
     lo, hi = 0.3, 4.0
     for _ in range(30):
@@ -254,7 +264,7 @@ class Voice:
     def __init__(self, midi, g=None, slide=None):
         g = g or GEO
         self.midi, self.f = midi, 440.0 * 2 ** ((midi - 69) / 12)
-        self.pos, self.mode = CHART[midi]
+        self.pos, self.mode = chart_of(midi)
         self.slide = slide_for(midi, g) if slide is None else slide
         self.bore = Bore(g, self.slide)
         fg = np.arange(10.0, 8000.0, 0.5)
@@ -356,9 +366,9 @@ def voice(midi, geo="v1", cup_v=None, slide=None):
         g = geometry(geo, cup_v)
         L = None
         if slide == "position":
-            L = position_len(g, CHART[midi][0])
+            L = position_len(g, chart_of(midi)[0])
         elif isinstance(slide, tuple):  # ("position", semitones further out): the slide moved
-            L = position_len(g, CHART[midi][0] + slide[1])
+            L = position_len(g, chart_of(midi)[0] + slide[1])
         _VOICES[key] = Voice(midi, g, L)
     return _VOICES[key]
 
@@ -424,7 +434,7 @@ def probe():
         sl = slide_for(midi)
         fp, mp = peaks(Bore(GEO, sl))
         f = 440.0 * 2 ** ((midi - 69) / 12)
-        pos, mode = CHART[midi]
+        pos, mode = chart_of(midi)
         base = fp[1] / 2
         print(f"{midi} pos {pos + 1} resonance {mode}: slide {sl:.3f} m; peaks " +
               " ".join(f"{x / base:.2f}({m:.0f})" for x, m in zip(fp[:10], mp[:10])) + f"  (note {f:.1f} Hz)", flush=True)
@@ -1461,8 +1471,9 @@ TB_VERSIONS["v91h"] = dict(TB_VERSIONS["v74"], note_table=_t91)
 TB_VERSIONS["v91"] = dict(TB_VERSIONS["v91h"], start_splice={
     "base": "v91h", "t0": 0.12, "t1": 0.15, "over": {"pp": {"noise": {55: 0.012}}}})
 # Round 34 step 1 (w2-brass.md 34.1): v74 with the slide moved back when its last move threw the note
-# into another regime (`slide_revert`; v74r12's F2 mf and ff did not sound)
-TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True)
+# into another regime (`slide_revert`: v74r12's F2 mf, survey seed 29's F2 ff) or when the tracker's
+# reading is not the pitch heard (`slide_check`: the survey's A-flat 2 pp on seed 1)
+TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True, slide_check=True)
 # Round 34 step 2 (w2-brass.md 34.2): v92, the five undecided parts summed with step 1's cure. The
 # held note: v88h's F2 ff, v89h's lips (F2 mf, B-flat 2 mf and pp) and B-flat 2 mf's steepening,
 # v91h's G3 pp noise, `slide_revert`. The starts, each part's own: v86's pp tongue gap, v87's loud
@@ -1470,7 +1481,7 @@ TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True)
 # v91's G3 pp noise kept at v74's in the start (where v86's gap also acts, one variant carries both)
 _t92 = dict(_t89)
 _t92["noise"] = _t91["noise"]
-TB_VERSIONS["v92h"] = dict(TB_VERSIONS["v74"], note_table=_t92, slide_revert=True,
+TB_VERSIONS["v92h"] = dict(TB_VERSIONS["v74"], note_table=_t92, slide_revert=True, slide_check=True,
                            cell_params={(41, "ff"): {"steep_gain": 0.85, "settle": (-0.10, 100.0)}})
 TB_VERSIONS["v92"] = dict(TB_VERSIONS["v92h"], start_splice={
     "base": "v92h", "t0": 0.12, "t1": 0.15, "windows": {"41-pp": (0.5, 0.6)},
@@ -2146,6 +2157,18 @@ def _spliced_render(midi, dyn, dur, tune, seed, sp, base_render=None):
     return y, dict(info, splice_lag=lag, splice_corr=best, variant_ok=info1.get("ok"))
 
 
+def _reader2_f0(y, f):
+    """Round 34 (w2-brass.md 34.1): the pitch the survey's reader 2 hears over the render's last
+    second: `octave.shs_f0` within 2.6x of the note, its octave above taken as the note when the
+    note's odd partials are there (odd/even > -15 dB; F2 ff's fundamental sits 12-17 dB under the
+    strongest partial on the real takes too, so SHS reads F3 on 4 of 6 of them)."""
+    from soundlab import octave
+    f0 = octave.shs_f0(y, SR, lo=f / 2.6, hi=f * 2.6)
+    if np.isfinite(f0) and abs(1200 * np.log2(f0 / (2 * f))) < 50.0 and octave.odd_even_db(y, SR, f) > -15.0:
+        f0 = f0 / 2
+    return float(f0)
+
+
 def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, **over):
     """(y at SR, info): the player finds the note's slot and tunes it with the slide. On 0.8 s
     renders the lip's frequencies are moved by LIP_TRIES (the lip's tension) until the note
@@ -2240,6 +2263,17 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
                     sc = sc_ok
                 break
             c = 1200 * np.log2(fm / f)
+            if p.get("slide_check"):
+                # round 34: the slide follows the tracker's reading only when the reader (SHS, the
+                # octave above taken as the note when its odd partials are there) hears the same
+                # pitch: v74's A-flat 2 pp (survey seed 1) read +146 c while it sounded +8 c, so the
+                # slide moved 150 c out, under the guard, into C-sharp 3's regime for the whole note
+                fh = _reader2_f0(y, f)
+                if not np.isfinite(fh) or abs(1200 * np.log2(fm / fh)) > 50.0:
+                    slide_ev.append(("disagree", float(sc), float(c),
+                                     float(1200 * np.log2(fh / f)) if np.isfinite(fh) else None))
+                    sc = sc_ok
+                    break
             if abs(c) < 0.5:
                 break
             if at_pos and p.get("slide_guard") and abs(c) > p["slide_guard"]:

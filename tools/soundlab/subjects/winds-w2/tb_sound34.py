@@ -1,6 +1,6 @@
 """Round 34 step 1: notes that do not sound (w2-brass.md 34.1).
 
-  python -I tb_sound34.py diag 41 mf v74r12          # one full render: the tuning's tries, the pitch and level over time
+  python -I tb_sound34.py diag 41 mf v74r12 [k]      # one full render (on survey seed k): the tuning's tries, the pitch and level over time
   python -I tb_sound34.py survey v74 41-mf,41-ff 1-40 [dur]   # short renders of the start on many seeds
 
 The survey's one test: the note sounds the asked pitch by 400 ms, i.e. `octave.sounds_at` on 0.30-0.45 s
@@ -37,11 +37,16 @@ def heard(y, f, t0, t1):
     y = np.asarray(y, float)
     if np.sqrt(np.mean(y[int(t0 * LT.SR):int(t1 * LT.SR)] ** 2)) < 1e-6:
         return False, 0.0
-    ok, fh, _ = octave.sounds_at(y, LT.SR, f, t0=t0, t1=t1)
+    ok, fh, oe = octave.sounds_at(y, LT.SR, f, t0=t0, t1=t1)
+    # reader 2 (34.1): F2 ff's fundamental is weak (12-16 dB under the strongest partial on the
+    # real takes too), so the SHS pitch reads the octave above on 4 of the 6 real takes at E2-F#2 ff;
+    # the octave above is the note when the note's odd partials are there (odd/even > -15 dB)
+    if not ok and np.isfinite(fh) and abs(1200 * np.log2(fh / (2 * f))) < 50.0 and oe > -15.0:
+        ok, fh = True, fh / 2
     return bool(ok), float(fh)
 
 
-def diag(midi, dyn, ver):
+def diag(midi, dyn, ver, seed=None):
     import baselines
     f = 440.0 * 2 ** ((midi - 69) / 12)
     tries = []
@@ -55,7 +60,7 @@ def diag(midi, dyn, ver):
                           heard(y, f, LT.S.PRE + 0.2, dur)))
         return y, info
     LT.tb_synth = watch
-    y, info = LT.tb_render(midi, dyn, 2.5, version=ver)
+    y, info = LT.tb_render(midi, dyn, 2.5, version=ver, seed=seed)
     LT.tb_synth = orig
     print(f"{ver} {midi} {dyn}: lip_cents {info.get('lip_cents')}, lip_scale {info.get('lip_scale')}, slide_cents {info.get('slide_cents')}, vari_cents {info.get('vari_cents')}")
     for t in tries:
@@ -76,13 +81,18 @@ def survey(ver, cells, ks, dur=0.6):
         f = 440.0 * 2 ** ((midi - 69) / 12)
         for k in ks:
             key = f"{midi}-{dyn}-{k}-{dur}"
-            if key in res:
+            # a pass of reader 1 is a pass of reader 2 (which only adds the octave above with its odd
+            # partials); a failure of reader 1 is rendered and read again
+            if key in res and (res[key]["ok"] or res[key].get("reader") == 2):
                 continue
             seed = LT.S._seed(midi, dyn) + offset(k)
             y, info = LT.tb_render(midi, dyn, dur, version=ver, seed=seed)
             ok, fh = heard(y, f, LT.S.PRE + 0.30, LT.S.PRE + 0.45)
+            import tb_reader34
+            pk = tb_reader34.partials(y, LT.SR, f, LT.S.PRE + 0.30, LT.S.PRE + 0.45)
             res[key] = {"ok": ok, "hz": fh, "lip_cents": info.get("lip_cents"), "found": info.get("lip_cents") is not None,
-                        "slide": info.get("slide_events"), "vari": info.get("vari_cents")}
+                        "slide": info.get("slide_events"), "vari": info.get("vari_cents"), "reader": 2,
+                        "partials_db": [round(float(v), 1) for v in pk]}
             p_.write_text(json.dumps(res, indent=0))
         bad = [k for k in ks if not res[f"{midi}-{dyn}-{k}-{dur}"]["ok"]]
         print(f"  {ver} {midi}-{dyn}: {len(ks) - len(bad)}/{len(ks)} sound by 400 ms"
@@ -102,7 +112,7 @@ def parse_ks(s):
 
 def main(argv):
     if argv and argv[0] == "diag":
-        diag(int(argv[1]), argv[2], argv[3])
+        diag(int(argv[1]), argv[2], argv[3], (LT.S._seed(int(argv[1]), argv[2]) + offset(int(argv[4]))) if len(argv) > 4 else None)
         return 0
     if argv and argv[0] == "survey":
         cells = [(int(c.split("-")[0]), c.split("-")[1]) for c in argv[2].split(",")]
