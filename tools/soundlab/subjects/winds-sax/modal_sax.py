@@ -1262,7 +1262,9 @@ VERSIONS["v64"]["noise_note_db"] = {
     "alto": {**VERSIONS["v61"]["noise_note_db"]["alto"],
              "mf": [(56, 0.0), (61, 3.5), (66, 2.5), (68, -0.5), (73, -13.0), (78, -15.0)]},
     "tenor": VERSIONS["v61"]["noise_note_db"]["tenor"]}
-# v65 (round 31, a trial): the body's register vent at one place for the whole of its range. v1-v64 opened
+# v65 (round 31, a trial; REFUTED: tuned with the bend limit on alto 71 and tenor 66, 39 of 40 renders at
+# every dynamic on seeds 7, 11-13 lost the octave or played aperiodic; docs/round51/sax.md, round 31 §6): the
+# body's register vent at one place for the whole of its range. v1-v64 opened
 # it at a fifth of each fingering's sounding length (0.08-0.14 m under the alto body's top): every
 # fingering's second mode rose 18-67 c (alto 65-71) and 17-57 c (tenor 60-66) over its closed-vent place
 # (`paper54.py`), and the tuner moved the tube back 57-77 c; alto written D5 sat 60 c over F#5 before
@@ -1274,6 +1276,20 @@ VERSIONS["v64"]["noise_note_db"] = {
 # 320-335 mm from the tip and its body valve near it: 0.205 is 35 mm above it (at the node, 0.240 m, D
 # comes 5 c over F#). The tenor (no measurement) by the same rule: 0.286 m (+33 c). The neck's vent stays.
 VERSIONS["v65"] = dict(body_vent={"alto": 0.205, "tenor": 0.286})
+# v66 (round 31, a candidate; REFUTED on its first render, seed 7: alto 71 mf at the -50 c bound still +15.7 c
+# sharp (the paper said -11..-17 c), tenor 66 mf aperiodic at +331 c with no scale found (the paper said it
+# speaks at -31..-36); the predictor, mode 2's shift alone, is what failed; round 31 §6): the
+# mouthpiece cavity from the published texts, and the body's vent placed again on that bore.
+# - The cavity plus the reed: the middle of Chen, Smith & Wolfe 2009's soprano total (Acoustics
+#   Australia 37:18; a 2.25 cm3 mouthpiece and a 1.2-1.9 cm3 reed against a 3.35 cm3 missing cone:
+#   1.03-1.24 x the apex), 1.135; less the reed's 0.085, a cavity of 1.05 (was 1.4, never sized).
+#   Nederveen's rule (the real and fictitious cavities about the truncation's volume) agrees. The
+#   check, not the source: the UNSW tenor's first-register f2/2f1 (reed removed, median +24.8 c)
+#   meets the model's bare at 1.04-1.05 (1.4 sat 47 c flat of it). Open: the model's f2/2f1 rises
+#   across the register where the measured one dips (-23..+18 c about the median).
+# - The body vent where written D5 sounds 30-40 c over F#5 (Ukshini & Dirckx 2023) on that bore:
+#   0.175 m alto, 0.24 m tenor. The 2025 paper's order (the valve nearest D's node) is not met.
+VERSIONS["v66"] = dict(mp_vol={"alto": 1.135, "tenor": 1.135}, body_vent={"alto": 0.175, "tenor": 0.24})
 LATEST = "v64"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over

@@ -1431,6 +1431,29 @@ That is 13 alto notes and 11 tenor notes. This list measures the next steps.
 there, DSP 49 and DSP 50 read 25 failures each, the same lines. The whole render had read 20 and 23,
 because the release window was all of the difference.
 
+**6. Two bores tried and refuted: v65 and v66** (`modal_sax.py`; neither is LATEST and no sample
+moved; the data and logs are saved in `winds-archive\rust-work\r29\v65-save` and `v66-save`).
+
+- **v65** places the body's vent at one place (alto 0.205 m, tenor 0.286 m). It was tuned with the bend
+  limit (`tune_halitus.py --bend 50,25`) on alto 71 and tenor 66, then rendered at every dynamic on
+  seeds 7 and 11-13. 39 of the 40 renders fail.
+  - Alto 71 loses its octave at every dynamic (-28 to -183 cents).
+  - Tenor 66 loses it at mf, p and ff. At f it sits clamped at +25 and plays aperiodic. At pp one seed
+    of four passes (s12, the 40th render).
+  - The paper's margin had read 3.6 dB at tenor 66; the 4 dB floor came from this.
+- **v66** sets the mouthpiece's cavity from Chen, Smith & Wolfe 2009's middle (1.05 with the reed's
+  0.085) and the body's vent by the D5 bar on that bore (alto 0.175 m, tenor 0.24 m). On paper it
+  left 14 notes out of the bend limit against v64's 20. Its first render is alto 71 and tenor 66 at mf
+  on seed 7.
+  - Alto 71 reaches the -50 cent bound and still plays +15.7 cents sharp, in its octave. It needs about
+    -65 cents; the paper predicted -11 to -17.
+  - Tenor 66 does not speak: the tuner finds no scale (0 of 6 seeds, -250 cents at -95.6). The render
+    plays +331 cents, aperiodic, out of its octave. The paper predicted that it speaks at -31 to -36.
+- **What failed is the predictor.** The paper read the note's move from mode 2's shift alone. It missed
+  v65 and missed v66 by 50 cents and more, calling tenor 66 the wrong way. The bore's geometry is not
+  changed again until a predictor explains the renders already made (v64's top notes, v65's ten
+  cells, v66's two), fitted on v64 and tested on v65 and v66.
+
 **Gates.**
 
 - dsp halitus 43/43 with the tenor's golden re-pinned (release).
