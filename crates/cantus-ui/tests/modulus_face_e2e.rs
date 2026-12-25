@@ -12,6 +12,8 @@
 //! - Notes played through the real engine draw the loudness arcs and light their keys, and
 //!   the partials follow the note; at rest the arcs are gone.
 //! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
+//! - Every factory preset's macro names, in English and Spanish at 75, 100 and 200 %, stand
+//!   whole inside the macros' panel, its right margin kept, clear of the next knob.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -50,13 +52,19 @@ struct Rig {
     ctx: egui::Context,
     t: f64,
     track: TrackId,
+    /// The screen (larger for a window at 200 %).
+    screen: egui::Vec2,
 }
 
 const SIZE: egui::Vec2 = egui::Vec2::new(1700.0, 1100.0);
 
 impl Rig {
     fn new() -> Rig {
-        cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+        Rig::with(cantus_ui::i18n::Locale::En)
+    }
+
+    fn with(locale: cantus_ui::i18n::Locale) -> Rig {
+        cantus_ui::i18n::set_thread_locale(locale);
         cantus_ui::views::fx::unit_view::set_view("modulus", fm::algo::NEW);
         let mut p = Project::new("Modulus");
         let mut t = p.make_track("Keys");
@@ -64,7 +72,7 @@ impl Rig {
         t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Fm));
         let track = t.id;
         p.tracks.push(t);
-        let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+        let files = Files::read(data(), Some(locale));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
@@ -76,6 +84,7 @@ impl Rig {
             ctx,
             t: 0.0,
             track,
+            screen: SIZE,
         };
         // The board's instrument: the demo's electric piano (A from B at 1.40, C from D at
         // 2.20, C at −4 dB, Tine on B's index and Bark on D's).
@@ -93,7 +102,7 @@ impl Rig {
         self.proc_.process(&mut buf, 2);
         self.t += 1.0 / 60.0;
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events,
@@ -104,6 +113,39 @@ impl Rig {
             .run_ui(input, |ui| app.frame(ui))
             .textures_delta
             .clear();
+    }
+
+    /// A frame, and every word it painted that shows, with its rectangle.
+    fn words(&mut self) -> Vec<(String, egui::Rect)> {
+        let mut buf = vec![0f32; 800 * 2];
+        self.proc_.process(&mut buf, 2);
+        self.t += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
+            time: Some(self.t),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let app = &mut self.app;
+        let mut full = self.ctx.run_ui(input, |ui| app.frame(ui));
+        full.textures_delta.clear();
+        fn walk(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((
+                    t.galley.text().to_string(),
+                    t.galley.rect.translate(t.pos.to_vec2()),
+                )),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for c in &full.shapes {
+            if c.clip_rect.intersects(c.shape.visual_bounding_rect()) {
+                walk(&c.shape, &mut out);
+            }
+        }
+        out
     }
 
     fn idle(&mut self, n: usize) {
@@ -490,4 +532,91 @@ fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
         .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
     r.click(at);
     r.idle(3);
+}
+
+/// Every FM factory preset's macro names, in English and Spanish at 75, 100 and 200 % (round
+/// 51, Modulus's second pass: Spanish «LADRIDO» ended 4 px from the panel's edge): on every
+/// page each name stands whole, 10 points inside the macros' panel (its left margin) and 4
+/// points before the next knob.
+#[test]
+fn macro_names_keep_the_panel_margin_in_every_preset() {
+    use cantus_ui::i18n::Locale;
+    let _turn = turn();
+    let presets = cantus_ui::views::inst::factory_presets(InstrumentKind::Fm);
+    assert!(presets.len() >= 10, "{} FM presets", presets.len());
+    let mut failures = Vec::new();
+    let mut names_seen = 0;
+    for locale in [Locale::En, Locale::Es] {
+        let mut r = Rig::with(locale);
+        r.screen = egui::vec2(2400.0, 1700.0);
+        for k in [0.75f32, 1.0, 2.0] {
+            cantus_ui::kit::shell::Shell::new(("inst", r.track.0)).set_scale(&r.ctx, k);
+            for fp in presets {
+                let spec = cantus_ui::views::inst::preset_spec(InstrumentKind::Fm, fp);
+                r.app.apply_inst_spec(r.track, &spec, "cmd.fx_preset");
+                r.app.inst.fm.algo.macro_page = 0;
+                r.idle(3);
+                let tag = format!("{locale:?} {:.0} % {}", k * 100.0, fp.label_key);
+                // The names the preset gives its macros, as the face writes them.
+                let want: Vec<String> = (0..8)
+                    .filter_map(|m| spec.text(&format!("macro{}.name", m + 1)))
+                    .map(|n| cantus_ui::views::inst::macro_name(n).to_uppercase())
+                    .collect();
+                let mut seen = Vec::new();
+                for page in 0..8 {
+                    r.app.inst.fm.algo.macro_page = page;
+                    let words = r.words();
+                    if r.app.inst.fm.algo.macro_page != page {
+                        break;
+                    }
+                    let band = r.control("macros.band");
+                    // The face's own scale (the window may stand a little smaller than asked).
+                    let k = band.width() / 292.0;
+                    let knobs: Vec<egui::Rect> = r
+                        .hits()
+                        .controls
+                        .iter()
+                        .filter(|(n, _)| n.starts_with("macro_knob."))
+                        .map(|(_, rect)| *rect)
+                        .collect();
+                    for (text, rect) in &words {
+                        let name = text.trim();
+                        if !want.iter().any(|w| w == name) || !band.contains(rect.center()) {
+                            continue;
+                        }
+                        seen.push(name.to_string());
+                        if rect.right() > band.right() - 10.0 * k + 0.5 {
+                            failures.push(format!(
+                                "{tag}: «{name}» ends {:.1} pt from the panel's edge",
+                                (band.right() - rect.right()) / k
+                            ));
+                        }
+                        for knob in &knobs {
+                            let near = knob.left() > rect.center().x
+                                && rect.right() > knob.left() - 4.0 * k + 0.5;
+                            if near {
+                                failures.push(format!(
+                                    "{tag}: «{name}» runs {:.1} pt into the next knob's room",
+                                    (rect.right() - knob.left()) / k + 4.0
+                                ));
+                            }
+                        }
+                    }
+                }
+                for w in &want {
+                    if !seen.contains(w) {
+                        failures.push(format!("{tag}: «{w}» not shown whole on any page"));
+                    }
+                }
+                names_seen += seen.len();
+            }
+        }
+    }
+    assert!(names_seen >= 60, "{names_seen} names measured");
+    assert!(
+        failures.is_empty(),
+        "{} macro names out of place:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

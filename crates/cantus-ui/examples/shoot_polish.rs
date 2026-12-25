@@ -434,6 +434,10 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                     if std::env::var("CANTUS_SHOT_INST_VIEW").as_deref() == Ok("mixer") {
                         app.inst.view = views::inst::View::Mixer;
                     }
+                    // r51:faces5 — `CANTUS_SHOT_INST_VIEW=grid`: Modulus's matrix in the graph's place.
+                    if std::env::var("CANTUS_SHOT_INST_VIEW").as_deref() == Ok("grid") {
+                        app.inst.fm.matrix_view = true;
+                    }
                 } else if let Some((_, _, fx)) = app.fx.open {
                     views::fx::demo_feed(&mut app, fx);
                 }
