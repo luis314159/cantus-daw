@@ -5,6 +5,7 @@
 //! (Infinite and Freeze as lit pushbuttons, Sustain a glass gauge); the voices on an astrolabe; the decay at each octave in eight
 //! glass tubes. Every number from the engine's telemetry (`cantus_engine::fx::caelum::t`).
 
+use super::board::Faces;
 use super::frame;
 use super::fxa_cells::{self as cells, Item};
 use super::host::{DawHost, FxHost};
@@ -26,7 +27,26 @@ pub(crate) mod display;
 #[path = "caelum_sky.rs"]
 mod sky;
 
+// Round 51's face, the astrolabe: the body, its brass, its sky, its paint, and what the
+// sky remembers.
+#[path = "caelum_face_brass.rs"]
+mod brass;
+#[path = "caelum_face.rs"]
+pub mod face;
+#[path = "caelum_face_sky.rs"]
+mod face_sky;
+#[path = "caelum_paint.rs"]
+pub mod paint;
+#[path = "caelum_tail.rs"]
+pub mod tail;
+
 const KIND: EffectKind = EffectKind::Shimmer;
+
+/// Its two faces: the astrolabe (the default) and the display over cards before it.
+pub const FACES: Faces = Faces {
+    unit: "caelum",
+    own: ("astrolabe", "face.caelum.new"),
+};
 
 /// Factory presets: data (`presets/effects/shimmer.toml`, ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -45,6 +65,10 @@ pub struct State {
     /// Where the display's controls were drawn last frame: the sill's buttons and gauge, the
     /// astrolabe, the decay rack (tests point at them).
     drawn: Option<display::Drawn>,
+    /// What the astrolabe's face remembers (round 51).
+    pub face: face::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face_chosen: Option<&'static str>,
 }
 
 /// Caelum's editor in Cantus's own window: the host is the project.
@@ -63,6 +87,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "caelum"), &mut st, ui);
+    // The face chosen is the user's for every Caelum, kept in the settings.
+    if let Some(id) = st.face_chosen.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.caelum = st;
     out
 }
@@ -74,19 +102,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            face::body_ui(host, st, ui, s, body, &tel, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.face_chosen = Some(id);
+    }
+    // The sky moves only with a sounding tank: when nothing sounds the face rests and asks
+    // for no frame (ADR 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.face.live(),
+        ..out
+    }
 }
 
 /// The pre-delay's sync, as its menu names each choice.
@@ -247,7 +290,11 @@ pub fn demo_feed(app: &mut CantusApp) {
     };
     // Ducking shows while the chord still sounds: that state's demo stops there.
     let secs = if spec.get("duck") > 0.0 { 3.6 } else { 7.5 };
-    let (tel, history) = demo_telemetry(&spec, secs);
+    let (tel, history) = if FACES.classic() {
+        demo_telemetry(&spec, secs)
+    } else {
+        demo_phrases(&spec)
+    };
     app.fx.injected = Some(tel);
     if let Some((_, effect, _)) = app.fx.open {
         if app.fx.caelum.effect != Some(effect) {
@@ -257,17 +304,59 @@ pub fn demo_feed(app: &mut CantusApp) {
             };
         }
         app.fx.caelum.view.seed(&history);
+        app.fx.caelum.face.tail.seed(&history, &spec);
     }
 }
 
 /// Caelum at `spec` fed a chord for four seconds, `secs` in all (frozen, if `spec` says so,
 /// at five): the last telemetry and the display's readings every thirtieth of a second.
 pub(crate) fn demo_telemetry(spec: &EffectSpec, secs: f32) -> ([f32; 64], Vec<display::Reading>) {
+    // A frozen state's demo freezes the tail a second after the chord, as a player would.
+    demo_run(spec, secs, 5.0, 0.06, |t| {
+        if t < 4.0 {
+            (t * 3.0).min(1.0) * (1.0 - (t - 3.5).max(0.0) * 2.0)
+        } else {
+            0.0
+        }
+    })
+}
+
+/// Caelum at `spec` fed the board's five phrases — a chord let go at once 7.0, 5.4, 3.8,
+/// 2.2 and 0.6 seconds before the end (held to the end when `spec` ducks, so the ducking
+/// shows; frozen two seconds before it if `spec` says so).
+fn demo_phrases(spec: &EffectSpec) -> ([f32; 64], Vec<display::Reading>) {
+    const SECS: f32 = 8.0;
+    let held = spec.get("duck") > 0.0;
+    demo_run(spec, SECS, 6.0, 0.18, |t| {
+        [7.0f32, 5.4, 3.8, 2.2, 0.6]
+            .into_iter()
+            .map(|ago| {
+                let at = t - (SECS - ago);
+                if at < 0.0 {
+                    0.0
+                } else if held && ago < 1.0 {
+                    (at * 60.0).min(1.0)
+                } else {
+                    (at * 60.0).min(1.0) * cantus_dsp::math::exp(-at * 7.0)
+                }
+            })
+            .sum()
+    })
+}
+
+/// The real unit at `spec` fed `secs` of a chord shaped by `env` (frozen at `freeze_s`, if
+/// `spec` says so): its last telemetry, and the readings every thirtieth of a second.
+fn demo_run(
+    spec: &EffectSpec,
+    secs: f32,
+    freeze_s: f32,
+    level: f32,
+    env: impl Fn(f32) -> f32,
+) -> ([f32; 64], Vec<display::Reading>) {
     use cantus_engine::FxUnit as _;
     let sr = 48_000.0f32;
     let mut u = cantus_engine::fx::caelum::Unit::new(sr);
-    // A frozen state's demo freezes the tail a second after the chord, as a player would.
-    let freeze_at = (spec.get("freeze") >= 0.5).then_some(5.0f32);
+    let freeze_at = (spec.get("freeze") >= 0.5).then_some(freeze_s);
     let mut open = spec.clone();
     if freeze_at.is_some() {
         let _ = open.set("freeze", 0.0);
@@ -283,11 +372,11 @@ pub(crate) fn demo_telemetry(spec: &EffectSpec, secs: f32) -> ([f32; 64], Vec<di
         let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
         for (i, (a, b)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
             let t = (blk * n + i) as f32 / sr;
-            if t < 4.0 {
-                let env = (t * 3.0).min(1.0) * (1.0 - (t - 3.5).max(0.0) * 2.0);
+            let env = env(t);
+            if env > 0.0 {
                 let mut x = 0.0;
                 for f in [220.0f32, 277.18, 329.63, 440.0] {
-                    x += 0.06 * cantus_dsp::math::sin(std::f32::consts::TAU * f * t);
+                    x += level * cantus_dsp::math::sin(std::f32::consts::TAU * f * t);
                 }
                 *a = x * env;
                 *b = x * env * 0.9;

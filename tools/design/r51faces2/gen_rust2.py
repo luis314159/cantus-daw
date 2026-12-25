@@ -157,11 +157,28 @@ EXTRA = {
                     src_vel="#6aa6f0", src_mpe="#f07aa6", src_ctl="#9ccf5a", key_lit_label="#0d2017",
                     key_label="#5a4a40", slip_paper="#cfbfb5"),
     # The seventh batch (docs/round51/faces7.md).
-    "caelum": dict(black="#000000", white="#ffffff"),
+    "caelum": dict(black="#000000", white="#ffffff",
+                   # the brass: the frame's and the rail's stops, their edge and light
+                   brass0="#f6dc8e", brass1="#c9a04a", brass2="#7d5d1e", brass_edge="#3d2c0a", brass_line="#4a360d",
+                   brass_lit="#fff3c4", brass_screw="#9c7a2e", limb_foot="#8a6824", disc0="#e6c26a", disc1="#a97f2c",
+                   disc_edge="#5c4310", rete="#f0d184", cartouche="#ecc96f", rule="#e9c977",
+                   # the voices' jewels
+                   jewel="#2a2f6e", jewel_rim="#f6f4ff", jewel2="#3a2440",
+                   # the rail's keys, gauge and lamps
+                   cap0="#23264a", cap1="#0f1127", cap_edge="#2c1f06", cap_line="#3a3e6c", cap_glyph="#c9cbef",
+                   cap_ink="#dedff7", cap_on="#f2f2ff", tube="#14163a", rider0="#f4f5f7", rider1="#8e95a2",
+                   rider_edge="#2a2d36", lamp_in="#7d88ff", lamp_duck="#ff7a8a",
+                   # the tubes' rim and the gas's foot; a band's middle line; the first voice named in Paper
+                   tube_rim="#5c608f", gas_foot="#1a1550", band_mid="#f4f2ff", voice_paper="#3d379c"),
     "cedo": dict(black="#000000", white="#ffffff"),
     "organum": dict(black="#000000", white="#ffffff"),
     "vetus": dict(black="#000000", white="#ffffff"),
-    "vinculum": dict(black="#000000", white="#ffffff"),
+    "vinculum": dict(black="#000000", white="#ffffff", cap0="#f4f5f6", cap1="#aab0b7", cap2="#5d646d",
+                     rim="#8a929c", index="#111317", value="#f4f6f8", vu_lit="#fbf8c6", needle="#15140f",
+                     band="#1e1f22", bevel0="#0c0e10", bevel1="#5b626b", washer="#d9d6cf",
+                     screw0="#c9ced4", screw1="#5b6168", socket="#1d2024", bezel0="#9aa1a8",
+                     bezel1="#2a2e33", lamp_auto="#46e07a", lamp_key="#ffb030", lamp_limit="#ff5a4a",
+                     lamp_valve="#ff8a3c"),
     "arca": dict(black="#000000", white="#ffffff"),
     "chorda": dict(black="#000000", white="#ffffff"),
     "arcus": dict(black="#000000", white="#ffffff"),

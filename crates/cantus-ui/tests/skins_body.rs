@@ -147,6 +147,8 @@ const COMPOSED: &[&str] = &[
     "gravis",
     "modulus",
     "unda",
+    "vinculum",
+    "caelum",
 ];
 
 fn vertices_in(

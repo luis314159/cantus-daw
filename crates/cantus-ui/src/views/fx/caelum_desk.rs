@@ -498,10 +498,9 @@ pub fn decay_at(plot: Rect, y: f32) -> f32 {
 /// step of undo. While infinite the rack shows ∞ and takes no drag (the decay knob still
 /// sets the decay the tank returns to); the damping stays the Damping card's: a tube is the
 /// achieved decay of the tank as a whole, not a control of its own octave.
-pub fn tubes_edit(host: &mut dyn FxHost, ui: &mut egui::Ui, r: Rect, k: f32) {
-    let plot = Rack::of(r, k).plot;
+pub fn tubes_edit(host: &mut dyn FxHost, ui: &mut egui::Ui, rack: Rect, plot: Rect) {
     let id = ui.id().with("caelum-decay");
-    let resp = ui.interact(Rack::of(r, k).rack, id, Sense::click_and_drag());
+    let resp = ui.interact(rack, id, Sense::click_and_drag());
     let inf = host.spec().get("inf") >= 0.5;
     if !inf {
         if let Some(p) = resp
