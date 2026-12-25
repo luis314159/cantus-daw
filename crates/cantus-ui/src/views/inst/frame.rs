@@ -1061,11 +1061,9 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
         )),
         // r51:faces4
         InstrumentKind::Resonator => Some((fides::plan::UNIT, fides::plan::NEW, "face.fides.new")),
-        InstrumentKind::ElectricPiano => Some((
-            epiano::tine::UNIT,
-            epiano::tine::NEW,
-            "face.lamina.new",
-        )),
+        InstrumentKind::ElectricPiano => {
+            Some((epiano::tine::UNIT, epiano::tine::NEW, "face.lamina.new"))
+        }
         // r51:faces5
         InstrumentKind::Analog => Some((analog::chain::UNIT, analog::chain::NEW, "face.calor.new")),
         InstrumentKind::Bass => Some((bass::amp::UNIT, bass::amp::NEW, "face.gravis.new")),
