@@ -245,11 +245,124 @@ def cmd_check():
         pair(f"Huschauer 7/9 cyl {lo:.2f} m, mouth r {r_end * 1e3:.0f} mm", a, b)
 
 
+class Bore2(T.Bore):
+    """The same walk with a second method's parts: `cup="dist"` the cup as its own hemisphere
+    (25.4 mm rim to the 7.0 mm throat, the lumped volume off); `bell="cap"` the bell's wavefronts
+    as spherical caps (area pi (r / cos(theta/2))^2 at the wall's angle theta, the path from cap
+    apex to cap apex): Benade's and Caussé, Kergomard & Lurton's (1984) spherical-wave horn,
+    against the plane-wave steps."""
+
+    def __init__(self, g, slide_len, cup="lumped", bell="plane"):
+        g = dict(g)
+        if cup == "dist":
+            g["cup_v"] = 0.0
+        super().__init__(g, slide_len)
+        x, r, d = self.x.copy(), self.r.copy(), self.dxs.copy()
+        if bell == "cap":
+            tags = T.profile_segs(self.g, self.slide_len)[3]
+            sl = np.abs(np.gradient(r, x))
+            th = np.arctan(sl)
+            ib = tags == "bell"
+            r_eff = np.where(ib, r / np.cos(th / 2), r)
+            xa = x + np.where(ib, r * np.tan(th / 2), 0.0)
+            ds = np.diff(np.concatenate([[xa[0] - d[0]], xa]))
+            d = np.where(ib, np.maximum(ds, 1e-4), d)
+            r = r_eff
+        if cup == "dist":
+            R, rt, n = 0.0127, g["r_throat"], 12
+            z = np.linspace(0, np.sqrt(R * R - rt * rt), n + 1)
+            zc = 0.5 * (z[1:] + z[:-1])
+            r = np.concatenate([np.sqrt(R * R - zc * zc), r])
+            d = np.concatenate([np.diff(z), d])
+        self.r, self.dxs = r, d
+
+
+def peaks2(bore, fmax):
+    from scipy.signal import find_peaks
+    f = np.arange(15.0, fmax, 0.25)
+    Z, _ = bore.walk(f)
+    m = 20 * np.log10(np.abs(Z))
+    pk, _ = find_peaks(m, prominence=3.0)
+    return f[pk]
+
+
+def cmd_methods():
+    """The low peak 2 by a second method on the same bores."""
+    g0 = T.geometry("88h", 4.3e-6)
+    fmax = 9 * F1 * 1.15
+    meths = [("plane, lumped cup (as built)", "lumped", "plane", g0),
+             ("plane, dx 2.5 mm", "lumped", "plane", dict(g0, dx=0.0025)),
+             ("plane, distributed cup", "dist", "plane", g0),
+             ("spherical caps, lumped cup", "lumped", "cap", g0),
+             ("spherical caps, distributed cup", "dist", "cap", g0)]
+    print("88H at Braden's slide 1.394 m: peaks 2..8 re peak 4 (cents)")
+    row("Braden measured (BIAS +-5)", {n: v - BRADEN[4] for n, v in BRADEN.items()}, range(2, 9))
+    row("Braden calculated", {n: v - 1 for n, v in {2: -68, 3: 5, 4: 1, 5: 9, 6: 21, 7: 8, 8: 0}.items()},
+        range(2, 9))
+    L1, L6 = T.position_len(g0, 0), T.position_len(g0, 5)
+    hb = huschauer_like(2.06, 0.045)
+    hb_out = huschauer_like(3.06, 0.045, 2.06 * 2 / 7)
+    res = []
+    for tag, cup, bell, g in meths:
+        a = peaks2(Bore2(g, g0["slide_len"], cup, bell), fmax)[:8]
+        row(tag, re4(a), range(2, 9))
+        p1 = re4(peaks2(Bore2(g, L1, cup, bell), fmax)[:8])[2]
+        p6 = re4(peaks2(Bore2(g, L6, cup, bell), fmax * 0.75)[:8])[2]
+        h_in = re4(peaks2(Bore2(dict(hb, dx=g["dx"]), 1.0, cup, bell), fmax)[:8])[2]
+        h_out = re4(peaks2(Bore2(dict(hb_out, dx=g["dx"]), 1.0, cup, bell), fmax * 0.75)[:8])[2]
+        res.append((tag, p1, p6, h_in, h_out))
+    print("\npeak 2 re peak 4: 88H 1st, 6th, trend | Huschauer-like in, out, trend (Myers -184, -166, +18)")
+    for tag, p1, p6, h_in, h_out in res:
+        print(f"{tag:46s} {p1:+5.0f} {p6:+5.0f} {p6 - p1:+5.0f} | {h_in:+5.0f} {h_out:+5.0f} {h_out - h_in:+5.0f}")
+
+
+def legs_geo(r_out):
+    g = T.geometry("88h", 4.3e-6)
+    return dict(g, slide_closed=T.position_len(g, 0), slide_outer=r_out)
+
+
+def cmd_legs():
+    g0 = T.geometry("88h", 4.3e-6)
+    print("peaks 2..8 re peak 4 by position: one cylinder (as built) and two outer legs")
+    for pos in range(7):
+        for tag, g in (("one cylinder", g0),) + tuple((f"legs r {r * 1e3:.2f}", legs_geo(r))
+                                                       for r in (0.00737, T.SLIDE_OUTER_R, 0.00762)):
+            L = T.position_len(g, pos)
+            fp, _ = T.peaks(T.Bore(g, L), 9 * F1 * 1.15)
+            row(f"pos {pos + 1} {tag} ({L:.3f} m)", re4(fp[:8]), range(2, 9))
+
+
+def cmd_bends():
+    """Each chart note's own resonance and its cooperative regime on the position's bore, as
+    built and with the outer legs: how far the note moves before the slide's tuning, which is
+    the bend the tuning would no longer have to make."""
+    old = T.geometry("88h", 4.3e-6)
+    rows = []
+    for r_out in (T.SLIDE_OUTER_R,):
+        new = legs_geo(r_out)
+        print(f"\nouter legs r {r_out * 1e3:.2f} mm. midi pos.partial: own peak re note old new (move);"
+              " coop old new; the regime's move")
+        for midi in sorted(set(T.CHART) | set(T.CHART_SEMI)):
+            pos, mode = T.chart_of(midi)
+            f = 440.0 * 2 ** ((midi - 69) / 12)
+            out = []
+            for g in (old, new):
+                v = T.Voice(midi, g, T.position_len(g, pos))
+                own = 1200 * np.log2(v.w[v.i_note] / (2 * np.pi) / f)
+                out.append((own, T.coop_cents(v)))
+            (o0, c0), (o1, c1) = out
+            mv = (o1 + c1) - (o0 + c0)
+            rows.append((r_out, midi, o1 - o0, mv))
+            print(f"  {midi} {pos + 1}.{mode}: {o0:+6.0f} {o1:+6.0f} ({o1 - o0:+4.0f}); {c0:+4.0f} {c1:+4.0f};"
+                  f" {mv:+4.0f}" + ("   <- moves" if max(abs(o1 - o0), abs(mv)) >= 5 else ""))
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
-    {"peaks": cmd_peaks, "parts": cmd_parts, "check": cmd_check}[argv[0]]()
+    {"peaks": cmd_peaks, "parts": cmd_parts, "check": cmd_check, "methods": cmd_methods,
+     "legs": cmd_legs, "bends": cmd_bends}[argv[0]]()
     return 0
 
 

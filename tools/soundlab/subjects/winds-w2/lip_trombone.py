@@ -85,15 +85,32 @@ SEGS_88H = (("mp", "CYL", 0.0070, 0.0035, 0.0035, 0.0),
             ("bell", "BESS", 0.15042, 0.01507, 0.02228, 0.894),
             ("bell", "BESS", 0.09685, 0.02228, 0.04118, 0.494),
             ("bell", "BESS", 0.05593, 0.04118, 0.10860, 1.110))
+# Round 34: the outer slide tubes' inner radius, for `geometry("88h_legs")`. Not published for a
+# .547 slide; Votaw's handslide repair guide sells a 0.585" mandrel "matching" popular models
+# (a mandrel is about 0.005" under its pipe: 0.520" pipe, 0.515" mandrel), so a pipe of about
+# 0.590" (r 7.49 mm); bars 0.580-0.600" (r 7.37-7.62 mm). Docs 34.7.
+SLIDE_OUTER_R = 0.00749
 GEO_88H = dict(segs=SEGS_88H, cup_v=4.3e-6, r_throat=0.0035, slide_len=1.39439, f_modes=1600.0, dx=0.005, fit="nnls")
 
 
 def profile_segs(g, slide_len):
     """(x, r, d, tag) for a `segs` geometry: the slide's segment takes `slide_len`."""
     xs, rs, ds, tags, x = [], [], [], [], 0.0
+    parts = []
     for tag, kind, ln, r0, r1, eps in g["segs"]:
-        if tag == "slide":
-            ln = slide_len
+        if tag == "slide" and g.get("slide_outer") and slide_len > g["slide_closed"]:
+            # round 34 (`slide_outer`): a player's slide out of first position is the closed slide
+            # (its inner tubes) split at the bow, with both outer legs' bared length between, at the
+            # outer tubes' radius, a step at each end; without it the slide is one cylinder
+            half = 0.5 * g["slide_closed"]
+            ro = g["slide_outer"]
+            parts += [(tag, kind, half, r0, r1, eps), (tag, "CYL", slide_len - g["slide_closed"], ro, ro, 0.0),
+                      (tag, kind, half, r0, r1, eps)]
+        elif tag == "slide":
+            parts.append((tag, kind, slide_len, r0, r1, eps))
+        else:
+            parts.append((tag, kind, ln, r0, r1, eps))
+    for tag, kind, ln, r0, r1, eps in parts:
         n = max(int(round(ln / g["dx"])), 1)
         u = (np.arange(n) + 0.5) / n
         if kind == "BESS":
@@ -354,6 +371,11 @@ def geometry(name="v1", cup_v=None):
     g = dict(GEO if name == "v1" else GEO_88H)
     if cup_v:
         g["cup_v"] = float(cup_v)
+    if name == "88h_legs":
+        # round 34: the slide's extension as two outer legs (`profile_segs`); first position, the
+        # closed slide, stays the 88H's own first position
+        g["slide_closed"] = position_len(g, 0)
+        g["slide_outer"] = SLIDE_OUTER_R
     return g
 
 
@@ -386,7 +408,8 @@ def position_len(g, pos, F=58.27):
     on the peaks). On the 88H here the second peak is 70 cents under the fourth at Braden's
     slide, 76 in first position, 177 in sixth; the positions come out 8.8, 17.7, 27.7, 37.9,
     48.2 and 59.7 cm out per side (`tb_probe14.py positions`)."""
-    key = (tuple(g.get("segs", ())), g.get("cup_v"), pos, F)
+    key = (tuple(g.get("segs", ())), g.get("cup_v"), pos, F) + (
+        (g["slide_outer"], g["slide_closed"]) if g.get("slide_outer") else ())
     if key not in _POS_LEN:
         tgt = 4 * F * 2 ** (-pos / 12)
         lo, hi = 0.5, 4.0
@@ -1499,6 +1522,12 @@ for _k, _o in enumerate(SEED_OFFSETS, 1):
 # round 34 (34.4): v93 on the judging seeds and the untouched check's, the base v92 is judged against
 for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
     TB_VERSIONS[f"v93r{_k}"] = dict(TB_VERSIONS["v93"], seed_offset=_o)
+# Round 34 (34.7): v94, v93 on a slide built as a player's (`geometry("88h_legs")`): out of first
+# position the two outer legs' bared length at the outer tubes' radius, a step at each end. A
+# candidate, not rendered until the coordinator has its bars.
+TB_VERSIONS["v94"] = dict(TB_VERSIONS["v93"], geo="88h_legs")
+for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
+    TB_VERSIONS[f"v94r{_k}"] = dict(TB_VERSIONS["v94"], seed_offset=_o)
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
