@@ -150,7 +150,7 @@ def main(argv):
         listener(argv[1])
         return 0
     if argv and argv[0] == "same":
-        same(argv[1], [int(k) for k in argv[2].split(",")])
+        same(argv[1], [int(k) for k in argv[2].split(",")], *argv[3:4])     # [base], default v74
         return 0
     print(__doc__)
     return 2
