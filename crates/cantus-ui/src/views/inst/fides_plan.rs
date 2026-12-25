@@ -673,11 +673,13 @@ fn cell(
     with_brush(ui.painter(), |b| {
         let mut wd = sans(11.5, p.label, true);
         wd.spacing = 11.5 * 0.02;
+        // The board's baseline is top + 11; one point higher keeps a descender («Velocity»)
+        // 0.2 em clear of the knob's default tick at every zoom.
         wd.put(
             b,
             s,
             m,
-            (cx, top + 11.0),
+            (cx, top + 10.0),
             96.0,
             Align2::CENTER_CENTER,
             Src::Str(&label),
