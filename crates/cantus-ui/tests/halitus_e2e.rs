@@ -247,3 +247,54 @@ fn overlapping_notes_from_a_clip_are_slurred_and_the_switch_tongues_them() {
     assert!(ds > -6.0, "the slur dips {ds:.1} dB");
     assert!(ds > dt + 3.0, "slurred {ds:.1} dB, tongued {dt:.1} dB");
 }
+
+/// Round 30: one reed, one note, through the app. A staccato line drawn in a clip at velocity
+/// 127 — the same key three times, then another, each note held 3/8 of a beat at 120 BPM (62 ms
+/// gaps) — sounds every note anew and peaks no higher than one of its notes alone: a release
+/// still sounding no longer sums with the next note.
+#[test]
+fn a_staccato_line_from_a_clip_sounds_each_note_and_peaks_as_one() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut app, mut proc_) = app_with_song(data.path());
+    let purpose = PickPurpose::AddInstrument { index: None };
+    app.open_picker(purpose.clone());
+    app.apply_pick(purpose, PickChoice::Instrument(InstrumentKind::Reed));
+    app.picker = None;
+    let track = app.project().tracks.last().unwrap().id;
+    assert!(app.exec(cantus_core::Command::SetTempo { bpm: 120.0 }));
+    let mut put = |app: &mut CantusApp, keys: &[u8]| {
+        if let Some(clip) = app.project().track(track).unwrap().clips.first().map(|c| c.id) {
+            assert!(app.exec(cantus_core::Command::RemoveClip { track, clip }));
+        }
+        let mut p = app.project().clone();
+        let mut c = p.make_clip("Staccato", Ticks::ZERO, Ticks::beats(4));
+        for (i, k) in keys.iter().enumerate() {
+            c.notes.push(p.make_note(
+                Ticks(i as i64 * PPQ / 2),
+                Ticks(3 * PPQ / 8),
+                *k,
+                127,
+            ));
+        }
+        assert!(app.exec(cantus_core::Command::InsertClip {
+            track,
+            clip: Box::new(c)
+        }));
+        play(app, &mut proc_, 3)
+    };
+    let peak = |x: &[f32]| x.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let alone = put(&mut app, &[69]);
+    let line = put(&mut app, &[69, 69, 69, 66]);
+    let over = 20.0 * cantus_dsp::math::log10((peak(&line) / peak(&alone)) as f64);
+    // each note's body, 50-150 ms after its start, re the note alone's
+    let lv = levels(&line);
+    let one = levels(&alone)[10..30].iter().sum::<f64>() / 20.0;
+    for i in 0..4 {
+        let at = i * 50; // 0.25 s in 5 ms levels
+        let body = lv[at + 10..at + 30].iter().sum::<f64>() / 20.0 - one;
+        println!("note {i}: body {body:+.1} dB re the note alone");
+        assert!(body > -6.0, "note {i} did not sound anew ({body:+.1} dB)");
+    }
+    println!("the line peaks {over:+.2} dB over its note alone");
+    assert!(over < 1.0, "the line peaks {over:+.1} dB over one note");
+}

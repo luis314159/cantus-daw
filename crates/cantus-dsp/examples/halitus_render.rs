@@ -10,6 +10,11 @@
 //!   vib=<cents> rate=<Hz> aire=<dB> tail=<s> seed=<n> rate_hz=<session rate> guard=0|1 gdrop gdip ghold gmax
 //!   sag=0|1 leak=0|1   (v24's sag and v23's leak; off for the tuner's breath search)
 //!   push=<x>           (the tongue's push, a trial's)
+//!   vtilt=<x>          (the vibrato's colour tilt, a trial's; with vib=)
+//!   vam=<dB> vamph=<deg> (the vibrato's level swing per 10 cents and its phase, a trial's)
+//!   out=0|1            (round 30: 0, the default, takes the instrument's `OUTPUT_DB` back, so the
+//!                       tools read the voice on its loudness law, the bits of DSP 49's renders;
+//!                       1: the instrument as it is heard)
 //! ```
 //!
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
@@ -59,6 +64,9 @@ fn render(line: &str) -> Result<String, String> {
     let mut shape = cantus_dsp::halitus::GuardShape::default();
     let mut rate = 48_000.0f32;
     let mut push = None;
+    let mut vtilt = None;
+    let mut vam: Option<(f64, f64)> = None;
+    let mut heard = false;
     for kv in &w[5..] {
         let (k, v) = kv.split_once('=').ok_or("k=v")?;
         let f = || v.parse::<f64>().map_err(|_| k.to_string());
@@ -81,18 +89,27 @@ fn render(line: &str) -> Result<String, String> {
             "ghold" => shape.hold_s = f()?,
             "gmax" => shape.max_acts = f()? as u32,
             "push" => push = Some(f()?),
+            "vtilt" => vtilt = Some(f()?),
+            "vam" => vam = Some((f()?, vam.map_or(180.0, |a| a.1))),
+            "vamph" => vam = Some((vam.map_or(0.0, |a| a.0), f()?)),
+            "out" => heard = f()? != 0.0,
             "rate_hz" => rate = f()? as f32,
             _ => return Err(format!("unknown {k}")),
         }
     }
     s.instrument = inst;
     s.seed = seed;
+    if !heard {
+        s.gain_db = -cantus_dsp::halitus::data::OUTPUT_DB;
+    }
     let mut c = Halitus::with_tables(rate, tables());
     c.set(&s);
     c.guard_off = !guard;
     c.sag_off = !sag;
     c.leak_off = !leak;
     c.push_override = push;
+    c.vib_tilt_override = vtilt;
+    c.vib_am_override = vam;
     if shape != cantus_dsp::halitus::GuardShape::default() {
         c.guard_shape = Some(shape);
     }

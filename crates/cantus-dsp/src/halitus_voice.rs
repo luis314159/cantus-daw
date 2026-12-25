@@ -295,7 +295,7 @@ pub struct Voice {
     pub ext_cents: f64,
     /// The note's own fine pitch (its tuning expression), cents.
     pub expr_cents: f64,
-    vib_tilt: f64,
+    pub vib_tilt: f64,
     k: usize,
     prev: Tick,
     cur: Tick,
@@ -487,7 +487,12 @@ impl Voice {
         let art = Articulation::of(s.inst, s.midi, s.dynamic);
         self.player
             .start(gamma, s.aire_db, s.vib_cents, s.vib_rate, s.seed, &art);
-        self.vib_tilt = if s.vib_cents != 0.0 { data::VIB.2 } else { 0.0 };
+        // round 30: the engine's own vibrato tilt (`VIB_TILT`), not the reference's `VIB.2`
+        self.vib_tilt = if s.vib_cents != 0.0 {
+            data::VIB_TILT[art.inst]
+        } else {
+            0.0
+        };
         self.level = math::powf(10.0, level_db / 20.0);
         self.piv = bd.piv;
         self.held_db = bd.held_db;

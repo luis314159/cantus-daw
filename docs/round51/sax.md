@@ -1331,6 +1331,132 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 30: one reed, one note; the vibrato's level; the instrument's output level (DSP 50, 2026-12-25)
+
+DSP 49's peaks over 0 dBFS (round 29b's last paragraph) came from two faults and a level. Each is fixed
+on its own, and the held note does not change: before its note-off every note of both saxophones, at
+every dynamic, is DSP 49's to the bit once the output constant is taken back (`tenor52.py`, seed 11,
+held 1.5 s: 160 of 160 alto cells and 160 of 160 tenor cells), and as heard it is DSP 49's times
+10^(-6.5/20) within 1.2e-7.
+So the held-note score of record is DSP 49's.
+
+**1. One reed, one note** (`halitus_unit.rs`). A tongued note used to start a second voice while the
+last one's release still sounded, and the two summed. Now a new tongued note stops every sounding voice,
+held or releasing; the reed closes under the tongue over 4 ms and the bore and the bell ring out. Slurs
+(legato on, a note held) are as before.
+
+- **The release, against the takes' ends.** First, which ends are natural: Good-sounds, Iowa 1997 pp
+  and mf, VCSL and 14 of Iowa's 32 ff ends decay into the room. TinySOL is trimmed at most notes,
+  Weresax ends above -20 dB and SaxTimbre is cut short, so they are left out. DSP 49's release held for
+  255-475 ms after the note-off and fell 20 dB at 690-710 ms. The fade now starts at the takes' knee
+  (`REL_START`, per class): from the note-off it stays within 3 dB for 40-90 ms and is 20 dB down at
+  140-290 ms. The knee sits 110-250 ms before the -20 dB point; the takes' sits 100-260 ms before it
+  (`rel52.py`).
+- **No click at the cut** (`click52.py`, `click53.py`: ff, alto 49 and 80, tenor 44 and 75, the
+  worst of 24 phases). Cutting a release (the new case): the largest sample step is 0.16-0.48 times
+  the note's own, and the band over 10 kHz is 10-17 dB under the note's own brightest 5 ms. Cutting a
+  held note (legato off, the path DSP 49 already had): 0.86-1.14 times, and over 10 kHz -1.6 to +1.0 dB
+  against the note's brightest frames. Rendering the new note alone and subtracting it shows where that
+  comes from: the new note is silent (-99 dB) for the first 20 ms after the cut, so the burst over 10 kHz
+  is the old note's own reed closing under the tongue, not the new note's attack.
+- **The note's meaning, end to end.** `inst_halitus.rs`: the sustain pedal changes no bit (Halitus
+  reads it only as a modulation source); a slur starts no voice; a tongued note starts one; a repeat at
+  the note-off sounds anew, its peak within 0.5 dB of the note alone and its body within 1.5 dB; a
+  staccato line peaks at most 0.67 dB (alto) and 0.48 dB (tenor) over one of its notes alone.
+  `halitus_e2e.rs` plays the same staccato line from a clip through `CantusApp` at 120 BPM. Chords do
+  not exist: the unit is one voice (`one_voice`).
+- **Open: a repeat sums with the last note's ring.** The tongued voice's bore and bell ring out on
+  their own voice, so a repeat of the same key adds to that ring at the same pitch. The ring alone is
+  3.5 dB under the note for the first 50 ms and 16 dB under at 50-200 ms (tenor 52, 0.2 s notes, the
+  line less the repeat rendered alone). The repeat's body reads +0.5 dB over the note alone in the
+  phrase tool and +1.2 dB in the engine's test, and its peak rises with it (+1.1 dB). Its peak over
+  its own body does not rise (-0.1 dB), and the test holds that. A real saxophone has one air column,
+  so the new note starts from the column's motion and does not stack on it. The plan: hand the cut
+  voice's bore to the new voice at the same key, or damp it under the tongue.
+
+**2. The vibrato's level** (`halitus_player.rs`, `VIB_AM`). Two readings had disagreed: tenor 47 ff
+"swung ±3.5 dB at 10 cents", and "the depth is already right at 0.95 dB per 10 cents". The first was the
+peak-to-peak of a 20 ms RMS on the tenor's lowest notes (6.7 dB = ±3.35); the second was the median,
+over the alto's notes only, of the harmonic sum's swing at the vibrato's rate (an amplitude). Mapped per
+note and dynamic on both saxophones (`vmap52.py`), DSP 49 swung alto mf/ff 0.45-2.34 dB and tenor ff
+0.88-2.98 dB (amplitude, per 10 cents), and peak to peak the tenor ff 2.2-6.7 dB against its takes'
+3.3-4.2.
+
+The cause was the port, not the bore. DSP 49 tilted its colour with the vibrato (`VIB.2`, -1.6 per
+unit of the wave) on the ladder of minimum-phase high shelves; moving a shelf's gain at the vibrato's
+rate moves the phase of each harmonic, which reads as frequency modulation in quadrature with the
+pitch. With the tilt off (`vibt52.py`) the pitch tracker reads 9.0 cents for 10 (it read 11-13 at the
+low notes), and the bore's own level swing is only 0.11-0.15 dB per 10 cents, so the whole swing and
+its -140° phase came from the tilt. The reference (`modal_sax.py`) tilts zero-phase bands. The idea of
+a build-up lag (`VIB_LAG`) is dropped with its cause.
+
+The fix: the colour tilt is off (`VIB_TILT` 0), and the breath's level follows the vibrato wave
+(`VIB_AM`: dB per 10 cents, and its phase against the pitch), only when the vibrato is on. A trial
+of the gain (`vama52.py`) lands the measured phase 8-12° after the gain's, and the depth 0.91 times
+the gain's, the same at every note. Chosen from the vibrato takes:
+
+| | gain (dB per 10 ct, phase) | engine, measured | takes |
+|---|---|---|---|
+| alto | 1.02, 153° | 0.93 dB, +159°; brightness 0.24 dB, +158° | 0.93 dB, +165° (Iowa anechoic ff, 32 notes) |
+| tenor | 1.64, 145° | 1.53 dB, +151°; brightness 0.09 dB | 1.53 dB, +153° (SaxTimbre pp-ff, VCSL mf) |
+
+Per note (`vmap52.py`, DSP 50, every third note, pp/mf/ff, seed 7, 10 cents), the harmonics' level at the
+vibrato's rate and the 20 ms RMS peak to peak:
+
+- alto: 0.73-1.55 dB at +154 to +168° at every note but two. 61 mf/ff (0.31, 0.02) and 76 mf/ff (0.54 at
+  -177°, 0.45 at -61°), where the bore's own swing runs against the gain. Peak to peak 1.8-3.5 dB
+  against Iowa's vibrato takes' 1.9 (their own plain takes 0.3-0.7; the engine's vibrato off 0.1-1.3);
+- tenor: 0.95-1.76 dB at +141 to +165° at every note; peak to peak 2.2-4.4 dB against the takes'
+  3.3-4.2 (DSP 49: 2.2-6.7, 47 ff the largest).
+
+Open: the brightness swing. Without the tilt the engine's brightness moves alto 0.24 dB at +159°
+(takes 0.66 at +168) and tenor 0.09 (takes 0.4-1.45). It needs a zero-phase tilt (linear-phase bands),
+a plan item.
+
+The vibrato off (the default) leaves every bit as it was.
+
+**3. The output level** (`OUTPUT_DB`, -6.5 dB, the whole instrument, both saxophones). The project's
+convention is `cantus-ui/tests/instrument_reference.rs`: each kind's new instance plays the staging triad
+(C4 E4 G4, velocity 100, 2 s) at -18.7 LUFS ±4.5, and Reed is in the list. At 0 dB the triad read alto
+-11.9 LUFS and tenor -13.4 (the engine's own triad, `halitus_level`, the same reading). The other sustained
+kinds sit at -18.5 to -20.0 (Organ -18.5, Wavetable -18.7, Analog -19.2, Sampler -19.2, BowedString
+-19.3, Fm -20.0; median -19.2). -6.5 dB puts the two saxophones at about -18.4 and -19.9, their mean at
+that median, not at the tolerance's edge. The tuning table, the tests' levels and the analysis tools read
+the voice on its law (`halitus_render` takes the constant back unless `out=1`).
+
+The highest peaks left, as heard (`peak53.py`, seeds 7 and 11-13; held ff at velocity 127, the scales
+at velocity 1.0), every control at its default:
+
+- alto: held ff -7.1 dBFS (76's start), tongued scale -7.0, slurred -7.5;
+- tenor: held ff -4.1 (48), tongued scale -4.2, slurred -4.6 (44-48).
+
+With the vibrato: at 10 cents the alto -7.3, the tenor -2.4. At its 40-cent maximum the alto reaches -3.8
+and the tenor +2.8 dBFS at 44-49 (crest 12 dB): the level's swing is linear in the depth, and the takes
+only show 7-11 cents. That is an open item: the swing past the takes' depth needs a reading of a wide
+vibrato before it is bent or capped.
+
+Halitus has shipped in no release (master and every beta tag are schema 106 and hold no Halitus), so no
+migration is needed.
+
+**Gates.** dsp halitus 42/42 with the goldens re-pinned (the coverage map: 98 of 816 cases at the known
+notes, as DSP 49); the engine's `inst_halitus`, `halitus_image`, `inst_contract`, `null_tests` and
+`rt_memory`; clippy and rustfmt clean. G8 60/60 on 16 seeds (core 36/36).
+
+- **The listening set** gains one FAIL: 07 (alto 68 ff, vibrato) GRAIN, its level moving 0.63 dB at
+  2-20 Hz against 0.31 for its one take (Iowa's vibrato A♭4 ff). That take is the third stillest of
+  Iowa's 32 vibrato takes (`grain53.py`: median 0.54, 90 % 0.77, largest 1.26 at 73). Its level swings
+  0.33 dB per 10 cents against the 32 takes' median of 0.93, which `VIB_AM` follows. The engine's 0.63
+  sits between the median and the 90th percentile of the 32.
+- **The battery** goes from 20 to 23 failures on 4 seeds: alto 56 mf DRY (a third seed, -49.6 dB), alto
+  78 ff AIR (one seed), tenor 60 mf BLUNT (one seed). The battery reads the whole render, release
+  included, and the release is the one thing that changed before its window ends. Cut at the
+  note-off, alto 56 mf, tenor 60 mf and alto 78 ff read the same in DSP 49 and DSP 50 to the
+  hundredth: rise, attack peak, air 1-2 and 2-4 kHz. Read whole, DSP 49's long release had been
+  counted as part of the steady note.
+- **The app's tests** (`instrument_reference`, `halitus_e2e`) need `cantus-ui`, which builds only in the
+  common queue. They were queued when this was committed, and their result is added below when they run.
+- **CPU**: one voice 1.23 times Arcus's cello timed beside it (the gate is 2), on a loaded machine.
+
 ## Round 29b: the alto's level, note to note, from the takes (DSP 49, 2026-12-24)
 
 **Why.** DSP 48's first build put mf above f at four notes, and every gate was still green. The cause

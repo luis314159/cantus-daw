@@ -380,6 +380,14 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 30** (`DSP_VERSION` 50): **one reed, one note; the vibrato's level; the output level.**
+  A new tongued note stops every sounding voice, its release included (a saxophone has one reed),
+  and the release fades from the natural takes' knee (`REL_START`). The vibrato no longer tilts the
+  colour on the minimum-phase shelves (that phase-modulated the harmonics and made the level swing
+  and its phase); the breath's level follows the vibrato wave instead (`VIB_AM`, from the vibrato
+  takes), only with the vibrato on. The whole instrument is lowered by one constant (`OUTPUT_DB`,
+  -6.5 dB) so both saxophones meet `instrument_reference` (-18.7 LUFS ±4.5) where the other
+  sustained kinds sit; before its note-off every note is DSP 49's times that constant.
 - **Round 29b** (`DSP_VERSION` 49): **the alto's level, note to note.** The tuner's loudness law
   is flat across the range; real saxophones are not, and the top notes had drifted under the law.
   Every alto entry's level moves to the law plus one profile pooled from every alto session at every
@@ -547,7 +555,7 @@ named after the instrument. Commits and work folders from before the rename say 
     the reference's, the release's knots, and the sag's law to 1e-9;
   - `halitus::tests_engine`: pitch and octave on both instruments and at 44.1 kHz, block size
     to the bit at 48 and 44.1 kHz, every control null at its default, velocity soft to loud,
-    the fold, the rest, tonguing;
+    the fold, the rest, tonguing, and a tongued note that stops the last one's release;
   - `halitus::guard`: the guard never acts on the note itself, acts on its octave once
     settled, rests between acts and stops after two; the dip falls, holds and returns.
     `tests_engine` holds alto 56 ff in its octave on eight seeds at 8.6 s, block size to the
@@ -555,12 +563,13 @@ named after the instrument. Commits and work folders from before the rename say 
 - `cantus-engine`:
   - `inst_halitus`: a line block-size independent and deterministic at 48 and 44.1 kHz, every
     key at its default null, 12-TET null, a breath controller moving the dynamic, exact
-    silence and rest as new, headroom;
+    silence and rest as new, headroom; a staccato line peaks no higher than its notes alone; the
+    pedal holds no note, a slur stays a slur and a repeat sounds anew (round 30);
   - `halitus_image`;
   - the kind-wide `inst_contract` and `rt_memory`.
 - `cantus-ui`: `halitus_e2e`, through `CantusApp::assemble`. It checks the picker in both
   languages; it checks that a note on a new Halitus track is at its pitch and octave; and it
-  checks the tenor preset's note.
+  checks the tenor preset's note; a staccato line from a clip sounds each note and peaks as one (round 30).
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
   `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28, once for round 7
   with `DSP_VERSION` 29, once for round 8 with `DSP_VERSION` 30, once for round 9 with

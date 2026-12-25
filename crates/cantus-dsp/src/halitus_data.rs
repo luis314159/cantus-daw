@@ -140,6 +140,21 @@ pub const SLUR_LOSS: [f64; 2] = [0.9, 0.9];
 /// Over twice the slur the mouth pressure dips to (1 - this) at its middle, per instrument
 /// (the takes' level dips 4 dB as the fingering changes).
 pub const SLUR_DIP: [f64; 2] = [0.15, 0.15];
+/// Round 30 (the engine's own): the release starts this far into `REL_BREATH`, s, per class
+/// (soft, mid, loud), the breath taken up to its level there: the takes' knee, where their
+/// fall turns faster than 30 dB/s; before it the takes ease off as the player's diminuendo.
+pub const REL_START: [f64; 3] = [0.44, 0.56, 0.575];
+/// Round 30 (the engine's own): the vibrato's colour tilt on the ladder per instrument (alto,
+/// tenor), in place of the reference's `VIB.2`. The reference tilts zero-phase bands; the
+/// ladder's shelves, their gains moved at the vibrato's rate, also move the harmonics' phase,
+/// a frequency swing in quadrature that bent the heard pitch (10 cents read 11-13) and set
+/// the level's swing 40-60 degrees off the takes'. The level's swing is `VIB_AM` instead.
+pub const VIB_TILT: [f64; 2] = [0.0, 0.0];
+/// Round 30 (the engine's own): the vibrato's swing of the level, per instrument (alto, tenor):
+/// dB per 10 cents and its phase re the pitch's wave, degrees; a gain on the output.
+pub const VIB_AM: [(f64, f64); 2] = [(1.02, 153.0), (1.64, 145.0)];
+/// Round 30 (the engine's own): the whole instrument's output, dB, both saxophones alike.
+pub const OUTPUT_DB: f64 = -6.5;
 /// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,
 /// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is
 /// the larger of this and the dynamic's.

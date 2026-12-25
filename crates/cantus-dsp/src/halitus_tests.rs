@@ -266,19 +266,27 @@ fn round_five_terms_are_the_references_tables() {
 }
 
 #[test]
-fn the_release_follows_the_anechoic_takes_breath() {
+fn the_release_follows_the_anechoic_takes_breath_from_their_knee() {
     use super::bore::{release_fade, release_stop};
-    // v27: REL_IOWA_BREATH's knots, the loud class
+    use super::data::{REL_BREATH, REL_START};
     let db = |x: f64| crate::math::powf(10.0, x / 20.0);
+    // v27: REL_IOWA_BREATH's knots, the loud class; round 30: read from the knee, the breath
+    // re its level there (0.575 s in: between -2.7 dB at 0.5 and -4.9 at 0.6)
     assert_eq!(release_fade(2, -0.1), 1.0);
-    assert!((release_fade(2, 0.5) - db(-2.7)).abs() < 1e-12);
-    assert!((release_fade(1, 0.2) - db(-0.3)).abs() < 1e-12);
-    assert!((release_fade(0, 0.75) - db(-31.0)).abs() < 1e-12);
-    // carried on at the last slope to -70 dB, then cut
-    let stop = release_stop(2);
-    assert!((stop - (0.85 + 24.7 / 130.0)).abs() < 1e-9, "{stop}");
-    assert!((release_fade(2, stop - 1e-9) - db(-70.0)).abs() < 1e-6);
-    assert_eq!(release_fade(2, stop), 0.0);
+    assert_eq!(release_fade(2, 0.0), 1.0);
+    let at = -2.7 + (-4.9 + 2.7) * (0.575 - 0.5) / 0.1;
+    assert!((release_fade(2, 0.6 - 0.575) - db(-4.9 - at)).abs() < 1e-12);
+    assert!((release_fade(2, 0.75 - 0.575) - db(-31.7 - at)).abs() < 1e-12);
+    for k in 0..3 {
+        // the stop is quick: the breath 3 dB down within 0.12 s of the note-off (it was 0.4 s)
+        assert!(release_fade(k, 0.12) < db(-3.0), "class {k}");
+        // carried on at the last slope to -70 dB re steady, then cut
+        let last = REL_BREATH[k][REL_BREATH[k].len() - 1].1;
+        let stop = release_stop(k);
+        assert!((stop - (last - REL_START[k])).abs() < 1e-12);
+        assert!(release_fade(k, stop - 1e-9) > 0.0);
+        assert_eq!(release_fade(k, stop), 0.0);
+    }
     assert!(release_stop(0) > release_stop(2));
 }
 

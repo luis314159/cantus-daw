@@ -60,7 +60,26 @@ ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)},
           "slur_ms": {"alto": 8.0, "tenor": 8.0},
           "slur_loss": {"alto": 0.9, "tenor": 0.9},
           # round 25 part 4: the breath dip fitted with the split radiation (calibration takes)
-          "slur_dip": {"alto": 0.15, "tenor": 0.15}}
+          "slur_dip": {"alto": 0.15, "tenor": 0.15},
+          # round 30 (DSP 50): the release starts at the takes' knee, s into v27's breath curve
+          # per class (soft, mid, loud): the anechoic and natural ends (Iowa 1997 mf/pp, Iowa ff,
+          # GS, VCSL; `rust-work\\r29\\rel52.py`) ease off 0.2-0.7 s before they stop, and
+          # turn faster than 30 dB/s 100-260 ms before they are 20 dB down; the ease is the
+          # player's diminuendo, inside the note; the note-off is the stop
+          "rel_start": (0.44, 0.56, 0.575),
+          # round 30: the vibrato's colour tilt on the ladder (dB an octave per instrument), in place
+          # of the reference's: the ladder's moving shelves bend the pitch (`rust-work\r29\vibt52.py`)
+          "vib_tilt": {"alto": 0.0, "tenor": 0.0},
+          # round 30: the vibrato's swing of the level (dB per 10 cents, phase re the pitch's wave), a
+          # gain: the takes' (`rust-work\\r29\\vib52.py`): Iowa 1997's anechoic alto ff 0.93 dB per 10
+          # cents at +165 degrees (32 notes); the tenor's six source-dynamic rows (SaxTimbre pp-ff, VCSL
+          # mf) median 1.53 at +153; less the 12 (alto) and 8 (tenor) degrees the bore's build-up adds
+          # (`vama52.py`: the phase read is the gain's + 8-12) and the tracker's 0.91 per 1.0
+          "vib_am": {"alto": (1.02, 153.0), "tenor": (1.64, 145.0)},
+          # round 30: the whole instrument's output, dB (both saxophones alike): the staging triad
+          # (instrument_reference.rs, -18.7 LUFS +-4.5) read -11.9 (alto) and -13.4 (tenor) at 0;
+          # the sustained kinds sit at -18.5 to -20.0 (median -19.2); -6.5 puts the pair's mean there
+          "output_db": -6.5}
 
 
 def g_exact(f, f0, ds):
@@ -406,6 +425,23 @@ def build():
       "/// Over twice the slur the mouth pressure dips to (1 - this) at its middle, per instrument\n"
       "/// (the takes' level dips 4 dB as the fingering changes).\n"
       f"pub const SLUR_DIP: [f64; 2] = [{fl(ENGINE['slur_dip']['alto'])}, {fl(ENGINE['slur_dip']['tenor'])}];\n")
+    rst, vt = ENGINE["rel_start"], ENGINE["vib_tilt"]
+    w("/// Round 30 (the engine's own): the release starts this far into `REL_BREATH`, s, per class\n"
+      "/// (soft, mid, loud), the breath taken up to its level there: the takes' knee, where their\n"
+      "/// fall turns faster than 30 dB/s; before it the takes ease off as the player's diminuendo.\n"
+      f"pub const REL_START: [f64; 3] = [{', '.join(fl(x) for x in rst)}];\n"
+      "/// Round 30 (the engine's own): the vibrato's colour tilt on the ladder per instrument (alto,\n"
+      "/// tenor), in place of the reference's `VIB.2`. The reference tilts zero-phase bands; the\n"
+      "/// ladder's shelves, their gains moved at the vibrato's rate, also move the harmonics' phase,\n"
+      "/// a frequency swing in quadrature that bent the heard pitch (10 cents read 11-13) and set\n"
+      "/// the level's swing 40-60 degrees off the takes'. The level's swing is `VIB_AM` instead.\n"
+      f"pub const VIB_TILT: [f64; 2] = [{fl(vt['alto'])}, {fl(vt['tenor'])}];\n"
+      "/// Round 30 (the engine's own): the vibrato's swing of the level, per instrument (alto, tenor):\n"
+      "/// dB per 10 cents and its phase re the pitch's wave, degrees; a gain on the output.\n"
+      f"pub const VIB_AM: [(f64, f64); 2] = [({fl(ENGINE['vib_am']['alto'][0])}, {fl(ENGINE['vib_am']['alto'][1])}), "
+      f"({fl(ENGINE['vib_am']['tenor'][0])}, {fl(ENGINE['vib_am']['tenor'][1])})];\n"
+      "/// Round 30 (the engine's own): the whole instrument's output, dB, both saxophones alike.\n"
+      f"pub const OUTPUT_DB: f64 = {fl(ENGINE['output_db'])};\n")
     lp = ENGINE["low_push"]
     w("/// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,\n"
       "/// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is\n"

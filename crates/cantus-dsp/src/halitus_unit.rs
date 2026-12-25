@@ -61,6 +61,12 @@ pub struct Halitus {
     pub leak_off: bool,
     /// Another tongue push for the next notes (the tools' trials); never set by the engine.
     pub push_override: Option<f64>,
+    /// A trial's vibrato colour tilt for the next notes (`data::VIB.2`'s; the tools'); never set
+    /// by the engine.
+    pub vib_tilt_override: Option<f64>,
+    /// A trial's swing of the level with the vibrato (dB per 10 cents, degrees) for the next
+    /// notes (the tools'); never set by the engine.
+    pub vib_am_override: Option<(f64, f64)>,
     /// Another slur, (length ms, loss, breath dip) (the tools' trials, round 25); never set by
     /// the engine.
     pub slur_override: Option<(f64, f64, f64)>,
@@ -110,6 +116,8 @@ impl Halitus {
             sag_off: false,
             leak_off: false,
             push_override: None,
+            vib_tilt_override: None,
+            vib_am_override: None,
             slur_override: None,
             register_map_off: false,
             lim_trial: None,
@@ -241,9 +249,11 @@ impl Halitus {
                 return;
             }
         }
-        // one reed: the note that sounds is tongued shut
+        // one reed: the note that sounds is tongued shut, held or in its release (round 30:
+        // a release still sounding went on under the new note, and the two summed to 5-6 dB
+        // over either; the tongue on the reed stops both). Its bore and radiation ring out.
         for v in &mut self.voices {
-            if v.active && !v.player.released() {
+            if v.active {
                 v.cut();
             }
         }
@@ -269,6 +279,14 @@ impl Halitus {
         v.start(t, &start, key, id, self.order);
         if let Some(p) = self.push_override {
             v.player.set_push(p);
+        }
+        if let Some(x) = self.vib_am_override {
+            v.player.set_vib_am(x);
+        }
+        if let Some(x) = self.vib_tilt_override {
+            if v.player.vib_cents != 0.0 {
+                v.vib_tilt = x;
+            }
         }
         v.guard.off = self.guard_off;
         if let Some(sh) = self.guard_shape {
@@ -339,8 +357,10 @@ impl Halitus {
         for v in &mut self.voices {
             wrote |= v.render(t, out);
         }
-        let g = if self.s.gain_db != 0.0 {
-            crate::math::powf(10.0, self.s.gain_db / 20.0) as f32
+        // round 30: the whole instrument's output (`OUTPUT_DB`), then the user's gain
+        let db = self.s.gain_db + super::data::OUTPUT_DB;
+        let g = if db != 0.0 {
+            crate::math::powf(10.0, db / 20.0) as f32
         } else {
             1.0
         };

@@ -532,29 +532,35 @@ impl Breath {
 
 /// v27's release: the breath `s` seconds after the note-off for dynamic class `k`, the
 /// class's knots ([`data::REL_BREATH`], dB) interpolated in time, cut to nothing at the last.
+/// Round 30: the note-off is the stop, so the curve is read from [`data::REL_START`] on, the
+/// breath re its level there (the ease before it is the player's diminuendo, inside the note).
 pub fn release_fade(k: usize, s: f64) -> f64 {
     if s < 0.0 {
         return 1.0;
     }
     let kn = data::REL_BREATH[k];
-    let last = kn[kn.len() - 1];
-    if s >= last.1 {
+    let s0 = data::REL_START[k];
+    if s + s0 >= kn[kn.len() - 1].1 {
         return 0.0;
     }
+    math::powf(10.0, (knots_db(kn, s + s0) - knots_db(kn, s0)) / 20.0)
+}
+
+/// The knots' dB at `s` (straight between them).
+fn knots_db(kn: &[(f64, f64)], s: f64) -> f64 {
     let j = kn
         .iter()
         .position(|q| q.1 > s)
         .unwrap_or(kn.len() - 1)
         .max(1);
     let (a, b) = (kn[j - 1], kn[j]);
-    let db = a.0 + (b.0 - a.0) * (s - a.1) / (b.1 - a.1);
-    math::powf(10.0, db / 20.0)
+    a.0 + (b.0 - a.0) * (s - a.1) / (b.1 - a.1)
 }
 
 /// When class `k`'s breath stops (its last knot, -70 dB), s after the note-off.
 pub fn release_stop(k: usize) -> f64 {
     let kn = data::REL_BREATH[k];
-    kn[kn.len() - 1].1
+    kn[kn.len() - 1].1 - data::REL_START[k]
 }
 
 fn take2(y: Vec<f64>, pre: usize) -> Vec<f64> {

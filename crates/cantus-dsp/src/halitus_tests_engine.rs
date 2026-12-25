@@ -499,3 +499,59 @@ fn v41s_tenor_b_flat_2_carries_its_fundamental_as_its_takes_do() {
         );
     }
 }
+
+/// Round 30: one reed, one note. A note tongued 60 ms after the last one's note-off stops that
+/// note's release (it went on under the new note, and the two summed 5-6 dB over either): the
+/// second note peaks no higher than it does alone, and the first one's reed is cut.
+#[test]
+fn a_tongued_note_stops_the_last_one_s_release() {
+    for inst in [Instrument::Alto, Instrument::Tenor] {
+        let key = if inst == Instrument::Alto { 69 } else { 60 };
+        let s = Settings {
+            instrument: inst,
+            seed: 13,
+            ..Settings::default()
+        };
+        let sr = 48_000usize;
+        let (on2, off1) = ((0.30 * sr as f64) as usize, (0.24 * sr as f64) as usize);
+        let n = (0.9 * sr as f64) as usize;
+        let mut pair = Halitus::new(48_000.0);
+        pair.set(&s);
+        let (mut a, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+        pair.note_on(key, 1.0, 1);
+        pair.process(&mut a[..off1], &mut r[..off1]);
+        pair.note_off(key, 1);
+        pair.process(&mut a[off1..on2], &mut r[off1..on2]);
+        pair.note_on(key, 1.0, 2);
+        pair.process(&mut a[on2..], &mut r[on2..]);
+        let mut alone = Halitus::new(48_000.0);
+        alone.set(&s);
+        let mut b = vec![0.0f32; n - on2];
+        let mut rb = vec![0.0f32; n - on2];
+        alone.note_on(key, 1.0, 2);
+        alone.process(&mut b, &mut rb);
+        let peak = |x: &[f32]| x.iter().fold(0.0f32, |m, v| m.max(v.abs())) as f64;
+        let db = |x: f64| 20.0 * crate::math::log10(x);
+        let (p2, p1) = (peak(&a[on2..]), peak(&b));
+        assert!(
+            db(p2 / p1) < 0.5,
+            "{inst:?}: {:.1} dB over the note alone",
+            db(p2 / p1)
+        );
+        // 50 ms after the second note starts, the first one's sound is the bore ringing out:
+        // the pair and the note alone differ by less than the note alone's own level
+        let w = (0.05 * sr as f64) as usize..(0.25 * sr as f64) as usize;
+        let rms = |x: &[f32]| {
+            (x.iter().map(|v| *v as f64 * *v as f64).sum::<f64>() / x.len() as f64).sqrt()
+        };
+        let diff: Vec<f32> = a[on2..][w.clone()]
+            .iter()
+            .zip(&b[w.clone()])
+            .map(|(x, y)| x - y)
+            .collect();
+        assert!(
+            db(rms(&diff) / rms(&b[w])) < -12.0,
+            "{inst:?}: the last note still sounds under the new one"
+        );
+    }
+}

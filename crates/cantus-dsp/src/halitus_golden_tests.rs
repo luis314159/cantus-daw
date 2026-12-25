@@ -134,9 +134,16 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// -13.71 -> -14.90 dBFS, max |Δ| 0.117, the difference -15.9 dB re the old; the tongued alto
 /// -13.65 -> -14.90, max |Δ| 0.112, -15.9 dB; the tenor did not move. 48's:
 /// 0x2496_637a_c28d_e035 and 0x2753_cc8b_1d9b_7455.
-const GOLDEN_ALTO: u64 = 0x6e69_1044_59f3_e0ed;
-const GOLDEN_ALTO_TONGUED: u64 = 0x854a_5400_dddd_19d5;
-const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
+/// `DSP_VERSION` 50 (round 30: the output 6.5 dB down, the release from the takes' knee, the
+/// vibrato's level without the colour tilt): every phrase is 49's times 10^(-6.5/20) up to its
+/// note-off (the alto's two, sample 84 000) or its vibrato (the tenor's, sample 7 453); then the
+/// shorter release (alto) and the vibrato's level (tenor) part. The slurred alto -14.90 -> -22.61
+/// dBFS RMS (peak -4.32 -> -10.82), the tongued alto -14.90 -> -22.78 (-4.71 -> -11.21), the tenor
+/// -14.78 -> -22.54 (-1.80 -> -9.01); against 49's times the constant the difference is -6.6, -6.1
+/// and -5.8 dB. 49's: 0x6e69_1044_59f3_e0ed, 0x854a_5400_dddd_19d5 and 0x82ff_5268_6c7a_f2e5.
+const GOLDEN_ALTO: u64 = 0xa202_747e_7a4c_7165;
+const GOLDEN_ALTO_TONGUED: u64 = 0x5165_acfe_7fdf_18cd;
+const GOLDEN_TENOR: u64 = 0x406c_2442_a17e_bb91;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {

@@ -273,6 +273,9 @@ pub struct Player {
     acc_inst: usize,
     pub vib_cents: f64,
     pub vib_rate: f64,
+    /// Round 30: the vibrato's swing of the level, (dB per 10 cents, phase re the pitch's wave,
+    /// degrees) (`data::VIB_AM`; 0 with the vibrato off): a gain on the output, no phase moved.
+    vib_am: (f64, f64),
     // the tick's interpolation: the wanders at this tick and the next
     wg: (f64, f64),
     wz: (f64, f64),
@@ -320,6 +323,7 @@ impl Player {
             acc_inst: 0,
             vib_cents: 0.0,
             vib_rate: data::VIB.1,
+            vib_am: (0.0, 0.0),
             wg: (0.0, 0.0),
             wz: (0.0, 0.0),
             overshoot: 1.0,
@@ -367,6 +371,11 @@ impl Player {
         self.t_stop = art.release_stop();
         self.vib_cents = vib_cents;
         self.vib_rate = vib_rate;
+        self.vib_am = if vib_cents != 0.0 {
+            data::VIB_AM[art.inst]
+        } else {
+            (0.0, 0.0)
+        };
         self.wander_g.seed(seed.wrapping_add(1));
         self.wander_z.seed(seed.wrapping_add(2));
         self.pitch.seed(seed.wrapping_add(3));
@@ -429,6 +438,14 @@ impl Player {
     pub fn release(&mut self) {
         if self.off.is_none() {
             self.off = Some(self.t);
+        }
+    }
+
+    /// A trial's swing of the level with the vibrato (dB per 10 cents, degrees; the tools'): only
+    /// while the vibrato is on.
+    pub fn set_vib_am(&mut self, x: (f64, f64)) {
+        if self.vib_cents != 0.0 {
+            self.vib_am = x;
         }
     }
 
@@ -595,6 +612,14 @@ impl Player {
                 oc -= a * math::exp(-(s - data::TONGUE_MS / 1000.0).max(0.0) / tau);
             }
         }
+        // round 30: the vibrato's swing of the level, a gain (its phase a time shift of the wave)
+        let b = if self.vib_am.0 != 0.0 {
+            let lead = self.vib_am.1 / 360.0 / self.vib_rate;
+            let db = self.vib_am.0 * self.vib_cents / 10.0 * vib_wave(s + lead, self.vib_rate);
+            b * math::exp2(db * (std::f64::consts::LOG2_10 / 20.0))
+        } else {
+            b
+        };
         Tick {
             cents,
             r: b - 1.0,
