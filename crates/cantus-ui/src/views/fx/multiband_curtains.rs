@@ -1489,7 +1489,9 @@ fn small(b: usize, field: &str, label: &'static str, i: usize, top: f32, col: Co
         label: Src::Key(label),
         cx: 681.0 + cw * (i as f32 + 0.5),
         top,
-        cy: top + 32.0,
+        // The ring 4 points under the board's (r51, Modulus's second pass): its default's
+        // notch 3.8 points under the name (0.33 em), not touching it («ticked»).
+        cy: top + 36.0,
         r: 25.0,
         sw: 3.4,
         cw: 66.0,

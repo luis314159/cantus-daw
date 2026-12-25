@@ -1056,7 +1056,9 @@ fn cell(
             b,
             s,
             m,
-            (cx, kn.cell.1 + 2.0 + 11.0),
+            // 2 points over the board's (r51, Modulus's second pass): the top tick of its
+            // scale 0.3 em or more under the letters at every scale («ticked»).
+            (cx, kn.cell.1 + 2.0 + 9.0),
             kn.cell.2 + 20.0,
             Align2::CENTER_CENTER,
             Src::Key(kn.label),

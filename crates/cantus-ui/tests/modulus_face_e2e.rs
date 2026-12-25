@@ -115,7 +115,9 @@ impl Rig {
             .clear();
     }
 
-    /// A frame, and every word it painted that shows, with its rectangle.
+    /// A frame of the editor alone at its own scale (as a screenshot draws it: in the app
+    /// the workspace's tab sizes it), and every word it painted that shows, with its
+    /// rectangle.
     fn words(&mut self) -> Vec<(String, egui::Rect)> {
         let mut buf = vec![0f32; 800 * 2];
         self.proc_.process(&mut buf, 2);
@@ -126,8 +128,16 @@ impl Rig {
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
         };
+        let k = cantus_ui::kit::shell::Shell::new(("inst", self.track.0)).scale(&self.ctx);
+        let window = egui::Rect::from_min_size(
+            egui::pos2(40.0, 40.0),
+            cantus_ui::views::inst::editor_size(InstrumentKind::Fm) * k,
+        );
         let app = &mut self.app;
-        let mut full = self.ctx.run_ui(input, |ui| app.frame(ui));
+        let mut full = self.ctx.run_ui(input, |ui| {
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(window));
+            cantus_ui::views::inst::window_in(app, &mut child);
+        });
         full.textures_delta.clear();
         fn walk(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
             match shape {
@@ -548,7 +558,8 @@ fn macro_names_keep_the_panel_margin_in_every_preset() {
     let mut names_seen = 0;
     for locale in [Locale::En, Locale::Es] {
         let mut r = Rig::with(locale);
-        r.screen = egui::vec2(2400.0, 1700.0);
+        // Room for the window at 200 % (a smaller screen would fit it smaller).
+        r.screen = egui::vec2(3600.0, 2600.0);
         for k in [0.75f32, 1.0, 2.0] {
             cantus_ui::kit::shell::Shell::new(("inst", r.track.0)).set_scale(&r.ctx, k);
             for fp in presets {
@@ -556,6 +567,9 @@ fn macro_names_keep_the_panel_margin_in_every_preset() {
                 r.app.apply_inst_spec(r.track, &spec, "cmd.fx_preset");
                 r.app.inst.fm.algo.macro_page = 0;
                 r.idle(3);
+                for _ in 0..2 {
+                    r.words();
+                }
                 let tag = format!("{locale:?} {:.0} % {}", k * 100.0, fp.label_key);
                 // The names the preset gives its macros, as the face writes them.
                 let want: Vec<String> = (0..8)
@@ -570,8 +584,12 @@ fn macro_names_keep_the_panel_margin_in_every_preset() {
                         break;
                     }
                     let band = r.control("macros.band");
-                    // The face's own scale (the window may stand a little smaller than asked).
-                    let k = band.width() / 292.0;
+                    // The face at the scale asked, not fitted smaller to the screen.
+                    let shown = band.width() / 292.0;
+                    if (shown - k).abs() > 0.02 * k {
+                        failures.push(format!("{tag}: the face at {shown:.2}, not {k:.2}"));
+                    }
+                    let k = shown;
                     let knobs: Vec<egui::Rect> = r
                         .hits()
                         .controls

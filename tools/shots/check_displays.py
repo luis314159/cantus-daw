@@ -33,8 +33,9 @@ without its words). For each word inside the shot's region (a unit's window, or 
   cedilla (round 51, Modulus's second pass). A mark is a piece of the ground at `TICK_INK`:1
   or more on the word's ground, of three pixels or more, lying whole within `TICK_REACH` of
   an em of the word, no wider or taller than `TICK_SIZE` of an em (lines, frames, rings,
-  plots and knobs run past and are no marks), wholly over or under the word's ink and inside
-  its columns (a dot beside a word is its lamp, a notch beside a number its scale). A word
+  plots and knobs run past and are no marks), no wider than tall (a dash of a dashed line is
+  none), wholly over or under the word's ink and inside its columns (a dot beside a word is
+  its lamp, a notch beside a number its scale). A word
   that is a number is a scale's: its notch is its own.
 
 Exemptions: `tools/shots/display_exempt.tsv` (case substring, kind, word regex, reason) —
@@ -397,7 +398,10 @@ def tick_gaps(shot, t):
             continue
         if len(comp) < 3 or max(xs) - min(xs) + 1 > size or max(ys) - min(ys) + 1 > size:
             continue
-        # Over or under the letters, inside their columns.
+        # A tick stands up (a dash of a dashed line lies flat), over or under the letters,
+        # inside their columns.
+        if max(xs) - min(xs) > max(ys) - min(ys):
+            continue
         cx = (min(xs) + max(xs)) / 2
         if not (ix0 <= cx <= ix1) or not (max(ys) < iy0 or min(ys) > iy1):
             continue

@@ -1307,11 +1307,9 @@ const KNOB_R: f32 = 26.0;
 /// the shown macros, its knob's centre and its name's room, on the board. Two to a page at
 /// the board's places when their names fit there whole; two nearer the edges, the names
 /// sharing the room between, when they fit at 0.85 of their size or more; else one to a page.
-/// Every name ends 10 points inside the panel (its left margin) and 4 before the next knob;
-/// laid out to end 6 points before that, for at 200 % a name sets up to 5 points wider than
-/// its measure here (the test's).
+/// Every name ends 10 points inside the panel (its left margin) and 4 before the next knob.
 fn macro_pages(widths: &[f32]) -> Vec<Vec<(usize, f32, f32)>> {
-    const RIGHT: f32 = 284.0;
+    const RIGHT: f32 = 290.0;
     const NAME: f32 = 28.0;
     const GAP: f32 = 4.0;
     let mut out = Vec::new();
