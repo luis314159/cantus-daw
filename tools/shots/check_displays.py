@@ -13,6 +13,7 @@ without its words). For each word inside the shot's region (a unit's window, or 
   its box; the word's reading is its worst glyph; text needs 4.5:1;
 - **crossed** — a sharp edge in the ground under the word's glyphs (adjacent pixels at
   1.6:1 or more, three or more such pixels): a line, a tick or a fill's edge under or over it;
+  a material's grain (specks of 1–2 px) is no line and is not counted (`SPECK`);
 - **cut** — a «…», or a glyph that should show (2:1 or more on its ground) but whose pixels in
   the shot do not differ from the ground: clipped or covered;
 - **collision** — two words' glyph boxes overlapping (an engraved word's shadow, the same
@@ -59,6 +60,8 @@ from PIL import Image, ImageDraw
 TEXT = 4.5
 EDGE = 1.6
 EDGE_PIXELS = 3
+# A mark under a word is a line or a tick when it runs this many pixels or more; less is grain.
+SPECK = 3
 # Round 51 (Spatium's second pass): the least room between two words on one line, in ems of
 # the smaller word's font height, ink to ink. Measured on the units' shots at 100 %: words
 # the boards part stand 0.28 em apart or more (Comprimo's «dBFS −20», Delay's «PULSO 1.1»),
@@ -193,17 +196,48 @@ class Shot:
         return tuple(int(median(p[i] for p in px)) for i in range(3))
 
     def edges(self, b):
-        """Sharp edges in the ground inside the box: adjacent pixels at EDGE:1 or more."""
+        """Sharp edges in the ground inside the box: adjacent pixels at EDGE:1 or more, counted
+        only where the odd pixel of the pair (the one farther from the box's median) belongs
+        to a mark of SPECK px or more in extent. A material's grain (a paper's 1–2 px specks)
+        has edges of its own but draws nothing through a word; a line, a tick or a fill's
+        edge does (round 51, the batch-5 check: Discrimen's and Speculum's Paper grain)."""
         x0, y0, x1, y1 = self.clamp(b)
-        n = 0
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                l0 = lum(self.gp[x, y])
-                if x + 1 < x1 and ratio_l(l0, lum(self.gp[x + 1, y])) >= EDGE:
-                    n += 1
-                if y + 1 < y1 and ratio_l(l0, lum(self.gp[x, y + 1])) >= EDGE:
-                    n += 1
-        return n
+        if x1 <= x0 or y1 <= y0:
+            return 0
+        # A mark's extent is measured SPECK px past the box too (a dash cut by a glyph's box).
+        X0, Y0, X1, Y1 = self.clamp((x0 - SPECK, y0 - SPECK, x1 + SPECK, y1 + SPECK))
+        ls = {(x, y): lum(self.gp[x, y]) for y in range(Y0, Y1) for x in range(X0, X1)}
+        mid = median(ls.values())
+        pairs = []
+        for (x, y), l0 in ls.items():
+            for q in ((x + 1, y), (x, y + 1)):
+                l1 = ls.get(q)
+                if l1 is not None and ratio_l(l0, l1) >= EDGE:
+                    odd = (x, y) if abs(l0 - mid) >= abs(l1 - mid) else q
+                    pairs.append(((x, y), odd))
+        marked = {o for _, o in pairs}
+        extent = {}
+        for start in marked:
+            if start in extent:
+                continue
+            comp, todo = [start], [start]
+            extent[start] = None
+            while todo:
+                cx, cy = todo.pop()
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        nq = (cx + dx, cy + dy)
+                        if nq in marked and nq not in extent:
+                            extent[nq] = None
+                            comp.append(nq)
+                            todo.append(nq)
+            xs = [c[0] for c in comp]
+            ys = [c[1] for c in comp]
+            e = max(max(xs) - min(xs), max(ys) - min(ys)) + 1
+            for c in comp:
+                extent[c] = e
+        inside = lambda c: x0 <= c[0] < x1 and y0 <= c[1] < y1  # noqa: E731
+        return sum(1 for a, o in pairs if inside(a) and extent[o] >= SPECK)
 
     def ink_edge(self, b, right):
         """The glyph box's last (right) or first ink column: where the shot leaves its
