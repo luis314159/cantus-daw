@@ -703,3 +703,9 @@ fn unda() {
         failures.join("\n")
     );
 }
+
+// r51:faces6 — Cribrum's sieve.
+#[test]
+fn cribrum() {
+    fits(EffectKind::AutoFilter);
+}
