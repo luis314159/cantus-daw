@@ -967,9 +967,9 @@ pub(super) fn column_cell(
             s,
             m,
             wd,
-            // A point over the board's 10 so a descender keeps clear of a ring's default
-            // notch at the top (Odd / even, Detune) at every scale.
-            (x, top + 9.0),
+            // 1.8 points over the board's 10 so a descender keeps 0.2 em clear of a ring's
+            // default notch at the top (Odd / even, Detune) at every scale.
+            (x, top + 8.2),
             92.0,
             Align2::CENTER_CENTER,
             &word,
