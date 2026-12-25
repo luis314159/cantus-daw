@@ -29,7 +29,8 @@ their EQ and their sends.
    Ctrl+wheel — fixes 32, 62 or 124 for that window layout. `width` stays the choice of the
    mixer on its own, which is laid out as it was.
 3. **The rule keeps no history.** The same song in the same window gives the same desk, so an undo
-   puts every strip back exactly where it was.
+   puts every strip back exactly where it was. The strip chosen with a track an undo takes away is
+   let go with it (`validate_selection`): an empty chosen strip would keep a place of its own.
 4. **It never changes under the hand.** While the pointer is over the mixer, a button is held
    anywhere, or a value, a name, a menu or a cable is held or open, the desk keeps its width *and
    its strips' places* (`MixerView::hand_on`); a track that comes meanwhile takes its place at the
@@ -38,7 +39,8 @@ their EQ and their sends.
    the width.
 5. **The change is one move of 0.16 s** (`width::Mover`), and none when egui's animation time is
    zero or the system asks for no animation (`cantus_rt::window::still`, Windows'
-   *Animation effects*). The chosen strip is kept in sight.
+   *Animation effects*). The chosen strip is kept in sight; on the way to a width that holds every
+   strip nothing scrolls, or the first strips would be pushed aside and come back.
 6. **Large, docked, sets its inserts, its EQ and its sends beside the fader** (`layout::beside`).
    The stacked Large needs about 600 pt of height and a docked desk has some 514. It is so at any
    height: changing over by height would jump while the panel's edge is dragged. On its own the
