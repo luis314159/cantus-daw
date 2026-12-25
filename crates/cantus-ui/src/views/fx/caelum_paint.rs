@@ -469,10 +469,10 @@ pub fn vwell(
     let ctx = b.ctx().clone();
     let a = text_w(&ctx, s, m, &nw, Src::Str(num));
     let z = text_w(&ctx, s, m, &uw, Src::Str(unit));
-    let x0 = x + (w - (a + 3.0 + z)) * 0.5;
+    let x0 = x + (w - (a + 4.0 + z)) * 0.5;
     let l = Align2::LEFT_CENTER;
     nw.put(b, s, m, (x0, base), a + 4.0, l, Src::Str(num));
-    uw.put(b, s, m, (x0 + a + 3.0, base), z + 4.0, l, Src::Str(unit));
+    uw.put(b, s, m, (x0 + a + 4.0, base), z + 4.0, l, Src::Str(unit));
 }
 
 /// `SwitchShape::Pill`: a recessed track at board `(x, y, w, h)`, the chosen pill lit.

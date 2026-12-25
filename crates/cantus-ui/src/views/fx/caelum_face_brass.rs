@@ -267,7 +267,9 @@ fn ring_names(
         let r = Rect::from_center_size(at, vec2(w, 15.0) * k);
         b.rrect(r, 3.0 * k, Fill::Solid(p.cartouche));
         b.rrect_stroke(r, 3.0 * k, 0.6 * k, line);
-        centred(b, s, m, &words, at, Src::Str(&lab));
+        // The figures stand low in their line: lifted to the plate's middle.
+        let mid = at - vec2(0.0, 0.7 * k);
+        centred(b, s, m, &words, mid, Src::Str(&lab));
     }
 }
 

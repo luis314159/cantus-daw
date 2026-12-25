@@ -1,5 +1,6 @@
 # Round 51's Caelum face (docs/round51/faces7.md).
 face.caelum.new = El astrolabio
+face.caelum.colourway = Acabado
 face.caelum.tone = Tono
 face.caelum.level = nivel
 face.caelum.level2 = Nivel 2.ª

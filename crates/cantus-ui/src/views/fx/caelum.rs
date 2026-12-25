@@ -2,8 +2,8 @@
 //! observatory over two rows of cards. The display is the unit's own picture: the sky in a
 //! metal window, the tail glowing on the horizon over the tank's water and the shimmer's
 //! octaves rising band by band above it as the tail ages; the endless controls on the sill
-//! (Infinite and Freeze as lit pushbuttons, Sustain a glass gauge); the voices on an astrolabe; the decay at each octave in eight
-//! glass tubes. Every number from the engine's telemetry (`cantus_engine::fx::caelum::t`).
+//! (Infinite and Freeze as lit pushbuttons, Sustain a glass gauge); the voices on an
+//! astrolabe; the decay at each octave in eight glass tubes. Every number from the engine's telemetry (`cantus_engine::fx::caelum::t`).
 
 use super::board::Faces;
 use super::frame;
@@ -12,7 +12,8 @@ use super::host::{DawHost, FxHost};
 use super::FactoryPreset;
 use crate::app::CantusApp;
 use crate::kit::shell::Grid;
-use crate::kit::{with_brush, Style};
+use crate::kit::text::Src;
+use crate::kit::{menu, skin, with_brush, Style};
 use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
 use egui::Rect;
 
@@ -69,6 +70,8 @@ pub struct State {
     pub face: face::Face,
     /// A face chosen in the ⋯ menu this frame, for the host to keep.
     face_chosen: Option<&'static str>,
+    /// A colourway chosen in the ⋯ menu this frame, for the host to keep.
+    colourway: Option<&'static str>,
 }
 
 /// Caelum's editor in Cantus's own window: the host is the project.
@@ -91,6 +94,12 @@ pub fn framed(
     if let Some(id) = st.face_chosen.take() {
         app.set_unit_view(FACES.unit, id);
     }
+    // So is the colourway (ADR 0127).
+    if let Some(id) = st.colourway.take() {
+        if let Some(name) = skin::colourway_unit(skin::Unit::Effect(KIND)) {
+            app.set_unit_colourway(name, id);
+        }
+    }
     app.fx.caelum = st;
     out
 }
@@ -103,13 +112,31 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
     let classic = FACES.classic();
-    // The ⋯ menu's faces (ADR 0190), when units wear their own.
-    let rows = FACES.rows();
+    // The ⋯ menu, when units wear their own faces: the two faces (ADR 0190), then the
+    // colourways, each with its swatch (ADR 0127 §Colourways); they dress both.
+    let unit = skin::Unit::Effect(KIND);
+    let ways = skin::colourways(unit);
+    let faces = FACES.rows();
+    let mut rows: Vec<menu::Item<'_>> = Vec::with_capacity(faces.len() + ways.len() + 1);
+    rows.extend(Faces::more(&faces).iter().cloned());
+    let first = rows.len() + 1;
+    if skin::enabled() {
+        let wearing = skin::colourway_of(unit).map(|w| w.id);
+        let dark = Style::current().t.dark;
+        rows.push(menu::Item::Band(Src::Key("face.caelum.colourway")));
+        rows.extend(ways.iter().map(|w| menu::Item::Action {
+            label: Src::Key(w.name_key),
+            check: menu::Check::Swatch(skin::swatch(w.sheet, dark), wearing == Some(w.id)),
+            shortcut: None,
+            submenu: false,
+            enabled: true,
+        }));
+    }
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: Faces::more(&rows),
+        more: &rows,
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
@@ -123,6 +150,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     st.chips = chips;
     if let Some(id) = FACES.picked(out.more) {
         st.face_chosen = Some(id);
+    }
+    // Worn at once on this thread (an exported plug-in's window keeps it for its session).
+    let way = out.more.and_then(|i| i.checked_sub(first));
+    if let (Some(w), Some(name)) = (way.and_then(|i| ways.get(i)), skin::colourway_unit(unit)) {
+        skin::set_colourway(name, w.id);
+        st.colourway = Some(w.id);
     }
     // The sky moves only with a sounding tank: when nothing sounds the face rests and asks
     // for no frame (ADR 0192). Classic draws as it always has.

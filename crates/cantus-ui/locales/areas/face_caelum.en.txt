@@ -1,5 +1,6 @@
 # Round 51's Caelum face (docs/round51/faces7.md).
 face.caelum.new = The astrolabe
+face.caelum.colourway = Colourway
 face.caelum.tone = Tone
 face.caelum.level = level
 face.caelum.level2 = Second level

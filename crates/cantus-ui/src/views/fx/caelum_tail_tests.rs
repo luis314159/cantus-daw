@@ -112,7 +112,8 @@ fn it_rests_in_silence_and_the_pause_comes_back_dark() {
     say(&mut t, -20.0, 30, &mut now);
     assert!(t.live() && t.len() > before + 15);
     let dark = (0..t.len()).filter(|j| t.width(*j, 0) == 0.0).count();
-    assert!((20..=35).contains(&dark), "the pause's rows: {dark}");
+    // The second under the floor, and what was left of the next once the meter was stale.
+    assert!((45..=60).contains(&dark), "the pauses' rows: {dark}");
     assert!(t.width(t.len() - 1, 0) > 0.0);
 }
 

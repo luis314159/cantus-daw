@@ -42,7 +42,7 @@ pub struct Hits {
     pub knobs: [Rect; KNOBS.len()],
     /// The tank's pills: eight lines, sixteen.
     pub lines: [Rect; 2],
-    /// The sustain's figure on the rail (typed on a double click).
+    /// The sustain's figure on the rail (typed on a Ctrl+click).
     pub sustain: Rect,
 }
 
@@ -789,7 +789,7 @@ fn whole(r: Rect, _: &Style) -> Rect {
 }
 
 /// The sustain's figure over its gauge: the kit's cell (the wheel, keys, a drag, typed on a
-/// double click, its menu) at board `at`. Its rect.
+/// Ctrl+click, its menu) at board `at`. Its rect.
 fn figure(
     host: &mut dyn FxHost,
     ui: &mut egui::Ui,

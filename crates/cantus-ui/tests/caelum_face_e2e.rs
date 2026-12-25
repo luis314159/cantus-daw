@@ -176,6 +176,34 @@ impl Rig {
         self.frames(2);
     }
 
+    /// A Ctrl+click on a knob, `text` typed and Enter.
+    fn type_in(&mut self, p: Pos2, text: &str) {
+        let ctrl = Modifiers::COMMAND;
+        self.frame(vec![Event::PointerMoved(p)]);
+        self.frame(vec![Event::ModifiersChanged(ctrl)]);
+        for pressed in [true, false] {
+            self.frame(vec![Event::PointerButton {
+                pos: p,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: ctrl,
+            }]);
+        }
+        self.frame(vec![Event::ModifiersChanged(Modifiers::NONE)]);
+        self.frames(2);
+        self.frame(vec![Event::Text(text.into())]);
+        for pressed in [true, false] {
+            self.frame(vec![Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+        self.frames(3);
+    }
+
     fn get(&self, key: &str) -> f32 {
         self.app
             .project()
@@ -356,18 +384,7 @@ fn the_astrolabe_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.nudge(h.sustain, "isus");
 
     // A value typed in its well.
-    let size = knob(&h, "size");
-    let well = Pos2::new(size.center().x, size.bottom() - 8.0);
-    r.double_click(well);
-    r.frame(vec![Event::Text("42".into())]);
-    r.frame(vec![Event::Key {
-        key: egui::Key::Enter,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers: Modifiers::NONE,
-    }]);
-    r.frames(2);
+    r.type_in(knob(&h, "size").center(), "42");
     assert!((r.get("size") - 0.42).abs() < 1e-3, "{}", r.get("size"));
     assert!(r.has("42"), "the well says it");
     r.app.undo();
@@ -480,10 +497,11 @@ fn the_sky_reads_what_the_engine_runs() {
     for s in others {
         r.app.exec(Command::SetStripMute { id: s, muted: true });
     }
-    // A short tail that shimmers hard, in fifths.
+    // A short tail that shimmers hard, in fifths, its loop's tone open to a bass.
     r.set("decay", 3.0);
     r.set("shim", 1.0);
     r.set("pa", 7.0);
+    r.set("slo", 20.0);
     r.frames(2);
     assert!(r.has("Play something: the tail climbs here"));
     assert!(!r.app.fx.caelum.face.live(), "nothing heard: at rest");
@@ -497,7 +515,13 @@ fn the_sky_reads_what_the_engine_runs() {
     }
     assert!(loud > 1e-3, "the part plays");
     let tail = &r.app.fx.caelum.face.tail;
-    assert!(tail.live() && tail.len() > 60, "{} rows", tail.len());
+    assert!(
+        tail.live() && tail.len() > 60,
+        "{} rows, live {}, {:?}",
+        tail.len(),
+        tail.live(),
+        &r.app.fx_telemetry_of(r.fx, EffectKind::Shimmer)[..28]
+    );
     let peaks: Vec<f32> = [0, 7, 14].iter().map(|st| tail.peak(*st)).collect();
     assert!(
         peaks.iter().all(|v| *v > 0.1),
