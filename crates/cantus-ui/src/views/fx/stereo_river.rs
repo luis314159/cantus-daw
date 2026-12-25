@@ -542,6 +542,62 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     w
 }
 
+/// The board's mono at 600: the bands' widths and their correlations.
+pub(super) fn mono_semi(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
+/// The keys of a bar at board `(x, y, w, h)` of `cols` × `rows` (board rects, in order):
+/// equal while every word, set strong as when lit, keeps 5 points clear of its key's edges;
+/// a one-row bar whose words do not (Spanish «Estéreo · Medio · Lateral» in 135 points)
+/// gives each key its word's width and 4 points each side, and shares what is left. The
+/// words keep their size: none is set smaller to fit.
+pub(super) fn key_cells(
+    ctx: &egui::Context,
+    s: &Style,
+    m: &Map,
+    (x, y, w, h): (f32, f32, f32, f32),
+    (cols, rows): (usize, usize),
+    labels: &[Src<'_>],
+    size: f32,
+) -> Vec<(f32, f32, f32, f32)> {
+    let (cw, ch) = (w / cols as f32, h / rows as f32);
+    let equal = || -> Vec<(f32, f32, f32, f32)> {
+        (0..labels.len())
+            .map(|i| {
+                (
+                    x + (i % cols) as f32 * cw,
+                    y + (i / cols) as f32 * ch,
+                    cw,
+                    ch,
+                )
+            })
+            .collect()
+    };
+    if rows > 1 || labels.len() != cols || labels.is_empty() {
+        return equal();
+    }
+    let strong = Words::new(size, Color32::TRANSPARENT).strong();
+    let wide: Vec<f32> = labels
+        .iter()
+        .map(|lab| text_w(ctx, s, m, &strong, *lab))
+        .collect();
+    if wide.iter().all(|tw| tw + 10.0 <= cw) {
+        return equal();
+    }
+    let need: f32 = wide.iter().map(|tw| tw + 8.0).sum();
+    let share = (w - need) / labels.len() as f32;
+    let mut at = x;
+    wide.iter()
+        .map(|tw| {
+            let kw = tw + 8.0 + share;
+            let cell = (at, y, kw, h);
+            at += kw;
+            cell
+        })
+        .collect()
+}
+
 /// A section's name (`Plate::Legend`): a tab in its colour, the name in printed capitals, a
 /// hairline to the section's end at `x + w`.
 #[allow(clippy::too_many_arguments)]
@@ -812,32 +868,16 @@ pub(super) fn rocker(
     size: f32,
     hover: Option<usize>,
 ) {
-    // One size for the bar, small enough that its longest word (set strong, as when lit)
-    // keeps 5 points clear of its key's edges («Estéreo» in a 45-point key).
-    let fit = {
+    // The words at their size; the keys give way where they need it (`key_cells`).
+    let cells = {
         let ctx = b.ctx().clone();
-        let cw = w / cols as f32;
-        let strong = Words::new(size, p.ink).strong();
-        labels
-            .iter()
-            .map(|lab| {
-                let tw = text_w(&ctx, s, m, &strong, *lab);
-                if tw > cw - 10.0 {
-                    size * (cw - 10.0) / tw
-                } else {
-                    size
-                }
-            })
-            .fold(size, f32::min)
-            .max(10.0)
+        key_cells(&ctx, s, m, (x, y, w, h), (cols, rows), labels, size)
     };
     let k = m.k;
     let ground = mix(p.rock, p.black, if p.light { 0.3 } else { 0.45 });
     b.rrect(m.r(x, y, w, h), 3.0 * k, Fill::Solid(ground));
     b.rrect_stroke(m.r(x, y, w, h), 3.0 * k, k, p.edge);
-    let (cw, ch) = (w / cols as f32, h / rows as f32);
-    for (i, lab) in labels.iter().enumerate() {
-        let (bx, by) = (x + (i % cols) as f32 * cw, y + (i / cols) as f32 * ch);
+    for (i, (lab, &(bx, by, cw, ch))) in labels.iter().zip(&cells).enumerate() {
         let on = lit.get(i).copied().unwrap_or(false);
         let (mut top, mut bot) = if on {
             (mix(p.rock, p.black, 0.35), mix(p.rock, p.white, 0.05))
@@ -869,11 +909,11 @@ pub(super) fn rocker(
             (false, false) => p.dim,
         };
         let words = if on {
-            Words::new(fit, ink).strong()
+            Words::new(size, ink).strong()
         } else {
-            sans(fit, ink)
+            sans(size, ink)
         };
-        let base = by + ch * 0.5 + fit * 0.36 - if on { 1.0 } else { 0.0 };
+        let base = by + ch * 0.5 + size * 0.36 - if on { 1.0 } else { 0.0 };
         words.put(
             b,
             s,
@@ -1320,11 +1360,10 @@ fn key_bar(
     } else {
         name
     };
-    let (cw, ch) = (w / cols as f32, h / rows as f32);
+    let cells = key_cells(ui.ctx(), s, m, (x, y, w, h), (cols, rows), labels, size);
     let mut lit = [false; 4];
     let mut hover = None;
-    for i in 0..labels.len().min(4) {
-        let (bx, by) = (x + (i % cols) as f32 * cw, y + (i / cols) as f32 * ch);
+    for (i, &(bx, by, cw, ch)) in cells.iter().enumerate().take(4) {
         let rect = m.r(bx, by, cw, ch);
         if let Some(o) = out.get_mut(i) {
             *o = rect;

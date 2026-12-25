@@ -15,7 +15,7 @@
 //! memory), the input's correlation a thin mark and the lowest of three seconds a triangle.
 //! When the sound stops they hold (ADR 0192).
 
-use super::river::{self as rv, glass, mono, sans, text_w, Hits, F_HI, F_LO};
+use super::river::{self as rv, glass, mono, mono_semi, sans, text_w, Hits, F_HI, F_LO};
 use super::State;
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::hint::{self, Caps};
@@ -926,7 +926,7 @@ fn handles(
     plated(b, s, m, p.glass, &sw, (x, y), align, buf);
     // The bands' levels: a bar over each band, dragged up and down; its level over it when
     // it is past the speakers, under it (on its plate) when not.
-    let level = mono(13.0, p.p_ink);
+    let level = mono_semi(13.0, p.p_ink);
     for (i, (xm, y, half, _, _)) in pl.bars.iter().enumerate() {
         let on = hot == Some(Handle::Band(i));
         let col = if on { p.mid_hi } else { p.p_ink };
@@ -1016,7 +1016,7 @@ fn correlations(
         }
         buf.clear();
         signed_2(v, buf);
-        mono(11.5, col).put(b, s, m, (c, AY), 52.0, Align2::CENTER_CENTER, Src::Str(buf));
+        mono_semi(11.5, col).put(b, s, m, (c, AY), 52.0, Align2::CENTER_CENTER, Src::Str(buf));
     }
 }
 
