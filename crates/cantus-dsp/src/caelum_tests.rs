@@ -379,3 +379,148 @@ fn every_factory_space_is_stable_and_sounds() {
     }
     assert_eq!(presets::starting(), list[0].settings);
 }
+
+/// Round 51: what the editor's sky is drawn from, against the sound itself. The level is the
+/// wet's own RMS; the energy that comes in stops with the input; what the voices take is
+/// their channels' share of the lines (two of sixteen each, by the amount), what they give
+/// back is all of it with the loop's tone open and less with it narrow; nothing moves with
+/// the shimmer off or the tank frozen; and it all falls to an exact zero at rest.
+#[test]
+fn the_meter_tells_the_tail_s_level_and_the_energy_s_traffic() {
+    let base = CaelumSettings {
+        size: 0.5,
+        decay_s: 3.0,
+        high_decay: 1.0,
+        shimmer: 0.6,
+        pitch_b_level: 0.5,
+        shimmer_low_hz: 20.0,
+        shimmer_high_hz: 20_000.0,
+        mix: 1.0,
+        ..CaelumSettings::default()
+    };
+    let n = (4.0 * FS) as usize;
+    let mut seed = 77;
+    let input: Vec<f32> = (0..n).map(|_| 0.1 * noise(&mut seed)).collect();
+    // The unit after four seconds of noise, the last half second's readings averaged, and
+    // that half second's RMS (both sides).
+    let run = |s: &CaelumSettings| {
+        let mut c = unit(s);
+        let (mut l, mut r) = (input.clone(), input.clone());
+        for (i, x) in r.iter_mut().enumerate() {
+            *x *= if i % 2 == 0 { 1.0 } else { -1.0 };
+        }
+        let mut sum = CaelumMeter::default();
+        let mut k = 0.0;
+        for at in (0..n).step_by(480) {
+            c.process(&mut l[at..at + 480], &mut r[at..at + 480], None);
+            if at >= n - 24_000 {
+                let m = c.meter();
+                sum.level_db += m.level_db;
+                sum.fed += m.fed;
+                for v in 0..2 {
+                    sum.took[v] += m.took[v];
+                    sum.gave[v] += m.gave[v];
+                }
+                k += 1.0;
+            }
+        }
+        let p: f32 = l[n - 24_000..]
+            .iter()
+            .chain(&r[n - 24_000..])
+            .map(|x| x * x)
+            .sum::<f32>()
+            / 48_000.0;
+        sum.level_db /= k;
+        sum.fed /= k;
+        sum.took = sum.took.map(|x| x / k);
+        sum.gave = sum.gave.map(|x| x / k);
+        (c, sum, 10.0 * math::log10(p))
+    };
+
+    let (mut c, m, rms) = run(&base);
+    assert!(
+        (m.level_db - rms).abs() < 1.0,
+        "the level is the wet's: {} against {rms}",
+        m.level_db
+    );
+    let pass = FS / c.design().mean_loop();
+    // The voices take from the lines after the pass's own decay (60 dB in three seconds).
+    let kept = math::powf(10f32, -6.0 / (3.0 * pass));
+    let law = 0.6 * 2.0 / 16.0 * pass * kept;
+    for (v, share) in [(0, 1.0), (1, 0.5)] {
+        let want = law * share;
+        assert!(
+            (m.took[v] / want - 1.0).abs() < 0.15,
+            "voice {v} takes its channels' share: {} against {want} a second",
+            m.took[v]
+        );
+        assert!(
+            (0.6..1.3).contains(&(m.gave[v] / m.took[v])),
+            "and gives it back: {} of {}",
+            m.gave[v],
+            m.took[v]
+        );
+    }
+    // A steady tail takes in what it loses: 60 dB in three seconds, and the energy each
+    // sample spends in the all-passes and the shifters.
+    let loses = 6.0 * std::f32::consts::LN_10 / 3.0;
+    assert!(
+        (0.6..1.6).contains(&(m.fed / loses)),
+        "what comes in holds it: {} against {loses} a second",
+        m.fed
+    );
+
+    // The input stops: nothing comes in, and the unit drains to an exact zero.
+    let mut quiet = 0;
+    while !c.at_rest() {
+        let (mut l, mut r) = ([0.0; 480], [0.0; 480]);
+        c.process(&mut l, &mut r, None);
+        quiet += 1;
+        if quiet == 200 {
+            let m = c.meter();
+            assert!(m.fed < 1e-3, "nothing comes in: {}", m.fed);
+            assert!(m.took[0] > 0.5 * law, "the climb goes on: {m:?}");
+        }
+        assert!(quiet < 6_000, "it comes to rest");
+    }
+    let m = c.meter();
+    assert_eq!((m.fed, m.took, m.gave), (0.0, [0.0; 2], [0.0; 2]));
+    assert_eq!(m.level_db, -200.0);
+
+    // A narrow tone in the loop gives back less than was taken.
+    let (_, m, _) = run(&CaelumSettings {
+        shimmer_high_hz: 1_500.0,
+        ..base
+    });
+    assert!(m.gave[0] < 0.5 * m.took[0], "the tone takes: {m:?}");
+
+    // No shimmer, no traffic; a second voice at nothing takes nothing.
+    let (_, m, _) = run(&CaelumSettings {
+        shimmer: 0.0,
+        ..base
+    });
+    assert_eq!((m.took, m.gave), ([0.0; 2], [0.0; 2]));
+    let (mut c, m, _) = run(&CaelumSettings {
+        pitch_b_level: 0.0,
+        ..base
+    });
+    assert_eq!((m.took[1], m.gave[1]), (0.0, 0.0));
+    assert!(m.took[0] > 0.0);
+
+    // Frozen: it takes nothing and nothing climbs, and its level holds.
+    let before = c.meter().level_db;
+    c.set(&CaelumSettings {
+        freeze: true,
+        ..base
+    });
+    for at in (0..n / 2).step_by(480) {
+        let (mut l, mut r) = (input[at..at + 480].to_vec(), input[at..at + 480].to_vec());
+        c.process(&mut l, &mut r, None);
+    }
+    let m = c.meter();
+    assert!(
+        m.fed < 1e-3 && m.took[0] < 1e-3 && m.took[1] < 1e-3,
+        "{m:?}"
+    );
+    assert!((m.level_db - before).abs() < 3.0, "{} {before}", m.level_db);
+}

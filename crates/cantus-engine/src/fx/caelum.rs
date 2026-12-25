@@ -42,8 +42,15 @@ pub mod t {
     pub const ACHIEVED: usize = 13;
     /// The sample rate.
     pub const SAMPLE_RATE: usize = 21;
+    /// The wet's RMS on a side as the lines hold it, dBFS (before its tone, width, ducking).
+    pub const LEVEL: usize = 22;
+    /// The energy's traffic a second, over what the tank holds: what comes in; what voice A
+    /// and voice B take out; what each gives back at its own pitch.
+    pub const FED: usize = 23;
+    pub const TOOK: usize = 24;
+    pub const GAVE: usize = 26;
     /// The end of Caelum's numbers.
-    pub const END: usize = 22;
+    pub const END: usize = 28;
 }
 
 /// Caelum's parameters as the DSP wants them (the pre-delay as set; [`Unit`] syncs it).
@@ -230,6 +237,10 @@ impl FxUnit for Unit {
             out[t::ACHIEVED + k] = *a;
         }
         out[t::SAMPLE_RATE] = self.sample_rate;
+        out[t::LEVEL] = m.level_db;
+        out[t::FED] = m.fed;
+        out[t::TOOK..t::TOOK + 2].copy_from_slice(&m.took);
+        out[t::GAVE..t::GAVE + 2].copy_from_slice(&m.gave);
         out
     }
 }
