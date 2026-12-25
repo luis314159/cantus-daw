@@ -37,6 +37,12 @@ def held2(y, f):
     return all(tb_reader34.fixed(y, C.SR, f, t, t + 1.0)[0] for t in wins)
 
 
+def own_cents(midi):
+    """The note's own resonance re the note at its position (v74's bore), cents."""
+    v = LT.voice(midi, "88h", None, "position")
+    return 1200 * np.log2(float(v.w[v.i_note] / (2 * np.pi)) / C.midi_hz(midi))
+
+
 def line(tag, midi, info, y):
     import tb_lock34
     import tb_reader34
@@ -48,7 +54,9 @@ def line(tag, midi, info, y):
     lk = tb_lock34.lock_of(y, C.SR, midi)
     pk = tb_reader34.partials(y, C.SR, f, LT.S.PRE + W0, LT.S.PRE + W1)
     lc = info.get("lip_cents")
-    print(f"  {tag:22s} lip {lc if lc is None else round(lc, 1):>7} c, slide {info.get('slide_cents', 0):+6.1f}, vari {vari:+5.1f},"
+    above = None if lc is None else lc - own_cents(midi)
+    print(f"  {tag:22s} lip {lc if lc is None else round(lc, 1):>7} c"
+          f" ({'-' if above is None else f'{above:+.0f}'} c above its resonance; typical +20, measured max +181), slide {info.get('slide_cents', 0):+6.1f}, vari {vari:+5.1f},"
           f" bend {bend:+6.1f}{' <== over 50' if abs(bend) > tb_scale34.BEND_BAR_C else ''}; partial {nr}"
           f"{'' if nr == mode else ' WRONG (chart ' + str(mode) + ')'}; held {held2(y, f)}; lock {lk['off']};"
           f" partials " + " ".join(f"{v:+.0f}" for v in pk), flush=True)
@@ -81,7 +89,9 @@ def report(vers, ks):
         for k_, r in rows:
             sc, vari = r.get("scale"), r.get("vari") or 0.0
             bend = 1200 * np.log2(sc) + vari if sc else float("nan")
-            print(f"  {k_:14s} ok {r['ok']}, held {r.get('held')}, lip {r.get('lip_cents')}, slide {r.get('slide_cents')},"
+            lc = r.get("lip_cents")
+            ab = "-" if lc is None else f"{lc - own_cents(42):+.0f}"
+            print(f"  {k_:14s} ok {r['ok']}, held {r.get('held')}, lip {lc} ({ab} c above its resonance), slide {r.get('slide_cents')},"
                   f" bend {bend:+.1f}, lock {(r.get('lock') or {}).get('off')}, partials {r.get('partials_db')}")
 
 
