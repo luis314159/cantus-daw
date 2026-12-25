@@ -161,6 +161,11 @@ fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The board's mono at 600 (the cards' keys, the cutoff's readout): Plex Mono SemiBold.
+fn mono_semi(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
 /// The chips' condensed capitals.
 fn cond(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color);

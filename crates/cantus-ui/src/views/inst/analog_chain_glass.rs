@@ -4,7 +4,7 @@
 //! newest voice's cutoff and the level going in; the amplifier's envelope by the RC law with
 //! the newest voice's place on it. The scopes stay dark in every theme (the skin's display).
 
-use super::{caps, decimal, minus, mono, nb, sans, tw, CalorInk, Hits};
+use super::{caps, decimal, minus, mono, mono_semi, nb, sans, tw, CalorInk, Hits};
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::color::{mix, with_alpha};
@@ -289,7 +289,7 @@ pub(super) fn cards(
                     8,
                 );
                 let name = crate::note_names::name((key - 1.0).clamp(0.0, 127.0) as u8);
-                mono(12.0, p.s_ink).put(
+                mono_semi(12.0, p.s_ink).put(
                     b,
                     s,
                     m,
@@ -712,7 +712,7 @@ pub(super) fn filter(
                 &[("pct", &format!("{:.0}", reso * 100.0))],
             )
         };
-        let big = mono(14.0, p.s_ink);
+        let big = mono_semi(14.0, p.s_ink);
         let w = tw(&ctx, s, m, &big, Src::Str(&hz))
             .max(tw(&ctx, s, m, &mono(11.5, p.s_dim), Src::Str(&note)))
             .max(tw(&ctx, s, m, &words, Src::Str(&third)));
