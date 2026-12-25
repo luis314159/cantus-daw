@@ -810,11 +810,14 @@ fn cell(
     let lw = tw(&ctx, s, m, &wd, Src::Str(&word));
     // What modulates the number rings it 3 points apart past its scale; on a hero knob the
     // rings reach the label's line, so the label stands that much higher (none, none moves).
+    // A hero knob's scale reaches 37 points above its centre, 3 from the label's ink: the
+    // label stands a point higher, 0.2 em clear of the default tick (the display checker).
     let rings = crate::views::inst::frame::rings_for(spec, key, s).len() as f32;
+    let hero = if r >= 26.0 { 1.0 } else { 0.0 };
     let lift = if rings > 0.0 {
-        (r + 7.5 + 3.0 * rings - 34.0).max(0.0)
+        (r + 7.5 + 3.0 * rings - 34.0).max(hero)
     } else {
-        0.0
+        hero
     };
     with_brush(ui.painter(), |b| {
         put(
