@@ -10,13 +10,15 @@ palettes' room taken from the installed theme) the first rows are re-made from n
 extra rows (states only their builder shot) are kept as they were. The geometry is
 built.py's: PAD 24, a 44-point title, each row a 32-point label then the images at W 1000.
 """
+import os
 import pathlib
 import sys
 
 from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
-OUT = HERE.parents[2] / "docs" / "round51" / "faces2" / "built"
+# R51_BOARDS names another batch's boards folder (docs/round51/facesN), as built.py's does.
+OUT = pathlib.Path(os.environ.get("R51_BOARDS", HERE.parents[2] / "docs" / "round51" / "faces2")) / "built"
 BOARDS = OUT.parent
 W, PAD = 1000, 24
 
