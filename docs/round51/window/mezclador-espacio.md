@@ -202,4 +202,4 @@ high), scored against the boards at full size by the builder; the owner has not 
 | 60 | 32 | 9.5 | 9.5 | 9.5 |
 
 What keeps them from ten: with 4 tracks a quarter of the desk is blank past the widest strip, and
-at 90 the fader has 148 pt of travel where 124 has 265 (its rows stand over it, not beside it).
+at 90 the fader has 146 pt of travel where 124 has 265 (its rows stand over it, not beside it).
