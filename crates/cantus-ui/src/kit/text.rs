@@ -182,6 +182,9 @@ fn number_and_unit(s: &str) -> Option<(&str, &str)> {
     (numeric && !unit.is_empty()).then_some((num, unit))
 }
 
+/// The room between a value's number and its unit, in points at 100 %.
+pub const UNIT_GAP: f32 = 3.5;
+
 fn job(s: &str, role: Role, k: f32, face: Face) -> LayoutJob {
     let mut j = LayoutJob::default();
     let format = |r: Role| {
@@ -219,6 +222,9 @@ fn job(s: &str, role: Role, k: f32, face: Face) -> LayoutJob {
     // condensed face, as FL sets an LCD's fraction smaller: the digits keep their mono
     // columns and the whole still fits a 64-pt cell. A value of words ("The song's",
     // "C sharp", "L 50") is no number with a unit: it is set whole, in the value's ink.
+    // The unit stands UNIT_GAP after its number (round 51: the faces' boards set it 3 pt
+    // after it in 16 of their value helpers and 4 pt in 23; the 2-pt hair before read as
+    // one word, «120ms», at the small sizes).
     match (role, number_and_unit(s)) {
         (Role::Value | Role::Hero, Some((num, unit))) => {
             j.append(num, 0.0, format(role));
@@ -227,7 +233,7 @@ fn job(s: &str, role: Role, k: f32, face: Face) -> LayoutJob {
             if let Some(ink) = unit_ink(face) {
                 f.color = ink;
             }
-            j.append(unit, 2.0 * k, f);
+            j.append(unit, UNIT_GAP * k, f);
         }
         _ => j.append(s, 0.0, format(role)),
     }
@@ -710,7 +716,7 @@ mod tests {
                 if let Some(ink) = unit_ink(face) {
                     f.color = ink;
                 }
-                j.append(unit, 2.0 * k, f);
+                j.append(unit, super::UNIT_GAP * k, f);
             }
             _ => j.append(s, 0.0, format(role)),
         }
