@@ -43,12 +43,9 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     w
 }
 
-/// The board's mono at 600.
+/// The board's mono at 600 (IBM Plex Mono SemiBold).
 pub(super) fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = Words::new(size, color).mono_strong();
-    w.size = size;
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// How wide `src` reads in `words`, board points.
