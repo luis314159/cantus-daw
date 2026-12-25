@@ -731,7 +731,8 @@ fn keyboard(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &
         if let Some((ink, size)) = ink {
             buf.clear();
             words::note(n, buf);
-            let mut wd = name;
+            // A lit key's name in the board's 600; the Cs left unlit in its 500.
+            let mut wd = if l.is_some() { name.mono_semibold() } else { name };
             wd.color = ink;
             wd.size = size;
             wd.put(
@@ -965,7 +966,13 @@ fn ruler(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mut
         };
         buf.clear();
         words::signed(d, buf);
-        Words::new(size, col).mono().put(
+        // A landing note and the note heard in the board's 600; the other degrees its 500.
+        let digits = if lands.is_some() || d == 0 {
+            Words::new(size, col).mono_semibold()
+        } else {
+            Words::new(size, col).mono()
+        };
+        digits.put(
             b,
             s,
             m,
@@ -1020,7 +1027,7 @@ fn travel(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mu
     let _ = write!(buf, "{:.0}\u{a0}%", t.pedal * 100.0);
     let near = (xp - xa).abs() < 64.0 || (xp - xb).abs() < 64.0;
     let py = if near { ty - 16.0 } else { ty + 24.0 };
-    Words::new(12.0, p.chart_hi).mono().put(
+    Words::new(12.0, p.chart_hi).mono_semibold().put(
         b,
         s,
         m,
@@ -1091,7 +1098,7 @@ fn heard(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mut
         buf.push('\u{2014}');
     }
     whole(buf);
-    let value = Words::new(13.0, p.chart_hi).mono();
+    let value = Words::new(13.0, p.chart_hi).mono_semibold();
     let x = gx + gw - 18.0;
     let w = text_w(b, s, m, &value, Src::Str(buf));
     value.put(
