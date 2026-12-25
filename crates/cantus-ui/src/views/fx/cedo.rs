@@ -909,7 +909,9 @@ pub(crate) fn demo_telemetry(spec: &EffectSpec) -> ([f32; 64], view::View) {
     let mut u = cantus_engine::fx::cedo::Unit::new(sr);
     u.configure(spec);
     let trig = screen::trigger(spec);
-    let n = (sr / view::RATE) as usize;
+    // Four blocks a point, near an audio buffer's length: "now" is the block just played.
+    const PER_POINT: usize = 4;
+    let n = (sr / view::RATE) as usize / PER_POINT;
     let secs = 8.2;
     let blocks = (secs * sr) as usize / n;
     let mut v = view::View::default();
@@ -967,7 +969,8 @@ pub(crate) fn demo_telemetry(spec: &EffectSpec) -> ([f32; 64], view::View) {
         } else {
             u.process(&mut l, &mut r, None);
         }
-        v.update(&view::Reading::of(&u.telemetry()), 1.0 / view::RATE);
+        let dt = 1.0 / (view::RATE * PER_POINT as f32);
+        v.update(&view::Reading::of(&u.telemetry()), dt);
     }
     (u.telemetry(), v)
 }

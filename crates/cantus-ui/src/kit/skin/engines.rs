@@ -53,6 +53,8 @@ pub struct Finish {
     pub iron: Tone,
     /// The bright fittings: bearings, the nameplate, the gauge's frame, the rivets.
     pub brass: Tone,
+    /// The screen frame's rivets.
+    pub rivets: Tone,
     /// The machined steel: the shaft, the rods, the flywheel's rim.
     pub steel: Tone,
     /// The cam's ground steel (blued on the exhibition model).
@@ -86,6 +88,11 @@ pub const WORKSHOP: Finish = Finish {
         hsl(42.0, 0.58, 0.52),
         hsl(36.0, 0.56, 0.24),
     ),
+    rivets: tone(
+        hsl(46.0, 0.70, 0.78),
+        hsl(42.0, 0.58, 0.52),
+        hsl(36.0, 0.56, 0.24),
+    ),
     steel: tone(
         hsl(200.0, 0.08, 0.86),
         hsl(206.0, 0.07, 0.58),
@@ -109,6 +116,41 @@ pub const WORKSHOP: Finish = Finish {
     name_ground: hsl(150.0, 0.22, 0.14),
 };
 
+/// **Workshop** as the recorder wears it (round 51, the board `faces7/cedo-A.png`): the
+/// same machine in the board's paint — a deeper green enamel, the castings lighter on it,
+/// the leather's tan brighter, pale rivets round the glasses.
+pub const RECORDER: Finish = Finish {
+    bed: tone(
+        hsl(155.0, 0.17, 0.271),
+        hsl(150.0, 0.23, 0.224),
+        hsl(144.0, 0.23, 0.169),
+    ),
+    grain: hsl(147.8, 0.18, 0.445),
+    edge: hsl(147.3, 0.09, 0.475),
+    iron: tone(
+        hsl(149.4, 0.21, 0.449),
+        hsl(147.7, 0.24, 0.316),
+        hsl(143.6, 0.28, 0.196),
+    ),
+    brass: tone(
+        hsl(45.1, 0.81, 0.747),
+        hsl(39.5, 0.53, 0.524),
+        hsl(39.4, 0.62, 0.296),
+    ),
+    rivets: tone(
+        hsl(144.0, 0.14, 0.80),
+        hsl(144.0, 0.10, 0.692),
+        hsl(150.0, 0.12, 0.42),
+    ),
+    leather: tone(
+        hsl(28.4, 0.49, 0.557),
+        hsl(26.1, 0.47, 0.410),
+        hsl(26.2, 0.52, 0.243),
+    ),
+    name_ground: hsl(147.7, 0.18, 0.139),
+    ..WORKSHOP
+};
+
 /// **Locomotive**: gloss black lined in red, polished brass, oxblood leather on black
 /// boards.
 pub const LOCOMOTIVE: Finish = Finish {
@@ -127,6 +169,11 @@ pub const LOCOMOTIVE: Finish = Finish {
         hsl(224.0, 0.12, 0.06),
     ),
     brass: tone(
+        hsl(48.0, 0.80, 0.80),
+        hsl(44.0, 0.66, 0.54),
+        hsl(38.0, 0.62, 0.26),
+    ),
+    rivets: tone(
         hsl(48.0, 0.80, 0.80),
         hsl(44.0, 0.66, 0.54),
         hsl(38.0, 0.62, 0.26),
@@ -172,6 +219,11 @@ pub const EXHIBITION: Finish = Finish {
         hsl(216.0, 0.09, 0.34),
     ),
     brass: tone(
+        hsl(46.0, 0.72, 0.78),
+        hsl(42.0, 0.60, 0.52),
+        hsl(36.0, 0.58, 0.24),
+    ),
+    rivets: tone(
         hsl(46.0, 0.72, 0.78),
         hsl(42.0, 0.60, 0.52),
         hsl(36.0, 0.58, 0.24),

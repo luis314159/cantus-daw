@@ -563,7 +563,7 @@ fn the_recorder_reads_what_the_engine_runs() {
         lit += usize::from(r.app.fx.cedo.recorder.live());
         // The words by the playhead are the readout's reduction.
         for (t, _) in &r.words {
-            if let Some(db) = t.split(" dB now").next().filter(|x| x.len() < t.len()) {
+            if let Some(db) = t.split("\u{a0}dB now").next().filter(|x| x.len() < t.len()) {
                 assert!(r.has(&format!("{db} dB")), "«{t}» and its readout");
                 deepest = deepest.max(db.trim_start_matches('\u{2212}').parse().unwrap());
                 said += 1;

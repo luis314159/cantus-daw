@@ -100,6 +100,8 @@ pub enum Hit {
 pub struct Point {
     /// The deepest reduction since the point before, dB.
     pub gr: f32,
+    /// The reduction at the point: its last block's, dB.
+    pub at: f32,
     /// The amount at the point, 0 … 1.
     pub amount: f32,
     /// The key's loudest peak since the point before, dBFS.
@@ -112,6 +114,7 @@ pub struct Point {
 impl Point {
     pub const QUIET: Point = Point {
         gr: 0.0,
+        at: 0.0,
         amount: 0.0,
         key_db: FLOOR_DB,
         hit: Hit::None,
@@ -163,6 +166,7 @@ impl View {
         }
         let p = &mut self.pending;
         p.gr = p.gr.max(r.gr);
+        p.at = r.gr;
         p.amount = r.amount;
         p.key_db = p.key_db.max(r.key_db);
         p.phase = r.phase;

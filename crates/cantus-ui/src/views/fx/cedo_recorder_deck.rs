@@ -84,7 +84,7 @@ const fn small(k: Knob, cx: f32, top: f32, ww: f32) -> Knob {
         cx,
         top,
         ww,
-        r: 18.0,
+        r: 17.0,
         small: true,
         ..k
     }
@@ -349,9 +349,9 @@ const SIDECHAIN: &[Knob] = &[
             Say::Ms,
             "face.cedo.tip.att",
         ),
-        691.0,
+        688.0,
         ROW[0],
-        72.0,
+        70.0,
     ),
     small(
         knob(
@@ -362,7 +362,7 @@ const SIDECHAIN: &[Knob] = &[
             Say::Ms,
             "face.cedo.tip.hold",
         ),
-        777.0,
+        776.0,
         ROW[0],
         72.0,
     ),
@@ -375,9 +375,9 @@ const SIDECHAIN: &[Knob] = &[
             Say::Ms,
             "face.cedo.tip.rel",
         ),
-        691.0,
+        688.0,
         ROW[1],
-        72.0,
+        70.0,
     ),
     small(
         knob(
@@ -388,9 +388,9 @@ const SIDECHAIN: &[Knob] = &[
             Say::Words(&["fx.cedo.rshape.0", "fx.cedo.rshape.1", "fx.cedo.rshape.2"]),
             "face.cedo.tip.rshape",
         ),
-        777.0,
+        776.0,
         ROW[1],
-        92.0,
+        96.0,
     ),
     small(BAND, 903.0, ROW[0], 80.0),
     small(CROSS, 1011.0, ROW[0], 72.0),
@@ -621,7 +621,10 @@ fn floor_note(spec: &EffectSpec, sr: f32) -> String {
     s.crossover = cantus_dsp::cedo::band::Crossover::LinearPhase;
     s.lookahead_ms = 0.0;
     let ms = cantus_dsp::cedo::latency_for(&s, sr) as f32 * 1_000.0 / sr.max(1.0);
-    format!("{:.0} Hz \u{b7} {ms:.1} ms", s.floor.hz(s.auto_floor_hz))
+    format!(
+        "{:.0}\u{a0}Hz \u{b7} {ms:.1}\u{a0}ms",
+        s.floor.hz(s.auto_floor_hz)
+    )
 }
 
 // ---- the deck --------------------------------------------------------------------------

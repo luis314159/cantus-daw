@@ -73,7 +73,7 @@ mod tone;
 #[path = "skin/side.rs"]
 mod side;
 // fxd — the controllers' faces, for their windows (ADRs 0144, 0145).
-pub use side::{FORMULA_COLOURWAYS, XY_COLOURWAYS};
+pub use side::{CEDO_RECORDER, FORMULA_COLOURWAYS, XY_COLOURWAYS};
 
 #[path = "skin/displays.rs"]
 pub mod displays;

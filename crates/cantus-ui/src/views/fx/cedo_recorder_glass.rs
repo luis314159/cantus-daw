@@ -26,6 +26,8 @@ const N: usize = 241;
 /// The shape's plot: its left and right, its top (board).
 const GX: (f32, f32) = (662.0, 1288.0);
 const GY0: f32 = 158.0;
+/// The baseline of the hit's name over Sidechain's plot.
+const HIT_Y: f32 = 160.0;
 /// The paper's top and foot, and its right end.
 const PY: (f32, f32) = (532.0, 592.0);
 const PX1: f32 = 1254.0;
@@ -54,10 +56,12 @@ pub(super) struct Place {
 
 pub(super) fn place(banded: bool, trig: usize) -> Place {
     let foot = if banded { 312.0 } else { 434.0 };
+    // The hit's name stands over Sidechain's plot.
+    let top = if trig == 0 { HIT_Y + 9.0 } else { GY0 };
     // In Sidechain the key's own scale stands at the paper's left.
     let left = if trig == 0 { 92.0 } else { 48.0 };
     Place {
-        plot: (GX.0, GY0, GX.1, foot),
+        plot: (GX.0, top, GX.1, foot),
         paper: (left, PY.0, PX1, PY.1),
         band: banded.then_some((GX.0, 368.0, GX.1, 442.0)),
     }
@@ -105,17 +109,6 @@ impl Feed<'_> {
             self.spec.get("swing").clamp(0.0, 1.0)
         } else {
             0.0
-        }
-    }
-
-    /// The gain the engine makes of `amount`, as a reduction in dB.
-    fn reduction(&self, amount: f32) -> f32 {
-        let mix = self.spec.get("mix").clamp(0.0, 1.0);
-        let left = 1.0 - amount.clamp(0.0, 1.0) * mix * screen::span(self.depth());
-        if left <= 1e-4 {
-            DEPTH_INF
-        } else {
-            -20.0 * cantus_dsp::math::log10(left)
         }
     }
 
@@ -242,7 +235,7 @@ fn scale(
             );
         }
     };
-    line(b, y0, true, "0 dB");
+    line(b, y0, true, "0\u{a0}dB");
     let mut text = String::with_capacity(12);
     let mut last = y0;
     let mut d = step;
@@ -250,7 +243,7 @@ fn scale(
         let y = y0 + (y1 - y0) * amount_of_db(d, depth);
         text.clear();
         if y - last > 15.0 && y1 - y > 15.0 {
-            let _ = write!(text, "\u{2212}{d:.0} dB");
+            let _ = write!(text, "\u{2212}{d:.0}\u{a0}dB");
             last = y;
         }
         line(b, y, false, &text);
@@ -258,10 +251,10 @@ fn scale(
     }
     text.clear();
     if silence {
-        text.push_str("\u{2212}\u{221e} dB");
+        text.push_str("\u{2212}\u{221e}\u{a0}dB");
     } else {
         figure(depth, &mut text);
-        text.push_str(" dB");
+        text.push_str("\u{a0}dB");
     }
     line(b, y1, true, &text);
 }
@@ -388,7 +381,7 @@ fn shape(
             let _ = write!(text, "{:.0}", ms * u);
         }
         if i == 0 || i == parts {
-            text.push_str(if swing > 0.005 { " %" } else { " ms" });
+            text.push_str(if swing > 0.005 { "\u{a0}%" } else { "\u{a0}ms" });
         }
         let align = match i {
             0 => Align2::LEFT_CENTER,
@@ -465,7 +458,7 @@ fn shape(
     };
     let _ = write!(
         text,
-        "{} {} \u{b7} {} ms",
+        "{} {} \u{b7} {}\u{a0}ms",
         frame::tr(name).to_uppercase(),
         super::recorder::div_word(spec),
         Num(ms)
@@ -474,7 +467,7 @@ fn shape(
     if swing > 0.005 {
         let _ = write!(
             swung,
-            "{} {:.0} % \u{b7} {} / {} ms",
+            "{} {:.0} % \u{b7} {} / {}\u{a0}ms",
             frame::tr("fx.cedo.swing").to_uppercase(),
             swing * 100.0,
             Num(ms * (1.0 + 0.5 * swing)),
@@ -517,6 +510,7 @@ fn shape(
     let (ph, c) = head?;
     text.clear();
     minus(feed.now.gr, &mut text);
+    text.push_str("\u{a0}dB");
     let said = if swing > 0.005 {
         let part = format!("{:.0}", ph * 100.0);
         crate::i18n::tf("face.cedo.now_part", &[("db", &text), ("part", &part)])
@@ -691,7 +685,7 @@ fn envelope(
             let _ = write!(text, "{t:.0}");
         }
         if t == 0.0 {
-            text.push_str(" ms");
+            text.push_str("\u{a0}ms");
         }
         let half = 0.5 * text_w(&ctx, s, m, &ink, Src::Str(&text));
         if x + half < gx1 + 16.0 {
@@ -742,7 +736,7 @@ fn envelope(
         s,
         m,
         &sans(11.5, p.yellow),
-        (hx - 14.0, 152.0),
+        (hx - 14.0, HIT_Y),
         Align2::LEFT_CENTER,
         Src::Key("cedo.d.hit"),
     );
@@ -765,6 +759,7 @@ fn envelope(
     );
     text.clear();
     minus(feed.now.gr, &mut text);
+    text.push_str("\u{a0}dB");
     let said = crate::i18n::tf("face.cedo.now_only", &[("db", &text)]);
     let ink = mono(12.0, p.g_ink);
     let w = text_w(&ctx, s, m, &ink, Src::Str(&said));
@@ -802,11 +797,11 @@ fn envelope(
 /// A time as printed: `4.0 ms`, `160 ms`, `1.25 s`.
 fn time(ms: f32, b: &mut String) {
     if ms >= 1_000.0 {
-        let _ = write!(b, "{:.2} s", ms / 1_000.0);
+        let _ = write!(b, "{:.2}\u{a0}s", ms / 1_000.0);
     } else if ms >= 10.0 {
-        let _ = write!(b, "{ms:.0} ms");
+        let _ = write!(b, "{ms:.0}\u{a0}ms");
     } else {
-        let _ = write!(b, "{ms:.1} ms");
+        let _ = write!(b, "{ms:.1}\u{a0}ms");
     }
 }
 
@@ -884,7 +879,7 @@ fn band(
         set.lookahead_ms = 0.0;
         let _ = write!(
             text,
-            "{} {:.1} ms",
+            "{} {:.1}\u{a0}ms",
             frame::tr("cedo.d.latency").to_lowercase(),
             cantus_dsp::cedo::latency_for(&set, sr) as f32 * 1_000.0 / sr
         );
@@ -928,9 +923,9 @@ fn band(
         b.vline(x, r.top(), r.bottom(), k, p.grid);
         text.clear();
         if hz >= 1_000.0 {
-            let _ = write!(text, "{:.0} kHz", hz / 1_000.0);
+            let _ = write!(text, "{:.0}\u{a0}kHz", hz / 1_000.0);
         } else {
-            let _ = write!(text, "{hz:.0} Hz");
+            let _ = write!(text, "{hz:.0}\u{a0}Hz");
         }
         let bx = x0 + (x - r.left()) / k;
         word(
@@ -950,7 +945,7 @@ fn band(
             text.push('\u{2264}');
         }
         figure(v, &mut text);
-        text.push_str(" dB");
+        text.push_str("\u{a0}dB");
         word(
             b,
             s,
@@ -983,7 +978,7 @@ fn band(
     let x = super::edit::strip_x(r, hz);
     b.vline(x, r.top(), r.bottom(), 1.4 * k, p.g_ink);
     text.clear();
-    let _ = write!(text, "{} {hz:.0} Hz", frame::tr("fx.cedo.xhz"));
+    let _ = write!(text, "{} {hz:.0}\u{a0}Hz", frame::tr("fx.cedo.xhz"));
     let ink = mono(11.5, p.g_ink);
     let ctx = b.ctx().clone();
     let w = text_w(&ctx, s, m, &ink, Src::Str(&text));
@@ -1082,7 +1077,7 @@ pub(super) fn paper(
         b.hline(m.p(x - 18.0, 0.0).x, m.p(x, 0.0).x, y, 1.4 * k, p.yellow);
         x -= 18.0 + 18.0;
         signed(thr, &mut text);
-        text.push_str(" dB");
+        text.push_str("\u{a0}dB");
         x -= word(
             b,
             s,
@@ -1121,7 +1116,7 @@ pub(super) fn paper(
         if sec == 0 {
             text.push_str(frame::tr("face.cedo.at_now"));
         } else {
-            let _ = write!(text, "\u{2212}{sec} s");
+            let _ = write!(text, "\u{2212}{sec}\u{a0}s");
         }
         let align = match sec {
             0 => Align2::RIGHT_CENTER,
@@ -1151,12 +1146,12 @@ pub(super) fn paper(
             Src::Str(text),
         );
     };
-    line(b, 0.0, "0 dB");
+    line(b, 0.0, "0\u{a0}dB");
     let mut g = step;
     while g < full - 0.5 && (full - g) / full * (y1 - y0) > 14.0 {
         text.clear();
         figure(g, &mut text);
-        text.push_str(" dB");
+        text.push_str("\u{a0}dB");
         line(b, g, &text);
         g += step;
     }
@@ -1167,7 +1162,7 @@ pub(super) fn paper(
         figure(full, &mut text);
     } else {
         figure(full, &mut text);
-        text.push_str(" dB");
+        text.push_str("\u{a0}dB");
     }
     line(b, full, &text);
     let level = |db: f32| r.bottom() - r.height() * ((db + 60.0) / 60.0).clamp(0.0, 1.0);
@@ -1178,7 +1173,7 @@ pub(super) fn paper(
             if db > 0 {
                 text.push('\u{2212}');
             }
-            let _ = write!(text, "{db} dB");
+            let _ = write!(text, "{db}\u{a0}dB");
             word(
                 b,
                 s,
@@ -1198,8 +1193,8 @@ pub(super) fn paper(
     }
 }
 
-/// The paper's trace: each point's deepest reduction, the cycles' starts to the moment (the
-/// phase at the point after says how long ago each began).
+/// The paper's trace: the reduction at each point, a spike where it went deeper between two;
+/// a cycle's fall where the cycle began (the phase at the point after says how long ago).
 #[allow(clippy::too_many_arguments)]
 fn trace(
     b: &mut Brush,
@@ -1232,22 +1227,30 @@ fn trace(
     let step = r.width() / (HISTORY - 1) as f32;
     let x0 = r.right() - step * (n - 1) as f32;
     let cycle = cycle_ms(feed.spec, feed.tempo()) * RATE / 1_000.0;
+    let mut all = [Point::QUIET; HISTORY];
+    for (slot, q) in all.iter_mut().zip(view.points()) {
+        *slot = *q;
+    }
+    let all = &all[..n];
+    // Whether point `i` holds a start: the key's first point over the threshold, a cycle's.
+    let starts = |i: usize| match (feed.trig, all[i].hit) {
+        (0, Hit::Key) => i == 0 || all[i - 1].hit != Hit::Key,
+        (1 | 2, Hit::Cycle) => true,
+        _ => false,
+    };
+    let jump = 0.02 * full;
     let mut line = [Pos2::ZERO; 3 * HISTORY];
-    let mut keys = [Pos2::ZERO; HISTORY];
     let mut ticks = [0.0f32; HISTORY];
     let (mut nl, mut nt) = (0, 0);
-    let mut before = 0.0f32;
-    let mut was_key = false;
-    for (i, q) in view.points().enumerate() {
+    let mut put = |x: f32, g: f32| {
+        line[nl] = pos2(x, red(g));
+        nl += 1;
+    };
+    let mut before = all[0].at;
+    for (i, q) in all.iter().enumerate() {
         let x = x0 + step * i as f32;
-        keys[i] = pos2(x, level(q.key_db));
-        let hit = match (feed.trig, q.hit) {
-            (0, Hit::Key) => !was_key,
-            (1 | 2, Hit::Cycle) => true,
-            _ => false,
-        };
-        was_key = q.hit == Hit::Key;
-        if hit {
+        let mut fell = None;
+        if starts(i) {
             // When it began: as long before the point as its phase says.
             let ago = if feed.trig == 0 {
                 0.0
@@ -1257,22 +1260,29 @@ fn trace(
             let at = (x - step * ago).max(r.left());
             ticks[nt] = at;
             nt += 1;
-            if i > 0 && q.gr > before + 0.02 * full && ago > 0.0 {
-                // The duck falls there, not over the point's whole sixtieth of a second.
-                line[nl] = pos2(at, red(before));
-                line[nl + 1] = pos2(at, red(q.gr));
-                line[nl + 2] = pos2(x, red(feed.reduction(q.amount).min(q.gr)));
-                nl += 3;
-                before = q.gr;
-                continue;
-            }
+            fell = Some(at);
+        } else if feed.trig != 0 && i + 1 < n && starts(i + 1) {
+            // The edge's smoothing begins the fall just before the cycle does.
+            fell = Some(x);
         }
-        line[nl] = pos2(x, red(q.gr));
-        nl += 1;
-        before = q.gr;
+        let deep = q.gr.max(q.at);
+        match fell {
+            Some(at) if i > 0 && deep > before + jump => {
+                put(at, before);
+                put(at, deep);
+            }
+            _ if deep > before.max(q.at) + jump => put(x - 0.5 * step, deep),
+            _ => {}
+        }
+        put(x, q.at);
+        before = q.at;
     }
     b.area(&line[..nl], r.top(), with_alpha(p.cyan, 0.20));
     if feed.trig == 0 {
+        let mut keys = [Pos2::ZERO; HISTORY];
+        for (i, q) in all.iter().enumerate() {
+            keys[i] = pos2(x0 + step * i as f32, level(q.key_db));
+        }
         b.polyline(&keys[..n], 1.2 * k, with_alpha(p.yellow, 0.85));
     }
     beam(b, m, p, &line[..nl], 1.6);

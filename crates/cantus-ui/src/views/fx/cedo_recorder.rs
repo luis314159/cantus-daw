@@ -24,7 +24,7 @@ use super::view::{Reading, View};
 use super::{art, edit, plate, recorder_deck as deck, recorder_glass as glass, screen, State};
 use crate::kit::color::{ensure_contrast_all, mix, with_alpha, Hsl};
 use crate::kit::skin::boards::{CedoInk, CedoPal, CEDO_ROOMS};
-use crate::kit::skin::{engines as pal, textures, Weight};
+use crate::kit::skin::{engines as pal, textures, CEDO_RECORDER};
 use crate::kit::text::Src;
 use crate::kit::{with_brush, Baked, Brush, Fill, Style};
 use egui::{pos2, vec2, Align2, Color32, Rect};
@@ -33,7 +33,7 @@ use std::fmt::Write as _;
 /// The window the board was drawn on.
 pub const WINDOW: (f32, f32) = (1340.0, 900.0);
 /// The engine's stand, the shape's glass and the recorder's (inside their frames), board.
-const ENGINE: (f32, f32, f32, f32) = (92.0, 96.0, 376.0, 400.0);
+const ENGINE: (f32, f32, f32, f32) = (92.0, 107.0, 376.0, 389.0);
 pub(super) const GLASS: (f32, f32, f32, f32) = (592.0, 112.0, 718.0, 362.0);
 pub(super) const PAPER: (f32, f32, f32, f32) = (32.0, 502.0, 1276.0, 116.0);
 /// The bed and where the deck starts.
@@ -173,6 +173,7 @@ pub(super) fn paint(s: &Style) -> CedoInk {
         &mut p.dim,
         &mut p.ink,
         &mut p.well,
+        &mut p.well_edge,
         &mut p.body,
         &mut p.track,
         &mut p.rim,
@@ -205,9 +206,19 @@ pub(super) fn paint(s: &Style) -> CedoInk {
     p
 }
 
-/// The board's sans at `size` in its 500 weight.
+/// The words painted on the bed: the board's on its own enamel, held at 4.5:1 on the bed's
+/// lightest part in the other bodies.
+fn engraved(s: &Style, p: &CedoInk) -> Color32 {
+    if s.skin.key == CEDO_RECORDER.key {
+        p.engrave
+    } else {
+        plate::bed_word(s)
+    }
+}
+
+/// The board's sans at `size` (its 500 is drawn with the regular: Plex Sans comes in two).
 pub(super) fn sans(size: f32, color: Color32) -> Words {
-    Words::new(size, color).weight(Weight::Medium)
+    Words::new(size, color)
 }
 
 /// The board's mono (500).
@@ -449,7 +460,7 @@ fn flag(
         Align2::CENTER_CENTER,
         Src::Str(value),
     );
-    let label = caps(11.0, plate::bed_word(s), 0.12);
+    let label = caps(11.0, engraved(s, p), 0.12);
     let nw = word(
         b,
         s,
@@ -482,7 +493,7 @@ fn flags(
     let k = m.k;
     let lamp_word = ["cedo.lamp.key", "cedo.lamp.beat", "cedo.lamp.note"][trig];
     plate::lamp(b, s, m.p(x - 9.0, 73.0), 6.0 * k, p.yellow, lamp);
-    let label = caps(11.0, plate::bed_word(s), 0.12);
+    let label = caps(11.0, engraved(s, p), 0.12);
     let w = word(
         b,
         s,
@@ -500,19 +511,19 @@ fn flags(
         cantus_dsp::cedo::latency_for(&cantus_engine::fx::cedo::settings(spec), sr) as f32
     };
     let mut text = String::with_capacity(24);
-    let _ = write!(text, "{:.1} ms", samples * 1_000.0 / sr);
+    let _ = write!(text, "{:.1}\u{a0}ms", samples * 1_000.0 / sr);
     let (left, _) = flag(b, s, m, p, x, frame::tr("cedo.f.latency"), &text, 72.0);
     x = left - 18.0;
     text.clear();
     minus(if now.seen { now.gr } else { 0.0 }, &mut text);
-    text.push_str(" dB");
+    text.push_str("\u{a0}dB");
     let (left, _) = flag(b, s, m, p, x, frame::tr("cedo.f.reduction"), &text, 84.0);
     x = left - 18.0;
     text.clear();
     let (name, wide) = if trig == 0 {
         if now.seen && now.keyed && now.key_db > -95.0 {
             signed(now.key_db, &mut text);
-            text.push_str(" dB");
+            text.push_str("\u{a0}dB");
         } else {
             text.push_str(frame::tr("cedo.f.no_key"));
         }
@@ -562,6 +573,12 @@ pub(super) fn body_ui(
     let m = Map::window_of(body, WINDOW.0, WINDOW.1);
     let s = modfx::body(s).scaled(m.k);
     let p = paint(&s);
+    // The bed's own style: the engine and its fittings in the board's paint.
+    let mut on_bed = s;
+    if s.skin.key == HOME.0 {
+        on_bed.skin = &CEDO_RECORDER;
+    }
+    let o = &on_bed;
     let spec = host.spec().clone();
     let trig = screen::trigger(&spec);
     let banded = screen::band(&spec) != 0;
@@ -592,7 +609,7 @@ pub(super) fn body_ui(
     let sheet = (body, p, s.skin.key, trig == 0);
     with_brush(&ui.painter_at(body), |b| {
         if face.baked_for != Some(sheet) || !b.replay(&face.baked) {
-            face.baked = b.record(|b| covering(b, &s, &m, &p, body, trig));
+            face.baked = b.record(|b| covering(b, o, &m, &p, body, trig));
             face.baked_for = Some(sheet);
         }
     });
@@ -618,9 +635,9 @@ pub(super) fn body_ui(
     let mut hits = std::mem::take(&mut face.hits);
     let shape = |u: f32| screen::amount_at(&curve, u);
     let (split_word, trigger_flag) = with_brush(&ui.painter_at(body), |b| {
-        let right = nameplate(b, &s, &m);
-        let flag = flags(b, &s, &m, &p, &spec, reading, trig, lamp, right);
-        super::engine::draw(b, &s, engine_at, &feed.pose(&shape, lamp));
+        let right = nameplate(b, o, &m);
+        let flag = flags(b, o, &m, &p, &spec, reading, trig, lamp, right);
+        super::engine::draw(b, o, engine_at, &feed.pose(&shape, lamp));
         let (split_word, now) = glass::show(b, &s, &m, &p, &place, &feed);
         hits.now = now;
         glass::paper(b, &s, &m, &p, &place, &feed);

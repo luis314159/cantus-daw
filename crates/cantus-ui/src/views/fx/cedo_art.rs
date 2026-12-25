@@ -27,6 +27,7 @@ pub fn hash(i: u32) -> f32 {
 /// The colourway's finishes: Workshop, Locomotive, Exhibition.
 pub fn finish(s: &Style) -> &'static pal::Finish {
     match s.skin.key {
+        "fx.cedo.recorder" => &pal::RECORDER,
         "fx.cedo.locomotive" => &pal::LOCOMOTIVE,
         "fx.cedo.exhibition" => &pal::EXHIBITION,
         _ => &pal::WORKSHOP,
