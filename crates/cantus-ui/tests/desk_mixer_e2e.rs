@@ -360,8 +360,10 @@ fn docked_the_empty_strips_fold_until_the_user_chooses() {
     r.app.workspace.toggle_fold(Pane::Arrangement);
     r.idle(4);
     assert!(cantus_ui::views::mixer::docked(&r.app), "docked");
-    let more = t("desk.fold.more");
-    assert!(r.text(&more).is_some(), "the fold's key");
+    // (r51:auto — «+N», the add key's column shared, ADR 0199.)
+    let n = r.app.mixer.tucked();
+    assert!(n > 0, "folded");
+    assert!(r.text(&format!("+{n}")).is_some(), "the fold's key");
     assert!(!shown(&mut r), "docked: folded");
     // *Show* chosen: shown docked too, and the choice is kept for both.
     choose(&mut r, "desk.empty", &t("desk.empty.show"));
@@ -372,7 +374,7 @@ fn docked_the_empty_strips_fold_until_the_user_chooses() {
         Some(EmptyStrips::Show)
     );
     assert!(cantus_ui::views::mixer::docked(&r.app), "still docked");
-    assert!(r.text(&more).is_none(), "no fold");
+    assert_eq!(r.app.mixer.tucked(), 0, "no fold");
 }
 
 /// r51:desk — the strip's meter is left and right apart (`Meters::strip_lr`): the song's first

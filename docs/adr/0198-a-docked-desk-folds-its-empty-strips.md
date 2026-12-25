@@ -3,6 +3,9 @@
 **Status:** accepted (round 51) · **Date:** 2026-12-21 · **Schema:** none (a setting, `settings.json`)
 · **Extends:** ADR 0184 (the desk; *Empty strips*), round 39's lo-mixer (FL's next inserts)
 
+**Succeeded in part by ADR 0199**: how wide a docked desk's strips are, and where its folded ones
+show («+N» over the add key, in one 40-pt column).
+
 *Numbered on the `r51/w-desk` branch; the integrator renumbers it if another branch took 0198.*
 
 ## Context

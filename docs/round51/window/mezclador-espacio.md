@@ -1,7 +1,7 @@
 # The docked mixer's spare width: three answers
 
-**Status:** a proposal, waiting for the owner. Nothing here is code. · 2026-12-24 ·
-**Boards:** `mezclador-espacio-*.png` · **Script:** `tools/design/r51window/mixer_fill51.py`
+**Status:** option A approved by the owner on 2026-12-24 and built (ADR 0199); B dropped; C left
+for later. · 2026-12-24, updated 2026-12-25 · **Boards:** `mezclador-espacio-*.png` · **Script:** `tools/design/r51window/mixer_fill51.py`
 
 Under the arrangement the mixer opens in Compact, 32 pt a strip, with its empty strips folded
 (ADR 0198). Nine tracks use about 400 of 1 630 pt and the rest is blank. Filling the blank with
@@ -54,14 +54,14 @@ Six fixed widths, two for each of the three layouts that already have a button:
 | 124 | Large | 150 | the same, without the kinds |
 | 90 | Wide | 99 | round 51's Wide rows, unit names in full, a send's value |
 | 62 | Wide | 99 | round 51's Wide, unchanged |
-| 46 | Compact | 58 | Compact's rows, the name across, knob Ø24 |
-| 32 | Compact | 58 | Compact as built, unchanged |
+| 46 | Compact | 60 | Compact's rows, the name across, knob Ø24 |
+| 32 | Compact | 60 | Compact as built, unchanged |
 
     needs(step) = master + strips × step + 40 + used returns × step + empty dock places × 32
 
 **Auto takes the widest step whose `needs` is at most the desk's width.** If not even 32 fits,
 it stays at 32 and scrolls, as today. `strips` counts what the middle shows: a folded group is
-one, and group gaps are added. 40 is the column with «+N» and the add key. If the inserts panel is
+one, and group gaps are added. An empty strip is always 32, also when it shows. 40 is the column with «+N» and the add key. If the inserts panel is
 open, its width comes off the desk's.
 
 How many tracks each step holds, with two returns and one empty dock place, in a 1920 window:
@@ -87,8 +87,9 @@ undo puts the strips back exactly where they were.
 Large today stacks everything and needs about 601 pt of height with the cables on (added up from
 `mixer_layout.rs`, not run). The docked desk has 514, so by the drop order Large would lose the EQ
 and the polarity and fold its inserts: at this height it shows *less* than Wide, which keeps every
-row from 449. So where the desk is shorter than Large needs, Large puts the inserts, the EQ and
-the sends **beside** the fader: width is what a docked desk has. The fader is 266 pt long against
+row from 449. So docked, Large puts the inserts, the EQ and the sends **beside** the fader: width
+is what a docked desk has. *(Built so at any height, not only where the stacked Large does not fit:
+changing over by height would jump while the panel's edge is dragged.)* The fader is 266 pt long against
 Wide's 148, and the layout holds down to about 300 pt. A tall mixer on its own keeps today's Large.
 
 ### When it may change, and when it must not
@@ -105,8 +106,9 @@ It must not:
   adds a strip at the same width, scrolling if it must, and the desk settles once the hand has gone;
 - for a selection, playback, recording, automation, or a level or effect that changes.
 
-The change is one short move (about 160 ms, none with reduced motion) and keeps the chosen strip
-in view.
+The change is one short move (about 160 ms, none with reduced motion: Windows' *Animation effects*)
+and keeps the chosen strip in view. While the hand stays, a strip that begins to be used keeps its
+32-pt place, its inserts as lamps.
 
 **The panel's height never changes the width.** More height goes to the fader; less drops rows in
 the order they drop today.
@@ -129,7 +131,9 @@ limit ADR 0198 names: such a user would see Auto once and Compacto stays after o
 - **«+N» and the add key** share one 40-pt column after the last strip: «+N» on the head's line,
   the 28-pt key under it. They were two columns. When the desk scrolls, the column follows the last
   strip and the «16 ›» pill takes its place.
-- **If the user chose *Show* for the empty strips,** they count as strips and the steps are smaller.
+- **If the user chose *Show* for the empty strips,** each shows as a 32-pt place, whatever the
+  step. *(The proposal counted them as whole strips: sixteen empty ones would have pushed a
+  nine-track song from Large to Compact.)*
 - **Cables** hang from the sockets at the foot in every step, under the blank to the dock. Large
   keeps its sockets under the fader, so a cable leaves from the same place in each strip.
 
@@ -158,17 +162,17 @@ The piano roll or the rack takes the rest, about 640 pt at least.
   widen the mixer up to its limit.
 - **Dock, «+N», add key:** the dock stands right after the add key, so the cables are short.
 
-## Questions for the owner
+## The owner's answers (2026-12-24)
 
-1. A, as recommended?
-2. Should Auto be the default for everyone, even for who has «Compacto» saved (one press brings it
-   back)? Recommended: yes.
-3. In A, should opening the browser be allowed to change the width? Recommended: yes, since
-   otherwise strips would go out of sight.
+1. A: yes.
+2. Auto for everyone: yes.
+3. The browser may change the width: built as recommended; to be named to him, since the question
+   he answered did not say it.
 
-## If A is approved: what the code would touch
+## What was built, and where it differs from the boards
 
-`WidthMode` keeps its three layouts; the pitch becomes a value beside it, and the docked choice an
-`Option` as `empty_docked` is. Large's two columns are a second `fit`. Auto needs an end-to-end test
-through `CantusApp::assemble` for each boundary, for «nothing moves under the pointer» and for the
-explicit choice, and the frame budget measured at 9 Large strips. ADR 0198 gets a successor.
+ADR 0199 has the decisions and the tests. The corrections to this document are marked in italics
+above; besides them:
+
+- Compact's master with its gap is 60 pt, not 58. The table holds as it was.
+- The boards draw an «M» on Large's master. The master has no mute: the row holds Ø and mono.
