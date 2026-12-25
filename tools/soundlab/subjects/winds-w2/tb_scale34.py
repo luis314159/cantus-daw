@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE.parent.parent))
 import w2common as C  # noqa: E402
 
 F = 58.27
+BEND_BAR_C = 50.0      # W2's bar (w2common.BEND_BAR_C), the same for every wind
 ATTACK = Path(os.environ.get("TB_ATTACK_OUT", "C:/projects/daw-winds/scratch-r30/attack"))
 
 
@@ -75,6 +76,9 @@ def main(vers, out=None):
         pos, mode, nr, dev = reading(midi, scale, slide_c, vari)
         sl = slide_c if slide_c is not None else 1200 * np.log2(scale)
         why = []
+        bend = 1200 * np.log2(scale) + vari     # W2's `tune_bend` (w2common, winds/w2 2afc565fe): the scale
+        if abs(bend) > BEND_BAR_C:              # here is the slide's from its written position, so the bend is
+            why.append(f"bend {bend:+.0f} c")   # what the tuning adds beyond the position (the lip is physics)
         if abs(sl) > 50:
             why.append(f"slide {sl:+.0f} c")
         if abs(vari) > 50:
@@ -83,7 +87,7 @@ def main(vers, out=None):
             why.append(f"partial {nr} sounds, the chart's is {mode}")
         ln = (f"{tag:8s} {src:16s} {C.note_name(midi):4s} ({midi}) {dyn:2s}: position {pos + 1}, partial {mode}; slide scale "
               f"{scale:.4f} ({sl:+7.1f} c), lip scale {lips if lips is None else round(lips, 3)}, varispeed {vari:+7.1f} c; "
-              f"sounding partial {nr} ({dev:+.0f} c)")
+              f"bend {1200 * np.log2(scale) + vari:+.1f} c; sounding partial {nr} ({dev:+.0f} c)")
         lines.append(ln + ("   <== " + "; ".join(why) if why else ""))
         if why:
             flagged.append(ln + "   <== " + "; ".join(why))
