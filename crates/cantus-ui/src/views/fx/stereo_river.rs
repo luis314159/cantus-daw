@@ -1230,11 +1230,13 @@ fn knob_face(
     let off = dim || st.disabled;
     if let Some(label) = kn.label {
         let ink = if off { off_ink(p) } else { p.label };
+        // Two points over the board's top + 10: «High»'s descender keeps 0.2 em from the
+        // default's mark at 12 o'clock at every zoom (the display checker at 125 %).
         sans(11.5, ink).put(
             b,
             s,
             m,
-            (kn.cx, kn.top + 10.0),
+            (kn.cx, kn.top + 8.0),
             72.0,
             Align2::CENTER_CENTER,
             Src::Key(label),
