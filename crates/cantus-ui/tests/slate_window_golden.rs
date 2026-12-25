@@ -99,6 +99,12 @@
 //! - round 49: a header keeps its instrument's icon at rest (ADR 0186 §2, the owner's word).
 //!   176 pixels (0.019 %) in the arrangement's and the piano roll's windows, all inside
 //!   x 6–15 on the four headers' second line; looked at. The mixer did not move. // r49
+//! - round 51, re-blessed by `window` (ADR 0199): the docked mixer picks its width, here 62 pt
+//!   for ten strips (was Compact at 32), its empty strips one «+3» over the add key, *Auto*
+//!   first in the header with a line under *Wide*. 248 543 / 248 957 pixels (Night / Paper),
+//!   every one inside x 8–982, y 348–695: the desk and its header row; the arrangement, the
+//!   transport, the inspector and the status bar are the same to the bit. The mixer's and the
+//!   piano roll's windows did not move. // r51:auto
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438
