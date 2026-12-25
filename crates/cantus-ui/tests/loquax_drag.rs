@@ -30,6 +30,9 @@ fn open() -> (CantusApp, egui::Vec2) {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor("loquax");
+    // r51:faces6 — these tests drive the display and the cards of before: Classic since the
+    // seam (its own test drives the seam).
+    views::fx::unit_view::set_view("loquax", views::fx::unit_view::face::CLASSIC);
     views::fx::demo_feed(&mut app, KIND);
     app.fx.pos = Some(egui::pos2(0.0, 0.0));
     let size = views::fx::frame::designed_size(KIND);

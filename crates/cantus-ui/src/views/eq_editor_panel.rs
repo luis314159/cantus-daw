@@ -347,6 +347,11 @@ fn thr_pill(v: f32, b: &mut String) {
     let _ = write!(b, "{v:.0} dB");
 }
 
+/// The gain scale as a share, its unit apart: «100 %».
+pub(super) fn scale_pill(v: f32, b: &mut String) {
+    let _ = write!(b, "{:.0} %", v * 100.0);
+}
+
 fn ms_pill(v: f32, b: &mut String) {
     if v < 10.0 {
         let _ = write!(b, "{v:.1} ms");
@@ -1009,7 +1014,9 @@ pub(super) fn output_card(
                     host.end_gesture();
                 }
             }
-            controls::param(ui, &so, host, "scale", size);
+            // «100 %»: the kit's value text sets the unit apart from its number (round 51,
+            // the display checker's «glued» finding on «100%»).
+            controls::param_with(ui, &so, host, "scale", size, Some(&scale_pill));
             let w = (cr.body.width() / s.k - controls::cells_width(&[size; 2]) - 4.0).max(56.0);
             controls::column(ui, &so, w, |ui| {
                 controls::led_param(ui, &so, host, "auto", Src::Key("fx.eq.auto"), w);

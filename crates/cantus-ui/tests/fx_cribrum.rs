@@ -9,6 +9,11 @@ use cantus_ui::CantusApp;
 use support::*;
 
 fn with_cribrum(neutral: bool) -> (CantusApp, StripId, EffectId) {
+    // r51:faces6 — the display card and the movement lane are Classic's now.
+    cantus_ui::views::fx::unit_view::set_view(
+        "cribrum",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.settings.insert_neutral = neutral;

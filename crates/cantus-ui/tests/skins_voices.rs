@@ -56,6 +56,11 @@ fn every_tone_unit_paints_its_second_voice() {
         "tonus",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
+    // Aequalis's analyser too (round 51's «The tab» lays its display out anew).
+    cantus_ui::views::fx::unit_view::set_view(
+        "aequalis",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     // Spatium's early reflections too (round 51's vault draws them in its board's cyan).
     cantus_ui::views::fx::unit_view::set_view(
         "spatium",
@@ -64,6 +69,11 @@ fn every_tone_unit_paints_its_second_voice() {
     // And Latitudo's side (round 51's river draws it in its board's orange).
     cantus_ui::views::fx::unit_view::set_view(
         "latitudo",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // And Fervor's odd harmonics (round 51's projection draws them in its board's yellow).
+    cantus_ui::views::fx::unit_view::set_view(
+        "fervor",
         cantus_ui::views::fx::unit_view::face::CLASSIC,
     );
     let mut missing = Vec::new();

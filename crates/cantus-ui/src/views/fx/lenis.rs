@@ -27,6 +27,13 @@ use egui::{pos2, vec2, Pos2, Rect};
 
 #[path = "lenis_art.rs"]
 mod art;
+/// The bench, the face of round 51.
+#[path = "lenis_banco.rs"]
+pub mod banco;
+#[path = "lenis_banco_parts.rs"]
+mod banco_parts;
+#[path = "lenis_banco_screen.rs"]
+mod banco_screen;
 #[path = "lenis_focus.rs"]
 mod focus;
 #[path = "lenis_panel.rs"]
@@ -35,6 +42,14 @@ mod panel;
 pub(crate) mod picture;
 #[path = "lenis_screen.rs"]
 pub(crate) mod screen;
+
+use super::board::Faces;
+
+/// Its two faces: the bench (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "lenis",
+    own: ("banco", "face.lenis.new"),
+};
 
 const KIND: EffectKind = EffectKind::ResonanceSuppressor;
 
@@ -105,6 +120,10 @@ pub struct State {
     pub plot: Option<screen::Plot>,
     /// Where the controls answering the pointer stood last frame (tests point at them).
     grips: Grips,
+    /// What the bench remembers (round 51).
+    pub banco: banco::Banco,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    pub view: Option<&'static str>,
 }
 
 /// The pointer's targets as laid out last frame: the six band nodes, the two gates' tabs,
@@ -201,6 +220,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "lenis"), &mut st, ui);
+    // The face chosen is the user's for every Lenis, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.lenis = st;
     out
 }
@@ -214,19 +237,35 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let latency = cantus_dsp::lenis::latency_for(&set, sr.max(1.0)) as f32;
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            banco::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The bench moves only while the engine's frames come or a grip on its screen is held:
+    // else its picture settles and it asks for no frame (ADR 0192). Classic draws as it
+    // always has.
+    frame::Out {
+        at_rest: !classic && !st.pic.moving() && st.hold.grip.is_none(),
+        ..out
+    }
 }
 
 const DETECTION: &[Item] = &[

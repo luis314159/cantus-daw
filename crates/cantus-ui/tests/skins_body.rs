@@ -139,6 +139,7 @@ const COMPOSED: &[&str] = &[
     "lamina",
     "rota",
     "pulsus",
+    "eq",
     "deesser",
     "limiter",
     "space",
@@ -147,6 +148,7 @@ const COMPOSED: &[&str] = &[
     "gravis",
     "modulus",
     "unda",
+    "fervor",
 ];
 
 fn vertices_in(
@@ -229,6 +231,7 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
                 "deesser" => "sibilus",
                 "limiter" => "terminus",
                 "space" => "spatium",
+                "eq" => "aequalis",
                 n => n,
             };
             set_view(unit, face::CLASSIC);

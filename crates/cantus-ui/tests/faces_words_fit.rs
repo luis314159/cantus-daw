@@ -472,6 +472,12 @@ fn multiplex() {
     fits(EffectKind::Multiband);
 }
 
+// r51:faces6 — Purus's drawers.
+#[test]
+fn purus() {
+    fits(EffectKind::Repair);
+}
+
 // r51:faces4 — Comprimo's paper and needle.
 #[test]
 fn comprimo() {
@@ -506,6 +512,12 @@ fn lamina() {
 #[test]
 fn rota() {
     fits(EffectKind::Rotary);
+}
+
+// r51:faces6 — Loquax's seam.
+#[test]
+fn loquax() {
+    fits(EffectKind::Vocoder);
 }
 
 // r51:faces4 — Pulsus's hit face: its own window (`pulsus_editor::window_in`), the studio
@@ -630,6 +642,12 @@ fn sibilus() {
     fits(EffectKind::DeEsser);
 }
 
+// r51:faces6 — Aequalis's tab.
+#[test]
+fn aequalis() {
+    fits(EffectKind::Eq);
+}
+
 // r51:faces5 — Terminus's ceiling.
 #[test]
 fn terminus() {
@@ -646,6 +664,12 @@ fn spatium() {
 #[test]
 fn latitudo() {
     fits(EffectKind::Stereo);
+}
+
+// r51:faces6 — Libra's three instruments.
+#[test]
+fn libra() {
+    fits(EffectKind::Utility);
 }
 
 // r51:faces5 — Calor's chain.
@@ -679,6 +703,12 @@ fn gravis() {
     );
 }
 
+// r51:faces6 — Lenis's bench.
+#[test]
+fn lenis() {
+    fits(EffectKind::ResonanceSuppressor);
+}
+
 // r51:faces5 — Unda's frame, each engine its own picture.
 #[test]
 fn unda() {
@@ -704,8 +734,20 @@ fn unda() {
     );
 }
 
+// r51:faces6 — Lapsus's tape.
+#[test]
+fn lapsus() {
+    fits(EffectKind::TimeShaper);
+}
+
 // r51:faces6 — Cribrum's sieve.
 #[test]
 fn cribrum() {
     fits(EffectKind::AutoFilter);
+}
+
+// r51:faces6 — Fervor's projection.
+#[test]
+fn fervor() {
+    fits(EffectKind::Saturator);
 }

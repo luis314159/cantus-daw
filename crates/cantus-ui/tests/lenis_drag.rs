@@ -26,6 +26,9 @@ fn open() -> (CantusApp, egui::Vec2) {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor("lenis");
+    // r51:faces6 — these tests drive the screen and the panel of before: Classic since the
+    // bench (its own test drives the bench).
+    views::fx::unit_view::set_view("lenis", views::fx::unit_view::face::CLASSIC);
     app.fx.pos = Some(egui::pos2(0.0, 0.0));
     let size = views::fx::frame::designed_size(KIND);
     settle(&mut app, size);

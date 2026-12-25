@@ -25,8 +25,19 @@ fn spec(a: &CantusApp, s: StripId) -> EffectSpec {
     a.project().strip(s).unwrap().effects[0].spec.clone()
 }
 
+/// The display with its cards, the editor these tests were written for (round 51: «The
+/// tab» is the face with nothing chosen; `aequalis_face_e2e.rs` and `faces_words_fit.rs`
+/// hold it). The choice is this thread's.
+fn classic() {
+    cantus_ui::views::fx::unit_view::set_view(
+        "aequalis",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+}
+
 /// An app with an EQ on the first strip, its editor open.
 fn with_eq() -> (CantusApp, StripId, EffectId) {
+    classic();
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Eq);
@@ -395,6 +406,7 @@ fn factory_presets_are_whole_eqs_with_names_in_both_languages() {
 #[test]
 fn the_demo_paints_in_both_themes() {
     let _theme_turn = theme_turn();
+    classic();
     for dark in [false, true] {
         let mut a = app(cantus_ui::welcome_project());
         let ctx = ctx();

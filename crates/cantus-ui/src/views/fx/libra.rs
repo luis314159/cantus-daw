@@ -6,7 +6,13 @@
 //! **correlation**, and each channel's level with its polarity and delay. Under it the
 //! corrections: the **channels** (the operation, polarity, DC, mute), the **delays** (in ms
 //! or in samples), the **image** (balance, width) and the **gain**.
+//!
+//! Round 51 gave it a face of its own, «Fiel» ([`fiel`]): the tuner, the balance and the
+//! goniometer as three instruments, each pan over its side's card (its delay, its polarity,
+//! when its transient arrives), the shared corrections between them. The cards of before
+//! stay as *Classic* in the ⋯ menu (`unit_views`: `{"libra": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -22,8 +28,21 @@ use egui::{vec2, Rect, Sense};
 mod balance;
 #[path = "libra_display.rs"]
 mod display;
+/// «Fiel», the face of round 51.
+#[path = "libra_fiel.rs"]
+pub mod fiel;
+#[path = "libra_fiel_glass.rs"]
+mod fiel_glass;
+#[path = "libra_fiel_parts.rs"]
+mod fiel_parts;
 
 const KIND: EffectKind = EffectKind::Utility;
+
+/// Its two faces: «True» (the default) and the measure and cards before it.
+pub const FACES: Faces = Faces {
+    unit: "libra",
+    own: ("fiel", "face.libra.new"),
+};
 
 /// Factory presets: data (`presets/effects/utility.toml`, ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -50,6 +69,10 @@ pub struct State {
     view: display::View,
     /// Where the display was drawn last frame (tests point at it).
     pub display: Option<Rect>,
+    /// «Fiel»'s memory (round 51's face).
+    pub fiel: fiel::Fiel,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen_face: Option<&'static str>,
 }
 
 /// Libra's editor in Cantus's own window: the host is the project.
@@ -68,6 +91,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "libra"), &mut st, ui);
+    // The face chosen is the user's for every Libra, kept in the settings.
+    if let Some(id) = st.chosen_face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.libra = st;
     out
 }
@@ -79,19 +106,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: super::modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            fiel::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.chosen_face = Some(id);
+    }
+    // «Fiel» moves only while the sound, the needle or a drag does: when they hold, the face
+    // rests and asks for no frame (ADR 0106, 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.fiel.live(),
+        ..out
+    }
 }
 
 fn body_ui(

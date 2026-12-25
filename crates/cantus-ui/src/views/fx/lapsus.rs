@@ -48,6 +48,21 @@ mod bank;
 mod edit;
 #[path = "lapsus_grid.rs"]
 mod grid;
+/// The tape, the face of round 51.
+#[path = "lapsus_tape.rs"]
+pub mod tape;
+#[path = "lapsus_tape_parts.rs"]
+mod tape_parts;
+#[path = "lapsus_tape_screen.rs"]
+mod tape_screen;
+
+use super::board::Faces;
+
+/// Its two faces: the tape (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "lapsus",
+    own: ("tape", "face.lapsus.new"),
+};
 
 pub(crate) const KIND: EffectKind = EffectKind::TimeShaper;
 
@@ -82,6 +97,10 @@ pub struct State {
     pub lanes: Option<(Rect, Rect)>,
     /// Where the bank's pads were drawn last frame.
     pub pads: Option<Rect>,
+    /// What the tape remembers (round 51).
+    pub tape: tape::Tape,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    pub view: Option<&'static str>,
 }
 
 impl Default for State {
@@ -99,6 +118,8 @@ impl Default for State {
             wave: grid::Wave::default(),
             lanes: None,
             pads: None,
+            tape: tape::Tape::default(),
+            view: None,
         }
     }
 }
@@ -119,6 +140,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "lapsus"), &mut st, ui);
+    // The face chosen is the user's for every Lapsus, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.lapsus = st;
     out
 }
@@ -132,19 +157,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let mut chips = std::mem::take(&mut st.chips);
     let latency = (ls.ahead_ms * 0.001 * sr).round();
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ls)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ls)
+        } else {
+            tape::body_ui(host, st, ui, s, body, &tel, &ls)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The tape moves only while the transport plays or a lane is dragged: else it holds and
+    // asks for no frame (ADR 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.tape.live() && st.drag.is_none(),
+        ..out
+    }
 }
 
 /// The bank card's width at 100 % (its share of the top row).

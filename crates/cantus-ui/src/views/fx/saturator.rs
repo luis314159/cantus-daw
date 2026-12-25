@@ -40,6 +40,19 @@ use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
 mod curve;
 #[path = "saturator_harm.rs"]
 mod harm;
+/// The projection, the face of round 51.
+#[path = "saturator_proj.rs"]
+pub mod proj;
+#[path = "saturator_proj_box.rs"]
+mod proj_box;
+
+use super::board::Faces;
+
+/// Its two faces: the projection (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "fervor",
+    own: ("proj", "face.fervor.new"),
+};
 
 pub use curve::{apply_shape, SHAPES};
 pub use harm::Harmonics;
@@ -81,6 +94,10 @@ pub struct State {
     /// Where the curve's square was drawn last frame (−1 … 1 across, ±1.25 up and down),
     /// for tests and tools that point at it.
     pub curve_rect: Option<Rect>,
+    /// What the projection remembers (round 51).
+    pub proj: proj::Proj,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    pub view: Option<&'static str>,
 }
 
 /// The models' names, by index.
@@ -154,6 +171,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Fervor, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.saturator = st;
     out
 }
@@ -186,20 +207,40 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [out_db; 2],
         hold: [out_db; 2],
     });
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Saturator,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ss)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ss)
+        } else {
+            proj::body_ui(host, st, ui, s, body, &tel, &ss)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
     st.chips_os = chips_os;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The projection moves only while sound comes through, a drag is held or the harmonics
+    // wait to be measured: else it holds and asks for no frame (ADR 0192). Classic draws as
+    // it always has.
+    let measured = st
+        .harmonics
+        .as_ref()
+        .is_some_and(|h| h.fresh(&ss, st.test_level));
+    frame::Out {
+        at_rest: !classic && !st.proj.live() && st.drag.is_none() && measured,
+        ..out
+    }
 }
 
 /// The widths of the cells' cards at 100 %, left to right: drive, tone, crush, output —
