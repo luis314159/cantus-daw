@@ -678,16 +678,51 @@ pub(crate) fn eq_well(
         return;
     }
     b.rect(b.snap_rect(zero), Fill::Solid(p.sunk.tick));
-    let inner = r.shrink2(vec2(4.0, 4.0));
     // ±12 dB fill the well's half; a cut deeper than that leaves by its foot.
-    let k = inner.height() * 0.5 / 12.0;
+    let inner = r.shrink2(vec2(4.0, 4.0));
+    curve(b, inner, inner.height() * 0.5 / 12.0, db, 1.4, ink, pts);
+}
+
+/// r51:auto — [`eq_line`] on a Wide strip with room: on the strip, no well, at a docked
+/// Large's scale ([`super::layout::EQ_PER_DB`]) where its row has its 28 points, ±12 dB in the
+/// 12 it keeps on a short desk; what the row does not hold leaves by its foot.
+pub(crate) fn eq_line_scaled(
+    b: &mut Brush,
+    r: Rect,
+    db: &[f32],
+    shaped: bool,
+    ink: Color32,
+    pts: &mut Vec<Pos2>,
+) {
+    if shaped {
+        let least = (r.height() * 0.5 - 0.5) / 12.0;
+        let grown = ((r.height() - 12.0) / super::layout::EQ_GROWS).clamp(0.0, 1.0);
+        let k = least + (super::layout::EQ_PER_DB - least) * grown;
+        curve(b, r, k, db, 1.2, ink, pts);
+    } else {
+        eq_line(b, r, db, shaped, ink, pts);
+    }
+}
+
+/// r51:auto — an EQ's curve in `r` at `k` points a dB, 0 dB in its middle: held at its top,
+/// cut at its foot.
+fn curve(
+    b: &mut Brush,
+    inner: Rect,
+    k: f32,
+    db: &[f32],
+    width: f32,
+    ink: Color32,
+    pts: &mut Vec<Pos2>,
+) {
+    let mid = inner.center().y;
     let n = db.len().max(2);
     pts.clear();
     for (i, d) in db.iter().enumerate() {
         let y = mid - d * k;
         if y > inner.bottom() {
             if pts.len() >= 2 {
-                b.polyline(pts, 1.4, ink);
+                b.polyline(pts, width, ink);
             }
             pts.clear();
             continue;
@@ -698,7 +733,7 @@ pub(crate) fn eq_well(
         ));
     }
     if pts.len() >= 2 {
-        b.polyline(pts, 1.4, ink);
+        b.polyline(pts, width, ink);
     }
 }
 

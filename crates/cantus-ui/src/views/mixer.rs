@@ -1136,7 +1136,8 @@ impl MixerView {
         // Every layout of the frame pins the band where it is drawn, so the wheel reads
         // the band under the pointer, not a row hidden under it (second review, 8).
         let (fit, geo) = self.layout(full);
-        self.follow_selection(app, &geo, &fit);
+        let elsewhere = self.edits_elsewhere(app, ui.ctx());
+        self.follow_selection(app, &geo, &fit, elsewhere);
         paint::wheel(self, app, ui, &geo, &fit);
         // The wheel may have scrolled or changed the width: lay out again.
         self.settle(app, ui, full, false);
@@ -1651,10 +1652,23 @@ impl MixerView {
         ((digits * digit).round() + 20.0 + 2.0 * size::SLOT_PAD).max(28.0)
     }
 
+    /// r51:auto — a name or a value is being typed, or a send's knob is open, on a strip that
+    /// is not the selected one: the desk does not scroll it away (that dropped the name). It
+    /// follows the selection once the edit ends.
+    fn edits_elsewhere(&self, app: &CantusApp, ctx: &egui::Context) -> bool {
+        let sel = app.selected_strip;
+        let named = match self.rename {
+            Some((Renaming::Strip(id), _)) => Some(id) != sel,
+            Some(_) => true,
+            None => false,
+        };
+        named || self.send_pop.is_some_and(|(id, _)| Some(id) != sel) || strip::typing(ctx)
+    }
+
     /// Bring a strip selected elsewhere (the arrangement, the inspector, a route) into
-    /// view.
-    fn follow_selection(&mut self, app: &CantusApp, geo: &Geo, fit: &layout::Fit) {
-        if app.selected_strip != self.followed && !self.arrives {
+    /// view; not while the hand edits another (`held`).
+    fn follow_selection(&mut self, app: &CantusApp, geo: &Geo, fit: &layout::Fit, held: bool) {
+        if app.selected_strip != self.followed && !self.arrives && !held {
             self.followed = app.selected_strip;
             if let Some(sel) = app.selected_strip {
                 let mut x = 0.0;

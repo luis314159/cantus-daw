@@ -506,6 +506,9 @@ pub fn fader_min(mode: WidthMode) -> f32 {
     }
 }
 pub const OVERHANG: f32 = 17.0; // r43:polish — holds the 34-pt fader cap (was 10)
+/// r51:auto — the overhang the flat cap needs (13 points high), the meter's clip light over
+/// the travel included.
+pub const OVERHANG_LINE: f32 = 10.0;
 /// The longest travel a hand wants; the desk's height beyond it stays below the strips.
 pub const FADER_MAX: f32 = 520.0;
 /// Kept for the saved desks' `ratio` (the meter now stands beside the fader: no split).
@@ -585,9 +588,12 @@ pub const HEAD_BAND_COMPACT: f32 = 18.0;
 pub(super) const NAME_ACROSS: f32 = 19.0;
 pub(super) const ACROSS_KNOB: f32 = 12.0;
 const ACROSS_PLATE: f32 = 42.0;
-/// r51:auto — the EQ's line on a Wide strip with room (90 pt): high enough to read a cut of
-/// a few dB, twelve points are not.
-const EQ_ROOMY: f32 = 22.0;
+/// r51:auto — what the EQ's line on a Wide strip with room (90 pt) grows by where the desk
+/// has height to spare: to 28 points, a docked Large's scale ([`EQ_PER_DB`]) with 6 dB each
+/// way, so a cut of a few dB reads as one.
+pub(crate) const EQ_GROWS: f32 = 16.0;
+/// That strip's plate: its knob keeps its size, the plate less of a rim.
+const FLANK_PLATE: f32 = 42.0;
 
 /// The height of a row in `mode` (des-mixer's table, README "Rows"), 0 for a row the mode
 /// does not have. The fader is flexible (0 here).
@@ -610,7 +616,6 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
         (Row::Chain, Wide) => 72.0, // r48:desk — five rows of 14
         (Row::Chain, Xl) => 94.0,
         // r48:desk — the EQ a line, the keys unboxed (board 3).
-        (Row::Eq, Wide) if short.flank => EQ_ROOMY,
         (Row::Eq, Wide) => 12.0,
         (Row::Eq, Xl) => 24.0,
         // Round 43, `polish` (the look plan): the keys bare, the row a little shorter; the
@@ -622,6 +627,7 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
         (Row::Pan, Wide) if short.bare => 32.0,
         (Row::Pan, Xl) if short.bare => 40.0,
         (Row::Pan, Compact) if short.across => ACROSS_PLATE,
+        (Row::Pan, Wide) if short.flank => FLANK_PLATE,
         (Row::Pan, Compact) => 35.0,
         (Row::Pan, Wide) => 47.0,
         (Row::Pan, Xl) => 61.0,
@@ -691,6 +697,9 @@ pub struct Fit {
     pub folded: bool,
     /// r51:auto — insert rows shown (the last a "+n" when there are more).
     pub chain_rows: usize,
+    /// r51:auto — the cap's overhang at each end of the travel: [`OVERHANG`], and
+    /// [`OVERHANG_LINE`] on a Wide strip with room and the flat cap.
+    pub over: f32,
 }
 
 impl Fit {
@@ -703,10 +712,28 @@ impl Fit {
         self.row(r).map(|(a, b)| (a + b) * 0.5)
     }
 
+    /// r51:auto — these rows for an empty place, 32 points wide, on a desk of docked Large
+    /// strips ([`beside`]): the inserts and the sends have no column of their own there, so
+    /// they stand over and under the mix's rows, and no point is two targets.
+    pub fn of_place(&self) -> Fit {
+        const PLUS: f32 = 22.0;
+        let mut own = *self;
+        if let Some((a, _)) = self.row(Row::Chain) {
+            own.rows[Row::Chain.index()] = Some((a, a + PLUS));
+            if let Some((p, z)) = self.row(Row::Pan) {
+                own.rows[Row::Pan.index()] = Some((p.max(a + PLUS + GAP), z));
+            }
+        }
+        // (The level's row: an empty strip shows no level.)
+        own.rows[Row::SendList.index()] =
+            self.row(Row::SendList).and_then(|_| self.row(Row::Readout));
+        own
+    }
+
     /// The fader's travel: its row less the cap's overhang at each end.
     pub fn travel(&self) -> Option<(f32, f32)> {
         self.row(Row::Fader)
-            .map(|(a, z)| (a + OVERHANG, (z - OVERHANG).max(a + OVERHANG + 1.0)))
+            .map(|(a, z)| (a + self.over, (z - self.over).max(a + self.over + 1.0)))
     }
 }
 
@@ -803,13 +830,19 @@ fn stacked(
     // A name across takes its line from the fader's least, so a desk that holds the narrow
     // strips holds these.
     let least = fader_min(mode) - if across { NAME_ACROSS } else { 0.0 };
+    let line = crate::kit::fader::cap() == crate::kit::fader::FaderCap::StudioLine;
+    let over = if flank && line {
+        OVERHANG_LINE
+    } else {
+        OVERHANG
+    };
     let need = |on: RowSet, short: Short| -> f32 {
         let (mut sum, mut n) = (0.0f32, 0usize);
         for r in ORDER.iter().filter(|r| on.has(**r)) {
             sum += fixed(*r, mode, short, band);
             n += 1;
         }
-        sum + gap * n.saturating_sub(1) as f32 + 2.0 * OVERHANG + least + FOOT
+        sum + gap * n.saturating_sub(1) as f32 + 2.0 * over + least + FOOT
     };
     let mut dropped = 0;
     while need(on, short) > avail && dropped < DROPS.len() {
@@ -830,7 +863,13 @@ fn stacked(
     } else {
         0.0
     };
-    let travel = (least + height - minimum - name).min(FADER_MAX.max(least));
+    // The EQ's line and the fader share what is spare, until the line has its height.
+    let grows = if flank && on.has(Row::Eq) {
+        ((avail - minimum) * 0.5).clamp(0.0, EQ_GROWS)
+    } else {
+        0.0
+    };
+    let travel = (least + height - minimum - name - grows).min(FADER_MAX.max(least));
     let mut rows = [None; ROWS];
     let mut y = 0.0f32;
     let mut first = true;
@@ -843,8 +882,9 @@ fn stacked(
         }
         first = false;
         let h = match r {
-            Row::Fader => travel + 2.0 * OVERHANG,
+            Row::Fader => travel + 2.0 * over,
             Row::Number => fixed(r, mode, short, band) + name,
+            Row::Eq => fixed(r, mode, short, band) + grows,
             _ => fixed(r, mode, short, band),
         };
         rows[r.index()] = Some((y, y + h));
@@ -867,6 +907,7 @@ fn stacked(
         band: if on.has(Row::Cables) { band } else { 0.0 },
         folded: short.folded,
         chain_rows: 5,
+        over,
     }
 }
 
@@ -875,6 +916,9 @@ fn stacked(
 pub const WING_INSERT: f32 = 17.0;
 pub const WING_SEND: f32 = 32.0;
 pub const WING_EQ: f32 = 60.0;
+/// r51:auto — its scale: ±12 dB in the well less its rims. The EQ's line at 90 pt has the
+/// same, so a curve is the same curve at both widths.
+pub(crate) const EQ_PER_DB: f32 = (WING_EQ - 8.0) / 24.0;
 const WING_EQ_LEAST: f32 = 36.0;
 const WING_GAP: f32 = 8.0;
 /// Under the head, where the two columns start.
@@ -1023,6 +1067,7 @@ fn beside(avail: f32, shown: RowSet, wants: Wants) -> Fit {
         band: if on.has(Row::Cables) { band } else { 0.0 },
         folded: false,
         chain_rows: have[0],
+        over: OVERHANG,
     }
 }
 
@@ -1358,6 +1403,24 @@ mod tests {
                     last = z;
                 }
             }
+            // An empty place is one column: none of its rows stands over another.
+            let place = f.of_place();
+            let mut last = -1.0;
+            for r in [
+                Row::Number,
+                Row::Chain,
+                Row::Pan,
+                Row::MuteSolo,
+                Row::Fader,
+                Row::SendList,
+                Row::Sends,
+                Row::Cables,
+            ] {
+                if let Some((a, z)) = place.row(r) {
+                    assert!(a >= last && z > a + 10.0, "{h}: {r:?} of a place");
+                    last = z;
+                }
+            }
             assert!(f.scrolls || (f.height - h as f32).abs() < 0.5);
             let (a, z) = f.travel().unwrap();
             assert!(z - a >= fader_min(WidthMode::Wide) - 0.5, "{h}");
@@ -1430,10 +1493,22 @@ mod tests {
                     "{h}: {r:?}"
                 );
             }
-            if roomy.dropped == wide.dropped && wide.dropped == 0 {
-                assert_eq!(span(&roomy, Row::Eq), span(&wide, Row::Eq) + 10.0, "{h}");
-                assert!((travel(&roomy) - travel(&wide) - 12.0).abs() < 0.01, "{h}");
+            // The polarity's row and its gap (22), the plate's rim (5) and what the cap leaves
+            // free go to the EQ's line, up to 28 points, and the rest to the fader.
+            if wide.dropped == 0 {
+                let line = span(&roomy, Row::Eq);
+                assert!((11.9..=28.1).contains(&line), "{h}: {line}");
+                let more = travel(&roomy) - travel(&wide);
+                let free = 27.0 + 2.0 * (OVERHANG - roomy.over) - (line - 12.0);
+                let capped = travel(&roomy) >= FADER_MAX - 0.01;
+                assert!(capped || (more - free).abs() < 0.01, "{h}: {more}, {free}");
+                assert!(capped || more > 10.0, "{h}: the fader has the most of it");
+                assert!(line > 27.9 || h < 540, "{h}: {line}");
             }
+            assert!(
+                travel(&roomy) >= travel(&wide) - 0.01 || roomy.dropped < wide.dropped,
+                "{h}"
+            );
         }
     }
 }

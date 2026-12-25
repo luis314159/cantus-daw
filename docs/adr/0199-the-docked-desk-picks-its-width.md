@@ -52,7 +52,9 @@ their EQ and their sends.
    be told from the old default (the limit ADR 0198 names). One press fixes it, and it is kept.
 
 9. **At 90 pt the polarity keys stand at the knob's sides**, so they never give way on a short
-   desk; the row they had goes to the EQ's line (12 to 22 pt) and the fader (12 pt more).
+   desk. That row, a lower rim on the knob's plate (47 to 42) and the room the flat cap leaves
+   over and under the travel (17 to 10 each) give 41 pt: the EQ's line takes up to 16 of the
+   spare (12 to 28, at the docked Large's dB scale), the fader the rest (25 more).
 10. **The strip says its track's mute.** The arrangement's M is the track's own (`Track::muted`), the
    strip's another (`MixerStrip::muted`), and a strip whose tracks were all muted showed nothing. Its
    M is now outlined in the mute's colour, with its words; filled is still the strip's own. In both

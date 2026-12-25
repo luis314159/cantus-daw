@@ -28,7 +28,9 @@ impl W {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("settings.json"),
-            r#"{"audio_setup":{"setup_done":true}}"#,
+            // (No start page: it opens over the middle of the window, the header's *Large*
+            // among what it covers since the header has *Auto* too, r51:auto.)
+            r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
         )
         .unwrap();
         std::env::set_var("CANTUS_DATA_DIR", dir.path());
@@ -268,7 +270,10 @@ fn an_icon_chosen_in_the_picker_is_painted_on_the_strip_head() {
         }
     }
 
-    // Undone, it leaves the head as it leaves the header.
+    // Undone, it leaves the head as it leaves the header. (r51:auto — back in Compact: the
+    // docked Large shows the icons someone chose, not the ones a type implies.)
+    cantus_ui::views::mixer::set_width_mode(&mut w.app, WidthMode::Compact);
+    w.frames(20);
     w.app.undo();
     w.frames(3);
     // r45:looks — back to its type's icon (ADR 0177 §5).

@@ -433,7 +433,11 @@ pub(super) fn eq(
         look::eq_well(b, well, &thumb.db, thumb.shaped, &p, ink, &mut pts);
     } else {
         let line = Rect::from_min_max(pos2(c.x + 6.0, a), pos2(c.x + c.w - 7.0, z));
-        look::eq_line(b, line, &thumb.db, thumb.shaped, ink, &mut pts);
+        if pass.flank() {
+            look::eq_line_scaled(b, line, &thumb.db, thumb.shaped, ink, &mut pts);
+        } else {
+            look::eq_line(b, line, &thumb.db, thumb.shaped, ink, &mut pts);
+        }
     }
     v.pts = pts;
     let Some(resp) = resp else {
@@ -1131,7 +1135,9 @@ pub(super) fn pan(
     } else {
         14.0
     };
-    let bare = z - a < knob_calm::plate_height(full) - 0.5;
+    // (With the polarity keys on it the plate is five points lower, the knob the same.)
+    let plate = knob_calm::plate_height(full) - if pass.flank() { 5.0 } else { 0.0 };
+    let bare = z - a < plate - 0.5;
     let (r, wr) = match (mode, calm) {
         (WidthMode::Compact, true) if bare => (8.0, 0.0),
         (WidthMode::Wide, true) if bare => (11.0, 0.0),
@@ -1696,8 +1702,8 @@ pub(super) fn fader(
         }
     }
     let fr = Rect::from_min_max(
-        pos2(gx - g.cap.x * 0.5 - 3.0, top - super::layout::OVERHANG),
-        pos2(gx + g.cap.x * 0.5 + 3.0, bot + super::layout::OVERHANG),
+        pos2(gx - g.cap.x * 0.5 - 3.0, top - pass.fit.over),
+        pos2(gx + g.cap.x * 0.5 + 3.0, bot + pass.fit.over),
     );
     // r48:desk — the scale under the hand only (board 4 draws the groove and the meter alone):
     // over the fader or its meter.

@@ -112,7 +112,7 @@ pub(super) fn title(
         WidthMode::Xl.key(),
     ];
     let keys = &keys[1 - auto..];
-    let labels = keys.iter().map(|k| Src::Key(*k));
+    let labels = keys.iter().map(|k| Src::Key(k));
     let mut all = [Src::Key(keys[0]); 4];
     for (at, l) in all.iter_mut().zip(labels) {
         *at = l;
@@ -122,7 +122,7 @@ pub(super) fn title(
     // Equal cells (the kit's segmented control), each wide enough for the longest word.
     let cell = keys
         .iter()
-        .map(|k| text::measure(&ctx, &Text::key(*k, Role::Control, p.ink1), s.tk()).x)
+        .map(|k| text::measure(&ctx, &Text::key(k, Role::Control, p.ink1), s.tk()).x)
         .fold(0.0f32, f32::max);
     // On a narrow desk the cells give way first (the + key, Rows and the cable view's key
     // keep their room).

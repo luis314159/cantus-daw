@@ -53,6 +53,8 @@ pub(super) struct Pass<'a> {
     pub step: Step,
     /// An empty place is being drawn: its number and what acts on it, 32 points wide.
     pub thin: bool,
+    /// Its rows, on a desk of docked Large strips ([`Fit::of_place`]).
+    place: Option<Fit>,
     /// The strips are on their way to that width: the slot the one being drawn has.
     pub slot: Option<Rect>,
     moving: bool,
@@ -81,6 +83,7 @@ impl<'a> Pass<'a> {
             lit: None,
             step: geo.step,
             thin: false,
+            place: geo.step.beside().then(|| fit.of_place()),
             slot: None,
             moving: geo.moving,
         }
@@ -88,7 +91,10 @@ impl<'a> Pass<'a> {
 
     /// A row's screen span.
     pub(super) fn row(&self, r: Row) -> Option<(f32, f32)> {
-        self.fit.row(r).map(|(a, z)| (self.y0 + a, self.y0 + z))
+        let fit = self.place.as_ref().filter(|_| self.thin);
+        fit.unwrap_or(self.fit)
+            .row(r)
+            .map(|(a, z)| (self.y0 + a, self.y0 + z))
     }
 
     pub(super) fn mid(&self, r: Row) -> Option<f32> {

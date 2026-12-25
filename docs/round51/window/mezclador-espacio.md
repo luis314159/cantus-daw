@@ -177,8 +177,9 @@ above; besides them:
 - Compact's master with its gap is 60 pt, not 58. The table holds as it was.
 - The boards draw an «M» on Large's master. The master has no mute: the row holds Ø and mono.
 - At 90 the boards keep the polarity keys on a row of their own. Built, they stand at the knob's
-  sides, where the plate was empty: the EQ's line has 22 pt (was 12), the fader 12 more, and a
-  short desk keeps the keys. At 62 there is no room beside the knob; round 51's Wide is untouched.
+  sides, where the plate was empty; the plate is 5 pt lower and the flat cap's overhang 7 less at
+  each end. The EQ's line has up to 28 pt (was 12) at the docked Large's dB scale, the fader 25
+  more, and a short desk keeps the keys. At 62 there is no room beside the knob; round 51's Wide is untouched.
 - The boards light Hi-hat's M on its strip. What the song mutes is the *track* (the arrangement's
   M), not the strip, and the strip did not say it: its M is now outlined for its track's mute,
   filled for its own.

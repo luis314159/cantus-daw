@@ -1013,6 +1013,11 @@ fn the_chain_line_opens_a_hidden_inspector() {
     let s = r.ids();
     let chain = r.rect(Some(s[2]), Control::Chain).center();
     r.click(chain);
+    // r51:auto — an empty place is one column: its `+` is not over the Route-here plate.
+    assert!(
+        !route_menu::is_open(&r.ctx, desk_owner()),
+        "one click, one thing"
+    );
     assert!(
         r.app.workspace.is_visible(Pane::Inspector),
         "the inspector opened"
