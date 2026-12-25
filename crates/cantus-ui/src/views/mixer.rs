@@ -102,10 +102,10 @@ pub use rows::{preview_knob, PREVIEW_PAN}; // r45:polish — Appearance's knob p
 pub mod monitor;
 #[path = "mixer_strip.rs"]
 mod strip;
-#[path = "mixer_width.rs"]
-pub mod width; // r51:auto — how wide the strips are (ADR 0199)
 #[path = "mixer_vca.rs"] // r36:mix
-pub(crate) mod vca_ui; // r36:mix - VCA strips and their marks (ADR 0093)
+pub(crate) mod vca_ui;
+#[path = "mixer_width.rs"]
+pub mod width; // r51:auto — how wide the strips are (ADR 0199) // r36:mix - VCA strips and their marks (ADR 0093)
 
 use crate::app::CantusApp;
 use crate::i18n::{self, t};
@@ -1174,9 +1174,17 @@ impl MixerView {
         self.laid_out = 0;
         pass.clip = geo.strips;
         let mut x = geo.left.left();
-        strip::slot(self, ui, &mut b, &mut pass, x, geo.master_w, |v, ui, b, pass| {
-            parts::master(v, app, ui, b, pass, x, pass.step.master_w());
-        });
+        strip::slot(
+            self,
+            ui,
+            &mut b,
+            &mut pass,
+            x,
+            geo.master_w,
+            |v, ui, b, pass| {
+                parts::master(v, app, ui, b, pass, x, pass.step.master_w());
+            },
+        );
         x += geo.master_w;
         for i in 0..self.desk.left.len() {
             let item = self.desk.left[i];

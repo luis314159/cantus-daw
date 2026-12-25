@@ -295,11 +295,12 @@ mod tests {
     #[test]
     fn groups_places_and_the_inserts_panel_count() {
         assert_eq!(pick(1622.0, song(9)), Step::Beside);
-        let grouped = Load {
-            gaps: 4,
-            ..song(9)
-        };
-        assert_eq!(pick(1622.0, grouped), Step::WideRoomy, "four gaps do not fit");
+        let grouped = Load { gaps: 4, ..song(9) };
+        assert_eq!(
+            pick(1622.0, grouped),
+            Step::WideRoomy,
+            "four gaps do not fit"
+        );
         // Ten with four of them folded into one.
         assert_eq!(pick(1622.0, song(10)), Step::WideRoomy);
         assert_eq!(pick(1622.0, song(7)), Step::Beside);
@@ -309,7 +310,10 @@ mod tests {
             ..song(9)
         };
         assert_eq!(pick(1622.0, shown), Step::WideRoomy);
-        assert_eq!(needs(Step::Beside, shown) - needs(Step::Beside, song(9)), 128.0);
+        assert_eq!(
+            needs(Step::Beside, shown) - needs(Step::Beside, song(9)),
+            128.0
+        );
         assert_eq!(pick(1622.0 - 300.0, song(9)), Step::WideRoomy);
     }
 

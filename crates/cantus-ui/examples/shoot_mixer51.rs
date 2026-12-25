@@ -145,12 +145,20 @@ fn shot(dir: &Path, tmp: &Path, ask: &Ask) -> PathBuf {
         format!("-{:.0}", ask.tall)
     };
     let path = dir.join(format!("mezclador-auto-{}-{name}{extra}{tall}.png", ask.n));
-    raster::shoot_at(&ctx, size, 1.0, 40, Some(&path), |_| None, |root| {
-        app.engine.set_heard_for_tests(board5::bar(4.55), true);
-        let m = meters(&app);
-        app.engine.set_meters(m);
-        app.frame(root);
-    });
+    raster::shoot_at(
+        &ctx,
+        size,
+        1.0,
+        40,
+        Some(&path),
+        |_| None,
+        |root| {
+            app.engine.set_heard_for_tests(board5::bar(4.55), true);
+            let m = meters(&app);
+            app.engine.set_meters(m);
+            app.frame(root);
+        },
+    );
     let (step, moving) = app.mixer.strip_step();
     println!(
         "{} — {step:?}{}, {} folded, desk {:.0} pt",

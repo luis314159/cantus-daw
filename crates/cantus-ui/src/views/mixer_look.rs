@@ -668,7 +668,10 @@ pub(crate) fn eq_well(
 ) {
     crate::kit::baked::rrect(b, b.snap_rect(r), 3.0, p.sunk.plate);
     let mid = r.center().y;
-    let zero = Rect::from_min_max(pos2(r.left() + 4.0, mid - 0.5), pos2(r.right() - 4.0, mid + 0.5));
+    let zero = Rect::from_min_max(
+        pos2(r.left() + 4.0, mid - 0.5),
+        pos2(r.right() - 4.0, mid + 0.5),
+    );
     b.rect(b.snap_rect(zero), Fill::Solid(p.sunk.tick));
     if !shaped {
         return;

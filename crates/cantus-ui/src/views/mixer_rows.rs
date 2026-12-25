@@ -118,14 +118,7 @@ pub(super) fn inserts(
             c.x + 7.0
         };
         for (k, ins) in list.iter().take(shown).enumerate() {
-            lamp(
-                b,
-                s,
-                p,
-                pos2(x0 + k as f32 * 7.0, a + 6.0),
-                ins,
-                quiet,
-            );
+            lamp(b, s, p, pos2(x0 + k as f32 * 7.0, a + 6.0), ins, quiet);
         }
     } else if pass.fit.folded {
         v.buf.clear();
@@ -2228,10 +2221,8 @@ fn send_row(
         let depth = dm.input(app, ui, resp);
         let typed = {
             let now = |b: &mut String| super::parts::write_level(b, level);
-            let at = Rect::from_center_size(
-                pos2(kc.x - 22.0 * s.k, line),
-                vec2(64.0 * s.k, 18.0 * s.k),
-            );
+            let at =
+                Rect::from_center_size(pos2(kc.x - 22.0 * s.k, line), vec2(64.0 * s.k, 18.0 * s.k));
             let ask = super::strip::ctrl_click(resp, pass) && on_knob;
             super::strip::desk_typed(ui, resp, ask, at, s, &now)
                 .and_then(|w| super::strip::parse_send(&w))
@@ -2690,7 +2681,16 @@ pub(super) fn output(
     buf.clear();
     if c.master {
         if mode != WidthMode::Compact {
-            out_label(b, s, &p, c, &v.words.out_main, base, ui.ctx(), pass.beside());
+            out_label(
+                b,
+                s,
+                &p,
+                c,
+                &v.words.out_main,
+                base,
+                ui.ctx(),
+                pass.beside(),
+            );
         }
         v.buf = buf;
         return;
@@ -2725,7 +2725,16 @@ pub(super) fn output(
         }
         (None, WidthMode::Compact) => {}
         (None, _) => {
-            out_label(b, s, &p, c, &v.words.master_short, base, ui.ctx(), pass.beside());
+            out_label(
+                b,
+                s,
+                &p,
+                c,
+                &v.words.master_short,
+                base,
+                ui.ctx(),
+                pass.beside(),
+            );
         }
     }
     v.buf = buf;

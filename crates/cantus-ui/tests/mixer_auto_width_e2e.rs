@@ -78,10 +78,7 @@ fn strip(r: &Rig, i: usize) -> StripId {
 /// The width control's `i`th key (0 is Auto).
 fn width_key(r: &Rig, i: usize) -> Pos2 {
     let k = title_rect(&r.ctx, "width").expect("the width control");
-    pos2(
-        k.left() + k.width() * (i as f32 + 0.5) / 4.0,
-        k.center().y,
-    )
+    pos2(k.left() + k.width() * (i as f32 + 0.5) / 4.0, k.center().y)
 }
 
 #[test]
@@ -128,7 +125,10 @@ fn each_step_holds_the_tracks_the_table_says() {
         }
         let k = r.app.project().strips.len();
         let (sala, eco, free) = (strip(&r, k - 3), strip(&r, k - 2), strip(&r, k - 1));
-        assert!((pitch(sala, eco) - want.pitch()).abs() < 0.6, "{n}: returns");
+        assert!(
+            (pitch(sala, eco) - want.pitch()).abs() < 0.6,
+            "{n}: returns"
+        );
         assert!((pitch(eco, free) - want.pitch()).abs() < 0.6);
         assert!(
             head(&r, free).width() <= 32.0,
@@ -178,7 +178,10 @@ fn the_strips_move_there_in_one_short_move() {
     if cantus_rt::window::still() {
         assert_eq!(between, 0, "the system asks for no movement");
     } else {
-        assert!((4..=12).contains(&between), "about 160 ms: {between} frames");
+        assert!(
+            (4..=12).contains(&between),
+            "about 160 ms: {between} frames"
+        );
     }
     // The system's own «no animations», as egui has it: none.
     let mut r2 = rig(9).0;
@@ -404,10 +407,7 @@ fn on_its_own_the_mixer_keeps_its_three_widths() {
     ] {
         // Three keys there: no Auto.
         let k = title_rect(&r.ctx, "width").expect("the width control");
-        let at = pos2(
-            k.left() + k.width() * (i as f32 + 0.5) / 3.0,
-            k.center().y,
-        );
+        let at = pos2(k.left() + k.width() * (i as f32 + 0.5) / 3.0, k.center().y);
         r.click(at);
         assert_eq!(step(&r), want);
         assert_eq!(r.app.mixer.prefs().width, mode);
@@ -519,7 +519,10 @@ fn check_strip(r: &mut Rig, i: usize, at: &str) {
     // The fader: dragged by its cap, it follows.
     let f = control_rect(&r.ctx, Some(id), Control::Fader)
         .unwrap_or_else(|| panic!("{at}: a fader at every height"));
-    assert!(column.expand(1.0).contains_rect(f), "{at}: fader {f:?} in {column:?}");
+    assert!(
+        column.expand(1.0).contains_rect(f),
+        "{at}: fader {f:?} in {column:?}"
+    );
     let (was, now) = drag_fader(r, id, f);
     assert!(now < was - 0.3, "{at}: the fader from {was} to {now}");
     r.app.undo();
@@ -582,7 +585,10 @@ fn check_strip(r: &mut Rig, i: usize, at: &str) {
     }
     if let Some(list) = list {
         for w in &words {
-            assert!(list.expand(1.0).contains(w.center()), "{at}: {w:?} in {list:?}");
+            assert!(
+                list.expand(1.0).contains(w.center()),
+                "{at}: {w:?} in {list:?}"
+            );
         }
         let on = words.first().map_or(list.center(), |w| w.center());
         let hint = r.hint_at(on);

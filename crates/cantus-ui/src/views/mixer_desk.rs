@@ -478,9 +478,8 @@ impl Desk {
         // While the hand is on the desk a strip keeps what it was.
         let keep = self.held && self.built_docked;
         self.stale = false;
-        let was = |thin: &[(StripId, bool)], id: StripId| {
-            thin.iter().find(|k| k.0 == id).map(|k| k.1)
-        };
+        let was =
+            |thin: &[(StripId, bool)], id: StripId| thin.iter().find(|k| k.0 == id).map(|k| k.1);
         let mut known = Vec::with_capacity(self.info.len());
         for (i, s) in app.project().strips.iter().enumerate() {
             let now = self.unused(i) && self.fam.folded_at(i).is_none();
@@ -550,8 +549,7 @@ impl Desk {
             .position(right)
             .map_or(self.middle.len(), |at| {
                 // (And the gap before that dock's first band.)
-                let gap = at > 0
-                    && matches!(self.middle[at - 1], Item::Gap | Item::Separator(_));
+                let gap = at > 0 && matches!(self.middle[at - 1], Item::Gap | Item::Separator(_));
                 at - usize::from(gap)
             });
         let start = self.middle[..end]
@@ -791,7 +789,8 @@ impl Desk {
         self.heard
             .extend(p.strips.iter().map(|s| super::monitor::of(p, s.id)));
         self.player.clear(); // r51:auto
-        self.player.extend(p.strips.iter().map(|s| player_of(p, s.id)));
+        self.player
+            .extend(p.strips.iter().map(|s| player_of(p, s.id)));
         self.most_sends = 0;
         self.any_solo = false;
         self.any_muted = false;

@@ -13,10 +13,22 @@ use EffectKind::{Compressor, Delay, Eq, Gate, Limiter, Reverb, Saturator};
 
 /// The boards' EQ curves, as a strip's own three bands `(Hz, dB, Q)`.
 type Curve = [(f32, f32, f32); 3];
-const FLAT: Curve = [(100.0, 0.0, 0.71), (1_000.0, 0.0, 0.71), (8_000.0, 0.0, 0.71)];
-const LOWCUT: Curve = [(120.0, -12.0, 0.71), (900.0, 0.0, 0.71), (7_000.0, 2.0, 0.71)];
+const FLAT: Curve = [
+    (100.0, 0.0, 0.71),
+    (1_000.0, 0.0, 0.71),
+    (8_000.0, 0.0, 0.71),
+];
+const LOWCUT: Curve = [
+    (120.0, -12.0, 0.71),
+    (900.0, 0.0, 0.71),
+    (7_000.0, 2.0, 0.71),
+];
 const BUMP: Curve = [(80.0, 4.0, 0.9), (520.0, -4.5, 1.2), (8_000.0, 0.0, 0.71)];
-const AIR: Curve = [(110.0, -12.0, 0.71), (420.0, -3.0, 1.4), (6_500.0, 4.0, 0.71)];
+const AIR: Curve = [
+    (110.0, -12.0, 0.71),
+    (420.0, -3.0, 1.4),
+    (6_500.0, 4.0, 0.71),
+];
 const SCOOP: Curve = [(90.0, 2.5, 0.8), (800.0, -5.0, 0.9), (9_000.0, 2.0, 0.71)];
 
 /// One strip of the boards: its name, colour, inserts, pan, level, sends (Sala, Eco), EQ.
@@ -38,13 +50,61 @@ const TEAL: u32 = 0x4FC6C0;
 const PINK: u32 = 0xEC9AC6;
 
 const SONG: [Row; 9] = [
-    row("Bombo", AMBER, &[Eq, Compressor], 0.0, -2.5, [None, None], BUMP),
-    row("Caja", AMBER, &[Eq, Gate, Compressor], -0.06, -4.0, [Some(-15.0), None], SCOOP),
+    row(
+        "Bombo",
+        AMBER,
+        &[Eq, Compressor],
+        0.0,
+        -2.5,
+        [None, None],
+        BUMP,
+    ),
+    row(
+        "Caja",
+        AMBER,
+        &[Eq, Gate, Compressor],
+        -0.06,
+        -4.0,
+        [Some(-15.0), None],
+        SCOOP,
+    ),
     row("Hi-hat", AMBER, &[Eq], 0.24, -8.5, [None, None], LOWCUT),
-    row("Bajo", BLUE, &[Eq, Compressor, Saturator], 0.0, -3.0, [None, None], BUMP),
-    row("Acordes", GREEN, &[Eq, Compressor], -0.2, 0.0, [Some(-9.0), Some(-18.0)], SCOOP),
-    row("Lead", VIOLET, &[Eq, Delay], 0.12, -5.5, [Some(-12.0), Some(-9.5)], AIR),
-    row("Pad", TEAL, &[Eq, Reverb], 0.0, -9.5, [Some(-8.0), None], LOWCUT),
+    row(
+        "Bajo",
+        BLUE,
+        &[Eq, Compressor, Saturator],
+        0.0,
+        -3.0,
+        [None, None],
+        BUMP,
+    ),
+    row(
+        "Acordes",
+        GREEN,
+        &[Eq, Compressor],
+        -0.2,
+        0.0,
+        [Some(-9.0), Some(-18.0)],
+        SCOOP,
+    ),
+    row(
+        "Lead",
+        VIOLET,
+        &[Eq, Delay],
+        0.12,
+        -5.5,
+        [Some(-12.0), Some(-9.5)],
+        AIR,
+    ),
+    row(
+        "Pad",
+        TEAL,
+        &[Eq, Reverb],
+        0.0,
+        -9.5,
+        [Some(-8.0), None],
+        LOWCUT,
+    ),
     row(
         "Voz",
         PINK,

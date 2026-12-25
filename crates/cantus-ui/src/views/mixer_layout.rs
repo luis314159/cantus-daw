@@ -951,7 +951,13 @@ fn beside(avail: f32, shown: RowSet, wants: Wants) -> Fit {
         if on.has(Row::SendList) { 4 } else { 0 },
     ];
     let mut eq = if on.has(Row::Eq) { WING_EQ } else { 0.0 };
-    let chain_h = |n: usize| if n > 0 { n as f32 * WING_INSERT + 4.0 } else { 0.0 };
+    let chain_h = |n: usize| {
+        if n > 0 {
+            n as f32 * WING_INSERT + 4.0
+        } else {
+            0.0
+        }
+    };
     let holds = |have: [usize; 2], eq: f32| {
         let parts = [chain_h(have[0]), eq, have[1] as f32 * WING_SEND];
         let n = parts.iter().filter(|h| **h > 0.0).count();
@@ -1313,7 +1319,15 @@ mod tests {
                 wants,
             );
             for column in [
-                &[Row::Number, Row::PhaseSwap, Row::Pan, Row::MuteSolo, Row::Fader, Row::Readout, Row::Cables][..],
+                &[
+                    Row::Number,
+                    Row::PhaseSwap,
+                    Row::Pan,
+                    Row::MuteSolo,
+                    Row::Fader,
+                    Row::Readout,
+                    Row::Cables,
+                ][..],
                 &[Row::Number, Row::Chain, Row::Eq, Row::SendList, Row::Output][..],
             ] {
                 let mut last = -1.0;
@@ -1326,7 +1340,10 @@ mod tests {
             let (a, z) = f.travel().unwrap();
             assert!(z - a >= fader_min(WidthMode::Wide) - 0.5, "{h}");
             if let (Some(l), Some(o)) = (f.row(Row::Readout), f.row(Row::Output)) {
-                assert!((l.0 + l.1 - o.0 - o.1).abs() < 0.01, "{h}: on the level's line");
+                assert!(
+                    (l.0 + l.1 - o.0 - o.1).abs() < 0.01,
+                    "{h}: on the level's line"
+                );
             }
             // An insert's row and a send's always show.
             assert!(f.chain_rows >= 2 && f.send_rows >= 1, "{h}");
@@ -1345,10 +1362,20 @@ mod tests {
         use super::super::width::Step;
         for h in (150..700).step_by(9) {
             let at = |s: Step| {
-                fit_step(h as f32, s, RowSet::default(), DEFAULT_RATIO, Wants::default())
+                fit_step(
+                    h as f32,
+                    s,
+                    RowSet::default(),
+                    DEFAULT_RATIO,
+                    Wants::default(),
+                )
             };
             let f = at(Step::CompactRoomy);
-            assert_eq!(span(&f, Row::Number), HEAD_BAND_COMPACT + NAME_ACROSS, "{h}");
+            assert_eq!(
+                span(&f, Row::Number),
+                HEAD_BAND_COMPACT + NAME_ACROSS,
+                "{h}"
+            );
             assert!(!f.rotated);
             for m in WidthMode::ALL {
                 assert_eq!(at(Step::alone(m)), fit_at(h as f32, m));
