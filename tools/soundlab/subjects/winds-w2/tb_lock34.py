@@ -83,6 +83,25 @@ def lock_of(y, sr, midi):
             "k": k, "f0": round(float(f0), 3)}
 
 
+def steady(y, sr=None, drop_db=20.0):
+    """A held note without a gap: between the first and last 50 ms frames within 30 dB of the loudest,
+    no run of 0.25 s (5 frames) more than `drop_db` (20 dB) under the median of those frames: a silence."""
+    sr = sr or C.SR
+    n = int(0.05 * sr)
+    fr = np.array([np.sqrt(np.mean(y[i:i + n] ** 2)) + 1e-12 for i in range(0, len(y) - n, n)])
+    if not len(fr):
+        return False
+    db = 20 * np.log10(fr / fr.max())
+    on = np.flatnonzero(db > -30)
+    mid = db[on[0]:on[-1] + 1]
+    low = mid < np.median(mid) - drop_db
+    run = best = 0
+    for b in low:
+        run = run + 1 if b else 0
+        best = max(best, run)
+    return best < 5
+
+
 def takes(log=print):
     p = C.OUT / "lock-takes-trombone.json"
     res = json.loads(p.read_text()) if p.exists() else []
@@ -97,7 +116,18 @@ def takes(log=print):
             res.append({"player": "tinysol" if e["inst"].startswith("tinysol") else "iowa", "note": e["note"],
                         "dyn": e["dyn"], "cls": cls, "path": e["path"], **r})
         p.write_text(json.dumps(res, indent=0))
-    ok = [r for r in res if r["off"] is not None]
+    if res and any("steady" not in r for r in res):
+        # 34.5: steady notes only. A catalogue segment that holds a silence (two notes cut as one,
+        # Iowa's pp C4B4 run at 28.1-34.7 s labelled C5) is no steady note: its lock reads 169 c, R 0.07
+        for r in res:
+            r["steady"] = steady(C.read(next(e for e in C.catalogue("trombone") if e["path"] == r["path"]
+                                             and e["note"] == r["note"] and e["dyn"] == r["dyn"])))
+        p.write_text(json.dumps(res, indent=0))
+    for r in res:
+        if not r.get("steady", True):
+            log(f"  not a steady note, left out: {r['player']} {C.note_name(r['note'])} ({r['note']}) {r['dyn']} "
+                f"{Path(r['path']).name}: {r['off']} c, R {r['R']}")
+    ok = [r for r in res if r["off"] is not None and r.get("steady", True)]
     tmax = max(r["off"] for r in ok)
     bar = max(1.0, 1.5 * tmax)
     log(f"takes read: {len(ok)} of {len(res)} (the rest too short for the steady part); largest offset {tmax:.2f} c "
@@ -131,17 +161,19 @@ def saved(vers):
 def renders(vers, bar=None, log=print):
     from soundlab import audio
     bar = bar or takes(lambda *a: None)[0]
-    bad, n = [], 0
+    bad, n, offs = [], 0, []
     for v, tag, midi, dyn, w in saved(vers):
         y = audio.read(w, C.SR, channels=1)[0][:, 0]
         r = lock_of(y, C.SR, midi)
         if r["off"] is None:
             continue
         n += 1
+        offs.append((r["off"], v, tag, midi, dyn))
         if r["off"] > bar:
             bad.append((v, tag, midi, dyn, r))
             log(f"  UNLOCKED {v} {tag} {C.note_name(midi)} ({midi}) {dyn}: {r['off']:.2f} c (R {r['R']:.2f}, k {r['k']})")
-    log(f"{n} renders of {','.join(vers)} read against the bar {bar:.2f} c: {len(bad)} unlocked")
+    log(f"{n} renders of {','.join(vers)} read against the bar {bar:.2f} c: {len(bad)} unlocked; the largest: "
+        + "; ".join(f"{v} {tag} {midi}-{dyn} {o:.2f}" for o, v, tag, midi, dyn in sorted(offs, reverse=True)[:6]))
     return bad
 
 
