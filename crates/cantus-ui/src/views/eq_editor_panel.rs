@@ -19,7 +19,7 @@ const COLUMN: f32 = 120.0;
 /// The key switch over a dynamics history, at 100 %.
 const LED_W: f32 = 64.0;
 /// The ranges the display offers, as its field lists them.
-const RANGE_WORDS: [&str; 5] = [
+pub(super) const RANGE_WORDS: [&str; 5] = [
     "\u{b1}3 dB",
     "\u{b1}6 dB",
     "\u{b1}12 dB",
@@ -139,7 +139,7 @@ fn card<R>(
 }
 
 /// A line of words in a box inside a card: a message, an empty state.
-fn say(ui: &mut Ui, s: &Style, text: &str, color: Color32, width: f32) {
+pub(super) fn say(ui: &mut Ui, s: &Style, text: &str, color: Color32, width: f32) {
     let (rect, _) = ui.allocate_exact_size(vec2(width * s.k, s.d(18.0)), Sense::hover());
     with_brush(ui.painter(), |b| {
         let t = Text::new(text, Role::Body, color)
@@ -261,7 +261,7 @@ pub(super) fn head(
 
 /// The key strip: whose output the key-listening bands, the key's spectrum, the collisions
 /// and EQ match hear — any strip of the desk (Cantus), or the plug-in's sidechain input.
-fn key_picker(host: &mut dyn FxHost, st: &mut EqEditor, ui: &mut Ui, s: &Style) {
+pub(super) fn key_picker(host: &mut dyn FxHost, st: &mut EqEditor, ui: &mut Ui, s: &Style) {
     let rev = host.revision();
     if st.key_source.as_ref().is_none_or(|(r, _)| *r != rev) {
         st.key_source = Some((rev, host.key_source()));
@@ -316,7 +316,7 @@ fn key_picker(host: &mut dyn FxHost, st: &mut EqEditor, ui: &mut Ui, s: &Style) 
 }
 
 /// Whether a key strip is chosen (Cantus) or the sidechain switched on (a plug-in).
-fn key_chosen(st: &EqEditor) -> bool {
+pub(super) fn key_chosen(st: &EqEditor) -> bool {
     match st.key_source.as_ref().and_then(|(_, k)| k.as_ref()) {
         Some(KeySource::Strips { current, .. }) => current.is_some(),
         Some(KeySource::Switch(on)) => *on,
@@ -906,7 +906,13 @@ pub(super) fn analyser_card(
 }
 
 /// The analyser's settings, built when the field opens.
-fn analyser_list(st: &mut EqEditor, ui: &mut Ui, s: &Style, id: egui::Id, at: controls::Anchor) {
+pub(super) fn analyser_list(
+    st: &mut EqEditor,
+    ui: &mut Ui,
+    s: &Style,
+    id: egui::Id,
+    at: controls::Anchor,
+) {
     let v = st.show;
     let res: Vec<String> = (0..4)
         .map(|r| format!("{} \u{b7} {}", frame::tr(AN_RES_KEYS[r]), 1024 << r))

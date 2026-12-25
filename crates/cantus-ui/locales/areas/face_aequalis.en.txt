@@ -1,1 +1,7 @@
 # Round 51's Aequalis face (docs/round51/faces6.md).
+face.aequalis.new = The tab
+face.aequalis.now = {db} dB now
+face.aequalis.auto_now = Auto {db} dB
+face.aequalis.no_dyn = Dynamics need a shape with gain
+face.aequalis.menu = The band's menu
+face.aequalis.no_key = No key strip
