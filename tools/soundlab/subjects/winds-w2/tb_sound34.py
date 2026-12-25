@@ -3,8 +3,9 @@
   python -I tb_sound34.py diag 41 mf v74r12 [k]      # one full render (on survey seed k): the tuning's tries, the pitch and level over time
   python -I tb_sound34.py survey v74 41-mf,41-ff 1-40 [dur]   # short renders of the start on many seeds
 
-The survey's one test: the note sounds the asked pitch by 400 ms, i.e. `octave.sounds_at` on 0.30-0.45 s
-after the tongue (the fundamental heard, within 50 cents) of a render `dur` long (default 0.6 s), the
+The survey's test: the note sounds the asked pitch by 400 ms, i.e. `octave.sounds_at` on 0.30-0.45 s
+after the tongue (the fundamental heard, within 50 cents; reader 2 since 34.1); on a render of 1.5 s or
+more also throughout the held note (34.4). A render `dur` long (default 0.6 s), the
 whole player as `tb_render` runs it (the lip's tuning tries, the slide). Seeds: the cell's own seed +
 offset 1000 k + 17, k = 1..40 (none of them a judging seed), or a version's `seed_offset` as is.
 """
@@ -88,10 +89,18 @@ def survey(ver, cells, ks, dur=0.6):
             seed = LT.S._seed(midi, dyn) + offset(k)
             y, info = LT.tb_render(midi, dyn, dur, version=ver, seed=seed)
             ok, fh = heard(y, f, LT.S.PRE + 0.30, LT.S.PRE + 0.45)
+            held = None
+            if dur >= 1.5:      # 34.4: a held render must also hold the note throughout (reader 2)
+                import w2common as C
+                hr = C.sounds_throughout2(np.asarray(y, float), LT.SR, f, LT.S.PRE + dur)
+                held = bool(hr[0])
+                if not held:
+                    ok, fh = False, float(hr[1])
             import tb_reader34
             pk = tb_reader34.partials(y, LT.SR, f, LT.S.PRE + 0.30, LT.S.PRE + 0.45)
             res[key] = {"ok": ok, "hz": fh, "lip_cents": info.get("lip_cents"), "found": info.get("lip_cents") is not None,
-                        "slide": info.get("slide_events"), "vari": info.get("vari_cents"), "reader": 2,
+                        "slide": info.get("slide_events"), "vari": info.get("vari_cents"), "reader": 2, "held": held,
+                        "cents": info.get("cents"),
                         "partials_db": [round(float(v), 1) for v in pk]}
             p_.write_text(json.dumps(res, indent=0))
         bad = [k for k in ks if not res[f"{midi}-{dyn}-{k}-{dur}"]["ok"]]

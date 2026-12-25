@@ -128,3 +128,29 @@ def cached(key, fn, sub="cache"):
         m = {"error": repr(ex)}
     p.write_text(json.dumps(jl(m)), encoding="utf-8")
     return m
+
+
+# Round 34 (w2-brass.md 34.1): reader 2. `octave.sounds_at`'s subharmonic sum reads the octave above
+# when the fundamental is weak (the trombone's E2-F#2 ff: 12-17 dB under the strongest partial, on
+# 4 of 6 real takes too); a reading of the octave above is the note when the note's odd partials are
+# there (odd/even > odd_min, the test the reader already makes): a tone an octave up has none.
+def sounds_at2(y, sr, f, t0=0.3, t1=1.3, cents=50.0, odd_min=-15.0):
+    """(ok, f0 heard, odd/even dB) as `octave.sounds_at`, the octave above folded as above."""
+    from soundlab import octave
+    ok, f0, oe = octave.sounds_at(y, sr, f, cents=cents, odd_min=odd_min, t0=t0, t1=t1)
+    if not ok and np.isfinite(f0) and abs(1200 * np.log2(f0 / (2 * f))) < cents and oe > odd_min:
+        ok, f0 = True, f0 / 2
+    return bool(ok), float(f0), float(oe)
+
+
+def sounds_throughout2(y, sr, f, held, start=0.3, win=1.0):
+    """`octave.sounds_throughout` with reader 2: every 1 s window of the held note."""
+    t0s = list(np.arange(start, max(held - win, start) + 1e-9, win))
+    if held - win > start and t0s[-1] < held - win - 1e-6:
+        t0s.append(held - win)
+    worst = None
+    for t0 in t0s:
+        r = sounds_at2(y, sr, f, t0=t0, t1=t0 + win)
+        if worst is None or (not r[0] and worst[0]) or (r[0] == worst[0] and r[2] < worst[2]):
+            worst = r
+    return worst

@@ -1473,7 +1473,7 @@ TB_VERSIONS["v91"] = dict(TB_VERSIONS["v91h"], start_splice={
 # Round 34 step 1 (w2-brass.md 34.1): v74 with the slide moved back when its last move threw the note
 # into another regime (`slide_revert`: v74r12's F2 mf, survey seed 29's F2 ff) or when the tracker's
 # reading is not the pitch heard (`slide_check`: the survey's A-flat 2 pp on seed 1)
-TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True, slide_check=True)
+TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True, slide_check=True, held_check=True)
 # Round 34 step 2 (w2-brass.md 34.2): v92, the five undecided parts summed with step 1's cure. The
 # held note: v88h's F2 ff, v89h's lips (F2 mf, B-flat 2 mf and pp) and B-flat 2 mf's steepening,
 # v91h's G3 pp noise, `slide_revert`. The starts, each part's own: v86's pp tongue gap, v87's loud
@@ -1481,7 +1481,7 @@ TB_VERSIONS["v93"] = dict(TB_VERSIONS["v74"], slide_revert=True, slide_check=Tru
 # v91's G3 pp noise kept at v74's in the start (where v86's gap also acts, one variant carries both)
 _t92 = dict(_t89)
 _t92["noise"] = _t91["noise"]
-TB_VERSIONS["v92h"] = dict(TB_VERSIONS["v74"], note_table=_t92, slide_revert=True, slide_check=True,
+TB_VERSIONS["v92h"] = dict(TB_VERSIONS["v74"], note_table=_t92, slide_revert=True, slide_check=True, held_check=True,
                            cell_params={(41, "ff"): {"steep_gain": 0.85, "settle": (-0.10, 100.0)}})
 TB_VERSIONS["v92"] = dict(TB_VERSIONS["v92h"], start_splice={
     "base": "v92h", "t0": 0.12, "t1": 0.15, "windows": {"41-pp": (0.5, 0.6)},
@@ -1496,6 +1496,9 @@ for _k, _o in enumerate(SEED_OFFSETS_R34, 13):
     TB_VERSIONS[f"v92r{_k}"] = dict(TB_VERSIONS["v92"], seed_offset=_o)
 for _k, _o in enumerate(SEED_OFFSETS, 1):
     TB_VERSIONS[f"v92r{_k}"] = dict(TB_VERSIONS["v92"], seed_offset=_o)
+# round 34 (34.4): v93 on the judging seeds and the untouched check's, the base v92 is judged against
+for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
+    TB_VERSIONS[f"v93r{_k}"] = dict(TB_VERSIONS["v93"], seed_offset=_o)
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
@@ -2169,6 +2172,20 @@ def _reader2_f0(y, f):
     return float(f0)
 
 
+def _held2(y, f, held, start=0.3, win=1.0):
+    """Round 34: the note heard by reader 2 on every 1 s window of the held note (as
+    `octave.sounds_throughout`, the octave above taken as the note when its odd partials are there)."""
+    from soundlab import octave
+    t0s = list(np.arange(start, max(held - win, start) + 1e-9, win))
+    if held - win > start and t0s[-1] < held - win - 1e-6:
+        t0s.append(held - win)
+    for t0 in t0s:
+        ok, f0, oe = octave.sounds_at(y, SR, f, t0=t0, t1=t0 + win)
+        if not ok and not (np.isfinite(f0) and abs(1200 * np.log2(f0 / (2 * f))) < 50.0 and oe > -15.0):
+            return False
+    return True
+
+
 def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, release_s=None, **over):
     """(y at SR, info): the player finds the note's slot and tunes it with the slide. On 0.8 s
     renders the lip's frequencies are moved by LIP_TRIES (the lip's tension) until the note
@@ -2205,6 +2222,8 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
             continue
         found = (q, 1200 * np.log2(fm / f))
         break
+    heard = [found] if found is not None else []    # round 34: every lip try that sounded (held_check)
+    aim = 0.0
     if found is not None and p.get("lip_aim") is not None and tune:
         # round 9: the player sets the lip's tension so the note sounds `lip_aim` cents above the
         # bore's resonance before the slide moves (Boutin, Fletcher, Smith & Wolfe 2015: about
@@ -2229,70 +2248,93 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
                 continue
             c1 = 1200 * np.log2(fm / f)
             found = (q1, c1)
+            heard.append(found)
             s2 = s1 + (aim - c1) * (s1 - s0) / (c1 - c0) if c1 != c0 else s1 * 0.97
             s0, c0, s1 = s1, c1, float(np.clip(s2, 0.4 * s1, 1.6 * s1))
-    if found is None:
-        q, lip_c = p, None
-    else:
-        q, lip_c = found
-    sc = sc0
-    slide_ev = []                   # round 34: what the slide's tries met (info["slide_events"])
-    if tune and found is not None and at_pos and p.get("slide_rebuild"):
-        # round 14: the slide moves the bore itself (modes, radiation, forward wave), not a scale
-        # on the modes: the position's length moved by the pitch's error, in semitones
-        off = 0.0
-        for _ in range(4):
-            q = dict(q, _slide_off=off)
-            y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
-            fm = baselines.pitch_of(y, f)
-            if not fm:
-                break
-            c = 1200 * np.log2(fm / f)
-            if abs(c) < 0.5:
-                break
-            off = off + c / 100.0
-        q = dict(q, _slide_off=off)
-    elif tune and found is not None:
-        sc_ok = sc
-        for _ in range(4):
-            y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
-            fm = baselines.pitch_of(y, f)
-            if not fm:
-                slide_ev.append(("silent", float(sc)))
-                if p.get("slide_revert"):
-                    sc = sc_ok
-                break
-            c = 1200 * np.log2(fm / f)
-            if p.get("slide_check"):
-                # round 34: the slide follows the tracker's reading only when the reader (SHS, the
-                # octave above taken as the note when its odd partials are there) hears the same
-                # pitch: v74's A-flat 2 pp (survey seed 1) read +146 c while it sounded +8 c, so the
-                # slide moved 150 c out, under the guard, into C-sharp 3's regime for the whole note
-                fh = _reader2_f0(y, f)
-                if not np.isfinite(fh) or abs(1200 * np.log2(fm / fh)) > 50.0:
-                    slide_ev.append(("disagree", float(sc), float(c),
-                                     float(1200 * np.log2(fh / f)) if np.isfinite(fh) else None))
-                    sc = sc_ok
+
+    def play(found):
+        # the slide's tuning and the full note on the lip `found` (rounds 14-34, unchanged)
+        if found is None:
+            q, lip_c = p, None
+        else:
+            q, lip_c = found
+        sc = sc0
+        slide_ev = []                   # round 34: what the slide's tries met (info["slide_events"])
+        if tune and found is not None and at_pos and p.get("slide_rebuild"):
+            # round 14: the slide moves the bore itself (modes, radiation, forward wave), not a scale
+            # on the modes: the position's length moved by the pitch's error, in semitones
+            off = 0.0
+            for _ in range(4):
+                q = dict(q, _slide_off=off)
+                y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
+                fm = baselines.pitch_of(y, f)
+                if not fm:
                     break
-            if abs(c) < 0.5:
-                break
-            if at_pos and p.get("slide_guard") and abs(c) > p["slide_guard"]:
-                # round 15: at a position the slide follows the pitch only near
-                # the note; a reading in another regime (F2 mf heard at C3) moved it 7 semitones
-                slide_ev.append(("regime", float(sc), float(c)))
-                if p.get("slide_revert"):   # round 34: the slide's last move threw the note into
-                    sc = sc_ok              # another regime (v74r12's F2 mf: +17 c, then -371 c at
-                break                       # 0.99 of the bore), so the player moves it back
+                c = 1200 * np.log2(fm / f)
+                if abs(c) < 0.5:
+                    break
+                off = off + c / 100.0
+            q = dict(q, _slide_off=off)
+        elif tune and found is not None:
             sc_ok = sc
-            sc = sc * f / fm
-    y, info = tb_synth(midi, dyn, dur, q, sc, seed)
-    vc = 0.0
-    if tune:
-        fm = baselines.pitch_of(y, f)
-        if fm:
-            vc = 1200 * np.log2(fm / f)
-            if abs(vc) >= 0.5:
-                y = baselines.varispeed(y, 2 ** (vc / 1200))
+            for _ in range(4):
+                y, _ = tb_synth(midi, dyn, 0.8, q, sc, seed)
+                fm = baselines.pitch_of(y, f)
+                if not fm:
+                    slide_ev.append(("silent", float(sc)))
+                    if p.get("slide_revert"):
+                        sc = sc_ok
+                    break
+                c = 1200 * np.log2(fm / f)
+                if p.get("slide_check"):
+                    # round 34: the slide follows the tracker's reading only when the reader (SHS, the
+                    # octave above taken as the note when its odd partials are there) hears the same
+                    # pitch: v74's A-flat 2 pp (survey seed 1) read +146 c while it sounded +8 c, so the
+                    # slide moved 150 c out, under the guard, into C-sharp 3's regime for the whole note
+                    fh = _reader2_f0(y, f)
+                    if not np.isfinite(fh) or abs(1200 * np.log2(fm / fh)) > 50.0:
+                        slide_ev.append(("disagree", float(sc), float(c),
+                                         float(1200 * np.log2(fh / f)) if np.isfinite(fh) else None))
+                        sc = sc_ok
+                        break
+                if abs(c) < 0.5:
+                    break
+                if at_pos and p.get("slide_guard") and abs(c) > p["slide_guard"]:
+                    # round 15: at a position the slide follows the pitch only near
+                    # the note; a reading in another regime (F2 mf heard at C3) moved it 7 semitones
+                    slide_ev.append(("regime", float(sc), float(c)))
+                    if p.get("slide_revert"):   # round 34: the slide's last move threw the note into
+                        sc = sc_ok              # another regime (v74r12's F2 mf: +17 c, then -371 c at
+                    break                       # 0.99 of the bore), so the player moves it back
+                sc_ok = sc
+                sc = sc * f / fm
+        y, info = tb_synth(midi, dyn, dur, q, sc, seed)
+        vc = 0.0
+        if tune:
+            fm = baselines.pitch_of(y, f)
+            if fm:
+                vc = 1200 * np.log2(fm / f)
+                if abs(vc) >= 0.5:
+                    y = baselines.varispeed(y, 2 ** (vc / 1200))
+        return q, lip_c, sc, slide_ev, y, info, vc
+
+    q, lip_c, sc, slide_ev, y, info, vc = play(found)
+    if p.get("held_check") and tune and found is not None and not _held2(y, f, S.PRE + dur):
+        # round 34 (w2-brass.md 34.4): the note the tuning chose does not hold (v74's A-flat 2 pp,
+        # survey seed 1: the lip's secant went from 0.952 of the note, -16 c, to 0.986, +7 c, where
+        # the pp note fades and flips to the next regime 1.7 s in, at every slide position); the
+        # player plays it again on the other lip settings that sounded, nearest the aim first
+        lip0 = q["lips"][0][0] / base_lips[0][0]
+        held_ev = ("held", float(lip0), None)
+        for alt in sorted(heard, key=lambda u: abs(u[1] - aim)):
+            if abs(alt[0]["lips"][0][0] / base_lips[0][0] - lip0) < 1e-9:
+                continue
+            r = play(alt)
+            if _held2(r[4], f, S.PRE + dur):
+                q, lip_c, sc, slide_ev, y, info, vc = r
+                held_ev = ("held", float(lip0), float(q["lips"][0][0] / base_lips[0][0]))
+                break
+        slide_ev = list(slide_ev) + [held_ev]
     c, h, f1 = baselines.judge_note(y, f)
     sounds, f_shs, _ = octave.sounds_throughout(y, SR, f, S.PRE + dur)
     ok = bool(found is not None and c is not None and abs(c) < 3.0 and sounds)

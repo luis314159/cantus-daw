@@ -191,6 +191,16 @@ def table(res):
 
 # ---- judging a model
 
+def fold_octave(m, f, cents=50.0, odd_min=-15.0):
+    """Round 34 (w2-brass.md 34.1), the trombone's models: reader 2 on the battery's own reading.
+    `octave.sounds_at` read the octave above F2 ff's weak fundamental (on 4 of 6 real takes at E2-F#2
+    ff too); a reading of the octave above is the note when the note's odd partials are there."""
+    p = m["_pitch"]
+    if not p["sounds"] and np.isfinite(p["heard_hz"]) and p["heard_hz"] > 0 \
+            and abs(1200 * np.log2(p["heard_hz"] / (2 * f))) < cents and p["odd_even_db"] > odd_min:
+        m["_pitch"] = dict(p, sounds=True, heard_hz=p["heard_hz"] / 2, reader1_hz=p["heard_hz"])
+
+
 def model_path(model, inst, midi, dyn):
     return C.OUT / "renders" / model / f"{inst}-{midi}-{dyn}.wav"
 
@@ -212,6 +222,8 @@ def judge(model, only=None, cal=None, log=print):
                 continue
             y = audio.read(p, SR, channels=1)[0][:, 0]
             m = battery.readings(y, SR, C.midi_hz(note), anechoic=any(e["anechoic"] for e in es))
+            if inst == "trombone":
+                fold_octave(m, C.midi_hz(note))
             # the pair's take: the anechoic one where there is one (M50, M6), else the first
             es2 = sorted(es, key=lambda e: (not e["anechoic"], e["inst"]))
             refs = [ref_readings(e) for e in es2]

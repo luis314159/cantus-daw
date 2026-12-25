@@ -99,8 +99,39 @@ def models(inst, names, log=print):
                 m = C.cached(f"model-{tag(model)}-{inst}-{midi}-{dyn}", go)
                 rows.append(({"group": inst, "midi": midi, "set": model, "dyn": dyn, "art": "model",
                               "wav": str(p)}, m))
-                log(f"  {model} {midi} {dyn}: {'error ' + m['error'] if 'error' in m else ('ok' if deep.sounds(m) else 'DOES NOT SOUND ITS NOTE')}")
+                log(f"  {model} {midi} {dyn}: {'error ' + m['error'] if 'error' in m else ('ok' if sounds(m, inst, model, midi, dyn) else 'DOES NOT SOUND ITS NOTE')}")
     return rows
+
+
+def sounds(m, inst, model, midi, dyn):
+    """Whether a model's render sounds its note. Round 34 (w2-brass.md 34.1): for the trombone,
+    reader 2 (`C.sounds_at2`): reader 1 (`deep.sounds`) read the octave above F2 ff's weak
+    fundamental, and the ladder left F2 ff out on most seeds. A reader-1 pass is a reader-2 pass;
+    a reader-1 failure is read again from the saved render once and the verdict kept in the cache
+    (`reader2`): the render's tuning (lip found, within 3 cents) and the note heard throughout the
+    held note and on 0.3-1.3 s."""
+    if deep.sounds(m):
+        return True
+    if inst != "trombone":
+        return False
+    if "reader2" in m:
+        return bool(m["reader2"]["sounds"])
+    w = C.OUT / "renders" / tag(model) / f"{inst}-{midi}-{dyn}.wav"
+    if not w.exists():
+        return False
+    import lip_trombone
+    y = audio.read(w, SR, channels=1)[0][:, 0]
+    f = C.midi_hz(midi)
+    inf = m.get("info") or {}
+    thr = C.sounds_throughout2(y, SR, f, lip_trombone.S.PRE + DUR)
+    at = C.sounds_at2(y, SR, f)
+    ok = bool(inf.get("lip_cents") is not None and inf.get("cents") is not None and abs(inf["cents"]) < 3.0
+              and thr[0] and at[0])
+    m["reader2"] = {"sounds": ok, "throughout_f0": round(thr[1], 2), "at_f0": round(at[1], 2)}
+    p = C.OUT / "cache" / f"model-{tag(model)}-{inst}-{midi}-{dyn}.json"
+    if p.exists():
+        p.write_text(json.dumps(C.jl(m)), encoding="utf-8")
+    return ok
 
 
 def load_models(inst, model):
@@ -110,7 +141,7 @@ def load_models(inst, model):
             p = C.OUT / "cache" / f"model-{tag(model)}-{inst}-{midi}-{dyn}.json"
             if p.exists():
                 m = json.loads(p.read_text(encoding="utf-8"))
-                if "error" not in m and deep.sounds(m):
+                if "error" not in m and sounds(m, inst, model, midi, dyn):
                     rows.append(({"group": inst, "midi": midi, "set": model, "dyn": dyn, "art": "model",
                                   "wav": str(C.OUT / "renders" / tag(model) / f"{inst}-{midi}-{dyn}.wav")}, m))
     return rows
