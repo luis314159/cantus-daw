@@ -427,6 +427,16 @@ fn shoot_unit(
     ) {
         views::fx::fractus::pick_lane(&mut app, n, None);
     }
+    // r51:faces7 — Cedo in a body of the user's choosing: `--tag locomotive…`,
+    // `--tag exhibition…` (what follows the name says the state shot).
+    if let (What::Fx(EffectKind::Ducker), Some(t)) = (what, tag) {
+        if let Some(id) = ["locomotive", "exhibition"]
+            .iter()
+            .find(|c| t.starts_with(**c))
+        {
+            skin::set_colourway("cedo", id);
+        }
+    }
     // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
     if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
         for (key, value) in sets {
