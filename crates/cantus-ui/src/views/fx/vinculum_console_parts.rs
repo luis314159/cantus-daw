@@ -123,6 +123,13 @@ pub fn sans(size: f32, color: Color32) -> Words {
     Words::new(size, color).weight(Weight::Medium)
 }
 
+/// The board's mono in its regular weight (the meters' numbers).
+pub fn printed(size: f32, color: Color32) -> Words {
+    let mut w = Words::new(size, color).mono();
+    w.size = size;
+    w
+}
+
 /// The board's mono (500).
 pub fn mono(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color).mono_strong();
@@ -254,8 +261,8 @@ pub fn faceplate(b: &mut Brush, m: &Map, i: &Ink) {
         ]),
     );
     let (lines, col, lo, hi) = match i.finish {
-        Finish::Anodised => (160u32, p.grain, 0.05, 0.05),
-        Finish::Brushed => (420, p.grain, 0.10, 0.22),
+        Finish::Anodised => (160u32, p.grain, 0.02, 0.03),
+        Finish::Brushed => (420, p.grain, 0.06, 0.14),
         Finish::Enamel => (0, p.grain, 0.0, 0.0),
     };
     for n in 0..lines {
@@ -383,12 +390,17 @@ pub fn jewel(b: &mut Brush, m: &Map, i: &Ink, c: Pos2, on: bool, hue: Color32) {
 
 // ---- knobs -----------------------------------------------------------------------------
 
+/// A knob's shadow on the plate, under its arc and its marks.
+pub fn shadow(b: &mut Brush, m: &Map, i: &Ink, c: Pos2, r: f32) {
+    let a = if i.pale { 0.36 } else { 0.5 };
+    part::round_shadow(b, c, r * m.k, 2.6 * m.k, i.p.black, a);
+}
+
 /// `KnobShape::Skirted` at screen `c`, `r` board points: a dark knurled skirt with a lit rim
 /// under a turned cap, its index at angle `a`.
 pub fn skirted(b: &mut Brush, m: &Map, i: &Ink, c: Pos2, r: f32, a: f32, hot: bool) {
     let (k, p) = (m.k, &i.p);
     let rr = r * k;
-    part::round_shadow(b, c, rr, 3.5 * k, p.black, if i.pale { 0.42 } else { 0.6 });
     b.circle(
         c,
         rr,
@@ -561,7 +573,7 @@ pub fn vwell(
     const H: f32 = 22.0;
     const SIZE: f32 = 12.5;
     let ctx = b.ctx().clone();
-    let (nw, uw) = (mono(SIZE, i.p.value), sans(11.0, i.well_dim));
+    let (nw, uw) = (mono(SIZE, i.p.value), Words::new(11.0, i.well_dim));
     let (num, unit) = match text {
         Src::Str(t) if !whole => {
             let (n, u) = bd::split(t);

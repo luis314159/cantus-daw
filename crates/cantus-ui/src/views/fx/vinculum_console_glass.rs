@@ -9,8 +9,8 @@
 //! history is [`View`]'s ring (the deepest reduction and the loudest levels every thirtieth
 //! of a second, the key's too when one is routed).
 
-use super::super::board::Map;
-use super::console_parts::{engraved, mono, put, sans, text_w, window, Ink};
+use super::super::board::{Map, Words};
+use super::console_parts::{engraved, mono, printed, put, text_w, window, Ink};
 use super::display::{Reading, View, HISTORY, RATE};
 use super::{meter, screen};
 use crate::kit::board as part;
@@ -230,7 +230,7 @@ fn one(
             b,
             s,
             m,
-            &mono(12.0, ink),
+            &printed(12.0, ink),
             (
                 cx + (rad + 24.0) * a.cos(),
                 cy + (rad + 24.0) * a.sin() + 4.0,
@@ -243,8 +243,8 @@ fn one(
         // The held peak: a small red pointer just inside the arc, pointing out at it.
         let a = sweep(pk);
         let (tip, foot) = (
-            part::at(c, (rad - 2.5) * k, a),
-            part::at(c, (rad - 10.5) * k, a),
+            part::at(c, (rad - 0.9) * k, a),
+            part::at(c, (rad - 8.9) * k, a),
         );
         let side = egui::Vec2::angled(a + std::f32::consts::FRAC_PI_2) * (4.0 * k);
         b.polygon(&[tip, foot + side, foot - side], p.vu_red);
@@ -260,7 +260,8 @@ fn one(
     );
     // The foot's dark band over the pivot, with the meter's name and its unit.
     const ARCH: usize = 24;
-    let mut band = [Pos2::ZERO; ARCH + 5];
+    const CORNER: usize = 6;
+    let mut band = [Pos2::ZERO; ARCH + 1 + 2 * CORNER];
     for (j, q) in band.iter_mut().enumerate().take(ARCH + 1) {
         let t = j as f32 / ARCH as f32;
         // A quadratic from the band's shoulders (34 up) through a control 62 up.
@@ -268,10 +269,13 @@ fn one(
         *q = m.p(x + w * t, y + h - up);
     }
     // The window's rounded lower corners.
-    band[ARCH + 1] = m.p(x + w, y + h - 5.0);
-    band[ARCH + 2] = m.p(x + w - 5.0, y + h);
-    band[ARCH + 3] = m.p(x + 5.0, y + h);
-    band[ARCH + 4] = m.p(x, y + h - 5.0);
+    for j in 0..CORNER {
+        let a = std::f32::consts::FRAC_PI_2 * j as f32 / (CORNER - 1) as f32;
+        let r = 6.0;
+        let (right, left) = (ARCH + 1 + j, ARCH + 1 + CORNER + j);
+        band[right] = m.p(x + w - r + r * a.cos(), y + h - r + r * a.sin());
+        band[left] = m.p(x + r - r * a.sin(), y + h - r + r * a.cos());
+    }
     b.polygon(&band, p.band);
     let name = engraved(11.5, i.band_ink, 0.08);
     let mut unit = engraved(11.5, i.well_dim, 0.0);
@@ -523,7 +527,7 @@ fn transfer(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, now: 
         b,
         s,
         m,
-        &sans(12.0, p.red),
+        &Words::new(12.0, p.red),
         (rx + w + 4.0, ry + 38.0),
         left,
         Src::Str("dB"),

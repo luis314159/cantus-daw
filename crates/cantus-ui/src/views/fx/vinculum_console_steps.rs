@@ -12,7 +12,9 @@ use super::super::board::Map;
 use super::super::host::FxHost;
 use super::super::{controls, frame};
 use super::art;
-use super::console_parts::{engraved, put, skirted, step_angle, step_word, text_w, vwell, Ink};
+use super::console_parts::{
+    engraved, put, shadow, skirted, step_angle, step_word, text_w, vwell, Ink,
+};
 use super::face::Switch;
 use crate::kit::board as part;
 use crate::kit::color::with_alpha;
@@ -26,6 +28,8 @@ use egui::{pos2, vec2, Align2, Rect, Sense, Vec2};
 const R: f32 = 34.0;
 /// The bat's size (board).
 const BAT: f32 = 25.0;
+/// How far over the deck's line the bat stands, so its lower word clears its name.
+const THROW: f32 = -8.0;
 /// The size of an engraved position's word.
 const WORD: f32 = 11.0;
 /// Points of drag to a position.
@@ -206,8 +210,8 @@ impl Step {
         let half = text_w(ctx, s, m, &w, Src::Key(self.words[j])) * 0.5;
         if self.bat() {
             // Up is Limit, down is Compress, over and under the bat's throw.
-            let dy = if j == 1 { -44.0 } else { 44.0 };
-            return (self.cx, cy + dy, half);
+            let dy = if j == 1 { -42.0 } else { 42.0 };
+            return (self.cx, cy + THROW + dy, half);
         }
         let a = step_angle(j, self.n(), self.spread);
         let (x, y) = step_word((self.cx, cy), R, a, half);
@@ -230,7 +234,7 @@ pub fn step(
     let (k, n) = (m.k, st.n());
     let c = m.p(st.cx, cy);
     let knob = if st.bat() {
-        Rect::from_center_size(c, vec2(BAT * 1.4, BAT * 2.6) * k)
+        Rect::from_center_size(c + vec2(0.0, THROW * k), vec2(BAT * 1.4, BAT * 2.6) * k)
     } else {
         Rect::from_center_size(c, Vec2::splat(2.0 * R * k))
     };
@@ -353,8 +357,9 @@ fn face(
         }
     }
     if st.bat() {
-        art::toggle(b, s, c, BAT * k, now == 1, hot);
+        art::toggle(b, s, c + vec2(0.0, THROW * k), BAT * k, now == 1, hot);
     } else {
+        shadow(b, m, i, c, R);
         skirted(b, m, i, c, R, step_angle(now, st.n(), st.spread), hot);
     }
     let foot = cy + R + 32.0;

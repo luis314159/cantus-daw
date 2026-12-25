@@ -17,7 +17,7 @@
 //! for no frame (ADR 0192). The unit over its cards of before stays as *Classic* in the ⋯
 //! menu (`unit_views`: `{"vinculum": "classic"}`).
 
-use super::super::board::{self as bd, Map};
+use super::super::board::{self as bd, Map, Words};
 use super::super::host::{FxHost, KeySource, KeyTarget};
 use super::super::{controls, frame, modfx};
 use super::console_glass as glass;
@@ -216,8 +216,8 @@ const KNOBS: [Knob; 6] = [
 impl Knob {
     /// Its cell on the board: from over the knob to its well's foot.
     fn rect(&self) -> (f32, f32, f32, f32) {
-        let half = (self.r + 10.0).max(self.w * 0.5);
-        let top = self.c.1 - self.r - 10.0;
+        let half = (self.r + 18.0).max(self.w * 0.5);
+        let top = self.c.1 - self.r - 18.0;
         let foot = self.c.1 + self.r + 62.0;
         (self.c.0 - half, top, 2.0 * half, foot - top)
     }
@@ -239,9 +239,7 @@ fn knob_face(
     };
     let (cx, cy) = kn.c;
     let c = m.p(cx, cy);
-    if let Some(sc) = &kn.scale {
-        cp::scale(b, s, m, i, kn.c, kn.r, sc);
-    }
+    cp::shadow(b, m, i, c, kn.r);
     cp::value_arc(b, m, i, c, kn.r, kl.value, kl.default);
     let hot = st.hovered || st.active;
     cp::skirted(b, m, i, c, kn.r, part::ang(kl.value), hot);
@@ -363,10 +361,11 @@ fn strip(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, lamps: &
     for x in [72.0, 84.0] {
         b.circle_stroke(m.p(x, STRIP), 9.0 * k, 2.0 * k, p.legend);
     }
-    let maker = sans(24.0, p.legend).caps(24.0 * 0.02);
+    let maker = Words::new(24.0, p.legend).caps(24.0 * 0.02);
     let key = Src::Key("picker.dev.vinculum.name");
     put(b, s, m, &maker, (104.0, 89.0), Align2::LEFT_CENTER, key);
-    let x = 104.0 + text_w(&ctx, s, m, &maker, key) + 16.0;
+    // The rule where the board has it, clear of the name.
+    let x = (104.0 + text_w(&ctx, s, m, &maker, key) + 16.0).max(320.0);
     b.vline(
         m.p(x, 0.0).x,
         m.p(0.0, STRIP - 14.0).y,
@@ -610,6 +609,12 @@ pub(super) fn body_ui(
             Src::Key("vinculum.l.key"),
         );
         element(b, s, m, &spec, st.view.needle_gr);
+        // The knobs' printed scales, on the plate: their numbers stand past the cells.
+        for kn in KNOBS.iter().filter(|k| k.key != "colour" || which == 2) {
+            if let Some(sc) = &kn.scale {
+                cp::scale(b, s, m, i, kn.c, kn.r, sc);
+            }
+        }
     });
 
     let mut hits = Hits::default();
