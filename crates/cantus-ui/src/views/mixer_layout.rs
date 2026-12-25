@@ -565,6 +565,9 @@ struct Short {
     monitor: bool,
     /// r51:auto — Compact with room (46 pt): the name across, under the band; a knob Ø24.
     across: bool,
+    /// r51:auto — Wide with room (90 pt): the polarity keys stand at the knob's sides, not on
+    /// a row of their own; the EQ and the fader have what that row took.
+    flank: bool,
 }
 
 /// r49 — the name up a short Compact strip (the owner, 2026-12-13: where it fits): the
@@ -582,6 +585,9 @@ pub const HEAD_BAND_COMPACT: f32 = 18.0;
 pub(super) const NAME_ACROSS: f32 = 19.0;
 pub(super) const ACROSS_KNOB: f32 = 12.0;
 const ACROSS_PLATE: f32 = 42.0;
+/// r51:auto — the EQ's line on a Wide strip with room (90 pt): high enough to read a cut of
+/// a few dB, twelve points are not.
+const EQ_ROOMY: f32 = 22.0;
 
 /// The height of a row in `mode` (des-mixer's table, README "Rows"), 0 for a row the mode
 /// does not have. The fader is flexible (0 here).
@@ -604,6 +610,7 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
         (Row::Chain, Wide) => 72.0, // r48:desk — five rows of 14
         (Row::Chain, Xl) => 94.0,
         // r48:desk — the EQ a line, the keys unboxed (board 3).
+        (Row::Eq, Wide) if short.flank => EQ_ROOMY,
         (Row::Eq, Wide) => 12.0,
         (Row::Eq, Xl) => 24.0,
         // Round 43, `polish` (the look plan): the keys bare, the row a little shorter; the
@@ -731,7 +738,7 @@ enum Drop {
 /// Lay the rows out in `avail` points of height. `shown` is the Rows menu's switches and
 /// the cable view (the band's bit); `_ratio` and `_wants` are kept for the callers.
 pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, ratio: f32, wants: Wants) -> Fit {
-    stacked(avail, mode, shown, ratio, wants, false)
+    stacked(avail, mode, shown, ratio, wants, Short::default())
 }
 
 /// r51:auto — [`fit`] at one of the desk's widths (`mixer_width`): a docked Large sets its
@@ -746,8 +753,12 @@ pub fn fit_step(
     if step.beside() {
         return beside(avail, shown, wants);
     }
-    let across = step == super::width::Step::CompactRoomy;
-    stacked(avail, step.parts(), shown, ratio, wants, across)
+    let start = Short {
+        across: step == super::width::Step::CompactRoomy,
+        flank: step == super::width::Step::WideRoomy,
+        ..Short::default()
+    };
+    stacked(avail, step.parts(), shown, ratio, wants, start)
 }
 
 fn stacked(
@@ -756,8 +767,9 @@ fn stacked(
     shown: RowSet,
     _ratio: f32,
     wants: Wants,
-    across: bool,
+    start: Short,
 ) -> Fit {
+    let Short { across, flank, .. } = start;
     let band = wants.band.clamp(BAND, BAND_DEEPEST);
     let mut on = shown;
     for r in Row::ALL {
@@ -781,16 +793,23 @@ fn stacked(
     };
     let mut short = Short {
         monitor: wants.monitor,
-        across,
-        ..Short::default()
+        ..start
     };
+    // The polarity's keys, at the knob's sides: no row of their own, and none to give up.
+    let beside_knob = flank && on.has(Row::PhaseSwap) && on.has(Row::Pan);
+    if beside_knob {
+        on.set(Row::PhaseSwap, false);
+    }
+    // A name across takes its line from the fader's least, so a desk that holds the narrow
+    // strips holds these.
+    let least = fader_min(mode) - if across { NAME_ACROSS } else { 0.0 };
     let need = |on: RowSet, short: Short| -> f32 {
         let (mut sum, mut n) = (0.0f32, 0usize);
         for r in ORDER.iter().filter(|r| on.has(**r)) {
             sum += fixed(*r, mode, short, band);
             n += 1;
         }
-        sum + gap * n.saturating_sub(1) as f32 + 2.0 * OVERHANG + fader_min(mode) + FOOT
+        sum + gap * n.saturating_sub(1) as f32 + 2.0 * OVERHANG + least + FOOT
     };
     let mut dropped = 0;
     while need(on, short) > avail && dropped < DROPS.len() {
@@ -811,7 +830,7 @@ fn stacked(
     } else {
         0.0
     };
-    let travel = (fader_min(mode) + height - minimum - name).min(FADER_MAX.max(fader_min(mode)));
+    let travel = (least + height - minimum - name).min(FADER_MAX.max(least));
     let mut rows = [None; ROWS];
     let mut y = 0.0f32;
     let mut first = true;
@@ -830,6 +849,9 @@ fn stacked(
         };
         rows[r.index()] = Some((y, y + h));
         y += h;
+    }
+    if beside_knob {
+        rows[Row::PhaseSwap.index()] = rows[Row::Pan.index()];
     }
     Fit {
         rows,
@@ -1380,7 +1402,38 @@ mod tests {
             for m in WidthMode::ALL {
                 assert_eq!(at(Step::alone(m)), fit_at(h as f32, m));
             }
-            assert_eq!(at(Step::WideRoomy), fit_at(h as f32, WidthMode::Wide));
+            // It scrolls no sooner than the narrow strips.
+            assert!(!f.scrolls || at(Step::Compact).scrolls, "{h}");
+        }
+    }
+
+    /// r51:auto — Wide with room keeps its polarity keys at every height, at the knob's
+    /// sides; the EQ and the fader have the row they took, and nothing else moves.
+    #[test]
+    fn wide_with_room_sets_the_polarity_beside_the_knob() {
+        use super::super::width::Step;
+        let wants = Wants {
+            band: 64.0,
+            ..Wants::default()
+        };
+        let at = |h: f32, s: Step| fit_step(h, s, RowSet::default(), DEFAULT_RATIO, wants);
+        for h in (180..900).step_by(7) {
+            let (roomy, wide) = (at(h as f32, Step::WideRoomy), at(h as f32, Step::Wide));
+            assert_eq!(roomy.row(Row::PhaseSwap), roomy.row(Row::Pan), "{h}");
+            assert!(roomy.row(Row::Pan).is_some(), "{h}");
+            let travel = |f: &Fit| f.travel().map_or(0.0, |(a, z)| z - a);
+            assert!(!roomy.scrolls || wide.scrolls, "{h}");
+            // It keeps every row the narrower one does.
+            for r in Row::ALL {
+                assert!(
+                    roomy.row(r).is_some() || wide.row(r).is_none(),
+                    "{h}: {r:?}"
+                );
+            }
+            if roomy.dropped == wide.dropped && wide.dropped == 0 {
+                assert_eq!(span(&roomy, Row::Eq), span(&wide, Row::Eq) + 10.0, "{h}");
+                assert!((travel(&roomy) - travel(&wide) - 12.0).abs() < 0.01, "{h}");
+            }
         }
     }
 }

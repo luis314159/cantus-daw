@@ -1008,6 +1008,7 @@ fn the_chain_line_opens_a_hidden_inspector() {
         r.app.toggle_pane(Pane::Inspector);
     }
     r.idle(3);
+    r.idle(20); // r51:auto — the strips come to the width chosen
     assert!(!r.app.workspace.is_visible(Pane::Inspector));
     let s = r.ids();
     let chain = r.rect(Some(s[2]), Control::Chain).center();

@@ -180,7 +180,9 @@ pub(super) fn inserts(
                 } else {
                     look::width_of(ui.ctx(), s, src_name, 10.0, W::Regular).min(40.0) + 4.0
                 };
-                let room = r.width() - 12.0 - if ins.keyed { 12.0 + src_w } else { 0.0 };
+                // (A docked Large's column runs to the strip's edge: «Comprimo» at 124.)
+                let edge = if pass.beside() { 7.0 } else { 12.0 };
+                let room = r.width() - edge - if ins.keyed { 12.0 + src_w } else { 0.0 };
                 let long = |w: &str| look::width_of(ui.ctx(), s, w, size, W::Regular);
                 let label = if large || (named && long(&ins.unit) <= room) {
                     &ins.unit
@@ -456,6 +458,13 @@ struct Seg {
     on: Option<Lit>,
 }
 
+/// What the first key of a row says without being on: its outline, and its letter's ink.
+#[derive(Copy, Clone)]
+struct Mark {
+    edge: Color32,
+    ink: Option<Color32>,
+}
+
 /// A lit key's fill and the ink of what it shows.
 #[derive(Copy, Clone)]
 struct Lit {
@@ -498,7 +507,7 @@ fn keys<const N: usize>(
     c: &Col,
     r: Rect,
     segs: [Seg; N],
-    ghost_first: bool,
+    mark: Option<Mark>,
 ) -> [Option<egui::Response>; N] {
     let s = pass.s;
     let p = pass.pal;
@@ -510,6 +519,8 @@ fn keys<const N: usize>(
         // r51:auto — with room, two keys as wide as Wide's three.
         WidthMode::Compact if pass.across() => (18.0, 16.0, 19.0),
         WidthMode::Compact => (13.0, 16.0, 14.0),
+        // r51:auto — at a side of the knob.
+        WidthMode::Wide if N == 1 => (18.0, 18.0, 0.0),
         WidthMode::Wide => (20.0, 18.0, 22.0),
         WidthMode::Xl => (24.0, 20.0, 28.0),
     };
@@ -553,17 +564,19 @@ fn keys<const N: usize>(
                 l.ink
             }
             None if hot => {
-                look::key_box(b, key, s.t.edge);
+                let edge = mark.filter(|m| i == 0 && m.ink.is_some());
+                look::key_box(b, key, edge.map_or(s.t.edge, |m| m.edge));
                 p.ink1
             }
             None => {
                 if boxed {
                     look::key_box(b, key, p.ink4);
                 }
-                if i == 0 && ghost_first {
-                    look::key_box(b, key, with_alpha(p.solo, 0.45));
+                let mark = mark.filter(|_| i == 0);
+                if let Some(m) = mark {
+                    look::key_box(b, key, m.edge);
                 }
-                p.ink2
+                mark.and_then(|m| m.ink).unwrap_or(p.ink2)
             }
         };
         match sg.face {
@@ -594,6 +607,9 @@ fn keys<const N: usize>(
     }
     out
 }
+
+/// r51:auto — from the knob's middle to where a key at its side may start: past its target.
+const FLANK: f32 = 19.0;
 
 /// Polarity and swap (Large adds mono, the master has polarity and
 /// mono); the width knob moved to the pan row.
@@ -635,19 +651,33 @@ pub(super) fn polarity(
         (Part::Swap, false, None),
         (Part::Mono, false, None),
     ];
-    if c.master {
-        let [x, y] = keys(ui, b, pass, c, r, [phase, monos], false);
+    if pass.flank() {
+        // r51:auto — one at each side of the knob.
+        let (cx, half) = (c.cx(), FLANK);
+        let left = Rect::from_min_max(pos2(c.x + 5.0, a), pos2(cx - half, z));
+        let right = Rect::from_min_max(pos2(cx + half, a), pos2(c.x + c.w - 5.0, z));
+        let [x] = keys(ui, b, pass, c, left, [phase], None);
+        let other = if c.master { monos } else { swap };
+        let [y] = keys(ui, b, pass, c, right, [other], None);
+        resps[0] = (Part::Phase, c.sn.phase, x);
+        if c.master {
+            resps[2] = (Part::Mono, mono, y);
+        } else {
+            resps[1] = (Part::Swap, c.sn.swap, y);
+        }
+    } else if c.master {
+        let [x, y] = keys(ui, b, pass, c, r, [phase, monos], None);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[2] = (Part::Mono, mono, y);
     } else if large {
-        let [x, y, z] = keys(ui, b, pass, c, r, [phase, swap, monos], false);
+        let [x, y, z] = keys(ui, b, pass, c, r, [phase, swap, monos], None);
         resps = [
             (Part::Phase, c.sn.phase, x),
             (Part::Swap, c.sn.swap, y),
             (Part::Mono, mono, z),
         ];
     } else {
-        let [x, y] = keys(ui, b, pass, c, r, [phase, swap], false);
+        let [x, y] = keys(ui, b, pass, c, r, [phase, swap], None);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[1] = (Part::Swap, c.sn.swap, y);
     }
@@ -1130,7 +1160,7 @@ pub(super) fn pan(
         // The master's plate is as wide as a strip's, in the middle (board 4: 16 in).
         let inset = if c.master && pass.beside() {
             14.0 // r51:auto
-        } else if c.master {
+        } else if c.master && !pass.flank() {
             inset + 11.0
         } else {
             inset
@@ -1226,7 +1256,22 @@ pub(super) fn msr(
     };
     // r50:desk — the headphones of Monitor, only where a track with an audio input plays.
     let heard = v.desk.heard.get(c.sn.index).copied().flatten();
-    let ghost = silenced && !c.sn.muted;
+    // r51:auto — its track's own mute (the arrangement's M): the key outlined in the mute's
+    // colour, not filled — filled is the strip's.
+    let by_track = !c.sn.muted && v.desk.track_muted.get(c.sn.index) == Some(&true);
+    let ghost = if by_track {
+        Some(Mark {
+            edge: crate::kit::color::ensure_contrast(p.mute_on, p.surface, 3.0),
+            ink: Some(crate::kit::color::ensure_contrast(
+                p.mute_on, p.surface, 4.5,
+            )),
+        })
+    } else {
+        (silenced && !c.sn.muted).then(|| Mark {
+            edge: with_alpha(p.solo, 0.45),
+            ink: None,
+        })
+    };
     let [mr, sr] = match heard {
         Some(h) => {
             let always = h == super::monitor::Heard::All(cantus_core::MonitorMode::On);
@@ -1241,7 +1286,7 @@ pub(super) fn msr(
                 let top = Rect::from_min_max(r.min, pos2(r.right(), a + 16.0));
                 let low = Rect::from_min_max(pos2(r.left(), a + 16.0), r.max);
                 let [mr, sr] = keys(ui, b, pass, c, top, [m, so], ghost);
-                let [pr] = keys(ui, b, pass, c, low, [ph], false);
+                let [pr] = keys(ui, b, pass, c, low, [ph], None);
                 if let Some(pr) = pr {
                     monitor_key(v, app, ui, pass, sid, h, pr);
                 }
@@ -1276,7 +1321,11 @@ pub(super) fn msr(
             cantus_core::controller::MappingTarget::StripSolo(sid)
         };
         crate::controllers::learn_spot_in(app, ui, resp.rect, pass.clip, target);
-        let words = if k == 0 { &v.words.mute } else { &v.words.solo };
+        let words = match k {
+            0 if by_track => &v.words.mute_track,
+            0 => &v.words.mute,
+            _ => &v.words.solo,
+        };
         if resp.hovered() {
             hint::set_text(&ctx, words, "", Caps::NONE);
         }
@@ -2919,7 +2968,6 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
         Reach::Key => buf.push_str(&v.words.tag_key),
         Reach::Send(db) => {
             buf.push_str(&v.words.tag_send);
-            buf.push(' ');
             if db <= cantus_core::MIN_GAIN_DB + 0.01 {
                 buf.push('\u{2212}');
                 buf.push('\u{221e}');
@@ -2932,17 +2980,51 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
             buf.push_str(" dB");
         }
     }
-    let room = c.w - 12.0;
     let ctx = b.ctx().clone();
+    // r45:polish — short of room, the word goes before the unit: "→ −16 dB" (a level keeps
+    // its unit, ADR 0175 rule 5; the arrow and the lamp already say it is a send).
+    if v.desk.docked {
+        // r51:auto — on the desk under the arrangement every destination says it the same
+        // way, at the row's own size: with the word only where the longest level fits too.
+        let side = pass.beside();
+        let room = c.w - if side { 9.0 } else { 8.0 };
+        if let Reach::Send(_) = how {
+            let (word, longest) = (&v.words.tag_send, &v.words.tag_longest);
+            if look::width_of(&ctx, pass.s, longest, 11.0, W::Regular) > room {
+                if let Some(at) = buf.find(word.as_str()) {
+                    buf.replace_range(at..at + word.len(), "");
+                }
+            }
+        }
+        let ink = crate::kit::color::ensure_contrast(p.accent, p.surface, 4.5);
+        let (x, align) = if side {
+            (c.x + 6.0, Align2::LEFT_BOTTOM)
+        } else {
+            (c.cx(), Align2::CENTER_BOTTOM)
+        };
+        look::say(
+            b,
+            pass.s,
+            &buf,
+            x,
+            a + 12.0,
+            align,
+            room,
+            11.0,
+            W::Regular,
+            ink,
+        );
+        v.buf = buf;
+        return;
+    }
+    let room = c.w - 12.0;
     let size = if look::width_of(&ctx, pass.s, &buf, 10.0, W::Regular) <= room {
         10.0
     } else {
-        // r45:polish — short of room, the word goes before the unit: "→ −16 dB" (a level
-        // keeps its unit, ADR 0175 rule 5; the arrow and the lamp already say it is a send).
         if look::width_of(&ctx, pass.s, &buf, 9.0, W::Regular) > room {
             if let Reach::Send(_) = how {
-                let word = format!("{} ", v.words.tag_send);
-                if let Some(at) = buf.find(&word) {
+                let word = &v.words.tag_send;
+                if let Some(at) = buf.find(word.as_str()) {
                     buf.replace_range(at..at + word.len(), "");
                 }
             }

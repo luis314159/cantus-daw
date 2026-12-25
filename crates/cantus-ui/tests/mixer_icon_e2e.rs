@@ -151,6 +151,10 @@ impl W {
 #[test]
 fn an_icon_chosen_in_the_picker_is_painted_on_the_strip_head() {
     let mut w = W::new();
+    // The head that also shows the icon an instrument implies: Compact, the docked desk's
+    // width until ADR 0199.
+    cantus_ui::views::mixer::set_width_mode(&mut w.app, WidthMode::Compact);
+    w.frames(20);
     let i = w
         .app
         .project()
@@ -213,9 +217,9 @@ fn an_icon_chosen_in_the_picker_is_painted_on_the_strip_head() {
     // On the strip head, in each density, inside the head, beside its name.
     for mode in [WidthMode::Compact, WidthMode::Wide, WidthMode::Xl] {
         let mut prefs = w.app.mixer.prefs();
-        prefs.width = mode;
+        prefs.docked = Some(mode); // r51:auto — docked, this is the desk's width
         w.app.mixer.set_prefs(prefs);
-        w.frames(3);
+        w.frames(20);
         let (at, g) = w
             .painted(strip)
             .unwrap_or_else(|| panic!("{mode:?}: the head drew the icon"));
@@ -305,7 +309,12 @@ fn the_header_shares_the_tab_row() {
     let large = w.word("Large").expect("Large");
     w.click(large.center());
     w.frames(2);
-    assert_eq!(w.app.mixer.prefs().width, WidthMode::Xl, "the click set it");
+    // (r51:auto, ADR 0199: docked, the width chosen is the docked desk's own.)
+    assert_eq!(
+        w.app.mixer.prefs().docked,
+        Some(WidthMode::Xl),
+        "the click set it"
+    );
 }
 
 /// r39:lo-mixer — the inspector's Automation ▸ *Show in the arrangement*, end to end: a

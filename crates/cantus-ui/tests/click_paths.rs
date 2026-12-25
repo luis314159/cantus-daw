@@ -11,6 +11,7 @@ mod paths_rig;
 
 use cantus_core::*;
 use cantus_ui::picker_catalog::Role;
+use cantus_ui::views::mixer;
 use cantus_ui::views::workspace::Pane;
 use egui::{pos2, Key, Pos2, Rect};
 use paths_rig::*;
@@ -65,8 +66,12 @@ fn header_row(r: &Rig, i: usize) -> Rect {
 /// The desk's column of strip `number` (round 48's short compact head is the number alone,
 /// in its band at the top).
 fn strip_column(r: &Rig, number: &str) -> Rect {
-    let n = r.must_in(number, region(60.0, 455.0, 1320.0, 482.0));
-    region(n.center().x - 12.0, 456.0, n.center().x + 12.0, 880.0)
+    // (r51:auto, ADR 0199: the docked strips are as wide as the song leaves them room for, so
+    // the column is the strip's own, not a few points round its number.)
+    let i = number.parse::<usize>().expect("a strip's number") - 1;
+    let id = r.app.project().strips[i].id;
+    let head = mixer::control_rect(&r.ctx, Some(id), mixer::Control::Head).expect("its head");
+    region(head.left(), 456.0, head.right(), 880.0)
 }
 
 /// The add-track key at the top of the track headers: since round 39 (el-arrange) the plus

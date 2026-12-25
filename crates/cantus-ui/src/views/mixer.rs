@@ -370,6 +370,8 @@ pub(crate) enum Renaming {
 pub(crate) struct Words {
     locale: Option<i18n::Locale>,
     pub mute: String,
+    /// r51:auto — the M of a strip whose track is muted in the arrangement.
+    pub mute_track: String,
     pub solo: String,
     pub pan: String,
     pub balance: String,
@@ -440,7 +442,10 @@ pub(crate) struct Words {
     pub next_strip: String,
     pub more_left: String,
     pub tag_out: String,
+    /// "send", and the space after it.
     pub tag_send: String,
+    /// r51:auto — the longest a send's tag gets: whether the word fits is asked of it.
+    pub tag_longest: String,
     pub tag_key: String,
     pub cables: String,
     pub cables_tip: String,
@@ -457,6 +462,7 @@ impl Words {
         *self = Words {
             locale: Some(now),
             mute: t("mixer.mute_strip"),
+            mute_track: t("mixer.track_muted"),
             solo: t("mixer.solo_strip"),
             pan: t("track.pan"),
             balance: t("mixer.hint.balance"),
@@ -529,7 +535,8 @@ impl Words {
             next_strip: t("lo_mixer.next_strip"),
             more_left: t("mixer.look.more_left"),
             tag_out: t("mixer.look.tag_out"),
-            tag_send: t("mixer.look.tag_send"),
+            tag_send: format!("{} ", t("mixer.look.tag_send")),
+            tag_longest: format!("\u{2192} {} \u{2212}60 dB", t("mixer.look.tag_send")),
             tag_key: t("mixer.look.tag_key"),
             cables: t("mixer.look.cables"),
             cables_tip: t("mixer.look.cables_tip"),
@@ -631,6 +638,8 @@ pub struct MixerView {
     pub(crate) step: width::Step,
     mover: width::Mover,
     shows: (f32, f32),
+    /// On its way to a width at which every strip fits.
+    arrives: bool,
     settled: Option<Settled>,
 }
 
@@ -1264,7 +1273,7 @@ impl MixerView {
         // r40:tymp-ui — the instruments' family bands over their strips.
         pass.clip = geo.strips;
         group::bands(self, app, ui, &mut b, &pass, &geo);
-        paint::dividers(&mut b, &s, &geo);
+        paint::dividers(&mut b, &s, &geo, self.desk.docked && !geo.scrolls);
         paint::overflow(self, ui, &mut b, &s, &geo); // r39:el-mixer
         if geo.pinned {
             // The strips run under a pinned band: they stop at its edge (one more draw
@@ -1408,6 +1417,9 @@ impl MixerView {
             }
         }
         self.shows = self.mover.at(self.step, now);
+        self.arrives = docked
+            && self.mover.moving()
+            && width::needs(self.step, self.desk.load()) <= width::room(full.width());
         if self.mover.moving() {
             self.followed = None;
         }
@@ -1483,7 +1495,9 @@ impl MixerView {
         // the buses); pinned at the edge only while the middle scrolls.
         let strips_w = desk::items_width(&self.desk.middle, pitch);
         let content = strips_w + self.desk.add_w() + 6.0;
-        let fits = docked && mid_l + content <= right_edge - right_w + 0.5;
+        // (On the way to a width at which they all fit nothing scrolls either: no overflow
+        // pill for ten frames, no strip pushed aside and back.)
+        let fits = docked && (self.arrives || mid_l + content <= right_edge - right_w + 0.5);
         let divider = if fits { 0.0 } else { size::DIVIDER };
         let end = if right_w > 0.0 {
             right_edge - right_w - divider
@@ -1640,7 +1654,7 @@ impl MixerView {
     /// Bring a strip selected elsewhere (the arrangement, the inspector, a route) into
     /// view.
     fn follow_selection(&mut self, app: &CantusApp, geo: &Geo, fit: &layout::Fit) {
-        if app.selected_strip != self.followed {
+        if app.selected_strip != self.followed && !self.arrives {
             self.followed = app.selected_strip;
             if let Some(sel) = app.selected_strip {
                 let mut x = 0.0;

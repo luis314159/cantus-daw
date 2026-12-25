@@ -52,7 +52,7 @@ Six fixed widths, two for each of the three layouts that already have a button:
 |---|---|---|---|
 | 168 | Large | 150 | beside the fader: inserts with their kind, the EQ curve, up to four sends with bar and dB |
 | 124 | Large | 150 | the same, without the kinds |
-| 90 | Wide | 99 | round 51's Wide rows, unit names in full, a send's value |
+| 90 | Wide | 99 | round 51's Wide rows, unit names in full, a send's value; *polarity and swap at the knob's sides* |
 | 62 | Wide | 99 | round 51's Wide, unchanged |
 | 46 | Compact | 60 | Compact's rows, the name across, knob Ø24 |
 | 32 | Compact | 60 | Compact as built, unchanged |
@@ -176,3 +176,13 @@ above; besides them:
 
 - Compact's master with its gap is 60 pt, not 58. The table holds as it was.
 - The boards draw an «M» on Large's master. The master has no mute: the row holds Ø and mono.
+- At 90 the boards keep the polarity keys on a row of their own. Built, they stand at the knob's
+  sides, where the plate was empty: the EQ's line has 22 pt (was 12), the fader 12 more, and a
+  short desk keeps the keys. At 62 there is no room beside the knob; round 51's Wide is untouched.
+- The boards light Hi-hat's M on its strip. What the song mutes is the *track* (the arrangement's
+  M), not the strip, and the strip did not say it: its M is now outlined for its track's mute,
+  filled for its own.
+- A return says the chosen strip's send in one form on the whole desk, «→ −9 dB», with «envío»
+  only where the longest level (−60 dB) fits beside it too, at the row's 11 pt.
+- At 46 a short desk takes the name's line from the fader's least height (87 for 106 pt), so it
+  scrolls no sooner than at 32.

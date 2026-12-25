@@ -492,8 +492,13 @@ pub(super) fn master(
     let (mix, side) = super::strip::columns(pass, &c);
     super::rows::inserts(v, app, ui, b, pass, &side);
     super::rows::eq(v, app, ui, b, pass, &side);
-    super::rows::polarity(v, app, ui, b, pass, &mix);
+    if !pass.flank() {
+        super::rows::polarity(v, app, ui, b, pass, &mix);
+    }
     super::rows::pan(v, app, ui, b, pass, &mix);
+    if pass.flank() {
+        super::rows::polarity(v, app, ui, b, pass, &mix);
+    }
     super::rows::msr(v, app, ui, b, pass, &mix);
     super::rows::fader(v, app, ui, b, pass, &mix);
     super::rows::level(v, ui, b, pass, &mix);
@@ -581,10 +586,13 @@ pub(super) fn add_button(
     );
     let hovered = resp.as_ref().is_some_and(|r| r.hovered());
     // r48:desk — the column's ground is the empty strips' on both sides of it, so the desk
-    // reads as one bank.
-    let p = pass.pal.strip(s, None, false);
-    let ground = pass.body(rect.left() - 2.0, rect.width() + 8.0);
-    look::body(b, ground, &p, Some(p.surface));
+    // reads as one bank. (r51:auto — docked there is none on its sides: the key stands on
+    // the desk, as the board has it.)
+    if !v.desk.docked {
+        let p = pass.pal.strip(s, None, false);
+        let ground = pass.body(rect.left() - 2.0, rect.width() + 8.0);
+        look::body(b, ground, &p, Some(p.surface));
+    }
     // r51:auto — docked, the folded empty strips and the add key share the column: «+N» on
     // the heads' line, the key under it.
     let more = v.desk.docked && v.desk.tucked.is_some();

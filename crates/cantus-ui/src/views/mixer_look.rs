@@ -672,10 +672,12 @@ pub(crate) fn eq_well(
         pos2(r.left() + 4.0, mid - 0.5),
         pos2(r.right() - 4.0, mid + 0.5),
     );
-    b.rect(b.snap_rect(zero), Fill::Solid(p.sunk.tick));
     if !shaped {
+        // Flat: the line itself, quiet but there.
+        b.rect(b.snap_rect(zero), Fill::Solid(p.ink3));
         return;
     }
+    b.rect(b.snap_rect(zero), Fill::Solid(p.sunk.tick));
     let inner = r.shrink2(vec2(4.0, 4.0));
     // ±12 dB fill the well's half; a cut deeper than that leaves by its foot.
     let k = inner.height() * 0.5 / 12.0;

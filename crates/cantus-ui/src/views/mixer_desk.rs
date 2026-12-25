@@ -325,6 +325,9 @@ pub struct Desk {
     pub outputs_in: Vec<u16>,
     /// Per project strip: silent because another strip is soloed (not its own mute).
     pub silenced: Vec<bool>,
+    /// r51:auto — per project strip: every track that plays into it is muted in the
+    /// arrangement. That mute is the track's, not the strip's; its M says so all the same.
+    pub track_muted: Vec<bool>,
     /// Per project strip: its tracks have an input (its arm key shows).
     pub armable: Vec<bool>,
     /// r50:desk — per project strip: how its tracks with an input are heard; none, no key.
@@ -785,6 +788,11 @@ impl Desk {
                 .iter()
                 .map(|s| p.tracks_on_strip(s.id).next().is_some()),
         );
+        self.track_muted.clear(); // r51:auto
+        self.track_muted.extend(p.strips.iter().map(|s| {
+            let mut on_it = p.tracks_on_strip(s.id).peekable();
+            on_it.peek().is_some() && on_it.all(|t| t.muted)
+        }));
         self.heard.clear(); // r50:desk
         self.heard
             .extend(p.strips.iter().map(|s| super::monitor::of(p, s.id)));

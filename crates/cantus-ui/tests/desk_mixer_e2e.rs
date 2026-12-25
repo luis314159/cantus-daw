@@ -104,7 +104,8 @@ fn rig(dir: &std::path::Path) -> Rig {
     mixer(&mut r);
     // The whole height: every row of a strip shows.
     r.app.workspace.toggle_fold(Pane::Arrangement);
-    r.idle(3);
+    // (r51:auto — and the strips have come to the width chosen: a move of 160 ms.)
+    r.idle(20);
     r
 }
 

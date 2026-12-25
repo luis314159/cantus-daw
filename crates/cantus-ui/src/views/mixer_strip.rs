@@ -124,6 +124,11 @@ impl<'a> Pass<'a> {
         self.step == Step::CompactRoomy && !self.thin
     }
 
+    /// r51:auto — a Wide strip with the room for its polarity keys at the knob's sides.
+    pub(super) fn flank(&self) -> bool {
+        self.step == Step::WideRoomy && !self.thin
+    }
+
     /// How wide the column at `x` shows: `w`, and while the strips narrow, the slot it still
     /// has.
     pub(super) fn slot_w(&self, x: f32, w: f32) -> f32 {
@@ -782,9 +787,15 @@ fn strip(
     if !vca {
         rows::inserts(v, app, ui, b, pass, &side);
         rows::eq(v, app, ui, b, pass, &side);
-        rows::polarity(v, app, ui, b, pass, &mix);
+        if !pass.flank() {
+            rows::polarity(v, app, ui, b, pass, &mix);
+        }
     }
     rows::pan(v, app, ui, b, pass, &mix);
+    if !vca && pass.flank() {
+        // On the knob's plate, so after it.
+        rows::polarity(v, app, ui, b, pass, &mix);
+    }
     rows::msr(v, app, ui, b, pass, &mix);
     rows::fader(v, app, ui, b, pass, &mix);
     rows::level(v, ui, b, pass, &mix);
@@ -796,7 +807,7 @@ fn strip(
         let top = pass.row(Row::Chain).map(|r| r.0);
         let end = pass
             .row(Row::PhaseSwap)
-            .filter(|_| !pass.beside())
+            .filter(|_| !pass.beside() && !pass.flank())
             .or(pass.row(Row::Eq))
             .or(pass.row(Row::Chain))
             .map(|r| r.1);
@@ -1013,6 +1024,10 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
         }
         if pass.across() {
             // r51:auto — with room, the name across under the number.
+            if let Some(g) = glyph.filter(|g| chosen_icon(g) && !c.empty && !c.vca && !c.frozen) {
+                let at = Rect::from_center_size(pos2(cx - 15.0, na + 10.0), vec2(12.0, 12.0));
+                head_icon(v, b, pass, c, g, at, None);
+            }
             if !renaming && !name.is_empty() && !c.empty {
                 let size = fitting(ui, s, name, weight, bw - 4.0);
                 look::say(
@@ -1353,6 +1368,11 @@ fn fitting(ui: &Ui, s: &Style, name: &str, weight: W, room: f32) -> f32 {
         .unwrap_or(10.0)
 }
 
+/// r51:auto — an icon the user chose, not the one its instrument implies.
+fn chosen_icon(g: &super::desk::HeadIcon) -> bool {
+    matches!(g, super::desk::HeadIcon::Glyph(_))
+}
+
 /// What a bright head says.
 struct Words<'a> {
     num: &'a str,
@@ -1443,6 +1463,9 @@ fn bright_head(
             );
         } else if c.frozen {
             frozen(b, pos2(x + 8.0, band.center().y), ink, fill);
+        } else if let Some(g) = w.glyph.filter(chosen_icon) {
+            let at = Rect::from_center_size(pos2(x + 8.0, band.center().y), vec2(12.0, 12.0));
+            head_icon(v, b, pass, c, g, at, Some((ink, fill)));
         }
         if !w.renaming && !w.name.is_empty() {
             let weight = if c.selected { W::Medium } else { W::Regular };

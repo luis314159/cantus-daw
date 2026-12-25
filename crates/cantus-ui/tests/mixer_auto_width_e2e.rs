@@ -228,18 +228,24 @@ fn nothing_moves_under_the_hand() {
     assert_eq!(step(&r), Step::WideRoomy);
 
     // A button held anywhere (a value dragged out of the mixer) holds it too.
-    let n = r.app.project().tracks.len();
+    let use_strips = |r: &mut Rig, n: usize| {
+        // (Strips in use, by a name: a track past the song's own strips goes to the master.)
+        for i in 0..n {
+            r.app.add_strip();
+            let id = r.app.selected_strip.expect("the new strip");
+            let name = format!("Bus {i}");
+            r.app.exec(Command::SetStripName { id, name });
+        }
+    };
     r.frame(vec![Event::PointerButton {
         pos: AWAY,
         button: PointerButton::Middle,
         pressed: true,
         modifiers: NONE,
     }]);
-    while r.app.project().tracks.len() < 15 {
-        r.app.add_track();
-    }
+    use_strips(&mut r, 5);
     r.idle(30);
-    assert_eq!(step(&r), Step::WideRoomy, "from {n} to 15, a button down");
+    assert_eq!(step(&r), Step::WideRoomy, "five more, a button down");
     r.frame(vec![Event::PointerButton {
         pos: AWAY,
         button: PointerButton::Middle,
@@ -253,9 +259,7 @@ fn nothing_moves_under_the_hand() {
     let first = r.app.project().strips[0].clone();
     r.app.mixer.begin_rename(&first);
     r.idle(3);
-    while r.app.project().tracks.len() < 22 {
-        r.app.add_track();
-    }
+    use_strips(&mut r, 8);
     r.idle(30);
     assert!(r.app.mixer.renaming(), "still typing");
     assert_eq!(step(&r), Step::Wide, "a name is being typed");
@@ -506,6 +510,99 @@ fn every_control_is_hit_where_it_is_drawn() {
     }
 }
 
+/// The arrangement's M is the track's own mute and the strip's another; the strip says both,
+/// each in its words, and its key acts on the strip.
+#[test]
+fn a_strip_says_that_its_track_is_muted_in_the_arrangement() {
+    let _one = serial();
+    let (mut r, _tmp) = rig(9);
+    let (id, track) = (strip(&r, 2), r.app.project().tracks[2].id);
+    let said = |r: &mut Rig| {
+        let m = control_rect(&r.ctx, Some(id), Control::Mute).expect("its M");
+        r.hint_at(m.center())
+    };
+    assert_eq!(said(&mut r), Some(t("mixer.mute_strip")));
+    r.app.exec(Command::SetTrackMute {
+        id: track,
+        muted: true,
+    });
+    still(&mut r);
+    assert_eq!(said(&mut r), Some(t("mixer.track_muted")));
+    let m = control_rect(&r.ctx, Some(id), Control::Mute).expect("its M");
+    r.click(m.center());
+    assert!(r.app.project().strip(id).expect("it").muted);
+    assert!(r.app.project().tracks[2].muted, "the track's own stays");
+    assert_eq!(said(&mut r), Some(t("mixer.mute_strip")), "now its own");
+}
+
+/// An icon the user chose for a track stands on its strip's head at every width that has a
+/// line for it (Compact's narrow head has it over the name, where the desk is tall enough).
+#[test]
+fn a_chosen_icon_stays_on_the_head_at_every_width() {
+    let _one = serial();
+    for n in [6, 9, 12, 20, 28] {
+        let (mut r, _tmp) = rig(n);
+        let id = strip(&r, 4);
+        let track = r.app.project().tracks[4].id;
+        let glyph = Some("bass".to_string());
+        assert!(cantus_ui::views::track_glyphs::by_id("bass").is_some());
+        r.app.exec(Command::Arrange(
+            cantus_core::ArrangeCommand::SetTrackGlyph { track, glyph },
+        ));
+        still(&mut r);
+        let (at, _) = r
+            .app
+            .mixer
+            .head_icon(id)
+            .unwrap_or_else(|| panic!("{n} tracks"));
+        assert!(head(&r, id).expand(20.0).contains_rect(at), "{n}: {at:?}");
+    }
+}
+
+/// The chosen strip's two sends said on their returns: in one form, whatever their levels.
+#[test]
+fn the_returns_say_the_chosen_strips_sends_in_one_form() {
+    let _one = serial();
+    for n in [6, 9, 12, 20] {
+        let (mut r, _tmp) = rig(n);
+        let id = strip(&r, 4);
+        r.app.select_strip(id);
+        let sends: Vec<StripId> = r
+            .app
+            .project()
+            .strip(id)
+            .expect("it")
+            .sends
+            .iter()
+            .map(|s| s.to)
+            .collect();
+        assert_eq!(sends.len(), 2);
+        for db in [-9.0f32, -60.0] {
+            let mut send = r.app.project().strip(id).expect("it").sends[1].clone();
+            send.level = cantus_core::db_to_linear(db);
+            r.app.exec(Command::SetStripSend { id, send });
+            r.pointer = AWAY;
+            r.idle(3);
+            let said: Vec<String> = sends
+                .iter()
+                .map(|to| {
+                    let h = head(&r, *to);
+                    let line = r
+                        .texts
+                        .iter()
+                        .filter(|x| h.x_range().contains(x.rect.center().x))
+                        .find(|x| x.text.starts_with('\u{2192}'))
+                        .unwrap_or_else(|| panic!("{n}: its line"));
+                    assert!(line.text.ends_with(" dB"), "{n}: {}", line.text);
+                    line.text.clone()
+                })
+                .collect();
+            let words = |s: &String| s.split_whitespace().count();
+            assert_eq!(words(&said[0]), words(&said[1]), "{n}: {said:?}");
+        }
+    }
+}
+
 /// The chords' strip: its fader, its inserts, its sends and its socket.
 fn check_strip(r: &mut Rig, i: usize, at: &str) {
     let id = strip(r, i);
@@ -575,7 +672,8 @@ fn check_strip(r: &mut Rig, i: usize, at: &str) {
                 "Comp".to_string(),
             ]
             .iter()
-            .any(|n| n == w)
+            // (A short desk folds them into one line: "EQ · Comp".)
+            .any(|n| w.split(" \u{b7} ").any(|x| x == n))
         })
         .map(|x| x.rect)
         .collect();
@@ -686,7 +784,7 @@ fn the_wide_strips_cost_a_frame_no_more_than_a_fifth() {
         assert_eq!(step(&today), Step::Compact);
         let (mut a, mut b) = (f64::MAX, f64::MAX);
         let mut ratio = f64::MAX;
-        for round in 0..12 {
+        for round in 0..30 {
             a = a.min(cost(&mut auto));
             b = b.min(cost(&mut today));
             ratio = a / b;

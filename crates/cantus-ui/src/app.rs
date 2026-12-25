@@ -1085,10 +1085,12 @@ impl CantusApp {
 
     pub(crate) fn validate_selection(&mut self) {
         let p = self.bus.project();
+        let mut track_gone = false;
         if let Some(t) = self.selected_track {
             if p.track(t).is_none() {
                 self.selected_track = None;
                 self.selected_clip = None;
+                track_gone = true;
             }
         }
         if let (Some(t), Some(c)) = (self.selected_track, self.selected_clip) {
@@ -1109,6 +1111,14 @@ impl CantusApp {
         }
         if self.selected_track.is_none() {
             self.select_first();
+        }
+        // r51:auto — the strip chosen with a track that is gone, and unused without it, is let
+        // go with it: undoing a new track leaves the desk as it was (ADR 0199).
+        let p = self.bus.project();
+        let unused = |s| p.strip(s).is_some_and(|s| p.strip_is_free(s));
+        if track_gone && self.selected_strip.is_some_and(unused) {
+            let first = self.selected_track.and_then(|t| p.track(t));
+            self.selected_strip = first.and_then(|t| t.strip);
         }
     }
 

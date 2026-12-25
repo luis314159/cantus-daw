@@ -134,3 +134,4 @@ mixer.look.cables = Cables
 mixer.look.cables_tip = Cables: las rutas del canal elegido dibujadas bajo los canales (Mostrar todos en su menú)
 mixer.look.key_from = ← {name}
 mixer.look.send_knob = Nivel del envío
+mixer.track_muted = Su pista está silenciada en el arreglo (clic: silenciar también el canal)

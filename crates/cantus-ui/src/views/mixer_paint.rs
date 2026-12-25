@@ -39,8 +39,11 @@ pub(super) fn ground(b: &mut Brush, s: &Style, geo: &Geo) {
 }
 
 /// The right dock's edge: a 1-px seam `mix(base, edge, .6)` 6 pt left of it.
-pub(super) fn dividers(b: &mut Brush, s: &Style, geo: &Geo) {
-    if geo.right.width() <= 0.0 {
+///
+/// r51:auto — not on a docked desk with everything in view (`calm`): the bare desk before the
+/// returns already says it.
+pub(super) fn dividers(b: &mut Brush, s: &Style, geo: &Geo, calm: bool) {
+    if geo.right.width() <= 0.0 || calm {
         return;
     }
     let p = look::Pal::of(s);

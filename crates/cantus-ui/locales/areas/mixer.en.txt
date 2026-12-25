@@ -132,3 +132,4 @@ mixer.look.cables = Cables
 mixer.look.cables_tip = Cables: the selected strip’s routes drawn under the strips (Show all in its menu)
 mixer.look.key_from = ← {name}
 mixer.look.send_knob = Send level
+mixer.track_muted = Its track is muted in the arrangement (click: mute the strip too)
