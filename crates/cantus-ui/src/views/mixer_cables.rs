@@ -178,16 +178,27 @@ struct Ports {
     master_w: f32,
     pitch: f32,
     shown: (f32, f32),
+    /// r51:auto — a docked Large's cables hang from the foot of its fader's column: how far
+    /// in that is, on a strip and on the master, and how wide the column.
+    core: Option<f32>,
 }
 
 impl Ports {
     fn new(v: &MixerView, geo: &Geo) -> Ports {
+        use super::strip::{MIX, MIX_MASTER};
+        let beside = geo.step.beside();
+        let (master, master_w) = if beside {
+            (MIX_MASTER * 0.5, MIX)
+        } else {
+            (geo.master_w * 0.5, geo.master_w)
+        };
         Ports {
             left: geo.left.left() + geo.master_w,
             middle: geo.middle.left() - v.scroll_x,
             right: geo.right.left(),
-            master: geo.left.left() + geo.master_w * 0.5,
-            master_w: geo.master_w,
+            master: geo.left.left() + master,
+            master_w,
+            core: beside.then(|| geo.step.core() * 0.5 + 1.0),
             pitch: geo.pitch,
             shown: (geo.middle.left() + 2.0, geo.middle.right() - 2.0),
         }
@@ -204,12 +215,16 @@ impl Ports {
             Dock::Middle => self.middle,
             Dock::Right => self.right,
         };
-        let x = origin + p.x(self.pitch);
+        let x = origin
+            + match self.core {
+                Some(core) if !p.folded && !p.thin => p.left(self.pitch) + core,
+                _ => p.x(self.pitch),
+            };
         let shows = p.dock != Dock::Middle || (x >= self.shown.0 && x <= self.shown.1);
         let j = if p.folded {
             (x, x)
         } else {
-            wires::jacks(x, self.pitch)
+            wires::jacks(x, p.width(self.pitch))
         };
         (x, j, shows)
     }
@@ -1158,7 +1173,7 @@ fn jack_row(
         .ctx()
         .pointer_hover_pos()
         .filter(|q| geo.rows.contains(*q));
-    let near = |c: f32, w: f32| dragging || pointer.is_some_and(|q| (q.x - c).abs() <= w * 0.5);
+    let near = |x: f32, w: f32| dragging || pointer.is_some_and(|q| q.x >= x && q.x <= x + w);
     let master_slot = v.desk.place.len();
     let (mi, mo) = wires::jacks(ports.master, ports.master_w);
     let ink = jack_ink(v, tok, master_slot, 0);
@@ -1166,7 +1181,7 @@ fn jack_row(
         nut(b, tok, pos2(mi, jy), ink, target(None));
         nut(b, tok, pos2(mo, jy), None, Target::Idle);
     } else {
-        let quiet = !near(ports.master, ports.master_w);
+        let quiet = !near(geo.left.left(), geo.master_w);
         jack(b, tok, &p, pos2(mi, jy), false, ink, target(None), quiet);
         jack(b, tok, &p, pos2(mo, jy), true, None, Target::Idle, quiet);
     }
@@ -1189,16 +1204,20 @@ fn jack_row(
                 Dock::Right => v.desk.right[k],
             };
             let w = super::desk::item_width(&item, pitch);
-            let c = x + (w - 2.0) * 0.5;
+            let left = x;
+            let c = match ports.core {
+                Some(core) if matches!(item, super::desk::Item::Strip(..)) => x + core,
+                _ => x + (w - 2.0) * 0.5,
+            };
             x += w;
             if dock == Dock::Middle && (c < ports.shown.0 || c > ports.shown.1) {
                 continue;
             }
             match item {
-                super::desk::Item::Strip(id, index) => {
-                    let (ix, ox) = wires::jacks(c, pitch);
+                super::desk::Item::Strip(id, index) | super::desk::Item::Place(id, index) => {
+                    let (ix, ox) = wires::jacks(c, w);
                     let ink = jack_ink(v, tok, index, 0);
-                    let near = near(c, pitch);
+                    let near = near(left, w);
                     // An unused strip's show under the hand only (board 4).
                     let hidden = !near && ink.is_none() && v.desk.unused(index);
                     if hidden {

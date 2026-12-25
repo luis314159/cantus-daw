@@ -376,6 +376,37 @@ pub(crate) fn geom(mode: WidthMode, master: bool) -> Geom {
     }
 }
 
+/// r51:auto — [`geom`] at one of the desk's widths (the boards of `mezclador-espacio.md`):
+/// Compact and Wide with room, and a docked Large's fader in its column of
+/// [`super::strip::MIX`] points (the master's of [`super::strip::MIX_MASTER`]).
+pub(crate) fn geom_at(step: super::width::Step, master: bool) -> Geom {
+    use super::width::Step;
+    let g = geom(step.parts(), master);
+    let line = crate::kit::fader::cap() == crate::kit::fader::FaderCap::StudioLine;
+    let (groove_x, meter_x, bar_w) = match (step, master) {
+        (Step::CompactRoomy, false) => {
+            let w = if line { 20.0 } else { 18.0 };
+            return Geom {
+                groove_x: 16.0,
+                cap: vec2(w, g.cap.y),
+                meter_x: 29.0,
+                bar_w: 5.0,
+                ..g
+            };
+        }
+        (Step::WideRoomy, false) => (35.5, 52.5, 7.0),
+        (Step::Beside | Step::BesideRoomy, false) => (23.0, 38.0, 6.0),
+        (Step::Beside | Step::BesideRoomy, true) => (34.0, 51.0, 7.0),
+        _ => return g,
+    };
+    Geom {
+        groove_x,
+        meter_x,
+        bar_w,
+        ..g
+    }
+}
+
 /// The master's width.
 pub(crate) fn master_w(mode: WidthMode) -> f32 {
     match mode {
@@ -621,6 +652,48 @@ pub(crate) fn eq_line(
     }
     if pts.len() >= 2 {
         b.polyline(pts, 1.0, ink);
+    }
+}
+
+/// r51:auto — a strip's EQ where it has a well of its own (a docked Large, the board of
+/// `mezclador-espacio.md`): the curve over its 0 dB line, cut into the strip's own colour.
+pub(crate) fn eq_well(
+    b: &mut Brush,
+    r: Rect,
+    db: &[f32],
+    shaped: bool,
+    p: &Pal,
+    ink: Color32,
+    pts: &mut Vec<Pos2>,
+) {
+    crate::kit::baked::rrect(b, b.snap_rect(r), 3.0, p.sunk.plate);
+    let mid = r.center().y;
+    let zero = Rect::from_min_max(pos2(r.left() + 4.0, mid - 0.5), pos2(r.right() - 4.0, mid + 0.5));
+    b.rect(b.snap_rect(zero), Fill::Solid(p.sunk.tick));
+    if !shaped {
+        return;
+    }
+    let inner = r.shrink2(vec2(4.0, 4.0));
+    // ±12 dB fill the well's half; a cut deeper than that leaves by its foot.
+    let k = inner.height() * 0.5 / 12.0;
+    let n = db.len().max(2);
+    pts.clear();
+    for (i, d) in db.iter().enumerate() {
+        let y = mid - d * k;
+        if y > inner.bottom() {
+            if pts.len() >= 2 {
+                b.polyline(pts, 1.4, ink);
+            }
+            pts.clear();
+            continue;
+        }
+        pts.push(pos2(
+            inner.left() + inner.width() * i as f32 / (n - 1) as f32,
+            y.max(inner.top()),
+        ));
+    }
+    if pts.len() >= 2 {
+        b.polyline(pts, 1.4, ink);
     }
 }
 

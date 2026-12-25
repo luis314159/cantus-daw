@@ -340,7 +340,8 @@ pub(super) fn master(
             *val = a;
         }
     }
-    let body = pass.body(x, bw);
+    let shown = pass.slot_w(x, bw); // r51:auto
+    let body = pass.body(x, shown);
     // The master is chosen like a strip (ADR 0026): a click on its head shows its chain
     // in the inspector, a right-click is its menu.
     let chosen = crate::views::inspector::subject(app) == crate::views::inspector::Subject::Master;
@@ -384,7 +385,7 @@ pub(super) fn master(
             } else {
                 super::layout::HEAD_BAND
             };
-            let band = Rect::from_min_size(head.min, vec2(bw, h));
+            let band = Rect::from_min_size(head.min, vec2(shown, h));
             b.rect(b.snap_rect(band), Fill::Solid(desk.master_band));
             let (x, al, size, name) = if compact {
                 (cx, Align2::CENTER_BOTTOM, 10.0, name)
@@ -487,15 +488,17 @@ pub(super) fn master(
             }
         }
     }
-    super::rows::inserts(v, app, ui, b, pass, &c);
-    super::rows::eq(v, app, ui, b, pass, &c);
-    super::rows::polarity(v, app, ui, b, pass, &c);
-    super::rows::pan(v, app, ui, b, pass, &c);
-    super::rows::msr(v, app, ui, b, pass, &c);
-    super::rows::fader(v, app, ui, b, pass, &c);
-    super::rows::level(v, ui, b, pass, &c);
-    super::rows::loudness(v, app, ui, b, pass, &c);
-    super::rows::output(v, app, ui, b, pass, &c);
+    // r51:auto — beside its fader in a docked Large, the sound.
+    let (mix, side) = super::strip::columns(pass, &c);
+    super::rows::inserts(v, app, ui, b, pass, &side);
+    super::rows::eq(v, app, ui, b, pass, &side);
+    super::rows::polarity(v, app, ui, b, pass, &mix);
+    super::rows::pan(v, app, ui, b, pass, &mix);
+    super::rows::msr(v, app, ui, b, pass, &mix);
+    super::rows::fader(v, app, ui, b, pass, &mix);
+    super::rows::level(v, ui, b, pass, &mix);
+    super::rows::loudness(v, app, ui, b, pass, &side);
+    super::rows::output(v, app, ui, b, pass, &side);
     if chosen {
         // Chosen as a strip is: a point of the highlight round it.
         look::outline(b, b.snap_rect(body), p.accent);
@@ -504,6 +507,54 @@ pub(super) fn master(
 }
 
 const ADD_TOKENS: &[Tok] = &[Tok::Text, Tok::TextDim];
+
+/// r51:auto — the height of «+N» over the add key: the heads' line.
+const MORE_H: f32 = 26.0;
+
+/// r51:auto — «+N» on the heads' line of a docked desk's last column (`rect`): the strips
+/// nothing uses, folded there; a click unfolds them.
+fn unfold_key(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, pass: &Pass, rect: Rect) {
+    let Some((_, count)) = v.desk.tucked else {
+        return;
+    };
+    let s = pass.s;
+    let r = Rect::from_min_size(rect.min, vec2(rect.width(), MORE_H - 2.0));
+    let resp = sense(
+        ui,
+        pass,
+        r,
+        egui::Id::new("mixer-fold-empty"),
+        Sense::click(),
+    );
+    let hovered = resp.as_ref().is_some_and(|r| r.hovered());
+    let p = pass.pal.strip(s, None, false);
+    if hovered {
+        look::key_box(b, b.snap_rect(r.shrink2(vec2(1.0, 2.0))), s.t.edge);
+    }
+    v.buf.clear();
+    let _ = write!(v.buf, "+{count}");
+    look::say(
+        b,
+        s,
+        &v.buf,
+        r.center().x,
+        r.center().y + 4.0,
+        Align2::CENTER_BOTTOM,
+        r.width(),
+        11.0,
+        W::Regular,
+        if hovered { p.ink1 } else { p.ink2 },
+    );
+    let Some(resp) = resp else {
+        return;
+    };
+    if hovered {
+        hint::set_text(ui.ctx(), &v.words.fold_tip, "", Caps::NONE);
+    }
+    if resp.on_hover_text(&v.words.fold_tip).clicked() {
+        v.desk.unfolded = true;
+    }
+}
 
 /// The `+` after the last strip of the middle (FL 2025's add-a-track slot).
 pub(super) fn add_button(
@@ -516,10 +567,15 @@ pub(super) fn add_button(
 ) {
     let s = pass.s;
     let t = &s.t;
+    let top = if v.desk.docked && v.desk.tucked.is_some() {
+        MORE_H
+    } else {
+        0.0
+    };
     let resp = sense(
         ui,
         pass,
-        rect,
+        rect.with_min_y(rect.top() + top),
         egui::Id::new("mixer-add-strip"),
         Sense::click(),
     );
@@ -529,11 +585,17 @@ pub(super) fn add_button(
     let p = pass.pal.strip(s, None, false);
     let ground = pass.body(rect.left() - 2.0, rect.width() + 8.0);
     look::body(b, ground, &p, Some(p.surface));
+    // r51:auto — docked, the folded empty strips and the add key share the column: «+N» on
+    // the heads' line, the key under it.
+    let more = v.desk.docked && v.desk.tucked.is_some();
+    if more {
+        unfold_key(v, ui, b, pass, rect);
+    }
     let r = b.snap_rect(rect.shrink2(vec2(1.0, 0.0)));
     b.register(r, "add_strip", ADD_TOKENS, &[]);
     // r37:finish — a "+" key at the top of the column, the column itself drawn only under
     // the pointer (the judge: an empty full-height column read as dead space).
-    if hovered {
+    if hovered && !v.desk.docked {
         b.rrect(r, s.r(3.0), Fill::Solid(with_alpha(t.text, 0.06)));
         b.rrect_stroke(
             r.shrink(b.px() * 0.5),
@@ -551,7 +613,10 @@ pub(super) fn add_button(
     // its edge a point of the controls' edge, the `+` in ink 2; lifted under the pointer.
     if v.desk.docked {
         let key = b.snap_rect(Rect::from_min_size(
-            pos2(r.center().x - super::desk::ADD_KEY * 0.5, r.top() + 4.0),
+            pos2(
+                r.center().x - super::desk::ADD_KEY * 0.5,
+                r.top() + top.max(4.0),
+            ),
             vec2(super::desk::ADD_KEY, super::desk::ADD_KEY),
         ));
         if hovered {

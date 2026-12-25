@@ -338,6 +338,8 @@ pub fn lay(fam: &Families, p: &Project, dock: Dock, items: &mut Vec<Item>, place
             strips,
             seps,
             folded: false,
+            places: 0,
+            thin: false,
         };
         strips += 1;
     }
@@ -426,10 +428,9 @@ pub fn is_folded(app: &CantusApp, track: TrackId) -> bool {
 
 /// Fold or unfold `track`'s family: the desk is worked out again.
 pub(super) fn toggle(v: &mut super::MixerView, track: TrackId) {
-    let mut folds = std::mem::take(&mut v.desk.fam.folds);
+    let folds = &mut v.desk.fam.folds;
     if !folds.remove(&track.0) {
         folds.insert(track.0);
     }
-    v.desk = super::desk::Desk::default();
-    v.desk.fam.folds = folds;
+    v.desk.forget();
 }

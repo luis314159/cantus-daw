@@ -1008,7 +1008,7 @@ fn spot_at(v: &MixerView, app: &CantusApp, geo: &Geo, src: Source, p: Pos2) -> O
     for item in items {
         let w = super::desk::item_width(item, geo.pitch);
         let first = match *item {
-            Item::Strip(id, _) => Some(id),
+            Item::Strip(id, _) | Item::Place(id, _) => Some(id),
             Item::Gap | Item::Fold { .. } => None, // r40:tymp-ui
             Item::Separator(g) => {
                 sep += 1;
@@ -1345,7 +1345,7 @@ fn reveal(v: &mut MixerView, b: &mut Brush, s: &Style, geo: &Geo, ctx: &egui::Co
         let mut x = 0.0;
         for item in &v.desk.middle {
             let w = super::desk::item_width(item, geo.pitch);
-            if matches!(item, Item::Strip(s, _) if *s == id) {
+            if item.strip().is_some_and(|(s, _)| s == id) {
                 if x < v.scroll_x || x + w > v.scroll_x + geo.middle.width() {
                     v.scroll_x = (x + w * 0.5 - geo.middle.width() * 0.5).max(0.0);
                 }

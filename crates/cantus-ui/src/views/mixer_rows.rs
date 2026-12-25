@@ -92,13 +92,16 @@ pub(super) fn inserts(
     let quiet = c.frozen;
     // Where the pointer's row is, for the click and the menu.
     // r48:desk — Wide's rows 14 pt (the owner's board 3).
-    let (rows, rh) = if mode == WidthMode::Xl {
-        (5, 18.0)
+    let rows = pass.fit.chain_rows;
+    let rh = if pass.beside() {
+        super::layout::WING_INSERT
+    } else if mode == WidthMode::Xl {
+        18.0
     } else {
-        (5, 14.0)
+        14.0
     };
     let row_at = |py: f32| -> usize { ((py - (a + 2.0)) / rh).floor().max(0.0) as usize };
-    if c.empty {
+    if c.empty && n == 0 {
         // An empty strip: nothing at rest; a «+» under the hand (board 4).
         if c.hot {
             let k = Rect::from_min_size(pos2(c.x + 4.0, a), vec2(c.w - 9.0, 22.0));
@@ -107,12 +110,19 @@ pub(super) fn inserts(
         }
     } else if mode == WidthMode::Compact {
         // r48:desk — a lamp an insert, in its family's colour (board 3); hollow, bypassed.
-        for (k, ins) in list.iter().take(4).enumerate() {
+        // r51:auto — with room, in the strip's middle.
+        let shown = n.min(4);
+        let x0 = if pass.across() {
+            c.cx() - 0.5 - (shown as f32 - 1.0) * 3.5
+        } else {
+            c.x + 7.0
+        };
+        for (k, ins) in list.iter().take(shown).enumerate() {
             lamp(
                 b,
                 s,
                 p,
-                pos2(c.x + 7.0 + k as f32 * 7.0, a + 6.0),
+                pos2(x0 + k as f32 * 7.0, a + 6.0),
                 ins,
                 quiet,
             );
@@ -151,16 +161,22 @@ pub(super) fn inserts(
             );
         }
         let large = mode == WidthMode::Xl;
+        // r51:auto — with room the units go by their names; in a docked Large's column where
+        // the name fits it whole.
+        let named = pass.roomy() || pass.beside();
         let size = 11.0;
         let mut key_hover: Option<usize> = None;
         for k in 0..rows {
             let cy = a + 2.0 + k as f32 * rh + rh * 0.5;
             if let Some(ins) = list.get(k) {
                 lamp(b, s, p, pos2(r.left() + 5.0, cy), ins, quiet);
-                let label = if large { &ins.unit } else { &ins.kind };
                 // r48:desk — the slots read as one column: the second ink, the third when it
-                // does not play.
-                let ink = if !ins.on || quiet { p.ink3 } else { p.ink2 };
+                // does not play. (r51:auto — in a docked Large, the first: the board's.)
+                let ink = match (!ins.on || quiet, pass.beside()) {
+                    (true, _) => p.ink3,
+                    (_, true) => p.ink1,
+                    _ => p.ink2,
+                };
                 // Large names the key's source beside the key (the owner's choice 4).
                 let src_name = ins
                     .key_src
@@ -172,6 +188,30 @@ pub(super) fn inserts(
                     look::width_of(ui.ctx(), s, src_name, 10.0, W::Regular).min(40.0) + 4.0
                 };
                 let room = r.width() - 12.0 - if ins.keyed { 12.0 + src_w } else { 0.0 };
+                let long = |w: &str| look::width_of(ui.ctx(), s, w, size, W::Regular);
+                let label = if large || (named && long(&ins.unit) <= room) {
+                    &ins.unit
+                } else {
+                    &ins.kind
+                };
+                if pass.beside() && pass.roomy() && !ins.keyed && *label != ins.kind {
+                    // And its kind at the column's end, where both fit.
+                    let kw = long(&ins.kind);
+                    if long(label) + 8.0 + kw <= room {
+                        look::say(
+                            b,
+                            s,
+                            &ins.kind,
+                            r.right(),
+                            cy + size * 0.36,
+                            Align2::RIGHT_BOTTOM,
+                            kw + 1.0,
+                            size,
+                            W::Regular,
+                            p.ink3,
+                        );
+                    }
+                }
                 look::say(
                     b,
                     s,
@@ -391,8 +431,15 @@ pub(super) fn eq(
     } else {
         p.ink3
     };
-    let line = Rect::from_min_max(pos2(c.x + 6.0, a), pos2(c.x + c.w - 7.0, z));
-    look::eq_line(b, line, &thumb.db, thumb.shaped, ink, &mut pts);
+    if pass.beside() {
+        // r51:auto — a docked Large's stands in a well.
+        let ink = if c.frozen { p.ink4 } else { p.ink1 };
+        let well = Rect::from_min_max(pos2(c.x + 6.0, a), pos2(c.x + c.w - 3.0, z));
+        look::eq_well(b, well, &thumb.db, thumb.shaped, &p, ink, &mut pts);
+    } else {
+        let line = Rect::from_min_max(pos2(c.x + 6.0, a), pos2(c.x + c.w - 7.0, z));
+        look::eq_line(b, line, &thumb.db, thumb.shaped, ink, &mut pts);
+    }
     v.pts = pts;
     let Some(resp) = resp else {
         return;
@@ -467,6 +514,8 @@ fn keys<const N: usize>(
         // r50:desk — M, S and the headphones within the body: 30 and 60 points.
         WidthMode::Compact if N == 3 => (8.0, 16.0, 8.8),
         WidthMode::Wide if N == 3 => (18.0, 18.0, 19.0),
+        // r51:auto — with room, two keys as wide as Wide's three.
+        WidthMode::Compact if pass.across() => (18.0, 16.0, 19.0),
         WidthMode::Compact => (13.0, 16.0, 14.0),
         WidthMode::Wide => (20.0, 18.0, 22.0),
         WidthMode::Xl => (24.0, 20.0, 28.0),
@@ -476,7 +525,7 @@ fn keys<const N: usize>(
     // Where key `i` stands from the row's middle, how wide it is, and where its target ends.
     // Compact's headphones are wider than a letter: M and S give them the room.
     let place = |i: usize| match pass.mode() {
-        WidthMode::Compact if N == 3 => match i {
+        WidthMode::Compact if N == 3 && !pass.across() => match i {
             0 => (-11.0, kw, -6.6),
             1 => (-2.2, kw, 2.2),
             _ => (8.8, 12.4, r.width() * 0.5),
@@ -994,6 +1043,40 @@ fn send_knob(
     }
 }
 
+/// r51:auto — a send's level as a bar in the strip's own slot, on the fader's law: 0 dB where
+/// a fader has it. What drives it: a tick where it is now.
+fn send_bar(b: &mut Brush, r: Rect, p: &Pal, st: State, dm: &DeskMod, level: f32) {
+    let at = |level: f32| {
+        if level <= 0.0 {
+            0.0
+        } else {
+            1.0 - law::frac(cantus_core::linear_to_db(level))
+        }
+    };
+    let track = b.snap_rect(r);
+    crate::kit::baked::rrect(b, track, 2.0, p.sunk.slot);
+    let fill = Rect::from_min_size(track.min, vec2(track.width() * at(level), track.height()));
+    if fill.width() >= 2.0 {
+        let ink = if st.disabled {
+            p.ink4
+        } else if st.hovered || st.active {
+            mix(p.accent, p.ink1, 0.25)
+        } else {
+            p.accent
+        };
+        let ink = crate::kit::color::ensure_contrast(ink, p.sunk.slot, 3.0);
+        b.rrect(b.snap_rect(fill), 2.0, Fill::Solid(ink));
+    }
+    if let Some(live) = dm.live {
+        let x = b.snap(track.left() + track.width() * at(live));
+        let tick = Rect::from_min_max(
+            pos2(x - 1.0, track.top() - 2.0),
+            pos2(x + 1.0, track.bottom() + 2.0),
+        );
+        b.rect(b.snap_rect(tick), Fill::Solid(p.auto));
+    }
+}
+
 /// Pan, and beside it the width knob (option C: width left the polarity row); Compact pan
 /// alone; Large with the pan's value under it ("C", "16 R").
 pub(super) fn pan(
@@ -1018,7 +1101,9 @@ pub(super) fn pan(
     // Large strip's value under it (ADR 0184, board 3).
     let calm = knob_calm::applies(&pass.s.t);
     // A short desk's row has no room for the plate: the socket alone, within the row.
-    let full = if mode == WidthMode::Compact {
+    let full = if pass.across() {
+        super::layout::ACROSS_KNOB // r51:auto
+    } else if mode == WidthMode::Compact {
         10.0
     } else {
         14.0
@@ -1028,7 +1113,7 @@ pub(super) fn pan(
         (WidthMode::Compact, true) if bare => (8.0, 0.0),
         (WidthMode::Wide, true) if bare => (11.0, 0.0),
         (WidthMode::Xl, true) if bare => (10.0, 8.0),
-        (WidthMode::Compact, true) => (10.0, 0.0),
+        (WidthMode::Compact, true) => (full, 0.0),
         (WidthMode::Wide, true) => (14.0, 0.0),
         (WidthMode::Xl, true) => (14.0, 11.0),
         (WidthMode::Compact, false) => (9.0, 0.0),
@@ -1050,7 +1135,13 @@ pub(super) fn pan(
             WidthMode::Xl => (5.0, 11.0),
         };
         // The master's plate is as wide as a strip's, in the middle (board 4: 16 in).
-        let inset = if c.master { inset + 11.0 } else { inset };
+        let inset = if c.master && pass.beside() {
+            14.0 // r51:auto
+        } else if c.master {
+            inset + 11.0
+        } else {
+            inset
+        };
         let inset = if mode == WidthMode::Compact && c.master {
             9.0
         } else {
@@ -1492,7 +1583,11 @@ pub(super) fn fader(
     let s = pass.s;
     let p = pass.pal;
     let mode = pass.mode();
-    let g = look::geom(mode, c.master);
+    let g = if pass.thin {
+        look::geom(mode, c.master)
+    } else {
+        look::geom_at(pass.step, c.master)
+    };
     let gx = c.x + g.groove_x;
     let sid = c.sn.id;
     if !c.vca {
@@ -1822,13 +1917,18 @@ pub(super) fn level(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, pass: &mut Pa
         // se lee»: 40 × 18, Compact the strip's width less 3 × 16), Regular 12; the master's
         // a well at the left, its held peak beside it.
         let compact = pass.mode() == WidthMode::Compact;
-        let (ww, wh) = if compact {
+        let beside = pass.beside();
+        let (ww, wh) = if pass.across() {
+            (36.0, 16.0)
+        } else if compact {
             (c.w - 3.0, 16.0)
+        } else if beside || pass.roomy() {
+            (44.0, 18.0)
         } else {
             (40.0, 18.0)
         };
         let cy = (a + z) * 0.5;
-        let cx = if c.master && !compact {
+        let cx = if c.master && !compact && !beside {
             c.x + 6.0 + ww * 0.5
         } else {
             c.x + (c.w - 1.0) * 0.5
@@ -1850,7 +1950,8 @@ pub(super) fn level(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, pass: &mut Pa
             W::Regular,
             if c.vca { col } else { p.sunk.plate_text },
         );
-        if c.master && !compact && held > crate::kit::meter::MIN_DB {
+        // (r51:auto — a docked Large's master says its peak beside the fader.)
+        if c.master && !compact && !beside && held > crate::kit::meter::MIN_DB {
             buf.clear();
             look::write_db(&mut buf, held);
             look::say(
@@ -1909,7 +2010,12 @@ pub(super) fn sends(
     let p = pass.pal;
     let large = pass.mode() == WidthMode::Xl;
     let rows = pass.fit.send_rows.max(1);
-    let rh = super::layout::send_row(pass.mode());
+    let beside = pass.beside();
+    let rh = if beside {
+        super::layout::WING_SEND
+    } else {
+        super::layout::send_row(pass.mode())
+    };
     let count = app.project().strip(c.sn.id).map_or(0, |st| st.sends.len());
     let mut buf = std::mem::take(&mut v.buf);
     if c.vca {
@@ -1933,22 +2039,28 @@ pub(super) fn sends(
     }
     let fed = v.desk.sends_in.get(c.sn.index).copied().unwrap_or(0);
     if count == 0 && fed > 0 {
-        if large {
+        if large || beside {
+            // (r51:auto — as many of a docked Large's rows as they get, 20 apart.)
+            let most = if beside {
+                ((rows as f32 * rh / 20.0) as usize).min(3)
+            } else {
+                3
+            };
             let mut k = 0;
             let id = c.sn.id;
             for (i, from) in app.project().strips.iter().enumerate() {
                 if !from.sends.iter().any(|x| x.to == id) {
                     continue;
                 }
-                if k == 2 && fed > 3 {
+                if k + 1 == most && fed as usize > most {
                     buf.clear();
-                    let _ = write!(buf, "+{}", fed - 2);
+                    let _ = write!(buf, "+{}", fed as usize - k);
                     look::say(
                         b,
                         s,
                         &buf,
                         c.x + c.w - 6.0,
-                        a + 12.0 + 2.0 * 20.0,
+                        a + 12.0 + k as f32 * 20.0,
                         Align2::RIGHT_BOTTOM,
                         30.0,
                         11.0, // r51:desk
@@ -1956,7 +2068,7 @@ pub(super) fn sends(
                         p.ink3,
                     );
                 }
-                if k >= 3 || (k == 2 && fed > 3) {
+                if k >= most || (k + 1 == most && fed as usize > most) {
                     break;
                 }
                 buf.clear();
@@ -1997,7 +2109,9 @@ pub(super) fn sends(
     }
     v.buf = buf;
     let shown = if count > rows { rows - 1 } else { count };
-    let (x0, w) = if large {
+    let (x0, w) = if beside {
+        (c.x + 6.0, c.w - 9.0)
+    } else if large {
         (c.x + 6.0, c.w - 12.0)
     } else {
         (c.x + 5.0, c.w - 10.0)
@@ -2084,7 +2198,11 @@ fn send_row(
         (false, true) => 6.5,
         (false, false) => 5.5,
     };
-    let kc = pos2(x0 + w - kr - 1.0, r.center().y);
+    // r51:auto — in a docked Large a send is its name and its value over a bar of its level,
+    // on the fader's own law; there is no knob to point at.
+    let beside = pass.beside();
+    let line = if beside { r.top() + 8.0 } else { r.center().y };
+    let kc = pos2(x0 + w - kr - 1.0, line);
     let ks = desk_knob_style(s, &pass.pal, kr);
     let dm = DeskMod::new(
         app,
@@ -2097,16 +2215,21 @@ fn send_row(
     );
     // A Ctrl+click on the knob types its level (round 43, `polish`); on the name it still
     // goes to the strip the send feeds.
-    let on_knob = resp.as_ref().is_some_and(|r| {
-        r.interact_pointer_pos()
-            .is_some_and(|pp| pp.distance(kc) <= kr + 4.0)
+    let on_knob = resp.as_ref().is_some_and(|resp| {
+        resp.interact_pointer_pos().is_some_and(|pp| {
+            if beside {
+                pp.x > x0 + w * 0.5 || pp.y > line + 8.0
+            } else {
+                pp.distance(kc) <= kr + 4.0
+            }
+        })
     });
     if let Some(resp) = &resp {
         let depth = dm.input(app, ui, resp);
         let typed = {
             let now = |b: &mut String| super::parts::write_level(b, level);
             let at = Rect::from_center_size(
-                pos2(kc.x - 22.0 * s.k, r.center().y),
+                pos2(kc.x - 22.0 * s.k, line),
                 vec2(64.0 * s.k, 18.0 * s.k),
             );
             let ask = super::strip::ctrl_click(resp, pass) && on_knob;
@@ -2124,7 +2247,32 @@ fn send_row(
     let on = send.enabled;
     let mut buf = std::mem::take(&mut v.buf);
     buf.clear();
-    if hot {
+    // r51:auto — with room the value stands beside the name, always.
+    let mut value_w = 0.0;
+    if beside || pass.roomy() {
+        super::parts::write_level(&mut buf, level);
+        if !(beside && pass.roomy()) {
+            // (Its unit where the column has room for it.)
+            let bare = buf.trim_end_matches(" dB").len();
+            buf.truncate(bare);
+        }
+        value_w = look::width_of(&ctx, s, &buf, 11.0, W::Regular) + 2.0;
+        let end = if beside { x0 + w } else { kc.x - kr - 5.0 };
+        look::say(
+            b,
+            s,
+            &buf,
+            end,
+            line + 11.0 * 0.36,
+            Align2::RIGHT_BOTTOM,
+            value_w,
+            11.0,
+            W::Regular,
+            if on { p.ink1 } else { p.ink4 },
+        );
+        buf.clear();
+    }
+    if hot && value_w == 0.0 {
         // The value in the name's place while pointed at or dragged.
         super::parts::write_level(&mut buf, level);
     } else if let Some(i) = to {
@@ -2149,9 +2297,13 @@ fn send_row(
         s,
         &buf,
         x0,
-        r.center().y + size * 0.36,
+        line + size * 0.36,
         Align2::LEFT_BOTTOM,
-        w - 2.0 * kr - 4.0,
+        match (beside, value_w > 0.0) {
+            (true, _) => w - value_w - 3.0,
+            (_, true) => w - 2.0 * kr - value_w - 9.0,
+            _ => w - 2.0 * kr - 4.0,
+        },
         size,
         W::Regular,
         ink,
@@ -2161,14 +2313,20 @@ fn send_row(
         disabled: !on,
         ..st
     };
-    send_knob(b, kc, s, &ks, kr, st, &dm, level, c.hue);
-    dm.paint_drop(
-        b,
-        ui,
-        resp.as_ref(),
-        Rect::from_center_size(kc, vec2(2.0 * kr + 6.0, 2.0 * kr + 6.0)),
-        s,
-    );
+    if beside {
+        let bar = Rect::from_min_size(pos2(x0, r.top() + 18.0), vec2(w, 4.0));
+        send_bar(b, bar, &p, st, &dm, level);
+        dm.paint_drop(b, ui, resp.as_ref(), bar.expand(3.0), s);
+    } else {
+        send_knob(b, kc, s, &ks, kr, st, &dm, level, c.hue);
+        dm.paint_drop(
+            b,
+            ui,
+            resp.as_ref(),
+            Rect::from_center_size(kc, vec2(2.0 * kr + 6.0, 2.0 * kr + 6.0)),
+            s,
+        );
+    }
     let Some(resp) = resp else {
         v.buf = buf;
         return;
@@ -2417,7 +2575,46 @@ pub(super) fn loudness(
     );
     let ink = if heard { gold } else { p.ink3 };
     let unit = "LUFS";
-    if !compact && z - a >= 26.0 {
+    if pass.beside() {
+        // r51:auto — beside a docked Large's fader: each its name over its value.
+        let held = v.meters.master_held();
+        let mut peak = std::mem::take(&mut v.hint_buf);
+        peak.clear();
+        if held > crate::kit::meter::MIN_DB {
+            look::write_db(&mut peak, held);
+        }
+        if peak.is_empty() {
+            peak.push('\u{2014}');
+        }
+        let pi = if held > 0.0 { p.clip } else { p.ink1 };
+        let pairs = [
+            (v.words.lufs_short.as_str(), buf.as_str(), ink),
+            (v.words.peak_short.as_str(), peak.as_str(), pi),
+        ];
+        // The two as far apart as the row lets them, 40 at most.
+        let step = ((z - a) * 0.5).min(40.0);
+        for (k, (word, value, ink)) in pairs.into_iter().enumerate() {
+            let y = a + k as f32 * step;
+            for (word, dy, size, ink) in [(word, 11.0, 11.0, p.ink2), (value, 25.0, 13.0, ink)] {
+                look::say(
+                    b,
+                    s,
+                    word,
+                    c.x + 6.0,
+                    y + dy,
+                    Align2::LEFT_BOTTOM,
+                    c.w - 6.0,
+                    size,
+                    W::Regular,
+                    ink,
+                );
+            }
+            if step < 28.0 {
+                break;
+            }
+        }
+        v.hint_buf = peak;
+    } else if !compact && z - a >= 26.0 {
         // The value over its unit, «LUFS short-term», both 11 pt and up (r51:desk).
         for (word, y, size, w, ink) in [
             (buf.as_str(), a + 13.0, 12.0, W::Regular, ink),
@@ -2493,7 +2690,7 @@ pub(super) fn output(
     buf.clear();
     if c.master {
         if mode != WidthMode::Compact {
-            out_label(b, s, &p, c, &v.words.out_main, base, ui.ctx());
+            out_label(b, s, &p, c, &v.words.out_main, base, ui.ctx(), pass.beside());
         }
         v.buf = buf;
         return;
@@ -2524,11 +2721,11 @@ pub(super) fn output(
             if buf.is_empty() {
                 let _ = write!(buf, "{}", i + 1);
             }
-            out_label(b, s, &p, c, &buf, base, ui.ctx());
+            out_label(b, s, &p, c, &buf, base, ui.ctx(), pass.beside());
         }
         (None, WidthMode::Compact) => {}
         (None, _) => {
-            out_label(b, s, &p, c, &v.words.master_short, base, ui.ctx());
+            out_label(b, s, &p, c, &v.words.master_short, base, ui.ctx(), pass.beside());
         }
     }
     v.buf = buf;
@@ -2562,6 +2759,7 @@ pub(super) fn output(
 /// "→ name": the output glyph (12, ink 3) and the name (Regular 10, ink 2), centred. A
 /// name too long steps down to 9, then lets the glyph go before it is cut (round 44's
 /// review: "→ Bus de bat…" in Spanish) — the row says what it is in its legend.
+#[allow(clippy::too_many_arguments)]
 fn out_label(
     b: &mut Brush,
     s: &crate::kit::Style,
@@ -2570,9 +2768,36 @@ fn out_label(
     name: &str,
     base: f32,
     ctx: &egui::Context,
+    beside: bool,
 ) {
     // r51:desk — 11 pt (board «Calma que se lee»; were 10, then 9): a name too long lets
     // the glyph go before it is cut.
+    if beside {
+        // r51:auto — on the level's line, at the start of a docked Large's column.
+        let x = c.x + 6.0;
+        look::glyph(
+            b,
+            s,
+            pos2(x + 4.0, base - 3.6),
+            12.0,
+            MGlyph::Out,
+            Ink::Solid(p.ink3),
+            p.surface,
+        );
+        look::say(
+            b,
+            s,
+            name,
+            x + 12.0,
+            base,
+            Align2::LEFT_BOTTOM,
+            c.w - 14.0,
+            11.0,
+            W::Regular,
+            p.ink2,
+        );
+        return;
+    }
     let with_glyph = c.w - 14.0;
     let bare = c.w - 6.0;
     let size = 11.0;

@@ -102,6 +102,8 @@ pub use rows::{preview_knob, PREVIEW_PAN}; // r45:polish — Appearance's knob p
 pub mod monitor;
 #[path = "mixer_strip.rs"]
 mod strip;
+#[path = "mixer_width.rs"]
+pub mod width; // r51:auto — how wide the strips are (ADR 0199)
 #[path = "mixer_vca.rs"] // r36:mix
 pub(crate) mod vca_ui; // r36:mix - VCA strips and their marks (ADR 0093)
 
@@ -215,7 +217,12 @@ pub fn hz_text(hz: f32) -> String {
 #[derive(Copy, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DeskPrefs {
+    /// The strips' width while the mixer has a window or a tab to itself.
     pub width: WidthMode,
+    /// r51:auto — the strips' width while the desk is docked under the arrangement; `None`,
+    /// never chosen (a desk saved before too): *Auto*, the widest at which they all fit
+    /// (ADR 0199).
+    pub docked: Option<WidthMode>,
     pub rows: RowSet,
     /// The meter's share of the flexible height.
     pub ratio: f32,
@@ -245,6 +252,7 @@ impl Default for DeskPrefs {
     fn default() -> Self {
         DeskPrefs {
             width: WidthMode::default(),
+            docked: None,
             rows: RowSet::default(),
             ratio: layout::DEFAULT_RATIO,
             colourful: Colourful::default(),
@@ -384,6 +392,11 @@ pub(crate) struct Words {
     /// r48:desk — the folded empty strips' key and hint.
     pub fold_more: String,
     pub fold_tip: String,
+    /// r51:auto — the width control's hint on a docked desk.
+    pub modes_docked: String,
+    /// What a docked Large's master says beside its fader.
+    pub lufs_short: String,
+    pub peak_short: String,
     pub snap: String,     // r36:mix
     pub snap_tip: String, // r36:mix
     pub master: String,
@@ -469,6 +482,9 @@ impl Words {
             vca: t("mix.vca.plate"), // r36:mix
             fold_more: t("desk.fold.more"),
             fold_tip: t("desk.fold.tip"),
+            modes_docked: t("mixer.hint.modes_docked"),
+            lufs_short: t("mixer.look.lufs_short"),
+            peak_short: t("mixer.look.peak_short"),
             snap: t("mix.snap.key"),     // r36:mix
             snap_tip: t("mix.snap.tip"), // r36:mix
             master: t("mixer.master"),
@@ -610,6 +626,22 @@ pub struct MixerView {
     /// One digit's width in the overflow pill's face (10 pt SemiBold), measured each frame:
     /// the pill's slot is as wide as its count needs (r39:fix2).
     digit_w: f32,
+    /// r51:auto — the width the strips have (ADR 0199), the move towards it, what shows of
+    /// both this frame (the pitch and the master's width), and what it was settled for.
+    pub(crate) step: width::Step,
+    mover: width::Mover,
+    shows: (f32, f32),
+    settled: Option<Settled>,
+}
+
+/// r51:auto — what the width on screen was settled for: when any of it changes, the desk is
+/// another one, or was asked for another width, and takes it at once.
+#[derive(Clone, Debug, PartialEq)]
+struct Settled {
+    docked: bool,
+    epoch: u64,
+    layout: String,
+    chosen: Option<WidthMode>,
 }
 
 impl std::fmt::Debug for MixerView {
@@ -681,6 +713,16 @@ impl MixerView {
     /// Strips laid out in the last frame: only the visible ones (ADR 0024 §13).
     pub fn strips_laid_out(&self) -> usize {
         self.laid_out
+    }
+
+    /// r51:auto — the width the strips have, and whether they are still on their way to it.
+    pub fn strip_step(&self) -> (width::Step, bool) {
+        (self.step, self.mover.moving())
+    }
+
+    /// r51:auto — the strips folded into «+N» on a docked desk.
+    pub fn tucked(&self) -> usize {
+        self.desk.tucked.map_or(0, |t| t.1)
     }
 
     /// The middle dock's width in the last frame, in points.
@@ -830,10 +872,12 @@ pub fn with_cables(mut app: CantusApp) -> CantusApp {
     app
 }
 
-/// Screenshots and tests: put the desk in a width mode without keeping it.
+/// Screenshots and tests: put the desk in a width mode without keeping it, docked and on
+/// its own.
 pub fn set_width_mode(app: &mut CantusApp, mode: WidthMode) {
     let p = DeskPrefs {
         width: mode,
+        docked: Some(mode),
         ..app.mixer.prefs.current
     };
     app.mixer.prefs.current = p;
@@ -950,6 +994,8 @@ pub(crate) mod size {
     pub const TITLE: f32 = 28.0;
     /// The desk's left inset (des-mixer: the master at x 8; no legend column).
     pub const LEGEND: f32 = 8.0;
+    /// Its right one (the last strip's pitch carries 2 more).
+    pub const RIGHT: f32 = 6.0;
     /// The band under the strips holding the horizontal scrollbar (strips end 4 above
     /// the desk's foot; the 3-pt bar sits there).
     pub const HBAR: f32 = 4.0;
@@ -966,11 +1012,6 @@ pub(crate) mod size {
     pub const SLOT_PAD: f32 = 2.0;
     /// Above the first row.
     pub const TOP: f32 = 4.0;
-    /// The master strip, per width mode (its body and the 8 pt before the middle are
-    /// `DIVIDER`'s).
-    pub fn master(mode: super::WidthMode) -> f32 {
-        super::look::master_w(mode)
-    }
 }
 
 impl Geo {
@@ -1002,6 +1043,10 @@ pub(crate) struct Geo {
     pub y0: f32,
     pub pitch: f32,
     pub master_w: f32,
+    /// r51:auto — the width the strips are drawn at; `pitch` and `master_w` are on their way
+    /// to it while `moving`.
+    pub step: width::Step,
+    pub moving: bool,
     /// The middle's content width.
     pub content_w: f32,
     /// Where the strips' rows show: `rows`, less the cable band when it is pinned to the
@@ -1027,6 +1072,9 @@ impl MixerView {
     /// One frame of the desk.
     fn frame(&mut self, app: &mut CantusApp, ui: &mut egui::Ui) {
         let now = ui.ctx().cumulative_pass_nr();
+        // r51:auto — the desk was not on screen just before: what shows now is its first
+        // sight, nothing to move from.
+        let opened = self.shown_pass == 0 || self.shown_pass + 1 < now;
         if self.shown_pass != 0 && self.shown_pass + 1 < now {
             drag::desk_was_hidden(self, ui.ctx());
         }
@@ -1036,10 +1084,13 @@ impl MixerView {
         self.prefs.follow(&app.layouts.current.name);
         self.desk.docked = desk::docked(app, now); // r51:desk
         super::owner_look_desk::seen_docked(self.desk.docked);
+        let outer = ui.available_rect_before_wrap();
+        // (Another song's strips are not the ones the hand is on.)
+        let same = !opened && self.settled.as_ref().is_some_and(|l| l.epoch == app.epoch);
+        self.desk.held = self.desk.docked && same && self.hand_on(app, ui, outer);
         self.desk.refresh(app);
         self.meters.begin_frame();
         let s = style();
-        let outer = ui.available_rect_before_wrap();
         // r37:finish — the insert panel at the desk's right, when it is on and there is
         // room for it beside a useful desk (ADR 0103 §48).
         let pw = super::mixer_inserts::WIDTH * s.k;
@@ -1056,9 +1107,10 @@ impl MixerView {
         // The docks never cover each other (final review): where the master, the left
         // dock, the right dock and a strip of the middle do not fit side by side, the right
         // dock scrolls with the middle, after its last strip.
-        let pitch = self.prefs.current.width.pitch();
+        self.settle(app, ui, full, opened);
+        let pitch = self.step.pitch();
         let pinned = size::LEGEND
-            + size::master(self.prefs.current.width)
+            + self.step.master_w()
             + desk::items_width(&self.desk.left, pitch)
             + self.desk.right_docked_width(pitch)
             + 2.0 * size::DIVIDER
@@ -1078,6 +1130,7 @@ impl MixerView {
         self.follow_selection(app, &geo, &fit);
         paint::wheel(self, app, ui, &geo, &fit);
         // The wheel may have scrolled or changed the width: lay out again.
+        self.settle(app, ui, full, false);
         let prefs = self.prefs.current;
         let (fit, geo) = self.layout(full);
         self.clamp_scroll(&geo, &fit);
@@ -1121,12 +1174,16 @@ impl MixerView {
         self.laid_out = 0;
         pass.clip = geo.strips;
         let mut x = geo.left.left();
-        parts::master(self, app, ui, &mut b, &mut pass, x, geo.master_w);
+        strip::slot(self, ui, &mut b, &mut pass, x, geo.master_w, |v, ui, b, pass| {
+            parts::master(v, app, ui, b, pass, x, pass.step.master_w());
+        });
         x += geo.master_w;
         for i in 0..self.desk.left.len() {
             let item = self.desk.left[i];
             let w = desk::item_width(&item, geo.pitch);
-            strip::item(self, app, ui, &mut b, &mut pass, item, x, w);
+            strip::slot(self, ui, &mut b, &mut pass, x, w, |v, ui, b, pass| {
+                strip::item(v, app, ui, b, pass, item, x, w);
+            });
             x += w;
         }
         b.flush(&ui.painter().with_clip_rect(geo.strips));
@@ -1143,7 +1200,9 @@ impl MixerView {
             let item = self.desk.middle[i];
             let w = desk::item_width(&item, geo.pitch);
             if x + w >= clip.left() && x <= clip.right() {
-                strip::item(self, app, ui, &mut b, &mut pass, item, x, w);
+                strip::slot(self, ui, &mut b, &mut pass, x, w, |v, ui, b, pass| {
+                    strip::item(v, app, ui, b, pass, item, x, w);
+                });
             }
             x += w;
         }
@@ -1163,7 +1222,9 @@ impl MixerView {
         for i in 0..self.desk.right.len() {
             let item = self.desk.right[i];
             let w = desk::item_width(&item, geo.pitch);
-            strip::item(self, app, ui, &mut b, &mut pass, item, x, w);
+            strip::slot(self, ui, &mut b, &mut pass, x, w, |v, ui, b, pass| {
+                strip::item(v, app, ui, b, pass, item, x, w);
+            });
             x += w;
         }
         // r39:lo-mixer — FL's next inserts up to the panel's edge, where the desk does not
@@ -1236,6 +1297,12 @@ impl MixerView {
         menu::show(self, app, ui);
         crate::views::route_menu::show(app, ui, route_owner());
 
+        if geo.moving {
+            crate::views::workspace_ticker::moving(
+                ui.ctx(),
+                crate::views::workspace_ticker::Reason::Animation,
+            );
+        }
         // The next frame only while something moves, and at 60 Hz at most (§13) — through
         // the ticker: egui takes its predicted frame off a delayed request, so 16 ms asked
         // of it directly drew at the screen's rate (round 38, as round 37 found elsewhere).
@@ -1259,12 +1326,91 @@ impl MixerView {
         size::TOP + group::band_h(&self.desk)
     }
 
+    /// r51:auto — whether the hand is on the desk, or anywhere with a button down: nothing
+    /// changes its width under it (ADR 0199). The pointer over the desk or its header, a
+    /// drag or an armed route, a name or a value being typed, a menu of the desk open.
+    fn hand_on(&self, app: &CantusApp, ui: &egui::Ui, outer: egui::Rect) -> bool {
+        let ctx = ui.ctx();
+        let (at, down) = ctx.input(|i| (i.pointer.latest_pos(), i.pointer.any_down()));
+        let over = |r: egui::Rect| at.is_some_and(|q| r.contains(q));
+        down || over(outer)
+            || self.bar_room.is_some_and(over)
+            || self.rename.is_some()
+            || self.send_pop.is_some()
+            || self.popups.any()
+            || drag::active(self)
+            || drag::armed(self).is_some()
+            || strip::typing(ctx)
+            || crate::views::route_menu::is_open(ctx, route_owner())
+            || app.picker.is_some()
+    }
+
+    /// r51:auto — the strips' width this frame (ADR 0199). On its own the mixer has the one
+    /// the user chose. Docked, the one chosen for that; never chosen, the widest at which
+    /// everything fits `full` ([`width::pick`]). A choice, another song, another layout and a
+    /// desk just opened take it at once; anything else waits while the hand is on the desk
+    /// ([`Self::hand_on`]) or an edge is dragged. Then the strips move there, the chosen one
+    /// kept in sight.
+    fn settle(&mut self, app: &CantusApp, ui: &egui::Ui, full: egui::Rect, opened: bool) {
+        use width::Step;
+        let now = ui.input(|i| i.time);
+        let docked = self.desk.docked;
+        let prefs = self.prefs.current;
+        let chosen = if docked {
+            prefs.docked
+        } else {
+            Some(prefs.width)
+        };
+        let want = match chosen {
+            Some(m) if docked => Step::chosen(m),
+            Some(m) => Step::alone(m),
+            None => width::pick(width::room(full.width()), self.desk.load()),
+        };
+        let edge = self.mover.edge_moving(full.width(), now);
+        let last = self.settled.as_ref();
+        let other = opened
+            || last.is_none_or(|l| {
+                l.docked != docked || l.epoch != app.epoch || l.layout != self.prefs.layout
+            });
+        let asked = last.is_some_and(|l| l.chosen != chosen);
+        if other || asked {
+            self.settled = Some(Settled {
+                docked,
+                epoch: app.epoch,
+                layout: self.prefs.layout.clone(),
+                chosen,
+            });
+        }
+        if want != self.step {
+            if other || !docked {
+                self.mover.stop();
+                self.step = want;
+            } else if asked || !(self.desk.held || edge) {
+                if ui.style().animation_time > 0.0 && !cantus_rt::window::still() {
+                    let (pitch, master) = self.mover.at(self.step, now);
+                    self.mover.start(pitch, master, now);
+                }
+                self.step = want;
+                self.followed = None;
+            } else if edge {
+                crate::views::workspace_ticker::wake_after(
+                    ui.ctx(),
+                    std::time::Duration::from_secs_f64(width::QUIET),
+                );
+            }
+        }
+        self.shows = self.mover.at(self.step, now);
+        if self.mover.moving() {
+            self.followed = None;
+        }
+    }
+
     /// Where the rows go in `full`, for the set-up in use.
     fn fit(&self, full: egui::Rect) -> layout::Fit {
         let prefs = self.prefs.current;
-        layout::fit(
+        layout::fit_step(
             full.height() - self.title_h() - size::HBAR - self.top(), // r40:tymp-ui
-            prefs.width,
+            self.step,
             prefs.shown(),
             prefs.ratio,
             // The level pills need a deeper band (round 25's); des-mixer's is the sockets'.
@@ -1289,8 +1435,11 @@ impl MixerView {
     /// Lay the desk out in `full`.
     fn geometry(&self, full: egui::Rect, fit: &layout::Fit) -> Geo {
         use egui::{pos2, Rect};
-        let prefs = self.prefs.current;
-        let pitch = prefs.width.pitch();
+        // r51:auto — docked, no gap beyond the add column's own 40 before the right dock and
+        // none for the vertical bar, which stands in the margin: the width the rule counts is
+        // the width there is, at any height. On its own the desk is laid out as before.
+        let docked = self.desk.docked;
+        let (pitch, master_w) = self.shows;
         let title = Rect::from_min_max(full.min, pos2(full.right(), full.top() + self.title_h()));
         let rows = Rect::from_min_max(
             pos2(full.left(), title.bottom()),
@@ -1306,9 +1455,13 @@ impl MixerView {
             )
         });
         // r39:el-mixer — the right dock 8 pt in from the edge (its last pitch carries 2).
-        let right_edge = rows.right() - 6.0 - if vbar.is_some() { size::VBAR } else { 0.0 };
+        let bar_w = if vbar.is_some() && !docked {
+            size::VBAR
+        } else {
+            0.0
+        };
+        let right_edge = rows.right() - size::RIGHT - bar_w;
         let legend = Rect::from_min_max(rows.min, pos2(rows.left() + size::LEGEND, rows.bottom()));
-        let master_w = size::master(prefs.width);
         let left_w = master_w + desk::items_width(&self.desk.left, pitch);
         let left = Rect::from_min_max(
             pos2(legend.right(), rows.top()),
@@ -1322,8 +1475,10 @@ impl MixerView {
         // the buses); pinned at the edge only while the middle scrolls.
         let strips_w = desk::items_width(&self.desk.middle, pitch);
         let content = strips_w + self.desk.add_w() + 6.0;
+        let fits = docked && mid_l + content <= right_edge - right_w + 0.5;
+        let divider = if fits { 0.0 } else { size::DIVIDER };
         let end = if right_w > 0.0 {
-            right_edge - right_w - size::DIVIDER
+            right_edge - right_w - divider
         } else {
             right_edge
         };
@@ -1336,7 +1491,7 @@ impl MixerView {
         // right; the right slot takes what is left of the room after the whole strips, so
         // the right dock stays at the window's edge and no gap a strip could fill is left.
         let avail = (end - mid_l).max(0.0);
-        let scrolls = mid_l + content > end + 0.5;
+        let scrolls = !fits && mid_l + content > end + 0.5;
         let whole = |w: f32| (w.max(0.0) / pitch).floor() * pitch;
         let roomy = scrolls && avail - 2.0 * size::OVERFLOW >= pitch;
         // r39:fix2 — each slot as wide as its pill: the count's digits (the pill is its
@@ -1382,7 +1537,7 @@ impl MixerView {
             // it holds the next empty strips.
             right_edge - right_w
         } else if right_w > 0.0 {
-            (mid_l + mid_w + slot_r + size::DIVIDER).min(right_edge - right_w)
+            (mid_l + mid_w + slot_r + divider).min(right_edge - right_w)
         } else {
             right_edge
         };
@@ -1417,6 +1572,8 @@ impl MixerView {
             y0: rows.top() + self.top() - self.scroll_y, // r40:tymp-ui
             pitch,
             master_w,
+            step: self.step,
+            moving: self.mover.moving(),
             content_w,
             strips: rows,
             pinned: false,
@@ -1445,7 +1602,7 @@ impl MixerView {
         let mut n = 0;
         for item in &self.desk.middle {
             let w = desk::item_width(item, pitch);
-            if matches!(item, desk::Item::Strip(..)) && x >= from && x + w <= to {
+            if item.strip().is_some() && x >= from && x + w <= to {
                 n += 1;
             }
             x += w;
@@ -1482,7 +1639,7 @@ impl MixerView {
                 let mut at = None;
                 for item in &self.desk.middle {
                     let w = desk::item_width(item, geo.pitch);
-                    if matches!(item, desk::Item::Strip(id, _) if *id == sel) {
+                    if item.strip().is_some_and(|(id, _)| id == sel) {
                         at = Some((x, w));
                         break;
                     }

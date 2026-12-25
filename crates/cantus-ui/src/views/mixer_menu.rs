@@ -137,6 +137,8 @@ enum Act {
     ToggleSend(StripId, StripId),
     SendOnOff(StripId, StripId),
     Width(WidthMode),
+    /// r51:auto — a docked desk's width left to the strips there are.
+    WidthAuto,
     Row(Row),
     Colourful(Colourful),
     /// The insert panel at the desk's right (r37:finish).
@@ -369,6 +371,11 @@ impl Popups {
 
     pub fn is_open(&self, m: Menu) -> bool {
         self.open.is_some_and(|(o, _)| o == m)
+    }
+
+    /// r51:auto — whether any menu of the desk is open.
+    pub fn any(&self) -> bool {
+        self.open.is_some()
     }
 
     pub fn close(&mut self) {
@@ -940,10 +947,23 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
             }
         }
         Sub::Width => {
+            // r51:auto — docked under the arrangement, *Auto* before the three.
+            let docked = v.desk.docked;
+            let now = if docked {
+                prefs.docked
+            } else {
+                Some(prefs.width)
+            };
+            if docked {
+                e.push(
+                    Entry::act(Label::Key("kit.mixer.width.auto"), Act::WidthAuto)
+                        .check(radio(now.is_none())),
+                );
+            }
             for mode in WidthMode::ALL {
                 e.push(
                     Entry::act(Label::Key(mode.key()), Act::Width(mode))
-                        .check(radio(prefs.width == mode)),
+                        .check(radio(now == Some(mode))),
                 );
             }
         }
@@ -1731,7 +1751,15 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
             }
         }
         Act::Width(mode) => {
-            prefs.width = mode;
+            if v.desk.docked {
+                prefs.docked = Some(mode);
+            } else {
+                prefs.width = mode;
+            }
+            v.prefs.set(prefs);
+        }
+        Act::WidthAuto => {
+            prefs.docked = None;
             v.prefs.set(prefs);
         }
         Act::Row(r) => {

@@ -27,6 +27,19 @@ pub enum Item {
     /// r48:desk — the unused strips at the desk's end, folded into one column: the first's
     /// project index and how many.
     Fold { first: usize, count: usize },
+    /// r51:auto — docked, a strip nothing uses yet: its place, [`PLACE`] wide whatever the
+    /// other strips' width.
+    Place(StripId, usize),
+}
+
+impl Item {
+    /// The strip it is, whole or an empty place, and its project index.
+    pub fn strip(&self) -> Option<(StripId, usize)> {
+        match *self {
+            Item::Strip(id, i) | Item::Place(id, i) => Some((id, i)),
+            Item::Separator(_) | Item::Gap | Item::Fold { .. } => None,
+        }
+    }
 }
 
 /// Where a strip's name comes from, so it is borrowed at paint time, never copied.
@@ -219,16 +232,35 @@ pub struct Place {
     pub strips: u16,
     pub seps: u16,
     pub folded: bool,
+    /// r51:auto — how many empty places ([`Item::Place`]) come before it, and whether it is
+    /// one itself.
+    pub places: u16,
+    pub thin: bool,
 }
 
 impl Place {
     /// The port's x from the dock's first item, for a strip pitch of `pitch` points.
     pub fn x(self, pitch: f32) -> f32 {
-        let before = self.strips as f32 * pitch + self.seps as f32 * SEPARATOR;
         if self.folded {
-            before + SEPARATOR * 0.5
+            self.left(pitch) + SEPARATOR * 0.5
         } else {
-            before + (pitch - 2.0) * 0.5
+            self.left(pitch) + (self.width(pitch) - 2.0) * 0.5
+        }
+    }
+
+    /// Where its column starts.
+    pub fn left(self, pitch: f32) -> f32 {
+        f32::from(self.strips) * pitch
+            + f32::from(self.places) * PLACE
+            + f32::from(self.seps) * SEPARATOR
+    }
+
+    /// How wide its column is.
+    pub fn width(self, pitch: f32) -> f32 {
+        if self.thin {
+            PLACE
+        } else {
+            pitch
         }
     }
 }
@@ -240,8 +272,11 @@ pub const MASTER_END: u32 = u32::MAX;
 pub const SEPARATOR: f32 = 12.0; // r40:tymp-ui — a band's gap (the groups sheets)
 /// The `+` after the last strip of the middle.
 pub const ADD: f32 = 24.0;
-/// r51:desk — docked, the `+` is the board's 28-pt boxed key (board «Calma que se lee», 1b).
-pub const ADD_DOCKED: f32 = 36.0;
+/// r51:desk — docked, the `+` is the board's 28-pt boxed key (board «Calma que se lee», 1b);
+/// r51:auto — with the 6 pt after it, the 40 of `mixer_width::COLUMN`.
+pub const ADD_DOCKED: f32 = super::width::COLUMN - 6.0;
+/// r51:auto — an empty strip's place on a docked desk.
+pub const PLACE: f32 = super::width::PLACE;
 /// r51:desk — the boxed key's side.
 pub const ADD_KEY: f32 = 28.0;
 
@@ -310,7 +345,7 @@ pub struct Desk {
     pub would_cycle: Vec<bool>,
     stack: Vec<usize>,
     /// The right dock's strips and separators as docked (whether pinned or not).
-    right_docked: (u16, u16),
+    right_docked: (u16, u16, u16),
     /// The right dock scrolls with the middle (the desk too narrow for it beside the
     /// master and the left dock: final review), and what the lists were built for.
     unpin_right: bool,
@@ -319,6 +354,24 @@ pub struct Desk {
     /// the lists were folded for.
     pub unfolded: bool,
     built_fold: Option<(bool, Option<StripId>)>,
+    /// r51:auto — docked: the empty strips folded out of sight at the middle's end (the
+    /// first's project index and how many): «+N» over the add key.
+    pub tucked: Option<(usize, usize)>,
+    /// r51:auto — the hand is on the desk ([`super::width`]): which strips are empty places
+    /// stays as it was, so none widens or narrows under it. Set by the view before each
+    /// refresh.
+    pub held: bool,
+    /// Which strips were empty places when the lists were last built, for which dock, and
+    /// whether a held hand kept one from changing.
+    known: Vec<(StripId, bool)>,
+    built_docked: bool,
+    stale: bool,
+    /// An empty place that shows only because it is the chosen strip: choosing a strip never
+    /// changes the width, so the rule does not count it.
+    uncounted: usize,
+    /// r51:auto — per project strip: what plays into it, for a docked Large's head (the
+    /// instrument's name, or the input of a track that records).
+    pub player: Vec<String>,
     /// r40:tymp-ui — the instruments' families (their strips grouped under a band).
     pub fam: super::group::Families,
 }
@@ -352,12 +405,22 @@ impl Desk {
             || self.strips != p.strips.len()
             || self.locale != Some(locale)
             || self.built_unpinned != Some(self.unpin_right)
+            || self.built_docked != self.docked
+            || (self.stale && !self.held)
             || refold
         {
             self.rebuild(app);
-            if fold.0 {
-                self.fold_unused(fold.1);
+            if self.docked {
+                self.places(app, fold.0.then_some(fold.1));
+            } else {
+                self.known.clear();
+                self.stale = false;
+                self.tucked = None;
+                if fold.0 {
+                    self.fold_unused(fold.1);
+                }
             }
+            self.built_docked = self.docked;
             self.built_fold = Some(fold);
             self.revision = Some(rev);
             self.strips = p.strips.len();
@@ -372,7 +435,190 @@ impl Desk {
 
     /// The width the right dock takes pinned, at `pitch`.
     pub fn right_docked_width(&self, pitch: f32) -> f32 {
-        f32::from(self.right_docked.0) * pitch + f32::from(self.right_docked.1) * SEPARATOR
+        f32::from(self.right_docked.0) * pitch
+            + f32::from(self.right_docked.1) * SEPARATOR
+            + f32::from(self.right_docked.2) * PLACE
+    }
+
+    /// r51:auto — what a docked desk has to fit, in every dock: the strips in use (a folded
+    /// group is one), the empty places that show, the gaps round the bands. The chosen strip
+    /// counts as it would unchosen.
+    pub fn load(&self) -> super::width::Load {
+        let mut load = super::width::Load::default();
+        for item in self.left.iter().chain(&self.middle).chain(&self.right) {
+            match item {
+                Item::Strip(..) | Item::Fold { .. } => load.strips += 1,
+                Item::Place(..) => load.places += 1,
+                Item::Separator(_) | Item::Gap => load.gaps += 1,
+            }
+        }
+        load.places -= self.uncounted.min(load.places);
+        load
+    }
+
+    /// The desk worked out again from nothing, what the view and the user set of it kept.
+    pub fn forget(&mut self) {
+        let folds = std::mem::take(&mut self.fam.folds);
+        *self = Desk {
+            docked: self.docked,
+            held: self.held,
+            known: std::mem::take(&mut self.known),
+            built_docked: self.built_docked,
+            unfolded: self.docked && self.unfolded,
+            ..Desk::default()
+        };
+        self.fam.folds = folds;
+    }
+
+    /// r51:auto — docked, the strips nothing uses become empty places, and with `fold` those
+    /// after the middle's last used strip fold into «+N» (the chosen one, if it is among
+    /// them, keeps its place in sight).
+    fn places(&mut self, app: &CantusApp, fold: Option<Option<StripId>>) {
+        let mut thin = std::mem::take(&mut self.known);
+        // While the hand is on the desk a strip keeps what it was.
+        let keep = self.held && self.built_docked;
+        self.stale = false;
+        let was = |thin: &[(StripId, bool)], id: StripId| {
+            thin.iter().find(|k| k.0 == id).map(|k| k.1)
+        };
+        let mut known = Vec::with_capacity(self.info.len());
+        for (i, s) in app.project().strips.iter().enumerate() {
+            let now = self.unused(i) && self.fam.folded_at(i).is_none();
+            let shown = match was(&thin, s.id).filter(|_| keep) {
+                Some(before) => {
+                    self.stale |= before != now;
+                    before
+                }
+                None => now,
+            };
+            known.push((s.id, shown));
+        }
+        thin.clear();
+        self.known = known;
+        let mut right = (0u16, 0u16, 0u16);
+        for (dock, items) in [
+            (Dock::Left, &mut self.left),
+            (Dock::Middle, &mut self.middle),
+            (Dock::Right, &mut self.right),
+        ] {
+            for item in items.iter_mut() {
+                if let Item::Strip(id, i) = *item {
+                    if self.known.get(i).is_some_and(|k| k.1) {
+                        *item = Item::Place(id, i);
+                    }
+                }
+                let docked_right = dock == Dock::Right
+                    || item.strip().is_some_and(|(_, i)| {
+                        app.project()
+                            .strips
+                            .get(i)
+                            .is_some_and(|s| s.dock == Dock::Right)
+                    });
+                if docked_right {
+                    match item {
+                        Item::Strip(..) | Item::Fold { .. } => right.0 += 1,
+                        Item::Separator(_) | Item::Gap => right.1 += 1,
+                        Item::Place(..) => right.2 += 1,
+                    }
+                }
+            }
+        }
+        // (The gaps of a right dock that scrolls with the middle: as counted while pinned.)
+        right.1 = right.1.max(self.right_docked.1);
+        self.right_docked = right;
+        self.uncounted = 0;
+        self.tucked = None;
+        let gone = match fold {
+            Some(chosen) => self.tuck(app.project(), chosen),
+            None => Vec::new(),
+        };
+        self.settle_places(&gone);
+    }
+
+    /// Fold the empty places at the end of the middle's own strips out of sight; their
+    /// project indices.
+    fn tuck(&mut self, p: &cantus_core::Project, chosen: Option<StripId>) -> Vec<usize> {
+        // A right dock that scrolls with the middle stands after them: they are before it.
+        let right = |item: &Item| {
+            item.strip()
+                .and_then(|(_, i)| p.strips.get(i))
+                .is_some_and(|s| s.dock == Dock::Right)
+        };
+        let end = self
+            .middle
+            .iter()
+            .position(right)
+            .map_or(self.middle.len(), |at| {
+                // (And the gap before that dock's first band.)
+                let gap = at > 0
+                    && matches!(self.middle[at - 1], Item::Gap | Item::Separator(_));
+                at - usize::from(gap)
+            });
+        let start = self.middle[..end]
+            .iter()
+            .rposition(|it| !matches!(it, Item::Place(..)))
+            .map_or(0, |k| k + 1);
+        let mut kept = None;
+        let mut gone = Vec::new();
+        for item in self.middle.drain(start..end) {
+            match item.strip() {
+                Some((id, _)) if chosen == Some(id) => kept = Some(item),
+                Some((_, i)) => gone.push(i),
+                None => {}
+            }
+        }
+        if let Some(item) = kept {
+            self.middle.insert(start, item);
+            self.uncounted = 1;
+        }
+        self.tucked = gone.first().map(|f| (*f, gone.len()));
+        gone
+    }
+
+    /// Every strip's place again from the items as they stand (the empty ones narrow, the
+    /// folded ones, `gone`, at the middle's end): what the cables and the bands hang from.
+    fn settle_places(&mut self, gone: &[usize]) {
+        for (dock, items) in [
+            (Dock::Left, &self.left),
+            (Dock::Middle, &self.middle),
+            (Dock::Right, &self.right),
+        ] {
+            let mut at = Place {
+                dock,
+                strips: 0,
+                seps: 0,
+                folded: false,
+                places: 0,
+                thin: false,
+            };
+            for item in items {
+                match *item {
+                    Item::Strip(_, i) => {
+                        self.place[i] = at;
+                        at.strips += 1;
+                    }
+                    Item::Place(_, i) => {
+                        self.place[i] = Place { thin: true, ..at };
+                        at.places += 1;
+                    }
+                    Item::Separator(_) | Item::Gap => at.seps += 1,
+                    Item::Fold { .. } => at.strips += 1,
+                }
+            }
+            if dock == Dock::Middle {
+                for i in gone {
+                    self.place[*i] = Place { thin: true, ..at };
+                }
+            }
+        }
+        for i in 0..self.place.len() {
+            if let Some(rep) = self.fam.hidden_by(i) {
+                self.place[i] = Place {
+                    folded: true,
+                    ..self.place[rep]
+                };
+            }
+        }
     }
 
     /// Let the right dock scroll with the middle (or pin it again); returns whether that
@@ -413,6 +659,8 @@ impl Desk {
                 strips: 0,
                 seps: 0,
                 folded: false,
+                places: 0,
+                thin: false,
             },
         );
         for (dock, items) in [
@@ -429,11 +677,12 @@ impl Desk {
         // middle's last item, scrolling with it.
         let count = |items: &[Item]| {
             items.iter().fold((0u16, 0u16), |(st, se), i| match i {
-                Item::Strip(..) | Item::Fold { .. } => (st + 1, se),
+                Item::Strip(..) | Item::Fold { .. } | Item::Place(..) => (st + 1, se),
                 Item::Separator(_) | Item::Gap => (st, se + 1),
             })
         };
-        self.right_docked = count(&self.right);
+        let docked = count(&self.right);
+        self.right_docked = (docked.0, docked.1, 0);
         self.built_unpinned = Some(self.unpin_right);
         if self.unpin_right && !self.right.is_empty() {
             let (strips, seps) = count(&self.middle);
@@ -541,6 +790,8 @@ impl Desk {
         self.heard.clear(); // r50:desk
         self.heard
             .extend(p.strips.iter().map(|s| super::monitor::of(p, s.id)));
+        self.player.clear(); // r51:auto
+        self.player.extend(p.strips.iter().map(|s| player_of(p, s.id)));
         self.most_sends = 0;
         self.any_solo = false;
         self.any_muted = false;
@@ -656,6 +907,25 @@ impl Desk {
     }
 }
 
+/// r51:auto — what plays into a strip, in a word or two: the first track's instrument, or the
+/// input it records from; nothing where the track says no more than its name.
+fn player_of(p: &cantus_core::Project, id: StripId) -> String {
+    let Some(t) = p.tracks.iter().find(|t| t.strip == Some(id)) else {
+        return String::new();
+    };
+    if crate::record_session::is_audio_track(t) {
+        let mut s = String::new();
+        if let Some(i) = &t.input {
+            crate::record_session::input_label(i, &mut s);
+        }
+        return s;
+    }
+    match &t.instrument {
+        cantus_core::InstrumentSpec::External(x) => x.name.clone(),
+        spec => crate::swap::instrument_name(spec),
+    }
+}
+
 /// The short name an insert goes by in a chain line: "EQ", "Comp", a plug-in's own name.
 pub fn short_name(e: &EffectSlot) -> String {
     use cantus_core::EffectKind as K;
@@ -765,6 +1035,7 @@ pub fn item_width(item: &Item, pitch: f32) -> f32 {
     match item {
         Item::Separator(_) | Item::Gap => SEPARATOR,
         Item::Strip(..) | Item::Fold { .. } => pitch,
+        Item::Place(..) => PLACE,
     }
 }
 

@@ -100,50 +100,83 @@ pub(super) fn title(
     let ctx = ui.ctx().clone();
     let mut x = r.left() + 12.0;
 
-    // The density.
-    let labels = [
-        Src::Key(WidthMode::Compact.key()),
-        Src::Key(WidthMode::Wide.key()),
-        Src::Key(WidthMode::Xl.key()),
+    // The density. r51:auto — docked under the arrangement, *Auto* before the three.
+    let auto = usize::from(v.desk.docked);
+    let keys = [
+        "kit.mixer.width.auto",
+        WidthMode::Compact.key(),
+        WidthMode::Wide.key(),
+        WidthMode::Xl.key(),
     ];
+    let keys = &keys[1 - auto..];
+    let labels = keys.iter().map(|k| Src::Key(*k));
+    let mut all = [Src::Key(keys[0]); 4];
+    for (at, l) in all.iter_mut().zip(labels) {
+        *at = l;
+    }
+    let labels = &all[..keys.len()];
+    let cells = keys.len() as f32;
     // Equal cells (the kit's segmented control), each wide enough for the longest word.
-    let cell = WidthMode::ALL
+    let cell = keys
         .iter()
-        .map(|m| text::measure(&ctx, &Text::key(m.key(), Role::Control, p.ink1), s.tk()).x)
+        .map(|k| text::measure(&ctx, &Text::key(*k, Role::Control, p.ink1), s.tk()).x)
         .fold(0.0f32, f32::max);
     // On a narrow desk the cells give way first (the + key, Rows and the cable view's key
     // keep their room).
     let rows_w = (look::width_of(&ctx, s, &v.words.rows, 11.0, W::Regular) + 22.0).round();
     let room = r.width() - 12.0 - 12.0 - rows_w - 8.0 - 24.0 - 8.0 - 10.0 - 24.0 - 8.0;
-    let seg_w = (3.0 * (cell + 20.0).max(44.0).round())
-        .min(room.max(90.0))
+    let seg_w = (cells * (cell + 20.0).max(44.0).round())
+        .min(room.max(30.0 * cells))
         .floor();
     let wr = Rect::from_min_size(pos2(x, cy - 10.0), vec2(seg_w, 20.0));
     let resp = key(ui, wr, "width");
     let hovered = resp
         .hover_pos()
         .and_then(|q| segmented::hit(wr, labels.len(), q.x));
-    let mode = v.prefs.current.width;
     if resp.clicked() {
         if let Some(i) = hovered {
             let mut pr = v.prefs.current;
-            pr.width = WidthMode::from_index(i);
+            if v.desk.docked {
+                pr.docked = i.checked_sub(1).map(WidthMode::from_index);
+            } else {
+                pr.width = WidthMode::from_index(i);
+            }
             v.prefs.set(pr);
         }
     }
+    let words = if v.desk.docked {
+        &v.words.modes_docked
+    } else {
+        &v.words.modes
+    };
     if resp.hovered() {
-        hint::set_text(&ctx, &v.words.modes, "", hint::Caps::NONE);
+        hint::set_text(&ctx, words, "", hint::Caps::NONE);
     }
-    let _ = resp.on_hover_text(&v.words.modes);
+    let _ = resp.on_hover_text(words);
+    let lit = if v.desk.docked {
+        v.prefs.current.docked.map_or(0, |m| m.index() + 1)
+    } else {
+        v.prefs.current.width.index()
+    };
     segmented::paint(
         b,
         wr,
         &s.hue_of(Tok::Highlight),
         State::REST,
-        &labels,
-        mode.index(),
+        labels,
+        lit,
         hovered,
     );
+    if v.desk.docked && lit == 0 {
+        // r51:auto — Auto lit, a line under the layout the strips have now.
+        let seg = segmented::segment(wr, labels.len(), v.step.layout().index() + 1);
+        let line = Rect::from_min_max(
+            pos2(seg.left() + 7.0, wr.bottom() - 3.0),
+            pos2(seg.right() - 7.0, wr.bottom() - 1.0),
+        );
+        let ink = crate::kit::color::ensure_contrast(p.accent, p.well, 3.0);
+        b.rrect(b.snap_rect(line), 1.0, Fill::Solid(ink));
+    }
     x = wr.right() + 12.0;
 
     // Rows ▾: the desk's menu.
@@ -499,7 +532,12 @@ pub(super) fn ghosts(
     from: f32,
     to: f32,
 ) -> usize {
-    let pitch = pass.prefs.width.pitch();
+    // r51:auto — docked, an empty place's own width, as the desk's empty strips have.
+    let pitch = if v.desk.docked {
+        desk::PLACE
+    } else {
+        pass.step.pitch()
+    };
     let have = app.project().strips.len();
     if v.desk
         .middle
@@ -599,7 +637,7 @@ pub(super) fn overflow(v: &mut MixerView, ui: &mut Ui, b: &mut Brush, s: &Style,
     let mut x = -v.scroll_x;
     for item in &v.desk.middle {
         let w = desk::item_width(item, geo.pitch);
-        if matches!(item, desk::Item::Strip(..)) {
+        if item.strip().is_some() {
             if x + w <= 1.0 {
                 left += 1;
             } else if x >= mid.width() - 1.0 {
@@ -755,9 +793,20 @@ pub(super) fn wheel(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, geo: &G
     let Some(p) = ui.ctx().pointer_hover_pos() else {
         return;
     };
+    // r51:auto — in a docked Large the sound's and the sends' rows stand beside the mix's:
+    // which of the two columns the pointer is in.
+    let side = geo.step.beside()
+        && column_at(v, geo, p).is_some_and(|(x, item)| match item {
+            None => p.x >= x + super::strip::MIX_MASTER,
+            Some(desk::Item::Strip(..)) => p.x >= x + geo.step.core(),
+            Some(_) => false,
+        });
     let row_at = |r: Row| {
-        fit.row(r)
-            .is_some_and(|(a, z)| p.y >= geo.y0 + a && p.y <= geo.y0 + z)
+        let beside = matches!(r, Row::Eq | Row::SendList | Row::Chain | Row::Output);
+        (!geo.step.beside() || side == beside || matches!(r, Row::Number | Row::Cables))
+            && fit
+                .row(r)
+                .is_some_and(|(a, z)| p.y >= geo.y0 + a && p.y <= geo.y0 + z)
     };
     // Over a pinned band the band is what is under the pointer, whatever row lies hidden
     // beneath it.
@@ -781,7 +830,16 @@ pub(super) fn wheel(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, geo: &G
                 let dir = v.notch_acc.signum();
                 v.notch_acc -= dir;
                 let mut pr = v.prefs.current;
-                pr.width = pr.width.step(dir as i32);
+                if v.desk.docked {
+                    // r51:auto — from what the strips have now to the next of the three
+                    // widths a docked desk has on asking; a choice, as a click on its key.
+                    let from = pr.docked.map_or(v.step, super::width::Step::chosen);
+                    if let Some(m) = from.stepped(dir as i32) {
+                        pr.docked = Some(m);
+                    }
+                } else {
+                    pr.width = pr.width.step(dir as i32);
+                }
                 v.prefs.set(pr);
             }
         }
@@ -820,6 +878,14 @@ pub(super) fn wheel(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, geo: &G
 
 /// The strip under `p`, in any dock.
 pub(super) fn strip_at(v: &MixerView, geo: &Geo, p: egui::Pos2) -> Option<cantus_core::StripId> {
+    column_at(v, geo, p)
+        .and_then(|(_, item)| item)
+        .and_then(|item| item.strip())
+        .map(|(id, _)| id)
+}
+
+/// The column under `p`: where it starts, and the desk's item it is (`None`: the master).
+fn column_at(v: &MixerView, geo: &Geo, p: egui::Pos2) -> Option<(f32, Option<desk::Item>)> {
     if !geo.rows.contains(p) {
         return None;
     }
@@ -827,10 +893,7 @@ pub(super) fn strip_at(v: &MixerView, geo: &Geo, p: egui::Pos2) -> Option<cantus
         for item in items {
             let w = desk::item_width(item, geo.pitch);
             if p.x >= x && p.x < x + w {
-                return match item {
-                    desk::Item::Strip(id, _) => Some(*id),
-                    desk::Item::Separator(_) | desk::Item::Gap | desk::Item::Fold { .. } => None,
-                };
+                return Some((x, Some(*item)));
             }
             x += w;
         }
@@ -841,7 +904,11 @@ pub(super) fn strip_at(v: &MixerView, geo: &Geo, p: egui::Pos2) -> Option<cantus
     } else if geo.right.contains(p) {
         find(&v.desk.right, geo.right.left())
     } else if geo.left.contains(p) {
-        find(&v.desk.left, geo.left.left() + geo.master_w)
+        let first = geo.left.left() + geo.master_w;
+        if p.x < first {
+            return Some((geo.left.left(), None));
+        }
+        find(&v.desk.left, first)
     } else {
         None
     }

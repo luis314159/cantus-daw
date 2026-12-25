@@ -301,6 +301,7 @@ kit.mixer.mute = Silencio
 kit.mixer.solo = Solo
 kit.mixer.mono = Mono
 kit.mixer.phase = Fase
+kit.mixer.width.auto = Auto
 kit.mixer.width.compact = Compacto
 kit.mixer.width.wide = Ancho
 kit.mixer.width.xl = Grande
