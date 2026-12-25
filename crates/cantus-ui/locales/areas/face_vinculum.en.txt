@@ -1,1 +1,20 @@
 # Round 51's Vinculum face (docs/round51/faces7.md).
+face.vinculum.new = The console
+face.vinculum.own.0 = The VCA's own
+face.vinculum.own.1 = The opto's own
+face.vinculum.own.2 = The vari-mu's own
+face.vinculum.element.0 = The gain element · VCA
+face.vinculum.element.1 = The gain element · Opto
+face.vinculum.element.2 = The gain element · Vari-mu
+face.vinculum.time.0 = 0.2 ms · 0.3 s
+face.vinculum.time.1 = 0.2 ms · 0.8 s
+face.vinculum.time.2 = 0.4 ms · 2 s
+face.vinculum.time.3 = 0.8 ms · 5 s
+face.vinculum.time.4 = Programme · 2–10 s
+face.vinculum.time.5 = Programme · 0.3–15 s
+face.vinculum.thr_tip = Where the compressor starts to work: lower presses more. The opto and the vari-mu listen to their output, so theirs is an output level. The screen marks it on the curve's foot.
+face.vinculum.makeup_tip = Gain on the compressed sound, to give back the level the reduction took.
+face.vinculum.colour_tip = Odd harmonics from the valves, more as they work. At 0 % they add nothing.
+face.vinculum.hpf_tip = Takes the lows out of what the detector hears, so a kick or a bass does not press the whole mix. The sound itself keeps them.
+face.vinculum.mix_tip = Dry to compressed: under 100 % the untouched sound runs beside it (parallel compression), and the curve bends back.
+face.vinculum.out_tip = The level of everything that comes out, dry and compressed.

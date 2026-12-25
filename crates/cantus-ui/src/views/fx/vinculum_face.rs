@@ -504,12 +504,12 @@ pub fn panel(b: &mut Brush, s: &Style, panel: &Panel, press: &[Press; 4], spec: 
 pub struct Lamp {
     /// Its engraved word's locale key (`vinculum.d.key`, `.auto`, `.limit`, `.colour`).
     pub word: &'static str,
-    lens: Color32,
+    pub(super) lens: Color32,
     pub on: bool,
     /// The jewel's centre and its radius; the word's rect.
-    jewel: Pos2,
-    rad: f32,
-    text: Rect,
+    pub(super) jewel: Pos2,
+    pub(super) rad: f32,
+    pub(super) text: Rect,
 }
 
 impl Lamp {

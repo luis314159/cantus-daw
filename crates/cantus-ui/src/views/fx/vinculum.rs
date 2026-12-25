@@ -9,7 +9,12 @@
 //! the continuous controls (threshold and make-up, the key and its high-pass, the valve
 //! colour, the mix and the output). Every number from the engine's telemetry
 //! (`cantus_engine::fx::vinculum::t`).
+//!
+//! Round 51 (ADR 0190's way): its own face is **the console** ([`console`]) — the whole
+//! window the unit, every control on its plate — and the unit over its cards described above
+//! stays as *Classic* in the ⋯ menu (`unit_views`: `{"vinculum": "classic"}`).
 
+use super::board::Faces;
 use super::frame;
 use super::fxa_cells::{self as cells, Item};
 use super::host::{DawHost, FxHost, KeySource};
@@ -23,6 +28,15 @@ use egui::Rect;
 
 #[path = "vinculum_art.rs"]
 mod art;
+/// The console, the face of round 51.
+#[path = "vinculum_console.rs"]
+pub mod console;
+#[path = "vinculum_console_glass.rs"]
+mod console_glass;
+#[path = "vinculum_console_parts.rs"]
+mod console_parts;
+#[path = "vinculum_console_steps.rs"]
+mod console_steps;
 #[path = "vinculum_display.rs"]
 pub(crate) mod display;
 #[path = "vinculum_face.rs"]
@@ -35,6 +49,12 @@ mod parts;
 pub(crate) mod screen;
 
 const KIND: EffectKind = EffectKind::BusCompressor;
+
+/// Its two faces: the console (the default) and the unit over its cards.
+pub const FACES: Faces = Faces {
+    unit: "vinculum",
+    own: ("console", "face.vinculum.new"),
+};
 
 /// Factory presets: a label key and the parameters it sets (the factory presets are data,
 /// `crates/cantus-ui/presets/`, ADR 0101).
@@ -87,6 +107,10 @@ pub struct State {
     switches: [Option<face::Switch>; 4],
     /// What the lamps remember (the release Auto gives back, the key's open list).
     lamp_mem: face::LampMemory,
+    /// What the console remembers (round 51).
+    pub console: console::Console,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face: Option<&'static str>,
 }
 
 /// Vinculum's editor in Cantus's own window: the host is the project.
@@ -109,6 +133,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Vinculum, kept in the settings.
+    if let Some(id) = st.face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.vinculum = st;
     out
 }
@@ -120,19 +148,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            console::body_ui(host, st, ui, s, body, &display::Reading::of(&tel))
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.face = Some(id);
+    }
+    // The console moves only while sound comes through and until its needles are home (ADR
+    // 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.console.live(),
+        ..out
+    }
 }
 
 const COMPRESSION: &[Item] = &[
@@ -465,6 +508,16 @@ impl State {
     /// How many points the display's history holds.
     pub fn history_len(&self) -> usize {
         self.view.len()
+    }
+
+    /// Where the needles stand: the reduction, dB, and the output, dBFS.
+    pub fn needles(&self) -> (f32, f32) {
+        (self.view.needle_gr, self.view.needle_out)
+    }
+
+    /// The reduction's held peak, dB.
+    pub fn held_peak(&self) -> f32 {
+        self.view.peak()
     }
 
     /// Where a lamp was drawn last frame, by its word (`vinculum.d.key`, `.auto`, `.limit`,
