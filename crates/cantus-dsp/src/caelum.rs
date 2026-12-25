@@ -252,8 +252,9 @@ pub struct CaelumMeter {
     /// gain, before the wet's tone, width and ducking (−200 for nothing).
     pub level_db: f32,
     /// What comes into the tank, a second, as a multiple of what it holds; and the share of
-    /// what it holds that the shimmer's voices A and B take out, and give back at their own
-    /// pitch, a second ([`tank::Flow`] over the energy, a pass every mean loop).
+    /// what it carries round (what a pass's decay leaves) that the shimmer's voices A and B
+    /// take out, and give back at their own pitch, a second ([`tank::Flow`], a pass every
+    /// mean loop).
     pub fed: f32,
     pub took: [f32; 2],
     pub gave: [f32; 2],
@@ -614,14 +615,13 @@ impl Caelum {
         } else {
             -200.0
         };
-        let rate = if e > 1e-20 {
-            self.sample_rate / (self.tank.design().mean_loop().max(1.0) * e)
-        } else {
-            0.0
-        };
-        m.fed = f.fed * rate;
-        m.took = f.took.map(|x| x * rate);
-        m.gave = f.gave.map(|x| x * rate);
+        let passes = self.sample_rate / self.tank.design().mean_loop().max(1.0);
+        let over = |of: f32| if of > 1e-20 { passes / of } else { 0.0 };
+        // An infinite loop carries all it holds; a finite one what its decay leaves.
+        let carried = over(if inf { e } else { f.heard });
+        m.fed = f.fed * over(e);
+        m.took = f.took.map(|x| x * carried);
+        m.gave = f.gave.map(|x| x * carried);
         let t = self.tank.trim();
         m.trim_db = if t != 1.0 {
             20.0 * math::log10(t.max(1e-6))

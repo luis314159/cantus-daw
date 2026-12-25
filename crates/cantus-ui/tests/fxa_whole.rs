@@ -125,6 +125,33 @@ fn wave_a_s_windows_never_cut_or_clip_a_word() {
     assert!(bad.is_empty(), "words not read whole:\n{}", bad.join("\n"));
 }
 
+/// r51:faces7 — Caelum's display and cards of before are Classic's now (the astrolabe is the
+/// default, read above): its words whole in both languages, both rooms, at 75 … 200 %.
+#[test]
+fn caelum_s_classic_never_cuts_or_clips_a_word() {
+    use views::fx::unit_view::{face, set_view};
+    let _theme_turn = theme_turn();
+    set_view("caelum", face::CLASSIC);
+    let states: [&[(&str, f32)]; 2] = [&[], &[("inf", 1.0), ("duck", 12.0), ("pblvl", 0.6)]];
+    let mut bad = Vec::new();
+    for lang in [Locale::En, Locale::Es] {
+        cantus_ui::i18n::set_thread_locale(lang);
+        for dark in [true, false] {
+            for k in [0.75f32, 1.0, 2.0] {
+                for kv in states {
+                    for c in cuts("caelum", EffectKind::Shimmer, kv, k, dark) {
+                        bad.push(format!("{kv:?} {lang:?} dark {dark} at {k}: {c}"));
+                    }
+                }
+            }
+        }
+    }
+    set_view("caelum", "astrolabe");
+    bad.sort();
+    bad.dedup();
+    assert!(bad.is_empty(), "words not read whole:\n{}", bad.join("\n"));
+}
+
 /// fxa:loquax — the owner's v2 verdict: in Spanish (four rows of cards) the display does
 /// not shrink; the window grows instead. In both languages at 75, 100 and 200 % the cards
 /// take the rows `loquax::card_rows` says (so the designed size has room for them) and the

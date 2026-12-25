@@ -371,7 +371,7 @@ impl Lanes {
 }
 
 /// How fast a note climbs on average, semitones a second: what the voices take of the tank
-/// a pass (two of its sixteen channels each, by the amount) times their intervals. 0 with
+/// a pass (two of its eight or sixteen lines each, by the amount) times their intervals. 0 with
 /// the shimmer off and while frozen.
 pub fn climb_rate(spec: &EffectSpec, tank: &Tank) -> f32 {
     if spec.get("freeze") >= 0.5 {
@@ -379,7 +379,8 @@ pub fn climb_rate(spec: &EffectSpec, tank: &Tank) -> f32 {
     }
     let [a, b] = voices(spec).map(|v| v as f32);
     let level = spec.get("pblvl").clamp(0.0, 1.0);
-    spec.get("shim").clamp(0.0, 1.0) / 8.0 / tank.pass_s.max(1e-3) * (a + level * b)
+    let share = if spec.get("lines") >= 0.5 { 8.0 } else { 4.0 };
+    spec.get("shim").clamp(0.0, 1.0) / share / tank.pass_s.max(1e-3) * (a + level * b)
 }
 
 #[cfg(test)]

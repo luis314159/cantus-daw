@@ -437,6 +437,18 @@ fn shoot_unit(
             skin::set_colourway("cedo", id);
         }
     }
+    // r51:faces7 — Vinculum in another faceplate: `--tag broadcast…`, `--tag steel…`.
+    if let (What::Fx(EffectKind::BusCompressor), Some(t)) = (what, tag) {
+        if let Some(id) = ["broadcast", "steel"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("vinculum", id);
+        }
+    }
+    // r51:faces7 — Caelum in its other two instruments: `--tag dawn…`, `--tag aurora…`.
+    if let (What::Fx(EffectKind::Shimmer), Some(t)) = (what, tag) {
+        if let Some(id) = ["dawn", "aurora"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("caelum", id);
+        }
+    }
     // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
     if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
         for (key, value) in sets {

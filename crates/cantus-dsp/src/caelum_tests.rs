@@ -444,9 +444,7 @@ fn the_meter_tells_the_tail_s_level_and_the_energy_s_traffic() {
         m.level_db
     );
     let pass = FS / c.design().mean_loop();
-    // The voices take from the lines after the pass's own decay (60 dB in three seconds).
-    let kept = math::powf(10f32, -6.0 / (3.0 * pass));
-    let law = 0.6 * 2.0 / 16.0 * pass * kept;
+    let law = 0.6 * 2.0 / 16.0 * pass;
     for (v, share) in [(0, 1.0), (1, 0.5)] {
         let want = law * share;
         assert!(
