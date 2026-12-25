@@ -188,11 +188,10 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
-/// The mono figures at the board's 600 (an oscillator's number).
+/// The mono figures at the board's 600, in Plex Mono SemiBold (an oscillator's number, a
+/// source's routed count).
 pub(super) fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// The skin's lettering: tracked capitals, semi-bold, condensed (the board's `head`).
