@@ -186,11 +186,17 @@ fn job(s: &str, role: Role, k: f32, face: Face) -> LayoutJob {
     let mut j = LayoutJob::default();
     let format = |r: Role| {
         let font_id = match face.letters {
-            // A mono readout set strong (round 51's faces): Plex Mono Medium.
-            Some((crate::kit::skin::Weight::Medium | crate::kit::skin::Weight::SemiBold, _))
+            // A mono readout set strong (round 51's faces): Plex Mono Medium at the boards'
+            // 500, Plex Mono SemiBold at their 600.
+            Some((crate::kit::skin::Weight::Medium, _))
                 if face.mono && matches!(role, Role::Value | Role::Hero) =>
             {
                 r.mono_strong(k)
+            }
+            Some((crate::kit::skin::Weight::SemiBold, _))
+                if face.mono && matches!(role, Role::Value | Role::Hero) =>
+            {
+                r.mono_semibold(k)
             }
             _ if face.mono && matches!(role, Role::Value | Role::Hero) => r.mono_plain(k),
             Some((w, c)) if r == role => r.lettered(w, c, k),

@@ -140,10 +140,18 @@ impl Words {
         self
     }
 
-    /// The mono face of a readout in its medium weight (the boards' mono at 500–600).
+    /// The mono face of a readout in its medium weight (the boards' mono at 500).
     pub fn mono_strong(mut self) -> Words {
         self.role = Role::Value;
         self.face = Some((Weight::Medium, false));
+        self.mono = true;
+        self
+    }
+
+    /// The mono face of a readout in its semi-bold (the boards' mono at 600).
+    pub fn mono_semibold(mut self) -> Words {
+        self.role = Role::Value;
+        self.face = Some((Weight::SemiBold, false));
         self.mono = true;
         self
     }
