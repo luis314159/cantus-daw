@@ -222,10 +222,11 @@ fn tab(
             Align2::LEFT_CENTER,
             &(i + 1).to_string(),
         );
-        // The name's room runs to the cycle's drawing, which gives way to a long name (to
-        // 34 points) so ten points always part them.
-        let room = LX1 - 14.0 - 34.0 - 10.0 - (LX0 + 57.0);
-        let wd = fitted(&ctx, s, m, sans(12.0, ink, true), Src::Str(&name), room);
+        // The name at the board's 12 always, with the row's whole width for it: the cycle's
+        // drawing gives way to a long name (Spanish «De sierra a cuadrada», 115 points) and
+        // steps aside altogether where under 20 points would be left of it.
+        let room = LX1 - 14.0 - 10.0 - (LX0 + 57.0);
+        let wd = sans(12.0, ink, true);
         let name_end = LX0 + 57.0 + tw(&ctx, s, m, &wd, Src::Str(&name));
         put(
             b,
@@ -237,7 +238,7 @@ fn tab(
             Align2::LEFT_CENTER,
             &name,
         );
-        let wd = fitted(&ctx, s, m, sans(11.0, dim, false), Src::Str(&sub), room);
+        let wd = sans(11.0, dim, false);
         put(
             b,
             s,
@@ -257,13 +258,15 @@ fn tab(
         };
         let tx = (LX1 - 58.0).max(name_end + 10.0);
         let (ty, tw_, th) = (y + 9.0, LX1 - 14.0 - tx, 24.0);
-        let n = cycle.len().max(2) - 1;
-        let pts: Vec<Pos2> = cycle
-            .iter()
-            .enumerate()
-            .map(|(j, v)| m.p(tx + j as f32 / n as f32 * tw_, ty + th * 0.5 - v * th * 0.5))
-            .collect();
-        b.polyline(&pts, 1.6 * k, col);
+        if tw_ >= 20.0 {
+            let n = cycle.len().max(2) - 1;
+            let pts: Vec<Pos2> = cycle
+                .iter()
+                .enumerate()
+                .map(|(j, v)| m.p(tx + j as f32 / n as f32 * tw_, ty + th * 0.5 - v * th * 0.5))
+                .collect();
+            b.polyline(&pts, 1.6 * k, col);
+        }
         if st.focused {
             focus_ring(b, body, 8.0 * k, s);
         }
