@@ -1,1 +1,6 @@
 # Round 51's Lenis face (docs/round51/faces6.md).
+face.lenis.new = The bench
+face.lenis.shaved = What is shaved off
+face.lenis.outline = Outline
+face.lenis.threshold = Threshold
+face.lenis.ring = {hz} rings {over} dB over the outline: {cut} dB of it taken off
