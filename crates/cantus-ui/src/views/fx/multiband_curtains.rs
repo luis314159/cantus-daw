@@ -269,18 +269,17 @@ pub(super) fn caps(size: f32, color: Color32, track: f32) -> Words {
     w
 }
 
-/// The boards' mono at 500–600.
+/// The boards' mono at 500.
 pub(super) fn mono(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color).mono_strong();
     w.size = size;
     w
 }
 
-/// The boards' mono at 600 (the bands' gains over their columns, the crossovers' wells).
+/// The boards' mono at 600 in IBM Plex Mono SemiBold (the bands' gains over their columns,
+/// the crossovers' wells).
 pub(super) fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// How wide `src` reads in `words`, board points.
