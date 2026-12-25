@@ -28,10 +28,10 @@ const YM: f32 = 420.0;
 const PANEL: (f32, f32, f32, f32) = (12.0, 284.0, 400.0, 272.0);
 const FACE: (f32, f32, f32, f32) = (420.0, 284.0, 608.0, 272.0);
 
-/// The words of the pilots' choices.
-/// (The face's «Round», as the board writes it: «Roundwound» filled its lamp's row.)
+/// The words of the pilots' choices: the table's keys, so a learnt mapping keeps the name
+/// Classic and the controllers pane give it (the lamp prints its short word, `pilot_word`).
 const TYPES: [&str; 4] = [
-    "face.gravis.round",
+    "bass.type.round",
     "bass.type.half",
     "bass.type.flat",
     "bass.type.tape",

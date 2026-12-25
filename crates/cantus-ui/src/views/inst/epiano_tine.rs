@@ -655,6 +655,9 @@ fn number(
         .name(&name)
         .label(Src::Key(info.label_key))
         .format(&fmt)
+        // The unit reads what is typed: «35» into a percentage is 35 % (a macro stores 0 … 1
+        // with no unit of its own and prints a percentage).
+        .unit(if pkey.starts_with("macro") { "%" } else { unit })
         .wheel(true)
         .rings(&rings)
         .face(controls::Face {

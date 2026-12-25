@@ -89,6 +89,12 @@ impl Rig {
     }
 
     fn frame(&mut self, events: Vec<egui::Event>) {
+        self.frame_mods(events, egui::Modifiers::NONE);
+    }
+
+    /// One frame with `events`, the modifiers held first (as egui-winit sends them).
+    fn frame_mods(&mut self, mut events: Vec<egui::Event>, modifiers: egui::Modifiers) {
+        events.insert(0, egui::Event::ModifiersChanged(modifiers));
         let mut buf = vec![0f32; 800 * 2];
         self.proc_.process(&mut buf, 2);
         self.t += 1.0 / 60.0;
@@ -104,6 +110,35 @@ impl Rig {
             .run_ui(input, |ui| app.frame(ui))
             .textures_delta
             .clear();
+    }
+
+    /// Ctrl+click at `at` (the cell's typing field opens), `text` typed and Enter.
+    fn type_into(&mut self, at: egui::Pos2, text: &str) {
+        let cmd = egui::Modifiers::COMMAND;
+        self.frame_mods(vec![egui::Event::PointerMoved(at)], cmd);
+        for pressed in [true, false] {
+            let ev = egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: cmd,
+            };
+            self.frame_mods(vec![ev], cmd);
+        }
+        self.idle(2);
+        for ch in text.chars() {
+            self.frame(vec![egui::Event::Text(ch.to_string())]);
+        }
+        for pressed in [true, false] {
+            self.frame(vec![egui::Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }]);
+        }
+        self.idle(3);
     }
 
     fn idle(&mut self, n: usize) {
@@ -471,4 +506,25 @@ fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
         .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
     r.click(at);
     r.idle(3);
+}
+
+/// A macro's value typed: «35» is 35 % (the cell reads what is typed in the macro's unit, a
+/// percentage; it once set 100 %).
+#[test]
+fn a_macro_typed_35_is_35_percent() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let names = r.names();
+    let key = names
+        .iter()
+        .find(|n| n.starts_with("macro") && n[5..].parse::<u8>().is_ok())
+        .cloned()
+        .unwrap_or_else(|| panic!("a macro on the face: {names:?}"));
+    let cell = r.control(&key);
+    // The macro's knob: the cell's left part (its name and value stand to the right).
+    let knob = egui::pos2(cell.left() + cell.height() * 0.5, cell.center().y);
+    r.type_into(knob, "35");
+    let v = r.get(&key);
+    assert!((v - 0.35).abs() < 0.006, "35 typed into {key} set {v}");
+    assert_eq!(plain(&r, &key), "35 %");
 }

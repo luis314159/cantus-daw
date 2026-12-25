@@ -741,6 +741,9 @@ fn number(
         .name(&name)
         .label(Src::Key(info.label_key))
         .format(&fmt_fn)
+        // The unit reads what is typed: «35» into a percentage is 35 % (a macro stores 0 … 1
+        // with no unit of its own and prints a percentage).
+        .unit(if pkey.starts_with("macro") { "%" } else { unit })
         .wheel(true)
         .rings(&rings)
         .face(controls::Face {
@@ -905,7 +908,7 @@ fn pilots(
         let seg = m.r(x + 3.0, yy, w - 6.0, row);
         let wd = sans(11.5, if on { p.ink } else { p.dim }, on);
         let room = w - 21.0 - 5.0;
-        let word = fit_word(&ctx, s, m, &wd, word_key, room);
+        let word = fit_word(&ctx, s, m, &wd, pilot_word(word_key), room);
         let wd = fitted(&ctx, s, m, wd, Src::Str(&word), room);
         let id = egui::Id::new(("gravis-bass-lamp", track.0, key, i));
         let resp = press(ui, id, seg, &label, &format!("{word} \u{b7} {tip}"));
@@ -936,6 +939,15 @@ fn pilots(
             app.set_inst_value(track, key, i as f32, false);
         }
         hits.note(format!("{key}={i}"), seg);
+    }
+}
+
+/// The word a lamp prints for a choice's table key: the board's short «Round» for the
+/// first string type («Roundwound» fills its lamp's row); every other choice its own word.
+fn pilot_word(key: &str) -> &str {
+    match key {
+        "bass.type.round" => "face.gravis.round",
+        other => other,
     }
 }
 
@@ -1040,7 +1052,7 @@ fn switch(
         let off = if marks { 12.0 } else { 0.0 };
         let wd = sans(11.5, if on { p.ink } else { p.dim }, on);
         let room = cw - 10.0 - 2.0 * off;
-        let word = fit_word(&ctx, s, m, &wd, word_key, room);
+        let word = fit_word(&ctx, s, m, &wd, pilot_word(word_key), room);
         let wd = fitted(&ctx, s, m, wd, Src::Str(&word), room);
         let tip = tips.get(i).map_or(String::new(), |k| t(k));
         let id = egui::Id::new(("gravis-bass-switch", track.0, key, i));
