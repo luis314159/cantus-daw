@@ -156,13 +156,22 @@ EXTRA = {
     "modulus": dict(black="#000000", white="#ffffff", src_env="#f5b13d", src_lfo="#b48cf0",
                     src_vel="#6aa6f0", src_mpe="#f07aa6", src_ctl="#9ccf5a", key_lit_label="#0d2017",
                     key_label="#5a4a40", slip_paper="#cfbfb5"),
+    # The seventh batch (docs/round51/faces7.md).
+    "caelum": dict(black="#000000", white="#ffffff"),
+    "cedo": dict(black="#000000", white="#ffffff"),
+    "organum": dict(black="#000000", white="#ffffff"),
+    "vetus": dict(black="#000000", white="#ffffff"),
+    "vinculum": dict(black="#000000", white="#ffffff"),
+    "arca": dict(black="#000000", white="#ffffff"),
+    "chorda": dict(black="#000000", white="#ffffff"),
+    "arcus": dict(black="#000000", white="#ffffff"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
 LISTS = ("multiplex",)
 # The units whose boards set their room's colours with `use(theme)` beyond `THEMES` (Lamina's
 # glass and modulation violet): read after `use(room)`, room by room.
-ROOM_USE = ("lamina", "gravis", "unda")
+ROOM_USE = ("lamina", "gravis", "unda", "chorda", "arcus")
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 

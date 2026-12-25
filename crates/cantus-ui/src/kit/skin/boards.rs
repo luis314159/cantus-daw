@@ -182,6 +182,31 @@ pub use modulus::*;
 #[path = "boards_unda.rs"]
 mod unda;
 pub use unda::*;
+// The seventh batch (docs/round51/faces7.md).
+#[path = "boards_caelum.rs"]
+mod caelum;
+pub use caelum::*;
+#[path = "boards_cedo.rs"]
+mod cedo;
+pub use cedo::*;
+#[path = "boards_organum.rs"]
+mod organum;
+pub use organum::*;
+#[path = "boards_vetus.rs"]
+mod vetus;
+pub use vetus::*;
+#[path = "boards_vinculum.rs"]
+mod vinculum;
+pub use vinculum::*;
+#[path = "boards_arca.rs"]
+mod arca;
+pub use arca::*;
+#[path = "boards_chorda.rs"]
+mod chorda;
+pub use chorda::*;
+#[path = "boards_arcus.rs"]
+mod arcus;
+pub use arcus::*;
 
 #[cfg(test)]
 #[path = "boards_tests.rs"]
