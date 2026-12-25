@@ -703,3 +703,44 @@ fn unda() {
         failures.join("\n")
     );
 }
+
+// r51:faces7 — the seventh batch (docs/round51/faces7.md).
+#[test]
+fn caelum() {
+    fits(EffectKind::Shimmer);
+}
+
+#[test]
+fn cedo() {
+    fits(EffectKind::Ducker);
+}
+
+#[test]
+fn vetus() {
+    fits(EffectKind::LoFi);
+}
+
+#[test]
+fn vinculum() {
+    fits(EffectKind::BusCompressor);
+}
+
+#[test]
+fn arca() {
+    fits(EffectKind::Amp);
+}
+
+#[test]
+fn organum() {
+    fits_inst(InstrumentKind::Organ);
+}
+
+#[test]
+fn chorda() {
+    fits_inst(InstrumentKind::Chorda);
+}
+
+#[test]
+fn arcus() {
+    fits_inst(InstrumentKind::BowedString);
+}
