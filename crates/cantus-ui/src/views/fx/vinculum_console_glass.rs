@@ -271,10 +271,11 @@ fn one(
     // The window's rounded lower corners.
     for j in 0..CORNER {
         let a = std::f32::consts::FRAC_PI_2 * j as f32 / (CORNER - 1) as f32;
-        let r = 6.0;
+        // A hair past the glass, over its lip: no cream shows round the corner.
+        let (r, o) = (5.6, 0.4);
         let (right, left) = (ARCH + 1 + j, ARCH + 1 + CORNER + j);
-        band[right] = m.p(x + w - r + r * a.cos(), y + h - r + r * a.sin());
-        band[left] = m.p(x + r - r * a.sin(), y + h - r + r * a.cos());
+        band[right] = m.p(x + w + o - r + r * a.cos(), y + h + o - r + r * a.sin());
+        band[left] = m.p(x - o + r - r * a.sin(), y + h + o - r + r * a.cos());
     }
     b.polygon(&band, p.band);
     let name = engraved(11.5, i.band_ink, 0.08);
@@ -395,7 +396,7 @@ fn transfer(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, now: 
     let mut value = small;
     value.caps = false;
     for (w, (key, text)) in names.iter_mut().zip(&rows) {
-        *w = text_w(&ctx, s, m, &small, Src::Key(key)) + 5.0;
+        *w = text_w(&ctx, s, m, &small, Src::Key(key)) + 4.0;
         wide = wide.max(*w + text_w(&ctx, s, m, &value, Src::Str(text)));
     }
     // In the corner over the curve; under it where the curve passes through that corner (a
@@ -474,7 +475,7 @@ fn transfer(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, now: 
     let mut pts = [Pos2::ZERO; N + 2];
     let n = curve(spec, xy, &mut pts);
     if p.glow > 0.0 {
-        b.glow_polyline(&pts[..n], 2.0 * k, p.yel, with_alpha(p.yel, 0.30), 4.0 * k);
+        b.glow_polyline(&pts[..n], 2.0 * k, p.yel, with_alpha(p.yel, 0.16), 3.0 * k);
     } else {
         b.polyline(&pts[..n], 2.0 * k, p.yel);
     }
@@ -665,8 +666,8 @@ fn history(b: &mut Brush, s: &Style, m: &Map, i: &Ink, view: &View, keyed: bool)
             &lines[3][..n],
             1.4 * k,
             p.red,
-            with_alpha(p.red, 0.25),
-            3.0 * k,
+            with_alpha(p.red, 0.14),
+            2.5 * k,
         );
     } else {
         b.polyline(&lines[3][..n], 1.4 * k, p.red);

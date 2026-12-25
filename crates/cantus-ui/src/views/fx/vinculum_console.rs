@@ -21,7 +21,7 @@ use super::super::board::{self as bd, Map, Words};
 use super::super::host::{FxHost, KeySource, KeyTarget};
 use super::super::{controls, frame, modfx};
 use super::console_glass as glass;
-use super::console_parts::{self as cp, engraved, put, sans, text_w, vwell, Ink, Scale};
+use super::console_parts::{self as cp, engraved, put, text_w, vwell, Ink, Scale};
 use super::display::Reading;
 use super::face::{self, model, Lamp};
 use super::{art, parts, routed, State};
@@ -508,7 +508,7 @@ fn field(b: &mut Brush, s: &Style, m: &Map, i: &Ink, r: Rect, text: Src<'_>, st:
     if st.hovered || st.lit {
         b.rrect(r, 3.0 * k, Fill::Solid(with_alpha(p.value, 0.07)));
     }
-    let words = sans(12.5, p.value);
+    let words = Words::new(12.5, p.value);
     words.put(b, s, m, (564.0, 753.0), 166.0, Align2::LEFT_CENTER, text);
     let v = [m.p(737.0, 745.0), m.p(742.0, 751.0), m.p(747.0, 745.0)];
     b.polyline(&v, 1.6 * k, i.well_dim);

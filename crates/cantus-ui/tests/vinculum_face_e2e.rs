@@ -112,7 +112,6 @@ impl Rig {
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events,
-            modifiers: self.mods,
             ..Default::default()
         };
         let app = &mut self.app;
@@ -279,8 +278,10 @@ impl Rig {
     /// A Ctrl+click on a knob, `text` typed and Enter.
     fn type_into(&mut self, at: Pos2, text: &str) {
         self.mods = Modifiers::COMMAND;
+        self.frame(vec![Event::ModifiersChanged(self.mods)]);
         self.click(at);
         self.mods = Modifiers::NONE;
+        self.frame(vec![Event::ModifiersChanged(self.mods)]);
         self.frames(2);
         self.frame(vec![Event::Text(text.into())]);
         for pressed in [true, false] {

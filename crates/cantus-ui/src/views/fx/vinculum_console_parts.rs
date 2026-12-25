@@ -118,11 +118,6 @@ pub fn engraved(size: f32, color: Color32, track: f32) -> Words {
     w
 }
 
-/// The board's sans in its 500 weight.
-pub fn sans(size: f32, color: Color32) -> Words {
-    Words::new(size, color).weight(Weight::Medium)
-}
-
 /// The board's mono in its regular weight (the meters' numbers).
 pub fn printed(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color).mono();
@@ -262,7 +257,7 @@ pub fn faceplate(b: &mut Brush, m: &Map, i: &Ink) {
     );
     let (lines, col, lo, hi) = match i.finish {
         Finish::Anodised => (160u32, p.grain, 0.02, 0.03),
-        Finish::Brushed => (420, p.grain, 0.06, 0.14),
+        Finish::Brushed => (420, p.grain, 0.05, 0.10),
         Finish::Enamel => (0, p.grain, 0.0, 0.0),
     };
     for n in 0..lines {
@@ -361,7 +356,7 @@ pub fn jewel(b: &mut Brush, m: &Map, i: &Ink, c: Pos2, on: bool, hue: Color32) {
             );
         };
         if p.glow > 0.0 {
-            halo(22.0 * k, 0.45);
+            halo(19.0 * k, 0.36);
         }
         halo(14.0 * k, 0.35);
     }
@@ -572,6 +567,8 @@ pub fn vwell(
 ) -> Rect {
     const H: f32 = 22.0;
     const SIZE: f32 = 12.5;
+    /// Between the number and its unit.
+    const UNIT_GAP: f32 = 4.0;
     let ctx = b.ctx().clone();
     let (nw, uw) = (mono(SIZE, i.p.value), Words::new(11.0, i.well_dim));
     let (num, unit) = match text {
@@ -585,7 +582,7 @@ pub fn vwell(
     let z = if unit.is_empty() {
         0.0
     } else {
-        text_w(&ctx, s, m, &uw, Src::Str(unit)) + 3.0
+        text_w(&ctx, s, m, &uw, Src::Str(unit)) + UNIT_GAP
     };
     let w = w.max(a + z + 18.0);
     let r = m.r(cx - w * 0.5, y, w, H);
@@ -599,7 +596,7 @@ pub fn vwell(
             s,
             m,
             &uw,
-            (x0 + a + 3.0, base),
+            (x0 + a + UNIT_GAP, base),
             Align2::LEFT_CENTER,
             Src::Str(unit),
         );
