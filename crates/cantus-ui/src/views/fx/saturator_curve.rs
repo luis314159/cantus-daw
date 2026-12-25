@@ -8,12 +8,12 @@ use cantus_dsp::fervor::{CurveSpec, Shaper, LUT_N};
 /// The display's vertical half-span: a curve may rise a little above full scale.
 pub const Y_SPAN: f32 = 1.25;
 /// How near a handle the pointer must be to take it, points at 100 %.
-const NEAR: f32 = 9.0;
+pub(super) const NEAR: f32 = 9.0;
 
 /// The curve as drawn, kept until the settings change.
 #[derive(Debug)]
 pub struct Drawn {
-    settings: SatSettings,
+    pub(super) settings: SatSettings,
     shaper: Shaper,
     lut: Box<[f32; LUT_N + 1]>,
     /// The drawn curve's knots (x, y, tension), ends included.
@@ -23,7 +23,7 @@ pub struct Drawn {
 }
 
 impl Drawn {
-    fn of(ss: &SatSettings) -> Drawn {
+    pub(super) fn of(ss: &SatSettings) -> Drawn {
         let (shaper, lut) = fervor::static_curve(ss);
         let (knots, owners) = knots_of(&ss.curve);
         Drawn {
@@ -35,7 +35,7 @@ impl Drawn {
         }
     }
 
-    fn at(&self, x: f32) -> f32 {
+    pub(super) fn at(&self, x: f32) -> f32 {
         self.shaper.apply(x, &self.lut[..])
     }
 }
@@ -82,12 +82,12 @@ pub enum Grab {
 
 /// The display's mapping between the curve's units and the screen.
 #[derive(Copy, Clone, Debug)]
-struct Map {
-    rect: Rect,
+pub(super) struct Map {
+    pub(super) rect: Rect,
 }
 
 impl Map {
-    fn pos(&self, x: f32, y: f32) -> Pos2 {
+    pub(super) fn pos(&self, x: f32, y: f32) -> Pos2 {
         pos2(
             self.rect.center().x + x * self.rect.width() * 0.5,
             self.rect.center().y - y / Y_SPAN * self.rect.height() * 0.5,
@@ -312,14 +312,14 @@ fn display(
 
 /// A handle on the display.
 #[derive(Copy, Clone, Debug)]
-struct Handle {
-    at: Pos2,
-    grab: Grab,
+pub(super) struct Handle {
+    pub(super) at: Pos2,
+    pub(super) grab: Grab,
 }
 
 /// Every handle of the drawn curve: its inner points, its ends (the start only when it is
 /// not mirrored), and the middle of every segment (its bend).
-fn handle_points(d: &Drawn, map: &Map) -> Vec<Handle> {
+pub(super) fn handle_points(d: &Drawn, map: &Map) -> Vec<Handle> {
     let mut out = Vec::new();
     let sym = d.settings.curve.symmetric;
     for (i, (x, y, _)) in d.knots.iter().enumerate() {
@@ -354,7 +354,7 @@ fn handle_points(d: &Drawn, map: &Map) -> Vec<Handle> {
     out
 }
 
-fn nearest(handles: &[Handle], p: Pos2, within: f32) -> Option<Handle> {
+pub(super) fn nearest(handles: &[Handle], p: Pos2, within: f32) -> Option<Handle> {
     handles
         .iter()
         .map(|h| (h.at.distance(p), *h))
@@ -370,7 +370,7 @@ fn knot_of(d: &Drawn, n: usize) -> Option<usize> {
 
 /// Drags, double-clicks and right-clicks on the display.
 #[allow(clippy::too_many_arguments)]
-fn interact(
+pub(super) fn interact(
     host: &mut dyn FxHost,
     st: &mut State,
     ui: &egui::Ui,

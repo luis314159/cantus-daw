@@ -1,1 +1,4 @@
 # Round 51's Fervor face (docs/round51/faces6.md).
+face.fervor.new = The projection
+face.fervor.drive_tip = What goes in (under the curve), the curve and what comes out (to its right), each peak projected through it; drag up or down to drive
+face.fervor.test_at = test {f} at {l}

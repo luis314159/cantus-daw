@@ -16,7 +16,7 @@ pub const SR: f32 = 48_000.0;
 /// 5 Hz corner the slowest: 0.68 s takes its start down by more than 180 dB).
 const WARM: usize = 32_768;
 /// Bins either side of a component's centre that belong to it (the window's main lobe).
-const LOBE: usize = 8;
+pub(super) const LOBE: usize = 8;
 /// A 7-term Blackman-Harris window (Albrecht): sidelobes under −180 dB, so the floor is the
 /// FFT's own rounding, not the window's leakage.
 const WINDOW: [f32; 7] = [
@@ -164,23 +164,22 @@ pub fn measure(ss: &SatSettings, level: usize) -> Harmonics {
     }
 }
 
-/// The harmonics card: the display, then the oversampling, its filters and the test level.
-pub fn card(
-    host: &mut dyn FxHost,
-    st: &mut State,
-    ui: &mut egui::Ui,
-    s: &Style,
-    rect: Rect,
-    ss: &SatSettings,
-) {
-    // Measured again when the settings or the level change — at most ten times a second
-    // while a knob moves.
+impl Harmonics {
+    /// Measured at these settings and this test level.
+    pub fn fresh(&self, ss: &SatSettings, level: usize) -> bool {
+        self.settings == *ss && self.level == level
+    }
+}
+
+/// The harmonics measured again when the settings or the level change — at most ten times
+/// a second while a knob moves (the card's and the projection's).
+pub(super) fn keep(st: &mut State, ui: &egui::Ui, ss: &SatSettings) {
     let now = ui.input(|i| i.time);
     let stale = st
         .harmonics
         .as_ref()
-        .is_none_or(|h| h.settings != *ss || h.level != st.test_level);
-    let at_id = ui.id().with("sat-harm-at");
+        .is_none_or(|h| !h.fresh(ss, st.test_level));
+    let at_id = egui::Id::new("sat-harm-at");
     let last = ui.data(|d| d.get_temp::<f64>(at_id)).unwrap_or(-1.0);
     if stale && (st.harmonics.is_none() || now - last > 0.1) {
         st.harmonics = Some(measure(ss, st.test_level));
@@ -190,6 +189,18 @@ pub fn card(
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(100));
     }
+}
+
+/// The harmonics card: the display, then the oversampling, its filters and the test level.
+pub fn card(
+    host: &mut dyn FxHost,
+    st: &mut State,
+    ui: &mut egui::Ui,
+    s: &Style,
+    rect: Rect,
+    ss: &SatSettings,
+) {
+    keep(st, ui, ss);
     let k = s.k;
     let tools_h = controls::ROW + 8.0;
     let disp = (rect.height() / k - band::TITLE - tools_h - 1.0).max(40.0);
