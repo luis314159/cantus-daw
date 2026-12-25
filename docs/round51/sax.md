@@ -1331,6 +1331,98 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 29b: the alto's level, note to note, from the takes (DSP 49, 2026-12-24)
+
+**Why.** DSP 48's first build put mf above f at four notes, and every gate was still green. The cause
+was the tuner's loudness law (-26/-21/-18/-15/-12 LUFS), which is flat across the range. The top
+notes had drifted under it at every dynamic: 76 by 5-8 dB, 77 by 3-7, 74-75 and 78-80 by 2-4. Real
+saxophones are not flat.
+
+**The target** (`rust-work/r25/tools/levelpass29.py`). Every take and every render is read the same
+way: integrated LUFS over the steady window. Each session (one player, one desk, one gain) gives a
+note-to-note profile at one dynamic: TinySOL pp, mf and ff; Weresax p and f; GS Raúl mf; Iowa ff.
+Each profile is set to zero mean and filled at its missing notes by straight lines: 49 pp, 50 p and
+57 mf. The seven profiles are averaged, then smoothed over a semitone each side (1-2-1). One session
+varies 2-4 dB from note to note. Sessions at neighbouring dynamics also disagree by more than the
+law's 3 dB step: at 63, Weresax's p would stand over the mf of the other two. So one pooled profile
+carries the shape and the law carries the steps. The law's steps sit inside what one session shows:
+TinySOL pp to mf 3.1-17.9 dB (median 9.3), mf to ff 3.7-11.3 (6.0); Weresax p to f 1.5-6.0 (3.9).
+
+The profile: -2.2 dB at 52, -1.5 across 55-63, up to +2.3 at 68-69, down to 0 at 72-73, then up to
++2.7 at 79. Each dynamic keeps its own loudness as a whole: the target is the law, plus the
+engine's own median offset from it (this reading sees the tuned notes 0.5-1 dB over the whole
+render's LUFS), plus the profile.
+
+**The pass.** Every alto entry's level and held level move by the target less the engine's own,
+read on tuning seed 7 (`relevel_cells.py`): -2.7 to +8.8 dB, 76 the most. This is gain only. The
+tone, the noise and the start move together with the level, and no other number changes. The tenor
+is untouched.
+
+**Judged on seeds 11-13.** Held, the alto is now off the target by a median of 0.27 dB (90 % 0.76,
+max 1.42); before the pass it was 1.76 (90 % 3.06, max 8.36). f > mf > p holds at every note, each
+step 2.7-3.2 dB. The plan predicted these three figures from seeds 11-13 before the build, so what
+is left is the spread between seeds, not the pass: 80 (+1.1 to +1.4), 59-60 (+0.7 to +1.3) and 64
+(-0.6 to -0.9).
+
+**As a phrase** (`scale29.py`: the scale up and down at each dynamic, tongued and slurred, seeds
+11-13, each note's level against the scale's mean beside each take's own scale). No step of the
+engine is larger than 1.7 dB. The takes jump 2-9 dB from one note to the next and change sign from
+one session to another: at pp, TinySOL's 73→74 is +8.7 and 74→75 is -2.7. scale29 flags a step that
+leaves the takes' range at its dynamic by more than 1 dB. It flags 25 tongued and 24 slurred, and
+nearly all of them are a take's jump that the engine smooths. One step sticks out at every dynamic:
+64→65 rises 1.2-1.7 dB. There, Weresax's p and f fall 2.3-2.8 dB and the mf takes rise 3.8-7.8. The
+profile asks +0.9; on the judging seeds 64 lands 0.6-0.9 under it and 65 0.4-0.6 over it. 69→70
+falls 0.9-1.0 dB against the takes' 2.9-5.7, because the profile's 1-2-1 smoothing softens it.
+
+**76 at its new level** (`gain29.py`, DSP 48 against DSP 49, seed 11). Each render is the old one
+times one gain, to the sample. At 76, 52, 69 and 79, at every dynamic, the 1st-99th percentile of the
+ratio equals the table's step. 76 ff now peaks at -0.8 dBFS; 52 ff peaked at -0.5 before. 76's start
+against the takes, at equal loudness:
+
+- rise: pp 280 ms (TinySOL 298); mf 68 ms (GS 32-34, TinySOL 182); ff 30 ms (Iowa 22, TinySOL 48);
+- attack peak against the steady tone: among the takes.
+
+76's air at mf and ff sits within the takes from 0.2 to 4 kHz. At pp it is 20 dB over TinySOL at
+0.2-1 kHz (-42 against -62) and 3-7 dB over at 1-4 kHz. A gain moves the air with the tone, so that
+ratio was there before the pass. It is pp's breath noise, noted for later.
+
+**The tenor is the same to the bit**: seed 11, every one of its 160 cells reads the same LUFS as DSP 48.
+
+**The tenor, reported** (seeds 11-13, against its own takes' pooled profile: GS Raúl mf; VCSL mf and
+f at every other note; SaxTimbre at eight notes for each dynamic). It is off by a median of 1.23 dB
+(90 % 2.67, max 4.1). It is 3-4 dB under its takes at 44-45 and 1.5-4 dB over them at 56-60 and 72-74.
+p < mf < f holds at every note, with steps of 2.8-3.2 dB. It is unchanged, as approved.
+
+**New tests.**
+- `halitus_level_tests.rs`: p < mf < f at every note of both saxophones, each step 0.75-9 dB. The
+  bounds are half the smallest and half the largest two-step span within one session.
+- The coverage map in Rust reads the octave as the analysis map does. A frame is the octave above
+  when the waveform over half its period correlates above 0.80 (the map's YIN dip under 0.2;
+  measured on DSP 48's renders, the map's octave-up frames read 0.79-0.85 and its on-note frames at
+  most 0.80; round 29's 0.94 never saw alto 77). It is also the octave above when its odd partials
+  (1, 3, 5, 7) are 15 dB under its even ones. The in-between velocities now run at every note.
+  Beside a register or bore change they run on three seeds held 1.5 s.
+- Alto 77 joins the known list. Between mf and f it goes up the octave for 60-440 ms on all 8
+  seeds; DSP 47 does the same. It is round 30's first fault.
+- At the map's threshold the test also sees what the Python map showed on DSP 48 (round 29's
+  table, 8 seeds), and the old 0.94 never did: alto 55-57 at f and ff start an octave up for
+  50-290 ms (55 ff on 7 seeds of 8, 56 ff on 6, 57 ff on 4), and alto 51 and 54 at mf-f leave the
+  note for 60-80 ms (51 mf on 5 seeds of 8). They join the known list as open faults, not
+  accepted behaviour: round 30 takes them after the second register's starts.
+
+**Gates.** dsp halitus 41/41 (the coverage map with the in-between velocities, the level test);
+G8 60/60 on 16 seeds (core 36/36, the same list as before); the battery 20 failures on 4 seeds,
+the same cells and readings as DSP 48 (its readings do not see a gain); clippy and rustfmt clean;
+the goldens re-pinned as above.
+
+**The peaks** (`peak51.py`, `peak52.py`: every note at velocity 127 held, the scale tongued and
+slurred at velocity 1.0, seeds 7 and 11-13). The pass lowers every alto peak: held ff +0.6 → -0.6
+dBFS, slurred +1.2 → -1.0, tongued +5.7 → +5.1. But the model passes 0 dBFS, and did before: the
+tenor's low notes at ff reach +2.4 held, a tongued scale +6.1, and the vibrato (off by default)
++7.8. Two faults make most of it, both older than this pass: a tongued note starts a second voice
+while the last note's release still sounds (the two sum), and 10 cents of vibrato swing the level
+±3.5 dB. Round 30's DSP 50 fixes both, then lowers the whole instrument by one constant.
+
 ## Round 29: the alto's partial-5 hole, the reed's rest opening; a map of every semitone (v64, DSP 48, 2026-12-24)
 
 **Where the hole comes from** (winds/w0 analysis 39.2). At 72-75 mf, partial 5 sat 21-30 dB under every

@@ -51,6 +51,9 @@ pub mod tuning;
 #[path = "halitus_cover_tests.rs"]
 mod cover_tests;
 #[cfg(test)]
+#[path = "halitus_level_tests.rs"]
+mod level_tests;
+#[cfg(test)]
 #[path = "halitus_golden_tests.rs"]
 mod golden_tests;
 #[path = "halitus_guard.rs"]

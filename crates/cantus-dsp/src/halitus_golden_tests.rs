@@ -128,8 +128,14 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// the slurred alto -13.72 -> -13.71 dBFS, max |Δ| 0.029, the difference -36.9 dB re the old; the
 /// tongued alto -13.66 -> -13.65, max |Δ| 0.029, -37.0 dB; the tenor did not move. 46's:
 /// 0xae20_cc2a_01bd_bf4d and 0xf17b_3922_0a36_8925.
-const GOLDEN_ALTO: u64 = 0x2496_637a_c28d_e035;
-const GOLDEN_ALTO_TONGUED: u64 = 0x2753_cc8b_1d9b_7455;
+/// `DSP_VERSION` 48 (v64, the alto's top mf) moved none of the three.
+/// `DSP_VERSION` 49 (round 29b, the alto's level note to note, gain only): the phrase plays the
+/// alto's middle, which the takes' profile puts 1-2 dB under the range's mean: the slurred alto
+/// -13.71 -> -14.90 dBFS, max |Δ| 0.117, the difference -15.9 dB re the old; the tongued alto
+/// -13.65 -> -14.90, max |Δ| 0.112, -15.9 dB; the tenor did not move. 48's:
+/// 0x2496_637a_c28d_e035 and 0x2753_cc8b_1d9b_7455.
+const GOLDEN_ALTO: u64 = 0x6e69_1044_59f3_e0ed;
+const GOLDEN_ALTO_TONGUED: u64 = 0x854a_5400_dddd_19d5;
 const GOLDEN_TENOR: u64 = 0x82ff_5268_6c7a_f2e5;
 
 #[test]

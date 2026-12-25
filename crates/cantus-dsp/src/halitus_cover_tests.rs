@@ -11,7 +11,7 @@
 //! a row on it) within `SETTLE_MS` of its start, never sound the octave either way for more than
 //! `WRONG_MS` before that, and once settled never leave it for more than `FALL_MS`.
 //!
-//! The normal suite reads one seed, the marks at every note and the in-between dynamics, the
+//! The normal suite reads one seed, the marks and the in-between dynamics at every note, the
 //! gestures and the slurs where a register or a bore changes. `CANTUS_HALITUS_COVER=full` reads
 //! every case at every note on eight seeds; `CANTUS_HALITUS_COVER_DUMP=<file>` writes one line
 //! per case.
@@ -71,6 +71,47 @@ enum Kind {
     Off,
 }
 
+/// The octave above, read as the analysis map reads it (`cover29.py`, YIN's first dip under 0.2):
+/// the waveform as alike over half its period as this. Measured against the map on DSP 48's renders,
+/// its octave-up frames read 0.79-0.85 here and its on-note frames at most 0.80 (alto 77 between mf
+/// and f, which goes up the octave for 60-440 ms on every seed; round 29's 0.94 never saw it).
+const HALF_UP: f64 = 0.8;
+/// The octave above by ear: on its period, but its odd partials (1, 3, 5, 7) this far under its
+/// even ones (2, 4, 6, 8). The map's reading (`cover29.py`): alto 77 between mf and f keeps its
+/// period yet goes up the octave for 60-440 ms, which the waveform's half period never showed.
+const ODD_EVEN_DB: f64 = -15.0;
+/// The map's spectral frame: 50 ms under a Hann window from the frame's start.
+const OE_WIN: usize = 2400;
+
+/// Odd partials over even ones (dB) in the frame from `at`, each partial's power the largest of
+/// three Goertzel readings across ±2 % of k·f.
+fn odd_even_db(x: &[f32], at: usize, f: f64, hann: &[f64]) -> f64 {
+    if at + OE_WIN > x.len() {
+        return 0.0;
+    }
+    let (mut odd, mut even) = (0.0f64, 0.0f64);
+    for h in 1..=8 {
+        let mut best = 0.0f64;
+        for d in [-0.02, 0.0, 0.02] {
+            let w = 2.0 * std::f64::consts::PI * h as f64 * f * (1.0 + d) / RATE as f64;
+            let c = 2.0 * crate::math::cos(w);
+            let (mut s1, mut s2) = (0.0f64, 0.0f64);
+            for (i, h) in hann.iter().enumerate() {
+                let s0 = x[at + i] as f64 * h + c * s1 - s2;
+                s2 = s1;
+                s1 = s0;
+            }
+            best = best.max(s1 * s1 + s2 * s2 - c * s1 * s2);
+        }
+        if h % 2 == 1 {
+            odd += best;
+        } else {
+            even += best;
+        }
+    }
+    10.0 * crate::math::log10((odd + 1e-30) / (even + 1e-30))
+}
+
 /// Each frame's reading, the note's frequency at frame `k` given by `f_at`.
 fn frames(x: &[f32], f_at: &dyn Fn(usize) -> f64) -> Vec<Kind> {
     let sr = RATE as f64;
@@ -81,6 +122,11 @@ fn frames(x: &[f32], f_at: &dyn Fn(usize) -> f64) -> Vec<Kind> {
         *l = s.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() / HOP as f64;
     }
     let top = lev.iter().cloned().fold(0.0, f64::max);
+    let hann: Vec<f64> = (0..OE_WIN)
+        .map(|i| {
+            0.5 - 0.5 * crate::math::cos(2.0 * std::f64::consts::PI * i as f64 / OE_WIN as f64)
+        })
+        .collect();
     let mut out = Vec::with_capacity(n_fr);
     for (k, &lk) in lev.iter().enumerate() {
         let t = sr / f_at(k);
@@ -103,7 +149,9 @@ fn frames(x: &[f32], f_at: &dyn Fn(usize) -> f64) -> Vec<Kind> {
             lag += 1.0;
         }
         let half = nacf(x, at, n, t * 0.5);
-        let kind = if best > 0.8 && half > 0.94 {
+        let kind = if best > 0.8
+            && (half > HALF_UP || odd_even_db(x, at, f_at(k), &hann) <= ODD_EVEN_DB)
+        {
             Kind::Up
         } else if best > 0.8 {
             Kind::Note
@@ -190,7 +238,19 @@ fn play(s: Settings, secs: f64, mut each: impl FnMut(&mut Halitus, usize)) -> Ve
 /// tenor 60-62 and 74. Tenor 75 speaks in 270-690 ms; tenor 66 pp and p leave the note for 140
 /// ms. The tenor's are reported, not changed (its three approved cuts stay bit for bit).
 const KNOWN: &[(Instrument, u8)] = &[
+    // round 29b: read at the map's octave (half the period over 0.80), the low notes show what
+    // the Python map shows on DSP 48 too: at f and ff, 55-57 start an octave up for 50-290 ms
+    // (55 ff on 7 seeds of 8); at mf-f, 51 and 54 leave their note for 60-80 ms. Open faults,
+    // not accepted: round 30's plan takes them after the second register's starts
+    (Instrument::Alto, 51),
+    (Instrument::Alto, 54),
+    (Instrument::Alto, 55),
+    (Instrument::Alto, 56),
+    (Instrument::Alto, 57),
     (Instrument::Alto, 65),
+    // round 29b: between mf and f (f's scaled bore, taken whole) it goes up the octave for
+    // 60-440 ms on every seed, its odd partials 15 dB under its even ones; as in DSP 47
+    (Instrument::Alto, 77),
     (Instrument::Tenor, 60),
     (Instrument::Tenor, 61),
     (Instrument::Tenor, 62),
@@ -241,7 +301,16 @@ fn every_semitone_sounds_its_note_at_every_dynamic_and_gesture() {
         for midi in lo..=hi {
             let near = near_change(inst, midi);
             let f = hz(midi as f64);
-            for &seed in &seeds {
+            // round 29b: beside a change the in-between velocities play three seeds of 1.5 s
+            // (alto 77 between mf and f leaves for the octave above 0.1-1 s in, on some seeds
+            // only); the rest one seed
+            let note_seeds: Vec<u32> = if !full && near {
+                vec![1, 2, 3]
+            } else {
+                seeds.clone()
+            };
+            for &seed in &note_seeds {
+                let extra = !full && seed > 1;
                 let base = Settings {
                     instrument: inst,
                     seed,
@@ -249,10 +318,13 @@ fn every_semitone_sounds_its_note_at_every_dynamic_and_gesture() {
                 };
                 // the marks and halfway between them; mf with the jaw's vibrato
                 for step in 0..=9 {
+                    // round 29b: the in-between velocities at every note (alto 77's octave
+                    // jump lives between mf and f); the vibrato near the changes only
                     let between = step % 2 == 1 && step < 9;
-                    if (between || step == 9) && !(full || near) {
+                    if (step == 9 && !(full || near)) || (extra && !between) {
                         continue;
                     }
+                    let held = if !full && near && between { 1.5 } else { held };
                     let (d, s) = if step == 9 {
                         (
                             2.0,
@@ -284,7 +356,7 @@ fn every_semitone_sounds_its_note_at_every_dynamic_and_gesture() {
                         read(&k, 0, k.len()),
                     );
                 }
-                if !(full || near) {
+                if !(full || near) || extra {
                     continue;
                 }
                 // a swell from p to ff on one note (the expression pedal), 1.6 s

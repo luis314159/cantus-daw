@@ -380,6 +380,13 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 29b** (`DSP_VERSION` 49): **the alto's level, note to note.** The tuner's loudness law
+  is flat across the range; real saxophones are not, and the top notes had drifted under the law.
+  Every alto entry's level moves to the law plus one profile pooled from every alto session at every
+  dynamic (each zero-mean, smoothed over a semitone), each dynamic keeping its loudness as a whole.
+  The gain is the only change (`relevel_cells.py`), so the tone stays as it was, and the tenor is
+  unchanged. A test now holds p < mf < f at every note of both saxophones, and the coverage map reads
+  the octave as the analysis map does.
 - **Round 29** (`DSP_VERSION` 48, the reference's v64): **the alto's top mf, the reed's rest
   opening.** The partial-5 hole at 70-77 is made in the reed's flow: just past the beating
   threshold the flow is nearly even in the pressure, so its odd partials cancel. The vent, the
