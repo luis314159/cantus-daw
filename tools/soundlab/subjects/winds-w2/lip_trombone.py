@@ -1528,6 +1528,16 @@ for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34
 TB_VERSIONS["v94"] = dict(TB_VERSIONS["v93"], geo="88h_legs")
 for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
     TB_VERSIONS[f"v94r{_k}"] = dict(TB_VERSIONS["v94"], seed_offset=_o)
+# Round 34 (34.8): v95, v93 with the second-partial notes of positions 5-7 (F2, F-sharp 2) lipped up
+# toward the note before the slide moves (`lip_lift`), no further above the bore's own resonance than
+# trombonists were measured to lip B-flat 2 up and hold it: Boutin, Smith & Wolfe (JASA 147, 2020)
+# 116-126 Hz lipping up, on a bore peak of 113.0-113.9 Hz (Boutin et al. 2013, the same YBL 321):
+# 126 / 113.45 Hz = +181 cents. Their summary for the average player is smaller ("lipping up roughly
+# half a semitone" above normal playing, which is ~+20 c above the peak): with that cap the rule moves
+# nothing, since v74's F2 pp already sounds 67 c above its resonance.
+TB_VERSIONS["v95"] = dict(TB_VERSIONS["v93"], lip_lift={"positions": (4, 5, 6), "cap": 181.0})
+for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
+    TB_VERSIONS[f"v95r{_k}"] = dict(TB_VERSIONS["v95"], seed_offset=_o)
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
@@ -2280,6 +2290,32 @@ def tb_render(midi, dyn="mf", dur=2.5, version=None, tune=True, seed=None, relea
             heard.append(found)
             s2 = s1 + (aim - c1) * (s1 - s0) / (c1 - c0) if c1 != c0 else s1 * 0.97
             s0, c0, s1 = s1, c1, float(np.clip(s2, 0.4 * s1, 1.6 * s1))
+        lift = p.get("lip_lift")
+        if lift and at_pos and v.mode == 2 and v.pos in lift["positions"] and found[1] < -3.0:
+            # round 34 (w2-brass.md 34.8): a second-partial note far out on the slide, whose own
+            # resonance lies well under the note (F2 in sixth: 173 c), is lipped up before the slide
+            # moves: the lip aims at the note, no further above the bore's own resonance than players
+            # are measured to lip a low note up (`cap`, cents) and never past the note; what is left
+            # the slide takes. The rule's other notes and every other cell keep the tuning above.
+            own = 1200 * np.log2(float(v.w[v.i_note] / (2 * np.pi)) / f)
+            aim = min(0.0, own + float(lift["cap"]))
+            q0, c0 = found
+            s0 = q0["lips"][0][0] / base_lips[0][0]
+            s1 = s0 * 1.03
+            for _ in range(8):
+                if abs(c0 - aim) < 3:
+                    break
+                q1 = dict(p, lips=tuple((r * s1, a, b, c) for r, a, b, c in base_lips))
+                y, _ = tb_synth(midi, dyn, 0.8, q1, sc0, seed)
+                fm = baselines.pitch_of(y, f)
+                if not fm or abs(1200 * np.log2(fm / f)) > lim or not octave.sounds_at(y, SR, fm)[0]:
+                    s1 = 0.5 * (s0 + s1)
+                    continue
+                c1 = 1200 * np.log2(fm / f)
+                found = (q1, c1)
+                heard.append(found)
+                s2 = s1 + (aim - c1) * (s1 - s0) / (c1 - c0) if c1 != c0 else s1 * 1.02
+                s0, c0, s1 = s1, c1, float(np.clip(s2, 0.7 * s1, 1.3 * s1))
 
     def play(found):
         # the slide's tuning and the full note on the lip `found` (rounds 14-34, unchanged)

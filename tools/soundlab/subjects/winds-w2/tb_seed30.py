@@ -171,15 +171,17 @@ def ladder(names, held):
     return res
 
 
-def table(versions, ks, out):
+def table(versions, ks, out, base=None):
     """The paired multi-seed table: per seed and held set, each version's median, count and partials
-    2-5; the differences from v74 paired by seed, their mean, sd and the 95 % interval."""
+    2-5; the differences from v74 paired by seed, their mean, sd and the 95 % interval. Round 34:
+    `base` (env TB_LADDER_BASE) pairs against another version instead (v95 against v93)."""
+    base = base or os.environ.get("TB_LADDER_BASE", "v74")
     p = out / "seeds30.json"
     allr = json.loads(p.read_text()) if p.exists() else {}
     for held in ("tinysol-trombone", "iowa-trombone"):
         for k in ks:
             key = f"{held}|{k}"
-            names = [f"{v}r{k}" if k else v for v in ["v74"] + list(versions)]
+            names = [f"{v}r{k}" if k else v for v in [base] + list(versions)]
             if key in allr and all(n in allr[key] for n in names):
                 continue
             allr[key] = dict(allr.get(key) or {}, **ladder(names, held))
@@ -189,7 +191,7 @@ def table(versions, ks, out):
         print(f"\n== judged against {held}")
         k0 = [k for k in ks if k == 0]
         kj = [k for k in ks if k != 0]
-        for v in ["v74"] + list(versions):
+        for v in [base] + list(versions):
             row = []
             for k in ks:
                 r = allr[f"{held}|{k}"].get(f"{v}r{k}" if k else v)
@@ -200,14 +202,14 @@ def table(versions, ks, out):
                 d = []
                 for k in kj:
                     r = allr[f"{held}|{k}"]
-                    a, b = r.get(f"{v}r{k}"), r.get(f"v74r{k}")
+                    a, b = r.get(f"{v}r{k}"), r.get(f"{base}r{k}")
                     if a and b:
                         d.append(a[what] - b[what])
                 if len(d) >= 2:
                     d = np.array(d, float)
                     m, s = float(d.mean()), float(d.std(ddof=1))
                     h = float(stats.t.ppf(0.975, len(d) - 1) * s / np.sqrt(len(d)))
-                    print(f"  {v} - v74, {what:6s}: paired mean {m:+.3f}, sd {s:.3f}, 95 % [{m - h:+.3f}, {m + h:+.3f}] over {len(d)} seeds"
+                    print(f"  {v} - {base}, {what:6s}: paired mean {m:+.3f}, sd {s:.3f}, 95 % [{m - h:+.3f}, {m + h:+.3f}] over {len(d)} seeds"
                           + ("  (established)" if (m - h > 0 or m + h < 0) else "  (not separable)"))
         for what in ("median",):
             v74s = [allr[f"{held}|{k}"].get(f"v74r{k}", {}).get(what) for k in kj]
