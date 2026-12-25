@@ -1,1 +1,12 @@
 # Round 51's Cribrum face (docs/round51/faces6.md).
+face.cribrum.new = The sieve
+face.cribrum.adds_now = adds now
+face.cribrum.set_at = set {hz}
+face.cribrum.passes = passes
+face.cribrum.held_back = held back
+face.cribrum.all = All
+face.cribrum.as_set = as set
+face.cribrum.points = {n} points
+face.cribrum.point_one = 1 point
+face.cribrum.segment_from = Segment from point {n}
+face.cribrum.mover_tip = Click to see it and set it below the glass; its lead goes to the row of how far it moves filter A's cutoff
