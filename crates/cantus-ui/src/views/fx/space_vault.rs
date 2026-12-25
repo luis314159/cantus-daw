@@ -125,8 +125,9 @@ pub(super) struct Words5 {
 }
 
 /// A knob of the face: where the board draws it (`option_a` in
-/// `tools/design/r51faces5/spatium.py`): its name's baseline at `top + 11`, its centre, its
-/// radius, its well's width; a hero's (76 px) well is taller; `cyan` the early pair's dot.
+/// `tools/design/r51faces5/spatium.py`): its name at `top + 11` (a small knob's 2 points
+/// higher, `knob_name`), its centre, its radius, its well's width; a hero's (76 px) well is
+/// taller; `cyan` the early pair's dot.
 #[derive(Copy, Clone, Debug)]
 pub(super) struct Knob {
     pub cx: f32,
@@ -1024,15 +1025,11 @@ fn knob_name(
     } else {
         (2.0 * kn.half() + 4.0).max(wide + 4.0)
     };
-    words.put(
-        b,
-        s,
-        m,
-        (kn.cx + dx, kn.top + 11.0),
-        room,
-        Align2::CENTER_CENTER,
-        src,
-    );
+    // A small knob's name 2 points over the board's: its default tick 0.3 em or more under
+    // the letters' descenders («Ataque», «Range», «Frequency») at every scale (the display
+    // checker's «ticked», 125 %).
+    let y = if kn.hero { kn.top + 11.0 } else { kn.top + 9.0 };
+    words.put(b, s, m, (kn.cx + dx, y), room, Align2::CENTER_CENTER, src);
 }
 
 /// A lamp key at board `r` on a parameter `key`: its click sets `value` (or, with
