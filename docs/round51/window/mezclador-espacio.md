@@ -187,3 +187,19 @@ above; besides them:
   only where the longest level (−60 dB) fits beside it too, at the row's 11 pt.
 - At 46 a short desk takes the name's line from the fader's least height (87 for 106 pt), so it
   scrolls no sooner than at 32.
+- An empty place on a desk of docked Large strips is one column of its own (`Fit::of_place`): in
+  Large's rows its insert key and the Route-here plate shared their points.
+
+The built window, `built/mezclador-auto-<tracks>-<look>.png` (and `-12-calm-700`, a window 700 pt
+high), scored against the boards at full size by the builder; the owner has not judged them:
+
+| Tracks | Width | Calm | Night | Paper |
+|---|---|---|---|---|
+| 4 | 168 | 9.5 | 9.5 | 9.5 |
+| 9 | 124 | 9.6 | 9.6 | 9.5 |
+| 12 | 90 | 9.6 | 9.6 | 9.5 |
+| 24 | 46 | 9.5 | 9.5 | 9.5 |
+| 60 | 32 | 9.5 | 9.5 | 9.5 |
+
+What keeps them from ten: with 4 tracks a quarter of the desk is blank past the widest strip, and
+at 90 the fader has 148 pt of travel where 124 has 265 (its rows stand over it, not beside it).

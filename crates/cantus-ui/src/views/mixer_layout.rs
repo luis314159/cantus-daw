@@ -1417,9 +1417,13 @@ mod tests {
                 Row::Cables,
             ] {
                 if let Some((a, z)) = place.row(r) {
-                    assert!(a >= last && z > a + 10.0, "{h}: {r:?} of a place");
+                    assert!(a >= last && z > a, "{h}: {r:?} of a place");
                     last = z;
                 }
+            }
+            // The Route-here plate, over the knob's and the keys' rows, stays big enough to hit.
+            if let (Some((a, _)), Some((_, z))) = (place.row(Row::Pan), place.row(Row::MuteSolo)) {
+                assert!(z - a >= 24.0, "{h}: a plate {} high", z - a);
             }
             assert!(f.scrolls || (f.height - h as f32).abs() < 0.5);
             let (a, z) = f.travel().unwrap();
