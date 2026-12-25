@@ -2,7 +2,7 @@
 //! between top-level bands, a folded band's one strip, and the drag of a group band's right
 //! edge that takes in or gives back the strip beside it.
 
-use super::super::desk::{self, Place};
+use super::super::desk::Place;
 use super::super::look::{self, Pal, W};
 use super::super::strip::Pass;
 use super::super::{Geo, MixerView};
