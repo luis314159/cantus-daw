@@ -5034,6 +5034,36 @@ step is no larger than the larger of v86's and v74's plus 1 dB.
 None of this decides the parts. If the owner prefers v74 in one of the notes on his pages, that part
 comes out and v92 is read again.
 
+**Amended by the coordinator's rulings after 34.1:** v92 is judged against **v93**, not v74 (if v93
+becomes official, 34.4), with reader 2, on the same seeds and the same rule.
+
+### 34.3 Rounds 30-33 read again with reader 2
+
+The ruling: the ladder and the listener read the trombone with reader 2 from now on (`deep_w2.sounds`,
+`listener_w2.fold_octave`). The judgements of rounds 30-33 were read again on the same renders
+(`tb_reread34.py`). v87r2-r4 and v90r1-r4, whose files had been cleaned, were rendered again: the
+renders are deterministic.
+
+| comparison | old verdict | reader 2 | changes |
+|---|---|---|---|
+| v86 - v74, seeds 1-4 (30.3) | medians -0.038 / -0.025 n.s., partials 2-5 better on TinySOL; listener 20 / 20 | -0.018 / -0.002 n.s., partials 2-5 better on TinySOL; listener 19 / 19 | none: still the owner's ear |
+| v87 - v74, seeds 1-4 (30.5) | +0.004 / 0.000, ties; listener 20 / 20 | +0.000 / 0.000; 19 / 19 | none |
+| v88 - v74, seeds 1-4 (31.5) | -0.009 / -0.024 n.s.; listener **20 → 7** | -0.003 / -0.008 n.s.; listener **19 → 7** | the count: v74 had 20 only by the misread F2 ff on seed 2 |
+| v88 - v74, seeds 5-8 | -0.008 / +0.006 n.s.; listener 16 → 10 | -0.007 / -0.002 n.s.; 16 → 10 | none |
+| v89 - v74, seeds 1-4 (33.5) | -0.006 / +0.041 n.s.; listener 17 (20) | -0.005 / +0.045 n.s.; 16 (19) | none: undecided |
+| v89 - v74, seeds 9-12 | +0.020 / +0.029 n.s.; 10 (16) | +0.017 / +0.047 n.s.; 10 (16) | none |
+| v90 - v74, seeds 1-4 | TinySOL median **worse**, Iowa count **worse**; 28 (20) | TinySOL median **worse**, Iowa median **worse** (+0.161 [+0.075, +0.247]), Iowa count n.s.; 27 (19) | which Iowa reading is established; v90 fails either way |
+| v91 - v74, seeds 1-4 | 0.000 / 0.000; 18 (20) | -0.004 / 0.000; 17 (19) | none |
+| v91 - v74, seeds 9-12 | +0.008 / -0.002; 15 (16) | +0.012 / -0.002; 15 (16) | none |
+
+(medians TinySOL / Iowa, paired means; listener failures at the saxophone's thresholds.)
+- **The renders that sound:** on seeds 1-4, v74 and every candidate now have 21 of 21 on both sets
+  (20 of 21 on seeds 2-4 before). On seed 12 they have 20: the real F2 mf wrong note stays out.
+- **The listener's F2 failures:** the only failure reader 2 removes, for every version, is F2 ff's
+  PITCH on seed 2 (174.2 Hz read for 87.3). F2 ff's swell, air and BLUNT failures stay as counted.
+- **The owner's r32 page** plays v74r1 and v88r1 at F2 ff. Both are the note: reader 2 hears it in
+  every window from 0.30 to 2.15 s, and the partials put them at -0.9 and -1.1 c.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

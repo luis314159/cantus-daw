@@ -84,7 +84,7 @@ def survey(ver, cells, ks, dur=0.6):
             key = f"{midi}-{dyn}-{k}-{dur}"
             # a pass of reader 1 is a pass of reader 2 (which only adds the octave above with its odd
             # partials); a failure of reader 1 is rendered and read again
-            if key in res and (res[key]["ok"] or res[key].get("reader") == 2):
+            if key in res and (res[key]["ok"] or res[key].get("reader") == 2) and (dur < 1.5 or "lock" in res[key]):
                 continue
             seed = LT.S._seed(midi, dyn) + offset(k)
             y, info = LT.tb_render(midi, dyn, dur, version=ver, seed=seed)
@@ -96,10 +96,20 @@ def survey(ver, cells, ks, dur=0.6):
                 held = bool(hr[0])
                 if not held:
                     ok, fh = False, float(hr[1])
+            lk = None
+            if dur >= 1.5:      # 34.5: the lock gate on every held render, and the render kept for it
+                import tb_lock34
+                lk = tb_lock34.lock_of(np.asarray(y, float), LT.SR, midi)
+                wd = OUT / "sound34-renders" / ver
+                wd.mkdir(parents=True, exist_ok=True)
+                from soundlab import audio
+                ya = np.asarray(y, float)
+                audio.write(wd / f"trombone-{midi}-{dyn}-{k}.wav", (0.5 * ya / (np.max(np.abs(ya)) or 1.0))[:, None], LT.SR)
             import tb_reader34
             pk = tb_reader34.partials(y, LT.SR, f, LT.S.PRE + 0.30, LT.S.PRE + 0.45)
             res[key] = {"ok": ok, "hz": fh, "lip_cents": info.get("lip_cents"), "found": info.get("lip_cents") is not None,
-                        "slide": info.get("slide_events"), "vari": info.get("vari_cents"), "reader": 2, "held": held,
+                        "slide": info.get("slide_events"), "vari": info.get("vari_cents"), "reader": 2, "held": held, "lock": lk,
+                        "scale": info.get("scale"), "slide_cents": info.get("slide_cents"), "lip_scale": info.get("lip_scale"),
                         "cents": info.get("cents"),
                         "partials_db": [round(float(v), 1) for v in pk]}
             p_.write_text(json.dumps(res, indent=0))
