@@ -7,6 +7,7 @@
 
 use super::super::canvas;
 use super::art::{self, c, hash, lit};
+use crate::kit::board;
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::skin::engines as pal;
 use crate::kit::text::{self as ktext, Role, Text};
@@ -54,7 +55,9 @@ pub fn bed(b: &mut Brush, s: &Style, r: Rect) {
         1.4 * k,
         with_alpha(c(pal::SHADOW), 0.7),
     );
-    let inset = 13.0 * k;
+    // The recorder's are its board's small slotted screws, clear of the paper's frame.
+    let small = s.skin.key == "fx.cedo.recorder";
+    let inset = if small { 12.0 } else { 13.0 } * k;
     for (i, p) in [
         pos2(r.left() + inset, r.top() + inset),
         pos2(r.right() - inset, r.top() + inset),
@@ -64,7 +67,12 @@ pub fn bed(b: &mut Brush, s: &Style, r: Rect) {
     .into_iter()
     .enumerate()
     {
-        art::bolt(b, p, 4.2 * k, hash(i as u32 + 7), &f.steel);
+        if small {
+            let (hi, lo) = (c(f.steel.light), c(f.steel.dark));
+            board::screw(b, p, 3.8 * k, c(f.steel.mid), hi, lo);
+        } else {
+            art::bolt(b, p, 4.2 * k, hash(i as u32 + 7), &f.steel);
+        }
     }
 }
 

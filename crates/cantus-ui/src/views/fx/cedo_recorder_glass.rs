@@ -157,7 +157,14 @@ fn ya(plot: Rect, a: f32) -> f32 {
 fn beam(b: &mut Brush, m: &Map, p: &CedoInk, pts: &[Pos2], w: f32) {
     if p.glow > 0.0 {
         let k = p.glow / 2.2;
-        for (wide, a) in [(9.0, 0.08), (5.0, 0.15)] {
+        // Five thin veils: two showed their edges at 200 %.
+        for (wide, a) in [
+            (10.0, 0.025),
+            (8.0, 0.035),
+            (6.0, 0.045),
+            (4.0, 0.055),
+            (2.0, 0.07),
+        ] {
             b.polyline(pts, (w + wide) * m.k, with_alpha(p.cyan_hi, a * k));
         }
     }

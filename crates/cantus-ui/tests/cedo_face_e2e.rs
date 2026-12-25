@@ -10,7 +10,8 @@
 //! - through the real engine, playing, the paper runs, the engine's words say the reduction
 //!   the unit sends; when the song stops it holds and the face asks for no frame (ADR 0192);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
-//!   the next start; *Recorder* brings it back.
+//!   the next start; *Recorder* brings it back;
+//! - every trigger with every band fits in both languages, at 75, 100 and 200 %.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -58,13 +59,30 @@ struct Rig {
     fx: EffectId,
     /// The keys held.
     mods: Modifiers,
+    screen: Vec2,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
 }
 
+/// The words of a shape and of the shapes in it, where they are.
+fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+    match shape {
+        egui::Shape::Text(t) => out.push((
+            t.galley.text().to_string(),
+            t.galley.rect.translate(t.pos.to_vec2()),
+        )),
+        egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+        _ => {}
+    }
+}
+
 impl Rig {
+    /// The starter's song and a kick's track beside it, to key the ducker.
     fn new() -> Rig {
-        Rig::with(cantus_ui::starter_project()).0
+        let mut p = cantus_ui::starter_project();
+        let kick = p.make_track("Kick");
+        p.tracks.push(kick);
+        Rig::with(p).0
     }
 
     /// `project` as the app starts with it, Cedo on its first track's strip, its editor
@@ -95,6 +113,7 @@ impl Rig {
             strip,
             fx,
             mods: Modifiers::NONE,
+            screen: SCREEN,
             words: Vec::new(),
         };
         r.frames(3);
@@ -107,7 +126,7 @@ impl Rig {
     fn frame(&mut self, events: Vec<Event>) {
         self.t += 0.05;
         let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.screen)),
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events,
@@ -116,16 +135,6 @@ impl Rig {
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
         out.textures_delta.clear();
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
-            match shape {
-                egui::Shape::Text(t) => out.push((
-                    t.galley.text().to_string(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                )),
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
-                _ => {}
-            }
-        }
         self.words.clear();
         for c in &out.shapes {
             walk(&c.shape, &mut self.words);
@@ -606,4 +615,90 @@ fn the_recorder_reads_what_the_engine_runs() {
         !r.app.fx.cedo.recorder.live(),
         "at rest, the face asks for no frame"
     );
+}
+
+/// Every trigger with every band, in both languages, at the smallest window, 100 and 200 %:
+/// no word elided, none out of the face, none on another (`faces_words_fit`'s rule, which
+/// sees the state a fresh insert has).
+#[test]
+fn every_trigger_and_band_fits_in_both_languages() {
+    use cantus_ui::i18n::Locale;
+    use cantus_ui::views::fx::{demo_feed, frame, unit_view::set_view};
+    const WIDE: Vec2 = Vec2::new(2900.0, 1900.0);
+    let _t = turn();
+    set_view("cedo", "recorder");
+    let mut wrong = Vec::new();
+    for locale in [Locale::Es, Locale::En] {
+        for k in [0.75f32, 1.0, 2.0] {
+            let (mut r, _proc) = Rig::with(cantus_ui::starter_project());
+            set_view("cedo", "recorder");
+            cantus_ui::i18n::set_thread_locale(locale);
+            r.screen = WIDE;
+            frame::shell_of(EffectKind::Ducker).set_scale(&r.ctx, k);
+            for (trig, band) in (0..3).flat_map(|t| (0..3).map(move |b| (t, b))) {
+                r.set("trig", trig as f32);
+                r.set("band", band as f32);
+                r.set("xover", (band == 1) as u8 as f32);
+                r.set("swing", if trig == 1 { 0.4 } else { 0.0 });
+                demo_feed(&mut r.app, EffectKind::Ducker);
+                r.frames(3);
+                let key = egui::Id::new(("fx-editor", r.fx.0)).value();
+                let (w, _) = cantus_ui::views::workspace_device::shown(&r.ctx, key).unwrap();
+                let body = Rect::from_min_max(
+                    w.min + Vec2::new(0.0, 28.0 * k),
+                    w.max - Vec2::new(0.0, 24.0 * k),
+                );
+                let face = r.on_window(w.center());
+                let face: Vec<_> = face
+                    .iter()
+                    .filter(|(t, x)| !t.trim().is_empty() && body.contains(x.center()))
+                    .collect();
+                let tag = format!("{locale:?} {k} trig {trig} band {band}");
+                assert!(face.len() > 40, "{tag}: {} words", face.len());
+                let row = |x: &Rect| x.shrink2(Vec2::new(0.5, x.height() * 0.25));
+                for (i, (a, ra)) in face.iter().enumerate() {
+                    if a.ends_with('\u{2026}') || !body.expand(0.5).contains_rect(*ra) {
+                        wrong.push(format!("{tag}: «{a}» cut or out at {ra:?}"));
+                    }
+                    for (b, rb) in &face[i + 1..] {
+                        let x = row(ra).intersect(row(rb));
+                        if x.width() > 0.5 && x.height() > 0.5 {
+                            wrong.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    cantus_ui::i18n::set_thread_locale(Locale::En);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+impl Rig {
+    /// The words of the layer on top at `p`: the window's, not the app's behind it.
+    fn on_window(&mut self, p: Pos2) -> Vec<(String, Rect)> {
+        self.t += 0.05;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.screen)),
+            time: Some(self.t),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let app = &mut self.app;
+        let mut words = Vec::new();
+        let mut out = self.ctx.run_ui(input, |ui| {
+            app.frame(ui);
+            words.clear();
+            let Some(layer) = ui.ctx().layer_id_at(p) else {
+                return;
+            };
+            ui.ctx().graphics(|g| {
+                for c in g.get(layer).into_iter().flat_map(|l| l.all_entries()) {
+                    walk(&c.shape, &mut words);
+                }
+            });
+        });
+        out.textures_delta.clear();
+        words
+    }
 }
