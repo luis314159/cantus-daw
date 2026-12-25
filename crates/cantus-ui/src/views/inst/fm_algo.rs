@@ -221,11 +221,10 @@ fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
-/// The mono at the board's 600: the numbers on the glass.
+/// The mono at the board's 600 (Plex Mono SemiBold): the numbers on the glass — the ratios,
+/// the LCD's numbers to drag, the operators' corner numbers and the matrix's cell values.
 fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// The skin's condensed letters at 600 (`track` of the size between them), capitals when
