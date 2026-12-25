@@ -66,7 +66,7 @@ def over(inst, midi, dyn):
     if not e:
         return ""
     p = m.params(m.LATEST)
-    g = (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * e["gs"]
+    g = (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * m.rest_open(p, inst, midi, dyn) * e["gs"]
     return (f" scale={e['scale']!r} gamma={g!r} level={e['level']!r} held={e.get('held_db', -200.0)!r}"
             f" piv={e.get('piv', 0.0)!r}")
 

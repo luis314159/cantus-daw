@@ -202,7 +202,11 @@ pub fn by_dynamic(note: &NoteTable, inst: Instrument, d: f64) -> ByDynamic {
     let lerp = |x: f64, y: f64| if a == 0.0 { x } else { x + (y - x) * a };
     let (t0, t1) = (note.tune[i], note.tune[i + 1]);
     let midi = note.data.midi;
-    let g = |c: usize| data::GAMMA[c] + inst.terms(midi, c).dgamma;
+    // v64: the rest opening's factor on the breath (1: none)
+    let g = |c: usize| {
+        let t = inst.terms(midi, c);
+        (data::GAMMA[c] + t.dgamma) * t.rest
+    };
     ByDynamic {
         scale: lerp(t0[0], t1[0]),
         gamma: lerp(g(i) * t0[1], g(i + 1) * t1[1]),
@@ -239,7 +243,10 @@ pub fn by_dynamic_start(note: &NoteTable, inst: Instrument, d: f64) -> ByDynamic
     let step = LAW_LUFS[i] + (LAW_LUFS[i + 1] - LAW_LUFS[i]) * a - LAW_LUFS[k];
     ByDynamic {
         scale: t[0],
-        gamma: (data::GAMMA[k] + inst.terms(note.data.midi, k).dgamma) * t[1],
+        gamma: {
+            let tk = inst.terms(note.data.midi, k);
+            (data::GAMMA[k] + tk.dgamma) * tk.rest * t[1]
+        },
         level_db: t[2] + step,
         tilt: bd.tilt,
         held_db: t[3] + step,

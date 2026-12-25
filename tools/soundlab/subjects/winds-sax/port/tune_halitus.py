@@ -127,9 +127,10 @@ def mean_cents(run, sc, gs, f, midi):
 
 
 def gamma_of(inst, midi, dyn):
-    """The dynamic's mouth pressure with v21's offset for the note (what the scale multiplies)."""
+    """The dynamic's mouth pressure with v21's offset for the note, times v64's rest opening (what the
+    scale multiplies, as the engine's `by_dynamic` does)."""
     p = m.params(m.LATEST)
-    return p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)
+    return (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * m.rest_open(p, inst, midi, dyn)
 
 
 def held_terms(y, f, lv):

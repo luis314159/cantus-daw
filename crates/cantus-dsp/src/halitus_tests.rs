@@ -229,7 +229,7 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(al, 56, 4).noise_db, 3.5);
     assert_eq!(t(te, 50, 4).noise_db, -5.3); // v41 (round 13): v22's -4.0 less the level added
                                              // v35 (round 8): where v32-v33's vents moved the air the bore carries out
-    assert_eq!(t(al, 73, 2).noise_db, -15.0); // v61: 3 dB lower at 73 mf and ff (its h2's trim)
+    assert_eq!(t(al, 73, 2).noise_db, -13.0); // v61: 3 dB lower at 73 mf and ff; v64: mf 2 up
     assert_eq!(t(al, 73, 4).noise_db, -7.0);
     assert_eq!(t(al, 78, 4).noise_db, 0.5);
     assert_eq!(t(al, 78, 2).noise_db, -15.0);
@@ -237,7 +237,7 @@ fn round_five_terms_are_the_references_tables() {
     assert_eq!(t(te, 70, 0).noise_db, -10.0);
     assert_eq!(t(te, 65, 0).noise_db, 4.0);
     let j = Articulation::of(al, 73, 2.0).jitter;
-    assert!((j - crate::math::powf(10.0, -15.0 / 20.0)).abs() < 1e-12);
+    assert!((j - crate::math::powf(10.0, -13.0 / 20.0)).abs() < 1e-12); // v64: 73 mf -13
     assert_eq!(Articulation::of(te, 50, 2.0).jitter, 1.0);
     // v23: the leak's bands, none where the table says -100 dB or under
     assert_eq!(t(al, 56, 2).leak_db, [-54.0, -45.0]);
@@ -674,7 +674,53 @@ fn v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys() {
         (0.0, 0.02, 0.06, 0.04, 0.0)
     );
     assert_eq!((g(71, 0), g(71, 4)), (0.0, 0.0));
-    assert_eq!(data::VERSION, "v63");
+    assert_eq!(data::VERSION, "v64");
+}
+
+#[test]
+fn v64s_rest_opening_firms_the_altos_top_mf_and_nothing_else() {
+    use super::voice::by_dynamic;
+    // the alto's mf from 70 to 76: the rest opening's factor (1.18 from 71 to 75, half at 70 and 76)
+    // on the breath, its 1 / sqrt on the flow coefficient; every other cell, and the tenor, 1 and 1
+    // (77 at 1: from 1.05 its mf left the note's own bore for the scaled one, its p and f on their own)
+    let r = |inst: Instrument, midi, d| {
+        let t = inst.terms(midi, d);
+        (t.rest, t.zeta_mul)
+    };
+    assert_eq!(r(Instrument::Alto, 73, 2).0, 1.18);
+    let zm = r(Instrument::Alto, 73, 2).1;
+    assert!((zm * zm * 1.18 - 1.0).abs() < 1e-15);
+    assert_eq!(r(Instrument::Alto, 70, 2).0, 1.09);
+    assert_eq!(r(Instrument::Alto, 76, 2).0, 1.09);
+    for midi in 49..=80 {
+        for d in 0..5 {
+            if d == 2 && (70..=76).contains(&midi) {
+                continue;
+            }
+            assert_eq!(r(Instrument::Alto, midi, d), (1.0, 1.0), "alto {midi} {d}");
+        }
+    }
+    for midi in 44..=75 {
+        for d in 0..5 {
+            assert_eq!(
+                r(Instrument::Tenor, midi, d),
+                (1.0, 1.0),
+                "tenor {midi} {d}"
+            );
+        }
+    }
+    // the breath the voice plays: the dynamic's gamma with its offset, times the factor, times the
+    // tuned scale; f (3) reads ff's row, so it is untouched
+    let tb = tables();
+    let note = tb.inst(Instrument::Alto).note(73);
+    let t = note.tune[2];
+    let bd = by_dynamic(note, Instrument::Alto, 2.0);
+    assert_eq!(bd.gamma, (data::GAMMA[2] + 0.03) * 1.18 * t[1]);
+    let bd3 = by_dynamic(note, Instrument::Alto, 3.0);
+    assert_eq!(
+        bd3.gamma,
+        (data::GAMMA[3] + Instrument::Alto.terms(73, 3).dgamma) * note.tune[3][1]
+    );
 }
 
 #[test]
@@ -737,10 +783,11 @@ fn a_start_never_blends_two_registers_scales() {
             }
         }
     }
-    // the table (round 15) has four such pairs: alto G5 pp-p and p-mf (the scaled bore's lower
+    // the table (round 15) had four such pairs: alto G5 pp-p and p-mf (the scaled bore's lower
     // mode 1.71, the note's own 0.98, 1.71) and tenor D5 and E♭5 f-ff (own mode 1.01 / 0.99,
-    // lower mode 1.70 / 1.73 at ff)
-    assert_eq!(jumps, 78, "the places between two registers");
+    // lower mode 1.70 / 1.73 at ff). Round 29: alto G5 p on the scaled bore too (on its own it
+    // sounded an octave low in the coverage map), so two are left, the tenor's
+    assert_eq!(jumps, 40, "the places between two registers");
 }
 
 #[test]

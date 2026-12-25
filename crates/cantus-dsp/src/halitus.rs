@@ -48,6 +48,9 @@ pub mod resample;
 #[path = "halitus_tuning.rs"]
 pub mod tuning;
 #[cfg(test)]
+#[path = "halitus_cover_tests.rs"]
+mod cover_tests;
+#[cfg(test)]
 #[path = "halitus_golden_tests.rs"]
 mod golden_tests;
 #[path = "halitus_guard.rs"]
@@ -132,6 +135,12 @@ pub struct NoteTerms {
     /// as e^(−t/τ) after the release (full while the tongue holds the reed); A 0: none.
     pub burst_db: f64,
     pub burst_ms: f64,
+    /// v64: the reed's rest opening re the version's, as the factor `a` the embouchure divides
+    /// it by: the same mouth pressure `a` times nearer the closing pressure (the dynamic's gamma,
+    /// with its offset, times `a`) and the channel's flow coefficient times `zeta_mul` (1 / √a,
+    /// computed by the emitter). 1 and 1: none (every multiply then exact).
+    pub rest: f64,
+    pub zeta_mul: f64,
 }
 
 /// A calibration curve: dB at third-octave centres (interpolated in log frequency, held

@@ -214,10 +214,13 @@ def note_terms(p):
                 bu = tuple(bu) if bu and bu[0] else (0.0, 30.0)
                 air = m.air_db(p, inst, midi, d) if p["eq_partials"] else 0.0
                 ons = m.partials_db(p, inst, midi, d) if p["onset_follow"] and p["air_db"] else 0.0
+                ro = m.rest_open(p, inst, midi, d)     # v64: the reed's rest opening (1: none)
+                zm = 1.0 / math.sqrt(ro) if ro != 1.0 else 1.0
                 cells.append(f"NoteTerms {{ dgamma: {fl(dg)}, noise_db: {fl(nd)}, wander_z: {fl(wz)}, "
                              f"wander_g: {fl(wg)}, colour_fast: {fl(cf)}, colour_slow: {fl(cs)}, "
                              f"leak_db: [{fl(leak[0])}, {fl(leak[1])}], air_db: {fl(air)}, onset_db: {fl(ons)}, "
-                             f"oc_db: {fl(oc[0])}, oc_ms: {fl(oc[1])}, burst_db: {fl(bu[0])}, burst_ms: {fl(bu[1])} }}")
+                             f"oc_db: {fl(oc[0])}, oc_ms: {fl(oc[1])}, burst_db: {fl(bu[0])}, burst_ms: {fl(bu[1])}, "
+                             f"rest: {fl(ro)}, zeta_mul: {fl(zm)} }}")
             w("    [\n" + "".join(f"        {c},\n" for c in cells) + "    ],\n")
         w("];\n\n")
     w(f"/// v23's two leak bands (Hz): the low breath and the bright hiss.\npub const LEAK_BANDS: [(f64, f64); 2] = "

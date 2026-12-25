@@ -1331,6 +1331,118 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 29: the alto's partial-5 hole, the reed's rest opening; a map of every semitone (v64, DSP 48, 2026-12-24)
+
+**Where the hole comes from** (winds/w0 analysis 39.2). At 72-75 mf, partial 5 sat 21-30 dB under every
+take (ff 7-25). Each of the following was moved alone, watching the hole's depth (73 and 75, mf and ff,
+the radiated partial 5): the register vent (3 dB or less), the radiation, the bore (neither the modal nor
+the walked impedance has a zero near 5 f), the reed's resonance and the lip's load (under 1 dB), and a
+softer closure (the lay; it deepens the hole, so the closed fraction's sinc zero is not the cause). The
+mouthpiece volume moves the hole both ways but retunes the whole bore. Only the breath moves it one way:
+x1.04 / 1.08 / 1.12 / 1.25 takes 73 mf from -33.4 to -29.0 / -25.8 / -23.8 / -19.0 dB, the reed closed 23
+/ 25 / 27 / 32 % of the period. The hole is made at the source. Just past the beating threshold (gamma
+0.55 at mf) the reed's flow is nearly an even function of the pressure: its odd partials cancel, and h2
+is as strong as h1.
+
+**The fix: the reed's rest opening** (`rest_open`). The embouchure is firmer: the same mouth pressure sits
+a times nearer the closing pressure (gamma x a), the flow coefficient goes as the root of the opening
+over its stiffness (zeta / sqrt a), and the sound comes out a times smaller. The mf at 70-77 does not have
+to become ff for this: the operating point moves, not the breath. a = 1.18 is optimal at both mf and ff
+on calibration 73 (seed 7: mf 11.94 -> 10.47, ff 14.33 -> 13.48), so there is no lift per dynamic. The
+loaded mouth pressure lies inside Fuks & Sundberg's alto pressures (KTH, paper 1: 15-80 cm H2O, peaking
+at E♭4-G4, 4-6 cm between dynamics). gamma 0.62-0.67 lies inside the model's playing range (beating from
+1/2, extinction near 1). No published closed fraction for the alto's second register was found, and the
+two-step closed time 2·x0·f/c does not apply here (it gives more than 0.5).
+
+**The curve, and 77.** The first draw (1.18 from 71 to 76, down to 1.09 at 77) sent 77 mf onto the scaled
+bore's lower mode (scale 1.65, where 78 plays), while its p, f and ff stayed on the note's own bore: a
+change of instrument in the middle of a crescendo. The engine's register test caught it (116 places
+between two registers instead of 78). 77 flips from a = 1.05 (1.04 holds; seeds 11-13). The curve now
+comes down as it goes up: 1 at 69, 1.09 at 70, 1.18 from 71 to 75, 1.09 at 76, 1 at 77. **77 keeps its
+partial-5 hole** (-28 dB re h1 at every a that holds its bore). mf only: the same curve at ff read worse
+on held-out 70 and 72 ff at three seeds of four, so ff keeps v63's. The firmer reed left 73 mf's air
+between the partials 0.6-3.8 dB lower (the listener's DRY at 1-2 kHz on two seeds of four), so 73 mf's
+turbulence knot comes up 2 dB (-15 -> -13), the least that clears it.
+
+| alto mf, the yardstick (JND), v63 -> v64 | seed 7 | seed 11 | seed 12 | seed 13 |
+|---|---|---|---|---|
+| calibration 73 | 11.94 -> 10.47 | 11.92 -> 10.26 | 11.78 -> 10.37 | 12.15 -> 10.94 |
+| held out (70, 72, 75), median | 12.61 -> 10.88 | 12.56 -> 10.98 | 12.66 -> 10.80 | 12.89 -> 11.40 |
+| spent fresh (71, 74, 76, 77), median | 13.25 -> 12.05 | 13.20 -> 12.05 | 13.30 -> 11.95 | 13.60 -> 12.50 |
+
+70 mf alone: +0.02 / +0.09 / -0.01 / +0.12 (neutral to slightly worse). 77 mf: 15.9 / 15.8 / 15.8 / 16.0,
+as v63. 76 mf (a = 1.09): 14.2 -> 13.2 at seed 7 (12.0 at 1.18). The fresh figures read before the curve
+came down at 77 are dropped. **No untouched check exists for mf**: fresh2 has no mf take. The owner's
+blind page decides (`escucha-saxo-r29.html`, held by the coordinator).
+
+The partials the fit did not use (the first draw's 70-77 cells; `colour28.py`): h2 came down in 16 cells
+of 16 and h3 rose in 15 of 16, as the cause predicts. h7 rose in only 10 of 16. h4 and h6 fell, where the
+takes want them up: the operating point trades evens for odds, and the takes have both. The mf attack
+(`onset25.py`, seeds 11-13) is better at 72, 73 and 75 on every seed, and 0.1-0.15 worse at 70. The
+listener's battery at 73 mf: BLUNT on 4 seeds of 4 (v63: 3).
+
+**h1 at ff from 75 up (item 2) has another cause.** No move of the source raises it more than 0.6-1.5 dB
+(the takes want +6 to +9). In the mouthpiece h1 holds; the radiated sound loses it to the ff radiation
+filter, 7 dB brighter at 2-4 f than mf's. Not this round.
+
+**Alto G5 (79) p** played on its own bore (scale 0.98) between a pp and an mf on the scaled bore. It never
+sounded its note in the map (an octave low on every seed, at p and halfway to mf). It is tuned again from
+the scaled start (`retune_cells.py --starts 1.71`: scale 1.707, 6 seeds of 6), where the reference plays
+it. The table's register pairs fall from four to two (tenor D5 and E♭5 f-ff).
+
+**mf stays mf: the level** (`rust-work/r25/tools/lufs29.py`, `level29.py`; seeds 11-13). The retune put
+the mf at 72-77 on the tuner's law (-18 LUFS held), but the p and f there sit 1-6 dB under the law, as in
+DSP 47. Held, DSP 48 against 47: p and f equal to the bit, mf +0.9, +2.0, +2.2, +2.7, +5.7, +2.7 dB at 72-77,
+so mf came out louder than f at 73 (-0.5), 75 (-0.4), 76 (-4.0) and 77 (-1.9). In a phrase at mf (each
+note's K-weighted held level), 72-77 stood out from 69-71 and 78-80 by +0.4 to +0.9 dB; the takes (GS Raúl,
+TinySOL) by -2.6 and -0.5, DSP 47 by -1.8 to -2.3. The mf level and held level at 72-77 are moved back to
+DSP 47's loudness by exactly those amounts (`port/relevel_cells.py`: the gain only; every other number of
+the table kept to the bit, the pivot does not depend on the gain). 76 is quiet at every dynamic (p -26.9, f
+-21.9 LUFS held), as in DSP 47 and unlike the takes: the next pass (round 29b) sets the alto's level from
+the takes' note-to-note loudness.
+
+**Alto 73 mf's attack** (the battery's BLUNT on 3 seeds of 4, 2 before): the takes rise in 40 and 44 ms
+(GS Raúl) and 88 ms (TinySOL); DSP 48 in 64-84 ms (DSP 47 52-66), inside their range. Its peak over the
+held level is +0.5 to +1.0 dB (DSP 47 +0.8 to +1.2; the takes +0.9 to +3.4). A small known cost of v64,
+taken into round 30 (the starts).
+
+**The coverage map** (`rust-work/r25/tools/cover29.py`; every semitone of both ranges; pp, p, mf, f, ff and
+halfway between each two; mf with the jaw's vibrato; 8 seeds; 1.5 s held; 5 120 renders. Slurs of a
+semitone, a fifth and an octave across the register key and across the top's change of bore, up and back,
+at mf; 192 notes). G8 reads twelve notes (alto 56 61 66 68 73 78, tenor 46 50 55 60 65 70) at five
+dynamics; this map reads all 64. The real takes' starts at the register notes (`takeonset29.py`, 107
+takes): only one starts an octave off for more than 40 ms (50 ms).
+
+- **Slurs: 192 of 192 clean** (the wrong octave at most 10 ms; DSP 43's crossings hold).
+- **The second register's first notes start in the first** (period 2T): alto 65 for 50-70 ms at every
+  dynamic on every seed; tenor 60 for 120-150 ms, 61 for 80-110, 62 for 60-80, 72-73 for 90-150; and 74-75
+  speak in 160-1 010 ms. The reference does the same. The cause is round 30's (below).
+- **Alto, held notes leaving their octave**: 49, 51, 52, 54-57 at mf-ff on some seeds go to the octave
+  above for 40-920 ms (52 mf seed 2 from 0.7 s on, odd/even -26 to -33 dB). 55 ff starts in the octave
+  above for 110-370 ms on 6 seeds of 8. 76 f-ff and 77 at every dynamic take 60-110 ms to settle (voiced
+  off the note). All of this was there before v64.
+- **Tenor**: 66 pp/p leaves its note for 140 ms on 3 seeds of 8; 68 pp on 5; 71 mf on 2. These are
+  reported, not changed.
+- **The test** (`halitus_cover_tests.rs`): a smaller map runs in the normal suite. It reads one seed, the
+  marks at every note, and the in-between dynamics, vibrato, a swell from p to ff, a bend of a semitone
+  either way and the slurs beside every change of register or bore. It sits under a list of known faults
+  (alto 65, tenor 60-62, 66, 74, 75). The list must shrink: a known note that passes fails the test.
+  `CANTUS_HALITUS_COVER=full` reads 8 seeds and every case at every note. The top note bends down only (a
+  semitone up is past the range; alto 80 lost its note for 310 ms there).
+
+- **`DSP_VERSION` 48.** `NoteTerms::rest` and `zeta_mul` (emitted; 1 and 1 everywhere but alto mf 70-76);
+  the player smooths the flow coefficient as it does the breath. The alto's mf at 69-77 and 79 p tuned
+  again. No golden moved (alto 0x2496637ac28de035, tongued 0x2753cc8b1d9b7455, tenor 0x82ff52686c7af2e5):
+  the phrases do not reach those cells. The tenor is bit-identical (its factors are 1 and 1).
+- **Tests:** cantus-dsp halitus 40/40 (with the coverage test), cantus-core halitus 2, the engine's halitus_image 1,
+  inst_contract 59, inst_halitus 7, null_tests 26, rt_memory 1; clippy and fmt clean; the CPU ratio 1.18 (1.07-1.25);
+  G8 60/60 on 16 seeds (core 36/36); the battery 20 gate failures against DSP 47's 18 (alto 73 mf BLUNT on 3 seeds
+  of 4 instead of 2, above); slurs across 70-78 clean on seeds 11-13; the winds suite 53/53. The map at 76-80 on
+  8 seeds at every in-between velocity: 78-80 clean, 79 now at every velocity; 77 as in DSP 47 (every case starts
+  through 100-110 ms of unclear pitch, and between mf and f it rises to the octave above for 60-440 ms on all 8
+  seeds, which the Rust test's stricter octave reading does not see: round 30's); 76 between mf and f now starts
+  as its f does (50-70 ms of unclear pitch before 70 ms, 6 seeds of 8), settling when DSP 47's did.
+
 ## Round 28: a new fresh set, the seeds, the p attack (v63, DSP 47, 2026-12-24)
 
 **What is still unread** (winds/w0 analysis 38.1, written before any fit). Every alto note 49-80 had

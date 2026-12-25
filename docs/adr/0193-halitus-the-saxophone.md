@@ -380,6 +380,20 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 29** (`DSP_VERSION` 48, the reference's v64): **the alto's top mf, the reed's rest
+  opening.** The partial-5 hole at 70-77 is made in the reed's flow: just past the beating
+  threshold the flow is nearly even in the pressure, so its odd partials cancel. The vent, the
+  radiation, the bore, the reed's resonance and a softer closure were each ruled out alone. At mf
+  the embouchure is firmer (`NoteTerms::rest`, `zeta_mul`): gamma x a, zeta / sqrt a, the sound
+  / a, with a = 1.18 from 71 to 75, 1.09 at 70 and 76, and 1 at 69 and 77. 77 flips to the scaled
+  bore from a = 1.05, so it keeps its hole rather than change bore inside a crescendo. ff keeps
+  v63's (the same curve read worse on held out). Calibration 73 mf and held-out mf are better on
+  all four paired seeds. 79 p moves to the scaled bore, where its neighbours play (on its own bore
+  it sounded an octave low). The retune had put mf at 72-77 on the loudness law while p and f there sit
+  under it, so mf came out louder than f at 73 and 75-77; the mf level there is put back at DSP 47's
+  loudness (the gain only, `relevel_cells.py`). A coverage map of every semitone, dynamic and gesture now runs in
+  the suite (`halitus_cover_tests.rs`) under a list of the faults left open: the second
+  register's first notes start in the first (alto 65, tenor 60-62); tenor 66, 74 and 75.
 - **Round 28** (`DSP_VERSION` 47, the reference's v63): **the alto's p attack.** Weresax's p, the
   only p source, is a light tongued p rising in 16-50 ms (its files are cut below the rise; both
   round robins and microphones agree); the model's p rose in 143-187 ms. The p settle is 0.2 over

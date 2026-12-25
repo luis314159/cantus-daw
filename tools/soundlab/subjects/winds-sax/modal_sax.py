@@ -525,7 +525,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False, air_shape=None,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False, air_shape=None, rest_open=None,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -1239,7 +1239,26 @@ VERSIONS["v63"] = dict(
                      "p": [(56, 0.2, 40.0), (73, 0.2, 40.0), (78, 0.75, 100.0)],
                      "mf": (0.206, 90.0), "ff": (0.06, 80.0)},
             "tenor": {"mf": (0.206, 90.0), "ff": (0.06, 80.0)}})
-LATEST = "v63"
+# v64 (round 29, analysis 39): the alto's mf at the top notes, the reed's rest opening (`rest_open`). The
+# partial-5 hole at 70-77 is made in the reed's flow: just past the beating threshold the flow is nearly an
+# even function of the pressure and its odd partials cancel (h2 as strong as h1; the vent, the radiation,
+# the bore, the reed's resonance and a softer closure ruled out one at a time). The same mouth pressure
+# nearer the closing pressure (the embouchure firmer): gamma x a, zeta / sqrt(a), the sound / a. One curve,
+# 1 at 69 and 77, 1.18 from 71 to 75 (fitted on calibration 73 at seed 7: mf 11.94 -> 10.47 JND). The same
+# curve at ff fitted 73 too but read worse on held-out 70 and 72 ff at three seeds of four: ff keeps v63's.
+# The curve's first draw went down to 1.09 at 77: there 77 mf no longer spoke on its own bore but on the
+# scaled bore's lower mode (scale 1.65, where 78 plays) while its p, f and ff stayed on the note's own, a
+# change of instrument in the middle of a crescendo. 77 flips from a = 1.05 (1.04 holds; seeds 11-13), so
+# the curve comes down as it goes up, 1.18 at 75, 1.09 at 76, 1 at 77: 77 keeps its partial-5 hole.
+# The firmer reed left 73 mf's air between the partials 0.6-3.8 dB lower (the listener's DRY at 1-2 kHz on
+# two seeds of four): the turbulence's knot at 73 mf 2 dB up (-15 -> -13), the least that clears it.
+VERSIONS["v64"] = dict(rest_open={"alto": {"mf": [(69, 1.0), (70, 1.09), (71, 1.18), (75, 1.18), (76, 1.09),
+                                                  (77, 1.0)]}})
+VERSIONS["v64"]["noise_note_db"] = {
+    "alto": {**VERSIONS["v61"]["noise_note_db"]["alto"],
+             "mf": [(56, 0.0), (61, 3.5), (66, 2.5), (68, -0.5), (73, -13.0), (78, -15.0)]},
+    "tenor": VERSIONS["v61"]["noise_note_db"]["tenor"]}
+LATEST = "v64"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
 # the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
@@ -1706,6 +1725,19 @@ def load_eq(inst, which=True, dyn=None, midi=None, split=False):
     return np.array(d["fc"], float), pick(d)
 
 
+def rest_open(p, inst, midi, dyn):
+    """Round 29 (analysis 39): the reed's rest opening re the version's, as the factor a it divides the
+    opening by (the embouchure firmer: a > 1). The closing pressure falls with the opening, so the same
+    mouth pressure is a times nearer it (gamma x a), the reed channel's flow coefficient goes as the
+    root of the opening over its stiffness (zeta / sqrt(a)), and the pressures, in units of the closing
+    pressure, come out a times smaller (the sound / a). `rest_open`: {inst: {class: [(midi, a), ...]}},
+    straight lines between the points, 1 outside; p reads pp's row, f ff's. None: 1 everywhere."""
+    ro = (p.get("rest_open") or {}).get(inst, {}).get({"p": "pp", "f": "ff"}.get(dyn, dyn))
+    if not ro:
+        return 1.0
+    return float(np.interp(midi, [w[0] for w in ro], [w[1] for w in ro], left=1.0, right=1.0))
+
+
 def gamma_offset(p, midi, inst, dyn):
     """v21: the mouth pressure per note, an offset on the class's (`gamma_note`: [(midi, d
     gamma), ...] per instrument and class; the soft second register needs a firmer breath)."""
@@ -1760,6 +1792,10 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         p = dict(p, _midi=midi, onset_noise=onz.get(inst) if isinstance(onz, dict) and inst in onz else onz)
     gamma, zeta, noise, tongue, detune, breath, cmul = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
+    ro = rest_open(p, inst, midi, dyn)
+    if ro != 1.0:                 # round 29: the reed's rest opening (gamma x a, zeta / sqrt(a))
+        gamma = gamma * ro
+        zeta = zeta / math.sqrt(ro)
     if p["gamma2"] != 1.0 and v.register == 2:   # r25 trial: the second register nearer its threshold
         gamma = gamma * p["gamma2"]
     top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]
@@ -1962,6 +1998,10 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
                 leak += ref * 10 ** (ldb / 20) * np.maximum(bs, 0.0) * held_draw(lambda k, s, j=j, lo=lo, hi=hi: band_noise(k, seed + 9 + 2 * j + s, lo, hi, SR), len(y), nro, SR)
         if np.any(leak):
             info["leak"] = leak * 10 ** (p["level_db"][dyn] / 20)
+    if ro != 1.0:                 # round 29: the pressures in units of a closing pressure a times lower
+        y = y / ro
+        if info.get("leak") is not None:
+            info["leak"] = info["leak"] / ro
     if p["shimmer_db"]:           # cycle to cycle: the breath's turbulence on the level
         y = y * 10 ** (p["shimmer_db"] * held_draw(lambda k, s: band_noise(k, seed + 7 + s, 40.0, 1500.0, SR), len(y), nro, SR) / 20)
     y = y * 10 ** (p["level_db"][dyn] / 20)

@@ -87,6 +87,9 @@ pub struct Articulation {
     /// v39: the held note's bloom, the two neighbour dynamics and the weight of each (their
     /// shares and times in [`data::BLOOM`]).
     pub bloom: [(usize, f64); 2],
+    /// v64: the reed channel's flow coefficient re [`data::ZETA`] (the rest opening's 1 / √a);
+    /// 1: none.
+    pub zeta_mul: f64,
 }
 
 impl Articulation {
@@ -139,6 +142,7 @@ impl Articulation {
                 (t1.burst_ms, t1.burst_db * a),
             ],
             bloom: [(i, 1.0 - a), (i + 1, a)],
+            zeta_mul: lerp(t0.zeta_mul, t1.zeta_mul),
         }
     }
 
@@ -167,6 +171,7 @@ impl Default for Articulation {
             onset: [(50.0, 0.0), (50.0, 0.0)],
             burst: [(30.0, 0.0), (30.0, 0.0)],
             bloom: [(0, 0.0), (1, 0.0)],
+            zeta_mul: 1.0,
         }
     }
 }
@@ -259,6 +264,9 @@ pub struct Player {
     aire: f64,
     trim: f64,
     trim_target: f64,
+    /// v64: the flow coefficient's factor, smoothed toward its target as the mouth pressure is.
+    zm: f64,
+    zm_target: f64,
     /// v18: the tongue's push, and the accent's gain − 1 and its instrument.
     push: f64,
     accent: f64,
@@ -305,6 +313,8 @@ impl Player {
             aire: 1.0,
             trim: 1.0,
             trim_target: 1.0,
+            zm: 1.0,
+            zm_target: 1.0,
             push: 0.0,
             accent: 0.0,
             acc_inst: 0,
@@ -343,6 +353,8 @@ impl Player {
         self.aire = db(aire_db);
         self.trim = db(art.trim_db);
         self.trim_target = self.trim;
+        self.zm = art.zeta_mul;
+        self.zm_target = art.zeta_mul;
         self.noise_gain = data::NOISE.max(data::SEED_NOISE) * self.aire * self.trim;
         self.push = art.push;
         self.accent = if art.accent_db != 0.0 {
@@ -436,6 +448,7 @@ impl Player {
     /// start's.
     pub fn set_dynamic(&mut self, gamma: f64, art: &Articulation) {
         self.g_target = gamma;
+        self.zm_target = art.zeta_mul;
         self.art = Articulation {
             push: self.art.push,
             accent_db: self.art.accent_db,
@@ -469,6 +482,9 @@ impl Player {
         if self.trim != self.trim_target {
             self.trim += (self.trim_target - self.trim) * k;
             self.noise_gain = data::NOISE.max(data::SEED_NOISE) * self.aire * self.trim;
+        }
+        if self.zm != self.zm_target {
+            self.zm += (self.zm_target - self.zm) * k;
         }
         // v20's drift, drawn at 100 Hz and interpolated
         let fr = self.dc as f64 / DRIFT_EVERY as f64;
@@ -622,7 +638,7 @@ impl Player {
             None => 1.0,
         };
         let g = self.g0 * env * stop * (1.0 + wg);
-        let zeta = data::ZETA * (1.0 + wz);
+        let zeta = data::ZETA * self.zm * (1.0 + wz);
         let mut noise = self.noise_gain * self.flow.next();
         // v58: the burst of air at the tongue's release, until it has gone (12 time constants)
         if self.art.burst[0].1 != 0.0 || self.art.burst[1].1 != 0.0 {
