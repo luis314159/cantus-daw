@@ -1,1 +1,12 @@
 # Round 51's Libra face (docs/round51/faces6.md).
+face.libra.new = Fiel
+face.libra.tuner = Afinador
+face.libra.cents = cents
+face.libra.gonio = Goniómetro
+face.libra.as_set = balance y anchura fijados
+face.libra.output = Salida
+face.libra.polarity = Polaridad
+face.libra.invert = Invertir
+face.libra.arrives = Cuándo llega
+face.libra.ref_tip = El La de referencia del afinador
+face.libra.ref_how = Arrastra arriba y abajo, o haz doble clic para escribirlo (415 a 466 Hz).

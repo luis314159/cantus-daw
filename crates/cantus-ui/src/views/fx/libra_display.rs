@@ -35,9 +35,9 @@ pub struct View {
     pub voiced: f32,
     /// The needle's cents, eased.
     pub needle: f32,
-    trail: VecDeque<[f32; 2 * POINTS]>,
+    pub(super) trail: VecDeque<[f32; 2 * POINTS]>,
     trail_block: f32,
-    corr: f32,
+    pub(super) corr: f32,
     drag: Option<(f32, f32, Pos2)>,
 }
 

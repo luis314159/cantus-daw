@@ -1,1 +1,12 @@
 # Round 51's Libra face (docs/round51/faces6.md).
+face.libra.new = True
+face.libra.tuner = Tuner
+face.libra.cents = cents
+face.libra.gonio = Goniometer
+face.libra.as_set = balance, width as set
+face.libra.output = Output
+face.libra.polarity = Polarity
+face.libra.invert = Invert
+face.libra.arrives = When it arrives
+face.libra.ref_tip = The tuner's reference A
+face.libra.ref_how = Drag up and down, or double-click to type it (415 to 466 Hz).
