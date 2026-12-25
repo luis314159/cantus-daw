@@ -440,14 +440,36 @@ impl<'a> Cell<'a> {
             v = self.default;
             done = true;
         }
-        if let Some(x) = typing_with(
+        // A cell with no unit of its own but a readout that has one (a macro's 0 … 1 read
+        // as «35 %»): the words typed are mapped back through the readout itself, so «35»
+        // is 35 % and not the top of the travel. A cell with a unit reads them in it.
+        let through_readout = self.unit.is_empty() && self.format.is_some();
+        let read = |words: &str| {
+            if through_readout {
+                let mut now = String::new();
+                self.write(start, &mut now);
+                crate::kit::typed_value::read_typed(
+                    words,
+                    &now,
+                    &|v, b| self.write(v, b),
+                    min,
+                    max,
+                    taper,
+                )
+                // A readout with no number in it (a name): the words as typed, as before.
+                .or_else(|| cantus_core::fx::readout::parse_readout(words, self.unit))
+            } else {
+                cantus_core::fx::readout::parse_readout(words, self.unit)
+            }
+        };
+        if let Some(x) = typing_read(
             ui,
             &resp,
             pill,
             s,
-            self.unit,
             |b| self.write(start, b),
             open,
+            read,
         ) {
             v = x;
             done = true;
@@ -571,6 +593,22 @@ pub(crate) fn typing_with(
     current: impl FnOnce(&mut String),
     open: bool,
 ) -> Option<f32> {
+    typing_read(ui, resp, pill, s, current, open, |words| {
+        cantus_core::fx::readout::parse_readout(words, unit)
+    })
+}
+
+/// [`typing_with`], the words committed read by `read` (a cell that maps them back through
+/// its own readout).
+pub(crate) fn typing_read(
+    ui: &mut Ui,
+    resp: &Response,
+    pill: Rect,
+    s: &Style,
+    current: impl FnOnce(&mut String),
+    open: bool,
+    read: impl FnOnce(&str) -> Option<f32>,
+) -> Option<f32> {
     let id = resp.id.with("typing");
     if open {
         let mut text = String::new();
@@ -602,9 +640,7 @@ pub(crate) fn typing_with(
             ui.data_mut(|d| d.remove::<Typed>(id));
             // The readout untouched sets nothing (it would round the value and end a
             // host undo step).
-            edited
-                .then(|| cantus_core::fx::readout::parse_readout(&typed.0, unit))
-                .flatten()
+            edited.then(|| read(&typed.0)).flatten()
         }
         Some(crate::kit::field::Event::Cancel) => {
             ui.data_mut(|d| d.remove::<Typed>(id));

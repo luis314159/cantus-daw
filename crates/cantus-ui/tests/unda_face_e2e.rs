@@ -112,6 +112,39 @@ impl Rig {
         }
     }
 
+    /// Ctrl+click at `at` (the cell's typing field opens), `text` typed and Enter.
+    fn type_into(&mut self, at: egui::Pos2, text: &str) {
+        let cmd = egui::Modifiers::COMMAND;
+        let mut ev = vec![egui::Event::ModifiersChanged(cmd), egui::Event::PointerMoved(at)];
+        self.frame(std::mem::take(&mut ev));
+        for pressed in [true, false] {
+            self.frame(vec![
+                egui::Event::ModifiersChanged(cmd),
+                egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: cmd,
+                },
+            ]);
+        }
+        self.frame(vec![egui::Event::ModifiersChanged(egui::Modifiers::NONE)]);
+        self.idle(2);
+        for ch in text.chars() {
+            self.frame(vec![egui::Event::Text(ch.to_string())]);
+        }
+        for pressed in [true, false] {
+            self.frame(vec![egui::Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }]);
+        }
+        self.idle(3);
+    }
+
     fn button(&mut self, at: egui::Pos2, pressed: bool) {
         self.frame(vec![egui::Event::PointerButton {
             pos: at,
@@ -544,4 +577,41 @@ fn the_densest_cloud_costs_about_what_the_table_costs() {
         r.hits().grains,
         cloud / table
     );
+}
+
+/// Unda's macros are cells with no unit of their own (`.unit` is never set on the frame
+/// face): the words typed are read through the readout, «35 %», so «35» and «35 %» are 35 %,
+/// «0» the bottom and «100» the top — it once set 100 % for «35». A number with a unit in
+/// its readout (the cutoff, «300 Hz») is read in that unit the same way.
+#[test]
+fn a_macro_without_a_unit_reads_what_is_typed_as_its_readout_does() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let names = r.names();
+    let key = names
+        .iter()
+        .find(|n| n.starts_with("macro") && n[5..].parse::<u8>().is_ok())
+        .cloned()
+        .unwrap_or_else(|| panic!("a macro on the face: {names:?}"));
+    let cell = r.control(&key);
+    let knob = egui::pos2(cell.left() + cell.height() * 0.5, cell.center().y);
+    for (typed, want, read) in [
+        ("35", 0.35f32, "35 %"),
+        ("0", 0.0, "0 %"),
+        ("35 %", 0.35, "35 %"),
+        ("100", 1.0, "100 %"),
+    ] {
+        r.type_into(knob, typed);
+        let v = r.get(&key);
+        assert!(
+            (v - want).abs() < 0.006,
+            "«{typed}» typed into {key} set {v}"
+        );
+        assert_eq!(r.value(&key), read, "«{typed}» typed into {key}");
+    }
+    r.set("flt1.cutoff", 300.0);
+    let at = r.control("flt1.cutoff").center();
+    r.type_into(at, "440");
+    let v = r.get("flt1.cutoff");
+    assert!((v - 440.0).abs() < 2.0, "440 typed into the cutoff set {v}");
 }

@@ -589,3 +589,18 @@ fn a_macro_typed_35_is_35_percent() {
     assert!((v - 0.35).abs() < 0.006, "35 typed into {key} set {v}");
     assert_eq!(r.value(&key), "35 %");
 }
+
+/// A cell with a unit of its own (Release, in ms) reads what is typed in that unit, as it did
+/// before a macro's typing went through its readout: the shared path has not moved.
+#[test]
+fn a_value_typed_into_a_cell_with_its_unit_is_read_in_it() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let at = r.control("str.release").center();
+    r.type_into(at, "300");
+    let v = r.get("str.release");
+    assert!((v - 300.0).abs() < 0.5, "300 typed into Release set {v}");
+    r.type_into(at, "45 ms");
+    let v = r.get("str.release");
+    assert!((v - 45.0).abs() < 0.5, "45 ms typed into Release set {v}");
+}
