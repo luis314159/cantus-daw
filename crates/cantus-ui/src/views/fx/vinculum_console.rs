@@ -435,7 +435,7 @@ fn key_field(
     let id = ui.id().with("vinculum-console-key");
     let resp = ui.interact(rect, id, Sense::click());
     let name = frame::tr("vinculum.l.key");
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, name));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let open_id = id.with("open");
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
     if resp.clicked() {

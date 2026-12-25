@@ -250,7 +250,7 @@ pub fn step(
     let now = st.at(host.spec());
     let word = frame::tr(st.values[now]);
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, format!("{name}: {word}"))
+        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("{name}: {word}"))
     });
     let learnt = controls::stepped_offer(ui, s, host, st.key, name, &resp);
     let mut hover = resp.hovered() || resp.dragged();

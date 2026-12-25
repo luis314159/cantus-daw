@@ -459,7 +459,8 @@ fn the_console_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!((side(&r), r.lamp("vinculum.d.key")), (None, Some(false)));
     r.click(field.center());
     let own = r.word("Its own input").expect("the list is open");
-    assert!(own.top() > field.top(), "under its field: {own:?}");
+    // Over or under the field, wherever the window has the room.
+    assert!(!field.intersects(own), "beside its field: {own:?}");
     r.click(own.center() + Vec2::new(0.0, own.height().max(18.0) * 1.3));
     assert!(side(&r).is_some(), "a strip chosen: {:?}", r.all());
     r.frames(1);
@@ -541,7 +542,8 @@ fn the_console_reads_what_the_engine_runs() {
         r.app.fx.vinculum.held_peak() >= deepest * 0.5,
         "the peak is held"
     );
-    assert!(r.app.fx.vinculum.history_len() > 60, "the history fills");
+    // Eighty frames at 1/60 s at the least, a point each 1/30 s.
+    assert!(r.app.fx.vinculum.history_len() >= 36, "the history fills");
 
     // Stopped: the tail dies while the blocks still run, the needles come home, the history
     // holds, and the face asks for no frame.
@@ -564,5 +566,5 @@ fn the_console_reads_what_the_engine_runs() {
         held,
         "nothing moves at rest"
     );
-    assert!(v.history_len() > 60, "the history holds (ADR 0192)");
+    assert!(v.history_len() >= 36, "the history holds (ADR 0192)");
 }
