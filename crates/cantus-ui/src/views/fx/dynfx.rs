@@ -251,16 +251,17 @@ impl ColumnHistory {
     }
 }
 
-/// A signed share as a percentage with its sign: `+80%`, `−35%`, `0%`.
+/// A signed share as a percentage with its sign: `+80 %`, `−35 %`, `0 %` (the unit apart,
+/// as every value in the kit, so the unit gap and its ink apply).
 pub fn signed_pct(v: f32, b: &mut String) {
     use std::fmt::Write as _;
     let p = (v * 100.0).round();
     if p > 0.0 {
-        let _ = write!(b, "+{p:.0}%");
+        let _ = write!(b, "+{p:.0} %");
     } else if p < 0.0 {
-        let _ = write!(b, "\u{2212}{:.0}%", -p);
+        let _ = write!(b, "\u{2212}{:.0} %", -p);
     } else {
-        b.push_str("0%");
+        b.push_str("0 %");
     }
 }
 

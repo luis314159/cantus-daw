@@ -70,6 +70,8 @@ fn the_editor_paints_its_cards() {
         "full",
         "highs",
         "lows",
+        // The kit lays a value out as its number and its unit, the gap as spacing (not a
+        // character), so the painted words read «+60%» while the readout is «+60 %».
         "+60%",
         "not a threshold",
         "no latency",
@@ -237,4 +239,18 @@ fn the_key_field_reads_as_its_list() {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     assert!(text.contains("Su propia señal"), "{text}");
     assert!(!text.contains("Su propia entrada"), "{text}");
+}
+
+/// The signed share is written with its unit apart (round 51: «+60%» was glued on Impetus's
+/// heroes), so the kit's unit gap and ink apply to it as to every other value.
+#[test]
+fn a_signed_share_keeps_its_unit_apart() {
+    let say = |v: f32| {
+        let mut b = String::new();
+        cantus_ui::views::fx::dynfx::signed_pct(v, &mut b);
+        b
+    };
+    assert_eq!(say(0.6), "+60 %");
+    assert_eq!(say(-0.35), "\u{2212}35 %");
+    assert_eq!(say(0.0), "0 %");
 }
