@@ -8,13 +8,7 @@
 //! the follower and the drawn curve, each a key with its depth and a live bar, the chosen
 //! one drawn in time with the song beside its controls. Under them **the filter** (A or B,
 //! as chosen on the display or the keys) and **the output**.
-//!
-//! Round 51 (sixth batch, ADR 0190's way) gave it a face of its own, **the sieve**
-//! (`cribrum_criba.rs`, the approved board `docs/round51/faces6/cribrum-A.png`): the movers in
-//! a column with their leads into the glass, both filters at once in the deck. The cards above
-//! stay as *Classic* in the ⋯ menu (`unit_views`: `{"cribrum": "classic"}`).
 
-use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -28,11 +22,6 @@ use cantus_dsp::cribrum::filter::{effective, Mode, MODELS};
 use cantus_dsp::cribrum::{t, CribrumSettings};
 use egui::{pos2, vec2, Pos2, Rect, Sense};
 
-/// The sieve, the face of round 51.
-#[path = "cribrum_criba.rs"]
-pub mod criba;
-#[path = "cribrum_criba_glass.rs"]
-mod criba_glass;
 #[path = "cribrum_curve.rs"]
 mod curve;
 #[path = "cribrum_display.rs"]
@@ -41,12 +30,6 @@ mod display;
 mod movement;
 
 pub(crate) const KIND: EffectKind = EffectKind::AutoFilter;
-
-/// Its two faces: the sieve (the default) and the cards before it.
-pub const FACES: Faces = Faces {
-    unit: "cribrum",
-    own: ("criba", "face.cribrum.new"),
-};
 
 /// Factory presets: data (`presets/effects/autofilter.toml`, ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -78,10 +61,6 @@ pub struct State {
     pub lane: Option<Rect>,
     /// A colourway chosen in the ⋯ menu this frame, for the host to keep.
     colourway: Option<&'static str>,
-    /// What the sieve remembers (round 51).
-    pub criba: criba::Criba,
-    /// A face chosen in the ⋯ menu this frame, for the host to keep.
-    view: Option<&'static str>,
 }
 
 /// Cribrum's editor in Cantus's own window: the host is the project.
@@ -110,10 +89,6 @@ pub fn framed(
             app.set_unit_colourway(name, id);
         }
     }
-    // The face chosen is the user's for every Cribrum, kept in the settings.
-    if let Some(id) = st.view.take() {
-        app.set_unit_view(FACES.unit, id);
-    }
     app.fx.cribrum = st;
     out
 }
@@ -137,18 +112,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let chip: Vec<&str> = std::iter::once(chip_lat.as_str())
         .chain(chip_os.as_deref())
         .collect();
-    // The ⋯ menu: the faces (ADR 0190), then the colourways (ADR 0127 §Colourways), each
-    // row with its swatch.
-    let classic = FACES.classic();
-    let rows = FACES.rows();
-    let faces = Faces::more(&rows);
+    // The ⋯ menu's colourways (ADR 0127 §Colourways), each row with its swatch.
     let unit = crate::kit::skin::Unit::Effect(KIND);
     let ways = crate::kit::skin::colourways(unit);
     let wearing = crate::kit::skin::colourway_of(unit).map(|w| w.id);
     let dark = Style::current().t.dark;
-    let mut more: Vec<crate::kit::menu::Item<'_>> =
-        Vec::with_capacity(faces.len() + ways.len() + 1);
-    more.extend_from_slice(faces);
+    let mut more: Vec<crate::kit::menu::Item<'_>> = Vec::with_capacity(ways.len() + 1);
     more.push(crate::kit::menu::Item::Band(Src::Key("cribrum.colourway")));
     for w in ways {
         more.push(crate::kit::menu::Item::Action {
@@ -170,24 +139,15 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        if classic {
-            body_ui(host, st, ui, s, body, &tel, &cs)
-        } else {
-            criba::body_ui(host, st, ui, s, body, &tel, &cs)
-        }
+        body_ui(host, st, ui, s, body, &tel, &cs)
     });
     st.chrome = chrome;
     st.chips = chips;
-    // A face chosen (its rows come first), or a colourway: worn at once on this thread (an
-    // exported plug-in's window keeps it for its session); Cantus's window also keeps it in
-    // the settings (`framed`).
-    let picked = out.more.filter(|i| *i < faces.len());
-    if let Some(id) = FACES.picked(picked) {
-        st.view = Some(id);
-    }
+    // A colourway chosen: worn at once on this thread (an exported plug-in's window keeps it
+    // for its session); Cantus's window also keeps it in the settings (`framed`).
     if let Some(w) = out
         .more
-        .and_then(|i| i.checked_sub(faces.len() + 1))
+        .and_then(|i| i.checked_sub(1))
         .and_then(|i| ways.get(i))
     {
         if let Some(name) = crate::kit::skin::colourway_unit(unit) {
@@ -195,12 +155,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             st.colourway = Some(w.id);
         }
     }
-    // The sieve moves only while the filters move or the music comes through (or a handle
-    // is held): still, it asks for no frame (ADR 0192). Classic draws as it always has.
-    frame::Out {
-        at_rest: !classic && !st.criba.live() && st.grab.is_none(),
-        ..out
-    }
+    out
 }
 
 /// The movement card's height at 100 %: two groups of cells, each with its title.
