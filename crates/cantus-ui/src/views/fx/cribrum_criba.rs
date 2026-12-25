@@ -37,10 +37,6 @@ use std::fmt::Write as _;
 
 /// The window the board was drawn on.
 pub const WINDOW: (f32, f32) = (1120.0, 800.0);
-/// The board's top and foot of the body (window coordinates).
-pub(super) const TOP: f32 = 38.0;
-pub(super) const BOT: f32 = 776.0;
-
 /// How long the face may wait for the next movement before it rests (a large buffer's
 /// blocks come a few frames apart).
 const STALE_S: f64 = 0.25;
@@ -2080,8 +2076,7 @@ fn deck(
             &mut hits.mode[f],
         );
         let range = if f == 0 { 0..4 } else { 4..9 };
-        for i in range {
-            let kn = &DECK[i];
+        for (i, kn) in DECK.iter().enumerate().take(range.end).skip(range.start) {
             let vowel = kn.key.ends_with(".vowel");
             let enabled = on && (!vowel || voice);
             let why = if vowel && on {
@@ -2209,8 +2204,8 @@ fn output(
         &mut hits.os,
     );
     with_brush(ui.painter(), |b| routing(b, s, m, p, cs.parallel, cs.b_on));
-    for i in 9..12 {
-        hits.deck[i] = cell(host, ui, s, m, p, &DECK[i], true, None);
+    for (i, kn) in DECK.iter().enumerate().skip(9) {
+        hits.deck[i] = cell(host, ui, s, m, p, kn, true, None);
     }
 }
 
