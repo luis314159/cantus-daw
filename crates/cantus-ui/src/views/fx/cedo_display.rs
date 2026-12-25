@@ -132,6 +132,7 @@ pub fn show(
         shape: &amount_at,
         depth: spec.get("depth"),
         mix: spec.get("mix"),
+        wide: false,
     };
     with_brush(&ui.painter_at(r), |b| {
         plate::bed(b, s, p.bed);
@@ -154,7 +155,7 @@ pub fn show(
             screen: screen::layout(glass, k, screen::band(spec) != 0),
             split_word,
             trigger_flag,
-            gauge: engine::gauge_rect(p.engine),
+            gauge: engine::gauge_rect(p.engine, false),
         }
     })
 }

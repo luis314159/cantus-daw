@@ -125,7 +125,7 @@ pub const RECORDER: Finish = Finish {
         hsl(150.0, 0.23, 0.224),
         hsl(144.0, 0.23, 0.169),
     ),
-    grain: hsl(147.8, 0.18, 0.445),
+    grain: hsl(147.8, 0.18, 0.36),
     edge: hsl(147.3, 0.09, 0.475),
     iron: tone(
         hsl(149.4, 0.21, 0.449),

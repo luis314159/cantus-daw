@@ -143,6 +143,7 @@ impl Feed<'_> {
             shape,
             depth: self.depth(),
             mix: self.spec.get("mix"),
+            wide: true,
         }
     }
 }
@@ -336,6 +337,20 @@ fn line_box(m: &Map, x: f32, y: f32, w: f32) -> Rect {
     m.r(x, y - 10.0, w, 13.0)
 }
 
+/// A vertical line that passes behind the words in `gap`: drawn over and under them.
+fn behind(b: &mut Brush, x: f32, (top, foot): (f32, f32), gap: Rect, w: f32, col: Color32) {
+    if !gap.x_range().contains(x) {
+        b.vline(x, top, foot, w, col);
+        return;
+    }
+    if gap.top() > top {
+        b.vline(x, top, gap.top(), w, col);
+    }
+    if gap.bottom() < foot {
+        b.vline(x, gap.bottom(), foot, w, col);
+    }
+}
+
 /// One cycle of the drawn shape, what is ducked now up to the playhead, its words.
 fn shape(
     b: &mut Brush,
@@ -359,38 +374,7 @@ fn shape(
         4
     };
     let mut text = String::with_capacity(48);
-    // The time under the plot: quarters of the cycle (thirds of a triplet's), in ms at the
-    // song's tempo; swung, the cycles are of two lengths, so in parts of the cycle.
-    let ink = mono(11.0, p.g_dim);
-    for i in 0..=parts {
-        let u = i as f32 / parts as f32;
-        let x = gx0 + (gx1 - gx0) * u;
-        b.vline(
-            m.p(x, 0.0).x,
-            plot.top(),
-            plot.bottom(),
-            k,
-            if i == 0 { p.grid_hi } else { p.grid },
-        );
-        text.clear();
-        if swing > 0.005 {
-            let _ = write!(text, "{:.0}", u * 100.0);
-        } else if ms < 100.0 && i > 0 {
-            let _ = write!(text, "{:.1}", ms * u);
-        } else {
-            let _ = write!(text, "{:.0}", ms * u);
-        }
-        if i == 0 || i == parts {
-            text.push_str(if swing > 0.005 { "\u{a0}%" } else { "\u{a0}ms" });
-        }
-        let align = match i {
-            0 => Align2::LEFT_CENTER,
-            i if i == parts => Align2::RIGHT_CENTER,
-            _ => Align2::CENTER_CENTER,
-        };
-        word(b, s, m, &ink, (x, gy1 + 18.0), align, Src::Str(&text));
-    }
-    // The drawn shape and what it takes away.
+    // The drawn shape.
     let curve = feed.curve;
     let mut pts = [Pos2::ZERO; N];
     for (i, q) in pts.iter_mut().enumerate() {
@@ -402,62 +386,44 @@ fn shape(
         };
         *q = pos2(plot.left() + plot.width() * u, ya(plot, a));
     }
-    b.area(&pts, plot.top(), with_alpha(p.cyan, 0.12));
-    ducked(b, p, plot, &pts, feed);
-    beam(b, m, p, &pts, 2.2);
-    // The playhead, on the shape's phase, and the amount ducked there.
-    let head = feed.phase().map(|ph| {
-        let x = plot.left() + plot.width() * ph;
-        let y = ya(plot, feed.now.amount);
-        b.vline(x, plot.top() - 6.0 * k, plot.bottom(), 1.2 * k, p.g_ink);
-        b.polygon(
-            &[
-                pos2(x - 6.0 * k, plot.top() - 14.0 * k),
-                pos2(x + 6.0 * k, plot.top() - 14.0 * k),
-                pos2(x, plot.top() - 6.0 * k),
-            ],
-            p.g_ink,
-        );
-        (ph, pos2(x, y))
-    });
-    // The bends' diamonds, then the points' rings over them.
+    // Where the points' rings and the bends' diamonds stand.
     let points = curve.points();
-    let mut taken = [Rect::NOTHING; 2 * cantus_core::fx::cedo::MAX_POINTS];
-    let mut nt = 0;
-    for (i, q) in points.iter().enumerate() {
+    let bend = |i: usize| {
+        let q = &points[i];
         let next = points.get(i + 1).map_or(points[0].x + 1.0, |n| n.x);
         let mid = 0.5 * (q.x + next);
-        if q.shape != 2 && mid <= 1.0 && (next - q.x) * plot.width() > 34.0 * k {
-            let c = pos2(
+        (q.shape != 2 && mid <= 1.0 && (next - q.x) * plot.width() > 34.0 * k).then(|| {
+            pos2(
                 plot.left() + plot.width() * mid,
                 ya(plot, amount_at(curve, mid)),
-            );
-            diamond(b, m, p.cyan_hi, c, 6.0);
-            taken[nt] = Rect::from_center_size(c, egui::Vec2::splat(12.0 * k));
-            nt += 1;
+            )
+        })
+    };
+    let point = |i: usize| {
+        pos2(
+            plot.left() + plot.width() * points[i].x,
+            ya(plot, points[i].y),
+        )
+    };
+    let mut taken = [Rect::NOTHING; 2 * cantus_core::fx::cedo::MAX_POINTS];
+    for i in 0..points.len() {
+        taken[2 * i] = Rect::from_center_size(point(i), egui::Vec2::splat(15.0 * k));
+        if let Some(c) = bend(i) {
+            taken[2 * i + 1] = Rect::from_center_size(c, egui::Vec2::splat(12.0 * k));
         }
     }
-    for q in points {
-        let c = pos2(plot.left() + plot.width() * q.x, ya(plot, q.y));
-        ring(b, m, p, c);
-        taken[nt] = Rect::from_center_size(c, egui::Vec2::splat(15.0 * k));
-        nt += 1;
-    }
-    if let Some((_, c)) = head {
-        b.circle(c, 4.5 * k, Fill::Solid(p.cyan_hi));
-        b.circle_stroke(c, 5.2 * k, 1.4 * k, p.glass);
-    }
+    let nt = 2 * points.len();
     // The cycle in the corner the curve leaves free: what it lasts, and with swing what
     // the long and the short ones last.
     let ink = mono(12.0, p.g_ink);
-    text.clear();
+    let mut lasts = String::with_capacity(32);
     let name = if feed.trig == 2 {
         "face.cedo.length"
     } else {
         "cedo.d.cycle"
     };
     let _ = write!(
-        text,
+        lasts,
         "{} {} \u{b7} {}\u{a0}ms",
         frame::tr(name).to_uppercase(),
         super::recorder::div_word(spec),
@@ -474,7 +440,7 @@ fn shape(
             Num(ms * (1.0 - 0.5 * swing)),
         );
     }
-    let wide = text_w(&ctx, s, m, &ink, Src::Str(&text));
+    let wide = text_w(&ctx, s, m, &ink, Src::Str(&lasts));
     let swide = text_w(&ctx, s, m, &ink, Src::Str(&swung));
     let tall = if swung.is_empty() { 0.0 } else { 17.0 };
     let w = wide.max(if swung.is_empty() { 0.0 } else { swide });
@@ -496,12 +462,71 @@ fn shape(
         .find(|(right, y)| free(at(*right, *y)))
         .unwrap_or(corners[0]);
     let corner = at(right, y);
+    // What passes behind those words stops short of them.
+    let gap = corner.expand2(egui::vec2(3.0, 4.0) * k);
+    // The time under the plot: quarters of the cycle (thirds of a triplet's), in ms at the
+    // song's tempo; swung, the cycles are of two lengths, so in parts of the cycle.
+    let small = mono(11.0, p.g_dim);
+    for i in 0..=parts {
+        let u = i as f32 / parts as f32;
+        let x = gx0 + (gx1 - gx0) * u;
+        let line = if i == 0 { p.grid_hi } else { p.grid };
+        behind(b, m.p(x, 0.0).x, (plot.top(), plot.bottom()), gap, k, line);
+        text.clear();
+        if swing > 0.005 {
+            let _ = write!(text, "{:.0}", u * 100.0);
+        } else if ms < 100.0 && i > 0 {
+            let _ = write!(text, "{:.1}", ms * u);
+        } else {
+            let _ = write!(text, "{:.0}", ms * u);
+        }
+        if i == 0 || i == parts {
+            text.push_str(if swing > 0.005 { "\u{a0}%" } else { "\u{a0}ms" });
+        }
+        let align = match i {
+            0 => Align2::LEFT_CENTER,
+            i if i == parts => Align2::RIGHT_CENTER,
+            _ => Align2::CENTER_CENTER,
+        };
+        word(b, s, m, &small, (x, gy1 + 18.0), align, Src::Str(&text));
+    }
+    // What the shape takes away.
+    b.area(&pts, plot.top(), with_alpha(p.cyan, 0.12));
+    ducked(b, p, plot, &pts, feed);
+    beam(b, m, p, &pts, 2.2);
+    // The playhead, on the shape's phase, and the amount ducked there.
+    let head = feed.phase().map(|ph| {
+        let x = plot.left() + plot.width() * ph;
+        let y = ya(plot, feed.now.amount);
+        let run = (plot.top() - 6.0 * k, plot.bottom());
+        behind(b, x, run, gap, 1.2 * k, p.g_ink);
+        b.polygon(
+            &[
+                pos2(x - 6.0 * k, plot.top() - 14.0 * k),
+                pos2(x + 6.0 * k, plot.top() - 14.0 * k),
+                pos2(x, plot.top() - 6.0 * k),
+            ],
+            p.g_ink,
+        );
+        (ph, pos2(x, y))
+    });
+    // The bends' diamonds, then the points' rings over them.
+    for c in (0..points.len()).filter_map(bend) {
+        diamond(b, m, p.cyan_hi, c, 6.0);
+    }
+    for i in 0..points.len() {
+        ring(b, m, p, point(i));
+    }
+    if let Some((_, c)) = head {
+        b.circle(c, 4.5 * k, Fill::Solid(p.cyan_hi));
+        b.circle_stroke(c, 5.2 * k, 1.4 * k, p.glass);
+    }
     let (x, align) = if right {
         (gx1 - 4.0, Align2::RIGHT_CENTER)
     } else {
         (gx0 + 12.0, Align2::LEFT_CENTER)
     };
-    word(b, s, m, &ink, (x, y), align, Src::Str(&text));
+    word(b, s, m, &ink, (x, y), align, Src::Str(&lasts));
     if tall > 0.0 {
         word(b, s, m, &ink, (x, y - tall), align, Src::Str(&swung));
     }
@@ -521,7 +546,8 @@ fn shape(
             ph * ms
         };
         crate::i18n::tf("face.cedo.now", &[("db", &text), ("ms", &Num(at))])
-    };
+    }
+    .replace(' ', "\u{a0}");
     let w = text_w(&ctx, s, m, &ink, Src::Str(&said));
     let (cx, cy) = ((c.x - m.p(0.0, 0.0).x) / k, (c.y - m.p(0.0, 0.0).y) / k);
     for side in [true, false] {
@@ -760,7 +786,7 @@ fn envelope(
     text.clear();
     minus(feed.now.gr, &mut text);
     text.push_str("\u{a0}dB");
-    let said = crate::i18n::tf("face.cedo.now_only", &[("db", &text)]);
+    let said = crate::i18n::tf("face.cedo.now_only", &[("db", &text)]).replace(' ', "\u{a0}");
     let ink = mono(12.0, p.g_ink);
     let w = text_w(&ctx, s, m, &ink, Src::Str(&said));
     let x = gx1 - 6.0 - w;
@@ -1240,16 +1266,26 @@ fn trace(
     };
     let jump = 0.02 * full;
     let mut line = [Pos2::ZERO; 3 * HISTORY];
+    // Where the line turns back up from a fall: its runs are drawn apart (a stroke through
+    // so sharp a corner loses its width).
+    let mut turns = [0usize; HISTORY];
+    let mut nc = 0;
     let mut ticks = [0.0f32; HISTORY];
     let (mut nl, mut nt) = (0, 0);
     let mut put = |x: f32, g: f32| {
         line[nl] = pos2(x, red(g));
         nl += 1;
+        nl
     };
     let mut before = all[0].at;
     for (i, q) in all.iter().enumerate() {
         let x = x0 + step * i as f32;
         let mut fell = None;
+        if feed.trig != 0 && i + 1 < n && starts(i + 1) && q.at > before + jump {
+            // The edge's smoothing began the fall a moment early: it is the next cycle's.
+            put(x, before);
+            continue;
+        }
         if starts(i) {
             // When it began: as long before the point as its phase says.
             let ago = if feed.trig == 0 {
@@ -1261,17 +1297,17 @@ fn trace(
             ticks[nt] = at;
             nt += 1;
             fell = Some(at);
-        } else if feed.trig != 0 && i + 1 < n && starts(i + 1) {
-            // The edge's smoothing begins the fall just before the cycle does.
-            fell = Some(x);
         }
         let deep = q.gr.max(q.at);
         match fell {
             Some(at) if i > 0 && deep > before + jump => {
                 put(at, before);
-                put(at, deep);
+                turns[nc] = put(at, deep) - 1;
+                nc += 1;
             }
-            _ if deep > before.max(q.at) + jump => put(x - 0.5 * step, deep),
+            _ if deep > before.max(q.at) + jump => {
+                put(x - 0.5 * step, deep);
+            }
             _ => {}
         }
         put(x, q.at);
@@ -1285,7 +1321,13 @@ fn trace(
         }
         b.polyline(&keys[..n], 1.2 * k, with_alpha(p.yellow, 0.85));
     }
-    beam(b, m, p, &line[..nl], 1.6);
+    let mut from = 0;
+    for to in turns[..nc].iter().copied().chain([nl - 1]) {
+        if to > from {
+            beam(b, m, p, &line[from..=to], 1.6);
+        }
+        from = to;
+    }
     for x in &ticks[..nt] {
         b.vline(*x, r.bottom() - 8.0 * k, r.bottom(), 2.4 * k, p.yellow);
     }

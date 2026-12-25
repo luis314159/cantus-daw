@@ -556,7 +556,9 @@ fn well(b: &mut Brush, s: &Style, m: &Map, p: &CedoInk, at: (f32, f32, f32, f32)
     let ctx = b.ctx().clone();
     let a = text_w(&ctx, s, m, &value, Src::Str(num));
     let z = text_w(&ctx, s, m, &small, Src::Str(unit));
-    let x0 = x + (w - (a + 3.0 + z)) * 0.5;
+    // Room enough where a small window rounds its words up.
+    let gap = 3.6 * (m.tk / m.k).max(1.0);
+    let x0 = x + (w - (a + gap + z)) * 0.5;
     word(
         b,
         s,
@@ -571,7 +573,7 @@ fn well(b: &mut Brush, s: &Style, m: &Map, p: &CedoInk, at: (f32, f32, f32, f32)
         s,
         m,
         &small,
-        (x0 + a + 3.0, base),
+        (x0 + a + gap, base),
         Align2::LEFT_CENTER,
         Src::Str(unit),
     );
@@ -622,7 +624,7 @@ fn floor_note(spec: &EffectSpec, sr: f32) -> String {
     s.lookahead_ms = 0.0;
     let ms = cantus_dsp::cedo::latency_for(&s, sr) as f32 * 1_000.0 / sr.max(1.0);
     format!(
-        "{:.0}\u{a0}Hz \u{b7} {ms:.1}\u{a0}ms",
+        "{:.0}\u{a0}Hz\u{a0}\u{b7}\u{a0}{ms:.1}\u{a0}ms",
         s.floor.hz(s.auto_floor_hz)
     )
 }

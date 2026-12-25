@@ -110,7 +110,6 @@ impl Rig {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
-            modifiers: self.mods,
             events,
             ..Default::default()
         };
@@ -238,13 +237,14 @@ impl Rig {
             .unwrap_or_else(|| panic!("no knob {key}"))
     }
 
-    /// A control moved by a drag (up, or down when up moves nothing), then undone.
+    /// A control moved by a drag (up, or down when up moves nothing), then undone. Three
+    /// quarters of the travel, so a choice of two crosses its middle.
     fn nudge(&mut self, key: &str) {
         let at = self.knob(key).center();
         let before = self.get(key);
-        self.drag(at, Vec2::new(0.0, -60.0));
+        self.drag(at, Vec2::new(0.0, -150.0));
         if self.get(key) == before {
-            self.drag(at, Vec2::new(0.0, 60.0));
+            self.drag(at, Vec2::new(0.0, 150.0));
         }
         assert_ne!(self.get(key), before, "{key} dragged");
         self.app.undo();
@@ -505,8 +505,10 @@ impl Rig {
     /// A Ctrl+click on a knob, `text` typed and Enter.
     fn type_in(&mut self, at: Pos2, text: &str) {
         self.mods = Modifiers::COMMAND;
+        self.frame(vec![Event::ModifiersChanged(self.mods)]);
         self.click(at);
         self.mods = Modifiers::NONE;
+        self.frame(vec![Event::ModifiersChanged(self.mods)]);
         self.frames(2);
         self.frame(vec![Event::Text(text.into())]);
         for pressed in [true, false] {
@@ -563,7 +565,11 @@ fn the_recorder_reads_what_the_engine_runs() {
         lit += usize::from(r.app.fx.cedo.recorder.live());
         // The words by the playhead are the readout's reduction.
         for (t, _) in &r.words {
-            if let Some(db) = t.split("\u{a0}dB now").next().filter(|x| x.len() < t.len()) {
+            if let Some(db) = t
+                .split("\u{a0}dB\u{a0}now")
+                .next()
+                .filter(|x| x.len() < t.len())
+            {
                 assert!(r.has(&format!("{db} dB")), "«{t}» and its readout");
                 deepest = deepest.max(db.trim_start_matches('\u{2212}').parse().unwrap());
                 said += 1;

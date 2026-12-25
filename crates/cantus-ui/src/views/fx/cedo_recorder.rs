@@ -302,9 +302,20 @@ fn covering(b: &mut Brush, s: &Style, m: &Map, p: &CedoInk, body: Rect, trig: us
     let bed = m.r(BED.0, BED.1, BED.2, BED.3);
     plate::bed(b, s, bed);
     if art::finish(s).surface == pal::Surface::Hammered {
-        // The board's fine speck over the beaten dimples.
-        let speck = textures::Tile::Speck;
-        textures::lay_rounded(b, bed.shrink(2.0 * k), 6.0 * k, speck, p.bed_speck, 0.35);
+        // The board's fine speck over the beaten dimples, fainter behind the readouts'
+        // names (a fleck as strong as elsewhere runs into their letters).
+        let speck = |b: &mut Brush, r: Rect, a: f32| {
+            textures::lay_rounded(b, r, 6.0 * k, textures::Tile::Speck, p.bed_speck, a);
+        };
+        let all = bed.shrink(2.0 * k);
+        speck(b, all, 0.35);
+        let head = m.p(330.0, 100.0);
+        speck(b, Rect::from_min_max(all.min, head), 0.5);
+        speck(
+            b,
+            Rect::from_min_max(pos2(all.left(), head.y), all.max),
+            0.5,
+        );
     }
     for ((x, y, w, h), t) in [(GLASS, 10.0), (PAPER, 8.0)] {
         let r = plate::frame_of(b, s, m.r(x - t, y - t, w + 2.0 * t, h + 2.0 * t), t * k);
@@ -393,29 +404,11 @@ fn nameplate(b: &mut Brush, s: &Style, m: &Map) -> f32 {
             b.circle(m.p(bx, by), 1.1 * k, Fill::Solid(with_alpha(col, 0.8)));
         }
     }
-    let shadow = |w: Words| Words {
-        color: with_alpha(c(pal::SHADOW), 0.8),
-        ..w
-    };
-    for (d, nw, kw) in [(0.9, shadow(name), shadow(kind)), (0.0, name, kind)] {
-        word(
-            b,
-            s,
-            m,
-            &nw,
-            (x + 22.0 + d * 0.6, y + 28.0 + d),
-            Align2::LEFT_CENTER,
-            Src::Key("cedo.plate.name"),
-        );
-        word(
-            b,
-            s,
-            m,
-            &kw,
-            (line + 10.0 + d * 0.5, y + 25.0 + d * 0.8),
-            Align2::LEFT_CENTER,
-            Src::Key("cedo.plate.kind"),
-        );
+    for (w, x, y, key) in [
+        (name, x + 22.0, y + 28.0, "cedo.plate.name"),
+        (kind, line + 10.0, y + 25.0, "cedo.plate.kind"),
+    ] {
+        word(b, s, m, &w, (x, y), Align2::LEFT_CENTER, Src::Key(key));
     }
     b.vline(
         m.p(line, 0.0).x,
@@ -647,7 +640,7 @@ pub(super) fn body_ui(
         screen: place.layout(&m),
         split_word,
         trigger_flag,
-        gauge: super::engine::gauge_rect(engine_at),
+        gauge: super::engine::gauge_rect(engine_at, true),
     };
     st.drawn = Some(drawn);
     edit::display(host, st, ui, &s, &drawn);
