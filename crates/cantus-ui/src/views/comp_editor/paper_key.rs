@@ -4,7 +4,8 @@
 
 use super::key::{band_menu, key_bands, key_curve, key_eq_gestures, KeyBandView};
 use super::paper::{
-    caps, knob_ui, menu_ui, mono, paper, paper_plate, sans, toggle_ui, well_ui, write, Plus, Role2,
+    caps, knob_ui, menu_ui, mono, mono_semi, paper, paper_plate, sans, toggle_ui, well_ui, write,
+    Plus, Role2,
 };
 use super::*;
 use crate::kit::color::{mix, with_alpha};
@@ -509,7 +510,7 @@ fn row(
     with_brush(ui.painter(), |br| {
         buf.clear();
         let _ = write!(buf, "{}", b + 1);
-        mono(12.5, p.ink).put(
+        mono_semi(12.5, p.ink).put(
             br,
             s,
             m,
