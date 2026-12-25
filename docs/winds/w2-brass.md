@@ -5064,6 +5064,128 @@ renders are deterministic.
 - **The owner's r32 page** plays v74r1 and v88r1 at F2 ff. Both are the note: reader 2 hears it in
   every window from 0.30 to 2.15 s, and the partials put them at -0.9 and -1.1 c.
 
+### 34.6 The tune bend: where the tuning leaves each note
+
+The ruling: print the scale the tuning ends on for every cached cell, count on the trombone only what
+is left after the written slide position, and flag any cell more than 50 c away (`w2common.tune_bend`:
+1200 log2(scale) + the varispeed) or sounding another partial than its position and chart call for.
+`tb_scale34.py` reads every v74 / v86-v88 ladder cache and every survey record. The survey now keeps
+the scale, the slide's and the lip's numbers (from 34.4 on).
+
+- **F2 pp is over the bar on every seed and every version: slide +103 to +109 c** (scale about
+  1.064). Its partial is right (2), and the varispeed is 2 c or less. It is v74's own: v93 inherits
+  it. It is listed as a known defect, and sections 34.7-34.8 look for its cause.
+- v74r10 F2 mf: +59 c. v74r12 F2 mf: +296 c (the known wrong note, cured in v93 by `slide_revert`).
+- Everything else is within the bar: F2 ff +31 / +32 c; the r30 page's notes (seed r1) +8 c or less;
+  the r32 page's G3, C4 and B-flat 4 ff +17 c or less.
+- **The owner's pages:** the r32 page's F2 files (v74r1, v88r1 ff) are the note (34.3). F2 pp
+  sounds its own partial at the written pitch, and both of the page's files share the bend. The
+  coordinator ruled the page stays with the owner.
+
+### 34.7 The second resonance out on the slide, on paper (`tb_bore34.py`)
+
+The ruling: before any lip tuning that would hide F2 pp's 107 c, look at the bore. A second
+resonance 177 c under the fourth at sixth position looked like a bore fault. Print the resonances
+beside published measurements; if ours is flatter beyond their error, find the dimension.
+
+**The published peaks** (each read from the source's text):
+
+| source | instrument, slide | peak 2 re peak 4 | error |
+|---|---|---|---|
+| Braden 2006, Fig. 8.4 (BIAS) | Conn 88H, in | -63 c | +-5 c (his bars), read +-3 |
+| Boutin, Fletcher, Smith & Wolfe 2013 (SMAC), section 3 | Yamaha YBL 321 bass (valve off), in | -13 c (range -26 to +1 over playing) | +-0.26 % (+-4.5 c) |
+| Myers 1998, Fig. 4.4 (effective cone lengths) | Huschauer tenor, Vienna 1794, 10.8 mm bore, in / out 500 mm | -184 / -166 c | not stated |
+
+Braden measured the slide in only ("Impedance measurements are here taken only with the slide closed
+in first position", 7.1). No published slide-out measurement of a modern tenor was found. An
+Acoustics Today figure (Campbell et al. 2021) shows first and seventh position curves without
+numbers. Myers' Huschauer is the only slide-out instrument.
+
+**Ours, re peak 4, peaks 2..8:** 1st -76 +2 0 +10 +15 -1 -17; 3rd -121 -6 0 0 +8 +9 -6; 6th -177 -30
+0 -2 0 +7 +10. From 1st to 6th our peak 2 moves -101 c re peak 4 (-103 re peaks 5-8). The Huschauer
+from in to out moves +18 re peak 4 (-29 re peaks 5-8).
+
+**The checks:**
+
+- **Is it the 88H's dimensions?** One part at a time (`parts`; cup 2-7 cm3, backbore, slide and neck
+  radius, bell flares, bell throat): the trend runs from -27 to -143 c. Only two settings soften it:
+  a 6.2 mm slide radius (not an 88H) and an 8.0 mm neck (first position then -123, far from
+  Braden's -63). No plausible 88H dimension cures it.
+- **Does our code give the Huschauer's trend on a Huschauer-like bore?** (`check`) The bore from
+  Heyde's proportions in Myers: 10.8 mm, seven-ninths cylindrical, the bore one bell diameter deep
+  3.5 x the cylinder's; the mouth guessed at r 45-60 mm.
+  - The code gives Myers' peak 3 (-82 against -85 slide out) and peak 4's shift (-557 against -562 c).
+  - It gives the upper peaks' stretch (+36..+46 against +41..+54).
+  - It does not give peak 2: it is 45 c too flat slide in and 100 c slide out, a trend of -37 to -46
+    against +18.
+  - The 88H with every radius x 0.777 gives -112.
+- **How the code extends the slide.** It lengthens one cylinder at the inner tubes' radius. A player's
+  slide bares two outer legs, wider, with a step at each end.
+  - Built that way at r 7.35 / 7.60 mm, the 1st -> 6th trend is -81 / -59. So the build accounts for
+    22-44 c, depending on the radius.
+  - No maker publishes the outer tube's bore for a .547 slide. Votaw's handslide repair guide sells a
+    0.585" mandrel "matching" popular models, and a mandrel runs about 0.005" under its pipe. That
+    gives a pipe of about 0.590" (r 7.49 mm), an inference; the range is 0.580-0.600".
+- **A second method** (`methods`): a distributed hemispherical cup, and spherical-cap wavefronts in
+  the bell (Benade; Caussé, Kergomard & Lurton 1984).
+  - The 88H's peak 2 re 4 at Braden's slide: -70 / -70 / -65 / -65 (plane, distributed cup, caps,
+    both), against Braden's calculated -69 and measured -63.
+  - The slide trend: -100 or -101 by every method. The Huschauer-like trend: -44 to -46 by every
+    method.
+  - The walk is not the cause. The Huschauer's gap goes to its unpublished mouthpiece, leadpipe and
+    bell, and a 1794 instrument is not chased further (the coordinator's ruling).
+
+**The outer legs as a candidate (v94, not rendered).** `geometry("88h_legs")` (off unless set;
+first position stays the 88H's own, 1.457 m, to the bit; without it the profile, the walk and the
+positions are bit-identical to before).
+- At r 7.49 F2's own resonance rises 33 c, and its cooperative regime 21 c. F2 pp's bend would be
+  about 74-86 c: still over the bar.
+- The step also pulls peak 3 down 15-50 c at positions 2-5 (D3: -48 c on its own peak), and the values
+  swing with the inferred radius.
+- **Ruling: no v94.** A fix that rests on an inferred radius, moves D3 by 48 c and still fails its own
+  bar is not rendered. The switch stays, and the legs come back only with a published outer bore.
+
+One more measured fact: the Huschauer at 500 mm out has its peak 2 at -166 re 4, flatter than our
+legs' -144. A far-out second resonance well under the series is real, at least on the one instrument
+measured. By the ruling's third case, the player's lip does the remaining work in life.
+
+### 34.8 The lip lift on the far second-partial notes (rule written before any render)
+
+**What players are measured to do.** Boutin, Smith & Wolfe (JASA 147, 2020, "Trombone lip mechanics
+with inertive and compliant loads") measured seven players on a Yamaha YBL 321 in first position.
+- B-flat 2 was "lipped" over 100-125 Hz, and the lipping-up group was 116-126 Hz. Normal playing was
+  112-118 Hz, the expert's 114.8 Hz, on a bore peak at 113.0-113.9 Hz (Boutin et al. 2013, the same
+  instrument).
+- Their conclusion: players "are capable of 'lipping up' roughly half a semitone and 'lipping down'
+  roughly a tone". The range is roughly symmetric about the impedance peak, and the limits are stable
+  notes.
+- So the highest measured stable lip-up is 126 / 113.45 Hz = **+181 c above the resonance**. A
+  typical lip-up is about half a semitone above normal, which itself is about +20 c.
+
+**Where v74 / v93 stand.** Before the slide moves, F2 sounds -30 c (mf, ff) and -106 c (pp) under the
+note, on its own resonance at -173 c. The lip and the cooperative regime already hold F2 pp 67 c above
+its resonance: about what the typical player reaches.
+
+**The rule (`lip_lift`, v95 = v93 + the lift):**
+- It applies to every second-partial note at positions 5-7 (in the model's range: F2 and F-sharp 2),
+  never one note's value.
+- After v93's tuning of the lip, the lip aims at the note, but no further above the bore's own
+  resonance than the measured +181 c, and never past the note. What is left, the slide takes. Players
+  do correct with the slide.
+- Every other note, and every note of the rule already within 3 c, keeps v93's tuning (the code path
+  is untouched for them).
+- With the typical lip-up as the cap instead, the rule would move nothing (F2 pp already at +67).
+
+**The bars, before v95's numbers are read:**
+1. F2 pp / mf / ff (the ladder's seeds 1-4 and 13-16) and F-sharp 2 (survey seeds 1-8, 2.5 s): the lip
+   within the cap; the slide 50 c or less (any beyond reported); the right partial; the note held by
+   reader 2; the lock gate.
+2. Every cell outside the rule bit-identical to v93 (`tb_reread34.py same v95 ... v93`).
+3. The ladder against v93, seeds 1-4 and 13-16, under rule 30.0: no median, count or listener failure
+   of F2 established worse.
+4. F2 pp's colour: partials 1-8 beside the takes (`tb_lift34.py takes`). Iowa F2 pp -12 -2 -7 -2 0
+   -5 -11 -17; TinySOL -10 -3 -5 -4 0 -3 -4 -8 (dB re the strongest, 0.5-2.0 s).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -5188,6 +5310,12 @@ python -I tb_reader34.py model v74 41 ff 1,2,3                               # p
 python -I tb_reader34.py real 41 ff 40,42                                    # both readers over the real takes
 python -I tb_reader34.py ladder                                              # the ladder's left-out renders read again
 python -I tb_sum34.py yard v74,v92 1,2,3,4                                   # round 26's yardstick on stored renders, paired by seed (34.2)
+python -I tb_reread34.py same v93 1,2,3,4 [v74]                              # ladder renders bit-compared where no slide event (34.4)
+python -I tb_lock34.py takes                                                 # the lock gate's bar from the straight takes (34.5)
+python -I tb_lock34.py renders v74,v93                                       # the lock offset of every saved render; `cover` the cells never saved
+python -I tb_scale34.py v74,v93 out.txt                                      # the tune bend of every cached cell and survey record (34.6)
+python -I tb_bore34.py peaks                                                 # resonances 1-8 by position beside the published (34.7); also parts, check, methods, legs, bends
+python -I tb_lift34.py report v93,v95 1,2,3,4,13,14,15,16                    # the lip lift against v93, F2 and F-sharp 2 (34.8); `takes` the real partials
 TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
@@ -5266,5 +5394,10 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_sound34.py` | round 34: `survey` (does the note sound by 400 ms, many seeds; reader 2) and `diag` (one note's tuning and pitch over time) |
 | `tb_reader34.py` | round 34: the reader checked: `model`, `real`, `ladder`; reader 2 (`fixed`) |
 | `tb_sum34.py` | round 34: v92's yardstick (`yard`) and the splice check (`splice`) |
+| `tb_reread34.py` | round 34: rounds 30-33 read again with reader 2 (`tables`, `listener`) and `same` (renders bit-compared) |
+| `tb_lock34.py` | round 34: the lock gate (W2's `lock_r34.py` loaded by path): `takes`, `renders`, `cover` |
+| `tb_scale34.py` | round 34: the tune bend per cell (bar 50 c) and the sounding partial against the chart |
+| `tb_bore34.py` | round 34: the bore on paper: `peaks`, `parts`, `check` (Huschauer), `methods`, `legs`, `bends` |
+| `tb_lift34.py` | round 34: v95's lip lift read against v93 (`report`) and the real F2 / F-sharp 2 partials (`takes`) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |
