@@ -1546,7 +1546,7 @@ fn bands(
             });
             let rect = m.r(76.0, 540.0, 120.0, 44.0);
             // Centred 0.36 of its size over the board's baseline (577), as `Words::put` sets.
-            let text = m.r(128.0, 565.7, room, 14.0);
+            let text = bd::on_baseline(m, (128.0, 577.0), room, 12.0);
             number(
                 app,
                 ui,

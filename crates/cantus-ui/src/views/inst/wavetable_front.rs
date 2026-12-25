@@ -967,7 +967,9 @@ pub(super) fn column_cell(
             s,
             m,
             wd,
-            (x, top + 10.0),
+            // A point over the board's 10 so a descender keeps clear of a ring's default
+            // notch at the top (Odd / even, Detune) at every scale.
+            (x, top + 9.0),
             92.0,
             Align2::CENTER_CENTER,
             &word,
@@ -1211,7 +1213,8 @@ fn bands(
             crate::views::inst::frame::drag_source(ui, lr, key);
             let c = m.p(x, y + h * 0.5);
             let rect = m.r(x - 22.0, y + 2.0, 130.0, 44.0);
-            let text = m.r(x + 25.0, y + h * 0.5 + 5.0, room, 16.0);
+            // On the board's baseline (h/2 + 13), as its name is on its own.
+            let text = bd::on_baseline(m, (x + 25.0, y + h * 0.5 + 13.0), room, 12.0);
             number(
                 app,
                 ui,
@@ -1276,10 +1279,12 @@ fn bands(
             b.rrect(m.r(x + 3.0, yy + 4.0, 2.6, 12.4), 1.3 * k, Fill::Solid(hue));
             // From the hue bar to 4 points short of the chip's edge (its count's room kept).
             let room = cw - 4.0 - 8.0 - 4.0 - if count > 0 { 10.0 } else { 0.0 };
-            let size = [11.0, 10.5, 10.0, 9.5]
+            // The board's 11, condensed further where the chips are narrow (a long macro
+            // name widens the macros' band): never elided.
+            let size = [11.0, 10.5, 10.0, 9.5, 9.0, 8.5]
                 .into_iter()
                 .find(|z| tw(&ctx, s, m, &cond(*z, p.ink), Src::Str(&label)) <= room)
-                .unwrap_or(9.5);
+                .unwrap_or(8.5);
             put(
                 b,
                 s,

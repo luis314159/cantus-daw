@@ -515,3 +515,33 @@ fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
     r.click(at);
     r.idle(3);
 }
+
+/// The densest cloud's cost per frame, beside the table's timed in the same run (a
+/// measurement, run with `--ignored`; docs/RELEASING.md L3: no fixed milliseconds).
+#[test]
+#[ignore]
+fn the_densest_cloud_costs_about_what_the_table_costs() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let time = |r: &mut Rig, engine: f32| {
+        r.set("osc1.engine", engine);
+        r.set("osc1.density", 200.0);
+        r.set("osc1.glen", 0.5);
+        r.idle(10);
+        let mut best = f64::MAX;
+        for _ in 0..5 {
+            let t0 = std::time::Instant::now();
+            r.idle(30);
+            best = best.min(t0.elapsed().as_secs_f64() * 1000.0 / 30.0);
+        }
+        best
+    };
+    let table = time(&mut r, 0.0);
+    let cloud = time(&mut r, 2.0);
+    assert!(r.hits().grains >= 500, "{}", r.hits().grains);
+    println!(
+        "unda frame: table {table:.2} ms, densest cloud ({} grains) {cloud:.2} ms, ratio {:.2}",
+        r.hits().grains,
+        cloud / table
+    );
+}

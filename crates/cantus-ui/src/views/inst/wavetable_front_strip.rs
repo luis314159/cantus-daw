@@ -61,13 +61,21 @@ fn thumb_cycle(app: &mut CantusApp, spec: &NativeSpec, o: usize, n: usize) -> Ve
                     .sum();
             }
         }
-        2 => cantus_dsp::unda::osc::display_cycle(&table, pos, &Default::default(), &mut out),
-        _ => cantus_dsp::unda::osc::display_cycle(
-            &table,
-            pos,
-            &super::super::osc_view::warps(spec, o),
-            &mut out,
-        ),
+        // A cycle closes: n − 1 phases across it, then its first again.
+        2 => {
+            cantus_dsp::unda::osc::display_cycle(
+                &table,
+                pos,
+                &Default::default(),
+                &mut out[..n - 1],
+            );
+            out[n - 1] = out[0];
+        }
+        _ => {
+            let w = super::super::osc_view::warps(spec, o);
+            cantus_dsp::unda::osc::display_cycle(&table, pos, &w, &mut out[..n - 1]);
+            out[n - 1] = out[0];
+        }
     }
     let peak = out.iter().fold(1e-6f32, |m, v| m.max(v.abs()));
     out.iter_mut().for_each(|v| *v /= peak);
