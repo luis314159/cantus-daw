@@ -234,14 +234,9 @@ fn bar(
                 break;
             }
             line(b, m, (lx, GY0 + 18.0), (lx + 16.0, GY0 + 18.0), 3.0, *col);
-            let wd = fitted(
-                &ctx,
-                s,
-                m,
-                sans(11.5, p.gl_ink, false),
-                Src::Str(word),
-                room,
-            );
+            // At the board's 11.5 always: from the menu's end the words have the room (the
+            // longest, Spanish Grana's at frame 256, needs 375 of the 414).
+            let wd = sans(11.5, p.gl_ink, false);
             put(
                 b,
                 s,

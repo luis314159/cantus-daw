@@ -149,6 +149,8 @@ pub struct Face {
     pub table: [bool; 3],
     /// The macros' page (two to a page).
     pub macro_page: usize,
+    /// The modulation sources' page, where their columns cannot all stand at the board's 11.
+    pub mod_page: usize,
     /// The envelope's corner being dragged (0 A, 1 D·S, 2 R).
     pub corner: Option<usize>,
 }
@@ -1257,15 +1259,108 @@ fn bands(
         .copied()
         .filter(|t| !t.starts_with("macro") && md::source(t).is_some())
         .collect();
+    // The chips in columns of two, each column as wide as its longer word needs at the
+    // board's 11 (hue bar 8, edge 4, a count's 10, the gap 4) and the slack shared out: the
+    // words never shrink nor elide. Where the columns cannot all stand (a wide macros' band),
+    // they go to pages, turned by the arrows under the head as the macros' are.
     let per = tags.len().div_ceil(2).max(1);
     let cx0 = x0 + 112.0;
-    let cw = (1040.0 - 16.0 - cx0) / per as f32;
+    let avail = 1040.0 - 16.0 - cx0;
+    let counts: Vec<usize> = tags
+        .iter()
+        .map(|t| md::connections(spec).filter(|c| c.src == *t).count())
+        .collect();
+    let word_w: Vec<f32> = tags
+        .iter()
+        .map(|t| {
+            let label = crate::views::inst::frame::source_label(t);
+            tw(&ctx, s, m, &cond(11.0, p.ink), Src::Str(&label))
+        })
+        .collect();
+    let columns = |every: bool| -> Vec<f32> {
+        (0..per)
+            .map(|j| {
+                [j, j + per]
+                    .into_iter()
+                    .filter(|&i| i < tags.len())
+                    .map(|i| word_w[i] + 12.0 + if every || counts[i] > 0 { 10.0 } else { 0.0 })
+                    .fold(0.0f32, f32::max)
+                    + 4.0
+            })
+            .collect()
+    };
+    // A count's room kept on every chip while they all stand with it (no chip moves when a
+    // source gains its first connection), else only where a count shows.
+    let mut col_w = columns(true);
+    if col_w.iter().sum::<f32>() > avail {
+        col_w = columns(false);
+    }
+    let mut runs: Vec<std::ops::Range<usize>> = Vec::new();
+    let (mut start, mut used) = (0usize, 0.0f32);
+    for (j, w) in col_w.iter().enumerate() {
+        if j > start && used + w > avail {
+            runs.push(start..j);
+            start = j;
+            used = 0.0;
+        }
+        used += w;
+    }
+    runs.push(start..per);
+    face.mod_page = face.mod_page.min(runs.len() - 1);
+    if runs.len() > 1 {
+        let pages = runs.len();
+        for (j, word) in ["\u{2039}", "\u{203a}"].into_iter().enumerate() {
+            let r = m.r(x0 + 44.0 + j as f32 * 16.0, y + 26.0, 14.0, 16.0);
+            let tip = crate::i18n::tf(
+                "face.unda.mod_page",
+                &[
+                    ("n", &(face.mod_page + 1).to_string()),
+                    ("of", &pages.to_string()),
+                ],
+            );
+            let resp = press(
+                ui,
+                egui::Id::new(("unda-front-mod-page", cx.track.0, j)),
+                r,
+                &t("shell.modulation"),
+                &tip,
+            );
+            let st = State::of(&resp, false);
+            with_brush(ui.painter(), |b| {
+                let c = if st.hovered { p.acc } else { p.dim };
+                sans(14.0, c, true).put_in(b, s, m.tk, r, egui::Align::Center, Src::Str(word));
+            });
+            if resp.clicked() {
+                face.mod_page = if j == 0 {
+                    (face.mod_page + pages - 1) % pages
+                } else {
+                    (face.mod_page + 1) % pages
+                };
+            }
+            face.hits.note(format!("mod_page.{j}"), r);
+        }
+    }
+    let run = runs[face.mod_page].clone();
+    let extra = (avail - col_w[run.clone()].iter().sum::<f32>()) / run.len().max(1) as f32;
+    let mut col_x = Vec::with_capacity(per);
+    let mut xx = cx0;
+    for (j, w) in col_w.iter().enumerate() {
+        col_x.push(xx);
+        if run.contains(&j) {
+            xx += w + extra;
+        }
+    }
     for (i, tag) in tags.iter().enumerate() {
-        let x = cx0 + (i % per) as f32 * cw;
+        let col = i % per;
+        if !run.contains(&col) {
+            continue;
+        }
+        let cw = col_w[col] + extra;
+        let x = col_x[col];
         let yy = y + 2.8 + (i / per) as f32 * 22.0;
         let r = m.r(x, yy, cw - 4.0, 20.4);
         let label = crate::views::inst::frame::source_label(tag);
-        let count = md::connections(spec).filter(|c| c.src == *tag).count();
+        let count = counts[i];
         let hue = source_hue(p, tag);
         let hovered = ui.rect_contains_pointer(r);
         with_brush(ui.painter(), |b| {
@@ -1279,17 +1374,12 @@ fn bands(
             b.rrect(m.r(x + 3.0, yy + 4.0, 2.6, 12.4), 1.3 * k, Fill::Solid(hue));
             // From the hue bar to 4 points short of the chip's edge (its count's room kept).
             let room = cw - 4.0 - 8.0 - 4.0 - if count > 0 { 10.0 } else { 0.0 };
-            // The board's 11, condensed further where the chips are narrow (a long macro
-            // name widens the macros' band): never elided.
-            let size = [11.0, 10.5, 10.0, 9.5, 9.0, 8.5]
-                .into_iter()
-                .find(|z| tw(&ctx, s, m, &cond(*z, p.ink), Src::Str(&label)) <= room)
-                .unwrap_or(8.5);
+            // The board's 11: the column was made wide enough for it.
             put(
                 b,
                 s,
                 m,
-                cond(size, p.ink),
+                cond(11.0, p.ink),
                 (x + 8.0, yy + 14.3),
                 room + 2.0,
                 Align2::LEFT_CENTER,
