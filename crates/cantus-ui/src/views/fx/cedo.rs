@@ -36,6 +36,13 @@ pub mod edit;
 mod engine;
 #[path = "cedo_plate.rs"]
 mod plate;
+/// The recorder, the face of round 51, and its glasses and deck.
+#[path = "cedo_recorder.rs"]
+pub mod recorder;
+#[path = "cedo_recorder_deck.rs"]
+mod recorder_deck;
+#[path = "cedo_recorder_glass.rs"]
+mod recorder_glass;
 #[path = "cedo_screen.rs"]
 mod screen;
 #[path = "cedo_trace.rs"]
@@ -43,7 +50,15 @@ mod trace;
 #[path = "cedo_view.rs"]
 pub(crate) mod view;
 
+use super::board::Faces;
+
 const KIND: EffectKind = EffectKind::Ducker;
+
+/// Its two faces: the recorder (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "cedo",
+    own: ("recorder", "face.cedo.new"),
+};
 
 /// Factory presets: a label key and the parameters it sets (the factory presets are data,
 /// `crates/cantus-ui/presets/`, ADR 0101).
@@ -159,6 +174,10 @@ pub struct State {
     gesture: u64,
     drawn: Option<display::Drawn>,
     trigger_switch: Option<Rect>,
+    /// What the recorder remembers (round 51).
+    pub recorder: recorder::Recorder,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face_pick: Option<&'static str>,
 }
 
 impl State {
@@ -228,6 +247,9 @@ impl State {
     /// The trigger's switch on its card: the place of choice `i` (0 Sidechain, 1 Tempo,
     /// 2 MIDI).
     pub fn trigger_choice(&self, i: usize) -> Option<egui::Pos2> {
+        if let Some(r) = self.recorder.hits.trigger.get(i).copied().flatten() {
+            return Some(r.center());
+        }
         let r = self.trigger_switch?;
         Some(egui::pos2(
             r.left() + r.width() * (i as f32 + 0.5) / 3.0,
@@ -262,6 +284,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "cedo"), &mut st, ui);
+    // The face chosen is the user's for every Cedo, kept in the settings.
+    if let Some(id) = st.face_pick.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.cedo = st;
     out
 }
@@ -279,22 +305,44 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &reading)
+        if classic {
+            // The trigger's keys are the card's switch there.
+            st.recorder.hits.trigger = [None; 3];
+            body_ui(host, st, ui, s, body, &reading)
+        } else {
+            recorder::body_ui(host, st, ui, s, body, &reading, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.face_pick = Some(id);
+    }
+    // The recorder's paper runs only while the unit works (or a handle is held): then it
+    // holds and asks for no frame (ADR 0192). Classic draws as it always has.
+    let live = st.recorder.live() || st.drag.is_some();
+    if !classic && live {
+        ui.ctx().request_repaint();
+    }
+    frame::Out {
+        at_rest: !classic && !live,
+        ..out
+    }
 }
 
-const TRIGGERS: &[&str] = &["fx.cedo.trig.0", "fx.cedo.trig.1", "fx.cedo.trig.2"];
+const TRIGGERS_WORDS: [&str; 3] = ["fx.cedo.trig.0", "fx.cedo.trig.1", "fx.cedo.trig.2"];
+const TRIGGERS: &[&str] = &TRIGGERS_WORDS;
 const TRIGGER: Item = Item::Switch("trig", "cedo.l.trigger", TRIGGERS);
 const DIVS: &[&str] = &[
     "modfx.div.0",
@@ -817,6 +865,8 @@ pub fn demo_feed(app: &mut CantusApp) {
         };
     }
     app.fx.cedo.view = v;
+    // A still picture's telemetry never moves: the recorder rests on it.
+    app.fx.cedo.recorder.prime(&tel);
 }
 
 /// A number in −1 … 1 from a running seed: the same every run.

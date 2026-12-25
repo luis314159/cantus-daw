@@ -51,7 +51,7 @@ pub fn parts(r: Rect, k: f32) -> Parts {
 }
 
 /// How lit the pilot lamp is: a hit in the last few points, fading.
-fn lamp_level(view: &View, trig: usize) -> f32 {
+pub fn lamp_level(view: &View, trig: usize) -> f32 {
     let n = view.len();
     let mut best = 0.0f32;
     for (i, p) in view.points().enumerate() {

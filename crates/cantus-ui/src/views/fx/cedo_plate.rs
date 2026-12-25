@@ -402,9 +402,13 @@ pub fn lamp(b: &mut Brush, s: &Style, p: Pos2, rad: f32, light: Color32, on: f32
 
 /// The screen's riveted frame round `r`; returns the glass inside it.
 pub fn frame(b: &mut Brush, s: &Style, r: Rect) -> Rect {
+    frame_of(b, s, r, 11.0 * s.k)
+}
+
+/// [`frame`] with its iron `band` points wide.
+pub fn frame_of(b: &mut Brush, s: &Style, r: Rect, band: f32) -> Rect {
     let k = s.k;
     let f = art::finish(s);
-    let band = 11.0 * k;
     art::shadow(
         b,
         r.expand(12.0 * k),
