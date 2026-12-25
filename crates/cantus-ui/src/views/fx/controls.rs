@@ -462,15 +462,7 @@ impl<'a> Cell<'a> {
                 cantus_core::fx::readout::parse_readout(words, self.unit)
             }
         };
-        if let Some(x) = typing_read(
-            ui,
-            &resp,
-            pill,
-            s,
-            |b| self.write(start, b),
-            open,
-            read,
-        ) {
+        if let Some(x) = typing_read(ui, &resp, pill, s, |b| self.write(start, b), open, read) {
             v = x;
             done = true;
         }

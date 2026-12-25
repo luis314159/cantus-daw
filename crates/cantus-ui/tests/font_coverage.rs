@@ -428,8 +428,14 @@ fn the_semi_bold_mono_is_plex_mono_as_published() {
         };
         (name(NameId::FAMILY_NAME), name(NameId::VERSION_STRING))
     };
-    assert_eq!(names(semi), ("IBM Plex Mono SmBld".into(), "Version 2.005".into()));
-    assert_eq!(names(medium), ("IBM Plex Mono Medm".into(), "Version 2.005".into()));
+    assert_eq!(
+        names(semi),
+        ("IBM Plex Mono SmBld".into(), "Version 2.005".into())
+    );
+    assert_eq!(
+        names(medium),
+        ("IBM Plex Mono Medm".into(), "Version 2.005".into())
+    );
     // The published file, byte for byte (IBM/plex 73100777, packages/plex-mono/fonts/
     // complete/ttf/IBMPlexMono-SemiBold.ttf).
     assert_eq!(semi.font.len(), 174_608);

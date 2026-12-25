@@ -115,7 +115,10 @@ impl Rig {
     /// Ctrl+click at `at` (the cell's typing field opens), `text` typed and Enter.
     fn type_into(&mut self, at: egui::Pos2, text: &str) {
         let cmd = egui::Modifiers::COMMAND;
-        let mut ev = vec![egui::Event::ModifiersChanged(cmd), egui::Event::PointerMoved(at)];
+        let mut ev = vec![
+            egui::Event::ModifiersChanged(cmd),
+            egui::Event::PointerMoved(at),
+        ];
         self.frame(std::mem::take(&mut ev));
         for pressed in [true, false] {
             self.frame(vec![

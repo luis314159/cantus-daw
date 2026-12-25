@@ -866,11 +866,7 @@ fn rocker(
 
 /// The tremolo's three modes, in its switch's order (the classic switch's words: each drawn
 /// whole where it fits, else its short form — «The engine's» is «Auto» on the rocker).
-const TREMS: [&str; 3] = [
-    "epiano.trem_auto",
-    "epiano.trem_pan",
-    "epiano.trem_amp",
-];
+const TREMS: [&str; 3] = ["epiano.trem_auto", "epiano.trem_pan", "epiano.trem_amp"];
 
 /// One lacquered rail as on the instrument (board y 384 … 556): Tine, Preamp, Tremolo,
 /// Output, brass rules between them; Drive and Depth the heroes.

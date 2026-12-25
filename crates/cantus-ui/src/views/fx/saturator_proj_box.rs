@@ -38,15 +38,29 @@ fn small_first(src: &str, out: &mut String) {
 fn arrow(b: &mut Brush, m: &Map, (x, y): (f32, f32), down: bool, ink: Color32) {
     let k = m.k;
     if down {
-        b.segment(m.p(x + 3.0, y - 5.0), m.p(x + 3.0, y + 3.0), 1.1 * k, ink, false);
+        b.segment(
+            m.p(x + 3.0, y - 5.0),
+            m.p(x + 3.0, y + 3.0),
+            1.1 * k,
+            ink,
+            false,
+        );
         b.polygon(
-            &[m.p(x, y + 1.0), m.p(x + 6.0, y + 1.0), m.p(x + 3.0, y + 5.0)],
+            &[
+                m.p(x, y + 1.0),
+                m.p(x + 6.0, y + 1.0),
+                m.p(x + 3.0, y + 5.0),
+            ],
             ink,
         );
     } else {
         b.segment(m.p(x, y), m.p(x + 8.0, y), 1.1 * k, ink, false);
         b.polygon(
-            &[m.p(x + 7.0, y - 3.0), m.p(x + 11.0, y), m.p(x + 7.0, y + 3.0)],
+            &[
+                m.p(x + 7.0, y - 3.0),
+                m.p(x + 11.0, y),
+                m.p(x + 7.0, y + 3.0),
+            ],
             ink,
         );
     }
@@ -111,9 +125,8 @@ pub(super) fn projection(
             m.p(sx(x), sy(f(x)))
         })
         .collect();
-    let as_drawn: Option<Vec<Pos2>> = (drawn_curve
-        && (ss.total_drive_db() > 0.0 || ss.bias != 0.0))
-        .then(|| {
+    let as_drawn: Option<Vec<Pos2>> =
+        (drawn_curve && (ss.total_drive_db() > 0.0 || ss.bias != 0.0)).then(|| {
             (0..=160)
                 .map(|i| {
                     let x = -1.0 + 2.0 * i as f32 / 160.0;
@@ -176,7 +189,13 @@ pub(super) fn projection(
         // The grid: thirds of the input across, halves (or quarters) of the output up.
         for t in [-2.0f32, -1.0, 1.0, 2.0] {
             let x = m.p(sx(xr * t / 3.0), 0.0).x;
-            b.vline(b.snap_mid(x), m.p(0.0, cy0).y, m.p(0.0, cy0 + SIDE).y, px, p.vgrid);
+            b.vline(
+                b.snap_mid(x),
+                m.p(0.0, cy0).y,
+                m.p(0.0, cy0 + SIDE).y,
+                px,
+                p.vgrid,
+            );
         }
         let step = if yr > 0.9 { 0.5 } else { 0.25 };
         let mut v = step;
@@ -189,8 +208,20 @@ pub(super) fn projection(
             v += step;
         }
         let o = m.p(sx(0.0), sy(0.0));
-        b.vline(b.snap_mid(o.x), m.p(0.0, cy0).y, m.p(0.0, iy1).y, px, p.vgrid_hi);
-        b.hline(m.p(cx0, 0.0).x, m.p(ox1, 0.0).x, b.snap_mid(o.y), px, p.vgrid_hi);
+        b.vline(
+            b.snap_mid(o.x),
+            m.p(0.0, cy0).y,
+            m.p(0.0, iy1).y,
+            px,
+            p.vgrid_hi,
+        );
+        b.hline(
+            m.p(cx0, 0.0).x,
+            m.p(ox1, 0.0).x,
+            b.snap_mid(o.y),
+            px,
+            p.vgrid_hi,
+        );
         b.rrect_stroke(square, 2.0 * k, px, p.vgrid_hi);
         // The names: the window's, and each axis once at its own end.
         cond(11.5, p.v_dim, 0.12).put(
@@ -214,7 +245,13 @@ pub(super) fn projection(
             Align2::LEFT_CENTER,
             Src::Key("sat.axis.out"),
         );
-        arrow(b, m, (ox0 + 4.0 + w_out.min(90.0) + 6.0, cy0 + 8.0), false, p.v_dim);
+        arrow(
+            b,
+            m,
+            (ox0 + 4.0 + w_out.min(90.0) + 6.0, cy0 + 8.0),
+            false,
+            p.v_dim,
+        );
         let w_in = text_w(&ctx, s, m, &ax, Src::Key("sat.axis.in"));
         ax.put(
             b,
@@ -225,7 +262,13 @@ pub(super) fn projection(
             Align2::LEFT_CENTER,
             Src::Key("sat.axis.in"),
         );
-        arrow(b, m, (gx + 10.0 + w_in.min(34.0) + 4.0, iy0 + 6.0), true, p.v_dim);
+        arrow(
+            b,
+            m,
+            (gx + 10.0 + w_in.min(34.0) + 4.0, iy0 + 6.0),
+            true,
+            p.v_dim,
+        );
         // The wire, faint, for scale.
         let w = xr.min(yr);
         canvas::dashed(
@@ -296,17 +339,7 @@ pub(super) fn projection(
         hits.sym = Rect::NOTHING;
         hits.shapes = Rect::NOTHING;
     }
-    curve::interact(
-        host,
-        st,
-        ui,
-        &resp,
-        &cmap,
-        &handles,
-        ss,
-        drawn_curve,
-        s.k,
-    );
+    curve::interact(host, st, ui, &resp, &cmap, &handles, ss, drawn_curve, s.k);
     if resp.hovered() {
         let what = if drawn_curve {
             "sat.curve_tip"
@@ -472,7 +505,11 @@ fn tools(
         } else {
             p.key
         };
-        b.rrect(r, 4.0 * k, Fill::V(mix(face, WHITE, 0.1), mix(face, BLACK, 0.2)));
+        b.rrect(
+            r,
+            4.0 * k,
+            Fill::V(mix(face, WHITE, 0.1), mix(face, BLACK, 0.2)),
+        );
         b.rrect_stroke(r, 4.0 * k, 0.8 * k, if open { p.acc } else { p.edge });
         sans(12.0, p.key_ink).put(
             b,
@@ -485,7 +522,11 @@ fn tools(
         );
         let (cx, cy) = (mx + mw - 13.0, y + 12.0);
         b.polyline(
-            &[m.p(cx - 4.0, cy - 2.0), m.p(cx, cy + 2.5), m.p(cx + 4.0, cy - 2.0)],
+            &[
+                m.p(cx - 4.0, cy - 2.0),
+                m.p(cx, cy + 2.5),
+                m.p(cx + 4.0, cy - 2.0),
+            ],
             1.5 * k,
             p.key_ink,
         );
@@ -538,41 +579,45 @@ pub(super) fn harmonics(
     let level = st.test_level.min(TEST_LEVELS.len() - 1);
     let mut bars = 0;
     if let Some(h) = st.harmonics.as_ref() {
-        with_brush(&ui.painter_at(m.r(gx - 5.0, gy - 5.0, gw + 10.0, gh + 10.0)), |b| {
-            vfd(b, m, p, (gx, gy, gw, gh));
-            bars = spectrum(b, s, m, p, h, (px0, px1, py0, py1));
-            head(b, s, m, p, h, (gx, gy, gw), level);
-            // The axes' numbers: every 40 dB, the floor; 100 Hz, 1 kHz, 10 kHz.
-            let yd = |d: f32| py0 + (py1 - py0) * (-d / 140.0).clamp(0.0, 1.0);
-            let xf = |f: f32| px0 + (px1 - px0) * (f / 50.0).log10() / (20_000.0f32 / 50.0).log10();
-            let mut word = String::new();
-            for d in (0..=7).map(|i| -20.0 * i as f32) {
-                if d % 40.0 == 0.0 || d == -140.0 {
-                    word.clear();
-                    signed(d, 0, &mut word);
+        with_brush(
+            &ui.painter_at(m.r(gx - 5.0, gy - 5.0, gw + 10.0, gh + 10.0)),
+            |b| {
+                vfd(b, m, p, (gx, gy, gw, gh));
+                bars = spectrum(b, s, m, p, h, (px0, px1, py0, py1));
+                head(b, s, m, p, h, (gx, gy, gw), level);
+                // The axes' numbers: every 40 dB, the floor; 100 Hz, 1 kHz, 10 kHz.
+                let yd = |d: f32| py0 + (py1 - py0) * (-d / 140.0).clamp(0.0, 1.0);
+                let xf =
+                    |f: f32| px0 + (px1 - px0) * (f / 50.0).log10() / (20_000.0f32 / 50.0).log10();
+                let mut word = String::new();
+                for d in (0..=7).map(|i| -20.0 * i as f32) {
+                    if d % 40.0 == 0.0 || d == -140.0 {
+                        word.clear();
+                        signed(d, 0, &mut word);
+                        mono(11.0, p.v_dim).put(
+                            b,
+                            s,
+                            m,
+                            (px0 - 5.0, yd(d) + 4.0),
+                            34.0,
+                            Align2::RIGHT_CENTER,
+                            Src::Str(&word),
+                        );
+                    }
+                }
+                for (hz, w) in [(100.0f32, "100"), (1_000.0, "1k"), (10_000.0, "10k")] {
                     mono(11.0, p.v_dim).put(
                         b,
                         s,
                         m,
-                        (px0 - 5.0, yd(d) + 4.0),
-                        34.0,
-                        Align2::RIGHT_CENTER,
-                        Src::Str(&word),
+                        (xf(hz), gy + gh - 7.0),
+                        40.0,
+                        Align2::CENTER_CENTER,
+                        Src::Str(w),
                     );
                 }
-            }
-            for (hz, w) in [(100.0f32, "100"), (1_000.0, "1k"), (10_000.0, "10k")] {
-                mono(11.0, p.v_dim).put(
-                    b,
-                    s,
-                    m,
-                    (xf(hz), gy + gh - 7.0),
-                    40.0,
-                    Align2::CENTER_CENTER,
-                    Src::Str(w),
-                );
-            }
-        });
+            },
+        );
     }
     st.proj.now.bars = bars;
     let resp = ui.interact(plot, ui.id().with("proj-harm"), Sense::hover());
@@ -746,7 +791,15 @@ fn head(
     ] {
         let w = cond(11.0, p.v_dim, 0.08);
         let tw = text_w(&ctx, s, m, &w, Src::Key(key));
-        w.put(b, s, m, (x, y), tw + 4.0, Align2::LEFT_CENTER, Src::Key(key));
+        w.put(
+            b,
+            s,
+            m,
+            (x, y),
+            tw + 4.0,
+            Align2::LEFT_CENTER,
+            Src::Key(key),
+        );
         x = value(
             b,
             s,
@@ -825,6 +878,17 @@ fn test_keys(
             Align2::LEFT_CENTER,
             Src::Key("sat.tone_at"),
         );
-        seg(b, s, m, p, (x, y, w, h), &labels, Some(now), &[], hover, 12.0);
+        seg(
+            b,
+            s,
+            m,
+            p,
+            (x, y, w, h),
+            &labels,
+            Some(now),
+            &[],
+            hover,
+            12.0,
+        );
     });
 }

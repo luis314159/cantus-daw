@@ -267,7 +267,10 @@ fn the_half_moon_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         "the glasses are shown"
     );
     assert!(r.has("Trails: where each rotor was in the last 0.1 s"));
-    assert!(r.has("Switched by notes") && r.has("Speed"), "the cheek's words");
+    assert!(
+        r.has("Switched by notes") && r.has("Speed"),
+        "the cheek's words"
+    );
     assert!(!r.has("Cut away"), "not Classic's display");
 
     // Its words are the parameters': the ramps' times as the ramp scales them, the
@@ -281,12 +284,18 @@ fn the_half_moon_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     for t in [0.161f32 * 2.0, 0.321 * 2.0, 4.127 * 2.0, 1.371 * 2.0] {
         assert!(r.has(&format!("{t:.2} s")), "the time {t:.2} s");
     }
-    assert!(r.has("90\u{b0}") && r.has("100 cm"), "the microphones' readings");
+    assert!(
+        r.has("90\u{b0}") && r.has("100 cm"),
+        "the microphones' readings"
+    );
     assert!(r.has("444"), "Horn fast's well");
     // The microphones stand where their knobs put them: 100 cm on the 100 cm ring.
     let h = r.hits();
     let [right, left] = h.mics;
-    assert!((right.y - left.y).abs() < 0.5 && right.x > left.x, "{right:?} {left:?}");
+    assert!(
+        (right.y - left.y).abs() < 0.5 && right.x > left.x,
+        "{right:?} {left:?}"
+    );
     let c = h.above.center() - Vec2::new(0.0, 6.0);
     assert!(
         ((right - c).length() - 155.4).abs() < 1.5,
@@ -390,7 +399,10 @@ fn the_half_moon_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     again.choose("Half-moon");
     again.frames(2);
     assert!(!face::classic("rota"));
-    assert!(again.has("From above") && !again.has("Cut away"), "the half-moon again");
+    assert!(
+        again.has("From above") && !again.has("Cut away"),
+        "the half-moon again"
+    );
 
     // With faces off: Classic, and no face to choose.
     again.app.settings.unit_faces = false;
@@ -452,10 +464,16 @@ fn the_rev_counters_trails_and_ramps_read_what_the_engine_runs() {
     }
     let up = r.now();
     assert_eq!(up.speed, 2, "the switch as the unit has it");
-    assert!(up.drum.1 > 40.0 && up.drum.1 < 300.0, "the drum climbs: {up:?}");
+    assert!(
+        up.drum.1 > 40.0 && up.drum.1 < 300.0,
+        "the drum climbs: {up:?}"
+    );
     let t = up.since.expect("on its way: a now line");
     let law = 357.3 + (36.0 - 357.3) * (-t / 4.127f32).exp();
-    assert!((law - up.drum.1).abs() < 1.0, "the dot is on the drum's curve: {t} s, {up:?}");
+    assert!(
+        (law - up.drum.1).abs() < 1.0,
+        "the dot is on the drum's curve: {t} s, {up:?}"
+    );
     assert!(r.has(&format!("now · {t:.1} s")), "the now line named");
 
     // No blocks: nothing new, the glasses hold and the face rests.
@@ -465,7 +483,10 @@ fn the_rev_counters_trails_and_ramps_read_what_the_engine_runs() {
     let held = r.now();
     r.frames(6);
     assert_eq!(r.now(), held, "the glasses hold");
-    assert!(!r.app.fx.rota.moon.live(), "at rest, the face asks for no frame");
+    assert!(
+        !r.app.fx.rota.moon.live(),
+        "at rest, the face asks for no frame"
+    );
 
     // The brake parks both rotors: blocks run, the angles hold, the face rests.
     r.click(r.hits().moon[0].center());
@@ -474,7 +495,11 @@ fn the_rev_counters_trails_and_ramps_read_what_the_engine_runs() {
         r.frames(1);
     }
     let parked = r.now();
-    assert_eq!((parked.horn.1, parked.drum.1), (0.0, 0.0), "parked: {parked:?}");
+    assert_eq!(
+        (parked.horn.1, parked.drum.1),
+        (0.0, 0.0),
+        "parked: {parked:?}"
+    );
     heard(&mut proc, 20);
     r.frames(8);
     assert_eq!(r.now().horn, parked.horn, "parked: the horn holds");

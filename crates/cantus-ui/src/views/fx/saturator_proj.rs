@@ -237,7 +237,11 @@ pub(super) fn plate(
 ) {
     let k = m.k;
     let r = 7.0 * k;
-    b.rrect(m.r(x, y + 2.0, w, h), r, Fill::Solid(with_alpha(BLACK, p.shade)));
+    b.rrect(
+        m.r(x, y + 2.0, w, h),
+        r,
+        Fill::Solid(with_alpha(BLACK, p.shade)),
+    );
     let face = m.r(x, y, w, h);
     b.rrect(
         face,
@@ -394,7 +398,15 @@ pub(super) fn value(
         egui::Align::Center => x - (a + z) * 0.5,
         egui::Align::Max => x - (a + z),
     };
-    nw.put(b, s, m, (x0, y), a + 4.0, Align2::LEFT_CENTER, Src::Str(num));
+    nw.put(
+        b,
+        s,
+        m,
+        (x0, y),
+        a + 4.0,
+        Align2::LEFT_CENTER,
+        Src::Str(num),
+    );
     if !unit.is_empty() {
         uw.put(
             b,
@@ -449,7 +461,11 @@ pub(super) struct KnobLook {
 pub(super) fn chicken(b: &mut Brush, m: &Map, p: &FervorInk, c: Pos2, r: f32, d: KnobLook) {
     let k = m.k;
     let off = d.off;
-    let scale = if off { mix(p.scale, p.plate, 0.4) } else { p.scale };
+    let scale = if off {
+        mix(p.scale, p.plate, 0.4)
+    } else {
+        p.scale
+    };
     for i in 0..11 {
         let a = part::ang(i as f32 / 10.0);
         let end = if i == 0 || i == 10 { 10.0 } else { 8.0 };
@@ -461,8 +477,20 @@ pub(super) fn chicken(b: &mut Brush, m: &Map, p: &FervorInk, c: Pos2, r: f32, d:
             false,
         );
     }
-    let track = if off { mix(p.track, p.plate, 0.35) } else { p.track };
-    b.arc(c, r * k, part::ang(0.0), part::ang(1.0), 3.4 * k, track, true);
+    let track = if off {
+        mix(p.track, p.plate, 0.35)
+    } else {
+        p.track
+    };
+    b.arc(
+        c,
+        r * k,
+        part::ang(0.0),
+        part::ang(1.0),
+        3.4 * k,
+        track,
+        true,
+    );
     if d.default > 0.001 && d.default < 0.999 {
         let a = part::ang(d.default);
         b.segment(
@@ -490,7 +518,11 @@ pub(super) fn chicken(b: &mut Brush, m: &Map, p: &FervorInk, c: Pos2, r: f32, d:
     // The skirt: a shadow under it, lit from the top left.
     let rr = r * 0.62 * k;
     part::round_shadow(b, c + vec2(0.0, 2.0 * k), rr, 2.5 * k, BLACK, 0.5);
-    let skin = if off { mix(p.skin, p.plate, 0.4) } else { p.skin };
+    let skin = if off {
+        mix(p.skin, p.plate, 0.4)
+    } else {
+        p.skin
+    };
     b.circle(
         c,
         rr,
@@ -507,18 +539,18 @@ pub(super) fn chicken(b: &mut Brush, m: &Map, p: &FervorInk, c: Pos2, r: f32, d:
     let l1 = part::at(c, rr * 0.55, a + std::f32::consts::FRAC_PI_2);
     let l2 = part::at(c, rr * 0.55, a - std::f32::consts::FRAC_PI_2);
     let tail = part::at(c, rr * 0.75, a + std::f32::consts::PI);
-    let head = if off { mix(p.head, p.plate, 0.4) } else { p.head };
+    let head = if off {
+        mix(p.head, p.plate, 0.4)
+    } else {
+        p.head
+    };
     let drop = vec2(0.0, 1.5 * k);
     b.polygon(
         &[tip + drop, l1 + drop, tail + drop, l2 + drop],
         with_alpha(BLACK, 0.35),
     );
     b.polygon(&[tip, l1, tail, l2], mix(head, WHITE, 0.06));
-    b.polyline(
-        &[tip, l1, tail, l2, tip],
-        0.8 * k,
-        mix(head, BLACK, 0.4),
-    );
+    b.polyline(&[tip, l1, tail, l2, tip], 0.8 * k, mix(head, BLACK, 0.4));
     let cream = if off {
         mix(p.key_on_ink, p.plate, 0.5)
     } else {
@@ -612,7 +644,11 @@ pub(super) fn seg(
         let base = y + h * 0.5 + size * 0.36;
         let off = dis.get(i).copied().unwrap_or(false);
         if chosen == Some(i) {
-            let lit = if off { mix(p.key_on, frame_ink, 0.5) } else { p.key_on };
+            let lit = if off {
+                mix(p.key_on, frame_ink, 0.5)
+            } else {
+                p.key_on
+            };
             b.rrect(
                 m.r(kx + 2.0, y + 2.0, cw - 4.0, h - 4.0),
                 3.0 * k,
@@ -646,7 +682,11 @@ pub(super) fn seg(
                     Fill::Solid(with_alpha(WHITE, if p.light { 0.35 } else { 0.06 })),
                 );
             }
-            let ink = if off { off_ink(p, frame_ink) } else { p.key_ink };
+            let ink = if off {
+                off_ink(p, frame_ink)
+            } else {
+                p.key_ink
+            };
             sans(size, ink).put(
                 b,
                 s,
@@ -924,12 +964,7 @@ pub(super) fn cell(
         let resp = ui.interact(r, ui.id().with(("proj-off", kn.key)), Sense::hover());
         if resp.hovered() {
             if let Some(why) = why {
-                hint::set_text(
-                    ui.ctx(),
-                    frame::tr(kn.label),
-                    frame::tr(why),
-                    Caps::NONE,
-                );
+                hint::set_text(ui.ctx(), frame::tr(kn.label), frame::tr(why), Caps::NONE);
             }
         }
     }
@@ -938,7 +973,9 @@ pub(super) fn cell(
 
 /// A stepped parameter's name as Classic's controls name it: its label.
 pub(super) fn label_of(host: &dyn FxHost, key: &str) -> &'static str {
-    host.spec().param(key).map_or("", |i| frame::tr(i.label_key))
+    host.spec()
+        .param(key)
+        .map_or("", |i| frame::tr(i.label_key))
 }
 
 /// A stepped parameter as keys at board `(x, y, w, h)`: a click on key `i` sets it to `i`, one
@@ -1086,15 +1123,19 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &FervorInk) {
         356.0,
         Src::Key("sat.card.harmonics"),
     );
-    for ((x, w), key) in [(14.0, 368.0), (390.0, 252.0), (650.0, 146.0), (804.0, 282.0)]
-        .into_iter()
-        .zip([
-            "sat.card.drive",
-            "sat.card.tone",
-            "sat.card.crush",
-            "sat.card.output",
-        ])
-    {
+    for ((x, w), key) in [
+        (14.0, 368.0),
+        (390.0, 252.0),
+        (650.0, 146.0),
+        (804.0, 282.0),
+    ]
+    .into_iter()
+    .zip([
+        "sat.card.drive",
+        "sat.card.tone",
+        "sat.card.crush",
+        "sat.card.output",
+    ]) {
         plate(b, m, p, (x, 428.0, w, 182.0), true);
         title(b, s, m, p, (x + 12.0, 450.0), w - 24.0, Src::Key(key));
     }

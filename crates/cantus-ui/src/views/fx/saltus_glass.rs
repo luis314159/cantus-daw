@@ -732,7 +732,11 @@ fn keyboard(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &
             buf.clear();
             words::note(n, buf);
             // A lit key's name in the board's 600; the Cs left unlit in its 500.
-            let mut wd = if l.is_some() { name.mono_semibold() } else { name };
+            let mut wd = if l.is_some() {
+                name.mono_semibold()
+            } else {
+                name
+            };
             wd.color = ink;
             wd.size = size;
             wd.put(
@@ -972,15 +976,7 @@ fn ruler(b: &mut Brush, s: &Style, m: &Map, p: &SaltusInk, sc: &Scene, buf: &mut
         } else {
             Words::new(size, col).mono()
         };
-        digits.put(
-            b,
-            s,
-            m,
-            (x, y),
-            30.0,
-            Align2::CENTER_CENTER,
-            Src::Str(buf),
-        );
+        digits.put(b, s, m, (x, y), 30.0, Align2::CENTER_CENTER, Src::Str(buf));
     }
 }
 
