@@ -4,7 +4,7 @@ Branch `r51/sax`. The decision is ADR 0193 and the plan `docs/winds/port-plan.md
 reference is `tools/soundlab/subjects/winds-sax/modal_sax.py` v47 since round 15 (v15 at first,
 v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36 in round 9, v37 in
 round 10, v39 in round 11, v40 in round 12, v41 in rounds 13 and 14; each round's section below;
-round 6 is the engine's own fixes; v53 since round 22, v54 since round 23, v62 since round 27, v63 since round 28). Schema 107. `DSP_VERSION` 47.
+round 6 is the engine's own fixes; v53 since round 22, v54 since round 23, v62 since round 27, v63 since round 28, v64 since round 29). Schema 107. `DSP_VERSION` 51.
 
 The instrument was built as **Calamus** («the reed»). On 2026-12-19 the owner named it
 **Halitus** («aliento», breath), and every file, type, key and tool was renamed with no sample
@@ -1330,6 +1330,120 @@ round 16's.
 
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
+
+## Round 31: the vibrato's knee; the bend limit; what the second register's faults are (DSP 51, 2026-12-25)
+
+**1. The vibrato's knee** (`halitus_player.rs`, `vib_swing`, `VIB_KNEE` (11, 2.4)). Round 30's level
+swing grew in a straight line with the depth, and at the 40-cent maximum the tenor reached +2.8 dBFS
+at 44-49. The takes' vibratos reach 11 cents. To 11 cents the swing is round 30's to the bit. Past
+that it leaves the line with its slope and bends towards 2.4 dB, inside the largest swing the takes
+show (alto ±1.64 dB, tenor ±3.66), so more vibrato still swings more. A new engine test
+(`inst_halitus.rs`, `no_control_setting_takes_a_held_note_over_0_dbfs`) holds every key of both
+saxophones for 2 s at full velocity, as heard. It plays each key plain, at the vibrato's 40-cent
+maximum at 3 and at 7 Hz with «Aire» at its 12 dB maximum, and with the breath controller at full.
+The loudest held note is -0.49 dBFS (tenor 44, 40 cents at 3 Hz, «Aire» 12).
+
+Goldens: both alto phrases (no vibrato) are bit-identical. The tenor phrase (a 12-cent vibrato) moves
+past the knee: its RMS stays at -22.54 dBFS, its peak goes from -9.01 to -9.03, and the difference is
+-56.0 dB re the old (max |Δ| 0.001).
+
+**2. The mode a note sounds on, beside every render** (`examples/halitus_render.rs`). Next to the
+WAV, `<out>.info` holds:
+
+- the tube's scale and its move in cents;
+- the mode the note sounds on (the one whose frequency, times the scale, lies nearest the note);
+- the fingering's own mode and register.
+
+The oboe's D5 sounded on another register while every spectral reading was green. Any reading can
+now tell when that happens.
+
+**3. The bend limit** (`port/tune_halitus.py --bend DOWN,UP`; the tool only, no sample moved). The
+tuner may move the tube only as far as a player can bend the note with the lips:
+
+- -50 to +25 cents: Chen, Smith & Wolfe 2011 (JASA 129:415): lowering is easier than raising;
+- Ukshini & Dirckx 2023 (Applied Acoustics 206:109309): one written D5 spans about 60 cents over the
+  lip force.
+
+A cell that needs more is clamped, and the tuner prints the cents left. Without `--bend` the table
+is the same to the byte (alto 56 mf and tenor 61 p tuned with both versions of the tool).
+
+Every note that cannot reach its pitch inside that limit (the stored tables, `bendmap54.py`):
+
+| saxophone | notes | dynamics | move needed (cents) |
+|---|---|---|---|
+| alto | 49 | all | -53/-54 |
+| | 63 | | +27..+30 |
+| | 64 | | +46..+53 |
+| | 65 | | -68..-71 |
+| | 66 | | -56..-59 |
+| | 71 | | +38..+44 |
+| | 74 | pp, p, f, ff | +33..+35 |
+| | 75 | | +41..+54 |
+| | 76 | | +52..+58 |
+| | 77 | | +56/+57 |
+| | 78-80 | | +894..+977 (an octave up: these play on the lower mode) |
+| tenor | 44 | | -54 |
+| | 59 | | +26..+29 |
+| | 60 | | -74..-77 |
+| | 61 | | -67..-70 |
+| | 62 | | -51..-54 |
+| | 67 | | -107..-110 |
+| | 68 | | -59..-63 |
+| | 72 | | +31..+33 |
+| | 73 | | +29..+31 |
+| | 74, 75 | ff | +911, +946 |
+
+That is 13 alto notes and 11 tenor notes. This list measures the next steps.
+
+**4. On paper: why the second register needs those moves** (no sample moved; the scripts are in
+`winds-archive\rust-work\r29`).
+
+- **The register vent's place** (`paper54.py`). The vent raises the second mode at alto 65-71 by 22-71
+  cents and at tenor 60-66 by 20-59. The UNSW tenor's octave key moves it -1 to +5 (diagnosis only).
+  The vent sits at 0.2 of each fingering's sounding length, so for the low fingerings it sits far from
+  the second mode's node. Placed once on the body, it gives written C♯5 about -20 cents under F♯5,
+  where Ukshini & Dirckx 2023 measure about -20 (v64: -44.6). The place is fitted on the same paper's
+  D5 (30-40 cents over F♯5): alto 0.205 m, tenor 0.286 m under the body's top. That is v65, an arm
+  not yet rendered. The 2025 paper (Ukshini & Dirckx, Acoustics 7:15) holds half: the valve lies
+  farthest from the node at G♯, as measured. The nearest note is E, where the paper finds D; D would
+  need the vent at 0.243 m or more, against the 2023 calibration.
+- **The bore's own second mode is flat** (vent closed, with the reed): alto -12 to -40 cents re twice
+  the first, tenor -11 to -46. The UNSW tenor's bore reads +17 to +43 (bare). The mouthpiece's
+  cavity is the lever: at alto 49-52, `mp_vol` 1.0 moves it +15 to +61, and 1.6 moves it -19 to -56.
+  The alto's 49-52 second regime (7-9 cents flat) belongs to this, not to the vent. Its mode heights
+  are as measured: the second mode is 4.7-5.3 dB over the first, the UNSW tenor 3.4-5.0.
+- **The top notes: the start, not the tube** (`growth54.py`, `seeded54.py`, the oboe's method). At
+  alto 78, 79 and tenor 74, 75 ff, the first mode grows as fast as the note's or faster, and from a
+  normal start the note falls to it. With the note's own mode already ringing when the reed is
+  released, it holds:
+
+  | note | normal start | seeded start | move needed (cents) |
+  |---|---|---|---|
+  | alto 78 | | -58 c | +21 |
+  | alto 79 | | -24 c | -26 |
+  | tenor 74 | | -60 c | +10 |
+  | tenor 75 | | -37 c | -12 |
+
+  So the fault is the start. Alto 80 is different: it holds its own mode from either start, but 110-120
+  cents sharp, past the limit. No register-vent size or place makes 79 or 80's mode grow first.
+
+**5. The battery is read cut at the note-off** (`battery33.py`, `B33_CUT`), from this round on. Cut
+there, DSP 49 and DSP 50 read 25 failures each, the same lines. The whole render had read 20 and 23,
+because the release window was all of the difference.
+
+**Gates.**
+
+- dsp halitus 43/43 with the tenor's golden re-pinned (release).
+- The engine:
+  - `inst_halitus` 10/10; one voice costs 1.25 times Arcus's cello timed beside it (the gate is 2);
+  - `rt_memory` 77/77, `null_tests` 26/26, `inst_contract` 59/59, `halitus_image` 1/1 (release).
+- clippy (`-D warnings`) and rustfmt are clean; the emitter's `--check` gives the same files.
+- G8 is 60/60 on 16 seeds (core 36/36), and its whole log matches DSP 50's line for line.
+- The listening set is as in round 30, with 07's GRAIN accepted.
+- The battery, cut at the note-off: 25 failures, the same lines as DSP 49 and DSP 50.
+- The app's tests pass:
+  - `halitus_e2e` 4/4;
+  - `instrument_reference` 1/1: Reed -18.4 LUFS on the staging triad, inside its -18.7 ±4.5.
 
 ## Round 30: one reed, one note; the vibrato's level; the instrument's output level (DSP 50, 2026-12-25)
 

@@ -184,6 +184,24 @@ pub fn rise(s: f64) -> f64 {
     0.5 - 0.5 * math::cos(std::f64::consts::PI * r)
 }
 
+/// Round 31: the level's swing (dB, the wave's amplitude) for `per10` dB per 10 cents at `cents`:
+/// the straight line to `VIB_KNEE.0` cents (the takes' depths; the same bits as round 30), then
+/// leaving it with its slope and bending towards `VIB_KNEE.1` dB, so more vibrato still swings
+/// more and never past the takes' swing.
+pub fn vib_swing(per10: f64, cents: f64) -> f64 {
+    let (knee, top) = data::VIB_KNEE;
+    let k = per10 * cents / 10.0;
+    if cents <= knee {
+        return k;
+    }
+    let at = per10 * knee / 10.0;
+    if at >= top {
+        return at;
+    }
+    let room = top - at;
+    top - room * math::exp(-(per10 / 10.0) * (cents - knee) / room)
+}
+
 /// The jaw's vibrato wave at `s` seconds after the note's start (the reference's
 /// `vib_wave`): it starts after 0.25 s and grows over 0.4 s.
 pub fn vib_wave(s: f64, rate: f64) -> f64 {
@@ -276,6 +294,8 @@ pub struct Player {
     /// Round 30: the vibrato's swing of the level, (dB per 10 cents, phase re the pitch's wave,
     /// degrees) (`data::VIB_AM`; 0 with the vibrato off): a gain on the output, no phase moved.
     vib_am: (f64, f64),
+    /// Round 31: the swing's gain at this depth, dB (`vib_swing`).
+    vib_k: f64,
     // the tick's interpolation: the wanders at this tick and the next
     wg: (f64, f64),
     wz: (f64, f64),
@@ -324,6 +344,7 @@ impl Player {
             vib_cents: 0.0,
             vib_rate: data::VIB.1,
             vib_am: (0.0, 0.0),
+            vib_k: 0.0,
             wg: (0.0, 0.0),
             wz: (0.0, 0.0),
             overshoot: 1.0,
@@ -376,6 +397,7 @@ impl Player {
         } else {
             (0.0, 0.0)
         };
+        self.vib_k = vib_swing(self.vib_am.0, vib_cents);
         self.wander_g.seed(seed.wrapping_add(1));
         self.wander_z.seed(seed.wrapping_add(2));
         self.pitch.seed(seed.wrapping_add(3));
@@ -446,6 +468,7 @@ impl Player {
     pub fn set_vib_am(&mut self, x: (f64, f64)) {
         if self.vib_cents != 0.0 {
             self.vib_am = x;
+            self.vib_k = vib_swing(x.0, self.vib_cents);
         }
     }
 
@@ -615,7 +638,7 @@ impl Player {
         // round 30: the vibrato's swing of the level, a gain (its phase a time shift of the wave)
         let b = if self.vib_am.0 != 0.0 {
             let lead = self.vib_am.1 / 360.0 / self.vib_rate;
-            let db = self.vib_am.0 * self.vib_cents / 10.0 * vib_wave(s + lead, self.vib_rate);
+            let db = self.vib_k * vib_wave(s + lead, self.vib_rate);
             b * math::exp2(db * (std::f64::consts::LOG2_10 / 20.0))
         } else {
             b

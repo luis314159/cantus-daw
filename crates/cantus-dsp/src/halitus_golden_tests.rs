@@ -141,9 +141,13 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
 /// dBFS RMS (peak -4.32 -> -10.82), the tongued alto -14.90 -> -22.78 (-4.71 -> -11.21), the tenor
 /// -14.78 -> -22.54 (-1.80 -> -9.01); against 49's times the constant the difference is -6.6, -6.1
 /// and -5.8 dB. 49's: 0x6e69_1044_59f3_e0ed, 0x854a_5400_dddd_19d5 and 0x82ff_5268_6c7a_f2e5.
+/// `DSP_VERSION` 51 (round 31: the vibrato's level swing bends past 11 cents towards
+/// `VIB_KNEE`'s 2.4 dB): the two altos (no vibrato) to the bit; the tenor's 12-cent vibrato moves
+/// past the knee: RMS -22.54 -> -22.54 dBFS, peak -9.01 -> -9.03, max |Δ| 0.001, the difference
+/// -56.0 dB re the old. 50's tenor: 0x406c_2442_a17e_bb91.
 const GOLDEN_ALTO: u64 = 0xa202_747e_7a4c_7165;
 const GOLDEN_ALTO_TONGUED: u64 = 0x5165_acfe_7fdf_18cd;
-const GOLDEN_TENOR: u64 = 0x406c_2442_a17e_bb91;
+const GOLDEN_TENOR: u64 = 0x6a00_7d64_c7c7_86b1;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {

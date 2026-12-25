@@ -153,6 +153,9 @@ pub const VIB_TILT: [f64; 2] = [0.0, 0.0];
 /// Round 30 (the engine's own): the vibrato's swing of the level, per instrument (alto, tenor):
 /// dB per 10 cents and its phase re the pitch's wave, degrees; a gain on the output.
 pub const VIB_AM: [(f64, f64); 2] = [(1.02, 153.0), (1.64, 145.0)];
+/// Round 31 (the engine's own): past `VIB_KNEE.0` cents the swing's gain leaves the straight
+/// line with its slope and bends towards `VIB_KNEE.1` dB (the takes' vibratos reach 11 cents).
+pub const VIB_KNEE: (f64, f64) = (11.0, 2.4);
 /// Round 30 (the engine's own): the whole instrument's output, dB, both saxophones alike.
 pub const OUTPUT_DB: f64 = -6.5;
 /// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,

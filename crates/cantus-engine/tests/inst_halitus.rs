@@ -403,3 +403,62 @@ fn the_pedal_holds_no_note_slurs_stay_slurs_and_a_repeat_sounds_anew() {
         );
     }
 }
+
+/// One setting of the test below: its name, its controls and whether the breath is held at full.
+type ControlSet<'a> = (&'a str, Vec<(&'a str, f32)>, bool);
+
+/// Round 31: no setting of Halitus's own controls takes a single held note over 0 dBFS, as
+/// heard (the instrument's gain at 0 dB): every key of both saxophones at full velocity, held
+/// 2 s, plain, at the vibrato's 40-cent maximum (its slowest and fastest rate) with «Aire» at
+/// its 12-dB maximum, and with the breath controller at full (the instrument's gain is the
+/// one control that may, by its purpose, raise any instrument past it).
+#[test]
+fn no_control_setting_takes_a_held_note_over_0_dbfs() {
+    let mut worst = (f32::MIN, String::new());
+    for inst in [0.0f32, 1.0] {
+        let (lo, hi) = if inst == 0.0 { (49u8, 80u8) } else { (44, 75) };
+        let sets: [ControlSet; 4] = [
+            ("plain", vec![], false),
+            (
+                "vib 40 ct 3 Hz, aire 12",
+                vec![("vib.depth", 40.0), ("vib.rate", 3.0), ("aire", 12.0)],
+                false,
+            ),
+            (
+                "vib 40 ct 7 Hz, aire 12",
+                vec![("vib.depth", 40.0), ("vib.rate", 7.0), ("aire", 12.0)],
+                false,
+            ),
+            (
+                "breath at full, vib 40 ct, aire 12",
+                vec![("dyn.src", 1.0), ("vib.depth", 40.0), ("aire", 12.0)],
+                true,
+            ),
+        ];
+        for (name, set, breath) in &sets {
+            let mut keys: Vec<(&str, f32)> = vec![("inst", inst)];
+            keys.extend(set.iter().copied());
+            for key in lo..=hi {
+                let mut u = Unit::new(SR);
+                u.configure(&halitus(&keys), &[]);
+                if *breath {
+                    u.controller(Controller::Cc(2), 1.0);
+                }
+                u.note_on(NoteOn {
+                    key,
+                    velocity: 1.0,
+                    id: 1,
+                    channel: 1,
+                });
+                let (l, r) = run(&mut u, 96_000);
+                let peak = l.iter().chain(r.iter()).fold(0f32, |m, v| m.max(v.abs()));
+                let db = 20.0 * cantus_dsp::math::log10(peak.max(1e-9) as f64) as f32;
+                if db > worst.0 {
+                    worst = (db, format!("inst {inst} key {key}, {name}"));
+                }
+                assert!(peak < 1.0, "inst {inst} key {key}, {name}: {db:+.2} dBFS");
+            }
+        }
+    }
+    println!("the highest held note: {:+.2} dBFS ({})", worst.0, worst.1);
+}

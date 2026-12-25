@@ -380,6 +380,13 @@ named after the instrument. Commits and work folders from before the rename say 
   note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
   register; never further from the three approved cuts. Both goldens moved; the null proof holds
   39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 31** (`DSP_VERSION` 51): **the vibrato's level swing bends past the takes' depth.** To
+  11 cents (the takes' deepest vibratos) the swing is round 30's to the bit; past them it leaves
+  the straight line with its slope and bends towards 2.4 dB (`VIB_KNEE`), so no setting of the
+  instrument's own controls takes a held note over 0 dBFS (a test plays every note at the
+  controls' extremes). The render tool writes beside each WAV the tube's move and the mode the
+  note sounds on. A bend limit for the tuner (`tune_halitus.py --bend DOWN,UP`, absent:
+  bit-identical) from the published lip-bend ranges.
 - **Round 30** (`DSP_VERSION` 50): **one reed, one note; the vibrato's level; the output level.**
   A new tongued note stops every sounding voice, its release included (a saxophone has one reed),
   and the release fades from the natural takes' knee (`REL_START`). The vibrato no longer tilts the

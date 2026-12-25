@@ -20,7 +20,9 @@
 //! Each WAV is mono float at the session rate (48 kHz unless `rate_hz`), with the reference's
 //! 0.1 s of silence before the note (less the voice's latency), so it lines up with a Python
 //! render sample for sample. Beside each, `<out.wav>.guard` holds how many times the register
-//! guard acted on the held note (`guard=0`: the guard off, for comparison).
+//! guard acted on the held note (`guard=0`: the guard off, for comparison), and (round 31)
+//! `<out.wav>.info` the tube's scale, its move in cents, the mode the note sounds on (the one whose
+//! frequency times the scale lies nearest the note) and the fingering's own mode and register.
 //!
 //! cargo run -p cantus-dsp --release --example halitus_render < requests.txt
 
@@ -163,6 +165,34 @@ fn render(line: &str) -> Result<String, String> {
     wr.finalize().map_err(|e| e.to_string())?;
     // the register guard's acts on the held note, beside the render (the gate reads it)
     std::fs::write(format!("{out}.guard"), acted.to_string()).map_err(|e| e.to_string())?;
+    // round 31: the tube's scale and the mode it sounds on, beside the render (every reading
+    // can tell a note played on another register, the oboe's D5's fault)
+    let tb = tables();
+    let note = tb.inst(inst).note(midi);
+    let sc = match c.tune_override {
+        Some(o) => o[0],
+        None => cantus_dsp::halitus::voice::by_dynamic(note, inst, d).scale,
+    };
+    let nd = note.data;
+    let f = nd.f * cantus_dsp::math::exp2(s.fine_ct / 1200.0);
+    let mode = (0..nd.w.len())
+        .min_by(|&a, &b| {
+            let da = cantus_dsp::math::ln(nd.w[a] / std::f64::consts::TAU * sc / f).abs();
+            let db = cantus_dsp::math::ln(nd.w[b] / std::f64::consts::TAU * sc / f).abs();
+            da.total_cmp(&db)
+        })
+        .unwrap_or(0);
+    std::fs::write(
+        format!("{out}.info"),
+        format!(
+            "{{\"scale\": {sc}, \"tube_cents\": {:.2}, \"mode\": {}, \"fingering_mode\": {}, \"register\": {}}}",
+            1200.0 * cantus_dsp::math::log2(sc),
+            mode + 1,
+            nd.i_note + 1,
+            nd.register
+        ),
+    )
+    .map_err(|e| e.to_string())?;
     Ok(out.to_string())
 }
 

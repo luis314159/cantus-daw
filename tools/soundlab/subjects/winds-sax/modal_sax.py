@@ -68,7 +68,8 @@ def wavenumber(f, r):
 
 ALTO = dict(f_low=138.59, r_in=0.0062, theta=math.radians(1.9), hole_ratio=0.78, t=0.004,
             flare=0.12, r_bell=0.062, f_modes=5000.0, n_holes=22, mp_vol=1.4, reg_r=0.002,
-            reg_t=0.008, reg_at=0.2, reg_loss=False, neck_from=None, neck_at=None, hole_fc=None)
+            reg_t=0.008, reg_at=0.2, reg_loss=False, neck_from=None, neck_at=None, hole_fc=None,
+            body_vent=None)
 TENOR = dict(ALTO, f_low=103.83, r_in=0.0078, r_bell=0.075)
 # v32-v33: the register vent as a real one (`geometry`): Keefe's losses in its narrow chimney,
 # and from the written A4 fingering up (n_open >= NECK_FROM: written A5 and over, alto concert
@@ -144,6 +145,9 @@ class Horn:
         if register > 1:
             L_sound = self.holes[n_open - 1][0] if n_open > 0 else len(self.x)
             reg_i = max(1, int(g["reg_at"] * L_sound))
+            if g.get("body_vent") is not None:
+                # v65: the body's vent at one place (m under the body's top) for every fingering it serves
+                reg_i = int(np.clip(round(g["body_vent"] / self.dx), 1, len(self.x) - 1))
             if g.get("neck_from") is not None and n_open >= g["neck_from"]:
                 # v33: the neck's vent (written A5 up), a fixed distance under the body's top
                 reg_i = int(np.clip(round(g["neck_at"] / self.dx), 0, len(self.x) - 1))
@@ -525,7 +529,7 @@ BASE = dict(
     fluct_lp_on=("gamma", "zeta", "cents"), drift_db=0.0, drift_hz=0.3, noise_note_db=None,
     lip_leak=None, wander_note=None, colour_wander=None, gamma_note=None, soft_reed=None,
     rel_table=None, drift_slope=0.0, noise_tail=None, sag_colour=True, colour_hold=1.0, piv_cross=False,
-    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False, air_shape=None, rest_open=None,
+    drift_lead=0.0, vent_loss=False, neck_vent=False, neck_at=None, settle=None, settle_colour=True, colour_drift=None, cdrift_w=1.0, law_crit=False, settle_gamma=None, onset_colour=None, onset_pivot="loud", bloom=None, parity_floor=False, zeta_start=None, tract=None, mp_vol=None, reed_flow=None, reed_reg=None, eq_partials=False, air_db=None, onset_follow=False, air_shape=None, rest_open=None, body_vent=None,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -1258,6 +1262,18 @@ VERSIONS["v64"]["noise_note_db"] = {
     "alto": {**VERSIONS["v61"]["noise_note_db"]["alto"],
              "mf": [(56, 0.0), (61, 3.5), (66, 2.5), (68, -0.5), (73, -13.0), (78, -15.0)]},
     "tenor": VERSIONS["v61"]["noise_note_db"]["tenor"]}
+# v65 (round 31, a trial): the body's register vent at one place for the whole of its range. v1-v64 opened
+# it at a fifth of each fingering's sounding length (0.08-0.14 m under the alto body's top): every
+# fingering's second mode rose 18-67 c (alto 65-71) and 17-57 c (tenor 60-66) over its closed-vent place
+# (`paper54.py`), and the tuner moved the tube back 57-77 c; alto written D5 sat 60 c over F#5 before
+# tuning. Ukshini & Dirckx (Applied Acoustics 206, 109309, 2023), a Selmer alto under an artificial mouth,
+# tuned on written F#5: written D5 30-40 c sharp under nearly every lip force and pressure, the vent
+# being one place for D-G#. The rule: the vent sits where written D's own mode (with the reed's
+# compliance) comes 30-40 c over written F#'s: alto 0.205 m (+28 c), 292 mm from this bore's tip. Ukshini
+# & Dirckx (Acoustics 7(1) 15, 2025, CC BY 4.0) put that alto's D fingering's second-mode node at
+# 320-335 mm from the tip and its body valve near it: 0.205 is 35 mm above it (at the node, 0.240 m, D
+# comes 5 c over F#). The tenor (no measurement) by the same rule: 0.286 m (+33 c). The neck's vent stays.
+VERSIONS["v65"] = dict(body_vent={"alto": 0.205, "tenor": 0.286})
 LATEST = "v64"
 
 # v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
@@ -1521,6 +1537,8 @@ def geometry(inst, p=None):
     mv = p.get("mp_vol") if p is not None else None
     if mv is not None:
         g["mp_vol"] = mv.get(inst, g["mp_vol"]) if isinstance(mv, dict) else mv
+    if p is not None and p.get("body_vent"):
+        g["body_vent"] = p["body_vent"][inst]
     rf = reed_vol(p, inst)
     if rf:
         g["mp_vol"] = g["mp_vol"] - rf      # the reed's share of the volume moves to its motion
@@ -1566,7 +1584,7 @@ def reed_at(p, inst, midi, x0):
 
 def voice(midi, inst, p=None):
     g = geometry(inst, p)
-    k = (midi, inst, bool(g["reg_loss"]), g["neck_from"], g["neck_at"], g["mp_vol"])
+    k = (midi, inst, bool(g["reg_loss"]), g["neck_from"], g["neck_at"], g["mp_vol"], g.get("body_vent"))
     if k not in _VOICES:
         _VOICES[k] = Voice(midi, inst, g)
     return _VOICES[k]

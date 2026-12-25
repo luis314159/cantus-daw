@@ -76,6 +76,12 @@ ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)},
           # mf) median 1.53 at +153; less the 12 (alto) and 8 (tenor) degrees the bore's build-up adds
           # (`vama52.py`: the phase read is the gain's + 8-12) and the tracker's 0.91 per 1.0
           "vib_am": {"alto": (1.02, 153.0), "tenor": (1.64, 145.0)},
+          # round 31: the swing past the takes' depth. Their vibratos reach 11 ct (Iowa's alto 90 %
+          # 12.3, the tenor's 14.7) and their level swings at most +-1.64 dB (alto, Iowa 73 ff) and
+          # +-3.66 (tenor, SaxTimbre 60 f; `rust-work\r29\vceil53.py`); the gain stays the straight
+          # line to 11 ct, then bends with the same slope towards 2.4 dB (the coordinator's ruling:
+          # tenor 44 ff at 40 ct as heard -1.1 dBFS, inside the takes' swing)
+          "vib_knee": (11.0, 2.4),
           # round 30: the whole instrument's output, dB (both saxophones alike): the staging triad
           # (instrument_reference.rs, -18.7 LUFS +-4.5) read -11.9 (alto) and -13.4 (tenor) at 0;
           # the sustained kinds sit at -18.5 to -20.0 (median -19.2); -6.5 puts the pair's mean there
@@ -440,6 +446,9 @@ def build():
       "/// dB per 10 cents and its phase re the pitch's wave, degrees; a gain on the output.\n"
       f"pub const VIB_AM: [(f64, f64); 2] = [({fl(ENGINE['vib_am']['alto'][0])}, {fl(ENGINE['vib_am']['alto'][1])}), "
       f"({fl(ENGINE['vib_am']['tenor'][0])}, {fl(ENGINE['vib_am']['tenor'][1])})];\n"
+      "/// Round 31 (the engine's own): past `VIB_KNEE.0` cents the swing's gain leaves the straight\n"
+      "/// line with its slope and bends towards `VIB_KNEE.1` dB (the takes' vibratos reach 11 cents).\n"
+      f"pub const VIB_KNEE: (f64, f64) = ({fl(ENGINE['vib_knee'][0])}, {fl(ENGINE['vib_knee'][1])});\n"
       "/// Round 30 (the engine's own): the whole instrument's output, dB, both saxophones alike.\n"
       f"pub const OUTPUT_DB: f64 = {fl(ENGINE['output_db'])};\n")
     lp = ENGINE["low_push"]

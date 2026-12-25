@@ -915,3 +915,35 @@ fn v61s_partial_trim_is_the_alto_tops_second_partial() {
     assert_eq!(super::bore::interp(78.0, pts), -4.0);
     assert_eq!(super::bore::interp(80.0, pts), -4.0);
 }
+
+/// Round 31: the vibrato's level swing is round 30's straight line to the takes' depth (11 cents)
+/// to the bit, then leaves it with its slope and bends towards `VIB_KNEE.1`: it keeps growing
+/// with the depth and never reaches the bound, on both saxophones.
+#[test]
+fn the_vibrato_s_swing_bends_past_the_takes_depth_and_stays_under_its_bound() {
+    use super::player::vib_swing;
+    let (knee, top) = data::VIB_KNEE;
+    for (per10, _) in data::VIB_AM {
+        let mut c = 0.0;
+        while c <= knee {
+            assert_eq!(vib_swing(per10, c), per10 * c / 10.0, "{per10} at {c} ct");
+            c += 0.25;
+        }
+        let h = 1e-6;
+        let slope = (vib_swing(per10, knee + h) - vib_swing(per10, knee)) / h;
+        assert!(
+            (slope - per10 / 10.0).abs() < 1e-4,
+            "{per10}: slope {slope} at the knee"
+        );
+        let mut last = vib_swing(per10, knee);
+        for i in 1..=290 {
+            let v = vib_swing(per10, knee + i as f64 * 0.1);
+            assert!(
+                v > last && v < top,
+                "{per10} at {} ct: {v}",
+                knee + i as f64 * 0.1
+            );
+            last = v;
+        }
+    }
+}
