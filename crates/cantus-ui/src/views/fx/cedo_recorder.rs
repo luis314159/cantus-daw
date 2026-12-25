@@ -484,7 +484,7 @@ fn flags(
 ) -> Option<Rect> {
     let mut x = 1312.0;
     let k = m.k;
-    let lamp_word = ["cedo.lamp.key", "cedo.lamp.beat", "cedo.lamp.note"][trig];
+    let lamp_word = ["face.cedo.lamp_hit", "cedo.lamp.beat", "cedo.lamp.note"][trig];
     plate::lamp(b, s, m.p(x - 9.0, 73.0), 6.0 * k, p.yellow, lamp);
     let label = caps(11.0, engraved(s, p), 0.12);
     let w = word(

@@ -437,7 +437,7 @@ fn the_recorder_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     // Sidechain's deck, the key's strip, the envelope's handle and the threshold's line.
     r.trigger(0);
     r.frames(1);
-    for w in ["Key filter", "Envelope", "key's level", "threshold"] {
+    for w in ["Key filter", "Envelope", "key's level", "threshold", "Hit"] {
         assert!(r.has(w), "«{w}»: {:?}", r.all());
     }
     r.deck(&with(&[

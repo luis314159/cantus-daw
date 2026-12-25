@@ -7,6 +7,7 @@ face.cedo.now = {db} now, {ms} ms
 face.cedo.now_part = {db} now, {part} % of the cycle
 face.cedo.now_only = {db} now
 face.cedo.at_now = now
+face.cedo.lamp_hit = Hit
 face.cedo.hits_key = key's hits
 face.cedo.hits_cycle = cycle starts
 face.cedo.hits_note = notes
