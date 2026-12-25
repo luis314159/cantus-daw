@@ -202,7 +202,7 @@ fn rete(b: &mut Brush, m: &Map, p: &CaelumInk, d: &Dial) {
     }
 }
 
-/// The voices' hands: the alidade, a broad rule through the centre with its two sights, to
+/// The voices' hands: the alidade, a broad rule through the centre, its ends round, to
 /// the first voice; the fine needle to the second, dim while it is not heard.
 fn hands(b: &mut Brush, m: &Map, p: &CaelumInk, d: &Dial, spec: &EffectSpec, hot: Option<Hand>) {
     let k = m.k;
@@ -218,14 +218,7 @@ fn hands(b: &mut Brush, m: &Map, p: &CaelumInk, d: &Dial, spec: &EffectSpec, hot
     } else {
         p.rule
     };
-    let dir = (a - d.c).normalized();
     b.segment(tail, a, 4.5 * k, rule, true);
-    let n = vec2(-dir.y, dir.x) * 6.0 * k;
-    for at in [0.60f32, -0.70] {
-        let q = d.c + dir * d.rad * at;
-        b.segment(q + n, q - n, 4.0 * k, p.brass_line, false);
-        b.segment(q + n * 0.88, q - n * 0.88, 2.4 * k, p.brass_lit, false);
-    }
     let z = d.at(spec.get("pb"), reach);
     b.segment(d.c + drop, z + drop, 2.2 * k, shade, false);
     b.segment(d.c, z, 2.4 * k, p.brass_line, false);
@@ -262,7 +255,7 @@ fn ring_names(
     for (i, st) in (-36..=36).step_by(12).enumerate() {
         lab.clear();
         let _ = write!(lab, "{}", Signed(st as f32));
-        let w = text_w(&ctx, s, m, &words, Src::Str(&lab)) + 6.0;
+        let w = text_w(&ctx, s, m, &words, Src::Str(&lab)) + 7.0;
         let side = if i % 2 == 0 { -9.0 } else { 9.0 };
         let on = d.at(ray, d.ring(st as f32));
         // Beside the ray across it; up and down it the names are short enough to stand on it.
@@ -271,7 +264,7 @@ fn ring_names(
         } else {
             on
         };
-        let r = Rect::from_center_size(at, vec2(w, 13.0) * k);
+        let r = Rect::from_center_size(at, vec2(w, 15.0) * k);
         b.rrect(r, 3.0 * k, Fill::Solid(p.cartouche));
         b.rrect_stroke(r, 3.0 * k, 0.6 * k, line);
         centred(b, s, m, &words, at, Src::Str(&lab));

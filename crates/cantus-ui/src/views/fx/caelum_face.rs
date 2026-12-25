@@ -157,13 +157,13 @@ pub const KNOBS: [Knob; 27] = [
     ),
     kn::<62>(
         "mdepth",
-        (58.0, 718.0, 24.0),
+        (57.0, 718.0, 24.0),
         "caelum.l.depth",
         "face.caelum.mdepth_tip",
     ),
     kn::<62>(
         "mrate",
-        (127.0, 718.0, 24.0),
+        (125.0, 718.0, 24.0),
         "caelum.l.rate",
         "face.caelum.mrate_tip",
     ),
@@ -808,8 +808,11 @@ fn figure(
             b.rrect(r, 3.0 * m.k, Fill::Solid(with_alpha(p.brass_lit, 0.35)));
         }
         let words = paint::mono(11.5, p.brass_ink);
-        let at = (x + w - 4.0, y + 12.0);
-        words.put(b, s, m, at, w, Align2::RIGHT_CENTER, Src::Str(l.value));
+        let (num, unit) = bd::split(l.value);
+        let (edge, right) = (x + w - 4.0, Align2::RIGHT_CENTER);
+        words.put(b, s, m, (edge, y + 12.0), 12.0, right, Src::Str(unit));
+        let from = edge - paint::text_w(b.ctx(), s, m, &words, Src::Str(unit)) - 3.5;
+        words.put(b, s, m, (from, y + 12.0), w - 12.0, right, Src::Str(num));
         if st.focused {
             focus_ring(b, r, 3.0 * m.k, s);
         }
