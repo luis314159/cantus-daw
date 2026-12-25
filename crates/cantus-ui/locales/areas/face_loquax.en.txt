@@ -1,1 +1,4 @@
 # Round 51's Loquax face (docs/round51/faces6.md).
+face.loquax.new = The seam
+face.loquax.gives = What the carrier gives each band
+face.loquax.unmeasured = A track's sound carries: heard, not drawn

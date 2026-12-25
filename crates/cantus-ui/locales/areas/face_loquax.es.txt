@@ -1,1 +1,4 @@
 # Round 51's Loquax face (docs/round51/faces6.md).
+face.loquax.new = La costura
+face.loquax.gives = Lo que la portadora da a cada banda
+face.loquax.unmeasured = Lleva el sonido de una pista: se oye, no se dibuja
