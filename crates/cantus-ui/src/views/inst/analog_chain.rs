@@ -746,7 +746,9 @@ fn hero(
     let ctx = ui.ctx().clone();
     let name = t(word);
     with_brush(ui.painter(), |b| {
-        label(b, &ctx, s, m, p, (cx, 294.0), (12.5, 0.08, 120.0), &name);
+        // A point over the board's 294: the default tick (its top 12.5 over the knob's edge)
+        // keeps 0.2 em from the label's ink at every zoom.
+        label(b, &ctx, s, m, p, (cx, 293.0), (12.5, 0.08, 120.0), &name);
     });
     let (cy, r) = (347.0, 38.0);
     let well = m.r(cx - 46.0, 395.0, 92.0, 22.0);
