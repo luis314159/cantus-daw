@@ -264,6 +264,11 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The board's mono at 600 (a C's lane name): IBM Plex Mono SemiBold.
+pub(super) fn mono_semi(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
 /// How wide `src` reads in `words`, board points.
 pub(super) fn text_w(b: &Brush, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f32 {
     use crate::kit::text::{self as ktext, Elide, Face as TFace, Policy, Text};
