@@ -51,10 +51,11 @@ GEO = dict(cup_v=9.0e-6, r_throat=0.0034, throat_len=0.008, bb_len=0.075, r_bb=0
            bell_len=0.90, r_bell=0.108, bell_eps=1.3, f_modes=1600.0, dx=0.005)
 # the positions' semitones and the resonance used, per target (the usual slide chart)
 CHART = {41: (5, 2), 46: (0, 2), 50: (3, 3), 53: (0, 3), 55: (3, 4), 58: (0, 4), 60: (2, 5), 62: (0, 5), 65: (0, 6),
-         68: (2, 6), 70: (0, 8)}   # round 25: D4 (1st position, partial 5) and A-flat 4 (3rd, 6) for Copley & Strong's notes
+         68: (2, 8), 70: (0, 8)}   # round 25: D4 (1st position, partial 5) and A-flat 4 (3rd) for Copley & Strong's notes
+# (round 34, 34.6: A-flat 4's partial corrected from 6 to 8, the one that sounds on every survey render,
+# 2 seeds x 3 dynamics; a label only: its position, so its bore, is unchanged, and v74's lip never reads it)
 # Round 34: the semitones between the cells, at the standard tenor chart's positions (position - 1,
-# partial): only where CHART has no entry, so every cell note keeps its bore to the bit. (CHART's
-# 68 entry, kept as it was, names partial 6 at third position, Eb4's; A-flat 4 there is partial 8.)
+# partial): only where CHART has no entry, so every cell note keeps its bore to the bit.
 CHART_SEMI = {42: (4, 2), 43: (3, 2), 44: (2, 2), 45: (1, 2), 47: (6, 3), 48: (5, 3), 49: (4, 3), 51: (2, 3),
               52: (1, 3), 54: (4, 4), 56: (2, 4), 57: (1, 4), 59: (3, 5), 61: (1, 5), 63: (2, 6), 64: (1, 6),
               66: (4, 8), 67: (3, 8), 69: (1, 8)}
