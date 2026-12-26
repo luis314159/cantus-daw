@@ -330,7 +330,8 @@ impl Words {
 
     /// The scale the words are set at.
     fn k(&self, s: &Style, m: &Map) -> f32 {
-        m.tk * s.t.text_scale * self.size / self.role.size()
+        let grow = self.size / self.role.size();
+        m.tk * s.t.text_scale * grow
     }
 
     /// The lettering: the weight, and the extra tracking over the role's own.

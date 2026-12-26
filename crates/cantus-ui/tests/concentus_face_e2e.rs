@@ -7,7 +7,11 @@
 //!   Sync, waves and knobs set their parameters, each change undone in one step;
 //! - *Classic* chosen in the ⋯ menu brings the face of before with the same controls, is
 //!   kept in `settings.json` and worn by the next start; *The wheel* brings the wheel back;
-//! - with *Units wear their own faces* off the menu offers no face, and the plain cards show.
+//! - with *Units wear their own faces* off the menu offers no face, and the plain cards show;
+//! - r51 faces8, the polish: the foot on one rhythm (the seven knobs' names on one line,
+//!   their values on another, each in its knob's cell), the model's caption under the list
+//!   with its name first, the mono sum's ruler, the history's scale and named zones — and,
+//!   bypassed, no reading left standing (the figures stand in, no verdict), back on return.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -22,6 +26,12 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 const SCREEN: Vec2 = Vec2::new(1600.0, 1000.0);
+
+/// The binary's tests take turns: the face chosen is the app's, one per process.
+fn turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn data() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
@@ -227,6 +237,7 @@ fn inventory() -> BTreeSet<String> {
 
 #[test]
 fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
+    let _t = turn();
     let mut r = Rig::new();
     assert!(!face::classic("concentus"), "the wheel with nothing chosen");
     assert!(r.word("over two cycles").is_some(), "the wheel is shown");
@@ -338,4 +349,218 @@ fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(again.word("The wheel").is_none(), "no face rows");
     again.app.settings.unit_faces = true;
     again.app.apply_unit_faces();
+}
+
+/// Where the board's points fall on screen, from a foot cell's rect (its board rect is
+/// `(cx − 43, 518, 86, 94)`; the board's body starts at y 28).
+#[derive(Copy, Clone)]
+struct Board {
+    o: Pos2,
+    k: f32,
+}
+
+impl Board {
+    fn of(rate: Rect) -> Board {
+        let k = rate.width() / 86.0;
+        Board {
+            o: Pos2::new(rate.left() - 219.0 * k, rate.top() - (518.0 - 28.0) * k),
+            k,
+        }
+    }
+
+    fn p(&self, x: f32, y: f32) -> Pos2 {
+        Pos2::new(self.o.x + x * self.k, self.o.y + (y - 28.0) * self.k)
+    }
+
+    fn r(&self, x0: f32, y0: f32, x1: f32, y1: f32) -> Rect {
+        Rect::from_min_max(self.p(x0, y0), self.p(x1, y1))
+    }
+}
+
+impl Rig {
+    /// The words that say `text` with their middle in `area`.
+    fn all_in(&self, text: &str, area: Rect) -> Vec<Rect> {
+        self.words
+            .iter()
+            .filter(|(t, r)| t == text && area.contains(r.center()))
+            .map(|(_, r)| *r)
+            .collect()
+    }
+
+    /// The word that says `text` in `area`.
+    fn within(&self, text: &str, area: Rect) -> Rect {
+        *self
+            .all_in(text, area)
+            .first()
+            .unwrap_or_else(|| panic!("no {text:?} in {area:?}: {:?}", self.texts_in(area)))
+    }
+
+    fn texts_in(&self, area: Rect) -> Vec<&str> {
+        self.words
+            .iter()
+            .filter(|(_, r)| area.contains(r.center()))
+            .map(|(t, _)| t.as_str())
+            .collect()
+    }
+
+    /// The verdict said in `area`, if any («Safe in mono», «Mostly safe in mono», «Thins out
+    /// in mono»).
+    fn verdict_in(&self, area: Rect) -> Option<String> {
+        self.texts_in(area)
+            .into_iter()
+            .find(|t| t.ends_with(" in mono"))
+            .map(str::to_string)
+    }
+
+    fn bypass(&mut self, bypass: bool) {
+        let (strip, effect) = (self.strip, self.fx);
+        self.app.exec(Command::SetEffectBypass {
+            strip,
+            effect,
+            bypass,
+        });
+        self.frames(3);
+    }
+}
+
+/// r51 faces8, the polish of «La rueda», on the boot path: the Juno's second button at half
+/// mix with a playing unit's readings (the screenshots' feed).
+#[test]
+fn the_polished_wheel_reads_on_one_rhythm_and_nothing_while_bypassed() {
+    let _t = turn();
+    let mut r = Rig::new();
+    cantus_ui::views::fx::unit_view::set_view("concentus", "wheel");
+    cantus_ui::views::fx::concentus::demo_setup(&mut r.app, r.strip, r.fx);
+    cantus_ui::views::fx::demo_feed(&mut r.app, EffectKind::Chorus);
+    r.frames(4);
+    assert!(!face::classic("concentus"), "the wheel");
+    assert_eq!(r.get("mode"), 1.0, "Classic II");
+    let hits = r.app.fx.concentus.wheel.hits;
+    let bd = Board::of(hits.rate);
+    let k = bd.k;
+
+    // The model's caption under the list, its name first, on one line with its words.
+    let caption = bd.r(0.0, 466.0, 440.0, 496.0);
+    let words = r.within("Faster, deeper: button II.", caption);
+    let named = r.within("Classic II", caption);
+    assert!(
+        (named.center().y - words.center().y).abs() < 1.0,
+        "one line"
+    );
+    assert!(named.right() < words.left(), "its name first");
+    assert!(words.top() > hits.models[7].bottom(), "under the list");
+
+    // The foot on one rhythm: each knob's name in its cell, on one line, the values on
+    // another, (605 − 0.36·12.5) − (531 − 0.36·12) board points under the names.
+    let cells = [
+        ("Rate", hits.rate),
+        ("Voices", hits.voices),
+        ("Delay", hits.delay),
+        ("Depth", hits.depth),
+        ("Width", hits.width),
+        ("Tone", hits.tone),
+        ("Output", hits.out),
+    ];
+    let line = r.within("Rate", hits.rate).center().y;
+    for (name, cell) in cells {
+        let w = r.within(name, cell);
+        assert!(
+            (w.center().y - line).abs() < 0.5,
+            "{name} on the names' line"
+        );
+        assert!(
+            (w.center().x - cell.center().x).abs() < 1.0,
+            "{name} centred"
+        );
+    }
+    // Classic II's fixed figures and the output's own: one line of values under the names.
+    let values = [
+        ("0.86", hits.rate),
+        ("1", hits.voices),
+        ("3.5", hits.delay),
+        ("1.8", hits.depth),
+        ("100", hits.width),
+        ("9.0", hits.tone),
+    ];
+    let vline = r.within("0.86", hits.rate).center().y;
+    for (v, cell) in values {
+        let w = r.within(v, cell);
+        assert!(
+            (w.center().y - vline).abs() < 0.5,
+            "{v} on the values' line"
+        );
+    }
+    let rhythm = (605.0 - 0.36 * 12.5) - (531.0 - 0.36 * 12.0);
+    assert!(
+        (vline - line - rhythm * k).abs() < 2.0,
+        "names to values {} px, the board's {}",
+        vline - line,
+        rhythm * k
+    );
+    // A unit 3.5 points after its number, never against it.
+    let (num, unit) = (r.within("3.5", hits.delay), r.within("ms", hits.delay));
+    let gap = unit.left() - num.right();
+    assert!(gap > 2.0 * k && gap < 6.0 * k, "the unit's gap {gap}");
+    // What the model fixes is said on the two cards it fixes, on the titles' line.
+    let foot = bd.r(0.0, 497.0, 1000.0, 613.0);
+    assert_eq!(
+        r.all_in("Fixed by the model", foot).len(),
+        2,
+        "«Fixed by the model» on LFO and Voices"
+    );
+
+    // The mono check: the sum on its ruler, the history's scale and its zones named.
+    let glass = bd.r(774.0, 58.0, 988.0, 464.0);
+    for want in [
+        "\u{2212}3",
+        "\u{2212}6",
+        "\u{2212}9 dB",
+        "+1",
+        "0",
+        "\u{2212}1",
+        "safe above +0.2",
+        "thins below \u{2212}0.2",
+        "6 s ago",
+        "now",
+    ] {
+        let _ = r.within(want, glass);
+    }
+    let safe = r.within("safe above +0.2", glass);
+    let thin = r.within("thins below \u{2212}0.2", glass);
+    assert!(safe.bottom() < thin.top(), "safe above, thins below");
+    assert!(
+        (safe.left() - thin.left()).abs() < 0.5,
+        "both from the well's left"
+    );
+    assert!(
+        r.within("now", glass).top() > thin.bottom(),
+        "the ends under it"
+    );
+
+    // A playing unit: its verdict and its figures.
+    let said = r.verdict_in(glass);
+    assert!(
+        said.is_some(),
+        "a verdict while it plays: {:?}",
+        r.texts_in(glass)
+    );
+    assert!(
+        r.all_in("\u{2014}", glass).is_empty(),
+        "no figure stands in"
+    );
+
+    // Bypassed: no reading is left standing.
+    r.bypass(true);
+    assert_eq!(r.verdict_in(glass), None, "no verdict while bypassed");
+    assert_eq!(
+        r.all_in("\u{2014}", glass).len(),
+        2,
+        "both figures stand in: {:?}",
+        r.texts_in(glass)
+    );
+    // Undone, it reads again.
+    r.app.undo();
+    r.frames(3);
+    assert_eq!(r.verdict_in(glass), said, "back, the verdict again");
+    assert!(r.all_in("\u{2014}", glass).is_empty());
 }
