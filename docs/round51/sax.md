@@ -1334,9 +1334,10 @@ round 16's.
 ## Round 34: is the held note's life audible? (Python and files only, 2026-12-26)
 
 **1. Round 33's vent arm fails its bar and the vent is closed for this round.** The present vents plus the
-level resistance (Kh 0.5), the base's places, judged on the held-out cells of the second register: 122 of
-124 (the last two cannot change the verdict). The base re-run reproduces its table on all 122.
-- Silent cells: 10 -> 5. Out of the limit: 17 -> 14.
+level resistance (Kh 0.5), the base's places, judged on all 124 held-out cells of the second register
+(first counted on 122; the last two, tenor 75 p and f, changed nothing). The base re-run reproduces its
+table on all 124.
+- Silent cells: 10 -> 5. Out of the limit: 19 -> 16 (17 -> 14 on the first 122). Inside: 95 -> 103.
 - Cured 10: alto 71 p, 75 pp/p/f, 80 p/f (silent to out), tenor 66 p/f, 73 pp/mf.
 - Lost 5: alto 72 f, tenor 67 p/f, 68 p/f, each from out to silent.
 - 5 lost against 10 cured is worse than the bar's one per three. The resistance silences the neck's
@@ -1392,8 +1393,129 @@ The engine's `halitus_phrase` example plays a note list with v64's data. The Pyt
 renderer. Missing:
 - a real tenor melody with a score;
 - an anechoic real phrase (the model is dry);
-- a ChoraleBricks-to-note-list converter (a few lines).
-Not built yet.
+- a ChoraleBricks-to-note-list converter (a few lines). Written since: item 7.
+
+**5. The vent arm recounted (no renders).** The bar was "fewer silent, no more out of the limit, at most one
+lost per three cured", and "lost" was not defined. Item 1 counted any step down (out to silent) as lost.
+Both readings, on the 124 held-out cells:
+- (i) As counted in item 1: 10 cured, 5 lost. FAILS.
+- (ii) Pass/fail only (a cell passes when it is inside: it speaks, |move| <= 300 and -50 <= move - K <= +25):
+  - cells that passed and now fail: **0**;
+  - cells that failed and now pass: 8 (alto 71 p, 75 pp/p/f; tenor 66 p/f, 73 pp/mf);
+  - net +8 (95 -> 103 inside). The 5 "lost" cells (alto 72 f, tenor 67 p/f, 68 p/f) failed already (out of
+    the limit) and still fail (silent). Alto 80 p/f went from silent to out: failing both times.
+- The 36 diagnosis cells cannot be given: this arm (present vent size + Kh 0.5) never ran on them. Round 32's
+  M2 rows there used the sourced sizes (0.85 / 1.4 mm, 4 mm chimneys), another arm.
+
+The verdict written before the run stands for this round: the arm is not adopted. Since reading (ii) shows
+no newly failing cell, it stays as an **open candidate**, with this bar for a confirmation run, written now:
+- Cells: all 160 of the second register (the 124 held-out and the 36 diagnosis cells). Base and arm both
+  run, on the turbulence that item 6's test keeps (in-loop noise can move these same cells), so the two
+  changes are decided together.
+- Seeds: two never used for the predictor (21 and 22), each a separate count. K is the median of the first
+  register's mf moves in the same run.
+- A cell passes when it is inside (as above); "newly failing" means the base passes and the arm fails on the
+  same seed.
+- The arm is confirmed only if, **on each seed**: newly failing = 0; silent cells arm <= base; and newly
+  passing >= 4 (half the +8 seen). One newly failing cell on either seed ends the candidate.
+
+**6. Step 3's test, written before it runs: the reed channel's turbulence, calibrated.** No source gives the
+level, so it is calibrated, declared as such: "calibrated", not "sourced". Nothing renders until the owner
+has answered the page. If he hears no difference in the two all-three trials (1 and 4), this waits and the
+phrases come first. Otherwise the groups he heard (trials 2-3: b; 5 and 7: c; 6 and 8: a) are the primary
+groups in the bar below. The other groups are still measured.
+
+Arm T1 (v64 with only the loop's noise array changed):
+- The relative flow fluctuation `noise` = sigma x a unit-RMS noise whose spectrum tilts by s dB per octave
+  around 1 kHz, between fixed edges at 50 Hz and 10 kHz (second order; declared, not calibrated). It stays
+  gated as today (it multiplies the flow coefficient).
+- Two numbers for the whole instrument, alto and tenor alike: sigma (a share of the channel's flow) and s.
+  - Per-note, per-dynamic and onset trims of the turbulence are removed: `noise_note_db`, `noise_trim_db`,
+    `onset_noise`.
+  - The jitter keeps v64's per-note value, so only the noise changes.
+  - The lip leak (outside the loop) and everything else stay v64's.
+- The grid, fixed now: sigma in {0.5, 1, 2, 3, 5, 8} % and s in {-3, 0, +3, +6} dB/octave. Every point is
+  inside Lorenzoni & Ragni's < 10 %.
+- Set on the alto's diagnosis half only: alto 56, 66, 73 at pp, mf, ff (9 cells), seeds 7 and 11.
+  - The objective: the median over the 9 cells (each the mean of its two seeds) of the 14-feature distance
+    to the real pool (`hyb82/summary.py` SCORE, in units of one real set's distance from the others).
+  - Among the grid points that pass the guards on those cells, the lowest wins. Within 0.05 of it, the
+    smaller sigma wins.
+- Judged on the alto's held-out half (61, 68, 78 at pp, mf, ff) and on the whole tenor (46, 50, 55, 60, 65, 70
+  at pp, mf, ff; never used to set it). Seeds 7 and 11 everywhere, v64 re-rendered on the same seeds.
+
+Predicted signs (v64 against the real pool, round 33's table):
+- (a): `coh_am_r` -, `coh_am_pc1` -, `psd_l_1` +, `psd_l_2` +.
+- (b): `relphase` +, `coh_fm_r` -, `coh_fm_pc1` -.
+- (c): `ns_250_500` -, `ns_630_1250` +, `lock_share` +.
+- No sign is predicted for `ns_1600_3150`, `ns_4k_8k` or `nhr`: they go opposite ways on the alto and the
+  tenor.
+- The size I expect: (c) reaches its target, since the noise's colour is set directly. (b) closes more of its
+  gap than (a): the limit cycle pulls the partials' levels back harder than their phases. `psd_l_1/2` are
+  the least sure signs.
+
+T1 passes if, on the held-out alto AND on the tenor separately:
+1. The 14-feature distance falls by >= 0.25 units (median over cells, mean of the two seeds). If the owner
+   heard some groups, their distance alone must also fall by >= 0.25.
+2. At least 8 of the 10 signed features move the predicted way.
+3. Guards (each cell is the mean of its seeds, against v64 on the same seeds):
+   - **Looked at first, pp unlocking:**
+     - no pp cell's `lock_depth` falls below the lowest real take's;
+     - no pp cell's cycle-to-cycle jitter rises above the highest real take's;
+     - tenor 70 pp keeps its regime: held level within 3 dB of v64's, f0 within 10 c, time to 90 % within
+       10 ms (round 33's attack arm flipped it).
+   - Every cell that speaks under v64 still speaks. The median pitch stays within 5 c of v64's.
+   - The steady envelope distance to the takes: the median no worse than v64's by more than 0.3 dB, and no
+     cell worse by more than 1.5 dB.
+   - `hyb82`'s 10 guard features: their distance no worse than v64's by more than 0.25 units.
+   - The air level (`air_db`): no fewer cells inside the takes' between-player range than v64 has.
+   - The onset: the median pp time to 90 % no later than v64's by more than 5 ms. The median `onset_db`
+     within 1.5 dB (this checks the removed onset burst).
+4. The seeds agree: on the diagnosis cells, a feature whose two seeds differ by more than half a unit on more
+   than 2 of the 9 cells leaves the distance, named in the report.
+
+Arm T2, separate, after T1 (noise near the reed's closure):
+- Lorenzoni & Ragni measured the largest spread near closure (30-50 %). Ours is a constant share of the flow
+  there, so in absolute terms it vanishes as the flow does.
+- T2 lets the share rise as the reed closes: sigma(h) = sigma1 + (0.30 - sigma1) (1 - h/h0)^2 for h < h0,
+  sigma1 elsewhere. h is the opening and h0 the rest opening.
+  - sigma1 and s are T1's.
+  - 0.30 is Lorenzoni's lower end near closure (sourced).
+  - No new number is calibrated.
+- It is judged against T1, not v64: on the same cells and seeds, with the same guards, it must lower the
+  distance by >= 0.15 more on the held-out alto and on the tenor.
+- My prediction: it moves `lock_share` and `relphase` at ff, where the reed beats long, and nothing at pp
+  (pp rarely closes).
+
+Cost: about 600 Python renders (the grid 432, then held-out and tenor for v64, T1 and T2). That is about 2.5 h
+on 4 workers. The Rust side needs nothing until a pass is heard: it gates the noise the same way.
+
+**7. A phrase: the converter and one line.** `r32/chorale83.py` turns a ChoraleBricks alto line into
+`halitus_phrase`'s note list.
+- The `pitch` column is the sounding note (the f0 CSV reads G4 at 396.6 Hz).
+- One rule, declared, not tuned on the model: a change of pitch after a gap under 0.10 s is slurred (held
+  20 ms into the next note). The same pitch, or a gap of a breath, is tongued.
+- Every note plays at mf (velocity 64/127): the takes mark no dynamic.
+- `fine` is the median of the take's `pitch_dev_cents`.
+- The line: Crüger, "Auf, auf, mein Herz, mit Freuden", soprano part, notes 0-14.
+  - 11.9 s, MIDI 60-72 (both registers).
+  - 13 slurred, 1 tongued, fine +7 c.
+  - performer_04, AudioLabs Studio, Schoeps MK4. This is the drier room, and not the player of the other 18
+    alto tracks.
+- Its files: `winds-archive\rust-work\r29\phr83` (notes.txt, real.wav, meta.json).
+- Credit line: "ChoraleBricks, Balke, Berndt & Mueller (AudioLabs Erlangen), CC BY 4.0".
+
+It needs a build to render. The release examples in the sax target folder (`halitus_phrase.exe`,
+`halitus_render.exe`) were built at 16:50-16:51 on 2026-12-25 with another bore's data. `halitus_data.rs` was
+rewritten at 16:51:41, after them, and v65/v66 were recorded as refuted at 17:06. Measured on those binaries:
+- alto 64 mf sounds at 347 Hz (+88 c);
+- 72 sounds at 575 Hz (+161 c);
+- 60 at +54 c and 67 at +28 c.
+Today's source is not changed: the tree is clean at HEAD, and its engine test
+(`a_held_note_sounds_its_pitch_in_its_octave_on_both_instruments`) holds alto 56 and 61 within 8 c. So the
+binaries are not v64. Every engine render
+waits for one rebuild of the examples (cargo, -j 1).
+
 
 ## Round 33: the attack (Python only, 2026-12-26)
 
