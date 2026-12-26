@@ -190,13 +190,14 @@ fn key(
 pub(crate) type Mono = (f32, f32, &'static str);
 
 /// The mono check's glass (r51 faces8): its left, top, width and height on the board, and
-/// the words' margin inside it.
-const GLASS: (f32, f32, f32, f32) = (774.0, 58.0, 214.0, 406.0);
+/// the words' margin inside it. The board drew it from 774; it ends 16 points from the
+/// window's edge, as the foot's Output card does (the reading pass: 16-point margins).
+const GLASS: (f32, f32, f32, f32) = (770.0, 58.0, 214.0, 406.0);
 const PAD: f32 = 16.0;
 /// The mono sum's ruler: 0 … −9 dB.
 const RULER_DB: f32 = 9.0;
 /// The history's well: left, top, right, bottom (the scale stands at its right).
-const PLOT: (f32, f32, f32, f32) = (790.0, 297.0, 946.0, 434.0);
+const PLOT: (f32, f32, f32, f32) = (786.0, 297.0, 942.0, 434.0);
 /// A figure's stand-in while nothing is read (an em dash).
 const NOTHING: &str = "\u{2014}";
 
@@ -233,7 +234,10 @@ pub(super) fn mono(
         let put = |b: &mut Brush, words: Words, y: f32, src: Src<'_>| {
             words.put(b, s, m, (x, y), w, Align2::LEFT_CENTER, src)
         };
-        let label = Words::new(11.5, pal.dim).weight(Weight::Medium);
+        // The labels in the sans's regular: the kit sets the board's 500 in its semi-bold,
+        // where «Correlación, últimos seis segundos» needs 185 of the 182 points between
+        // the glass's margins (179 in the regular).
+        let label = Words::new(11.5, pal.dim);
         let figure = Words::new(32.0, pal.text);
         let blank = Words::new(32.0, pal.dim);
         put(b, label, gy + 28.0, Src::Key("concentus.mono.corr"));
@@ -372,14 +376,15 @@ fn history(b: &mut Brush, st: &mut super::super::State, s: &Style, m: &Map, pal:
         m.r(x0 + 1.0, cy(thin), x1 - x0 - 2.0, cy(-1.0) - cy(thin)),
         Fill::Solid(bad_zone),
     );
-    // A line a second.
+    // A line a second, between the zones' names: no word sits on a grid line.
+    let (safe_y, thin_y) = (cy(1.0) + 15.0, cy(-1.0) - 7.0);
     let grid = with_alpha(pal.ring, 0.07);
     for sec in 1..6 {
         let gx = m.p(x0 + (x1 - x0) * sec as f32 / 6.0, y0).x;
         b.vline(
             b.snap_mid(gx),
-            m.p(gx, y0 + 4.0).y,
-            m.p(gx, y1 - 4.0).y,
+            m.p(x0, safe_y + 6.0).y,
+            m.p(x0, thin_y - 13.0).y,
             b.px(),
             grid,
         );
@@ -419,8 +424,8 @@ fn history(b: &mut Brush, st: &mut super::super::State, s: &Style, m: &Map, pal:
     let ok = ensure_contrast_all(pal.ok, &[pal.well, ok_zone], 4.5);
     let bad = ensure_contrast_all(pal.danger, &[pal.well, bad_zone], 4.5);
     for (key, c, y, ink) in [
-        ("face.concentus.zone.safe", safe, cy(1.0) + 15.0, ok),
-        ("face.concentus.zone.thin", thin, cy(-1.0) - 7.0, bad),
+        ("face.concentus.zone.safe", safe, safe_y, ok),
+        ("face.concentus.zone.thin", thin, thin_y, bad),
     ] {
         buf.clear();
         buf.push_str(frame::tr(key));

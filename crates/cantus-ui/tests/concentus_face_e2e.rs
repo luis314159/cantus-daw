@@ -61,22 +61,20 @@ struct Rig {
 impl Rig {
     /// The app as it starts, Concentus added to a track and its editor open.
     fn new() -> Rig {
+        Rig::with(cantus_ui::starter_project()).0
+    }
+
+    /// `project` as the app starts with it, Concentus on its first track's strip, its
+    /// editor open; the engine's processor to play it.
+    fn with(project: Project) -> (Rig, cantus_engine::Processor) {
         cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
         let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
-        let (engine, _proc) = EngineHandle::manual(48_000.0);
-        let mut app = CantusApp::assemble(
-            &ctx,
-            files,
-            Some(cantus_ui::starter_project()),
-            engine,
-            None,
-            None,
-            None,
-            false,
-        );
+        let (engine, proc) = EngineHandle::manual(48_000.0);
+        let mut app =
+            CantusApp::assemble(&ctx, files, Some(project), engine, None, None, None, false);
         let strip = app.project().tracks[0].strip.expect("a strip");
         app.add_effect(strip, EffectKind::Chorus);
         let fx = app
@@ -97,7 +95,7 @@ impl Rig {
             words: Vec::new(),
         };
         r.frames(4);
-        r
+        (r, proc)
     }
 
     fn frame(&mut self, events: Vec<Event>) {
@@ -412,6 +410,16 @@ impl Rig {
             .map(str::to_string)
     }
 
+    fn set(&mut self, key: &str, value: f32) {
+        let (strip, effect) = (self.strip, self.fx);
+        self.app.exec(Command::SetEffectParam {
+            strip,
+            effect,
+            key: key.into(),
+            value,
+        });
+    }
+
     fn bypass(&mut self, bypass: bool) {
         let (strip, effect) = (self.strip, self.fx);
         self.app.exec(Command::SetEffectBypass {
@@ -426,7 +434,7 @@ impl Rig {
 /// r51 faces8, the polish of «La rueda», on the boot path: the Juno's second button at half
 /// mix with a playing unit's readings (the screenshots' feed).
 #[test]
-fn the_polished_wheel_reads_on_one_rhythm_and_nothing_while_bypassed() {
+fn the_polished_wheel_reads_on_one_rhythm() {
     let _t = turn();
     let mut r = Rig::new();
     cantus_ui::views::fx::unit_view::set_view("concentus", "wheel");
@@ -510,7 +518,7 @@ fn the_polished_wheel_reads_on_one_rhythm_and_nothing_while_bypassed() {
     );
 
     // The mono check: the sum on its ruler, the history's scale and its zones named.
-    let glass = bd.r(774.0, 58.0, 988.0, 464.0);
+    let glass = bd.r(770.0, 58.0, 984.0, 464.0);
     for want in [
         "\u{2212}3",
         "\u{2212}6",
@@ -537,30 +545,181 @@ fn the_polished_wheel_reads_on_one_rhythm_and_nothing_while_bypassed() {
         "the ends under it"
     );
 
-    // A playing unit: its verdict and its figures.
-    let said = r.verdict_in(glass);
-    assert!(
-        said.is_some(),
-        "a verdict while it plays: {:?}",
-        r.texts_in(glass)
-    );
+    // The screenshots' feed: its verdict and its figures (the engine's own readings, held
+    // in silence and blank when bypassed, are the next test's).
+    assert!(r.verdict_in(glass).is_some(), "{:?}", r.texts_in(glass));
     assert!(
         r.all_in("\u{2014}", glass).is_empty(),
         "no figure stands in"
     );
+}
 
-    // Bypassed: no reading is left standing.
+/// What the engine's output carried, block by block: judged by its peak over the last bar
+/// (the blocks that end within 96 000 samples, 2 s, of the reading), never by a running
+/// maximum from the start.
+#[derive(Default)]
+struct Ears {
+    /// Each block's end (samples played) and its peak.
+    blocks: std::collections::VecDeque<(u64, f32)>,
+    at: u64,
+}
+
+impl Ears {
+    const BLOCK: usize = 512;
+    const BAR: u64 = 96_000;
+
+    /// Play `n` blocks of 512.
+    fn play(&mut self, proc: &mut cantus_engine::Processor, n: usize) {
+        let mut out = vec![0f32; Self::BLOCK * 2];
+        for _ in 0..n {
+            out.iter_mut().for_each(|x| *x = 0.0);
+            proc.process(&mut out, 2);
+            self.at += Self::BLOCK as u64;
+            let peak = out.iter().fold(0f32, |m, x| m.max(x.abs()));
+            self.blocks.push_back((self.at, peak));
+            while self
+                .blocks
+                .front()
+                .is_some_and(|(end, _)| *end + Self::BAR <= self.at)
+            {
+                self.blocks.pop_front();
+            }
+        }
+    }
+
+    /// The loudest sample of the last bar.
+    fn last_bar(&self) -> f32 {
+        self.blocks.iter().fold(0f32, |m, (_, p)| m.max(*p))
+    }
+}
+
+/// Whether the unit's readings carry sound (the face's own rule, ADR 0192).
+fn sounding(t: &cantus_engine::Telemetry) -> bool {
+    use cantus_dsp::modfx_clock::tel;
+    t[tel::BLOCKS] > 0.0 && (t[tel::IN_PEAK] > -150.0 || t[tel::OUT_PEAK] > -150.0)
+}
+
+/// Through the real engine (r51 faces8, the reading pass): a band's part looped, Concentus
+/// on its strip at Classic II. Playing, the mono check reads the unit — its correlation is
+/// the figure, its history grows; bypassed while the part plays on, nothing is read and the
+/// history holds; back in, it reads on; stopped, once the tails have died, the readings are
+/// held and nothing moves while the blocks still run (ADR 0192).
+#[test]
+fn the_mono_check_reads_what_the_engine_runs_and_holds_in_silence() {
+    let _t = turn();
+    let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);
+    let (mut r, mut proc) = Rig::with(band);
+    cantus_ui::views::fx::unit_view::set_view("concentus", "wheel");
+    let others: Vec<StripId> = r
+        .app
+        .project()
+        .strips
+        .iter()
+        .map(|s| s.id)
+        .filter(|s| *s != r.strip)
+        .collect();
+    for s in others {
+        r.app.exec(Command::SetStripMute { id: s, muted: true });
+    }
+    r.set("mode", 1.0);
+    r.set("mix", 0.5);
+    // Loop the song before play, in one step.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.set_loop_region".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(LoopRegion {
+                    start: Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
+    r.frames(2);
+    let glass = Board::of(r.app.fx.concentus.wheel.hits.rate).r(770.0, 58.0, 984.0, 464.0);
+    let len = |r: &Rig| r.app.fx.concentus.history_len();
+    assert_eq!(len(&r), 0, "nothing heard yet");
+    assert_eq!(r.all_in("\u{2014}", glass).len(), 2, "nothing read yet");
+
+    // Playing: the unit's readings.
+    let mut ears = Ears::default();
+    r.app.toggle_play();
+    r.frames(2);
+    for _ in 0..60 {
+        ears.play(&mut proc, 2);
+        r.frames(1);
+    }
+    assert!(
+        ears.last_bar() > 1e-3,
+        "the part plays: {}",
+        ears.last_bar()
+    );
+    assert!(
+        len(&r) > 10,
+        "the history takes the engine's points: {}",
+        len(&r)
+    );
+    assert!(r.verdict_in(glass).is_some(), "{:?}", r.texts_in(glass));
+    let tel = r.app.fx_telemetry_of(r.fx, EffectKind::Chorus);
+    if sounding(&tel) {
+        let c = tel[cantus_dsp::concentus::T_CORR];
+        let want = if c <= -0.005 {
+            format!("\u{2212}{:.2}", -c)
+        } else {
+            format!("+{:.2}", c.abs())
+        };
+        assert_eq!(
+            r.all_in(&want, glass).len(),
+            1,
+            "the figure is the unit's correlation {want}: {:?}",
+            r.texts_in(glass)
+        );
+    }
+
+    // Bypassed while the part plays on: nothing read, the history holds.
     r.bypass(true);
+    let held = len(&r);
+    for _ in 0..30 {
+        ears.play(&mut proc, 2);
+        r.frames(1);
+    }
+    assert!(ears.last_bar() > 1e-3, "the part plays on, past the unit");
+    assert_eq!(len(&r), held, "no point while bypassed");
     assert_eq!(r.verdict_in(glass), None, "no verdict while bypassed");
     assert_eq!(
         r.all_in("\u{2014}", glass).len(),
         2,
-        "both figures stand in: {:?}",
+        "{:?}",
         r.texts_in(glass)
     );
-    // Undone, it reads again.
-    r.app.undo();
-    r.frames(3);
-    assert_eq!(r.verdict_in(glass), said, "back, the verdict again");
-    assert!(r.all_in("\u{2014}", glass).is_empty());
+    // Back in: it reads on.
+    r.bypass(false);
+    for _ in 0..30 {
+        ears.play(&mut proc, 2);
+        r.frames(1);
+    }
+    assert!(len(&r) > held, "back in, the history goes on");
+    assert!(r.verdict_in(glass).is_some());
+
+    // Stopped: once the tails have died the unit sends silence with its blocks still
+    // running; the readings are held and the history takes no point.
+    r.app.toggle_play();
+    ears.play(&mut proc, 1_200);
+    r.frames(1);
+    assert!(ears.last_bar() < 1e-3, "silence: {}", ears.last_bar());
+    let still = len(&r);
+    let shown: Vec<String> = r.texts_in(glass).iter().map(|t| t.to_string()).collect();
+    for _ in 0..20 {
+        ears.play(&mut proc, 4);
+        r.frames(1);
+    }
+    assert_eq!(len(&r), still, "silent: the history holds (ADR 0192)");
+    let now: Vec<String> = r.texts_in(glass).iter().map(|t| t.to_string()).collect();
+    assert_eq!(now, shown, "silent: the readings held");
+    assert!(
+        r.verdict_in(glass).is_some(),
+        "the last verdict heard stays"
+    );
 }

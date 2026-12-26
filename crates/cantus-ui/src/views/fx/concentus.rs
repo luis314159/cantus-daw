@@ -85,6 +85,28 @@ pub struct State {
     pub wheel: wheel::State,
     /// A face chosen in the ⋯ menu this frame, for the host to keep.
     view: Option<&'static str>,
+    /// r51 faces8 (ADR 0192): the last readings the unit sent while it sounded — what the
+    /// face shows while it is silent (held, nothing moving); `None` before it has sounded
+    /// and while it is bypassed.
+    heard: Option<cantus_engine::Telemetry>,
+    /// Whether this frame's readings carry sound, in or out: only then does the history
+    /// take a point.
+    sounding: bool,
+}
+
+impl State {
+    /// How many points the mono check's history holds (tests: it grows while the unit
+    /// sounds and holds while it is silent or bypassed).
+    pub fn history_len(&self) -> usize {
+        self.corr.len
+    }
+}
+
+/// Whether the unit's last block carried sound, in or out (silence is −200 dBFS; a tail
+/// dies far under −150) — Flexus's rule.
+fn sounding(t: &[f32; 64]) -> bool {
+    use cantus_dsp::modfx_clock::tel;
+    t[tel::BLOCKS] > 0.0 && (t[tel::IN_PEAK] > -150.0 || t[tel::OUT_PEAK] > -150.0)
 }
 
 /// The correlation over the last few seconds, a point every [`CorrHistory::STEP`] seconds:
@@ -161,11 +183,24 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     // last block's numbers. Read on, they held the mono check's figures and verdict up and
     // drew the history flat for as long as the bypass lasted: nothing is read instead (ADR
     // 0192, displays stop at rest — Vinculum's way).
-    let tel = if host.bypassed() == Some(true) {
+    let bypassed = host.bypassed() == Some(true);
+    let raw = if bypassed {
         [0.0; cantus_engine::TELEMETRY_LEN]
     } else {
         host.telemetry()
     };
+    // r51 faces8: nothing moves in silence (ADR 0192). A stopped song's units still run
+    // their blocks and the free LFO turns on: the face reads the unit only while it sounds,
+    // and shows what it last heard, held, while it is silent (the wheel's voices stop, the
+    // figures and the verdict stay, the history takes no point). The meter reads the
+    // block as it is.
+    st.sounding = sounding(&raw);
+    if bypassed {
+        st.heard = None;
+    } else if st.sounding {
+        st.heard = Some(raw);
+    }
+    let tel = st.heard.unwrap_or([0.0; cantus_engine::TELEMETRY_LEN]);
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
@@ -191,7 +226,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
-        meter: modfx::out_meter(&tel),
+        meter: modfx::out_meter(&raw),
         more,
     };
     let cs = cantus_engine::fx::concentus::settings(host.spec());
@@ -511,8 +546,9 @@ pub(crate) fn verdict(corr: f32, loss: f32, mix: f32) -> &'static str {
 }
 
 /// What the mono check reads this frame — the correlation, the mono sum's loss and the
-/// verdict's key — and a point of its history; `None` while the unit sends nothing (not
-/// run yet, or bypassed: r51 faces8, no reading is left standing and the history holds).
+/// verdict's key — and, while the unit sounds, a point of its history; `None` while there is
+/// nothing to read (it has not sounded yet, or it is bypassed: r51 faces8, no reading is
+/// left standing and the history holds). Silent, `tel` is the last reading heard, held.
 fn mono_read(
     st: &mut State,
     ui: &egui::Ui,
@@ -523,8 +559,10 @@ fn mono_read(
         return None;
     }
     let corr = tel[T_CORR];
-    let dt = ui.input(|i| i.stable_dt).min(0.1);
-    st.corr.push(dt, corr);
+    if st.sounding {
+        let dt = ui.input(|i| i.stable_dt).min(0.1);
+        st.corr.push(dt, corr);
+    }
     let loss = tel[T_MONO_DB];
     Some((corr, loss, verdict(corr, loss, cs.mix)))
 }

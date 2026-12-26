@@ -36,8 +36,25 @@ and the keys in `concentus_wheel_side.rs` are as built in round 49).
   correlation arc are empty, no verdict is said and the history holds. The classic cards read
   «nothing» as they always did (+1, 0 dB, safe). The trace's colour follows the verdict's
   −0.2 zone (it turned red at any negative value before).
-- **Margins.** Every word and mark is 16 pt inside its card or glass (the history's scale
-  ends near 966 of 988).
+- **Margins.** Every word and mark is 16 pt inside its card or glass.
+
+### The reading pass (before the first build)
+
+- **Margins:** the glass moved from 774 to 770 so it ends 16 pt from the window's edge
+  (984, as the Output card); everything inside follows it (the history's well 786 → 942).
+- **Words whole:** «Correlación, últimos seis segundos» needs 185.2 pt in the kit's sans
+  at 500 (the kit sets 500 in its SemiBold) and the glass gives 182; the column's three
+  labels are set in the regular (179.3). Measured with the bundled fonts (PIL): the foot's
+  names at 12 (Velocidad 55.2 of 62; Profundidad 69.1 gives way to Barrido 41.4), the longest
+  values (−24.0 dB 55.5, 19.9 kHz 54.0, Abierto 52.5 of the 78 a cell allows), the verdicts
+  (Casi seguro en mono 124.5 of 150), the zone words (adelgaza bajo −0.2 96.2 of 140),
+  «Fixed by the model» 101.4 of 158, the caption's longest Spanish line ending near 268 of 440.
+- **No word on a grid line:** the history's second lines stop 6 pt under «safe above +0.2»
+  and 13 pt over «thins below −0.2» (they crossed both).
+- **Nothing moves in silence (ADR 0192):** the face reads the unit only while it sounds (IN
+  or OUT peak over −150 dB, Flexus's rule); silent, it shows the last readings heard, held —
+  the wheel's voices stop, the figures and the verdict stay, the history takes no point. The
+  meter reads the block as it is. Bypassed, the held readings are let go.
 
 ## Strings added (both locales, `locales/areas/face_concentus.{en,es}.txt`)
 
@@ -82,3 +99,11 @@ Each zone word is followed by its threshold, written from the law («safe above 
   each threshold, the marks stand inside the ruler and the history in order, the history
   holds six seconds.
 - The existing end-to-end case drives the moved foot (its hits) unchanged.
+- Reading pass: the layout case is now `the_polished_wheel_reads_on_one_rhythm` (the
+  screenshots' feed, no bypass); new `the_mono_check_reads_what_the_engine_runs_and_holds_in_silence`
+  plays a band's part through `EngineHandle::manual`, looped first in one Batch
+  (SetLoopRegion 0..content_end, SetLoopEnabled), judged by the last bar's peak (96 000
+  samples) against 1e-3: playing, the figure is the unit's correlation and the history grows;
+  bypassed while it plays on, two stand-ins, no verdict, the history holds; back, it reads
+  on; stopped and silent, the history and every word of the glass hold over 20 frames of
+  running blocks.
