@@ -276,7 +276,7 @@ pub(super) fn strip(
             _ => Align2::CENTER_CENTER,
         };
         buf.clear();
-        let _ = write!(buf, "\u{2212}{} s", 5 - i);
+        let _ = write!(buf, "\u{2212}{}\u{a0}s", 5 - i);
         let word = if i == 5 {
             Src::Key("face.tonsor.now")
         } else {
