@@ -16,7 +16,7 @@
 //! playing in milliseconds — so the old *set once* is *Sync, then Free* and nothing is lost.
 //!
 //! **The tape echo** (round 51, ADR 0190's way): the window is a phosphor tube over an
-//! engraved deck (`delay_tape.rs`, the approved board `docs/round51/faces2/delay-A.png`).
+//! engraved deck (`delay_tape.rs`, its boards `docs/round51/polish/delay-*.png`).
 //! The cards it wore before stay as *Classic* in the ⋯ menu (`unit_views`:
 //! `{"delay": "classic"}`).
 //!

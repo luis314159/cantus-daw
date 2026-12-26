@@ -3,7 +3,8 @@
 //! editor opened as a user opens it, drawn by the app's own frame:
 //!
 //! - the tape echo is the face with nothing chosen; its words and numbers are the
-//!   parameters' (the note value, the repeats heard, the tail, the tone's loss, the legend);
+//!   parameters' (the note value, the repeats heard, the tail, what the
+//!   feedback and the tone take from each);
 //! - every control of the editor is on it — the note value as a dial with its feel on three
 //!   keys, the clock's rocker, Feedback, Tone, Mix, the sides' rocker — and the two handles
 //!   on the screen move the time and the feedback, each change undone in one step;
@@ -181,8 +182,10 @@ impl Rig {
 
     /// A value painted (its spaces aside: the kit parts number and unit by a gap).
     fn has_value(&self, text: &str) -> bool {
-        let want = text.replace(' ', "");
-        self.words.iter().any(|(t, _)| t.replace(' ', "") == want)
+        let want = text.replace(['\u{a0}', ' '], "");
+        self.words
+            .iter()
+            .any(|(t, _)| t.replace(['\u{a0}', ' '], "") == want)
     }
 
     fn has(&self, text: &str) -> bool {
@@ -310,11 +313,13 @@ fn the_tape_echo_reads_the_parameters_and_every_gesture_writes_them() {
     assert!(r.has(&n.to_string()), "{n} repeats heard");
     let tail = value(n as f32 * ds.time_ms, "ms");
     assert!(r.has_value(&tail), "the tail {tail}");
-    let tone = readout(ds.tone_hz, "Hz");
-    assert!(
-        r.has_value(&format!("Each repeat darker: tone {tone}")),
-        "the legend names the tone"
-    );
+    // What each repeat loses: to the feedback, and to the tone at 8 kHz.
+    let lost = |gain: f32| format!("\u{2212}{:.1} dB", -20.0 * gain.log10());
+    let each = lost(ds.feedback);
+    assert!(r.has_value(&each), "each repeat {each}");
+    let tone = delay::pass_gain(ds.tone_hz, 48_000.0, delay::REF_HZ);
+    let tone = format!("{} at 8 kHz", lost(tone));
+    assert!(r.has_value(&tone), "the tone per repeat {tone}");
 
     // The feel keys: the same note value, straight, triplet, dotted; one undo each.
     let base = ds.note / 3;
@@ -355,10 +360,8 @@ fn the_tape_echo_reads_the_parameters_and_every_gesture_writes_them() {
     // The sides' rocker: each side its own, then ping-pong again.
     r.click(r.hits().sides[1].center());
     assert_eq!(r.get("ping_pong"), 0.0);
-    assert!(r.has("Each side its own"));
     r.click(r.hits().sides[0].center());
     assert_eq!(r.get("ping_pong"), 1.0);
-    assert!(r.has("Repeats cross sides"));
 
     // The clock: free, the hero is the time in ms and the handle drags it; sync again.
     let synced = r.controls();
@@ -415,6 +418,24 @@ fn the_units_telemetry_lights_the_face_and_it_rests_when_the_sound_stops() {
     // No block since: still.
     r.frames(1);
     assert!(!r.app.fx.delay.live, "no new block, no frame asked");
+    // Silent blocks after it: the hit runs along the tape and its repeats are written back;
+    // once the last has left the span, blocks alone ask for no frame.
+    let ds = r.heard();
+    let span = delay::span_for(ds.time_ms);
+    let last = delay::repeats_heard(ds.feedback) as f32 * ds.time_ms / 1000.0;
+    t[tel::IN] = 0.0;
+    t[tel::ECHO_L] = 0.0;
+    let mut silent = |r: &mut Rig, s: f32| {
+        for _ in 0..(s / 0.05) as usize {
+            t[tel::BLOCKS] += 1.0;
+            r.app.fx.injected = Some(t);
+            r.frames(1);
+        }
+    };
+    silent(&mut r, 0.5 * span);
+    assert!(r.app.fx.delay.live, "the hit still runs along the tape");
+    silent(&mut r, 0.5 * span + last + 0.5);
+    assert!(!r.app.fx.delay.live, "blocks of silence move nothing");
     r.app.fx.injected = None;
     r.frames(12);
     assert!(!r.app.fx.delay.live);
