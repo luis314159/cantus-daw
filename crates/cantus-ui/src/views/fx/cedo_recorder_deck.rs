@@ -556,8 +556,9 @@ fn well(b: &mut Brush, s: &Style, m: &Map, p: &CedoInk, at: (f32, f32, f32, f32)
     let ctx = b.ctx().clone();
     let a = text_w(&ctx, s, m, &value, Src::Str(num));
     let z = text_w(&ctx, s, m, &small, Src::Str(unit));
-    // Room enough where a small window rounds its words up.
-    let gap = 3.6 * (m.tk / m.k).max(1.0);
+    // The kit's own gap before a unit, as wide as the words where a small window rounds
+    // them up.
+    let gap = 3.5 * (m.tk / m.k).max(1.0);
     let x0 = x + (w - (a + gap + z)) * 0.5;
     word(
         b,
@@ -732,12 +733,15 @@ fn cell(
         let Some(kl) = bd::look(l) else {
             return;
         };
+        // A small knob's default tick reaches 15 points under its top: its name stands a
+        // point higher, clear of it at 125 % too.
+        let name = if kn.small { 9.0 } else { 10.0 };
         word(
             b,
             s,
             m,
             &sans(12.0, p.label),
-            (kn.cx, kn.top + 10.0),
+            (kn.cx, kn.top + name),
             Align2::CENTER_CENTER,
             Src::Key(kn.label),
         );
