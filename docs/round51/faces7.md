@@ -379,3 +379,26 @@ not touch them.
   scale, not the board's; about 40 faces use them.
 - **What `faces_words_fit` finds on faces already accepted**: the list comes when the test has run
   with its clip check (ac7da34a4).
+- **One baseline to a row, in every face.** The method is `Words::put_level`, in the same `board.rs`:
+  it puts the letters' feet on the exact pixel, so a name beside a larger one, or a number and its
+  unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
+  them. Arca and Vetus use it first (02596e20f, 49d965198). The pass moves every face to it, large
+  knobs included.
+- **Knobs the playing overrides.** A knob must not look dead without saying why. The engine stays
+  as it is; the face shows a mark on the knob's ring at the value in force, and its tip names the
+  cause. Read in the engine's code for batch 7's five faces, not tried by ear:
+  - **Arcus, Dynamic.** *Velocity → dynamic* is 100 % by default, so a played note takes its dynamic
+    from its velocity and the knob does nothing. A controller (CC1, breath, aftertouch) replaces
+    both once it has moved, a note's MPE pressure replaces them too, and CC11 multiplies the result.
+    The engine already reports the dynamic in force (`tel::DYNAMIC`): the mark goes there, and the
+    tip names *Velocity → dynamic*.
+  - **Arcus, Vib delay.** Once the vibrato's controller has moved (CC21 by default) the vibrato
+    follows it with no delay, so the knob does nothing. Vibrato's depth still scales it.
+  - **Arcus, Contact.** A note's MPE slide moves the point around the knob's value. The diagram
+    already shows the point in force; the ring does not.
+  - **Organum, Swell.** The expression pedal (CC11) multiplies it, so 100 % on the knob can be
+    silence. The engine reports no swell in force: the mark needs a new reading, or the tip alone
+    says it.
+  - **Nothing hidden elsewhere.** Organum's rotor keys light the speed the engine reports. Chorda
+    shows the foot on Sustain and Soft. Vetus marks where Character takes each setting. Arca dims a
+    knob the chosen amp does not have, and its tip says so.
