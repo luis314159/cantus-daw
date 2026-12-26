@@ -135,10 +135,106 @@ def table(ver):
                   f"range {r.min():.2f}-{r.max():.2f}")
 
 
+MEASURES = ("swing", "tau")
+DEG = 2                                     # the law's degree in pitch (chosen before reading the result)
+
+
+def _design(midi, cls):
+    x = (np.asarray(midi, float) - 55.0) / 12.0
+    cols = [x ** k for k in range(DEG + 1)]
+    cols += [np.asarray([c == "pp" for c in cls], float), np.asarray([c == "ff" for c in cls], float)]
+    return np.stack(cols, axis=1)
+
+
+def _takes(res, src=None):
+    out = [r for r in res.values() if not r["src"].startswith("v") and r["m"] is not None
+           and np.isfinite(r["m"]["tau"]) and (src is None or r["src"] == src)]
+    return out
+
+
+def fit_law(takes, k):
+    """One smooth law over pitch and dynamic: log(measure) = poly(pitch, DEG) + soft / loud offsets,
+    least squares on every take pooled. Returns the coefficients and the residuals' 10/50/90 %."""
+    X = _design([t["note"] for t in takes], [t["cls"] for t in takes])
+    y = np.log([max(t["m"][k], 1e-3) for t in takes])
+    b, *_ = np.linalg.lstsq(X, y, rcond=None)
+    e = y - X @ b
+    return b, np.percentile(e, [10, 50, 90]), float(np.std(e))
+
+
+def law_at(b, midi, cls):
+    return float(np.exp(_design([midi], [cls]) @ b)[0])
+
+
+def law(ver=None):
+    """The target as one law from all steady takes pooled, its band (the takes' 10-90 % around it), the
+    two sources left out in turn, and (with a version) each render cell's median against the band."""
+    res = gather(ver) if ver else json.loads((C.OUT / "swing34.json").read_text())
+    takes = _takes(res)
+    srcs = sorted({t["src"] for t in takes})
+    print(f"steady takes pooled: {len(takes)} ({', '.join(f'{s} {len(_takes(res, s))}' for s in srcs)}); "
+          f"law: log(measure) = degree-{DEG} polynomial in pitch + pp / ff offsets; band = the takes' 10-90 %")
+    laws = {}
+    for k in MEASURES:
+        b, pc, sd = fit_law(takes, k)
+        laws[k] = (b, pc)
+        print(f"\n== {k}: residual sd {sd:.2f} (log), band x{np.exp(pc[0]):.2f} .. x{np.exp(pc[2]):.2f} of the law")
+        print("   note    " + "   ".join(f"{c:>18s}" for c in ("pp", "mf", "ff")))
+        for midi in range(41, 71, 3):
+            cells = []
+            for c in ("pp", "mf", "ff"):
+                m = law_at(b, midi, c)
+                cells.append(f"{m:5.2f} [{m * np.exp(pc[0]):5.2f}-{m * np.exp(pc[2]):5.2f}]")
+            print(f"   {C.note_name(midi):4s}({midi}) " + "   ".join(cells))
+        # leave one source out: each source's law against the other's takes, and the laws' gap
+        half = 0.5 * (pc[2] - pc[0])
+        sub = {s: fit_law(_takes(res, s), k) for s in srcs}
+        for s in srcs:
+            other = [t for t in takes if t["src"] != s]
+            e = np.log([max(t["m"][k], 1e-3) for t in other]) - np.log(
+                [law_at(sub[s][0], t["note"], t["cls"]) for t in other])
+            print(f"   {s}'s law against the other takes: median {np.exp(np.median(e)):.2f}x, "
+                  f"{np.mean(np.abs(e - np.median(e)) <= half) * 100:.0f} % inside the half-band")
+        if len(srcs) == 2:
+            gap = max(abs(np.log(law_at(sub[srcs[0]][0], m, c)) - np.log(law_at(sub[srcs[1]][0], m, c)))
+                      for m in range(41, 71) for c in ("pp", "mf", "ff"))
+            print(f"   the two sources' laws differ by up to x{np.exp(gap):.2f}; the half-band is x{np.exp(half):.2f}: "
+                  + ("they DISAGREE by more than the band, aim at the band's edge" if gap > half
+                     else "inside the band, aim at the centre"))
+    if not ver:
+        return 0
+    rows = {}
+    for r in res.values():
+        if r["src"].startswith(ver + " ") or r["src"] == ver or r["src"].startswith(ver + "r"):
+            if r["m"] is not None and np.isfinite(r["m"]["tau"]):
+                rows.setdefault((r["note"], r["cls"]), []).append(r["m"])
+    print(f"\n== {ver}'s cells against the law (median of the renders / the law's centre; '<' under the band, "
+          "'>' over, ' ' inside)")
+    count = {k: {"<": 0, ">": 0, " ": 0} for k in MEASURES}
+    for (midi, cls) in sorted(rows, key=lambda x: (x[0], ("pp", "mf", "ff").index(x[1]))):
+        if not 41 <= midi <= 70:
+            continue
+        parts = []
+        for k in MEASURES:
+            b, pc = laws[k]
+            m = law_at(b, midi, cls)
+            v = float(np.median([x[k] for x in rows[(midi, cls)]]))
+            flag = "<" if v < m * np.exp(pc[0]) else (">" if v > m * np.exp(pc[2]) else " ")
+            count[k][flag] += 1
+            parts.append(f"{k} {v:5.2f} / {m:5.2f} = {v / m:4.2f}{flag}")
+        knot = "knot" if midi in KNOTS else "semi"
+        print(f"   {C.note_name(midi):4s}({midi}) {cls} {knot} n={len(rows[(midi, cls)]):2d}  " + "   ".join(parts))
+    for k in MEASURES:
+        print(f"{k}: under the band {count[k]['<']}, inside {count[k][' ']}, over {count[k]['>']}")
+    return 0
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
+    if argv[0] == "law":
+        return law(argv[1] if len(argv) > 1 else None)
     table(argv[0])
     return 0
 

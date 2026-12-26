@@ -5296,6 +5296,22 @@ a noise; the trombone's port must seed the same way and never from a MIDI-linear
 5. **Both ends in one version:** the restless low semitones and the too-still high notes (F4 and B-flat 4
    0.33-0.59; E4-A4 pp / mf 0.21-0.55) under the same law.
 
+**The law, from the takes (`tb_swing34.py law v93`, before v95):** 213 steady takes pooled (Iowa 97,
+TinySOL 116); log(measure) = a degree-2 polynomial in pitch (degree fixed before the fit) + pp and ff
+offsets; the band is the takes' 10-90 % around the law.
+- **Swing:** residual sd 0.35 (log); band x0.64 to x1.51. Centre F2 pp 13.2 c, mf 9.3, ff 10.0, falling
+  smoothly to A-flat 4 pp 5.9, mf 4.1, ff 4.4.
+- **Correlation time:** residual sd 0.53; band x0.58 to x2.13; about 0.15-0.19 s at every note.
+- **Leave one source out:** the swing laws differ by up to x1.67 against a half-band of x1.54 (Iowa
+  steadier at pp and mf, x0.71-0.79 below E4; wilder at ff high, up to x1.63). The correlation-time laws
+  differ by up to x2.93 against x1.92: Iowa's courses are 1.7-3 times faster than TinySOL's at every
+  note. **Both disagree by more than the band, so the rule aims at the band's edge, not its centre:** a
+  cell inside the band is left alone, and a cell outside is brought to the nearer edge.
+- **v93 against the band:** swing 25 cells under, 59 inside, 6 over. Over: G2 pp 6.5 (the flicker),
+  G2 mf 3.5, A-flat 2 mf 2.8, A2 mf 1.7, B-flat 2 mf 1.6, B-flat 3 mf 1.6. Under: every pp and mf from E4
+  up, F4 ff and E4 ff, F2 pp 0.55, and a few mid pp. Correlation time 16 under, 74 inside, 0 over: the
+  short ones are the pp cells (0.10 s against 0.19), at the band's floor.
+
 ### 34.10 The trombone's port list (what the engine port must carry)
 
 - **Seeds.** Every noise of a trombone voice (wander slow and fast, breath, lip tries) is seeded the
@@ -5438,6 +5454,7 @@ python -I tb_bore34.py peaks                                                 # r
 python -I tb_lift34.py report v93,v95 1,2,3,4,13,14,15,16                    # the lip lift against v93, F2 and F-sharp 2 (34.8); `takes` the real partials
 python -I tb_lockdiag34.py v93 43-pp-2,44-mf-1,43-mf-2                        # a loose lock against a locked seed: pitch, lip wander, turning by window (34.5)
 python -I tb_swing34.py v93                                                  # the swing table, knots and semitones, against the steady takes (34.9)
+python -I tb_swing34.py law v93                                              # the law from every steady take pooled, its band, each source left out, v93 against it (34.9)
 TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
@@ -5522,6 +5539,6 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_bore34.py` | round 34: the bore on paper: `peaks`, `parts`, `check` (Huschauer), `methods`, `legs`, `bends` |
 | `tb_lift34.py` | round 34: v95's lip lift read against v93 (`report`) and the real F2 / F-sharp 2 partials (`takes`) |
 | `tb_lockdiag34.py` | round 34: the loose locks read window by window against a locked seed (34.5) |
-| `tb_swing34.py` | round 34: the pitch wander's swing, range, correlation time and fast share per cell, renders against takes (34.9) |
+| `tb_swing34.py` | round 34: the pitch wander's swing, range, correlation time and fast share per cell, renders against takes; `law` the pooled target and its band (34.9) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |
