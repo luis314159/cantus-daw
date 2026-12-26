@@ -29,7 +29,7 @@ use crate::views::fx::board::Map;
 use crate::views::fx::unit_view;
 use cantus_core::{NativeSpec, TrackId};
 use egui::{pos2, vec2, Align2, Rect, Sense};
-use parts::{heading, id, lacquer, put, sans, Cx, KnobAt};
+use parts::{heading, id, lacquer, put, sans, Cx, KnobAt, TITLE_Y};
 
 /// Chorda in the settings' unit views.
 pub const UNIT: &str = "chorda";
@@ -169,7 +169,7 @@ fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     with_brush(ui.painter(), |b| {
         lacquer(b, c, CARD);
         let title = t("chorda.scene");
-        heading(b, c, (cx + 14.0, cy + 19.0, cw - 28.0), 12.5, &title, "");
+        heading(b, c, (cx + 14.0, cy + TITLE_Y, cw - 28.0), 12.5, &title, "");
         // The frame is one black edge, 2.5 wide, its corners round the picture's and the gold
         // line at its rim: nothing of it stands outside the line on a light plate.
         b.rrect(picture.expand(2.5 * k), 8.5 * k, Fill::Solid(p.black));

@@ -70,8 +70,9 @@ struct Rig {
     track: TrackId,
     /// The content folder: each rig's own.
     content: tempfile::TempDir,
-    /// The screen, points.
+    /// The screen, points, and its pixels to a point.
     screen: egui::Vec2,
+    ppp: f32,
 }
 
 const SIZE: egui::Vec2 = egui::Vec2::new(1700.0, 1100.0);
@@ -102,6 +103,7 @@ impl Rig {
             track,
             content,
             screen: SIZE,
+            ppp: 1.0,
         };
         // The board's instrument: the demo's concert grand.
         cantus_ui::views::inst::demo_setup(&mut r.app, track, InstrumentKind::Chorda);
@@ -189,7 +191,16 @@ impl Rig {
         let mut buf = vec![0f32; 800 * 2];
         self.proc_.process(&mut buf, 2);
         self.t += 1.0 / 60.0;
+        let mut viewports = egui::ViewportIdMap::default();
+        viewports.insert(
+            egui::ViewportId::ROOT,
+            egui::ViewportInfo {
+                native_pixels_per_point: Some(self.ppp),
+                ..Default::default()
+            },
+        );
         let input = egui::RawInput {
+            viewports,
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
@@ -941,6 +952,60 @@ fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
         }
     }
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+}
+
+/// The three panels' titles stand on one line, and the picture's black edge is clear of its
+/// own title's descenders (*p*, *y*) by 2 points of the board or more — on a small screen
+/// too, where the letters are a tenth larger than the board's.
+#[test]
+fn the_picture_s_title_is_clear_of_its_frame_and_level_with_the_others() {
+    use cantus_ui::i18n::{set_thread_locale, t, Locale};
+    fn check(r: &mut Rig, said: &str) {
+        let k = r.k();
+        let edge = r.hits().picture.top() - 2.5 * k;
+        let titles = egui::Rect::from_min_max(r.at(8.0, 36.0), r.at(1111.0, 62.0));
+        let title = t("chorda.scene");
+        let words = r.words(titles);
+        let ink = words.iter().find(|(word, _)| *word == title);
+        let ink = ink
+            .unwrap_or_else(|| panic!("{said}: {title:?} in {words:?}"))
+            .1;
+        let gap = (edge - ink.bottom()) / k;
+        assert!(gap >= 2.0, "{said}: {gap} over the picture's edge");
+        let names = [
+            title,
+            t("chorda_source.title"),
+            t("chorda_source.play.title"),
+        ];
+        let mut feet: Vec<f32> = r
+            .lines(titles)
+            .into_iter()
+            .filter(|(word, _)| names.contains(word))
+            .map(|(_, line)| line)
+            .collect();
+        assert_eq!(feet.len(), 3, "{said}: {names:?} in {words:?}");
+        feet.sort_by(f32::total_cmp);
+        assert!(feet[2] - feet[0] < 1.1, "{said}: one line: {feet:?}");
+    }
+    let _turn = turn();
+    for lang in [Locale::En, Locale::Es] {
+        let mut r = Rig::new();
+        r.screen = egui::vec2(3400.0, 2200.0);
+        set_thread_locale(lang);
+        r.idle(12);
+        for scale in [0.75, 1.0, 1.25, 1.5, 2.0] {
+            r.scale(scale);
+            check(&mut r, &format!("{lang:?} at {scale}"));
+        }
+        // A 1080-line screen at 200 %.
+        let mut r = Rig::new();
+        (r.screen, r.ppp) = (egui::vec2(960.0, 540.0), 2.0);
+        set_thread_locale(lang);
+        r.idle(12);
+        assert!(r.k() < 0.7, "{lang:?}: shrunk to the screen: {}", r.k());
+        check(&mut r, &format!("{lang:?}, small screen"));
+    }
+    set_thread_locale(Locale::En);
 }
 
 /// The pedals, a row each: the name whole, the slider clear of it and of the value, in both

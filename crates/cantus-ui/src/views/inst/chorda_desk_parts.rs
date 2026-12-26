@@ -215,6 +215,11 @@ pub(super) fn lacquer(b: &mut Brush, c: &Cx<'_>, (x, y, w, h): (f32, f32, f32, f
     );
 }
 
+/// Where the three panels' titles stand, under the panel's top: one line, its gold hairline
+/// halfway from there to the picture's black edge, which a descender stays clear of where the
+/// letters are larger than the board's too (a window shrunk to the screen).
+pub(super) const TITLE_Y: f32 = 16.0;
+
 /// A panel's name in the skin's lettering, a gold hairline to the panel's end, `note` small
 /// at the end of it.
 pub(super) fn heading(

@@ -9,6 +9,7 @@
 
 use super::parts::{
     fit_word, hair, heading, id, key_ground, lacquer, lines, press, put, put_within, sans, tw, Cx,
+    TITLE_Y,
 };
 use super::{Face, Hits};
 use crate::app::CantusApp;
@@ -71,7 +72,7 @@ pub(super) fn column(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &
     with_brush(ui.painter(), |b| {
         lacquer(b, c, (X, Y, W, H));
         let title = t("chorda_source.title");
-        heading(b, c, (X + 14.0, Y + 19.0, W - 28.0), 13.0, &title, "");
+        heading(b, c, (X + 14.0, Y + TITLE_Y, W - 28.0), 13.0, &title, "");
     });
     tabs(ui, c, face);
     let rows = list::rows(app, face.filter);

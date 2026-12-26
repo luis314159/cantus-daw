@@ -8,7 +8,7 @@
 
 use super::parts::{
     cap_inks, handle, heading, id, lacquer, lane_marks, lines, mono, number, press, put,
-    put_within, sans, tw, value_right, value_width, Ctl, Cx, Hand,
+    put_within, sans, tw, value_right, value_width, Ctl, Cx, Hand, TITLE_Y,
 };
 use super::{Face, Hits};
 use crate::app::CantusApp;
@@ -53,7 +53,7 @@ pub(super) fn panel(
     with_brush(ui.painter(), |b| {
         lacquer(b, c, (X, Y, W, H));
         let title = t("chorda_source.play.title");
-        heading(b, c, (IX, Y + 19.0, IW), 13.0, &title, "");
+        heading(b, c, (IX, Y + TITLE_Y, IW), 13.0, &title, "");
         let dim = sans(11.0, c.p.dim, false);
         let said = t("chorda_source.play.finishes");
         for (i, line) in lines(&ctx, c, &dim, &said, IW).iter().take(2).enumerate() {
