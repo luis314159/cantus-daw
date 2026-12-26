@@ -30,7 +30,7 @@ use crate::kit::text::Src;
 use crate::kit::{with_brush, Brush, Style};
 use cantus_dsp::delay::tel;
 use cantus_dsp::math;
-use egui::{Align2, Rect};
+use egui::Rect;
 
 #[path = "delay_tape_deck.rs"]
 mod deck;
@@ -427,31 +427,12 @@ fn transport_bar(host: &dyn FxHost) -> f32 {
 
 /// `words`' natural width on the board, in points (its letters as [`Words::put`] sets them).
 fn width(b: &Brush, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f32 {
-    use crate::kit::text::{self as ktext, Elide, Face, Policy, Text};
-    let grow = words.size / words.role.size();
-    let k = m.tk * s.t.text_scale * grow;
-    let extra = (words.spacing / words.size - words.role.tracking() / words.role.size()) * 1000.0;
-    let face = Face {
-        letters: words.face,
-        tracking_milli: extra.round() as i16,
-        mono: words.mono,
-    };
-    let t = Text {
-        src,
-        role: words.role,
-        caps: words.caps,
-        align: Align2::LEFT_CENTER,
-        policy: Policy::Elide(Elide::End),
-        color: words.color,
-    };
-    ktext::measure_face(b.ctx(), &t, k, face).x / m.k
+    words.width(b, s, m, src)
 }
 
 /// Words on the baseline `y` from `x`, as wide as they are; where the next may start.
 fn word(b: &mut Brush, s: &Style, m: &Map, words: &Words, (x, y): (f32, f32), src: Src<'_>) -> f32 {
-    let w = width(b, s, m, words, src);
-    words.put(b, s, m, (x, y), w + 4.0, Align2::LEFT_CENTER, src);
-    x + w
+    words.run(b, s, m, (x, y), src)
 }
 
 /// `text` into `buf` with no space a line or a unit may part at: the kit sets a number's unit

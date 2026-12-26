@@ -202,8 +202,19 @@ impl Words {
         align: egui::Align,
         src: Src<'_>,
     ) -> Rect {
+        let (t, k, face) = self.set(s, tk, align, src);
+        ktext::paint_face(b, rect, &t, k, face).map_or(Rect::NOTHING, |p| p.rect)
+    }
+
+    /// `src` as the kit sets it: the text, its scale, its face.
+    fn set<'a>(
+        &self,
+        s: &Style,
+        tk: f32,
+        align: egui::Align,
+        src: Src<'a>,
+    ) -> (Text<'a>, f32, Face) {
         let grow = self.size / self.role.size();
-        let k = tk * s.t.text_scale * grow;
         let extra = (self.spacing / self.size - self.role.tracking() / self.role.size()) * 1000.0;
         let face = Face {
             letters: self.face,
@@ -218,7 +229,20 @@ impl Words {
             policy: Policy::Elide(Elide::End),
             color: self.color,
         };
-        ktext::paint_face(b, rect, &t, k, face).map_or(Rect::NOTHING, |p| p.rect)
+        (t, tk * s.t.text_scale * grow, face)
+    }
+
+    /// `src`'s natural width on the board, in points, as [`Words::put`] sets it.
+    pub fn width(&self, b: &Brush, s: &Style, m: &Map, src: Src<'_>) -> f32 {
+        let (t, k, face) = self.set(s, m.tk, egui::Align::Min, src);
+        ktext::measure_face(b.ctx(), &t, k, face).x / m.k
+    }
+
+    /// `src` on the baseline `y` from `x`, as wide as it is; where the next may start.
+    pub fn run(&self, b: &mut Brush, s: &Style, m: &Map, (x, y): (f32, f32), src: Src<'_>) -> f32 {
+        let w = self.width(b, s, m, src);
+        self.put(b, s, m, (x, y), w + 4.0, Align2::LEFT_CENTER, src);
+        x + w
     }
 }
 

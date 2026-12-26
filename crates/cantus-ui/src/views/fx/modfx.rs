@@ -126,6 +126,11 @@ pub fn key_word(s: &Style, lit: bool, c: egui::Color32) -> egui::Color32 {
 #[path = "modfx_face.rs"]
 pub mod face;
 
+/// Whether the engine speaks, for a face that rests when it does not (round 51).
+#[path = "modfx_live.rs"]
+mod live;
+pub use live::Live;
+
 /// The note values of the synced rates, as [`cantus_dsp::modfx_clock::DIVISIONS`] holds
 /// them, by key: the one place that writes them. A dotted value ends in D, in Spanish in P
 /// («puntillo», the glossary); a triplet in T in both. [`div_word`] reads them.
@@ -205,6 +210,15 @@ pub fn signed_1(v: f32, b: &mut String) {
         let _ = write!(b, "\u{2212}{:.1}", -r);
     } else {
         let _ = write!(b, "+{:.1}", r.abs());
+    }
+}
+
+/// A level as [`db_pill`] writes it, but its zero plain: `+3.3 dB`, `\u{2212}2.0 dB`, `0.0 dB`.
+pub fn level_pill(v: f32, b: &mut String) {
+    if (v * 10.0).round() == 0.0 {
+        b.push_str("0.0 dB");
+    } else {
+        db_pill(v, b);
     }
 }
 
