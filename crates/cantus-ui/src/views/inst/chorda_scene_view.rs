@@ -24,10 +24,12 @@ use egui::{Align2, Pos2, Rect, Sense, Vec2};
 const BODY_W: f32 = 178.0;
 const FINISH_W: f32 = 132.0;
 const MICS_W: f32 = 132.0;
-/// The least the first two take when the four stand in one row: their longest names whole
-/// (*Gran cola de concierto*, *Blanco lacado*), the field's margins and its chevron.
+/// The least the three take when the four stand in one row: their longest words whole
+/// (*Gran cola de concierto*, *Blanco lacado*, *Ver micrófonos*), a field's margins and its
+/// chevron, the key's margins.
 const BODY_LEAST: f32 = 144.0;
 const FINISH_LEAST: f32 = 106.0;
+const MICS_LEAST: f32 = 100.0;
 /// The least between two of the row.
 const GAP: f32 = 6.0;
 
@@ -299,23 +301,31 @@ pub fn scene_card_in_a_row(
     card(app, ui, track, spec, rect, s, busy, true);
 }
 
-/// The pickers' widths over a picture `d`, before scaling: the piano's, its finish's, and
-/// the gap between any two of the row, the room's chip `chip` wide. In one row the two
-/// fields give up what the chip needs, down to what their longest names take.
-fn fields(d: Rect, s: &Style, chip: f32, in_a_row: bool) -> [f32; 3] {
+/// The row's widths over a picture `d`, before scaling: the piano's, its finish's, *Show
+/// mics*', and the gap between any two, the room's chip `chip` wide. In one row they fill the
+/// picture, the gaps alike: the two fields give up what the chip needs, down to what their
+/// longest names take, then the key does (the letters' scale moves by steps, so on a window
+/// shrunk to the screen the row is up to a seventh wider for its picture); room to spare goes
+/// to the gaps, then to the fields.
+fn fields(d: Rect, s: &Style, chip: f32, in_a_row: bool) -> [f32; 4] {
     if !in_a_row {
-        return [BODY_W, FINISH_W, GAP];
+        return [BODY_W, FINISH_W, MICS_W, GAP];
     }
-    // The picture's margins, the key at the end and the chip: the rest is the fields' and the
-    // three gaps', and what the fields leave the gaps share alike.
-    let room = (d.width() - chip) / s.k - 16.0 - MICS_W;
-    let over = (BODY_W + FINISH_W + 3.0 * GAP - room).max(0.0);
-    let body = (BODY_W - over * 0.6).max(BODY_LEAST);
-    let finish = (FINISH_W - over * 0.4).max(FINISH_LEAST);
+    let room = (d.width() - chip) / s.k - 16.0;
+    let whole = BODY_W + FINISH_W + MICS_W;
+    let gap = ((room - whole) / 3.0).clamp(GAP, 12.0);
+    let spare = room - 3.0 * gap - whole;
+    if spare >= 0.0 {
+        return [BODY_W + spare * 0.6, FINISH_W + spare * 0.4, MICS_W, gap];
+    }
+    let (body, finish) = (BODY_W - BODY_LEAST, FINISH_W - FINISH_LEAST);
+    let part = (-spare / (body + finish)).min(1.0);
+    let more = (-spare - body - finish).max(0.0);
     [
-        body,
-        finish,
-        ((room - body - finish) / 3.0).clamp(GAP, 12.0),
+        BODY_W - body * part,
+        FINISH_W - finish * part,
+        (MICS_W - more).max(MICS_LEAST),
+        gap,
     ]
 }
 
@@ -452,7 +462,7 @@ fn pickers(
     spec: &NativeSpec,
     d: Rect,
     s: &Style,
-    [body_w, finish_w, gap]: [f32; 3],
+    [body_w, finish_w, mics_w, gap]: [f32; 4],
 ) -> Option<[Rect; 2]> {
     let shown = look::of(spec);
     let pad = s.s(8.0);
@@ -460,7 +470,7 @@ fn pickers(
         Pos2::new(d.left() + pad, d.top() + pad),
         Vec2::new(s.s(body_w + finish_w + gap), s.s(controls::ROW)),
     );
-    if row.right() > d.right() - pad - s.s(MICS_W + 8.0) || row.bottom() > d.bottom() - pad {
+    if row.right() > d.right() - pad - s.s(mics_w + 8.0) || row.bottom() > d.bottom() - pad {
         return None;
     }
     // One child for the whole row (each child Ui costs egui two allocations a frame): the
@@ -499,7 +509,7 @@ fn pickers(
             set(app, track, look::FINISH_KEY, Finish::ALL[i].key());
         }
     }
-    let mics_left = d.right() - pad - s.s(MICS_W);
+    let mics_left = d.right() - pad - s.s(mics_w);
     let at = child.cursor().min.x;
     if mics_left > at {
         // The cursor stands past the row's own gap already.
@@ -512,7 +522,7 @@ fn pickers(
         s,
         Src::Str(&w.mics_label),
         &w.mics_hint,
-        MICS_W,
+        mics_w,
         on,
     );
     if mics.clicked() {
@@ -635,7 +645,7 @@ fn room_chip(
     room: Room,
     d: Rect,
     s: &Style,
-    [body_w, finish_w, gap]: [f32; 3],
+    [body_w, finish_w, mics_w, gap]: [f32; 4],
 ) -> Option<Rect> {
     use crate::views::mixer::look::{Pal, W};
     let pad = s.s(8.0);
@@ -645,8 +655,8 @@ fn room_chip(
     let w = &app.inst.chorda.scenes[&track.0].1;
     let h = s.s(controls::ROW);
     let mics = Rect::from_min_size(
-        Pos2::new(d.right() - pad - s.s(MICS_W), d.top() + pad),
-        Vec2::new(s.s(MICS_W), h),
+        Pos2::new(d.right() - pad - s.s(mics_w), d.top() + pad),
+        Vec2::new(s.s(mics_w), h),
     );
     let row_right = d.left() + pad + s.s(body_w + finish_w + gap);
     let beside = Rect::from_min_size(

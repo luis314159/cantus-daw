@@ -842,38 +842,97 @@ fn the_piano_is_framed_the_same_at_every_scale() {
     }
 }
 
+/// The picture's four menus — the piano, its finish, the room, *Show mics* — in one row with
+/// even gaps and their words whole, with every piano, finish and room.
+fn four_in_a_row(r: &mut Rig, said: &str) {
+    use cantus_core::inst::chorda_look::{Body, Finish, BODY_KEY, FINISH_KEY};
+    use cantus_core::inst::room_look::{RoomKind, ROOM_KEY};
+    use cantus_ui::i18n::t;
+    use cantus_ui::kit::widgets;
+    // Every room beside the longest names, then the other names beside the longest room.
+    let mut looks: Vec<(Body, Finish, RoomKind)> = RoomKind::ALL
+        .iter()
+        .map(|room| (Body::Concert, Finish::White, *room))
+        .collect();
+    looks.extend([
+        (Body::Grand, Finish::Black, RoomKind::Stage),
+        (Body::Parlour, Finish::Walnut, RoomKind::Stage),
+        (Body::Upright, Finish::Rosewood, RoomKind::Stage),
+        (Body::Concert, Finish::Maple, RoomKind::Stage),
+    ]);
+    for (body, finish, room) in looks {
+        for (key, name) in [
+            (BODY_KEY, body.key()),
+            (FINISH_KEY, finish.key()),
+            (ROOM_KEY, room.key()),
+        ] {
+            r.app.set_inst_text(r.track, key, Some(name.to_string()));
+        }
+        r.idle(2);
+        widgets::record_fields(true);
+        r.idle(1);
+        let fields = widgets::take_fields();
+        widgets::record_fields(false);
+        let said = format!("{said}, {body:?}, {finish:?}, {room:?}");
+        let over = scene_view::overlay_rects(&r.ctx, r.track);
+        assert!(over.len() >= 3, "{said}: {over:?}");
+        let (mics, chip, picture) = (over[1], over[2], r.hits().picture);
+        let names = [t(body.label_key()), t(finish.label_key())];
+        let field = |name: &String| {
+            let f = fields
+                .iter()
+                .find(|(at, word)| word == name && picture.contains_rect(*at));
+            f.unwrap_or_else(|| panic!("{said}: {name} in {fields:?}"))
+                .0
+        };
+        let row = [field(&names[0]), field(&names[1]), chip, mics];
+        let gaps = [0, 1, 2].map(|i: usize| row[i + 1].left() - row[i].right());
+        for (at, gap) in row.iter().zip(gaps) {
+            assert!((at.top() - mics.top()).abs() < 1.0, "{said}: {row:?}");
+            assert!(gap > 5.0 * r.k(), "{said}: {gaps:?}");
+            assert!((gap - gaps[0]).abs() < 1.1, "{said}: {gaps:?}");
+        }
+        // Whole: each word as it is written, inside its own box.
+        let words = r.words(row[0].union(mics));
+        let [body, finish] = names;
+        for (word, at) in [
+            (body, row[0]),
+            (finish, row[1]),
+            (t("scene.room"), chip),
+            (t(room.label_key()), chip),
+            (t("scene.mics"), mics),
+        ] {
+            let whole = words
+                .iter()
+                .any(|(w, ink)| *w == word && at.contains_rect(*ink));
+            assert!(whole, "{said}: {word:?} whole in {at:?}: {words:?}");
+        }
+    }
+}
+
 #[test]
 fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
-    use cantus_core::inst::room_look::{RoomKind, ROOM_KEY};
     let _turn = turn();
+    // Small screens at 200 %: the window is shrunk to fit, its letters by steps.
+    for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
+        for screen in [egui::vec2(960.0, 540.0), egui::vec2(821.0, 462.0)] {
+            let mut r = Rig::new();
+            (r.screen, r.ppp) = (screen, 2.0);
+            cantus_ui::i18n::set_thread_locale(lang);
+            r.idle(12);
+            assert!(r.k() < 0.7, "{lang:?}: shrunk to the screen: {}", r.k());
+            let said = format!("{lang:?} on {screen:?}, at {}", r.k());
+            four_in_a_row(&mut r, &said);
+        }
+    }
     let mut r = Rig::new();
+    r.screen = egui::vec2(3400.0, 2200.0);
+    r.idle(12);
     for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
         cantus_ui::i18n::set_thread_locale(lang);
-        for scale in [0.75, 1.0] {
+        for scale in [2.0, 1.25, 0.9, 0.75, 1.0] {
             r.scale(scale);
-            for room in RoomKind::ALL {
-                let key = Some(room.key().to_string());
-                r.app.set_inst_text(r.track, ROOM_KEY, key);
-                r.idle(3);
-                let mut over = scene_view::overlay_rects(&r.ctx, r.track);
-                over.truncate(3);
-                assert_eq!(
-                    over.len(),
-                    3,
-                    "the piano and its finish, the room, the mics"
-                );
-                over.sort_by(|a, b| a.left().total_cmp(&b.left()));
-                let k = r.k();
-                for pair in over.windows(2) {
-                    let said = format!("{lang:?} at {scale}, {room:?}: {over:?}");
-                    assert!((pair[0].top() - pair[1].top()).abs() < 1.0, "{said}");
-                    assert!(pair[1].left() - pair[0].right() > 5.0 * k, "{said}");
-                }
-                // The same gap before the room as after it.
-                let gaps = [0, 1].map(|i: usize| over[i + 1].left() - over[i].right());
-                let even = (gaps[0] - gaps[1]).abs() < 1.1;
-                assert!(even, "{lang:?} at {scale}, {room:?}: {gaps:?}");
-            }
+            four_in_a_row(&mut r, &format!("{lang:?} at {scale}"));
         }
         // The fallboard's groups, each between its rules or the board's ends.
         for (model, ends, groups) in [
