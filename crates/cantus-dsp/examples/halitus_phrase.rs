@@ -14,10 +14,14 @@
 //!
 //! `fine` tunes the instrument as the take was tuned (a player a few cents off A 440).
 
+#[path = "halitus_stamp/stamp.rs"]
+mod stamp;
+
 use cantus_dsp::halitus::bore::tables;
 use cantus_dsp::halitus::{Halitus, Instrument, Settings};
 
 fn main() {
+    stamp::announce();
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
         eprintln!(

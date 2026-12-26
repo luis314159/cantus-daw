@@ -1516,6 +1516,70 @@ Today's source is not changed: the tree is clean at HEAD, and its engine test
 binaries are not v64. Every engine render
 waits for one rebuild of the examples (cargo, -j 1).
 
+**8. The rebuild, a stamp on every binary, and the phrase on the engine.**
+
+Where the wrong binaries came from:
+- `winds-archive\rust-work\r29\build61.sh` built v66 (cavity 1.05, body vent 0.175 / 0.24) into the shared
+  release folder and copied it to `exe13` for its trial.
+- The data was put back afterwards; the shared folder kept v66.
+- The v66 trial used its copy on purpose (round 31's refuted bores).
+
+What used them afterwards: nothing.
+- No script, log, `.info` or JSON written since 16:45 on 2026-12-25 calls `halitus_render`,
+  `halitus_phrase` or the tuner and gate tools.
+- Searched: `winds-archive`, `winds-analysis`, this tree's tools, the session's scratchpad.
+- Rounds 31-34 are all Python: the predictor `sweep62.cell`, `deep.py`, `modal_sax.py`, the separation
+  test and the hybrids.
+- The owner's page (`escucha-sax-r34.html`, from `hyb82`) is made from round 30's deep renders. Those are
+  `deep.py`'s `modal:v64` through `modal_sax.render`, written 10:24-11:40 on 2026-12-25, before that
+  build.
+
+The stamp. `halitus_render` and `halitus_phrase` print it with `--version`, and once on stderr at every
+run: `halitus v64 dsp 51 src <FNV-1a 64> files <...>`.
+- The hash covers every non-test `src/halitus*` file as compiled: the eleven `.rs` files and
+  `halitus_rad.bin` (`examples/halitus_stamp/stamp.rs`).
+- `port/engine_stamp.py` hashes the same files of the tree. It refuses a binary that has no stamp, has
+  another hash, or names another list of files.
+- `tune_halitus.Renderer` (so the tuner, the gate, refinish and retune) and `chorale83.py render` check it
+  before the first request.
+- A trial binary is accepted only when `HALITUS_TRIAL_SRC` names its exact hash. It is then reported as a
+  trial.
+- Out of the hash: `cantus_dsp::math` and the rest of the crate. `DSP_VERSION` is printed beside it.
+- The old binaries are refused ("no stamp").
+
+The build: one release build of the two examples, `-j 1`, in a build slot (`CANTUS_SLOTS=2`; the faces
+worktree's `slot.sh`, which checks a holder by its Windows pid). 8 min 35 s, no warnings. Stamp
+`src a39b6621f8127db4`, accepted. Alto mf on `halitus_render`, seed 7:
+- 60 at -1.7 c;
+- 64 at 0.0 c;
+- 67 at +1.7 c;
+- 72 at -0.4 c.
+Every one is within 8 c (spectral peak of 0.6-1.6 s; the autocorrelation over four windows agrees within
+3 c).
+
+The phrase on the engine (`phr83/engine-seed7.wav`, `engine-seed11.wav`; `chorale83.py measure`).
+- First, a fix: `real.wav` is now cut on notes.txt's time base. The take's first note starts at 0.145 s,
+  inside the 0.3 s lead, and the first cut had been shifted by 0.145 s.
+- Both seeds agree:
+
+| | Real take | Engine |
+|---|---|---|
+| Pitch, median \|c\| (re the note at the take's fine +7 c) | 5.8 c (-10.5 to +15.5) | 0.5-0.8 c (max 2.3) |
+| Pitch, engine - real per note | | rms 7.7-8.0 c |
+| Level, note to note, re the line's mean | spread 10.5 dB | spread 5.7-5.8 dB |
+| Level shape, engine against real | | correlation +0.85; rms 2.0 dB, max 3.8 dB |
+| Long-term spectrum, engine - real, 100 Hz-6.3 kHz | | rms 3.1-3.7 dB |
+
+- The spectrum in detail:
+  - 2-6.3 kHz: the engine is 2-6 dB under at 2.0, 3.2, 4.0, 5.1 and 6.4 kHz;
+  - 100-160 Hz: 4-6 dB over, all under the lowest note;
+  - 800 Hz-1 kHz: -4 to -5 dB.
+- Read with care: the take has a room and a microphone, the model is dry. Every note played at one
+  velocity, so the level spread is the player's phrasing, which the note list does not carry.
+- What the phrase shows that held notes do not: the engine plays every note dead in tune. The player
+  moves 5-15 c from note to note (median 5.8 c). That is a phrase-level difference the held-note rounds
+  could not see.
+
 
 ## Round 33: the attack (Python only, 2026-12-26)
 

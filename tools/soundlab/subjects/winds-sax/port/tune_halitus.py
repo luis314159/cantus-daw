@@ -49,6 +49,7 @@ import modal_sax as m  # noqa: E402
 from soundlab import loudness, octave  # noqa: E402
 from emit_halitus import RANGE, DYNS, ROOT  # noqa: E402
 import halitus_tuning_rs  # noqa: E402
+import engine_stamp  # noqa: E402
 
 EXE = Path("C:/projects/daw-r51-targets/sax/release/examples/halitus_render.exe")
 TARGET_LUFS = {"pp": -26.0, "p": -21.0, "mf": -18.0, "f": -15.0, "ff": -12.0}
@@ -109,6 +110,7 @@ class Renderer:
     """One Rust process serving render requests."""
 
     def __init__(self, exe=EXE):
+        engine_stamp.check(exe)   # round 34: never a binary built from other sources
         self.p = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 
     def __call__(self, line):

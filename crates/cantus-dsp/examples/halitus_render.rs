@@ -26,6 +26,9 @@
 //!
 //! cargo run -p cantus-dsp --release --example halitus_render < requests.txt
 
+#[path = "halitus_stamp/stamp.rs"]
+mod stamp;
+
 use cantus_dsp::halitus::bore::tables;
 use cantus_dsp::halitus::{velocity_of_dyn, Halitus, Instrument, Settings, LATENCY};
 use std::io::{BufRead, Write};
@@ -197,6 +200,7 @@ fn render(line: &str) -> Result<String, String> {
 }
 
 fn main() {
+    stamp::announce();
     let stdin = std::io::stdin();
     let mut so = std::io::stdout();
     for line in stdin.lock().lines() {

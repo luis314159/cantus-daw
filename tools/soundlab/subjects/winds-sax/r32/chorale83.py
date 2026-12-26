@@ -21,9 +21,20 @@ Every note plays at mf (velocity 64/127): the takes carry no dynamic marking and
 `survey` lists each alto track's phrases (runs between gaps of >= GAP_BREATH s) of 10-15 s.
 `make` writes notes.txt (the engine's input), real.wav (the take's stretch, 0.3 s before the first note
 to 1.0 s after the last, its own sample rate), and meta.json (fine cents, the rule's counts, the credit).
+
+    chorale83.py render <out dir> <seed> [exe]
+    chorale83.py measure <out dir> <render.wav>
+
+`render` plays notes.txt on the engine (`halitus_phrase`, alto, the take's `fine`), after
+`port/engine_stamp.py` has checked the binary was built from this tree. `measure` compares the render
+with real.wav note by note (the same estimator on both, on each note's middle half): the pitch against
+the note (cents), the level against the line's own mean (dB), and the long-term spectrum in third
+octaves 100 Hz - 8 kHz (each re its own total). The take is a studio room with a microphone; the
+model is dry: the spectrum's top and the notes' tails carry the room, not the instrument.
 """
 import csv
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -92,8 +103,10 @@ def make(song, part, i0, i1, out):
     (out / "notes.txt").write_text(
         f"# {song} {part}_as notes {i0}-{i1}; {CREDIT}\n" + "\n".join(lines) + "\n", encoding="utf-8")
     x, sr = sf.read(ROOT / song / "tracks" / f"{part}_as.wav", dtype="float32")
-    a, b = int(max(t0, 0.0) * sr), int(min(ns[-1][1] + 1.0, len(x) / sr) * sr)
-    sf.write(out / "real.wav", x[a:b], sr, subtype="FLOAT")
+    a, b = int(round(t0 * sr)), int(min(ns[-1][1] + 1.0, len(x) / sr) * sr)
+    # the same time base as notes.txt: silence before the take's start when the lead reaches past it
+    y = np.concatenate([np.zeros(max(-a, 0), x.dtype), x[max(a, 0):b]])
+    sf.write(out / "real.wav", y, sr, subtype="FLOAT")
     meta = dict(song=song, part=part, notes=[i0, i1], seconds=round(ns[-1][1] - ns[0][0], 2),
                 midi=[min(n[2] for n in ns), max(n[2] for n in ns)], fine_cents=round(fine, 1),
                 slurred=slurs, tongued=tongued, velocity=round(VEL, 4), credit=CREDIT,
@@ -102,8 +115,113 @@ def make(song, part, i0, i1, out):
     print(json.dumps(meta))
 
 
+EXE = Path("C:/projects/daw-r51-targets-sax-c/release/examples/halitus_phrase.exe")
+
+
+def render(out, seed, exe=EXE):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "port"))
+    import engine_stamp  # noqa: E402
+    stamp = engine_stamp.check(exe)
+    out = Path(out)
+    meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+    wav = out / f"engine-seed{seed}.wav"
+    r = subprocess.run([str(exe), "alto", str(out / "notes.txt"), str(wav), "1.5", str(seed),
+                        str(meta["fine_cents"])], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        raise SystemExit(r.stderr)
+    (out / f"engine-seed{seed}.stamp").write_text(stamp + "\n", encoding="utf-8")
+    print(stamp)
+    print("wrote", wav)
+
+
+def f0_frames(x, sr, f_want):
+    """Frame-wise pitch (Hz) near f_want: the normalised autocorrelation's best lag within +-3
+    semitones of the note (so neither estimator can jump an octave), 40 ms frames, 10 ms hop."""
+    n, hop = int(0.04 * sr), int(0.01 * sr)
+    lo, hi = int(sr / (f_want * 2 ** (3 / 12))), int(sr / (f_want * 2 ** (-3 / 12))) + 1
+    out = []
+    for a in range(0, len(x) - n - hi + 1, hop):
+        s = x[a:a + n + hi] - np.mean(x[a:a + n + hi])
+        e0 = np.dot(s[:n], s[:n])
+        if e0 <= 0:
+            continue
+        r = np.array([np.dot(s[:n], s[k:k + n]) / np.sqrt(e0 * np.dot(s[k:k + n], s[k:k + n]) + 1e-30)
+                      for k in range(lo, hi + 1)])
+        k = int(np.argmax(r))
+        if 0 < k < len(r) - 1 and r[k] > 0.8:
+            d = 0.5 * (r[k - 1] - r[k + 1]) / (r[k - 1] - 2 * r[k] + r[k + 1])
+            out.append(sr / (lo + k + d))
+    return np.array(out)
+
+
+def third_octaves(x, sr):
+    f = np.fft.rfftfreq(8192, 1 / sr)
+    p = np.zeros(len(f))
+    w = np.hanning(8192)
+    for a in range(0, len(x) - 8192, 4096):
+        p += np.abs(np.fft.rfft(x[a:a + 8192] * w)) ** 2
+    cs = [100 * 2 ** (k / 3) for k in range(0, 19)]          # 100 Hz .. 6.3 kHz centres
+    b = np.array([p[(f >= c * 2 ** (-1 / 6)) & (f < c * 2 ** (1 / 6))].sum() for c in cs])
+    return cs, 10 * np.log10(b / b.sum() + 1e-30)
+
+
+def measure(out, name):
+    out = Path(out)
+    rows = [l.split() for l in (out / "notes.txt").read_text(encoding="utf-8").splitlines()
+            if l and not l.startswith("#")]
+    meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+    real, sr_r = sf.read(out / "real.wav", dtype="float64")
+    eng, sr_e = sf.read(out / name, dtype="float64")
+    src = notes(meta["song"], meta["part"])[meta["notes"][0]:meta["notes"][1] + 1]
+    lines, per = [], []
+    for (on, off, midi, _), (ron, roff, _, _) in zip(rows, src):
+        on, off, midi = float(on), float(off), int(midi)
+        off_written = on + (roff - ron)                     # the note as written, not the slur's overlap
+        a, b = on + 0.25 * (off_written - on), on + 0.75 * (off_written - on)
+        f_want = 440 * 2 ** ((midi - 69) / 12) * 2 ** (meta["fine_cents"] / 1200)
+        row = {"on": round(on, 2), "midi": midi}
+        for tag, x, sr in (("real", real, sr_r), ("eng", eng, sr_e)):
+            seg = x[int(a * sr):int(b * sr)]
+            f = f0_frames(x[int((a - 0.02) * sr):int((b + 0.03) * sr)], sr, f_want)   # frames centred in the middle half
+            row[f"{tag}_c"] = float(np.median(1200 * np.log2(f / f_want))) if len(f) else np.nan
+            row[f"{tag}_db"] = float(10 * np.log10(np.mean(seg ** 2) + 1e-30))
+        per.append(row)
+    for tag in ("real", "eng"):
+        m = np.mean([r[f"{tag}_db"] for r in per])
+        for r in per:
+            r[f"{tag}_db"] -= m
+    lines.append(f"{name} against real.wav ({meta['song']} {meta['part']}_as notes {meta['notes']}); "
+                 f"pitch re the note at the take's fine {meta['fine_cents']:+.1f} c; level re the line's mean")
+    lines.append("  on s   MIDI   real c   eng c  | real dB  eng dB  diff")
+    for r in per:
+        lines.append(f"  {r['on']:5.2f}  {r['midi']:4d}  {r['real_c']:+7.1f} {r['eng_c']:+7.1f}  | "
+                     f"{r['real_db']:+6.1f}  {r['eng_db']:+6.1f}  {r['eng_db'] - r['real_db']:+5.1f}")
+    rc = np.array([r["real_c"] for r in per])
+    ec = np.array([r["eng_c"] for r in per])
+    rd = np.array([r["real_db"] for r in per])
+    ed = np.array([r["eng_db"] for r in per])
+    ok = np.isfinite(rc) & np.isfinite(ec)
+    lines.append(f"pitch: median |c| real {np.nanmedian(np.abs(rc)):.1f}, engine {np.nanmedian(np.abs(ec)):.1f}; "
+                 f"engine max |c| {np.nanmax(np.abs(ec)):.1f}; engine - real median {np.median(ec[ok] - rc[ok]):+.1f} c, "
+                 f"rms {np.sqrt(np.mean((ec[ok] - rc[ok]) ** 2)):.1f} c")
+    lines.append(f"level shape: rms diff {np.sqrt(np.mean((ed - rd) ** 2)):.1f} dB, max {np.max(np.abs(ed - rd)):.1f} dB, "
+                 f"correlation {np.corrcoef(rd, ed)[0, 1]:+.2f}; spread real {np.ptp(rd):.1f} dB, engine {np.ptp(ed):.1f} dB")
+    cs, lr = third_octaves(real, sr_r)
+    _, le = third_octaves(eng, sr_e)
+    lines.append("long-term spectrum, engine - real (dB, each re its own total): " +
+                 " ".join(f"{c:.0f}:{e - r:+.1f}" for c, r, e in zip(cs, lr, le)))
+    lines.append(f"  rms over 100 Hz-6.3 kHz {np.sqrt(np.mean((le - lr) ** 2)):.1f} dB")
+    txt = "\n".join(lines)
+    (out / (Path(name).stem + "-measure.txt")).write_text(txt + "\n", encoding="utf-8")
+    print(txt)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "survey":
         survey()
+    elif sys.argv[1] == "render":
+        render(sys.argv[2], int(sys.argv[3]), Path(sys.argv[4]) if len(sys.argv) > 4 else EXE)
+    elif sys.argv[1] == "measure":
+        measure(sys.argv[2], sys.argv[3])
     else:
         make(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
