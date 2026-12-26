@@ -5252,6 +5252,35 @@ its resonance: about what the typical player reaches.
 4. F2 pp's colour: partials 1-8 beside the takes (`tb_lift34.py takes`). Iowa F2 pp -12 -2 -7 -2 0
    -5 -11 -17; TinySOL -10 -3 -5 -4 0 -3 -4 -8 (dB re the strongest, 0.5-2.0 s).
 
+### 34.9 The pitch wander's swing, note by note (`tb_swing34.py`, existing renders and takes only)
+
+Read from what was already rendered (the ladder's v93 seeds and the 2-seed survey) and the steady takes
+(34.5's run rule). Course of the held part: 0.15 s windows, 0.05 s hop, detrended; per cell the median
+largest swing within 0.6 s, the range, the correlation time (autocorrelation to 1/e) and the share of
+the variance above 2 Hz. Every cell rests on two takes or fewer (E3 pp, F-sharp 4 pp, G4 pp on one), so
+every line is marked as resting on fewer than three: a ratio is a pointer, not a verdict.
+
+- **The knots** (41, 46, 50, 55, 60, 65, 70): render / take swing median 0.80, range 0.33-1.45. Low knots
+  near or above the takes (B-flat 2 pp and mf 1.41, F2 mf 1.28); F4 and B-flat 4 too steady (0.33-0.59).
+- **The semitones between:** median 0.87, range 0.21-5.97. The excess is all between knots 41 and 46:
+  G2 pp 5.97 (78 c, correlation 0.05 s, 71 % above 2 Hz: a flicker between regimes, not a wander), G2 mf
+  3.23, A-flat 2 mf 2.40, F-sharp 2 pp / ff about 1.6, A2 1.25-1.51. From B2 up to E-flat 4 the semitones
+  sit with the knots (0.5-1.5). E4-A4 too steady (0.21-0.55 at pp and mf).
+- **Speed:** the renders' correlation time 0.10-0.20 s against the takes' 0.10-0.35 s; the renders mostly
+  wander faster. The fast share is mixed, with no rule in it.
+- **Reading:** the knots' lip_gain is near right low and too small high; the fault concentrated in G2 /
+  A-flat 2 sits where the PCHIP interpolation between 41 and 46 meets notes far out on the slide, where
+  the lip turns the same wander into more pitch (34.8's notes outside their resonance). The change waits
+  for the v95 ladder and will be its own version, with one rule from this table that states whether it
+  sets the pitch swing or the lip's.
+
+**The survey's seeding.** The survey's cell seed plus 1000k + 17 gave neighbouring notes the same wander
+(G2 mf k2 = A-flat 2 mf k1, 34.5). From now on the survey adds 1000003k + 17 (`TB_SURVEY_SEEDING`,
+default 2; files and keys carry `-s2`); no collision across MIDI 30-79, three dynamics, 40 seeds. The
+old surveys are not re-run; G2 and A-flat 2 count as two independent cases. The engine's Halitus voice
+hashes seed, key and note id (`note_seed` in `halitus_unit.rs`), so two keys or two repeats never share
+a noise; the trombone's port must seed the same way and never from a MIDI-linear seed (port list).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -5382,6 +5411,8 @@ python -I tb_lock34.py renders v74,v93                                       # t
 python -I tb_scale34.py v74,v93 out.txt                                      # the tune bend of every cached cell and survey record (34.6)
 python -I tb_bore34.py peaks                                                 # resonances 1-8 by position beside the published (34.7); also parts, check, methods, legs, bends
 python -I tb_lift34.py report v93,v95 1,2,3,4,13,14,15,16                    # the lip lift against v93, F2 and F-sharp 2 (34.8); `takes` the real partials
+python -I tb_lockdiag34.py v93 43-pp-2,44-mf-1,43-mf-2                        # a loose lock against a locked seed: pitch, lip wander, turning by window (34.5)
+python -I tb_swing34.py v93                                                  # the swing table, knots and semitones, against the steady takes (34.9)
 TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
@@ -5465,5 +5496,7 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_scale34.py` | round 34: the tune bend per cell (bar 50 c) and the sounding partial against the chart |
 | `tb_bore34.py` | round 34: the bore on paper: `peaks`, `parts`, `check` (Huschauer), `methods`, `legs`, `bends` |
 | `tb_lift34.py` | round 34: v95's lip lift read against v93 (`report`) and the real F2 / F-sharp 2 partials (`takes`) |
+| `tb_lockdiag34.py` | round 34: the loose locks read window by window against a locked seed (34.5) |
+| `tb_swing34.py` | round 34: the pitch wander's swing, range, correlation time and fast share per cell, renders against takes (34.9) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |
