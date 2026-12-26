@@ -109,4 +109,33 @@ mod tests {
             }
         }
     }
+
+    /// A cycle a note or a hit starts again half-way: what sounded before the start stays
+    /// where it was heard, and the second half's columns are left as they were.
+    #[test]
+    fn a_restart_leaves_the_rest_of_the_cycle_as_it_was() {
+        const SPAN: usize = 1920; // ten samples a column
+        for offset in [0.0f32, 0.25] {
+            let mut sound = Sound::default();
+            // A whole cycle at one half, then half of the next at a quarter…
+            let mut pairs: VecDeque<(f32, f32)> = vec![(0.5, 0.5); SPAN].into();
+            let end = (offset + 0.9999).fract();
+            sound.feed(&pairs, end, SPAN as f32, Some(offset));
+            assert!(sound.before.iter().all(|v| *v == 0.5), "a whole cycle");
+            pairs.extend(vec![(0.25, 0.25); SPAN / 2]);
+            sound.feed(&pairs, offset + 0.5, SPAN as f32, Some(offset));
+            // … and a hit that starts it again, a quarter of a cycle ago.
+            pairs.extend(vec![(1.0, 1.0); SPAN / 4]);
+            sound.feed(&pairs, offset + 0.25, SPAN as f32, Some(offset));
+            let first = (offset * COLS as f32) as usize;
+            // The columns at the edge of a part share a sample with their neighbours.
+            for (part, want) in [(1..47, 1.0), (49..95, 0.25), (97..191, 0.5)] {
+                for c in part {
+                    let at = (first + c) % COLS;
+                    assert_eq!(sound.before[at], want, "offset {offset}, column {at}");
+                    assert_eq!(sound.after[at], want, "offset {offset}, column {at}");
+                }
+            }
+        }
+    }
 }
