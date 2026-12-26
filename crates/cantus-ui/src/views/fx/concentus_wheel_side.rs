@@ -1,20 +1,18 @@
 //! What stands round the wheel: the eight models stepping down the dial's left flank (a
-//! rotary selector unrolled, the chosen one's words under them), the mono check on its
-//! right, and the foot's three panels — LFO, Voices, Output.
+//! rotary selector unrolled, the chosen one's words under them) and the mono check on its
+//! right (r51 faces8: in a glass edged in the wheel's steel, the mono sum on its ruler and
+//! the history on the verdict's zones). The foot is `concentus_wheel_foot.rs`.
 
-use super::super::super::controls::{self, Size};
+use super::super::super::controls;
+use super::super::super::frame;
 use super::super::super::host::FxHost;
-use super::super::super::{frame, modfx};
 use super::dial::{correlation, CX, CY};
 use super::{Hits, Map, Pal, Words};
-use crate::kit::cell::{self, CellLook, Control};
-use crate::kit::color::{ensure_contrast_all, shade, with_alpha};
+use crate::kit::color::{ensure_contrast_all, mix, shade, with_alpha};
 use crate::kit::hint::{self, Caps};
-use crate::kit::knob;
 use crate::kit::skin::Weight;
 use crate::kit::text::Src;
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State, Style};
-use cantus_dsp::concentus::{ConcentusSettings, Mode};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 use std::fmt::Write as _;
 
@@ -71,18 +69,45 @@ pub(super) fn models(
             hint::set_text(ui.ctx(), name, words, Caps::NONE);
         }
     }
+    // The chosen model's words under the list they belong to, its name first (r51 faces8:
+    // they floated over the LFO card): «Classic II · Faster, deeper: button II.» on 487.
     with_brush(ui.painter(), |b| {
-        Words::new(12.0, pal.text).put(
+        let at = |x: f32| (x, CAPTION_Y);
+        let named = Words::new(13.0, pal.voice[0]).strong().put(
             b,
             s,
             m,
-            (16.0, 490.0),
-            268.0,
+            at(16.0),
+            CAPTION_END - 16.0,
+            Align2::LEFT_CENTER,
+            Src::Key(super::super::MODE_KEYS[now]),
+        );
+        let dot = 16.0 + named.width().max(0.0) / m.k + 8.0;
+        Words::new(13.0, pal.dim).strong().put(
+            b,
+            s,
+            m,
+            at(dot),
+            10.0,
+            Align2::LEFT_CENTER,
+            Src::Str("\u{b7}"),
+        );
+        let x = dot + 10.0;
+        Words::new(13.0, pal.text).weight(Weight::Medium).put(
+            b,
+            s,
+            m,
+            at(x),
+            (CAPTION_END - x).max(0.0),
             Align2::LEFT_CENTER,
             Src::Key(super::super::MODE_WORDS[now]),
         );
     });
 }
+
+/// The model's caption: its baseline, and where its room ends (before the dial's bezel).
+const CAPTION_Y: f32 = 487.0;
+const CAPTION_END: f32 = 440.0;
 
 /// One key: a pill with the model's picture, its name, its lamp and the lead to the dial.
 #[allow(clippy::too_many_arguments)]
@@ -164,59 +189,99 @@ fn key(
 /// What the mono check reads: the correlation, the mono sum's loss and the verdict's key.
 pub(crate) type Mono = (f32, f32, &'static str);
 
-/// The mono check: the correlation as an arc and a figure, the mono sum's loss, a verdict,
-/// and how the correlation moved over the last six seconds.
+/// The mono check's glass (r51 faces8): its left, top, width and height on the board, and
+/// the words' margin inside it.
+const GLASS: (f32, f32, f32, f32) = (774.0, 58.0, 214.0, 406.0);
+const PAD: f32 = 16.0;
+/// The mono sum's ruler: 0 … −9 dB.
+const RULER_DB: f32 = 9.0;
+/// The history's well: left, top, right, bottom (the scale stands at its right).
+const PLOT: (f32, f32, f32, f32) = (790.0, 297.0, 946.0, 434.0);
+/// A figure's stand-in while nothing is read (an em dash).
+const NOTHING: &str = "\u{2014}";
+
+/// The mono check: the correlation as an arc and a figure, the mono sum's loss on its ruler
+/// (0 … −9 dB, the verdict's −3 and −6 marked), the verdict, and how the correlation moved
+/// over the last six seconds on the verdict's own zones — all in a glass edged in the
+/// wheel's steel. `None` (the unit sends nothing: bypassed, or not run yet) reads nothing:
+/// the figures stand in, the arc and the ruler are empty, no verdict is said and the
+/// history holds where it stopped.
 pub(super) fn mono(
     st: &mut super::super::State,
     ui: &mut egui::Ui,
     s: &Style,
     m: &Map,
     pal: &Pal,
-    (corr, loss, verdict): Mono,
+    read: Option<Mono>,
 ) {
     with_brush(ui.painter(), |b| {
-        correlation(b, s, m, pal, corr);
-        let x = 780.0;
-        let w = 204.0;
-        let put = |b: &mut Brush, words: Words, y: f32, src: Src<'_>| {
-            words.put(b, s, m, (x, y), w, Align2::LEFT_CENTER, src)
-        };
-        put(
-            b,
-            Words::section(pal.text),
-            50.0,
-            Src::Key("concentus.card.mono"),
-        );
-        let label = Words::new(11.0, pal.dim);
-        let figure = Words::new(34.0, pal.text).condensed(Weight::Regular);
-        put(b, label, 88.0, Src::Key("concentus.mono.corr"));
-        let buf = &mut st.wheel.buf;
-        buf.clear();
-        signed(buf, corr, 2);
-        put(b, figure, 124.0, Src::Str(buf));
-        put(b, label, 162.0, Src::Key("concentus.mono.sum"));
-        let buf = &mut st.wheel.buf;
-        buf.clear();
-        signed(buf, loss, 1);
-        buf.push_str(" dB");
-        put(b, figure, 198.0, Src::Str(buf));
-        let col = if verdict == "concentus.mono.thin" {
-            pal.danger
-        } else {
-            pal.ok
-        };
-        b.dot(m.p(x + 5.0, 227.0), m.s(4.5), col);
-        Words::new(13.0, pal.text).strong().put(
+        correlation(b, s, m, pal, read.map_or(0.0, |r| r.0));
+        // The column's name on the baseline of «MODEL» opposite, as today; the glass under.
+        let (gx, gy, gw, _) = GLASS;
+        let x = gx + PAD;
+        let w = gw - 2.0 * PAD;
+        Words::section(pal.text).put(
             b,
             s,
             m,
-            (x + 16.0, 231.0),
-            w - 12.0,
+            (gx + 6.0, 50.0),
+            gw,
             Align2::LEFT_CENTER,
-            Src::Key(verdict),
+            Src::Key("concentus.card.mono"),
         );
-        put(b, label, 340.0, Src::Key("concentus.mono.history"));
-        history(b, st, m, pal);
+        super::foot::steel_card(b, m, pal, GLASS, 12.0);
+        let put = |b: &mut Brush, words: Words, y: f32, src: Src<'_>| {
+            words.put(b, s, m, (x, y), w, Align2::LEFT_CENTER, src)
+        };
+        let label = Words::new(11.5, pal.dim).weight(Weight::Medium);
+        let figure = Words::new(32.0, pal.text);
+        let blank = Words::new(32.0, pal.dim);
+        put(b, label, gy + 28.0, Src::Key("concentus.mono.corr"));
+        put(b, label, gy + 94.0, Src::Key("concentus.mono.sum"));
+        let buf = &mut st.wheel.buf;
+        match read {
+            Some((corr, _, _)) => {
+                buf.clear();
+                signed(buf, corr, 2);
+                put(b, figure, gy + 64.0, Src::Str(buf));
+            }
+            None => {
+                put(b, blank, gy + 64.0, Src::Str(NOTHING));
+            }
+        }
+        let buf = &mut st.wheel.buf;
+        match read {
+            Some((_, loss, _)) => {
+                buf.clear();
+                signed(buf, loss, 1);
+                buf.push_str(" dB");
+                put(b, figure, gy + 130.0, Src::Str(buf));
+            }
+            None => {
+                put(b, blank, gy + 130.0, Src::Str(NOTHING));
+            }
+        }
+        ruler(b, &mut st.wheel.buf, s, m, pal, read.map(|r| r.1));
+        if let Some((_, _, verdict)) = read {
+            let vy = gy + 196.0;
+            let col = if verdict == "concentus.mono.thin" {
+                pal.danger
+            } else {
+                pal.ok
+            };
+            b.dot(m.p(x + 5.0, vy - 4.5), m.s(4.5), col);
+            Words::new(13.0, pal.text).strong().put(
+                b,
+                s,
+                m,
+                (x + 16.0, vy),
+                w - 16.0,
+                Align2::LEFT_CENTER,
+                Src::Key(verdict),
+            );
+        }
+        put(b, label, gy + 228.0, Src::Key("concentus.mono.history"));
+        history(b, st, s, m, pal);
     });
 }
 
@@ -232,232 +297,187 @@ fn signed(buf: &mut String, v: f32, digits: usize) {
     let _ = write!(buf, "{:.*}", digits, v.abs());
 }
 
-/// The last seconds of correlation, on a well: −1 … +1 about the middle line.
-fn history(b: &mut Brush, st: &super::super::State, m: &Map, pal: &Pal) {
-    let plot = m.r(780.0, 350.0, 204.0, 94.0);
-    b.rrect(plot, m.s(8.0), Fill::Solid(pal.well));
-    let mid = plot.center().y;
-    b.hline(
-        plot.left() + m.s(6.0),
-        plot.right() - m.s(6.0),
-        b.snap_mid(mid),
-        b.px(),
-        with_alpha(pal.ring, 0.22),
-    );
-    let h = &st.corr;
-    let n = super::super::CorrHistory::N as f32 - 1.0;
-    let len = h.len;
-    let right = plot.right() - m.s(8.0);
-    let span = plot.width() - m.s(16.0);
-    let mut last: Option<Pos2> = None;
-    let mut col: Color32 = pal.ok;
-    for (i, v) in h.iter().enumerate() {
-        let p = pos2(
-            right - (len - 1 - i) as f32 / n * span,
-            mid - v.clamp(-1.0, 1.0) * plot.height() * 0.45,
+/// The mono sum's ruler under its figure: 0 … −9 dB, filled to the loss read, the verdict's
+/// −3 (safe above it) and −6 (thins from it) marked from the law in `concentus.rs`, so the
+/// marks move if the law does.
+fn ruler(b: &mut Brush, buf: &mut String, s: &Style, m: &Map, pal: &Pal, loss: Option<f32>) {
+    let (gx, gy, gw, _) = GLASS;
+    let (x0, x1, y) = (gx + PAD, gx + gw - PAD, gy + 146.0);
+    let at = |db: f32| x0 + (x1 - x0) * (-db / RULER_DB).clamp(0.0, 1.0);
+    let well = m.r(x0, y, x1 - x0, 6.0);
+    b.rrect(well, m.s(3.0), Fill::Solid(pal.well));
+    b.rrect_stroke(well, m.s(3.0), m.s(0.6), pal.bezel[3]);
+    if let Some(loss) = loss.filter(|l| *l < 0.0) {
+        let col = if loss <= super::super::THIN_LOSS_DB {
+            pal.danger
+        } else {
+            pal.ok
+        };
+        let fill = Rect::from_min_max(well.min, pos2(m.p(at(loss), y).x, well.max.y));
+        b.rrect(fill, m.s(3.0), Fill::Solid(col));
+    }
+    let safe = super::super::SAFE_LOSS_DB;
+    let thin = super::super::THIN_LOSS_DB;
+    for (db, col) in [(safe, pal.dim), (thin, pal.danger)] {
+        b.segment(
+            m.p(at(db), y - 3.0),
+            m.p(at(db), y + 9.0),
+            m.s(1.4),
+            col,
+            false,
         );
-        col = if v < 0.0 { pal.danger } else { pal.ok };
+    }
+    let w = Words::new(11.0, pal.dim).mono_strong();
+    let ly = y + 23.0;
+    w.put(b, s, m, (x0, ly), 30.0, Align2::LEFT_CENTER, Src::Str("0"));
+    for db in [safe, thin] {
+        buf.clear();
+        let _ = write!(buf, "\u{2212}{:.0}", -db);
+        w.put(
+            b,
+            s,
+            m,
+            (at(db), ly),
+            30.0,
+            Align2::CENTER_CENTER,
+            Src::Str(buf),
+        );
+    }
+    buf.clear();
+    let _ = write!(buf, "\u{2212}{RULER_DB:.0} dB");
+    w.put(b, s, m, (x1, ly), 48.0, Align2::RIGHT_CENTER, Src::Str(buf));
+}
+
+/// The last six seconds of correlation on a well, −1 … +1 about the middle line, drawn on
+/// the verdict's own zones: safe above +0.2 (green), thins below −0.2 (red), each named
+/// inside itself, clear of the trace; the scale +1 / 0 / −1 at the right, a line a second.
+fn history(b: &mut Brush, st: &mut super::super::State, s: &Style, m: &Map, pal: &Pal) {
+    let super::super::State { corr, wheel, .. } = st;
+    let buf = &mut wheel.buf;
+    let (x0, y0, x1, y1) = PLOT;
+    let plot = m.r(x0, y0, x1 - x0, y1 - y0);
+    b.rrect(plot, m.s(6.0), Fill::Solid(pal.well));
+    b.rrect_stroke(plot, m.s(6.0), m.s(0.6), pal.bezel[3]);
+    let cy = |c: f32| y0 + 6.0 + (y1 - y0 - 12.0) * (1.0 - c) * 0.5;
+    let (safe, thin) = (super::super::SAFE_CORR, super::super::THIN_CORR);
+    let (ok_zone, bad_zone) = (
+        mix(pal.well, pal.ok, 0.10),
+        mix(pal.well, pal.danger, if pal.dark { 0.12 } else { 0.10 }),
+    );
+    b.rect(
+        m.r(x0 + 1.0, cy(1.0), x1 - x0 - 2.0, cy(safe) - cy(1.0)),
+        Fill::Solid(ok_zone),
+    );
+    b.rect(
+        m.r(x0 + 1.0, cy(thin), x1 - x0 - 2.0, cy(-1.0) - cy(thin)),
+        Fill::Solid(bad_zone),
+    );
+    // A line a second.
+    let grid = with_alpha(pal.ring, 0.07);
+    for sec in 1..6 {
+        let gx = m.p(x0 + (x1 - x0) * sec as f32 / 6.0, y0).x;
+        b.vline(
+            b.snap_mid(gx),
+            m.p(gx, y0 + 4.0).y,
+            m.p(gx, y1 - 4.0).y,
+            b.px(),
+            grid,
+        );
+    }
+    // The verdict's thresholds dashed, the middle line whole.
+    let line = with_alpha(pal.dim, 0.55);
+    for c in [safe, thin] {
+        b.dashed(
+            &[m.p(x0 + 4.0, cy(c)), m.p(x1 - 4.0, cy(c))],
+            m.s(0.9),
+            line,
+            m.s(3.0),
+            m.s(3.0),
+        );
+    }
+    b.hline(
+        m.p(x0 + 4.0, y0).x,
+        m.p(x1 - 4.0, y0).x,
+        b.snap_mid(m.p(x0, cy(0.0)).y),
+        m.s(0.9).max(b.px()),
+        line,
+    );
+    // The scale at the right.
+    let scale = Words::new(11.0, pal.dim).mono_strong();
+    for (c, word) in [(1.0, "+1"), (0.0, "0"), (-1.0, "\u{2212}1")] {
+        scale.put(
+            b,
+            s,
+            m,
+            (x1 + 5.0, cy(c) + 4.0),
+            24.0,
+            Align2::LEFT_CENTER,
+            Src::Str(word),
+        );
+    }
+    // The zones named inside themselves, in the top and bottom of their room.
+    let ok = ensure_contrast_all(pal.ok, &[pal.well, ok_zone], 4.5);
+    let bad = ensure_contrast_all(pal.danger, &[pal.well, bad_zone], 4.5);
+    for (key, c, y, ink) in [
+        ("face.concentus.zone.safe", safe, cy(1.0) + 15.0, ok),
+        ("face.concentus.zone.thin", thin, cy(-1.0) - 7.0, bad),
+    ] {
+        buf.clear();
+        buf.push_str(frame::tr(key));
+        buf.push(' ');
+        signed(buf, c, 1);
+        Words::new(11.0, ink).strong().put(
+            b,
+            s,
+            m,
+            (x0 + 8.0, y),
+            x1 - x0 - 16.0,
+            Align2::LEFT_CENTER,
+            Src::Str(buf),
+        );
+    }
+    // The trace, over the zones: green, red where it thins.
+    let n = super::super::CorrHistory::N as f32 - 1.0;
+    let len = corr.len;
+    let right = x1 - 8.0;
+    let span = x1 - x0 - 14.0;
+    let ok_line = ensure_contrast_all(pal.ok, &[pal.well, ok_zone], 3.0);
+    let bad_line = ensure_contrast_all(pal.danger, &[pal.well, bad_zone], 3.0);
+    let mut last: Option<Pos2> = None;
+    let mut col: Color32 = ok_line;
+    for (i, v) in corr.iter().enumerate() {
+        let p = m.p(
+            right - (len - 1 - i) as f32 / n * span,
+            cy(v.clamp(-1.0, 1.0)),
+        );
+        col = if v < thin { bad_line } else { ok_line };
         if let Some(q) = last {
             b.segment(q, p, m.s(1.8), col, true);
         }
         last = Some(p);
     }
     if let Some(p) = last {
-        b.dot(p, m.s(3.0), col);
+        b.dot(p, m.s(3.6), col);
     }
-}
-
-/// The width of a knob's cell on the board: room for its whole name in either language.
-const CELL_W: f32 = 90.0;
-/// The top of the foot's cells.
-const CELL_TOP: f32 = 520.0;
-
-/// A child area for a control at `r`, laid out from its top left.
-fn at(ui: &mut egui::Ui, r: Rect) -> egui::Ui {
-    ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(r)
-            .layout(egui::Layout::left_to_right(egui::Align::Min)),
-    )
-}
-
-/// The foot: the LFO (sync, wave, rate), the voices and the output.
-pub(super) fn deck(
-    host: &mut dyn FxHost,
-    ui: &mut egui::Ui,
-    s: &Style,
-    m: &Map,
-    pal: &Pal,
-    cs: &ConcentusSettings,
-    hits: &mut Hits,
-) {
-    let free = cs.mode == Mode::Free;
-    // The panels are the cells' ground: their inks are held on it.
-    let mut ps = *s;
-    ps.t.deck = pal.panel;
-    // What a model fixes reads greyed: a neutral grey of the dim ink's lightness, held at
-    // 4.5:1 on the panel (the theme's own greyed ink is tinted like the accent in some).
-    let d = pal.dim;
-    let grey =
-        ((u32::from(d.r()) * 299 + u32::from(d.g()) * 587 + u32::from(d.b()) * 114) / 1000) as u8;
-    ps.t.disabled = ensure_contrast_all(
-        Color32::from(egui::ecolor::Hsva::new(
-            0.0,
-            0.0,
-            f32::from(grey) / 255.0,
-            1.0,
-        )),
-        &[pal.panel],
-        4.5,
+    // Its ends: six seconds ago, and now.
+    let end = Words::new(11.0, pal.dim).weight(Weight::Medium);
+    let ey = y1 + 16.0;
+    end.put(
+        b,
+        s,
+        m,
+        (x0, ey),
+        (x1 - x0) * 0.5,
+        Align2::LEFT_CENTER,
+        Src::Key("face.concentus.ago"),
     );
-    let panels = [
-        (16.0f32, 316.0f32, "modfx.card.lfo", true),
-        (348.0, 304.0, "concentus.card.voices", true),
-        (668.0, 316.0, "concentus.card.output", false),
-    ];
-    with_brush(ui.painter(), |b| {
-        for (x, w, title, fixed) in panels {
-            let r = m.r(x, 501.0, w, 111.0);
-            b.rrect(r, m.s(16.0), Fill::Solid(pal.panel));
-            b.rrect_stroke(r, m.s(16.0), m.s(1.0), with_alpha(pal.ring, 0.09));
-            let mut t = Words::section(pal.text);
-            t.spacing = 2.4;
-            t.put(
-                b,
-                s,
-                m,
-                (x + 14.0, 517.0),
-                w * 0.5,
-                Align2::LEFT_CENTER,
-                Src::Key(title),
-            );
-            if fixed && !free {
-                Words::new(10.0, pal.dim).put(
-                    b,
-                    s,
-                    m,
-                    (x + w - 14.0, 517.0),
-                    w * 0.5,
-                    Align2::RIGHT_CENTER,
-                    Src::Key("concentus.fixed"),
-                );
-            }
-        }
-    });
-    let cell = |cx: f32| m.r(cx - CELL_W * 0.5, CELL_TOP, CELL_W, 86.0);
-    hits.sync = m.r(32.0, 537.0, 114.0, controls::ROW);
-    hits.shapes = m.r(32.0, 571.0, 110.0, controls::ROW);
-    hits.rate = cell(254.0);
-    hits.voices = cell(406.0);
-    hits.delay = cell(500.0);
-    hits.depth = cell(594.0);
-    hits.width = cell(726.0);
-    hits.tone = cell(826.0);
-    hits.out = cell(926.0);
-    let (name, why) = ("concentus.fixed", "concentus.fixed_tip");
-    let lfo = m.r(16.0, 501.0, 316.0, 111.0);
-    modfx::region_why(ui, lfo, free, name, why, |ui| {
-        let mut sw = at(ui, hits.sync);
-        let labels = [Src::Key("modfx.sync.0"), Src::Key("modfx.sync.1")];
-        controls::segmented_param(&mut sw, &ps, host, "sync", &labels, 114.0);
-        let mut sh = at(ui, hits.shapes);
-        modfx::shape_keys(host, &mut sh, &ps, 110.0, &super::super::SHAPES);
-        let mut c = at(ui, hits.rate);
-        if free {
-            let synced = modfx::synced(host);
-            let (key, pill): (_, controls::Pill<'_>) = if synced {
-                ("div", &modfx::div_pill)
-            } else {
-                ("rate", &modfx::hz_pill)
-            };
-            foot(&mut c, &ps, host, key, pill);
-        } else {
-            foot(&mut c, &ps, host, "rate", &modfx::hz_pill);
-        }
-    });
-    let voices = m.r(348.0, 501.0, 304.0, 111.0);
-    modfx::region_why(ui, voices, free, name, why, |ui| {
-        for (r, key, pill) in [
-            (
-                hits.voices,
-                "voices",
-                &super::super::count_pill as controls::Pill<'_>,
-            ),
-            (hits.delay, "delay", &modfx::ms_pill),
-            (hits.depth, "depth", &modfx::ms_pill),
-        ] {
-            let mut c = at(ui, r);
-            foot(&mut c, &ps, host, key, pill);
-        }
-    });
-    for (r, key, pill) in [
-        (hits.width, "spread", &modfx::pct_pill as controls::Pill<'_>),
-        (hits.tone, "tone", &super::super::tone_pill),
-        (hits.out, "out", &modfx::db_pill),
-    ] {
-        let mut c = at(ui, r);
-        foot(&mut c, &ps, host, key, pill);
-    }
-}
-
-/// Where a foot cell's value is typed: the kit's pill, at the top of the cell.
-fn foot_value(rect: Rect, s: &Style) -> Rect {
-    let ph = 16.0;
-    let w = (rect.width() - s.s(4.0)).min(s.s(72.0));
-    Rect::from_center_size(
-        pos2(rect.center().x, rect.top() + s.s(6.0 + ph * 0.5)),
-        vec2(w, s.s(ph)),
-    )
-}
-
-/// A foot knob at the board's size: the kit's cell, and over its track the value arc the
-/// board draws from the start of the travel, in the unit's accent. A model's fixed knob
-/// shows the model's value and is greyed by its region (nothing is written back).
-fn foot(
-    ui: &mut egui::Ui,
-    s: &Style,
-    host: &mut dyn FxHost,
-    key: &'static str,
-    pill: controls::Pill<'_>,
-) {
-    let spec = host.spec();
-    let Some(info) = spec.param(key) else {
-        return;
-    };
-    let model = super::super::fixed(cantus_engine::fx::concentus::settings(spec).mode).is_some();
-    let v = if model {
-        super::super::shown(spec, key)
-    } else {
-        spec.get(key)
-    };
-    let paint = |b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
-        let r = cell::paint(b, rect, s, st, l);
-        if let Control::Knob(k) = &l.control {
-            if !st.disabled && k.value > 0.002 {
-                let g = knob::Geometry::of(k.size, s);
-                let c = r.control.center();
-                let to = knob::angle(k.value);
-                let hue = knob::value_hue(s, st);
-                b.arc(c, g.track_r, knob::angle(0.0), to, g.track_w, hue, true);
-            }
-        }
-    };
-    let out = controls::Cell::param(info, v)
-        .size(Size::M)
-        .format(pill)
-        .width(CELL_W)
-        .face(controls::Face {
-            size: vec2(CELL_W, cell::size(Size::M).y),
-            value: foot_value,
-            paint: &paint,
-        })
-        .show_in(ui, s, host, key);
-    if !model {
-        if let Some(v) = out.changed {
-            host.set(key, v, Some(key));
-        }
-        if out.done {
-            host.end_gesture();
-        }
-    }
+    end.put(
+        b,
+        s,
+        m,
+        (x1, ey),
+        (x1 - x0) * 0.5,
+        Align2::RIGHT_CENTER,
+        Src::Key("face.concentus.now"),
+    );
 }

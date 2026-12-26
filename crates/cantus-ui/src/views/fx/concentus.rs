@@ -157,7 +157,15 @@ pub fn framed(
 }
 
 pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame::Out {
-    let tel = host.telemetry();
+    // r51 faces8: bypassed, the unit is a wire and does not run, and the engine keeps its
+    // last block's numbers. Read on, they held the mono check's figures and verdict up and
+    // drew the history flat for as long as the bypass lasted: nothing is read instead (ADR
+    // 0192, displays stop at rest — Vinculum's way).
+    let tel = if host.bypassed() == Some(true) {
+        [0.0; cantus_engine::TELEMETRY_LEN]
+    } else {
+        host.telemetry()
+    };
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
@@ -481,29 +489,44 @@ fn scale_top(st: &mut State, cs: &ConcentusSettings) -> f32 {
     top
 }
 
+/// The mono check's law: **safe** at a correlation of [`SAFE_CORR`] or more while the mono
+/// sum loses less than [`SAFE_LOSS_DB`]; **thins** under [`THIN_CORR`] or at a loss of
+/// [`THIN_LOSS_DB`] or more; **mostly safe** between. The wheel's ruler marks the losses and
+/// its history's zones the correlations from these, so they move if the law does (r51
+/// faces8).
+pub(crate) const SAFE_CORR: f32 = 0.2;
+pub(crate) const THIN_CORR: f32 = -0.2;
+pub(crate) const SAFE_LOSS_DB: f32 = -3.0;
+pub(crate) const THIN_LOSS_DB: f32 = -6.0;
+
+/// The verdict's key for a correlation `corr` and a mono sum's loss `loss` (dB) at `mix`.
+pub(crate) fn verdict(corr: f32, loss: f32, mix: f32) -> &'static str {
+    if mix == 0.0 || (corr >= SAFE_CORR && loss > SAFE_LOSS_DB) {
+        "concentus.mono.safe"
+    } else if corr < THIN_CORR || loss <= THIN_LOSS_DB {
+        "concentus.mono.thin"
+    } else {
+        "concentus.mono.mostly"
+    }
+}
+
 /// What the mono check reads this frame — the correlation, the mono sum's loss and the
-/// verdict's key — and a point of its history.
+/// verdict's key — and a point of its history; `None` while the unit sends nothing (not
+/// run yet, or bypassed: r51 faces8, no reading is left standing and the history holds).
 fn mono_read(
     st: &mut State,
     ui: &egui::Ui,
     tel: &[f32; 64],
     cs: &ConcentusSettings,
-) -> wheel::Mono {
-    let seen = tel[cantus_dsp::modfx_clock::tel::BLOCKS] > 0.0;
-    let corr = if seen { tel[T_CORR] } else { 1.0 };
-    if seen {
-        let dt = ui.input(|i| i.stable_dt).min(0.1);
-        st.corr.push(dt, corr);
+) -> Option<wheel::Mono> {
+    if tel[cantus_dsp::modfx_clock::tel::BLOCKS] <= 0.0 {
+        return None;
     }
-    let loss = if seen { tel[T_MONO_DB] } else { 0.0 };
-    let verdict = if cs.mix == 0.0 || (corr >= 0.2 && loss > -3.0) {
-        "concentus.mono.safe"
-    } else if corr < -0.2 || loss <= -6.0 {
-        "concentus.mono.thin"
-    } else {
-        "concentus.mono.mostly"
-    };
-    (corr, loss, verdict)
+    let corr = tel[T_CORR];
+    let dt = ui.input(|i| i.stable_dt).min(0.1);
+    st.corr.push(dt, corr);
+    let loss = tel[T_MONO_DB];
+    Some((corr, loss, verdict(corr, loss, cs.mix)))
 }
 
 /// The mono check: the correlation on a bar from −1 to +1, the mono sum's loss, a verdict.
@@ -515,7 +538,9 @@ fn mono_card(
     tel: &[f32; 64],
     cs: &ConcentusSettings,
 ) {
-    let (corr, loss, verdict) = mono_read(st, ui, tel, cs);
+    // The cards of before read a unit that sends nothing as they always did: in mono.
+    let (corr, loss, verdict) =
+        mono_read(st, ui, tel, cs).unwrap_or((1.0, 0.0, verdict(1.0, 0.0, cs.mix)));
     let history = &st.corr;
     controls::card(
         ui,
@@ -753,6 +778,33 @@ mod tests {
         assert_eq!(fixed(Mode::JunoI).map(|f| f.rate), Some(0.513));
         assert_eq!(fixed(Mode::JunoII).map(|f| f.rate), Some(0.863));
         assert_eq!(fixed(Mode::JunoBoth).map(|f| f.delay), Some(3.5));
+    }
+
+    /// r51 faces8: the wheel marks the law the verdict is said by — the ruler's −3 and −6 dB,
+    /// the history's zones at +0.2 and −0.2 — and the verdict turns exactly there; the
+    /// history the wheel names «last six seconds» holds six seconds.
+    #[test]
+    fn the_verdict_turns_where_the_wheel_marks_it() {
+        let (safe, mostly, thin) = (
+            "concentus.mono.safe",
+            "concentus.mono.mostly",
+            "concentus.mono.thin",
+        );
+        assert_eq!(verdict(SAFE_CORR, SAFE_LOSS_DB + 0.1, 0.5), safe);
+        assert_eq!(verdict(SAFE_CORR - 0.01, SAFE_LOSS_DB + 0.1, 0.5), mostly);
+        assert_eq!(verdict(SAFE_CORR, SAFE_LOSS_DB, 0.5), mostly);
+        assert_eq!(verdict(THIN_CORR, THIN_LOSS_DB + 0.1, 0.5), mostly);
+        assert_eq!(verdict(THIN_CORR - 0.01, 0.0, 0.5), thin);
+        assert_eq!(verdict(0.9, THIN_LOSS_DB, 0.5), thin);
+        assert_eq!(verdict(-1.0, -20.0, 0.0), safe, "at mix 0 the sound passes");
+        // The board's ruler runs 0 … −9 dB and the history −1 … +1: the marks stand inside
+        // them, in order.
+        let losses = [0.0, SAFE_LOSS_DB, THIN_LOSS_DB, -9.0];
+        assert!(losses.windows(2).all(|w| w[0] > w[1]), "{losses:?}");
+        let corrs = [1.0, SAFE_CORR, 0.0, THIN_CORR, -1.0];
+        assert!(corrs.windows(2).all(|w| w[0] > w[1]), "{corrs:?}");
+        let span = CorrHistory::N as f32 * CorrHistory::STEP;
+        assert!((span - 6.0).abs() < 1e-4, "{span} s");
     }
 
     /// The voices a model is shown with: Free voices set to the figures a model's knobs
