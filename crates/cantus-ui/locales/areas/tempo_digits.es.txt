@@ -1,7 +1,7 @@
 # El tempo y el compás, cada dígito su propio control (ronda 51, la petición del dueño, como FL)
 tempo_digits.whole = Tempo, BPM enteros: arrastra o rueda, de 1 en 1 · Mayús más fino · doble clic para escribir · Alt+doble clic: 120
-tempo_digits.tenths = Tempo, décimas: arrastra o rueda, de 0,1 en 0,1 · Mayús más fino · doble clic para escribir
-tempo_digits.hundredths = Tempo, centésimas: arrastra o rueda, de 0,01 en 0,01 · Mayús más fino · doble clic para escribir
-tempo_digits.thousandths = Tempo, milésimas: arrastra o rueda, de 0,001 en 0,001 · doble clic para escribir
+tempo_digits.tenths = Tempo, décimas: arrastra o rueda, de 0.1 en 0.1 · Mayús más fino · doble clic para escribir
+tempo_digits.hundredths = Tempo, centésimas: arrastra o rueda, de 0.01 en 0.01 · Mayús más fino · doble clic para escribir
+tempo_digits.thousandths = Tempo, milésimas: arrastra o rueda, de 0.001 en 0.001 · doble clic para escribir
 tempo_digits.metre_beats = Tiempos por compás: arrastra o rueda · clic para cambiar el compás
 tempo_digits.metre_note = Figura del tiempo: arrastra o rueda · clic para cambiar el compás

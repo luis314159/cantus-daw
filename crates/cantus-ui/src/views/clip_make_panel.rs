@@ -126,14 +126,9 @@ pub(super) fn bar_beat(app: &CantusApp, tick: Ticks) -> String {
     format!("{bar}.{beat}")
 }
 
-/// A number with the interface's decimal sign ("1,9" in Spanish).
+/// A number to `places` decimals ("1.9"), with the point in every language.
 pub(super) fn decimal(v: f64, places: usize) -> String {
-    let s = format!("{v:.places$}");
-    if crate::i18n::locale() == crate::i18n::Locale::Es {
-        s.replace('.', ",")
-    } else {
-        s
-    }
+    format!("{v:.places$}")
 }
 
 /// A field that opens a list: `words` shown, `items` offered; the one chosen.
@@ -232,7 +227,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
     }
 }
 
-/// «Crear…  de «Voz principal», 5.1 – 6.1 · 1,9 s · mono» and the close key; whether it was
+/// «Crear…  de «Voz principal», 5.1 – 6.1 · 1.9 s · mono» and the close key; whether it was
 /// clicked.
 fn title(app: &CantusApp, ui: &mut Ui, make: &Make) -> bool {
     let s = Style::current();
@@ -271,7 +266,7 @@ fn title(app: &CantusApp, ui: &mut Ui, make: &Make) -> bool {
     resp.clicked()
 }
 
-/// «de «Voz principal», 5.1 – 6.1 · 1,9 s · mono»: the source, where its window plays, how
+/// «de «Voz principal», 5.1 – 6.1 · 1.9 s · mono»: the source, where its window plays, how
 /// long it is and its channels.
 pub(super) fn subtitle(app: &CantusApp, make: &Make) -> String {
     let p = app.project();

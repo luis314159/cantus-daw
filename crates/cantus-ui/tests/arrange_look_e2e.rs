@@ -665,8 +665,8 @@ fn a_muted_clip_s_mark_fits_where_its_strip_does_not() {
     set(&mut r, |l| l.arrange = ArrangeLook::default());
 }
 
-/// In Spanish a curve's value is said with a comma, and its parameter's name as it is
-/// written ("Frec. 1,0 kHz").
+/// In Spanish a curve's value follows its parameter's name as it is written, both with their
+/// points ("Frec. 1.0 kHz").
 #[test]
 fn a_curve_s_value_keeps_its_parameter_s_name() {
     let _one = serial();
