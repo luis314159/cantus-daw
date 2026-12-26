@@ -12,7 +12,7 @@ inside the shot's unit window (its `focus`) that show (not covered by what was d
   words `HEADS` lists for it (its largest setting in the shot).
 - Its **first label** is the nearest word under it, within `REACH` em, starting no more than
   `BACK` em left or `SPAN` em right of the head's start, not a number (a scale's figure, a
-  reading), not set like the head.
+  reading), not a meter's channel letter (`CHANNELS`), not set like the head.
 - **The rule (one number for every face):** from the head's baseline to the label's cap height,
   `MIN_CAP` em of the head; and from the head's baseline to the label's highest ink (an accent on
   a capital, «Ó», «Á», or an ascender), `MIN_INK` em — an accent raises the ink, not the line, and
@@ -125,6 +125,15 @@ def number(s):
     return bool(t) and (t[0].isdigit() or t[0] in ".,")
 
 
+# A meter's channel letters (L R, M S, I D for izquierda/derecha, C): marks of a meter's scale,
+# not a control's label — by kind, on every face (Spatium's output meter, the first case).
+CHANNELS = {"L", "R", "M", "S", "I", "D", "C", "LR", "MS"}
+
+
+def channel(s):
+    return s.strip().replace(" ", "") in CHANNELS
+
+
 def inside(t, focus):
     """The word stands in the unit's window and was painted by it: its clip lies within the
     window too (the desk beside a window larger than the screen keeps words inside `focus`)."""
@@ -185,7 +194,8 @@ def pairs(case, m, shot, ground):
         for w in texts:
             if w.get("at", first) < first:
                 continue
-            if w is t or same_set(w, t) or number(w["s"]) or not any(c.isalpha() for c in w["s"]):
+            if (w is t or same_set(w, t) or number(w["s"]) or channel(w["s"])
+                    or not any(c.isalpha() for c in w["s"])):
                 continue
             a0, b0, _, _ = ink(w)
             if b0 < base or b0 - base > REACH * em:
