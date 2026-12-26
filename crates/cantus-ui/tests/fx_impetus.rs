@@ -129,6 +129,61 @@ fn the_hit_drawn_is_the_hit_played() {
     assert!(output[at] > input[at] + 3.0, "the onset is lifted");
 }
 
+/// The two knobs' test hit (round 51, polish) is the unit's own: the same level through the
+/// real unit, sample by sample, is what the glass draws, and its gain is the detector's under
+/// the unit's law. Output, the band and Δ are left out of it, as the picture says.
+#[test]
+fn the_strike_on_the_glass_is_the_units_own_sample_by_sample() {
+    use cantus_dsp::dynfx_transient::{Diff, DiffTimes};
+    use cantus_ui::views::fx::impetus::knobs::hit::{self, Hit};
+    for (attack, sustain, speed_ms, length_ms) in [
+        (0.6, -0.4, 10.0, 220.0),
+        (-1.0, 1.0, 1.0, 1_000.0),
+        (-0.35, 0.5, 50.0, 20.0),
+        (0.0, 0.0, 15.0, 250.0),
+    ] {
+        let asked = cantus_dsp::impetus::ImpetusSettings {
+            attack,
+            sustain,
+            speed_ms,
+            length_ms,
+            ..Default::default()
+        };
+        let mut drawn = Hit::default();
+        drawn.follow(&cantus_dsp::impetus::ImpetusSettings {
+            band: cantus_dsp::impetus::Band::Lows,
+            out_db: -9.0,
+            delta: true,
+            ..asked
+        });
+        let x: Vec<f32> = (0..hit::HIT_LEN).map(hit::level).collect();
+        assert_eq!(x[0], 0.0, "it starts from silence");
+        let mut unit = cantus_dsp::impetus::Impetus::new(hit::HIT_RATE);
+        unit.set(&asked);
+        unit.reset();
+        let (mut l, mut r) = (x.clone(), x.clone());
+        unit.process(&mut l, &mut r, None);
+        let times = DiffTimes::new(speed_ms, length_ms, hit::HIT_RATE);
+        let mut diff = Diff::default();
+        let gain: Vec<f32> = x
+            .iter()
+            .map(|v| {
+                let (onset, tail) = diff.run(*v, &times);
+                cantus_dsp::impetus::gain_db(attack, sustain, onset, tail)
+            })
+            .collect();
+        for k in 0..hit::POINTS {
+            let i = hit::sample_of(k);
+            assert_eq!(drawn.level[k], x[i], "point {k}");
+            assert_eq!(drawn.shaped[k], l[i], "point {k}: the unit plays another");
+            assert_eq!(drawn.gain[k], gain[i.max(2)], "point {k}: its gain");
+        }
+        let peak = |v: &[f32]| v.iter().fold(0.0f32, |a, v| a.max(*v));
+        let rise = 20.0 * (peak(&l) / peak(&x)).log10();
+        assert!((drawn.rise - rise).abs() < 1e-3, "{} of {rise}", drawn.rise);
+    }
+}
+
 /// The history takes every column the audio made, however rarely the editor looks.
 #[test]
 fn the_history_keeps_every_column() {
