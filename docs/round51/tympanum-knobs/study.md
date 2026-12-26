@@ -33,6 +33,37 @@ Options:
 - **C.** Leave the default and accept the ±0.5 dB RMS change with a `DSP_VERSION` bump and
   the golden dump — not what the ruling allows without your word.
 
+**Decided: A** (coordinator, 2026-12-26). A new kit keeps 0.06 only if it does not make
+repeated hits sound uneven, measured (`tools/tympanum-fit/wires/spread_study.py`,
+`spread-study.json`): the hit-to-hit spread of the Virtuosity kit's repeated layers, octave
+band by octave band over the first 200 ms, at one strength (each band regressed on the hit's
+level with a quadratic; the residual's standard deviation, in dB — an upper bound).
+
+| piece (mic)            | layers | 89  | 177 | 354 | 707 | 1.4k | 2.8k | 5.7k | 11.3k |
+|------------------------|-------:|----:|----:|----:|----:|-----:|-----:|-----:|------:|
+| snare (snare mic)      | 33 | 1.52 | 1.08 | 2.48 | 0.68 | 0.81 | 0.86 | 1.01 | 1.04 |
+| snare (overheads)      | 34 | 1.15 | 0.25 | 0.68 | 1.83 | 0.93 | 0.51 | 0.38 | 0.36 |
+| kick (kick mic)        | 16 | 0.03 | 0.95 | 2.76 | 0.61 | 1.13 | 0.52 | 0.86 | 1.25 |
+| kick (overheads)       | 12 | 0.29 | 0.04 | 0.64 | 0.50 | 0.27 | 0.50 | 0.35 | 1.68 |
+| high tom (overheads)   | 16 | 0.21 | 0.02 | 1.29 | 1.35 | 1.75 | 1.22 | 1.48 | 1.93 |
+| low tom (overheads)    | 16 | 0.08 | 1.10 | 1.53 | 1.39 | 1.59 | 0.96 | 0.74 | 0.74 |
+| **model, Spread 0**    |    | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 |
+| **model, Spread 0.06** |    | 0.79 | 0.75 | 0.72 | 0.70 | 0.70 | 0.72 | 0.75 | 0.79 |
+| model, Spread 0.10     |    | 0.93 | 0.82 | 0.75 | 0.71 | 0.71 | 0.75 | 0.82 | 0.93 |
+| model, Spread 0.20     |    | 1.40 | 1.11 | 0.87 | 0.72 | 0.72 | 0.87 | 1.11 | 1.40 |
+
+(The model's row: the measured voice's own ±0.7 dB per band, std 0.70, plus Spread's tilt,
+uniform in ±spread at 3 dB an octave from 1 kHz: std `sqrt(3)·spread·|log2(f/1 kHz)|`.)
+
+The real kit's hits differ by 0.36–1.93 dB in the highest band (median about 1.1) and by
+0.68–1.83 dB around 1 kHz. Spread 0.06 adds at most 0.09 dB to what the model already
+varies, at the band edges: every one of its values falls inside the real kit's range, below
+the median of the real hit-to-hit spread. So 0.06 stays the new kit's value — it cannot make
+repeated hits sound uneven. Spread 0.20, the slider's upper part, reaches 1.4 dB at the edges:
+still inside the real range, a looser player. Caveat: only the jazz kit's recordings carry
+enough repeated layers here (the studio kit's source, DRSKit, is not installed on this
+machine); the number is a drum's, not a kit's.
+
 ## Wires (the snare)
 
 ### Can the measured snare's wires be separated?
