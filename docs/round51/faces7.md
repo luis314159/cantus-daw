@@ -399,6 +399,10 @@ not touch them.
   - **Organum, Swell.** The expression pedal (CC11) multiplies it, so 100 % on the knob can be
     silence. The engine reports no swell in force: the mark needs a new reading, or the tip alone
     says it.
-  - **Nothing hidden elsewhere.** Organum's rotor keys light the speed the engine reports. Chorda
-    shows the foot on Sustain and Soft. Vetus marks where Character takes each setting. Arca dims a
-    knob the chosen amp does not have, and its tip says so.
+  - **Organum, the rotor's keys.** The mod wheel past half way turns *Slow* into fast. The key lit
+    stays *Slow*, the one that is set, while the figures beside the drawing show the rotors heading
+    for the fast speed. The engine already reports it (`tel::SPEED`); the tip does not name the
+    wheel.
+  - **Nothing hidden in the other three.** Chorda shows the foot on Sustain and Soft. Vetus marks
+    where Character takes each setting. Arca dims a knob the chosen amp does not have, and its tip
+    says so.
