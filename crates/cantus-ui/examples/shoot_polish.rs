@@ -168,8 +168,8 @@ struct Look {
     views: String,
     /// `--tall`: the Settings window as tall as the screen.
     tall: bool,
-    /// r51:faces7 — `--set=trigger=0,freeze=1`: an effect's parameters set before its shot, so
-    /// the display checker reads a unit's other states (give it a `--tag=`).
+    /// r51:faces7 — `--set=trigger=0,freeze=1`: an effect's or an instrument's parameters set before
+    /// its shot, so the display checker reads a unit's other states (give it a `--tag=`).
     set: String,
 }
 
@@ -437,6 +437,13 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                 app.demo_editor(kind);
                 if let Some(i) = views::inst::kind_from_name(kind) {
                     views::inst::demo_feed(&mut app, i);
+                    // r51:faces7 — `--set=` for an instrument's parameters too.
+                    if let Some(t) = app.inst.open {
+                        for pair in look.set.split(',').filter(|p| !p.is_empty()) {
+                            let (key, v) = pair.split_once('=').expect("--set=key=value,…");
+                            app.set_inst_value(t, key, v.parse().expect("--set: a number"), false);
+                        }
+                    }
                     // r49 — `CANTUS_SHOT_INST_VIEW=mixer`: the editor's Mixer view.
                     if std::env::var("CANTUS_SHOT_INST_VIEW").as_deref() == Ok("mixer") {
                         app.inst.view = views::inst::View::Mixer;
