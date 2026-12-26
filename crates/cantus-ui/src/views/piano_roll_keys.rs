@@ -11,7 +11,7 @@
 //! song plays each have their own tint (`des-views/README.md`, *Key states*).
 
 use super::{is_black, Geo};
-use crate::kit::color::{mix, with_alpha};
+use crate::kit::color::{ensure_contrast, mix, with_alpha};
 use crate::kit::skin::Weight;
 use crate::kit::text::{self, Elide, Face, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style, Tok};
@@ -78,14 +78,34 @@ fn lit(
     }
 }
 
-/// A key the song holds: its front end lit in the track's hue, 5 pt deep (round 43).
-fn front_lip(b: &mut Brush, key: Rect, pitch: u8, light: &KeyLight, rad: f32, s: &Style) {
+/// The lip's colour on a key of `body`: the track's hue, moved in lightness only as far as
+/// it needs to stand off the ivory or the ebony at 3:1 (round 51: a pale track's lip was
+/// 1.3:1 on the ivory).
+fn lip_ink(hue: Color32, body: Color32) -> Color32 {
+    ensure_contrast(hue, body, 3.0)
+}
+
+/// A key the song holds: its front end lit in the track's hue, 5 pt deep (round 43), on the
+/// key's own `body` (its ivory or its ebony).
+fn front_lip(
+    b: &mut Brush,
+    key: Rect,
+    pitch: u8,
+    light: &KeyLight,
+    body: Color32,
+    rad: f32,
+    s: &Style,
+) {
     if KeyLight::has(light.heard, pitch) || !KeyLight::has(light.sounding, pitch) {
         return;
     }
     let w = (5.0 * s.k).min(key.width() * 0.25);
     let lip = Rect::from_min_max(pos2(key.right() - w, key.top()), key.max);
-    b.rrect(b.snap_rect(lip), rad, Fill::Solid(light.hue));
+    b.rrect(
+        b.snap_rect(lip),
+        rad,
+        Fill::Solid(lip_ink(light.hue, body)),
+    );
 }
 
 /// The keyboard: the bed, the white keys, their depth, the black keys and their shadows,
@@ -129,7 +149,7 @@ pub(crate) fn piano(
         );
         let face = lit(k.ivory, pitch, lane as usize, light, &room, false);
         b.rrect(key, rad, Fill::Solid(face));
-        front_lip(b, key, pitch, light, rad, s);
+        front_lip(b, key, pitch, light, k.ivory, rad, s);
         let hi_ink = if face == k.ivory {
             k.ivory_hi
         } else {
@@ -197,7 +217,7 @@ pub(crate) fn piano(
             1.5 * s.k,
             Fill::Solid(lit(k.ebony, pitch, lane as usize, light, &room, true)),
         );
-        front_lip(b, r, pitch, light, 1.5 * s.k, s);
+        front_lip(b, r, pitch, light, k.ebony, 1.5 * s.k, s);
         let body = r.shrink(px);
         if body.height() > 0.0 {
             let (e, top, front) = (k.ebony, k.ebony_top, k.ebony_front);
@@ -296,4 +316,44 @@ fn names(
         named += 1;
     }
     named
+}
+
+#[cfg(test)]
+mod lip_tests {
+    use super::*;
+    use crate::kit::color::contrast;
+
+    /// Round 51: the lit front of a held key stands off its own key at 3:1 in every shipped
+    /// theme, in every colour a new track takes and in the picker's extremes. The raw hue
+    /// did not: the test says so, so it cannot pass by measuring nothing.
+    #[test]
+    fn a_held_key_s_lip_stands_off_its_key_in_every_theme() {
+        let mut hues: Vec<Color32> = cantus_core::Color::PALETTE
+            .iter()
+            .map(|c| Color32::from_rgb(c.r, c.g, c.b))
+            .collect();
+        hues.extend([
+            Color32::from_rgb(0xFF, 0xFF, 0x99),
+            Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            Color32::from_rgb(0x80, 0x80, 0x80),
+            Color32::from_rgb(0x10, 0x10, 0x10),
+        ]);
+        let (mut ivory, mut ebony) = (0, 0);
+        for (id, theme) in crate::theme::PRESETS {
+            let k = Piano::of(&theme().kit_tokens());
+            for &h in &hues {
+                ivory += usize::from(contrast(h, k.ivory) < 3.0);
+                ebony += usize::from(contrast(h, k.ebony) < 3.0);
+                for (body, what) in [(k.ivory, "ivory"), (k.ebony, "ebony")] {
+                    let lip = lip_ink(h, body);
+                    let c = contrast(lip, body);
+                    assert!(c >= 3.0, "{id} {h:?} on the {what}: {lip:?} at {c:.2}:1");
+                    if contrast(h, body) >= 3.0 {
+                        assert_eq!(lip, h, "{id}: a hue that stood off was moved");
+                    }
+                }
+            }
+        }
+        assert!(ivory > 0 && ebony > 0, "raw hues under 3:1: {ivory}, {ebony}");
+    }
 }

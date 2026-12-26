@@ -304,11 +304,8 @@ fn columns(
         pos2(r.left() + m, r.top() - s.s(2.0)),
         pos2(r.right() - m, r.bottom() - s.s(2.0)),
     );
-    sh.b.rrect(
-        sh.b.snap_rect(panel),
-        4.0,
-        Fill::Solid(crate::kit::color::mix(pal.base, pal.surface, 0.55)),
-    );
+    let card = crate::kit::color::mix(pal.base, pal.surface, 0.55);
+    sh.b.rrect(sh.b.snap_rect(panel), 4.0, Fill::Solid(card));
     let n = cols.len().max(1) as f32;
     let cw = (panel.width() - s.s(16.0)) / n;
     let e = slot.id;
@@ -363,7 +360,7 @@ fn columns(
                     cell.width(),
                     13.0,
                     W::Regular,
-                    if live { pal.solo } else { pal.ink3 },
+                    if live { pal.reading(card) } else { pal.ink3 },
                 );
                 look::say(
                     sh.b,

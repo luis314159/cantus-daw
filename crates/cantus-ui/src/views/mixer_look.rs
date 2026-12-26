@@ -76,6 +76,13 @@ pub(crate) struct Pal {
 }
 
 impl Pal {
+    /// A compressor's live reduction written on `ground`: the solo colour, moved in lightness
+    /// only as far as 4.5:1 asks (round 51: the meter's hot colour is a lamp's, and read
+    /// under 4.5:1 as words in the light themes).
+    pub fn reading(&self, ground: Color32) -> Color32 {
+        crate::kit::color::ensure_contrast(self.solo, ground, 4.5)
+    }
+
     pub fn of(s: &Style) -> Pal {
         let t = &s.t;
         let dark = t.dark;
@@ -1168,6 +1175,29 @@ mod tests {
             let f = i as f32 / 100.0;
             assert!((law::frac(law::db_at(f)) - f).abs() < 1e-3, "{f}");
         }
+    }
+
+    /// Round 51: the live gain reduction reads at 4.5:1 on every ground a row of the
+    /// inspector takes (at rest, under the pointer, dragged) and on the open card, in every
+    /// shipped theme; the raw solo colour did not somewhere, or this measures nothing.
+    #[test]
+    fn a_live_reduction_reads_on_every_row_in_every_theme() {
+        use crate::kit::color::contrast;
+        let mut short = 0;
+        for (id, theme) in crate::theme::PRESETS {
+            let p = Pal::of(&Style::new(theme().kit_tokens()));
+            for ground in [
+                p.surface,
+                mix(p.surface, p.ink1, 0.04),
+                p.raised,
+                mix(p.base, p.surface, 0.55),
+            ] {
+                short += usize::from(contrast(p.solo, ground) < 4.5);
+                let c = contrast(p.reading(ground), ground);
+                assert!(c >= 4.5, "{id}: on {ground:?} at {c:.2}:1");
+            }
+        }
+        assert!(short > 0, "the raw colour read everywhere already");
     }
 
     #[test]

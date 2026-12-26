@@ -832,7 +832,7 @@ fn insert_tile(
                 }
             },
         );
-        let ink = if live { p.solo } else { p.ink3 };
+        let ink = if live { p.reading(ground) } else { p.ink3 };
         let w = look::say(
             sh.b,
             &s,
