@@ -90,8 +90,14 @@ pub fn gain_db(attack: f32, sustain: f32, attack_db: f32, sustain_db: f32) -> f3
     (attack * attack_db + sustain * sustain_db).clamp(-MAX_GAIN_DB, MAX_GAIN_DB)
 }
 
-/// The telemetry's layout; columns (`dynfx_meter`) of the input's peak (linear), the gain's
-/// highest and lowest (dB) from index 16.
+/// What a history column holds, and how many are kept (`dynfx_meter`; 128 ms at 48 kHz): the
+/// input's peak (linear), the gain's highest and lowest (dB), and the peak after the shaping
+/// — before the output's gain, and of the sound whatever Δ plays (r51: the picture shows
+/// what the unit did, not what the input and the gain suggest).
+pub const COL_READINGS: usize = 4;
+pub const COL_KEPT: usize = 12;
+
+/// The telemetry's layout; the columns ([`COL_READINGS`] × [`COL_KEPT`]) from index 16.
 pub mod tel {
     pub const SAMPLE_RATE: usize = 0;
     pub const BLOCKS: usize = 1;
@@ -123,7 +129,7 @@ pub struct Impetus {
     quiet: Quiet,
     // ---- the meter ----
     holds: [Hold; 6],
-    cols: Columns,
+    cols: Columns<COL_READINGS, COL_KEPT>,
     keyed: bool,
     blocks: u32,
 }
@@ -152,7 +158,7 @@ impl Impetus {
             key_lp: [Svf::default(); 2],
             quiet: Quiet::default(),
             holds: [Hold::default(); 6],
-            cols: Columns::new([Fold::Max, Fold::Max, Fold::Min]),
+            cols: Columns::new([Fold::Max, Fold::Max, Fold::Min, Fold::Max]),
             keyed: false,
             blocks: 0,
         }
@@ -221,7 +227,7 @@ impl Impetus {
     pub fn skip(&mut self, frames: usize) {
         self.diff.skip(frames);
         self.quiet.skip(frames);
-        self.cols.skip(frames, [0.0, 0.0, 0.0]);
+        self.cols.skip(frames, [0.0; COL_READINGS]);
     }
 
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32], key: Option<(&[f32], &[f32])>) {
@@ -295,6 +301,7 @@ impl Impetus {
                     (cx, cy) = ((g - 1.0) * hx, (g - 1.0) * hy);
                 }
             }
+            let shaped = ox.abs().max(oy.abs());
             if out != 1.0 {
                 ox *= out;
                 oy *= out;
@@ -316,7 +323,7 @@ impl Impetus {
             cut = cut.max(-gdb);
             ad_pk = ad_pk.max(ad);
             sd_pk = sd_pk.max(sd);
-            self.cols.push([pk, gdb, gdb]);
+            self.cols.push([pk, gdb, gdb, shaped]);
         }
         self.blocks = (self.blocks + 1) % crate::dynfx_meter::WRAP;
         let window = (0.05 * self.sr) as u32;

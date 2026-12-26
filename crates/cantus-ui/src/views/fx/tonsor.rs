@@ -129,12 +129,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let ts = cantus_engine::fx::tonsor::settings(host.spec());
     let live = tel[tel::BLOCKS] > 0.0 || tel[tel::SAMPLES] > 0.0;
+    let classic = FACES.classic();
     if live {
         st.rates
             .push(tel[tel::SAMPLES], [tel[tel::CLIPPED], tel[tel::OVERS], 0.0]);
         st.history
             .push(tel[tel::BLOCKS], tel[tel::REDUCTION].max(tel[tel::GUARD]));
-        st.blade.envelope.push(&tel);
         // The ball falls about 20 dB a second at 60 frames a second.
         let peak = tel[tel::IN_PEAK] - ts.drive_db;
         st.ball = if peak >= st.ball || st.ball == 0.0 {
@@ -143,6 +143,13 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             st.ball - 0.33
         };
     }
+    if !classic {
+        let off = host.bypassed() == Some(true);
+        let now = ui.input(|i| i.time);
+        st.blade.hear(&tel, &st.rates, sr, off, now);
+    }
+    // The blade at rest leaves its frame's meter empty too: no old level, nothing moving.
+    let rests = !classic && !st.blade.now.live;
     let mut chips = std::mem::take(&mut st.chips);
     let mut chips_os = std::mem::take(&mut st.chips_os);
     let chip = [
@@ -150,11 +157,14 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         chips_os.oversampling(ts.factor() as u32),
     ];
     let out_db = tel[tel::OUT_PEAK];
-    let meter = live.then_some(frame::Levels {
-        level: [out_db; 2],
-        hold: [out_db; 2],
+    let meter = live.then_some(if rests {
+        frame::Levels::SILENT
+    } else {
+        frame::Levels {
+            level: [out_db; 2],
+            hold: [out_db; 2],
+        }
     });
-    let classic = FACES.classic();
     let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
@@ -176,7 +186,10 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     st.chrome = chrome;
     st.chips = chips;
     st.chips_os = chips_os;
-    out
+    frame::Out {
+        at_rest: !classic && !st.blade.live(),
+        ..out
+    }
 }
 
 /// The output level, dBFS, of a peak at `in_db` dBFS before the drive: what the DSP's curve
@@ -811,7 +824,8 @@ pub fn demo_feed(app: &mut CantusApp) {
             .push(t[tel::SAMPLES], [t[tel::CLIPPED], t[tel::OVERS], 0.0]);
         st.history
             .push(t[tel::BLOCKS], t[tel::REDUCTION].max(t[tel::GUARD]));
-        st.blade.envelope.push(&t);
+        let cut = t[tel::REDUCTION].max(t[tel::GUARD]);
+        st.blade.strip.push(t[tel::SAMPLES], cut, 48_000.0);
     }
     st.ball = t[tel::IN_PEAK] - ts.drive_db;
     app.fx.tonsor = st;

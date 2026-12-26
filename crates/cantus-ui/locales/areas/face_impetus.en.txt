@@ -1,8 +1,16 @@
 # Impetus's new face (round 51, ADR 0190's way): two knobs
 face.impetus.new = Two knobs
-face.impetus.hit = A hit through it
+face.impetus.test_hit = A test hit
+face.impetus.live = Live, 3 seconds
 face.impetus.in = In
 face.impetus.out = Out
 face.impetus.change = Change
 face.impetus.m_in = In
 face.impetus.m_out = Out
+face.impetus.most_least = Gain, most / least
+face.impetus.gain_short = Gain
+face.impetus.now = now
+face.impetus.softer = Softer
+face.impetus.harder = Harder
+face.impetus.shorter = Shorter
+face.impetus.longer = Longer

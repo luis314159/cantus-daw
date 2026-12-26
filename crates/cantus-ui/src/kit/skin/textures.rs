@@ -37,6 +37,11 @@ pub enum Tile {
     /// density), and kept in the atlas as one tile, not a patch: 96² texels at 1 pixel a
     /// point, 192² at 2 — a seventh and a half of a `TolexFine` patch's 256².
     Speck,
+    /// Round 51: carbon twill as Tonsor's board weaves it — 20 × 20 points, four by four
+    /// threads, two over and two under, each lit along its length, the warp catching more of
+    /// it. Drawn in points, and light only: how far a texel is from the weave's darkest
+    /// thread (0) to its brightest (1), so it is laid over the dark in the bright's colour.
+    Twill,
 }
 
 /// The tile's size in texels (physical pixels) — the speck's at 1 pixel a point.
@@ -44,6 +49,7 @@ fn size(t: Tile) -> (usize, usize) {
     match t {
         Tile::Wood | Tile::Varnished => (256, 128),
         Tile::Speck => (SPECK_PT as usize, SPECK_PT as usize),
+        Tile::Twill => (TWILL_PT as usize, TWILL_PT as usize),
         _ => (128, 128),
     }
 }
@@ -55,11 +61,19 @@ const SPECK_PT: f32 = 96.0;
 const SPECK_CELL: f32 = 1.5;
 const SPECK_P: f32 = 0.225;
 
+/// The twill's period and one thread's width, in points.
+const TWILL_PT: f32 = 20.0;
+const THREAD_PT: f32 = 5.0;
+
 /// The tile's size in texels at `ppp` physical pixels a point.
 fn texels(t: Tile, ppp: f32) -> (usize, usize) {
     match t {
         Tile::Speck => {
             let n = (SPECK_PT * ppp).round().max(SPECK_PT * 0.5) as usize;
+            (n, n)
+        }
+        Tile::Twill => {
+            let n = (TWILL_PT * ppp).round().max(TWILL_PT * 0.5) as usize;
             (n, n)
         }
         _ => size(t),
@@ -106,6 +120,49 @@ fn speck(x: usize, y: usize, w: usize) -> f32 {
         }
     }
     v
+}
+
+/// The twill's light at texel (x, y) of a tile `w` texels wide: the mean of 3 × 3 samples.
+fn twill(x: usize, y: usize, w: usize) -> f32 {
+    let step = TWILL_PT / w as f32;
+    let mut sum = 0.0;
+    for j in 0..3 {
+        for i in 0..3 {
+            let px = (x as f32 + (i as f32 + 0.5) / 3.0) * step;
+            let py = (y as f32 + (j as f32 + 0.5) / 3.0) * step;
+            sum += thread(px, py);
+        }
+    }
+    sum / 9.0
+}
+
+/// The twill's light at (x, y) points: a float two threads long, lit across its width, dark
+/// at its edges; the ground shows in the hair between two floats.
+fn thread(x: f32, y: f32) -> f32 {
+    /// Where the weave's own body stands between its darkest and its brightest.
+    const GROUND: f32 = 0.28;
+    let across = |t: f32, side: f32, top: f32| {
+        let d = (t - 0.5).abs() * 2.0; // 0 on the thread's middle, 1 at its edge
+        if d < 0.64 {
+            top + (side - top) * d / 0.64
+        } else {
+            side * (1.0 - d) / 0.36
+        }
+    };
+    let (c, r) = ((x / THREAD_PT) as i32, (y / THREAD_PT) as i32);
+    let (fx, fy) = (x - c as f32 * THREAD_PT, y - r as f32 * THREAD_PT);
+    // Cells 0 and 1 of the diagonal are a warp float (down), 2 and 3 a weft float (across).
+    let (wide, long, side, top) = match (c + r).rem_euclid(4) {
+        0 => (fx, fy, 0.36, 1.0),
+        1 => (fx, fy + THREAD_PT, 0.36, 1.0),
+        2 => (fy, fx, 0.28, 0.48),
+        _ => (fy, fx + THREAD_PT, 0.28, 0.48),
+    };
+    let t = (wide - 0.2) / (THREAD_PT - 0.4);
+    if !(0.0..=1.0).contains(&t) || !(0.3..=2.0 * THREAD_PT - 0.3).contains(&long) {
+        return GROUND;
+    }
+    across(t, side, top)
 }
 
 /// A hash of a lattice point to 0…1.
@@ -219,6 +276,7 @@ fn texel(t: Tile, x: usize, y: usize, w: usize, h: usize) -> f32 {
             }
         }
         Tile::Speck => speck(x, y, w),
+        Tile::Twill => twill(x, y, w),
     }
 }
 
@@ -226,7 +284,7 @@ fn texel(t: Tile, x: usize, y: usize, w: usize, h: usize) -> f32 {
 /// do to the colour under it at full strength (`materials::extremes`). Computed once.
 pub fn reach(t: Tile) -> (f32, f32) {
     use std::sync::OnceLock;
-    static REACH: OnceLock<[(f32, f32); 10]> = OnceLock::new();
+    static REACH: OnceLock<[(f32, f32); 11]> = OnceLock::new();
     let all = REACH.get_or_init(|| {
         ALL.map(|t| {
             let (w, h) = size(t);
@@ -245,7 +303,7 @@ pub fn reach(t: Tile) -> (f32, f32) {
 }
 
 /// Every tile.
-pub const ALL: [Tile; 10] = [
+pub const ALL: [Tile; 11] = [
     Tile::Brushed,
     Tile::Tolex,
     Tile::TolexFine, // fx3:tabula
@@ -256,6 +314,7 @@ pub const ALL: [Tile; 10] = [
     Tile::Scan,
     Tile::Mesh,
     Tile::Speck,
+    Tile::Twill,
 ];
 
 /// The side of the patch a tile is laid in, at least: the tile repeated to fill it, so a
@@ -398,6 +457,38 @@ mod tests {
         }
         let (a, b) = (shares[0].0, shares[2].0);
         assert!((a - b).abs() < 0.1 * a, "{shares:?}");
+    }
+
+    /// The twill is two over and two under: a warp float is two threads long down, the weft
+    /// between them two across; it keeps its 20 points at every density, holds light only,
+    /// and is its own tile (`Carbon`, which other faces wear, is not it).
+    #[test]
+    fn the_twill_is_two_over_two_under_in_points() {
+        for ppp in [1.0f32, 1.25, 1.5, 2.0] {
+            let (w, h) = texels(Tile::Twill, ppp);
+            assert_eq!((w, h), ((20.0 * ppp) as usize, (20.0 * ppp) as usize));
+            for y in 0..h {
+                for x in 0..w {
+                    let v = twill(x, y, w);
+                    assert!((0.0..=1.0).contains(&v), "{ppp} {x},{y}: {v}");
+                }
+            }
+        }
+        for r in 0..4 {
+            for c in 0..4 {
+                let v = thread(c as f32 * 5.0 + 2.5, r as f32 * 5.0 + 2.5);
+                let warp = (c + r) % 4 < 2;
+                assert!(
+                    (v - if warp { 1.0 } else { 0.48 }).abs() < 1e-3,
+                    "{c},{r}: {v}"
+                );
+            }
+        }
+        // Down a warp float its light holds across the two threads it passes over.
+        for y in [2.5, 4.9, 5.1, 7.5] {
+            assert!(thread(2.5, y) > 0.999, "{y}: {}", thread(2.5, y));
+        }
+        assert!(thread(2.5, 10.1) < 0.5, "then it goes under");
     }
 
     #[test]

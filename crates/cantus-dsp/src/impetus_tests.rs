@@ -276,8 +276,8 @@ fn the_telemetry_carries_columns_of_input_and_gain() {
     u.telemetry(&mut t);
     assert_eq!(t[crate::dynfx_meter::COL_COUNT], (13_000 / 512) as f32);
     let mut cols = Vec::new();
-    crate::dynfx_meter::new_columns(&t, None, |c| cols.push(c));
-    assert_eq!(cols.len(), crate::dynfx_meter::COLS);
+    crate::dynfx_meter::new_columns::<COL_READINGS, COL_KEPT>(&t, None, |c| cols.push(c));
+    assert_eq!(cols.len(), COL_KEPT);
     assert!(
         t[tel::GAIN_MAX] > 6.0,
         "the boost held: {}",
@@ -391,5 +391,121 @@ fn the_difference_does_not_depend_on_the_blocks() {
             a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()),
             "{block}"
         );
+    }
+}
+
+/// The unit written again from its law, sample by sample, with the detector and the filters
+/// alone: what it plays, and how loud each sample is after the shaping — before the
+/// output's gain, and whatever Δ plays.
+fn by_the_law(s: &ImpetusSettings, x: &[f32], key: Option<&[f32]>) -> (Vec<f32>, Vec<f32>) {
+    let times = DiffTimes::new(s.speed_ms, s.length_ms, SR);
+    let split = SvfCoef::new(s.xover_hz, SR);
+    let (mut diff, mut lp, mut key_lp) = (Diff::default(), Svf::default(), Svf::default());
+    let band = |f: &mut Svf, v: f32| match s.band {
+        Band::Full => v,
+        Band::Highs => f.run(v, &split).1,
+        Band::Lows => f.run(v, &split).0,
+    };
+    let out = if s.out_db == 0.0 {
+        1.0
+    } else {
+        math::db_to_gain(s.out_db)
+    };
+    let (mut played, mut shaped) = (Vec::new(), Vec::new());
+    for (i, x) in x.iter().copied().enumerate() {
+        let h = band(&mut lp, x);
+        let heard = key.map_or(h, |k| band(&mut key_lp, k[i]));
+        let (ad, sd) = diff.run(heard.abs(), &times);
+        let gdb = gain_db(s.attack, s.sustain, ad, sd);
+        let g = math::db_to_gain(gdb);
+        let (y, change) = match (gdb != 0.0, s.band) {
+            (false, _) => (x, 0.0),
+            (true, Band::Full) => (x * g, (g - 1.0) * h),
+            (true, _) => (x + (g - 1.0) * h, (g - 1.0) * h),
+        };
+        shaped.push(y.abs());
+        let heard = if s.delta { change } else { y };
+        played.push(heard * out);
+    }
+    (played, shaped)
+}
+
+/// The settings the meter must leave alone: every band, keyed or not, Δ on and off, with
+/// and without an output gain.
+fn every_way() -> impl Iterator<Item = (ImpetusSettings, bool)> {
+    let bands = [Band::Full, Band::Highs, Band::Lows];
+    bands.into_iter().flat_map(|band| {
+        (0..8).map(move |i| {
+            let s = ImpetusSettings {
+                attack: 0.8,
+                sustain: -0.6,
+                speed_ms: 9.0,
+                length_ms: 310.0,
+                band,
+                xover_hz: 640.0,
+                out_db: if i & 1 == 0 { 0.0 } else { -5.0 },
+                delta: i & 2 != 0,
+            };
+            (s, i & 4 != 0)
+        })
+    })
+}
+
+/// r51:polish — the null of the meter: whatever it reads and publishes, what is played is
+/// the law's own, to the bit.
+#[test]
+fn the_meter_touches_no_sample() {
+    let x = hits(26_000, 0.8, 190.0);
+    let key = hits(26_000, 0.6, 75.0);
+    for (s, keyed) in every_way() {
+        let key = keyed.then_some(&key[..]);
+        let (law, _) = by_the_law(&s, &x, key);
+        for block in [64, 333] {
+            let y = run(&mut with(s), &x, key, block);
+            for (i, (a, b)) in y.iter().zip(&law).enumerate() {
+                // (−0 and 0 are one value: the law multiplies where the unit leaves it.)
+                assert!(
+                    a.to_bits() == b.to_bits() || (*a == 0.0 && *b == 0.0),
+                    "{s:?} keyed {keyed}, sample {i}: {a} for {b}"
+                );
+            }
+        }
+    }
+}
+
+/// r51:polish — a history column's four readings are what those 512 samples were: the
+/// input's peak, the gain's extremes, and the peak after the shaping, whatever the band, the
+/// key, the output's gain or Δ. An editor reading every other block loses none.
+#[test]
+fn a_columns_output_is_the_blocks_real_peak_before_output() {
+    use crate::dynfx_meter::new_columns;
+    let x = hits(26_000, 0.8, 190.0);
+    let key = hits(26_000, 0.6, 75.0);
+    for (s, keyed) in every_way() {
+        let key = keyed.then_some(&key[..]);
+        let (_, shaped) = by_the_law(&s, &x, key);
+        let mut u = with(s);
+        let mut t = [0f32; 64];
+        let (mut last, mut cols) = (None, Vec::<[f32; COL_READINGS]>::new());
+        for (n, from) in (0..x.len()).step_by(480).enumerate() {
+            let to = (from + 480).min(x.len());
+            let (mut l, mut r) = (x[from..to].to_vec(), x[from..to].to_vec());
+            let k = key.map(|k| (&k[from..to], &k[from..to]));
+            u.process(&mut l, &mut r, k);
+            if n % 2 == 1 || to == x.len() {
+                u.telemetry(&mut t);
+                let push = |c| cols.push(c);
+                last = Some(new_columns::<COL_READINGS, COL_KEPT>(&t, last, push));
+            }
+        }
+        assert_eq!(cols.len(), x.len() / 512, "none lost");
+        let peak = |v: &[f32]| v.iter().fold(0f32, |m, v| m.max(v.abs()));
+        for (i, c) in cols.iter().enumerate() {
+            let at = i * 512..(i + 1) * 512;
+            let (dry, wet) = (peak(&x[at.clone()]), peak(&shaped[at]));
+            assert_eq!(c[0], dry, "{s:?} keyed {keyed}: column {i}'s input");
+            assert_eq!(c[3], wet, "{s:?} keyed {keyed}: column {i}'s output");
+            assert!(c[1] >= c[2], "column {i}: {c:?}");
+        }
     }
 }
