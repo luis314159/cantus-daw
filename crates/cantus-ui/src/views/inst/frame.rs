@@ -422,6 +422,9 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         meter: (!dancer).then(|| track_levels(app, track)),
     };
 
+    // r37:library — before the window draws: a face's own menu key opens its list in there,
+    // and the click that opens it is not one elsewhere.
+    let opened_before = app.inst.popup;
     let mut open = true;
     let mut events = Vec::new();
     let mut parts = None;
@@ -458,7 +461,6 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
     let Some(rect) = shown else {
         return;
     };
-    let opened_before = app.inst.popup; // r37:library
     for ev in events {
         match ev {
             // The tab is the window: the dock moves it, not the header.
