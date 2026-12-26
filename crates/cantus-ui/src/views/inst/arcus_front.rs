@@ -32,7 +32,7 @@ use crate::kit::text::Src;
 use crate::kit::{focus_ring, with_brush, Brush, Fill, Function, Style};
 use crate::views::fx::board::Map;
 use crate::views::fx::unit_view;
-use cantus_core::{Command, MergeKey, NativeSpec, TrackId};
+use cantus_core::{Command, NativeSpec, TrackId};
 use cantus_engine::inst::arcus::settings;
 use egui::{vec2, Align2, Pos2, Rect, Sense};
 use parts::{beside, heading, id, mono, put, sans, tw, under, wood, Cx};
@@ -67,6 +67,8 @@ pub struct Hits {
     pub controls: Vec<(String, Rect)>,
     /// What the face reads (a key and its text).
     pub values: Vec<(String, String)>,
+    /// The diagram's region names drawn: each one's key and its letters' box.
+    pub names: Vec<(&'static str, Rect)>,
 }
 
 impl Default for Hits {
@@ -78,6 +80,7 @@ impl Default for Hits {
             dot: None,
             controls: Vec::new(),
             values: Vec::new(),
+            names: Vec::new(),
         }
     }
 }
@@ -195,8 +198,8 @@ pub fn view(
 }
 
 /// The instrument in its room on its plate: the picture and its drag are the classic card's
-/// own (`picture_card`), framed as the approved board frames them at every scale of the
-/// window; its read-out is the face's ([`caption`]).
+/// own (`picture_card`; here a click alone moves nothing), framed as the approved board
+/// frames them at every scale of the window; its read-out is the face's ([`caption`]).
 fn scene(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
@@ -221,35 +224,39 @@ fn scene(
     // instrument smaller in a small window. The board's, at this window's scale.
     let mut frame = crate::scene::bowed_draw::frame_for(d.size() / m.k);
     frame.inset = frame.inset.map(|v| v * m.k);
-    crate::scene::framed(frame, || {
-        draw::picture(app, ui, c.track, &fs, &tele, d, &sd);
-    });
-    // The scene's own drag, double-clicked: the contact and the force back to the middle.
-    let id = egui::Id::new(("arcus-drag", "picture", c.track.0));
-    let twice = ui.ctx().read_response(id);
-    if twice.is_some_and(|r| r.double_clicked()) {
+    let hold = d.shrink(sd.s(4.0));
+    let resp = draw::drag(app, ui, c.track, hold, "picture", false);
+    // Double-clicked: the contact and the force back to the middle.
+    if resp.double_clicked() {
         bow_home(app, c.track, &["bow.pos", "bow.force"]);
     }
+    crate::scene::framed(frame, || {
+        draw::paint(app, ui, c.track, &fs, &tele, d, &sd);
+    });
     with_brush(&ui.painter_at(d), |b| super::face::cover(b, d, &sd));
     hits.caption = caption(app, ui, c, d);
     hits.picture = d;
 }
 
 /// The bow back where a new instrument's player holds it: `keys` (its contact, its force) at
-/// their defaults, one undo step.
+/// their defaults, one undo step — none when it is there already.
 fn bow_home(app: &mut CantusApp, track: TrackId, keys: &[&str]) {
     let kind = cantus_core::InstrumentKind::BowedString;
+    let to = |key: &str| kind.param(key).map_or(1.0, |i| i.default);
+    let there = |spec: NativeSpec| keys.iter().all(|key| spec.get(key) == to(key));
+    if app.native_of(track).is_none_or(there) {
+        return;
+    }
     let home = |key: &&str| Command::SetInstrumentValue {
         track,
         key: (*key).to_string(),
-        value: kind.param(key).map_or(1.0, |i| i.default),
+        value: to(key),
     };
     let cmd = Command::Batch {
         label_key: "cmd.set_instrument_value".into(),
         commands: keys.iter().map(home).collect(),
     };
-    app.exec_merging(cmd, MergeKey::of(&("inst", track.0, "arcus.bow")));
-    app.end_gesture();
+    app.exec(cmd);
 }
 
 /// The read-out along the picture's lower edge, as the classic card's (`readout_rows`), in

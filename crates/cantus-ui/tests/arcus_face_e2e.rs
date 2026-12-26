@@ -14,7 +14,11 @@
 //! - What the pictures say is what the engine does: with a real note bowed, the point is the
 //!   bow's reported contact and force and the wedge passes through the limits the voice
 //!   reports, on the four instruments; a tremolo's strokes sit under the wedge; a pluck has
-//!   no bow; the vibrato drawn is the vibrato played (its delay, its depth, its rate).
+//!   no bow; the vibrato drawn is the vibrato played (its delay, its depth, its rate). The
+//!   force's axis holds every force the voice's bowing gives, with the knobs at their ends;
+//!   a region's name is whole and in its region, or not there.
+//! - A click, or the button held in place, moves neither the bow nor the pluck: a
+//!   double-click is one undo step wherever it lands.
 //! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
@@ -494,19 +498,222 @@ fn a_double_click_on_each_kind_of_control_takes_its_default() {
     r.double_click(dot);
     assert_eq!((r.get("bow.pos"), r.get("bow.force")), (1.0, 1.0));
     assert_eq!(r.steps(), steps + 1, "the point: one step");
-    // The scene, dragged for the same two (its first click moves them, as a click does).
-    r.set("bow.pos", 1.2);
-    let at = r.hits().picture.center();
-    r.double_click(at);
-    assert_eq!((r.get("bow.pos"), r.get("bow.force")), (1.0, 1.0), "scene");
-    // The pluck.
+    r.undo();
+    // The scene, dragged for the same two, and the diagram away from the point: one step
+    // that undone brings back what was there before the first click.
+    let plot = r.hits().plot;
+    let away = plot.left_top() + egui::vec2(12.0, 12.0) * r.k();
+    for (at, what) in [(r.hits().picture.center(), "scene"), (away, "diagram")] {
+        let steps = r.steps();
+        r.double_click(at);
+        let now = (r.get("bow.pos"), r.get("bow.force"));
+        assert_eq!(now, (1.0, 1.0), "{what}");
+        assert_eq!(r.steps(), steps + 1, "{what}: one step");
+        r.undo();
+        let was = (r.get("bow.pos"), r.get("bow.force"));
+        assert_eq!(was, (1.2, 0.8), "{what}: as before the first click");
+    }
+    // The pluck, on its point and away from it.
     r.set("tech", 1.0);
     r.set("pizz.pos", 0.4);
-    let steps = r.steps();
     let dot = r.hits().dot.expect("the pluck's place");
-    r.double_click(dot);
-    assert_eq!(r.get("pizz.pos"), home("pizz.pos"));
-    assert_eq!(r.steps(), steps + 1, "the pluck: one step");
+    for at in [dot, dot - egui::vec2(60.0, 0.0) * r.k()] {
+        let steps = r.steps();
+        r.double_click(at);
+        assert_eq!(r.get("pizz.pos"), home("pizz.pos"));
+        assert_eq!(r.steps(), steps + 1, "the pluck: one step");
+        r.undo();
+        assert_eq!(r.get("pizz.pos"), 0.4, "the pluck: as before");
+    }
+}
+
+#[test]
+fn a_press_that_does_not_move_edits_nothing() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.set("bow.pos", 1.2);
+    r.set("bow.force", 0.8);
+    r.set("pizz.pos", 0.4);
+    for tech in [0.0, 1.0] {
+        r.set("tech", tech);
+        let corner = if tech == 0.0 {
+            r.hits().plot.left_top() + egui::vec2(12.0, 12.0) * r.k()
+        } else {
+            r.hits().dot.expect("the pluck") - egui::vec2(60.0, 0.0) * r.k()
+        };
+        let steps = r.steps();
+        for at in [r.hits().picture.center(), corner] {
+            r.idle(30);
+            r.click(at);
+            // Held down in place well past what egui still counts as a click.
+            r.idle(30);
+            r.button(at, true);
+            r.idle(90);
+            r.button(at, false);
+            r.idle(2);
+            let now = ["bow.pos", "bow.force", "pizz.pos"].map(|k| r.get(k));
+            assert_eq!(now, [1.2, 0.8, 0.4], "way of playing {tech}, at {at:?}");
+            assert_eq!(r.steps(), steps, "way of playing {tech}: no step");
+        }
+    }
+}
+
+/// The force's axis covers what the voice's bowing gives on every instrument (the violin's
+/// cross-tunings too): every note at every dynamic, the Force, Contact and Bow speed knobs
+/// from end to end, by the voice's own law; a soft note held long, which eases to 0.4 of its
+/// force, at any Force; and the real engine's softest and loudest notes stand inside it.
+#[test]
+fn the_force_axis_holds_every_force_the_engine_bows_with() {
+    use cantus_dsp::arcus::tables::Instrument;
+    use cantus_dsp::arcus::upper::tables::CROSS;
+    use cantus_dsp::arcus::upper::{factor, force_trim, speed_scale};
+    use cantus_dsp::arcus::voice::bowing;
+    let _turn = turn();
+    let mut r = Rig::new();
+    let ends = |key: &str| {
+        let info = InstrumentKind::BowedString.param(key).unwrap();
+        (info.min, info.max)
+    };
+    let (pos, force, speed) = (ends("bow.pos"), ends("bow.force"), ends("bow.speed"));
+    for (n, inst) in Instrument::ALL.into_iter().enumerate() {
+        r.set("inst", n as f32);
+        let axis = r.value("glass.axis");
+        let (foot, top) = axis.split_once(' ').expect("its two ends");
+        let (foot, top): (f64, f64) = (foot.parse().unwrap(), top.parse().unwrap());
+        let (mut least, mut most) = (f64::MAX, 0.0f64);
+        // The least with only the Force knob moved.
+        let mut soft = f64::MAX;
+        let crosses = if inst == Instrument::Violin {
+            CROSS.len()
+        } else {
+            1
+        };
+        for cross in 0..crosses {
+            let spec = inst.spec_crossed(cross as u8);
+            for key in spec.bottom()..=spec.top {
+                let st = &spec.strings[spec.string_for(f32::from(key))];
+                let hz = 440.0 * 2f64.powf((f64::from(key) - 69.0) / 12.0);
+                let period = 48_000.0 * factor(inst) as f64 / hz;
+                for d in 0..=10 {
+                    for p in [pos.0, 1.0, pos.1] {
+                        for f in [force.0, force.1] {
+                            for v in [speed.0, 1.0, speed.1] {
+                                let bw = bowing(
+                                    spec,
+                                    f64::from(d) / 10.0,
+                                    (-2.0 * f64::from(p).log2()).clamp(-1.0, 1.0),
+                                    f64::from(f).log2() + force_trim(inst, st.open_hz(), hz),
+                                    f64::from(v) * speed_scale(inst, st.open_hz(), hz),
+                                    st.z0(),
+                                    period,
+                                );
+                                least = least.min(bw.force);
+                                most = most.max(bw.force);
+                                if p == 1.0 && v == 1.0 {
+                                    soft = soft.min(bw.force);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let what = format!("{inst:?}: {least:.3} to {most:.2} N on {foot} to {top}");
+        eprintln!("{what}");
+        assert!(foot * 1.05 < least && most * 1.05 < top, "{what}");
+        assert!(foot < soft * 0.4, "held long, from {soft:.3}: {what}");
+        // No wider than it needs: a third of a decade in all.
+        assert!((top / foot) / (most / least) < 2.0, "{what}");
+        // Played, Force from end to end: where the held note's force stands (the middle of a
+        // second's frames: the bow's changes and lifts pass through less).
+        let spec = inst.spec();
+        for (key, vel, f) in [
+            (spec.bottom() + 2, 127, force.1),
+            (spec.top - 2, 1, force.0),
+        ] {
+            r.set("bow.force", f);
+            r.play(key, vel);
+            r.idle(24);
+            let mut held: Vec<f32> = (0..60)
+                .map(|_| {
+                    r.idle(1);
+                    r.tele(tel::FORCE)
+                })
+                .collect();
+            held.sort_by(f32::total_cmp);
+            let n = f64::from(held[30]);
+            assert!(n > foot && n < top, "{inst:?} {key}: {n} N off {axis}");
+            r.stop(key);
+        }
+        r.set("bow.force", 1.0);
+    }
+}
+
+/// A region's name stands whole inside the plot, in its region, clear of the point and of
+/// the other names — or is not there: *it speaks* has no room at the softest dynamic.
+#[test]
+fn a_region_s_name_is_whole_in_its_region_or_not_there() {
+    use cantus_ui::i18n::{set_thread_locale, Locale};
+    let _turn = turn();
+    let mut r = Rig::new();
+    let mut seen = 0;
+    for lang in [Locale::En, Locale::Es] {
+        set_thread_locale(lang);
+        for inst in 0..4 {
+            r.set("inst", inst as f32);
+            for d in 0..=5 {
+                r.set("dyn", d as f32 / 5.0);
+                let k = r.k();
+                let plot = r.hits().plot;
+                let dot = r.hits().dot.expect("the bow at rest");
+                let axis = r.value("glass.axis");
+                let (foot, top) = axis.split_once(' ').expect("its two ends");
+                let (foot, top): (f32, f32) = (foot.parse().unwrap(), top.parse().unwrap());
+                let num = |key: &str| figure(&r.value(key));
+                let (beta, lo, hi) = (num("glass.beta"), num("glass.lo"), num("glass.hi"));
+                // The limits' own law away from the point: β^−1.5 under, β^−0.23 over.
+                let limits = |x: f32| {
+                    let u = (x - plot.left()) / plot.width();
+                    let b = 0.02 * 17.5f32.powf(u) / beta;
+                    let over = hi * b.powf(-0.23);
+                    let y = |n: f32| {
+                        plot.bottom() - plot.height() * (n / foot).ln() / (top / foot).ln()
+                    };
+                    (y((lo * b.powf(-1.5)).min(over)), y(over))
+                };
+                let names = r.hits().names.clone();
+                let what = format!("{lang:?}, instrument {inst}, dynamic {d}/5: {names:?}");
+                for (i, (key, q)) in names.iter().enumerate() {
+                    seen += 1;
+                    let room = plot.expand2(egui::vec2(4.5, 4.5) * k);
+                    assert!(room.contains_rect(*q), "{key} whole: {what}");
+                    let near = q.clamp(dot);
+                    assert!(
+                        (near - dot).length() > 9.0 * k,
+                        "{key} off the point: {what}"
+                    );
+                    for (_, other) in &names[i + 1..] {
+                        assert!(!q.intersects(*other), "{key}: {what}");
+                    }
+                    for x in [q.left(), q.right()] {
+                        let (under, over) = limits(x);
+                        let fits = match *key {
+                            "face.arcus.raucous" => q.bottom() < over,
+                            "face.arcus.speaks" => q.top() > over && q.bottom() < under,
+                            _ => q.top() > under,
+                        };
+                        assert!(fits, "{key} in its region at {x}: {what}");
+                    }
+                }
+                let speaks = names.iter().any(|(n, _)| *n == "face.arcus.speaks");
+                if d == 0 && lang == Locale::En {
+                    assert!(!speaks, "no room for it, so it is hidden: {what}");
+                }
+            }
+        }
+    }
+    set_thread_locale(Locale::En);
+    assert!(seen > 90, "{seen} names seen");
 }
 
 #[test]
@@ -635,9 +842,14 @@ fn the_diagram_is_the_bow_the_engine_plays() {
             // The point stands where its numbers are on the axes.
             let plot = r.hits().plot;
             let dot = r.hits().dot.expect("the bow on the string");
-            let foot = [0.1f32, 0.5, 0.05, 0.05][inst as usize];
+            let (foot, top) = [
+                (0.1f32, 50.0f32),
+                (0.25, 110.0),
+                (0.017, 10.0),
+                (0.024, 15.0),
+            ][inst as usize];
             let u = (bow.0 / 0.02).ln() / 17.5f32.ln();
-            let v = (bow.1 / foot).ln() / 100f32.ln();
+            let v = (bow.1 / foot).ln() / (top / foot).ln();
             let at = egui::pos2(
                 plot.left() + u * plot.width(),
                 plot.bottom() - v * plot.height(),

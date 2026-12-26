@@ -277,6 +277,50 @@ What is left:
 - `tools/design/r51faces7/contrast7.py` checks every unit's `pairs()` in the three themes and writes `docs/round51/faces7/contrast.md` (text 4.5:1, non-text 3:1; «decor» listed, not gated).
 - Labels were looked up in Spanish (`crates/cantus-ui/locales`) and measured at the board's size with the real fonts.
 
+### Arcus: the force axis
+
+Asked by the coordinator on 26/12/2026: does the diagram's force axis show the force the model
+really uses, over its whole range? Answered from the engine's code (`crates/cantus-dsp/src/`):
+
+- The point is `tel::FORCE`, the voice's own `bow_force()` (`arcus_render.rs` l. 180), in newtons.
+- A steady bow's force is Schelleng's highest force times a place in his region:
+  `force = 2·Z₀·v / ((0.8 − 0.3)·β) · k` (`schelleng_max`, `arcus_tables.rs` l. 566, frictions
+  l. 538–539; `bowing()`, `arcus_voice.rs` l. 298). `k` goes from the first to the second number of
+  the instrument's `place` between pp and ff, times 2^(Force), and the step adds only the hand's 3 %
+  of jitter and the arm's weight (`arcus_voice_step.rs` l. 357 and 647).
+- The instruments' tables: cello `arcus_tables.rs` l. 319–321, double bass l. 503–505, violin
+  `arcus_upper_tables.rs` l. 136–138, viola l. 184–186; high on a violin's or a viola's string the
+  force and the speed are trimmed (`arcus_upper.rs` l. 334 and 344).
+- The knobs: Contact × 0.7 … 1.4, Force × 0.5 … 2, Bow speed × 0.5 … 2
+  (`cantus-core/src/inst/arcus.rs` l. 84–86, read in `cantus-engine/src/inst/arcus.rs` l. 68–70).
+
+The steady force of every note at every dynamic, in newtons (the violin's knob columns with its
+cross-tunings):
+
+| | knobs at the middle | Force end to end | Force, Contact and Bow speed end to end | axis before | axis now |
+|---|---|---|---|---|---|
+| Cello | 0.60 … 9.0 | 0.30 … 18.1 | 0.107 … 46.1 | 0.1 … 10 | 0.1 … 50 |
+| Double bass | 1.60 … 18.5 | 0.80 … 37.0 | 0.286 … 100.8 | 0.5 … 50 | 0.25 … 110 |
+| Violin | 0.059 … 2.4 | 0.051 … 4.7 | 0.018 … 9.4 | 0.05 … 5 | 0.017 … 10 |
+| Viola | 0.089 … 3.0 | 0.072 … 6.1 | 0.026 … 13.3 | 0.05 … 5 | 0.024 … 15 |
+
+- The board's axis stopped the cello at 10 N, half of what its Force knob reaches; the bass passed
+  37 N, so 30 was too low and 50 left out Contact's and Bow speed's ends. Each axis now follows the
+  engine, three marks or more on it, and the names take the room that is left.
+- **A held note eases.** With the player on, a long note sags up to 6 dB and breathes up to 1.8 dB
+  (`arcus_shape.rs`, `sag_db`, `breath_db`), speed and force together. At pp all of it is the bow's:
+  the force falls to 0.4 of the table's. The axis holds that at any Force. With Contact and Bow
+  speed at their ends as well, a pp note held long can pass the foot (0.044 N on the cello), and
+  the loudest one can pass the top for a moment by up to 1.8 dB: the point then stands at the
+  axis' edge, and the read-out keeps the true number.
+- **Passing gestures** leave the axis by nature and stand at its edge too: a landing (× 1.12), a
+  chop (2.5 times the highest force), a tremolo's and a spiccato's strokes and every lift, through 0.
+- *It speaks* has no room between the curves at the lowest dynamics, in English: it is not written
+  there. No name is cut or laid over a curve.
+- Held by `tests/arcus_face_e2e.rs`: `the_force_axis_holds_every_force_the_engine_bows_with` and
+  `a_region_s_name_is_whole_in_its_region_or_not_there`. The table comes from the same formula
+  computed apart, before the first build.
+
 ## Owed after the merge: a stale reading while an insert does not run
 
 Agreed with the coordinator on 26/12/2026: one fix, in `DawHost::telemetry`

@@ -56,13 +56,19 @@ struct Axes {
 }
 
 impl Axes {
-    /// The board's 0.1 … 10 N is the cello's; the violin and the viola are pressed with half
-    /// as much, the double bass with five times more.
+    /// The forces the model bows each instrument with (`voice::bowing`): every note at every
+    /// dynamic, Force, Contact and Bow speed from end to end — the cello's 0.11 … 46 N, the
+    /// double bass's 0.29 … 101, the violin's 0.019 … 9.4 (in its cross-tunings too), the
+    /// viola's 0.026 … 13.3 — and a little over for the arm's weight. A long note held at pp
+    /// eases to 0.4 of its force: still on the axis at any Force, at the foot's edge only
+    /// with Contact and Bow speed at their ends too (`docs/round51/faces7.md`, *Arcus: the
+    /// force axis*). Marks each half decade.
     fn of(i: Instrument, (x, y, w, h): (f32, f32, f32, f32)) -> (Axes, &'static [f32]) {
         let (f, marks): (_, &[f32]) = match i {
-            Instrument::Violin | Instrument::Viola => ((0.05, 5.0), &[0.1, 0.2, 0.5, 1.0, 2.0]),
-            Instrument::Bass => ((0.5, 50.0), &[1.0, 2.0, 5.0, 10.0, 20.0]),
-            Instrument::Cello => ((0.1, 10.0), &[0.2, 0.5, 1.0, 2.0, 5.0]),
+            Instrument::Violin => ((0.017, 10.0), &[0.1, 0.3, 1.0, 3.0]),
+            Instrument::Viola => ((0.024, 15.0), &[0.1, 0.3, 1.0, 3.0, 10.0]),
+            Instrument::Cello => ((0.1, 50.0), &[0.3, 1.0, 3.0, 10.0, 30.0]),
+            Instrument::Bass => ((0.25, 110.0), &[1.0, 3.0, 10.0, 30.0]),
         };
         let a = Axes {
             x: (x + 34.0, x + w - 8.0),
@@ -163,8 +169,8 @@ pub(super) fn bow(
         (x, a.py(n.force).clamp(a.y.0, a.y.1))
     });
     let resp = ui.interact(plot, id(c.track, "diagram"), Sense::click_and_drag());
-    // A click on the point itself holds it: it stays where it is.
-    let held = resp.clicked() && on_dot(c, dot, resp.interact_pointer_pos());
+    // The point goes with a pointer that moves; a click alone moves nothing, so a
+    // double-click is its one step.
     if resp.double_clicked() {
         let keys: &[&str] = if trem {
             &["bow.pos"]
@@ -172,7 +178,7 @@ pub(super) fn bow(
             &["bow.pos", "bow.force"]
         };
         super::bow_home(app, c.track, keys);
-    } else if resp.dragged() || (resp.clicked() && !held) {
+    } else if super::draw::moved(ui, &resp) {
         if let Some(q) = resp.interact_pointer_pos() {
             let (x, y) = board(c, q);
             let (beta, force) = (a.beta(x), a.force(y));
@@ -194,7 +200,7 @@ pub(super) fn bow(
             app.exec_merging(cmd, MergeKey::of(&("inst", c.track.0, "arcus.bow")));
         }
     }
-    if resp.drag_stopped() || resp.clicked() {
+    if resp.drag_stopped() {
         app.end_gesture();
     }
     if resp.hovered() {
@@ -219,8 +225,14 @@ pub(super) fn bow(
         }
     });
     let hits = &mut face.hits;
-    for (name, _) in &names {
-        hits.read(name, t(name));
+    for (name, (x, y)) in &names {
+        let word = t(name);
+        let wd = sans(11.0, c.p.gls_ink, *name == "face.arcus.speaks");
+        let w = tw(ui.ctx(), c, &wd, &word);
+        let (up, down) = ink(&word);
+        let r = c.m.r(x - w * 0.5, y - up, w, up + down);
+        hits.names.push((*name, r));
+        hits.read(name, word);
     }
     hits.plot = plot;
     hits.dot = dot.map(|(x, y)| c.m.p(x, y));
@@ -229,15 +241,8 @@ pub(super) fn bow(
     let (lo, hi) = at(n.beta);
     hits.read("glass.lo", format!("{lo:.4}"));
     hits.read("glass.hi", format!("{hi:.4}"));
+    hits.read("glass.axis", format!("{} {}", a.f.0, a.f.1));
     hits.note("glass", plot);
-}
-
-/// Whether `at` is on the point `dot` (board), its halo's 9 points round it.
-fn on_dot(c: &Cx<'_>, dot: Option<(f32, f32)>, at: Option<Pos2>) -> bool {
-    match (dot, at.map(|q| board(c, q))) {
-        (Some(d), Some(q)) => (d.0 - q.0).hypot(d.1 - q.1) <= 9.0,
-        _ => false,
-    }
 }
 
 /// A screen point on the board.
@@ -345,7 +350,8 @@ fn ink(word: &str) -> (f32, f32) {
 /// The names of the diagram's regions, each where nothing is drawn (its middle and its
 /// line, board points): over the wedge the string is raucous, in it it speaks, under it only
 /// its surface sounds. A name stays where it was while the bow moves clear of it, and a
-/// region too thin for its name goes without.
+/// region too thin for its name goes without (*it speaks* at a low dynamic): a name is
+/// never cut, and never over a curve or the point.
 #[allow(clippy::too_many_arguments)]
 fn names(
     ctx: &egui::Context,
@@ -447,17 +453,15 @@ fn plucked(
     let pull = (h * 0.24).min(40.0);
     let peak = (x0 + u * (x1 - x0), line - pull);
     let resp = ui.interact(r, id(c.track, "pluck"), Sense::click_and_drag());
-    let held = resp.clicked() && on_dot(c, Some(peak), resp.interact_pointer_pos());
     if resp.double_clicked() {
-        let home = c.spec.kind.param("pizz.pos").map_or(0.22, |i| i.default);
-        app.set_inst_value(c.track, "pizz.pos", home, true);
-    } else if resp.dragged() || (resp.clicked() && !held) {
+        super::bow_home(app, c.track, &["pizz.pos"]);
+    } else if super::draw::moved(ui, &resp) {
         if let Some(q) = resp.interact_pointer_pos() {
             let u = (board(c, q).0 - x0) / (x1 - x0);
             app.set_inst_value(c.track, "pizz.pos", u.clamp(0.05, 0.5), true);
         }
     }
-    if resp.drag_stopped() || resp.clicked() {
+    if resp.drag_stopped() {
         app.end_gesture();
     }
     if resp.hovered() {
