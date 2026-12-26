@@ -1331,6 +1331,70 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 34: is the held note's life audible? (Python and files only, 2026-12-26)
+
+**1. Round 33's vent arm fails its bar and the vent is closed for this round.** The present vents plus the
+level resistance (Kh 0.5), the base's places, judged on the held-out cells of the second register: 122 of
+124 (the last two cannot change the verdict). The base re-run reproduces its table on all 122.
+- Silent cells: 10 -> 5. Out of the limit: 17 -> 14.
+- Cured 10: alto 71 p, 75 pp/p/f, 80 p/f (silent to out), tenor 66 p/f, 73 pp/mf.
+- Lost 5: alto 72 f, tenor 67 p/f, 68 p/f, each from out to silent.
+- 5 lost against 10 cured is worse than the bar's one per three. The resistance silences the neck's
+  out-of-limit cells at 0.03 / 0.02 as it did in round 32.
+
+**2. Hybrids from the files** (`winds-archive\rust-work\r29\hyb82`). v64's renders were resynthesised from
+their partial tracks and the residual of `psync.split`. Into each, the real sets' pooled statistics (not
+one take's curves) were put for each of round 33's three features, one at a time and all together:
+- (a) the partials' levels moving apart;
+- (b) the phases and frequencies churning;
+- (c) the noise re-coloured and gated by the period.
+
+Checks:
+- The control (v64 through the same resynthesis, unchanged) is identical to v64 to 6e-17.
+- A real take through it keeps its features (harmonics at 48 dB SNR).
+- Each hybrid reached its own target on the six notes used (alto 61 mf, 68 pp, 73 ff; tenor 50 mf,
+  60 ff, 70 mf). The partials' levels and the bands that hold partials stayed within 0.75 dB, and the
+  pitch within 0.04 cents.
+- Known side effects:
+  - hybrid (a) overshoots the per-partial 3-8 Hz motion by 4-8 dB on three notes;
+  - the frequency coherence is only partly reached on three notes;
+  - the cycle-event jitter rises where the gated noise is strong.
+- Distance to the real pool over 14 features (in units of the gap between real sets): the control is
+  1.37-2.10, all three together 0.22-0.37.
+
+The blind page (`hyb82/page/index.html`; 8 trials, -23 LUFS, A / B / Igual, the key outside the page)
+pits each against the unchanged control: all three twice, and each feature once on the alto and once on
+the tenor. The measures predict the hybrid in every trial; the weakest predictions are trial 2 (b, alto
+61 mf) and trial 7 (c, tenor 50 mf). The page decides the order of work, not whether the physics is right.
+
+**3. The reed channel's turbulence: the model and the sources.**
+- The loop's turbulence is gated in Python and Rust alike: it multiplies the flow coefficient, so it is
+  zero with the reed shut (`modal_sax.py` 365, `halitus_reed.rs` 501).
+  - It is band noise at 150-2500 Hz, 0.014 RMS before each note's trim: 0.09-2.5 % of the flow held, about
+    9 % in the mf onset burst.
+  - It is the main heard air in nearly every cell. A lip leak outside the loop fills pp at 1-4 kHz.
+- Published:
+  - Lorenzoni & Ragni 2012 (JASA 131:715, PIV in a tenor mouthpiece) give the only measured bound. The vena
+    contracta varies under 10 % from cycle to cycle over the open phase, more near closure. 53 % of the
+    fluctuating energy downstream is turbulent.
+  - Chafe's period-locked "pulsed noise" (1990, 1993) is qualitative.
+  - Smith (PASP) states that reed noise in synthesis has no firm basis in measurement.
+  - STK's 0.2 noise gain and Smith's 0.1 % are modelling choices.
+- Not published: the turbulent flow fluctuation at the channel as a share of the flow, its spectrum, its
+  dependence on velocity, and its phase in the cycle. Today's level lies inside the one bound and is set
+  by the takes' air.
+
+**4. A phrase page.** The real phrases on disk under a licence we may use:
+- ChoraleBricks alto (20 chorale lines with note CSVs and scores, CC BY 4.0, MIDI 55-74, never used);
+- Good-sounds' legato scales, alto and tenor (no score; `scale25.py` transcribes them).
+
+The engine's `halitus_phrase` example plays a note list with v64's data. The Python reference has no phrase
+renderer. Missing:
+- a real tenor melody with a score;
+- an anechoic real phrase (the model is dry);
+- a ChoraleBricks-to-note-list converter (a few lines).
+Not built yet.
+
 ## Round 33: the attack (Python only, 2026-12-26)
 
 **1. The attack's yardstick** (`r32/yard77.py`, files on disk only; v64 at mf on round 32's 12 notes,
