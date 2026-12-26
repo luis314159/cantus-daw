@@ -355,10 +355,10 @@ impl Workspace {
         }
         // The tab bar over the body, and the window's frame round both.
         let bar = self.float_rect(ctx, path)?.size() - device::shown(ctx, key)?.0.size();
-        let edge = frame_of(ctx) + Vec2::splat(CLEAR);
-        let room = (area.size() - edge - bar).max(Vec2::splat(1.0));
+        let clear = Vec2::splat(CLEAR);
+        let room = (area.size() - clear - bar).max(Vec2::splat(1.0));
         let size = device::resize_by(ctx, key, was.size() - bar, by, room) + bar;
-        let far = area.max - size - edge + Vec2::splat(0.5 * CLEAR);
+        let far = area.max - size - clear * 0.5;
         Some(Rect::from_min_size(was.min.min(far).max(area.min), size))
     }
 
@@ -455,16 +455,19 @@ pub fn fit_scale(ctx: &Context, shell: &crate::kit::shell::Shell, designed: Vec2
 }
 
 impl Workspace {
-    /// Where a floating tab's window is, as `set_position` and `set_size` take it back: the
-    /// window's corner and its content's size, from its leaf (egui_dock 0.21 never fills in
-    /// `WindowState::rect`).
+    /// Where a floating tab's window is, as `set_position` and `set_size` take it back: whole,
+    /// its frame round its leaf (egui_dock 0.21 never fills in `WindowState::rect`). The
+    /// leaf's size alone is the frame's 26 points short of it: a window closed and opened
+    /// again, or maximised and restored, came back smaller each time (r51:faces7).
     fn float_rect(&self, ctx: &Context, path: egui_dock::TabPath) -> Option<Rect> {
         let leaf = self.dock.leaf(path.node_path()).ok()?.rect;
-        // The window's frame sits around its leaf by the window margin.
-        let m = ctx.global_style().spacing.window_margin;
-        let corner = leaf.min - Vec2::new(m.leftf(), m.topf());
-        let r = Rect::from_min_size(corner, leaf.size());
-        r.is_positive().then_some(r)
+        // The window's frame sits around its leaf: the margin, and the stroke outside it.
+        let style = ctx.global_style();
+        let m = style.spacing.window_margin;
+        let stroke = Vec2::splat(style.visuals.window_stroke.width);
+        let corner = leaf.min - Vec2::new(m.leftf(), m.topf()) - stroke;
+        let r = Rect::from_min_size(corner, leaf.size() + frame_of(ctx));
+        leaf.is_positive().then_some(r)
     }
 }
 
