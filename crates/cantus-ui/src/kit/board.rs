@@ -1,8 +1,7 @@
 //! The parts of round 51's faces of their own (ADR 0190's way; the boards in
 //! `docs/round51/faces/`): the screw, the sunken well, the brushed
-//! plate's grain, the notch on a glass edge, the silver cap, the segment meter and the value
-//! ring. Pure geometry in screen points at scale `k`
-//! (1 = the board's size): the faces give each part its place, its size and its inks
+//! plate's grain, the silver cap, the segment meter and the value ring. Pure geometry in
+//! screen points at scale `k` (1 = the board's size): the faces give each part its place, its size and its inks
 //! (`skin::boards`), so one part serves every unit that wears it.
 
 use super::brush::{Brush, Fill};
@@ -101,14 +100,6 @@ pub fn grain_lines(b: &mut Brush, r: Rect, step: f32, light: Color32, shade: Col
         y += step;
         odd = !odd;
     }
-}
-
-/// A notch on a glass edge, pointing down at a control under it.
-pub fn notch(b: &mut Brush, x: f32, y: f32, half: f32, color: Color32) {
-    b.polygon(
-        &[pos2(x - half, y), pos2(x + half, y), pos2(x, y + half)],
-        color,
-    );
 }
 
 /// The inks of a capped knob.
@@ -264,22 +255,4 @@ pub fn ring(b: &mut Brush, c: Pos2, r: f32, v: f32, from: f32, w: f32, ink: &Rin
     b.circle_stroke(c, br, 0.8 * k, with_alpha(ink.light, 0.10));
     let d = at(c, br * 0.62, ang(v));
     b.circle(d, (br * 0.12).max(1.8 * k), Fill::Solid(ink.dot));
-}
-
-/// A printed scale round a ring: `n` marks (every fifth long) from `r` outward.
-pub fn scale(b: &mut Brush, c: Pos2, r: f32, n: usize, ink: Color32, k: f32) {
-    let n = n.max(2);
-    for i in 0..n {
-        let a = ang(i as f32 / (n - 1) as f32);
-        let big = i % 5 == 0;
-        let len = if big { 6.0 } else { 3.0 } * k;
-        let (w, al) = if big { (1.3, 1.0) } else { (0.9, 0.7) };
-        b.segment(
-            at(c, r, a),
-            at(c, r + len, a),
-            w * k,
-            with_alpha(ink, al),
-            false,
-        );
-    }
 }

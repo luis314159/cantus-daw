@@ -165,6 +165,24 @@ pub fn div_word_of(v: f32) -> &'static str {
     div_word(v.round().max(0.0) as usize)
 }
 
+/// The note value `beats` long, by its place in the table.
+pub fn div_of(beats: f64) -> usize {
+    cantus_dsp::modfx_clock::DIVISIONS
+        .iter()
+        .position(|d| (*d - beats).abs() < 1e-4)
+        .unwrap_or(cantus_dsp::modfx_clock::DIV_EIGHTH)
+}
+
+/// The song's tempo as the unit has it, or the host's while the unit rests (`shown`: whether
+/// [`Live`] takes its reading for now).
+pub fn tempo_now(host: &dyn FxHost, t: &[f32; 64], shown: bool) -> f32 {
+    if shown && t[tel::TEMPO] > 0.0 {
+        t[tel::TEMPO]
+    } else {
+        (host.transport().ticks_per_second * 60.0 / cantus_core::PPQ as f64) as f32
+    }
+}
+
 /// The same note values as English writes them, for what is not a reader's word (Fluctus's
 /// title until its own face reads [`div_word`]).
 pub const DIV_NAMES: [&str; 17] = [

@@ -3,12 +3,15 @@ face.vibrans.new = La cinta de tono
 face.vibrans.title = Tono de una nota sostenida
 face.vibrans.left = Izquierdo
 face.vibrans.right = Derecho
+face.vibrans.dry = Directo
+face.vibrans.heard = Nota que suena
 face.vibrans.note = La nota que suena ahora
 face.vibrans.note_tip = Nombrada en vivo a partir de lo que entra (La4 = 440 Hz); una raya cuando no se oye ninguna nota
 face.vibrans.cents = cents
 face.vibrans.note_on = Nota
 face.vibrans.rise = Subida
 face.vibrans.depth = Profundidad
+face.vibrans.cycle = Un ciclo
 face.vibrans.rate = Velocidad
 face.vibrans.motion = Movimiento
 face.vibrans.vibrato = Vibrato

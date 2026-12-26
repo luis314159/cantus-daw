@@ -142,12 +142,7 @@ pub(super) fn body_ui(
         sounds: tel[tel::IN_PEAK] > SILENT_DB,
     });
     let base = if shown { base } else { 0.0 };
-    // The song's tempo as the unit has it, or the host's while it rests.
-    let bpm = if shown && tel[tel::TEMPO] > 0.0 {
-        tel[tel::TEMPO]
-    } else {
-        (host.transport().ticks_per_second * 60.0 / cantus_core::PPQ as f64) as f32
-    };
+    let bpm = modfx::tempo_now(host, tel, shown);
     amp.curves.lay(ts, base, &m);
     amp.hits.chart = chart::plot(&m);
     st.display = Some(amp.hits.chart);

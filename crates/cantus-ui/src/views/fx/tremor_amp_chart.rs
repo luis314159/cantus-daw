@@ -436,23 +436,14 @@ fn title(
     let _ = match ts.lfo.rate {
         Rate::Hz(hz) => write!(buf, "{hz:.2}\u{a0}Hz"),
         Rate::Beats(beats) => {
-            let i = division(beats);
             let bpm_word = frame::tr("modfx.bpm");
-            let note = modfx::div_word(i);
+            let note = modfx::div_word(modfx::div_of(beats));
             write!(buf, "{note}\u{a0}\u{b7}\u{a0}{bpm:.0}\u{a0}{bpm_word}")
         }
     };
     let rate = Words::new(12.5, p.chart_ink).mono_strong();
     let at = (X1, TITLE);
     rate.put(b, s, m, at, 160.0, Align2::RIGHT_CENTER, Src::Str(buf));
-}
-
-/// The note value `beats` long, by its place in the table.
-fn division(beats: f64) -> usize {
-    cantus_dsp::modfx_clock::DIVISIONS
-        .iter()
-        .position(|d| (*d - beats).abs() < 1e-4)
-        .unwrap_or(cantus_dsp::modfx_clock::DIV_EIGHTH)
 }
 
 /// The sheet turns away at its ends, under the bezel's shadow and a soft glass.

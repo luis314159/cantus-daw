@@ -158,32 +158,41 @@ fn impetus_inks_hold() {
 fn vibrans_inks_hold() {
     for (room, p) in rooms(&VIBRANS_ROOMS, VibransPal::between) {
         let f = "vibrans";
-        let fill = mix(p.lcd_bot, p.wave, 0.10);
+        // The card where its light makes it palest, the LCD where its lamp is.
+        let card = mix(p.card, p.white, 0.05);
+        let pane = if p.light {
+            p.lcd0
+        } else {
+            mix(p.lcd0, p.lamp, 0.16)
+        };
         for (what, ink, ground) in [
-            ("label on the lower glass", p.label, p.gl_bot),
-            ("dim words on the glass", p.dim, p.gl_bot),
+            ("card title", p.label, card),
+            ("dim words on the card", p.dim, card),
+            ("label on the lower glass", p.label, p.gl0),
+            ("label at the glass's foot", p.label, p.gl1),
+            ("Depth's name", p.ink, p.gl0),
+            ("scale on the lower glass", p.scale, p.gl0),
+            ("scale at the glass's foot", p.scale, p.gl1),
             ("value in its well", p.ink, p.well),
             ("unit in its well", p.dim, p.well),
-            ("card title", p.label, p.card),
-            ("scale numbers", p.scale, p.gl_bot),
-            ("LCD axis words", p.l_ax, p.lcd_bot),
-            ("LCD chip words", p.l_ink, p.chip),
-            ("LCD chip label", p.l_ax, p.chip),
-            ("note-on words", p.l_hi, p.lcd_top),
-            ("chosen key", p.btn_on_ink, p.acc),
-            ("key not chosen", p.label, p.btn),
+            ("the LCD's axis words", p.ax, pane),
+            ("the LCD's axis words at its foot", p.ax, p.lcd1),
+            ("a measure on the LCD", p.l_ink, pane),
+            ("chosen key", p.on_ink, p.on0),
+            ("chosen key's foot", p.on_ink, p.on1),
+            ("key not chosen", p.label, p.btn0),
+            ("key not chosen, its foot", p.label, p.btn1),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("left trace", p.wave, p.lcd_bot),
-            ("right trace", p.wave2, p.lcd_bot),
-            ("left trace in the depth's fill", p.wave, fill),
-            ("right trace in the depth's fill", p.wave2, fill),
-            ("ring arc on the glass", p.acc, p.gl_bot),
+            ("left trace", p.wave, pane),
+            ("right trace", p.wave2, pane),
+            ("left trace at the LCD's foot", p.wave, p.lcd1),
+            ("right trace at the LCD's foot", p.wave2, p.lcd1),
+            ("the dry note", p.l_ink, p.lcd1),
+            ("ring arc on the glass", p.acc, p.gl0),
             ("ring arc on its track", p.acc, p.track),
-            ("glyph and notch", p.acc_t, p.gl_bot),
-            ("printed rule", p.rule, p.gl_top),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }

@@ -6,7 +6,8 @@
 Every board script keeps its three rooms in `THEMES` (slate, night, paper) and the colours
 every room shares as module constants (the displays stay dark in every theme). A theme's
 value is a colour (`"#rrggbb"`), a number, a pair (colour, alpha) — the field and its
-`_a` — or a tuple of colours (`name0`, `name1`, …) with at most one number (`name_a`).
+`_a` — or a tuple of colours (`name0`, `name1`, …) with at most one number (`name_a`), or
+of numbers only (`name0`, `name1`, …).
 `EXTRA` below adds the literal colours a board's drawing code uses inline.
 
 A unit in `POLISHED` takes its colours from its second-pass board (`r51polish/`).
@@ -51,13 +52,14 @@ EXTRA = {
                    unlit1="#14392d", unlit2="#0a1f18", jewel_rim0="#e4e8e4", jewel_rim1="#949b96",
                    jewel_rim2="#535a55", jewel_hole="#0b0f0d", screw_slot="#171a1c",
                    black="#000000", white="#ffffff"),
-    "vibrans": dict(black="#000000", white="#ffffff"),
+    # The polished board: the light behind the LCD.
+    "vibrans": dict(lamp="#6f66e8", black="#000000", white="#ffffff"),
     "fluctus": dict(black="#000000", white="#ffffff"),
 }
 ROOMS = ("slate", "night", "paper")
 # Units whose approved board is the polished one (`tools/design/r51polish/<unit>.py`); the
 # header and the footer are the frame's, so the board's own paint for them is left out.
-POLISHED = ("tonsor", "impetus", "tremor")
+POLISHED = ("tonsor", "impetus", "tremor", "vibrans")
 FRAMES = ("SHELL_INK", "SHELL_DIM", "SHELL_WELL", "SHELL_EDGE", "FOOT", "BAR")
 
 
@@ -89,8 +91,11 @@ def flat(name, v, cols, nums):
         else:
             for i, c in enumerate(hexes):
                 cols[f"{n}{i}"] = c
-        if rest:
+        if hexes and rest:
             nums[n + "_a"] = float(rest[0])
+        elif len(rest) > 1:
+            for i, x in enumerate(rest):
+                nums[f"{n}{i}"] = float(x)
 
 
 def board(unit):

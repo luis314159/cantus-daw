@@ -3,12 +3,15 @@ face.vibrans.new = The pitch ribbon
 face.vibrans.title = Pitch on a held note
 face.vibrans.left = Left
 face.vibrans.right = Right
+face.vibrans.dry = Dry
+face.vibrans.heard = Note heard
 face.vibrans.note = The note heard now
 face.vibrans.note_tip = Named live from what comes in (A4 = 440 Hz); a dash when no note is heard
 face.vibrans.cents = cents
 face.vibrans.note_on = Note on
 face.vibrans.rise = Rise
 face.vibrans.depth = Depth
+face.vibrans.cycle = One cycle
 face.vibrans.rate = Rate
 face.vibrans.motion = Motion
 face.vibrans.vibrato = Vibrato
