@@ -1223,7 +1223,9 @@ fn wall(
         ("clip", "fx.max.clip", &pct),
     ];
     for (i, (key, label, pill)) in row.iter().enumerate() {
-        let e = small(key, label, bx + 52.0 + i as f32 * 74.0, by + 244.0);
+        // A point under the board's 244: «RÁPIDO»'s accent keeps 0.3 em from STEREO LINK's
+        // baseline (check_titles), in both languages alike.
+        let e = small(key, label, bx + 52.0 + i as f32 * 74.0, by + 245.0);
         let r = enc_ui(ui, s, m, p, host, &e, *pill, false);
         match i {
             0 => hits.look = r,
