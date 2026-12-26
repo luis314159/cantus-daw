@@ -70,3 +70,22 @@ Both are in `locales/areas/face_fragor.{en,es}.txt`.
   - no hyphen before a digit;
   - no word's rectangle over another's;
   - and the legend is painted.
+
+## Reading pass (before the first build)
+
+Fixed in `f50177e97`:
+- **Bypass:** the head reads silence.
+  - Both meters show «—» and their LEDs go dark.
+  - The cycle loses its peak dot and is drawn at the rest level.
+  - The tubes and the pedals' lamps go to rest.
+  - Done with `host.bypassed()`, in `fragor_choice.rs` `head_body`.
+- **One frame of data:** the cycle's «dBFS» label now names the level its curves were computed at. Before, a newer level could still be computing (`fragor_view.rs` `shown`).
+- **Modulation rings:** on the panel the first ring sits 3.5 pt past the dots, at 33.9 pt (it was 35.1). Its foot clears the value's box by 4.4 pt and its top sits 7.6 pt under the name. The ends' knobs are unchanged.
+- **Double-click on the slide and toggle:** it now sets their default (it toggled twice before).
+- **e2e:** new `the_bypassed_head_reads_nothing`.
+
+Left as the board has them, for the owner's eye:
+- **Glass margins:** the right one is 10 pt (the dB scale ends at 1090) and the cycle's «0» is 7 pt in.
+- **The panel's bottom row:** it has three baselines, 322 for the scales, 328 for the rates and 334 for the values.
+- **Meters and tubes:** after a note they fall or settle to rest; they do not hold.
+- **Two neighbouring rings:** when both Gate and Input are modulated, their rings come 2.2 pt apart.
