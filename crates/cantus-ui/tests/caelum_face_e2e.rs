@@ -366,7 +366,9 @@ fn the_astrolabe_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     for w in [
         "First voice +7 st",
-        "· Second voice −12 st, level 50 %",
+        // The dot stands between the voices, a word of its own with a hair more on each side.
+        "·",
+        "Second voice −12 st, level 50 %",
         "+14 st",
         "+28 st",
         "−24 st",
@@ -374,6 +376,15 @@ fn the_astrolabe_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     ] {
         assert!(r.has(w), "«{w}»: {:?}", r.all());
     }
+    // The two voices on one line, the dot clear of both.
+    let voice = |name: &str| {
+        let line = |t: &str| t == name || (t.starts_with(name) && t.contains(" st"));
+        let at = r.words.iter().find(|(t, _)| line(t)).map(|(_, x)| *x);
+        at.unwrap_or_else(|| panic!("{name}: {:?}", r.all()))
+    };
+    let [first, dot, second] = ["First voice", "\u{b7}", "Second voice"].map(voice);
+    assert!(first.right() < dot.left(), "{first:?} {dot:?}");
+    assert!(dot.right() < second.left(), "{dot:?} {second:?}");
     for _ in 0..5 {
         r.app.undo();
     }
