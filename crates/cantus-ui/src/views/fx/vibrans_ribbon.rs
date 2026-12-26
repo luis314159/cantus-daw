@@ -556,7 +556,7 @@ fn marks(
     match vs.lfo.rate {
         Rate::Beats(_) => {
             let i = host_div(vs);
-            let _ = write!(buf, "{} \u{b7} {ms:.0} ms", modfx::DIV_NAMES[i]);
+            let _ = write!(buf, "{} \u{b7} {ms:.0} ms", modfx::div_word(i));
         }
         Rate::Hz(_) => {
             let _ = write!(buf, "{ms:.0} ms \u{b7} {:.2} Hz", g.hz);
@@ -586,12 +586,12 @@ fn marks(
     chip(b, s, m, p, (dx + 8.0, CY), "face.vibrans.depth", buf);
 }
 
-/// The note value a synced vibrato runs at (an index into `DIV_NAMES`).
+/// The note value a synced vibrato runs at (an index into `DIV_KEYS`).
 fn host_div(vs: &VibransSettings) -> usize {
     let Rate::Beats(beats) = vs.lfo.rate else {
         return 0;
     };
-    (0..modfx::DIV_NAMES.len())
+    (0..modfx::DIV_KEYS.len())
         .min_by(|&a, &b| {
             let da = (cantus_dsp::modfx_clock::division_beats(a as f32) - beats).abs();
             let db = (cantus_dsp::modfx_clock::division_beats(b as f32) - beats).abs();
@@ -1191,10 +1191,10 @@ fn vibrato(
     let synced = modfx::synced(host);
     let rate_scale: [(f32, &str); 4] = if synced {
         [
-            (0.0, modfx::DIV_NAMES[0]),
-            (3.0 / 16.0, modfx::DIV_NAMES[3]),
-            (11.0 / 16.0, modfx::DIV_NAMES[11]),
-            (1.0, modfx::DIV_NAMES[16]),
+            (0.0, modfx::div_word(0)),
+            (3.0 / 16.0, modfx::div_word(3)),
+            (11.0 / 16.0, modfx::div_word(11)),
+            (1.0, modfx::div_word(16)),
         ]
     } else {
         // The rate's knob is logarithmic, 0.2 … 15 Hz.

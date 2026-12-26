@@ -51,7 +51,7 @@ use cantus_dsp::delay::sync;
 pub use view::{
     bpm_of, demo_feed, demo_setup, dragged_to, echoes, heard_at, held, nearest_note, note_name,
     note_of, note_pill, pass_gain, preview, repeats_heard, settings, span_for, synced_ms, Echo,
-    Heard, Plot, Side, DIV_KEYS, NOTE_KEYS, REF_HZ,
+    Heard, Plot, Side, NOTE_KEYS, REF_HZ,
 };
 
 pub(crate) const KIND: EffectKind = EffectKind::Delay;

@@ -871,14 +871,12 @@ fn legend(
 fn rate_words(host: &dyn FxHost, ps: &PhasisSettings, buf: &mut String) {
     let spec = host.spec();
     if spec.get("sync") >= 0.5 {
-        let names = &modfx::DIV_NAMES;
-        let i = (spec.get("div").round().max(0.0) as usize).min(names.len() - 1);
         let tempo = host.telemetry()[tel::TEMPO];
         let tempo = if tempo > 0.0 { tempo } else { 120.0 };
         let _ = write!(
             buf,
             "{} \u{b7} {tempo:.0} {}",
-            names[i],
+            modfx::div_word_of(spec.get("div")),
             frame::tr("modfx.bpm")
         );
     } else if let cantus_dsp::modfx_lfo::Rate::Hz(hz) = ps.lfo.rate {

@@ -215,6 +215,28 @@ fn the_head_stands_where_the_unit_is() {
     }
 }
 
+/// A dotted note value is written in the reader's language — D, in Spanish P (puntillo) —
+/// wherever the family writes one: its word, a control's readout, the inspector's line.
+#[test]
+fn a_dotted_note_is_written_in_the_readers_language() {
+    use cantus_ui::i18n::{set_thread_locale, Locale};
+    use cantus_ui::views::fx::modfx;
+    let mut spec = EffectSpec::new(EffectKind::Tremolo);
+    spec.set("sync", 1.0);
+    spec.set("div", 9.0);
+    for (lang, dotted, triplet) in [(Locale::En, "1/8D", "1/8T"), (Locale::Es, "1/8P", "1/8T")] {
+        set_thread_locale(lang);
+        assert_eq!(modfx::div_word(9), dotted);
+        assert_eq!(modfx::div_word(13), triplet);
+        assert_eq!(modfx::div_word(99), "1/32", "held inside the table");
+        let mut pill = String::new();
+        modfx::div_pill(9.0, &mut pill);
+        assert_eq!(pill, dotted);
+        assert_eq!(modfx::RateWords(&spec).to_string(), dotted);
+    }
+    set_thread_locale(Locale::En);
+}
+
 #[test]
 fn every_factory_preset_names_real_keys_and_is_in_both_languages() {
     for (label, values) in cantus_ui::views::fx::factory_presets(cantus_core::EffectKind::Tremolo) {
