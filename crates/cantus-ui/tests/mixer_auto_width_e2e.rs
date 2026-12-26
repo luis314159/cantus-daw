@@ -760,11 +760,38 @@ fn check_strip(r: &mut Rig, i: usize, at: &str) {
     }
 }
 
-/// The best of a few runs of twenty frames.
+/// One frame's cost in ms: built, then tessellated.
 fn cost(r: &mut Rig) -> f64 {
+    let ppp = r.ctx.pixels_per_point();
     let t = std::time::Instant::now();
-    r.idle(20);
-    t.elapsed().as_secs_f64() / 20.0
+    r.idle(1);
+    std::hint::black_box(r.ctx.tessellate(r.shapes().to_vec(), ppp));
+    t.elapsed().as_secs_f64() * 1e3
+}
+
+fn middle(mut v: Vec<f64>) -> f64 {
+    v.sort_by(f64::total_cmp);
+    v[v.len() / 2]
+}
+
+/// Two desks a frame each in turn, `n` times: the middle frame of each, and the middle of
+/// the ratios and of the differences pair by pair — what the machine does beside them falls
+/// on both frames of a pair.
+fn beside(a: &mut Rig, b: &mut Rig, n: usize) -> [f64; 4] {
+    let pairs: Vec<(f64, f64)> = (0..n).map(|_| (cost(a), cost(b))).collect();
+    let of = |f: fn(&(f64, f64)) -> f64| middle(pairs.iter().map(f).collect());
+    [
+        of(|p| p.0),
+        of(|p| p.1),
+        of(|p| p.0 / p.1),
+        of(|p| p.0 - p.1),
+    ]
+}
+
+fn compact(r: &mut Rig) {
+    mixer::set_width_mode(&mut r.app, mixer::layout::WidthMode::Compact);
+    still(r);
+    assert_eq!(step(r), Step::Compact);
 }
 
 /// What the new widths cost, timed beside the desk of today (Compact at 32 pt, its empty
@@ -772,27 +799,69 @@ fn cost(r: &mut Rig) -> f64 {
 #[test]
 fn the_wide_strips_cost_a_frame_little_more_than_todays() {
     let _one = serial();
-    // Measured 1.09 to 1.21 with 9 tracks and 0.98 to 1.02 with 60; the bounds leave a loaded
-    // runner's noise.
-    for (n, most) in [(9usize, 1.35f64), (60, 1.20)] {
+    // 30 runs beside two builds, the processor at 97–100 %: with 9 tracks 1.138 to 1.158, the
+    // median 1.147; with 60 (Compact on both sides) 0.993 to 1.028, the median 1.006. What is
+    // left up to the limit is a runner's. (The fastest of 15 rounds of twenty frames read
+    // 1.13 to 1.29 for the same work.)
+    for (n, most) in [(9usize, 1.20f64), (60, 1.10)] {
         let (mut auto, _a) = rig(n);
         let (mut today, _b) = rig(n);
-        mixer::set_width_mode(&mut today.app, mixer::layout::WidthMode::Compact);
-        still(&mut today);
-        assert_eq!(step(&today), Step::Compact);
-        let (mut a, mut b) = (f64::MAX, f64::MAX);
-        // (Always as many rounds: stopping at the first good one would flatter the figure.)
-        for _ in 0..15 {
-            a = a.min(cost(&mut auto));
-            b = b.min(cost(&mut today));
-        }
-        let ratio = a / b;
+        compact(&mut today);
+        let [a, b, ratio, _] = beside(&mut auto, &mut today, 300);
         println!(
-            "{n} tracks: {:?} {:.2} ms, Compact {:.2} ms a frame, {ratio:.2} times",
+            "{n} tracks: {:?} {a:.2} ms, Compact {b:.2} ms a frame, ratio {ratio:.3}",
             step(&auto),
-            a * 1e3,
-            b * 1e3
         );
         assert!(ratio <= most, "{n} tracks: {ratio:.2} times today's frame");
+    }
+}
+
+/// Where the wide strips' time goes: the same desk without its EQ, its sends, its inserts,
+/// each beside the whole one. A report, not a gate. (r51: of 1.6 ms more than Compact's, the
+/// EQ's curves 0.4, the sends 0.1 to 0.3 and the inserts 0 to 0.2; the rest is the wider
+/// strip itself.)
+#[test]
+#[ignore = "a report: run alone with --nocapture"]
+fn where_the_wide_strips_time_goes() {
+    let _one = serial();
+    let without = |part: &str| {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut p = desk51::song(9);
+        for s in &mut p.strips {
+            match part {
+                "eq" => s.eq = Default::default(),
+                "sends" => s.sends.clear(),
+                "inserts" => s.effects.clear(),
+                "all three" => {
+                    s.eq = Default::default();
+                    s.sends.clear();
+                    s.effects.clear();
+                }
+                _ => {}
+            }
+        }
+        let mut r = Rig::in_dir(tmp.path(), Some(p));
+        r.size = vec2(1920.0, 1080.0);
+        r.pointer = AWAY;
+        r.app.workspace.reveal(Pane::Mixer);
+        still(&mut r);
+        (r, tmp)
+    };
+    for part in ["nothing", "eq", "sends", "inserts", "all three"] {
+        for narrow in [false, true] {
+            let (mut whole, _a) = without("nothing");
+            let (mut less, _b) = without(part);
+            if narrow {
+                compact(&mut whole);
+                compact(&mut less);
+            }
+            let at = (step(&whole), step(&less));
+            let [a, _, _, more] = beside(&mut whole, &mut less, 300);
+            println!(
+                "{at:?} without {part}: {more:+.3} ms of {a:.2}, shapes {} of {}",
+                whole.shapes().len() as i64 - less.shapes().len() as i64,
+                whole.shapes().len(),
+            );
+        }
     }
 }

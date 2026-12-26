@@ -80,5 +80,6 @@ their EQ and their sends.
   nothing moves under the pointer, with a button down, while a name is typed, or on the mixer's own
   «+»; an edge dragged; a choice kept through added tracks and a restart, and a file from before;
   the mixer on its own; every control hit where it is drawn at the six widths and three heights;
-  a frame's cost beside today's Compact desk.
+  a frame's cost beside today's Compact desk, the two in turn (30 runs on a loaded PC: 1.15 times
+  with nine tracks at 124 pt, held under 1.20; the same with sixty, held under 1.10).
 - `tests/slate_window_golden.rs`: the maximised mixer did not move by a pixel.
