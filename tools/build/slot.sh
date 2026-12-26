@@ -61,7 +61,16 @@ while :; do
     fi
     read -r pid t _ < "$l/owner" 2>/dev/null || { pid=""; t=""; }
     now=$(date +%s)
-    if [ -n "$t" ] && { [ $((now - t)) -gt 10800 ] || ! alive "$l" "$pid"; }; then
+    # A holder whose Windows pid is known is judged by that alone: a long build is not a dead
+    # one (round 51: a live 3-hour round lost its slot and three builds ran on two). The age
+    # limit stays only for a lock written without one.
+    if [ -s "$l/winpid" ]; then
+      stale=0; alive "$l" "$pid" || stale=1
+    else
+      stale=0; { [ -n "$t" ] && [ $((now - t)) -gt 10800 ]; } && stale=1
+      { [ -n "$pid" ] && ! alive "$l" "$pid"; } && stale=1
+    fi
+    if [ -n "$t" ] && [ "$stale" = 1 ]; then
       rm -rf "$l"
     fi
   done
