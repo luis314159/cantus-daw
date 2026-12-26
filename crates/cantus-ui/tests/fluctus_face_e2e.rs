@@ -7,7 +7,8 @@
 //!   tension — each change undone in one step;
 //! - a factory shape is put on the curve in one step of undo; *Save shape* writes the curve
 //!   as a file of the user's own, shown under *Mine*, and choosing it puts it back;
-//! - the grid's keys choose where a point lands;
+//! - the grid's keys choose where a point lands; a point goes with the pointer from where it
+//!   was taken, never a jump; a segment that holds its level does not bend;
 //! - what is out of use says why and takes no hand: Tension on a segment that holds its
 //!   level, Sensitivity and where *Audio* listens in the other two triggers;
 //! - the song played through the real engine: the head and its bead are the engine's own
@@ -55,6 +56,8 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
     TURN.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+#[path = "fluctus_face/gestures.rs"]
+mod gestures;
 #[path = "fluctus_face/picture.rs"]
 mod picture;
 
@@ -66,6 +69,8 @@ struct Rig {
     fx: EffectId,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// The pointer's picture it asked for.
+    cursor: egui::CursorIcon,
 }
 
 impl Rig {
@@ -110,6 +115,7 @@ impl Rig {
             strip,
             fx,
             words: Vec::new(),
+            cursor: egui::CursorIcon::Default,
         };
         r.frames(4);
         (r, proc)
@@ -137,6 +143,7 @@ impl Rig {
                 _ => {}
             }
         }
+        self.cursor = out.platform_output.cursor_icon;
         self.words.clear();
         for c in &out.shapes {
             walk(&c.shape, &mut self.words);
