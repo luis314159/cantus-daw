@@ -160,7 +160,7 @@ fn curves(c: &mut Cache, s: &BoardSettings, db: i32, now: f64) -> (Curves, bool)
             // No thread to be had: compute here, once.
             let mut dsp = Fragor::new(SR);
             c.curves = compute(&mut dsp, s, cantus_dsp::math::db_to_gain(db as f32));
-            c.key = Some(key);
+            c.key = Some(key.clone());
         }
     }
     // Busy while a picture is being made or one is owed: a level that changed inside the

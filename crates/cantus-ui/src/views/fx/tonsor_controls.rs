@@ -17,7 +17,7 @@ use crate::views::fx::host::FxHost;
 use crate::views::fx::{board_parts as parts, controls, frame};
 use cantus_dsp::math::{db_to_gain, log10};
 use cantus_dsp::tonsor::TonsorSettings;
-use egui::{pos2, vec2, Align2, Pos2, Rect, Response, Sense, Vec2};
+use egui::{vec2, Align2, Pos2, Rect, Response, Sense, Vec2};
 use std::fmt::Write as _;
 
 // ---- the ceiling's handle ----------------------------------------------------------------
