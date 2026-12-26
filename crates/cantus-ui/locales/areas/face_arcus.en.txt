@@ -2,7 +2,7 @@
 face.arcus.new = Bow
 face.arcus.bow = The bow
 face.arcus.raucous = raucous
-face.arcus.speaks = it speaks
+face.arcus.speaks = speaks
 face.arcus.surface = surface
 face.arcus.plucked = The bow is off the string
 face.arcus.bridge = bridge

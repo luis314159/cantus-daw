@@ -466,7 +466,8 @@ fn shown(
 }
 
 /// A macro of the bands: the face's knob at (`cx`, `cy`), its value beside it under the
-/// name the band writes there; `said` is that name.
+/// name the band writes there; `said` is that name. The cell holds both (the kit cuts what a
+/// cell paints outside it), so the band puts the name, the macro's source, over it.
 pub(super) fn macro_knob(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
@@ -476,7 +477,10 @@ pub(super) fn macro_knob(
     (cx, cy): (f32, f32),
 ) {
     const R: f32 = 20.0;
-    const CELL: f32 = 56.0;
+    /// The cell, from the knob's scale to its value's end, and its height; the knob's middle
+    /// in it.
+    const CELL: (f32, f32) = (98.0, 56.0);
+    const MID: f32 = 28.0;
     let k = c.m.k;
     let paint = |b: &mut Brush, _: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let (v, d) = bd::look(l).map_or((0.0, 0.0), |q| (q.value, q.default));
@@ -495,13 +499,13 @@ pub(super) fn macro_knob(
     };
     // It is typed where it is read, beside the knob.
     fn typed(r: Rect, _: &Style) -> Rect {
-        let k = r.width() / CELL;
-        Rect::from_min_size(r.center() + vec2(30.0, 0.0) * k, vec2(56.0, 18.0) * k)
+        let k = r.height() / CELL.1;
+        let min = pos2(r.left() + (MID + 30.0) * k, r.center().y);
+        Rect::from_min_size(min, vec2(40.0, 18.0) * k)
     }
-    let half = CELL * 0.5;
     let ctl = Ctl {
         key,
-        rect: c.m.r(cx - half, cy - half, CELL, CELL),
+        rect: c.m.r(cx - MID, cy - MID, CELL.0, CELL.1),
         value: typed,
         paint: &paint,
         tip: None,
@@ -557,8 +561,9 @@ pub(super) fn under(
 /// The two radii [`beside`] draws: the hero's (Dynamic) and the others'.
 pub(super) const HERO: f32 = 18.0;
 pub(super) const SIDE: f32 = 15.0;
-/// How wide [`beside`]'s well is.
-const SIDE_WELL: f32 = 52.0;
+/// How wide [`beside`]'s well is: «2.00 ×», the longest its knobs read, with 5 clear at
+/// each side.
+const SIDE_WELL: f32 = 50.0;
 
 /// Where [`beside`] puts a knob: its middle, its radius, and where the names and the wells
 /// of its column begin.

@@ -225,7 +225,7 @@ pub(super) fn bow(
         let word = t(name);
         let wd = sans(11.0, c.p.gls_ink, *name == "face.arcus.speaks");
         let w = tw(ui.ctx(), c, &wd, &word);
-        let (up, down) = ink(&word);
+        let (up, down) = ink(c, &word);
         let r = c.m.r(x - w * 0.5, y - up, w, up + down);
         hits.names.push((*name, r));
         hits.read(name, word);
@@ -353,9 +353,10 @@ fn diagram(
     }
 }
 
-/// How far `word`'s letters reach over and under their line at 11 points: a name is clear of
-/// the curves by its own ink, not by a line's height.
-fn ink(word: &str) -> (f32, f32) {
+/// How far `word`'s letters reach over and under their line at 11 points, on the board (its
+/// lettering steps by eighths, so it is not quite the board's size at every scale): a name
+/// is clear of the curves by its own ink, not by a line's height.
+fn ink(c: &Cx<'_>, word: &str) -> (f32, f32) {
     let up = |ch: char| match ch {
         '\u{e1}' | '\u{e9}' | '\u{ed}' | '\u{f3}' | '\u{fa}' => 9.0,
         'b' | 'd' | 'f' | 'h' | 'k' | 'l' | 't' | 'i' | 'j' => 8.0,
@@ -364,14 +365,15 @@ fn ink(word: &str) -> (f32, f32) {
     };
     let down = word.contains(['g', 'j', 'p', 'q', 'y']);
     let over = word.chars().map(up).fold(6.0, f32::max);
-    (over, if down { 2.5 } else { 0.0 })
+    let q = c.m.tk / c.m.k * c.s.t.text_scale;
+    (over * q, if down { 2.5 * q } else { 0.0 })
 }
 
 /// The names of the diagram's regions, each where nothing is drawn (its middle and its
 /// line, board points): over the wedge the string is raucous, in it it speaks, under it only
 /// its surface sounds. A name stays where it was while the bow moves clear of it, and a
-/// region too thin for its name goes without (*it speaks* at a low dynamic): a name is
-/// never cut, and never over a curve or the point.
+/// region too thin for its name goes without (*speaks* at a low dynamic): a name is never
+/// cut, never over a curve or the point, and ends 4 points short of the plot's right edge.
 #[allow(clippy::too_many_arguments)]
 fn names(
     ctx: &egui::Context,
@@ -389,11 +391,14 @@ fn names(
         ("face.arcus.speaks", (0.80, 0.33)),
         ("face.arcus.surface", (0.24, 0.20)),
     ];
-    /// The air round a name's letters; the point's own halo; how far a name may stand past
-    /// the plot, on the glass's margin.
+    /// The air round a name's letters; the point's own halo, and its least (its glow is 9);
+    /// how far a name may stand past the plot's top, on the glass's margin; how far from the
+    /// plot's right edge its letters end.
     const GAP: f32 = 2.0;
     const HALO: f32 = 10.0;
+    const GLOW: f32 = 9.2;
     const OVER: f32 = 4.0;
+    const EDGE: f32 = 4.0;
     /// The places tried, across and up.
     const GRID: (usize, usize) = (48, 32);
     let mut out = Vec::with_capacity(3);
@@ -401,11 +406,11 @@ fn names(
         let wd = sans(11.0, c.p.gls_ink, i == 1);
         let word = t(key);
         let half = tw(ctx, c, &wd, &word) * 0.5;
-        let (up, down) = ink(&word);
-        let clear = |(x, y): (f32, f32)| {
+        let (up, down) = ink(c, &word);
+        let clear = |(x, y): (f32, f32), halo: f32| {
             let (l, r) = (x - half - GAP, x + half + GAP);
             let (top, foot) = (y - up - GAP, y + down + GAP);
-            if l < a.x.0 || r > a.x.1 + OVER || top < a.y.0 - OVER || foot > a.y.1 {
+            if l < a.x.0 || r > a.x.1 - EDGE + GAP || top < a.y.0 - OVER || foot > a.y.1 {
                 return false;
             }
             let on = |px: f32, y0: f32, y1: f32| l < px && px < r && top < y1 && y0 < foot;
@@ -414,8 +419,8 @@ fn names(
                     dx.clamp(l + GAP, r - GAP) - dx,
                     dy.clamp(top + GAP, foot - GAP) - dy,
                 );
-                let halo = near.0.hypot(near.1) < HALO;
-                halo || on(dx, dy, a.y.1) || (top < dy && dy < foot && l < dx)
+                let near = near.0.hypot(near.1) < halo;
+                near || on(dx, dy, a.y.1) || (top < dy && dy < foot && l < dx)
             }) || contact.is_some_and(|px| on(px, a.y.0, a.y.1));
             if crossed {
                 return false;
@@ -433,19 +438,37 @@ fn names(
             a.x.0 + want.0 * (a.x.1 - a.x.0),
             a.y.1 - want.1 * (a.y.1 - a.y.0),
         );
-        let kept = face.names[i].filter(|q| live && clear(*q));
-        let place = kept.or_else(|| clear(own).then_some(own)).or_else(|| {
+        let kept = face.names[i].filter(|q| live && clear(*q, GLOW));
+        let place = kept.or_else(|| clear(own, HALO).then_some(own));
+        let place = place.or_else(|| {
             let mut best: Option<(f32, (f32, f32))> = None;
             for n in 0..(GRID.0 * GRID.1) {
                 let u = ((n % GRID.0) as f32 + 0.5) / GRID.0 as f32;
                 let v = ((n / GRID.0) as f32 + 0.5) / GRID.1 as f32;
                 let q = (a.x.0 + u * (a.x.1 - a.x.0), a.y.0 + v * (a.y.1 - a.y.0));
                 let far = (q.0 - own.0).hypot(q.1 - own.1);
-                if best.is_none_or(|(d, _)| far < d) && clear(q) {
+                if best.is_none_or(|(d, _)| far < d) && clear(q, HALO) {
                     best = Some((far, q));
                 }
             }
             best.map(|(_, q)| q)
+        });
+        // Between the point and the right edge the wedge is hardly taller than its name: a
+        // place there falls between the grid's, so each is looked for across the wedge.
+        let place = place.or_else(|| {
+            let steps = if i == 1 { 0..65 } else { 0..0 };
+            let columns = steps.filter_map(|n| {
+                let x = a.x.1 - EDGE - 0.02 - 0.25 * n as f32 - half;
+                let (l, r) = (x - half - GAP, x + half + GAP);
+                let over = a.py(at(a.beta(l)).1).max(a.py(at(a.beta(r)).1));
+                let under = a.py(at(a.beta(l)).0).min(a.py(at(a.beta(r)).0));
+                let (top, foot) = (over + GAP + up, under.min(a.y.1) - GAP - down);
+                (foot > top).then_some((x, top, foot))
+            });
+            let mut spots = columns.flat_map(|(x, top, foot)| {
+                (0..9).map(move |v| (x, top + (foot - top) * (v as f32 + 0.5) / 9.0))
+            });
+            spots.find(|q| clear(*q, GLOW))
         });
         face.names[i] = place;
         if let Some(q) = place {

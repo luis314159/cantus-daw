@@ -577,7 +577,9 @@ fn bow(
     // one line, its names and its wells on another.
     let mid = y + (h - BOW) * 0.5;
     let hits = &mut face.hits;
-    let (a, z) = (x + 213.0, x + 321.0);
+    // A modulated number's ring ends 9.4 out of its knob: its name and its well stand 4.6
+    // clear of it or more, and the first column's wells 6 clear of the second's rings.
+    let (a, z) = (x + 213.0, x + 326.0);
     for (key, cx, cy, r) in [
         ("dyn", a, 55.0, HERO),
         ("bow.pos", a, 109.0, SIDE),
@@ -587,8 +589,8 @@ fn bow(
         let how = SideAt {
             at: (cx, mid + cy),
             r,
-            names: if cx == a { x + 243.0 } else { x + 347.0 },
-            room: if cx == a { 56.0 } else { 62.0 },
+            names: if cx == a { x + 245.0 } else { x + 355.0 },
+            room: if cx == a { 56.0 } else { 61.0 },
         };
         beside(app, ui, c, hits, key, how);
     }

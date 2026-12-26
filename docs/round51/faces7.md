@@ -315,8 +315,9 @@ cross-tunings):
   axis' edge, and the read-out keeps the true number.
 - **Passing gestures** leave the axis by nature and stand at its edge too: a landing (× 1.12), a
   chop (2.5 times the highest force), a tremolo's and a spiccato's strokes and every lift, through 0.
-- *It speaks* has no room between the curves at the lowest dynamics, in English: it is not written
-  there. No name is cut or laid over a curve.
+- *Speaks* has no room between the curves at the lowest dynamics: it is not written there. From
+  the default dynamic up it is, on the four instruments, 4 points or more short of the plot's
+  right edge. No name is cut or laid over a curve.
 - Held by `tests/arcus_face_e2e.rs`: `the_force_axis_holds_every_force_the_engine_bows_with` and
   `a_region_s_name_is_whole_in_its_region_or_not_there`. The table comes from the same formula
   computed apart, before the first build.

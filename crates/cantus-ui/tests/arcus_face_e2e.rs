@@ -16,7 +16,9 @@
 //!   reports, on the four instruments; a tremolo's strokes sit under the wedge; a pluck has
 //!   no bow; the vibrato drawn is the vibrato played (its delay, its depth, its rate). The
 //!   force's axis holds every force the voice's bowing gives, with the knobs at their ends;
-//!   a region's name is whole and in its region, or not there.
+//!   a region's name is whole and in its region, or not there. Under a held note the point
+//!   and the wedge follow the Dynamic knob to where the engine takes the bow.
+//! - A macro's value is painted whole, its unit too, at every scale and in both languages.
 //! - A click places the bow's point on the diagram and the pluck's on its string, one step
 //!   each; on the scene a click moves nothing, and nowhere does the button held in place. A
 //!   double-click is one undo step wherever it lands, its first click in it.
@@ -61,6 +63,7 @@ struct Rig {
     ctx: egui::Context,
     t: f64,
     track: TrackId,
+    screen: egui::Vec2,
 }
 
 const SIZE: egui::Vec2 = egui::Vec2::new(1700.0, 1100.0);
@@ -87,6 +90,7 @@ impl Rig {
             ctx,
             t: 0.0,
             track,
+            screen: SIZE,
         };
         r.app.open_inst_editor(track);
         r.app.inst.view = View::Play;
@@ -99,23 +103,52 @@ impl Rig {
     }
 
     /// One frame with `events`, the modifiers held first (as egui-winit sends them).
-    fn frame_mods(&mut self, mut events: Vec<egui::Event>, modifiers: egui::Modifiers) {
+    fn frame_mods(&mut self, events: Vec<egui::Event>, modifiers: egui::Modifiers) {
+        self.shapes(events, modifiers);
+    }
+
+    /// The same frame, and what it painted.
+    fn shapes(
+        &mut self,
+        mut events: Vec<egui::Event>,
+        modifiers: egui::Modifiers,
+    ) -> Vec<egui::epaint::ClippedShape> {
         events.insert(0, egui::Event::ModifiersChanged(modifiers));
         let mut buf = vec![0f32; 800 * 2];
         self.proc_.process(&mut buf, 2);
         self.t += 1.0 / 60.0;
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events,
             ..Default::default()
         };
         let app = &mut self.app;
-        self.ctx
-            .run_ui(input, |ui| app.frame(ui))
-            .textures_delta
-            .clear();
+        let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
+        out.textures_delta.clear();
+        out.shapes
+    }
+
+    /// The words painted with their middle in `area`: each with its ink and its clip.
+    fn words(&mut self, area: egui::Rect) -> Vec<(String, egui::Rect, egui::Rect)> {
+        type Word = (String, egui::Rect, egui::Rect);
+        fn walk(s: &egui::Shape, clip: egui::Rect, out: &mut Vec<Word>) {
+            match s {
+                egui::Shape::Text(t) => {
+                    let ink = t.visual_bounding_rect();
+                    out.push((t.galley.text().to_string(), ink, clip));
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for s in self.shapes(Vec::new(), egui::Modifiers::NONE) {
+            walk(&s.shape, s.clip_rect, &mut out);
+        }
+        out.retain(|(_, r, _)| area.contains(r.center()));
+        out
     }
 
     fn idle(&mut self, n: usize) {
@@ -697,7 +730,8 @@ fn the_force_axis_holds_every_force_the_engine_bows_with() {
 }
 
 /// A region's name stands whole inside the plot, in its region, clear of the point and of
-/// the other names — or is not there: *it speaks* has no room at the softest dynamic.
+/// the other names — or is not there: *speaks* has no room at the softest dynamic. At the
+/// default one it is there on the four instruments, 4 points short of the right edge.
 #[test]
 fn a_region_s_name_is_whole_in_its_region_or_not_there() {
     use cantus_ui::i18n::{set_thread_locale, Locale};
@@ -734,6 +768,8 @@ fn a_region_s_name_is_whole_in_its_region_or_not_there() {
                     seen += 1;
                     let room = plot.expand2(egui::vec2(4.5, 4.5) * k);
                     assert!(room.contains_rect(*q), "{key} whole: {what}");
+                    let edge = plot.right() - 4.0 * k;
+                    assert!(q.right() <= edge + 0.1, "{key} off the edge: {what}");
                     let near = q.clamp(dot);
                     assert!(
                         (near - dot).length() > 9.0 * k,
@@ -755,6 +791,9 @@ fn a_region_s_name_is_whole_in_its_region_or_not_there() {
                 let speaks = names.iter().any(|(n, _)| *n == "face.arcus.speaks");
                 if d == 0 && lang == Locale::En {
                     assert!(!speaks, "no room for it, so it is hidden: {what}");
+                }
+                if d >= 3 {
+                    assert!(speaks, "the default dynamic has room for it: {what}");
                 }
             }
         }
@@ -837,6 +876,41 @@ fn the_bands_are_the_shell_s_macros_sources_and_keys() {
     assert!(r.hits().value("keys.sounding").is_none(), "silent again");
 }
 
+/// A macro reads its number and its unit whole, at every scale of the window and in both
+/// languages: neither its cell's clip nor its next neighbour cuts them.
+#[test]
+fn a_macro_s_value_is_whole_with_its_unit() {
+    use cantus_ui::i18n::{set_thread_locale, Locale};
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.screen = egui::vec2(3400.0, 2200.0);
+    for lang in [Locale::En, Locale::Es] {
+        set_thread_locale(lang);
+        for scale in [0.75, 1.0, 2.0] {
+            cantus_ui::kit::shell::Shell::new(("inst", r.track.0)).set_scale(&r.ctx, scale);
+            r.idle(4);
+            for (value, want) in [(0.0, "0%"), (1.0, "100%")] {
+                r.set("macro1", value);
+                let cell = r.control("macro1");
+                let name = r.control("src.macro1");
+                let under = egui::Rect::from_min_max(
+                    egui::pos2(name.left(), name.bottom()),
+                    cell.right_bottom(),
+                );
+                let words = r.words(under);
+                let what = format!("{lang:?} at {scale}: {words:?} in {cell:?}");
+                assert_eq!(words.len(), 1, "one value: {what}");
+                let (said, ink, clip) = &words[0];
+                let said: String = said.chars().filter(|c| !c.is_whitespace()).collect();
+                assert_eq!(said, want, "{what}");
+                assert!(clip.contains_rect(*ink), "cut: {what}");
+                assert!(cell.expand(0.5).contains_rect(*ink), "in its cell: {what}");
+            }
+        }
+    }
+    set_thread_locale(Locale::En);
+}
+
 /// The instrument takes the same share of the picture in a small window and in a large one.
 #[test]
 fn the_picture_is_framed_the_same_at_every_scale() {
@@ -905,6 +979,72 @@ fn the_diagram_is_the_bow_the_engine_plays() {
             assert!((dot - at).length() < 1.0, "{what}: {dot:?} not {at:?}");
             r.stop(key);
         }
+    }
+}
+
+/// Under a held note the knob moves the bow, and the diagram with it: Dynamic dragged to 0,
+/// the point and the wedge go where the engine reports them, on the four instruments. (A
+/// note's own velocity is its dynamic by default, *Velocity → dynamic* at 100 %: the knob
+/// has the share that leaves, here all of it.)
+#[test]
+fn the_diagram_follows_dynamic_under_a_held_note() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.set("vel.dyn", 0.0);
+    // The middle of forty frames: the bow's changes and lifts pass between.
+    let middle = |r: &mut Rig, what: &str| -> [f32; 7] {
+        let mut seen: [Vec<f32>; 7] = Default::default();
+        for _ in 0..40 {
+            r.idle(1);
+            let told = [tel::BETA, tel::FORCE].map(|s| r.tele(s));
+            let read = ["glass.beta", "glass.force"].map(|k| figure(&r.value(k)));
+            for (said, told) in read.into_iter().zip(told) {
+                assert!((said - told).abs() < 1e-3, "{what}: {said}, not {told}");
+            }
+            let Some(dot) = r.hits().dot else { continue };
+            let limits = ["glass.lo", "glass.hi"].map(|k| figure(&r.value(k)));
+            // The wedge passes through the limits the voice reports: their shares, one.
+            let (lo, hi) = (r.tele(tel::FMIN), r.tele(tel::FMAX));
+            let shares = [limits[0] / lo.max(1e-6), limits[1] / hi.max(1e-6)];
+            let all = [
+                told[0], told[1], limits[0], limits[1], dot.x, shares[0], shares[1],
+            ];
+            for (list, v) in seen.iter_mut().zip(all) {
+                list.push(v);
+            }
+        }
+        assert!(seen[0].len() > 20, "{what}: the bow on the string");
+        seen.map(|mut v| {
+            v.sort_by(f32::total_cmp);
+            v[v.len() / 2]
+        })
+    };
+    for (inst, key) in [(0.0, 57), (1.0, 38), (2.0, 74), (3.0, 62)] {
+        r.set("inst", inst);
+        r.set("dyn", 0.6);
+        r.play(key, 100);
+        r.idle(24);
+        let before = middle(&mut r, &format!("instrument {inst}, at 60 %"));
+        let q = r.control("dyn");
+        let from = egui::pos2(q.left() + 26.0 * r.k(), q.center().y);
+        r.drag(from, egui::vec2(0.0, 600.0));
+        assert_eq!(r.get("dyn"), 0.0, "the knob at its foot");
+        r.idle(24);
+        let what = format!("instrument {inst}, at 0 %");
+        assert!(r.tele(tel::ALIVE) > 0.5, "{what}: the note still sounds");
+        assert!(r.tele(tel::DYNAMIC) < 0.01, "{what}: the bow took it");
+        let after = middle(&mut r, &what);
+        for share in [before[5], before[6], after[5], after[6]] {
+            assert!((share - 1.0).abs() < 0.02, "{what}: the wedge, {share}");
+        }
+        // Softer: the bow further from the bridge and lighter, the region lower.
+        let what = format!("{what}: {after:?}, from {before:?}");
+        assert!(after[0] > 1.15 * before[0], "the contact, {what}");
+        assert!(after[1] < 0.75 * before[1], "the force, {what}");
+        assert!(after[2] < 0.9 * before[2], "the wedge's foot, {what}");
+        assert!(after[3] < 0.85 * before[3], "the wedge's top, {what}");
+        assert!(after[4] > before[4] + 5.0 * r.k(), "the point, {what}");
+        r.stop(key);
     }
 }
 

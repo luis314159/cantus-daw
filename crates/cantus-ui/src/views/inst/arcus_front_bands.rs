@@ -192,7 +192,8 @@ const AFTER: f32 = 10.0;
 /// shared out by what each needs.
 fn columns(names: &[f32], room: f32) -> Vec<f32> {
     let even = room / PAGE as f32;
-    let need: Vec<f32> = names.iter().map(|w| NAME + w + AFTER).collect();
+    // A name's place is never narrower than its value under it («100 %»).
+    let need: Vec<f32> = names.iter().map(|w| NAME + w.max(37.0) + AFTER).collect();
     if need.iter().all(|n| *n <= even) {
         return vec![even; names.len()];
     }
@@ -237,11 +238,12 @@ fn macros(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &mut Face, r
             let wide = long.min(room) + 2.0;
             words.put(b, c.s, c.m, at, wide, Align2::LEFT_CENTER, Src::Str(said));
         });
+        parts::macro_knob(app, ui, c, &mut face.hits, (key, said), (left + KNOB, cy));
+        // After the knob's cell, so it lies over it: the name is dragged, not turned.
         let label =
             c.m.r(nx - 2.0, cy - 15.0, long.min(room).max(24.0) + 4.0, 15.0);
         frame::drag_source(ui, label, key);
         face.hits.note(format!("src.{key}"), label);
-        parts::macro_knob(app, ui, c, &mut face.hits, (key, said), (left + KNOB, cy));
         left += step;
     }
 }
