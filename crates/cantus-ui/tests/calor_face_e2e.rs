@@ -461,6 +461,25 @@ fn classic_is_chosen_from_the_menu_and_kept() {
     assert!(r.hits().filter.is_positive());
 }
 
+/// The bands' own ⋯ keys open the editor's menu, and it stays open: the click that opened it
+/// is not one beside it. The same key again closes it.
+#[test]
+fn a_band_s_menu_key_opens_the_editor_s_menu_and_closes_it() {
+    use cantus_ui::views::inst::Popup;
+    let _turn = turn();
+    let mut r = Rig::new();
+    for name in ["menu.macros", "menu.mods"] {
+        assert_eq!(r.app.inst.popup, Popup::None);
+        let at = r.control(name).center();
+        r.click(at);
+        r.idle(3);
+        assert_eq!(r.app.inst.popup, Popup::More, "{name} opened it");
+        r.click(at);
+        r.idle(3);
+        assert_eq!(r.app.inst.popup, Popup::None, "{name} closed it");
+    }
+}
+
 /// Open the editor's ⋯ menu by clicking its key, and click the row that says `row`.
 fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
     let header =
