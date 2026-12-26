@@ -188,7 +188,7 @@ pub fn show(
         climbs.then(|| legend.of(lanes.voices)),
         buf,
     );
-    if tail.len() == 0 {
+    if tail.is_empty() {
         let c = ((PLOT.0 + PLOT.1) * 0.5, (PLOT.2 + PLOT.3) * 0.5 - 14.0);
         t.put(
             b,

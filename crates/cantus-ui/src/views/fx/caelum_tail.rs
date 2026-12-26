@@ -128,6 +128,10 @@ impl Tail {
         self.rows.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
     /// The band's width at `st` in row `j` (0 the oldest), 0 … 1.
     pub fn width(&self, j: usize, st: i32) -> f32 {
         match (self.rows.get(j), slot(st)) {

@@ -129,7 +129,7 @@ fn voice(app: &CantusApp, st: f32) -> Pos2 {
 #[test]
 fn the_alidade_and_the_slimmer_hand_turn_the_voices_each_drag_one_undo_step() {
     let _theme_turn = theme_turn();
-    FACES.map(alidade_and_hand);
+    FACES.into_iter().for_each(alidade_and_hand);
 }
 
 fn alidade_and_hand(face: &str) {
@@ -170,7 +170,7 @@ fn alidade_and_hand(face: &str) {
 #[test]
 fn the_decay_rack_follows_a_drag_and_takes_none_while_infinite() {
     let _theme_turn = theme_turn();
-    FACES.map(decay_rack);
+    FACES.into_iter().for_each(decay_rack);
 }
 
 fn decay_rack(face: &str) {
@@ -208,7 +208,7 @@ fn decay_rack(face: &str) {
 #[test]
 fn the_sustain_rider_follows_a_drag_one_undo_step() {
     let _theme_turn = theme_turn();
-    FACES.map(sustain_rider);
+    FACES.into_iter().for_each(sustain_rider);
 }
 
 fn sustain_rider(face: &str) {
