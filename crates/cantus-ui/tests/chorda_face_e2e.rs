@@ -178,7 +178,8 @@ impl Rig {
         self.shapes(events, modifiers);
     }
 
-    /// [`Self::frame_mods`], and what it painted.
+    /// [`Self::frame_mods`], and what it painted on the editor's own layer: the app behind it
+    /// is not the face's.
     fn shapes(
         &mut self,
         mut events: Vec<egui::Event>,
@@ -195,10 +196,24 @@ impl Rig {
             events,
             ..Default::default()
         };
+        let at = self.hits().picture.center();
         let app = &mut self.app;
-        let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
+        let mut shapes = Vec::new();
+        let mut out = self.ctx.run_ui(input, |ui| {
+            app.frame(ui);
+            shapes.clear();
+            if let Some(layer) = ui.ctx().layer_id_at(at) {
+                ui.ctx().graphics(|g| {
+                    shapes.extend(
+                        g.get(layer)
+                            .into_iter()
+                            .flat_map(|l| l.all_entries().cloned()),
+                    );
+                });
+            }
+        });
         out.textures_delta.clear();
-        out.shapes
+        shapes
     }
 
     /// The words painted in `area` and their ink, those their clip hides left out.
@@ -346,25 +361,45 @@ impl Rig {
         self.app.bus.history().len()
     }
 
-    /// The editor at `scale`.
+    /// The editor's window at `scale`.
     fn scale(&mut self, scale: f32) {
-        let shell = cantus_ui::kit::shell::Shell::new(("inst", self.track.0));
-        shell.set_scale(&self.ctx, scale);
+        // The workspace gives the window its size when it opens, and a scale chosen after that
+        // leaves it: closed, and open again at the new one, on the board's own shape.
+        use cantus_ui::views::workspace_device as device;
+        let key = cantus_ui::views::inst::editor_id(self.track).value();
+        let place = device::place_of(&self.ctx, key).expect("the editor floats");
+        let (window, _) = device::shown(&self.ctx, key).expect("the editor drew");
+        let around = place.size() - window.size() + egui::vec2(1.0, 1.0);
+        let area = device::workspace_area(&self.ctx).expect("the workspace");
+        let size = cantus_ui::views::inst::editor_size(InstrumentKind::Chorda) * scale + around;
+        assert!(
+            area.width() > size.x + 16.0 && area.height() > size.y + 16.0,
+            "{scale}: {size} in {area:?}"
+        );
+        let view = self.app.inst.view;
+        self.app.close_inst_editor();
+        self.idle(3);
+        cantus_ui::kit::shell::Shell::new(("inst", self.track.0)).set_scale(&self.ctx, scale);
+        let at = egui::Rect::from_min_size(area.min + egui::vec2(8.0, 8.0), size);
+        device::remember_place(&self.ctx, key, at);
+        self.app.open_inst_editor(self.track);
+        self.app.inst.view = view;
         self.idle(12);
+        let k = self.k();
+        assert!((k / scale - 1.0).abs() < 0.01, "{scale}: the board at {k}");
     }
 
-    /// Controller `cc` at `value` from a keyboard's port, to the track chosen.
+    /// Controller `cc` at `value` from a keyboard, to the track chosen. By the engine's
+    /// messages: a handle with no device (`EngineHandle::manual`) has no port's queue, only a
+    /// sender whose other end is gone.
     fn controller(&mut self, cc: u8, value: u8) {
-        let sent = self
-            .app
-            .engine
-            .midi_sender()
-            .send(cantus_engine::MidiEvent {
-                status: 0xB0,
-                data1: cc,
-                data2: value,
-            });
-        assert!(sent, "the port's queue took it");
+        let ev = cantus_engine::MidiEvent {
+            status: 0xB0,
+            data1: cc,
+            data2: value,
+        };
+        let midi = cantus_engine::EngineMessage::Midi(ev);
+        self.app.engine.send(midi);
         self.idle(6);
     }
 
@@ -776,6 +811,7 @@ fn the_piano_is_framed_the_same_at_every_scale() {
     let _turn = turn();
     cantus_ui::scene::set_blocking(true);
     let mut r = Rig::new();
+    r.screen = egui::vec2(3400.0, 2200.0);
     let mut seen = Vec::new();
     for scale in [0.75, 1.0, 1.5] {
         r.scale(scale);
@@ -1003,7 +1039,12 @@ fn the_source_list_s_words_are_whole_on_a_small_screen() {
             }
         }
         // Whole: the only words that end in an ellipsis are the keys' own.
-        let keys = ["chorda_source.choose_mics", "chorda_source.install_file"].map(t);
+        let keys = [
+            "chorda_source.choose_mics",
+            "chorda_source.install_file",
+            "chorda_source.manage",
+        ]
+        .map(t);
         for word in &seen {
             let cut = word.ends_with('\u{2026}') && !keys.contains(word);
             assert!(!cut, "{lang:?}: {word:?} cut");

@@ -137,6 +137,7 @@ pub fn view(
         p: &p,
         track,
         spec,
+        read: (track.0, app.bus.revision()),
     };
     let mut face = std::mem::take(&mut app.inst.chorda.desk);
     face.hits = Hits::default();

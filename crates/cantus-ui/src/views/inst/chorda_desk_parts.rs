@@ -30,6 +30,8 @@ pub(super) struct Cx<'a> {
     pub p: &'a ChordaInk,
     pub track: TrackId,
     pub spec: &'a NativeSpec,
+    /// The song `spec` was read from: an edit made while the face draws is the next frame's.
+    pub read: super::Stamp,
 }
 
 // ---- words ---------------------------------------------------------------------------------

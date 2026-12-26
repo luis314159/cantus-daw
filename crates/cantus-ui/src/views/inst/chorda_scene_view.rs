@@ -151,7 +151,8 @@ pub struct Words {
     /// The microphones drawn (the *Show mics* key).
     pub mics: bool,
     hovered: Option<Picked>,
-    drag: Option<f32>,
+    /// The lid being dragged: where it was taken, and how far down the pointer has gone since.
+    drag: Option<(f32, f32)>,
 }
 
 /// `ui`'s style with `gap` between items, made once while `ui`'s stays the same.
@@ -374,14 +375,18 @@ fn card(
         words.drag = None;
     } else {
         if resp.drag_started() && over == Some(Picked::Lid) {
-            words.drag = Some(lid);
+            words.drag = Some((lid, 0.0));
         }
-        if let Some(from) = words.drag {
+        if let Some((from, gone)) = words.drag {
             let dy = resp.drag_delta().y;
             if resp.dragged() && dy != 0.0 {
-                let next = scene.drag_lid(from, dy, upright);
-                words.drag = Some(next);
-                set_lid = Some((next, true));
+                // The whole way from where it was taken, never from what the last frame set:
+                // a stick holds the lid within 2 degrees of it, so a slow pull on a lid
+                // standing on one never got off it.
+                let gone = gone + dy;
+                words.drag = Some((from, gone));
+                let next = scene.drag_lid(from, gone, upright);
+                set_lid = (next != lid).then_some((next, true));
             }
             if resp.drag_stopped() || !resp.dragged() {
                 words.drag = None;

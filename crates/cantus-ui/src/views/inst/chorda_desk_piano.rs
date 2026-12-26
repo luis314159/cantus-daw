@@ -349,16 +349,16 @@ fn mics(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &mut Face) {
     let ctx = ui.ctx().clone();
     let recorded = cs::has_zones(c.spec);
     // A pack's outputs are read from its zones (thousands of keys): again only when the
-    // song changed.
-    let stamp = (c.track.0, app.bus.revision());
-    if face.outs.as_ref().map(|o| o.0) != Some(stamp) {
+    // song changed. The source list may have changed it earlier in this very frame, and `spec`
+    // is still the song as it was read: they are kept under that one.
+    if face.outs.as_ref().map(|o| o.0) != Some(c.read) {
         let on = |o: &cs::SourceOutput| c.spec.get(&key(o.id, OutputField::On)) >= 0.5;
         let outs: Vec<(String, String)> = cs::outputs(c.spec)
             .iter()
             .filter(|o| on(o))
             .map(|o| (key(o.id, OutputField::Level), o.name.clone()))
             .collect();
-        face.outs = Some((stamp, outs));
+        face.outs = Some((c.read, outs));
     }
     let outs = face.outs.take().unwrap_or_default();
     let hits = &mut face.hits;

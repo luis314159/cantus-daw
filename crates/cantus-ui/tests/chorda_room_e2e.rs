@@ -190,8 +190,24 @@ fn the_piano_shows_whole_with_the_room_card_closed() {
 
 #[test]
 fn the_room_chip_opens_the_card_and_the_room_changes_through_it() {
+    the_room_through_its_chip(cantus_ui::views::fx::unit_view::face::CLASSIC);
+}
+
+/// The same on the music desk, where the picture keeps the board's shape at every size of the
+/// window and the open card stands over the whole lid: closed, the lid answers as ever.
+#[test]
+fn the_desk_s_room_chip_opens_the_card_and_the_room_changes_through_it() {
+    the_room_through_its_chip(cantus_ui::views::inst::chorda::desk::NEW);
+}
+
+fn the_room_through_its_chip(face: &str) {
+    use cantus_ui::views::inst::chorda::desk;
     use cantus_ui::views::inst::room_card::probe;
     let (mut r, piano) = piano_rig(egui::vec2(1600.0, 900.0), Body::Grand, false);
+    cantus_ui::views::fx::unit_view::set_view(desk::UNIT, face);
+    let on_desk = face == desk::NEW;
+    r.idle(2);
+    assert_eq!(desk::on(), on_desk, "{face}");
     // The lid up on its full stick: a click on it later closes it. The editor maximised:
     // in a small window the open card covers the whole lid.
     r.app.set_inst_value(piano, "lid", 1.0, false);
@@ -253,8 +269,15 @@ fn the_room_chip_opens_the_card_and_the_room_changes_through_it() {
     // A click on the lid while it is open closes it, and the lid answers as ever.
     r.click(chip.center());
     assert!(cv::room_open(&r.app, piano));
-    let sc = r.app.inst.chorda.scene_of(piano).expect("the scene");
     let open_card = cv::room_rects(&r.ctx, piano).1.expect("open");
+    if on_desk {
+        // It stands over the lid: closed by its chip first.
+        r.click(chip.center());
+        assert!(!cv::room_open(&r.app, piano), "the chip closes it");
+    }
+    // Over the picture, clear of the card where it is open.
+    let clear = |q: &egui::Pos2| on_desk || !open_card.expand(4.0).contains(*q);
+    let sc = r.app.inst.chorda.scene_of(piano).expect("the scene");
     // A point of the lid clear of the card (and of every other overlay).
     let over = cv::overlay_rects(&r.ctx, piano);
     let on_lid = (0..240)
@@ -266,7 +289,7 @@ fn the_room_chip_opens_the_card_and_the_room_changes_through_it() {
             )
         })
         .find(|q| {
-            !open_card.expand(4.0).contains(*q)
+            clear(q)
                 && !over.iter().any(|o| o.expand(4.0).contains(*q))
                 && matches!(sc.pick(pic, *q), Some(cantus_ui::scene::Picked::Lid))
         })
