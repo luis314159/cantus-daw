@@ -1058,11 +1058,28 @@ fn pct(v: f32, b: &mut String) {
     super::modfx::pct_pill(v, b);
 }
 
+/// The head's mix (round 51): its number and its unit apart, «100 %», so the kit sets the
+/// unit a size down in the units' ink.
+fn pct_unit(v: f32, b: &mut String) {
+    let _ = write!(b, "{:.0} %", v * 100.0);
+}
+
+/// The head's input and output (round 51): signed, with a true minus (U+2212) —
+/// «+0.0 dB», «−3.5 dB».
+fn db_unit(v: f32, b: &mut String) {
+    super::modfx::db_pill(v, b);
+}
+
+/// The gate's threshold, with a true minus (U+2212), or Off.
 fn gate_pill(v: f32, b: &mut String) {
     if v <= cantus_core::fx::fragor::GATE_OFF_DB {
         b.push_str(frame::tr("fragor.onoff.0"));
     } else {
-        let _ = write!(b, "{v:.0} dB");
+        let r = v.round();
+        if r < 0.0 {
+            b.push('\u{2212}');
+        }
+        let _ = write!(b, "{:.0} dB", r.abs());
     }
 }
 

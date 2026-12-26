@@ -6,7 +6,7 @@
 
 use super::super::controls::Pill;
 use super::super::host::FxHost;
-use super::amp::{c, metal, screw, word, Map, Type};
+use super::amp::{c, metal, screw, word, Map, Type, PANEL_H, PANEL_TOP};
 use super::panel::{self, END_KNOB};
 use crate::kit::color::with_alpha;
 use crate::kit::skin::fragor_head::{self as pal, Head, Panel};
@@ -35,27 +35,33 @@ pub(super) fn rect(m: &Map, i: usize) -> Rect {
     m.r(LEFT[i], TOP, W, H)
 }
 
-/// The head's two cloth wings beside the narrower panel.
+/// The head's two cloth wings beside the narrower panel, on the panel's strip (round 51:
+/// 104 pt tall, as the open panel).
 pub(super) fn wings(b: &mut Brush, m: &Map, head: &Head) {
     let key = ("fragor-wings", m.id(), head as *const Head as usize);
     super::retain::retained(b, key, |b| wings_geometry(b, m, head));
 }
 
 fn wings_geometry(b: &mut Brush, m: &Map, head: &Head) {
+    let (top, h) = (PANEL_TOP, PANEL_H);
     for x in [36.0f32, 912.0] {
-        b.rrect(
-            m.r(x, 258., 192., 74.),
-            m.l(8.0),
-            Fill::Solid(c(pal::CLOTH)),
-        );
+        b.rrect(m.r(x, top, 192., h), m.l(8.0), Fill::Solid(c(pal::CLOTH)));
         let warp = with_alpha(c(pal::CLOTH_WARP), 0.42);
         for i in 0..31 {
             let at = m.p(x + 6.0 + 6.0 * i as f32, 0.).x;
-            b.vline(at, m.p(0., 263.).y, m.p(0., 327.).y, m.l(2.2), warp);
+            b.vline(
+                at,
+                m.p(0., top + 5.).y,
+                m.p(0., top + h - 5.).y,
+                m.l(2.2),
+                warp,
+            );
         }
         let weft = with_alpha(c(pal::CLOTH_WEFT), 0.26);
-        for j in 0..11 {
-            let y = 265.0 + 6.0 * j as f32;
+        // A thread every 6 pt from 7 pt down to 7 pt above the foot.
+        let rows = ((h - 14.0) / 6.0) as usize + 1;
+        for j in 0..rows {
+            let y = top + 7.0 + 6.0 * j as f32;
             b.dashed(
                 &[m.p(x + 4., y), m.p(x + 188., y)],
                 m.l(1.4),
@@ -65,7 +71,7 @@ fn wings_geometry(b: &mut Brush, m: &Map, head: &Head) {
             );
         }
         b.rrect_stroke(
-            m.r(x + 0.5, 258.5, 191., 73.),
+            m.r(x + 0.5, top + 0.5, 191., h - 1.),
             m.l(8.0),
             m.l(1.2),
             with_alpha(c(head.pipe), 0.7),
@@ -171,7 +177,7 @@ fn needle(b: &mut Brush, m: &Map, x: f32, y: f32, db: f32) {
         b.segment(at(share, 29.0), at(share, 33.0), m.l(1.0), ink, false);
     }
     for (label, lx, align) in [
-        ("-60", x + 7.0, Align2::LEFT_CENTER),
+        ("\u{2212}60", x + 7.0, Align2::LEFT_CENTER),
         ("0", x + 73.0, Align2::RIGHT_CENTER),
     ] {
         word(
@@ -180,7 +186,7 @@ fn needle(b: &mut Brush, m: &Map, x: f32, y: f32, db: f32) {
             m.p(lx, y + 41.),
             align,
             Src::Str(label),
-            10.0,
+            11.0,
             Type::Digits,
             ink,
             false,
@@ -223,7 +229,12 @@ pub(super) fn controls(
                 let mut f = f.borrow_mut();
                 f.clear();
                 if db > -60.0 {
-                    let _ = write!(f, "{db:.1} dBFS");
+                    // A true minus (U+2212), never a hyphen (round 51).
+                    let r = (db * 10.0).round() / 10.0;
+                    if r < 0.0 {
+                        f.push('\u{2212}');
+                    }
+                    let _ = write!(f, "{:.1} dBFS", r.abs());
                 } else {
                     f.push_str("– dBFS");
                 }
@@ -233,7 +244,8 @@ pub(super) fn controls(
                     m.p(cx, TOP + 288.),
                     Align2::CENTER_CENTER,
                     Src::Str(&f),
-                    11.0,
+                    // 12 pt, so «dBFS», a size down, is 11.
+                    12.0,
                     Type::Digits,
                     ink,
                     false,
@@ -242,12 +254,13 @@ pub(super) fn controls(
         });
     }
     let gate: Pill<'_> = &super::gate_pill;
-    let pct: Pill<'_> = &super::pct;
+    let pct: Pill<'_> = &super::pct_unit;
+    let db: Pill<'_> = &super::db_unit;
     for (key, i, top, format) in [
         ("gate", 0, TOP + 48.0, Some(gate)),
-        ("in", 0, TOP + 130.0, None),
+        ("in", 0, TOP + 130.0, Some(db)),
         ("mix", 1, TOP + 48.0, Some(pct)),
-        ("out", 1, TOP + 130.0, None),
+        ("out", 1, TOP + 130.0, Some(db)),
     ] {
         let at = (LEFT[i] + W * 0.5, top);
         panel::knob(ui, &ps, host, m, key, at, END_KNOB, format);

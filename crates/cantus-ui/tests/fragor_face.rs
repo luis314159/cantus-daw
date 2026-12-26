@@ -214,26 +214,28 @@ fn the_head_keeps_every_control_and_the_face_is_the_users() {
     assert!(app.settings.unit_views.is_empty());
     all(&mut app, "the head");
 
-    // The panel's controls under the pointer, at the board's places.
+    // The panel's controls under the pointer, at the board's places (round 51: the knobs'
+    // centres 56 pt under the 104-pt panel's top, 236).
     let gate = value(&app, "gate");
-    drag_up(&mut app, pos2(232.0, 298.0));
+    drag_up(&mut app, pos2(232.0, 292.0));
     assert!(value(&app, "gate") > gate, "the gate's knob turns");
     app.undo();
     assert_eq!(value(&app, "gate"), gate, "one step");
-    for (key, at) in [("in", 302.0), ("mix", 812.0), ("out", 888.0)] {
+    for (key, at) in [("in", 304.0), ("mix", 812.0), ("out", 888.0)] {
         let was = value(&app, key);
-        drag_up(&mut app, pos2(at, 298.0));
+        drag_up(&mut app, pos2(at, 292.0));
         if key == "mix" {
             assert_eq!(value(&app, key), was, "the mix is at its top already");
         } else {
             assert!(value(&app, key) > was, "{key} turns");
         }
     }
-    click(&mut app, pos2(585.0, 300.0));
+    // The slide on its track (278 … 300), the toggle on its words' line (291).
+    click(&mut app, pos2(585.0, 290.0));
     assert_eq!(value(&app, "os"), 2.0, "the slide to 8x");
-    click(&mut app, pos2(720.0, 299.0));
+    click(&mut app, pos2(720.0, 291.0));
     assert_eq!(value(&app, "mono"), 1.0, "the toggle to Mono");
-    click(&mut app, pos2(660.0, 299.0));
+    click(&mut app, pos2(660.0, 291.0));
     assert_eq!(value(&app, "mono"), 0.0, "and back");
 
     // Nickel, then the ends, from the menu: kept in the settings.
@@ -351,6 +353,7 @@ fn the_head_paints_in_every_state() {
                 "input",
                 "mix",
                 "output",
+                "shapes the sound",
             ],
         ),
         (
@@ -364,6 +367,7 @@ fn the_head_paints_in_every_state() {
                 "entrada",
                 "mezcla",
                 "salida",
+                "dan forma al sonido",
             ],
         ),
     ] {
@@ -439,6 +443,123 @@ fn the_head_paints_in_every_state() {
     cantus_ui::kit::skin::set_enabled(true);
     cantus_ui::kit::skin::set_colourways(std::iter::empty());
     unit_view::set_views(std::iter::empty());
+}
+
+/// Every text a frame of the window paints, where, and the smallest size it is set at (a
+/// value's unit is set a size down from its number).
+fn sized(
+    app: &mut CantusApp,
+    locale: cantus_ui::i18n::Locale,
+    k: f32,
+) -> Vec<(String, egui::Rect, f32)> {
+    fn walk(s: &egui::Shape, out: &mut Vec<(String, egui::Rect, f32)>) {
+        match s {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            egui::Shape::Text(t) => {
+                let r = t.galley.rect.translate(t.pos.to_vec2());
+                let px = t
+                    .galley
+                    .job
+                    .sections
+                    .iter()
+                    .map(|s| s.format.font_id.size)
+                    .fold(f32::MAX, f32::min);
+                out.push((t.galley.text().to_string(), r, px));
+            }
+            _ => {}
+        }
+    }
+    let ctx = ctx();
+    cantus_ui::i18n::set_thread_locale(locale);
+    views::fx::frame::shell_of(KIND).set_scale(&ctx, k);
+    let size = size() * k;
+    let mut found = Vec::new();
+    for i in 0..8 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)),
+            time: Some(i as f64 / 60.0),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let c = ui.ctx().clone();
+            views::fx::window(app, &c)
+        });
+        out.textures_delta.clear();
+        found.clear();
+        out.shapes.iter().for_each(|c| walk(&c.shape, &mut found));
+    }
+    found
+}
+
+/// Round 51's polish of the head (batch 8, `docs/round51/faces8.md`), on the demo editor:
+/// in both languages, brass and nickel, with and without the ends, at 100 and 200 %, every
+/// word on the head — the glass's and the panel's — is set at 11 pt or more (a unit a size
+/// down from its number included), none lies over another, every minus is a true one
+/// (U+2212, never a hyphen), and the glass says what its cap and dot mean.
+#[test]
+fn the_polished_head_reads() {
+    let _theme_turn = theme_turn();
+    let mut app = CantusApp::from_parts(
+        Some(cantus_ui::starter_project()),
+        EngineHandle::dummy(),
+        false,
+    );
+    app.demo_editor("fragor");
+    views::fx::demo_feed(&mut app, KIND);
+    app.fx.pos = Some(pos2(0.0, 0.0));
+    for (locale, legend) in [
+        (cantus_ui::i18n::Locale::En, "shapes the sound"),
+        (cantus_ui::i18n::Locale::Es, "dan forma al sonido"),
+    ] {
+        for ends in ["off", "on"] {
+            unit_view::set_view(face::FRAGOR_ENDS, ends);
+            for metal in ["brass", face::NICKEL] {
+                unit_view::set_view(face::FRAGOR_PANEL, metal);
+                for k in [1.0f32, 2.0] {
+                    let at = format!("{locale:?} ends {ends} {metal} at {k}");
+                    let texts = sized(&mut app, locale, k);
+                    // The head: under the shell's header (28 pt), above the case's foot
+                    // (350 pt, round 51).
+                    let head: Vec<&(String, egui::Rect, f32)> = texts
+                        .iter()
+                        .filter(|t| !t.0.trim().is_empty())
+                        .filter(|t| t.1.center().y > 30.0 * k && t.1.center().y < 350.0 * k)
+                        .collect();
+                    assert!(
+                        head.iter().any(|t| t.0 == legend),
+                        "{at}: the glass's legend \"{legend}\" is not painted"
+                    );
+                    for (s, r, px) in &head {
+                        assert!(
+                            *px >= 11.0 * k - 0.05,
+                            "{at}: \"{s}\" at {r:?} set at {px:.2} pt"
+                        );
+                        let hyphen = s
+                            .chars()
+                            .zip(s.chars().skip(1))
+                            .any(|(a, b)| a == '-' && b.is_ascii_digit());
+                        assert!(!hyphen, "{at}: \"{s}\" has a hyphen for a minus");
+                    }
+                    for (i, a) in head.iter().enumerate() {
+                        for b in &head[i + 1..] {
+                            let hit = a.1.intersect(b.1);
+                            assert!(
+                                hit.width() < 1.0 || hit.height() < 1.0,
+                                "{at}: \"{}\" {:?} lies over \"{}\" {:?}",
+                                a.0,
+                                a.1,
+                                b.0,
+                                b.1
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    unit_view::set_views(std::iter::empty());
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
 }
 
 /// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette

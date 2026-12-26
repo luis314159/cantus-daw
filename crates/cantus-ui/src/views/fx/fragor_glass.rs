@@ -2,9 +2,13 @@
 //! note going in (faint) and coming out; on the right the twelve harmonics as twelve
 //! valves, each one's lit column its level — odd ones solid, even ones hatched, the
 //! dominant ones capped and dotted. The numbers are the display's own (`fragor_view`).
+//!
+//! Round 51 (batch 8, the polished *Cabezal*): the pane gives 22 pt to the panel (66 … 228),
+//! the valves and the cycle shorten with it, the cycle's zero line is drawn a step stronger
+//! and named, the scales are 11 pt, and the legend says what the cap and dot mean.
 
 use super::super::canvas;
-use super::amp::{c, cubic, strip, word, Map, Type};
+use super::amp::{c, cubic, strip, word, Map, Type, GLASS_BOTTOM};
 use super::view::{Curves, HARMONICS};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::skin::fragor_head::{self as pal, Head};
@@ -17,12 +21,35 @@ use std::fmt::Write as _;
 const FIRST: f32 = 422.0;
 const PITCH: f32 = 56.0;
 /// Where the harmonics' 0 dB and −72 dB lie.
-const TOP: f32 = 108.0;
-const BOTTOM: f32 = 217.0;
+const TOP: f32 = 112.0;
+const BOTTOM: f32 = 196.0;
 const FLOOR: f32 = 72.0;
+/// A valve: where its walls meet its dome, its foot (the socket's line), and where a
+/// column stands on (6 pt above the foot, as the board's).
+const WALL: f32 = 113.0;
+const BASE: f32 = 204.0;
+const FOOT: f32 = BASE - 6.0;
+/// The middle of the row of words under the pane's two halves (the cycle's legend, the
+/// valves' numbers).
+const UNDER: f32 = GLASS_BOTTOM - 7.0;
 
 thread_local! {
     static FMT: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// A whole number with a true minus (U+2212) when it is below zero (round 51: never a
+/// hyphen).
+struct Minus(f32);
+
+impl std::fmt::Display for Minus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let r = self.0.round();
+        if r < 0.0 {
+            write!(f, "\u{2212}{:.0}", -r)
+        } else {
+            write!(f, "{:.0}", r.abs())
+        }
+    }
 }
 
 /// Words built into the thread's string, handed to `f`.
@@ -65,16 +92,13 @@ pub(super) fn window(b: &mut Brush, m: &Map, head: &Head, shown: &Shown<'_>) {
         hatch: c(g.hatch),
         input: c(g.input),
     };
-    b.rrect(
-        m.r(36., 66., 1068., 186.),
-        m.l(10.0),
-        Fill::Solid(c(g.frame)),
-    );
-    let inner = m.r(40., 70., 1060., 178.);
+    let h = GLASS_BOTTOM - 66.;
+    b.rrect(m.r(36., 66., 1068., h), m.l(10.0), Fill::Solid(c(g.frame)));
+    let inner = m.r(40., 70., 1060., h - 8.);
     let stops = [(0.0, c(g.top)), (0.5, c(g.mid)), (1.0, c(g.bottom))];
     b.rrect(inner, m.l(7.0), Fill::Stops(&stops));
     b.rrect_stroke(
-        m.r(36.5, 66.5, 1067., 185.),
+        m.r(36.5, 66.5, 1067., h - 1.),
         m.l(10.0),
         m.l(2.0),
         mix(c(head.panel.top), c(pal::BLACK), 0.15),
@@ -83,8 +107,8 @@ pub(super) fn window(b: &mut Brush, m: &Map, head: &Head, shown: &Shown<'_>) {
     let glint = [
         m.p(60., 72.),
         m.p(258., 72.),
-        m.p(132., 246.),
-        m.p(46., 246.),
+        m.p(132., GLASS_BOTTOM - 6.),
+        m.p(46., GLASS_BOTTOM - 6.),
         m.p(46., 112.),
     ];
     b.polygon(&glint, with_alpha(c(pal::WHITE), 0.022));
@@ -109,7 +133,7 @@ fn legend(b: &mut Brush, m: &Map, at: (f32, f32), align: Align2, key: &str, ink:
 /// One cycle: the note going in and coming out.
 fn cycle(b: &mut Brush, m: &Map, ink: &Ink, shown: &Shown<'_>) {
     const N: usize = 240;
-    let (x0, x1, y0, y1) = (58.0f32, 352.0f32, 94.0f32, 222.0f32);
+    let (x0, x1, y0, y1) = (58.0f32, 352.0f32, 100.0f32, 204.0f32);
     legend(
         b,
         m,
@@ -118,14 +142,15 @@ fn cycle(b: &mut Brush, m: &Map, ink: &Ink, shown: &Shown<'_>) {
         "fragor.cycle",
         ink.label,
     );
-    said(format_args!("{} dBFS", shown.db), |s| {
+    said(format_args!("{} dBFS", Minus(shown.db as f32)), |s| {
         word(
             b,
             m,
             m.p(x1, 82.),
             Align2::RIGHT_CENTER,
             Src::Str(s),
-            11.0,
+            // 12 pt (the board's), so its unit, set a size down, is 11.
+            12.0,
             Type::Digits,
             ink.light,
             false,
@@ -142,8 +167,26 @@ fn cycle(b: &mut Brush, m: &Map, ink: &Ink, shown: &Shown<'_>) {
             with_alpha(ink.grid, 0.7),
         );
     }
+    // The zero line: a step stronger than the graticule, and named.
     let mid = (y0 + y1) * 0.5;
-    b.hline(m.p(x0, 0.).x, m.p(x1, 0.).x, m.p(0., mid).y, px, ink.grid);
+    b.hline(
+        m.p(x0, 0.).x,
+        m.p(x1, 0.).x,
+        m.p(0., mid).y,
+        px.max(m.l(1.0)),
+        mix(ink.grid, ink.label, 0.23),
+    );
+    word(
+        b,
+        m,
+        m.p(x0 - 4., mid),
+        Align2::RIGHT_CENTER,
+        Src::Str("0"),
+        11.0,
+        Type::Digits,
+        ink.label,
+        false,
+    );
     let cycle = &shown.curves.cycle;
     if cycle.len() > 1 {
         let n = cycle.len().min(N);
@@ -184,7 +227,7 @@ fn cycle(b: &mut Brush, m: &Map, ink: &Ink, shown: &Shown<'_>) {
         let r = word(
             b,
             m,
-            m.p(text, 236.),
+            m.p(text, UNDER),
             Align2::LEFT_CENTER,
             Src::Key(key),
             11.0,
@@ -196,8 +239,8 @@ fn cycle(b: &mut Brush, m: &Map, ink: &Ink, shown: &Shown<'_>) {
     }
     b.vline(
         m.p(376., 0.).x,
-        m.p(0., 76.).y,
-        m.p(0., 240.).y,
+        m.p(0., 78.).y,
+        m.p(0., GLASS_BOTTOM - 12.).y,
         px,
         ink.grid,
     );
@@ -214,11 +257,31 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
         "fragor.harmonics",
         ink.label,
     );
-    // The legend, right to left from the grid's end: Even, its swatch, Odd, its swatch.
+    // The legend, right to left from over the scale: what the cap and dot mean (the
+    // harmonics that shape the sound, the rule below), its mark, Even, its swatch, Odd,
+    // its swatch.
     let r = word(
         b,
         m,
-        m.p(1062., 82.),
+        m.p(1072., 82.),
+        Align2::RIGHT_CENTER,
+        Src::Key("face.fragor.shapes"),
+        11.0,
+        Type::Words,
+        ink.label,
+        false,
+    );
+    let (l, rt) = (r.left() - m.l(22.0), r.left() - m.l(8.0));
+    b.hline(l, rt, r.center().y + m.l(1.0), m.l(2.0), ink.light);
+    b.circle(
+        pos2((l + rt) * 0.5, r.center().y - m.l(5.5)),
+        m.l(2.4),
+        Fill::Solid(ink.light),
+    );
+    let r = word(
+        b,
+        m,
+        pos2(l - m.l(14.0), r.center().y),
         Align2::RIGHT_CENTER,
         Src::Key("fragor.even"),
         11.0,
@@ -253,14 +316,14 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
             px,
             with_alpha(ink.grid, 0.65),
         );
-        said(format_args!("{db:.0}"), |s| {
+        said(format_args!("{}", Minus(db)), |s| {
             word(
                 b,
                 m,
                 m.p(1090., y),
                 Align2::RIGHT_CENTER,
                 Src::Str(s),
-                10.0,
+                11.0,
                 Type::Digits,
                 ink.label,
                 false,
@@ -286,7 +349,7 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
             word(
                 b,
                 m,
-                m.p(cx, 239.),
+                m.p(cx, UNDER - 3.),
                 Align2::CENTER_CENTER,
                 Src::Str(s),
                 11.0,
@@ -302,7 +365,7 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
     }
     if shown.empty {
         let plate = c(head.glass.mid);
-        let at = m.p((394. + 1062.) * 0.5, 160.);
+        let at = m.p((394. + 1062.) * 0.5, (WALL + BASE) * 0.5);
         let w = m.l(280.0);
         let r = Rect::from_center_size(at, vec2(w, m.l(28.0)));
         b.rrect(r, m.l(6.0), Fill::Solid(plate));
@@ -345,7 +408,7 @@ fn valve(b: &mut Brush, m: &Map, ink: &Ink, cx: f32, v: f32, h: usize, strong: b
         let at = p(0., top + height * 0.45);
         let rad = vec2(34.0, 34.0) * m.k;
         b.radial(
-            m.r(cx - 34., 76., 68., 164.),
+            m.r(cx - 34., 76., 68., GLASS_BOTTOM - 88.),
             at,
             rad,
             &[
@@ -356,15 +419,20 @@ fn valve(b: &mut Brush, m: &Map, ink: &Ink, cx: f32, v: f32, h: usize, strong: b
         );
     }
     // The envelope: a dome on straight walls.
-    let dome: [Pos2; 20] = cubic([p(-17., 108.), p(-17., 88.), p(17., 88.), p(17., 108.)]);
+    let dome: [Pos2; 20] = cubic([
+        p(-17., WALL),
+        p(-17., WALL - 22.7),
+        p(17., WALL - 22.7),
+        p(17., WALL),
+    ]);
     let envelope: [Pos2; 22] = std::array::from_fn(|i| match i {
-        0 => p(-17., 222.),
-        21 => p(17., 222.),
+        0 => p(-17., BASE),
+        21 => p(17., BASE),
         _ => dome[i - 1],
     });
     b.polygon(&envelope, with_alpha(c(pal::WHITE), 0.035));
     if lit {
-        let bar = Rect::from_min_max(p(-9., top), p(9., BOTTOM));
+        let bar = Rect::from_min_max(p(-9., top), p(9., FOOT));
         if (h + 1) % 2 == 1 {
             let a = if strong || h == 0 { 1.0 } else { 0.82 };
             let stops = [
@@ -399,13 +467,14 @@ fn valve(b: &mut Brush, m: &Map, ink: &Ink, cx: f32, v: f32, h: usize, strong: b
         b.circle(p(0., top - 8.), m.l(2.4), Fill::Solid(ink.light));
     }
     // The getter's silver flash in the dome, the mica spacer, the anode's ears.
-    let upper: [Pos2; 12] = cubic([p(-15., 104.), p(-15., 90.), p(15., 90.), p(15., 104.)]);
-    let lower: [Pos2; 12] = cubic([p(-15., 104.), p(-6., 99.), p(6., 99.), p(15., 104.)]);
+    let g = WALL - 4.;
+    let upper: [Pos2; 12] = cubic([p(-15., g), p(-15., g - 16.5), p(15., g - 16.5), p(15., g)]);
+    let lower: [Pos2; 12] = cubic([p(-15., g), p(-6., g - 5.), p(6., g - 5.), p(15., g)]);
     strip(
         b,
         &upper,
         &lower,
-        (p(0., 93.).y, p(0., 104.).y),
+        (p(0., g - 12.).y, p(0., g).y),
         (
             with_alpha(c(pal::GETTER_TOP), 0.55),
             with_alpha(c(pal::GETTER_BOTTOM), 0.55),
@@ -414,30 +483,35 @@ fn valve(b: &mut Brush, m: &Map, ink: &Ink, cx: f32, v: f32, h: usize, strong: b
     b.hline(
         p(-15., 0.).x,
         p(15., 0.).x,
-        p(0., 105.).y,
+        p(0., WALL - 3.).y,
         m.l(1.2),
         with_alpha(c(pal::MICA), 0.55),
     );
     for side in [-12.0f32, 12.0] {
         b.vline(
             p(side, 0.).x,
-            p(0., 107.).y,
-            p(0., 219.).y,
+            p(0., WALL - 1.).y,
+            p(0., BASE - 3.).y,
             m.l(1.0),
             with_alpha(c(pal::ANODE_EAR), 0.45),
         );
     }
     b.polyline(&envelope, m.l(1.0), with_alpha(c(pal::ENVELOPE), 0.42));
-    let shine: [Pos2; 10] = cubic([p(-13., 112.), p(-13., 100.), p(-9., 96.), p(-4., 95.)]);
+    let shine: [Pos2; 10] = cubic([
+        p(-13., WALL + 4.),
+        p(-13., WALL - 8.),
+        p(-9., WALL - 12.),
+        p(-4., WALL - 13.),
+    ]);
     b.polyline(&shine, m.l(1.6), with_alpha(c(pal::WHITE), 0.45));
     b.vline(
         p(-13., 0.).x,
-        p(0., 122.).y,
-        p(0., 208.).y,
+        p(0., WALL + 14.).y,
+        p(0., BASE - 14.).y,
         m.l(1.0),
         with_alpha(c(pal::WHITE), 0.14),
     );
-    let socket = m.r(cx - 19., 219., 38., 9.);
+    let socket = m.r(cx - 19., BASE - 3., 38., 9.);
     b.rrect(
         socket,
         m.l(2.0),

@@ -208,7 +208,7 @@ pub(super) fn head_body(
         body,
     };
     // Everything under the head is the board's: the rug, its fringe and its shadow.
-    let under = Rect::from_min_max(pos2(body.left(), m.p(0.0, 344.0).y), body.max);
+    let under = Rect::from_min_max(pos2(body.left(), m.p(0.0, amp::CASE_BOTTOM).y), body.max);
     board_ui(host, st, ui, s, under, tel, &stage);
     // The jewel's light follows the tubes' warmth: 0.5 at rest.
     panel::panel(ui, s, host, &m, head, metal, st.meters.0, st.tubes, ends);
