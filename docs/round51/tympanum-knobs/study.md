@@ -64,6 +64,45 @@ still inside the real range, a looser player. Caveat: only the jazz kit's record
 enough repeated layers here (the studio kit's source, DRSKit, is not installed on this
 machine); the number is a drum's, not a kit's.
 
+### Spread's top: a sloppy drummer (measured; the reach fitted)
+
+The coordinator asked that the slider's top be clearly audible and inside what a sloppy real
+drummer does. `tools/tympanum-fit/wires/spread_top.py` (`spread-top.json`): the reference
+recordings hold each drum struck at its centre and off it (Virtuosity's `center` and
+`offcenter`, every layer). Taken as the two ends of a hand that lands anywhere between them
+(a uniform wander), each band's hit-to-hit spread at one strength is
+`sqrt(careful² + (centre-to-off-centre)² / 12)`:
+
+| piece (mic)          | 89  | 177 | 354 | 707 | 1.4k | 2.8k | 5.7k | 11.3k |
+|----------------------|----:|----:|----:|----:|-----:|-----:|-----:|------:|
+| snare (snare mic)    | 1.74 | 1.48 | 2.81 | 0.68 | 0.87 | 1.09 | 1.27 | 1.34 |
+| snare (overheads)    | 1.40 | 0.37 | 1.15 | 1.85 | 0.96 | 0.54 | 0.44 | 0.38 |
+| high tom (overheads) | 0.57 | 0.15 | 3.22 | 1.62 | 2.41 | 1.77 | 1.69 | 2.06 |
+| low tom (overheads)  | 0.19 | 2.50 | 1.60 | 1.48 | 2.22 | 1.59 | 0.78 | 0.88 |
+| **model, top (±0.25 tilt)** | 1.67 | 1.29 | 0.95 | 0.73 | 0.73 | 0.95 | 1.29 | 1.67 |
+
+What a real off-centre stroke changes is not a tilt: fitted on the model's line (3 dB an
+octave from 1 kHz) the centre-to-off-centre difference leaves residuals of 1.5–3.4 dB — the
+real change is in the head's modes (the snare's 354 Hz band +3…+5 dB, the high tom's +10 dB).
+So the tilt is a stand-in, and the reach is **fitted** on the bands where the tilt acts most:
+±0.25 of tilt puts the model at 1.67 dB at 89 Hz and 11 kHz, under the real sloppy maxima
+there (1.74 and 2.06 dB), and at 0.73–1.29 dB inside. Wider (±0.3) passes 1.74 at 89 Hz;
+narrower is less than a sloppy hand. **The numbers:** the top's band spread 0.73–1.67 dB
+(real sloppy 0.15–3.22, at the edges ≤ 1.74 and ≤ 2.06); the default's 0.70–0.79 dB (real
+careful 0.02–2.48, median ≈ 1.0). Audibility of the top is judged by ear on the renders
+(`examples/tympanum_knobs.rs`): two hits of one strength differing by up to 1.7 dB per band
+— twice and more the model's own variation — is past the 1 dB a listener tells two timbres
+apart by.
+
+**The slider rescaled.** With the top at ±0.25 of tilt, the measured default (±0.06 of tilt)
+is 0.24 on the slider (24 %), so `SPREAD` became 0.24: the same sound the measurement above
+passed, on a scale whose ends are a machine and a sloppy drummer.
+
+**A real off-centre stroke's modes** are what would make Spread more than a tilt: per-hit
+mode gains interpolated between a centre and an off-centre table (the recordings have both
+for the snare and the toms). That is a table-building job (the measured tables hold one
+strike position), not a knob — noted for after Wires.
+
 ## Wires (the snare)
 
 ### Can the measured snare's wires be separated?
@@ -167,3 +206,22 @@ vl1): the recordings show no threshold, so the threshold's law comes from the li
    (`pulsus_struck_kit.rs:630-645`); a position would weight those places by radius.
 7. **For the ear.** Six renders per control (Wires 0 / 1 / 2 × soft / hard; Spread 0 / 0.06 /
    1 × soft / hard), level-matched, with my own realism score first, sent to you.
+
+### The studio kit's Wires: the transfer's pass bar (written before any fit)
+
+The studio kit's snare (DRSKit) has no snares-off recording. The transfer takes the jazz
+snare's measured wires' part (`wires_fit.py`: on − off per quarter-octave band and
+breakpoint, at the stick's level) out of another snare's snares-on stroke to predict its
+snares-off stroke. It is validated where the truth exists: VSCO 2's orchestral snare
+(`Snare2-HitSN` on, `Snare2-HitNS` off; 3 dynamics × 2 round robins; CC0), predicted off
+from its on strokes with the jazz pair's part, compared with its real off strokes, over
+250 Hz–16 kHz and 12–450 ms after the strike (the bands and breakpoints the engine plays),
+each stroke's error the RMS of (predicted − real) in dB. **It passes when both hold:**
+
+1. the median error is no larger than the median difference between the real off strokes'
+   neighbouring dynamics (v1–v3, v3–v5, same round robin) over the same bands and times —
+   the prediction is closer to the truth than the next dynamic is; and
+2. the wires' part predicted against the real one (VSCO's own on − off), averaged over each
+   octave 2–4, 4–8 and 8–16 kHz and the same times, is within 3 dB in every octave.
+
+If it fails, Wires is live on the jazz kit only and rests on the studio kit, saying so.

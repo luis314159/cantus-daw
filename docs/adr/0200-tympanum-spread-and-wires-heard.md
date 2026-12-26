@@ -1,0 +1,97 @@
+# ADR 0200 — Tympanum's Spread and Wires are heard
+
+**Status:** accepted (round 51, `tympanum-knobs`; Spread done, Wires in progress) · **Date:**
+2026-12-26 · **Schema:** 108 → 109 on this branch (the integrator renumbers it after the
+window's 109) · **DSP_VERSION:** 26 → 27 · **Extends:** ADR 0124 (Tympanum, the acoustic
+drummer), ADR 0168 (model 7), ADR 0169 (a piece baked), ADR 0039 (files with no schema of
+their own) · **Numbering:** written on `r51/tympanum-knobs` after the window's 0199; the
+integrator renumbers on a collision.
+
+## Context
+
+A Tympanum piece has two controls the engine never heard on a modelled kit: **Spread**
+(`p{n}.spread`, how far each hit strays from where the stick lands) and **Wires**
+(`p{n}.wires`, a snare's wires). Every drum and cymbal of a modelled kit plays the measured
+model (Pulsus's model 5 or 6), whose strike carried neither; only model 4 — which no kit
+plays any more — read them. Round 51's faces drew both out of use and said why
+(`docs/round51/faces8-tympanum-build.md`); the coordinator ruled that they be made real, with
+the study first (`docs/round51/tympanum-knobs/study.md`).
+
+Two facts shape the change. Spread's default (0.06 then) was stored by no new kit, so an
+older song reads the default — which, once heard, would scatter every old song's drums. And a
+song, a user preset and a kit saved as one may hold a Wires value that did nothing.
+
+## Decision
+
+1. **Spread is a measured drum's landing, hit by hit** (`pulsus_measured.rs` `strike`): a hit
+   on a table that is a drum (the kick, the snare, the toms of either set) lands at
+   `tilt + SPREAD_REACH · spread · u`, `u` uniform in ±1 from the hit's own seed (salted
+   apart from its other streams: the same note, the same landing, whatever the block, the
+   thread or where the render started). `spread ≤ 0` is the code before to the bit. The
+   cymbals, the hats, the foot (its chick), the percussion voices and model 7's struck drums
+   never hear it — they have no stick landing that the tilt models, or one of their own.
+2. **The slider's scale is a drummer's**, measured (study, «Spread» and «Spread's top»):
+   - its top (1) is a sloppy drummer: `SPREAD_REACH` = ±0.25 of tilt, fitted (no published
+     number) on the reference recordings' centre and off-centre strokes taken as the two ends
+     of a hand that lands anywhere between them — each octave band's hit-to-hit spread then
+     0.2–3.2 dB, at most 1.74 dB at 89 Hz and 2.06 dB at 11 kHz, where the tilt acts most;
+     the model at the top: 1.67 dB there;
+   - a new kit's default is **0.24** (±0.06 of tilt: a steady hand) — the real kit's repeated
+     layers vary 0.36–1.93 dB a band at one strength, the model already 0.70 dB, and this adds
+     at most 0.09 dB at the band edges, inside a real drum's spread.
+3. **Schema 109**: every Tympanum of an older song gets each piece's spread written as 0 —
+   all 32 (`SPREAD_KEYS`), stored or not, whatever it held — and its wires taken out (the
+   default, 1). The song plays to the bit as it did. Nothing else moves.
+4. **Every other place a Tympanum's state is kept**:
+   - **project and track templates** are project files read through `cantus-project`: the
+     same migration;
+   - **user presets and kits saved as presets, DAWproject device states** (no schema of their
+     own): each piece's spread is in `InstrumentKind::unversioned_firsts` with its first
+     meaning 0, so a file written now spells all 32 out and one without them is from before;
+     such a file also has its wires reset to 1 (`NativeSpec::read_unversioned`,
+     `tympanum::before_knobs`);
+   - **packs' presets**: none exists — Tympanum has no factory presets
+     (`FACTORY_PRESETS` is empty) and a kit pack carries samples and mappings, no state;
+   - **freeze keys**: a frozen target's content key is its subject's hash; the migration's
+     keys move it, and `freeze::repair` re-keys it on load (the target stays frozen, its
+     render is made again — and `DSP_VERSION` 27 is in every render's key anyway);
+   - **bake keys**: a bake is a struck piece's (model 7), keyed by its tuning, ring and gain
+     and the `DSP_VERSION`; Spread and Wires reach no struck piece, so neither is in its key
+     (test: `spread_and_wires_move_no_bake`); version 27 bakes each piece once more.
+5. **Laws without a published number are marked fitted** in the code and the notes, never as
+   fact. The tip speaks to a musician: *How far each stroke lands from the last. 0: the same
+   spot every time, like a machine; the default: a steady hand; all the way up: a loose,
+   sloppy drummer.* Where Spread is idle (a cymbal, a struck drum, a recorded kit) the face
+   draws it out of use and says why.
+6. **Wires** (in progress, same schema): the jazz kit's snare fitted against the reference
+   recordings' snares-off strokes (a local map under `tools/tympanum-fit`, the downloadable
+   kit unchanged); the studio kit only if a transfer passes a bar written before fitting.
+
+## Consequences
+
+- A new kit's drums are no longer struck on one spot forever; an older song is unchanged to
+  the bit, and reaches Spread by raising the slider.
+- `DSP_VERSION` 27: the studio kit's groove through a unit moves at models 1 and 2 by the
+  default scatter (the size in `cantus-dsp/src/lib.rs`'s table); at Spread 0 it is
+  `GOLDEN_STILL`, the code before, to the bit; model 3's studio groove does not move.
+- Automation or a modulator that an older song aimed at a Tympanum's spread or wires did
+  nothing before and acts now: the migration does not touch them (none is known to exist —
+  the controls looked normal until round 51 — and removing a user's lane is worse than the
+  rare change).
+- The struck drums (model 7) take neither knob. What it would take is in the study.
+
+## What the tests hold
+
+- `cantus-dsp` `spread_scatters_a_drums_landing_by_its_seed_and_nothing_else`: 0 (and below)
+  is the tilt's hit to the bit; one seed, one landing; two seeds, two; a cymbal and a hat
+  never; the landing clamped to the head.
+- `cantus-engine` `each_model_s_groove_through_a_unit_is_pinned` (still = the code before;
+  default = the new pin; model 3 unmoved), `spread_scatters_a_drums_hits_and_never_a_cymbal_s`,
+  `spread_and_wires_move_no_bake`, `every_new_key_at_its_default_touches_no_sample`.
+- `cantus-core` `a_tympanum_preset_from_before_spread_plays_as_it_was_saved` and the kinds'
+  write-and-read-back round trip.
+- `cantus-project` `schema_109_leaves_an_older_tympanum_unscattered_and_its_wires_plain`
+  (an older song's kits, the rest of the song, the frozen keys; the v109 fixture keeps what
+  it set).
+- `cantus-ui` `a_control_the_engine_does_not_hear_says_so_on_the_help_line` (Spread live on a
+  drum and idle on a cymbal, a struck drum, a recorded kit; both locales).
