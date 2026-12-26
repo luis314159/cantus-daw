@@ -576,6 +576,12 @@ fn shoot_unit(
         if tag.contains("recorded") {
             chorda_recorded(&mut app, t);
         }
+        if tag.contains("soft") {
+            // The soft pedal's foot three quarters down (controller 67).
+            if let Some(told) = &mut app.inst.injected {
+                told[cantus_engine::inst::chorda::tel::SOFT] = 0.75;
+            }
+        }
         if tag.contains("classic") {
             views::fx::unit_view::set_view("chorda", views::fx::unit_view::face::CLASSIC);
         }
