@@ -298,6 +298,24 @@ fn over_silence_there_are_no_beads() {
     }
 }
 
+/// A picture with no engine (the screenshots', the first frame after `demo_feed`) shows the
+/// unit at work, and holds still.
+#[test]
+fn a_still_picture_shows_the_beads_from_its_first_frame() {
+    let _turn = turn();
+    let mut r = ribbon(Locale::En);
+    r.set(&[("depth", 35.0)]);
+    // As before the window's first frame.
+    r.app.fx.vibrans = Default::default();
+    cantus_ui::views::fx::demo_feed(&mut r.app, EffectKind::Vibrato);
+    r.wait(1);
+    assert!(hits(&r.app).head.is_finite(), "the beads");
+    r.wait(30);
+    assert!(hits(&r.app).head.is_finite(), "and they stay");
+    assert!(r.says(well(&r), "A4"), "the note it was fed");
+    assert!(!r.app.fx.vibrans.ribbon.moving(), "asking for nothing");
+}
+
 #[test]
 fn the_ribbon_is_read_in_cents_and_seconds_from_the_note() {
     let _turn = turn();

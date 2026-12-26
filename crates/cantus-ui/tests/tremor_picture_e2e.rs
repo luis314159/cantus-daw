@@ -250,6 +250,23 @@ fn over_silence_the_pen_is_lifted() {
     }
 }
 
+/// A picture with no engine (the screenshots', the first frame after `demo_feed`) shows the
+/// unit at work, and holds still.
+#[test]
+fn a_still_picture_shows_the_pen_from_its_first_frame() {
+    let _turn = turn();
+    let mut r = amplifier(Locale::En);
+    r.set(&[("depth", 0.75)]);
+    // As before the window's first frame.
+    r.app.fx.tremor = Default::default();
+    cantus_ui::views::fx::demo_feed(&mut r.app, EffectKind::Tremolo);
+    r.wait(1);
+    assert!(hits(&r.app).head.is_finite(), "the pen");
+    r.wait(30);
+    assert!(hits(&r.app).head.is_finite(), "and it stays");
+    assert!(!r.app.fx.tremor.amp.moving(), "asking for nothing");
+}
+
 #[test]
 fn the_chart_is_read_in_decibels_and_milliseconds() {
     let _turn = turn();
