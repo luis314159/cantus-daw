@@ -167,17 +167,42 @@ fn random_command(rng: &mut Lcg, project: &mut Project) -> Command {
         12 => {
             let metronome = rng.below(2) == 1;
             let gain_db = rng.f32(-20.0, 6.0);
+            let mut commands = Vec::new();
+            // Round 51 (ADR 0201): *Recolour the tracks with the theme*, every track, every
+            // strip and every clip of the timeline in one step - from the same draws, as
+            // the pattern switch below.
+            if metronome {
+                let to = |n: usize| Color::PALETTE[(n + gain_db.abs() as usize) % 8];
+                for (n, t) in project.tracks.iter().enumerate() {
+                    commands.push(Command::SetTrackColor {
+                        id: t.id,
+                        color: to(n),
+                    });
+                    commands.extend(t.clips.iter().map(|c| Command::SetClipColor {
+                        track: t.id,
+                        clip: c.id,
+                        color: Some(to(n)),
+                    }));
+                }
+                commands.extend(project.strips.iter().enumerate().map(|(n, s)| {
+                    Command::SetStripColor {
+                        id: s.id,
+                        color: Some(to(n)),
+                    }
+                }));
+            }
+            commands.extend([
+                Command::SetMetronome { enabled: metronome },
+                // Round 28 (ADR 0052): FL's PAT / SONG switch, from draws already made
+                // (a new draw would move every later case of the fixed seeds).
+                Command::SetPatternMode {
+                    on: metronome != (gain_db > 0.0),
+                },
+                Command::SetMasterGain { gain_db },
+            ]);
             Command::Batch {
                 label_key: "batch".into(),
-                commands: vec![
-                    Command::SetMetronome { enabled: metronome },
-                    // Round 28 (ADR 0052): FL's PAT / SONG switch, from draws already made
-                    // (a new draw would move every later case of the fixed seeds).
-                    Command::SetPatternMode {
-                        on: metronome != (gain_db > 0.0),
-                    },
-                    Command::SetMasterGain { gain_db },
-                ],
+                commands,
             }
         }
         // Inserts live on mixer strips. The strip is picked at random from all of them,
