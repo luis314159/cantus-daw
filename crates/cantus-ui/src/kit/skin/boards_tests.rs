@@ -212,3 +212,44 @@ fn fluctus_inks_hold() {
         }
     }
 }
+
+#[test]
+fn delay_inks_hold() {
+    for (room, p) in rooms(&DELAY_ROOMS, DelayPal::between) {
+        let f = "delay";
+        // Where the plate and a key are lightest under their words.
+        let plate = mix(p.plate, p.white, 0.05);
+        let key = mix(p.key, p.white, 0.10);
+        let skirt = mix(p.skirt, p.white, 0.26);
+        let paddle = mix(p.paddle0, p.paddle1, 0.5);
+        for (what, ink, ground) in [
+            ("label on the plate", p.label, plate),
+            ("section on the plate", p.engrave, plate),
+            ("scale on the plate", p.scale, plate),
+            ("chosen value on the plate", p.acc_t, plate),
+            ("tempo on the plate", p.dim, plate),
+            ("value in its well", p.ink, p.well),
+            ("unit in its well", p.dim, p.well),
+            ("feel on its key", p.label, key),
+            ("time on its key", mix(p.dim, p.label, 0.45), key),
+            ("chosen feel", p.key_on, p.acc),
+            ("rocker lit", p.rock_lit, paddle),
+            ("rocker dim", p.rock_dim, p.rock),
+            ("screen words", p.ph_ink, p.glass_hi),
+            ("screen dim words", p.ph_dim, p.glass_hi),
+        ] {
+            holds(f, room, what, ink, ground, 4.5);
+        }
+        for (what, ink, ground) in [
+            ("value arc on the plate", p.acc, plate),
+            ("index on the skirt", p.index, skirt),
+            ("lows on the screen", p.rust, p.glass_hi),
+            ("4 kHz on the screen", p.coral, p.glass_hi),
+            ("8 kHz on the screen", p.hot, p.glass_hi),
+            ("the input on the oxide", p.heard, p.oxide0),
+            ("written back on the oxide", p.back, p.oxide0),
+        ] {
+            holds(f, room, what, ink, ground, 3.0);
+        }
+    }
+}
