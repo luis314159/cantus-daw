@@ -416,6 +416,9 @@ pub struct Extras<'a> {
     pub hz: Option<f64>,
     /// The unit's own marks over its curves (round 32, ADR 0074).
     pub marks: face::Marks,
+    /// Where on the two cycles the unit is now, when its curve carries a start phase or
+    /// swing (Tremor); otherwise the telemetry's phase, in the first cycle.
+    pub place: Option<f64>,
 }
 
 /// [`movement`] with [`Extras`].
@@ -508,11 +511,13 @@ pub fn movement_with(
                 face::second_voice(s, &ink).unwrap_or(ink.text),
             );
         }
-        // Where the unit is now: in the first cycle, by the telemetry's phase.
+        // Where the unit is now: where it says, or in the first cycle by the telemetry's
+        // phase.
         let now = (tel[tel::BLOCKS] > 0.0).then(|| {
-            let ph = tel[tel::PHASE_L].clamp(0.0, 1.0);
-            let x = plot.left() + plot.width() * 0.5 * ph;
-            let (a, _) = curve(f64::from(ph));
+            let phase = f64::from(tel[tel::PHASE_L].clamp(0.0, 1.0));
+            let at = extras.place.unwrap_or(phase).clamp(0.0, cycles);
+            let x = plot.left() + plot.width() * (at / cycles) as f32;
+            let (a, _) = curve(at);
             (x, a)
         });
         if let Some((x, a)) = now {

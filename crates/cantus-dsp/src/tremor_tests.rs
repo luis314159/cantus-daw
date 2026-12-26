@@ -117,6 +117,46 @@ fn it_is_the_same_at_every_split() {
     }
 }
 
+/// `T_CYCLE` is the number of the cycle the phase told is in: the LFO's own, with swing and
+/// a start phase, synced and free, the same at every block size — and before the song's
+/// start (the count-in) it wraps, still telling the even cycles from the odd.
+#[test]
+fn the_cycle_told_is_the_lfos_at_every_block_size() {
+    let mut synced = busy(Mode::Tremolo);
+    synced.lfo.offset = 0.6;
+    let mut free = synced;
+    free.lfo.rate = Rate::Hz(7.3);
+    for s in [synced, free] {
+        for start in [0i64, -30_000] {
+            for block in [1usize, 64, 480, 4_096] {
+                let mut t = unit(&s);
+                let (mut clock, mut lfo) = (Clock::new(), Lfo::new(SR));
+                lfo.set(&s.lfo, &clock);
+                let mut at = 0usize;
+                let mut seen = std::collections::BTreeSet::new();
+                while at < 65_536 {
+                    let (mut l, mut r) = (vec![0.5f32; block], vec![0.5f32; block]);
+                    let song = playing(start + at as i64);
+                    t.set_transport(&song);
+                    t.process(&mut l, &mut r);
+                    clock.set(&song);
+                    lfo.follow(&clock);
+                    clock.advance(block);
+                    at += block;
+                    let (p, n) = lfo.phase(&clock, 0);
+                    let mut told = [0.0f32; 64];
+                    t.telemetry(&mut told);
+                    assert_eq!(told[tel::PHASE_L], p as f32, "{:?}, at {at}", s.lfo.rate);
+                    assert_eq!(told[T_CYCLE], n.rem_euclid(1 << 24) as f32, "at {at}");
+                    assert_eq!(told[T_CYCLE] as i64 % 2, n.rem_euclid(2), "at {at}");
+                    seen.insert(n);
+                }
+                assert!(seen.len() > 3, "{seen:?}");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_synced_tremolo_from_bar_five_is_the_full_render_from_bar_five() {
     let bar5 = (16.0 * 60.0 / 128.0 * f64::from(SR)).round() as usize;

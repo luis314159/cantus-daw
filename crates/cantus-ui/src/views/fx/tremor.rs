@@ -24,7 +24,8 @@ use crate::kit::text::Src;
 use crate::kit::{Function, Style};
 use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
 use cantus_dsp::modfx_clock::tel;
-use cantus_dsp::tremor::{Mode, TremorSettings};
+use cantus_dsp::modfx_lfo::Rate;
+use cantus_dsp::tremor::{Mode, TremorSettings, T_CYCLE};
 use egui::{pos2, Rect};
 
 const KIND: EffectKind = EffectKind::Tremolo;
@@ -232,10 +233,13 @@ fn display_card(
         let r = cr.body;
         st.display = Some(r);
         let depth = ts.depth;
-        let curve = |c: f64| movement_at(ts, c);
+        // Where the unit is on it (round 51: the phase alone counted Start and Swing twice).
+        let (place, base) = place_at(ts, tel);
+        let curve = |c: f64| movement_at(ts, base + c);
         // A chart recorder's pen and ticks over the shape (round 32).
         let extras = modfx::Extras {
             marks: modfx::face::Marks::Chart,
+            place: Some(place),
             ..Default::default()
         };
         modfx::movement_with(
@@ -278,8 +282,32 @@ pub fn movement_at(ts: &TremorSettings, c: f64) -> (f32, f32) {
 }
 
 /// Where the unit is on the chart (0 … 2 cycles), and the even cycle the chart starts at.
-pub fn place_at(_ts: &TremorSettings, t: &[f32; 64]) -> (f64, f64) {
-    (f64::from(t[tel::PHASE_L]), 0.0)
+///
+/// `tel::PHASE_L` is the phase *within* a cycle as swing leaves it, the start phase in it;
+/// the chart's curve is drawn from the start of the song's cycle and carries both. So the
+/// phase is put back into its cycle ([`T_CYCLE`]) of its pair, and the start phase taken off.
+pub fn place_at(ts: &TremorSettings, t: &[f32; 64]) -> (f64, f64) {
+    let (p, n) = (f64::from(t[tel::PHASE_L]), f64::from(t[T_CYCLE]));
+    let s = swing_of(ts);
+    let pair = (n * 0.5).floor() * 2.0;
+    let q = if n - pair < 0.5 {
+        pair + p * (1.0 + s)
+    } else {
+        pair + 1.0 + s + p * (1.0 - s)
+    };
+    let c = q - ts.lfo.offset;
+    let base = (c * 0.5).floor() * 2.0;
+    (c - base, base)
+}
+
+/// The swing as the LFO plays it: how much longer than its half the first cycle of a pair
+/// is (0 … ½), and none on a free clock.
+pub fn swing_of(ts: &TremorSettings) -> f64 {
+    if matches!(ts.lfo.rate, Rate::Beats(_)) {
+        f64::from(ts.lfo.swing.clamp(0.0, 1.0)) * 0.5
+    } else {
+        0.0
+    }
 }
 
 /// A mode's picture: a wave under an envelope (tremolo), a ball between two sides (pan),

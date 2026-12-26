@@ -11,7 +11,7 @@
 use super::super::board::{self as bd, Map, Readout, Words};
 use super::super::host::FxHost;
 use super::super::{controls, frame, modfx};
-use super::movement_at;
+use super::{movement_at, place_at};
 use crate::kit::board::{self as part, DialInk, JewelInk};
 use crate::kit::cell::CellLook;
 use crate::kit::color::with_alpha;
@@ -193,11 +193,12 @@ fn chart(
     let y_of = |g: f32| m.p(0.0, bot - (bot - top) * g.clamp(-0.05, 1.05)).y;
     // Both curves over two cycles, the right first, the left over it.
     const N: usize = 241;
+    let (place, base) = place_at(ts, tel);
     let mut left = [Pos2::ZERO; N];
     let mut right = [Pos2::ZERO; N];
     for i in 0..N {
         let f = i as f32 / (N - 1) as f32;
-        let (l, r) = movement_at(ts, 2.0 * f64::from(f));
+        let (l, r) = movement_at(ts, base + 2.0 * f64::from(f));
         let xx = m.p(x0 + (x1 - x0) * f, 0.0).x;
         left[i] = pos2(xx, y_of(0.5 + 0.5 * l));
         right[i] = pos2(xx, y_of(0.5 + 0.5 * r));
@@ -354,10 +355,9 @@ fn chart(
         Align2::RIGHT_CENTER,
         Src::Str(buf),
     );
-    // Where the unit is now: in the first cycle, by the telemetry's phase.
+    // Where the unit is now, over both cycles.
     if tel[tel::BLOCKS] > 0.0 {
-        let ph = tel[tel::PHASE_L].clamp(0.0, 1.0);
-        let px = m.p(x0 + (x1 - x0) * 0.5 * ph, 0.0).x;
+        let px = m.p(x0 + (x1 - x0) * 0.5 * place as f32, 0.0).x;
         let (a, c) = (m.p(0.0, y + 26.0).y, m.p(0.0, y + h - 6.0).y);
         b.vline(px, a, c, 1.2 * k, p.chart_ink);
         b.polygon(
@@ -484,7 +484,8 @@ fn plate(b: &mut Brush, s: &Style, m: &Map, p: &TremorInk, tel: &[f32; 64], ts: 
     );
     // The pilot jewel beats with the movement: bright at the top of the level.
     let lit = if tel[tel::BLOCKS] > 0.0 {
-        let (l, _) = movement_at(ts, f64::from(tel[tel::PHASE_L].clamp(0.0, 1.0)));
+        let (place, base) = place_at(ts, tel);
+        let (l, _) = movement_at(ts, base + place);
         0.25 + 0.75 * (0.5 + 0.5 * l)
     } else {
         1.0
