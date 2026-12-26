@@ -5363,6 +5363,39 @@ start splice on v93) is registered, and `r34k.sh` played B-flat 2 pp seed 23 on 
 v93 sounds, v89s sounds.** The silent seed is v74's missing slide cure, not v89's lip; on v93 v89's cells
 sound on every seed read.
 
+### 34.13 v92 on v93: the parts and each part's bars (written 2026-12-26, before any v92 render)
+
+v92 as registered in 34.2 already sits on v93: `v92h` = v74 + `slide_revert` + `slide_check` +
+`held_check` (v93's three) + the held-note parts; `v92`'s `start_splice` the starts. Nothing is changed
+in it for this; v95 is not in it.
+
+| part | cells | in v92 |
+|---|---|---|
+| v86: pp tongue gap (B-flat 2 0, D3 1, G3 0, C4 2) | B-flat 2, D3, G3, C4 pp | start, 0.12-0.15 s |
+| v87: steepening 0.25 in the start | G3, C4, F4, B-flat 4 ff; F4 mf | start, 0.12-0.15 s |
+| v88: F2 ff steep_gain 0.85 + take-off +10 % / 100 ms; F2 pp take-off | F2 ff whole; F2 pp start 0.5-0.6 s | as said |
+| v89: lips F2 mf 1.48, B-flat 2 mf 1.03 (+ steepening 1.5), B-flat 2 pp 1.82 | F2 mf, B-flat 2 mf, B-flat 2 pp | held note (B-flat 2 pp's start keeps 3.0) |
+| v91: G3 pp noise 0.005 | G3 pp | held note (start keeps 0.012) |
+| v93's cures | every cell | the tuning |
+
+**Each part's own bars** (a part that breaks one stops the judgement and is reported before going on):
+1. **Identity.** On seeds 1-4, every cell where one part acts alone is bit-identical to that part's own
+   render (v86r, v87r, v88r, v89r), unless v92's cache shows a slide event there (then reported, not
+   failed). Every cell where no part acts is bit-identical to v93 on seeds 1-4 and 13-16, unless a
+   slide event. (v91's G3 pp and v89's B-flat 2 pp meet v86 in the start, so they are read by bar 2.)
+2. **The joins (B-flat 2 pp, G3 pp)**, as 34.2: `splice_corr` at least v86's at that cell and seed
+   less 0.05; the largest 5 ms envelope step over 0.10-0.20 s no larger than the larger of v86's and
+   v74's plus 1 dB.
+3. **The gates** on every cell, seeds 1-4 and 13-16 (`tb_lift34.py gates`): no failure (bend over 50 c,
+   wrong partial, not held by reader 2, lock over 1.25 c) that v93 does not have in the same cell and
+   seed.
+
+**The judgement** (34.2, against v93): the TinySOL and Iowa ladders' paired medians and counts, and
+the listener's failures summed, on seeds 1-4 and on 13-16. Passes if it at least equals v93 on both
+seed sets (both paired means <= 0, no higher count, no more listener failures); fails if any is
+established worse; otherwise undecided. Round 26's yardstick (`tb_sum34.py yard v93,v92`) is printed
+beside it. A page for the owner only if v92 beats v93 on these bars.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

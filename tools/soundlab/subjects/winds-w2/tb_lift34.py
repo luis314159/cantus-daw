@@ -107,7 +107,49 @@ def takes():
               + (" ".join(f"{v:+.0f}" for v in pk) if pk is not None else "too short"))
 
 
+def gates(vers, ks):
+    """Every ladder cell of each version on the seeds: the bend (bar 50 c), the sounding partial
+    against the chart, the held note by reader 2 and the lock offset against the takes' bar. Prints
+    the failures and a count per version (`docs/winds/w2-brass.md` 34.13)."""
+    import tb_lock34
+    import tb_scale34
+    from soundlab import audio
+    bar = tb_lock34.takes(lambda *a: None)[0]
+    for v in vers:
+        fails, n = [], 0
+        for k in ks:
+            name = f"{v}r{k}"
+            for midi in C.INSTRUMENTS["trombone"]["targets"]:
+                for dyn in ("pp", "mf", "ff"):
+                    w = C.OUT / "renders" / f"trombone-{name}" / f"trombone-{midi}-{dyn}.wav"
+                    cp = C.OUT / "cache" / f"model-trombone-{name}-trombone-{midi}-{dyn}.json"
+                    if not (w.exists() and cp.exists()):
+                        fails.append(f"{name} {midi}-{dyn}: missing")
+                        continue
+                    n += 1
+                    info = json.loads(cp.read_text(encoding="utf-8")).get("info") or {}
+                    y = audio.read(w, C.SR, channels=1)[0][:, 0]
+                    sc, vari = info.get("scale"), info.get("vari_cents") or 0.0
+                    bend = 1200 * np.log2(sc) + vari if sc else float("nan")
+                    _, mode, nr, _ = tb_scale34.reading(midi, sc, info.get("slide_cents"), vari)
+                    off = tb_lock34.lock_of(y, C.SR, midi)["off"]
+                    held = held2(y, C.midi_hz(midi))
+                    bad = [s for s, b in ((f"bend {bend:+.1f}", abs(bend) > tb_scale34.BEND_BAR_C),
+                                          (f"partial {nr} (chart {mode})", nr != mode),
+                                          ("not held", not held),
+                                          (f"lock {off:.2f}", off > bar)) if b]
+                    if bad:
+                        fails.append(f"{name} {C.note_name(midi)} ({midi}) {dyn}: " + ", ".join(bad))
+        print(f"{v} on seeds {ks}: {n} cells, {len(fails)} failing (lock bar {bar:.2f} c, bend bar "
+              f"{tb_scale34.BEND_BAR_C:.0f} c)", flush=True)
+        for s in fails:
+            print("  " + s, flush=True)
+
+
 def main(argv):
+    if argv and argv[0] == "gates":
+        gates(argv[1].split(","), [int(k) for k in argv[2].split(",")])
+        return 0
     if argv and argv[0] == "report":
         report(argv[1].split(","), [int(k) for k in argv[2].split(",")])
         return 0
