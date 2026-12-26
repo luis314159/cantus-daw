@@ -322,6 +322,16 @@ cross-tunings):
   `a_region_s_name_is_whole_in_its_region_or_not_there`. The table comes from the same formula
   computed apart, before the first build.
 
+### Organum: two changes to the approved board
+
+Made while it was coded; the coordinator decided both on 26/12/2026.
+
+- **The chart's legend starts with a capital**: *Drawbar*, *Percussion* (*Barra*, *Percusión*). The
+  board has them in lower case. Every other name on the face starts with a capital, so the legend
+  was the odd one out.
+- **The word of a key that is not lit stands level with the lit one's** (*Stop*, *Slow*, the
+  percussion's keys). The board has it 1 pt lower. It follows the rule that a row has one baseline.
+
 ## Owed after the merge: a stale reading while an insert does not run
 
 Agreed with the coordinator on 26/12/2026: one fix, in `DawHost::telemetry`
@@ -385,8 +395,6 @@ not touch them.
   pixels by points, so at `--zoom=2` its gaps come out about double. It does not compare gaps over
   1.2 em, so an uneven row passes at 125 and 200 %: Organum's did, at 1.35 against 0.90. And at
   100 % it takes a word without a capital for taller than it is, so an even row can fail.
-- **Pulsus's *Size…*:** with the default title bar its ⋯ menu has no such row; the size key shows
-  only under the pointer.
 - **One baseline to a row, in every face.** The method is `Words::put_level`, in the same `board.rs`:
   it puts the letters' feet on the exact pixel, so a name beside a larger one, or a number and its
   unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
