@@ -555,7 +555,7 @@ fn shell_body(
         && wavetable::front::on();
     // r51:faces5 — Modulus's algorithm too.
     let algo = spec.kind == InstrumentKind::Fm && app.inst.view == View::Play && fm::algo::on();
-    // r51:faces7 — Arcus's bow, over the shell's own bands.
+    // r51:faces7 — Arcus's bow too: its bands in the face's maple.
     let bow = spec.kind == InstrumentKind::BowedString
         && app.inst.view == View::Play
         && arcus::front::on();
@@ -576,6 +576,7 @@ fn shell_body(
         && !amp
         && !unda
         && !algo
+        && !bow
         && !console)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
@@ -617,6 +618,7 @@ fn shell_body(
         || desk
         || unda
         || algo
+        || bow
         || console
     {
         body_rect
@@ -667,7 +669,7 @@ fn shell_body(
         View::Play if unda => wavetable::front::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Modulus's algorithm: the board in the window.
         View::Play if algo => fm::algo::view(app, &mut view, track, spec, s, area),
-        // r51:faces7 — Arcus's bow: the board scales with the room it has.
+        // r51:faces7 — Arcus's bow: the board in the window.
         View::Play if bow => arcus::front::view(app, &mut view, track, spec, s, area),
         // r51:faces7 — Chorda's music desk: the board in the window.
         View::Play if desk => chorda::desk::view(app, &mut view, track, spec, s, area),

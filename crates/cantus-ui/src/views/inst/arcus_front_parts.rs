@@ -302,6 +302,8 @@ pub(super) struct Ctl<'a> {
     pub paint: bd::Paint<'a>,
     /// What the help line says after its name and value.
     pub tip: Option<&'a str>,
+    /// Its name where it is not its parameter's word (a macro's own).
+    pub name: Option<&'a str>,
 }
 
 /// The number `ctl` on the face: the kit's cell under its picture, its automation,
@@ -326,8 +328,10 @@ pub(super) fn number(
     let range = (min, max, log);
     let w = crate::views::inst::frame::wire(app, track, key, &mut v, range, s, &mut mod_rings);
     rings.extend_from_slice(&mod_rings[..w.n]);
-    let name = t(info.label_key);
-    let (pkey, unit) = (info.key, info.unit);
+    let name = ctl.name.map_or_else(|| t(info.label_key), str::to_string);
+    // A macro keeps 0 … 1 with no unit: it is read, and typed, as a percentage.
+    let share = info.key.starts_with("macro");
+    let (pkey, unit) = (info.key, if share { "%" } else { info.unit });
     let fmt = move |x: f32, b: &mut String| {
         crate::views::inst::organ::parts::readout(pkey, unit, x, b);
         if b.contains('-') {
@@ -448,6 +452,52 @@ fn shown(
         value,
         paint: &paint,
         tip: tip.as_deref(),
+        name: None,
+    };
+    number(app, ui, c, hits, ctl);
+}
+
+/// A macro of the bands: the face's knob at (`cx`, `cy`), its value beside it under the
+/// name the band writes there; `said` is that name.
+pub(super) fn macro_knob(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    c: &Cx<'_>,
+    hits: &mut Hits,
+    (key, said): (&'static str, &str),
+    (cx, cy): (f32, f32),
+) {
+    const R: f32 = 20.0;
+    const CELL: f32 = 56.0;
+    let k = c.m.k;
+    let paint = |b: &mut Brush, _: Rect, s: &Style, st: State, l: &CellLook<'_>| {
+        let (v, d) = bd::look(l).map_or((0.0, 0.0), |q| (q.value, q.default));
+        let at = c.m.p(cx, cy);
+        knob_paint(b, k, c.p, at, R * k, v, d);
+        bd::marks(b, at, (R + 7.0) * k, s, st, l);
+        let value = mono(12.0, c.p.ink);
+        put(
+            b,
+            c,
+            value,
+            (cx + 32.0, cy + 13.0),
+            Align2::LEFT_CENTER,
+            &minus(l.value),
+        );
+    };
+    // It is typed where it is read, beside the knob.
+    fn typed(r: Rect, _: &Style) -> Rect {
+        let k = r.width() / CELL;
+        Rect::from_min_size(r.center() + vec2(30.0, 0.0) * k, vec2(56.0, 18.0) * k)
+    }
+    let half = CELL * 0.5;
+    let ctl = Ctl {
+        key,
+        rect: c.m.r(cx - half, cy - half, CELL, CELL),
+        value: typed,
+        paint: &paint,
+        tip: None,
+        name: Some(said),
     };
     number(app, ui, c, hits, ctl);
 }
@@ -477,19 +527,19 @@ pub(super) fn under(
     let mut text = String::new();
     crate::views::inst::organ::parts::readout(info.key, info.unit, c.spec.get(key), &mut text);
     let w = (value_width(&ctx, c, 12.0, &text) + 14.0).max(how.well);
-    let well = m.r(cx - w * 0.5, cy + r + 11.0, w, 20.0);
+    let well = m.r(cx - w * 0.5, cy + r + 8.0, w, 20.0);
     let at = m.p(cx, cy);
     let half = (w * 0.5).max(r + 6.0) * m.k;
     let rect = Rect::from_min_max(
         pos2(at.x - half, at.y - (r + 6.0) * m.k),
         pos2(at.x + half, well.bottom()),
     );
-    // The well is the cell's last 20 board points of 2r + 37.
+    // The well is the cell's last 20 board points of 2r + 34.
     fn at13(r: Rect, _: &Style) -> Rect {
-        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 63.0), r.max)
+        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 60.0), r.max)
     }
     fn at14(r: Rect, _: &Style) -> Rect {
-        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 65.0), r.max)
+        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 62.0), r.max)
     }
     let value = if r > 13.5 { at14 } else { at13 };
     shown(app, ui, c, hits, key, rect, (at, m.s(r), well), value);
@@ -501,6 +551,17 @@ pub(super) const SIDE: f32 = 15.0;
 /// How wide [`beside`]'s well is.
 const SIDE_WELL: f32 = 52.0;
 
+/// Where [`beside`] puts a knob: its middle, its radius, and where the names and the wells
+/// of its column begin.
+#[derive(Copy, Clone)]
+pub(super) struct SideAt {
+    pub at: (f32, f32),
+    pub r: f32,
+    pub names: f32,
+    /// How wide its name may be.
+    pub room: f32,
+}
+
 /// A knob as the board's `side_cell`: the knob, its name and its well beside it.
 pub(super) fn beside(
     app: &mut CantusApp,
@@ -508,35 +569,28 @@ pub(super) fn beside(
     c: &Cx<'_>,
     hits: &mut Hits,
     key: &str,
-    (cx, cy): (f32, f32),
-    (r, room): (f32, f32),
+    how: SideAt,
 ) {
     let Some(info) = c.spec.kind.param(key) else {
         return;
     };
     let ctx = ui.ctx().clone();
-    let m = c.m;
+    let (m, r, x) = (c.m, how.r, how.names);
+    let (cx, cy) = how.at;
     let wd = name_words(c.p);
-    let word = fit_word(&ctx, c, &wd, info.label_key, room);
-    let x = cx + r + 13.0;
+    let word = fit_word(&ctx, c, &wd, info.label_key, how.room);
     with_brush(ui.painter(), |b| {
         put(b, c, wd, (x, cy - 5.0), Align2::LEFT_CENTER, &word);
     });
     let well = m.r(x, cy + 2.0, SIDE_WELL, 20.0);
     // From the knob's ring (r + 8) to the well's end.
-    let rect = m.r(
-        cx - r - 8.0,
-        cy - r - 8.0,
-        2.0 * r + 21.0 + SIDE_WELL,
-        2.0 * r + 16.0,
-    );
+    let (left, top) = (cx - r - 8.0, cy - r - 8.0);
+    let rect = m.r(left, top, x + SIDE_WELL - left, 2.0 * r + 16.0);
+    // The well is the cell's right end, and its last board points down from its middle.
     fn typed(q: Rect, r: f32) -> Rect {
-        let (w, h) = (2.0 * r + 21.0 + SIDE_WELL, 2.0 * r + 16.0);
-        let (x, y) = (q.width() / w, q.height() / h);
-        Rect::from_min_size(
-            q.min + vec2((2.0 * r + 21.0) * x, (r + 10.0) * y),
-            vec2(SIDE_WELL * x, 20.0 * y),
-        )
+        let k = q.height() / (2.0 * r + 16.0);
+        let min = pos2(q.right() - SIDE_WELL * k, q.top() + (r + 10.0) * k);
+        Rect::from_min_size(min, vec2(SIDE_WELL, 20.0) * k)
     }
     fn hero(q: Rect, _: &Style) -> Rect {
         typed(q, HERO)
@@ -545,14 +599,6 @@ pub(super) fn beside(
         typed(q, SIDE)
     }
     let value = if r > 16.5 { hero } else { side };
-    shown(
-        app,
-        ui,
-        c,
-        hits,
-        key,
-        rect,
-        (m.p(cx, cy), m.s(r), well),
-        value,
-    );
+    let at = (m.p(cx, cy), m.s(r), well);
+    shown(app, ui, c, hits, key, rect, at, value);
 }

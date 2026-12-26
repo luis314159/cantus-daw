@@ -15,7 +15,8 @@
 //!   plucked by its own mark while the setting is Arco has no dot (its bow presses nothing).
 //!
 //! A drag moves what is drawn: the contact and the force (the dot goes where the pointer is,
-//! as far as `bow.pos` and `bow.force` reach), or the pluck.
+//! as far as `bow.pos` and `bow.force` reach), or the pluck; a double-click puts them back at
+//! their defaults, as a knob's.
 
 use super::parts::{id, mono, put, sans, tw, Cx};
 use super::vib::Vib;
@@ -56,11 +57,11 @@ struct Axes {
 
 impl Axes {
     /// The board's 0.1 … 10 N is the cello's; the violin and the viola are pressed with half
-    /// as much, the double bass with three times more.
+    /// as much, the double bass with five times more.
     fn of(i: Instrument, (x, y, w, h): (f32, f32, f32, f32)) -> (Axes, &'static [f32]) {
         let (f, marks): (_, &[f32]) = match i {
             Instrument::Violin | Instrument::Viola => ((0.05, 5.0), &[0.1, 0.2, 0.5, 1.0, 2.0]),
-            Instrument::Bass => ((0.3, 30.0), &[0.5, 1.0, 2.0, 5.0, 10.0, 20.0]),
+            Instrument::Bass => ((0.5, 50.0), &[1.0, 2.0, 5.0, 10.0, 20.0]),
             Instrument::Cello => ((0.1, 10.0), &[0.2, 0.5, 1.0, 2.0, 5.0]),
         };
         let a = Axes {
@@ -154,8 +155,24 @@ pub(super) fn bow(
     let (a, marks) = Axes::of(fs.instrument, r);
     let plot = Rect::from_min_max(c.m.p(a.x.0, a.y.0), c.m.p(a.x.1, a.y.1));
     let trem = fs.technique == Technique::Tremolo;
+    // The bow's point: none while it presses nothing (lifted, or a plucked note), nor at
+    // rest in a tremolo.
+    let shown = if n.live { n.force > 1e-3 } else { !trem };
+    let dot = shown.then(|| {
+        let x = a.px(n.beta).clamp(a.x.0, a.x.1);
+        (x, a.py(n.force).clamp(a.y.0, a.y.1))
+    });
     let resp = ui.interact(plot, id(c.track, "diagram"), Sense::click_and_drag());
-    if resp.dragged() || resp.clicked() {
+    // A click on the point itself holds it: it stays where it is.
+    let held = resp.clicked() && on_dot(c, dot, resp.interact_pointer_pos());
+    if resp.double_clicked() {
+        let keys: &[&str] = if trem {
+            &["bow.pos"]
+        } else {
+            &["bow.pos", "bow.force"]
+        };
+        super::bow_home(app, c.track, keys);
+    } else if resp.dragged() || (resp.clicked() && !held) {
         if let Some(q) = resp.interact_pointer_pos() {
             let (x, y) = board(c, q);
             let (beta, force) = (a.beta(x), a.force(y));
@@ -189,13 +206,6 @@ pub(super) fn bow(
         "face.arcus.hint.diagram"
     };
     crate::views::hint::said_with(resp, || t(hint));
-    // The bow's point: none while it presses nothing (lifted, or a plucked note), nor at
-    // rest in a tremolo.
-    let shown = if n.live { n.force > 1e-3 } else { !trem };
-    let dot = shown.then(|| {
-        let x = a.px(n.beta).clamp(a.x.0, a.x.1);
-        (x, a.py(n.force).clamp(a.y.0, a.y.1))
-    });
     let contact = (trem && !n.live).then(|| a.px(n.beta).clamp(a.x.0, a.x.1));
     let at = wedge(fs, n);
     let names = names(ui.ctx(), c, &a, &at, (dot, contact), face, n.live);
@@ -205,17 +215,13 @@ pub(super) fn bow(
             let strong = *name == "face.arcus.speaks";
             let ink = if strong { c.p.gls_ink } else { c.p.gls_dim };
             let wd = sans(11.0, ink, strong);
-            put(
-                b,
-                c,
-                wd,
-                (at.0, at.1 + 4.0),
-                Align2::CENTER_CENTER,
-                &t(name),
-            );
+            put(b, c, wd, *at, Align2::CENTER_CENTER, &t(name));
         }
     });
     let hits = &mut face.hits;
+    for (name, _) in &names {
+        hits.read(name, t(name));
+    }
     hits.plot = plot;
     hits.dot = dot.map(|(x, y)| c.m.p(x, y));
     hits.read("glass.beta", format!("{:.4}", n.beta));
@@ -224,6 +230,14 @@ pub(super) fn bow(
     hits.read("glass.lo", format!("{lo:.4}"));
     hits.read("glass.hi", format!("{hi:.4}"));
     hits.note("glass", plot);
+}
+
+/// Whether `at` is on the point `dot` (board), its halo's 9 points round it.
+fn on_dot(c: &Cx<'_>, dot: Option<(f32, f32)>, at: Option<Pos2>) -> bool {
+    match (dot, at.map(|q| board(c, q))) {
+        (Some(d), Some(q)) => (d.0 - q.0).hypot(d.1 - q.1) <= 9.0,
+        _ => false,
+    }
 }
 
 /// A screen point on the board.
@@ -314,9 +328,24 @@ fn diagram(
     }
 }
 
-/// The names of the diagram's regions, each where nothing is drawn: over the wedge the
-/// string is raucous, in it it speaks, under it only its surface sounds. A name stays where
-/// it was while the bow moves clear of it, and a region too thin for its name goes without.
+/// How far `word`'s letters reach over and under their line at 11 points: a name is clear of
+/// the curves by its own ink, not by a line's height.
+fn ink(word: &str) -> (f32, f32) {
+    let up = |ch: char| match ch {
+        '\u{e1}' | '\u{e9}' | '\u{ed}' | '\u{f3}' | '\u{fa}' => 9.0,
+        'b' | 'd' | 'f' | 'h' | 'k' | 'l' | 't' | 'i' | 'j' => 8.0,
+        _ if ch.is_uppercase() => 8.0,
+        _ => 6.0,
+    };
+    let down = word.contains(['g', 'j', 'p', 'q', 'y']);
+    let over = word.chars().map(up).fold(6.0, f32::max);
+    (over, if down { 2.5 } else { 0.0 })
+}
+
+/// The names of the diagram's regions, each where nothing is drawn (its middle and its
+/// line, board points): over the wedge the string is raucous, in it it speaks, under it only
+/// its surface sounds. A name stays where it was while the bow moves clear of it, and a
+/// region too thin for its name goes without.
 #[allow(clippy::too_many_arguments)]
 fn names(
     ctx: &egui::Context,
@@ -327,39 +356,52 @@ fn names(
     face: &mut Face,
     live: bool,
 ) -> Vec<(&'static str, (f32, f32))> {
-    // Each region's name, and its middle on the board's own diagram (shares of the plot,
+    // Each region's name, and its place on the board's own diagram (shares of the plot,
     // from the left and from the foot).
     const REGIONS: [(&str, (f32, f32)); 3] = [
-        ("face.arcus.raucous", (0.32, 0.89)),
-        ("face.arcus.speaks", (0.80, 0.37)),
-        ("face.arcus.surface", (0.24, 0.24)),
+        ("face.arcus.raucous", (0.32, 0.85)),
+        ("face.arcus.speaks", (0.80, 0.33)),
+        ("face.arcus.surface", (0.24, 0.20)),
     ];
-    const GAP: f32 = 2.5;
-    let half_h = 5.0;
+    /// The air round a name's letters; the point's own halo; how far a name may stand past
+    /// the plot, on the glass's margin.
+    const GAP: f32 = 2.0;
+    const HALO: f32 = 10.0;
+    const OVER: f32 = 4.0;
+    /// The places tried, across and up.
+    const GRID: (usize, usize) = (48, 32);
     let mut out = Vec::with_capacity(3);
     for (i, (key, want)) in REGIONS.into_iter().enumerate() {
         let wd = sans(11.0, c.p.gls_ink, i == 1);
-        let half = tw(ctx, c, &wd, &t(key)) * 0.5;
+        let word = t(key);
+        let half = tw(ctx, c, &wd, &word) * 0.5;
+        let (up, down) = ink(&word);
         let clear = |(x, y): (f32, f32)| {
             let (l, r) = (x - half - GAP, x + half + GAP);
-            let (top, foot) = (y - half_h - GAP, y + half_h + GAP);
-            if l < a.x.0 || r > a.x.1 || top < a.y.0 || foot > a.y.1 {
+            let (top, foot) = (y - up - GAP, y + down + GAP);
+            if l < a.x.0 || r > a.x.1 + OVER || top < a.y.0 - OVER || foot > a.y.1 {
+                return false;
+            }
+            let on = |px: f32, y0: f32, y1: f32| l < px && px < r && top < y1 && y0 < foot;
+            let crossed = dot.is_some_and(|(dx, dy)| {
+                let near = (
+                    dx.clamp(l + GAP, r - GAP) - dx,
+                    dy.clamp(top + GAP, foot - GAP) - dy,
+                );
+                let halo = near.0.hypot(near.1) < HALO;
+                halo || on(dx, dy, a.y.1) || (top < dy && dy < foot && l < dx)
+            }) || contact.is_some_and(|px| on(px, a.y.0, a.y.1));
+            if crossed {
                 return false;
             }
             // The wedge's edges fall to the right: a box clears them at its two ends.
             let (l_lo, l_hi) = at(a.beta(l));
-            let (r_lo, r_hi) = at(a.beta(r));
-            let region = match i {
+            let (r_lo, r_hi) = at(a.beta(r.min(a.x.1)));
+            match i {
                 0 => foot < a.py(l_hi).min(a.py(r_hi)),
                 1 => top > a.py(l_hi).max(a.py(r_hi)) && foot < a.py(l_lo).min(a.py(r_lo)),
                 _ => top > a.py(l_lo).max(a.py(r_lo)),
-            };
-            let on = |px: f32, y0: f32, y1: f32| l < px && px < r && top < y1 && y0 < foot;
-            let crossed = dot.is_some_and(|(dx, dy)| {
-                let halo = l < dx + 9.0 && dx - 9.0 < r && top < dy + 9.0 && dy - 9.0 < foot;
-                halo || on(dx, dy, a.y.1) || (top < dy && dy < foot && l < dx)
-            }) || contact.is_some_and(|px| on(px, a.y.0, a.y.1));
-            region && !crossed
+            }
         };
         let own = (
             a.x.0 + want.0 * (a.x.1 - a.x.0),
@@ -368,9 +410,9 @@ fn names(
         let kept = face.names[i].filter(|q| live && clear(*q));
         let place = kept.or_else(|| clear(own).then_some(own)).or_else(|| {
             let mut best: Option<(f32, (f32, f32))> = None;
-            for n in 0..(28 * 20) {
-                let u = ((n % 28) as f32 + 0.5) / 28.0;
-                let v = ((n / 28) as f32 + 0.5) / 20.0;
+            for n in 0..(GRID.0 * GRID.1) {
+                let u = ((n % GRID.0) as f32 + 0.5) / GRID.0 as f32;
+                let v = ((n / GRID.0) as f32 + 0.5) / GRID.1 as f32;
                 let q = (a.x.0 + u * (a.x.1 - a.x.0), a.y.0 + v * (a.y.1 - a.y.0));
                 let far = (q.0 - own.0).hypot(q.1 - own.1);
                 if best.is_none_or(|(d, _)| far < d) && clear(q) {
@@ -400,8 +442,16 @@ fn plucked(
     let (m, p, k) = (c.m, c.p, c.m.k);
     let (x0, x1) = (x + 16.0, x + w - 16.0);
     let r = m.r(x + 2.0, y + 2.0, w - 4.0, h - 4.0);
+    let u = fs.pizz_pos.clamp(0.0, 1.0);
+    let line = y + h * 0.70;
+    let pull = (h * 0.24).min(40.0);
+    let peak = (x0 + u * (x1 - x0), line - pull);
     let resp = ui.interact(r, id(c.track, "pluck"), Sense::click_and_drag());
-    if resp.dragged() || resp.clicked() {
+    let held = resp.clicked() && on_dot(c, Some(peak), resp.interact_pointer_pos());
+    if resp.double_clicked() {
+        let home = c.spec.kind.param("pizz.pos").map_or(0.22, |i| i.default);
+        app.set_inst_value(c.track, "pizz.pos", home, true);
+    } else if resp.dragged() || (resp.clicked() && !held) {
         if let Some(q) = resp.interact_pointer_pos() {
             let u = (board(c, q).0 - x0) / (x1 - x0);
             app.set_inst_value(c.track, "pizz.pos", u.clamp(0.05, 0.5), true);
@@ -414,10 +464,6 @@ fn plucked(
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
     }
     crate::views::hint::said_with(resp, || t("face.arcus.hint.pluck"));
-    let u = fs.pizz_pos.clamp(0.0, 1.0);
-    let line = y + h * 0.70;
-    let pull = (h * 0.24).min(40.0);
-    let peak = (x0 + u * (x1 - x0), line - pull);
     let said = format!("{:.0} %", 100.0 * u);
     with_brush(ui.painter(), |b| {
         let title = t("face.arcus.plucked");

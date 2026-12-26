@@ -15,3 +15,6 @@ face.arcus.hint.vibrato = The pitch over the note's first second. A soft note's 
 face.arcus.tip.pizz_bow = In pizzicato it moves only the notes marked to be bowed
 face.arcus.tip.pizz_vib = In pizzicato it moves only the notes marked to be bowed
 face.arcus.tip.trem_force = In tremolo the stroke sets its own force
+face.arcus.menu = Editor menu
+face.arcus.menu_tip = What the editor shows, and the face it wears
+face.arcus.macro_page = Macros, page {n} of {of}

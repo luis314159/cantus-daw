@@ -15,3 +15,6 @@ face.arcus.hint.vibrato = La altura en el primer segundo de la nota. En una nota
 face.arcus.tip.pizz_bow = En pizzicato solo cambia las notas marcadas con arco
 face.arcus.tip.pizz_vib = En pizzicato solo cambia las notas marcadas con arco
 face.arcus.tip.trem_force = En trémolo la fuerza la pone el propio golpe
+face.arcus.menu = Menú del editor
+face.arcus.menu_tip = Qué muestra el editor y qué cara lleva
+face.arcus.macro_page = Macros, página {n} de {of}

@@ -6,7 +6,11 @@
 //!   size, every control of the classic Play view is on it, and each value is inside its
 //!   plate.
 //! - A tile, a way to play, a knob, the bow's point and the pluck's set the real parameter,
-//!   one undo step each.
+//!   one undo step each; a double-click puts each back at its default in one.
+//! - The macros, the sources and the keyboard are the shell's, drawn by the face: a macro
+//!   turns, a source is dragged onto a number, a band folds by its name, a key played in the
+//!   window sounds and the note the engine plays lights its key.
+//! - The picture is framed the same at every scale of the window.
 //! - What the pictures say is what the engine does: with a real note bowed, the point is the
 //!   bow's reported contact and force and the wedge passes through the limits the voice
 //!   reports, on the four instruments; a tremolo's strokes sit under the wedge; a pluck has
@@ -147,6 +151,23 @@ impl Rig {
         }
         self.button(from + by, false);
         self.idle(2);
+    }
+
+    /// Two quick clicks at `at`.
+    fn double_click(&mut self, at: egui::Pos2) {
+        // Past the time a click before could count with.
+        self.idle(30);
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        for _ in 0..2 {
+            self.button(at, true);
+            self.button(at, false);
+        }
+        self.idle(2);
+    }
+
+    /// How many steps the project's undo history holds.
+    fn steps(&self) -> usize {
+        self.app.bus.history().len()
     }
 
     fn undo(&mut self) {
@@ -302,12 +323,12 @@ fn the_face_shows_the_instrument_and_keeps_every_control() {
         ),
         (
             137.0,
-            282.0,
+            277.0,
             &["dyn", "bow.pos", "bow.force", "bow.speed", "glass"][..],
         ),
-        (288.0, 378.0, &["vib.depth", "vib.rate", "vib.delay"][..]),
+        (283.0, 375.0, &["vib.depth", "vib.rate", "vib.delay"][..]),
         (
-            384.0,
+            381.0,
             496.0,
             &["body.mix", "body.size", "body.ring", "ring", "gain"][..],
         ),
@@ -320,7 +341,38 @@ fn the_face_shows_the_instrument_and_keeps_every_control() {
                 plate.shrink(2.0 * r.k()).contains_rect(c),
                 "{n} {c:?} in its plate {plate:?}"
             );
+            // A value's well stands 8 board points clear of the plate's foot.
+            if n.contains("vib") || n.starts_with("body") || *n == "ring" || *n == "gain" {
+                let clear = (plate.bottom() - c.bottom()) / r.k();
+                assert!(clear > 7.8, "{n}: {clear} over the foot");
+            }
         }
+    }
+    // The two columns' names and wells begin on one line each: their cells end together.
+    for pair in [["dyn", "bow.pos"], ["bow.force", "bow.speed"]] {
+        let [a, z] = pair.map(|n| r.control(n).right());
+        assert!((a - z).abs() < 0.1, "{pair:?}: {a} and {z}");
+    }
+    // The bands and the keyboard under them, the board's places.
+    for (n, x0, x1, y0, y1) in [
+        ("macro1", 8.0, 694.0, 502.0, 588.0),
+        ("macro4", 8.0, 694.0, 502.0, 588.0),
+        ("menu.macros", 8.0, 694.0, 502.0, 588.0),
+        ("src.mw", 700.0, 1032.0, 502.0, 588.0),
+        ("src.sus", 700.0, 1032.0, 502.0, 588.0),
+        ("menu.mods", 700.0, 1032.0, 502.0, 588.0),
+        ("keys", 8.0, 1032.0, 594.0, 648.0),
+    ] {
+        let plate = egui::Rect::from_min_max(r.at(x0, y0), r.at(x1, y1));
+        let c = r.control(n);
+        assert!(plate.contains_rect(c), "{n} {c:?} in {plate:?}");
+    }
+    // The read-out over the picture, whole.
+    assert!(picture.contains_rect(r.hits().caption), "the read-out");
+    // The three regions of the diagram are named, at rest, at the defaults.
+    for name in ["raucous", "speaks", "surface"] {
+        let key = format!("face.arcus.{name}");
+        assert!(r.hits().value(&key).is_some(), "{name} is named");
     }
     // No two controls meet.
     let all: Vec<(String, egui::Rect)> = r.hits().controls.clone();
@@ -413,6 +465,152 @@ fn tiles_keys_knobs_and_the_bow_s_point_set_it_one_undo_step_each() {
     assert!((r.get("pizz.pos") - 0.22).abs() < 1e-6, "one undo step");
 }
 
+#[test]
+fn a_double_click_on_each_kind_of_control_takes_its_default() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let home = |key: &str| InstrumentKind::BowedString.param(key).unwrap().default;
+    for (key, away) in [
+        ("dyn", 0.31),
+        ("bow.speed", 1.4),
+        ("vib.delay", 400.0),
+        ("gain", -7.0),
+        ("macro2", 0.4),
+    ] {
+        r.set(key, away);
+        let q = r.control(key);
+        // On the knob itself: a side knob's cell runs on over its well.
+        let at = egui::pos2(q.left() + 22.0 * r.k(), q.top() + 22.0 * r.k());
+        let steps = r.steps();
+        r.double_click(at);
+        assert_eq!(r.get(key), home(key), "{key}");
+        assert_eq!(r.steps(), steps + 1, "{key}: one step");
+    }
+    // The bow's point: the contact and the force together.
+    r.set("bow.pos", 1.2);
+    r.set("bow.force", 0.8);
+    let steps = r.steps();
+    let dot = r.hits().dot.expect("the bow at rest on the diagram");
+    r.double_click(dot);
+    assert_eq!((r.get("bow.pos"), r.get("bow.force")), (1.0, 1.0));
+    assert_eq!(r.steps(), steps + 1, "the point: one step");
+    // The scene, dragged for the same two (its first click moves them, as a click does).
+    r.set("bow.pos", 1.2);
+    let at = r.hits().picture.center();
+    r.double_click(at);
+    assert_eq!((r.get("bow.pos"), r.get("bow.force")), (1.0, 1.0), "scene");
+    // The pluck.
+    r.set("tech", 1.0);
+    r.set("pizz.pos", 0.4);
+    let steps = r.steps();
+    let dot = r.hits().dot.expect("the pluck's place");
+    r.double_click(dot);
+    assert_eq!(r.get("pizz.pos"), home("pizz.pos"));
+    assert_eq!(r.steps(), steps + 1, "the pluck: one step");
+}
+
+#[test]
+fn the_bands_are_the_shell_s_macros_sources_and_keys() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    // A macro turns, one undo step, and reads a percentage.
+    let at = r.control("macro1").center();
+    let steps = r.steps();
+    r.drag(at, egui::vec2(0.0, -30.0));
+    let v = r.get("macro1");
+    assert!(v > 0.05, "the macro turned up: {v}");
+    assert!((r.num("macro1") - 100.0 * v).abs() < 0.6);
+    assert_eq!(r.steps(), steps + 1, "one step");
+    r.undo();
+    assert_eq!(r.get("macro1"), 0.0);
+    // The mod wheel, dragged onto the bow's speed, moves it.
+    let joined = |r: &Rig| {
+        let spec = r.spec();
+        let n = cantus_core::inst::modulation::connections(&spec)
+            .filter(|c| c.src == "mw" && c.dst == "bow.speed")
+            .count();
+        n
+    };
+    assert_eq!(joined(&r), 0);
+    let from = r.control("src.mw").center();
+    let q = r.control("bow.speed");
+    let to = egui::pos2(q.left() + 22.0 * r.k(), q.top() + 22.0 * r.k());
+    r.drag(from, to - from);
+    assert_eq!(joined(&r), 1, "connected");
+    r.undo();
+    assert_eq!(joined(&r), 0);
+    // A band's name folds it and opens it again; the picture takes nothing while the other
+    // is open, and the two rows' room when both are folded.
+    let tall = r.hits().picture.height();
+    r.press("band.macros");
+    assert!(r.app.inst.macros_closed);
+    assert!(r.hits().control("macro1").is_none(), "folded");
+    assert!((r.hits().picture.height() - tall).abs() < 0.5);
+    r.press("band.mods");
+    assert!(r.app.inst.mods_closed);
+    assert!(r.hits().picture.height() > tall + 40.0, "their room");
+    r.press("band.macros");
+    r.press("band.mods");
+    assert!(!r.app.inst.macros_closed && !r.app.inst.mods_closed);
+    assert!((r.hits().picture.height() - tall).abs() < 0.5, "as it was");
+    // The band's menu is the editor's.
+    r.press("menu.mods");
+    assert_eq!(r.app.inst.popup, cantus_ui::views::inst::Popup::More);
+    r.app.inst.popup = cantus_ui::views::inst::Popup::default();
+    r.idle(2);
+    // A key pressed in the window sounds: the engine reports it, and it is the one lit.
+    assert!(r.hits().value("keys.sounding").is_none(), "at rest");
+    let kb = r.control("keys");
+    let at = egui::pos2(kb.left() + kb.width() * 0.4, kb.bottom() - 4.0);
+    r.frame(vec![egui::Event::PointerMoved(at)]);
+    r.button(at, true);
+    let since = std::time::Instant::now();
+    let held = loop {
+        r.idle(1);
+        if let Some(n) = r.app.inst.held.first().copied() {
+            if r.tele(tel::KEY) == f32::from(n) && r.tele(tel::FORCE) > 0.0 {
+                break n;
+            }
+        }
+        assert!(since.elapsed().as_secs() < 180, "the key never sounded");
+    };
+    r.idle(1);
+    assert_eq!(r.value("keys.sounding"), held.to_string());
+    r.button(at, false);
+    r.idle(1);
+    assert!(r.app.inst.held.is_empty(), "let go");
+    r.stop(held);
+    assert!(r.hits().value("keys.sounding").is_none(), "silent again");
+}
+
+/// The instrument takes the same share of the picture in a small window and in a large one.
+#[test]
+fn the_picture_is_framed_the_same_at_every_scale() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    cantus_ui::scene::set_blocking(true);
+    let mut seen = Vec::new();
+    for scale in [0.75, 1.0, 1.5] {
+        cantus_ui::kit::shell::Shell::new(("inst", r.track.0)).set_scale(&r.ctx, scale);
+        r.idle(12);
+        let size = r.hits().picture.size();
+        let built = r.app.inst.arcus_scenes[&r.track.0]
+            .0
+            .built()
+            .expect("built");
+        assert!((built.size - size).length() < 2.0, "{scale}: built for it");
+        let (cam, w) = (&built.cam, built.size);
+        seen.push((size.x, [cam.s / w.x, cam.ox / w.x, cam.oy / w.y]));
+    }
+    cantus_ui::scene::set_blocking(false);
+    assert!(seen[2].0 > 1.8 * seen[0].0, "three sizes: {seen:?}");
+    for (x, share) in &seen {
+        for (a, b) in share.iter().zip(&seen[1].1) {
+            assert!((a / b - 1.0).abs() < 0.01, "{x} wide: {share:?}, {seen:?}");
+        }
+    }
+}
+
 /// The point and the wedge are the voice's, note by note, on the four instruments.
 #[test]
 fn the_diagram_is_the_bow_the_engine_plays() {
@@ -437,7 +635,7 @@ fn the_diagram_is_the_bow_the_engine_plays() {
             // The point stands where its numbers are on the axes.
             let plot = r.hits().plot;
             let dot = r.hits().dot.expect("the bow on the string");
-            let foot = [0.1f32, 0.3, 0.05, 0.05][inst as usize];
+            let foot = [0.1f32, 0.5, 0.05, 0.05][inst as usize];
             let u = (bow.0 / 0.02).ln() / 17.5f32.ln();
             let v = (bow.1 / foot).ln() / 100f32.ln();
             let at = egui::pos2(
