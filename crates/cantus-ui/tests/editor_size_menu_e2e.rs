@@ -11,6 +11,8 @@
 //! - Near the workspace's corner it moves only as far as it must to stay inside.
 //! - Resized by hand, what it is now is what grows and shrinks.
 //! - The grip and the menu give one size: the scale is never applied twice.
+//! - Closed and opened again, or maximised and restored, it is the window it was, however
+//!   often: by egui's own rect of it.
 //! - Maximised it stays maximised, and is restored at the scale chosen meanwhile; docked it
 //!   stays docked, as large as its leaf; pinned it stays pinned and sized.
 //!
@@ -33,11 +35,27 @@ enum Unit {
     Chorda,
     Culmen,
     Pulsus,
+    Arcus,
+    Modulus,
+}
+
+impl Unit {
+    /// The instrument on its track (Culmen's is only there for its strip).
+    fn kind(self) -> InstrumentKind {
+        match self {
+            Unit::Arcus => InstrumentKind::BowedString,
+            Unit::Modulus => InstrumentKind::Fm,
+            _ => InstrumentKind::Chorda,
+        }
+    }
 }
 
 const UNITS: [Unit; 3] = [Unit::Chorda, Unit::Culmen, Unit::Pulsus];
 /// The two that are tabs of the dock: the ones a person resizes by their edges.
 const TABS: [Unit; 2] = [Unit::Chorda, Unit::Pulsus];
+
+/// Native instruments, which `open_inst_editor` opens.
+const NATIVE: [Unit; 3] = [Unit::Arcus, Unit::Chorda, Unit::Modulus];
 
 /// A screen with room for each at 150 %, and one without room for any at 200 %.
 const LARGE: Vec2 = Vec2::new(3000.0, 2000.0);
@@ -59,19 +77,19 @@ fn open(unit: Unit, screen: Vec2) -> Open {
     t.strip = Some(strip);
     t.instrument = match unit {
         Unit::Pulsus => InstrumentSpec::Pulsus(PulsusParams::studio()),
-        _ => InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Chorda)),
+        _ => InstrumentSpec::Native(NativeSpec::new(unit.kind())),
     };
     let track = t.id;
     p.tracks.push(t);
     let mut r = Rig::new(p);
     let (key, shell, designed) = match unit {
-        Unit::Chorda => {
+        Unit::Chorda | Unit::Arcus | Unit::Modulus => {
             r.app.open_instrument_window(track);
             r.app.inst.view = inst::View::Play;
             (
                 inst::editor_id(track).value(),
                 Shell::new(("inst", track.0)),
-                inst::editor_size(InstrumentKind::Chorda),
+                inst::editor_size(unit.kind()),
             )
         }
         Unit::Pulsus => {
@@ -221,6 +239,18 @@ impl Bad {
         let d = (got - want).abs();
         self.hold(d.max_elem() <= by, || {
             format!("{what}: {got:?}, not {want:?}")
+        });
+    }
+
+    /// One window, to a point on every side.
+    fn same(&mut self, what: &str, now: Rect, was: Rect) {
+        let d = (now.min - was.min).abs().max((now.max - was.max).abs());
+        self.hold(d.max_elem() <= 1.0, || {
+            format!(
+                "{what}: {now:?} ({:?}), was {was:?} ({:?})",
+                now.size(),
+                was.size()
+            )
         });
     }
 
@@ -380,6 +410,59 @@ fn the_grip_s_scale_is_applied_once() {
         let what = format!("{unit:?} by its grip, at {k}");
         bad.near(&what, o.window().size(), first.size() * k, 2.0);
         bad.whole(&what, &o);
+    }
+    bad.end();
+}
+
+/// Read from egui's own memory of the window, never from the place the app remembers: three
+/// times over, so what is lost each time adds up.
+#[test]
+fn closed_and_opened_again_it_is_the_window_it_was() {
+    let mut bad = Bad::default();
+    for unit in NATIVE {
+        for pct in ["100 %", "125 %"] {
+            let mut o = open(unit, LARGE);
+            if pct != "100 %" {
+                o.choose(pct);
+            }
+            let track = o.r.app.inst.open.expect("the editor is open");
+            let first = o.outer();
+            for n in 1..=3 {
+                o.r.app.close_inst_editor();
+                o.r.idle(4);
+                let gone = device::shown(&o.r.ctx, o.key).is_none();
+                assert!(gone, "{unit:?} at {pct}: closed");
+                o.r.app.open_inst_editor(track);
+                o.r.idle(12);
+                let what = format!("{unit:?} at {pct}, opened again {n}");
+                bad.same(&what, o.outer(), first);
+            }
+        }
+    }
+    bad.end();
+}
+
+#[test]
+fn maximised_and_restored_it_is_the_window_it_was() {
+    let mut bad = Bad::default();
+    for unit in [Unit::Arcus, Unit::Chorda, Unit::Modulus, Unit::Pulsus] {
+        for pct in ["100 %", "125 %"] {
+            let mut o = open(unit, LARGE);
+            if pct != "100 %" {
+                o.choose(pct);
+            }
+            let first = o.outer();
+            for n in 1..=3 {
+                device::toggle_maximise(&o.r.ctx, o.key);
+                o.r.idle(12);
+                let full = o.outer();
+                assert!(full.width() > 2900.0, "{unit:?} maximised: {full:?}");
+                device::toggle_maximise(&o.r.ctx, o.key);
+                o.r.idle(12);
+                let what = format!("{unit:?} at {pct}, restored {n}");
+                bad.same(&what, o.outer(), first);
+            }
+        }
     }
     bad.end();
 }
