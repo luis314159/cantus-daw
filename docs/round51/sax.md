@@ -1392,6 +1392,65 @@ What the physics says beforehand:
 The cells chosen to judge, before the run: alto 71-74, 79 and 80, tenor 65-69 and 75, at pp, mf and ff.
 The other 248 cells are held out for the full run.
 
+**4. The result on the 36 cells** (`vent74.py`; silent first, then out of the limit re K, then the
+median |move - K|):
+
+| vent | neck place | silent | out | median |move - K| |
+|---|---|---|---|---|
+| M0 present | 0.03 / 0.02 (the base) | 6 | 22 | 79.1 c |
+| M0 present | node | 16 | 8 | 11.9 c |
+| M1 soprano sizes | 0.03 / 0.02 | 24 | 3 | 13.4 c |
+| M1 soprano sizes | node | 25 | 0 | 9.6 c |
+| M2 M1 + level resistance | 0.03 / 0.02 | 15 | 2 | 4.4 c |
+| M2 M1 + level resistance | node | 14 | 2 | 11.5 c |
+
+- (a) held: M1 leaves the body notes as they were (alto 71 speaks; tenor 66 silent).
+- (b) and (c) held, and more strongly than written: the soprano's smaller neck vent brings the
+  speaking cells to the limit (22 out became 3), but silences most of the neck notes (alto 72-74 off
+  mf, 79, 80; tenor 68, 69, 75).
+- (d) held in part: the resistance makes many of M1's silent cells speak again (24 became 15 at
+  0.03, 25 became 14 at the node). M2 does not change the node arm least, against the prediction.
+- Against the base (M0 at 0.03), M2 at 0.03:
+  - cures 10 cells: tenor 66 at pp, mf and ff speaks inside the limit (-6, -4, +0 re K); alto 72 and
+    73 at every tested dynamic and alto 74 mf come inside the limit.
+  - turns 13 failing cells from out to silent: alto 79 pp and mf, tenor 67-69 and 75.
+- By the fixed order (silent cells first), no sourced vent clearly helps: the base keeps the fewest
+  silent cells (6). No full run was made.
+- The vent model is still open. The sizes are a soprano's, the coefficient is a PVC tube's
+  (Kh = 0.5), and the closing pressure is a clarinet's. The level resistance is what cured tenor 66,
+  the counted defect, and alto 72-74; it has not been tested on the present vent's size.
+
+**5. The ear check: no claim that the new tube sounds closer.** v64 and the base, the same 12 notes
+at mf (alto 56, 61, 64, 66, 68, 73; tenor 46, 50, 55, 60, 65, 70), the present EQ, each tuned freely.
+Partial levels re the note's total per third-octave band (100 Hz-12 kHz), against every take at mf:
+- envelope mean |dB|: v64 3.91, base 3.99;
+- attack (the fundamental's 10-90 % rise) mean |ms|: v64 28.4, base 22.0; medians 17.2 and 16.0.
+The bore work is about notes speaking and tuning; the tone gap lives elsewhere.
+
+**6. The yardstick, and where v64's tone gap sits** (`yard75.py`, files on disk only).
+- Between real takes, steady part, same measure (median mean |dB|):
+  - two takes of one set: 3.49;
+  - two sets: 5.16;
+  - a take against the pooled median of the other sets: 5.31;
+  - v64 against the pooled takes: 3.71 (base 4.37).
+- So v64's steady envelope is as close to the pool as two takes of one player are to each other. It is
+  scored in-sample, because the EQ was fitted on these same sets (`deep.py calibrate-ex`).
+- v64's steady error split into a part common to all six notes (a fixed filter: EQ or radiation) and
+  a note-to-note part:
+  - alto 3.59 dB: common 1.52, note-to-note 3.17;
+  - tenor 4.00 dB: common 1.93, note-to-note 3.36;
+  - the tenor's common part is +7.9 and +5.4 dB at 7.2 and 9 kHz.
+- The first 150 ms (partials 1-10, the steady level plus the onset's mean deviation):
+  - alto 6.93 dB: common 5.38, note-to-note 4.39. Partials at 0.57-1.8 kHz are +3 to +11 dB too
+    strong early in every note, and the fundamental's rise is 12-24 ms shorter than the takes'.
+  - tenor 5.18 dB: common 2.67, note-to-note 3.74.
+- The largest part is the alto's attack, common to every note: the upper partials arrive too soon. The
+  cause to test first is how the breath and the tongue build the note: the mouth pressure's rise and the
+  tongue's release in real playing, as measured by Pàmies-Vilà, Hofmann & Chatziioannou 2018
+  (Frontiers in Psychology 9:617, a clarinet: mouth pressure, mouthpiece pressure and reed bending in
+  tongued attacks), against our tongued attack's ramp. Second, the tenor's common excess above 7 kHz:
+  a radiation or EQ matter. Nothing is fitted here.
+
 ## Round 31: the vibrato's knee; the bend limit; what the second register's faults are (DSP 51, 2026-12-25)
 
 **1. The vibrato's knee** (`halitus_player.rs`, `vib_swing`, `VIB_KNEE` (11, 2.4)). Round 30's level
