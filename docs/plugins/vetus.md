@@ -12,9 +12,9 @@ every module that is on towards its oldest.
 | Layer | File |
 |---|---|
 | Parameters | `crates/cantus-core/src/fx/vetus.rs` (33 keys; the media's bands) |
-| DSP | `crates/cantus-dsp/src/vetus.rs` (settings, Character, the tone's response), `vetus_unit.rs` and `vetus_run.rs` (the chain, the grid, rest, telemetry), `vetus_digital.rs` (bits, rate), `vetus_noise.rs`, `vetus_age.rs`, `vetus_filter.rs`; tests in `vetus_tests.rs`, `vetus_tests2.rs` |
+| DSP | `crates/cantus-dsp/src/vetus.rs` (settings, Character, the tone's response), `vetus_unit.rs` and `vetus_run.rs` (the chain, the grid, rest, telemetry), `vetus_digital.rs` (bits, rate), `vetus_noise.rs`, `vetus_age.rs`, `vetus_filter.rs`, `vetus_pitch.rs` (the pitch the wobble makes, a point every 5 ms, for the editor's trace: read from the delay, never by the sound); tests in `vetus_tests.rs`, `vetus_tests2.rs` |
 | Engine glue | `crates/cantus-engine/src/fx/vetus.rs` |
-| Editor | `crates/cantus-ui/src/views/fx/vetus.rs`, `vetus_cassette.rs` and `vetus_record.rs` (the two objects), `vetus_spectrum.rs` (what comes out), `vetus_modules.rs` (the six cards, the inspector's picture); `views/fx/unit_view.rs` (the object chosen) |
+| Editor | `crates/cantus-ui/src/views/fx/vetus.rs`, `vetus_cassette.rs` and `vetus_record.rs` (the two objects), `vetus_spectrum.rs` (what comes out), `vetus_modules.rs` (the six cards, the inspector's picture) — Classic; the deck, the default face since round 51: `vetus_deck.rs` (its dials, levers and keys), `vetus_tape.rs` (the object and the pitch under it), `vetus_trace.rs` (the pitch heard), `vetus_out.rs` (what comes out), `vetus_paint.rs`; `views/fx/unit_view.rs` (the object chosen, `"vetus"`; the face, `"vetus.face"`) |
 | Face | `crates/cantus-ui/src/kit/skin/side.rs`: three colourways — *Cassette* (`VETUS`, the face), *Sleeve*, *Walnut*; the objects' colours in `kit/skin/records.rs` |
 | Strings | `crates/cantus-ui/locales/fx/vetus.{en,es}.txt` |
 | Presets | `crates/cantus-ui/presets/effects/lofi.toml` (fourteen; *Worn cassette* is the starting preset) |

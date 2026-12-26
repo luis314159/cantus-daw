@@ -182,7 +182,15 @@ EXTRA = {
                     # the tabs' edge and lip, the dials' index, the selector's head, the pilots' glass
                     tab_edge="#3a2c1e", tab_lip="#7a5f3e", index="#f4ead6", bird0="#2a1f17", bird1="#0f0a07",
                     jewel="#fff1cf", lamp0="#6a5640", lamp1="#221811", key_b="#3a332d"),
-    "vetus": dict(black="#000000", white="#ffffff"),
+    "vetus": dict(black="#000000", white="#ffffff", bezel="#050304", note="#ff8a98",
+                  # the levers: the nut, its hole, the bat and its tip
+                  nut0="#dfe3e8", nut1="#7d8590", nut_hole="#3a3f47", lever="#e9ecf0", tip="#f4f6f8",
+                  tip_edge="#6a717b",
+                  # the cassette: its shell, label, reels, level window and the tape's way
+                  cass0="#2a2c31", cass1="#17181c", cass_screw="#8e949c", paper="#e6cfa2", paper_old="#b69a68",
+                  paper_ink="#3a2a1c", band="#e9a3ad", tape_win="#0b0b0d", pack="#6b4529", hub="#f3f1ec",
+                  hub_hole="#141416", level="#c45464", strand="#7a5a3a", post="#d9dde2", steel="#cfd3d8",
+                  roller="#1b1c1f", roller_rim="#4a4d52"),
     "vinculum": dict(black="#000000", white="#ffffff", cap0="#f4f5f6", cap1="#aab0b7", cap2="#5d646d",
                      rim="#8a929c", index="#111317", value="#f4f6f8", vu_lit="#fbf8c6", needle="#15140f",
                      band="#1e1f22", bevel0="#0c0e10", bevel1="#5b626b", washer="#d9d6cf",

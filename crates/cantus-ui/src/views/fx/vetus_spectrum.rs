@@ -69,6 +69,12 @@ impl std::fmt::Debug for View {
 #[derive(Copy, Clone, Debug)]
 pub struct Map {
     pub plot: Rect,
+    /// The levels at the plot's top and foot, dBFS.
+    pub top: f32,
+    pub bot: f32,
+    /// The deck's own scale for the band's response (round 51), at this many pixels a board
+    /// point; `None`: Classic's, on the levels'.
+    pub band: Option<f32>,
 }
 
 impl Map {
@@ -81,19 +87,24 @@ impl Map {
         LO * (HI / LO).powf(u)
     }
     pub fn y(&self, db: f32) -> f32 {
-        let v = (TOP - db) / (TOP - BOT);
+        let v = (self.top - db) / (self.top - self.bot);
         self.plot.top() + self.plot.height() * v.clamp(0.0, 1.0)
     }
     pub fn db(&self, y: f32) -> f32 {
-        TOP - (y - self.plot.top()) / self.plot.height() * (TOP - BOT)
+        self.top - (y - self.plot.top()) / self.plot.height() * (self.top - self.bot)
     }
     /// A gain of the tone's response, drawn on its own scale.
-    fn yr(&self, db: f32) -> f32 {
-        self.y(RESP_AT + db.clamp(-60.0, 18.0))
+    pub fn yr(&self, db: f32) -> f32 {
+        match self.band {
+            Some(k) => {
+                (self.plot.top() + (28.0 - db * 2.2) * k).clamp(self.plot.top(), self.plot.bottom())
+            }
+            None => self.y(RESP_AT + db.clamp(-60.0, 18.0)),
+        }
     }
 }
 
-fn bin_hz(i: usize) -> f32 {
+pub fn bin_hz(i: usize) -> f32 {
     LO * (HI / LO).powf((i as f32 + 0.5) / BINS as f32)
 }
 
@@ -146,6 +157,9 @@ pub fn map_of(r: Rect, k: f32) -> Map {
             pos2(r.left() + 34.0 * k, r.top() + 26.0 * k),
             pos2(r.right() - 14.0 * k, r.bottom() - 20.0 * k),
         ),
+        top: TOP,
+        bot: BOT,
+        band: None,
     }
 }
 

@@ -443,6 +443,25 @@ fn shoot_unit(
             skin::set_colourway("vinculum", id);
         }
     }
+    // r51:faces7 — Vetus in its other finishes and with its other object: `--tag sleeve…`,
+    // `--tag walnut…`, `--tag record…`; `record` anywhere in the tag turns the record on,
+    // `classic` the face before it, `beside` the names on their curves.
+    if let (What::Fx(EffectKind::LoFi), Some(t)) = (what, tag) {
+        if let Some(id) = ["sleeve", "walnut"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("vetus", id);
+        }
+        if t.contains("record") {
+            views::fx::unit_view::set_view("vetus", "record");
+        }
+        if t.contains("classic") {
+            views::fx::unit_view::set_view("vetus.face", "classic");
+        }
+        if t.contains("beside") {
+            let mut look = app.settings.look.clone();
+            look.display_tags = views::owner_look::TagPlace::Beside;
+            views::owner_look::set(&mut app, look);
+        }
+    }
     // r51:faces7 — Caelum in its other two instruments: `--tag dawn…`, `--tag aurora…`.
     if let (What::Fx(EffectKind::Shimmer), Some(t)) = (what, tag) {
         if let Some(id) = ["dawn", "aurora"].iter().find(|c| t.starts_with(**c)) {

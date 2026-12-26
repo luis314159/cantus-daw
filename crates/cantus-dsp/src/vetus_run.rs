@@ -112,6 +112,7 @@ impl Vetus {
             let aw = self.amp_w.next();
             let af = self.amp_f.next();
             let b = self.base.next().max(aw + af);
+            let mut d = 0.0;
             if self.wob_live || b != 0.0 {
                 self.wob_live = true;
                 self.lines[0].push(v[0]);
@@ -120,10 +121,11 @@ impl Vetus {
                     mw = self.wow.value(&self.clock, i) * (1.0 - drift)
                         + self.drift.value(&self.clock, i) * drift;
                     mf = self.flut.value(&self.clock, i);
-                    let d = b + aw * mw + af * mf;
+                    d = b + aw * mw + af * mf;
                     v = [self.lines[0].read(d), self.lines[1].read(d)];
                 }
             }
+            self.pitch.push(d);
             // 4. Age.
             let g = self.on[AGE].next();
             if g > 0.0 {
@@ -268,6 +270,9 @@ impl Vetus {
         tl[t::CHARACTER] = self.eff.character;
         tl[t::TURN] = (song_s * 100.0 / 3.0 / 60.0).rem_euclid(1.0) as f32;
         tl[t::ENV] = self.env;
+        tl[t::PITCH_N] = self.pitch.count() as f32;
+        self.pitch
+            .write(&mut tl[t::PITCH..t::PITCH + super::super::pitch::POINTS]);
     }
 
     pub fn telemetry(&self, out: &mut [f32; 64]) {
@@ -332,6 +337,7 @@ impl Vetus {
             return;
         }
         self.clock.skip(frames);
+        self.pitch.jump();
         if self.wob_live {
             for l in &mut self.lines {
                 l.skip(frames);

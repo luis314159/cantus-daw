@@ -8,7 +8,11 @@
 //! floor and the medium's band drawn on it and dragged there. Beside them **Character**,
 //! the one knob that ages everything; under them the six modules in the signal's order,
 //! each a card with its switch.
+//!
+//! Round 51 stood it on a **deck** (`vetus_deck.rs`, the default face); the cards above are
+//! its *Classic*. The object (`"vetus"`) and the colourway are chosen for both.
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -24,8 +28,25 @@ use egui::{pos2, vec2, Align2, Rect, Sense};
 
 #[path = "vetus_cassette.rs"]
 mod cassette;
+#[path = "vetus_deck.rs"]
+pub mod deck;
 #[path = "vetus_modules.rs"]
 mod modules;
+#[path = "vetus_out.rs"]
+mod out;
+#[path = "vetus_paint.rs"]
+mod paint;
+#[path = "vetus_tape.rs"]
+mod tape;
+#[path = "vetus_trace.rs"]
+pub mod trace;
+
+/// Its two faces: the deck (the default) and the cards of before. The unit's own name keeps
+/// its object (below), as settings already saved have it, so the faces have theirs.
+pub const FACES: Faces = Faces {
+    unit: "vetus.face",
+    own: ("deck", "face.vetus.new"),
+};
 
 /// The unit's name for its view preference (`settings.json`'s `unit_views`).
 pub const VIEW_UNIT: &str = "vetus";
@@ -74,6 +95,10 @@ pub struct State {
     /// Where the record and the spectrum were drawn last frame (tests point at them).
     pub record: Option<Rect>,
     pub plot: Option<Rect>,
+    /// What the deck remembers (round 51).
+    pub deck: deck::Deck,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face_chosen: Option<&'static str>,
     /// A colourway chosen in the ⋯ menu this frame, for the host to keep.
     colourway: Option<&'static str>,
     /// A view chosen in the ⋯ menu this frame, for the host to keep.
@@ -96,7 +121,11 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "vetus"), &mut st, ui);
-    // The colourway chosen is the user's for every Vetus, kept in the settings.
+    // The face chosen is the user's for every Vetus, kept in the settings.
+    if let Some(id) = st.face_chosen.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
+    // So is the colourway.
     if let Some(id) = st.colourway.take() {
         if let Some(name) = crate::kit::skin::colourway_unit(crate::kit::skin::Unit::Effect(KIND)) {
             app.set_unit_colourway(name, id);
@@ -122,8 +151,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let ways = crate::kit::skin::colourways(unit);
     let wearing = crate::kit::skin::colourway_of(unit).map(|w| w.id);
     let dark = Style::current().t.dark;
-    let mut more: Vec<crate::kit::menu::Item<'_>> = Vec::with_capacity(ways.len() + 4);
-    // The object first (record or cassette), then the colourways.
+    let classic = FACES.classic();
+    let faces = FACES.rows();
+    let mut more: Vec<crate::kit::menu::Item<'_>> = Vec::with_capacity(ways.len() + 7);
+    // The face, then the object (record or cassette), then the colourways.
+    more.extend(Faces::more(&faces).iter().cloned());
+    let objects = more.len() + 1;
     more.push(crate::kit::menu::Item::Band(Src::Key("vetus.view")));
     let record = shows_record();
     for (id, key) in VIEWS {
@@ -158,14 +191,24 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            deck::body_ui(host, st, ui, s, body, &tel, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    // The rows: 0 the object's band, 1 … 2 the objects, 3 the colourways' band, then them.
+    if objects > 1 {
+        if let Some(id) = FACES.picked(out.more) {
+            st.face_chosen = Some(id);
+        }
+    }
+    // The rows after the faces: the object's band, the two objects, the colourways' band,
+    // then them.
     if let Some(i) = out
         .more
-        .and_then(|i| i.checked_sub(1))
+        .and_then(|i| i.checked_sub(objects))
         .filter(|i| *i < VIEWS.len())
     {
         let id = VIEWS[i].0;
@@ -174,7 +217,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     }
     if let Some(w) = out
         .more
-        .and_then(|i| i.checked_sub(VIEWS.len() + 2))
+        .and_then(|i| i.checked_sub(objects + VIEWS.len() + 1))
         .and_then(|i| ways.get(i))
     {
         if let Some(name) = crate::kit::skin::colourway_unit(unit) {
@@ -182,7 +225,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             st.colourway = Some(w.id);
         }
     }
-    out
+    // The deck moves only with a sounding wobble's pitch and the song: when nothing plays it
+    // rests and asks for no frame (ADR 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.deck.live(),
+        ..out
+    }
 }
 
 /// The share of the display row Character's card takes, at 100 %.
@@ -433,6 +481,8 @@ pub fn demo_feed(app: &mut CantusApp) {
     d.reset();
     let mut pairs: Vec<f32> = Vec::new();
     let mut out: Vec<f32> = Vec::new();
+    let mut trace = trace::Trace::default();
+    let mut told = [0.0f32; 64];
     let mut noise = 0x2545_f491u32;
     let mut at = 0usize;
     let eighth = (48_000.0 * 60.0 / 128.0 / 2.0) as usize;
@@ -456,6 +506,8 @@ pub fn demo_feed(app: &mut CantusApp) {
             let dry: Vec<f32> = l.to_vec();
             d.set_transport(&pos);
             d.process(l, r);
+            d.telemetry(&mut told);
+            trace.hear(&told, pos.samples as f64 / 48_000.0);
             for (x, y) in dry.iter().zip(l.iter()) {
                 pairs.push(*x);
                 pairs.push(*y);
@@ -480,6 +532,8 @@ pub fn demo_feed(app: &mut CantusApp) {
         }
     }
     app.fx.vetus.groove.seed(&out);
+    trace.keep();
+    app.fx.vetus.deck.trace = trace;
 }
 
 /// Vetus's settings for a spec, after Character: what the editor shows.

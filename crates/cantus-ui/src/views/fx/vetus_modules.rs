@@ -97,7 +97,7 @@ fn choice_keys(
 }
 
 /// A choice's help line: its key's `.tip`.
-fn tip_of(label: &'static str) -> &'static str {
+pub fn tip_of(label: &str) -> &'static str {
     match label {
         "vetus.bits_mode.0" => "vetus.bits_mode.0.tip",
         "vetus.bits_mode.1" => "vetus.bits_mode.1.tip",
@@ -247,7 +247,7 @@ pub fn rate(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, _cs
 const WIDE: f32 = 96.0;
 
 /// A synced wow's length as its name.
-fn div_pill(v: f32, out: &mut String) {
+pub fn div_pill(v: f32, out: &mut String) {
     const NAMES: [&str; 17] = [
         "8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8",
         "1/16D", "1/8T", "1/16", "1/16T", "1/32",
@@ -327,7 +327,7 @@ pub fn wobble(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, c
 }
 
 /// A depth in cents, without the sign a pitch would carry: "12 ct".
-fn depth_pill(v: f32, out: &mut String) {
+pub fn depth_pill(v: f32, out: &mut String) {
     let _ = std::fmt::Write::write_fmt(out, format_args!("{v:.0} ct"));
 }
 
@@ -364,6 +364,15 @@ pub fn noise(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, _c
     );
 }
 
+/// A medium brings its band: one step of undo with the choice.
+pub fn choose_medium(host: &mut dyn FxHost, i: usize) {
+    let (lo, hi) = cantus_core::fx::vetus::MEDIUM_BANDS[i];
+    host.set_many(
+        &[("tone.medium", i as f32), ("tone.lo", lo), ("tone.hi", hi)],
+        "vetus.cmd.medium",
+    );
+}
+
 pub fn tone(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, _cs: &VetusSettings) {
     module(
         host,
@@ -379,12 +388,7 @@ pub fn tone(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, _cs
                 if let Some(i) =
                     choice_keys(host, ui, s, "tone.medium", &super::MEDIUM_KEYS, 2, w, false)
                 {
-                    // A medium brings its band: one step of undo with the choice.
-                    let (lo, hi) = cantus_core::fx::vetus::MEDIUM_BANDS[i];
-                    host.set_many(
-                        &[("tone.medium", i as f32), ("tone.lo", lo), ("tone.hi", hi)],
-                        "vetus.cmd.medium",
-                    );
+                    choose_medium(host, i);
                 }
             });
             cell_w(

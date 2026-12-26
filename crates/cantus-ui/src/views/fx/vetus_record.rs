@@ -114,12 +114,19 @@ pub struct Look {
     pub speed_ct: f32,
     pub clicks: f32,
     pub playing: bool,
+    /// The year on the label.
+    pub year: String,
+    /// Character moved the wobble's depths.
+    pub aged: bool,
 }
 
 impl Look {
     pub fn of(s: &VetusSettings, tel: &[f32; 64], live: bool) -> Look {
+        let e = s.aged();
         Look {
-            s: s.aged(),
+            year: super::year_text(s.character),
+            aged: (e.wow_ct, e.flut_ct) != (s.wow_ct, s.flut_ct),
+            s: e,
             turn: if live { tel[t::TURN] } else { 0.0 },
             flutter: if live { tel[t::FLUT] } else { 0.0 },
             speed_ct: if live { tel[t::SPEED_CT] } else { 0.0 },
@@ -230,7 +237,7 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, look: &Look, groove: &Groove,
     sheen(b, rc, r, k, v);
     marks(b, rc, r, spin, v, k);
     music(b, &g, rc, groove, look, accent, k);
-    label(b, s, c, rc, r, v, second, k);
+    label(b, s, c, rc, r, v, &look.year, second, k);
     arm(b, &g, look, k);
     if look.clicks > 0.0 && v.noise_on {
         let a = (look.clicks / 6.0).min(1.0);
@@ -390,6 +397,7 @@ fn label(
     c: Pos2,
     r: f32,
     v: &VetusSettings,
+    year: &str,
     second: Color32,
     k: f32,
 ) {
@@ -433,13 +441,7 @@ fn label(
         k,
         None,
     );
-    let year = super::year_text(v.character);
-    let y = Text::new(
-        &year,
-        Role::Micro,
-        with_alpha(rgb(paint::LABEL_ACCENT), 1.0),
-    )
-    .caps(false);
+    let y = Text::new(year, Role::Micro, with_alpha(rgb(paint::LABEL_ACCENT), 1.0)).caps(false);
     super::super::canvas::put(
         b,
         c + vec2(0.0, lr * 0.58),

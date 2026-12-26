@@ -6,6 +6,7 @@ use super::age::{self, Age};
 use super::digital::{Bits, BitsMode, Rate};
 use super::filter::{Svf, SvfCoef};
 use super::noise::Noise;
+use super::pitch::Pitch;
 use super::VetusSettings;
 use crate::math;
 use crate::modfx_clock::{peak_db, peak_of, synced_inc, tel, Clock, Transport};
@@ -60,6 +61,10 @@ pub mod t {
     pub const TURN: usize = OWN + 13;
     /// The follower's level (linear).
     pub const ENV: usize = OWN + 14;
+    /// The points of the pitch heard so far (modulo `pitch::WRAP`), one every 5 ms, and the
+    /// last `pitch::POINTS` of them, cents, oldest first ([`super::super::pitch`]).
+    pub const PITCH_N: usize = OWN + 15;
+    pub const PITCH: usize = OWN + 16;
 }
 
 #[derive(Clone, Debug)]
@@ -84,6 +89,8 @@ pub struct Vetus {
     amp_w: Glide,
     amp_f: Glide,
     base: Glide,
+    /// The pitch the wobble makes, for the editor's trace (never read by the sound).
+    pitch: Pitch,
     age: Age,
     age_lp: [Svf; 2],
     age_c: SvfCoef,
@@ -135,6 +142,7 @@ impl Vetus {
         self.res.jump(self.res.target);
         self.mix.jump(self.mix.target);
         self.out.jump(self.out.target);
+        self.pitch.jump();
     }
 
     pub fn new(sample_rate: f32) -> Vetus {
@@ -161,6 +169,7 @@ impl Vetus {
             amp_w: Glide::new(0.0, 60.0, sr, 1e-4),
             amp_f: Glide::new(0.0, 60.0, sr, 1e-4),
             base: Glide::new(0.0, 60.0, sr, 1e-4),
+            pitch: Pitch::new(sr),
             age: Age::new(sr),
             age_lp: [Svf::default(); 2],
             age_c: SvfCoef::default(),
@@ -273,8 +282,11 @@ impl Vetus {
     }
 
     pub fn set_transport(&mut self, tr: &Transport) {
-        let epoch = self.clock.epoch();
+        let (epoch, jumps) = (self.clock.epoch(), self.clock.jumps());
         self.clock.set(tr);
+        if self.clock.jumps() != jumps {
+            self.pitch.jump();
+        }
         for l in [&mut self.wow, &mut self.drift, &mut self.flut] {
             l.follow(&self.clock);
         }
@@ -315,6 +327,7 @@ impl Vetus {
         self.clear_filters();
         self.noise.reset();
         self.env = 0.0;
+        self.pitch.reset();
         self.cell = i64::MIN;
         self.dirty = true;
         self.tel = [0.0; 64];
