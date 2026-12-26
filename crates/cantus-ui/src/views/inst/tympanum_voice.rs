@@ -85,8 +85,10 @@ pub fn row(
             app.samples.content().install(pack);
         }
     }
-    // The line under it: Get · size, the progress, or the pack's licence.
+    // The line under it: Get · size, the progress, or the pack's licence (r51 faces8: at 11
+    // on the new face, where no word is under 11).
     let ly = sr.bottom() + s.s(6.0);
+    let line_size = if super::face::on() { 11.0 } else { 10.0 };
     let rx = x0;
     let rw = sw;
     if let Some(ph) = busy {
@@ -136,7 +138,7 @@ pub fn row(
                 &line,
                 wr,
                 Align2::LEFT_CENTER,
-                10.0,
+                line_size,
                 W::Regular,
                 p.ink3,
             );
@@ -170,7 +172,7 @@ pub fn row(
                 &line,
                 wr,
                 Align2::LEFT_CENTER,
-                10.0,
+                line_size,
                 W::Regular,
                 p.ink3,
             );

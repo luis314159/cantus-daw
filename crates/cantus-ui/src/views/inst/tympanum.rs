@@ -31,6 +31,9 @@ pub mod def;
 pub mod face;
 #[path = "tympanum_face_mixer.rs"]
 mod face_mixer;
+// r51 faces8 — the polished Proscenium's parts: wells, sliders, switches, its knobs.
+#[path = "tympanum_face_parts.rs"]
+mod face_parts;
 #[path = "tympanum_row.rs"]
 pub mod row;
 // r40:fix-f — every kit change carries the routes, the mixer and the strips (finding 1).

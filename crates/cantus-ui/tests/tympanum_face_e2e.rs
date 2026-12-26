@@ -7,6 +7,9 @@
 //!   settings.
 //! - A modelled kit's name is painted on its bass drum on the new face only; a recorded
 //!   kit's and the classic face's are bare.
+//! - r51 faces8, the polished face: the piece's *From centre* is a real slider and the
+//!   console's Kit knobs turn, each gesture one undo step; Damping's Spanish name in the
+//!   Sound cell is the locale's short form.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -113,6 +116,18 @@ impl Rig {
         self.frame(vec![egui::Event::PointerMoved(at)]);
         self.button(at, true);
         self.button(at, false);
+        self.idle(2);
+    }
+
+    /// A press at `from`, the pointer carried to `to` in a few steps, the release there.
+    fn drag(&mut self, from: egui::Pos2, to: egui::Pos2) {
+        self.frame(vec![egui::Event::PointerMoved(from)]);
+        self.button(from, true);
+        for i in 1..=6 {
+            let at = from + (to - from) * (i as f32 / 6.0);
+            self.frame(vec![egui::Event::PointerMoved(at)]);
+        }
+        self.button(to, false);
         self.idle(2);
     }
 
@@ -380,4 +395,235 @@ fn the_name_reaches_both_pictures() {
     };
     assert!(name.is_none());
     cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+}
+
+/// r51 faces8 — the polished face (`docs/round51/faces8/tympanum-A*`): where the snare is
+/// struck is a real slider now (a drag along its row moves `p1.pos` to the bar's end, the
+/// whole drag one undo step), and the console — 10 taller, under the row — keeps its Kit
+/// knobs: *Ring* dragged up turns `ring`, one undo step.
+#[test]
+fn the_polished_face_s_sliders_and_knobs_move_their_values_in_one_step() {
+    let _turn = turn();
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+    let mut r = Rig::new();
+    r.idle(3);
+    assert!(tympanum::face::on());
+    let value = |r: &Rig, key: &str| r.app.native_of(r.drums).unwrap().get(key);
+
+    // From centre: its row is 35 tall at 100 %, the bar 26 under its top, its thumb's travel
+    // ending some 57 short of the row's right (the well, 6, half a thumb): a drag to 50 short
+    // carries it to the end.
+    let row = tympanum::face::struck_slider_rect(&r.ctx, r.drums).expect("the slider is drawn");
+    let k = row.height() / 35.0;
+    let y = row.top() + 26.0 * k;
+    assert_eq!(value(&r, "p1.pos"), 0.0, "the snare at its own spot");
+    r.drag(
+        egui::pos2(row.left() + 2.0 * k, y),
+        egui::pos2(row.right() - 50.0 * k, y),
+    );
+    assert!(
+        value(&r, "p1.pos") > 0.9,
+        "dragged to the bar's end: {}",
+        value(&r, "p1.pos")
+    );
+    r.app.undo();
+    assert_eq!(
+        value(&r, "p1.pos"),
+        0.0,
+        "one undo step takes the drag back"
+    );
+
+    // The console under the row, and its Kit knobs.
+    let console = tympanum::face::console_rect(&r.ctx, r.drums).expect("the console");
+    let pic = tympanum::stage::picture_rect(&r.ctx, r.drums).expect("the picture");
+    assert!(console.top() > pic.bottom(), "{console:?} under {pic:?}");
+    let said = bare(&r.names(console));
+    for name in [
+        "Timing", "Strength", "Tight", "Open", "Tune", "Ring", "Level",
+    ] {
+        assert!(
+            said.keys().any(|k| k.contains(name)),
+            "{name} on the console: {:?}",
+            said.keys()
+        );
+    }
+    let ring = said["Ring"];
+    assert_eq!(value(&r, "ring"), 1.0);
+    r.drag(ring, ring - egui::vec2(0.0, 40.0));
+    assert!(
+        value(&r, "ring") > 1.1,
+        "Ring turned: {}",
+        value(&r, "ring")
+    );
+    r.app.undo();
+    assert_eq!(value(&r, "ring"), 1.0, "one undo step takes the turn back");
+}
+
+/// r51 faces8 — Damping's name in the polished face's Sound cell: the locale's own short
+/// form in Spanish (`make.damping`'s «Amortig.»: «Amortiguación» touched its neighbours in
+/// the cells as wide as their words), the full word in English.
+#[test]
+fn damping_has_its_short_spanish_name_on_the_polished_face() {
+    use cantus_ui::i18n::{t_in, Locale};
+    assert_eq!(t_in(Locale::Es, "tympanum.damp.short"), "Amortig.");
+    assert_eq!(t_in(Locale::En, "tympanum.damp.short"), "Damping");
+    assert_eq!(
+        t_in(Locale::Es, "tympanum.damp.short"),
+        t_in(Locale::Es, "make.damping"),
+        "the locale's own short form"
+    );
+}
+
+/// r51 faces8 reading pass — the struck sliders (*From centre*, *Spread*) keep the gesture
+/// rules: a click alone and a press held still change nothing (no step to undo either), a
+/// whole drag is one step, a double-click — a second after anything else — sets the
+/// default in one step.
+#[test]
+fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
+    let _turn = turn();
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+    let mut r = Rig::new();
+    r.idle(3);
+    let value = |r: &Rig, key: &str| r.app.native_of(r.drums).unwrap().get(key);
+    let first = tympanum::face::struck_slider_rect(&r.ctx, r.drums).expect("the slider is drawn");
+    let k = first.height() / 35.0;
+    for (i, key) in ["p1.pos", "p1.spread"].into_iter().enumerate() {
+        let row = first.translate(egui::vec2(0.0, 36.0 * k * i as f32));
+        let y = row.top() + 26.0 * k;
+        let mid = egui::pos2(row.left() + row.width() * 0.4, y);
+        let start = value(&r, key);
+        r.drag(
+            egui::pos2(row.left() + 2.0 * k, y),
+            egui::pos2(row.right() - 50.0 * k, y),
+        );
+        let dragged = value(&r, key);
+        assert!(dragged > start + 0.5, "{key} dragged: {start} -> {dragged}");
+
+        // A click alone, then a press held still past egui's drag delay: nothing.
+        r.idle(60);
+        r.click(mid);
+        assert_eq!(value(&r, key), dragged, "{key}: a click alone is no edit");
+        r.idle(60);
+        r.frame(vec![egui::Event::PointerMoved(mid)]);
+        r.button(mid, true);
+        r.idle(45);
+        r.button(mid, false);
+        r.idle(2);
+        assert_eq!(
+            value(&r, key),
+            dragged,
+            "{key}: a press held still is no edit"
+        );
+
+        // A double-click a second after: the default, one step.
+        r.idle(60);
+        r.frame(vec![egui::Event::PointerMoved(mid)]);
+        for _ in 0..2 {
+            r.button(mid, true);
+            r.button(mid, false);
+        }
+        r.idle(2);
+        assert_eq!(
+            value(&r, key),
+            start,
+            "{key}: a double-click sets the default"
+        );
+        r.app.undo();
+        assert_eq!(
+            value(&r, key),
+            dragged,
+            "{key}: one step takes the reset back"
+        );
+        r.app.undo();
+        assert_eq!(
+            value(&r, key),
+            start,
+            "{key}: the next step is the drag's (the click and the press left none)"
+        );
+        r.idle(60);
+    }
+}
+
+/// r51 faces8 — a control the engine does not hear in the kit's present state says so on the
+/// help line (`docs/round51/faces8-tympanum-build.md`, «What the engine ignores»): on the
+/// face, *Spread* (no kit takes it) does and *From centre* on the studio kit's model 1 (a
+/// tilt) does not; then each state the table names, through the face's own rule.
+#[test]
+fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
+    use cantus_core::inst::tympanum_kit::PieceKind;
+    let _turn = turn();
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+    let mut r = Rig::new();
+    r.idle(3);
+    let said = r.names(editor_area(&r));
+    let line = |name: &str| {
+        said.keys()
+            .find(|k| k.starts_with(name))
+            .unwrap_or_else(|| panic!("{name} on the face: {:?}", said.keys()))
+            .clone()
+    };
+    assert!(
+        line("Spread").contains("changes nothing"),
+        "{}",
+        line("Spread")
+    );
+    for live in ["From centre", "Ring", "Tune"] {
+        assert!(!line(live).contains("changes nothing"), "{}", line(live));
+    }
+
+    use tympanum::def::{def_of, idle_key};
+    let mut spec = NativeSpec::new(InstrumentKind::AcousticDrums);
+    // The studio kit, model 1: Ring and From centre heard; Never twice, Wires, Spread not.
+    assert_eq!(idle_key(&spec, "ring"), None);
+    assert_eq!(idle_key(&spec, "tune"), None);
+    assert_eq!(idle_key(&spec, "p1.pos"), None);
+    assert_eq!(idle_key(&spec, "p1.damp"), None);
+    assert_eq!(idle_key(&spec, "vary"), Some("tympanum.idle.vary_modelled"));
+    assert_eq!(idle_key(&spec, "p1.wires"), Some("tympanum.idle.wires"));
+    assert_eq!(idle_key(&spec, "p1.spread"), Some("tympanum.idle.spread"));
+    // Model 7: the struck snare lands where its physics says; a cymbal still tilts.
+    spec.set("model", 3.0);
+    assert_eq!(
+        idle_key(&spec, "p1.pos"),
+        Some("tympanum.idle.pos_struck"),
+        "the studio kit's snare is struck under model 7"
+    );
+    let def = def_of(&spec);
+    let crash = def
+        .pieces
+        .iter()
+        .find(|p| p.kind == PieceKind::Crash)
+        .expect("the studio kit's crash")
+        .index;
+    assert_eq!(
+        idle_key(&spec, &format!("p{crash}.pos")),
+        None,
+        "a crash keeps its table"
+    );
+    // The jazz kit has no struck drum: model 7 leaves its snare's tilt.
+    spec.set_text("kit", Some("model:jazz".into())).unwrap();
+    assert_eq!(idle_key(&spec, "p1.pos"), None);
+    // A recorded kit: no ring, no tilt; its takes vary.
+    spec.set_text("kit", Some("pack:somepack/somekit".into()))
+        .unwrap();
+    assert_eq!(idle_key(&spec, "ring"), Some("tympanum.idle.ring_recorded"));
+    assert_eq!(
+        idle_key(&spec, "p1.pos"),
+        Some("tympanum.idle.pos_recorded")
+    );
+    assert_eq!(idle_key(&spec, "vary"), None);
+    assert_eq!(idle_key(&spec, "p1.tune"), None);
+    assert_eq!(idle_key(&spec, "p1.damp"), None);
+    use cantus_ui::i18n::{t_in, Locale};
+    for key in [
+        "tympanum.idle.ring_recorded",
+        "tympanum.idle.vary_modelled",
+        "tympanum.idle.wires",
+        "tympanum.idle.spread",
+        "tympanum.idle.pos_recorded",
+        "tympanum.idle.pos_struck",
+    ] {
+        let (en, es) = (t_in(Locale::En, key), t_in(Locale::Es, key));
+        assert!(en != key && es != en, "{key}: {en} / {es}");
+    }
 }

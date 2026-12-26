@@ -1,2 +1,11 @@
 # Tympanum's own face, Proscenium (round 49, ADR 0190).
 face.tympanum.new = Proscenio
+# r51 faces8: Damping in the polished face's Sound cell (the locale's short form, as make.damping).
+tympanum.damp.short = Amortig.
+# r51 faces8: under a control's tip when the engine does not hear it in the kit's present state.
+tympanum.idle.ring_recorded = Un kit grabado resuena como se grabó: Resonancia no cambia nada en él.
+tympanum.idle.vary_modelled = Un kit modelado hace cada golpe de nuevo: este interruptor no cambia nada en él (elige entre las tomas de un kit grabado).
+tympanum.idle.wires = Ningún kit toma aún este control: la bordonera de una caja está en sus grabaciones y en su modelo, y el control no cambia nada.
+tympanum.idle.spread = Ningún kit toma aún este deslizador: no cambia nada.
+tympanum.idle.pos_recorded = Un kit grabado toca sus golpes como se grabaron: este deslizador no cambia nada en él.
+tympanum.idle.pos_struck = Con el Modelo 7 este tambor se golpea donde su física lleva la baqueta: este deslizador no cambia nada en él (los platillos sí lo siguen).

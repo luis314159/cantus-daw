@@ -631,10 +631,12 @@ fn stage_tag(ui: &egui::Ui, s: &Style, r: Rect, def: &KitDef) -> Rect {
     let p = Pal::of(s);
     let kw = super::face::words(def);
     let line = kw.tag.as_str();
-    let w = (iu::width(ui, s, line, 10.5, W::Regular) + s.s(22.0)).min(r.width() - s.s(20.0));
+    // r51 faces8 — the same words at 11 (they were 10.5), the pill 25 tall (the board's);
+    // its foot where it was.
+    let w = (iu::width(ui, s, line, TAG, W::Regular) + s.s(24.0)).min(r.width() - s.s(20.0));
     let tag = Rect::from_min_size(
-        pos2(r.left() + s.s(10.0), r.bottom() - s.s(50.0)),
-        vec2(w, s.s(20.0)),
+        pos2(r.left() + s.s(10.0), r.bottom() - s.s(55.0)),
+        vec2(w, s.s(25.0)),
     );
     with_brush(ui.painter(), |b| {
         super::face::chip(b, s, tag, false);
@@ -642,15 +644,18 @@ fn stage_tag(ui: &egui::Ui, s: &Style, r: Rect, def: &KitDef) -> Rect {
             b,
             s,
             line,
-            tag.shrink2(vec2(s.s(10.0), 0.0)),
+            tag.shrink2(vec2(s.s(12.0), 0.0)),
             Align2::LEFT_CENTER,
-            10.5,
+            TAG,
             W::Regular,
             p.ink1,
         );
     });
     tag
 }
+
+/// The kit tag's words, at 100 % (r51 faces8: none under 11).
+const TAG: f32 = 11.0;
 
 /// Where the kit's tag (its name, badge and what it is) stands in the picture `r`: the
 /// bottom-left corner, as small as its words (round 40 polish: 50 pt tall, so the floor

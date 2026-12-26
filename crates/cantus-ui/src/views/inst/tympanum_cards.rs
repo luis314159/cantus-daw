@@ -148,6 +148,68 @@ pub(super) fn knob_at(
     size: KnobSize,
 ) {
     let p = Pal::of(s);
+    let kc = pos2(r.center().x, r.top() + s.s(kc_off));
+    let side = s.s(size.diameter() + 6.0);
+    let hit = Rect::from_center_size(kc, vec2(side, side));
+    let KnobIn {
+        resp,
+        pos,
+        origin,
+        n,
+        u,
+    } = knob_input(app, ui, track, spec, hit, key, label, num);
+    let mut st = State::of(&resp, false);
+    // r51 faces8 — out of use in the kit's state: the kit's disabled look, the name dim.
+    st.disabled = def::idle_key(spec, key).is_some();
+    with_brush(ui.painter(), |b| {
+        // r45:polish — the name may reach into the gaps either side of its cell (centred, its
+        // neighbours' names are shorter than their cells): «Amortiguación» read
+        // «Amortiguac…» in a snare's four cells at 100 % (ADR 0175 rule 3).
+        let lr =
+            Rect::from_min_size(r.min, vec2(r.width(), s.s(16.0))).expand2(vec2(s.s(7.0), 0.0));
+        words(
+            b,
+            s,
+            label,
+            lr,
+            Align2::CENTER_CENTER,
+            11.0,
+            W::Regular,
+            if st.disabled { p.ink3 } else { p.ink2 },
+        );
+        knob::paint(b, kc, s, st, &KnobLook::new(size, pos, origin));
+        let vr = Rect::from_min_size(
+            pos2(r.left(), kc.y + s.s(val_off)),
+            vec2(r.width(), s.s(18.0)),
+        );
+        value_words(b, s, &p, vr, &n, &u, Align2::CENTER_CENTER);
+    });
+}
+
+/// What a knob's gesture leaves for its drawing: the answer, the value's place along the
+/// travel and the default's, the value's words.
+pub(super) struct KnobIn {
+    pub resp: egui::Response,
+    pub pos: f32,
+    pub origin: f32,
+    pub n: String,
+    pub u: String,
+}
+
+/// A knob's gesture over `hit`, shared by the cards and the new face (r51 faces8): `key`
+/// dragged up and down, one undo step a drag; double-click its default; its menu and the
+/// learn mode as every instrument's knob (ADR 0062).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn knob_input(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    hit: Rect,
+    key: &str,
+    label: &str,
+    num: Num,
+) -> KnobIn {
     let bound = spec.kind.param(key).is_some();
     let (min, max, default) = match spec.kind.param(key) {
         Some(i) => (i.min, i.max, i.default),
@@ -155,9 +217,6 @@ pub(super) fn knob_at(
     };
     let v = num.value(spec, key);
     let pos = ((v - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-    let kc = pos2(r.center().x, r.top() + s.s(kc_off));
-    let side = s.s(size.diameter() + 6.0);
-    let hit = Rect::from_center_size(kc, vec2(side, side));
     let resp = ui.interact(
         hit,
         ui.id().with(("tymp-knob", track.0, key)),
@@ -168,7 +227,8 @@ pub(super) fn knob_at(
     // has it, the knob takes no value from the click.
     let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
     if bound && !learning {
-        if resp.dragged() {
+        // r51 faces8 — only a drag that moves edits (a press held still is no edit).
+        if resp.dragged() && resp.drag_delta().y != 0.0 {
             let fine = if ui.input(|i| i.modifiers.shift) {
                 0.2
             } else {
@@ -185,32 +245,17 @@ pub(super) fn knob_at(
         }
     }
     let (n, u) = num.text(v);
-    let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
-    let st = State::of(&resp, false);
-    with_brush(ui.painter(), |b| {
-        // r45:polish — the name may reach into the gaps either side of its cell (centred, its
-        // neighbours' names are shorter than their cells): «Amortiguación» read
-        // «Amortiguac…» in a snare's four cells at 100 % (ADR 0175 rule 3).
-        let lr =
-            Rect::from_min_size(r.min, vec2(r.width(), s.s(16.0))).expand2(vec2(s.s(7.0), 0.0));
-        words(
-            b,
-            s,
-            label,
-            lr,
-            Align2::CENTER_CENTER,
-            11.0,
-            W::Regular,
-            p.ink2,
-        );
-        let origin = ((default - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-        knob::paint(b, kc, s, st, &KnobLook::new(size, pos, origin));
-        let vr = Rect::from_min_size(
-            pos2(r.left(), kc.y + s.s(val_off)),
-            vec2(r.width(), s.s(18.0)),
-        );
-        value_words(b, s, &p, vr, &n, &u, Align2::CENTER_CENTER);
+    let resp = iu::hint(resp, || {
+        tip_of(spec, key, format!("{label} \u{b7} {n} {u}"))
     });
+    let origin = ((default - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
+    KnobIn {
+        resp,
+        pos,
+        origin,
+        n,
+        u,
+    }
 }
 
 /// A number SemiBold 12 in ink 1 and its unit Regular 10 in ink 3 after it, aligned in `r`.
@@ -274,18 +319,53 @@ pub(super) fn bar_input(
     );
     let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
     let bound = bound && !learning;
-    if bound && (resp.dragged() || resp.drag_started()) {
+    // r51 faces8 — nothing changes until the pointer has really moved (a press held still,
+    // which egui also calls a drag, edits nothing); a double-click resets, one step.
+    // Once past the threshold the gesture stays live for the drag's length (back near
+    // where it began, the value still follows the hand).
+    let live = resp.id.with("moved");
+    let past = (resp.dragged() || resp.drag_started())
+        && (ui.data(|d| d.get_temp::<bool>(live)).unwrap_or(false) || moved(ui));
+    if past {
+        ui.data_mut(|d| d.insert_temp(live, true));
+    }
+    if bound && past {
         if let Some(q) = resp.interact_pointer_pos() {
             let f = ((q.x - bar.left()) / bar.width()).clamp(0.0, 1.0);
             app.set_inst_value(track, key, min + f * (max - min), true);
         }
     }
-    if bound && resp.drag_stopped() {
-        app.end_gesture();
+    if !(resp.dragged() || resp.drag_started()) {
+        // Never a flag left from a drag that ended out of sight.
+        ui.data_mut(|d| d.remove::<bool>(live));
+    }
+    if resp.drag_stopped() {
+        if bound {
+            app.end_gesture();
+        }
+    }
+    if bound && resp.double_clicked() {
+        let default = spec.kind.param(key).map_or(num.default, |i| i.default);
+        app.set_inst_value(track, key, default, false);
     }
     let (n, u) = num.text(v);
-    let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
+    let resp = iu::hint(resp, || {
+        tip_of(spec, key, format!("{label} \u{b7} {n} {u}"))
+    });
     (resp, pos, n, u)
+}
+
+/// egui's drag threshold (its default `max_click_dist`), in points.
+const DRAG_THRESHOLD: f32 = 6.0;
+
+/// Whether the pointer has moved past egui's drag threshold since it went down.
+fn moved(ui: &egui::Ui) -> bool {
+    ui.input(|i| {
+        i.pointer
+            .press_origin()
+            .zip(i.pointer.interact_pos())
+            .is_some_and(|(o, q)| (q - o).length() > DRAG_THRESHOLD)
+    })
 }
 
 /// A row: its name at the left and its value at the right over a slim bar the row's width
@@ -308,6 +388,8 @@ pub fn bar_row(
         pos2(r.left() + r.width() * 0.62, r.bottom() - s.s(4.0)),
     );
     let (resp, pos, n, u) = bar_input(app, ui, track, spec, (r, bar), key, label, num);
+    // r51 faces8 — out of use in the kit's state: the name dim, the fill the track's.
+    let idle = def::idle_key(spec, key).is_some();
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(r.min, pos2(r.right(), bar.top() - s.s(2.0)));
         words(
@@ -318,12 +400,14 @@ pub fn bar_row(
             Align2::LEFT_CENTER,
             12.0,
             W::Regular,
-            p.ink2,
+            if idle { p.ink3 } else { p.ink2 },
         );
         value_words(b, s, &p, lr, &n, &u, Align2::RIGHT_CENTER);
         b.rrect(b.snap_rect(bar), s.s(1.5), Fill::Solid(p.bar_track));
         let fill = Rect::from_min_max(bar.min, pos2(bar.left() + bar.width() * pos, bar.bottom()));
-        let ink = if resp.hovered() || resp.dragged() {
+        let ink = if idle {
+            p.ink3
+        } else if resp.hovered() || resp.dragged() {
             p.ink1
         } else {
             p.ink2
@@ -453,8 +537,17 @@ pub(super) fn switch_input(
     if bound && !learning && resp.clicked() {
         app.set_inst_value(track, key, if on { off } else { on_at }, false);
     }
-    let resp = iu::hint(resp, || t(tip));
+    let resp = iu::hint(resp, || tip_of(spec, key, t(tip)));
     (resp, on)
+}
+
+/// r51 faces8 — a control's words on the help line, and after them why the engine does not
+/// hear the control in the kit's present state, when it does not ([`def::idle_key`]).
+fn tip_of(spec: &NativeSpec, key: &str, tip: String) -> String {
+    match def::idle_key(spec, key) {
+        Some(why) => format!("{tip} \u{2014} {}", t(why)),
+        None => tip,
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -489,6 +582,9 @@ fn switch_value(
         (off, on_at),
         exact,
     );
+    // r51 faces8 — out of use in the kit's state: the kit's disabled look, the name dim.
+    let mut st = State::of(&resp, on);
+    st.disabled = def::idle_key(spec, key).is_some();
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(r.min, pos2(sw.left() - s.s(8.0), r.bottom()));
         words(
@@ -499,16 +595,9 @@ fn switch_value(
             Align2::LEFT_CENTER,
             12.0,
             W::Regular,
-            p.ink2,
+            if st.disabled { p.ink3 } else { p.ink2 },
         );
-        crate::views::inspector::look::switch(
-            b,
-            s,
-            sw.right(),
-            sw.center().y,
-            on,
-            State::of(&resp, on),
-        );
+        crate::views::inspector::look::switch(b, s, sw.right(), sw.center().y, on, st);
     });
 }
 
