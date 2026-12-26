@@ -17,9 +17,10 @@ use egui::{Align2, Sense};
 /// The columns' centres: the drawbars' and the chart's under them.
 const COL0: f32 = 60.0;
 const COL_STEP: f32 = 38.0;
-/// The rail the bars hang from, and a step of theirs.
+/// The rail the bars hang from, and a step of theirs: pulled out whole, a tip ends 11 points
+/// over its footage (the board's 22 left 31 empty).
 const RAIL: f32 = DRAWBARS.1 + 46.0;
-const STEP: f32 = 22.0;
+const STEP: f32 = 24.5;
 /// A bar's tip.
 const TIP: (f32, f32) = (31.0, 24.0);
 /// The note played, and what each drawbar adds to it, in semitones: 16′ an octave down, 8′
@@ -103,7 +104,8 @@ pub(super) fn drawbars(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, hits
             c,
             (x + 12.0, y + 20.0),
             Src::Key("organ.upper_manual"),
-            w - 140.0,
+            // Its rule ends as far from the plate as the others' from their card's edge.
+            w - 152.0,
             None,
         );
         // The registration on an ivory plate, as a console prints it (2 · 4 · 3).

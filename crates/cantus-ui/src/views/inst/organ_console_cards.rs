@@ -153,7 +153,7 @@ pub(super) fn vibrato(
         c.put(
             b,
             sans(11.0, p.dim, false),
-            (x + 132.0, y + h - 54.0),
+            (x + 132.0, y + h - 64.0),
             Align2::LEFT_CENTER,
             Src::Key("face.organum.through"),
         );
@@ -161,8 +161,8 @@ pub(super) fn vibrato(
             c.put(
                 b,
                 sans(11.0, p.dim, false),
-                (x + w - 12.0, y + h - 10.0),
-                Align2::RIGHT_CENTER,
+                (x + 132.0, y + h - 15.5),
+                Align2::LEFT_CENTER,
                 Src::Key("organ.vib_off"),
             );
         }
@@ -177,7 +177,7 @@ pub(super) fn vibrato(
     .into_iter()
     .enumerate()
     {
-        let r = (tx + i as f32 * (tab + 6.0), y + h - 46.0, tab, 26.0);
+        let r = (tx + i as f32 * (tab + 6.0), y + h - 57.0, tab, 26.0);
         parts::toggle(app, ui, c, hits, key, word, r, "face.organum.through_tip");
     }
 }
@@ -225,11 +225,11 @@ fn line(
 fn mode(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, hits: &mut Hits) {
     const KEY: &str = "vib";
     let (x, y, _, h) = VIBRATO;
-    let (cx, cy) = (x + 62.0, y + h - 30.0);
+    let (cx, cy) = (x + 62.0, y + h - 35.5);
     app.controllers.inst_words.note(c.spec.kind, KEY, || {
         crate::controllers_words::srcs(&VIB_MODES.map(Src::Str))
     });
-    let r = c.m.r(x + 10.0, y + 70.0, 106.0, h - 72.0);
+    let r = c.m.r(x + 10.0, cy - 46.0, 106.0, 78.0);
     let id = egui::Id::new(("organ-console-vib", c.track.0));
     let resp = ui.interact(r, id, Sense::click_and_drag());
     let learning = crate::controllers::stepped_inst(app, ui, c.track, c.spec, KEY, &resp);
@@ -268,45 +268,67 @@ fn mode(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, hits: &mut Hits) {
     hits.note(KEY, r);
 }
 
-/// A card of three dials: where it stands (344 down, 146 tall), its name and its dials'
-/// slots — the board's widths, shared out by the longer of each label's two languages.
+/// A card of three dials: where it stands (344 down, 146 tall), its name and its dials.
+///
+/// The board shared the row out by the labels; its boxes were as wide as the values it
+/// showed. A box here is as wide as the longest its knob can read with 5 points clear at each
+/// side («−60.0 dB» in 64.6, «+6.0 dB» in 57.5), 3 points between boxes and the same
+/// 7.5 to both edges of every card: there is no more in the row.
 pub(super) struct Dials {
     pub x: f32,
     pub w: f32,
     pub title: &'static str,
-    /// Each dial: its parameter, its label, its slot's middle and width.
-    pub dials: [(&'static str, &'static str, f32, f32); 3],
+    pub dials: [Dial; 3],
+}
+
+/// One of them: its parameter, its label, its slot's middle and width, its box's width.
+pub(super) struct Dial {
+    key: &'static str,
+    label: &'static str,
+    cx: f32,
+    w: f32,
+    well: f32,
+}
+
+const fn d(key: &'static str, label: &'static str, cx: f32, w: f32, well: f32) -> Dial {
+    Dial {
+        key,
+        label,
+        cx,
+        w,
+        well,
+    }
 }
 
 pub(super) const DIALS: [Dials; 3] = [
     Dials {
         x: 404.0,
-        w: 205.2,
+        w: 191.6,
         title: "face.organum.preamp",
         dials: [
-            ("swell", "organ.swell", 442.4, 61.4),
-            ("drive", "organ.drive", 503.9, 61.4),
-            ("click", "organ.click", 568.1, 67.0),
+            d("swell", "organ.swell", 438.0, 56.0, 50.0),
+            d("drive", "organ.drive", 494.0, 56.0, 50.0),
+            d("click", "organ.click", 555.8, 67.6, 64.6),
         ],
     },
     Dials {
-        x: 615.0,
-        w: 209.5,
+        x: 601.6,
+        w: 207.7,
         title: "organ.tone",
         dials: [
-            ("bright", "organ.bright", 653.4, 61.4),
-            ("leak", "organ.leak", 714.8, 61.4),
-            ("click.rel", "organ.click_rel", 781.2, 71.3),
+            d("bright", "organ.bright", 637.8, 60.5, 57.5),
+            d("leak", "organ.leak", 701.9, 67.6, 64.6),
+            d("click.rel", "organ.click_rel", 769.5, 67.6, 64.6),
         ],
     },
     Dials {
-        x: 830.3,
-        w: 199.7,
+        x: 815.3,
+        w: 214.7,
         title: "organ.output",
         dials: [
-            ("lvl.upper", "organ.lvl_upper", 868.7, 61.4),
-            ("lvl.lower", "organ.lvl_lower", 930.1, 61.4),
-            ("gain", "inst.gain", 991.6, 61.4),
+            d("lvl.upper", "organ.lvl_upper", 855.1, 67.6, 64.6),
+            d("lvl.lower", "organ.lvl_lower", 922.7, 67.6, 64.6),
+            d("gain", "inst.gain", 990.3, 67.6, 64.6),
         ],
     },
 ];
@@ -320,14 +342,15 @@ pub(super) fn dials(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, hits: &
             let head = (card.x + 12.0, DIALS_Y + 20.0);
             parts::title(b, c, head, Src::Key(card.title), card.w - 24.0, None);
         });
-        for (key, label, cx, w) in card.dials {
+        for dial in &card.dials {
             let look = parts::Look::Dial {
-                cx,
-                w,
+                cx: dial.cx,
+                w: dial.w,
+                well: dial.well,
                 top: DIALS_Y,
-                label,
+                label: dial.label,
             };
-            parts::number(app, ui, c, hits, key, look);
+            parts::number(app, ui, c, hits, dial.key, look);
         }
     }
 }

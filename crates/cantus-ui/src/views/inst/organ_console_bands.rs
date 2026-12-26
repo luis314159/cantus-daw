@@ -103,9 +103,10 @@ fn menu_key(
 /// The macros' columns along `room` points, each a dial and its name `names` wide beside
 /// it: even ones while every name fits, else shared out by what each needs.
 fn columns(names: &[f32], room: f32) -> Vec<f32> {
-    // From a dial's centre: 30 to its name, 10 clear of the next dial's scale (28 out).
+    // From a dial's centre: 30 to its name (never less than its value, «100 %»), 10 clear of
+    // the next dial's scale (28 out).
     let last = names.len().saturating_sub(1);
-    let need = |(i, w): (usize, &f32)| 30.0 + w + if i < last { 38.0 } else { 12.0 };
+    let need = |(i, w): (usize, &f32)| 30.0 + w.max(37.0) + if i < last { 38.0 } else { 12.0 };
     let need: Vec<f32> = names.iter().enumerate().map(need).collect();
     let even = room / PAGE as f32;
     if need.iter().all(|n| *n <= even) {
@@ -164,10 +165,6 @@ fn macros(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, face: &mut Face, 
                 Src::Str(said),
             );
         });
-        // Its name is the source: dragged onto a number, the macro moves it.
-        let label = c.m.r(cx + 28.0, cy - 17.0, room.max(24.0), 17.0);
-        frame::drag_source(ui, label, key);
-        face.hits.note(format!("src.{key}"), label);
         parts::number(
             app,
             ui,
@@ -176,6 +173,11 @@ fn macros(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, face: &mut Face, 
             key,
             parts::Look::Macro { cx, cy },
         );
+        // Its name is the source, over the dial's cell: dragged onto a number, the macro
+        // moves it.
+        let label = c.m.r(cx + 30.0, cy - 17.0, room.max(24.0), 17.0);
+        frame::drag_source(ui, label, key);
+        face.hits.note(format!("src.{key}"), label);
         cx += steps[i];
     }
 }

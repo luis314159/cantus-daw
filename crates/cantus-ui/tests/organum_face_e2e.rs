@@ -8,8 +8,12 @@
 //!   by the drawbar law; the percussion's harmonic, its level and the 1′ it takes too.
 //! - The tabs, the pilots, the selector, the rotary's handles and the dials set what they
 //!   name; a macro and a dial are typed in their unit.
+//! - A drag on each kind of control is one entry in the undo history; a double-click takes
+//!   each to its default, one entry again.
 //! - A note through the real engine strikes the percussion and turns the rotors, which stand
 //!   when it is over; Stop runs them down on the face.
+//! - While the processor's own output carries the note, what the face shows moving is what
+//!   the engine reads: the rotors, the percussion, the scanner's pickup.
 //! - The keyboard plays. *Classic* is chosen from the ⋯ menu and kept, and back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
@@ -51,7 +55,12 @@ struct Rig {
     ctx: egui::Context,
     t: f64,
     track: TrackId,
+    /// The processor's last block, its highest sample.
+    out: f32,
 }
+
+/// A drawbar's stop to the next, in board points.
+const STEP: f32 = 24.5;
 
 const SIZE: egui::Vec2 = egui::Vec2::new(1700.0, 1100.0);
 
@@ -77,6 +86,7 @@ impl Rig {
             ctx,
             t: 0.0,
             track,
+            out: 0.0,
         };
         // The board's instrument: the demo's jazz trio, the rotors fast.
         cantus_ui::views::inst::demo_setup(&mut r.app, track, InstrumentKind::Organ);
@@ -97,6 +107,7 @@ impl Rig {
         events.insert(0, egui::Event::ModifiersChanged(modifiers));
         let mut buf = vec![0f32; 800 * 2];
         self.proc_.process(&mut buf, 2);
+        self.out = buf.iter().fold(0.0, |m, s| m.max(s.abs()));
         self.t += 1.0 / 60.0;
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
@@ -202,6 +213,38 @@ impl Rig {
 
     fn get(&self, key: &str) -> f32 {
         self.app.native_of(self.track).unwrap().get(key)
+    }
+
+    /// How many steps the project's undo history holds.
+    fn steps(&self) -> usize {
+        self.app.bus.history().len()
+    }
+
+    fn set(&mut self, key: &str, v: f32) {
+        self.app.set_inst_value(self.track, key, v, false);
+        self.idle(2);
+        assert_eq!(self.get(key), v, "{key} set");
+    }
+
+    fn default_of(&self, key: &str) -> f32 {
+        InstrumentKind::Organ.param(key).unwrap().default
+    }
+
+    /// Two quick clicks at `at`.
+    fn double_click(&mut self, at: egui::Pos2) {
+        // Past the time a click before could count with.
+        self.idle(30);
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        for _ in 0..2 {
+            self.button(at, true);
+            self.button(at, false);
+        }
+        self.idle(2);
+    }
+
+    /// The middle of the vibrato's selector.
+    fn selector(&self) -> egui::Pos2 {
+        self.control("vib").min + egui::vec2(52.0, 46.0) * self.k()
     }
 
     /// Every name the help line says as the pointer sweeps `area`.
@@ -338,7 +381,7 @@ fn a_drawbar_dragged_is_one_step_and_the_chart_follows_the_law() {
     // The 4′ from the rail to its sixth stop, by its tip.
     let (k, slot) = (r.k(), r.control("u4"));
     let tip = egui::pos2(slot.center().x, slot.top() + 24.0 * k);
-    r.drag(tip, egui::vec2(0.0, 6.0 * 22.0 * k));
+    r.drag(tip, egui::vec2(0.0, 6.0 * STEP * k));
     assert_eq!(r.get("u4"), 6.0);
     assert_eq!(r.value("registration"), "88 8600 000");
     assert!(
@@ -349,7 +392,7 @@ fn a_drawbar_dragged_is_one_step_and_the_chart_follows_the_law() {
     assert_eq!(r.get("u4"), 0.0, "one undo step");
     assert_eq!(r.hits().columns[3].bar_db, None);
     // A click on a stop pulls the bar there.
-    r.click(tip + egui::vec2(0.0, 3.0 * 22.0 * k));
+    r.click(tip + egui::vec2(0.0, 3.0 * STEP * k));
     assert_eq!(r.get("u4"), 3.0);
     assert!(near(r.hits().columns[3].bar_db, -15.0));
     r.undo();
@@ -394,8 +437,7 @@ fn the_tabs_the_pilots_and_the_selector_set_what_they_name() {
         r.value("scanner")
     );
     assert_eq!(r.hits().pickup, None, "no manual goes through it");
-    let (k, dial) = (r.k(), r.control("vib"));
-    let middle = dial.min + egui::vec2(52.0, 48.0) * k;
+    let (k, middle) = (r.k(), r.selector());
     let a = (150.0f32 + 3.0 * 48.0).to_radians();
     r.click(middle + egui::vec2(a.cos(), a.sin()) * 27.0 * k);
     assert_eq!(r.get("vib"), 3.0);
@@ -441,6 +483,111 @@ fn the_rotary_s_handles_move_the_microphones_and_the_brake() {
     assert!(r.get("drive") > drive + 0.05);
     r.undo();
     assert_eq!(r.get("drive"), drive, "one undo step");
+}
+
+/// The two numbers a microphone's handle moves were set one after the other: a slanted drag
+/// left an undo step at every frame.
+#[test]
+fn a_drag_on_each_kind_of_control_is_one_step() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let k = r.k();
+    let bar = r.control("u4");
+    let bar = egui::pos2(bar.center().x, bar.top() + 24.0 * k);
+    let mic = |r: &Rig, side: &str| r.control(side).min + egui::vec2(9.0, 9.0) * k;
+    // Round the selector, from a stop to the ones over it.
+    let a = 150.0f32.to_radians();
+    let stop = r.selector() + egui::vec2(a.cos(), a.sin()) * 24.0 * k;
+    let drags: [(&str, egui::Pos2, egui::Vec2, &[&str]); 7] = [
+        ("a drawbar", bar, egui::vec2(0.0, 7.0 * STEP * k), &["u4"]),
+        (
+            "a dial",
+            r.control("drive").center(),
+            egui::vec2(0.0, -60.0),
+            &["drive"],
+        ),
+        (
+            "a macro",
+            r.control("macro1").center(),
+            egui::vec2(0.0, -60.0),
+            &["macro1"],
+        ),
+        ("the selector", stop, egui::vec2(18.0, -30.0) * k, &["vib"]),
+        (
+            "the left microphone",
+            mic(&r, "handle.mic_l"),
+            egui::vec2(20.0, 14.0) * k,
+            &["rot.spread", "rot.dist"],
+        ),
+        (
+            "the right microphone",
+            mic(&r, "handle.mic_r"),
+            egui::vec2(-20.0, 14.0) * k,
+            &["rot.spread", "rot.dist"],
+        ),
+        (
+            "the brake",
+            r.control("handle.brake").center(),
+            egui::vec2(30.0, 0.0) * k,
+            &["rot.brake"],
+        ),
+    ];
+    for (what, from, by, keys) in drags {
+        let was: Vec<f32> = keys.iter().map(|key| r.get(key)).collect();
+        let steps = r.steps();
+        r.drag(from, by);
+        for (key, was) in keys.iter().zip(&was) {
+            assert_ne!(r.get(key), *was, "{what}: {key} moved");
+        }
+        assert_eq!(r.steps(), steps + 1, "{what}: one step");
+        r.undo();
+        let now: Vec<f32> = keys.iter().map(|key| r.get(key)).collect();
+        assert_eq!(now, was, "{what}: one undo takes it back");
+        r.idle(30);
+    }
+}
+
+/// (Tabs, pilots and the two «Through it» keys are switches: a click is all they take.)
+#[test]
+fn a_double_click_on_each_kind_of_control_takes_its_default() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let k = r.k();
+    // Where the bar stands, so that the first of the two clicks moves nothing.
+    r.set("u4", 5.0);
+    let bar = r.control("u4");
+    let bar = egui::pos2(bar.center().x, bar.top() + (24.0 + 5.0 * STEP) * k);
+    r.set("drive", 0.77);
+    r.set("macro1", 0.4);
+    r.set("vib", 1.0);
+    r.set("rot.brake", 200.0);
+    r.set("rot.spread", 33.0);
+    r.set("rot.dist", 151.0);
+    let mic = r.control("handle.mic_l").min + egui::vec2(9.0, 9.0) * k;
+    let places: [(&str, egui::Pos2, &[&str]); 6] = [
+        ("a drawbar", bar, &["u4"]),
+        ("a dial", r.control("drive").center(), &["drive"]),
+        ("a macro", r.control("macro1").center(), &["macro1"]),
+        // Its very middle: a click there points at no stop.
+        ("the selector", r.selector(), &["vib"]),
+        ("a microphone", mic, &["rot.spread", "rot.dist"]),
+        (
+            "the brake",
+            r.control("handle.brake").center(),
+            &["rot.brake"],
+        ),
+    ];
+    for (what, at, keys) in places {
+        for key in keys {
+            assert_ne!(r.get(key), r.default_of(key), "{what}: {key} away from it");
+        }
+        let steps = r.steps();
+        r.double_click(at);
+        for key in keys {
+            assert_eq!(r.get(key), r.default_of(key), "{what}: {key}");
+        }
+        assert_eq!(r.steps(), steps + 1, "{what}: one step");
+    }
 }
 
 #[test]
@@ -517,6 +664,53 @@ fn a_note_strikes_the_percussion_and_turns_the_rotors_until_it_is_over() {
         r.value("organ.horn").ends_with("\u{2192} 0"),
         "{}",
         r.value("organ.horn")
+    );
+}
+
+/// What moves on the face is the engine's word while sound comes out of the processor. The
+/// face reads the telemetry the engine published before the frame, so each reading is
+/// compared with what stood then.
+#[test]
+fn the_face_moves_from_the_engine_s_readings_while_it_sounds() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.set("vib.upper", 1.0);
+    r.set("rot.drum_up", 0.5);
+    r.until(60, "the rotors up to speed", |r| {
+        let t = r.turning();
+        (t.horn_rpm - t.horn_to).abs() < 0.4 && (t.drum_rpm - t.drum_to).abs() < 0.4
+    });
+    assert!(r.out < 1e-4, "silent before the note: {}", r.out);
+    r.app.engine.note_on(r.track, 72, 100);
+    r.idle(5);
+    let (mut loud, mut seen) = (0.0f32, Vec::new());
+    for _ in 0..24 {
+        r.idle(1);
+        loud = loud.max(r.out);
+        let (t, now) = (r.app.inst_telemetry(), r.turning());
+        assert!(t[tel::ALIVE] > 0.5 && t[tel::PEAK_L] > 0.0, "it sounds");
+        assert_eq!(now.scanner, t[tel::SCANNER].clamp(0.0, 1.0));
+        assert_eq!(now.horn_rpm, t[tel::HORN_RPM]);
+        assert_eq!(now.drum_rpm, t[tel::DRUM_RPM]);
+        assert_eq!(now.horn, t[tel::HORN_ANGLE]);
+        assert_eq!(now.drum, t[tel::DRUM_ANGLE]);
+        assert_eq!(r.hits().pickup, Some(now.scanner));
+        let struck = Some(t[tel::PERC].min(1.0)).filter(|e| *e > 1e-3);
+        assert_eq!(r.hits().percussion, struck);
+        seen.push((now, t[tel::PERC]));
+    }
+    assert!(loud > 1e-3, "heard at the processor's output: {loud}");
+    let (first, last) = (seen[0], seen[seen.len() - 1]);
+    assert!(last.1 < first.1, "the percussion falls: {first:?} {last:?}");
+    let moves = |of: fn(&console::Turning) -> f32| {
+        let changed = seen.windows(2).filter(|w| of(&w[0].0) != of(&w[1].0));
+        changed.count()
+    };
+    let (horn, drum) = (moves(|t| t.horn), moves(|t| t.drum));
+    let scanner = moves(|t| t.scanner);
+    assert!(
+        horn > 6 && drum > 6 && scanner > 6,
+        "of 23 frames the horn moved in {horn}, the drum in {drum}, the pickup in {scanner}"
     );
 }
 

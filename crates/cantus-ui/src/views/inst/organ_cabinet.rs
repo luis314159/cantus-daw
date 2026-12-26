@@ -156,8 +156,8 @@ pub fn cabinet(
             let (qx, qy) = from_screen(c, scale, q);
             let cm = ((qx * qx + qy * qy).sqrt() - CABINET_HALF_M).max(0.1) * 100.0;
             let spread = (2.0 * (qy * sign).atan2(qx).to_degrees()).clamp(0.0, 180.0);
-            set(app, track, "rot.dist", cm.clamp(10.0, 200.0), true);
-            set(app, track, "rot.spread", spread.round(), true);
+            let dist = ("rot.dist", cm.clamp(10.0, 200.0));
+            super::set_two(app, track, dist, ("rot.spread", spread.round()));
         }
         if resp.drag_stopped() {
             app.end_gesture();

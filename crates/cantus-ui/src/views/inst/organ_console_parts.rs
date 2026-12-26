@@ -443,6 +443,10 @@ fn value_well(b: &mut Brush, c: &Kit<'_>, r: (f32, f32, f32, f32), text: &str, s
     let k = c.m.k;
     let (x, y, w, h) = r;
     let rect = c.m.r(x, y, w, h);
+    // The light on its lower lip, its own shape a hair lower: a line across the foot ended
+    // short of the corners and squared them.
+    let lip = (x, y + 0.8, w, h);
+    c.rect(b, lip, 2.0, Fill::Solid(with_alpha(p.white, 0.10)));
     b.rrect(rect, 2.0 * k, Fill::Solid(p.well));
     let edge = if st.hovered {
         with_alpha(p.acc, 0.8)
@@ -450,14 +454,6 @@ fn value_well(b: &mut Brush, c: &Kit<'_>, r: (f32, f32, f32, f32), text: &str, s
         with_alpha(p.well_edge, 0.6)
     };
     b.rrect_stroke(rect.shrink(0.5 * k), 2.0 * k, k, edge);
-    let lip = y + h - 0.4;
-    c.line(
-        b,
-        (x + 2.0, lip),
-        (x + w - 2.0, lip),
-        0.8,
-        with_alpha(p.white, 0.10),
-    );
     let text = minus(text);
     let (num, unit) = bd::split(&text);
     let ctx = b.ctx().clone();
@@ -496,11 +492,12 @@ fn write_value(key: &str, unit: &str, x: f32, b: &mut String) {
 /// How a number of the console is drawn, in board points.
 #[derive(Copy, Clone, Debug)]
 pub(super) enum Look {
-    /// A dial of the three cards: its slot's middle and width, its card's top, its label's
-    /// key. The label over it, its well under it.
+    /// A dial of the three cards: its slot's middle and width, its box's width, its card's
+    /// top, its label's key. The label over it, its box under it.
     Dial {
         cx: f32,
         w: f32,
+        well: f32,
         top: f32,
         label: &'static str,
     },
@@ -508,10 +505,11 @@ pub(super) enum Look {
     Macro { cx: f32, cy: f32 },
 }
 
-/// The dials' radii, and a macro's cell (a square round its scale).
+/// The dials' radii, and a macro's cell: its scale's square and its value beside it (what a
+/// cell paints is clipped 12 points outside it: a cell round the dial alone cut «0 %» to «0»).
 const DIAL_R: f32 = 20.0;
 const MACRO_R: f32 = 19.0;
-const MACRO_CELL: f32 = 58.0;
+const MACRO_CELL: (f32, f32) = (104.0, 58.0);
 /// A dial's cell: from its label's line to its well's foot, under its card's top.
 const CELL_TOP: f32 = 31.0;
 const CELL_H: f32 = 99.0;
@@ -557,10 +555,10 @@ pub(super) fn number(
     let rect = match look {
         Look::Dial { cx, w, top, .. } => m.r(cx - w * 0.5, top + CELL_TOP, w, CELL_H),
         Look::Macro { cx, cy } => m.r(
-            cx - MACRO_CELL * 0.5,
-            cy - MACRO_CELL * 0.5,
-            MACRO_CELL,
-            MACRO_CELL,
+            cx - MACRO_CELL.1 * 0.5,
+            cy - MACRO_CELL.1 * 0.5,
+            MACRO_CELL.0,
+            MACRO_CELL.1,
         ),
     };
     let paint = |b: &mut Brush, _: Rect, _: &crate::kit::Style, st: State, l: &CellLook<'_>| {
@@ -570,7 +568,13 @@ pub(super) fn number(
             ..st
         };
         match look {
-            Look::Dial { cx, w, top, label } => {
+            Look::Dial {
+                cx,
+                w,
+                well,
+                top,
+                label,
+            } => {
                 // Two points over the board's line: the default's tick stands clear of it.
                 let words = sans(11.0, c.p.label, false);
                 let words = c.fitted(b.ctx(), words, Src::Key(label), w - 2.0);
@@ -583,8 +587,7 @@ pub(super) fn number(
                 );
                 let cy = top + 76.0;
                 dial(b, c, m.p(cx, cy), DIAL_R, kl, st);
-                let ww = (w - 4.0).min(64.0);
-                let well = (cx - ww * 0.5, cy + DIAL_R + 13.0, ww, WELL_H);
+                let well = (cx - well * 0.5, cy + DIAL_R + 13.0, well, WELL_H);
                 value_well(b, c, well, l.value, calm);
             }
             Look::Macro { cx, cy } => {
@@ -601,8 +604,10 @@ pub(super) fn number(
         Rect::from_min_max(pos2(r.left(), r.bottom() - WELL_H * k), r.max)
     }
     fn beside(r: Rect, _: &crate::kit::Style) -> Rect {
-        let k = r.width() / MACRO_CELL;
-        Rect::from_min_size(r.center() + vec2(28.0, -1.3) * k, vec2(56.0, 18.0) * k)
+        // From 28 right of the dial's centre, on the value's line.
+        let k = r.height() / MACRO_CELL.1;
+        let at = pos2(r.left() + 57.0 * k, r.center().y - 1.3 * k);
+        Rect::from_min_size(at, vec2(47.0, 18.0) * k)
     }
     let mut cell = controls::Cell::new(v.clamp(min, max), min..=max, def.clamp(min, max))
         .log(log)

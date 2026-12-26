@@ -18,12 +18,13 @@ use egui::{pos2, vec2, Align2, Color32, Pos2, Sense};
 use std::f32::consts::TAU;
 
 /// The chart, and the cabinet on it: its middle, half its width, its top, the shelf between
-/// the rotors, its foot.
+/// the rotors, its foot. Over it the paper keeps a line of its own, for what the card says
+/// when the speaker is off the output.
 const PAPER: (f32, f32, f32, f32) = (ROTARY.0 + 10.0, ROTARY.1 + 32.0, 288.0, 218.0);
 const CX: f32 = PAPER.0 + PAPER.2 * 0.36;
 const HALF: f32 = PAPER.2 * 0.28;
-const CAB_TOP: f32 = PAPER.1 + 14.0;
-const CAB_BOT: f32 = PAPER.1 + PAPER.3 - 12.0;
+const CAB_TOP: f32 = PAPER.1 + 20.0;
+const CAB_BOT: f32 = PAPER.1 + PAPER.3 - 11.0;
 const SHELF: f32 = CAB_TOP + (CAB_BOT - CAB_TOP) * 0.48;
 /// The horn's axle, its arm's length and its bell's mouth.
 const HORN_Y: f32 = CAB_TOP + (SHELF - CAB_TOP) * 0.58;
@@ -76,7 +77,7 @@ pub(super) fn card(
             let words = sans(11.0, c.p.amber_p, true);
             let src = Src::Key("organ.rotary_bypassed");
             let words = c.fitted(b.ctx(), words, src, PAPER.2 - 14.0);
-            let at = (PAPER.0 + 7.0, PAPER.1 + 11.0);
+            let at = (PAPER.0 + 8.0, PAPER.1 + 11.5);
             c.put(b, words, at, Align2::LEFT_CENTER, src);
         }
     });
@@ -135,7 +136,13 @@ fn handles(
         let deg = (r.brake_deg - turns * 360.0 / (2.0 * HALF)).rem_euclid(360.0);
         super::super::set(app, c.track, "rot.brake", deg.min(359.0), true);
     }
-    reset(app, c, &resp, &["rot.brake"]);
+    if resp.double_clicked() {
+        let park = c.spec.kind.param("rot.brake").map_or(0.0, |i| i.default);
+        super::super::set(app, c.track, "rot.brake", park, true);
+    }
+    if resp.drag_stopped() || resp.double_clicked() {
+        app.end_gesture();
+    }
     if resp.hovered() || resp.dragged() {
         let deg = format!("{:.0}", r.brake_deg);
         let tip = tf("face.organum.brake_tip", &[("deg", &deg)]);
@@ -150,16 +157,19 @@ fn handles(
         let resp = ui.interact(area, id, Sense::click_and_drag());
         let d = resp.drag_delta() / k;
         if resp.dragged() && d != egui::Vec2::ZERO {
-            if d.x != 0.0 {
-                let v = (r.mic_spread_deg + d.x * side).clamp(0.0, 180.0);
-                super::super::set(app, c.track, "rot.spread", v, true);
-            }
-            if d.y != 0.0 {
-                let v = (r.mic_distance_cm + d.y).clamp(10.0, 200.0);
-                super::super::set(app, c.track, "rot.dist", v, true);
-            }
+            let dist = (r.mic_distance_cm + d.y).clamp(10.0, 200.0);
+            let spread = (r.mic_spread_deg + d.x * side).clamp(0.0, 180.0);
+            let spread = ("rot.spread", spread);
+            super::super::set_two(app, c.track, ("rot.dist", dist), spread);
         }
-        reset(app, c, &resp, &["rot.spread", "rot.dist"]);
+        if resp.double_clicked() {
+            let def = |key: &str| c.spec.kind.param(key).map_or(0.0, |i| i.default);
+            let dist = ("rot.dist", def("rot.dist"));
+            super::super::set_two(app, c.track, dist, ("rot.spread", def("rot.spread")));
+        }
+        if resp.drag_stopped() || resp.double_clicked() {
+            app.end_gesture();
+        }
         hot[i] = resp.hovered() || resp.dragged();
         if hot[i] {
             let tip = tf(
@@ -181,20 +191,6 @@ fn handles(
         );
     }
     hot
-}
-
-/// A handle's double-click: its parameters to their defaults; a gesture's end.
-fn reset(app: &mut CantusApp, c: &Kit<'_>, resp: &egui::Response, keys: &[&str]) {
-    if resp.double_clicked() {
-        for key in keys {
-            if let Some(info) = c.spec.kind.param(key) {
-                super::super::set(app, c.track, key, info.default, true);
-            }
-        }
-    }
-    if resp.drag_stopped() || resp.double_clicked() {
-        app.end_gesture();
-    }
 }
 
 /// An ellipse's points round `o` (screen), half as wide as `rx`, half as tall as `ry`.
@@ -264,13 +260,15 @@ fn horn(b: &mut Brush, c: &Kit<'_>, a: f32, ink: Color32) {
     let bell = |b: &mut Brush| {
         let o = c.m.p(ex, HORN_Y);
         let rim = ellipse(o, (3.0 + (MOUTH - 3.0) * toward.abs()) * k, MOUTH * k);
+        // From the hub's edge: over the axle's ring it blotted it.
+        let neck = 5.5 * k * (o.x - hub.x).signum();
         let throat = [
-            hub + vec2(0.0, -3.0 * k),
+            hub + vec2(neck, -3.0 * k),
             pos2(o.x, o.y - MOUTH * k),
             pos2(o.x, o.y + MOUTH * k),
-            hub + vec2(0.0, 3.0 * k),
+            hub + vec2(neck, 3.0 * k),
         ];
-        if (o.x - hub.x).abs() > 0.5 * k {
+        if (o.x - hub.x).abs() > 6.0 * k {
             b.polygon(&throat, with_alpha(ink, 0.85));
         }
         b.polygon(&rim[..32], if toward >= 0.0 { p.paper2 } else { ink });
