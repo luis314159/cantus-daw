@@ -184,6 +184,9 @@ pub(super) fn shown(
             .request_repaint_after(std::time::Duration::from_millis(16));
     }
     let empty = settings.chain.iter().all(Option::is_none);
+    // The level the curves shown were played at (a newer one may still be computing): the
+    // words over the cycle and the cycle from one frame of data (round 51).
+    let db = st.curves.key.as_ref().map_or(db, |k| k.1);
     (cv, db, tel[t::IN_PEAK] > -60.0, empty)
 }
 

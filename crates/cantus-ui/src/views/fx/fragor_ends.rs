@@ -236,7 +236,7 @@ pub(super) fn controls(
                     }
                     let _ = write!(f, "{:.1} dBFS", r.abs());
                 } else {
-                    f.push_str("– dBFS");
+                    f.push_str("— dBFS");
                 }
                 word(
                     b,

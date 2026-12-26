@@ -146,7 +146,7 @@ fn meter(b: &mut Brush, m: &Map, panel: &Panel, (x0, x1): (f32, f32), key: &str,
             }
             let _ = write!(f, "{:.1} dBFS", r.abs());
         } else {
-            f.push('–');
+            f.push('—');
         }
         with_unit_ink(Some(dim), || {
             word(
@@ -419,14 +419,17 @@ fn knob_cell(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CellLook<'_
     );
     let p = pos2(cx, rect.top() + at.knob * k);
     head_knob(b, s, p, knob.value, knob.default, ink, st, at);
-    // What modulates it, stacked outward, and where it has the knob now.
+    // What modulates it, stacked outward from 3.5 pt past the dots (as the round-49 knob's
+    // 26 from its 22.5), and where it has the knob now. On the panel the first ring is at
+    // 33.9 pt: its foot 4.4 pt over the value's box, its top 7.6 pt under the name.
     for (i, (depth, col)) in knob.rings.iter().enumerate() {
         let v = knob.value;
         let (a0, a1) = (
             crate::kit::knob::angle(v.min(v + depth)),
             crate::kit::knob::angle(v.max(v + depth)),
         );
-        b.arc(p, (26.0 + 3.0 * i as f32) * g, a0, a1, 2.0 * k, *col, true);
+        let r = 22.5 * g + (3.5 + 3.0 * i as f32) * k;
+        b.arc(p, r, a0, a1, 2.0 * k, *col, true);
     }
     if let Some(live) = knob.live {
         let a = Vec2::angled(crate::kit::knob::angle(live));
@@ -505,8 +508,8 @@ pub(super) fn knob(
 // ---- the slide and the toggle -----------------------------------------------------------
 
 /// A switch of `n` positions on parameter `key` over `area`: a click takes the position
-/// `pick` names (given the one now), the arrows step it, the parameter's menu and learn
-/// are the kit's. Returns the position shown.
+/// `pick` names (given the one now), a double-click its default, the arrows step it, the
+/// parameter's menu and learn are the kit's. Returns the position shown.
 #[allow(clippy::too_many_arguments)]
 fn stepped(
     ui: &mut egui::Ui,
@@ -521,10 +524,15 @@ fn stepped(
     let spec = host.spec();
     let now = (spec.get(key).round().max(0.0) as usize).min(n - 1);
     let name = spec.param(key).map_or("", |i| frame::tr(i.label_key));
+    let rest = spec.param(key).map_or(0.0, |i| i.default);
+    let rest = (rest.round().max(0.0) as usize).min(n - 1);
     let resp = ui.interact(area, ui.id().with(("fragor-amp", key)), Sense::click());
     let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
     let mut next = now;
-    if resp.clicked() && !learnt {
+    if resp.double_clicked() && !learnt {
+        // A double-click takes it to its default, as a knob's does.
+        next = rest;
+    } else if resp.clicked() && !learnt {
         if let Some(p) = resp.interact_pointer_pos() {
             next = pick(p, now);
         }

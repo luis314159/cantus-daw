@@ -562,6 +562,57 @@ fn the_polished_head_reads() {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
 }
 
+/// Bypassed, the head leaves no reading standing (ADR 0192, round 51): with a note feeding
+/// it, its panel shows its meters' readings; bypassed from the host, as the header's button
+/// does, the same frame's panel shows «—» for both and no «dBFS»; back on, they return.
+#[test]
+fn the_bypassed_head_reads_nothing() {
+    let _theme_turn = theme_turn();
+    let mut app = CantusApp::from_parts(
+        Some(cantus_ui::starter_project()),
+        EngineHandle::dummy(),
+        false,
+    );
+    app.demo_editor("fragor");
+    views::fx::demo_feed(&mut app, KIND);
+    app.fx.pos = Some(pos2(0.0, 0.0));
+    unit_view::set_views(std::iter::empty());
+    // The panel's words: between its top (236) and its foot (340).
+    let panel = |app: &mut CantusApp| -> Vec<String> {
+        sized(app, cantus_ui::i18n::Locale::En, 1.0)
+            .into_iter()
+            .filter(|t| t.1.center().y > 236.0 && t.1.center().y < 340.0)
+            .map(|t| t.0)
+            .collect()
+    };
+    let playing = panel(&mut app);
+    assert!(
+        playing.iter().filter(|w| w.contains("dBFS")).count() >= 2,
+        "the meters read while it plays: {playing:?}"
+    );
+    let (strip, effect, _) = app.fx.open.expect("open");
+    let set = |app: &mut CantusApp, on: bool| {
+        let mut host = views::fx::host::DawHost::new(app, strip, effect, "fragor");
+        views::fx::host::FxHost::set_bypassed(&mut host, on);
+    };
+    set(&mut app, true);
+    let bypassed = panel(&mut app);
+    assert!(
+        !bypassed.iter().any(|w| w.contains("dBFS")),
+        "bypassed, a reading stands: {bypassed:?}"
+    );
+    assert!(
+        bypassed.iter().filter(|w| w.as_str() == "\u{2014}").count() >= 2,
+        "bypassed, both meters show a dash: {bypassed:?}"
+    );
+    set(&mut app, false);
+    let back = panel(&mut app);
+    assert!(
+        back.iter().filter(|w| w.contains("dBFS")).count() >= 2,
+        "back on, the meters read again: {back:?}"
+    );
+}
+
 /// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
 /// and the kit's tokens for the whole process, so a test applying a theme repainted another's
 /// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
