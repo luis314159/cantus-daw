@@ -7,6 +7,7 @@
 //!   microphones, the microphone on the cone, along its two scales and by its two readings —
 //!   each change undone in one step; values typed; a double-click takes back every knob, both
 //!   readings and the microphone wherever it is dragged;
+//! - the knobs' names stand on one baseline and their values on another, at every scale;
 //! - each amp shows its own circuit: the valves and facts, a tone stack's curve that is the
 //!   DSP's at the knobs, a cut for the top boost; none chosen, cold sockets;
 //! - through the real engine, the valves light and the supply sags with the part; when the
@@ -21,7 +22,7 @@ use cantus_engine::EngineHandle;
 use cantus_ui::app::Files;
 use cantus_ui::kit::automate::probe;
 use cantus_ui::views::fx::arca::lid::{Hits, KNOBS};
-use cantus_ui::views::fx::unit_view::face;
+use cantus_ui::views::fx::unit_view::{face, set_view};
 use cantus_ui::CantusApp;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, Vec2};
 use std::collections::BTreeSet;
@@ -61,6 +62,10 @@ struct Rig {
     mods: Modifiers,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// The baseline of each word, in pixels.
+    feet: Vec<f32>,
+    /// Pixels a point.
+    ppp: f32,
 }
 
 impl Rig {
@@ -98,6 +103,8 @@ impl Rig {
             fx,
             mods: Modifiers::NONE,
             words: Vec::new(),
+            feet: Vec::new(),
+            ppp: 1.0,
         };
         r.frames(3);
         r.app.open_effect_editor(strip, fx);
@@ -108,9 +115,18 @@ impl Rig {
 
     fn frame(&mut self, events: Vec<Event>) {
         self.t += 0.05;
+        let mut viewports = egui::ViewportIdMap::default();
+        viewports.insert(
+            egui::ViewportId::ROOT,
+            egui::ViewportInfo {
+                native_pixels_per_point: Some(self.ppp),
+                ..Default::default()
+            },
+        );
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
             time: Some(self.t),
+            viewports,
             predicted_dt: 1.0 / 60.0,
             events,
             ..Default::default()
@@ -118,19 +134,28 @@ impl Rig {
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
         out.textures_delta.clear();
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>, feet: &mut Vec<f32>, ppp: f32) {
             match shape {
-                egui::Shape::Text(t) => out.push((
-                    t.galley.text().to_string(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                )),
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                egui::Shape::Text(t) => {
+                    out.push((
+                        t.galley.text().to_string(),
+                        t.galley.rect.translate(t.pos.to_vec2()),
+                    ));
+                    let foot = t.galley.rows.first().and_then(|r| {
+                        let g = r.glyphs.first()?;
+                        Some((t.pos.y * ppp).round() + ((r.pos.y + g.pos.y) * ppp).round())
+                    });
+                    feet.push(foot.unwrap_or(f32::NAN));
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out, feet, ppp)),
                 _ => {}
             }
         }
         self.words.clear();
+        self.feet.clear();
+        let ppp = self.ctx.pixels_per_point();
         for c in &out.shapes {
-            walk(&c.shape, &mut self.words);
+            walk(&c.shape, &mut self.words, &mut self.feet, ppp);
         }
     }
 
@@ -219,6 +244,22 @@ impl Rig {
             .rev()
             .find(|(t, _)| t == text)
             .map(|(_, r)| *r)
+    }
+
+    /// The baselines of the face's words whose middle is in `rect`, in pixels, as egui
+    /// rounds them. The face's words start at «Oversampling», drawn before its keys and the
+    /// knobs: what lies under the editor's window is not read.
+    fn feet_in(&self, rect: Rect) -> Vec<f32> {
+        let first = self
+            .words
+            .iter()
+            .rposition(|(t, _)| t.eq_ignore_ascii_case("Oversampling"));
+        let first = first.unwrap_or_else(|| panic!("no face: {:?}", self.all()));
+        let words = self.words.iter().zip(&self.feet).skip(first);
+        words
+            .filter(|((t, w), _)| !t.trim().is_empty() && rect.contains(w.center()))
+            .map(|(_, foot)| *foot)
+            .collect()
     }
 
     fn all(&self) -> Vec<&str> {
@@ -500,12 +541,39 @@ fn the_open_chassis_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(again.has(LID), "the open chassis again");
 }
 
+/// The nine knobs, large and small: their names on one baseline; their values, each number
+/// and its unit, on another — to the pixel, at every scale.
+#[test]
+fn the_knobs_names_and_values_stand_on_two_lines() {
+    let _t = turn();
+    set_view("arca.face", "lid");
+    let mut r = Rig::new();
+    set_view("arca.face", "lid");
+    for ppp in [1.0, 1.25, 1.5, 2.0] {
+        r.ppp = ppp;
+        r.frames(12);
+        let (mut names, mut values) = (Vec::new(), Vec::new());
+        for knob in r.hits().knobs {
+            let (top, foot) = knob.split_top_bottom_at_y(knob.center().y);
+            let (n, v) = (r.feet_in(top), r.feet_in(foot));
+            assert_eq!((n.len(), v.len()), (1, 2), "{knob:?} at {ppp}");
+            names.extend(n);
+            values.extend(v);
+        }
+        assert!(names.iter().all(|y| *y == names[0]), "{ppp}: {names:?}");
+        assert!(values.iter().all(|y| *y == values[0]), "{ppp}: {values:?}");
+        // The oversampling's keys, their number and their latency on one line too.
+        let os: Vec<f32> = r.hits().os.iter().flat_map(|k| r.feet_in(*k)).collect();
+        assert_eq!(os.len(), 9, "{ppp}: {os:?}");
+        assert!(os.iter().all(|y| *y == os[0]), "{ppp}: {os:?}");
+    }
+}
+
 /// Each amp's own circuit on the chassis, and the curve the DSP's own network gives at the
 /// knobs; with no amp the sockets are empty and there is no curve.
 #[test]
 fn each_amp_stands_on_its_own_circuit() {
     use cantus_dsp::arca::{net::Knobs, AmpModel};
-    use cantus_ui::views::fx::unit_view::set_view;
     let _t = turn();
     set_view("arca", "lid");
     let mut r = Rig::new();
@@ -559,7 +627,6 @@ fn each_amp_stands_on_its_own_circuit() {
 /// light and the supply sags; stopped, they cool and nothing moves.
 #[test]
 fn the_open_chassis_glows_with_what_the_engine_runs() {
-    use cantus_ui::views::fx::unit_view::set_view;
     let _t = turn();
     set_view("arca", "lid");
     let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);

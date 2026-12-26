@@ -282,8 +282,9 @@ fn no_box(b: &mut Brush, s: &Style, m: &Map, i: &Ink, file: Option<&str>, choice
 
 // ---- the two scales --------------------------------------------------------------------
 
-/// The position's scale on the board: from the cap to the edge, and its height.
-const POSITION: (f32, f32, f32) = (1109.0, 1206.0, 426.0);
+/// The position's scale on the board: from the cap to the edge, and its height — its
+/// reading over it clear of the tallest box.
+const POSITION: (f32, f32, f32) = (1109.0, 1206.0, 431.0);
 /// The side view's scale: 1 to 30 cm, and its height.
 const DISTANCE: (f32, f32, f32) = (976.0, 1284.0, 504.0);
 /// The readings' size.
@@ -588,6 +589,14 @@ fn side(b: &mut Brush, s: &Style, m: &Map, i: &Ink, set: &CabSettings, on: bool,
     b.circle_stroke(c, r, 1.6 * k, ring);
 }
 
+/// The response's plot. No cabinet passes its top: 11 dB over the mean at the most.
+const RESPONSE: Plot = Plot {
+    x: (958.0, 1288.0),
+    y: (574.0, 680.0),
+    hz: Response::HZ,
+    db: (12.0, -30.0),
+};
+
 /// The response the choice makes: Arca's cabinet as designed; flat without one. A file
 /// brings its own, which nothing here has measured: no curve is drawn for it.
 fn response(
@@ -611,12 +620,7 @@ fn response(
         Align2::LEFT_CENTER,
         Src::Key("arca.cab.response"),
     );
-    let plot = Plot {
-        x: (958.0, 1288.0),
-        y: (574.0, 680.0),
-        hz: Response::HZ,
-        db: (12.0, -30.0),
-    };
+    let plot = RESPONSE;
     plot.grid(b, s, m, i, p.win_rule, (6.0, 15.0));
     match choice {
         0 => {
@@ -627,11 +631,13 @@ fn response(
         6 => {}
         _ => {
             let db = res.at(set);
-            let pts: [Pos2; Response::N] =
-                std::array::from_fn(|n| m.p(plot.at_hz(Response::hz(n)), plot.at_db(db[n])));
+            let curve = (0..Response::N).map(|n| (Response::hz(n), db[n]));
             let foot = m.p(0.0, plot.y.1).y;
-            b.area(&pts, foot, with_alpha(p.copper, 0.22));
-            b.polyline(&pts, 2.0 * m.k, p.cream);
+            // It ends, and its fill with it, where it goes under the plot.
+            plot.runs(m, curve, |run| {
+                b.area(run, foot, with_alpha(p.copper, 0.22));
+                b.polyline(run, 2.0 * m.k, p.cream);
+            });
         }
     }
 }
@@ -810,4 +816,49 @@ pub fn show(
         h.readings[n] = cell(host, ui, s, m, i, read, at[n], on);
     }
     h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_dsp::arca::cab::Cabinet;
+
+    /// Every cabinet under every microphone, on the cap and at the edge, near and far: its
+    /// response is one curve that ends on the plot's foot, well inside the plot's right
+    /// side, and never passes its top.
+    #[test]
+    fn every_response_ends_where_it_leaves_the_plot() {
+        let body = Rect::from_min_size(Pos2::ZERO, vec2(1320.0, 678.0));
+        let m = Map::window_of(body, 1320.0, 740.0);
+        let (foot, right) = (m.p(0.0, RESPONSE.y.1).y, m.p(RESPONSE.x.1, 0.0).x);
+        let mut res = Response::default();
+        for cabinet in Cabinet::ALL {
+            for mic in Mic::ALL {
+                for (position, distance_cm) in [(0.0, 1.0), (0.3, 3.0), (1.0, 1.0), (1.0, 30.0)] {
+                    let set = CabSettings {
+                        cabinet,
+                        mic,
+                        position,
+                        distance_cm,
+                    };
+                    let db = *res.at(&set);
+                    let most = db.iter().fold(f32::MIN, |a, d| a.max(*d));
+                    assert!(most < RESPONSE.db.0, "{set:?}: {most} dB");
+                    let curve = (0..Response::N).map(|n| (Response::hz(n), db[n]));
+                    let mut ends = Vec::new();
+                    RESPONSE.runs(&m, curve, |run| {
+                        let on_foot = |p: &&Pos2| (p.y - foot).abs() < 1e-3;
+                        assert_eq!(run.iter().filter(on_foot).count(), 1, "{set:?}");
+                        ends.push(run[run.len() - 1]);
+                    });
+                    assert_eq!(ends.len(), 1, "{set:?}");
+                    let end = ends[0];
+                    assert!(
+                        (end.y - foot).abs() < 1e-3 && end.x < right - 10.0,
+                        "{set:?}"
+                    );
+                }
+            }
+        }
+    }
 }

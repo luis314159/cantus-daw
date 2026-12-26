@@ -171,7 +171,7 @@ pub fn text_w(ctx: &egui::Context, s: &Style, m: &Map, w: &Words, src: Src<'_>) 
     ktext::measure_face(ctx, &text, k, face).x / m.k
 }
 
-/// `src` in `w` on the baseline at board `at`.
+/// `src` in `w` on the baseline at board `at`, one with every other word's on that height.
 pub fn put(
     b: &mut Brush,
     s: &Style,
@@ -181,7 +181,7 @@ pub fn put(
     align: Align2,
     src: Src<'_>,
 ) -> Rect {
-    w.put(b, s, m, at, 420.0, align, src)
+    w.put_level(b, s, m, at, 420.0, align, src)
 }
 
 /// A reading: its number in `num` and, the kit's gap after it, its unit in `unit`; from

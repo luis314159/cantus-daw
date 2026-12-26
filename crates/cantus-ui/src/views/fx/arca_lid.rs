@@ -126,6 +126,8 @@ pub static KNOBS: [Knob; 9] = [
 
 /// The knobs' names' baseline: clear of the tick a default draws over a knob.
 const NAME_Y: f32 = 553.0;
+/// The top of the knobs' wells: one row, under the large ones and the small.
+const WELL_Y: f32 = 643.0;
 
 impl Knob {
     fn r(&self) -> f32 {
@@ -157,7 +159,7 @@ impl Knob {
     fn rect(&self) -> (f32, f32, f32, f32) {
         let half = if self.hero { 39.0 } else { 35.0 };
         let top = NAME_Y - 12.0;
-        let foot = self.cy() + self.r() + 15.0 + WELL_H;
+        let foot = WELL_Y + WELL_H;
         (self.cx - half, top, 2.0 * half, foot - top)
     }
 
@@ -237,8 +239,7 @@ fn cell(
         let hot = st.hovered || st.active;
         let at = (kl.value, kl.default);
         lp::skirted(b, m, i, c, kn.r(), at, hot, idle);
-        let well = (kn.cx, kn.cy() + kn.r() + 15.0);
-        vwell(b, s, m, i, well, kn.w(), l.value, idle);
+        vwell(b, s, m, i, (kn.cx, WELL_Y), kn.w(), l.value, idle);
         bd::marks(b, c, (kn.r() + 9.0) * m.k, s, st, l);
     };
     let mut c = bd::at(ui, r);

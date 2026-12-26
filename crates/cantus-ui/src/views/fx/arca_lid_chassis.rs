@@ -218,7 +218,7 @@ pub fn band(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, sr: f
         s,
         m,
         &word,
-        (x, 72.0),
+        (x, LEGEND_Y),
         Align2::LEFT_CENTER,
         Src::Key("arca.d.os"),
     );
@@ -229,7 +229,8 @@ pub fn band(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, sr: f
         key(b, m, i, m.r(x, y, w, h), on);
         let ink = if on { p.copper } else { p.w_ink };
         let word = strong(13.0, ink, 0.0);
-        let at = (x + 10.0, y + 19.0);
+        // On the amps' own baseline.
+        let at = (x + 10.0, LEGEND_Y);
         put(
             b,
             s,
@@ -246,7 +247,7 @@ pub fn band(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, sr: f
         };
         let ms = set.latency() as f32 / sr.max(1.0) * 1000.0;
         let num = mono(12.0, if on { p.copper } else { p.w_dim });
-        let at = (x + w - 10.0, y + 19.0);
+        let at = (x + w - 10.0, LEGEND_Y);
         reading(
             b,
             s,
@@ -849,6 +850,16 @@ pub fn has_middle(model: AmpModel) -> bool {
 /// The curve's window (board).
 pub const PASSES: (f32, f32, f32, f32) = (292.0, 220.0, 200.0, 136.0);
 
+fn passes_plot() -> Plot {
+    let (x, y, w, h) = PASSES;
+    Plot {
+        x: (x + 34.0, x + w - 8.0),
+        y: (y + 30.0, y + h - 20.0),
+        hz: Curve::HZ,
+        db: (0.0, -30.0),
+    }
+}
+
 /// What the tone stack passes now, over the board it is.
 pub fn tone_curve(
     b: &mut Brush,
@@ -875,17 +886,11 @@ pub fn tone_curve(
         Align2::LEFT_CENTER,
         Src::Key("face.arca.passes"),
     );
-    let plot = Plot {
-        x: (x + 34.0, x + w - 8.0),
-        y: (y + 30.0, y + h - 20.0),
-        hz: Curve::HZ,
-        db: (0.0, -30.0),
-    };
+    let plot = passes_plot();
     plot.grid(b, s, m, i, p.grid, (5.0, 14.0));
     let db = curve.at(model, spec);
-    let pts: [Pos2; Curve::N] =
-        std::array::from_fn(|n| m.p(plot.at_hz(Curve::hz(n)), plot.at_db(db[n])));
-    b.polyline(&pts, 2.0 * k, p.copper_hi);
+    let curve = (0..Curve::N).map(|n| (Curve::hz(n), db[n]));
+    plot.runs(m, curve, |run| b.polyline(run, 2.0 * k, p.copper_hi));
 }
 
 /// A level over frequency on the board: where its plot stands, what it spans.
@@ -908,6 +913,46 @@ impl Plot {
         let (top, foot) = self.db;
         let t = (top - db.clamp(foot, top)) / (top - foot);
         self.y.0 + (self.y.1 - self.y.0) * t
+    }
+
+    /// The parts of `curve` (Hz and dB, up in frequency) the plot holds, each a run of
+    /// points on screen ending where the curve leaves by the top or by the foot: a curve
+    /// that goes under is not drawn along the edge, as if it stayed there.
+    pub fn runs(
+        &self,
+        m: &Map,
+        curve: impl Iterator<Item = (f32, f32)>,
+        mut draw: impl FnMut(&[Pos2]),
+    ) {
+        let (top, foot) = self.db;
+        let inside = |db: f32| (foot..=top).contains(&db);
+        // Where a step from `a` to `z` crosses the edge that `out` is past.
+        let edge = |a: (f32, f32), z: (f32, f32), out: f32| {
+            let db = if out > top { top } else { foot };
+            let x = a.0 + (z.0 - a.0) * (db - a.1) / (z.1 - a.1);
+            m.p(x, self.at_db(db))
+        };
+        let mut run: Vec<Pos2> = Vec::with_capacity(128);
+        let mut last: Option<(f32, f32)> = None;
+        for (hz, db) in curve {
+            let now = (self.at_hz(hz), db);
+            match last.map(|l| (l, inside(l.1), inside(db))) {
+                Some((l, true, false)) => {
+                    run.push(edge(l, now, db));
+                    draw(&run);
+                    run.clear();
+                }
+                Some((l, false, true)) => run.push(edge(l, now, l.1)),
+                _ => {}
+            }
+            if inside(db) {
+                run.push(m.p(now.0, self.at_db(db)));
+            }
+            last = Some(now);
+        }
+        if run.len() > 1 {
+            draw(&run);
+        }
     }
 
     /// Its lines at 0, −12 and −24 dB and at 100 Hz, 1 kHz and 10 kHz, with their figures:
@@ -945,6 +990,71 @@ mod tests {
     use crate::kit::color::contrast;
     use crate::kit::skin::boards::{ArcaPal, ARCA_ROOMS};
     use egui::pos2;
+
+    /// A curve that dips under the plot and comes back is two runs, each ending on the
+    /// plot's foot; one that never leaves is whole.
+    #[test]
+    fn a_curve_ends_where_it_leaves_its_plot() {
+        let body = Rect::from_min_size(Pos2::ZERO, vec2(1320.0, 678.0));
+        let m = Map::window_of(body, 1320.0, 740.0);
+        let plot = Plot {
+            x: (0.0, 300.0),
+            y: (100.0, 200.0),
+            hz: (10.0, 10_000.0),
+            db: (0.0, -30.0),
+        };
+        let runs = |db: &[f32]| {
+            let mut out: Vec<Vec<Pos2>> = Vec::new();
+            let hz = |n: usize| 10.0 * 10f32.powf(3.0 * n as f32 / (db.len() - 1) as f32);
+            let curve = db.iter().enumerate().map(|(n, d)| (hz(n), *d));
+            plot.runs(&m, curve, |run| out.push(run.to_vec()));
+            out
+        };
+        let whole = runs(&[-3.0, 0.0, -30.0, -12.0]);
+        assert_eq!((whole.len(), whole[0].len()), (1, 4));
+        let cut = runs(&[-20.0, -40.0, -45.0, -20.0]);
+        assert_eq!(cut.len(), 2, "{cut:?}");
+        let foot = m.p(0.0, 200.0).y;
+        // −30 is half way from −20 to −40, and three fifths of the way back.
+        let (out, back) = (cut[0][1], cut[1][0]);
+        assert!(
+            (out - pos2(m.p(50.0, 0.0).x, foot)).length() < 0.01,
+            "{out}"
+        );
+        assert!((back - pos2(m.p(260.0, 0.0).x, foot)).length() < 0.01);
+        assert_eq!((cut[0].len(), cut[1].len()), (2, 2));
+        assert_eq!(runs(&[-40.0, -50.0]).len(), 0, "all under: nothing drawn");
+    }
+
+    /// Whatever its knobs, a tone stack's curve never runs along its plot's edge.
+    #[test]
+    fn what_a_stack_passes_is_never_drawn_flat_on_an_edge() {
+        let body = Rect::from_min_size(Pos2::ZERO, vec2(1320.0, 678.0));
+        let m = Map::window_of(body, 1320.0, 740.0);
+        let plot = passes_plot();
+        let edges = [plot.y.0, plot.y.1].map(|y| m.p(0.0, y).y);
+        let mut curve = Curve::default();
+        let mut spec = EffectSpec::new(cantus_core::EffectKind::Amp);
+        for model in AmpModel::ALL {
+            for n in 0..27 {
+                let at = [n % 3, n / 3 % 3, n / 9].map(|v| v as f32 * 0.5);
+                for (key, v) in ["bass", "mid", "treble"].into_iter().zip(at) {
+                    spec.set(key, v);
+                }
+                let db = *curve.at(model, &spec);
+                let pts = (0..Curve::N).map(|n| (Curve::hz(n), db[n]));
+                plot.runs(&m, pts, |run| {
+                    for w in run.windows(2) {
+                        let flat = edges
+                            .iter()
+                            .any(|e| w.iter().all(|p| (p.y - e).abs() < 1e-3));
+                        let far = w[1].x - w[0].x > 0.01;
+                        assert!(!(flat && far), "{model:?} {at:?}: {w:?}");
+                    }
+                });
+            }
+        }
+    }
 
     /// Every valve of every amp at the strongest glow the face draws, in the dark room where
     /// it is strongest: the valves' names stand clear of the light, and what is written on
