@@ -234,11 +234,24 @@ impl Kit<'_> {
         ktext::measure_face(ctx, &t, k, face).x / self.m.k
     }
 
+    /// `words` at the board's own size. Words are made at the scale's nearest eighth
+    /// (`Map::tk`): in a window shrunk to fit the screen they came out up to a tenth wider
+    /// than the board they stand on.
+    fn exact(&self, words: Words) -> Words {
+        let by = (self.m.k / self.m.tk).min(1.0);
+        Words {
+            size: words.size * by,
+            spacing: words.spacing * by,
+            ..words
+        }
+    }
+
     /// `words` at their size, or a quarter point smaller at a time (down to nine tenths, and
-    /// never under 11 points) where `src` is wider than `room` board points.
+    /// never under 11 points of the board) where `src` is wider than `room` board points.
     fn fitted(&self, ctx: &egui::Context, words: Words, src: Src<'_>, room: f32) -> Words {
         let mut w = words;
-        let least = (words.size * 0.9).max(11.0).min(words.size);
+        let eleven = 11.0 * (self.m.k / self.m.tk).min(1.0);
+        let least = (words.size * 0.9).max(eleven).min(words.size);
         while w.size > least && self.tw(ctx, &w, src) > room {
             w.size = (w.size - 0.25).max(least);
             w.spacing = words.spacing * w.size / words.size;

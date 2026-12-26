@@ -14,7 +14,7 @@ use crate::kit::knob;
 use crate::kit::skin::boards::OrganumInk;
 use crate::kit::text::Src;
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State};
-use crate::views::fx::board as bd;
+use crate::views::fx::board::{self as bd, Words};
 use crate::views::fx::controls;
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 use std::f32::consts::{PI, TAU};
@@ -92,6 +92,7 @@ pub(super) fn title(
         }
     };
     let words = super::caps(12.0, p.label, 0.12);
+    let words = c.fitted(b.ctx(), words, src, x + w + 4.0 - tx);
     let tw = c.put(b, words, (tx, y), Align2::LEFT_CENTER, src);
     let x0 = tx + tw + 8.0;
     if x0 < x + w - 6.0 {
@@ -458,14 +459,21 @@ fn value_well(b: &mut Brush, c: &Kit<'_>, r: (f32, f32, f32, f32), text: &str, s
     let (num, unit) = bd::split(&text);
     let ctx = b.ctx().clone();
     let base = y + h * 0.5 + 12.5 * 0.36;
-    let number = mono(12.5, p.ink, false);
-    let nw = c.tw(&ctx, &number, Src::Str(num));
-    let small = sans(11.0, p.dim, false);
-    let uw = if unit.is_empty() {
-        0.0
-    } else {
-        3.5 + c.tw(&ctx, &small, Src::Str(unit))
+    let mut number = mono(12.5, p.ink, false);
+    let mut small = sans(11.0, p.dim, false);
+    let wide = |number: &Words, small: &Words| {
+        let nw = c.tw(&ctx, number, Src::Str(num));
+        if unit.is_empty() {
+            (nw, 0.0)
+        } else {
+            (nw, 3.5 + c.tw(&ctx, small, Src::Str(unit)))
+        }
     };
+    let (mut nw, mut uw) = wide(&number, &small);
+    if nw + uw > w - 9.5 {
+        (number, small) = (c.exact(number), c.exact(small));
+        (nw, uw) = wide(&number, &small);
+    }
     let x0 = x + (w - nw - uw) * 0.5;
     c.put(b, number, (x0, base), Align2::LEFT_CENTER, Src::Str(num));
     if !unit.is_empty() {
@@ -511,8 +519,8 @@ const DIAL_R: f32 = 20.0;
 const MACRO_R: f32 = 19.0;
 const MACRO_CELL: (f32, f32) = (104.0, 58.0);
 /// A dial's cell: from its label's line to its well's foot, under its card's top.
-const CELL_TOP: f32 = 31.0;
-const CELL_H: f32 = 99.0;
+const CELL_TOP: f32 = 28.5;
+const CELL_H: f32 = 101.5;
 /// Its well's height, at the cell's foot (the kit types the value there).
 const WELL_H: f32 = 21.0;
 
@@ -575,13 +583,14 @@ pub(super) fn number(
                 top,
                 label,
             } => {
-                // Two points over the board's line: the default's tick stands clear of it.
+                // Over the board's line, so that the dial's top tick, and a default's longer
+                // one, stand clear of a «p» or a «g» at any scale.
                 let words = sans(11.0, c.p.label, false);
-                let words = c.fitted(b.ctx(), words, Src::Key(label), w - 2.0);
+                let words = c.fitted(b.ctx(), words, Src::Key(label), w - 5.0);
                 c.put(
                     b,
                     words,
-                    (cx, top + 42.0),
+                    (cx, top + 39.5),
                     Align2::CENTER_CENTER,
                     Src::Key(label),
                 );
