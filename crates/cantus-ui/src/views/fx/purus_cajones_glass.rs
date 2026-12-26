@@ -91,11 +91,58 @@ pub(super) fn plot(m: &Map) -> Plot {
 
 /// The room's tail plot in its picture at board `(x, y, w, h)`: its 0 … −60 dB span and
 /// the seconds it shows (the tail's drag reads it).
-pub(super) fn tail_geom(m: &Map, (x, y, w, h): (f32, f32, f32, f32)) -> TailGeom {
-    let (px0, px1, py0, py1) = (x + 44.0, x + w - 12.0, y + 30.0, y + h - 26.0);
+pub(super) fn tail_geom(
+    ctx: &egui::Context,
+    s: &Style,
+    m: &Map,
+    (x, y, w, h): (f32, f32, f32, f32),
+) -> TailGeom {
+    let py0 = y + tail_top(ctx, s, m, w);
+    let (px0, px1, py1) = (x + 44.0, x + w - 12.0, y + h - 26.0);
     TailGeom {
         plot: Rect::from_min_max(m.p(px0, py0), m.p(px1, py0 + (py1 - py0) * 60.0 / 66.0)),
         span_s: TAIL_S,
+    }
+}
+
+/// The room's legend: before, after (or when on), early kept.
+const TAIL_LEGEND: [&str; 4] = [
+    "face.purus.before",
+    "face.purus.after",
+    "face.purus.when_on",
+    "face.purus.early_kept",
+];
+
+/// The room's title and legend widths (board): the title's, and the legend's with the
+/// longer of its two middle words (so the layout never moves when the module switches).
+fn tail_widths(ctx: &egui::Context, s: &Style, m: &Map) -> (f32, f32) {
+    let words = sans(11.0, WHITE);
+    let title = text_w(
+        ctx,
+        s,
+        m,
+        &cond(11.0, WHITE, 0.08),
+        Src::Key("purus.d.tail"),
+    );
+    let w = |key: &str| 18.0 + text_w(ctx, s, m, &words, Src::Key(key));
+    let legend = w(TAIL_LEGEND[0]) + w(TAIL_LEGEND[1]).max(w(TAIL_LEGEND[2])) + w(TAIL_LEGEND[3]);
+    (title, legend + 18.0)
+}
+
+/// Whether the legend takes a row of its own under the title (where a language or a larger
+/// text size leaves it no room beside it).
+fn tail_wraps(ctx: &egui::Context, s: &Style, m: &Map, w: f32) -> bool {
+    let (title, legend) = tail_widths(ctx, s, m);
+    10.0 + title + 10.0 + legend + 10.0 > w
+}
+
+/// The plot's top under the picture's top (board): under the title, or under the legend's
+/// own row.
+fn tail_top(ctx: &egui::Context, s: &Style, m: &Map, w: f32) -> f32 {
+    if tail_wraps(ctx, s, m, w) {
+        50.0
+    } else {
+        30.0
     }
 }
 
@@ -275,12 +322,25 @@ pub(super) fn hum(
     let harm = now.harmonics();
     let (width, depth) = (now.spec.get("hwidth"), now.spec.get("hdepth"));
     let mx = x + w - 116.0;
-    let (ax0, ax1) = (x + 34.0, mx - 14.0);
+    let label = cond(11.0, p.g_dim, 0.08);
+    // The comb starts at the board's 34; the first bar stands clear of the bars' "As
+    // heard" (later where a language or a larger text size needs it): the words are never
+    // cut, and the numbers keep the board's room (×1 … ×8 all printed).
+    let heard_w = text_w(&ctx, s, m, &label, Src::Key("face.purus.as")).max(text_w(
+        &ctx,
+        s,
+        m,
+        &label,
+        Src::Key("face.purus.heard"),
+    ));
+    let ax1 = mx - 14.0;
+    let first = x + 8.0 + heard_w + 6.0;
+    let hn = harm.max(1) as f32;
+    let ax0 = (x + 34.0).max((first * (hn + 1.0) - ax1) / hn);
     let fmax = f0 * (harm + 1) as f32;
     let fx = |f: f32| ax0 + (ax1 - ax0) * f / fmax;
     let (ty0, ty1) = (y + 32.0, y + 66.0);
     let (by0, by1) = (y + 80.0, y + h - 24.0);
-    let label = cond(11.0, p.g_dim, 0.08);
     label.put(
         b,
         s,
@@ -377,7 +437,7 @@ pub(super) fn hum(
         s,
         m,
         (x + 8.0, by0 + 10.0),
-        26.0,
+        heard_w + 4.0,
         Align2::LEFT_CENTER,
         Src::Key("face.purus.as"),
     );
@@ -386,7 +446,7 @@ pub(super) fn hum(
         s,
         m,
         (x + 8.0, by0 + 24.0),
-        26.0,
+        heard_w + 4.0,
         Align2::LEFT_CENTER,
         Src::Key("face.purus.heard"),
     );
@@ -664,7 +724,13 @@ pub(super) fn room(
         Align2::LEFT_CENTER,
         Src::Key("purus.d.tail"),
     );
-    let (px0, px1, py0, py1) = (x + 44.0, x + w - 12.0, y + 30.0, y + h - 26.0);
+    let wraps = tail_wraps(&ctx, s, m, w);
+    let (px0, px1, py0, py1) = (
+        x + 44.0,
+        x + w - 12.0,
+        y + tail_top(&ctx, s, m, w),
+        y + h - 26.0,
+    );
     const TMAX: f32 = TAIL_S;
     let tx = |t: f32| px0 + (px1 - px0) * t / TMAX;
     let dy = |db: f32| py0 + (py1 - py0) * (-db) / 66.0;
@@ -733,50 +799,54 @@ pub(super) fn room(
     }
     // The legend: before, after (or when on), early kept.
     // From where the board starts it, or nearer the title where a language's words need
-    // the room (never over the title).
+    // the room (never over the title); on a row of its own under the title where even
+    // that leaves it no room.
     let words = sans(11.0, p.g_ink);
     let keys = [
-        "face.purus.before",
-        if on {
-            "face.purus.after"
-        } else {
-            "face.purus.when_on"
-        },
-        "face.purus.early_kept",
+        TAIL_LEGEND[0],
+        TAIL_LEGEND[if on { 1 } else { 2 }],
+        TAIL_LEGEND[3],
     ];
     let total: f32 = keys
         .iter()
         .map(|key| 18.0 + text_w(&ctx, s, m, &words, Src::Key(key)))
         .sum::<f32>()
         + 9.0 * (keys.len() - 1) as f32;
-    let mut lx = (x + w - 10.0 - total)
-        .min(x + 122.0)
-        .max(x + 10.0 + title_w + 10.0);
+    let (mut lx, ly) = if wraps {
+        (x + 10.0, y + 18.0 + 19.0)
+    } else {
+        (
+            (x + w - 10.0 - total)
+                .min(x + 122.0)
+                .max(x + 10.0 + title_w + 10.0),
+            y + 18.0,
+        )
+    };
     for (i, key) in keys.into_iter().enumerate() {
         match i {
             0 => b.hline(
                 m.p(lx, 0.0).x,
                 m.p(lx + 14.0, 0.0).x,
-                m.p(0.0, y + 14.0).y,
+                m.p(0.0, ly - 4.0).y,
                 2.0 * k,
                 white,
             ),
             1 if on => b.hline(
                 m.p(lx, 0.0).x,
                 m.p(lx + 14.0, 0.0).x,
-                m.p(0.0, y + 14.0).y,
+                m.p(0.0, ly - 4.0).y,
                 2.0 * k,
                 p.tail_after,
             ),
             1 => b.dashed(
-                &[m.p(lx, y + 14.0), m.p(lx + 14.0, y + 14.0)],
+                &[m.p(lx, ly - 4.0), m.p(lx + 14.0, ly - 4.0)],
                 2.0 * k,
                 p.tail_after,
                 4.0 * k,
                 3.0 * k,
             ),
             _ => b.rrect(
-                m.r(lx, y + 9.0, 14.0, 10.0),
+                m.r(lx, ly - 9.0, 14.0, 10.0),
                 2.0 * k,
                 Fill::Solid(with_alpha(p.blue, 0.5)),
             ),
@@ -786,7 +856,7 @@ pub(super) fn room(
             b,
             s,
             m,
-            (lx + 18.0, y + 18.0),
+            (lx + 18.0, ly),
             tw + 4.0,
             Align2::LEFT_CENTER,
             Src::Key(key),
@@ -802,7 +872,16 @@ pub(super) fn room(
         },
         &[("db", &db)],
     );
-    sans(11.0, p.tail_after).put(
+    // On a patch of the glass: where a larger text size runs it over the curves, it stays
+    // clear of them.
+    let note_words = sans(11.0, p.tail_after);
+    let note_w = text_w(&ctx, s, m, &note_words, Src::Str(&note)).min(px1 - px0 - 8.0);
+    b.rrect(
+        m.r(px1 - 8.0 - note_w, dy(-24.0) - 8.0, note_w + 8.0, 16.0),
+        3.0 * k,
+        Fill::Solid(with_alpha(p.glass, 0.92)),
+    );
+    note_words.put(
         b,
         s,
         m,
@@ -811,5 +890,5 @@ pub(super) fn room(
         Align2::RIGHT_CENTER,
         Src::Str(&note),
     );
-    tail_geom(m, (x, y, w, h))
+    tail_geom(&ctx, s, m, (x, y, w, h))
 }

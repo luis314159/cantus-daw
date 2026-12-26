@@ -65,8 +65,8 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
-/// `text` in `w` cut into two lines that fit `width` (board points): as many words on the
-/// first as fit, the rest on the second (the model line under the plate).
+/// `text` in `w` cut into two lines that fit `width` (board points), evened (the model line
+/// under the plate).
 pub(super) fn two_lines(
     ctx: &egui::Context,
     s: &Style,
@@ -78,9 +78,18 @@ pub(super) fn two_lines(
     if text_w(ctx, s, m, w, Src::Str(text)) <= width {
         return (text.to_string(), String::new());
     }
+    // The break that evens the two lines (the narrower the longer of them, the better), so
+    // no word is left alone on the second: «… para / zumbidos, clics y salas».
     let mut cut = 0;
+    let mut best = f32::INFINITY;
     for (i, c) in text.char_indices() {
-        if c == ' ' && text_w(ctx, s, m, w, Src::Str(&text[..i])) <= width {
+        if c != ' ' {
+            continue;
+        }
+        let a = text_w(ctx, s, m, w, Src::Str(&text[..i]));
+        let z = text_w(ctx, s, m, w, Src::Str(&text[i + 1..]));
+        if a <= width && z <= width && a.max(z) < best {
+            best = a.max(z);
             cut = i;
         }
     }
@@ -100,6 +109,12 @@ fn db(v: f32, b: &mut String) {
     } else {
         let _ = write!(b, "+{:.1} dB", r.abs());
     }
+}
+
+/// An amount taken away, unsigned: "40.0 dB" (the notches' depth, the room's reduction —
+/// as the glass writes them, «depth 40 dB», «down 12.0 dB»).
+fn amount(v: f32, b: &mut String) {
+    let _ = write!(b, "{:.1} dB", ((v * 10.0).round() / 10.0).abs());
 }
 
 /// A frequency to the hundredth: "50.00 Hz".
@@ -152,7 +167,8 @@ pub(super) fn pill_of(key: &str) -> fn(f32, &mut String) {
         "hmode" => mode,
         "hhz" | "hwidth" => hz2,
         "hharm" => whole,
-        "hdepth" | "vamount" | "vdirect" | "hout" | "cout" | "vout" | "out" => db,
+        "hdepth" | "vamount" => amount,
+        "vdirect" | "hout" | "cout" | "vout" | "out" => db,
         "csens" => two,
         "vt60" => t60,
         "vkeep" => keep,
@@ -285,7 +301,7 @@ fn hammered(
 }
 
 /// The bench's plate at board `(x, y, w, h)` (the board's `plate`): its shadow, the
-/// hammered enamel, the edge, a lit top line, a screw in each corner; `skip` what covers it.
+/// hammered enamel, the edge, a lit top line; `skip` what covers it.
 pub(super) fn plate(
     b: &mut Brush,
     m: &Map,
@@ -308,15 +324,7 @@ pub(super) fn plate(
         1.2 * k,
         with_alpha(WHITE, 0.55),
     );
-    let metal = mix(p.plate1, p.edge, 0.45);
-    for (cx, cy) in [
-        (x + 18.0, y + 18.0),
-        (x + w - 18.0, y + 18.0),
-        (x + 18.0, y + h - 18.0),
-        (x + w - 18.0, y + h - 18.0),
-    ] {
-        part::screw(b, m.p(cx, cy), 5.0 * k, metal, WHITE, BLACK);
-    }
+    // No corner screws: the screen and the drawers covered half of each (the board's four).
 }
 
 /// A module's drawer at board `(x, y, w, h)` (the board's `drawer`): a raised enamel panel
@@ -504,7 +512,17 @@ pub(super) fn key(
         1.5 * k,
         Fill::Solid(strip),
     );
-    cond(11.5, p.key_ink, 0.08).put(
+    let words = cond(11.5, p.key_ink, 0.08);
+    // The board's words, or their short form where they would stand nearer than 6 to the
+    // key's sides (a language's longer words, a larger text size): never shrunk, never cut.
+    let ctx = b.ctx().clone();
+    let word = match word {
+        "purus.k.hear" if text_w(&ctx, s, m, &words, Src::Key(word)) > w - 12.0 => {
+            "face.purus.hear_short"
+        }
+        _ => word,
+    };
+    words.put(
         b,
         s,
         m,

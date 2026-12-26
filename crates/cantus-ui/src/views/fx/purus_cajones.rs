@@ -38,29 +38,30 @@ pub const WINDOW: (f32, f32) = (1340.0, 940.0);
 /// The drawers' tops (board): the hum's, the clicks', the room's.
 const DRAWERS: [f32; 3] = [346.0, 532.0, 718.0];
 
-/// The knobs: each drawer's in one row, 102 points apart, and the bench's Output.
+/// The knobs: each drawer's in one row, 102 points apart, its wells as far from the
+/// picture as from the drawer's right edge; and the bench's Output.
 const KNOBS: [Kn; 18] = [
     // Hum removal.
-    dk("hmode", "purus.l.mode", 644.0, 386.0),
-    dk("hhz", "purus.l.fundamental", 746.0, 386.0),
-    dk("hharm", "purus.l.harmonics", 848.0, 386.0),
-    dk("hdepth", "purus.l.depth", 950.0, 386.0),
-    dk("hwidth", "purus.l.width", 1052.0, 386.0),
-    dk("hmix", "purus.l.mix", 1154.0, 386.0),
-    dk("hout", "purus.l.output", 1256.0, 386.0),
+    dk("hmode", "purus.l.mode", 640.0, 386.0),
+    dk("hhz", "purus.l.fundamental", 742.0, 386.0),
+    dk("hharm", "purus.l.harmonics", 844.0, 386.0),
+    dk("hdepth", "purus.l.depth", 946.0, 386.0),
+    dk("hwidth", "purus.l.width", 1048.0, 386.0),
+    dk("hmix", "purus.l.mix", 1150.0, 386.0),
+    dk("hout", "purus.l.output", 1252.0, 386.0),
     // Click removal.
-    dk("csens", "purus.l.sensitivity", 930.0, 572.0),
-    dk("crackle", "purus.l.crackle", 1032.0, 572.0),
-    dk("cmix", "purus.l.mix", 1134.0, 572.0),
-    dk("cout", "purus.l.output", 1236.0, 572.0),
+    dk("csens", "purus.l.sensitivity", 934.0, 572.0),
+    dk("crackle", "purus.l.crackle", 1036.0, 572.0),
+    dk("cmix", "purus.l.mix", 1138.0, 572.0),
+    dk("cout", "purus.l.output", 1240.0, 572.0),
     // Room removal.
-    dk("vamount", "purus.l.reduction", 644.0, 758.0),
-    dk("vt60", "purus.l.decay", 746.0, 758.0),
-    dk("vdirect", "purus.l.direct", 848.0, 758.0),
-    dk("vsmooth", "purus.l.smoothing", 950.0, 758.0),
-    dk("vkeep", "purus.l.early.short", 1052.0, 758.0),
-    dk("vmix", "purus.l.mix", 1154.0, 758.0),
-    dk("vout", "purus.l.output", 1256.0, 758.0),
+    dk("vamount", "purus.l.reduction", 640.0, 758.0),
+    dk("vt60", "purus.l.decay", 742.0, 758.0),
+    dk("vdirect", "purus.l.direct", 844.0, 758.0),
+    dk("vsmooth", "purus.l.smoothing", 946.0, 758.0),
+    dk("vkeep", "purus.l.early.short", 1048.0, 758.0),
+    dk("vmix", "purus.l.mix", 1150.0, 758.0),
+    dk("vout", "purus.l.output", 1252.0, 758.0),
 ];
 
 /// The bench's Output, 64 points, by the engraved plate.
@@ -178,8 +179,10 @@ const KEYS: [Ky; 8] = [
 
 impl Ky {
     /// Where it stands (board).
+    /// Its rect (board): the keys' column 156 wide (the board's 150 and 6 more, 8 short of
+    /// the picture) so «HEAR WHAT IS REMOVED», the board's words, keeps 6 from its sides.
     fn rect(&self) -> (f32, f32, f32, f32) {
-        let w = (150.0 - 6.0 * (self.of - 1) as f32) / self.of as f32;
+        let w = (156.0 - 6.0 * (self.of - 1) as f32) / self.of as f32;
         (
             88.0 + self.col as f32 * (w + 6.0),
             DRAWERS[self.drawer] + 70.0 + 34.0 * self.row as f32,
@@ -372,7 +375,7 @@ pub(super) fn body_ui(
     hits.plot = plot.spec;
     super::drag_comb(host, st, ui, &plot);
     let room = picture_rect(2, 330.0);
-    let tail = glass::tail_geom(&m, room);
+    let tail = glass::tail_geom(ui.ctx(), &s, &m, room);
     hits.tail = tail.plot;
     st.tail = Some(tail);
     super::drag_tail(host, ui, tail);
@@ -389,9 +392,9 @@ pub(super) fn body_ui(
         glass::hum(b, &s, &m, &p, picture_rect(0, 330.0), &now);
         glass::clicks(b, &s, &m, &p, picture_rect(1, 600.0), &now);
         glass::room(b, &s, &m, &p, room, &now);
-        let status = [&st.words.hum, &st.words.clicks, &st.words.decay];
+        let status = &st.words.drawer;
         for (i, (on, _, _)) in LEVERS.iter().enumerate() {
-            head(b, &s, &m, &p, i, spec.get(on) >= 0.5, status[i]);
+            head(b, &s, &m, &p, i, spec.get(on) >= 0.5, &status[i]);
             parts::lever(
                 b,
                 &m,
@@ -586,7 +589,7 @@ fn bench(b: &mut Brush, s: &Style, m: &Map, p: &PurusInk, latency: &str) {
 }
 
 /// A drawer's head (the board's `head`): its name, its lamp lit in the module's colour when
-/// it is on, what it does now (its words a little smaller where a language needs it).
+/// it is on, what it does now.
 fn head(b: &mut Brush, s: &Style, m: &Map, p: &PurusInk, i: usize, on: bool, status: &str) {
     let y = DRAWERS[i];
     let (name, hue) = match i {
@@ -604,20 +607,14 @@ fn head(b: &mut Brush, s: &Style, m: &Map, p: &PurusInk, i: usize, on: bool, sta
         Src::Key(name),
     );
     parts::lamp(b, m, p, (230.0, y + 27.0), on, hue);
-    // The status reaches to the picture's frame; a longer one is set smaller, not cut.
-    let room = 156.0;
-    let ctx = b.ctx().clone();
-    let mut words = parts::sans(12.0, p.dim);
-    let w = parts::text_w(&ctx, s, m, &words, Src::Str(status));
-    if w > room {
-        words.size = (12.0 * room / w).max(10.5);
-    }
-    words.put(
+    // The status reaches to the picture's frame, at its size: its words (face.purus.*) are
+    // the short ones that fit there in both languages.
+    parts::sans(12.0, p.dim).put(
         b,
         s,
         m,
         (88.0, y + 52.0),
-        room,
+        156.0,
         Align2::LEFT_CENTER,
         Src::Str(status),
     );
