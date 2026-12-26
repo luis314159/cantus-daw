@@ -83,9 +83,10 @@ impl Sound {
 }
 
 /// Which of the two cycles drawn the phase `ph` is in, `cycles` the song's place in cycles.
+/// The phase carries the Offset and the song's place does not, so the cycle is counted from
+/// both; rounded, it also forgives the few samples between the two readings.
 pub fn side_of(cycles: f64, offset: f32, ph: f32) -> usize {
-    let _ = (offset, ph); // What the code does today: the song's cycle alone.
-    (cycles.floor() as i64).rem_euclid(2) as usize
+    ((cycles + f64::from(offset) - f64::from(ph)).round() as i64).rem_euclid(2) as usize
 }
 
 #[cfg(test)]
