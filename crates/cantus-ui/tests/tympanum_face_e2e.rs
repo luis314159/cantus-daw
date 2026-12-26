@@ -543,3 +543,87 @@ fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
         r.idle(60);
     }
 }
+
+/// r51 faces8 — a control the engine does not hear in the kit's present state says so on the
+/// help line (`docs/round51/faces8-tympanum-build.md`, «What the engine ignores»): on the
+/// face, *Spread* (no kit takes it) does and *From centre* on the studio kit's model 1 (a
+/// tilt) does not; then each state the table names, through the face's own rule.
+#[test]
+fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
+    use cantus_core::inst::tympanum_kit::PieceKind;
+    let _turn = turn();
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+    let mut r = Rig::new();
+    r.idle(3);
+    let said = r.names(editor_area(&r));
+    let line = |name: &str| {
+        said.keys()
+            .find(|k| k.starts_with(name))
+            .unwrap_or_else(|| panic!("{name} on the face: {:?}", said.keys()))
+            .clone()
+    };
+    assert!(
+        line("Spread").contains("changes nothing"),
+        "{}",
+        line("Spread")
+    );
+    for live in ["From centre", "Ring", "Tune"] {
+        assert!(!line(live).contains("changes nothing"), "{}", line(live));
+    }
+
+    use tympanum::def::{def_of, idle_key};
+    let mut spec = NativeSpec::new(InstrumentKind::AcousticDrums);
+    // The studio kit, model 1: Ring and From centre heard; Never twice, Wires, Spread not.
+    assert_eq!(idle_key(&spec, "ring"), None);
+    assert_eq!(idle_key(&spec, "tune"), None);
+    assert_eq!(idle_key(&spec, "p1.pos"), None);
+    assert_eq!(idle_key(&spec, "p1.damp"), None);
+    assert_eq!(idle_key(&spec, "vary"), Some("tympanum.idle.vary_modelled"));
+    assert_eq!(idle_key(&spec, "p1.wires"), Some("tympanum.idle.wires"));
+    assert_eq!(idle_key(&spec, "p1.spread"), Some("tympanum.idle.spread"));
+    // Model 7: the struck snare lands where its physics says; a cymbal still tilts.
+    spec.set("model", 3.0);
+    assert_eq!(
+        idle_key(&spec, "p1.pos"),
+        Some("tympanum.idle.pos_struck"),
+        "the studio kit's snare is struck under model 7"
+    );
+    let def = def_of(&spec);
+    let crash = def
+        .pieces
+        .iter()
+        .find(|p| p.kind == PieceKind::Crash)
+        .expect("the studio kit's crash")
+        .index;
+    assert_eq!(
+        idle_key(&spec, &format!("p{crash}.pos")),
+        None,
+        "a crash keeps its table"
+    );
+    // The jazz kit has no struck drum: model 7 leaves its snare's tilt.
+    spec.set_text("kit", Some("model:jazz".into())).unwrap();
+    assert_eq!(idle_key(&spec, "p1.pos"), None);
+    // A recorded kit: no ring, no tilt; its takes vary.
+    spec.set_text("kit", Some("pack:somepack/somekit".into()))
+        .unwrap();
+    assert_eq!(idle_key(&spec, "ring"), Some("tympanum.idle.ring_recorded"));
+    assert_eq!(
+        idle_key(&spec, "p1.pos"),
+        Some("tympanum.idle.pos_recorded")
+    );
+    assert_eq!(idle_key(&spec, "vary"), None);
+    assert_eq!(idle_key(&spec, "p1.tune"), None);
+    assert_eq!(idle_key(&spec, "p1.damp"), None);
+    use cantus_ui::i18n::{t_in, Locale};
+    for key in [
+        "tympanum.idle.ring_recorded",
+        "tympanum.idle.vary_modelled",
+        "tympanum.idle.wires",
+        "tympanum.idle.spread",
+        "tympanum.idle.pos_recorded",
+        "tympanum.idle.pos_struck",
+    ] {
+        let (en, es) = (t_in(Locale::En, key), t_in(Locale::Es, key));
+        assert!(en != key && es != en, "{key}: {en} / {es}");
+    }
+}

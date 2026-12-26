@@ -243,7 +243,9 @@ pub(super) fn knob_input(
         }
     }
     let (n, u) = num.text(v);
-    let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
+    let resp = iu::hint(resp, || {
+        tip_of(spec, key, format!("{label} \u{b7} {n} {u}"))
+    });
     let origin = ((default - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
     KnobIn {
         resp,
@@ -345,7 +347,9 @@ pub(super) fn bar_input(
         app.set_inst_value(track, key, default, false);
     }
     let (n, u) = num.text(v);
-    let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
+    let resp = iu::hint(resp, || {
+        tip_of(spec, key, format!("{label} \u{b7} {n} {u}"))
+    });
     (resp, pos, n, u)
 }
 
@@ -527,8 +531,17 @@ pub(super) fn switch_input(
     if bound && !learning && resp.clicked() {
         app.set_inst_value(track, key, if on { off } else { on_at }, false);
     }
-    let resp = iu::hint(resp, || t(tip));
+    let resp = iu::hint(resp, || tip_of(spec, key, t(tip)));
     (resp, on)
+}
+
+/// r51 faces8 — a control's words on the help line, and after them why the engine does not
+/// hear the control in the kit's present state, when it does not ([`def::idle_key`]).
+fn tip_of(spec: &NativeSpec, key: &str, tip: String) -> String {
+    match def::idle_key(spec, key) {
+        Some(why) => format!("{tip} \u{2014} {}", t(why)),
+        None => tip,
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

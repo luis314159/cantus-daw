@@ -145,3 +145,41 @@ Checked against `faces8-reading-pass.md`; fixed on this branch:
   last hit and the spot change on a struck note only); no bypass on an instrument face.
 - No modulation rings are drawn on this face (`KnobLook::new`); no knob is overridden by the
   model or a mode as far as the UI knows (the engine was not read).
+
+## What the engine ignores (knob × state)
+
+Read off `HEAD` (no build, no sound touched). States: a **modelled** kit at model 1 or 2
+(every drum and cymbal plays Pulsus's measured model 5/6: `engine/inst/tympanum_cache.rs:61-73`,
+`core/inst/tympanum_voicing.rs:70-130`); a modelled kit at **model 3** (engine model 7,
+`engine/inst/tympanum_unit.rs:274-284`), where the studio kit's kick, snare and toms are
+struck drums (tables 4–8, `dsp/pulsus_struck_kit.rs:52-54`) and its cymbals keep their tables
+(plates off, `pulsus_struck_kit.rs:113`, `:595`), and the jazz kit (tables 16 on,
+`tympanum_voicing.rs:56-62`) has no struck drum; a **recorded** kit (a pack:
+`tympanum_unit.rs:374-421`). Unit paths: `engine` = `crates/cantus-engine/src`, `dsp` =
+`crates/cantus-dsp/src`.
+
+| Control (key) | Modelled, models 1–2 | Model 3: struck drum | Model 3: cymbal, jazz kit | Recorded | Where |
+|---|---|---|---|---|---|
+| Timing (`timing`) | heard | heard | heard | heard | `engine/inst/tympanum.rs:350-365` (before any kit), `tympanum_unit.rs:553` |
+| Strength (`humanize`) | heard | heard | heard | heard | `engine/inst/tympanum.rs:354-356`, `tympanum_unit.rs:552` |
+| Never the same hit twice (`vary`) | **ignored** | **ignored** | **ignored** | heard | read only in `configure_recorded`, `tympanum_unit.rs:387` → `dsp/tympanum_rec_play.rs:157` |
+| Foot's chick (`hat.chick`) | heard | heard | heard | heard | `tympanum_unit.rs:269`, `:409`; `dsp/pulsus.rs:1058`, `tympanum_rec_play.rs:355` |
+| Kit Tune (`tune`) | heard | heard | heard | heard | `tympanum_unit.rs:45,53` → `pulsus.rs:894` / `:696`; `tympanum_unit.rs:412` → `tympanum_rec_play.rs:177` |
+| Kit Ring (`ring`) | heard | heard | heard | **ignored** | `tympanum_unit.rs:46,54-58` (modelled pads only) → `pulsus.rs:895` / `:697`; `configure_recorded` (`:374-421`) never reads it |
+| Kit Level (`gain`) | heard | heard | heard | heard | `tympanum_unit.rs:211,241` (both modes' cells) |
+| Piece Tune (`p{n}.tune`) | heard | heard | heard | heard | `tympanum_unit.rs:53`, `:412` |
+| Damping (`p{n}.damp`) | heard | heard | heard | heard | `tympanum_unit.rs:79-81` (the decay the strike takes), `:415-420` → `tympanum_rec_play.rs:139` |
+| Wires (`p{n}.wires`, snare) | **ignored** | **ignored** | **ignored** | **ignored** | `tympanum_unit.rs:83` sets the pad's wires, read only by model 4 (`dsp/pulsus_acoustic.rs:413`) and Pulsus's voices (`pulsus_start.rs:410`); a modelled snare plays model 5 (`tympanum_voicing.rs:97`), whose strike has no wires (`dsp/pulsus_measured.rs:185-204`), the struck one's neither (`pulsus.rs:690-699`); a recorded kit never reads it |
+| Piece Level (`p{n}.level`) | heard | heard | heard | heard | `tympanum_unit.rs:241` |
+| From centre (`p{n}.pos`) | heard (tilt) | **ignored** | heard | **ignored** | `tympanum_unit.rs:66` → `pulsus.rs:898` → `pulsus_measured_tick.rs:443-448`; the struck strike (`pulsus.rs:690-699`) carries ratio, decay and gain only and takes the hit first (`:882`); `configure_recorded` never reads it. A cowbell, tambourine or percussion piece (Pulsus's voices) hears it: `tympanum_unit.rs:59-62`, `pulsus_start.rs:402,501` |
+| Spread (`p{n}.spread`) | **ignored** | **ignored** | **ignored** | **ignored** | `tympanum_unit.rs:63` sets the pad's scatter, read only by model 4 (`pulsus_acoustic.rs:381,403`), which no modelled kit's piece plays (above); Pulsus's voices and a recorded kit never read it |
+
+The face now says so: `tympanum_def.rs` `idle_key` (this table's states), shown after the
+control's words on the help line by `tympanum_cards.rs` `tip_of` (knobs, sliders and the
+switch, both faces), the reasons in `face_tympanum.{en,es}.txt` (`tympanum.idle.*`); e2e
+`a_control_the_engine_does_not_hear_says_so_on_the_help_line`. The board has no at-rest
+look for a control, so none was invented.
+
+Seen on the way, not this pass's: `tympanum.room.look_tip` says the floor, walls and rug
+change only the picture, yet `room_geom` reads them into the modelled kit's room
+(`tympanum_unit.rs:449`, `:492`; used at `:368` and, with a Cantus room, `:400`).
