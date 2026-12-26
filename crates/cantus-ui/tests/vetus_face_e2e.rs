@@ -10,6 +10,7 @@
 //!   or ring is its default again;
 //! - a module that is off sleeps — its lamps out — and its names keep their ink; bypassed,
 //!   the whole face sleeps;
+//! - each row of names, of values and of keys stands on one baseline, at every scale;
 //! - no dial's name is cut by its cell, in Spanish and in English;
 //! - through the real engine the trace is the wobble's own pitch, ±its cents, and the plot
 //!   the output's spectrum; when nothing plays it holds and the face asks for no frame (ADR 0192);
@@ -66,6 +67,10 @@ struct Rig {
     clips: Vec<Rect>,
     /// What each word is painted in.
     inks: Vec<Color32>,
+    /// The baseline of each word, in pixels.
+    feet: Vec<f32>,
+    /// Pixels a point.
+    ppp: f32,
 }
 
 impl Rig {
@@ -104,6 +109,8 @@ impl Rig {
             words: Vec::new(),
             clips: Vec::new(),
             inks: Vec::new(),
+            feet: Vec::new(),
+            ppp: 1.0,
         };
         r.frames(3);
         r.app.open_effect_editor(strip, fx);
@@ -114,9 +121,18 @@ impl Rig {
 
     fn frame(&mut self, events: Vec<Event>) {
         self.t += 0.05;
+        let mut viewports = egui::ViewportIdMap::default();
+        viewports.insert(
+            egui::ViewportId::ROOT,
+            egui::ViewportInfo {
+                native_pixels_per_point: Some(self.ppp),
+                ..Default::default()
+            },
+        );
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
             time: Some(self.t),
+            viewports,
             predicted_dt: 1.0 / 60.0,
             events,
             ..Default::default()
@@ -124,7 +140,13 @@ impl Rig {
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
         out.textures_delta.clear();
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>, inks: &mut Vec<Color32>) {
+        fn walk(
+            shape: &egui::Shape,
+            out: &mut Vec<(String, Rect)>,
+            inks: &mut Vec<Color32>,
+            feet: &mut Vec<f32>,
+            ppp: f32,
+        ) {
             match shape {
                 egui::Shape::Text(t) => {
                     out.push((
@@ -135,16 +157,29 @@ impl Rig {
                     let own = own.filter(|c| *c != Color32::PLACEHOLDER);
                     let ink = t.override_text_color.or(own);
                     inks.push(ink.unwrap_or(t.fallback_color));
+                    let foot = t.galley.rows.first().and_then(|r| {
+                        let g = r.glyphs.first()?;
+                        Some((t.pos.y * ppp).round() + ((r.pos.y + g.pos.y) * ppp).round())
+                    });
+                    feet.push(foot.unwrap_or(f32::NAN));
                 }
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out, inks)),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out, inks, feet, ppp)),
                 _ => {}
             }
         }
         self.words.clear();
         self.clips.clear();
         self.inks.clear();
+        self.feet.clear();
+        let ppp = self.ctx.pixels_per_point();
         for c in &out.shapes {
-            walk(&c.shape, &mut self.words, &mut self.inks);
+            walk(
+                &c.shape,
+                &mut self.words,
+                &mut self.inks,
+                &mut self.feet,
+                ppp,
+            );
             self.clips.resize(self.words.len(), c.clip_rect);
         }
     }
@@ -265,6 +300,22 @@ impl Rig {
             d.x.abs() < 3.0 && d.y.abs() < 6.0
         });
         self.inks[i.unwrap_or_else(|| panic!("no word in {rect:?}: {:?}", self.all()))]
+    }
+
+    /// The baselines of the face's words whose middle is in `rect`, in pixels, as egui
+    /// rounds them. The face's words start at «Quantiser», drawn before the dials and the
+    /// keys: what lies under the editor's window is not read.
+    fn feet_in(&self, rect: Rect) -> Vec<f32> {
+        let first = self
+            .words
+            .iter()
+            .rposition(|(t, _)| t.eq_ignore_ascii_case("Quantiser"));
+        let first = first.unwrap_or_else(|| panic!("no face: {:?}", self.all()));
+        let words = self.words.iter().zip(&self.feet).skip(first);
+        words
+            .filter(|((t, w), _)| !t.trim().is_empty() && rect.contains(w.center()))
+            .map(|(_, foot)| *foot)
+            .collect()
     }
 
     fn all(&self) -> Vec<&str> {
@@ -603,6 +654,80 @@ fn the_deck_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(again.has(DECK) && again.has("the record's year"));
     again.choose("Cassette");
     again.choose("The cassette");
+}
+
+/// Each row of the deck has one baseline: the dials' names (with the names of the groups
+/// of keys beside them), their values with their units, and the keys of every column.
+#[test]
+fn each_row_of_the_deck_stands_on_one_line() {
+    let _t = turn();
+    set_view("vetus.face", "deck");
+    let mut r = Rig::new();
+    set_view("vetus.face", "deck");
+    const FIRST: &[&str] = &[
+        "bits.depth",
+        "rate.hz",
+        "wow",
+        "wow.rate",
+        "wow.drift",
+        "age.drop",
+        "crackle",
+        "hiss",
+        "tone.lo",
+        "tone.hi",
+    ];
+    const SECOND: &[&str] = &[
+        "flut",
+        "flut.rate",
+        "age.wear",
+        "hum",
+        "noise.follow",
+        "tone.res",
+    ];
+    for ppp in [1.0, 1.25, 1.5, 2.0] {
+        r.ppp = ppp;
+        r.frames(12);
+        let h = r.hits();
+        let level = |what: &str, feet: &[f32]| {
+            let one = feet.iter().all(|y| *y == feet[0]);
+            assert!(one, "{what} at {ppp}: {feet:?}");
+        };
+        for (n, row) in [&["mix", "out"][..], FIRST, SECOND].into_iter().enumerate() {
+            let (mut names, mut values) = (Vec::new(), Vec::new());
+            for key in row {
+                let cell = h.knob(key);
+                let (top, foot) = cell.split_top_bottom_at_y(cell.center().y);
+                names.extend(r.feet_in(top));
+                values.extend(r.feet_in(foot));
+            }
+            assert_eq!((names.len(), values.len()), (row.len(), 2 * row.len()));
+            if n == 2 {
+                for group in ["Quantiser", "Converter filters", "Medium"] {
+                    let at = r
+                        .words
+                        .iter()
+                        .rposition(|(t, _)| t.eq_ignore_ascii_case(group));
+                    let at = at.unwrap_or_else(|| panic!("no «{group}»: {:?}", r.all()));
+                    names.push(r.feet[at]);
+                }
+            }
+            level("the names", &names);
+            level("the values", &values);
+        }
+        let (bits, rate) = (h.group("bits.mode"), h.group("rate.filter"));
+        let medium = h.group("tone.medium");
+        for n in 0..3 {
+            let keys = [bits[n], rate[n], medium[n]].map(|k| r.feet_in(k));
+            assert!(keys.iter().all(|k| k.len() == 1), "{keys:?}");
+            level("a row of keys", &keys.concat());
+        }
+        let mut last = [r.feet_in(h.dither), r.feet_in(medium[3])].concat();
+        for key in h.group("hiss.kind").iter().chain(h.group("hum.hz")) {
+            last.extend(r.feet_in(*key));
+        }
+        assert_eq!(last.len(), 6, "{last:?}");
+        level("the last row of keys", &last);
+    }
 }
 
 /// Off is told by the plate, the lever, the arcs and the lamps — not by words too faint to

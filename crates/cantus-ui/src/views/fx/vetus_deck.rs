@@ -110,6 +110,12 @@ const R2: f32 = TOP + 140.0;
 
 /// The top of the tall groups of keys, their names level with the second row's.
 const GROUP: f32 = R2 + 15.0;
+/// The keys of the tall groups and Dither: how tall, how far apart. Four of them end level
+/// with the row at the foot, so every column's keys share their lines.
+const KEY_H: f32 = 28.0;
+const KEY_GAP: f32 = 7.0;
+/// From a key's middle down to its word's baseline.
+const KEY_FOOT: f32 = 4.3;
 
 /// The dials: Mix and Output beside Character, then the modules' in the signal's order.
 pub const KNOBS: [Knob; 19] = [
@@ -293,9 +299,9 @@ pub struct Keys {
 pub const KEYS: [Keys; 5] = [
     Keys {
         key: "bits.mode",
-        at: (24.0, GROUP, 106.0, 93.0),
+        at: (24.0, GROUP, 106.0, 3.0 * KEY_H + 2.0 * KEY_GAP),
         across: 1,
-        gap: 4.0,
+        gap: KEY_GAP,
         size: 12.0,
         labels: &[
             "vetus.bits_mode.0",
@@ -307,9 +313,9 @@ pub const KEYS: [Keys; 5] = [
     },
     Keys {
         key: "rate.filter",
-        at: (168.0, GROUP, 124.0, 93.0),
+        at: (168.0, GROUP, 124.0, 3.0 * KEY_H + 2.0 * KEY_GAP),
         across: 1,
-        gap: 4.0,
+        gap: KEY_GAP,
         size: 12.0,
         labels: &[
             "vetus.rate_filter.0",
@@ -341,9 +347,9 @@ pub const KEYS: [Keys; 5] = [
     },
     Keys {
         key: "tone.medium",
-        at: (906.0, GROUP, 110.0, 131.0),
+        at: (906.0, GROUP, 110.0, 4.0 * KEY_H + 3.0 * KEY_GAP),
         across: 1,
-        gap: 4.0,
+        gap: KEY_GAP,
         size: 12.0,
         labels: &super::MEDIUM_KEYS,
         name: ("face.vetus.medium", GROUP - 6.0),
@@ -352,7 +358,7 @@ pub const KEYS: [Keys; 5] = [
 ];
 
 /// The two latching keys with a lever: Dither (its word beside it), Sync (under it).
-const DITHER: (f32, f32, f32, f32) = (24.0, LAST, 106.0, 24.0);
+const DITHER: (f32, f32, f32, f32) = (24.0, GROUP + 3.0 * (KEY_H + KEY_GAP), 106.0, KEY_H);
 const SYNC: (f32, f32, f32, f32) = (468.0, R2 + 24.0, 66.0, 46.0);
 
 /// Where each control was drawn last frame (tests point at them).
@@ -660,7 +666,7 @@ fn cell(
         if !hero {
             let name = sans(12.0, p.label);
             let at = (kn.cx, kn.top + 9.0);
-            name.put(
+            name.put_level(
                 b,
                 s,
                 m,
@@ -802,9 +808,9 @@ fn keys(
             paint::key(b, m, p, at, look);
             let words = sans(g.size, paint::key_ink(p, lit, off));
             let words = if lit { words.strong() } else { words };
-            let base = (at.0 + kw * 0.5, at.1 + kh * 0.5 + g.size * 0.36);
+            let base = (at.0 + kw * 0.5, at.1 + kh * 0.5 + KEY_FOOT);
             let c = Align2::CENTER_CENTER;
-            words.put(b, s, m, base, kw - 4.0, c, Src::Key(label));
+            words.put_level(b, s, m, base, kw - 4.0, c, Src::Key(label));
             if resp.has_focus() {
                 focus_ring(b, r, 3.0 * m.k, s);
             }
@@ -866,8 +872,8 @@ fn latch(
             words.put(b, s, m, at, w - 2.0, c, Src::Key(label));
         } else {
             paint::bat(b, m, p, (x + 14.0, y + h * 0.5), lit);
-            let at = (x + 24.0 + (w - 28.0) * 0.5, y + h * 0.5 + 4.3);
-            words.put(b, s, m, at, w - 30.0, c, Src::Key(label));
+            let at = (x + 24.0 + (w - 28.0) * 0.5, y + h * 0.5 + KEY_FOOT);
+            words.put_level(b, s, m, at, w - 30.0, c, Src::Key(label));
         }
         if resp.has_focus() {
             focus_ring(b, r, 3.0 * m.k, s);

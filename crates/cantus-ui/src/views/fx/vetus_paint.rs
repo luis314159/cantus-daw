@@ -215,7 +215,7 @@ pub fn head(
     src: Src<'_>,
 ) {
     let l = Align2::LEFT_CENTER;
-    let r = head_words(p).put(b, s, m, (x, y), end - x, l, src);
+    let r = head_words(p).put_level(b, s, m, (x, y), end - x, l, src);
     let (x0, x1) = (r.right() + 8.0 * m.k, m.p(end, 0.0).x);
     if r.is_positive() && x1 > x0 + 4.0 * m.k {
         b.hline(x0, x1, m.p(0.0, y - 4.0).y, m.k, p.rule);
@@ -225,7 +225,7 @@ pub fn head(
 /// A group of keys named in small capitals, its baseline at `at`.
 pub fn sub(b: &mut Brush, s: &Style, m: &Map, p: &VetusInk, at: (f32, f32), w: f32, src: Src<'_>) {
     let words = caps(11.0, p.dim, Weight::SemiBold, 0.06);
-    words.put(b, s, m, at, w, Align2::LEFT_CENTER, src);
+    words.put_level(b, s, m, at, w, Align2::LEFT_CENTER, src);
 }
 
 /// The signal's way between two modules, at board `(x, y)`.
@@ -411,7 +411,7 @@ pub fn vwell(
     let base = y + h * 0.5 + size * 0.36;
     if unit.is_empty() {
         let c = Align2::CENTER_CENTER;
-        nw.put(b, s, m, (x + w * 0.5, base), w + 8.0, c, Src::Str(num));
+        nw.put_level(b, s, m, (x + w * 0.5, base), w + 8.0, c, Src::Str(num));
         return;
     }
     let uw = sans(11.0, p.dim);
@@ -421,8 +421,8 @@ pub fn vwell(
     let gap = crate::kit::text::UNIT_GAP;
     let x0 = x + (w - (a + gap + z)) * 0.5;
     let l = Align2::LEFT_CENTER;
-    nw.put(b, s, m, (x0, base), a + 4.0, l, Src::Str(num));
-    uw.put(b, s, m, (x0 + a + gap, base), z + 4.0, l, Src::Str(unit));
+    nw.put_level(b, s, m, (x0, base), a + 4.0, l, Src::Str(num));
+    uw.put_level(b, s, m, (x0 + a + gap, base), z + 4.0, l, Src::Str(unit));
 }
 
 /// How a key is drawn this frame.
