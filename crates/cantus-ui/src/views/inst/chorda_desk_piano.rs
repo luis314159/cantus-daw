@@ -53,11 +53,11 @@ pub(super) fn panel(
     with_brush(ui.painter(), |b| {
         lacquer(b, c, (X, Y, W, H));
         let title = t("chorda_source.play.title");
-        heading(b, c, (IX, Y + 26.0, IW), 13.0, &title, "");
+        heading(b, c, (IX, Y + 19.0, IW), 13.0, &title, "");
         let dim = sans(11.0, c.p.dim, false);
         let said = t("chorda_source.play.finishes");
         for (i, line) in lines(&ctx, c, &dim, &said, IW).iter().take(2).enumerate() {
-            let at = (IX, Y + 44.0 + 14.0 * i as f32);
+            let at = (IX, Y + 40.0 + 14.0 * i as f32);
             put(b, c, dim, at, Align2::LEFT_CENTER, line);
         }
     });
@@ -541,12 +541,12 @@ fn pedals(
     let ctx = ui.ctx().clone();
     with_brush(ui.painter(), |b| {
         let (title, note) = (t("chorda.pedals"), t("chorda_source.play.pedals_note"));
-        heading(b, c, (IX, Y + 442.0, IW), 12.5, &title, &note);
+        heading(b, c, (IX, Y + 440.0, IW), 12.5, &title, &note);
     });
     let label = sans(12.0, c.p.label, false);
     let word = t("chorda_source.play.sustain");
     let tip = t("chorda_source.play.tip_sustain");
-    let at = (IX, Y + 464.0, IW);
+    let at = (IX, Y + 461.0, IW);
     pedal(app, ui, c, hits, "pedal", at, (&word, &tip), now.pedal);
     // Half the row each, or as much as the dampers' word and value need (Spanish).
     let figures = value_width(&ctx, c, 12.0, "100%") + 8.0;
@@ -556,10 +556,10 @@ fn pedals(
     let dampers = fit_word(&ctx, c, &label, "chorda.damper", room - figures);
     let w = (tw(&ctx, c, &label, &dampers) + figures).max(half);
     let tip = t("chorda_source.play.tip_soft");
-    let at = (IX, Y + 494.0, IW - 16.0 - w);
+    let at = (IX, Y + 495.0, IW - 16.0 - w);
     pedal(app, ui, c, hits, "una", at, (&soft, &tip), now.soft);
     let tip = t("chorda_source.play.tip_dampers");
-    let at = (IX + IW - w, Y + 494.0, w);
+    let at = (IX + IW - w, Y + 495.0, w);
     pedal(app, ui, c, hits, "damper", at, (&dampers, &tip), 0.0);
 }
 

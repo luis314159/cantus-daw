@@ -2,7 +2,7 @@
 //! lacquer — the whole name on its own line, who recorded it and its licence under it, what
 //! it needs at the right. The entries, their states and every action are the source list's
 //! ([`list`]): the three filters; *Modelled* (Chorda 2, the previous models folded);
-//! *Recorded* (the curated packs: *Get · size*, the download's progress and its stop, on
+//! *Recorded* (the curated packs: the size to get, the download's progress and its stop, on
 //! disk, playing, *Choose mics…*; the pianos one gets by hand, their page); *Your own
 //! pianos* and *Install from a file…*; at the foot the pianos on disk and *Manage…*. It
 //! scrolls under a fade.
@@ -34,7 +34,7 @@ const TOP: f32 = 104.0;
 const END: f32 = Y + H - 40.0;
 /// A row's words start here and its control ends here.
 const LEFT: f32 = X + 16.0;
-const RIGHT: f32 = X + W - 12.0;
+const RIGHT: f32 = X + W - 14.0;
 
 /// How tall a row is, board points.
 fn height(row: &Row) -> f32 {
@@ -55,7 +55,7 @@ pub(super) fn column(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &
     with_brush(ui.painter(), |b| {
         lacquer(b, c, (X, Y, W, H));
         let title = t("chorda_source.title");
-        heading(b, c, (X + 14.0, Y + 26.0, W - 28.0), 13.0, &title, "");
+        heading(b, c, (X + 14.0, Y + 19.0, W - 28.0), 13.0, &title, "");
     });
     tabs(ui, c, face);
     let rows = list::rows(app, face.filter);
@@ -101,7 +101,7 @@ pub(super) fn column(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &
 fn tabs(ui: &egui::Ui, c: &Cx<'_>, face: &mut Face) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
-    let (x, y, w, h) = (X + 12.0, Y + 38.0, W - 24.0, 26.0);
+    let (x, y, w, h) = (X + 14.0, Y + 38.0, W - 28.0, 26.0);
     let ground = mix(p.tab, p.black, if p.light { 0.06 } else { 0.25 });
     with_brush(ui.painter(), |b| {
         let r = m.r(x, y, w, h);
@@ -485,6 +485,7 @@ fn key(
     let (x, top) = (RIGHT - w, y + 24.0);
     let r = m.r(x, top, w, 20.0);
     let base = top + 14.2;
+    hits.read(&name, text);
     if what == Mark::Tick {
         with_brush(ui.painter(), |b| {
             mark(b, c, (x + 5.0, top + 10.0), what, p.gold);
@@ -600,33 +601,25 @@ fn piano(
     let pack = &e.source.pack;
     let dim = sans(11.0, c.p.dim, false);
     let room = |text: &str, what: Mark| RIGHT - LEFT - 8.0 - key_width(&ctx, c, text, what);
-    // The key's words and the line's, as many of them as stand side by side: the author and
-    // the size before the word *Get* (the arrow says it), then the licence alone.
-    let (what, word, about) = if busy.is_some() {
-        (Mark::Stop, String::new(), String::new())
+    // The key's words: a download's its size alone in every row, the arrow says *Get*.
+    let (what, word) = if busy.is_some() {
+        (Mark::Stop, String::new())
+    } else if !installed {
+        (Mark::Get, size_words(size))
+    } else if e.images.len() > 1 {
+        (Mark::None, t("chorda_source.choose_mics"))
+    } else if on {
+        (Mark::Tick, t("chorda_source.playing"))
     } else {
-        let (what, words) = if !installed {
-            let short = size_words(size);
-            let whole = tf("chorda_source.get", &[("size", &short)]);
-            (Mark::Get, vec![whole, short])
-        } else if e.images.len() > 1 {
-            (Mark::None, vec![t("chorda_source.choose_mics")])
-        } else if on {
-            (Mark::Tick, vec![t("chorda_source.playing")])
-        } else {
-            (Mark::Tick, vec![t("chorda_source.on_disk")])
-        };
-        let mut found = None;
-        for about in [&full, &licence] {
-            for w in &words {
-                if found.is_none() && tw(&ctx, c, &dim, about) <= room(w, what) {
-                    found = Some((w.clone(), about.clone()));
-                }
-            }
-        }
-        let last = words[words.len() - 1].clone();
-        let (w, about) = found.unwrap_or((last, licence.clone()));
-        (what, w, about)
+        (Mark::Tick, t("chorda_source.on_disk"))
+    };
+    // The line beside it: the author and the licence, or the licence alone.
+    let about = if busy.is_some() {
+        String::new()
+    } else if tw(&ctx, c, &dim, &full) <= room(&word, what) {
+        full.clone()
+    } else {
+        licence.clone()
     };
     let tip = t(if installed {
         "chorda_source.tip.piano"
@@ -708,7 +701,7 @@ fn progress(ui: &egui::Ui, c: &Cx<'_>, y: f32, total: u64, ph: Option<&Phase>) {
 fn install(app: &mut CantusApp, ui: &egui::Ui, c: &Cx<'_>, hits: &mut Hits, y: f32) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
-    let r = m.r(X + 12.0, y + 6.0, W - 24.0, 46.0);
+    let r = m.r(X + 14.0, y + 6.0, W - 28.0, 46.0);
     hits.note("install", r);
     let plays = cantus_content::manifest::Plays::Chorda;
     if let Some((job, ph)) = source::install_under_way(app, plays) {

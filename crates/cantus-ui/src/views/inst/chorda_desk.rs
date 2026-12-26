@@ -156,8 +156,9 @@ pub fn view(
 
 /// The piano in its room, in a lacquered frame with a gold hairline round the picture. The
 /// picture, its menus and its lid are the scene's own card, drawn at the board's place and
-/// size ([`scene::scene_card`]): only its picture shows, the frame and the title are the
-/// desk's.
+/// size ([`scene::scene_card_in_a_row`]): only its picture shows, the frame and the title
+/// are the desk's. The piano is framed for the board's picture: the scene's insets are
+/// points of it, scaled with it, so it takes the same share of the picture at every scale.
 fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
@@ -186,7 +187,11 @@ fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     let layer = ui.layer_id();
     let first = ui.ctx().graphics_mut(|g| g.entry(layer).next_idx());
     ui.set_clip_rect(picture.intersect(clip));
-    scene::scene_card(app, ui, c.track, c.spec, whole, &s, busy.as_deref());
+    let mut frame = crate::scene::compose::PIANO_FRAME;
+    frame.inset = frame.inset.map(|v| v * k);
+    crate::scene::framed(frame, || {
+        scene::scene_card_in_a_row(app, ui, c.track, c.spec, whole, &s, busy.as_deref());
+    });
     ui.set_clip_rect(clip);
     // The card's title falls outside the clip: its words go, so nothing (a screen reader's
     // probe, a test) reads the title twice.
@@ -312,6 +317,7 @@ fn keyboard(
 
 /// Hammer · Resonance · Output on one lacquered fallboard, gold rules between; Hardness the
 /// hero. The first model keeps its width at the output: its knobs stand a little closer.
+/// Every group has the same margins between its wells and the rules or the board's ends.
 fn fallboard(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     let (m, p) = (c.m, c.p);
     let (x, y, w, h) = (256.0, 520.0, 607.0, 127.0);
@@ -319,30 +325,30 @@ fn fallboard(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits
     /// its name has.
     type Row = &'static [(&'static str, f32, f32, Option<f32>, f32)];
     const TWO: Row = &[
-        ("hardness", 48.0, 20.0, None, 80.0),
-        ("dynamics", 132.0, 15.0, None, 74.0),
-        ("vel.curve", 208.0, 15.0, Some(56.0), 80.0),
-        ("sympathy", 290.0, 15.0, None, 74.0),
-        ("body", 368.0, 15.0, None, 70.0),
-        ("decay", 440.0, 15.0, None, 62.0),
-        ("tilt", 508.0, 15.0, Some(60.0), 60.0),
-        ("gain", 573.0, 15.0, Some(60.0), 60.0),
+        ("hardness", 44.0, 20.0, None, 60.0),
+        ("dynamics", 110.5, 15.0, None, 60.0),
+        ("vel.curve", 183.0, 15.0, Some(56.0), 72.0),
+        ("sympathy", 277.0, 15.0, None, 60.0),
+        ("body", 343.0, 15.0, None, 68.0),
+        ("decay", 409.0, 15.0, None, 60.0),
+        ("tilt", 497.0, 15.0, Some(60.0), 60.0),
+        ("gain", 563.0, 15.0, Some(60.0), 60.0),
     ];
     const ONE: Row = &[
-        ("hardness", 44.0, 20.0, None, 74.0),
-        ("dynamics", 114.0, 15.0, None, 62.0),
-        ("vel.curve", 178.0, 15.0, Some(56.0), 58.0),
-        ("sympathy", 252.0, 15.0, None, 62.0),
-        ("body", 318.0, 15.0, None, 62.0),
-        ("decay", 384.0, 15.0, None, 62.0),
-        ("tilt", 454.0, 15.0, Some(58.0), 56.0),
-        ("width", 515.0, 15.0, Some(58.0), 56.0),
-        ("gain", 576.0, 15.0, Some(58.0), 56.0),
+        ("hardness", 40.0, 20.0, Some(56.0), 56.0),
+        ("dynamics", 103.0, 15.0, Some(50.0), 56.0),
+        ("vel.curve", 163.0, 15.0, Some(50.0), 56.0),
+        ("sympathy", 237.0, 15.0, Some(50.0), 56.0),
+        ("body", 297.0, 15.0, Some(50.0), 56.0),
+        ("decay", 357.0, 15.0, Some(50.0), 56.0),
+        ("tilt", 435.0, 15.0, Some(58.0), 56.0),
+        ("width", 501.0, 15.0, Some(54.0), 56.0),
+        ("gain", 566.0, 15.0, Some(58.0), 56.0),
     ];
     let (row, rules) = if model2(c.spec) {
-        (TWO, [250.0, 472.0])
+        (TWO, [233.0, 453.0])
     } else {
-        (ONE, [215.0, 420.0])
+        (ONE, [200.0, 394.0])
     };
     with_brush(ui.painter(), |b| {
         lacquer(b, c, (x, y, w, h));

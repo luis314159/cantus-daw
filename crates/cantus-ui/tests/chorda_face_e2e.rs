@@ -9,11 +9,17 @@
 //!   place, and every control of the classic Play view is on it.
 //! - A knob, the lid's tip, the listener's dot, a microphone's fader and a pedal set the
 //!   real parameter, one undo step each; the lid's stops and the places on the stage are
-//!   clicked; a value is typed in what it reads (the lid in degrees).
+//!   clicked; a value is typed in what it reads (the lid in degrees); a double-click takes
+//!   each kind of control to its default, one step; two drags of the lid on the picture are
+//!   two steps.
+//! - The piano takes the same share of its picture at every scale, its four menus stand in
+//!   one row in both languages at the smallest one, the fallboard's groups keep the same
+//!   margins, and every download says its size the same way, ending where the rules do.
 //! - The source list switches the model, folds the previous one, filters, scrolls to
 //!   *Install from a file…*, opens the content window, and plays a recorded piano that is on
 //!   disk — whose own microphones the faders then are.
-//! - The keyboard plays, and a note played lights its key.
+//! - The keyboard plays, and a note the engine plays lights its key; the pedals and the
+//!   dampers follow the player's feet (controllers 64 and 67) through the engine.
 //! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
@@ -253,6 +259,72 @@ impl Rig {
     fn undo(&mut self) {
         self.app.undo();
         self.idle(2);
+    }
+
+    fn set(&mut self, key: &str, value: f32) {
+        self.app.set_inst_value(self.track, key, value, false);
+        self.idle(2);
+    }
+
+    /// Two clicks in a row at `at`.
+    fn double_click(&mut self, at: egui::Pos2) {
+        // Past the time a click before could count with.
+        self.idle(30);
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        for _ in 0..2 {
+            self.button(at, true);
+            self.button(at, false);
+        }
+        self.idle(2);
+    }
+
+    /// How many steps the project's undo history holds.
+    fn steps(&self) -> usize {
+        self.app.bus.history().len()
+    }
+
+    /// The editor at `scale`.
+    fn scale(&mut self, scale: f32) {
+        let shell = cantus_ui::kit::shell::Shell::new(("inst", self.track.0));
+        shell.set_scale(&self.ctx, scale);
+        self.idle(12);
+    }
+
+    /// Controller `cc` at `value` from a keyboard's port, to the track chosen.
+    fn controller(&mut self, cc: u8, value: u8) {
+        let sent = self
+            .app
+            .engine
+            .midi_sender()
+            .send(cantus_engine::MidiEvent {
+                status: 0xB0,
+                data1: cc,
+                data2: value,
+            });
+        assert!(sent, "the port's queue took it");
+        self.idle(6);
+    }
+
+    /// A point of the lid on the picture with the lid under it for a few points more, clear
+    /// of the menus.
+    fn on_lid(&self) -> egui::Pos2 {
+        let pic = scene_view::picture_rect(&self.ctx, self.track).expect("the scene drew");
+        let over = scene_view::overlay_rects(&self.ctx, self.track);
+        let sc = self.app.inst.chorda.scene_of(self.track).expect("a scene");
+        let lid = |q: egui::Pos2| sc.pick(pic, q) == Some(cantus_ui::scene::Picked::Lid);
+        (0..120)
+            .flat_map(|j| (0..200).map(move |i| (i, j)))
+            .map(|(i, j)| {
+                let share = egui::vec2((i as f32 + 0.5) / 200.0, (j as f32 + 0.5) / 120.0);
+                pic.min + share * pic.size()
+            })
+            .find(|q| {
+                !over.iter().any(|o| o.expand(4.0).contains(*q))
+                    && [0.0, 4.0, 8.0, 12.0]
+                        .iter()
+                        .all(|d| lid(*q + egui::vec2(0.0, *d)))
+            })
+            .expect("the lid on the picture")
     }
 
     fn hits(&self) -> &desk::Hits {
@@ -532,8 +604,8 @@ fn knobs_lid_listener_faders_and_pedals_set_it_one_undo_step_each() {
     r.undo();
 
     // The pedal follows the pointer; the dampers' dot follows the pedal by the voice's law.
-    let from = r.at(887.0, 513.0);
-    let to = r.at(885.0 + 106.0, 513.0);
+    let from = r.at(887.0, 510.0);
+    let to = r.at(885.0 + 106.0, 510.0);
     r.drag(from, to - from);
     let pedal = r.get("pedal");
     assert!((pedal - 0.5).abs() < 0.01, "{pedal}");
@@ -578,11 +650,170 @@ fn a_value_is_typed_in_what_it_reads_and_a_double_click_resets_it() {
     let at = r.control("persp").center();
     r.type_into(at, "60");
     assert!((r.get("persp") - 0.6).abs() < 0.006, "{}", r.get("persp"));
-    // Double-click: back to the default.
-    let at = r.control(&l).center();
-    r.click(at);
-    r.click(at);
-    assert_eq!(r.get(&l), 0.0, "the fader's default");
+    // Double-click: back to the default, one step, on each kind of control.
+    let mut keys: Vec<String> = [
+        "hardness", "dynamics", "gain", "lid", "persp", "pedal", "una", "damper",
+    ]
+    .map(String::from)
+    .to_vec();
+    keys.push(l);
+    for k in keys {
+        let info = InstrumentKind::Chorda.param(&k).expect("a parameter");
+        let (min, max, home) = (info.min, info.max, info.default);
+        let near = min + (max - min) * 0.3;
+        let away = if (near - home).abs() < 0.05 * (max - min) {
+            min + (max - min) * 0.6
+        } else {
+            near
+        };
+        r.set(&k, away);
+        assert_ne!(r.get(&k), home, "{k}");
+        let steps = r.steps();
+        let at = r.control(&k).center();
+        r.double_click(at);
+        assert_eq!(r.get(&k), home, "{k}: its default");
+        assert_eq!(r.steps(), steps + 1, "{k}: one step");
+        r.undo();
+        assert_eq!(r.get(&k), away, "{k}: undone");
+    }
+}
+
+#[test]
+fn each_drag_of_the_lid_on_the_picture_is_a_step() {
+    let _turn = turn();
+    cantus_ui::scene::set_blocking(true);
+    let mut r = Rig::new();
+    r.set("lid", 1.0);
+    r.idle(40);
+    let steps = r.steps();
+    let from = r.on_lid();
+    r.drag(from, egui::vec2(0.0, 40.0 * r.k()));
+    let first = r.get("lid");
+    assert!(first < 1.0, "the lid came down: {first}");
+    assert_eq!(r.steps(), steps + 1, "the first drag: one step");
+    // Its glide over, dragged again: a step of its own, not the first one's.
+    r.idle(40);
+    let from = r.on_lid();
+    let by = if first > 0.4 { 30.0 } else { -30.0 };
+    r.drag(from, egui::vec2(0.0, by * r.k()));
+    assert_ne!(r.get("lid"), first, "dragged again");
+    assert_eq!(r.steps(), steps + 2, "the second drag: another");
+    r.undo();
+    assert_eq!(r.get("lid"), first);
+    r.undo();
+    assert_eq!(r.get("lid"), 1.0);
+    cantus_ui::scene::set_blocking(false);
+}
+
+#[test]
+fn the_piano_is_framed_the_same_at_every_scale() {
+    let _turn = turn();
+    cantus_ui::scene::set_blocking(true);
+    let mut r = Rig::new();
+    let mut seen = Vec::new();
+    for scale in [0.75, 1.0, 1.5] {
+        r.scale(scale);
+        let size = r.hits().picture.size();
+        let scene = r.app.inst.chorda.scene_of(r.track).expect("a scene");
+        let built = scene.built().expect("built");
+        assert!((built.size - size).length() < 2.0, "{scale}: built for it");
+        let (cam, w) = (&built.cam, built.size);
+        seen.push((size.x, [cam.s / w.x, cam.ox / w.x, cam.oy / w.y]));
+    }
+    cantus_ui::scene::set_blocking(false);
+    assert!(seen[2].0 > 1.5 * seen[0].0, "three sizes: {seen:?}");
+    for (x, share) in &seen {
+        for (a, b) in share.iter().zip(&seen[1].1) {
+            assert!((a / b - 1.0).abs() < 0.01, "{x} wide: {share:?}, {seen:?}");
+        }
+    }
+}
+
+#[test]
+fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
+    use cantus_core::inst::room_look::{RoomKind, ROOM_KEY};
+    let _turn = turn();
+    let mut r = Rig::new();
+    for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
+        cantus_ui::i18n::set_thread_locale(lang);
+        for scale in [0.75, 1.0] {
+            r.scale(scale);
+            for room in RoomKind::ALL {
+                let key = Some(room.key().to_string());
+                r.app.set_inst_text(r.track, ROOM_KEY, key);
+                r.idle(3);
+                let mut over = scene_view::overlay_rects(&r.ctx, r.track);
+                over.truncate(3);
+                assert_eq!(
+                    over.len(),
+                    3,
+                    "the piano and its finish, the room, the mics"
+                );
+                over.sort_by(|a, b| a.left().total_cmp(&b.left()));
+                let k = r.k();
+                for pair in over.windows(2) {
+                    let said = format!("{lang:?} at {scale}, {room:?}: {over:?}");
+                    assert!((pair[0].top() - pair[1].top()).abs() < 1.0, "{said}");
+                    assert!(pair[1].left() - pair[0].right() > 5.0 * k, "{said}");
+                }
+            }
+        }
+        // The fallboard's groups, each between its rules or the board's ends.
+        for (model, ends, groups) in [
+            (
+                2.0,
+                [256.0, 489.0, 709.0, 863.0],
+                [
+                    &["hardness", "dynamics", "vel.curve"][..],
+                    &["sympathy", "body", "decay"],
+                    &["tilt", "gain"],
+                ],
+            ),
+            (
+                1.0,
+                [256.0, 456.0, 650.0, 863.0],
+                [
+                    &["hardness", "dynamics", "vel.curve"][..],
+                    &["sympathy", "body", "decay"],
+                    &["tilt", "width", "gain"],
+                ],
+            ),
+        ] {
+            r.set("model", model);
+            r.idle(3);
+            for (i, names) in groups.iter().enumerate() {
+                let mut x = r.at(ends[i], 0.0).x + 11.0 * r.k();
+                for n in *names {
+                    let c = r.control(n);
+                    assert!(c.left() > x, "{n} of model {model}: {c:?} after {x}");
+                    x = c.right() + 3.0 * r.k();
+                }
+                let end = r.at(ends[i + 1], 0.0).x - 11.0 * r.k();
+                let last = r.control(names[names.len() - 1]);
+                assert!(last.right() < end, "model {model}: {last:?} before {end}");
+            }
+        }
+        r.set("model", 2.0);
+        // Every download in one form, its size, ending where the rules end.
+        let gets: Vec<String> = r
+            .names()
+            .into_iter()
+            .filter(|n| n.starts_with("get."))
+            .collect();
+        assert!(gets.len() > 1, "{:?}", r.names());
+        for n in &gets {
+            let said = r.value(n);
+            let (size, unit) = said.split_once(' ').expect("a size and its unit");
+            assert!(size.parse::<f32>().is_ok(), "{n} says {said}");
+            assert!(["MB", "GB"].contains(&unit), "{n} says {said}");
+            let end = r.at(238.0, 0.0).x;
+            assert!((r.control(n).right() - end).abs() < 0.6, "{n}");
+        }
+        // Soft and Dampers clear of Sustain.
+        let gap = r.control("una").top() - r.control("pedal").bottom();
+        assert!(gap > 3.5 * r.k(), "{gap}");
+    }
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
 }
 
 #[test]
@@ -701,6 +932,32 @@ fn the_keyboard_plays_and_a_note_lights_its_key() {
         r.idle(2);
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+    assert!(r.app.inst.held.is_empty(), "lit by the engine, not a hand");
+    let peak = r.app.inst_telemetry()[cantus_engine::inst::chorda::tel::PEAK_L];
+    assert!(peak > 0.0, "and it sounds");
+
+    // The player's feet, while it sounds: the pedals and the dampers show where they are as
+    // the engine has them; nothing is set in the song.
+    r.app.select_track(r.track);
+    r.set("una", 0.2);
+    let steps = r.steps();
+    assert_eq!(r.value("pedal.now"), "0%");
+    r.controller(64, 127);
+    assert_eq!(r.value("pedal.now"), "100%");
+    assert_eq!(r.value("dampers.now"), "0 %");
+    r.controller(64, 51);
+    let foot = 51.0 / 127.0;
+    assert!((r.num("pedal.now") - foot * 100.0).abs() < 0.6);
+    let want = contact(foot) * 100.0;
+    assert!((r.num("dampers.now") - want).abs() < 0.6, "for {want}");
+    r.controller(67, 127);
+    assert_eq!(r.value("una.now"), "100%");
+    r.controller(67, 0);
+    r.controller(64, 0);
+    assert_eq!(r.value("una.now"), "20%");
+    assert_eq!(r.value("pedal.now"), "0%");
+    assert_eq!(r.value("dampers.now"), "100 %");
+    assert_eq!((r.get("pedal"), r.steps()), (0.0, steps), "only shown");
 }
 
 #[test]
