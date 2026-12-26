@@ -14,7 +14,9 @@ use super::super::controls;
 use super::super::frame;
 use super::super::host::FxHost;
 use super::display::View;
-use super::lid_parts::{self as lp, caps, mono, put, reading, sans, strong, text_w, Ink};
+use super::lid_parts::{
+    self as lp, caps, mono, put, reading, reading_apart, sans, strong, text_w, Ink,
+};
 use super::words;
 use crate::kit::board as part;
 use crate::kit::color::{mix, with_alpha};
@@ -428,11 +430,14 @@ pub fn supply(b: &mut Brush, s: &Style, m: &Map, i: &Ink, v: &View, on: bool) {
             Align2::RIGHT_CENTER,
             Src::Key(key),
         );
-        reading(
+        // A capital «V» in the number's own size wants more than a small unit does; past 4 a
+        // whole pixel more at 100 %, wherever the number falls.
+        reading_apart(
             b,
             s,
             m,
             (&num, &num),
+            4.2,
             (882.0, y),
             Align2::RIGHT_CENTER,
             &text,
@@ -579,14 +584,29 @@ fn light(i: &Ink, effort: f32) -> (f32, f32) {
     ((1.2 + 0.9 * e) * night, (0.18 + 0.32 * e) * night)
 }
 
-/// The valves' light on the chassis behind them.
+/// How far down the floor's front the valves' light spills, in rows of `SPILL_ROW` board
+/// points, each as strong as this: gone above the capitals of the valves' names, so a name
+/// reads the same at rest and at full power.
+const SPILL: [f32; 4] = [0.8, 0.5, 0.25, 0.08];
+const SPILL_ROW: f32 = 1.75;
+/// The names' baseline under the floor's lip.
+const NAMES: f32 = 18.0;
+
+/// The valves' light on the chassis behind them. It ends at the floor's lip: what is
+/// written on the front stands before the valves, out of their light.
 pub fn glow(b: &mut Brush, m: &Map, i: &Ink, valves: &Valves) {
-    let (x, y, w, h) = CHASSIS;
-    let clip = m.r(x + 1.0, y + 1.0, w - 2.0, h - 2.0);
+    let (x, y, w, _) = CHASSIS;
+    let behind = m.r(x + 1.0, y + 1.0, w - 2.0, FLOOR - y - 1.0);
     for v in &valves.all {
         let (reach, alpha) = light(i, v.effort);
         let c = m.p(v.cx, FLOOR - v.h * 0.42);
-        lp::halo(b, clip, c, v.w * reach * m.k, i.p.glow, alpha);
+        let r = v.w * reach * m.k;
+        lp::halo(b, behind, c, r, i.p.glow, alpha);
+        for (n, part) in SPILL.into_iter().enumerate() {
+            let top = FLOOR + SPILL_ROW * n as f32;
+            let row = m.r(x + 10.0, top, w - 20.0, SPILL_ROW);
+            lp::halo(b, row, c, r, i.p.glow, alpha * part);
+        }
     }
 }
 
@@ -682,7 +702,7 @@ pub fn stand(b: &mut Brush, s: &Style, m: &Map, i: &Ink, valves: &Valves) {
             }
             Name::Rectifier => Src::Key("face.arca.rectifier"),
         };
-        let at = (*cx, FLOOR + 18.0);
+        let at = (*cx, FLOOR + NAMES);
         put(b, s, m, &word, at, Align2::CENTER_CENTER, src);
     }
 }
@@ -915,6 +935,64 @@ impl Plot {
             b.vline(a.x, a.y, z.y, m.k, line);
             let at = (x, self.y.1 + under);
             put(b, s, m, &word, at, Align2::CENTER_CENTER, Src::Str(text));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit::color::contrast;
+    use crate::kit::skin::boards::{ArcaPal, ARCA_ROOMS};
+    use egui::pos2;
+
+    /// Every valve of every amp at the strongest glow the face draws, in the dark room where
+    /// it is strongest: the valves' names stand clear of the light, and what is written on
+    /// the wall behind them (the supply's words, the glow's own legend) still reads.
+    #[test]
+    fn the_strongest_glow_hides_no_word() {
+        let night = &ARCA_ROOMS[1];
+        let p = ArcaPal::between(night, night, 0.0, false);
+        let i = Ink {
+            key_on: p.key_off,
+            flecks: 0.0,
+            p,
+        };
+        let p = &i.p;
+        // A capital's top over the names' baseline, 11 points of the mono face.
+        let spill = SPILL_ROW * SPILL.len() as f32;
+        assert!(spill < NAMES - 11.0 * 0.75, "the light ends {spill} down");
+        for ground in [p.floor1, p.floor2, p.win, p.win_hi] {
+            assert!(contrast(p.w_dim, ground) >= 4.5, "the names on the front");
+        }
+        let mut v = View::default();
+        v.pre = [1.0; 5];
+        (v.inverter, v.power) = (1.0, 1.0);
+        // Where the supply's words and readings and the legend stand (board, with their
+        // room in either language).
+        let words = [
+            Rect::from_min_max(pos2(734.0, 186.0), pos2(886.0, 236.0)),
+            Rect::from_min_max(pos2(50.0, 243.0), pos2(262.0, 267.0)),
+        ];
+        for model in AmpModel::ALL {
+            let all = valves(model, &v).all;
+            for r in words {
+                for n in 0..=20 {
+                    for up in 0..=8 {
+                        let t = vec2(n as f32 / 20.0, up as f32 / 8.0);
+                        let at = r.min + r.size() * t;
+                        let mut ground = p.win_hi;
+                        for valve in &all {
+                            let (reach, alpha) = light(&i, valve.effort);
+                            let c = pos2(valve.cx, FLOOR - valve.h * 0.42);
+                            let far = at.distance(c) / (valve.w * reach);
+                            ground = mix(ground, p.glow, alpha * (1.0 - far).max(0.0));
+                        }
+                        let ratio = contrast(p.w_dim, ground);
+                        assert!(ratio >= 4.5, "{model:?} at {at:?}: {ratio:.2}");
+                    }
+                }
+            }
         }
     }
 }

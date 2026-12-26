@@ -191,7 +191,22 @@ pub fn reading(
     b: &mut Brush,
     s: &Style,
     m: &Map,
+    words: (&Words, &Words),
+    at: (f32, f32),
+    align: Align2,
+    text: &str,
+) {
+    reading_apart(b, s, m, words, ktext::UNIT_GAP, at, align, text);
+}
+
+/// [`reading`] with its unit `gap` board points after its number.
+#[allow(clippy::too_many_arguments)]
+pub fn reading_apart(
+    b: &mut Brush,
+    s: &Style,
+    m: &Map,
     (num, unit): (&Words, &Words),
+    gap: f32,
     (x, y): (f32, f32),
     align: Align2,
     text: &str,
@@ -202,7 +217,7 @@ pub fn reading(
     let z = if u.is_empty() {
         0.0
     } else {
-        text_w(&ctx, s, m, unit, Src::Str(u)) + ktext::UNIT_GAP
+        text_w(&ctx, s, m, unit, Src::Str(u)) + gap
     };
     let x0 = match align.x() {
         egui::Align::Min => x,
@@ -211,7 +226,7 @@ pub fn reading(
     };
     put(b, s, m, num, (x0, y), Align2::LEFT_CENTER, Src::Str(n));
     if !u.is_empty() {
-        let at = (x0 + a + ktext::UNIT_GAP, y);
+        let at = (x0 + a + gap, y);
         put(b, s, m, unit, at, Align2::LEFT_CENTER, Src::Str(u));
     }
 }
