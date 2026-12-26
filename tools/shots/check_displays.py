@@ -2,6 +2,7 @@
 """The units' display rules, measured on the shots (ADR 0175 §2; round 45, `polish`).
 
     cargo run -p cantus-ui --example shoot_polish -- <dir> --map --zoom=1.25 dev-eq …
+    (every face is checked at 100, 125 and 200 %: tools/shots/shoot_units.sh's default)
     python tools/shots/check_displays.py <dir> [<dir>…] [--json out.json] [--crops <dir>]
                                          [--only <substring>] [--all] [--quiet]
 
