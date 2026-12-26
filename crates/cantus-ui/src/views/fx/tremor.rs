@@ -67,6 +67,19 @@ pub struct State {
     view: Option<&'static str>,
 }
 
+impl State {
+    /// This state for `effect`: a new one when it was another's.
+    fn held_by(self, effect: EffectId) -> State {
+        if self.effect == Some(effect) {
+            return self;
+        }
+        State {
+            effect: Some(effect),
+            ..State::default()
+        }
+    }
+}
+
 /// Tremor's editor in Cantus's own window: the host is the project.
 pub fn framed(
     app: &mut CantusApp,
@@ -74,13 +87,7 @@ pub fn framed(
     strip: StripId,
     effect: EffectId,
 ) -> frame::Out {
-    let mut st = std::mem::take(&mut app.fx.tremor);
-    if st.effect != Some(effect) {
-        st = State {
-            effect: Some(effect),
-            ..State::default()
-        };
-    }
+    let mut st = std::mem::take(&mut app.fx.tremor).held_by(effect);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "tremor"), &mut st, ui);
     // The face chosen is the user's for every Tremor, kept in the settings.
@@ -371,7 +378,7 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 /// What a playing engine would feed the editor, for screenshots with no engine: the DSP
 /// run for a moment at 128 BPM.
 pub fn demo_feed(app: &mut CantusApp) {
-    let Some(spec) = modfx::open_spec(app) else {
+    let (Some(spec), Some((_, effect, _))) = (modfx::open_spec(app), app.fx.open) else {
         return;
     };
     let mut d = cantus_dsp::tremor::Tremor::new(48_000.0);
@@ -386,6 +393,9 @@ pub fn demo_feed(app: &mut CantusApp) {
         0.6,
     );
     d.telemetry(&mut t);
-    app.fx.tremor.amp.pin(&t);
+    // The picture is the open effect's, also before its first frame.
+    let mut st = std::mem::take(&mut app.fx.tremor).held_by(effect);
+    st.amp.pin(&t);
+    app.fx.tremor = st;
     app.fx.injected = Some(t);
 }

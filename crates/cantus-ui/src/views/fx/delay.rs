@@ -96,19 +96,26 @@ pub struct State {
 type WordsKey = (u32, u64, bool, crate::i18n::Locale, Option<usize>);
 type HeardKey = (u32, u32, u32, bool, crate::i18n::Locale);
 
+impl State {
+    /// This state for `effect`: a new one when it was another's.
+    fn held_by(self, effect: EffectId) -> State {
+        if self.effect == Some(effect) {
+            return self;
+        }
+        State {
+            effect: Some(effect),
+            ..State::default()
+        }
+    }
+}
+
 pub fn framed(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
     strip: StripId,
     effect: EffectId,
 ) -> frame::Out {
-    let mut st = std::mem::take(&mut app.fx.delay);
-    if st.effect != Some(effect) {
-        st = State {
-            effect: Some(effect),
-            ..State::default()
-        };
-    }
+    let mut st = std::mem::take(&mut app.fx.delay).held_by(effect);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "delay"), &mut st, ui);
     // The face chosen is the user's for every Delay, kept in the settings.

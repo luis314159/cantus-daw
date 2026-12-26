@@ -166,7 +166,7 @@ impl Tape {
 /// injected, the last note a moment ago, so the repeats glow as they leave.
 pub fn demo_feed(app: &mut crate::app::CantusApp) {
     use super::super::modfx;
-    let Some(spec) = modfx::open_spec(app) else {
+    let (Some(spec), Some((_, effect, _))) = (modfx::open_spec(app), app.fx.open) else {
         return;
     };
     const SR: f32 = 48_000.0;
@@ -203,7 +203,10 @@ pub fn demo_feed(app: &mut crate::app::CantusApp) {
     // The last reading is the injected one: the frame takes it as now.
     levels.pop();
     app.fx.injected = Some(t);
-    app.fx.delay.tape.demo = levels;
+    // The picture is the open effect's, also before its first frame.
+    let mut st = std::mem::take(&mut app.fx.delay).held_by(effect);
+    st.tape.demo = levels;
+    app.fx.delay = st;
 }
 
 /// After this long with no block from the engine, what was heard is forgotten.
