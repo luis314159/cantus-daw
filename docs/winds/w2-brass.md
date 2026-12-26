@@ -5096,6 +5096,8 @@ The gates still stop the word "done". **v93's open defects:**
 - F2 pp's bend (+104 to +107 c, every seed);
 - F-sharp 2's bends (mf k2 +93 c, pp k2 +55 c);
 - the loose locks of G2 pp k2, A-flat 2 mf k1 and G2 mf k2 (34.5).
+- G2 pp's flicker between regimes (78 c swing, correlation 0.05 s, 71 % of its variance above 2 Hz;
+  34.9): not wander, kept out of the wander rule, re-read after v95.
 
 Later versions are compared with v93.
 
@@ -5280,6 +5282,29 @@ default 2; files and keys carry `-s2`); no collision across MIDI 30-79, three dy
 old surveys are not re-run; G2 and A-flat 2 count as two independent cases. The engine's Halitus voice
 hashes seed, key and note id (`note_seed` in `halitus_unit.rs`), so two keys or two repeats never share
 a noise; the trombone's port must seed the same way and never from a MIDI-linear seed (port list).
+
+**The wander's version after v95 (the coordinator, 2026-12-25), written before it is built:**
+1. **The target is one smooth law over pitch and dynamic**, fitted to all the steady takes pooled
+   (every note, both sources), with its spread printed. No cell is fitted to its own two takes. Each
+   render is judged against the law's band.
+2. **Leave-one-source-out:** Iowa's law against TinySOL's takes, and back. If the two disagree by more
+   than the band, say so and aim at the band's edge, not its centre.
+3. **Re-measure after v95 first.** v95 moves the lip outside its resonance far out on the slide, which
+   is where G2's and A-flat 2's excess sits; the rule only does what is left.
+4. **G2 pp stays out of the rule** (a flicker between regimes, its own open defect in 34.4); its line
+   is read again on v95.
+5. **Both ends in one version:** the restless low semitones and the too-still high notes (F4 and B-flat 4
+   0.33-0.59; E4-A4 pp / mf 0.21-0.55) under the same law.
+
+### 34.10 The trombone's port list (what the engine port must carry)
+
+- **Seeds.** Every noise of a trombone voice (wander slow and fast, breath, lip tries) is seeded the
+  way Halitus seeds: `note_seed(seed, key, id)` in `crates/cantus-dsp/src/halitus_unit.rs` mixes the
+  unit's seed, the key and the note id, then a splitmix finaliser, and each stream takes its own offset
+  from it. Never a seed linear in MIDI (the Python's `1000·midi + dyn`): two keys of a chord, or a note
+  played twice, would then share a wander and drift together (34.9: G2 mf k2 = A-flat 2 mf k1). A test
+  holds it: two keys and two repeats of one key give uncorrelated pitch courses (correlation of the
+  detrended courses within the spread of independent seeds).
 
 ## How to run
 
