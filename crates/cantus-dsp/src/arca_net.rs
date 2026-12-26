@@ -138,14 +138,20 @@ pub struct PotRef {
 }
 
 impl PotRef {
+    /// Its two resistors at rotation `pos`: over the wiper and under it.
+    fn ohms(&self, pos: f64) -> (f64, f64) {
+        let a = self.taper.fraction(pos);
+        (((1.0 - a) * self.r).max(POT_MIN), (a * self.r).max(POT_MIN))
+    }
+
     /// Set its resistors for rotation `pos`.
     pub fn apply(&self, c: &mut Circuit, pos: f64) {
-        let a = self.taper.fraction(pos);
+        let (upper, lower) = self.ohms(pos);
         if let Some(i) = self.upper {
-            c.set_r(i, ((1.0 - a) * self.r).max(POT_MIN));
+            c.set_r(i, upper);
         }
         if let Some(i) = self.lower {
-            c.set_r(i, (a * self.r).max(POT_MIN));
+            c.set_r(i, lower);
         }
     }
 }
@@ -325,6 +331,69 @@ fn write_tone(net: &mut Net, i: u8, t: &Tone) -> u8 {
             net.pot(Some(bu), Some(bl), bass, Taper::Log, Knob::Bass);
             out
         }
+    }
+}
+
+/// Every resistor and capacitor of a network stamped into its admittances at `w` rad/s:
+/// `(a, b, value)`, node 0 the ground.
+fn stamp_rc(
+    r: &[(u8, u8, f64)],
+    c: &[(u8, u8, f64)],
+    w: f64,
+    yr: &mut [[f64; 17]; 17],
+    yi: &mut [[f64; 17]; 17],
+) {
+    let stamp = |m: &mut [[f64; 17]; 17], a: u8, b: u8, g: f64| {
+        let (a, b) = (a as usize, b as usize);
+        if a > 0 {
+            m[a - 1][a - 1] += g;
+        }
+        if b > 0 {
+            m[b - 1][b - 1] += g;
+        }
+        if a > 0 && b > 0 {
+            m[a - 1][b - 1] -= g;
+            m[b - 1][a - 1] -= g;
+        }
+    };
+    for &(a, b, r) in r {
+        stamp(yr, a, b, 1.0 / r);
+    }
+    for &(a, b, c) in c {
+        stamp(yi, a, b, w * c);
+    }
+}
+
+/// The admittance of the source that measures a tone stack on its own (S): a thousandth of
+/// an ohm, nothing beside the stack's, so it hears an ideal source.
+const PROBE: f64 = 1e3;
+
+impl Tone {
+    /// What this tone stack passes at `hz` with the knobs at `k`, dB: the network the preamp
+    /// is written with ([`write_tone`], its pots at their own tapers), alone between an ideal
+    /// source and no load, solved node by node. For a display: the audio never calls it.
+    pub fn gain_db(&self, k: &Knobs, hz: f64) -> f64 {
+        let mut net = Net::new();
+        let i = net.node();
+        let out = write_tone(&mut net, i, self) as usize - 1;
+        for pot in net.pots.iter().flatten() {
+            let (upper, lower) = pot.ohms(k.pos(pot.knob));
+            for (at, ohms) in [(pot.upper, upper), (pot.lower, lower)] {
+                if let Some(at) = at {
+                    net.r[at].2 = ohms;
+                }
+            }
+        }
+        let mut yr = [[0.0f64; 17]; 17];
+        let mut yi = [[0.0f64; 17]; 17];
+        let w = std::f64::consts::TAU * hz;
+        stamp_rc(&net.r[..net.nr], &net.c[..net.nc], w, &mut yr, &mut yi);
+        let (mut br, mut bi) = ([0.0f64; 17], [0.0f64; 17]);
+        yr[i as usize - 1][i as usize - 1] += PROBE;
+        br[i as usize - 1] = PROBE;
+        complex_solve(&mut yr, &mut yi, &mut br, &mut bi, net.nodes as usize);
+        let power = br[out] * br[out] + bi[out] * bi[out];
+        10.0 * crate::math::log10(power.max(1e-30))
     }
 }
 

@@ -8,7 +8,13 @@
 //! output. On the right **the cabinet**: its speakers, the one the microphone faces drawn
 //! large with the microphone on its cone (dragged from the cap to the edge, and back from
 //! the grille in a side view), the microphone's kind, and the response the choice makes.
+//!
+//! Round 51 (ADR 0190's way): its own face is **under the lid** ([`lid`]) — the chassis
+//! seen open, every part over the knobs that drive it, the cabinet once beside it — and the
+//! window described above stays as *Classic* in the ⋯ menu (`unit_views`:
+//! `{"arca": "classic"}`).
 
+use super::board::Faces;
 use super::controls;
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -25,6 +31,15 @@ pub mod art;
 mod cab;
 #[path = "arca_display.rs"]
 mod display;
+/// Under the lid, the face of round 51.
+#[path = "arca_lid.rs"]
+pub mod lid;
+#[path = "arca_lid_cab.rs"]
+mod lid_cab;
+#[path = "arca_lid_chassis.rs"]
+mod lid_chassis;
+#[path = "arca_lid_parts.rs"]
+mod lid_parts;
 #[path = "arca_plate.rs"]
 mod plate;
 #[path = "arca_valve.rs"]
@@ -33,6 +48,12 @@ pub mod valve2;
 pub mod words;
 
 const KIND: EffectKind = EffectKind::Amp;
+
+/// Its two faces: under the lid (the default) and the chassis and cabinet of before.
+pub const FACES: Faces = Faces {
+    unit: "arca",
+    own: ("lid", "face.arca.new"),
+};
 
 /// Factory presets: data (`presets/effects/amp.toml`, ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -53,6 +74,23 @@ pub struct State {
     /// Where the chassis and the cabinet were drawn last frame (tests point at them).
     pub display: Option<Rect>,
     pub cabinet: Option<Rect>,
+    /// What the face under the lid remembers (round 51).
+    pub lid: lid::Lid,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    face: Option<&'static str>,
+}
+
+/// What the face shows of the amp at work (tests read it).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Work {
+    /// The hardest working preamp valve, the inverter and the power valves, 0 … 1.
+    pub preamp: f32,
+    pub inverter: f32,
+    pub power: f32,
+    /// The supply's volts under idle.
+    pub sag: f32,
+    /// A valve or the needle is still on its way.
+    pub moving: bool,
 }
 
 /// Arca's editor in Cantus's own window: the host is the project.
@@ -71,6 +109,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "arca"), &mut st, ui);
+    // The face chosen is the user's for every Arca, kept in the settings.
+    if let Some(id) = st.face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.arca = st;
     out
 }
@@ -84,19 +126,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let latency = set.latency() as f32;
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            lid::body_ui(host, st, ui, s, body, &display::Reading::of(&tel))
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.face = Some(id);
+    }
+    // Under the lid nothing moves once the valves have cooled and the needle is home (ADR
+    // 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.view.moving(),
+        ..out
+    }
 }
 
 /// The chassis over the control plate, the cabinet beside them.
@@ -214,6 +271,18 @@ impl State {
     /// microphone across it).
     pub fn cone(&self) -> Option<(egui::Pos2, f32)> {
         self.cab.cone
+    }
+
+    /// The amp at work, as the valves and the needle show it.
+    pub fn work(&self) -> Work {
+        let v = &self.view;
+        Work {
+            preamp: v.pre.iter().copied().fold(0.0, f32::max),
+            inverter: v.inverter,
+            power: v.power,
+            sag: v.sag,
+            moving: v.moving(),
+        }
     }
 
     /// Where the cabinet's side view was drawn last frame.

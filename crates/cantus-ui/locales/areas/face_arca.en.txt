@@ -1,1 +1,23 @@
 # Round 51's Arca face (docs/round51/faces7.md).
+face.arca.new = Under the lid
+face.arca.passes = What it passes
+face.arca.glow.0 = The glow:
+face.arca.glow.1 = How hard each valve works
+face.arca.stages = Inverter · power · rectifier
+face.arca.transformers = Transformers
+face.arca.rectifier = Rectifier
+face.arca.power = Power valves
+face.arca.sag = Sag
+face.arca.tip.gain = How hard the first valves are driven: more is louder, then dirtier
+face.arca.tip.bass = The tone stack's low end: the curve over its board follows
+face.arca.tip.mid = The tone stack's middle: the curve over its board follows
+face.arca.tip.treble = The tone stack's top end: the curve over its board follows
+face.arca.tip.presence = The bite the power amp adds in the upper mids
+face.arca.tip.cut = Turned down, it takes the power amp's top end away
+face.arca.tip.master = How hard the power valves are driven; at 100 % the amp is as built
+face.arca.tip.sag = How far the supply gives under a hard note; 50 % is the amp's own rectifier
+face.arca.tip.mix = How much of the amp is heard over the dry signal
+face.arca.tip.out = The level that leaves the unit
+face.arca.tip.no_amp = No amp is chosen: this waits for one
+face.arca.tip.no_middle = This amp's tone stack has no middle: the knob does nothing here
+face.arca.tip.no_presence = This amp has no presence: the knob does nothing here

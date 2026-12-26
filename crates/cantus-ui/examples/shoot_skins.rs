@@ -449,6 +449,12 @@ fn shoot_unit(
             skin::set_colourway("caelum", id);
         }
     }
+    // r51:faces7 — Arca in its other two enamels: `--tag graphite…`, `--tag oxblood…`.
+    if let (What::Fx(EffectKind::Amp), Some(t)) = (what, tag) {
+        if let Some(id) = ["graphite", "oxblood"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("arca", id);
+        }
+    }
     // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
     if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
         for (key, value) in sets {

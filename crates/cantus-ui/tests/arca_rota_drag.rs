@@ -92,6 +92,9 @@ fn value(app: &CantusApp, key: &str) -> f32 {
 #[test]
 fn arca_s_microphone_is_dragged_on_the_cone_and_in_the_side_view() {
     let _theme_turn = theme_turn();
+    // Its Classic face, whose cone and side view these are; the one under the lid has its
+    // own test (`arca_face_e2e`).
+    views::fx::unit_view::set_view("arca", views::fx::unit_view::face::CLASSIC);
     let (mut app, ctx, size) = open("arca", EffectKind::Amp);
     let (c, rad) = app.fx.arca.cone().expect("the cone is drawn");
     let reach = rad * 0.80;

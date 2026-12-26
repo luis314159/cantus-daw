@@ -112,7 +112,7 @@ fn mic_names_rects(ctx: &egui::Context, band: Rect, k: f32) -> [Rect; 3] {
 }
 
 /// The settings the screen draws: the spec's, with Arca's cabinet when a file plays.
-fn cab_settings(spec: &cantus_core::EffectSpec) -> (usize, CabSettings) {
+pub(super) fn cab_settings(spec: &cantus_core::EffectSpec) -> (usize, CabSettings) {
     let c = (spec.get("cab").round().max(0.0) as usize).min(6);
     let set = CabSettings {
         cabinet: Cabinet::from_index(c.clamp(1, 5) - 1),
@@ -239,7 +239,7 @@ fn cab_field(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, band: Rect, un
 }
 
 /// Load a response from a file (in Cantus: the file dialog; Aula's store reads it).
-fn load_file(host: &mut dyn FxHost) {
+pub(super) fn load_file(host: &mut dyn FxHost) {
     let Some((app, strip, effect)) = host.daw() else {
         return;
     };

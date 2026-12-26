@@ -253,6 +253,74 @@ fn the_tone_stack_is_yeh_and_smiths() {
     println!("worst against Yeh & Smith: {worst:.3} dB");
 }
 
+/// What the editor draws of the tone stack (`Tone::gain_db`) against two judges that are
+/// not it: Yeh & Smith's closed form for the four treble–middle–bass stacks, each pot at
+/// its taper, and, for every amp's own, the circuit the sound goes through.
+#[test]
+fn the_drawn_tone_stack_is_the_one_that_sounds() {
+    let spots = [
+        (0.5, 0.5, 0.5),
+        (1.0, 0.0, 1.0),
+        (0.0, 1.0, 0.2),
+        (0.8, 0.3, 0.6),
+    ];
+    let rate = 192_000.0;
+    for m in AmpModel::ALL {
+        let tone = m.tone().expect("every amp has a tone stack");
+        for (treble, bass, mid) in spots {
+            let k = Knobs {
+                gain: 0.5,
+                bass,
+                mid,
+                treble,
+            };
+            if let Tone::Tmb {
+                slope,
+                c1,
+                c2,
+                c3,
+                treble: t,
+                bass: l,
+                mid: d,
+            } = tone
+            {
+                let at = |p: (f64, Taper), pos: f64| p.1.fraction(pos);
+                for hz in [60.0, 250.0, 500.0, 1_000.0, 4_000.0, 12_000.0] {
+                    let v = [c1, c2, c3, t.0, l.0, d.0, slope];
+                    let h = yeh(at(t, treble), at(l, bass), at(d, mid), hz, v);
+                    let theirs = 20.0 * crate::math::log10(h);
+                    let ours = tone.gain_db(&k, hz);
+                    assert!(
+                        (ours - theirs).abs() < 0.1,
+                        "{m:?} {k:?} at {hz} Hz: drawn {ours:.2} dB, Yeh {theirs:.2} dB"
+                    );
+                }
+            }
+            let blocks = [Block::Tone(tone), Block::Leak(1e12)];
+            let mut p = Preamp::new(&blocks, 1e-3, rate, &k);
+            let (h, amp) = preamp_ir(&mut p, 96_000);
+            for hz in [60.0, 250.0, 500.0, 1_000.0, 4_000.0, 12_000.0] {
+                let sounds = gain_db(&h, amp, rate, hz);
+                let drawn = tone.gain_db(&k, hz);
+                assert!(
+                    (drawn - sounds).abs() < 0.2,
+                    "{m:?} {k:?} at {hz} Hz: drawn {drawn:.2} dB, sounds {sounds:.2} dB"
+                );
+            }
+        }
+    }
+    // The top boost has no middle: its knob moves nothing.
+    let tone = AmpModel::Chime.tone().expect("a tone stack");
+    let at = |mid: f64| {
+        let k = Knobs {
+            mid,
+            ..Knobs::default()
+        };
+        tone.gain_db(&k, 500.0)
+    };
+    assert_eq!(at(0.0), at(1.0));
+}
+
 #[test]
 fn the_tone_knobs_turn_the_right_way() {
     let rate = 96_000.0;
