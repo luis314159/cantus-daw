@@ -127,7 +127,41 @@ pub fn key_word(s: &Style, lit: bool, c: egui::Color32) -> egui::Color32 {
 pub mod face;
 
 /// The note values of the synced rates, as [`cantus_dsp::modfx_clock::DIVISIONS`] holds
-/// them: the same words in every language.
+/// them, by key: the one place that writes them. A dotted value ends in D, in Spanish in P
+/// («puntillo», the glossary); a triplet in T in both. [`div_word`] reads them.
+pub const DIV_KEYS: [&str; 17] = [
+    "modfx.div.0",
+    "modfx.div.1",
+    "modfx.div.2",
+    "modfx.div.3",
+    "modfx.div.4",
+    "modfx.div.5",
+    "modfx.div.6",
+    "modfx.div.7",
+    "modfx.div.8",
+    "modfx.div.9",
+    "modfx.div.10",
+    "modfx.div.11",
+    "modfx.div.12",
+    "modfx.div.13",
+    "modfx.div.14",
+    "modfx.div.15",
+    "modfx.div.16",
+];
+
+/// The note value `i` (an index into [`cantus_dsp::modfx_clock::DIVISIONS`], held inside it)
+/// in the interface's language: "1/8D", in Spanish "1/8P". It lives for the program.
+pub fn div_word(i: usize) -> &'static str {
+    frame::tr(DIV_KEYS[i.min(DIV_KEYS.len() - 1)])
+}
+
+/// [`div_word`] of a `div` parameter's value.
+pub fn div_word_of(v: f32) -> &'static str {
+    div_word(v.round().max(0.0) as usize)
+}
+
+/// The same note values as English writes them, for what is not a reader's word (Fluctus's
+/// title until its own face reads [`div_word`]).
 pub const DIV_NAMES: [&str; 17] = [
     "8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8",
     "1/16D", "1/8T", "1/16", "1/16T", "1/32",
@@ -146,8 +180,7 @@ pub const SHAPE_KEYS: [&str; 6] = [
 // ---- pills ----------------------------------------------------------------------------
 
 pub fn div_pill(v: f32, b: &mut String) {
-    let i = (v.round().max(0.0) as usize).min(DIV_NAMES.len() - 1);
-    b.push_str(DIV_NAMES[i]);
+    b.push_str(div_word_of(v));
 }
 
 pub fn pct_pill(v: f32, b: &mut String) {
@@ -416,6 +449,9 @@ pub struct Extras<'a> {
     pub hz: Option<f64>,
     /// The unit's own marks over its curves (round 32, ADR 0074).
     pub marks: face::Marks,
+    /// Where on the two cycles the unit is now, when its curve carries a start phase or
+    /// swing (Tremor); otherwise the telemetry's phase, in the first cycle.
+    pub place: Option<f64>,
 }
 
 /// [`movement`] with [`Extras`].
@@ -508,11 +544,13 @@ pub fn movement_with(
                 face::second_voice(s, &ink).unwrap_or(ink.text),
             );
         }
-        // Where the unit is now: in the first cycle, by the telemetry's phase.
+        // Where the unit is now: where it says, or in the first cycle by the telemetry's
+        // phase.
         let now = (tel[tel::BLOCKS] > 0.0).then(|| {
-            let ph = tel[tel::PHASE_L].clamp(0.0, 1.0);
-            let x = plot.left() + plot.width() * 0.5 * ph;
-            let (a, _) = curve(f64::from(ph));
+            let phase = f64::from(tel[tel::PHASE_L].clamp(0.0, 1.0));
+            let at = extras.place.unwrap_or(phase).clamp(0.0, cycles);
+            let x = plot.left() + plot.width() * (at / cycles) as f32;
+            let (a, _) = curve(at);
             (x, a)
         });
         if let Some((x, a)) = now {
@@ -552,7 +590,6 @@ pub fn movement_with(
                 format_args!("{hz:.2} Hz"),
             )
         } else if spec.get("sync") >= 0.5 {
-            let i = (spec.get("div").round().max(0.0) as usize).min(DIV_NAMES.len() - 1);
             canvas::putf(
                 b,
                 pos2(rect.right() - 6.0 * k, rect.top() + 3.0 * k),
@@ -563,7 +600,7 @@ pub fn movement_with(
                 Some(ink.plate),
                 format_args!(
                     "{} \u{b7} {:.0} {}",
-                    DIV_NAMES[i],
+                    div_word_of(spec.get("div")),
                     if tempo > 0.0 { tempo } else { 120.0 },
                     frame::tr("modfx.bpm")
                 ),
@@ -808,8 +845,7 @@ impl std::fmt::Display for RateWords<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let spec = self.0;
         if spec.kind.param("sync").is_some() && spec.get("sync") >= 0.5 {
-            let i = (spec.get("div").round().max(0.0) as usize).min(DIV_NAMES.len() - 1);
-            f.write_str(DIV_NAMES[i])
+            f.write_str(div_word_of(spec.get("div")))
         } else if spec.kind.param("rate").is_some() {
             write!(f, "{:.2} Hz", spec.get("rate"))
         } else {
