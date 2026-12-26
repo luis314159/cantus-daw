@@ -69,6 +69,8 @@ pub struct Hits {
     pub values: Vec<(String, String)>,
     /// The diagram's region names drawn: each one's key and its letters' box.
     pub names: Vec<(&'static str, Rect)>,
+    /// The diagram's grid as drawn: each piece of its lines, end to end.
+    pub grid: Vec<[Pos2; 2]>,
 }
 
 impl Default for Hits {
@@ -81,6 +83,7 @@ impl Default for Hits {
             controls: Vec::new(),
             values: Vec::new(),
             names: Vec::new(),
+            grid: Vec::new(),
         }
     }
 }
@@ -591,6 +594,9 @@ fn bow(
             r,
             names: if cx == a { x + 245.0 } else { x + 355.0 },
             room: if cx == a { 56.0 } else { 61.0 },
+            // On the bow's own card «Speed» says it, and ends clear of the card's edge; the
+            // help line says the whole name.
+            word: (key == "bow.speed").then_some("arcus.bow.speed.short"),
         };
         beside(app, ui, c, hits, key, how);
     }

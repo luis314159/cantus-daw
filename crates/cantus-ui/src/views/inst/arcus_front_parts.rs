@@ -574,6 +574,8 @@ pub(super) struct SideAt {
     pub names: f32,
     /// How wide its name may be.
     pub room: f32,
+    /// The key of the name written, where it is not the number's own.
+    pub word: Option<&'static str>,
 }
 
 /// A knob as the board's `side_cell`: the knob, its name and its well beside it.
@@ -592,7 +594,7 @@ pub(super) fn beside(
     let (m, r, x) = (c.m, how.r, how.names);
     let (cx, cy) = how.at;
     let wd = name_words(c.p);
-    let word = fit_word(&ctx, c, &wd, info.label_key, how.room);
+    let word = fit_word(&ctx, c, &wd, how.word.unwrap_or(info.label_key), how.room);
     with_brush(ui.painter(), |b| {
         put(b, c, wd, (x, cy - 5.0), Align2::LEFT_CENTER, &word);
     });

@@ -732,15 +732,38 @@ fn the_force_axis_holds_every_force_the_engine_bows_with() {
 
 /// A region's name stands whole inside the plot, in its region, clear of the point and of
 /// the other names — or is not there: *speaks* has no room at the softest dynamic. At the
-/// default one it is there on the four instruments, 4 points short of the right edge.
+/// default one it is there on the four instruments, 4 points short of the right edge. No
+/// line of the grid runs into a name: each is broken round it. On the same card the second
+/// column's knobs' names end 11 points or more inside its edge.
 #[test]
 fn a_region_s_name_is_whole_in_its_region_or_not_there() {
     use cantus_ui::i18n::{set_thread_locale, Locale};
     let _turn = turn();
     let mut r = Rig::new();
-    let mut seen = 0;
+    let (mut seen, mut broken) = (0, 0);
     for lang in [Locale::En, Locale::Es] {
         set_thread_locale(lang);
+        r.idle(2);
+        let end = r.at(1032.0, 0.0).x - 11.0 * r.k();
+        for (key, word) in [
+            ("bow.force", "arcus.bow.force"),
+            ("bow.speed", "arcus.bow.speed.short"),
+        ] {
+            let q = r.control(key);
+            // The names' half of the row, over the wells.
+            let over = egui::Rect::from_min_max(q.min, egui::pos2(end + 40.0, q.center().y));
+            let words = r.words(over);
+            let word = cantus_ui::i18n::t(word);
+            let ink = words
+                .iter()
+                .find(|(w, ..)| *w == word)
+                .map(|(_, ink, _)| *ink);
+            let ink = ink.unwrap_or_else(|| panic!("{lang:?}, {key}: {word} in {words:?}"));
+            assert!(
+                ink.right() <= end + 0.1,
+                "{word}: {ink:?}, the card to {end}"
+            );
+        }
         for inst in 0..4 {
             r.set("inst", inst as f32);
             for d in 0..=5 {
@@ -765,6 +788,25 @@ fn a_region_s_name_is_whole_in_its_region_or_not_there() {
                 };
                 let names = r.hits().names.clone();
                 let what = format!("{lang:?}, instrument {inst}, dynamic {d}/5: {names:?}");
+                let grid = r.hits().grid.clone();
+                for line in &grid {
+                    let line = egui::Rect::from_two_pos(line[0], line[1]);
+                    assert!(plot.expand(0.1).contains_rect(line), "{line:?}: {what}");
+                    for (key, q) in &names {
+                        let clear = !q.expand(2.0 * k).intersects(line);
+                        assert!(clear, "{key} on the grid's {line:?}: {what}");
+                    }
+                }
+                // Broken, not left out: the four contacts and the forces are all there.
+                let across = |l: &&[egui::Pos2; 2]| l[0].x != l[1].x;
+                let mut forces: Vec<f32> = grid.iter().filter(across).map(|l| l[0].y).collect();
+                let mut contacts: Vec<f32> =
+                    grid.iter().filter(|l| !across(l)).map(|l| l[0].x).collect();
+                forces.dedup();
+                contacts.dedup();
+                assert_eq!(contacts.len(), 4, "{what}: {grid:?}");
+                assert_eq!(forces.len(), [5, 4, 4, 5][inst], "{what}: {grid:?}");
+                broken += usize::from(grid.len() > contacts.len() + forces.len());
                 for (i, (key, q)) in names.iter().enumerate() {
                     seen += 1;
                     let room = plot.expand2(egui::vec2(4.5, 4.5) * k);
@@ -801,6 +843,7 @@ fn a_region_s_name_is_whole_in_its_region_or_not_there() {
     }
     set_thread_locale(Locale::En);
     assert!(seen > 90, "{seen} names seen");
+    assert!(broken > 8, "a name stood on a line {broken} times");
 }
 
 #[test]

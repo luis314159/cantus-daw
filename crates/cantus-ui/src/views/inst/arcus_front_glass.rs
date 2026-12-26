@@ -211,7 +211,19 @@ pub(super) fn bow(
     let contact = (trem && !n.live).then(|| a.px(n.beta).clamp(a.x.0, a.x.1));
     let at = wedge(fs, n);
     let names = names(ui.ctx(), c, &a, &at, (dot, contact), face, n.live);
-    diagram(ui, c, (&a, marks, plot), &at, dot, contact);
+    // Each name's letters (left, top, right, foot), and its word.
+    let boxes: Vec<(Letters, String)> = names
+        .iter()
+        .map(|(name, (x, y))| {
+            let word = t(name);
+            let wd = sans(11.0, c.p.gls_ink, *name == "face.arcus.speaks");
+            let half = tw(ui.ctx(), c, &wd, &word) * 0.5;
+            let (up, down) = ink(c, &word);
+            ((x - half, y - up, x + half, y + down), word)
+        })
+        .collect();
+    let grid = grid(&a, marks, &boxes);
+    diagram(ui, c, (&a, marks, plot), &grid, &at, dot, contact);
     with_brush(ui.painter(), |b| {
         for (name, at) in &names {
             let strong = *name == "face.arcus.speaks";
@@ -221,15 +233,15 @@ pub(super) fn bow(
         }
     });
     let hits = &mut face.hits;
-    for (name, (x, y)) in &names {
-        let word = t(name);
-        let wd = sans(11.0, c.p.gls_ink, *name == "face.arcus.speaks");
-        let w = tw(ui.ctx(), c, &wd, &word);
-        let (up, down) = ink(c, &word);
-        let r = c.m.r(x - w * 0.5, y - up, w, up + down);
-        hits.names.push((*name, r));
+    for ((name, _), ((l, top, r, foot), word)) in names.iter().zip(boxes) {
+        let q = Rect::from_min_max(c.m.p(l, top), c.m.p(r, foot));
+        hits.names.push((*name, q));
         hits.read(name, word);
     }
+    hits.grid = grid
+        .iter()
+        .map(|(p, q)| [c.m.p(p.0, p.1), c.m.p(q.0, q.1)])
+        .collect();
     hits.plot = plot;
     hits.dot = dot.map(|(x, y)| c.m.p(x, y));
     hits.read("glass.beta", format!("{:.4}", n.beta));
@@ -271,11 +283,57 @@ fn board(c: &Cx<'_>, q: Pos2) -> (f32, f32) {
     ((q.x - o.x) / c.m.k, (q.y - o.y) / c.m.k)
 }
 
+/// The contacts the grid marks.
+const BETAS: [f32; 4] = [0.02, 0.05, 0.1, 0.2];
+
+/// A name's letters on the board: left, top, right, foot.
+type Letters = (f32, f32, f32, f32);
+/// A piece of a line on the board, end to end.
+type Piece = ((f32, f32), (f32, f32));
+
+/// The grid's lines, each broken where a region's name stands on it: the ground there, the
+/// wedge's too, stays as it is, so no word is laid over a line or on a patch.
+fn grid(a: &Axes, marks: &[f32], names: &[(Letters, String)]) -> Vec<Piece> {
+    /// From a name's letters to a line's middle: 2 of air and half the line.
+    const AIR: f32 = 2.5;
+    /// The least piece worth drawing: a shorter one beside a name reads as a stray mark.
+    const LEAST: f32 = 3.0;
+    let mut out = Vec::with_capacity(16);
+    // What is left of a line from `from` to `to` without `cuts`.
+    let mut broken =
+        |from: f32, to: f32, mut cuts: Vec<(f32, f32)>, at: &dyn Fn(f32) -> (f32, f32)| {
+            cuts.sort_by(|p, q| p.0.total_cmp(&q.0));
+            let mut start = from;
+            for (l, r) in cuts.into_iter().chain([(to, to)]) {
+                if l - start >= LEAST {
+                    out.push((at(start), at(l)));
+                }
+                start = start.max(r);
+            }
+        };
+    for beta in BETAS {
+        let x = a.px(beta);
+        let on = names.iter().map(|(q, _)| q);
+        let on = on.filter(|q| q.0 - AIR < x && x < q.2 + AIR);
+        let cuts = on.map(|q| (q.1 - AIR, q.3 + AIR)).collect();
+        broken(a.y.0, a.y.1, cuts, &|y| (x, y));
+    }
+    for n in marks {
+        let y = a.py(*n);
+        let on = names.iter().map(|(q, _)| q);
+        let on = on.filter(|q| q.1 - AIR < y && y < q.3 + AIR);
+        let cuts = on.map(|q| (q.0 - AIR, q.2 + AIR)).collect();
+        broken(a.x.0, a.x.1, cuts, &|x| (x, y));
+    }
+    out
+}
+
 /// The grid and its figures, the wedge, the guides and the dot.
 fn diagram(
     ui: &egui::Ui,
     c: &Cx<'_>,
     (a, marks, plot): (&Axes, &[f32], Rect),
+    grid: &[Piece],
     at: &dyn Fn(f32) -> (f32, f32),
     dot: Option<(f32, f32)>,
     contact: Option<f32>,
@@ -283,9 +341,12 @@ fn diagram(
     let (m, p, k) = (c.m, c.p, c.m.k);
     with_brush(ui.painter(), |b| {
         let figure = mono(11.0, p.gls_dim);
-        for beta in [0.02, 0.05, 0.1, 0.2] {
+        for (from, to) in grid {
+            let (from, to) = (m.p(from.0, from.1), m.p(to.0, to.1));
+            b.segment(from, to, k, p.gls_grid, false);
+        }
+        for beta in BETAS {
             let x = a.px(beta);
-            b.segment(m.p(x, a.y.0), m.p(x, a.y.1), k, p.gls_grid, false);
             let said = format!("{beta}");
             put(
                 b,
@@ -298,7 +359,6 @@ fn diagram(
         }
         for n in marks {
             let y = a.py(*n);
-            b.segment(m.p(a.x.0, y), m.p(a.x.1, y), k, p.gls_grid, false);
             let at = (a.x.0 - 4.0, y + 4.0);
             put(b, c, figure, at, Align2::RIGHT_CENTER, &format!("{n}"));
         }
