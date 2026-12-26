@@ -68,7 +68,7 @@ fn read_on_flecks(p: &mut ArcaInk, flecks: f32) {
     let on = enamel_tones(p, flecks);
     p.label = ensure_contrast_all(p.label, &on, 7.0);
     p.dim = ensure_contrast_all(p.dim, &on, 4.7);
-    p.scale = ensure_contrast_all(p.scale, &on, 3.4);
+    p.scale = ensure_contrast_all(p.scale, &on, 4.7);
     p.acc = ensure_contrast_all(p.acc, &on, 3.1);
 }
 
@@ -111,7 +111,7 @@ fn recolour(p: &mut ArcaInk, s: &Style) {
     p.label = ensure_contrast_all(p.label, &plate, 7.0);
     p.dim = ensure_contrast_all(p.dim, &[p.plate0, p.plate1, p.plate2, p.well], 4.8);
     p.ink = ensure_contrast_all(p.ink, &[p.well], 9.0);
-    p.scale = ensure_contrast_all(p.scale, &plate, 3.4);
+    p.scale = ensure_contrast_all(p.scale, &plate, 4.7);
     let lamp = s.skin.accent_in(true).unwrap_or(p.copper);
     p.copper = ensure_contrast_all(lamp, &glass, 5.0);
     p.copper_hi = ensure_contrast_all(mix(lamp, p.white, 0.35), &glass, 7.0);
@@ -487,7 +487,7 @@ mod tests {
             for (what, ink, need) in [
                 ("a name", p.label, 4.5),
                 ("a dim name", p.dim, 4.5),
-                ("the scale", p.scale, 3.0),
+                ("the scale", p.scale, 4.5),
                 ("the arc", p.acc, 3.0),
             ] {
                 let worst = on
