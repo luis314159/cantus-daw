@@ -546,8 +546,9 @@ fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
 
 /// r51 faces8 — a control the engine does not hear in the kit's present state says so on the
 /// help line (`docs/round51/faces8-tympanum-build.md`, «What the engine ignores»): on the
-/// face, *Spread* (no kit takes it) does and *From centre* on the studio kit's model 1 (a
-/// tilt) does not; then each state the table names, through the face's own rule.
+/// face, *From centre* and *Spread* on the studio kit's model 1 (a tilt, and since ADR 0200 a
+/// drum's scatter) do not — Spread's tip says what it does in a musician's words; then each
+/// state the table names, through the face's own rule.
 #[test]
 fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
     use cantus_core::inst::tympanum_kit::PieceKind;
@@ -563,30 +564,45 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
             .clone()
     };
     assert!(
-        line("Spread").contains("changes nothing"),
+        line("Spread").contains("sloppy drummer"),
         "{}",
         line("Spread")
     );
-    for live in ["From centre", "Ring", "Tune"] {
+    for live in ["From centre", "Spread", "Ring", "Tune"] {
         assert!(!line(live).contains("changes nothing"), "{}", line(live));
     }
 
     use tympanum::def::{def_of, idle_key};
     let mut spec = NativeSpec::new(InstrumentKind::AcousticDrums);
-    // The studio kit, model 1: Ring and From centre heard; Never twice, Wires, Spread not.
+    // The studio kit, model 1: Ring, From centre and a drum's Spread heard; Never twice, Wires
+    // and a cymbal's Spread not.
     assert_eq!(idle_key(&spec, "ring"), None);
     assert_eq!(idle_key(&spec, "tune"), None);
     assert_eq!(idle_key(&spec, "p1.pos"), None);
     assert_eq!(idle_key(&spec, "p1.damp"), None);
+    assert_eq!(idle_key(&spec, "p1.spread"), None);
     assert_eq!(idle_key(&spec, "vary"), Some("tympanum.idle.vary_modelled"));
     assert_eq!(idle_key(&spec, "p1.wires"), Some("tympanum.idle.wires"));
-    assert_eq!(idle_key(&spec, "p1.spread"), Some("tympanum.idle.spread"));
+    let cymbal = def_of(&spec)
+        .pieces
+        .iter()
+        .find(|p| p.kind == PieceKind::Crash)
+        .expect("the studio kit's crash")
+        .index;
+    assert_eq!(
+        idle_key(&spec, &format!("p{cymbal}.spread")),
+        Some("tympanum.idle.spread_cymbal")
+    );
     // Model 7: the struck snare lands where its physics says; a cymbal still tilts.
     spec.set("model", 3.0);
     assert_eq!(
         idle_key(&spec, "p1.pos"),
         Some("tympanum.idle.pos_struck"),
         "the studio kit's snare is struck under model 7"
+    );
+    assert_eq!(
+        idle_key(&spec, "p1.spread"),
+        Some("tympanum.idle.spread_struck")
     );
     let def = def_of(&spec);
     let crash = def
@@ -603,12 +619,17 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
     // The jazz kit has no struck drum: model 7 leaves its snare's tilt.
     spec.set_text("kit", Some("model:jazz".into())).unwrap();
     assert_eq!(idle_key(&spec, "p1.pos"), None);
+    assert_eq!(idle_key(&spec, "p1.spread"), None, "the jazz snare scatters under model 7");
     // A recorded kit: no ring, no tilt; its takes vary.
     spec.set_text("kit", Some("pack:somepack/somekit".into()))
         .unwrap();
     assert_eq!(idle_key(&spec, "ring"), Some("tympanum.idle.ring_recorded"));
     assert_eq!(
         idle_key(&spec, "p1.pos"),
+        Some("tympanum.idle.pos_recorded")
+    );
+    assert_eq!(
+        idle_key(&spec, "p1.spread"),
         Some("tympanum.idle.pos_recorded")
     );
     assert_eq!(idle_key(&spec, "vary"), None);
@@ -619,7 +640,9 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
         "tympanum.idle.ring_recorded",
         "tympanum.idle.vary_modelled",
         "tympanum.idle.wires",
-        "tympanum.idle.spread",
+        "tympanum.idle.spread_cymbal",
+        "tympanum.idle.spread_struck",
+        "tympanum.what.spread",
         "tympanum.idle.pos_recorded",
         "tympanum.idle.pos_struck",
     ] {

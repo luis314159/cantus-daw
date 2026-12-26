@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub const FORMAT_ID: &str = "cantus-project";
-pub const SCHEMA_VERSION: u32 = 108; // r51: 108 Fluctus's trigger — the song, a note or a transient — and its threshold (`trigger`, `thresh`, ADR 0196, faces), 107 Δ listening on Tonsor and Impetus (`delta`, ADR 0195, faces; the integrator renumbers after the sax branch's 107); r50: 106 a controller on a strip's Monitor (`MappingTarget::StripMonitor`, desk), 105 the track whose notes a track takes (`Track::notes_from`, ADR 0191, notes); r48: 104 a note's step — its chance, repeats, pan and fine pitch (`Note::step`, ADR 0188, motor); r47: 103 a kit track's feel — each row's swing and humanise, the hi-hat's map (`Project::drum_feel`) — and the rudiments as techniques (ADR 0183, drummer), 102 a recorder on the strip and its takes (`EffectKind::Recorder`, `EffectSpec::takes`, ADR 0182, recorder), 101 a chain past ten inserts (`MAX_INSERTS` only a sanity bound) and a strip's device output (`MixerStrip::device_out`, ADR 0181, inserts); r46: 100 a made clip (`AudioRegion::make`, ADR 0180, clip-make), 99 the drum grid's pieces folded or unfolded by hand (`ScoreSettings::drum_folds`, ADR 0179, drum-song), 98 unused (reserved for grooves, which needed none: placing a groove adds no project state, ADR 0178), 97 a strip's own time offset (`MixerStrip::delay_ms`, ADR 0176, input-well); r45: 96 a fretted part engraved as its staff, its staff and tablature, or its tablature (`ScoreSettings::tab_staff`, ADR 0172's amendment, tab-staff), 95 a track's tab lane open or closed (`ScoreSettings::tab_open`, fix-ui), 94 a track's tablature tuning, drum names, all rows and live techniques (ADR 0172, roll-views), 93 reserved for roll (a placeholder in roll-views' branch), 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
+pub const SCHEMA_VERSION: u32 = 109; // r51: 109 Tympanum's Spread and Wires heard — an older song's pieces at no scatter, its wires at 1 (ADR 0200, tympanum-knobs; the integrator renumbers after the window's 109), 108 Fluctus's trigger — the song, a note or a transient — and its threshold (`trigger`, `thresh`, ADR 0196, faces), 107 Δ listening on Tonsor and Impetus (`delta`, ADR 0195, faces; the integrator renumbers after the sax branch's 107); r50: 106 a controller on a strip's Monitor (`MappingTarget::StripMonitor`, desk), 105 the track whose notes a track takes (`Track::notes_from`, ADR 0191, notes); r48: 104 a note's step — its chance, repeats, pan and fine pitch (`Note::step`, ADR 0188, motor); r47: 103 a kit track's feel — each row's swing and humanise, the hi-hat's map (`Project::drum_feel`) — and the rudiments as techniques (ADR 0183, drummer), 102 a recorder on the strip and its takes (`EffectKind::Recorder`, `EffectSpec::takes`, ADR 0182, recorder), 101 a chain past ten inserts (`MAX_INSERTS` only a sanity bound) and a strip's device output (`MixerStrip::device_out`, ADR 0181, inserts); r46: 100 a made clip (`AudioRegion::make`, ADR 0180, clip-make), 99 the drum grid's pieces folded or unfolded by hand (`ScoreSettings::drum_folds`, ADR 0179, drum-song), 98 unused (reserved for grooves, which needed none: placing a groove adds no project state, ADR 0178), 97 a strip's own time offset (`MixerStrip::delay_ms`, ADR 0176, input-well); r45: 96 a fretted part engraved as its staff, its staff and tablature, or its tablature (`ScoreSettings::tab_staff`, ADR 0172's amendment, tab-staff), 95 a track's tab lane open or closed (`ScoreSettings::tab_open`, fix-ui), 94 a track's tablature tuning, drum names, all rows and live techniques (ADR 0172, roll-views), 93 reserved for roll (a placeholder in roll-views' branch), 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
 pub const FILE_EXTENSION: &str = "cantus";
 
 #[derive(Debug, Error)]
@@ -499,6 +499,7 @@ static MIGRATIONS: &[Migration] = &[
     migrate_105_to_106, // r50:desk — a controller on a strip's Monitor
     migrate_106_to_107, // r51:faces — Δ listening on Tonsor and Impetus (ADR 0195)
     migrate_107_to_108, // r51:faces — Fluctus's trigger (ADR 0196)
+    migrate_108_to_109, // r51:tympanum-knobs — Spread and Wires heard (ADR 0200)
 ];
 
 /// Schema 0 never shipped; this exists so the chain is exercised by tests from day one.
@@ -1723,6 +1724,43 @@ fn migrate_107_to_108(_value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Schema 109 (round 51, `tympanum-knobs`, ADR 0200): Tympanum's Spread (`p{n}.spread`) and
+/// Wires (`p{n}.wires`) are heard — a measured drum's hits stray about its position, a
+/// snare's wires are its own. Before, neither reached a modelled kit's sound (every piece
+/// played the measured model, which took neither) and a new kit stored nothing for Spread,
+/// whose default (0.06) a new kit now plays. So every Tympanum of an older song gets each
+/// piece's spread written as 0 — stored or not, every piece the kit may have — and its wires
+/// back to 1 (the key taken out: the default): the song plays to the bit as it did. An older
+/// build must refuse a v109 file: it would play a scattered or rewired kit plain.
+// r51:tympanum-knobs
+fn migrate_108_to_109(value: &mut Value) -> Result<(), String> {
+    let tracks = value
+        .get_mut("project")
+        .and_then(|p| p.get_mut("tracks"))
+        .and_then(Value::as_array_mut)
+        .ok_or("missing tracks")?;
+    for t in tracks {
+        let Some(inst) = t.get_mut("instrument").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        let native = inst.get("type").and_then(Value::as_str) == Some("Native");
+        if !native || inst.get("kind").and_then(Value::as_str) != Some("AcousticDrums") {
+            continue;
+        }
+        let params = inst
+            .entry("params")
+            .or_insert_with(|| Value::Object(serde_json::Map::new()));
+        let Some(params) = params.as_object_mut() else {
+            return Err("a Tympanum's params are not a map".into());
+        };
+        params.retain(|k, _| !cantus_core::inst::tympanum::is_wires_key(k));
+        for k in cantus_core::inst::tympanum::SPREAD_KEYS {
+            params.insert(k.into(), Value::from(0.0));
+        }
+    }
+    Ok(())
+}
+
 /// Write `character` = `id` into every dancer's text that names none (schemas 59 and 65:
 /// the default character changed, an old song keeps the one it showed).
 fn write_default_character(value: &mut Value, id: &str) -> Result<(), String> {
@@ -2283,7 +2321,7 @@ mod tests {
         assert_eq!(chorda("v90.cantus").1, 0.6);
         assert_eq!(chorda("v92.cantus").1, 0.6);
         // r45:roll-views — nor 92 (94), nor 95 (fix-ui): the newest keeps the colour too.
-        assert_eq!(chorda("v108.cantus"), (true, 0.6)); // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+        assert_eq!(chorda("v109.cantus"), (true, 0.6)); // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
         assert_eq!(chorda("v83.cantus").1, 0.0);
     }
 
@@ -2315,7 +2353,7 @@ mod tests {
         // (r42 arcus-classical, chorda-presets, the integration: the newest, 89, keeps them,
         // its integrity verified)
         // (r43 tympanum: the newest is 90; r45 roll: 92)
-        let (ok, s) = arcus("v108.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+        let (ok, s) = arcus("v109.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
         assert!(ok);
         let keys = [
             "bow.pair",
@@ -2401,7 +2439,7 @@ mod tests {
         // model 1 again, its hybrid one model 2 by choice.)
         // (r43 tympanum, schema 90: the newest fixture's hybrid one model 3 by choice.)
         // (r45 roll: the newest is 92)
-        let (ok, newest) = models(&read("v108.cantus")); // r45:tab-staff: 96 // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+        let (ok, newest) = models(&read("v109.cantus")); // r45:tab-staff: 96 // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
         assert!(ok);
         assert_eq!(newest, vec![1.0, 3.0], "the plain and the hybrid Tympanum");
         assert_eq!(models(&read("v89.cantus")).1, vec![1.0, 2.0]);
@@ -2617,7 +2655,7 @@ mod tests {
         use cantus_core::drumsong as ds;
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         let r = parse(
-            &std::fs::read_to_string(dir.join("v108.cantus")).unwrap(), // r46 integration: the newest is 100 (integrity holds only unmigrated) // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+            &std::fs::read_to_string(dir.join("v109.cantus")).unwrap(), // r46 integration: the newest is 100 (integrity holds only unmigrated) // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
             true,
         )
         .unwrap();
@@ -2704,7 +2742,7 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         // r45 fix-ui — the newest is 95; it keeps them.
         let report = parse(
-            &std::fs::read_to_string(dir.join("v108.cantus")).unwrap(), // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+            &std::fs::read_to_string(dir.join("v109.cantus")).unwrap(), // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
             true,
         )
         .unwrap();
@@ -2737,7 +2775,7 @@ mod tests {
         use cantus_core::play_profile::{tech, TechId};
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         // r45 fix-ui — the newest is 95; it keeps them.
-        let text = std::fs::read_to_string(dir.join("v108.cantus")).unwrap(); // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+        let text = std::fs::read_to_string(dir.join("v109.cantus")).unwrap(); // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
         let report = parse(&text, true).unwrap();
         assert!(report.integrity_verified);
         let p = report.file.project;
@@ -2784,8 +2822,87 @@ mod tests {
         };
         assert_eq!(models("v90.cantus").1, vec![1.0, 3.0]);
         assert_eq!(models("v92.cantus").1, vec![1.0, 3.0]); // r45 roll
-        assert_eq!(models("v108.cantus"), (true, vec![1.0, 3.0])); // r45:tab-staff: the newest // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+        assert_eq!(models("v109.cantus"), (true, vec![1.0, 3.0])); // r45:tab-staff: the newest // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
         assert_eq!(models("v89.cantus").1, vec![1.0, 2.0]);
+    }
+
+    /// r51:tympanum-knobs — Schema 109 (ADR 0200): Spread and Wires are heard. Every Tympanum
+    /// of an older song plays as it did: each piece's spread written as 0 (stored, whether the
+    /// song held one or not — a new kit's default would scatter), its wires back to 1 (taken
+    /// out: the default) — and nothing else of it, or of any other instrument, moves. A frozen
+    /// target that holds one is re-keyed on load (`freeze::repair`) and stays frozen. A v109
+    /// song keeps what it set.
+    #[test]
+    fn schema_109_leaves_an_older_tympanum_unscattered_and_its_wires_plain() {
+        use cantus_core::inst::tympanum::{SPREAD, SPREAD_KEYS};
+        use cantus_core::inst::NativeSpec;
+        use cantus_core::InstrumentSpec;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        let kits = |text: &str| -> (bool, Vec<(String, NativeSpec)>, Project) {
+            let report = parse(text, true).unwrap();
+            let p = report.file.project;
+            let k = p
+                .tracks
+                .iter()
+                .filter_map(|t| match &t.instrument {
+                    InstrumentSpec::Native(s)
+                        if s.kind == cantus_core::InstrumentKind::AcousticDrums =>
+                    {
+                        Some((t.name.clone(), s.clone()))
+                    }
+                    _ => None,
+                })
+                .collect();
+            (report.integrity_verified, k, p)
+        };
+        // A v108 song whose plain kit stored wires and a spread (the knobs did nothing then).
+        let text = std::fs::read_to_string(dir.join("v108.cantus")).unwrap();
+        let mut v: Value = serde_json::from_str(&text).unwrap();
+        for t in v["project"]["tracks"].as_array_mut().unwrap() {
+            if t["name"] == "Tympanum" {
+                let params = t["instrument"]["params"].as_object_mut().unwrap();
+                params.insert("p1.wires".into(), Value::from(1.7));
+                params.insert("p3.wires".into(), Value::from(0.2));
+                params.insert("p2.spread".into(), Value::from(0.4));
+            }
+        }
+        let (_, old, p) = kits(&serde_json::to_string(&v).unwrap());
+        assert_eq!(old.len(), 2, "the fixture's two kits");
+        for (name, s) in &old {
+            for k in SPREAD_KEYS {
+                assert_eq!(s.params.get(k), Some(&0.0), "{name}: {k}");
+            }
+            assert!(
+                !s.params.keys().any(|k| k.ends_with(".wires")),
+                "{name}: wires back to 1"
+            );
+            assert_eq!(s.get("p1.wires"), 1.0, "{name}");
+        }
+        let plain = &old.iter().find(|(n, _)| n == "Tympanum").unwrap().1;
+        assert_eq!(plain.get("p1.tune"), 2.0, "the rest as it was");
+        assert_eq!(plain.get("b1.3.db"), -6.0);
+        assert_eq!(plain.get("model"), 1.0);
+        let hybrid = &old.iter().find(|(n, _)| n == "Tympanum hybrid").unwrap().1;
+        assert_eq!(hybrid.get("model"), 3.0);
+        // No other instrument gets a spread.
+        let spread_holders = p
+            .tracks
+            .iter()
+            .filter(|t| matches!(&t.instrument, InstrumentSpec::Native(s) if s.is_stored("p0.spread")))
+            .count();
+        assert_eq!(spread_holders, 2);
+        assert!(cantus_core::freeze::consistent(&p).is_ok(), "every frozen key is what it holds");
+        // The v109 fixture: written now, read as written.
+        let text = std::fs::read_to_string(dir.join("v109.cantus")).unwrap();
+        let (verified, now, _) = kits(&text);
+        assert!(verified);
+        let plain = &now.iter().find(|(n, _)| n == "Tympanum").unwrap().1;
+        assert!(SPREAD_KEYS.iter().all(|k| !plain.is_stored(k)));
+        assert_eq!(plain.get("p0.spread"), SPREAD, "a new kit's default");
+        let hybrid = &now.iter().find(|(n, _)| n == "Tympanum hybrid").unwrap().1;
+        assert_eq!(hybrid.get("p1.spread"), 0.5);
+        assert_eq!(hybrid.get("p1.wires"), 1.4);
+        assert_eq!(hybrid.get("p2.spread"), SPREAD);
     }
 
     /// r42 integration — Schema 89 (ADR 0124): a new Tympanum plays model 1 again; a v86–v88
@@ -2846,7 +2963,7 @@ mod tests {
             (report.integrity_verified, n)
         };
         // (r43 tympanum: the newest is 90; r45 roll: 92)
-        let (verified, n) = chorda("v108.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108
+        let (verified, n) = chorda("v109.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100 // r48:motor: 104 // r50:desk: 106 // r51:faces: 108 // r51:tympanum-knobs: 109
         assert!(verified);
         assert_eq!(chorda("v88.cantus").1.get("voicing.felt_bass"), -0.35);
         assert_eq!(n.get("voicing.felt_bass"), -0.35);

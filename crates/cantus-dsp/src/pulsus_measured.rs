@@ -180,6 +180,17 @@ pub(crate) fn split(t: &Table) -> bool {
     t.drum && matches!(t.id, 6 | 7 | 22..=24)
 }
 
+/// Spread's draw: the hit's seed, salted apart from its other streams.
+const SPREAD_SALT: u64 = 0x6A09_E667_F3BC_C908;
+
+/// How far Spread's top (1) lets a hit's tilt stray each way: a sloppy drummer. Fitted, not
+/// published (round 51, `docs/round51/tympanum-knobs/study.md` «Spread's top»): the reference
+/// recordings' centre and off-centre strokes (Virtuosity Drums' snare and toms) taken as the
+/// two ends of a hand that lands anywhere between them put each octave band's hit-to-hit
+/// spread at 0.2–3.2 dB (at the 89 Hz and 11 kHz bands, where the tilt acts most, at most
+/// 1.74 and 2.06 dB); ±0.25 of tilt puts the model's at 1.67 dB there and under it inside.
+pub(crate) const SPREAD_REACH: f32 = 0.25;
+
 /// What a hit asks of a piece.
 #[derive(Copy, Clone, Debug)]
 pub(crate) struct Strike {
@@ -200,6 +211,11 @@ pub(crate) struct Strike {
     /// edge the higher partials and bands rise and the lower fall (3 dB an octave each way
     /// at ±1, about 250 Hz and 1 kHz).
     pub tilt: f32,
+    /// A drum's Spread (r51, ADR 0200), 0 … 1: how far each hit's landing strays from `tilt`
+    /// — each hit at `tilt + SPREAD_REACH · spread · u`, `u` uniform in ±1 drawn from the
+    /// hit's own seed (the same note, the same landing). 0: every hit at `tilt`, to the bit;
+    /// 1: a sloppy drummer ([`SPREAD_REACH`]). A cymbal and a hat ignore it.
+    pub spread: f32,
     /// The model: 5, or 6 — a drum's onset through the stick's contact (`onset`); a cymbal
     /// plays 6 as 5.
     pub gen: u8,
@@ -536,6 +552,13 @@ impl Bank {
         // when the ring is as loud as the hit; none 10 dB under it). A hat's plates do not
         // carry over (a closed stroke chokes them).
         let mut h = *h;
+        if t.drum && h.spread > 0.0 {
+            // Spread (r51): a hand never lands twice on one spot — a drum's hits stray about
+            // the piece's position, each by its own seed's draw (an independent stream: the
+            // bands' and the modes' draws are the hit's as before).
+            let u = Noise::from_seed(h.seed ^ SPREAD_SALT).next();
+            h.tilt = (h.tilt + SPREAD_REACH * h.spread * u).clamp(-1.0, 1.0);
+        }
         // (r42 integration: a model 6 drum too — the bloom is no longer turned off for it; the
         // law e2e's drums, a second apart, ring under its 10 dB, and a re-struck tom kept its
         // level once its bands' noise was the hit's own draw, `Object::hit`)

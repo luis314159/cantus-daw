@@ -521,6 +521,7 @@ fn cost_breakdown() {
                 gain: 1.0,
                 click: 1.0,
                 tilt: 0.0,
+                spread: 0.0,
                 gen: 5,
             })
         };
@@ -611,6 +612,7 @@ fn dump_source() {
                 gain: 1.0,
                 click: 1.0,
                 tilt: 0.0,
+                spread: 0.0,
                 gen: 5,
             });
             let (mut l, mut r) = (vec![0.0f32; 256], vec![0.0f32; 256]);
@@ -672,6 +674,7 @@ fn a_drums_noise_rests_under_its_fundamental_and_its_low_bands_under_its_highs()
             gain: 1.0,
             click: 1.0,
             tilt: 0.0,
+            spread: 0.0,
             gen: 5,
         })
     };
@@ -844,3 +847,66 @@ fn a_table_without_its_burst_and_every_other_with_its_own() {
 // r42:tympanum-real — model 6, the drums' onset.
 #[path = "pulsus_measured_onset_tests.rs"]
 mod onset_tests;
+
+/// r51 (ADR 0200) — Spread: a drum's hit lands at `tilt ± SPREAD_REACH · spread`, drawn from
+/// the hit's own seed. At 0 every hit is the tilt's to the bit (the null test the migration
+/// leans on: an older song's pieces at 0 play as before); above, two hits of one seed are one
+/// sound and two seeds two; a cymbal and a hat never hear it; the landing stays inside the
+/// head (the tilt's ±1).
+#[test]
+fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
+    use super::{Bank, Strike};
+    let play = |table: u8, seed: u64, tilt: f32, spread: f32, gen: u8| {
+        let mut b = Bank::new(SR);
+        b.strike(&Strike {
+            table,
+            bus: 0,
+            vel: 100.0,
+            openness: 0.0,
+            foot: false,
+            seed,
+            ratio: 1.0,
+            decay: 1.0,
+            gain: 1.0,
+            click: 1.0,
+            tilt,
+            spread,
+            gen,
+        });
+        let (mut l, mut r) = (vec![0.0f32; 12_000], vec![0.0f32; 12_000]);
+        b.render(&mut l, &mut r, &mut |_, _, _| {}, 1.0);
+        (l, r)
+    };
+    for gen in [5u8, 6] {
+        // The drums: the studio set's and the jazz set's (kick, snare, a tom).
+        for table in [4u8, 5, 6, 20, 21, 22] {
+            if super::table(table).is_none() {
+                continue;
+            }
+            let at = play(table, 9, 0.3, 0.0, gen);
+            assert!(at.0.iter().any(|x| x.abs() > 1e-4), "table {table} sounds");
+            // Spread 0 is the tilt's own hit, to the bit (a negative spread is no spread).
+            assert!(play(table, 9, 0.3, 0.0, gen) == at, "table {table}: one hit, one sound");
+            assert!(play(table, 9, 0.3, -0.5, gen) == at, "table {table}: below 0 is 0");
+            let a = play(table, 9, 0.3, 1.0, gen);
+            assert!(a != at, "table {table}: spread moves the landing");
+            assert!(a == play(table, 9, 0.3, 1.0, gen), "table {table}: the seed decides");
+            assert!(a != play(table, 10, 0.3, 1.0, gen), "table {table}: two seeds, two");
+        }
+        // The plates and the hat: untouched.
+        for table in [1u8, 2, 3, 17, 18, 19] {
+            if super::table(table).is_none() {
+                continue;
+            }
+            assert!(
+                play(table, 9, 0.3, 1.0, gen) == play(table, 9, 0.3, 0.0, gen),
+                "table {table}: a cymbal ignores Spread"
+            );
+        }
+    }
+    // The landing stays on the head: at the edge, a full spread is the edge or inside it —
+    // the same as a tilt drawn there by hand.
+    let u = super::super::shape::Noise::from_seed(9 ^ super::SPREAD_SALT).next();
+    let landed = (1.0 + super::SPREAD_REACH * u).clamp(-1.0, 1.0);
+    assert!(play(5, 9, 1.0, 1.0, 5) == play(5, 9, landed, 0.0, 5));
+}

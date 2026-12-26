@@ -307,8 +307,71 @@ pub const PIECE_PARAMS: &[InstParamInfo] = &[
     ),
 ];
 
-/// A modelled piece's own scatter of the strike point (`p{n}.spread`'s default).
-pub const SPREAD: f32 = 0.06;
+/// A modelled piece's own scatter of the strike point (`p{n}.spread`'s default): a new
+/// kit's drums land a little apart each hit. Measured (round 51, ADR 0200): the jazz kit's
+/// repeated layers differ 0.36–1.93 dB a band at one strength; the model varies 0.70 dB, and
+/// this — a tilt of ±0.06, the slider's top being a sloppy drummer's ±0.25
+/// (`cantus_dsp::pulsus` `SPREAD_REACH`) — adds at most 0.09 dB at the band edges: inside a
+/// real drum's spread. (0.06 until round 51, when the slider's scale was the tilt itself and
+/// no modelled kit heard it.)
+pub const SPREAD: f32 = 0.24;
+
+/// Every piece's `p{n}.spread` (round 51, ADR 0200). A song from before schema 109 holds
+/// each at 0 (written by its migration): no hit scattered then.
+pub const SPREAD_KEYS: [&str; MAX_PIECES] = ["p0.spread", "p1.spread", "p2.spread", "p3.spread", "p4.spread", "p5.spread", "p6.spread", "p7.spread", "p8.spread", "p9.spread", "p10.spread", "p11.spread", "p12.spread", "p13.spread", "p14.spread", "p15.spread", "p16.spread", "p17.spread", "p18.spread", "p19.spread", "p20.spread", "p21.spread", "p22.spread", "p23.spread", "p24.spread", "p25.spread", "p26.spread", "p27.spread", "p28.spread", "p29.spread", "p30.spread", "p31.spread"];
+
+/// What a file with no schema of its own (a user preset, a kit saved as one, a DAWproject
+/// state) means when a key is absent ([`crate::InstrumentKind::unversioned_firsts`]): model 1
+/// (round 42) and no scatter (round 51 — Spread is heard since ADR 0200; every later file
+/// spells each piece's out).
+pub const UNVERSIONED_FIRSTS: [(&str, f32); 1 + MAX_PIECES] = [
+    ("model", 1.0),
+    ("p0.spread", 0.0),
+    ("p1.spread", 0.0),
+    ("p2.spread", 0.0),
+    ("p3.spread", 0.0),
+    ("p4.spread", 0.0),
+    ("p5.spread", 0.0),
+    ("p6.spread", 0.0),
+    ("p7.spread", 0.0),
+    ("p8.spread", 0.0),
+    ("p9.spread", 0.0),
+    ("p10.spread", 0.0),
+    ("p11.spread", 0.0),
+    ("p12.spread", 0.0),
+    ("p13.spread", 0.0),
+    ("p14.spread", 0.0),
+    ("p15.spread", 0.0),
+    ("p16.spread", 0.0),
+    ("p17.spread", 0.0),
+    ("p18.spread", 0.0),
+    ("p19.spread", 0.0),
+    ("p20.spread", 0.0),
+    ("p21.spread", 0.0),
+    ("p22.spread", 0.0),
+    ("p23.spread", 0.0),
+    ("p24.spread", 0.0),
+    ("p25.spread", 0.0),
+    ("p26.spread", 0.0),
+    ("p27.spread", 0.0),
+    ("p28.spread", 0.0),
+    ("p29.spread", 0.0),
+    ("p30.spread", 0.0),
+    ("p31.spread", 0.0),
+];
+
+/// Whether a file with no schema of its own was written before Spread and Wires were heard
+/// (ADR 0200): it spells out no piece's spread, which every later one does.
+pub fn before_knobs(spec: &crate::NativeSpec) -> bool {
+    !SPREAD_KEYS.iter().any(|k| spec.is_stored(k))
+}
+
+/// A snare's `p{n}.wires` key, if `key` is one.
+pub fn is_wires_key(key: &str) -> bool {
+    key.strip_prefix('p')
+        .and_then(|r| r.strip_suffix(".wires"))
+        .is_some_and(|n| n.parse::<usize>().is_ok_and(|n| n < MAX_PIECES))
+}
 
 /// `m{n}.<field>`: where a modelled kit's mic stands and points (offsets from its place).
 pub const MIC_PARAMS: &[InstParamInfo] = &[

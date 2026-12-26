@@ -595,7 +595,7 @@ fn struck_part(
     }
     let n = pd.index;
     let from = Num::new(-1.0, 1.0, 0.0, "%").pct().signed();
-    let spread = Num::new(0.0, 1.0, 0.06, "%").pct().pm();
+    let spread = Num::new(0.0, 1.0, cantus_core::inst::tympanum::SPREAD, "%").pct().pm();
     let fk = format!("p{n}.pos");
     let sk = format!("p{n}.spread");
     let (fv, sv) = (from.value(spec, &fk), spread.value(spec, &sk));
@@ -774,8 +774,8 @@ fn struck_sliders(
             super::cards::bar_input(app, ui, track, spec, (hit, bar), key, label, *num);
         let from = super::face_parts::origin(spec, key, *num);
         let hot = resp.hovered() || resp.dragged();
-        // Out of use in the kit's state (r51 faces8: a recorded kit, a struck drum, Spread
-        // everywhere for now): the kit's disabled look, the value kept, the help line says why.
+        // Out of use in the kit's state (r51 faces8: a recorded kit, a struck drum, a cymbal's
+        // Spread): the kit's disabled look, the value kept, the help line says why.
         let idle = super::face_parts::idle(spec, key);
         if i == 0 {
             ui.ctx()
