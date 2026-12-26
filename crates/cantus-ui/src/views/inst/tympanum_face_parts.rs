@@ -144,10 +144,18 @@ pub fn cell_widths(parts: &[(f32, f32)], least: f32, gap: f32) -> Vec<f32> {
     cw
 }
 
+/// r51 faces8 — whether the engine does not hear `key` in the kit's present state
+/// ([`super::def::idle_key`]): the control is then drawn out of use (the kit's disabled
+/// state, its words in the dim ink, as the Delay's Feel keys with the free clock), keeps its
+/// value and its gesture, and its help line says why.
+pub fn idle(spec: &NativeSpec, key: &str) -> bool {
+    super::def::idle_key(spec, key).is_some()
+}
+
 /// A value in its well (the board's `vwell`): a sunk ground with its edge, the number in
-/// the mono at 500 (`size` points, ink 1) and its unit (Regular 11, ink 3) 3.5 pt after
-/// it, the pair centred on one baseline.
-pub fn value_well(b: &mut Brush, s: &Style, r: Rect, n: &str, u: &str, size: f32) {
+/// the mono at 500 (`size` points, ink 1 — ink 3 when `dim`, a control out of use) and its
+/// unit (Regular 11, ink 3) 3.5 pt after it, the pair centred on one baseline.
+pub fn value_well(b: &mut Brush, s: &Style, r: Rect, (n, u): (&str, &str), size: f32, dim: bool) {
     let p = Pal::of(s);
     let r = b.snap_rect(r);
     let rad = s.s(3.0);
@@ -172,7 +180,7 @@ pub fn value_well(b: &mut Brush, s: &Style, r: Rect, n: &str, u: &str, size: f32
         Align2::LEFT_CENTER,
         nw + s.s(2.0),
         size,
-        p.ink1,
+        if dim { p.ink3 } else { p.ink1 },
         true,
     );
     if uw > 0.0 {
@@ -210,19 +218,26 @@ pub fn slider(
     (x0, x1, cy): (f32, f32, f32),
     pos: f32,
     from: Option<f32>,
-    hot: bool,
+    (hot, idle): (bool, bool),
 ) {
     let p = Pal::of(s);
+    // Out of use (r51 faces8): the kit's disabled state — no value fill, the thumb at its
+    // alpha — as the knobs draw it.
+    let a = if idle {
+        crate::kit::State::DISABLED.alpha()
+    } else {
+        1.0
+    };
     let half = s.s(TRACK) * 0.5;
     let track = Rect::from_min_max(pos2(x0, cy - half), pos2(x1, cy + half));
     b.rrect(b.snap_rect(track), half, Fill::Solid(p.bar_track));
     let at = x0 + (x1 - x0) * pos.clamp(0.0, 1.0);
     if let Some(f) = from {
-        let a = x0 + (x1 - x0) * f.clamp(0.0, 1.0);
-        if (at - a).abs() > 0.5 {
+        let o = x0 + (x1 - x0) * f.clamp(0.0, 1.0);
+        if !idle && (at - o).abs() > 0.5 {
             let fill = Rect::from_min_max(
-                pos2(a.min(at), track.top()),
-                pos2(a.max(at), track.bottom()),
+                pos2(o.min(at), track.top()),
+                pos2(o.max(at), track.bottom()),
             );
             b.rrect(b.snap_rect(fill), half, Fill::Solid(p.accent));
         }
@@ -232,17 +247,24 @@ pub fn slider(
     b.circle(
         c + vec2(0.0, s.s(1.0)),
         rad,
-        Fill::Solid(with_alpha(sheet::STAGE_SHADE, 0.35)),
+        Fill::Solid(with_alpha(sheet::STAGE_SHADE, 0.35 * a)),
     );
-    b.circle(c, rad, Fill::V(sheet::HEAD_HI, sheet::CHROME_HI));
-    let ring = if hot {
+    b.circle(
+        c,
+        rad,
+        Fill::V(
+            sheet::HEAD_HI.gamma_multiply(a),
+            sheet::CHROME_HI.gamma_multiply(a),
+        ),
+    );
+    let ring = if hot && !idle {
         p.accent
     } else if p.dark {
         p.ink1
     } else {
         p.ink3
     };
-    b.circle_stroke(c, rad - s.s(0.7), s.s(1.4), ring);
+    b.circle_stroke(c, rad - s.s(0.7), s.s(1.4), ring.gamma_multiply(a));
 }
 
 /// A real switch in `r` (the board's 30 × 16): its track bordered; on, the brass with the
@@ -304,7 +326,9 @@ pub fn switch_row(
 ) {
     let p = Pal::of(s);
     let (resp, on) = cards::switch_input(app, ui, track, spec, r, key, false, tip, values, exact);
-    let st = State::of(&resp, on);
+    let mut st = State::of(&resp, on);
+    st.disabled = idle(spec, key);
+    let ink = if st.disabled { p.ink3 } else { p.ink1 };
     with_brush(ui.painter(), |b| {
         let sw = Rect::from_min_size(
             pos2(
@@ -314,16 +338,7 @@ pub fn switch_row(
             SWITCH * s.k,
         );
         let lr = Rect::from_min_max(r.min, pos2(sw.left() - s.s(8.0), r.bottom()));
-        iu::words(
-            b,
-            s,
-            label,
-            lr,
-            Align2::LEFT_CENTER,
-            12.0,
-            W::Regular,
-            p.ink1,
-        );
+        iu::words(b, s, label, lr, Align2::LEFT_CENTER, 12.0, W::Regular, ink);
         switch(b, s, sw, on, st);
     });
 }
@@ -368,7 +383,8 @@ pub fn knob(
         n,
         u,
     } = cards::knob_input(app, ui, track, spec, hit, k.key, k.label, k.num);
-    let st = State::of(&resp, false);
+    let mut st = State::of(&resp, false);
+    st.disabled = idle(spec, k.key);
     with_brush(ui.painter(), |b| {
         iu::words(
             b,
@@ -378,11 +394,11 @@ pub fn knob(
             Align2::CENTER_CENTER,
             11.5,
             W::Regular,
-            p.ink1,
+            if st.disabled { p.ink3 } else { p.ink1 },
         );
         let ks = s.scaled(at.across / KnobSize::Ml.diameter());
         knob::paint(b, at.c, &ks, st, &KnobLook::new(KnobSize::Ml, pos, origin));
-        value_well(b, s, at.well, &n, &u, at.size);
+        value_well(b, s, at.well, (&n, &u), at.size, st.disabled);
     });
 }
 

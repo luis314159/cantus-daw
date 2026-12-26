@@ -774,6 +774,9 @@ fn struck_sliders(
             super::cards::bar_input(app, ui, track, spec, (hit, bar), key, label, *num);
         let from = super::face_parts::origin(spec, key, *num);
         let hot = resp.hovered() || resp.dragged();
+        // Out of use in the kit's state (r51 faces8: a recorded kit, a struck drum, Spread
+        // everywhere for now): the kit's disabled look, the value kept, the help line says why.
+        let idle = super::face_parts::idle(spec, key);
         if i == 0 {
             ui.ctx()
                 .data_mut(|d| d.insert_temp(super::face::struck_slider_id(track), hit));
@@ -789,11 +792,11 @@ fn struck_sliders(
                 right - fx,
                 11.5,
                 W::Regular,
-                p.ink1,
+                if idle { p.ink3 } else { p.ink1 },
             );
-            super::face_parts::slider(b, s, (x0, x1, cy), pos, Some(from), hot);
+            super::face_parts::slider(b, s, (x0, x1, cy), pos, Some(from), (hot, idle));
             let well = Rect::from_min_size(pos2(right - ww, cy - s.s(9.0)), vec2(ww, s.s(18.0)));
-            super::face_parts::value_well(b, s, well, &n, &u, 12.0);
+            super::face_parts::value_well(b, s, well, (&n, &u), 12.0, idle);
         });
     }
 }

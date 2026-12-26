@@ -338,6 +338,7 @@ fn line(
     let bar = Rect::from_min_max(pos2(x0, cy - s.s(2.0)), pos2(x1, cy + s.s(2.0)));
     let (resp, pos, n, u) = cards::bar_input(app, ui, track, spec, (hit, bar), key, label, num);
     let from = fp::origin(spec, key, num);
+    let idle = fp::idle(spec, key);
     with_brush(ui.painter(), |b| {
         say(
             b,
@@ -349,7 +350,7 @@ fn line(
             room,
             WORDS,
             W::Regular,
-            p.ink1,
+            if idle { p.ink3 } else { p.ink1 },
         );
         fp::slider(
             b,
@@ -357,9 +358,9 @@ fn line(
             (x0, x1, cy),
             pos,
             Some(from),
-            resp.hovered() || resp.dragged(),
+            (resp.hovered() || resp.dragged(), idle),
         );
-        fp::value_well(b, s, well, &n, &u, WORDS);
+        fp::value_well(b, s, well, (&n, &u), WORDS, idle);
     });
 }
 
@@ -383,7 +384,11 @@ fn toggle(
     let hit = Rect::from_min_max(pos2(x, top + s.s(22.0)), pos2(end, top + s.s(58.0)));
     let (resp, on) =
         cards::switch_input(app, ui, track, spec, hit, key, true, tip, (0.0, 1.0), false);
-    let st = State::of(&resp, on);
+    let mut st = State::of(&resp, on);
+    // Out of use in the kit's state (a modelled kit and *Never the same hit twice*): the
+    // switch in the kit's disabled state, its words in the dim ink (r51 faces8).
+    st.disabled = fp::idle(spec, key);
+    let ink = if st.disabled { p.ink3 } else { p.ink1 };
     with_brush(ui.painter(), |b| {
         let sw = Rect::from_min_size(pos2(x, top + s.s(31.0)), fp::SWITCH * s.k);
         fp::switch(b, s, sw, on, st);
@@ -403,7 +408,7 @@ fn toggle(
                 room,
                 WORDS,
                 W::Regular,
-                p.ink1,
+                ink,
             );
         }
     });
@@ -442,12 +447,19 @@ fn pedal_row(
             p.ink1,
         );
         let (t0, t1) = fp::travel(s, x0, x1);
-        fp::slider(b, s, (t0, t1, base - s.s(4.0)), open, Some(0.0), false);
+        fp::slider(
+            b,
+            s,
+            (t0, t1, base - s.s(4.0)),
+            open,
+            Some(0.0),
+            (false, false),
+        );
         let well = Rect::from_min_size(
             pos2(x1 + s.s(8.0), base - s.s(13.0)),
             vec2(s.s(WELL_W), s.s(WELL_H)),
         );
-        fp::value_well(b, s, well, &pct, "%", WORDS);
+        fp::value_well(b, s, well, (&pct, "%"), WORDS, false);
     });
     // r51 faces8 reading pass: 6 between neighbours (was 4).
     let gap = s.s(6.0);

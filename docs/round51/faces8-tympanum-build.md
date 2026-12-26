@@ -180,6 +180,18 @@ switch, both faces), the reasons in `face_tympanum.{en,es}.txt` (`tympanum.idle.
 `a_control_the_engine_does_not_hear_says_so_on_the_help_line`. The board has no at-rest
 look for a control, so none was invented.
 
-Seen on the way, not this pass's: `tympanum.room.look_tip` says the floor, walls and rug
-change only the picture, yet `room_geom` reads them into the modelled kit's room
-(`tympanum_unit.rs:449`, `:492`; used at `:368` and, with a Cantus room, `:400`).
+Seen on the way, and corrected after: `tympanum.room.look_tip` («the picture only») is
+right. The face's floor, walls and rug write the room's *look* — the text keys
+`look.floor`/`look.walls`/`look.rug` (`core/inst/room_look.rs:1-15`: «read by no engine»;
+`ui/views/inst/room_card.rs:36-41`). The engine's `room_geom` (`tympanum_unit.rs:449-506`)
+reads the numeric `floor`/`walls`/`rug` parameters (`core/inst/tympanum.rs:229-248`, set
+keys), which nothing in the interface writes (`git grep '"walls"'` finds only the core's
+table and the engine): they are heard only if a song or a tool sets them. The tip stays.
+
+The out-of-use look (the owner's ruling after this table): a control `idle_key` names is
+drawn in the kit's disabled state — `State::disabled`, as the Delay's Feel keys with the free
+clock — on both faces: the knob without its value arc at the state's 45 %
+(`kit/knob.rs:273`), the slider without its fill and its thumb at 45 %, the switch at 45 %;
+its name and its value's number in ink 3 (the board's DIM, the notes' ink: `Pal::ink3` is the
+desk's `quiet`, made 4.5:1 on its ground by `kit/desk_tokens.rs:1155,1292`); the value kept and the gesture live, the help line's reason
+after its words.

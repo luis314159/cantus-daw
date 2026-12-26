@@ -158,7 +158,9 @@ pub(super) fn knob_at(
         n,
         u,
     } = knob_input(app, ui, track, spec, hit, key, label, num);
-    let st = State::of(&resp, false);
+    let mut st = State::of(&resp, false);
+    // r51 faces8 — out of use in the kit's state: the kit's disabled look, the name dim.
+    st.disabled = def::idle_key(spec, key).is_some();
     with_brush(ui.painter(), |b| {
         // r45:polish — the name may reach into the gaps either side of its cell (centred, its
         // neighbours' names are shorter than their cells): «Amortiguación» read
@@ -173,7 +175,7 @@ pub(super) fn knob_at(
             Align2::CENTER_CENTER,
             11.0,
             W::Regular,
-            p.ink2,
+            if st.disabled { p.ink3 } else { p.ink2 },
         );
         knob::paint(b, kc, s, st, &KnobLook::new(size, pos, origin));
         let vr = Rect::from_min_size(
@@ -386,6 +388,8 @@ pub fn bar_row(
         pos2(r.left() + r.width() * 0.62, r.bottom() - s.s(4.0)),
     );
     let (resp, pos, n, u) = bar_input(app, ui, track, spec, (r, bar), key, label, num);
+    // r51 faces8 — out of use in the kit's state: the name dim, the fill the track's.
+    let idle = def::idle_key(spec, key).is_some();
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(r.min, pos2(r.right(), bar.top() - s.s(2.0)));
         words(
@@ -396,12 +400,14 @@ pub fn bar_row(
             Align2::LEFT_CENTER,
             12.0,
             W::Regular,
-            p.ink2,
+            if idle { p.ink3 } else { p.ink2 },
         );
         value_words(b, s, &p, lr, &n, &u, Align2::RIGHT_CENTER);
         b.rrect(b.snap_rect(bar), s.s(1.5), Fill::Solid(p.bar_track));
         let fill = Rect::from_min_max(bar.min, pos2(bar.left() + bar.width() * pos, bar.bottom()));
-        let ink = if resp.hovered() || resp.dragged() {
+        let ink = if idle {
+            p.ink3
+        } else if resp.hovered() || resp.dragged() {
             p.ink1
         } else {
             p.ink2
@@ -576,6 +582,9 @@ fn switch_value(
         (off, on_at),
         exact,
     );
+    // r51 faces8 — out of use in the kit's state: the kit's disabled look, the name dim.
+    let mut st = State::of(&resp, on);
+    st.disabled = def::idle_key(spec, key).is_some();
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(r.min, pos2(sw.left() - s.s(8.0), r.bottom()));
         words(
@@ -586,16 +595,9 @@ fn switch_value(
             Align2::LEFT_CENTER,
             12.0,
             W::Regular,
-            p.ink2,
+            if st.disabled { p.ink3 } else { p.ink2 },
         );
-        crate::views::inspector::look::switch(
-            b,
-            s,
-            sw.right(),
-            sw.center().y,
-            on,
-            State::of(&resp, on),
-        );
+        crate::views::inspector::look::switch(b, s, sw.right(), sw.center().y, on, st);
     });
 }
 
