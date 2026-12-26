@@ -1,1 +1,22 @@
 # Round 51's Organum face (docs/round51/faces7.md).
+face.organum.new = La consola
+face.organum.preamp = Preamp. y expresión
+face.organum.sound = Lo que suena en un {note}
+face.organum.sound_tip = El nivel de cada barra según su posición: 8 es 0 dB y cada paso 3 dB; la percusión normal baja las barras, y la punta tenue es lo que pierden
+face.organum.drawbar = barra
+face.organum.percussion = percusión
+face.organum.db_step = dB · 3 dB por paso
+face.organum.taken = tomada
+face.organum.decay = Cae a −60 dB en {t}
+face.organum.harm_tip = El armónico que golpea la percusión
+face.organum.decay_tip = Cuánto dura la percusión
+face.organum.vol_tip = Normal baja las barras mientras está activa; Suave suena menos y las deja igual
+face.organum.steal_tip = Con la percusión activa, la barra de 1′ calla, como en el instrumento: su contacto alimenta la percusión
+face.organum.through = Pasa por él
+face.organum.through_tip = Si este manual pasa por el vibrato y el coro
+face.organum.vib_tip = Arrastra alrededor o haz clic en una posición; la rueda y las flechas la cambian, doble clic restablece
+face.organum.speed_tip = Los rotores ganan y pierden velocidad a su propio ritmo
+face.organum.brake_tip = Parada, la bocina queda a {deg}° del frente. Arrástrala de lado para girar ese ángulo; doble clic restablece
+face.organum.menu = Menú del editor
+face.organum.menu_tip = Qué muestra el editor y qué cara lleva
+face.organum.macro_page = Macros, página {n} de {of}

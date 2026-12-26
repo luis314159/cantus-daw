@@ -555,6 +555,9 @@ fn shell_body(
         && wavetable::front::on();
     // r51:faces5 — Modulus's algorithm too.
     let algo = spec.kind == InstrumentKind::Fm && app.inst.view == View::Play && fm::algo::on();
+    // r51:faces7 — Organum's console too.
+    let console =
+        spec.kind == InstrumentKind::Organ && app.inst.view == View::Play && organ::console::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
@@ -565,7 +568,8 @@ fn shell_body(
         && !chain
         && !amp
         && !unda
-        && !algo)
+        && !algo
+        && !console)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -605,6 +609,7 @@ fn shell_body(
         || amp
         || unda
         || algo
+        || console
     {
         body_rect
     } else if station {
@@ -654,6 +659,8 @@ fn shell_body(
         View::Play if unda => wavetable::front::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Modulus's algorithm: the board in the window.
         View::Play if algo => fm::algo::view(app, &mut view, track, spec, s, area),
+        // r51:faces7 — Organum's console: the board in the window.
+        View::Play if console => organ::console::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
             egui::ScrollArea::new([least.x > area.width() + 0.5, least.y > area.height() + 0.5])
                 .id_salt(("inst-play", track.0))
@@ -1073,6 +1080,12 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
             "face.unda.new",
         )),
         InstrumentKind::Fm => Some((fm::algo::UNIT, fm::algo::NEW, "face.modulus.new")),
+        // r51:faces7
+        InstrumentKind::Organ => Some((
+            organ::console::UNIT,
+            organ::console::NEW,
+            "face.organum.new",
+        )),
         _ => None,
     }
 }

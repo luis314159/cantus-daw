@@ -332,6 +332,7 @@ fn inst_words_at(
             | InstrumentKind::Bass
             | InstrumentKind::Wavetable
             | InstrumentKind::Fm
+            | InstrumentKind::Organ // r51:faces7
     ) {
         cantus_ui::views::inst::View::Play
     } else {
