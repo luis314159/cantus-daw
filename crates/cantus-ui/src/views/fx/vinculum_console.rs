@@ -415,7 +415,8 @@ fn element(b: &mut Brush, s: &Style, m: &Map, spec: &EffectSpec, gr: f32) {
                 .skin
                 .accent2_in(true)
                 .unwrap_or_else(|| art::c(crate::kit::skin::racks::LENS_RED));
-            parts::vca(b, half, r, (gr / 8.0).clamp(0.0, 1.0), led);
+            // The chip's word at the board's size, whatever the window's.
+            parts::vca(b, half, r, (gr / 8.0).clamp(0.0, 1.0), led, 13.0 * m.k);
         }
     }
     art::glass(b, r, m.k);
@@ -528,7 +529,7 @@ const OWN: [((f32, f32), &str, &str); 3] = [
         "face.vinculum.element.0",
     ),
     (
-        (640.0, 912.0),
+        (520.0, 1012.0),
         "face.vinculum.own.1",
         "face.vinculum.element.1",
     ),

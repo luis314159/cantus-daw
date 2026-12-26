@@ -859,7 +859,8 @@ pub fn bridge(b: &mut Brush, s: &Style, p: &Parts, spec: &EffectSpec, view: &Vie
         ),
         _ => {
             let led = s.skin.accent2_in(true).unwrap_or_else(|| c(pal::LENS_RED));
-            parts::vca(b, s, el, (gr / 8.0).clamp(0.0, 1.0), led)
+            let word = Role::Label.size() * s.k;
+            parts::vca(b, s, el, (gr / 8.0).clamp(0.0, 1.0), led, word)
         }
     }
     art::glass(b, el, k);

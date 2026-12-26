@@ -18,7 +18,7 @@ use crate::kit::color::with_alpha;
 use crate::kit::text::Src;
 use crate::kit::{Brush, Fill, Style};
 use cantus_core::EffectSpec;
-use egui::{pos2, vec2, Align2, Pos2, Rect};
+use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 
 /// The three windows on the board.
 pub const GR: (f32, f32, f32, f32) = (58.0, 112.0, 318.0, 280.0);
@@ -540,6 +540,22 @@ fn transfer(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec, now: 
     }
 }
 
+/// How strong the input's ground is.
+const GROUND: f32 = 0.22;
+
+/// The fill under the input's line, in its `ink`.
+fn ground(ink: Color32) -> Fill<'static> {
+    Fill::Solid(with_alpha(ink, GROUND))
+}
+
+/// How a trace is keyed in the history's legend: its line, dashed, or its filled ground.
+#[derive(Copy, Clone)]
+enum Mark {
+    Line,
+    Dashed,
+    Ground,
+}
+
 /// The last eight seconds: the reduction hanging from the top over the levels.
 fn history(b: &mut Brush, s: &Style, m: &Map, i: &Ink, view: &View, keyed: bool) {
     let (k, p) = (m.k, &i.p);
@@ -602,13 +618,17 @@ fn history(b: &mut Brush, s: &Style, m: &Map, i: &Ink, view: &View, keyed: bool)
     // dashed line only while another strip is the key.
     let words = engraved(11.0, p.vfd_ink, 0.04);
     let top = py - 2.0;
-    let entry = |b: &mut Brush, x: f32, row: f32, key: &'static str, ink, dash: bool| {
+    let entry = |b: &mut Brush, x: f32, row: f32, key: &'static str, ink, mark: Mark| {
         let y = top + 15.0 * row;
         let (a, z) = (m.p(x, y), m.p(x + 12.0, y));
-        if dash {
-            b.dashed(&[a, z], 2.0 * k, ink, 4.5 * k, 3.0 * k);
-        } else {
-            b.segment(a, z, 2.0 * k, ink, false);
+        match mark {
+            Mark::Line => b.segment(a, z, 2.0 * k, ink, false),
+            Mark::Dashed => b.dashed(&[a, z], 2.0 * k, ink, 4.5 * k, 3.0 * k),
+            Mark::Ground => {
+                let (a, z) = (m.p(x, y - 3.5), m.p(x + 12.0, y - 3.5));
+                b.rect(m.r(x, y - 3.5, 12.0, 8.0), ground(ink));
+                b.segment(a, z, 0.9 * k, ink, false);
+            }
         }
         put(
             b,
@@ -621,17 +641,24 @@ fn history(b: &mut Brush, s: &Style, m: &Map, i: &Ink, view: &View, keyed: bool)
         );
         x + 16.0 + text_w(&ctx, s, m, &words, Src::Key(key))
     };
-    entry(b, x0, 0.0, "vinculum.d.gr", p.red, false);
-    let end = entry(b, x0, 1.0, "vinculum.d.output", p.yel, false);
+    entry(b, x0, 0.0, "vinculum.d.gr", p.red, Mark::Line);
+    let end = entry(b, x0, 1.0, "vinculum.d.output", p.yel, Mark::Line);
     // The input where the board has it; closer in when the key's line needs the room.
     let at = if keyed {
         end + 12.0
     } else {
         (end + 12.0).max(x0 + 90.0)
     };
-    let end = entry(b, at, 1.0, "vinculum.d.input", p.vfd_dim, false);
+    let end = entry(b, at, 1.0, "vinculum.d.input", i.behind, Mark::Ground);
     if keyed {
-        entry(b, end + 12.0, 1.0, "vinculum.d.keylevel", p.vfd_ink, true);
+        entry(
+            b,
+            end + 12.0,
+            1.0,
+            "vinculum.d.keylevel",
+            p.vfd_ink,
+            Mark::Dashed,
+        );
     }
     // The line the reduction hangs from.
     b.hline(
@@ -655,8 +682,11 @@ fn history(b: &mut Brush, s: &Style, m: &Map, i: &Ink, view: &View, keyed: bool)
         lines[2][j] = m.p(x, lvl(q.key_db));
         lines[3][j] = m.p(x, red(q.gr));
     }
-    b.polyline(&lines[0][..n], 0.9 * k, with_alpha(p.vfd_dim, 0.8));
-    b.polyline(&lines[1][..n], 1.3 * k, p.yel);
+    // The input is the ground the output stands on: filled, its edge thin and grey.
+    let foot = m.p(0.0, y1).y;
+    b.area(&lines[0][..n], foot, with_alpha(i.behind, GROUND));
+    b.polyline(&lines[0][..n], 0.9 * k, i.behind);
+    b.polyline(&lines[1][..n], 1.6 * k, p.yel);
     if keyed {
         b.dashed(&lines[2][..n], 1.1 * k, p.vfd_ink, 4.0 * k, 3.0 * k);
     }

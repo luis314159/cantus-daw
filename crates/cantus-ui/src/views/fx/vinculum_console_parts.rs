@@ -42,6 +42,8 @@ pub struct Ink {
     pub band_ink: Color32,
     /// The arc of a knob's value on the plate.
     pub arc: Color32,
+    /// The screen's second trace, the input behind the output.
+    pub behind: Color32,
 }
 
 impl Ink {
@@ -62,6 +64,7 @@ impl Ink {
                 well_dim,
                 band_ink,
                 arc: p.acc,
+                behind: behind(&p),
             };
         }
         let c = art::c;
@@ -105,8 +108,16 @@ impl Ink {
             well_dim,
             band_ink,
             arc: ensure_contrast_all(arc, &grounds, 3.2),
+            behind: behind(&p),
         }
     }
+}
+
+/// The input's ink on the screen: the fluorescence nearly out and without its hue, still
+/// 3.4:1 against the glass, so the output in front of it reads first.
+fn behind(p: &VinculumInk) -> Color32 {
+    let glass = [p.vfd, p.vfd_hi, p.vfd_grid];
+    ensure_contrast_all(mix(p.vfd_ink, p.vfd, 0.62), &glass, 3.4)
 }
 
 // ---- words -----------------------------------------------------------------------------
@@ -543,10 +554,17 @@ pub fn step_angle(j: usize, n: usize, spread: f32) -> f32 {
     (-90.0 - spread * 0.5 + spread * j as f32 / (n.max(2) - 1) as f32).to_radians()
 }
 
-/// Where position `j`'s engraved word is centred (board), `half` its half width.
+/// Where position `j`'s engraved word is centred (board), `half` its half width. A long
+/// word under the knob's middle («AUTOMÁTICA») stands beside its mark, not further down:
+/// as low as a short one, so it keeps clear of the control's name under it.
 pub fn step_word((cx, cy): (f32, f32), r: f32, a: f32, half: f32) -> (f32, f32) {
     let d = r + 14.0 + half * a.cos().abs() + 4.0 * a.sin().abs();
-    (cx + d * a.cos(), cy + d * a.sin())
+    let low = (r + 14.0) * a.sin() + 7.0;
+    if d * a.sin() <= low {
+        return (cx + d * a.cos(), cy + d * a.sin());
+    }
+    let out = (d * a.cos().abs()).max((r + 14.0) * a.cos().abs() - 2.0 + half);
+    (cx + out.copysign(a.cos()), cy + low)
 }
 
 // ---- wells -----------------------------------------------------------------------------
@@ -568,7 +586,7 @@ pub fn vwell(
     const H: f32 = 22.0;
     const SIZE: f32 = 12.5;
     /// Between the number and its unit.
-    const UNIT_GAP: f32 = 4.0;
+    const UNIT_GAP: f32 = 3.5;
     let ctx = b.ctx().clone();
     let (nw, uw) = (mono(SIZE, i.p.value), Words::new(11.0, i.well_dim));
     let (num, unit) = match text {

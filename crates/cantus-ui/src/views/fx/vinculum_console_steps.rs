@@ -26,10 +26,26 @@ use egui::{pos2, vec2, Align2, Rect, Sense, Vec2};
 
 /// Every stepped knob's radius (board).
 const R: f32 = 34.0;
-/// The bat's size (board).
-const BAT: f32 = 25.0;
-/// How far over the deck's line the bat stands, so its lower word clears its name.
-const THROW: f32 = -8.0;
+/// A bat's size, how far over the deck's line it stands (so its lower word clears its
+/// name) and how far its words stand from it (board).
+#[derive(Copy, Clone, Debug)]
+struct Bat {
+    size: f32,
+    throw: f32,
+    word: f32,
+}
+
+/// The bat among other controls, and the opto's, which has the deck's middle to itself.
+const BAT: Bat = Bat {
+    size: 25.0,
+    throw: -8.0,
+    word: 42.0,
+};
+const BAT_ALONE: Bat = Bat {
+    size: 31.0,
+    throw: -12.0,
+    word: 50.0,
+};
 /// The size of an engraved position's word.
 const WORD: f32 = 11.0;
 /// Points of drag to a position.
@@ -48,6 +64,8 @@ pub struct Step {
     values: &'static [&'static str],
     /// The degrees its positions spread over; 0 is a bat (down, up).
     spread: f32,
+    /// The bat, when it is one.
+    lever: Bat,
     /// Its well's text in one piece (no unit set apart).
     whole: bool,
 }
@@ -68,6 +86,7 @@ const MODEL: Step = Step {
         "fx.vinculum.model.2",
     ],
     spread: 120.0,
+    lever: BAT,
     whole: true,
 };
 
@@ -87,6 +106,7 @@ const RATIO: Step = Step {
         "fx.vinculum.ratio.2",
     ],
     spread: 120.0,
+    lever: BAT,
     whole: true,
 };
 
@@ -112,6 +132,7 @@ const ATTACK: Step = Step {
         "fx.vinculum.att.5",
     ],
     spread: 250.0,
+    lever: BAT,
     whole: false,
 };
 
@@ -135,6 +156,7 @@ const RELEASE: Step = Step {
         "fx.vinculum.rel.4",
     ],
     spread: 250.0,
+    lever: BAT,
     whole: false,
 };
 
@@ -160,10 +182,11 @@ const TIME: Step = Step {
         "face.vinculum.time.5",
     ],
     spread: 250.0,
+    lever: BAT,
     whole: true,
 };
 
-const fn character(cx: f32) -> Step {
+const fn character(cx: f32, lever: Bat) -> Step {
     Step {
         key: "char",
         name: "fx.vinculum.char",
@@ -172,6 +195,7 @@ const fn character(cx: f32) -> Step {
         words: &["fx.vinculum.char.0", "fx.vinculum.char.1"],
         values: &["fx.vinculum.char.0", "fx.vinculum.char.1"],
         spread: 0.0,
+        lever,
         whole: true,
     }
 }
@@ -179,8 +203,8 @@ const fn character(cx: f32) -> Step {
 /// Each model's stepped controls, left to right.
 pub const OF: [&[Step]; 3] = [
     &[MODEL, RATIO, ATTACK, RELEASE],
-    &[MODEL, character(776.0)],
-    &[MODEL, TIME, character(806.0)],
+    &[MODEL, character(766.0, BAT_ALONE)],
+    &[MODEL, TIME, character(806.0, BAT)],
 ];
 
 impl Step {
@@ -210,8 +234,8 @@ impl Step {
         let half = text_w(ctx, s, m, &w, Src::Key(self.words[j])) * 0.5;
         if self.bat() {
             // Up is Limit, down is Compress, over and under the bat's throw.
-            let dy = if j == 1 { -42.0 } else { 42.0 };
-            return (self.cx, cy + THROW + dy, half);
+            let dy = if j == 1 { -1.0 } else { 1.0 } * self.lever.word;
+            return (self.cx, cy + self.lever.throw + dy, half);
         }
         let a = step_angle(j, self.n(), self.spread);
         let (x, y) = step_word((self.cx, cy), R, a, half);
@@ -234,7 +258,8 @@ pub fn step(
     let (k, n) = (m.k, st.n());
     let c = m.p(st.cx, cy);
     let knob = if st.bat() {
-        Rect::from_center_size(c + vec2(0.0, THROW * k), vec2(BAT * 1.4, BAT * 2.6) * k)
+        let (at, size) = (st.lever.throw, st.lever.size);
+        Rect::from_center_size(c + vec2(0.0, at * k), vec2(size * 1.4, size * 2.6) * k)
     } else {
         Rect::from_center_size(c, Vec2::splat(2.0 * R * k))
     };
@@ -357,7 +382,8 @@ fn face(
         }
     }
     if st.bat() {
-        art::toggle(b, s, c + vec2(0.0, THROW * k), BAT * k, now == 1, hot);
+        let at = c + vec2(0.0, st.lever.throw * k);
+        art::toggle(b, s, at, st.lever.size * k, now == 1, hot);
     } else {
         shadow(b, m, i, c, R);
         skirted(b, m, i, c, R, step_angle(now, st.n(), st.spread), hot);
