@@ -162,6 +162,59 @@ fn the_movement_drawn_is_the_movement_played() {
     }
 }
 
+/// The level drawn under the head is the level the unit gives there, with Start, with Swing
+/// and with both; and the head goes over both cycles of the chart. (`tel::PHASE_L` carries
+/// Start and Swing already: put on a curve that carries them too, they counted twice.)
+#[test]
+fn the_head_stands_where_the_unit_is() {
+    let cases: [&[(&str, f32)]; 4] = [
+        &[("sync", 0.0), ("rate", 3.0)],
+        &[("sync", 0.0), ("rate", 3.0), ("offset", 90.0)],
+        &[("sync", 1.0), ("div", 11.0), ("swing", 0.4)],
+        &[
+            ("sync", 1.0),
+            ("div", 11.0),
+            ("swing", 0.4),
+            ("offset", 200.0),
+        ],
+    ];
+    for case in cases {
+        let mut spec = EffectSpec::new(EffectKind::Tremolo);
+        for (k, v) in [
+            ("mode", 0.0),
+            ("depth", 0.8),
+            ("shape", 0.0),
+            ("spread", 0.0),
+        ] {
+            spec.set(k, v);
+        }
+        for (k, v) in case {
+            spec.set(k, *v);
+        }
+        let ts = cantus_engine::fx::tremor::settings(&spec);
+        let mut d = cantus_dsp::tremor::Tremor::new(48_000.0);
+        d.set(&ts);
+        d.reset();
+        let mut both = [false; 2];
+        for block in 0..400 {
+            let (mut l, mut r) = ([1.0f32; 480], [1.0f32; 480]);
+            d.process(&mut l, &mut r);
+            let mut t = [0.0f32; 64];
+            d.telemetry(&mut t);
+            let (c, base) = tremor::place_at(&ts, &t);
+            assert!((0.0..2.0).contains(&c), "{case:?}: {c}");
+            both[c as usize] = true;
+            let drawn = 0.5 + 0.5 * tremor::movement_at(&ts, base + c).0;
+            assert!(
+                (drawn - l[479]).abs() < 5e-3,
+                "{case:?}, block {block}: {drawn} drawn, {} given",
+                l[479]
+            );
+        }
+        assert_eq!(both, [true; 2], "{case:?}: the head reaches both cycles");
+    }
+}
+
 #[test]
 fn every_factory_preset_names_real_keys_and_is_in_both_languages() {
     for (label, values) in cantus_ui::views::fx::factory_presets(cantus_core::EffectKind::Tremolo) {

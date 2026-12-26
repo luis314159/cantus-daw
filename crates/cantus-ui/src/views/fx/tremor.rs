@@ -23,6 +23,7 @@ use crate::kit::shell::Grid;
 use crate::kit::text::Src;
 use crate::kit::{Function, Style};
 use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
+use cantus_dsp::modfx_clock::tel;
 use cantus_dsp::tremor::{Mode, TremorSettings};
 use egui::{pos2, Rect};
 
@@ -274,6 +275,11 @@ pub fn movement_at(ts: &TremorSettings, c: f64) -> (f32, f32) {
             (gain(lo), gain(hi))
         }
     }
+}
+
+/// Where the unit is on the chart (0 … 2 cycles), and the even cycle the chart starts at.
+pub fn place_at(_ts: &TremorSettings, t: &[f32; 64]) -> (f64, f64) {
+    (f64::from(t[tel::PHASE_L]), 0.0)
 }
 
 /// A mode's picture: a wave under an envelope (tremolo), a ball between two sides (pan),
