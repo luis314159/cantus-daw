@@ -25,7 +25,7 @@ use super::costura_parts::{self as parts, BLACK, WHITE};
 use super::display::{Reading, View};
 use super::{art, objects};
 use crate::kit::board as part;
-use crate::kit::color::{mix, with_alpha};
+use crate::kit::color::{ensure_contrast, mix, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::skin::boards::LoquaxInk;
 use crate::kit::skin::Weight;
@@ -237,6 +237,8 @@ pub(super) fn draw_levels(
         let cols = columns(&spec, &Axis::of(&spec));
         let from = drawing.unwrap_or(pt);
         let (a, z) = (band_at(m, &cols, from.x), band_at(m, &cols, pt.x));
+        // `i` is the band between the two the pointer crossed, its place in the sweep too.
+        #[allow(clippy::needless_range_loop)]
         for i in a.min(z)..=a.max(z) {
             let t = if a == z {
                 1.0
@@ -353,7 +355,8 @@ fn needle(
         Fill::Solid(mix(p.glass, BLACK, 0.35)),
     );
     b.rrect_stroke(m.r(x, y, w, h), 4.0 * k, k, p.g_grid);
-    let (cx, cy, r) = (x + w * 0.5, y + h - 14.0, h - 36.0);
+    // The arc 2 inside the board's (h − 36): «−40» and «0» keep clear of the window's edge.
+    let (cx, cy, r) = (x + w * 0.5, y + h - 14.0, h - 38.0);
     let c = m.p(cx, cy);
     let (a0, a1) = (215f32.to_radians(), 325f32.to_radians());
     let at = |t: f32| a0 + (a1 - a0) * t;
@@ -369,9 +372,17 @@ fn needle(
             p.g_dim,
             false,
         );
+        // The scale's two ends 3 further in along it.
+        let inward = if db <= -40.0 {
+            3.0
+        } else if db >= 0.0 {
+            -3.0
+        } else {
+            0.0
+        };
         let (lx, ly) = (
-            cx + (r + 15.0) * cantus_dsp::math::cos(a),
-            cy + (r + 15.0) * cantus_dsp::math::sin(a),
+            cx + (r + 14.0) * cantus_dsp::math::cos(a) + inward,
+            cy + (r + 14.0) * cantus_dsp::math::sin(a),
         );
         label.put(
             b,
@@ -383,9 +394,16 @@ fn needle(
             Src::Str(text),
         );
     }
+    // The needle from a third of its length out, its pivot under the window's foot as a
+    // VU's is: the word in the lower left never has the needle across it.
     let a = at(swing.clamp(0.0, 1.0));
-    b.segment(c, part::at(c, (r + 2.0) * k, a), 1.8 * k, col, true);
-    b.circle(c, 4.0 * k, Fill::Solid(mix(WHITE, BLACK, 0.82)));
+    b.segment(
+        part::at(c, r * 0.34 * k, a),
+        part::at(c, (r + 2.0) * k, a),
+        1.8 * k,
+        col,
+        true,
+    );
     parts::caps(11.0, ink, Weight::SemiBold, 0.08).put(
         b,
         s,
@@ -466,12 +484,22 @@ fn keyboard(
         );
         let mut t = String::with_capacity(6);
         note_pill(n as f32, &mut t);
-        parts::print(11.0, mix(p.vio_off, BLACK, 0.3), Weight::SemiBold, 0.0).put(
+        // The note rides on a deep violet tag of its own width, light on it: it never runs
+        // over a key's edge and reads at 4.5:1.
+        let fill = mix(p.vio, BLACK, 0.5);
+        let ink = ensure_contrast(WHITE, fill, 4.6);
+        let words = parts::print(11.0, ink, Weight::SemiBold, 0.0);
+        let tw = parts::text_w(b.ctx(), s, m, &words, Src::Str(&t)) + 8.0;
+        let cx = (x + place * kw).clamp(x + tw * 0.5, x + w - 1.0 - tw * 0.5);
+        let tag = m.r(cx - tw * 0.5, y + 20.5, tw, 15.0);
+        b.rrect(tag, 2.0 * k, Fill::Solid(fill));
+        b.rrect_stroke(tag, 2.0 * k, 0.6 * k, BLACK);
+        words.put(
             b,
             s,
             m,
-            (x + place * kw, y + 30.0),
-            kw + 10.0,
+            (cx, y + 30.0),
+            tw,
             Align2::CENTER_CENTER,
             Src::Str(&t),
         );
@@ -826,6 +854,8 @@ pub(super) fn bank(b: &mut Brush, s: &Style, m: &Map, p: &LoquaxInk, now: &Now<'
     // The band levels' bars (drawn by the pointer) and the formant's ticks.
     let bar = mix(p.g_ink, WHITE, 0.4);
     let ratio = cantus_dsp::math::exp2(formant / 12.0);
+    // `i` names the band in its key and in the columns' four arrays.
+    #[allow(clippy::needless_range_loop)]
     for i in 0..n {
         let y = lane_y(spec.get(BAND_KEYS[i]));
         b.hline(

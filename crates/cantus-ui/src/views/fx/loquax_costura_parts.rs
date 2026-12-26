@@ -129,10 +129,13 @@ pub(super) fn value(
     let nw = print(12.5, p.ink, Weight::Medium, 0.0);
     let uw = print(11.0, p.dim, Weight::Medium, 0.0);
     let a = text_w(&ctx, s, m, &nw, Src::Str(num));
+    // 4 points between number and unit (the board's 3 reads glued at 200 %), a third of the
+    // unit's size in text where a larger text size grows the words past the board.
+    let gap = 4.0f32.max(0.36 * 11.0 * m.tk * s.t.text_scale / m.k);
     let z = if unit.is_empty() {
         0.0
     } else {
-        3.0 + text_w(&ctx, s, m, &uw, Src::Str(unit))
+        gap + text_w(&ctx, s, m, &uw, Src::Str(unit))
     };
     let x0 = cx - (a + z) * 0.5;
     nw.put(
@@ -149,7 +152,7 @@ pub(super) fn value(
             b,
             s,
             m,
-            (x0 + a + 3.0, y),
+            (x0 + a + gap, y),
             z + 4.0,
             Align2::LEFT_CENTER,
             Src::Str(unit),
@@ -428,7 +431,9 @@ pub(super) fn chicken(
         let a = part::ang(d);
         b.segment(
             part::at(c, (r + 6.0) * k, a),
-            part::at(c, (r + 12.5) * k, a),
+            // One point past the ticks: long enough to read as the default, short of the
+            // knob's name above it.
+            part::at(c, (r + 10.5) * k, a),
             1.6 * k,
             p.notch,
             false,
@@ -553,7 +558,7 @@ fn knob_face(
         b,
         s,
         m,
-        (kn.cx, kn.top + 11.0),
+        (kn.cx, kn.top + 9.0),
         2.0 * kn.half + 8.0,
         Align2::CENTER_CENTER,
         Src::Key(kn.label),
@@ -682,12 +687,7 @@ pub(super) fn rocker(
             Sense::click(),
         );
         resp.widget_info(|| {
-            egui::WidgetInfo::selected(
-                egui::WidgetType::RadioButton,
-                true,
-                chosen,
-                frame::tr(*word),
-            )
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, chosen, frame::tr(word))
         });
         let learnt = controls::stepped_offer(ui, s, host, rk.key, name, &resp);
         if resp.clicked() && !learnt && !chosen {
@@ -695,7 +695,7 @@ pub(super) fn rocker(
         }
         if resp.hovered() {
             hover = Some(i);
-            hint::set_text(&ctx, name, frame::tr(*word), Caps::NONE);
+            hint::set_text(&ctx, name, frame::tr(word), Caps::NONE);
         }
         x += ws[i];
     }
