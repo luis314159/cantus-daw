@@ -29,6 +29,13 @@ const FLOOR: f32 = 72.0;
 const WALL: f32 = 113.0;
 const BASE: f32 = 204.0;
 const FOOT: f32 = BASE - 6.0;
+/// The pane's inner edges (40 … 1100) less the 16-pt margin: where the cycle's «0» and its
+/// title begin and where the dB scale ends (round 51: the plot and the grid narrowed for
+/// them, the type kept).
+const LEFT: f32 = 56.0;
+const RIGHT: f32 = 1084.0;
+/// Where the valves' grid ends, 6 pt before the widest scale figure («−72», 20 pt at 11).
+const GRID_END: f32 = 1058.0;
 /// The middle of the row of words under the pane's two halves (the cycle's legend, the
 /// valves' numbers).
 const UNDER: f32 = GLASS_BOTTOM - 7.0;
@@ -133,11 +140,12 @@ fn legend(b: &mut Brush, m: &Map, at: (f32, f32), align: Align2, key: &str, ink:
 /// One cycle: the note going in and coming out.
 fn cycle(b: &mut Brush, m: &Map, ink: &Ink, shown: &Shown<'_>) {
     const N: usize = 240;
-    let (x0, x1, y0, y1) = (58.0f32, 352.0f32, 100.0f32, 204.0f32);
+    // The plot starts 11 pt in from the margin: room for its «0» and 4 pt beside it.
+    let (x0, x1, y0, y1) = (LEFT + 11.0, 352.0f32, 100.0f32, 204.0f32);
     legend(
         b,
         m,
-        (x0, 82.),
+        (LEFT, 82.),
         Align2::LEFT_CENTER,
         "fragor.cycle",
         ink.label,
@@ -311,7 +319,7 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
         let y = TOP + (BOTTOM - TOP) * (-db / FLOOR);
         b.hline(
             m.p(394., 0.).x,
-            m.p(1062., 0.).x,
+            m.p(GRID_END, 0.).x,
             m.p(0., y).y,
             px,
             with_alpha(ink.grid, 0.65),
@@ -320,7 +328,7 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
             word(
                 b,
                 m,
-                m.p(1090., y),
+                m.p(RIGHT, y),
                 Align2::RIGHT_CENTER,
                 Src::Str(s),
                 11.0,
@@ -365,7 +373,7 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
     }
     if shown.empty {
         let plate = c(head.glass.mid);
-        let at = m.p((394. + 1062.) * 0.5, (WALL + BASE) * 0.5);
+        let at = m.p((394. + GRID_END) * 0.5, (WALL + BASE) * 0.5);
         let w = m.l(280.0);
         let r = Rect::from_center_size(at, vec2(w, m.l(28.0)));
         b.rrect(r, m.l(6.0), Fill::Solid(plate));

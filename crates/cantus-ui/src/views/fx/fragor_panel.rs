@@ -61,6 +61,15 @@ fn jewel(b: &mut Brush, m: &Map, p: Pos2, glow: f32) {
 /// Where the panel's middle row lies: the jewel and the wordmark (the knobs' centres are
 /// 2 pt lower, `PANEL_KNOB`).
 const ROW: f32 = PANEL_TOP + 54.0;
+/// The panel's lower row's one baseline, 98 pt under its top (334): the knobs' values, the
+/// slide's rates and the meters' scales all stand on it (the owner's rule for polish over
+/// the board's three).
+const BASE: f32 = 98.0;
+/// A word's middle (where `word` centres it) for its baseline to fall on `BASE`: the kit's
+/// Plex faces set the baseline 0.375 em under the middle of their line.
+const fn on_base(px: f32) -> f32 {
+    BASE - 0.375 * px
+}
 /// The wordmark's place after the jewel: from 18 pt past its centre to 96 pt past it — on
 /// the open panel, 12 pt before the separator at 476.
 const MARK: (f32, f32) = (18.0, 96.0);
@@ -193,7 +202,7 @@ fn meter(b: &mut Brush, m: &Map, panel: &Panel, (x0, x1): (f32, f32), key: &str,
         word(
             b,
             m,
-            m.p(x0 + at, PANEL_TOP + 82.),
+            m.p(x0 + at, PANEL_TOP + on_base(11.5)),
             align,
             Src::Str(label),
             11.5,
@@ -244,7 +253,7 @@ pub(super) const PANEL_KNOB: Chicken = Chicken {
     h: PANEL_H,
     name: 9.5,
     knob: 56.0,
-    value: 93.5,
+    value: on_base(12.5),
     px: 12.5,
     scale: 1.35,
     collar: true,
@@ -528,11 +537,21 @@ fn stepped(
     let rest = (rest.round().max(0.0) as usize).min(n - 1);
     let resp = ui.interact(area, ui.id().with(("fragor-amp", key)), Sense::click());
     let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
+    // A click is a step of its own, left open (the gesture `key`) so the double-click it may
+    // begin folds into it: the double-click's reset joins the step and closes it, and one
+    // undo returns the value from before its first click. A new click closes the step an
+    // earlier one left open (as batch 7's Arcus pads do).
+    let double = resp.double_clicked();
+    let click = resp.clicked() && !double && !resp.triple_clicked();
+    if click {
+        host.end_gesture();
+    }
     let mut next = now;
-    if resp.double_clicked() && !learnt {
+    let mut keyed = false;
+    if double && !learnt {
         // A double-click takes it to its default, as a knob's does.
         next = rest;
-    } else if resp.clicked() && !learnt {
+    } else if click && !learnt {
         if let Some(p) = resp.interact_pointer_pos() {
             next = pick(p, now);
         }
@@ -541,14 +560,20 @@ fn stepped(
         ui.input(|i| {
             if i.key_pressed(egui::Key::ArrowLeft) {
                 next = now.saturating_sub(1);
+                keyed = true;
             }
             if i.key_pressed(egui::Key::ArrowRight) {
                 next = (now + 1).min(n - 1);
+                keyed = true;
             }
         });
     }
     if next != now {
-        host.set(key, next as f32, None);
+        // An arrow's step is a change of its own; a click's joins its gesture.
+        host.set(key, next as f32, if keyed { None } else { Some(key) });
+    }
+    if double {
+        host.end_gesture();
     }
     let word = frame::tr(choices[next]);
     resp.widget_info(|| {
@@ -624,7 +649,7 @@ fn slide(ui: &mut egui::Ui, s: &Style, host: &mut dyn FxHost, m: &Map, panel: &P
             let r = word(
                 b,
                 m,
-                m.p(cx + (i as f32 - 1.0) * 36.0, PANEL_TOP + 87.5),
+                m.p(cx + (i as f32 - 1.0) * 36.0, PANEL_TOP + on_base(12.5)),
                 Align2::CENTER_CENTER,
                 Src::Key(key),
                 12.5,
@@ -632,9 +657,11 @@ fn slide(ui: &mut egui::Ui, s: &Style, host: &mut dyn FxHost, m: &Map, panel: &P
                 if on { ink } else { dim },
                 false,
             );
-            // The chosen rate underlined: told by more than its ink.
+            // The chosen rate underlined, 2.5 pt under the baseline: told by more than
+            // its ink.
             if on {
-                b.hline(r.left(), r.right(), r.bottom(), m.l(1.4), ink);
+                let y = m.p(0., PANEL_TOP + BASE + 2.5).y;
+                b.hline(r.left(), r.right(), y, m.l(1.4), ink);
             }
         }
     });

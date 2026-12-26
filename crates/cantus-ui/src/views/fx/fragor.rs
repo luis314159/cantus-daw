@@ -189,12 +189,15 @@ pub fn framed(
 /// Fragor's editor on any host (ADR 0020): Cantus's window, or a plug-in window inside
 /// another DAW.
 pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame::Out {
-    let tel = host.telemetry();
+    let tel = fresh(host.telemetry());
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     use cantus_dsp::fragor::telemetry as t;
     let lat = tel[t::LATENCY];
     let chip = [chips.latency(lat, sr)];
+    // The meters fall 1.5 dB a frame to what is read; while one is still above it a frame
+    // is asked for, and once both sit on it none is (round 51: at rest nothing repaints).
+    let mut falling = false;
     for (m, slot) in st.meters.0.iter_mut().zip([t::IN_PEAK, t::OUT_PEAK]) {
         let v = tel[slot].max(-90.0);
         *m = if v > *m {
@@ -202,6 +205,10 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         } else {
             (*m - 1.5).max(v).max(-90.0)
         };
+        falling |= *m > v;
+    }
+    if falling {
+        ui.ctx().request_repaint();
     }
     let out_db = [st.meters.0[1], st.meters.0[1]];
     // The ⋯ menu: the face (round 49) and, on the head, its panel and its ends; then the
@@ -245,6 +252,29 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     }
     st.menu = Some((key, more, acts));
     out
+}
+
+/// Silence in Fragor's telemetry: the peaks at the floor (−120 dBFS), the input's linear
+/// peak at zero — nothing flows in the cables, lights a lamp or reads on a meter.
+pub(super) fn silence(tel: &mut [f32; 64]) {
+    use cantus_dsp::fragor::telemetry as t;
+    tel[t::IN_PEAK] = -120.0;
+    tel[t::OUT_PEAK] = -120.0;
+    tel[t::IN_LINEAR] = 0.0;
+    for p in &mut tel[t::PEDAL_PEAK..t::PEDAL_PEAK + 5] {
+        *p = -120.0;
+    }
+}
+
+/// The telemetry as the face reads it: a report that is not fresh — no block counted, as an
+/// editor the engine does not analyse gets (ADR 0161: all zeros, which would read 0 dBFS) —
+/// reads as silence, so a second window neither shows full meters nor repaints for ever.
+fn fresh(mut tel: [f32; 64]) -> [f32; 64] {
+    use cantus_dsp::fragor::telemetry as t;
+    if tel[t::BLOCKS] <= 0.0 {
+        silence(&mut tel);
+    }
+    tel
 }
 
 /// The side column's width at 100 %.
@@ -503,7 +533,15 @@ fn board_ui(
         } else {
             0.0
         };
-        st.glow[m] += (target - st.glow[m]) * 0.35;
+        // Eased toward its target while a frame is asked for, then set on it: a lamp at
+        // rest asks for none (round 51).
+        let d = target - st.glow[m];
+        if d.abs() > 1e-3 {
+            st.glow[m] += d * 0.35;
+            ui.ctx().request_repaint();
+        } else {
+            st.glow[m] = target;
+        }
     }
     let hot = st.hot;
     let gate_on = spec.get("gate") > cantus_core::fx::fragor::GATE_OFF_DB;

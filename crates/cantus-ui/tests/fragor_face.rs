@@ -280,6 +280,113 @@ fn the_head_keeps_every_control_and_the_face_is_the_users() {
     unit_view::set_views(std::iter::empty());
 }
 
+/// The editor run frame by frame at 60 frames a second of simulated time, so egui tells a
+/// double-click (two clicks within 0.3 s) from two clicks — `shoot_events` moves a quarter
+/// second a frame.
+struct Clock {
+    ctx: egui::Context,
+    t: f64,
+}
+
+impl Clock {
+    fn new() -> Clock {
+        Clock { ctx: ctx(), t: 0.0 }
+    }
+
+    fn frame(&mut self, app: &mut CantusApp, events: Vec<Event>) {
+        self.t += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size())),
+            time: Some(self.t),
+            predicted_dt: 1.0 / 60.0,
+            events,
+            ..Default::default()
+        };
+        let _ = self.ctx.run_ui(input, |ui| {
+            let c = ui.ctx().clone();
+            views::fx::window(app, &c)
+        });
+    }
+
+    fn idle(&mut self, app: &mut CantusApp, frames: usize) {
+        for _ in 0..frames {
+            self.frame(app, Vec::new());
+        }
+    }
+
+    fn click(&mut self, app: &mut CantusApp, at: Pos2) {
+        self.frame(app, vec![Event::PointerMoved(at)]);
+        self.frame(app, vec![press(at, true)]);
+        self.frame(app, vec![press(at, false)]);
+        self.idle(app, 2);
+    }
+
+    /// A second of quiet first (egui counts a click as the third of a triple when the one
+    /// before the last came within 0.6 s), then two clicks 1/60 s apart.
+    fn double_click(&mut self, app: &mut CantusApp, at: Pos2) {
+        self.idle(app, 60);
+        self.frame(app, vec![Event::PointerMoved(at)]);
+        for _ in 0..2 {
+            self.frame(app, vec![press(at, true)]);
+            self.frame(app, vec![press(at, false)]);
+        }
+        self.idle(app, 2);
+    }
+}
+
+/// A double-click on the head's oversampling slide and on its channels' toggle takes each to
+/// its default in ONE undo step, the click that began it included: one undo returns the
+/// value from before its first click (round 51, the reading pass's ruling; batch 7's Arcus
+/// pads fold the same way). On the boot path's app.
+#[test]
+fn a_double_click_on_the_slide_and_the_toggle_is_one_step() {
+    let _theme_turn = theme_turn();
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("CANTUS_DATA_DIR", data.path());
+    std::fs::create_dir_all(cantus_ui::app::config_dir()).unwrap();
+    unit_view::set_views(std::iter::empty());
+    let mut app = assemble();
+    let (strip, effect) = open(&mut app);
+    let value =
+        |app: &CantusApp, key: &str| app.project().effect(strip, effect).unwrap().spec.get(key);
+    let steps = |app: &CantusApp| app.bus.history().len();
+    let mut clock = Clock::new();
+    clock.idle(&mut app, 10);
+    assert!(views::fx::fragor::shows_head());
+
+    // The slide: 8x by a click, then a double-click on 2x — its default (4x), one step.
+    assert_eq!(value(&app, "os"), 1.0, "a new Fragor oversamples 4x");
+    clock.click(&mut app, pos2(585.0, 290.0));
+    assert_eq!(value(&app, "os"), 2.0, "a click takes the slide to 8x");
+    let before = steps(&app);
+    clock.double_click(&mut app, pos2(512.0, 290.0));
+    assert_eq!(value(&app, "os"), 1.0, "the double-click: its default");
+    assert_eq!(steps(&app), before + 1, "the double-click is one step");
+    app.undo();
+    assert_eq!(
+        value(&app, "os"),
+        2.0,
+        "one undo: the value before the double-click's first click"
+    );
+
+    // The toggle: Mono by a click on its right, then a double-click on its boss — the first
+    // click flips it, the second takes it to its default (Stereo); one step.
+    clock.idle(&mut app, 60);
+    clock.click(&mut app, pos2(720.0, 291.0));
+    assert_eq!(value(&app, "mono"), 1.0, "a click takes the toggle to Mono");
+    let before = steps(&app);
+    clock.double_click(&mut app, pos2(690.0, 291.0));
+    assert_eq!(value(&app, "mono"), 0.0, "the double-click: its default");
+    assert_eq!(steps(&app), before + 1, "the double-click is one step");
+    app.undo();
+    assert_eq!(
+        value(&app, "mono"),
+        1.0,
+        "one undo: the value before the double-click's first click"
+    );
+    unit_view::set_views(std::iter::empty());
+}
+
 /// Every text a frame of the window paints: its words (as set) and where.
 fn painted(
     app: &mut CantusApp,

@@ -192,14 +192,8 @@ pub(super) fn head_body(
     let bypassed = host.bypassed() == Some(true);
     let quiet;
     let tel = if bypassed {
-        use cantus_dsp::fragor::telemetry as t;
         let mut q = *tel;
-        q[t::IN_PEAK] = -120.0;
-        q[t::OUT_PEAK] = -120.0;
-        q[t::IN_LINEAR] = 0.0;
-        for p in &mut q[t::PEDAL_PEAK..t::PEDAL_PEAK + 5] {
-            *p = -120.0;
-        }
+        super::silence(&mut q);
         quiet = q;
         &quiet
     } else {
