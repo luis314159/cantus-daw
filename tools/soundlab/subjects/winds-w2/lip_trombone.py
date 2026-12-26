@@ -1539,6 +1539,11 @@ for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34
 TB_VERSIONS["v95"] = dict(TB_VERSIONS["v93"], lip_lift={"positions": (4, 5, 6), "cap": 181.0})
 for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
     TB_VERSIONS[f"v95r{_k}"] = dict(TB_VERSIONS["v95"], seed_offset=_o)
+# v89 on v93 (34.11): v89's note table and start splice with v93's slide cures, to tell whether
+# v89's one silent B-flat 2 pp seed (survey seed 23, seeding 1) is v89's lip or v74's missing cure.
+TB_VERSIONS["v89sh"] = dict(TB_VERSIONS["v93"], note_table=_t89)
+TB_VERSIONS["v89s"] = dict(TB_VERSIONS["v89sh"], start_splice={
+    "base": "v89sh", "t0": 0.12, "t1": 0.15, "over": {"pp": {"lip_gain": {46: 3.0}}}})
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
