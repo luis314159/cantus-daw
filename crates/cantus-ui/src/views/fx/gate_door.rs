@@ -49,6 +49,20 @@ const KEY_P: (f32, f32) = (800.0, 186.0);
 const PILOTS: (f32, f32, f32, f32) = (920.0, 46.0, 66.0, 278.0);
 /// The small knobs' radius: 44 points across (the board's pass 6).
 const SMALL_R: f32 = 22.0;
+/// How far a word stands inside its panel's inner moulding: the door's wells' margin.
+const FIELD_PAD: f32 = 7.0;
+
+/// The span a panel's words may take (board x), for the deck's panel holding `x`: its
+/// inner moulding (5 points in) less [`FIELD_PAD`] each side.
+fn field_of(x: f32) -> (f32, f32) {
+    [STYLE_P, DOOR_P, TIME_P, KEY_P]
+        .into_iter()
+        .find(|&(px, pw)| (px..=px + pw).contains(&x))
+        .map_or((f32::NEG_INFINITY, f32::INFINITY), |(px, pw)| {
+            (px + 5.0 + FIELD_PAD, px + pw - 5.0 - FIELD_PAD)
+        })
+}
+
 /// How long the glass may wait for the next sounding column before the face rests.
 const STALE_S: f64 = 0.25;
 
@@ -211,7 +225,7 @@ pub(super) fn caps(size: f32, color: Color32, track: f32) -> Words {
 }
 
 /// Capitals that fit `avail` board points (a language's longer word): the board's
-/// tracking; else none; else a half point smaller (never under 11).
+/// tracking; else half of it; else none; else a half point smaller (never under 11).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn fit_caps(
     b: &Brush,
@@ -223,9 +237,11 @@ pub(super) fn fit_caps(
     src: Src<'_>,
     avail: f32,
 ) -> Words {
-    let w = caps(size, color, track);
-    if text_w(b, s, m, &w, src) <= avail {
-        return w;
+    for t in [track, track * 0.5] {
+        let w = caps(size, color, t);
+        if text_w(b, s, m, &w, src) <= avail {
+            return w;
+        }
     }
     let w = caps(size, color, 0.0);
     if text_w(b, s, m, &w, src) <= avail || size <= 11.0 {
@@ -907,6 +923,9 @@ fn knobs(
     hits: &mut Hits,
 ) {
     let y = DECK_Y;
+    // The inline column: the board's x 440, 3 points left so the longer names (Spanish
+    // «TRANSICIÓN») keep the board's 11.5 points within their wells' width.
+    const INLINE_X: f32 = 437.0;
     let mut thr = column(
         "thr",
         "fx.gate.thr",
@@ -944,9 +963,9 @@ fn knobs(
     let mut all: Vec<Knob> = vec![
         thr,
         range,
-        inline("hyst", "fx.gate.hyst", 440.0, y + 78.0),
-        inline("ratio", "fx.gate.ratio", 440.0, y + 142.0),
-        inline("knee", "fx.gate.knee", 440.0, y + 206.0),
+        inline("hyst", "fx.gate.hyst", INLINE_X, y + 78.0),
+        inline("ratio", "fx.gate.ratio", INLINE_X, y + 142.0),
+        inline("knee", "fx.gate.knee", INLINE_X, y + 206.0),
         time("att", "fx.gate.att", 0),
         time("hold", "fx.gate.hold", 1),
         time("rel", "fx.gate.rel", 2),
@@ -1042,11 +1061,18 @@ fn cell(
     };
     let k = m.k;
     let (cx, cy) = kn.c;
-    // The inline names end at the panel's moulding; the column names at their cell's edge.
-    let avail = if kn.inline { 82.0 } else { kn.cell.2 + 4.0 };
+    // The inline names end where their wells do, FIELD_PAD inside the panel's moulding;
+    // the column names keep to their cell, and to the panel's field: up to 2 points off
+    // their knob's centre where the field ends nearer than the cell.
+    let (f0, f1) = field_of(cx);
+    let lx = cx + kn.r + 12.0;
+    let avail = if kn.inline {
+        f1 - lx
+    } else {
+        (kn.cell.2 + 4.0).min(2.0 * ((cx - f0).min(f1 - cx) + 2.0))
+    };
     let name = fit_caps(b, s, m, 11.5, p.label, 0.10, Src::Key(kn.label), avail);
     if kn.inline {
-        let lx = cx + kn.r + 12.0;
         name.put(
             b,
             s,
@@ -1057,13 +1083,15 @@ fn cell(
             Src::Key(kn.label),
         );
     } else {
+        let half = text_w(b, s, m, &name, Src::Key(kn.label)) * 0.5;
+        let nx = cx.clamp(f0 + half, (f1 - half).max(f0 + half));
         name.put(
             b,
             s,
             m,
             // 2 points over the board's (r51, Modulus's second pass): the top tick of its
             // scale 0.3 em or more under the letters at every scale («ticked»).
-            (cx, kn.cell.1 + 2.0 + 9.0),
+            (nx, kn.cell.1 + 2.0 + 9.0),
             kn.cell.2 + 20.0,
             Align2::CENTER_CENTER,
             Src::Key(kn.label),
@@ -1129,7 +1157,36 @@ fn style_panel(
     let k = m.k;
     let face = &mut st.door;
     let y = DECK_Y;
-    let (cx, cy, r) = (115.0f32, y + 90.0, 24.0f32);
+    let (cy, r) = (y + 90.0, 24.0f32);
+    // The board's rotary sits at x 115; a language's longer word («Ascendente») moves it
+    // toward the other side until every word stands FIELD_PAD inside the moulding, as far
+    // as that side's words allow (each measured chosen, its semi-bold, so it never moves
+    // on a click).
+    let cx = {
+        let (f0, f1) = field_of(115.0);
+        let (mut over, mut room) = (0.0f32, f32::INFINITY);
+        let (mut over_l, mut room_r) = (0.0f32, f32::INFINITY);
+        let semi = sans(11.5, p.label, Weight::SemiBold);
+        with_brush(ui.painter(), |b| {
+            for (i, key) in super::STYLE_KEYS.iter().enumerate() {
+                let (_, cs) = cantus_dsp::math::sin_cos(part::ang(i as f32 / 5.0));
+                let lx = 115.0 + (r + 15.0) * cs;
+                let w = text_w(b, s, m, &semi, Src::Key(key));
+                let (a, z) = if cs < -0.25 {
+                    (lx - w, lx)
+                } else if cs > 0.25 {
+                    (lx, lx + w)
+                } else {
+                    (lx - w * 0.5, lx + w * 0.5)
+                };
+                over = over.max(z - f1);
+                room = room.min(a - f0);
+                over_l = over_l.max(f0 - a);
+                room_r = room_r.min(f1 - z);
+            }
+        });
+        115.0 - over.min(room.max(0.0)) + over_l.min(room_r.max(0.0))
+    };
     let idx = gs.style.index();
     let name = host
         .spec()
