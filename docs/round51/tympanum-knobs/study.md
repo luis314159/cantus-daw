@@ -225,3 +225,22 @@ each stroke's error the RMS of (predicted − real) in dB. **It passes when both
    octave 2–4, 4–8 and 8–16 kHz and the same times, is within 3 dB in every octave.
 
 If it fails, Wires is live on the jazz kit only and rests on the studio kit, saying so.
+
+**Result (`wires_transfer.py`, `wires-transfer.json`): it fails, so the studio kit's Wires
+rests.** VSCO's on and off strokes of one dynamic name are not one strength (its `v3` off
+stroke's stick stands 12 dB over its `v3` on stroke's), so each on stroke is compared with
+the off strokes interpolated at its stick level, as the jazz pair is measured; its two
+softest on strokes fall under the off strokes' range and are left out (eight compared).
+
+1. Median error 7.3 dB against the real off strokes' neighbouring dynamics' 9.1 dB (v1–v3,
+   v3–v5; with v5–v6 too, 9.1): **passes** — the prediction is closer than the next dynamic.
+2. The wires' part, predicted − real, averaged over the eight strokes: 2–4 kHz **−6.7 dB**,
+   4–8 kHz −0.7 dB, 8–16 kHz +3.0 dB (single strokes up to 8.9 dB): **fails** at 2–4 kHz —
+   VSCO's wires add 11–15 dB there, the jazz snare's 6–8 dB.
+
+Two snares' wires differ by more than the bar allows in the octave where a snare's crack
+lives, so a third snare's (DRSKit's) wires cannot be had from the jazz one honestly. **Wires
+is live on the jazz kit only**; on the studio kit the knob rests, drawn out of use, its tip
+saying why (*the studio kit's snare was recorded with its wires on only*). What would make it
+live there: a snares-off recording of the studio snare (DRSKit has none), or a struck snare
+(model 7, whose wires are physical).
