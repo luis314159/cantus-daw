@@ -1,8 +1,16 @@
 # La cara nueva de Impetus (ronda 51, a la manera del ADR 0190): dos perillas
 face.impetus.new = Dos perillas
-face.impetus.hit = Un golpe a través
+face.impetus.test_hit = Golpe de prueba
+face.impetus.live = En vivo, 3 segundos
 face.impetus.in = Entrada
 face.impetus.out = Salida
 face.impetus.change = Cambio
 face.impetus.m_in = Ent.
 face.impetus.m_out = Sal.
+face.impetus.most_least = Ganancia, máx. / mín.
+face.impetus.gain_short = Gan.
+face.impetus.now = ahora
+face.impetus.softer = Suave
+face.impetus.harder = Duro
+face.impetus.shorter = Corto
+face.impetus.longer = Largo

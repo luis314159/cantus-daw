@@ -112,23 +112,39 @@ fn tonsor_inks_hold() {
 fn impetus_inks_hold() {
     for (room, p) in rooms(&IMPETUS_ROOMS, ImpetusPal::between) {
         let f = "impetus";
+        // The plate where its light makes it palest, and the lit key where it is darkest.
+        let plate = mix(p.plate, p.white, 0.05);
+        let key = mix(p.lime, p.black, 0.14);
         for (what, ink, ground) in [
-            ("label on the card", p.label, p.card),
-            ("dim words on the card", p.dim, p.card),
+            ("label on the plate", p.label, plate),
+            ("dim words on the plate", p.dim, plate),
+            ("scale on the plate", p.scale, plate),
             ("value in its well", p.ink, p.well),
-            ("attack in its well", p.acc_t, p.well),
-            ("sustain in its well", p.sus_t, p.well),
-            ("words on the glass", p.g_label, p.glass_b),
-            ("dim words on the glass", p.g_dim, p.glass_b),
-            ("band key not chosen", p.label, p.btn1),
-            ("band key chosen", p.lamp_ink, p.acc_d),
+            ("unit in its well", p.dim, p.well),
+            ("what adds in its well", p.acc_t, p.well),
+            ("what takes in its well", p.sus_t, p.well),
+            ("the key", p.label, p.btn0),
+            ("the key lit", p.lit_ink, key),
+            ("words on the glass", p.g_dim, p.glass_t),
+            ("figures on the glass", p.g_ink, p.glass_t),
+            ("the legend on the glass", p.legend, p.glass_t),
+            ("what adds on the glass", p.lime, p.glass_t),
+            ("what takes on the glass", p.violet, p.glass_t),
+            ("the difference's tag", p.badge_ink, p.badge),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("scale on the card", p.scale, p.card),
-            ("output on the glass", p.acc_d, p.glass_b),
-            ("cut on the glass", p.sus_d, p.glass_b),
+            ("scale out of use on the plate", p.scale_dim, plate),
+            ("the arc that adds on the plate", p.acc, plate),
+            ("the arc that takes on the plate", p.sus, plate),
+            (
+                "the input's body on the glass",
+                mix(p.glass_t, p.body, 0.70),
+                p.glass_t,
+            ),
+            ("the input's edge on the glass", p.in_line, p.glass_t),
+            ("the gain's zero on the glass", p.zero, p.glass_t),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }

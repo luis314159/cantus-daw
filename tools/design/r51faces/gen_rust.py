@@ -36,17 +36,21 @@ EXTRA = {
                    nut2="#565c64", nut_edge="#1a1715", hole0="#0a0808", hole1="#3b3634",
                    lever0="#fbfcfd", lever1="#b4bac1", lever2="#6b727b", lever_edge="#26221f",
                    tip1="#c3c9cf", tip2="#737a83", black="#000000", white="#ffffff"),
-    "impetus": dict(skirt0="#d6d9cf", skirt1="#a3a79a", skirt2="#6c7064", head0="#55574f",
-                    head1="#1d1e1b", head2="#0a0a09", head_line="#f4f5ef", glass_edge="#050605",
-                    hit_in="#9aa093", lamp_ink="#1c2410", meter_bg="#070806", meter_off="#1a1e18",
-                    amber="#ffd24d", red="#ff5a48", tag="#0c0f0d", black="#000000", white="#ffffff"),
+    "impetus": dict(in_line="#c4cabb", legend="#dfe3d6", zero="#6b7565", bezel0="#262822",
+                    bezel1="#14150f", bezel2="#0c0d0a", skirt0="#dfe2d8", skirt1="#a9ad9f",
+                    skirt2="#6a6e62", skirt_edge="#0d0e0b", ring="#33362e", head0="#4d4f48",
+                    head1="#22231f", head2="#0b0c0a", head_edge="#050505", hollow0="#0e0f0d",
+                    hollow1="#3b3d37", dish0="#3a3c36", dish1="#1c1d1a", line="#f6f6ef",
+                    meter_bg="#070806", meter_off="#1d211a", red="#ff5a48", yellow="#ffd24d",
+                    lit_ink="#1a220c", badge="#24300f", badge_ink="#e3f9b8", black="#000000",
+                    white="#ffffff"),
     "vibrans": dict(black="#000000", white="#ffffff"),
     "fluctus": dict(black="#000000", white="#ffffff"),
 }
 ROOMS = ("slate", "night", "paper")
 # Units whose approved board is the polished one (`tools/design/r51polish/<unit>.py`); the
 # header and the footer are the frame's, so the board's own paint for them is left out.
-POLISHED = ("tonsor",)
+POLISHED = ("tonsor", "impetus")
 FRAMES = ("SHELL_INK", "SHELL_DIM", "SHELL_WELL", "SHELL_EDGE", "FOOT", "BAR")
 
 

@@ -45,7 +45,8 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
 
 const BAND_KEYS: [&str; 3] = ["impetus.band.0", "impetus.band.1", "impetus.band.2"];
 
-/// The hit drawn in the hit card: its length and how many points.
+/// The hit drawn in Classic's hit card: its length and how many points (the two knobs' is
+/// [`knobs::hit`]).
 pub const HIT_MS: f32 = 400.0;
 pub const HIT_POINTS: usize = 200;
 
@@ -89,9 +90,9 @@ pub struct State {
     effect: Option<EffectId>,
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
-    /// The last three seconds, column by column.
+    /// Classic's last three seconds, column by column.
     history: History,
-    /// The hit's envelopes, and the settings they were made for.
+    /// Classic's hit: its envelopes, and the settings they were made for.
     hit: Option<(ImpetusSettings, Vec<f32>, Vec<f32>)>,
     /// Where the history and the hit were drawn last frame (tests point at them).
     pub display: Option<Rect>,
@@ -145,21 +146,33 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let is = cantus_engine::fx::impetus::settings(host.spec());
     let live = tel[tel::BLOCKS] > 0.0;
+    let classic = FACES.classic();
     if live {
         st.history.update(&tel);
     }
-    if st.hit.as_ref().is_none_or(|h| h.0 != is) {
+    if !classic {
+        let off = host.bypassed() == Some(true);
+        let now = ui.input(|i| i.time);
+        st.knobs.hear(&tel, &is, sr, off, now);
+    }
+    // The two knobs at rest leave their frame's meter empty too: no old level, nothing
+    // moving.
+    let rests = !classic && !st.knobs.now.live;
+    if classic && st.hit.as_ref().is_none_or(|h| h.0 != is) {
         let (a, b) = hit_response(&is, 48_000.0);
         st.hit = Some((is, a, b));
     }
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
     let out_db = tel[tel::OUT_PEAK];
-    let meter = live.then_some(frame::Levels {
-        level: [out_db; 2],
-        hold: [out_db; 2],
+    let meter = live.then_some(if rests {
+        frame::Levels::SILENT
+    } else {
+        frame::Levels {
+            level: [out_db; 2],
+            hold: [out_db; 2],
+        }
     });
-    let classic = FACES.classic();
     let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
@@ -172,7 +185,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         if classic {
             body_ui(host, st, ui, s, body, &tel, &is, live)
         } else {
-            knobs::body_ui(host, st, ui, s, body, &tel, &is, live)
+            knobs::body_ui(host, st, ui, s, body, &is)
         }
     });
     if let Some(id) = FACES.picked(out.more) {
@@ -180,7 +193,10 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     }
     st.chrome = chrome;
     st.chips = chips;
-    out
+    frame::Out {
+        at_rest: !classic && !st.knobs.live(),
+        ..out
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -625,6 +641,7 @@ pub fn demo_feed(app: &mut CantusApp) {
         d.process(&mut l, &mut r, None);
         d.telemetry(&mut t);
         st.history.update(&t);
+        st.knobs.reel.update(&t);
     }
     app.fx.impetus = st;
     app.fx.injected = Some(t);

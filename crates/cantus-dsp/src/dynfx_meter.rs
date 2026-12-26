@@ -23,7 +23,7 @@ pub const WRAP: u32 = 1 << 24;
 
 /// Where a count of columns wraps: under [`WRAP`], at a whole number of rings, so a column's
 /// slot goes on from the last one's there too.
-const fn col_wrap(kept: usize) -> u32 {
+pub const fn col_wrap(kept: usize) -> u32 {
     WRAP - WRAP % kept as u32
 }
 
