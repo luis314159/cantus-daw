@@ -43,9 +43,8 @@ fn song() -> Project {
     for i in 0..3i64 {
         let mut t = p.make_track(format!("Part {i}"));
         t.color = Color::PALETTE[i as usize];
-        let mut c = p.make_clip(format!("Verse {i}"), Ticks::beats(4 * i), {
-            Ticks::beats(END - 4 * i)
-        });
+        let (start, length) = (Ticks::beats(4 * i), Ticks::beats(END - 4 * i));
+        let mut c = p.make_clip(format!("Verse {i}"), start, length);
         for k in 0..16i64 {
             let at = Ticks(Ticks::beats(1).0 * k / 2);
             let n = p.make_note(at, Ticks(Ticks::beats(1).0 / 3), 48 + (k % 12) as u8, 100);
@@ -395,7 +394,7 @@ fn the_tracks_take_the_theme_s_colours_when_asked() {
     r.idle(3);
     assert_eq!(colours(&r), own[..4]);
     r.pointer = pos2(20.0, 1290.0);
-    r.key(Key::Z, Modifiers::COMMAND);
+    r.key(Key::Z, CTRL);
     r.idle(2);
     assert_eq!(colours(&r), before, "one step");
 }

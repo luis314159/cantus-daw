@@ -51,8 +51,8 @@ fn shipped() -> &'static [TrackColours] {
 
 /// The slot of the eight a colour stands for: `None` for a grey.
 pub fn slot_of(c: Color) -> Option<usize> {
-    let known = shipped().iter().flat_map(|p| p.iter().enumerate());
-    if let Some((slot, _)) = known.into_iter().find(|(_, k)| **k == c) {
+    let mut known = shipped().iter().flat_map(|p| p.iter().enumerate());
+    if let Some((slot, _)) = known.find(|(_, k)| **k == c) {
         return Some(slot);
     }
     let [_, chroma, hue] = oklch(egui::Color32::from_rgb(c.r, c.g, c.b));
