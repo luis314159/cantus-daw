@@ -100,6 +100,8 @@ pub fn show(
             Fill::Solid(face::brass_dim(s)),
         );
     });
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(face::console_id(track), r));
     let top = r.top();
     let divider = |ui: &egui::Ui, x: f32| {
         with_brush(ui.painter(), |b| {

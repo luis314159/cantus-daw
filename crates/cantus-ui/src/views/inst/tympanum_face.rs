@@ -366,6 +366,16 @@ pub fn struck_slider_id(track: TrackId) -> egui::Id {
     egui::Id::new(("tymp-face-struck-slider", track.0))
 }
 
+/// r51 faces8 — where the console stands (for the tests).
+pub fn console_id(track: TrackId) -> egui::Id {
+    egui::Id::new(("tymp-face-console", track.0))
+}
+
+/// The console as last drawn on the new face.
+pub fn console_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
+    ctx.data(|d| d.get_temp::<Rect>(console_id(track)))
+}
+
 /// The piece's *From centre* slider row as last drawn on the new face.
 pub fn struck_slider_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
     ctx.data(|d| d.get_temp::<Rect>(struck_slider_id(track)))

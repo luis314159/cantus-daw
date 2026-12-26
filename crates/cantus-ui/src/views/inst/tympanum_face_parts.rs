@@ -406,20 +406,15 @@ pub fn list_lines(
 }
 
 /// `t` split in two lines where the halves are closest in width (the board's switches'
-/// words); one word stays one line.
+/// words), and the wider half's width; one word stays one line. Only the answer allocates.
 pub fn two_lines(ui: &egui::Ui, s: &Style, t: &str, size: f32) -> (String, Option<String>, f32) {
-    let words: Vec<&str> = t.split(' ').collect();
-    let whole = iu::width(ui, s, t, size, W::Regular);
-    let mut best: Option<(f32, String, String)> = None;
-    for i in 1..words.len() {
-        let (a, b) = (words[..i].join(" "), words[i..].join(" "));
-        let m = iu::width(ui, s, &a, size, W::Regular).max(iu::width(ui, s, &b, size, W::Regular));
-        if best.as_ref().is_none_or(|x| m < x.0) {
-            best = Some((m, a, b));
-        }
-    }
+    let w = |x: &str| iu::width(ui, s, x, size, W::Regular);
+    let best = t
+        .match_indices(' ')
+        .map(|(i, _)| (w(&t[..i]).max(w(&t[i + 1..])), i))
+        .min_by(|a, b| a.0.total_cmp(&b.0));
     match best {
-        Some((m, a, b)) => (a, Some(b), m),
-        None => (t.to_string(), None, whole),
+        Some((m, i)) => (t[..i].to_string(), Some(t[i + 1..].to_string()), m),
+        None => (t.to_string(), None, w(t)),
     }
 }
