@@ -1,0 +1,52 @@
+{
+ "vitral": {
+  "amber": "#ffa626",
+  "ruby": "#ff4d63",
+  "blue": "#5b8cff",
+  "green": "#2fcf86",
+  "violet": "#b07bff",
+  "teal": "#22c7d6",
+  "pink": "#ff7fae",
+  "topaz": "#f8e04a"
+ },
+ "obsidiana": {
+  "amber": "#ff9a1f",
+  "ruby": "#ff5a3c",
+  "blue": "#5a9bff",
+  "green": "#9ad93f",
+  "violet": "#b573ff",
+  "teal": "#1fcdbd",
+  "pink": "#ff4fa3",
+  "topaz": "#ffd23f"
+ },
+ "talavera": {
+  "amber": "#c8500f",
+  "ruby": "#b3271e",
+  "blue": "#1f4cc4",
+  "green": "#1f7a3c",
+  "violet": "#6b36b0",
+  "teal": "#00788a",
+  "pink": "#b02d6c",
+  "topaz": "#8a6a00"
+ },
+ "aurora": {
+  "amber": "#4fe59c",
+  "ruby": "#ff6f9f",
+  "blue": "#4f95ff",
+  "green": "#c9efff",
+  "violet": "#a583ff",
+  "teal": "#1fc6dc",
+  "pink": "#e67cf0",
+  "topaz": "#b6f2b0"
+ },
+ "neon": {
+  "amber": "#dcff2e",
+  "ruby": "#ff6a2b",
+  "blue": "#3f8cff",
+  "green": "#2dfb93",
+  "violet": "#ae5cff",
+  "teal": "#1be4ff",
+  "pink": "#ff3fa0",
+  "topaz": "#ffb52e"
+ }
+}
