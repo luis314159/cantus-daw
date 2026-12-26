@@ -458,12 +458,72 @@ def cmd_suspects():
         print(f"  {tag:46s} p2 {a2:+5.0f} -> {b2:+5.0f} ({b2 - a2:+4.0f})   p3 {a3:+5.0f} -> {b3:+5.0f} ({b3 - a3:+4.0f})")
 
 
+def cmd_joinfit(n=300, seed=34):
+    """34.15-34.16: the join between the slide and the bell section, and the mouthpiece and
+    leadpipe, drawn within what the published 88H allows. Braden (thesis, Table 5.1) measured the
+    88H and built the template our "88h" is; his reconstruction from the instrument's measured
+    impedance (experiment VI, section 9.2) landed within 0.5 mm of that geometry along the
+    instrument (discontinuities placed to about 3 mm). So: every radius of the neck, the tuning cone,
+    the sleeve and the bell's first cone within +-0.5 mm; their lengths within +-3 mm. The mouthpiece
+    and leadpipe were a preset in his template (not fitted); here the cup's volume +-25 % and the
+    leadpipe's two radii +-0.3 mm show their weight on peak 2. Each draw is read in 1st position
+    against Braden's measured EFP re peak 4 (peaks 2-8, +-5 c) and in 6th for the slide-out trend."""
+    rng = np.random.default_rng(seed)
+    g0 = T.geometry("88h")
+    meas = {k: v - BRADEN[4] for k, v in BRADEN.items()}
+    S = [list(x) for x in g0["segs"]]
+    rows = []
+    for i in range(n):
+        s = [list(x) for x in S]
+        d = lambda: rng.uniform(-0.0005, 0.0005)  # noqa: E731
+        dl = lambda: rng.uniform(-0.003, 0.003)   # noqa: E731
+        rn = S[4][3] + d()
+        s[4][2] += dl(); s[4][3] = s[4][4] = rn                       # neck
+        t0, t1 = S[5][3] + d(), S[5][4] + d()
+        s[5][2] += dl(); s[5][3], s[5][4] = t0, t1                    # tuning cone
+        s[6][2] += dl(); s[6][3] = s[6][4] = t1                       # sleeve
+        b0 = S[7][3] + d()
+        s[7][3] = b0                                                  # the bell's first cone
+        l0, l1 = S[2][3] + rng.uniform(-0.0003, 0.0003), S[2][4] + rng.uniform(-0.0003, 0.0003)
+        s[1][4] = l0; s[2][3], s[2][4] = l0, l1                       # leadpipe
+        cv = g0["cup_v"] * rng.uniform(0.75, 1.25)
+        g = dict(g0, segs=tuple(tuple(x) for x in s), cup_v=cv)
+        T._POS_LEN.clear()
+        try:
+            a_ = re4(model_peaks(g, 0, 8)[2])
+            b_ = re4(model_peaks(g, 5, 4)[2])
+        except Exception as e:  # noqa: BLE001
+            print(f"  {i}: failed ({e})", flush=True)
+            continue
+        err = {k: a_[k] - meas[k] for k in range(2, 9)}
+        ok28 = all(abs(err[k]) <= 5 for k in range(2, 9))
+        ok23 = abs(err[2]) <= 5 and abs(err[3]) <= 5
+        rows.append((ok28, ok23, a_, b_, err))
+        print(f"  {i:3d} {'2-8' if ok28 else ('2-3' if ok23 else '   ')} 1st err p2..8 " + " ".join(f"{err[k]:+4.0f}" for k in range(2, 9))
+              + f" | trend p2 {b_[2] - a_[2]:+4.0f} p3 {b_[3] - a_[3]:+4.0f}"
+              + "   neck %.2f, cone %.2f-%.2f, bell %.2f, lp %.2f-%.2f, cup %.1f cm3" % (
+                  rn * 1e3, t0 * 1e3, t1 * 1e3, b0 * 1e3, l0 * 1e3, l1 * 1e3, cv * 1e6), flush=True)
+    tr = np.array([r[3][2] - r[2][2] for r in rows])
+    e2 = np.array([r[4][2] for r in rows])
+    print(f"{len(rows)} drawn within the published 88H's tolerance (radii +-0.5 mm, lengths +-3 mm, cup +-25 %, leadpipe +-0.3 mm)")
+    print(f"as built 1st-position error p2..8 vs Braden: see `peaks`; drawn: p2 error {e2.min():+.0f} to {e2.max():+.0f} c")
+    print(f"peak 2's trend 1st -> 6th over all draws: {tr.min():+.0f} to {tr.max():+.0f} c (as built -101; Huschauer +18)")
+    for tag, k in (("peaks 2-8 within 5 c", 0), ("peaks 2 and 3 within 5 c", 1)):
+        kt = np.array([r[3][2] - r[2][2] for r in rows if r[k]])
+        print(f"kept, {tag}: {len(kt)}" + (f"; trend {kt.min():+.0f} to {kt.max():+.0f} c (median {np.median(kt):+.0f})" if len(kt) else ""))
+    if len(rows) > 2:
+        print(f"correlation of 1st-position p2 error with the trend {np.corrcoef(e2, tr)[0, 1]:+.2f}")
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
     if argv[0] == "suspects":
         cmd_suspects()
+        return 0
+    if argv[0] == "joinfit":
+        cmd_joinfit()
         return 0
     {"peaks": cmd_peaks, "parts": cmd_parts, "check": cmd_check, "methods": cmd_methods,
      "legs": cmd_legs, "bends": cmd_bends, "heights": cmd_heights}[argv[0]]()

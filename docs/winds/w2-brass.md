@@ -5488,6 +5488,40 @@ fits allow.
 - If the fits reach near Huschauer's, the bore stays the open suspect. Only a slide-out measurement
   of a modern tenor (beta checklist) can settle it.
 
+### 34.16 The join fitted within the published 88H: the bore is cleared (`tb_bore34.py joinfit`)
+
+**Allowed dimensions.** No neckpipe, tuning-slide or bell-bow bores for a modern tenor are published
+beyond the makers' .547" slide bore (and .562" for the F section, not used here). The published
+88H geometry is Braden's measured template (thesis, Table 5.1), which our "88h" is. His
+reconstruction of the 88H from its measured impedance (experiment VI, section 9.2) came within
+0.5 mm of that geometry along the instrument, with discontinuities placed to about 3 mm.
+
+So 300 draws (seed 34) kept:
+- every radius of the neck, the tuning cone, the sleeve and the bell's first cone within ±0.5 mm;
+- their lengths within ±3 mm.
+
+The mouthpiece and leadpipe were a preset in his template, so their weight on peak 2 is shown by
+ranges around it:
+- the cup's volume within ±25 %;
+- the leadpipe's two radii within ±0.3 mm.
+
+Braden measured three mouthpieces on one trombone: "the alignment of peak 2 is largely unaffected"
+(7.2.2).
+
+**Result:**
+- **No draw meets Braden's measured 1st position at peaks 2-8 within 5 c.** Peaks 5-8 stay 10-48 c
+  off in every draw, as in Braden's own theory against his measurement (up to 40 c, 8.3).
+- **Six draws meet peaks 2 and 3 within 5 c.** Their slide-out trend (peak 2 re 4, 1st to 6th) is
+  -86 to -102 c, median -95; as built it is -101.
+- Over all 300 draws the trend spans -161 to -39 c. It correlates -0.89 with the 1st-position
+  peak 2 error, so the measured 1st position pins the trend.
+- From 34.15, the slide's losses at x0 and x2 move the trend by at most 12 c.
+
+**The bore is cleared.** No geometry the published 88H allows lifts F2's peak 2 at 6th position by
+the ~100 c that would remove F2 pp's +107 c bend. F2 pp's bend, F-sharp 2's bends and F-sharp 2 pp's
+loose locks stay open defects of v93. They wait for a measured slide-out impedance of a modern
+tenor (proposed for `docs/beta-checklist.md`, for the coordinator to place). No candidate bore, no render.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -5617,7 +5651,7 @@ python -I tb_lock34.py takes                                                 # t
 python -I tb_lock34.py renders v74,v93                                       # the lock offset of every saved render; `cover` the cells never saved
 python -I tb_scale34.py v74,v93 out.txt                                      # the tune bend of every cached cell and survey record (34.6)
 python -I tb_bore34.py peaks                                                 # resonances 1-8 by position beside the published (34.7); also parts, check, methods, legs, bends
-python -I tb_bore34.py heights                                               # peaks 1-6 by position: frequency, height, Q (34.15); `suspects` the slide's losses and the join
+python -I tb_bore34.py heights                                               # peaks 1-6 by position: frequency, height, Q (34.15); `suspects` the slide's losses and the join; `joinfit` the join within the published 88H (34.16)
 python -I tb_lift34.py report v93,v95 1,2,3,4,13,14,15,16                    # the lip lift against v93, F2 and F-sharp 2 (34.8); `takes` the real partials
 python -I tb_lockdiag34.py v93 43-pp-2,44-mf-1,43-mf-2                        # a loose lock against a locked seed: pitch, lip wander, turning by window (34.5)
 python -I tb_swing34.py v93                                                  # the swing table, knots and semitones, against the steady takes (34.9)
