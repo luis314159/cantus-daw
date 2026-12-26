@@ -42,10 +42,19 @@ the sound are untouched, and no reading was added.
 - **Classic** is as it was, except that Spanish writes its title's note value as the rest of the
   interface does (1/4P). `modfx::DIV_NAMES` had no other reader and is gone.
 
-## Left as it was
+## Two faults of the hand, mended in both faces
 
-- Dragging a held segment still sets a tension that has no effect until its shape changes.
-- A point taken off its centre jumps under the pointer.
+Classic had the same two in code of its own; both now take what is under the press with
+`fluctus_curve::grab`. The failing tests came first (`fluctus_face/gestures.rs`, `fx_fluctus.rs`).
+
+- **A point taken off its centre keeps its distance** from the pointer for the whole drag. In the second
+  cycle it stays in the cycle it was taken in and stops at its ends; it used to jump from one end of the
+  curve to the other there.
+- **A held segment does not bend**: the drag changes nothing and opens no step of undo, the pointer turns
+  to "not allowed" and, in the new face, the tip says why. Over a segment that bends the pointer shows up
+  and down.
+
+The grid is as it was: a point that stands off it lands on it as soon as it moves (Shift: off the grid).
 
 ## What only a picture can tell
 
