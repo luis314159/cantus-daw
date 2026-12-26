@@ -325,7 +325,11 @@ def glass(s):
     yl = lambda v: base - (base - top) * math.sqrt(min(1, v / full))  # noqa: E731
     peak = max(max(map(abs, gg)), max(max(c[1], -c[2]) for c in cols))
     rng = next(v for v in (6, 12, 18, 24) if v >= peak - 1e-6)
-    rows = [d for d in (12, 6, 0, -6, -12, -24) if yl(10 ** (d / 20)) > top + 3 and (d != 6 or yl(4) <= top + 3)]
+    rows = []  # the level's lines, the ones that matter most first, none closer than a word needs
+    for d in (0, 24, 12, 6, -12, -24, -6):
+        q = yl(10 ** (d / 20))
+        if q > top + 3 and base - q > 9 and all(abs(q - yl(10 ** (e / 20))) > 11 for e in rows) and not (d == 6 and 12 in rows):
+            rows.append(d)
     ax0, ax1 = A[0] + 48, A[0] + A[1] - 12
     bx0, bx1 = B[0] + 12, B[0] + B[1] - 12
     for a, b in ((ax0, ax1), (bx0, bx1)):
