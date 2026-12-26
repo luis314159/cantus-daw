@@ -116,9 +116,10 @@ pub(super) fn panel(ui: &mut egui::Ui, s: &Style, m: &Map, p: &CalorInk) {
             }
         }
         b.rrect_stroke(r, 6.0 * k, k, p.edge);
-        // Three screws: the bottom right one would sit on Gain's value box (its column has no
-        // room to move in, the CPU line is beside it).
-        for (sx, sy) in [(17.0, 43.0), (1023.0, 43.0), (17.0, 521.0)] {
+        // The top pair only: a bottom right screw would sit on Gain's value box (its column has
+        // no room to move in, the CPU line is beside it), and one screw alone at the bottom
+        // reads as one fallen off.
+        for (sx, sy) in [(17.0, 43.0), (1023.0, 43.0)] {
             crate::kit::board::screw(b, m.p(sx, sy), 3.4 * k, p.rim, p.white, p.black);
         }
         // VOICE CARDS ▸ FILTER [model] ▸ AMP, then down the right edge and back under the
