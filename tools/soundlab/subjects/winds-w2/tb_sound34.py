@@ -28,8 +28,21 @@ import lip_trombone as LT  # noqa: E402
 OUT = Path(os.environ.get("TB_ATTACK_OUT", "C:/projects/daw-winds/scratch-r30/attack"))
 
 
+# Round 34 (34.9): the survey's seeding. Seeding 1 (rounds 34.1-34.5) gave seed 1000 midi + dyn + 1000 k
+# + 17, so note m on seed k+1 and note m+1 on seed k had the same noises (G2 mf k2 and A-flat 2 mf
+# k1 the same wander to the cent). Seeding 2, from now on, strides k by 1 000 003, more than the
+# whole note range's 1000 midi: every (note, dynamic, k) its own seed, none a ladder seed. Old
+# surveys keep their records and resume with TB_SURVEY_SEEDING=1; seeding 2's records are keyed
+# "<midi>-<dyn>-<k>-<dur>-s2" and kept as trombone-<midi>-<dyn>-s2k<k>.wav.
+SEEDING = os.environ.get("TB_SURVEY_SEEDING", "2")
+
+
 def offset(k):
-    return 1000 * int(k) + 17
+    return 1000 * int(k) + 17 if SEEDING == "1" else 1000003 * int(k) + 17
+
+
+def skey(midi, dyn, k, dur):
+    return f"{midi}-{dyn}-{k}-{dur}" + ("" if SEEDING == "1" else "-s2")
 
 
 def heard(y, f, t0, t1):
@@ -81,7 +94,7 @@ def survey(ver, cells, ks, dur=0.6):
     for midi, dyn in cells:
         f = 440.0 * 2 ** ((midi - 69) / 12)
         for k in ks:
-            key = f"{midi}-{dyn}-{k}-{dur}"
+            key = skey(midi, dyn, k, dur)
             # a pass of reader 1 is a pass of reader 2 (which only adds the octave above with its odd
             # partials); a failure of reader 1 is rendered and read again
             if key in res and (res[key]["ok"] or res[key].get("reader") == 2) and (dur < 1.5 or "lock" in res[key]):
@@ -104,7 +117,7 @@ def survey(ver, cells, ks, dur=0.6):
                 wd.mkdir(parents=True, exist_ok=True)
                 from soundlab import audio
                 ya = np.asarray(y, float)
-                audio.write(wd / f"trombone-{midi}-{dyn}-{k}.wav", (0.5 * ya / (np.max(np.abs(ya)) or 1.0))[:, None], LT.SR)
+                audio.write(wd / (f"trombone-{midi}-{dyn}-{k}.wav" if SEEDING == "1" else f"trombone-{midi}-{dyn}-s2k{k}.wav"), (0.5 * ya / (np.max(np.abs(ya)) or 1.0))[:, None], LT.SR)
             import tb_reader34
             pk = tb_reader34.partials(y, LT.SR, f, LT.S.PRE + 0.30, LT.S.PRE + 0.45)
             res[key] = {"ok": ok, "hz": fh, "lip_cents": info.get("lip_cents"), "found": info.get("lip_cents") is not None,
@@ -113,11 +126,11 @@ def survey(ver, cells, ks, dur=0.6):
                         "cents": info.get("cents"),
                         "partials_db": [round(float(v), 1) for v in pk]}
             p_.write_text(json.dumps(res, indent=0))
-        bad = [k for k in ks if not res[f"{midi}-{dyn}-{k}-{dur}"]["ok"]]
+        bad = [k for k in ks if not res[skey(midi, dyn, k, dur)]["ok"]]
         print(f"  {ver} {midi}-{dyn}: {len(ks) - len(bad)}/{len(ks)} sound by 400 ms"
-              + (f"; silent or wrong on seeds {bad} (heard " + ", ".join(f"{res[f'{midi}-{dyn}-{k}-{dur}']['hz']:.0f}" for k in bad) + " Hz)" if bad else "")
-              + (f"; the lip found no slot on {sum(not res[f'{midi}-{dyn}-{k}-{dur}'].get('found', True) for k in ks)}" if any(not res[f"{midi}-{dyn}-{k}-{dur}"].get("found", True) for k in ks) else "")
-              + (f"; the slide met another regime on {sum(bool(res[f'{midi}-{dyn}-{k}-{dur}'].get('slide')) for k in ks)}" if any(res[f"{midi}-{dyn}-{k}-{dur}"].get("slide") for k in ks) else "")
+              + (f"; silent or wrong on seeds {bad} (heard " + ", ".join(f"{res[skey(midi, dyn, k, dur)]['hz']:.0f}" for k in bad) + " Hz)" if bad else "")
+              + (f"; the lip found no slot on {sum(not res[skey(midi, dyn, k, dur)].get('found', True) for k in ks)}" if any(not res[skey(midi, dyn, k, dur)].get("found", True) for k in ks) else "")
+              + (f"; the slide met another regime on {sum(bool(res[skey(midi, dyn, k, dur)].get('slide')) for k in ks)}" if any(res[skey(midi, dyn, k, dur)].get("slide") for k in ks) else "")
               + f"  [{time.time() - t_start:.0f} s]", flush=True)
     return res
 

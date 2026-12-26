@@ -5064,6 +5064,72 @@ renders are deterministic.
 - **The owner's r32 page** plays v74r1 and v88r1 at F2 ff. Both are the note: reader 2 hears it in
   every window from 0.30 to 2.15 s, and the partials put them at -0.9 and -1.1 c.
 
+### 34.4 v93: the slide's cures, and the base from now on
+
+**v93 = v74 + `slide_revert` + `slide_check` + `held_check`** (34.1).
+
+- **The +29.7 c varispeed on A-flat 2 pp, survey seed 1, explained.** Under v93's first form the lip
+  kept the secant's 0.986 of the note. There the pp note fades (-24 to -41 dB), drifts to +33 c and
+  flips to the next regime (+646 c) about 1.7 s in, at every slide position tried (1.0 to 0.985).
+  The tracker then holds its last reading, so the varispeed took out a constant. On the lip 0.952 (an
+  earlier try that sounded) the note holds at every position, 6-11 dB louder.
+- **`held_check`:** if the chosen note does not hold by reader 2 in every 1 s window, the player plays
+  it again on the other lip settings that sounded, nearest the aim first.
+- **Bit-identity:** on the judging seeds 1-4, 84 of 84 cells without a slide event are identical to
+  v74's, and 0 differ.
+- **Sound at 2.5 s** (held by reader 2):
+  - A-flat 2 pp 40 / 40 (the slide met another regime on 4 and was put back);
+  - F2 ff 40 / 40 (one regime);
+  - F2 mf 40 / 40;
+  - all 69 semitone cells and the 19 other cells on 2 seeds (the 19 at 2 seeds, not 40: approved).
+- **Coverage:** 0 of the 90 semitone / dynamic cells 41-70 unrendered.
+
+**Ruling (the coordinator, 2026-12-25): v93 is the official base, replacing v74.** This changes
+rulings B and C. Why:
+- Every failure left (three loose locks, F2 pp's and F-sharp 2's bends) is v74's own sound, to the
+  bit.
+- v93 cures every wrong note v74 has (A-flat 2 pp, F2 ff, F2 mf, 40 / 40 each) without touching another
+  cell.
+- A strict improvement does not wait for defects it did not make.
+
+The gates still stop the word "done". **v93's open defects:**
+- F2 pp's bend (+104 to +107 c, every seed);
+- F-sharp 2's bends (mf k2 +93 c, pp k2 +55 c);
+- the loose locks of G2 pp k2, A-flat 2 mf k1 and G2 mf k2 (34.5).
+
+Later versions are compared with v93.
+
+### 34.5 The lock gate
+
+`tb_lock34.py` loads W2's `lock_r34.py` by path.
+- **The bar, from the takes before any render was read.** The first reading gave 253 c: one "take"
+  is a catalogue segment holding a silence (Iowa's pp C4B4 run at 28.1-34.7 s, labelled C5: 169 c,
+  R 0.07).
+  - The rule added (approved): a take with a run of 0.25 s more than 20 dB under its median is not a
+    steady note. It removes only that segment.
+  - From the 213 steady takes: 1.5 x 0.83 c (TinySOL B-flat 1 ff) = **1.25 c**.
+  - The low notes E2-B-flat 2: every take 0.47 c or less, so a weak fundamental does not read as
+    unlocked.
+- **The renders:** 358 of v74 and v93 (the ladder's and the survey's kept renders).
+  - v74r12 F2 mf reads 54.6 c (the wrong note v93 cures).
+  - v93 has three over the bar: G2 pp survey k2 3.30 c, A-flat 2 mf k1 2.49 c, G2 mf k2 1.96 c
+    (R 0.94-0.97).
+  - None of the three has a slide event, so all three are v74's own.
+- **Why (`tb_lockdiag34.py`, against a locked seed of each note).**
+  - The guess was that the lip settles off the regime after the tuning and that this comes before the
+    beating. It is refuted:
+    - at mf the unlocked renders' lip sits 1-4 c from the pitch in the first second, closer than the
+      locked control's 4-18 c;
+    - the turning starts with a large late swing of the lip's wander (A-flat 2 mf k1: +22 to -20 c
+      over 1.5-2.3 s).
+  - What fits is the swing's size. The largest pitch swing within 0.6 s: G2 mf unlocked 33 c / locked
+    20 / takes 6.6-9.8; A-flat 2 mf 25 / 16 / 9.2-9.3. At pp it does not hold: the locked G2 pp k1
+    swings 39 c, at a weak second partial.
+  - G2 mf k2 and A-flat 2 mf k1 have the same wander course (the survey's seeds collide across
+    neighbouring notes). The same wander unlocks both notes, so there are two independent cases.
+  - So a replay on another lip would not cure it (ruling: no held-note lock check). The cause is the
+    swing's size, which an ear hears as an unsteady player, lock or no lock. It is taken up in 34.9.
+
 ### 34.6 The tune bend: where the tuning leaves each note
 
 The ruling: print the scale the tuning ends on for every cached cell, count on the trombone only what

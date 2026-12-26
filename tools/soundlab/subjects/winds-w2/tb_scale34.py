@@ -61,8 +61,9 @@ def rows(vers):
         sp = ATTACK / f"sound34-{v}.json"
         if sp.exists():
             for key, r in json.loads(sp.read_text()).items():
-                midi, dyn, k, dur = key.split("-")
-                out.append((v, f"survey k{k} {dur}s", int(midi), dyn, r.get("scale"), r.get("slide_cents"),
+                midi, dyn, k, dur = key.split("-")[:4]
+                s2 = " s2" if key.endswith("-s2") else ""     # 34.9: the survey's seeding 2
+                out.append((v, f"survey k{k}{s2} {dur}s", int(midi), dyn, r.get("scale"), r.get("slide_cents"),
                             r.get("vari"), r.get("lip_scale")))
     return out
 

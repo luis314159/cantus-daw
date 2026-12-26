@@ -84,7 +84,7 @@ def report(vers, ks):
     for v in vers:
         p_ = ATTACK / f"sound34-{v}.json"
         res = json.loads(p_.read_text()) if p_.exists() else {}
-        rows = sorted((k_, r) for k_, r in res.items() if k_.startswith("42-") and k_.endswith("-2.5"))
+        rows = sorted((k_, r) for k_, r in res.items() if k_.startswith("42-") and k_.split("-")[3] == "2.5")
         print(f"F-sharp 2 (42), {v}'s 2.5 s survey: {len(rows)} renders")
         for k_, r in rows:
             sc, vari = r.get("scale"), r.get("vari") or 0.0
