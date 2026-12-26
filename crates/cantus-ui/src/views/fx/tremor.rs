@@ -121,7 +121,11 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(id) = FACES.picked(out.more) {
         st.view = Some(id);
     }
-    out
+    frame::Out {
+        // The amplifier rests with its unit; the cards ask for frames as they always did.
+        at_rest: !classic && !st.amp.moving(),
+        ..out
+    }
 }
 
 const LFO: LfoCard = LfoCard {
@@ -382,5 +386,6 @@ pub fn demo_feed(app: &mut CantusApp) {
         0.6,
     );
     d.telemetry(&mut t);
+    app.fx.tremor.amp.pin(&t);
     app.fx.injected = Some(t);
 }

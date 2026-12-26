@@ -1,8 +1,12 @@
 # Tremor's new face (round 51, ADR 0190's way): the amplifier
 face.tremor.new = The amplifier
-face.tremor.dip = {} dB at the dip
+face.tremor.dip_name = Dip
 face.tremor.left = Left
 face.tremor.right = Right
+face.tremor.both = Left and right
+face.tremor.side_r = R
+face.tremor.side_c = C
+face.tremor.side_l = L
 face.tremor.lows = Lows
 face.tremor.highs = Highs
 face.tremor.clock = Clock

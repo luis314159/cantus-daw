@@ -29,38 +29,41 @@ fn rooms<P, I>(all: &[P; 3], between: impl Fn(&P, &P, f32, bool) -> I) -> Vec<(&
 fn tremor_inks_hold() {
     for (room, p) in rooms(&TREMOR_ROOMS, TremorPal::between) {
         let f = "tremor";
-        // The rear row lies on the covering under a veil.
-        let rear = mix(p.tolex, p.rear, p.rear_a);
-        let plate = mix(p.plate_t, p.plate, 0.5);
+        // The rear plate lies on the covering under a veil.
+        let rear = mix(p.tolex0, p.rear, 0.88);
+        let off = if p.light { p.label } else { p.dim };
         for (what, ink, ground) in [
+            ("label on the plate's top", p.label, p.plate0),
+            ("label on the plate's foot", p.label, p.plate1),
+            ("dim words on the plate's top", p.dim, p.plate0),
+            ("dim words on the plate's foot", p.dim, p.plate1),
+            ("chosen mode", p.acc_t, p.plate0),
             ("value in its well", p.ink, p.well),
-            ("label on the plate", p.label, plate),
-            ("label on the plate's top", p.label, p.plate_t),
-            ("label on the plate's foot", p.label, p.plate),
-            ("label in the rear row", p.label, rear),
-            ("dim words in the rear row", p.dim, rear),
             ("dim unit in its well", p.dim, p.well),
-            ("dim words on the plate", p.dim, plate),
+            ("label on the rear plate", p.label, rear),
+            ("dim words on the rear plate", p.dim, rear),
+            ("clock not chosen", off, p.rock0),
+            ("clock not chosen, foot", off, p.rock1),
             ("chosen clock on its key", p.acc_t, p.rock_on0),
             ("chosen clock, foot", p.acc_t, p.rock_on1),
-            ("clock not chosen", p.dim, p.rock_off1),
-            ("chart's words", p.chart_ink, p.paper),
-            ("chart's words, foot", p.chart_ink, p.paper2),
-            ("chart's dim words", p.chart_dim, p.paper2),
-            ("chosen mode", p.acc_t, plate),
+            ("chart's words", p.chart_ink, p.paper1),
+            ("chart's dim words", p.chart_dim, p.paper1),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("left trace on the paper", p.trace_l, p.paper2),
-            ("right trace on the paper", p.trace_r, p.paper2),
-            ("dial marks on the plate", p.mark, plate),
-            ("dial marks in the rear row", p.mark, rear),
-            ("shape not chosen", p.label, p.btn1),
+            ("left trace on the paper", p.trace_l, p.paper1),
+            ("right trace on the paper", p.trace_r, p.paper1),
+            ("value's arc on the plate", p.acc, p.plate0),
+            ("dial marks on the plate", p.mark, p.plate0),
+            ("dial marks not in use", p.mark_dim, rear),
+            ("shape not chosen", p.label, p.btn0),
             ("shape chosen", p.acc_t, p.btn_on),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }
+        // An arc not in use: seen, and clearly not the lit one.
+        holds(f, room, "arc not in use", p.arc_dim, rear, 2.0);
     }
 }
 
