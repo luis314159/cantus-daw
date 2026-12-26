@@ -352,7 +352,7 @@ pub fn caption(
     let cut = buf.len();
     let _ = write!(
         buf,
-        "\u{b7} {} {} st, {} {:.0} %",
+        "{} {} st, {} {:.0} %",
         tr("caelum.l.second"),
         Signed(spec.get("pb")),
         tr("face.caelum.level"),
@@ -363,14 +363,17 @@ pub fn caption(
     let (first, second) = (Words::new(12.0, ink).strong(), sans(12.0, p.label));
     let ctx = b.ctx().clone();
     let wide = |w: &Words, t: &str| text_w(&ctx, s, m, w, Src::Str(t));
-    // The dot has the font's own space before it, as it has after it; the two voices
-    // together stand under the instrument's middle.
-    let space = wide(&second, "\u{b7} x") - wide(&second, "\u{b7}") - wide(&second, "x");
-    let (w1, w2) = (wide(&first, one), wide(&second, two));
-    let x = ASTRO.0 - 0.5 * (w1 + space + w2);
+    // The dot has the font's own space and a hair more on each side (the space alone read
+    // tight at 12 points); the two voices together stand under the instrument's middle.
+    let dot = "\u{b7}";
+    let space = wide(&second, "\u{b7} x") - wide(&second, dot) - wide(&second, "x") + 1.0;
+    let (w1, wd, w2) = (wide(&first, one), wide(&second, dot), wide(&second, two));
+    let x = ASTRO.0 - 0.5 * (w1 + wd + w2) - space;
     let l = Align2::LEFT_CENTER;
     first.put(b, s, m, (x, 452.0), w1 + 6.0, l, Src::Str(one));
     let x = x + w1 + space;
+    second.put(b, s, m, (x, 452.0), wd + 2.0, l, Src::Str(dot));
+    let x = x + wd + space;
     second.put(b, s, m, (x, 452.0), w2 + 6.0, l, Src::Str(two));
 }
 
