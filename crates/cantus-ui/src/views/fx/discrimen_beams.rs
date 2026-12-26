@@ -575,7 +575,8 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &DiscrimenInk, g: Glass<'_>) 
         }
     }
     // A hit left under the sensitivity: its caption beside its hollow mark, on the strip
-    // between the lanes (off both), where no other mark stands.
+    // between the lanes (off both), where no other mark stands (8 points clear of a mark's
+    // centre: its half-width 5 and 3 more).
     if let Some(first) = marks.iter().find(|q| !q.taken) {
         let xg = tx(ms_of(first.at));
         let words = sans(11.0, p.caption, Weight::Medium);
@@ -586,7 +587,7 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &DiscrimenInk, g: Glass<'_>) 
                 && z <= x1 - 8.0
                 && marks
                     .iter()
-                    .all(|q| q == first || !(a - 6.0..z + 6.0).contains(&tx(ms_of(q.at))))
+                    .all(|q| q == first || !(a - 8.0..z + 8.0).contains(&tx(ms_of(q.at))))
         };
         let at = if free(xg - 10.0 - w, xg - 10.0) {
             Some((xg - 10.0, Align2::RIGHT_CENTER, xg - 10.0 - w))
@@ -596,8 +597,15 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &DiscrimenInk, g: Glass<'_>) 
             None
         };
         if let Some((x, align, left)) = at {
-            words.put(b, s, m, (x, MID - 2.5), w + 4.0, align, src);
-            out.under = m.r(left, MID - 13.0, w, 13.0);
+            // Its baseline 6 points over the line (the board's 2.5 let a «y» reach the line),
+            // and the time grid stops at it: a plate of the tube's own ground under the
+            // words, 2 points wider each way, so no line runs through a letter.
+            b.rect(
+                m.r(left - 2.0, MID - 16.0, w + 4.0, 13.5),
+                Fill::Solid(p.scope),
+            );
+            words.put(b, s, m, (x, MID - 6.0), w + 4.0, align, src);
+            out.under = m.r(left, MID - 16.5, w, 13.0);
         }
     }
     // Length: a bracket over the first hit taken, its chip beside it.
@@ -745,14 +753,23 @@ pub fn paint(b: &mut Brush, s: &Style, m: &Map, p: &DiscrimenInk, g: Glass<'_>) 
         comp(b, MID + 22.0, gr, p.teal, g.buf);
     }
     if sw.is_none() {
-        sans(11.0, p.caption, Weight::Medium).put(
+        // As the hit's caption: over the line by 6 points, on a plate of the tube's ground
+        // that stops the middle time line.
+        let words = sans(11.0, p.caption, Weight::Medium);
+        let src = Src::Key("face.discrimen.listen");
+        let w = width(b, s, m, &words, src).min(PX1 - PX0);
+        b.rect(
+            m.r((PX0 + PX1 - w) * 0.5 - 2.0, MID - 16.0, w + 4.0, 13.5),
+            Fill::Solid(p.scope),
+        );
+        words.put(
             b,
             s,
             m,
-            ((PX0 + PX1) * 0.5, MID - 2.5),
+            ((PX0 + PX1) * 0.5, MID - 6.0),
             PX1 - PX0,
             Align2::CENTER_CENTER,
-            Src::Key("face.discrimen.listen"),
+            src,
         );
     }
     // The tube's rim inside the bezel.
