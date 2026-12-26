@@ -108,7 +108,7 @@ def text_box(x, y, t, size, family, weight, anchor, ls):
     return x0, y + a * size / 100, x0 + w, y + b * size / 100
 
 
-UNITS = ("%", "dB", "Hz", "kHz", "ms", "s", "ct", "st")
+UNITS = ("%", "dB", "Hz", "kHz", "ms", "s", "ct", "st", "/s")
 
 
 def check(s, ground=None, gap=6.0, top=HEADER, margin=16.0):
@@ -235,9 +235,11 @@ def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, 
         s.rect(w - 25 - ow, fy + 12, ow * 0.62, 2, 0, fill=out[1])
         s.text(w - 32 - ow, fy + 15.6, out[0], 10.5, ink, BARLOW, 600, "end")
         w -= ow + 20 + tw(out[0], 10.5, BARLOW, 600)
-    lw = tw(latency, 10.5, BARLOW, 600) + 20
-    s.rect(w - 26 - lw, fy + 4, lw, 16, 3, fill=well)
-    s.text(w - 26 - lw / 2, fy + 15.6, latency, 10.5, ink, BARLOW, 600, "middle")
+    for word in reversed((latency,) if isinstance(latency, str) else latency):  # one chip or several
+        lw = tw(word, 10.5, BARLOW, 600) + 20
+        s.rect(w - 26 - lw, fy + 4, lw, 16, 3, fill=well)
+        s.text(w - 26 - lw / 2, fy + 15.6, word, 10.5, ink, BARLOW, 600, "middle")
+        w -= lw + 8
     w = s.w
     for d in (8, 4):
         s.line(w - 5 - d, fy + 19, w - 5, fy + 19 - d, dim, 1.2)
