@@ -4,8 +4,9 @@
 //! cheaply, from the same camera and the instrument's own geometry (`scene::bowed::rig`):
 //! **the sounding string** lit and swinging as loud as it sounds between the bridge and
 //! the finger; **the stopping finger** where the note stops the string, rocking with the
-//! vibrato; **the bow** across that string at its real contact point (β of the stopped
-//! length from the bridge), tilted over the bridge's arch to reach it alone, its hair
+//! vibrato (with nobody in the picture, a bead of the string's own light); **the bow**
+//! across that string at its real contact point (β of the stopped length from the bridge),
+//! tilted over the bridge's arch to reach it alone, its hair
 //! pressed into the string and flattened (and a little darker) as hard as it presses, the
 //! stick's camber, the frog with its pearl eye, sliding along its length as it moves —
 //! a blur behind it as fast — or **pizzicato's finger** pulling the string, or
@@ -165,7 +166,9 @@ pub fn live(b: &mut Brush, v: &View, pl: &Play, s: &Style) {
         return; // r42:arcus-upper
     }
     // r42:arcus-upper — a figure's own left hand goes to the stop; otherwise the
-    // fingertip, the marker, or nothing.
+    // fingertip, the marker, or nothing. With nobody in the picture a finger alone was a
+    // piece of flesh afloat on the neck: there the string's own light marks the point.
+    let nobody = !pl.holder.hold.figure();
     if let Some((arm, l)) = left_of(pl) {
         // Its fingers' arches over the fingerboard; the rest of the hand was painted
         // behind the neck (`live_behind`).
@@ -173,6 +176,8 @@ pub fn live(b: &mut Brush, v: &View, pl: &Play, s: &Style) {
         if !real_left(b, v, pl, s, &lp, &l, false) {
             super::hand::left_front(b, v, &figure_light(v, pl, s), &arm, &lp, &l);
         }
+    } else if st < 0.995 && pl.stop == StopShow::Finger && nobody {
+        glow_mark(b, v.p(finger), core, glow, s);
     } else if st < 0.995 && pl.stop == StopShow::Finger {
         // Under a chin the finger curls over the fingerboard's edge from the hand behind
         // the neck (its first joint up, the rest down out of sight). // r42:arcus-upper
@@ -190,6 +195,11 @@ pub fn live(b: &mut Brush, v: &View, pl: &Play, s: &Style) {
     }
     if pizz {
         let tip = contact - side * pulled;
+        if nobody {
+            // The point the string is pulled from: its corner, marked as the stop is.
+            glow_mark(b, v.p(tip), core, glow, s);
+            return;
+        }
         let j1 = tip - ex * (1.7 * kf) + ez * (2.0 * kf) - up * (0.5 * kf);
         let j2 = j1 - ex * (2.6 * kf) + ez * (0.7 * kf) - up * (0.8 * kf);
         fingertip(b, v, tip, j1, j2, 0.72 * kf, true);
@@ -353,6 +363,24 @@ fn contact_shadows(b: &mut Brush, v: &View, lp: &super::hand::LeftPose, l: &supe
     }
 }
 
+/// A point on the sounding string at `p` with nobody there to hold it: a small bead of the
+/// string's own light (`core`) in the glow it has (`glow`), a few points across at any size.
+fn glow_mark(b: &mut Brush, p: Pos2, core: Color32, glow: Color32, s: &Style) {
+    let r = s.s(5.5);
+    b.radial(
+        Rect::EVERYTHING,
+        p,
+        Vec2::splat(r),
+        &[
+            (0.0, glow),
+            (0.45, glow.gamma_multiply(0.5)),
+            (1.0, Color32::TRANSPARENT),
+        ],
+        6,
+    );
+    b.dot(p, s.s(1.9), core);
+}
+
 /// A finger: its tip pressing at `tip`, its joints `j1`, `j2` (its hand beyond, faded
 /// out), `r` cm thick, its nail toward the viewer; a soft shadow under it.
 fn fingertip(b: &mut Brush, v: &View, tip: V3, j1: V3, j2: V3, r: f32, right: bool) {
@@ -449,15 +477,34 @@ fn bow(b: &mut Brush, v: &View, pl: &Play, contact: V3, i: usize) -> (V3, V3, V3
         let wv = ribbon * 0.5;
         let a = |p: V3| v.p(p);
         let col = |cc: Color32| with_alpha(cc, alpha);
-        // The hair: a ribbon bent at the string.
+        // The hair: a ribbon bent at the string, each of its bands (from `f0` to `f1` across
+        // it, cm) one feathered stroke down its middle as wide as it is seen. (It was filled
+        // between its two edges, which fills whole pixels: lying almost level and a few
+        // pixels thick, it stepped along its length like a stair.)
         let across = |f: f32| [a(h0 + sdir * f), a(c0 + sdir * f), a(h1 + sdir * f)];
-        b.between(&across(-wv), &across(wv), col(c(pal::HAIR_SHADE)));
-        b.between(&across(-wv * 0.55), &across(wv * 0.2), col(c(pal::HAIR)));
-        // Where it grips: wider and darker the harder it presses.
+        let way = (a(h1) - a(h0)).normalized();
+        let square = Vec2::new(-way.y, way.x);
+        let seen = |f0: f32, f1: f32| (a(c0 + sdir * f1) - a(c0 + sdir * f0)).dot(square).abs();
+        for (f0, f1, cc) in [
+            (-wv, wv, pal::HAIR_SHADE),
+            (-wv * 0.55, wv * 0.2, pal::HAIR),
+        ] {
+            b.polyline(&across((f0 + f1) * 0.5), seen(f0, f1), col(c(cc)));
+        }
+        // Where it grips: wider and darker the harder it presses, on the ribbon itself (its
+        // two ends bent as the ribbon is).
         let grip = (1.0 + 3.0 * press.min(1.2)) * k.sqrt();
-        let g = |f: f32| [a(c0 - dir * grip + sdir * f), a(c0 + dir * grip + sdir * f)];
         let gc = with_alpha(c(pal::HAIR_GRIP), 0.35 + 0.4 * press.min(1.0));
-        b.between(&g(-wv), &g(wv), col(gc));
+        let (g0, g1) = (grip / (at * hair), grip / ((1.0 - at) * hair));
+        b.polyline(
+            &[
+                a(c0.lerp(h0, g0.min(1.0))),
+                a(c0),
+                a(c0.lerp(h1, g1.min(1.0))),
+            ],
+            seen(-wv, wv),
+            col(gc),
+        );
         // The stick with its camber, thicker at the frog.
         let mut stick = [Pos2::ZERO; 17];
         for (j, q) in stick.iter_mut().enumerate() {
@@ -692,3 +739,7 @@ pub fn neck_for_stamp(v: &View, pl: &Play) -> Option<[Pos2; 8]> {
     left_of(pl)?;
     Some(super::hand::neck_outline(v, pl.b.dims(), &pl.rig.pose))
 }
+
+#[cfg(test)]
+#[path = "arcus_draw_body_tests.rs"]
+mod tests;

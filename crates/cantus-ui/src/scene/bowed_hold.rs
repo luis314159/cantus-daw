@@ -81,7 +81,8 @@ impl Hold {
 }
 
 /// How the stopped note is shown on the string (a preference of this machine): the
-/// fingertip (with a figure, its own left hand), a small marker in the theme's accent, or
+/// finger (a figure's own left hand; with nobody holding it, a bead of the string's own
+/// light, never a finger afloat), a small marker in the theme's accent, or
 /// nothing.
 #[derive(
     Copy, Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,

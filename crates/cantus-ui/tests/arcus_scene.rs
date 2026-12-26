@@ -102,6 +102,35 @@ fn every_bowed_scene_draws_finite_and_inside_its_picture() {
     }
 }
 
+/// The instrument takes the same share of its picture in a small window and in a large one
+/// (its frame is shares of the picture, not points), with nobody and with a player.
+#[test]
+fn a_bowed_picture_is_framed_the_same_at_every_size() {
+    let _turn = turn();
+    use cantus_ui::scene::bowed_hold::{Hold, Holder};
+    for b in [Bowed::Cello, Bowed::Bass, Bowed::Violin, Bowed::Viola] {
+        for hold in [Hold::Air, Hold::Player] {
+            let mut v = view(b, Room::Studio, true);
+            v.subject = Subject::Bowed {
+                instrument: b,
+                holder: Holder::of(hold),
+            };
+            let share = |k: f32| {
+                let size = egui::vec2(592.0, 429.0) * k;
+                let (x0, y0, x1, y1) = scene::stats(&v, size).instrument;
+                [x0 / size.x, y0 / size.y, x1 / size.x, y1 / size.y]
+            };
+            let one = share(1.0);
+            for k in [0.75, 1.25, 2.0] {
+                for (a, o) in share(k).iter().zip(&one) {
+                    let said = format!("{b:?} {hold:?} at {k}: {:?}, {one:?}", share(k));
+                    assert!((a - o).abs() < 0.003, "{said}");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn the_pick_finds_the_instrument_and_nothing_in_the_empty_room() {
     let rect = egui::Rect::from_min_size(egui::pos2(20.0, 30.0), egui::vec2(590.0, 420.0));

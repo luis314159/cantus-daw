@@ -19,20 +19,21 @@ use crate::kit::skin::scene::{bowed as pal, ink, mat as pm, Mat, MatKind};
 use egui::{Pos2, Vec2};
 
 /// Arcus's play view: the instrument fitted tall in the middle of the picture, room round
-/// it for the bow, a band under its endpin for the read-out's caption (at 100 %).
+/// it for the bow, a band under its endpin for the read-out's caption — in its picture at
+/// 100 %, [`BOWED_AT`] points large.
 pub const BOWED_FRAME: Frame = Frame {
-    inset: [24.0, 6.0, 24.0, 52.0],
+    inset: [24.0, 0.016 * BOWED_AT.y, 24.0, 0.122 * BOWED_AT.y],
     margin: 0.0,
     anchor: (0.5, 0.5),
 };
+/// The size (points) of the play view's picture at 100 %, which [`BOWED_FRAME`]'s insets
+/// are measured in.
+pub const BOWED_AT: Vec2 = Vec2::new(592.0, 429.0);
 
-/// [`BOWED_FRAME`] for a picture `size` points large: the caption's band grows with the
-/// picture (the window's scale grows both), never under its 100 % height.
+/// [`BOWED_FRAME`] for a picture `size` points large: the same share of it at every size
+/// (the caption's band grows with the window's scale, as the caption does).
 pub fn frame_for(size: Vec2) -> Frame {
-    let mut f = BOWED_FRAME;
-    f.inset[1] = f.inset[1].max(size.y * 0.016);
-    f.inset[3] = f.inset[3].max(size.y * 0.122);
-    f
+    BOWED_FRAME.scaled(BOWED_AT, size)
 }
 
 /// r42:arcus-upper — a test camera for design sheets (`shoot_arcus --cam=…`): the eye and

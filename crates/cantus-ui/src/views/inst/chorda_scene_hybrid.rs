@@ -43,7 +43,7 @@ pub use raster::{Quality, Stats};
 
 use super::mesh;
 use crate::kit::skin::scene::{self as pal, Mood};
-use crate::scene::compose::{Frame, KIT_FRAME, PIANO_FRAME};
+use crate::scene::compose::{piano_frame, Frame, KIT_FRAME};
 use crate::scene::{finish_mat, Model, PixelBackend, Room, SceneView, Subject};
 use cantus_core::inst::chorda_look::Body;
 use egui::{Pos2, Vec2};
@@ -475,11 +475,12 @@ fn bake_view(
                 sp::GRAND_LID
             };
             let mut sc = sp::camera(look.body, view.room);
+            let fr = piano_frame(size);
             sc.fit(
                 &sp::points(look.body, full),
-                fit_box(&PIANO_FRAME, size),
-                PIANO_FRAME.margin,
-                PIANO_FRAME.anchor,
+                fit_box(&fr, size),
+                fr.margin,
+                fr.anchor,
             );
             if let Some(c) = fitted {
                 sc = *c;

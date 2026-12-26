@@ -25,12 +25,21 @@ pub struct Frame {
 }
 
 /// Chorda's play view (the designer's `chorda_play.stage`: its fit box `x + 40, y + 50,
-/// w − 80, h − 112`).
+/// w − 80, h − 112`) in its picture at 100 %, [`PIANO_AT`] points large. A picture of
+/// another size takes [`piano_frame`].
 pub const PIANO_FRAME: Frame = Frame {
     inset: [40.0, 50.0, 40.0, 62.0],
     margin: 0.0,
     anchor: (0.5, 0.45),
 };
+/// The size (points) of the play view's picture at 100 %, which [`PIANO_FRAME`]'s insets
+/// are measured in.
+pub const PIANO_AT: Vec2 = Vec2::new(597.0, 397.0);
+
+/// [`PIANO_FRAME`] for a picture `size` points large: the same share of it at every size.
+pub fn piano_frame(size: Vec2) -> Frame {
+    PIANO_FRAME.scaled(PIANO_AT, size)
+}
 /// The designer's picture-alone sheets of the piano (`main.py`'s `pic-chorda-*`: fit box
 /// `30, 40, 696, 372` in 756 × 452).
 pub const PIANO_PICTURE_FRAME: Frame = Frame {
@@ -46,6 +55,19 @@ pub const KIT_FRAME: Frame = Frame {
 };
 
 impl Frame {
+    /// This frame, measured in a picture `at` points large, for one of `size`: its insets
+    /// the same shares of the picture (in points, the instrument stood smaller in a small
+    /// picture and larger in a large one).
+    pub fn scaled(&self, at: Vec2, size: Vec2) -> Frame {
+        let k = size / at;
+        let [l, t, r, b] = self.inset;
+        Frame {
+            inset: [l * k.x, t * k.y, r * k.x, b * k.y],
+            margin: self.margin * k.min_elem(),
+            anchor: self.anchor,
+        }
+    }
+
     fn fit_box(&self, size: Vec2) -> (f32, f32, f32, f32) {
         let [l, t, r, b] = self.inset;
         (l, t, (size.x - l - r).max(8.0), (size.y - t - b).max(8.0))
