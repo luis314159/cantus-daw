@@ -59,6 +59,8 @@ const fn knob(
     }
 }
 
+// Dynamics' four stand 4 under the board's 332: THRESHOLD keeps the gap under DYNAMICS
+// that its row's other heads keep over their first words (check_titles).
 const THR: Knob = Knob {
     hero: true,
     ends: Some((MINUS_80, "0")),
@@ -67,7 +69,7 @@ const THR: Knob = Knob {
         "thr",
         "fx.comp.thr",
         "",
-        (100.0, 332.0),
+        (100.0, 336.0),
         (42.0, 84.0, 112.0, 14.0),
         Hue::Amber,
         11.5,
@@ -82,7 +84,7 @@ const RATIO: Knob = Knob {
         "ratio",
         "fx.comp.ratio",
         "",
-        (198.0, 332.0),
+        (198.0, 336.0),
         (26.0, 54.0, 64.0, 14.0),
         Hue::Amber,
         11.5,
@@ -93,7 +95,7 @@ const KNEE: Knob = knob(
     "knee",
     "fx.comp.knee",
     "fx.comp.knee.short",
-    (268.0, 332.0),
+    (268.0, 336.0),
     (21.0, 54.0, 60.0, 9.0),
     Hue::Amber,
     11.5,
@@ -103,7 +105,7 @@ const RANGE: Knob = knob(
     "range",
     "fx.comp.range",
     "",
-    (332.0, 332.0),
+    (332.0, 336.0),
     (21.0, 52.0, 58.0, 9.0),
     Hue::Amber,
     11.5,
