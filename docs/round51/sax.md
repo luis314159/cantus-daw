@@ -1331,6 +1331,67 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 32: the register vents from the sources (Python only, 2026-12-26)
+
+**1. The base bore is a choice made after the table was seen.** Round 31's rule (fewest failing cells)
+picked the node rule on body and neck (43 of 320). The coordinator took the node rule on the body only
+(57: 16 not speaking, 41 out), with cavity 1.24 and the neck vent at 0.03 / 0.02. A note that does not
+speak is worse than one bent too far, and body and neck together silence alto 72-74 at four of five
+dynamics, in the middle of the compass. From now on silent cells are counted first, then
+out-of-limit ones. v64 stays LATEST.
+
+**2. What the sources say about the vents** (a literature pass; every source was opened unless marked).
+
+- Diameter and chimney: nothing is published for alto or tenor.
+  - The nearest measured saxophone is a soprano, measured by Buffet Crampon and the LMA lab: the neck
+    (upstream) vent is radius 0.85 mm, the body (downstream) vent radius 1.4 mm, both with a 4.0 mm
+    chimney (Szwarcberg, Colinot, Vergez & Jousserand 2025, Acta Acustica 9:57, Table 1).
+  - UNSW's soprano note (about 2 mm, 6 mm deep; Chen, Smith & Wolfe 2009) is UNSW data: diagnosis only.
+  - Our 2.0 mm radius and 8 mm chimney, one size for both vents, are larger and longer than every
+    published value.
+- Places, alto: Ukshini & Dirckx 2025 (Acoustics 7:15, Fig. 2, a Selmer Series II alto) give the neck
+  vent about 140 mm and the body vent about 310 mm from the mouthpiece's tip, read from a figure (±10 mm).
+  Their mode-2 valley at the body notes lies at 320-335 mm. Nothing is published for the tenor.
+  - The design rule (Scavone 1997, p. 78): about half way from the cone's apex to the first open hole.
+    Szwarcberg et al. 2025 find mode 2's node aligned with the downstream hole at F and the upstream hole
+    at C.
+- Level: a sharp-edged side hole's resistance grows with the acoustic velocity in it: Kh vRMS / c0 on the
+  shunt, Kh = 0.5 (Dalmont et al. 2002, as printed by Szwarcberg et al. 2024, JASA 156:726, Eq. 11; the
+  primary could not be opened).
+  - On the clarinet a model without these losses never plays the second register (Szwarcberg 2024).
+  - A narrow hole at high velocity acts as if closed (Szwarcberg et al. 2026, MSSP 254:114360).
+  - No coefficient, onset or closing pressure is published for the saxophone. The clarinet's closing
+    pressure, 5.168 kPa (the same paper), is carried.
+- Ours has none of this: Keefe 1990's linear losses only.
+
+**3. The test, written before it was run** (`vent71.py`). The vent models are:
+- M0: the present vent;
+- M1: the soprano's measured sizes (neck radius 0.85 mm, body 1.4 mm, chimneys 4.0 mm), linear;
+- M2: M1 plus the Kh = 0.5 resistance at each cell's own level. One quasi-linear step: the mouthpiece
+  pressure of the M1 run, x 5.168 kPa, carried to the vent through the bore at the note's first 8
+  harmonics, then the vent's velocity solved with its resistance.
+
+None is fitted to our cells. Each runs in two arms: the body node with the neck vent at 0.03 / 0.02, and
+the body node with the neck vent at each neck fingering's node.
+
+What the physics says beforehand:
+- The vent's inertance per area, te / b², goes from about 2.7 /mm now to 7.2 (neck, x2.7) and 3.0
+  (body, x1.1). A heavier vent is a weaker shunt: it lowers and damps mode 1 less, and moves mode 2 less.
+- (a) M1, body notes: little change.
+- (b) M1, neck at 0.03 / 0.02 (above mode 2's node): mode 2 is raised less, so the out-of-limit cells
+  move toward K. Mode 1 is held down less, so some cells may stop speaking.
+- (c) M1, neck at the node: mode 2 hardly moves. Mode 1 is held down less, so the silent cells stay
+  silent or grow.
+- (d) M2 against M1: the resistance damps mode 1's peak, and at high velocity the hole acts closed.
+  At the node the playing frequency's pressure at the vent is smallest (about 5 m/s in the vent,
+  against 22-37 m/s at 0.03 on alto 72). So M2 should move the node arm least, the 0.03 arm most, and
+  ff more than pp.
+- Limit: the loop is linear in the bore. M2 is one resistance per cell at that cell's level, and mode
+  1's competition in the attack is not captured.
+
+The cells chosen to judge, before the run: alto 71-74, 79 and 80, tenor 65-69 and 75, at pp, mf and ff.
+The other 248 cells are held out for the full run.
+
 ## Round 31: the vibrato's knee; the bend limit; what the second register's faults are (DSP 51, 2026-12-25)
 
 **1. The vibrato's knee** (`halitus_player.rs`, `vib_swing`, `VIB_KNEE` (11, 2.4)). Round 30's level
