@@ -1454,6 +1454,64 @@ moved; the data and logs are saved in `winds-archive\rust-work\r29\v65-save` and
   changed again until a predictor explains the renders already made (v64's top notes, v65's ten
   cells, v66's two), fitted on v64 and tested on v65 and v66.
 
+**7. A predictor, a retune, and four bores on all 320 cells** (Python only; no candidate is LATEST, no
+sample moved; scripts and logs in `winds-archive\rust-work\r29`).
+
+- **Predictor (c)** runs the reference's own loop (`modal_sax.synth` with the tuner's corrections, seed
+  7) on the cell and judges it like the tuner: |c| < 3, h > -3, f1 > -30, in its octave. On v65 and
+  v66's renders it is 12 of 12 right on speak or fail; on v64's 58 tuned cells its median error is
+  0.4 cents, the worst 3.0. The paper predictor (mode 2's shift alone) had missed by 50 cents.
+- **Why v66's alto 71 was sharp.** Its mode 2 sits +96 cents over the note at scale 1 (v64 +14), and
+  the reed's own flow pulls the note 25-53 cents flat of its mode; the modes near 2f and 3f move it 8
+  cents or less.
+- **The bend limit is judged after a retune.** One constant K per instrument: the median move of the
+  first register at mf. A cell fails if it does not speak (or plays a disguised mode, |move| > 300)
+  or lies past -50 / +25 cents re K. Under this rule v64 fails 27 of 160 cells in the first register
+  (alto 63-64; tenor 56-59) and 89 of 160 in the second (17 not speaking, 72 out).
+- **The retune is a maker's scaling of the whole bore**, not a mouthpiece pulled on the cork. The body
+  scaled as a similar figure by s = 2^(-K/1200) (every radius, length, flare, chimney and vent place;
+  the mouthpiece's cavity and the reed kept) moves its first six modes by 5 cents or less beyond x 1/s.
+  Run through (c), tenor 60 mf needs -12.3 cents where the rule predicts -10.4, alto 71 mf -51.1
+  where it predicts -43.2 (the alto's breath rises from x1.03 to x1.09). Both are under 10 cents.
+- **The breath curve on v64 is closed.** At the four top notes with the curve kept inside the limit
+  none of 16 cells speaks, and on the shipped tube the curve lost 73 cells of the race and won none.
+- **The cavity.** Swept at 1.03, 1.135 and 1.24 (with the reed's 0.085) through (c): 1.24 brings the
+  whole first register inside the limit. Its K is alto -32.8, tenor -46.6 (v64 -4.6 and -25.1).
+- **The body's vent.** One place for every fingering (0.25 m alto, 0.34 m tenor) is set against a rule:
+  an idealised vent per fingering, with no published place claimed; one rule computed from each
+  fingering (the pressure node of its own mode 2, vent shut), not a table tuned note by note. This
+  comparison was decided after a 4-cell result (the rule 3 of 4, tenor 66 failing), so the 70 cells
+  below are not a blind test. On the body's 70 cells (alto 65-71, tenor 60-66, every dynamic): the
+  single place fails 14 (alto 71 at four dynamics, tenor 65 and 66 at all, none speaking); the rule
+  fails 6 (alto 71 p, tenor 66 at all, none speaking), with a median |move - K| of 5.9 cents against
+  11.3.
+- **The neck's vent.** No single neck place serves 72-80: the high places cure 72-77 and silence the
+  top, the low ones the reverse. The same rule there (each neck fingering's own node, 0.125 m at alto
+  72 down to 0.020 m at alto 80) fails 3 of 8 test cells at mf against 6 for 0.03 / 0.02. The top does
+  not go silent at its node (alto 79's node is where 0.03 already is), so no second rule is used.
+- **The four bores on all 320 cells, cavity 1.24 unless v64:**
+
+  | bore | first register fails | second register fails | not speaking | out of limit |
+  |---|---|---|---|---|
+  | v64 (shipped) | 27 / 160 | 89 / 160 | 17 | 99 |
+  | single places | 0 / 160 | 65 / 160 | 24 | 41 |
+  | rule on the body | 0 / 160 | 57 / 160 | 16 | 41 |
+  | rule on body and neck | 0 / 160 | 43 / 160 | 29 | 14 |
+
+  The rule on body and neck fails fewest. Its failures are:
+  - alto 71 p; alto 72-74 at pp, p, f and ff (only mf speaks at their nodes; started where mf starts,
+    73 and 74 at pp and ff still fail); alto 79 ff;
+  - alto 79 out (-74) and 80 out (-103);
+  - tenor 66 at every dynamic, 67 f and ff, 68 at every dynamic, 69 mf, f and ff;
+  - tenor 75 out (-58 to -73).
+- **Open defects.** Tenor 66 is a counted defect with either body vent. The vent at its node silences it,
+  as it does tenor 68 and 69 at the louder dynamics, and alto 72-74 away from mf. This points at the vent
+  model itself (its size, its losses, its flow at playing level), none of them sourced. The top (alto 79
+  and 80, tenor 75) is counted and not chased this round. Breath: the rule's cells off the table's breath
+  run x0.91 to x1.09, and the soft top needs less breath (alto 78-80 x0.91-0.97). That runs against Fuks &
+  Sundberg's rising pressure up high, so the players' breath curve is judged again on the winner as its
+  own change.
+
 **Gates.**
 
 - dsp halitus 43/43 with the tenor's golden re-pinned (release).
