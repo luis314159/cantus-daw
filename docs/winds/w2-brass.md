@@ -5098,6 +5098,9 @@ The gates still stop the word "done". **v93's open defects:**
 - the loose locks of G2 pp k2, A-flat 2 mf k1 and G2 mf k2 (34.5).
 - G2 pp's flicker between regimes (78 c swing, correlation 0.05 s, 71 % of its variance above 2 Hz;
   34.9): not wander, kept out of the wander rule, re-read after v95.
+- F-sharp 2 pp's loose locks on survey seeds 1 and 7 (seeding 2, 2.41 and 4.70 c) and F-sharp 2 ff k1's
+  bend (+141.5 c, seeding 2), found in v95's check (34.11).
+- F2 pp's bend is unsolved, not waiting: the lip lift (v95) fails its bars (34.11).
 
 Later versions are compared with v93.
 
@@ -5321,6 +5324,44 @@ offsets; the band is the takes' 10-90 % around the law.
   played twice, would then share a wander and drift together (34.9: G2 mf k2 = A-flat 2 mf k1). A test
   holds it: two keys and two repeats of one key give uncorrelated pitch courses (correlation of the
   detrended courses within the spread of independent seeds).
+
+### 34.11 v95 judged on 34.8's bars: not adopted; F2 stays unsolved
+
+The rule (positions 5-7 counted from 1: E2, F2, F-sharp 2; G2 and A-flat 2 are outside it) touched only
+F2 in the ladder: 21 of 168 cells differ from v93, all F2; 147 without a slide event identical; 0 with
+an event. F-sharp 2 on survey seeds 1-8 (2.5 s, seeding 2).
+
+| bar | v93 | v95 | verdict |
+|---|---|---|---|
+| F2 pp bend (8 seeds) | +106 to +107 on all 8 | +27 to +47 on 7; r3 +53.6 | improved, one over |
+| F2 mf / ff bend | +30 to +39 / +28 to +35 | -3 to +44 / ff r1 +51.8 | one new over |
+| F-sharp 2 bend (seeding 2) | ff k1 +141.5, pp k4 +65.4 over | mf k1 +89.7 over (v93 +36.5 there) | moved, not cured |
+| lip above our resonance, F2 pp | +101 to +105 | +146 to +172 (cap 181; typical +20) | over 100: by the coordinator's rule F2 is unsolved |
+| partial, held | 2, held on all | 2, held on all | pass |
+| lock gate (1.25 c) | F2 all <= 0.49 | F2 pp r15 3.45, ff r3 1.72; F-sharp 2 pp k4 3.84 | three new loose locks |
+| cells outside the rule | - | identical to v93 | pass |
+| ladder, TinySOL (rule 30.0) | - | median +0.040 [-0.017, +0.097], count +0.25, build +0.106 [+0.015, +0.196] **established worse** | fail |
+| ladder, Iowa | - | median +0.035 [-0.007, +0.076], count +0.25, build n.s. | not "at least equal" |
+| listener failures, 8 seeds (W2's gates) | 37 (F2 lines 24) | 75 (F2 lines 62): F2 air 0.2-8 kHz, grain | fail |
+| F2 pp partials 1-8 (dB re strongest) | -14 0 -10 -3 -12 -7 -17 -11 | -5 0 0 -8 -12 -11 -15 -19 | further from both takes (mean abs 4.3 -> 5.8 dB Iowa, 5.6 -> 7.4 TinySOL) |
+
+**v95 is not adopted.** The lifted lip blows breathier (the listener's F2 air lines double), the lock
+loosens, and the bend only moves to other seeds. F2 pp's bend stays one of v93's open defects; v92 is
+built on v93, not v95. v95 and its seeds stay registered for reference.
+
+**The swing re-measured (34.9, item 2):** v95 makes the wander worse where it acts. Against the law: F2 pp 7.3 -> 19.3 c (x0.55 -> x1.46), F2 mf 10.5 -> 15.4 (over the band), F-sharp 2 pp 16.4 -> 28.8 and mf 8.9 -> 18.6 (both over). A lip lifted further above its resonance turns the same wander into more pitch: direct evidence for 34.9's reading, and the reason the wander rule must set the **pitch** swing per note, not the lip's. G2 and A-flat 2 are outside v95's positions, so their excess (and G2 pp's flicker) stands as v93 has it, bit for bit.
+
+**Found on the way (v93's own, so open defects beside the version):** F-sharp 2 pp loose locks on
+survey seeds 1 and 7 (seeding 2: 2.41 and 4.70 c, both identical in v95), and F-sharp 2 ff k1's bend
++141.5 c (seeding 2) with partial 3 strongest.
+
+### 34.12 v89's survey (40 seeds, 0.6 s, seeding 1)
+
+F2 mf 40 / 40; B-flat 2 mf 40 / 40; B-flat 2 pp 39 / 40 (seed 23 wrong: 213 Hz heard; the slide met
+another regime on seed 1). v89 sits on v74, without v93's slide cures, so v89s (v89's note table and
+start splice on v93) is registered, and `r34k.sh` played B-flat 2 pp seed 23 on each: **v74 wrong (49 Hz),
+v93 sounds, v89s sounds.** The silent seed is v74's missing slide cure, not v89's lip; on v93 v89's cells
+sound on every seed read.
 
 ## How to run
 
