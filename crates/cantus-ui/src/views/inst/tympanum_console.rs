@@ -187,7 +187,10 @@ pub fn show(
     for ((key, label, num), need) in knobs.into_iter().zip(needs) {
         let cw = need + extra;
         let mid = cx + cw * 0.5;
-        let c = pos2(mid, top + s.s(35.0));
+        // The name's baseline 12 under the top and the knob's centre 38 (the board's 13 and
+        // 35, moved so the default's notch stands 0.2 em clear of the name's ink; the
+        // knob's foot, where its track opens, still 3 over the well).
+        let c = pos2(mid, top + s.s(38.0));
         let well_w = (cw - s.s(4.0)).min(s.s(56.0));
         let name = t(label);
         fp::knob(
@@ -203,7 +206,7 @@ pub fn show(
             },
             Place {
                 name: Rect::from_center_size(
-                    pos2(mid, top + s.s(13.0) - WORDS * 0.36 * s.k),
+                    pos2(mid, top + s.s(12.0) - WORDS * 0.36 * s.k),
                     vec2(cw + s.s(6.0), s.s(16.0)),
                 ),
                 c,

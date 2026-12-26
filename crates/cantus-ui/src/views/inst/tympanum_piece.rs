@@ -117,7 +117,8 @@ pub fn panel(
     let name = def::piece_name(pd);
     let hear = t("tympanum.hear");
     let hw = iu::width(ui, s, &hear, 12.0, W::Medium) + s.s(38.0);
-    let hr = Rect::from_min_size(pos2(x + w - hw, y + s.s(4.0)), vec2(hw, s.s(28.0)));
+    // r51 faces8 — level with the name's top on the new face (the board's).
+    let hr = Rect::from_min_size(pos2(x + w - hw, y + tight(4.0, 1.0)), vec2(hw, s.s(28.0)));
     let hresp = iu::button(
         &child,
         s,
