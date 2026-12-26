@@ -128,13 +128,14 @@ impl Light {
     /// What a broad flat face of `mat` draws as its band at `p` facing `n` (seen along
     /// `vv`, toward the eye): the tall lights' streaks, the key's tight highlight and the
     /// soft box mirrored — the sharp reflections a face shaded once could not hold — as an
-    /// opacity of a warm white over the face.
-    pub fn band(&self, mat: &Mat, n: V3, vv: V3, p: V3) -> f32 {
+    /// opacity of a warm white over the face: the tall lights', the key's and the box's
+    /// parts (their sum, at most 0.92, is drawn).
+    pub fn band(&self, mat: &Mat, n: V3, vv: V3, p: V3) -> [f32; 3] {
         let m = &self.m;
         if self.concert.is_some() {
             // r42:arcus-polish3 — the stage's spot: one clean highlight, no strip lights.
             let nh = n.dot((self.ldir(p) + vv).norm()).max(0.0);
-            return (nh.powi(16) * 0.12 * mat.coat).min(0.2);
+            return [0.0, (nh.powi(16) * 0.12 * mat.coat).min(0.2), 0.0];
         }
         let d = reflect(-vv, n);
         // Black lacquer is a mirror first: the tall lights' bar down its bentside as bright
@@ -167,9 +168,9 @@ impl Light {
         if light_finish(mat) {
             // A light finish shows no strip lights' bars (a white bentside's bar read as a
             // chrome streak at its bend, round 40 cp7): the key's own soft sheen only.
-            return (spec * 0.3).min(0.35);
+            return [0.0, (spec * 0.3).min(0.35), 0.0];
         }
-        (streak + spec + bx).min(0.92)
+        [streak, spec, bx]
     }
 
     /// The two tall strip lights' crisp streak a polish shows along `d` (sharp across, long

@@ -208,6 +208,98 @@ fn every_variant_draws_finite_and_inside_its_picture() {
     }
 }
 
+/// The piano takes the same share of its picture in a small window and in a large one: its
+/// frame is shares of the picture, not points.
+#[test]
+fn the_piano_is_framed_the_same_at_every_size() {
+    let _turn = turn();
+    for body in [Body::Concert, Body::Upright] {
+        let v = view(piano(body, Finish::Black, 1.0, false), Room::Studio, true);
+        let share = |k: f32| {
+            let size = egui::vec2(597.0, 397.0) * k;
+            let (x0, y0, x1, y1) = scene::stats(&v, size).instrument;
+            [x0 / size.x, y0 / size.y, x1 / size.x, y1 / size.y]
+        };
+        let one = share(1.0);
+        for k in [0.75, 1.25, 2.0] {
+            for (a, b) in share(k).iter().zip(&one) {
+                assert!(
+                    (a - b).abs() < 0.003,
+                    "{body:?} at {k}: {:?}, {one:?}",
+                    share(k)
+                );
+            }
+        }
+    }
+}
+
+/// The middle of a flat face (its corners `q`, in cm) in the picture of `v`: its light, on
+/// average and at the most, 0 to 1.
+fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
+    let ctx = egui::Context::default();
+    let mut sc = scene::Scene::default();
+    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        sc.paint(&ui.painter_at(rect), rect, v);
+    });
+    out.textures_delta.clear();
+    let cam = sc.built().expect("built").cam;
+    let img = scene::image(v, size, 1.0);
+    let q = q.map(|[x, y, z]| cam.p(scene::geo::v(x, y, z)));
+    let (mut sum, mut most, mut n) = (0.0, 0.0f32, 0.0);
+    for i in 0..40 {
+        for j in 0..12 {
+            let (s, t) = (0.12 + 0.76 * i as f32 / 39.0, 0.25 + 0.5 * j as f32 / 11.0);
+            let low = q[0] + (q[1] - q[0]) * s;
+            let high = q[3] + (q[2] - q[3]) * s;
+            let p = low + (high - low) * t;
+            let c = img.pixels[p.y as usize * img.size[0] + p.x as usize];
+            let l = (0.2126 * c.r() as f32 + 0.7152 * c.g() as f32 + 0.0722 * c.b() as f32) / 255.0;
+            sum += l;
+            most = most.max(l);
+            n += 1.0;
+        }
+    }
+    (sum / n, most)
+}
+
+/// The end of the upright's bench is the black lacquer its seat's front is. (A tall light at
+/// infinity mirrored alike all over the flat end, and from the upright's camera it lined up:
+/// one white side.)
+#[test]
+fn the_benchs_end_is_the_lacquer_of_its_seat() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    // The bench stands 9 cm further from an upright's keys than from a grand's.
+    let mut cases = Vec::from(Room::ALL.map(|r| (Body::Upright, 9.0, r, 1.0f32)));
+    cases.push((Body::Upright, 9.0, Room::Studio, 2.0));
+    cases.push((Body::Grand, 0.0, Room::Studio, 1.0));
+    cases.push((Body::Concert, 0.0, Room::Studio, 1.0));
+    for (body, dz, room, k) in cases {
+        let v = view(piano(body, Finish::Black, 1.0, false), room, true);
+        let size = egui::vec2(597.0, 397.0) * k;
+        let (z0, z1) = (38.0 + dz, 70.0 + dz);
+        let end = [
+            [40.0, 44.0, z1],
+            [40.0, 44.0, z0],
+            [40.0, 50.0, z0],
+            [40.0, 50.0, z1],
+        ];
+        let front = [
+            [-40.0, 44.0, z1],
+            [40.0, 44.0, z1],
+            [40.0, 50.0, z1],
+            [-40.0, 50.0, z1],
+        ];
+        let ((end, most), (front, _)) = (face_light(&v, size, end), face_light(&v, size, front));
+        let said = format!(
+            "{body:?} {room:?} at {k}: the end {end:.3} (most {most:.3}), the front {front:.3}"
+        );
+        eprintln!("{said}");
+        assert!(end < front + 0.06 && most < 0.45, "{said}");
+    }
+}
+
 /// The pick: every piece of the kit drawn is picked at a point of its own outline; the
 /// lid, the pair and the room pair of a piano; nothing in the empty room.
 #[test]

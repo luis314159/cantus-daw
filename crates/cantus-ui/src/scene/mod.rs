@@ -271,7 +271,7 @@ pub(crate) fn build(w: &Want) -> compose::Built {
         ppp: w.ppp,
         capture: w.backend == SceneBackend::PerPixel,
         frame: w.frame.unwrap_or(match w.subject {
-            Subject::Piano { .. } => compose::PIANO_FRAME,
+            Subject::Piano { .. } => compose::piano_frame(w.size),
             Subject::Kit { .. } => compose::KIT_FRAME,
             Subject::Bowed { .. } => bowed_draw::frame_for(w.size),
         }),

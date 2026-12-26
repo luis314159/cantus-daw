@@ -221,7 +221,7 @@ pub fn facet_v_bent(
     let sp = c.sps(q);
     c.p.poly(sp.clone(), lin(a, b, &cols), 1.0, seam);
     if lacquer && !defer_band {
-        streak_band(c, q, mat, ends, sp);
+        streak_band(c, q, mat, ends, sp, ends.0 == n && ends.1 == n);
     }
 }
 
@@ -234,16 +234,25 @@ pub fn facet_v_bent(
 pub fn lacquer_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3)) {
     if mat.kind == crate::kit::skin::scene::MatKind::Lacquer {
         let sp = c.sps(q);
-        streak_band(c, q, mat, ends, sp);
+        streak_band(c, q, mat, ends, sp, false);
     }
 }
 
-fn streak_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3), sp: Vec<Pos2>) {
+/// How bright the tall lights stand at their faintest point of a flat face when it has lost
+/// them as a band ([`streak_band`]).
+const VEIL: f32 = 0.2;
+
+/// `flat`: a whole face with one normal. Across a curved surface the turning normal sweeps
+/// past a tall light and draws its band; on a flat face only the way to the eye turns, a few
+/// degrees on a small one, so where it lines up the light fills it from end to end — not a
+/// band but a white plate (an upright's bench: its end mirrors 34–36° from the back and the
+/// light behind stands at 37°; a grand's camera sees that end at 58–61°, clear of it). So a
+/// flat face shows the tall lights as far as they fall to nothing somewhere on it.
+fn streak_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3), sp: Vec<Pos2>, flat: bool) {
     const N: usize = 25;
     let left = (q[0] + q[3]) * 0.5;
     let right = (q[1] + q[2]) * 0.5;
-    let mut stops = [(0.0, [0.0; 3], 0.0); N];
-    let mut top = 0.0f32;
+    let mut seen = [[0.0; 3]; N];
     // A white light in black lacquer reads white (its warm tint over black read gold).
     let tint = if super::light::maxc(mat.albedo) < 0.1 {
         let e = c.light.m.env_tint;
@@ -252,17 +261,27 @@ fn streak_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3), sp: Vec<Pos2
     } else {
         c.light.m.env_tint
     };
-    for (i, st) in stops.iter_mut().enumerate() {
+    for (i, s) in seen.iter_mut().enumerate() {
         let t = i as f32 / (N - 1) as f32;
         let p = left.lerp(right, t);
         let n = ends.0.lerp(ends.1, t).norm();
         // A tall light seen in a mirror: bright where it lines up, gone a degree or two
         // off — a crisp long band (the owner's favourite on the bentside), never a veil;
         // with the key's highlight and the soft box, at the clear coat's strength.
-        let a = c.light.band(mat, n, c.view(p), p);
-        top = top.max(a);
-        *st = (t, tint, a);
+        *s = c.light.band(mat, n, c.view(p), p);
     }
+    let least = seen.iter().map(|s| s[0]).fold(f32::MAX, f32::min);
+    let tall = if flat {
+        1.0 - (least / VEIL).min(1.0)
+    } else {
+        1.0
+    };
+    let mut top = 0.0f32;
+    let stops: [(f32, [f32; 3], f32); N] = std::array::from_fn(|i| {
+        let a = (seen[i][0] * tall + seen[i][1] + seen[i][2]).min(0.92);
+        top = top.max(a);
+        (i as f32 / (N - 1) as f32, tint, a)
+    });
     if top < 0.02 {
         return;
     }
