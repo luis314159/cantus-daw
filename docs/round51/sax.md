@@ -1331,6 +1331,78 @@ round 16's.
   Next: the tenor's register curves together with its turbulence per note fitted again to the
   takes' air.
 
+## Round 33: the attack (Python only, 2026-12-26)
+
+**1. The attack's yardstick** (`r32/yard77.py`, files on disk only; v64 at mf on round 32's 12 notes,
+against every take at mf). Median of each pairing:
+
+| | alto | tenor |
+|---|---|---|
+| first 150 ms envelope, mean abs dB: same set | 4.3 | 5.2 |
+| two sets | 7.0 | 6.9 |
+| a take vs the other sets' pool | 6.7 | 5.7 |
+| v64 vs the pool | 6.5 | 4.6 |
+| fundamental's 10-90 % rise, abs ms: same set | 7 | 21 |
+| two sets | 118 | 67 |
+| a take vs the other sets' median | 118 | 64 |
+| v64 minus the takes (signed) | -15.5 | -8.5 |
+| 0.57-1.8 kHz partials' rise, abs ms: same set | 45 | 10 |
+| two sets | 196 | 42 |
+| v64 minus the takes (signed) | +6 | -2 |
+| steady envelope, one set against one set: v64 (the EQ's part refitted without that set) | 6.2 | 5.3 |
+| another set against that set | 5.4 | 5.1 |
+
+- Round 32's 6.93 and 5.18 dB in the first 150 ms are the normal spread between players, not a gap: v64 is
+  as close to the pool as one player's take is to the others'.
+- The steady 3.71 was in-sample. Like with like (one set against one set, the EQ's part refitted without the
+  judged set as a per-band correction over these notes, standing in for a real leave-one-set-out refit),
+  v64 is 6.2 dB from a set against 5.4 between sets on the alto, and 5.3 against 5.1 on the tenor.
+- One thing is systematic: the alto's fundamental rises 15 ms faster than the takes' median on all six
+  notes (-4 to -24 ms). That is twice the within-player spread (7 ms) and far inside the spread between
+  players (118 ms). The upper partials' rise has no consistent sign.
+
+**2. What the model does at the attack today** (v64; the Rust engine is the same, `halitus_player.rs`
+666-707, `halitus_data.rs` 31-44 and 133).
+- The mouth pressure rises linearly from 0 to 1.08 g0 in `t_attack` = 25 ms, at every dynamic and on both
+  instruments (`modal_sax.py` 1378-1381; `overshoot` 0.08, decaying with tau 40 ms after the release).
+- The tongue pushes with twice the closing pressure until `tongue_ms` = 30 ms, then lets go in 4 ms
+  (`tongue_open_ms`). The reed comes off at about 33 ms into a pressure already 8 % over the held value.
+- The heard breath rises as a raised cosine over the same `t_attack` after the release (1410-1411).
+- Published:
+  - The saxophone's mouth pressure "increases quickly, typically in 40 ms", with an overshoot that decays
+    to the sustain level (Gazengel & Dalmont 2011, an in-vivo saxophone, as cited by Bergeot, Almeida,
+    Vergez, Gazengel & Ferrand 2014, JASA 135; the primary's figure could not be read as numbers).
+  - The clarinet's attack (5-95 % of the mouthpiece pressure) is 29-52 ms, shorter at forte by 4-16 ms
+    (Pàmies-Vilà, Hofmann & Chatziioannou 2018, Frontiers in Psychology 9:617, Table 1).
+  - In portato the mouth pressure is held behind the tongue (the same paper, and Hofmann et al. 2012 on the
+    alto). The alto's tongue contact lasts 25.5 ms (Hofmann & Goebl 2014, Frontiers in Psychology 5:690).
+  - The tongue's opening time (6-20 ms) is published only by UNSW (Li et al. 2016): diagnosis only.
+- What transfers from the clarinet: the player's gestures, as ratios (the pressure's rise time and shape,
+  tongue timing). What does not: growth rates in dB/s, attack durations, pressures in kPa.
+- So the model's ramp is about 1.6 times faster than the one saxophone figure, and its timing does not
+  change with the dynamic, where the clarinet's attack is longer at piano.
+
+**3. The test, written before it is run.** One arm only:
+- `t_attack` 25 to 40 ms (Gazengel & Dalmont 2011 via Bergeot 2014), with the tongue still let go at
+  30 ms, so the release now falls during the rise (0.81 g0 at the release, not 1.08). In this model the
+  same constant also sets the heard breath's rise.
+- The tongue-release arm is dropped: its only numbers are UNSW's.
+- Diagnosis cells (used to look): alto 56, 64 and 68 at mf. Held out (used to judge): alto 61, 66 and 73
+  at mf, every one of the 12 notes at pp and ff, and the tenor at mf.
+- Predicted signs:
+  - the fundamental's 10-90 % rise gets longer (+, toward the takes), by less than the 15 ms of the ramp,
+    because the level's own rise is the same length as the ramp;
+  - the 0.57-1.8 kHz partials rise later and are weaker in the first 150 ms (+ ms, - dB);
+  - the time to 90 % grows by about 15 ms;
+  - pp moves most and risks a late or silent start (0.81 g0 nearer the threshold); ff moves least.
+- Guards:
+  - no newly silent or unlocked cell, and the tuning limits as before;
+  - the sustain unchanged within 0.1 dB per partial after 0.3 s (not to the bit: the loop's state differs
+    after another onset);
+  - the time to 90 % measured beside today's, for fast repeated notes and legato.
+- Bar: the held-out fundamental's rise must improve by more than the within-player spread (7 ms on the
+  alto). The early envelope already lies inside the spread between players.
+
 ## Round 32: the register vents from the sources (Python only, 2026-12-26)
 
 **1. The base bore is a choice made after the table was seen.** Round 31's rule (fewest failing cells)
@@ -1390,7 +1462,7 @@ What the physics says beforehand:
   1's competition in the attack is not captured.
 
 The cells chosen to judge, before the run: alto 71-74, 79 and 80, tenor 65-69 and 75, at pp, mf and ff.
-The other 248 cells are held out for the full run.
+The other 284 cells are held out for the full run (round 32 first wrote 248, a subtraction error).
 
 **4. The result on the 36 cells** (`vent74.py`; silent first, then out of the limit re K, then the
 median |move - K|):
