@@ -941,6 +941,7 @@ fn the_keyboard_plays_and_a_note_lights_its_key() {
     r.app.select_track(r.track);
     r.set("una", 0.2);
     let steps = r.steps();
+    let said = |a: &str, b: &str| (a.to_string(), b.to_string());
     assert_eq!(r.value("pedal.now"), "0%");
     r.controller(64, 127);
     assert_eq!(r.value("pedal.now"), "100%");
@@ -950,11 +951,16 @@ fn the_keyboard_plays_and_a_note_lights_its_key() {
     assert!((r.num("pedal.now") - foot * 100.0).abs() < 0.6);
     let want = contact(foot) * 100.0;
     assert!((r.num("dampers.now") - want).abs() < 0.6, "for {want}");
+    // Soft's row is its depth and stays; the foot is a dot of its own on it.
+    assert_eq!((r.value("una.now"), r.value("una.foot")), said("20%", "0%"));
     r.controller(67, 127);
-    assert_eq!(r.value("una.now"), "100%");
+    assert_eq!(
+        (r.value("una.now"), r.value("una.foot")),
+        said("20%", "100%")
+    );
     r.controller(67, 0);
     r.controller(64, 0);
-    assert_eq!(r.value("una.now"), "20%");
+    assert_eq!((r.value("una.now"), r.value("una.foot")), said("20%", "0%"));
     assert_eq!(r.value("pedal.now"), "0%");
     assert_eq!(r.value("dampers.now"), "100 %");
     assert_eq!((r.get("pedal"), r.steps()), (0.0, steps), "only shown");

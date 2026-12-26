@@ -3,7 +3,7 @@
 //! short one, an upright's top 24°), its tip the handle; where you listen along the stage,
 //! the player where the scene puts the bench (35 %); the source's microphones as the
 //! instrument mixer's faders lying down, on the mixer's own law (0 dB at 84 % of the
-//! travel, +6 dB at its end); the pedals, each where the foot is; the dampers on the
+//! travel, +6 dB at its end); the pedals and the foot on them; the dampers on the
 //! strings against the pedal, from the voice's law.
 
 use super::parts::{
@@ -547,7 +547,16 @@ fn pedals(
     let word = t("chorda_source.play.sustain");
     let tip = t("chorda_source.play.tip_sustain");
     let at = (IX, Y + 461.0, IW);
-    pedal(app, ui, c, hits, "pedal", at, (&word, &tip), now.pedal);
+    pedal(
+        app,
+        ui,
+        c,
+        hits,
+        "pedal",
+        at,
+        (&word, &tip),
+        Foot::On(now.pedal),
+    );
     // Half the row each, or as much as the dampers' word and value need (Spanish).
     let figures = value_width(&ctx, c, 12.0, "100%") + 8.0;
     let half = IW * 0.5 - 8.0;
@@ -555,17 +564,41 @@ fn pedals(
     let room = IW - 16.0 - (tw(&ctx, c, &label, &soft) + figures);
     let dampers = fit_word(&ctx, c, &label, "chorda.damper", room - figures);
     let w = (tw(&ctx, c, &label, &dampers) + figures).max(half);
-    let tip = t("chorda_source.play.tip_soft");
+    let tip = format!(
+        "{} {}",
+        t("chorda_source.play.tip_soft"),
+        t("face.chorda.foot_dot")
+    );
     let at = (IX, Y + 495.0, IW - 16.0 - w);
-    pedal(app, ui, c, hits, "una", at, (&soft, &tip), now.soft);
+    pedal(
+        app,
+        ui,
+        c,
+        hits,
+        "una",
+        at,
+        (&soft, &tip),
+        Foot::Apart(now.soft),
+    );
     let tip = t("chorda_source.play.tip_dampers");
     let at = (IX + IW - w, Y + 495.0, w);
-    pedal(app, ui, c, hits, "damper", at, (&dampers, &tip), 0.0);
+    pedal(app, ui, c, hits, "damper", at, (&dampers, &tip), Foot::None);
 }
 
-/// One pedal: its name, where it is now — the player's foot (`foot`) or where it is set,
-/// whichever is further down — and a slider; the set place a notch under a foot that holds
-/// it further.
+/// What the player's foot, as the engine has it (0 up … 1 down), is to a row of [`pedals`].
+#[derive(Copy, Clone)]
+enum Foot {
+    /// No foot moves it.
+    None,
+    /// The row is the pedal's place, and the foot is on it: the further down of the two.
+    On(f32),
+    /// The row sets how far the pedal acts, not where it is: the foot is a dot of its own.
+    Apart(f32),
+}
+
+/// One pedal: its name, its value and a slider. Sustain's is where the pedal is now — the
+/// player's foot or where it is set, whichever is further down, the set place a notch under
+/// a foot that holds it further; Soft's is its depth, the foot a dot along it.
 #[allow(clippy::too_many_arguments)]
 fn pedal(
     app: &mut CantusApp,
@@ -575,14 +608,18 @@ fn pedal(
     key: &str,
     (x, y, w): (f32, f32, f32),
     (word, tip): (&str, &str),
-    foot: f32,
+    foot: Foot,
 ) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
     let ty = y + 13.0;
+    let place = move |v: f32| match foot {
+        Foot::On(f) => v.max(f),
+        Foot::None | Foot::Apart(_) => v,
+    };
     let paint = |b: &mut Brush, _: Rect, _: &Style, st: State, l: &CellLook<'_>| {
         let v = bd::look(l).map_or(0.0, |q| q.value);
-        let shown = v.max(foot);
+        let shown = place(v);
         let label = sans(12.0, p.label, false);
         put(b, c, label, (x, y), Align2::LEFT_CENTER, word);
         let said = format!("{:.0}%", shown * 100.0);
@@ -595,6 +632,11 @@ fn pedal(
         lane_marks(b, c, l, &|f, i| m.p(x + w * f, ty - 6.5 - 2.4 * i as f32));
         let q = m.p(x + w * shown, ty);
         handle(b, c, q, 6.0, st, true);
+        if let Foot::Apart(f) = foot {
+            let q = m.p(x + w * f.clamp(0.0, 1.0), ty);
+            b.circle(q, 3.2 * k, Fill::Solid(p.gold));
+            b.circle_stroke(q, 3.2 * k, k, p.edge);
+        }
         if st.focused {
             focus_ring(
                 b,
@@ -626,8 +668,11 @@ fn pedal(
             format: None,
         },
     );
-    let shown = c.spec.get(key).max(foot);
+    let shown = place(c.spec.get(key));
     hits.read(&format!("{key}.now"), format!("{:.0}%", shown * 100.0));
+    if let Foot::Apart(f) = foot {
+        hits.read(&format!("{key}.foot"), format!("{:.0}%", f * 100.0));
+    }
 }
 
 /// The dampers on the strings against the pedal, from the voice's law (`pedal_contact` ×

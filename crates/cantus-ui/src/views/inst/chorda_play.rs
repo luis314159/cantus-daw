@@ -470,12 +470,12 @@ fn panel(
         &t("chorda_source.play.pedals_note"),
     );
     y += s.s(22.0);
-    // The pedals as they are now: the player's foot (controllers 64 and 67) or the set
-    // position, whichever is further down.
+    // The sustain pedal as it is now: the player's foot (controller 64) or the set position,
+    // whichever is further down. The soft one's row is how far it acts, not where it is.
     let now = now_of(&app.inst_telemetry());
     for (k, label, live) in [
         ("pedal", "chorda_source.play.sustain", now.pedal),
-        ("una", "chorda_source.play.soft", now.soft),
+        ("una", "chorda_source.play.soft", 0.0),
         ("damper", "chorda.damper", 0.0),
     ] {
         let v = spec.get(k).max(live);
