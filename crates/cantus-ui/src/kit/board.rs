@@ -8,7 +8,7 @@
 use super::brush::{Brush, Fill};
 use super::color::{mix, with_alpha};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Vec2};
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{PI, TAU};
 
 /// A knob's travel: 7 o'clock (0) to 5 o'clock (1), radians in screen coordinates.
 pub fn ang(v: f32) -> f32 {
@@ -434,44 +434,6 @@ pub fn notch(b: &mut Brush, x: f32, y: f32, half: f32, color: Color32) {
     );
 }
 
-/// The inks of a bat toggle.
-#[derive(Copy, Clone, Debug)]
-pub struct BatInk {
-    /// The nut's metal, light and deep.
-    pub nut: [Color32; 2],
-    /// The hole in the nut.
-    pub dark: [Color32; 2],
-    /// The lever's metal, light and deep.
-    pub lever: [Color32; 2],
-    pub light: Color32,
-    /// A dark edge line, in light rooms.
-    pub edge: Option<Color32>,
-}
-
-/// A bat toggle (`SwitchShape::Bat`): a nut and a tapered lever toward angle `a`.
-pub fn bat(b: &mut Brush, c: Pos2, a: f32, len: f32, ink: &BatInk, k: f32) {
-    b.circle(c, 11.0 * k, Fill::V(ink.nut[0], ink.nut[1]));
-    if let Some(e) = ink.edge {
-        b.circle_stroke(c, 11.0 * k, 0.8 * k, e);
-    }
-    b.circle(c, 7.5 * k, Fill::V(ink.dark[0], ink.dark[1]));
-    let tip = at(c, len, a);
-    let n = Vec2::angled(a + FRAC_PI_2);
-    b.polygon(
-        &[
-            c + n * 3.0 * k,
-            tip + n * 4.5 * k,
-            tip - n * 4.5 * k,
-            c - n * 3.0 * k,
-        ],
-        mix(ink.lever[0], ink.lever[1], 0.4),
-    );
-    b.circle(tip, 4.5 * k, Fill::V(ink.light, ink.lever[1]));
-    if let Some(e) = ink.edge {
-        b.circle_stroke(tip, 4.5 * k, 0.6 * k, e);
-    }
-}
-
 /// The inks of a capped knob.
 #[derive(Copy, Clone, Debug)]
 pub struct CapInk {
@@ -589,117 +551,6 @@ pub fn meter(
         );
         b.rrect(seg, 0.8 * k, Fill::Solid(if on { c } else { off }));
     }
-}
-
-/// A screen-printed legend box: a thin line round it, broken at the top left where its
-/// title (`title`: the title's drawn rect) sits in the edge.
-pub fn legend_box(b: &mut Brush, r: Rect, title: Rect, line: Color32, k: f32) {
-    let w = k;
-    let gap_l = title.left() - 6.0 * k;
-    let gap_r = title.right() + 6.0 * k;
-    b.hline(r.left(), gap_l.max(r.left()), r.top(), w, line);
-    b.hline(gap_r.min(r.right()), r.right(), r.top(), w, line);
-    b.vline(r.left(), r.top(), r.bottom(), w, line);
-    b.vline(r.right(), r.top(), r.bottom(), w, line);
-    b.hline(r.left(), r.right(), r.bottom(), w, line);
-}
-
-/// The inks of a chicken head.
-#[derive(Copy, Clone, Debug)]
-pub struct ChickenInk {
-    pub scale: Color32,
-    /// The value's arc above the middle, and below it.
-    pub up: Color32,
-    pub down: Color32,
-    /// The skirt's metal: light, middle, deep.
-    pub skirt: [Color32; 3],
-    /// The bakelite head: light, middle, deep.
-    pub head: [Color32; 3],
-    pub line: Color32,
-    pub shade: Color32,
-    pub light: Color32,
-}
-
-/// A chicken head (`KnobShape::ChickenHead`): a printed scale of `ticks` marks (every
-/// fifth long), the value's arc from the middle when `bipolar`, a metal skirt and a black
-/// bakelite pointer with a white line.
-#[allow(clippy::too_many_arguments)]
-pub fn chicken(
-    b: &mut Brush,
-    c: Pos2,
-    r: f32,
-    v: f32,
-    ticks: usize,
-    bipolar: bool,
-    ink: &ChickenInk,
-    k: f32,
-) {
-    let n = ticks.max(2);
-    for i in 0..n {
-        let a = ang(i as f32 / (n - 1) as f32);
-        let big = i % 5 == 0;
-        let x1 = r + if big { 12.0 } else { 8.0 } * k;
-        let (w, al) = if big { (1.5, 1.0) } else { (1.0, 0.6) };
-        b.segment(
-            at(c, r + 4.0 * k, a),
-            at(c, x1, a),
-            w * k,
-            with_alpha(ink.scale, al),
-            false,
-        );
-    }
-    if bipolar && (v - 0.5).abs() > 1e-3 {
-        let col = if v > 0.5 { ink.up } else { ink.down };
-        b.arc(
-            c,
-            r + 1.5 * k,
-            ang(v.min(0.5)),
-            ang(v.max(0.5)),
-            3.0 * k,
-            col,
-            true,
-        );
-    }
-    let sr = r * 0.62;
-    round_shadow(b, c, sr, 3.0 * k, ink.shade, 0.6);
-    b.circle(
-        c,
-        sr,
-        Fill::Stops(&[
-            (0.0, ink.skirt[0]),
-            (0.55, ink.skirt[1]),
-            (1.0, ink.skirt[2]),
-        ]),
-    );
-    b.circle_stroke(c, sr, 0.8 * k, with_alpha(ink.shade, 0.6));
-    b.circle_stroke(c, r * 0.5, 0.6 * k, with_alpha(ink.light, 0.35));
-    // The head: a round back joined by tangents to a blunt nose.
-    let a = ang(v);
-    let (len, back, off) = (r, r * 0.4, r * 0.16);
-    let o = at(c, off, a + PI);
-    let phi = (back / (len + off)).clamp(-1.0, 1.0).acos();
-    let nose = at(c, len, a);
-    let mut pts = [Pos2::ZERO; 27];
-    pts[0] = at(nose, 3.2 * k, a - FRAC_PI_2);
-    pts[1] = at(nose, 3.2 * k, a + FRAC_PI_2);
-    for (j, q) in pts[2..].iter_mut().enumerate() {
-        let t = a + phi + (TAU - 2.0 * phi) * j as f32 / 24.0;
-        *q = at(o, back, t);
-    }
-    let mut shadow = pts;
-    for q in shadow.iter_mut() {
-        *q += vec2(0.0, 2.5 * k);
-    }
-    b.polygon(&shadow, with_alpha(ink.shade, 0.5));
-    b.polygon(&pts, ink.head[1]);
-    b.circle(o, back * 0.55, Fill::Solid(with_alpha(ink.head[0], 0.5)));
-    b.segment(
-        at(c, r * 0.02, a),
-        at(nose, 6.0 * k, a + PI),
-        (r * 0.05).max(1.8 * k),
-        ink.line,
-        true,
-    );
 }
 
 /// The inks of a value ring (`KnobShape::Arc` on a board: Vibrans, Fluctus).
