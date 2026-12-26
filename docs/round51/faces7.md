@@ -291,3 +291,51 @@ python -I contrast7.py          # contrast.md
 python -I page7.py              # preguntas.html
 python -I doc7.py               # the generated tables in this file
 ```
+
+## Left for the kit pass
+
+Agreed with the coordinator on 26/12/2026: these are in code several faces share, so batch 7 does
+not touch them.
+
+- **The upright's bench** (shared scene): its white end is one flat white side; Classic has it too.
+- **The bow's hair** (shared scene) is drawn in visible steps at 200 %.
+- **The fingertip without a player** (shared scene): a pink fingertip floats on the neck; it becomes
+  a small gold mark in the string's glow.
+- **The scene's insets** (shared scene, seen in Classic) should be shares of the picture, so the
+  framing is the same at every size.
+- **Arca's header band on Paper** belongs to the shared skin.
+- **Text size is rounded to eighths of the scale**: in a window shrunk to the screen, letters can be
+  up to 11 % wider than on the board.
+- **The modulation's rings** in `crates/cantus-ui/src/views/fx/board.rs` are drawn at the interface's
+  scale, not the board's; about 40 faces use them.
+- **What `faces_words_fit` finds on faces already accepted**, with its clip check (ac7da34a4):
+  Tonus's «Natural» is cut by 1 point at its side at 75 and 100 % and by 2 at 200 %, in both
+  languages. The test names it, so nothing worse passes. Lapsus, Lenis and Purus fail too, but
+  those are the faces batch 6 replaces.
+- **One baseline to a row, in every face.** The method is `Words::put_level`, in the same `board.rs`:
+  it puts the letters' feet on the exact pixel, so a name beside a larger one, or a number and its
+  unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
+  them. Arca and Vetus use it first (02596e20f, 49d965198). The pass moves every face to it, large
+  knobs included.
+- **Knobs the playing overrides.** A knob must not look dead without saying why. The engine stays
+  as it is; the face shows a mark on the knob's ring at the value in force, and its tip names the
+  cause. Read in the engine's code for batch 7's five faces, not tried by ear:
+  - **Arcus, Dynamic.** *Velocity → dynamic* is 100 % by default, so a played note takes its dynamic
+    from its velocity and the knob does nothing. A controller (CC1, breath, aftertouch) replaces
+    both once it has moved, a note's MPE pressure replaces them too, and CC11 multiplies the result.
+    The engine already reports the dynamic in force (`tel::DYNAMIC`): the mark goes there, and the
+    tip names *Velocity → dynamic*.
+  - **Arcus, Vib delay.** Once the vibrato's controller has moved (CC21 by default) the vibrato
+    follows it with no delay, so the knob does nothing. Vibrato's depth still scales it.
+  - **Arcus, Contact.** A note's MPE slide moves the point around the knob's value. The diagram
+    already shows the point in force; the ring does not.
+  - **Organum, Swell.** The expression pedal (CC11) multiplies it, so 100 % on the knob can be
+    silence. The engine reports no swell in force: the mark needs a new reading, or the tip alone
+    says it.
+  - **Organum, the rotor's keys.** The mod wheel past half way turns *Slow* into fast. The key lit
+    stays *Slow*, the one that is set, while the figures beside the drawing show the rotors heading
+    for the fast speed. The engine already reports it (`tel::SPEED`); the tip does not name the
+    wheel.
+  - **Nothing hidden in the other three.** Chorda shows the foot on Sustain and Soft. Vetus marks
+    where Character takes each setting. Arca dims a knob the chosen amp does not have, and its tip
+    says so.
