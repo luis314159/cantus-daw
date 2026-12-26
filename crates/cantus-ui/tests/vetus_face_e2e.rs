@@ -8,6 +8,8 @@
 //! - the instruments are controls: the cassette and the record turn back Character, the
 //!   plot takes the bits, the rate and the medium's band; a double-click on any dial, line
 //!   or ring is its default again;
+//! - a module that is off sleeps — its lamps out — and its names keep their ink; bypassed,
+//!   the whole face sleeps;
 //! - no dial's name is cut by its cell, in Spanish and in English;
 //! - through the real engine the trace is the wobble's own pitch, ±its cents, and the plot
 //!   the output's spectrum; when nothing plays it holds and the face asks for no frame (ADR 0192);
@@ -23,7 +25,7 @@ use cantus_ui::kit::automate::probe;
 use cantus_ui::views::fx::unit_view::{face, set_view};
 use cantus_ui::views::fx::vetus::deck::{Hits, KEYS, KNOBS, MODULES};
 use cantus_ui::CantusApp;
-use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Vec2};
+use egui::{Color32, Event, Modifiers, PointerButton, Pos2, Rect, Vec2};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -62,6 +64,8 @@ struct Rig {
     words: Vec<(String, Rect)>,
     /// What each word is clipped to.
     clips: Vec<Rect>,
+    /// What each word is painted in.
+    inks: Vec<Color32>,
 }
 
 impl Rig {
@@ -99,6 +103,7 @@ impl Rig {
             fx,
             words: Vec::new(),
             clips: Vec::new(),
+            inks: Vec::new(),
         };
         r.frames(3);
         r.app.open_effect_editor(strip, fx);
@@ -119,20 +124,27 @@ impl Rig {
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
         out.textures_delta.clear();
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>, inks: &mut Vec<Color32>) {
             match shape {
-                egui::Shape::Text(t) => out.push((
-                    t.galley.text().to_string(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                )),
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                egui::Shape::Text(t) => {
+                    out.push((
+                        t.galley.text().to_string(),
+                        t.galley.rect.translate(t.pos.to_vec2()),
+                    ));
+                    let own = t.galley.job.sections.first().map(|s| s.format.color);
+                    let own = own.filter(|c| *c != Color32::PLACEHOLDER);
+                    let ink = t.override_text_color.or(own);
+                    inks.push(ink.unwrap_or(t.fallback_color));
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out, inks)),
                 _ => {}
             }
         }
         self.words.clear();
         self.clips.clear();
+        self.inks.clear();
         for c in &out.shapes {
-            walk(&c.shape, &mut self.words);
+            walk(&c.shape, &mut self.words, &mut self.inks);
             self.clips.resize(self.words.len(), c.clip_rect);
         }
     }
@@ -244,6 +256,15 @@ impl Rig {
             .rev()
             .find(|(t, _)| t == text)
             .map(|(_, r)| *r)
+    }
+
+    /// The ink of the word painted in the middle of `rect`.
+    fn ink_in(&self, rect: Rect) -> Color32 {
+        let i = self.words.iter().rposition(|(_, w)| {
+            let d = w.center() - rect.center();
+            d.x.abs() < 3.0 && d.y.abs() < 6.0
+        });
+        self.inks[i.unwrap_or_else(|| panic!("no word in {rect:?}: {:?}", self.all()))]
     }
 
     fn all(&self) -> Vec<&str> {
@@ -582,6 +603,49 @@ fn the_deck_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(again.has(DECK) && again.has("the record's year"));
     again.choose("Cassette");
     again.choose("The cassette");
+}
+
+/// Off is told by the plate, the lever, the arcs and the lamps — not by words too faint to
+/// read: the dials of a module that is off are still set (round 51).
+#[test]
+fn a_module_that_is_off_sleeps_and_is_still_read() {
+    let _t = turn();
+    set_view("vetus.face", "deck");
+    let mut r = Rig::new();
+    set_view("vetus.face", "deck");
+    r.set("bits.on", 1.0);
+    r.frames(12);
+    let h = r.hits();
+    let modes = h.group("bits.mode").to_vec();
+    let name = |r: &Rig| {
+        let cell = r.hits().knob("bits.depth");
+        r.ink_in(Rect::from_center_size(
+            cell.center_top() + Vec2::new(0.0, 6.0),
+            Vec2::ZERO,
+        ))
+    };
+    let look = |r: &Rig| (name(r), r.ink_in(modes[1]), r.ink_in(modes[0]));
+    let on = look(&r);
+    r.set("bits.on", 0.0);
+    r.frames(12);
+    let off = look(&r);
+    assert_eq!((on.0, on.1), (off.0, off.1), "a dial's name and a key's");
+    assert_ne!(on.2, off.2, "the chosen key's lamp is out");
+    // Bypassed, a module whose lever is up sleeps too; running again, it wakes.
+    r.set("bits.on", 1.0);
+    r.frames(12);
+    assert_eq!(look(&r), on);
+    let (strip, effect) = (r.strip, r.fx);
+    r.app.exec(Command::SetEffectBypass {
+        strip,
+        effect,
+        bypass: true,
+    });
+    r.frames(12);
+    assert_eq!(look(&r), off, "bypassed");
+    r.app.undo();
+    r.frames(12);
+    assert_eq!(look(&r), on, "running again");
 }
 
 /// Every dial's name whole: laid out unelided is not enough, its cell must not cut it

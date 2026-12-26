@@ -23,7 +23,7 @@ use crate::kit::hint::{self, Caps};
 use crate::kit::skin::boards::VetusInk;
 use crate::kit::text::Src;
 use crate::kit::{focus_ring, with_brush, Brush, State as KitState, Style};
-use cantus_core::{EffectParamInfo, EffectSpec};
+use cantus_core::EffectParamInfo;
 use cantus_dsp::vetus::{t, VetusSettings};
 use egui::{pos2, vec2, Align2, Rect, Sense, Vec2};
 
@@ -454,8 +454,10 @@ fn aged(key: &str, e: &VetusSettings) -> Option<f32> {
     on.then_some(v)
 }
 
-fn on(spec: &EffectSpec, module: Option<usize>) -> bool {
-    module.is_none_or(|i| spec.get(MODULES[i].key) >= 0.5)
+/// Whether what stands in `module` works on the sound: its lever is up and the unit runs
+/// (bypassed, every plate sleeps: a glance at the face says so, not only the header's lamp).
+fn on(host: &dyn FxHost, module: Option<usize>) -> bool {
+    host.bypassed() != Some(true) && module.is_none_or(|i| host.spec().get(MODULES[i].key) >= 0.5)
 }
 
 // ---- the face --------------------------------------------------------------------------
@@ -490,7 +492,7 @@ pub fn body_ui(
     look.year = year(set.character).to_string();
     with_brush(&ui.painter_at(body), |b| {
         paint::case(b, &s, &m, &p, body);
-        printed(b, &s, &m, &p, host.spec());
+        printed(b, &s, &m, &p, &*host);
         paint::glass(b, &m, &p, tape::GLASS);
         tape::object(b, &s, &m, &p, &look, &st.groove, &mut d.buf);
         tape::speed(b, &s, &m, &p, &d.trace, &mut d.buf);
@@ -543,7 +545,7 @@ fn object_edit(host: &mut dyn FxHost, st: &mut State, ui: &egui::Ui, m: &Map) ->
 }
 
 /// What is printed on the case: the plates, their names, the way between the modules.
-fn printed(b: &mut Brush, s: &Style, m: &Map, p: &VetusInk, spec: &EffectSpec) {
+fn printed(b: &mut Brush, s: &Style, m: &Map, p: &VetusInk, host: &dyn FxHost) {
     let object = if super::shows_record() {
         "vetus.card.record"
     } else {
@@ -554,29 +556,28 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &VetusInk, spec: &EffectSpec) {
         (462.0, 196.0, "vetus.card.character"),
         (668.0, 440.0, "vetus.spec.title"),
     ] {
-        paint::plate(b, m, p, (x, 46.0, w, 420.0));
+        paint::plate(b, m, p, (x, 46.0, w, 420.0), !on(host, None));
         let end = x + w - 12.0;
-        paint::head(b, s, m, p, (x + 12.0, 68.0), end, false, Src::Key(name));
+        paint::head(b, s, m, p, (x + 12.0, 68.0), end, Src::Key(name));
     }
     for (i, module) in MODULES.iter().enumerate() {
         let (x, w) = (module.x, module.w);
-        paint::plate(b, m, p, (x, TOP, w, FOOT - TOP));
-        let off = !on(spec, Some(i));
+        let off = !on(host, Some(i));
+        paint::plate(b, m, p, (x, TOP, w, FOOT - TOP), off);
         let at = (x + 28.0, TOP + 22.0);
-        paint::head(b, s, m, p, at, x + w - 10.0, off, Src::Key(module.name));
+        paint::head(b, s, m, p, at, x + w - 10.0, Src::Key(module.name));
         if i + 1 < MODULES.len() {
             paint::arrow(b, m, p, (x + w + 7.0, TOP + 18.0));
         }
     }
     for g in &KEYS {
         let (name, y) = g.name;
-        let off = !on(spec, Some(g.of));
         let room = if g.key == "hum.hz" {
             98.0
         } else {
             g.at.2 + 8.0
         };
-        paint::sub(b, s, m, p, (g.at.0, y), room, off, Src::Key(name));
+        paint::sub(b, s, m, p, (g.at.0, y), room, Src::Key(name));
     }
 }
 
@@ -648,7 +649,7 @@ fn cell(
         return r;
     };
     let v = spec.get(key);
-    let off = !on(spec, kn.of);
+    let off = !on(&*host, kn.of);
     let mark = aged(key, e).map(|v| travel(info, v));
     let hero = kn.label.is_empty();
     let face = |b: &mut Brush, _: Rect, s: &Style, st: KitState, l: &CellLook<'_>| {
@@ -657,7 +658,7 @@ fn cell(
         };
         let off = off || st.disabled;
         if !hero {
-            let name = sans(12.0, paint::quiet(p, p.label, off));
+            let name = sans(12.0, p.label);
             let at = (kn.cx, kn.top + 9.0);
             name.put(
                 b,
@@ -674,7 +675,7 @@ fn cell(
         let dial = Dial {
             v: kl.value,
             default: kl.default,
-            aged: mark,
+            aged: mark.filter(|_| !off),
             off,
             hot: st.hovered || st.active,
         };
@@ -718,7 +719,7 @@ fn lever(
     p: &VetusInk,
     module: &Module,
 ) -> Rect {
-    let words = paint::head_words(p, false);
+    let words = paint::head_words(p);
     let name_w = paint::text_w(ui.ctx(), s, m, &words, Src::Key(module.name));
     let r = m.r(module.x + 5.0, TOP + 4.0, 27.0 + name_w, 29.0);
     let lit = host.spec().get(module.key) >= 0.5;
@@ -760,7 +761,7 @@ fn keys(
     rects: &mut Vec<Rect>,
 ) {
     let now = host.spec().get(g.key).round().max(0.0) as usize;
-    let off = !on(host.spec(), Some(g.of));
+    let off = !on(&*host, Some(g.of));
     let name = param_name(host, g.key);
     let rows = g.labels.len().div_ceil(g.across);
     let (x, y, w, h) = g.at;
@@ -826,7 +827,7 @@ fn latch(
     let (x, y, w, h) = at;
     let r = m.r(x, y, w, h);
     let lit = host.spec().get(key) >= 0.5;
-    let off = !on(host.spec(), Some(of));
+    let off = !on(&*host, Some(of));
     let name = param_name(host, key);
     let resp = ui.interact(r, ui.id().with(("vetus-latch", key)), Sense::click());
     let kind = egui::WidgetType::Checkbox;
@@ -850,14 +851,13 @@ fn latch(
             off,
         };
         paint::key(b, m, p, at, look);
-        let ink = paint::quiet(p, p.label, off);
         let weight = if lit {
             crate::kit::skin::Weight::SemiBold
         } else {
             crate::kit::skin::Weight::Regular
         };
         let tall = h > 40.0;
-        let words = paint::caps(if tall { 11.0 } else { 12.0 }, ink, weight, 0.04);
+        let words = paint::caps(if tall { 11.0 } else { 12.0 }, p.label, weight, 0.04);
         let c = Align2::CENTER_CENTER;
         if tall {
             // The lever's nut keeps its place whichever way it points.
@@ -879,6 +879,7 @@ fn latch(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cantus_core::EffectSpec;
 
     /// The year at Character's ends and at the board's 35 %.
     #[test]

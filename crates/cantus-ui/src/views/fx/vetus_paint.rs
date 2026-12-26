@@ -132,10 +132,29 @@ fn key_stops(p: &VetusInk) -> [Color32; 2] {
     [mix(p.key, p.white, 0.10), mix(p.key, p.black, 0.12)]
 }
 
-/// An ink of a module that is off.
-pub fn quiet(p: &VetusInk, c: Color32, off: bool) -> Color32 {
+/// The plate of a module that does not run: flush with the case in a light room, sunk in
+/// the shade in a dark one — each way further from its words, never nearer.
+///
+/// Off is told by the plate, the lever, the arcs and the keys gone grey. Its words keep
+/// their ink: its dials still turn, and are still read (round 51).
+fn asleep(p: &VetusInk) -> Color32 {
+    if p.light {
+        mix(p.case0, p.case1, 0.5)
+    } else {
+        mix(p.plate, p.black, 0.3)
+    }
+}
+
+/// A key's cap on a plate asleep: nearer the plate.
+fn asleep_key(p: &VetusInk) -> [Color32; 2] {
+    let c = mix(p.key, asleep(p), 0.4);
+    [mix(c, p.white, 0.05), mix(c, p.black, 0.06)]
+}
+
+/// A mark's ink — never a word's — on a module that is off.
+fn quiet(p: &VetusInk, c: Color32, off: bool) -> Color32 {
     if off {
-        mix(c, p.plate, p.off)
+        mix(c, asleep(p), p.off)
     } else {
         c
     }
@@ -153,9 +172,15 @@ pub fn case(b: &mut Brush, s: &Style, m: &Map, p: &VetusInk, body: Rect) {
 }
 
 /// `Material::Lacquer`: a deep, even coat, a soft sheen from its top, at board
-/// `(x, y, w, h)`.
-pub fn plate(b: &mut Brush, m: &Map, p: &VetusInk, (x, y, w, h): (f32, f32, f32, f32)) {
+/// `(x, y, w, h)`. With `off` it has neither shadow nor sheen: flat, see [`asleep`].
+pub fn plate(b: &mut Brush, m: &Map, p: &VetusInk, (x, y, w, h): (f32, f32, f32, f32), off: bool) {
     let k = m.k;
+    if off {
+        let r = m.r(x, y, w, h);
+        b.rrect(r, 6.0 * k, Fill::Solid(asleep(p)));
+        b.rrect_stroke(r, 6.0 * k, k, p.edge);
+        return;
+    }
     b.rrect(
         m.r(x, y + 2.0, w, h),
         6.0 * k,
@@ -175,12 +200,11 @@ pub fn plate(b: &mut Brush, m: &Map, p: &VetusInk, (x, y, w, h): (f32, f32, f32,
 }
 
 /// The lettering of a plate's name.
-pub fn head_words(p: &VetusInk, off: bool) -> Words {
-    caps(12.0, quiet(p, p.label, off), Weight::SemiBold, 0.12)
+pub fn head_words(p: &VetusInk) -> Words {
+    caps(12.0, p.label, Weight::SemiBold, 0.12)
 }
 
 /// A plate's name with its baseline at `(x, y)`, a rule from it to `end`.
-#[allow(clippy::too_many_arguments)]
 pub fn head(
     b: &mut Brush,
     s: &Style,
@@ -188,11 +212,10 @@ pub fn head(
     p: &VetusInk,
     (x, y): (f32, f32),
     end: f32,
-    off: bool,
     src: Src<'_>,
 ) {
     let l = Align2::LEFT_CENTER;
-    let r = head_words(p, off).put(b, s, m, (x, y), end - x, l, src);
+    let r = head_words(p).put(b, s, m, (x, y), end - x, l, src);
     let (x0, x1) = (r.right() + 8.0 * m.k, m.p(end, 0.0).x);
     if r.is_positive() && x1 > x0 + 4.0 * m.k {
         b.hline(x0, x1, m.p(0.0, y - 4.0).y, m.k, p.rule);
@@ -200,18 +223,8 @@ pub fn head(
 }
 
 /// A group of keys named in small capitals, its baseline at `at`.
-#[allow(clippy::too_many_arguments)]
-pub fn sub(
-    b: &mut Brush,
-    s: &Style,
-    m: &Map,
-    p: &VetusInk,
-    at: (f32, f32),
-    w: f32,
-    off: bool,
-    src: Src<'_>,
-) {
-    let words = caps(11.0, quiet(p, p.dim, off), Weight::SemiBold, 0.06);
+pub fn sub(b: &mut Brush, s: &Style, m: &Map, p: &VetusInk, at: (f32, f32), w: f32, src: Src<'_>) {
+    let words = caps(11.0, p.dim, Weight::SemiBold, 0.06);
     words.put(b, s, m, at, w, Align2::LEFT_CENTER, src);
 }
 
@@ -294,7 +307,8 @@ pub struct Dial {
 
 /// `KnobShape::Dial`: a printed ring of eleven ticks, the value's arc from its default, the
 /// default's notch where it is not an end, a turned body with a lit rim and a white line;
-/// a hollow mark where Character takes it. `r` in board points at `c` (screen).
+/// a hollow mark where Character takes it. Off, its arc is grey and its body dull. `r` in
+/// board points at `c` (screen).
 pub fn dial(b: &mut Brush, m: &Map, p: &VetusInk, c: Pos2, r: f32, d: Dial) {
     let k = m.k;
     let scale = quiet(p, p.scale, d.off);
@@ -317,7 +331,7 @@ pub fn dial(b: &mut Brush, m: &Map, p: &VetusInk, c: Pos2, r: f32, d: Dial) {
             part::ang(d.v.min(d.default)),
             part::ang(d.v.max(d.default)),
             3.0 * k,
-            quiet(p, p.acc, d.off),
+            if d.off { p.scale } else { p.acc },
             true,
         );
     }
@@ -327,7 +341,7 @@ pub fn dial(b: &mut Brush, m: &Map, p: &VetusInk, c: Pos2, r: f32, d: Dial) {
             part::at(c, (r + 3.5) * k, a),
             part::at(c, (r + 10.0) * k, a),
             2.0 * k,
-            quiet(p, p.ink, d.off),
+            if d.off { p.scale } else { p.ink },
             false,
         );
     }
@@ -338,6 +352,11 @@ pub fn dial(b: &mut Brush, m: &Map, p: &VetusInk, c: Pos2, r: f32, d: Dial) {
         mix(p.body, p.white, if p.light { 0.5 } else { 0.07 })
     } else {
         p.body
+    };
+    let body = if d.off {
+        mix(body, asleep(p), 0.5)
+    } else {
+        body
     };
     disc(
         b,
@@ -358,7 +377,7 @@ pub fn dial(b: &mut Brush, m: &Map, p: &VetusInk, c: Pos2, r: f32, d: Dial) {
         part::at(c, rr * 0.18, a),
         part::at(c, rr - 2.5 * k, a),
         (r * 0.1).max(2.0) * k,
-        quiet(p, p.pointer, d.off),
+        mix(p.pointer, asleep(p), if d.off { 0.25 } else { 0.0 }),
         true,
     );
     if let Some(v) = d.aged.filter(|v| (v - d.v).abs() > 1e-3) {
@@ -415,30 +434,31 @@ pub struct KeyLook {
     pub off: bool,
 }
 
-/// A lamp key's cap at board `(x, y, w, h)`: lit in the accent, or the case's own.
+/// A lamp key's cap at board `(x, y, w, h)`: lit in the accent, or the case's own. On a
+/// module that is off the chosen one's lamp is out: it stays pressed in, ringed.
 pub fn key(b: &mut Brush, m: &Map, p: &VetusInk, at: (f32, f32, f32, f32), l: KeyLook) {
     let k = m.k;
     let r = m.r(at.0, at.1, at.2, at.3);
     if l.lit {
+        if l.off {
+            part::well(b, r, 3.0 * k, p.well, p.well_edge, p.white, k);
+            b.rrect_stroke(r, 3.0 * k, 1.2 * k, p.scale);
+            return;
+        }
         let glow = (p.glow / 2.2).clamp(0.0, 1.0);
-        if glow > 0.0 && !l.off {
+        if glow > 0.0 {
             b.rrect(
                 r.expand(2.0 * k),
                 5.0 * k,
                 Fill::Solid(with_alpha(p.acc, 0.16 * glow)),
             );
         }
-        // Off, a quarter towards the plate: its word still reads.
-        let on = if l.off {
-            mix(p.key_on, p.plate, 0.25)
-        } else {
-            p.key_on
-        };
+        let on = p.key_on;
         b.rrect(r, 3.0 * k, Fill::V(mix(on, p.white, 0.14), on));
         b.rrect_stroke(r, 3.0 * k, 0.8 * k, mix(on, p.black, 0.4));
         return;
     }
-    let [mut top, mut foot] = key_stops(p);
+    let [mut top, mut foot] = if l.off { asleep_key(p) } else { key_stops(p) };
     if l.down {
         std::mem::swap(&mut top, &mut foot);
     } else if l.hot {
@@ -451,9 +471,65 @@ pub fn key(b: &mut Brush, m: &Map, p: &VetusInk, at: (f32, f32, f32, f32), l: Ke
 
 /// The ink of a key's word.
 pub fn key_ink(p: &VetusInk, lit: bool, off: bool) -> Color32 {
-    if lit {
-        p.key_on_ink
-    } else {
-        quiet(p, p.label, off)
+    match (lit, off) {
+        (true, false) => p.key_on_ink,
+        (true, true) => p.ink,
+        (false, _) => p.label,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit::color::contrast;
+    use crate::kit::skin::boards::{VETUS_NIGHT, VETUS_PAPER, VETUS_SLATE};
+    use crate::kit::skin::{colourways, Unit};
+    use cantus_core::EffectKind;
+
+    /// Every word of a module, running or not, against the worst of what is behind it, in
+    /// the three rooms and the three colourways: a module that is off is still set by hand.
+    #[test]
+    fn a_module_that_is_off_is_still_read() {
+        for (room, pal, light) in [
+            ("Slate", VETUS_SLATE, false),
+            ("Night", VETUS_NIGHT, false),
+            ("Paper", VETUS_PAPER, true),
+        ] {
+            let ways = colourways(Unit::Effect(EffectKind::LoFi));
+            assert_eq!(ways.len(), 3);
+            for skin in ways.iter().map(|w| w.sheet) {
+                let mut p = VetusPal::between(&pal, &pal, 0.0, light);
+                if skin.key != HOME {
+                    p = turned(p, skin);
+                }
+                let sleeping = asleep(&p);
+                let keys = asleep_key(&p);
+                let mut lift = keys;
+                for c in &mut lift {
+                    // A key pointed at (`key`).
+                    *c = mix(*c, p.white, if light { 0.5 } else { 0.07 });
+                }
+                for (what, ink, on, need) in [
+                    ("a name", p.label, &[sleeping][..], 4.5),
+                    ("a group's name", p.dim, &[sleeping][..], 4.5),
+                    ("a key", key_ink(&p, false, true), &keys[..], 4.5),
+                    ("a key pointed at", key_ink(&p, false, true), &lift[..], 4.5),
+                    (
+                        "the chosen key",
+                        key_ink(&p, true, true),
+                        &[p.well][..],
+                        4.5,
+                    ),
+                    ("a value", p.dim, &[p.well][..], 4.5),
+                    ("the arc", p.scale, &[sleeping][..], 3.0),
+                    ("the chosen key's ring", p.scale, &[sleeping][..], 3.0),
+                ] {
+                    let worst = on.iter().map(|g| contrast(ink, *g));
+                    let worst = worst.fold(f32::MAX, f32::min);
+                    assert!(worst >= need, "{room}, {}, {what}: {worst:.2}", skin.key);
+                }
+                assert_ne!(sleeping, p.plate, "{room}: the plate tells it");
+            }
+        }
     }
 }
