@@ -275,8 +275,7 @@ impl EngineHandle {
         });
         let (capture_tx, capture_rx) = RingBuffer::<f32>::new(CAPTURE_SAMPLES);
         processor.attach_capture(capture_tx);
-        let (analyser_tx, analyser_rx) = RingBuffer::<f32>::new(ANALYSER_SAMPLES);
-        processor.attach_analyser(analyser_tx);
+        let analyser_rx = analyser_ring(&mut processor);
         let (tap_tx, tap_rx) = crate::master_tap::pair(); // r35:stage
         processor.attach_master_tap(tap_tx); // r35:stage
                                              // The callback's first block raises its own thread (ADR 0031 R1; nothing on ASIO).
@@ -483,6 +482,9 @@ impl EngineHandle {
         handle.reports = processor.take_reports();
         handle.sample_rate = sample_rate;
         handle.scopes = scope_rings();
+        // The analyser's ring as the device's engine has it: an open editor reads the pairs
+        // its unit hears through the real wiring in a test too (round 51).
+        handle.analyser = Some(analyser_ring(&mut processor));
         let (tap_tx, tap_rx) = crate::master_tap::pair(); // r35:stage
         processor.attach_master_tap(tap_tx); // r35:stage
         handle.master_tap = Some(tap_rx); // r35:stage
@@ -1841,4 +1843,13 @@ fn placed_effects(
                 .iter()
                 .map(|e| (cantus_core::StripId::MASTER, e)),
         )
+}
+
+/// The analyser's ring (ANALYSER_SAMPLES, allocated here, before the processor moves to
+/// its thread), its producer given to `processor`: the one way both the device's engine
+/// and a manual one get theirs, so the two cannot drift.
+fn analyser_ring(processor: &mut Processor) -> Consumer<f32> {
+    let (tx, rx) = RingBuffer::<f32>::new(ANALYSER_SAMPLES);
+    processor.attach_analyser(tx);
+    rx
 }
