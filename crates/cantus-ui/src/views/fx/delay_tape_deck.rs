@@ -129,8 +129,8 @@ fn captions(b: &mut Brush, s: &Style, m: &Map, p: &DelayInk, synced: bool) {
     };
     let c = Align2::CENTER_CENTER;
     for (x, wide, key) in [
-        (HERO.c.0, 184.0, hero),
-        (FEEDBACK.c.0, 136.0, "fx.delay.feedback"),
+        (HERO.c.0, 200.0, hero),
+        (FEEDBACK.c.0, 170.0, "fx.delay.feedback"),
         (TONE.c.0, 120.0, "fx.delay.tone"),
         (MIX.c.0, 104.0, "fx.mix"),
         (926.0, 100.0, "face.delay.sides"),

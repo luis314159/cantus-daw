@@ -367,13 +367,6 @@ pub(super) fn body_ui(
     }
     let now = tape.pinned.unwrap_or(clock);
     let fresh = tape.take(tel, now, bypassed);
-    if let (false, Some(t), None) = (fresh, tape.moved_at, tape.pinned) {
-        // The blocks stopped with sound on the tape (the unit rests, the engine paused): one
-        // frame more, to show it bare.
-        let left = (t + STALE_S - now).max(0.0) + 0.02;
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_secs_f64(left));
-    }
     let g = Geo {
         span: tape.drag.map_or_else(|| span_for(ds.time_ms), |d| d.span),
     };
@@ -407,6 +400,13 @@ pub(super) fn body_ui(
         screen::reflection(b, &m, &p);
     });
     let lit = tape.lately.sounding() || tape.echo.iter().any(|v| *v > SILENT);
+    if let (false, true, Some(t), None) = (fresh, lit, tape.moved_at, tape.pinned) {
+        // The blocks stopped with sound on the tape (the unit rests, the engine paused): one
+        // frame more, to show it bare.
+        let left = (t + STALE_S - now).max(0.0) + 0.02;
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs_f64(left));
+    }
     deck::deck(host, ui, &s, &m, &p, body, &mut tape.hits);
     keys::clock(host, ui, &s, &m, &p, &mut tape.hits, bpm, &mut tape.buf);
     keys::feel(host, ui, &s, &m, &p, &mut tape.hits, bpm, &mut tape.buf);
