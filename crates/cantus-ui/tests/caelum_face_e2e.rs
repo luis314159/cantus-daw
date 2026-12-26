@@ -575,7 +575,15 @@ fn the_sky_reads_what_the_engine_runs() {
         "the tail gone: no frame asked"
     );
     let held = r.app.fx.caelum.face.tail.len();
-    let words = r.words.clone();
+    // The unit's words: the status bar says how long the last late block took, which changes
+    // on a machine this busy.
+    let own = |r: &Rig| -> Vec<(String, Rect)> {
+        let bar = SCREEN.y - 24.0;
+        let mut own = r.words.clone();
+        own.retain(|(_, at)| at.max.y < bar);
+        own
+    };
+    let words = own(&r);
     for _ in 0..4 {
         heard(&mut proc, 30);
         r.frames(2);
@@ -585,6 +593,6 @@ fn the_sky_reads_what_the_engine_runs() {
         held,
         "nothing moves at rest"
     );
-    assert_eq!(r.words, words);
+    assert_eq!(own(&r), words);
     assert!(held > 60, "what was heard is still there to read");
 }
