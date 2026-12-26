@@ -277,6 +277,30 @@ What is left:
 - `tools/design/r51faces7/contrast7.py` checks every unit's `pairs()` in the three themes and writes `docs/round51/faces7/contrast.md` (text 4.5:1, non-text 3:1; «decor» listed, not gated).
 - Labels were looked up in Spanish (`crates/cantus-ui/locales`) and measured at the board's size with the real fonts.
 
+## Owed after the merge: a stale reading while an insert does not run
+
+Agreed with the coordinator on 26/12/2026: one fix, in `DawHost::telemetry`
+(`crates/cantus-ui/src/views/fx/host.rs`), once batches 6 and 7 are merged. Owner: the second faces
+team. The file is shared, so nobody touches it for this before then.
+
+**The fault.** The engine keeps the last telemetry an insert sent, and a new reading is the only
+thing that replaces it (`processor_pass.rs`). An insert that is not run sends none, so its face can
+keep the needles up, draw its history flat and ask for frames while the song plays on. Found by
+reading the code while Vinculum was built; **not reproduced in the app yet**. The three cases:
+
+1. the insert is bypassed;
+2. the strip's whole chain is switched off (`fx_enabled`);
+3. low-latency monitoring turns the insert off (`ll_off`).
+
+**The way to do it.**
+
+1. Reproduce it in the assembled app (`CantusApp::assemble`, the real engine wiring) with one
+   failing test per case. A case that does not fail is written here as such, not fixed.
+2. Fix it once, in `DawHost::telemetry`. An insert that has latency may still run while bypassed:
+   check what it sends before treating "bypassed" as "nothing to read".
+3. Take out Vinculum's own guard (`views/fx/vinculum.rs`, `host.bypassed()`, f25981b9c) if the common
+   fix covers it, and keep its test, `a_bypassed_unit_adds_nothing_to_the_history`.
+
 ## Reproduce
 
 Run these from `tools/design/r51faces7`:
