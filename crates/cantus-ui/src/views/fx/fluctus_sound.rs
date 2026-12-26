@@ -1,0 +1,111 @@
+//! What Fluctus's glass is told of the sound: one cycle of it before and after, column by
+//! column, placed by the cycle's phase, and which of the two cycles drawn the phase is in.
+
+use std::collections::VecDeque;
+
+/// Columns of one cycle's sound.
+pub const COLS: usize = 192;
+
+/// One cycle's sound, column by column: the input's peak and the output's.
+#[derive(Clone, Debug)]
+pub struct Sound {
+    pub before: [f32; COLS],
+    pub after: [f32; COLS],
+    /// The last pairs taken (their count and the newest's bits), so each comes once.
+    sig: (usize, u64),
+}
+
+impl Default for Sound {
+    fn default() -> Self {
+        Sound {
+            before: [0.0; COLS],
+            after: [0.0; COLS],
+            sig: (0, 0),
+        }
+    }
+}
+
+impl Sound {
+    /// The analyser's newest pairs, the cycle's phase at the last of them and the cycle's
+    /// length in samples. `start`: the phase a cycle starts at where a note or a hit starts
+    /// it again (*Notes*, *Audio*); `None` where the song leads it.
+    pub fn feed(
+        &mut self,
+        pairs: &VecDeque<(f32, f32)>,
+        phase_end: f32,
+        span: f32,
+        start: Option<f32>,
+    ) {
+        let sig = (
+            pairs.len(),
+            pairs.back().map_or(0, |p| {
+                (u64::from(p.0.to_bits()) << 32) | u64::from(p.1.to_bits())
+            }),
+        );
+        if pairs.is_empty() || sig == self.sig || span < 1.0 {
+            return;
+        }
+        self.sig = sig;
+        let _ = start; // What the code does today: every pair, whatever started the cycle.
+        let mut b = [0.0f32; COLS];
+        let mut a = [0.0f32; COLS];
+        let mut hit = [false; COLS];
+        for (j, (x, y)) in pairs.iter().rev().enumerate() {
+            let ph = phase_end - j as f32 / span;
+            let c = ((ph.rem_euclid(1.0) * COLS as f32) as usize).min(COLS - 1);
+            b[c] = b[c].max(x.abs());
+            a[c] = a[c].max(y.abs());
+            hit[c] = true;
+        }
+        for c in 0..COLS {
+            if hit[c] {
+                self.before[c] = b[c];
+                self.after[c] = a[c];
+            }
+        }
+    }
+
+    pub(super) fn any(&self) -> bool {
+        self.before.iter().any(|v| *v > 1e-4)
+    }
+
+    /// Sample `i` of a cycle `span` samples long, heard before and after (a demo's feed).
+    pub fn mark(&mut self, i: usize, span: usize, before: f32, after: f32) {
+        let c = (i * COLS / span.max(1)).min(COLS - 1);
+        self.before[c] = self.before[c].max(before.abs());
+        self.after[c] = self.after[c].max(after.abs());
+    }
+
+    /// Keep what is marked: the analyser's pairs taken so far are not read again.
+    pub fn hold(&mut self) {
+        self.sig = (0, 1);
+    }
+}
+
+/// Which of the two cycles drawn the phase `ph` is in, `cycles` the song's place in cycles.
+pub fn side_of(cycles: f64, offset: f32, ph: f32) -> usize {
+    let _ = (offset, ph); // What the code does today: the song's cycle alone.
+    (cycles.floor() as i64).rem_euclid(2) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The head goes on along both cycles with any Offset: it never jumps back.
+    #[test]
+    fn the_head_never_jumps_back() {
+        for offset in [0.0f32, 0.02, 0.25, 0.5, 0.98] {
+            for i in 0..400 {
+                let cycles = (f64::from(i) + 0.5) / 100.0;
+                let at = cycles + f64::from(offset);
+                let ph = at.fract() as f32;
+                let head = side_of(cycles, offset, ph) as f64 + f64::from(ph);
+                assert!(
+                    (head - at.rem_euclid(2.0)).abs() < 1e-4,
+                    "{offset} at {cycles}: {head}"
+                );
+            }
+        }
+    }
+}

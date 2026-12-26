@@ -26,14 +26,16 @@ use crate::kit::text::Src;
 use crate::kit::{with_brush, Brush, Fill, State as Look, Style};
 use cantus_core::fx::fluctus::{point_keys, POINTS};
 use cantus_core::fx::fluctus_shapes::{self as shapes, ShapePoint, FACTORY};
-use cantus_dsp::fluctus::{Curve, FluctusSettings};
+use cantus_dsp::fluctus::{Curve, FluctusSettings, Trigger};
 use cantus_dsp::modfx_clock::{division_beats, tel};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
-use std::collections::VecDeque;
 use std::fmt::Write as _;
 
-/// Columns of one cycle's sound.
-const COLS: usize = 192;
+#[path = "fluctus_sound.rs"]
+mod sound;
+
+use sound::COLS;
+pub use sound::{side_of, Sound};
 
 /// The grids a point lands on: off, then note values (beats of each).
 pub const GRIDS: [(&str, f32); 7] = [
@@ -100,62 +102,6 @@ impl Default for Hits {
             thresh: n,
             source: n,
         }
-    }
-}
-
-/// One cycle's sound, column by column: the input's peak and the output's.
-#[derive(Clone, Debug)]
-pub struct Sound {
-    pub before: [f32; COLS],
-    pub after: [f32; COLS],
-    /// The last pairs taken (their count and the newest's bits), so each comes once.
-    sig: (usize, u64),
-}
-
-impl Default for Sound {
-    fn default() -> Self {
-        Sound {
-            before: [0.0; COLS],
-            after: [0.0; COLS],
-            sig: (0, 0),
-        }
-    }
-}
-
-impl Sound {
-    /// The analyser's newest pairs, the cycle's phase at the last of them and the cycle's
-    /// length in samples.
-    pub fn feed(&mut self, pairs: &VecDeque<(f32, f32)>, phase_end: f32, span: f32) {
-        let sig = (
-            pairs.len(),
-            pairs.back().map_or(0, |p| {
-                (u64::from(p.0.to_bits()) << 32) | u64::from(p.1.to_bits())
-            }),
-        );
-        if pairs.is_empty() || sig == self.sig || span < 1.0 {
-            return;
-        }
-        self.sig = sig;
-        let mut b = [0.0f32; COLS];
-        let mut a = [0.0f32; COLS];
-        let mut hit = [false; COLS];
-        for (j, (x, y)) in pairs.iter().rev().enumerate() {
-            let ph = phase_end - j as f32 / span;
-            let c = ((ph.rem_euclid(1.0) * COLS as f32) as usize).min(COLS - 1);
-            b[c] = b[c].max(x.abs());
-            a[c] = a[c].max(y.abs());
-            hit[c] = true;
-        }
-        for c in 0..COLS {
-            if hit[c] {
-                self.before[c] = b[c];
-                self.after[c] = a[c];
-            }
-        }
-    }
-
-    fn any(&self) -> bool {
-        self.before.iter().any(|v| *v > 1e-4)
     }
 }
 
@@ -252,7 +198,10 @@ pub(super) fn body_ui(
         120.0
     };
     let span = cb * 60.0 / tempo * host.sample_rate();
-    st.face.sound.feed(host.pairs(), tel[tel::PHASE_L], span);
+    // Where a note or a hit starts the cycle again: the phase it starts at.
+    let start = (fs.trigger != Trigger::Sync).then_some(fs.offset);
+    let sound = &mut st.face.sound;
+    sound.feed(host.pairs(), tel[tel::PHASE_L], span, start);
     with_brush(&ui.painter_at(body), |b| {
         b.rect(b.snap_rect(body), Fill::Solid(p.deck));
         textures::lay(b, body, Tile::Carbon, p.weave0, 0.9);
@@ -1334,11 +1283,11 @@ fn editor(
         // The playhead: where the unit is in its cycle, in the cycle the song is in.
         if tel[tel::BLOCKS] > 0.0 && tel[tel::PLAYING] > 0.5 {
             let t = host.transport();
+            let ph = tel[tel::PHASE_L].clamp(0.0, 0.9999);
             let cyc = t.playing_at.map_or(0, |ticks| {
                 let per = f64::from(cb) * cantus_core::PPQ as f64;
-                ((ticks as f64 / per).floor() as i64).rem_euclid(2) as usize
+                side_of(ticks as f64 / per, fs.offset, ph)
             });
-            let ph = tel[tel::PHASE_L].clamp(0.0, 0.9999);
             let x = plot.x(ph + cyc as f32);
             b.vline(x, plot.r.top() - 8.0 * k, plot.r.bottom(), 1.2 * k, p.cyan);
             b.circle(pos2(x, plot.y(c.at(ph))), 4.5 * k, Fill::Solid(p.cyan));
@@ -2171,18 +2120,4 @@ fn controls_row(
         bd::readout(b, s, m, well, m.p(500.0, 0.0).x, &text, &ink);
         ed.buf = text;
     });
-}
-
-impl Sound {
-    /// Sample `i` of a cycle `span` samples long, heard before and after (a demo's feed).
-    pub fn mark(&mut self, i: usize, span: usize, before: f32, after: f32) {
-        let c = (i * COLS / span.max(1)).min(COLS - 1);
-        self.before[c] = self.before[c].max(before.abs());
-        self.after[c] = self.after[c].max(after.abs());
-    }
-
-    /// Keep what is marked: the analyser's pairs taken so far are not read again.
-    pub fn hold(&mut self) {
-        self.sig = (0, 1);
-    }
 }
