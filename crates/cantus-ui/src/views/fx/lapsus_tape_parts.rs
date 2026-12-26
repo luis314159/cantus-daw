@@ -28,11 +28,6 @@ pub(super) fn hline(b: &mut Brush, m: &Map, (x0, x1, y): (f32, f32, f32), w: f32
     b.hline(m.p(x0, 0.0).x, m.p(x1, 0.0).x, m.p(0.0, y).y, w * m.k, c);
 }
 
-/// A line of board points down.
-pub(super) fn vline(b: &mut Brush, m: &Map, (x, y0, y1): (f32, f32, f32), w: f32, c: Color32) {
-    b.vline(m.p(x, 0.0).x, m.p(0.0, y0).y, m.p(0.0, y1).y, w * m.k, c);
-}
-
 /// The board's sans at `size`, 500.
 pub(super) fn sans(size: f32, color: Color32) -> Words {
     Words::new(size, color).weight(Weight::Medium)
@@ -77,28 +72,14 @@ pub(super) fn text_w(ctx: &egui::Context, s: &Style, m: &Map, w: &Words, src: Sr
     measure_face(ctx, &text, k, face).x / m.k
 }
 
-/// One size for a row of keys `cw` wide: small enough that its longest word, set strong (as
-/// when chosen), keeps 5 points clear of its key's edges.
-pub(super) fn fit(b: &Brush, s: &Style, m: &Map, labels: &[Src<'_>], cw: f32, size: f32) -> f32 {
-    let ctx = b.ctx().clone();
-    let w = strong(size, BLACK);
-    labels
-        .iter()
-        .map(|lab| {
-            let tw = text_w(&ctx, s, m, &w, *lab);
-            if tw > cw - 10.0 {
-                size * (cw - 10.0) / tw
-            } else {
-                size
-            }
-        })
-        .fold(size, f32::min)
-        .max(9.0)
-}
-
 /// A disabled key's word: as dim as 4.5:1 on its key lets it be (round 45's rule).
 pub(super) fn off_ink(p: &LapsusInk) -> Color32 {
-    ensure_contrast_all(mix(p.dim, p.key, p.off), &[p.key], 4.6)
+    // On the key's face as it is lit, top to foot (Paper's top is lighter than `key`).
+    ensure_contrast_all(
+        mix(p.dim, p.key, p.off),
+        &[p.key, mix(p.key, WHITE, 0.07), mix(p.key, BLACK, 0.10)],
+        4.6,
+    )
 }
 
 /// A value as the board prints it in a well: the number in the mono, its unit 2.5 points after
@@ -273,12 +254,26 @@ pub(super) struct Lamps<'a> {
 }
 
 impl Lamps<'_> {
-    /// Key `i`'s board rect (3 points between keys).
-    pub fn key(&self, i: usize) -> (f32, f32, f32, f32) {
+    /// Key `i`'s board rect (3 points between keys): the keys alike, or — where a word would
+    /// not fit its share (a language's longer words, a larger text size) — each as wide as
+    /// its word and the room left shared out alike, so no word is cut.
+    pub fn key(&self, ctx: &egui::Context, s: &Style, m: &Map, i: usize) -> (f32, f32, f32, f32) {
         let (x, y, w, h) = self.at;
-        let n = self.labels.len().max(1) as f32;
-        let kw = (w - 3.0 * (n - 1.0)) / n;
-        (x + i as f32 * (kw + 3.0), y, kw, h)
+        let n = self.labels.len().max(1);
+        let room = w - 3.0 * (n - 1) as f32;
+        let kw = room / n as f32;
+        let words = strong(self.size, WHITE);
+        let mut need = [0.0f32; 8];
+        for (slot, lab) in need.iter_mut().zip(self.labels) {
+            *slot = text_w(ctx, s, m, &words, *lab) + 8.0;
+        }
+        let need = &need[..n.min(8)];
+        if need.iter().all(|t| *t <= kw) || n > 8 {
+            return (x + i as f32 * (kw + 3.0), y, kw, h);
+        }
+        let spare = ((room - need.iter().sum::<f32>()) / n as f32).max(0.0);
+        let left: f32 = need[..i].iter().map(|t| t + spare + 3.0).sum();
+        (x + left, y, need[i] + spare, h)
     }
 }
 
@@ -294,10 +289,10 @@ pub(super) fn lamps(
     hover: Option<usize>,
 ) {
     let k = m.k;
-    let (_, _, kw0, _) = row.key(0);
-    let size = fit(b, s, m, row.labels, kw0, row.size);
+    // The words at the row's size, never set smaller to fit.
+    let size = row.size;
     for (i, lab) in row.labels.iter().enumerate() {
-        let (kx, ky, kw, kh) = row.key(i);
+        let (kx, ky, kw, kh) = row.key(b.ctx(), s, m, i);
         let r = m.r(kx, ky, kw, kh);
         let base = ky + kh * 0.5 + size * 0.36;
         let off = row.dis.get(i).copied().unwrap_or(false);
@@ -371,7 +366,7 @@ pub(super) fn lamp_row(
 ) -> Pressed {
     let mut got = Pressed::default();
     for i in 0..row.labels.len() {
-        let (x, y, w, h) = row.key(i);
+        let (x, y, w, h) = row.key(ui.ctx(), s, m, i);
         let rect = m.r(x, y, w, h);
         if let Some(slot) = out.get_mut(i) {
             *slot = rect;
@@ -404,7 +399,7 @@ pub(super) fn lamp_row(
             hint::set_text(ui.ctx(), name, "", caps);
         }
         let learnt = match learn.as_mut() {
-            Some((host, key)) => controls::stepped_offer(ui, s, &mut **host, *key, name, &resp),
+            Some((host, key)) => controls::stepped_offer(ui, s, &mut **host, key, name, &resp),
             None => false,
         };
         if resp.clicked() && !learnt && !off {
@@ -520,10 +515,11 @@ impl Kn {
         (self.cx, self.top + 26.0 + KNOB_R)
     }
 
-    /// Its value's well (board).
+    /// Its value's well (board): 6 under the knob, 18 high (the board's 9 and 20 ran the
+    /// well onto its plate's foot).
     pub fn well(&self) -> (f32, f32, f32, f32) {
         let (_, cy) = self.c();
-        (self.cx - self.ww * 0.5, cy + KNOB_R + 9.0, self.ww, 20.0)
+        (self.cx - self.ww * 0.5, cy + KNOB_R + 6.0, self.ww, WELL_H)
     }
 
     /// Its cell (board): from its name to the foot of its well.
@@ -538,9 +534,12 @@ impl Kn {
     }
 }
 
-/// The foot of a cell, where its value is printed and typed: its last 20 points, across it.
+/// A value well's height (board).
+const WELL_H: f32 = 18.0;
+
+/// The foot of a cell, where its value is printed and typed: its well's height, across it.
 fn foot(r: Rect, s: &Style) -> Rect {
-    Rect::from_min_max(pos2(r.left(), r.bottom() - 20.0 * s.k), r.max)
+    Rect::from_min_max(pos2(r.left(), r.bottom() - WELL_H * s.k), r.max)
 }
 
 /// A knob's cell as the board draws it: its name, the soft knob, its value in its well; the
@@ -559,11 +558,12 @@ fn knob_face(
     };
     let off = st.disabled;
     let label = if off { off_ink(p) } else { p.label };
+    // A point over the board's 10: clear of the default's notch at larger text sizes.
     sans(11.5, label).put(
         b,
         s,
         m,
-        (kn.cx, kn.top + 10.0),
+        (kn.cx, kn.top + 9.0),
         2.0 * kn.half,
         Align2::CENTER_CENTER,
         l.label,
