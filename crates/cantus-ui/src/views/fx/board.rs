@@ -140,10 +140,18 @@ impl Words {
         self
     }
 
-    /// The mono face of a readout in its medium weight (the boards' mono at 500–600).
+    /// The mono face of a readout in its medium weight (the boards' mono at 500).
     pub fn mono_strong(mut self) -> Words {
         self.role = Role::Value;
         self.face = Some((Weight::Medium, false));
+        self.mono = true;
+        self
+    }
+
+    /// The mono face of a readout in its semi-bold (the boards' mono at 600).
+    pub fn mono_semibold(mut self) -> Words {
+        self.role = Role::Value;
+        self.face = Some((Weight::SemiBold, false));
         self.mono = true;
         self
     }
@@ -265,6 +273,15 @@ impl Faces {
         unit_view::set_view(self.unit, id);
         Some(id)
     }
+}
+
+/// The board rect `Words::put_in` centres a `size`-point word in so it sits on the board's
+/// baseline `y` from `x`, `w` wide — as `Words::put` places it (its middle 0.36 of its size
+/// over the baseline). For a value a cell paints in a rect of its own (r51 faces5: the
+/// macros' readings of Calor, Gravis and Unda each sat on their own guess of it).
+pub fn on_baseline(m: &Map, (x, y): (f32, f32), w: f32, size: f32) -> Rect {
+    let h = size * 1.7;
+    m.r(x, y - size * 0.36 - h * 0.5, w, h)
 }
 
 /// A child area for a control at `r`, laid out from its top left.

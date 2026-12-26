@@ -623,11 +623,49 @@ fn detail(
     let off_text = nb(&minus(&format!("{align:+.2} mm")));
     hits.read("gap", gap_text.clone());
     hits.read("offset", off_text.clone());
+    // The gap (from the tip's centre line, as the law measures it) and the offset: their
+    // four lines left of the pole (right of it when the pole stands far left), clear of the
+    // rod above and inside the glass below.
+    let left = align >= -0.3;
+    let gx = if left {
+        pole_board.0 - 10.0
+    } else {
+        pole_board.0 + pole_board.2 + 10.0
+    };
+    let (tx, align2) = if left {
+        (gx - 6.0, Align2::RIGHT_CENTER)
+    } else {
+        (gx + 6.0, Align2::LEFT_CENTER)
+    };
+    let base = pole_top.clamp(REST_Y + 37.0, bottom - 32.0);
+    let strong = sans(11.0, p.gold, true);
+    let figure = mono(12.0, p.gl_ink);
+    let ctx = ui.ctx().clone();
+    let gap_w = super::fit_word(&ctx, s, m, &strong, "face.lamina.gap", 64.0);
+    let off_w = super::fit_word(&ctx, s, m, &strong, "face.lamina.offset", 64.0);
+    let lines = [
+        (strong, base - 18.0, gap_w.as_str()),
+        (figure, base - 3.0, gap_text.as_str()),
+        (strong, base + 13.0, off_w.as_str()),
+        (figure, base + 28.0, off_text.as_str()),
+    ];
+    // The lead lines from the elevation's circle into the close-up.
+    let (cx, r) = (tip + 6.0 * E, 24.0 * E * 0.7);
+    let low_lead = lead_clear_of(
+        (cx + r, RY + r),
+        (DX0 - 25.0, GY1 - 8.0),
+        if left {
+            lines.map(|(w, y, text)| {
+                let width = super::tw(&ctx, s, m, &w, Src::Str(text));
+                (tx - width, y - 0.78 * w.size, y + 0.26 * w.size)
+            })
+        } else {
+            [(f32::INFINITY, 0.0, 0.0); 4]
+        },
+    );
     let painter = ui.painter_at(inner);
     with_brush(&painter, |b| {
         let dim = sans(11.0, p.gl_dim, false);
-        // The lead lines from the elevation's circle into the close-up.
-        let (cx, r) = (tip + 6.0 * E, 24.0 * E * 0.7);
         dashed(
             b,
             m,
@@ -637,15 +675,7 @@ fn detail(
             p.gl_dim,
             (3.0, 3.0),
         );
-        dashed(
-            b,
-            m,
-            (cx + r, RY + r),
-            (DX0 - 25.0, GY1 - 8.0),
-            0.8,
-            p.gl_dim,
-            (3.0, 3.0),
-        );
+        dashed(b, m, (cx + r, RY + r), low_lead, 0.8, p.gl_dim, (3.0, 3.0));
         put(
             b,
             s,
@@ -799,29 +829,14 @@ fn detail(
         if hot {
             b.rrect_stroke(pole.expand(2.0 * k), 3.0 * k, 1.5 * k, p.rose);
         }
-        // The gap (from the tip's centre line, as the law measures it) and the offset.
-        let left = align >= -0.3;
-        let gx = if left { x0 - 10.0 } else { x0 + w + 10.0 };
+        // The gap's dimension line and its four lines of words (placed above).
         line(b, m, (gx, REST_Y), (gx, pole_top), 1.0, p.gold);
         for y in [REST_Y, pole_top] {
             line(b, m, (gx - 4.0, y), (gx + 4.0, y), 1.0, p.gold);
         }
-        let (tx, align2) = if left {
-            (gx - 6.0, Align2::RIGHT_CENTER)
-        } else {
-            (gx + 6.0, Align2::LEFT_CENTER)
-        };
-        // The four lines clear of the rod above and inside the glass below.
-        let base = pole_top.clamp(REST_Y + 37.0, bottom - 32.0);
-        let strong = sans(11.0, p.gold, true);
-        let figure = mono(12.0, p.gl_ink);
-        // Clear of the lead line on the left (Spanish «desplazamiento» takes its short form).
-        let gap_w = fit(b, s, m, strong, "face.lamina.gap", 64.0);
-        let off_w = fit(b, s, m, strong, "face.lamina.offset", 64.0);
-        put(b, s, m, strong, (tx, base - 18.0), 90.0, align2, &gap_w);
-        put(b, s, m, figure, (tx, base - 3.0), 90.0, align2, &gap_text);
-        put(b, s, m, strong, (tx, base + 13.0), 90.0, align2, &off_w);
-        put(b, s, m, figure, (tx, base + 28.0), 90.0, align2, &off_text);
+        for (words, y, text) in lines {
+            put(b, s, m, words, (tx, y), 90.0, align2, text);
+        }
         line(
             b,
             m,
@@ -841,6 +856,23 @@ fn detail(
             (2.0, 2.0),
         );
     });
+}
+
+/// The lower lead line's end: the board's (`z`), or where the line from `a` first comes
+/// within 3 points of one of the words beside the pole (`boxes`: each its ink's left edge,
+/// top and bottom, in board points) — a word longer than the board's («desplazamiento»)
+/// stops the line above it instead of being crossed.
+fn lead_clear_of(a: (f32, f32), z: (f32, f32), boxes: [(f32, f32, f32); 4]) -> (f32, f32) {
+    const PAD: f32 = 3.0;
+    let x_at = |y: f32| a.0 + (z.0 - a.0) * (y - a.1) / (z.1 - a.1);
+    let mut end = z.1;
+    for (left, top, bottom) in boxes {
+        let (y0, y1) = ((top - PAD).max(a.1), (bottom + PAD).min(z.1));
+        if y0 < y1 && x_at(y0).max(x_at(y1)) > left - PAD {
+            end = end.min(y0);
+        }
+    }
+    (x_at(end), end)
 }
 
 /// `key`'s word, or its short form where the whole one is wider than `w` board points.

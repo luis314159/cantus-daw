@@ -85,7 +85,7 @@ inst.install.already = ese archivo ya se está instalando
 # ronda 43 (polish): los nombres de macro de los presets de fábrica, en el idioma de la ventana
 macro.word.drive = Saturación
 macro.word.brightness = Brillo
-macro.word.bark = Ladrido
+macro.word.bark = Garra
 macro.word.tremolo = Trémolo
 macro.word.hardness = Dureza
 macro.word.fast = Rápido
@@ -112,7 +112,7 @@ macro.word.bright = Brillo
 macro.word.air = Aire
 macro.word.vowel = Vocal
 macro.word.upper = Superior
-macro.word.tine = Púa
+macro.word.tine = Varilla
 macro.word.sweep_speed = Velocidad de barrido
 macro.word.sweep = Barrido
 macro.word.scream = Grito

@@ -19,7 +19,7 @@ use cantus_dsp::modfx_clock::tel;
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 
 /// The beam's tilt at full balance, radians (12°).
-const TILT: f32 = 0.21;
+pub(super) const TILT: f32 = 0.21;
 
 fn rgb(h: crate::kit::color::Hsl) -> Color32 {
     h.rgb()

@@ -1078,6 +1078,46 @@ impl Brush {
         }
     }
 
+    /// [`Brush::between`] with its outline feathered by one physical pixel, as the kit's other
+    /// fills: its two edges and its two ends fade to clear outward (a grain's window, a reach
+    /// drawn on its own with no stroke along it; r51 faces5, Unda).
+    pub fn between_soft(&mut self, top: &[Pos2], bottom: &[Pos2], color: Color32) {
+        let n = top.len().min(bottom.len());
+        if n < 2 {
+            return;
+        }
+        self.between(&top[..n], &bottom[..n], color);
+        let px = self.px();
+        // Which side of each edge is outside: away from the other edge, where they are apart.
+        let widest = (0..n)
+            .max_by(|&i, &j| {
+                (top[i] - bottom[i])
+                    .length_sq()
+                    .total_cmp(&(top[j] - bottom[j]).length_sq())
+            })
+            .unwrap_or(0);
+        for (edge, other) in [(&top[..n], &bottom[..n]), (&bottom[..n], &top[..n])] {
+            let away = edge[widest] - other[widest];
+            let sign = if miter(edge, widest, false).dot(away) >= 0.0 {
+                1.0
+            } else {
+                -1.0
+            };
+            for i in 1..n {
+                let oa = miter(edge, i - 1, false) * sign * px;
+                let ob = miter(edge, i, false) * sign * px;
+                self.edge_joined(edge[i - 1], edge[i], color, color, oa, ob);
+            }
+        }
+        // The ends: across from the top's end to the bottom's, outward along the band.
+        for (i, j) in [(0, 1), (n - 1, n - 2)] {
+            let out = (top[i] - top[j]) + (bottom[i] - bottom[j]);
+            if out.length_sq() > 1e-6 {
+                self.edge(top[i], bottom[i], color, color, out);
+            }
+        }
+    }
+
     /// A soft band of light along `n` points, its colour and width free at every point (a
     /// glowing gas, a ribbon of light over time): `at(i)` gives point `i`'s centre, its
     /// half-width and its colour; `profile` the band's cross-section as (offset −1 … 1 of

@@ -172,4 +172,5 @@ pub const TRANSLATIO_PAPER: TranslatioPal = TranslatioPal {
 };
 
 /// Translatio's rooms: Slate, Night, Paper.
-pub const TRANSLATIO_ROOMS: [TranslatioPal; 3] = [TRANSLATIO_SLATE, TRANSLATIO_NIGHT, TRANSLATIO_PAPER];
+pub const TRANSLATIO_ROOMS: [TranslatioPal; 3] =
+    [TRANSLATIO_SLATE, TRANSLATIO_NIGHT, TRANSLATIO_PAPER];

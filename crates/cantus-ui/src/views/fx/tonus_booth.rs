@@ -264,6 +264,11 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The board's mono at 600 (a C's lane name): IBM Plex Mono SemiBold.
+pub(super) fn mono_semi(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
 /// How wide `src` reads in `words`, board points.
 pub(super) fn text_w(b: &Brush, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f32 {
     use crate::kit::text::{self as ktext, Elide, Face as TFace, Policy, Text};
@@ -1083,6 +1088,9 @@ fn tuner_now(
         }
     }
     let note = Words::new(56.0, p.t_note).strong();
+    // The note's baseline: the board's y + 82, raised 1.5 points so the letters stand 0.2 em
+    // clear of the arc's top tick at every zoom.
+    let base = y + 80.5;
     buf.clear();
     match r {
         Some(r) => {
@@ -1100,7 +1108,7 @@ fn tuner_now(
         // over the letters' box, stronger at night.
         let g = night(p);
         let tw = text_w(b, s, m, &note, Src::Str(buf));
-        let (top, cap) = (y + 82.0 - 40.0, 40.0);
+        let (top, cap) = (base - 40.0, 40.0);
         let cols = (tw / 8.0).ceil().max(1.0) as usize;
         for i in 0..cols {
             for j in 0..4 {
@@ -1121,7 +1129,7 @@ fn tuner_now(
         b,
         s,
         m,
-        (cx, y + 82.0),
+        (cx, base),
         w - 20.0,
         Align2::CENTER_CENTER,
         Src::Str(buf),

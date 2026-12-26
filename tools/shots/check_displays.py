@@ -2,6 +2,7 @@
 """The units' display rules, measured on the shots (ADR 0175 §2; round 45, `polish`).
 
     cargo run -p cantus-ui --example shoot_polish -- <dir> --map --zoom=1.25 dev-eq …
+    (every face is checked at 100, 125 and 200 %: tools/shots/shoot_units.sh's default)
     python tools/shots/check_displays.py <dir> [<dir>…] [--json out.json] [--crops <dir>]
                                          [--only <substring>] [--all] [--quiet]
 
@@ -13,6 +14,7 @@ without its words). For each word inside the shot's region (a unit's window, or 
   its box; the word's reading is its worst glyph; text needs 4.5:1;
 - **crossed** — a sharp edge in the ground under the word's glyphs (adjacent pixels at
   1.6:1 or more, three or more such pixels): a line, a tick or a fill's edge under or over it;
+  a material's grain (specks of 1–2 px) is no line and is not counted (`SPECK`);
 - **cut** — a «…», or a glyph that should show (2:1 or more on its ground) but whose pixels in
   the shot do not differ from the ground: clipped or covered;
 - **collision** — two words' glyph boxes overlapping (an engraved word's shadow, the same
@@ -28,6 +30,15 @@ without its words). For each word inside the shot's region (a unit's window, or 
   label face) renders 1–3 px apart and passes: at a small size its hair is as close as a
   glued pair (1 px at 9 px), so a stricter rule could not tell them apart. A kilo's «k»
   («1k») and a degree's «°» are written close by convention: no unit here (`UNITS_AFTER`).
+- **ticked** — a small mark of the drawing (a knob's default tick) over or under a word's
+  letters, closer than `TICK_GAP` of an em to its ink: a tick under a label's «N» read as a
+  cedilla (round 51, Modulus's second pass). A mark is a piece of the ground at `TICK_INK`:1
+  or more on the word's ground, of three pixels or more, lying whole within `TICK_REACH` of
+  an em of the word, no wider or taller than `TICK_SIZE` of an em (lines, frames, rings,
+  plots and knobs run past and are no marks), no wider than tall (a dash of a dashed line is
+  none), wholly over or under the word's ink and inside its columns (a dot beside a word is
+  its lamp, a notch beside a number its scale). A word
+  that is a number is a scale's: its notch is its own.
 
 Exemptions: `tools/shots/display_exempt.tsv` (case substring, kind, word regex, reason) —
 each one also commented beside its painter. Exit status 1 when a finding remains.
@@ -50,6 +61,8 @@ from PIL import Image, ImageDraw
 TEXT = 4.5
 EDGE = 1.6
 EDGE_PIXELS = 3
+# A mark under a word is a line or a tick when it runs this many pixels or more; less is grain.
+SPECK = 3
 # Round 51 (Spatium's second pass): the least room between two words on one line, in ems of
 # the smaller word's font height, ink to ink. Measured on the units' shots at 100 %: words
 # the boards part stand 0.28 em apart or more (Comprimo's «dBFS −20», Delay's «PULSO 1.1»),
@@ -67,6 +80,15 @@ UNITS_AFTER = re.compile(r"(dBFS|dBTP|dB|kHz|Hz|ms|µs|ns|s|%|ct|st|cm|rpm|bpm|s
 # «2×»): two words' rule only.
 CLOSE_AFTER = re.compile(r"(°|×|Q(?![A-Za-z]))")
 INK = 32
+# Round 51 (Modulus's second pass): a mark's least room from a word's ink, in ems of the
+# word's font height. Measured on the units' shots at 100 %: a small knob's default tick
+# stands 0.30 em or more under its label (Modulus's Attack: 3.5 px at 11.5 px); the big
+# knobs' stood 0.08 em under BRIGHTNESS (1 px) and read as a cedilla.
+TICK_GAP = 0.2
+TICK_REACH = 0.6
+TICK_SIZE = 0.6
+TICK_INK = 2.0
+NUMBER = re.compile(r"[−+\-]?[\d.,:/ ]+\s*(dB|%|Hz|kHz|ms|s|st|ct|°|×)?")
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXEMPT = os.path.join(HERE, "display_exempt.tsv")
 
@@ -175,17 +197,48 @@ class Shot:
         return tuple(int(median(p[i] for p in px)) for i in range(3))
 
     def edges(self, b):
-        """Sharp edges in the ground inside the box: adjacent pixels at EDGE:1 or more."""
+        """Sharp edges in the ground inside the box: adjacent pixels at EDGE:1 or more, counted
+        only where the odd pixel of the pair (the one farther from the box's median) belongs
+        to a mark of SPECK px or more in extent. A material's grain (a paper's 1–2 px specks)
+        has edges of its own but draws nothing through a word; a line, a tick or a fill's
+        edge does (round 51, the batch-5 check: Discrimen's and Speculum's Paper grain)."""
         x0, y0, x1, y1 = self.clamp(b)
-        n = 0
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                l0 = lum(self.gp[x, y])
-                if x + 1 < x1 and ratio_l(l0, lum(self.gp[x + 1, y])) >= EDGE:
-                    n += 1
-                if y + 1 < y1 and ratio_l(l0, lum(self.gp[x, y + 1])) >= EDGE:
-                    n += 1
-        return n
+        if x1 <= x0 or y1 <= y0:
+            return 0
+        # A mark's extent is measured SPECK px past the box too (a dash cut by a glyph's box).
+        X0, Y0, X1, Y1 = self.clamp((x0 - SPECK, y0 - SPECK, x1 + SPECK, y1 + SPECK))
+        ls = {(x, y): lum(self.gp[x, y]) for y in range(Y0, Y1) for x in range(X0, X1)}
+        mid = median(ls.values())
+        pairs = []
+        for (x, y), l0 in ls.items():
+            for q in ((x + 1, y), (x, y + 1)):
+                l1 = ls.get(q)
+                if l1 is not None and ratio_l(l0, l1) >= EDGE:
+                    odd = (x, y) if abs(l0 - mid) >= abs(l1 - mid) else q
+                    pairs.append(((x, y), odd))
+        marked = {o for _, o in pairs}
+        extent = {}
+        for start in marked:
+            if start in extent:
+                continue
+            comp, todo = [start], [start]
+            extent[start] = None
+            while todo:
+                cx, cy = todo.pop()
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        nq = (cx + dx, cy + dy)
+                        if nq in marked and nq not in extent:
+                            extent[nq] = None
+                            comp.append(nq)
+                            todo.append(nq)
+            xs = [c[0] for c in comp]
+            ys = [c[1] for c in comp]
+            e = max(max(xs) - min(xs), max(ys) - min(ys)) + 1
+            for c in comp:
+                extent[c] = e
+        inside = lambda c: x0 <= c[0] < x1 and y0 <= c[1] < y1  # noqa: E731
+        return sum(1 for a, o in pairs if inside(a) and extent[o] >= SPECK)
 
     def ink_edge(self, b, right):
         """The glyph box's last (right) or first ink column: where the shot leaves its
@@ -321,7 +374,91 @@ def judge(shot, judge_all):
                 found.append(("collision", a, f"with «{b['s'].strip()}»"))
     found += crowded(shot, judged)
     found += glued(shot, judged)
+    found += ticked(shot, judged)
     return found
+
+
+def tick_gaps(shot, t):
+    """Each small mark near word `t` and its gap to the word's ink in px (`ticked`)."""
+    ppp = shot.map.get("ppp", 1.0)
+    em = t["pt"] * ppp
+    reach = max(2, int(round(TICK_REACH * em)))
+    size = TICK_SIZE * em
+    b = t["box"]
+    gm = shot.ground_under(b)
+    if gm is None:
+        return []
+    lg = lum(gm)
+    x0, y0, x1, y1 = shot.clamp((b[0] - reach, b[1] - reach, b[2] + reach, b[3] + reach))
+    boxes = [g[:4] for g in t["g"]]
+
+    def in_glyph(x, y):
+        return any(g[0] <= x < g[2] and g[1] <= y < g[3] for g in boxes)
+
+    mark = set()
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if not in_glyph(x, y) and ratio_l(lum(shot.gp[x, y]), lg) >= TICK_INK:
+                mark.add((x, y))
+    ink = []
+    for g in boxes:
+        gx0, gy0, gx1, gy1 = shot.clamp(g)
+        for y in range(gy0, gy1):
+            for x in range(gx0, gx1):
+                a, q = shot.ip[x, y], shot.gp[x, y]
+                if max(abs(a[0] - q[0]), abs(a[1] - q[1]), abs(a[2] - q[2])) > INK:
+                    ink.append((x, y))
+    if not ink:
+        return []
+    ix0, ix1 = min(i[0] for i in ink), max(i[0] for i in ink)
+    iy0, iy1 = min(i[1] for i in ink), max(i[1] for i in ink)
+    out = []
+    seen = set()
+    for start in mark:
+        if start in seen:
+            continue
+        comp, stack = [], [start]
+        seen.add(start)
+        while stack:
+            x, y = stack.pop()
+            comp.append((x, y))
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in mark and n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+        xs = [c[0] for c in comp]
+        ys = [c[1] for c in comp]
+        # Run past the window: a line, a frame, a ring or a knob, not a mark.
+        if min(xs) <= x0 or max(xs) >= x1 - 1 or min(ys) <= y0 or max(ys) >= y1 - 1:
+            continue
+        if len(comp) < 3 or max(xs) - min(xs) + 1 > size or max(ys) - min(ys) + 1 > size:
+            continue
+        # A tick stands up (a dash of a dashed line lies flat), over or under the letters,
+        # inside their columns.
+        if max(xs) - min(xs) > max(ys) - min(ys):
+            continue
+        cx = (min(xs) + max(xs)) / 2
+        if not (ix0 <= cx <= ix1) or not (max(ys) < iy0 or min(ys) > iy1):
+            continue
+        gap = min(max(abs(cx - ix), abs(cy - iy)) for cx, cy in comp for ix, iy in ink) - 1
+        out.append((gap, (min(xs), min(ys), max(xs) + 1, max(ys) + 1)))
+    return out
+
+
+def ticked(shot, judged):
+    """A small mark of the drawing too close to a word's ink."""
+    out = []
+    ppp = shot.map.get("ppp", 1.0)
+    for t in judged:
+        if NUMBER.fullmatch(t["s"].strip()):
+            continue
+        em = t["pt"] * ppp
+        near = [g for g in tick_gaps(shot, t) if g[0] < TICK_GAP * em]
+        if near:
+            gap, mb = min(near)
+            out.append(("ticked", t, f"a mark at {mb[0]} {mb[1]} {gap} px from its ink, "
+                                     f"{TICK_GAP * em:.1f} px wanted ({gap / em:.2f} em)"))
+    return out
 
 
 def unit_follows(left, right):
@@ -431,7 +568,7 @@ def main(argv):
             kept.append((kind, t, why))
         u = unit_of(shot.name)
         c = per.setdefault(u, {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "crowded": 0,
-                               "glued": 0, "disabled": 0, "shots": 0})
+                               "glued": 0, "ticked": 0, "disabled": 0, "shots": 0})
         c["shots"] += 1
         for kind, t, why in kept:
             c[kind] += 1
@@ -465,8 +602,8 @@ def main(argv):
                 y += i.height + 4
             sheet.save(opts["--sheet"])
     print()
-    kinds = ("contrast", "crossed", "cut", "collision", "crowded", "glued")
-    print(f"{'case':24s} shots contrast crossed cut collision crowded glued (disabled)")
+    kinds = ("contrast", "crossed", "cut", "collision", "crowded", "glued", "ticked")
+    print(f"{'case':24s} shots contrast crossed cut collision crowded glued ticked (disabled)")
     tot = {k: 0 for k in kinds + ("disabled", "shots")}
     for u in sorted(per):
         c = per[u]
@@ -474,9 +611,10 @@ def main(argv):
             tot[k] += c[k]
         if any(c[k] for k in kinds) or "--quiet" not in opts:
             print(f"{u:24s} {c['shots']:5d} {c['contrast']:8d} {c['crossed']:7d} {c['cut']:3d} {c['collision']:9d}"
-                  f" {c['crowded']:7d} {c['glued']:5d} ({c['disabled']})")
+                  f" {c['crowded']:7d} {c['glued']:5d} {c['ticked']:6d} ({c['disabled']})")
     print(f"{'all':24s} {tot['shots']:5d} {tot['contrast']:8d} {tot['crossed']:7d} {tot['cut']:3d} "
-          f"{tot['collision']:9d} {tot['crowded']:7d} {tot['glued']:5d} ({tot['disabled']})   ({exempted} exempted)")
+          f"{tot['collision']:9d} {tot['crowded']:7d} {tot['glued']:5d} {tot['ticked']:6d} ({tot['disabled']})"
+          f"   ({exempted} exempted)")
     if "--json" in opts:
         json.dump({"totals": tot, "per": per, "findings": allf}, open(opts["--json"], "w", encoding="utf-8"),
                   ensure_ascii=False, indent=1)

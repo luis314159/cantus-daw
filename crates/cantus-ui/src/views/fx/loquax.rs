@@ -9,7 +9,12 @@
 //!
 //! The display keeps its size in every language and at every scale: where the cards need
 //! another row (Spanish's longer words), the window grows ([`designed_size`]).
+//!
+//! Round 51 gave it a face of its own, «La costura» ([`costura`]): the glass split by the
+//! seam that is the frequency axis, the deck following it. The cards stay as *Classic* in
+//! the ⋯ menu (`unit_views`: `{"loquax": "classic"}`).
 
+use super::board::Faces;
 use super::frame;
 use super::fxa_cells::{self as cells, Item};
 use super::host::{DawHost, FxHost};
@@ -23,6 +28,13 @@ use egui::{Rect, Vec2};
 
 #[path = "loquax_art.rs"]
 mod art;
+/// «La costura», the face of round 51.
+#[path = "loquax_costura.rs"]
+pub mod costura;
+#[path = "loquax_costura_glass.rs"]
+mod costura_glass;
+#[path = "loquax_costura_parts.rs"]
+mod costura_parts;
 #[path = "loquax_display.rs"]
 pub(crate) mod display;
 #[path = "loquax_objects.rs"]
@@ -30,6 +42,12 @@ mod objects;
 
 /// The objects the voice can speak into, in `obj`'s order: their names (the ⋯ menu).
 pub const OBJECTS: [&str; 3] = ["fx.loquax.obj.0", "fx.loquax.obj.1", "fx.loquax.obj.2"];
+
+/// Its two faces: «The seam» (the default) and the bands over their cards before it.
+pub const FACES: Faces = Faces {
+    unit: "loquax",
+    own: ("costura", "face.loquax.new"),
+};
 
 /// The rows of cards each language needs at the designed width (`fxa_whole` measures them
 /// and holds this table to it): English three, Spanish four.
@@ -44,6 +62,10 @@ pub fn card_rows(lang: crate::i18n::Locale) -> usize {
 /// of cards, a row taller for each more (the owner's v2 verdict: the display, the microphone
 /// and the meters keep their size — the window grows instead).
 pub fn designed_size() -> Vec2 {
+    // The seam is drawn for 1340 × 900 in every language.
+    if !FACES.classic() {
+        return Vec2::new(1340.0, 900.0);
+    }
     let rows = card_rows(crate::i18n::locale()) as f32;
     let row = super::controls::card_height(super::controls::Size::M) + 4.0;
     Vec2::new(1340.0, 900.0 + (rows - 3.0) * row)
@@ -69,6 +91,10 @@ pub struct State {
     pub rows: usize,
     /// A colourway chosen in the ⋯ menu this frame, for the host to keep.
     colourway: Option<&'static str>,
+    /// The seam's memory (round 51's face).
+    pub costura: costura::Costura,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen_face: Option<&'static str>,
 }
 
 impl State {
@@ -101,6 +127,10 @@ pub fn framed(
             app.set_unit_colourway(name, id);
         }
     }
+    // The face chosen is the user's for every Loquax, kept in the settings.
+    if let Some(id) = st.chosen_face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.loquax = st;
     out
 }
@@ -113,13 +143,17 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
     // The ⋯ menu: the object the voice speaks into (this insert's), then the colourways
-    // (ADR 0127 §Colourways, each row with its swatch).
+    // (ADR 0127 §Colourways, each row with its swatch; they dress the cards, so only
+    // Classic offers them), then the faces (ADR 0190), when units wear their own.
+    let classic = FACES.classic();
+    let rows = FACES.rows();
+    let faces = Faces::more(&rows);
     let unit = crate::kit::skin::Unit::Effect(KIND);
     let ways = crate::kit::skin::colourways(unit);
     let wearing = crate::kit::skin::colourway_of(unit).map(|w| w.id);
     let dark = Style::current().t.dark;
     let obj = host.spec().get("obj").round() as usize;
-    let mut more: Vec<crate::kit::menu::Item<'_>> = Vec::with_capacity(ways.len() + 5);
+    let mut more: Vec<crate::kit::menu::Item<'_>> = Vec::with_capacity(ways.len() + 8);
     more.push(crate::kit::menu::Item::Band(Src::Key("loquax.object")));
     for (i, key) in OBJECTS.into_iter().enumerate() {
         more.push(crate::kit::menu::Item::Action {
@@ -130,19 +164,24 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             enabled: true,
         });
     }
-    more.push(crate::kit::menu::Item::Band(Src::Key("loquax.colourway")));
-    for w in ways {
-        more.push(crate::kit::menu::Item::Action {
-            label: Src::Key(w.name_key),
-            check: crate::kit::menu::Check::Swatch(
-                crate::kit::skin::swatch(w.sheet, dark),
-                wearing == Some(w.id),
-            ),
-            shortcut: None,
-            submenu: false,
-            enabled: true,
-        });
+    let ways_shown = if classic { ways.len() } else { 0 };
+    if classic {
+        more.push(crate::kit::menu::Item::Band(Src::Key("loquax.colourway")));
+        for w in ways {
+            more.push(crate::kit::menu::Item::Action {
+                label: Src::Key(w.name_key),
+                check: crate::kit::menu::Check::Swatch(
+                    crate::kit::skin::swatch(w.sheet, dark),
+                    wearing == Some(w.id),
+                ),
+                shortcut: None,
+                submenu: false,
+                enabled: true,
+            });
+        }
     }
+    let first_face = more.len();
+    more.extend_from_slice(faces);
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
@@ -151,11 +190,16 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            costura::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    // The rows: 0 the objects' band, 1 … 3 the objects, 4 the colourways' band, then them.
+    // The rows: 0 the objects' band, 1 … 3 the objects; in Classic 4 the colourways'
+    // band, then them; then the faces' band and the faces.
     if let Some(i) = out
         .more
         .and_then(|i| i.checked_sub(1))
@@ -168,6 +212,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(w) = out
         .more
         .and_then(|i| i.checked_sub(OBJECTS.len() + 2))
+        .filter(|i| *i < ways_shown)
         .and_then(|i| ways.get(i))
     {
         if let Some(name) = crate::kit::skin::colourway_unit(unit) {
@@ -175,7 +220,15 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             st.colourway = Some(w.id);
         }
     }
-    out
+    if let Some(id) = FACES.picked(out.more.and_then(|i| i.checked_sub(first_face))) {
+        st.chosen_face = Some(id);
+    }
+    // The seam moves only with the unit's sound: when it holds, the face rests and asks for
+    // no frame (ADR 0106, 0192). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.costura.live(),
+        ..out
+    }
 }
 
 const CARRIER: &[Item] = &[

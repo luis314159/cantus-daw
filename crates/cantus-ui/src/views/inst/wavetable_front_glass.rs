@@ -53,8 +53,10 @@ fn place(d: f32, u: f32, v: f32) -> (f32, f32) {
 /// The cycle at `pos` after `warps`, `POINTS` long, scaled by `peak` (its own peak when
 /// `None`); and that peak.
 fn cycle(table: &Table, pos: f32, warps: &[WarpSlot; 2], peak: Option<f32>) -> (Vec<f32>, f32) {
-    let mut out = vec![0.0f32; POINTS];
+    // POINTS − 1 phases across the cycle, then its first again: a cycle closes on itself.
+    let mut out = vec![0.0f32; POINTS - 1];
     display_cycle(table, pos, warps, &mut out);
+    out.push(out[0]);
     let pk = peak.unwrap_or_else(|| out.iter().fold(1e-6f32, |m, v| m.max(v.abs())));
     out.iter_mut().for_each(|v| *v /= pk);
     (out, pk)
@@ -219,21 +221,22 @@ fn bar(
     let sx = GX1 - 12.0 - cw * 2.0;
     // The legend, from x 500 (or after the menu), kept clear of the switch.
     with_brush(ui.painter(), |b| {
-        let mut lx = 500.0f32;
+        // From the board's 500, moved left (to the menu's end) when the words need it.
+        let need: f32 = legend
+            .iter()
+            .map(|(_, w)| 40.0 + tw(&ctx, s, m, &sans(11.5, p.gl_ink, false), Src::Str(w)))
+            .sum::<f32>()
+            - 18.0;
+        let mut lx = (sx - 16.0 - need).clamp(GX0 + 14.0 + 48.0 + 168.0 + 12.0, 500.0);
         for (col, word) in legend {
             let room = sx - 16.0 - (lx + 22.0);
             if room < 30.0 {
                 break;
             }
             line(b, m, (lx, GY0 + 18.0), (lx + 16.0, GY0 + 18.0), 3.0, *col);
-            let wd = fitted(
-                &ctx,
-                s,
-                m,
-                sans(11.5, p.gl_ink, false),
-                Src::Str(word),
-                room,
-            );
+            // At the board's 11.5 always: from the menu's end the words have the room (the
+            // longest, Spanish Grana's at frame 256, needs 375 of the 414).
+            let wd = sans(11.5, p.gl_ink, false);
             put(
                 b,
                 s,
@@ -693,7 +696,7 @@ fn grana(
         .iter()
         .map(|(tt, q)| m.p(xt(*tt), yf((q - reach).clamp(0.0, 1.0) * top)))
         .collect();
-    b.between(&hi, &lo, with_alpha(p.cy, 0.12));
+    b.between_soft(&hi, &lo, with_alpha(p.cy, 0.12));
     let pos = spec.get(&key(o, "pos")).clamp(0.0, 1.0);
     line(b, m, (x0, yf(pos * top)), (x1, yf(pos * top)), 1.8, p.cy);
     let list = grains(spec, o, frames, &path);
@@ -702,8 +705,9 @@ fn grana(
     for (t0, f) in &list {
         let y = yf(*f as f32);
         // Its window above and below its frame: a Hann lens, pointed at both ends (not
-        // convex, so filled as the band between its two edges; its first and last points,
-        // of no height, left out so the edge's feather draws no whisker past the tips).
+        // convex, so filled as the band between its two edges, feathered as the kit's
+        // fills; its first and last points, of no height, left out so the feather draws no
+        // whisker past the tips).
         let mid = m.p(0.0, y).y;
         let up: Vec<Pos2> = (1..14)
             .map(|i| {
@@ -713,7 +717,7 @@ fn grana(
             })
             .collect();
         let down: Vec<Pos2> = up.iter().map(|q| Pos2::new(q.x, 2.0 * mid - q.y)).collect();
-        b.between(&up, &down, with_alpha(p.mg, 0.80));
+        b.between_soft(&up, &down, with_alpha(p.mg, 0.80));
     }
     if let Some(src) = lfo {
         // Which way it carries the position first.

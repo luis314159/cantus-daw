@@ -926,17 +926,29 @@ fn grid(
     let hits = &mut face.hits;
     hits.patch = m.r(LX, LY, LW, 266.0);
     let out_word = t("face.modulus.out");
+    // The key over the rows' letters, whole up to the first column's (at 200 % its 60 points
+    // cut it: «from ↓ t…»).
+    let key_word = t("face.modulus.grid_from");
+    let key_room = GX + 0.5 * CW - 1.0 - 6.0 - (LX + 16.0);
+    let key_words = super::fitted_to(
+        &ui.ctx().clone(),
+        s,
+        m,
+        sans(11.0, p.lcd_dim, false),
+        Src::Str(&key_word),
+        key_room,
+        0.85,
+    );
     with_brush(ui.painter(), |b| {
-        let wd = sans(11.0, p.lcd_dim, false);
         put(
             b,
             s,
             m,
-            wd,
+            key_words,
             (LX + 16.0, GY - 8.0),
-            60.0,
+            key_room + 2.0,
             Align2::LEFT_BOTTOM,
-            &t("face.modulus.grid_from"),
+            &key_word,
         );
         for c in 0..=OPS {
             let (word, lit) = match NAMES.get(c) {

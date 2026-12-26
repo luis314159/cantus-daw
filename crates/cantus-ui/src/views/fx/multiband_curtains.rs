@@ -269,18 +269,17 @@ pub(super) fn caps(size: f32, color: Color32, track: f32) -> Words {
     w
 }
 
-/// The boards' mono at 500–600.
+/// The boards' mono at 500.
 pub(super) fn mono(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color).mono_strong();
     w.size = size;
     w
 }
 
-/// The boards' mono at 600 (the bands' gains over their columns, the crossovers' wells).
+/// The boards' mono at 600 in IBM Plex Mono SemiBold (the bands' gains over their columns,
+/// the crossovers' wells).
 pub(super) fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// How wide `src` reads in `words`, board points.
@@ -1489,7 +1488,9 @@ fn small(b: usize, field: &str, label: &'static str, i: usize, top: f32, col: Co
         label: Src::Key(label),
         cx: 681.0 + cw * (i as f32 + 0.5),
         top,
-        cy: top + 32.0,
+        // The ring 4 points under the board's (r51, Modulus's second pass): its default's
+        // notch 3.8 points under the name (0.33 em), not touching it («ticked»).
+        cy: top + 36.0,
         r: 25.0,
         sw: 3.4,
         cw: 66.0,

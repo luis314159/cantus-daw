@@ -574,13 +574,16 @@ fn cell(
             b,
             s,
             m,
-            (cx, top + 10.0),
+            (cx, top + 9.0),
             lw.max(room) + 8.0,
             Align2::CENTER_CENTER,
             Src::Str(&label),
         );
     });
-    let ky = top + 22.0 + r;
+    // The name a point over the board's and the knob 4 under it (r51, Modulus's second
+    // pass): its default's notch 0.3 em or more under the name's letters at every scale,
+    // not touching them (the display checker's «ticked»).
+    let ky = top + 26.0 + r;
     let look = Look {
         c: m.p(cx, ky),
         r: r * m.k,
@@ -734,12 +737,15 @@ fn hero(
             b,
             s,
             m,
-            (cx, cy - r - 12.0),
+            // 3 points over the board's (Decay's lead ends over it), the knob 2 under: the
+            // default's notch 0.3 em or more under the letters.
+            (cx, cy - r - 15.0),
             120.0,
             Align2::CENTER_CENTER,
             Src::Str(&label),
         );
     });
+    let cy = cy + 2.0;
     let look = Look {
         c: m.p(cx, cy),
         r: r * m.k,

@@ -184,11 +184,10 @@ fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
-/// The mono figures at the board's 600: what sounds (the string's name, the finger's fret).
+/// The mono figures at the board's 600, in Plex Mono SemiBold: what sounds (the string's
+/// name, the finger's fret).
 fn mono_lit(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// The skin's lettering: tracked capitals, semi-bold, condensed (the board's `head`).
@@ -741,6 +740,9 @@ fn number(
         .name(&name)
         .label(Src::Key(info.label_key))
         .format(&fmt_fn)
+        // The unit reads what is typed: «35» into a percentage is 35 % (a macro stores 0 … 1
+        // with no unit of its own and prints a percentage).
+        .unit(if pkey.starts_with("macro") { "%" } else { unit })
         .wheel(true)
         .rings(&rings)
         .face(controls::Face {
@@ -808,11 +810,14 @@ fn cell(
     let lw = tw(&ctx, s, m, &wd, Src::Str(&word));
     // What modulates the number rings it 3 points apart past its scale; on a hero knob the
     // rings reach the label's line, so the label stands that much higher (none, none moves).
+    // A hero knob's scale reaches 37 points above its centre, 3 from the label's ink: the
+    // label stands a point higher, 0.2 em clear of the default tick (the display checker).
     let rings = crate::views::inst::frame::rings_for(spec, key, s).len() as f32;
+    let hero = if r >= 26.0 { 1.0 } else { 0.0 };
     let lift = if rings > 0.0 {
-        (r + 7.5 + 3.0 * rings - 34.0).max(0.0)
+        (r + 7.5 + 3.0 * rings - 34.0).max(hero)
     } else {
-        0.0
+        hero
     };
     with_brush(ui.painter(), |b| {
         put(
@@ -905,7 +910,7 @@ fn pilots(
         let seg = m.r(x + 3.0, yy, w - 6.0, row);
         let wd = sans(11.5, if on { p.ink } else { p.dim }, on);
         let room = w - 21.0 - 5.0;
-        let word = fit_word(&ctx, s, m, &wd, word_key, room);
+        let word = fit_word(&ctx, s, m, &wd, pilot_word(word_key), room);
         let wd = fitted(&ctx, s, m, wd, Src::Str(&word), room);
         let id = egui::Id::new(("gravis-bass-lamp", track.0, key, i));
         let resp = press(ui, id, seg, &label, &format!("{word} \u{b7} {tip}"));
@@ -936,6 +941,15 @@ fn pilots(
             app.set_inst_value(track, key, i as f32, false);
         }
         hits.note(format!("{key}={i}"), seg);
+    }
+}
+
+/// The word a lamp prints for a choice's table key: the board's short «Round» for the
+/// first string type («Roundwound» fills its lamp's row); every other choice its own word.
+fn pilot_word(key: &str) -> &str {
+    match key {
+        "bass.type.round" => "face.gravis.round",
+        other => other,
     }
 }
 
@@ -1040,7 +1054,7 @@ fn switch(
         let off = if marks { 12.0 } else { 0.0 };
         let wd = sans(11.5, if on { p.ink } else { p.dim }, on);
         let room = cw - 10.0 - 2.0 * off;
-        let word = fit_word(&ctx, s, m, &wd, word_key, room);
+        let word = fit_word(&ctx, s, m, &wd, pilot_word(word_key), room);
         let wd = fitted(&ctx, s, m, wd, Src::Str(&word), room);
         let tip = tips.get(i).map_or(String::new(), |k| t(k));
         let id = egui::Id::new(("gravis-bass-switch", track.0, key, i));
@@ -1423,9 +1437,8 @@ fn bands(
             crate::views::inst::frame::drag_source(ui, lr, key);
             let c = m.p(x, y + h * 0.5);
             let rect = m.r(x - 22.0, y + 3.5, 130.0, 44.0);
-            // r51:faces5 — centred 0.36 of its size over the board's baseline (h/2 + 13), as
-            // `Words::put` sets a word on its baseline: it sat 4 points low.
-            let text = m.r(x + 30.0, y + h * 0.5 + 0.7, room, 16.0);
+            // r51:faces5 — on the board's baseline (h/2 + 13), as `Words::put` sets a word.
+            let text = bd::on_baseline(m, (x + 30.0, y + h * 0.5 + 13.0), room, 12.0);
             number(
                 app,
                 ui,

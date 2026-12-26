@@ -350,6 +350,11 @@ changed; the sheets' first rows show the difference as it is.
 | Sibilus «The s window» | `deesser_window.rs`, `deesser_glass.rs` | 9.8 | the coordinator, 24/12, after the second pass |
 | Terminus «The ceiling» | `limiter_ceiling.rs`, `limiter_glass.rs`, `limiter_delivery.rs` | 9.8 | the coordinator, 24/12 |
 | Spatium «The vault» | `space_vault.rs`, `space_vault_glass.rs` | 9.8 | the coordinator, 24/12, after the second pass |
+| Latitudo «The river» | `stereo_river.rs`, `stereo_river_glass.rs` | 9.8 | mine, 25/12, after the kit pass (was 9.7: readout weight, Listen shrink) |
+| Calor «Voice cards» | `analog_chain.rs`, `analog_chain_glass.rs` | 9.8 | mine, 25/12, after the second pass (was 9.7) |
+| Gravis «The bass from above» | `bass_amp.rs`, `bass_amp_glass.rs` | 9.8 | the coordinator, 24/12 |
+| Modulus «The algorithm» | `fm_algo.rs`, `fm_algo_glass.rs` | 9.8 | mine, 25/12, after the second pass (was 9.6) |
+| Unda «The frame» | `wavetable_front.rs`, `wavetable_front_strip.rs` | 9.8 | mine, 25/12, after the third pass (was 9.6) |
 
 **Sibilus — the s window (built, A).** The band window draws the real "last s" spectrum against
 the band. Its scale follows the signal: 54 dB tall, its top the peak plus 3 dB rounded up to a
@@ -395,3 +400,41 @@ heroes, and Aequalis's «100%». It cannot see the kit's own 2 pt hair between a
 unit, which renders as close as a glued pair at small sizes: «120ms» on Aula, Delay, Impetus and
 Exemplar, where their boards print «120 ms». That is one line in `kit::text` (`job()`, the
 `2.0 * k` offset), left for the final pass.
+
+**Latitudo, Calor, Gravis, Modulus, Unda (built, A).** Their builders' reports hold the detail;
+the passes that took them to the bar:
+- Latitudo: the width readouts and correlations in the board's 600 (SemiBold); Listen's keys give
+  way (word width plus an equal share) instead of setting their words at 10.
+- Calor: the AMP rule drawn once at its joints; the CPU line «2.2 % · 460 ns» with its box's
+  margin; the decimal point in Spanish too (the board's); the heroes' labels clear of their ticks.
+- Gravis: the string type's learn name kept as the table's key («Roundwound»); a macro typed «35»
+  is 35 %.
+- Modulus: the ticks clear of their labels (the «ticked» rule was made for it); the Spanish macro
+  names Garra/Varilla; the macro panel's margin in every preset; the Grid view's key.
+- Unda: fills through `Brush::between_soft`, the cycle closed, chips at 11 in columns with pages,
+  the oscillators' names always at 12 (the drawing gives way); its densest cloud costs about what
+  the table costs (16.9 ms against 14.5).
+
+## The kit pass (25/12)
+
+One commit each; the faces-b branch takes them by cherry-pick.
+- `2ee171d1e` IBM Plex Mono SemiBold (IBM/plex at 73100777…, Version 2.005, sha256
+  f04d7c48…, beside the notice), as its own weight: `Words::mono_semibold()` is the boards' 600,
+  `mono_strong()` stays their 500, nothing outside the faces moves. The 600 spots then moved to
+  it face by face (Calor, Gravis, Latitudo, Modulus, Unda, Comprimo, Porta, Saltus, Fractus,
+  Tonus, Multiplex; Delay's and Fractus's other 600s are on unchosen options or are segment
+  digits; Discrimen's already reached it through the kit).
+- `1f08b7c35` a value's unit 3.5 pt after its number (`kit::text::UNIT_GAP`, was a 2-pt hair).
+  The goldens moved only there (`70a7db94a`: «2.40 kHz», «−12.5 dB», the window's one «−16.0 dB»).
+- `d55f0afb5` Impetus writes «+60 %».
+- `cb073cca7` a cell with no unit of its own reads typed words through its readout: «35» in a
+  macro is 35 % on every face, with or without `.unit("%")`.
+
+The verification build: notices, clippy `-D warnings` (ui, dsp, engine, all targets), engine
+null tests and rt_memory, i18n and every face's e2e green; the display checker over the 35 faces
+at 100 % and 125 % (280 shots). 125 % had not been checked before: it found 44 «ticked» (labels
+2–3 px over their knob's default tick) and real «crossed» words (Discrimen's caption on its
+rule, Lamina's lead line through «desplazamiento» and «RUEDA» at its chip's edge, Porta's Paper
+words at the moulding). Each is fixed in its face (`2d03c5f37` … `2bfaf3635`) and verified in the
+next build. «crossed» no longer counts a paper's grain (`9cc169759`: 71 findings on Discrimen's
+Paper and 3 on Speculum's were specks, not lines).

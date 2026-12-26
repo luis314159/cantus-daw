@@ -71,6 +71,9 @@ type Case = (&'static str, EffectKind, &'static [(&'static str, f32)]);
 #[test]
 fn wave_a_s_windows_never_cut_or_clip_a_word() {
     let _theme_turn = theme_turn();
+    // r51:faces6 — Loquax's display and cards are Classic's now (the seam is the default;
+    // `faces_words_fit` reads the seam).
+    views::fx::unit_view::set_view("loquax", views::fx::unit_view::face::CLASSIC);
     let cases: &[Case] = &[
         ("loquax", EffectKind::Vocoder, &[]),
         (
@@ -159,6 +162,9 @@ fn caelum_s_classic_never_cuts_or_clips_a_word() {
 #[test]
 fn loquax_s_display_keeps_its_size_in_every_language_and_scale() {
     let _theme_turn = theme_turn();
+    // r51:faces6 — the cards' rows and the display are Classic's (the seam keeps 1340 × 900
+    // in every language).
+    views::fx::unit_view::set_view("loquax", views::fx::unit_view::face::CLASSIC);
     let mut heights = Vec::new();
     for lang in [Locale::En, Locale::Es] {
         cantus_ui::i18n::set_thread_locale(lang);

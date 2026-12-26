@@ -12,7 +12,7 @@
 use super::super::board::Map;
 use super::super::frame;
 use super::super::host::FxHost;
-use super::booth::{mono, sans, text_w, Face};
+use super::booth::{mono, mono_semi, sans, text_w, Face};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::skin::boards::TonusInk;
@@ -424,7 +424,7 @@ fn names(b: &mut Brush, s: &Style, m: &Map, p: &TonusInk, lo: i32, buf: &mut Str
         };
         // The Cs stronger: the octaves at a glance.
         let words = if pc == 0 {
-            mono(11.5, ink)
+            mono_semi(11.5, ink)
         } else {
             super::super::board::Words::new(11.5, ink).mono()
         };

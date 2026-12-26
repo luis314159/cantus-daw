@@ -10,7 +10,7 @@
 use super::super::board::{Map, Words};
 use super::super::host::FxHost;
 use super::super::{controls, frame};
-use super::door::{self, caps, mono, sans, text_w, Signed, View};
+use super::door::{self, caps, mono, mono_semi, sans, text_w, Signed, View};
 use super::{Grab, Phase, HISTORY};
 use crate::kit::color::with_alpha;
 use crate::kit::hint::{self, Caps};
@@ -263,7 +263,7 @@ pub(super) fn glass_ui(
         door::fill(buf, "face.porta.key_now", &[&v]);
     }
     with_brush(ui.painter(), |b| {
-        mono(12.0, p.link).put(
+        mono_semi(12.0, p.link).put(
             b,
             s,
             m,
@@ -582,7 +582,7 @@ fn gutter(b: &mut Brush, s: &Style, m: &Map, p: &PortaInk, y: f32, key: &str, va
         Align2::LEFT_CENTER,
         Src::Key(key),
     );
-    mono(12.0, p.link).put(
+    mono_semi(12.0, p.link).put(
         b,
         s,
         m,
@@ -1200,7 +1200,7 @@ fn transfer(
             b.circle(at, 5.5 * k, Fill::Solid(p.link));
             let mut w = String::new();
             door::fill(&mut w, "face.porta.key_at", &[&Signed(level, 1)]);
-            mono(12.0, p.link).put(
+            mono_semi(12.0, p.link).put(
                 b,
                 s,
                 m,
@@ -1615,7 +1615,7 @@ fn key_filter(
                 );
             }
             let bx = xf(hz) + if right { -12.0 } else { 12.0 };
-            mono(12.0, p.link).put(
+            mono_semi(12.0, p.link).put(
                 b,
                 s,
                 m,

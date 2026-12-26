@@ -61,6 +61,9 @@ const SANS: &str = "cantus-sans";
 const SANS_STRONG: &str = "cantus-sans-strong";
 const MONO: &str = "cantus-mono";
 const MONO_STRONG: &str = "cantus-mono-strong";
+/// IBM Plex Mono SemiBold (round 51): the boards' mono at 600, a unit's readout set in
+/// [`Weight::SemiBold`](crate::kit::skin::Weight::SemiBold). Medium stays the 500.
+const MONO_SEMIBOLD: &str = "cantus-mono-semibold";
 /// IBM Plex Sans SemiBold Italic (round 51): the units' lettering's one italic of the sans,
 /// for a word set apart as the kit sets an edited preset's name (Comprimo's edited style).
 const SANS_STRONG_ITALIC: &str = "cantus-sans-strong-italic";
@@ -289,6 +292,13 @@ pub fn font_definitions() -> egui::FontDefinitions {
         MONO_STRONG,
         include_bytes!("../assets/fonts/IBMPlexMono-Medium.ttf"),
     );
+    // As IBM publishes it, unmodified ("Plex" is a Reserved Font Name): IBM/plex at commit
+    // 73100777cf169aeaf7a71a2648dbc936d1defbaf, packages/plex-mono/fonts/complete/ttf,
+    // Version 2.005 — the build of the Medium beside it. sha256 f04d7c48…0c96a172.
+    add(
+        MONO_SEMIBOLD,
+        include_bytes!("../assets/fonts/IBMPlexMono-SemiBold.ttf"),
+    );
     add(
         "mono-light",
         include_bytes!("../assets/fonts/IBMPlexMono-Light.ttf"), // r37:finish
@@ -335,6 +345,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
         (role::PLEX_SANS_STRONG_ITALIC, SANS_STRONG_ITALIC),
         (role::PLEX_MONO, MONO),
         (role::PLEX_MONO_STRONG, MONO_STRONG),
+        (role::PLEX_MONO_SEMIBOLD, MONO_SEMIBOLD),
         (role::PLEX_COND, role::COND),
         (role::PLEX_COND_MEDIUM, role::COND_MEDIUM),
         (role::PLEX_COND_SEMIBOLD, role::COND_SEMIBOLD),
@@ -474,8 +485,10 @@ pub mod role {
     pub(super) const PLEX_SANS_STRONG_ITALIC: &str = "plex:sans-strong-italic";
     pub(super) const PLEX_MONO: &str = "plex:mono";
     /// The plain mono's medium weight (IBM Plex Mono Medium): a unit's readout set strong
-    /// (round 51's faces: the boards' mono at 500–600).
+    /// (round 51's faces: the boards' mono at 500).
     pub(super) const PLEX_MONO_STRONG: &str = "plex:mono-strong";
+    /// The plain mono's semi-bold (IBM Plex Mono SemiBold): the boards' mono at 600.
+    pub(super) const PLEX_MONO_SEMIBOLD: &str = "plex:mono-semibold";
     pub(super) const PLEX_COND: &str = "plex:cond";
     pub(super) const PLEX_COND_MEDIUM: &str = "plex:cond-medium";
     pub(super) const PLEX_COND_SEMIBOLD: &str = "plex:cond-semibold";
@@ -606,6 +619,12 @@ pub mod role {
         /// [`Self::mono_plain`] in its medium weight, whatever the theme's face.
         pub fn mono_strong(self, k: f32) -> FontId {
             FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO_STRONG.into()))
+        }
+
+        /// [`Self::mono_plain`] in its semi-bold, whatever the theme's face (the boards'
+        /// mono at 600).
+        pub fn mono_semibold(self, k: f32) -> FontId {
+            FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO_SEMIBOLD.into()))
         }
 
         /// Extra space between letters, in points at 100 %: for roles set in caps, and

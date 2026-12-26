@@ -20,7 +20,7 @@ use cantus_dsp::lapsus::LapsusSettings;
 use egui::{pos2, vec2, Align2, Color32, Rect, Sense};
 
 /// The rows' names of each bank (`lapsus.trow.{i}`, `lapsus.vrow.{i}`).
-const TROW_KEYS: [&str; 6] = [
+pub(super) const TROW_KEYS: [&str; 6] = [
     "lapsus.trow.0",
     "lapsus.trow.1",
     "lapsus.trow.2",
@@ -28,7 +28,7 @@ const TROW_KEYS: [&str; 6] = [
     "lapsus.trow.4",
     "lapsus.trow.5",
 ];
-const VROW_KEYS: [&str; 6] = [
+pub(super) const VROW_KEYS: [&str; 6] = [
     "lapsus.vrow.0",
     "lapsus.vrow.1",
     "lapsus.vrow.2",

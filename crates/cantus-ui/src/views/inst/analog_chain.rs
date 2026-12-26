@@ -161,6 +161,11 @@ fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The board's mono at 600 (the cards' keys, the cutoff's readout): Plex Mono SemiBold.
+fn mono_semi(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
 /// The chips' condensed capitals.
 fn cond(size: f32, color: Color32) -> Words {
     let mut w = Words::new(size, color);
@@ -741,7 +746,9 @@ fn hero(
     let ctx = ui.ctx().clone();
     let name = t(word);
     with_brush(ui.painter(), |b| {
-        label(b, &ctx, s, m, p, (cx, 294.0), (12.5, 0.08, 120.0), &name);
+        // A point over the board's 294: the default tick (its top 12.5 over the knob's edge)
+        // keeps 0.2 em from the label's ink at every zoom.
+        label(b, &ctx, s, m, p, (cx, 293.0), (12.5, 0.08, 120.0), &name);
     });
     let (cy, r) = (347.0, 38.0);
     let well = m.r(cx - 46.0, 395.0, 92.0, 22.0);
@@ -1020,7 +1027,7 @@ fn deck_voices(
             p,
             hits,
             "reroll_card",
-            (160.0, 302.0, 108.0, 24.0),
+            (166.0, 302.0, 118.0, 24.0),
             (
                 &card("face.calor.reroll_card", c),
                 &t("calor.reroll_card_tip"),
@@ -1037,7 +1044,7 @@ fn deck_voices(
                 p,
                 hits,
                 "restore_card",
-                (160.0, 334.0, 108.0, 24.0),
+                (166.0, 334.0, 118.0, 24.0),
                 (
                     &card("face.calor.restore_card", c),
                     &t("calor.restore_card_tip"),
@@ -1057,7 +1064,7 @@ fn deck_voices(
             p,
             hits,
             "reroll_all",
-            (160.0, 302.0, 108.0, 24.0),
+            (166.0, 302.0, 118.0, 24.0),
             (&t("calor.reroll_all"), &t("calor.reroll_all_tip")),
         ) {
             let seed = spec.get("analog.seed");
@@ -1070,7 +1077,7 @@ fn deck_voices(
             p,
             hits,
             "calibrate",
-            (160.0, 334.0, 108.0, 24.0),
+            (166.0, 334.0, 118.0, 24.0),
             (&t("calor.calibrate"), &t("calor.calibrate_tip")),
         ) {
             app.set_inst_value(track, "analog.condition", 0.0, false);
@@ -1324,10 +1331,10 @@ fn deck_right(
         (&QUALITIES, &edit::QUALITIES),
         Lay::Grid {
             x: 874.0,
-            y: 433.0,
+            y: 439.0,
             w: 80.0,
             per: 1,
-            h: 19.0,
+            h: 18.0,
         },
         11.5,
         &t("calor.quality_tip"),
@@ -1341,13 +1348,15 @@ fn deck_right(
         "\u{2014}".to_string()
     };
     with_brush(ui.painter(), |b| {
+        // Quality's name on Mix's line, the same gap under OUTPUT as Mix's under CHORUS; its
+        // keys and the CPU lines follow it down.
         let q = t("face.calor.quality");
         let wd = fitted(&ctx, s, m, caps(11.0, p.dim, 0.06), Src::Str(&q), 80.0);
         wd.put(
             b,
             s,
             m,
-            (874.0, 428.0),
+            (874.0, 434.0),
             82.0,
             Align2::LEFT_CENTER,
             Src::Str(&q),
@@ -1358,7 +1367,7 @@ fn deck_right(
             b,
             s,
             m,
-            (874.0, 508.0),
+            (874.0, 510.0),
             86.0,
             Align2::LEFT_CENTER,
             Src::Str(&cpu),
@@ -1368,7 +1377,7 @@ fn deck_right(
             b,
             s,
             m,
-            (874.0, 521.0),
+            (874.0, 523.0),
             86.0,
             Align2::LEFT_CENTER,
             Src::Str(&line),
@@ -1546,7 +1555,7 @@ fn bands(
             });
             let rect = m.r(76.0, 540.0, 120.0, 44.0);
             // Centred 0.36 of its size over the board's baseline (577), as `Words::put` sets.
-            let text = m.r(128.0, 565.7, room, 14.0);
+            let text = bd::on_baseline(m, (128.0, 577.0), room, 12.0);
             number(
                 app,
                 ui,

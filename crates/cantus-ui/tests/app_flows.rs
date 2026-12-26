@@ -3562,6 +3562,12 @@ fn eq_bands_are_made_and_removed_as_single_undo_steps() {
 #[test]
 fn the_eq_editor_paints_its_display_and_band_panel() {
     use cantus_dsp::EqShape;
+    // Its *Classic* face, the display and cards these words were written for (round 51:
+    // «The tab» is the face with nothing chosen; `aequalis_face_e2e` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "aequalis",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Eq);

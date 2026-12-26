@@ -221,11 +221,10 @@ fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
-/// The mono at the board's 600: the numbers on the glass.
+/// The mono at the board's 600 (Plex Mono SemiBold): the numbers on the glass — the ratios,
+/// the LCD's numbers to drag, the operators' corner numbers and the matrix's cell values.
 fn mono_bold(size: f32, color: Color32) -> Words {
-    let mut w = mono(size, color);
-    w.face = Some((Weight::SemiBold, false));
-    w
+    Words::new(size, color).mono_semibold()
 }
 
 /// The skin's condensed letters at 600 (`track` of the size between them), capitals when
@@ -1100,7 +1099,9 @@ fn easy(
             track,
             spec,
             (key, word),
-            (cx, 84.0, 131.0, 35.0),
+            // The label 2 points over the board's: the default tick 0.3 em under its ink,
+            // as the small knobs' (on the board's 84 it read as a cedilla).
+            (cx, 82.0, 131.0, 35.0),
             (12.5, 13.0, 20.0, 140.0),
         );
     }
@@ -1298,6 +1299,48 @@ fn band_plate(b: &mut Brush, m: &Map, p: &ModulusInk, x0: f32, x1: f32) {
     b.rrect_stroke(r, 5.0 * k, 0.8 * k, p.edge);
 }
 
+/// A macro knob's drawn radius (its track's outer edge), on the board.
+const KNOB_R: f32 = 26.0;
+
+/// The macros' places, page by page (round 51, Modulus's second pass): each an index into
+/// the shown macros, its knob's centre and its name's room, on the board. Two to a page at
+/// the board's places when their names fit there whole; two nearer the edges, the names
+/// sharing the room between, when they fit at 0.85 of their size or more; else one to a page.
+/// Every name ends 10 points inside the panel (its left margin) and 4 before the next knob.
+fn macro_pages(widths: &[f32]) -> Vec<Vec<(usize, f32, f32)>> {
+    const RIGHT: f32 = 290.0;
+    const NAME: f32 = 28.0;
+    const GAP: f32 = 4.0;
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < widths.len() {
+        if let Some(&b) = widths.get(i + 1) {
+            let a = widths[i];
+            let (room1, room2) = (220.0 - KNOB_R - GAP - 156.0, RIGHT - 248.0);
+            if a <= room1 && b <= room2 {
+                out.push(vec![(i, 128.0, room1), (i + 1, 220.0, room2)]);
+                i += 2;
+                continue;
+            }
+            let x1 = 116.0 + NAME;
+            let share = RIGHT - NAME - KNOB_R - GAP - x1;
+            let fit = (share / (a + b)).min(1.0);
+            if fit >= 0.85 {
+                let cx2 = RIGHT - NAME - b * fit;
+                out.push(vec![
+                    (i, 116.0, cx2 - KNOB_R - GAP - x1),
+                    (i + 1, cx2, RIGHT - cx2 - NAME),
+                ]);
+                i += 2;
+                continue;
+            }
+        }
+        out.push(vec![(i, 128.0, RIGHT - 156.0)]);
+        i += 1;
+    }
+    out
+}
+
 /// The macros (two to a page, ‹ › by the dots when there are more) and the modulation
 /// sources as chips with their family's bar on two rows, each a source dragged onto a
 /// number.
@@ -1317,7 +1360,13 @@ fn bands(
     let k = m.k;
     let shown = crate::views::inst::frame::macros_shown(spec);
     let names = crate::views::inst::frame::macro_names(spec, &shown);
-    let pages = shown.len().div_ceil(2).max(1);
+    let label_words = cond(11.5, p.label, 0.05, true);
+    let widths: Vec<f32> = names
+        .iter()
+        .map(|n| tw(&ctx, s, m, &label_words, Src::Str(n)))
+        .collect();
+    let places = macro_pages(&widths);
+    let pages = places.len().max(1);
     face.macro_page = face.macro_page.min(pages - 1);
     let hits = &mut face.hits;
     if !app.inst.macros_closed {
@@ -1325,6 +1374,7 @@ fn bands(
             band_plate(b, m, p, 8.0, 300.0);
             stripe(b, s, m, p, (18.0, 556.0), "shell.macros", 12.0, None);
         });
+        hits.note("macros.band", m.r(8.0, 534.0, 292.0, 56.0));
         menu_key(app, ui, m, p, hits, (19.0, 573.0), "macros");
         if pages > 1 {
             for (j, word) in ["\u{2039}", "\u{203a}"].into_iter().enumerate() {
@@ -1358,25 +1408,14 @@ fn bands(
                 hits.note(format!("macro_page.{j}"), r);
             }
         }
-        let on_page: Vec<(usize, &String)> = shown
-            .iter()
-            .copied()
-            .zip(&names)
-            .skip(face.macro_page * 2)
-            .take(2)
-            .collect();
-        for (i, (mi, label)) in on_page.iter().enumerate() {
-            let cx = 128.0 + i as f32 * 92.0;
-            let key: &'static str = MACRO_KEYS[*mi];
-            let room = if i == 0 { 58.0 } else { 48.0 };
-            let words = fitted_to(
-                &ctx,
-                s,
-                m,
-                cond(11.5, p.label, 0.05, true),
-                Src::Str(label),
-                room,
-                0.8,
+        let on_page = places.get(face.macro_page).cloned().unwrap_or_default();
+        for (at, cx, room) in on_page {
+            let (mi, label) = (shown[at], &names[at]);
+            let key: &'static str = MACRO_KEYS[mi];
+            let words = fitted_to(&ctx, s, m, label_words, Src::Str(label), room, 0.8);
+            hits.note(
+                format!("macro_knob.{mi}"),
+                m.r(cx - KNOB_R, 536.0, 2.0 * KNOB_R, 52.0),
             );
             with_brush(ui.painter(), |b| {
                 put(

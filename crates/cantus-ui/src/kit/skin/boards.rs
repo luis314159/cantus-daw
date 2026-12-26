@@ -208,6 +208,32 @@ pub use chorda::*;
 mod arcus;
 pub use arcus::*;
 
+// The sixth batch (docs/round51/faces6.md).
+#[path = "boards_cribrum.rs"]
+mod cribrum;
+pub use cribrum::*;
+#[path = "boards_fervor.rs"]
+mod fervor;
+pub use fervor::*;
+#[path = "boards_lapsus.rs"]
+mod lapsus;
+pub use lapsus::*;
+#[path = "boards_lenis.rs"]
+mod lenis;
+pub use lenis::*;
+#[path = "boards_loquax.rs"]
+mod loquax;
+pub use loquax::*;
+#[path = "boards_purus.rs"]
+mod purus;
+pub use purus::*;
+#[path = "boards_aequalis.rs"]
+mod aequalis;
+pub use aequalis::*;
+#[path = "boards_libra.rs"]
+mod libra;
+pub use libra::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;

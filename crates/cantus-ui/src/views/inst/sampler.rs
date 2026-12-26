@@ -30,11 +30,11 @@ mod presets;
 pub mod sf2;
 #[path = "sampler_sfz.rs"]
 pub mod sfz;
+#[path = "sampler_slices.rs"] // r37:piano (ADR 0099): Sectio's card
+mod slices;
 /// r51:faces3 — the station, Exemplar's face of its own (ADR 0190).
 #[path = "sampler_station.rs"]
 pub mod station;
-#[path = "sampler_slices.rs"] // r37:piano (ADR 0099): Sectio's card
-mod slices;
 #[path = "sampler_wave.rs"]
 mod wave;
 #[path = "sampler_xml.rs"]

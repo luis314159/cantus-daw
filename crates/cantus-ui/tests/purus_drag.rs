@@ -33,6 +33,12 @@ fn ctx() -> egui::Context {
 
 fn open(kv: &[(&str, f32)]) -> (CantusApp, egui::Vec2) {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    // The bench of before, whose comb and tail these drags hold (round 51: «Cajones» is
+    // the face with nothing chosen; it keeps both drags, `purus_face_e2e.rs`).
+    cantus_ui::views::fx::unit_view::set_view(
+        "purus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor("purus");
     let (strip, effect, _) = app.fx.open.expect("the unit is open");

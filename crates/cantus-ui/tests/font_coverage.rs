@@ -402,3 +402,44 @@ fn the_semi_bold_italic_is_plex_sans_as_published() {
         assert_eq!(f.family, design::family_sans_strong_italic());
     }
 }
+
+/// The readouts' semi-bold mono (round 51: the boards' mono at 600) is IBM Plex Mono
+/// SemiBold as IBM publishes it, of the same build (Version 2.005) as the Medium beside it,
+/// and a unit's mono readout in `Weight::SemiBold` is set in it while `Weight::Medium` keeps
+/// the Medium (the boards' 500).
+#[test]
+fn the_semi_bold_mono_is_plex_mono_as_published() {
+    use skrifa::raw::types::NameId;
+    use skrifa::MetadataProvider;
+    let defs = design::font_definitions();
+    let file = |family: &egui::FontFamily| {
+        let chain = &defs.families[family];
+        &defs.font_data[&chain[0]]
+    };
+    let semi = file(&Role::Value.mono_semibold(1.0).family);
+    let medium = file(&Role::Value.mono_strong(1.0).family);
+    let names = |data: &egui::FontData| {
+        let font = skrifa::FontRef::from_index(&data.font, data.index).unwrap();
+        let name = |id| {
+            font.localized_strings(id)
+                .english_or_first()
+                .map(|s| s.chars().collect::<String>())
+                .unwrap_or_default()
+        };
+        (name(NameId::FAMILY_NAME), name(NameId::VERSION_STRING))
+    };
+    assert_eq!(
+        names(semi),
+        ("IBM Plex Mono SmBld".into(), "Version 2.005".into())
+    );
+    assert_eq!(
+        names(medium),
+        ("IBM Plex Mono Medm".into(), "Version 2.005".into())
+    );
+    // The published file, byte for byte (IBM/plex 73100777, packages/plex-mono/fonts/
+    // complete/ttf/IBMPlexMono-SemiBold.ttf).
+    assert_eq!(semi.font.len(), 174_608);
+    for c in "AÁÉÍÑÓÚÜaáéíñóúü0123456789.,;:¿?¡!«»—–·%°−±×".chars() {
+        assert!(maps(semi, c), "{c:?} has no glyph in the semi-bold mono");
+    }
+}

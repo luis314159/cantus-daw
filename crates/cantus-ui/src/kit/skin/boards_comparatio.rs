@@ -175,4 +175,5 @@ pub const COMPARATIO_PAPER: ComparatioPal = ComparatioPal {
 };
 
 /// Comparatio's rooms: Slate, Night, Paper.
-pub const COMPARATIO_ROOMS: [ComparatioPal; 3] = [COMPARATIO_SLATE, COMPARATIO_NIGHT, COMPARATIO_PAPER];
+pub const COMPARATIO_ROOMS: [ComparatioPal; 3] =
+    [COMPARATIO_SLATE, COMPARATIO_NIGHT, COMPARATIO_PAPER];

@@ -249,6 +249,14 @@ impl Locale {
                 include_str!("../locales/areas/face_gravis.en.txt"), // r51:faces5
                 include_str!("../locales/areas/face_modulus.en.txt"), // r51:faces5
                 include_str!("../locales/areas/face_unda.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_cribrum.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_fervor.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lapsus.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lenis.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_loquax.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_purus.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_aequalis.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_libra.en.txt"), // r51:faces6
                 include_str!("../locales/areas/face_caelum.en.txt"), // r51:faces7
                 include_str!("../locales/areas/face_cedo.en.txt"), // r51:faces7
                 include_str!("../locales/areas/face_organum.en.txt"), // r51:faces7
@@ -474,6 +482,14 @@ impl Locale {
                 include_str!("../locales/areas/face_gravis.es.txt"), // r51:faces5
                 include_str!("../locales/areas/face_modulus.es.txt"), // r51:faces5
                 include_str!("../locales/areas/face_unda.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_cribrum.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_fervor.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lapsus.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lenis.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_loquax.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_purus.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_aequalis.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_libra.es.txt"), // r51:faces6
                 include_str!("../locales/areas/face_caelum.es.txt"), // r51:faces7
                 include_str!("../locales/areas/face_cedo.es.txt"), // r51:faces7
                 include_str!("../locales/areas/face_organum.es.txt"), // r51:faces7

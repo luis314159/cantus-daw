@@ -6,8 +6,8 @@
 //! telemetry's loudness and statistics, the burst run through the real DSP.
 
 use super::paper::{
-    caps, key_ui, menu_ui, mono, mono_reading, paper, paper_plate, sans, text_w, toggle_ui,
-    KeyLook, Role2, Signed,
+    caps, key_ui, menu_ui, mono, mono_reading, mono_semi, paper, paper_plate, sans, text_w,
+    toggle_ui, KeyLook, Role2, Signed,
 };
 use super::*;
 use crate::kit::board as part;
@@ -539,7 +539,7 @@ fn chart(
                 last = x;
                 buf.clear();
                 let _ = write!(buf, "{}", b1 + 1);
-                mono(11.0, p.paper_dim).put_in(
+                mono_semi(11.0, p.paper_dim).put_in(
                     b,
                     s,
                     m.tk,
@@ -659,7 +659,7 @@ fn chart_words(
         ty_b + 15.0
     };
     // On a plate of its paper: the traces pass under it, not through it.
-    let reading = mono(11.0, p.paper_dim);
+    let reading = mono_semi(11.0, p.paper_dim);
     let wide = text_w(b, s, m, &reading, Src::Str(buf))
         + 11.0 * 0.6
         + text_w(b, s, m, &reading, Src::Str("dB"));

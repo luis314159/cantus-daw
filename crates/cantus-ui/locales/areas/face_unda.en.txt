@@ -44,3 +44,4 @@ face.unda.count_6 = six
 face.unda.count_7 = seven
 face.unda.count_8 = eight
 face.unda.count_9 = nine
+face.unda.mod_page = Modulation sources, page {n} of {of}

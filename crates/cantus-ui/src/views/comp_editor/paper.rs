@@ -184,6 +184,12 @@ pub(super) fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The boards' mono at 600 (IBM Plex Mono SemiBold): the threshold's reading, the bars
+/// under the history, the key EQ's band number.
+pub(super) fn mono_semi(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
 /// A reading printed on the paper in the mono, its unit set as its number is («−26.0 dB»,
 /// «1000 ms», where a readout sets its unit smaller): the two in `words`, a space apart,
 /// on the baseline `(x, y)` (board) by `align`.
