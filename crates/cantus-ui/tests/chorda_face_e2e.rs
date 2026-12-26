@@ -1,0 +1,753 @@
+//! Chorda's music desk end to end (round 51, ADR 0190; `docs/round51/faces7.md`), on the
+//! boot path: an app made by `CantusApp::assemble` with the real engine handle and
+//! processor, a Chorda on a track with its demo's concert grand, its editor opened as a user
+//! opens it, Play view.
+//!
+//! - The desk is the Play view's face: what it shows is the instrument's (the knobs, the
+//!   lid's angle, where you listen, the five microphones' levels, the pedals, the dampers on
+//!   the strings by the voice's own law), the scene stands in the frame at the board's
+//!   place, and every control of the classic Play view is on it.
+//! - A knob, the lid's tip, the listener's dot, a microphone's fader and a pedal set the
+//!   real parameter, one undo step each; the lid's stops and the places on the stage are
+//!   clicked; a value is typed in what it reads (the lid in degrees).
+//! - The source list switches the model, folds the previous one, filters, scrolls to
+//!   *Install from a file…*, opens the content window, and plays a recorded piano that is on
+//!   disk — whose own microphones the faders then are.
+//! - The keyboard plays, and a note played lights its key.
+//! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
+//!
+//! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
+
+use cantus_core::inst::chorda_source::{self as cs, SourceChoice};
+use cantus_core::inst_out::{key, OutputField};
+use cantus_core::*;
+use cantus_engine::{EngineHandle, Processor};
+use cantus_ui::app::Files;
+use cantus_ui::views::inst::chorda::{desk, view as scene_view};
+use cantus_ui::views::inst::View;
+use cantus_ui::CantusApp;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// The Salamander's pack, the recorded piano a new Chorda is offered first.
+const SALAMANDER: &str = "salamander-grand-piano";
+
+fn data() -> &'static Path {
+    static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let d = tempfile::tempdir().unwrap();
+        std::env::set_var("CANTUS_DATA_DIR", d.path());
+        std::fs::write(
+            d.path().join("settings.json"),
+            r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
+        )
+        .unwrap();
+        d
+    })
+    .path()
+}
+
+/// The face is a process-wide setting: the tests take turns.
+fn turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+struct Rig {
+    app: CantusApp,
+    proc_: Processor,
+    ctx: egui::Context,
+    t: f64,
+    track: TrackId,
+    /// The content folder: each rig's own.
+    content: tempfile::TempDir,
+}
+
+const SIZE: egui::Vec2 = egui::Vec2::new(1700.0, 1100.0);
+
+impl Rig {
+    fn new() -> Rig {
+        cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+        cantus_ui::views::fx::unit_view::set_view(desk::UNIT, desk::NEW);
+        let mut p = Project::new("Chorda");
+        let mut t = p.make_track("Piano");
+        t.strip = Some(p.strips[0].id);
+        t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Chorda));
+        let track = t.id;
+        p.tracks.push(t);
+        let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+        let ctx = egui::Context::default();
+        cantus_ui::design::install_fonts(&ctx);
+        cantus_ui::design::install_style(&ctx);
+        let (engine, proc_) = EngineHandle::manual(48_000.0);
+        let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+        let content = tempfile::tempdir().unwrap();
+        app.samples.content_root = Some(content.path().to_path_buf());
+        let mut r = Rig {
+            app,
+            proc_,
+            ctx,
+            t: 0.0,
+            track,
+            content,
+        };
+        // The board's instrument: the demo's concert grand.
+        cantus_ui::views::inst::demo_setup(&mut r.app, track, InstrumentKind::Chorda);
+        // The engine plays here: no demo telemetry.
+        r.app.inst.injected = None;
+        r.app.open_inst_editor(track);
+        r.app.inst.view = View::Play;
+        r.idle(6);
+        r
+    }
+
+    /// The Salamander as if it had been downloaded: its receipt, and its instrument file
+    /// with one short sample in place of its hundreds.
+    fn with_salamander(&mut self) {
+        let dir = self.content.path().join(SALAMANDER);
+        let pack = self
+            .app
+            .samples
+            .content()
+            .manifest()
+            .pack(SALAMANDER)
+            .expect("in the manifest")
+            .clone();
+        std::fs::create_dir_all(&dir).unwrap();
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut w = hound::WavWriter::create(dir.join("c4.wav"), spec).unwrap();
+        for i in 0..24_000 {
+            let v = (i as f32 * 261.63 / 48_000.0 * std::f32::consts::TAU).sin() * 0.3;
+            for _ in 0..2 {
+                w.write_sample((v * 8_388_607.0) as i32).unwrap();
+            }
+        }
+        w.finalize().unwrap();
+        let sfz = "<region> sample=c4.wav lokey=0 hikey=127 pitch_keycenter=60\n";
+        for i in &pack.instruments {
+            std::fs::write(dir.join(&i.file), sfz).unwrap();
+        }
+        let receipt = cantus_content::Receipt {
+            id: pack.id.clone(),
+            version: pack.version,
+            name: pack.name.clone(),
+            licence: pack.licence.clone(),
+            licence_url: pack.licence_url.clone(),
+            licence_file: pack.licence_file.clone(),
+            credits: pack.credits.clone(),
+            attribution: pack.attribution.clone(),
+            instruments: pack.instruments.clone(),
+            installed_at: 0,
+            files: 2,
+            bytes: 742_000_000,
+        };
+        std::fs::write(
+            dir.join(cantus_content::install::RECEIPT),
+            serde_json::to_string(&receipt).unwrap(),
+        )
+        .unwrap();
+        let manifest = self.app.samples.content().manifest().clone();
+        let m = cantus_content::Manager::new(self.content.path(), manifest);
+        self.app.samples.set_content(m);
+        self.idle(3);
+    }
+
+    fn frame(&mut self, events: Vec<egui::Event>) {
+        self.frame_mods(events, egui::Modifiers::NONE);
+    }
+
+    /// One frame with `events`, the modifiers held first (as egui-winit sends them).
+    fn frame_mods(&mut self, mut events: Vec<egui::Event>, modifiers: egui::Modifiers) {
+        events.insert(0, egui::Event::ModifiersChanged(modifiers));
+        let mut buf = vec![0f32; 800 * 2];
+        self.proc_.process(&mut buf, 2);
+        self.t += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+            time: Some(self.t),
+            predicted_dt: 1.0 / 60.0,
+            events,
+            ..Default::default()
+        };
+        let app = &mut self.app;
+        self.ctx
+            .run_ui(input, |ui| app.frame(ui))
+            .textures_delta
+            .clear();
+    }
+
+    /// Ctrl+click at `at` (the cell's typing field opens), `text` typed and Enter.
+    fn type_into(&mut self, at: egui::Pos2, text: &str) {
+        let cmd = egui::Modifiers::COMMAND;
+        self.frame_mods(vec![egui::Event::PointerMoved(at)], cmd);
+        for pressed in [true, false] {
+            let ev = egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: cmd,
+            };
+            self.frame_mods(vec![ev], cmd);
+        }
+        self.idle(2);
+        for ch in text.chars() {
+            self.frame(vec![egui::Event::Text(ch.to_string())]);
+        }
+        for pressed in [true, false] {
+            self.frame(vec![egui::Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }]);
+        }
+        self.idle(3);
+    }
+
+    fn idle(&mut self, n: usize) {
+        for _ in 0..n {
+            self.frame(Vec::new());
+        }
+    }
+
+    fn button(&mut self, at: egui::Pos2, pressed: bool) {
+        self.frame(vec![egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        }]);
+    }
+
+    fn click(&mut self, at: egui::Pos2) {
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        self.button(at, true);
+        self.button(at, false);
+        self.idle(2);
+    }
+
+    /// Click the control named `name`.
+    fn press(&mut self, name: &str) {
+        let at = self.control(name).center();
+        self.click(at);
+    }
+
+    /// A drag from `from` by `by`, in small steps.
+    fn drag(&mut self, from: egui::Pos2, by: egui::Vec2) {
+        self.frame(vec![egui::Event::PointerMoved(from)]);
+        self.button(from, true);
+        for i in 1..=10 {
+            let at = from + by * (i as f32 / 10.0);
+            self.frame(vec![egui::Event::PointerMoved(at)]);
+        }
+        self.button(from + by, false);
+        self.idle(2);
+    }
+
+    fn undo(&mut self) {
+        self.app.undo();
+        self.idle(2);
+    }
+
+    fn hits(&self) -> &desk::Hits {
+        &self.app.inst.chorda.desk.hits
+    }
+
+    fn control(&self, name: &str) -> egui::Rect {
+        self.hits()
+            .control(name)
+            .unwrap_or_else(|| panic!("no {name} on the face: {:?}", self.names()))
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.hits()
+            .controls
+            .iter()
+            .map(|(n, _)| n.clone())
+            .collect()
+    }
+
+    fn value(&self, key: &str) -> String {
+        self.hits()
+            .value(key)
+            .unwrap_or_else(|| panic!("no {key} read on the face"))
+            .replace('\u{a0}', " ")
+    }
+
+    /// The number `key` reads, without its unit.
+    fn num(&self, key: &str) -> f32 {
+        let said = self.value(key);
+        let digits: String = said
+            .replace('\u{2212}', "-")
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.'))
+            .collect();
+        digits
+            .parse()
+            .unwrap_or_else(|_| panic!("{key} reads {said:?}"))
+    }
+
+    fn spec(&self) -> NativeSpec {
+        self.app.native_of(self.track).unwrap()
+    }
+
+    fn get(&self, key: &str) -> f32 {
+        self.spec().get(key)
+    }
+
+    /// The board's point (`x`, `y`) on the screen, by where the picture stands.
+    fn at(&self, x: f32, y: f32) -> egui::Pos2 {
+        let q = self.hits().picture;
+        q.min + egui::vec2(x - 261.0, y - 62.0) * self.k()
+    }
+
+    /// A board point, in screen points.
+    fn k(&self) -> f32 {
+        self.hits().picture.width() / 597.0
+    }
+
+    /// Every name the help line says as the pointer sweeps `area`.
+    fn said(&mut self, area: egui::Rect) -> BTreeMap<String, egui::Pos2> {
+        let mut out = BTreeMap::new();
+        let mut y = area.top() + 3.0;
+        while y < area.bottom() {
+            let mut x = area.left() + 4.0;
+            while x < area.right() {
+                let at = egui::pos2(x, y);
+                self.frame(vec![egui::Event::PointerMoved(at)]);
+                let said = cantus_ui::kit::hint::read(&self.ctx, |h| h.map(|h| h.name.clone()));
+                if let Some(name) = said {
+                    out.entry(name).or_insert(at);
+                }
+                x += 14.0;
+            }
+            y += 8.0;
+        }
+        self.frame(vec![egui::Event::PointerGone]);
+        out
+    }
+
+    fn view(&self) -> Option<&str> {
+        self.app
+            .settings
+            .unit_views
+            .get(desk::UNIT)
+            .map(String::as_str)
+    }
+}
+
+/// The model's microphones' level keys.
+fn levels() -> Vec<String> {
+    cs::model_outputs()
+        .iter()
+        .map(|o| key(o.id, OutputField::Level))
+        .collect()
+}
+
+/// The dampers' contact at `pedal`, worked out apart from the code: the voice's smooth step
+/// from 15 % to 65 % of the travel.
+fn contact(pedal: f32) -> f32 {
+    let t = ((pedal - 0.15) / 0.5).clamp(0.0, 1.0);
+    1.0 - t * t * (3.0 - 2.0 * t)
+}
+
+#[test]
+fn the_desk_shows_the_instrument_and_keeps_every_control() {
+    let _turn = turn();
+    let r = Rig::new();
+    assert!(desk::on(), "a new install wears the music desk");
+    // The scene stands in the frame, where the board has it.
+    let picture = r.hits().picture;
+    assert!(picture.is_positive(), "the picture drawn");
+    let ratio = picture.width() / picture.height();
+    assert!((ratio - 597.0 / 397.0).abs() < 0.01, "{picture:?}");
+    let scene = scene_view::picture_rect(&r.ctx, r.track).expect("the scene drew");
+    for (a, b) in [
+        (scene.min.x, picture.min.x),
+        (scene.min.y, picture.min.y),
+        (scene.max.x, picture.max.x),
+        (scene.max.y, picture.max.y),
+    ] {
+        assert!((a - b).abs() <= 1.5, "the scene {scene:?} in {picture:?}");
+    }
+    // The knobs read the instrument.
+    for k in ["hardness", "dynamics", "sympathy", "body", "decay"] {
+        let want = r.get(k) * 100.0;
+        assert!((r.num(k) - want).abs() < 0.6, "{k}: {}", r.value(k));
+    }
+    for k in ["tilt", "gain"] {
+        assert!((r.num(k) - r.get(k)).abs() < 0.06, "{k}: {}", r.value(k));
+    }
+    assert!(r.value("gain").starts_with("+4.8"), "the concert grand's");
+    assert!(!r.value("vel.curve").is_empty());
+    // The lid in the scene's degrees: open on its full stick, 36.
+    assert_eq!(r.value("lid"), format!("{:.0}\u{b0}", r.get("lid") * 36.0));
+    assert!((r.num("persp") - r.get("persp") * 100.0).abs() < 0.6);
+    // The model's five microphones at the mixer's levels.
+    let levels = levels();
+    assert_eq!(levels.len(), 5);
+    for l in &levels {
+        assert!(
+            (r.num(l) - r.get(l)).abs() < 0.06,
+            "{l} reads {}",
+            r.value(l)
+        );
+        assert!(r.value(l).ends_with(" dB"), "{l} reads {}", r.value(l));
+    }
+    // The note under them says what is so: while the model plays them together, that.
+    let together = r.value("mics.note") == "For now the model plays them together.";
+    assert_eq!(together, !cs::MODEL_RENDERS_OUTPUTS);
+    // The pedal up: the dampers rest whole on the strings.
+    assert_eq!(r.value("pedal.now"), "0%");
+    assert_eq!(r.value("dampers.now"), "100 %");
+    // The inventory: every control of the classic Play view, here.
+    let mut want: Vec<String> = [
+        "hardness",
+        "dynamics",
+        "vel.curve",
+        "sympathy",
+        "body",
+        "decay",
+        "tilt",
+        "gain",
+        "lid",
+        "lid.0",
+        "lid.1",
+        "lid.2",
+        "persp",
+        "persp.0",
+        "persp.1",
+        "persp.2",
+        "mixer",
+        "pedal",
+        "una",
+        "damper",
+        "dampers",
+        "tab.0",
+        "tab.1",
+        "tab.2",
+        "model.2",
+        "previous",
+        "manage",
+    ]
+    .map(String::from)
+    .to_vec();
+    want.extend(levels);
+    want.push(format!("row.{SALAMANDER}"));
+    want.push(format!("get.{SALAMANDER}"));
+    let names = r.names();
+    let missing: Vec<&String> = want.iter().filter(|w| !names.contains(w)).collect();
+    assert!(
+        missing.is_empty(),
+        "not on the face: {missing:?}\n{names:?}"
+    );
+    // The scene keeps its own four menus and its key over the picture.
+    let over = scene_view::overlay_rects(&r.ctx, r.track);
+    assert!(over.len() >= 3, "the piano, its finish, the mics, the room");
+    for o in &over {
+        assert!(picture.expand(1.0).contains_rect(*o), "{o:?} in the frame");
+    }
+}
+
+#[test]
+fn knobs_lid_listener_faders_and_pedals_set_it_one_undo_step_each() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    // A knob.
+    let before = r.get("hardness");
+    let knob = r.control("hardness");
+    r.drag(
+        knob.center() - egui::vec2(0.0, 20.0),
+        egui::vec2(0.0, -40.0),
+    );
+    let after = r.get("hardness");
+    assert!(after > before + 0.1, "Hardness turned up: {after}");
+    assert!((r.num("hardness") - after * 100.0).abs() < 0.6);
+    r.undo();
+    assert_eq!(r.get("hardness"), before, "one undo step");
+
+    // The lid's tip, dragged round its hinge from the full stick to ten degrees.
+    let tip = |r: &Rig, degrees: f32| {
+        let a = degrees.to_radians();
+        r.at(925.0 + 96.0 * a.cos(), 178.0 - 96.0 * a.sin())
+    };
+    r.app.set_inst_value(r.track, "lid", 1.0, false);
+    r.idle(2);
+    let (from, to) = (tip(&r, 36.0), tip(&r, 10.0));
+    r.drag(from, to - from);
+    assert!((r.get("lid") * 36.0 - 10.0).abs() < 0.8, "{}", r.get("lid"));
+    assert_eq!(r.value("lid"), "10\u{b0}");
+    r.undo();
+    assert_eq!(r.get("lid"), 1.0, "one undo step");
+    // Near the short stick it rests on it.
+    let to = tip(&r, 19.0);
+    r.drag(from, to - from);
+    assert!(
+        (r.get("lid") * 36.0 - 20.0).abs() < 1e-3,
+        "{}",
+        r.get("lid")
+    );
+    r.undo();
+    // Its stops, clicked.
+    r.press("lid.0");
+    assert_eq!(r.get("lid"), 0.0, "closed");
+    r.press("lid.1");
+    assert!((r.get("lid") - 20.0 / 36.0).abs() < 1e-4, "the short stick");
+    r.undo();
+    r.undo();
+    assert_eq!(r.get("lid"), 1.0);
+
+    // Where you listen: the dot follows the pointer along the stage; a place is clicked.
+    let was = r.get("persp");
+    let from = r.at(889.0 + 204.0 * was, 254.0);
+    let to = r.at(889.0 + 204.0 * 0.8, 254.0);
+    r.drag(from, to - from);
+    assert!((r.get("persp") - 0.8).abs() < 0.01, "{}", r.get("persp"));
+    r.undo();
+    assert_eq!(r.get("persp"), was, "one undo step");
+    r.press("persp.2");
+    assert_eq!(r.get("persp"), 1.0, "the audience");
+    r.undo();
+
+    // A microphone's fader: up to the law's end, +6 dB; down to its foot, silence.
+    let l = levels()[1].clone();
+    let mid = r.control(&l).center();
+    r.drag(mid, egui::vec2(500.0 * r.k(), 0.0));
+    assert!(
+        (r.get(&l) - 6.0).abs() < 1e-3,
+        "the end is +6: {}",
+        r.get(&l)
+    );
+    r.undo();
+    assert_eq!(r.get(&l), 0.0, "one undo step");
+    r.drag(mid, egui::vec2(-500.0 * r.k(), 0.0));
+    assert!(r.get(&l) <= -95.9, "{}", r.get(&l));
+    assert!(r.value(&l).contains('\u{221e}'), "{}", r.value(&l));
+    r.undo();
+
+    // The pedal follows the pointer; the dampers' dot follows the pedal by the voice's law.
+    let from = r.at(887.0, 513.0);
+    let to = r.at(885.0 + 106.0, 513.0);
+    r.drag(from, to - from);
+    let pedal = r.get("pedal");
+    assert!((pedal - 0.5).abs() < 0.01, "{pedal}");
+    assert_eq!(r.value("pedal.now"), "50%");
+    let want = contact(pedal) * 100.0;
+    assert!(
+        (r.num("dampers.now") - want).abs() < 0.6,
+        "{} for {want}",
+        r.value("dampers.now")
+    );
+    r.undo();
+    assert_eq!(r.get("pedal"), 0.0, "one undo step");
+    for k in ["una", "damper"] {
+        let was = r.get(k);
+        let c = r.control(k);
+        r.drag(
+            egui::pos2(c.right() - 2.0, c.bottom() - 6.0 * r.k()),
+            egui::vec2(-c.width() * 0.5, 0.0),
+        );
+        assert!((r.get(k) - 0.5).abs() < 0.03, "{k}: {}", r.get(k));
+        r.undo();
+        assert_eq!(r.get(k), was, "{k}: one undo step");
+    }
+}
+
+#[test]
+fn a_value_is_typed_in_what_it_reads_and_a_double_click_resets_it() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let at = r.control("lid").center();
+    r.type_into(at, "18");
+    assert!(
+        (r.get("lid") * 36.0 - 18.0).abs() < 0.1,
+        "18 typed set {} degrees",
+        r.get("lid") * 36.0
+    );
+    let l = levels()[2].clone();
+    let at = r.control(&l).center();
+    r.type_into(at, "-6");
+    assert!((r.get(&l) + 6.0).abs() < 0.01, "{}", r.get(&l));
+    assert!((r.num(&l) + 6.0).abs() < 0.06, "{}", r.value(&l));
+    let at = r.control("persp").center();
+    r.type_into(at, "60");
+    assert!((r.get("persp") - 0.6).abs() < 0.006, "{}", r.get("persp"));
+    // Double-click: back to the default.
+    let at = r.control(&l).center();
+    r.click(at);
+    r.click(at);
+    assert_eq!(r.get(&l), 0.0, "the fader's default");
+}
+
+#[test]
+fn the_source_list_switches_folds_filters_scrolls_and_opens() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    assert_eq!(r.get("model"), 2.0);
+    // The previous model, under its fold.
+    assert!(r.hits().control("model.1").is_none(), "folded");
+    r.press("previous");
+    r.press("model.1");
+    assert_eq!(r.get("model"), 1.0, "Chorda 1 plays");
+    // The first model keeps its width at the output.
+    assert!(r.hits().control("width").is_some());
+    r.undo();
+    assert_eq!(r.get("model"), 2.0, "one undo step");
+    assert!(r.hits().control("width").is_none());
+    r.press("previous");
+    // The filters.
+    r.press("tab.2");
+    assert!(r.hits().control("model.2").is_some());
+    let row = format!("row.{SALAMANDER}");
+    assert!(r.hits().control(&row).is_none(), "modelled only");
+    r.press("tab.1");
+    assert!(r.hits().control("model.2").is_none(), "recorded only");
+    assert!(r.hits().control(&row).is_some());
+    r.press("tab.0");
+    // The wheel brings the foot of the list: the pages and Install from a file.
+    let over = r.control(&row).center();
+    r.frame(vec![egui::Event::PointerMoved(over)]);
+    for _ in 0..12 {
+        r.frame(vec![egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -120.0),
+            phase: egui::TouchPhase::Move,
+            modifiers: Default::default(),
+        }]);
+        r.idle(4);
+    }
+    for name in ["page.0", "page.1", "install"] {
+        let c = r.control(name);
+        assert!(
+            c.bottom() <= r.at(0.0, 608.0).y,
+            "{name} in the list: {c:?}"
+        );
+    }
+    // Manage opens the content window; the mixer's words its view.
+    assert!(!r.app.samples.window.open);
+    r.press("manage");
+    assert!(r.app.samples.window.open, "the content window");
+    r.app.samples.window.open = false;
+    r.idle(2);
+    r.press("mixer");
+    assert_eq!(r.app.inst.view, View::Mixer);
+}
+
+#[test]
+fn a_recorded_piano_on_disk_is_played_and_the_faders_are_its_microphones() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.with_salamander();
+    let row = format!("row.{SALAMANDER}");
+    assert!(
+        r.hits().control(&format!("get.{SALAMANDER}")).is_none(),
+        "nothing to get"
+    );
+    assert!(r.hits().control(&format!("is.{SALAMANDER}")).is_some());
+    let at = r.control(&row).left_center() + egui::vec2(20.0, 0.0);
+    r.click(at);
+    let SourceChoice::Recorded(p) = cs::current_choice(&r.spec()) else {
+        panic!("the recorded piano does not play");
+    };
+    assert_eq!(p.pack, SALAMANDER);
+    r.idle(2);
+    let outs = cs::outputs(&r.spec());
+    assert!(!outs.is_empty());
+    for o in &outs {
+        let l = key(o.id, OutputField::Level);
+        assert!(r.hits().control(&l).is_some(), "{} has its fader", o.name);
+    }
+    for l in levels().iter().skip(outs.len()) {
+        assert!(r.hits().control(l).is_none(), "not the model's {l}");
+    }
+    r.undo();
+    assert_eq!(cs::current_choice(&r.spec()), SourceChoice::Model(2));
+    for l in levels() {
+        assert!(r.hits().control(&l).is_some(), "the model's {l} again");
+    }
+}
+
+#[test]
+fn the_keyboard_plays_and_a_note_lights_its_key() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    assert!(r.hits().lit.is_empty(), "nothing sounds at rest");
+    let kb = r.hits().keyboard;
+    let at = egui::pos2(kb.left() + kb.width() * 0.5, kb.bottom() - 4.0);
+    r.frame(vec![egui::Event::PointerMoved(at)]);
+    r.button(at, true);
+    r.idle(3);
+    assert_eq!(r.app.inst.held.len(), 1, "a key held");
+    assert_eq!(r.hits().lit.first(), r.app.inst.held.first(), "and lit");
+    r.button(at, false);
+    r.idle(2);
+    assert!(r.app.inst.held.is_empty(), "let go");
+    // A note the engine plays (once its strings are designed) lights its key too.
+    let since = std::time::Instant::now();
+    loop {
+        r.app.engine.note_on(r.track, 72, 100);
+        r.idle(6);
+        if r.hits().lit.contains(&72) {
+            break;
+        }
+        assert!(since.elapsed().as_secs() < 180, "C5 never lit");
+        r.app.engine.note_off(r.track, 72);
+        r.idle(2);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn classic_is_chosen_from_the_menu_and_kept() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let window = egui::Rect::from_min_size(r.at(0.0, 0.0), egui::vec2(1119.0, 680.0) * r.k());
+    choose_face(&mut r, window, "Classic");
+    assert_eq!(r.view(), Some("classic"));
+    assert!(!desk::on());
+    let kept = std::fs::read_to_string(data().join("settings.json")).unwrap();
+    assert!(kept.contains("\"chorda\""), "{kept}");
+    r.app.inst.chorda.desk.hits = desk::Hits::default();
+    r.idle(3);
+    assert!(
+        !r.hits().picture.is_positive(),
+        "the classic cards, not the desk"
+    );
+    choose_face(&mut r, window, "Music desk");
+    assert_eq!(r.view(), Some("desk"));
+    assert!(desk::on());
+    r.idle(3);
+    assert!(r.hits().picture.is_positive());
+}
+
+/// Open the editor's ⋯ menu by clicking its key, and click the row that says `row`.
+fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
+    let header =
+        egui::Rect::from_min_max(window.min, egui::pos2(window.right(), window.top() + 28.0));
+    let keys = r.said(header);
+    let more = *keys
+        .get("More")
+        .unwrap_or_else(|| panic!("no ⋯ key in the header: {:?}", keys.keys()));
+    r.click(more);
+    r.idle(3);
+    assert_eq!(
+        r.app.inst.popup,
+        cantus_ui::views::inst::Popup::More,
+        "the key opened the menu"
+    );
+    let rows = r.said(egui::Rect::from_min_max(
+        egui::pos2(window.left(), window.top()),
+        egui::pos2(window.right() + 200.0, window.top() + 400.0),
+    ));
+    let at = *rows
+        .get(row)
+        .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
+    r.click(at);
+    r.idle(3);
+}

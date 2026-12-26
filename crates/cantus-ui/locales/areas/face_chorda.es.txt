@@ -1,1 +1,7 @@
 # Round 51's Chorda face (docs/round51/faces7.md).
+face.chorda.new = Atril
+face.chorda.model2_sub = Modelado · el modelo de hoy
+face.chorda.on_strings = en las cuerdas
+face.chorda.mic_tip = El mismo fader que en la vista Mezclador: 0 dB en su marca, +6 dB al final
+face.chorda.more_mics = y {n} más en el mezclador
+face.chorda.together = Por ahora el modelo los toca juntos.

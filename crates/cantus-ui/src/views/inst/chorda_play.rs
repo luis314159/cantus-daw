@@ -109,7 +109,7 @@ pub const MOVED_NOTICE: &str = "chorda.play.moved.r40";
 
 /// The first time this machine shows the new Play view: say on the status line where the
 /// old one's controls went (Room level, Width, Dampers, the macros), once.
-fn moved_once(app: &mut CantusApp) {
+pub(super) fn moved_once(app: &mut CantusApp) {
     if app.settings.notices_seen.iter().any(|k| k == MOVED_NOTICE) {
         return;
     }

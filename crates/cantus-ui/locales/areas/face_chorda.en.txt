@@ -1,1 +1,7 @@
 # Round 51's Chorda face (docs/round51/faces7.md).
+face.chorda.new = Music desk
+face.chorda.model2_sub = Modelled · today's model
+face.chorda.on_strings = on the strings
+face.chorda.mic_tip = The same fader as in the Mixer view: 0 dB at its mark, +6 dB at its end
+face.chorda.more_mics = and {n} more in the mixer
+face.chorda.together = For now the model plays them together.

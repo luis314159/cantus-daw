@@ -307,6 +307,9 @@ fn context(dark: bool) -> egui::Context {
 /// The app with `demo`'s editor open and fed.
 fn app_with(demo: &str, what: What) -> CantusApp {
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
+    if matches!(what, What::Inst(InstrumentKind::Chorda)) {
+        app.samples.content_root = Some(chorda_content("empty"));
+    }
     app.demo_editor(demo);
     match what {
         What::Fx(kind) => views::fx::demo_feed(&mut app, kind),
@@ -340,6 +343,68 @@ fn app_with(demo: &str, what: What) -> CantusApp {
     }
     app.fx.pos = Some(egui::pos2(0.0, 0.0));
     app
+}
+
+/// r51:faces7 — Chorda's content folder for a shot: a new one of its own, so what the list
+/// says is on disk is the shot's, never this machine's.
+fn chorda_content(name: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cantus-shoot-skins-{name}"));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).expect("a content folder");
+    root
+}
+
+/// r51:faces7 — the Salamander as if it had been downloaded (its receipt; one short sample
+/// in place of its hundreds), and chosen in the list.
+fn chorda_recorded(app: &mut CantusApp, track: cantus_core::TrackId) {
+    use cantus_core::inst::chorda_source::{RecordedPiano, SourceChoice};
+    const PACK: &str = "salamander-grand-piano";
+    let root = chorda_content("recorded");
+    let manifest = app.samples.content().manifest().clone();
+    let pack = manifest.pack(PACK).expect("in the manifest").clone();
+    let dir = root.join(PACK);
+    std::fs::create_dir_all(&dir).expect("the pack's folder");
+    let wav = hound::WavSpec {
+        channels: 2,
+        sample_rate: 48_000,
+        bits_per_sample: 24,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut w = hound::WavWriter::create(dir.join("c4.wav"), wav).expect("a sample");
+    for i in 0..48_000 {
+        let v = (i as f32 * 261.63 / 48_000.0 * std::f32::consts::TAU).sin() * 0.3;
+        for _ in 0..2 {
+            w.write_sample((v * 8_388_607.0) as i32).expect("a sample");
+        }
+    }
+    w.finalize().expect("a sample");
+    let sfz = "<region> sample=c4.wav lokey=0 hikey=127 pitch_keycenter=60\n";
+    for i in &pack.instruments {
+        std::fs::write(dir.join(&i.file), sfz).expect("its instrument");
+    }
+    let receipt = cantus_content::Receipt {
+        id: pack.id.clone(),
+        version: pack.version,
+        name: pack.name.clone(),
+        licence: pack.licence.clone(),
+        licence_url: pack.licence_url.clone(),
+        licence_file: pack.licence_file.clone(),
+        credits: pack.credits.clone(),
+        attribution: pack.attribution.clone(),
+        instruments: pack.instruments.clone(),
+        installed_at: 0,
+        files: 2,
+        bytes: pack.installed_size,
+    };
+    let text = serde_json::to_string(&receipt).expect("a receipt");
+    std::fs::write(dir.join(cantus_content::install::RECEIPT), text).expect("a receipt");
+    app.samples
+        .set_content(cantus_content::Manager::new(root, manifest));
+    let piano = SourceChoice::Recorded(RecordedPiano {
+        pack: PACK.into(),
+        instrument: "grand".into(),
+    });
+    assert!(app.chorda_switch(track, &piano), "the Salamander plays");
 }
 
 /// The editor's size at scale `k`, and set the scale where its shell keeps it.
@@ -492,6 +557,27 @@ fn shoot_unit(
         }
         if tag == "classic" {
             views::fx::unit_view::set_view("pulsus", views::fx::unit_view::face::CLASSIC);
+        }
+    }
+    // r51:faces7 — Chorda's desk (`--tag upright`, `white`, `mics`, `recorded`, `classic`,
+    // several in one word: `white-mics`): the piano's body and finish, its microphones in
+    // the picture, the Salamander on disk and playing, and the face before it.
+    if let (What::Inst(InstrumentKind::Chorda), Some(tag), Some(t)) = (what, tag, app.inst.open) {
+        use cantus_core::inst::chorda_look::{BODY_KEY, FINISH_KEY};
+        if tag.contains("upright") {
+            app.set_inst_text(t, BODY_KEY, Some("upright".into()));
+        }
+        if tag.contains("white") {
+            app.set_inst_text(t, FINISH_KEY, Some("white".into()));
+        }
+        if tag.contains("mics") {
+            app.inst.chorda.show_mics(t, true);
+        }
+        if tag.contains("recorded") {
+            chorda_recorded(&mut app, t);
+        }
+        if tag.contains("classic") {
+            views::fx::unit_view::set_view("chorda", views::fx::unit_view::face::CLASSIC);
         }
     }
     // r51:faces5 — Modulus with the matrix in the graph's place (`--tag grid`).

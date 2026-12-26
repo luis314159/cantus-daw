@@ -31,6 +31,9 @@ pub mod view;
 #[path = "chorda_play.rs"]
 mod layout;
 pub use layout::MOVED_NOTICE;
+// r51:faces7 — the music desk, the Play view's face (the approved board).
+#[path = "chorda_desk.rs"]
+pub mod desk;
 // r42:chorda-presets — the Voicing view: the voicing by hand (ADR 0098's eighth amendment).
 #[path = "chorda_voicing.rs"]
 mod voicing_view;
@@ -63,6 +66,8 @@ pub struct State {
     /// Each Chorda's scene (ADR 0126) and its card's words, by track: one Chorda's piano is
     /// never shown on another's. r40:scene
     scenes: std::collections::BTreeMap<u64, (crate::scene::Scene, view::Words)>,
+    /// r51:faces7 — the music desk's own.
+    pub desk: desk::Face,
 }
 
 impl State {

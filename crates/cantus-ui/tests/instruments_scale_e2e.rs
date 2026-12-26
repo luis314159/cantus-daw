@@ -166,6 +166,8 @@ fn an_instrument_opens_at_its_own_size_its_view_uncut() {
         // and lost its cards' foot while every word still read whole).
         for view in [View::Play, View::Mixer] {
             r.app.inst.view = view;
+            let desk =
+                kind == InstrumentKind::Chorda && view == View::Play && inst::chorda::desk::on();
             r.idle(4);
             probe::start_cards();
             r.idle(1);
@@ -181,6 +183,14 @@ fn an_instrument_opens_at_its_own_size_its_view_uncut() {
                 if list.contains_rect(clip) {
                     continue;
                 }
+                // r51:faces7 — the music desk shows the scene's picture alone, in a frame of
+                // its own: the scene's card is clipped to it by design.
+                if desk
+                    && inst::chorda::view::picture_rect(&r.ctx, track)
+                        .is_some_and(|p| p.expand(1.0).contains_rect(clip))
+                {
+                    continue;
+                }
                 seen += 1;
                 if !ed.expand(0.5).contains_rect(card) || !clip.expand(0.5).contains_rect(card) {
                     bad.push(format!(
@@ -192,7 +202,9 @@ fn an_instrument_opens_at_its_own_size_its_view_uncut() {
             // r49:tympanum — the Proscenium face has no cards (the words stand on the
             // stage's walls, ADR 0190): what it paints as one is held whole above, and the
             // words' rules (no cut, no overlap) are the other test's.
-            let carded = !(kind == InstrumentKind::AcousticDrums && inst::tympanum::face::on());
+            // r51:faces7 — nor has Chorda's music desk (its panels are lacquer).
+            let carded =
+                !(desk || kind == InstrumentKind::AcousticDrums && inst::tympanum::face::on());
             if carded && seen < 3 {
                 bad.push(format!("{kind:?} {view:?}: only {seen} cards painted"));
             }

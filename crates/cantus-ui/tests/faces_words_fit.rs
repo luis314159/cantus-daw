@@ -330,6 +330,7 @@ fn inst_words_at(
             | InstrumentKind::ElectricPiano
             | InstrumentKind::Analog
             | InstrumentKind::Bass
+            | InstrumentKind::Chorda
             | InstrumentKind::Wavetable
             | InstrumentKind::Fm
             | InstrumentKind::Organ // r51:faces7

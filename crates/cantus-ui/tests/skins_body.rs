@@ -137,6 +137,7 @@ const COMPOSED: &[&str] = &[
     "multiband",
     "comp",
     "lamina",
+    "chorda",
     "rota",
     "pulsus",
     "eq",
