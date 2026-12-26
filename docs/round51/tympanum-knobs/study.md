@@ -1,0 +1,138 @@
+# Tympanum's Spread and Wires — the study and the plan (before any DSP)
+
+Branch `r51/tympanum-knobs` from `r51/f8-tympanum` `ebe8b4281`. Nothing built yet; no DSP
+written. The measurements below are `tools/tympanum-fit/wires/study.py` over the installed
+packs (Python, `F:/projects/cantus-refs/venv`), raw numbers in `wires-study.json`.
+
+## Spread
+
+**What there is.** `p{n}.spread` is stored on every song (`core/inst/tympanum.rs:299-305`,
+default `SPREAD` 0.06) and copied into the pad's `scatter` (`engine/inst/tympanum_unit.rs:63`).
+Only model 4 reads it (`dsp/pulsus_acoustic.rs:381,403`). Models 1–2 strike a measured table
+with `tilt: s.position` (`dsp/pulsus.rs:898`), and the tilt shapes the bands and partials
+(`pulsus_measured_tick.rs:443-448`, `:573-574`; model 6's onset `pulsus_measured_onset.rs:224-225`).
+
+**The change.** For a measured *drum* (kick, snare, toms; never a cymbal or the hat), each hit
+lands at `tilt = clamp(position + spread · u, −1, 1)`, with `u` in [−1, 1] drawn from the
+hit's own seed (`HitCtx::seed`, `shape::hit_seed(seed, pad, tick, note)`: the same song, the
+same scatter; a function of the note, not of the block or the thread). The chick (the foot)
+is not a stick: unchanged.
+
+**The default is not today's sound.** Today no hit scatters, but every song stores (or
+defaults to) 0.06. With the change, every existing song's drums would vary hit to hit by up
+to `3 · 0.06 · log2(f / 250 Hz)` dB: ±0.36 dB at 1 kHz, ±0.9 dB at 8 kHz (uniform, RMS about
+0.5 dB at 8 kHz). That is small — the measured model already varies each band ±0.7 dB a hit
+(`pulsus_measured_tick.rs:445`) — but it is not "not one sample": golden hashes move.
+Options:
+
+- **A (recommended).** Schema bump; the migration writes `p{n}.spread = 0` for every piece of
+  every Tympanum in an older song (stored or not), so an old song plays bit-identically; a new
+  instance keeps 0.06, a drummer's small scatter. Old songs reach it by raising the slider.
+- **B.** `SPREAD` becomes 0 (no migration): every song unchanged, a new kit too; Spread is
+  opt-in. Simpler, but the default kit then strikes one spot forever.
+- **C.** Leave the default and accept the ±0.5 dB RMS change with a `DSP_VERSION` bump and
+  the golden dump — not what the ruling allows without your word.
+
+## Wires (the snare)
+
+### Can the measured snare's wires be separated?
+
+**From the studio kit's table alone: no.** DRSKit recorded its snare with the snares on only;
+model 5's snare table (modes + quarter-octave band envelopes + the stick,
+`pulsus_measured.rs:1-24`, `:70-97`) holds head and wires together, with no reference for
+either part.
+
+**From the jazz kit's source: yes.** Virtuosity Drums — what the jazz kit's tables were
+measured from (tables 17–24) — recorded the same snare with the snares **off**:
+`snaremic_snareoff_*` and every other mic's (`oh/snareoff/…`), centre, off-centre,
+cross-stick and more, 12 velocity layers (the snares-on centre has 36). Paired by the stick's
+first 1.5 ms (before any wire answers), stick levels within 0.9 dB of each other:
+
+| measured (20–200 ms after the strike) | snare mic | overheads |
+|---|---|---|
+| 2–4 kHz, on over off | +4.3 … +7.6 dB | +6.7 … +8.8 dB |
+| 4–8 kHz | +20.9 … +24.6 dB | +16.4 … +20.7 dB |
+| 8–16 kHz | +26.4 … +34.4 dB | +26.0 … +29.4 dB |
+| 250–500 Hz (the head's low modes) | −6.3 … −14.0 dB | −4.1 … −7.8 dB |
+| whole hit, 0–500 ms | −0.1 … −2.8 dB | −0.7 … −3.4 dB |
+| the buzz's start (highs 3 dB over the bare head) | 6–14 ms | 0–14 ms |
+| the buzz's T60 | 0.24–0.39 s (shorter on the hardest hits) | 0.44–0.48 s |
+| the bare head's highs, T60 | 0.38–0.42 s | 0.43–0.47 s |
+
+A second drum agrees: VSCO 2's orchestral snare (`Snare2-HitSN` vs `HitNS`, 3 velocities ×
+2 round robins): +20 … +35 dB over 2–16 kHz, −10 … −19 dB at 250–1000 Hz, start 0–8 ms,
+buzz T60 0.42–0.67 s. So the wires' part is separable in the table's own terms: almost all
+of it is band noise above 2 kHz starting a few ms after the stick, plus a damping of the
+head's 250–1000 Hz modes; the stick and the low fundamental are the head's.
+
+At this recording's tension every layer buzzes, the softest included (+14 dB at 4–16 kHz at
+vl1): the recordings show no threshold, so the threshold's law comes from the literature.
+
+### What a wire's tension changes (published)
+
+- Fletcher & Rossing, *The Physics of Musical Instruments*, Springer 1991, §18.13 "Snare
+  Action" (pp. 518–520), after I. Bork (PTB report 5267, 1983), with measurements at two
+  snare tensions (0.03 N and 0.06 N) and three blow strengths (their Fig. 18.10):
+  - the snares sound only above a **critical amplitude** of the snare head, and "this
+    critical amplitude increases with the snare tension": at the low tension a medium blow
+    exceeds it, at the high tension only the strongest does (**the soft-hit threshold**);
+  - the snares' **damping** of the head's fundamental (a broader resonance peak) "is greater
+    at low snare tension";
+  - the optimum tension is where head and snares meet at their greatest opposite speeds
+    (the hardest impact: the brightest buzz); the snares leave the head when it reverses
+    first, so their first strike comes a few ms after the stroke (their Fig. 18.9, the
+    **onset delay**).
+- S. Bilbao, "Time domain simulation of the snare drum", *J. Acoust. Soc. Am.* 131 (2012)
+  914–925, and Bilbao, Torin & Chatziioannou, "Numerical modeling of collisions in musical
+  instruments", *Acta Acustica united with Acustica* 98 (2012) (arXiv 1405.2589, §8.4): the
+  snares are launched by the lower head after the cavity's delay, "at first coherent, …
+  rapidly randomized through multiple collisions" — the buzz's noise-like part.
+- Manufacturers' practice agrees in direction, not in numbers (less tension: darker, more
+  buzz; too tight: dry, "choked"). No source I found gives tension → decay or brightness as
+  numbers; those I would fit against the two paired recordings, not invent.
+
+### The plan for Wires (not started; your word first)
+
+1. **The control's meaning.** `p{n}.wires` (0–2, shown `1.00 ×`): 1 = as recorded (today, to
+   the bit); 0 = snares off (the strainer released); above 1, looser wires; between 0 and 1,
+   tighter. Tighter raises the critical amplitude (soft hits lose the buzz first), shortens
+   and dries the buzz and damps the head less; looser does the opposite. The name and range
+   stay; the tip says it.
+2. **Data (jazz kit).** Fit a snares-off state for the jazz snare from Virtuosity's
+   `snareoff` recordings with the existing pipeline (`tools/tympanum-fit/fit.py`, `early.py`,
+   the calibrations), through the engine's virtual mics as the on-table was. The Cantus
+   Virtuosity kit does not map the snare-off articulations (`cantus-pack.json`), so the
+   render step needs them added (a content-tools change) or an engine-level render of the
+   pack's snare-off files; and step 1 of the README renders through a `cantus-ui` example —
+   I would add an engine example instead, to keep to dsp/engine builds. The blob gains an
+   optional "snares off" section (format version 3); every existing table decodes to the
+   same numbers.
+3. **Data (studio kit).** No snares-off recording of DRSKit's drum. Derive its off-state by
+   taking out the wires' part measured on the jazz snare, band by band and breakpoint by
+   breakpoint, relative to the on-table (the two drums above agree on the shape within a
+   few dB). This is a transfer, and I would label it so in the tip until a snares-off
+   reference of a studio snare exists; if it does not pass the ear, the honest alternative
+   is Wires live on the jazz kit only, idle (and saying so) on the studio kit.
+4. **DSP (model 5/6, drums only).** `measured::Strike` gains `wires` (1 = today). At 1 the
+   existing path runs untouched (a null test to the bit before anything else, on both
+   kits, every velocity, every model). Otherwise, per hit: bands = off-state + the wires'
+   part × a gain that rises through the critical amplitude (a smooth step in the hit's
+   level, its knee moving up with tension), its start a few ms later as tension rises, its
+   decay scaled (looser longer), its colour tilted (looser darker); the head's 250–1000 Hz
+   modes damped between their off and on values by the same law. Allocation-free, the same
+   per-sample control steps (block-size independent by construction).
+5. **Defaults.** `p{n}.wires` defaults to 1 = today: no migration for the default. A song
+   that stored another value (the knob moved while it did nothing) would start to sound
+   different; I propose the same schema bump as Spread's option A resets a stored
+   `p{n}.wires` to 1 in older songs.
+6. **Struck drums (model 3), not done.** The struck snare has physical wires
+   (`pulsus_struck.rs:705`, built from `snare_data::spec().wires`, whose `press` and `k`
+   — the wires' pressure and stiffness, their tension — the test helper `rewire` sets,
+   `pulsus_struck_kit.rs:648-657`); Wires would set them per song, which rebuilds the snare's `Drum`
+   off the audio thread at configure, adds them to the bake's key
+   (`engine/inst/tympanum_bake.rs:54-75`), and needs the owner's ear on the struck snare. From
+   centre and Spread on a struck drum would need its strike to carry a position: today it
+   picks one of five measured landing places from its own stroke count
+   (`pulsus_struck_kit.rs:630-645`); a position would weight those places by radius.
+7. **For the ear.** Six renders per control (Wires 0 / 1 / 2 × soft / hard; Spread 0 / 0.06 /
+   1 × soft / hard), level-matched, with my own realism score first, sent to you.
