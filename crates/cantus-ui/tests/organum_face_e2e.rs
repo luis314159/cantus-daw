@@ -363,6 +363,16 @@ fn the_console_shows_the_instrument_and_keeps_every_control() {
         missing.is_empty(),
         "not on the face: {missing:?}\n{names:?}"
     );
+    // The sources' chips on the macros' middle line, clear of their menu's key and of one
+    // another.
+    let middle = r.control("macro1").center().y;
+    let mut left = r.control("menu.mods").right();
+    for tag in ["src.mw", "src.expr", "src.at", "src.sus"] {
+        let chip = r.control(tag);
+        assert!((chip.center().y - middle).abs() < 0.6, "{tag}: {chip:?}");
+        assert!(chip.left() > left + 5.0, "{tag}: {chip:?} after {left}");
+        left = chip.right();
+    }
 }
 
 #[test]

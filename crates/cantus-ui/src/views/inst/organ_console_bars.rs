@@ -365,7 +365,7 @@ fn legend(b: &mut Brush, c: &Kit<'_>, (px, py, pw): (f32, f32, f32)) {
     c.put(
         b,
         sans(11.0, p.pdim, false),
-        (px + pw - 6.0, py + 14.0),
+        (px + pw - 6.0, py + 15.0),
         Align2::RIGHT_CENTER,
         Src::Key("face.organum.db_step"),
     );

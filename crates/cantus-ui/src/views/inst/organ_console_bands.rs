@@ -18,6 +18,8 @@ type Board = (f32, f32, f32, f32);
 /// A band's height, the macros' centres under its top.
 const H: f32 = 88.0;
 const DIAL_Y: f32 = 46.0;
+/// A source's chip.
+const CHIP_H: f32 = 26.0;
 /// The macros to a page.
 const PAGE: usize = 4;
 
@@ -224,15 +226,18 @@ fn mods(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, hits: &mut Hits, r:
         .copied()
         .filter(|t| !t.starts_with("macro") && md::source(t).is_some())
         .collect();
-    // Four to a row, as the board; what an organ adds later goes on under them.
+    // Four to a row, on the macros' middle line; what an organ adds later makes a second row,
+    // the two about the same line.
+    let rows = tags.len().min(8).div_ceil(4) as f32;
+    let top = y + DIAL_Y - (rows * (CHIP_H + 6.0) - 6.0) * 0.5;
     let cx = x + 32.0 + head;
     let cw = (x + w - 12.0 - cx - 18.0) / 4.0;
     for (i, tag) in tags.into_iter().take(8).enumerate() {
         let at = (
             cx + (i % 4) as f32 * (cw + 6.0),
-            y + 16.0 + (i / 4) as f32 * 32.0,
+            top + (i / 4) as f32 * (CHIP_H + 6.0),
         );
-        let chip = c.m.r(at.0, at.1, cw, 26.0);
+        let chip = c.m.r(at.0, at.1, cw, CHIP_H);
         let count = md::connections(c.spec).filter(|k| k.src == tag).count();
         let hot = ui.rect_contains_pointer(chip);
         with_brush(ui.painter(), |b| source(b, c, at, cw, tag, count, hot));
@@ -257,8 +262,8 @@ fn source(
         mix(p.wood1, p.white, 0.06 + lift),
         mix(deep(p, p.wood2, 0.2), p.white, lift),
     );
-    c.rect(b, (x, y, w, 26.0), 3.0, ground);
-    c.outline(b, (x, y, w, 26.0), 3.0, 0.8, p.edge);
+    c.rect(b, (x, y, w, CHIP_H), 3.0, ground);
+    c.outline(b, (x, y, w, CHIP_H), 3.0, 0.8, p.edge);
     c.rect(b, (x + 3.0, y + 4.0, 3.0, 18.0), 1.0, Fill::Solid(p.chip));
     let word = frame::source_label(tag);
     let room = w - 18.0 - if count > 0 { 13.0 } else { 0.0 };

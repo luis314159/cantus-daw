@@ -363,6 +363,7 @@ fn stop_tab(b: &mut Brush, c: &Kit<'_>, r: (f32, f32, f32, f32), word: &str, st:
     let set = |c: &Kit<'_>, ink: Color32, on: bool| {
         c.fitted(&ctx, sans(size, ink, on), Src::Str(word), w - 6.0)
     };
+    // On or off, one baseline to a row of tabs (the board set an off word a point lower).
     let mid = (x + w * 0.5, y + h * 0.5 + size * 0.36);
     if st.lit {
         if p.glow > 0.0 {
@@ -423,11 +424,10 @@ fn stop_tab(b: &mut Brush, c: &Kit<'_>, r: (f32, f32, f32, f32), word: &str, st:
             3.0,
             Fill::Solid(super::dark(p, 0.22)),
         );
-        let at = (mid.0, mid.1 + 1.0);
         c.put(
             b,
             set(c, p.tab_off_ink, false),
-            at,
+            mid,
             Align2::CENTER_CENTER,
             Src::Str(word),
         );
