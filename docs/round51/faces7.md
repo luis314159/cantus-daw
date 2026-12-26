@@ -377,8 +377,10 @@ not touch them.
   up to 11 % wider than on the board.
 - **The modulation's rings** in `crates/cantus-ui/src/views/fx/board.rs` are drawn at the interface's
   scale, not the board's; about 40 faces use them.
-- **What `faces_words_fit` finds on faces already accepted**: the list comes when the test has run
-  with its clip check (ac7da34a4).
+- **What `faces_words_fit` finds on faces already accepted**, with its clip check (ac7da34a4):
+  Tonus's «Natural» is cut by 1 point at its side at 75 and 100 % and by 2 at 200 %, in both
+  languages. The test names it, so nothing worse passes. Lapsus, Lenis and Purus fail too, but
+  those are the faces batch 6 replaces.
 - **One baseline to a row, in every face.** The method is `Words::put_level`, in the same `board.rs`:
   it puts the letters' feet on the exact pixel, so a name beside a larger one, or a number and its
   unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
