@@ -89,3 +89,42 @@ Left as the board has them, for the owner's eye:
 - **The panel's bottom row:** it has three baselines, 322 for the scales, 328 for the rates and 334 for the values.
 - **Meters and tubes:** after a note they fall or settle to rest; they do not hold.
 - **Two neighbouring rings:** when both Gate and Input are modulated, their rings come 2.2 pt apart.
+
+## The coordinator's rulings (after the reading pass)
+
+Code in `eb3dffd19` and `bc390c42c`. Still no cargo here: the two new e2e cases have not
+run yet.
+
+1. **A double-click is one undo step.** It now folds the way batch 7's Arcus pads do (`fragor_panel.rs` `stepped`).
+   - A click is a step of its own, left open under its key. A new click first closes any step an earlier click left open.
+   - The double-click's reset joins that step and closes it. So one undo returns the value from before the first click.
+   - An arrow key's step stands alone.
+   - e2e: `a_double_click_on_the_slide_and_the_toggle_is_one_step`, on `assemble`.
+     - It uses its own 60 fps clock. `shoot_events` moves a quarter second per frame, so it can never make a double-click.
+     - Before each double-click it waits 1 s, so egui does not count a triple.
+     - Slide: 8x by a click, then a double-click on 2x. Result: 4x, one step, and undo gives 8x.
+     - Toggle: Mono by a click, then a double-click on its boss. Result: Stereo, one step, and undo gives Mono.
+2. **One baseline at the panel's foot, 334** (`BASE` 98 under the panel's top).
+   - Scales, slide rates and knob values all sit on it. `on_base(px)` places each size's centre so its baseline lands there.
+   - The chosen rate's underline is at 336.5.
+   - The meters' scales move down from 322 to 334, which leaves 24 pt under the LEDs. A picture should confirm this gap reads well.
+3. **Glass margins of 16 pt, with the type kept.**
+   - The cycle's «0» starts at 56.4, 16.4 pt in from the pane's inner edge (40). The plot starts at 67 and its title at 56.
+   - The dB scale ends at 1084, 16 pt from 1100. The valves' grid ends at 1058, which is 6 pt before «−72» and 3 pt past the last valve's wall (1055).
+4. **Accepted limit: Gate's and Input's rings come 2.2 pt apart when both are modulated.** Each knob's rings keep their spacing, so the outer rings of the two neighbours nearly meet. It is legible at 100 %, and moving the knobs apart would break the board's rhythm.
+5. **At rest, nothing repaints.** Every frame request on the head was read and made to stop once it settles:
+   - **Meters.** They fall 1.5 dB a frame and ask for a frame only while one is still above its reading. From −9 to −90 that takes 54 frames. Before, they asked for none and fell only when something else drew a frame.
+   - **Valves.** `warm` eases toward its target, then snaps onto it within 1e-3 and asks for nothing.
+   - **Pedals' lamps.** They were eased for ever: every frame moved them a little, and that move was what asked for the next frame. They now snap within 1e-3.
+   - **Cables.** They ask only while the signal flows (level > 0.01).
+   - **Glass.** It asks while its picture is being made, and now also while one is still owed.
+     - Before: a level that changed within the quarter second between pictures asked for nothing, so the glass could rest on the note's picture.
+     - Now: it asks until that picture is made, then stops.
+   - **An editor whose telemetry the engine does not fill** (ADR 0161: all zeros). This read 0 dBFS, kept the cables flowing and the meters up for ever.
+     - `fresh()` now reads a report with no block counted as silence.
+     - The bypass uses the same `silence()`.
+   - How it is known:
+     - every `request_repaint` in `fragor*.rs` was read: there are five, all listed above;
+     - plus the e2e case `the_head_rests_completely_after_a_note`. A note must move the head; after its silence, the frames run until ten in a row ask for none (counted in frames, never milliseconds, because the picture is made on a thread). Then thirty more frames must ask for none.
+     - The same case covers the zero-filled telemetry.
+   - Not known: whether the real engine keeps sending fresh blocks after the transport stops, or holds the last ones. If it holds them, the meters would hold too. Only the app can show this, and it is shared by every face that reads `BLOCKS`.
