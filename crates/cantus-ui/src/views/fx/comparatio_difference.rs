@@ -1058,6 +1058,9 @@ struct Knob {
     value: fn(Rect, &Style) -> Rect,
     well: f32,
     cell: f32,
+    /// Its row's top: [`KNOB_TOP`], or 4 under it in MATCH EQ, so AMOUNT keeps the gap under
+    /// its head that its row's other heads keep (check_titles).
+    top: f32,
 }
 
 /// The knobs' row: names at y 561, the knobs' centres at 600, the wells 636 … 658.
@@ -1118,7 +1121,8 @@ fn knob_ui(
     kn: &Knob,
     pill: controls::Pill<'_>,
 ) -> Rect {
-    let r = m.r(kn.cx - kn.cell * 0.5, KNOB_TOP, kn.cell, KNOB_H);
+    let top = kn.top;
+    let r = m.r(kn.cx - kn.cell * 0.5, top, kn.cell, KNOB_H);
     let spec = host.spec();
     let Some(info) = spec.param(kn.key) else {
         return r;
@@ -1133,11 +1137,11 @@ fn knob_ui(
             s,
             m,
             p,
-            (kn.cx, KNOB_TOP + 11.0),
+            (kn.cx, top + 11.0),
             Align2::CENTER_CENTER,
             kn.label,
         );
-        let c = m.p(kn.cx, KNOB_TOP + 26.0 + 24.0);
+        let c = m.p(kn.cx, top + 26.0 + 24.0);
         skirted(
             b,
             m,
@@ -1148,12 +1152,7 @@ fn knob_ui(
             kl.default,
             st.hovered || st.active,
         );
-        let wr = m.r(
-            kn.cx - kn.well * 0.5,
-            KNOB_TOP + KNOB_H - 22.0,
-            kn.well,
-            22.0,
-        );
+        let wr = m.r(kn.cx - kn.well * 0.5, top + KNOB_H - 22.0, kn.well, 22.0);
         well_value(b, s, m, p, wr, l.value, 13.0, KitState::REST);
         bd::marks(b, c, 34.0 * m.k, s, st, l);
     };
@@ -1590,6 +1589,7 @@ fn controls_ui(
             value: foot::<72, 80>,
             well: 72.0,
             cell: 80.0,
+            top: KNOB_TOP,
         },
         Knob {
             key: "fade",
@@ -1598,6 +1598,7 @@ fn controls_ui(
             value: foot::<72, 80>,
             well: 72.0,
             cell: 80.0,
+            top: KNOB_TOP,
         },
         Knob {
             key: "eqamt",
@@ -1606,6 +1607,7 @@ fn controls_ui(
             value: foot::<76, 92>,
             well: 76.0,
             cell: 92.0,
+            top: KNOB_TOP + 4.0,
         },
         Knob {
             key: "eqmax",
@@ -1614,6 +1616,7 @@ fn controls_ui(
             value: foot::<76, 92>,
             well: 76.0,
             cell: 92.0,
+            top: KNOB_TOP + 4.0,
         },
     ];
     let pills: [controls::Pill<'_>; 4] = [&pill_offset, &pill_ms, &pill_percent, &pill_most];
