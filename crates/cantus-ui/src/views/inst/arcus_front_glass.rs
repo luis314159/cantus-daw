@@ -25,7 +25,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::{with_brush, Brush, Fill};
-use cantus_core::{Command, MergeKey};
+use cantus_core::Command;
 use cantus_dsp::arcus::tables::Instrument;
 use cantus_dsp::arcus::voice::{bowing, limits};
 use cantus_dsp::arcus::{ArcusSettings, Technique};
@@ -169,36 +169,32 @@ pub(super) fn bow(
         (x, a.py(n.force).clamp(a.y.0, a.y.1))
     });
     let resp = ui.interact(plot, id(c.track, "diagram"), Sense::click_and_drag());
-    // The point goes with a pointer that moves; a click alone moves nothing, so a
-    // double-click is its one step.
+    let to = aim(app, ui, c, &resp, dot);
     if resp.double_clicked() {
         let keys: &[&str] = if trem {
             &["bow.pos"]
         } else {
             &["bow.pos", "bow.force"]
         };
-        super::bow_home(app, c.track, keys);
-    } else if super::draw::moved(ui, &resp) {
-        if let Some(q) = resp.interact_pointer_pos() {
-            let (x, y) = board(c, q);
-            let (beta, force) = (a.beta(x), a.force(y));
-            let (place, press) = aimed(fs, n, beta, force);
-            // One command for both, so the whole drag is one undo step.
-            let set = |key: &str, value: f32| Command::SetInstrumentValue {
-                track: c.track,
-                key: key.to_string(),
-                value,
-            };
-            let mut commands = vec![set("bow.pos", place)];
-            if !trem {
-                commands.push(set("bow.force", press));
-            }
-            let cmd = Command::Batch {
-                label_key: "cmd.set_instrument_value".into(),
-                commands,
-            };
-            app.exec_merging(cmd, MergeKey::of(&("inst", c.track.0, "arcus.bow")));
+        super::bow_home(app, c.track, keys, PAD);
+    } else if let Some((x, y)) = to {
+        let (beta, force) = (a.beta(x), a.force(y));
+        let (place, press) = aimed(fs, n, beta, force);
+        // One command for both, so the whole drag is one undo step.
+        let set = |key: &str, value: f32| Command::SetInstrumentValue {
+            track: c.track,
+            key: key.to_string(),
+            value,
+        };
+        let mut commands = vec![set("bow.pos", place)];
+        if !trem {
+            commands.push(set("bow.force", press));
         }
+        let cmd = Command::Batch {
+            label_key: "cmd.set_instrument_value".into(),
+            commands,
+        };
+        app.exec_merging(cmd, super::pad_key(c.track, PAD));
     }
     if resp.drag_stopped() {
         app.end_gesture();
@@ -243,6 +239,30 @@ pub(super) fn bow(
     hits.read("glass.hi", format!("{hi:.4}"));
     hits.read("glass.axis", format!("{} {}", a.f.0, a.f.1));
     hits.note("glass", plot);
+}
+
+/// The glass's pad, the diagram's or the pluck's: its gesture ([`super::pad_key`]).
+const PAD: &str = "glass";
+
+/// Where the pointer puts the glass's point this frame (board), if it does: a click places
+/// it, and it goes with a pointer that has moved; the button held in place moves nothing,
+/// and a click on the point itself (`dot`) leaves it where it is. A click is a step of its
+/// own, left open so the double-click it may begin folds it in: the next click and the next
+/// drag close it.
+fn aim(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    c: &Cx<'_>,
+    resp: &egui::Response,
+    dot: Option<(f32, f32)>,
+) -> Option<(f32, f32)> {
+    let click = resp.clicked() && !resp.double_clicked() && !resp.triple_clicked();
+    if click || resp.drag_started() {
+        app.end_gesture();
+    }
+    let to = resp.interact_pointer_pos().map(|q| board(c, q))?;
+    let on = click && dot.is_some_and(|d| (d.0 - to.0).hypot(d.1 - to.1) <= 9.0);
+    ((click && !on) || super::draw::moved(ui, resp)).then_some(to)
 }
 
 /// A screen point on the board.
@@ -436,7 +456,8 @@ fn names(
 }
 
 /// Pizzicato's glass: the string from the bridge to the stopping finger, drawn aside where
-/// it is plucked (the shape a pluck lets go of is this triangle); a drag moves the place.
+/// it is plucked (the shape a pluck lets go of is this triangle); a click or a drag moves the
+/// place.
 fn plucked(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
@@ -453,13 +474,16 @@ fn plucked(
     let pull = (h * 0.24).min(40.0);
     let peak = (x0 + u * (x1 - x0), line - pull);
     let resp = ui.interact(r, id(c.track, "pluck"), Sense::click_and_drag());
+    let to = aim(app, ui, c, &resp, Some(peak));
     if resp.double_clicked() {
-        super::bow_home(app, c.track, &["pizz.pos"]);
-    } else if super::draw::moved(ui, &resp) {
-        if let Some(q) = resp.interact_pointer_pos() {
-            let u = (board(c, q).0 - x0) / (x1 - x0);
-            app.set_inst_value(c.track, "pizz.pos", u.clamp(0.05, 0.5), true);
-        }
+        super::bow_home(app, c.track, &["pizz.pos"], PAD);
+    } else if let Some((at, _)) = to {
+        let cmd = Command::SetInstrumentValue {
+            track: c.track,
+            key: "pizz.pos".into(),
+            value: ((at - x0) / (x1 - x0)).clamp(0.05, 0.5),
+        };
+        app.exec_merging(cmd, super::pad_key(c.track, PAD));
     }
     if resp.drag_stopped() {
         app.end_gesture();

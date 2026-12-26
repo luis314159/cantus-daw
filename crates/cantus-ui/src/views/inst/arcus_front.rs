@@ -32,7 +32,7 @@ use crate::kit::text::Src;
 use crate::kit::{focus_ring, with_brush, Brush, Fill, Function, Style};
 use crate::views::fx::board::Map;
 use crate::views::fx::unit_view;
-use cantus_core::{Command, NativeSpec, TrackId};
+use cantus_core::{Command, MergeKey, NativeSpec, TrackId};
 use cantus_engine::inst::arcus::settings;
 use egui::{vec2, Align2, Pos2, Rect, Sense};
 use parts::{beside, heading, id, mono, put, sans, tw, under, wood, Cx};
@@ -228,7 +228,7 @@ fn scene(
     let resp = draw::drag(app, ui, c.track, hold, "picture", false);
     // Double-clicked: the contact and the force back to the middle.
     if resp.double_clicked() {
-        bow_home(app, c.track, &["bow.pos", "bow.force"]);
+        bow_home(app, c.track, &["bow.pos", "bow.force"], "scene");
     }
     crate::scene::framed(frame, || {
         draw::paint(app, ui, c.track, &fs, &tele, d, &sd);
@@ -239,8 +239,9 @@ fn scene(
 }
 
 /// The bow back where a new instrument's player holds it: `keys` (its contact, its force) at
-/// their defaults, one undo step — none when it is there already.
-fn bow_home(app: &mut CantusApp, track: TrackId, keys: &[&str]) {
+/// their defaults, one undo step — none when it is there already. The step is the gesture
+/// `pad`'s, so the click that began a double-click on it is a part of it ([`pad_key`]).
+fn bow_home(app: &mut CantusApp, track: TrackId, keys: &[&str], pad: &str) {
     let kind = cantus_core::InstrumentKind::BowedString;
     let to = |key: &str| kind.param(key).map_or(1.0, |i| i.default);
     let there = |spec: NativeSpec| keys.iter().all(|key| spec.get(key) == to(key));
@@ -256,7 +257,14 @@ fn bow_home(app: &mut CantusApp, track: TrackId, keys: &[&str]) {
         label_key: "cmd.set_instrument_value".into(),
         commands: keys.iter().map(home).collect(),
     };
-    app.exec(cmd);
+    app.exec_merging(cmd, pad_key(track, pad));
+    app.end_gesture();
+}
+
+/// The gesture of a pad of the face's (the scene, the force's diagram, the pluck's): its own,
+/// so nothing else joins the step its click leaves open for a double-click.
+fn pad_key(track: TrackId, pad: &str) -> MergeKey {
+    MergeKey::of(&("inst", track.0, "arcus.front", pad))
 }
 
 /// The read-out along the picture's lower edge, as the classic card's (`readout_rows`), in

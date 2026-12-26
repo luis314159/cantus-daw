@@ -17,8 +17,9 @@
 //!   no bow; the vibrato drawn is the vibrato played (its delay, its depth, its rate). The
 //!   force's axis holds every force the voice's bowing gives, with the knobs at their ends;
 //!   a region's name is whole and in its region, or not there.
-//! - A click, or the button held in place, moves neither the bow nor the pluck: a
-//!   double-click is one undo step wherever it lands.
+//! - A click places the bow's point on the diagram and the pluck's on its string, one step
+//!   each; on the scene a click moves nothing, and nowhere does the button held in place. A
+//!   double-click is one undo step wherever it lands, its first click in it.
 //! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
@@ -527,34 +528,80 @@ fn a_double_click_on_each_kind_of_control_takes_its_default() {
     }
 }
 
+/// A click places the point on the glass, one step each; on the scene it moves nothing; and
+/// the button held in place moves nothing anywhere.
 #[test]
-fn a_press_that_does_not_move_edits_nothing() {
+fn a_click_places_the_point_on_the_glass_and_nothing_on_the_scene() {
     let _turn = turn();
     let mut r = Rig::new();
-    r.set("bow.pos", 1.2);
-    r.set("bow.force", 0.8);
     r.set("pizz.pos", 0.4);
-    for tech in [0.0, 1.0] {
+    let now = |r: &Rig| ["bow.pos", "bow.force", "pizz.pos"].map(|k| r.get(k));
+    for (tech, by, drag) in [
+        (
+            0.0,
+            [egui::vec2(-12.0, -4.0), egui::vec2(10.0, 3.0)],
+            egui::vec2(9.0, -5.0),
+        ),
+        (
+            1.0,
+            [egui::vec2(-30.0, 0.0), egui::vec2(24.0, 0.0)],
+            egui::vec2(-20.0, 0.0),
+        ),
+    ] {
         r.set("tech", tech);
-        let corner = if tech == 0.0 {
-            r.hits().plot.left_top() + egui::vec2(12.0, 12.0) * r.k()
-        } else {
-            r.hits().dot.expect("the pluck") - egui::vec2(60.0, 0.0) * r.k()
-        };
+        let was = now(&r);
+        // On the scene: nothing, and nothing held down in place, on the glass neither.
         let steps = r.steps();
-        for at in [r.hits().picture.center(), corner] {
+        let picture = r.hits().picture.center();
+        r.idle(30);
+        r.click(picture);
+        let far = r.hits().dot.expect("the point") + by[0] * r.k();
+        for at in [picture, far] {
+            // Well past what egui still counts as a click.
             r.idle(30);
-            r.click(at);
-            // Held down in place well past what egui still counts as a click.
-            r.idle(30);
+            r.frame(vec![egui::Event::PointerMoved(at)]);
             r.button(at, true);
             r.idle(90);
             r.button(at, false);
             r.idle(2);
-            let now = ["bow.pos", "bow.force", "pizz.pos"].map(|k| r.get(k));
-            assert_eq!(now, [1.2, 0.8, 0.4], "way of playing {tech}, at {at:?}");
-            assert_eq!(r.steps(), steps, "way of playing {tech}: no step");
         }
+        assert_eq!(now(&r), was, "way of playing {tech}: the scene, and held");
+        assert_eq!(r.steps(), steps, "way of playing {tech}: no step");
+        // On the glass: the point goes there, each click a step of its own.
+        for (i, by) in by.into_iter().enumerate() {
+            let to = r.hits().dot.expect("the point") + by * r.k();
+            r.idle(30);
+            r.click(to);
+            let dot = r.hits().dot.expect("still there");
+            assert!((dot - to).length() < 1.5, "{tech}: {dot:?}, clicked {to:?}");
+            assert_eq!(r.steps(), steps + i + 1, "way of playing {tech}: its step");
+        }
+        // On the point itself: it stays, no step.
+        let (there, dot) = (now(&r), r.hits().dot.expect("the point"));
+        r.idle(30);
+        r.click(dot);
+        assert_eq!((now(&r), r.steps()), (there, steps + 2), "on the point");
+        // A drag after a click is a step more, and so is a double-click.
+        r.drag(dot, drag * r.k());
+        assert_eq!(r.steps(), steps + 3, "way of playing {tech}: the drag");
+        let moved = now(&r);
+        let far = r.hits().dot.expect("the point") + by[0] * r.k();
+        r.double_click(far);
+        assert_eq!(
+            r.steps(),
+            steps + 4,
+            "way of playing {tech}: the double-click"
+        );
+        r.undo();
+        assert_eq!(
+            now(&r),
+            moved,
+            "way of playing {tech}: back before both clicks"
+        );
+        for _ in 0..3 {
+            r.undo();
+        }
+        assert_eq!(now(&r), was, "way of playing {tech}: all undone");
     }
 }
 

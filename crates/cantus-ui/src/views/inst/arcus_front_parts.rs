@@ -198,7 +198,7 @@ pub(super) fn knob_paint(b: &mut Brush, k: f32, p: &ArcusInk, c: Pos2, r: f32, v
     }
     if def > 0.01 && def < 0.99 {
         let a = ang(def);
-        let (n0, n1) = (at(c, r + 7.5 * k, a), at(c, r + 10.0 * k, a));
+        let (n0, n1) = (at(c, r + 7.5 * k, a), at(c, r + 9.5 * k, a));
         b.segment(n0, n1, 1.5 * k, p.dim, false);
     }
     round_shadow(b, c + vec2(0.0, 1.5 * k), r, 3.0 * k, p.black, 0.55);
@@ -425,6 +425,14 @@ fn name_words(p: &ArcusInk) -> Words {
     wd
 }
 
+/// The modulation's rings round a knob of `r` points at `c`, and its focus, at the board's
+/// scale: the kit's are the interface's, and in a window shrunk to the screen they ran over
+/// the names. Two rings end 12 points out of the knob, clear of its name.
+fn marks(b: &mut Brush, c: &Cx<'_>, (at, r): (Pos2, f32), s: &Style, st: State, l: &CellLook<'_>) {
+    let k = c.m.k;
+    bd::marks(b, at, r + 6.2 * k, &s.scaled(0.8 * k), st, l);
+}
+
 /// The cell `rect` with the face's knob at `at` (screen, radius `rr`) and its value in
 /// `well`.
 #[allow(clippy::too_many_arguments)]
@@ -442,7 +450,7 @@ fn shown(
     let paint = |b: &mut Brush, _: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let (v, d) = bd::look(l).map_or((0.0, 0.0), |q| (q.value, q.default));
         knob_paint(b, k, c.p, at, rr, v, d);
-        bd::marks(b, at, rr + 7.0 * k, s, st, l);
+        marks(b, c, (at, rr), s, st, l);
         value_well(b, c, well, l.value, st);
     };
     let tip = idle_tip(c, key);
@@ -474,7 +482,7 @@ pub(super) fn macro_knob(
         let (v, d) = bd::look(l).map_or((0.0, 0.0), |q| (q.value, q.default));
         let at = c.m.p(cx, cy);
         knob_paint(b, k, c.p, at, R * k, v, d);
-        bd::marks(b, at, (R + 7.0) * k, s, st, l);
+        marks(b, c, (at, R * k), s, st, l);
         let value = mono(12.0, c.p.ink);
         put(
             b,
@@ -521,7 +529,8 @@ pub(super) fn under(
     let wd = name_words(c.p);
     let word = fit_word(&ctx, c, &wd, info.label_key, how.room);
     with_brush(ui.painter(), |b| {
-        put(b, c, wd, (cx, top + 11.0), Align2::CENTER_CENTER, &word);
+        // A descender stays 3.5 clear of the default's notch over the knob.
+        put(b, c, wd, (cx, top + 10.4), Align2::CENTER_CENTER, &word);
     });
     let cy = top + 26.0 + r;
     let mut text = String::new();
