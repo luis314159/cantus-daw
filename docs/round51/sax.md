@@ -1403,6 +1403,57 @@ against every take at mf). Median of each pairing:
 - Bar: the held-out fundamental's rise must improve by more than the within-player spread (7 ms on the
   alto). The early envelope already lies inside the spread between players.
 
+**4. The result: the arm fails its bar and is dropped** (`r32/attack80.py`; v64 and the arm rendered by
+`render` on the same cells; no intermediate value tried).
+- Diagnosis cells, alto mf, fundamental's rise against the takes (v64 -> arm):
+  - 56: 38 -> 27 (takes 53);
+  - 64: 12 -> 12 (takes 36);
+  - 68: 15 -> 16 (takes 27).
+- Held out, alto (15 cells with takes): the median improvement of |rise - takes| is 0 ms against the
+  7 ms bar.
+  - mf: 0 to -1.
+  - ff: +1 to +5, plus 56 ff at +92, where both renders are far (274 and 182 against 87).
+  - pp: -4 to -6, a little faster, against the prediction.
+- Predictions:
+  - The fundamental's rise lengthens only at ff.
+  - The time to 90 % grows 3-10 ms at mf and ff, not the 15 predicted.
+  - At pp it shrinks 2-7 ms on the alto (90-480 ms, set by the settle) and grows 0-7 ms on the tenor.
+  - The first 150 ms envelope moves under 1.3 dB, inside the spread between players.
+- Guards:
+  - Every cell speaks, and the sustain moves under 0.2 dB at mf and ff.
+  - At pp: alto 61 and 64 move 0.5-0.6 dB.
+  - Tenor 70 pp changes regime: 23 dB in the sustain, its time to 90 % 4.6 ms, the fundamental's rise
+    31 -> 10 ms. That is an unlocked cell, and it alone fails the guard.
+- In this model the measured rise is set by the heard-breath curve and the settle, not by the loop's ramp.
+  A slower sourced ramp does not reach it.
+
+**5. What the measures do not see** (a separation test on files on disk, `r29/sep81/`; v64's 36 renders
+at the 12 target notes and pp/mf/ff against 86 takes, sets as the unit, leave-one-set-out, 73 features).
+- How much each set differs from v64 (median of the others; z = v64's distance from the others' centre
+  over the largest distance of a real set from the rest).
+- A real set used as a pseudo-model also passes the lenient rule (both instruments, or both halves) on
+  about 22 of 72 features. So the evidence is in the features where all 7 sets lie on one side of v64
+  and v64 counts in all 12 reduced pools, which a real set rarely does.
+- The three instrument features that hold:
+  1. The partials' levels move as one block. AM coherence: median pairwise r 0.77-0.98 against
+     0.19-0.74; first component 0.79-0.97 against 0.40-0.71; z 1.70 (alto) and 1.64-1.89 (tenor);
+     7 of 7 sets. Not noise near the partials (top-SNR takes read 0.71 and 0.45), not the room (anechoic
+     Iowa 0.42). The total level is 1-11 dB steadier at 3-20 Hz in all 7 sets.
+  2. The cycle's shape is too fixed. The partials' phases churn 3-16 dB less than in every set (z 1.35
+     and 1.04, both alto halves), and the partial frequencies move too much as one (first component
+     0.89-0.99 against 0.62-0.90). Cycle jitter itself is inside.
+  3. The breath noise has the wrong colour and is not gated by the period.
+     - It is 3.5-11.7 dB too strong at 225-560 Hz and 1-8 dB too weak above 1 kHz (7 of 7).
+     - Its share locked to the period is 0.05-0.24 against 0.13-0.46 (7 of 7; it holds on the tenor,
+       z 2.9, and not on the alto).
+- Recording, kept apart: v64 has a digital-silence floor where the takes sit 36-70 dB under the note.
+  That counts everywhere, but the cure is a recording floor, not the instrument. The room's T60 and the
+  edits are inside.
+- Not separating:
+  - the level-to-pitch coupling on held notes without vibrato (z 0.46 and 0.43);
+  - the alto's 0.8 dB steady deficit (z 0.53, matched by condition).
+- Not computable from the files: v64's spread from seed to seed (one render per cell) and the key noise.
+
 ## Round 32: the register vents from the sources (Python only, 2026-12-26)
 
 **1. The base bore is a choice made after the table was seen.** Round 31's rule (fewest failing cells)
