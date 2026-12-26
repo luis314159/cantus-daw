@@ -89,7 +89,10 @@ impl Picture {
                     self.cut[i] = tel[t::REDUCTION + j].max(0.0);
                 }
             }
-            self.most = tel[t::MAX_REDUCTION].max(0.0);
+            // The most cut is the picture's own peak: the bars, the shaved spectrum and the
+            // ring's sentence read the same points (the engine's whole-band figure can stand
+            // over a peak no display point shows).
+            self.most = self.cut.iter().fold(0.0f32, |a, c| a.max(*c));
             self.in_peak = tel[t::IN_PEAK];
             self.out_peak = tel[t::OUT_PEAK];
         } else {
@@ -134,8 +137,8 @@ impl Picture {
             *d = s.max(0.0);
         }
         self.frames = tel[t::FRAMES];
-        self.most = tel[t::MAX_REDUCTION].max(0.0);
-        self.held = self.most.max(cut.iter().fold(0.0, |m, c| m.max(*c)));
+        self.most = self.cut.iter().fold(0.0f32, |a, c| a.max(*c));
+        self.held = self.most;
         self.hold = 1.0;
         self.latency = tel[t::LATENCY];
         self.quality = (tel[t::QUALITY].max(0.0) as usize).min(2);
@@ -186,6 +189,24 @@ mod tests {
             let mine = (0..t::PER_PAGE).any(|j| page_point(2, j) == Some(i));
             assert_eq!(pic.level[i], if mine { -20.0 } else { -30.0 }, "point {i}");
         }
+    }
+
+    #[test]
+    fn the_most_cut_is_the_pictures_own_peak() {
+        let mut pic = Picture::default();
+        for p in 0..t::PAGES {
+            let mut tel = page(p, p as f32 + 1.0, -30.0, 1.0);
+            // The engine's whole-band figure over every point the picture shows.
+            tel[t::MAX_REDUCTION] = 9.0;
+            if p == 3 {
+                tel[t::REDUCTION + 2] = 4.5;
+            }
+            pic.update(&tel, 1.0 / 60.0);
+        }
+        let peak = pic.cut.iter().fold(0.0f32, |a, c| a.max(*c));
+        assert_eq!(peak, 4.5);
+        assert_eq!(pic.most, peak);
+        assert_eq!(pic.held, peak);
     }
 
     #[test]

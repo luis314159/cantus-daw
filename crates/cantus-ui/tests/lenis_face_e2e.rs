@@ -435,7 +435,6 @@ fn the_bench_holds_every_control_and_the_menu_keeps_the_face_chosen() {
 /// most with the law's numbers; stopped, the picture settles and the face rests.
 #[test]
 fn the_bench_reads_what_the_engine_runs() {
-    use cantus_dsp::lenis::detect;
     use cantus_ui::views::fx::unit_view::set_view;
     let _t = turn();
     set_view("lenis", "banco");
@@ -461,14 +460,43 @@ fn the_bench_reads_what_the_engine_runs() {
     r.frames(4);
     assert!(r.has("Waiting for a signal"), "nothing heard yet");
     assert!(!r.app.fx.lenis.pic.moving(), "at rest before the music");
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
-    for _ in 0..90 {
-        loud = loud.max(heard(&mut proc, 6));
+    let mut last_bar = 0.0f32;
+    for i in 0..90 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (90 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(
         r.app.fx.lenis.pic.moving(),
         "playing: the face wants frames"
@@ -483,24 +511,27 @@ fn the_bench_reads_what_the_engine_runs() {
         "the engine cuts: {now:?}"
     );
     assert!(!r.has("Waiting for a signal"));
-    // The ring cut most, in the law's own numbers.
-    let ring = now.ring.expect("a ring the law cuts");
-    let spec = r.app.project().effect(r.strip, r.fx).unwrap().spec.clone();
-    let set = cantus_engine::fx::lenis::settings(&spec);
-    let want = detect::reduction_db(
-        ring.over,
-        detect::threshold_db(set.selectivity),
-        set.depth * detect::focus_weight(&set, ring.hz),
-        set.mode,
-    );
-    assert!((ring.cut - want).abs() < 1e-4, "{ring:?} against {want}");
-    assert!(ring.cut > 0.0 && ring.cut <= ring.over, "{ring:?}");
+    // The ring cut most: one peak of one frame — the sentence names the point the lane's
+    // tallest bar stands on, with that bar's cut, and Most cut reads the same peak.
+    let ring = now.ring.expect("a ring the engine cuts");
+    let cut = r.app.fx.lenis.pic.cut;
+    let peak = cut.iter().fold(0.0f32, |a, c| a.max(*c));
+    assert!(ring.cut > 0.0, "{ring:?}");
+    assert_eq!(ring.cut, peak, "the ring is the tallest bar: {ring:?}");
+    assert_eq!(cut[ring.i], ring.cut, "{ring:?}");
+    assert!(ring.over.is_finite(), "{ring:?}");
+    let cut_words = format!("{:.1} dB of it taken off", ring.cut);
     assert!(
-        r.all().iter().any(|w| w.contains("dB over the outline:")),
-        "the ring named: {:?}",
+        r.all()
+            .iter()
+            .any(|w| w.contains("dB over the outline:") && w.contains(&cut_words)),
+        "the ring named with its bar's cut ({cut_words}): {:?}",
         r.all()
     );
-    assert!(now.most > 0.0, "the most cut read: {now:?}");
+    assert_eq!(
+        now.most, ring.cut,
+        "Most cut reads the frame's peak, the ring's: {now:?}"
+    );
 
     // Stopped: the picture settles; past it the face holds and rests.
     r.app.toggle_play();

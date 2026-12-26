@@ -62,41 +62,38 @@ pub struct Ring {
     pub cut: f32,
 }
 
-/// The law on the picture: the outline, the threshold over it, the cut it asks for at each
-/// point, and the ring it cuts most.
+/// The law on the picture: the outline, the threshold over it, and the ring cut most — where
+/// the picture's cut stands highest (the bar the lane draws tallest), how far it stands over
+/// the outline there, and that cut: the sentence, the bars, the shaved spectrum and the Most
+/// cut readout name one peak of one frame.
 #[derive(Clone, Debug)]
 pub struct Law {
     pub outline: [f32; DISPLAY],
     pub threshold: f32,
-    pub cut: [f32; DISPLAY],
     pub ring: Option<Ring>,
 }
 
 impl Law {
-    /// The law at `set` on the spectrum `level` (dBFS per display point).
-    pub fn of(set: &LenisSettings, level: &[f32; DISPLAY]) -> Law {
+    /// The law at `set` on the spectrum `level` (dBFS per display point) and the engine's
+    /// `cut` of each point (dB).
+    pub fn of(set: &LenisSettings, level: &[f32; DISPLAY], cut: &[f32; DISPLAY]) -> Law {
         let outline = outline(level, detect::envelope_octaves(set.sharpness));
         let threshold = detect::threshold_db(set.selectivity);
-        let mut cut = [0.0f32; DISPLAY];
         let mut ring: Option<Ring> = None;
-        for (i, c) in cut.iter_mut().enumerate() {
-            let hz = display_hz(i);
-            let over = level[i] - outline[i];
-            let depth = set.depth * detect::focus_weight(set, hz);
-            *c = detect::reduction_db(over, threshold, depth, set.mode);
-            if *c >= 0.05 && ring.is_none_or(|r| *c > r.cut) {
+        for i in 0..DISPLAY {
+            let c = cut[i];
+            if c >= 0.05 && ring.is_none_or(|r| c > r.cut) {
                 ring = Some(Ring {
                     i,
-                    hz,
-                    over,
-                    cut: *c,
+                    hz: display_hz(i),
+                    over: level[i] - outline[i],
+                    cut: c,
                 });
             }
         }
         Law {
             outline,
             threshold,
-            cut,
             ring,
         }
     }
@@ -230,11 +227,20 @@ pub(super) fn paint(
             ring(b, s, m, p, plot, pic, law, said.ring);
         }
     } else {
-        sans(11.5, p.g_dim).put(
+        // On a patch of glass: the grid's lines would run through the words.
+        let words = sans(11.5, p.g_dim);
+        let tw = text_w(b.ctx(), s, m, &words, Src::Key("lenis.d.rest"));
+        let (cx, cy) = ((PX0 + PX1) * 0.5, (SY0 + SY1) * 0.5 + 4.0);
+        b.rrect(
+            m.r(cx - tw * 0.5 - 8.0, cy - 10.0, tw + 16.0, 18.0),
+            3.0 * m.k,
+            Fill::Solid(p.glass),
+        );
+        words.put(
             b,
             s,
             m,
-            ((PX0 + PX1) * 0.5, (SY0 + SY1) * 0.5 + 4.0),
+            (cx, cy),
             PX1 - PX0,
             Align2::CENTER_CENTER,
             Src::Key("lenis.d.rest"),

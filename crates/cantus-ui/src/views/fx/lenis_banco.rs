@@ -90,7 +90,7 @@ pub struct Now {
     pub ring: Option<Ring>,
     /// What the screen drew.
     pub drawn: Drawn,
-    /// The readouts: the most cut (dB, held) and the latency (ms).
+    /// The readouts: the most cut in the frame shown (dB, the ring's) and the latency (ms).
     pub most: f32,
     pub latency_ms: f32,
 }
@@ -168,7 +168,8 @@ const SHARP: Kn = Kn {
     key: "sharp",
     label: "lenis.l.sharp",
     cx: 1066.0,
-    top: 346.0,
+    // 1.5 over the board's 346: the names keep 0.2 em from the cap's notch at 12 o'clock.
+    top: 344.5,
     cy: 390.0,
     r: 27.0,
     well_y: 430.0,
@@ -254,7 +255,7 @@ pub(super) fn body_ui(
     // What the controls set, drawn.
     let set = cantus_engine::fx::lenis::settings(host.spec());
     st.words.update(&set, sr);
-    let law = Law::of(&set, &st.pic.level);
+    let law = Law::of(&set, &st.pic.level, &st.pic.cut);
     let latency_ms = cantus_dsp::lenis::latency_for(&set, sr) as f32 / sr * 1000.0;
     st.banco.ring_words(&law);
     for (n, at) in st.grips.nodes.iter_mut().enumerate() {
@@ -303,14 +304,16 @@ pub(super) fn body_ui(
             (st.band, hot),
             &said,
         );
-        readouts(b, &s, &m, &p, st.pic.held, latency_ms, &mut hits);
+        // Most cut reads the frame the bars, the shaved spectrum and the ring's sentence
+        // read: its peak, not a held one that a later frame's sentence would contradict.
+        readouts(b, &s, &m, &p, st.pic.most, latency_ms, &mut hits);
         sockets(b, &s, &m, &p, &st.pic);
     });
     st.banco.hits = hits;
     st.banco.now = Now {
         ring: law.ring,
         drawn,
-        most: st.pic.held,
+        most: st.pic.most,
         latency_ms,
     };
     if st.pic.moving() {
@@ -722,7 +725,7 @@ fn row_keys(
         } else {
             egui::WidgetType::RadioButton
         };
-        resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, frame::tr(*word)));
+        resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, frame::tr(word)));
         let learnt = controls::stepped_offer(ui, s, host, row.key, name, &resp);
         if resp.clicked() && !learnt {
             if single {
@@ -755,7 +758,7 @@ fn row_keys(
     });
 }
 
-/// The readouts behind smoked glass: the most cut now (held a second) and the latency.
+/// The readouts behind smoked glass: the most cut in the frame shown and the latency.
 #[allow(clippy::too_many_arguments)]
 fn readouts(
     b: &mut Brush,
