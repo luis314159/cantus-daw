@@ -385,7 +385,6 @@ def screen(s, x, y, w, h):
     s.line(gx0, round(mid) + 0.5, gx1, round(mid) + 0.5, GRID_HI, 1, cap="butt")
 
     # now: the stem of each repeat lit up to what it carries at this moment
-    glow = bloom(s, 3.2)
     for n in range(0, shown + 1):
         xx = X(n * TS)
         lim = 0 if n == 0 else each * (n - 1)
@@ -395,9 +394,6 @@ def screen(s, x, y, w, h):
             sg = -1 if up else 1
             s.line(xx, mid, xx, mid + sg * H(lim), DRY if n == 0 else CORAL, 1.4, op=0.55)
             if H(now) > 1:
-                s.raw(f'<g filter="{glow}">')
-                s.line(xx, mid, xx, mid + sg * H(now), c if n == 0 else CORAL, 5, op=0.8, cap="butt")
-                s.raw("</g>")
                 s.line(xx, mid, xx, mid + sg * H(now), c, 3, cap="butt")
             if n and not (up and n in (1, 3)):
                 s.circle(xx, mid + sg * H(lim), 2.6, fill=mix(CORAL, "#e79a7c", min(1.0, (n - 1) / 5)))

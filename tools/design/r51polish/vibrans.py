@@ -47,11 +47,11 @@ THEMES = {
 }
 WORDS = {
     "en": dict(name="Vibrans vibrato", where="(Insert 3 · Strip 6 · Chords)", preset="Default", status="Point at a control to see what it does", lat="No latency",
-               out="OUT", title="Pitch on a held note", l="Left", r="Right", dry="Dry", heard="Note heard", cents="cents", on="Note on", rise="Rise",
+               out="OUT", title="Pitch on a held note", l="Left", r="Right", dry="Dry", heard="Note heard", cents="cents", on="Note on", rise="Rise", cycle="One cycle", dotted="D",
                rate="Rate", depth="Depth", boxes=("Motion", "Vibrato", "Output"), clock="Clock", free="Free", sync="Sync", shape="Shape",
                shapes=("Sine", "Triangle"), stereo="Stereo", mix="Mix", level="Output", idle="Depth is 0 ct: the sound passes untouched"),
     "es": dict(name="Vibrans vibrato", where="(Inserto 3 · Canal 6 · Acordes)", preset="Predeterminado", status="Señala un control para ver qué hace", lat="Sin latencia",
-               out="SAL", title="Tono de una nota sostenida", l="Izquierdo", r="Derecho", dry="Directo", heard="Nota que suena", cents="cents", on="Nota",
+               out="SAL", title="Tono de una nota sostenida", l="Izquierdo", r="Derecho", dry="Directo", heard="Nota que suena", cents="cents", on="Nota", cycle="Un ciclo", dotted="P",
                rise="Subida", rate="Velocidad", depth="Profundidad", boxes=("Movimiento", "Vibrato", "Salida"), clock="Reloj", free="Libre",
                sync="Tempo", shape="Forma", shapes=("Seno", "Triángulo"), stereo="Estéreo", mix="Mezcla", level="Salida",
                idle="Profundidad en 0 ct: el sonido pasa intacto"),
@@ -259,7 +259,7 @@ def lcd(s):
         c = q * g.cents
         s.text(PX0 - 10, yy + 4, "0" if q == 0 else f"{'+' if c > 0 else '−'}{abs(c):.0f}", 11, T.AX, MONO, 500, "end")
     s.text(PX0 - 10, y + 22, W.cents, 11, T.AX, SANS, 400, "end")
-    step = next(v for v in (.1, .2, .25, .5, 1, 2, 5) if (g.total - g.lead) / v <= 7.2)
+    step = next(v for v in (.1, .2, .25, .5, 1, 2, 5, 10, 20, 30, 60) if (g.total - g.lead) / v <= 7.2)
     n = 0
     while n * step <= g.total - g.lead + 1e-6:
         t = n * step
@@ -303,7 +303,7 @@ def lcd(s):
     # the note's start
     s.line(g.x(0), CY - H, g.x(0), CY + H + 6, T.L_INK, 1.2, op=.75, dash="3 3.5", cap="butt")
     close(s)
-    label(s, g.x(0) + 8, CY + H - 8, W.on, "start", 11, T.AX)
+    label(s, g.x(0) - 8, CY + H - 8, W.on, "end", 11, T.AX)  # before the note, where the ribbon is flat
     if P.depth <= 0:
         s.text((g.x(0) + PX1) / 2, 90, W.idle, 12, T.L_INK, SANS, 400, "middle")
         handle(s, g)
@@ -340,7 +340,8 @@ def measures(s, g):
     """The three measures in one line over the note: the rise, one cycle, the depth."""
     ly, ty = 100, 90
     a, b = g.x(g.a), g.x(g.b)
-    cyc = [(W.rate, DIVS[P.div], ""), ("", f"{1000 / g.f:.0f}", "ms")] if P.sync else [(W.rate, f"{1000 / g.f:.0f}", "ms")]
+    long = (f"{1000 / g.f:.0f}", "ms") if 1000 / g.f < 9999.5 else (f"{1 / g.f:.1f}", "s")
+    cyc = [(W.cycle, DIVS[P.div].replace("D", W.dotted), ""), ("", *long)] if P.sync else [(W.cycle, *long)]
     items = [("cycle", (a + b) / 2, cyc), ("depth", g.dx, [(W.depth, f"±{P.depth:.0f}", "ct")])]
     if g.rise > 0:
         items.append(("rise", (g.x(0) + g.x(g.rise)) / 2, [(W.rise, f"{P.rise:.0f}", "ms")]))
@@ -424,7 +425,7 @@ def glass(s):
     label(s, RATE_X, NAME_Y, W.rate, size=12)
     if P.sync:
         knob(s, RATE_X, 40, P.div / 16, tuple((i / 16, DIVS[i]) for i in (0, 3, 8, 14, 16)), 16)
-        well(s, RATE_X, 96, DIVS[P.div], "", 16, 26)
+        well(s, RATE_X, 96, DIVS[P.div].replace("D", W.dotted), "", 16, 26)
     else:
         at = lambda v: math.log(v / .2) / math.log(75)  # noqa: E731
         knob(s, RATE_X, 40, at(P.rate), ((0, "0.2"), (at(.5), "0.5"), (at(2), "2"), (at(5), "5"), (1, "15")))
