@@ -26,6 +26,7 @@ type Body = (Color32, f32, f32, f32);
 
 /// One body of a hit from board x `x`, `wide` to the next repeat, falling from `db` dB in the
 /// upper lane or the lower, its edge over it.
+#[allow(clippy::too_many_arguments)]
 fn body(b: &mut Brush, m: &Map, p: &DelayInk, x: f32, wide: f32, db: f32, up: bool, c: Body) {
     let (color, head, foot, edge) = c;
     let sign = if up { -1.0 } else { 1.0 };

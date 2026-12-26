@@ -84,9 +84,9 @@ pub(super) fn interact(
     bpm: f64,
 ) -> Option<Grip> {
     let x = time_x(g, ds);
-    let around = |(x, y): (f32, f32)| m.r(x - 12.0, y - 12.0, 24.0, 24.0);
-    tape.hits.time_handle = around((x, TOP));
-    tape.hits.fb_handle = ring(g, ds).map_or(Rect::NOTHING, around);
+    tape.hits.time_handle = m.r(x - 12.0, TOP - 12.0, 24.0, 24.0);
+    tape.hits.fb_handle =
+        ring(g, ds).map_or(Rect::NOTHING, |(x, y)| m.r(x - 12.0, y - 12.0, 24.0, 24.0));
     tape.hits.play_head = m.r(x - 12.0, HEADS, 24.0, OXIDE1 - HEADS);
     let mut hot = tape.drag.map(|d| d.grip);
     for (grip, r, id) in [
