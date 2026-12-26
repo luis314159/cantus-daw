@@ -359,7 +359,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         crate::kit::skin::of_instrument(spec.kind)
     };
     let shell = Shell::new(("inst", track.0)).skin(skin);
-    let k = shell.scale(ctx);
+    let k = crate::views::device_chrome::fit_scale(ctx, &shell, editor_size(spec.kind));
     let size = editor_size(spec.kind) * k;
     // The narrowest window it allows stays the shell's three quarters (it scrolls there).
     let least = shell::INSTRUMENT * 0.75 * k;
@@ -434,6 +434,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         .default_size(size)
         .min_size(least)
         .whole_size(size)
+        .scale(shell.chosen_scale(ctx), k)
         .hue(hue(spec.kind))
         .show(ctx, |ui| {
             let rect = ui.max_rect();
@@ -957,7 +958,8 @@ fn popups(
             v
         }
         Popup::Sizes => {
-            let now = shell.scale(ctx);
+            // The step chosen, not the one shown when the window is fitted to the screen.
+            let now = shell.chosen_scale(ctx);
             percents
                 .iter()
                 .zip(shell::SCALES)

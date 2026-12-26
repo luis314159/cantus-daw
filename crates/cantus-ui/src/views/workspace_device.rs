@@ -99,6 +99,15 @@ pub struct Entry {
     /// The layer it was drawn on last (a floating tab's window, an effect's area): what
     /// [`keep_pinned_above`] orders.
     pub layer: Option<LayerId>,
+    /// r51:faces7 — the scale chosen for it (zero: not said yet) and the one it shows at;
+    /// how many times larger a change of the first asks its window to be and nobody has
+    /// carried out ([`take_rescale`]), and how far under the choice it showed before that;
+    /// the body last asked for so with the one it got ([`resize_by`]).
+    scale: f32,
+    shown_at: f32,
+    rescale: f32,
+    short_by: f32,
+    sized: Option<(Vec2, Vec2)>,
 }
 
 /// A change of place the workspace carries out on a device's tab.
@@ -186,7 +195,25 @@ impl Entry {
             raise: false,
             pinned: false,
             layer: None,
+            scale: 0.0,
+            shown_at: 1.0,
+            rescale: 1.0,
+            short_by: 1.0,
+            sized: None,
         }
+    }
+
+    /// The scale `k` is chosen for it now, shown at `at` (less where the screen has no room):
+    /// whether the choice is another, kept until its window takes it.
+    fn note_scale(&mut self, k: f32, at: f32) -> bool {
+        let was = std::mem::replace(&mut self.scale, k);
+        let was_at = std::mem::replace(&mut self.shown_at, at);
+        let changed = was > 0.0 && k != was;
+        if changed {
+            self.short_by = was / was_at.max(0.01);
+            self.rescale *= k / was;
+        }
+        changed
     }
 }
 
@@ -626,6 +653,52 @@ pub fn set_maximised(ctx: &Context, key: DeviceKey, on: bool, restore: Option<Re
     });
 }
 
+// ---- the scale chosen on an editor's menu or by its grip (r51:faces7) ----------------------
+
+/// The scale chosen for an area-hosted device, which sizes itself by it: whether it has
+/// changed since the last frame.
+pub fn note_scale(ctx: &Context, key: DeviceKey, k: f32) -> bool {
+    with_registry(ctx, |r| r.get_mut(key).is_some_and(|e| e.note_scale(k, k)))
+}
+
+/// How many times larger the scale chosen for a tab asks its window to be, once.
+pub fn take_rescale(ctx: &Context, key: DeviceKey) -> Option<f32> {
+    let by = with_registry(ctx, |r| {
+        r.get_mut(key)
+            .map(|e| std::mem::replace(&mut e.rescale, 1.0))
+    });
+    by.filter(|by| (by - 1.0).abs() > 1e-4)
+}
+
+/// Where a maximised device floats when it is restored.
+pub fn restore_to(ctx: &Context, key: DeviceKey) -> Option<Rect> {
+    with_registry(ctx, |r| r.get(key).and_then(|e| e.restore))
+}
+
+/// The body a window of `now` takes when it is to be `by` times as large, in `room`: that, or
+/// where it does not fit the largest of its shape that does, with its editor whole in it. The
+/// size asked for is kept, not the one that fitted: 200 % on a small screen and back to 100 %
+/// is the first size (as it is for one that opened already short of its scale). A window
+/// resized by hand since goes from what it is.
+pub fn resize_by(ctx: &Context, key: DeviceKey, now: Vec2, by: f32, room: Vec2) -> Vec2 {
+    with_registry(ctx, |r| {
+        let Some(e) = r.get_mut(key) else {
+            return now;
+        };
+        let from = match e.sized {
+            Some((asked, got)) if (got - now).abs().max_elem() < 2.0 => asked,
+            Some(_) => now,
+            None => now * e.short_by,
+        };
+        let asked = from * by;
+        let fit = (room.x / asked.x).min(room.y / asked.y).min(1.0);
+        let whole = asked.min(e.default_size);
+        let got = (asked * fit).max(whole).min(room);
+        e.sized = Some((asked, got));
+        got
+    })
+}
+
 // ---- pinned devices (round 42, ADR 0161) --------------------------------------------------
 
 /// Whether the device is pinned.
@@ -836,6 +909,7 @@ pub struct DeviceWindow<'open> {
     default_size: Vec2,
     min_size: Vec2,
     whole_size: Vec2,
+    scale: Option<(f32, f32)>,
     hue: Option<Function>,
 }
 
@@ -848,8 +922,16 @@ impl<'open> DeviceWindow<'open> {
             default_size: Vec2::new(880.0, 560.0),
             min_size: Vec2::new(480.0, 320.0),
             whole_size: Vec2::ZERO,
+            scale: None,
             hue: None,
         }
+    }
+
+    /// The scale chosen for it and the one it is shown at: its floating window grows and
+    /// shrinks with the first.
+    pub fn scale(mut self, chosen: f32, shown: f32) -> Self {
+        self.scale = Some((chosen, shown));
+        self
     }
 
     /// The least it lays itself out uncut in, when that is more than its `min_size`: the
@@ -931,6 +1013,10 @@ impl<'open> DeviceWindow<'open> {
             e.default_size = self.default_size;
             e.min_size = self.min_size;
             e.whole_size = self.whole_size;
+            if let Some((k, at)) = self.scale {
+                // The workspace resizes its window on the next frame.
+                fresh |= e.note_scale(k, at);
+            }
             if e.closed {
                 None
             } else {
@@ -980,6 +1066,38 @@ mod tests {
         ctx.run_ui(Default::default(), |ui| f(ui))
             .textures_delta
             .clear();
+    }
+
+    /// r51:faces7 — 100 → 200 → 100 % is the first size where 200 % did not fit; a window
+    /// resized by hand in between goes from what it is.
+    #[test]
+    fn a_window_s_size_follows_the_scale_and_comes_back() {
+        let ctx = Context::default();
+        with_registry(&ctx, |r| {
+            r.entry(7, 0, false).0.default_size = Vec2::new(1000.0, 600.0);
+        });
+        let room = Vec2::new(1500.0, 1100.0);
+        let first = Vec2::new(1010.0, 610.0);
+        assert!(!note_scale(&ctx, 7, 1.0), "said for the first time");
+        assert!(note_scale(&ctx, 7, 2.0));
+        assert_eq!(take_rescale(&ctx, 7), Some(2.0));
+        assert_eq!(take_rescale(&ctx, 7), None, "once");
+        let big = resize_by(&ctx, 7, first, 2.0, room);
+        assert!((big.x - 1500.0).abs() < 0.01 && big.y < 1100.0, "{big:?}");
+        let back = resize_by(&ctx, 7, big, 0.5, room);
+        assert!((back - first).length() < 0.01, "{back:?}");
+        let hand = resize_by(&ctx, 7, Vec2::new(1200.0, 700.0), 0.5, room);
+        assert_eq!(hand, Vec2::new(600.0, 350.0));
+        // Opened at 200 % where 150 % fits: 100 % is two thirds of it, not half.
+        with_registry(&ctx, |r| {
+            let e = r.entry(8, 0, false).0;
+            e.default_size = Vec2::new(1000.0, 600.0);
+            assert!(!e.note_scale(2.0, 1.5));
+            assert!(e.note_scale(1.0, 1.0));
+        });
+        let by = take_rescale(&ctx, 8).unwrap();
+        let first = resize_by(&ctx, 8, Vec2::new(1500.0, 900.0), by, room);
+        assert!((first - Vec2::new(1000.0, 600.0)).length() < 0.01);
     }
 
     #[test]

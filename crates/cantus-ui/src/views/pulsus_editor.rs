@@ -300,7 +300,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
     };
     let shell =
         Shell::new(("pulsus", track.0)).skin(crate::kit::skin::of(crate::kit::skin::Unit::Pulsus));
-    let k = shell.scale(ctx);
+    let k = crate::views::device_chrome::fit_scale(ctx, &shell, shell::INSTRUMENT);
     let size = shell::INSTRUMENT * k;
     let track_name = app
         .project()
@@ -363,6 +363,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         .open(&mut open)
         .default_size(size)
         .min_size(size * 0.75)
+        .scale(shell.chosen_scale(ctx), k)
         .hue(HUE)
         .show(ctx, |ui| {
             let rect = ui.max_rect();
@@ -541,7 +542,8 @@ fn popups(
                 .collect()
         }
         Popup::Sizes => {
-            let now = shell.scale(ctx);
+            // The step chosen, not the one shown when the window is fitted to the screen.
+            let now = shell.chosen_scale(ctx);
             percents
                 .iter()
                 .zip(shell::SCALES)

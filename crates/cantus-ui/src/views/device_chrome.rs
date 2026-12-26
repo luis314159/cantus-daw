@@ -308,15 +308,58 @@ impl Workspace {
             })
             .collect();
         for (key, path) in tabs {
+            // r51:faces7 — the scale chosen for it: a docked one keeps its leaf.
+            let by = device::take_rescale(ctx, key);
             if device::is_maximised(ctx, key) {
+                if let (Some(by), Some(was)) = (by, device::restore_to(ctx, key)) {
+                    let to = self.rescaled(ctx, key, path, was, by, area);
+                    device::set_maximised(ctx, key, true, Some(to.unwrap_or(was)));
+                }
                 continue;
             }
             if path.surface.is_main() {
                 device::forget_place(ctx, key);
-            } else if let Some(r) = self.float_rect(ctx, path) {
-                device::remember_place(ctx, key, r);
+            } else if let Some(was) = self.float_rect(ctx, path) {
+                let to = by.and_then(|by| self.rescaled(ctx, key, path, was, by, area));
+                if let Some(to) = to {
+                    if let Some(w) = self.dock.get_window_state_mut(path.surface) {
+                        w.set_size(to.size());
+                    }
+                    if to.min != was.min {
+                        device::settle(ctx, key, to.min);
+                    }
+                    ctx.request_repaint();
+                }
+                device::remember_place(ctx, key, to.unwrap_or(was));
             }
         }
+    }
+
+    /// r51:faces7 — where the floating tab at `path`, at `was`, goes when it is to be `by`
+    /// times as large: from its corner, or as far from it as keeps the window inside `area`,
+    /// and no larger than that. `None` beside other areas in one window: its size is theirs
+    /// too.
+    fn rescaled(
+        &self,
+        ctx: &Context,
+        key: DeviceKey,
+        path: egui_dock::TabPath,
+        was: Rect,
+        by: f32,
+        area: Rect,
+    ) -> Option<Rect> {
+        let node = path.node_path();
+        let beside = |p: egui_dock::TabPath| p.surface == path.surface && p.node_path() != node;
+        if self.dock.iter_all_tabs().any(|(p, _)| beside(p)) {
+            return None;
+        }
+        // The tab bar over the body, and the window's frame round both.
+        let bar = self.float_rect(ctx, path)?.size() - device::shown(ctx, key)?.0.size();
+        let edge = frame_of(ctx) + Vec2::splat(CLEAR);
+        let room = (area.size() - edge - bar).max(Vec2::splat(1.0));
+        let size = device::resize_by(ctx, key, was.size() - bar, by, room) + bar;
+        let far = area.max - size - edge + Vec2::splat(0.5 * CLEAR);
+        Some(Rect::from_min_size(was.min.min(far).max(area.min), size))
     }
 
     /// Float `pane` in a fresh window at `rect`. A window that already floats is made
@@ -354,20 +397,7 @@ impl Workspace {
             let leaf = self.dock.leaf(path.node_path()).ok()?.rect;
             let short = !leaf.is_positive() || leaf.height() < whole.y || leaf.width() < whole.x;
             (short && area.is_positive()).then(|| {
-                // The window around the body: its frame's margins and its tab bar (the
-                // body is the size the device asked for, not the window).
-                let m = ctx.global_style().spacing.window_margin;
-                let tab = super::workspace_skin::dock_style(
-                    &Style::current(),
-                    &ctx.global_style(),
-                    ctx.pixels_per_point(),
-                )
-                .tab_bar
-                .height;
-                // (and the frame's stroke, with room to spare: a body a point short of its whole
-                // size scrolls, and its scroll bars take more).
-                let stroke = 2.0 * ctx.global_style().visuals.window_stroke.width + 12.0;
-                let around = Vec2::new(m.sum().x + stroke, m.sum().y + tab + stroke);
+                let around = around(ctx);
                 // Inside the workspace's area (on the screen the window is on); a device
                 // whose whole size is more than that scrolls, as it does docked.
                 let size = (size + around)
@@ -391,6 +421,37 @@ impl Workspace {
             device::settle(ctx, key, rect.min);
         }
     }
+}
+
+/// A floating window's frame: its margins and its stroke, both sides.
+fn frame_of(ctx: &Context) -> Vec2 {
+    let style = ctx.global_style();
+    style.spacing.window_margin.sum() + Vec2::splat(2.0 * style.visuals.window_stroke.width)
+}
+
+/// The window around a device's body when it first floats: its frame and its tab bar (the body
+/// is the size the device asked for, not the window), with room to spare (a body a point short
+/// of its whole size scrolls, and its scroll bars take more).
+fn around(ctx: &Context) -> Vec2 {
+    let s = Style::current();
+    let style = ctx.global_style();
+    let dock = super::workspace_skin::dock_style(&s, &style, ctx.pixels_per_point());
+    frame_of(ctx) + Vec2::new(12.0, 12.0 + dock.tab_bar.height)
+}
+
+/// What a window grown by its scale leaves of the workspace, both sides together.
+const CLEAR: f32 = 8.0;
+
+/// r51:faces7 — the scale a tab's editor, `designed` points at 100 %, is drawn at: the one
+/// chosen, or the largest under it at which its window fits the workspace. Never under 100 %
+/// for want of room: there its view scrolls.
+pub fn fit_scale(ctx: &Context, shell: &crate::kit::shell::Shell, designed: Vec2) -> f32 {
+    let area = device::workspace_area(ctx).filter(|_| shell.chosen_scale(ctx) > 1.0);
+    let room = area.map_or(Vec2::INFINITY, |a| {
+        (a.size() - around(ctx) - Vec2::splat(CLEAR)).max(designed)
+    });
+    shell.fit_within(ctx, designed, room);
+    shell.scale(ctx)
 }
 
 impl Workspace {
