@@ -121,169 +121,194 @@ const fn kn<const W: u32>(
 pub const KNOBS: [Knob; 27] = [
     kn::<78>(
         "shim",
-        (80.0, 512.0, 31.0),
+        (71.0, 512.0, 31.0),
         "caelum.l.amount",
         "face.caelum.shim_tip",
     ),
     kn::<70>(
         "pa",
-        (168.0, 512.0, 21.0),
+        (155.0, 512.0, 21.0),
         "caelum.l.first",
         "face.caelum.pa_tip",
     ),
     kn::<70>(
         "pb",
-        (244.0, 512.0, 21.0),
+        (231.0, 512.0, 21.0),
         "caelum.l.second",
         "face.caelum.pb_tip",
     ),
     kn::<70>(
         "pblvl",
-        (320.0, 512.0, 21.0),
+        (307.0, 512.0, 21.0),
         "face.caelum.level2",
         "face.caelum.pblvl_tip",
     ),
     kn::<68>(
         "slo",
-        (406.0, 512.0, 21.0),
+        (398.0, 512.0, 21.0),
         "caelum.l.lowcut",
         "face.caelum.slo_tip",
     ),
     kn::<68>(
         "shi",
-        (482.0, 512.0, 21.0),
+        (474.0, 512.0, 21.0),
         "caelum.l.highcut",
         "face.caelum.shi_tip",
     ),
     kn::<62>(
         "mdepth",
-        (57.0, 718.0, 24.0),
+        (63.0, 718.0, 24.0),
         "caelum.l.depth",
         "face.caelum.mdepth_tip",
     ),
     kn::<62>(
         "mrate",
-        (125.0, 718.0, 24.0),
+        (130.0, 718.0, 24.0),
         "caelum.l.rate",
         "face.caelum.mrate_tip",
     ),
     kn::<62>(
         "bloom",
-        (192.0, 718.0, 24.0),
+        (197.0, 718.0, 24.0),
         "caelum.l.bloom",
         "face.caelum.bloom_tip",
     ),
     kn::<62>(
         "duck",
-        (272.0, 718.0, 24.0),
+        (276.0, 718.0, 24.0),
         "caelum.l.range",
         "face.caelum.duck_tip",
     ),
     kn::<62>(
         "dthr",
-        (344.0, 718.0, 24.0),
+        (343.0, 718.0, 24.0),
         "caelum.l.threshold",
         "face.caelum.dthr_tip",
     ),
     kn::<62>(
         "datt",
-        (414.0, 718.0, 24.0),
+        (410.0, 718.0, 24.0),
         "caelum.l.attack",
         "face.caelum.datt_tip",
     ),
     kn::<62>(
         "drel",
-        (482.0, 718.0, 24.0),
+        (477.0, 718.0, 24.0),
         "caelum.l.release",
         "face.caelum.drel_tip",
     ),
     kn::<84>(
         "decay",
-        (612.0, 440.0, 31.0),
+        (598.0, 440.0, 31.0),
         "caelum.l.decay",
         "face.caelum.decay_tip",
     ),
     kn::<72>(
         "hhz",
-        (1176.0, 440.0, 19.0),
+        (1168.0, 440.0, 19.0),
         "caelum.l.high.short",
         "face.caelum.hhz_tip",
     ),
     kn::<66>(
         "hdec",
-        (1270.0, 440.0, 19.0),
+        (1275.0, 440.0, 19.0),
         "caelum.l.highdecay",
         "face.caelum.hdec_tip",
     ),
     kn::<72>(
         "lhz",
-        (1176.0, 557.0, 19.0),
+        (1168.0, 557.0, 19.0),
         "caelum.l.low.short",
         "face.caelum.lhz_tip",
     ),
     kn::<66>(
         "ldec",
-        (1270.0, 557.0, 19.0),
+        (1275.0, 557.0, 19.0),
         "caelum.l.lowdecay",
         "face.caelum.ldec_tip",
     ),
     kn::<70>(
         "size",
-        (590.0, 718.0, 24.0),
+        (591.0, 718.0, 24.0),
         "caelum.l.size",
         "face.caelum.size_tip",
     ),
     kn::<70>(
         "pre",
-        (682.0, 718.0, 24.0),
+        (685.0, 718.0, 24.0),
         "caelum.l.pre",
         "face.caelum.pre_tip",
     ),
     kn::<70>(
         "psync",
-        (774.0, 718.0, 24.0),
+        (779.0, 718.0, 24.0),
         "caelum.l.sync",
         "face.caelum.psync_tip",
     ),
     kn::<70>(
         "diff",
-        (866.0, 718.0, 24.0),
+        (873.0, 718.0, 24.0),
         "caelum.l.diffusion",
         "face.caelum.diff_tip",
     ),
     kn::<68>(
         "lcut",
-        (972.0, 718.0, 24.0),
+        (982.0, 718.0, 24.0),
         "caelum.l.lowcut",
         "face.caelum.lcut_tip",
     ),
     kn::<68>(
         "hcut",
-        (1048.0, 718.0, 24.0),
+        (1055.0, 718.0, 24.0),
         "caelum.l.highcut",
         "face.caelum.hcut_tip",
     ),
     kn::<68>(
         "width",
-        (1124.0, 718.0, 24.0),
+        (1128.0, 718.0, 24.0),
         "caelum.l.width",
         "face.caelum.width_tip",
     ),
     kn::<68>(
         "mix",
-        (1200.0, 718.0, 24.0),
+        (1201.0, 718.0, 24.0),
         "caelum.l.mix",
         "face.caelum.mix_tip",
     ),
     kn::<68>(
         "out",
-        (1276.0, 718.0, 24.0),
+        (1274.0, 718.0, 24.0),
         "caelum.l.output",
         "face.caelum.out_tip",
     ),
 ];
 
+/// The cards on the board.
+const CARDS: [(f32, f32, f32, f32); 6] = [
+    (16.0, 48.0, 508.0, 414.0),
+    (16.0, 470.0, 508.0, 202.0),
+    (16.0, 680.0, 508.0, 190.0),
+    (540.0, 402.0, 784.0, 270.0),
+    (540.0, 680.0, 384.0, 190.0),
+    (932.0, 680.0, 392.0, 190.0),
+];
+/// What a card keeps clear at its left and at its right.
+const MARGIN: f32 = 16.0;
+
 impl Knob {
+    /// Where its name `w` wide is centred (board): over the knob, or as near as its card's
+    /// margins let it (a long name at a card's end).
+    fn name_x(&self, w: f32) -> f32 {
+        let on = |r: &&(f32, f32, f32, f32)| {
+            (r.0..r.0 + r.2).contains(&self.cx) && (r.1..r.1 + r.3).contains(&self.top)
+        };
+        let Some((x, _, cw, _)) = CARDS.iter().find(on) else {
+            return self.cx;
+        };
+        let (lo, hi) = (x + MARGIN + w * 0.5, x + cw - MARGIN - w * 0.5);
+        self.cx.min(hi).max(lo)
+    }
+
     /// Its centre (board).
     fn c(&self) -> (f32, f32) {
         (self.cx, self.top + 30.0 + self.r)
@@ -425,14 +450,7 @@ pub fn body_ui(
 
 /// What is printed on the case and does not move: the cards, their names, their hairlines.
 fn printed(b: &mut Brush, s: &Style, m: &Map, p: &CaelumInk) {
-    for r in [
-        (16.0, 48.0, 508.0, 414.0),
-        (16.0, 470.0, 508.0, 202.0),
-        (16.0, 680.0, 508.0, 190.0),
-        (540.0, 402.0, 784.0, 270.0),
-        (540.0, 680.0, 384.0, 190.0),
-        (932.0, 680.0, 392.0, 190.0),
-    ] {
+    for r in CARDS {
         paint::card(b, m, p, r);
     }
     // The tank's switch stands on Space's heading row: its name ends beside it, the
@@ -441,24 +459,24 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &CaelumInk) {
     let tank = paint::text_w(b.ctx(), s, m, &sub, Src::Key("caelum.l.lines"));
     for ((x, y), w, key) in [
         ((32.0, 72.0), 476.0, "caelum.d.voices"),
-        ((32.0, 494.0), 314.0, "caelum.card.shimmer"),
-        ((32.0, 704.0), 184.0, "caelum.card.motion"),
-        ((240.0, 704.0), 268.0, "caelum.card.ducking"),
+        ((32.0, 494.0), 309.0, "caelum.card.shimmer"),
+        ((32.0, 704.0), 192.0, "caelum.card.motion"),
+        ((245.0, 704.0), 263.0, "caelum.card.ducking"),
         ((556.0, 426.0), 548.0, "caelum.d.decay"),
         (
             (556.0, 704.0),
-            764.0 - tank - 16.0 - 556.0,
+            760.0 - tank - 16.0 - 556.0,
             "caelum.card.space",
         ),
         ((948.0, 704.0), 360.0, "caelum.card.output"),
     ] {
         paint::title(b, s, m, p, (x, y), w, Src::Key(key));
     }
-    paint::divider(b, m, p, 363.0, 490.0, 658.0);
-    paint::divider(b, m, p, 228.0, 700.0, 856.0);
+    paint::divider(b, m, p, 353.0, 490.0, 658.0);
+    paint::divider(b, m, p, 236.5, 700.0, 856.0);
     paint::divider(b, m, p, 1118.0, 418.0, 658.0);
     let l = Align2::LEFT_CENTER;
-    paint::sub(b, s, m, p, (378.0, 494.0), l, Src::Key("face.caelum.tone"));
+    paint::sub(b, s, m, p, (364.0, 494.0), l, Src::Key("face.caelum.tone"));
     paint::sub(
         b,
         s,
@@ -469,7 +487,7 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &CaelumInk) {
         Src::Key("caelum.card.damping"),
     );
     let r = Align2::RIGHT_CENTER;
-    paint::sub(b, s, m, p, (764.0, 704.0), r, Src::Key("caelum.l.lines"));
+    paint::sub(b, s, m, p, (760.0, 704.0), r, Src::Key("caelum.l.lines"));
 }
 
 /// A knob on its parameter: the kit's cell with every gesture (drag, wheel, keys, typing,
@@ -498,7 +516,8 @@ fn cell(
         };
         let off = quiet || st.disabled;
         let name = sans(12.0, if off { p.dim } else { p.label });
-        let at = (kn.cx, kn.top + 10.0);
+        let w = paint::text_w(b.ctx(), s, m, &name, Src::Key(kn.label));
+        let at = (kn.name_x(w), kn.top + 10.0);
         name.put(b, s, m, at, 96.0, Align2::CENTER_CENTER, Src::Key(kn.label));
         let (cx, cy) = kn.c();
         let c = m.p(cx, cy);
@@ -540,7 +559,7 @@ fn cell(
 
 /// The tank's two pills: eight lines, sixteen.
 fn lines(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, m: &Map, p: &CaelumInk) -> [Rect; 2] {
-    let at = (772.0, 689.0, 140.0, 22.0);
+    let at = (768.0, 689.0, 140.0, 22.0);
     let chosen = usize::from(host.spec().get("lines") >= 0.5);
     let name = frame::tr("fx.caelum.lines");
     let mut hover = None;
@@ -668,6 +687,11 @@ fn rail_ui(
         } else {
             0.0
         };
+        // The last one's name ends at the rail's margin, in any language.
+        let name = word(11.0, 0.10);
+        let last = x + w
+            - MARGIN
+            - 0.5 * paint::text_w(b.ctx(), s, m, &name, Src::Key("caelum.d.ducking"));
         for (i, (label, col, lit)) in [
             ("caelum.d.input", p.lamp_in, input),
             ("caelum.d.ducking", p.lamp_duck, duck),
@@ -675,7 +699,7 @@ fn rail_ui(
         .into_iter()
         .enumerate()
         {
-            let lx = x + w - 150.0 + 88.0 * i as f32;
+            let lx = last - 88.0 * (1 - i) as f32;
             let c = Align2::CENTER_CENTER;
             word(11.0, 0.10).put(b, s, m, (lx, y + 18.0), 110.0, c, Src::Key(label));
             lamp(b, m, p, (lx, y + 34.0), col, lit);

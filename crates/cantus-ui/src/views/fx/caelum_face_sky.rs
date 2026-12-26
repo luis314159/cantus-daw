@@ -30,7 +30,7 @@ use std::fmt::Write as _;
 /// The glass on the board.
 pub const GLASS: (f32, f32, f32, f32) = (549.0, 57.0, 766.0, 268.0);
 /// The plot in it: the last eight seconds across, the scale up.
-const PLOT: (f32, f32, f32, f32) = (607.0, 1297.0, 123.0, 279.0);
+const PLOT: (f32, f32, f32, f32) = (607.0, 1299.0, 123.0, 279.0);
 /// A band's widest half, and the least room between two named pitches.
 const HALF: f32 = 18.0;
 const NAME_ROOM: f32 = 13.0;
@@ -201,7 +201,9 @@ pub fn show(
             tr("face.caelum.empty"),
         );
     }
-    // The frost last, when the words have taken their places: it grows round them.
+    keep_bands(&t, &a, tail, &lanes, half);
+    // The frost last, when the words have taken their places and the bands theirs: it grows
+    // round them.
     art::rime(b, g.shrink(1.0 * k), k, frozen, &t.kept.borrow());
 }
 
@@ -326,6 +328,23 @@ fn bands(b: &mut Brush, m: &Map, p: &CaelumInk, a: &Axes, tail: &Tail, lanes: &L
     }
 }
 
+/// The bands' places, from each one's first sound to the now: the frost stops short of them.
+fn keep_bands(t: &Glass<'_>, a: &Axes, tail: &Tail, lanes: &Lanes, half: f32) {
+    let k = t.m.k;
+    let n = tail.len();
+    for st in lanes.lo..=lanes.hi {
+        let Some(j) = (0..n).find(|j| tail.width(*j, st) > 0.0) else {
+            continue;
+        };
+        // Its halo and 4 points more.
+        let h = half * tail.peak(st) + 9.0 * k;
+        t.kept.borrow_mut().push(Rect::from_min_max(
+            pos2(a.x(j, n) - 4.0 * k, a.y(st as f32) - h),
+            pos2(a.x1 + 4.0 * k, a.y(st as f32) + h),
+        ));
+    }
+}
+
 /// One note's climb: dashed from where the oldest sound in sight came in (or from the
 /// glass's left edge when it was sounding already), at the rate the settings make.
 fn climb(b: &mut Brush, m: &Map, p: &CaelumInk, a: &Axes, tail: &Tail, rate: f32) {
@@ -435,11 +454,11 @@ fn words(
         let wide = t.put(
             b,
             &words,
-            (x + w - 18.0, y + 44.0),
+            (x + w - 16.0, y + 44.0),
             Align2::RIGHT_CENTER,
             text,
         );
-        let lx = x + w - 18.0 - wide;
+        let lx = x + w - 16.0 - wide;
         let ly = y + 40.0;
         b.dashed(
             &[t.m.p(lx - 26.0, ly), t.m.p(lx - 6.0, ly)],
@@ -450,7 +469,7 @@ fn words(
         );
     }
     // What is on now, from the right.
-    let mut rx = x + w - 18.0;
+    let mut rx = x + w - 16.0;
     let on = |key: &str| spec.get(key) >= 0.5;
     if on("freeze") {
         rx -= t.put(

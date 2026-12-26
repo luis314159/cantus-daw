@@ -349,18 +349,7 @@ pub fn caption(
         tr("caelum.l.first"),
         Signed(spec.get("pa"))
     );
-    let ink = if p.light { p.voice_paper } else { p.acc };
-    let first = Words::new(12.0, ink).strong();
-    first.put(
-        b,
-        s,
-        m,
-        (270.0, 452.0),
-        230.0,
-        Align2::RIGHT_CENTER,
-        Src::Str(buf),
-    );
-    buf.clear();
+    let cut = buf.len();
     let _ = write!(
         buf,
         "\u{b7} {} {} st, {} {:.0} %",
@@ -369,15 +358,20 @@ pub fn caption(
         tr("face.caelum.level"),
         100.0 * spec.get("pblvl")
     );
-    sans(12.0, p.label).put(
-        b,
-        s,
-        m,
-        (278.0, 452.0),
-        238.0,
-        Align2::LEFT_CENTER,
-        Src::Str(buf),
-    );
+    let (one, two) = buf.split_at(cut);
+    let ink = if p.light { p.voice_paper } else { p.acc };
+    let (first, second) = (Words::new(12.0, ink).strong(), sans(12.0, p.label));
+    let ctx = b.ctx().clone();
+    let wide = |w: &Words, t: &str| text_w(&ctx, s, m, w, Src::Str(t));
+    // The dot has the font's own space before it, as it has after it; the two voices
+    // together stand under the instrument's middle.
+    let space = wide(&second, "\u{b7} x") - wide(&second, "\u{b7}") - wide(&second, "x");
+    let (w1, w2) = (wide(&first, one), wide(&second, two));
+    let x = ASTRO.0 - 0.5 * (w1 + space + w2);
+    let l = Align2::LEFT_CENTER;
+    first.put(b, s, m, (x, 452.0), w1 + 6.0, l, Src::Str(one));
+    let x = x + w1 + space;
+    second.put(b, s, m, (x, 452.0), w2 + 6.0, l, Src::Str(two));
 }
 
 // ---- the tubes ---------------------------------------------------------------------------
