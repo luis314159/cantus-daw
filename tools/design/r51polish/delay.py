@@ -229,21 +229,53 @@ def paddle(s, x, y, w, h):
     s.line(x + 3, y + 1, x + w - 3, y + 1, "#ffffff", 1, op=0.28)
 
 
-def note(s, cx, by, ink, *, dot=False, trip=False, flags=1, k=1.0):
-    """The chosen note value as written: head, stem, flags; the feel's dot or its 3."""
-    s.raw(f'<ellipse cx="{cx - 3 * k:.2f}" cy="{by:.2f}" rx="{4.5 * k:.2f}" ry="{3.2 * k:.2f}" fill="{ink}" '
-          f'transform="rotate(-22 {cx - 3 * k:.2f} {by:.2f})"/>')
-    sx = cx + 1.1 * k
-    top = by - 23 * k
-    s.line(sx, by - 1.2 * k, sx, top, ink, 1.4 * k, cap="butt")
-    for f in range(flags):
-        y = top + f * 5.5 * k
-        s.path(f"M{sx - 0.7 * k:.2f},{y:.2f} c{1 * k:.2f},{6 * k:.2f} {8.5 * k:.2f},{6.5 * k:.2f} {5.6 * k:.2f},{14.5 * k:.2f} "
-               f"c{0.6 * k:.2f},{-6 * k:.2f} {-4 * k:.2f},{-7.6 * k:.2f} {-5.6 * k:.2f},{-8 * k:.2f} z", fill=ink)
-    if dot:
-        s.circle(cx + 9 * k, by, 2 * k, fill=ink)
-    if trip:
-        s.text(cx + 11 * k, by + 3, "3", 11, ink, SANS, 600, "middle")
+# The nine bases as written, 1/64 … 4/1: (open head, stem, flags); 2/1 is a breve, 4/1 a longa.
+BASES = (("1/64", 0, 1, 4), ("1/32", 0, 1, 3), ("1/16", 0, 1, 2), ("1/8", 0, 1, 1), ("1/4", 0, 1, 0), ("1/2", 1, 1, 0),
+         ("1/1", 1, 0, 0), ("2/1", 2, 0, 0), ("4/1", 2, 1, 0))
+
+
+def note(s, cx, by, ink, *, base=3, feel=0, k=1.12):
+    """A note value as written: its head, its stem, its flags; the feel's dot or its 3. `by` is
+    the head's middle; everything is a filled path or a stroke of the kit's."""
+    _, head, stem, flags = BASES[base]
+    hx = cx - 3 * k
+    by += max(0, flags - 2) * 1.5  # the tallest two stand a little lower, clear of the key's edge
+    if head == 2:
+        by -= (8 if stem else 4) * k  # no tall stem over them: raised, the longa's tail clear of the word
+    if head == 0:
+        s.raw(f'<ellipse cx="{hx:.2f}" cy="{by:.2f}" rx="{4.5 * k:.2f}" ry="{3.2 * k:.2f}" fill="{ink}" '
+              f'transform="rotate(-22 {hx:.2f} {by:.2f})"/>')
+    elif head == 1 and stem:
+        s.raw(f'<ellipse cx="{hx:.2f}" cy="{by:.2f}" rx="{4.0 * k:.2f}" ry="{2.7 * k:.2f}" fill="none" stroke="{ink}" '
+              f'stroke-width="{1.5 * k:.2f}" transform="rotate(-28 {hx:.2f} {by:.2f})"/>')
+    elif head == 1:  # the semibreve: wider, its hole leaning
+        s.raw(f'<path fill-rule="evenodd" fill="{ink}" d="M{hx - 6 * k:.2f},{by:.2f} a{6 * k:.2f},{3.7 * k:.2f} 0 1 0 {12 * k:.2f},0 '
+              f'a{6 * k:.2f},{3.7 * k:.2f} 0 1 0 {-12 * k:.2f},0 z M{hx - 2.6 * k:.2f},{by - 1.7 * k:.2f} '
+              f'a{2.2 * k:.2f},{3.1 * k:.2f} -32 1 0 {5.2 * k:.2f},{3.4 * k:.2f} a{2.2 * k:.2f},{3.1 * k:.2f} -32 1 0 {-5.2 * k:.2f},{-3.4 * k:.2f} z"/>')
+    else:  # the square heads of the breve and the longa
+        w, h = 6.2 * k, 3.3 * k
+        for sg in (-1, 1):
+            s.line(hx - w, by + sg * h, hx + w, by + sg * h, ink, 2.3 * k, cap="butt")
+        s.line(hx - w, by - 6 * k, hx - w, by + 6 * k, ink, 1.4 * k, cap="butt")
+        s.line(hx + w, by - 6 * k, hx + w, by + (13 if stem else 6) * k, ink, 1.4 * k, cap="butt")
+    if stem and head < 2:
+        sx = cx + 1.1 * k
+        rise = 23 + max(0, flags - 2) * 2.6
+        top = by - rise * k
+        s.line(sx, by - 1.2 * k, sx, top, ink, 1.4 * k, cap="butt")
+        for f in range(flags):
+            y = top + f * (4.9 if flags == 2 else 4.5) * k
+            if flags <= 2:
+                s.path(f"M{sx - 0.7 * k:.2f},{y:.2f} c{1 * k:.2f},{6 * k:.2f} {8.5 * k:.2f},{6.5 * k:.2f} {5.6 * k:.2f},{14.5 * k:.2f} "
+                       f"c{0.6 * k:.2f},{-6 * k:.2f} {-4 * k:.2f},{-7.6 * k:.2f} {-5.6 * k:.2f},{-8 * k:.2f} z", fill=ink)
+            else:  # three and four flags: short ones, so the gaps between them stay open
+                s.path(f"M{sx - 0.7 * k:.2f},{y:.2f} c{1 * k:.2f},{3.4 * k:.2f} {7.4 * k:.2f},{3.6 * k:.2f} {6.6 * k:.2f},{8.6 * k:.2f} "
+                       f"c{-1.6 * k:.2f},{-3.8 * k:.2f} {-5 * k:.2f},{-4 * k:.2f} {-6.6 * k:.2f},{-5.2 * k:.2f} z", fill=ink)
+    side = (9 if head == 0 else 10.5) if head < 2 else 8.5
+    if feel == 1:
+        s.circle(cx + (side if head or flags != 1 else 9) * k, by - (0 if head < 2 else 0), 2 * k, fill=ink)
+    if feel == 2:
+        s.text(cx + (side + 2) * k, by + 3, "3", 11, ink, SANS, 600, "middle")
 
 
 # ------------------------------------------------------------------ the screen
@@ -476,6 +508,63 @@ def screen(s, x, y, w, h):
 
 
 # ------------------------------------------------------------------ the deck
+def idle_ink():
+    """The Feel keys' ink with the clock free: as low as a word still to be read may go."""
+    for i in range(0, 41):
+        c = mix(T.PLATE, T.LABEL, i / 40)
+        if contrast(c, mix(T.PLATE, "#ffffff", 0.05)) >= 4.6:
+            return c
+    return T.LABEL
+
+
+def feel_key(s, x0, ky, bw, kh, i, word, ms, base=3, chosen=1):
+    """One feel: the note as written, its word, the time it makes. In use: a key, the chosen one
+    lit. With the clock free: flat on the plate, no fill and no edge, only the choice it will
+    come back to in a thin outline."""
+    on = i == chosen
+    if SYNC:
+        g = T.ACC if on else T.KEY
+        s.rect(x0, ky + 1.5, bw, kh, 4, fill="#000000", op=0.35)
+        s.rect(x0, ky, bw, kh, 4, fill=s.lin([(0, mix(g, "#ffffff", 0.14 if on else 0.10)), (1, mix(g, "#000000", 0.06 if on else 0.18))]),
+               stroke=T.PLATE_EDGE, sw=1)
+        s.line(x0 + 4, ky + 1.2, x0 + bw - 4, ky + 1.2, "#ffffff", 1, op=0.35 if on or T.SHADE < 0.2 else 0.14)
+        ink = T.KEY_ON if on else T.LABEL
+        small = ink if on else mix(T.DIM, T.LABEL, 0.45)
+    else:
+        ink = small = idle_ink()
+        if on:
+            s.rect(x0 + 0.5, ky + 0.5, bw - 1, kh - 1, 4, stroke=mix(T.PLATE, ink, 0.75), sw=1)
+    note(s, x0 + bw / 2, ky + 36, ink, base=base, feel=i)
+    s.text(x0 + bw / 2, ky + 62, word, 11.5, ink, SANS, 600 if SYNC else 500, "middle")
+    s.text(x0 + bw / 2, ky + 80, ms, 11, small, MONO, 500, "middle")
+
+
+def glyph_sheet():
+    """All nine bases by the three feels, on the keys at their own size: the chosen, a plain
+    key and the free clock's; 200 %, Slate and Paper side by side."""
+    from polishkit import render
+    s = Svg(1420, 920, "#1c1f25")
+    s.text(24, 34, "Delay: the note glyphs, nine bases by three feels", 17, "#eef0f4", SANS, 600)
+    for col, th in enumerate(("slate", "paper")):
+        use(th)
+        x0 = 16 + col * 698
+        s.rect(x0, 50, 690, 854, 6, fill=T.PLATE)
+        for j, h in enumerate(("Plain key", "Chosen", "Clock free")):
+            s.text(x0 + 62 + j * 208 + 96, 72, h, 12, T.LABEL, SANS, 600, "middle")
+        for r, b in enumerate(BASES):
+            y = 82 + r * 91
+            s.text(x0 + 46, y + 47, b[0], 12, T.LABEL, MONO, 500, "end")
+            for j in range(3):
+                state(sync=j < 2)
+                for f in range(3):
+                    beats = (0.0625, 0.125, 0.25, 0.5, 1, 2, 4, 8, 16)[r] * (1, 1.5, 2 / 3)[f] * 500
+                    ms = f"{beats:.1f} ms" if beats < 100 else f"{beats:.0f} ms" if beats < 1000 else f"{beats / 1000:.2f} s" if beats < 9995 else f"{beats / 1000:.1f} s"
+                    feel_key(s, x0 + 62 + j * 208 + f * 66, y, 62, 87, f, WORDS["en"]["feels"][f], ms, base=r, chosen=f if j == 1 else 1 if j == 2 else -1)
+    print(render(s.svg(), OUT / "delay-glyphs.png", s.w, s.h, 2))
+    use("slate")
+    state()
+
+
 def deck(s, x, y, w, h):
     plate(s, x, y, w, h)
     sec, cap, cy, wy = y + 18, y + 41, y + 121, y + 189
@@ -509,18 +598,7 @@ def deck(s, x, y, w, h):
     ky, kh, gap = y + 116, wy + 22 - (y + 116), 6
     bw = (kw - 2 * gap) / 3
     for i, t in enumerate(W.feels):
-        x0 = kx + i * (bw + gap)
-        on = i == 1
-        g = T.ACC if on and SYNC else mix(T.KEY, T.ACC, 0.22) if on else T.KEY
-        on = on and SYNC
-        s.rect(x0, ky + 1.5, bw, kh, 4, fill="#000000", op=0.35)
-        s.rect(x0, ky, bw, kh, 4, fill=s.lin([(0, mix(g, "#ffffff", 0.14 if on else 0.10)), (1, mix(g, "#000000", 0.06 if on else 0.18))]),
-               stroke=T.PLATE_EDGE, sw=1)
-        s.line(x0 + 4, ky + 1.2, x0 + bw - 4, ky + 1.2, "#ffffff", 1, op=0.35 if on or T.SHADE < 0.2 else 0.14)
-        ink = T.KEY_ON if on else T.LABEL if SYNC or i == 1 else mix(T.DIM, T.LABEL, 0.45)
-        note(s, x0 + bw / 2, ky + 36, ink, dot=i == 1, trip=i == 2, k=1.12)
-        s.text(x0 + bw / 2, ky + 62, t, 11.5, ink, SANS, 600, "middle")
-        s.text(x0 + bw / 2, ky + 80, ("250 ms", "375 ms", "167 ms")[i], 11, ink if on or i == 1 else mix(T.DIM, T.LABEL, 0.45), MONO, 500, "middle")
+        feel_key(s, kx + i * (bw + gap), ky, bw, kh, i, t, ("250 ms", "375 ms", "167 ms")[i])
     # REPEATS
     fx, tx = 536, 674
     caption(s, fx, cap, W.feedback)
@@ -573,7 +651,7 @@ def pairs(theme):
     return [("label / plate", T.LABEL, p, 4.5), ("section / plate", T.ENGRAVE, p, 4.5), ("scale / plate", T.SCALE, p, 4.5),
             ("lit value / plate", T.ACC_T, p, 4.5), ("BPM / plate", T.DIM, p, 4.5), ("value / well", T.INK, T.WELL, 4.5),
             ("unit / well", T.DIM, T.WELL, 4.5), ("key / key", T.LABEL, k, 4.5), ("key ms / key", mix(T.DIM, T.LABEL, 0.45), k, 4.5),
-            ("idle feel / tint", T.LABEL, mix(mix(T.KEY, T.ACC, 0.22), "#ffffff", 0.10), 4.5),
+            ("idle feel / plate", idle_ink(), p, 4.5),
             ("chosen / accent", T.KEY_ON, T.ACC, 4.5), ("rocker lit", ROCK_LIT, "#3a272b", 4.5),
             ("rocker dim", ROCK_DIM, ROCK, 4.5), ("arc / plate", T.ACC, p, 3), ("index / skirt", "#f7f1ea", mix(T.SKIRT, "#ffffff", .26), 3),
             ("screen words", PH_DIM, GLASS_HI, 4.5), ("lows / screen", RUST, GLASS_HI, 3), ("4 kHz / screen", CORAL, GLASS_HI, 3),
@@ -608,6 +686,8 @@ def main(which):
         print(n, save(s, f"delay-{n}"))
         for b in check(s):
             print("  ", b)
+    if "free" in which:
+        glyph_sheet()
     if set(which) >= {"slate", "paper"}:
         before_after()
     for th in THEMES:
