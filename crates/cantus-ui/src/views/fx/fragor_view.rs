@@ -163,7 +163,11 @@ fn curves(c: &mut Cache, s: &BoardSettings, db: i32, now: f64) -> (Curves, bool)
             c.key = Some(key);
         }
     }
-    (c.curves.clone(), c.pending.is_some() || c.key.is_none())
+    // Busy while a picture is being made or one is owed: a level that changed inside the
+    // quarter second keeps asking for frames until its picture is made, so the glass never
+    // rests on a stale one (round 51: at rest, and only then, nothing repaints).
+    let owed = c.key.as_ref() != Some(&key);
+    (c.curves.clone(), c.pending.is_some() || owed)
 }
 
 /// What the display shows this frame, for a face that draws it its own way (round 49): the

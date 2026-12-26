@@ -720,6 +720,87 @@ fn the_bypassed_head_reads_nothing() {
     );
 }
 
+/// One frame of the editor at 60 frames a second of simulated time: the shortest repaint it
+/// asked for (`Duration::MAX`: none).
+fn asked(app: &mut CantusApp, ctx: &egui::Context, i: usize) -> std::time::Duration {
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size())),
+        time: Some(i as f64 / 60.0),
+        predicted_dt: 1.0 / 60.0,
+        ..Default::default()
+    };
+    let mut out = ctx.run_ui(input, |ui| {
+        let c = ui.ctx().clone();
+        views::fx::window(app, &c)
+    });
+    out.textures_delta.clear();
+    out.viewport_output
+        .values()
+        .map(|v| v.repaint_delay)
+        .min()
+        .unwrap_or(std::time::Duration::MAX)
+}
+
+/// Frames until ten in a row ask for none; the frame it rested at, or `None` within `cap`.
+/// The glass's pictures are made on a thread: the wait is counted in frames, never in
+/// milliseconds, so a slow runner only takes more of them (docs/RELEASING.md L3).
+fn rest(app: &mut CantusApp, ctx: &egui::Context, from: usize, cap: usize) -> Option<usize> {
+    let mut quiet = 0;
+    for i in from..from + cap {
+        if asked(app, ctx, i) == std::time::Duration::MAX {
+            quiet += 1;
+            if quiet == 10 {
+                return Some(i);
+            }
+        } else {
+            quiet = 0;
+            // Room for the picture's thread, in real time, between asking frames.
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    }
+    None
+}
+
+/// The head moves while a note sounds and settles after it (the meters fall, the valves
+/// cool, the lamps go out), and then rests completely: no frame asked for (round 51, the
+/// coordinator's ruling). Also an editor whose telemetry the engine does not fill (ADR 0161:
+/// all zeros), which once read 0 dBFS and kept the cables flowing for ever.
+#[test]
+fn the_head_rests_completely_after_a_note() {
+    let _theme_turn = theme_turn();
+    unit_view::set_views(std::iter::empty());
+    for fed in [false, true] {
+        let mut app = CantusApp::from_parts(
+            Some(cantus_ui::starter_project()),
+            EngineHandle::dummy(),
+            false,
+        );
+        app.demo_editor("fragor");
+        app.fx.pos = Some(pos2(0.0, 0.0));
+        let ctx = ctx();
+        let mut i = 0;
+        if fed {
+            views::fx::fragor::demo_feed_at(&mut app, 0.35);
+            let moving = (0..30).any(|f| asked(&mut app, &ctx, f) < std::time::Duration::MAX);
+            assert!(moving, "a sounding note moves the head");
+            i = 30;
+            // The note ends: the unit's own report of silence.
+            views::fx::fragor::demo_feed_at(&mut app, 0.0);
+        }
+        let at = rest(&mut app, &ctx, i, 3_000);
+        assert!(at.is_some(), "fed {fed}: the head never came to rest");
+        let at = at.unwrap() + 1;
+        for f in at..at + 30 {
+            assert_eq!(
+                asked(&mut app, &ctx, f),
+                std::time::Duration::MAX,
+                "fed {fed}: frame {f} asked for a repaint at rest"
+            );
+        }
+        assert!(views::fx::fragor::shows_head());
+    }
+}
+
 /// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
 /// and the kit's tokens for the whole process, so a test applying a theme repainted another's
 /// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
