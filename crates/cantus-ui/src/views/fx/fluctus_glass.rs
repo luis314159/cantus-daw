@@ -4,6 +4,7 @@
 //! beat where Offset puts it, and where the unit is now (`tools/design/r51polish/fluctus.py`,
 //! `glass`). Every reading is of one frame (`Now`), and none is drawn once they stop.
 
+use super::super::curve::Grab;
 use super::super::{curve_points, State};
 use super::draw::{self, grid_steps, Plot};
 use super::parts::{arrow, board_x, cap, cap_width, disc, keys, over_two, under};
@@ -99,7 +100,12 @@ pub(super) fn glass(
         head(b, pen, plot, ed);
         time(b, pen, plot, &fs, cb, &mut ed.buf);
     });
-    if resp.hovered() {
+    if st.drag == Some(Grab::Held) {
+        // Why the drag does nothing.
+        let name = frame::tr("fluctus.strip.tension");
+        let why = frame::tr("fluctus.tension.idle");
+        hint::set_text(ui.ctx(), name, why, Caps::NONE);
+    } else if resp.hovered() {
         let at = ui.input(|i| i.pointer.hover_pos());
         let on_line = at.is_some_and(|at| {
             let near = draw::nearest(&fs, plot, at, k).is_some();

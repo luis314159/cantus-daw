@@ -2,7 +2,7 @@
 //! away, and the draw tools (ADR 0196) — the pencil, the line and a random curve — each one
 //! step of undo. Nothing is edited until the pointer moves.
 
-use super::super::curve::Grab;
+use super::super::curve::{grab, point_at_segment, Grab};
 use super::super::{curve_points, State};
 use super::{shape_now, GRIDS};
 use crate::views::fx::host::FxHost;
@@ -26,12 +26,16 @@ impl Plot {
     }
     /// The place in the cycle (0 … 1) under screen x, and which cycle.
     pub fn u(&self, px: f32) -> (f32, usize) {
-        let t = ((px - self.r.left()) / self.r.width() * 2.0).clamp(0.0, 1.9999);
+        let t = self.t(px);
         (t.fract(), t as usize)
+    }
+    /// The place under screen x over both cycles, past their ends too.
+    pub fn along(&self, px: f32) -> f32 {
+        (px - self.r.left()) / self.r.width() * 2.0
     }
     /// The place under screen x over both cycles (0 … 2).
     pub fn t(&self, px: f32) -> f32 {
-        ((px - self.r.left()) / self.r.width() * 2.0).clamp(0.0, 1.9999)
+        self.along(px).clamp(0.0, 1.9999)
     }
     pub fn v(&self, py: f32) -> f32 {
         ((self.r.bottom() - py) / self.r.height()).clamp(0.0, 1.0)
@@ -51,27 +55,20 @@ pub(super) fn grid_steps(grid: usize, cb: f32) -> f32 {
 /// How near a point the pointer must be to take it, points at 100 %.
 const NEAR: f32 = 9.0;
 
-/// The nearest point within reach of `at`, in either cycle, by number.
-pub(super) fn nearest(fs: &FluctusSettings, plot: Plot, at: Pos2, k: f32) -> Option<usize> {
+/// The nearest point within reach of `at`, in either cycle: its number, where it stands and
+/// its cycle.
+pub(super) fn nearest(
+    fs: &FluctusSettings,
+    plot: Plot,
+    at: Pos2,
+    k: f32,
+) -> Option<(usize, Pos2, f32)> {
     let (pts, n) = curve_points(fs);
     pts[..n]
         .iter()
-        .flat_map(|(i, q)| {
-            (0..2).map(move |c| (*i, pos2(plot.x(q.x + c as f32), plot.y(q.y)).distance(at)))
-        })
-        .filter(|(_, d)| *d <= NEAR * k)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(i, _)| i)
-}
-
-/// The point whose segment holds `u` (0 … 1), by number.
-fn segment_at(fs: &FluctusSettings, u: f32) -> Option<usize> {
-    let (pts, n) = curve_points(fs);
-    if n == 0 {
-        return None;
-    }
-    let i = pts[..n].partition_point(|(_, q)| q.x <= u);
-    Some(if i == 0 { pts[n - 1].0 } else { pts[i - 1].0 })
+        .flat_map(|(i, q)| [0.0f32, 1.0].map(|c| (*i, pos2(plot.x(q.x + c), plot.y(q.y)), c)))
+        .filter(|q| q.1.distance(at) <= NEAR * k)
+        .min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at)))
 }
 
 /// The pointer on the curve: drag a point (on the chosen grid; Shift: off it), drag a
@@ -93,8 +90,8 @@ pub(super) fn edit(
     }
     let fine = ui.input(|i| i.modifiers.shift);
     let steps = grid_steps(st.face.grid, cb);
-    let place = |px: f32| {
-        let (u, _) = plot.u(px);
+    // A place on the grid (Shift: off it).
+    let snap = |u: f32| {
         if fine || steps <= 0.0 {
             u
         } else {
@@ -105,25 +102,23 @@ pub(super) fn edit(
         let origin = ui.input(|i| i.pointer.press_origin());
         if let Some(at) = origin.or(resp.interact_pointer_pos()) {
             st.gesture += 1;
-            st.drag = match nearest(fs, plot, at, k) {
-                Some(n) => {
-                    st.selected = Some(n);
-                    Some(Grab::Point(n))
-                }
-                None => segment_at(fs, plot.u(at.x).0).map(|n| Grab::Tension {
-                    n,
-                    from: fs.points[n].map_or(0.0, |q| q.tension),
-                    y0: at.y,
-                }),
-            };
+            let near = nearest(fs, plot, at, k);
+            if let Some((n, ..)) = near {
+                st.selected = Some(n);
+            }
+            st.drag = grab(fs, at, near, plot.u(at.x).0);
         }
     }
     if let (Some(g), Some(at), true) = (st.drag, resp.interact_pointer_pos(), resp.dragged()) {
         match g {
-            Grab::Point(n) => {
+            Grab::Held => {}
+            Grab::Point { n, off, cycle } => {
+                // In the cycle it was taken in: at its ends it stops.
+                let at = at + off;
+                let u = snap((plot.along(at.x) - cycle).clamp(0.0, 1.0));
                 let keys = point_keys()[n];
                 host.apply(
-                    &[(keys[1], Some(place(at.x))), (keys[2], Some(plot.v(at.y)))],
+                    &[(keys[1], Some(u)), (keys[2], Some(plot.v(at.y)))],
                     "cmd.fluctus_point",
                     Some(st.gesture),
                 );
@@ -140,12 +135,17 @@ pub(super) fn edit(
             }
         }
     }
-    if resp.drag_stopped() && st.drag.take().is_some() {
+    let over = ui.input(|i| i.pointer.hover_pos());
+    if let Some(at) = over.or(resp.interact_pointer_pos()) {
+        let on_point = nearest(fs, plot, at, k).is_some();
+        point_at_segment(ui, resp, fs, st.drag, on_point, plot.u(at.x).0);
+    }
+    if resp.drag_stopped() && !matches!(st.drag.take(), None | Some(Grab::Held)) {
         host.end_gesture();
     }
     if resp.clicked() {
         if let Some(at) = resp.interact_pointer_pos() {
-            if let Some(n) = nearest(fs, plot, at, k) {
+            if let Some((n, ..)) = nearest(fs, plot, at, k) {
                 st.selected = Some(n);
             }
         }
@@ -156,7 +156,7 @@ pub(super) fn edit(
         };
         let used = fs.points.iter().flatten().count();
         match nearest(fs, plot, at, k) {
-            Some(n) if used > 1 => {
+            Some((n, ..)) if used > 1 => {
                 let keys = point_keys()[n];
                 let mut edits: [(&str, Option<f32>); 5] = [(keys[0], Some(0.0)); 5];
                 for f in 1..5 {
@@ -174,7 +174,7 @@ pub(super) fn edit(
                     host.apply(
                         &[
                             (keys[0], Some(1.0)),
-                            (keys[1], Some(place(at.x))),
+                            (keys[1], Some(snap(plot.u(at.x).0))),
                             (keys[2], Some(plot.v(at.y))),
                             (keys[3], Some(0.0)),
                             (keys[4], Some(0.0)),

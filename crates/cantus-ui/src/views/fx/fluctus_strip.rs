@@ -26,8 +26,6 @@ const WELL: (f32, f32) = (56.0, 22.0);
 const SAID: (f32, f32) = (11.0, 0.08);
 /// The six keys' width, all together.
 const KEYS: f32 = 192.0;
-/// A segment that holds its level has nothing to bend.
-const HOLD: u8 = 2;
 
 /// The segment shapes' names, by index (the automation editor's six).
 const SEGMENT_KEYS: [&str; 6] = [
@@ -147,7 +145,7 @@ pub(super) fn strip(
         return;
     };
     let names = point_keys()[n];
-    let hold = fs.points[n].is_some_and(|q| q.shape == HOLD);
+    let hold = fs.points[n].is_some_and(|q| q.shape == curve::HOLD);
     let (pts, count) = curve_points(fs);
     let place = pts[..count].iter().position(|(i, _)| *i == n).unwrap_or(0) + 1;
     let places = with_brush(ui.painter(), |b| words(b, pen, place, hold));
