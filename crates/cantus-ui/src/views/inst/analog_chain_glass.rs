@@ -116,7 +116,9 @@ pub(super) fn panel(ui: &mut egui::Ui, s: &Style, m: &Map, p: &CalorInk) {
             }
         }
         b.rrect_stroke(r, 6.0 * k, k, p.edge);
-        for (sx, sy) in [(17.0, 43.0), (1023.0, 43.0), (17.0, 521.0), (1023.0, 521.0)] {
+        // Three screws: the bottom right one would sit on Gain's value box (its column has no
+        // room to move in, the CPU line is beside it).
+        for (sx, sy) in [(17.0, 43.0), (1023.0, 43.0), (17.0, 521.0)] {
             crate::kit::board::screw(b, m.p(sx, sy), 3.4 * k, p.rim, p.white, p.black);
         }
         // VOICE CARDS ▸ FILTER [model] ▸ AMP, then down the right edge and back under the
@@ -152,12 +154,13 @@ pub(super) fn panel(ui: &mut egui::Ui, s: &Style, m: &Map, p: &CalorInk) {
         rule(b, m, p, x + 8.0, 1020.0, 408.0);
         let x = legend(b, s, m, p, (20.0, 412.0), "face.calor.sec.voice");
         rule(b, m, p, x + 8.0, 268.0, 408.0);
+        // The cards' caption nearer the cards it explains than Condition's name under it.
         let bars = t("face.calor.bars");
         sans(11.0, p.dim, false).put(
             b,
             s,
             m,
-            (20.0, 280.0),
+            (20.0, 277.0),
             250.0,
             Align2::LEFT_CENTER,
             Src::Str(&bars),

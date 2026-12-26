@@ -1027,7 +1027,7 @@ fn deck_voices(
             p,
             hits,
             "reroll_card",
-            (160.0, 302.0, 108.0, 24.0),
+            (166.0, 302.0, 118.0, 24.0),
             (
                 &card("face.calor.reroll_card", c),
                 &t("calor.reroll_card_tip"),
@@ -1044,7 +1044,7 @@ fn deck_voices(
                 p,
                 hits,
                 "restore_card",
-                (160.0, 334.0, 108.0, 24.0),
+                (166.0, 334.0, 118.0, 24.0),
                 (
                     &card("face.calor.restore_card", c),
                     &t("calor.restore_card_tip"),
@@ -1064,7 +1064,7 @@ fn deck_voices(
             p,
             hits,
             "reroll_all",
-            (160.0, 302.0, 108.0, 24.0),
+            (166.0, 302.0, 118.0, 24.0),
             (&t("calor.reroll_all"), &t("calor.reroll_all_tip")),
         ) {
             let seed = spec.get("analog.seed");
@@ -1077,7 +1077,7 @@ fn deck_voices(
             p,
             hits,
             "calibrate",
-            (160.0, 334.0, 108.0, 24.0),
+            (166.0, 334.0, 118.0, 24.0),
             (&t("calor.calibrate"), &t("calor.calibrate_tip")),
         ) {
             app.set_inst_value(track, "analog.condition", 0.0, false);
@@ -1331,10 +1331,10 @@ fn deck_right(
         (&QUALITIES, &edit::QUALITIES),
         Lay::Grid {
             x: 874.0,
-            y: 433.0,
+            y: 439.0,
             w: 80.0,
             per: 1,
-            h: 19.0,
+            h: 18.0,
         },
         11.5,
         &t("calor.quality_tip"),
@@ -1348,13 +1348,15 @@ fn deck_right(
         "\u{2014}".to_string()
     };
     with_brush(ui.painter(), |b| {
+        // Quality's name on Mix's line, the same gap under OUTPUT as Mix's under CHORUS; its
+        // keys and the CPU lines follow it down.
         let q = t("face.calor.quality");
         let wd = fitted(&ctx, s, m, caps(11.0, p.dim, 0.06), Src::Str(&q), 80.0);
         wd.put(
             b,
             s,
             m,
-            (874.0, 428.0),
+            (874.0, 434.0),
             82.0,
             Align2::LEFT_CENTER,
             Src::Str(&q),
@@ -1365,7 +1367,7 @@ fn deck_right(
             b,
             s,
             m,
-            (874.0, 508.0),
+            (874.0, 510.0),
             86.0,
             Align2::LEFT_CENTER,
             Src::Str(&cpu),
@@ -1375,7 +1377,7 @@ fn deck_right(
             b,
             s,
             m,
-            (874.0, 521.0),
+            (874.0, 523.0),
             86.0,
             Align2::LEFT_CENTER,
             Src::Str(&line),
