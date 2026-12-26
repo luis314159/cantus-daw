@@ -5522,6 +5522,66 @@ the ~100 c that would remove F2 pp's +107 c bend. F2 pp's bend, F-sharp 2's bend
 loose locks stay open defects of v93. They wait for a measured slide-out impedance of a modern
 tenor (proposed for `docs/beta-checklist.md`, for the coordinator to place). No candidate bore, no render.
 
+**A published measurement that bears on it** (found for 34.17): Braden (7.2.3, 9.3.3) measured
+trombones with the F valve engaged, about 1 m of added cylinder. "A feature of these F-attachments
+found on all instruments measured was a very flat (150c) second peak", normalised to the 4th. So 1 m
+of added cylindrical tube on real modern tenors leaves peak 2 about 150 c flat of peak 4: a fall of
+about 87 c from the 88H's -63 in 1st position. That is the same direction and size as our slide-out
+trend (-101; -177 at 6th), and the opposite of Huschauer's +18. It is not the slide, but it is the
+nearest published long configuration of a modern tenor.
+
+### 34.17 Two paper questions: the bend bar for low brass, and F2 on the F attachment
+
+**1. Is ±50 c the right bend bar for F2 / F-sharp 2?** The bar counts the slide's move from the
+written position, plus the varispeed: how far the instrument at the chart position missed the pitch.
+The sources read:
+- Boutin, Smith & Wolfe 2020 (JASA 147, YBL 321, B-flat 2, 7 players; peak 2 at 113.0-113.9 Hz):
+  - the stable lipped range was 100-126 Hz, -219 to +181 c about the peak;
+  - "roughly symmetrical about the peak";
+  - normal playing is "slightly above" the peak (114.8 Hz, about +20 c);
+  - players can lip up "roughly half a semitone" and down "roughly a tone".
+- Braden 2006: the 88H's peak 2 is 63 c flat of peak 4 in 1st position and players tune by peak 4.
+  So B-flat 2 sounds well above its own peak 2, held by the harmonics on peaks 4, 6, 8. With the
+  F valve (above), peak 2 is about 150 c flat, and those low notes are played ("stuffy").
+
+So the sources give a wide reach for the **lip** about peak 2. Low notes on a flat peak 2 are
+normally sounded 60-150 c above it, and the extreme is +181 c. They give **no number for a slide
+correction** away from the chart position, which is what the bend bar measures. The bar is
+therefore kept at 50 c, and the defects stay.
+
+For the record, under a bar on the lip instead ("the note within the published reach of its own
+peak at the chart position"), F2 sits +173 c and F-sharp 2 +157 c above our peak 2:
+- inside the extreme +181 c, so all four v93 bend failures would pass (F2 pp on 8 seeds; F-sharp 2
+  ff k1, pp k4, mf k2);
+- outside the typical reach (normal +20 plus "half a semitone", about +70 c), so all four would
+  still fail.
+
+The model's own lip already sits +101-105 c above the peak at F2 pp, and v95 showed that pushing it
+further spoils the sound (34.11). So the open fault is the regime's cooperation with peaks 4, 6
+and 8, which on a real trombone carries the low notes above a flat peak 2. It is not the bar.
+
+**2. F2 on the 88H: 6th position or the trigger?** With the F valve, 1st position plays the F series,
+so F2 is its 2nd partial (T1). The sources say:
+- the attachment "eliminates the need for large slide movements as alternate slide positions can be
+  used for outer positions" (Brass Techniques and Pedagogy, ch. 13);
+- Braden: "the F-attachment is most frequently used to access the low notes available on this
+  resonance" (peak 2).
+
+T1 is common for F2 on an attachment trombone, but no source read says it is the norm over 6th
+position, and the Iowa and TinySOL takes do not say which was used.
+
+**Cost of modelling it:**
+- the geometry: a 0.965 m loop at .562" (r 7.14 mm) after the neck, its length set so that T1's
+  peak 4 is 4 x 43.65 Hz;
+- a trigger column in the chart (T1 F2, T2 E2, and so on);
+- `position_len` for the trigger;
+- off-by-default bit-identity tests;
+- about a day of Python, then the ladder (about 10 h of renders);
+- in the engine, one more bore table per position class, with no CPU change per voice.
+
+On paper, T1's peak 2 comes out at **-199 c** re peak 4 (6th position -177; Braden measured about
+-150 on real attachments). So playing F2 at T1 would not ease our F2, and it is not proposed.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
