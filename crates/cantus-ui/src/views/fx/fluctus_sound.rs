@@ -46,11 +46,15 @@ impl Sound {
             return;
         }
         self.sig = sig;
-        let _ = start; // What the code does today: every pair, whatever started the cycle.
+        // A start breaks the count back from the phase now: only what sounded since it has a
+        // place. (Gone round since, this takes fewer than it could: some columns wait for the
+        // next reading, none is false.)
+        let whole = pairs.len();
+        let since = start.map_or(whole, |s| ((phase_end - s).rem_euclid(1.0) * span) as usize);
         let mut b = [0.0f32; COLS];
         let mut a = [0.0f32; COLS];
         let mut hit = [false; COLS];
-        for (j, (x, y)) in pairs.iter().rev().enumerate() {
+        for (j, (x, y)) in pairs.iter().rev().take(since).enumerate() {
             let ph = phase_end - j as f32 / span;
             let c = ((ph.rem_euclid(1.0) * COLS as f32) as usize).min(COLS - 1);
             b[c] = b[c].max(x.abs());
