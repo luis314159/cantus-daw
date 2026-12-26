@@ -5424,6 +5424,70 @@ version: the restless low mf semitones down, the still high pp and mf notes up.
 4. **The judgement**, 30.0 against v93 on seeds 1-4 and on 13-16: both paired means <= 0, no higher
    count, no more listener failures; fails if any is established worse.
 
+### 34.15 The air column at positions 5-7, on paper (`tb_bore34.py heights`, `suspects`)
+
+The coordinator's question: v95 shows the lip cannot buy F2, so are peaks 2 and 3 at positions 5-7 low,
+weak or out of line against published slide-out impedance of a tenor trombone?
+
+**What is published with the slide out, and read:**
+- Myers 1998 (thesis), Fig. 4.4: the Huschauer tenor (1794), effective cone lengths slide in and out
+  500 mm (about 6th position), so peak frequencies only. Peak 2 re 4: -184 -> -166 (+18); peak 3 -85 ->
+  -85 (0).
+- Myers 1998, Fig. 4.3 and its text: a modern King 3B, slide extended 500 mm, peak envelope as a
+  figure only. The text says the extension lowers "the peaks of the first six to eight modes" and
+  raises the higher ones relatively.
+- Campbell et al. 2021, via Acoustics Today (Summer 2021) Fig. 10B: a tenor trombone in 7th position,
+  a figure only; the text gives the second natural note as E2, 82.4 Hz.
+- Boutin et al. 2015 (JASA 137): YBL 321 bass trombone, 1st and 4th position, peaks in figures only.
+- Not read: the Acta Acustica 2025 table (Courtois T149; the server answered 403) and two HAL papers
+  (bot protection, not bypassed).
+
+No numbers for the heights or Q of a modern tenor's peaks at positions 5-7 were found.
+
+**Ours** (88H, positions 5 / 6 / 7):
+
+| | 1st | 5th | 6th | 7th |
+|---|---|---|---|---|
+| peak 2, cents re 2F | -74 | -157 | -172 | -191 |
+| peak 3, cents re 3F | +1 | -22 | -27 | -37 |
+| peak 2 height, dB re Zc (re peak 4) | 9.2 (-0.6) | 7.6 | 7.3 (+1.4) | 6.9 (+1.6) |
+| peak 2 / 3 Q | 24 / 32 | 21 / 27 | 20 / 26 | 19 / 25 |
+
+- **Not low in Q and not weak.** The heights fall smoothly (peak 2 -2.0 dB and Q x0.82 at 6th),
+  less than peaks 4-6 do. So peak 2 gains on peak 4 as the slide goes out.
+- That height tilt is the opposite of Myers's King 3B direction (low modes down, high modes up). It
+  is a qualitative disagreement of about 2 dB, read from a text, not a figure.
+- **Out of line in frequency.** Peak 2 falls 101 c re peak 4 from 1st to 6th, and peak 3 falls 32 c.
+  On Huschauer peak 2 rises 18 c and peak 3 holds.
+
+**The two suspects, each pushed far** (`suspects`, peak 2 trend 1st -> 6th re peak 4):
+- **The long slide's losses:**
+  - every wall lossless: -89;
+  - the slide lossless: -89;
+  - the slide's losses x2: -99;
+  - x2 everywhere: -99.
+
+  At most 12 c either way, so the losses are not the cause.
+- **The join with the bell section:**
+  - no step at the neck: -135;
+  - neck and tuning cone from the slide's radius: -138;
+  - the tuning cone twice as long: **-18** (peak 3 +20).
+
+  The join is the lever: it alone moves the trend by more than 100 c. But the variant that flattens
+  the trend breaks 1st position against Braden's measured 88H: peak 2 -111 against -63 ±5, and
+  peak 3 -51 against -4.
+
+**Reading:** one cause for F2, F-sharp 2 and their bends is possible, and it is the join between the
+slide and the bell section, not the slide's losses. If the real 88H's trend were Huschauer's, F2's
+peak 2 would sit about 120 c higher at 6th position, and F2 pp's +107 c bend would go.
+
+It is not established. The only slide-out numbers are for a 1794 instrument. Next on paper: a join
+geometry fitted to Braden's 1st-position peaks 2-8 (±5 c), with the range of slide-out trends the
+fits allow.
+- If every fit keeps the trend at -80 c or worse, the bore is cleared.
+- If the fits reach near Huschauer's, the bore stays the open suspect. Only a slide-out measurement
+  of a modern tenor (beta checklist) can settle it.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
@@ -5553,6 +5617,7 @@ python -I tb_lock34.py takes                                                 # t
 python -I tb_lock34.py renders v74,v93                                       # the lock offset of every saved render; `cover` the cells never saved
 python -I tb_scale34.py v74,v93 out.txt                                      # the tune bend of every cached cell and survey record (34.6)
 python -I tb_bore34.py peaks                                                 # resonances 1-8 by position beside the published (34.7); also parts, check, methods, legs, bends
+python -I tb_bore34.py heights                                               # peaks 1-6 by position: frequency, height, Q (34.15); `suspects` the slide's losses and the join
 python -I tb_lift34.py report v93,v95 1,2,3,4,13,14,15,16                    # the lip lift against v93, F2 and F-sharp 2 (34.8); `takes` the real partials
 python -I tb_lockdiag34.py v93 43-pp-2,44-mf-1,43-mf-2                        # a loose lock against a locked seed: pitch, lip wander, turning by window (34.5)
 python -I tb_swing34.py v93                                                  # the swing table, knots and semitones, against the steady takes (34.9)

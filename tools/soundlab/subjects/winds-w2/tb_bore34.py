@@ -357,12 +357,116 @@ def cmd_bends():
                   f" {mv:+4.0f}" + ("   <- moves" if max(abs(o1 - o0), abs(mv)) >= 5 else ""))
 
 
+def peak_shape(bore, f0):
+    """(frequency, height dB re Zc, Q by the 3 dB bandwidth) of the peak nearest f0, on a 0.05 Hz grid."""
+    f = np.arange(f0 * 0.85, f0 * 1.15, 0.05)
+    Z, _ = bore.walk(f)
+    m = 20 * np.log10(np.abs(Z) / bore.Zc_in)
+    i = int(np.argmax(m))
+    lo = i
+    while lo > 0 and m[lo] > m[i] - 3.0:
+        lo -= 1
+    hi = i
+    while hi < len(m) - 1 and m[hi] > m[i] - 3.0:
+        hi += 1
+    return f[i], m[i], f[i] / max(f[hi] - f[lo], 1e-9)
+
+
+def cmd_heights():
+    """34.15: peaks 1-6 at every position (1st-7th): frequency re n x the position's F, height
+    (dB re Zc) and Q; then each re 1st position. Beside Myers's measured direction (King 3B, slide
+    out 500 mm: the first six to eight peaks lower, the higher ones raised) and his Huschauer
+    frequencies (the only published numbers with the slide out)."""
+    g = T.geometry("88h")
+    rows = {}
+    for pos in range(7):
+        L = T.position_len(g, pos)
+        F = F1 * 2 ** (-pos / 12)
+        fp, _ = T.peaks(T.Bore(g, L), 7 * F * 1.15)
+        b = T.Bore(g, L)
+        rows[pos] = [peak_shape(b, x) for x in fp[:6]] + [None] * max(0, 6 - len(fp[:6]))
+        print(f"pos {pos + 1} (slide {L:.3f} m)  " + "  ".join(
+            f"p{n + 1} {c(r[0] / ((n + 1) * F)):+5.0f}c {r[1]:5.1f}dB Q{r[2]:5.1f}" for n, r in enumerate(rows[pos]) if r))
+    print("\nre 1st position: height change (dB) and Q ratio, peaks 1-6")
+    for pos in range(1, 7):
+        print(f"pos {pos + 1}  " + "  ".join(
+            f"p{n + 1} {rows[pos][n][1] - rows[0][n][1]:+5.1f}dB Q x{rows[pos][n][2] / rows[0][n][2]:.2f}"
+            for n in range(6) if rows[pos][n] and rows[0][n]))
+    print("\npeak 2 and 3 re peak 4 (cents), model by position; Huschauer in / out 500 mm (about 6th)")
+    for pos in range(7):
+        r = rows[pos]
+        print(f"pos {pos + 1}: p2 {c(r[1][0] / (2 * r[3][0] / 4)):+5.0f}  p3 {c(r[2][0] / (3 * r[3][0] / 4)):+5.0f}")
+    for tag, Lm in (("Huschauer in ", MYERS_IN), ("Huschauer out", MYERS_OUT)):
+        print(f"{tag}: p2 {c(Lm[4] / Lm[2]):+5.0f}  p3 {c(Lm[4] / Lm[3]):+5.0f}")
+
+
+def cmd_suspects():
+    """34.15: the coordinator's two suspects for peak 2's slide-out trend, each pushed far on paper:
+    the long slide's wall losses (x0, x2, slide only and everywhere) and the slide's join to the bell
+    section (no step at the neck; the neck and tuning cone at the slide's radius; the tuning cone
+    twice as long). Peak 2 and 3 re peak 4 in 1st and 6th position, and the trend."""
+    import modal_sax as MS
+    base_k = MS.wavenumber
+    g0 = T.geometry("88h")
+
+    def with_loss(fac_slide, fac_rest):
+        def k(f, r):
+            w = 2 * np.pi * f
+            a = 3e-5 * np.sqrt(np.maximum(f, 1.0)) / r
+            fac = fac_slide if abs(r - 0.00695) < 1e-9 else fac_rest
+            return w / MS.C + (1 - 1j) * a * fac
+        return k
+
+    def segs_with(**ch):
+        segs = []
+        for s in g0["segs"]:
+            tag, kind, ln, r0, r1, e = s
+            if tag == "neck" and "neck_r" in ch:
+                r0 = r1 = ch["neck_r"]
+            if tag == "tune" and kind == "CONE":
+                if "tune_r0" in ch:
+                    r0 = ch["tune_r0"]
+                ln = ln * ch.get("tune_scale", 1.0)
+            segs.append((tag, kind, ln, r0, r1, e))
+        return dict(g0, segs=tuple(segs))
+
+    cases = [("as built", g0, None),
+             ("lossless everywhere", g0, (0.0, 0.0)),
+             ("slide lossless, rest as built", g0, (0.0, 1.0)),
+             ("slide losses x2", g0, (2.0, 1.0)),
+             ("losses x2 everywhere", g0, (2.0, 2.0)),
+             ("neck at the slide's radius (no step)", segs_with(neck_r=0.00695), None),
+             ("neck and tuning cone from the slide's radius", segs_with(neck_r=0.00695, tune_r0=0.00695), None),
+             ("tuning cone twice as long", segs_with(tune_scale=2.0), None)]
+    print("peak 2 / peak 3 re peak 4 (cents): 1st position, 6th position, trend; Huschauer measured: "
+          f"p2 {c(MYERS_IN[4] / MYERS_IN[2]):+.0f} -> {c(MYERS_OUT[4] / MYERS_OUT[2]):+.0f}, "
+          f"p3 {c(MYERS_IN[4] / MYERS_IN[3]):+.0f} -> {c(MYERS_OUT[4] / MYERS_OUT[3]):+.0f}")
+    for tag, g, loss in cases:
+        T._POS_LEN.clear()
+        MS.wavenumber = with_loss(*loss) if loss else base_k
+        T.S.wavenumber = MS.wavenumber
+        try:
+            out = []
+            for pos in (0, 5):
+                L = T.position_len(g, pos)
+                fp, _ = T.peaks(T.Bore(g, L), 5 * F1 * 2 ** (-pos / 12) * 1.15)
+                out.append((c(fp[1] / (2 * fp[3] / 4)), c(fp[2] / (3 * fp[3] / 4))))
+        finally:
+            MS.wavenumber = base_k
+            T.S.wavenumber = base_k
+        (a2, a3), (b2, b3) = out
+        print(f"  {tag:46s} p2 {a2:+5.0f} -> {b2:+5.0f} ({b2 - a2:+4.0f})   p3 {a3:+5.0f} -> {b3:+5.0f} ({b3 - a3:+4.0f})")
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
+    if argv[0] == "suspects":
+        cmd_suspects()
+        return 0
     {"peaks": cmd_peaks, "parts": cmd_parts, "check": cmd_check, "methods": cmd_methods,
-     "legs": cmd_legs, "bends": cmd_bends}[argv[0]]()
+     "legs": cmd_legs, "bends": cmd_bends, "heights": cmd_heights}[argv[0]]()
     return 0
 
 
