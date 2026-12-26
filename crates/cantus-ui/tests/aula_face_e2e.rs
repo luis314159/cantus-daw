@@ -159,6 +159,9 @@ impl Rig {
     }
 
     fn double_click(&mut self, p: Pos2) {
+        // A second's pause first: egui counts a click as a third (and no double-click) when
+        // the click before the last came under 0.6 s ago, wherever it was.
+        self.t += 1.0;
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Event::PointerMoved(p)]);
         for _ in 0..2 {

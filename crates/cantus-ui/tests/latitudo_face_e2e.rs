@@ -156,6 +156,9 @@ impl Rig {
     }
 
     fn double_click(&mut self, p: Pos2) {
+        // A second's pause first: egui counts a click as a third (and no double-click) when
+        // the click before the last came under 0.6 s ago, wherever it was.
+        self.t += 1.0;
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Event::PointerMoved(p)]);
         for _ in 0..2 {
@@ -528,16 +531,45 @@ fn the_river_reads_what_the_engine_runs() {
         r.app.exec(Command::SetStripMute { id: s, muted: true });
     }
     assert!(r.has("Play to see the image"), "nothing heard yet");
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut last_bar = 0.0f32;
     let mut lit = 0;
-    for _ in 0..80 {
-        loud = loud.max(heard(&mut proc, 6));
+    for i in 0..80 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (80 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
         lit += usize::from(r.app.fx.stereo.river.live());
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     // The part has its rests: past a quarter of a second of one the face rests too.
     assert!(lit > 40, "playing: the face wants frames ({lit} of 80)");
     let now = r.app.fx.stereo.river.now;

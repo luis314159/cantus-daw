@@ -550,13 +550,36 @@ fn the_glass_lights_the_chord_the_engine_hears() {
     for (k, v) in cantus_ui::views::fx::saltus::DEMO {
         r.set(k, *v);
     }
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut last_bar = 0.0f32;
     let mut chords = Vec::new();
     let mut live = false;
-    for _ in 0..40 {
-        loud = loud.max(heard(&mut proc, 4));
+    for i in 0..40 {
+        let out = heard(&mut proc, 4);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (40 - 1 - i) * 4 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
         let sc = r.scene();
         if sc.live {
@@ -565,6 +588,12 @@ fn the_glass_lights_the_chord_the_engine_hears() {
         live |= r.app.fx.saltus.leap.live();
     }
     assert!(loud > 1e-3, "the chord plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(live, "playing: the face wants frames");
     let last = chords.last().cloned().unwrap_or_default();
     assert_eq!(
