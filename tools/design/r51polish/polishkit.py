@@ -108,7 +108,7 @@ def text_box(x, y, t, size, family, weight, anchor, ls):
     return x0, y + a * size / 100, x0 + w, y + b * size / 100
 
 
-UNITS = ("%", "dB", "Hz", "kHz", "ms", "s", "ct", "st", "/s")
+UNITS = ("%", "dB", "Hz", "kHz", "ms", "s", "ct", "st", "/s", "\u00b0")
 
 
 def check(s, ground=None, gap=6.0, top=HEADER, margin=16.0):
