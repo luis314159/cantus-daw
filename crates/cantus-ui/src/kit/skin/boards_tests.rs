@@ -68,30 +68,40 @@ fn tremor_inks_hold() {
 fn tonsor_inks_hold() {
     for (room, p) in rooms(&TONSOR_ROOMS, TonsorPal::between) {
         let f = "tonsor";
-        let weave = p.carbon1;
-        let seg = mix(p.card, p.seg_mix, p.seg_mix_a);
+        // The weave where it takes most from its words, and the card in its light.
+        let weave = if p.light { p.carbon1 } else { p.carbon2 };
+        let card = mix(p.card, p.white, 0.05);
         for (what, ink, ground) in [
-            ("label on the card", p.label, p.card),
-            ("dim words on the card", p.dim, p.card),
+            ("label on the weave", p.label, weave),
+            ("dim word on the weave", p.dim, weave),
+            ("chosen word on the weave", p.acc_t, weave),
+            ("scale on the weave", p.scale, weave),
+            ("label on the card", p.label, card),
+            ("dim words on the card", p.dim, card),
+            ("number on the card", p.ink, card),
+            ("the cut on the card", p.red_t, card),
             ("value in its well", p.ink, p.well),
             ("unit in its well", p.dim, p.well),
-            ("lit bat word on the weave", p.acc_t, weave),
-            ("dim bat word on the weave", p.dim, weave),
-            ("legend title on the weave", p.label, weave),
-            ("hot number on the card", p.red_t, p.card),
-            ("segment not chosen", p.label, seg),
-            ("scope's marks", p.axis, p.scope),
-            ("scope's legend", p.scope_ink, p.scope),
-            ("ceiling's tag", p.tag_ink, p.tag),
-            ("ceiling's name", p.scope_dim, p.tag),
+            ("part not chosen", p.label, p.well),
+            ("scope's figures", p.axis, p.scope_t),
+            ("scope's legend", p.s_ink, p.scope_t),
+            ("the strip's name", p.cut_ink, p.scope_t),
+            ("the ceiling's name", p.steel, p.scope_t),
+            ("the ceiling's value", p.handle_ink, p.handle2),
+            ("the ceiling's unit", p.handle_unit, p.handle2),
+            ("the difference's tag", p.badge_ink, p.badge),
+            ("the key", p.label, p.btn0),
+            ("the key lit", p.lit_ink, p.orange),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
             ("knob's arc on the weave", p.acc, weave),
-            ("knob's scale on the weave", p.scale, weave),
-            ("output on the scope", p.acc_d, p.scope),
-            ("ceiling on the scope", p.ceil, p.scope),
+            ("box on the weave", mix(p.base, p.legend, p.leg), weave),
+            ("output on the scope", p.orange, p.scope_t),
+            ("what was taken on the scope", p.red, p.scope_t),
+            ("input on the scope", p.in_line, p.scope_t),
+            ("blade on the scope", p.steel, p.scope_t),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }
