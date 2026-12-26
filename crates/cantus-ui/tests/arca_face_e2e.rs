@@ -5,7 +5,8 @@
 //! - the open chassis is the face with nothing chosen, and every control of the editor is on
 //!   it — the amps, the oversampling, the plate's nine knobs, the cabinet's list, the three
 //!   microphones, the microphone on the cone, along its two scales and by its two readings —
-//!   each change undone in one step; values typed, a knob reset;
+//!   each change undone in one step; values typed; a double-click takes back every knob, both
+//!   readings and the microphone wherever it is dragged;
 //! - each amp shows its own circuit: the valves and facts, a tone stack's curve that is the
 //!   DSP's at the knobs, a cut for the top boost; none chosen, cold sockets;
 //! - through the real engine, the valves light and the supply sags with the part; when the
@@ -241,6 +242,27 @@ impl Rig {
         self.frames(1);
     }
 
+    /// `key` off its default, then a double-click where `at` says it then is: the default
+    /// again, and an undo takes that back. (A click on a scale moves the microphone there
+    /// first: a step of its own.)
+    fn reset(&mut self, key: &str, at: impl Fn(&Hits) -> Pos2) {
+        let was = self.get(key);
+        let (default, off) = {
+            let effect = self.app.project().effect(self.strip, self.fx).unwrap();
+            let p = effect.spec.param(key).unwrap();
+            (p.default, p.min + (p.max - p.min) * 0.62)
+        };
+        self.set(key, off);
+        self.frames(12);
+        let at = at(&self.hits());
+        self.double_click(at);
+        assert_eq!(self.get(key), default, "{key}: a double-click, the default");
+        self.app.undo();
+        assert_ne!(self.get(key), default, "{key}: undone");
+        self.set(key, was);
+        self.frames(12);
+    }
+
     /// Every choice of a stepped control chooses itself with a click, one undo step each.
     fn choices(&mut self, key: &str, rects: &[Rect]) {
         let before = self.get(key);
@@ -437,6 +459,20 @@ fn the_open_chassis_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.get("gain"), 0.5, "double-click: the default");
     r.app.undo();
     r.frames(2);
+    // So does every other knob, both readings, and the microphone on the cone and along its
+    // two scales.
+    for (n, kn) in KNOBS.iter().enumerate() {
+        r.reset(kn.key, |h| h.knobs[n].center());
+    }
+    r.reset("micpos", |h| h.cab.readings[0].center());
+    r.reset("micdist", |h| h.cab.readings[1].center());
+    r.reset("micpos", |h| {
+        let (c, rad) = h.cab.cone.expect("the miked cone");
+        c + Vec2::new(0.0, 0.8 * rad)
+    });
+    let along = |s: Rect| Pos2::new(s.left() + 0.8 * s.width(), s.bottom() - 1.0);
+    r.reset("micpos", |h| along(h.cab.position));
+    r.reset("micdist", |h| along(h.cab.distance));
 
     // Classic from the menu: every control of it is on the open chassis.
     let seen = r.controls();
@@ -531,6 +567,12 @@ fn the_open_chassis_glows_with_what_the_engine_runs() {
     set_view("arca", "lid");
     r.set("gain", 0.9);
     r.frames(2);
+    let cold = r.app.fx.arca.work();
+    assert!(cold.preamp < 0.01 && cold.power < 0.01, "cold: {cold:?}");
+    assert!(
+        r.app.fx.injected.is_none(),
+        "nothing stands in for the engine"
+    );
     r.app.toggle_play();
     r.frames(2);
     let (mut loud, mut moved) = (0.0f32, 0);

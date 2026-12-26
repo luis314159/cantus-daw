@@ -120,8 +120,8 @@ pub static KNOBS: [Knob; 9] = [
     ),
     hero("master", "arca.l.master", "face.arca.tip.master", 628.0),
     knob("sag", "arca.l.sag", "face.arca.tip.sag", 704.0),
-    knob("mix", "arca.l.mix", "face.arca.tip.mix", 787.5),
-    knob("out", "arca.l.output", "face.arca.tip.out", 862.5),
+    knob("mix", "arca.l.mix", "face.arca.tip.mix", 788.0),
+    knob("out", "arca.l.output", "face.arca.tip.out", 858.0),
 ];
 
 /// The knobs' names' baseline: clear of the tick a default draws over a knob.
@@ -155,7 +155,7 @@ impl Knob {
 
     /// Its cell on the board: from its name to its well's foot.
     fn rect(&self) -> (f32, f32, f32, f32) {
-        let half = if self.hero { 39.0 } else { 36.0 };
+        let half = if self.hero { 39.0 } else { 35.0 };
         let top = NAME_Y - 12.0;
         let foot = self.cy() + self.r() + 15.0 + WELL_H;
         (self.cx - half, top, 2.0 * half, foot - top)

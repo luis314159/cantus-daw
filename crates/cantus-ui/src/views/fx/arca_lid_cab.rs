@@ -452,7 +452,7 @@ fn travel(b: &mut Brush, s: &Style, m: &Map, read: &Reading, l: &CellLook<'_>) {
 }
 
 /// The microphone dragged: across the cone (the position), along either scale. One undo
-/// step a gesture.
+/// step a gesture; a double-click takes it back to its default.
 fn drag(host: &mut dyn FxHost, ui: &mut egui::Ui, m: &Map, h: &Hits) {
     let Some((c, r)) = h.cone else {
         return;
@@ -484,6 +484,12 @@ fn drag(host: &mut dyn FxHost, ui: &mut egui::Ui, m: &Map, h: &Hits) {
         }
         if resp.drag_stopped() || resp.clicked() {
             host.end_gesture();
+        }
+        if resp.double_clicked() {
+            let default = host.spec().param(read.key).map(|p| p.default);
+            if let Some(v) = default.filter(|v| *v != host.spec().get(read.key)) {
+                host.set(read.key, v, None);
+            }
         }
         if resp.hovered() {
             let name = if which == 0 {
@@ -537,8 +543,8 @@ fn scale(
     }
 }
 
-/// The microphone from the side: how far it stands from the grille, on a log scale. `word`
-/// is where the distance's name starts.
+/// The microphone from the side: how far it stands from the grille, on a log scale whose
+/// unit the reading over it carries. `word` is where the distance's name starts.
 fn side(b: &mut Brush, s: &Style, m: &Map, i: &Ink, set: &CabSettings, on: bool, word: f32) {
     let (k, p) = (m.k, &i.p);
     let name = caps(11.0, p.w_dim, 0.08);
@@ -570,9 +576,6 @@ fn side(b: &mut Brush, s: &Style, m: &Map, i: &Ink, set: &CabSettings, on: bool,
         let at = (distance_x(cm), y + 18.0);
         put(b, s, m, &figure, at, Align2::CENTER_CENTER, Src::Str(text));
     }
-    let unit = sans(11.0, p.w_dim);
-    let at = (DISTANCE.1, y + 32.0);
-    put(b, s, m, &unit, at, Align2::RIGHT_CENTER, Src::Str("cm"));
     let at = (word, y - 12.0);
     put(b, s, m, &name, at, left, Src::Key("arca.cab.distance"));
     let c = m.p(distance_x(set.distance_cm), y);

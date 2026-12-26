@@ -36,7 +36,7 @@ pub const SECTIONS: [(f32, f32); 4] = [
     (130.0, 270.0),
     (278.0, 506.0),
     (514.0, 742.0),
-    (750.0, 900.0),
+    (750.0, 896.0),
 ];
 
 /// What the tone stack passes, solved once for a model and its knobs.
@@ -285,17 +285,17 @@ pub fn facts(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec) {
     b.rrect_stroke(r, 4.0 * k, k, p.key_edge);
     let left = Align2::LEFT_CENTER;
     let word = caps(11.0, p.w_dim, 0.10);
-    put(b, s, m, &word, (x, y + 22.0), left, Src::Key("arca.d.amp"));
+    put(b, s, m, &word, (x, y + 19.0), left, Src::Key("arca.d.amp"));
     let name = words::MODELS[model.map_or(0, |m| m.index() + 1)];
     let big = sans(26.0, if model.is_some() { p.copper } else { p.w_dim });
-    put(b, s, m, &big, (x, y + 50.0), left, Src::Key(name));
+    put(b, s, m, &big, (x, y + 47.0), left, Src::Key(name));
     let what = match model {
         Some(model) => words::character(model).what,
         None if spec.get("cab").round() > 0.0 => "arca.d.none_cab",
         None => "arca.d.none_all",
     };
     let line = sans(12.0, p.w_ink);
-    put(b, s, m, &line, (x, y + 70.0), left, Src::Key(what));
+    put(b, s, m, &line, (x, y + 67.0), left, Src::Key(what));
     let Some(model) = model else {
         return;
     };
@@ -326,9 +326,9 @@ pub fn facts(b: &mut Brush, s: &Style, m: &Map, i: &Ink, spec: &EffectSpec) {
         .iter()
         .map(|(_, v)| text_w(&ctx, s, m, &value, *v))
         .fold(0.0, f32::max);
-    let column = (272.0 - widest).min(142.0);
+    let column = (268.0 - widest).min(142.0);
     for (n, (key, v)) in rows.into_iter().enumerate() {
-        let y = y + 90.0 + 15.0 * n as f32;
+        let y = y + 87.0 + 15.0 * n as f32;
         put(b, s, m, &cap, (x, y), left, Src::Key(key));
         put(b, s, m, &value, (column, y), left, v);
     }
@@ -741,7 +741,7 @@ pub fn cold(b: &mut Brush, s: &Style, m: &Map, i: &Ink) {
 /// The mains and the output transformers.
 pub fn transformers(b: &mut Brush, m: &Map, i: &Ink) {
     let (k, p) = (m.k, &i.p);
-    for (x, w, h) in [(764.0, 58.0, 84.0), (832.0, 62.0, 120.0)] {
+    for (x, w, h) in [(762.0, 56.0, 84.0), (825.0, 58.0, 120.0)] {
         let y = FLOOR - h;
         let core = m.r(x, y, w, h);
         b.rrect(core, 3.0 * k, Fill::V(p.tr_core0, p.tr_core1));
@@ -827,7 +827,7 @@ pub fn has_middle(model: AmpModel) -> bool {
 }
 
 /// The curve's window (board).
-pub const PASSES: (f32, f32, f32, f32) = (292.0, 226.0, 200.0, 130.0);
+pub const PASSES: (f32, f32, f32, f32) = (292.0, 220.0, 200.0, 136.0);
 
 /// What the tone stack passes now, over the board it is.
 pub fn tone_curve(
@@ -857,7 +857,7 @@ pub fn tone_curve(
     );
     let plot = Plot {
         x: (x + 34.0, x + w - 8.0),
-        y: (y + 24.0, y + h - 20.0),
+        y: (y + 30.0, y + h - 20.0),
         hz: Curve::HZ,
         db: (0.0, -30.0),
     };

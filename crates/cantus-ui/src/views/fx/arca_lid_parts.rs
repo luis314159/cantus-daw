@@ -20,8 +20,8 @@ pub struct Ink {
     pub p: ArcaInk,
     /// The chosen key's ground.
     pub key_on: Color32,
-    /// How much of the beaten enamel's dimples shows.
-    pub dimples: f32,
+    /// How strong the enamel's flecks are (the board's, by the room).
+    pub flecks: f32,
 }
 
 impl Ink {
@@ -31,12 +31,45 @@ impl Ink {
         if s.skin.key != "fx.arca" {
             recolour(&mut p, s);
         }
+        let flecks = flecks(&p);
+        read_on_flecks(&mut p, flecks);
         Ink {
             key_on: mix(p.key_off, p.copper, 0.07),
-            dimples: if p.light { 0.30 } else { 0.42 },
+            flecks,
             p,
         }
     }
+}
+
+/// The board's flecks on the enamel: pale on the light plate, plainer on a dark one.
+fn flecks(p: &ArcaInk) -> f32 {
+    if p.light {
+        0.12
+    } else {
+        0.25
+    }
+}
+
+/// Every tone a pixel of the enamel may have: its gradient's three, each bare, under the
+/// darkest fleck and under the lightest.
+fn enamel_tones(p: &ArcaInk, flecks: f32) -> [Color32; 9] {
+    let mut out = [p.plate0; 9];
+    for (n, c) in [p.plate0, p.plate1, p.plate2].into_iter().enumerate() {
+        out[3 * n] = c;
+        out[3 * n + 1] = mix(c, p.black, flecks);
+        out[3 * n + 2] = mix(c, p.fleck, flecks);
+    }
+    out
+}
+
+/// What is written and marked on the enamel, read against the worst of its pixels: words
+/// 4.5:1 and marks 3:1, with a little to spare.
+fn read_on_flecks(p: &mut ArcaInk, flecks: f32) {
+    let on = enamel_tones(p, flecks);
+    p.label = ensure_contrast_all(p.label, &on, 7.0);
+    p.dim = ensure_contrast_all(p.dim, &on, 4.7);
+    p.scale = ensure_contrast_all(p.scale, &on, 3.4);
+    p.acc = ensure_contrast_all(p.acc, &on, 3.1);
 }
 
 /// The board's green enamel in the colourway's own hue, each tone as light as it was, and
@@ -235,8 +268,8 @@ pub fn case(b: &mut Brush, i: &Ink, body: Rect) {
     b.rect(b.snap_rect(body), Fill::V(i.p.case0, i.p.case1));
 }
 
-/// `Material::Hammered`: the beaten enamel plate at screen `r`, its shadow, its dimples, a
-/// lit top edge.
+/// `Material::Hammered`: the enamel plate at screen `r`, its shadow, its fine flecks, a lit
+/// top edge.
 pub fn enamel(b: &mut Brush, m: &Map, i: &Ink, r: Rect) {
     let (k, p) = (m.k, &i.p);
     let round = 6.0 * k;
@@ -250,7 +283,7 @@ pub fn enamel(b: &mut Brush, m: &Map, i: &Ink, r: Rect) {
         round,
         Fill::Stops(&[(0.0, p.plate0), (0.6, p.plate1), (1.0, p.plate2)]),
     );
-    textures::lay_rounded(b, r.shrink(k), round, Tile::Tolex, p.fleck, i.dimples);
+    textures::lay_rounded(b, r.shrink(k), round, Tile::Speck, p.fleck, i.flecks);
     b.rrect_stroke(r, round, k, p.edge);
     let lit = if p.light { 0.6 } else { 0.10 };
     b.hline(
@@ -430,4 +463,39 @@ pub fn skirted(
         index,
         true,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit::color::contrast;
+
+    /// The names, their dim ones, the scales and the value's arc on the enamel, each against
+    /// the plate's worst pixel in the three rooms — not against its average: a covering too
+    /// rough passes that and still hides the names.
+    #[test]
+    fn everything_on_the_enamel_reads_on_its_worst_pixel() {
+        let [slate, night, paper] = &ARCA_ROOMS;
+        for (room, mut p) in [
+            ("Slate", ArcaPal::between(slate, slate, 0.0, false)),
+            ("Night", ArcaPal::between(night, night, 0.0, false)),
+            ("Paper", ArcaPal::between(paper, paper, 0.0, true)),
+        ] {
+            let k = flecks(&p);
+            read_on_flecks(&mut p, k);
+            let on = enamel_tones(&p, k);
+            for (what, ink, need) in [
+                ("a name", p.label, 4.5),
+                ("a dim name", p.dim, 4.5),
+                ("the scale", p.scale, 3.0),
+                ("the arc", p.acc, 3.0),
+            ] {
+                let worst = on
+                    .iter()
+                    .map(|g| contrast(ink, *g))
+                    .fold(f32::MAX, f32::min);
+                assert!(worst >= need, "{room}, {what}: {worst:.2}");
+            }
+        }
+    }
 }
