@@ -139,6 +139,8 @@ pub struct Brush {
     memo: (u64, Rect),
     texts: Vec<Deferred>,
     ring: Vec<Pos2>,
+    /// r51 — a line's joints, reckoned once for all its rings ([`joints`]).
+    joints: Vec<Vec2>,
     foreign: Vec<(TextureId, Rect)>,
     /// r42:arcus-hands — the foreign textures' quads, pooled as the geometry's meshes are
     /// (a figure's arms at rest drew a fresh image mesh a pass: allocations at rest).
@@ -165,6 +167,7 @@ impl Default for Brush {
             memo: (0, Rect::NOTHING),
             texts: Vec::new(),
             ring: Vec::new(),
+            joints: Vec::new(),
             foreign: Vec::new(),
             fpool: Vec::new(),
             ppp: 1.0,
@@ -1003,10 +1006,10 @@ impl Brush {
             return;
         }
         let (offs, cols, k) = self.stroke_profile(w, color);
+        joints(pts, &mut self.joints);
         for o in &offs[..k] {
-            for i in 0..m {
-                let n = miter(pts, i, false);
-                self.ring.push(pts[i] + n * *o);
+            for (p, n) in pts.iter().zip(&self.joints) {
+                self.ring.push(*p + *n * *o);
             }
         }
         self.stitch(k, m, false, |o, _| cols[o]);
@@ -1045,10 +1048,10 @@ impl Brush {
             glow,
             Color32::TRANSPARENT,
         ];
+        joints(pts, &mut self.joints);
         for o in &offs {
-            for i in 0..m {
-                let n = miter(pts, i, false);
-                self.ring.push(pts[i] + n * *o);
+            for (p, n) in pts.iter().zip(&self.joints) {
+                self.ring.push(*p + *n * *o);
             }
         }
         self.stitch(6, m, false, |o, _| cols[o]);
@@ -1222,10 +1225,6 @@ impl Brush {
 /// the offset line stays parallel to both segments).
 fn miter(pts: &[Pos2], i: usize, closed: bool) -> Vec2 {
     let m = pts.len();
-    let norm = |a: Pos2, b: Pos2| {
-        let d = (b - a).normalized();
-        Vec2::new(-d.y, d.x)
-    };
     let prev = if i > 0 {
         Some(norm(pts[i - 1], pts[i]))
     } else if closed {
@@ -1240,6 +1239,29 @@ fn miter(pts: &[Pos2], i: usize, closed: bool) -> Vec2 {
     } else {
         None
     };
+    join(prev, next)
+}
+
+/// The unit normal of the segment from `a` to `b`.
+fn norm(a: Pos2, b: Pos2) -> Vec2 {
+    let d = (b - a).normalized();
+    Vec2::new(-d.y, d.x)
+}
+
+/// Every [`miter`] of an open line, into `out`: each segment's normal reckoned once, where
+/// a line of four rings reckoned it eight times (r51: the desk's two hundred cables).
+fn joints(pts: &[Pos2], out: &mut Vec<Vec2>) {
+    out.clear();
+    let mut prev = None;
+    for i in 0..pts.len() {
+        let next = pts.get(i + 1).map(|b| norm(pts[i], *b));
+        out.push(join(prev, next));
+        prev = next;
+    }
+}
+
+/// The mitred normal between the normals of the segments before and after a point.
+fn join(prev: Option<Vec2>, next: Option<Vec2>) -> Vec2 {
     match (prev, next) {
         (Some(a), Some(b)) => {
             let n = (a + b) * 0.5;
@@ -1252,5 +1274,33 @@ fn miter(pts: &[Pos2], i: usize, closed: bool) -> Vec2 {
         }
         (Some(a), None) | (None, Some(a)) => a,
         (None, None) => Vec2::ZERO,
+    }
+}
+
+#[cfg(test)]
+mod joint_tests {
+    use super::*;
+
+    /// The joints reckoned once are the mitres point by point, to the bit: curves, a
+    /// corner, a fold back on itself, points on top of each other.
+    #[test]
+    fn a_lines_joints_are_its_mitres_to_the_bit() {
+        let curve: Vec<Pos2> = (0..40)
+            .map(|i| Pos2::new(i as f32 * 7.3, (i as f32 * 0.37).sin() * 31.0))
+            .collect();
+        let p = Pos2::new;
+        let lines = [
+            curve,
+            vec![p(0.0, 0.0), p(9.0, 0.0), p(9.0, 5.0)],
+            vec![p(0.0, 0.0), p(9.0, 0.0), p(0.0, 0.0), p(0.0, 0.0)],
+            vec![p(3.0, 4.0), p(3.5, 4.5)],
+        ];
+        let bits = |v: Vec2| (v.x.to_bits(), v.y.to_bits());
+        let mut out = Vec::new();
+        for l in &lines {
+            joints(l, &mut out);
+            let want: Vec<_> = (0..l.len()).map(|i| bits(miter(l, i, false))).collect();
+            assert_eq!(out.iter().map(|v| bits(*v)).collect::<Vec<_>>(), want);
+        }
     }
 }
