@@ -186,6 +186,20 @@ pub(super) fn head_body(
         &head.panel
     };
     let ends = with_ends();
+    // Bypassed, nothing is left standing (round 51, ADR 0192): the head reads silence — its
+    // meters empty with «—», no peak on the cycle, the level the picture is drawn at the
+    // rest's, the tubes and the pedals' lamps at rest — whatever the last block reported.
+    let bypassed = host.bypassed() == Some(true);
+    let quiet;
+    let tel = if bypassed {
+        let mut q = *tel;
+        super::silence(&mut q);
+        quiet = q;
+        &quiet
+    } else {
+        tel
+    };
+    let meters = if bypassed { [-90.0; 2] } else { st.meters.0 };
     warm(st, ui, tel);
     let (curves, db, playing, empty) = view::shown(host, st, ui, tel);
     with_brush(&ui.painter_at(body), |b| {
@@ -208,11 +222,11 @@ pub(super) fn head_body(
         body,
     };
     // Everything under the head is the board's: the rug, its fringe and its shadow.
-    let under = Rect::from_min_max(pos2(body.left(), m.p(0.0, 344.0).y), body.max);
+    let under = Rect::from_min_max(pos2(body.left(), m.p(0.0, amp::CASE_BOTTOM).y), body.max);
     board_ui(host, st, ui, s, under, tel, &stage);
     // The jewel's light follows the tubes' warmth: 0.5 at rest.
-    panel::panel(ui, s, host, &m, head, metal, st.meters.0, st.tubes, ends);
+    panel::panel(ui, s, host, &m, head, metal, meters, st.tubes, ends);
     if ends {
-        ends::controls(ui, s, host, &m, metal, st.meters.0);
+        ends::controls(ui, s, host, &m, metal, meters);
     }
 }

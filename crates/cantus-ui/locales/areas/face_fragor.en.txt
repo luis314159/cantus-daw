@@ -6,3 +6,4 @@ face.fragor.nickel = Nickel
 face.fragor.ends = In and Out units beside the pedals
 face.fragor.end.in = In
 face.fragor.end.out = Out
+face.fragor.shapes = shapes the sound

@@ -11,28 +11,41 @@ const fn hsl(h: f32, s: f32, l: f32) -> Hsl {
     Hsl { h, s, l }
 }
 
-/// The metal of the control panel (and of the ends' faces): its two ends and the ink
-/// screen-printed on it.
+/// The metal of the control panel (and of the ends' faces): its two ends and the inks
+/// screen-printed on it, in three steps (round 51, batch 8: the polished *Cabezal*) — the
+/// names, the values, and the units and scales.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Panel {
     pub top: Hsl,
     pub bottom: Hsl,
+    /// The names (GATE, OVERSAMPLING), the wordmark, the knobs' dots and notches.
     pub ink: Hsl,
+    /// The values' figures: 5.8:1 on the metal's lower end.
+    pub value: Hsl,
+    /// The units and the scales: 4.56:1 on the metal's lower end.
+    pub dim: Hsl,
     /// The brushing's shade.
     pub grain: Hsl,
 }
 
+/// Brass: its lower end a step lighter in round 51 (the polished board's #b89b58, was
+/// hsl 41.0 0.398 0.518), so the units' ink reads at 4.56:1 on it.
 pub const BRASS: Panel = Panel {
     top: hsl(42.4, 0.541, 0.667),
-    bottom: hsl(41.0, 0.398, 0.518),
+    bottom: hsl(41.9, 0.403, 0.533),
     ink: hsl(36.5, 0.657, 0.069),
+    value: hsl(32.3, 0.394, 0.129),
+    dim: hsl(36.6, 0.441, 0.182),
     grain: hsl(40.0, 0.474, 0.280),
 };
 
+/// Nickel: the same three inks in its own blue-grey, at the brass's contrasts.
 pub const NICKEL: Panel = Panel {
     top: hsl(212.7, 0.124, 0.825),
     bottom: hsl(213.8, 0.095, 0.671),
     ink: hsl(213.3, 0.209, 0.084),
+    value: hsl(213.3, 0.200, 0.185),
+    dim: hsl(213.3, 0.200, 0.243),
     grain: hsl(216.0, 0.150, 0.350),
 };
 
@@ -198,6 +211,12 @@ pub const KNOB_TOP: Hsl = hsl(348.0, 0.045, 0.218);
 pub const KNOB_BOTTOM: Hsl = hsl(330.0, 0.083, 0.047);
 pub const KNOB_SHINE: Hsl = hsl(345.0, 0.039, 0.400);
 pub const KNOB_LINE: Hsl = hsl(41.7, 0.742, 0.939);
+/// The round bakelite collar under the panel's pointer knobs (round 51, batch 8): its lit
+/// top (its foot is [`KNOB_BOTTOM`]), its inner ring, and the pivot's hub and rim.
+pub const COLLAR_TOP: Hsl = hsl(340.0, 0.042, 0.278);
+pub const COLLAR_RING: Hsl = hsl(342.9, 0.033, 0.414);
+pub const HUB: Hsl = hsl(348.0, 0.063, 0.155);
+pub const HUB_EDGE: Hsl = hsl(342.9, 0.040, 0.347);
 pub const SLOT_DARK: Hsl = hsl(30.0, 0.444, 0.071);
 pub const SLIDE_TOP: Hsl = hsl(342.9, 0.050, 0.276);
 pub const SLIDE_BOTTOM: Hsl = hsl(340.0, 0.111, 0.053);
@@ -238,9 +257,18 @@ mod tests {
     fn every_word_reads() {
         for panel in [BRASS, NICKEL] {
             for ground in [panel.top, panel.bottom] {
-                let c = contrast(panel.ink.rgb(), ground.rgb());
-                assert!(c >= 4.5, "panel ink {c:.2}");
+                for (word, ink, floor) in [
+                    ("ink", panel.ink, 6.5),
+                    ("value", panel.value, 5.6),
+                    ("unit / scale", panel.dim, 4.5),
+                ] {
+                    let c = contrast(ink.rgb(), ground.rgb());
+                    assert!(c >= floor, "panel {word} {c:.2}");
+                }
             }
+            // The three steps stay steps: names darker than values, values than units.
+            let l = |h: Hsl| h.l;
+            assert!(l(panel.ink) < l(panel.value) && l(panel.value) < l(panel.dim));
         }
         for head in [VALVE, CREAM, STEEL] {
             let g = head.glass;

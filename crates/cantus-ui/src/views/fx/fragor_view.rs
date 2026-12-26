@@ -163,7 +163,11 @@ fn curves(c: &mut Cache, s: &BoardSettings, db: i32, now: f64) -> (Curves, bool)
             c.key = Some(key);
         }
     }
-    (c.curves.clone(), c.pending.is_some() || c.key.is_none())
+    // Busy while a picture is being made or one is owed: a level that changed inside the
+    // quarter second keeps asking for frames until its picture is made, so the glass never
+    // rests on a stale one (round 51: at rest, and only then, nothing repaints).
+    let owed = c.key.as_ref() != Some(&key);
+    (c.curves.clone(), c.pending.is_some() || owed)
 }
 
 /// What the display shows this frame, for a face that draws it its own way (round 49): the
@@ -184,6 +188,9 @@ pub(super) fn shown(
             .request_repaint_after(std::time::Duration::from_millis(16));
     }
     let empty = settings.chain.iter().all(Option::is_none);
+    // The level the curves shown were played at (a newer one may still be computing): the
+    // words over the cycle and the cycle from one frame of data (round 51).
+    let db = st.curves.key.as_ref().map_or(db, |k| k.1);
     (cv, db, tel[t::IN_PEAK] > -60.0, empty)
 }
 
