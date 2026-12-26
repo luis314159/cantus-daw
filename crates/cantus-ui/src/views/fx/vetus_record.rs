@@ -176,8 +176,24 @@ fn u(i: u64, salt: u64) -> f32 {
     (hash64(i.wrapping_mul(0x9E37_79B9) ^ salt) >> 40) as f32 / (1u64 << 24) as f32
 }
 
+/// What the turntable stands on: a plinth of its own (Classic's display), or the deck's
+/// dark window itself, with nothing between them.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Seat {
+    Plinth,
+    Glass,
+}
+
 /// The record, the turntable and the arm.
-pub fn paint(b: &mut Brush, rect: Rect, s: &Style, look: &Look, groove: &Groove, k: f32) {
+pub fn paint(
+    b: &mut Brush,
+    rect: Rect,
+    s: &Style,
+    look: &Look,
+    groove: &Groove,
+    k: f32,
+    seat: Seat,
+) {
     let g = geo(rect);
     let (c, r) = (g.c, g.r);
     let v = &look.s;
@@ -191,19 +207,25 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, look: &Look, groove: &Groove,
         0.0
     };
     let rc = c + vec2(spin.cos(), spin.sin()) * ecc;
-    // The well, darker to its edges, and the platter.
-    b.rect(rect, Fill::Solid(rgb(paint::PLINTH)));
-    b.radial(
-        rect,
-        rect.center(),
-        rect.size() * 0.75,
-        &[
-            (0.0, with_alpha(rgb(paint::PLINTH_EDGE), 0.0)),
-            (0.6, with_alpha(rgb(paint::PLINTH_EDGE), 0.0)),
-            (1.0, with_alpha(rgb(paint::PLINTH_EDGE), 0.9)),
-        ],
-        16,
-    );
+    // The well, darker to its edges — or the platter's shadow on the window — and the
+    // platter.
+    if seat == Seat::Plinth {
+        b.rect(rect, Fill::Solid(rgb(paint::PLINTH)));
+        b.radial(
+            rect,
+            rect.center(),
+            rect.size() * 0.75,
+            &[
+                (0.0, with_alpha(rgb(paint::PLINTH_EDGE), 0.0)),
+                (0.6, with_alpha(rgb(paint::PLINTH_EDGE), 0.0)),
+                (1.0, with_alpha(rgb(paint::PLINTH_EDGE), 0.9)),
+            ],
+            16,
+        );
+    } else {
+        let shade = with_alpha(rgb(paint::ARM_SHADOW), 0.45);
+        b.circle(c + vec2(0.0, 2.5 * k), r * 1.075, Fill::Solid(shade));
+    }
     b.circle(c, r * 1.065, Fill::Solid(rgb(paint::PLATTER)));
     b.circle_stroke(
         c,
@@ -237,7 +259,7 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, look: &Look, groove: &Groove,
     sheen(b, rc, r, k, v);
     marks(b, rc, r, spin, v, k);
     music(b, &g, rc, groove, look, accent, k);
-    label(b, s, c, rc, r, v, &look.year, second, k);
+    label(b, s, c, rc, r, v, &look.year, second, k, seat);
     arm(b, &g, look, k);
     if look.clicks > 0.0 && v.noise_on {
         let a = (look.clicks / 6.0).min(1.0);
@@ -400,6 +422,7 @@ fn label(
     year: &str,
     second: Color32,
     k: f32,
+    seat: Seat,
 ) {
     let age = (0.8 * if v.age_on { v.age.wear } else { 0.0 } + 0.6 * v.character).min(1.0);
     let paper = rgb(paint::LABEL_NEW).lerp_to_gamma(rgb(paint::LABEL_OLD), age);
@@ -418,6 +441,11 @@ fn label(
         with_alpha(rgb(paint::LABEL_ACCENT), 0.6),
     );
     let ink = rgb(paint::LABEL_INK);
+    // On the deck the medium and the year are two lines apart, both in the label's ink.
+    let (medium_at, year_at, year_ink) = match seat {
+        Seat::Plinth => (0.30, 0.58, rgb(paint::LABEL_ACCENT)),
+        Seat::Glass => (0.28, 0.66, ink),
+    };
     let name = Text::new("VETUS", Role::Section, ink).caps(false);
     super::super::canvas::put(
         b,
@@ -435,16 +463,16 @@ fn label(
     let m = Text::new(medium, Role::Micro, ink).caps(false);
     super::super::canvas::put(
         b,
-        c + vec2(0.0, lr * 0.30),
+        c + vec2(0.0, lr * medium_at),
         Align2::CENTER_CENTER,
         &m,
         k,
         None,
     );
-    let y = Text::new(year, Role::Micro, with_alpha(rgb(paint::LABEL_ACCENT), 1.0)).caps(false);
+    let y = Text::new(year, Role::Micro, year_ink).caps(false);
     super::super::canvas::put(
         b,
-        c + vec2(0.0, lr * 0.58),
+        c + vec2(0.0, lr * year_at),
         Align2::CENTER_CENTER,
         &y,
         k,

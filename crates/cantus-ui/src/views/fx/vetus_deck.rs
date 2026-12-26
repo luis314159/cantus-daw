@@ -43,7 +43,7 @@ pub const MODULES: [Module; 6] = [
 /// The columns' top and foot, and the last row their keys share.
 const TOP: f32 = 476.0;
 const FOOT: f32 = 770.0;
-const LAST: f32 = TOP + 257.0;
+const LAST: f32 = TOP + 262.0;
 
 #[derive(Copy, Clone, Debug)]
 pub struct Module {
@@ -58,7 +58,7 @@ const fn module(x: f32, w: f32, key: &'static str, name: &'static str) -> Module
 }
 
 /// A dial of the face, where the board draws it (`knob_cell`): its name's baseline at
-/// `top + 9`, its centre `top + 26 + r` down, its well `ww` wide 11 under it.
+/// `top + 9`, its centre `top + 26 + r` down, its well `ww` wide [`UNDER`] it.
 #[derive(Copy, Clone, Debug)]
 pub struct Knob {
     pub key: &'static str,
@@ -74,6 +74,8 @@ pub struct Knob {
 }
 
 const WELL_H: f32 = 21.0;
+/// From a dial's foot to its well.
+const UNDER: f32 = 9.0;
 
 /// The well at the foot of a cell, `W` board points wide, centred across it (the cells type
 /// their value there).
@@ -103,8 +105,8 @@ const fn kn<const W: u32>(
 }
 
 /// The modules' two rows of dials.
-const R1: f32 = TOP + 30.0;
-const R2: f32 = TOP + 138.0;
+const R1: f32 = TOP + 35.0;
+const R2: f32 = TOP + 140.0;
 
 /// The top of the tall groups of keys, their names level with the second row's.
 const GROUP: f32 = R2 + 15.0;
@@ -149,7 +151,7 @@ pub const KNOBS: [Knob; 19] = [
     kn::<62>(
         "wow.rate",
         (430.0, R1, 21.0),
-        "vetus.l.wow_rate",
+        "face.vetus.wow_rate",
         "face.vetus.wow_rate_tip",
         Some(2),
     ),
@@ -170,7 +172,7 @@ pub const KNOBS: [Knob; 19] = [
     kn::<62>(
         "flut.rate",
         (430.0, R2, 21.0),
-        "vetus.l.flutter_rate",
+        "face.vetus.flut_rate",
         "face.vetus.flut_rate_tip",
         Some(2),
     ),
@@ -254,7 +256,7 @@ impl Knob {
         let y = if self.label.is_empty() {
             HERO_WELL
         } else {
-            self.c().1 + self.r + 11.0
+            self.c().1 + self.r + UNDER
         };
         (self.cx - self.ww * 0.5, y, self.ww, WELL_H)
     }
@@ -339,7 +341,7 @@ pub const KEYS: [Keys; 5] = [
     },
     Keys {
         key: "tone.medium",
-        at: (906.0, GROUP, 110.0, 128.0),
+        at: (906.0, GROUP, 110.0, 131.0),
         across: 1,
         gap: 4.0,
         size: 12.0,

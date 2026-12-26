@@ -182,14 +182,15 @@ pub fn tone_db(s: &VetusSettings, hz: f32, sr: f32) -> f32 {
     cantus_dsp::vetus::tone_db(s, hz, sr)
 }
 
-/// The drags: across for the Nyquist and the edges, up and down for the floor.
+/// The drags: across for the Nyquist and the edges, up and down for the floor. A
+/// double-click on a line or a ring takes its setting back to its default.
 pub fn edit(host: &mut dyn FxHost, v: &mut View, ui: &egui::Ui, map: Map, k: f32) {
     let sr = host.sample_rate();
     let set = cantus_engine::fx::vetus::settings(host.spec());
     let resp = ui.interact(
         map.plot.expand(6.0 * k),
         ui.id().with("vetus-spectrum"),
-        Sense::drag(),
+        Sense::click_and_drag(),
     );
     let near = |p: Pos2| -> Option<Grab> {
         let mut best: Option<(Grab, f32)> = None;
@@ -209,8 +210,24 @@ pub fn edit(host: &mut dyn FxHost, v: &mut View, ui: &egui::Ui, map: Map, k: f32
         }
         best.map(|(g, _)| g)
     };
+    if resp.double_clicked() {
+        let key = match resp.interact_pointer_pos().and_then(near) {
+            Some(Grab::Nyquist) => "rate.hz",
+            Some(Grab::Floor) => "bits.depth",
+            Some(Grab::Lo) => "tone.lo",
+            Some(Grab::Hi) => "tone.hi",
+            None => return,
+        };
+        let default = host.spec().param(key).map(|p| p.default);
+        if let Some(d) = default.filter(|d| *d != host.spec().get(key)) {
+            host.set(key, d, None);
+        }
+        return;
+    }
     if resp.drag_started() {
-        v.grab = resp.interact_pointer_pos().and_then(near);
+        // Where the hand went down: by now it has moved far enough to be a drag.
+        let from = ui.input(|i| i.pointer.press_origin());
+        v.grab = from.or(resp.interact_pointer_pos()).and_then(near);
     }
     if let (Some(g), Some(p)) = (v.grab, resp.interact_pointer_pos()) {
         if resp.dragged() {

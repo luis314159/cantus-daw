@@ -6,9 +6,11 @@
 //!   each moved by a hand and undone in one step; a value typed in its well; the figures
 //!   are the settings the engine runs after Character;
 //! - the instruments are controls: the cassette and the record turn back Character, the
-//!   plot takes the bits, the rate and the medium's band;
-//! - through the real engine the trace is the wobble's own pitch, ±its cents; when nothing
-//!   plays it holds and the face asks for no frame (ADR 0192);
+//!   plot takes the bits, the rate and the medium's band; a double-click on any dial, line
+//!   or ring is its default again;
+//! - no dial's name is cut by its cell, in Spanish and in English;
+//! - through the real engine the trace is the wobble's own pitch, ±its cents, and the plot
+//!   the output's spectrum; when nothing plays it holds and the face asks for no frame (ADR 0192);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; the object chosen before round 51 is still the object, on both faces.
 //!
@@ -58,6 +60,8 @@ struct Rig {
     fx: EffectId,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// What each word is clipped to.
+    clips: Vec<Rect>,
 }
 
 impl Rig {
@@ -94,6 +98,7 @@ impl Rig {
             strip,
             fx,
             words: Vec::new(),
+            clips: Vec::new(),
         };
         r.frames(3);
         r.app.open_effect_editor(strip, fx);
@@ -125,8 +130,10 @@ impl Rig {
             }
         }
         self.words.clear();
+        self.clips.clear();
         for c in &out.shapes {
             walk(&c.shape, &mut self.words);
+            self.clips.resize(self.words.len(), c.clip_rect);
         }
     }
 
@@ -258,6 +265,25 @@ impl Rig {
         self.app.undo();
         assert_eq!(self.get(key), before, "{key} undone in one step");
         self.frames(1);
+    }
+
+    /// `key` at `off`, then a double-click where `at` says its control then is: its default
+    /// again, in one undo step.
+    fn reset(&mut self, key: &str, off: f32, at: impl Fn(&Rig) -> Pos2) {
+        let was = self.get(key);
+        let effect = self.app.project().effect(self.strip, self.fx).unwrap();
+        let default = effect.spec.param(key).unwrap().default;
+        assert_ne!(off, default, "{key}: off its default");
+        self.set(key, off);
+        let off = self.get(key);
+        self.frames(12);
+        let at = at(self);
+        self.double_click(at);
+        assert_eq!(self.get(key), default, "{key}: a double-click, the default");
+        self.app.undo();
+        assert_eq!(self.get(key), off, "{key}: one step");
+        self.set(key, was);
+        self.frames(12);
     }
 
     /// A key clicked sets `key` to `want`; undo puts it back in one step.
@@ -472,8 +498,45 @@ fn the_deck_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         r.get("bits.depth")
     );
     r.app.undo();
+    assert_eq!(r.get("bits.depth"), 8.0, "one step");
+    // A ring stands on the tone's own curve, over the edge it moves.
+    let ring = |r: &Rig, key: &str| {
+        let spec = &r.app.project().effect(r.strip, r.fx).unwrap().spec;
+        let set = cantus_engine::fx::vetus::settings(spec);
+        let hz = spec.get(key);
+        let db = cantus_dsp::vetus::tone_db(&set, hz, 48_000.0);
+        Pos2::new(x_of(hz), plot.top() + 28.0 - 2.2 * db)
+    };
+    for (key, to) in [("tone.lo", 200.0), ("tone.hi", 3_000.0)] {
+        let (was, from) = (r.get(key), ring(&r, key));
+        r.drag(from, Vec2::new(x_of(to) - from.x, 0.0));
+        assert!((r.get(key) / to - 1.0).abs() < 0.02, "{key} {}", r.get(key));
+        r.app.undo();
+        assert_eq!(r.get(key), was, "{key}: one step");
+        r.frames(1);
+    }
     r.app.undo();
     assert_eq!(r.get("char"), 0.35);
+    r.frames(2);
+
+    // A double-click takes each dial back to its default, and each line and ring of the
+    // plot its own setting.
+    for k in KNOBS {
+        let spec = &r.app.project().effect(r.strip, r.fx).unwrap().spec;
+        let p = spec.param(k.key).unwrap();
+        let off = p.min + (p.max - p.min) * 0.62;
+        r.reset(k.key, off, |r| r.hits().knob(k.key).center());
+    }
+    r.set("char", 0.0);
+    r.frames(2);
+    r.reset("rate.hz", 11_000.0, |_| Pos2::new(x_of(5_500.0), low));
+    r.reset("bits.depth", 5.0, |_| {
+        Pos2::new(x_of(30.0), y_of(floor(5.0)))
+    });
+    for (key, off) in [("tone.lo", 140.0), ("tone.hi", 3_000.0)] {
+        r.reset(key, off, |r| ring(r, key));
+    }
+    r.set("char", 0.35);
     r.frames(2);
 
     // Classic from the ⋯ menu: every one of its controls is on the deck.
@@ -500,6 +563,14 @@ fn the_deck_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     again.frames(2);
     assert!(again.has(DECK), "the deck again");
     assert!(again.has("the record's year"), "{:?}", again.all());
+    // The record turns back as the cassette does, one step a turn.
+    let before = again.get("char");
+    quarter(&mut again);
+    let now = again.get("char");
+    assert!((now - before - 0.25).abs() < 0.09, "{before} to {now}");
+    again.app.undo();
+    assert_eq!(again.get("char"), before, "one step");
+    again.frames(2);
     let views = &again.app.settings.unit_views;
     assert_eq!(views.get("vetus").map(String::as_str), Some("record"));
 
@@ -511,6 +582,41 @@ fn the_deck_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(again.has(DECK) && again.has("the record's year"));
     again.choose("Cassette");
     again.choose("The cassette");
+}
+
+/// Every dial's name whole: laid out unelided is not enough, its cell must not cut it
+/// («Velocidad flutter» lost both its ends in Spanish, round 51).
+#[test]
+fn no_dials_name_is_cut_by_its_cell() {
+    use cantus_ui::i18n::{set_thread_locale, Locale};
+    let _t = turn();
+    set_view("vetus.face", "deck");
+    let mut r = Rig::new();
+    set_view("vetus.face", "deck");
+    for locale in [Locale::Es, Locale::En] {
+        set_thread_locale(locale);
+        for sync in [0.0, 1.0] {
+            r.set("wow.sync", sync);
+            r.frames(3);
+            let named = KNOBS.iter().filter(|k| k.key != "char");
+            for k in named {
+                let cell = r.hits().knob(k.key);
+                // A name stands in the middle of its cell's top.
+                let at = Pos2::new(cell.center().x, cell.top() + 6.0);
+                let i = r.words.iter().rposition(|(_, w)| {
+                    let d = w.center() - at;
+                    d.x.abs() < 2.0 && d.y.abs() < 7.0
+                });
+                let i = i.unwrap_or_else(|| panic!("{locale:?}: no name over {}", k.key));
+                let ((word, w), clip) = (&r.words[i], r.clips[i]);
+                assert!(
+                    clip.left() <= w.left() + 0.5 && clip.right() >= w.right() - 0.5,
+                    "{locale:?}: «{word}» {w:?} cut by {clip:?}"
+                );
+            }
+        }
+    }
+    set_thread_locale(Locale::En);
 }
 
 /// Settings saved before round 51 say only `"vetus": "record"`: the deck opens with the
@@ -558,6 +664,12 @@ fn the_trace_is_the_pitch_the_engine_makes() {
     }
     r.frames(2);
     assert!(!r.app.fx.vetus.deck.live(), "nothing heard: at rest");
+    let quiet = r.app.fx.vetus.loudest();
+    assert!(quiet < -100.0, "nothing on the plot yet: {quiet} dB");
+    assert!(
+        r.app.fx.injected.is_none(),
+        "nothing stands in for the engine"
+    );
     assert!(r.has("4.76 cm/s"), "no speed is said: {:?}", r.all());
     r.app.toggle_play();
     r.frames(2);
@@ -568,6 +680,8 @@ fn the_trace_is_the_pitch_the_engine_makes() {
         r.frames(1);
     }
     assert!(loud > 1e-3, "the part plays");
+    let top = r.app.fx.vetus.loudest();
+    assert!(top > -60.0, "the plot hears the output: {top} dB");
     let deck = &r.app.fx.vetus.deck;
     let tl = r.app.fx_telemetry_of(r.fx, EffectKind::LoFi);
     assert!(deck.live(), "{:?}", &tl[..30]);

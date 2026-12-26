@@ -105,6 +105,15 @@ pub struct State {
     view: Option<&'static str>,
 }
 
+impl State {
+    /// The loudest the output's spectrum stands, dBFS: at its foot until a sound is heard
+    /// (tests ask it whether the plot reads the engine).
+    pub fn loudest(&self) -> f32 {
+        let bins = self.spectrum.spec_out.iter().copied();
+        bins.fold(f32::MIN, f32::max)
+    }
+}
+
 /// Vetus's editor in Cantus's own window: the host is the project.
 pub fn framed(
     app: &mut CantusApp,
@@ -317,7 +326,7 @@ fn display(
             with_brush(&ui.painter_at(r), |b| {
                 super::canvas::ground_b(b, r, &ink, s.hue_tok);
                 if shows_record() {
-                    record::paint(b, rec, s, &look, &st.groove, k);
+                    record::paint(b, rec, s, &look, &st.groove, k, record::Seat::Plinth);
                 } else {
                     cassette::paint(b, rec, s, &look, &st.groove, k);
                 }

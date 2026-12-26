@@ -24,8 +24,8 @@ use std::fmt::Write as _;
 pub const GLASS: (f32, f32, f32, f32) = (22.0, 80.0, 420.0, 378.0);
 /// The cassette's shell: 100 × 63.8 mm, as the real one.
 pub const SHELL: (f32, f32, f32, f32) = (67.0, 116.0, 330.0, 330.0 / 1.567);
-/// The turntable, when the record is the object.
-const TABLE: (f32, f32, f32, f32) = (100.0, 112.0, 264.0, 228.0);
+/// The turntable, when the record is the object: it and its arm in the window's middle.
+const TABLE: (f32, f32, f32, f32) = (111.0, 112.0, 264.0, 228.0);
 /// The trace: its words from the top, its plot under them.
 const TRACE: (f32, f32, f32, f32) = (34.0, 348.0, 396.0, 108.0);
 
@@ -95,8 +95,7 @@ pub fn object(
 ) {
     if super::shows_record() {
         let r = table(m);
-        record::paint(b, r, s, look, groove, m.k);
-        b.rrect_stroke(r, 2.0 * m.k, 1.5 * m.k, p.bezel);
+        record::paint(b, r, s, look, groove, m.k, record::Seat::Glass);
     } else {
         cassette(b, s, m, p, look, groove, buf);
     }

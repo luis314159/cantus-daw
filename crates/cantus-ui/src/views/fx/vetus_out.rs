@@ -21,12 +21,12 @@ use std::fmt::Write as _;
 /// The window (board).
 pub const GLASS: (f32, f32, f32, f32) = (678.0, 80.0, 420.0, 378.0);
 /// The plot in it: left, top, right, bottom (board).
-const PLOT: (f32, f32, f32, f32) = (722.0, 142.0, 1086.0, 434.0);
+const PLOT: (f32, f32, f32, f32) = (722.0, 149.0, 1086.0, 434.0);
 /// The levels' scale, dBFS.
 const TOP: f32 = 0.0;
 const BOT: f32 = -96.0;
-/// The Nyquist's words over the plot (their baseline).
-const NYQUIST_Y: f32 = 132.0;
+/// The Nyquist's words over the plot (their baseline), a line clear of the legend's.
+const NYQUIST_Y: f32 = 139.0;
 
 /// The plot's map, as the drags and the painter read it.
 pub fn map(m: &Map) -> spectrum::Map {
@@ -240,7 +240,7 @@ fn legend(
     buf: &mut String,
 ) {
     let k = m.k;
-    let (x, mut y) = (GLASS.0 + 12.0, GLASS.1 + 20.0);
+    let (x, mut y) = (GLASS.0 + 12.0, GLASS.1 + 18.0);
     let words = sans(11.0, p.g_ink);
     let l = Align2::LEFT_CENTER;
     if e.tone_on {
