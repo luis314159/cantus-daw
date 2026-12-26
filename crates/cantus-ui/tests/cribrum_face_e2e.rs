@@ -158,6 +158,9 @@ impl Rig {
     }
 
     fn double_click(&mut self, p: Pos2) {
+        // A second's pause first: egui counts a click as a third (and no double-click) when
+        // the click before the last came under 0.6 s ago, wherever it was.
+        self.t += 1.0;
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Event::PointerMoved(p)]);
         for _ in 0..2 {
@@ -348,7 +351,10 @@ fn the_sieve_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.set("env.cut", 0.8);
     r.frames(2);
     assert!(r.has("set 900 Hz"), "the set cutoff's tick: {:?}", r.all());
-    assert!(r.has("±1.6 oct") || (r.has("±1.6") && r.has("oct")), "the LFO's depth");
+    assert!(
+        r.has("±1.6 oct") || (r.has("±1.6") && r.has("oct")),
+        "the LFO's depth"
+    );
     assert!(r.has("297 Hz – 2.7 kHz"), "the LFO's reach: {:?}", r.all());
     assert!(r.has("900 Hz – 1.6 kHz"), "the follower's reach");
     for _ in 0..3 {
@@ -401,7 +407,11 @@ fn the_sieve_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     }
     let before = r.get("lfo.edge");
     r.drag(h.own[3].center(), Vec2::new(0.0, -60.0));
-    assert_eq!(r.get("lfo.edge"), before, "Edge waits for a wave that jumps");
+    assert_eq!(
+        r.get("lfo.edge"),
+        before,
+        "Edge waits for a wave that jumps"
+    );
     for (rect, key) in h.depth.iter().zip(["lfo.cut", "lfo.res", "lfo.vowel"]) {
         r.nudge(*rect, key);
     }
@@ -467,11 +477,23 @@ fn the_sieve_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     let a = r.hits().handles[0];
     r.double_click(a);
-    assert_eq!((r.get("a.cut"), r.get("a.res")), (1_000.0, 0.25), "double-click");
+    assert_eq!(
+        (r.get("a.cut"), r.get("a.res")),
+        (1_000.0, 0.25),
+        "double-click"
+    );
     r.app.undo();
-    assert_eq!((r.get("a.cut"), r.get("a.res")), (cut, res), "the reset is one step");
+    assert_eq!(
+        (r.get("a.cut"), r.get("a.res")),
+        (cut, res),
+        "the reset is one step"
+    );
     r.app.undo();
-    assert_eq!((r.get("a.cut"), r.get("a.res")), (1_000.0, 0.25), "the drag is one step");
+    assert_eq!(
+        (r.get("a.cut"), r.get("a.res")),
+        (1_000.0, 0.25),
+        "the drag is one step"
+    );
     r.frames(2);
     r.app.undo();
     r.frames(2);
@@ -529,21 +551,49 @@ fn the_sieve_reads_what_the_engine_runs() {
     for s in others {
         r.app.exec(Command::SetStripMute { id: s, muted: true });
     }
-    for (k, v) in [("mix", 1.0), ("a.cut", 900.0), ("lfo.cut", 1.6), ("env.cut", 0.8)] {
+    for (k, v) in [
+        ("mix", 1.0),
+        ("a.cut", 900.0),
+        ("lfo.cut", 1.6),
+        ("env.cut", 0.8),
+    ] {
         r.set(k, v);
     }
     r.frames(2);
     let now = r.app.fx.cribrum.criba.now;
     assert!(!now.moved && now.dots == 0, "nothing moves yet: {now:?}");
     assert_eq!(now.rows, 3, "the LFO's, the follower's and the sum's rows");
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut last_bar = 0.0f32;
     let mut lit = 0;
     let mut dots = 0;
     let mut cuts = Vec::new();
-    for _ in 0..80 {
-        loud = loud.max(heard(&mut proc, 6));
+    for i in 0..80 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (80 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
         lit += usize::from(r.app.fx.cribrum.criba.live());
         let now = r.app.fx.cribrum.criba.now;
@@ -551,10 +601,34 @@ fn the_sieve_reads_what_the_engine_runs() {
         cuts.push(now.a_cut);
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(lit > 40, "playing: the face wants frames ({lit} of 80)");
     let now = r.app.fx.cribrum.criba.now;
     assert!(now.moved, "the filters drawn as moved: {now:?}");
     assert!(now.bars, "the music sieved");
+    // Through the engine's own analyser ring: above the low-pass's reach (900 Hz swept at
+    // most 2.6 octaves up, near 5.5 kHz) the output carries less than the input.
+    let high: Vec<(f32, f32, f32)> = r
+        .app
+        .fx
+        .cribrum
+        .spectrum()
+        .into_iter()
+        .filter(|b| b.0 > 8_000.0)
+        .collect();
+    assert!(!high.is_empty(), "the spectrum reaches 8 kHz");
+    let n = high.len() as f32;
+    let inp = high.iter().map(|b| b.1).sum::<f32>() / n;
+    let outp = high.iter().map(|b| b.2).sum::<f32>() / n;
+    assert!(
+        inp > outp + 6.0,
+        "less above the cut in OUT than in IN: in {inp:.1} dB, out {outp:.1} dB"
+    );
     assert_eq!(dots, 3, "the LFO's, the follower's and the sum's dots");
     assert!(now.adds[0].is_some() && now.adds[2].is_none(), "{now:?}");
     let (lo, hi) = cuts

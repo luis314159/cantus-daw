@@ -102,6 +102,13 @@ fn bin_hz(i: usize) -> f32 {
     LO * (HI / LO).powf((i as f32 + 0.5) / BINS as f32)
 }
 
+/// The spectrum's bins as drawn: (frequency, input, output), dB, low to high.
+pub(super) fn bins(v: &View) -> Vec<(f32, f32, f32)> {
+    (0..BINS)
+        .map(|i| (bin_hz(i), v.spec_in[i], v.spec_out[i]))
+        .collect()
+}
+
 /// A filter's settings as a voice at a cutoff, resonance and vowel.
 fn voice(p: &FilterParams, cut: f32, res: f32, vowel: f32) -> Voice {
     Voice {
@@ -202,7 +209,11 @@ pub fn card(
 
 /// The spectrum of what the analyser tap brought: the input (first of each pair) and the
 /// output, falling slowly. Only when the tap brought something new.
-pub(super) fn update_spectrum(v: &mut View, pairs: &std::collections::VecDeque<(f32, f32)>, sr: f32) {
+pub(super) fn update_spectrum(
+    v: &mut View,
+    pairs: &std::collections::VecDeque<(f32, f32)>,
+    sr: f32,
+) {
     let a = v
         .analyser
         .get_or_insert_with(|| SpectrumAnalyser::new(4096));

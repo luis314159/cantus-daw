@@ -49,6 +49,9 @@ pub(super) const PY0: f32 = 180.0;
 pub(super) const PY1: f32 = 296.0;
 /// The reach rows' first baseline (board): one a mover, 15 apart; the sum 4 lower.
 pub(super) const ROW_Y: f32 = 100.0;
+/// The reach rows' step (board): half a point over the board's 15, each row's capitals half
+/// an em under the one above.
+pub(super) const ROW_STEP: f32 = 15.5;
 
 /// The movers' modules (board): x, first y, width, height, the step down.
 const MOD: (f32, f32, f32, f32, f32) = (14.0, 72.0, 252.0, 124.0, 130.0);
@@ -154,6 +157,10 @@ pub struct Criba {
     /// block count is no sign: a stopped song's units still run their blocks.
     heard: [f32; 6],
     moved_at: Option<f64>,
+    /// The last telemetry that sounded and the cutoffs set then: what the movement shows
+    /// in silence (the LFO the open editor's unit keeps turning moves nothing on screen
+    /// once the sound has stopped).
+    held: Option<(Box<[f32; 64]>, [f32; 2])>,
     /// How many analyses the spectrum has made (a new one moves the bars).
     spectra: u32,
     /// Words made from numbers each frame, into buffers kept here.
@@ -176,13 +183,40 @@ impl Criba {
             tl[t::CURVE_PHASE],
             spectrum,
         ];
-        if tl[tel::BLOCKS] > 0.0 && at != self.heard {
+        // Only what moves while sound passes: a free-running LFO keeps turning the cutoffs
+        // in silence (the open editor's unit runs its blocks), and the face rests there
+        // as every face does once the sound has stopped (ADR 0192; Flexus's `sounding`).
+        if sounding(tl) && at != self.heard {
             self.heard = at;
             self.moved_at = Some(now);
         } else if self.moved_at.is_some_and(|t| now - t > STALE_S || now < t) {
             self.moved_at = None;
         }
     }
+}
+
+/// The readings the movement turns (the LFO's, the follower's, the curve's and what they
+/// move): held through a silence.
+const MOVING: [usize; 14] = [
+    tel::PHASE_L,
+    tel::PHASE_R,
+    tel::MOD_L,
+    tel::MOD_R,
+    t::CUT_A_L,
+    t::CUT_A_R,
+    t::CUT_B_L,
+    t::CUT_B_R,
+    t::VOWEL_A,
+    t::VOWEL_B,
+    t::ENV,
+    t::ENV_DB,
+    t::CURVE_PHASE,
+    t::CURVE,
+];
+
+/// Sound passes the unit (its blocks run and its input or output is above the floor).
+fn sounding(tl: &[f32; 64]) -> bool {
+    tl[tel::BLOCKS] > 0.0 && (tl[tel::IN_PEAK] > -150.0 || tl[tel::OUT_PEAK] > -150.0)
 }
 
 // ---- the painters ----------------------------------------------------------------------
@@ -235,7 +269,11 @@ pub(super) fn plate(
 ) {
     let k = m.k;
     let r = 6.0 * k;
-    b.rrect(m.r(x, y + 2.0, w, h), r, Fill::Solid(with_alpha(BLACK, p.shade)));
+    b.rrect(
+        m.r(x, y + 2.0, w, h),
+        r,
+        Fill::Solid(with_alpha(BLACK, p.shade)),
+    );
     b.rrect(
         m.r(x, y, w, h),
         r,
@@ -397,7 +435,15 @@ pub(super) fn value(
         egui::Align::Center => x - (a + z) * 0.5,
         egui::Align::Max => x - (a + z),
     };
-    nw.put(b, s, m, (x0, y), a + 4.0, Align2::LEFT_CENTER, Src::Str(num));
+    nw.put(
+        b,
+        s,
+        m,
+        (x0, y),
+        a + 4.0,
+        Align2::LEFT_CENTER,
+        Src::Str(num),
+    );
     if !unit.is_empty() {
         uw.put(
             b,
@@ -412,9 +458,19 @@ pub(super) fn value(
     x0 + a + z
 }
 
-/// A disabled control's words: as dim as 4.5:1 lets them be on its plate.
+/// A disabled control's words: as dim as 4.5:1 lets them be on its plate — the plate as
+/// lit as its light makes it, too (the cards' tops read a little lighter than `plate`), and
+/// the movement's cards and the plates' shaded feet (a knob's value sits low on them).
 pub(super) fn off_ink(p: &CribrumInk, ground: Color32) -> Color32 {
-    crate::kit::color::ensure_contrast_all(p.off, &[ground, p.plate, p.plate2], 4.6)
+    let lit = mix(p.plate, WHITE, 0.08);
+    let feet = [mix(p.plate2, BLACK, 0.08), mix(p.mod_card, BLACK, 0.08)];
+    crate::kit::color::ensure_contrast_all(
+        p.off,
+        &[
+            ground, p.plate, p.plate2, lit, p.mod_card, p.mod_sel, feet[0], feet[1],
+        ],
+        4.6,
+    )
 }
 
 /// A lamp: lit, a glow round a bright core; dark, a pit in the plate.
@@ -490,8 +546,20 @@ pub(super) struct KnobLook {
 pub(super) fn knob(b: &mut Brush, m: &Map, p: &CribrumInk, c: Pos2, r: f32, d: KnobLook) {
     let k = m.k;
     let off = d.off;
-    let track = if off { mix(p.track, p.plate, 0.3) } else { p.track };
-    b.arc(c, r * k, part::ang(0.0), part::ang(1.0), 3.6 * k, track, true);
+    let track = if off {
+        mix(p.track, p.plate, 0.3)
+    } else {
+        p.track
+    };
+    b.arc(
+        c,
+        r * k,
+        part::ang(0.0),
+        part::ang(1.0),
+        3.6 * k,
+        track,
+        true,
+    );
     if d.default > 0.001 && d.default < 0.999 {
         let a = part::ang(d.default);
         b.segment(
@@ -518,7 +586,11 @@ pub(super) fn knob(b: &mut Brush, m: &Map, p: &CribrumInk, c: Pos2, r: f32, d: K
     }
     let rr = (r - 5.5) * k;
     part::round_shadow(b, c + vec2(0.0, 1.5 * k), rr, 2.2 * k, BLACK, 0.5);
-    let body = if off { mix(p.disc, p.plate, 0.4) } else { p.disc };
+    let body = if off {
+        mix(p.disc, p.plate, 0.4)
+    } else {
+        p.disc
+    };
     disc(
         b,
         c,
@@ -567,25 +639,6 @@ pub(super) fn knob(b: &mut Brush, m: &Map, p: &CribrumInk, c: Pos2, r: f32, d: K
     );
 }
 
-/// One size for a row of keys: small enough that its longest word (set strong, as when
-/// chosen) keeps 5 points clear of its key's edges.
-pub(super) fn fit(b: &Brush, s: &Style, m: &Map, labels: &[Src<'_>], cw: f32, size: f32) -> f32 {
-    let ctx = b.ctx().clone();
-    let w = strong(size, BLACK);
-    labels
-        .iter()
-        .map(|lab| {
-            let tw = text_w(&ctx, s, m, &w, *lab);
-            if tw > cw - 10.0 {
-                size * (cw - 10.0) / tw
-            } else {
-                size
-            }
-        })
-        .fold(size, f32::min)
-        .max(10.0)
-}
-
 /// A segmented choice at board `(x, y, w, h)` as the board draws it: lit lamp keys, the
 /// chosen one in the key's cyan; `dis` keys dimmed; `hover` lifts one a little.
 #[allow(clippy::too_many_arguments)]
@@ -603,7 +656,8 @@ pub(super) fn seg(
     let k = m.k;
     let n = labels.len().max(1);
     let cw = w / n as f32;
-    let size = fit(b, s, m, labels, cw, 12.0);
+    // The words at the board's 12, never set smaller to fit.
+    let size = 12.0;
     let frame_ink = mix(p.key, BLACK, if p.light { 0.02 } else { 0.25 });
     b.rrect(m.r(x, y, w, h), 4.0 * k, Fill::Solid(frame_ink));
     b.rrect_stroke(m.r(x, y, w, h), 4.0 * k, 0.8 * k, p.edge);
@@ -645,7 +699,11 @@ pub(super) fn seg(
                 );
             }
             let off = dis.get(i).copied().unwrap_or(false);
-            let ink = if off { off_ink(p, frame_ink) } else { p.key_ink };
+            let ink = if off {
+                off_ink(p, frame_ink)
+            } else {
+                p.key_ink
+            };
             sans(size, ink).put(
                 b,
                 s,
@@ -757,7 +815,11 @@ pub(super) fn menu_face(
     );
     let (cx, cy) = (x + w - 12.0, y + h * 0.5);
     b.polyline(
-        &[m.p(cx - 4.0, cy - 2.0), m.p(cx, cy + 2.5), m.p(cx + 4.0, cy - 2.0)],
+        &[
+            m.p(cx - 4.0, cy - 2.0),
+            m.p(cx, cy + 2.5),
+            m.p(cx + 4.0, cy - 2.0),
+        ],
         1.5 * k,
         if off { off_ink(p, p.well) } else { p.dim },
     );
@@ -797,7 +859,11 @@ fn ms(v: f32, b: &mut String) {
     controls::write_readout(v, "ms", b);
 }
 
+/// Octaves either way: their sign always («+0.50 oct», «−1.60 oct»; 0 bare).
 fn oct(v: f32, b: &mut String) {
+    if (v * 100.0).round() > 0.0 {
+        b.push('+');
+    }
     signed(v, 2, b);
     b.push_str(" oct");
 }
@@ -873,13 +939,16 @@ impl Kn {
 
 /// The deck's knobs: filter A's (Cutoff and Resonance the heroes), filter B's, the output's.
 pub(super) const DECK: [Kn; 12] = [
+    // The heroes' names on one line, their capitals 10 under their plate's edge (the
+    // board's 474 put Cutoff's at the edge's 2): 3 points less radius than the board's
+    // gives the room, Cutoff's value 11 over the plate's foot.
     Kn {
         lsize: 13.0,
-        ..kn("a.cut", 394.0, 474.0, 42.0, "fx.cribrum.cut")
+        ..kn("a.cut", 394.0, 482.0, 39.0, "fx.cribrum.cut")
     },
     Kn {
         lsize: 13.0,
-        ..kn("a.res", 524.0, 482.0, 34.0, "fx.cribrum.res")
+        ..kn("a.res", 524.0, 482.0, 32.0, "fx.cribrum.res")
     },
     kn("a.drive", 644.0, 502.0, 22.0, "fx.cribrum.drive"),
     kn("a.vowel", 738.0, 502.0, 22.0, "fx.cribrum.vowel"),
@@ -932,7 +1001,11 @@ pub(super) fn own_knobs(source: usize, synced: bool) -> ([Kn; 4], usize) {
 /// The chosen mover's depths onto the cutoff, the resonance and the vowel.
 pub(super) fn depth_knobs(source: usize) -> [Kn; 3] {
     let keys = movement::DEPTHS[source.min(2)];
-    let labels = ["cribrum.target.cut", "cribrum.target.res", "cribrum.target.vowel"];
+    let labels = [
+        "cribrum.target.cut",
+        "cribrum.target.res",
+        "cribrum.target.vowel",
+    ];
     std::array::from_fn(|i| Kn {
         moves: true,
         ..kn(keys[i], 888.0 + i as f32 * 78.0, 358.0, 20.0, labels[i])
@@ -1071,6 +1144,34 @@ pub(super) fn body_ui(
     let p = CribrumPal::pick(&CRIBRUM_ROOMS, &crate::kit::tokens::current());
     st.source = st.source.min(2);
     st.filter = st.filter.min(1);
+    // What sounded last, held through a silence (and the live numbers before any sound):
+    // the movement's readings only — what a knob sets still shows at once, the held cutoffs
+    // following the set ones by the octaves they were moved.
+    let cuts = [cs.a.cut, cs.b.cut];
+    if sounding(tl) || st.criba.held.is_none() {
+        match st.criba.held.as_mut() {
+            Some((h, c)) => {
+                **h = *tl;
+                *c = cuts;
+            }
+            None => st.criba.held = Some((Box::new(*tl), cuts)),
+        }
+    }
+    let mut shown = *tl;
+    if let (false, Some((h, c))) = (sounding(tl), st.criba.held.as_ref()) {
+        for i in MOVING {
+            shown[i] = h[i];
+        }
+        for (i, f) in [
+            (t::CUT_A_L, 0),
+            (t::CUT_A_R, 0),
+            (t::CUT_B_L, 1),
+            (t::CUT_B_R, 1),
+        ] {
+            shown[i] = h[i] * cuts[f] / c[f].max(1.0);
+        }
+    }
+    let tl = &shown;
     st.trail.push(tl);
     let before = st.view.analysed;
     display::update_spectrum(&mut st.view, host.pairs(), host.sample_rate());
@@ -1096,6 +1197,20 @@ pub(super) fn body_ui(
 /// What is printed on the weave and the plates and does not move: the column's name, the
 /// plates of the settings, the deck and the output.
 fn printed(b: &mut Brush, s: &Style, m: &Map, p: &CribrumInk, source: usize) {
+    // The column's name stands on the weave: a patch of its ground under the words, so the
+    // weave's edges (strong in Paper) do not run through them.
+    let tw = text_w(
+        b.ctx(),
+        s,
+        m,
+        &cond(12.0, p.legend, 0.12),
+        Src::Key("cribrum.card.movement"),
+    );
+    b.rrect(
+        m.r(21.0, 52.0, tw + 8.0, 18.0),
+        3.0 * m.k,
+        Fill::Solid(p.weave0),
+    );
     title(
         b,
         s,
@@ -1272,11 +1387,28 @@ fn movers(
     let mut buf = std::mem::take(&mut st.criba.buf);
     let mut adds = [None; 3];
     with_brush(ui.painter(), |b| {
+        // `i` names the mover in four arrays at once (its hit, its add, the source, the row).
+        #[allow(clippy::needless_range_loop)]
         for i in 0..3 {
             let y = y0 + i as f32 * step;
             let chosen = st.source == i;
-            let hot = hits.movers[i].contains(ui.input(|n| n.pointer.hover_pos()).unwrap_or(Pos2::ZERO));
-            adds[i] = module(b, s, m, p, (x, y, w, h), i, chosen, hot, st, tl, cs, tempo, &mut buf);
+            let hot =
+                hits.movers[i].contains(ui.input(|n| n.pointer.hover_pos()).unwrap_or(Pos2::ZERO));
+            adds[i] = module(
+                b,
+                s,
+                m,
+                p,
+                (x, y, w, h),
+                i,
+                chosen,
+                hot,
+                st,
+                tl,
+                cs,
+                tempo,
+                &mut buf,
+            );
             if !live {
                 adds[i] = None;
             }
@@ -1286,7 +1418,7 @@ fn movers(
             let chosen = st.source == i;
             let col = lead_ink(p, chosen);
             let (ex, ey) = (x + w, y0 + i as f32 * step + 50.0 + (h - 80.0) * 0.5);
-            let ry = ROW_Y + i as f32 * 15.0;
+            let ry = ROW_Y + i as f32 * ROW_STEP;
             let gx = GLASS.0;
             let pts = bezier(
                 m,
@@ -1327,7 +1459,12 @@ fn module(
     let face = if chosen { p.mod_sel } else { p.mod_card };
     plate(b, m, p, (x, y, w, h), face, false);
     if chosen {
-        b.rrect_stroke(m.r(x + 0.8, y + 0.8, w - 1.6, h - 1.6), 5.0 * k, 1.6 * k, mv(p));
+        b.rrect_stroke(
+            m.r(x + 0.8, y + 0.8, w - 1.6, h - 1.6),
+            5.0 * k,
+            1.6 * k,
+            mv(p),
+        );
     } else if hot {
         b.rrect_stroke(
             m.r(x + 0.8, y + 0.8, w - 1.6, h - 1.6),
@@ -1387,7 +1524,11 @@ fn module(
         }
         1 => {
             let e = &cs.env;
-            buf.push_str(frame::tr(if e.key { "cribrum.key.1" } else { "cribrum.key.0" }));
+            buf.push_str(frame::tr(if e.key {
+                "cribrum.key.1"
+            } else {
+                "cribrum.key.0"
+            }));
             buf.push_str(" \u{b7} ");
             controls::write_readout(e.att_ms, "ms", buf);
             buf.push_str(" / ");
@@ -1424,7 +1565,10 @@ fn module(
     }
     let live = display::live(tl);
     let px = |u: f32| m.p(gx + gw * u, 0.0).x;
-    let py = |v: f32, pad: f32| m.p(0.0, gy + gh - pad - (gh - 2.0 * pad) * v.clamp(0.0, 1.0)).y;
+    let py = |v: f32, pad: f32| {
+        m.p(0.0, gy + gh - pad - (gh - 2.0 * pad) * v.clamp(0.0, 1.0))
+            .y
+    };
     let mut head = None;
     match i {
         0 => {
@@ -1498,7 +1642,13 @@ fn module(
     }
     if let Some(u) = head {
         let hx = gx + gw * u.clamp(0.0, 1.0) - if u >= 1.0 { 1.5 } else { 0.0 };
-        vline(b, m, (hx, gy + 2.0, gy + gh - 2.0), 1.2, with_alpha(p.p_ink, 0.85));
+        vline(
+            b,
+            m,
+            (hx, gy + 2.0, gy + gh - 2.0),
+            1.2,
+            with_alpha(p.p_ink, 0.85),
+        );
     }
     // What it adds now.
     sans(11.0, p.dim).put(
@@ -1556,8 +1706,9 @@ pub(super) fn seg_param(
     let cw = w / n as f32;
     let mut hover = None;
     let mut off = [false; 8];
-    for i in 0..labels.len().min(8) {
-        off[i] = !whole || dis.get(i).copied().unwrap_or(false);
+    for (i, slot) in off.iter_mut().enumerate().take(labels.len().min(8)) {
+        let dim = !whole || dis.get(i).copied().unwrap_or(false);
+        *slot = dim;
         let rect = m.r(x + i as f32 * cw, y, cw, h);
         if let Some(o) = out.get_mut(i) {
             *o = rect;
@@ -1571,7 +1722,7 @@ pub(super) fn seg_param(
             hint::set_text(ui.ctx(), name, "", Caps::NONE);
         }
         let learnt = controls::stepped_offer(ui, s, host, key, name, &resp);
-        if resp.clicked() && !learnt && !off[i] && i != now {
+        if resp.clicked() && !learnt && !dim && i != now {
             host.set(key, i as f32, None);
         }
     }
@@ -1592,7 +1743,9 @@ pub(super) fn seg_param(
 
 /// A stepped parameter's name as Classic's segmented choices name it: its label.
 pub(super) fn label_of(host: &dyn FxHost, key: &str) -> &'static str {
-    host.spec().param(key).map_or("", |i| frame::tr(i.label_key))
+    host.spec()
+        .param(key)
+        .map_or("", |i| frame::tr(i.label_key))
 }
 
 /// Filter `f`'s six responses as picture keys at board `(x, y, w, h)`: one the model does
@@ -1610,8 +1763,7 @@ fn mode_keys(
     out: &mut [Rect; 6],
 ) {
     let key = super::FILTER_KEYS[f][1];
-    let model = MODELS[(host.spec().get(super::FILTER_KEYS[f][0]).round().max(0.0)
-        as usize)
+    let model = MODELS[(host.spec().get(super::FILTER_KEYS[f][0]).round().max(0.0) as usize)
         .min(MODELS.len() - 1)];
     let now = host.spec().get(key).round().max(0.0) as usize;
     let name = frame::tr("fx.cribrum.mode");
@@ -1648,16 +1800,14 @@ fn mode_keys(
         }
         let hover = resp.hovered();
         with_brush(ui.painter(), |b| {
-            let ink = picture_key(
+            let ink = picture_key(b, m, p, (kx, y, kw, h), i == now, !given || !enabled, hover);
+            mode_glyph(
                 b,
-                m,
-                p,
-                (kx, y, kw, h),
-                i == now,
-                !given || !enabled,
-                hover,
+                m.r(kx + 5.0, y + 6.0, kw - 10.0, h - 12.0),
+                mode,
+                ink,
+                1.5 * m.k,
             );
-            mode_glyph(b, m.r(kx + 5.0, y + 6.0, kw - 10.0, h - 12.0), mode, ink, 1.5 * m.k);
         });
     }
 }
@@ -1793,7 +1943,11 @@ fn settings(
                 );
                 let r = m.r(368.0, 420.0, 136.0, 12.0);
                 part::well(b, r, 3.0 * m.k, p.well, p.well_edge, WHITE, m.k);
-                let lvl = if live { tl[t::ENV].clamp(0.0, 1.0) } else { 0.0 };
+                let lvl = if live {
+                    tl[t::ENV].clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
                 if lvl > 0.005 {
                     b.rrect(
                         m.r(369.0, 421.0, 134.0 * lvl, 10.0),
@@ -1819,7 +1973,7 @@ fn settings(
             );
         }
         _ => {
-            curve_lane(host, st, ui, s, m, p, tl, hits);
+            curve_lane(host, st, ui, m, p, tl, hits);
             segment_keys(host, st, ui, s, m, p, &mut hits.shapes);
         }
     }
@@ -1899,7 +2053,6 @@ fn curve_lane(
     host: &mut dyn FxHost,
     st: &mut State,
     ui: &mut egui::Ui,
-    s: &Style,
     m: &Map,
     p: &CribrumInk,
     tl: &[f32; 64],
@@ -1915,44 +2068,47 @@ fn curve_lane(
     let cs = cantus_engine::fx::cribrum::settings(host.spec());
     let live = display::live(tl);
     let marked = super::curve::marked(st, &cs);
-    with_brush(&ui.painter_at(m.r(gx - 4.0, gy - 4.0, gw + 8.0, gh + 8.0)), |b| {
-        glass(b, m, p, (gx, gy, gw, gh), 3.0, 2.0);
-        for q in 1..16 {
-            let qx = gx + gw * q as f32 / 16.0;
-            let col = if q % 4 == 0 { p.pgrid_hi } else { p.pgrid };
-            vline(b, m, (qx, gy + 2.0, gy + gh - 2.0), 1.0, col);
-        }
-        let curve = cantus_dsp::fluctus::Curve::new(
-            &cs.curve.points,
-            cantus_engine::fx::fluctus::shape_at,
-        );
-        let pts: Vec<Pos2> = (0..=200)
-            .map(|j| {
-                let u = j as f32 / 200.0;
-                pos2(map.x(u), map.y(curve.at(u.min(0.99999))))
-            })
-            .collect();
-        b.polyline(&pts, 2.0 * m.k, p.amber);
-        for (i, q) in cs.curve.points.iter().enumerate() {
-            let Some(q) = q else { continue };
-            let at = pos2(map.x(q.x), map.y(q.y));
-            b.circle(at, 4.0 * m.k, Fill::Solid(p.amber_hi));
-            b.circle_stroke(at, 4.0 * m.k, m.k, p.glass);
-            if marked == Some(i) {
-                b.circle_stroke(at, 7.0 * m.k, m.k, p.p_ink);
+    with_brush(
+        &ui.painter_at(m.r(gx - 4.0, gy - 4.0, gw + 8.0, gh + 8.0)),
+        |b| {
+            glass(b, m, p, (gx, gy, gw, gh), 3.0, 2.0);
+            for q in 1..16 {
+                let qx = gx + gw * q as f32 / 16.0;
+                let col = if q % 4 == 0 { p.pgrid_hi } else { p.pgrid };
+                vline(b, m, (qx, gy + 2.0, gy + gh - 2.0), 1.0, col);
             }
-        }
-        if live {
-            let x = map.x(tl[t::CURVE_PHASE].clamp(0.0, 1.0));
-            b.vline(
-                x,
-                plot.top() - 2.0 * m.k,
-                plot.bottom() + 2.0 * m.k,
-                1.2 * m.k,
-                with_alpha(p.p_ink, 0.85),
+            let curve = cantus_dsp::fluctus::Curve::new(
+                &cs.curve.points,
+                cantus_engine::fx::fluctus::shape_at,
             );
-        }
-    });
+            let pts: Vec<Pos2> = (0..=200)
+                .map(|j| {
+                    let u = j as f32 / 200.0;
+                    pos2(map.x(u), map.y(curve.at(u.min(0.99999))))
+                })
+                .collect();
+            b.polyline(&pts, 2.0 * m.k, p.amber);
+            for (i, q) in cs.curve.points.iter().enumerate() {
+                let Some(q) = q else { continue };
+                let at = pos2(map.x(q.x), map.y(q.y));
+                b.circle(at, 4.0 * m.k, Fill::Solid(p.amber_hi));
+                b.circle_stroke(at, 4.0 * m.k, m.k, p.glass);
+                if marked == Some(i) {
+                    b.circle_stroke(at, 7.0 * m.k, m.k, p.p_ink);
+                }
+            }
+            if live {
+                let x = map.x(tl[t::CURVE_PHASE].clamp(0.0, 1.0));
+                b.vline(
+                    x,
+                    plot.top() - 2.0 * m.k,
+                    plot.bottom() + 2.0 * m.k,
+                    1.2 * m.k,
+                    with_alpha(p.p_ink, 0.85),
+                );
+            }
+        },
+    );
 }
 
 /// The marked point's segment shape as six picture keys, its number before them.
@@ -2045,7 +2201,16 @@ fn deck(
         let on = f == 0 || cs.b_on;
         let (eff, s24) = effective(fp.model, fp.mode, fp.slope24);
         let voice = eff == Mode::Vowel;
-        hits.model[f] = model_menu(host, ui, s, m, p, (30.0, y + 40.0, 150.0, 28.0), f, on && !voice);
+        hits.model[f] = model_menu(
+            host,
+            ui,
+            s,
+            m,
+            p,
+            (30.0, y + 40.0, 150.0, 28.0),
+            f,
+            on && !voice,
+        );
         let can24 = !voice && effective(fp.model, fp.mode, true).1;
         let labels = [
             Src::Key("cribrum.slope_short.0"),
@@ -2143,8 +2308,12 @@ fn b_switch(
             if on { p.key_on } else { p.edge },
         );
         lamp(b, m, p, m.p(x + 12.0, y + 11.0), on, p.acc);
-        let word = if on { "cribrum.onoff.1" } else { "cribrum.onoff.0" };
-        let size = fit(b, s, m, &[Src::Key(word)], w - 24.0, 12.0);
+        let word = if on {
+            "cribrum.onoff.1"
+        } else {
+            "cribrum.onoff.0"
+        };
+        let size = 12.0;
         strong(size, p.ink).put(
             b,
             s,
@@ -2227,8 +2396,16 @@ fn routing(b: &mut Brush, s: &Style, m: &Map, p: &CribrumInk, parallel: bool, b_
     if parallel {
         letter(b, (862.0, 573.0), "A", a_ink);
         letter(b, (862.0, 595.0), "B", b_ink);
-        b.polyline(&[m.p(874.0, 569.0), m.p(898.0, 569.0), m.p(910.0, 580.0)], 1.4 * k, p.label);
-        b.polyline(&[m.p(874.0, 591.0), m.p(898.0, 591.0), m.p(910.0, 580.0)], 1.4 * k, p.label);
+        b.polyline(
+            &[m.p(874.0, 569.0), m.p(898.0, 569.0), m.p(910.0, 580.0)],
+            1.4 * k,
+            p.label,
+        );
+        b.polyline(
+            &[m.p(874.0, 591.0), m.p(898.0, 591.0), m.p(910.0, 580.0)],
+            1.4 * k,
+            p.label,
+        );
         b.circle(m.p(912.0, 580.0), 3.0 * k, Fill::Solid(p.label));
         hline(b, m, (914.0, 924.0, 580.0), 1.4, p.label);
         arrow(b, 927.0, 580.0);

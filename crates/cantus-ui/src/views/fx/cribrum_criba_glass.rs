@@ -13,10 +13,10 @@ use super::super::frame;
 use super::super::host::FxHost;
 use super::criba::{
     cond, glass, mono, sans, strong, text_w, value, Hits, F_HI, F_LO, GLASS, PX0, PX1, PY0, PY1,
-    ROW_Y,
+    ROW_STEP, ROW_Y,
 };
 use super::{display, movement, State};
-use crate::kit::color::with_alpha;
+use crate::kit::color::{ensure_contrast_all, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::skin::boards::CribrumInk;
 use crate::kit::text::Src;
@@ -117,7 +117,8 @@ fn scale_top(cs: &CribrumSettings, vs: &[Voice; 2], set: &[Voice; 2], sr: f32) -
         let hz = freq(j);
         peak = peak.max(chain(cs, vs, hz, sr)).max(chain(cs, set, hz, sr));
         if cs.b_on {
-            let one = |v: &Voice| (20.0 * response::response(v, hz, sr).abs().max(1e-6).log10()) as f32;
+            let one =
+                |v: &Voice| (20.0 * response::response(v, hz, sr).abs().max(1e-6).log10()) as f32;
             peak = peak.max(one(&vs[1]));
         }
     }
@@ -172,7 +173,8 @@ pub(super) fn show(
             }
         }
     }
-    if let (Some(g), Some(at), true) = (st.criba.grab, resp.interact_pointer_pos(), resp.dragged()) {
+    if let (Some(g), Some(at), true) = (st.criba.grab, resp.interact_pointer_pos(), resp.dragged())
+    {
         let keys = super::FILTER_KEYS[g.filter];
         let fine = ui.input(|i| i.modifiers.shift);
         let ratio = plot.hz(at.x) / g.hz0.max(1.0);
@@ -185,7 +187,10 @@ pub(super) fn show(
     if resp.drag_stopped() && st.criba.grab.take().is_some() {
         host.end_gesture();
     }
-    if let Some(f) = resp.interact_pointer_pos().and_then(|at| nearest(&hs, at, k)) {
+    if let Some(f) = resp
+        .interact_pointer_pos()
+        .and_then(|at| nearest(&hs, at, k))
+    {
         if resp.clicked() {
             st.filter = f;
         }
@@ -225,46 +230,60 @@ pub(super) fn show(
     let bars = st.view.analysed.is_some();
     let hover = resp.hover_pos().and_then(|at| nearest(&hs, at, k));
     let held = st.criba.grab.map(|g| g.filter);
-    with_brush(&ui.painter_at(m.r(gx - 6.0, gy - 6.0, gw + 12.0, gh + 12.0)), |b| {
-        glass(b, m, p, (gx, gy, gw, gh), 4.0, 4.0);
-        grid(b, s, m, p, plot);
-        corner_words(b, s, m, p, &cs, &vs);
-        if bars {
-            spectrum(b, plot, &st.view, p);
-        }
-        curves(b, s, m, p, plot, &cs, &vs, &set, sr, live);
-        if bars {
-            key_of_bars(b, s, m, p, plot);
-        }
-        for f in 0..2 {
-            let Some(h) = hs[f] else { continue };
-            let col = if f == 0 { p.cyan } else { p.amber };
-            if hover == Some(f) || held == Some(f) {
-                b.circle_stroke(h, 10.5 * k, k, with_alpha(col, 0.5));
+    with_brush(
+        &ui.painter_at(m.r(gx - 6.0, gy - 6.0, gw + 12.0, gh + 12.0)),
+        |b| {
+            glass(b, m, p, (gx, gy, gw, gh), 4.0, 4.0);
+            grid(b, s, m, p, plot);
+            corner_words(b, s, m, p, &cs, &vs);
+            if bars {
+                spectrum(b, plot, &st.view, p);
             }
-            b.circle(h, 7.0 * k, Fill::Solid(p.glass));
-            b.circle_stroke(h, 7.0 * k, 2.2 * k, col);
-            // Its letter over it, its baseline 12 points up (the board's).
-            let letter = if f == 0 { "A" } else { "B" };
-            let at = pos2(h.x, h.y - (12.0 + 11.5 * 0.36) * k);
-            strong(11.5, col).put_in(
-                b,
-                s,
-                m.tk,
-                Rect::from_center_size(at, vec2(20.0, 11.5 * 1.7) * k),
-                egui::Align::Center,
-                Src::Str(letter),
-            );
-        }
-    });
+            curves(b, s, m, p, plot, &cs, &vs, &set, sr, live);
+            if bars {
+                key_of_bars(b, s, m, p, plot);
+            }
+            for (f, h) in hs.iter().enumerate() {
+                let Some(h) = *h else { continue };
+                let col = if f == 0 { p.cyan } else { p.amber };
+                if hover == Some(f) || held == Some(f) {
+                    b.circle_stroke(h, 10.5 * k, k, with_alpha(col, 0.5));
+                }
+                b.circle(h, 7.0 * k, Fill::Solid(p.glass));
+                b.circle_stroke(h, 7.0 * k, 2.2 * k, col);
+                // Its letter over it, its baseline 12 points up (the board's).
+                let letter = if f == 0 { "A" } else { "B" };
+                let at = pos2(h.x, h.y - (12.0 + 11.5 * 0.36) * k);
+                // On a patch of glass: the 0 dB line or a curve under it would cross it.
+                b.rrect(
+                    Rect::from_center_size(at, vec2(12.0, 12.0) * k),
+                    2.0 * k,
+                    Fill::Solid(with_alpha(p.glass, 0.92)),
+                );
+                strong(11.5, col).put_in(
+                    b,
+                    s,
+                    m.tk,
+                    Rect::from_center_size(at, vec2(20.0, 11.5 * 1.7) * k),
+                    egui::Align::Center,
+                    Src::Str(letter),
+                );
+            }
+        },
+    );
     let mut buf = std::mem::take(&mut st.criba.buf);
     let mut now = st.criba.now;
     now.moved = live;
     now.bars = bars;
     now.a_cut = if live { tl[t::CUT_A_L] } else { cs.a.cut };
-    with_brush(&ui.painter_at(m.r(gx - 6.0, gy - 6.0, gw + 12.0, gh + 12.0)), |b| {
-        reach_rows(b, s, m, p, plot, st.source, &cs, tl, live, hs[0], &mut buf, &mut now);
-    });
+    with_brush(
+        &ui.painter_at(m.r(gx - 6.0, gy - 6.0, gw + 12.0, gh + 12.0)),
+        |b| {
+            reach_rows(
+                b, s, m, p, plot, st.source, &cs, tl, live, hs[0], &mut buf, &mut now,
+            );
+        },
+    );
     st.criba.buf = buf;
     st.criba.now = now;
 }
@@ -378,12 +397,28 @@ fn corner_words(
 ) {
     let ctx = b.ctx().clone();
     let y = 70.0;
-    strong(12.5, p.cyan).put(b, s, m, (326.0, y), 16.0, Align2::LEFT_CENTER, Src::Str("A"));
+    strong(12.5, p.cyan).put(
+        b,
+        s,
+        m,
+        (326.0, y),
+        16.0,
+        Align2::LEFT_CENTER,
+        Src::Str("A"),
+    );
     let mut a = String::new();
     filter_words(cs, &vs[0], 0, &mut a);
     let words = sans(12.0, p.cyan);
     let aw = text_w(&ctx, s, m, &words, Src::Str(&a)).min(360.0);
-    words.put(b, s, m, (340.0, y), aw + 4.0, Align2::LEFT_CENTER, Src::Str(&a));
+    words.put(
+        b,
+        s,
+        m,
+        (340.0, y),
+        aw + 4.0,
+        Align2::LEFT_CENTER,
+        Src::Str(&a),
+    );
     let mut bw_text = String::from("B  ");
     let b_ink = if cs.b_on { p.amber } else { p.p_dim };
     if cs.b_on {
@@ -475,7 +510,13 @@ fn curves(
     let heard = line(vs);
     let moved = live && vs != set;
     if moved {
-        b.dashed(&line(set), 1.4 * k, with_alpha(p.cyan, 0.7), 5.0 * k, 4.0 * k);
+        b.dashed(
+            &line(set),
+            1.4 * k,
+            with_alpha(p.cyan, 0.7),
+            5.0 * k,
+            4.0 * k,
+        );
     }
     if cs.b_on {
         let own: Vec<Pos2> = (0..N)
@@ -495,15 +536,29 @@ fn curves(
     b.polyline(&heard, 2.2 * k, p.cyan);
     if moved {
         let hz = 1_500.0;
-        let at = pos2(plot.x(hz) + 4.0 * k, plot.y(chain(cs, set, hz, sr)) - 6.0 * k);
+        let at = pos2(
+            plot.x(hz) + 4.0 * k,
+            plot.y(chain(cs, set, hz, sr)) - 6.0 * k,
+        );
         let bx = (at.x - m.p(0.0, 0.0).x) / k;
         let by = (at.y - m.p(0.0, 0.0).y) / k;
-        sans(11.0, p.p_dim).put(
+        let by = by.max(PY0 - 2.0);
+        // On a patch of glass: the held-back bars under the curve would run through it.
+        let ctx = b.ctx().clone();
+        let words = sans(11.0, p.p_dim);
+        let ww = text_w(&ctx, s, m, &words, Src::Key("face.cribrum.as_set"));
+        b.rrect(
+            m.r(bx - 3.0, by - 10.0, ww + 6.0, 14.0),
+            2.0 * k,
+            Fill::Solid(with_alpha(p.glass, 0.92)),
+        );
+        words.put(
             b,
             s,
             m,
-            (bx, by.max(PY0 - 2.0)),
-            70.0,
+            (bx, by),
+            // Room for Spanish «como está fijado» whole (70 cut it).
+            110.0,
             Align2::LEFT_CENTER,
             Src::Key("face.cribrum.as_set"),
         );
@@ -552,6 +607,10 @@ fn span_words(lo: f32, hi: f32, out: &mut String) {
     controls::write_readout(hi, "Hz", out);
 }
 
+/// The reach's title over its first row (board): 2 over the board's 10, its first row
+/// half an em under it.
+const REACH_HEAD: f32 = 12.0;
+
 /// The movers' rows over the response: each its name, the reach it gives filter A's cutoff
 /// from where it is set (the LFO both ways, the follower and the curve by their depth's
 /// sign) as a bar with its range in words, where it has it now a dot; the sum the brighter
@@ -584,7 +643,7 @@ fn reach_rows(
         b,
         s,
         m,
-        (x0 + 14.0, ROW_Y - 10.0),
+        (x0 + 14.0, ROW_Y - REACH_HEAD),
         180.0,
         Align2::LEFT_CENTER,
         Src::Key("cribrum.reach"),
@@ -592,7 +651,10 @@ fn reach_rows(
     let head_end = x0 + 14.0 + text_w(&ctx, s, m, &head, Src::Key("cribrum.reach"));
     buf.clear();
     controls::write_readout(set, "Hz", buf);
-    let set_words = crate::i18n::tf("face.cribrum.set_at", &[("hz", &buf.replace(' ', "\u{a0}"))]);
+    let set_words = crate::i18n::tf(
+        "face.cribrum.set_at",
+        &[("hz", &buf.replace(' ', "\u{a0}"))],
+    );
     let sw = sans(11.0, p.p_dim);
     let swd = text_w(&ctx, s, m, &sw, Src::Str(&set_words));
     let sx = set_x.clamp(head_end + 10.0 + swd * 0.5, PX1 - swd * 0.5);
@@ -600,12 +662,12 @@ fn reach_rows(
         b,
         s,
         m,
-        (sx, ROW_Y - 10.0),
+        (sx, ROW_Y - REACH_HEAD),
         swd + 4.0,
         Align2::CENTER_CENTER,
         Src::Str(&set_words),
     );
-    let all_y = ROW_Y + 3.0 * 15.0 + 4.0;
+    let all_y = ROW_Y + 3.0 * ROW_STEP + 4.0;
     b.vline(
         m.p(set_x, 0.0).x,
         m.p(0.0, ROW_Y - 6.0).y,
@@ -629,7 +691,11 @@ fn reach_rows(
     let mut dots = 0;
     for i in 0..4 {
         let all = i == 3;
-        let y = if all { all_y } else { ROW_Y + i as f32 * 15.0 };
+        let y = if all {
+            all_y
+        } else {
+            ROW_Y + i as f32 * ROW_STEP
+        };
         let ink = if all {
             p.amber_hi
         } else if i == source {
@@ -642,7 +708,9 @@ fn reach_rows(
         } else {
             movement::SOURCES[i].0
         };
-        let mut name = cond(11.0, ink, 0.08);
+        // The words at 4.5:1 on the glass whatever the row's bar (a dim row's amber is not).
+        let text = ensure_contrast_all(ink, &[p.glass, p.glass_hi], 4.6);
+        let mut name = cond(11.0, text, 0.08);
         if all {
             name.face = Some((crate::kit::skin::Weight::SemiBold, true));
         }
@@ -669,7 +737,7 @@ fn reach_rows(
             };
             (lo, hi, (live && d != 0.0).then(|| moves[i] * d))
         };
-        let words = sans(11.0, ink);
+        let words = sans(11.0, text);
         if hi - lo < 1e-4 {
             words.put(
                 b,
@@ -689,7 +757,7 @@ fn reach_rows(
         let thick = if all { 4.5 } else { 3.0 };
         b.segment(m.p(xa, y), m.p(xb, y), thick * k, ink, true);
         span_words(f0, f1, buf);
-        let w = if all { strong(11.0, ink) } else { words };
+        let w = if all { strong(11.0, text) } else { words };
         let ww = text_w(&ctx, s, m, &w, Src::Str(buf));
         // The words where they leave the bar whole: before it, after it, or over it on the
         // glass's ground.
@@ -723,7 +791,8 @@ fn reach_rows(
             b.circle_stroke(c, rr * k, if all { 1.2 } else { 1.0 } * k, p.glass);
             if all {
                 if let Some(h) = a_handle {
-                    let (top, foot) = (c.y + 6.0 * k, h.y - 22.0 * k);
+                    // Its foot 4 points over A's patch (its top 22 over the handle).
+                    let (top, foot) = (c.y + 6.0 * k, h.y - 26.0 * k);
                     if foot > top + 4.0 * k {
                         b.dashed(
                             &[pos2(c.x, top), pos2(c.x, foot)],

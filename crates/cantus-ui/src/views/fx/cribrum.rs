@@ -81,7 +81,15 @@ pub struct State {
     /// What the sieve remembers (round 51).
     pub criba: criba::Criba,
     /// A face chosen in the ⋯ menu this frame, for the host to keep.
-    view: Option<&'static str>,
+    chosen_face: Option<&'static str>,
+}
+
+impl State {
+    /// The spectrum's bins as drawn: (frequency, input, output), dB, low to high (tests hold
+    /// the sieve to what its unit heard and made).
+    pub fn spectrum(&self) -> Vec<(f32, f32, f32)> {
+        display::bins(&self.view)
+    }
 }
 
 /// Cribrum's editor in Cantus's own window: the host is the project.
@@ -111,7 +119,7 @@ pub fn framed(
         }
     }
     // The face chosen is the user's for every Cribrum, kept in the settings.
-    if let Some(id) = st.view.take() {
+    if let Some(id) = st.chosen_face.take() {
         app.set_unit_view(FACES.unit, id);
     }
     app.fx.cribrum = st;
@@ -183,7 +191,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     // the settings (`framed`).
     let picked = out.more.filter(|i| *i < faces.len());
     if let Some(id) = FACES.picked(picked) {
-        st.view = Some(id);
+        st.chosen_face = Some(id);
     }
     if let Some(w) = out
         .more
