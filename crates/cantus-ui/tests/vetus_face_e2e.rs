@@ -208,6 +208,9 @@ impl Rig {
     }
 
     fn double_click(&mut self, p: Pos2) {
+        // 0.7 s first: egui counts a click as the third of a triple, not the second of a double,
+        // when the click before the last one came within 0.6 s, wherever it was.
+        self.frames(14);
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Event::PointerMoved(p)]);
         for _ in 0..2 {

@@ -232,8 +232,9 @@ impl Rig {
 
     /// Two quick clicks at `at`.
     fn double_click(&mut self, at: egui::Pos2) {
-        // Past the time a click before could count with.
-        self.idle(30);
+        // 0.7 s first: egui counts a click as the third of a triple, not the second of a double,
+        // when the click before the last one came within 0.6 s, wherever it was.
+        self.idle(42);
         self.frame(vec![egui::Event::PointerMoved(at)]);
         for _ in 0..2 {
             self.button(at, true);
