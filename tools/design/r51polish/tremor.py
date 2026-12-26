@@ -56,14 +56,14 @@ THEMES = {
 WORDS = {
     "en": dict(name="Tremor tremolo", where="(Insert 3 · Strip 6 · Chords)", preset="Default", status="Point at a control to see what it does",
                latency="No latency", out="OUT", mode="MODE", modes=("TREMOLO", "AUTO-PAN", "HARMONIC"), clock="CLOCK", free="FREE", sync="SYNC",
-               speed="SPEED", depth="INTENSITY", stereo="STEREO", shape="SHAPE", edge="EDGE", xover="CROSSOVER", swing="SWING", start="START",
+               speed="SPEED", depth="INTENSITY", stereo="STEREO", shape="SHAPE", edge="EDGE", xover="CROSSOVER", swing="SWING", start="START", beat="BEAT",
                output="OUTPUT", shapes=("Sine", "Triangle", "Square", "Saw up", "Saw down", "Random"),
                title=("LEVEL OVER TWO CYCLES", "PAN OVER TWO CYCLES", "LOWS AND HIGHS OVER TWO CYCLES"), l="Left", r="Right", both="Left and right",
                lows="Lows", highs="Highs", dip="DIP", silent="Silent", sides=("R", "C", "L"), idle="Depth is 0 %: the sound passes untouched",
                notes=("8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8", "1/16D", "1/8T", "1/16", "1/16T", "1/32")),
     "es": dict(name="Tremor trémolo", where="(Inserto 3 · Canal 6 · Acordes)", preset="Predeterminado", status="Señala un control para ver qué hace",
                latency="Sin latencia", out="SAL", mode="MODO", modes=("TRÉMOLO", "AUTOPANEO", "ARMÓNICO"), clock="RELOJ", free="LIBRE", sync="TEMPO",
-               speed="VELOCIDAD", depth="INTENSIDAD", stereo="ESTÉREO", shape="FORMA", edge="BORDE", xover="CRUCE", swing="SWING", start="INICIO",
+               speed="VELOCIDAD", depth="INTENSIDAD", stereo="ESTÉREO", shape="FORMA", edge="BORDE", xover="CRUCE", swing="SWING", start="INICIO", beat="PULSO",
                output="SALIDA", shapes=("Seno", "Triángulo", "Cuadrada", "Sierra arriba", "Sierra abajo", "Aleatoria"),
                title=("NIVEL EN DOS CICLOS", "PANORAMA EN DOS CICLOS", "GRAVES Y AGUDOS EN DOS CICLOS"), l="Izquierdo", r="Derecho", both="Izquierdo y derecho",
                lows="Graves", highs="Agudos", dip="VALLE", silent="Silencio", sides=("D", "C", "I"), idle="Profundidad en 0 %: el sonido pasa intacto",
@@ -164,6 +164,9 @@ def well(s, cx, y, w, value, unit, size=13, h=22, dim=False):
     x = cx - w / 2
     s.rect(x, y, w, h, 3.5, fill=T.WELL, stroke=T.WELL_EDGE, sw=1)
     s.line(x + 4, y + h + 0.6, x + w - 4, y + h + 0.6, "#ffffff", 1, op=0.10 if T.SHADE > 0.2 else 0.8)
+    if unit == "\u00b0":  # the degree is part of the number
+        s.text(cx, y + h / 2 + size * 0.35, value + unit, size, T.DIM if dim else T.INK, MONO, 500, "middle")
+        return
     if not unit:
         s.text(cx, y + h / 2 + 4.2, value, size, T.DIM if dim else T.INK, SANS, 500, "middle")
         return
@@ -452,7 +455,8 @@ def shapes(s, x, y):
 def controls(s):
     selector(s, 115, AX + 8)
     g = moves(P.now)[0] if P.now is not None and P.sound else 0
-    jewel(s, 115, 485, 10, g)
+    jewel(s, 115, 465, 10, g)
+    cap(s, 115, WY + 15.5, W.beat, 11, T.DIM)
     # the clock, then the two that make the tremolo
     cap(s, 252, NAME, W.clock)
     rocker(s, 224, 353, 56, 104)

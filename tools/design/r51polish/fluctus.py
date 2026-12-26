@@ -9,6 +9,9 @@ What keeps today's code from 9.8, and what is drawn here instead:
 * **Depth and Offset were not in the picture.** The lowest level Depth allows is named on the scale,
   in the curve's pink, and dashed across; the song's beat (or the start a note gives) has its mark on
   the time line, and Offset moves it.
+* **Two lines, one truth each.** The shape as it is drawn, with its points, is a fine line; the level
+  the unit gives (the shape through Depth and Smoothing) is the bold one. The sound lies under the
+  bold line, the playhead's bead rides on it, and it never goes under the floor Depth names.
 * **The chosen point** carries its number inside itself, the same disc as in the strip above; its
   echo in the second cycle is hollow, since it is the same point.
 * **Two crowded rows over the glass** are one row of the point's own settings, in groups, and one of
@@ -403,6 +406,23 @@ GX, GY, GW, GH = 210, 90, 762, 338
 PX0, PX1, TOP, BOT = 266, 958, 138, 400
 
 
+def given(X, Y):
+    """The level the unit gives over the two cycles: the shape through Depth and Smoothing. A step
+    four times finer than the pixels, so a jump that Smoothing rounds is seen round."""
+    n, lv = 1600, 1.
+    k = 1 if P.smooth <= 0 else 1 - math.exp(-cycle_ms() / n / P.smooth)
+    for _ in range(3):
+        out, last = [], lv
+        for i in range(n):
+            lv += (1 - P.depth * (1 - curve(P.points, (i + .5) / n)) - lv) * k
+            if k > .6 and abs(lv - last) > .1:  # with no Smoothing a jump stays upright
+                out.append((i / n, last))
+                out.append((i / n, lv))
+            out.append(((i + .5) / n, lv))
+            last = lv
+    return [(X(0), Y(out[-1][1]))] + [(X(u + c), Y(v)) for c in (0, 1) for u, v in out] + [(X(2), Y(out[-1][1]))]
+
+
 def glass(s):
     s.rect(GX - 1, GY - 1, GW + 2, GH + 2, 6, fill="#000000")
     s.rect(GX, GY, GW, GH, 5, fill=s.lin([(0, GL_T), (1, GL_B)]))
@@ -448,12 +468,15 @@ def glass(s):
     line = polyline(P.points, X(0), X(1), Y(1), Y(0), 240)
     two = [(q + X(1) - X(0), v) for q, v in line]
     whole = line + two
+    # the shape as it is drawn, fine; the level the unit gives with it, bold
+    bold = given(X, Y)
+    s.poly(whole, stroke=PINK, sw=1.3, op=0.70)
     if T.GLOW:
         s.raw(f'<g filter="{bloom(s, T.GLOW)}" opacity="0.7">')
-        s.poly(whole, stroke=PINK, sw=3.6)
+        s.poly(bold, stroke=PINK, sw=3.6)
         s.raw("</g>")
-    s.poly(whole, stroke="#120d10", sw=5, op=0.55)
-    s.poly(whole, stroke=PINK, sw=2.6)
+    s.poly(bold, stroke="#120d10", sw=5, op=0.55)
+    s.poly(bold, stroke=PINK, sw=2.6)
     if P.stroke:
         a, b = P.stroke
         s.line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), CYAN, 2, dash="5 4", cap="butt")
