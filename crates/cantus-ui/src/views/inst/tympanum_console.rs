@@ -32,6 +32,8 @@ const PEDAL_SLIDER: f32 = 96.0;
 const LEAST_SLIDER: f32 = 56.0;
 /// The words' size on the console, at 100 %.
 const WORDS: f32 = 11.5;
+/// r51 faces8 reading pass — the console's content 16 from both its sides.
+const EDGE: f32 = 16.0;
 
 /// The console in `r`.
 #[allow(clippy::too_many_arguments)]
@@ -64,13 +66,21 @@ pub fn show(
     let feel_label = ww(&timing).max(ww(&strength));
     let open_label = ww(&openness);
     let knobs = kit_knobs();
-    let needs: Vec<f32> = knobs
+    // r51 faces8 reading pass: each cell as wide as its name and its longest value
+    // («−24.0 dB», «+12.0 st»), at least 52, names and wells 6 apart.
+    let parts: Vec<(f32, f32)> = knobs
         .iter()
-        .map(|(_, label, _)| (ww(&t(label)) + s.s(10.0)).max(s.s(52.0)))
+        .map(|(_, label, num)| {
+            (
+                ww(&t(label)),
+                fp::widest(ui.ctx(), s, num, WORDS) + s.s(4.0),
+            )
+        })
         .collect();
+    let needs = fp::cell_widths(&parts, s.s(52.0), s.s(6.0));
     // Everything but the sliders, left to right; the sliders shrink (to 56) before the Kit's
     // knobs would lack their room.
-    let fixed = s.s(14.0)
+    let fixed = s.s(EDGE)
         + feel.w
         + s.s(14.0)
         + feel_label
@@ -86,7 +96,7 @@ pub fn show(
         + kit.w
         + s.s(14.0)
         + needs.iter().sum::<f32>()
-        + s.s(12.0);
+        + s.s(EDGE);
     let spare = r.width() - fixed - s.s(FEEL_SLIDER + PEDAL_SLIDER);
     let cut = (-spare).max(0.0) * 0.5;
     let feel_slider = (s.s(FEEL_SLIDER) - cut).max(s.s(LEAST_SLIDER));
@@ -110,7 +120,7 @@ pub fn show(
     };
 
     // Feel: Timing and Strength, then *Never the same hit twice*.
-    let mut x = r.left() + s.s(14.0);
+    let mut x = r.left() + s.s(EDGE);
     let lx = feel.paint(ui, s, x, top);
     let sx = lx + feel_label + s.s(10.0);
     for (row, key, label, num) in [
@@ -181,17 +191,17 @@ pub fn show(
 
     // The Kit: every piece's tune, ring and level.
     let lx = kit.paint(ui, s, x, top);
-    let right = r.right() - s.s(12.0);
+    let right = r.right() - s.s(EDGE);
     let extra = ((right - lx - needs.iter().sum::<f32>()) / 3.0).max(0.0);
     let mut cx = lx;
-    for ((key, label, num), need) in knobs.into_iter().zip(needs) {
+    for ((key, label, num), (need, (_, well))) in knobs.into_iter().zip(needs.iter().zip(&parts)) {
         let cw = need + extra;
         let mid = cx + cw * 0.5;
         // The name's baseline 12 under the top and the knob's centre 38 (the board's 13 and
         // 35, moved so the default's notch stands 0.2 em clear of the name's ink; the
         // knob's foot, where its track opens, still 3 over the well).
         let c = pos2(mid, top + s.s(38.0));
-        let well_w = (cw - s.s(4.0)).min(s.s(56.0));
+        let well_w = (well + extra).min(s.s(56.0).max(*well));
         let name = t(label);
         fp::knob(
             app,
@@ -207,7 +217,7 @@ pub fn show(
             Place {
                 name: Rect::from_center_size(
                     pos2(mid, top + s.s(12.0) - WORDS * 0.36 * s.k),
-                    vec2(cw + s.s(6.0), s.s(16.0)),
+                    vec2(cw, s.s(16.0)),
                 ),
                 c,
                 across: s.s(fp::KIT_KNOB),
@@ -323,6 +333,8 @@ fn line(
         pos2(left, cy - s.s(11.0)),
         pos2(well.right(), cy + s.s(11.0)),
     );
+    let room = x0 - left;
+    let (x0, x1) = fp::travel(s, x0, x1);
     let bar = Rect::from_min_max(pos2(x0, cy - s.s(2.0)), pos2(x1, cy + s.s(2.0)));
     let (resp, pos, n, u) = cards::bar_input(app, ui, track, spec, (hit, bar), key, label, num);
     let from = fp::origin(spec, key, num);
@@ -334,7 +346,7 @@ fn line(
             left,
             base,
             Align2::LEFT_CENTER,
-            x0 - left,
+            room,
             WORDS,
             W::Regular,
             p.ink1,
@@ -429,14 +441,16 @@ fn pedal_row(
             W::Regular,
             p.ink1,
         );
-        fp::slider(b, s, (x0, x1, base - s.s(4.0)), open, Some(0.0), false);
+        let (t0, t1) = fp::travel(s, x0, x1);
+        fp::slider(b, s, (t0, t1, base - s.s(4.0)), open, Some(0.0), false);
         let well = Rect::from_min_size(
             pos2(x1 + s.s(8.0), base - s.s(13.0)),
             vec2(s.s(WELL_W), s.s(WELL_H)),
         );
         fp::value_well(b, s, well, &pct, "%", WORDS);
     });
-    let gap = s.s(4.0);
+    // r51 faces8 reading pass: 6 between neighbours (was 4).
+    let gap = s.s(6.0);
     let n = cards::STOPS.len() as f32;
     let kw = (kx1 - lx - gap * (n - 1.0)) / n;
     // Each opening's word whole: a size down (never under 11) when one would not fit.

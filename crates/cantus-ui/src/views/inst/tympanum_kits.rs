@@ -26,6 +26,8 @@ const RECORDED_ROW: f32 = 46.0;
 /// its *Get · size*), so every button says the same.
 const RECORDED_ROW_STAGE: f32 = 50.0;
 const SECTION: f32 = 28.0;
+/// r51 faces8 reading pass — on the new face the column's content 16 from both its sides.
+const EDGE: f32 = 16.0;
 
 /// One recorded kit the list offers.
 struct Recorded {
@@ -130,13 +132,12 @@ pub fn list(
     if !stage {
         with_brush(ui.painter(), |b| iu::card(b, s, r));
     }
-    let pad = s.s(if stage { 14.0 } else { 12.0 });
+    // r51 faces8 reading pass — on the new face 16 from both sides of the column (was 14
+    // at the left, 8 at the right).
+    let pad = s.s(if stage { EDGE } else { 12.0 });
     let head = Rect::from_min_size(
         pos2(r.left() + pad, r.top() + s.s(8.0)),
-        vec2(
-            r.width() - pad - s.s(if stage { 8.0 } else { 12.0 }),
-            s.s(28.0),
-        ),
+        vec2(r.width() - pad * 2.0, s.s(28.0)),
     );
     with_brush(ui.painter(), |b| {
         words(
@@ -458,10 +459,18 @@ pub fn list(
             }
             y += s.s(rec_row);
         }
-        let box_r = Rect::from_min_size(
-            pos2(x0 + s.s(8.0), y + s.s(2.0)),
-            vec2(w - s.s(16.0), s.s(48.0)),
-        );
+        // On the new face 16 from both sides of the column, as everything in it.
+        let box_r = if stage {
+            Rect::from_min_max(
+                pos2(r.left() + s.s(EDGE), y + s.s(2.0)),
+                pos2(r.right() - s.s(EDGE), y + s.s(50.0)),
+            )
+        } else {
+            Rect::from_min_size(
+                pos2(x0 + s.s(8.0), y + s.s(2.0)),
+                vec2(w - s.s(16.0), s.s(48.0)),
+            )
+        };
         // r40:fix-f — while a kit installs from a file: its progress, a click cancels.
         if let Some((job, ph)) =
             super::super::chorda_source::install_under_way(app, Plays::Tympanum)
@@ -564,9 +573,10 @@ fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> 
     };
     if stage {
         // A programme heading: brass, tracked, its note at the right.
+        // 16 from both sides of the column (the list's area stops 4 short of its right).
         let r = Rect::from_min_max(
-            pos2(x + s.s(14.0), y),
-            pos2(x + w - s.s(4.0), y + s.s(SECTION)),
+            pos2(x + s.s(EDGE), y),
+            pos2(x + w - s.s(EDGE - 4.0), y + s.s(SECTION)),
         );
         let note = if note.is_empty() {
             String::new()
@@ -677,8 +687,9 @@ fn kit_row(
             };
             b.rrect(b.snap_rect(bar), s.s(1.0), Fill::Solid(p.accent));
         }
-        let tx = r.left() + s.s(14.0);
-        let tw = (r.right() - s.s(8.0) - keep - tx).max(s.s(20.0));
+        // On the new face 16 from both sides of the column (the row stops 4 short of it).
+        let tx = r.left() + s.s(if stage { EDGE } else { 14.0 });
+        let tw = (r.right() - s.s(if stage { EDGE - 4.0 } else { 8.0 }) - keep - tx).max(s.s(20.0));
         let weight = if lit || stage { W::SemiBold } else { W::Medium };
         // A pack's long name ("Gogodze Phu Vol. II") steps down before it is ever cut (r51
         // faces8: on the new face from 14 lit and 13 unlit, never under 11).
@@ -933,8 +944,9 @@ fn recorded_row_stage(
         };
         iu::width(ui, s, &ctl_label, 12.0, W::Medium) + s.s(pad)
     };
-    let tx = r.left() + s.s(14.0);
-    let right = r.right() - s.s(8.0);
+    // 16 from both sides of the column (the row stops 4 short of its right).
+    let tx = r.left() + s.s(EDGE);
+    let right = r.right() - s.s(EDGE - 4.0);
     let cr = Rect::from_min_size(pos2(right - cw, r.top() + s.s(18.0)), vec2(cw, ctl_h));
     // The name across the row, a size down before it is cut; past 11 what follows its comma
     // ("CrocellKit, every microphone") leads the line under it.

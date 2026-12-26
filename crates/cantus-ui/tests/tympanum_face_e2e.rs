@@ -410,8 +410,9 @@ fn the_polished_face_s_sliders_and_knobs_move_their_values_in_one_step() {
     assert!(tympanum::face::on());
     let value = |r: &Rig, key: &str| r.app.native_of(r.drums).unwrap().get(key);
 
-    // From centre: its row is 35 tall at 100 %, the bar 26 under its top, ending 50 short of
-    // the row's right (the well).
+    // From centre: its row is 35 tall at 100 %, the bar 26 under its top, its thumb's travel
+    // ending some 57 short of the row's right (the well, 6, half a thumb): a drag to 50 short
+    // carries it to the end.
     let row = tympanum::face::struck_slider_rect(&r.ctx, r.drums).expect("the slider is drawn");
     let k = row.height() / 35.0;
     let y = row.top() + 26.0 * k;
@@ -471,4 +472,74 @@ fn damping_has_its_short_spanish_name_on_the_polished_face() {
         t_in(Locale::Es, "make.damping"),
         "the locale's own short form"
     );
+}
+
+/// r51 faces8 reading pass — the struck sliders (*From centre*, *Spread*) keep the gesture
+/// rules: a click alone and a press held still change nothing (no step to undo either), a
+/// whole drag is one step, a double-click — a second after anything else — sets the
+/// default in one step.
+#[test]
+fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
+    let _turn = turn();
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+    let mut r = Rig::new();
+    r.idle(3);
+    let value = |r: &Rig, key: &str| r.app.native_of(r.drums).unwrap().get(key);
+    let first = tympanum::face::struck_slider_rect(&r.ctx, r.drums).expect("the slider is drawn");
+    let k = first.height() / 35.0;
+    for (i, key) in ["p1.pos", "p1.spread"].into_iter().enumerate() {
+        let row = first.translate(egui::vec2(0.0, 36.0 * k * i as f32));
+        let y = row.top() + 26.0 * k;
+        let mid = egui::pos2(row.left() + row.width() * 0.4, y);
+        let start = value(&r, key);
+        r.drag(
+            egui::pos2(row.left() + 2.0 * k, y),
+            egui::pos2(row.right() - 50.0 * k, y),
+        );
+        let dragged = value(&r, key);
+        assert!(dragged > start + 0.5, "{key} dragged: {start} -> {dragged}");
+
+        // A click alone, then a press held still past egui's drag delay: nothing.
+        r.idle(60);
+        r.click(mid);
+        assert_eq!(value(&r, key), dragged, "{key}: a click alone is no edit");
+        r.idle(60);
+        r.frame(vec![egui::Event::PointerMoved(mid)]);
+        r.button(mid, true);
+        r.idle(45);
+        r.button(mid, false);
+        r.idle(2);
+        assert_eq!(
+            value(&r, key),
+            dragged,
+            "{key}: a press held still is no edit"
+        );
+
+        // A double-click a second after: the default, one step.
+        r.idle(60);
+        r.frame(vec![egui::Event::PointerMoved(mid)]);
+        for _ in 0..2 {
+            r.button(mid, true);
+            r.button(mid, false);
+        }
+        r.idle(2);
+        assert_eq!(
+            value(&r, key),
+            start,
+            "{key}: a double-click sets the default"
+        );
+        r.app.undo();
+        assert_eq!(
+            value(&r, key),
+            dragged,
+            "{key}: one step takes the reset back"
+        );
+        r.app.undo();
+        assert_eq!(
+            value(&r, key),
+            start,
+            "{key}: the next step is the drag's (the click and the press left none)"
+        );
+        r.idle(60);
+    }
 }

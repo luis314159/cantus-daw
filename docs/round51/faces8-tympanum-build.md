@@ -122,3 +122,26 @@ No other string added; every other word on the face is an existing key.
   1600 × 1000 window.
 - Not on the board's state and so not changed: the baked pieces' chips (model 7 only,
   `tympanum_bake.rs`, 9–10 pt).
+
+## Reading pass (before the first build)
+
+Checked against `faces8-reading-pass.md`; fixed on this branch:
+
+- Gestures: the struck sliders (*From centre*, *Spread*) and the console's sliders edit only
+  once the pointer is past egui's 6-pt drag threshold (a press held still, which egui also
+  calls a drag, is no edit), a whole drag one step, a double-click the default in one step;
+  the knobs no longer send a zero-delta edit. New e2e case
+  `the_struck_sliders_edit_only_when_moved_and_reset_on_double_click` (1 s idle before each
+  click and double-click).
+- Margins 16 on both sides: the piece panel, the kits column (head, sections, rows, foot,
+  model switches, the install box) and the console (were 14/12 and 14/8).
+- Value cells measured (Plex Mono 500): the Sound and Kit cells as wide as their name and
+  their longest value («−96.0 dB», «+12.0 st», «−24.0 dB»), names and wells 6 apart
+  (`face_parts::cell_widths`), name boxes no wider than their cells; Sound values at 11.5;
+  the struck wells as wide as «−100 %»; the pedal's four keys 6 apart.
+- A slider's thumb no longer passes its slider's room at either end (it reached 7 pt into
+  the well beside it and the margin): `face_parts::travel`.
+- Rest and silence: nothing on the console moves without a hit (the pedal's opening, the
+  last hit and the spot change on a struck note only); no bypass on an instrument face.
+- No modulation rings are drawn on this face (`KnobLook::new`); no knob is overridden by the
+  model or a mode as far as the UI knows (the engine was not read).

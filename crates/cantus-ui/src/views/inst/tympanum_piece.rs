@@ -94,7 +94,8 @@ pub fn panel(
     else {
         return;
     };
-    let pad = s.s(14.0);
+    // r51 faces8 — 16 from both sides of the panel to its content on the new face.
+    let pad = s.s(if stage { 16.0 } else { 14.0 });
     let inner = r.shrink2(vec2(pad, s.s(4.0)));
     let mut child = ui.new_child(
         egui::UiBuilder::new()
@@ -366,9 +367,12 @@ pub fn panel(
         Num::new(-96.0, 12.0, 0.0, "dB"),
     ));
     if stage {
-        // r51 faces8 — the board's: each cell as wide as its name (at least 48), the room
-        // left shared; the footlight knob 43 across; its value in a well under it. Damping's
-        // Spanish name is the locale's short form (`tympanum.damp.short`).
+        // r51 faces8 — the board's: each cell at least 48, as wide as its name and its
+        // longest value (reading pass: «−96.0 dB» and «+12.0 st» did not fit their wells),
+        // names and wells 6 apart, the room left shared; the footlight knob 43 across; its
+        // value (mono 11.5) in a well under it. Damping's Spanish name is the locale's short
+        // form (`tympanum.damp.short`).
+        const VALUE: f32 = 11.5;
         let names: Vec<String> = cells
             .iter()
             .map(|(_, label, _)| {
@@ -379,17 +383,26 @@ pub fn panel(
                 }
             })
             .collect();
-        let needs: Vec<f32> = names
+        let parts: Vec<(f32, f32)> = cells
             .iter()
-            .map(|n| (iu::width(ui, s, n, 11.5, W::Regular) + s.s(6.0)).max(s.s(48.0)))
+            .zip(&names)
+            .map(|((_, _, num), name)| {
+                (
+                    iu::width(ui, s, name, 11.5, W::Regular),
+                    super::face_parts::widest(ui.ctx(), s, num, VALUE) + s.s(4.0),
+                )
+            })
             .collect();
-        let extra = (w - needs.iter().sum::<f32>()) / cells.len().max(1) as f32;
+        let widths = super::face_parts::cell_widths(&parts, s.s(48.0), s.s(6.0));
+        let extra = (w - widths.iter().sum::<f32>()) / cells.len().max(1) as f32;
         let mut cx = x;
-        for (((key, _, num), need), name) in cells.iter().zip(&needs).zip(&names) {
-            let cw = need + extra;
+        for (((key, _, num), (cw0, (_, well))), name) in
+            cells.iter().zip(widths.iter().zip(&parts)).zip(&names)
+        {
+            let cw = cw0 + extra;
             let mid = cx + cw * 0.5;
             let c = pos2(mid, y + s.s(37.0));
-            let ww = (cw - s.s(6.0)).min(s.s(58.0));
+            let ww = (well + extra.max(0.0)).min(s.s(58.0).max(*well));
             super::face_parts::knob(
                 app,
                 &child,
@@ -404,7 +417,7 @@ pub fn panel(
                 super::face_parts::Place {
                     name: Rect::from_center_size(
                         pos2(mid, y + s.s(10.0) - 11.5 * 0.36 * s.k),
-                        vec2(cw + s.s(8.0), s.s(16.0)),
+                        vec2(cw, s.s(16.0)),
                     ),
                     c,
                     across: s.s(super::face_parts::SOUND_KNOB),
@@ -412,7 +425,7 @@ pub fn panel(
                         pos2(mid - ww * 0.5, c.y + s.s(24.0)),
                         vec2(ww, s.s(18.0)),
                     ),
-                    size: 12.0,
+                    size: VALUE,
                 },
             );
             cx += cw;
@@ -751,7 +764,10 @@ fn struck_sliders(
     for (i, (key, label, num)) in rows.iter().enumerate() {
         let t0 = top + s.s(36.0) * i as f32;
         let cy = t0 + s.s(28.0);
-        let (x0, x1) = (fx, right - s.s(50.0));
+        // r51 faces8 reading pass: the well as wide as the longest value («−100 %»), the
+        // thumb 6 clear of it at the end of its travel.
+        let ww = super::face_parts::widest(ui.ctx(), s, num, 12.0).max(s.s(40.0)) + s.s(4.0);
+        let (x0, x1) = super::face_parts::travel(s, fx, right - ww - s.s(6.0));
         let hit = Rect::from_min_max(pos2(fx, t0 + s.s(2.0)), pos2(right, cy + s.s(9.0)));
         let bar = Rect::from_min_max(pos2(x0, cy - s.s(2.0)), pos2(x1, cy + s.s(2.0)));
         let (resp, pos, n, u) =
@@ -776,10 +792,7 @@ fn struck_sliders(
                 p.ink1,
             );
             super::face_parts::slider(b, s, (x0, x1, cy), pos, Some(from), hot);
-            let well = Rect::from_min_size(
-                pos2(right - s.s(44.0), cy - s.s(9.0)),
-                vec2(s.s(44.0), s.s(18.0)),
-            );
+            let well = Rect::from_min_size(pos2(right - ww, cy - s.s(9.0)), vec2(ww, s.s(18.0)));
             super::face_parts::value_well(b, s, well, &n, &u, 12.0);
         });
     }

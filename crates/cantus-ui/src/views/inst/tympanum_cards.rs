@@ -225,7 +225,8 @@ pub(super) fn knob_input(
     // has it, the knob takes no value from the click.
     let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
     if bound && !learning {
-        if resp.dragged() {
+        // r51 faces8 — only a drag that moves edits (a press held still is no edit).
+        if resp.dragged() && resp.drag_delta().y != 0.0 {
             let fine = if ui.input(|i| i.modifiers.shift) {
                 0.2
             } else {
@@ -314,18 +315,51 @@ pub(super) fn bar_input(
     );
     let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
     let bound = bound && !learning;
-    if bound && (resp.dragged() || resp.drag_started()) {
+    // r51 faces8 — nothing changes until the pointer has really moved (a press held still,
+    // which egui also calls a drag, edits nothing); a double-click resets, one step.
+    // Once past the threshold the gesture stays live for the drag's length (back near
+    // where it began, the value still follows the hand).
+    let live = resp.id.with("moved");
+    let past = (resp.dragged() || resp.drag_started())
+        && (ui.data(|d| d.get_temp::<bool>(live)).unwrap_or(false) || moved(ui));
+    if past {
+        ui.data_mut(|d| d.insert_temp(live, true));
+    }
+    if bound && past {
         if let Some(q) = resp.interact_pointer_pos() {
             let f = ((q.x - bar.left()) / bar.width()).clamp(0.0, 1.0);
             app.set_inst_value(track, key, min + f * (max - min), true);
         }
     }
-    if bound && resp.drag_stopped() {
-        app.end_gesture();
+    if !(resp.dragged() || resp.drag_started()) {
+        // Never a flag left from a drag that ended out of sight.
+        ui.data_mut(|d| d.remove::<bool>(live));
+    }
+    if resp.drag_stopped() {
+        if bound {
+            app.end_gesture();
+        }
+    }
+    if bound && resp.double_clicked() {
+        let default = spec.kind.param(key).map_or(num.default, |i| i.default);
+        app.set_inst_value(track, key, default, false);
     }
     let (n, u) = num.text(v);
     let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
     (resp, pos, n, u)
+}
+
+/// egui's drag threshold (its default `max_click_dist`), in points.
+const DRAG_THRESHOLD: f32 = 6.0;
+
+/// Whether the pointer has moved past egui's drag threshold since it went down.
+fn moved(ui: &egui::Ui) -> bool {
+    ui.input(|i| {
+        i.pointer
+            .press_origin()
+            .zip(i.pointer.interact_pos())
+            .is_some_and(|(o, q)| (q - o).length() > DRAG_THRESHOLD)
+    })
 }
 
 /// A row: its name at the left and its value at the right over a slim bar the row's width

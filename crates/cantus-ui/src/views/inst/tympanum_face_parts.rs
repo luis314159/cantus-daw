@@ -95,6 +95,55 @@ pub fn baseline_in(s: &Style, r: Rect, size: f32) -> f32 {
     r.center().y + size * 0.36 * s.k
 }
 
+/// r51 faces8 reading pass — where a slider drawn from `x0` to `x1` lets its thumb's centre
+/// go: half a thumb in from each end, so the thumb at an end never passes the slider's
+/// room (it reached 7 pt past it, into the well beside it and the panel's margin).
+pub fn travel(s: &Style, x0: f32, x1: f32) -> (f32, f32) {
+    let rad = s.s(THUMB) * 0.5;
+    (x0 + rad, x1 - rad)
+}
+
+/// r51 faces8 reading pass — how wide `num`'s longest reading is in a well (the number in
+/// the mono at `size`, the gap and its unit at 11): its ends and its default, the longest
+/// a value of this range can print, so a well sized by it never cuts a «−96.0 dB».
+pub fn widest(ctx: &egui::Context, s: &Style, num: &cards::Num, size: f32) -> f32 {
+    let uw = if num.unit.is_empty() {
+        0.0
+    } else {
+        crate::views::mixer::look::width_of(ctx, s, num.unit, 11.0, W::Regular) + s.s(UNIT_GAP)
+    };
+    [num.min, num.max, num.default, (num.min + num.max) * 0.5]
+        .iter()
+        .map(|&v| mono_width(ctx, s, &num.text(v).0, size))
+        .fold(0.0, f32::max)
+        + uw
+}
+
+/// r51 faces8 reading pass — a row of cells, each holding a centred name (`.0` wide) over a
+/// centred well (`.1` wide): every cell at least `least` and as wide as both, then grown
+/// pair by pair until neighbouring names and neighbouring wells stand `gap` apart. Growing
+/// a cell only widens its earlier pair's room, so one pass from the left settles the row.
+/// Returns each cell's width (add the row's spare room equally, and a well may grow by the
+/// same share: its sides keep their room).
+pub fn cell_widths(parts: &[(f32, f32)], least: f32, gap: f32) -> Vec<f32> {
+    let mut cw: Vec<f32> = parts.iter().map(|&(a, b)| least.max(a).max(b)).collect();
+    for i in 1..cw.len() {
+        let room = |cw: &[f32], k: usize| {
+            let (a0, b0) = parts[k - 1];
+            let (a1, b1) = parts[k];
+            let names = (cw[k - 1] - a0) * 0.5 + (cw[k] - a1) * 0.5;
+            let wells = (cw[k - 1] - b0) * 0.5 + (cw[k] - b1) * 0.5;
+            names.min(wells)
+        };
+        let short = gap - room(&cw, i);
+        if short > 0.0 {
+            cw[i - 1] += short;
+            cw[i] += short;
+        }
+    }
+    cw
+}
+
 /// A value in its well (the board's `vwell`): a sunk ground with its edge, the number in
 /// the mono at 500 (`size` points, ink 1) and its unit (Regular 11, ink 3) 3.5 pt after
 /// it, the pair centred on one baseline.
