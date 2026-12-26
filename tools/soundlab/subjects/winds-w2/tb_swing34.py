@@ -229,10 +229,43 @@ def law(ver=None):
     return 0
 
 
+def rule(ver, exclude=((43, "pp"),)):
+    """The wander version's rule (34.14): per note and dynamic, the pitch swing brought to the law's
+    band, at its nearer edge, by scaling the lip's wander gain at that note: m = edge / swing when
+    the renders' median swing is outside the band, else 1 (the note's wander is linear in the lip's
+    drive, 33.1). G2 pp (a flicker between regimes, not wander) is left out. Prints the table as a
+    `wander_scale` dict for `lip_trombone.py`."""
+    res = gather(ver)
+    takes = _takes(res)
+    b, pc, _ = fit_law(takes, "swing")
+    rows = {}
+    for r in res.values():
+        if (r["src"].startswith(ver + " ") or r["src"].startswith(ver + "r")) and r["m"] is not None:
+            rows.setdefault((r["note"], r["cls"]), []).append(r["m"]["swing"])
+    out = {"pp": {}, "mf": {}, "ff": {}}
+    print(f"{ver}: the swing brought to the law's band (x{np.exp(pc[0]):.2f}-x{np.exp(pc[2]):.2f}), nearer edge")
+    for (midi, cls) in sorted(rows, key=lambda x: (x[0], ("pp", "mf", "ff").index(x[1]))):
+        if not 41 <= midi <= 70:
+            continue
+        s = float(np.median(rows[(midi, cls)]))
+        m = law_at(b, midi, cls)
+        lo, hi = m * np.exp(pc[0]), m * np.exp(pc[2])
+        k = lo / s if s < lo else (hi / s if s > hi else 1.0)
+        tag = "left out" if (midi, cls) in exclude else ""
+        if (midi, cls) not in exclude and k != 1.0:
+            out[cls][midi] = round(k, 3)
+        print(f"  {C.note_name(midi):4s}({midi}) {cls} n={len(rows[(midi, cls)]):2d} swing {s:5.1f} band "
+              f"{lo:5.1f}-{hi:5.1f} -> x{k:.2f} {tag}")
+    print("wander_scale = " + json.dumps({d: {int(k_): v for k_, v in sorted(t.items())} for d, t in out.items()}))
+    return 0
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
+    if argv[0] == "rule":
+        return rule(argv[1])
     if argv[0] == "law":
         return law(argv[1] if len(argv) > 1 else None)
     table(argv[0])

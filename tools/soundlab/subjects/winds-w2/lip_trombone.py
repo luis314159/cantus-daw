@@ -1544,6 +1544,17 @@ for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34
 TB_VERSIONS["v89sh"] = dict(TB_VERSIONS["v93"], note_table=_t89)
 TB_VERSIONS["v89s"] = dict(TB_VERSIONS["v89sh"], start_splice={
     "base": "v89sh", "t0": 0.12, "t1": 0.15, "over": {"pp": {"lip_gain": {46: 3.0}}}})
+# v96 (w2-brass.md 34.14): v93 with each note's pitch swing brought to the takes' pooled law, at the
+# band's nearer edge, by the lip's wander gain at that note (`tb_swing34.py rule v93`, v93's renders:
+# m = edge / median swing outside the band). Factors within 10 % of 1 are left at 1 (below the
+# median's own uncertainty); G2 pp (a flicker between regimes, not wander) is left out.
+TB_VERSIONS["v96"] = dict(TB_VERSIONS["v93"], wander_scale={
+    "pp": {41: 1.351, 54: 1.119, 63: 1.224, 64: 1.562, 65: 1.992, 66: 1.827, 67: 2.022, 68: 1.723, 69: 1.846,
+           70: 1.389},
+    "mf": {43: 0.432, 44: 0.539, 45: 0.877, 46: 0.812, 64: 1.266, 65: 1.601, 66: 1.311, 69: 1.193, 70: 1.566},
+    "ff": {47: 1.117, 64: 1.286, 65: 1.187, 66: 1.118}})
+for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
+    TB_VERSIONS[f"v96r{_k}"] = dict(TB_VERSIONS["v96"], seed_offset=_o)
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)
@@ -1800,6 +1811,11 @@ def tb_synth(midi, dyn, dur, p, scale=1.0, seed=1):
         # note's resonance n and the next (ratio 1 + 1 / 2n, from v1's 1.2 at every note)
         w2_, q2_, k2_, s2_ = lips[1]
         lips[1] = (w2_ * (1 + 1 / (2 * v.mode)) / 1.2, q2_, k2_, s2_)
+    if p.get("wander_scale"):       # round 34 (w2-brass.md 34.14): the note's pitch swing brought to
+        # the takes' law, per note and dynamic, by the lip's wander gain (absent: 1, untouched)
+        m_ = p["wander_scale"].get(dyn, {}).get(midi)
+        if m_ is not None and m_ != 1.0:
+            p = dict(p, lip_gain=p.get("lip_gain", 1.0) * float(m_))
     lip_det = None
     if p.get("flutter_on") and detune is not None:   # round 6: each motion its own path ("lip":
         # the lip's tension; "bore": the air column; "both": the whole oscillator's time base,

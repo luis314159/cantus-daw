@@ -5396,6 +5396,34 @@ seed sets (both paired means <= 0, no higher count, no more listener failures); 
 established worse; otherwise undecided. Round 26's yardstick (`tb_sum34.py yard v93,v92`) is printed
 beside it. A page for the owner only if v92 beats v93 on these bars.
 
+### 34.14 v96: the wander brought to the takes' law (rule and bars written before any render)
+
+**The rule (one for every note):** the note's **pitch** swing is set, not the lip's. Per note and
+dynamic, the median swing of v93's renders (`tb_swing34.py rule v93`: 8-10 renders at the knots and
+F-sharp 2, 2 elsewhere) is compared with the pooled law's band (34.9); outside it, the lip's wander gain
+at that note is multiplied by m = (the band's nearer edge) / (the median swing): the note's wander is
+linear in the lip's drive (33.1), so this moves the pitch swing to the edge whatever the lip's
+conversion at that note. The edge, not the centre, because the two sources disagree by more than the
+band (34.9). Factors within 10 % of 1 are left at 1 (below the median's own uncertainty). G2 pp is left
+out (a flicker between regimes). `wander_scale` in `lip_trombone.py`, off unless set.
+
+The 23 factors: pp F2 1.35, F-sharp 3 1.12, E-flat 4 1.22, E4 1.56, F4 1.99, F-sharp 4 1.83, G4 2.02,
+A-flat 4 1.72, A4 1.85, B-flat 4 1.39; mf G2 0.43, A-flat 2 0.54, A2 0.88, B-flat 2 0.81, E4 1.27, F4 1.60,
+F-sharp 4 1.31, A4 1.19, B-flat 4 1.57; ff B2 1.12, E4 1.29, F4 1.19, F-sharp 4 1.12. Both ends in one
+version: the restless low mf semitones down, the still high pp and mf notes up.
+
+**Its bars:**
+1. **The swing**, re-measured on v96's renders (ladder seeds 1-4 and 13-16; the semitones in the rule
+   on v93's own survey seeds 1-2, seeding 1, so the pair is the same wander): every cell in the rule
+   inside the band, or at least half its gap closed; the counts under / inside / over against v93's
+   25 / 59 / 6. The correlation time printed beside it, not a bar.
+2. **Identity:** every ladder cell outside the rule bit-identical to v93 (seeds 1-4, 13-16), unless a
+   slide event.
+3. **The gates** (`tb_lift34.py gates v93,v96`, and `tb_lock34.py renders v96` for the survey): no
+   bend over 50 c, wrong partial, note not held or loose lock that v93 does not have there.
+4. **The judgement**, 30.0 against v93 on seeds 1-4 and on 13-16: both paired means <= 0, no higher
+   count, no more listener failures; fails if any is established worse.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
