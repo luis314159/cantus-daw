@@ -1,7 +1,7 @@
 """shoot(exe, args, theme, out): a real picture of the program in `theme` (see inject.py)."""
 import sys,time,shutil,glob,threading; sys.path.insert(0,'.')
 from inject import *
-E1='C:/projects/daw-r51/targets/window/debug/examples/shoot_mixer51.exe'; E2='C:/projects/daw-r51/targets/faces-b/debug/examples/shoot_polish.exe'
+E1='C:/Users/luis1/AppData/Local/Temp/claude/s/882051495305/scratchpad/theme/exe/shoot_mixer51.exe'; E2='C:/Users/luis1/AppData/Local/Temp/claude/s/882051495305/scratchpad/theme/exe/shoot_polish.exe'
 RVA={E1:0x66c3c58,E2:0x6a05ab8}
 def pel(exe):
     """(file offset, size, rva) of each section."""

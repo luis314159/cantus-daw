@@ -33,10 +33,10 @@
   "accent.fx_bulb": "#2bff9d",
   "accent.highlight": "#dcff2e",
   "accent.highlight_band": "#f0ff9a",
-  "accent.highlight_glyph": "#0d1200",
+  "accent.highlight_glyph": "#040600",
   "accent.led_on": "#2bff9d",
   "accent.modulated": "#ff6fc0",
-  "accent.primary_ink": "#0d1200",
+  "accent.primary_ink": "#040600",
   "accent.record": "#ff4658",
   "accent.selection": "#dcff2e",
   "accent.selection_tint": "#dcff2e22",
@@ -116,7 +116,8 @@
   "text.primary": "#f1f6f8",
   "text.readout": "#35eaff",
   "text.readout_secondary": "#22b6cf",
-  "text.secondary": "#afb9bf"
+  "text.secondary": "#afb9bf",
+  "surface.top_bar": "#121519"
  },
  "form": {
   "depth": 1.0,

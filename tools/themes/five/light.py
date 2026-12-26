@@ -156,54 +156,79 @@ def aurora(w,h,s):
         nonlocal out
         ray=lo*.55+(1-lo*.55)*np.clip(2.5*(.5*fine(seed,5,.6)+.5*ripple(seed+40)-.30),0,1.7)**1.5; big=np.clip(1.5*fine(seed+7,3,.6)-.15,0,1.2)
         hh=height*(.55+.9*fine(seed+3,6,.7)); up=(y0[None,:]-Y)/hh[None,:]
-        hem=1/(1+np.exp(-up*hh[None,:]/2.2)); I=hem*np.exp(-np.clip(up,0,9)*2.1)*(ray*big)[None,:]
+        hem=1/(1+np.exp(-up*hh[None,:]/2.2)); I=hem*np.exp(-np.clip(up,0,9)*1.65)*(ray*big)[None,:]
         I+=.42*hem*np.exp(-np.clip(up,0,9)*11)*(big*(.35+.65*ray))[None,:]           # the bright hem
         f=np.clip(up,0,1.5)[...,None]; A,B,C_,D=c('#7dffb0'),c('#19e88a'),c('#1f9fc0'),c(top)
-        col=np.where(f<.10,A+(B-A)*f/.10,np.where(f<.55,B+(C_-B)*(f-.10)/.45,C_+(D-C_)*np.clip((f-.55)/.55,0,1)))
+        col=np.where(f<.10,A+(B-A)*f/.10,np.where(f<.42,B+(C_-B)*(f-.10)/.32,C_+(D*1.5-C_)*np.clip((f-.42)/.40,0,1)))
         out+=I[...,None]*col*g
     sw=lambda b,a1,k1,p1,a2,k2,p2:H*(b+a1*np.sin(6.28*k1*u+p1)+a2*np.sin(6.28*k2*u+p2))
-    sheet(21,sw(.44,.055,.8,2.2,.018,2.6,.4),120,.30,'#6a4bff')
-    y=sw(.74,.115,.85,3.9,.030,2.3,1.1); sheet(3,y,230,.80,'#a23cff'); sheet(9,y-H*.055+H*.045*np.sin(6.28*1.9*u+.5),185,.50,'#b04bff')
+    sheet(21,sw(.50,.055,.8,2.2,.018,2.6,.4),190,.42,'#8a4bff')
+    y=sw(.80,.115,.85,3.9,.030,2.3,1.1); sheet(3,y,330,1.05,'#b03cff'); sheet(9,y-H*.055+H*.045*np.sin(6.28*1.9*u+.5),260,.62,'#b84bff')
     sheet(15,sw(.93,.05,.7,.6,.022,3.1,2.0),130,.22,'#5a55ff')
     out=gaussian_filter(out,(1.3*s,.7*s,0)); out=out+.40*blur(out,14*s)+.45*blur(out,50*s)
     r=np.random.default_rng(4); st=np.zeros((h,w))
     for _ in range(170):
         i,j=int(r.random()*(w-4))+2,int(r.random()**1.3*(h-4))+2; st[j,i]=.2+.8*r.random()**3
-    out+=(blur(st,.42*s)*1.6*s*s)[...,None]*c('#dbe9ff')*.42*np.clip(1-3*out.max(2),0,1)[...,None]
+    for _ in range(16):
+        i,j=int(r.random()*(w-8))+4,int(r.random()*.8*(h-8))+4; st[j,i]=3.4
+    out+=(blur(st,.42*s)*1.6*s*s)[...,None]*c('#dbe9ff')*.62*np.clip(1-2.2*out.max(2),0,1)[...,None]
     fade=np.clip(X/120,0,1)**1.3
-    return np.clip(1-np.exp(-1.25*out),0,.85)*fade[...,None]*.74
+    return np.clip(1-np.exp(-1.25*out),0,.85)*fade[...,None]*.72
 def neon(w,h,s):
-    from scipy.ndimage import gaussian_filter1d,gaussian_filter,map_coordinates
-    X,Y=grid(w,h,s); W,H=w/s,h/s; r=np.random.default_rng(12); R=lambda a,b:gaussian_filter(np.random.default_rng(a).standard_normal((h,w)),(b[0]*s,b[1]*s))
-    n=lambda a,b:(lambda z:z/z.std())(R(a,b))
-    # the signs nobody sees, upside down as the wet street shows them
-    im=Image.new('RGB',(w,h)); d=ImageDraw.Draw(im); y0=H*.33; t=lambda col:tuple(int(255*v) for v in c(col))
-    def bar(x,y,l,col,wd=6): d.rounded_rectangle([int((x-wd/2)*s),int(y*s),int((x+wd/2)*s),int((y+l)*s)],radius=int(wd/2*s),fill=t(col))
-    def hbar(x,y,l,col,wd=6): d.rounded_rectangle([int(x*s),int((y-wd/2)*s),int((x+l)*s),int((y+wd/2)*s)],radius=int(wd/2*s),fill=t(col))
-    d.arc([int(v*s) for v in (W*.44,y0+22,W*.44+128,y0+150)],38,322,fill=t('#dcff2e'),width=int(9*s))       # the C
-    d.arc([int(v*s) for v in (W*.44+26,y0+48,W*.44+102,y0+124)],38,322,fill=t('#dcff2e'),width=int(3.5*s))
-    bar(W*.20,y0-26,150,'#1be4ff'); bar(W*.20+13,y0-26,150,'#1be4ff',3)
-    for i in range(4): hbar(W*.20+26,y0-8+i*32,34,'#1be4ff',4.5)
-    for i,l in enumerate((176,132,176)): bar(W*.76+i*19,y0-6,l,'#ff2f8a',6)
-    bar(W*.945,y0-40,196,'#ff7a22',7)
-    a=np.asarray(im,float)/255
-    lum=[gaussian_filter1d(a,k*s,axis=0) for k in (9,34,80)]
-    # wet asphalt: rough stone that smears the light, puddles that keep it
-    pud=np.clip(.62+1.5*n(31,(12,52))+.45*n(32,(4,15)),0,1); pud=pud*pud*(3-2*pud); pud*=np.clip((Y-H*.30)/(H*.22),0,1)
-    grain=np.clip(.78+.24*n(33,(.45,1.6)),.2,1.6); rip=n(34,(1.1,16)); sw=n(35,(5,60))
-    jj,ii=np.meshgrid(np.arange(h),np.arange(w),indexing='ij'); dep=np.clip((Y-y0)/(H-y0),0,1)
-    warp=lambda z,k:np.stack([map_coordinates(z[...,i],[jj,ii+k],order=1,mode='nearest') for i in range(3)],-1)
-    clear=warp(.75*a+1.0*lum[0],(rip*.8+sw*1.2)*(.4+1.2*dep)*s)
-    # each sign's light runs toward the viewer and dies away: a tail, wider as it goes
-    from scipy.signal import lfilter
-    def tail(z,L): k=math.exp(-1/(L*s)); return lfilter([1-k],[1,-k],z,axis=0)
-    rough=0
-    for L,lat,g in ((26,2.2,1.1),(60,5,1.5),(120,11,1.6)): rough=rough+g*gaussian_filter(tail(a,L),(3*s,lat*s,0))
-    out=clear*pud[...,None]*(.75+.25*np.clip(.5+rip*.6,0,1))[...,None]+rough*(grain*(1-.45*pud))[...,None]*1.9
-    out=out+.40*blur(out,9*s)+.75*blur(out,40*s)
-    sheen=.020*(pud*.9+.35*grain)[...,None]*c('#9fd8ff')*np.clip((Y-H*.12)/(H*.6),0,1)[...,None]
-    gate=np.clip((Y-H*.22)/(H*.22),0,1)[...,None]; fade=np.clip(X/60,0,1)[...,None]
-    return (np.clip(1-np.exp(-1.05*out),0,.9)*gate*.58+sheen)*fade
+    """Three signs over a wet street: sharp tubes above the kerb, their broken reflections below it."""
+    from scipy.ndimage import gaussian_filter,map_coordinates
+    W,H=w/s,h/s; q=2; k=s*q; X,Y=grid(w,h,s); yh=H*.485
+    AC,PK,CY='#e2ff3a','#ff2f8a','#1fdcff'
+    def layer(col,fn):
+        """white-hot core, coloured tube"""
+        o=np.zeros((h,w,3))
+        for wd,co,g in ((1.0,c(col),1.0),(.42,c(col)*.35+.65,.75)):
+            im=Image.new('L',(int(w*q),int(h*q)),0); fn(ImageDraw.Draw(im),wd); a=np.asarray(im.resize((w,h),Image.LANCZOS),float)/255
+            o=np.maximum(o,a[...,None]*co*(1 if wd==1 else 1))
+        return o
+    def tube(d,pts,wd):
+        P=[(x*k,y*k) for x,y in pts]; r=wd*k/2; d.line(P,fill=255,width=max(1,int(round(2*r))),joint='curve')
+        for x,y in (P[0],P[-1]): d.ellipse((x-r,y-r,x+r,y+r),fill=255)
+    cx,cy=W*.53,yh-84
+    def mark(d,f):       # the Cantus C: fat at the back, thin at its two tips
+        O=[];I=[]
+        for i in range(81):
+            t=math.radians(42+276*i/80); u=1-abs(i-40)/40; R=62; r_=62-6-19*math.sin(u*math.pi/2)
+            O.append((cx+R*math.cos(t),cy-R*math.sin(t))); I.append((cx+r_*math.cos(t),cy-r_*math.sin(t)))
+        tube(d,O+I[::-1]+O[:1],3.4*f)
+    def wave(d,f):       # and the sound inside it
+        for x,l in ((-14,9),(-5,19),(4,26),(13,15),(22,7)): tube(d,[(cx+x,cy-l),(cx+x,cy+l)],3.0*f)
+    def left(d,f):       # two notes on one beam
+        x,y=W*.19,yh-134; e=lambda ex,ey:[(ex+11*math.cos(t)*.94+6.5*math.sin(t)*.34,ey-11*math.cos(t)*.34+6.5*math.sin(t)*.94) for t in np.linspace(0,2*math.pi,33)]
+        tube(d,[(x+22,y+98),(x+22,y+12),(x+70,y),(x+70,y+86)],3.2*f); tube(d,[(x+22,y+30),(x+70,y+18)],3.2*f); tube(d,e(x+11.5,y+101),3.2*f); tube(d,e(x+59.5,y+89),3.2*f)
+    def right(d,f):
+        x=W*.86
+        for i,(a,l) in enumerate(((20,96),(0,128),(34,70))): tube(d,[(x+i*13,yh-140+a),(x+i*13,yh-140+a+l)],3.2*f)
+    S=np.maximum.reduce([layer(AC,mark),layer(PK,wave),layer(CY,left),layer(PK,right)])
+    up=(Y<yh)
+    glow=.16*blur(S,3.2*s)*4+.62*blur(S,11*s)*2.1+.5*blur(S,34*s)*2.2
+    wall=S*2.6+glow*.62
+    # the street: a mirror about the kerb, drawn out toward the viewer and broken by slow ripples
+    dep=np.clip((Y-yh)/(H-yh),0,1); st=1.24
+    broad=gaussian_filter(np.random.default_rng(5).standard_normal((h,w)),(9*s,46*s)); broad/=broad.std()
+    ph=2*np.pi*(8.5*(dep+.01)**.62)+broad*.8; amp=(.8+4.6*dep)*s
+    dx=amp*(np.sin(ph)+.25*np.sin(.47*ph+1.1+broad)); jj,ii=np.meshgrid(np.arange(h),np.arange(w),indexing='ij')
+    src=(yh-(Y-yh)/st)*s-.5
+    def mir(z): return np.stack([map_coordinates(z[...,i],[src,ii+dx],order=1,mode='constant') for i in range(3)],-1)
+    soft=gaussian_filter(S,(7*s,1.1*s,0)); face=(.5+.5*np.cos(ph+.6))**1.5*.9+.16     # a ripple's face catches the sign, its back loses it
+    pool=np.clip(.72+.42*broad_field(w,h,s,8),.25,1)
+    core=(mir(gaussian_filter(S,(1.2*s,0,0)))*1.0+mir(soft)*1.3)*face[...,None]
+    tail=gaussian_filter(core,(20*s,3.5*s,0))*.62+gaussian_filter(core,(36*s,16*s,0))*.95
+    fall=(1-.45*dep)[...,None]
+    street=(core*pool[...,None]+tail)*fall+mir(glow)*.22
+    kerb=np.exp(-((Y-yh)/1.0)**2)[...,None]*(.11*c('#a9dcff')+blur(S,30*s)*2.2)
+    ink=np.clip((Y-yh)*s,0,1)[...,None]
+    out=wall*(1-ink)+street*ink; dark=np.exp(-np.clip(Y-yh,0,None)/5)[...,None]*ink; out=out*(1-.55*dark)+kerb
+    fade=np.clip((X-6)/60,0,1)[...,None]
+    return np.clip(1-np.exp(-1.25*out),0,.95)*.66*fade
+def broad_field(w,h,s,seed):
+    from scipy.ndimage import gaussian_filter
+    z=gaussian_filter(np.random.default_rng(seed).standard_normal((h,w)),(13*s,80*s)); return z/z.std()
 def put(img,rect,name,scale,power=1.0):
     """The picture with the light laid under the grid of its empty ground."""
     x0,y0,x1,y1=[int(round(v*scale)) for v in rect]; a=np.asarray(img.convert('RGB'),float)/255; r=a[y0:y1,x0:x1]

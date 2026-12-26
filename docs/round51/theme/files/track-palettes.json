@@ -33,20 +33,20 @@
   "amber": "#4fe59c",
   "ruby": "#ff6f9f",
   "blue": "#4f95ff",
-  "green": "#c9efff",
+  "green": "#dcf6ff",
   "violet": "#a583ff",
   "teal": "#1fc6dc",
   "pink": "#e67cf0",
   "topaz": "#b6f2b0"
  },
  "neon": {
-  "amber": "#dcff2e",
-  "ruby": "#ff6a2b",
+  "amber": "#ff3fa0",
+  "ruby": "#ff5a3c",
   "blue": "#3f8cff",
   "green": "#2dfb93",
   "violet": "#ae5cff",
   "teal": "#1be4ff",
-  "pink": "#ff3fa0",
-  "topaz": "#ffb52e"
+  "pink": "#ffa52e",
+  "topaz": "#d6fb2e"
  }
 }

@@ -22,10 +22,11 @@ def finish(t,dark):
 def hues(t,**k):
     for a,b in k.items(): t['hue_'+a]=hx(b)
 
-def vitral():
+RUBY=(.262,.080,14)   # Vitral's top bar: it needs its own token, `surface.top_bar`, absent = the toolbar's
+def vitral(bars=(.262,.060,268)):
     # planes: the night in the lanes, the dawn in the bars
     t=dict(ink=ok(.150,.012,275),well=ok(.165,.030,268),meter_well=ok(.120,.012,275),row_black=ok(.152,.012,275),row_white=ok(.172,.016,272),
-      panel=ok(.208,.060,268),toolbar=ok(.272,.090,14),strip=ok(.268,.078,270),strip_selected=ok(.375,.105,270),deck_title=ok(.300,.09,270),
+      panel=ok(.202,.044,268),toolbar=ok(*bars),strip=ok(.268,.078,270),strip_selected=ok(.375,.105,270),deck_title=ok(.300,.09,270),
       grid=ok(.195,.016,272),grid_strong=ok(.240,.020,272),grid_bar=ok(.335,.024,272),step_even=ok(.425,.105,270),
       menu=ok(.305,.085,270),menu_hover=ok(.45,.15,16),
       text=hx('#f7ece0'),text_dim=ok(.815,.030,70),dimtone=ok(.62,.06,290),
@@ -78,20 +79,20 @@ def talavera():
     return t
 def aurora():
     t=dict(ink=ok(.160,.040,275),well=ok(.170,.040,278),meter_well=ok(.130,.032,275),row_black=ok(.162,.040,275),row_white=ok(.182,.044,275),
-      panel=ok(.225,.064,284),toolbar=ok(.270,.070,281),strip=ok(.275,.068,280),strip_selected=ok(.375,.080,276),deck_title=ok(.300,.072,280),
+      panel=ok(.225,.064,284),toolbar=ok(.262,.046,182),strip=ok(.275,.068,280),strip_selected=ok(.385,.056,215),deck_title=ok(.300,.072,280),
       grid=ok(.205,.044,275),grid_strong=ok(.255,.048,274),grid_bar=ok(.350,.055,270),step_even=ok(.425,.084,274),
       menu=ok(.310,.074,280),menu_hover=ok(.48,.095,165),
       text=hx('#eaf6f4'),text_dim=ok(.825,.026,235),dimtone=ok(.62,.075,276),
-      highlight=hx('#5ff2ae'),brand_bright=hx('#b2ffd9'),primary_ink=hx('#04201a'),playhead=hx('#c7ffe6'),readout=hx('#7cf5bd'),readout_soft=hx('#6cc9ae'),loop_edge=hx('#b48bff'),
+      highlight=hx('#5ff2ae'),brand_bright=hx('#b2ffd9'),primary_ink=hx('#020b08'),playhead=hx('#c7ffe6'),readout=hx('#7cf5bd'),readout_soft=hx('#6cc9ae'),loop_edge=hx('#b48bff'),
       led=hx('#5ff2ae'),danger=hx('#ff6076'),destructive=hx('#bf2f4c'),auto=hx('#c59dff'),modulated=hx('#f58ad6'),
-      meter_low=hx('#3fe39a'),meter_mid=hx('#6fd8e8'),meter_high=hx('#a78bff'),meter_clip=hx('#ff5fa8'),
+      meter_low=hx('#3fe39a'),meter_mid=hx('#5a8cff'),meter_high=hx('#b98aff'),meter_clip=hx('#ff5fa8'),
       selection_tint=hx('#5ff2ae',44),track_veil=al(ok(.168,.030,262),20),
       key_white=hx('#e3eef2'),key_black=hx('#141b2c'),menu_text_hover=W,
       cap=ok(.44,.03,255),fcap_hi=hx('#dbe8f2'),fcap_mid=hx('#a9bccd'),fcap_lo=hx('#7f93a8'),cap_hi=ok(.48,.036,255),cap_mid=ok(.37,.036,262),cap_lo=ok(.28,.036,270),
       sheen=hx('#0fd48c',52),bevel=hx('#c8fff0',30),bevel_shade=hx('#000000',80),inner_shadow=ok(.12,.022,262),lip=ok(.36,.04,190),specular=hx('#e6fff8',44),drop=hx('#000000',104),shadow=hx('#02040c',160),scrim=hx('#040814',168))
     hues(t,source='#74b2ff',tone='#36d3c0',dynamics='#f3c257',mod='#b996ff',space='#f58cc8',output='#9be07a')
     t=finish(t,True); t['form']=(5,1.2,.8,1,1)
-    t['tracks']=dict(amber='#4fe59c',ruby='#ff6f9f',blue='#4f95ff',green='#c9efff',violet='#a583ff',teal='#1fc6dc',pink='#e67cf0',topaz='#b6f2b0')
+    t['tracks']=dict(amber='#4fe59c',ruby='#ff6f9f',blue='#4f95ff',green='#dcf6ff',violet='#a583ff',teal='#1fc6dc',pink='#e67cf0',topaz='#b6f2b0')
     return t
 def neon():
     t=dict(ink=ok(.105,.006,250),well=ok(.130,.008,250),meter_well=ok(.09,.006,250),row_black=ok(.108,.006,250),row_white=ok(.128,.008,250),
@@ -99,7 +100,7 @@ def neon():
       grid=ok(.160,.008,250),grid_strong=ok(.210,.010,250),grid_bar=ok(.330,.014,245),step_even=ok(.36,.014,240),
       menu=ok(.255,.012,250),menu_hover=ok(.45,.10,120),
       text=hx('#f1f6f8'),text_dim=ok(.78,.014,235),dimtone=ok(.60,.018,235),
-      highlight=hx('#dcff2e'),brand_bright=hx('#f0ff9a'),primary_ink=hx('#0d1200'),playhead=hx('#35eaff'),readout=hx('#35eaff'),readout_soft=hx('#22b6cf'),loop_edge=hx('#dcff2e'),
+      highlight=hx('#dcff2e'),brand_bright=hx('#f0ff9a'),primary_ink=hx('#040600'),playhead=hx('#35eaff'),readout=hx('#35eaff'),readout_soft=hx('#22b6cf'),loop_edge=hx('#dcff2e'),
       led=hx('#2bff9d'),danger=hx('#ff4658'),destructive=hx('#c8203c'),auto=hx('#bd8cff'),modulated=hx('#ff6fc0'),
       meter_low=hx('#17d9f5'),meter_mid=hx('#9cf060'),meter_high=hx('#dcff2e'),meter_clip=hx('#ff2f7d'),
       selection_tint=hx('#dcff2e',34),track_veil=al(ok(.108,.006,250),20),
@@ -108,7 +109,7 @@ def neon():
       sheen=hx('#c9f6ff',34),bevel=hx('#d6faff',52),bevel_shade=hx('#000000',130),inner_shadow=ok(.06,.004,250),lip=ok(.34,.014,240),specular=hx('#ffffff',84),drop=hx('#000000',150),shadow=hx('#000000',190),scrim=hx('#000000',180))
     hues(t,source='#5aa2ff',tone='#22ddd8',dynamics='#ffb52e',mod='#b987ff',space='#ff6fb0',output='#b6ef3a')
     t=finish(t,True); t['form']=(1,.2,1,1,1)
-    t['tracks']=dict(amber='#dcff2e',ruby='#ff6a2b',blue='#3f8cff',green='#2dfb93',violet='#ae5cff',teal='#1be4ff',pink='#ff3fa0',topaz='#ffb52e')
+    t['tracks']=dict(amber='#ff3fa0',ruby='#ff5a3c',blue='#3f8cff',green='#2dfb93',violet='#ae5cff',teal='#1be4ff',pink='#ffa52e',topaz='#d6fb2e')
     return t
 ALL=dict(vitral=vitral,obsidiana=obsidiana,talavera=talavera,aurora=aurora,neon=neon)
 if __name__=='__main__':

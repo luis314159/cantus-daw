@@ -31,7 +31,7 @@ def premul(c):
     return bytes([int(x*a/255+.5) for x in (r,g,b)]+[a]) if a<255 else bytes(c)
 if __name__=='__main__':
     print(len(TOK),len(set(FIELDS)-set(CALM)),set(FIELDS)-set(CALM),set(FIELDS)-set(PAPER))
-    for exe,off in (('C:/projects/daw-r51/targets/window/debug/examples/shoot_mixer51.exe',{'calm':0x4bc0220,'paper':0x4766ea0}),('C:/projects/daw-r51/targets/faces-b/debug/examples/shoot_polish.exe',{'calm':0x5153c10,'paper':0x5171600})):
+    for exe,off in (('C:/Users/luis1/AppData/Local/Temp/claude/s/882051495305/scratchpad/theme/exe/shoot_mixer51.exe',{'calm':0x4bc0220,'paper':0x4766ea0}),('C:/Users/luis1/AppData/Local/Temp/claude/s/882051495305/scratchpad/theme/exe/shoot_polish.exe',{'calm':0x5153c10,'paper':0x5171600})):
         d=open(exe,'rb').read()
         for n,T in (('calm',CALM),('paper',PAPER)):
             o=off[n]; bad=[]

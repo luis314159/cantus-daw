@@ -16,6 +16,10 @@ def go(name,what,std=False,T=None,suffix=''):
     if what=='main':
         shoot(E1,['tmp','--look='+('calm' if dark else 'paper'),'9'],T,form,patches=() if std else patches_main(T['tracks']),old=old)
         os.replace(f'tmp/mezclador-auto-9-{"calm" if dark else "paper"}.png',f'shots/{name}-main{sfx}.png')
+    elif what in ('dialog','picker'):
+        import glob
+        shoot(E2,['tmp','--lang=es','--zoom=1']+(['--theme=slate_lapis_calm'] if dark else ['--paper'])+[what],T,form,patches=[],old=old)
+        g=max(glob.glob(f'tmp/{what}*.png'),key=os.path.getmtime); os.replace(g,f'shots/{name}-{what}.png')
     elif what=='x2':
         import glob
         os.environ.update(CANTUS_SHOT_W='3840',CANTUS_SHOT_H='2160')

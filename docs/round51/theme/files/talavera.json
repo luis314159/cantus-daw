@@ -116,7 +116,8 @@
   "text.primary": "#0f2260",
   "text.readout": "#1b3fa8",
   "text.readout_secondary": "#33519f",
-  "text.secondary": "#33477f"
+  "text.secondary": "#33477f",
+  "surface.top_bar": "#e9eefa"
  },
  "form": {
   "depth": 1.0,
