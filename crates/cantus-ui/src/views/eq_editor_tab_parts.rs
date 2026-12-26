@@ -234,6 +234,10 @@ pub(super) struct Kn {
     pub r: f32,
     /// Half its cell's width.
     pub half: f32,
+    /// From its name's line to its track's top. A hero's is 2 points more than the board's
+    /// 26: «Q» (and «Freq»'s q) reaches down under the line, and keeps 0.27 em from the
+    /// default's notch at 12 o'clock as the small knobs' names do.
+    pub drop: f32,
 }
 
 impl Kn {
@@ -243,6 +247,7 @@ impl Kn {
             top,
             r: 27.0,
             half: 41.0,
+            drop: 28.0,
         }
     }
 
@@ -252,12 +257,13 @@ impl Kn {
             top,
             r: 19.0,
             half: 30.0,
+            drop: 26.0,
         }
     }
 
     /// The dial's centre's y.
     pub fn cy(&self) -> f32 {
-        self.top + 26.0 + self.r + 5.0
+        self.top + self.drop + self.r + 5.0
     }
 
     /// Its value's baseline.

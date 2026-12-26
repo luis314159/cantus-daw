@@ -215,6 +215,8 @@ pub(super) fn output(
     );
     let r = controls::led_param(&mut c, s, host, "auto", Src::Key("fx.eq.auto"), w);
     hits.put("output.auto", r.rect);
+    // The knobs 3 under the board's 28: their names clear of AUTO's key by half an em, their
+    // values on the deck's one baseline (the heroes' and the dynamics' too).
     let gain = knob(
         host,
         st,
@@ -222,7 +224,7 @@ pub(super) fn output(
         s,
         m,
         p,
-        &Kn::small(x0 + 40.0, y0 + 28.0),
+        &Kn::small(x0 + 40.0, y0 + 31.0),
         ("out", "out"),
         Src::Key("eq.out_gain"),
         p.acc,
@@ -235,7 +237,7 @@ pub(super) fn output(
         s,
         m,
         p,
-        &Kn::small(x0 + 112.0, y0 + 28.0),
+        &Kn::small(x0 + 112.0, y0 + 31.0),
         ("scale", "scale"),
         Src::Key("fx.eq.scale"),
         p.acc,
@@ -377,11 +379,11 @@ fn link(
     }
     let tab = Rect::from_min_max(
         pos2(tab_x - (EAR.0 * 0.5 - 3.0) * k, ear_top + 3.0 * k),
-        pos2(tab_x + (EAR.0 * 0.5 - 3.0) * k, strip_top + 8.0 * k),
+        pos2(tab_x + (EAR.0 * 0.5 - 3.0) * k, strip_top + 7.0 * k),
     );
     b.rrect(tab, 4.0 * k, Fill::Solid(col));
     let n = super::DIGITS[band];
-    let by = EAR.1 + 13.0;
+    let by = EAR.1 + 12.0;
     let bx = (tab_x - m.p(0.0, 0.0).x) / k;
     semi(12.0, parts::ink_on(col)).put(
         b,
@@ -445,7 +447,9 @@ fn head(
     let hw = HEAD_W;
     let on = host.spec().get(bkey(b, "on")) >= 0.5;
     // Power: the band's on/off, a parameter (its menu and learn).
-    let pr = m.r(x0 + 12.0, y0 + 12.0, 22.0, 12.0);
+    // 14 down: its middle level with the title's, 7 under the band's tab when the tab stops
+    // at the strip's start.
+    let pr = m.r(x0 + 12.0, y0 + 14.0, 22.0, 12.0);
     hits.put("power", pr);
     let resp = ui.interact(
         pr.expand(3.0 * k),
@@ -604,8 +608,16 @@ fn switches(
     let (x0, y0) = (STRIP.0, DECK.0);
     let ctx = ui.ctx().clone();
     let caps = sans(11.5, p.label).caps(11.5 * 0.04);
-    let keys = ["eq.solo_led", "fx.eq.dyn", "fx.eq.gq"];
-    let ws = keys.map(|key| 48.0 + text_w(&ctx, s, m, &caps, Src::Key(key)));
+    // Each key its word and 42 points (its switch and margins); where the three would not
+    // leave 8 points between them (Spanish «Ganancia–Q»), Gain–Q says its short form, «G–Q».
+    let width =
+        |keys: [&'static str; 3]| keys.map(|key| 42.0 + text_w(&ctx, s, m, &caps, Src::Key(key)));
+    let mut keys = ["eq.solo_led", "fx.eq.dyn", "fx.eq.gq"];
+    let mut ws = width(keys);
+    if HEAD_W - ws.iter().sum::<f32>() < 16.0 {
+        keys[2] = "fx.eq.gq.short";
+        ws = width(keys);
+    }
     let gap = ((HEAD_W - ws.iter().sum::<f32>()) / 2.0).max(4.0);
     let soloed = host.spec().get("solo").round() as usize == b + 1;
     let gq = host.spec().get(bkey(b, "gq")) >= 0.5;
@@ -709,7 +721,9 @@ fn heroes(
     let hx = STRIP.0 + 12.0 + HEAD_W + 50.0;
     for (i, &(field, name)) in fields.iter().enumerate() {
         let info = binfo(b, field);
-        let kn = Kn::hero(hx + 82.0 * i as f32, DECK.0 + 2.0);
+        // 11 under the board's 2: the names on the band's title line, 13 under the strip's
+        // edge, and the values on the deck's one baseline with the dynamics' and Output's.
+        let kn = Kn::hero(hx + 82.0 * i as f32, DECK.0 + 13.0);
         let r = knob(
             host,
             st,
@@ -839,7 +853,8 @@ fn dynamics(
     ];
     for (i, (field, name)) in fields.into_iter().enumerate() {
         let info = binfo(b, field);
-        let kn = Kn::small(kx + 60.0 * i as f32, y0 + 28.0);
+        // 3 under the board's 28: their values on the deck's one baseline.
+        let kn = Kn::small(kx + 60.0 * i as f32, y0 + 31.0);
         let r = knob(
             host,
             st,

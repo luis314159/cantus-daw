@@ -142,6 +142,9 @@ pub(super) struct Layout {
     pub legend: Option<Rect>,
     /// The selected band's numbers on a plate beside its dot.
     pub plate: bool,
+    /// Points at 100 % at the axis row's left kept for the face's own switch there (Piano):
+    /// no key, word or band mark is drawn under it.
+    pub axis_clear: f32,
 }
 
 impl Layout {
@@ -150,6 +153,7 @@ impl Layout {
         gutter: 0.0,
         legend: None,
         plate: true,
+        axis_clear: 0.0,
     };
 }
 
@@ -1049,7 +1053,23 @@ fn paint(
                 with_alpha(ink.danger, 0.18), // r37:finish
                 cols,
             );
-            b.polyline(&pts[..n], 1.5 * k, ink.danger);
+            // Its line fades in and out over its first and last few points (about 15
+            // pixels), so a region does not stop dead.
+            const FADE: f32 = 6.0;
+            for j in 0..n.saturating_sub(1) {
+                let a = ((j as f32 + 1.0) / FADE)
+                    .min((n - 1 - j) as f32 / FADE)
+                    .clamp(0.0, 1.0);
+                if a > 0.0 {
+                    b.segment(
+                        pts[j],
+                        pts[j + 1],
+                        1.5 * k,
+                        with_alpha(ink.danger, a),
+                        false,
+                    );
+                }
+            }
         }
     }
 
@@ -1993,6 +2013,9 @@ fn axis(
     let k = s.k;
     let tk = s.tk();
     let t = &s.t;
+    // The keys sit on the plot's frequencies across the whole row; `rect` (below) is the
+    // part of it they are drawn in.
+    let full = rect;
     let axis_geo = Geo { rect, ..*geo };
     let hover = resp.hover_pos();
     let piano = st.piano;
@@ -2010,6 +2033,16 @@ fn axis(
             &[s.hue_tok],
         );
         let px = b.px();
+        // The face's switch keeps the row's left end: the keys and the words start after it.
+        let clear = fr.layout.axis_clear * k;
+        let rect = Rect::from_min_max(pos2(full.left() + clear, full.top()), full.max);
+        if clear > 0.0 {
+            let corner = Rect::from_min_max(full.min, pos2(rect.left(), full.bottom()));
+            b.rect(
+                b.snap_rect(corner),
+                Fill::V(t.panel, crate::kit::color::shade(t.panel, -0.02)),
+            );
+        }
         if piano {
             // A0 to C8, then as far as the view goes.
             let lo_note = parse::note_of(geo.lo).0 - 1;
