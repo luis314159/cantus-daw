@@ -517,6 +517,7 @@ fn popups(
                     MoreRow::Browse => entry(Src::Key("preset.browse"), Check::None),
                     MoreRow::Split => entry_on(Src::Key("padout.menu.split"), split),
                     MoreRow::Merge => entry_on(Src::Key("padout.menu.merge"), merge),
+                    MoreRow::Size => entry(Src::Key("looks.more.size"), Check::None),
                     MoreRow::Close => entry(Src::Key("pulsus.close"), Check::None),
                     // r51:faces4 — the face it wears (ADR 0190).
                     MoreRow::FaceBand => Item::Band(Src::Key("face.band")),
@@ -581,7 +582,11 @@ fn popups(
                     load_factory(app, track, i - 1);
                 }
             }
-            Popup::More => more(app, track, more_row(i)), // r37:drums
+            Popup::More => match more_row(i) {
+                // r51:faces7 — its key's event, as the other editors' row sends it.
+                MoreRow::Size => shell::queue_event(ctx, shell.id, Event::SizeMenu),
+                row => more(app, track, row), // r37:drums
+            },
             Popup::Sizes => {
                 if let Some(sc) = shell::SCALES.get(i) {
                     shell.set_scale(ctx, *sc);
@@ -606,6 +611,8 @@ pub enum MoreRow {
     Browse,
     Split,
     Merge,
+    /// r51:faces7 — the window's sizes, whose key a Calm title bar hides.
+    Size,
     Close,
     /// A band or a separator.
     Nothing,
@@ -616,7 +623,7 @@ pub enum MoreRow {
 
 /// The ⋯ menu's rows, in order: *Browse presets…*, the band, a pad of each voice, the
 /// outputs' band, *Split to strips*, *Merge back*, the faces' band and its two faces (when
-/// units wear their own faces), a separator, *Close*.
+/// units wear their own faces), a separator, *Size…* under a Calm title bar, *Close*.
 pub fn more_rows() -> Vec<MoreRow> {
     let mut v = vec![MoreRow::Browse, MoreRow::Nothing];
     v.extend(PadVoice::ALL.iter().map(|x| MoreRow::AddPad(*x)));
@@ -628,7 +635,11 @@ pub fn more_rows() -> Vec<MoreRow> {
             MoreRow::Face(crate::views::fx::unit_view::face::CLASSIC),
         ]);
     }
-    v.extend([MoreRow::Nothing, MoreRow::Close]);
+    v.push(MoreRow::Nothing);
+    if crate::views::device_chrome::calm() {
+        v.push(MoreRow::Size);
+    }
+    v.push(MoreRow::Close);
     v
 }
 
@@ -652,7 +663,8 @@ pub fn more(app: &mut CantusApp, track: TrackId, row: MoreRow) {
         }
         MoreRow::Close => close(app),
         MoreRow::Face(id) => app.set_unit_view(face::UNIT, id),
-        MoreRow::Nothing | MoreRow::FaceBand => {}
+        // The size list is the shell's ([`popups`] asks it).
+        MoreRow::Nothing | MoreRow::FaceBand | MoreRow::Size => {}
     }
 }
 

@@ -140,20 +140,25 @@ impl Open {
         self.unit == Unit::Culmen || self.r.app.workspace.is_floating(pane)
     }
 
-    /// `pct` chosen with the mouse: ⋯, *Size…*, its row. Pulsus's ⋯ menu has no *Size…*: its
-    /// size key, which its bar shows under the pointer.
+    /// `pct` chosen with the mouse: ⋯, *Size…*, its row; Pulsus's by its size key, which its
+    /// bar shows under the pointer (its menu's row has a test of its own).
     fn choose(&mut self, pct: &str) {
+        self.choose_by(pct, self.unit != Unit::Pulsus);
+    }
+
+    /// `pct` chosen by the ⋯ menu's row, or else by the size key.
+    fn choose_by(&mut self, pct: &str, row: bool) {
         let header = device::shown(&self.r.ctx, self.key).expect("drawn").1;
         self.r.hover(header.center());
         self.r.idle(2);
-        if self.unit == Unit::Pulsus {
-            let key = self.r.control_named(header, "Size");
-            self.r.click(key.center());
-        } else {
+        if row {
             let more = self.r.control_named(header, "More");
             self.r.click(more.center());
             let row = self.r.must("Size\u{2026}");
             self.r.click(row.center());
+        } else {
+            let key = self.r.control_named(header, "Size");
+            self.r.click(key.center());
         }
         let row = self.r.must(pct);
         self.r.click(row.center());
@@ -256,6 +261,22 @@ fn the_size_chosen_is_the_window_s_and_100_percent_brings_the_first_one_back() {
         bad.near(&what, o.window().size(), first.size(), 1.0);
         let moved = (o.window().min - first.min).length();
         bad.hold(moved < 1.5, || format!("{what}: its corner moved {moved}"));
+    }
+    bad.end();
+}
+
+/// Pulsus's ⋯ menu has the row the other editors' have: under a Calm title bar the size key
+/// shows only while the pointer is on it.
+#[test]
+fn pulsus_s_size_is_chosen_in_its_menu_too() {
+    let mut bad = Bad::default();
+    let mut o = open(Unit::Pulsus, LARGE);
+    let first = o.window().size();
+    for (pct, k, by) in [("150 %", 1.5, 2.0), ("100 %", 1.0, 1.0)] {
+        o.choose_by(pct, true);
+        let what = format!("Pulsus at {pct} by its menu");
+        bad.near(&what, o.window().size(), first * k, by);
+        bad.whole(&what, &o);
     }
     bad.end();
 }
