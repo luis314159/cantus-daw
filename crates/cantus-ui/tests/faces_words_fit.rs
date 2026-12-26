@@ -6,6 +6,8 @@
 //! - no word or figure on the face is elided («…»): each fits its box at its size;
 //! - no two words overlap (their glyph rows, so two lines that sit close are not taken
 //!   for a collision);
+//! - no word is cut at its sides by the cell it is painted in (a name laid out in a box
+//!   wider than its cell is never elided: the cell's clip takes its ends off);
 //! - every word of the face is inside the window's body;
 //! - Tonsor's and Impetus's Δ key stays inside its group with the group's margin.
 //!
@@ -46,9 +48,37 @@ fn data() -> &'static Path {
     .path()
 }
 
+/// A word as painted: its text, its line box, and how much its cell's clip cuts off its
+/// sides, in points (0 when it shows whole, or when none of it shows).
+type Word = (String, Rect, f32);
+
+/// The words of `shape`, painted under `clip`.
+fn walk(shape: &egui::Shape, clip: Rect, out: &mut Vec<Word>) {
+    match shape {
+        egui::Shape::Text(t) => {
+            // The glyphs' own ink: a line box may be wider than its word.
+            let ink = t.visual_bounding_rect();
+            let cut = if clip.intersects(ink) {
+                (clip.left() - ink.left())
+                    .max(ink.right() - clip.right())
+                    .max(0.0)
+            } else {
+                0.0
+            };
+            out.push((
+                t.galley.text().to_string(),
+                t.galley.rect.translate(t.pos.to_vec2()),
+                cut,
+            ));
+        }
+        egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, out)),
+        _ => {}
+    }
+}
+
 /// The words a frame of the app paints with `kind`'s editor open at scale `k` in `locale`,
 /// and the window's rect.
-fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect, CantusApp) {
+fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<Word>, Rect, CantusApp) {
     cantus_ui::i18n::set_thread_locale(locale);
     let files = Files::read(data(), Some(locale));
     let ctx = egui::Context::default();
@@ -88,16 +118,6 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
         };
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
-            match shape {
-                egui::Shape::Text(t) => out.push((
-                    t.galley.text().to_string(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                )),
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
-                _ => {}
-            }
-        }
         // The window's own layer (the one on top at its middle): the app behind it is not
         // the face's.
         let mut full = ctx.run_ui(input, |ui| {
@@ -107,7 +127,7 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect
                 ui.ctx().graphics(|g| {
                     if let Some(list) = g.get(layer) {
                         for c in list.all_entries() {
-                            walk(&c.shape, &mut out);
+                            walk(&c.shape, c.clip_rect, &mut out);
                         }
                     }
                 });
@@ -130,11 +150,11 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
         pos2(window.left(), window.top() + HEADER * k),
         pos2(window.right(), window.bottom() - FOOTER * k),
     );
-    let face: Vec<&(String, Rect)> = all
+    let face: Vec<&Word> = all
         .iter()
         // The face's words: centred in the body (the header's title and the footer's hint
         // are the window's own, outside it).
-        .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
+        .filter(|(t, r, _)| !t.trim().is_empty() && body.contains(r.center()))
         .collect();
     let tag = format!("{kind:?} {locale:?} {:.0} %", k * 100.0);
     if face.len() < 12 {
@@ -147,7 +167,7 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
         .iter()
         .map(|k| cantus_ui::i18n::t(k))
         .collect();
-    for (t, r) in &face {
+    for (t, r, cut) in &face {
         // The kit elides at the end; an ellipsis inside is a range («20 Hz … 20 kHz»).
         if t.trim_end().ends_with('\u{2026}') && !dialogs.iter().any(|d| d == t.trim()) {
             failures.push(format!("{tag}: «{t}» elided at {r:?}"));
@@ -155,11 +175,14 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
         if !body.expand(0.5).contains_rect(*r) {
             failures.push(format!("{tag}: «{t}» leaves the body: {r:?} in {body:?}"));
         }
+        if *cut > 0.5 {
+            failures.push(format!("{tag}: «{t}» cut {cut:.1} at its side: {r:?}"));
+        }
     }
     // The glyph rows: the middle of each line box (its leading is not the word).
     let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
-    for (i, (a, ra)) in face.iter().enumerate() {
-        for (b, rb) in &face[i + 1..] {
+    for (i, (a, ra, _)) in face.iter().enumerate() {
+        for (b, rb, _) in &face[i + 1..] {
             let x = row(ra).intersect(row(rb));
             if x.width() > 0.5 && x.height() > 0.5 {
                 failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
@@ -296,7 +319,7 @@ fn inst_words_at(
     locale: Locale,
     k: f32,
     gravis: Option<usize>,
-) -> (Vec<(String, Rect)>, Rect) {
+) -> (Vec<Word>, Rect) {
     use cantus_ui::kit::shell::Shell;
     cantus_ui::i18n::set_thread_locale(locale);
     let files = Files::read(data(), Some(locale));
@@ -351,16 +374,6 @@ fn inst_words_at(
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
         };
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
-            match shape {
-                egui::Shape::Text(t) => out.push((
-                    t.galley.text().to_string(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                )),
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
-                _ => {}
-            }
-        }
         let mut full = ctx.run_ui(input, |ui| {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(window));
             cantus_ui::views::inst::window_in(&mut app, &mut child);
@@ -372,7 +385,7 @@ fn inst_words_at(
                             // Only what shows: a word clipped out of the view (the face's
                             // second screen, scrolled to) is not on the window.
                             if c.clip_rect.intersects(c.shape.visual_bounding_rect()) {
-                                walk(&c.shape, &mut out);
+                                walk(&c.shape, c.clip_rect, &mut out);
                             }
                         }
                     }
@@ -402,26 +415,29 @@ fn check_inst_at(
         pos2(window.left(), window.top() + 28.0 * k),
         pos2(window.right(), window.bottom() - FOOTER * k),
     );
-    let face: Vec<&(String, Rect)> = all
+    let face: Vec<&Word> = all
         .iter()
-        .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
+        .filter(|(t, r, _)| !t.trim().is_empty() && body.contains(r.center()))
         .collect();
     let tag = format!("{kind:?}{engine:?} {locale:?} {:.0} %", k * 100.0);
     if face.len() < 12 {
         failures.push(format!("{tag}: only {} words on the face", face.len()));
         return;
     }
-    for (t, r) in &face {
+    for (t, r, cut) in &face {
         if t.trim_end().ends_with('\u{2026}') && !t.contains("SFZ") {
             failures.push(format!("{tag}: «{t}» elided at {r:?}"));
         }
         if !body.expand(0.5).contains_rect(*r) {
             failures.push(format!("{tag}: «{t}» leaves the body: {r:?} in {body:?}"));
         }
+        if *cut > 0.5 {
+            failures.push(format!("{tag}: «{t}» cut {cut:.1} at its side: {r:?}"));
+        }
     }
     let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
-    for (i, (a, ra)) in face.iter().enumerate() {
-        for (b, rb) in &face[i + 1..] {
+    for (i, (a, ra, _)) in face.iter().enumerate() {
+        for (b, rb, _) in &face[i + 1..] {
             // An engraved word's shadow (the same string a point or two off) is one word.
             if a == b && (ra.min - rb.min).length() <= 2.5 * k {
                 continue;
@@ -527,7 +543,7 @@ fn loquax() {
 // kit with the kick selected, Edit view; the instrument shell's 28-point header.
 
 /// The words Pulsus's editor paints at scale `k` in `locale`, and the window's rect.
-fn pulsus_words(locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
+fn pulsus_words(locale: Locale, k: f32) -> (Vec<Word>, Rect) {
     use cantus_ui::kit::shell::Shell;
     use cantus_ui::views::pulsus_editor;
     cantus_ui::i18n::set_thread_locale(locale);
@@ -561,16 +577,6 @@ fn pulsus_words(locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
         };
-        fn walk(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
-            match shape {
-                egui::Shape::Text(t) => out.push((
-                    t.galley.text().to_string(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                )),
-                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
-                _ => {}
-            }
-        }
         let mut full = ctx.run_ui(input, |ui| {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(window));
             pulsus_editor::window_in(&mut app, &mut child);
@@ -581,7 +587,7 @@ fn pulsus_words(locale: Locale, k: f32) -> (Vec<(String, Rect)>, Rect) {
                         for c in list.all_entries() {
                             // Only what shows: the cards under the fold are clipped out.
                             if c.clip_rect.intersects(c.shape.visual_bounding_rect()) {
-                                walk(&c.shape, &mut out);
+                                walk(&c.shape, c.clip_rect, &mut out);
                             }
                         }
                     }
@@ -603,26 +609,29 @@ fn pulsus() {
                 pos2(window.left(), window.top() + 28.0 * k),
                 pos2(window.right(), window.bottom() - FOOTER * k),
             );
-            let face: Vec<&(String, Rect)> = all
+            let face: Vec<&Word> = all
                 .iter()
-                .filter(|(t, r)| !t.trim().is_empty() && body.contains(r.center()))
+                .filter(|(t, r, _)| !t.trim().is_empty() && body.contains(r.center()))
                 .collect();
             let tag = format!("Pulsus {locale:?} {:.0} %", k * 100.0);
             if face.len() < 40 {
                 failures.push(format!("{tag}: only {} words on the face", face.len()));
                 continue;
             }
-            for (t, r) in &face {
+            for (t, r, cut) in &face {
                 if t.trim_end().ends_with('\u{2026}') {
                     failures.push(format!("{tag}: «{t}» elided at {r:?}"));
                 }
                 if !body.expand(0.5).contains_rect(*r) {
                     failures.push(format!("{tag}: «{t}» leaves the body: {r:?} in {body:?}"));
                 }
+                if *cut > 0.5 {
+                    failures.push(format!("{tag}: «{t}» cut {cut:.1} at its side: {r:?}"));
+                }
             }
             let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
-            for (i, (a, ra)) in face.iter().enumerate() {
-                for (b, rb) in &face[i + 1..] {
+            for (i, (a, ra, _)) in face.iter().enumerate() {
+                for (b, rb, _) in &face[i + 1..] {
                     let x = row(ra).intersect(row(rb));
                     if x.width() > 0.5 && x.height() > 0.5 {
                         failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));
