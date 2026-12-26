@@ -584,6 +584,44 @@ fn shoot_unit(
     if let (What::Inst(InstrumentKind::Fm), Some("grid")) = (what, tag) {
         app.inst.fm.matrix_view = true;
     }
+    // r51:faces7 — Arcus's bow (`--tag bass`, `violin`, `viola`, `pizz`, `trem`, `rest`,
+    // `woman`, `classic`, several in one word: `violin-woman`). The demo's note is the
+    // cello's bowed A3: another instrument or another way to play is shot at rest, and
+    // `stroke` has a tremolo's light stroke in its place.
+    if let (What::Inst(InstrumentKind::BowedString), Some(tag), Some(t)) =
+        (what, tag, app.inst.open)
+    {
+        use cantus_dsp::arcus::tel;
+        for (word, key, value) in [
+            ("bass", "inst", 1.0),
+            ("violin", "inst", 2.0),
+            ("viola", "inst", 3.0),
+            ("pizz", "tech", 1.0),
+            ("trem", "tech", 2.0),
+        ] {
+            if tag.split('-').any(|w| w == word) {
+                app.set_inst_value(t, key, value, false);
+                app.inst.injected = None;
+            }
+        }
+        if tag.contains("rest") {
+            app.inst.injected = None;
+        }
+        if tag.contains("stroke") {
+            app.set_inst_value(t, "tech", 2.0, false);
+            views::inst::arcus::demo_feed(&mut app);
+            if let Some(told) = &mut app.inst.injected {
+                told[tel::FORCE] = 0.3 * told[tel::FMIN];
+            }
+        }
+        if tag.contains("woman") {
+            use cantus_ui::scene::bowed_hold::{Hold, Holder};
+            app.settings.arcus_holder = Holder::of(Hold::Woman);
+        }
+        if tag.contains("classic") {
+            views::fx::unit_view::set_view("arcus", views::fx::unit_view::face::CLASSIC);
+        }
+    }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
     let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {

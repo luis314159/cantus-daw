@@ -1,1 +1,17 @@
 # Round 51's Arcus face (docs/round51/faces7.md).
+face.arcus.new = Arco
+face.arcus.bow = El arco
+face.arcus.raucous = áspero
+face.arcus.speaks = suena
+face.arcus.surface = roza
+face.arcus.plucked = El arco no toca la cuerda
+face.arcus.bridge = puente
+face.arcus.finger = dedo
+face.arcus.no_vibrato = sin vibrato
+face.arcus.hint.diagram = La fuerza del arco según su distancia al puente: la cuerda suena dentro de la cuña. Arrastra para mover el arco y apretarlo.
+face.arcus.hint.tremolo = Los golpes del trémolo son ligeros, por debajo de la cuña. Arrastra a lo ancho para mover el arco; la fuerza la pone el golpe.
+face.arcus.hint.pluck = Dónde pulsa el dedo la cuerda, desde el puente. Arrastra a lo ancho para moverlo.
+face.arcus.hint.vibrato = La altura en el primer segundo de la nota. En una nota suave el vibrato entra más tarde de lo que dice la perilla; en una fuerte, antes.
+face.arcus.tip.pizz_bow = En pizzicato solo cambia las notas marcadas con arco
+face.arcus.tip.pizz_vib = En pizzicato solo cambia las notas marcadas con arco
+face.arcus.tip.trem_force = En trémolo la fuerza la pone el propio golpe

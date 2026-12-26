@@ -9,7 +9,7 @@ use super::*;
 board_pal!(
     /// Arcus's paint in one room.
     ArcusPal, ArcusInk {
-        mod_c, case, case_hi, plate, plate_hi, edge, label, dim, ink, acc, acc_t, amber, well, well_edge, skirt, rim, track, grain, seg, seg_on, key_w, key_b, gls, gls_edge, gls_ink, gls_dim, gls_grid, sil, sil_edge, gl_acc, gl_amb, black, white,
+        mod_c, case, case_hi, plate, plate_hi, edge, label, dim, ink, acc, acc_t, amber, well, well_edge, skirt, rim, track, grain, seg, seg_on, key_w, key_b, gls, gls_edge, gls_ink, gls_dim, gls_grid, sil, sil_edge, gl_acc, gl_amb, black, white, knob_top, line,
     } {
         grain_op, shade,
     }
@@ -49,6 +49,8 @@ pub const ARCUS_SLATE: ArcusPal = ArcusPal {
     gl_amb: hsl(38.0, 0.7553, 0.6314),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    knob_top: hsl(30.0, 0.2857, 0.2745),
+    line: hsl(37.5, 0.6400, 0.9020),
     grain_op: 0.035,
     shade: 0.45,
 };
@@ -87,6 +89,8 @@ pub const ARCUS_NIGHT: ArcusPal = ArcusPal {
     gl_amb: hsl(38.0, 0.7100, 0.6078),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    knob_top: hsl(30.0, 0.2857, 0.2745),
+    line: hsl(37.5, 0.6400, 0.9020),
     grain_op: 0.03,
     shade: 0.55,
 };
@@ -125,6 +129,8 @@ pub const ARCUS_PAPER: ArcusPal = ArcusPal {
     gl_amb: hsl(38.0, 0.7553, 0.6314),
     black: hsl(0.0, 0.0000, 0.0000),
     white: hsl(0.0, 0.0000, 1.0000),
+    knob_top: hsl(30.0, 0.2857, 0.2745),
+    line: hsl(37.5, 0.6400, 0.9020),
     grain_op: 0.05,
     shade: 0.14,
 };

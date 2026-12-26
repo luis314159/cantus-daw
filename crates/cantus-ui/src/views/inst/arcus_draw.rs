@@ -186,8 +186,24 @@ fn drag(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, r: Rect, salt: &
         if let Some(p) = resp.interact_pointer_pos() {
             let ux = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
             let uy = ((r.bottom() - p.y) / r.height()).clamp(0.0, 1.0);
-            app.set_inst_value(track, "bow.pos", 0.7 * 2f32.powf(ux), true);
-            app.set_inst_value(track, "bow.force", 0.5 * 4f32.powf(uy), true);
+            // r51:faces7 — one command for the two, so the whole drag is one undo step (two
+            // merge keys in turn never merged: a step a frame).
+            let set = |key: &str, value: f32| cantus_core::Command::SetInstrumentValue {
+                track,
+                key: key.to_string(),
+                value,
+            };
+            let cmd = cantus_core::Command::Batch {
+                label_key: "cmd.set_instrument_value".into(),
+                commands: vec![
+                    set("bow.pos", 0.7 * 2f32.powf(ux)),
+                    set("bow.force", 0.5 * 4f32.powf(uy)),
+                ],
+            };
+            app.exec_merging(
+                cmd,
+                cantus_core::MergeKey::of(&("inst", track.0, "arcus.bow")),
+            );
         }
     }
     if resp.drag_stopped() || resp.clicked() {

@@ -555,6 +555,10 @@ fn shell_body(
         && wavetable::front::on();
     // r51:faces5 — Modulus's algorithm too.
     let algo = spec.kind == InstrumentKind::Fm && app.inst.view == View::Play && fm::algo::on();
+    // r51:faces7 — Arcus's bow, over the shell's own bands.
+    let bow = spec.kind == InstrumentKind::BowedString
+        && app.inst.view == View::Play
+        && arcus::front::on();
     // r51:faces7 — Chorda's music desk too (its Play view had no bands already).
     let desk =
         spec.kind == InstrumentKind::Chorda && app.inst.view == View::Play && chorda::desk::on();
@@ -663,6 +667,8 @@ fn shell_body(
         View::Play if unda => wavetable::front::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Modulus's algorithm: the board in the window.
         View::Play if algo => fm::algo::view(app, &mut view, track, spec, s, area),
+        // r51:faces7 — Arcus's bow: the board scales with the room it has.
+        View::Play if bow => arcus::front::view(app, &mut view, track, spec, s, area),
         // r51:faces7 — Chorda's music desk: the board in the window.
         View::Play if desk => chorda::desk::view(app, &mut view, track, spec, s, area),
         // r51:faces7 — Organum's console: the board in the window.
@@ -1086,6 +1092,10 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
             "face.unda.new",
         )),
         InstrumentKind::Fm => Some((fm::algo::UNIT, fm::algo::NEW, "face.modulus.new")),
+        // r51:faces7
+        InstrumentKind::BowedString => {
+            Some((arcus::front::UNIT, arcus::front::NEW, "face.arcus.new"))
+        }
         // r51:faces7
         InstrumentKind::Chorda => Some((chorda::desk::UNIT, chorda::desk::NEW, "face.chorda.new")),
         // r51:faces7

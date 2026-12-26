@@ -24,6 +24,10 @@ mod presets;
 #[path = "arcus_upper_presets.rs"] // r42:arcus-upper
 mod upper_presets; // r42:arcus-upper
 
+// r51:faces7 — the bow, the Play view's face (the approved board).
+#[path = "arcus_front.rs"]
+pub mod front;
+
 pub use draw::hand; // r42:arcus-upper
 pub use draw::picture_for_tests;
 pub use draw::probe; // r42:arcus-polish

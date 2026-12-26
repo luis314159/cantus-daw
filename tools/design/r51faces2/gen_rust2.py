@@ -216,7 +216,7 @@ EXTRA = {
                  cone0="#5d5047", cone1="#2f2823", cone2="#1a1613", rib="#4a4038", dust0="#7a6d63", dust1="#3b332d",
                  mic0="#d9dedb", mic1="#5d6662", mesh="#22282a", arm="#a9b2ad"),
     "chorda": dict(black="#000000", white="#ffffff"),
-    "arcus": dict(black="#000000", white="#ffffff"),
+    "arcus": dict(black="#000000", white="#ffffff", knob_top="#5a4632", line="#f6ead6"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).

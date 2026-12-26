@@ -328,6 +328,7 @@ fn inst_words_at(
         kind,
         InstrumentKind::Resonator
             | InstrumentKind::ElectricPiano
+            | InstrumentKind::BowedString
             | InstrumentKind::Analog
             | InstrumentKind::Bass
             | InstrumentKind::Chorda
