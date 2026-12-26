@@ -908,7 +908,8 @@ fn rail(
         };
         for (x, key) in [
             (x0 + 18.0, section),
-            (306.0, "epiano.preamp"),
+            // The face's own short head: Spanish «Preamplificador» pushed its row down.
+            (306.0, "face.lamina.preamp"),
             (596.0, "epiano.tremolo"),
             (886.0, "epiano.output"),
         ] {
@@ -947,7 +948,9 @@ fn rail(
         track,
         spec,
         "drive",
-        (372.0, top),
+        // 7 under the deck's top: DRIVE keeps the gap under Preamp that its row's other
+        // heads keep over their first words (check_titles).
+        (372.0, top + 7.0),
         (28.0, Some(70.0)),
     );
     for (cx, key) in [(458.0, "bass"), (530.0, "treble")] {
