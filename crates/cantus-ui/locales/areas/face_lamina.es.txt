@@ -35,3 +35,4 @@ face.lamina.macro_page = Macros, página {n} de {of}
 face.lamina.played_reed = {key} ({hz} Hz), la última tecla tocada: una lengüeta de {len} mm, su soldadura en la punta
 face.lamina.shown_reed = {key} ({hz} Hz): una lengüeta de {len} mm, su soldadura en la punta
 face.lamina.octave = una octava arriba
+face.lamina.preamp = Preamp

@@ -194,6 +194,12 @@ fn check(kind: EffectKind, locale: Locale, k: f32, failures: &mut Vec<String>) {
     let row = |r: &Rect| r.shrink2(Vec2::new(0.5, r.height() * 0.25));
     for (i, (a, ra, _)) in face.iter().enumerate() {
         for (b, rb, _) in &face[i + 1..] {
+            // An engraved word's lip is one word: the same string within 1.5 pt (Lenis's
+            // stamped nameplate's lip is 0.8 pt under it, Purus's maker's plate's 0.8 pt
+            // down and right); anything further apart is two words and must not collide.
+            if a == b && (ra.min - rb.min).length() <= 1.5 * k {
+                continue;
+            }
             let x = row(ra).intersect(row(rb));
             if x.width() > 0.5 && x.height() > 0.5 {
                 failures.push(format!("{tag}: «{a}» {ra:?} on «{b}» {rb:?}"));

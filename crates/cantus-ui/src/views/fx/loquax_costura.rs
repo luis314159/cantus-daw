@@ -89,8 +89,9 @@ const KNOBS: [Kn; 30] = [
     kn("satt", "loquax.l.attack", 778.0, 608.0, 19.0, 40.0, true),
     kn("srel", "loquax.l.release", 872.0, 608.0, 19.0, 40.0, true),
     kn("slevel", "loquax.l.level", 966.0, 608.0, 19.0, 40.0, true),
-    kn("rnote", "loquax.l.note", 910.0, 758.0, 19.0, 32.0, true),
-    kn("rgate", "loquax.l.gate", 978.0, 758.0, 19.0, 34.0, true),
+    // Gate's well 20 from its plate's edge, as the others stand.
+    kn("rnote", "loquax.l.note", 898.0, 758.0, 19.0, 32.0, true),
+    kn("rgate", "loquax.l.gate", 966.0, 758.0, 19.0, 34.0, true),
     // Bands, Output (Mix the second hero).
     kn("bands", "loquax.l.bands", 1072.0, 464.0, 19.0, 33.0, false),
     kn("lo", "loquax.l.lowest", 1140.0, 464.0, 19.0, 34.0, false),
@@ -147,7 +148,7 @@ const ROCKERS: [Rk; 6] = [
         words: &["loquax.s.off", "loquax.s.on"],
         x: 736.0,
         y: 778.0,
-        w: 132.0,
+        w: 112.0,
         h: 30.0,
         size: 12.0,
         violet: true,

@@ -208,22 +208,26 @@ pub(super) fn body_ui(
 /// the captions over the keys.
 fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LapsusInk) {
     for ((x, y, w, h), key) in [
-        ((12.0, 46.0, 392.0, 510.0), "lapsus.card.bank"),
-        ((414.0, 46.0, 754.0, 510.0), "lapsus.card.timeline"),
-        ((12.0, 566.0, 392.0, 124.0), "lapsus.card.pattern"),
-        ((414.0, 566.0, 190.0, 124.0), "lapsus.card.joins"),
-        ((614.0, 566.0, 310.0, 124.0), "lapsus.card.notes"),
-        ((934.0, 566.0, 234.0, 124.0), "lapsus.card.output"),
+        ((12.0, 46.0, 392.0, 500.0), "lapsus.card.bank"),
+        ((414.0, 46.0, 754.0, 500.0), "lapsus.card.timeline"),
+        ((12.0, 556.0, 392.0, 134.0), "lapsus.card.pattern"),
+        ((414.0, 556.0, 190.0, 134.0), "lapsus.card.joins"),
+        ((614.0, 556.0, 310.0, 134.0), "lapsus.card.notes"),
+        ((934.0, 556.0, 234.0, 134.0), "lapsus.card.output"),
     ] {
         tp::plate(b, m, p, (x, y, w, h));
         tp::title(b, s, m, p, (x + 12.0, y + 22.0), w - 24.0, Src::Key(key));
     }
+    // The deck 10 higher than the board (its plates from 556, the banks' and the screen's 10
+    // shorter: they had that room spare under their words), its contents 8 higher, so the
+    // last keys and wells stand 8–10 clear of the plates' foot; the first captions 4 nearer
+    // their titles than the board's, one gap along the row with the knobs' names.
     for ((x, y, w), key) in [
-        ((26.0, 610.0, 182.0), "lapsus.length"),
-        ((222.0, 610.0, 168.0), "lapsus.draw"),
-        ((26.0, 658.0, 182.0), "lapsus.grid"),
-        ((222.0, 658.0, 168.0), "lapsus.edit"),
-        ((628.0, 610.0, 134.0), "lapsus.each_note"),
+        ((26.0, 598.0, 182.0), "lapsus.length"),
+        ((222.0, 598.0, 168.0), "lapsus.draw"),
+        ((26.0, 650.0, 182.0), "lapsus.grid"),
+        ((222.0, 650.0, 168.0), "lapsus.edit"),
+        ((622.0, 598.0, 140.0), "lapsus.each_note"),
     ] {
         tp::caption(b, s, m, p, (x, y), w, Src::Key(key));
     }
@@ -371,7 +375,7 @@ fn banks(
                 (PAD_X - 8.0, PAD_Y + r as f32 * PAD_PITCH + 26.0),
                 PAD_X - 22.0,
                 Align2::RIGHT_CENTER,
-                Src::Key(*key),
+                Src::Key(key),
             );
         }
         for i in 0..model::SLOTS {
@@ -573,12 +577,13 @@ fn keyboard(
 
 // ---- the deck --------------------------------------------------------------------------
 
-/// The deck's knobs: the joins, the two banks' first notes, the output.
+/// The deck's knobs: the joins, the two banks' first notes, the output (their wells 4 clear
+/// of their plates' foot).
 pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "xfade",
         cx: 466.0,
-        top: 596.0,
+        top: 588.0,
         ww: 60.0,
         half: 40.0,
         pill: tp::ms,
@@ -586,7 +591,7 @@ pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "smooth",
         cx: 554.0,
-        top: 596.0,
+        top: 588.0,
         ww: 60.0,
         half: 40.0,
         pill: tp::ms,
@@ -594,7 +599,7 @@ pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "tkey",
         cx: 804.0,
-        top: 596.0,
+        top: 588.0,
         ww: 48.0,
         half: 38.0,
         pill: tp::note,
@@ -602,7 +607,7 @@ pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "vkey",
         cx: 882.0,
-        top: 596.0,
+        top: 588.0,
         ww: 48.0,
         half: 38.0,
         pill: tp::note,
@@ -610,7 +615,7 @@ pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "ahead",
         cx: 978.0,
-        top: 596.0,
+        top: 588.0,
         ww: 56.0,
         half: 36.0,
         pill: tp::ms,
@@ -618,7 +623,7 @@ pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "mix",
         cx: 1051.0,
-        top: 596.0,
+        top: 588.0,
         ww: 56.0,
         half: 36.0,
         pill: tp::pct,
@@ -626,7 +631,7 @@ pub(super) const DECK: [Kn; 7] = [
     Kn {
         key: "out",
         cx: 1124.0,
-        top: 596.0,
+        top: 588.0,
         ww: 56.0,
         half: 36.0,
         pill: tp::db,
@@ -651,7 +656,7 @@ fn deck(
     let pm = model::pattern_of(host.spec().lapsus.as_deref(), lane, slot).clone();
     let lens = ["\u{bc}", "\u{bd}", "1", "2", "4"].map(Src::Str);
     let row = Lamps {
-        at: (24.0, 616.0, 186.0, 24.0),
+        at: (24.0, 608.0, 186.0, 24.0),
         labels: &lens,
         chosen: Some((pm.len as usize).min(LEN_KEYS.len() - 1)),
         dis: &[],
@@ -666,7 +671,7 @@ fn deck(
         Src::Key("lapsus.tool.pencil"),
     ];
     let row = Lamps {
-        at: (220.0, 616.0, 172.0, 24.0),
+        at: (220.0, 608.0, 172.0, 24.0),
         labels: &tools,
         chosen: Some(st.tool.min(1)),
         dis: &[],
@@ -678,7 +683,7 @@ fn deck(
     }
     let grids = GRIDS.map(|(g, _)| Src::Str(g));
     let row = Lamps {
-        at: (24.0, 664.0, 186.0, 24.0),
+        at: (24.0, 656.0, 186.0, 24.0),
         labels: &grids,
         chosen: Some(st.grid.min(GRIDS.len() - 1)),
         dis: &[],
@@ -692,7 +697,7 @@ fn deck(
     let edits = [Src::Key("lapsus.edit.copy"), Src::Key("lapsus.edit.paste")];
     let dis = [false, st.clip.is_none()];
     let row = Lamps {
-        at: (220.0, 664.0, 172.0, 24.0),
+        at: (220.0, 656.0, 172.0, 24.0),
         labels: &edits,
         chosen: None,
         dis: &dis,
@@ -740,21 +745,24 @@ fn notes(
     p: &LapsusInk,
     hits: &mut Hits,
 ) {
+    // «Hold» in the face's own word (Spanish «Retiene»: «Mantiene» leaves «Cambia» no room
+    // at larger text sizes); the row 6 nearer the plate's edge than the board's 626.
     let modes = [
         Src::Key("lapsus.notes.0"),
         Src::Key("lapsus.notes.1"),
-        Src::Key("lapsus.notes.2"),
+        Src::Key("face.lapsus.hold"),
     ];
     let now = host.spec().get("notes").round().clamp(0.0, 2.0) as usize;
     let row = Lamps {
-        at: (626.0, 616.0, 136.0, 24.0),
+        at: (620.0, 608.0, 142.0, 24.0),
         labels: &modes,
         chosen: Some(now),
         dis: &[],
         size: 11.5,
     };
     let name = label_of(host, "notes");
-    let learn = Some((&mut *host, "notes"));
+    // Cast so the reborrow's trait-object lifetime is its own, not the host's: it ends here.
+    let learn = Some((&mut *host as &mut dyn FxHost, "notes"));
     let got = tp::lamp_row(ui, s, m, p, &row, name, learn, true, &mut hits.notes);
     if let Some(i) = got.clicked {
         if i != now {
@@ -763,7 +771,7 @@ fn notes(
     }
     // Restart on note: a switch, lit while on.
     let on = host.spec().get("retrig") >= 0.5;
-    let (x, y, w, h) = (626.0, 664.0, 136.0, 24.0);
+    let (x, y, w, h) = (620.0, 656.0, 142.0, 24.0);
     let r = m.r(x, y, w, h);
     hits.retrig = r;
     let name = label_of(host, "retrig");

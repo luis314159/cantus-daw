@@ -470,14 +470,43 @@ fn the_seam_reads_what_the_engine_runs() {
         .expect("the drone's bands");
     // A saw's share falls with frequency: the lowest bands get more than the highest.
     assert!(car[1] > car[15], "the saw's slope: {:?}", &car[..16]);
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
-    for _ in 0..90 {
-        loud = loud.max(heard(&mut proc, 6));
+    let mut last_bar = 0.0f32;
+    for i in 0..90 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (90 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
     }
     assert!(loud > 1e-3, "the part speaks through it");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(
         r.app.fx.loquax.costura.live(),
         "playing: the face wants frames"

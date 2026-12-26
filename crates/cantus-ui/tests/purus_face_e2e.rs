@@ -297,7 +297,8 @@ fn the_drawers_hold_every_control_and_the_menu_keeps_the_face_chosen() {
         "Six seconds ago",
         "Now",
         "Hum removal",
-        "Hum removal is off",
+        // The hum drawer's status under its name, which already says «Hum removal».
+        "Off",
         "Click removal",
         "0 rebuilt in all",
         "Room removal",
@@ -394,7 +395,8 @@ fn the_drawers_hold_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(rail.is_positive(), "the scale drawn");
     let mark = r.hits().mark(50.0);
     let before = r.get("hhz");
-    r.drag(mark, Vec2::new(0.0, -6.0));
+    // Past egui's 6-point drag threshold (a 6-point move is still a click).
+    r.drag(mark, Vec2::new(0.0, -12.0));
     assert_ne!(r.get("hhz"), before, "the comb followed: {}", r.get("hhz"));
     r.app.undo();
     assert_eq!(r.get("hhz"), before, "one drag, one undo step");
@@ -473,14 +475,43 @@ fn the_drawers_read_what_the_engine_runs() {
         !r.has("Hum removal is off"),
         "the hum drawer says what it does"
     );
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
-    for _ in 0..120 {
-        loud = loud.max(heard(&mut proc, 6));
+    let mut last_bar = 0.0f32;
+    for i in 0..120 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (120 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
     }
     assert!(loud > 1e-3, "the part plays through it");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     let pic = &r.app.fx.purus.pic.0;
     assert!(
         pic.cols
@@ -488,6 +519,12 @@ fn the_drawers_read_what_the_engine_runs() {
             .any(|c| c.heard.iter().filter(|v| **v > 60).count() > 4),
         "the spectrogram filled: {} columns",
         pic.cols.len()
+    );
+    // Through the engine's own analyser ring the hum's notches take something out: what
+    // is removed is the input less the output, not nothing.
+    assert!(
+        pic.cols.iter().any(|c| c.removed.iter().any(|v| *v > 0)),
+        "the notches took something out of the music"
     );
     assert!(
         r.app.fx.purus.cajones.live(),

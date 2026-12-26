@@ -379,14 +379,43 @@ fn the_level_and_the_lamp_read_what_the_engine_runs() {
     for (k, v) in [("freq", 660.0), ("mix", 0.7), ("lfo", 5.0), ("wave", 0.0)] {
         r.set(k, v);
     }
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
-    for _ in 0..40 {
-        loud = loud.max(heard(&mut proc, 4));
+    let mut last_bar = 0.0f32;
+    for i in 0..40 {
+        let out = heard(&mut proc, 4);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (40 - 1 - i) * 4 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     let md = &r.app.fx.anulus.module;
     assert!(
         md.levels.0 > -60.0 && md.levels.1 > -60.0,
@@ -394,6 +423,12 @@ fn the_level_and_the_lamp_read_what_the_engine_runs() {
         md.levels
     );
     assert!(md.lamp > 0.0, "the lamp is lit by the LFO the unit runs");
+    // The mirror from the engine's own analyser ring: the music's partials, traced.
+    assert!(md.scope.traced, "the input's trace from the engine's ring");
+    assert!(
+        !md.scope.partials().is_empty(),
+        "the music's partials measured from the engine's ring"
+    );
     assert!(r.has("c = 660 Hz"));
 
     // Stopped: no new telemetry — the level and the lamp hold still.

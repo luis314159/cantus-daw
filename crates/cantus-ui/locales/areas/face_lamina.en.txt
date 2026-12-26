@@ -35,3 +35,4 @@ face.lamina.macro_page = Macros, page {n} of {of}
 face.lamina.played_reed = {key} ({hz} Hz), the key last played: a {len} mm reed, its solder at the tip
 face.lamina.shown_reed = {key} ({hz} Hz): a {len} mm reed, its solder at the tip
 face.lamina.octave = an octave up
+face.lamina.preamp = Preamp

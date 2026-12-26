@@ -173,6 +173,9 @@ impl Rig {
     }
 
     fn double_click(&mut self, p: Pos2) {
+        // A second's pause first: egui counts a click as a third (and no double-click) when
+        // the click before the last came under 0.6 s ago, wherever it was.
+        self.t += 1.0;
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Event::PointerMoved(p)]);
         for _ in 0..2 {
@@ -554,21 +557,56 @@ fn the_tape_reads_what_the_engine_runs() {
     let now = r.app.fx.lapsus.tape.now;
     assert_eq!(now.playhead, None, "no playhead while the song rests");
     assert_eq!(now.sum_in, 0.0, "nothing heard yet: {now:?}");
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut last_bar = 0.0f32;
     let mut lit = 0;
-    for _ in 0..80 {
-        loud = loud.max(heard(&mut proc, 6));
+    for i in 0..80 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (80 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
         lit += usize::from(r.app.fx.lapsus.tape.live());
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(lit > 40, "playing: the face wants frames ({lit} of 80)");
     let now = r.app.fx.lapsus.tape.now;
     assert!(now.playhead.is_some(), "the playhead runs: {now:?}");
     assert!(now.sum_in > 0.0, "the song in the IN strip: {now:?}");
     assert!(now.sum_out > 0.0, "what is heard in the OUT strip: {now:?}");
+    // Through the engine's own analyser ring the OUT strip is what the unit made of the IN
+    // strip, not a copy of it (the starting preset slips the tape and lifts the output).
+    assert!(
+        (now.sum_out - now.sum_in).abs() > 0.01 * now.sum_in,
+        "the OUT strip differs from the IN strip: {now:?}"
+    );
     assert!(
         r.words.iter().any(|(w, _)| w.contains('\u{d7}')),
         "the slip's speed beside the playhead: {:?}",

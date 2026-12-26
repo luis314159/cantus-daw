@@ -552,9 +552,11 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &AulaInk) {
     for x in [308.0, 520.0, 804.0] {
         vrule(b, m, p, x);
     }
-    engraved(b, s, m, p, 322.0, 506.0, 418.0, "face.aula.time");
-    engraved(b, s, m, p, 534.0, 790.0, 418.0, "face.aula.tone");
-    engraved(b, s, m, p, 818.0, 1072.0, 418.0, "face.aula.space");
+    // A point over the board's 418: 0.5 em from each name's baseline to the knobs' names'
+    // capitals (check_titles).
+    engraved(b, s, m, p, 322.0, 506.0, 417.0, "face.aula.time");
+    engraved(b, s, m, p, 534.0, 790.0, 417.0, "face.aula.tone");
+    engraved(b, s, m, p, 818.0, 1072.0, 417.0, "face.aula.space");
     for (i, kn) in KNOBS.iter().enumerate() {
         let size = if kn.hero { 12.0 } else { 11.0 };
         let mut w = Words::new(size, p.label).strong();

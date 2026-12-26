@@ -34,13 +34,15 @@ pub(super) const GONIO: (f32, f32, f32, f32) = (980.0, 80.0, 176.0, 238.0);
 /// The balance in the measure: its pivot, its arm at full width, the stand's ground.
 const PIVOT: (f32, f32) = (590.0, 146.0);
 const ARM: f32 = 300.0;
-const GROUND: f32 = 282.0;
+/// (12 over the board's 282, the pans' rows 10 up with it: the correlation's row 14 clear
+/// of the glass's foot, its −1 2 further from a pan's line over it.)
+const GROUND: f32 = 270.0;
 /// A pan hangs 50 under its end of the beam, its rim no lower than `RIM_MAX` while its
 /// chains allow 6 (lower only at the widest image and the fullest balance, when the beam's
 /// end itself is that low); its words' rows are never lower, so they stay over the
 /// correlation.
 const CHAIN: f32 = 50.0;
-const RIM_MAX: f32 = 204.0;
+const RIM_MAX: f32 = 190.0;
 /// The stand's foot, each side of the post: the pans' words keep off it.
 const FOOT: f32 = 146.0;
 /// The pointer's scale: 3° a tick, ten ticks to each side.
@@ -48,7 +50,7 @@ const SCALE_STEP: f32 = 3.0;
 
 /// The tuner's needle: its angle for `cents` (1.3° a cent, ±65° at ±50).
 fn needle_ang(cents: f32) -> f32 {
-    (-90.0 + cents.clamp(-55.0, 55.0) * 1.3).to_radians()
+    (-90.0 + cents.clamp(-55.0, 55.0) * 1.0).to_radians()
 }
 
 /// The point at `r` and angle `a` (radians, screen) round `c`.
@@ -118,7 +120,8 @@ pub(super) fn tuner(
             text_w(ctx, s, m, &ink, Src::Str(&ct)),
             text_w(ctx, s, m, &ink, Src::Str(&hz)),
         );
-        let gap = text_w(ctx, s, m, &dot, Src::Str(" \u{b7} "));
+        // The dot 6 points clear of each value.
+        let gap = text_w(ctx, s, m, &dot, Src::Str("\u{b7}")) + 12.0;
         let x0 = cx - (wa + gap + wb) * 0.5;
         let base = y + 120.0;
         ink.put(
@@ -134,10 +137,10 @@ pub(super) fn tuner(
             b,
             s,
             m,
-            (x0 + wa, base),
-            gap + 2.0,
-            Align2::LEFT_CENTER,
-            Src::Str(" \u{b7} "),
+            (x0 + wa + gap * 0.5, base),
+            gap,
+            Align2::CENTER_CENTER,
+            Src::Str("\u{b7}"),
         );
         ink.put(
             b,
@@ -159,9 +162,11 @@ pub(super) fn tuner(
             Src::Key("libra.no_pitch"),
         );
     }
-    // The scale: a tick every 5 cents, long and labelled every 25.
-    let c = m.p(cx, y + 290.0);
-    let rr = w * 0.5 - 30.0;
+    // The scale: a tick every 5 cents, long and labelled every 25 — ±50° (the board's ±65°)
+    // so it can stand 10 larger in the glass's width, centred in the height under the note.
+    let dial_y = y + 298.0;
+    let c = m.p(cx, dial_y);
+    let rr = w * 0.5 - 20.0;
     let mut word = String::new();
     for ct in (-50..=50).step_by(5) {
         let a = needle_ang(ct as f32);
@@ -181,7 +186,7 @@ pub(super) fn tuner(
         if big {
             word.clear();
             signed(&mut word, ct);
-            let t = at(pos2(cx, y + 290.0), rr + 22.0, a);
+            let t = at(pos2(cx, dial_y), rr + 22.0, a);
             mono(11.0, p.p_dim).put(
                 b,
                 s,
@@ -213,7 +218,7 @@ pub(super) fn tuner(
         b,
         s,
         m,
-        (cx, y + 316.0),
+        (cx, dial_y + 26.0),
         w - 12.0,
         Align2::CENTER_CENTER,
         Src::Key("face.libra.cents"),
@@ -428,7 +433,7 @@ pub(super) fn balance(
         b,
         s,
         m,
-        (bx0 - 8.0, by + 4.0),
+        (bx0 - 12.0, by + 4.0),
         30.0,
         Align2::RIGHT_CENTER,
         Src::Str("\u{2212}1"),
@@ -437,7 +442,7 @@ pub(super) fn balance(
         b,
         s,
         m,
-        (bx1 + 8.0, by + 4.0),
+        (bx1 + 12.0, by + 4.0),
         30.0,
         Align2::LEFT_CENTER,
         Src::Str("+1"),
@@ -450,8 +455,8 @@ pub(super) fn balance(
         b,
         s,
         m,
-        (bx1 + 34.0, by + 4.0),
-        right - (bx1 + 34.0),
+        (bx1 + 38.0, by + 4.0),
+        right - (bx1 + 38.0),
         Align2::LEFT_CENTER,
         Src::Str(&cw),
     );
@@ -514,13 +519,13 @@ fn pan_hung(
         + half
             .max(text_w(ctx, s, m, &name_w, Src::Str(&name)) * 0.5)
             .max(text_w(ctx, s, m, &line_w, Src::Str(pn.words)) * 0.5);
-    // Inside the glass, and clear of the stand's foot (140 each side of the post).
+    // Inside the glass, and 12 clear of the stand's foot (140 each side of the post).
     let (gx, gw) = (MEASURE.0, MEASURE.2);
     let (mut lo, mut hi) = (gx + 6.0 + hw, gx + gw - 6.0 - hw);
     if left {
-        hi = hi.min(PIVOT.0 - FOOT - hw);
+        hi = hi.min(PIVOT.0 - FOOT - 12.0 - hw);
     } else {
-        lo = lo.max(PIVOT.0 + FOOT + hw);
+        lo = lo.max(PIVOT.0 + FOOT + 12.0 + hw);
     }
     // The words keep their rows when a pan hangs lower (the widest image at the fullest
     // balance): the bowl hangs by short chains just over its name.
@@ -611,8 +616,10 @@ pub(super) fn gonio(
     let k = m.k;
     let (x, y, w, h) = GONIO;
     parts::glass(b, m, p, GONIO, 5.0);
+    // The diamond as wide as the glass lets it (8 clear of each side), S under its side
+    // corners — not beside them, where it took 22 of the glass's width.
     let (cx, cy) = (x + w * 0.5, y + h * 0.5 + 2.0);
-    let rr = w.min(h) * 0.5 - 22.0;
+    let rr = w.min(h) * 0.5 - 8.0;
     let c = m.p(cx, cy);
     let dia = [
         m.p(cx, cy - rr),
@@ -627,8 +634,8 @@ pub(super) fn gonio(
     let d = rr * 0.55;
     for (word, (tx, ty), ink) in [
         ("M", (cx, cy - rr - 6.0), p.p_ink),
-        ("S", (cx - rr - 9.0, cy + 4.0), p.p_dim),
-        ("S", (cx + rr + 9.0, cy + 4.0), p.p_dim),
+        ("S", (cx - rr + 3.0, cy + 15.0), p.p_dim),
+        ("S", (cx + rr - 3.0, cy + 15.0), p.p_dim),
         (
             crate::i18n::side_left(),
             (cx - d - 8.0, cy - d - 4.0),

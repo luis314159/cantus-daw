@@ -164,6 +164,8 @@ struct Words {
     clicks: String,
     room: String,
     latency: String,
+    /// The drawers' status lines (Cajones), under each drawer's name: hum, clicks, room.
+    drawer: [String; 3],
 }
 
 impl Words {
@@ -206,6 +208,21 @@ impl Words {
         self.room = crate::i18n::tf("purus.d.room_cut", &[("db", &cut)]);
         let ms = format!("{:.1}", pic.latency / pic.sample_rate.max(1.0) * 1000.0);
         self.latency = crate::i18n::tf("purus.d.latency", &[("ms", &ms)]);
+        // Under its drawer's name, which already says what it is: no «Hum» again, and every
+        // line fits the drawer's 156 points at full size in both languages.
+        self.drawer = [
+            if spec.get("hon") >= 0.5 {
+                crate::i18n::tf("face.purus.hum_st", &[("hz", &hz_s), ("mode", &mode_s)])
+            } else {
+                frame::tr("face.purus.off").to_string()
+            },
+            crate::i18n::tf("face.purus.clicks_n", &[("n", &clicks)]),
+            if spec.get("vdecay") >= 0.5 {
+                crate::i18n::tf("purus.d.decay_est", &[("s", &s)])
+            } else {
+                crate::i18n::tf("face.purus.decay_set", &[("s", &s)])
+            },
+        ];
     }
 }
 
@@ -625,12 +642,20 @@ fn drag_comb(host: &mut dyn FxHost, st: &State, ui: &mut egui::Ui, plot: &screen
     let resp = ui.interact(plot.rail, id, Sense::click_and_drag());
     let on = host.spec().get("hon") >= 0.5;
     let harmonics = host.spec().get("hharm").round().clamp(1.0, 16.0) as usize;
+    // The fundamental the marks stand at: the one the unit follows once it reports, the
+    // one set until then (a hum at 0 Hz before the first report left the drawn marks
+    // ungrippable).
+    let f0 = if st.pic.0.hum_hz > 1.0 {
+        st.pic.0.hum_hz
+    } else {
+        host.spec().get("hhz")
+    };
     if (resp.drag_started() || resp.clicked()) && on {
         let origin = ui.input(|i| i.pointer.press_origin());
         if let Some(p) = origin.or(resp.interact_pointer_pos()) {
             let tol = 10.0 * plot.spec.height() / 400.0;
             let near = (1..=harmonics)
-                .map(|n| (n, (plot.y_of(st.pic.0.hum_hz * n as f32) - p.y).abs()))
+                .map(|n| (n, (plot.y_of(f0 * n as f32) - p.y).abs()))
                 .filter(|(_, d)| *d <= tol.max(6.0))
                 .min_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(n, _)| Grip::Comb(n));

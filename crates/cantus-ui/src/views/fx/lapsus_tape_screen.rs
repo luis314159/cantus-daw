@@ -29,16 +29,29 @@ use std::fmt::Write as _;
 
 /// The screen on the board, and its columns: the rows' names from `LX`, the span from `X0` to
 /// `X1`.
-const SCREEN: (f32, f32, f32, f32) = (426.0, 80.0, 730.0, 466.0);
-const LX: f32 = 438.0;
-const X0: f32 = 502.0;
+/// (10 shorter than the board's 466: the deck's plates start 10 higher.)
+const SCREEN: (f32, f32, f32, f32) = (426.0, 80.0, 730.0, 456.0);
+/// The rows' names 6 in from the screen's edge (the board's 12): «1 compás» and its kin keep
+/// clear of the span's start at larger text sizes; the span from 520 (the board's 502) so
+/// «2 COMPASES», the longest, fits its column whole.
+const LX: f32 = 432.0;
+const X0: f32 = 520.0;
+/// The time lane's foot named in the column: the cycle's length back from now, the halves
+/// and quarters as their own figures (the column's room; the length keys say the same).
+const BACK_KEYS: [&str; 5] = [
+    "face.lapsus.back.0",
+    "face.lapsus.back.1",
+    "face.lapsus.back.2",
+    "face.lapsus.back.3",
+    "face.lapsus.back.4",
+];
 const X1: f32 = 1142.0;
 /// The ruler's baseline; the strips, the time lane and the level lane, top and foot.
 const RY: f32 = 122.0;
 const IN: (f32, f32) = (128.0, 190.0);
 const OUT: (f32, f32) = (230.0, 292.0);
 const TIME: (f32, f32) = (312.0, 414.0);
-const LEVEL: (f32, f32) = (430.0, 530.0);
+const LEVEL: (f32, f32) = (430.0, 520.0);
 /// The slip's middle, where its words sit.
 const YM: f32 = (IN.1 + OUT.0) * 0.5;
 
@@ -149,8 +162,8 @@ pub(super) fn screen(
         };
         edit::lane(host, st, ui, &resp, place, playing.of(lane), m.k);
     }
-    let strips = hits.strip_in.union(hits.strip_out);
-    let resp = ui.interact(strips, ui.id().with("tape-strips"), Sense::hover());
+    let both = hits.strip_in.union(hits.strip_out);
+    let resp = ui.interact(both, ui.id().with("tape-strips"), Sense::hover());
     if resp.hovered() {
         hint::set_text(
             ui.ctx(),
@@ -339,16 +352,17 @@ fn rows(
 ) {
     let len =
         cantus_core::fx::lapsus::pattern_of(spec.lapsus.as_deref(), Lane::Time, playing.time).len;
-    let back = LEN_KEYS[(len as usize).min(LEN_KEYS.len() - 1)];
+    let back = BACK_KEYS[(len as usize).min(BACK_KEYS.len() - 1)];
     let room = X0 - LX - 2.0;
     let words = tp::caps(11.0, p.v_dim, 0.06);
     for (y, src) in [
         (IN.0 + 30.0, Src::Key("face.lapsus.in")),
         (OUT.0 + 30.0, Src::Key("face.lapsus.out")),
-        (TIME.0 + 10.0, Src::Key("lapsus.now")),
-        (TIME.1, Src::Key(back)),
-        (LEVEL.0 + 10.0, Src::Str("100%")),
-        (LEVEL.1, Src::Str("0%")),
+        // Each on the line it names: a capital's middle stands 3 over the words' centre.
+        (TIME.0 + 3.0, Src::Key("lapsus.now")),
+        (TIME.1 + 3.0, Src::Key(back)),
+        (LEVEL.0 + 3.0, Src::Str("100\u{a0}%")),
+        (LEVEL.1 + 3.0, Src::Str("0\u{a0}%")),
     ] {
         words.put(b, s, m, (LX, y), room, Align2::LEFT_CENTER, src);
     }

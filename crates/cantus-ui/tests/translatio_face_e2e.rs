@@ -550,16 +550,45 @@ fn the_screen_follows_the_shift_the_engine_runs() {
     ] {
         r.set(k, v);
     }
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut last_bar = 0.0f32;
     let mut seen = Vec::new();
-    for _ in 0..40 {
-        loud = loud.max(heard(&mut proc, 4));
+    for i in 0..40 {
+        let out = heard(&mut proc, 4);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (40 - 1 - i) * 4 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
         seen.push(r.app.fx.translatio.rack.shift_now);
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(
         seen.iter().all(|s| (s - 173.0).abs() <= 40.01),
         "within the swing: {seen:?}"
@@ -567,6 +596,11 @@ fn the_screen_follows_the_shift_the_engine_runs() {
     let distinct = seen.iter().filter(|s| (**s - seen[0]).abs() > 1.0).count();
     assert!(distinct > 0, "the LFO swings the drawn shift: {seen:?}");
     let rack = &r.app.fx.translatio.rack;
+    // The screen from the engine's own analyser ring: the music's partials, measured.
+    assert!(
+        !rack.scope.partials().is_empty(),
+        "the music's partials measured from the engine's ring"
+    );
     assert!(
         rack.rejection > 60.0,
         "the unit's rejection: {}",

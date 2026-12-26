@@ -45,6 +45,8 @@ use std::fmt::Write as _;
 pub const WINDOW: (f32, f32) = (1180.0, 640.0);
 /// The glass (board): the plot from y 72 and the axis row under it, to y 466.
 const GLASS: (f32, f32, f32, f32) = (18.0, 72.0, 1144.0, 394.0);
+/// The Piano switch's width (board), at the axis row's left end.
+const PIANO_W: f32 = 84.0;
 /// The analyser's dBFS gutter at the glass's right.
 const GUTTER: f32 = 40.0;
 /// The tool row's top and height.
@@ -131,6 +133,8 @@ pub(super) fn body_ui(
         gutter: GUTTER * m.k / s.k,
         legend: Some(chips[0].union(chips[2]).expand(3.0 * m.k)),
         plate: false,
+        // Piano and its gap, at the axis row's left end (`piano`).
+        axis_clear: (PIANO_W + 6.0) * m.k / s.k,
     };
     display::show(host, st, ui, s, glass, tel, sr, &mut words, layout);
     hits.put("glass", glass);
@@ -556,7 +560,7 @@ fn piano(st: &mut EqEditor, ui: &mut egui::Ui, s: &Style, m: &Map, hits: &mut Hi
     };
     let r = Rect::from_min_size(
         pos2(m.p(GLASS.0, 0.0).x, plot.bottom() + 4.0 * m.k),
-        vec2(84.0 * m.k, controls::ROW * m.k),
+        vec2(PIANO_W * m.k, controls::ROW * m.k),
     );
     hits.put("piano", r);
     let mut c = bd::at(ui, r);
@@ -566,7 +570,7 @@ fn piano(st: &mut EqEditor, ui: &mut egui::Ui, s: &Style, m: &Map, hits: &mut Hi
         st.piano,
         Src::Key("eq.piano"),
         tr("eq.piano_tip"),
-        84.0 * m.k / s.k,
+        PIANO_W * m.k / s.k,
     )
     .clicked()
     {
