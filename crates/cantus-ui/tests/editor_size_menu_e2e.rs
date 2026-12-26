@@ -14,7 +14,8 @@
 //! - Closed and opened again, or maximised and restored, it is the window it was, however
 //!   often: by egui's own rect of it.
 //! - Maximised it stays maximised, and is restored at the scale chosen meanwhile; docked it
-//!   stays docked, as large as its leaf; pinned it stays pinned and sized.
+//!   stays docked, as large as its leaf; pinned it stays pinned and sized, and pinned where
+//!   it shares its leaf it floats with its board whole.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -490,6 +491,52 @@ fn maximised_it_stays_so_and_is_restored_at_the_scale_chosen() {
         o.choose("100 %");
         let what = format!("{unit:?} restored, back at 100 %");
         bad.near(&what, o.window().size(), first.size(), 1.0);
+    }
+    bad.end();
+}
+
+/// Docked beside other tabs, a pin floats it in a new window: its frame and its tab bar go
+/// round the board, not out of it. By egui's own rect of the window, to a point.
+#[test]
+fn pinned_out_of_a_shared_leaf_its_board_is_whole() {
+    let mut bad = Bad::default();
+    for unit in [Unit::Arcus, Unit::Chorda, Unit::Pulsus] {
+        let mut o = open(unit, LARGE);
+        let pane = Pane::Device(o.key);
+        // What the window has round what its shell draws; and the board as it first opened.
+        let round = o.outer().size() - o.window().size();
+        let board = o.board();
+        for (pct, k) in [("100 %", 1.0), ("125 %", 1.25)] {
+            if k > 1.0 {
+                o.choose(pct);
+            }
+            o.r.app.workspace.toggle_float(pane);
+            o.r.idle(12);
+            assert!(!o.floats(), "{unit:?} docked");
+            let dock = &o.r.app.workspace.dock;
+            let tab = dock.iter_all_tabs().find(|(_, p)| **p == pane);
+            let leaf = tab.and_then(|(path, _)| dock.leaf(path.node_path()).ok());
+            let tabs = leaf.map_or(0, |l| l.tabs.len());
+            assert!(tabs > 1, "{unit:?} shares its leaf: {tabs}");
+            device::set_pinned(&o.r.ctx, o.key, true);
+            o.r.idle(12);
+            assert!(o.floats(), "{unit:?} pinned floats");
+            let what = format!("{unit:?} pinned at {pct}");
+            let (outer, need) = (o.outer(), o.designed * k);
+            // A few points to spare, as when it first opens; never one short.
+            let spare = outer.size() - round - need;
+            bad.hold(spare.min_elem() >= -1.0 && spare.max_elem() < 20.0, || {
+                format!("{what}: {outer:?} has {spare:?} over a face of {need:?}")
+            });
+            bad.whole(&what, &o);
+            if let (Some(a), Some(b)) = (board, o.board()) {
+                bad.hold(b / a > k * 0.99, || {
+                    format!("{what}: its board drawn at {} of the first", b / a)
+                });
+            }
+            device::set_pinned(&o.r.ctx, o.key, false);
+            o.r.idle(2);
+        }
     }
     bad.end();
 }
