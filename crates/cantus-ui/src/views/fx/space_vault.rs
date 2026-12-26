@@ -957,7 +957,8 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &SpatiumInk, shift: &[(f32, f32
     let acc = p.acc;
     for ((x, y), end, key, tab) in [
         ((26.0, 68.0), 234.0, "space.card.room", acc),
-        ((26.0, 303.0), 234.0, "fx.space.predelay", acc),
+        // Four points over the board's 303: Time keeps 0.5 em under Pre-delay (check_titles).
+        ((26.0, 299.0), 234.0, "fx.space.predelay", acc),
         ((266.0, 68.0), 652.0, "face.spatium.title", acc),
         ((248.0, 449.0), 406.0, "space.early", p.cyan),
         ((424.0, 449.0), 600.0, "space.card.character", acc),
@@ -2176,7 +2177,9 @@ fn balance(
     .into_iter()
     .enumerate()
     {
-        let yy = y + h * 0.5 + if i == 0 { -9.0 } else { 9.0 };
+        // Early 1.5 under the board's −9: its word keeps the gap under Character that its
+        // row's other heads keep over their first words (check_titles).
+        let yy = y + h * 0.5 + if i == 0 { -7.5 } else { 9.0 };
         sans(11.0, hi).put(
             b,
             s,
