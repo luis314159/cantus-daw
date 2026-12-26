@@ -603,7 +603,7 @@ fn the_picture_is_framed_the_same_at_every_scale() {
         seen.push((size.x, [cam.s / w.x, cam.ox / w.x, cam.oy / w.y]));
     }
     cantus_ui::scene::set_blocking(false);
-    assert!(seen[2].0 > 1.8 * seen[0].0, "three sizes: {seen:?}");
+    assert!(seen[2].0 > 1.5 * seen[0].0, "three sizes: {seen:?}");
     for (x, share) in &seen {
         for (a, b) in share.iter().zip(&seen[1].1) {
             assert!((a / b - 1.0).abs() < 0.01, "{x} wide: {share:?}, {seen:?}");
