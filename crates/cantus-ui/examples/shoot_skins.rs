@@ -484,6 +484,16 @@ fn shoot_unit(
             views::fx::demo_feed(&mut app, kind);
         }
     }
+    // r51:faces7 — the unit bypassed on its strip: `bypassed` anywhere in the tag.
+    if let (Some((strip, effect, _)), true) =
+        (app.fx.open, tag.is_some_and(|t| t.contains("bypassed")))
+    {
+        app.exec(cantus_core::Command::SetEffectBypass {
+            strip,
+            effect,
+            bypass: true,
+        });
+    }
     // r51:faces4 — Fractus's lanes with another lane's module open: `--tag lane<N>`.
     if let (What::Fx(EffectKind::Glitch), Some(n)) = (
         what,
