@@ -1210,15 +1210,34 @@ fn bands(
             .copied()
             .filter(|t| !t.starts_with("macro") && md::source(t).is_some())
             .collect();
-        let cx = x0 + 110.0;
-        let per = tags.len().max(1);
-        let cw = (1040.0 - 18.0 - cx) / per as f32;
+        // Each chip: its lamp, its word from x + 11 at the board's 11 points with the chip's
+        // padding (PAD) after it, then its count, 6 points to the next. The board's seven
+        // share the row alike; where a word is longer than an equal share holds («RUEDA»),
+        // each chip takes what its word needs and the rest of the row is shared out alike.
+        const PAD: f32 = 4.0;
+        let chips: Vec<(String, usize)> = tags
+            .iter()
+            .map(|tag| {
+                let count = md::connections(spec).filter(|c| c.src == *tag).count();
+                (crate::views::inst::frame::source_label(tag), count)
+            })
+            .collect();
+        let needs: Vec<f32> = chips
+            .iter()
+            .map(|(label, count)| {
+                let badge = if *count > 0 { 10.0 } else { 0.0 };
+                11.0 + tw(&ctx, s, m, &cond(11.0, p.ink), Src::Str(label)) + PAD + badge + 6.0
+            })
+            .collect();
+        let (cx, right) = (x0 + 110.0, 1040.0 - 18.0);
+        let even = (right - cx) / tags.len().max(1) as f32;
+        let slack = (right - cx - needs.iter().sum::<f32>()) / tags.len().max(1) as f32;
+        let fits = needs.iter().all(|w| *w <= even);
         let yy = y + (h - 20.0) * 0.5;
-        for (i, tag) in tags.iter().enumerate() {
-            let x = cx + i as f32 * cw;
+        let mut x = cx;
+        for ((tag, (label, count)), need) in tags.iter().zip(chips).zip(needs) {
+            let cw = if fits { even } else { need + slack };
             let r = m.r(x, yy, cw - 6.0, 20.0);
-            let label = crate::views::inst::frame::source_label(tag);
-            let count = md::connections(spec).filter(|c| c.src == *tag).count();
             let hue = crate::kit::skin::cue_hue(s, crate::views::inst::source_family(tag));
             let hovered = ui.rect_contains_pointer(r);
             with_brush(ui.painter(), |b| {
@@ -1235,7 +1254,7 @@ fn bands(
                 b.rrect(r, 3.0 * k, Fill::Solid(ground));
                 b.rrect_stroke(r, 3.0 * k, 0.8 * k, p.plate_edge);
                 b.rrect(m.r(x + 4.0, yy + 4.0, 2.4, 12.0), k, Fill::Solid(hue));
-                let room = cw - 17.0 - if count > 0 { 10.0 } else { 0.0 };
+                let room = cw - 6.0 - 11.0 - PAD - if count > 0 { 10.0 } else { 0.0 };
                 let size = [11.0, 10.5, 10.0]
                     .into_iter()
                     .find(|z| tw(&ctx, s, m, &cond(*z, p.ink), Src::Str(&label)) <= room)
@@ -1264,6 +1283,7 @@ fn bands(
             });
             crate::views::inst::frame::drag_source(ui, r, tag);
             hits.note(format!("src.{tag}"), r);
+            x += cw;
         }
     }
 }
