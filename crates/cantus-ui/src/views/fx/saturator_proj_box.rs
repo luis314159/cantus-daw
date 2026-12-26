@@ -258,14 +258,15 @@ pub(super) fn projection(
             s,
             m,
             (gx + 10.0, iy0 + 10.0),
-            34.0,
+            // Room for Spanish «ENTRA» whole (34 cut it).
+            56.0,
             Align2::LEFT_CENTER,
             Src::Key("sat.axis.in"),
         );
         arrow(
             b,
             m,
-            (gx + 10.0 + w_in.min(34.0) + 4.0, iy0 + 6.0),
+            (gx + 10.0 + w_in.min(56.0) + 4.0, iy0 + 6.0),
             true,
             p.v_dim,
         );
@@ -745,15 +746,15 @@ fn spectrum(
         if n <= 8 && *db > -120.0 {
             word.clear();
             word.push_str(&n.to_string());
-            mono(11.0, p.v_ink).put(
-                b,
-                s,
-                m,
-                (x, (yd(*db) - 5.0).max(py0 + 4.0)),
-                16.0,
-                Align2::CENTER_CENTER,
-                Src::Str(&word),
-            );
+            // Over its bar; a bar that reaches the top (the fundamental at 0 dB) has its
+            // number beside it, under the top line, which would otherwise run through it.
+            let over = yd(*db) - 5.0;
+            let (at, align) = if over - 6.0 < py0 {
+                ((x + 4.5, yd(*db).max(py0) + 9.0), Align2::LEFT_CENTER)
+            } else {
+                ((x, over), Align2::CENTER_CENTER)
+            };
+            mono(11.0, p.v_ink).put(b, s, m, at, 16.0, align, Src::Str(&word));
         }
     }
     bars
@@ -840,7 +841,8 @@ fn test_keys(
     p: &FervorInk,
     hits: &mut Hits,
 ) {
-    let (x, y, w, h) = (758.0, 386.0, 316.0, 26.0);
+    // The keys 6 points right of the board's 758: Spanish «Prueba» whole before them.
+    let (x, y, w, h) = (764.0, 386.0, 310.0, 26.0);
     const KEYS: [&str; 4] = ["sat.test.0", "sat.test.1", "sat.test.2", "sat.test.3"];
     let words: [String; 4] = std::array::from_fn(|i| frame::tr(KEYS[i]).replace('-', "\u{2212}"));
     let labels: [Src<'_>; 4] = std::array::from_fn(|i| Src::Str(words[i].as_str()));
@@ -874,7 +876,7 @@ fn test_keys(
             s,
             m,
             (718.0, 402.0),
-            38.0,
+            44.0,
             Align2::LEFT_CENTER,
             Src::Key("sat.tone_at"),
         );

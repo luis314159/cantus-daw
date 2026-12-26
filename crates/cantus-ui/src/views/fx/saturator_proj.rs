@@ -21,7 +21,7 @@ use super::super::{controls, frame, modfx};
 use super::{State, CHAR_KEYS, MODEL_KEYS, MODEL_WORDS};
 use crate::kit::board as part;
 use crate::kit::cell::CellLook;
-use crate::kit::color::{mix, with_alpha, EXTREMES};
+use crate::kit::color::{ensure_contrast, mix, with_alpha, EXTREMES};
 use crate::kit::hint::{self, Caps};
 use crate::kit::skin::boards::{FervorInk, FervorPal, FERVOR_ROOMS};
 use crate::kit::skin::textures::{self, Tile};
@@ -34,9 +34,6 @@ use std::fmt::Write as _;
 
 /// The window the board was drawn on.
 pub const WINDOW: (f32, f32) = (1100.0, 640.0);
-/// The body's top and foot (window coordinates).
-const TOP: f32 = 38.0;
-const BOT: f32 = 616.0;
 /// How long the readings may wait for the next block before the face rests (a large
 /// buffer's blocks come a few frames apart).
 const STALE_S: f64 = 0.25;
@@ -426,23 +423,39 @@ pub(super) fn off_ink(p: &FervorInk, ground: Color32) -> Color32 {
     crate::kit::color::ensure_contrast_all(p.off, &[ground, p.plate, p.plate2], 4.6)
 }
 
-/// One size for a row of keys: small enough that its longest word (set strong, as when
-/// chosen) keeps 5 points clear of its key's edges.
-pub(super) fn fit(b: &Brush, s: &Style, m: &Map, labels: &[Src<'_>], cw: f32, size: f32) -> f32 {
-    let ctx = b.ctx().clone();
-    let w = strong(size, BLACK);
-    labels
+/// The keys of a row of `labels` across board `x … x + w`: equal while every word, set
+/// strong as when lit, keeps 5 points clear of its key's edges; else each key its word's
+/// width and 4 points a side, sharing what is left (Spanish «I+D · Medio · Lados» in 112).
+/// The words keep their size: none is set smaller to fit.
+pub(super) fn seg_cells(
+    ctx: &egui::Context,
+    s: &Style,
+    m: &Map,
+    labels: &[Src<'_>],
+    (x, w): (f32, f32),
+    size: f32,
+) -> Vec<(f32, f32)> {
+    let n = labels.len().max(1);
+    let cw = w / n as f32;
+    let strong_w = strong(size, BLACK);
+    let wide: Vec<f32> = labels
         .iter()
-        .map(|lab| {
-            let tw = text_w(&ctx, s, m, &w, *lab);
-            if tw > cw - 10.0 {
-                size * (cw - 10.0) / tw
-            } else {
-                size
-            }
+        .map(|lab| text_w(ctx, s, m, &strong_w, *lab))
+        .collect();
+    let need: f32 = wide.iter().map(|tw| tw + 8.0).sum();
+    if wide.iter().all(|tw| tw + 10.0 <= cw) || need > w {
+        return (0..labels.len()).map(|i| (x + i as f32 * cw, cw)).collect();
+    }
+    let share = (w - need) / n as f32;
+    let mut at = x;
+    wide.iter()
+        .map(|tw| {
+            let kw = tw + 8.0 + share;
+            let cell = (at, kw);
+            at += kw;
+            cell
         })
-        .fold(size, f32::min)
-        .max(9.0)
+        .collect()
 }
 
 /// How a knob is drawn this frame.
@@ -605,8 +618,15 @@ pub(super) fn bat_key(
     };
     b.segment(nut, tip, 3.2 * k, p.bat, true);
     b.circle(tip, 2.4 * k, Fill::Solid(p.bat));
-    let size = fit(b, s, m, &[word], w - 26.0, 12.0);
-    strong(size, if on { p.bat_on } else { p.key_ink }).put(
+    // The word at its size, at 4.5:1 on the key's face lit or not (Paper's is light): its
+    // gradient from the top to where the word's foot stands, 0.7 down it.
+    let grounds = [mix(face, WHITE, 0.1), face, mix(face, BLACK, 0.12)];
+    let ink = crate::kit::color::ensure_contrast_all(
+        if on { p.bat_on } else { p.key_ink },
+        &grounds,
+        4.6,
+    );
+    strong(12.0, ink).put(
         b,
         s,
         m,
@@ -633,14 +653,11 @@ pub(super) fn seg(
     size: f32,
 ) {
     let k = m.k;
-    let n = labels.len().max(1);
-    let cw = w / n as f32;
-    let size = fit(b, s, m, labels, cw, size);
+    let cells = seg_cells(&b.ctx().clone(), s, m, labels, (x, w), size);
     let frame_ink = mix(p.key, BLACK, if p.light { 0.04 } else { 0.3 });
     b.rrect(m.r(x, y, w, h), 4.0 * k, Fill::Solid(frame_ink));
     b.rrect_stroke(m.r(x, y, w, h), 4.0 * k, 0.8 * k, p.edge);
-    for (i, lab) in labels.iter().enumerate() {
-        let kx = x + i as f32 * cw;
+    for (i, (lab, &(kx, cw))) in labels.iter().zip(&cells).enumerate() {
         let base = y + h * 0.5 + size * 0.36;
         let off = dis.get(i).copied().unwrap_or(false);
         if chosen == Some(i) {
@@ -649,10 +666,16 @@ pub(super) fn seg(
             } else {
                 p.key_on
             };
+            // Its face as dark as its white word at 4.5:1 needs (the copper is lighter in
+            // Paper), its top lit as the board lights it.
+            let (top, foot) = (
+                ensure_contrast(mix(lit, WHITE, 0.15), p.key_on_ink, 4.6),
+                ensure_contrast(lit, p.key_on_ink, 4.6),
+            );
             b.rrect(
                 m.r(kx + 2.0, y + 2.0, cw - 4.0, h - 4.0),
                 3.0 * k,
-                Fill::V(mix(lit, WHITE, 0.15), lit),
+                Fill::V(top, foot),
             );
             if p.glow > 0.0 && !off {
                 b.rrect_stroke(
@@ -837,23 +860,30 @@ impl Kn {
     }
 }
 
+/// How far TONE's, CRUSH's and OUTPUT's rows sit under DRIVE's (board points): their
+/// contents centred in the plates' free height, the match key level with the knobs' names.
+const LOW_DY: f32 = 20.0;
+
 /// The deck's knobs: Drive (the hero), the model's character (named for the model) and the
 /// bias; the tone; the crush; the mix and the output.
 pub(super) const DECK: [Kn; 10] = [
     Kn {
         r: 40.0,
         lsize: 13.0,
-        ..kn("drive", 92.0, 456.0, 56.0, "fx.sat.drive")
+        // A point under the board's 456: half an em from DRIVE's title to its name.
+        ..kn("drive", 92.0, 457.0, 56.0, "fx.sat.drive")
     },
     kn("char", 214.0, 458.0, 44.0, "fx.sat.char"),
     kn("bias", 306.0, 458.0, 40.0, "fx.sat.bias"),
-    kn("lo_cut", 436.0, 458.0, 40.0, "fx.sat.lo_cut"),
-    kn("tone", 518.0, 458.0, 40.0, "fx.sat.tone"),
-    kn("hi_cut", 600.0, 458.0, 40.0, "fx.sat.hi_cut"),
-    kn("bits", 688.0, 458.0, 35.0, "fx.sat.bits"),
-    kn("rate", 758.0, 458.0, 35.0, "fx.sat.rate"),
-    kn("mix", 846.0, 458.0, 37.0, "fx.sat.mix"),
-    kn("out", 922.0, 458.0, 37.0, "fx.sat.out"),
+    // TONE, CRUSH and OUTPUT: their rows in the middle of the plates' free height (DRIVE's
+    // row stays up, the ×100 key under it).
+    kn("lo_cut", 436.0, 458.0 + LOW_DY, 40.0, "fx.sat.lo_cut"),
+    kn("tone", 518.0, 458.0 + LOW_DY, 40.0, "fx.sat.tone"),
+    kn("hi_cut", 600.0, 458.0 + LOW_DY, 40.0, "fx.sat.hi_cut"),
+    kn("bits", 688.0, 458.0 + LOW_DY, 35.0, "fx.sat.bits"),
+    kn("rate", 758.0, 458.0 + LOW_DY, 35.0, "fx.sat.rate"),
+    kn("mix", 846.0, 458.0 + LOW_DY, 37.0, "fx.sat.mix"),
+    kn("out", 922.0, 458.0 + LOW_DY, 37.0, "fx.sat.out"),
 ];
 
 /// The foot of a cell, where its value is printed and typed: its last 20 points, across it.
@@ -996,11 +1026,10 @@ pub(super) fn seg_param(
 ) {
     let name = label_of(host, key);
     let now = host.spec().get(key).round().max(0.0) as usize;
-    let n = labels.len().max(1);
-    let cw = w / n as f32;
+    let cells = seg_cells(ui.ctx(), s, m, labels, (x, w), size);
     let mut hover = None;
-    for (i, slot) in out.iter_mut().enumerate().take(labels.len()) {
-        let rect = m.r(x + i as f32 * cw, y, cw, h);
+    for (i, (slot, &(kx, cw))) in out.iter_mut().zip(&cells).enumerate() {
+        let rect = m.r(kx, y, cw, h);
         *slot = rect;
         let resp = ui.interact(rect, ui.id().with(("proj-seg", key, i)), Sense::click());
         resp.widget_info(|| {
@@ -1104,12 +1133,22 @@ pub(super) fn body_ui(
 /// What is printed on the covering and the plates and does not move: «MODEL», the plates
 /// and their names, ×100's note, the match's well.
 fn printed(b: &mut Brush, s: &Style, m: &Map, p: &FervorInk) {
-    cond(12.0, p.legend, 0.12).put(
+    // «MODEL» on a patch of the covering's ground, 4 left of the board's 16: the tolex's
+    // grain (strong in Paper) runs through no letter at any text size, and Spanish «MODELO»
+    // ends 5 points before the first key.
+    let words = cond(12.0, p.legend, 0.12);
+    let tw = text_w(b.ctx(), s, m, &words, Src::Key("fx.sat.model"));
+    b.rrect(
+        m.r(8.0, 60.0, tw.min(54.0) + 8.0, 22.0),
+        3.0 * m.k,
+        Fill::Solid(p.tolex0),
+    );
+    words.put(
         b,
         s,
         m,
-        (16.0, 71.0),
-        52.0,
+        (12.0, 71.0),
+        54.0,
         Align2::LEFT_CENTER,
         Src::Key("fx.sat.model"),
     );
@@ -1150,7 +1189,7 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &FervorInk) {
     );
     part::well(
         b,
-        m.r(962.0, 504.0, 112.0, 24.0),
+        m.r(962.0, 504.0 + LOW_DY, 112.0, 24.0),
         3.0 * m.k,
         p.well,
         p.well_edge,
@@ -1175,21 +1214,10 @@ fn models(
     let kw = (w - 4.0 * (n - 1) as f32) / n as f32;
     let now = ss.model.index();
     let name = label_of(host, "model");
-    // One size for the row: the longest name, chosen, clear of its key's edge.
-    let ctx = ui.ctx().clone();
+    // The names at the board's 12.5, never set smaller to fit.
+    let size = 12.5f32;
+    // The name's room: right of the glyph, 5 short of the key's edge.
     let room = kw - 29.0 - 5.0;
-    let size = MODEL_KEYS
-        .iter()
-        .map(|key| {
-            let tw = text_w(&ctx, s, m, &cond_plain(12.5, BLACK, true), Src::Key(key));
-            if tw > room {
-                12.5 * room / tw
-            } else {
-                12.5
-            }
-        })
-        .fold(12.5f32, f32::min)
-        .max(9.0);
     for (i, key) in MODEL_KEYS.iter().enumerate() {
         let kx = x + i as f32 * (kw + 4.0);
         let r = m.r(kx, y, kw, h);
@@ -1315,7 +1343,7 @@ fn deck(
         s,
         m,
         p,
-        (962.0, 468.0, 112.0, 26.0),
+        (962.0, 468.0 + LOW_DY, 112.0, 26.0),
         "auto",
         Src::Key("sat.match"),
         "sat.match_tip",
@@ -1326,7 +1354,7 @@ fn deck(
     } else {
         0.0
     };
-    let well = m.r(962.0, 504.0, 112.0, 24.0);
+    let well = m.r(962.0, 504.0 + LOW_DY, 112.0, 24.0);
     let resp = ui.interact(well, ui.id().with("proj-match"), Sense::hover());
     if resp.hovered() {
         hint::set_text(
@@ -1349,7 +1377,7 @@ fn deck(
             b,
             s,
             m,
-            (1018.0, 521.0),
+            (1018.0, 521.0 + LOW_DY),
             &text,
             12.5,
             (ink, if ss.auto_gain { p.dim } else { ink }),
@@ -1367,7 +1395,7 @@ fn deck(
         s,
         m,
         p,
-        (962.0, 544.0, 112.0, 26.0),
+        (962.0, 544.0 + LOW_DY, 112.0, 26.0),
         &chans,
         ("chan", 11.5),
         true,

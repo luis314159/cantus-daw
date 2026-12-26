@@ -2,7 +2,7 @@
 effect.saturator = Fervor saturator
 fx.sat.model = Model
 fx.sat.drive = Drive
-fx.sat.boost = x100
+fx.sat.boost = ×100
 fx.sat.char = Character
 fx.sat.bias = Bias
 fx.sat.lo_cut = Low cut

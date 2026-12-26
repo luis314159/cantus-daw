@@ -2,7 +2,7 @@
 effect.saturator = Fervor saturador
 fx.sat.model = Modelo
 fx.sat.drive = Empuje
-fx.sat.boost = x100
+fx.sat.boost = ×100
 fx.sat.char = Carácter
 fx.sat.bias = Sesgo
 fx.sat.lo_cut = Corte grave

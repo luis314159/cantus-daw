@@ -156,6 +156,9 @@ impl Rig {
     }
 
     fn double_click(&mut self, p: Pos2) {
+        // A second's pause first: egui counts a click as a third (and no double-click) when
+        // the click before the last came under 0.6 s ago, wherever it was.
+        self.t += 1.0;
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Event::PointerMoved(p)]);
         for _ in 0..2 {
@@ -284,7 +287,6 @@ fn heard(proc: &mut cantus_engine::Processor, blocks: usize) -> f32 {
     most
 }
 
-
 /// The deck's knobs' keys, in the face's order (`proj::DECK`).
 const DECK: [&str; 10] = [
     "drive", "char", "bias", "lo_cut", "tone", "hi_cut", "bits", "rate", "mix", "out",
@@ -311,7 +313,10 @@ fn on_square(square: Rect, x: f32, y: f32) -> Pos2 {
 fn the_projection_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let _t = turn();
     let mut r = Rig::new();
-    assert!(!face::classic("fervor"), "the projection with nothing chosen");
+    assert!(
+        !face::classic("fervor"),
+        "the projection with nothing chosen"
+    );
     for w in [
         PROJ,
         "Model",
@@ -342,7 +347,7 @@ fn the_projection_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         "Drive",
         "Emphasis",
         "Bias",
-        "x100",
+        "\u{d7}100",
         "+40 dB",
         "Tone",
         "Low cut",
@@ -423,15 +428,23 @@ fn the_projection_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert_eq!(r.get("model"), 6.0);
     r.frames(2);
     let h = r.hits();
-    assert!(h.sym.is_positive() && h.shapes.is_positive(), "the curve's tools");
+    assert!(
+        h.sym.is_positive() && h.shapes.is_positive(),
+        "the curve's tools"
+    );
     assert!(r.has("Symmetric") && r.has("Shapes") && r.has("0 of 16 points"));
     let ch = r.get("char");
     r.drag(h.knobs[1].center(), Vec2::new(0.0, -60.0));
-    assert_eq!(r.get("char"), ch, "the character is idle with a drawn curve");
+    assert_eq!(
+        r.get("char"),
+        ch,
+        "the character is idle with a drawn curve"
+    );
     r.press(h.sym, "c.sym", 0.0);
     // A double-click on the square adds a point; one step.
     let n = used(&r);
-    r.double_click(on_square(h.square, 0.5, 0.7));
+    // On the square's empty glass, clear of the curve and of its handles.
+    r.double_click(on_square(h.square, 0.3, 1.0));
     assert_eq!(used(&r), n + 1, "a double-click adds a point");
     r.app.undo();
     assert_eq!(used(&r), n, "one step");
@@ -507,16 +520,45 @@ fn the_projection_reads_what_the_engine_runs() {
     assert!(!now.heard, "nothing heard yet: {now:?}");
     assert!(r.has("\u{2014}"), "no peak in yet");
     assert!(now.bars >= 3, "the harmonics measured: {now:?}");
+    // The song looped with the transport's loop, as a user plays it (it lasts a few
+    // seconds): the face is read while the music plays, never in the silence after it nor
+    // from a picture held over from it.
+    let end = r.app.project().content_end();
+    r.app.exec(Command::Batch {
+        label_key: "cmd.loop_to_selection".into(),
+        commands: vec![
+            Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: cantus_core::Ticks::ZERO,
+                    end,
+                }),
+            },
+            Command::SetLoopEnabled { enabled: true },
+        ],
+    });
     r.app.toggle_play();
     r.frames(2);
     let mut loud = 0.0f32;
+    let mut last_bar = 0.0f32;
     let mut lit = 0;
-    for _ in 0..80 {
-        loud = loud.max(heard(&mut proc, 6));
+    for i in 0..80 {
+        let out = heard(&mut proc, 6);
+        loud = loud.max(out);
+        // The last bar's peak (two seconds at 120 BPM): between two hits a frame's blocks
+        // can be nearly silent.
+        if (80 - 1 - i) * 6 * 512 < 96_000 {
+            last_bar = last_bar.max(out);
+        }
         r.frames(1);
         lit += usize::from(r.app.fx.saturator.proj.live());
     }
     assert!(loud > 1e-3, "the part plays");
+    // Read while it plays: the last bar still carries the music (the maximum over the whole
+    // run hid a song that had ended before the face was read).
+    assert!(
+        last_bar > 1e-3,
+        "still playing when the face is read: the last bar's peak {last_bar}"
+    );
     assert!(lit > 40, "playing: the face wants frames ({lit} of 80)");
     let now = r.app.fx.saturator.proj.now;
     assert!(now.heard && now.peak > 1e-3, "the music's peak: {now:?}");
