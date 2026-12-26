@@ -107,7 +107,8 @@ impl Rig {
         self.shapes(events, modifiers);
     }
 
-    /// The same frame, and what it painted.
+    /// The same frame, and what it painted on the editor's own layer: the app behind it is not
+    /// the face's.
     fn shapes(
         &mut self,
         mut events: Vec<egui::Event>,
@@ -124,10 +125,24 @@ impl Rig {
             events,
             ..Default::default()
         };
+        let at = self.hits().picture.center();
         let app = &mut self.app;
-        let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
+        let mut shapes = Vec::new();
+        let mut out = self.ctx.run_ui(input, |ui| {
+            app.frame(ui);
+            shapes.clear();
+            if let Some(layer) = ui.ctx().layer_id_at(at) {
+                ui.ctx().graphics(|g| {
+                    shapes.extend(
+                        g.get(layer)
+                            .into_iter()
+                            .flat_map(|l| l.all_entries().cloned()),
+                    );
+                });
+            }
+        });
         out.textures_delta.clear();
-        out.shapes
+        shapes
     }
 
     /// The words painted with their middle in `area`: each with its ink and its clip.
@@ -295,6 +310,35 @@ impl Rig {
         self.hits().picture.width() / 592.0
     }
 
+    /// The editor's window at `scale`.
+    fn scale(&mut self, scale: f32) {
+        // The workspace gives the window its size when it opens, and a scale chosen after that
+        // leaves it: closed, and open again at the new one, on the board's own shape.
+        use cantus_ui::views::workspace_device as device;
+        let key = cantus_ui::views::inst::editor_id(self.track).value();
+        let place = device::place_of(&self.ctx, key).expect("the editor floats");
+        let (window, _) = device::shown(&self.ctx, key).expect("the editor drew");
+        let around = place.size() - window.size() + egui::vec2(1.0, 1.0);
+        let area = device::workspace_area(&self.ctx).expect("the workspace");
+        let size =
+            cantus_ui::views::inst::editor_size(InstrumentKind::BowedString) * scale + around;
+        assert!(
+            area.width() > size.x + 16.0 && area.height() > size.y + 16.0,
+            "{scale}: {size} in {area:?}"
+        );
+        let view = self.app.inst.view;
+        self.app.close_inst_editor();
+        self.idle(3);
+        cantus_ui::kit::shell::Shell::new(("inst", self.track.0)).set_scale(&self.ctx, scale);
+        let at = egui::Rect::from_min_size(area.min + egui::vec2(8.0, 8.0), size);
+        device::remember_place(&self.ctx, key, at);
+        self.app.open_inst_editor(self.track);
+        self.app.inst.view = view;
+        self.idle(12);
+        let k = self.k();
+        assert!((k / scale - 1.0).abs() < 0.01, "{scale}: the board at {k}");
+    }
+
     /// The board's point (`x`, `y`) on the screen, by where the picture stands.
     fn at(&self, x: f32, y: f32) -> egui::Pos2 {
         self.hits().picture.min + egui::vec2(x - 9.0, y - 62.0) * self.k()
@@ -338,8 +382,23 @@ fn figure(text: &str) -> f32 {
 #[test]
 fn the_face_shows_the_instrument_and_keeps_every_control() {
     let _turn = turn();
-    let r = Rig::new();
+    let mut r = Rig::new();
     assert!(front::on(), "a new install wears the bow");
+    // The window opens with a few points to spare round the board, and what it is taller by is
+    // the picture's (and the diagram's), as when it is made taller by hand.
+    let key = cantus_ui::views::inst::editor_id(r.track).value();
+    let (window, _) =
+        cantus_ui::views::workspace_device::shown(&r.ctx, key).expect("the editor drew");
+    let body = window.size() - egui::vec2(0.0, 28.0 + 24.0);
+    let k = body.x / 1040.0;
+    let spare = body.y - 628.0 * k;
+    assert!((0.0..14.0).contains(&spare), "wide as the board: {body:?}");
+    let picture = r.hits().picture.size();
+    assert!((picture.x - 592.0 * k).abs() < 1.1, "{picture:?}, {k}");
+    let tall = 429.0 * k + spare;
+    assert!((picture.y - tall).abs() < 1.1, "{picture:?}, {tall} tall");
+    // In a window of the board's own shape, everything in the board's place.
+    r.scale(1.0);
     let picture = r.hits().picture;
     let ratio = picture.width() / picture.height();
     assert!((ratio - 592.0 / 429.0).abs() < 0.01, "{picture:?}");
@@ -931,8 +990,7 @@ fn a_macro_s_value_is_whole_with_its_unit() {
     for lang in [Locale::En, Locale::Es] {
         set_thread_locale(lang);
         for scale in [0.75, 1.0, 2.0] {
-            cantus_ui::kit::shell::Shell::new(("inst", r.track.0)).set_scale(&r.ctx, scale);
-            r.idle(4);
+            r.scale(scale);
             for (value, want) in [(0.0, "0%"), (1.0, "100%")] {
                 r.set("macro1", value);
                 let cell = r.control("macro1");
@@ -960,11 +1018,11 @@ fn a_macro_s_value_is_whole_with_its_unit() {
 fn the_picture_is_framed_the_same_at_every_scale() {
     let _turn = turn();
     let mut r = Rig::new();
+    r.screen = egui::vec2(3400.0, 2200.0);
     cantus_ui::scene::set_blocking(true);
     let mut seen = Vec::new();
     for scale in [0.75, 1.0, 1.5] {
-        cantus_ui::kit::shell::Shell::new(("inst", r.track.0)).set_scale(&r.ctx, scale);
-        r.idle(12);
+        r.scale(scale);
         let size = r.hits().picture.size();
         let built = r.app.inst.arcus_scenes[&r.track.0]
             .0
