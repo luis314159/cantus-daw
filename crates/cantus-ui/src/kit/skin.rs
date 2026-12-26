@@ -499,6 +499,8 @@ impl Skin {
     fn tokens_uncached(&self, base: &Tokens) -> Tokens {
         COUNTS.with(|c| c.set((c.get().0 + 1, c.get().1, c.get().2)));
         let mut t = *base;
+        // r51:theme — the window's top bar is no ground of a unit's: its floor leaves it out.
+        t.top_bar = egui::Color32::TRANSPARENT;
         if self.surface.amount > 0.0 {
             // The hue moves, the luminance stays: a yellow at a grey's HSL lightness is far
             // brighter than the grey, and the ladder's contrasts are luminance's.

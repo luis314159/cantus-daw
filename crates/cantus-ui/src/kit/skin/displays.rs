@@ -496,6 +496,8 @@ fn style_tokens(base: &Tokens, d: &DisplayInk) -> Tokens {
     t.strip = g;
     t.panel = up(0.03);
     t.toolbar = up(0.03);
+    // r51:theme — the top bar is the window's, never a display's.
+    t.top_bar = Color32::TRANSPARENT;
     // No room lighting inside a display: the theme's sheen and glows are off.
     t.sheen = with_alpha(t.sheen, 0.0);
     t.glow = with_alpha(t.glow, 0.0);

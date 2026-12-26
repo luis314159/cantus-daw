@@ -44,7 +44,7 @@ pub fn paint_preview(b: &mut Brush, rect: Rect, t: &Tokens, k: f32) {
         inner.min,
         Pos2::new(inner.right(), inner.top() + inner.height() * 0.24),
     );
-    b.rect(bar, Fill::Solid(t.toolbar));
+    b.rect(bar, Fill::Solid(t.top_bar_face()));
     let key = Rect::from_center_size(
         Pos2::new(bar.left() + bar.height() * 0.8, bar.center().y),
         Vec2::splat(bar.height() * 0.62),
@@ -142,10 +142,10 @@ pub fn paint_window(b: &mut Brush, rect: Rect, t: &Tokens, k: f32) {
     let (x, y, w, h) = (r.left(), r.top(), r.width(), r.height());
     let u = h / 240.0;
     let top = Rect::from_min_size(r.min, Vec2::new(w, 12.0 * u));
-    b.rrect(top, rad, Fill::Solid(t.toolbar));
+    b.rrect(top, rad, Fill::Solid(t.top_bar_face()));
     b.rect(
         Rect::from_min_max(Pos2::new(x, top.center().y), top.right_bottom()),
-        Fill::Solid(t.toolbar),
+        Fill::Solid(t.top_bar_face()),
     );
     let play = Rect::from_min_size(Pos2::new(x + w * 0.42, y + 3.0 * u), Vec2::splat(6.0 * u));
     b.rrect(play, 1.0 * u, Fill::Solid(t.meter_low));

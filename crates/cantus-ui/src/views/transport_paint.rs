@@ -31,12 +31,12 @@ pub fn ink2(s: &Style) -> Color32 {
 
 /// Ink 3: units, ticks, captions — 4.5:1 on the bar and in its wells.
 pub fn ink3(s: &Style) -> Color32 {
-    ensure_contrast_all(s.t.placeholder, &[s.t.toolbar, s.t.well], 4.5)
+    ensure_contrast_all(s.t.placeholder, &[s.t.top_bar_face(), s.t.well], 4.5)
 }
 
 /// Ink 4: an unavailable glyph, an idle mark — never words someone must read.
 pub fn ink4(s: &Style) -> Color32 {
-    mix(s.t.toolbar, s.t.text_dim, 0.28)
+    mix(s.t.top_bar_face(), s.t.text_dim, 0.28)
 }
 
 /// The amber of a busy reading.

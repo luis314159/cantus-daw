@@ -1312,7 +1312,7 @@ fn family_thumb(b: &mut crate::kit::Brush, r: Rect, faces: &[crate::kit::Tokens]
         let h = Rect::from_min_size(Pos2::new(x0, r.top()), Vec2::new(half, r.height()));
         b.rect(h, Fill::Solid(t.panel));
         let bar = Rect::from_min_size(h.min, Vec2::new(half, 9.0 * k));
-        b.rect(bar, Fill::Solid(t.toolbar));
+        b.rect(bar, Fill::Solid(t.top_bar_face()));
         b.rect(
             Rect::from_min_size(
                 bar.min + Vec2::new(4.0 * k, 3.0 * k),

@@ -25,6 +25,7 @@ kit.token.surface.ink = Deepest ground
 kit.token.surface.well = Field (sunken)
 kit.token.surface.panel = Panel
 kit.token.surface.toolbar = Toolbar
+kit.token.surface.top_bar = Top bar
 kit.token.surface.tile = Tile
 kit.token.surface.behind_tiles = Panel behind tiles
 kit.token.lines.grid = Grid

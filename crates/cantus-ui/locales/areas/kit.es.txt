@@ -25,6 +25,7 @@ kit.token.surface.ink = Fondo más profundo
 kit.token.surface.well = Campo (hundido)
 kit.token.surface.panel = Panel
 kit.token.surface.toolbar = Barra de herramientas
+kit.token.surface.top_bar = Barra superior
 kit.token.surface.tile = Ficha
 kit.token.surface.behind_tiles = Panel tras las fichas
 kit.token.lines.grid = Rejilla

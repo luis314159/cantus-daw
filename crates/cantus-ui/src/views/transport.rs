@@ -407,11 +407,12 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
     let painter = ui.painter_at(rect);
     with_brush(&painter, |b| {
         let r = b.snap_rect(rect);
-        b.rect(r, Fill::Solid(s.t.toolbar));
+        let face = s.t.top_bar_face();
+        b.rect(r, Fill::Solid(face));
         let lit = if s.t.dark {
-            mix(s.t.toolbar, s.t.text, 0.07)
+            mix(face, s.t.text, 0.07)
         } else {
-            mix(s.t.toolbar, s.t.light, 0.6)
+            mix(face, s.t.light, 0.6)
         };
         b.hline(r.left(), r.right(), r.top() + b.px() * 0.5, b.px(), lit);
         b.hline(
