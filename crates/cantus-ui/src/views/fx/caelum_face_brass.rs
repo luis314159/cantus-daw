@@ -16,7 +16,7 @@ use super::super::frame::tr;
 use super::art::{self, Signed};
 use super::astro::{Dial, Hand};
 use super::desk;
-use super::paint::{self, caps, disc, mono, sans, text_w};
+use super::paint::{self, caps, disc, mono, mono_semibold, sans, text_w};
 use super::tail::Tank;
 use crate::kit::board as part;
 use crate::kit::color::{luminance, mix, with_alpha};
@@ -248,7 +248,7 @@ fn ring_names(
     line: Color32,
 ) {
     let k = m.k;
-    let words = mono(11.0, p.brass_ink);
+    let words = mono_semibold(11.0, p.brass_ink);
     let ctx = b.ctx().clone();
     let ray = free_ray(spec.get("pa"), spec.get("pb"));
     let mut lab = String::new();
@@ -451,7 +451,7 @@ pub fn tubes(
         "63 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz",
     ];
     let cw = (w - SCALE_W) / 8.0;
-    let figure = mono(11.5, p.ink);
+    let figure = mono_semibold(11.5, p.ink);
     for (i, a) in tank.achieved.iter().enumerate() {
         let cx = x + SCALE_W + cw * (i as f32 + 0.5);
         let glass = m.r(cx - TUBE_W * 0.5, t0, TUBE_W, t1 - t0);

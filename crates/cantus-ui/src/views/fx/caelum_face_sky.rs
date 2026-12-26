@@ -24,7 +24,7 @@ use crate::kit::skin::Weight;
 use crate::kit::text::Src;
 use crate::kit::{Brush, Fill, Style};
 use cantus_core::EffectSpec;
-use egui::{pos2, vec2, Align2, Color32, Pos2};
+use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use std::fmt::Write as _;
 
 /// The glass on the board.
@@ -162,9 +162,12 @@ pub fn show(
         .freeze
         .max(if spec.get("freeze") >= 0.5 { 1.0 } else { 0.0 })
         .clamp(0.0, 1.0);
-    art::frost(b, g.shrink(1.0 * k), k, frozen);
-    let plate = (frozen > 0.0).then(|| with_alpha(p.glass, 0.82));
-    let t = Glass { m, s, p, plate };
+    let t = Glass {
+        m,
+        s,
+        p,
+        kept: Default::default(),
+    };
     for (st, second, y) in named {
         let ink = if *second { p.orchid } else { p.sky_dim };
         b.hline(a.x0 - 6.0 * k, a.x0, *y, k, ink);
@@ -198,6 +201,8 @@ pub fn show(
             tr("face.caelum.empty"),
         );
     }
+    // The frost last, when the words have taken their places: it grows round them.
+    art::rime(b, g.shrink(1.0 * k), k, frozen, &t.kept.borrow());
 }
 
 /// The brass frame: a bevelled rail, a screw at each corner and mid-side.
@@ -350,12 +355,12 @@ fn climb(b: &mut Brush, m: &Map, p: &CaelumInk, a: &Axes, tail: &Tail, rate: f32
     b.dashed(&line, 1.6 * k, p.peri_hi, 7.0 * k, 5.0 * k);
 }
 
-/// Words on the glass: over the frost each on a plate of the night.
+/// Words on the glass, and where they stand (screen): the frost keeps clear of them.
 struct Glass<'a> {
     m: &'a Map,
     s: &'a Style,
     p: &'a CaelumInk,
-    plate: Option<Color32>,
+    kept: std::cell::RefCell<Vec<Rect>>,
 }
 
 impl Glass<'_> {
@@ -363,20 +368,21 @@ impl Glass<'_> {
         text_w(b.ctx(), self.s, self.m, w, Src::Str(text))
     }
 
+    /// The board's `(x, y, w, h)` is taken: no frost within 4 points of it.
+    fn keep(&self, (x, y, w, h): (f32, f32, f32, f32)) {
+        let r = self.m.r(x - 4.0, y - 4.0, w + 8.0, h + 8.0);
+        self.kept.borrow_mut().push(r);
+    }
+
     /// `text` at board `(x, y)` by `align`; how wide it is.
     fn put(&self, b: &mut Brush, w: &Words, (x, y): (f32, f32), align: Align2, text: &str) -> f32 {
         let wide = self.width(b, w, text);
-        if let Some(plate) = self.plate {
-            let left = match align.x() {
-                egui::Align::Min => x,
-                egui::Align::Center => x - wide * 0.5,
-                egui::Align::Max => x - wide,
-            };
-            let r = self
-                .m
-                .r(left - 4.0, y - 0.36 * w.size - 8.0, wide + 8.0, 16.0);
-            b.rrect(r, 3.0 * self.m.k, Fill::Solid(plate));
-        }
+        let left = match align.x() {
+            egui::Align::Min => x,
+            egui::Align::Center => x - wide * 0.5,
+            egui::Align::Max => x - wide,
+        };
+        self.keep((left, y - 0.36 * w.size - 6.0, wide, 12.0));
         w.put(b, self.s, self.m, (x, y), wide + 6.0, align, Src::Str(text));
         wide
     }
@@ -455,6 +461,7 @@ fn words(
             tr("caelum.d.frozen"),
         ) + 11.0;
         art::crystal(b, t.m.p(rx, y + 20.0), 6.5 * k, 1.1 * k, p.sky_ink);
+        t.keep((rx - 7.0, y + 13.0, 14.0, 14.0));
         rx -= 26.0;
     }
     if on("inf") {
@@ -466,6 +473,7 @@ fn words(
             tr("caelum.d.infinite"),
         ) + 16.0;
         art::infinity(b, t.m.p(rx, y + 20.0), 20.0 * k, 1.5 * k, p.peri_hi);
+        t.keep((rx - 11.0, y + 13.0, 22.0, 14.0));
         rx -= 28.0;
     }
     if now.seen && spec.get("duck") > 0.0 && now.duck_db >= 0.05 {

@@ -500,3 +500,82 @@ pub fn frost(b: &mut Brush, r: Rect, k: f32, amount: f32) {
         }
     }
 }
+
+/// How far from `a` toward `z` a line runs before it meets one of `keep`.
+fn clear_of(a: Pos2, z: Pos2, keep: &[Rect]) -> Pos2 {
+    const STEPS: usize = 48;
+    let mut last = a;
+    for i in 0..=STEPS {
+        let q = a + (z - a) * (i as f32 / STEPS as f32);
+        if keep.iter().any(|r| r.contains(q)) {
+            return last;
+        }
+        last = q;
+    }
+    z
+}
+
+/// Rime on the glass over `r`, as much as `amount` (0 … 1): a pale haze along its edges,
+/// thickest in the corners, and fronds of ice creeping from each corner along both edges.
+/// No frond crosses a word's place (`keep`): it stops where it would meet one.
+pub fn rime(b: &mut Brush, r: Rect, k: f32, amount: f32, keep: &[Rect]) {
+    let a = amount.clamp(0.0, 1.0);
+    if a <= 0.0 {
+        return;
+    }
+    let ice = c(pal::ICE);
+    let reach = r.height().min(r.width()) * 0.46;
+    let corners = [
+        (r.left_top(), vec2(1.0, 1.0)),
+        (r.right_top(), vec2(-1.0, 1.0)),
+        (r.left_bottom(), vec2(1.0, -1.0)),
+        (r.right_bottom(), vec2(-1.0, -1.0)),
+    ];
+    // The haze: a strip down each edge from its corner, thin enough to end before a word.
+    let deep = 11.0 * k;
+    for (o, dir) in corners {
+        for along in [vec2(dir.x, 0.0), vec2(0.0, dir.y)] {
+            let over = vec2(dir.x, dir.y) - along;
+            let (p0, p1) = (o, o + along * reach * 1.5);
+            let (q0, q1) = (p0 + over * deep, p1 + over * deep);
+            let (lit, none) = (with_alpha(ice, 0.26 * a), with_alpha(ice, 0.0));
+            b.shaded_tri([p0, p1, q0], [lit, none, none]);
+            b.shaded_tri([p1, q1, q0], [none; 3]);
+        }
+    }
+    for (ci, (o, dir)) in corners.into_iter().enumerate() {
+        for f in 0..14u32 {
+            let seed = ci as u32 * 100 + f + 40;
+            // Off either edge by a few degrees: the ice follows the frame.
+            let off = 0.03 + 0.30 * hash(seed) * hash(seed + 31);
+            let ang = if f % 2 == 0 { off } else { 1.0 - off } * PI * 0.5;
+            let d = vec2(cos(ang) * dir.x, sin(ang) * dir.y);
+            let len = reach * (0.40 + 0.75 * hash(seed + 7)) * a.sqrt();
+            let start = o + dir * 2.0 * k;
+            let end = clear_of(start, start + d * len, keep);
+            let grown = (end - start).length();
+            if grown < 4.0 * k {
+                continue;
+            }
+            b.segment(start, end, 0.8 * k, with_alpha(ice, 0.45 * a), false);
+            // Its branches, shorter toward the tip, at sixty degrees.
+            let n = 7;
+            for j in 1..n {
+                let u = j as f32 / n as f32;
+                let q = start + d * grown * u;
+                let bl = grown * 0.22 * (1.0 - u) * (0.6 + 0.4 * hash(seed * 13 + j));
+                for side in [-1.0f32, 1.0] {
+                    let rot = side * FRAC_PI_3;
+                    let (sr, cr) = (sin(rot), cos(rot));
+                    let bd = vec2(d.x * cr - d.y * sr, d.x * sr + d.y * cr);
+                    let tip = clear_of(q, q + bd * bl, keep);
+                    let tip = pos2(
+                        tip.x.clamp(r.left(), r.right()),
+                        tip.y.clamp(r.top(), r.bottom()),
+                    );
+                    b.segment(q, tip, 0.6 * k, with_alpha(ice, 0.32 * a), false);
+                }
+            }
+        }
+    }
+}

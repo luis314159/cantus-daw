@@ -205,25 +205,25 @@ pub const KNOBS: [Knob; 27] = [
     ),
     kn::<72>(
         "hhz",
-        (1176.0, 446.0, 19.0),
+        (1176.0, 440.0, 19.0),
         "caelum.l.high.short",
         "face.caelum.hhz_tip",
     ),
     kn::<66>(
         "hdec",
-        (1270.0, 446.0, 19.0),
+        (1270.0, 440.0, 19.0),
         "caelum.l.highdecay",
         "face.caelum.hdec_tip",
     ),
     kn::<72>(
         "lhz",
-        (1176.0, 552.0, 19.0),
+        (1176.0, 557.0, 19.0),
         "caelum.l.low.short",
         "face.caelum.lhz_tip",
     ),
     kn::<66>(
         "ldec",
-        (1270.0, 552.0, 19.0),
+        (1270.0, 557.0, 19.0),
         "caelum.l.lowdecay",
         "face.caelum.ldec_tip",
     ),
@@ -464,7 +464,7 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &CaelumInk) {
         s,
         m,
         p,
-        (1132.0, 432.0),
+        (1132.0, 426.0),
         l,
         Src::Key("caelum.card.damping"),
     );
@@ -807,12 +807,9 @@ fn figure(
         if st.hovered || st.focused {
             b.rrect(r, 3.0 * m.k, Fill::Solid(with_alpha(p.brass_lit, 0.35)));
         }
-        let words = paint::mono(11.5, p.brass_ink);
-        let (num, unit) = bd::split(l.value);
-        let (edge, right) = (x + w - 4.0, Align2::RIGHT_CENTER);
-        words.put(b, s, m, (edge, y + 12.0), 12.0, right, Src::Str(unit));
-        let from = edge - paint::text_w(b.ctx(), s, m, &words, Src::Str(unit)) - 3.5;
-        words.put(b, s, m, (from, y + 12.0), w - 12.0, right, Src::Str(num));
+        let at = (x + w - 4.0, y + 12.0);
+        let words = paint::mono_semibold(11.5, p.brass_ink);
+        words.put(b, s, m, at, w, Align2::RIGHT_CENTER, Src::Str(l.value));
         if st.focused {
             focus_ring(b, r, 3.0 * m.k, s);
         }

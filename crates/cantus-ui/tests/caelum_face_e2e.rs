@@ -431,7 +431,7 @@ fn the_astrolabe_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     let p = Pos2::new(x1, gauge.center().y);
     r.drag(p, Vec2::new(x - x1, 0.0));
     assert!((r.get("isus") - 0.4).abs() < 0.011, "{}", r.get("isus"));
-    assert!(r.has("40"), "{:?}", r.all());
+    assert!(r.has("40 %"), "{:?}", r.all());
     r.double_click(Pos2::new(x, p.y));
     assert_eq!(r.get("isus"), 1.0);
     for _ in 0..3 {

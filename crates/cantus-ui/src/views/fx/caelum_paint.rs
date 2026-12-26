@@ -186,6 +186,11 @@ pub fn mono(size: f32, color: Color32) -> Words {
     Words::new(size, color).mono_strong()
 }
 
+/// The board's mono at 600.
+pub fn mono_semibold(size: f32, color: Color32) -> Words {
+    Words::new(size, color).mono_semibold()
+}
+
 /// The skin's lettering: spaced capitals, `track` of the size between letters.
 pub fn caps(size: f32, color: Color32, weight: Weight, track: f32) -> Words {
     Words::new(size, color).weight(weight).caps(size * track)
@@ -469,10 +474,11 @@ pub fn vwell(
     let ctx = b.ctx().clone();
     let a = text_w(&ctx, s, m, &nw, Src::Str(num));
     let z = text_w(&ctx, s, m, &uw, Src::Str(unit));
-    let x0 = x + (w - (a + 4.0 + z)) * 0.5;
+    let gap = crate::kit::text::UNIT_GAP;
+    let x0 = x + (w - (a + gap + z)) * 0.5;
     let l = Align2::LEFT_CENTER;
     nw.put(b, s, m, (x0, base), a + 4.0, l, Src::Str(num));
-    uw.put(b, s, m, (x0 + a + 4.0, base), z + 4.0, l, Src::Str(unit));
+    uw.put(b, s, m, (x0 + a + gap, base), z + 4.0, l, Src::Str(unit));
 }
 
 /// `SwitchShape::Pill`: a recessed track at board `(x, y, w, h)`, the chosen pill lit.
