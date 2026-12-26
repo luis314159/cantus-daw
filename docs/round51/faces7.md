@@ -359,3 +359,22 @@ python -I contrast7.py          # contrast.md
 python -I page7.py              # preguntas.html
 python -I doc7.py               # the generated tables in this file
 ```
+
+## Left for the kit pass
+
+Agreed with the coordinator on 26/12/2026: these are in code several faces share, so batch 7 does
+not touch them.
+
+- **The upright's bench** (shared scene): its white end is one flat white side; Classic has it too.
+- **The bow's hair** (shared scene) is drawn in visible steps at 200 %.
+- **The fingertip without a player** (shared scene): a pink fingertip floats on the neck; it becomes
+  a small gold mark in the string's glow.
+- **The scene's insets** (shared scene, seen in Classic) should be shares of the picture, so the
+  framing is the same at every size.
+- **Arca's header band on Paper** belongs to the shared skin.
+- **Text size is rounded to eighths of the scale**: in a window shrunk to the screen, letters can be
+  up to 11 % wider than on the board.
+- **The modulation's rings** in `crates/cantus-ui/src/views/fx/board.rs` are drawn at the interface's
+  scale, not the board's; about 40 faces use them.
+- **What `faces_words_fit` finds on faces already accepted**: the list comes when the test has run
+  with its clip check (ac7da34a4).
