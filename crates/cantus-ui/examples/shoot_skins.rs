@@ -650,7 +650,19 @@ fn shoot_unit(
             egui::Rect::from_min_size(egui::Pos2::ZERO, size),
         );
     }
-    shoot(&ctx, size, 1.0, 8, Some(&path), |ui| {
+    const FRAMES: usize = 8;
+    let mut drawn = 0;
+    shoot(&ctx, size, 1.0, FRAMES, Some(&path), |ui| {
+        // r51:faces7 — Vinculum's history ends while the programme still plays. The reading
+        // injected is one block's and never changes, and the raster's quarter-second frames
+        // each added it three times (0.1 s at 30 points a second): the trace ended flat for
+        // 0.7 s. The frame kept is fed afresh and lasts one point, that block's own.
+        if let (What::Fx(kind @ EffectKind::BusCompressor), true) = (what, drawn + 1 >= FRAMES) {
+            views::fx::demo_feed(&mut app, kind);
+            ui.ctx()
+                .input_mut(|i| i.stable_dt = 1.0 / views::fx::vinculum::RATE);
+        }
+        drawn += 1;
         draw(&mut app, ui, what)
     });
     skin::set_enabled(true);

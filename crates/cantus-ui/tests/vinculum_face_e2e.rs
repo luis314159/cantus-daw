@@ -10,6 +10,8 @@
 //! - through the real engine, the needles, the held peak and the history follow the unit;
 //!   when the sound stops the needles come home, the history holds and the face asks for no
 //!   frame (ADR 0192);
+//! - bypassed while the song plays, the console reads nothing: the needles come home and the
+//!   history holds, and both go on when the unit is back;
 //! - *Classic* in the ⋯ menu brings the unit over its cards, kept in `settings.json` and worn
 //!   by the next start; *The console* brings it back.
 //!
@@ -567,4 +569,74 @@ fn the_console_reads_what_the_engine_runs() {
         "nothing moves at rest"
     );
     assert!(v.history_len() >= 36, "the history holds (ADR 0192)");
+}
+
+/// Bypassed in the middle of a part that goes on playing, the unit does not run and the
+/// engine keeps the last numbers it sent. The console must not take them for new ones: no
+/// point joins the history, the needles come home, the face rests; back in, it reads on.
+#[test]
+fn a_bypassed_unit_adds_nothing_to_the_history() {
+    use cantus_engine::fx::vinculum::t;
+    use cantus_ui::views::fx::unit_view::set_view;
+    let _t = turn();
+    set_view("vinculum", "console");
+    let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);
+    let (mut r, mut proc) = Rig::with(band);
+    set_view("vinculum", "console");
+    r.set("thr", -40.0);
+    r.frames(2);
+    r.app.toggle_play();
+    r.frames(2);
+    let bypass = |r: &mut Rig, bypass: bool| {
+        let (strip, effect) = (r.strip, r.fx);
+        r.app.exec(Command::SetEffectBypass {
+            strip,
+            effect,
+            bypass,
+        });
+    };
+    // Into the part, to a block that is loud: the reading the engine will be left with.
+    let last = |r: &Rig| {
+        let tel = r.app.fx_telemetry_of(r.fx, EffectKind::BusCompressor);
+        tel[t::IN_L].max(tel[t::IN_R])
+    };
+    let mut blocks = 0;
+    while blocks < 60 || last(&r) < 0.01 {
+        assert!(blocks < 200, "a loud block within two seconds");
+        heard(&mut proc, 2);
+        r.frames(1);
+        blocks += 2;
+    }
+    let mut len = r.app.fx.vinculum.history_len();
+    assert!(len > 0 && r.app.fx.vinculum.console.live());
+
+    bypass(&mut r, true);
+    let mut loud = 0.0f32;
+    for _ in 0..60 {
+        loud = loud.max(heard(&mut proc, 1));
+        r.frames(1);
+    }
+    assert!(loud > 1e-3, "the part plays on, past the unit");
+    let v = &r.app.fx.vinculum;
+    assert_eq!(v.history_len(), len, "no point while bypassed");
+    let (gr, out) = v.needles();
+    assert!(gr < 0.06 && out < -58.9, "the needles home: {gr} {out}");
+
+    bypass(&mut r, false);
+    for _ in 0..30 {
+        heard(&mut proc, 1);
+        r.frames(1);
+    }
+    let held = std::mem::replace(&mut len, r.app.fx.vinculum.history_len());
+    assert!(len > held, "back in, the history goes on: {held}, {len}");
+    assert!(len < cantus_ui::views::fx::vinculum::HISTORY);
+
+    bypass(&mut r, true);
+    for _ in 0..500 {
+        heard(&mut proc, 1);
+        r.frames(1);
+    }
+    let v = &r.app.fx.vinculum;
+    assert_eq!(v.history_len(), len, "held");
+    assert!(!v.console.live(), "at rest while bypassed");
 }

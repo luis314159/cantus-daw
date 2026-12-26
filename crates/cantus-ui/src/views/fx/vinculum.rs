@@ -48,6 +48,9 @@ mod parts;
 #[path = "vinculum_screen.rs"]
 pub(crate) mod screen;
 
+/// The history: its length in points and how many it takes a second.
+pub use display::{HISTORY, RATE};
+
 const KIND: EffectKind = EffectKind::BusCompressor;
 
 /// Its two faces: the console (the default) and the unit over its cards.
@@ -144,7 +147,14 @@ pub fn framed(
 /// Vinculum's editor on any host (ADR 0020): Cantus's window, or a plug-in window inside
 /// another DAW.
 pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame::Out {
-    let tel = host.telemetry();
+    // Bypassed, the unit is a wire and does not run: the engine sends nothing for it and
+    // keeps its last block's numbers, however loud. Read on, they held the needles up and
+    // drew the history flat for as long as the bypass lasted — nothing is read instead.
+    let tel = if host.bypassed() == Some(true) {
+        [0.0; cantus_engine::TELEMETRY_LEN]
+    } else {
+        host.telemetry()
+    };
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
@@ -403,7 +413,10 @@ pub fn demo_feed(app: &mut CantusApp) {
             });
         }
     }
-    let (tel, points) = demo_telemetry(&spec, keyed);
+    // The last block is the reading injected, and the face adds that one to its history
+    // itself: seeded too, it would be there twice.
+    let (tel, mut points) = demo_telemetry(&spec, keyed);
+    points.pop();
     app.fx.injected = Some(tel);
     if app.fx.vinculum.effect != Some(effect) {
         app.fx.vinculum = State {
