@@ -1215,6 +1215,9 @@ impl CantusApp {
         crate::kit::knob_slate::set_desk(self.appearance.knob); // r43:polish
         theme::apply(&t, &ctx);
         self.apply_track_colours(&t); // r51:theme — what new tracks take (ADR 0201)
+        let on = self.appearance.quiet_light; // r51:theme — the picture past the song's end
+        let light = on.then(|| crate::theme_light::of(&t.light)).flatten();
+        self.arrangement.light.wear(light);
         self.appearance_page.system_dark = dark;
     }
 

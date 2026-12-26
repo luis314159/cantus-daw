@@ -570,6 +570,15 @@ fn live_span(app: &CantusApp, track: TrackId) -> Option<(Ticks, Ticks, bool)> {
     }
 }
 
+/// r51:theme — the right end of the takes being recorded, while there are any.
+pub(super) fn live_end(app: &CantusApp) -> Option<Ticks> {
+    app.rec.pass.as_ref()?;
+    let tracks = app.project().tracks.iter();
+    tracks
+        .filter_map(|t| live_span(app, t.id).map(|(_, end, _)| end))
+        .max()
+}
+
 /// The body of a take being recorded, in the lane it will land on: the record colour, the
 /// part before the record start (the count-in, kept as a handle) dimmer; the notes as they
 /// are played; and the punch range as two red lines down the lanes.

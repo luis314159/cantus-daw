@@ -266,6 +266,9 @@ pub struct Appearance {
     pub fader: super::fader::FaderCap,
     /// The design the mixer's knobs wear (round 43): Graphite in files written before it.
     pub knob: super::knob_slate::DeskKnob,
+    /// The theme's still picture past the song's end, in the themes that have one (round
+    /// 51, ADR 0201): shown, in files written before it too.
+    pub quiet_light: bool,
     #[serde(skip)]
     pub compare: Option<Compare>,
 }
@@ -283,6 +286,7 @@ impl Default for Appearance {
             themes: Vec::new(),
             fader: super::fader::FaderCap::StudioLine, // r48:desk
             knob: super::knob_slate::DeskKnob::Flat,
+            quiet_light: true, // r51:theme
             compare: None,
         }
     }

@@ -1,5 +1,5 @@
 //! **Five themes of round 51** (the owner, 2026-12-26; ADR 0201), each with a picture past
-//! the end of the song (`crate::views::quiet_light`) and eight colours for its new tracks
+//! the end of the song (`crate::theme_light`) and eight colours for its new tracks
 //! (`crate::track_colours`):
 //!
 //! - **Stained Glass** (`vitral`, dark): blue panels leaded in violet, amber light on the

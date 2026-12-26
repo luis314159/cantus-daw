@@ -106,3 +106,5 @@ look.recolour_tracks.help = Da a cada pista el color más cercano de este tema. 
 cmd.recolour_tracks = colores de pista del tema
 look.quiet_light = Luz tranquila
 look.quiet_light.help = Una imagen suave después del final de la canción. Nunca queda debajo de clips, notas ni textos.
+look.quiet_light.on = Encendida
+look.quiet_light.off = Apagada

@@ -57,6 +57,8 @@ mod headers;
 #[path = "arrangement_legibility.rs"]
 mod legibility;
 /// r48:arrange — the arrangement's look choices and their Settings rows (ADR 0186).
+#[path = "arrangement_light.rs"] // r51:theme
+pub mod light;
 #[path = "arrangement_look.rs"]
 pub mod look;
 /// The markers on the ruler (round 29, ADR 0060).
@@ -213,6 +215,8 @@ pub struct ArrangementView {
     copies: Option<cantus_core::LinkId>,
     /// r48:arrange — where the comps' names were drawn: each opens its comps' menu.
     comp_chips: Vec<calm::clip::CompChip>,
+    /// r51:theme — the theme's still picture past the song's end (ADR 0201).
+    pub light: light::State,
 }
 
 /// What the painters reuse from frame to frame.
@@ -362,6 +366,7 @@ impl Default for ArrangementView {
             follow_last: None,
             grid_auto: false,
             gesture: None,
+            light: Default::default(), // r51:theme
         }
     }
 }
@@ -1976,6 +1981,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     auto_st.drawn.clear();
     let lanes_p = ui.painter().with_clip_rect(f.lanes);
     let mut ruler_st = std::mem::take(&mut app.arrangement.ruler);
+    let mut light_st = std::mem::take(&mut app.arrangement.light); // r51:theme
     let hits = {
         let a: &CantusApp = app;
         // r39:el-arrange — the ruler in Slate, the sections and markers lane at its foot.
@@ -2013,6 +2019,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             autolanes::grounds(b, &auto_st, a.arrangement.track_height, view, f.lanes, s);
             super::pitch_lane::paint(b, a, view, f.lanes, s);
             super::drum_blocks::paint(b, a, view, f.lanes, s); // r46:drum-song
+            light::paint(b, a, &mut light_st, &lanes_p, view, f.lanes); // r51:theme
             markers::paint_lines(b, a, view, f.lanes, s);
             clips(
                 b,
@@ -2030,6 +2037,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     app.arrangement.scratch = scratch;
     app.arrangement.auto = auto_st;
     app.arrangement.ruler = ruler_st;
+    app.arrangement.light = light_st;
     kit::with_brush(&lanes_p, |b| {
         takes::overlay(b, app, view, f.lanes, s);
         rec::paint_live(b, app, view, f.lanes, s);

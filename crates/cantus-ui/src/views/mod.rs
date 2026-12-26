@@ -8,6 +8,7 @@
 pub mod about;
 pub mod appearance;
 pub mod appearance_file;
+mod appearance_light; // r51:theme
 pub mod appearance_logo; // r51:panels — Logo and icon (R3)
 pub mod appearance_look;
 pub mod appearance_panels;

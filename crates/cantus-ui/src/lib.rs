@@ -142,6 +142,7 @@ pub mod theme_added;
 pub mod theme_family;
 pub mod theme_five; // r51:theme — Vitral, Obsidiana, Talavera, Aurora, Neón
 pub mod theme_graphite;
+pub mod theme_light; // r51:theme — the still pictures past the song's end (ADR 0201)
 pub mod theme_redrawn;
 pub mod theme_slate;
 pub mod theme_slate_lapis;

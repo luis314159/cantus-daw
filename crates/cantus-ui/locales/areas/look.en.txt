@@ -105,3 +105,5 @@ look.recolour_tracks.help = Gives each track the closest colour of this theme. T
 cmd.recolour_tracks = track colours from the theme
 look.quiet_light = Quiet light
 look.quiet_light.help = A soft picture past the end of the song. It never sits under clips, notes or text.
+look.quiet_light.on = On
+look.quiet_light.off = Off

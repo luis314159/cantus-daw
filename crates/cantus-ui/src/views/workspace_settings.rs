@@ -1523,6 +1523,7 @@ fn look_family(app: &mut CantusApp, ui: &mut Ui) {
             app.store_appearance();
         }
     });
+    super::appearance_light::rows(app, ui); // r51:theme — the theme's light, its colours
 }
 
 /// The taskbar icon's tints on Settings ▸ Appearance (`dir-a`): as designed, amber,

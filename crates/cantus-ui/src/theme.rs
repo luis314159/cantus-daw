@@ -97,7 +97,7 @@ pub struct Theme {
     #[serde(default, skip_serializing_if = "System::is_classic")]
     pub system: System,
     /// The still picture past the end of the song (round 51, ADR 0201), by the name of one
-    /// the program ships (`crate::views::quiet_light`). Empty in every theme without one and
+    /// the program ships (`crate::theme_light`). Empty in every theme without one and
     /// in files written before it: nothing is painted; so is a name no release ships.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub light: String,
