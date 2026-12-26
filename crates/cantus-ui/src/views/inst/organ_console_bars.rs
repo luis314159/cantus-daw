@@ -339,13 +339,14 @@ pub(super) fn sound(ui: &mut egui::Ui, c: &Kit<'_>, hits: &mut Hits, o: &OrganSe
     }
 }
 
-/// The chart's legend and its scale's words, on the paper's top line.
+/// The chart's legend and its scale's words, on the paper's top line: 23 points under the
+/// card's title, the line of the dials' names in the cards beside it.
 fn legend(b: &mut Brush, c: &Kit<'_>, (px, py, pw): (f32, f32, f32)) {
     let p = &c.p;
     let mut lx = px + 30.0;
-    c.rect(b, (lx, py + 6.0, 10.0, 10.0), 1.0, Fill::Solid(p.pink));
+    c.rect(b, (lx, py + 4.0, 10.0, 10.0), 1.0, Fill::Solid(p.pink));
     let words = sans(11.0, p.pink, false);
-    let at = (lx + 14.0, py + 15.0);
+    let at = (lx + 14.0, py + 13.0);
     lx += 26.0
         + c.put(
             b,
@@ -354,18 +355,18 @@ fn legend(b: &mut Brush, c: &Kit<'_>, (px, py, pw): (f32, f32, f32)) {
             Align2::LEFT_CENTER,
             Src::Key("face.organum.drawbar"),
         );
-    c.outline(b, (lx + 0.8, py + 6.8, 8.4, 8.4), 1.0, 1.6, p.amber_p);
+    c.outline(b, (lx + 0.8, py + 4.8, 8.4, 8.4), 1.0, 1.6, p.amber_p);
     c.put(
         b,
         sans(11.0, p.amber_p, true),
-        (lx + 14.0, py + 15.0),
+        (lx + 14.0, py + 13.0),
         Align2::LEFT_CENTER,
         Src::Key("face.organum.percussion"),
     );
     c.put(
         b,
         sans(11.0, p.pdim, false),
-        (px + pw - 6.0, py + 15.0),
+        (px + pw - 6.0, py + 13.0),
         Align2::RIGHT_CENTER,
         Src::Key("face.organum.db_step"),
     );

@@ -519,7 +519,7 @@ const DIAL_R: f32 = 20.0;
 const MACRO_R: f32 = 19.0;
 const MACRO_CELL: (f32, f32) = (104.0, 58.0);
 /// A dial's cell: from its label's line to its well's foot, under its card's top.
-const CELL_TOP: f32 = 28.5;
+const CELL_TOP: f32 = 32.5;
 const CELL_H: f32 = 101.5;
 /// Its well's height, at the cell's foot (the kit types the value there).
 const WELL_H: f32 = 21.0;
@@ -590,11 +590,11 @@ pub(super) fn number(
                 c.put(
                     b,
                     words,
-                    (cx, top + 39.5),
+                    (cx, top + 43.0),
                     Align2::CENTER_CENTER,
                     Src::Key(label),
                 );
-                let cy = top + 76.0;
+                let cy = top + 80.0;
                 dial(b, c, m.p(cx, cy), DIAL_R, kl, st);
                 let well = (cx - well * 0.5, cy + DIAL_R + 13.0, well, WELL_H);
                 value_well(b, c, well, l.value, calm);
