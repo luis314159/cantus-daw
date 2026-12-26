@@ -37,6 +37,7 @@ use crate::views::fx::frame::tr;
 use crate::views::fx::host::FxHost;
 use cantus_dsp::modfx_clock::tel;
 use egui::{Align2, Pos2, Rect, Sense};
+use std::fmt::Write as _;
 
 /// The window it is drawn for, at 100 % (the frame's header and footer included).
 pub const WINDOW: (f32, f32) = (1180.0, 600.0);
@@ -48,8 +49,11 @@ const LEFT_CARD: (f32, f32, f32, f32) = (222.0, 300.0, 210.0, 268.0);
 const CENTRE_CARD: (f32, f32, f32, f32) = (442.0, 300.0, 296.0, 268.0);
 const RIGHT_CARD: (f32, f32, f32, f32) = (748.0, 300.0, 210.0, 268.0);
 const RIGHT_PLATE: (f32, f32, f32, f32) = (968.0, 46.0, 200.0, 522.0);
-/// The channels' seven keys, 3 + 3 + 1, and the delays' unit's two.
-const CHAN_BOX: (f32, f32, f32, f32) = (454.0, 330.0, 272.0, 62.0);
+/// The channels' seven keys in two rows, 3 + 4 (the whole signal's, then each channel's:
+/// «Side» alone on a third row left the delays' unit no room), and the delays' unit's two.
+const CHAN_BOX: (f32, f32, f32, f32) = (454.0, 330.0, 272.0, 44.0);
+/// What the two rows give back to the image under them (the board's third row and its gap).
+const CHAN_SAVED: f32 = 18.0;
 const UNIT_BOX: (f32, f32, f32, f32) = (562.0, 540.0, 164.0, 20.0);
 /// DC and Mute under the Gain.
 const OUT_BOX: (f32, f32, f32, f32) = (980.0, 498.0, 176.0, 28.0);
@@ -165,13 +169,13 @@ impl Side {
 /// The image's two heroes and the Gain.
 const BALANCE: Kn = Kn {
     cx: CENTRE_CARD.0 + CENTRE_CARD.2 * 0.3,
-    top: CENTRE_CARD.1 + 116.0,
+    top: CENTRE_CARD.1 + 116.0 - CHAN_SAVED,
     r: 30.0,
     well: 72.0,
 };
 const WIDTH: Kn = Kn {
     cx: CENTRE_CARD.0 + CENTRE_CARD.2 * 0.7,
-    top: CENTRE_CARD.1 + 116.0,
+    top: CENTRE_CARD.1 + 116.0 - CHAN_SAVED,
     r: 30.0,
     well: 72.0,
 };
@@ -284,7 +288,8 @@ pub(super) fn body_ui(
             s,
             &m,
             &p,
-            (cx + 14.0, cy + 112.0, cw - 26.0),
+            // A point over the board's 112: half an em to Balance's and Width's names.
+            (cx + 14.0, cy + 111.0 - CHAN_SAVED, cw - 26.0),
             Src::Key("libra.card.image"),
         );
         parts::caps(11.0, p.dim, 0.08).put(
@@ -424,7 +429,7 @@ pub(super) fn body_ui(
         &p,
         (WIDTH, "width", "width"),
         Src::Key("fx.libra.width"),
-        None,
+        Some(&width_pill),
         &mut fiel.hits,
     );
     unit_keys(host, ui, s, &m, &p, samples, &mut fiel.hits);
@@ -436,7 +441,7 @@ pub(super) fn body_ui(
         &p,
         (GAIN, "out", "out"),
         Src::Key("fx.libra.out"),
-        None,
+        Some(&gain_pill),
         &mut fiel.hits,
     );
     out_keys(host, ui, s, &m, &p, &mut fiel.hits);
@@ -491,11 +496,13 @@ fn glasses(
         if let (Some((p0, w0, at)), Some(now)) = (fiel.drag, g.interact_pointer_pos()) {
             if g.dragged() {
                 let d = now - at;
-                host.set("pan", (p0 + d.x / span).clamp(-1.0, 1.0), Some("pan"));
+                // Both under one gesture's name: the drag is one undo step, the balance and
+                // the width together (two names made two steps, the width's undone alone).
+                host.set("pan", (p0 + d.x / span).clamp(-1.0, 1.0), Some(id));
                 host.set(
                     "width",
                     (w0 - d.y / (rect.height() * 0.5)).clamp(0.0, 2.0),
-                    Some("width"),
+                    Some(id),
                 );
             }
         }
@@ -616,6 +623,22 @@ fn knob(
     }
 }
 
+/// Width as the board writes it: «85 %», the unit apart (the kit's value text sets the gap).
+fn width_pill(v: f32, out: &mut String) {
+    // The parameter is 0 … 2 (100 % at 1).
+    let _ = write!(out, "{:.0} %", v * 100.0);
+}
+
+/// The gain as the face writes every level: its sign always, a true minus («−3.0 dB»).
+fn gain_pill(v: f32, out: &mut String) {
+    let r = (v * 10.0).round() / 10.0;
+    if r < 0.0 {
+        let _ = write!(out, "\u{2212}{:.1} dB", -r);
+    } else {
+        let _ = write!(out, "+{r:.1} dB");
+    }
+}
+
 /// A delay's value in the unit chosen: «0.6 ms», or whole samples at the session's rate
 /// (the unit is the keys beside: «Samples» does not fit a well).
 fn delay_pill(v: f32, samples: bool, sr: f32, out: &mut String) {
@@ -674,7 +697,7 @@ fn channels(
     let now = host.spec().get("chan").round().max(0.0) as usize;
     let name = tr("fx.libra.chan");
     for (i, &k) in CHAN_KEYS.iter().enumerate() {
-        let bx = parts::key_box(CHAN_BOX, CHAN_KEYS.len(), 3, 4.0, i);
+        let bx = chan_box(i);
         let chosen = i == now;
         let resp = key(
             ui,
@@ -697,6 +720,17 @@ fn channels(
         if resp.clicked() && !learnt && !chosen {
             host.set("chan", i as f32, None);
         }
+    }
+}
+
+/// Channel key `i`'s box (board): Stereo, Swap, Mono over Left, Right, Mid, Side.
+fn chan_box(i: usize) -> (f32, f32, f32, f32) {
+    let (x, y, w, h) = CHAN_BOX;
+    let half = (h - 4.0) * 0.5;
+    if i < 3 {
+        parts::key_box((x, y, w, half), 3, 1, 4.0, i)
+    } else {
+        parts::key_box((x, y + half + 4.0, w, half), 4, 1, 4.0, i - 3)
     }
 }
 
