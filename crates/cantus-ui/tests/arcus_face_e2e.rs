@@ -439,10 +439,12 @@ fn the_face_shows_the_instrument_and_keeps_every_control() {
                 plate.shrink(2.0 * r.k()).contains_rect(c),
                 "{n} {c:?} in its plate {plate:?}"
             );
-            // A value's well stands 8 board points clear of the plate's foot.
+            // A value's well stands 8 board points clear of the plate's foot: read from the
+            // picture's corner, which the face puts on a whole pixel, so to half of one.
             if n.contains("vib") || n.starts_with("body") || *n == "ring" || *n == "gain" {
                 let clear = (plate.bottom() - c.bottom()) / r.k();
-                assert!(clear > 7.8, "{n}: {clear} over the foot");
+                let pixel = 1.0 / (r.ctx.pixels_per_point() * r.k());
+                assert!(clear > 8.0 - 0.5 * pixel, "{n}: {clear} over the foot");
             }
         }
     }
