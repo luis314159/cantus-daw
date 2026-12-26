@@ -163,18 +163,16 @@ fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
     let (cx, cy, cw, _) = CARD;
+    let (x, y, w, h) = PICTURE;
+    let picture = m.r(x, y, w, h);
     with_brush(ui.painter(), |b| {
         lacquer(b, c, CARD);
         let title = t("chorda.scene");
         heading(b, c, (cx + 14.0, cy + 19.0, cw - 28.0), 12.5, &title, "");
-        b.rrect(
-            m.r(cx + 3.0, cy + 25.0, cw - 6.0, 401.0),
-            3.0 * k,
-            Fill::Solid(p.black),
-        );
+        // The frame is one black edge, 2.5 wide, its corners round the picture's and the gold
+        // line at its rim: nothing of it stands outside the line on a light plate.
+        b.rrect(picture.expand(2.5 * k), 8.5 * k, Fill::Solid(p.black));
     });
-    let (x, y, w, h) = PICTURE;
-    let picture = m.r(x, y, w, h);
     let busy = designing(app, c.track, c.spec);
     // The card's own measures (`kit::band::rects`): its title over the picture, its foot
     // under it.
@@ -213,12 +211,8 @@ fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
         // The picture's rounded corners stand on the frame's black.
         let rim = picture.expand(1.25 * k);
         b.rrect_stroke(rim, 7.25 * k, 2.5 * k, p.black);
-        b.rrect_stroke(
-            m.r(cx + 3.5, cy + 25.5, cw - 7.0, 398.0),
-            3.0 * k,
-            k,
-            with_alpha(p.gold, 0.55),
-        );
+        let line = picture.expand(2.0 * k);
+        b.rrect_stroke(line, 8.0 * k, k, with_alpha(p.gold, 0.55));
     });
     hits.picture = picture;
 }
@@ -365,9 +359,9 @@ fn fallboard(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits
             }
         }
     });
-    let top = y + 24.0;
+    // One line of centres, one of names and one of wells, whatever the knob's size.
     for &(key, cx, r, well, room) in row {
-        let at = (x + cx, if r > 17.0 { top } else { top + 4.0 });
+        let at = (x + cx, y + 71.0);
         parts::knob(app, ui, c, hits, key, at, KnobAt { r, well, room });
     }
 }

@@ -13,8 +13,10 @@
 //!   each kind of control to its default, one step; two drags of the lid on the picture are
 //!   two steps.
 //! - The piano takes the same share of its picture at every scale, its four menus stand in
-//!   one row in both languages at the smallest one, the fallboard's groups keep the same
-//!   margins, and every download says its size the same way, ending where the rules do.
+//!   one row in both languages at the smallest one, evenly apart; the fallboard's groups
+//!   keep the same margins, its names on one line and its wells on another; every download
+//!   says its size the same way, ending where the rules do; the pedals' names and values
+//!   are whole and apart.
 //! - The source list switches the model, folds the previous one, filters, scrolls to
 //!   *Install from a file…*, opens the content window, and plays a recorded piano that is on
 //!   disk — whose own microphones the faders then are. On a small
@@ -219,6 +221,32 @@ impl Rig {
         }
         out.retain(|(_, r)| area.contains(r.center()));
         out
+    }
+
+    /// The words painted in `area` and the baseline each stands on.
+    fn lines(&mut self, area: egui::Rect) -> Vec<(String, f32)> {
+        fn walk(s: &egui::Shape, out: &mut Vec<(String, egui::Rect, f32)>) {
+            match s {
+                egui::Shape::Text(t) => {
+                    let row = t.galley.rows.first();
+                    if let Some((r, g)) = row.and_then(|r| Some((r, r.row.glyphs.first()?))) {
+                        let said = t.galley.text().to_string();
+                        let line = t.pos.y + r.pos.y + g.pos.y;
+                        out.push((said, t.visual_bounding_rect(), line));
+                    }
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for s in self.shapes(Vec::new(), egui::Modifiers::NONE) {
+            walk(&s.shape, &mut out);
+        }
+        out.into_iter()
+            .filter(|(_, r, _)| area.contains(r.center()))
+            .map(|(said, _, line)| (said, line))
+            .collect()
     }
 
     /// Ctrl+click at `at` (the cell's typing field opens), `text` typed and Enter.
@@ -638,9 +666,8 @@ fn knobs_lid_listener_faders_and_pedals_set_it_one_undo_step_each() {
     r.undo();
 
     // The pedal follows the pointer; the dampers' dot follows the pedal by the voice's law.
-    let from = r.at(887.0, 510.0);
-    let to = r.at(885.0 + 106.0, 510.0);
-    r.drag(from, to - from);
+    let lane = r.control("pedal.lane");
+    r.drag(lane.left_center(), egui::vec2(lane.width() * 0.5, 0.0));
     let pedal = r.get("pedal");
     assert!((pedal - 0.5).abs() < 0.01, "{pedal}");
     assert_eq!(r.value("pedal.now"), "50%");
@@ -654,15 +681,19 @@ fn knobs_lid_listener_faders_and_pedals_set_it_one_undo_step_each() {
     assert_eq!(r.get("pedal"), 0.0, "one undo step");
     for k in ["una", "damper"] {
         let was = r.get(k);
-        let c = r.control(k);
-        r.drag(
-            egui::pos2(c.right() - 2.0, c.bottom() - 6.0 * r.k()),
-            egui::vec2(-c.width() * 0.5, 0.0),
-        );
+        let c = r.control(&format!("{k}.lane"));
+        r.drag(c.right_center(), egui::vec2(-c.width() * 0.5, 0.0));
         assert!((r.get(k) - 0.5).abs() < 0.03, "{k}: {}", r.get(k));
         r.undo();
         assert_eq!(r.get(k), was, "{k}: one undo step");
     }
+    // Taken by its name a row moves from where it is, and does not jump to the pointer.
+    r.set("una", 0.5);
+    let (row, lane) = (r.control("una"), r.control("una.lane"));
+    let from = egui::pos2(row.left() + 6.0 * r.k(), row.center().y);
+    r.drag(from, egui::vec2(lane.width() * 0.2, 0.0));
+    let now = r.get("una");
+    assert!(now > 0.6 && now < 0.72, "by its name: {now}");
 }
 
 #[test]
@@ -790,6 +821,10 @@ fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
                     assert!((pair[0].top() - pair[1].top()).abs() < 1.0, "{said}");
                     assert!(pair[1].left() - pair[0].right() > 5.0 * k, "{said}");
                 }
+                // The same gap before the room as after it.
+                let gaps = [0, 1].map(|i: usize| over[i + 1].left() - over[i].right());
+                let even = (gaps[0] - gaps[1]).abs() < 1.1;
+                assert!(even, "{lang:?} at {scale}, {room:?}: {gaps:?}");
             }
         }
         // The fallboard's groups, each between its rules or the board's ends.
@@ -826,6 +861,30 @@ fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
                 let last = r.control(names[names.len() - 1]);
                 assert!(last.right() < end, "model {model}: {last:?} before {end}");
             }
+            // One line of wells and one of names, the large knob's too.
+            let foot = r.control("hardness").bottom();
+            for n in groups.iter().flat_map(|g| g.iter()) {
+                let c = r.control(n);
+                assert!((c.bottom() - foot).abs() < 0.6, "{n}'s well: {c:?}, {foot}");
+            }
+            let band = egui::Rect::from_min_max(r.at(256.0, 541.0), r.at(863.0, 561.0));
+            let names: Vec<String> = groups
+                .iter()
+                .flat_map(|g| g.iter())
+                .map(|n| InstrumentKind::Chorda.param(n).unwrap().label_key)
+                .flat_map(|key| [key.to_string(), format!("{key}.short")])
+                .map(|key| cantus_ui::i18n::t(&key))
+                .collect();
+            let mut lines: Vec<f32> = r
+                .lines(band)
+                .into_iter()
+                .filter(|(word, _)| names.contains(word))
+                .map(|(_, line)| line)
+                .collect();
+            let all = groups.iter().map(|g| g.len()).sum::<usize>();
+            assert_eq!(lines.len(), all, "{lang:?}: every name in {band:?}");
+            lines.sort_by(f32::total_cmp);
+            assert!(lines[all - 1] - lines[0] < 1.1, "{lang:?}: {lines:?}");
         }
         r.set("model", 2.0);
         // Every download in one form, its size, ending where the rules end.
@@ -843,11 +902,61 @@ fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
             let end = r.at(238.0, 0.0).x;
             assert!((r.control(n).right() - end).abs() < 0.6, "{n}");
         }
-        // Soft and Dampers clear of Sustain.
-        let gap = r.control("una").top() - r.control("pedal").bottom();
-        assert!(gap > 3.5 * r.k(), "{gap}");
     }
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+}
+
+/// The pedals, a row each: the name whole, the slider clear of it and of the value, in both
+/// languages at every scale of the window. The dampers' words stand beside the half pedal's
+/// shade, not across its edge.
+#[test]
+fn the_pedals_names_and_values_are_whole_and_apart() {
+    use cantus_ui::i18n::{set_thread_locale, t, Locale};
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.screen = egui::vec2(3400.0, 2200.0);
+    for lang in [Locale::En, Locale::Es] {
+        set_thread_locale(lang);
+        for scale in [0.75, 1.0, 2.0] {
+            r.scale(scale);
+            for (key, name) in [
+                ("pedal", "chorda_source.play.sustain"),
+                ("una", "chorda_source.play.soft"),
+                ("damper", "chorda.damper"),
+            ] {
+                r.set(key, 1.0);
+                let (row, lane) = (r.control(key), r.control(&format!("{key}.lane")));
+                let words = r.words(row);
+                let k = r.k();
+                let what = format!("{lang:?} at {scale}, {key}: {words:?}, {lane:?}");
+                let name = t(name);
+                let ink = words.iter().find(|(w, _)| *w == name);
+                let (_, ink) = ink.unwrap_or_else(|| panic!("{name} whole: {what}"));
+                assert!(ink.left() > row.left() - 1.0, "{what}");
+                assert!(lane.left() - ink.right() > 9.0 * k, "{what}");
+                let value = words.iter().find(|(w, _)| w.starts_with("100"));
+                let (_, value) = value.unwrap_or_else(|| panic!("its value: {what}"));
+                assert!(value.left() - lane.right() > 9.0 * k, "{what}");
+            }
+            let rows = ["pedal", "una", "damper"].map(|k| r.control(k));
+            for pair in rows.windows(2) {
+                assert!(pair[1].top() >= pair[0].bottom() - 0.6, "{rows:?}");
+            }
+            let well = r.control("dampers");
+            let shade = well.left() + well.width() * 0.65;
+            let said = t("face.chorda.on_strings");
+            let part = |w: &str| said.split(' ').any(|s| w.split(' ').any(|p| p == s));
+            let words = r.words(well);
+            let mut seen = 0;
+            for (word, ink) in words.iter().filter(|(w, _)| part(w)) {
+                seen += word.split(' ').count();
+                let clear = ink.left() > shade + 2.0 * r.k() && well.contains_rect(*ink);
+                assert!(clear, "{lang:?} at {scale}: {word:?} {ink:?}, {shade}");
+            }
+            assert_eq!(seen, said.split(' ').count(), "{lang:?}: {words:?}");
+        }
+    }
+    set_thread_locale(Locale::En);
 }
 
 /// On a small screen (a 1080-line one at 200 %) the window is shrunk to fit and its letters

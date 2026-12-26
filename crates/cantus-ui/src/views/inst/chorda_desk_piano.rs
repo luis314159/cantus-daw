@@ -7,7 +7,7 @@
 //! strings against the pedal, from the voice's law.
 
 use super::parts::{
-    cap_inks, fit_word, handle, heading, id, lacquer, lane_marks, lines, mono, number, press, put,
+    cap_inks, handle, heading, id, lacquer, lane_marks, lines, mono, number, press, put,
     put_within, sans, tw, value_right, value_width, Ctl, Cx, Hand,
 };
 use super::{Face, Hits};
@@ -530,7 +530,7 @@ fn fader(
 
 // ---- the pedals ------------------------------------------------------------------------------
 
-/// The three pedal rows: Sustain the panel's width, Soft and Dampers sharing one.
+/// The three pedals, a row each as the microphones': the name whole, the slider, the value.
 fn pedals(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
@@ -543,46 +543,44 @@ fn pedals(
         let (title, note) = (t("chorda.pedals"), t("chorda_source.play.pedals_note"));
         heading(b, c, (IX, Y + 440.0, IW), 12.5, &title, &note);
     });
-    let label = sans(12.0, c.p.label, false);
-    let word = t("chorda_source.play.sustain");
-    let tip = t("chorda_source.play.tip_sustain");
-    let at = (IX, Y + 461.0, IW);
-    pedal(
-        app,
-        ui,
-        c,
-        hits,
-        "pedal",
-        at,
-        (&word, &tip),
-        Foot::On(now.pedal),
-    );
-    // Half the row each, or as much as the dampers' word and value need (Spanish).
-    let figures = value_width(&ctx, c, 12.0, "100%") + 8.0;
-    let half = IW * 0.5 - 8.0;
-    let soft = t("chorda_source.play.soft");
-    let room = IW - 16.0 - (tw(&ctx, c, &label, &soft) + figures);
-    let dampers = fit_word(&ctx, c, &label, "chorda.damper", room - figures);
-    let w = (tw(&ctx, c, &label, &dampers) + figures).max(half);
-    let tip = format!(
+    let soft = format!(
         "{} {}",
         t("chorda_source.play.tip_soft"),
         t("face.chorda.foot_dot")
     );
-    let at = (IX, Y + 495.0, IW - 16.0 - w);
-    pedal(
-        app,
-        ui,
-        c,
-        hits,
-        "una",
-        at,
-        (&soft, &tip),
-        Foot::Apart(now.soft),
-    );
-    let tip = t("chorda_source.play.tip_dampers");
-    let at = (IX + IW - w, Y + 495.0, w);
-    pedal(app, ui, c, hits, "damper", at, (&dampers, &tip), Foot::None);
+    let rows = [
+        (
+            "pedal",
+            t("chorda_source.play.sustain"),
+            t("chorda_source.play.tip_sustain"),
+            Foot::On(now.pedal),
+        ),
+        (
+            "una",
+            t("chorda_source.play.soft"),
+            soft,
+            Foot::Apart(now.soft),
+        ),
+        (
+            "damper",
+            t("chorda.damper"),
+            t("chorda_source.play.tip_dampers"),
+            Foot::None,
+        ),
+    ];
+    // One column for the names and one for the values: a slider's handle, 6 round, stands 6
+    // clear of both at its ends.
+    let label = sans(12.0, c.p.label, false);
+    let widest = rows
+        .iter()
+        .map(|(_, word, ..)| tw(&ctx, c, &label, word))
+        .fold(0.0, f32::max);
+    let figures = value_width(&ctx, c, 12.0, "100%");
+    let run = (IX + widest + 12.0, IX + IW - figures - 12.0);
+    for (i, (key, word, tip, foot)) in rows.iter().enumerate() {
+        let y = Y + 463.0 + 22.0 * i as f32;
+        pedal(app, ui, c, hits, key, (y, run), (word, tip), *foot);
+    }
 }
 
 /// What the player's foot, as the engine has it (0 up … 1 down), is to a row of [`pedals`].
@@ -596,9 +594,10 @@ enum Foot {
     Apart(f32),
 }
 
-/// One pedal: its name, its value and a slider. Sustain's is where the pedal is now — the
-/// player's foot or where it is set, whichever is further down, the set place a notch under
-/// a foot that holds it further; Soft's is its depth, the foot a dot along it.
+/// One pedal on the baseline `y`: its name, a slider along `run` (board x) and its value.
+/// Sustain's is where the pedal is now — the player's foot or where it is set, whichever is
+/// further down, the set place a notch under a foot that holds it further; Soft's is its
+/// depth, the foot a dot along it.
 #[allow(clippy::too_many_arguments)]
 fn pedal(
     app: &mut CantusApp,
@@ -606,13 +605,14 @@ fn pedal(
     c: &Cx<'_>,
     hits: &mut Hits,
     key: &str,
-    (x, y, w): (f32, f32, f32),
+    (y, run): (f32, (f32, f32)),
     (word, tip): (&str, &str),
     foot: Foot,
 ) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
-    let ty = y + 13.0;
+    let (x, w) = (run.0, run.1 - run.0);
+    let ty = y - 4.0;
     let place = move |v: f32| match foot {
         Foot::On(f) => v.max(f),
         Foot::None | Foot::Apart(_) => v,
@@ -621,9 +621,9 @@ fn pedal(
         let v = bd::look(l).map_or(0.0, |q| q.value);
         let shown = place(v);
         let label = sans(12.0, p.label, false);
-        put(b, c, label, (x, y), Align2::LEFT_CENTER, word);
+        put(b, c, label, (IX, y), Align2::LEFT_CENTER, word);
         let said = format!("{:.0}%", shown * 100.0);
-        value_right(b, c, (x + w, y), 12.0, &said);
+        value_right(b, c, (IX + IW, y), 12.0, &said);
         lane(b, c, (x, ty, w), shown);
         if shown > v + 0.005 {
             let nx = x + w * v;
@@ -647,11 +647,24 @@ fn pedal(
         }
     };
     fn typed(r: Rect, _: &Style) -> Rect {
-        let k = r.height() / 30.0;
-        Rect::from_min_size(pos2(r.right() - 44.0 * k, r.top()), vec2(44.0, 17.0) * k)
+        let k = r.height() / 22.0;
+        let min = pos2(r.right() - 44.0 * k, r.top() + 2.0 * k);
+        Rect::from_min_size(min, vec2(44.0, 18.0) * k)
     }
     let (a, z) = (m.p(x, 0.0).x, m.p(x + w, 0.0).x);
-    let at = move |q: Pos2| ((q.x - a) / (z - a)).clamp(0.0, 1.0);
+    // Taken on its slider it goes under the pointer; by its name or its value, it moves with
+    // it from where it is.
+    let (from, by) = ui.input(|i| (i.pointer.press_origin(), i.pointer.delta().x));
+    let taken = from.is_none_or(|q| q.x > a - 9.0 * k && q.x < z + 9.0 * k);
+    let was = c.spec.get(key);
+    let at = move |q: Pos2| {
+        let v = if taken {
+            (q.x - a) / (z - a)
+        } else {
+            was + by / (z - a)
+        };
+        v.clamp(0.0, 1.0)
+    };
     number(
         app,
         ui,
@@ -659,7 +672,7 @@ fn pedal(
         hits,
         Ctl {
             key,
-            rect: m.r(x, y - 11.0, w, 30.0),
+            rect: m.r(IX, y - 15.0, IW, 22.0),
             value: typed,
             paint: &paint,
             hand: Hand::At(&at),
@@ -668,7 +681,8 @@ fn pedal(
             format: None,
         },
     );
-    let shown = place(c.spec.get(key));
+    let shown = place(was);
+    hits.note(format!("{key}.lane"), m.r(x, ty - 6.0, w, 12.0));
     hits.read(&format!("{key}.now"), format!("{:.0}%", shown * 100.0));
     if let Foot::Apart(f) = foot {
         hits.read(&format!("{key}.foot"), format!("{:.0}%", f * 100.0));
@@ -680,6 +694,7 @@ fn pedal(
 fn dampers(ui: &egui::Ui, c: &Cx<'_>, hits: &mut Hits, now: &super::super::Now) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
+    let ctx = ui.ctx().clone();
     let grip = settings_from(&values_of(c.spec)).0.voice.damper as f32;
     let foot = now.pedal.max(c.spec.get("pedal")).clamp(0.0, 1.0);
     let contact = |x: f32| (pedal_contact(f64::from(x)) as f32 * grip).clamp(0.0, 1.0);
@@ -707,9 +722,14 @@ fn dampers(ui: &egui::Ui, c: &Cx<'_>, hits: &mut Hits, now: &super::super::Now) 
         b.polyline(&pts, 1.8 * k, p.ink);
         b.circle(at(foot), 5.0 * k, Fill::Solid(p.gold));
         b.circle_stroke(at(foot), 5.0 * k, k, p.edge);
+        // Whole beside the shade, on two lines where one is wider than that; the curve is at
+        // its foot there.
         let word = t("face.chorda.on_strings");
-        let end = (x + w - 6.0, y + 15.0);
-        put(b, c, dim, end, Align2::RIGHT_CENTER, &word);
+        let room = w * 0.35 - 10.0;
+        for (i, line) in lines(&ctx, c, &dim, &word, room).iter().enumerate() {
+            let end = (x + w - 6.0, y + 14.0 + 13.0 * i as f32);
+            put(b, c, dim, end, Align2::RIGHT_CENTER, line);
+        }
         let base = y + h + 15.0;
         for (px, align, word) in [
             (x + 4.0, Align2::LEFT_CENTER, "chorda_source.play.up"),

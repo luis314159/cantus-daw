@@ -28,6 +28,8 @@ const MICS_W: f32 = 132.0;
 /// (*Gran cola de concierto*, *Blanco lacado*), the field's margins and its chevron.
 const BODY_LEAST: f32 = 144.0;
 const FINISH_LEAST: f32 = 106.0;
+/// The least between two of the row.
+const GAP: f32 = 6.0;
 
 /// The room a spec draws: its stored room, or (an older song) the one its Room size drew
 /// (round 37's thresholds: a booth, a live room, a hall, a church when big and live).
@@ -297,17 +299,23 @@ pub fn scene_card_in_a_row(
 }
 
 /// The pickers' widths over a picture `d`, before scaling: the piano's, its finish's, and
-/// the gap round the room's chip, `chip` wide. In one row the two fields give up what the
-/// chip needs, down to what their longest names take.
+/// the gap between any two of the row, the room's chip `chip` wide. In one row the two
+/// fields give up what the chip needs, down to what their longest names take.
 fn fields(d: Rect, s: &Style, chip: f32, in_a_row: bool) -> [f32; 3] {
     if !in_a_row {
-        return [BODY_W, FINISH_W, 10.0];
+        return [BODY_W, FINISH_W, GAP];
     }
-    // The picture's margins, the three gaps, the key at the end and the chip: the rest.
-    let room = (d.width() - chip) / s.k - 16.0 - 18.0 - MICS_W;
-    let over = (BODY_W + FINISH_W - room).max(0.0);
+    // The picture's margins, the key at the end and the chip: the rest is the fields' and the
+    // three gaps', and what the fields leave the gaps share alike.
+    let room = (d.width() - chip) / s.k - 16.0 - MICS_W;
+    let over = (BODY_W + FINISH_W + 3.0 * GAP - room).max(0.0);
     let body = (BODY_W - over * 0.6).max(BODY_LEAST);
-    [body, (FINISH_W - over * 0.4).max(FINISH_LEAST), 6.0]
+    let finish = (FINISH_W - over * 0.4).max(FINISH_LEAST);
+    [
+        body,
+        finish,
+        ((room - body - finish) / 3.0).clamp(GAP, 12.0),
+    ]
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -439,28 +447,21 @@ fn pickers(
     spec: &NativeSpec,
     d: Rect,
     s: &Style,
-    [body_w, finish_w, _]: [f32; 3],
+    [body_w, finish_w, gap]: [f32; 3],
 ) -> Option<[Rect; 2]> {
     let shown = look::of(spec);
     let pad = s.s(8.0);
     let row = Rect::from_min_size(
         Pos2::new(d.left() + pad, d.top() + pad),
-        Vec2::new(s.s(body_w + finish_w + 6.0), s.s(controls::ROW)),
+        Vec2::new(s.s(body_w + finish_w + gap), s.s(controls::ROW)),
     );
     if row.right() > d.right() - pad - s.s(MICS_W + 8.0) || row.bottom() > d.bottom() - pad {
         return None;
     }
-    let drawn = Some([
-        row,
-        Rect::from_min_size(
-            Pos2::new(d.right() - pad - s.s(MICS_W), row.top()),
-            Vec2::new(s.s(MICS_W), row.height()),
-        ),
-    ]);
     // One child for the whole row (each child Ui costs egui two allocations a frame): the
     // piano and its finish at the left, *Show mics* pushed to the right end.
     let full = Rect::from_min_max(row.min, Pos2::new(d.right() - pad, row.bottom()));
-    let st = spaced(app, track, ui, s.s(6.0));
+    let st = spaced(app, track, ui, s.s(gap));
     let mut child = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(full)
@@ -496,25 +497,25 @@ fn pickers(
     let mics_left = d.right() - pad - s.s(MICS_W);
     let at = child.cursor().min.x;
     if mics_left > at {
-        child.add_space(mics_left - at - child.spacing().item_spacing.x);
+        // The cursor stands past the row's own gap already.
+        child.add_space(mics_left - at);
     }
     let w = &app.inst.chorda.scenes[&track.0].1;
     let on = w.mics;
-    if controls::key(
+    let mics = controls::key(
         &mut child,
         s,
         Src::Str(&w.mics_label),
         &w.mics_hint,
         MICS_W,
         on,
-    )
-    .clicked()
-    {
+    );
+    if mics.clicked() {
         if let Some((_, w)) = app.inst.chorda.scenes.get_mut(&track.0) {
             w.mics = !on;
         }
     }
-    drawn
+    Some([row, mics.rect])
 }
 
 /// Keep `v` in egui's memory under `id` — written only when it changed (each write boxes
@@ -642,12 +643,12 @@ fn room_chip(
         Pos2::new(d.right() - pad - s.s(MICS_W), d.top() + pad),
         Vec2::new(s.s(MICS_W), h),
     );
-    let row_right = d.left() + pad + s.s(body_w + finish_w + 6.0);
+    let row_right = d.left() + pad + s.s(body_w + finish_w + gap);
     let beside = Rect::from_min_size(
         Pos2::new(mics.left() - s.s(gap) - cw, mics.top()),
         Vec2::new(cw, h),
     );
-    let chip = if beside.left() >= row_right + s.s(6.0) - 0.5 {
+    let chip = if beside.left() >= row_right + s.s(gap) - 0.5 {
         beside
     } else {
         Rect::from_min_size(

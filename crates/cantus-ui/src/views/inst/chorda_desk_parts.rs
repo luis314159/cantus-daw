@@ -586,14 +586,21 @@ pub(super) struct KnobAt {
     pub room: f32,
 }
 
-/// A knob as the board's `cell`: its name over it, the knob, its well under it.
+/// From a knob's middle up to its name's baseline and down to its well: the same for every
+/// size, so a row's names stand on one line and its wells on another. The largest, 20 and its
+/// modulation ring 9.4 out, stands 6.6 under its name's line.
+const NAME_UP: f32 = 36.0;
+const WELL_DOWN: f32 = 31.0;
+
+/// A knob as the board's `cell`: its name over it, the knob with its middle at (`cx`, `cy`),
+/// its well under it.
 pub(super) fn knob(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
     c: &Cx<'_>,
     hits: &mut Hits,
     key: &str,
-    (cx, top): (f32, f32),
+    (cx, cy): (f32, f32),
     how: KnobAt,
 ) {
     let ctx = ui.ctx().clone();
@@ -608,15 +615,15 @@ pub(super) fn knob(
     }
     let word = fit_word(&ctx, c, &wd, info.label_key, how.room);
     with_brush(ui.painter(), |b| {
-        put(b, c, wd, (cx, top + 11.0), Align2::CENTER_CENTER, &word);
+        let at = (cx, cy - NAME_UP);
+        put(b, c, wd, at, Align2::CENTER_CENTER, &word);
     });
-    let cy = top + 28.0 + r;
     let mut text = String::new();
     crate::views::inst::organ::parts::readout(info.key, info.unit, c.spec.get(key), &mut text);
     let w = how
         .well
         .unwrap_or_else(|| (value_width(&ctx, c, 12.0, &text) + 16.0).max(60.0));
-    let well = m.r(cx - w * 0.5, cy + r + 12.0, w, 20.0);
+    let well = m.r(cx - w * 0.5, cy + WELL_DOWN, w, 20.0);
     let (at, rr) = (m.p(cx, cy), m.s(r));
     let half = (w * 0.5).max(r + 6.0) * m.k;
     let rect = Rect::from_min_max(
@@ -632,12 +639,12 @@ pub(super) fn knob(
         bd::marks(b, at, rr + 6.2 * k, &s.scaled(0.8 * k), st, l);
         value_well(b, c, well, l.value, st);
     };
-    // The well is the cell's last 20 board points of 2r + 38.
+    // The well is the cell's last 20 board points of r + 57.
     fn hero(r: Rect, _: &Style) -> Rect {
-        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 78.0), r.max)
+        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 77.0), r.max)
     }
     fn small(r: Rect, _: &Style) -> Rect {
-        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 68.0), r.max)
+        Rect::from_min_max(pos2(r.left(), r.bottom() - r.height() * 20.0 / 72.0), r.max)
     }
     number(
         app,
