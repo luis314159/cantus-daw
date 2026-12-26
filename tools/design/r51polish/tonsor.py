@@ -370,7 +370,7 @@ def curve(s, x, y, w, h):
     """In to out, dB: the straight line, the curve, and the red it takes between them."""
     pane(s, x, y, w, h)
     s.text(x + w / 2, y + 18, f"{W.curves[P.curve]} · {W.knee} {P.knee:.0f} dB", 11.5, S_INK, SANS, 500, "middle")
-    px, py, q = x + 34, y + 28, w - 34 - 10
+    px, py, q = x + 35, y + 27, w - 35 - 13
     lo, hi = -24, 6
     F = lambda d: px + q * (d - lo) / (hi - lo)  # noqa: E731
     G = lambda d: py + q - q * (max(lo, min(hi, d)) - lo) / (hi - lo)  # noqa: E731
@@ -395,7 +395,7 @@ def curve(s, x, y, w, h):
     s.circle(F(at), G(tr(at)), 5.6, fill="#000000", op=0.5)
     s.circle(F(at), G(tr(at)), 4, fill="#ffffff")
     for d, t in ((-24, "\u221224"), (-12, "\u221212"), (0, "0")):
-        s.text(F(d) + (4 if d == -24 else 0), py + q + 14, t, 11, AXIS, MONO, 400, "middle")
+        s.text(F(d) + (4 if d == -24 else 0), py + q + 13, t, 11, AXIS, MONO, 400, "middle")
         if d > -24:
             s.text(px - 6, G(d) + 4, t, 11, AXIS, MONO, 400, "end")
 
@@ -425,7 +425,7 @@ def numbers(s, x, y, w):
 
 def meters(s, x, y, w, h):
     law = lambda d: (d + 42) / 45  # noqa: E731  the code's own: -42 to +3
-    x1, x2, x3 = x, x + 40, x + w - 14
+    x1, x2, x3 = x, x + 40, x + w - 23
     n = 45
     Y = lambda d: y + 1.5 + (h - 3) * (1 - law(d))  # noqa: E731
     cut, into, _ = now()
@@ -443,13 +443,11 @@ def meters(s, x, y, w, h):
         s.line(x2 + 17, Y(d), x3 - 5, Y(d), T.DIM, 1, op=0.55, cap="butt")
     s.text(x1 + 6, y + h + 16, W.m[0], 11, T.LABEL, SANS, 600, "middle")
     s.text(x2 + 6, y + h + 16, W.m[1], 11, T.LABEL, SANS, 600, "middle")
-    s.text(min(x3 + 6, x + w + 4 - tw(W.m[2], 11, SANS, 600) / 2), y + h + 16, W.m[2], 11, T.LABEL, SANS, 600, "middle")
+    s.text(x3 + 6, y + h + 16, W.m[2], 11, T.LABEL, SANS, 600, "middle")
 
 
 # ------------------------------------------------------------------ the controls
 NAME, AX, WY = 424, 495, 562
-
-
 def box(s, x, w, title):
     y, h = 396, 208
     t0, tw0 = x + 16, tw(title, 12, SANS, 600, 0.14)

@@ -48,13 +48,13 @@ THEMES = {
 WORDS = {
     "en": dict(name="Impetus transient shaper", where="(Insert 3 · Strip 2 · Drums)", preset="Default",
                status="Point at a control to see what it does", latency="No latency", out="OUT",
-               hit="A TEST HIT", live="LIVE, 3 SECONDS", i="In", o="Out", ch="Change", gain="GAIN", now="now",
+               hit="A TEST HIT", live="LIVE, 3 SECONDS", i="In", o="Out", ch="Change", gain="GAIN", most="Gain, most / least", now="now",
                att="ATTACK", sus="SUSTAIN", speed="SPEED", length="LENGTH", output="OUTPUT", m=("IN", "OUT"), delta="Listen to difference",
                band="BAND", bands=("Full", "Highs", "Lows"), xover="CROSSOVER", key="DETECT FROM", own="Its own signal",
                side="Strip 1 · Kick", ways=(("SOFTER", "HARDER"), ("SHORTER", "LONGER")), badge="Hearing the difference"),
     "es": dict(name="Impetus moldeador", where="(Inserto 3 · Canal 2 · Batería)", preset="Predeterminado",
                status="Señala un control para ver qué hace", latency="Sin latencia", out="SAL",
-               hit="GOLPE DE PRUEBA", live="EN VIVO, 3 SEGUNDOS", i="Entrada", o="Salida", ch="Cambio", gain="GAN.", now="ahora",
+               hit="GOLPE DE PRUEBA", live="EN VIVO, 3 SEGUNDOS", i="Entrada", o="Salida", ch="Cambio", gain="GAN.", most="Ganancia, máx. / mín.", now="ahora",
                att="ATAQUE", sus="SOSTENIDO", speed="RAPIDEZ", length="DURACIÓN", output="SALIDA", m=("ENT.", "SAL."),
                delta="Escuchar diferencia", band="BANDA", bands=("Toda", "Agudos", "Graves"), xover="CRUCE", key="DETECTAR EN",
                own="Su propia señal", side="Canal 1 · Bombo", ways=(("SUAVE", "DURO"), ("CORTO", "LARGO")), badge="Se oye la diferencia"),
@@ -117,35 +117,23 @@ def gains(x):
 
 
 SPAN = 0.4  # HIT_MS
+HITS = 240  # points across it, close together at the start
 
 
 def test_hit():
-    """`hit_sample` through the unit: (levels in, out, the gain) at points close together at the
-    start, and what changed: the peak's rise and the tail's deepest cut, dB."""
+    """A strike and its decay through the unit's own law: the level rises in a millisecond, falls
+    at once and then rings. It is given to `Diff` as a level (there is no wave under it, so no
+    crests to join), and `gain_db` shapes it: (in, out, the gain, how much the peak rises)."""
     n = int(SPAN * SR)
-    x = [0.6 * math.exp(-i / SR / .12) * math.sin(math.tau * 180 * i / SR)
-         + 0.3 * math.exp(-i / SR / .004) * math.sin(math.tau * 3100 * i / SR) for i in range(n)]
+    x = []
+    for i in range(n):
+        t = i / SR
+        rise = 0.5 - 0.5 * math.cos(math.pi * min(1, t / 0.001))
+        x.append(rise * (0.50 * math.exp(-t / .016) + 0.38 * math.exp(-t / .14)))
     g = gains(x)
     y = [a * 10 ** (b / 20) for a, b in zip(x, g)]
-    half = int(SR / 360)  # half a turn of its tone: its peaks, not its waveform
-
-    def env(v):
-        """The line through its crests: those no higher crest follows within half a turn."""
-        a = [abs(q) for q in v]
-        cr = [i for i in range(1, n - 1) if a[i] >= a[i - 1] and a[i] > a[i + 1]]
-        keep = [i for i in cr if a[i] >= max(a[i + 1:i + half + 24], default=0)]
-        e, j = [], 0
-        for k in range(161):
-            i = (k / 160) ** 2 * (n - 1)
-            while j < len(keep) - 1 and keep[j + 1] < i:
-                j += 1
-            p, q = keep[j], keep[min(j + 1, len(keep) - 1)]
-            f = min(1, max(0, (i - p) / max(1, q - p)))
-            e.append(a[p] + (a[q] - a[p]) * f)
-        return e
-    gg = [g[max(2, int((k / 160) ** 2 * (n - half - 1)))] for k in range(161)]
-    db = lambda v: 20 * math.log10(v)  # noqa: E731
-    return env(x), env(y), gg, db(max(map(abs, y)) / max(map(abs, x)))
+    at = [int((k / HITS) ** 2 * (n - 1)) for k in range(HITS + 1)]
+    return [x[i] for i in at], [y[i] for i in at], [g[max(2, i)] for i in at], 20 * math.log10(max(y) / max(x))
 
 
 def song():
@@ -348,7 +336,7 @@ def glass(s):
     # ---- the hit: time opens at its start
     hx = ax0 + 14
     X = lambda ms: hx + (ax1 - hx) * math.sqrt(ms / 1000 / SPAN)  # noqa: E731
-    xs = [hx + (ax1 - hx) * k / 160 for k in range(161)]
+    xs = [hx + (ax1 - hx) * k / HITS for k in range(HITS + 1)]
     for ms, c in ((P.speed, more_less(P.attack)), (min(P.length, 400), more_less(P.sustain))):
         s.rect(hx, top - 6, X(ms) - hx, base - top + 6, 0, fill=s.lin([(0, c, 0.0), (1, c, 0.075)]))
     data_open(s)
@@ -375,7 +363,7 @@ def glass(s):
         s.text(X(ms), foot + 1, "0" if ms == 0 else f"{ms}" + (" ms" if ms == 400 else ""), 11, G_DIM, MONO, 400, "middle" if ms < 400 else "end")
     # what each knob does to it, in dB, where it does it
     sg = lambda v: f"{'+' if v >= 0 else chr(0x2212)}{abs(v):.1f} dB"  # noqa: E731
-    for name, v, d, right in ((W.att, P.attack, rise, False), (W.sus, P.sustain, (min if P.sustain < 0 else max)(gg[60:]), True)):
+    for name, v, d, right in ((W.att, P.attack, rise, False), (W.sus, P.sustain, (min if P.sustain < 0 else max)(gg[HITS * 3 // 8:]), True)):
         if abs(v) > 0.005:  # on the free side of the zero line
             w0 = tw(name, 11, SANS, 600, 0.06) + 7
             w1 = tw(sg(d), 11.5, MONO, 500)
@@ -422,6 +410,7 @@ def glass(s):
     sn = lambda v: "0.0" if abs(v) < 0.05 else f"{'+' if v > 0 else chr(0x2212)}{abs(v):.1f}"  # noqa: E731
     now = f"{sn(max(c[1] for c in cs[-6:]))} / {sn(min(c[2] for c in cs[-6:]))} dB"
     s.text(nx, words, now, 11.5, G_INK, MONO, 500, "end")
+    s.text(bx0, words, W.most, 11, G_DIM, SANS, 500)
     for k, t in ((0, "\u22123 s"), (1, "\u22122 s"), (2, "\u22121 s"), (3, W.now)):
         xx = bx0 + (bx1 - bx0) * k / 3
         s.line(xx, foot - 13, xx, foot - 10, G_DIM, 1, cap="butt")
@@ -531,10 +520,10 @@ def board(theme="slate", lang="en", **st):
     glass(s)
     output(s, 806, 40, 178, 264)
     hero(s, 16, 142, W.att, P.attack, W.ways[0])
-    small(s, 298, W.speed, f"{P.speed:.1f}", "ms", lg(P.speed, 1, 50), ((0, "1"), (1, "50")), base=0, hue=more_less(P.attack, True))
+    small(s, 294, W.speed, f"{P.speed:.1f}", "ms", lg(P.speed, 1, 50), ((0, "1"), (1, "50")), base=0, hue=more_less(P.attack, True))
     middle(s, 360, 280)
     hero(s, 650, 858, W.sus, P.sustain, W.ways[1])
-    small(s, 702, W.length, f"{P.length:.0f}", "ms", lg(P.length, 20, 1000), ((0, "20"), (1, "1k")), base=0, hue=more_less(P.sustain, True))
+    small(s, 706, W.length, f"{P.length:.0f}", "ms", lg(P.length, 20, 1000), ((0, "20"), (1, "1k")), base=0, hue=more_less(P.sustain, True))
     dark = T.SHADE > 0.2
     shell(s, name=W.name, where=W.where, preset=W.preset, status=W.status, latency=W.latency, ink=T.SHELL_INK, dim=T.SHELL_DIM,
           acc=T.ACC, bar=cover, foot=T.FOOT, well=T.SHELL_WELL, edge=T.SHELL_EDGE,
