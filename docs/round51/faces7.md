@@ -381,6 +381,12 @@ not touch them.
   Tonus's «Natural» is cut by 1 point at its side at 75 and 100 % and by 2 at 200 %, in both
   languages. The test names it, so nothing worse passes. Lapsus, Lenis and Purus fail too, but
   those are the faces batch 6 replaces.
+- **`tools/shots/check_titles.py`, to fix before the final pass over all the faces.** It divides
+  pixels by points, so at `--zoom=2` its gaps come out about double. It does not compare gaps over
+  1.2 em, so an uneven row passes at 125 and 200 %: Organum's did, at 1.35 against 0.90. And at
+  100 % it takes a word without a capital for taller than it is, so an even row can fail.
+- **Pulsus's *Size…*:** with the default title bar its ⋯ menu has no such row; the size key shows
+  only under the pointer.
 - **One baseline to a row, in every face.** The method is `Words::put_level`, in the same `board.rs`:
   it puts the letters' feet on the exact pixel, so a name beside a larger one, or a number and its
   unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
