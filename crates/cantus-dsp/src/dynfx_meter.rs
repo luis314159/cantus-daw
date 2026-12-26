@@ -4,23 +4,28 @@
 //! - [`Hold`] keeps a peak for at least a window of audio (≈ 50 ms), so a transient in a
 //!   block the editor never saw is still there when it looks.
 //! - [`Columns`] cuts the stream into columns of [`COL_LEN`] samples counted from the start
-//!   of the stream (not from a block), reduces three readings over each (a maximum or a
-//!   minimum), and keeps the last [`COLS`] in a ring with a running count: the editor
-//!   appends every column it has not seen, so its history is the audio's, whatever the
-//!   blocks and the frame rate.
+//!   of the stream (not from a block), reduces its readings over each (a maximum or a
+//!   minimum), and keeps the last few in a ring with a running count: the editor appends
+//!   every column it has not seen, so its history is the audio's, whatever the blocks and
+//!   the frame rate. How many readings a column has and how many columns are kept is the
+//!   unit's (r51: Impetus's 4 × 12), within the telemetry's 48 numbers from [`COL_AT`].
 //!
 //! Neither counts toward rest: only the editor reads them (ADR 0031 §5.1).
 
 /// Samples per column (10.7 ms at 48 kHz).
 pub const COL_LEN: usize = 512;
-/// Columns kept in the ring (170 ms at 48 kHz: several frames of slack).
-pub const COLS: usize = 16;
-/// Where the ring starts in the 64 numbers of the telemetry; three numbers a column.
+/// Where the ring starts in the 64 numbers of the telemetry, a column after another.
 pub const COL_AT: usize = 16;
 /// Where the running count of finished columns is.
 pub const COL_COUNT: usize = 2;
 /// Counters wrap here, where `f32` still counts by one.
 pub const WRAP: u32 = 1 << 24;
+
+/// Where a count of columns wraps: under [`WRAP`], at a whole number of rings, so a column's
+/// slot goes on from the last one's there too.
+const fn col_wrap(kept: usize) -> u32 {
+    WRAP - WRAP % kept as u32
+}
 
 /// A peak kept for at least `window` samples.
 #[derive(Copy, Clone, Debug, Default)]
@@ -71,24 +76,26 @@ fn fold(f: Fold, acc: f32, x: f32) -> f32 {
     }
 }
 
-/// Columns of three readings.
+/// Columns of `R` readings, the last `KEPT` of them in the ring.
 #[derive(Clone, Debug)]
-pub struct Columns {
-    folds: [Fold; 3],
-    acc: [f32; 3],
+pub struct Columns<const R: usize, const KEPT: usize> {
+    folds: [Fold; R],
+    acc: [f32; R],
     n: usize,
     count: u32,
-    ring: [[f32; 3]; COLS],
+    ring: [[f32; R]; KEPT],
 }
 
-impl Columns {
-    pub fn new(folds: [Fold; 3]) -> Columns {
+impl<const R: usize, const KEPT: usize> Columns<R, KEPT> {
+    pub fn new(folds: [Fold; R]) -> Columns<R, KEPT> {
+        // The ring fits what the telemetry has for it.
+        const { assert!(KEPT > 0 && COL_AT + R * KEPT <= 64) };
         let mut c = Columns {
             folds,
-            acc: [0.0; 3],
+            acc: [0.0; R],
             n: 0,
             count: 0,
-            ring: [[0.0; 3]; COLS],
+            ring: [[0.0; R]; KEPT],
         };
         c.clear_acc();
         c
@@ -105,7 +112,7 @@ impl Columns {
 
     /// One sample's readings.
     #[inline]
-    pub fn push(&mut self, v: [f32; 3]) {
+    pub fn push(&mut self, v: [f32; R]) {
         for ((a, f), x) in self.acc.iter_mut().zip(self.folds).zip(v) {
             if x.is_finite() {
                 *a = fold(f, *a, x);
@@ -124,14 +131,14 @@ impl Columns {
                 *c = 0.0;
             }
         }
-        self.ring[(self.count as usize) % COLS] = col;
-        self.count = (self.count + 1) % WRAP;
+        self.ring[(self.count as usize) % KEPT] = col;
+        self.count = (self.count + 1) % col_wrap(KEPT);
         self.n = 0;
         self.clear_acc();
     }
 
     /// `frames` samples of the same readings `v` (silence skipped at rest).
-    pub fn skip(&mut self, mut frames: usize, v: [f32; 3]) {
+    pub fn skip(&mut self, mut frames: usize, v: [f32; R]) {
         while frames > 0 {
             let take = (COL_LEN - self.n).min(frames);
             for ((a, f), x) in self.acc.iter_mut().zip(self.folds).zip(v) {
@@ -153,24 +160,29 @@ impl Columns {
     pub fn write(&self, out: &mut [f32; 64]) {
         out[COL_COUNT] = self.count as f32;
         for (i, c) in self.ring.iter().enumerate() {
-            out[COL_AT + 3 * i..COL_AT + 3 * i + 3].copy_from_slice(c);
+            out[COL_AT + R * i..COL_AT + R * (i + 1)].copy_from_slice(c);
         }
     }
 }
 
 /// The columns an editor has not seen yet, oldest first: from the telemetry's count and
-/// ring, given the count it saw last (`None` the first time: everything in the ring).
-pub fn new_columns(tel: &[f32; 64], last: Option<u32>, mut f: impl FnMut([f32; 3])) -> u32 {
-    let now = tel[COL_COUNT] as u32;
+/// ring, given the count it saw last (`None` the first time: everything in the ring). `R`
+/// and `KEPT` are the unit's [`Columns`]'s.
+pub fn new_columns<const R: usize, const KEPT: usize>(
+    tel: &[f32; 64],
+    last: Option<u32>,
+    mut f: impl FnMut([f32; R]),
+) -> u32 {
+    let round = col_wrap(KEPT);
+    let now = tel[COL_COUNT] as u32 % round;
     let fresh = match last {
-        Some(l) => ((now + WRAP - l) % WRAP).min(COLS as u32),
-        None => now.min(COLS as u32),
+        Some(l) => ((now + round - l % round) % round).min(KEPT as u32),
+        None => now.min(KEPT as u32),
     };
     for j in 0..fresh {
-        let c = (now + WRAP - fresh + j) % WRAP;
-        let i = (c as usize) % COLS;
-        let at = COL_AT + 3 * i;
-        f([tel[at], tel[at + 1], tel[at + 2]]);
+        let c = (now + round - fresh + j) % round;
+        let at = COL_AT + R * (c as usize % KEPT);
+        f(std::array::from_fn(|r| tel[at + r]));
     }
     now
 }
@@ -181,7 +193,7 @@ mod tests {
 
     #[test]
     fn columns_are_counted_from_the_stream_and_read_without_loss() {
-        let mut c = Columns::new([Fold::Max, Fold::Min, Fold::Max]);
+        let mut c = Columns::<3, 16>::new([Fold::Max, Fold::Min, Fold::Max]);
         let mut seen = Vec::new();
         let mut last = None;
         let mut t = [0f32; 64];
@@ -194,11 +206,11 @@ mod tests {
             }
             if blk % 3 == 2 {
                 c.write(&mut t);
-                last = Some(new_columns(&t, last, |v| seen.push(v)));
+                last = Some(new_columns::<3, 16>(&t, last, |v| seen.push(v)));
             }
         }
         c.write(&mut t);
-        new_columns(&t, last, |v| seen.push(v));
+        new_columns::<3, 16>(&t, last, |v| seen.push(v));
         assert_eq!(seen.len(), 40);
         for (i, v) in seen.iter().enumerate() {
             assert_eq!(*v, [i as f32, -(i as f32), (COL_LEN - 1) as f32]);
@@ -207,8 +219,8 @@ mod tests {
 
     #[test]
     fn a_skip_counts_columns_as_silence_would() {
-        let mut a = Columns::new([Fold::Max; 3]);
-        let mut b = Columns::new([Fold::Max; 3]);
+        let mut a = Columns::<3, 16>::new([Fold::Max; 3]);
+        let mut b = Columns::<3, 16>::new([Fold::Max; 3]);
         for _ in 0..100 {
             a.push([1.0, 2.0, 3.0]);
             b.push([1.0, 2.0, 3.0]);
@@ -221,6 +233,35 @@ mod tests {
         a.write(&mut ta);
         b.write(&mut tb);
         assert_eq!(ta, tb);
+    }
+
+    /// r51: another shape, 4 × 12, whose ring does not divide 2²⁴: no column is lost, told
+    /// twice or taken from another's slot as the count wraps.
+    #[test]
+    fn four_readings_are_read_without_loss_through_the_counts_wrap() {
+        let mut c = Columns::<4, 12>::new([Fold::Max, Fold::Max, Fold::Min, Fold::Max]);
+        c.count = col_wrap(12) - 30;
+        let mut t = [0f32; 64];
+        c.write(&mut t);
+        let mut last = Some(new_columns::<4, 12>(&t, None, |_| {}));
+        let mut seen = Vec::new();
+        for col in 0..60 {
+            let v = col as f32;
+            for i in 0..COL_LEN {
+                c.push([v, v + 0.25, -v, v * (i % 2) as f32]);
+            }
+            // Read every fifth column, as a slow window would.
+            if col % 5 == 4 {
+                c.write(&mut t);
+                last = Some(new_columns::<4, 12>(&t, last, |v| seen.push(v)));
+            }
+        }
+        assert_eq!(c.count, 30, "it wrapped");
+        assert_eq!(seen.len(), 60);
+        for (i, v) in seen.iter().enumerate() {
+            let i = i as f32;
+            assert_eq!(*v, [i, i + 0.25, -i, i]);
+        }
     }
 
     #[test]

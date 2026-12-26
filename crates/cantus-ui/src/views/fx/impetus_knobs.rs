@@ -540,7 +540,7 @@ fn gains(
     s: &Style,
     m: &Map,
     p: &ImpetusInk,
-    history: &dynfx::ColumnHistory,
+    history: &super::History,
     tel: &[f32; 64],
     live: bool,
     buf: &mut String,

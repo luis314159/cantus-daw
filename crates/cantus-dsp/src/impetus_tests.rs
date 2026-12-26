@@ -276,8 +276,8 @@ fn the_telemetry_carries_columns_of_input_and_gain() {
     u.telemetry(&mut t);
     assert_eq!(t[crate::dynfx_meter::COL_COUNT], (13_000 / 512) as f32);
     let mut cols = Vec::new();
-    crate::dynfx_meter::new_columns(&t, None, |c| cols.push(c));
-    assert_eq!(cols.len(), crate::dynfx_meter::COLS);
+    crate::dynfx_meter::new_columns::<COL_READINGS, COL_KEPT>(&t, None, |c| cols.push(c));
+    assert_eq!(cols.len(), COL_KEPT);
     assert!(
         t[tel::GAIN_MAX] > 6.0,
         "the boost held: {}",
@@ -424,7 +424,8 @@ fn by_the_law(s: &ImpetusSettings, x: &[f32], key: Option<&[f32]>) -> (Vec<f32>,
             (true, _) => (x + (g - 1.0) * h, (g - 1.0) * h),
         };
         shaped.push(y.abs());
-        played.push(if s.delta { change } else { y } * out);
+        let heard = if s.delta { change } else { y };
+        played.push(heard * out);
     }
     (played, shaped)
 }
@@ -468,6 +469,43 @@ fn the_meter_touches_no_sample() {
                     "{s:?} keyed {keyed}, sample {i}: {a} for {b}"
                 );
             }
+        }
+    }
+}
+
+/// r51:polish — a history column's four readings are what those 512 samples were: the
+/// input's peak, the gain's extremes, and the peak after the shaping, whatever the band, the
+/// key, the output's gain or Δ. An editor reading every other block loses none.
+#[test]
+fn a_columns_output_is_the_blocks_real_peak_before_output() {
+    use crate::dynfx_meter::new_columns;
+    let x = hits(26_000, 0.8, 190.0);
+    let key = hits(26_000, 0.6, 75.0);
+    for (s, keyed) in every_way() {
+        let key = keyed.then_some(&key[..]);
+        let (_, shaped) = by_the_law(&s, &x, key);
+        let mut u = with(s);
+        let mut t = [0f32; 64];
+        let (mut last, mut cols) = (None, Vec::<[f32; COL_READINGS]>::new());
+        for (n, from) in (0..x.len()).step_by(480).enumerate() {
+            let to = (from + 480).min(x.len());
+            let (mut l, mut r) = (x[from..to].to_vec(), x[from..to].to_vec());
+            let k = key.map(|k| (&k[from..to], &k[from..to]));
+            u.process(&mut l, &mut r, k);
+            if n % 2 == 1 || to == x.len() {
+                u.telemetry(&mut t);
+                let push = |c| cols.push(c);
+                last = Some(new_columns::<COL_READINGS, COL_KEPT>(&t, last, push));
+            }
+        }
+        assert_eq!(cols.len(), x.len() / 512, "none lost");
+        let peak = |v: &[f32]| v.iter().fold(0f32, |m, v| m.max(v.abs()));
+        for (i, c) in cols.iter().enumerate() {
+            let at = i * 512..(i + 1) * 512;
+            let (dry, wet) = (peak(&x[at.clone()]), peak(&shaped[at]));
+            assert_eq!(c[0], dry, "{s:?} keyed {keyed}: column {i}'s input");
+            assert_eq!(c[3], wet, "{s:?} keyed {keyed}: column {i}'s output");
+            assert!(c[1] >= c[2], "column {i}: {c:?}");
         }
     }
 }

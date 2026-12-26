@@ -132,7 +132,7 @@ fn the_hit_drawn_is_the_hit_played() {
 /// The history takes every column the audio made, however rarely the editor looks.
 #[test]
 fn the_history_keeps_every_column() {
-    let mut h = cantus_ui::views::fx::dynfx::ColumnHistory::new(1_000);
+    let mut h = impetus::History::new(1_000);
     let mut d = cantus_dsp::impetus::Impetus::new(48_000.0);
     d.reset();
     let mut t = [0f32; 64];

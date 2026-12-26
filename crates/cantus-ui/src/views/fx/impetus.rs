@@ -21,7 +21,7 @@ use crate::app::CantusApp;
 use crate::kit::text::{Role, Src, Text};
 use crate::kit::{with_brush, Function, Style};
 use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
-use cantus_dsp::impetus::{tel, Impetus, ImpetusSettings, MAX_GAIN_DB};
+use cantus_dsp::impetus::{tel, Impetus, ImpetusSettings, COL_READINGS, MAX_GAIN_DB};
 use egui::{pos2, vec2, Align2, Pos2, Rect};
 
 /// The two knobs, the face of round 51.
@@ -35,6 +35,9 @@ pub const FACES: super::board::Faces = super::board::Faces {
 };
 
 const KIND: EffectKind = EffectKind::Transient;
+
+/// Its columns as the editor keeps them.
+pub type History = ColumnHistory<COL_READINGS>;
 
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
@@ -87,7 +90,7 @@ pub struct State {
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
     /// The last three seconds, column by column.
-    history: ColumnHistory,
+    history: History,
     /// The hit's envelopes, and the settings they were made for.
     hit: Option<(ImpetusSettings, Vec<f32>, Vec<f32>)>,
     /// Where the history and the hit were drawn last frame (tests point at them).
