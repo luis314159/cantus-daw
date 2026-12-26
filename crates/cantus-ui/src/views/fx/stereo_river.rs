@@ -227,39 +227,39 @@ pub(super) const KNOBS: [Knob; 22] = [
         tip: "face.latitudo.width_tip",
     },
     tip(
-        kn("mid", 209.0, 390.0, 58.0, "fx.st.mid"),
+        kn("mid", 209.0, 387.0, 58.0, "fx.st.mid"),
         "face.latitudo.mid_tip",
     ),
     tip(
-        side(kn("side", 274.0, 390.0, 58.0, "fx.st.side")),
+        side(kn("side", 274.0, 387.0, 58.0, "fx.st.side")),
         "face.latitudo.side_tip",
     ),
     tip(
-        kn("rot", 339.0, 390.0, 58.0, "fx.st.rot"),
+        kn("rot", 339.0, 387.0, 58.0, "fx.st.rot"),
         "face.latitudo.rot_tip",
     ),
     tip(
-        kn("bal", 404.0, 390.0, 58.0, "fx.st.bal"),
+        kn("bal", 404.0, 387.0, 58.0, "fx.st.bal"),
         "face.latitudo.bal_tip",
     ),
     tip(
-        kn("w_lo", 497.0, 390.0, 60.0, "face.latitudo.low"),
+        kn("w_lo", 497.0, 387.0, 60.0, "face.latitudo.low"),
         "face.latitudo.band_tip",
     ),
     tip(
-        kn("x_lo", 569.0, 390.0, 60.0, "face.latitudo.cross"),
+        kn("x_lo", 569.0, 387.0, 60.0, "face.latitudo.cross"),
         "face.latitudo.cross_tip",
     ),
     tip(
-        kn("w_mid", 641.0, 390.0, 60.0, "face.latitudo.mids"),
+        kn("w_mid", 641.0, 387.0, 60.0, "face.latitudo.mids"),
         "face.latitudo.band_tip",
     ),
     tip(
-        kn("x_hi", 713.0, 390.0, 60.0, "face.latitudo.cross"),
+        kn("x_hi", 713.0, 387.0, 60.0, "face.latitudo.cross"),
         "face.latitudo.cross_tip",
     ),
     tip(
-        kn("w_hi", 785.0, 390.0, 60.0, "face.latitudo.high"),
+        kn("w_hi", 785.0, 387.0, 60.0, "face.latitudo.high"),
         "face.latitudo.band_tip",
     ),
     tip(
@@ -1150,20 +1150,22 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
     );
     // The deck.
     for ((x, y), w, key, tab) in [
-        ((42.0, 382.0), 106.0, "fx.st.width", p.acc),
-        ((176.0, 382.0), 262.0, "st.card.image", p.acc),
-        ((462.0, 382.0), 362.0, "st.card.bands", p.acc),
-        ((176.0, 508.0), 230.0, "st.card.mid_tone", p.acc),
-        ((420.0, 508.0), 230.0, "st.card.side_tone", p.acc2),
-        ((664.0, 508.0), 160.0, "st.card.mono", p.acc),
-        ((856.0, 347.0), 202.0, "st.card.output", p.acc),
-        ((856.0, 475.0), 202.0, "st.card.haas", p.acc),
+        // Every section's name 18.5 over its knobs' names (their tops less 10.5): IMAGE's
+        // gap, kept everywhere (check_titles: 0.5 em to the names' capitals).
+        ((42.0, 376.5), 106.0, "fx.st.width", p.acc),
+        ((176.0, 376.5), 262.0, "st.card.image", p.acc),
+        ((462.0, 376.5), 362.0, "st.card.bands", p.acc),
+        ((176.0, 501.5), 230.0, "st.card.mid_tone", p.acc),
+        ((420.0, 501.5), 230.0, "st.card.side_tone", p.acc2),
+        ((664.0, 501.5), 160.0, "st.card.mono", p.acc),
+        ((856.0, 341.5), 202.0, "st.card.output", p.acc),
+        ((856.0, 470.5), 202.0, "st.card.haas", p.acc),
     ] {
         title(b, s, m, p, (x, y), w, Src::Key(key), tab);
     }
     b.vline(
         m.p(162.0, 0.0).x,
-        m.p(0.0, 374.0).y,
+        m.p(0.0, 366.0).y,
         m.p(0.0, 600.0).y,
         k,
         p.rule,
@@ -1171,14 +1173,14 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
     b.hline(
         m.p(176.0, 0.0).x,
         m.p(824.0, 0.0).x,
-        m.p(0.0, 491.0).y,
+        m.p(0.0, 485.0).y,
         k,
         p.rule,
     );
     b.hline(
         m.p(856.0, 0.0).x,
         m.p(1058.0, 0.0).x,
-        m.p(0.0, 456.0).y,
+        m.p(0.0, 454.0).y,
         k,
         p.rule,
     );
@@ -1195,7 +1197,7 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
         b,
         s,
         m,
-        (781.0, 522.0),
+        (781.0, 520.0),
         96.0,
         Align2::CENTER_CENTER,
         Src::Key("fx.st.mono_slope"),
@@ -1204,7 +1206,7 @@ fn printed(b: &mut Brush, s: &Style, m: &Map, p: &LatitudoInk) {
         b,
         s,
         m,
-        (991.0, 362.0),
+        (991.0, 360.0),
         130.0,
         Align2::CENTER_CENTER,
         Src::Key("fx.st.listen"),
