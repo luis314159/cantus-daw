@@ -55,6 +55,9 @@ and the keys in `concentus_wheel_side.rs` are as built in round 49).
   or OUT peak over −150 dB, Flexus's rule); silent, it shows the last readings heard, held —
   the wheel's voices stop, the figures and the verdict stay, the history takes no point. The
   meter reads the block as it is. Bypassed, the held readings are let go.
+- **Accepted limit:** one modulation ring clears the knobs' names by 4.9 pt; a second ring
+  over a knob's top passes 1.9 pt under a name's descender («Delay», «Depth», «Output») —
+  accepted, as on Arcus (the board's rhythm leaves no more room).
 
 ## Strings added (both locales, `locales/areas/face_concentus.{en,es}.txt`)
 
