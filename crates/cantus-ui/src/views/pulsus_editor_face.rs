@@ -1214,7 +1214,7 @@ fn voice(
             &t("pulsus.f.model"),
         );
     }
-    for (f, top) in [(PadField::Level, 120.0), (PadField::Pan, 220.0)] {
+    for (f, top) in [(PadField::Level, 120.0), (PadField::Pan, 228.0)] {
         cell(
             app,
             ui,
