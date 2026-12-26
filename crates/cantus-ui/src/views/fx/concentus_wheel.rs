@@ -19,6 +19,8 @@ use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 
 #[path = "concentus_wheel_dial.rs"]
 mod dial;
+#[path = "concentus_wheel_foot.rs"]
+mod foot;
 #[path = "concentus_wheel_side.rs"]
 mod side;
 pub(super) use side::Mono;
@@ -252,6 +254,20 @@ impl Words {
         self
     }
 
+    /// At `weight` (r51 faces8: the board's 500 is `Medium`).
+    pub fn weight(mut self, weight: crate::kit::skin::Weight) -> Words {
+        self.face = Some((weight, false));
+        self
+    }
+
+    /// The mono face of a readout in its medium weight (the board's mono at 500).
+    pub fn mono_strong(mut self) -> Words {
+        self.role = Role::Value;
+        self.face = Some((crate::kit::skin::Weight::Medium, false));
+        self.mono = true;
+        self
+    }
+
     /// The mono face of a readout.
     pub fn mono(mut self) -> Words {
         self.role = Role::Value;
@@ -275,19 +291,73 @@ impl Words {
         b: &mut Brush,
         s: &Style,
         m: &Map,
-        (x, y): (f32, f32),
+        at: (f32, f32),
         w: f32,
         align: Align2,
         src: Src<'_>,
     ) -> Rect {
+        self.put_as(b, s, m, at, w, align, src, Policy::Elide(Elide::End))
+    }
+
+    /// [`Words::put`], a name too wide for `w` giving way to its locale's short form (its
+    /// `.short` key) rather than shrinking (r51 faces8: the foot's knob names).
+    #[allow(clippy::too_many_arguments)]
+    pub fn put_short(
+        &self,
+        b: &mut Brush,
+        s: &Style,
+        m: &Map,
+        at: (f32, f32),
+        w: f32,
+        align: Align2,
+        src: Src<'_>,
+    ) -> Rect {
+        self.put_as(b, s, m, at, w, align, src, Policy::Abbreviate)
+    }
+
+    /// How wide `src` is set, in board points.
+    pub fn width(&self, ctx: &egui::Context, s: &Style, m: &Map, src: Src<'_>) -> f32 {
+        let t = Text {
+            src,
+            role: self.role,
+            caps: self.caps,
+            align: Align2::CENTER_CENTER,
+            policy: Policy::Elide(Elide::End),
+            color: self.color,
+        };
+        ktext::measure_face(ctx, &t, self.k(s, m), self.face_of()).x / m.k
+    }
+
+    /// The scale the words are set at.
+    fn k(&self, s: &Style, m: &Map) -> f32 {
         let grow = self.size / self.role.size();
-        let k = m.tk * s.t.text_scale * grow;
+        m.tk * s.t.text_scale * grow
+    }
+
+    /// The lettering: the weight, and the extra tracking over the role's own.
+    fn face_of(&self) -> Face {
         let extra = (self.spacing / self.size - self.role.tracking() / self.role.size()) * 1000.0;
-        let face = Face {
+        Face {
             letters: self.face,
             tracking_milli: extra.round() as i16,
             mono: self.mono,
-        };
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn put_as(
+        &self,
+        b: &mut Brush,
+        s: &Style,
+        m: &Map,
+        (x, y): (f32, f32),
+        w: f32,
+        align: Align2,
+        src: Src<'_>,
+        policy: Policy,
+    ) -> Rect {
+        let k = self.k(s, m);
+        let face = self.face_of();
         let h = self.size * 1.7 * m.k * s.t.text_scale;
         let mid = m.p(x, y - self.size * 0.36);
         let wide = w * m.k;
@@ -302,7 +372,7 @@ impl Words {
             role: self.role,
             caps: self.caps,
             align: Align2([align.x(), egui::Align::Center]),
-            policy: Policy::Elide(Elide::End),
+            policy,
             color: self.color,
         };
         ktext::paint_face(b, rect, &t, k, face).map_or(Rect::NOTHING, |p| p.rect)
@@ -331,5 +401,5 @@ pub(super) fn body_ui(
     side::models(host, ui, &s, &m, &pal, &mut st.wheel.hits);
     dial::dial(host, st, ui, &s, &m, &pal, tel, cs);
     side::mono(st, ui, &s, &m, &pal, mono);
-    side::deck(host, ui, &s, &m, &pal, cs, &mut st.wheel.hits);
+    foot::deck(host, ui, &s, &m, &pal, cs, &mut st.wheel.hits);
 }

@@ -5,3 +5,8 @@ face.concentus.delays.2 = en dos ciclos
 face.concentus.left = I
 face.concentus.right = D
 face.concentus.voice = Voz
+# r51 faces8: el historial de la prueba en mono, sobre las zonas del veredicto (el umbral sigue a cada una)
+face.concentus.zone.safe = seguro sobre
+face.concentus.zone.thin = adelgaza bajo
+face.concentus.ago = hace 6 s
+face.concentus.now = ahora
