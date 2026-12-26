@@ -158,8 +158,9 @@ pub fn heading_width(ctx: &egui::Context, s: &Style, title: &str) -> f32 {
     text::measure_face(ctx, &t, s.tk(), TRACKED).x
 }
 
-/// A heading in `r`, brass tracked capitals at its left; `note` (quiet) at its right when
-/// it fits beside it. Returns the heading's width.
+/// A heading in `r`, brass tracked capitals at its left; `note` (quiet, 11 pt — r51
+/// faces8: no word under 11) at its right when it fits beside it. Returns the heading's
+/// width.
 pub fn heading(b: &mut Brush, s: &Style, r: Rect, title: &str, note: &str) -> f32 {
     let p = Pal::of(s);
     let k = s.tk();
@@ -175,12 +176,25 @@ pub fn heading(b: &mut Brush, s: &Style, r: Rect, title: &str, note: &str) -> f3
             note,
             room,
             Align2::RIGHT_CENTER,
-            10.5,
+            NOTE,
             crate::views::mixer::look::W::Regular,
             p.ink3,
         );
     }
     w
+}
+
+/// A heading's note, at 100 %.
+pub const NOTE: f32 = 11.0;
+
+/// Whether `note` fits beside the heading `title` in a row `room` wide (a Spanish group's
+/// note goes under its heading when not).
+pub fn note_fits(ui: &egui::Ui, s: &Style, title: &str, note: &str, room: f32) -> bool {
+    note.is_empty()
+        || heading_width(ui.ctx(), s, title)
+            + s.s(8.0)
+            + super::iu::width(ui, s, note, NOTE, crate::views::mixer::look::W::Regular)
+            <= room
 }
 
 /// The thin rule under a heading.
@@ -347,6 +361,16 @@ fn footlights(b: &mut Brush, s: &Style, r: Rect) {
     }
 }
 
+/// r51 faces8 — where the piece's *From centre* slider row stands (for the tests).
+pub fn struck_slider_id(track: TrackId) -> egui::Id {
+    egui::Id::new(("tymp-face-struck-slider", track.0))
+}
+
+/// The piece's *From centre* slider row as last drawn on the new face.
+pub fn struck_slider_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
+    ctx.data(|d| d.get_temp::<Rect>(struck_slider_id(track)))
+}
+
 /// The Kit view on the new face.
 /// `s` as the stage's parts paint with it: the choice marks (which the kit paints in the
 /// theme's highlight) in the sheet's brass, like every value on this face.
@@ -395,9 +419,11 @@ pub struct KitAreas {
     pub console: Rect,
 }
 
-/// The console's height and the piece row's, at 100 %.
-pub const CONSOLE: f32 = 67.0;
-pub const LIP_ROW: f32 = 128.0;
+/// The console's height and the piece row's, at 100 %. r51 faces8: the console 10 taller
+/// so its knobs stand at 41 with their values in wells under them; the row gives the 10
+/// (its discs keep their true sizes, on one line), the picture keeps its place.
+pub const CONSOLE: f32 = 77.0;
+pub const LIP_ROW: f32 = 118.0;
 
 /// The new Kit view laid out in `area` at style scale `k`.
 pub fn layout(area: Rect, k: f32) -> KitAreas {
@@ -441,8 +467,11 @@ mod tests {
         );
         assert!((a.kits.width() - 220.0).abs() < 1.0);
         assert!((a.piece.left() - 970.0).abs() < 1.5);
-        assert_eq!(a.console.top(), 592.0);
+        // r51 faces8: the console 10 taller, the row 10 shorter, the picture where it was.
+        assert_eq!(a.console.top(), 582.0);
         assert_eq!(a.picture.bottom(), 464.0);
+        assert_eq!(a.row.top(), 464.0);
+        assert_eq!(a.row.height(), 118.0);
         assert!((a.picture.width() - 744.0).abs() < 2.0);
     }
 

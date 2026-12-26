@@ -1,2 +1,4 @@
 # Tympanum's own face, Proscenium (round 49, ADR 0190).
 face.tympanum.new = Proscenium
+# r51 faces8: Damping in the polished face's Sound cell (the locale's short form, as make.damping).
+tympanum.damp.short = Damping

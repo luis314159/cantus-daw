@@ -148,6 +148,66 @@ pub(super) fn knob_at(
     size: KnobSize,
 ) {
     let p = Pal::of(s);
+    let kc = pos2(r.center().x, r.top() + s.s(kc_off));
+    let side = s.s(size.diameter() + 6.0);
+    let hit = Rect::from_center_size(kc, vec2(side, side));
+    let KnobIn {
+        resp,
+        pos,
+        origin,
+        n,
+        u,
+    } = knob_input(app, ui, track, spec, hit, key, label, num);
+    let st = State::of(&resp, false);
+    with_brush(ui.painter(), |b| {
+        // r45:polish — the name may reach into the gaps either side of its cell (centred, its
+        // neighbours' names are shorter than their cells): «Amortiguación» read
+        // «Amortiguac…» in a snare's four cells at 100 % (ADR 0175 rule 3).
+        let lr =
+            Rect::from_min_size(r.min, vec2(r.width(), s.s(16.0))).expand2(vec2(s.s(7.0), 0.0));
+        words(
+            b,
+            s,
+            label,
+            lr,
+            Align2::CENTER_CENTER,
+            11.0,
+            W::Regular,
+            p.ink2,
+        );
+        knob::paint(b, kc, s, st, &KnobLook::new(size, pos, origin));
+        let vr = Rect::from_min_size(
+            pos2(r.left(), kc.y + s.s(val_off)),
+            vec2(r.width(), s.s(18.0)),
+        );
+        value_words(b, s, &p, vr, &n, &u, Align2::CENTER_CENTER);
+    });
+}
+
+/// What a knob's gesture leaves for its drawing: the answer, the value's place along the
+/// travel and the default's, the value's words.
+pub(super) struct KnobIn {
+    pub resp: egui::Response,
+    pub pos: f32,
+    pub origin: f32,
+    pub n: String,
+    pub u: String,
+}
+
+/// A knob's gesture over `hit`, shared by the cards and the new face (r51 faces8): `key`
+/// dragged up and down, one undo step a drag; double-click its default; its menu and the
+/// learn mode as every instrument's knob (ADR 0062).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn knob_input(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    hit: Rect,
+    key: &str,
+    label: &str,
+    num: Num,
+) -> KnobIn {
     let bound = spec.kind.param(key).is_some();
     let (min, max, default) = match spec.kind.param(key) {
         Some(i) => (i.min, i.max, i.default),
@@ -155,9 +215,6 @@ pub(super) fn knob_at(
     };
     let v = num.value(spec, key);
     let pos = ((v - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-    let kc = pos2(r.center().x, r.top() + s.s(kc_off));
-    let side = s.s(size.diameter() + 6.0);
-    let hit = Rect::from_center_size(kc, vec2(side, side));
     let resp = ui.interact(
         hit,
         ui.id().with(("tymp-knob", track.0, key)),
@@ -186,31 +243,14 @@ pub(super) fn knob_at(
     }
     let (n, u) = num.text(v);
     let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
-    let st = State::of(&resp, false);
-    with_brush(ui.painter(), |b| {
-        // r45:polish — the name may reach into the gaps either side of its cell (centred, its
-        // neighbours' names are shorter than their cells): «Amortiguación» read
-        // «Amortiguac…» in a snare's four cells at 100 % (ADR 0175 rule 3).
-        let lr =
-            Rect::from_min_size(r.min, vec2(r.width(), s.s(16.0))).expand2(vec2(s.s(7.0), 0.0));
-        words(
-            b,
-            s,
-            label,
-            lr,
-            Align2::CENTER_CENTER,
-            11.0,
-            W::Regular,
-            p.ink2,
-        );
-        let origin = ((default - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-        knob::paint(b, kc, s, st, &KnobLook::new(size, pos, origin));
-        let vr = Rect::from_min_size(
-            pos2(r.left(), kc.y + s.s(val_off)),
-            vec2(r.width(), s.s(18.0)),
-        );
-        value_words(b, s, &p, vr, &n, &u, Align2::CENTER_CENTER);
-    });
+    let origin = ((default - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
+    KnobIn {
+        resp,
+        pos,
+        origin,
+        n,
+        u,
+    }
 }
 
 /// A number SemiBold 12 in ink 1 and its unit Regular 10 in ink 3 after it, aligned in `r`.

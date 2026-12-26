@@ -14,6 +14,12 @@ use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 
 /// Points a piece's inch is drawn in, at 100 % and full size.
 pub const PER_INCH: f32 = 3.08;
+/// r51 faces8: a piece's name and its key, at 100 % (none under 11).
+const NAME: f32 = 12.5;
+const KEY: f32 = 11.0;
+/// The discs' centres under the row's top, at 100 %: one line (the board's), 10 higher than
+/// round 49's bow so the console below has the 10 it took.
+const DISC_Y: f32 = 44.0;
 /// The widest and tightest room between two columns, at 100 %.
 const GAP: f32 = 15.5;
 /// The sizes tried, widest first: (share of full size, least gap).
@@ -99,8 +105,8 @@ pub fn pieces(
                 .iter()
                 .zip(&kw.keys)
                 .map(|(name, kt)| {
-                    let name = super::iu::width(ui, s, name, 12.0, W::SemiBold);
-                    let kt = super::iu::width(ui, s, kt, 10.0, W::Regular);
+                    let name = super::iu::width(ui, s, name, NAME, W::SemiBold);
+                    let kt = super::iu::width(ui, s, kt, KEY, W::Regular);
                     name.max(kt)
                 })
                 .collect();
@@ -134,9 +140,8 @@ pub fn pieces(
             let lit = lk.piece == pd.index;
             let sounding = lk.held.is_some() && lk.hit.is_some_and(|h| h.0 == pd.index);
             let (name, kt) = (&kw.names[i], &kw.keys[i]);
-            // The lip bows down to the middle, and the discs follow it.
-            let u = ((tr.center().x - r.center().x) / (r.width() * 0.5)).clamp(-1.0, 1.0);
-            let cy = row.top() + (45.0 + 13.0 * (1.0 - u * u)) * s.k;
+            // r51 faces8 — the discs on one line (the board's), clear of the lip's bow.
+            let cy = row.top() + DISC_Y * s.k;
             let rad = pd.diameter / 2.54 * PER_INCH * fitted.size * s.k * 0.5;
             let c = pos2(tr.center().x, cy);
             with_brush(ui.painter(), |b| {
@@ -165,10 +170,12 @@ pub fn pieces(
                     b.circle(at, s.s(6.0), Fill::Solid(s.t.device_ground));
                     b.circle(at, s.s(4.5), Fill::Solid(p.play));
                 }
-                let below = c.y + rad + s.s(11.0);
+                // The name's baseline 15 under the disc (17 for the chosen one, clear of its
+                // ring), the key's 13 under the name's.
+                let base = c.y + rad + s.s(if lit { 17.0 } else { 15.0 });
                 let nr = Rect::from_center_size(
-                    pos2(c.x, below + s.s(3.0)),
-                    vec2(tr.width() + s.s(8.0), s.s(16.0)),
+                    pos2(c.x, base - NAME * 0.36 * s.k),
+                    vec2(tr.width() + s.s(8.0), s.s(17.0)),
                 );
                 super::iu::words(
                     b,
@@ -176,13 +183,13 @@ pub fn pieces(
                     name,
                     nr,
                     Align2::CENTER_CENTER,
-                    if lit { 12.0 } else { 11.5 },
+                    NAME,
                     W::SemiBold,
                     if lit { p.accent } else { p.ink1 },
                 );
                 let kr = Rect::from_center_size(
-                    pos2(c.x, nr.center().y + s.s(14.0)),
-                    vec2(tr.width() + s.s(8.0), s.s(14.0)),
+                    pos2(c.x, base + s.s(13.0) - KEY * 0.36 * s.k),
+                    vec2(tr.width() + s.s(8.0), s.s(15.0)),
                 );
                 super::iu::words(
                     b,
@@ -190,7 +197,7 @@ pub fn pieces(
                     kt,
                     kr,
                     Align2::CENTER_CENTER,
-                    10.0,
+                    KEY,
                     W::Regular,
                     if lit { p.ink2 } else { p.ink3 },
                 );
