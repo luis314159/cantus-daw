@@ -223,19 +223,13 @@ fn scene(
     let ss = c.s.scaled(m.tk).function(Function::Source);
     let sd = super::face::on_display(&ss);
     let (fs, tele) = (settings(c.spec), app.inst_telemetry());
-    // The camera keeps its margins in points: the same ones at every scale framed the
-    // instrument smaller in a small window. The board's, at this window's scale.
-    let mut frame = crate::scene::bowed_draw::frame_for(d.size() / m.k);
-    frame.inset = frame.inset.map(|v| v * m.k);
     let hold = d.shrink(sd.s(4.0));
     let resp = draw::drag(app, ui, c.track, hold, "picture", false);
     // Double-clicked: the contact and the force back to the middle.
     if resp.double_clicked() {
         bow_home(app, c.track, &["bow.pos", "bow.force"], "scene");
     }
-    crate::scene::framed(frame, || {
-        draw::paint(app, ui, c.track, &fs, &tele, d, &sd);
-    });
+    draw::paint(app, ui, c.track, &fs, &tele, d, &sd);
     with_brush(&ui.painter_at(d), |b| super::face::cover(b, d, &sd));
     hits.caption = caption(app, ui, c, d);
     hits.picture = d;

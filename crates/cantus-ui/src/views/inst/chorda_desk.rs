@@ -158,8 +158,7 @@ pub fn view(
 /// The piano in its room, in a lacquered frame with a gold hairline round the picture. The
 /// picture, its menus and its lid are the scene's own card, drawn at the board's place and
 /// size ([`scene::scene_card_in_a_row`]): only its picture shows, the frame and the title
-/// are the desk's. The piano is framed for the board's picture: the scene's insets are
-/// points of it, scaled with it, so it takes the same share of the picture at every scale.
+/// are the desk's. The scene frames the piano at the same share of the picture at every scale.
 fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     let (m, p) = (c.m, c.p);
     let k = m.k;
@@ -186,11 +185,7 @@ fn framed(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits) {
     let layer = ui.layer_id();
     let first = ui.ctx().graphics_mut(|g| g.entry(layer).next_idx());
     ui.set_clip_rect(picture.intersect(clip));
-    let mut frame = crate::scene::compose::PIANO_FRAME;
-    frame.inset = frame.inset.map(|v| v * k);
-    crate::scene::framed(frame, || {
-        scene::scene_card_in_a_row(app, ui, c.track, c.spec, whole, &s, busy.as_deref());
-    });
+    scene::scene_card_in_a_row(app, ui, c.track, c.spec, whole, &s, busy.as_deref());
     ui.set_clip_rect(clip);
     // The card's title falls outside the clip: its words go, so nothing (a screen reader's
     // probe, a test) reads the title twice.
