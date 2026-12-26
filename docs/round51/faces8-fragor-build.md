@@ -1,0 +1,72 @@
+# Round 51, faces batch 8 — Fragor «Cabezal», polished: the build
+
+**Branch:** `r51/f8-fragor` (worktree `C:\projects\daw-r51\f8-fragor`). Written without cargo; the
+batch-6 build compiles, tests and shoots it.
+
+**The measure:** `docs/round51/faces8/fragor-A*.png`, `tools/design/r51faces8/fragor.py`, the
+«Fragor» section of `docs/round51/faces8.md`.
+
+Only the head changed. The pedalboard (rug, cables, pedals, tapes), the brass default, the oxblood
+head, the In/Out ends off by default and the rug and covering at half strength are as built in
+round 49.
+
+## What was built, note by note
+
+| The board's note | Where | What the code does |
+|---|---|---|
+| The strip is 104 px tall, the glass gives 22 px, the case grows 10 px into the rug's empty top edge (`fragor_amp.rs` map) | `fragor_amp.rs` | New constants: `CASE_BOTTOM` 350 (was 340), `PANEL_TOP` 236, `PANEL_H` 104 (was 258 … 332), `GLASS_BOTTOM` 228 (was 252). The case, the piping and the lower chromed corners follow `CASE_BOTTOM`. `fragor_choice.rs` starts the board under the head at `CASE_BOTTOM` (was 344). The rug stays at 356. |
+| The glass gives its 22 px | `fragor_glass.rs` | The pane runs 66 … 228. The cycle's plot is 100 … 204 (was 94 … 222). The valves stand 96 … 204: wall top 113, dome top 96, base 204, socket 201 … 210, column foot 198. The dB scale's 0/−72 are at 112/196 (were 108/217). The numbers and the cycle's legend sit on one line under both halves (218/221). The pane's divider, glint and glow follow. |
+| The four pointer knobs (`fragor_panel.rs` `head_knob`) at 1.35× on a new round bakelite collar, 39 px visible; name at +14, knob at +56, value at +98; the notch 7 px clear of the name | `fragor_panel.rs` | `Chicken` gains `px`, `scale` and `collar`. `PANEL_KNOB`: the panel's whole height, name centre +9.5 (its baseline +14), knob +56, value centre +93.5 (its baseline +98), 12.5 pt, scale 1.35, collar on. `head_knob` draws everything at `scale`. Its dots grow 0.85× and its strokes 0.9× of that, as the board's. The notch is 24 … 25.5 (it ends at 257.6, 7.6 pt under the name's baseline 250). The collar is a 14.5 × scale disc (39 pt) with its shadow, a black rim, an inner ring and the pivot's hub. `END_KNOB` (the ends' units on the rug) keeps scale 1, no collar, the round-49 drawing to the pixel. Gate 232, Input 304 (was 302), Mix 812, Output 888. |
+| Scales at 11–11.5 px | panel, glass, ends | The meters' −60/−30/0 are 11.5 (mono at 500). The harmonics' dB scale is 11. The ends' needle scale is 11 (was 10). Names and values are 12.5. |
+| The strip's lower brass a step lighter, the units' ink darker: units and scales 4.56:1, values 5.81:1; theme or skin palette entries, no literal colours | `kit/skin/fragor_head.rs` | `Panel` gains `value` and `dim`. Brass's lower end is hsl(41.9, 0.403, 0.533), the board's #b89b58 (it was hsl 41.0 0.398 0.518). Values: hsl(32.3, 0.394, 0.129), the board's #2e2214, 5.81:1. Units and scales: hsl(36.6, 0.441, 0.182), #43331a, 4.56:1. Names keep `ink`, 6.8:1 on the lower end and 9.9:1 on the top. Nickel gets the same three steps in its blue-grey (value 5.85:1, units 4.71:1). `panel_style` gives the kit's cell `text` = value and `text_dim` = units. The knobs' and meters' units are set through `kit::text::with_unit_ink`. New collar colours: `COLLAR_TOP`, `COLLAR_RING`, `HUB`, `HUB_EDGE`; the collar's foot is `KNOB_BOTTOM`. The skin test checks every step on both ends of both metals and that the steps stay in order. |
+| The glass legend «shapes the sound» (es «dan forma al sonido»): the cap and dot mark the strongest three harmonics and any within 6 dB of the strongest, the code's rule | `fragor_glass.rs` | The legend runs right to left from x 1072, over the scale. First the new words with a cap-and-dot mark drawn like a valve's (2 pt cap, 2.4 pt dot, in `light`), then Even and Odd as before. The rule itself is unchanged (`dominant`). |
+| The cycle's zero line | `fragor_glass.rs` | The middle line is drawn a step stronger than the graticule (grid mixed 23 % toward the label ink, the board's #3d3022 → #5a4630), and named «0» at its left, 11 pt. |
+| The wordmark ends 12 px before its separator | `fragor_panel.rs` `nameplate` | The jewel is at 368 (was 364), on the panel's middle row (290). The wordmark is right-anchored at jewel + 96 = 464, 12 pt before the rule at 476. Its size fits it to the place the board gives it (jewel + 18 … + 96), clamped 27 … 30 pt, so it never shrinks below the board's 27. The swash under it grows with it. |
+| The nickel panel and the ends inherit the same strip | panel, ends | The nickel panel is the same metal at 236/104. With the ends on, the narrower panel (240 … 900) and its two cloth wings also take 236/104: screws 10 pt in, the weave rows by the same rule. The slide, toggle and nameplate keep their x. |
+
+The strip's other parts, by the board's coordinates:
+- **Meters:** 18 pt in from both ends of the panel (54 … 176 and 962 … 1086; the Out meter was 960 … 1078). The word and the reading on one line (261.5). The reading is 12.5 mono at 600 in the value ink, its «dBFS» a size down in the units' ink. The well is 22 pt. Twenty 12-pt LEDs. The scale is on 318.
+- **Slide:** the name on the knobs' names' line. A 22-pt track, a 34-pt handle. The rates at 12.5: the chosen one mono at 600 in the names' ink and underlined, the others mono at 500 in the units' ink.
+- **Toggle:** a 13-pt chrome boss on 291 with the longer lever of the board. Stereo/Mono at ∓26 on 290.5, 12.5: the chosen side in the names' ink, the other in the units'.
+- **Rules:** 192, 344 (was 342), 476, 764, 936, 14 pt short of the panel's edges.
+
+## The earlier batches' lessons, as applied
+
+- **Signs (3):**
+  - The head's In and Output values are now «+0.0 dB» / «−3.5 dB» (`db_unit`, through `modfx::db_pill`). The default readout wrote a hyphen.
+  - The gate's value uses a true minus, Classic included.
+  - The meters' readings and scales, the cycle's level, the harmonics' dB scale and the ends' needle meters and readings all use U+2212.
+- **Units (8):** the head's Mix value is «100 %» (`pct_unit`), so the kit sets the unit 3.5 pt after its number, a size down, in the units' ink. Classic keeps «100%».
+- **Text (7):** nothing on the head is under 11 px, a value's unit included. A unit is set at Label 11 × px / Value 12, so every value carrying a unit is at least 12 pt: the cycle's level («−12 dBFS») and the ends' values and readings were raised from 11 to 12.
+- **Bypass (6):** unchanged. The meters fall to «–» and the peak dot goes when the telemetry stops. The cycle and the harmonics are a computed picture of the circuit, not a reading.
+- **The kit (8):** values in mono at 600 (`Type::Value`, the kit's `mono_semibold`), scales and unchosen steps in mono at 500 (`Type::Scale`, `mono_strong`). No literal colours, no stock widgets, no `FontId::new`.
+
+## Strings added
+
+| Key | en | es |
+|---|---|---|
+| `face.fragor.shapes` | shapes the sound | dan forma al sonido |
+
+Both are in `locales/areas/face_fragor.{en,es}.txt`.
+
+## What I could not verify without a build
+
+- **Compilation and clippy.** I read every API I call (`Brush::circle/circle_stroke/radial`, `kit::text::{measure_face, with_unit_ink}`, `Face`, `Weight`, `Cell::format`, `modfx::db_pill`). rustfmt passes with the repository's config.
+- **The vertical placement of words by `CENTER_CENTER`.** I assumed the galley's centre is near the cap's centre, as round 49's places imply (today's name at centre 266 reads with its baseline near 270). Each row's centre is the board's baseline minus 0.375 em. A shot should confirm the names' baseline at 250 and the values' at 334 (6 pt above the panel's foot, as on the board).
+- **The wordmark's fitted size.** It depends on Plex Condensed SemiBold's width at 27 pt (about 72 pt expected, so about 29 pt after fitting). If the board's look is wanted at exactly 27 pt, set `MARK_PX.1` to 27: the word then stays right-anchored at 464.
+- **The collar's look.** It is a vertical gradient (`Fill::V`), not the board's off-centre radial. A radial would be clipped to a square by `Brush::radial`.
+- **At 125 %:** the notch-to-name clearance (7.6 pt at 100 %) scales with the window.
+- **`check_titles.py` and the display checker:** not run (they need shots).
+- **The ends' units on the rug:** they now draw values in the value ink and units in the units' ink, at 12 pt. I checked this only by reading.
+
+## The end-to-end cases (`crates/cantus-ui/tests/fragor_face.rs`)
+
+- `the_head_keeps_every_control_and_the_face_is_the_users` (on `CantusApp::assemble`):
+  - the knob drags move to the new centres (y 292; Input at x 304);
+  - the slide is clicked on its track (y 290), the toggle on its words' line (y 291).
+- `the_head_paints_in_every_state`: the glass's new legend is among the words required in both languages: «shapes the sound» and «dan forma al sonido».
+- New: `the_polished_head_reads`. Run in en and es, brass and nickel, with and without the ends, at 100 % and 200 %. For every word on the head (under the header, above the case's foot at 350):
+  - set at 11 pt or more, units included;
+  - no hyphen before a digit;
+  - no word's rectangle over another's;
+  - and the legend is painted.
