@@ -1,7 +1,8 @@
 """Round 51's second batch of faces in code: each approved board's palettes as Rust data
 (`crates/cantus-ui/src/kit/skin/boards_<unit>.rs`), so the painters name no colour.
 
-    python tools/design/r51faces2/gen_rust2.py aula anulus translatio phasis delay speculum discrimen nitor
+    python tools/design/r51faces2/gen_rust2.py aula anulus translatio phasis speculum discrimen nitor
+    python tools/design/r51faces2/gen_rust2.py --from r51polish delay
     python tools/design/r51faces2/gen_rust2.py --from r51faces3 flexus saltus exemplar porta tonus culmen
 
 The rules are the first batch's (`tools/design/r51faces/gen_rust.py`): every board script
@@ -54,10 +55,14 @@ EXTRA = {
                    tag_val="#fff3e4", readout="#ffd2a0", pane="#120c08", pointer="#f4eee8",
                    pointer_dim="#a89c92", heat0="#080706", heat1="#1e1008", heat2="#4a260d",
                    heat3="#a8581e", heat4="#ffcc92", legend0="#100c08"),
-    "delay": dict(black="#000000", white="#ffffff", index="#e9e4e4", nickel0="#e8e4e2",
-                  nickel1="#8e8789", nickel2="#5b5456", trim0="#d9d4d2", trim2="#4a4446",
-                  bezel_deep="#050203", glass_hi="#1c0b0e", chip="#2a0f14", rock_lit="#ffb3bd",
-                  paddle0="#3a2a2e", paddle1="#120a0c", legend_bg="#1d0a0e"),
+    # The polished board (`--from r51polish delay`).
+    "delay": dict(black="#000000", white="#ffffff", index="#f7f1ea", band0="#f3efed", band1="#9a9294",
+                  band2="#4d4649", trim0="#e4dfdd", trim1="#928a8c", trim2="#474043", trim_line="#8a7477",
+                  bezel0="#0b0506", bezel1="#2b1d20", paddle0="#4a353a", paddle1="#2b1b1f", paddle2="#1c1114",
+                  screw_slot="#1a1214", cool="#e79a7c", cool_lit="#ffb59a", oxide_lit="#c88f78",
+                  trace_cut="#1c0d0a", back="#e2606f", back_lit="#ff9aa7", heard="#d8c6c4", heard_lit="#fff6f3",
+                  head0="#fff3f1", head1="#c9a9a8", head_off0="#c9c1c1", head_off1="#6d6466", head_gap="#2a1518",
+                  meter="#090304"),
     "speculum": dict(black="#000000", white="#ffffff", bar_ground="#1a2412", meter_lo="#4f7a1c",
                      sheen="#cfe8a0", heat_mid="#2a4212", pill_off="#cfd6c6", paper_well="#f6f8f2"),
     "discrimen": dict(black="#000000", white="#ffffff", divide="#c9d3d4", bracket="#ffd6f0",
@@ -160,6 +165,10 @@ EXTRA = {
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
 LISTS = ("multiplex",)
+# The units whose boards keep shared colours in tuples (Delay's OXIDE): `oxide0` …
+TUPLES = ("delay",)
+# What a board draws of the window's own frame, not of the face: left out.
+FRAME = {"delay": ("BAR", "FOOT", "SHELL_INK", "SHELL_DIM", "SHELL_WELL", "SHELL_EDGE")}
 # The units whose boards set their room's colours with `use(theme)` beyond `THEMES` (Lamina's
 # glass and modulation violet): read after `use(room)`, room by room.
 ROOM_USE = ("lamina", "gravis", "unda")
@@ -204,6 +213,9 @@ def gen(unit):
               if k.isupper() and is_hex(v) and k not in SKIP}
     if unit in LISTS:
         shared.update({k: v for k, v in vars(mod).items() if k.isupper() and k not in SKIP and listed(v)})
+    if unit in TUPLES:
+        shared.update({k: v for k, v in vars(mod).items()
+                       if k.isupper() and isinstance(v, tuple) and v and all(is_hex(c) for c in v)})
     rooms = []
     for room in ROOMS:
         if unit in ROOM_USE:
@@ -214,7 +226,8 @@ def gen(unit):
         for k, v in shared.items():
             flat(k, v, cols, nums)
         for k, v in mod.THEMES[room].items():
-            flat(k, v, cols, nums)
+            if k not in FRAME.get(unit, ()):
+                flat(k, v, cols, nums)
         for k, v in EXTRA.get(unit, {}).items():
             cols.setdefault(k, v)
         rooms.append((room, cols, nums))
