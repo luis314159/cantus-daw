@@ -95,8 +95,11 @@ or the switch goes off. Decode off the UI thread; fade in over 300 ms when ready
 
 ## 3. When it shows
 
-Paint order: lanes' ground and row shades, **light**, grid, clips, automation, selection,
-playhead. Arrangement only: never the piano roll, the mixer or a dock.
+Paint order: lanes' ground, row shades, the veil past the song's end, grid, **light**, clips,
+automation, selection, drop hint, playhead. The light goes over the grid, as in the approved
+pictures: each line stays, a little brighter than the light around it, never a dark bar across it.
+The veil does not dull the light: K applies in full on the veiled ground. The light also runs over
+the empty rows below the last track. Arrangement only: never the piano roll, the mixer or a dock.
 
 `e` = the rightmost of: the song's end (the "End" mark); any clip's, automation point's or
 section's end; the recording head; the right end of the time selection or of a clip being dragged;
