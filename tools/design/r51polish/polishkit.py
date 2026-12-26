@@ -172,11 +172,12 @@ def bump(s, base, light, dark, size=200, freq=0.32, amp=0.8, seed=4):
     return f"url(#{pid})"
 
 
-def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, well, edge, caps=True, lamp=None):
+def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, well, edge, caps=True, lamp=None, badge=None, out=None):
     """The window's header (28) and status strip (24) as the code draws them today: fold,
     the unit's lamp, its name, where it sits, the preset well with its star and arrows, power,
     the menu, minimise, close; the status words, the latency and the grip. `bar`, `foot`:
-    fills; `lamp`: the lamp's ground."""
+    fills; `lamp`: the lamp's ground; `badge` (fill, ink, edge): the name on a plate of its own;
+    `out` (word, lit, off): the footer's output meter."""
     w, h = s.w, s.h
     mark = len(s.body)
     s.rect(0, 0, w, HEADER, fill=bar)
@@ -186,7 +187,12 @@ def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, 
     s.path("M28.4,15.6 C29.6,10.6 31.2,10.6 32.5,14 C33.8,17.4 35.4,17.4 36.6,12.4", stroke=acc, sw=1.5,
            extra=' stroke-linecap="round"')
     x = 45
-    if caps:
+    if badge:
+        bw = tw(name.upper(), 12, BARLOW, 600, 0.13) + 16
+        s.rect(x, 5, bw, 18, 3, fill=badge[0], stroke=badge[2], sw=1)
+        s.text(x + 8, 18.2, name, 12, badge[1], BARLOW, 600, track=0.13, upper=True)
+        x += bw + 6
+    elif caps:
         s.text(x, 18, name, 12, ink, BARLOW, 600, track=0.13, upper=True)
         x += tw(name.upper(), 12, BARLOW, 600, 0.13) + 7
     else:
@@ -194,7 +200,9 @@ def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, 
         x += tw(name, 12.5, BARLOW, 600) + 6
     s.text(x, 18.2, where, 12.5, dim, BARLOW, 500)
     # the preset well
-    px, pw = w / 2 - 146, 236
+    end = x + tw(where, 12.5, BARLOW, 500)
+    px = max(w / 2 - 146, end + 26)  # a long name takes from the well's left, as in the code
+    pw = w / 2 + 90 - px
     s.poly([(px - 10, 9), (px - 15, 14), (px - 10, 19)], stroke=ink, sw=1.4)
     s.rect(px, 3.5, pw, 21, 4, fill=well)
     pts = []
@@ -220,9 +228,17 @@ def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, 
     s.rect(0, fy, w, FOOTER, fill=foot)
     s.line(0, fy + 0.5, w, fy + 0.5, edge, 1, cap="butt")
     s.text(16, fy + 16, status, 11.5, ink, BARLOW, 500)
+    if out:
+        ow = 62
+        s.rect(w - 26 - ow, fy + 8, ow, 7, 1.5, fill=well, stroke=out[2], sw=0.8)
+        s.rect(w - 25 - ow, fy + 9, ow * 0.66, 2, 0, fill=out[1])
+        s.rect(w - 25 - ow, fy + 12, ow * 0.62, 2, 0, fill=out[1])
+        s.text(w - 32 - ow, fy + 15.6, out[0], 10.5, ink, BARLOW, 600, "end")
+        w -= ow + 20 + tw(out[0], 10.5, BARLOW, 600)
     lw = tw(latency, 10.5, BARLOW, 600) + 20
     s.rect(w - 26 - lw, fy + 4, lw, 16, 3, fill=well)
     s.text(w - 26 - lw / 2, fy + 15.6, latency, 10.5, ink, BARLOW, 600, "middle")
+    w = s.w
     for d in (8, 4):
         s.line(w - 5 - d, fy + 19, w - 5, fy + 19 - d, dim, 1.2)
     s.body[mark:] = [b.replace("<text ", '<text data-shell="1" ', 1) for b in s.body[mark:]]
