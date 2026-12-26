@@ -263,10 +263,11 @@ impl Workspace {
                             .ok()
                             .map(|l| l.rect)
                             .filter(|r| r.is_positive());
-                        // At its own size, from the corner of the leaf it was drawn in.
+                        // At its own size, the window's frame and tab bar round it, from
+                        // the corner of the leaf it was drawn in.
                         let (size, _) = device::sizes(ctx, key).unwrap_or_default();
                         let at = leaf.map(|l| l.min);
-                        let rect = device::free_spot(ctx, key, size, area, at);
+                        let rect = device::free_spot(ctx, key, size + around(ctx), area, at);
                         self.refloat(pane, rect);
                         device::settle(ctx, key, rect.min);
                     }
