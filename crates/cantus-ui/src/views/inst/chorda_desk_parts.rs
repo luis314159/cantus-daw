@@ -627,7 +627,9 @@ pub(super) fn knob(
     let paint = |b: &mut Brush, _: Rect, s: &Style, st: State, l: &CellLook<'_>| {
         let (v, d) = bd::look(l).map_or((0.0, 0.0), |q| (q.value, q.default));
         knob_paint(b, k, c.p, at, rr, v, d);
-        bd::marks(b, at, rr + 7.0 * k, s, st, l);
+        // The modulation's rings at the board's scale: the kit's are the interface's, and in
+        // a window shrunk to the screen they ran over the names.
+        bd::marks(b, at, rr + 6.2 * k, &s.scaled(0.8 * k), st, l);
         value_well(b, c, well, l.value, st);
     };
     // The well is the cell's last 20 board points of 2r + 38.

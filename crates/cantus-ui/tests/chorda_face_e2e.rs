@@ -17,7 +17,8 @@
 //!   margins, and every download says its size the same way, ending where the rules do.
 //! - The source list switches the model, folds the previous one, filters, scrolls to
 //!   *Install from a file…*, opens the content window, and plays a recorded piano that is on
-//!   disk — whose own microphones the faders then are.
+//!   disk — whose own microphones the faders then are. On a small
+//!   screen, where the letters are larger than the board's, its words are still whole.
 //! - The keyboard plays, and a note the engine plays lights its key; the pedals and the
 //!   dampers follow the player's feet (controllers 64 and 67) through the engine.
 //! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
@@ -67,6 +68,8 @@ struct Rig {
     track: TrackId,
     /// The content folder: each rig's own.
     content: tempfile::TempDir,
+    /// The screen, points.
+    screen: egui::Vec2,
 }
 
 const SIZE: egui::Vec2 = egui::Vec2::new(1700.0, 1100.0);
@@ -96,6 +99,7 @@ impl Rig {
             t: 0.0,
             track,
             content,
+            screen: SIZE,
         };
         // The board's instrument: the demo's concert grand.
         cantus_ui::views::inst::demo_setup(&mut r.app, track, InstrumentKind::Chorda);
@@ -168,23 +172,53 @@ impl Rig {
     }
 
     /// One frame with `events`, the modifiers held first (as egui-winit sends them).
-    fn frame_mods(&mut self, mut events: Vec<egui::Event>, modifiers: egui::Modifiers) {
+    fn frame_mods(&mut self, events: Vec<egui::Event>, modifiers: egui::Modifiers) {
+        self.shapes(events, modifiers);
+    }
+
+    /// [`Self::frame_mods`], and what it painted.
+    fn shapes(
+        &mut self,
+        mut events: Vec<egui::Event>,
+        modifiers: egui::Modifiers,
+    ) -> Vec<egui::epaint::ClippedShape> {
         events.insert(0, egui::Event::ModifiersChanged(modifiers));
         let mut buf = vec![0f32; 800 * 2];
         self.proc_.process(&mut buf, 2);
         self.t += 1.0 / 60.0;
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events,
             ..Default::default()
         };
         let app = &mut self.app;
-        self.ctx
-            .run_ui(input, |ui| app.frame(ui))
-            .textures_delta
-            .clear();
+        let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
+        out.textures_delta.clear();
+        out.shapes
+    }
+
+    /// The words painted in `area` and their ink, those their clip hides left out.
+    fn words(&mut self, area: egui::Rect) -> Vec<(String, egui::Rect)> {
+        fn walk(s: &egui::Shape, clip: egui::Rect, out: &mut Vec<(String, egui::Rect)>) {
+            match s {
+                egui::Shape::Text(t) => {
+                    let ink = t.visual_bounding_rect();
+                    if clip.contains(ink.center()) {
+                        out.push((t.galley.text().to_string(), ink));
+                    }
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for s in self.shapes(Vec::new(), egui::Modifiers::NONE) {
+            walk(&s.shape, s.clip_rect, &mut out);
+        }
+        out.retain(|(_, r)| area.contains(r.center()));
+        out
     }
 
     /// Ctrl+click at `at` (the cell's typing field opens), `text` typed and Enter.
@@ -814,6 +848,69 @@ fn the_four_menus_stand_in_one_row_and_the_groups_keep_their_margins() {
         assert!(gap > 3.5 * r.k(), "{gap}");
     }
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+}
+
+/// On a small screen (a 1080-line one at 200 %) the window is shrunk to fit and its letters
+/// are up to a tenth larger than the board's: the list's words still stand whole, a long
+/// name on two lines, and none on another.
+#[test]
+fn the_source_list_s_words_are_whole_on_a_small_screen() {
+    use cantus_ui::i18n::{set_thread_locale, t, Locale};
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.screen = egui::vec2(960.0, 540.0);
+    for (lang, name) in [
+        (Locale::En, "Accurate-Salamander Grand Piano"),
+        (Locale::Es, "Piano de cola Accurate-Salamander"),
+    ] {
+        set_thread_locale(lang);
+        r.idle(12);
+        assert!(r.k() < 0.7, "{lang:?}: shrunk to the screen: {}", r.k());
+        let list = egui::Rect::from_min_max(r.at(8.0, 104.0), r.at(252.0, 606.0));
+        // To the top, then down the list, a little at a time.
+        let mut seen: Vec<String> = Vec::new();
+        for (delta, times) in [(400.0, 8), (-20.0, 40)] {
+            for _ in 0..times {
+                r.frame(vec![
+                    egui::Event::PointerMoved(list.center()),
+                    egui::Event::MouseWheel {
+                        unit: egui::MouseWheelUnit::Point,
+                        delta: egui::vec2(0.0, delta),
+                        phase: egui::TouchPhase::Move,
+                        modifiers: Default::default(),
+                    },
+                ]);
+                r.idle(4);
+                let words = r.words(list);
+                for (i, (word, at)) in words.iter().enumerate() {
+                    for (other, by) in &words[i + 1..] {
+                        let both = at.intersect(*by);
+                        let over = both.width() > 0.5 && both.height() > 0.5;
+                        assert!(!over, "{lang:?}: {word:?} {at:?} on {other:?} {by:?}");
+                    }
+                }
+                seen.extend(words.into_iter().map(|(word, _)| word));
+            }
+        }
+        // Whole: the only words that end in an ellipsis are the keys' own.
+        let keys = ["chorda_source.choose_mics", "chorda_source.install_file"].map(t);
+        for word in &seen {
+            let cut = word.ends_with('\u{2026}') && !keys.contains(word);
+            assert!(!cut, "{lang:?}: {word:?} cut");
+        }
+        let line = |words: &str| seen.iter().any(|w| w == words);
+        let two = |words: &str| {
+            words
+                .match_indices(' ')
+                .any(|(i, _)| line(&words[..i]) && line(&words[i + 1..]))
+        };
+        assert!(line(name) || two(name), "{lang:?}: {name} whole: {seen:?}");
+        assert!(line("Ivy Audio \u{b7} Steinway B"), "{lang:?}: {seen:?}");
+        let note = t("chorda_source.modelled_note");
+        let short = t("chorda_source.modelled_note.short");
+        assert!(line(&note) || line(&short), "{lang:?}: {seen:?}");
+    }
+    set_thread_locale(Locale::En);
 }
 
 #[test]

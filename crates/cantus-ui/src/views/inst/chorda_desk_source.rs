@@ -8,7 +8,7 @@
 //! scrolls under a fade.
 
 use super::parts::{
-    fit_word, hair, heading, id, key_ground, lacquer, press, put, put_within, sans, tw, Cx,
+    fit_word, hair, heading, id, key_ground, lacquer, lines, press, put, put_within, sans, tw, Cx,
 };
 use super::{Face, Hits};
 use crate::app::CantusApp;
@@ -36,15 +36,31 @@ const END: f32 = Y + H - 40.0;
 const LEFT: f32 = X + 16.0;
 const RIGHT: f32 = X + W - 14.0;
 
+/// How far a name's second line is under its first.
+const LINE: f32 = 15.0;
+
+/// A piano's name on its row, whole: on one line, or on two where the letters are larger
+/// than the board's (a window shrunk to the screen) or the name is long.
+fn name_lines(ctx: &egui::Context, c: &Cx<'_>, name: &str) -> Vec<String> {
+    let bold = sans(12.0, c.p.ink, true);
+    let mut said = lines(ctx, c, &bold, name, RIGHT - LEFT);
+    if said.len() > 2 {
+        said = vec![said[0].clone(), said[1..].join(" ")];
+    }
+    said
+}
+
 /// How tall a row is, board points.
-fn height(row: &Row) -> f32 {
+fn height(ctx: &egui::Context, c: &Cx<'_>, row: &Row) -> f32 {
+    let more = |name: &str| LINE * name_lines(ctx, c, name).len().saturating_sub(1) as f32;
     match row {
         Row::Section(Section::Modelled) => 28.0,
         Row::Section(Section::Recorded) => 44.0,
         Row::Section(Section::Own) => 34.0,
         Row::Model(_) => 46.0,
         Row::Previous => 28.0,
-        Row::Piano(_) | Row::Manual(_) => 52.0,
+        Row::Piano(e) => 52.0 + more(&e.name),
+        Row::Manual(i) => 52.0 + more(MANUAL[*i].0),
         Row::InstallFile => 60.0,
     }
 }
@@ -59,7 +75,9 @@ pub(super) fn column(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &
     });
     tabs(ui, c, face);
     let rows = list::rows(app, face.filter);
-    let content: f32 = rows.iter().map(height).sum();
+    let ctx = ui.ctx().clone();
+    let tall: Vec<f32> = rows.iter().map(|row| height(&ctx, c, row)).collect();
+    let content: f32 = tall.iter().sum();
     let most = (content - (END - TOP)).max(0.0);
     let view = m.r(X + 4.0, TOP, W - 8.0, END - TOP);
     if ui.rect_contains_pointer(view) {
@@ -75,8 +93,7 @@ pub(super) fn column(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &
     child.set_clip_rect(view.intersect(ui.clip_rect()));
     let choice = current_choice(c.spec);
     let mut y = TOP - face.scroll;
-    for row in &rows {
-        let h = height(row);
+    for (row, h) in rows.iter().zip(tall) {
         if y + h > TOP && y < END {
             draw(app, &child, c, &mut face.hits, y, row, &choice);
         }
@@ -266,7 +283,10 @@ fn section(ui: &egui::Ui, c: &Cx<'_>, y: f32, which: Section) {
             b.segment(q(0.0, 3.0), q(14.0, 3.0), k, p.dim, false);
             let word = t("chorda_source.modelled");
             put(b, c, name, (X + 34.0, base), Align2::LEFT_CENTER, &word);
-            let word = t("chorda_source.modelled_note");
+            // The note whole beside the name, or its short form (Spanish, in a small window).
+            let ctx = b.ctx().clone();
+            let room = W - 14.0 - 34.0 - 8.0 - tw(&ctx, c, &name, &word);
+            let word = fit_word(&ctx, c, &note, "chorda_source.modelled_note", room);
             let at = (X + W - 14.0, base);
             put(b, c, note, at, Align2::RIGHT_CENTER, &word);
         }
@@ -517,7 +537,9 @@ fn key(
     resp.clicked()
 }
 
-/// A piano's row: the hairline over it, its ground, its name whole, the line under it.
+/// A piano's row: the hairline over it, its ground, its name whole, the line under it. Its
+/// response, its place, and where what stands under a name of one line starts from (its
+/// `y`, a line down when the name takes two).
 #[allow(clippy::too_many_arguments)]
 fn item(
     ui: &egui::Ui,
@@ -529,34 +551,45 @@ fn item(
     room: f32,
     on: bool,
     tip: &str,
-) -> (egui::Response, Rect) {
+) -> (egui::Response, Rect, f32) {
     let (m, p) = (c.m, c.p);
-    let r = m.r(X + 8.0, y + 3.0, W - 16.0, 47.0);
+    let said = name_lines(ui.ctx(), c, name);
+    let down = LINE * said.len().saturating_sub(1) as f32;
+    let r = m.r(X + 8.0, y + 3.0, W - 16.0, 47.0 + down);
     let resp = press(ui, id(c.track, ("row", salt)), r, name, tip);
     let st = State::of(&resp, on);
     with_brush(ui.painter(), |b| {
         if !on {
             b.segment(m.p(X + 14.0, y), m.p(X + W - 14.0, y), m.k, hair(p), false);
         }
-        ground(b, c, (y + 3.0, 47.0), on, st);
+        ground(b, c, (y + 3.0, 47.0 + down), on, st);
         let bold = sans(12.0, p.ink, true);
-        put_within(b, c, bold, (LEFT, y + 18.0), RIGHT - LEFT, name);
+        for (i, line) in said.iter().enumerate() {
+            let at = (LEFT, y + 18.0 + LINE * i as f32);
+            put_within(b, c, bold, at, RIGHT - LEFT, line);
+        }
         if !about.is_empty() {
             let dim = sans(11.0, p.dim, false);
-            put_within(b, c, dim, (LEFT, y + 36.0), room, about);
+            put_within(b, c, dim, (LEFT, y + 36.0 + down), room, about);
         }
     });
-    (resp, r)
+    (resp, r, y + down)
 }
 
 /// A piano one gets from its author's page by hand.
 fn manual(app: &mut CantusApp, ui: &egui::Ui, c: &Cx<'_>, hits: &mut Hits, y: f32, i: usize) {
     let (name, what, page) = MANUAL[i];
-    let word = t("chorda_source.open_page");
     let tip = t("chorda_source.tip.manual");
-    let room = RIGHT - LEFT - 8.0 - key_width(ui.ctx(), c, &word, Mark::None);
+    // The key's words give way to the line beside them, which is whole: *Open page* or *Open*.
+    let ctx = ui.ctx();
+    let about = tw(ctx, c, &sans(11.0, c.p.dim, false), what);
+    let beside = |word: &str| RIGHT - LEFT - 8.0 - key_width(ctx, c, word, Mark::None);
+    let mut word = t("chorda_source.open_page");
+    if about > beside(&word) {
+        word = t("chorda_source.open_page.short");
+    }
     let salt = format!("page.{i}");
-    let (_, r) = item(ui, c, y, &salt, name, what, room, false, &tip);
+    let (_, r, y) = item(ui, c, y, &salt, name, what, beside(&word), false, &tip);
     hits.note(format!("row.{name}"), r);
     if key(ui, c, hits, salt, y, &word, Mark::None, &tip) {
         crate::audio_setup::drivers::open_url(page);
@@ -629,7 +662,7 @@ fn piano(
     // The help line says who recorded it whole when the row could not.
     let tip = format!("{full}. {tip}");
     let beside = room(&word, what);
-    let (resp, r) = item(ui, c, y, pack, &e.name, &about, beside, on, &tip);
+    let (resp, r, y) = item(ui, c, y, pack, &e.name, &about, beside, on, &tip);
     hits.note(format!("row.{pack}"), r);
     if resp.clicked() && installed && !on {
         app.chorda_switch(c.track, &SourceChoice::Recorded(e.source.clone()));
