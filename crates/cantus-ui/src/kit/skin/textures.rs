@@ -42,6 +42,10 @@ pub enum Tile {
     /// it. Drawn in points, and light only: how far a texel is from the weave's darkest
     /// thread (0) to its brightest (1), so it is laid over the dark in the bright's colour.
     Twill,
+    /// Round 51: a speaker's cloth as Fluctus's board weaves it — 8 × 8 points, one thread over
+    /// and one under, each lit along its back. Drawn in points and light only, as the twill:
+    /// laid over the thread's shade in the colour of its light.
+    Cloth,
 }
 
 /// The tile's size in texels (physical pixels) — the speck's at 1 pixel a point.
@@ -50,6 +54,7 @@ fn size(t: Tile) -> (usize, usize) {
         Tile::Wood | Tile::Varnished => (256, 128),
         Tile::Speck => (SPECK_PT as usize, SPECK_PT as usize),
         Tile::Twill => (TWILL_PT as usize, TWILL_PT as usize),
+        Tile::Cloth => (CLOTH_PT as usize, CLOTH_PT as usize),
         _ => (128, 128),
     }
 }
@@ -65,6 +70,10 @@ const SPECK_P: f32 = 0.225;
 const TWILL_PT: f32 = 20.0;
 const THREAD_PT: f32 = 5.0;
 
+/// The cloth's period and one thread's width, in points.
+const CLOTH_PT: f32 = 8.0;
+const YARN_PT: f32 = 4.0;
+
 /// The tile's size in texels at `ppp` physical pixels a point.
 fn texels(t: Tile, ppp: f32) -> (usize, usize) {
     match t {
@@ -74,6 +83,10 @@ fn texels(t: Tile, ppp: f32) -> (usize, usize) {
         }
         Tile::Twill => {
             let n = (TWILL_PT * ppp).round().max(TWILL_PT * 0.5) as usize;
+            (n, n)
+        }
+        Tile::Cloth => {
+            let n = (CLOTH_PT * ppp).round().max(CLOTH_PT * 0.5) as usize;
             (n, n)
         }
         _ => size(t),
@@ -163,6 +176,40 @@ fn thread(x: f32, y: f32) -> f32 {
         return GROUND;
     }
     across(t, side, top)
+}
+
+/// The cloth's light at texel (x, y) of a tile `w` texels wide: the mean of 3 × 3 samples.
+fn cloth(x: usize, y: usize, w: usize) -> f32 {
+    let step = CLOTH_PT / w as f32;
+    let mut sum = 0.0;
+    for j in 0..3 {
+        for i in 0..3 {
+            let px = (x as f32 + (i as f32 + 0.5) / 3.0) * step;
+            let py = (y as f32 + (j as f32 + 0.5) / 3.0) * step;
+            sum += yarn(px, py);
+        }
+    }
+    sum / 9.0
+}
+
+/// The cloth's light at (x, y) points: a thread down where the cells' sum is even, one across
+/// where it is odd and a quarter less lit; dark in the hair between two.
+fn yarn(x: f32, y: f32) -> f32 {
+    let (c, r) = ((x / YARN_PT) as i32, (y / YARN_PT) as i32);
+    let (fx, fy) = (x - c as f32 * YARN_PT, y - r as f32 * YARN_PT);
+    let (across, middle, top) = if (c + r) % 2 == 0 {
+        (fx, 0.5, 1.0)
+    } else {
+        (fy, 0.45, 0.76)
+    };
+    let t = (across - 0.3) / (YARN_PT - 0.6);
+    if !(0.0..=1.0).contains(&t) {
+        0.0
+    } else if t < middle {
+        top * t / middle
+    } else {
+        top * (1.0 - t) / (1.0 - middle)
+    }
 }
 
 /// A hash of a lattice point to 0…1.
@@ -277,6 +324,7 @@ fn texel(t: Tile, x: usize, y: usize, w: usize, h: usize) -> f32 {
         }
         Tile::Speck => speck(x, y, w),
         Tile::Twill => twill(x, y, w),
+        Tile::Cloth => cloth(x, y, w),
     }
 }
 
@@ -284,7 +332,7 @@ fn texel(t: Tile, x: usize, y: usize, w: usize, h: usize) -> f32 {
 /// do to the colour under it at full strength (`materials::extremes`). Computed once.
 pub fn reach(t: Tile) -> (f32, f32) {
     use std::sync::OnceLock;
-    static REACH: OnceLock<[(f32, f32); 11]> = OnceLock::new();
+    static REACH: OnceLock<[(f32, f32); 12]> = OnceLock::new();
     let all = REACH.get_or_init(|| {
         ALL.map(|t| {
             let (w, h) = size(t);
@@ -303,7 +351,7 @@ pub fn reach(t: Tile) -> (f32, f32) {
 }
 
 /// Every tile.
-pub const ALL: [Tile; 11] = [
+pub const ALL: [Tile; 12] = [
     Tile::Brushed,
     Tile::Tolex,
     Tile::TolexFine, // fx3:tabula
@@ -315,6 +363,7 @@ pub const ALL: [Tile; 11] = [
     Tile::Mesh,
     Tile::Speck,
     Tile::Twill,
+    Tile::Cloth,
 ];
 
 /// The side of the patch a tile is laid in, at least: the tile repeated to fill it, so a
@@ -489,6 +538,33 @@ mod tests {
             assert!(thread(2.5, y) > 0.999, "{y}: {}", thread(2.5, y));
         }
         assert!(thread(2.5, 10.1) < 0.5, "then it goes under");
+    }
+
+    /// The cloth is one over and one under: a thread down and a thread across take turns, the
+    /// one across a quarter less lit; it keeps its 8 points at every density and holds light
+    /// only.
+    #[test]
+    fn the_cloth_is_one_over_one_under_in_points() {
+        for ppp in [1.0f32, 1.25, 1.5, 2.0] {
+            let (w, h) = texels(Tile::Cloth, ppp);
+            assert_eq!((w, h), ((8.0 * ppp) as usize, (8.0 * ppp) as usize));
+            for y in 0..h {
+                for x in 0..w {
+                    let v = cloth(x, y, w);
+                    assert!((0.0..=1.0).contains(&v), "{ppp} {x},{y}: {v}");
+                }
+            }
+        }
+        for (c, r) in [(0, 0), (1, 1)] {
+            let (x, y) = (c as f32 * 4.0, r as f32 * 4.0);
+            assert!(yarn(x + 2.0, y + 0.2) > 0.99, "a thread down is lit whole");
+            assert!(yarn(x + 0.2, y + 2.0) < 0.01, "and dark at its edge");
+        }
+        for (c, r) in [(1, 0), (0, 1)] {
+            let (x, y) = (c as f32 * 4.0, r as f32 * 4.0);
+            let v = yarn(x + 0.2, y + 0.3 + 3.4 * 0.45);
+            assert!((v - 0.76).abs() < 0.01, "a thread across, less lit: {v}");
+        }
     }
 
     #[test]
