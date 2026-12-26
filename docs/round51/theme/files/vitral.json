@@ -1,5 +1,5 @@
 {
- "name": "Vitral",
+ "name": "Stained Glass",
  "dark": true,
  "corner_radius": 4,
  "ink": "#0a0b10",
@@ -119,6 +119,17 @@
   "text.secondary": "#d0c0ae",
   "surface.top_bar": "#430f18"
  },
+ "light": "vitral",
+ "tracks": [
+  "#ffa626",
+  "#22c7d6",
+  "#b07bff",
+  "#2fcf86",
+  "#ff4d63",
+  "#f8e04a",
+  "#5b8cff",
+  "#ff7fae"
+ ],
  "form": {
   "depth": 1.0,
   "roundness": 0.5,

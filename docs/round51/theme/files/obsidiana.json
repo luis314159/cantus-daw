@@ -1,5 +1,5 @@
 {
- "name": "Obsidiana",
+ "name": "Obsidian & Marigold",
  "dark": true,
  "corner_radius": 4,
  "ink": "#070605",
@@ -116,9 +116,19 @@
   "text.primary": "#fbf3e6",
   "text.readout": "#ffa62b",
   "text.readout_secondary": "#e08a2e",
-  "text.secondary": "#c1b9ae",
-  "surface.top_bar": "#1d1a18"
+  "text.secondary": "#c1b9ae"
  },
+ "light": "obsidiana",
+ "tracks": [
+  "#ff9a1f",
+  "#1fcdbd",
+  "#b573ff",
+  "#9ad93f",
+  "#ff5a3c",
+  "#ffd23f",
+  "#5a9bff",
+  "#ff4fa3"
+ ],
  "form": {
   "depth": 1.0,
   "roundness": 0.8,

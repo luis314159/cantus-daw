@@ -116,9 +116,19 @@
   "text.primary": "#eaf6f4",
   "text.readout": "#7cf5bd",
   "text.readout_secondary": "#6cc9ae",
-  "text.secondary": "#b6c9d4",
-  "surface.top_bar": "#012c26"
+  "text.secondary": "#b6c9d4"
  },
+ "light": "aurora",
+ "tracks": [
+  "#4fe59c",
+  "#1fc6dc",
+  "#a583ff",
+  "#dcf6ff",
+  "#ff6f9f",
+  "#b6f2b0",
+  "#4f95ff",
+  "#e67cf0"
+ ],
  "form": {
   "depth": 0.8,
   "roundness": 1.2,

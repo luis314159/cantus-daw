@@ -1,5 +1,5 @@
 {
- "name": "Neon",
+ "name": "Neon Rain",
  "dark": true,
  "corner_radius": 5,
  "ink": "#030405",
@@ -116,9 +116,19 @@
   "text.primary": "#f1f6f8",
   "text.readout": "#35eaff",
   "text.readout_secondary": "#22b6cf",
-  "text.secondary": "#afb9bf",
-  "surface.top_bar": "#121519"
+  "text.secondary": "#afb9bf"
  },
+ "light": "neon",
+ "tracks": [
+  "#ff3fa0",
+  "#1be4ff",
+  "#ae5cff",
+  "#2dfb93",
+  "#ff5a3c",
+  "#d6fb2e",
+  "#3f8cff",
+  "#ffa52e"
+ ],
  "form": {
   "depth": 1.0,
   "roundness": 0.2,

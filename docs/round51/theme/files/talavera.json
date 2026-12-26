@@ -116,9 +116,19 @@
   "text.primary": "#0f2260",
   "text.readout": "#1b3fa8",
   "text.readout_secondary": "#33519f",
-  "text.secondary": "#33477f",
-  "surface.top_bar": "#e9eefa"
+  "text.secondary": "#33477f"
  },
+ "light": "talavera",
+ "tracks": [
+  "#c8500f",
+  "#00788a",
+  "#6b36b0",
+  "#1f7a3c",
+  "#b3271e",
+  "#8a6a00",
+  "#1f4cc4",
+  "#b02d6c"
+ ],
  "form": {
   "depth": 1.0,
   "roundness": 0.6,
