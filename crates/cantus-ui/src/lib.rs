@@ -140,12 +140,14 @@ pub mod tempo_ui;
 pub mod theme;
 pub mod theme_added;
 pub mod theme_family;
+pub mod theme_five; // r51:theme — Vitral, Obsidiana, Talavera, Aurora, Neón
 pub mod theme_graphite;
 pub mod theme_redrawn;
 pub mod theme_slate;
 pub mod theme_slate_lapis;
 pub mod theme_slate_lapis_calm; // r43:polish — the calm room
 pub mod theme_studio_ink;
+pub mod track_colours; // r51:theme — a theme's eight colours for tracks (ADR 0201)
 pub mod transcribe_ui; // r34:transcribe — Convert to MIDI (ADR 0086)
 pub mod verse;
 pub mod video_export; // r35:video — Export video… (ADR 0088)

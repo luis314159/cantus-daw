@@ -101,11 +101,7 @@ fn front_lip(
     }
     let w = (5.0 * s.k).min(key.width() * 0.25);
     let lip = Rect::from_min_max(pos2(key.right() - w, key.top()), key.max);
-    b.rrect(
-        b.snap_rect(lip),
-        rad,
-        Fill::Solid(lip_ink(light.hue, body)),
-    );
+    b.rrect(b.snap_rect(lip), rad, Fill::Solid(lip_ink(light.hue, body)));
 }
 
 /// The keyboard: the bed, the white keys, their depth, the black keys and their shadows,
@@ -354,6 +350,9 @@ mod lip_tests {
                 }
             }
         }
-        assert!(ivory > 0 && ebony > 0, "raw hues under 3:1: {ivory}, {ebony}");
+        assert!(
+            ivory > 0 && ebony > 0,
+            "raw hues under 3:1: {ivory}, {ebony}"
+        );
     }
 }

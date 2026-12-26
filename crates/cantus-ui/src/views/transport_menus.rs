@@ -1096,6 +1096,8 @@ fn view_rows(app: &CantusApp) -> Vec<Row> {
     }
     rows.push(Row::separator());
     rows.push(Row::new("settings.appearance", Do::Appearance));
+    // r51:theme — the tracks in the shown theme's colours (ADR 0201).
+    rows.push(Row::command(M::RecolourTracks).enabled(app.can_recolour_tracks()));
     rows.push(Row::new("menu.settings", Do::Settings));
     // Round 28 (ADR 0052): which groups the top bar shows, and in what order.
     rows.push(Row::new("topbar.customise", Do::Customise));

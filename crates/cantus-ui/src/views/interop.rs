@@ -334,9 +334,15 @@ pub fn import_midi(
         midi::import_commands(app.bus.project(), &import, &place, &mut ids, &track_name)
     };
     app.bus.reserve_ids(next);
-    // The shipped pads, in the interface's language, as a kit made in the app has them.
+    // The shipped pads, in the interface's language, as a kit made in the app has them; and
+    // the look's colours, as a track made in the app takes them (round 51, ADR 0201).
+    let own = app.bus.track_colours();
     for c in &mut built.commands {
         if let Command::InsertTrack { track, .. } = c {
+            let slot = cantus_core::Color::PALETTE
+                .iter()
+                .position(|c| *c == track.color);
+            track.color = slot.map_or(track.color, |i| own[i]);
             if let InstrumentSpec::Pulsus(kit) = &mut track.instrument {
                 for pad in &mut kit.pads {
                     pad.name = crate::app::localized_pad_name(pad);

@@ -1214,6 +1214,7 @@ impl CantusApp {
         crate::kit::fader::set_cap(self.appearance.fader); // r37:finish
         crate::kit::knob_slate::set_desk(self.appearance.knob); // r43:polish
         theme::apply(&t, &ctx);
+        self.apply_track_colours(&t); // r51:theme — what new tracks take (ADR 0201)
         self.appearance_page.system_dark = dark;
     }
 
@@ -3557,7 +3558,7 @@ impl CantusApp {
     // ---- files ----------------------------------------------------------------------
 
     pub fn new_project(&mut self) {
-        self.replace_project(welcome_project());
+        self.replace_project(self.new_in_the_look(welcome_project())); // r51:theme
     }
 
     /// Put `project` on the bus in the open one's place: the one way every replacement

@@ -1151,6 +1151,7 @@ const fn light_only(key: &'static str, paper: Face) -> Tile {
 }
 
 use crate::theme_added as added;
+use crate::theme_five as five;
 use crate::theme_redrawn as redrawn;
 
 /// Every shipped theme on Settings ▸ Appearance (ADR 0111 §2), in groups: round 39's
@@ -1268,6 +1269,15 @@ const GROUPS: [(&str, &[Tile]); 4] = [
                 ("violet_night", added::violet_night_tokens),
                 ("violet_paper", added::violet_paper_tokens),
             ),
+            // Round 51 (ADR 0201): the five with a picture past the song's end.
+            dark_only("look.family.vitral", ("vitral", five::vitral_tokens)),
+            dark_only(
+                "look.family.obsidiana",
+                ("obsidiana", five::obsidiana_tokens),
+            ),
+            light_only("look.family.talavera", ("talavera", five::talavera_tokens)),
+            dark_only("look.family.aurora", ("aurora", five::aurora_tokens)),
+            dark_only("look.family.neon", ("neon", five::neon_tokens)),
         ],
     ),
     (
