@@ -1,6 +1,7 @@
 # ADR 0200 — Tympanum's Spread and Wires are heard
 
-**Status:** accepted (round 51, `tympanum-knobs`; Spread done, Wires in progress) · **Date:**
+**Status:** accepted (round 51, `tympanum-knobs`; Spread done; Wires live on the jazz kit,
+resting on the studio kit) · **Date:**
 2026-12-26 · **Schema:** 108 → 109 on this branch (the integrator renumbers it after the
 window's 109) · **DSP_VERSION:** 26 → 27 · **Extends:** ADR 0124 (Tympanum, the acoustic
 drummer), ADR 0168 (model 7), ADR 0169 (a piece baked), ADR 0039 (files with no schema of
@@ -63,9 +64,22 @@ song, a user preset and a kit saved as one may hold a Wires value that did nothi
    spot every time, like a machine; the default: a steady hand; all the way up: a loose,
    sloppy drummer.* Where Spread is idle (a cymbal, a struck drum, a recorded kit) the face
    draws it out of use and says why.
-6. **Wires** (in progress, same schema): the jazz kit's snare fitted against the reference
-   recordings' snares-off strokes (a local map under `tools/tympanum-fit`, the downloadable
-   kit unchanged); the studio kit only if a transfer passes a bar written before fitting.
+6. **Wires is the jazz kit's snare, measured** (`pulsus_measured_wires.rs`): what the wires
+   add to each band and breakpoint is measured on the jazz snare's own source (Virtuosity
+   Drums, CC0-1.0, its snares-off strokes read through a local map in
+   `tools/tympanum-fit/wires/`; the downloadable kit is unchanged), at four velocities. A
+   stroke's energy is the bare head's plus the wires' share `G`: 1 is the table untouched
+   (the code does not run — to the bit), 0 snares off (measured). Between, and above 1, the
+   laws follow the published direction (Bork, via Fletcher & Rossing §18.13: tighter wires
+   answer only stronger strokes and die sooner; looser ones buzz more, longer, darker); their
+   numbers are **fitted**, said so in the code and the study. The head's modes are the
+   table's in every state.
+7. **The studio kit's Wires rests.** Its source has no snares-off strokes, so a transfer was
+   tried under a bar written before any fit: predict VSCO 2's snare-off from the jazz pair
+   and compare with its real recording. The overall error (7.3 dB) beat the spread between
+   adjacent dynamics (9.1 dB), but the 2–4 kHz octave missed by −6.7 dB against a 3 dB bar,
+   so it fails (`wires-transfer.json`). The face draws Wires out of use on the studio snare
+   and says why; every drum but the jazz snare ignores the control.
 
 ## Consequences
 
@@ -79,12 +93,19 @@ song, a user preset and a kit saved as one may hold a Wires value that did nothi
   the controls looked normal until round 51 — and removing a user's lane is worse than the
   rare change).
 - The struck drums (model 7) take neither knob. What it would take is in the study.
+- A Wires value stored on any piece but the jazz snare is kept and does nothing; the face
+  says so.
 
 ## What the tests hold
 
 - `cantus-dsp` `spread_scatters_a_drums_landing_by_its_seed_and_nothing_else`: 0 (and below)
   is the tilt's hit to the bit; one seed, one landing; two seeds, two; a cymbal and a hat
   never; the landing clamped to the head.
+- `cantus-dsp` `wires_move_the_jazz_snare_and_nothing_else`: 1 is the table to the bit; 0 is
+  the bare head (highs down 10 dB and more, the head's lows within 3 dB); looser, more highs;
+  tighter, a soft stroke loses its buzz before a hard one; every other table never moves.
+- `cantus-engine` `wires_move_the_jazz_snare_alone`: through the unit, the jazz kit's snare
+  moves with Wires and the studio kit's does not.
 - `cantus-engine` `each_model_s_groove_through_a_unit_is_pinned` (still = the code before;
   default = the new pin; model 3 unmoved), `spread_scatters_a_drums_hits_and_never_a_cymbal_s`,
   `spread_and_wires_move_no_bake`, `every_new_key_at_its_default_touches_no_sample`.
@@ -94,4 +115,5 @@ song, a user preset and a kit saved as one may hold a Wires value that did nothi
   (an older song's kits, the rest of the song, the frozen keys; the v109 fixture keeps what
   it set).
 - `cantus-ui` `a_control_the_engine_does_not_hear_says_so_on_the_help_line` (Spread live on a
-  drum and idle on a cymbal, a struck drum, a recorded kit; both locales).
+  drum and idle on a cymbal, a struck drum, a recorded kit; Wires live on the jazz snare and
+  idle elsewhere; both locales).

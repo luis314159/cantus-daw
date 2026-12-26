@@ -62,7 +62,11 @@ fn render(kit: &str, model: f32, key: u8, vel: u8, keyv: (&str, f32)) -> (Vec<f3
 }
 
 fn rms(l: &[f32], r: &[f32]) -> f64 {
-    let e: f64 = l.iter().chain(r).map(|x| f64::from(*x) * f64::from(*x)).sum();
+    let e: f64 = l
+        .iter()
+        .chain(r)
+        .map(|x| f64::from(*x) * f64::from(*x))
+        .sum();
     (e / (l.len() + r.len()) as f64).sqrt()
 }
 

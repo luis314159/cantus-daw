@@ -522,6 +522,7 @@ fn cost_breakdown() {
                 click: 1.0,
                 tilt: 0.0,
                 spread: 0.0,
+                wires: 1.0,
                 gen: 5,
             })
         };
@@ -613,6 +614,7 @@ fn dump_source() {
                 click: 1.0,
                 tilt: 0.0,
                 spread: 0.0,
+                wires: 1.0,
                 gen: 5,
             });
             let (mut l, mut r) = (vec![0.0f32; 256], vec![0.0f32; 256]);
@@ -675,6 +677,7 @@ fn a_drums_noise_rests_under_its_fundamental_and_its_low_bands_under_its_highs()
             click: 1.0,
             tilt: 0.0,
             spread: 0.0,
+            wires: 1.0,
             gen: 5,
         })
     };
@@ -871,6 +874,7 @@ fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
             click: 1.0,
             tilt,
             spread,
+            wires: 1.0,
             gen,
         });
         let (mut l, mut r) = (vec![0.0f32; 12_000], vec![0.0f32; 12_000]);
@@ -886,12 +890,24 @@ fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
             let at = play(table, 9, 0.3, 0.0, gen);
             assert!(at.0.iter().any(|x| x.abs() > 1e-4), "table {table} sounds");
             // Spread 0 is the tilt's own hit, to the bit (a negative spread is no spread).
-            assert!(play(table, 9, 0.3, 0.0, gen) == at, "table {table}: one hit, one sound");
-            assert!(play(table, 9, 0.3, -0.5, gen) == at, "table {table}: below 0 is 0");
+            assert!(
+                play(table, 9, 0.3, 0.0, gen) == at,
+                "table {table}: one hit, one sound"
+            );
+            assert!(
+                play(table, 9, 0.3, -0.5, gen) == at,
+                "table {table}: below 0 is 0"
+            );
             let a = play(table, 9, 0.3, 1.0, gen);
             assert!(a != at, "table {table}: spread moves the landing");
-            assert!(a == play(table, 9, 0.3, 1.0, gen), "table {table}: the seed decides");
-            assert!(a != play(table, 10, 0.3, 1.0, gen), "table {table}: two seeds, two");
+            assert!(
+                a == play(table, 9, 0.3, 1.0, gen),
+                "table {table}: the seed decides"
+            );
+            assert!(
+                a != play(table, 10, 0.3, 1.0, gen),
+                "table {table}: two seeds, two"
+            );
         }
         // The plates and the hat: untouched.
         for table in [1u8, 2, 3, 17, 18, 19] {
@@ -909,4 +925,107 @@ fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
     let u = super::super::shape::Noise::from_seed(9 ^ super::SPREAD_SALT).next();
     let landed = (1.0 + super::SPREAD_REACH * u).clamp(-1.0, 1.0);
     assert!(play(5, 9, 1.0, 1.0, 5) == play(5, 9, landed, 0.0, 5));
+}
+
+/// r51 (ADR 0200) — Wires: the jazz snare's (table 21) away from 1 moves the stroke, at 1 it
+/// is the table to the bit (the null the default and every older song lean on); 0 takes the
+/// buzz out of the highs and keeps the stick and the low head; 2 adds to them; under 1 a
+/// soft stroke loses its buzz before a hard one (the knee); every other table — the studio
+/// snare included — ignores it.
+#[test]
+fn wires_move_the_jazz_snare_and_nothing_else() {
+    use super::{Bank, Strike};
+    let play = |table: u8, vel: f32, wires: f32| {
+        let mut b = Bank::new(SR);
+        b.strike(&Strike {
+            table,
+            bus: 0,
+            vel,
+            openness: 0.0,
+            foot: false,
+            seed: 3,
+            ratio: 1.0,
+            decay: 1.0,
+            gain: 1.0,
+            click: 1.0,
+            tilt: 0.0,
+            spread: 0.0,
+            wires,
+            gen: 5,
+        });
+        let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
+        b.render(&mut l, &mut r, &mut |_, _, _| {}, 1.0);
+        l
+    };
+    // Energy over 4–16 kHz (a crude high-pass: the first difference twice) and under 1 kHz
+    // (a one-pole low-pass), 20–300 ms after the strike.
+    let highs = |x: &[f32]| -> f64 {
+        let (a, b) = (960, 14_400);
+        (a..b)
+            .map(|i| {
+                let d = x[i] - 2.0 * x[i - 1] + x[i - 2];
+                f64::from(d * d)
+            })
+            .sum()
+    };
+    let lows = |x: &[f32]| -> f64 {
+        let mut y = 0.0f32;
+        let mut e = 0.0f64;
+        for (i, v) in x.iter().enumerate().take(14_400) {
+            y += 0.06 * (v - y);
+            if i >= 960 {
+                e += f64::from(y * y);
+            }
+        }
+        e
+    };
+    if super::table(21).is_none() {
+        return;
+    }
+    for vel in [30.0f32, 100.0] {
+        let on = play(21, vel, 1.0);
+        assert!(on == play(21, vel, 1.0));
+        let off = play(21, vel, 0.0);
+        let loose = play(21, vel, 2.0);
+        let db = |a: f64, b: f64| 10.0 * crate::math::log10(a / b);
+        let (h_off, h_loose) = (db(highs(&off), highs(&on)), db(highs(&loose), highs(&on)));
+        assert!(
+            h_off < -10.0,
+            "vel {vel}: snares off, the highs {h_off:.1} dB"
+        );
+        assert!(h_loose > 1.0, "vel {vel}: loose, the highs {h_loose:.1} dB");
+        let l_off = db(lows(&off), lows(&on));
+        assert!(
+            l_off.abs() < 3.0,
+            "vel {vel}: the head's lows {l_off:.1} dB"
+        );
+        let l_loose = db(lows(&loose), lows(&on));
+        assert!(
+            l_loose.abs() < 3.0,
+            "vel {vel}: loose, the head's lows {l_loose:.1} dB"
+        );
+        assert!(
+            loose.iter().all(|v| v.is_finite() && v.abs() < 4.0),
+            "vel {vel}: bounded"
+        );
+    }
+    // Tighter: a soft stroke loses its buzz before a hard one.
+    let lost = |vel: f32| {
+        10.0 * crate::math::log10(highs(&play(21, vel, 0.5)) / highs(&play(21, vel, 1.0)))
+    };
+    assert!(
+        lost(25.0) < lost(110.0) - 3.0,
+        "{} vs {}",
+        lost(25.0),
+        lost(110.0)
+    );
+    // Every other table: untouched.
+    for table in [5u8, 4, 22, 17, 19] {
+        if super::table(table).is_some() {
+            assert!(
+                play(table, 90.0, 0.0) == play(table, 90.0, 1.0),
+                "table {table}"
+            );
+        }
+    }
 }

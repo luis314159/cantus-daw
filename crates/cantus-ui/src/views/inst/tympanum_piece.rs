@@ -595,7 +595,9 @@ fn struck_part(
     }
     let n = pd.index;
     let from = Num::new(-1.0, 1.0, 0.0, "%").pct().signed();
-    let spread = Num::new(0.0, 1.0, cantus_core::inst::tympanum::SPREAD, "%").pct().pm();
+    let spread = Num::new(0.0, 1.0, cantus_core::inst::tympanum::SPREAD, "%")
+        .pct()
+        .pm();
     let fk = format!("p{n}.pos");
     let sk = format!("p{n}.spread");
     let (fv, sv) = (from.value(spec, &fk), spread.value(spec, &sk));

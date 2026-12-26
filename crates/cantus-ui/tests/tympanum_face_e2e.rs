@@ -582,7 +582,11 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
     assert_eq!(idle_key(&spec, "p1.damp"), None);
     assert_eq!(idle_key(&spec, "p1.spread"), None);
     assert_eq!(idle_key(&spec, "vary"), Some("tympanum.idle.vary_modelled"));
-    assert_eq!(idle_key(&spec, "p1.wires"), Some("tympanum.idle.wires"));
+    assert_eq!(
+        idle_key(&spec, "p1.wires"),
+        Some("tympanum.idle.wires"),
+        "the studio snare was recorded with its wires on only"
+    );
     let cymbal = def_of(&spec)
         .pieces
         .iter()
@@ -619,7 +623,25 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
     // The jazz kit has no struck drum: model 7 leaves its snare's tilt.
     spec.set_text("kit", Some("model:jazz".into())).unwrap();
     assert_eq!(idle_key(&spec, "p1.pos"), None);
-    assert_eq!(idle_key(&spec, "p1.spread"), None, "the jazz snare scatters under model 7");
+    assert_eq!(
+        idle_key(&spec, "p1.spread"),
+        None,
+        "the jazz snare scatters under model 7"
+    );
+    assert_eq!(
+        idle_key(&spec, "p1.wires"),
+        None,
+        "the jazz snare's wires are measured"
+    );
+    spec.set("model", 1.0);
+    assert_eq!(idle_key(&spec, "p1.wires"), None);
+    spec.set_text("kit", Some("model:studio".into())).unwrap();
+    spec.set("model", 3.0);
+    assert_eq!(
+        idle_key(&spec, "p1.wires"),
+        Some("tympanum.idle.wires_struck")
+    );
+    spec.set_text("kit", Some("model:jazz".into())).unwrap();
     // A recorded kit: no ring, no tilt; its takes vary.
     spec.set_text("kit", Some("pack:somepack/somekit".into()))
         .unwrap();
@@ -632,6 +654,10 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
         idle_key(&spec, "p1.spread"),
         Some("tympanum.idle.pos_recorded")
     );
+    assert_eq!(
+        idle_key(&spec, "p1.wires"),
+        Some("tympanum.idle.wires_recorded")
+    );
     assert_eq!(idle_key(&spec, "vary"), None);
     assert_eq!(idle_key(&spec, "p1.tune"), None);
     assert_eq!(idle_key(&spec, "p1.damp"), None);
@@ -640,6 +666,9 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
         "tympanum.idle.ring_recorded",
         "tympanum.idle.vary_modelled",
         "tympanum.idle.wires",
+        "tympanum.idle.wires_struck",
+        "tympanum.idle.wires_recorded",
+        "tympanum.what.wires",
         "tympanum.idle.spread_cymbal",
         "tympanum.idle.spread_struck",
         "tympanum.what.spread",

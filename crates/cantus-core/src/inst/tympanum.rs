@@ -318,7 +318,40 @@ pub const SPREAD: f32 = 0.24;
 
 /// Every piece's `p{n}.spread` (round 51, ADR 0200). A song from before schema 109 holds
 /// each at 0 (written by its migration): no hit scattered then.
-pub const SPREAD_KEYS: [&str; MAX_PIECES] = ["p0.spread", "p1.spread", "p2.spread", "p3.spread", "p4.spread", "p5.spread", "p6.spread", "p7.spread", "p8.spread", "p9.spread", "p10.spread", "p11.spread", "p12.spread", "p13.spread", "p14.spread", "p15.spread", "p16.spread", "p17.spread", "p18.spread", "p19.spread", "p20.spread", "p21.spread", "p22.spread", "p23.spread", "p24.spread", "p25.spread", "p26.spread", "p27.spread", "p28.spread", "p29.spread", "p30.spread", "p31.spread"];
+pub const SPREAD_KEYS: [&str; MAX_PIECES] = [
+    "p0.spread",
+    "p1.spread",
+    "p2.spread",
+    "p3.spread",
+    "p4.spread",
+    "p5.spread",
+    "p6.spread",
+    "p7.spread",
+    "p8.spread",
+    "p9.spread",
+    "p10.spread",
+    "p11.spread",
+    "p12.spread",
+    "p13.spread",
+    "p14.spread",
+    "p15.spread",
+    "p16.spread",
+    "p17.spread",
+    "p18.spread",
+    "p19.spread",
+    "p20.spread",
+    "p21.spread",
+    "p22.spread",
+    "p23.spread",
+    "p24.spread",
+    "p25.spread",
+    "p26.spread",
+    "p27.spread",
+    "p28.spread",
+    "p29.spread",
+    "p30.spread",
+    "p31.spread",
+];
 
 /// What a file with no schema of its own (a user preset, a kit saved as one, a DAWproject
 /// state) means when a key is absent ([`crate::InstrumentKind::unversioned_firsts`]): model 1

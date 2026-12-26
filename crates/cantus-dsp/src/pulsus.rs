@@ -897,6 +897,7 @@ impl Pulsus {
                     click: s.click,
                     tilt: s.position,
                     spread: s.scatter,
+                    wires: s.wires,
                     gen: self.measured_gen.min(6),
                 });
             }
@@ -1088,6 +1089,7 @@ impl Pulsus {
                     tilt: s.position,
                     // (the foot is no stick: it lands where it lands)
                     spread: 0.0,
+                    wires: 1.0,
                     gen: self.measured_gen.min(6),
                 });
             }

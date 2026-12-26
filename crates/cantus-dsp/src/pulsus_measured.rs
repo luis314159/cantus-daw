@@ -65,6 +65,10 @@ pub(crate) mod law;
 #[path = "pulsus_measured_onset.rs"]
 pub(crate) mod onset;
 
+// r51 (ADR 0200) — a measured snare's wires, from off to loose.
+#[path = "pulsus_measured_wires.rs"]
+pub(crate) mod wires;
+
 #[cfg(test)]
 #[path = "pulsus_measured_tests.rs"]
 mod tests;
@@ -216,6 +220,10 @@ pub(crate) struct Strike {
     /// hit's own seed (the same note, the same landing). 0: every hit at `tilt`, to the bit;
     /// 1: a sloppy drummer ([`SPREAD_REACH`]). A cymbal and a hat ignore it.
     pub spread: f32,
+    /// A snare's Wires (r51, ADR 0200), 0 … 2: 1 as recorded (the table, to the bit), 0 its
+    /// snares off, under 1 tighter, over 1 looser ([`wires`]). A table with no measurement of
+    /// its wires (every one but the jazz snare's) ignores it.
+    pub wires: f32,
     /// The model: 5, or 6 — a drum's onset through the stick's contact (`onset`); a cymbal
     /// plays 6 as 5.
     pub gen: u8,

@@ -2888,10 +2888,15 @@ mod tests {
         let spread_holders = p
             .tracks
             .iter()
-            .filter(|t| matches!(&t.instrument, InstrumentSpec::Native(s) if s.is_stored("p0.spread")))
+            .filter(
+                |t| matches!(&t.instrument, InstrumentSpec::Native(s) if s.is_stored("p0.spread")),
+            )
             .count();
         assert_eq!(spread_holders, 2);
-        assert!(cantus_core::freeze::consistent(&p).is_ok(), "every frozen key is what it holds");
+        assert!(
+            cantus_core::freeze::consistent(&p).is_ok(),
+            "every frozen key is what it holds"
+        );
         // The v109 fixture: written now, read as written.
         let text = std::fs::read_to_string(dir.join("v109.cantus")).unwrap();
         let (verified, now, _) = kits(&text);

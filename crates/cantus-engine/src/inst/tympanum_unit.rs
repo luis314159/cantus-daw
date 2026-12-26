@@ -80,7 +80,13 @@ fn pads_of_keys(
             s.decay *= 1.0 - 0.8 * k.damp[p];
             s.damping = (s.damping + 0.4 * k.damp[p]).min(1.0);
         }
-        s.wires *= k.wires[p];
+        if s.model == 5 {
+            // r51 (ADR 0200): a measured snare's Wires is the knob itself (1: as recorded);
+            // the voicing's own amount is model 4's.
+            s.wires = k.wires[p];
+        } else {
+            s.wires *= k.wires[p];
+        }
         pads[i] = (*key, s);
     }
     (pads, n)
