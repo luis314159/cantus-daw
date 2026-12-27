@@ -416,23 +416,6 @@ pub fn readout(
     );
 }
 
-#[cfg(test)]
-mod tests {
-    use super::split;
-
-    #[test]
-    fn readouts_split_at_their_unit() {
-        assert_eq!(split("6.20 Hz"), ("6.20", "Hz"));
-        assert_eq!(split("75%"), ("75", "%"));
-        assert_eq!(split("90\u{b0}"), ("90", "\u{b0}"));
-        assert_eq!(split("+3.3 dB"), ("+3.3", "dB"));
-        assert_eq!(split("1/8T"), ("1/8T", ""));
-        assert_eq!(split("1/8"), ("1/8", ""));
-        assert_eq!(split("\u{2212}12 dB"), ("\u{2212}12", "dB"));
-        assert_eq!(split("Off"), ("Off", ""));
-    }
-}
-
 /// r51 (ADR 0195): the display's word while Δ is on — «Δ You hear what is taken off» — a
 /// dark tag in its corner, right-aligned at `(right, y)` (board), so a thin sound is
 /// explained where the eye already is.
@@ -469,4 +452,21 @@ pub fn delta_badge(
         Align2::LEFT_CENTER,
         Src::Key(key),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split;
+
+    #[test]
+    fn readouts_split_at_their_unit() {
+        assert_eq!(split("6.20 Hz"), ("6.20", "Hz"));
+        assert_eq!(split("75%"), ("75", "%"));
+        assert_eq!(split("90\u{b0}"), ("90", "\u{b0}"));
+        assert_eq!(split("+3.3 dB"), ("+3.3", "dB"));
+        assert_eq!(split("1/8T"), ("1/8T", ""));
+        assert_eq!(split("1/8"), ("1/8", ""));
+        assert_eq!(split("\u{2212}12 dB"), ("\u{2212}12", "dB"));
+        assert_eq!(split("Off"), ("Off", ""));
+    }
 }
