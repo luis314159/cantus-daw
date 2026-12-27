@@ -9,10 +9,10 @@ for n in themes.ALL:
     d=np.abs(r-q).mean(2); L=lambda a:a.mean(2)
     c=np.corrcoef(L(r).ravel(),L(q[:r.shape[0],:r.shape[1]]).ravel())[0,1]
     print(n,'mean diff %.1f of 255, correlation %.3f, mean real %.1f ref %.1f'%(d.mean(),c,r.mean(),q.mean()))
-for n,v in dict(vitral='#ffd79a',obsidiana='#ffcc4d',talavera='#ffd333').items():
+for n,v in dict(vitral='#ffd79a',obsidiana='#ffcc4d',talavera='#ffd333',aurora='#7dffc4',neon='#e4ff5e').items():
     t=themes.ALL[n](); f=hx(v); print(n,v,'rows',[round(cr(f,hx(th(t[k]))),2) for k in ('row_white','row_black')],'dark name',round(cr(f,hx('#0c0e14')),2),'text',round(cr(f,hx(th(t['text']))),2),'ring',round(cr(f,hx(th(t['selection']))),2))
 S=[]
-for n,v,sel in (('vitral','#ffd79a',(191,212,171)),('obsidiana','#ffcc4d',(172,191,126)),('talavera','#ffd333',(91,81,14))):
+for n,v,sel in (('vitral','#ffd79a',(191,212,171)),('obsidiana','#ffcc4d',(172,191,126)),('talavera','#ffd333',(91,81,14)),('aurora','#7dffc4',(95,229,201)),('neon','#e4ff5e',(144,244,171))):
     im=np.asarray(Image.open(A+f'pianoroll-{n}.png').convert('RGB'),float)[640:950,80:1000].copy(); s=np.array(sel,float); f=np.array(hx(v)[:3],float)
     m=np.abs(im-s).max(2)<3
     if n=='talavera':       # light name -> ink

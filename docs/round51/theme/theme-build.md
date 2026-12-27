@@ -223,11 +223,12 @@ Judged on the program's own pictures of the whole song, the mixer, the piano rol
 light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Three changes:
 
 1. **Selected notes: a token of their own, `notes.selected`, optional.** The mix of the tint with
-   the note's colour gives olive and sage. Absent (all other themes, Aurora and Neon included) =
-   worked out as today, to the bit. Present = the fill of a selected note, whatever the track.
-   Vitral `#ffd79a`, Obsidiana `#ffcc4d`, Talavera `#ffd333`. See `selected-notes.png`.
+   the note's colour gives olive and sage. Absent (every other theme) = worked out as today,
+   to the bit. Present = the fill of a selected note, whatever the track.
+   Vitral `#ffd79a`, Obsidiana `#ffcc4d`, Talavera `#ffd333`, Aurora `#7dffc4`,
+   Neon `#e4ff5e`. Aurora and Neon needed it too: today's mix gives 2.63 and 2.97. See `selected-notes.png`.
    - Against every unselected note at any velocity, theme colours and `PALETTE`: 3.43 / 3.11 /
-     4.18 (`tools/themes/five/pairs.py`). Floor 3. The fill carries it, not the ring.
+     4.18 / 3.74 / 4.15, in the order above (`tools/themes/five/pairs.py`). Floor 3. The fill carries it, not the ring.
    - Its name: dark ink at 4.5:1 or more.
    - Its ring: on dark themes as today. On Talavera `accent.selection` (`#1b3fa8`), as the chosen
      clip and strip have: 8.3:1 on the rows, 6.3:1 on the yellow. Always drawn there, at least

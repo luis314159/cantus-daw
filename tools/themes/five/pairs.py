@@ -21,7 +21,7 @@ def fills(c,dark,base,gutter):
     for v in (0,.5,1):
         f=mix(base,c,.50+.22*v); nm=ensure(label,f,4.8); out.append(f if lum(nm)>=lum(f) else ensure(f,W,5.0))
     return out
-SEL=dict(vitral='#ffd79a',obsidiana='#ffcc4d',talavera='#ffd333')
+SEL=dict(vitral='#ffd79a',obsidiana='#ffcc4d',talavera='#ffd333',aurora='#7dffc4',neon='#e4ff5e')
 PAL='#e08e3a #4fa3c7 #b36bd6 #5cb86e #d95d5d #d8c04a #4a8fd8 #c96f9e'.split()
 if __name__=='__main__':
     for n,v in SEL.items():
