@@ -186,7 +186,9 @@ fn resting_changes_no_sample_of_the_demo() {
 fn the_demos_dancer_holds_still_and_the_window_asks_for_nothing() {
     // The excerpt with the song's dancer, as a user who added one has it.
     let mut r = assembled(cantus_ui::demos::startup_project_with_dancer());
-    r.app.dance_live.doze.after = 0.3;
+    // The doze runs on the wall clock, and a frame here may take 30 ms on a busy machine: a
+    // minute while the breath is looked at, 0.3 s when it is to end.
+    r.app.dance_live.doze.after = 60.0;
     r.frame(Some(egui::pos2(400.0, 300.0)));
     r.idle(0.2);
     assert!(
@@ -202,6 +204,7 @@ fn the_demos_dancer_holds_still_and_the_window_asks_for_nothing() {
         ticker::last(&r.ctx)
     );
     // Nothing happens: it holds still, and nothing is asked for soon.
+    r.app.dance_live.doze.after = 0.3;
     std::thread::sleep(std::time::Duration::from_millis(400));
     r.idle(0.5);
     assert!(r.app.dance_live.doze.holding(), "it holds still");
@@ -220,6 +223,7 @@ fn the_demos_dancer_holds_still_and_the_window_asks_for_nothing() {
     );
     // The pointer over the window wakes it, from the pose it held.
     let held = r.app.dance_live.wall();
+    r.app.dance_live.doze.after = 60.0;
     r.frame(Some(egui::pos2(420.0, 310.0)));
     assert!(!r.app.dance_live.doze.holding(), "the pointer wakes it");
     assert!(
@@ -254,6 +258,7 @@ fn the_demos_dancer_holds_still_and_the_window_asks_for_nothing() {
     r.frame(Some(egui::pos2(3.0, 3.0)));
     // The frame's fade (egui's clock) and the breath's while (the wall clock) both pass.
     r.idle(1.0);
+    r.app.dance_live.doze.after = 0.3;
     std::thread::sleep(std::time::Duration::from_millis(400));
     r.idle(0.3);
     assert!(
