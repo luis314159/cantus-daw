@@ -697,6 +697,32 @@ fn hand_detail(
     (fine, vdet)
 }
 
+/// Everything a kept arm was made from: while it is the same, its corners, their light and its
+/// last picture are drawn again as they are, from one frame to the next.
+#[derive(Clone, PartialEq)]
+struct ArmKey {
+    who: Who,
+    tone: u8,
+    aim: ArmAim,
+    shoulder: V3,
+    /// The camera and the picture's place, and how finely it is drawn.
+    cam: crate::scene::geo::Camera,
+    origin: Pos2,
+    k: egui::Vec2,
+    ppp: f32,
+    level: usize,
+    fine_n: usize,
+    /// What the hand holds, which shades it.
+    held: [Option<Capsule>; 2],
+    /// The light: the look, the stage, a dark theme's, and where it stands.
+    photo: bool,
+    concert: bool,
+    dark: bool,
+    eye: V3,
+    key: V3,
+    mid: V3,
+}
+
 #[derive(Default)]
 struct Scratch {
     pts: Vec<V3>,
@@ -709,9 +735,10 @@ struct Scratch {
     /// r42:arcus-hands — the patches' shared points (kept while the skinning is).
     fine: RefCell<FineCache>,
     /// r42:arcus-hands — High's samples with their depths (`raster`), and what each pass's
-    /// last picture was filled for (the skinning's key and its rectangle).
-    ras: RefCell<super::raster::Raster>,
-    ras_key: [Option<([V3; 8], egui::Rect)>; 4],
+    /// last picture was filled for (the skinning's key and its rectangle). One buffer for
+    /// both arms: it is filled and uploaded in one go, and the pictures are the textures'.
+    ras: std::rc::Rc<RefCell<super::raster::Raster>>,
+    ras_key: [Option<(ArmKey, egui::Rect)>; 4],
     /// r42 integration — where each pass's picture lies (the raster's own rectangle when it
     /// was filled): the one raster is filled pass after pass, so at rest, its rectangle was
     /// the last pass's — the bow arm's — and the left hand's picture was drawn there, the
@@ -724,7 +751,7 @@ struct Scratch {
     /// Each vertex's colour this frame and the stuff it was lit as.
     vcol: Vec<(Option<Stuff>, Color32)>,
     /// What the kept skinning was made for, and the arm's middle.
-    key: Option<[V3; 8]>,
+    key: Option<ArmKey>,
     mid: V3,
     /// r42:arcus-polish2 — each triangle's class this frame ([`CLS_FACING`] …), its
     /// middle's depth, whether the neck hides each corner, and whether the classes were
@@ -855,7 +882,15 @@ const CLS_SPLIT: u8 = 8;
 pub use crate::scene::figure::live::Capsule;
 
 thread_local! {
-    static SCRATCH: RefCell<Scratch> = RefCell::new(Scratch::default());
+    /// One per arm, as the light's maps ([`LUTS`]): with one for both, each threw away what the
+    /// other had made, and an arm that holds still was posed and lit anew in every frame.
+    static SCRATCH: RefCell<[Scratch; 2]> = RefCell::new({
+        let ras = std::rc::Rc::<RefCell<super::raster::Raster>>::default();
+        [ras.clone(), ras].map(|ras| Scratch {
+            ras,
+            ..Scratch::default()
+        })
+    });
 }
 
 /// How the live arm's corners are lit: by the picture's own light, so the arm is the baked
@@ -1524,34 +1559,35 @@ pub fn arm(
     };
     SCRATCH.with(|sc| {
         let mut sc = sc.borrow_mut();
-        let sc = &mut *sc;
+        let sc = &mut sc[s.min(1)];
         let n = am.verts.len();
         // The left arm is painted in two passes (behind the neck, then in front): the
-        // second finds the arm skinned and lit by the first.
-        let h = aim
-            .hand
-            .map_or([V3::default(); 2], |h| [h.fingers[1][3], h.thumb[3]]);
-        let key = [
-            aim.elbow,
-            aim.wrist,
-            h[0],
-            h[1],
-            v.cam.eye(),
-            lit.key,
-            base.xf[hu::side(s)].at,
-            V3 {
-                x: who as u8 as f32,
-                y: s as f32 + tone as f32 * 2.0,
-                z: shading.drawn.is_some() as u8 as f32 + v.origin.x * 3.0 + v.k.x,
-            },
-        ];
-        let key = {
-            let mut k = key;
-            k[7].x += level as f32 * 16.0;
-            k
+        // second finds the arm skinned and lit by the first; so does the next frame, while
+        // nothing it is made from has changed.
+        debug_assert!(held.len() <= 2, "two things held, at most");
+        let key = ArmKey {
+            who,
+            tone,
+            aim: *aim,
+            shoulder: base.xf[hu::side(s)].at,
+            cam: v.cam,
+            origin: v.origin,
+            k: v.k,
+            ppp: b.ppp(),
+            level,
+            fine_n,
+            held: [held.first().copied(), held.get(1).copied()],
+            photo: shading.drawn.is_none(),
+            concert: shading.concert.is_some(),
+            dark: shading.dark,
+            eye: lit.eye,
+            key: lit.key,
+            mid: lit.mid,
         };
-        let same = sc.key == Some(key) && sc.pts.len() == n;
-        sc.key = Some(key);
+        let same = sc.key.as_ref() == Some(&key) && sc.pts.len() == n;
+        if !same {
+            sc.key = Some(key.clone());
+        }
         let mid = if same {
             sc.mid
         } else {
@@ -1905,13 +1941,15 @@ pub fn arm(
         } else {
             egui::Rect::NOTHING
         };
-        let fresh = rast
-            && (sc.ras_key[slot] != Some((key, ras_rect)) || super::raster::stale(b.ctx(), slot));
+        let kept = sc.ras_key[slot]
+            .as_ref()
+            .is_some_and(|(k, r)| *k == key && *r == ras_rect);
+        let fresh = rast && (!kept || super::raster::stale(b.ctx(), slot));
         // (At rest the last picture is drawn again, nothing filled or uploaded; what lies
         // outside it is painted every frame.)
         let fill = rast && fresh && ras_rect.is_positive();
         if fill {
-            sc.ras_key[slot] = Some((key, ras_rect));
+            sc.ras_key[slot] = Some((key.clone(), ras_rect));
             let ss = ras_samples(b.ppp());
             sc.ras.borrow_mut().begin(ras_rect, b.ppp(), ss);
             sc.ras_at[slot] = Some(sc.ras.borrow().rect());

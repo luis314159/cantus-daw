@@ -6,7 +6,7 @@
 use crate::scene::geo::{v, V3};
 
 /// A rotation: the images of the x, y and z axes.
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Rot {
     pub x: V3,
     pub y: V3,
