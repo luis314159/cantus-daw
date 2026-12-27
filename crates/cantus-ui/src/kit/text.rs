@@ -442,6 +442,29 @@ pub fn measure_face(ctx: &Context, text: &Text<'_>, k: f32, face: Face) -> Vec2 
     })
 }
 
+/// r51:theme — where the figures' ink lies in a line set in `role` at `k`: the top of the
+/// tallest and their foot, from the line's top, and the line's height. A line's box says
+/// little of it (a face's ascent and descent are its own), and figures set large in a glass
+/// are placed by what is seen.
+pub fn figures_ink(ctx: &Context, role: Role, k: f32) -> (f32, f32, f32) {
+    crate::design::role::set_pixels_per_point(ctx.pixels_per_point());
+    let ppp = ctx.pixels_per_point();
+    let g = cache::with(ctx, |c| {
+        let key = cache::key(("figures-ink", role, k.to_bits(), ppp.to_bits()));
+        c.galley(ctx, key, || job("0123456789", role, k, Face::ROLE))
+    });
+    let (mut top, mut foot) = (f32::MAX, f32::MIN);
+    for row in &g.rows {
+        for gl in &row.row.glyphs {
+            // As epaint sets it: the glyph's picture on whole pixels.
+            let y = ((gl.pos.y + gl.uv_rect.offset.y) * ppp).round() / ppp + row.pos.y;
+            top = top.min(y);
+            foot = foot.max(y + gl.uv_rect.size.y);
+        }
+    }
+    (top, foot, g.size().y)
+}
+
 /// Every kit text cut on this thread while a probe runs (round 39, ADR 0109): what it
 /// says whole, what was painted, where, and how it was cut — elided with "…", or not
 /// painted at all (a box too small for an ellipsis, or too short for the line). A test
