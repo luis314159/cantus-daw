@@ -332,29 +332,117 @@ Made while it was coded; the coordinator decided both on 26/12/2026.
 - **The word of a key that is not lit stands level with the lit one's** (*Stop*, *Slow*, the
   percussion's keys). The board has it 1 pt lower. It follows the rule that a row has one baseline.
 
-## Owed after the merge: a stale reading while an insert does not run
+## A stale reading while an insert is not heard
 
-Agreed with the coordinator on 26/12/2026: one fix, in `DawHost::telemetry`
-(`crates/cantus-ui/src/views/fx/host.rs`), once batches 6 and 7 are merged. Owner: the second faces
-team. The file is shared, so nobody touches it for this before then.
+**The fault, in every unit's face.** The engine keeps the last telemetry an insert sent, and only a
+new reading replaces it (`processor_pass.rs`). An insert that is not run sends none, so its face kept
+the needles up, drew its history flat and asked for frames while the song played on. Reproduced in
+the assembled app with the real engine (`tests/stale_reading_e2e.rs`), in each of the four ways to
+it: the insert bypassed; bypassed with latency, where it still runs and only its dry line is heard;
+its strip's whole chain off; turned off by low-latency monitoring.
 
-**The fault.** The engine keeps the last telemetry an insert sent, and a new reading is the only
-thing that replaces it (`processor_pass.rs`). An insert that is not run sends none, so its face can
-keep the needles up, draw its history flat and ask for frames while the song plays on. Found by
-reading the code while Vinculum was built; **not reproduced in the app yet**. The three cases:
+**The fix** is one, in `DawHost::telemetry` (`crates/cantus-ui/src/views/fx/host.rs`): an insert that
+is not heard reads as nothing.
 
-1. the insert is bypassed;
-2. the strip's whole chain is switched off (`fx_enabled`);
-3. low-latency monitoring turns the insert off (`ll_off`).
+**What it does not cover.**
 
-**The way to do it.**
+- The engine names only the first eight inserts that low-latency monitoring turns off. From the
+  ninth on, a face can still keep its last reading.
+- A Cantus unit running as a plug-in in another DAW has another host, `PluginHost`
+  (`crates/cantus-plugins/src/editor.rs`). There a bypassed unit runs on, so its face follows sound
+  that is not heard. Vinculum keeps its own guard for that (`views/fx/vinculum.rs`); the other units
+  have none.
 
-1. Reproduce it in the assembled app (`CantusApp::assemble`, the real engine wiring) with one
-   failing test per case. A case that does not fail is written here as such, not fixed.
-2. Fix it once, in `DawHost::telemetry`. An insert that has latency may still run while bypassed:
-   check what it sends before treating "bypassed" as "nothing to read".
-3. Take out Vinculum's own guard (`views/fx/vinculum.rs`, `host.bypassed()`, f25981b9c) if the common
-   fix covers it, and keep its test, `a_bypassed_unit_adds_nothing_to_the_history`.
+## What the tests say, and what has not run
+
+At `98f5b18a3` (the last code is `b7aaa3605`): the eight faces' own test files, the shared scene's, the
+effects' and instruments' e2e files listed in the batch's report, and clippy on every `cantus-ui`
+target are green; the display checker finds 0 in the 72 pictures taken after the merge (Arcus, Chorda,
+Vinculum) and found 0 in 300 before it.
+
+- **The library's own tests are owed.** Their last run, before the merge, was 906 of 907: Organum's
+  column test failed. The test was rewritten since and compiles, but has not been run.
+- Not run: Linux, the other UI test files, `cantus-plugins`, and any budget in the release profile.
+
+## The realistic figures' arms at High
+
+`arcus_hold_budget` fails for the Woman and the Man at High. It was run here with the **dev** build,
+on a loaded machine; its ceilings are for the **release** build, so the run says nothing about them.
+The same excess was there before the scene's last pass, and the code that draws those arms is the one
+in master `7121d095a`.
+
+By reading: nobody holds the instrument by default, and High is the default quality once a figure is
+chosen. Only these two figures at High fill the hand sample by sample on the processor (nine samples
+a pixel at 100 %), again on each frame in which the arm moves. That is work, not a cache that misses.
+The build's lower optimisation is the likely reason for the size of the excess, and is not confirmed.
+
+- **To confirm**, on a quiet machine: `CANTUS_BUDGET_ONLY=Woman,Man,High cargo test --release -p
+  cantus-ui --test arcus_hold_budget -- --ignored --nocapture`.
+- **A cache that does miss**, small beside that: both arms share one `SCRATCH`
+  (`arcus_draw_flesh.rs`), so a left arm at rest is skinned again on every frame the bow arm is drawn.
+- **What the budget does not see**: its reading has no vibrato, so its left hand stands still and is
+  not filled again. With vibrato it is, and the frame costs more than the test measures.
+
+## Built
+
+Board left, app right, in the three themes, with the face's states: `docs/round51/faces7/built/`. The
+app's header is 33 points and its footer 29, where the boards drew 38 and 24, so every face reads 5
+points higher than its board against the window's top; why is in `faces5.md`, "Built".
+
+| Face | Built in | /10 | Accepted |
+|---|---|---:|---|
+| Caelum «The astrolabe» | `fx/caelum_face*.rs`, `caelum_astro.rs`, `caelum_tail.rs` | 9.6 | the coordinator, 26/12 |
+| Cedo «The recorder» | `fx/cedo_recorder*.rs`, `cedo_plate.rs`, `cedo_trace.rs` | 9.7 | the coordinator, 26/12 |
+| Organum «The console» | `inst/organ_console*.rs` | 9.7 | the coordinator, 26/12 |
+| Vetus «The deck» | `fx/vetus_deck.rs`, `vetus_modules.rs`, `vetus_out.rs`, `vetus_trace.rs` | 9.7 | the coordinator, 26/12 |
+| Vinculum «The console» | `fx/vinculum_console*.rs` | 9.7 | the coordinator, 26/12 |
+| Arca «Under the lid» | `fx/arca_lid*.rs`, `arca_valve.rs` | 9.6 | the coordinator, 26/12 |
+| Chorda «The music desk» | `inst/chorda_desk*.rs` | 9.6 | the coordinator, 26/12 |
+| Arcus «The bow» | `inst/arcus_front*.rs` | 9.5 | the coordinator, 26/12 |
+
+Every face is the default of its unit; the earlier one stays as «Classic» in the ⋯ menu. No DSP,
+preset or parameter meaning changed. Three units tell their faces more than they did, read-only:
+Caelum the tail's level and the energy's traffic, Vetus the pitch it makes, Arca its tone stack's curve.
+
+**Caelum.** The sky is the tail as measured: a band's width is the measured level, shared among the
+steps by the shimmer's own climb. Freeze frosts the glass's corners and Infinite fills the tubes. The
+themes Dawn and Aurora are in the ⋯ menu. Unlike the board: the lamps show what they read, and
+«Second level» is «2nd level», so it keeps clear of its neighbour.
+
+**Cedo.** The engine on the bed reads the shape now: the cam is the shape, the beam and the bellows
+the amount. Sidechain swaps the wheel for a coil and the shape for the envelope on each hit; there
+the lamp is named Hit, since the readout beside it is already Key. Unlike the board: the engine is
+the app's own drawing, not the board's simplified one (the board's note asked for that).
+
+**Organum.** The drawbars hang over what each of them sounds on a C4, and the rotary shows the
+engine's own angles and speeds. Its two changes to the board are above. Left: the rotor's keys and
+Swell do not say when the playing overrides them ("Left for the kit pass").
+
+**Vetus.** Every knob that Character ages carries a mark where the setting ends up. A module that is
+off sleeps by its plate, its arcs and its lamps, and its words keep their ink. Unlike the board: the
+medium's four keys stand in one column beside Resonance, so their names are whole in both languages.
+
+**Vinculum.** The console, with its three gain elements (the VCA's board, the photocell, the
+valves), each with its own controls in the middle of the plate. Bypassed, the face reads nothing.
+Unlike the board: the input is a grey ground behind the output, so the two traces are told apart,
+and the VCA's board is the app's own drawing.
+
+**Arca.** The chassis's parts stand over the knobs they answer to; each amp shows its own valves,
+and its tone stack's curve is the DSP's network. The glow is how hard each valve works. With no amp
+or no cabinet it says so. Unlike the board: the centimetres are in the reading only, not on the
+scale. Left: its header's band on Paper is the shared skin's.
+
+**Chorda.** The scene as it was, in a lacquered frame; the lid, the listener, the microphones and
+the pedals are controls of their own, and the pedals show what the engine does with the foot.
+Unlike the board: the pictures' titles are 3 points higher, clear of their black edge, and the keys
+that are not lit stand level with the lit one. The bench's white end is mended in the shared scene.
+
+**Arcus.** The bow on Schelleng's diagram, by the voice's own limits; the vibrato's first second;
+the pluck's place on the string. Unlike the board: the bow's knob is named *Speed*, the force axis
+follows the engine on each of the four instruments, and *speaks* is written only where it fits
+between the curves, so not at the lowest dynamics. Left: with two modulations on one knob the names
+keep 2.2 points of air; and Dynamic, Vib delay and Contact do not say when the playing overrides
+them. The bow's hair and the fingertip without a player are mended in the shared scene.
 
 ## Reproduce
 
@@ -374,14 +462,9 @@ python -I doc7.py               # the generated tables in this file
 ## Left for the kit pass
 
 Agreed with the coordinator on 26/12/2026: these are in code several faces share, so batch 7 does
-not touch them.
+not touch them. The four that were in the shared scene (the upright's bench, the bow's hair, the
+fingertip without a player, the insets) are done: `scene-fixes.md`.
 
-- **The upright's bench** (shared scene): its white end is one flat white side; Classic has it too.
-- **The bow's hair** (shared scene) is drawn in visible steps at 200 %.
-- **The fingertip without a player** (shared scene): a pink fingertip floats on the neck; it becomes
-  a small gold mark in the string's glow.
-- **The scene's insets** (shared scene, seen in Classic) should be shares of the picture, so the
-  framing is the same at every size.
 - **Arca's header band on Paper** belongs to the shared skin.
 - **Text size is rounded to eighths of the scale**: in a window shrunk to the screen, letters can be
   up to 11 % wider than on the board.
