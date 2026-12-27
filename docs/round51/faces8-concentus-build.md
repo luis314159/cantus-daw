@@ -96,8 +96,9 @@ Each zone word is followed by its threshold, written from the law («safe above 
   apart (±2 px); the unit 3.5 pt after its number; «Fixed by the model» on two cards; the
   ruler's labels, the history's scale, zone words and ends inside the glass, safe above thins;
   a verdict while it plays; bypassed, no verdict and two stand-ins; undone, the verdict again.
-  The binary's two tests now take turns (`turn()`), since the first switches the face and
-  writes `settings.json` in the shared folder.
+  Each test keeps its settings in a folder of its own (`own()`; `CANTUS_DATA_DIR` set once
+  for the shared caches), so the first one's face and `settings.json` reach no other test;
+  no mutex.
 - `views/fx/concentus.rs`, `the_verdict_turns_where_the_wheel_marks_it`: the verdict turns at
   each threshold, the marks stand inside the ruler and the history in order, the history
   holds six seconds.
@@ -110,3 +111,19 @@ Each zone word is followed by its threshold, written from the law («safe above 
   bypassed while it plays on, two stand-ins, no verdict, the history holds; back, it reads
   on; stopped and silent, the history and every word of the glass hold over 20 frames of
   running blocks.
+
+## After the merged build (the coordinator's findings)
+
+- The ruler's end is drawn as «−9» then «dB» the kit's `UNIT_GAP` (3.5 pt) after it, in the
+  board's mono 500; as one string the kit split it and it read «−9dB». The e2e case finds
+  both words and checks the gap. The foot now uses the kit's `UNIT_GAP` too.
+- The hub reads «50 %»: the number at 30, its unit at 18, the kit's gap between (as Fragor's
+  Mix); the board states «Mix 50 %».
+- The foot's knobs are centred on 568, a point under the board's 567, so a default's notch
+  (Output's) clears «Output»'s descender by the display checker's 0.19 em; names (531) and
+  values (605) stay on the board's lines, the value 4 pt under the disc's shadow.
+- The dial's dark glass had a hard, stepped rim against the steel (the radial gradient's
+  mesh has no feather). Now a feathered disc in the glass's edge colour lies under it and the
+  gradient ends a point inside, so the edge blends into the steel. The board had no edge of
+  its own there: it embeds today's 200 % shot halved, so the step was in its source too,
+  softened by the halving.

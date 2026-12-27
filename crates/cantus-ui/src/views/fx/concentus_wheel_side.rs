@@ -11,7 +11,7 @@ use super::{Hits, Map, Pal, Words};
 use crate::kit::color::{ensure_contrast_all, mix, shade, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::skin::Weight;
-use crate::kit::text::Src;
+use crate::kit::text::{Src, UNIT_GAP};
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State, Style};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 use std::fmt::Write as _;
@@ -347,9 +347,30 @@ fn ruler(b: &mut Brush, buf: &mut String, s: &Style, m: &Map, pal: &Pal, loss: O
             Src::Str(buf),
         );
     }
+    // The end: its number, then «dB» the kit's unit gap after it, as the foot's values
+    // (one string would be split by the kit and read «−9dB»).
+    let ctx = b.ctx().clone();
+    let unit_w = w.width(&ctx, s, m, Src::Str("dB"));
+    w.put(
+        b,
+        s,
+        m,
+        (x1, ly),
+        unit_w + 4.0,
+        Align2::RIGHT_CENTER,
+        Src::Str("dB"),
+    );
     buf.clear();
-    let _ = write!(buf, "\u{2212}{RULER_DB:.0} dB");
-    w.put(b, s, m, (x1, ly), 48.0, Align2::RIGHT_CENTER, Src::Str(buf));
+    let _ = write!(buf, "\u{2212}{RULER_DB:.0}");
+    w.put(
+        b,
+        s,
+        m,
+        (x1 - unit_w - UNIT_GAP, ly),
+        30.0,
+        Align2::RIGHT_CENTER,
+        Src::Str(buf),
+    );
 }
 
 /// The last six seconds of correlation on a well, −1 … +1 about the middle line, drawn on

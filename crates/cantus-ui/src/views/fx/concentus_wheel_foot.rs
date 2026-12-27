@@ -2,7 +2,8 @@
 //! `docs/round51/faces8/concentus-A.png`, `tools/design/r51faces8/concentus.py`): LFO,
 //! Voices and Output on three cards edged in the wheel's own steel, laid on one rhythm —
 //! titles on 513, the knobs' names on 531, their discs (38 points, 48.4 with the track)
-//! centred on 567, their values on 605.
+//! centred on 568 (the board's 567, a point lower so a default's notch clears «Output»'s
+//! descender by the display checker's 0.19 em), their values on 605.
 //!
 //! Each knob is the kit's Arc knob as `kit/knob.rs` draws it: a flat disc inside a thin
 //! track, the value's arc from the parameter's default (Width at its 100 % and Tone at its
@@ -19,7 +20,7 @@ use crate::kit::cell::{CellLook, Control};
 use crate::kit::color::{ensure_contrast, ensure_contrast_all, mix, shade, with_alpha};
 use crate::kit::knob::{angle, KnobLook};
 use crate::kit::skin::Weight;
-use crate::kit::text::Src;
+use crate::kit::text::{Src, UNIT_GAP};
 use crate::kit::{with_brush, Brush, Fill, State, Style};
 use cantus_dsp::concentus::{ConcentusSettings, Mode};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
@@ -32,7 +33,7 @@ const CELL_H: f32 = 94.0;
 /// The rhythm: the cards' titles, the knobs' names, the discs' centres, the values.
 pub(super) const TITLE_Y: f32 = 513.0;
 pub(super) const NAME_Y: f32 = 531.0;
-pub(super) const KNOB_Y: f32 = 567.0;
+pub(super) const KNOB_Y: f32 = 568.0;
 pub(super) const VALUE_Y: f32 = 605.0;
 /// The knob: the disc's radius, the track's radius and width (48.4 points across).
 const DISC_R: f32 = 19.0;
@@ -45,10 +46,9 @@ const CARD_R: f32 = 10.0;
 /// The room a name has before it gives way to its short form («Barrido» for Spanish
 /// «Profundidad»; «Velocidad» stands whole).
 const NAME_W: f32 = 62.0;
-/// The size of a value's number and of its unit, and the kit's gap between them.
+/// The size of a value's number and of its unit (the kit's UNIT_GAP between them).
 const VALUE_SIZE: f32 = 12.5;
 const UNIT_SIZE: f32 = 11.5;
-const UNIT_GAP: f32 = 3.5;
 
 /// The board x of each foot knob's centre.
 pub(super) const RATE_X: f32 = 262.0;
@@ -310,7 +310,7 @@ fn foot(
     }
 }
 
-/// A foot cell as the board draws it: its name on 531, the knob centred on 567, the value
+/// A foot cell as the board draws it: its name on 531, the knob centred on 568, the value
 /// on 605 with its unit 3.5 points after the number; the modulation's marks and the focus
 /// ring over the knob. Greyed (a model fixes it), every part in the fixed ink.
 fn cell_face(
