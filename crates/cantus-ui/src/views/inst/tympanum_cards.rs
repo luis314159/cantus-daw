@@ -542,9 +542,10 @@ pub(super) fn switch_input(
 /// r51 faces8 — a control's words on the help line, and after them why the engine does not
 /// hear the control in the kit's present state, when it does not ([`def::idle_key`]).
 fn tip_of(spec: &NativeSpec, key: &str, tip: String) -> String {
-    match def::idle_key(spec, key) {
-        Some(why) => format!("{tip} \u{2014} {}", t(why)),
-        None => tip,
+    match (def::idle_key(spec, key), def::what_key(key)) {
+        (Some(why), _) => format!("{tip} \u{2014} {}", t(why)),
+        (None, Some(what)) => format!("{tip} \u{2014} {}", t(what)),
+        (None, None) => tip,
     }
 }
 

@@ -158,8 +158,9 @@ impl InstrumentKind {
             InstrumentKind::Sampler => &[("rr.order", 0.0)],
             InstrumentKind::Chorda => &[("model", 1.0)],
             InstrumentKind::Resonator => &[("model", 1.0)], // r42:arcus — Fides's model 2
-            // r42:tympanum-real — Tympanum's model 2 (the drums' onset)
-            InstrumentKind::AcousticDrums => &[("model", 1.0)],
+            // r42:tympanum-real — Tympanum's model 2 (the drums' onset); r51 — each piece's
+            // spread, heard since ADR 0200 (none before)
+            InstrumentKind::AcousticDrums => &tympanum::UNVERSIONED_FIRSTS,
             _ => &[],
         }
     }
@@ -415,6 +416,19 @@ impl NativeSpec {
                 Some(_) => {}
             }
         }
+        // r51 (ADR 0200): a Tympanum written before Spread and Wires were heard — its wires
+        // did nothing then, so they go back to 1 (as schema 109 does to a song's).
+        if s.kind == InstrumentKind::AcousticDrums && tympanum::before_knobs(&s) {
+            let wires: Vec<String> = s
+                .params
+                .keys()
+                .filter(|k| tympanum::is_wires_key(k))
+                .cloned()
+                .collect();
+            for k in wires {
+                s.clear(&k);
+            }
+        }
         // A key whose default changed: absent, the file was written before it existed (its
         // first meaning); at today's default, it reads as a new instance does.
         for (k, first) in s.kind.unversioned_firsts() {
@@ -514,6 +528,49 @@ mod tests {
         assert_eq!(written.read_unversioned(), now);
     }
 
+    /// r51 (ADR 0200) — a Tympanum preset (a user's preset, a kit saved as one, a DAWproject
+    /// state: files with no schema of their own). One written now spells out every piece's
+    /// spread and reads back as the kit it was; one written before Spread and Wires were heard
+    /// (no piece's spread in it) reads with each piece at no scatter and its wires at 1, as
+    /// schema 109 reads an older song — so it plays as it did when it was saved.
+    #[test]
+    fn a_tympanum_preset_from_before_spread_plays_as_it_was_saved() {
+        use tympanum::{SPREAD, SPREAD_KEYS};
+        let mut now = NativeSpec::new(InstrumentKind::AcousticDrums);
+        now.set("p1.wires", 1.6);
+        now.set("p3.spread", 0.5);
+        let written = now.spell_out_trim();
+        assert!(SPREAD_KEYS.iter().all(|k| written.is_stored(k)));
+        assert_eq!(written.get("p0.spread"), SPREAD);
+        // Through the file's own form (JSON) and back.
+        let text = serde_json::to_string(&written).unwrap();
+        let back: NativeSpec = serde_json::from_str(&text).unwrap();
+        let back = back.read_unversioned();
+        assert_eq!(back, now, "a preset written now is the kit it was");
+        assert_eq!(back.get("p1.wires"), 1.6);
+        assert_eq!(back.get("p3.spread"), 0.5);
+        // One from before: whatever it held, no scatter and plain wires.
+        let mut old = NativeSpec::new(InstrumentKind::AcousticDrums);
+        old.set("p1.wires", 1.6);
+        old.set("p3.spread", 0.5);
+        old.clear("p3.spread");
+        old.set("p2.tune", 3.0);
+        let read = old.read_unversioned();
+        for k in SPREAD_KEYS {
+            assert_eq!(read.params.get(k), Some(&0.0), "{k}");
+        }
+        assert!(!read.is_stored("p1.wires"));
+        assert_eq!(read.get("p1.wires"), 1.0);
+        assert_eq!(read.get("p2.tune"), 3.0, "the rest as saved");
+        assert_eq!(read.get("model"), 1.0);
+        // And read again (a preset saved from it), it stays so.
+        assert_eq!(read.spell_out_trim().read_unversioned(), read);
+        // Every wires key, and nothing else.
+        assert!(tympanum::is_wires_key("p0.wires") && tympanum::is_wires_key("p31.wires"));
+        assert!(!tympanum::is_wires_key("p32.wires") && !tympanum::is_wires_key("p1.wire"));
+        assert!(!tympanum::is_wires_key("wires") && !tympanum::is_wires_key("px.wires"));
+    }
+
     #[test]
     fn every_kind_describes_itself_consistently() {
         for kind in InstrumentKind::ALL {
@@ -607,8 +664,13 @@ mod tests {
                     assert_eq!(trim(&s.clone().read_unversioned()), trim(&old));
                 }
                 _ => {
-                    assert_eq!(s.spell_out_trim(), s);
-                    assert_eq!(s.clone().read_unversioned(), s);
+                    // Written and read back, any kind is itself; a Tympanum spells out each
+                    // piece's spread (r51, ADR 0200: a file without them predates Spread).
+                    assert_eq!(s.spell_out_trim().read_unversioned(), s, "{kind:?}");
+                    if kind != InstrumentKind::AcousticDrums {
+                        assert_eq!(s.spell_out_trim(), s);
+                        assert_eq!(s.clone().read_unversioned(), s);
+                    }
                     assert!(kind.param(TRIM_KEY).is_none());
                     assert_eq!(kind.calibration_db(), 0.0);
                     assert_eq!(s.clone().set(TRIM_KEY, 0.0), None);

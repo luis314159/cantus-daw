@@ -489,6 +489,15 @@ impl Object {
                 };
             }
         }
+        // r51 (ADR 0200): a snare's wires away from as recorded — each band and breakpoint
+        // moved between the bare head's and a looser buzz's (1: the table, untouched).
+        if h.wires != 1.0 {
+            if let Some(wt) = super::wires::of(t.id) {
+                for b in 0..NB {
+                    wt.apply(h.wires, h.vel, b, &mut slot.db[b * NBP..(b + 1) * NBP]);
+                }
+            }
+        }
         slot.set_segment(0, 0.0, self.decay, sr);
         let gmax = slot.g.iter().fold(0.0f32, |m, g| m.max(*g));
         self.bfloor = self.bfloor.min((gmax * REL_FLOOR).max(BAND_FLOOR));

@@ -725,46 +725,75 @@ fn fnv(l: &[f32], r: &[f32]) -> u64 {
 ///
 /// Model 3 is the struck kit (`DSP_VERSION` 25, ADR 0173): it moves on purpose as the plates
 /// are wired into it (or taken out again), and each move is stated with its size. Models 1 and 2 are the recorded
-/// tables and must **never** move here: model 1 is what every new Tympanum plays (ADR 0168),
-/// and the struck plates are not allowed to reach it by a single bit.
+/// tables and must **never** move here but on purpose: model 1 is what every new Tympanum plays
+/// (ADR 0168), and the struck plates are not allowed to reach it by a single bit.
+///
+/// r51 (ADR 0200, `DSP_VERSION` 27): a new kit's drums land a little apart each hit (Spread
+/// 0.24, heard since). So each model plays the groove twice: as a new kit does, and *still* —
+/// every piece's spread at 0, what every song from before schema 109 holds — which must be
+/// the code before Spread to the bit ([`GOLDEN_STILL`]). Model 3's studio kit is the struck
+/// drums and the cymbals, which Spread never reaches: the same bits either way.
 #[test]
 fn each_model_s_groove_through_a_unit_is_pinned() {
     let n = 48_000;
-    let mut got = Vec::new();
+    let (mut got, mut still) = (Vec::new(), Vec::new());
     for model in [1.0f32, 2.0, 3.0] {
-        let s = spec(&[("model", model)]);
-        let (l, r, _) = render_events(&s, &GOLDEN_GROOVE, 64, n);
-        let (l2, r2, _) = render_events(&s, &GOLDEN_GROOVE, 480, n);
-        assert!(
-            l == l2 && r == r2,
-            "model {model}: blocks of 64 and 480 differ"
-        );
-        assert!(l.iter().any(|x| x.abs() > 1e-3), "model {model} is silent");
-        if let Some(dir) = std::env::var_os("CANTUS_GOLDEN_DUMP") {
-            let bytes: Vec<u8> = l
-                .iter()
-                .zip(&r)
-                .flat_map(|(a, b)| a.to_le_bytes().into_iter().chain(b.to_le_bytes()))
-                .collect();
-            std::fs::write(
-                std::path::Path::new(&dir).join(format!("unit_model{model}.f32")),
-                bytes,
-            )
-            .unwrap();
+        for at_rest in [false, true] {
+            let mut keys = vec![("model", model)];
+            if at_rest {
+                keys.extend(
+                    cantus_core::inst::tympanum::SPREAD_KEYS
+                        .iter()
+                        .map(|k| (*k, 0.0)),
+                );
+            }
+            let s = spec(&keys);
+            let (l, r, _) = render_events(&s, &GOLDEN_GROOVE, 64, n);
+            let (l2, r2, _) = render_events(&s, &GOLDEN_GROOVE, 480, n);
+            assert!(
+                l == l2 && r == r2,
+                "model {model}: blocks of 64 and 480 differ"
+            );
+            assert!(l.iter().any(|x| x.abs() > 1e-3), "model {model} is silent");
+            if let Some(dir) = std::env::var_os("CANTUS_GOLDEN_DUMP") {
+                let bytes: Vec<u8> = l
+                    .iter()
+                    .zip(&r)
+                    .flat_map(|(a, b)| a.to_le_bytes().into_iter().chain(b.to_le_bytes()))
+                    .collect();
+                let dir = std::path::Path::new(&dir).join(if at_rest { "still" } else { "." });
+                std::fs::create_dir_all(&dir).unwrap();
+                std::fs::write(dir.join(format!("unit_model{model}.f32")), bytes).unwrap();
+            }
+            let h = fnv(&l, &r);
+            eprintln!("model {model} groove (spread 0: {at_rest}): {h:#018x}");
+            if at_rest {
+                still.push(h);
+            } else {
+                got.push(h);
+            }
         }
-        let h = fnv(&l, &r);
-        eprintln!("model {model} groove: {h:#018x}");
-        got.push(h);
     }
+    assert_eq!(
+        still[..],
+        GOLDEN_STILL[..],
+        "at Spread 0 the groove moved: an older song (schema 109 writes every piece's spread \
+         as 0) must play as it did, to the bit"
+    );
     assert_eq!(
         got[..2],
         GOLDEN_UNIT[..2],
-        "the recorded tables (models 1 and 2) moved: they must not, by a single bit"
+        "the recorded tables (models 1 and 2) moved: they must not, by a single bit, but on \
+         purpose — with DSP_VERSION and the size of the change"
     );
     assert_eq!(
         got[2], GOLDEN_UNIT[2],
         "model 3 (the struck kit) moved: if that was meant, say so with DSP_VERSION and the size \
          of the change (CANTUS_GOLDEN_DUMP, tools/tympanum-phys/golden_delta.py)"
+    );
+    assert_eq!(
+        got[2], still[2],
+        "Spread reached model 3's struck drums or a cymbal"
     );
 }
 
@@ -806,9 +835,19 @@ const GOLDEN_GROOVE: [(usize, u8, u8); 18] = [
 /// pin (`0x7b43_c50f_4211_de3c`): max |Δ| 0.63, RMS of Δ −23.8 dBFS, the groove's RMS
 /// 0.1274 → 0.1195 (−0.55 dB) — the exact reverse of the move above, and the hash is the one
 /// pinned before the ride was struck (`0x9974_d521_dad3_1d6f`). Models 1 and 2 the same bits.
-const GOLDEN_UNIT: [u64; 3] = [
+const GOLDEN_STILL: [u64; 3] = [
     0xfb10_7f0c_a170_0a4e,
     0x3439_f0cb_21ea_4fd2,
+    0x9974_d521_dad3_1d6f,
+];
+
+/// A new kit's groove since `DSP_VERSION` 27 (r51, ADR 0200): [`GOLDEN_STILL`] with each drum's
+/// hits landing apart (Spread at its default). Against [`GOLDEN_STILL`], measured with
+/// `tools/tympanum-phys/golden_delta.py`: models 1 and 2 max |Δ| 0.019 / 0.020, RMS of Δ
+/// −50.7 / −51.1 dBFS, their RMS +0.10 dB; model 3 the same bits.
+const GOLDEN_UNIT: [u64; 3] = [
+    0xde63_360f_d4e3_9e19,
+    0x4568_3c48_4064_67de,
     0x9974_d521_dad3_1d6f,
 ];
 
@@ -847,5 +886,124 @@ fn the_ride_under_model_3_is_the_recorded_ride_in_every_microphone() {
                 "{name}, key {key}: model 3's ride is not model 2's recording"
             );
         }
+    }
+}
+
+// r51:tympanum-knobs — Spread heard (ADR 0200).
+
+/// Spread through a `Unit`, as a song plays it: a drum's two hits of one strength differ hit
+/// to hit at the default (each lands apart) and are one sound at 0; a cymbal's never hear
+/// it; and model 3's studio drums (struck) never do either. The same groove at 0 is the code
+/// before Spread to the bit — `each_model_s_groove_through_a_unit_is_pinned`'s
+/// [`GOLDEN_STILL`].
+#[test]
+fn spread_scatters_a_drums_hits_and_never_a_cymbal_s() {
+    use cantus_core::inst::tympanum::SPREAD_KEYS;
+    let n = 48_000;
+    // Two snares a beat apart, two crashes: each pair at one strength.
+    let snares = [(0usize, 38u8, 100u8), (24_000, 38, 100)];
+    let crashes = [(0usize, 49u8, 100u8), (24_000, 49, 100)];
+    let still = |model: f32| {
+        let mut k = vec![("model", model)];
+        k.extend(SPREAD_KEYS.iter().map(|s| (*s, 0.0)));
+        spec(&k)
+    };
+    for model in [1.0f32, 2.0] {
+        let (a, _, _) = render_events(&spec(&[("model", model)]), &snares, 64, n);
+        let (b, _, _) = render_events(&still(model), &snares, 64, n);
+        assert!(
+            a != b,
+            "model {model}: the snare's hits land apart at the default"
+        );
+        // Wide open, the two hits of one strength are two sounds: the second's bands differ
+        // from the first's by more than the model's own variation does at 0.
+        let wide = spec(&[("model", model), ("p1.spread", 1.0)]);
+        let (w, _, _) = render_events(&wide, &snares, 64, n);
+        assert!(
+            w != a && w != b,
+            "model {model}: Spread 1 is its own scatter"
+        );
+        let (c, _, _) = render_events(&spec(&[("model", model)]), &crashes, 64, n);
+        let (d, _, _) = render_events(&still(model), &crashes, 64, n);
+        assert!(c == d, "model {model}: a crash never hears Spread");
+    }
+    // Model 3 on the studio kit: the snare is struck where its physics lands the stick.
+    let (a, _, _) = render_events(&spec(&[("model", 3.0)]), &snares, 64, n);
+    let (b, _, _) = render_events(&still(3.0), &snares, 64, n);
+    assert!(a == b, "a struck snare never hears Spread");
+}
+
+/// A bake's identity (round 43's struck pieces baked) is the piece's tuning, ring and gain:
+/// Spread and Wires reach no struck piece (ADR 0200), so neither moves a bake's key — a kit's
+/// bakes are found again whatever the two knobs say. (Its `DSP_VERSION` is in the file's name:
+/// 27 bakes each piece again once.)
+#[test]
+fn spread_and_wires_move_no_bake() {
+    cache::warm_modelled("studio");
+    let m = cache::modelled("studio").expect("the studio kit");
+    let keys = |s: &NativeSpec| {
+        let (pads, n) = pads_of(s, &m);
+        pads[..n]
+            .iter()
+            .map(|(_, p)| {
+                let b = crate::inst::tympanum_bake::spec_of(p);
+                (b.ratio.to_bits(), b.decay.to_bits(), b.gain.to_bits())
+            })
+            .collect::<Vec<_>>()
+    };
+    let plain = spec(&[("model", 3.0)]);
+    let moved = spec(&[
+        ("model", 3.0),
+        ("p0.spread", 1.0),
+        ("p1.spread", 0.0),
+        ("p1.wires", 2.0),
+        ("p3.wires", 0.0),
+    ]);
+    assert_eq!(keys(&plain), keys(&moved));
+}
+
+/// Wires through a `Unit` (ADR 0200): on the jazz kit's snare, 1 is a new kit's sound to the
+/// bit, 0 and 2 move it; the studio kit's snare (no measurement of its wires) and the jazz
+/// kit's other pieces never hear it; under model 3 the jazz snare still does (it has no struck
+/// snare standing in).
+#[test]
+fn wires_move_the_jazz_snare_alone() {
+    let play = |kit: &str, model: f32, key: u8, wires: Option<f32>| {
+        cache::warm_modelled(kit);
+        let mut s = spec(&[("model", model)]);
+        s.set_text(KIT_KEY, Some(format!("model:{kit}"))).unwrap();
+        if let Some(w) = wires {
+            s.set("p1.wires", w);
+        }
+        let mut u = Unit::new(48_000.0);
+        u.configure(&s, &[]);
+        hit(&mut u, key, 1);
+        let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
+        u.process(&mut l, &mut r);
+        (l, r)
+    };
+    for model in [1.0f32, 2.0, 3.0] {
+        let plain = play("jazz", model, 38, None);
+        assert!(
+            plain == play("jazz", model, 38, Some(1.0)),
+            "model {model}: 1 is the table"
+        );
+        assert!(
+            plain != play("jazz", model, 38, Some(0.0)),
+            "model {model}: snares off"
+        );
+        assert!(
+            plain != play("jazz", model, 38, Some(2.0)),
+            "model {model}: looser"
+        );
+        // The kick (another piece) never hears the snare's wires.
+        assert!(play("jazz", model, 36, None) == play("jazz", model, 36, Some(0.0)));
+    }
+    for model in [1.0f32, 2.0] {
+        let plain = play("studio", model, 38, None);
+        assert!(
+            plain == play("studio", model, 38, Some(0.0)),
+            "the studio snare rests"
+        );
     }
 }

@@ -2697,6 +2697,20 @@ fn main() {
         );
         p.controllers.mappings.push(pad);
     }
+    // r51:tympanum-knobs — Schema 109 (ADR 0200): Spread and Wires heard. The hybrid jazz
+    // kit's snare scatters wide and its wires are tighter; the plain kit keeps a new kit's
+    // (no spread stored: the default).
+    if upto >= 109 {
+        if let Some(n) = p
+            .tracks
+            .iter_mut()
+            .find(|t| t.name == "Tympanum hybrid")
+            .and_then(|t| t.instrument.native_mut())
+        {
+            n.set("p1.spread", 0.5);
+            n.set("p1.wires", 1.4);
+        }
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")

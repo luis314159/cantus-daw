@@ -5,7 +5,12 @@ tympanum.damp.short = Damping
 # r51 faces8: under a control's tip when the engine does not hear it in the kit's present state.
 tympanum.idle.ring_recorded = A recorded kit rings as it was recorded: Ring changes nothing on it.
 tympanum.idle.vary_modelled = A modelled kit makes every hit anew: this switch changes nothing on it (it chooses among a recorded kit's takes).
-tympanum.idle.wires = No kit takes this knob yet: a snare's wires are in its recordings and its model, and the knob changes nothing.
-tympanum.idle.spread = No kit takes this slider yet: it changes nothing.
+tympanum.idle.wires = Wires is heard on the jazz kit's snare: this snare was recorded with its wires on only, so the knob changes nothing on it.
+tympanum.idle.wires_struck = Under Model 7 this snare's wires are part of its physics: the knob changes nothing on it yet.
+tympanum.idle.wires_recorded = A recorded kit's snare sounds as it was recorded: Wires changes nothing on it.
+tympanum.what.wires = The snare's wires. 0: off, the bare drum; 1: as recorded; lower, tighter: soft strokes lose the buzz first and it dies sooner; higher, looser: more buzz, longer and darker.
+tympanum.idle.spread_cymbal = Spread scatters a drum's strokes (the kick, the snare, the toms): it changes nothing on this piece.
+tympanum.idle.spread_struck = Under Model 7 this drum is struck where its physics lands the stick: Spread changes nothing on it.
+tympanum.what.spread = How far each stroke lands from the last. 0: the same spot every time, like a machine; the default: a steady hand; all the way up: a loose, sloppy drummer.
 tympanum.idle.pos_recorded = A recorded kit plays its strokes as they were recorded: this slider changes nothing on it.
 tympanum.idle.pos_struck = Under Model 7 this drum is struck where its physics lands the stick: this slider changes nothing on it (the cymbals still follow it).
