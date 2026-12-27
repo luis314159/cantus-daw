@@ -20,13 +20,16 @@ pub const BLOCK: usize = 512;
 pub const BLOCKS: usize = 2;
 pub const STEP: f64 = (BLOCK * BLOCKS) as f64 / SR as f64;
 
+/// Where a face tells a place on screen, and the same place on the board (left, top, width).
+pub type Place = fn(&CantusApp) -> (Rect, (f32, f32, f32));
+
 /// A unit and its face, as the rig opens and reads it.
 pub struct Subject {
     pub kind: EffectKind,
     /// Its name for its view, and its own face's id.
     pub view: (&'static str, &'static str),
     /// A place the face tells on screen, and the same on the board (left, top, width).
-    pub place: fn(&CantusApp) -> (Rect, (f32, f32, f32)),
+    pub place: Place,
     /// The colour the face starts with: what the desk painted before it lies under it.
     pub ground: fn() -> Color32,
 }
