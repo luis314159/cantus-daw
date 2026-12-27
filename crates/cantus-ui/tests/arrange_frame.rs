@@ -153,6 +153,7 @@ fn the_quiet_light_costs_a_frame_next_to_nothing() {
             light.id,
             off[30].as_secs_f64() * 1e3
         );
+        // 30 runs of the five on a busy machine: 0.90 to 1.09, and one at 1.20.
         assert!(ratio < 1.25, "{}: {ratio:.2}x", light.id);
     }
 }

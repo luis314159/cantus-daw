@@ -1770,10 +1770,18 @@ mod colour_tests {
     /// their clips in colour; every other theme keeps round 37's body (55 % lane at night, a
     /// quarter by day) and its selection's own outline.
     #[test]
-    fn only_slate_lapis_nights_ask_for_their_clips_in_colour() {
+    fn only_the_themes_that_say_so_have_their_clips_in_colour() {
+        // Round 51's four night themes ask for it too (ADR 0201), a little stronger.
+        let five = ["vitral", "obsidiana", "aurora", "neon"];
         for (id, make) in PRESETS {
             let t = make().kit_tokens();
-            if ["slate_lapis_night", "slate_lapis_calm", "slate_lapis_grey"].contains(&id) {
+            if five.contains(&id) {
+                assert!(in_colour(&t), "{id}");
+                let share = lane_share(&t);
+                assert!((share - 0.128).abs() < 1e-3, "{id}: {share}");
+                assert_eq!(selected_edge(&t), t.text, "{id}");
+                assert_eq!(super::selected_tint(&t), 0.6, "{id}");
+            } else if ["slate_lapis_night", "slate_lapis_calm", "slate_lapis_grey"].contains(&id) {
                 assert!(in_colour(&t));
                 assert!((lane_share(&t) - 0.175).abs() < 1e-3, "{}", lane_share(&t));
                 assert_eq!(selected_edge(&t), t.text);

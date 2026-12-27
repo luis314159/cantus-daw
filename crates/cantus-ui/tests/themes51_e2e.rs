@@ -280,12 +280,16 @@ fn it_keeps_clear_of_what_passes_the_end_and_comes_back() {
     let shown = lit(&mut r);
     let geo = r.app.arrangement.geometry().expect("drawn");
     let with = r.canvas();
+    let past = END + 6;
     let off = {
         r.app.appearance.quiet_light = false;
         r.app.apply_appearance();
+        // As it is with the playhead where it will stand past the end.
+        r.app.engine.set_heard_for_tests(Ticks::beats(past), false);
         r.idle(3);
         r.canvas()
     };
+    r.app.engine.set_heard_for_tests(Ticks::ZERO, false);
     r.app.appearance.quiet_light = true;
     r.app.apply_appearance();
     lit(&mut r);
@@ -318,7 +322,6 @@ fn it_keeps_clear_of_what_passes_the_end_and_comes_back() {
     assert!((begins(&r).expect("back") - END as f32).abs() < 0.01);
 
     // The playhead past the end: on clean ground, to the pixel, and nothing left of it.
-    let past = END + 6;
     r.app.engine.set_heard_for_tests(Ticks::beats(past), false);
     r.idle(2);
     assert!((begins(&r).expect("shown") - past as f32).abs() < 0.01);
@@ -447,9 +450,13 @@ fn the_clip_menu_offers_the_theme_s_colours_first() {
     let (_, make) = PRESETS.iter().find(|(k, _)| *k == "aurora").expect("it");
     let own = make().track_colours().expect("eight of its own");
     let menu = |r: &mut Rig| {
-        let word = r.must("Clip");
+        // The menu bar's word: the inspector may say «Clip» too.
+        let bar = Rect::from_min_max(pos2(0.0, 0.0), pos2(700.0, 60.0));
+        let word = r.must_in("Clip", bar);
         r.click(word.center());
         r.idle(3);
+        r.must("Make unique");
+        r.shot("clip-menu");
     };
     menu(&mut r);
     assert!(painted(&r, own[4]).is_none());

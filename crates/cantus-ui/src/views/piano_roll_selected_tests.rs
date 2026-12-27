@@ -16,7 +16,7 @@ fn hues(theme: &crate::theme::Theme) -> Vec<Color32> {
 fn a_theme_s_own_selected_note_stands_and_reads_on_every_track() {
     let mut found = Vec::new();
     let mut least = f32::MAX;
-    for (id, make) in crate::theme::PRESETS {
+    for (id, make) in crate::kit::appearance::PRESETS {
         let theme = make();
         let s = Style::new(theme.kit_tokens());
         let own = s.t.note_selected;
@@ -64,7 +64,7 @@ fn a_theme_s_own_selected_note_stands_and_reads_on_every_track() {
 /// a line of the ring's along the foot, and the line alone under two pixels.
 #[test]
 fn a_speck_too_pale_for_its_row_keeps_both_colours() {
-    let (_, make) = crate::theme::PRESETS
+    let (_, make) = crate::kit::appearance::PRESETS
         .iter()
         .find(|(k, _)| *k == "talavera")
         .expect("it");
@@ -104,7 +104,7 @@ fn a_speck_too_pale_for_its_row_keeps_both_colours() {
 /// pixels wide, and cobalt alone under that; the other themes' stems are of one colour.
 #[test]
 fn a_selected_stem_keeps_both_colours_where_it_has_room() {
-    for (id, make) in crate::theme::PRESETS {
+    for (id, make) in crate::kit::appearance::PRESETS {
         let s = Style::new(make().kit_tokens());
         let ink = NoteInk::of(Color32::from_rgb(0x4F, 0xA3, 0xC7), &s);
         for px in [1.0f32, 0.8, 0.5] {
@@ -122,7 +122,7 @@ fn a_selected_stem_keeps_both_colours_where_it_has_room() {
 #[test]
 fn a_ring_that_carries_the_note_is_a_whole_point_at_least() {
     let ring = |id: &str, px: f32| {
-        let (_, make) = crate::theme::PRESETS
+        let (_, make) = crate::kit::appearance::PRESETS
             .iter()
             .find(|(k, _)| *k == id)
             .expect("a theme");
