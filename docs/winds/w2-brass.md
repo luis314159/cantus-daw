@@ -5786,6 +5786,160 @@ result:
   its own defect.
 - Keep B-flat 2 mf's factor as it is: it moved its cell the expected way.
 
+### 34.22 F2 pp on paper: can the lip law bring it nearer, with no number fitted for that note? No
+
+The question (coordinator, 2026-12-27): F2 pp's lip sits about +100 c above its resonance. Does that
+one defect explain both the bend and the dead swing? Can the lip law put it nearer without a fitted
+number? Answered by reading and calculation only.
+
+**What the law already asks for.** v93 tunes the lip to `coop_cents`: the cents above the note's own
+resonance at which its harmonics sit best on the bore's peaks.
+- For F2 (88H, 6th position, own resonance -173 c re the note) it gives **+180 c, i.e. +7 c re the
+  note**. The law already aims F2 at its written pitch.
+- Every principled weighting of the harmonics gives the same aim, 178-182 c:
+  - 1/k, as coded;
+  - equal weights;
+  - the Iowa and TinySOL F2 pp spectra, radiated or with the radiation's 6 dB / octave removed.
+- So no other choice of harmonic weights would move the aim.
+
+**Where it stops.** The cached v93r1 tunings:
+
+| F2 | lip scale | sounds before the slide (re note) | above its resonance | slide after |
+|---|---|---|---|---|
+| pp | 1.118 | -71 c | +102 c | +107 c |
+| mf | 1.178 | -13 c | +160 c | +30 c |
+| ff | 1.172 | -18 c | +155 c | +34 c |
+
+At pp the secant does not get the lip as high as at mf and ff. At the blowing pressure of pp, the
+model's oscillation does not hold that far above a second peak 173 c flat, and the slide takes what is
+left. v95's lift forced it there: the lip went to +146 to +172 c, the bend came down to +27 to +47 c,
+and the price was three loose locks, worse partials and twice the listener's failures (34.11).
+Nothing in the law can move the pp regime further without a number for that cell.
+
+**What sets the limit, and whether we have it.** Two things set it:
+1. Where our peak 2 sits at 6th, and how high it is. The fit within the published 88H could not move
+   it (34.16).
+2. How far a lip holds above a flat peak at pp, low down, out on the slide. Boutin, Smith & Wolfe
+   (2020) measured B-flat 2 in 1st position only. Boutin 2015 and Campbell 2021 show the outer
+   positions as figures without numbers.
+
+Both are **measurements we do not have**: a measured modern slide-out input impedance at 5th-7th,
+and played frequency against that impedance at pp in the low register. The first is already in the
+checklist (34.16).
+
+**On the dead swing, the claim is only half right.** The placement is one cause:
+- In v95, lifting the lip raised the same wander's swing x2.6 (7.3 -> 19.3 c).
+- Near its peak, the regime carries little of the lip's motion into pitch.
+
+There is also a second cause, independent of the placement: F2 pp's own wander gain is 0.5, against
+2.5-3.0 at every other cell (round 16's fit, v60). v96's x1.35 gave x1.05, which puts only about 12 %
+of the cell's swing variance on the lip. The rest comes from sources the lip gain does not scale.
+33.2 had already found no relation there (r 0.06).
+
+**Recorded, and stopped here:** F2 pp's bend and its swing wait for the two measurements. No version
+works on them.
+
+### 34.23 v97: the wander rule redone, on v93 (rule and bars written before any render)
+
+v97 = v93 + `wander_scale`, the same mechanism as v96. Only the rule that sets the factors changes.
+
+**Noise, measured on what we already have** (scratch `v97_base_swings.json`):
+- One render's swing scatters by a log sd **sigma = 0.204**, pooled over 21 knot cells with 8-10
+  renders each (cell range 0.09-0.31). The per-cell sigma is used where a cell has 8 renders or more,
+  and the pooled value elsewhere.
+- The median of n renders has log se = 1.2533 sigma / sqrt(n): 0.128 at n = 4, 0.090 at 8, 0.074 at 12.
+- Paired with v93 on the same seed, a factor's effect is far tighter: log sd 0.053 per seed (v96 / v93).
+
+**The rule:**
+1. **Scope.** Every cell 41-70 except:
+   - G2 pp (flicker, 34.9);
+   - any cell whose per-render sigma exceeds 0.5. That is F-sharp 2 pp / mf / ff (0.57-1.07): a flicker
+     between regimes, not wander.
+2. **Base, read on more seeds than the 10 that gave B-flat 2 mf its misleading 13.7:** v93's median on
+   n_base >= 12 renders.
+   - Knots: the 10 saved renders, plus survey seeds k 3-4 (seeding 1).
+   - Semitones (2 saved each), in two stages:
+     - stage 1 adds k 3-6 for the 31 semitones that are outside the band, or within se(2) = 0.18 of
+       an edge;
+     - stage 2 adds k 7-12 for those still outside, or within se(6) of an edge.
+   - Only a cell whose base median is outside the band enters the rule. A cell inside it stays at v93.
+3. **Response test, fixed now.**
+   - Slope b = the mean over calibration seeds of log(trial / v93) / log(m_trial), paired seed by seed.
+   - A cell takes a factor only if **b >= 0.5**. Below that it is left at v93.
+   - Calibration counts only if se_b = 0.053 / sqrt(n) / |log m| <= 0.15.
+   - v96's renders count as calibration (they are not verdict seeds): F2 pp's b = 0.10, so it stays at
+     v93.
+   - Where they do not qualify, a trial x1.5 (or x1/1.5 for a cell over the band) is rendered on the
+     2 saved v93 survey seeds (seeding 1, k 1-2).
+4. **Aim inside the band, by the noise.** The target sits delta_c inside the nearer edge (never past
+   the band's centre):
+   - delta_c = 1.28 sqrt(se(n_base, sigma_c)^2 + se(n_j, sigma_c)^2), which makes a 90 % chance that a
+     working factor lands inside on the judging seeds.
+   - At sigma 0.204 and n_base 12: delta = 0.19 in log (x1.21 inside) with n_j = 4 judging seeds, and
+     0.15 (x1.16) with n_j = 8.
+   - Factor m = exp(log(target / base) / b).
+
+**The bars, each with what its seeds can resolve:**
+1. **Swing, every rule cell.** On n_j fresh survey seeds, v97's median must not be **established
+   outside** the band: beyond the edge by more than 1.64 se(n_j, sigma_c).
+   - Smallest gap resolved, at sigma 0.204: 0.21 log (x1.23) at n_j = 4; 0.15 (x1.16) at n_j = 8.
+   - Chance that a working rule still fails one of about 25 cells by noise: about 8 % (4 seeds) or
+     13 % (8 seeds).
+   - The counts under / inside / over are printed beside it, not as a bar.
+2. **Identity, as before:** every cell outside the rule bit-identical to v93 on the judging ladder
+   seeds.
+3. **The gates, as before:** on every v97 judging render, no failure that v93 does not have in the
+   same cell and seed. So v93 is rendered on the same seeds; the paired factor is printed from those.
+4. **The G2 guard, as before:** 0 flagged.
+5. **Ladder (30.0) on fresh ladder seeds r17 onwards (offsets to register):** only "not established
+   worse" is kept. Half-widths from v96's paired sds:
+
+   | measure | 4 seeds | 8 seeds |
+   |---|---|---|
+   | TinySOL median | 0.024 | 0.013 |
+   | Iowa median | 0.056 | 0.030 |
+   | TinySOL count | 1.6 | 0.8 |
+   | Iowa count | 1.5 | 0.8 |
+   | listener | 0.7 | 0.4 |
+
+   - At 4 seeds the two counts cannot resolve one failure, so they are left out.
+   - The sign bars ("paired means <= 0", "count not higher") are left out at any size, because they
+     cannot be decided for differences under these widths (34.18-34.19).
+
+**Seeds.** Verdict seeds touched by neither v96 nor the calibration:
+- survey seeding 2, k 21 onwards (seeding 2 had only k 1-8, on F-sharp 2);
+- ladder r17 onwards.
+
+The base uses survey seeding 1, k 3-12, and never judges.
+
+**Render cost** (one worker; a survey render about 78 s, a ladder cell about 143 s from v96's logs):
+
+| part | renders | hours |
+|---|---|---|
+| base, knots (about 12 x 2) | 24 | 0.5 |
+| base, semitones, stage 1 (31 x 4) + stage 2 (about 22 x 6) | 256 | 5.6 |
+| calibration trials (about 10 x 2) | 20 | 0.4 |
+| swing judgement, v93 + v97, about 28 cells, n_j = 4 / 8 | 224 / 448 | 4.9 / 9.7 |
+| ladder, v93 + v97 whole, 4 / 8 seeds | 168 / 336 | 6.7 / 13.3 |
+
+- The full design is about 18 h at 4 seeds and 29 h at 8.
+- The smallest set that keeps every bar decidable is about **13 h**: base, calibration, swing at
+  n_j = 4, and identity on one fresh ladder seed (v93 + v97 whole, 1.7 h), with no ladder judgement.
+  What it loses:
+  - The 30.0 check that v97 is not worse elsewhere. At 4 seeds that check only resolves 0.024 /
+    0.056 on the medians, and v96 moved them by 0.007-0.044.
+  - Identity is checked on one seed instead of four.
+  - The swing bar resolves x1.23 instead of x1.16.
+- Two workers halve the wall-clock, but only while at least 6 GB of RAM stays free. On 2026-12-27 it
+  was 3.6 GB, so the run waits for memory.
+
+**If the owner adopts v92.** v92 already sets the held-note wander at B-flat 2 mf (v89's lip 1.03:
+its swing 8.99, inside the band), F2 mf and B-flat 2 pp. So in a combined version, v92's own held
+note stays at its part cells (F2 ff, F2 mf, B-flat 2 mf, B-flat 2 pp, G3 pp), and v97's factors apply
+everywhere else. The combined check then renders only v97's rule cells that carry a v92 start splice
+(expected F4 mf and F4 ff, maybe G3 ff, C4 pp, B-flat 4 ff) on the judging seeds. Every other cell is
+v92's or v97's render, identical by construction.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
