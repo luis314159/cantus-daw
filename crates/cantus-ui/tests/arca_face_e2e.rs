@@ -11,7 +11,7 @@
 //! - each amp shows its own circuit: the valves and facts, a tone stack's curve that is the
 //!   DSP's at the knobs, a cut for the top boost; none chosen, cold sockets;
 //! - through the real engine, the valves light and the supply sags with the part; when the
-//!   sound stops they cool and the face asks for no frame (ADR 0192);
+//!   sound stops they cool and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the chassis and cabinet of before, kept in
 //!   `settings.json` and worn by the next start; *Under the lid* brings it back.
 //!

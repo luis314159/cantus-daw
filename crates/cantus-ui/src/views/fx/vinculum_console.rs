@@ -14,7 +14,7 @@
 //! The plate is the unit's object and keeps its finish in every theme (charcoal, or the
 //! colourway's cream enamel or stainless); the theme dresses the rack round it. When the
 //! sound stops the needles fall, the held peak lets go, the history holds and the face asks
-//! for no frame (ADR 0192). The unit over its cards of before stays as *Classic* in the ⋯
+//! for no frame (ADR 0106). The unit over its cards of before stays as *Classic* in the ⋯
 //! menu (`unit_views`: `{"vinculum": "classic"}`).
 
 use super::super::board::{self as bd, Map, Words};
@@ -558,7 +558,7 @@ pub(super) fn body_ui(
         st.key = Some((rev, host.key_source()));
     }
     // The displays move while sound comes through and until the needles are home; then they
-    // hold (ADR 0192).
+    // hold (ADR 0106).
     let (time, dt) = ui.input(|i| (i.time, i.stable_dt.min(0.1)));
     let con = &mut st.console;
     if now.seen && now.in_db.max(now.out_db).max(now.key_db) > QUIET_DB {

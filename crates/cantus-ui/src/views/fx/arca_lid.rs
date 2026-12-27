@@ -12,7 +12,7 @@
 //! the models the DSP plays. A knob the amp has nothing for (the top boost's middle, the
 //! clean amp's presence, all of the amp's with none chosen) stays usable, dim, and its help
 //! says why. The enamel follows the theme; the two windows are dark in every room. At rest
-//! the valves hold their heaters' light and the face asks for no frame (ADR 0192). The
+//! the valves hold their heaters' light and the face asks for no frame (ADR 0106). The
 //! chassis and cabinet of before stay as *Classic* in the ⋯ menu (`unit_views`:
 //! `{"arca": "classic"}`).
 

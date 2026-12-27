@@ -20,7 +20,7 @@
 //! dropped on it); a drawbar is dragged or clicked to a stop as the classic's; a tab is a
 //! click, learnt as the classic switch. The turning parts come from the engine's report
 //! (`inst::organ::tel`), and while nothing sounds and the rotors keep their speed they stand
-//! where they were (ADR 0192). *Classic* in the ⋯ menu keeps the Play view of cards
+//! where they were (ADR 0106). *Classic* in the ⋯ menu keeps the Play view of cards
 //! (`unit_views`: `{"organum": "classic"}`); Edit and Matrix are the shell's as before.
 
 #[path = "organ_console_bands.rs"]
@@ -311,7 +311,7 @@ const SOUND: (f32, f32, f32, f32) = (10.0, 344.0, 384.0, 146.0);
 
 /// What turns, from the engine's report (or the settings with no engine): live while
 /// something sounds or a rotor is changing speed, else where it stood, so the face at rest
-/// is still (ADR 0192).
+/// is still (ADR 0106).
 fn turning(o: &OrganSettings, t: &cantus_engine::Telemetry, last: Option<Turning>) -> Turning {
     let r = &o.rotary;
     let live = super::cabinet::Rotors::of(r, t);
@@ -472,7 +472,7 @@ mod tests {
         t
     }
 
-    /// Nothing sounds and the rotors keep their speed: the picture stands (ADR 0192), its
+    /// Nothing sounds and the rotors keep their speed: the picture stands (ADR 0106), its
     /// speeds true; a key down, or a change of speed, moves it again.
     #[test]
     fn at_rest_the_rotors_stand_where_they_were() {

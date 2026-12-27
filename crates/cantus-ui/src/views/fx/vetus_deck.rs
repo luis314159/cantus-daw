@@ -8,7 +8,7 @@
 //! Character's reach is drawn where it lands: a hollow ring on every dial it moves, and the
 //! figures of both windows are the settings the engine runs (`VetusSettings::aged`).
 //! Nothing moves on its own: with nothing playing the trace holds and the face asks for no
-//! frame (ADR 0192). The cards of before stay as *Classic* in the ⋯ menu (`unit_views`:
+//! frame (ADR 0106). The cards of before stay as *Classic* in the ⋯ menu (`unit_views`:
 //! `{"vetus.face": "classic"}` — `"vetus"` alone keeps the object, as it always has).
 
 use super::super::board::{self as bd, Map};

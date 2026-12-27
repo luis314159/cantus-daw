@@ -2,7 +2,7 @@
 //! seconds, gathered from the unit's telemetry — a point every 5 ms, measured on the delay
 //! it read (`cantus_dsp::vetus::pitch`). Nothing is worked out here from the settings: with
 //! nothing playing no point comes, the trace holds and the face asks for no frame
-//! (ADR 0192).
+//! (ADR 0106).
 
 use cantus_dsp::modfx_clock::tel;
 use cantus_dsp::vetus::pitch::{step, POINTS, WRAP};

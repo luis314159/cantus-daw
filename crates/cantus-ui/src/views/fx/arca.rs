@@ -149,7 +149,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.face = Some(id);
     }
     // Under the lid nothing moves once the valves have cooled and the needle is home (ADR
-    // 0192). Classic draws as it always has.
+    // 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.view.moving(),
         ..out

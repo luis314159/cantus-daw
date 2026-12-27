@@ -330,7 +330,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.face_pick = Some(id);
     }
     // The recorder's paper runs only while the unit works (or a handle is held): then it
-    // holds and asks for no frame (ADR 0192). Classic draws as it always has.
+    // holds and asks for no frame (ADR 0106). Classic draws as it always has.
     let live = st.recorder.live() || st.drag.is_some();
     if !classic && live {
         ui.ctx().request_repaint();

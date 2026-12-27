@@ -158,7 +158,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.colourway = Some(w.id);
     }
     // The sky moves only with a sounding tank: when nothing sounds the face rests and asks
-    // for no frame (ADR 0192). Classic draws as it always has.
+    // for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.face.live(),
         ..out

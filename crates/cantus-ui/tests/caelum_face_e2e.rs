@@ -9,7 +9,7 @@
 //!   take the decay, the gauge the sustain;
 //! - through the real engine the sky climbs by the voice's interval and says the level the
 //!   unit measured; when the tail is gone it holds and the face asks for no frame
-//!   (ADR 0192);
+//!   (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the display and the cards of before, kept in
 //!   `settings.json` and worn by the next start; *The astrolabe* brings it back; the
 //!   colourways dress both.

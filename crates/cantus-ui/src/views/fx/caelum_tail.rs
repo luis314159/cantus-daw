@@ -12,7 +12,7 @@
 //! for the same reason.
 //!
 //! Rows are on the clock, a thirtieth of a second each. When nothing sounds the memory
-//! holds and asks for no frame (ADR 0192); the pause is put back, dark, when sound returns,
+//! holds and asks for no frame (ADR 0106); the pause is put back, dark, when sound returns,
 //! so "eight seconds ago" is always eight seconds ago.
 
 use super::display::Reading;

@@ -235,7 +235,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         }
     }
     // The deck moves only with a sounding wobble's pitch and the song: when nothing plays it
-    // rests and asks for no frame (ADR 0192). Classic draws as it always has.
+    // rests and asks for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.deck.live(),
         ..out

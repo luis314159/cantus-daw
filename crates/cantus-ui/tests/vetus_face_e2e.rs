@@ -13,7 +13,7 @@
 //! - each row of names, of values and of keys stands on one baseline, at every scale;
 //! - no dial's name is cut by its cell, in Spanish and in English;
 //! - through the real engine the trace is the wobble's own pitch, ±its cents, and the plot
-//!   the output's spectrum; when nothing plays it holds and the face asks for no frame (ADR 0192);
+//!   the output's spectrum; when nothing plays it holds and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; the object chosen before round 51 is still the object, on both faces.
 //!

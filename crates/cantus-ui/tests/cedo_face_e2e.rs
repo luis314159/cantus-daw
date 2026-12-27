@@ -8,7 +8,7 @@
 //! - the glasses are editors: a point of the shape and the gauge drag, the crossover and the
 //!   split answer in Lows, the envelope's handle and the threshold in Sidechain;
 //! - through the real engine, playing, the paper runs, the engine's words say the reduction
-//!   the unit sends; when the song stops it holds and the face asks for no frame (ADR 0192);
+//!   the unit sends; when the song stops it holds and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *Recorder* brings it back;
 //! - every trigger with every band fits in both languages, at 75, 100 and 200 %.

@@ -9,7 +9,7 @@
 //!   step; a value typed, a knob reset;
 //! - through the real engine, the needles, the held peak and the history follow the unit;
 //!   when the sound stops the needles come home, the history holds and the face asks for no
-//!   frame (ADR 0192);
+//!   frame (ADR 0106);
 //! - bypassed while the song plays, the console reads nothing: the needles come home and the
 //!   history holds, and both go on when the unit is back;
 //! - *Classic* in the ⋯ menu brings the unit over its cards, kept in `settings.json` and worn
@@ -571,7 +571,7 @@ fn the_console_reads_what_the_engine_runs() {
         held,
         "nothing moves at rest"
     );
-    assert!(v.history_len() >= 36, "the history holds (ADR 0192)");
+    assert!(v.history_len() >= 36, "the history holds (ADR 0106)");
 }
 
 /// Bypassed in the middle of a part that goes on playing, the unit does not run and the

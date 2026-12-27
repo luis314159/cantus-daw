@@ -181,7 +181,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.face = Some(id);
     }
     // The console moves only while sound comes through and until its needles are home (ADR
-    // 0192). Classic draws as it always has.
+    // 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.console.live(),
         ..out

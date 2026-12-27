@@ -8,7 +8,7 @@
 //!
 //! The sky reads the engine's telemetry through [`tail::Tail`]; the tubes and the climb are
 //! worked out from the settings by the DSP's own design. Nothing moves on its own: with no
-//! sound the sky holds and the face asks for no frame (ADR 0192). The display and the
+//! sound the sky holds and the face asks for no frame (ADR 0106). The display and the
 //! cards of before stay as *Classic* in the ⋯ menu (`unit_views`: `{"caelum": "classic"}`);
 //! the three colourways dress both.
 

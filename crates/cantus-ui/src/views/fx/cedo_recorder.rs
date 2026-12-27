@@ -12,7 +12,7 @@
 //!
 //! Every reading is today's telemetry (`cantus_engine::fx::cedo::t`); every curve the unit's
 //! own law. The paper runs while the telemetry moves: when it stands still the recorder
-//! holds and the face asks for no frame (ADR 0192). The cards of before stay as *Classic* in
+//! holds and the face asks for no frame (ADR 0106). The cards of before stay as *Classic* in
 //! the ⋯ menu (`unit_views`: `{"cedo": "classic"}`); the three bodies (Workshop, Locomotive,
 //! Exhibition) are worn by both faces.
 
