@@ -309,3 +309,32 @@ fn the_meter_s_figure_is_whole_at_its_quietest_and_its_loudest() {
     set_thread_locale(Locale::En);
     assert!(failed.is_empty(), "{failed:#?}");
 }
+
+#[test]
+fn the_inspector_offers_the_theme_s_eight_colours() {
+    let _one = theme_turn();
+    let mut r = rig();
+    let id = r.app.project().tracks[0].id;
+    for (theme, dark) in [("talavera", false), ("slate_night", true)] {
+        wear(&mut r, theme, dark, Density::Normal);
+        r.app.select_track(id);
+        r.idle(4);
+        let offered = r.app.colour_swatches()[0].clone();
+        assert_eq!(offered.len(), 8);
+        for i in [2usize, 5] {
+            let at = r
+                .ctx
+                .read_response(egui::Id::new(("insp-swatch", id, i)))
+                .expect("the inspector's swatch")
+                .rect;
+            r.click(at.center());
+            r.idle(2);
+            assert_eq!(
+                r.app.project().track(id).expect("it").color,
+                offered[i],
+                "{theme}: the inspector's colour {i}, the menu's"
+            );
+        }
+        r.shot(&format!("inspector-{theme}"));
+    }
+}

@@ -70,8 +70,8 @@ A theme here must stay legible while one works for hours, a window at rest must 
 - An older Cantus ignores the new fields of `appearance.json` and of a theme file, and shows its
   default where the setting names one of the five.
 - The colour menus of a track, a clip and a mixer strip offer the theme's eight first, then the
-  program's palette without what is there already. The inspector's row, one line high, and the
-  sections' and markers' menus keep the program's palette.
+  program's palette without what is there already. The inspector's row, one line high, is the
+  theme's eight alone. The sections' and markers' menus keep the program's palette.
 - A picture in flat shapes is an SVG drawn by `resvg`, already in the program for the
   logos; a picture that takes minutes to compute is a PNG. No crate was added.
 
@@ -83,6 +83,7 @@ A theme here must stay legible while one works for hours, a window at rest must 
 - `piano_roll_selected_tests.rs`: a selected note of the five stands 3:1 from every unselected one,
   in the theme's eight colours and the program's, at every velocity; its name is dark at 4.5:1; it
   or its ring is 3:1 on both rows; a stem keeps the fill and the ring where it has room.
+- `tests/window_readings_e2e.rs`: the inspector offers a track the eight its menu offers first.
 - `theme_light_tests.rs`: the pictures decode and stay under 1.5 MB together; each stands where the
   designer's table has it; every fade begins at nothing.
 - `arrangement_light_tests.rs`: no vertex left of the edge; tiles cover the ground once; a still
