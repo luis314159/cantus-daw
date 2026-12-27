@@ -13,7 +13,9 @@
 //!   with its name first, the mono sum's ruler, the history's scale and named zones — and,
 //!   bypassed, no reading left standing (the figures stand in, no verdict), back on return.
 //!
-//! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
+//! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder, and each test
+//! reads and writes its settings in a folder of its own, so no test waits on another or
+//! depends on what another chose.
 
 use cantus_core::*;
 use cantus_engine::EngineHandle;
@@ -27,25 +29,29 @@ use std::path::Path;
 
 const SCREEN: Vec2 = Vec2::new(1600.0, 1000.0);
 
-/// The binary's tests take turns: the face chosen is the app's, one per process.
-fn turn() -> std::sync::MutexGuard<'static, ()> {
-    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    TURN.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn data() -> &'static Path {
+/// The data folder the app's shared files go to (its caches, its session lock):
+/// `CANTUS_DATA_DIR`, set once for the binary.
+fn shared() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
         let d = tempfile::tempdir().unwrap();
         std::env::set_var("CANTUS_DATA_DIR", d.path());
-        std::fs::write(
-            d.path().join("settings.json"),
-            r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
-        )
-        .unwrap();
         d
     })
     .path()
+}
+
+/// A test's own folder for its settings, as a fresh install leaves them: the face it
+/// chooses is kept there and read by its own next start, never by another test.
+fn own() -> tempfile::TempDir {
+    let _ = shared();
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(
+        d.path().join("settings.json"),
+        r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
+    )
+    .unwrap();
+    d
 }
 
 struct Rig {
@@ -59,16 +65,17 @@ struct Rig {
 }
 
 impl Rig {
-    /// The app as it starts, Concentus added to a track and its editor open.
-    fn new() -> Rig {
-        Rig::with(cantus_ui::starter_project()).0
+    /// The app as it starts with its settings in `dir`, Concentus added to a track and
+    /// its editor open.
+    fn new(dir: &Path) -> Rig {
+        Rig::with(dir, cantus_ui::starter_project()).0
     }
 
-    /// `project` as the app starts with it, Concentus on its first track's strip, its
-    /// editor open; the engine's processor to play it.
-    fn with(project: Project) -> (Rig, cantus_engine::Processor) {
+    /// `project` as the app starts with it and its settings in `dir`, Concentus on its
+    /// first track's strip, its editor open; the engine's processor to play it.
+    fn with(dir: &Path, project: Project) -> (Rig, cantus_engine::Processor) {
         cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
-        let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+        let files = Files::read(dir, Some(cantus_ui::i18n::Locale::En));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
@@ -235,8 +242,8 @@ fn inventory() -> BTreeSet<String> {
 
 #[test]
 fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
-    let _t = turn();
-    let mut r = Rig::new();
+    let dir = own();
+    let mut r = Rig::new(dir.path());
     assert!(!face::classic("concentus"), "the wheel with nothing chosen");
     assert!(r.word("over two cycles").is_some(), "the wheel is shown");
 
@@ -319,11 +326,11 @@ fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
             .map(String::as_str),
         Some("classic")
     );
-    let kept = std::fs::read_to_string(data().join("settings.json")).unwrap();
+    let kept = std::fs::read_to_string(dir.path().join("settings.json")).unwrap();
     assert!(kept.contains("\"concentus\""), "{kept}");
 
     // The next start wears it.
-    let mut again = Rig::new();
+    let mut again = Rig::new(dir.path());
     assert!(face::classic("concentus"), "kept across starts");
     assert!(again.word("over two cycles").is_none());
     again.choose("The wheel");
@@ -435,8 +442,8 @@ impl Rig {
 /// mix with a playing unit's readings (the screenshots' feed).
 #[test]
 fn the_polished_wheel_reads_on_one_rhythm() {
-    let _t = turn();
-    let mut r = Rig::new();
+    let dir = own();
+    let mut r = Rig::new(dir.path());
     cantus_ui::views::fx::unit_view::set_view("concentus", "wheel");
     cantus_ui::views::fx::concentus::demo_setup(&mut r.app, r.strip, r.fx);
     cantus_ui::views::fx::demo_feed(&mut r.app, EffectKind::Chorus);
@@ -522,7 +529,8 @@ fn the_polished_wheel_reads_on_one_rhythm() {
     for want in [
         "\u{2212}3",
         "\u{2212}6",
-        "\u{2212}9 dB",
+        "\u{2212}9",
+        "dB",
         "+1",
         "0",
         "\u{2212}1",
@@ -533,6 +541,14 @@ fn the_polished_wheel_reads_on_one_rhythm() {
     ] {
         let _ = r.within(want, glass);
     }
+    // The ruler's end: its unit the kit's gap after its number, as the foot's values.
+    let (num, unit) = (r.within("\u{2212}9", glass), r.within("dB", glass));
+    let gap = unit.left() - num.right();
+    assert!(gap > 2.0 * k && gap < 6.0 * k, "the ruler's unit gap {gap}");
+    assert!(
+        (num.center().y - unit.center().y).abs() < 1.0,
+        "on one line"
+    );
     let safe = r.within("safe above +0.2", glass);
     let thin = r.within("thins below \u{2212}0.2", glass);
     assert!(safe.bottom() < thin.top(), "safe above, thins below");
@@ -606,9 +622,9 @@ fn sounding(t: &cantus_engine::Telemetry) -> bool {
 /// held and nothing moves while the blocks still run (ADR 0192).
 #[test]
 fn the_mono_check_reads_what_the_engine_runs_and_holds_in_silence() {
-    let _t = turn();
+    let dir = own();
     let band = cantus_ui::preset_audition::source_project(cantus_ui::preset_tags::Role::Bus);
-    let (mut r, mut proc) = Rig::with(band);
+    let (mut r, mut proc) = Rig::with(dir.path(), band);
     cantus_ui::views::fx::unit_view::set_view("concentus", "wheel");
     let others: Vec<StripId> = r
         .app
