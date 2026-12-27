@@ -474,10 +474,19 @@ fn the_face_shows_the_instrument_and_keeps_every_control() {
         let key = format!("face.arcus.{name}");
         assert!(r.hits().value(&key).is_some(), "{name} is named");
     }
-    // No two controls meet.
+    // No two controls meet, but a macro's name, the source it is dragged by, over its own
+    // knob's cell: beside the knob and above the value, so neither is under it.
     let all: Vec<(String, egui::Rect)> = r.hits().controls.clone();
     for (i, (a, ra)) in all.iter().enumerate() {
         for (b, rb) in &all[i + 1..] {
+            if a.starts_with("macro") && *b == format!("src.{a}") {
+                // The cell's middle is 28 points in, on the knob's, whose radius is 20.
+                let knob = ra.left() + 48.0 * r.k();
+                assert!(rb.left() > knob, "{b} {rb:?} beside its knob, {ra:?}");
+                let value = ra.center().y;
+                assert!(rb.bottom() < value + 0.6, "{b} {rb:?} over its value");
+                continue;
+            }
             let over = ra.shrink(0.6).intersect(rb.shrink(0.6));
             assert!(!over.is_positive(), "{a} {ra:?} over {b} {rb:?}");
         }
