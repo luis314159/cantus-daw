@@ -197,6 +197,58 @@ fn every_editor_on_fx_host_draws_in_the_plugin_window() {
     }
 }
 
+/// Bypassed in another DAW, a unit runs on under its dry line and sends its numbers; its face
+/// shows none of them, whichever the unit, and no frame of its tap joins a display. Back in,
+/// it reads again, from then on.
+#[test]
+fn a_bypassed_unit_is_not_read_in_any_editor() {
+    let any = |t: &[f32]| t.iter().any(|v| *v != 0.0);
+    let mut read = 0;
+    for kind in EffectKind::ALL
+        .into_iter()
+        .filter(|k| cantus_plugins::editor::has_editor(*k))
+    {
+        let shared = Shared::new(desc::of(kind).unwrap());
+        shared.editor_open.store(true, Ordering::Release);
+        let mut proc_ = Processor::new(shared.clone(), 48_000.0);
+        let mut host = PluginHost::new(shared.clone(), Box::new(Collect(Default::default())));
+        let x = gate::demo_signal(0.2, 48_000.0);
+        let mut play = || {
+            for chunk in x.chunks(480) {
+                let (mut l, mut r) = (chunk.to_vec(), chunk.to_vec());
+                proc_.process(&mut l, &mut r, None, &[]);
+            }
+        };
+        play();
+        host.refresh();
+        let runs = any(&shared.telemetry());
+        read += runs as usize;
+        assert_eq!(any(&host.telemetry()), runs, "{kind:?}: in, it is read");
+        let mut pairs = Vec::new();
+        host.take_pairs(&mut pairs);
+        assert_eq!(pairs.len(), x.len(), "{kind:?}: in, its tap is read");
+
+        // As a host sets it: the audio thread fades to the dry line.
+        shared.set_value(shared.table.bypass, 1.0);
+        play();
+        host.refresh();
+        assert_eq!(any(&shared.telemetry()), runs, "{kind:?}: it runs on");
+        assert!(!any(&host.telemetry()), "{kind:?}: bypassed, and read");
+        assert!(host.pairs().is_empty(), "{kind:?}: bypassed, and drawn");
+        let stereo = host.take_stereo(&mut pairs);
+        assert_eq!(pairs.len(), x.len(), "{kind:?}: no frame of its own either");
+        assert_eq!((stereo.clock, stereo.lost), (None, 0), "{kind:?}");
+
+        shared.set_value(shared.table.bypass, 0.0);
+        play();
+        host.refresh();
+        assert_eq!(any(&host.telemetry()), runs, "{kind:?}: back, it is read");
+        host.take_pairs(&mut pairs);
+        assert_eq!(pairs.len(), 2 * x.len(), "{kind:?}: from then on");
+    }
+    assert!(read > 25, "{read} units send their numbers");
+}
+
 /// The frame's bypass lamp and A/B reach the host as the standards' gestures.
 #[test]
 fn the_frames_bypass_and_a_b_are_the_hosts_gestures() {
