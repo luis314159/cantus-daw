@@ -164,8 +164,8 @@ last clip.
 - **Aliasing on five sines nobody chose it on** (3, 6, 9, 13 and 17 kHz): at 2× and 4×, within 1.8 dB
   of today's. At 8× and 16× it is up to 7 and 18 dB over, always on the 3 kHz one: at 16×, from −84 to
   −67 dB. **There it would fail point 3 if they had been the bar's.** The True peak guard does
-  exactly the same today. It is a slow ripple of the gain beside each harmonic, not a fold far from
-  it. The dip on the samples is much worse there: −32 dB, against −73, on 6 kHz at 16×.
+  exactly the same today. Nearly all of it is two lines 64 Hz to each side of the sine, −70 dB each: a
+  slow ripple of the gain, not a fold far away. The dip on the samples is much worse there: −32 dB, against −73, on 6 kHz at 16×.
 - **The cost counts multiplications.** The hold (a running minimum) and the mean are comparisons and
   sums besides, and are not in it. No processor time was measured: the study had no cargo.
 - **The latency** goes from 40 to 87 samples (41 more at 2×; it would be padded to one figure). With
@@ -204,11 +204,9 @@ eight real pieces, in dB of the ideal's own level (lower is nearer). Two seconds
 | True peak on | −39 · −34 · −26 | −39 · −34 · −26 |
 
 **This is the dip's price.** Any gain that holds the ceiling is much further from the ideal clip than
-today's output, and
-further than a plain clip at 1×, folds and all. An ideal clip passes the ceiling too: that is
-the first cause above. The dip is by construction a short drop in level round each peak, and on
-the sines it added little that was not there.
-The number says that it is a different sound, not that it is a worse one; that needs an ear.
+today's output, and further than a plain clip at 1×, folds and all. (An ideal clip passes the ceiling
+too: that is the first cause above.) The number says that it is a different sound, not that it is a
+worse one: what it adds is a short drop in level round each peak, and that needs an ear.
 
 ### At 44.1 and 96 kHz
 
