@@ -632,6 +632,43 @@ fn a_light_grands_boards_and_rim_are_shaded_along_their_edges() {
     }
 }
 
+/// A white bench's top is under white, and brighter than its front and its end: three faces,
+/// not one blown shape.
+#[test]
+fn a_white_benchs_faces_read_apart() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for (body, dz, room, dark) in [
+        (Body::Concert, 0.0, Room::Stage, true),
+        (Body::Concert, 0.0, Room::Stage, false),
+        (Body::Grand, 0.0, Room::Hall, true),
+        (Body::Upright, 9.0, Room::Stage, true),
+    ] {
+        let v = view(piano(body, Finish::White, 1.0, false), room, dark);
+        let pic = picture(&v, egui::vec2(597.0, 397.0) * 2.0);
+        let (near, far) = (70.0 + dz, 38.0 + dz);
+        let top = [
+            [-40.0, 50.0, near],
+            [40.0, 50.0, near],
+            [40.0, 50.0, far],
+            [-40.0, 50.0, far],
+        ];
+        let front = [
+            [-40.0, 44.0, near],
+            [40.0, 44.0, near],
+            [40.0, 50.0, near],
+            [-40.0, 50.0, near],
+        ];
+        let ((top, most), (front, _)) = (light_on(&pic, top), light_on(&pic, front));
+        let said = format!(
+            "{body:?} {room:?} dark {dark}: the top {top:.3}, at the most {most:.3}, the \
+             front {front:.3}"
+        );
+        eprintln!("{said}");
+        assert!(most < 0.95 && top > front + 0.03, "{said}");
+    }
+}
+
 /// The pick: every piece of the kit drawn is picked at a point of its own outline; the
 /// lid, the pair and the room pair of a piano; nothing in the empty room.
 #[test]

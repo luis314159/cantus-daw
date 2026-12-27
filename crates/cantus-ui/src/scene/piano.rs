@@ -171,11 +171,13 @@ fn leg(c: &mut Ctx, x: f32, z: f32, top: f32, fin: &Mat) {
 
 /// The piano `body` in `fin`, its lid at `lid` degrees.
 pub fn build(c: &mut Ctx, body: Body, fin: &Mat, white: bool, black: bool, lid: f32) {
+    c.light.under_white = light_finish(fin);
     if body == Body::Upright {
         upright(c, fin, lid);
     } else {
         grand(c, body, fin, white, black, lid);
     }
+    c.light.under_white = false;
 }
 
 fn grand(c: &mut Ctx, body: Body, f: &Mat, white: bool, black: bool, lid: f32) {
@@ -1040,6 +1042,8 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
         ink::KEYBED,
         0.5,
     );
+    // The ivories shine alike in every case.
+    let under_white = std::mem::take(&mut c.light.under_white);
     let w = 124.0 / 52.0;
     let up = v(0.0, 1.0, 0.0);
     let mut hp = Vec::new();
@@ -1116,6 +1120,7 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
         );
         c.p.line(ea, eb, 0.4, Paint::Solid(ink::PIN), Cap::Butt, 0.45);
     }
+    c.light.under_white = under_white;
     for cx in [-68.5, 68.5] {
         boxy(
             c,
@@ -1598,6 +1603,7 @@ fn upright(c: &mut Ctx, f: &Mat, lid: f32) {
     }
     // The keys.
     c.p.at(body_dep, Part::Keys);
+    let under_white = std::mem::take(&mut c.light.under_white);
     let wk = (fb - fa) / 52.0;
     for i in 0..52 {
         let x = fa + i as f32 * wk;
@@ -1665,6 +1671,7 @@ fn upright(c: &mut Ctx, f: &Mat, lid: f32) {
     ]);
     c.p.hit(Part::Keys, hull(&khp), body_dep - 1.0);
     // The key blocks either side of the keys.
+    c.light.under_white = under_white;
     c.p.at(body_dep, Part::Piano);
     for (xa, xb) in [(ix0, fa), (fb, ix1)] {
         side_block(c, xa, xb, f);
