@@ -47,3 +47,182 @@ for the loudness landing where it does today (within 0.05 LU of the target), and
 **Asked too, with no limit set**: which part leaks (the first detector, the gain's shape, the safety stage's reader, its
 0.15 dB of margin, the clipper's residual); how Clean, Loud and Loud with its clipper differ and why; and what an old project
 hears after the `DSP_VERSION` bump: which projects change at all, by how much, and what does not.
+
+---
+
+# Results
+
+Everything below was written after measuring; the bar above is as it was committed. Figures are dB over the ceiling on
+the bar's judge unless they say otherwise. The tools are `tools/dynfx/terminus_*.py`.
+
+**In short.** What leaks is, again, the reader: both of Terminus's detectors read a true peak up to 0.2 dB low on music, and
+far more on what the clipper leaves. Tonsor's way holds it, set *beside* today's safety stage and not in its place, so
+that a sound never near the ceiling is not touched. It holds everywhere, and **misses the bar in two places**: its
+multiplications are 1.34 times today's where 1.25 was allowed, and in 1 case of 80 it touches a sound that
+stands exactly at the ceiling and never passes it. The export can be put right by itself, without touching the unit.
+
+## The model
+
+It has the released plug-in's delay in 28 of 28 cases. It agrees to 1e-5 in most, and **misses the 1e-5 the bar asked for,
+by the letter, in at most 1.4 % of the samples of a case**: up to 1.4e-4, and in one place 3.5e-4 (0.003 dB), in the
+styles whose release follows the programme. That is under anything read below, so it was used; but it was the bar's
+condition and it was not met to the letter.
+
+## Which part leaks
+
+One part at a time made perfect:
+
+| piece, case | before the safety stage | today | first reader perfect | last reader perfect | twice the margin |
+|---|---|---|---|---|---|
+| With All Your Heart, Clean +4 | +0.25 | +0.19 | 0.00 | −0.09 | +0.12 |
+| With All Your Heart, Loud +4 | +0.48 | +0.30 | −0.03 | −0.12 | +0.15 |
+| With All Your Heart, Loud and clipper +18 | +1.82 | +1.61 | +0.33 | −0.09 | +1.46 |
+| rock, Loud +18 | +0.57 | +0.42 | −0.01 | −0.12 | +0.27 |
+| Neon Tide, Loud and clipper +18 | +0.60 | +0.45 | 0.00 | −0.09 | +0.30 |
+| white noise, Loud and clipper +18 | +3.48 | +3.33 | +0.89 | +0.04 | +3.18 |
+
+- **A perfect reader in the safety stage alone holds every case**: real pieces at −0.09 or under. In the first detector alone
+  it does not.
+- **The gain's shape is not at fault, nor is the margin**: 0.15 dB more of it lowers everything by 0.15 dB and cures nothing.
+- The reader has 16 samples a side and hears little above 0.46 of the rate. *With All Your Heart* has −37 dB of its energy
+  over 22.3 kHz, and is the worst of the masters.
+
+## How Clean, Loud and Loud with its clipper differ
+
+- **Clean** moves its gain over the whole 2 ms of look-ahead and lets go in 40 ms. So slow a gain adds next to nothing at the edge
+  of the band: what leaks is what the reader misses in the sound that came in. +0.19 at most.
+- **Loud** comes down in 0.3 ms and lets go in 2.5. A gain that quick spreads the sound up to the edge, where the reader
+  does not hear it: +0.31 at +8, +0.42 at +18.
+- **With its clipper** the tall peaks are cut before the gain. What the clipper changes is filtered at 0.40 of the rate, so
+  it leaves the sound's own edge whole while the rest comes down: the edge weighs more, and that is what the reader
+  does not hear. +0.40, +0.84 and +1.61 at +4, +8 and +18, all three on *With All Your Heart*.
+- Punch and Bus lie between Clean and Loud. Safe is slow, and leaks as Clean does.
+
+## The bar
+
+True peak on, ceiling −1, 48 kHz; the worst of each group at +4 / +8 / +18.
+
+| | real pieces | bass with noise | white noise | over the limit |
+|---|---|---|---|---|
+| **today**: Clean | +0.19 / +0.14 / +0.14 | +0.45 / +0.45 / +0.46 | +0.95 / +1.17 / +1.18 | 9 of 30 |
+| Punch | +0.27 / +0.27 / +0.27 | +0.63 / +0.64 / +0.65 | +1.05 / +1.21 / +1.69 | 11 of 30 |
+| Loud | +0.29 / +0.31 / +0.42 | +0.67 / +0.69 / +0.69 | +1.18 / +2.03 / +2.16 | 13 of 30 |
+| Bus | +0.21 / +0.17 / +0.17 | +0.47 / +0.48 / +0.49 | +0.95 / +1.17 / +1.18 | 9 of 30 |
+| Safe | +0.19 / +0.19 / +0.19 | +0.21 / +0.21 / +0.21 | +0.60 / +0.60 / +0.60 | 9 of 30 |
+| Loud, clipper | +0.40 / +0.84 / +1.61 | +0.83 / +0.86 / +1.87 | +1.24 / +2.37 / +3.33 | 16 of 30 |
+| the export's settings | +0.09 / +0.08 / +0.08 | +0.36 / +0.35 / +0.35 | +0.94 / +1.11 / +1.13 | 9 of 30 |
+| **banded, beside**: Clean | −0.08 / −0.09 / −0.03 | −0.05 / −0.05 / −0.04 | +0.02 / −0.04 / −0.04 | 0 of 30 |
+| Punch | −0.09 / −0.06 / 0.00 | −0.05 / −0.05 / −0.05 | −0.01 / −0.04 / −0.03 | 0 of 30 |
+| Loud | −0.09 / −0.09 / −0.06 | −0.09 / −0.07 / −0.09 | −0.07 / −0.06 / −0.06 | 0 of 30 |
+| Bus | −0.05 / −0.09 / −0.01 | −0.04 / −0.04 / −0.05 | −0.02 / −0.03 / −0.03 | 0 of 30 |
+| Safe | −0.09 / −0.09 / −0.06 | +0.03 / −0.03 / +0.02 | +0.08 / 0.00 / +0.01 | 0 of 30 |
+| Loud, clipper | +0.03 / +0.01 / −0.07 | −0.08 / −0.07 / −0.07 | −0.04 / −0.06 / +0.07 | 0 of 30 |
+| the export's settings | −0.06 / −0.09 / −0.09 | −0.03 / −0.04 / −0.05 | −0.01 / +0.02 / −0.01 | 0 of 30 |
+
+**The remedies:**
+
+- **A longer reader, beside**: one least-squares filter of 60 samples a side, and no filter in the sound. Over the limit in 6
+  of 30 with Clean and 10 with the clipper (+0.33 on a real piece, +1.04 on noise). As in Tonsor, no
+  reader of a reasonable length hears the last sliver. Fails clause 1.
+- **Banded, beside**: today's stage whole, its reader and its margin. A second reader, Tonsor's, speaks only when a
+  true peak passes the ceiling by 0.03 dB; there the last sliver of the band is taken off and what is left is held 0.1 dB
+  under.
+- **Banded, instead**: the same in the old reader's place, acting as today's does from just under the ceiling. It holds
+  better (−0.08 or under on every real piece) and costs next to nothing, but it touches what is never over in 19 cases of
+  80, and puts up to 4 dB more off a sine's harmonics, at −76 dB. Fails clauses 2 and 5.
+
+Banded, beside, against each clause:
+
+| | the limit | measured | |
+|---|---|---|---|
+| 1 holds, real | +0.05 | +0.03 | passes |
+| 1 holds, the noises | +0.1 | +0.08 | passes |
+| 1 not lower than today's, where today's held | 0.1 dB | 0.088 | passes |
+| 2 never over, never touched | 0 samples | 0 in 79 of 80 cases, **1 of 80 changed** | **misses, at the ceiling itself** |
+| 3 loudness, +4 and +8 (+18) | 0.1 LU (0.2) | 0.023 (0.077) | passes |
+| 3 any third to 16 kHz | 0.1 dB (0.2) | 0.032 (0.087) | passes |
+| 3 18 to 20 kHz | 0.5 dB (1.0) | 0.047 (0.087) | passes |
+| 3 what differs under 17.8 kHz | −40 dB (−34) | −53 (−42) | passes |
+| 4 the click, by masking | −40 dB | −57 | passes |
+| 4 no step, movement or trembling | 0.1 and 0.5 dB, +0.02 | 0.011 and 0.29, +0.016 | passes |
+| 5 sines: no more off the harmonics | +3 dB | 0.0 | passes |
+| 6 latency | +48 samples | +40 | passes |
+| 6 multiplications | 1.25 times | **1.34** | **misses** |
+
+- **The one that is touched** is *With All Your Heart* through Clean with its true peak exactly at −1.00. Filtered, that peak
+  stands 0.05 dB *higher*, and the sound's own is read 0.04 high; the new reader takes it for an over, and the last of the
+  band goes for a quarter of a second. With the peak 0.03 dB lower, nothing in the 80 cases changes. So the honest promise is
+  "never within 0.05 dB of the ceiling, never touched", and not the one the bar asked for.
+- Of the 168 cases on real pieces, 64 come out as today to the bit: nothing there passed the ceiling.
+- **The cost.** 288 multiplications a sample and channel in the filters today, 98 more. With the clipper on, which costs
+  the most, it is 1.19 times. No way was found under 1.25 that leaves alone what is never over: *instead* is
+  1.01 times because it takes the old reader out, and the old reader is what makes the output today's. These are
+  counts, not times: nothing has been timed.
+- **At 44.1 and 96 kHz** (Clean, Loud with its clipper, the export's settings; the pieces resampled): 0 of 180 over. At 44.1
+  the worst real piece reads 0.00 where today's reads +0.54, and white noise +0.02 where it reads +3.41; the change to the
+  sound is within clause 3 (0.015 LU, a third by 0.035 dB, 18 to 20 kHz by 0.13, −58 dB). At 96 the real pieces have
+  nothing up there and come out as today to the bit; only the two noises leak today (+2.93), and are held.
+
+**What was adjusted after seeing cases**, so that it is known: the second reader first spoke from the ceiling itself, and it
+chattered on steady sines (4 dB more off the harmonics), since both gain stages leave everything they hold standing
+at the ceiling, where two readers never agree to the hundredth. It was moved to 0.015 dB over, and then to 0.03
+after hip hop with Clean, its true peak exactly on the ceiling, still changed. Every figure here is at 0.03, run
+again whole. It was not moved again for the one case left: a fourth setting on the same eight pieces would prove nothing.
+
+## The export
+
+The loudness step uses Terminus Clean over the finished file, up to six times, and decides and reports with the short
+reader. So its file reads high, and it says it does not.
+
+| to −9 LUFS, ceiling −1 | today: reads | it says | exact: reads | loudness off the target, today | exact |
+|---|---|---|---|---|---|
+| With All Your Heart | **−0.91** | −1.09 | −1.00 | −0.03 LU | −0.03 |
+| Neon Tide | −1.05 | −1.09 | −1.00 | −0.20 | −0.11 |
+| Morning Blue | −1.10 | −1.10 | −1.00 | −0.03 | −0.02 |
+| rock, drums alone | **−0.91** | −1.10 | −1.00 | −3.12 | −3.21 |
+| hip hop, drums alone | **−0.92** | −1.13 | −1.00 | −3.77 | −3.84 |
+| jazz, drums alone | −1.09 | −1.09 | −1.00 | −1.18 | −0.88 |
+
+- **"Exact"**: the export reads the whole file with the study's judge, in blocks; if it is over, the limiter's ceiling goes down
+  by the excess and the pass runs again; if there is some to spare, up by it; a last trim of the level settles it. Where the limiter
+  works, **every real piece reads −1.03 to −1.00**, inside the 0.05 dB asked for.
+- **A file that never reaches the ceiling still reads what it reads**: *With All Your Heart* at −14 LUFS is not limited and
+  stays under −5.
+- **The loudness** of a mix lands as near its target as today, or nearer. Drums alone miss it today by up to 3.8 LU and still
+  do: Clean cannot take them there. Two of them land 0.08 LU further off, because today they got there by going over. So
+  "within 0.05 LU of the target" is met by the mixes where it is met today, and not by those.
+- **The time**: up to 8 passes where today makes 6, and the judge takes 74 to 141 ms for each second of a channel in numpy on
+  a loaded machine. In Rust it has not been measured.
+- **It says what it did**: the true peak in the export's report must be the exact one, or the report goes on being up to 0.2 dB kind.
+- **Nothing else changes**: no `DSP_VERSION`, no master, no plug-in. A 16-bit dither, which comes after, adds about
+  0.003 dB. MP3 and Ogg overshoot after that by themselves; this does not cover them, today or then.
+
+## What an old project hears
+
+- **Who changes**: a project with Terminus or Culmen on, True peak on, *and* a true peak that passes the ceiling, or comes within
+  0.05 dB of it.
+  Neither unit is on by default. The *Mastering* starter puts Culmen on the master, so projects born from it have one.
+- **What changes in those**: the peaks that went over come down to the ceiling, by what the first table says. The loudness
+  goes down 0.02 LU at most at +8 and 0.08 at +18; no third moves 0.03 dB (0.09); while it acts, and for 250 ms after, what is over
+  0.465 of the rate goes (22.3 kHz at 48, 20.5 at 44.1).
+- **What does not**: everything else, to the bit. The delay grows by 40 samples (0.8 ms at 48 kHz) in every project that has the
+  unit with True peak on; the engine makes up for it in playback, and someone playing live through it feels those
+  0.8 ms.
+- Saved projects, presets and automation are the same.
+
+## Found on the way
+
+- **Culmen** has the same stage, aimed 0.05 dB lower, so the same remedy is its own. Its bands were not modelled: only as it
+  comes.
+- **The mastering assistant** (`crates/cantus-ui/src/mastering.rs`) sets and checks its ceiling with the short reader, so what
+  it says is up to 0.2 dB kind too. **The meters** as well. Neither is changed by either remedy.
+
+## What is proposed
+
+1. **The export first**, "exact", with its report. It is what the promise is about, it touches nobody's sound, and it
+   needs no version bump.
+2. **Terminus and Culmen, "banded, beside"**, if its two misses are accepted: 1.34 where the bar says 1.25, and the 0.05 dB under the
+   ceiling. Taking it would be a departure from the bar, and is not this study's to decide.
+3. The assistant and the output's meter read with the exact reader, or say that they are estimates.
+
+Nobody has listened to any of this, and no Rust has been written for it.
