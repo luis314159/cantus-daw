@@ -14,6 +14,7 @@ mod paths_rig;
 
 use cantus_core::{Project, Ticks};
 use cantus_ui::app::CentralView;
+use cantus_ui::i18n::{set_thread_locale, Locale};
 use cantus_ui::kit::appearance::Mode;
 use cantus_ui::kit::tokens::{Density, Form};
 use cantus_ui::views::owner_look::ClockFace;
@@ -261,4 +262,50 @@ fn the_piano_roll_s_marker_covers_no_number() {
     };
     assert!(!there(&r, "7"), "the marker stands over the 7");
     assert!(there(&r, "8") && there(&r, "6"), "the others stay");
+}
+
+#[test]
+fn the_meter_s_figure_is_whole_at_its_quietest_and_its_loudest() {
+    let _one = theme_turn();
+    // The peak is held for two seconds, so in each language it only rises.
+    let cases = [
+        (true, -144.0f32, "\u{2212}144.0"),
+        (true, 12.0, "12.0"),
+        (false, -96.0, "\u{2212}96.0"),
+        (false, 12.0, "12.0"),
+        (false, 120.5, "120.5"),
+    ];
+    let mut failed = Vec::new();
+    for locale in [Locale::En, Locale::Es] {
+        let mut r = rig();
+        set_thread_locale(locale);
+        for (lufs, db, words) in cases {
+            r.app.settings.topbar.meter_lufs = lufs;
+            let mut m = r.app.engine.meters().clone();
+            let level = 10f32.powf(db / 20.0);
+            m.master = if lufs { [0.0; 2] } else { [level; 2] };
+            m.master_loudness.integrated = db;
+            r.app.engine.set_meters(m);
+            r.idle(3);
+            let at = group(&r, Group::Meter);
+            let seen: Vec<&Painted> = r
+                .texts
+                .iter()
+                .filter(|p| at.contains(p.rect.center()))
+                .collect();
+            let whole = seen.iter().any(|p| {
+                p.text.trim() == words
+                    && !p.elided
+                    && p.rect.left() >= at.left()
+                    && p.rect.right() <= at.right()
+            });
+            if !whole {
+                let shown: Vec<&str> = seen.iter().map(|p| p.text.as_str()).collect();
+                failed.push(format!("{locale:?} {words}: {shown:?}"));
+            }
+            r.shot(&format!("meter-{locale:?}-{lufs}-{db}"));
+        }
+    }
+    set_thread_locale(Locale::En);
+    assert!(failed.is_empty(), "{failed:#?}");
 }

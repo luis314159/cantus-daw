@@ -141,9 +141,15 @@ fn label_w(ctx: &egui::Context, s: &Style) -> f32 {
 /// The lanes' width beside the mode word (r51:w-editors: the board's 84; round 45: 88).
 const LANES_W: f32 = 84.0;
 
-/// The loudest peak's figure: its width («−88.8», Value 12).
+/// r51:theme — the readings the figure can show: from 24 bits' silence, under which it is a
+/// dash, to past the loudest number a float holds.
+const LEAST: f32 = -144.0;
+const MOST: f32 = 999.9;
+
+/// The loudest peak's figure: the width of the widest reading it can show (Value 12; was
+/// «−88.8», so «−144.0» lost its end).
 fn figure_w(ctx: &egui::Context, s: &Style) -> f32 {
-    p::measure(ctx, "\u{2212}88.8", Role::Value, 12.0, s)
+    p::measure(ctx, "\u{2212}888.8", Role::Value, 12.0, s)
 }
 
 /// The meter's widths: compact (the lanes alone, 92) and full (the mode word before them,
@@ -380,13 +386,13 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
                 f32::NEG_INFINITY
             };
             let fr = Rect::from_min_max(
-                Pos2::new(well.right() - fig_w, well.top()),
+                Pos2::new(well.right() - 2.0 * k - fig_w, well.top()),
                 Pos2::new(well.right() - 8.0 * k, well.bottom()),
             );
             FIGURE.with(|f| {
                 let mut f = f.borrow_mut();
-                let key = if v.is_finite() {
-                    Some((v * 10.0).round() as i32)
+                let key = if v.is_finite() && v >= LEAST - 0.05 {
+                    Some((v.min(MOST) * 10.0).round() as i32)
                 } else {
                     None
                 };
