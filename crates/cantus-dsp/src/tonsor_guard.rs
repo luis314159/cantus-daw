@@ -81,7 +81,7 @@ const FAR_TAPS: usize = 2 * FAR;
 /// What was taken off, from the oldest sample its filter reads to the newest there is.
 const TAKEN: usize = READ_DELAY + EDGE;
 
-const _: () = assert!(NEAR_TAPS % 8 == 0 && FAR_TAPS % 8 == 0 && EDGE % 8 == 0);
+const _: () = assert!((NEAR_TAPS | FAR_TAPS | EDGE).is_multiple_of(8));
 const _: () = assert!(LEVEL_DELAY < LOW_TAPS && EDGE < READ_DELAY && GUARD_W < 64);
 
 /// The guard's three filters, made once (off the audio thread).

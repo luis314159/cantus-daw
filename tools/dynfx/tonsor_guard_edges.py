@@ -110,6 +110,11 @@ def measured(x, sr, f):
     def new(always):
         return g.banded(ys, 1.0, taps, g.two_steps(*rd), WATCH, stay=sr // 4, always=always, count=None if always else came)
     today, d, on = g.guarded(ys, 1.0), new(False), new(True)
+    return (came[0], *compared(ys, today, d, on, sr, taps))
+
+
+def compared(ys, today, d, on, sr, taps):
+    """The bar's figures: `ys` before the guard, behind today's, behind the new one, and with its filter left on."""
     edges = [(a, b) for _, a, b in THIRDS]
     w = [np.convolve(y, taps, "same") for y in ys]
     n20, n10 = int(sr * 0.02) // 2 * 2, int(sr * 0.0107) // 2 * 2
@@ -132,7 +137,7 @@ def measured(x, sr, f):
                                         (today[ch] - ys[ch], masking(s)), (d[ch] - ys[ch], masking(s)))):
             e = bands(frames(v, n10, n10 // 4), sr, crit)
             click[k] = max(click[k], np.where(e > quiet(crit), e - under, -np.inf).max())
-    return came[0], step, swing, tremble, click
+    return step, swing, tremble, click
 
 
 def main(out):
