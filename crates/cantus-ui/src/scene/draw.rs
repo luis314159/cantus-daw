@@ -4,7 +4,7 @@
 //! reflection with its fading mask, the shadows' penumbra, core and contacts) drawn apart
 //! and blurred (three box passes, the SVG `feGaussianBlur` recipe), then laid over the
 //! picture. Bands of rows are drawn in parallel. Pure: the same list and scale give the
-//! same pixels.
+//! same pixels, however many threads share the bands.
 
 use super::display::{Cap, Layer, List, Op, Paint, Shape};
 use crate::kit::skin::scene::C3;
@@ -168,19 +168,28 @@ fn draw_op(pix: &mut Pixmap, o: &Op, tf: Transform) {
     }
 }
 
-/// How many bands of rows a picture `h` pixels tall is drawn in.
-fn bands(h: u32) -> u32 {
-    (h / 96).clamp(1, 16)
+/// How a picture is cut for drawing in parallel: the rows of a band, and the rows drawn past
+/// each end of it and thrown away.
+#[derive(Copy, Clone, Debug)]
+pub struct Cut {
+    pub rows: u32,
+    pub spare: u32,
 }
 
+/// The cut of every picture, whatever its height. The spare rows are for `tiny-skia`'s
+/// hairlines (a stroke under a pixel wide): where one leaves the pixmap it is chopped a row
+/// outside, and comes out wrong in the pixmap's first two rows. With none spare a dotted line
+/// crossed a grand's soundboard wherever a band began. (An edge chopped elsewhere still lands
+/// up to a quarter of a pixel off, the library's own step: no line of it, but not one bit for
+/// bit. So the rows are one number, not a share of the picture's height.)
+pub const CUT: Cut = Cut { rows: 96, spare: 4 };
+
 /// Draw `ops` (in order) over `pix`, `ppp` pixels a point; bands of rows in parallel.
-pub fn draw_ops(pix: &mut Pixmap, ops: &[&Op], ppp: f32) {
+pub fn draw_ops(pix: &mut Pixmap, ops: &[&Op], ppp: f32, cut: Cut) {
     if ops.is_empty() {
         return;
     }
     let (w, h) = (pix.width(), pix.height());
-    let n = bands(h);
-    let bh = h.div_ceil(n);
     let row = w as usize * 4;
     let bounds: Vec<(f32, f32)> = ops
         .iter()
@@ -189,27 +198,40 @@ pub fn draw_ops(pix: &mut Pixmap, ops: &[&Op], ppp: f32) {
             (b.1 * ppp - 2.0, b.3 * ppp + 2.0)
         })
         .collect();
-    let data = pix.data_mut();
-    data.par_chunks_mut(row * bh as usize)
-        .enumerate()
-        .for_each(|(i, chunk)| {
-            let y0 = i as u32 * bh;
-            let rows = (chunk.len() / row) as u32;
-            let Some(size) = tiny_skia::IntSize::from_wh(w, rows) else {
-                return;
-            };
-            let Some(mut band) = Pixmap::from_vec(chunk.to_vec(), size) else {
-                return;
-            };
-            let tf = Transform::from_row(ppp, 0.0, 0.0, ppp, 0.0, -(y0 as f32));
-            let (top, bot) = (y0 as f32, (y0 + rows) as f32);
-            for (o, &(a, b)) in ops.iter().zip(&bounds) {
-                if b < top || a > bot {
-                    continue;
-                }
-                draw_op(&mut band, o, tf);
+    let under = pix.data();
+    // Each band over a copy of what is under it and its spare rows; `None` where no op falls.
+    let bands: Vec<Option<Pixmap>> = (0..h.div_ceil(cut.rows))
+        .into_par_iter()
+        .map(|i| {
+            let (y0, y1) = (i * cut.rows, ((i + 1) * cut.rows).min(h));
+            let seen = |&(a, b): &(f32, f32)| b >= y0 as f32 && a <= y1 as f32;
+            if !bounds.iter().any(seen) {
+                return None;
             }
-            chunk.copy_from_slice(band.data());
+            let (top, bot) = (y0.saturating_sub(cut.spare), (y1 + cut.spare).min(h));
+            let size = tiny_skia::IntSize::from_wh(w, bot - top)?;
+            let rows = under[row * top as usize..row * bot as usize].to_vec();
+            let mut band = Pixmap::from_vec(rows, size)?;
+            let tf = Transform::from_row(ppp, 0.0, 0.0, ppp, 0.0, -(top as f32));
+            for (o, b) in ops.iter().zip(&bounds) {
+                if seen(b) {
+                    draw_op(&mut band, o, tf);
+                }
+            }
+            Some(band)
+        })
+        .collect();
+    pix.data_mut()
+        .par_chunks_mut(row * cut.rows as usize)
+        .zip(bands)
+        .enumerate()
+        .for_each(|(i, (chunk, band))| {
+            let Some(band) = band else {
+                return;
+            };
+            let spare = (i as u32 * cut.rows).min(cut.spare);
+            let from = row * spare as usize;
+            chunk.copy_from_slice(&band.data()[from..from + chunk.len()]);
         });
 }
 
@@ -289,7 +311,7 @@ fn layer(list: &List, l: Layer) -> Vec<&Op> {
 fn soft(
     pix: &mut Pixmap,
     ops: &[&Op],
-    ppp: f32,
+    (ppp, cut): (f32, Cut),
     sigma: f32,
     alpha_only: bool,
     opacity: f32,
@@ -301,7 +323,7 @@ fn soft(
     let Some(mut s) = Pixmap::new(pix.width(), pix.height()) else {
         return;
     };
-    draw_ops(&mut s, ops, ppp);
+    draw_ops(&mut s, ops, ppp, cut);
     blur(
         &mut s,
         sigma * ppp,
@@ -316,12 +338,18 @@ fn soft(
 
 /// The floor's mirror, drawn once: crisp near where things stand on the floor and softer
 /// as it runs away from them (a polished floor's reflection), fading out by the fade's end.
-fn floor_mirror(pix: &mut Pixmap, ops: &[&Op], ppp: f32, gloss: f32, fade: Option<(f32, f32)>) {
+fn floor_mirror(
+    pix: &mut Pixmap,
+    ops: &[&Op],
+    (ppp, cut): (f32, Cut),
+    gloss: f32,
+    fade: Option<(f32, f32)>,
+) {
     let (w, h) = (pix.width(), pix.height());
     let Some(mut sharp) = Pixmap::new(w, h) else {
         return;
     };
-    draw_ops(&mut sharp, ops, ppp);
+    draw_ops(&mut sharp, ops, ppp, cut);
     let mut soft_copy = sharp.clone();
     blur(&mut sharp, BLUR * 0.12 * ppp, &[0, 1, 2, 3]);
     blur(&mut soft_copy, BLUR * 0.7 * ppp, &[0, 1, 2, 3]);
@@ -374,6 +402,18 @@ fn row_mask(w: u32, h: u32, f: impl Fn(f32) -> f32) -> Option<Mask> {
 /// The whole picture `list` of a scene `size` points large, at `ppp` pixels a point, over
 /// `ground` (the mood's sky).
 pub fn render(list: &List, size: egui::Vec2, ppp: f32, ground: C3, gloss: f32) -> Option<Pixmap> {
+    render_cut(list, size, (ppp, CUT), ground, gloss)
+}
+
+/// [`render`] with its bands cut as `at.1` says (the tests': a picture shows no trace of it).
+pub fn render_cut(
+    list: &List,
+    size: egui::Vec2,
+    at: (f32, Cut),
+    ground: C3,
+    gloss: f32,
+) -> Option<Pixmap> {
+    let (ppp, cut) = at;
     let w = ((size.x * ppp).round() as u32).max(1);
     let h = ((size.y * ppp).round() as u32).max(1);
     let mut pix = Pixmap::new(w, h)?;
@@ -381,19 +421,19 @@ pub fn render(list: &List, size: egui::Vec2, ppp: f32, ground: C3, gloss: f32) -
     // The far walls drawn sharp under their soft copy: the blur fades a layer toward
     // transparent at the picture's edges, and the sky must never show through there.
     let far = layer(list, Layer::Far);
-    draw_ops(&mut pix, &far, ppp);
-    soft(&mut pix, &far, ppp, BLUR * 0.28, false, 1.0, None);
-    draw_ops(&mut pix, &layer(list, Layer::Haze), ppp);
-    draw_ops(&mut pix, &layer(list, Layer::Back), ppp);
+    draw_ops(&mut pix, &far, ppp, cut);
+    soft(&mut pix, &far, at, BLUR * 0.28, false, 1.0, None);
+    draw_ops(&mut pix, &layer(list, Layer::Haze), ppp, cut);
+    draw_ops(&mut pix, &layer(list, Layer::Back), ppp, cut);
     let mirror = layer(list, Layer::Mirror);
     if !mirror.is_empty() {
-        floor_mirror(&mut pix, &mirror, ppp, gloss, list.mirror_fade);
+        floor_mirror(&mut pix, &mirror, at, gloss, list.mirror_fade);
     }
-    draw_ops(&mut pix, &layer(list, Layer::Rug), ppp);
+    draw_ops(&mut pix, &layer(list, Layer::Rug), ppp, cut);
     soft(
         &mut pix,
         &layer(list, Layer::ShadowWide),
-        ppp,
+        at,
         BLUR * 5.0,
         true,
         1.0,
@@ -402,7 +442,7 @@ pub fn render(list: &List, size: egui::Vec2, ppp: f32, ground: C3, gloss: f32) -
     soft(
         &mut pix,
         &layer(list, Layer::Shadow),
-        ppp,
+        at,
         BLUR * 1.6,
         true,
         1.0,
@@ -411,13 +451,13 @@ pub fn render(list: &List, size: egui::Vec2, ppp: f32, ground: C3, gloss: f32) -
     soft(
         &mut pix,
         &layer(list, Layer::Contact),
-        ppp,
+        at,
         BLUR * 0.5,
         true,
         1.0,
         None,
     );
-    draw_ops(&mut pix, &layer(list, Layer::Objects), ppp);
-    draw_ops(&mut pix, &layer(list, Layer::Front), ppp);
+    draw_ops(&mut pix, &layer(list, Layer::Objects), ppp, cut);
+    draw_ops(&mut pix, &layer(list, Layer::Front), ppp, cut);
     Some(pix)
 }

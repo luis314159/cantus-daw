@@ -669,6 +669,116 @@ fn a_white_benchs_faces_read_apart() {
     }
 }
 
+/// The picture is drawn in bands of rows, and shows no trace of where they are cut: the same
+/// scene cut at other rows is compared pixel by pixel. (Strokes under a pixel wide came out
+/// wrong in a band's first two rows: a dotted line across a grand's soundboard.) Shared by
+/// one thread or by many, it is the same to the bit.
+#[test]
+fn a_picture_shows_no_trace_of_the_bands_it_is_drawn_in() {
+    use scene::bowed_hold::{Hold, Holder};
+    use scene::draw::{render_cut, Cut, CUT};
+    let _turn = turn();
+    scene::set_blocking(true);
+    let size = egui::vec2(597.0, 397.0) * 2.0;
+    let bowed = |instrument, hold| Subject::Bowed {
+        instrument,
+        holder: Holder::of(hold),
+    };
+    use scene::bowed::Bowed;
+    for (name, v) in [
+        (
+            "a concert grand",
+            view(
+                piano(Body::Concert, Finish::Black, 1.0, false),
+                Room::Stage,
+                true,
+            ),
+        ),
+        (
+            "a white grand",
+            view(
+                piano(Body::Grand, Finish::White, 1.0, false),
+                Room::Studio,
+                false,
+            ),
+        ),
+        ("a kit", view(kit(true), Room::Stage, true)),
+        ("a kit by day", view(kit(true), Room::Studio, false)),
+        (
+            "a cellist",
+            view(bowed(Bowed::Cello, Hold::Woman), Room::Stage, true),
+        ),
+        (
+            "a violin",
+            view(bowed(Bowed::Violin, Hold::Air), Room::Studio, false),
+        ),
+    ] {
+        let mut sc = scene::Scene::default();
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+        let mut out = egui::Context::default().run_ui(Default::default(), |ui| {
+            sc.paint(&ui.painter_at(rect), rect, &v);
+        });
+        out.textures_delta.clear();
+        let b = sc.built().expect("built");
+        let drawn = |rows: u32, spare: u32| {
+            let cut = Cut { rows, spare };
+            render_cut(&b.list, b.size, (1.0, cut), [0.05; 3], b.gloss).expect("a picture")
+        };
+        // The most any row differs on average, in levels of 255, among the first rows of a
+        // band of either cut and among the others; and the pixels that differ by more than 8.
+        let apart = |spare: u32| {
+            let (one, two) = (drawn(CUT.rows, spare), drawn(64, spare));
+            let wide = one.width() as usize * 4;
+            let (mut at, mut off, mut far) = (0.0f32, 0.0f32, 0usize);
+            let rows = one.data().chunks(wide).zip(two.data().chunks(wide));
+            for (y, (p, q)) in rows.enumerate() {
+                let mut sum = 0u32;
+                for (p, q) in p.chunks(4).zip(q.chunks(4)) {
+                    let d = p
+                        .iter()
+                        .zip(q)
+                        .map(|(a, b)| a.abs_diff(*b))
+                        .max()
+                        .unwrap_or(0);
+                    sum += u32::from(d);
+                    far += usize::from(d > 8);
+                }
+                let mean = sum as f32 * 4.0 / wide as f32;
+                let y = y as u32;
+                if y >= 64 && (y % CUT.rows < 2 || y % 64 < 2) {
+                    at = at.max(mean);
+                } else {
+                    off = off.max(mean);
+                }
+            }
+            (at, off, far as f32 * 4.0 / one.data().len() as f32)
+        };
+        let (held, bare) = (apart(CUT.spare), apart(0));
+        let said = format!(
+            "{name}: where a band begins {:.2} levels, elsewhere {:.2}, {:.3} % of the pixels \
+             by more than 8; with no spare rows {:.2}, {:.2}, {:.3} %",
+            held.0,
+            held.1,
+            held.2 * 100.0,
+            bare.0,
+            bare.1,
+            bare.2 * 100.0
+        );
+        eprintln!("{said}");
+        assert!(held.0 < 0.9 && held.0 < bare.0 * 0.35, "{said}");
+        assert!(held.2 < 0.002, "{said}");
+        let one_thread = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .expect("a pool")
+            .install(|| drawn(CUT.rows, CUT.spare));
+        assert!(
+            one_thread == drawn(CUT.rows, CUT.spare),
+            "{name}: by one thread"
+        );
+    }
+}
+
 /// The pick: every piece of the kit drawn is picked at a point of its own outline; the
 /// lid, the pair and the room pair of a piano; nothing in the empty room.
 #[test]

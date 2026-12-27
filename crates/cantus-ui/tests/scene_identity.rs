@@ -8,7 +8,8 @@
 //! its picture (`compose::piano_frame`), so in one this small (360 × 200) it is given 72 %
 //! of the height, not 44 %, as in a large one; and a flat face a tall light would fill from
 //! end to end no longer shows it. A tall face is
-//! shaded along its own edges, which moved every drawn picture, the kits' shells too.
+//! shaded along its own edges, which moved every drawn picture, the kits' shells too; so
+//! did the spare rows of the bands a picture is drawn in.
 //!
 //! The pictures' floating point goes through the platform's own `sin`/`cos`, so the hashes
 //! are Windows's (the owner's machine, where they were measured); elsewhere the test only
@@ -107,11 +108,11 @@ fn cases() -> Vec<(&'static str, SceneView)> {
 }
 
 const BEFORE: &[(&str, u64)] = &[
-    ("drawn-concert-studio-night", 0x7f8ad9f2d8680f7d),
-    ("drawn-upright-stage-paper", 0x63571410c167b78a),
-    ("drawn-grand-hall-night", 0x84fcb0948dbc49f0),
-    ("drawn-kit-stage-night", 0x3befbc32ffb2f436),
-    ("drawn-kit-studio-paper", 0x12d5bdb2c66b7d02),
+    ("drawn-concert-studio-night", 0x6842de8a38d24cd1),
+    ("drawn-upright-stage-paper", 0x0b544d4753af3114),
+    ("drawn-grand-hall-night", 0xc41900ebdf000d69),
+    ("drawn-kit-stage-night", 0x0e459254bb59a372),
+    ("drawn-kit-studio-paper", 0xc5dbc98f7519e566),
     ("photo-concert-studio-night", 0xc7f936d189beb51a),
     ("photo-upright-stage-paper", 0x65dfa6c955ef65cd),
     ("photo-grand-hall-night", 0xf14c045c86ffadc3),
