@@ -4,6 +4,7 @@ calibration renders. No render here: the runs are the surveys (`tb_sound34.py su
     python -I tb_wander97.py base            # the base table: v93's median swing per cell, its n, sigma, the gap to the band
     python -I tb_wander97.py plan 1          # the stage 1 cells (knots k 3-4; semitones k 3-6), one per line
     python -I tb_wander97.py plan 2          # the stage 2 semitones (k 7-12), from stage 1's readings
+    python -I tb_wander97.py trial            # the trial factors for the rule cells v96 does not calibrate (v97cal)
     python -I tb_wander97.py rule [n_j]      # the response test, the factors, and the `wander_scale` dict
 
 The base reads only v93's ladder seeds r1-r4, r13-r16, its survey seeding 1 (k 1-12) and seeding 2 k 1-8
@@ -119,11 +120,84 @@ def cmd_plan(stage):
     return 0
 
 
+def rule_cells():
+    """The cells that enter the rule: in scope, base on at least 12 renders, median outside the band."""
+    return [r for r in table() if r["scope"] and r["n"] >= 12 and r["gap"] > 0]
+
+
+def calibration(cells, trial_ver="v97cal", trial=None):
+    """Per rule cell, the response slope b and its se from the paired renders: v96's where they are
+    precise enough (34.23 rule 3), else the trial version's (x1.5 or x1/1.5 on survey k 1-2)."""
+    base = swings("v93", base_only=False)
+    s96 = swings("v96", base_only=False)
+    st = swings(trial_ver, base_only=False) if trial else {}
+    out = {}
+    for r in cells:
+        c = (r["midi"], r["cls"])
+        best = None
+        for src, sw, m in (("v96", s96, V96.get(r["cls"], {}).get(r["midi"])),
+                           (trial_ver, st, (trial or {}).get(r["cls"], {}).get(r["midi"]))):
+            if not m or c not in sw:
+                continue
+            pairs = [math.log(sw[c][t] / base[c][t]) for t in sw[c] if t in base.get(c, {})]
+            if not pairs:
+                continue
+            se_b = PAIR_SD / math.sqrt(len(pairs)) / abs(math.log(m))
+            if se_b <= SE_B_MAX and (best is None or se_b < best[2]):
+                best = (src, float(np.mean(pairs)) / math.log(m), se_b, len(pairs), m)
+        out[c] = best
+    return out
+
+
+def trial_of(cells):
+    """The trial factors for the rule cells without a valid calibration: x1.5 under the band, x1/1.5 over."""
+    cal = calibration(cells)
+    t = {"pp": {}, "mf": {}, "ff": {}}
+    for r in cells:
+        if cal[(r["midi"], r["cls"])] is None:
+            t[r["cls"]][r["midi"]] = 1.5 if r["med"] < r["lo"] else round(1 / 1.5, 4)
+    return t
+
+
+def cmd_rule(n_j=4, trial=None):
+    cells = rule_cells()
+    cal = calibration(cells, trial=trial)
+    scale = {"pp": {}, "mf": {}, "ff": {}}
+    print(f"v97's rule (34.23): {len(cells)} cells outside the band on n >= 12; response b >= {B_MIN}; "
+          f"aim inside by {Z_AIM} x sqrt(se(n_base)^2 + se({n_j})^2)")
+    for r in cells:
+        c = (r["midi"], r["cls"])
+        cb = cal[c]
+        if cb is None:
+            print(f"  {r['midi']} {r['cls']}: no valid calibration yet (trial needed)")
+            continue
+        src, b, se_b, n, m_cal = cb
+        if b < B_MIN:
+            print(f"  {r['midi']} {r['cls']}: b {b:.2f} (se {se_b:.2f}, {src} x{m_cal:.2f} on {n}) < {B_MIN}: stays at v93")
+            continue
+        delta = Z_AIM * math.sqrt(se_med(r["n"], r["sigma"]) ** 2 + se_med(n_j, r["sigma"]) ** 2)
+        centre = math.sqrt(r["lo"] * r["hi"])
+        target = min(r["lo"] * math.exp(delta), centre) if r["med"] < r["lo"] else max(r["hi"] * math.exp(-delta), centre)
+        m = math.exp(math.log(target / r["med"]) / b)
+        scale[r["cls"]][r["midi"]] = round(m, 3)
+        print(f"  {r['midi']} {r['cls']}: base {r['med']:.2f} (n {r['n']}, sigma {r['sigma']:.2f}) band {r['lo']:.2f}-{r['hi']:.2f}; "
+              f"b {b:.2f} ({src}, se {se_b:.2f}); delta {delta:.2f}; target {target:.2f} -> x{m:.3f}")
+    print("wander_scale = " + json.dumps({d: {int(k): v for k, v in sorted(t.items())} for d, t in scale.items()}))
+    return 0
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "base":
         sys.exit(cmd_base())
     if a and a[0] == "plan":
         sys.exit(cmd_plan(int(a[1])))
+    if a and a[0] == "trial":
+        print("trial = " + json.dumps({d: {int(k): v for k, v in sorted(t.items())} for d, t in trial_of(rule_cells()).items()}))
+        sys.exit(0)
+    if a and a[0] == "rule":
+        import lip_trombone as LT
+        tr = LT.TB_VERSIONS.get("v97cal", {}).get("wander_scale")
+        sys.exit(cmd_rule(int(a[1]) if len(a) > 1 else 4, tr))
     print(__doc__)
     sys.exit(1)
