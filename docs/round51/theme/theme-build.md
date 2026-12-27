@@ -236,7 +236,10 @@ light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Thre
      cobalt; on `Lod::Speck` two pixels high or more, yellow with a 1-px cobalt line along its
      foot; lower than that, solid cobalt. (Solid cobalt alone would be 1.0:1 against the notes of
      a blue track.)
-   - Its velocity stem and head: the token on dark themes; on Talavera `accent.selection`.
+   - Its velocity stem and head: the token on dark themes. On Talavera the token too, with a 1-px
+     `accent.selection` edge on the stem's two sides and top, and the same colour as the head's
+     ring; a stem under 3 px wide is solid `accent.selection`. (Solid cobalt stems, my first word,
+     looked the same as the unselected ones of a blue track.)
    - `accent.selection_tint` stays as it is everywhere.
 2. **Talavera's chosen strip is yellow**, as approved: optional token `mixer.strip_chosen`,
    `#fbe7a6`. Absent = today's rule. Present = the body of the chosen strip, whatever *Track
