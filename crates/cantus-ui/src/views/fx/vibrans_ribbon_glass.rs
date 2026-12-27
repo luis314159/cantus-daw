@@ -162,6 +162,9 @@ pub(super) fn plate(b: &mut Brush, s: &Style, m: &Map, p: &VibransInk) {
     }
 }
 
+/// What a key draws over its word: its shape, at the key's index, in the key's ink.
+type KeyGlyph<'a> = &'a dyn Fn(&mut Brush, usize, Color32);
+
 /// A row of keys for a stepped parameter: the chosen one lit in the accent, its word (and its
 /// shape) on it.
 struct Row<'a> {
@@ -170,7 +173,7 @@ struct Row<'a> {
     words: [&'static str; 2],
     tip: &'static str,
     /// What is drawn over the word, if anything.
-    glyph: Option<&'a dyn Fn(&mut Brush, usize, Color32)>,
+    glyph: Option<KeyGlyph<'a>>,
 }
 
 /// Motion: the clock (free or with the song) and the shape.

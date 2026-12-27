@@ -551,9 +551,6 @@ pub fn panel(
     lk.piece_scroll = lk.piece_scroll.clamp(0.0, (content - r.height()).max(0.0));
 }
 
-/// The head seen from above with the last hit's spot; at its right where hits land (from
-/// the centre, how widely) and the last hit's strength. Returns the y under it.
-#[allow(clippy::too_many_arguments)]
 /// r51 faces8 — where the struck head's spot stands: the last hit's place (`v`, the head's
 /// radius 1 at its edge) on a head of centre `c` whose playing area reaches `reach`, and no
 /// spot before the piece is hit. One rule for both faces: a spot is a reading, so the
@@ -562,6 +559,9 @@ fn struck_spot(v: Option<Vec2>, c: Pos2, reach: f32) -> Option<Pos2> {
     v.map(|v| c + v * reach * 0.92)
 }
 
+/// The head seen from above with the last hit's spot; at its right where hits land (from
+/// the centre, how widely) and the last hit's strength. Returns the y under it.
+#[allow(clippy::too_many_arguments)]
 fn struck_part(
     app: &mut CantusApp,
     ui: &egui::Ui,
