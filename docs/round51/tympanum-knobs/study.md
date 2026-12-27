@@ -272,6 +272,47 @@ velocity anchors of three layers each, smoothed over three neighbouring bands). 
 band energy is the bare head's plus the wires' share: relative to the table (the snares-on
 stroke), each band and breakpoint moves by `10·log10(ρ + G·(1 − ρ))`, ρ the measured off/on
 energy. `G` by the knob: 1 the table, untouched (the code does not run: to the bit); 0 off;
-0–1 tighter, 1–2 looser — the laws and which numbers are **fitted** are in the module's doc
-and the ADR (Bork's direction, via Fletcher & Rossing §18.13; no source gives them as
-numbers). The head's modes are the table's in every state.
+0–1 tighter (a velocity knee and a faster buzz decay); 1–2 looser: the wires' part +0.6·(w−1)
+of its energy, 2 dB an octave darker above 4 kHz, and its measured envelope played up to
+1.45× slower — so a band at `t` holds the bare head at `t` plus the wires' part as measured
+at `t / 1.45`, never more than was measured (a first version scaled the decay per second
+without a bound: +192 dB at 3.2 s, and up to −30 dB on the head's 250 Hz–1 kHz at 200 ms; it
+was caught before any build and replaced). The laws and which numbers are **fitted** are in
+the module's doc and the ADR (Bork's direction, via Fletcher & Rossing §18.13; no source
+gives them as numbers). The head's modes are the table's in every state.
+
+### The ear's renders (`cantus-engine/examples/tympanum_knobs.rs`) and their measure
+
+`F:/projects/cantus-work/listen/r51-tympanum-knobs/`: eight hits at velocity 45 (soft) and
+115 (hard), each control low / today / high, level-matched to *today*.
+
+**Spread** (the studio kit, model 1; hit-to-hit std per octave over each hit's first 250 ms,
+dB, 62 Hz … 8 kHz). At 0 a hit already varies by the model's own ±0.7 dB band jitter and the
+stroke's onset; the default adds nothing measurable; the top adds 0.5–1 dB above 2 kHz:
+
+| | 0 | default (0.24) | top (1) |
+|---|---|---|---|
+| snare soft, 2k / 4k / 8k | 1.13 / 0.80 / 0.62 | 1.24 / 0.83 / 0.76 | 1.69 / 1.45 / 1.61 |
+| snare hard, 2k / 4k / 8k | 1.20 / 0.74 / 0.51 | 1.37 / 0.72 / 0.69 | 1.96 / 1.24 / 1.63 |
+| tom soft, 1k / 2k / 8k | 0.71 / 0.90 / 1.64 | 0.62 / 0.97 / 1.69 | 0.94 / 1.60 / 1.87 |
+| tom hard, 2k / 8k | 0.53 / 0.70 | 0.35 / 0.72 | 0.90 / 0.96 |
+
+The top sits inside a sloppy real drummer (0.2–3.2 dB a band, edges ≤ 2.06 dB); it is
+audible as a brighter/duller wander in the highs, not a large one. A real off-centre stroke
+also changes the mids' shape (not a tilt: line-fit residual 1.5–3.4 dB), which Spread does
+not model; `SPREAD_REACH` 0.30 would put the top's edges at the real maximum (~2.0 dB) if the
+ear asks for more.
+
+**Wires** (the jazz snare; dB against *today*, the level matching taken out; octaves 62 Hz …
+8 kHz, windows after the stroke):
+
+| | 25–60 ms | 60–130 ms | 130–300 ms |
+|---|---|---|---|
+| off, soft | 62–125 Hz −0.1/+1.3 · 2k −11.4 · 4k −16.2 · 8k −23.9 | 2k −6.3 · 4k −14.1 · 8k −20.1 | 4k −12.1 · 8k −8.3 |
+| off, hard | 250 Hz −5.9 · 2k −6.6 · 4k −16.9 · 8k −23.1 | 4k −16.1 · 8k −20.0 | 4k −8.9 · 8k −7.2 |
+| loose, soft | 250 Hz +4.0 · 4k +3.2 · 8k +1.2 | 2k +7.7 · 4k +7.9 · 8k +6.3 | 2k +9.7 · 4k +8.3 · 8k +8.0 |
+| loose, hard | 250 Hz +6.5 · 2k +3.7 · 8k +1.3 | 2k +6.5 · 4k +6.2 · 8k +5.7 | 2k +8.9 · 4k +11.8 · 8k +11.6 |
+
+Off follows the measurement (the lows within 1 dB; the buzz's highs 12–24 dB down). Loose
+rings longer and fuller (fitted); its 250–500 Hz rise of 2–6 dB is the wires' measured
+part there scaled up — plausible for slack wires, not measured.
