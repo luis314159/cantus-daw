@@ -551,7 +551,7 @@ fn the_telemetry_names_what_the_playing_takes_the_place_of() {
     // The finger up the key: half of a slide of one half is a quarter of the way out.
     a.expression(1, 2, 0.75);
     let (_, contact, over) = read(&mut a);
-    near(contact, 2.0f32.powf(-0.125), "the slide");
+    near(contact, 0.917_004, "the slide: two to the minus an eighth");
     assert_ne!(over & tel::BY_SLIDE, 0);
     a.expression(1, 2, 0.5);
     a.controller(4, 0.7);
