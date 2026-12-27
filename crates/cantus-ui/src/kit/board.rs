@@ -1,7 +1,7 @@
 //! The parts of round 51's faces of their own (ADR 0190's way; the boards in
 //! `docs/round51/faces/`): the screw, the sunken well, the brushed
-//! plate's grain, the silver cap, the segment meter and the value ring. Pure geometry in
-//! screen points at scale `k` (1 = the board's size): the faces give each part its place, its size and its inks
+//! plate's grain, the silver cap and the segment meter. Pure geometry in screen points at
+//! scale `k` (1 = the board's size): the faces give each part its place, its size and its inks
 //! (`skin::boards`), so one part serves every unit that wears it.
 
 use super::brush::{Brush, Fill};
@@ -219,40 +219,4 @@ pub fn meter(
         );
         b.rrect(seg, 0.8 * k, Fill::Solid(if on { c } else { off }));
     }
-}
-
-/// The inks of a value ring (`KnobShape::Arc` on a board: Vibrans, Fluctus).
-#[derive(Copy, Clone, Debug)]
-pub struct RingInk {
-    /// The ring's track and its value's arc.
-    pub track: Color32,
-    pub arc: Color32,
-    /// The knob inside it and its dot.
-    pub body: Color32,
-    pub dot: Color32,
-    pub shade: Color32,
-    pub light: Color32,
-}
-
-/// A value ring: a track round the full travel, the value's arc `w` wide from `from` (0…1),
-/// a round body inside with a dot toward the value.
-#[allow(clippy::too_many_arguments)]
-pub fn ring(b: &mut Brush, c: Pos2, r: f32, v: f32, from: f32, w: f32, ink: &RingInk, k: f32) {
-    b.arc(c, r, ang(0.0), ang(1.0), w, ink.track, true);
-    if (v - from).abs() > 1e-3 {
-        b.arc(c, r, ang(v.min(from)), ang(v.max(from)), w, ink.arc, true);
-    }
-    let br = r - w * 0.5 - 3.0 * k;
-    round_shadow(b, c, br, 2.0 * k, ink.shade, 0.5);
-    b.circle(
-        c,
-        br,
-        Fill::V(
-            mix(ink.body, ink.light, 0.10),
-            mix(ink.body, ink.shade, 0.25),
-        ),
-    );
-    b.circle_stroke(c, br, 0.8 * k, with_alpha(ink.light, 0.10));
-    let d = at(c, br * 0.62, ang(v));
-    b.circle(d, (br * 0.12).max(1.8 * k), Fill::Solid(ink.dot));
 }
