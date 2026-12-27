@@ -73,6 +73,8 @@ pub struct Rig {
     proc_: Processor,
     ctx: egui::Context,
     pub t: f64,
+    /// The engine's frames the clock has run and no buffer has worked yet (`glance`).
+    owed: f64,
     pub strip: StripId,
     pub fx: EffectId,
     /// The last frame's words and vertices, from the face's covering on.
@@ -104,6 +106,7 @@ impl Rig {
             proc_,
             ctx,
             t: 0.0,
+            owed: 0.0,
             strip,
             fx,
             words: Vec::new(),
@@ -183,6 +186,22 @@ impl Rig {
     /// Steps for `s` seconds.
     pub fn play(&mut self, s: f64) -> f32 {
         (0..(s / STEP) as usize).fold(0.0f32, |m, _| m.max(self.step()))
+    }
+
+    /// One frame of a 60 Hz screen over a device that asks for `buffer` frames at a time: the
+    /// loudest sample of the buffers worked since the last one, `None` when there was none.
+    pub fn glance(&mut self, buffer: usize) -> Option<f32> {
+        self.owed += f64::from(SR) / 60.0;
+        let mut most = None;
+        while self.owed >= buffer as f64 {
+            self.owed -= buffer as f64;
+            let mut out = vec![0.0f32; 2 * buffer];
+            self.proc_.process(&mut out, 2);
+            let loud = out.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            most = Some(loud.max(most.unwrap_or(0.0)));
+        }
+        self.frame(Vec::new(), 1.0 / 60.0);
+        most
     }
 
     pub fn set(&mut self, values: &[(&str, f32)]) {

@@ -13,6 +13,7 @@
 //!   it, no mix, a note the line cannot hold — every word is whole and none lies on another, in
 //!   both languages;
 //! - bypassed, the picture rests while the song goes on;
+//! - with the longest buffer the settings offer, neither face rests between two reports;
 //! - a handle pressed and held edits nothing; a drag is one undo step, a double-click another.
 //!
 //! No reading is fed by hand. Its own test binary: it points `CANTUS_DATA_DIR` at a temporary
@@ -313,6 +314,45 @@ fn bypassed_the_picture_rests_while_the_song_goes_on() {
     bypass(&mut r, false);
     r.play(1.5);
     assert!(on_glass(&r) > 0, "back in, it shows what is heard");
+}
+
+/// The longest buffer the settings offer reports every fifth or sixth frame of the screen: what
+/// it said last stands until the next, and frames are asked for meanwhile. With no report at
+/// all, the window rests.
+#[test]
+fn between_two_reports_of_the_longest_buffer_neither_face_rests() {
+    let _turn = turn();
+    let longest = cantus_ui::settings::BUFFER_SIZES.into_iter().max();
+    let buffer = longest.unwrap() as usize;
+    for face in ["tape", "classic"] {
+        let mut r = Rig::new();
+        r.app.set_unit_view("delay", face);
+        r.set(&[("sync", 0.0), ("time_ms", 340.0), ("feedback", 0.7)]);
+        r.app.toggle_play();
+        let (mut sound, mut between, mut last) = (0.0f32, 0, false);
+        for i in 0..480 {
+            let came = r.glance(buffer);
+            let live = r.app.fx.delay.live;
+            if i >= 240 {
+                match came {
+                    Some(most) => sound = sound.max(most),
+                    None => {
+                        assert_eq!(live, last, "{face}, frame {i}: no news is no rest");
+                        between += usize::from(live);
+                    }
+                }
+                // Something is always on the tape; Classic's repeats go dark in turn.
+                assert!(live || face == "classic", "frame {i}: the tape moves");
+            }
+            last = live;
+        }
+        assert!(sound > 1e-3, "{face}, the song sounds: {sound}");
+        assert!(between > 60, "{face}: live on {between} frames between two");
+        // Stopped: the window goes on, the engine's buffers do not.
+        r.app.toggle_play();
+        r.wait(20);
+        assert!(!r.app.fx.delay.live, "{face}: at rest, no frame asked");
+    }
 }
 
 #[test]
