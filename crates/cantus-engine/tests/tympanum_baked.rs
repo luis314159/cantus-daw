@@ -67,16 +67,53 @@ fn song_at(baked: Option<&str>, vel: u8, strokes: i64, every: i64) -> Project {
 
 fn render_of(p: &Project, block: usize) -> Vec<f32> {
     let snap = Arc::new(Snapshot::compile(p, 1));
-    render(
-        snap,
-        &RenderOptions {
-            tail_seconds: 0.5,
-            block_frames: block,
-            ..Default::default()
-        },
-    )
-    .unwrap()
-    .samples
+    let opts = RenderOptions {
+        tail_seconds: 0.5,
+        block_frames: block,
+        ..Default::default()
+    };
+    bake_first(&snap, opts.sample_rate as f32);
+    render(snap, &opts).unwrap().samples
+}
+
+/// The bakes a song asks for, made before it is rendered, and there when it is.
+///
+/// `render` waits for a song's bakes too, but only up to its own limit (two minutes,
+/// `freeze_render`'s `SETTLE_MS`), and past it plays the piece's live voice — what a user's
+/// render should do rather than hang. On a loaded machine (round 51: every engine test five
+/// times its usual time) a bake outlasted it, the «baked» renders here were the live voice,
+/// and two tests compared a live render with a baked one (`…_block_size_independent`) or a
+/// live one with itself (`past_its_takes_…`). So these tests wait for the bake themselves, as
+/// long as it takes, and check it is there: what they compare is a bake, never a clock.
+fn bake_first(snap: &Snapshot, rate: f32) {
+    let wanted: Vec<u16> = snap
+        .tracks
+        .iter()
+        .filter_map(|t| t.instrument.native())
+        .flat_map(cantus_core::inst::tympanum::bake::baked)
+        .collect();
+    if wanted.is_empty() {
+        return;
+    }
+    bakes::prepare(snap, rate);
+    let started = std::time::Instant::now();
+    while wanted
+        .iter()
+        .any(|&n| bakes::progress("studio", n).is_some())
+    {
+        // A guard against a bake that never ends, not a measure of how long one takes.
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(30 * 60),
+            "a bake still running after half an hour"
+        );
+        bakes::settle(1_000);
+    }
+    for &n in &wanted {
+        assert!(
+            bakes::ready_stale("studio", n).is_some(),
+            "piece {n}'s bake was asked for and is not there: the render would play it live"
+        );
+    }
 }
 
 /// The studio kit's kick piece: the pad standing in the measured kick's table (4).
