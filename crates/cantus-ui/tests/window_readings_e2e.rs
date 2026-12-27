@@ -13,6 +13,7 @@
 mod paths_rig;
 
 use cantus_core::{Project, Ticks};
+use cantus_ui::app::CentralView;
 use cantus_ui::kit::appearance::Mode;
 use cantus_ui::kit::tokens::{Density, Form};
 use cantus_ui::views::owner_look::ClockFace;
@@ -166,4 +167,98 @@ fn the_clock_s_figures_stand_in_the_middle_of_clear_glass() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+}
+
+#[test]
+fn the_playhead_s_tab_is_whole_at_both_ends_and_no_number_lies_under_it() {
+    let _one = theme_turn();
+    let mut r = rig();
+    let plain = r.app.arrangement.geometry().expect("drawn");
+    r.app.arrangement.px_per_beat = 30.0;
+    r.app.arrangement.scroll_beats = 16.0;
+    let at = |r: &mut Rig, beats: f32| {
+        let t = Ticks((beats * cantus_core::PPQ as f32) as i64);
+        r.app.engine.set_heard_for_tests(t, false);
+        r.idle(3);
+    };
+    let ends = 16.0 + plain.width / 30.0;
+    // By the left end, on a bar, on a beat, by the right end.
+    for (i, beats) in [16.0, 16.5, 24.0, 25.25, ends - 0.5, ends - 0.05]
+        .into_iter()
+        .enumerate()
+    {
+        at(&mut r, beats);
+        let g = r.app.arrangement.geometry().expect("drawn");
+        assert_eq!((g.px_per_beat, g.scroll_beats), (30.0, 16.0));
+        let (tab, words) = r.app.arrangement.ruler.tab().expect("in view");
+        let words = words.to_string();
+        r.shot(&format!("tab-{i}"));
+        assert!(
+            tab.left() >= g.left - 0.51 && tab.right() <= g.left + g.width + 0.51,
+            "{words}: {tab:?} leaves the ruler {} to {}",
+            g.left,
+            g.left + g.width
+        );
+        // Its line on the exact time, under its point: the tab's own colour.
+        let c = r.canvas();
+        let ppp = r.ctx.pixels_per_point();
+        let x = g.x(beats).clamp(g.left, g.left + g.width - 1.0);
+        let y = ((g.body_top - 3.0) * ppp) as usize;
+        let of = c.pixel(
+            ((tab.left() + 3.0) * ppp) as usize,
+            (tab.center().y * ppp) as usize,
+        );
+        let near = (-1i32..=1).any(|d| c.pixel(((x * ppp) as i32 + d).max(0) as usize, y) == of);
+        assert!(near, "{words}: its line is not at {x}");
+        // No bar number or beat's name under it.
+        let row = Rect::from_min_max(pos2(g.left, tab.top()), pos2(g.left + g.width, g.body_top));
+        let number = |t: &str| t.trim().chars().all(|c| c.is_ascii_digit() || c == '.');
+        let hit = r
+            .texts
+            .iter()
+            .find(|p| number(&p.text) && row.contains(p.rect.center()) && p.rect.intersects(tab));
+        assert!(hit.is_none(), "{words}: {hit:?} under {tab:?}");
+        // The bars away from it keep theirs.
+        assert!(r.text("12").is_some(), "{words}: bar 12 is numbered");
+    }
+    // Out of view, no tab holds on to the end.
+    at(&mut r, 2.0);
+    assert!(r.app.arrangement.ruler.tab().is_none());
+}
+
+#[test]
+fn the_piano_roll_s_marker_covers_no_number() {
+    let _one = theme_turn();
+    let mut r = rig();
+    let (t, c) = {
+        let t = &r.app.project().tracks[0];
+        (t.id, t.clips[0].id)
+    };
+    r.app.select_clip(t, c);
+    r.app.show_central(CentralView::PianoRoll);
+    r.idle(4);
+    r.app.piano_roll.px_per_beat = 30.0;
+    r.app.piano_roll.scroll_beats = 16.0;
+    // Far from bar 7, then on it.
+    r.app
+        .engine
+        .set_heard_for_tests(Ticks::beats(8 * 4 + 2), false);
+    r.idle(3);
+    let pane = r
+        .leaf_of(cantus_ui::views::workspace::Pane::PianoRoll)
+        .expect("open");
+    let seven = r.must_in("7", pane);
+    assert!(r.must_in("8", pane).center().y == seven.center().y);
+    r.app.engine.set_heard_for_tests(Ticks::beats(6 * 4), false);
+    r.idle(3);
+    r.shot("roll-marker");
+    let there = |r: &Rig, word: &str| {
+        r.texts.iter().any(|p| {
+            p.text.trim() == word
+                && pane.contains_rect(p.rect)
+                && (p.rect.center().y - seven.center().y).abs() < 1.0
+        })
+    };
+    assert!(!there(&r, "7"), "the marker stands over the 7");
+    assert!(there(&r, "8") && there(&r, "6"), "the others stay");
 }

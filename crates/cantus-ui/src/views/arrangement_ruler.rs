@@ -10,6 +10,7 @@ use super::slate::{say, Ink, W};
 use super::{ticks_to_beats, TimelineGeometry, LOOP_LANE_H};
 use crate::app::CantusApp;
 use crate::kit::{Brush, Fill, Style, Tok};
+use crate::views::ruler_mark::RulerMark;
 use cantus_core::Ticks;
 use egui::{pos2, vec2, Align2, Color32, Rect};
 
@@ -31,12 +32,13 @@ pub struct State {
     /// r51:desk — where the tab was drawn last, and what it said (its words are glyphs, not a
     /// text a test can read whole).
     tab_at: Option<Rect>,
+    words: String,
 }
 
 impl State {
     /// r51:desk — the playhead's tab as last drawn: its box and its place, bar.beat.sixteenth.
     pub fn tab(&self) -> Option<(Rect, &str)> {
-        self.tab_at.map(|r| (r, self.buf.as_str()))
+        self.tab_at.map(|r| (r, self.words.as_str()))
     }
 }
 
@@ -195,6 +197,8 @@ pub(super) fn paint(
             beat += step;
         }
     }
+    // r51:theme — the playhead's tab first, so the numbers it covers are left out.
+    let tab_at = st.measure_tab(b, app, geo, &map, rect, s);
     // Bars: a labelled one a line from y+8 and its number; the rest a 7-px tick.
     let mut digits = crate::views::clips_chrome::Digits::default();
     let chips = super::tempo::chips(app);
@@ -233,7 +237,7 @@ pub(super) fn paint(
             // whole or not at all.
             let label = digits.fmt(n);
             let w = super::slate::width(b.ctx(), label, wt, 11.0, s);
-            if r.left() + w <= rect.right() {
+            if r.left() + w <= rect.right() && !covered(tab_at, r.left(), w, k) {
                 let _ = say(b, r, label, wt, 11.0, c, Align2::LEFT_CENTER, s);
             }
         }
@@ -252,6 +256,13 @@ pub(super) fn paint(
                     pos2(bx + 4.0 * k, bottom - 24.0 * k),
                     pos2(bx + 40.0 * k, bottom - 8.0 * k),
                 );
+                // Its room first: it is measured only beside the tab.
+                if covered(tab_at, r.left(), r.width(), k) {
+                    let w = super::slate::width(b.ctx(), &st.buf, W::Regular, 11.0, s);
+                    if covered(tab_at, r.left(), w, k) {
+                        continue;
+                    }
+                }
                 let _ = say(
                     b,
                     r,
@@ -338,35 +349,58 @@ pub(super) fn paint(
     }
     // r51:desk — the playhead's tab at the bars' row's top (board «Regla que guía»): its
     // place, bar.beat.sixteenth, on the accent, pointing down at its line.
-    let (bar, beat, tick) = map.bbt(pos);
-    st.buf.clear();
-    {
-        use std::fmt::Write as _;
-        let sixteenth = tick / (cantus_core::PPQ / 4) + 1;
-        let _ = write!(st.buf, "{bar}.{beat}.{sixteenth}");
-    }
     let _ = mark;
-    // Its figures laid out once and set as glyphs: a frame of a playing song costs the tab
-    // no allocation, whatever place it says.
-    let ink = s.t.primary_ink;
-    if st
-        .figures
-        .as_ref()
-        .is_none_or(|f| f.key != Figures::key(b, s, ink))
-    {
-        st.figures = Figures::make(b, s, ink);
-    }
-    st.tab_at = st.figures.as_ref().map(|f| {
-        tab(
-            b,
-            geo.x(ticks_to_beats(pos)),
-            (bars_top, bottom),
-            &st.buf,
-            f,
-            ink,
-            s,
-        )
+    st.tab_at = tab_at.map(|m| {
+        b.snap_rect(Rect::from_min_max(
+            pos2(m.left, bars_top),
+            pos2(m.right, bars_top + TAB_H * k),
+        ))
     });
+    if let (Some(m), Some(r), Some(f)) = (tab_at, st.tab_at, &st.figures) {
+        tab(b, m.x, r, bottom, &st.words, f, s);
+    }
+}
+
+impl State {
+    /// r51:theme — the playhead's words, and where their tab lies across the ruler `rect`;
+    /// none while the playhead is out of view.
+    fn measure_tab(
+        &mut self,
+        b: &mut Brush,
+        app: &CantusApp,
+        geo: &TimelineGeometry,
+        map: &cantus_core::TempoMap,
+        rect: Rect,
+        s: &Style,
+    ) -> Option<RulerMark> {
+        let pos = app.engine.position();
+        let (bar, beat, tick) = map.bbt(pos);
+        self.words.clear();
+        {
+            use std::fmt::Write as _;
+            let sixteenth = tick / (cantus_core::PPQ / 4) + 1;
+            let _ = write!(self.words, "{bar}.{beat}.{sixteenth}");
+        }
+        // Its figures laid out once and set as glyphs: a frame of a playing song costs the
+        // tab no allocation, whatever place it says.
+        let ink = s.t.primary_ink;
+        if self
+            .figures
+            .as_ref()
+            .is_none_or(|f| f.key != Figures::key(b, s, ink))
+        {
+            self.figures = Figures::make(b, s, ink);
+        }
+        let w = self.figures.as_ref()?.width(&self.words) + 14.0 * s.k;
+        let x = geo.x(ticks_to_beats(pos));
+        RulerMark::at(x, w, rect)
+    }
+}
+
+/// r51:theme — whether the tab covers words `w` wide from `left` in the bars' row, or comes
+/// within two points of them: they are left out whole.
+fn covered(tab: Option<RulerMark>, left: f32, w: f32, k: f32) -> bool {
+    tab.is_some_and(|m| m.covers(left, w, 2.0 * k))
 }
 
 /// r51:desk — the song's end in the ruler (board «Regla que guía»): its 2-pt line in ink 3
@@ -409,25 +443,13 @@ pub(super) fn end_mark(
     );
 }
 
-/// r51:desk — the playhead's tab: `words` on the accent, 16 pt high at `top`, centred on
-/// `x`, its point 6 pt under it, its line down to `bottom` 1.5 pt wide.
-fn tab(
-    b: &mut Brush,
-    x: f32,
-    (top, bottom): (f32, f32),
-    words: &str,
-    figures: &Figures,
-    ink: Color32,
-    s: &Style,
-) -> Rect {
+/// r51:desk — the playhead's tab: `words` on the accent in the box `r`, its
+/// point 4 pt under it at `x`, its line down to `bottom` 1.5 pt wide.
+fn tab(b: &mut Brush, x: f32, r: Rect, bottom: f32, words: &str, figures: &Figures, s: &Style) {
     let k = s.k;
+    let ink = s.t.primary_ink;
     let accent = super::calm::grid::inks(s).playhead;
     let ww = figures.width(words);
-    let w = ww + 14.0 * k;
-    let r = b.snap_rect(Rect::from_min_size(
-        pos2(x - w * 0.5, top),
-        vec2(w, TAB_H * k),
-    ));
     b.rrect(r, s.r(3.0), Fill::Solid(accent));
     figures.paint(
         b,
@@ -437,8 +459,8 @@ fn tab(
         ink,
     );
     let pts = [
-        pos2(x - 5.0 * k, r.bottom()),
-        pos2(x + 5.0 * k, r.bottom()),
+        pos2((x - 5.0 * k).max(r.left()), r.bottom()),
+        pos2((x + 5.0 * k).min(r.right()), r.bottom()),
         pos2(x, r.bottom() + TAB_POINT * k),
     ];
     b.polygon(&pts, accent);
@@ -446,7 +468,6 @@ fn tab(
         Rect::from_min_max(pos2(x - 0.75 * k, r.bottom()), pos2(x + 0.75 * k, bottom)),
         Fill::Solid(accent),
     );
-    r
 }
 
 /// r51:desk — the tab's height and its point's: 16 + 4 = 20 pt of the bars' row's 28, so the

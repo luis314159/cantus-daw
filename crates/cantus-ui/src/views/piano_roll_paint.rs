@@ -12,6 +12,7 @@ use crate::kit::color::{mix, on_fill, shade, with_alpha};
 use crate::kit::light::{self, RaisedOpts};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style, Tok};
+use crate::views::ruler_mark::RulerMark;
 use crate::views::{beats_to_ticks, ticks_to_beats};
 use cantus_core::{Clip, Ticks};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
@@ -217,7 +218,6 @@ impl NoteInk {
         }
     }
 
-    /// The ring's width round a selected note: a pixel; where it carries the note, a whole
     /// r51:theme — whether the theme's own selected colour needs its ring to be seen.
     pub fn is_pale(&self) -> bool {
         self.pale
@@ -231,6 +231,7 @@ impl NoteInk {
         (self.pale && w > 2.5 * px).then(|| self.selected())
     }
 
+    /// The ring's width round a selected note: a pixel; where it carries the note, a whole
     /// point at least.
     fn ring_width(&self, px: f32, s: &Style) -> f32 {
         if self.pale {
@@ -565,9 +566,10 @@ pub(super) fn ruler(
         b.px(),
         room.edge,
     );
+    let mark = mark_on(playhead, rect, s);
     let map = crate::views::bars::map(app.project());
     if !map.is_one_metre() {
-        metre_ruler(b, &map, geo, rect, clip, s);
+        metre_ruler(b, &map, geo, rect, clip, playhead, s);
         playhead_mark(b, rect, playhead, geo.lined, s);
         return;
     }
@@ -606,7 +608,10 @@ pub(super) fn ruler(
                     pos2(x + 3.0 * s.k, rect.top() + rect.height() * 0.45),
                     pos2(x + beat_px - 2.0, rect.bottom()),
                 );
-                let _ = text::paint(b, lr, &label, s.tk());
+                let under = mark.is_some_and(|m| m.over(b, lr.left(), &label, s));
+                if !under {
+                    let _ = text::paint(b, lr, &label, s.tk());
+                }
             }
             tick += step;
         }
@@ -631,22 +636,13 @@ pub(super) fn ruler(
             pos2(x + 3.0 * s.k, rect.top() + rect.height() * 0.45),
             pos2(x + bar_px * per_label as f32 - 2.0, rect.bottom()),
         );
-        let _ = text::paint(b, lr, &label, s.tk());
+        let under = mark.is_some_and(|m| m.over(b, lr.left(), &label, s));
+        if !under {
+            let _ = text::paint(b, lr, &label, s.tk());
+        }
         tick += step;
     }
-    if let Some(x) = playhead {
-        if x >= rect.left() - 6.0 && x <= rect.right() + 6.0 {
-            let k = s.k;
-            b.polygon(
-                &[
-                    pos2(x - 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x + 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x, rect.bottom()),
-                ],
-                if geo.lined { t.highlight } else { t.playhead }, // r51:w-editors
-            );
-        }
-    }
+    playhead_mark(b, rect, playhead, geo.lined, s);
 }
 
 /// How much detail a note is worth at its size on screen. Zoomed out, a note is a
@@ -976,10 +972,14 @@ pub(super) fn velocity(
             let mut yy = y;
             while yy < bottom {
                 b.vline(x, yy, (yy + 2.0 * s.k).min(bottom), w, fill);
+                yy += 4.0 * s.k;
+            }
+        } else {
+            b.vline(x, y, bottom, w, fill);
             if let Some(own) = ink.stem_inside(w, px).filter(|_| selected) {
                 b.vline(x, (y + px).min(bottom), bottom, w - 2.0 * px, own);
             }
-                yy += 4.0 * s.k;
+        }
         // r51:theme — a selected head's ring and inside: the text's ink round the stem's
         // colour, or the pale colour in its ring.
         let (round, inside) = if ink.pale {
@@ -987,10 +987,6 @@ pub(super) fn velocity(
         } else {
             (room.ink1, fill)
         };
-            }
-        } else {
-            b.vline(x, y, bottom, w, fill);
-        }
         if caps && geo.lined {
             // r51:w-editors — a stem with a head: a disc 3.4 pt across its top.
             let at = Pos2::new(x, y);
@@ -1126,9 +1122,11 @@ fn metre_ruler(
     geo: &Geo<'_>,
     rect: Rect,
     clip: &Clip,
+    playhead: Option<f32>,
     s: &Style,
 ) {
     let t = &s.t;
+    let mark = mark_on(playhead, rect, s);
     let to_timeline = clip.start - clip.offset;
     let first = beats_to_ticks(geo.beats(rect.left()).max(0.0)) + to_timeline;
     let last = beats_to_ticks(geo.beats(rect.right())) + to_timeline;
@@ -1175,8 +1173,16 @@ fn metre_ruler(
             pos2(x + 3.0 * s.k, rect.top()),
             pos2(x + narrow * every as f32 - 2.0, rect.bottom()),
         );
-        let _ = text::paint(b, lr, &label, s.tk());
+        let under = mark.is_some_and(|m| m.over(b, lr.left(), &label, s));
+        if !under {
+            let _ = text::paint(b, lr, &label, s.tk());
+        }
     }
+}
+
+/// r51:theme — the playhead's marker, 10 pt wide, on the ruler `rect`.
+fn mark_on(playhead: Option<f32>, rect: Rect, s: &Style) -> Option<RulerMark> {
+    playhead.and_then(|x| RulerMark::at(x, 10.0 * s.k, rect))
 }
 
 /// The playhead's marker on a ruler.
@@ -1184,18 +1190,8 @@ fn playhead_mark(b: &mut Brush, rect: Rect, playhead: Option<f32>, lined: bool, 
     let t = &s.t;
     // r51:w-editors — the board's playhead in the accent.
     let ink = if lined { t.highlight } else { t.playhead };
-    if let Some(x) = playhead {
-        if x >= rect.left() - 6.0 && x <= rect.right() + 6.0 {
-            let k = s.k;
-            b.polygon(
-                &[
-                    pos2(x - 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x + 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x, rect.bottom()),
-                ],
-                ink,
-            );
-        }
+    if let Some(m) = mark_on(playhead, rect, s) {
+        m.paint(b, rect.bottom(), 8.0 * s.k, ink);
     }
 }
 

@@ -667,6 +667,28 @@ fn a_reversed_slice_opens_on_its_slice_with_its_bars() {
     assert_eq!(r.app.engine.position(), want);
 }
 
+/// r51:theme — the ruler's marker of the playhead covers no bar number: the one under it is
+/// left out, as in the arrangement's ruler and the piano roll's.
+#[test]
+fn the_ruler_s_marker_covers_no_number() {
+    let _theme_turn = theme_turn();
+    let mut r = Rig::new();
+    r.open();
+    let numbers = |r: &mut Rig, beats: i64| -> Vec<String> {
+        r.app.engine.set_heard_for_tests(Ticks::beats(beats), false);
+        r.idle(2);
+        let ruler = r.app.pitch.view.geo.expect("drawn").ruler;
+        let bars = r
+            .texts
+            .iter()
+            .filter(|(t, at)| ruler.contains(at.center()) && t.chars().all(|c| c.is_ascii_digit()));
+        bars.map(|(t, _)| t.clone()).collect()
+    };
+    assert_eq!(numbers(&mut r, 2), ["1", "2"], "away from both");
+    assert_eq!(numbers(&mut r, 4), ["1"], "on bar 2");
+    assert_eq!(numbers(&mut r, 0), ["2"], "on bar 1");
+}
+
 /// MIDI out gives the notes the clip plays: a window over the middle of the take gives
 /// its two notes, at their places.
 #[test]
