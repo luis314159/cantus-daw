@@ -5920,6 +5920,7 @@ python -I tb_lift34.py report v93,v95 1,2,3,4,13,14,15,16                    # t
 python -I tb_lockdiag34.py v93 43-pp-2,44-mf-1,43-mf-2                        # a loose lock against a locked seed: pitch, lip wander, turning by window (34.5)
 python -I tb_swing34.py v93                                                  # the swing table, knots and semitones, against the steady takes (34.9)
 python -I tb_swing34.py law v93                                              # the law from every steady take pooled, its band, each source left out, v93 against it (34.9)
+python -I tb_page34.py v92,v93,13,41ff+41mf+46mf+50pp+55ff+60pp+65ff+70ff  # the blind page (34.20) in C:\projects\winds-archive; the key in scratch only
 TB_AIR02=1 python -I tb_f2_31b.py switch 55 pp v74r1 'base2:' 'noise_off:noise=0.0'   # switches that also read the air at 0.2-1 kHz
 python -I tb_seed30.py prep 5 v88                                           # the extra seeds are r5-r8 (38069 / 45007 / 52021 / 60013)
 ```
@@ -6005,5 +6006,6 @@ python -I tb_seed30.py prep 5 v88                                           # th
 | `tb_lift34.py` | round 34: v95's lip lift read against v93 (`report`) and the real F2 / F-sharp 2 partials (`takes`) |
 | `tb_lockdiag34.py` | round 34: the loose locks read window by window against a locked seed (34.5) |
 | `tb_swing34.py` | round 34: the pitch wander's swing, range, correlation time and fast share per cell, renders against takes; `law` the pooled target and its band (34.9) |
+| `tb_page34.py` | round 34: the owner's blind page, blocks of candidate against official on one seed, real take at the same pitch, A / B / no difference; never imports `tb_page32` (it builds at import) |
 | `lip_trombone.py` (round 31) | `steep_ramp` (off unless set), versions v88h and v88 (F2), r5-r8 on the extra seeds |
 | `tb_attack29.py` (round 31) | `same` reads from the splice's end and reports a held-note change by its length |
