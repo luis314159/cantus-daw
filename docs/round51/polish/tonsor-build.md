@@ -236,7 +236,7 @@ hand.
 | CARD | #282322 | #1a1716 | #ebe7e2 | new |
 | EDGE | #070606 | #000000 | #a39b93 | `edge` |
 | ACC | #ff9a3d | #ff9a3d | #9a4704 | `acc` |
-| ACC_T | #ff9a3d | #ff9a3d | #823700 | `acc_t` |
+| ACC_T | #ff9a3d | #ff9a3d | #733100 | `acc_t` |
 | RED_T | #ff7a6b | #ff7a6b | #a8231a | new |
 | INK | #f4eee9 | #efe9e4 | #1d1815 | new |
 | LABEL | #e0d5cd | #d6cbc3 | #3a322d | new |

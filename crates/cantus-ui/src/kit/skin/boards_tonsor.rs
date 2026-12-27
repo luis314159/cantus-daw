@@ -193,7 +193,7 @@ pub const TONSOR_PAPER: TonsorPal = TonsorPal {
     card: hsl(33.3, 0.1837, 0.9039),
     edge: hsl(30.0, 0.0800, 0.6078),
     acc: hsl(26.8, 0.9494, 0.3098),
-    acc_t: hsl(25.4, 1.0000, 0.2549),
+    acc_t: hsl(25.6, 1.0000, 0.2255),
     red_t: hsl(3.8, 0.7320, 0.3804),
     ink: hsl(22.5, 0.1600, 0.0980),
     label: hsl(23.1, 0.1262, 0.2020),

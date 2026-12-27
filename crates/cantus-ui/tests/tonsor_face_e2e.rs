@@ -294,6 +294,18 @@ fn the_blade_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     r.frames(2);
     assert!(!face::classic("tonsor"), "the blade with nothing chosen");
     assert!(r.has("Cut now"), "the blade is shown");
+    // The wave's time is its own, under it and over the strip's five seconds.
+    let hits = r.hits();
+    for word in ["\u{2212}100\u{a0}ms", "\u{2212}300\u{a0}ms"] {
+        let at = r.word(word).unwrap_or_else(|| panic!("no {word:?}"));
+        assert!(
+            at.center().y > hits.scope.bottom(),
+            "{word:?} under the wave"
+        );
+        assert!(at.center().y < hits.strip.top(), "{word:?} over the strip");
+    }
+    let five = r.word("\u{2212}5\u{a0}s").expect("the strip's time");
+    assert!(five.center().y > hits.strip.bottom());
 
     // The curve's three places on its bat, one undo each.
     for c in [0usize, 2, 1] {
@@ -495,7 +507,9 @@ fn the_delta_key_plays_only_the_difference_through_the_engine() {
 
 /// The song playing through the real engine into a hard ceiling: each of the picture's
 /// points, taken again here from the analyser's pairs, is input minus output; the strip's
-/// newest column, the number and the meter are the unit's own cut; bypassed the face rests
+/// newest column, the number and the meter are the unit's own cut. At 2× the guard is what
+/// holds the ceiling (the residual's filter lets the top of the band past it, and the
+/// picture shows it); at 1× the clip is plain and nothing passes the blade. Bypassed the face rests
 /// at once, and stopped it rests when its five seconds have run out — with no frame asked.
 #[test]
 fn what_is_red_is_what_the_engine_took_off_and_at_rest_nothing_moves() {
@@ -522,10 +536,18 @@ fn what_is_red_is_what_the_engine_took_off_and_at_rest_nothing_moves() {
     r.frames(2);
     heard(&mut proc, BAR);
     assert!(heard(&mut proc, BAR) > 1e-3, "the part plays");
-    r.run(&mut proc, 40);
     let gain = |db: f32| 10f32.powf(db / 20.0);
     let (mut most, mut deepest) = (0.0f32, 0.0f32);
-    for _ in 0..40 {
+    for step in 0..80 {
+        // Half the way at 2×, half at 1×; each with the scope filled anew first.
+        let plain = step >= 40;
+        if step % 40 == 0 {
+            r.set(&[("os", if plain { 0.0 } else { 1.0 })]);
+            r.frames(1);
+            r.run(&mut proc, 40);
+            // (The strip holds five seconds: only this half's cuts are still on it.)
+            deepest = 0.0;
+        }
         r.run(&mut proc, 1);
         let told = r.app.fx_telemetry_of(r.fx, EffectKind::Clipper);
         let late = told[tel::LATENCY] as usize;
@@ -545,7 +567,9 @@ fn what_is_red_is_what_the_engine_took_off_and_at_rest_nothing_moves() {
                 (red - (in_hi - out_hi).max(0.0)).abs() < 1e-3,
                 "column {c}: {red} red, in {in_hi}, out {out_hi}"
             );
-            assert!(out_hi <= gain(ceil) * 1.2, "{out_hi} over the blade");
+            if plain {
+                assert!(out_hi <= gain(ceil) + 1e-3, "{out_hi} over the blade");
+            }
             most = most.max(red);
         }
         let cut = told[tel::REDUCTION].max(told[tel::GUARD]);
