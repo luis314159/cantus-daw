@@ -12,7 +12,8 @@ use super::piano_geo::{
     UP_LEG_X, UP_SHELF_Y, UP_SIDE, UP_TOE, UP_TOP_TH, UP_W,
 };
 use super::prims::{
-    boxy, extrude, facet, facet0, facet_v, facet_v_bent, lacquer_band, tube, Ctx, OWN, OWN_BUTT,
+    boxy, extrude, facet, facet0, facet_flat, facet_v, facet_v_bent, lacquer_band, tube, Ctx, OWN,
+    OWN_BUTT,
 };
 use super::Room;
 use crate::kit::skin::scene::{ink, mat, Mat, C3, FINISH_WALNUT};
@@ -1096,7 +1097,7 @@ fn face_v(c: &mut Ctx, q: [V3; 4], f: &Mat, n: V3) {
 /// A flat face of `f` drawn when it faces the eye.
 fn face(c: &mut Ctx, pts: &[V3], f: &Mat, n: V3) {
     if c.cam.facing(super::geo::centre(pts), n) {
-        facet(c, pts, f, n, 1.0, None, 0.5, 1.0);
+        facet_flat(c, pts, f, n, 0.5);
     }
 }
 

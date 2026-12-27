@@ -159,6 +159,30 @@ pub fn facet0(c: &mut Ctx, pts: &[V3], mat: &Mat, n: V3) -> C3 {
     facet(c, pts, mat, n, 1.0, None, 0.6, 1.0)
 }
 
+/// A flat face shaded once ([`facet`]) that the key's highlight cannot fill. Where the face
+/// mirrors the key at every corner, one shade is a white tile, not a highlight (an upright's
+/// right cheek: the 2 cm slope behind its arm, black lacquer or walnut): the face then shows
+/// none of its sharp lights. [`streak_band`]'s rule, for a face too small to hold a band; any
+/// other face is [`facet`]'s to the bit.
+pub fn facet_flat(c: &mut Ctx, pts: &[V3], mat: &Mat, n: V3, seam: f32) {
+    c.keep_facet(pts, n, mat, 1.0);
+    let light = c.light;
+    let filled = pts
+        .iter()
+        .map(|&p| light.mirrors_key(n, c.view(p), p))
+        .fold(1.0, f32::min);
+    let ctr = super::geo::centre(pts);
+    let mut col = c.shade(mat, n, ctr);
+    if filled > 0.0 {
+        let mut dull = light;
+        dull.no_streak = true;
+        let dull = dull.shade(mat, n, c.view(ctr), ctr, None, 1.0);
+        col = super::light::lerp(col, dull, filled);
+    }
+    let sp = c.sps(pts);
+    c.p.poly(sp, Paint::Solid(col), 1.0, seam);
+}
+
 /// A tall facet (bottom edge q0–q1, top edge q2–q3) shaded along its height: the normal
 /// leans a little down at the foot and up at the head (a gently rounded surface), and the
 /// occlusion darkens both ends where a hoop or a rim meets it. One gradient, five stops.

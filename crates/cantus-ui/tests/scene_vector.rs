@@ -297,6 +297,20 @@ fn the_benchs_end_is_the_lacquer_of_its_seat() {
         );
         eprintln!("{said}");
         assert!(end < front + 0.06 && most < 0.45, "{said}");
+        if body == Body::Upright {
+            // Its right cheek too: the 2 cm slope behind the arm, filled by the key's
+            // highlight, was a white tile.
+            let slope = [
+                [73.0, 81.0, 3.0],
+                [76.0, 81.0, 3.0],
+                [76.0, 82.5, 1.5],
+                [73.0, 82.5, 1.5],
+            ];
+            let (slope, most) = face_light(&v, size, slope);
+            let said = format!("{room:?} at {k}: the cheek's slope {slope:.3} (most {most:.3})");
+            eprintln!("{said}");
+            assert!(most < 0.45, "{said}");
+        }
     }
 }
 

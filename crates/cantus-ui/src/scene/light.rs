@@ -209,6 +209,12 @@ impl Light {
         (self.key_pos - p).norm()
     }
 
+    /// How nearly a face at `p` facing `n` (seen along `vv`) mirrors the key: 1 with its
+    /// normal within 5° of half-way between the eye and the key, 0 from 9°.
+    pub fn mirrors_key(&self, n: V3, vv: V3, p: V3) -> f32 {
+        smooth(0.9877, 0.9962, n.dot((self.ldir(p) + vv).norm()))
+    }
+
     /// How much of the key's spot reaches `p`: a soft cone round the focus.
     pub fn spot_r(&self, p: V3, radius: f32) -> f32 {
         let d = (p.x - self.focus.x).hypot(p.z - self.focus.z);
