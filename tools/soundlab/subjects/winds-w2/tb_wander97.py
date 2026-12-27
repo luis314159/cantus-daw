@@ -1,0 +1,129 @@
+"""Round 34 (`docs/winds/w2-brass.md` 34.23-34.24): v97's wander rule, from v93's base renders and the
+calibration renders. No render here: the runs are the surveys (`tb_sound34.py survey`).
+
+    python -I tb_wander97.py base            # the base table: v93's median swing per cell, its n, sigma, the gap to the band
+    python -I tb_wander97.py plan 1          # the stage 1 cells (knots k 3-4; semitones k 3-6), one per line
+    python -I tb_wander97.py plan 2          # the stage 2 semitones (k 7-12), from stage 1's readings
+    python -I tb_wander97.py rule [n_j]      # the response test, the factors, and the `wander_scale` dict
+
+The base reads only v93's ladder seeds r1-r4, r13-r16, its survey seeding 1 (k 1-12) and seeding 2 k 1-8
+(F-sharp 2's, 34.11). The verdict
+seeds (ladder r17-r24, survey seeding 2 k 21-28) never enter it.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "winds-sax"))
+sys.path.insert(0, str(HERE.parent.parent))
+import tb_swing34 as SW  # noqa: E402
+
+SIGMA_POOLED = 0.204        # 34.23: one render's log sd of swing, 21 knot cells (F-sharp 2 out)
+SIGMA_OUT = 0.5             # a cell scattering more is a flicker, not wander: out of scope
+EXCLUDE = {(43, "pp")}      # G2 pp, 34.9
+PAIR_SD = 0.053             # 34.23: the paired log sd per seed (v96 / v93)
+B_MIN, SE_B_MAX = 0.5, 0.15  # 34.23 rule 3
+Z_AIM = 1.28                # 34.23 rule 4
+LADDER_BASE = {"r1", "r2", "r3", "r4", "r13", "r14", "r15", "r16"}
+V96 = {"pp": {41: 1.351, 54: 1.119, 63: 1.224, 64: 1.562, 65: 1.992, 66: 1.827, 67: 2.022, 68: 1.723, 69: 1.846, 70: 1.389},
+       "mf": {43: 0.432, 44: 0.539, 45: 0.877, 46: 0.812, 64: 1.266, 65: 1.601, 66: 1.311, 69: 1.193, 70: 1.566},
+       "ff": {47: 1.117, 64: 1.286, 65: 1.187, 66: 1.118}}
+
+
+def se_med(n, sigma):
+    return 1.2533 * sigma / math.sqrt(max(n, 1))
+
+
+def _tag(src, ver):
+    """'r3' for a ladder render, 'k5' for a seeding-1 survey render, None for anything else."""
+    m = re.fullmatch(rf"{ver} (?:{ver})?(r\d+)", src) or re.fullmatch(rf"{ver} {ver}(r\d+)", src)
+    if m:
+        return m.group(1)
+    m = re.fullmatch(rf"{ver} survey k(\d+)", src)
+    if m:
+        return f"k{m.group(1)}"
+    m = re.fullmatch(rf"{ver} survey ks2k(\d+)", src)     # seeding 2: k 1-8 (F-sharp 2, 34.11) are base,
+    return f"s2k{m.group(1)}" if m else None              # k 21-28 are the verdict's
+
+
+def swings(ver, base_only=True):
+    """{(midi, cls): {tag: swing}} of a version's saved renders (ladder and seeding-1 survey)."""
+    res = SW.gather(ver)
+    out = {}
+    for r in res.values():
+        if r["m"] is None or not r["src"].startswith(ver + " "):
+            continue
+        t = _tag(r["src"], ver)
+        if t is None or (base_only and t.startswith("r") and t not in LADDER_BASE):
+            continue
+        if base_only and t.startswith("k") and int(t[1:]) > 12:
+            continue
+        if base_only and t.startswith("s2k") and int(t[3:]) > 8:
+            continue
+        out.setdefault((r["note"], r["cls"]), {})[t] = float(r["m"]["swing"])
+    return out
+
+
+def bands():
+    res = json.loads((SW.C.OUT / "swing34.json").read_text())
+    b, pc, _ = SW.fit_law(SW._takes(res), "swing")
+    return lambda midi, cls: (SW.law_at(b, midi, cls) * math.exp(pc[0]), SW.law_at(b, midi, cls) * math.exp(pc[2]))
+
+
+def table(log=print):
+    sw, band = swings("v93"), bands()
+    rows = []
+    for midi in range(41, 71):
+        for cls in ("pp", "mf", "ff"):
+            x = list(sw.get((midi, cls), {}).values())
+            if not x:
+                continue
+            lx = np.log(x)
+            sig_c = float(np.std(lx, ddof=1)) if len(x) >= 8 else SIGMA_POOLED
+            med = float(np.median(x))
+            lo, hi = band(midi, cls)
+            gap = math.log(lo / med) if med < lo else (math.log(med / hi) if med > hi else
+                                                       -min(math.log(med / lo), math.log(hi / med)))
+            scope = (midi, cls) not in EXCLUDE and not (len(x) >= 8 and sig_c > SIGMA_OUT)
+            rows.append(dict(midi=midi, cls=cls, n=len(x), med=med, sigma=sig_c, lo=lo, hi=hi, gap=gap,
+                             scope=scope, knot=midi in SW.KNOTS))
+    return rows
+
+
+def cmd_base():
+    print("v93's base (34.23): median swing (c) on ladder r1-4, r13-16 and survey seeding 1; gap in log to the band "
+          "(> 0 outside, < 0 inside by that much); sigma the cell's own at n >= 8, else pooled 0.204")
+    for r in table():
+        flag = "out of scope" if not r["scope"] else ("OUTSIDE" if r["gap"] > 0 else "")
+        print(f"  {r['midi']} {r['cls']} {'knot' if r['knot'] else 'semi'} n={r['n']:2d} swing {r['med']:6.2f} "
+              f"band {r['lo']:5.2f}-{r['hi']:5.2f} gap {r['gap']:+.2f} sigma {r['sigma']:.2f} {flag}")
+    return 0
+
+
+def cmd_plan(stage):
+    for r in table():
+        if not r["scope"]:
+            continue
+        if stage == 1 and (r["knot"] or r["gap"] > -se_med(2, SIGMA_POOLED)):
+            print(f"{r['midi']}-{r['cls']} {'3-4' if r['knot'] else '3-6'}")
+        if stage == 2 and not r["knot"] and r["n"] < 12 and r["gap"] > -se_med(r["n"], r["sigma"]):
+            print(f"{r['midi']}-{r['cls']} 7-12")
+    return 0
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a and a[0] == "base":
+        sys.exit(cmd_base())
+    if a and a[0] == "plan":
+        sys.exit(cmd_plan(int(a[1])))
+    print(__doc__)
+    sys.exit(1)
