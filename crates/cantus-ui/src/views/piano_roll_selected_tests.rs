@@ -100,6 +100,25 @@ fn a_speck_too_pale_for_its_row_keeps_both_colours() {
     assert!(block.contains(&own) && block.contains(&ring), "{block:?}");
 }
 
+/// In the velocity lane a selected stem of Talavera's is yellow edged in cobalt from three
+/// pixels wide, and cobalt alone under that; the other themes' stems are of one colour.
+#[test]
+fn a_selected_stem_keeps_both_colours_where_it_has_room() {
+    for (id, make) in crate::theme::PRESETS {
+        let s = Style::new(make().kit_tokens());
+        let ink = NoteInk::of(Color32::from_rgb(0x4F, 0xA3, 0xC7), &s);
+        for px in [1.0f32, 0.8, 0.5] {
+            let own = (id == "talavera").then_some(s.t.note_selected);
+            assert_eq!(ink.stem_inside(3.0 * px, px), own, "{id} at {px}");
+            assert_eq!(ink.stem_inside(6.0 * px, px), own, "{id} at {px}");
+            assert_eq!(ink.stem_inside(2.0 * px, px), None, "{id} at {px}");
+        }
+        if id == "talavera" {
+            assert_eq!(ink.selected_mark(), s.t.selection, "its edge");
+        }
+    }
+}
+
 #[test]
 fn a_ring_that_carries_the_note_is_a_whole_point_at_least() {
     let ring = |id: &str, px: f32| {

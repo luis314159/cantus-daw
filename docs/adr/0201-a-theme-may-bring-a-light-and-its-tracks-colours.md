@@ -55,8 +55,8 @@ A theme here must stay legible while one works for hours, a window at rest must 
     have it. Clear means the mix there was (the selection's tint into the note's own colour),
     which in these palettes gave olive, or fell under 3:1 against an unselected note. Where the
     fill is as pale as the rows (Talavera's yellow on white), the ring takes the selection's colour
-    and carries the note: a point wide at least, on the smallest notes too, and as its stem in the
-    velocity lane.
+    and carries the note: a point wide at least, on the smallest notes too. Its stem in the
+    velocity lane is the yellow edged in that colour, or the edge alone under three pixels.
 12. **Token `mixer.strip_chosen`**, the chosen strip's body under every *Track colour*; only Talavera
     has it. Clear means the desk's rule (ADR 0184). The strips at rest, and the arrangement's
     headers, keep the user's setting: a theme does not touch it.
@@ -82,7 +82,7 @@ A theme here must stay legible while one works for hours, a window at rest must 
 - `tokens_top_bar_tests.rs`: clear means the toolbar's face, in every theme.
 - `piano_roll_selected_tests.rs`: a selected note of the five stands 3:1 from every unselected one,
   in the theme's eight colours and the program's, at every velocity; its name is dark at 4.5:1; it
-  or its ring is 3:1 on both rows.
+  or its ring is 3:1 on both rows; a stem keeps the fill and the ring where it has room.
 - `theme_light_tests.rs`: the pictures decode and stay under 1.5 MB together; each stands where the
   designer's table has it; every fade begins at nothing.
 - `arrangement_light_tests.rs`: no vertex left of the edge; tiles cover the ground once; a still

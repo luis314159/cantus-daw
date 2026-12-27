@@ -138,6 +138,9 @@ pub(super) fn paint(
             None => (ink.fill(1.0), ink.fill(1.0)),
         };
         let cap = if picked { room.ink1 } else { cap };
+        // r51:theme — the notes' own selected colour, in its ring (`NoteInk::stem_inside`).
+        let pale = picked && look.is_none() && !n.muted && ink.is_pale();
+        let cap = if pale { ink.ring } else { cap };
         let v = value_of(n, p);
         let w = b
             .snap(if picked { 3.0 * s.k } else { 2.0 * s.k })
@@ -153,11 +156,22 @@ pub(super) fn paint(
             Rect::from_min_max(pos2(x, a), pos2(x + w, z.max(a + b.px()))),
             Fill::Solid(stem),
         );
+        let px = b.px();
+        if let Some(own) = ink.stem_inside(w, px).filter(|_| pale) {
+            // Its edge at the value's end; none on the line it stands on.
+            let (a, z) = if y <= foot { (a + px, z) } else { (a, z - px) };
+            let inside = Rect::from_min_max(pos2(x + px, a), pos2(x + w - px, z.max(a)));
+            b.rect(inside, Fill::Solid(own));
+        }
         if caps {
             let up = y <= foot;
             let cy = if up { y + 1.5 * s.k } else { y - 1.5 * s.k };
             let c = Rect::from_center_size(pos2(x + 0.5 * w, cy), vec2(8.0 * s.k, 3.0 * s.k));
-            b.rrect(b.snap_rect(c), s.k, Fill::Solid(cap));
+            let c = b.snap_rect(c);
+            b.rrect(c, s.k, Fill::Solid(cap));
+            if pale {
+                b.rrect(c.shrink(px), s.k, Fill::Solid(ink.selected()));
+            }
         }
     }
 }

@@ -218,6 +218,19 @@ impl NoteInk {
     }
 
     /// The ring's width round a selected note: a pixel; where it carries the note, a whole
+    /// r51:theme — whether the theme's own selected colour needs its ring to be seen.
+    pub fn is_pale(&self) -> bool {
+        self.pale
+    }
+
+    /// r51:theme — the inside of a selected note's stem in the velocity lane or its head, in
+    /// a theme whose own colour is too pale for the lane: that colour, edged by a pixel of
+    /// [`NoteInk::selected_mark`] (in that one alone it was a blue track's other stems'). None
+    /// in every other theme, and for a stem too thin to hold both.
+    pub fn stem_inside(&self, w: f32, px: f32) -> Option<Color32> {
+        (self.pale && w > 2.5 * px).then(|| self.selected())
+    }
+
     /// point at least.
     fn ring_width(&self, px: f32, s: &Style) -> f32 {
         if self.pale {
@@ -963,7 +976,17 @@ pub(super) fn velocity(
             let mut yy = y;
             while yy < bottom {
                 b.vline(x, yy, (yy + 2.0 * s.k).min(bottom), w, fill);
+            if let Some(own) = ink.stem_inside(w, px).filter(|_| selected) {
+                b.vline(x, (y + px).min(bottom), bottom, w - 2.0 * px, own);
+            }
                 yy += 4.0 * s.k;
+        // r51:theme — a selected head's ring and inside: the text's ink round the stem's
+        // colour, or the pale colour in its ring.
+        let (round, inside) = if ink.pale {
+            (ink.ring, ink.selected())
+        } else {
+            (room.ink1, fill)
+        };
             }
         } else {
             b.vline(x, y, bottom, w, fill);
@@ -973,8 +996,8 @@ pub(super) fn velocity(
             let at = Pos2::new(x, y);
             let r = 3.4 * s.k;
             if selected {
-                b.circle(at, r + px, Fill::Solid(room.ink1));
-                b.circle(at, r - px, Fill::Solid(fill));
+                b.circle(at, r + px, Fill::Solid(round));
+                b.circle(at, r - px, Fill::Solid(inside));
             } else if quiet {
                 b.circle_stroke(at, r - 0.5 * px, px, fill);
             } else {
@@ -987,7 +1010,10 @@ pub(super) fn velocity(
             );
             let cap = b.snap_rect(cap);
             if selected {
-                b.rrect(cap, s.k, Fill::Solid(room.ink1));
+                b.rrect(cap, s.k, Fill::Solid(round));
+                if ink.pale {
+                    b.rrect(cap.shrink(px), s.k, Fill::Solid(inside));
+                }
             } else if quiet {
                 b.rrect_stroke(cap, s.k, px, fill);
             } else {
