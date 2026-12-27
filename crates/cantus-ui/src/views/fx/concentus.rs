@@ -499,6 +499,7 @@ fn voices_card(
                 more,
                 hz,
                 marks: modfx::face::Marks::Buckets,
+                ..Default::default()
             };
             modfx::movement_with(ui, s, r, host, tel, &curve, &st.top.1, "0 ms", &extras);
             if cs.mix == 0.0 {
