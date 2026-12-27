@@ -105,6 +105,10 @@
 //!   every one inside x 8–982, y 348–695: the desk and its header row; the arrangement, the
 //!   transport, the inspector and the status bar are the same to the bit. The mixer's and the
 //!   piano roll's windows did not move. // r51:auto
+//! - round 51, re-blessed by `theme`: the top bar alone, and alike in the three windows. The
+//!   clock's figures stand 3 to 4 px higher, clear of their glass's foot; the Peak well is
+//!   2 px wider at its left and its lanes 6 px further left, for a figure whole at
+//!   «−144.0». 841 / 849 pixels (Night / Paper), every one inside x 649–1115, y 10–36.
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438
