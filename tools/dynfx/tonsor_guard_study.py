@@ -1,7 +1,7 @@
 """Tonsor's true-peak guard against the bar of docs/round51/tonsor-guard.md: today's, a longer
 reader alone, and guards that take off the last of the band where they act.
 
-    python -I -X utf8 tools/dynfx/tonsor_guard_study.py bar|blind|rates|parts|sines|nulls OUT.csv [jobs]
+    python -I -X utf8 tools/dynfx/tonsor_guard_study.py bar|rates|today|blind|parts|sines|nulls OUT.csv [jobs]
 """
 import csv
 import itertools
@@ -28,9 +28,9 @@ BANDED = {
     "C": ((31, 0.465, 4.0), (20, 5.5, 4)),
     "D": ((31, 0.465, 4.0), (24, 5.5, 4)),
 }
-# How the sound as it came is read, to know when to act: taps a side, beta. "D, blind" goes by its
-# samples alone; the whole bar was first run with all four like that, and it missed (the results).
-WATCH = (16, 3.0)
+# How the sound as it came is read, to know when to act. "D, blind" goes by its samples alone and
+# "D, plain" by a plain reader of 16 taps a side: the bar was run with each in turn, and each missed.
+WATCH, PLAIN = g.edge_taps(), (16, 3.0)
 SHAPE = 2 * g.GUARD_HALF + g.GUARD_REACH
 
 
@@ -40,7 +40,7 @@ def runner(name, stay=12_000):
     if name == "longer reader":
         return lambda ys, c: g.guarded(ys, c, g.two_steps(60, 6.0))
     lp, rd = BANDED[name[0]]
-    taps, reader, watch = g.low(*lp), g.two_steps(*rd), None if name.endswith("blind") else WATCH
+    taps, reader, watch = g.low(*lp), g.two_steps(*rd), {"blind": None, "plain": PLAIN}.get(name[3:], WATCH)
     return lambda ys, c: g.banded(ys, c, taps, reader, watch, stay=stay)
 
 
@@ -53,7 +53,7 @@ def price(name):
         return r.delay + SHAPE, r.multiplies
     lp, rd = BANDED[name]
     r = g.two_steps(*rd)
-    return lp[0] + r.delay + SHAPE, -(-(2 * lp[0] + 1) // 8) * 8 + r.multiplies + 2 * WATCH[0] + 2
+    return lp[0] + r.delay + SHAPE, -(-(2 * lp[0] + 1) // 8) * 8 + r.multiplies + len(WATCH) + 2
 
 
 def top(ys, read=g.judge):
@@ -65,11 +65,10 @@ def held(a):
     x, rows = mat.faded(mat.piece(name, sr), sr), []
     for (curve, knee), d in itertools.product(CURVES, DRIVES):
         ys = [tonsor(v * 10 ** (d / 20), f, 1.0, knee, curve) for v in x]
-        base = None
+        base = sum((z ** 2).sum() for z in g.guarded(ys, 1.0))  # today's
         for r in runs:
             zs = runner(r, sr // 4)(ys, 1.0)
             p = sum((z ** 2).sum() for z in zs)
-            base = p if base is None else base  # the first run is today's
             rows.append([name, sr, f, curve, knee, d, r, round(top(zs), 3), round(top(zs, true_peak), 3),
                          round(float(10 * np.log10(p / base)), 3)])
     return rows
@@ -111,14 +110,18 @@ def main(what, out, jobs=4):
     every, runs = mat.REAL + mat.MADE, ("today", "longer reader") + tuple(BANDED)
     if what == "bar":
         head = ["piece", "rate", "factor", "curve", "knee", "drive", "guard", "over", "over, the crate's reference", "level"]
-        fn, work = held, [(p, 48_000, f, ("today", "A", "D")) for f in FACTORS for p in every]
+        fn, work = held, [(p, 48_000, f, ("A", "D")) for f in FACTORS for p in every]
+    elif what == "today":
+        head = ["piece", "rate", "factor", "curve", "knee", "drive", "guard", "over", "over, the crate's reference", "level"]
+        fn, work = held, [(p, sr, f, ("today",)) for sr, fs in ((48_000, FACTORS), (44_100, (1, 4)), (96_000, (1, 4)))
+                          for f in fs for p in every]
     elif what == "blind":
         head = ["piece", "rate", "factor", "curve", "knee", "drive", "guard", "over", "over, the crate's reference", "level"]
-        fn, work = held, [(p, 48_000, f, ("today", "longer reader") + tuple(f"{b}, blind" for b in BANDED))
+        fn, work = held, [(p, 48_000, f, ("longer reader", "D, plain") + tuple(f"{b}, blind" for b in BANDED))
                           for f in FACTORS for p in every]
     elif what == "rates":
         head = ["piece", "rate", "factor", "curve", "knee", "drive", "guard", "over", "over, the crate's reference", "level"]
-        fn, work = held, [(p, sr, f, ("today", "D")) for sr in (44_100, 96_000) for f in (1, 4) for p in every]
+        fn, work = held, [(p, sr, f, ("D",)) for sr in (44_100, 96_000) for f in (1, 4) for p in every]
     elif what == "parts":
         head = ["piece", "factor", "drive", "today", "perfect reader", "flat gain", "both"]
         fn, work = parts, [(p, f) for p in every for f in (1, 4)]

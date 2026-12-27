@@ -67,12 +67,32 @@ def two_steps(near, beta, far=6, far_beta=6.0):
     return reader
 
 
-def watched(y, w, points, near, beta):
-    """How high `y` goes, from the points of `w`, its low-passed sound: its own half-way points
-    through `near` taps a side, and the quarters from the turn that what is left at the edge makes
-    from a sample to the next, half a turn a sample."""
-    p, half = points(w), interp(y, 2, near, beta)[1::2]
-    e = np.stack([y - w, half - p[2::4]], axis=1).ravel()  # the edge, two points a sample
+def edge_taps(side=24, short=0.003, leak=0.0005):
+    """The half-way points of what the low-pass takes off, by `side` taps a side: least squares over
+    that band alone (0.43 of the rate to `short` of half of it), a leak from under it weighed at
+    `leak`. A filter that need not read the rest of the band gets that much nearer the edge. One side,
+    nearest first; the other is its mirror."""
+    k = np.arange(side) + 0.5
+
+    def band(lo, hi):
+        f = np.linspace(lo, hi, 400)
+        return 2.0 * np.cos(2.0 * np.pi * np.outer(f, k)), (hi - lo) / len(f)
+    (a, wa), (b, wb) = band(0.43, 0.5 - short), band(0.0, 0.425)
+    m = a.T @ a * wa + leak * wb * (b.T @ b) + 1e-6 * np.eye(side)
+    return np.linalg.solve(m, a.sum(axis=0) * wa).astype(np.float32).astype(float)
+
+
+def watched(y, w, points, edge):
+    """How high `y` goes, from the points of `w`, its low-passed sound, and those of what was taken off:
+    its half-way points through `edge` (or, a number and a beta, a plain reader's), and its quarters
+    from the turn it makes from a sample to the next, half a turn a sample."""
+    p = points(w)
+    if isinstance(edge, tuple):
+        half = interp(y, 2, *edge)[1::2] - p[2::4]
+    else:
+        n = len(edge)
+        half = np.convolve(y - w, np.concatenate([edge[::-1], edge]))[n:n + len(y)]
+    e = np.stack([y - w, half], axis=1).ravel()  # the edge, two points a sample
     q = p.copy()
     q[0::2] += e
     q[1::2] += np.sqrt(0.5) * (e + np.append(e[1:], 0.0))
@@ -99,12 +119,12 @@ def banded(ys, c, taps, reader, watch=None, aim=GUARD_AIM, half=GUARD_HALF, reac
     length sees the wave, so what it holds is first made readable. `ys` low-passed is what is read.
     Where that, or the sound as it came, is over, the low-passed sound is crossfaded in and stays for
     `stay` samples more; the gain is made from its level. The sound as it came is read at its samples
-    alone, or by `watch` (taps a side, beta) between them too. Never over: the input, to the bit."""
+    alone, or between them too by `watch`, the `edge` of `watched`. Never over: the input, to the bit."""
     e = 2 * half + reach + 1
     n, ys = len(ys[0]), [np.pad(y, e) for y in ys]
     ws = [np.convolve(y, taps, "same") for y in ys]
     lvl = np.max([reader(w) for w in ws], axis=0)
-    came = [watched(y, w, reader.points, *watch) if watch else np.abs(y) for y, w in zip(ys, ws)]
+    came = [watched(y, w, reader.points, watch) if watch is not None else np.abs(y) for y, w in zip(ys, ws)]
     on = np.maximum(lvl, np.max(came, axis=0)) > c * aim
     at = np.maximum.accumulate(np.where(on, np.arange(len(on)), -stay - 1))
     on = np.arange(len(on)) - at <= stay
