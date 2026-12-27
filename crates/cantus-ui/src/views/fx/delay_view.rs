@@ -455,7 +455,7 @@ fn paint(
         if ds.sync {
             let _ = write!(time, " \u{b7} {}", note_name(ds.note));
         } else if let Some(i) = note_of(ds.time_ms, bpm) {
-            let _ = write!(time, " \u{b7} {}", frame::tr(DIV_KEYS[i]));
+            let _ = write!(time, " \u{b7} {}", super::super::modfx::div_word(i));
         }
         let side = frame::tr(if ds.ping_pong {
             "delay.side.ping_pong"
@@ -624,27 +624,6 @@ fn paint(
     }
     live
 }
-
-/// The modulation family's names of the note values (`cantus_dsp::modfx_clock::DIVISIONS`).
-pub const DIV_KEYS: [&str; 17] = [
-    "modfx.div.0",
-    "modfx.div.1",
-    "modfx.div.2",
-    "modfx.div.3",
-    "modfx.div.4",
-    "modfx.div.5",
-    "modfx.div.6",
-    "modfx.div.7",
-    "modfx.div.8",
-    "modfx.div.9",
-    "modfx.div.10",
-    "modfx.div.11",
-    "modfx.div.12",
-    "modfx.div.13",
-    "modfx.div.14",
-    "modfx.div.15",
-    "modfx.div.16",
-];
 
 /// The inspector's picture: the repeats in a strip, with the time and the feedback.
 pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {

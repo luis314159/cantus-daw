@@ -30,7 +30,7 @@ use crate::kit::text::Src;
 use crate::kit::{with_brush, Brush, Style};
 use cantus_dsp::delay::tel;
 use cantus_dsp::math;
-use egui::{Align2, Rect};
+use egui::Rect;
 
 #[path = "delay_tape_deck.rs"]
 mod deck;
@@ -132,8 +132,8 @@ impl Tape {
 
     /// The telemetry's news at `now` (the window's clock): one reading a block, forgotten a
     /// moment after they stop, or at once when the unit is bypassed. A count that went back is
-    /// a unit reset, its line empty: what was heard before is on no tape. Whether a block came
-    /// since the last frame.
+    /// a unit reset, its line empty: what was heard before is on no tape. Whether the picture
+    /// is of now: a frame with no news is only a buffer longer than the screen's frame.
     fn take(&mut self, tel: &[f32; 64], now: f64, bypassed: bool) -> bool {
         let blocks = tel[tel::BLOCKS];
         if bypassed {
@@ -156,7 +156,8 @@ impl Tape {
         {
             self.forget();
         }
-        fresh
+        // A demo's held moment moves once, when it is laid.
+        fresh || (self.hearing() && self.pinned.is_none())
     }
 }
 
@@ -166,7 +167,7 @@ impl Tape {
 /// injected, the last note a moment ago, so the repeats glow as they leave.
 pub fn demo_feed(app: &mut crate::app::CantusApp) {
     use super::super::modfx;
-    let Some(spec) = modfx::open_spec(app) else {
+    let (Some(spec), Some((_, effect, _))) = (modfx::open_spec(app), app.fx.open) else {
         return;
     };
     const SR: f32 = 48_000.0;
@@ -203,10 +204,14 @@ pub fn demo_feed(app: &mut crate::app::CantusApp) {
     // The last reading is the injected one: the frame takes it as now.
     levels.pop();
     app.fx.injected = Some(t);
-    app.fx.delay.tape.demo = levels;
+    // The picture is the open effect's, also before its first frame.
+    let mut st = std::mem::take(&mut app.fx.delay).held_by(effect);
+    st.tape.demo = levels;
+    app.fx.delay = st;
 }
 
-/// After this long with no block from the engine, what was heard is forgotten.
+/// After this long with no block from the engine, what was heard is forgotten: five of the
+/// longest buffers the settings offer (4096 samples, 93 ms at 44.1 kHz).
 const STALE_S: f64 = 0.5;
 
 /// The screen's glass on the board (`delay.py`'s `screen`): every other place on it is
@@ -366,7 +371,7 @@ pub(super) fn body_ui(
         tape.pinned = None;
     }
     let now = tape.pinned.unwrap_or(clock);
-    let fresh = tape.take(tel, now, bypassed);
+    let live = tape.take(tel, now, bypassed);
     let g = Geo {
         span: tape.drag.map_or_else(|| span_for(ds.time_ms), |d| d.span),
     };
@@ -400,18 +405,11 @@ pub(super) fn body_ui(
         screen::reflection(b, &m, &p);
     });
     let lit = tape.lately.sounding() || tape.echo.iter().any(|v| *v > SILENT);
-    if let (false, true, Some(t), None) = (fresh, lit, tape.moved_at, tape.pinned) {
-        // The blocks stopped with sound on the tape (the unit rests, the engine paused): one
-        // frame more, to show it bare.
-        let left = (t + STALE_S - now).max(0.0) + 0.02;
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_secs_f64(left));
-    }
     deck::deck(host, ui, &s, &m, &p, body, &mut tape.hits);
     keys::clock(host, ui, &s, &m, &p, &mut tape.hits, bpm, &mut tape.buf);
     keys::feel(host, ui, &s, &m, &p, &mut tape.hits, bpm, &mut tape.buf);
     keys::sides(host, ui, &s, &m, &p, &mut tape.hits);
-    fresh && lit
+    live && lit
 }
 
 /// The song's bar: beats per bar (quarter notes).
@@ -427,31 +425,12 @@ fn transport_bar(host: &dyn FxHost) -> f32 {
 
 /// `words`' natural width on the board, in points (its letters as [`Words::put`] sets them).
 fn width(b: &Brush, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f32 {
-    use crate::kit::text::{self as ktext, Elide, Face, Policy, Text};
-    let grow = words.size / words.role.size();
-    let k = m.tk * s.t.text_scale * grow;
-    let extra = (words.spacing / words.size - words.role.tracking() / words.role.size()) * 1000.0;
-    let face = Face {
-        letters: words.face,
-        tracking_milli: extra.round() as i16,
-        mono: words.mono,
-    };
-    let t = Text {
-        src,
-        role: words.role,
-        caps: words.caps,
-        align: Align2::LEFT_CENTER,
-        policy: Policy::Elide(Elide::End),
-        color: words.color,
-    };
-    ktext::measure_face(b.ctx(), &t, k, face).x / m.k
+    words.width(b, s, m, src)
 }
 
 /// Words on the baseline `y` from `x`, as wide as they are; where the next may start.
 fn word(b: &mut Brush, s: &Style, m: &Map, words: &Words, (x, y): (f32, f32), src: Src<'_>) -> f32 {
-    let w = width(b, s, m, words, src);
-    words.put(b, s, m, (x, y), w + 4.0, Align2::LEFT_CENTER, src);
-    x + w
+    words.run(b, s, m, (x, y), src)
 }
 
 /// `text` into `buf` with no space a line or a unit may part at: the kit sets a number's unit

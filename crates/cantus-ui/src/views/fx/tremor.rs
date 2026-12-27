@@ -23,7 +23,9 @@ use crate::kit::shell::Grid;
 use crate::kit::text::Src;
 use crate::kit::{Function, Style};
 use cantus_core::{EffectId, EffectKind, EffectSpec, StripId};
-use cantus_dsp::tremor::{Mode, TremorSettings};
+use cantus_dsp::modfx_clock::tel;
+use cantus_dsp::modfx_lfo::Rate;
+use cantus_dsp::tremor::{Mode, TremorSettings, T_CYCLE};
 use egui::{pos2, Rect};
 
 const KIND: EffectKind = EffectKind::Tremolo;
@@ -65,6 +67,19 @@ pub struct State {
     view: Option<&'static str>,
 }
 
+impl State {
+    /// This state for `effect`: a new one when it was another's.
+    fn held_by(self, effect: EffectId) -> State {
+        if self.effect == Some(effect) {
+            return self;
+        }
+        State {
+            effect: Some(effect),
+            ..State::default()
+        }
+    }
+}
+
 /// Tremor's editor in Cantus's own window: the host is the project.
 pub fn framed(
     app: &mut CantusApp,
@@ -72,13 +87,7 @@ pub fn framed(
     strip: StripId,
     effect: EffectId,
 ) -> frame::Out {
-    let mut st = std::mem::take(&mut app.fx.tremor);
-    if st.effect != Some(effect) {
-        st = State {
-            effect: Some(effect),
-            ..State::default()
-        };
-    }
+    let mut st = std::mem::take(&mut app.fx.tremor).held_by(effect);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "tremor"), &mut st, ui);
     // The face chosen is the user's for every Tremor, kept in the settings.
@@ -119,7 +128,11 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(id) = FACES.picked(out.more) {
         st.view = Some(id);
     }
-    out
+    frame::Out {
+        // The amplifier rests with its unit; the cards ask for frames as they always did.
+        at_rest: !classic && !st.amp.moving(),
+        ..out
+    }
 }
 
 const LFO: LfoCard = LfoCard {
@@ -231,10 +244,13 @@ fn display_card(
         let r = cr.body;
         st.display = Some(r);
         let depth = ts.depth;
-        let curve = |c: f64| movement_at(ts, c);
+        // Where the unit is on it (round 51: the phase alone counted Start and Swing twice).
+        let (place, base) = place_at(ts, tel);
+        let curve = |c: f64| movement_at(ts, base + c);
         // A chart recorder's pen and ticks over the shape (round 32).
         let extras = modfx::Extras {
             marks: modfx::face::Marks::Chart,
+            place: Some(place),
             ..Default::default()
         };
         modfx::movement_with(
@@ -273,6 +289,35 @@ pub fn movement_at(ts: &TremorSettings, c: f64) -> (f32, f32) {
             let hi = 1.0 - depth * (0.5 + 0.5 * l);
             (gain(lo), gain(hi))
         }
+    }
+}
+
+/// Where the unit is on the chart (0 … 2 cycles), and the even cycle the chart starts at.
+///
+/// `tel::PHASE_L` is the phase *within* a cycle as swing leaves it, the start phase in it;
+/// the chart's curve is drawn from the start of the song's cycle and carries both. So the
+/// phase is put back into its cycle ([`T_CYCLE`]) of its pair, and the start phase taken off.
+pub fn place_at(ts: &TremorSettings, t: &[f32; 64]) -> (f64, f64) {
+    let (p, n) = (f64::from(t[tel::PHASE_L]), f64::from(t[T_CYCLE]));
+    let s = swing_of(ts);
+    let pair = (n * 0.5).floor() * 2.0;
+    let q = if n - pair < 0.5 {
+        pair + p * (1.0 + s)
+    } else {
+        pair + 1.0 + s + p * (1.0 - s)
+    };
+    let c = q - ts.lfo.offset;
+    let base = (c * 0.5).floor() * 2.0;
+    (c - base, base)
+}
+
+/// The swing as the LFO plays it: how much longer than its half the first cycle of a pair
+/// is (0 … ½), and none on a free clock.
+pub fn swing_of(ts: &TremorSettings) -> f64 {
+    if matches!(ts.lfo.rate, Rate::Beats(_)) {
+        f64::from(ts.lfo.swing.clamp(0.0, 1.0)) * 0.5
+    } else {
+        0.0
     }
 }
 
@@ -333,7 +378,7 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 /// What a playing engine would feed the editor, for screenshots with no engine: the DSP
 /// run for a moment at 128 BPM.
 pub fn demo_feed(app: &mut CantusApp) {
-    let Some(spec) = modfx::open_spec(app) else {
+    let (Some(spec), Some((_, effect, _))) = (modfx::open_spec(app), app.fx.open) else {
         return;
     };
     let mut d = cantus_dsp::tremor::Tremor::new(48_000.0);
@@ -348,5 +393,9 @@ pub fn demo_feed(app: &mut CantusApp) {
         0.6,
     );
     d.telemetry(&mut t);
+    // The picture is the open effect's, also before its first frame.
+    let mut st = std::mem::take(&mut app.fx.tremor).held_by(effect);
+    st.amp.pin(&t);
+    app.fx.tremor = st;
     app.fx.injected = Some(t);
 }

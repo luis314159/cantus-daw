@@ -124,7 +124,7 @@ pub(super) fn dial(
     let spec = host.spec();
     // The free LFO's rate, or the note it follows.
     let rate = if modfx::synced(host) {
-        Rate::Note((spec.get("div").round().max(0.0) as usize).min(modfx::DIV_NAMES.len() - 1))
+        Rate::Note((spec.get("div").round().max(0.0) as usize).min(modfx::DIV_KEYS.len() - 1))
     } else {
         Rate::Hz(spec.get("rate"))
     };
@@ -395,7 +395,7 @@ fn words(
         let _ = write!(
             buf,
             "{} \u{b7} {:.0} {}",
-            modfx::DIV_NAMES[i],
+            modfx::div_word(i),
             if tempo > 0.0 { tempo } else { 120.0 },
             frame::tr("modfx.bpm")
         );

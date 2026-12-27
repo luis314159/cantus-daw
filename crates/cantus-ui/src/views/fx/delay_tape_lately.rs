@@ -8,8 +8,9 @@ use std::collections::VecDeque;
 
 /// Seconds of the input's level kept: the longest span whose tape is whole.
 const KEEP_S: f64 = 16.5;
-/// A reading stands for the one after it for at most this long (a frame lost, not a rest).
-const HOLD_S: f64 = 0.1;
+/// A reading stands for the one after it for at most this long: two of the longest buffers the
+/// settings offer (4096 samples, 93 ms at 44.1 kHz) and a frame lost, not a rest.
+const HOLD_S: f64 = 0.25;
 /// The table's finest step: a frame's reading.
 const FRAME_S: f32 = 1.0 / 60.0;
 /// The table's steps across the plot at most, while a repeat's time is longer than one.
@@ -146,5 +147,32 @@ fn audible(v: f32) -> f32 {
         v
     } else {
         0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A steady sound reported a buffer at a time, seen by a 60 Hz screen that drops a frame
+    /// now and then, is one steady trace.
+    #[test]
+    fn the_longest_buffer_leaves_no_hole_on_the_tape() {
+        let longest = crate::settings::BUFFER_SIZES.into_iter().max().unwrap();
+        let buffer = f64::from(longest) / 44_100.0;
+        let mut l = Lately::default();
+        let mut end = 0.0;
+        for i in 1..=30 {
+            let late = if i % 5 == 0 { 2.0 } else { 1.0 };
+            end = ((f64::from(i) * buffer * 60.0).ceil() + late) / 60.0;
+            l.push(end, 0.5);
+        }
+        for i in 0..200 {
+            let when = end - f64::from(i) * 0.01;
+            assert_eq!(l.level(when), 0.5, "{when} s");
+        }
+        // A rest is a hole.
+        l.push(end + 1.0, 0.5);
+        assert_eq!(l.level(end + 0.5), 0.0);
     }
 }

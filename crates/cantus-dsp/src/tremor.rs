@@ -276,7 +276,7 @@ impl Tremor {
         self.clock.advance(n);
         self.blocks = (self.blocks + 1) % (1 << 24);
         let cycles = self.lfo.cycles(&self.clock, 0);
-        let (pl, _) = self.lfo.phase_at(cycles);
+        let (pl, cycle) = self.lfo.phase_at(cycles);
         let (pr, _) = self.lfo.phase_at(cycles + f64::from(self.spread.value));
         self.tel[tel::SAMPLE_RATE] = self.sr;
         self.tel[tel::TEMPO] = self.clock.tempo() as f32;
@@ -288,6 +288,7 @@ impl Tremor {
         self.tel[tel::IN_PEAK] = peak_db(in_peak);
         self.tel[tel::OUT_PEAK] = peak_db(peak_of(&l[..n], &r[..n]));
         self.tel[tel::BLOCKS] = self.blocks as f32;
+        self.tel[T_CYCLE] = cycle.rem_euclid(1 << 24) as f32;
     }
 
     /// The editor's numbers (the family's header, [`tel`]).
@@ -295,6 +296,11 @@ impl Tremor {
         out[..16].copy_from_slice(&self.tel);
     }
 }
+
+/// Tremor's own telemetry: the number of the cycle [`tel::PHASE_L`] is in, start phase and
+/// swing counted, modulo 2²⁴ (exact in an `f32`; even, so the pairs of swing stay pairs) —
+/// with the phase it says where on a chart of two cycles the unit is (round 51).
+pub const T_CYCLE: usize = tel::OWN;
 
 #[cfg(test)]
 #[path = "tremor_tests.rs"]

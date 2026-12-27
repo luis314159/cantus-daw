@@ -108,7 +108,7 @@ def text_box(x, y, t, size, family, weight, anchor, ls):
     return x0, y + a * size / 100, x0 + w, y + b * size / 100
 
 
-UNITS = ("%", "dB", "Hz", "kHz", "ms", "s", "ct", "st", "/s")
+UNITS = ("%", "dB", "Hz", "kHz", "ms", "s", "ct", "st", "/s", "\u00b0")
 
 
 def check(s, ground=None, gap=6.0, top=HEADER, margin=16.0):
@@ -187,7 +187,12 @@ def shell(s, *, name, where, preset, status, latency, ink, dim, acc, bar, foot, 
     s.path("M28.4,15.6 C29.6,10.6 31.2,10.6 32.5,14 C33.8,17.4 35.4,17.4 36.6,12.4", stroke=acc, sw=1.5,
            extra=' stroke-linecap="round"')
     x = 45
-    if badge:
+    if badge and not caps:
+        bw = tw(name, 11.5, SANS, 600) + 16
+        s.rect(x, 5, bw, 18, 3, fill=badge[0], stroke=badge[2], sw=1)
+        s.text(x + 8, 18.1, name, 11.5, badge[1], SANS, 600)
+        x += bw + 6
+    elif badge:
         bw = tw(name.upper(), 12, BARLOW, 600, 0.13) + 16
         s.rect(x, 5, bw, 18, 3, fill=badge[0], stroke=badge[2], sw=1)
         s.text(x + 8, 18.2, name, 12, badge[1], BARLOW, 600, track=0.13, upper=True)
@@ -258,7 +263,7 @@ def close(s):
 def bloom(s, dev):
     """A blur filter id: Night's phosphor bloom (the kit's glow rings)."""
     i = s.uid("bl")
-    s.defs.append(f'<filter id="{i}" x="-60%" y="-60%" width="220%" height="220%">'
+    s.defs.append(f'<filter id="{i}" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="640">'
                   f'<feGaussianBlur stdDeviation="{dev}"/></filter>')
     return f"url(#{i})"
 

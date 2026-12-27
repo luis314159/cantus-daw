@@ -29,38 +29,41 @@ fn rooms<P, I>(all: &[P; 3], between: impl Fn(&P, &P, f32, bool) -> I) -> Vec<(&
 fn tremor_inks_hold() {
     for (room, p) in rooms(&TREMOR_ROOMS, TremorPal::between) {
         let f = "tremor";
-        // The rear row lies on the covering under a veil.
-        let rear = mix(p.tolex, p.rear, p.rear_a);
-        let plate = mix(p.plate_t, p.plate, 0.5);
+        // The rear plate lies on the covering under a veil.
+        let rear = mix(p.tolex0, p.rear, 0.88);
+        let off = if p.light { p.label } else { p.dim };
         for (what, ink, ground) in [
+            ("label on the plate's top", p.label, p.plate0),
+            ("label on the plate's foot", p.label, p.plate1),
+            ("dim words on the plate's top", p.dim, p.plate0),
+            ("dim words on the plate's foot", p.dim, p.plate1),
+            ("chosen mode", p.acc_t, p.plate0),
             ("value in its well", p.ink, p.well),
-            ("label on the plate", p.label, plate),
-            ("label on the plate's top", p.label, p.plate_t),
-            ("label on the plate's foot", p.label, p.plate),
-            ("label in the rear row", p.label, rear),
-            ("dim words in the rear row", p.dim, rear),
             ("dim unit in its well", p.dim, p.well),
-            ("dim words on the plate", p.dim, plate),
+            ("label on the rear plate", p.label, rear),
+            ("dim words on the rear plate", p.dim, rear),
+            ("clock not chosen", off, p.rock0),
+            ("clock not chosen, foot", off, p.rock1),
             ("chosen clock on its key", p.acc_t, p.rock_on0),
             ("chosen clock, foot", p.acc_t, p.rock_on1),
-            ("clock not chosen", p.dim, p.rock_off1),
-            ("chart's words", p.chart_ink, p.paper),
-            ("chart's words, foot", p.chart_ink, p.paper2),
-            ("chart's dim words", p.chart_dim, p.paper2),
-            ("chosen mode", p.acc_t, plate),
+            ("chart's words", p.chart_ink, p.paper1),
+            ("chart's dim words", p.chart_dim, p.paper1),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("left trace on the paper", p.trace_l, p.paper2),
-            ("right trace on the paper", p.trace_r, p.paper2),
-            ("dial marks on the plate", p.mark, plate),
-            ("dial marks in the rear row", p.mark, rear),
-            ("shape not chosen", p.label, p.btn1),
+            ("left trace on the paper", p.trace_l, p.paper1),
+            ("right trace on the paper", p.trace_r, p.paper1),
+            ("value's arc on the plate", p.acc, p.plate0),
+            ("dial marks on the plate", p.mark, p.plate0),
+            ("dial marks not in use", p.mark_dim, rear),
+            ("shape not chosen", p.label, p.btn0),
             ("shape chosen", p.acc_t, p.btn_on),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }
+        // An arc not in use: seen, and clearly not the lit one.
+        holds(f, room, "arc not in use", p.arc_dim, rear, 2.0);
     }
 }
 
@@ -155,32 +158,41 @@ fn impetus_inks_hold() {
 fn vibrans_inks_hold() {
     for (room, p) in rooms(&VIBRANS_ROOMS, VibransPal::between) {
         let f = "vibrans";
-        let fill = mix(p.lcd_bot, p.wave, 0.10);
+        // The card where its light makes it palest, the LCD where its lamp is.
+        let card = mix(p.card, p.white, 0.05);
+        let pane = if p.light {
+            p.lcd0
+        } else {
+            mix(p.lcd0, p.lamp, 0.16)
+        };
         for (what, ink, ground) in [
-            ("label on the lower glass", p.label, p.gl_bot),
-            ("dim words on the glass", p.dim, p.gl_bot),
+            ("card title", p.label, card),
+            ("dim words on the card", p.dim, card),
+            ("label on the lower glass", p.label, p.gl0),
+            ("label at the glass's foot", p.label, p.gl1),
+            ("Depth's name", p.ink, p.gl0),
+            ("scale on the lower glass", p.scale, p.gl0),
+            ("scale at the glass's foot", p.scale, p.gl1),
             ("value in its well", p.ink, p.well),
             ("unit in its well", p.dim, p.well),
-            ("card title", p.label, p.card),
-            ("scale numbers", p.scale, p.gl_bot),
-            ("LCD axis words", p.l_ax, p.lcd_bot),
-            ("LCD chip words", p.l_ink, p.chip),
-            ("LCD chip label", p.l_ax, p.chip),
-            ("note-on words", p.l_hi, p.lcd_top),
-            ("chosen key", p.btn_on_ink, p.acc),
-            ("key not chosen", p.label, p.btn),
+            ("the LCD's axis words", p.ax, pane),
+            ("the LCD's axis words at its foot", p.ax, p.lcd1),
+            ("a measure on the LCD", p.l_ink, pane),
+            ("chosen key", p.on_ink, p.on0),
+            ("chosen key's foot", p.on_ink, p.on1),
+            ("key not chosen", p.label, p.btn0),
+            ("key not chosen, its foot", p.label, p.btn1),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("left trace", p.wave, p.lcd_bot),
-            ("right trace", p.wave2, p.lcd_bot),
-            ("left trace in the depth's fill", p.wave, fill),
-            ("right trace in the depth's fill", p.wave2, fill),
-            ("ring arc on the glass", p.acc, p.gl_bot),
+            ("left trace", p.wave, pane),
+            ("right trace", p.wave2, pane),
+            ("left trace at the LCD's foot", p.wave, p.lcd1),
+            ("right trace at the LCD's foot", p.wave2, p.lcd1),
+            ("the dry note", p.l_ink, p.lcd1),
+            ("ring arc on the glass", p.acc, p.gl0),
             ("ring arc on its track", p.acc, p.track),
-            ("glyph and notch", p.acc_t, p.gl_bot),
-            ("printed rule", p.rule, p.gl_top),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }
@@ -211,31 +223,44 @@ fn vibrans_inks_hold() {
 fn fluctus_inks_hold() {
     for (room, p) in rooms(&FLUCTUS_ROOMS, FluctusPal::between) {
         let f = "fluctus";
-        let strip = mix(p.card, p.black, if p.light { 0.04 } else { 0.18 });
-        let seg = mix(p.card, p.seg_mix, p.seg_mix_a);
+        // A card is lightest at its head, under its names; the glass at its head too.
+        let card = mix(p.card, p.white, 0.055);
+        let lit = mix(p.acc, p.white, if p.light { 0.05 } else { 0.16 });
         for (what, ink, ground) in [
-            ("label on the card", p.label, p.card),
-            ("dim words on the card", p.dim, p.card),
+            ("name on a card", p.label, card),
+            ("dim words on a card", p.dim, card),
+            ("name on a card's foot", p.label, p.card),
+            ("key in its rail, the strip's words", p.label, p.ground),
+            ("dim word in the strip", p.dim, p.ground),
             ("value in its well", p.ink, p.well),
             ("unit in its well", p.dim, p.well),
-            ("point strip's words", p.label, strip),
-            ("glass words", p.g_label, p.gl_b),
-            ("glass dim words", p.g_dim, p.gl_b),
-            ("glass value", p.g_ink, p.gl_t),
-            ("segment chosen", p.on_ink, p.acc),
-            ("segment not chosen", p.label, seg),
-            ("save's plus", p.acc_t, p.card),
+            ("key lit", p.on_ink, lit),
+            ("save's word", p.btn_ink, p.btn0),
+            ("glass's dim words", p.g_dim, p.gl_t),
+            ("glass's words", p.g_label, p.gl_t),
+            ("beat's mark and word", p.g_ink, p.gl_b),
+            ("floor's word", p.pink, p.gl_b),
+            ("key in the glass's rail", p.g_label, p.rail),
+            ("key lit on the glass", p.disc_ink, p.pink),
+            ("chosen point's number", p.disc_ink, p.white),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("curve on the glass", p.acc_d, p.gl_b),
-            ("playhead", p.cyan, p.gl_b),
-            ("ring arc on the card", p.acc, p.card),
-            ("segment glyph", p.btn_ink, p.btn1),
+            ("save's sign", p.acc_t, p.btn0),
+            ("value ring on a card", p.acc, card),
+            ("chosen tile's ring", p.acc, card),
+            ("curve on the glass", p.pink, p.gl_t),
+            ("sound before on the glass", p.before_line, p.gl_t),
+            ("head on the glass", p.cyan, p.gl_t),
+            ("tile's line on its glass", p.tile_line, p.gl_t),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }
+        let least = if p.light { 2.6 } else { 3.0 };
+        holds(f, room, "value ring on its track", p.acc, p.track, least);
+        let sound = mix(p.gl_t, p.pink, 0.5);
+        holds(f, room, "curve on its sound", p.pink, sound, 2.0);
     }
 }
 

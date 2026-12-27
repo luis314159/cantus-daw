@@ -6,10 +6,11 @@
 Every board script keeps its three rooms in `THEMES` (slate, night, paper) and the colours
 every room shares as module constants (the displays stay dark in every theme). A theme's
 value is a colour (`"#rrggbb"`), a number, a pair (colour, alpha) — the field and its
-`_a` — or a tuple of colours (`name0`, `name1`, …) with at most one number (`name_a`).
+`_a` — or a tuple of colours (`name0`, `name1`, …) with at most one number (`name_a`), or
+of numbers only (`name0`, `name1`, …).
 `EXTRA` below adds the literal colours a board's drawing code uses inline.
 
-Tremor's file was made by the same rules before this script existed and is kept as is.
+A unit in `POLISHED` takes its colours from its second-pass board (`r51polish/`).
 """
 import colorsys
 import importlib.util
@@ -44,13 +45,25 @@ EXTRA = {
                     meter_bg="#070806", meter_off="#1d211a", red="#ff5a48", yellow="#ffd24d",
                     lit_ink="#1a220c", badge="#24300f", badge_ink="#e3f9b8", black="#000000",
                     white="#ffffff"),
-    "vibrans": dict(black="#000000", white="#ffffff"),
-    "fluctus": dict(black="#000000", white="#ffffff"),
+    # The polished board: the chrome's dark line (and Paper's), the sheet's turn at its ends, the
+    # pilot jewel (lit, unlit) in its ring.
+    "tremor": dict(rim="#0d1110", bezel_line="#0a0d0c", bezel_line_l="#4a4f4b", turn="#2a2415",
+                   jewel0="#eafff6", jewel1="#3fcf9f", jewel2="#0f5a42", unlit0="#1c3b31",
+                   unlit1="#14392d", unlit2="#0a1f18", jewel_rim0="#e4e8e4", jewel_rim1="#949b96",
+                   jewel_rim2="#535a55", jewel_hole="#0b0f0d", screw_slot="#171a1c",
+                   black="#000000", white="#ffffff"),
+    # The polished board: the light behind the LCD.
+    "vibrans": dict(lamp="#6f66e8", black="#000000", white="#ffffff"),
+    # The polished board (r51polish): the contour of what comes in, the legend's edge of what is
+    # taken away, the number on a chosen point's disc, the glass keys' rail, a tile's line and edge.
+    "fluctus": dict(before_line="#a8979f", taken_edge="#c4b3bb", disc_ink="#1a1016", rail="#0b0709",
+                    rail_edge="#3a2b33", tile_line="#efb7d1", tile_edge="#6d5f66", black="#000000",
+                    white="#ffffff"),
 }
 ROOMS = ("slate", "night", "paper")
 # Units whose approved board is the polished one (`tools/design/r51polish/<unit>.py`); the
 # header and the footer are the frame's, so the board's own paint for them is left out.
-POLISHED = ("tonsor", "impetus")
+POLISHED = ("tonsor", "impetus", "fluctus", "tremor", "vibrans")
 FRAMES = ("SHELL_INK", "SHELL_DIM", "SHELL_WELL", "SHELL_EDGE", "FOOT", "BAR")
 
 
@@ -82,8 +95,11 @@ def flat(name, v, cols, nums):
         else:
             for i, c in enumerate(hexes):
                 cols[f"{n}{i}"] = c
-        if rest:
+        if hexes and rest:
             nums[n + "_a"] = float(rest[0])
+        elif len(rest) > 1:
+            for i, x in enumerate(rest):
+                nums[f"{n}{i}"] = float(x)
 
 
 def board(unit):

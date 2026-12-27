@@ -415,9 +415,15 @@ fn the_units_telemetry_lights_the_face_and_it_rests_when_the_sound_stops() {
     r.app.fx.injected = Some(t);
     r.frames(1);
     assert!(r.app.fx.delay.live, "a block heard moves the face");
-    // No block since: still.
-    r.frames(1);
+    // No block on the next frames is no news (a long buffer); none for half a second, rest.
+    r.frames(4);
+    assert!(r.app.fx.delay.live, "a fifth of a second is no rest");
+    r.frames(8);
     assert!(!r.app.fx.delay.live, "no new block, no frame asked");
+    t[tel::BLOCKS] += 1.0;
+    r.app.fx.injected = Some(t);
+    r.frames(1);
+    assert!(r.app.fx.delay.live, "the hit again");
     // Silent blocks after it: the hit runs along the tape and its repeats are written back;
     // once the last has left the span, blocks alone ask for no frame.
     let ds = r.heard();

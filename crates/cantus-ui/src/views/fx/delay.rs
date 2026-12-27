@@ -51,7 +51,7 @@ use cantus_dsp::delay::sync;
 pub use view::{
     bpm_of, demo_feed, demo_setup, dragged_to, echoes, heard_at, held, nearest_note, note_name,
     note_of, note_pill, pass_gain, preview, repeats_heard, settings, span_for, synced_ms, Echo,
-    Heard, Plot, Side, DIV_KEYS, NOTE_KEYS, REF_HZ,
+    Heard, Plot, Side, NOTE_KEYS, REF_HZ,
 };
 
 pub(crate) const KIND: EffectKind = EffectKind::Delay;
@@ -60,7 +60,8 @@ pub(crate) const KIND: EffectKind = EffectKind::Delay;
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
 
 /// After this long with nothing from the tap, what was heard is forgotten: the repeats stop
-/// glowing (the strip went quiet and rests).
+/// glowing (the strip went quiet and rests). Five of the longest buffers the settings offer
+/// (4096 samples, 93 ms at 44.1 kHz): between two of them nothing has gone quiet.
 const STALE_S: f64 = 0.5;
 
 /// What the editor remembers between frames.
@@ -96,19 +97,26 @@ pub struct State {
 type WordsKey = (u32, u64, bool, crate::i18n::Locale, Option<usize>);
 type HeardKey = (u32, u32, u32, bool, crate::i18n::Locale);
 
+impl State {
+    /// This state for `effect`: a new one when it was another's.
+    fn held_by(self, effect: EffectId) -> State {
+        if self.effect == Some(effect) {
+            return self;
+        }
+        State {
+            effect: Some(effect),
+            ..State::default()
+        }
+    }
+}
+
 pub fn framed(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
     strip: StripId,
     effect: EffectId,
 ) -> frame::Out {
-    let mut st = std::mem::take(&mut app.fx.delay);
-    if st.effect != Some(effect) {
-        st = State {
-            effect: Some(effect),
-            ..State::default()
-        };
-    }
+    let mut st = std::mem::take(&mut app.fx.delay).held_by(effect);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "delay"), &mut st, ui);
     // The face chosen is the user's for every Delay, kept in the settings.
@@ -163,11 +171,14 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // Moving with the sound: only while the tap (Classic) or the unit's telemetry (the tape
-    // echo) brings it (ADR 0106, 0192 — at rest, no frame).
-    st.live = if classic {
-        came && (sounding || glowing)
-    } else {
+    // echo) brings it (ADR 0106, 0192 — at rest, no frame). A frame with nothing from the tap
+    // is no news — a long buffer spans several: what was so stays so until it is stale.
+    st.live = if !classic {
         moving
+    } else if came {
+        sounding || glowing
+    } else {
+        st.live && st.last_seen.is_some()
     };
     frame::Out {
         at_rest: !st.live,
