@@ -1523,6 +1523,13 @@ for _k, _o in enumerate(SEED_OFFSETS, 1):
 # round 34 (34.4): v93 on the judging seeds and the untouched check's, the base v92 is judged against
 for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
     TB_VERSIONS[f"v93r{_k}"] = dict(TB_VERSIONS["v93"], seed_offset=_o)
+# round 34 (34.23-34.24): v97's judging ladder seeds, r17-r20 the verdict, r21-r24 the re-judgement if
+# a cell fails; primes whose seeds meet no earlier ladder, survey (seeding 1 or 2, k <= 40) or each
+# other's at any cell 41-70 (offsets = 500 mod 1000 by construction). Fixed before any v97 render.
+SEED_OFFSETS_R34B = (123503, 130513, 137507, 144511, 151517, 158519, 165523, 172507)
+for _k, _o in enumerate(SEED_OFFSETS_R34B, 17):
+    TB_VERSIONS[f"v93r{_k}"] = dict(TB_VERSIONS["v93"], seed_offset=_o)
+    TB_VERSIONS[f"v92r{_k}"] = dict(TB_VERSIONS["v92"], seed_offset=_o)     # if the owner adopts v92
 # Round 34 (34.7): v94, v93 on a slide built as a player's (`geometry("88h_legs")`): out of first
 # position the two outer legs' bared length at the outer tubes' radius, a step at each end. A
 # candidate, not rendered until the coordinator has its bars.

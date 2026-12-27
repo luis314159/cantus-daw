@@ -5940,6 +5940,51 @@ everywhere else. The combined check then renders only v97's rule cells that carr
 (expected F4 mf and F4 ff, maybe G3 ff, C4 pp, B-flat 4 ff) on the judging seeds. Every other cell is
 v92's or v97's render, identical by construction.
 
+### 34.24 v97: approved at 4 judging seeds; what happens if a cell fails; the seeds; F2 pp's gain of 0.5
+
+**Approved (coordinator, 2026-12-27):** the full design at n_j = 4, the ladder judgement kept, in
+three stages. Stage 1 is the base and calibration, one worker, resumable cell by cell, started only
+with at least 7 GB of RAM free, and paused before a batch whenever less than 6 GB would stay free.
+Stage 2 is the response test and the factors, committed and reported before any verdict render.
+Stage 3 is the judgement.
+
+**If a rule cell fails bar 1 on the verdict seeds** (settled now; the chance with a working rule is
+about 8 %):
+1. Every failing cell goes back to v93: factor 1, i.e. out of the rule. This makes v97b.
+2. v97b must pass **every** bar of 34.23 again, on seeds not used before: ladder r21-r24 and survey
+   seeding 2, k 25-28.
+3. If v97b fails any bar there, v93 stays and v97 is closed. There is no third set.
+
+Dropping a cell and judging again on the same seeds that failed it is what was refused for v96; this
+rule never does that. The re-judgement costs the judgement's hours again (about 11.6 h), with fewer
+cells in the swing part.
+
+**Seeds registered** (`SEED_OFFSETS_R34B`, `lip_trombone.py`):
+- **Offsets:** 123503, 130513, 137507, 144511, 151517, 158519, 165523, 172507, for v93 r17-r24, and for
+  v92 r17-r24 in case the owner adopts v92.
+- **Checked against collisions:** the seeds they make meet none of the earlier ladders' seeds, nor any
+  survey seed (seeding 1 or 2, k up to 40), at any cell 41-70.
+- **Use:**
+  - r17-r20: the verdict ladder.
+  - r21-r24: only for a v97b.
+  - Survey verdict seeds: seeding 2, k 21-24, then k 25-28 for v97b.
+  - Base: seeding 1, k 3-12.
+  - Calibration: seeding 1, k 1-2.
+
+**F2 pp's wander gain of 0.5: a fit, not a compensation.** By reading only:
+- Round 16 (16.2) fitted it on one take: TinySOL's F2 pp, whose slow wander (0.3-2 Hz) measured
+  0.4 c.
+- The same section already recorded the misplaced lip separately: "70 cents short of its aim … the
+  slide moves +106 cents (open)".
+- A compensation for that lip would have gone the other way. A placement that carries less of the
+  lip's motion into pitch needs a higher gain to reach a given wander, not a lower one.
+- The gain is low because that one take is very still, and the model's wander from other sources
+  already filled it. 16.1 shows the same at B-flat 2 ff: "the rest of the wander is not the lip's".
+- Against round 34's pooled law (13.2 c swing at F2 pp, from 213 takes), that single-take fit sits far
+  under the centre.
+- So the 0.5 records round 16's one-take target, which 34.9 has replaced. v97 does not change it,
+  because F2 pp fails the response test (b = 0.10).
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
