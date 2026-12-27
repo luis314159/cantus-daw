@@ -683,10 +683,10 @@ pub(super) fn note(
         Look::Selected => {
             let f = ink.selected();
             // r51:theme — a small note has no ring: its edge is, where the ring carries it.
-            match (ink.pale, Lod::of(r)) {
-                (true, Lod::Speck) => (ink.ring, ink.ring),
-                (true, Lod::Block) => (f, ink.ring),
-                _ => (f, ink.edge(f)),
+            if ink.pale && Lod::of(r) != Lod::Full {
+                (f, ink.ring)
+            } else {
+                (f, ink.edge(f))
             }
         }
         Look::Muted => {
@@ -696,6 +696,16 @@ pub(super) fn note(
     };
     let px = b.px();
     match Lod::of(r) {
+        // r51:theme — a pale one with a line along its foot; too low for two colours, the
+        // line's alone.
+        Lod::Speck if ink.pale && look == Look::Selected => {
+            if r.height() >= 1.9 * px {
+                b.rect(r, Fill::Solid(fill));
+            }
+            let foot = pos2(r.left(), (r.bottom() - px).max(r.top()));
+            let line = if r.height() >= 1.9 * px { foot } else { r.min };
+            b.rect(Rect::from_min_max(line, r.max), Fill::Solid(edge));
+        }
         Lod::Speck => b.rect(r, Fill::Solid(fill)),
         Lod::Block => {
             b.rect(r, Fill::Solid(edge));

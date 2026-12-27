@@ -60,6 +60,46 @@ fn a_theme_s_own_selected_note_stands_and_reads_on_every_track() {
     assert_eq!(found, ["vitral", "obsidiana", "talavera", "aurora", "neon"]);
 }
 
+/// Zoomed far out, Talavera's selected notes are still told from a blue track's: yellow with
+/// a line of the ring's along the foot, and the line alone under two pixels.
+#[test]
+fn a_speck_too_pale_for_its_row_keeps_both_colours() {
+    let (_, make) = crate::theme::PRESETS
+        .iter()
+        .find(|(k, _)| *k == "talavera")
+        .expect("it");
+    let theme = make();
+    let s = Style::new(theme.kit_tokens());
+    let [_, _, _, _, _, _, blue, _] = theme.track_colours().expect("eight");
+    let ink = NoteInk::of(Color32::from_rgb(blue.r, blue.g, blue.b), &s);
+    let drawn = |h: f32| {
+        let ctx = egui::Context::default();
+        let mut seen = Vec::new();
+        let out = ctx.run_ui(Default::default(), |ui| {
+            let r = Rect::from_min_size(pos2(10.0, 10.0), vec2(20.0, h));
+            crate::kit::with_brush(ui.painter(), |b| {
+                note(b, r, &ink, Look::Selected, false, None, false, &s);
+            });
+        });
+        for c in &out.shapes {
+            if let egui::Shape::Mesh(m) = &c.shape {
+                for v in &m.vertices {
+                    if !seen.contains(&v.color) {
+                        seen.push(v.color);
+                    }
+                }
+            }
+        }
+        seen
+    };
+    let (own, ring) = (s.t.note_selected, s.t.selection);
+    assert_eq!(drawn(3.0), [own, ring]);
+    assert_eq!(drawn(2.0), [own, ring]);
+    assert_eq!(drawn(1.0), [ring]);
+    let block = drawn(6.0);
+    assert!(block.contains(&own) && block.contains(&ring), "{block:?}");
+}
+
 #[test]
 fn a_ring_that_carries_the_note_is_a_whole_point_at_least() {
     let ring = |id: &str, px: f32| {
