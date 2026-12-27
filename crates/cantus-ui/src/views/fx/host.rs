@@ -581,6 +581,19 @@ impl<'a> DawHost<'a> {
     }
 }
 
+impl DawHost<'_> {
+    /// Whether what the insert makes is in the sound: not bypassed, its strip's chain on, and
+    /// not turned off for low-latency monitoring (ADR 0064 §4; the engine names the first
+    /// eight it turns off).
+    fn heard(&self) -> bool {
+        let project = self.app.project();
+        let ll = &self.app.engine.stats().low_latency;
+        project.fx_enabled(self.strip) != Some(false)
+            && self.bypassed() != Some(true)
+            && !ll.off[..ll.off_count as usize].contains(&self.effect.0)
+    }
+}
+
 impl FxHost for DawHost<'_> {
     fn spec(&self) -> &EffectSpec {
         &self.spec
@@ -782,7 +795,9 @@ impl FxHost for DawHost<'_> {
         let mut t = self.app.fx_telemetry_of(self.effect, self.spec.kind);
         // r42:editor-windows (ADR 0161): the engine reports on the analysed editor only;
         // another one on screen shows its readings at rest until it is touched.
-        if !self.app.effect_reads_engine(self.effect) {
+        // Nor one that is not heard: an insert the engine does not run sends nothing, and the
+        // engine keeps its last block's numbers, however loud (round 51).
+        if !self.app.effect_reads_engine(self.effect) || !self.heard() {
             t.fill(0.0);
         }
         t

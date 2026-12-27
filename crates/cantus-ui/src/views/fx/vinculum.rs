@@ -147,9 +147,9 @@ pub fn framed(
 /// Vinculum's editor on any host (ADR 0020): Cantus's window, or a plug-in window inside
 /// another DAW.
 pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame::Out {
-    // Bypassed, the unit is a wire and does not run: the engine sends nothing for it and
-    // keeps its last block's numbers, however loud. Read on, they held the needles up and
-    // drew the history flat for as long as the bypass lasted — nothing is read instead.
+    // Bypassed, nothing it does is heard, so nothing is read. Cantus's own host sees to it for
+    // every unit (`DawHost::telemetry`); as a plug-in in another DAW the unit runs on under
+    // its bypass and sends its numbers, and the needles would follow what nobody hears.
     let tel = if host.bypassed() == Some(true) {
         [0.0; cantus_engine::TELEMETRY_LEN]
     } else {
