@@ -148,17 +148,18 @@ D never passes the ceiling at all: the nearest is 0.02 dB under it (white noise,
 | C | 31 | 20, then 4 | 89 | 146 |
 | D | 31 | 24, then 4 | 93 | 154 |
 
-**The choice is D, though the bar's tie rule points to A** (least latency; it held at 48 kHz, and was not run at the
-other rates). On material no size had been
-chosen on, the uniform noise and synthetic drums of the Rust tests at 5, 9 and 19 dB over the ceiling and 1× and 4×,
-A passes by up to +0.26, B by +0.19, C by +0.16 and **D by +0.02**. Twelve samples more (a quarter of a millisecond) are
-worth a promise that holds.
+**A departure from the bar.** Its tie rule, least latency among those that pass, picks **A**: 81 samples (it held at
+48 kHz; it was not run at the other rates). **D was chosen instead**, 93 samples, on fresh material: the uniform noise and
+synthetic drums of the Rust tests, which no size had been chosen on, at 5, 9 and 19 dB over the ceiling and 1× and 4×. There
+A passes by up to **+0.26 dB**, B by +0.19, C by +0.16 and D by **+0.02**. Twelve samples more (a quarter of a
+millisecond) are worth a promise that holds. The coordinator accepted it as a departure (2026-12-27).
 
-Disclosed: everything here was found after the bar was written, and the way of knowing when to act was changed twice
-after seeing the bar's own cases, so they are no longer unseen. What nothing was fitted to: the test signals above and the
-gentler drives below. The sizes came from coarse looks at three seconds of the hardest
-pieces. A first four were dropped for aliasing: a reader that ripples makes the gain tremble (a 5 kHz sine at
-16×, +7 dB over today's folds at −69 dB).
+**What is independent evidence, and what is not.** Everything here was found after the bar was written, and the way of
+knowing when to act was changed twice after seeing the bar's own cases. So the 600 and the 480 cases say that the guard
+holds them; they are no longer evidence for anything else. The only independent evidence is the fresh material: the noise
+and drums above, and the gentler drives below. The sizes came from coarse looks at three seconds of the hardest pieces.
+A first four were dropped for aliasing: a reader that ripples makes the gain tremble (a 5 kHz sine at 16×, +7 dB over
+today's folds at −69 dB).
 
 ## What it costs
 
@@ -241,3 +242,39 @@ the same reader. The meters and the crate's own reference see most of it only in
 - Nobody has listened to it.
 - The meters still read as before, so the output's meter can show less than a sound at the edge has. Behind the
   guard that sound is gone, and it reads right.
+
+---
+
+# The filter's coming and going
+
+The last of the band goes only while the guard acts, so it comes and goes. That must not be heard.
+
+## Its bar, written before measuring
+
+Known when this was written: the low-pass's response (at 48 kHz flat to 20 kHz, −2.6 dB at 22; at 44.1 flat to 19 and
+−1.2 dB at 20), its crossfade (33 samples, a straight line) and its stay (250 ms). Nothing had been measured in time.
+
+**The material**, twelve seconds each, at 44.1 and 48 kHz (at 44.1 the filter reaches lowest):
+
+- **a steady bright pad**: four notes of seven detuned saws each, every harmonic up to 0.499 of the rate and no filter,
+  swelling and falling 2 dB every four seconds;
+- **cymbals**: Big Rusty's (CC0) sizzle crash and ride from the close microphone, played in eighths with a crash every
+  bar, ringing down through the ceiling.
+
+Each into the unit's hard curve at 1× and 4×, its loudest sample 0.3, 1.5 and 4 dB over the ceiling: from an over now
+and then, which is when the filter comes and goes most, to one that never leaves.
+
+**Against what**: today's guard, and the new one with its filter left on from the first sample to the last.
+
+**The limits**, in the top octave (thirds of an octave at 10, 12.5 and 16 kHz, and 18 to 20 kHz):
+
+1. **No step.** With the filter and without it, no third's level differs by more than 0.1 dB, nor 18 to 20 kHz's by more
+   than 0.5. (Of a wide band, a listener notices from about half a decibel; near 20 kHz, few hear anything.)
+2. **No click.** What the guard plays minus what it plays with the filter always on, under 17.8 kHz: in every 10 ms and
+   every critical band, at least 40 dB under the sound there, or under the threshold of hearing with full scale
+   at 100 dB SPL. (A tone hides what is some 38 dB under it in its own band at the top; noise hides far more.)
+3. **No modulation.** In frames of 20 ms, no third's level moves against the always-on guard's by more than those same
+   0.1 and 0.5 dB from its lowest to its highest; and the top octave's level against the input's trembles, frame to
+   frame, at most 0.02 dB rms more than it does behind today's guard.
+
+If it misses, the remedy is looked for here, before anything is final.
