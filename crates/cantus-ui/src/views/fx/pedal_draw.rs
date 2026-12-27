@@ -588,15 +588,26 @@ pub fn footswitch(b: &mut Brush, s: &Style, u: f32, p: Pos2, hot: bool) {
         &hex.map(|h| p + (h - p) * 0.9),
         mix(c(pal::NICKEL), c(pal::CHROME_DARK), 0.3),
     );
+    // The dome: chrome lit from above as a disc, its highlight a glow up and to the left
+    // that ends inside the disc. (An off-centre radial clipped to the dome's square once
+    // stood out of the nut in its corners: round 51.)
     let dome = 16.5 * u;
+    let body = [
+        (0.0, mix(c(pal::CHROME_LIGHT), c(pal::NICKEL), 0.6)),
+        (0.45, c(pal::NICKEL)),
+        (1.0, c(pal::CHROME_DARK)),
+    ];
+    b.circle(p, dome, Fill::Stops(&body));
+    let off = vec2(-5.0, -6.0) * u;
+    let glow = dome - off.length() - 0.5 * u;
     b.radial(
-        Rect::from_center_size(p, vec2(dome, dome) * 2.0),
-        p + vec2(-5.0, -6.0) * u,
-        vec2(dome * 1.45, dome * 1.45),
+        Rect::from_center_size(p + off, vec2(glow, glow) * 2.0),
+        p + off,
+        vec2(glow, glow),
         &[
             (0.0, c(pal::CHROME_LIGHT)),
-            (0.5, c(pal::NICKEL)),
-            (1.0, c(pal::CHROME_DARK)),
+            (0.55, with_alpha(c(pal::CHROME_LIGHT), 0.5)),
+            (1.0, with_alpha(c(pal::CHROME_LIGHT), 0.0)),
         ],
         8,
     );

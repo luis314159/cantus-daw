@@ -38,7 +38,10 @@ const RIGHT: f32 = 1084.0;
 const GRID_END: f32 = 1058.0;
 /// The middle of the row of words under the pane's two halves (the cycle's legend, the
 /// valves' numbers).
-const UNDER: f32 = GLASS_BOTTOM - 7.0;
+/// One baseline for both, 3 pt over the pane's inner edge (`GLASS_BOTTOM` − 4), as the
+/// board's legend stood 3 pt over its pane: the row's middle at 11 pt (round 51: «In / Out»
+/// sat on the edge).
+const UNDER: f32 = GLASS_BOTTOM - 7.0 - 0.375 * 11.0;
 
 thread_local! {
     static FMT: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
@@ -357,7 +360,7 @@ fn harmonics(b: &mut Brush, m: &Map, head: &Head, ink: &Ink, shown: &Shown<'_>) 
             word(
                 b,
                 m,
-                m.p(cx, UNDER - 3.),
+                m.p(cx, UNDER),
                 Align2::CENTER_CENTER,
                 Src::Str(s),
                 11.0,

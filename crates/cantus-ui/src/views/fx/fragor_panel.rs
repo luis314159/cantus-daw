@@ -39,14 +39,25 @@ fn jewel(b: &mut Brush, m: &Map, p: Pos2, glow: f32) {
         m.l(9.0),
         Fill::V(c(pal::CHROME_TOP), c(pal::CHROME_BOTTOM)),
     );
+    // The lens: a disc deep at its foot, lit up and to the left by a glow that ends inside
+    // it (an off-centre radial clipped to the lens's square once showed its corners on the
+    // bezel: round 51).
+    let lens = [
+        (0.0, c(pal::PILOT_MID)),
+        (0.55, mix(c(pal::PILOT_MID), c(pal::PILOT_DEEP), 0.5)),
+        (1.0, c(pal::PILOT_DEEP)),
+    ];
+    b.circle(p, m.l(7.0), Fill::Stops(&lens));
+    let off = vec2(-1.4, -2.1) * m.k;
+    let lit = m.l(7.0) - off.length() - m.l(0.3);
     b.radial(
-        Rect::from_center_size(p, Vec2::splat(m.l(14.0))),
-        p + vec2(-1.4, -2.1) * m.k,
-        Vec2::splat(m.l(9.8)),
+        Rect::from_center_size(p + off, Vec2::splat(lit * 2.0)),
+        p + off,
+        Vec2::splat(lit),
         &[
             (0.0, c(pal::PILOT_LIT)),
-            (0.6, c(pal::PILOT_MID)),
-            (1.0, c(pal::PILOT_DEEP)),
+            (0.6, with_alpha(c(pal::PILOT_LIT), 0.55)),
+            (1.0, with_alpha(c(pal::PILOT_LIT), 0.0)),
         ],
         8,
     );

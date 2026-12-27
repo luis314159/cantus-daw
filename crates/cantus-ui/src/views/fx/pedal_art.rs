@@ -179,9 +179,16 @@ pub fn motif(b: &mut Brush, u: f32, r: Rect, m: Motif, print: Color32, accent: C
             for i in 0..=18 {
                 let a = PI + PI * i as f32 / 18.0;
                 let d = vec2(a.cos(), a.sin());
+                // Each ray ends at the art's sides, inside the case (round 51: the low ones
+                // ran past the enclosure's edges).
+                let reach = if d.x.abs() > 1e-4 {
+                    (r.width() * 0.62).min(r.width() * 0.5 / d.x.abs())
+                } else {
+                    r.width() * 0.62
+                };
                 b.segment(
                     o + d * 18.0 * u,
-                    o + d * r.width() * 0.62,
+                    o + d * reach,
                     fine * 0.8,
                     with_alpha(accent, 0.30),
                     false,
@@ -389,9 +396,17 @@ pub fn motif(b: &mut Brush, u: f32, r: Rect, m: Motif, print: Color32, accent: C
                 } else {
                     1.5
                 };
+                // The upper rays end 2 pt inside the art's top, clear of the knobs'
+                // words over it (round 51: «POLARIZACIÓN» stood on a ray's tip).
+                let room = c0.y - r.top() - 2.0 * u;
+                let reach = if d.y < -1e-4 {
+                    (rad * len).min(room / -d.y)
+                } else {
+                    rad * len
+                };
                 b.segment(
                     c0 + d * rad * 1.18,
-                    c0 + d * rad * len,
+                    c0 + d * reach,
                     fine,
                     with_alpha(accent, 0.85),
                     false,

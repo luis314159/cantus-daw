@@ -302,10 +302,11 @@ impl Clock {
             events,
             ..Default::default()
         };
-        let _ = self.ctx.run_ui(input, |ui| {
+        let mut out = self.ctx.run_ui(input, |ui| {
             let c = ui.ctx().clone();
             views::fx::window(app, &c)
         });
+        out.textures_delta.clear();
     }
 
     fn idle(&mut self, app: &mut CantusApp, frames: usize) {
