@@ -47,3 +47,12 @@ def piece(name, sr):
             taps = firwin(2 * 64 * k + 1, 0.97 / k, window=("kaiser", 10.0))
             x = resample_poly(x, up, down, axis=1, window=taps)
     return x / np.abs(x).max()
+
+
+def faded(x, sr):
+    """10 ms fades at the cut ends: a cut is a click no music has."""
+    n, x = sr // 100, x.copy()
+    r = 0.5 - 0.5 * np.cos(np.pi * np.arange(n) / n)
+    x[:, :n] *= r
+    x[:, -n:] *= r[::-1]
+    return x

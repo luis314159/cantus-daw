@@ -87,7 +87,7 @@ def vertex(p):
 def levels(x, half=HALF):
     """`TruePeak`: per sample, the larger peak of the two intervals that touch it."""
     v = vertex(np.append(interp(np.append(x, 0.0), 4, half), 0.0))[:4 * len(x) + 1]
-    iv = np.maximum.reduce([v[i:4 * len(x) + 1 - 4 + i:4] for i in range(5)])
+    iv = np.maximum.reduce([v[i:4 * len(x) + 1 - 4 + i:4] for i in range(4)])
     return np.maximum(iv, np.concatenate([[0.0], iv[:-1]]))
 
 
