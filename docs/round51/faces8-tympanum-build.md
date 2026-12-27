@@ -195,3 +195,37 @@ clock — on both faces: the knob without its value arc at the state's 45 %
 its name and its value's number in ink 3 (the board's DIM, the notes' ink: `Pal::ink3` is the
 desk's `quiet`, made 4.5:1 on its ground by `kit/desk_tokens.rs:1155,1292`); the value kept and the gesture live, the help line's reason
 after its words.
+
+## Round-5 fixes (the coordinator's list, 2026-12-27, by reading — unbuilt)
+
+- **Previous preset on the face.** The header is the same on both faces
+  (`views/inst/frame.rs`); its ‹ key is drawn 14 pt square, and the e2e sweep steps 18 pt
+  across, so whether it was found hung on where the sweep's grid fell (the kits list's left
+  differs per face). The ‹ and › keys' *targets* (`kit/shell.rs`, the header's parts loop) now
+  reach 4 pt (‹) and 3 pt (›) into the free room beside them and 1.5 pt towards the well, still
+  clear of the name, the well and the tools; drawn as before. The test is unchanged.
+- **Tests isolated.** Each rig reads and writes its own settings folder (`settings_dir()`),
+  the face is chosen inside each test (`Rig::polished()`, through `set_unit_view`), and the
+  mutex is gone: a failed test can no longer leave «classic» in a settings file another reads
+  at boot (the cause of `face::on()` false and «the slider is drawn» None). The face's choice
+  is per thread (`unit_view`), each test runs on its own. Left shared: the scene backend's
+  process-wide default — `the_name_reaches_both_pictures` sets PerPixel for two image calls;
+  a rig booting meanwhile sets it back to Vector (its settings' default), which only makes
+  that test's photographic check compare two vector pictures — they differ too.
+- **Notches.** Kit knobs: name baseline 11.25, centre 38.75 (were 12, 38). Sound knobs:
+  name 10.5, centre 39 (were 10, 37). Each default notch 1.5 pt further from its name.
+- **Cuts at 200 %.** The kits list's rows are drawn only when whole within what *shows* of its
+  area (the area ∩ the editor's clip), and its scroll reaches the last row there; the Show
+  mics pill stands 8 in from the clip's right when the picture runs past it.
+- **Titles.** A section's note under its heading (Spanish) 16 under the heading's baseline
+  (was 15): «GRABADOS» 0.44 → ≈ 0.53 em. «SONIDO»: the Sound cells' names 0.5 lower,
+  0.48 → ≈ 0.52 em.
+- **Clippy.** `tympanum_cards.rs`: the collapsible `if`, as on r51/faces.
+- **The gold foot** (the arch's lip, 12 pt past the frame each side, `tympanum_face.rs`
+  `arch`): the approved board (`faces8/tympanum-A.png`) draws it so — kept.
+- **Where it is struck.** The board had the fault too (the spot right of the centre beside
+  «+0 %» and *Last hit* «—»): *From centre* counts from the piece's own spot, a third of the
+  way out, so the spot at rest read as a hit. On the polished face the spot is now the last
+  hit's only — none while *Last hit* is a dash. The classic face keeps its spot at the offset.
+  New e2e `the_struck_spot_agrees_with_from_centre_and_the_last_hit` (via
+  `face::struck_head`).

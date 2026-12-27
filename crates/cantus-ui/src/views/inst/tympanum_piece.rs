@@ -401,7 +401,11 @@ pub fn panel(
         {
             let cw = cw0 + extra;
             let mid = cx + cw * 0.5;
-            let c = pos2(mid, y + s.s(37.0));
+            // r51 faces8 fix: the knob's centre 39 and the name's baseline 10.5 under the
+            // row's top (were 37 and 10): the default's notch 1.5 further from the name's
+            // ink (the display checker found 2-3 px, wants 2.8-3.5), and the name 0.5 lower
+            // so the cap gap under the SOUND title reaches 0.5 em in Spanish.
+            let c = pos2(mid, y + s.s(39.0));
             let ww = (well + extra.max(0.0)).min(s.s(58.0).max(*well));
             super::face_parts::knob(
                 app,
@@ -416,7 +420,7 @@ pub fn panel(
                 },
                 super::face_parts::Place {
                     name: Rect::from_center_size(
-                        pos2(mid, y + s.s(10.0) - 11.5 * 0.36 * s.k),
+                        pos2(mid, y + s.s(10.5) - 11.5 * 0.36 * s.k),
                         vec2(cw, s.s(16.0)),
                     ),
                     c,
@@ -600,6 +604,26 @@ fn struck_part(
     let sk = format!("p{n}.spread");
     let (fv, sv) = (from.value(spec, &fk), spread.value(spec, &sk));
     let last = lk.hit.filter(|h| h.0 == n);
+    // The spot (see below): where it stands, if it is drawn at all.
+    let zone = if stage { 0.76 } else { 1.0 };
+    let spot_at = {
+        let own = 1.0 / 3.0;
+        let r_at = if fv < 0.0 {
+            own * (1.0 + fv)
+        } else {
+            own + (1.0 - own) * fv
+        };
+        let spot = if stage {
+            last.map(|h| h.2)
+        } else {
+            Some(last.map_or(vec2(r_at, 0.0), |h| h.2))
+        };
+        spot.map(|v| c + v * rad * 0.92 * zone)
+    };
+    if stage {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(super::face::struck_head_id(track), (hit, spot_at)));
+    }
     with_brush(ui.painter(), |b| {
         let cym = def::is_cymbal(pd.kind);
         // The head from above: on the new face the piece's own disc, as along the lip.
@@ -622,8 +646,8 @@ fn struck_part(
                 p.accent,
             )
         };
-        // A disc's head is narrower than the classic circle: the zones keep inside it.
-        let zone = if stage { 0.76 } else { 1.0 };
+        // A disc's head is narrower than the classic circle: the zones keep inside it
+        // (`zone`, above).
         // The zones: the playing area (dashed rings), a cymbal's bell.
         for f in [0.33, 0.66] {
             let pts: Vec<Pos2> = (0..=48)
@@ -639,20 +663,17 @@ fn struck_part(
         }
         // The spot: the last hit's, else where the offset puts it (−1 the centre … +1 the
         // edge; 0 the piece's own spot, a third of the way out).
-        let own = 1.0 / 3.0;
-        let r_at = if fv < 0.0 {
-            own * (1.0 + fv)
-        } else {
-            own + (1.0 - own) * fv
-        };
-        let spot = last.map_or(vec2(r_at, 0.0), |h| h.2);
-        let q = c + spot * rad * 0.92 * zone;
-        b.circle(
-            q,
-            s.s(5.5),
-            Fill::Solid(crate::kit::color::with_alpha(spot_ink, 0.3)),
-        );
-        b.circle(q, s.s(3.5), Fill::Solid(spot_ink));
+        // r51 faces8 fix: on the new face the spot is the last hit's only — while *Last
+        // hit* reads a dash there is no spot, so a «+0 %» never sits beside a spot off the
+        // centre (the offset counts from the piece's own spot, not from the head's centre).
+        if let Some(q) = spot_at {
+            b.circle(
+                q,
+                s.s(5.5),
+                Fill::Solid(crate::kit::color::with_alpha(spot_ink, 0.3)),
+            );
+            b.circle(q, s.s(3.5), Fill::Solid(spot_ink));
+        }
         if stage {
             return;
         }

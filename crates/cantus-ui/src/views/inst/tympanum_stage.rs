@@ -504,8 +504,11 @@ fn overlays(
         iu::width(ui, s, &label, 12.0, W::Medium) + s.s(40.0)
     };
     let br = if stage {
+        // r51 faces8 fix: 8 in from what shows of the picture — at 200 % the editor's clip
+        // ends short of the picture's right and «Show mics» lost a glyph there.
+        let right = r.right().min(ui.clip_rect().right());
         Rect::from_min_size(
-            pos2(r.right() - s.s(8.0) - bw, r.top() + s.s(40.0)),
+            pos2(right - s.s(8.0) - bw, r.top() + s.s(40.0)),
             vec2(bw, s.s(24.0)),
         )
     } else {

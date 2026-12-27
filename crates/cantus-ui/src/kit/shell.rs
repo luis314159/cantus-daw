@@ -1421,7 +1421,23 @@ impl Shell {
         let mut hot = Hot::None;
         for (i, (rr, h, ev, key)) in parts.iter().enumerate() {
             let Some(rr) = rr else { continue };
-            let resp = ui.interact(*rr, self.id.with(("part", i)), Sense::click());
+            // r51 faces8 fix: the preset's ‹ and › keys are drawn 14 pt square, their targets
+            // wider into the free room beside them — ‹ 4 pt into the 6-pt gap to the name, ›
+            // 3 pt towards the tools (8 pt or more away) — and each 1.5 pt towards the
+            // well, still clear of it: a key under 18 pt wide was missed by a pointer
+            // sweeping every 18 pt, and is a small target for a hand too.
+            let target = match h {
+                Hot::PresetPrev => Rect::from_min_max(
+                    Pos2::new(rr.left() - 4.0 * k, rr.top()),
+                    Pos2::new(rr.right() + 1.5 * k, rr.bottom()),
+                ),
+                Hot::PresetNext => Rect::from_min_max(
+                    Pos2::new(rr.left() - 1.5 * k, rr.top()),
+                    Pos2::new(rr.right() + 3.0 * k, rr.bottom()),
+                ),
+                _ => *rr,
+            };
+            let resp = ui.interact(target, self.id.with(("part", i)), Sense::click());
             if resp.hovered() {
                 hot = *h;
                 super::hint::set_text(&ctx, &crate::i18n::t(key), "", super::hint::Caps::NONE);

@@ -11,7 +11,10 @@
 //!   console's Kit knobs turn, each gesture one undo step; Damping's Spanish name in the
 //!   Sound cell is the locale's short form.
 //!
-//! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
+//! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder. Each test's
+//! app reads and writes its own settings in a folder of its own, and the face is a
+//! thread's own state (`unit_view`'s choices are per thread, each test runs on its own):
+//! no test sees another's face or choice, whatever the order and however many run at once.
 
 use cantus_core::*;
 use cantus_engine::{EngineHandle, Processor};
@@ -21,29 +24,34 @@ use cantus_ui::CantusApp;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+/// The process's data folder (`CANTUS_DATA_DIR`, set once): what the app reads from
+/// there besides its settings. The settings are each rig's own ([`settings_dir`]).
 fn data() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
         let d = tempfile::tempdir().unwrap();
         std::env::set_var("CANTUS_DATA_DIR", d.path());
-        std::fs::write(
-            d.path().join("settings.json"),
-            r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
-        )
-        .unwrap();
         d
     })
     .path()
 }
 
-/// The face is a process-wide setting: the tests take turns.
-fn turn() -> std::sync::MutexGuard<'static, ()> {
-    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    TURN.lock().unwrap_or_else(|e| e.into_inner())
+/// A fresh settings folder for one rig: a set-up install with no face chosen, so a test
+/// starts clean whatever another test chose (or left behind when it failed).
+fn settings_dir() -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(
+        d.path().join("settings.json"),
+        r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
+    )
+    .unwrap();
+    d
 }
 
 struct Rig {
     app: CantusApp,
+    /// This rig's own settings folder (kept alive as long as the rig).
+    dir: tempfile::TempDir,
     proc_: Processor,
     ctx: egui::Context,
     t: f64,
@@ -60,7 +68,9 @@ impl Rig {
         t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
         let drums = t.id;
         p.tracks.push(t);
-        let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+        data();
+        let dir = settings_dir();
+        let files = Files::read(dir.path(), Some(cantus_ui::i18n::Locale::En));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
@@ -68,6 +78,7 @@ impl Rig {
         let app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
         let mut r = Rig {
             app,
+            dir,
             proc_,
             ctx,
             t: 0.0,
@@ -76,6 +87,15 @@ impl Rig {
         r.app.open_inst_editor(drums);
         r.app.inst.view = View::Play;
         r.idle(4);
+        r
+    }
+
+    /// A rig wearing the polished face, chosen inside the test from its clean start.
+    fn polished() -> Rig {
+        let mut r = Rig::new();
+        r.app.set_unit_view("tympanum", "proscenium");
+        r.idle(3);
+        assert!(tympanum::face::on(), "the polished face");
         r
     }
 
@@ -213,7 +233,6 @@ const KIT_CONTROLS: &[&str] = &[
 
 #[test]
 fn the_face_keeps_every_control_and_is_chosen_from_the_menu() {
-    let _turn = turn();
     let mut r = Rig::new();
     assert!(tympanum::face::on(), "a new install wears the Proscenium");
     assert_eq!(r.view(), None);
@@ -283,7 +302,7 @@ fn the_face_keeps_every_control_and_is_chosen_from_the_menu() {
     choose_face(&mut r, "Proscenium");
     assert_eq!(r.view(), Some("proscenium"));
     assert!(tympanum::face::on());
-    let kept = std::fs::read_to_string(data().join("settings.json")).unwrap();
+    let kept = std::fs::read_to_string(r.dir.path().join("settings.json")).unwrap();
     assert!(kept.contains("proscenium"), "{kept}");
 }
 
@@ -316,7 +335,6 @@ fn choose_face(r: &mut Rig, row: &str) {
 
 #[test]
 fn only_a_modelled_kit_on_its_own_face_wears_its_name() {
-    let _turn = turn();
     let studio = cantus_core::inst::tympanum_kit::modelled_kit("studio").unwrap();
     let mut recorded = studio.clone();
     recorded.modelled = false;
@@ -348,7 +366,6 @@ fn only_a_modelled_kit_on_its_own_face_wears_its_name() {
 /// it differs from the one without; on Classic the scene carries none.
 #[test]
 fn the_name_reaches_both_pictures() {
-    let _turn = turn();
     use cantus_ui::scene::{self, backend, SceneBackend, Subject};
     let studio = cantus_core::inst::tympanum_kit::modelled_kit("studio").unwrap();
     let spec = NativeSpec::new(InstrumentKind::AcousticDrums);
@@ -403,11 +420,7 @@ fn the_name_reaches_both_pictures() {
 /// knobs: *Ring* dragged up turns `ring`, one undo step.
 #[test]
 fn the_polished_face_s_sliders_and_knobs_move_their_values_in_one_step() {
-    let _turn = turn();
-    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
-    let mut r = Rig::new();
-    r.idle(3);
-    assert!(tympanum::face::on());
+    let mut r = Rig::polished();
     let value = |r: &Rig, key: &str| r.app.native_of(r.drums).unwrap().get(key);
 
     // From centre: its row is 35 tall at 100 %, the bar 26 under its top, its thumb's travel
@@ -480,10 +493,7 @@ fn damping_has_its_short_spanish_name_on_the_polished_face() {
 /// default in one step.
 #[test]
 fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
-    let _turn = turn();
-    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
-    let mut r = Rig::new();
-    r.idle(3);
+    let mut r = Rig::polished();
     let value = |r: &Rig, key: &str| r.app.native_of(r.drums).unwrap().get(key);
     let first = tympanum::face::struck_slider_rect(&r.ctx, r.drums).expect("the slider is drawn");
     let k = first.height() / 35.0;
@@ -544,6 +554,37 @@ fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
     }
 }
 
+/// r51 faces8 fix — the struck head's spot and its figures agree: with *From centre* at
+/// «+0 %» and no hit yet (*Last hit* a dash) the head shows no spot off its centre (the
+/// offset counts from the piece's own spot, so the face draws the last hit's spot only);
+/// a hit right of the centre puts the spot there.
+#[test]
+fn the_struck_spot_agrees_with_from_centre_and_the_last_hit() {
+    let mut r = Rig::polished();
+    assert_eq!(
+        r.app.native_of(r.drums).unwrap().get("p1.pos"),
+        0.0,
+        "From centre at +0 %"
+    );
+    let (head, spot) = tympanum::face::struck_head(&r.ctx, r.drums).expect("the head is drawn");
+    if let Some(q) = spot {
+        assert!(
+            (q - head.center()).length() <= 1.0,
+            "no hit yet: a spot only at the centre, {q:?} on {head:?}"
+        );
+    }
+
+    // A hit right of the centre: the spot is drawn there.
+    let at = head.center() + egui::vec2(head.width() * 0.25, 0.0);
+    r.click(at);
+    let (head, spot) = tympanum::face::struck_head(&r.ctx, r.drums).expect("the head is drawn");
+    let q = spot.expect("a hit draws its spot");
+    assert!(
+        q.x > head.center().x + 2.0 && (q.y - head.center().y).abs() <= 1.0,
+        "the spot right of the centre where the hit landed: {q:?} on {head:?}"
+    );
+}
+
 /// r51 faces8 — a control the engine does not hear in the kit's present state says so on the
 /// help line (`docs/round51/faces8-tympanum-build.md`, «What the engine ignores»): on the
 /// face, *Spread* (no kit takes it) does and *From centre* on the studio kit's model 1 (a
@@ -551,10 +592,7 @@ fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
 #[test]
 fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
     use cantus_core::inst::tympanum_kit::PieceKind;
-    let _turn = turn();
-    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
-    let mut r = Rig::new();
-    r.idle(3);
+    let mut r = Rig::polished();
     let said = r.names(editor_area(&r));
     let line = |name: &str| {
         said.keys()
