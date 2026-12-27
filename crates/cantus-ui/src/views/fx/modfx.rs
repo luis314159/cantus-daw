@@ -183,13 +183,6 @@ pub fn tempo_now(host: &dyn FxHost, t: &[f32; 64], shown: bool) -> f32 {
     }
 }
 
-/// The same note values as English writes them, for what is not a reader's word (Fluctus's
-/// title until its own face reads [`div_word`]).
-pub const DIV_NAMES: [&str; 17] = [
-    "8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8",
-    "1/16D", "1/8T", "1/16", "1/16T", "1/32",
-];
-
 /// The shapes' names, by index (`modfx.shape.{i}`).
 pub const SHAPE_KEYS: [&str; 6] = [
     "modfx.shape.0",

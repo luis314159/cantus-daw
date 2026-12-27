@@ -167,6 +167,47 @@ fn dragging_a_point_moves_it_on_the_grid_in_one_step() {
     );
 }
 
+/// A point taken off its centre goes with the pointer from there: it never jumps under it.
+#[test]
+fn a_point_taken_off_its_centre_keeps_its_distance() {
+    let (mut a, s0, _) = with_fluctus();
+    let ctx = ctx();
+    let r = plot(&mut a, &ctx);
+    let from = at(r, 0.5, 1.0) + egui::vec2(3.0, 5.0);
+    drag(&mut a, &ctx, from, from + egui::vec2(0.0, 40.0));
+    let sp = spec(&a, s0);
+    let want = 1.0 - 40.0 / r.height();
+    assert_eq!(sp.get("p1.x"), 0.5);
+    assert!(
+        (sp.get("p1.y") - want).abs() < 1e-3,
+        "{} for {want}",
+        sp.get("p1.y")
+    );
+}
+
+/// A segment that holds its level has nothing to bend: a drag on it changes nothing and
+/// leaves no step to undo.
+#[test]
+fn a_held_segment_does_not_bend() {
+    let (mut a, strip, effect) = with_fluctus();
+    let was = spec(&a, strip).get("p0.s");
+    assert_ne!(was, 2.0);
+    a.exec(Command::SetEffectParam {
+        strip,
+        effect,
+        key: "p0.s".into(),
+        value: 2.0,
+    });
+    let ctx = ctx();
+    let r = plot(&mut a, &ctx);
+    let bend = spec(&a, strip).get("p0.t");
+    drag(&mut a, &ctx, at(r, 0.25, 0.4), at(r, 0.25, 0.8));
+    assert_eq!(spec(&a, strip).get("p0.t"), bend, "nothing to bend");
+    a.undo();
+    let sp = spec(&a, strip);
+    assert_eq!(sp.get("p0.s"), was, "the drag left no step before this one");
+}
+
 /// The level drawn is the level played: the DSP's gain on a constant 1, unsmoothed, at
 /// the song's quarter notes, against the editor's curve at the same phase.
 #[test]

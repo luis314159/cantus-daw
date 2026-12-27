@@ -11,16 +11,70 @@ use crate::kit::text::{Role, Src, Text};
 use crate::kit::{with_brush, Style};
 use cantus_core::fx::fluctus::{point_keys, POINTS};
 use cantus_dsp::fluctus::{Curve, CurvePoint, FluctusSettings};
-use egui::{pos2, Align2, Pos2, Rect, Sense};
+use egui::{pos2, Align2, CursorIcon, Pos2, Rect, Sense, Vec2};
 
 /// A drag on the curve.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Grab {
-    /// Point `n` moves.
-    Point(usize),
+    /// Point `n` moves, `off` from the pointer as it was when taken, in the cycle that
+    /// starts at `cycle` (0 where one is drawn).
+    Point { n: usize, off: Vec2, cycle: f32 },
     /// The segment that starts at point `n` bends: its tension when the drag began, and
     /// where the pointer was.
     Tension { n: usize, from: f32, y0: f32 },
+    /// A segment that holds its level: there is nothing to bend.
+    Held,
+}
+
+/// The segment shape that holds its level (the automation editor's, by index).
+pub const HOLD: u8 = 2;
+
+/// What a press at `p` takes: the point `near` it — its number, where it stands and its
+/// cycle — or the segment at the place `u`.
+pub fn grab(
+    fs: &FluctusSettings,
+    p: Pos2,
+    near: Option<(usize, Pos2, f32)>,
+    u: f32,
+) -> Option<Grab> {
+    if let Some((n, at, cycle)) = near {
+        let off = at - p;
+        return Some(Grab::Point { n, off, cycle });
+    }
+    let n = segment_at(fs, u)?;
+    let q = fs.points[n]?;
+    Some(if q.shape == HOLD {
+        Grab::Held
+    } else {
+        Grab::Tension {
+            n,
+            from: q.tension,
+            y0: p.y,
+        }
+    })
+}
+
+/// The pointer over a segment: it bends up and down, or — while a drag asks a held one to —
+/// it cannot.
+pub fn point_at_segment(
+    ui: &egui::Ui,
+    resp: &egui::Response,
+    fs: &FluctusSettings,
+    drag: Option<Grab>,
+    on_point: bool,
+    u: f32,
+) {
+    let bends = || {
+        let q = segment_at(fs, u).and_then(|n| fs.points[n]);
+        q.is_some_and(|q| q.shape != HOLD)
+    };
+    let icon = match drag {
+        Some(Grab::Held) => CursorIcon::NotAllowed,
+        Some(Grab::Tension { .. }) => CursorIcon::ResizeVertical,
+        None if resp.hovered() && !on_point && bends() => CursorIcon::ResizeVertical,
+        _ => return,
+    };
+    ui.ctx().set_cursor_icon(icon);
 }
 
 /// How near a point the pointer must be to take it, points at 100 %.
@@ -132,15 +186,14 @@ pub fn card(
     );
 }
 
-/// The nearest point within reach of `p`, by number.
-fn nearest(fs: &FluctusSettings, map: Map, p: Pos2, k: f32) -> Option<usize> {
+/// The nearest point within reach of `p`: its number and where it stands.
+fn nearest(fs: &FluctusSettings, map: Map, p: Pos2, k: f32) -> Option<(usize, Pos2)> {
     let (pts, n) = curve_points(fs);
     pts[..n]
         .iter()
-        .map(|(i, q)| (*i, pos2(map.x(q.x), map.y(q.y)).distance(p)))
-        .filter(|(_, d)| *d <= NEAR * k)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(i, _)| i)
+        .map(|(i, q)| (*i, pos2(map.x(q.x), map.y(q.y))))
+        .filter(|(_, at)| at.distance(p) <= NEAR * k)
+        .min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p)))
 }
 
 /// The point whose segment holds `u`, by number.
@@ -175,22 +228,18 @@ fn edit(
         let origin = ui.input(|i| i.pointer.press_origin());
         if let Some(p) = origin.or(resp.interact_pointer_pos()) {
             st.gesture += 1;
-            st.drag = match nearest(fs, map, p, k) {
-                Some(n) => {
-                    st.selected = Some(n);
-                    Some(Grab::Point(n))
-                }
-                None => segment_at(fs, map.u(p.x)).map(|n| Grab::Tension {
-                    n,
-                    from: fs.points[n].map_or(0.0, |q| q.tension),
-                    y0: p.y,
-                }),
-            };
+            let near = nearest(fs, map, p, k).map(|(n, at)| (n, at, 0.0));
+            if let Some((n, ..)) = near {
+                st.selected = Some(n);
+            }
+            st.drag = grab(fs, p, near, map.u(p.x));
         }
     }
     if let (Some(g), Some(p), true) = (st.drag, resp.interact_pointer_pos(), resp.dragged()) {
         match g {
-            Grab::Point(n) => {
+            Grab::Held => {}
+            Grab::Point { n, off, .. } => {
+                let p = p + off;
                 let keys = point_keys()[n];
                 host.apply(
                     &[(keys[1], Some(place(p.x))), (keys[2], Some(map.v(p.y)))],
@@ -213,12 +262,17 @@ fn edit(
             }
         }
     }
-    if resp.drag_stopped() && st.drag.take().is_some() {
+    let over = ui.input(|i| i.pointer.hover_pos());
+    if let Some(p) = over.or(resp.interact_pointer_pos()) {
+        let on_point = nearest(fs, map, p, k).is_some();
+        point_at_segment(ui, resp, fs, st.drag, on_point, map.u(p.x));
+    }
+    if resp.drag_stopped() && !matches!(st.drag.take(), None | Some(Grab::Held)) {
         host.end_gesture();
     }
     if resp.clicked() {
         if let Some(p) = resp.interact_pointer_pos() {
-            if let Some(n) = nearest(fs, map, p, k) {
+            if let Some((n, _)) = nearest(fs, map, p, k) {
                 st.selected = Some(n);
             }
         }
@@ -229,7 +283,7 @@ fn edit(
         };
         let used = fs.points.iter().flatten().count();
         match nearest(fs, map, p, k) {
-            Some(n) if used > 1 => {
+            Some((n, _)) if used > 1 => {
                 let keys = point_keys()[n];
                 host.apply(
                     &[

@@ -54,12 +54,16 @@ EXTRA = {
                    black="#000000", white="#ffffff"),
     # The polished board: the light behind the LCD.
     "vibrans": dict(lamp="#6f66e8", black="#000000", white="#ffffff"),
-    "fluctus": dict(black="#000000", white="#ffffff"),
+    # The polished board (r51polish): the contour of what comes in, the legend's edge of what is
+    # taken away, the number on a chosen point's disc, the glass keys' rail, a tile's line and edge.
+    "fluctus": dict(before_line="#a8979f", taken_edge="#c4b3bb", disc_ink="#1a1016", rail="#0b0709",
+                    rail_edge="#3a2b33", tile_line="#efb7d1", tile_edge="#6d5f66", black="#000000",
+                    white="#ffffff"),
 }
 ROOMS = ("slate", "night", "paper")
 # Units whose approved board is the polished one (`tools/design/r51polish/<unit>.py`); the
 # header and the footer are the frame's, so the board's own paint for them is left out.
-POLISHED = ("tonsor", "impetus", "tremor", "vibrans")
+POLISHED = ("tonsor", "impetus", "fluctus", "tremor", "vibrans")
 FRAMES = ("SHELL_INK", "SHELL_DIM", "SHELL_WELL", "SHELL_EDGE", "FOOT", "BAR")
 
 

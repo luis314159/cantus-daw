@@ -7,7 +7,14 @@
 //!   tension — each change undone in one step;
 //! - a factory shape is put on the curve in one step of undo; *Save shape* writes the curve
 //!   as a file of the user's own, shown under *Mine*, and choosing it puts it back;
-//! - the grid's keys choose where a point lands;
+//! - the grid's keys choose where a point lands; a point goes with the pointer from where it
+//!   was taken, never a jump; a segment that holds its level does not bend;
+//! - what is out of use says why and takes no hand: Tension on a segment that holds its
+//!   level, Sensitivity and where *Audio* listens in the other two triggers;
+//! - the song played through the real engine: the head and its bead are the engine's own
+//!   phase and level, going on along both cycles with an Offset; what is left of the sound
+//!   never stands over what came in, Output up; bypassed or stopped the face rests and asks
+//!   for no frame (ADR 0192);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The editor with its sound* brings it back; with *Units wear their own
 //!   faces* off the menu offers no face.
@@ -20,6 +27,7 @@ use cantus_ui::app::Files;
 use cantus_ui::kit::automate::probe;
 use cantus_ui::views::fx::fluctus::editor::Hits;
 use cantus_ui::views::fx::unit_view::face;
+use cantus_ui::views::workspace_ticker::{self as ticker, Reason};
 use cantus_ui::CantusApp;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Vec2};
 use std::collections::BTreeSet;
@@ -42,6 +50,17 @@ fn data() -> &'static Path {
     .path()
 }
 
+/// The tests take turns: they share the settings file, as two windows of Cantus do.
+fn turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[path = "fluctus_face/gestures.rs"]
+mod gestures;
+#[path = "fluctus_face/picture.rs"]
+mod picture;
+
 struct Rig {
     app: CantusApp,
     ctx: egui::Context,
@@ -50,6 +69,8 @@ struct Rig {
     fx: EffectId,
     /// The last frame's words and where they are.
     words: Vec<(String, Rect)>,
+    /// The pointer's picture it asked for.
+    cursor: egui::CursorIcon,
 }
 
 impl Rig {
@@ -79,6 +100,13 @@ impl Rig {
             .last()
             .unwrap()
             .id;
+        // Something to shape: at Depth 0 the glass says so in its title's place.
+        app.exec(Command::SetEffectParam {
+            strip,
+            effect: fx,
+            key: "depth".into(),
+            value: 0.9,
+        });
         app.open_effect_editor(strip, fx);
         let mut r = Rig {
             app,
@@ -87,6 +115,7 @@ impl Rig {
             strip,
             fx,
             words: Vec::new(),
+            cursor: egui::CursorIcon::Default,
         };
         r.frames(4);
         (r, proc)
@@ -114,6 +143,7 @@ impl Rig {
                 _ => {}
             }
         }
+        self.cursor = out.platform_output.cursor_icon;
         self.words.clear();
         for c in &out.shapes {
             walk(&c.shape, &mut self.words);
@@ -124,6 +154,58 @@ impl Rig {
         for _ in 0..n {
             self.frame(Vec::new());
         }
+    }
+
+    /// The song looped end to end, in one step, as every test that plays it needs it: it is
+    /// four seconds long, and one that ran out would be silence.
+    fn looped(&mut self) {
+        use cantus_ui::preset_audition::BARS;
+        let end = Ticks::from_beats_f64(BARS * 4.0);
+        let region = Some(LoopRegion {
+            start: Ticks::ZERO,
+            end,
+        });
+        self.app.exec(Command::Batch {
+            label_key: "cmd.set_loop_region".into(),
+            commands: vec![
+                Command::SetLoopRegion { region },
+                Command::SetLoopEnabled { enabled: true },
+            ],
+        });
+    }
+
+    /// Only this strip is heard.
+    fn alone(&mut self) {
+        let strips = &self.app.project().strips;
+        let ids: Vec<StripId> = strips.iter().map(|s| s.id).collect();
+        for id in ids.into_iter().filter(|s| *s != self.strip) {
+            self.app.exec(Command::SetStripMute { id, muted: true });
+        }
+    }
+
+    /// Set `values`, a command each.
+    fn set(&mut self, values: &[(&str, f32)]) {
+        for (key, value) in values {
+            self.app.exec(Command::SetEffectParam {
+                strip: self.strip,
+                effect: self.fx,
+                key: (*key).into(),
+                value: *value,
+            });
+        }
+    }
+
+    /// `n` frames of the window with the engine running between them, as they do.
+    fn run(&mut self, proc: &mut cantus_engine::Processor, n: usize) {
+        for _ in 0..n {
+            heard(proc, 5);
+            self.frame(Vec::new());
+        }
+    }
+
+    /// The face asked for the next frame.
+    fn moving(&self) -> bool {
+        ticker::last(&self.ctx).has(Reason::Live)
     }
 
     fn button(p: Pos2, pressed: bool) -> Event {
@@ -140,6 +222,18 @@ impl Rig {
         self.frame(vec![Event::PointerMoved(p)]);
         self.frame(vec![Self::button(p, true)]);
         self.frame(vec![Self::button(p, false)]);
+        self.frames(2);
+    }
+
+    /// Two clicks at `p`, a second after anything before them (egui counts three clicks
+    /// within 0.6 s as one triple).
+    fn double_click(&mut self, p: Pos2) {
+        self.frames(24);
+        self.frame(vec![Event::PointerMoved(p)]);
+        for _ in 0..2 {
+            self.frame(vec![Self::button(p, true)]);
+            self.frame(vec![Self::button(p, false)]);
+        }
         self.frames(2);
     }
 
@@ -217,10 +311,10 @@ impl Rig {
 
 #[test]
 fn the_editor_holds_every_control_its_library_and_the_face_chosen() {
+    let _turn = turn();
     let mut r = Rig::new();
     assert!(!face::classic("fluctus"), "the editor with nothing chosen");
     assert!(r.has("Level over two cycles"), "the editor is shown");
-    // Something to hear: the depth up, so the curve shapes the sound.
     let h = r.hits();
     for (rect, key) in [
         (h.depth, "depth"),
@@ -230,7 +324,14 @@ fn the_editor_holds_every_control_its_library_and_the_face_chosen() {
     ] {
         r.nudge(rect, key);
     }
-    // The cycle's length as keys.
+    a_press_is_no_edit_and_a_double_click_is_one(&mut r);
+    // The cycle's length as keys, its time beside its name; one off the keys is named there.
+    assert!(r.has("500 ms at 120 BPM"), "{:?}", r.words);
+    r.set(&[("div", 6.0)]);
+    r.frames(2);
+    assert!(r.has("1/4D \u{b7} 750 ms at 120 BPM"), "{:?}", r.words);
+    r.app.undo();
+    r.frames(2);
     let div = r.get("div");
     r.click(r.hits().lengths[0].center());
     assert_eq!(r.get("div"), 14.0, "1/16");
@@ -256,6 +357,15 @@ fn the_editor_holds_every_control_its_library_and_the_face_chosen() {
     assert_eq!(r.get("p0.s"), other as f32, "another segment shape");
     r.app.undo();
     assert_eq!(r.get("p0.s"), seg);
+    // A segment that holds its level has nothing to bend: its Tension takes no hand.
+    r.set(&[("p0.s", 2.0)]);
+    r.frames(2);
+    let bend = r.get("p0.t");
+    r.drag(h.tension.center(), Vec2::new(0.0, -70.0));
+    assert_eq!(r.get("p0.t"), bend, "Tension on a held segment");
+    r.app.undo();
+    r.frames(2);
+    at_depth_0_the_title_says_why(&mut r);
 
     // The grid: Off lets a point land anywhere.
     r.click(r.hits().grid[0].center());
@@ -311,6 +421,50 @@ fn the_editor_holds_every_control_its_library_and_the_face_chosen() {
     again.app.apply_unit_faces();
 }
 
+/// On every ring: a press alone changes nothing; a double-click puts it at its default, one
+/// undo step.
+fn a_press_is_no_edit_and_a_double_click_is_one(r: &mut Rig) {
+    let h = r.hits();
+    for (rect, key, moved) in [
+        (h.depth, "depth", 0.37),
+        (h.smooth, "smooth", 21.0),
+        (h.offset, "offset", 0.29),
+        (h.out, "out", -6.5),
+    ] {
+        let start = r.get(key);
+        let home = {
+            let fx = r.app.project().effect(r.strip, r.fx).unwrap();
+            fx.spec.param(key).expect("a parameter").default
+        };
+        r.set(&[(key, moved)]);
+        r.frames(24);
+        r.click(rect.center());
+        assert_eq!(r.get(key), moved, "{key}: a press is no edit");
+        r.double_click(rect.center());
+        assert_eq!(r.get(key), home, "{key}: a double-click resets it");
+        r.app.undo();
+        assert_eq!(r.get(key), moved, "{key}: in one undo step");
+        r.app.undo();
+        assert_eq!(r.get(key), start, "{key}");
+        r.frames(24);
+    }
+}
+
+/// With Depth at 0 nothing is shaped: the words that say so take the title's place.
+fn at_depth_0_the_title_says_why(r: &mut Rig) {
+    const WHY: &str = "Depth is 0 %: the sound passes untouched";
+    assert!(r.has("Level over two cycles") && !r.has(WHY));
+    r.set(&[("depth", 0.0)]);
+    r.frames(2);
+    assert!(
+        !r.has("Level over two cycles") && r.has(WHY),
+        "{:?}",
+        r.words
+    );
+    r.app.undo();
+    r.frames(2);
+}
+
 /// The loudest sample of `blocks` blocks of 512 frames the engine plays.
 fn heard(proc: &mut cantus_engine::Processor, blocks: usize) -> f32 {
     let mut out = vec![0f32; 512 * 2];
@@ -328,22 +482,35 @@ fn heard(proc: &mut cantus_engine::Processor, blocks: usize) -> f32 {
 /// curve — each one step of undo.
 #[test]
 fn the_trigger_and_the_draw_tools_are_on_the_face() {
+    let _turn = turn();
     let mut r = Rig::new();
     let h = r.hits();
-    for (i, v) in [(1usize, 1.0), (2, 2.0)] {
+    // The field is always there; its list opens in Audio only, and Sensitivity turns there
+    // only.
+    let own = |r: &Rig| {
+        let said = |w: &&(String, Rect)| w.0 == "Its own input";
+        r.words.iter().filter(said).count()
+    };
+    let level = r.get("thresh");
+    for (i, v) in [(0usize, 0.0), (1, 1.0)] {
         r.click(r.hits().triggers[i].center());
         assert_eq!(r.get("trigger"), v, "trigger key {i}");
+        r.click(h.source.center());
+        assert_eq!(own(&r), 1, "trigger {i}: the field, and no list");
+        r.drag(h.thresh.center(), Vec2::new(0.0, -70.0));
+        assert_eq!(r.get("thresh"), level, "trigger {i}: nothing listens");
     }
-    assert!(r.hits().source.is_positive(), "Audio says where it listens");
+    r.click(r.hits().triggers[2].center());
+    assert_eq!(r.get("trigger"), 2.0, "Audio");
+    r.click(h.source.center());
+    assert_eq!(own(&r), 2, "Audio: the list open under its field");
+    r.click(h.source.center());
+    assert_eq!(own(&r), 1, "and closed");
     r.nudge(h.thresh, "thresh");
     r.app.undo();
     r.app.undo();
     assert_eq!(r.get("trigger"), 0.0, "Sync again, one step each");
     r.frames(1);
-    assert!(
-        !r.hits().source.is_positive(),
-        "only Audio says where it listens"
-    );
     let knobs = r.controls();
     for name in ["Trigger", "Sensitivity"] {
         assert!(knobs.contains(name), "{name} in {knobs:?}");
@@ -407,6 +574,7 @@ fn the_trigger_and_the_draw_tools_are_on_the_face() {
 /// again before it opens, so the part is silent; undo gives *Sync* back.
 #[test]
 fn the_notes_key_starts_the_cycle_on_each_note_through_the_engine() {
+    let _turn = turn();
     let (mut r, mut proc) = Rig::with(cantus_ui::starter_project());
     let (strip, effect) = (r.strip, r.fx);
     let track = r.app.project().tracks[0].id;

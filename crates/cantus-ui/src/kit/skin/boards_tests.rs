@@ -223,31 +223,44 @@ fn vibrans_inks_hold() {
 fn fluctus_inks_hold() {
     for (room, p) in rooms(&FLUCTUS_ROOMS, FluctusPal::between) {
         let f = "fluctus";
-        let strip = mix(p.card, p.black, if p.light { 0.04 } else { 0.18 });
-        let seg = mix(p.card, p.seg_mix, p.seg_mix_a);
+        // A card is lightest at its head, under its names; the glass at its head too.
+        let card = mix(p.card, p.white, 0.055);
+        let lit = mix(p.acc, p.white, if p.light { 0.05 } else { 0.16 });
         for (what, ink, ground) in [
-            ("label on the card", p.label, p.card),
-            ("dim words on the card", p.dim, p.card),
+            ("name on a card", p.label, card),
+            ("dim words on a card", p.dim, card),
+            ("name on a card's foot", p.label, p.card),
+            ("key in its rail, the strip's words", p.label, p.ground),
+            ("dim word in the strip", p.dim, p.ground),
             ("value in its well", p.ink, p.well),
             ("unit in its well", p.dim, p.well),
-            ("point strip's words", p.label, strip),
-            ("glass words", p.g_label, p.gl_b),
-            ("glass dim words", p.g_dim, p.gl_b),
-            ("glass value", p.g_ink, p.gl_t),
-            ("segment chosen", p.on_ink, p.acc),
-            ("segment not chosen", p.label, seg),
-            ("save's plus", p.acc_t, p.card),
+            ("key lit", p.on_ink, lit),
+            ("save's word", p.btn_ink, p.btn0),
+            ("glass's dim words", p.g_dim, p.gl_t),
+            ("glass's words", p.g_label, p.gl_t),
+            ("beat's mark and word", p.g_ink, p.gl_b),
+            ("floor's word", p.pink, p.gl_b),
+            ("key in the glass's rail", p.g_label, p.rail),
+            ("key lit on the glass", p.disc_ink, p.pink),
+            ("chosen point's number", p.disc_ink, p.white),
         ] {
             holds(f, room, what, ink, ground, 4.5);
         }
         for (what, ink, ground) in [
-            ("curve on the glass", p.acc_d, p.gl_b),
-            ("playhead", p.cyan, p.gl_b),
-            ("ring arc on the card", p.acc, p.card),
-            ("segment glyph", p.btn_ink, p.btn1),
+            ("save's sign", p.acc_t, p.btn0),
+            ("value ring on a card", p.acc, card),
+            ("chosen tile's ring", p.acc, card),
+            ("curve on the glass", p.pink, p.gl_t),
+            ("sound before on the glass", p.before_line, p.gl_t),
+            ("head on the glass", p.cyan, p.gl_t),
+            ("tile's line on its glass", p.tile_line, p.gl_t),
         ] {
             holds(f, room, what, ink, ground, 3.0);
         }
+        let least = if p.light { 2.6 } else { 3.0 };
+        holds(f, room, "value ring on its track", p.acc, p.track, least);
+        let sound = mix(p.gl_t, p.pink, 0.5);
+        holds(f, room, "curve on its sound", p.pink, sound, 2.0);
     }
 }
 
