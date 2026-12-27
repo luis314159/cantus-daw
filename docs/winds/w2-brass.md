@@ -5656,7 +5656,69 @@ Cost:
 - **The round 26 yardstick** must not be established worse.
 - **Outcome:** passing every measure makes v92 the candidate. Any miss keeps v93 and closes v92.
 
-No render was started for this. The seed count waits for the coordinator.
+No render was started for this.
+
+**Withdrawn (coordinator, 2026-12-26).** The margins were set without knowing what the seeds could
+resolve, and the table shows the problem: these measures cannot separate two models this close at
+any sensible cost.
+- 110 h of renders is not worth it.
+- 8 seeds would be a test built to fail.
+- Restating the margins after the result is not allowed.
+
+So v92 stays undecided by the numbers, and v93 stays official. The question goes to a stronger
+instrument, the owner's blind ear (34.20).
+
+**Rule for every later bar in 34.x:** a bar states, before any render, the smallest difference its
+seeds can resolve (the 95 % half-width from a paired sd already measured), next to the margin it uses.
+
+### 34.20 v92 against v93 by the owner's blind ear: the bar and the listener's prediction (written before the page exists)
+
+**Trials.** There are 8 trials, part cells only, built from renders that already exist. Each trial
+uses one seed, fixed by a rule rather than by listening: the lowest seed of 13-16, so seed 13. The
+cells are F2 ff, F2 mf, B-flat 2 mf, D3 pp, G3 ff, C4 pp, F4 ff and B-flat 4 ff.
+
+**Each trial:**
+1. The real note: the listener's pair take, the anechoic one where there is one, else the first.
+2. Then A and B, v92r13 and v93r13 in an order drawn at random.
+3. The three are level-matched by RMS.
+4. The answers are "A is closer to the real", "B is closer" or "no difference".
+
+The key stays out of the page source and in the scratch notes only. The page is in Spanish, with a
+copy-answers button, and it is built only after v96 is judged. If v96 passes 34.14, its own 8 trials
+go on the same page, kept separate.
+
+**The bar.**
+- v92 is adopted if the owner chooses it as closer to the real in at least 6 of 8 trials, and v93 in
+  at most 1.
+- Anything else keeps v93 and closes v92.
+
+**The artificial listener's prediction**, committed now so that its agreement with a person can be
+measured. It also says how far to trust a count like "37 -> 10" next time. The script is scratch
+`predict_tb.py v92 v93 13`, which uses `listener_w2`'s own quantities per cell. Two predictions are
+committed:
+- **P1, the gates.** These are the quantity behind "37 -> 10". The version with fewer W2 gate failures
+  at the cell is predicted closer; if the counts are equal, P1 predicts "no difference".
+- **P2, the readings.** For each version, sum how far each reading exceeds the real takes'
+  90th-percentile bar, in JND, at the cell. The lower sum is predicted closer. A difference under
+  1 JND predicts "no difference".
+
+| trial | W2 gate failures v92 / v93 | P1 | readings over the bar, JND, v92 / v93 | P2 |
+|---|---|---|---|---|
+| F2 ff | ATTACK / ATTACK + AIR 4-8 | v92 | 30.1 / 39.1 | v92 |
+| F2 mf | - / - | no difference | 27.4 / 32.4 | v92 |
+| B-flat 2 mf | BLUNT_med / BLUNT_med | no difference | 15.6 / 18.6 | v92 |
+| D3 pp | - / - | no difference | 41.9 / 39.7 | v93 |
+| G3 ff | - / - | no difference | 15.5 / 18.3 | v92 |
+| C4 pp | - / - | no difference | 84.4 / 80.6 | v93 |
+| F4 ff | - / - | no difference | 18.7 / 20.9 | v92 |
+| B-flat 4 ff | - / - | no difference | 20.9 / 26.9 | v92 |
+
+**What each predicts for the bar.**
+- P1 predicts v92 1, v93 0, no difference 7, so v93 stays.
+- P2 predicts v92 6, v93 2, so v93 stays: v93 is chosen in more than 1 trial.
+
+Agreement is scored trial by trial (exact matches out of 8, for P1 and for P2), alongside the
+verdict.
 
 ## How to run
 
