@@ -3,12 +3,12 @@
 //! **The path.** The input, times the drive, goes through the curve — at the base rate, or
 //! oversampled 2 … 16× ([`crate::dynfx_os`]: what the curve *changes* is band-limited back
 //! and added to the input delayed, so a sample the curve leaves alone comes out untouched,
-//! to the bit). Then, when the **true-peak ceiling** is on, a guard: the waveform between
-//! the samples is read as the meters read it (`terminus::os::TruePeak`, 4× and parabolas),
-//! and where it would pass the ceiling a gain under 1 is held over the samples around it
-//! and smoothed by a moving mean of the same width — so the gain at every sample is no
-//! more than the sample needs, with no step — and applied to the signal delayed by the
-//! guard's look-ahead. Last, the output gain (and, with *gain match*, the drive taken back
+//! to the bit). Then, when the **true-peak ceiling** is on, a guard ([`crate::tonsor_guard`]):
+//! where the waveform between the samples would pass the ceiling, the last of the band,
+//! which no short filter can read, is taken off, and a gain under 1 is held over the samples
+//! around it and smoothed by a moving mean — so the gain at every sample is no more than the
+//! sample needs, with no step — and applied to the signal delayed by the guard's
+//! look-ahead. Last, the output gain (and, with *gain match*, the drive taken back
 //! out, so a louder sound never wins the comparison).
 //!
 //! **The curves**, from the ceiling `c` and the knee's start `k = c·10^(−knee/20)`, with
@@ -32,6 +32,8 @@ use crate::dynfx_os::{self, Down, Tables, Up, MAX_FACTOR};
 use crate::math;
 use crate::modfx_line::Glide;
 use crate::terminus::os::{TruePeak, TP_DELAY};
+use crate::tonsor_guard::{Filters, Guard};
+pub use crate::tonsor_guard::{GUARD_AIM, GUARD_HALF, GUARD_LATENCY, GUARD_REACH};
 
 /// The curve's shoulder.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -102,23 +104,11 @@ impl TonsorSettings {
     }
 }
 
-/// Half the guard's smoothing window (samples).
-pub const GUARD_HALF: usize = 16;
-/// How much wider the hold is than the smoothing, each side: the gain at a sample is then
-/// no more than what every sample this close needs — the reconstruction between samples
-/// is made mostly of the nearest few.
-pub const GUARD_REACH: usize = 4;
-/// Where the guard aims, under the ceiling: −0.1 dB.
-pub const GUARD_AIM: f32 = 0.988_553_1;
-/// The guard's windows: the hold, the smoothing.
-const HOLD_W: usize = 2 * (GUARD_HALF + GUARD_REACH) + 1;
-const GUARD_W: usize = 2 * GUARD_HALF + 1;
-/// The guard's look-ahead: the detector's delay and the two half-windows.
-pub const GUARD_LATENCY: usize = TP_DELAY + 2 * GUARD_HALF + GUARD_REACH;
 /// The dry line of the oversampled path.
 const DRY: usize = dynfx_os::HALF + dynfx_os::DOWN_HALF;
 /// Silent input samples after which every line and window is back to new (more than the
-/// longest history: interpolator, decimator, dry line, detector, two windows, look-ahead).
+/// longest history: interpolator, decimator, dry line, the guard's filters, windows and
+/// look-ahead).
 const HISTORY: u32 = 512;
 /// Glides land within this (−120 dB of unity).
 const SNAP: f32 = 1e-6;
@@ -240,113 +230,6 @@ impl Chan {
     }
 }
 
-/// The true-peak guard, linked across the channels.
-#[derive(Clone, Debug)]
-struct Guard {
-    tp: [TruePeak; 2],
-    need: [f32; HOLD_W],
-    npos: usize,
-    need_low: usize,
-    held: [f32; GUARD_W],
-    held_low: usize,
-    pos: usize,
-    audio: [[f32; GUARD_LATENCY]; 2],
-    apos: usize,
-    /// r51 (ADR 0195): the dry carried as long as the audio, for Δ.
-    dry: [[f32; GUARD_LATENCY]; 2],
-    dpos: usize,
-}
-
-impl Default for Guard {
-    fn default() -> Self {
-        Guard {
-            tp: [TruePeak::new(), TruePeak::new()],
-            need: [1.0; HOLD_W],
-            npos: 0,
-            need_low: 0,
-            held: [1.0; GUARD_W],
-            held_low: 0,
-            pos: 0,
-            audio: [[0.0; GUARD_LATENCY]; 2],
-            apos: 0,
-            dry: [[0.0; GUARD_LATENCY]; 2],
-            dpos: 0,
-        }
-    }
-}
-
-impl Guard {
-    /// The dry frame `GUARD_LATENCY` back: what the guard's output lines up with (Δ).
-    #[inline]
-    fn carry(&mut self, l: f32, r: f32) -> [f32; 2] {
-        let out = [self.dry[0][self.dpos], self.dry[1][self.dpos]];
-        self.dry[0][self.dpos] = l;
-        self.dry[1][self.dpos] = r;
-        self.dpos = if self.dpos + 1 == GUARD_LATENCY {
-            0
-        } else {
-            self.dpos + 1
-        };
-        out
-    }
-
-    /// One frame in; the frame `GUARD_LATENCY` back out, under the ceiling `c`. Returns
-    /// the gain applied too.
-    #[inline]
-    fn run(&mut self, l: f32, r: f32, c: f32) -> (f32, f32, f32) {
-        let lvl = self.tp[0].push(l).max(self.tp[1].push(r));
-        // Aimed a hair under the ceiling: the detector reads within about 0.1 dB of the
-        // waveform rebuilt at 32 points a sample.
-        let aim = c * GUARD_AIM;
-        let need = if lvl > aim { aim / lvl } else { 1.0 };
-        // The hold: the least need over the window.
-        let old = self.need[self.npos];
-        self.need_low = self.need_low + usize::from(need < 1.0) - usize::from(old < 1.0);
-        self.need[self.npos] = need;
-        self.npos = if self.npos + 1 == HOLD_W {
-            0
-        } else {
-            self.npos + 1
-        };
-        let h = if self.need_low == 0 {
-            1.0
-        } else {
-            self.need.iter().fold(1.0f32, |m, v| m.min(*v))
-        };
-        let old = self.held[self.pos];
-        self.held_low = self.held_low + usize::from(h < 1.0) - usize::from(old < 1.0);
-        self.held[self.pos] = h;
-        self.pos = if self.pos + 1 == GUARD_W {
-            0
-        } else {
-            self.pos + 1
-        };
-        // The mean over the window, oldest first (so the sum's order is the stream's).
-        let g = if self.held_low == 0 {
-            1.0
-        } else {
-            let mut s = 0f32;
-            for k in 0..GUARD_W {
-                s += self.held[(self.pos + k) % GUARD_W];
-            }
-            s / GUARD_W as f32
-        };
-        let (dl, dr) = (self.audio[0][self.apos], self.audio[1][self.apos]);
-        self.audio[0][self.apos] = l;
-        self.audio[1][self.apos] = r;
-        self.apos = if self.apos + 1 == GUARD_LATENCY {
-            0
-        } else {
-            self.apos + 1
-        };
-        if g == 1.0 {
-            (dl, dr, 1.0)
-        } else {
-            (dl * g, dr * g, g)
-        }
-    }
-}
-
 /// The clipper.
 #[derive(Clone, Debug)]
 pub struct Tonsor {
@@ -356,6 +239,7 @@ pub struct Tonsor {
     factor: usize,
     chans: [Chan; 2],
     guard: Box<Guard>,
+    guard_filters: Box<Filters>,
     drive: Glide,
     ceiling: Glide,
     knee: Glide,
@@ -393,7 +277,8 @@ impl Tonsor {
             tables: Tables::new(),
             factor: 1,
             chans: [Chan::default(), Chan::default()],
-            guard: Box::default(),
+            guard: Box::new(Guard::new(sample_rate)),
+            guard_filters: Box::default(),
             drive: Glide::new(1.0, 5.0, sample_rate, SNAP),
             ceiling: Glide::new(1.0, 5.0, sample_rate, SNAP),
             knee: Glide::new(1.0, 5.0, sample_rate, SNAP),
@@ -439,7 +324,7 @@ impl Tonsor {
             }
         }
         if s.true_peak != self.set.true_peak {
-            *self.guard = Guard::default();
+            self.guard.clear();
         }
         self.set = *s;
     }
@@ -449,7 +334,7 @@ impl Tonsor {
         for c in &mut self.chans {
             c.clear();
         }
-        *self.guard = Guard::default();
+        self.guard.clear();
         for g in [
             &mut self.drive,
             &mut self.ceiling,
@@ -483,6 +368,9 @@ impl Tonsor {
         }
         if self.zrun < HISTORY {
             return Some("the lines still hold sound");
+        }
+        if !self.guard.is_idle() {
+            return Some("the guard still holds the sound it acted on");
         }
         None
     }
@@ -574,7 +462,7 @@ impl Tonsor {
                 self.clipped = (self.clipped + 1) % WRAP;
             }
             if tp {
-                let (gl, gr, gg) = self.guard.run(y[0], y[1], c);
+                let (gl, gr, gg) = self.guard.run(y[0], y[1], c, &self.guard_filters);
                 y = [gl, gr];
                 guard_red = guard_red.max(1.0 / gg);
                 // The dry carried as long; Δ is what the curve and the guard took, together.

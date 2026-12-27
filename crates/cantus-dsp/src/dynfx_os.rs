@@ -70,7 +70,7 @@ fn bessel_i0(x: f64) -> f64 {
     sum
 }
 
-fn kaiser(r: f64, beta: f64) -> f64 {
+pub(crate) fn kaiser(r: f64, beta: f64) -> f64 {
     bessel_i0(beta * (1.0 - r * r).max(0.0).sqrt()) / bessel_i0(beta)
 }
 
@@ -173,7 +173,7 @@ impl Tables {
 /// A dot product of fixed length, a multiple of 8: eight partial sums added in a fixed
 /// order, so it vectorises and gives the same bits on every run.
 #[inline]
-fn dot(a: &[f32], b: &[f32]) -> f32 {
+pub(crate) fn dot(a: &[f32], b: &[f32]) -> f32 {
     let mut s = [0f32; 8];
     for (ca, cb) in a.chunks_exact(8).zip(b.chunks_exact(8)) {
         for l in 0..8 {

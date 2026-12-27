@@ -156,7 +156,7 @@ fn an_automated_latency_keeps_the_mix_in_line() {
 }
 
 /// Review 1: an automated latency switch costs at most the change, never a dropout of a
-/// path's whole delay. The lead's line already carries 93 samples (the bass strip, silent,
+/// path's whole delay. The lead's line already carries 133 samples (the bass strip, silent,
 /// holds a 16× guarded Tonsor); switching the lead's Tonsor 1× → 16× and back moves that
 /// line by 40 samples each way. The longest run of silence near each switch, where the
 /// lead plays, is no longer than those 40 samples.

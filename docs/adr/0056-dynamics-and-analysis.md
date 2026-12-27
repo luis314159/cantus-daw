@@ -42,6 +42,22 @@ sample needs and never steps), aimed 0.1 dB under the ceiling — the detector's
 accuracy against a 32-point reconstruction. Measured: a plain clip leaves +1.88 dBTP; the
 guard −0.045 … −0.072 dBTP.
 
+*Amended in round 51 (r51:tonsor-guard, `docs/round51/tonsor-guard.md`).* That was one case. On real
+pieces the guard let true peaks through by up to 1.5 dB and on white noise by 3.1: its reader, 16
+samples a side, does not see a wave a hair under half the sample rate, and a clip leaves sound
+there. A longer one hardly does (60 a side: still 0.7 and 1.9). So where the guard acts it takes
+that last of the band off (a low-pass at 0.465 of the rate, crossfaded in over the gain's own window
+and kept 250 ms after the last over), reads what is left in two cheap steps (24 samples a side to
+the halfway points, 4 points a side at twice the rate to the quarters) and makes the gain from that.
+To know when to act it reads the sound as it came too, by a filter made for what was taken off alone
+(24 samples a side): an over at the edge may show in no sample. The hold, the mean and the aim are
+as they were. Over eight real pieces, bass with noise and white noise, +4 … +18 dB, every curve and
+factor, no true peak passes the ceiling (600 cases, the nearest 0.02 dB under it; measured on a
+model of the unit). Its price: 93 samples of look-ahead instead of 53, the band above 22.3 kHz (20.5
+at 44.1 kHz) while it acts, 1.20 times the unit's multiplications at 1×. Under the ceiling the input
+still comes out delayed, to the bit. The unit rests only once the guard has let go. The meters'
+reader is unchanged, here and in Terminus, Culmen and the loudness meters.
+
 **A latency is a configuration's, and the engine follows it.** Every unit's latency is a
 function of its switches (oversampling, guard, look-ahead), never of a level. The processor
 keeps a signature of every insert's and instrument's latency from the last plan and checks

@@ -49,7 +49,7 @@ tonsor.idle = Nothing reaches the ceiling: the sound passes untouched
 tonsor.curve_tip.0 = Straight up to the ceiling; a knee rounds the corner.
 tonsor.curve_tip.1 = Bends smoothly into the ceiling and never quite reaches it.
 tonsor.curve_tip.2 = The slowest shoulder, like a pair of diodes: more colour, less bite.
-tonsor.tp_tip = Holds the ceiling between the samples too (1 ms of delay). Off, short peaks can pass it above 1×.
+tonsor.tp_tip = Holds the ceiling between the samples too (2 ms of delay). Off, short peaks can pass it above 1×.
 tonsor.match_tip = Takes the drive back out after the curve, so a louder sound never wins the comparison.
 tonsor.os_tip = Fewer harmonics fold back, at more cost. Above 1× short peaks can pass the ceiling unless True peak is on.
 

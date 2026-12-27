@@ -49,7 +49,7 @@ tonsor.idle = Nada llega al techo: el sonido pasa intacto
 tonsor.curve_tip.0 = Recta hasta el techo; la transición redondea la esquina.
 tonsor.curve_tip.1 = Se curva suavemente hacia el techo y nunca llega del todo.
 tonsor.curve_tip.2 = El hombro más lento, como un par de diodos: más color, menos mordida.
-tonsor.tp_tip = Sujeta el techo también entre las muestras (1 ms de retraso). Sin él, con más de 1× pueden pasarlo picos cortos.
+tonsor.tp_tip = Sujeta el techo también entre las muestras (2 ms de retraso). Sin él, con más de 1× pueden pasarlo picos cortos.
 tonsor.match_tip = Quita el empuje después de la curva, para que un sonido más fuerte nunca gane la comparación.
 tonsor.os_tip = Pliega menos armónicos y cuesta más. Con más de 1× pueden pasar el techo picos cortos, salvo con Pico real.
 

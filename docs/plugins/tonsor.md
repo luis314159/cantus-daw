@@ -13,7 +13,7 @@ turns into distortion.
 | Layer | File |
 |---|---|
 | Parameters | `crates/cantus-core/src/fx/tonsor.rs` |
-| DSP | `crates/cantus-dsp/src/tonsor.rs` (tests in `tonsor_tests.rs`); the oversampler in `dynfx_os.rs` |
+| DSP | `crates/cantus-dsp/src/tonsor.rs` (tests in `tonsor_tests.rs`); the true-peak guard in `tonsor_guard.rs`; the oversampler in `dynfx_os.rs` |
 | Engine glue | `crates/cantus-engine/src/fx/tonsor.rs` |
 | Editor | `crates/cantus-ui/src/views/fx/tonsor.rs`, the family's parts in `dynfx.rs` |
 | Strings | `crates/cantus-ui/locales/fx/tonsor.{en,es}.txt` |
@@ -63,15 +63,17 @@ decimator at 16×, about 80 dB down from the base rate's Nyquist frequency) and 
 input delayed by 40 samples. So a sample the curve leaves alone comes out untouched, to the
 bit, at any factor, and the filters' ripple touches only the distortion.
 
-**The true-peak guard.** The waveform between the samples is read as the meters read it (4×
-and parabolas); where it would pass the ceiling, the gain each sample needs is held over the
-samples around it (±20) and smoothed by a moving mean (±16), so the gain at any sample is no
-more than its neighbours need and never steps; it is applied to the signal delayed by the
-look-ahead (53 samples). It aims 0.1 dB under the ceiling: the detector reads within that of
-the 32-point reconstruction.
+**The true-peak guard.** Where the waveform between the samples would pass the ceiling, the gain
+each sample needs is held over the samples around it (±20) and smoothed by a moving mean (±16),
+so the gain at any sample is no more than its neighbours need and never steps; it is applied to
+the signal delayed by the look-ahead (93 samples) and aims 0.1 dB under the ceiling. No filter of
+a sane length can read a wave a hair under half the sample rate, and a clip leaves sound there:
+so where the guard acts it also takes off that last of the band (a low-pass at 0.465 of the sample
+rate: 22.3 kHz at 48 kHz, 20.5 at 44.1), crossfaded in over the same samples and kept for 250 ms
+after the last over. Under the ceiling nothing is taken off, to the bit.
 
 **Latency** is a function of the configuration only: 0 at 1× without the guard, 40 samples
-oversampled, 53 more with the guard (1.9 ms at 48 kHz at most). When automation switches
+oversampled, 93 more with the guard (2.8 ms at 48 kHz at most). When automation switches
 the oversampling or the guard, the engine plans delay compensation again before the next
 pass (ADR 0056), so the mix stays in line.
 
@@ -86,8 +88,10 @@ over the last second of audio.
   and with the guard on, a signal with no overs comes out delayed by exactly the reported
   latency, through the whole engine too (the bass waits by the same amount).
 - Inter-sample overs: a hot mix with a quarter-rate tone at 45° clipped plainly at −1 dB
-  leaves **+1.88 dB** over the ceiling in dBTP; with the guard, **−0.045 dB** at 1× and
-  **−0.072 dB** at 4× and 16× (the 32-point reference), −0.10 dB on the meter.
+  leaves **+1.88 dB** over the ceiling in dBTP; with the guard it holds. On eight real pieces, bass
+  with noise and white noise driven +4 … +18 dB, at every factor and curve, **no true peak passes
+  the ceiling** (the nearest 0.02 dB under it; `docs/round51/tonsor-guard.md`, measured on a model of
+  the unit; the first guard let through up to 1.5 dB on the pieces and 3.1 on noise).
 - An oversampled hard clip without the guard holds its ceiling in sample peak within
   **+0.034 dB** at 2× … 16× (review 1: the residual had been added a fraction of a sample
   early, +2.26 dB).
