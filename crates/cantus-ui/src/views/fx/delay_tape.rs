@@ -132,8 +132,8 @@ impl Tape {
 
     /// The telemetry's news at `now` (the window's clock): one reading a block, forgotten a
     /// moment after they stop, or at once when the unit is bypassed. A count that went back is
-    /// a unit reset, its line empty: what was heard before is on no tape. Whether a block came
-    /// since the last frame.
+    /// a unit reset, its line empty: what was heard before is on no tape. Whether the picture
+    /// is of now: a frame with no news is only a buffer longer than the screen's frame.
     fn take(&mut self, tel: &[f32; 64], now: f64, bypassed: bool) -> bool {
         let blocks = tel[tel::BLOCKS];
         if bypassed {
@@ -156,7 +156,8 @@ impl Tape {
         {
             self.forget();
         }
-        fresh
+        // A demo's held moment moves once, when it is laid.
+        fresh || (self.hearing() && self.pinned.is_none())
     }
 }
 
@@ -209,7 +210,8 @@ pub fn demo_feed(app: &mut crate::app::CantusApp) {
     app.fx.delay = st;
 }
 
-/// After this long with no block from the engine, what was heard is forgotten.
+/// After this long with no block from the engine, what was heard is forgotten: five of the
+/// longest buffers the settings offer (4096 samples, 93 ms at 44.1 kHz).
 const STALE_S: f64 = 0.5;
 
 /// The screen's glass on the board (`delay.py`'s `screen`): every other place on it is
@@ -369,7 +371,7 @@ pub(super) fn body_ui(
         tape.pinned = None;
     }
     let now = tape.pinned.unwrap_or(clock);
-    let fresh = tape.take(tel, now, bypassed);
+    let live = tape.take(tel, now, bypassed);
     let g = Geo {
         span: tape.drag.map_or_else(|| span_for(ds.time_ms), |d| d.span),
     };
@@ -403,18 +405,11 @@ pub(super) fn body_ui(
         screen::reflection(b, &m, &p);
     });
     let lit = tape.lately.sounding() || tape.echo.iter().any(|v| *v > SILENT);
-    if let (false, true, Some(t), None) = (fresh, lit, tape.moved_at, tape.pinned) {
-        // The blocks stopped with sound on the tape (the unit rests, the engine paused): one
-        // frame more, to show it bare.
-        let left = (t + STALE_S - now).max(0.0) + 0.02;
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_secs_f64(left));
-    }
     deck::deck(host, ui, &s, &m, &p, body, &mut tape.hits);
     keys::clock(host, ui, &s, &m, &p, &mut tape.hits, bpm, &mut tape.buf);
     keys::feel(host, ui, &s, &m, &p, &mut tape.hits, bpm, &mut tape.buf);
     keys::sides(host, ui, &s, &m, &p, &mut tape.hits);
-    fresh && lit
+    live && lit
 }
 
 /// The song's bar: beats per bar (quarter notes).

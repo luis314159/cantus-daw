@@ -60,7 +60,8 @@ pub(crate) const KIND: EffectKind = EffectKind::Delay;
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
 
 /// After this long with nothing from the tap, what was heard is forgotten: the repeats stop
-/// glowing (the strip went quiet and rests).
+/// glowing (the strip went quiet and rests). Five of the longest buffers the settings offer
+/// (4096 samples, 93 ms at 44.1 kHz): between two of them nothing has gone quiet.
 const STALE_S: f64 = 0.5;
 
 /// What the editor remembers between frames.
@@ -170,11 +171,14 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // Moving with the sound: only while the tap (Classic) or the unit's telemetry (the tape
-    // echo) brings it (ADR 0106, 0192 — at rest, no frame).
-    st.live = if classic {
-        came && (sounding || glowing)
-    } else {
+    // echo) brings it (ADR 0106, 0192 — at rest, no frame). A frame with nothing from the tap
+    // is no news — a long buffer spans several: what was so stays so until it is stale.
+    st.live = if !classic {
         moving
+    } else if came {
+        sounding || glowing
+    } else {
+        st.live && st.last_seen.is_some()
     };
     frame::Out {
         at_rest: !st.live,

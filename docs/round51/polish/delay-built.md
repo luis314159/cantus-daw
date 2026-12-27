@@ -39,9 +39,11 @@ Colours: `boards_delay.rs`, from `python tools/design/r51faces2/gen_rust2.py --f
 
 ## Rests
 
-The tape moves only on a new telemetry block, and asks for a frame only while something heard is
-on it. If the blocks stop with sound still shown, one more frame half a second later shows it
-bare. Bypassed, it is bare at once. A unit reset empties it.
+The tape moves only on a new telemetry block, and asks for frames only while something heard is
+on it. A frame without a block is not rest: at the settings' longest buffer (4096 samples) a report
+comes every fifth or sixth frame. Rest is half a second without one: the tape is then bare and
+nothing more is asked. *Classic* judges its rest by the same time (it was one frame there too);
+nothing else in it changed. Bypassed, the tape is bare at once. A unit reset empties it.
 
 ## What holds it
 
