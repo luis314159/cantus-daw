@@ -4,7 +4,7 @@
 //! every colour is one the desk's palette gives ([`Pal`]) or a mix of two.
 
 use super::{rrect_path, ts};
-use crate::kit::color::{ensure_contrast, mix, shade};
+use crate::kit::color::{ensure_contrast, ensure_contrast_all, mix, shade};
 use crate::views::mixer::look::Pal;
 use egui::Color32;
 use tiny_skia::{
@@ -90,10 +90,11 @@ pub(super) fn studio(p: &Pal, hue: Option<Color32>, chosen: bool, hot: bool) -> 
 /// along its top; the track's colour a line across it, the whole insert when chosen.
 pub(super) fn studio_line(p: &Pal, hue: Option<Color32>, hot: bool) -> DInk {
     let d = studio(p, hue, false, hot);
-    // The cap's only mark: told from the cap whatever its colour (a strip with none, on a
-    // light theme's pale cap, was white on it).
+    // The cap's only mark, and what shows the fader's place: told from the cap whatever its
+    // colour (a strip with none, on a light theme's pale cap, was white on it), and from the
+    // strip the cap stands on (r51:theme: the cap itself is often close to it).
     DInk {
-        mark: ensure_contrast(hue.unwrap_or(p.metal[0]), d.body[1], 3.0),
+        mark: ensure_contrast_all(hue.unwrap_or(p.metal[0]), &[d.body[1], p.surface], 3.0),
         ..d
     }
 }

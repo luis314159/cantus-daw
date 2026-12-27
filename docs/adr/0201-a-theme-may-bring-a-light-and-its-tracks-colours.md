@@ -60,6 +60,13 @@ A theme here must stay legible while one works for hours, a window at rest must 
 12. **Token `mixer.strip_chosen`**, the chosen strip's body under every *Track colour*; only Talavera
     has it. Clear means the desk's rule (ADR 0184). The strips at rest, and the arrangement's
     headers, keep the user's setting: a theme does not touch it.
+13. **The default fader cap is held by its line.** *Studio, line* is a cap often close to its
+    strip; its coloured line shows the fader's place, so the line is kept at 3:1 from the cap
+    above and below it and from the strip beside it. The cap's own colour
+    (`mixer.fader_cap_middle`) stays held apart, as the value a theme gives.
+14. **A lane's name beside the piano roll's keys is whole or a whole short word**: *Vel* where a
+    narrow keyboard has no room for *Velocity*, the full word in the tip. A theme with larger text
+    widens the narrowest keyboard to match.
 
 ## Consequences
 
@@ -84,6 +91,10 @@ A theme here must stay legible while one works for hours, a window at rest must 
   in the theme's eight colours and the program's, at every velocity; its name is dark at 4.5:1; it
   or its ring is 3:1 on both rows; a stem keeps the fill and the ring where it has room.
 - `tests/window_readings_e2e.rs`: the inspector offers a track the eight its menu offers first.
+- `mixer_cap_tests.rs`: the line's 3:1 on both sides, read from the drawn pixels, in every theme,
+  every track colour and every *Track colour*, at rest, chosen and under the pointer.
+- `piano_roll_lanes_tests.rs` and `tests/roll_lane_names_e2e.rs`: every lane's name at the narrowest
+  keyboard, in both languages, every face and every text size.
 - `theme_light_tests.rs`: the pictures decode and stay under 1.5 MB together; each stands where the
   designer's table has it; every fade begins at nothing.
 - `arrangement_light_tests.rs`: no vertex left of the edge; tiles cover the ground once; a still
