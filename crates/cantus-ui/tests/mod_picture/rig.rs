@@ -81,6 +81,8 @@ pub struct Rig {
     proc_: Processor,
     ctx: egui::Context,
     pub t: f64,
+    /// The engine's frames the clock has run and no buffer has worked yet (`glance`).
+    owed: f64,
     pub strip: StripId,
     pub fx: EffectId,
     /// The last frame's words and vertices, from the face's ground on.
@@ -110,6 +112,7 @@ impl Rig {
             proc_,
             ctx,
             t: 0.0,
+            owed: 0.0,
             strip,
             fx,
             words: Vec::new(),
@@ -184,6 +187,57 @@ impl Rig {
     /// Steps for `s` seconds.
     pub fn play(&mut self, s: f64) -> f32 {
         (0..(s / STEP) as usize).fold(0.0f32, |m, _| m.max(self.step()))
+    }
+
+    /// One frame of a 60 Hz screen over a device that asks for `buffer` frames at a time: the
+    /// loudest sample of the buffers worked since the last one, `None` when there was none.
+    pub fn glance(&mut self, buffer: usize) -> Option<f32> {
+        self.owed += f64::from(SR) / 60.0;
+        let mut most = None;
+        while self.owed >= buffer as f64 {
+            self.owed -= buffer as f64;
+            let mut out = vec![0.0f32; 2 * buffer];
+            self.proc_.process(&mut out, 2);
+            let loud = out.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            most = Some(loud.max(most.unwrap_or(0.0)));
+        }
+        self.frame(Vec::new(), 1.0 / 60.0);
+        most
+    }
+
+    /// The song played for eight seconds with the longest buffer the settings offer, which
+    /// reports every fifth or sixth frame of the screen: on the frames between two reports the
+    /// face asks for the next (`moving`) and its `head` stands where it was.
+    pub fn outlasts_the_longest_buffer(
+        &mut self,
+        moving: fn(&CantusApp) -> bool,
+        head: fn(&CantusApp) -> Pos2,
+    ) {
+        let longest = cantus_ui::settings::BUFFER_SIZES.into_iter().max();
+        let buffer = longest.unwrap() as usize;
+        self.app.toggle_play();
+        let (mut sound, mut between, mut last) = (0.0f32, 0, Pos2::ZERO);
+        for i in 0..480 {
+            let came = self.glance(buffer);
+            let now = head(&self.app);
+            if i >= 60 {
+                assert!(moving(&self.app), "frame {i}: no news is no rest");
+                match came {
+                    Some(most) => sound = sound.max(most),
+                    None => {
+                        let still = now == last || !(now.is_finite() || last.is_finite());
+                        assert!(still, "frame {i}: {last:?} to {now:?} with no report");
+                        between += usize::from(now.is_finite());
+                    }
+                }
+            }
+            last = now;
+        }
+        assert!(sound > 1e-3, "the song sounds: {sound}");
+        assert!(between > 100, "{between} frames between two reports");
+        self.app.toggle_play();
+        self.wait(20);
+        assert!(!moving(&self.app), "at rest, no frame asked");
     }
 
     pub fn set(&mut self, values: &[(&str, f32)]) {

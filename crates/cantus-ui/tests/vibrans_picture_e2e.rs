@@ -9,6 +9,7 @@
 //!   pitch the unit makes there, and on the rise while the depth arrives; the note heard is
 //!   named;
 //! - in silence, stopped or bypassed there are no beads and no note, and no frame is asked for;
+//!   between two reports of the longest buffer, nothing rests;
 //! - at the settings that crowd it every word is whole and none lies on another, in both
 //!   languages;
 //! - a knob pressed and held edits nothing; a drag is one undo step, a double-click another;
@@ -271,6 +272,17 @@ fn it_rests_when_the_song_stops_and_when_it_is_bypassed() {
     let still = face(&r);
     r.wait(10);
     assert!(face(&r) == still, "nothing moves");
+}
+
+#[test]
+fn between_two_reports_of_the_longest_buffer_it_does_not_rest() {
+    let _turn = turn();
+    let mut r = ribbon(Locale::En);
+    r.set(&[("depth", 35.0)]);
+    r.outlasts_the_longest_buffer(
+        |app| app.fx.vibrans.ribbon.moving(),
+        |app| app.fx.vibrans.ribbon.hits.head,
+    );
 }
 
 /// One state only a reading can tell: the unit runs and hears nothing.

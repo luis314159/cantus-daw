@@ -7,7 +7,7 @@
 //! - while the song plays the pen stands where the song is in its two cycles, at the level the
 //!   unit gives there, with Start and Swing; the jewel is as bright as that level;
 //! - silent, the pens are lifted; stopped or bypassed, there are none, the jewel is dark and
-//!   no frame is asked for;
+//!   no frame is asked for; between two reports of the longest buffer, nothing rests;
 //! - the dip is told in dB, or as the two sides' places;
 //! - at the settings that crowd it every word is whole and none lies on another, in both
 //!   languages;
@@ -219,6 +219,17 @@ fn it_rests_when_the_song_stops_and_when_it_is_bypassed() {
     let still = face(&r);
     r.wait(10);
     assert!(face(&r) == still, "nothing moves");
+}
+
+#[test]
+fn between_two_reports_of_the_longest_buffer_it_does_not_rest() {
+    let _turn = turn();
+    let mut r = amplifier(Locale::En);
+    r.set(&[("depth", 0.5)]);
+    r.outlasts_the_longest_buffer(
+        |app| app.fx.tremor.amp.moving(),
+        |app| app.fx.tremor.amp.hits.head,
+    );
 }
 
 /// One state only a reading can tell: the unit runs and hears nothing.

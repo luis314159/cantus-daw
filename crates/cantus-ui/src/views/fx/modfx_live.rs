@@ -4,7 +4,8 @@
 
 use cantus_dsp::modfx_clock::tel;
 
-/// After this long with no new block, the reading is no longer now.
+/// After this long with no new block, the reading is no longer now: five of the longest buffers
+/// the settings offer (4096 samples, 93 ms at 44.1 kHz).
 const STALE_S: f64 = 0.5;
 
 /// Follows the block count from frame to frame.
@@ -88,6 +89,25 @@ mod tests {
             l.take(&at(2.0), 1.3, false),
             "a reset unit counts from the start"
         );
+    }
+
+    /// The longest buffer a device may ask for, on a screen that drops three frames of four.
+    #[test]
+    fn a_long_buffer_is_no_rest() {
+        let longest = crate::settings::BUFFER_SIZES.into_iter().max().unwrap();
+        let buffer = f64::from(longest) / 44_100.0;
+        for frame in [1.0 / 60.0, 1.0 / 15.0] {
+            let mut l = Live::default();
+            let mut i = 0;
+            while f64::from(i) * frame < 5.0 {
+                let now = f64::from(i) * frame;
+                let shown = l.take(&at(1.0 + (now / buffer).floor() as f32), now, false);
+                if now > 3.0 * buffer {
+                    assert!(shown && l.moving(), "{now} s, a frame of {frame} s");
+                }
+                i += 1;
+            }
+        }
     }
 
     #[test]
