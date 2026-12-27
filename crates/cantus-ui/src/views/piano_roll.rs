@@ -977,7 +977,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     } else if axis.pads() {
         pad_keys_width(ui.ctx(), &axis, &s)
     } else if axis.is_chromatic() {
-        keys::width_for(app.piano_roll.key_height)
+        keys::width_for(app.piano_roll.key_height).max(keys::NARROWEST * s.t.text_scale)
     } else {
         KEYS_W
     });

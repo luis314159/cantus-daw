@@ -1033,7 +1033,7 @@ pub(super) fn velocity_scale(b: &mut Brush, head: Rect, lane: Rect, s: &Style) {
     for (v, w) in [(127.0f32, "127"), (64.0, "64"), (0.0, "0")] {
         let y = bottom - (bottom - top) * v / 127.0;
         let r = Rect::from_min_max(
-            pos2(head.right() - 22.0 * s.k, y - 7.0 * s.k),
+            pos2(head.right() - super::lanes::scale_w(s), y - 7.0 * s.k),
             pos2(head.right() - 3.0 * s.k, y + 7.0 * s.k),
         );
         let tx = Text::new(w, Role::Label, ink)

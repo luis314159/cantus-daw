@@ -39,11 +39,15 @@ impl KeyLight {
     }
 }
 
+/// The narrowest keyboard, in points at the theme's own text size; a larger text widens it, so
+/// the lanes' names beside it stay whole.
+pub(crate) const NARROWEST: f32 = 48.0;
+
 /// The keyboard's width for a row height in points: 56 at 8-px rows, 72 at 12, 88 at 18
 /// (the design's three measures), straight lines between them, held at the ends.
 pub(crate) fn width_for(row: f32) -> f32 {
     if row <= 12.0 {
-        (72.0 - (12.0 - row) * 4.0).max(48.0)
+        (72.0 - (12.0 - row) * 4.0).max(NARROWEST)
     } else {
         (72.0 + (row - 12.0) * 16.0 / 6.0).min(104.0)
     }
