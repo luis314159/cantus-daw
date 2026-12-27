@@ -262,6 +262,128 @@ pub fn lacquer_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3)) {
     }
 }
 
+/// One upright line of a curved lacquered wall: its foot, its head and the wall's normal.
+#[derive(Copy, Clone, Debug)]
+pub struct Rib {
+    pub lo: V3,
+    pub hi: V3,
+    pub n: V3,
+}
+
+/// A curved wall's light, up to here as it falls and from here bending toward [`BRIGHT`],
+/// which it never reaches: clipped, it had a flat top with hard sides, whiter than a grand's
+/// ivories.
+const KNEE: f32 = 0.3;
+const BRIGHT: f32 = 0.88;
+/// A light has begun above this; between two, the wall is dark below half of it, and a joint
+/// there does not show.
+const DARK: f32 = 0.1;
+
+/// The lights a curved lacquered wall mirrors, `ribs` standing along it left to right as
+/// seen. Each light is one shape with one gradient across it, square to the wall's upright
+/// where it is brightest: drawn a strip at a time (each with its own gradient along its own
+/// slanted foot) the light had a grey seam at every joint and wavy sides. Two lights part
+/// only where the wall between them is dark.
+pub fn lacquer_curve(c: &mut Ctx, ribs: &[Rib], mat: &Mat) {
+    if mat.kind != crate::kit::skin::scene::MatKind::Lacquer || ribs.len() < 2 {
+        return;
+    }
+    let tint = coat_tint(c, mat);
+    // The light along the wall, closer together where it turns: a tall light's mirror image
+    // is a degree or two wide.
+    let mut at: Vec<(Rib, f32)> = Vec::new();
+    for (i, w) in ribs.windows(2).enumerate() {
+        let turn = w[0].n.dot(w[1].n).clamp(-1.0, 1.0).acos().to_degrees();
+        let n = (turn * 4.0).ceil().clamp(4.0, 48.0) as usize;
+        for j in usize::from(i > 0)..=n {
+            let t = j as f32 / n as f32;
+            let r = Rib {
+                lo: w[0].lo.lerp(w[1].lo, t),
+                hi: w[0].hi.lerp(w[1].hi, t),
+                n: w[0].n.lerp(w[1].n, t).norm(),
+            };
+            let p = (r.lo + r.hi) * 0.5;
+            let s: f32 = c.light.band(mat, r.n, c.view(p), p).iter().sum();
+            let a = if s > KNEE {
+                let room = BRIGHT - KNEE;
+                KNEE + room * (s - KNEE) / (s - KNEE + room)
+            } else {
+                s
+            };
+            at.push((r, a));
+        }
+    }
+    // Where one light ends and the next begins: the darkest place between two rises.
+    let mut cuts = vec![0];
+    let (mut low, mut rose) = (0, at[0].1 > DARK);
+    for i in 1..at.len() {
+        if at[i].1 < at[low].1 {
+            low = i;
+        }
+        if at[i].1 > DARK {
+            if rose && at[low].1 < DARK * 0.5 {
+                cuts.push(low);
+            }
+            (low, rose) = (i, true);
+        }
+    }
+    cuts.push(at.len() - 1);
+    for w in cuts.windows(2) {
+        lit_stretch(c, &at[w[0]..=w[1]], tint);
+    }
+}
+
+/// One light of [`lacquer_curve`]: the wall's ribs with how bright each is.
+fn lit_stretch(c: &mut Ctx, at: &[(Rib, f32)], tint: C3) {
+    const NONE: f32 = 0.004;
+    // Only as far as there is light, with the dark sample at either side.
+    let Some(from) = at.iter().position(|s| s.1 > NONE) else {
+        return;
+    };
+    let to = at.iter().rposition(|s| s.1 > NONE).unwrap_or(from);
+    let at = &at[from.saturating_sub(1)..(to + 2).min(at.len())];
+    let best = at.iter().fold(at[0], |a, &b| if b.1 > a.1 { b } else { a });
+    if best.1 < 0.02 || at.len() < 2 {
+        return;
+    }
+    let feet: Vec<Pos2> = at.iter().map(|s| c.sp(s.0.lo)).collect();
+    let heads: Vec<Pos2> = at.iter().map(|s| c.sp(s.0.hi)).collect();
+    let tall = (c.sp(best.0.hi) - c.sp(best.0.lo)).normalized();
+    let mut across = egui::vec2(-tall.y, tall.x);
+    let first = feet[0] + (heads[0] - feet[0]) * 0.5;
+    let last = feet[feet.len() - 1] + (heads[heads.len() - 1] - feet[feet.len() - 1]) * 0.5;
+    if (last - first).dot(across) < 0.0 {
+        across = -across;
+    }
+    let len = (last - first).dot(across);
+    if len < 1e-3 {
+        return;
+    }
+    let mut so_far = 0.0f32;
+    let stops: Vec<(f32, C3, f32)> = at
+        .iter()
+        .zip(feet.iter().zip(&heads))
+        .map(|(s, (&f, &h))| {
+            so_far = so_far.max(((f + (h - f) * 0.5 - first).dot(across) / len).min(1.0));
+            (so_far, tint, s.1)
+        })
+        .collect();
+    let round = feet.into_iter().chain(heads.into_iter().rev()).collect();
+    let paint = super::display::lin_a(first, first + across * len, &stops);
+    c.p.poly(round, paint, 1.0, 0.0);
+}
+
+/// A white light in black lacquer reads white (its warm tint over black read gold).
+fn coat_tint(c: &Ctx, mat: &Mat) -> C3 {
+    let e = c.light.m.env_tint;
+    if super::light::maxc(mat.albedo) < 0.1 {
+        let m = e[0].max(e[1]).max(e[2]).max(1e-3);
+        e.map(|v| (v / m) * 0.5 + 0.5)
+    } else {
+        e
+    }
+}
+
 /// How bright the tall lights stand at their faintest point of a flat face when it has lost
 /// them as a band ([`streak_band`]).
 const VEIL: f32 = 0.2;
@@ -315,14 +437,7 @@ fn streak_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3), sp: Vec<Pos2
     let left = (q[0] + q[3]) * 0.5;
     let right = (q[1] + q[2]) * 0.5;
     let mut seen = [[0.0; 3]; N];
-    // A white light in black lacquer reads white (its warm tint over black read gold).
-    let tint = if super::light::maxc(mat.albedo) < 0.1 {
-        let e = c.light.m.env_tint;
-        let m = e[0].max(e[1]).max(e[2]).max(1e-3);
-        e.map(|v| (v / m) * 0.5 + 0.5)
-    } else {
-        c.light.m.env_tint
-    };
+    let tint = coat_tint(c, mat);
     for (i, s) in seen.iter_mut().enumerate() {
         let t = i as f32 / (N - 1) as f32;
         let p = left.lerp(right, t);

@@ -387,6 +387,158 @@ fn a_black_grands_fallboard_shows_a_glow_with_two_soft_ends() {
     }
 }
 
+/// The light of a picture at a point between its pixels, 0 to 1.
+fn light_at(img: &egui::ColorImage, p: egui::Pos2) -> f32 {
+    let (x, y) = (p.x - 0.5, p.y - 0.5);
+    let (fx, fy) = (x - x.floor(), y - y.floor());
+    let px = |i: usize, j: usize| {
+        let c = img.pixels[(y as usize + j) * img.size[0] + x as usize + i];
+        (0.2126 * c.r() as f32 + 0.7152 * c.g() as f32 + 0.0722 * c.b() as f32) / 255.0
+    };
+    (px(0, 0) * (1.0 - fx) + px(1, 0) * fx) * (1.0 - fy)
+        + (px(0, 1) * (1.0 - fx) + px(1, 1) * fx) * fy
+}
+
+/// The tall lights in a black grand's curved rim: each one smooth band, its sides straight
+/// and upright, soft, no whiter than the ivories. (Each strip of the curve drew its own part
+/// of the light: grey seams stood at the joints and the sides were wavy.)
+#[test]
+fn a_black_grands_rim_shows_each_light_as_one_straight_band() {
+    use scene::geo::v;
+    let _turn = turn();
+    scene::set_blocking(true);
+    for room in [Room::Stage, Room::Hall, Room::Church] {
+        for (body, dark) in [
+            (Body::Grand, true),
+            (Body::Concert, false),
+            (Body::Parlour, true),
+        ] {
+            let (img, cam) = picture(
+                &view(piano(body, Finish::Black, 1.0, false), room, dark),
+                egui::vec2(597.0, 397.0) * 2.0,
+            );
+            // The wall in sight, a point every few millimetres: its foot and its head.
+            let o = scene::piano::outline(body, 14);
+            let (lo, hi) = (scene::piano::RIM_LO, scene::piano::RIM_HI - 1.4);
+            let mut wall = Vec::new();
+            for (k, &(x0, z0)) in o.iter().enumerate() {
+                let (x1, z1) = o[(k + 1) % o.len()];
+                let n = v(z1 - z0, 0.0, x0 - x1);
+                // The bentside and the tail, from just behind the keys' arm.
+                if cam.facing(v(x0, 80.0, z0), n) && n.x > 0.0 && z0 < -2.0 {
+                    wall.extend((0..12).map(|j| {
+                        let t = j as f32 / 12.0;
+                        let (x, z) = (x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+                        (cam.p(v(x, lo, z)), cam.p(v(x, hi, z)))
+                    }));
+                }
+            }
+            let lit: Vec<f32> = wall
+                .iter()
+                .map(|&(a, b)| light_at(&img, a + (b - a) * 0.5))
+                .collect();
+            // The brightest place of each light.
+            let mut peaks: Vec<usize> = Vec::new();
+            for i in (0..lit.len()).filter(|&i| lit[i] > 0.5) {
+                match peaks.last_mut() {
+                    Some(p) if wall[i].0.distance(wall[*p].0) < 30.0 => {
+                        if lit[i] > lit[*p] {
+                            *p = i;
+                        }
+                    }
+                    _ => peaks.push(i),
+                }
+            }
+            assert!(!peaks.is_empty(), "{body:?} {room:?}: no light in the rim");
+            for p in peaks {
+                let (foot, head) = wall[p];
+                let up = head - foot;
+                let across = egui::vec2(-up.y, up.x).normalized();
+                let row = |t: f32| -> Vec<f32> {
+                    (-24..=24)
+                        .map(|d| light_at(&img, foot + up * t + across * (d as f32 * 0.5)))
+                        .collect()
+                };
+                let mid = row(0.5);
+                // Straight: the band stands in the same place low and high on the wall.
+                let lean = [0.3, 0.4, 0.6, 0.7]
+                    .iter()
+                    .flat_map(|&t| row(t).into_iter().zip(mid.clone()).collect::<Vec<_>>())
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0.0f32, f32::max);
+                // Smooth: from its brightest place it only falls, to either side.
+                let mut seam = 0.0f32;
+                for side in [
+                    mid[24..].to_vec(),
+                    mid[..=24].iter().rev().copied().collect::<Vec<_>>(),
+                ] {
+                    let mut least = f32::MAX;
+                    for l in side.into_iter().take(16) {
+                        least = least.min(l);
+                        seam = seam.max(l - least);
+                    }
+                }
+                let most = mid.iter().copied().fold(0.0f32, f32::max);
+                let wide = |k: f32| mid.iter().filter(|&&l| l > most * k).count();
+                let key = |x: f32, z: f32| [x, 74.0, z];
+                let ivories = [
+                    key(-50.0, 14.0),
+                    key(50.0, 14.0),
+                    key(50.0, 11.0),
+                    key(-50.0, 11.0),
+                ];
+                let ivory = light_on(&(img.clone(), cam), ivories).1;
+                let said = format!(
+                    "{body:?} {room:?} dark {dark}, the light at {foot:?}: lean {lean:.3}, \
+                     seam {seam:.3}, most {most:.3} (ivory {ivory:.3}), {} of {} half points \
+                     full",
+                    wide(0.95),
+                    wide(0.4)
+                );
+                eprintln!("{said}");
+                assert!(lean < 0.15 && seam < 0.04, "{said}");
+                assert!(most < ivory, "{said}");
+                assert!(wide(0.95) * 2 <= wide(0.4) + 1, "{said}");
+            }
+        }
+    }
+}
+
+/// The keys stand dimly mirrored at the foot of a black grand's fallboard, fading upwards;
+/// a walnut one shows none.
+#[test]
+fn a_black_grands_fallboard_dimly_mirrors_the_keys() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for (finish, mirrored) in [(Finish::Black, true), (Finish::Walnut, false)] {
+        for (room, dark) in [(Room::Stage, true), (Room::Hall, false)] {
+            let v = view(piano(Body::Concert, finish, 1.0, false), room, dark);
+            let pic = picture(&v, egui::vec2(597.0, 397.0) * 2.0);
+            // The treble half, clear of the tall light's glow: how much the light changes
+            // along the board at one height.
+            let row = |y: f32| {
+                let l: Vec<f32> = (0..400)
+                    .map(|i| {
+                        let x = 25.0 + 25.0 * i as f32 / 399.0;
+                        light_at(&pic.0, pic.1.p(scene::geo::v(x, y, -1.5)))
+                    })
+                    .collect();
+                l.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f32>() / 25.0
+            };
+            let (foot, half, above) = (row(75.6), row(76.4), row(78.6));
+            let said =
+                format!("{finish:?} {room:?}: {foot:.4} at the foot, {half:.4}, {above:.4} above");
+            eprintln!("{said}");
+            if mirrored {
+                assert!(foot > half && half > above, "{said}");
+                assert!(foot > above + 0.01 && foot < 0.2, "{said}");
+            } else {
+                assert!((foot - above).abs() < 0.01, "{said}");
+            }
+        }
+    }
+}
+
 /// The pick: every piece of the kit drawn is picked at a point of its own outline; the
 /// lid, the pair and the room pair of a piano; nothing in the empty room.
 #[test]
