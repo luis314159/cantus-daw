@@ -846,6 +846,12 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
         })
         .collect();
     let corner = |k: usize| (seg_n[(k + n - 1) % n] + seg_n[k]).norm();
+    // A strip between two square corners is a flat board, not a part of a curve: with its
+    // corners' mean normals the front board over a black grand's keys bulged, and a narrow
+    // bright tile stood over the emblem. It has no band: under the desk's shelf, a photograph
+    // shows it black. (A wood's coat shows its band as a sheen: it stays.)
+    let square = |k: usize| seg_n[(k + n - 1) % n].dot(seg_n[k % n]) < 0.5;
+    let black = super::light::maxc(f.albedo) < 0.1;
     let mut bands = Vec::new();
     for k in 0..n {
         let (x0, z0) = o[k];
@@ -877,7 +883,9 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
             v(x0, RIM_HI - 1.4, z0),
         ];
         facet_v_bent(c, &side, f, nrm, ends, true, g, (0.45, 0.95), 0.22, 0.6);
-        bands.push((exact, ends));
+        if !(black && square(k) && square(k + 1)) {
+            bands.push((exact, ends));
+        }
         let bev = v(nrm.x, 0.9, nrm.z).norm();
         let top = [
             v(x0, RIM_HI - 1.4, z0),

@@ -233,9 +233,8 @@ fn the_piano_is_framed_the_same_at_every_size() {
     }
 }
 
-/// The middle of a flat face (its corners `q`, in cm) in the picture of `v`: its light, on
-/// average and at the most, 0 to 1.
-fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
+/// The picture of `v` and its camera.
+fn picture(v: &SceneView, size: egui::Vec2) -> (egui::ColorImage, scene::geo::Camera) {
     let ctx = egui::Context::default();
     let mut sc = scene::Scene::default();
     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
@@ -244,7 +243,17 @@ fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
     });
     out.textures_delta.clear();
     let cam = sc.built().expect("built").cam;
-    let img = scene::image(v, size, 1.0);
+    (scene::image(v, size, 1.0), cam)
+}
+
+/// The middle of a flat face (its corners `q`, in cm) in the picture of `v`: its light, on
+/// average and at the most, 0 to 1.
+fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
+    light_on(&picture(v, size), q)
+}
+
+/// [`face_light`] in a picture already drawn.
+fn light_on((img, cam): &(egui::ColorImage, scene::geo::Camera), q: [[f32; 3]; 4]) -> (f32, f32) {
     let q = q.map(|[x, y, z]| cam.p(scene::geo::v(x, y, z)));
     let (mut sum, mut most, mut n) = (0.0, 0.0f32, 0.0);
     for i in 0..40 {
@@ -310,6 +319,70 @@ fn the_benchs_end_is_the_lacquer_of_its_seat() {
             let said = format!("{room:?} at {k}: the cheek's slope {slope:.3} (most {most:.3})");
             eprintln!("{said}");
             assert!(most < 0.45, "{said}");
+        }
+    }
+}
+
+/// A black grand's fallboard is dark polished wood with one glow on it: dark at both its
+/// ends, no brighter than two thirds of the ivories. (The tall light it mirrors stands just
+/// past its bass end: a quarter of it was one white plate, cut hard at the cheek.)
+#[test]
+fn a_black_grands_fallboard_shows_a_glow_with_two_soft_ends() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for room in [Room::Stage, Room::Hall, Room::Church] {
+        for (body, dark) in [(Body::Grand, true), (Body::Concert, false)] {
+            let v = view(piano(body, Finish::Black, 1.0, false), room, dark);
+            let pic = picture(&v, egui::vec2(597.0, 397.0) * 2.0);
+            // Slices 4 cm wide from the bass end to the treble, above the black keys' tops,
+            // clear of the emblem in the middle.
+            let board: Vec<(f32, f32)> = (0..30)
+                .map(|i| -62.0 + 4.0 * i as f32)
+                .filter(|x| !(-12.0..8.0).contains(x))
+                .map(|x| {
+                    let at = |x: f32, y: f32| [x, y, -1.5 - (y - 74.0) * 2.0 / 7.0];
+                    let q = [
+                        at(x, 77.0),
+                        at(x + 4.0, 77.0),
+                        at(x + 4.0, 81.0),
+                        at(x, 81.0),
+                    ];
+                    (x, light_on(&pic, q).0)
+                })
+                .collect();
+            let key = |x: f32, z: f32| [x, 74.0, z];
+            let ivories = [
+                key(-50.0, 14.0),
+                key(50.0, 14.0),
+                key(50.0, 11.0),
+                key(-50.0, 11.0),
+            ];
+            let ivory = light_on(&pic, ivories).1;
+            let most = board.iter().fold(0.0f32, |a, b| a.max(b.1));
+            let (first, last) = (board[0].1, board[board.len() - 1].1);
+            let step = board
+                .windows(2)
+                .filter(|w| w[1].0 - w[0].0 < 5.0)
+                .map(|w| (w[1].1 - w[0].1).abs())
+                .fold(0.0f32, f32::max);
+            let said = format!(
+                "{body:?} {room:?} dark {dark}: the ends {first:.3} and {last:.3}, the most \
+                 {most:.3}, a step {step:.3}, the ivory {ivory:.3}; {board:.2?}"
+            );
+            eprintln!("{said}");
+            assert!(first < 0.25 && last < 0.25, "{said}");
+            assert!(most > first + 0.15 && most < ivory * 0.75, "{said}");
+            assert!(step < 0.25, "{said}");
+            // The case's front board above it has no light of its own (a bright tile stood
+            // over the emblem).
+            let above = [
+                [-40.0, 84.0, 0.0],
+                [40.0, 84.0, 0.0],
+                [40.0, 88.0, 0.0],
+                [-40.0, 88.0, 0.0],
+            ];
+            let above = light_on(&pic, above).1;
+            assert!(above < 0.25, "the board above: {above:.3}; {said}");
         }
     }
 }

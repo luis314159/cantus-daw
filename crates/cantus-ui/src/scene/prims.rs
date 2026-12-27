@@ -266,6 +266,44 @@ pub fn lacquer_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3)) {
 /// them as a band ([`streak_band`]).
 const VEIL: f32 = 0.2;
 
+/// The most a band covers the lacquer under it.
+const FULL: f32 = 0.92;
+/// A tall light the end of a flat face cuts ([`held_whole`]): its glow's brightest point, and
+/// how far from that end it takes to come up, as a share of the face.
+const CUT_PEAK: f32 = 0.55;
+const CUT_RISE: f32 = 0.3;
+/// A strip this many times longer than it is wide is an edge, not a face.
+const EDGE: f32 = 30.0;
+
+/// The tall lights seen along a flat face, `tall` from its one end to the other, with none of
+/// them cut. Where a light stands past the end of a face it is at its brightest right there:
+/// drawn as it is, a white plate up to a hard edge (a black grand's fallboard: its bass end
+/// mirrors 57° and the light stands at 58°). A photograph of one shows a glow that comes up
+/// out of the dark at the cheek, brightest a sixth to a quarter in and two thirds as bright
+/// as the keys, gone by the middle. A light under full at the end is no plate: it stays.
+/// Nor is a light along an edge ([`EDGE`]) one: a lid's rim is a line, and a line may shine.
+fn held_whole<const N: usize>(tall: &mut [f32; N]) {
+    let smooth = |x: f32| {
+        let x = x.clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    };
+    // How far each end cuts a light: from full there to twice as much.
+    let cut = [tall[0], tall[N - 1]].map(|e| smooth(e / FULL - 1.0));
+    let most = cut[0].max(cut[1]);
+    if most <= 0.0 {
+        return;
+    }
+    let glow: [f32; N] = std::array::from_fn(|i| {
+        let t = i as f32 / (N - 1) as f32;
+        let up = |c: f32, from: f32| 1.0 - c * (1.0 - smooth(from / CUT_RISE));
+        tall[i] * up(cut[0], t) * up(cut[1], 1.0 - t)
+    });
+    let peak = glow.iter().fold(1e-6f32, |a, &b| a.max(b));
+    for (v, g) in tall.iter_mut().zip(glow) {
+        *v = v.min(FULL) * (1.0 - most) + g / peak * CUT_PEAK * most;
+    }
+}
+
 /// `flat`: a whole face with one normal. Across a curved surface the turning normal sweeps
 /// past a tall light and draws its band; on a flat face only the way to the eye turns, a few
 /// degrees on a small one, so where it lines up the light fills it from end to end — not a
@@ -300,9 +338,13 @@ fn streak_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3), sp: Vec<Pos2
     } else {
         1.0
     };
+    let mut lights: [f32; N] = std::array::from_fn(|i| seen[i][0] * tall);
+    if flat && (q[3] - q[0]).len() * EDGE > (right - left).len() {
+        held_whole(&mut lights);
+    }
     let mut top = 0.0f32;
     let stops: [(f32, [f32; 3], f32); N] = std::array::from_fn(|i| {
-        let a = (seen[i][0] * tall + seen[i][1] + seen[i][2]).min(0.92);
+        let a = (lights[i] + seen[i][1] + seen[i][2]).min(FULL);
         top = top.max(a);
         (i as f32 / (N - 1) as f32, tint, a)
     });

@@ -106,7 +106,7 @@ fn cases() -> Vec<(&'static str, SceneView)> {
 }
 
 const BEFORE: &[(&str, u64)] = &[
-    ("drawn-concert-studio-night", 0xc0f57131300e1f5b),
+    ("drawn-concert-studio-night", 0x5d6931cdf5a6dfc7),
     ("drawn-upright-stage-paper", 0xf780b76dd4de51df),
     ("drawn-grand-hall-night", 0xb38c1b267909dd12),
     ("drawn-kit-stage-night", 0xd2c50e3c32061592),
