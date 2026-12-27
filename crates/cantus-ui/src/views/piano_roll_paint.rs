@@ -54,6 +54,7 @@ const NOTE_TOKENS: &[Tok] = &[
     Tok::TextDim,
     Tok::Danger,
     Tok::SelectionTint,
+    Tok::NoteSelected, // r51:theme
 ];
 
 /// The colours of a note in the design's room (round 39, des-views): the track's hue
@@ -83,6 +84,12 @@ pub(super) struct NoteInk {
     white: Color32,
     black: Color32,
     pub ring: Color32,
+    /// r51:theme — the theme's own colour for a selected note (`editor.note_selected`), the
+    /// ink of its name, and whether it is too pale for its row to stand on it: then its ring
+    /// carries it, a point wide at least and on the smallest notes too, and stands for it in
+    /// the velocity lane.
+    own_selected: Option<(Color32, Color32)>,
+    pale: bool,
     pub label: Color32,
     pub muted_label: Color32,
     /// The edge of a loud note: the tab over the keyboard.
@@ -107,6 +114,8 @@ impl NoteInk {
             white: r.white,
             black: r.black,
             ring: r.ink1,
+            own_selected: None,
+            pale: false,
             label: if r.dark {
                 mix(r.gutter, r.black, 0.35)
             } else {
@@ -152,6 +161,18 @@ impl NoteInk {
             }
         }
         ink.outline = ink.edge(ink.fill(1.0));
+        if s.t.note_selected.a() > 0 {
+            use crate::kit::color::{contrast, ensure_contrast, opaque};
+            let own = opaque(s.t.note_selected);
+            let dark_ink = if r.dark { ink.label } else { r.ink1 };
+            ink.own_selected = Some((own, ensure_contrast(dark_ink, own, NIGHT_NAME)));
+            ink.pale = [s.t.row_white, s.t.row_black]
+                .iter()
+                .any(|row| contrast(own, *row) < 3.0);
+            if ink.pale {
+                ink.ring = s.t.selection;
+            }
+        }
         ink
     }
 
@@ -172,13 +193,37 @@ impl NoteInk {
 
     /// The selection's fill: the hue lifted (Night) or whole (Paper).
     /// Through the theme's selection tint, strongly: a note is small (none in Slate).
+    /// Or the theme's own colour for it, whatever the track's (r51:theme).
     pub fn selected(&self) -> Color32 {
+        if let Some((own, _)) = self.own_selected {
+            return own;
+        }
         if self.dark {
             let c = mix(self.own, self.white, 0.30);
             crate::kit::color::selected_fill(c, self.tint, NOTE_TINT)
         } else {
             let c = crate::kit::color::selected_fill(self.hue, self.tint, NOTE_TINT);
             crate::kit::color::ensure_contrast(c, self.label, PAPER_NAME_LOUD)
+        }
+    }
+
+    /// r51:theme — a selected note's colour where it is a stem or a speck: its fill, or the
+    /// ring's when the fill is too pale to stand on the row.
+    pub fn selected_mark(&self) -> Color32 {
+        if self.pale {
+            self.ring
+        } else {
+            self.selected()
+        }
+    }
+
+    /// The ring's width round a selected note: a pixel; where it carries the note, a whole
+    /// point at least.
+    fn ring_width(&self, px: f32, s: &Style) -> f32 {
+        if self.pale {
+            (s.k / px - 1e-3).ceil().max(1.0) * px
+        } else {
+            px
         }
     }
 
@@ -201,6 +246,11 @@ impl NoteInk {
     /// 4.8:1 on `fill` (light in Night on every unselected fill, `for_a_light_name`; white
     /// in Paper).
     pub fn name_on(&self, fill: Color32) -> Color32 {
+        if let Some((own, ink)) = self.own_selected {
+            if own == fill {
+                return ink;
+            }
+        }
         crate::kit::color::ensure_contrast(self.label, fill, NIGHT_NAME)
     }
 
@@ -632,7 +682,12 @@ pub(super) fn note(
         }
         Look::Selected => {
             let f = ink.selected();
-            (f, ink.edge(f))
+            // r51:theme — a small note has no ring: its edge is, where the ring carries it.
+            match (ink.pale, Lod::of(r)) {
+                (true, Lod::Speck) => (ink.ring, ink.ring),
+                (true, Lod::Block) => (f, ink.ring),
+                _ => (f, ink.edge(f)),
+            }
         }
         Look::Muted => {
             let (e, f) = ink.muted();
@@ -649,7 +704,8 @@ pub(super) fn note(
         Lod::Full => {
             let rad = s.r(2.0);
             if look == Look::Selected {
-                b.rrect(r.expand(px), rad + px, Fill::Solid(ink.ring));
+                let w = ink.ring_width(px, s);
+                b.rrect(r.expand(w), rad + w, Fill::Solid(ink.ring));
             } else if hover {
                 b.rrect(r.expand(px), rad + px, Fill::Solid(ink.hover(fill)));
             }
@@ -873,7 +929,7 @@ pub(super) fn velocity(
         }
         let quiet = n.muted || geo.is_silent(n.pitch); // r48:kits
         let fill = if selected {
-            ink.selected()
+            ink.selected_mark()
         } else if quiet {
             ink.muted().0
         } else {
@@ -1209,7 +1265,11 @@ mod note_ink_tests {
             light += 1;
             for &h in &hues {
                 let ink = NoteInk::of(h, &s);
-                let fills = [ink.fill(0.0), ink.fill(0.5), ink.fill(1.0), ink.selected()];
+                let mut fills = vec![ink.fill(0.0), ink.fill(0.5), ink.fill(1.0)];
+                if s.t.note_selected.a() == 0 {
+                    // A colour of the theme's own: `piano_roll_selected_tests`.
+                    fills.push(ink.selected());
+                }
                 for (i, f) in fills.into_iter().enumerate() {
                     let name = contrast(ink.label, f);
                     assert!(name >= 6.0, "{id} {h:?} fill {i}: the name at {name:.2}:1");
@@ -1264,6 +1324,10 @@ mod note_ink_tests {
         assert!(dark >= 8, "the dark themes were found: {dark}");
     }
 }
+
+#[cfg(test)]
+#[path = "piano_roll_selected_tests.rs"]
+mod selected_tests;
 
 /// r45:roll — a note's techniques on it (ADR 0170): marks at its right end in the name's ink
 /// while the note is long and tall enough for them beside its name; on a smaller note a corner

@@ -416,6 +416,10 @@ kit_tokens! {
         Strip strip "mixer.strip",
         /// The selected strip's body.
         StripSelected strip_selected "mixer.strip_selected",
+        /// The selected strip's body whatever the user's *Track colour* says (round 51, ADR
+        /// 0201): Talavera's yellow. Clear, or absent from a theme's file, leaves it to the
+        /// desk's rule (ADR 0184).
+        StripChosen strip_chosen "mixer.strip_chosen",
         /// The neutral track-number cell.
         HeaderCell header_cell "mixer.number_cell",
         /// A fader cap at rest (the lightest object on a strip).
@@ -472,6 +476,10 @@ kit_tokens! {
         /// headers, clip bars): its colour, mixed in by its alpha. Clear leaves the
         /// colour as FL's band makes it; the colour cell keeps the bright hue either way.
         TrackVeil track_veil "editor.track_veil",
+        /// A selected note in the piano roll, whatever its track's colour (round 51, ADR
+        /// 0201). Clear, or absent from a theme's file, mixes the selection's tint into the
+        /// note's own colour.
+        NoteSelected note_selected "editor.note_selected",
         /// The loop region's edges, along its whole length (round 39, `lapis2`): the logo's
         /// gold in Slate Lapis. Clear draws the region without them (Slate).
         LoopEdge loop_edge "editor.loop_edge",
@@ -672,6 +680,8 @@ impl Tokens {
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
             top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -780,6 +790,8 @@ impl Tokens {
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
             top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -887,6 +899,8 @@ impl Tokens {
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
             top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -994,6 +1008,8 @@ impl Tokens {
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
             top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -1192,6 +1208,8 @@ impl Tokens {
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
             top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -1302,6 +1320,11 @@ impl Tokens {
                 self.top_bar
             } else {
                 s(self.top_bar)
+            },
+            strip_chosen: if self.strip_chosen.a() == 0 {
+                self.strip_chosen
+            } else {
+                s(self.strip_chosen)
             },
             panel_raised: s(self.panel_raised),
             panel_light: s(self.panel_light),

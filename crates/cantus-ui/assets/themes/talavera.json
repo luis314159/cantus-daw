@@ -116,7 +116,9 @@
   "text.primary": "#0f2260",
   "text.readout": "#1b3fa8",
   "text.readout_secondary": "#33519f",
-  "text.secondary": "#33477f"
+  "text.secondary": "#33477f",
+  "editor.note_selected": "#ffd333",
+  "mixer.strip_chosen": "#fbe7a6"
  },
  "light": "talavera",
  "tracks": [

@@ -236,6 +236,8 @@ struct In {
     dark: bool,
     strip: Color32,
     strip_selected: Color32,
+    /// r51:theme — clear where the theme leaves the chosen strip to *Track colour*.
+    strip_chosen: Color32,
     panel: Color32,
     well: Color32,
     inner: Color32,
@@ -268,6 +270,7 @@ impl In {
             dark: t.dark,
             strip: opaque(t.strip),
             strip_selected: opaque(t.strip_selected),
+            strip_chosen: t.strip_chosen,
             panel: opaque(t.panel),
             well: opaque(t.well),
             inner: opaque(t.inner_shadow),
@@ -637,6 +640,9 @@ impl Plain {
             .chain(sel.iter().flatten().copied())
             .collect();
         grounds.extend([i.strip, i.strip_selected]);
+        if i.strip_chosen.a() > 0 {
+            grounds.push(opaque(i.strip_chosen));
+        }
         // A mark's colour: the theme's own until it reads 3:1 on every body — and the
         // letter on it 4.5:1.
         let mark = |c: Color32, ink: Option<Color32>| {
@@ -899,6 +905,7 @@ pub struct Desk {
     lits: [Color32; 2],
     tracks: RefCell<Vec<(Color32, Track)>>,
     faces: RefCell<Vec<(FaceKey, Face)>>,
+    chosen: std::cell::OnceCell<Face>, // r51:theme
     bands: RefCell<Vec<(Color32, (Color32, Color32))>>,
     clips: RefCell<Vec<(ClipKey, Clip)>>,  // r48:arrange
     keys: RefCell<Vec<(KeyKey, KeyFace)>>, // r48:rack
@@ -966,6 +973,7 @@ impl Desk {
             lits,
             tracks: RefCell::new(Vec::new()),
             faces: RefCell::new(Vec::new()),
+            chosen: std::cell::OnceCell::new(),
             bands: RefCell::new(Vec::new()),
             clips: RefCell::new(Vec::new()), // r48:arrange
             keys: RefCell::new(Vec::new()),  // r48:rack
@@ -1132,6 +1140,19 @@ impl Desk {
         f
     }
 
+    /// r51:theme — [`Desk::face`] for a mixer strip's body: a theme with a colour of its own
+    /// for the chosen strip (`mixer.strip_chosen`) keeps it under every *Track colour*.
+    pub fn strip_face(&self, hue: Option<Color32>, level: TrackColour, touch: Touch) -> Face {
+        let i = &self.from;
+        if touch != Touch::Selected || i.strip_chosen.a() == 0 {
+            return self.face(hue, level, touch);
+        }
+        *self.chosen.get_or_init(|| {
+            let fill = opaque(i.strip_chosen);
+            self.worn(fill, ensure(i.dim, &[fill], 4.5, i.up()))
+        })
+    }
+
     /// A track's colour as the desk wears it (its band, its body's and its key's hue): the
     /// user's own, moved in lightness until a bright band's ink reads on it — a dark theme's
     /// pale, a light theme's deep. Give this to [`Desk::face`], [`Desk::key`] and
@@ -1158,21 +1179,25 @@ impl Desk {
         b
     }
 
+    /// The body `fill` with its words in `ink`, and every other ink read on it.
+    fn worn(&self, fill: Color32, ink: Color32) -> Face {
+        let i = &self.from;
+        let mark = ensure(i.disabled, &[fill], 3.0, i.up());
+        let lit = [self.plain.arc, self.plain.arc_auto, self.plain.modulated];
+        let sunk = Sunk::of(i, fill, ink, mark, &lit);
+        Face {
+            fill,
+            ink,
+            text: ensure(i.text, &[fill], 4.5, i.extreme()),
+            quiet: ensure(i.placeholder, &[fill], 4.5, i.up()),
+            mark,
+            sunk,
+        }
+    }
+
     fn make_face(&self, hue: Option<Color32>, level: TrackColour, touch: Touch) -> Face {
         let i = &self.from;
-        let face = |fill: Color32, ink: Color32| {
-            let mark = ensure(i.disabled, &[fill], 3.0, i.up());
-            let lit = [self.plain.arc, self.plain.arc_auto, self.plain.modulated];
-            let sunk = Sunk::of(i, fill, ink, mark, &lit);
-            Face {
-                fill,
-                ink,
-                text: ensure(i.text, &[fill], 4.5, i.extreme()),
-                quiet: ensure(i.placeholder, &[fill], 4.5, i.up()),
-                mark,
-                sunk,
-            }
-        };
+        let face = |fill: Color32, ink: Color32| self.worn(fill, ink);
         let Some(t) = hue
             .filter(|_| level != TrackColour::Band)
             .map(|h| self.track(h))

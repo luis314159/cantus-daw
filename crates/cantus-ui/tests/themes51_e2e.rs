@@ -382,6 +382,56 @@ fn painted(r: &Rig, c: Color) -> Option<Rect> {
     at.is_positive().then_some(at)
 }
 
+/// Talavera's chosen strip is its yellow under every *Track colour*; the strips beside it
+/// keep the user's setting, and so does every strip of a theme without the token.
+#[test]
+fn talavera_s_chosen_strip_is_yellow_whatever_the_track_colour() {
+    use cantus_ui::kit::desk_tokens::{of, Touch, TrackColour};
+    let _one = theme_turn();
+    let mut r = rig(song());
+    for (id, own) in [("talavera", true), ("slate_night", false)] {
+        choose(&mut r, id);
+        let strips: Vec<_> = r.app.project().tracks.iter().map(|t| t.strip).collect();
+        for level in TrackColour::ALL {
+            let mut look = r.app.settings.look.clone();
+            look.desk.track_colour = level;
+            cantus_ui::views::owner_look::set(&mut r.app, look);
+            r.app.select_strip(strips[1].expect("a strip"));
+            r.idle(3);
+            let t = tokens::current();
+            assert_eq!(t.strip_chosen.a() > 0, own, "{id}");
+            let desk = of(&t);
+            let hue = |i: usize| {
+                let c = r.app.project().tracks[i].color;
+                Some(desk.hue(cantus_ui::theme::track_color(c)))
+            };
+            let rest = desk.face(hue(0), level, Touch::Rest).fill;
+            assert!(filled(&r, rest), "{id} {level:?}: a strip at rest");
+            let chosen = if own {
+                t.strip_chosen
+            } else {
+                desk.face(hue(1), level, Touch::Selected).fill
+            };
+            assert!(filled(&r, chosen), "{id} {level:?}: the chosen strip");
+        }
+    }
+}
+
+/// Whether a large area is painted exactly in `c`: a strip's body.
+fn filled(r: &Rig, c: egui::Color32) -> bool {
+    r.shapes().iter().any(|s| {
+        let egui::Shape::Mesh(m) = &s.shape else {
+            return false;
+        };
+        m.indices.chunks(3).any(|t| {
+            let v = [t[0], t[1], t[2]].map(|i| m.vertices[i as usize]);
+            let mut at = Rect::NOTHING;
+            v.iter().for_each(|v| at.extend_with(v.pos));
+            v.iter().all(|v| v.color == c) && at.width() > 30.0 && at.height() > 60.0
+        })
+    })
+}
+
 /// The Clip menu offers the theme's eight over the palette's; a click on one gives it to
 /// the chosen clip. A theme without its own offers the palette alone.
 #[test]

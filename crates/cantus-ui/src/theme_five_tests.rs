@@ -43,16 +43,21 @@ fn each_file_imported_is_the_built_in_theme() {
     }
 }
 
-/// Every colour of the five is written in its file: only the top bar may be left to the
-/// toolbar, and only Stained Glass gives it a colour of its own.
+/// Every colour of the five is written in its file, but the two a theme may leave to the
+/// program: only Stained Glass has a top bar of its own, only Talavera a chosen strip.
 #[test]
 fn no_colour_of_the_five_is_a_guess() {
     for (id, json) in FILES {
         let file = import_theme(json).expect(id);
         for tok in Tok::ALL {
             let hex = file.kit.get(tok.key());
-            if *tok == Tok::TopBar && id != "vitral" {
-                assert_eq!(hex, None, "{id}: its bar is its toolbar");
+            let left = match tok {
+                Tok::TopBar => id != "vitral",
+                Tok::StripChosen => id != "talavera",
+                _ => false,
+            };
+            if left {
+                assert_eq!(hex, None, "{id}: {} is the program's", tok.key());
                 continue;
             }
             assert!(

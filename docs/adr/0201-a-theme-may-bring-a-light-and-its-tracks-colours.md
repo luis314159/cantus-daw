@@ -51,6 +51,15 @@ A theme here must stay legible while one works for hours, a window at rest must 
    were, so one undo step with an exact inverse and no new command or schema.
 10. **Two repairs for every theme**, found while measuring: the lit front of a held piano key stands
     at 3:1 on its key, and the live gain reduction's figure reads at 4.5:1 on its row.
+11. **Token `editor.note_selected`**, a selected note's fill whatever its track's colour; the five
+    have it. Clear means the mix there was (the selection's tint into the note's own colour),
+    which in these palettes gave olive, or fell under 3:1 against an unselected note. Where the
+    fill is as pale as the rows (Talavera's yellow on white), the ring takes the selection's colour
+    and carries the note: a point wide at least, on the smallest notes too, and as its stem in the
+    velocity lane.
+12. **Token `mixer.strip_chosen`**, the chosen strip's body under every *Track colour*; only Talavera
+    has it. Clear means the desk's rule (ADR 0184). The strips at rest, and the arrangement's
+    headers, keep the user's setting: a theme does not touch it.
 
 ## Consequences
 
@@ -71,6 +80,9 @@ A theme here must stay legible while one works for hours, a window at rest must 
 - `theme_five_tests.rs`: each file imported is the built-in; no token is a guess; eight track
   colours at least 0.09 apart in OKLab. The tests over every preset hold the legibility floors.
 - `tokens_top_bar_tests.rs`: clear means the toolbar's face, in every theme.
+- `piano_roll_selected_tests.rs`: a selected note of the five stands 3:1 from every unselected one,
+  in the theme's eight colours and the program's, at every velocity; its name is dark at 4.5:1; it
+  or its ring is 3:1 on both rows.
 - `theme_light_tests.rs`: the pictures decode and stay under 1.5 MB together; each stands where the
   designer's table has it; every fade begins at nothing.
 - `arrangement_light_tests.rs`: no vertex left of the edge; tiles cover the ground once; a still
@@ -78,6 +90,6 @@ A theme here must stay legible while one works for hours, a window at rest must 
 - `track_colours_tests.rs`, the bus's test and the undo fuzz: slots, identity there and back, one
   step, exact inverse.
 - `tests/themes51_e2e.rs`, through `CantusApp::assemble`: each tile, the switch across a restart,
-  no pixel changed left of the edge, none at all with it off, nothing asked for at rest, the edge
+  Talavera's yellow strip under each *Track colour*, no pixel changed left of the edge, none at all with it off, nothing asked for at rest, the edge
   under a carried clip and the playhead, the recolour from the menu and its undo.
 - `tests/arrange_frame.rs`: a frame with each light against one without, timed in turns.

@@ -16,6 +16,8 @@
 //! Appearance), `dialog` (the unsaved-changes question over the window), `menu` (the bar's
 //! Edit menu open).
 //!
+//! `--track-colour band|soft|strong` sets the desk's *Track colour* and is part of the names.
+//!
 //! A theme named `<file>.json` is a theme file worn as the user's (a variant being judged,
 //! `tools/themes/variant.py`); `--map` writes `tokens-map.json`, the kit's tokens by field
 //! and key, which that tool reads.
@@ -23,6 +25,7 @@
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
 use cantus_ui::kit::appearance::{Mode, PRESETS};
+use cantus_ui::kit::desk_tokens::TrackColour;
 use cantus_ui::raster;
 use cantus_ui::views::mixer::layout::WidthMode;
 use cantus_ui::views::workspace::Pane;
@@ -74,6 +77,11 @@ fn main() {
         .and_then(|i| rest.get(i + 1))
         .map(|s| s.split(',').map(str::to_string).collect())
         .unwrap_or_else(|| THEMES.iter().map(|s| s.to_string()).collect());
+    let level = rest
+        .iter()
+        .position(|a| a == "--track-colour")
+        .and_then(|i| rest.get(i + 1))
+        .cloned();
     let sbs = rest.iter().any(|a| a == "--sbs");
     let only: Vec<&String> = rest
         .iter()
@@ -85,8 +93,9 @@ fn main() {
         }
         for theme in &themes {
             let label = theme_label(theme);
-            let path = dir.join(format!("{case}-{label}.png"));
-            window(&path, case, theme);
+            let of = level.as_ref().map_or(String::new(), |l| format!("-{l}"));
+            let path = dir.join(format!("{case}-{label}{of}.png"));
+            window(&path, case, theme, level.as_deref());
             println!("{}", path.display());
         }
         if sbs && themes.len() >= 2 {
@@ -108,7 +117,7 @@ fn theme_label(theme: &str) -> String {
         .map_or(theme.to_string(), |s| s.to_string_lossy().into_owned())
 }
 
-fn window(path: &Path, case: &str, theme: &str) {
+fn window(path: &Path, case: &str, theme: &str, level: Option<&str>) {
     cantus_ui::i18n::set_locale(cantus_ui::i18n::Locale::En);
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
@@ -147,6 +156,15 @@ fn window(path: &Path, case: &str, theme: &str) {
         None => app.appearance.assign(mode, format!("preset:{theme}")),
     }
     app.attach(&ctx);
+    if let Some(level) = level {
+        let mut look = app.settings.look.clone();
+        look.desk.track_colour = match level {
+            "band" => TrackColour::Band,
+            "strong" => TrackColour::Strong,
+            _ => TrackColour::Soft,
+        };
+        cantus_ui::views::owner_look::set(&mut app, look);
+    }
     if inst {
         app.demo_editor(case);
         if let Some(k) = cantus_ui::views::inst::kind_from_name(case) {

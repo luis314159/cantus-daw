@@ -117,6 +117,7 @@
   "text.readout": "#ffc978",
   "text.readout_secondary": "#e2ab6c",
   "text.secondary": "#d0c0ae",
+  "editor.note_selected": "#ffd79a",
   "surface.top_bar": "#430f18"
  },
  "light": "vitral",

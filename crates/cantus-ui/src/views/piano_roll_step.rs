@@ -134,7 +134,7 @@ pub(super) fn paint(
                 let f = row.map_or(Function::Output, |l| geo.axis.family(l));
                 c.set.lane(c.colours, f)
             }
-            None if picked => (ink.selected(), room.ink1),
+            None if picked => (ink.selected_mark(), room.ink1),
             None => (ink.fill(1.0), ink.fill(1.0)),
         };
         let cap = if picked { room.ink1 } else { cap };

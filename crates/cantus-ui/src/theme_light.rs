@@ -192,7 +192,9 @@ impl Place {
         let ramp = |over: f32| (x / over).clamp(0.0, 1.0);
         match self {
             Place::Rose => ramp(70.0).powf(1.4),
-            Place::Garland | Place::Street => ramp(60.0),
+            Place::Garland => ramp(60.0),
+            // A sign cut by the song's end is only a trace.
+            Place::Street => ramp(90.0).powi(2),
             Place::Curtain => ramp(120.0).powf(1.3),
             Place::Tiles => {
                 let t = (x / room.clamp(1.0, 936.0) - 0.10) / 0.75;
@@ -206,7 +208,8 @@ impl Place {
     pub fn steps(self, room: f32) -> (f32, usize) {
         match self {
             Place::Rose => (70.0, 8),
-            Place::Garland | Place::Street => (60.0, 8),
+            Place::Garland => (60.0, 8),
+            Place::Street => (90.0, 8),
             Place::Curtain => (120.0, 8),
             Place::Tiles => (room.clamp(1.0, 936.0), 16),
         }

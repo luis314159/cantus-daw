@@ -501,6 +501,8 @@ impl Skin {
         let mut t = *base;
         // r51:theme — the window's top bar is no ground of a unit's: its floor leaves it out.
         t.top_bar = egui::Color32::TRANSPARENT;
+        t.strip_chosen = egui::Color32::TRANSPARENT; // nor is the desk's chosen strip
+        t.note_selected = egui::Color32::TRANSPARENT; // nor the roll's selected note
         if self.surface.amount > 0.0 {
             // The hue moves, the luminance stays: a yellow at a grey's HSL lightness is far
             // brighter than the grey, and the ladder's contrasts are luminance's.

@@ -272,7 +272,7 @@ impl Pal {
         };
         let touch = if chosen { Touch::Selected } else { Touch::Rest };
         let desk = desk_tokens::of(t);
-        let f = desk.face(hue.map(|h| desk.hue(h)), level, touch);
+        let f = desk.strip_face(hue.map(|h| desk.hue(h)), level, touch);
         Pal {
             surface: f.fill,
             strip_top: f.fill,
