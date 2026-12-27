@@ -4,15 +4,16 @@
 //! top 0–24°). Built in cm: the keys' front at z = +15, the case running back to −z, the
 //! treble (the bentside) on +x, a grand's lid hinged on the bass side.
 
-use super::display::{lin, Cap, Paint, Part};
+use super::display::{lin, lin_a, Cap, Paint, Part};
 use super::geo::{hull, ring, v, Camera, V3};
-use super::light::{grain, lerp, mul, scale, scale_mat};
+use super::light::{grain, lerp, light_finish, mul, scale, scale_mat};
 use super::piano_geo::{
     upright_leaf, LID_FRONT, LID_TH, UP_BENCH_DZ, UP_BLOCK, UP_D, UP_H, UP_LEAF_HINGE, UP_LEG,
     UP_LEG_X, UP_SHELF_Y, UP_SIDE, UP_TOE, UP_TOP_TH, UP_W,
 };
 use super::prims::{
-    boxy, extrude, facet, facet0, facet_v, facet_v_bent, lacquer_band, tube, Ctx, OWN, OWN_BUTT,
+    boxy, extrude, facet, facet0, facet_flat, facet_v, facet_v_bent, lacquer_curve, tube, Ctx, Rib,
+    OWN, OWN_BUTT,
 };
 use super::Room;
 use crate::kit::skin::scene::{ink, mat, Mat, C3, FINISH_WALNUT};
@@ -170,11 +171,13 @@ fn leg(c: &mut Ctx, x: f32, z: f32, top: f32, fin: &Mat) {
 
 /// The piano `body` in `fin`, its lid at `lid` degrees.
 pub fn build(c: &mut Ctx, body: Body, fin: &Mat, white: bool, black: bool, lid: f32) {
+    c.light.under_white = light_finish(fin);
     if body == Body::Upright {
         upright(c, fin, lid);
     } else {
         grand(c, body, fin, white, black, lid);
     }
+    c.light.under_white = false;
 }
 
 fn grand(c: &mut Ctx, body: Body, f: &Mat, white: bool, black: bool, lid: f32) {
@@ -845,7 +848,12 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
         })
         .collect();
     let corner = |k: usize| (seg_n[(k + n - 1) % n] + seg_n[k]).norm();
-    let mut bands = Vec::new();
+    // A strip between two square corners is a flat board, not a part of a curve: with its
+    // corners' mean normals the front board over a grand's keys bulged, and a narrow bright
+    // tile stood over the emblem. It has no band: under the desk's shelf, a photograph shows
+    // it plain.
+    let square = |k: usize| seg_n[(k + n - 1) % n].dot(seg_n[k % n]) < 0.5;
+    let mut seen = vec![false; n];
     for k in 0..n {
         let (x0, z0) = o[k];
         let (x1, z1) = o[(k + 1) % n];
@@ -869,14 +877,8 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
             v(x0e, RIM_HI - 1.4, z0e),
         ];
         let ends = (corner(k), corner((k + 1) % n));
-        let exact = [
-            v(x0, RIM_LO, z0),
-            v(x1, RIM_LO, z1),
-            v(x1, RIM_HI - 1.4, z1),
-            v(x0, RIM_HI - 1.4, z0),
-        ];
         facet_v_bent(c, &side, f, nrm, ends, true, g, (0.45, 0.95), 0.22, 0.6);
-        bands.push((exact, ends));
+        seen[k] = true;
         let bev = v(nrm.x, 0.9, nrm.z).norm();
         let top = [
             v(x0, RIM_HI - 1.4, z0),
@@ -886,9 +888,102 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
         ];
         facet(c, &top, f, bev, g, None, 0.4, 1.0);
     }
-    // The light's band over every strip, after them all: one long highlight.
-    for (q, ends) in bands {
-        lacquer_band(c, &q, f, ends);
+    // The light over the strips, after them all, a run of them at a time: from a square
+    // corner or the first strip in sight to the next.
+    let rib = |k: usize, nrm: V3| {
+        let (x, z) = o[k % n];
+        Rib {
+            lo: v(x, RIM_LO, z),
+            hi: v(x, RIM_HI - 1.4, z),
+            n: nrm,
+        }
+    };
+    let starts = |k: usize| seen[k % n] && (square(k) || !seen[(k + n - 1) % n]);
+    for k0 in (0..n).filter(|&k| starts(k)) {
+        if square(k0) && square(k0 + 1) {
+            continue;
+        }
+        // At a square corner the wall keeps its own way of facing.
+        let first = if square(k0) { seg_n[k0] } else { corner(k0) };
+        let mut run = vec![rib(k0, first)];
+        for k in k0 + 1..=k0 + n {
+            if square(k) {
+                run.push(rib(k, seg_n[(k - 1) % n]));
+                break;
+            }
+            run.push(rib(k, corner(k % n)));
+            if !seen[k % n] {
+                break;
+            }
+        }
+        lacquer_curve(c, &run, f);
+    }
+}
+
+/// How far up a black fallboard the keys' mirror image climbs before it is gone (cm).
+const KEYS_CLIMB: f32 = 3.4;
+/// How strong it stands at the board's foot.
+const KEYS_DIM: f32 = 0.42;
+
+/// The black keys' left edges and their width, in white keys from the lowest one's left.
+fn black_keys() -> impl Iterator<Item = f32> {
+    let pat = [true, false, true, true, false, true, true];
+    (0..51).filter(move |i| pat[i % 7]).map(|i| i as f32 + 0.7)
+}
+const BLACK_KEY_W: f32 = 0.58;
+
+/// The keys dimly mirrored at the foot of a black fallboard, as photographs of black grands
+/// show (none found shows it on wood or satin): the white keys between the black ones, each
+/// where its image stands behind the board, fading upwards.
+fn keys_mirrored(c: &mut Ctx) {
+    // The board's plane at its foot, and the keys' back end before it.
+    const BOARD: f32 = -1.5;
+    const KEYS: f32 = 0.0;
+    let eye = c.cam.eye();
+    let over = eye.y - 74.0 - KEYS_CLIMB;
+    if over < 1.0 || eye.z < 1.0 {
+        return;
+    }
+    // How deep behind the board the image reaches when it stands `KEYS_CLIMB` up on it.
+    let deep = KEYS_CLIMB * (eye.z - BOARD) / over;
+    let (near, far) = (BOARD - (KEYS - BOARD), BOARD - deep);
+    if far >= near {
+        return;
+    }
+    let (l, r) = (c.sp(v(-62.0, 74.0, BOARD)), c.sp(v(62.0, 74.0, BOARD)));
+    let across = (r - l).normalized();
+    let up = egui::vec2(across.y, -across.x);
+    let foot = l + (r - l) * 0.5;
+    let tall = (c.sp(v(0.0, 74.0 + KEYS_CLIMB, BOARD)) - foot).dot(up);
+    let col = c.shade(&mat::IVORY, v(0.0, 1.0, 0.0), v(0.0, 74.0, 4.0));
+    let paint = lin_a(
+        foot,
+        foot + up * tall,
+        &[
+            (0.0, col, KEYS_DIM),
+            (0.5, col, KEYS_DIM * 0.36),
+            (1.0, col, 0.0),
+        ],
+    );
+    // Where on the board an image `z` deep at `x` is seen: past its ends there is no board.
+    let on = |x: f32, z: f32| {
+        let t = (eye.z - BOARD) / (eye.z - z);
+        eye.x + (x - eye.x) * t
+    };
+    let w = 124.0 / 52.0;
+    let mut from = -62.0;
+    for b in black_keys().chain([52.0]) {
+        let to = -62.0 + b * w;
+        if on(from, far) > -62.0 && on(to, far) < 62.0 {
+            let pts = c.sps(&[
+                v(from, 74.0, near),
+                v(to, 74.0, near),
+                v(to, 74.0, far),
+                v(from, 74.0, far),
+            ]);
+            c.p.poly(pts, paint.clone(), 1.0, 0.0);
+        }
+        from = to + BLACK_KEY_W * w;
     }
 }
 
@@ -910,7 +1005,9 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
     let top_lit = c.shade(f, v(0.0, 1.0, 0.6).norm(), v(0.0, 72.0, 15.0));
     let (a, b) = (cam.p(slip[3]), cam.p(slip[2]));
     c.p.line(a, b, 0.8, Paint::Solid(top_lit), Cap::Butt, 0.8);
-    facet_v(
+    // (A light finish mirrors no tall light, and its darker board is still that finish.)
+    let bn = v(0.0, 0.4, 1.0).norm();
+    facet_v_bent(
         c,
         &[
             v(-62.0, 74.0, -1.5),
@@ -918,13 +1015,18 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
             v(62.0, 81.0, -3.5),
             v(-62.0, 81.0, -3.5),
         ],
-        &super::light::scale_mat(f, 0.55),
-        v(0.0, 0.4, 1.0).norm(),
+        &scale_mat(f, 0.55),
+        bn,
+        (bn, bn),
+        light_finish(f),
         1.0,
         (0.7, 0.9),
         0.1,
         0.5,
     );
+    if super::light::maxc(f.albedo) < 0.1 {
+        keys_mirrored(c);
+    }
     let em = cam.p(v(0.0, 79.5, -2.8));
     c.p.ellipse(em, 5.0, 1.2, Paint::Solid(ink::EMBLEM), 0.85);
     let (a, b) = (cam.p(v(-62.0, 74.6, -0.6)), cam.p(v(62.0, 74.6, -0.6)));
@@ -940,6 +1042,8 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
         ink::KEYBED,
         0.5,
     );
+    // The ivories shine alike in every case.
+    let under_white = std::mem::take(&mut c.light.under_white);
     let w = 124.0 / 52.0;
     let up = v(0.0, 1.0, 0.0);
     let mut hp = Vec::new();
@@ -983,12 +1087,8 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
             );
         }
     }
-    let pat = [true, false, true, true, false, true, true];
-    for i in 0..51 {
-        if !pat[i % 7] {
-            continue;
-        }
-        let x = -62.0 + (i + 1) as f32 * w - w * 0.3;
+    for b in black_keys() {
+        let x = -62.0 + b * w;
         // A black key two thirds the white's length (6 cm read as stubs), its front
         // edge catching the light.
         let bc = c.shade(&mat::EBONY, up, v(x, 75.0, 4.0));
@@ -996,8 +1096,8 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
             c,
             &[
                 v(x, 75.3, 9.5),
-                v(x + w * 0.58, 75.3, 9.5),
-                v(x + w * 0.58, 75.3, 0.0),
+                v(x + w * BLACK_KEY_W, 75.3, 9.5),
+                v(x + w * BLACK_KEY_W, 75.3, 0.0),
                 v(x, 75.3, 0.0),
             ],
             bc,
@@ -1007,16 +1107,20 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
             c,
             &[
                 v(x, 74.0, 9.5),
-                v(x + w * 0.58, 74.0, 9.5),
-                v(x + w * 0.58, 75.3, 9.5),
+                v(x + w * BLACK_KEY_W, 74.0, 9.5),
+                v(x + w * BLACK_KEY_W, 75.3, 9.5),
                 v(x, 75.3, 9.5),
             ],
             ink::KEY_SIDE,
             0.0,
         );
-        let (ea, eb) = (cam.p(v(x, 75.32, 9.4)), cam.p(v(x + w * 0.58, 75.32, 9.4)));
+        let (ea, eb) = (
+            cam.p(v(x, 75.32, 9.4)),
+            cam.p(v(x + w * BLACK_KEY_W, 75.32, 9.4)),
+        );
         c.p.line(ea, eb, 0.4, Paint::Solid(ink::PIN), Cap::Butt, 0.45);
     }
+    c.light.under_white = under_white;
     for cx in [-68.5, 68.5] {
         boxy(
             c,
@@ -1096,7 +1200,7 @@ fn face_v(c: &mut Ctx, q: [V3; 4], f: &Mat, n: V3) {
 /// A flat face of `f` drawn when it faces the eye.
 fn face(c: &mut Ctx, pts: &[V3], f: &Mat, n: V3) {
     if c.cam.facing(super::geo::centre(pts), n) {
-        facet(c, pts, f, n, 1.0, None, 0.5, 1.0);
+        facet_flat(c, pts, f, n, 0.5);
     }
 }
 
@@ -1499,6 +1603,7 @@ fn upright(c: &mut Ctx, f: &Mat, lid: f32) {
     }
     // The keys.
     c.p.at(body_dep, Part::Keys);
+    let under_white = std::mem::take(&mut c.light.under_white);
     let wk = (fb - fa) / 52.0;
     for i in 0..52 {
         let x = fa + i as f32 * wk;
@@ -1566,6 +1671,7 @@ fn upright(c: &mut Ctx, f: &Mat, lid: f32) {
     ]);
     c.p.hit(Part::Keys, hull(&khp), body_dep - 1.0);
     // The key blocks either side of the keys.
+    c.light.under_white = under_white;
     c.p.at(body_dep, Part::Piano);
     for (xa, xb) in [(ix0, fa), (fb, ix1)] {
         side_block(c, xa, xb, f);

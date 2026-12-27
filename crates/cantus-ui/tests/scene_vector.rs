@@ -233,9 +233,8 @@ fn the_piano_is_framed_the_same_at_every_size() {
     }
 }
 
-/// The middle of a flat face (its corners `q`, in cm) in the picture of `v`: its light, on
-/// average and at the most, 0 to 1.
-fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
+/// The picture of `v` and its camera.
+fn picture(v: &SceneView, size: egui::Vec2) -> (egui::ColorImage, scene::geo::Camera) {
     let ctx = egui::Context::default();
     let mut sc = scene::Scene::default();
     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
@@ -244,7 +243,17 @@ fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
     });
     out.textures_delta.clear();
     let cam = sc.built().expect("built").cam;
-    let img = scene::image(v, size, 1.0);
+    (scene::image(v, size, 1.0), cam)
+}
+
+/// The middle of a flat face (its corners `q`, in cm) in the picture of `v`: its light, on
+/// average and at the most, 0 to 1.
+fn face_light(v: &SceneView, size: egui::Vec2, q: [[f32; 3]; 4]) -> (f32, f32) {
+    light_on(&picture(v, size), q)
+}
+
+/// [`face_light`] in a picture already drawn.
+fn light_on((img, cam): &(egui::ColorImage, scene::geo::Camera), q: [[f32; 3]; 4]) -> (f32, f32) {
     let q = q.map(|[x, y, z]| cam.p(scene::geo::v(x, y, z)));
     let (mut sum, mut most, mut n) = (0.0, 0.0f32, 0.0);
     for i in 0..40 {
@@ -297,6 +306,476 @@ fn the_benchs_end_is_the_lacquer_of_its_seat() {
         );
         eprintln!("{said}");
         assert!(end < front + 0.06 && most < 0.45, "{said}");
+        if body == Body::Upright {
+            // Its right cheek too: the 2 cm slope behind the arm, filled by the key's
+            // highlight, was a white tile.
+            let slope = [
+                [73.0, 81.0, 3.0],
+                [76.0, 81.0, 3.0],
+                [76.0, 82.5, 1.5],
+                [73.0, 82.5, 1.5],
+            ];
+            let (slope, most) = face_light(&v, size, slope);
+            let said = format!("{room:?} at {k}: the cheek's slope {slope:.3} (most {most:.3})");
+            eprintln!("{said}");
+            assert!(most < 0.45, "{said}");
+        }
+    }
+}
+
+/// A black grand's fallboard is dark polished wood with one glow on it: dark at both its
+/// ends, no brighter than two thirds of the ivories. (The tall light it mirrors stands just
+/// past its bass end: a quarter of it was one white plate, cut hard at the cheek.)
+#[test]
+fn a_black_grands_fallboard_shows_a_glow_with_two_soft_ends() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for room in [Room::Stage, Room::Hall, Room::Church] {
+        for (body, dark) in [(Body::Grand, true), (Body::Concert, false)] {
+            let v = view(piano(body, Finish::Black, 1.0, false), room, dark);
+            let pic = picture(&v, egui::vec2(597.0, 397.0) * 2.0);
+            // Slices 4 cm wide from the bass end to the treble, above the black keys' tops,
+            // clear of the emblem in the middle.
+            let board: Vec<(f32, f32)> = (0..30)
+                .map(|i| -62.0 + 4.0 * i as f32)
+                .filter(|x| !(-12.0..8.0).contains(x))
+                .map(|x| {
+                    let at = |x: f32, y: f32| [x, y, -1.5 - (y - 74.0) * 2.0 / 7.0];
+                    let q = [
+                        at(x, 77.0),
+                        at(x + 4.0, 77.0),
+                        at(x + 4.0, 81.0),
+                        at(x, 81.0),
+                    ];
+                    (x, light_on(&pic, q).0)
+                })
+                .collect();
+            let key = |x: f32, z: f32| [x, 74.0, z];
+            let ivories = [
+                key(-50.0, 14.0),
+                key(50.0, 14.0),
+                key(50.0, 11.0),
+                key(-50.0, 11.0),
+            ];
+            let ivory = light_on(&pic, ivories).1;
+            let most = board.iter().fold(0.0f32, |a, b| a.max(b.1));
+            let (first, last) = (board[0].1, board[board.len() - 1].1);
+            let step = board
+                .windows(2)
+                .filter(|w| w[1].0 - w[0].0 < 5.0)
+                .map(|w| (w[1].1 - w[0].1).abs())
+                .fold(0.0f32, f32::max);
+            let said = format!(
+                "{body:?} {room:?} dark {dark}: the ends {first:.3} and {last:.3}, the most \
+                 {most:.3}, a step {step:.3}, the ivory {ivory:.3}; {board:.2?}"
+            );
+            eprintln!("{said}");
+            assert!(first < 0.25 && last < 0.25, "{said}");
+            assert!(most > first + 0.15 && most < ivory * 0.75, "{said}");
+            assert!(step < 0.25, "{said}");
+            // The case's front board above it has no light of its own (a bright tile stood
+            // over the emblem).
+            let above = [
+                [-40.0, 84.0, 0.0],
+                [40.0, 84.0, 0.0],
+                [40.0, 88.0, 0.0],
+                [-40.0, 88.0, 0.0],
+            ];
+            let above = light_on(&pic, above).1;
+            assert!(above < 0.25, "the board above: {above:.3}; {said}");
+        }
+    }
+}
+
+/// The light of a picture at a point between its pixels, 0 to 1.
+fn light_at(img: &egui::ColorImage, p: egui::Pos2) -> f32 {
+    let (x, y) = (p.x - 0.5, p.y - 0.5);
+    let (fx, fy) = (x - x.floor(), y - y.floor());
+    let px = |i: usize, j: usize| {
+        let c = img.pixels[(y as usize + j) * img.size[0] + x as usize + i];
+        (0.2126 * c.r() as f32 + 0.7152 * c.g() as f32 + 0.0722 * c.b() as f32) / 255.0
+    };
+    (px(0, 0) * (1.0 - fx) + px(1, 0) * fx) * (1.0 - fy)
+        + (px(0, 1) * (1.0 - fx) + px(1, 1) * fx) * fy
+}
+
+/// The tall lights in a black grand's curved rim: each one smooth band, its sides straight
+/// and upright, soft, no whiter than the ivories. (Each strip of the curve drew its own part
+/// of the light: grey seams stood at the joints and the sides were wavy.)
+#[test]
+fn a_black_grands_rim_shows_each_light_as_one_straight_band() {
+    use scene::geo::v;
+    let _turn = turn();
+    scene::set_blocking(true);
+    for room in [Room::Stage, Room::Hall, Room::Church] {
+        for (body, dark) in [
+            (Body::Grand, true),
+            (Body::Concert, false),
+            (Body::Parlour, true),
+        ] {
+            let (img, cam) = picture(
+                &view(piano(body, Finish::Black, 1.0, false), room, dark),
+                egui::vec2(597.0, 397.0) * 2.0,
+            );
+            // The wall in sight, a point every few millimetres: its foot and its head.
+            let o = scene::piano::outline(body, 14);
+            let (lo, hi) = (scene::piano::RIM_LO, scene::piano::RIM_HI - 1.4);
+            let mut wall = Vec::new();
+            for (k, &(x0, z0)) in o.iter().enumerate() {
+                let (x1, z1) = o[(k + 1) % o.len()];
+                let n = v(z1 - z0, 0.0, x0 - x1);
+                // The bentside and the tail, from just behind the keys' arm.
+                if cam.facing(v(x0, 80.0, z0), n) && n.x > 0.0 && z0 < -2.0 {
+                    wall.extend((0..12).map(|j| {
+                        let t = j as f32 / 12.0;
+                        let (x, z) = (x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+                        (cam.p(v(x, lo, z)), cam.p(v(x, hi, z)))
+                    }));
+                }
+            }
+            let lit: Vec<f32> = wall
+                .iter()
+                .map(|&(a, b)| light_at(&img, a + (b - a) * 0.5))
+                .collect();
+            // The brightest place of each light.
+            let mut peaks: Vec<usize> = Vec::new();
+            for i in (0..lit.len()).filter(|&i| lit[i] > 0.5) {
+                match peaks.last_mut() {
+                    Some(p) if wall[i].0.distance(wall[*p].0) < 30.0 => {
+                        if lit[i] > lit[*p] {
+                            *p = i;
+                        }
+                    }
+                    _ => peaks.push(i),
+                }
+            }
+            assert!(!peaks.is_empty(), "{body:?} {room:?}: no light in the rim");
+            for p in peaks {
+                let (foot, head) = wall[p];
+                let up = head - foot;
+                let across = egui::vec2(-up.y, up.x).normalized();
+                let row = |t: f32| -> Vec<f32> {
+                    (-24..=24)
+                        .map(|d| light_at(&img, foot + up * t + across * (d as f32 * 0.5)))
+                        .collect()
+                };
+                let mid = row(0.5);
+                // Straight: the band stands in the same place low and high on the wall.
+                let lean = [0.3, 0.4, 0.6, 0.7]
+                    .iter()
+                    .flat_map(|&t| row(t).into_iter().zip(mid.clone()).collect::<Vec<_>>())
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0.0f32, f32::max);
+                // Smooth: from its brightest place it only falls, to either side.
+                let mut seam = 0.0f32;
+                for side in [
+                    mid[24..].to_vec(),
+                    mid[..=24].iter().rev().copied().collect::<Vec<_>>(),
+                ] {
+                    let mut least = f32::MAX;
+                    for l in side.into_iter().take(16) {
+                        least = least.min(l);
+                        seam = seam.max(l - least);
+                    }
+                }
+                let most = mid.iter().copied().fold(0.0f32, f32::max);
+                let wide = |k: f32| mid.iter().filter(|&&l| l > most * k).count();
+                let key = |x: f32, z: f32| [x, 74.0, z];
+                let ivories = [
+                    key(-50.0, 14.0),
+                    key(50.0, 14.0),
+                    key(50.0, 11.0),
+                    key(-50.0, 11.0),
+                ];
+                let ivory = light_on(&(img.clone(), cam), ivories).1;
+                let said = format!(
+                    "{body:?} {room:?} dark {dark}, the light at {foot:?}: lean {lean:.3}, \
+                     seam {seam:.3}, most {most:.3} (ivory {ivory:.3}), {} of {} half points \
+                     full",
+                    wide(0.95),
+                    wide(0.4)
+                );
+                eprintln!("{said}");
+                assert!(lean < 0.15 && seam < 0.04, "{said}");
+                assert!(most < ivory, "{said}");
+                assert!(wide(0.95) * 2 <= wide(0.4) + 1, "{said}");
+            }
+        }
+    }
+}
+
+/// The keys stand dimly mirrored at the foot of a black grand's fallboard, fading upwards;
+/// a walnut one shows none.
+#[test]
+fn a_black_grands_fallboard_dimly_mirrors_the_keys() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for (finish, mirrored) in [(Finish::Black, true), (Finish::Walnut, false)] {
+        for (room, dark) in [(Room::Stage, true), (Room::Hall, false)] {
+            let v = view(piano(Body::Concert, finish, 1.0, false), room, dark);
+            let pic = picture(&v, egui::vec2(597.0, 397.0) * 2.0);
+            // The treble half, clear of the tall light's glow: how much the light changes
+            // along the board at one height.
+            let row = |y: f32| {
+                let l: Vec<f32> = (0..400)
+                    .map(|i| {
+                        let x = 25.0 + 25.0 * i as f32 / 399.0;
+                        light_at(&pic.0, pic.1.p(scene::geo::v(x, y, -1.5)))
+                    })
+                    .collect();
+                l.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f32>() / 25.0
+            };
+            let (foot, half, above) = (row(75.6), row(76.4), row(78.6));
+            let said =
+                format!("{finish:?} {room:?}: {foot:.4} at the foot, {half:.4}, {above:.4} above");
+            eprintln!("{said}");
+            if mirrored {
+                assert!(foot > half && half > above, "{said}");
+                assert!(foot > above + 0.01 && foot < 0.2, "{said}");
+            } else {
+                assert!((foot - above).abs() < 0.01, "{said}");
+            }
+        }
+    }
+}
+
+/// The case's front board over a grand's keys is plain in every finish. (It is flat, between
+/// two square corners: lit as if it bulged, it had a bright tile over the emblem.)
+#[test]
+fn a_grands_front_board_has_no_light_of_its_own() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for finish in [
+        Finish::Black,
+        Finish::Walnut,
+        Finish::Rosewood,
+        Finish::White,
+        Finish::Maple,
+    ] {
+        let v = view(piano(Body::Concert, finish, 1.0, false), Room::Stage, true);
+        let board = [
+            [-40.0, 84.0, 0.0],
+            [40.0, 84.0, 0.0],
+            [40.0, 88.0, 0.0],
+            [-40.0, 88.0, 0.0],
+        ];
+        let (mean, most) = face_light(&v, egui::vec2(597.0, 397.0) * 2.0, board);
+        eprintln!("{finish:?}: the front board {mean:.3}, at the most {most:.3}");
+        assert!(most < mean + 0.09, "{finish:?}: {mean:.3}, {most:.3}");
+    }
+}
+
+/// A white or a maple grand's shading follows its own edges: along the fallboard one height
+/// is one shade from end to end (grey wedges stood at its ends, and on maple a pale plate),
+/// and along the rim's foot the shade changes without steps (it ran in a sawtooth).
+#[test]
+fn a_light_grands_boards_and_rim_are_shaded_along_their_edges() {
+    use scene::geo::v;
+    let _turn = turn();
+    scene::set_blocking(true);
+    for (finish, room, dark) in [
+        (Finish::White, Room::Stage, true),
+        (Finish::White, Room::Hall, false),
+        (Finish::Maple, Room::Stage, true),
+    ] {
+        let (img, cam) = picture(
+            &view(piano(Body::Concert, finish, 1.0, false), room, dark),
+            egui::vec2(597.0, 397.0) * 2.0,
+        );
+        // Clear of the emblem in the middle.
+        let board: Vec<f32> = (0..=56)
+            .map(|i| -56.0 + 2.0 * i as f32)
+            .filter(|x| x.abs() > 8.0)
+            .map(|x| light_at(&img, cam.p(v(x, 78.0, -2.64))))
+            .collect();
+        let (least, most) = board
+            .iter()
+            .fold((f32::MAX, 0.0f32), |(a, b), &l| (a.min(l), b.max(l)));
+        // The rim just over its foot, every half pixel along the straight of the bentside.
+        let o = scene::piano::outline(Body::Concert, 14);
+        let mut foot = Vec::new();
+        for w in o.windows(2) {
+            let ((x0, z0), (x1, z1)) = (w[0], w[1]);
+            let mid = v((x0 + x1) * 0.5, 80.0, (z0 + z1) * 0.5);
+            if (z1 - z0).abs() > 0.1
+                && cam.facing(mid, v(z1 - z0, 0.0, x0 - x1))
+                && mid.x > 0.0
+                && (-110.0..-20.0).contains(&mid.z)
+            {
+                let at = |t: f32| {
+                    let y = scene::piano::RIM_LO + 1.2;
+                    cam.p(v(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t))
+                };
+                let n = (at(0.0).distance(at(1.0)) * 2.0).ceil().max(1.0) as usize;
+                foot.extend((0..n).map(|i| light_at(&img, at(i as f32 / n as f32))));
+            }
+        }
+        // How much it goes up and down beyond what it changes over four pixels.
+        let rough = foot
+            .windows(9)
+            .map(|w| {
+                let there: f32 = w.windows(2).map(|p| (p[1] - p[0]).abs()).sum();
+                there - (w[8] - w[0]).abs()
+            })
+            .sum::<f32>()
+            / foot.len() as f32;
+        let said = format!(
+            "{finish:?} {room:?} dark {dark}: the fallboard {least:.3} to {most:.3}, the rim's \
+             foot {rough:.4} rough over {} points",
+            foot.len()
+        );
+        eprintln!("{said}");
+        assert!(foot.len() > 100, "{said}");
+        assert!(most - least < 0.05, "{said}");
+        // A wood's figure crosses the rim: only a plain finish has a smooth foot.
+        assert!(finish != Finish::White || rough < 0.02, "{said}");
+    }
+}
+
+/// A white bench's top is under white, and brighter than its front and its end: three faces,
+/// not one blown shape.
+#[test]
+fn a_white_benchs_faces_read_apart() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for (body, dz, room, dark) in [
+        (Body::Concert, 0.0, Room::Stage, true),
+        (Body::Concert, 0.0, Room::Stage, false),
+        (Body::Grand, 0.0, Room::Hall, true),
+        (Body::Upright, 9.0, Room::Stage, true),
+    ] {
+        let v = view(piano(body, Finish::White, 1.0, false), room, dark);
+        let pic = picture(&v, egui::vec2(597.0, 397.0) * 2.0);
+        let (near, far) = (70.0 + dz, 38.0 + dz);
+        let top = [
+            [-40.0, 50.0, near],
+            [40.0, 50.0, near],
+            [40.0, 50.0, far],
+            [-40.0, 50.0, far],
+        ];
+        let front = [
+            [-40.0, 44.0, near],
+            [40.0, 44.0, near],
+            [40.0, 50.0, near],
+            [-40.0, 50.0, near],
+        ];
+        let ((top, most), (front, _)) = (light_on(&pic, top), light_on(&pic, front));
+        let said = format!(
+            "{body:?} {room:?} dark {dark}: the top {top:.3}, at the most {most:.3}, the \
+             front {front:.3}"
+        );
+        eprintln!("{said}");
+        assert!(most < 0.95 && top > front + 0.03, "{said}");
+    }
+}
+
+/// The picture is drawn in bands of rows, and shows no trace of where they are cut: the same
+/// scene cut at other rows is compared pixel by pixel. (Strokes under a pixel wide came out
+/// wrong in a band's first two rows: a dotted line across a grand's soundboard.) Shared by
+/// one thread or by many, it is the same to the bit.
+#[test]
+fn a_picture_shows_no_trace_of_the_bands_it_is_drawn_in() {
+    use scene::bowed_hold::{Hold, Holder};
+    use scene::draw::{render_cut, Cut, CUT};
+    let _turn = turn();
+    scene::set_blocking(true);
+    let size = egui::vec2(597.0, 397.0) * 2.0;
+    let bowed = |instrument, hold| Subject::Bowed {
+        instrument,
+        holder: Holder::of(hold),
+    };
+    use scene::bowed::Bowed;
+    for (name, v) in [
+        (
+            "a concert grand",
+            view(
+                piano(Body::Concert, Finish::Black, 1.0, false),
+                Room::Stage,
+                true,
+            ),
+        ),
+        (
+            "a white grand",
+            view(
+                piano(Body::Grand, Finish::White, 1.0, false),
+                Room::Studio,
+                false,
+            ),
+        ),
+        ("a kit", view(kit(true), Room::Stage, true)),
+        ("a kit by day", view(kit(true), Room::Studio, false)),
+        (
+            "a cellist",
+            view(bowed(Bowed::Cello, Hold::Woman), Room::Stage, true),
+        ),
+        (
+            "a violin",
+            view(bowed(Bowed::Violin, Hold::Air), Room::Studio, false),
+        ),
+    ] {
+        let mut sc = scene::Scene::default();
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+        let mut out = egui::Context::default().run_ui(Default::default(), |ui| {
+            sc.paint(&ui.painter_at(rect), rect, &v);
+        });
+        out.textures_delta.clear();
+        let b = sc.built().expect("built");
+        let drawn = |rows: u32, spare: u32| {
+            let cut = Cut { rows, spare };
+            render_cut(&b.list, b.size, (1.0, cut), [0.05; 3], b.gloss).expect("a picture")
+        };
+        // The most any row differs on average, in levels of 255, among the first rows of a
+        // band of either cut and among the others; and the pixels that differ by more than 8.
+        let apart = |spare: u32| {
+            let (one, two) = (drawn(CUT.rows, spare), drawn(64, spare));
+            let wide = one.width() as usize * 4;
+            let (mut at, mut off, mut far) = (0.0f32, 0.0f32, 0usize);
+            let rows = one.data().chunks(wide).zip(two.data().chunks(wide));
+            for (y, (p, q)) in rows.enumerate() {
+                let mut sum = 0u32;
+                for (p, q) in p.chunks(4).zip(q.chunks(4)) {
+                    let d = p
+                        .iter()
+                        .zip(q)
+                        .map(|(a, b)| a.abs_diff(*b))
+                        .max()
+                        .unwrap_or(0);
+                    sum += u32::from(d);
+                    far += usize::from(d > 8);
+                }
+                let mean = sum as f32 * 4.0 / wide as f32;
+                let y = y as u32;
+                if y >= 64 && (y % CUT.rows < 2 || y % 64 < 2) {
+                    at = at.max(mean);
+                } else {
+                    off = off.max(mean);
+                }
+            }
+            (at, off, far as f32 * 4.0 / one.data().len() as f32)
+        };
+        let (held, bare) = (apart(CUT.spare), apart(0));
+        let said = format!(
+            "{name}: where a band begins {:.2} levels, elsewhere {:.2}, {:.3} % of the pixels \
+             by more than 8; with no spare rows {:.2}, {:.2}, {:.3} %",
+            held.0,
+            held.1,
+            held.2 * 100.0,
+            bare.0,
+            bare.1,
+            bare.2 * 100.0
+        );
+        eprintln!("{said}");
+        assert!(held.0 < 0.9 && held.0 < bare.0 * 0.35, "{said}");
+        assert!(held.2 < 0.002, "{said}");
+        let one_thread = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .expect("a pool")
+            .install(|| drawn(CUT.rows, CUT.spare));
+        assert!(
+            one_thread == drawn(CUT.rows, CUT.spare),
+            "{name}: by one thread"
+        );
     }
 }
 
