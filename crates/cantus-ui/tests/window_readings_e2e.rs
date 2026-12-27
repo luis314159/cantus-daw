@@ -79,19 +79,17 @@ fn group(r: &Rig, g: Group) -> Rect {
 }
 
 /// The clock's glass, seen: the rows of pixels its legend and its figures take, and the clear
-/// ones between and under them, in points of a bar at 100 %.
-fn glass_gaps(r: &Rig, k: f32) -> (f32, f32) {
+/// ones between and under them, in points (the bar's density changes the room round the
+/// glass, never the glass).
+fn glass_gaps(r: &Rig) -> (f32, f32) {
     let ppp = r.ctx.pixels_per_point();
     let at = group(r, Group::Position);
     let legend = r.must_in("BAR · BEAT · TICK", at);
     let canvas = r.canvas();
     let px = |v: f32| (v * ppp).round() as usize;
     // Inside the glass's edge, its corners and the shadow along its top.
-    let (left, right) = (px(at.left() + 5.0 * k), px(legend.right()));
-    let (top, foot) = (
-        px(at.center().y - 17.0 * k) + 3,
-        px(at.center().y + 17.0 * k),
-    );
+    let (left, right) = (px(at.left() + 5.0), px(legend.right()));
+    let (top, foot) = (px(at.center().y - 17.0) + 3, px(at.center().y + 17.0));
     let inked = |y: usize| {
         let mut row: Vec<[u8; 4]> = (left..right).map(|x| canvas.pixel(x, y)).collect();
         let sum = |p: &[u8; 4]| p[0] as u32 + p[1] as u32 + p[2] as u32;
@@ -108,7 +106,7 @@ fn glass_gaps(r: &Rig, k: f32) -> (f32, f32) {
         }
     }
     assert_eq!(runs.len(), 2, "the legend, then the figures: {runs:?}");
-    let points = |n: usize| n as f32 / ppp / k;
+    let points = |n: usize| n as f32 / ppp;
     (points(runs[1].0 - runs[0].1), points(foot - runs[1].1))
 }
 
@@ -121,11 +119,7 @@ fn the_clock_s_figures_stand_in_the_middle_of_clear_glass() {
         .engine
         .set_heard_for_tests(Ticks::beats(7 * 4 + 3), false);
     let faces = ClockFace::ALL;
-    let sizes = [
-        (Density::Normal, 1.0),
-        (Density::Compact, 0.85),
-        (Density::Comfortable, 1.15),
-    ];
+    let sizes = [Density::Normal, Density::Compact, Density::Comfortable];
     // The bar at every size and scale in the default theme; the other lettering and a light
     // theme at the plain one.
     let mut cases = Vec::new();
@@ -142,7 +136,7 @@ fn the_clock_s_figures_stand_in_the_middle_of_clear_glass() {
         cases.push((theme, dark, sizes[0], 1.25));
     }
     let mut failed = Vec::new();
-    for (theme, dark, (density, k), native) in cases {
+    for (theme, dark, density, native) in cases {
         wear(&mut r, theme, dark, density);
         let window = vec2(1920.0, 500.0) * native;
         r.screen = Some(Physical {
@@ -155,13 +149,13 @@ fn the_clock_s_figures_stand_in_the_middle_of_clear_glass() {
             let look = r.app.settings.look.clone();
             cantus_ui::views::owner_look::set(&mut r.app, look);
             r.idle(4);
-            let (over, under) = glass_gaps(&r, k);
+            let (over, under) = glass_gaps(&r);
             let what = format!("{theme} {density:?} at {native} {face:?}: {over:.2} / {under:.2}");
             eprintln!("{what}");
             if theme != "slate_night" || native == 1.25 {
                 r.shot(&format!("clock-{theme}-{density:?}-{face:?}"));
             }
-            let px = 1.0 / native / k;
+            let px = 1.0 / native;
             if under < 3.0 - 0.02 || (over - under).abs() > 2.0 * px + 0.01 {
                 failed.push(what);
             }
@@ -211,14 +205,18 @@ fn the_playhead_s_tab_is_whole_at_both_ends_and_no_number_lies_under_it() {
         );
         let near = (-1i32..=1).any(|d| c.pixel(((x * ppp) as i32 + d).max(0) as usize, y) == of);
         assert!(near, "{words}: its line is not at {x}");
-        // No bar number or beat's name under it.
+        // No bar number or beat's name under it: nothing there but its own figures, which
+        // are painted one by one.
         let row = Rect::from_min_max(pos2(g.left, tab.top()), pos2(g.left + g.width, g.body_top));
         let number = |t: &str| t.trim().chars().all(|c| c.is_ascii_digit() || c == '.');
-        let hit = r
+        let mut under: Vec<&Painted> = r
             .texts
             .iter()
-            .find(|p| number(&p.text) && row.contains(p.rect.center()) && p.rect.intersects(tab));
-        assert!(hit.is_none(), "{words}: {hit:?} under {tab:?}");
+            .filter(|p| number(&p.text) && row.contains(p.rect.center()) && p.rect.intersects(tab))
+            .collect();
+        under.sort_by(|a, b| a.rect.left().total_cmp(&b.rect.left()));
+        let under: String = under.iter().map(|p| p.text.as_str()).collect();
+        assert_eq!(under, words, "painted at the tab {tab:?}");
         // The bars away from it keep theirs.
         assert!(r.text("12").is_some(), "{words}: bar 12 is numbered");
     }
