@@ -117,9 +117,9 @@
   "text.readout": "#1b3fa8",
   "text.readout_secondary": "#33519f",
   "text.secondary": "#33477f",
-  "notes.selected": "#ffd333"
+  "notes.selected": "#ffd333",
+  "mixer.strip_chosen": "#fbe7a6"
  },
- "track_colour": "Band",
  "light": "talavera",
  "tracks": [
   "#c8500f",

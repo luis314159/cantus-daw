@@ -225,17 +225,25 @@ light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Thre
 1. **Selected notes: a token of their own, `notes.selected`, optional.** The mix of the tint with
    the note's colour gives olive and sage. Absent (all other themes, Aurora and Neon included) =
    worked out as today, to the bit. Present = the fill of a selected note, whatever the track.
-   Vitral `#ffd79a`, Obsidiana `#ffb04a`, Talavera `#ffd333`. See `selected-notes.png`.
-   - Its name: dark ink at 4.5:1 or more (measured 14.2 / 10.6; Talavera's `text`, 10.3).
-   - Its ring: as today. On Talavera it carries the 3:1 against the row, since yellow on cream is
-     1.3:1, so it is always drawn, at least 1 pt.
-   - Its velocity stem and head: the token on dark themes; on Talavera `accent.selection`
-     (cobalt).
+   Vitral `#ffd79a`, Obsidiana `#ffcc4d`, Talavera `#ffd333`. See `selected-notes.png`.
+   - Against every unselected note at any velocity, theme colours and `PALETTE`: 3.43 / 3.11 /
+     4.18 (`tools/themes/five/pairs.py`). Floor 3. The fill carries it, not the ring.
+   - Its name: dark ink at 4.5:1 or more.
+   - Its ring: on dark themes as today. On Talavera `accent.selection` (`#1b3fa8`), as the chosen
+     clip and strip have: 8.3:1 on the rows, 6.3:1 on the yellow. Always drawn there, at least
+     1 pt and also on the small notes (`Lod::Block` and `Speck`), because yellow on cream is 1.3:1.
+   - Its velocity stem and head: the token on dark themes; on Talavera `accent.selection`.
    - `accent.selection_tint` stays as it is everywhere.
-2. **Talavera's desk is plain porcelain with the chosen strip in yellow**, as approved. New optional
-   field `"track_colour": "Band"`: the desk's *Track colour* while the user has not chosen one. The
-   user's own choice always wins; the setting's page shows the value in use.
+2. **Talavera's chosen strip is yellow**, as approved: optional token `mixer.strip_chosen`,
+   `#fbe7a6`. Absent = today's rule. Present = the body of the chosen strip, whatever *Track
+   colour* says; its inks are worked out on it as on any body. Strips at rest keep the user's
+   *Track colour*: the yellow reads well beside the tints, so no theme default is needed. The
+   chosen track's header in the arrangement stays pale blue.
 3. **Neon's left fade is (x / 90)²**, so a sign cut by the song's end is only a trace.
+
+**Talavera's silent meters stay navy** (`meters.well` `#14307f`). The loud part, `#e2601a`, needs a
+well this dark: 3.37:1 now, 2.55 on cobalt `#1b3fa8`, 1.49 on `#4a68b8`. A lighter blue loses the
+loud part before it stops looking full, and on a pale well the yellow falls to 1.1.
 
 Aurora's fourth colour, `#dcf6ff`, is ice on purpose.
 
