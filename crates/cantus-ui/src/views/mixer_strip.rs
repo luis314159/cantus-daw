@@ -1584,20 +1584,34 @@ fn bright_head(
         ink,
     );
     let ctx = ui.ctx().clone();
-    let mut left = x + match w.num.len() {
-        1 => 14.0,
-        2 => 19.0,
-        _ => 25.0,
-    };
     let mut right = band.right() - 3.0;
     let armed = w.armed;
     if armed {
         right -= 12.0;
     }
+    let returns = w.returns && !armed && !c.frozen;
+    // r51:theme — the name whole before the return's mark («Reverb» on a 62-pt strip): the
+    // number takes no more than its own width, then the mark goes.
+    let set = x + match w.num.len() {
+        1 => 14.0,
+        2 => 19.0,
+        _ => 25.0,
+    };
+    let close = (x + 6.0 + look::width_of(&ctx, s, w.num, 9.0, W::SemiBold)).min(set);
+    let name_w = look::width_of(&ctx, s, w.name, 10.0, W::Medium);
+    let end = right
+        - if c.frozen { 14.0 } else { 0.0 }
+        - if c.vca || w.mark.governed > 0 {
+            look::width_of(&ctx, s, &v.words.vca, 8.0, W::SemiBold) + 3.0
+        } else {
+            0.0
+        };
+    let (mut left, returns) =
+        super::names::head_room(set, close, end, returns.then_some(14.0), name_w);
     if c.frozen {
         frozen(b, pos2(right - 6.0, band.center().y), ink, fill);
         right -= 14.0;
-    } else if w.returns && !armed {
+    } else if returns {
         look::glyph(
             b,
             s,

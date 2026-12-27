@@ -98,6 +98,8 @@ impl Info {
 pub struct Insert {
     pub kind: String,
     pub unit: String,
+    /// The word for a strip too narrow for either (r51:theme); empty for most.
+    pub short: String,
     pub on: bool,
     pub keyed: bool,
     /// r48:desk — the effect's family, whose colour its lamp wears (ADR 0184, board 3).
@@ -106,12 +108,13 @@ pub struct Insert {
     pub key_src: Option<usize>,
 }
 
-fn inserts_of(p: &cantus_core::Project, effects: &[EffectSlot]) -> Vec<Insert> {
+pub(super) fn inserts_of(p: &cantus_core::Project, effects: &[EffectSlot]) -> Vec<Insert> {
     effects
         .iter()
         .map(|e| Insert {
             kind: short_name(e),
             unit: crate::history_text::effect_name(e),
+            short: shortest_name(e.spec.kind),
             on: !e.bypass,
             keyed: e.sidechain.is_some(),
             family: crate::views::fx::frame::hue_of(e.spec.kind), // r48:desk
@@ -719,14 +722,14 @@ impl Desk {
                 matches!(e.kind, EdgeKind::Send { .. }) && routing::doubled(p, e.from, e.to)
             }),
         );
-        self.chain.clear();
-        self.chain
-            .extend(p.strips.iter().map(|s| chain_text(&s.effects)));
-        self.master_chain = chain_text(&p.master.effects);
         self.inserts.clear();
         self.inserts
             .extend(p.strips.iter().map(|s| inserts_of(p, &s.effects)));
         self.master_inserts = inserts_of(p, &p.master.effects);
+        self.chain.clear();
+        self.chain
+            .extend(self.inserts.iter().map(|i| super::names::full(p, i)));
+        self.master_chain = super::names::full(p, &self.master_inserts);
         // How many routes leave each strip: its output to a strip, its sends, its keys.
         self.routes_out.clear();
         self.routes_out.extend(p.strips.iter().map(|s| {
@@ -999,25 +1002,13 @@ pub fn short_name(e: &EffectSlot) -> String {
     crate::i18n::t(key)
 }
 
-/// What separates the names in a chain line: a middle dot between thin spaces, so
-/// "EQ · Comp · +1" fits a 76-pt strip.
-pub const CHAIN_SEP: &str = "\u{2009}\u{b7}\u{2009}";
-
-/// A chain in one line (the owner's answer 7): the first two inserts by their short
-/// names, then how many more — "EQ · Comp · +1"; empty without inserts.
-pub fn chain_text(effects: &[EffectSlot]) -> String {
-    let mut out = String::new();
-    for e in effects.iter().take(2) {
-        if !out.is_empty() {
-            out.push_str(CHAIN_SEP);
-        }
-        out.push_str(&short_name(e));
+/// r51:theme — the word a 62-pt strip says where neither the kind nor the unit's name fits
+/// whole; empty where one always does.
+fn shortest_name(kind: cantus_core::EffectKind) -> String {
+    match kind {
+        cantus_core::EffectKind::Reference => crate::i18n::t("mixer.chain.comparatio.short"),
+        _ => String::new(),
     }
-    if effects.len() > 2 {
-        out.push_str(CHAIN_SEP);
-        out.push_str(&format!("+{}", effects.len() - 2));
-    }
-    out
 }
 
 /// r51:desk — the desk shares the window with the arrangement: the arrangement was drawn
@@ -1152,8 +1143,8 @@ mod tests {
         d.refresh(&a);
         assert_eq!(
             d.chain(Some(0)),
-            format!("EQ{CHAIN_SEP}Comp{CHAIN_SEP}+1"),
-            "the owner's example"
+            "EQ \u{b7} Comp \u{b7} Limit",
+            "the whole chain, for the tip"
         );
         assert_eq!(d.chain(Some(1)), "");
     }

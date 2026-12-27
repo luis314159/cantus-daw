@@ -9,6 +9,7 @@ use super::desk::Insert;
 use super::layout::{Row, WidthMode};
 use super::look::{self, law, Bars, Pal, W};
 use super::menu::Menu;
+use super::names;
 use super::strip::{knob_input, pid, sense, touch, DeskMod, Part, Pass, Snap};
 use super::MixerView;
 use crate::app::CantusApp;
@@ -121,15 +122,13 @@ pub(super) fn inserts(
             lamp(b, s, p, pos2(x0 + k as f32 * 7.0, a + 6.0), ins, quiet);
         }
     } else if pass.fit.folded {
-        v.buf.clear();
-        for ins in list.iter().filter(|i| i.on) {
-            if !v.buf.is_empty() {
-                v.buf.push_str(" \u{b7} ");
-            }
-            v.buf.push_str(&ins.kind);
-        }
+        // r51:theme — the first name whole, and what follows it whole or not at all.
         let ink = if quiet { p.ink4 } else { p.ink3 };
-        let buf = std::mem::take(&mut v.buf);
+        let mut buf = std::mem::take(&mut v.buf);
+        let room = names::folded(c.w);
+        names::line(list, room, &mut buf, |w| {
+            look::width_of(ui.ctx(), s, w, 10.0, W::Regular)
+        });
         look::say(
             b,
             s,
@@ -137,7 +136,7 @@ pub(super) fn inserts(
             c.cx(),
             a + 11.0,
             Align2::CENTER_BOTTOM,
-            c.w - 8.0,
+            room,
             10.0,
             W::Regular,
             ink,
@@ -180,16 +179,24 @@ pub(super) fn inserts(
                 } else {
                     look::width_of(ui.ctx(), s, src_name, 10.0, W::Regular).min(40.0) + 4.0
                 };
-                // (A docked Large's column runs to the strip's edge: «Comprimo» at 124.)
-                let edge = if pass.beside() { 7.0 } else { 12.0 };
-                let room = r.width() - edge - if ins.keyed { 12.0 + src_w } else { 0.0 };
+                // r51:theme — the name whole before the key, and the key before the strip it
+                // listens to; the tip has them all.
+                let (room, key_w) = names::listed(c.w, pass.beside());
                 let long = |w: &str| look::width_of(ui.ctx(), s, w, size, W::Regular);
-                let label = if large || (named && long(&ins.unit) <= room) {
-                    &ins.unit
+                let extras = [key_w, src_w];
+                let after = &extras[..match (ins.keyed, src_w > 0.0) {
+                    (false, _) => 0,
+                    (true, false) => 1,
+                    (true, true) => 2,
+                }];
+                let (label, kept) = names::row(&ins.forms(large || named), room, after, long);
+                let room = room - after[..kept].iter().sum::<f32>();
+                let (src_name, src_w) = if kept < 2 {
+                    ("", 0.0)
                 } else {
-                    &ins.kind
+                    (src_name, src_w)
                 };
-                if pass.beside() && pass.roomy() && !ins.keyed && *label != ins.kind {
+                if pass.beside() && pass.roomy() && !ins.keyed && label != ins.kind {
                     // And its kind at the column's end, where both fit.
                     let kw = long(&ins.kind);
                     if long(label) + 8.0 + kw <= room {
@@ -219,7 +226,7 @@ pub(super) fn inserts(
                     W::Regular,
                     ink,
                 );
-                if ins.keyed {
+                if kept > 0 {
                     // The key: "← Kick" on hover, and the source strip lit.
                     let kc = pos2(r.right() - 9.0 - src_w, cy);
                     let kr = Rect::from_center_size(kc, vec2(14.0, 14.0));

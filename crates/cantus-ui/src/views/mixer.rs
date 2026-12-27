@@ -85,6 +85,8 @@ mod menu;
 mod meters;
 #[path = "mixer_mixknob.rs"]
 pub mod mixknob; // r45:looks — the insert row's mix knob (ADR 0177 §1)
+#[path = "mixer_names.rs"]
+mod names; // r51:theme — an insert's name whole on every width
 #[path = "mixer_paint.rs"]
 mod paint;
 #[path = "mixer_parts.rs"]

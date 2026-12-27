@@ -59,6 +59,14 @@ their EQ and their sends.
    strip's another (`MixerStrip::muted`), and a strip whose tracks were all muted showed nothing. Its
    M is now outlined in the mute's colour, with its words; filled is still the strip's own. In both
    mixers: a mark that only one of them had would be false in the other.
+11. **An insert's name is whole at every width that says it** (`mixer_names.rs`, over measured
+   widths; the review of the five themes). What follows it goes whole, the last first: on the folded
+   line the next names, on a listed row the strip its key listens to and then the key. A kind too
+   long for the strip gives its place to the unit's own name («Compresor de bus», *Vinculum*), and
+   where neither fits to a short word (one: «Ref», for *Reference* at 62 pt). The tip has the whole
+   chain, each insert by its kind. In a head, the number keeps to its own width and a return's mark
+   goes before the strip's name is cut. A plug-in's name and a strip's are free text: one too long
+   even alone ends in the ellipsis.
 
 ## Consequences
 
@@ -82,4 +90,7 @@ their EQ and their sends.
   the mixer on its own; every control hit where it is drawn at the six widths and three heights;
   a frame's cost beside today's Compact desk, the two in turn (30 runs on a loaded PC: 1.15 times
   with nine tracks at 124 pt, held under 1.20; the same with sixty, held under 1.10).
+- `mixer_names_tests.rs`: every effect at each width, in both languages and the four faces;
+  `tests/mixer_names_e2e.rs`: the same on the docked desk at 62 and 168 pt, folded and listed, and
+  the tip.
 - `tests/slate_window_golden.rs`: the maximised mixer did not move by a pixel.
