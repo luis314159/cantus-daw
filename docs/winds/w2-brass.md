@@ -5678,9 +5678,13 @@ uses one seed, fixed by a rule rather than by listening: the lowest seed of 13-1
 cells are F2 ff, F2 mf, B-flat 2 mf, D3 pp, G3 ff, C4 pp, F4 ff and B-flat 4 ff.
 
 **Each trial:**
-1. The real note: the listener's pair take, the anechoic one where there is one, else the first.
+1. The real note: the real take at the same note and dynamic. That is the Iowa anechoic segment where
+   one exists, the listener's preferred source, else TinySOL.
+   - *Corrected before the page exists:* the first text said "the listener's pair take". A listener
+     cell spans plus or minus a semitone, and for C4 pp its pair take is a B3.
 2. Then A and B, v92r13 and v93r13 in an order drawn at random.
-3. The three are level-matched by RMS.
+3. The three are level-matched as on the round 32 page: from 80 ms before the onset, the held note
+   0.5-1.5 s after the onset at -26 LUFS.
 4. The answers are "A is closer to the real", "B is closer" or "no difference".
 
 The key stays out of the page source and in the scratch notes only. The page is in Spanish, with a
