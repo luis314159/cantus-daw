@@ -71,7 +71,7 @@ edge; `clamp(v, lo, hi)`.
 | obsidiana | k = clamp(h / 349, 0.8, 1.6) | top right: right end at R, top at V's top | leftwards, every 678 k | x / 60 |
 | talavera | k = clamp(h / 349, 1, 1.5) | top right | both ways, every 96 k | see below |
 | aurora | height = h | top right, cropped at the left | no | (x / 120)^1.3 |
-| neon | k = clamp(min(h / 349, w / 560), 0.7, 2) | right at R; the kerb, 217.3 k down the picture, at 0.485 h | no | x / 60 |
+| neon | k = clamp(min(h / 349, w / 560), 0.7, 2) | right at R; the kerb, 217.3 k down the picture, at 0.485 h | no | (x / 90)² |
 
 Fades are clamped to 0..1. Straight vertex steps are enough: eight columns across the fade.
 
@@ -216,6 +216,28 @@ Lines as of 9cdd555c7, `crates/cantus-ui/src/`.
 
 2 and 3 also change today's themes slightly, for the better: the golden pictures that show a lit
 key or live reduction move on purpose.
+
+## 7. After the first real pictures (a3e78375e)
+
+Judged on the program's own pictures of the whole song, the mixer, the piano roll and Unda. The
+light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Three changes:
+
+1. **Selected notes: a token of their own, `notes.selected`, optional.** The mix of the tint with
+   the note's colour gives olive and sage. Absent (all other themes, Aurora and Neon included) =
+   worked out as today, to the bit. Present = the fill of a selected note, whatever the track.
+   Vitral `#ffd79a`, Obsidiana `#ffb04a`, Talavera `#ffd333`. See `selected-notes.png`.
+   - Its name: dark ink at 4.5:1 or more (measured 14.2 / 10.6; Talavera's `text`, 10.3).
+   - Its ring: as today. On Talavera it carries the 3:1 against the row, since yellow on cream is
+     1.3:1, so it is always drawn, at least 1 pt.
+   - Its velocity stem and head: the token on dark themes; on Talavera `accent.selection`
+     (cobalt).
+   - `accent.selection_tint` stays as it is everywhere.
+2. **Talavera's desk is plain porcelain with the chosen strip in yellow**, as approved. New optional
+   field `"track_colour": "Band"`: the desk's *Track colour* while the user has not chosen one. The
+   user's own choice always wins; the setting's page shows the value in use.
+3. **Neon's left fade is (x / 90)²**, so a sign cut by the song's end is only a trace.
+
+Aurora's fourth colour, `#dcf6ff`, is ice on purpose.
 
 ## Not verified by me
 

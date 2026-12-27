@@ -24,7 +24,7 @@ def place(n,wv,hv,e,s,ground,presence_=None):
     if n=='aurora':
         pw=3.017*hv; stamp(o,tex(n,round(pw*s),h),(wv-pw)*s,0); f=np.clip(x/120,0,1)**1.3
     if n=='neon':
-        k=clamp(min(hv/349,wv/560),.7,2); stamp(o,tex(n,round(702*k*s),round(448*k*s)),(wv-702*k)*s,(.485*hv-217.3*k)*s); f=np.clip(x/60,0,1)
+        k=clamp(min(hv/349,wv/560),.7,2); stamp(o,tex(n,round(702*k*s),round(448*k*s)),(wv-702*k)*s,(.485*hv-217.3*k)*s); f=np.clip(x/90,0,1)**2
     if n=='obsidiana':
         k=clamp(hv/349,.8,1.6); t=svg(n,round(678*k*s),round(170*k*s)); t=t[...,:3]*t[...,3:]; W_=678*k; x0=wv-W_
         while x0>-W_: stamp(o,t,x0*s,0); x0-=W_

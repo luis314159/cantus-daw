@@ -116,7 +116,8 @@
   "text.primary": "#fbf3e6",
   "text.readout": "#ffa62b",
   "text.readout_secondary": "#e08a2e",
-  "text.secondary": "#c1b9ae"
+  "text.secondary": "#c1b9ae",
+  "notes.selected": "#ffb04a"
  },
  "light": "obsidiana",
  "tracks": [
