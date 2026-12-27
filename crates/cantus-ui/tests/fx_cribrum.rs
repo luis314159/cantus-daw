@@ -217,6 +217,26 @@ fn every_factory_preset_names_real_keys_and_is_in_both_languages() {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
 }
 
+/// The synced lengths are read in the reader's language, the same words as the parameter's
+/// choices: a dotted eighth is 1/8D, in Spanish 1/8P.
+#[test]
+fn the_synced_lengths_speak_the_readers_language() {
+    use cantus_ui::i18n::{set_thread_locale, t, Locale};
+    use cantus_ui::views::fx::cribrum;
+    for (lang, dotted) in [(Locale::En, "1/8D"), (Locale::Es, "1/8P")] {
+        set_thread_locale(lang);
+        for i in 0..cantus_dsp::cribrum::modulation::DIVISIONS.len() {
+            let mut pill = String::new();
+            cribrum::div_pill(i as f32, &mut pill);
+            assert_eq!(pill, t(&format!("cribrum.div.{i}")), "{i} in {lang:?}");
+            if i == 9 {
+                assert_eq!(pill, dotted);
+            }
+        }
+    }
+    set_thread_locale(Locale::En);
+}
+
 /// Cribrum's face is its own: no other unit wears its hue and material together, and it
 /// keeps the themes' contrast promises.
 #[test]

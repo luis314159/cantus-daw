@@ -1517,7 +1517,7 @@ fn module(
             buf.push_str(" \u{b7} ");
             if l.synced {
                 let n = movement::cs_div_index(l.beats);
-                let _ = write!(buf, "{} \u{b7} {:.0} BPM", super::DIV_NAMES[n], tempo);
+                let _ = write!(buf, "{} \u{b7} {:.0} BPM", super::div_word(n), tempo);
             } else {
                 modfx::hz_pill(l.rate_hz, buf);
             }
@@ -1537,7 +1537,7 @@ fn module(
         _ => {
             let n = movement::cs_div_index(cs.curve.beats);
             let used = cs.curve.points.iter().flatten().count();
-            buf.push_str(super::DIV_NAMES[n]);
+            buf.push_str(super::div_word(n));
             buf.push_str(" \u{b7} ");
             let words = if used == 1 {
                 frame::tr("face.cribrum.point_one").to_string()

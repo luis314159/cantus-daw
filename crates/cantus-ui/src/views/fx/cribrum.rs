@@ -335,17 +335,19 @@ pub fn model_index(m: cantus_dsp::va::filter::Model) -> usize {
     MODELS.iter().position(|x| *x == m).unwrap_or(0)
 }
 
-/// The synced lengths' names, as the table lists them (`cribrum.div.{i}`): the same in
-/// every language.
-pub const DIV_NAMES: [&str; 19] = [
-    "8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8",
-    "1/16D", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "1/64",
-];
+/// The synced length `i` in the reader's language (a dotted one is D, in Spanish P): the
+/// family's note values, and the two shorter ones only Cribrum has.
+pub fn div_word(i: usize) -> &'static str {
+    match i {
+        0..=16 => super::modfx::div_word(i),
+        17 => frame::tr("cribrum.div.17"),
+        _ => frame::tr("cribrum.div.18"),
+    }
+}
 
 /// A synced length's value as its name.
 pub fn div_pill(v: f32, out: &mut String) {
-    let i = (v.round().max(0.0) as usize).min(DIV_NAMES.len() - 1);
-    out.push_str(DIV_NAMES[i]);
+    out.push_str(div_word(v.round().max(0.0) as usize));
 }
 
 /// The responses' names (`cribrum.mode.{i}`).

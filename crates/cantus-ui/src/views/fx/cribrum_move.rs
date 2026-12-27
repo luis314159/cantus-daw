@@ -364,7 +364,7 @@ fn lane_paint(ui: &egui::Ui, s: &Style, r: Rect, st: &State, tl: &[f32; 64], cs:
                     let i = cs_div_index(cs.lfo.beats);
                     let _ = std::fmt::Write::write_fmt(
                         &mut words,
-                        format_args!("{} \u{b7} {:.0} BPM", super::DIV_NAMES[i], tempo),
+                        format_args!("{} \u{b7} {:.0} BPM", super::div_word(i), tempo),
                     );
                 } else {
                     controls::write_readout(l.rate_hz, "Hz", &mut words);
@@ -433,7 +433,7 @@ fn lane_paint(ui: &egui::Ui, s: &Style, r: Rect, st: &State, tl: &[f32; 64], cs:
                 let i = cs_div_index(cs.curve.beats);
                 let _ = std::fmt::Write::write_fmt(
                     &mut words,
-                    format_args!("{} \u{b7} {:.0} BPM", super::DIV_NAMES[i], tempo),
+                    format_args!("{} \u{b7} {:.0} BPM", super::div_word(i), tempo),
                 );
             }
         }
