@@ -62,12 +62,14 @@ pub mod probe {
     thread_local! {
         static ON: RefCell<bool> = const { RefCell::new(false) };
         static ARMS: RefCell<Vec<Arm>> = const { RefCell::new(Vec::new()) };
+        static POSED: RefCell<[usize; 2]> = const { RefCell::new([0; 2]) };
     }
 
     /// Start (or stop) recording the arms drawn on this thread; clears what was kept.
     pub fn record(on: bool) {
         ON.with(|o| *o.borrow_mut() = on);
         ARMS.with(|a| a.borrow_mut().clear());
+        POSED.with(|p| *p.borrow_mut() = [0; 2]);
     }
 
     pub fn on() -> bool {
@@ -80,6 +82,19 @@ pub mod probe {
             v.retain(|x| !(x.who == a.who && x.side == a.side));
             v.push(a);
         });
+    }
+
+    /// A realistic figure's arm `side` had its corners posed and lit anew.
+    pub(super) fn count_posed(side: usize) {
+        if on() {
+            POSED.with(|p| p.borrow_mut()[side.min(1)] += 1);
+        }
+    }
+
+    /// How many times each arm (left, right) was posed and lit anew since recording began: the
+    /// realistic figures' first cost.
+    pub fn posed() -> [usize; 2] {
+        POSED.with(|p| *p.borrow())
     }
 
     /// The arms drawn since recording began (the last of each figure and side).

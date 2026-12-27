@@ -825,6 +825,94 @@ fn a_still_hand_at_high_is_drawn_in_every_frame() {
     assert_eq!(looked, 16);
 }
 
+/// An arm that holds still is not posed again: the left hand on a note with no vibrato stays as
+/// the last frame drew it, while the bow arm, which moves, is posed every frame. What does move
+/// it or change its light poses it: vibrato, another finger's note, another theme.
+///
+/// (Both arms kept their corners in one buffer, so each threw the other's away and a still left
+/// arm was posed and lit from nothing in every frame.)
+#[test]
+fn a_still_arm_is_posed_once() {
+    use cantus_core::inst::InstrumentKind;
+    use cantus_engine::EngineHandle;
+    use cantus_ui::scene::{self, figure::Quality};
+    use cantus_ui::views::inst::arcus::probe;
+    use cantus_ui::{views, welcome_project, CantusApp};
+    let _theme_turn = theme_turn();
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    views::inst::chorda::scene::hybrid::register();
+    scene::set_blocking(true);
+    const FRAMES: usize = 8;
+    // One dark, one light: another light on the arm.
+    let first = cantus_ui::theme::slate();
+    let other = cantus_ui::theme::default_light_theme();
+    assert_ne!(first.kit_tokens().dark, other.kit_tokens().dark);
+    for hold in [Hold::Woman, Hold::Man] {
+        for q in [Quality::Light, Quality::High] {
+            let ctx = egui::Context::default();
+            cantus_ui::design::install_fonts(&ctx);
+            cantus_ui::design::install_style(&ctx);
+            cantus_ui::theme::apply(&first, &ctx);
+            let mut app =
+                CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
+            app.settings.arcus_holder = Holder::of(hold);
+            app.settings.figure_quality = q;
+            app.demo_editor("arcus");
+            let t = app.inst.open.expect("an Arcus editor");
+            app.set_inst_value(t, "inst", 2.0, false);
+            views::inst::arcus::demo_feed(&mut app);
+            let mut at = 0;
+            // How often each arm was posed over the next frames.
+            let mut posed = |app: &mut CantusApp, n: usize| {
+                probe::record(true);
+                for _ in 0..n {
+                    at += 1;
+                    let input = egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            views::inst::editor_size(InstrumentKind::BowedString),
+                        )),
+                        time: Some(at as f64 / 60.0),
+                        predicted_dt: 1.0 / 60.0,
+                        ..Default::default()
+                    };
+                    let mut out = ctx.run_ui(input, |ui| views::inst::window_in(app, ui));
+                    out.textures_delta.clear();
+                }
+                let n = probe::posed();
+                probe::record(false);
+                n
+            };
+            let tell = |app: &mut CantusApp, at: usize, v: f32| {
+                app.inst.injected.as_mut().expect("the feed")[at] = v;
+            };
+            let tag = format!("{hold:?} {q:?}");
+            // A stopped note on the violin's E string; the hand glides to its place first.
+            tell(&mut app, cantus_dsp::arcus::tel::STRING, 3.0);
+            tell(&mut app, cantus_dsp::arcus::tel::KEY, 81.0);
+            posed(&mut app, 40);
+            let [left, bow] = posed(&mut app, FRAMES);
+            assert_eq!(bow, FRAMES, "{tag}: the bow arm, moving");
+            assert_eq!(left, 0, "{tag}: the left arm, still");
+
+            tell(&mut app, cantus_dsp::arcus::tel::VIBRATO, 1.0);
+            let [left, _] = posed(&mut app, FRAMES);
+            assert!(left + 1 >= FRAMES, "{tag}: rocking, posed {left} times");
+            tell(&mut app, cantus_dsp::arcus::tel::VIBRATO, 0.0);
+            posed(&mut app, 2);
+
+            tell(&mut app, cantus_dsp::arcus::tel::KEY, 85.0);
+            assert!(posed(&mut app, FRAMES)[0] >= 1, "{tag}: another note");
+            posed(&mut app, 40);
+            assert_eq!(posed(&mut app, FRAMES)[0], 0, "{tag}: still again");
+
+            cantus_ui::theme::apply(&other, &ctx);
+            assert!(posed(&mut app, 2)[0] >= 1, "{tag}: lit by another theme");
+            assert_eq!(posed(&mut app, FRAMES)[0], 0, "{tag}: and still");
+        }
+    }
+}
+
 /// The pixels of `arm`'s skin triangles on `canvas` (at `ppp`): how many, how many are
 /// skin-coloured (warm: red over green over blue, lit enough), and how many share the
 /// commonest exact colour when that colour is pure white or near black (a missing picture).

@@ -1561,6 +1561,7 @@ pub fn arm(
             fc.e.clear();
             fc.e.resize(am.n_edges, None);
             drop(fc);
+            super::probe::count_posed(s);
             arm_setup(fig, am, base, s, aim, v, held, sc, light)
         };
         // r42:arcus-polish — the tests' measure of the arm from the app's camera.
