@@ -26,7 +26,8 @@ Shared with Tremor: `modfx::Live`, `tempo_now`, `div_of`, `div_word`, and the te
 4. **The tempo while it rests** is the song's, from the transport (it was a fixed 120).
 5. **Beads and note wake at the second block** seen: the first may be an old reading left standing.
 6. **The handle holds its values unrounded** while dragged. A point is less than a cent, and today a slow
-   drag upward was rounded away and never moved. A double-click on the handle does nothing, as today.
+   drag upward was rounded away and never moved. A double-click on it sets rise and depth
+   to their defaults in one undo step (*Classic* is as it was).
 7. **Drawing means**: blurs are feathered shapes and fading rings; the dome's light is a gradient down it.
    Glow only in the dark rooms.
 8. **Modulation rings** stand at r+4 and out; they cross the printed marks, not the words.

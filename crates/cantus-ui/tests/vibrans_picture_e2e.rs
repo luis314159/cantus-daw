@@ -13,7 +13,7 @@
 //! - at the settings that crowd it every word is whole and none lies on another, in both
 //!   languages;
 //! - a knob pressed and held edits nothing; a drag is one undo step, a double-click another;
-//!   the handle sets two things in one step, and a slow drag adds up.
+//!   the handle sets two things in one step, a slow drag adds up, a double-click resets both.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 
@@ -513,6 +513,35 @@ fn the_handle_sets_two_things_in_one_step_and_a_slow_drag_adds_up() {
     assert!((3.5..=6.0).contains(&grown), "{grown} cents of 4.8");
     assert_eq!(r.get("rise"), 300.0, "straight up");
     assert_eq!(r.steps(), steps + 1);
+}
+
+#[test]
+fn a_double_click_on_the_handle_resets_both_in_one_step() {
+    let _turn = turn();
+    let mut r = ribbon(Locale::En);
+    let info = |key| EffectKind::Vibrato.param(key).unwrap().default;
+    let def = (info("rise"), info("depth"));
+    for (rise, depth) in [(300.0, 20.0), (def.0, 45.0)] {
+        r.set(&[("sync", 0.0), ("rise", rise), ("depth", depth)]);
+        r.wait(25);
+        let steps = r.steps();
+        let p = hits(&r.app).handle.center();
+        r.click(p);
+        assert_eq!(r.steps(), steps, "a click alone edits nothing");
+        r.click(p);
+        assert_eq!((r.get("rise"), r.get("depth")), def);
+        assert_eq!(r.steps(), steps + 1, "both in one step");
+        r.app.undo();
+        assert_eq!((r.get("rise"), r.get("depth")), (rise, depth));
+    }
+    // At their defaults already: nothing to undo.
+    r.set(&[("rise", def.0), ("depth", def.1)]);
+    r.wait(25);
+    let steps = r.steps();
+    let p = hits(&r.app).handle.center();
+    r.click(p);
+    r.click(p);
+    assert_eq!(r.steps(), steps, "already there");
 }
 
 /// The keys and the knobs answer where they are drawn, and stand apart.

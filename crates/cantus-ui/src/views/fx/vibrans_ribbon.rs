@@ -313,6 +313,13 @@ fn handle(
         *held = None;
         host.end_gesture();
     }
+    if resp.double_clicked() {
+        let def = |key| host.spec().kind.param(key).map_or(0.0, |i| i.default);
+        let to = [("rise", def("rise")), ("depth", def("depth"))];
+        if to.iter().any(|(key, v)| host.spec().get(key) != *v) {
+            host.set_many(&to, "cmd.vibrans_handle");
+        }
+    }
     let st = State::of(&resp, false);
     with_brush(ui.painter(), |b| {
         b.dot(at, 8.5 * k, with_alpha(p.wave, 0.28));
