@@ -638,5 +638,7 @@ pub fn demo_feed(app: &mut CantusApp) {
     t[tel::STICK] = 1.0;
     t[tel::FMIN] = 0.5;
     t[tel::FMAX] = 2.1;
+    t[tel::ASKED] = 0.6;
+    t[tel::CONTACT] = 1.0;
     app.inst.injected = Some(t);
 }

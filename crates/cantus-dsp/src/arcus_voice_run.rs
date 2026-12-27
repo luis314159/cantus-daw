@@ -49,6 +49,37 @@ impl Voice {
         base.clamp(0.0, 1.0)
     }
 
+    /// For the telemetry: the dynamic asked now, the contact as `bow.pos` counts it (×; 0 with
+    /// no bow), and what of the playing takes a knob's place in them (`tel::BY_*`).
+    pub fn in_force(&self, sh: &Shared) -> (f32, f32, u32) {
+        use super::super::{tel, DynSource, VibSource};
+        let s = sh.s;
+        let bowed = self.tech.is_bowed();
+        let press_vib = s.vib_src == VibSource::MpePressure;
+        let press = self.has_press && s.mpe_press > 0.0 && !press_vib;
+        let pedal = s.dyn_src == DynSource::Auto && sh.ctl.expression < 1.0;
+        let vibrato = match s.vib_src {
+            VibSource::Auto => false,
+            VibSource::MpePressure => self.has_press,
+            _ => sh.ctl.vibrato.is_some(),
+        };
+        let slide = bowed && s.mpe_slide > 0.0 && self.slide != 0.5;
+        let over = [
+            (sh.ctl.dynamic.is_some(), tel::BY_CONTROLLER),
+            (press, tel::BY_PRESSURE),
+            (pedal, tel::BY_PEDAL),
+            (vibrato, tel::BY_VIBRATO),
+            (slide, tel::BY_SLIDE),
+        ];
+        let over = over.iter().map(|(on, by)| u32::from(*on) * by).sum();
+        let contact = if bowed {
+            math::exp2(-0.5 * self.contact(sh))
+        } else {
+            0.0
+        };
+        (self.dynamic_target(sh), contact, over)
+    }
+
     /// The contact point now: the knob's, and MPE's slide around it.
     pub(super) fn contact(&self, sh: &Shared) -> f32 {
         (sh.s.bow_pos + (self.slide - 0.5) * 2.0 * sh.s.mpe_slide).clamp(-1.0, 1.0)

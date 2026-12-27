@@ -22,6 +22,10 @@
 //! - A click places the bow's point on the diagram and the pluck's on its string, one step
 //!   each; on the scene a click moves nothing, and nowhere does the button held in place. A
 //!   double-click is one undo step wherever it lands, its first click in it.
+//! - Where the playing takes a knob's place — the velocity, a controller, the pedal, a slide —
+//!   its dot stands at the value the engine bows with, and the help line says what gives it.
+//! - Two modulations' rings round a knob stand 4 board points clear of every word, in both
+//!   languages.
 //! - *Classic* is chosen from the ⋯ menu and kept in the settings, and back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
@@ -363,6 +367,28 @@ impl Rig {
         }
         self.frame(vec![egui::Event::PointerGone]);
         out
+    }
+
+    /// Controller `cc` at `value` from a keyboard, to the track chosen, by the engine's
+    /// messages (a handle with no device has no port's queue).
+    fn controller(&mut self, cc: u8, value: u8) {
+        let ev = cantus_engine::MidiEvent {
+            status: 0xB0,
+            data1: cc,
+            data2: value,
+        };
+        let midi = cantus_engine::EngineMessage::Midi(ev);
+        self.app.engine.send(midi);
+        self.idle(6);
+    }
+
+    /// What the help line says of the value under the pointer at `at`.
+    fn told(&mut self, at: egui::Pos2) -> String {
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        self.idle(2);
+        let said = cantus_ui::kit::hint::read(&self.ctx, |h| h.map(|h| h.value.clone()));
+        self.frame(vec![egui::Event::PointerGone]);
+        said.unwrap_or_default().replace('\u{a0}', " ")
     }
 
     fn view(&self) -> Option<&str> {
@@ -1309,4 +1335,198 @@ fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
         .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
     r.click(at);
     r.idle(3);
+}
+
+/// The playing takes a knob's place and the knob says so, with a real note and a keyboard's
+/// controllers through the engine: the dot stands at the value the engine bows with, and the
+/// help line says what gives it, in both languages. At rest there is no dot.
+#[test]
+fn a_knob_the_playing_takes_the_place_of_shows_what_is_in_force() {
+    use cantus_ui::i18n::{set_thread_locale, Locale};
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.app.select_track(r.track);
+    let live = |r: &Rig, key: &str| {
+        let all = &r.hits().live;
+        all.iter().find(|(k, _)| k == key).map(|(_, v)| *v)
+    };
+    let is = |r: &Rig, key: &str, want: f32, what: &str| {
+        let v = live(r, key).unwrap_or_else(|| panic!("{what}: no dot on {key}"));
+        assert!((v - want).abs() < 6e-3, "{what}: {v}, not {want}");
+    };
+    let dynamic = |r: &Rig| r.control("dyn").center();
+
+    // At rest no dot, and the help line already says who sets the dynamic by default.
+    r.set("dyn", 0.6);
+    assert_eq!(r.hits().live, Vec::new(), "at rest");
+    let at = dynamic(&r);
+    let said = r.told(at);
+    assert!(said.contains("velocity sets it, not the knob"), "{said}");
+    assert!(!said.contains("Sounding"), "{said}");
+
+    // The knob's own: nothing takes its place, so no dot under a note either.
+    r.set("vel.dyn", 0.0);
+    r.play(57, 100);
+    r.idle(6);
+    assert_eq!(r.hits().live, Vec::new(), "the knob plays");
+    // The velocity's share.
+    r.set("vel.dyn", 1.0);
+    r.idle(6);
+    is(&r, "dyn", r.tele(tel::ASKED), "what the engine says");
+    is(&r, "dyn", 100.0 / 127.0, "the velocity");
+    let said = r.told(at);
+    assert!(said.contains("Sounding at 79"), "{said}");
+    r.set("vel.dyn", 0.5);
+    r.idle(6);
+    let said = r.told(at);
+    assert!(said.contains("50 % of it is the notes"), "{said}");
+
+    // The mod wheel, then the pedal over it.
+    r.controller(1, 32);
+    is(&r, "dyn", 32.0 / 127.0, "the mod wheel");
+    r.controller(11, 64);
+    is(&r, "dyn", 32.0 / 127.0 * 64.0 / 127.0, "the pedal");
+    for (lang, by, pedal) in [
+        (Locale::En, "A controller holds", "expression pedal (CC11)"),
+        (
+            Locale::Es,
+            "Un controlador lleva la din\u{e1}mica",
+            "pedal de expresi\u{f3}n (CC11)",
+        ),
+    ] {
+        set_thread_locale(lang);
+        r.idle(2);
+        let said = r.told(at);
+        assert!(said.contains(by) && said.contains(pedal), "{said}");
+    }
+    set_thread_locale(Locale::En);
+    // The vibrato's own controller brings it in at once.
+    assert_eq!(live(&r, "vib.delay"), None);
+    r.set("vib.delay", 400.0);
+    r.controller(21, 100);
+    is(&r, "vib.delay", 0.0, "the vibrato's controller");
+    let said = r.told(r.control("vib.delay").center());
+    assert!(said.contains("comes in with no delay"), "{said}");
+    r.stop(57);
+    assert_eq!(r.hits().live, Vec::new(), "at rest again");
+
+    // A finger's slide on the key, as the engine reports it.
+    let mut t = r.app.inst_telemetry();
+    t[0] = 1.0;
+    t[tel::ALIVE] = 1.0;
+    t[tel::KEY] = 57.0;
+    t[tel::ASKED] = 0.6;
+    t[tel::CONTACT] = 1.3;
+    t[tel::OVER] = tel::BY_SLIDE as f32;
+    r.app.inst.injected = Some(t);
+    r.idle(3);
+    is(&r, "bow.pos", 1.3, "the slide");
+    let said = r.told(r.control("bow.pos").center());
+    assert!(said.contains("slide on the key"), "{said}");
+}
+
+/// Two modulations on a knob draw two rings round it, whole when they carry it from end to
+/// end: none comes within 4 board points of any word, in either language.
+#[test]
+fn two_modulations_rings_stand_clear_of_every_word() {
+    use cantus_core::inst::modulation::SLOTS;
+    use cantus_ui::i18n::{set_thread_locale, Locale};
+    type Ink = Vec<(egui::Pos2, egui::Color32)>;
+    fn walk(s: &egui::Shape, clip: egui::Rect, out: &mut Ink) {
+        match s {
+            egui::Shape::Mesh(m) => out.extend(
+                m.vertices
+                    .iter()
+                    .filter(|v| clip.contains(v.pos))
+                    .map(|v| (v.pos, v.color)),
+            ),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, out)),
+            _ => {}
+        }
+    }
+    fn ink(r: &mut Rig) -> Ink {
+        let mut out = Ink::new();
+        for s in r.shapes(Vec::new(), egui::Modifiers::NONE) {
+            walk(&s.shape, s.clip_rect, &mut out);
+        }
+        out
+    }
+    let _turn = turn();
+    let mut r = Rig::new();
+    let kind = InstrumentKind::BowedString;
+    let keys: Vec<String> = r
+        .names()
+        .into_iter()
+        .filter(|n| kind.param(n).is_some() && kind.modulatable(n) && r.hits().value(n).is_some())
+        .collect();
+    for key in [
+        "dyn",
+        "bow.pos",
+        "bow.force",
+        "bow.speed",
+        "vib.rate",
+        "gain",
+    ] {
+        assert!(keys.iter().any(|k| k == key), "{key} in {keys:?}");
+    }
+    let mut least = (f32::MAX, String::new());
+    for lang in [Locale::En, Locale::Es] {
+        set_thread_locale(lang);
+        for key in &keys {
+            // From the knob's foot, a depth of one: the ring is whole.
+            r.set(key, kind.param(key).unwrap().min);
+            r.idle(2);
+            let before = ink(&mut r);
+            let steps = r.steps();
+            for (slot, source) in SLOTS.iter().zip(["lfo1", "vel"]) {
+                r.app.connect_modulation(r.track, source, key);
+                r.set(slot.amt, 1.0);
+            }
+            r.idle(2);
+            // The rings: what is painted near the knob in a colour that was not there.
+            let k = r.k();
+            let cell = r.control(key);
+            let near: Vec<egui::Color32> = before
+                .iter()
+                .filter(|(at, _)| cell.expand(20.0 * k).contains(*at))
+                .map(|(_, c)| *c)
+                .collect();
+            let rings: Vec<egui::Pos2> = ink(&mut r)
+                .into_iter()
+                .filter(|(at, c)| {
+                    c.a() > 0 && cell.expand(20.0 * k).contains(*at) && !near.contains(c)
+                })
+                .map(|(at, _)| at)
+                .collect();
+            let what = format!("{lang:?} {key}");
+            assert!(
+                rings.len() > 40,
+                "{what}: two rings, {} points",
+                rings.len()
+            );
+            let ring = egui::Rect::from_points(&rings);
+            assert!(ring.width() > 36.0 * k, "{what}: whole, {ring:?}");
+            let words = r.words(egui::Rect::EVERYTHING);
+            assert!(words.len() > 20, "{what}: the face's words");
+            for (word, rect, _) in &words {
+                for at in &rings {
+                    let gap = rect.distance_to_pos(*at) / k;
+                    if gap < least.0 {
+                        least = (gap, format!("{what}: \u{ab}{word}\u{bb}"));
+                    }
+                }
+            }
+            while r.steps() > steps {
+                r.undo();
+            }
+        }
+    }
+    set_thread_locale(Locale::En);
+    println!("least: {least:?}");
+    assert!(
+        least.0 >= 4.0,
+        "{:.2} board points from {}",
+        least.0,
+        least.1
+    );
 }

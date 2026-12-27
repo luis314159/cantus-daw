@@ -183,9 +183,9 @@ fn turn(ui: &mut egui::Ui, c: &Cx<'_>, face: &mut Face, (x, y): (f32, f32), page
     }
 }
 
-/// From a macro's column: its knob's middle at 26, its name from 58, 10 clear after it.
-const KNOB: f32 = 26.0;
-const NAME: f32 = 58.0;
+/// From a macro's column: its knob's middle at 25, its name from 60, 10 clear after it.
+const KNOB: f32 = 25.0;
+const NAME: f32 = KNOB + parts::MACRO_NAME;
 const AFTER: f32 = 10.0;
 
 /// The macros' columns along `room`: even ones, as the board, while every name fits, else

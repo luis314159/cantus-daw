@@ -36,7 +36,7 @@ use cantus_core::{Command, MergeKey, NativeSpec, TrackId};
 use cantus_engine::inst::arcus::settings;
 use egui::{vec2, Align2, Pos2, Rect, Sense};
 use parts::{beside, heading, id, mono, put, sans, tw, under, wood, Cx};
-use parts::{KnobAt, SideAt, HERO, SIDE};
+use parts::{KnobAt, Playing, SideAt, HERO, SIDE};
 
 /// Arcus in the settings' unit views.
 pub const UNIT: &str = "arcus";
@@ -71,6 +71,9 @@ pub struct Hits {
     pub names: Vec<(&'static str, Rect)>,
     /// The diagram's grid as drawn: each piece of its lines, end to end.
     pub grid: Vec<[Pos2; 2]>,
+    /// The numbers whose place the playing takes now, each with the value in force: the knobs
+    /// that show the live dot for it.
+    pub live: Vec<(String, f32)>,
 }
 
 impl Default for Hits {
@@ -84,6 +87,7 @@ impl Default for Hits {
             values: Vec::new(),
             names: Vec::new(),
             grid: Vec::new(),
+            live: Vec::new(),
         }
     }
 }
@@ -166,6 +170,7 @@ pub fn view(
         p: &p,
         track,
         spec,
+        play: Playing::of(&app.inst_telemetry()),
     };
     let mut face = std::mem::take(&mut app.inst.arcus_front);
     face.hits = Hits::default();
@@ -574,9 +579,9 @@ fn bow(
     // one line, its names and its wells on another.
     let mid = y + (h - BOW) * 0.5;
     let hits = &mut face.hits;
-    // A modulated number's ring ends 9.4 out of its knob: its name and its well stand 4.6
-    // clear of it or more, and the first column's wells 6 clear of the second's rings.
-    let (a, z) = (x + 213.0, x + 326.0);
+    // Two modulations' rings end 10.6 out of a knob (`parts::RINGS`): the names and the wells
+    // stand 4.4 clear of them, and the first column's end 5 before the second's rings.
+    let (a, z) = (x + 213.0, x + 329.0);
     for (key, cx, cy, r) in [
         ("dyn", a, 55.0, HERO),
         ("bow.pos", a, 109.0, SIDE),
@@ -586,8 +591,8 @@ fn bow(
         let how = SideAt {
             at: (cx, mid + cy),
             r,
-            names: if cx == a { x + 245.0 } else { x + 355.0 },
-            room: if cx == a { 56.0 } else { 61.0 },
+            names: if cx == a { x + 246.0 } else { x + 359.0 },
+            room: if cx == a { 53.0 } else { 56.0 },
             // On the bow's own card «Speed» says it, and ends clear of the card's edge; the
             // help line says the whole name.
             word: (key == "bow.speed").then_some("arcus.bow.speed.short"),

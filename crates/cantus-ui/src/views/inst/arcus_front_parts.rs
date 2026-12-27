@@ -20,6 +20,7 @@ use crate::kit::{with_brush, Brush, Fill, State, Style};
 use crate::views::fx::board::{self as bd, Map, Words};
 use crate::views::fx::controls;
 use cantus_core::{NativeSpec, TrackId};
+use cantus_dsp::arcus::tel;
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense, Vec2};
 
 /// What every part of the face is drawn with.
@@ -30,6 +31,44 @@ pub(super) struct Cx<'a> {
     pub p: &'a ArcusInk,
     pub track: TrackId,
     pub spec: &'a NativeSpec,
+    pub play: Playing,
+}
+
+/// What the note sounding plays with where the playing takes a knob's place: the engine's own
+/// reading of its newest voice (`tel::ASKED` …); nothing at rest.
+#[derive(Copy, Clone, Debug, Default)]
+pub(super) struct Playing {
+    dynamic: Option<f32>,
+    contact: Option<f32>,
+    over: u32,
+}
+
+impl Playing {
+    pub fn of(tele: &cantus_engine::Telemetry) -> Playing {
+        if tele[tel::ALIVE] < 0.5 || tele[tel::KEY] < 0.0 || tele[0] < 0.5 {
+            return Playing::default();
+        }
+        Playing {
+            dynamic: Some(tele[tel::ASKED]),
+            contact: Some(tele[tel::CONTACT]).filter(|x| *x > 0.0),
+            over: tele[tel::OVER] as u32,
+        }
+    }
+
+    fn by(&self, what: u32) -> bool {
+        self.over & what != 0
+    }
+
+    /// The value in force for the number `key`, where the playing may take its place.
+    fn value(&self, key: &str) -> Option<f32> {
+        match key {
+            "dyn" => self.dynamic,
+            "bow.pos" => self.contact,
+            // Under a controller the vibrato comes in at once.
+            "vib.delay" => self.by(tel::BY_VIBRATO).then_some(0.0),
+            _ => None,
+        }
+    }
 }
 
 // ---- words ---------------------------------------------------------------------------------
@@ -326,7 +365,7 @@ pub(super) fn number(
     let mut rings = crate::views::inst::frame::rings_for(spec, key, s);
     let mut mod_rings = [(0.0, Color32::TRANSPARENT); crate::views::modulator::MAX_RINGS];
     let range = (min, max, log);
-    let w = crate::views::inst::frame::wire(app, track, key, &mut v, range, s, &mut mod_rings);
+    let mut w = crate::views::inst::frame::wire(app, track, key, &mut v, range, s, &mut mod_rings);
     rings.extend_from_slice(&mod_rings[..w.n]);
     let name = ctl.name.map_or_else(|| t(info.label_key), str::to_string);
     // A macro keeps 0 … 1 with no unit: it is read, and typed, as a percentage.
@@ -340,6 +379,24 @@ pub(super) fn number(
     };
     let mut text = String::new();
     fmt(v, &mut text);
+    // Where the playing takes the knob's place, the dot every modulated knob has stands at the
+    // value in force.
+    let turn = |x: f32| {
+        let x = x.clamp(min, max);
+        if log {
+            (x / min).ln() / (max / min).ln()
+        } else {
+            (x - min) / (max - min)
+        }
+    };
+    let force = c.play.value(key).filter(|_| w.on);
+    let force = force.filter(|x| (turn(*x) - turn(v)).abs() > 0.01);
+    let mut sounding = String::new();
+    if let Some(x) = force {
+        w.offer.live = Some(turn(x));
+        hits.live.push((key.to_string(), x));
+        fmt(x, &mut sounding);
+    }
     let mut cell = controls::Cell::new(v.clamp(min, max), min..=max, def.clamp(min, max))
         .log(log)
         .name(&name)
@@ -387,7 +444,12 @@ pub(super) fn number(
             app.connect_modulation(track, *src, key);
         }
     }
-    if let Some(tip) = ctl.tip.filter(|_| out.resp.hovered()) {
+    let why = out
+        .resp
+        .hovered()
+        .then(|| playing_tip(c, key, &sounding))
+        .flatten();
+    if let Some(tip) = ctl.tip.or(why.as_deref()).filter(|_| out.resp.hovered()) {
         hint::set_text(ui.ctx(), &name, &format!("{text}. {tip}"), Caps::PARAM);
         automate::hint_drive(ui.ctx(), offer);
     }
@@ -410,6 +472,47 @@ fn idle_tip(c: &Cx<'_>, key: &str) -> Option<String> {
     }
 }
 
+/// What the help line says of a number the playing takes the place of: the value in force
+/// (`now`, empty where the knob's own is) and what gives it. The velocity's share is a
+/// setting, so it is said at rest too.
+fn playing_tip(c: &Cx<'_>, key: &str, now: &str) -> Option<String> {
+    use crate::i18n::tf;
+    let play = &c.play;
+    let why = match key {
+        "dyn" => {
+            let share = c.spec.get("vel.dyn");
+            let by = if play.by(tel::BY_PRESSURE) {
+                t("face.arcus.tip.dyn_pressure")
+            } else if play.by(tel::BY_CONTROLLER) {
+                t("face.arcus.tip.dyn_controller")
+            } else if share > 0.995 {
+                t("face.arcus.tip.dyn_velocity")
+            } else if share > 0.005 {
+                let share = format!("{:.0}", share * 100.0);
+                tf("face.arcus.tip.dyn_velocity_part", &[("share", &share)])
+            } else {
+                String::new()
+            };
+            if play.by(tel::BY_PEDAL) {
+                let pedal = t("face.arcus.tip.dyn_pedal");
+                format!("{by} {pedal}").trim_start().to_string()
+            } else {
+                by
+            }
+        }
+        "bow.pos" if play.by(tel::BY_SLIDE) => t("face.arcus.tip.pos_slide"),
+        "vib.delay" if play.by(tel::BY_VIBRATO) => t("face.arcus.tip.vib_controller"),
+        _ => String::new(),
+    };
+    let now = if now.is_empty() {
+        String::new()
+    } else {
+        tf("face.arcus.tip.now", &[("value", &now)])
+    };
+    let tip = format!("{now} {why}").trim().to_string();
+    (!tip.is_empty()).then_some(tip)
+}
+
 /// How a knob is drawn: its radius, its well's least width, its name's room.
 #[derive(Copy, Clone)]
 pub(super) struct KnobAt {
@@ -425,12 +528,31 @@ fn name_words(p: &ArcusInk) -> Words {
     wd
 }
 
-/// The modulation's rings round a knob of `r` points at `c`, and its focus, at the board's
-/// scale: the kit's are the interface's, and in a window shrunk to the screen they ran over
-/// the names. Two rings end 12 points out of the knob, clear of its name.
+/// How far out of a knob two modulations' rings end, and how far from them its name stands at
+/// least, board points.
+const RINGS: f32 = 10.6;
+const CLEAR: f32 = 4.4;
+
+/// The modulation's rings round a knob of `r` points at `c`, the dot of the value in force and
+/// the focus, at the board's scale: the kit's are the interface's, and in a window shrunk to
+/// the screen they ran over the names. The rings are fine, so two of them ([`RINGS`]) leave
+/// the name its room.
 fn marks(b: &mut Brush, c: &Cx<'_>, (at, r): (Pos2, f32), s: &Style, st: State, l: &CellLook<'_>) {
     let k = c.m.k;
-    bd::marks(b, at, r + 6.2 * k, &s.scaled(0.8 * k), st, l);
+    let (r, fine) = (r + 5.7 * k, s.scaled(0.7 * k));
+    if let Some(look) = bd::look(l) {
+        crate::kit::knob::paint_rings(b, at, &fine, st, look, r);
+        crate::kit::knob::paint_live(b, at, &fine, st, look, r + 1.9 * k, 2.1 * k);
+    }
+    if st.focused {
+        let rr = r + 4.3 * k;
+        crate::kit::focus_ring(
+            b,
+            Rect::from_center_size(at, Vec2::splat(2.0 * rr)),
+            rr,
+            &fine,
+        );
+    }
 }
 
 /// The cell `rect` with the face's knob at `at` (screen, radius `rr`) and its value in
@@ -465,6 +587,9 @@ fn shown(
     number(app, ui, c, hits, ctl);
 }
 
+/// From a macro's knob's middle to its name and its value beside it: clear of two rings.
+pub(super) const MACRO_NAME: f32 = 20.0 + RINGS + CLEAR;
+
 /// A macro of the bands: the face's knob at (`cx`, `cy`), its value beside it under the
 /// name the band writes there; `said` is that name. The cell holds both (the kit cuts what a
 /// cell paints outside it), so the band puts the name, the macro's source, over it.
@@ -479,7 +604,7 @@ pub(super) fn macro_knob(
     const R: f32 = 20.0;
     /// The cell, from the knob's scale to its value's end, and its height; the knob's middle
     /// in it.
-    const CELL: (f32, f32) = (98.0, 56.0);
+    const CELL: (f32, f32) = (101.0, 56.0);
     const MID: f32 = 28.0;
     let k = c.m.k;
     let paint = |b: &mut Brush, _: Rect, s: &Style, st: State, l: &CellLook<'_>| {
@@ -492,7 +617,7 @@ pub(super) fn macro_knob(
             b,
             c,
             value,
-            (cx + 32.0, cy + 13.0),
+            (cx + MACRO_NAME, cy + 13.0),
             Align2::LEFT_CENTER,
             &minus(l.value),
         );
@@ -500,7 +625,7 @@ pub(super) fn macro_knob(
     // It is typed where it is read, beside the knob.
     fn typed(r: Rect, _: &Style) -> Rect {
         let k = r.height() / CELL.1;
-        let min = pos2(r.left() + (MID + 30.0) * k, r.center().y);
+        let min = pos2(r.left() + (MID + MACRO_NAME - 2.0) * k, r.center().y);
         Rect::from_min_size(min, vec2(40.0, 18.0) * k)
     }
     let ctl = Ctl {
@@ -533,10 +658,10 @@ pub(super) fn under(
     let wd = name_words(c.p);
     let word = fit_word(&ctx, c, &wd, info.label_key, how.room);
     with_brush(ui.painter(), |b| {
-        // A descender stays 3.5 clear of the default's notch over the knob.
-        put(b, c, wd, (cx, top + 10.4), Align2::CENTER_CENTER, &word);
+        // A descender stays 4 clear of two modulations' rings round the knob.
+        put(b, c, wd, (cx, top + 9.6), Align2::CENTER_CENTER, &word);
     });
-    let cy = top + 26.0 + r;
+    let cy = top + 27.0 + r;
     let mut text = String::new();
     crate::views::inst::organ::parts::readout(info.key, info.unit, c.spec.get(key), &mut text);
     let w = (value_width(&ctx, c, 12.0, &text) + 14.0).max(how.well);
