@@ -25,6 +25,8 @@ Classic, `hit_response()`, the inspector's picture and the sound are as they wer
 - **The dB lines** keep the script's order (0, +24, +12, +6, −12, −24, −6), not the sheet's.
 - **A stall longer than the ring** (128 ms at 48 kHz) leaves blank columns where it was: the engine no
   longer holds them, and the rest stays at its right time.
+- **The dimmed scale** (Crossover with the whole band) is lighter in Slate and Night and darker in Paper
+  than the board's: its figures are words, at 4.5:1 now and not 3:1.
 - **`impetus.idle`** stands on the glass only with both amounts at exactly 0 %; a reading is hidden
   within half a per cent of 0.
 - **The field's lamp** is a dim ring while the chosen strip sends nothing. The board draws it only lit.

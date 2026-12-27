@@ -17,16 +17,21 @@ use cantus_dsp::tonsor::{shape, TonsorSettings};
 use egui::{pos2, Align2, Pos2, Rect};
 use std::fmt::Write as _;
 
-/// The scope's pane, and the plot in it: its left and right, its middle, the height of full
+/// The wave's pane, and the plot in it: its left and right, its middle, the height of full
 /// scale and how far past it the wave is drawn, in full scales.
-const PANE: (f32, f32, f32, f32) = (25.0, 49.0, 655.0, 318.0);
+const PANE: (f32, f32, f32, f32) = (25.0, 49.0, 655.0, 245.0);
 const X0: f32 = 71.0;
 pub(super) const X1: f32 = 620.0;
-pub(super) const MID: f32 = 183.0;
+pub(super) const MID: f32 = 180.0;
 pub(super) const FULL: f32 = 72.0;
 const LIM: f32 = 1.36;
-/// The strip: from its zero down to its foot.
-const TOP: f32 = 301.0;
+/// Its own time's words: their baseline, and the least there is from one to the next.
+const TIMES: f32 = 290.5;
+const APART: f32 = 90.0;
+/// The strip's pane — its own, for its five seconds are not the wave's third of one — and
+/// the strip in it, from its zero down to its foot.
+const STRIP: (f32, f32, f32, f32) = (25.0, 302.0, 655.0, 65.0);
+const TOP: f32 = 309.0;
 const FOOT: f32 = 345.0;
 /// The curve's pane, its plot's corner and side, and its range, dBFS.
 const CURVE: (f32, f32, f32, f32) = (690.0, 49.0, 172.0, 172.0);
@@ -70,6 +75,7 @@ fn pane(b: &mut Brush, m: &Map, p: &TonsorInk, (x, y, w, h): (f32, f32, f32, f32
 }
 
 /// The wave and the blade over it: in, out and what was taken between them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn scope(
     b: &mut Brush,
     s: &Style,
@@ -78,6 +84,7 @@ pub(super) fn scope(
     ts: &TonsorSettings,
     wave: &Wave,
     sr: f32,
+    buf: &mut String,
 ) {
     let k = m.k;
     pane(b, m, p, PANE);
@@ -90,8 +97,7 @@ pub(super) fn scope(
         b.rect(r, Fill::Solid(with_alpha(p.red, 0.05)));
     }
     // A line every 50 ms from the right edge, and at 0, −6 and −12 dB each side.
-    let step = (X1 - X0) / (WAVE - 1) as f32;
-    let div = (0.05 * sr / PER as f32 * step).max(8.0);
+    let div = division(sr);
     let mut x = X1;
     while x >= X0 - 0.1 {
         b.vline(m.p(x, 0.0).x, y(LIM), y(-LIM), k, p.grid);
@@ -113,6 +119,7 @@ pub(super) fn scope(
         let at = (X0 - 8.0, y_of(v) + 4.0);
         axis(p).put(b, s, m, at, 36.0, Align2::RIGHT_CENTER, Src::Str(word));
     }
+    times(b, s, m, p, div, buf);
     trace(b, m, p, wave, c);
     // The blade: steel over its own shadow, on both sides; the upper one runs to its handle.
     for (v, over) in [(c, 3.0), (-c, 0.0)] {
@@ -121,6 +128,33 @@ pub(super) fn scope(
         b.hline(left, right + over * k, y(v), 1.5 * k, p.steel);
     }
     legend(b, s, m, p, ts.delta);
+}
+
+/// How wide 50 ms of the wave are at the rate `sr`, in points of the board.
+pub(super) fn division(sr: f32) -> f32 {
+    let step = (X1 - X0) / (WAVE - 1) as f32;
+    (0.05 * sr / PER as f32 * step).max(8.0)
+}
+
+/// The lines of the wave that say their time, back from now: every so many divisions, and
+/// how many of them the plot holds.
+pub(super) fn timed(div: f32) -> (usize, usize) {
+    let every = (APART / div).ceil().max(1.0);
+    (every as usize, ((X1 - X0) / (div * every)) as usize)
+}
+
+/// The wave's own time under it, on its lines: now, and how many milliseconds before.
+fn times(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, div: f32, buf: &mut String) {
+    let (every, n) = timed(div);
+    for i in 1..=n {
+        let back = i * every;
+        buf.clear();
+        let _ = write!(buf, "\u{2212}{}\u{a0}ms", back * 50);
+        let at = (X1 - back as f32 * div, TIMES);
+        axis(p).put(b, s, m, at, 80.0, Align2::CENTER_CENTER, Src::Str(buf));
+    }
+    let now = Src::Key("face.tonsor.now");
+    axis(p).put(b, s, m, (X1, TIMES), 60.0, Align2::RIGHT_CENTER, now);
 }
 
 /// The sound itself: what was taken in red, what leaves as a body of orange light with the
@@ -212,7 +246,7 @@ fn legend(b: &mut Brush, s: &Style, m: &Map, p: &TonsorInk, delta: bool) {
     }
 }
 
-/// How much was taken off over the last five seconds, hanging from its zero.
+/// How much was taken off over the last five seconds, hanging from its zero, in its own pane.
 pub(super) fn strip(
     b: &mut Brush,
     s: &Style,
@@ -222,6 +256,7 @@ pub(super) fn strip(
     buf: &mut String,
 ) {
     let k = m.k;
+    pane(b, m, p, STRIP);
     let (left, right) = (m.p(X0, 0.0).x, m.p(X1, 0.0).x);
     let range = strip.range();
     let y = |v: f32| m.p(0.0, TOP + (FOOT - TOP) * (v / range).min(1.0)).y;
@@ -251,7 +286,7 @@ pub(super) fn strip(
         b.polyline(&pts, 1.2 * k, p.cut_line);
     } else {
         let words = Words::new(11.0, p.axis).weight(Weight::Medium);
-        let at = ((X0 + X1) * 0.5, 327.0);
+        let at = ((X0 + X1) * 0.5, (TOP + FOOT) * 0.5 + 4.0);
         let key = Src::Key("tonsor.idle");
         words.put(b, s, m, at, X1 - X0 - 12.0, Align2::CENTER_CENTER, key);
     }

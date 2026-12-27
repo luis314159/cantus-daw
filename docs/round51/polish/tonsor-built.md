@@ -16,6 +16,12 @@ Classic, `transfer()`, the inspector's picture and the sound are as they were.
 
 ## What differs from the board, and why
 
+- **Two times, two panes.** The board had the wave (a third of a second) and the cut (five seconds) in
+  one frame over one axis, so the wave read as five seconds too. Each has its own pane now, and the
+  wave its own times under its lines: −300, −200, −100 ms, now (every 50 ms at 96 kHz and over). The
+  wave's middle is 3 pt higher and the strip 8 pt shorter; the board's script draws it so, its
+  pictures are from before.
+- **The chosen word in Paper** is `#733100`, not `#823700`: 4.28:1 over the twill's dark threads.
 - **The cut of now** is `max(REDUCTION, GUARD)`, as the script draws it and the strip and the meter
   need; the sheet's table says `REDUCTION` alone. One number in three places, or they contradict.
 - **Nothing cut**: the strip's half line is left out while `tonsor.idle` stands there, because it
@@ -35,6 +41,12 @@ Classic, `transfer()`, the inspector's picture and the sound are as they were.
 - **The twill in Paper**: threads up to 5/255 from the board (one tile, tinted by two tokens).
 - The badge keeps `face.tonsor.delta_badge`, as the sheet decides.
 - `face.tonsor.sample` is retired: the True peak lever now says On and Off.
+
+## The ceiling while oversampled
+
+At 2× and over with True peak off, the output passes the ceiling, and the wave shows it: only what the
+curve changes is band-limited, so the top of the band goes round the clip (+2.4 dB in the end-to-end
+test's song, a hard ceiling 18 dB into it). At 1× nothing passes it. The sound was not touched.
 
 ## Left for whoever integrates
 

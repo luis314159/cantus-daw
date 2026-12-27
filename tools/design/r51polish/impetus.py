@@ -34,15 +34,15 @@ LIME, VIOLET, BODY = "#b9f04d", "#d9a3ff", "#8d9486"
 THEMES = {
     "slate": dict(GLOW=0, VINYL=("#2b2d27", "#3a3d34", "#1a1c17"), PLATE="#34362f", EDGE="#0b0c0a", ACC="#b9f04d", SUS="#d9a3ff",
                   ACC_T="#b9f04d", SUS_T="#d9a3ff", INK="#f1f4ea", LABEL="#dfe3d6", DIM="#a8ad9e", SCALE="#e9ecdf",
-                  SCALE_DIM="#8d9284", WELL="#0b0c0a", WELL_EDGE="#000000", BTN=("#474a40", "#272922"), PIN=0.26, SHADE=0.4,
+                  SCALE_DIM="#a8ad9e", WELL="#0b0c0a", WELL_EDGE="#000000", BTN=("#474a40", "#272922"), PIN=0.26, SHADE=0.4,
                   FOOT="#24261f", SHELL_INK="#e2e5d8", SHELL_DIM="#b9beaf", SHELL_WELL="#171914", SHELL_EDGE="#0c0d0a"),
     "paper": dict(GLOW=0, VINYL=("#c9c7b0", "#dbd9c6", "#a9a78e"), PLATE="#e6e5d7", EDGE="#8c8a76", ACC="#4d7a00", SUS="#7d45b8",
                   ACC_T="#3d6400", SUS_T="#6a32a3", INK="#1c1e17", LABEL="#33362c", DIM="#585c4f", SCALE="#2b2d26",
-                  SCALE_DIM="#6f7366", WELL="#fafaf3", WELL_EDGE="#86846f", BTN=("#f7f7ee", "#d6d5c4"), PIN=0.34, SHADE=0.16,
+                  SCALE_DIM="#5a5e53", WELL="#fafaf3", WELL_EDGE="#86846f", BTN=("#f7f7ee", "#d6d5c4"), PIN=0.34, SHADE=0.16,
                   FOOT="#eeeee4", SHELL_INK="#2a2d25", SHELL_DIM="#4d5145", SHELL_WELL="#dcdbc9", SHELL_EDGE="#aeac97"),
     "night": dict(GLOW=2.2, VINYL=("#171813", "#262820", "#0b0c09"), PLATE="#22241d", EDGE="#000000", ACC="#b9f04d", SUS="#d9a3ff",
                   ACC_T="#b9f04d", SUS_T="#d9a3ff", INK="#eef1e7", LABEL="#d6dacd", DIM="#a0a596", SCALE="#e2e5d8",
-                  SCALE_DIM="#868b7d", WELL="#070806", WELL_EDGE="#000000", BTN=("#383a31", "#1c1e18"), PIN=0.20, SHADE=0.55,
+                  SCALE_DIM="#949989", WELL="#070806", WELL_EDGE="#000000", BTN=("#383a31", "#1c1e18"), PIN=0.20, SHADE=0.55,
                   FOOT="#12130f", SHELL_INK="#d6dacd", SHELL_DIM="#a6ab9b", SHELL_WELL="#0b0c09", SHELL_EDGE="#000000"),
 }
 WORDS = {
@@ -536,7 +536,7 @@ def pairs(theme):
     use(theme)
     p = mix(T.PLATE, "#ffffff", 0.05)
     return [("label / plate", T.LABEL, p, 4.5), ("dim / plate", T.DIM, p, 4.5), ("scale / plate", T.SCALE, p, 4.5),
-            ("dim scale / plate", T.SCALE_DIM, p, 3), ("value / well", T.INK, T.WELL, 4.5), ("unit / well", T.DIM, T.WELL, 4.5),
+            ("dim scale / plate", T.SCALE_DIM, p, 4.5), ("value / well", T.INK, T.WELL, 4.5), ("unit / well", T.DIM, T.WELL, 4.5),
             ("attack / well", T.ACC_T, T.WELL, 4.5), ("sustain / well", T.SUS_T, T.WELL, 4.5), ("attack arc / plate", T.ACC, p, 3),
             ("sustain arc / plate", T.SUS, p, 3), ("key / key", T.LABEL, T.BTN[0], 4.5), ("lit key", "#1a220c", mix(LIME, "#000000", .14), 4.5),
             ("glass words", G_DIM, GLASS_T, 4.5), ("violet / glass", VIOLET, GLASS_T, 4.5), ("body / glass", mix(GLASS_T, BODY, .70), GLASS_T, 3),

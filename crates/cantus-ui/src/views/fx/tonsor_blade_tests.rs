@@ -134,6 +134,22 @@ fn a_wave_on_one_side_is_drawn_there() {
 }
 
 #[test]
+fn the_wave_says_its_own_time_at_any_rate() {
+    // The plot holds 16 384 samples: a third of a second at 48 kHz, 85 ms at 192.
+    for (sr, every, n) in [
+        (44_100.0, 2, 3),
+        (48_000.0, 2, 3),
+        (96_000.0, 1, 3),
+        (192_000.0, 1, 1),
+    ] {
+        let div = scope::division(sr);
+        assert_eq!(scope::timed(div), (every, n), "{sr} Hz");
+        let points = (every * n) as f32 * 0.05 * sr / PER as f32;
+        assert!(points <= (WAVE - 1) as f32, "{sr} Hz: a time off the plot");
+    }
+}
+
+#[test]
 fn the_curve_drawn_is_the_units() {
     let ts = TonsorSettings {
         ceiling_db: -3.0,

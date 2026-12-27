@@ -441,7 +441,7 @@ pub(super) fn body_ui(
             buf,
             ..
         } = blade;
-        scope::scope(b, &s, &m, &p, ts, wave, sr);
+        scope::scope(b, &s, &m, &p, ts, wave, sr, buf);
         scope::strip(b, &s, &m, &p, strip, buf);
         scope::sheen(b, &m, &p);
         scope::curve(b, &s, &m, &p, ts, now, buf);

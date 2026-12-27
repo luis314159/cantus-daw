@@ -37,7 +37,7 @@ THEMES = {
                   RED_T="#ff7a6b", INK="#f4eee9", LABEL="#e0d5cd", DIM="#ab9e95", LEGEND="#cdbba8", LEG=0.62, WELL="#0a0908", WELL_EDGE="#000000",
                   SCALE="#c4b6aa", BTN=("#433b38", "#262120"), SHADE=0.4, BASE="#1a1716", FOOT="#1b1817",
                   SHELL_INK="#e4dbd4", SHELL_DIM="#b9ada4", SHELL_WELL="#0f0d0c", SHELL_EDGE="#0a0808"),
-    "paper": dict(GLOW=0, CARBON=("#d3cfc9", "#c9c4bd", "#dcd8d3", "#bdb7b0"), CARD="#ebe7e2", EDGE="#a39b93", ACC="#9a4704", ACC_T="#823700",
+    "paper": dict(GLOW=0, CARBON=("#d3cfc9", "#c9c4bd", "#dcd8d3", "#bdb7b0"), CARD="#ebe7e2", EDGE="#a39b93", ACC="#9a4704", ACC_T="#733100",
                   RED_T="#a8231a", INK="#1d1815", LABEL="#3a322d", DIM="#4e4640", LEGEND="#5c524b", LEG=0.85, WELL="#fbf9f6", WELL_EDGE="#8a8179",
                   SCALE="#4f463f", BTN=("#fbf9f6", "#d8d3cc"), SHADE=0.15, BASE="#cec9c3", FOOT="#efebe6",
                   SHELL_INK="#2b2622", SHELL_DIM="#4f4741", SHELL_WELL="#dbd6d0", SHELL_EDGE="#aea69e"),
@@ -266,9 +266,11 @@ def pane(s, x, y, w, h):
 
 
 def scope(s, x, y, w, h):
-    pane(s, x, y, w, h)
+    # The wave's pane and the strip's, each with its own time under it.
+    pane(s, x, y, w, 245)
+    pane(s, x, y + 253, w, h - 253)
     ax0, ax1 = x + 46, x + w - 60
-    cy, full = y + 134, 72
+    cy, full = y + 131, 72
     lim = 1.36
     Y = lambda v: cy - max(-lim, min(lim, v)) * full  # noqa: E731
     step = (ax1 - ax0) / (COLS - 1)
@@ -281,6 +283,9 @@ def scope(s, x, y, w, h):
     while xx >= ax0 - 0.1:
         s.line(xx, Y(lim), xx, Y(-lim), GRID, 1, cap="butt")
         xx -= div
+    for i in range(1, 4):
+        s.text(ax1 - 2 * i * div, y + 241.5, f"\u2212{100 * i} ms", 11, AXIS, MONO, 400, "middle")
+    s.text(ax1, y + 241.5, W.now, 11, AXIS, MONO, 400, "end")
     for v in (1, 0.5, 0.25):
         for sg in (1, -1):
             s.line(ax0, Y(sg * v), ax1, Y(sg * v), GRID, 1, cap="butt")
@@ -344,7 +349,7 @@ def scope(s, x, y, w, h):
         s.text(ax1, ly, W.div, 11, AXIS, SANS, 500, "end")
 
     # ---- the cut over the last five seconds, hanging
-    top, bot = y + 252, y + h - 22
+    top, bot = y + 260, y + h - 22
     cs = cuts()
     rng = next((v for v in (3, 6, 12, 24) if v >= max(cs)), 24)
     CY = lambda v: top + (bot - top) * min(1, v / rng)  # noqa: E731

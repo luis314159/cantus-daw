@@ -252,7 +252,7 @@ never by hand.
 | LABEL | #dfe3d6 | #d6dacd | #33362c | `label` |
 | DIM | #a8ad9e | #a0a596 | #585c4f | `dim` |
 | SCALE | #e9ecdf | #e2e5d8 | #2b2d26 | `scale` |
-| SCALE_DIM | #8d9284 | #868b7d | #6f7366 | `scale_dim` |
+| SCALE_DIM | #a8ad9e | #949989 | #5a5e53 | `scale_dim` |
 | WELL | #0b0c0a | #070806 | #fafaf3 | new |
 | WELL_EDGE | #000000 | #000000 | #86846f | `well_edge` |
 | BTN[0] | #474a40 | #383a31 | #f7f7ee | new |

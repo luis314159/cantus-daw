@@ -285,7 +285,7 @@ fn key_field(
                 label.as_str()
             };
             resp.widget_info(|| {
-                let kind = egui::WidgetType::ComboBox;
+                let kind = egui::WidgetType::Button;
                 egui::WidgetInfo::labeled(kind, true, format!("{name}: {shown}"))
             });
             if resp.clicked() {
