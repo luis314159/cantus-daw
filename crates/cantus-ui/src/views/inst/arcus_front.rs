@@ -379,7 +379,7 @@ fn instrument(
         let bar = m.r(bx, by, bw, bh);
         b.rrect(bar, 11.0 * k, Fill::Solid(mix(p.seg, p.black, deep)));
         b.rrect_stroke(bar, 11.0 * k, k, p.edge);
-        for i in 0..3 {
+        for (i, tech) in TECHNIQUES.iter().enumerate() {
             let on = i == picked.now;
             let cx = bx + (i as f32 + 0.5) * cw;
             if on {
@@ -391,7 +391,7 @@ fn instrument(
             let lit = on || picked.over == Some(i);
             let ink = if lit { p.ink } else { p.dim };
             let wd = sans(12.0, ink, on);
-            let name = word(&TECHNIQUES[i]);
+            let name = word(tech);
             let half = tw(&ctx, c, &wd, &name) * 0.5;
             mark(b, c, i, (cx - half - 12.0, by + bh * 0.5), ink);
             let at = (cx + 8.0, by + bh * 0.5 + 4.3);

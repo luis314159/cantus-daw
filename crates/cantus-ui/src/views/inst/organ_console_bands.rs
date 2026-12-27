@@ -123,6 +123,12 @@ fn columns(names: &[f32], room: f32) -> Vec<f32> {
     }
 }
 
+/// The room a macro's name has in its column, `last` the row's last one: at its size while it
+/// is no wider than this, else smaller, then cut.
+fn name_room(step: f32, last: bool) -> f32 {
+    step - 30.0 - if last { 6.0 } else { 34.0 }
+}
+
 fn macros(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, face: &mut Face, r: Board) {
     let (x, y, w, _) = r;
     let p = &c.p;
@@ -152,7 +158,7 @@ fn macros(app: &mut CantusApp, ui: &mut egui::Ui, c: &Kit<'_>, face: &mut Face, 
     let (mut cx, cy) = (x + 104.0, y + DIAL_Y);
     for (i, (macro_, said)) in page.iter().enumerate() {
         let key: &'static str = MACRO_KEYS[*macro_];
-        let room = steps[i] - 30.0 - if i + 1 < page.len() { 34.0 } else { 6.0 };
+        let room = name_room(steps[i], i + 1 == page.len());
         let fit = c.fitted(&ctx, words, Src::Str(said), room);
         with_brush(ui.painter(), |b| {
             let at = (cx + 30.0, cy - 4.0);
@@ -378,8 +384,17 @@ mod tests {
     #[test]
     fn a_long_macro_name_widens_its_column() {
         assert_eq!(columns(&[36.0, 30.0, 38.0, 50.0], 480.0), vec![120.0; 4]);
-        let wide = columns(&[36.0, 90.0, 38.0, 74.0], 480.0);
-        assert!(wide[1] > 158.0 && wide[0] < 120.0, "{wide:?}");
+        let names = [36.0, 90.0, 38.0, 74.0];
+        let wide = columns(&names, 480.0);
+        assert!(wide[1] > 150.0 && wide[0] < 120.0, "{wide:?}");
+        // Every name whole in the room `macros` writes it in, and every value («100 %»).
+        for (i, (step, name)) in wide.iter().zip(names).enumerate() {
+            let room = name_room(*step, i == 3);
+            assert!(
+                room >= f32::max(name, 37.0),
+                "{i}: {room} for {name}, {wide:?}"
+            );
+        }
         assert!(wide.iter().sum::<f32>() <= 480.1, "{wide:?}");
         let full = columns(&[150.0; 4], 480.0);
         assert!((full.iter().sum::<f32>() - 480.0).abs() < 0.1, "{full:?}");

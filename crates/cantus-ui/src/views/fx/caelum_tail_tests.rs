@@ -78,7 +78,7 @@ fn it_rests_in_silence_and_the_pause_comes_back_dark() {
     let sp = spec(&[]);
     let mut t = Tail::default();
     let mut now = 10.0;
-    let mut say = |t: &mut Tail, level: f32, frames: usize, now: &mut f64| {
+    let say = |t: &mut Tail, level: f32, frames: usize, now: &mut f64| {
         for i in 0..frames {
             *now += 1.0 / 60.0;
             // The meter never repeats itself while blocks run.

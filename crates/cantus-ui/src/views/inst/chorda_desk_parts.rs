@@ -428,6 +428,9 @@ pub(super) enum Hand<'a> {
     By(&'a dyn Fn(f32, Vec2, f32) -> f32),
 }
 
+/// How a value reads: it writes the words.
+type Fmt<'a> = &'a dyn Fn(f32, &mut String);
+
 /// One number of the instrument, drawn and moved its own way.
 pub(super) struct Ctl<'a> {
     pub key: &'a str,
@@ -442,7 +445,7 @@ pub(super) struct Ctl<'a> {
     /// What the help line says after its name and value.
     pub tip: Option<&'a str>,
     /// How its value reads (else the instrument's own readout).
-    pub format: Option<&'a dyn Fn(f32, &mut String)>,
+    pub format: Option<Fmt<'a>>,
 }
 
 /// The number `ctl` on the face: the kit's cell under its picture, its automation,

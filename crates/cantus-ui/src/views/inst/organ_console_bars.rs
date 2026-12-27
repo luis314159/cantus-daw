@@ -171,7 +171,7 @@ fn bar(b: &mut Brush, c: &Kit<'_>, cx: f32, value: f32, kind: Kind, hot: bool, f
         // Turned wood in the light: bright down its middle.
         let r = c.m.r(cx - 6.0, RAIL, 12.0, foot - RAIL);
         b.hrect(r, &[(0.0, p.shaft0), (0.5, p.shaft1), (1.0, p.shaft2)]);
-        for i in 1..=n {
+        for (i, digit) in DIGITS.iter().enumerate().take(n + 1).skip(1) {
             let top = RAIL + (n - i) as f32 * STEP;
             c.line(b, (cx - 6.0, top), (cx + 6.0, top), 0.7, p.shaft_line);
             c.put(
@@ -179,7 +179,7 @@ fn bar(b: &mut Brush, c: &Kit<'_>, cx: f32, value: f32, kind: Kind, hot: bool, f
                 mono(11.0, p.shaft_ink, false),
                 (cx, top + STEP * 0.62 + 3.5),
                 Align2::CENTER_CENTER,
-                Src::Str(DIGITS[i]),
+                Src::Str(digit),
             );
         }
     }

@@ -155,7 +155,13 @@ pub(super) fn paper(b: &mut Brush, c: &Kit<'_>, r: (f32, f32, f32, f32), fine: f
         Fill::Solid(with_alpha(p.black0, 0.45)),
     );
     c.rect(b, r, 3.0, Fill::V(p.paper, p.paper2));
-    let ink = |i: usize| if i % 4 == 0 { p.pgrid } else { p.pgrid2 };
+    let ink = |i: usize| {
+        if i.is_multiple_of(4) {
+            p.pgrid
+        } else {
+            p.pgrid2
+        }
+    };
     let mut i = 1;
     while (i as f32) * fine < w {
         let gx = x + i as f32 * fine;

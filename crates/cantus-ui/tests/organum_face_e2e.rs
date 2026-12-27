@@ -790,6 +790,97 @@ fn classic_is_chosen_from_the_menu_and_kept() {
     assert!(r.hits().board.is_positive());
 }
 
+/// The words drawn in `area`: what is painted, its size, and whether its clip shows it whole.
+fn drawn(r: &mut Rig, area: egui::Rect) -> Vec<(String, f32, bool)> {
+    fn walk(
+        s: &egui::Shape,
+        clip: egui::Rect,
+        area: egui::Rect,
+        out: &mut Vec<(String, f32, bool)>,
+    ) {
+        match s {
+            egui::Shape::Text(t) => {
+                let ink = t.visual_bounding_rect();
+                if area.contains(ink.center()) {
+                    let size = t.galley.job.sections[0].format.font_id.size;
+                    let whole = clip.expand(0.5).contains_rect(ink);
+                    out.push((t.galley.text().to_uppercase(), size, whole));
+                }
+            }
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, area, out)),
+            _ => {}
+        }
+    }
+    r.t += 1.0 / 60.0;
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+        time: Some(r.t),
+        predicted_dt: 1.0 / 60.0,
+        ..Default::default()
+    };
+    let at = r.hits().board.center();
+    let mut shapes = Vec::new();
+    let app = &mut r.app;
+    let mut full = r.ctx.run_ui(input, |ui| {
+        app.frame(ui);
+        shapes.clear();
+        if let Some(layer) = ui.ctx().layer_id_at(at) {
+            ui.ctx().graphics(|g| {
+                let list = g.get(layer).into_iter();
+                shapes.extend(list.flat_map(|l| l.all_entries().cloned()));
+            });
+        }
+    });
+    full.textures_delta.clear();
+    let mut out = Vec::new();
+    for s in &shapes {
+        walk(&s.shape, s.clip_rect, area, &mut out);
+    }
+    out
+}
+
+/// A macro's name is drawn whole and at its own size, though a longer one beside it takes
+/// room from its column: the factory's four in both languages, and a longer one typed.
+#[test]
+fn a_macro_s_name_is_neither_cut_nor_shrunk_as_the_columns_share_the_row() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    let key = |m: usize| format!("macro{m}.name");
+    let name = |r: &mut Rig, names: [&str; 4]| {
+        for (m, n) in names.iter().enumerate() {
+            let text = Some((*n).to_string());
+            r.app.set_inst_text(r.track, &key(m + 1), text);
+        }
+        r.idle(3);
+    };
+    let own: Vec<String> = (1..=4)
+        .map(|m| {
+            let spec = r.app.native_of(r.track).unwrap();
+            spec.text(&key(m))
+                .expect("the factory names it")
+                .to_string()
+        })
+        .collect();
+    let own: [&str; 4] = std::array::from_fn(|i| own[i].as_str());
+    // One letter is never made smaller: its size is a name's own.
+    name(&mut r, ["A", "B", "C", "D"]);
+    let at = r.control("src.macro1");
+    let size = drawn(&mut r, at)[0].1;
+    use cantus_ui::i18n::Locale;
+    let typed = ["Drive", "Key click", "Click", "Brilliance"];
+    for (locale, names) in [(Locale::En, own), (Locale::Es, own), (Locale::En, typed)] {
+        cantus_ui::i18n::set_thread_locale(locale);
+        name(&mut r, names);
+        for (m, stored) in names.iter().enumerate() {
+            let at = r.control(&format!("src.macro{}", m + 1));
+            let said = cantus_ui::views::inst::macro_name(stored).to_uppercase();
+            let got = drawn(&mut r, at);
+            assert_eq!(got, [(said, size, true)], "{locale:?}, macro {}", m + 1);
+        }
+    }
+    cantus_ui::i18n::set_thread_locale(Locale::En);
+}
+
 /// Open the editor's ⋯ menu by clicking its key, and click the row that says `row`.
 fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
     let header =
