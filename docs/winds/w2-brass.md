@@ -5724,6 +5724,68 @@ committed:
 Agreement is scored trial by trial (exact matches out of 8, for P1 and for P2), alongside the
 verdict.
 
+### 34.21 v96 judged on 34.14's bars: it beats v93 on the ladder, but bar 1 misses on two cells
+
+Renders: v96r1-4 and r13-16, the whole ladder. The survey covers the rule's 16 semitones on v93's own
+seeds (seeding 1, k 1-2, 2.5 s). Scratch: `v96_bars.txt`, `v96_table.txt`, `v96_sound.txt`,
+`listener-r2/listener-trombone-v96r*.txt`.
+
+**Bar 1, the swing: 21 of 23 rule cells pass, and 2 fail.**
+- **Inside the band** (10 cells): E4, F4 and F-sharp 4 ff; F4 and B-flat 4 mf; F-sharp 3, E-flat 4,
+  F4, A4 and B-flat 4 pp.
+- **Gap at least halved** (11 cells), most of them now within 5 % of the band's edge: B2 ff; G2,
+  A-flat 2, A2, E4, F-sharp 4 and A4 mf; E4, F-sharp 4, G4 and A-flat 4 pp.
+- What each factor achieves, read on the same 8 ladder seeds, follows the factor closely. Examples:
+  F4 pp x2.07 of x1.99; B-flat 4 mf x1.58 of x1.57; A-flat 4 pp x1.72 of x1.72.
+- **The two failures:**
+  - **F2 pp**, factor 1.35: the swing moves only x1.05, at every seed (x0.96-1.10). The note's wander
+    is not linear in the lip's drive there, so 33.1's assumption fails at this cell. That fits F2 pp's
+    open defect: its lip sits +107 c above the resonance.
+  - **B-flat 2 mf**, factor 0.81: the swing does respond, x0.85 paired. But on the ladder seeds v93's
+    median is 16.5, not the rule's 13.7 (n = 10 with the survey). The gap goes from 0.39 to 0.23 in
+    log, which is short of half.
+  - Read against the rule's own v93 medians instead, the verdict is the same: 21 of 23.
+- **Counts under / inside / over** (on the rule's medians; the cells outside the rule are
+  bit-identical): v93's 25 / 59 / 6 become 15 / 69 / 6. The 4 cells over are the low mf semitones,
+  now 1 %, 7 %, 23 % and 36 % over their band's edge.
+- **Correlation time**, printed but not a bar: under the band on 5 cells, against v93's 16.
+- **A lesson for the next rule:** aiming exactly at the edge leaves about half the cells just under
+  it, by the median's own noise. A later rule aims inside the edge by that noise.
+
+**Bar 2, identity: passes.** The 112 renders outside the rule are bit-identical to v93. The 56 that
+differ are exactly the 7 rule cells on the ladder (F2 pp, B-flat 2 mf, F4 pp/mf/ff, B-flat 4 pp/mf) x 8
+seeds. No slide event.
+
+**Bar 3, the gates: pass.**
+- v96 has the same 8 F2 pp bends as v93 and nothing new.
+- The survey sounds 32 of 32.
+- One loose lock, G2 mf k2 at 1.58 c, is v93's own (1.96 there). v93's A-flat 2 mf k1 loose lock (2.49)
+  goes to 1.10, under the bar.
+- The reed agent's G2 guard over the 200 saved v96 renders: 0 flagged.
+
+**Bar 4, the judgement (30.0 against v93): passes, and v96 beats v93 on both seed sets.**
+
+| | seeds 1-4 | seeds 13-16 |
+|---|---|---|
+| TinySOL median, paired | **-0.023 [-0.043, -0.002], established better** | -0.007 [-0.034, +0.021] |
+| TinySOL count | -0.25 | -0.50 |
+| Iowa median, paired | -0.040 [-0.105, +0.025] | -0.044 [-0.090, +0.001] |
+| Iowa count | -0.75 | -0.75 |
+| listener W2 failures (v93 -> v96) | 19 -> 18 | 18 -> 17 |
+
+All four paired means are below 0 and no count is higher. The listener loses two of B-flat 2 mf's
+air failures and one grain failure, and gains one bluntness failure at that cell.
+
+**Verdict (34.14, as written):** bar 1 asks for every rule cell, and it fails on 2 of 23 (F2 pp, B-flat
+2 mf). Bars 2-4 pass, and bar 4 beats v93. So by the letter v96 does not pass 34.14, and it gets no
+trials on the page unless the coordinator rules otherwise.
+
+What could be done, for the coordinator to choose, since choosing it here would be choosing after the
+result:
+- Ship v96's factors without F2 pp's. That factor does nothing measurable, and the cell's swing is
+  its own defect.
+- Keep B-flat 2 mf's factor as it is: it moved its cell the expected way.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
