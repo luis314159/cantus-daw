@@ -5582,6 +5582,46 @@ position, and the Iowa and TinySOL takes do not say which was used.
 On paper, T1's peak 2 comes out at **-199 c** re peak 4 (6th position -177; Braden measured about
 -150 on real attachments). So playing F2 at T1 would not ease our F2, and it is not proposed.
 
+### 34.18 v92 judged on 34.13's bars: undecided by the letter, better where it is established
+
+Renders: v92r1-4 and r13-16, the whole ladder (scratch `v92_bars.txt`, `v92_table.txt`,
+`listener-r2/listener-trombone-v92r*.txt`).
+
+**The part bars (all pass).**
+1. Identity: the 64 cells where no part acts are bit-identical to v93 on all 8 seeds. The 104 cells
+   that differ are exactly the 13 part cells x 8 seeds. Each part's solo cells on seeds 1-4 are
+   bit-identical to the part's own render: v86 D3 and C4 pp; v87 G3, C4, F4 and B-flat 4 ff, and F4
+   mf; v88 F2 ff and pp; v89 F2 mf and B-flat 2 mf. No slide event was needed to explain a
+   difference.
+2. Joins: B-flat 2 pp and G3 pp are clean on seeds 1-4.
+3. Gates: v92 has the same 8 failures as v93 (F2 pp bend, the open defect), in the same cells and
+   seeds; none new.
+4. The reed agent's G2 guard over the 168 saved v92 renders: 0 flagged.
+
+**The judgement against v93.**
+
+| | seeds 1-4 | seeds 13-16 |
+|---|---|---|
+| TinySOL median, paired | -0.024 [-0.108, +0.059] | -0.002 [-0.077, +0.073] |
+| TinySOL count | -0.75 | -0.50 |
+| TinySOL build | **-0.481 [-0.690, -0.272], established better** | **-0.327 [-0.559, -0.095], established better** |
+| Iowa median, paired | **+0.033** [-0.181, +0.247] | -0.031 [-0.192, +0.130] |
+| Iowa count | 0.00 | **+1.00** [-1.25, +3.25] |
+| Iowa build | -0.327, not separable | -0.442, not separable |
+| listener W2 failures (v93 -> v92) | 19 -> 3 | 18 -> 7 |
+
+Round 26's yardstick, seeds 1-4 and 13-16: v92 - v93 = **-0.072 [-0.108, -0.036], established better**.
+Per seed, the listener goes 8/4/4/3 -> 2/0/0/1 and 4/6/2/6 -> 2/2/1/2. Most of v93's failures were
+F2 ff's attack, air and bluntness and F2 mf's air and grain: these are the cells v88 and v89 fix.
+
+**Verdict (34.2 / 34.13, as written).** Nothing is established worse. But v92 does not "at least
+equal" v93 by the letter: Iowa's paired median on seeds 1-4 is +0.033, and Iowa's count on seeds
+13-16 is +1. Both are inside their intervals, and each is offset on the other seed set (Iowa median
+-0.031; count 0). So the verdict is **undecided**. It does not beat v93 either, because Iowa's mean on
+1-4 is above 0. What is established is better: the TinySOL build on both seed sets, the yardstick,
+and a listener count about four times lower (37 -> 10). The base stays v93 until the coordinator
+rules. No page for the owner.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
