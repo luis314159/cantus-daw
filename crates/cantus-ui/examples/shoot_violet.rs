@@ -19,6 +19,8 @@
 //!
 //! `--track-colour band|soft|strong` sets the desk's *Track colour* and is part of the names.
 //!
+//! `--zoom 2` draws the same window at 200 %, to look at a part of it.
+//!
 //! A theme named `<file>.json` is a theme file worn as the user's (a variant being judged,
 //! `tools/themes/variant.py`); `--map` writes `tokens-map.json`, the kit's tokens by field
 //! and key, which that tool reads.
@@ -84,6 +86,11 @@ fn main() {
         .position(|a| a == "--track-colour")
         .and_then(|i| rest.get(i + 1))
         .cloned();
+    let zoom = rest
+        .iter()
+        .position(|a| a == "--zoom")
+        .and_then(|i| rest.get(i + 1)?.parse().ok())
+        .unwrap_or(ZOOM);
     let sbs = rest.iter().any(|a| a == "--sbs");
     let only: Vec<&String> = rest
         .iter()
@@ -97,7 +104,7 @@ fn main() {
             let label = theme_label(theme);
             let of = level.as_ref().map_or(String::new(), |l| format!("-{l}"));
             let path = dir.join(format!("{case}-{label}{of}.png"));
-            window(&path, case, theme, level.as_deref());
+            window(&path, case, theme, level.as_deref(), zoom);
             println!("{}", path.display());
         }
         if sbs && themes.len() >= 2 {
@@ -119,7 +126,7 @@ fn theme_label(theme: &str) -> String {
         .map_or(theme.to_string(), |s| s.to_string_lossy().into_owned())
 }
 
-fn window(path: &Path, case: &str, theme: &str, level: Option<&str>) {
+fn window(path: &Path, case: &str, theme: &str, level: Option<&str>, zoom: f32) {
     cantus_ui::i18n::set_locale(cantus_ui::i18n::Locale::En);
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
@@ -186,7 +193,7 @@ fn window(path: &Path, case: &str, theme: &str, level: Option<&str>) {
     raster::shoot_events(
         &ctx,
         points,
-        ZOOM,
+        zoom,
         if case == "song" { 90 } else { 30 },
         Some(path),
         |f, _| {
