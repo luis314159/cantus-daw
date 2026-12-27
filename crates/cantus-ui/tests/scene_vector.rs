@@ -539,6 +539,32 @@ fn a_black_grands_fallboard_dimly_mirrors_the_keys() {
     }
 }
 
+/// The case's front board over a grand's keys is plain in every finish. (It is flat, between
+/// two square corners: lit as if it bulged, it had a bright tile over the emblem.)
+#[test]
+fn a_grands_front_board_has_no_light_of_its_own() {
+    let _turn = turn();
+    scene::set_blocking(true);
+    for finish in [
+        Finish::Black,
+        Finish::Walnut,
+        Finish::Rosewood,
+        Finish::White,
+        Finish::Maple,
+    ] {
+        let v = view(piano(Body::Concert, finish, 1.0, false), Room::Stage, true);
+        let board = [
+            [-40.0, 84.0, 0.0],
+            [40.0, 84.0, 0.0],
+            [40.0, 88.0, 0.0],
+            [-40.0, 88.0, 0.0],
+        ];
+        let (mean, most) = face_light(&v, egui::vec2(597.0, 397.0) * 2.0, board);
+        eprintln!("{finish:?}: the front board {mean:.3}, at the most {most:.3}");
+        assert!(most < mean + 0.09, "{finish:?}: {mean:.3}, {most:.3}");
+    }
+}
+
 /// The pick: every piece of the kit drawn is picked at a point of its own outline; the
 /// lid, the pair and the room pair of a piano; nothing in the empty room.
 #[test]

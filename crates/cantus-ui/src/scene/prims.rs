@@ -211,7 +211,7 @@ pub fn facet_v_bent(
     n: V3,
     ends: (V3, V3),
     // True: the light's band is the caller's to draw, after every strip of the surface
-    // ([`lacquer_band`]) — strips that reach into their neighbours would otherwise each
+    // ([`lacquer_curve`]) — strips that reach into their neighbours would otherwise each
     // cover the edge of the band before them with a dark line.
     defer_band: bool,
     g: f32,
@@ -246,19 +246,6 @@ pub fn facet_v_bent(
     c.p.poly(sp.clone(), lin(a, b, &cols), 1.0, seam);
     if lacquer && !defer_band {
         streak_band(c, q, mat, ends, sp, ends.0 == n && ends.1 == n);
-    }
-}
-
-/// The strip lights' streak across a flat lacquered face (`q`: bottom edge q0–q1, top edge
-/// q2–q3): sampled at the face's points from one side to the other, it lands as a crisp
-/// band where the reflection lines up with a light — long along the face, sharp across —
-/// as a photograph of a lacquered case shows; nothing where it does not.
-/// The light's band over the lacquered strip `q` (its normals at its edges `ends`), drawn
-/// apart from the strip (see [`facet_v_bent`]).
-pub fn lacquer_band(c: &mut Ctx, q: &[V3; 4], mat: &Mat, ends: (V3, V3)) {
-    if mat.kind == crate::kit::skin::scene::MatKind::Lacquer {
-        let sp = c.sps(q);
-        streak_band(c, q, mat, ends, sp, false);
     }
 }
 
@@ -426,6 +413,11 @@ fn held_whole<const N: usize>(tall: &mut [f32; N]) {
     }
 }
 
+/// The strip lights' streak across a flat lacquered face (`q`: bottom edge q0–q1, top edge
+/// q2–q3): sampled at the face's points from one side to the other, it lands as a crisp
+/// band where the reflection lines up with a light — long along the face, sharp across —
+/// as a photograph of a lacquered case shows; nothing where it does not.
+///
 /// `flat`: a whole face with one normal. Across a curved surface the turning normal sweeps
 /// past a tall light and draws its band; on a flat face only the way to the eye turns, a few
 /// degrees on a small one, so where it lines up the light fills it from end to end — not a

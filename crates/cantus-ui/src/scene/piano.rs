@@ -12,8 +12,8 @@ use super::piano_geo::{
     UP_LEG_X, UP_SHELF_Y, UP_SIDE, UP_TOE, UP_TOP_TH, UP_W,
 };
 use super::prims::{
-    boxy, extrude, facet, facet0, facet_flat, facet_v, facet_v_bent, lacquer_band, lacquer_curve,
-    tube, Ctx, Rib, OWN, OWN_BUTT,
+    boxy, extrude, facet, facet0, facet_flat, facet_v, facet_v_bent, lacquer_curve, tube, Ctx, Rib,
+    OWN, OWN_BUTT,
 };
 use super::Room;
 use crate::kit::skin::scene::{ink, mat, Mat, C3, FINISH_WALNUT};
@@ -847,11 +847,10 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
         .collect();
     let corner = |k: usize| (seg_n[(k + n - 1) % n] + seg_n[k]).norm();
     // A strip between two square corners is a flat board, not a part of a curve: with its
-    // corners' mean normals the front board over a black grand's keys bulged, and a narrow
-    // bright tile stood over the emblem. It has no band: under the desk's shelf, a photograph
-    // shows it black. (A wood's coat shows its band as a sheen: it stays.)
+    // corners' mean normals the front board over a grand's keys bulged, and a narrow bright
+    // tile stood over the emblem. It has no band: under the desk's shelf, a photograph shows
+    // it plain.
     let square = |k: usize| seg_n[(k + n - 1) % n].dot(seg_n[k % n]) < 0.5;
-    let black = super::light::maxc(f.albedo) < 0.1;
     let mut seen = vec![false; n];
     for k in 0..n {
         let (x0, z0) = o[k];
@@ -900,10 +899,6 @@ fn case_skin(c: &mut Ctx, o: &[(f32, f32)], f: &Mat) {
     let starts = |k: usize| seen[k % n] && (square(k) || !seen[(k + n - 1) % n]);
     for k0 in (0..n).filter(|&k| starts(k)) {
         if square(k0) && square(k0 + 1) {
-            if !black {
-                let (a, b) = (rib(k0, corner(k0)), rib(k0 + 1, corner((k0 + 1) % n)));
-                lacquer_band(c, &[a.lo, b.lo, b.hi, a.hi], f, (a.n, b.n));
-            }
             continue;
         }
         // At a square corner the wall keeps its own way of facing.
