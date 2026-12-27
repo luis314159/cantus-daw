@@ -235,11 +235,30 @@ the same reader. The meters and the crate's own reference see most of it only in
 - The guard: `crates/cantus-dsp/src/tonsor_guard.rs`, its tests beside it, `DSP_VERSION` 27 (`r51/integration` is
   already past it: the integrator renumbers), the tip's milliseconds in both languages, the manual, the
   plug-in's page and ADR 0056.
-- **It has not been compiled or run.** `tools/dynfx/tonsor_guard_mirror.py` follows its steps one by one in f32: 6e-7
-  from the study's model, and what its tests ask of the ceiling holds there.
-- To run when there is a slot: `cantus-dsp`; `cantus-engine`'s `fx_tonsor`, `fx_speculum` and `fx_contract`;
-  `cantus-plugins`; the factory presets' loudness.
+- **It has been compiled and run**, in debug, on Windows, after `tools/dynfx/tonsor_guard_mirror.py` had followed its
+  steps one by one in f32 (6e-7 from the study's model).
+- **Red first.** The old guard put back behind the new tests fails three of them: every one of the 12 cases of the ceiling test
+  is over (+1.34 to +3.63 dB), a burst goes 0.76 dB over, and what follows an over is not as it came once the stay
+  ends. With the new guard those cases read −0.07 to +0.02 dB, and Tonsor's 23 tests pass.
+- **`cantus-dsp`: 1 691 pass, 0 fail, 130 ignored.** **`cantus-engine`: 1 678 pass, 4 fail, 27 ignored**; `fx_tonsor`, `fx_speculum`,
+  `fx_contract` and the null and latency tests are among the green. The four, none in code this branch touches:
+  - `fx_snap`: Fluctus and Lapsus, both already found and mended on `r51/integration` (`eecb96eab`), which this branch does not have.
+  - `inst_chorda`, a tuning not designed within 60 s: 4 of 4 pass alone.
+  - `inst_stream_review` and `inst_stream_review2`, one block of a file read late in real time: the disk's reader against a fixed
+    time (200 ms; 10 ms a block) on a machine at full load. With the load at its height they failed 8 of 8 and 9 of 9 alone;
+    with it down, the first passed 10 of 11 and the second 2 of 6, then 8 of 10. Their code is the integration's, where they passed. The second
+    has not been seen steady here: run it on a quiet machine.
+- **`cantus-plugins` without its editors: 104 pass, 2 fail.** Every exported plug-in, hosted by Cantus, sounds as the native insert. The
+  two are the missing words for Δ and Fluctus's trigger, already written on `r51/integration` (`5b86df8b2`).
+- Clippy with warnings as errors is clean on `cantus-dsp` and `cantus-engine`. It first asked for one spelling of the guard's
+  constant check, changed, and Tonsor's 23 tests were run again after it.
+- **Not run**: everything that needs `cantus-ui`, which does not compile at this branch's base (Cribrum's and Lapsus's faces, closed
+  later on `r51/faces`): the factory presets' loudness (`crates/cantus-ui/tests/preset_render.rs`), the words, and the plug-ins with their
+  editors.
 - Nobody has listened to it.
+- **Just under the ceiling**: the guard acts from its aim, 0.1 dB under, as the old one did; but the last of the band taken off can
+  raise a peak a few hundredths (0.05 dB on *With All Your Heart*, found in Terminus's study). So a sound within 0.05 dB
+  of the aim may bring the filter in. Lower than that, it comes out as it went in, to the bit.
 - The meters still read as before, so the output's meter can show less than a sound at the edge has. Behind the
   guard that sound is gone, and it reads right.
 
