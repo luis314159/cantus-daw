@@ -348,7 +348,10 @@ pub fn list(
             .max_rect(area)
             .id_salt(("tymp-kits-list", track.0)),
     );
-    child.set_clip_rect(area.intersect(ui.clip_rect()));
+    // What of the list shows: its area within the editor's own clip (at 200 % the body's
+    // clip ends above the area's foot, and rows that fit the area were cut there).
+    let view = area.intersect(ui.clip_rect());
+    child.set_clip_rect(view);
     let over = ui
         .ctx()
         .pointer_hover_pos()
@@ -364,8 +367,10 @@ pub fn list(
     // in whole. (r43: a second switch — model 7's — raised that edge by 26 px, the row that
     // then straddled it had its name and its button's size cut, and `instruments_scale_e2e`
     // said so in twelve places at once. The clip rect is the area's, so what must fit is the
-    // row's own rect.)
-    let whole = |row: Rect| row.bottom() <= area.bottom() + 0.5;
+    // row's own rect.) r51 faces8 fix: within what shows of the area — at 200 % Paper the
+    // editor's clip ended above the area's foot and «CC0-1.0», «On disk» and «Big Rusty
+    // Drums» were cut there.
+    let whole = |row: Rect| row.bottom() <= view.bottom() + 0.5;
     if lk.filter != 1 {
         y = section(&child, s, x0, y, w, Section::Modelled);
         for mk in modelled_kits() {
@@ -491,7 +496,7 @@ pub fn list(
     let content = y + lk.list_scroll - area.top();
     lk.list_scroll = lk
         .list_scroll
-        .clamp(0.0, (content - area.height()).max(0.0));
+        .clamp(0.0, (content - (view.bottom() - area.top())).max(0.0));
 }
 
 #[derive(Copy, Clone, PartialEq)]
@@ -585,7 +590,8 @@ fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> 
         };
         let title = t(name);
         // r51 faces8 — the note under its heading when the two do not fit side by side
-        // (Spanish), never dropped; the rows under it move down by its line.
+        // (Spanish), never dropped; the rows under it move down by its line. Its line 16
+        // under the heading's baseline (was 15): the cap gap 0.5 em, as the titles' rule.
         let beside = super::face::note_fits(ui, s, &title, &note, r.width());
         with_brush(ui.painter(), |b| {
             super::face::heading(b, s, r, &title, if beside { note.as_str() } else { "" });
@@ -595,7 +601,7 @@ fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> 
                     s,
                     &note,
                     r.left(),
-                    super::face_parts::baseline_in(s, r, 11.5) + s.s(15.0),
+                    super::face_parts::baseline_in(s, r, 11.5) + s.s(16.0),
                     Align2::LEFT_CENTER,
                     r.width(),
                     super::face::NOTE,
@@ -604,7 +610,7 @@ fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> 
                 );
             }
         });
-        return y + s.s(if beside { SECTION } else { SECTION + 15.0 });
+        return y + s.s(if beside { SECTION } else { SECTION + 16.0 });
     }
     with_brush(ui.painter(), |b| {
         let g = Rect::from_center_size(

@@ -381,6 +381,17 @@ pub fn struck_slider_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
     ctx.data(|d| d.get_temp::<Rect>(struck_slider_id(track)))
 }
 
+/// r51 faces8 — where the piece's struck head stands and its spot (for the tests).
+pub fn struck_head_id(track: TrackId) -> egui::Id {
+    egui::Id::new(("tymp-face-struck-head", track.0))
+}
+
+/// The piece's struck head as last drawn on the new face, with its spot if one is drawn
+/// (the last hit's; none before the piece is hit).
+pub fn struck_head(ctx: &egui::Context, track: TrackId) -> Option<(Rect, Option<Pos2>)> {
+    ctx.data(|d| d.get_temp::<(Rect, Option<Pos2>)>(struck_head_id(track)))
+}
+
 /// The Kit view on the new face.
 /// `s` as the stage's parts paint with it: the choice marks (which the kit paints in the
 /// theme's highlight) in the sheet's brass, like every value on this face.

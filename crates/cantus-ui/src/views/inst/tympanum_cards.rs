@@ -339,10 +339,8 @@ pub(super) fn bar_input(
         // Never a flag left from a drag that ended out of sight.
         ui.data_mut(|d| d.remove::<bool>(live));
     }
-    if resp.drag_stopped() {
-        if bound {
-            app.end_gesture();
-        }
+    if resp.drag_stopped() && bound {
+        app.end_gesture();
     }
     if bound && resp.double_clicked() {
         let default = spec.kind.param(key).map_or(num.default, |i| i.default);
