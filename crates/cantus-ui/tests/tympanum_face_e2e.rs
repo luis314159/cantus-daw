@@ -90,6 +90,15 @@ impl Rig {
         r
     }
 
+    /// A rig wearing the classic face, chosen inside the test from its clean start.
+    fn classic() -> Rig {
+        let mut r = Rig::new();
+        r.app.set_unit_view("tympanum", "classic");
+        r.idle(3);
+        assert!(!tympanum::face::on(), "the classic face");
+        r
+    }
+
     /// A rig wearing the polished face, chosen inside the test from its clean start.
     fn polished() -> Rig {
         let mut r = Rig::new();
@@ -560,28 +569,35 @@ fn the_struck_sliders_edit_only_when_moved_and_reset_on_double_click() {
 /// a hit right of the centre puts the spot there.
 #[test]
 fn the_struck_spot_agrees_with_from_centre_and_the_last_hit() {
-    let mut r = Rig::polished();
+    struck_spot_case(Rig::polished(), "polished");
+}
+
+/// The same reading on the classic face: one rule draws the spot on both (the coordinator's
+/// ruling of 2026-12-27 — a spot at the wrong place is a wrong reading, not a style).
+#[test]
+fn the_classic_face_draws_the_same_struck_spot() {
+    struck_spot_case(Rig::classic(), "classic");
+}
+
+fn struck_spot_case(mut r: Rig, face: &str) {
     assert_eq!(
         r.app.native_of(r.drums).unwrap().get("p1.pos"),
         0.0,
         "From centre at +0 %"
     );
     let (head, spot) = tympanum::face::struck_head(&r.ctx, r.drums).expect("the head is drawn");
-    if let Some(q) = spot {
-        assert!(
-            (q - head.center()).length() <= 1.0,
-            "no hit yet: a spot only at the centre, {q:?} on {head:?}"
-        );
-    }
+    // No hit yet (*Last hit* a dash): no spot at all, so none stands off the centre beside
+    // the «+0 %».
+    assert_eq!(spot, None, "{face}: no hit yet, no spot on {head:?}");
 
     // A hit right of the centre: the spot is drawn there.
     let at = head.center() + egui::vec2(head.width() * 0.25, 0.0);
     r.click(at);
     let (head, spot) = tympanum::face::struck_head(&r.ctx, r.drums).expect("the head is drawn");
-    let q = spot.expect("a hit draws its spot");
+    let q = spot.unwrap_or_else(|| panic!("{face}: a hit draws its spot"));
     assert!(
         q.x > head.center().x + 2.0 && (q.y - head.center().y).abs() <= 1.0,
-        "the spot right of the centre where the hit landed: {q:?} on {head:?}"
+        "{face}: the spot right of the centre where the hit landed: {q:?} on {head:?}"
     );
 }
 

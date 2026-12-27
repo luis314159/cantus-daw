@@ -386,7 +386,7 @@ pub fn struck_head_id(track: TrackId) -> egui::Id {
     egui::Id::new(("tymp-face-struck-head", track.0))
 }
 
-/// The piece's struck head as last drawn on the new face, with its spot if one is drawn
+/// The piece's struck head as last drawn (either face), with its spot if one is drawn
 /// (the last hit's; none before the piece is hit).
 pub fn struck_head(ctx: &egui::Context, track: TrackId) -> Option<(Rect, Option<Pos2>)> {
     ctx.data(|d| d.get_temp::<(Rect, Option<Pos2>)>(struck_head_id(track)))

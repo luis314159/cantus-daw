@@ -443,6 +443,26 @@ fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> Header
     r
 }
 
+/// Where a header key takes the pointer: the key itself, but for the preset's ‹ and ›
+/// (r51 faces8 fix). Those are drawn 14 pt square and their targets reach wider into the free
+/// room beside them — ‹ 4 pt into the 6-pt gap to the name, › 3 pt towards the tools (8 pt or
+/// more away) — and each 1.5 pt towards the well, still clear of it: a key under 18 pt wide
+/// was missed by a pointer sweeping every 18 pt, and is a small target for a hand too.
+/// `the_preset_keys_targets_touch_nothing_else` holds them clear at every width.
+pub fn key_target(h: Hot, rr: Rect, k: f32) -> Rect {
+    match h {
+        Hot::PresetPrev => Rect::from_min_max(
+            Pos2::new(rr.left() - 4.0 * k, rr.top()),
+            Pos2::new(rr.right() + 1.5 * k, rr.bottom()),
+        ),
+        Hot::PresetNext => Rect::from_min_max(
+            Pos2::new(rr.left() - 1.5 * k, rr.top()),
+            Pos2::new(rr.right() + 3.0 * k, rr.bottom()),
+        ),
+        _ => rr,
+    }
+}
+
 /// Paint the header in `rect`; `hot` is the part under the pointer.
 pub fn paint_header(b: &mut Brush, rect: Rect, s: &Style, h: &Header<'_>, hot: Hot) -> HeaderRects {
     // The token the header's hue is painted from: in a face with an accent, the accent's
@@ -1421,22 +1441,7 @@ impl Shell {
         let mut hot = Hot::None;
         for (i, (rr, h, ev, key)) in parts.iter().enumerate() {
             let Some(rr) = rr else { continue };
-            // r51 faces8 fix: the preset's ‹ and › keys are drawn 14 pt square, their targets
-            // wider into the free room beside them — ‹ 4 pt into the 6-pt gap to the name, ›
-            // 3 pt towards the tools (8 pt or more away) — and each 1.5 pt towards the
-            // well, still clear of it: a key under 18 pt wide was missed by a pointer
-            // sweeping every 18 pt, and is a small target for a hand too.
-            let target = match h {
-                Hot::PresetPrev => Rect::from_min_max(
-                    Pos2::new(rr.left() - 4.0 * k, rr.top()),
-                    Pos2::new(rr.right() + 1.5 * k, rr.bottom()),
-                ),
-                Hot::PresetNext => Rect::from_min_max(
-                    Pos2::new(rr.left() - 1.5 * k, rr.top()),
-                    Pos2::new(rr.right() + 3.0 * k, rr.bottom()),
-                ),
-                _ => *rr,
-            };
+            let target = key_target(*h, *rr, k);
             let resp = ui.interact(target, self.id.with(("part", i)), Sense::click());
             if resp.hovered() {
                 hot = *h;
@@ -1880,5 +1885,109 @@ mod tests {
                 "the name runs into the presets"
             );
         }
+    }
+
+    /// r51 faces8 — the preset's ‹ › keys take the pointer wider than they are drawn
+    /// (`key_target`); every unit's header is this one, so here, at every width a unit can
+    /// have (from the smallest size's 0.75 × 880 pt up, the generic editor's 820 pt among
+    /// them), at 100 %, 125 % and 200 %, with a short name and the longest Spanish one,
+    /// neither target touches the title, the preset's well (its name), the star or any key.
+    #[test]
+    fn the_preset_keys_targets_touch_nothing_else() {
+        let base = Style::new(super::super::Tokens::slate());
+        let heads = [
+            ("Delay", "", 0.0, "Default", 50.0),
+            (
+                "Translatio desplazador de frecuencia",
+                "(Inserto 12 · Canal 1 · Bombo)",
+                430.0,
+                "Predeterminado",
+                76.0,
+            ),
+        ];
+        let solid = |r: Rect| r.width() > 0.0 && r.height() > 0.0;
+        let overlap = |a: Rect, b: Rect| solid(a) && solid(b) && solid(a.intersect(b));
+        let mut seen = 0;
+        for (name, context, name_w, preset, pw) in heads {
+            for window in [Some(WindowCtl::ALL), None] {
+                for calm in [false, true] {
+                    let h = Header {
+                        name,
+                        context,
+                        hue: Function::Mod,
+                        preset: Some(Preset {
+                            name: preset,
+                            modified: false,
+                            favourite: true,
+                            width: pw,
+                        }),
+                        ab: Some(Ab::A),
+                        undo: Some((true, true)),
+                        views: None,
+                        views_w: 0.0,
+                        bypassed: Some(false),
+                        help: true,
+                        name_w,
+                        window,
+                    };
+                    for k in [1.0, 1.25, 2.0] {
+                        let s = base.scaled(k);
+                        for w in (660..=1700).step_by(4) {
+                            let rect =
+                                Rect::from_min_size(Pos2::ZERO, Vec2::new(w as f32 * k, 36.0 * k));
+                            let r = with_quiet(calm, || header_rects(rect, &s, &h));
+                            let (Some(prev), Some(next)) = (r.preset_prev, r.preset_next) else {
+                                panic!("{name} at {w} pt, {k}: the preset keys");
+                            };
+                            let mut others = vec![("title", r.name), ("menu", r.menu)];
+                            others.push(("more", r.more));
+                            others.push(("size", r.size));
+                            for (what, part) in [
+                                ("preset", r.preset),
+                                ("star", r.star),
+                                ("A/B", r.ab),
+                                ("undo", r.undo),
+                                ("redo", r.redo),
+                                ("views", r.views),
+                                ("bypass", r.bypass),
+                                ("help", r.help),
+                            ] {
+                                if let Some(part) = part {
+                                    others.push((what, part));
+                                }
+                            }
+                            if let Some(win) = r.window {
+                                for (what, part) in [
+                                    ("swap", win.swap),
+                                    ("pin", win.pin),
+                                    ("minimise", win.minimise),
+                                    ("maximise", win.maximise),
+                                    ("close", win.close),
+                                ] {
+                                    if let Some(part) = part {
+                                        others.push((what, part));
+                                    }
+                                }
+                            }
+                            for (key, hot, drawn) in
+                                [("‹", Hot::PresetPrev, prev), ("›", Hot::PresetNext, next)]
+                            {
+                                let target = key_target(hot, drawn, k);
+                                assert!(target.contains_rect(drawn), "{key} holds its key");
+                                for (what, part) in &others {
+                                    assert!(
+                                        !overlap(target, *part),
+                                        "{name} at {w} pt, {k}, calm {calm}: {key}'s target \
+                                         {target:?} touches the {what} {part:?}"
+                                    );
+                                }
+                                seen += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(seen > 1000, "the sweep ran: {seen}");
     }
 }

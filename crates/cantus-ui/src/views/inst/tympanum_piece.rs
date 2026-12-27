@@ -554,6 +554,14 @@ pub fn panel(
 /// The head seen from above with the last hit's spot; at its right where hits land (from
 /// the centre, how widely) and the last hit's strength. Returns the y under it.
 #[allow(clippy::too_many_arguments)]
+/// r51 faces8 — where the struck head's spot stands: the last hit's place (`v`, the head's
+/// radius 1 at its edge) on a head of centre `c` whose playing area reaches `reach`, and no
+/// spot before the piece is hit. One rule for both faces: a spot is a reading, so the
+/// offset's own place (a third of the way out at +0 %) is never drawn as if it were a hit.
+fn struck_spot(v: Option<Vec2>, c: Pos2, reach: f32) -> Option<Pos2> {
+    v.map(|v| c + v * reach * 0.92)
+}
+
 fn struck_part(
     app: &mut CantusApp,
     ui: &egui::Ui,
@@ -606,26 +614,12 @@ fn struck_part(
     let sk = format!("p{n}.spread");
     let (fv, sv) = (from.value(spec, &fk), spread.value(spec, &sk));
     let last = lk.hit.filter(|h| h.0 == n);
-    // The spot (see below): where it stands, if it is drawn at all.
+    // The spot (see below): where it stands, if it is drawn at all — the same rule on both
+    // faces (`struck_spot`).
     let zone = if stage { 0.76 } else { 1.0 };
-    let spot_at = {
-        let own = 1.0 / 3.0;
-        let r_at = if fv < 0.0 {
-            own * (1.0 + fv)
-        } else {
-            own + (1.0 - own) * fv
-        };
-        let spot = if stage {
-            last.map(|h| h.2)
-        } else {
-            Some(last.map_or(vec2(r_at, 0.0), |h| h.2))
-        };
-        spot.map(|v| c + v * rad * 0.92 * zone)
-    };
-    if stage {
-        ui.ctx()
-            .data_mut(|d| d.insert_temp(super::face::struck_head_id(track), (hit, spot_at)));
-    }
+    let spot_at = struck_spot(last.map(|h| h.2), c, rad * zone);
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(super::face::struck_head_id(track), (hit, spot_at)));
     with_brush(ui.painter(), |b| {
         let cym = def::is_cymbal(pd.kind);
         // The head from above: on the new face the piece's own disc, as along the lip.
@@ -663,10 +657,8 @@ fn struck_part(
         if cym && !stage {
             b.circle(c, rad * 0.22, Fill::Solid(bell));
         }
-        // The spot: the last hit's, else where the offset puts it (−1 the centre … +1 the
-        // edge; 0 the piece's own spot, a third of the way out).
-        // r51 faces8 fix: on the new face the spot is the last hit's only — while *Last
-        // hit* reads a dash there is no spot, so a «+0 %» never sits beside a spot off the
+        // The spot: the last hit's only, on both faces (r51 faces8 fix) — while *Last hit*
+        // reads a dash there is no spot, so a «+0 %» never sits beside a spot off the
         // centre (the offset counts from the piece's own spot, not from the head's centre).
         if let Some(q) = spot_at {
             b.circle(
