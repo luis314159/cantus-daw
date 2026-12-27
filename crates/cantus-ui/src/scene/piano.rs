@@ -6,7 +6,7 @@
 
 use super::display::{lin, lin_a, Cap, Paint, Part};
 use super::geo::{hull, ring, v, Camera, V3};
-use super::light::{grain, lerp, mul, scale, scale_mat};
+use super::light::{grain, lerp, light_finish, mul, scale, scale_mat};
 use super::piano_geo::{
     upright_leaf, LID_FRONT, LID_TH, UP_BENCH_DZ, UP_BLOCK, UP_D, UP_H, UP_LEAF_HINGE, UP_LEG,
     UP_LEG_X, UP_SHELF_Y, UP_SIDE, UP_TOE, UP_TOP_TH, UP_W,
@@ -1003,7 +1003,9 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
     let top_lit = c.shade(f, v(0.0, 1.0, 0.6).norm(), v(0.0, 72.0, 15.0));
     let (a, b) = (cam.p(slip[3]), cam.p(slip[2]));
     c.p.line(a, b, 0.8, Paint::Solid(top_lit), Cap::Butt, 0.8);
-    facet_v(
+    // (A light finish mirrors no tall light, and its darker board is still that finish.)
+    let bn = v(0.0, 0.4, 1.0).norm();
+    facet_v_bent(
         c,
         &[
             v(-62.0, 74.0, -1.5),
@@ -1011,8 +1013,10 @@ fn keyboard(c: &mut Ctx, f: &Mat) {
             v(62.0, 81.0, -3.5),
             v(-62.0, 81.0, -3.5),
         ],
-        &super::light::scale_mat(f, 0.55),
-        v(0.0, 0.4, 1.0).norm(),
+        &scale_mat(f, 0.55),
+        bn,
+        (bn, bn),
+        light_finish(f),
         1.0,
         (0.7, 0.9),
         0.1,

@@ -241,12 +241,28 @@ pub fn facet_v_bent(
         let col = light.shade(mat, nn, c.view(p), p, None, g);
         *st = (f, [col[0] * k, col[1] * k, col[2] * k]);
     }
-    let (a, b) = (c.sp(bot), c.sp(top));
+    let (a, b) = level(c, q, bot, top);
     let sp = c.sps(q);
     c.p.poly(sp.clone(), lin(a, b, &cols), 1.0, seam);
     if lacquer && !defer_band {
         streak_band(c, q, mat, ends, sp, ends.0 == n && ends.1 == n);
     }
+}
+
+/// From the foot of a tall facet to its head on screen, square to its foot: a gradient along
+/// it is one shade all along any level of the face. (Straight from the middle of the foot to
+/// the middle of the head, where the foot slants, the levels crossed the face: grey wedges at
+/// the ends of a grand's fallboard, a sawtooth along the foot of its curved rim.)
+fn level(c: &Ctx, q: &[V3; 4], bot: V3, top: V3) -> (Pos2, Pos2) {
+    let (a, b) = (c.sp(bot), c.sp(top));
+    let foot = (c.sp(q[1]) - c.sp(q[0])) + (c.sp(q[2]) - c.sp(q[3]));
+    let square = egui::vec2(-foot.y, foot.x).normalized();
+    let rise = (b - a).dot(square);
+    // Seen along its foot it has no levels.
+    if rise.abs() < 0.05 {
+        return (a, b);
+    }
+    (a, a + square * rise)
 }
 
 /// One upright line of a curved lacquered wall: its foot, its head and the wall's normal.

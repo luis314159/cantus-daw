@@ -565,6 +565,73 @@ fn a_grands_front_board_has_no_light_of_its_own() {
     }
 }
 
+/// A white or a maple grand's shading follows its own edges: along the fallboard one height
+/// is one shade from end to end (grey wedges stood at its ends, and on maple a pale plate),
+/// and along the rim's foot the shade changes without steps (it ran in a sawtooth).
+#[test]
+fn a_light_grands_boards_and_rim_are_shaded_along_their_edges() {
+    use scene::geo::v;
+    let _turn = turn();
+    scene::set_blocking(true);
+    for (finish, room, dark) in [
+        (Finish::White, Room::Stage, true),
+        (Finish::White, Room::Hall, false),
+        (Finish::Maple, Room::Stage, true),
+    ] {
+        let (img, cam) = picture(
+            &view(piano(Body::Concert, finish, 1.0, false), room, dark),
+            egui::vec2(597.0, 397.0) * 2.0,
+        );
+        // Clear of the emblem in the middle.
+        let board: Vec<f32> = (0..=56)
+            .map(|i| -56.0 + 2.0 * i as f32)
+            .filter(|x| x.abs() > 8.0)
+            .map(|x| light_at(&img, cam.p(v(x, 78.0, -2.64))))
+            .collect();
+        let (least, most) = board
+            .iter()
+            .fold((f32::MAX, 0.0f32), |(a, b), &l| (a.min(l), b.max(l)));
+        // The rim just over its foot, every half pixel along the straight of the bentside.
+        let o = scene::piano::outline(Body::Concert, 14);
+        let mut foot = Vec::new();
+        for w in o.windows(2) {
+            let ((x0, z0), (x1, z1)) = (w[0], w[1]);
+            let mid = v((x0 + x1) * 0.5, 80.0, (z0 + z1) * 0.5);
+            if (z1 - z0).abs() > 0.1
+                && cam.facing(mid, v(z1 - z0, 0.0, x0 - x1))
+                && mid.x > 0.0
+                && (-110.0..-20.0).contains(&mid.z)
+            {
+                let at = |t: f32| {
+                    let y = scene::piano::RIM_LO + 1.2;
+                    cam.p(v(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t))
+                };
+                let n = (at(0.0).distance(at(1.0)) * 2.0).ceil().max(1.0) as usize;
+                foot.extend((0..n).map(|i| light_at(&img, at(i as f32 / n as f32))));
+            }
+        }
+        // How much it goes up and down beyond what it changes over four pixels.
+        let rough = foot
+            .windows(9)
+            .map(|w| {
+                let there: f32 = w.windows(2).map(|p| (p[1] - p[0]).abs()).sum();
+                there - (w[8] - w[0]).abs()
+            })
+            .sum::<f32>()
+            / foot.len() as f32;
+        let said = format!(
+            "{finish:?} {room:?} dark {dark}: the fallboard {least:.3} to {most:.3}, the rim's \
+             foot {rough:.4} rough over {} points",
+            foot.len()
+        );
+        eprintln!("{said}");
+        assert!(foot.len() > 100, "{said}");
+        assert!(most - least < 0.05, "{said}");
+        // A wood's figure crosses the rim: only a plain finish has a smooth foot.
+        assert!(finish != Finish::White || rough < 0.02, "{said}");
+    }
+}
+
 /// The pick: every piece of the kit drawn is picked at a point of its own outline; the
 /// lid, the pair and the room pair of a piano; nothing in the empty room.
 #[test]
