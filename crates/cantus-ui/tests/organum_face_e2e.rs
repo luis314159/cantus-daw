@@ -14,6 +14,8 @@
 //!   when it is over; Stop runs them down on the face.
 //! - While the processor's own output carries the note, what the face shows moving is what
 //!   the engine reads: the rotors, the percussion, the scanner's pickup.
+//! - The expression pedal and the mod wheel take the Swell's place and the speed's, and both
+//!   say so: a dot at the value in force, and why in the help line.
 //! - The keyboard plays. *Classic* is chosen from the ⋯ menu and kept, and back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
@@ -241,6 +243,28 @@ impl Rig {
             self.button(at, false);
         }
         self.idle(2);
+    }
+
+    /// Controller `cc` at `value` from a keyboard, to the track chosen, by the engine's
+    /// messages (a handle with no device has no port's queue).
+    fn controller(&mut self, cc: u8, value: u8) {
+        let ev = cantus_engine::MidiEvent {
+            status: 0xB0,
+            data1: cc,
+            data2: value,
+        };
+        let midi = cantus_engine::EngineMessage::Midi(ev);
+        self.app.engine.send(midi);
+        self.idle(6);
+    }
+
+    /// What the help line says of the value under the pointer at `at`.
+    fn told(&mut self, at: egui::Pos2) -> String {
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        self.idle(2);
+        let said = cantus_ui::kit::hint::read(&self.ctx, |h| h.map(|h| h.value.clone()));
+        self.frame(vec![egui::Event::PointerGone]);
+        said.unwrap_or_default().replace('\u{a0}', " ")
     }
 
     /// The middle of the vibrato's selector.
@@ -905,4 +929,41 @@ fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
         .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
     r.click(at);
     r.idle(3);
+}
+
+/// The playing takes a control's place and the control says so: the expression pedal turns the
+/// Swell down and its knob shows the dot of the value in force; the mod wheel past half way
+/// turns Slow into Fast and the dot stands on the tab in force. The help line says both.
+#[test]
+fn what_the_pedal_and_the_wheel_take_the_place_of_says_so() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    r.app.select_track(r.track);
+    r.set("rot.speed", 1.0);
+    r.set("swell", 0.8);
+    r.app.engine.note_on(r.track, 60, 100);
+    r.idle(8);
+    assert_eq!(r.hits().live, Vec::new(), "each at its own");
+
+    r.controller(11, 64);
+    let want = 0.8 * 64.0 / 127.0;
+    let live = r.hits().live.clone();
+    assert_eq!(live.len(), 1, "{live:?}");
+    assert_eq!(live[0].0, "swell");
+    assert!((live[0].1 - want).abs() < 5e-3, "{live:?}, not {want}");
+    assert_eq!(r.get("swell"), 0.8, "the knob is where it was set");
+    let said = r.told(r.control("swell").center());
+    assert!(said.contains("Sounding at 40"), "{said}");
+    assert!(said.contains("expression pedal (CC11)"), "{said}");
+    r.controller(11, 127);
+    assert_eq!(r.hits().live, Vec::new(), "the pedal at its top");
+
+    r.controller(1, 127);
+    assert_eq!(r.hits().live, vec![("rot.speed".to_string(), 2.0)]);
+    assert_eq!(r.get("rot.speed"), 1.0, "Slow is still the one chosen");
+    let said = r.told(r.control("rot.speed=1").center());
+    assert!(said.contains("Turning at Fast now"), "{said}");
+    assert!(said.contains("mod wheel"), "{said}");
+    r.controller(1, 0);
+    assert_eq!(r.hits().live, Vec::new(), "the wheel back");
 }

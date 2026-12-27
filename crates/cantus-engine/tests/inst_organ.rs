@@ -279,8 +279,12 @@ fn the_mod_wheel_spins_the_rotor_up_and_expression_is_the_swell() {
     );
     assert_eq!(t[tel::SPEED], 2.0);
     let loud = rms(&play(&mut u, 9_600));
+    let knob = t[tel::SWELL];
+    assert_eq!(t[tel::PEDAL], 1.0, "the pedal at its top until it moves");
     u.controller(Controller::Expression, 0.25);
     play(&mut u, 4_800);
+    let t = u.telemetry();
+    assert_eq!((t[tel::SWELL], t[tel::PEDAL]), (0.25 * knob, 0.25));
     let soft = rms(&play(&mut u, 9_600));
     assert!(
         soft < loud * 0.3,

@@ -104,6 +104,9 @@ pub struct Hits {
     pub percussion: Option<f32>,
     /// The scanner's pickup, drawn while a manual goes through it.
     pub pickup: Option<f32>,
+    /// The controls whose place the playing takes now, each with the value in force: those
+    /// that show the live dot for it.
+    pub live: Vec<(String, f32)>,
 }
 
 impl Default for Hits {
@@ -116,6 +119,7 @@ impl Default for Hits {
             columns: [Column::default(); 9],
             percussion: None,
             pickup: None,
+            live: Vec::new(),
         }
     }
 }
@@ -168,6 +172,31 @@ struct Kit<'a> {
     p: OrganumInk,
     track: TrackId,
     spec: &'a NativeSpec,
+    play: Playing,
+}
+
+/// What the instrument plays with where the playing takes a control's place, as the engine
+/// reports it (nothing while it reports none): the swell under the pedal, the rotors' speed
+/// under the mod wheel.
+#[derive(Copy, Clone, Debug, Default)]
+struct Playing {
+    swell: Option<f32>,
+    /// The expression pedal is short of its top.
+    pedal: bool,
+    speed: Option<usize>,
+}
+
+impl Playing {
+    fn of(t: &cantus_engine::Telemetry) -> Playing {
+        if t[tel::ALIVE] < 0.5 {
+            return Playing::default();
+        }
+        Playing {
+            swell: Some(t[tel::SWELL]),
+            pedal: t[tel::PEDAL] < 1.0,
+            speed: Some(t[tel::SPEED].round().clamp(0.0, 2.0) as usize),
+        }
+    }
 }
 
 /// The palette for the theme as installed.
@@ -388,6 +417,7 @@ pub fn view(
         p: pal(),
         track,
         spec,
+        play: Playing::of(&tele),
     };
     face.hits.board = c.m.board();
     let bands_y = 498.0;

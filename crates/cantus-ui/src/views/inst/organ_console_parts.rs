@@ -550,7 +550,7 @@ pub(super) fn number(
     let mut v = spec.get(key);
     let mut rings = crate::views::inst::frame::rings_for(spec, key, s);
     let mut mod_rings = [(0.0, Color32::TRANSPARENT); crate::views::modulator::MAX_RINGS];
-    let w = crate::views::inst::frame::wire(
+    let mut w = crate::views::inst::frame::wire(
         app,
         track,
         key,
@@ -565,7 +565,14 @@ pub(super) fn number(
     let fmt = move |x: f32, b: &mut String| write_value(pkey, unit, x, b);
     let mut text = String::new();
     fmt(v, &mut text);
-    hits.read(key, text);
+    // Where the playing takes the knob's place, the dot every modulated knob has stands at the
+    // value in force.
+    let force = c.play.swell.filter(|_| key == "swell" && w.on);
+    let force = force.filter(|x| (x - v).abs() > 0.01);
+    if let Some(x) = force {
+        w.offer.live = Some((x - min) / (max - min));
+        hits.live.push((key.to_string(), x));
+    }
     let rect = match look {
         Look::Dial { cx, w, top, .. } => m.r(cx - w * 0.5, top + CELL_TOP, w, CELL_H),
         Look::Macro { cx, cy } => m.r(
@@ -655,6 +662,22 @@ pub(super) fn number(
         out.modulation
     };
     crate::views::inst::frame::wired(app, &w, choice, out.resp.rect);
+    if let Some(x) = force.filter(|_| out.resp.hovered()) {
+        let mut now = String::new();
+        fmt(x, &mut now);
+        let mut tip = crate::i18n::tf("face.organum.now_tip", &[("value", &now)]);
+        if c.play.pedal {
+            tip = format!("{tip} {}", t("face.organum.pedal_tip"));
+        }
+        hint::set_text(ui.ctx(), &name, &format!("{text}. {tip}"), Caps::PARAM);
+        let offer = crate::kit::automate::Offer {
+            automated: w.automated,
+            typing: true,
+            modulation: Some(w.offer),
+        };
+        crate::kit::automate::hint_drive(ui.ctx(), Some(offer));
+    }
+    hits.read(key, text);
     if let Some(x) = out.changed {
         let x = if info.stepped { x.round() } else { x };
         if x != spec.get(key) {
@@ -696,6 +719,14 @@ pub(super) fn name_of(c: &Kit<'_>, key: &str) -> String {
         .map_or(String::new(), |i| t(i.label_key))
 }
 
+/// The kit's dot of a value in force (`knob::paint_live`), on a tab's corner at the board
+/// point `at`.
+fn live_dot(b: &mut Brush, c: &Kit<'_>, (x, y): (f32, f32)) {
+    let (o, r) = (c.m.p(x, y), 2.4 * c.m.k);
+    b.circle(o, r + b.px(), Fill::Solid(c.s.t.panel));
+    b.circle(o, r, Fill::Solid(c.s.t.hue_mod));
+}
+
 /// A choice as ivory tabs side by side: `words` (their keys, the choice table's), `rects`
 /// theirs on the board; the chosen one pressed down, each a click that sets `key` to its
 /// index in one undo step.
@@ -717,14 +748,26 @@ pub(super) fn tabs(
     });
     let chosen = c.spec.get(key).round().max(0.0) as usize;
     let name = name_of(c, key);
-    let tip = t(tip);
+    let mut tip = t(tip);
+    // The choice in force, where the playing has taken the place of the one chosen.
+    let force = c.play.speed.filter(|i| key == "rot.speed" && *i != chosen);
+    if let Some(word) = force.and_then(|i| words.get(i)) {
+        let now = crate::i18n::tf("face.organum.speed_now", &[("speed", &t(word))]);
+        tip = format!("{now} {}", t("face.organum.wheel_tip"));
+        hits.live.push((key.to_string(), force.unwrap_or(0) as f32));
+    }
     for (i, (word, r)) in words.iter().zip(rects).enumerate() {
         let rect = c.m.r(r.0, r.1, r.2, r.3);
         let id = egui::Id::new(("organ-console-tab", c.track.0, key, i));
         let word = t(word);
         let resp = press(ui, id, rect, &name, &format!("{word} \u{b7} {tip}"));
         let st = State::of(&resp, false).lit(i == chosen);
-        with_brush(ui.painter(), |b| stop_tab(b, c, *r, &word, st, size));
+        with_brush(ui.painter(), |b| {
+            stop_tab(b, c, *r, &word, st, size);
+            if force == Some(i) {
+                live_dot(b, c, (r.0 + r.2 - 8.0, r.1 + 9.0));
+            }
+        });
         let learning = crate::controllers::stepped_inst(app, ui, c.track, c.spec, key, &resp);
         if resp.clicked() && !learning && i != chosen {
             app.set_inst_value(c.track, key, i as f32, false);

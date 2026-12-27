@@ -742,6 +742,8 @@ pub fn demo_feed(app: &mut CantusApp) {
     t[tel::HELD] = 3.0;
     t[tel::HELD + 2] = 1.0;
     t[tel::ALIVE] = 1.0;
+    t[tel::SWELL] = 1.0;
+    t[tel::PEDAL] = 1.0;
     app.inst.injected = Some(t);
 }
 
