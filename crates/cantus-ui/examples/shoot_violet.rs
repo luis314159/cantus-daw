@@ -7,7 +7,10 @@
 //! themes side by side (the default pair: Slate Lapis Paper at the left, Violet Paper at the
 //! right).
 //!
-//! Cases: `arrangement`, `mixer` (Wide, two strips muted, one soloed), `pianoroll`, `rack`
+//! Round 51's five themes: `--themes vitral,obsidiana,talavera,aurora,neon`.
+//!
+//! Cases: `song` (the whole song at rest, its end in sight: a theme's quiet light past it),
+//! `arrangement`, `mixer` (Wide, two strips muted, one soloed), `pianoroll`, `rack`
 //! (the channel rack), `browser` (the sample browser at the left), `chorda` and `arcus`
 //! (the instrument's window and its scene), `unda` (a unit skin), `look` (Settings ▸
 //! Appearance), `dialog` (the unsaved-changes question over the window), `menu` (the bar's
@@ -19,7 +22,7 @@
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
-use cantus_ui::kit::appearance::Mode;
+use cantus_ui::kit::appearance::{Mode, PRESETS};
 use cantus_ui::raster;
 use cantus_ui::views::mixer::layout::WidthMode;
 use cantus_ui::views::workspace::Pane;
@@ -27,7 +30,8 @@ use cantus_ui::views::workspace_settings::{open, SettingsPage};
 use egui::vec2;
 use std::path::{Path, PathBuf};
 
-const CASES: [&str; 11] = [
+const CASES: [&str; 12] = [
+    "song",
     "arrangement",
     "mixer",
     "pianoroll",
@@ -128,7 +132,10 @@ fn window(path: &Path, case: &str, theme: &str) {
         .then(|| cantus_ui::theme::load_file(Path::new(theme)).expect("a theme file"));
     let dark = match &file {
         Some(t) => t.dark,
-        None => !(theme.contains("paper") || theme == "print" || theme == "daylight"),
+        None => PRESETS
+            .iter()
+            .find(|(k, _)| *k == theme)
+            .is_none_or(|(_, make)| make().dark),
     };
     let mode = if dark { Mode::Dark } else { Mode::Light };
     app.appearance.mode = mode;
@@ -148,6 +155,10 @@ fn window(path: &Path, case: &str, theme: &str) {
     } else {
         stage(&mut app, case);
     }
+    let own_colours = !inst
+        && PRESETS
+            .iter()
+            .any(|(k, make)| *k == theme && make().track_colours().is_some());
     let menu = case == "menu";
     let mut audio = vec![0f32; 800 * 2];
     let points = vec2(SIZE.0 / ZOOM, SIZE.1 / ZOOM);
@@ -156,7 +167,7 @@ fn window(path: &Path, case: &str, theme: &str) {
         &ctx,
         points,
         ZOOM,
-        30,
+        if case == "song" { 90 } else { 30 },
         Some(path),
         |f, _| {
             let mut ev = Vec::new();
@@ -181,6 +192,10 @@ fn window(path: &Path, case: &str, theme: &str) {
         },
         |root| {
             frames += 1;
+            // A song made in the theme: its own colours on the tracks, where it has any.
+            if frames == 2 && own_colours {
+                app.recolour_tracks();
+            }
             if frames == 2 && case == "mixer" {
                 app.workspace.toggle_fold(Pane::Arrangement);
             }
@@ -190,8 +205,32 @@ fn window(path: &Path, case: &str, theme: &str) {
                 }
             }
             app.frame(root);
+            if case == "song" {
+                whole_song(&mut app, frames);
+            }
         },
     );
+}
+
+/// The whole song in the lanes' first two thirds; then time for the theme's picture, which
+/// is made on a thread of its own.
+fn whole_song(app: &mut CantusApp, frame: usize) {
+    if frame == 3 {
+        let ends = app.project().tracks.iter().flat_map(|t| &t.clips);
+        let end = ends
+            .map(|c| (c.start.0 + c.length.0) as f32)
+            .fold(0.0, f32::max);
+        if let Some(geo) = app.arrangement.geometry() {
+            let beats = (end / cantus_core::PPQ as f32).max(1.0);
+            app.arrangement.follow = false;
+            app.arrangement.scroll_beats = 0.0;
+            app.arrangement.px_per_beat = geo.width * 0.64 / beats;
+        }
+    }
+    let waits = app.arrangement.light.worn().is_some() && !app.arrangement.light.has_picture();
+    if (4..60).contains(&frame) && waits {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
 }
 
 /// The song as a case shows it: the Chords track chosen, a few of its notes selected, a
@@ -209,6 +248,10 @@ fn stage(app: &mut CantusApp, case: &str) {
     if let Some((t, c, notes)) = chords {
         app.select_clip(t, c);
         app.selected_notes = notes;
+    }
+    if case == "song" {
+        app.sync_engine();
+        return;
     }
     let bar = cantus_core::PPQ * 4;
     app.loop_span(cantus_core::Ticks(bar * 4), cantus_core::Ticks(bar * 8));
