@@ -114,12 +114,14 @@ def low(half, cutoff, beta):
     return (h / h.sum()).astype(np.float32).astype(float)
 
 
-def banded(ys, c, taps, reader, watch=None, aim=GUARD_AIM, half=GUARD_HALF, reach=GUARD_REACH, stay=12_000):
+def banded(ys, c, taps, reader, watch=None, aim=GUARD_AIM, half=GUARD_HALF, reach=GUARD_REACH, stay=12_000,
+           always=False, count=None):
     """A guard that takes off the last of the band where it acts: near the edge no reader of a sane
     length sees the wave, so what it holds is first made readable. `ys` low-passed is what is read.
     Where that, or the sound as it came, is over, the low-passed sound is crossfaded in and stays for
     `stay` samples more; the gain is made from its level. The sound as it came is read at its samples
-    alone, or between them too by `watch`, the `edge` of `watched`. Never over: the input, to the bit."""
+    alone, or between them too by `watch`, the `edge` of `watched`. Never over: the input, to the bit.
+    `always`: the filter never leaves. `count`, a list: how many times it came in is added to it."""
     e = 2 * half + reach + 1
     n, ys = len(ys[0]), [np.pad(y, e) for y in ys]
     ws = [np.convolve(y, taps, "same") for y in ys]
@@ -127,7 +129,9 @@ def banded(ys, c, taps, reader, watch=None, aim=GUARD_AIM, half=GUARD_HALF, reac
     came = [watched(y, w, reader.points, watch) if watch is not None else np.abs(y) for y, w in zip(ys, ws)]
     on = np.maximum(lvl, np.max(came, axis=0)) > c * aim
     at = np.maximum.accumulate(np.where(on, np.arange(len(on)), -stay - 1))
-    on = np.arange(len(on)) - at <= stay
+    on = (np.arange(len(on)) - at <= stay) | always
+    if count is not None:
+        count.append(int(np.count_nonzero(np.diff(on.astype(np.int8)) > 0)))
     mix = 2.0 * (1.0 - shaped(np.where(on, 2.0, 0.0), 1.0, half, reach))
     g = shaped(lvl, c * aim, half, reach)
     return [((y + mix * (w - y)) * g)[e:e + n] for y, w in zip(ys, ws)]

@@ -278,3 +278,32 @@ and then, which is when the filter comes and goes most, to one that never leaves
    frame, at most 0.02 dB rms more than it does behind today's guard.
 
 If it misses, the remedy is looked for here, before anything is final.
+
+## What was measured
+
+`tools/dynfx/tonsor_guard_edges.py`: 24 cases, the filter coming in 4 to 13 times in the twelve seconds.
+
+| | the limit | pad, 44.1 kHz | cymbals, 44.1 | pad, 48 | cymbals, 48 |
+|---|---|---|---|---|---|
+| step, thirds at 10, 12.5 and 16 kHz | 0.1 dB | 0.005 | 0.005 | 0.005 | 0.005 |
+| step, 18 to 20 kHz | 0.5 dB | 0.09 | 0.08 | 0.00 | 0.00 |
+| movement, the thirds | 0.1 dB | 0.013 | 0.010 | 0.008 | 0.008 |
+| movement, 18 to 20 kHz | 0.5 dB | 0.27 | 0.28 | 0.02 | 0.02 |
+| top octave's trembling over today's | +0.02 dB | +0.001 at most | +0.001 | under it | +0.001 |
+| the click, band by band and frame by frame | −40 dB | **−19.9** | −44.7 | −40.4 | **−38.6** |
+
+**No step, no movement, no trembling** near the limits. **The click misses its limit as written in 3 of the 24**: the pad at
+44.1 kHz, 1.5 dB over, at 1× and 4×, and the cymbals at 48, 1.5 dB over, at 1×. What those are, looked into after seeing them:
+
+- They are not the crossfade. A crossfade with no corners (3m² − 2m³) was tried and gains nothing. They are the low-pass's
+  own ripple, some 49 dB under the sound at any frequency, in a frame where one narrow band falls quiet for 10 ms: two of the
+  pad's detuned voices cancel there, and the frame half in and half out of the crossfade does not cancel with them. The worst
+  is at −86 dB of full scale.
+- The limit forgot what a band has beside it. Counting that, as the limit's own reason did (the loudest of the bands round
+  it, 15 dB less a band up and 25 a band down, and of the 10 ms round it), the worst of the 24 is **−55.5 dB**. This
+  reading was chosen after the miss, so it explains it; it does not pass the limit as written.
+- Beside what the guard does by holding the ceiling at all, read the same way: today's −34 to −4 dB, the new one's
+  −31 to −5. In every case the filter's coming and going is 26 to 54 dB under the guard's own work.
+
+So nothing is changed for it: no figure here says it can be heard, and the one missed says the limit was drawn too
+simply. Ears have the last word, as for the rest.
