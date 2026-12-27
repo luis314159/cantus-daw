@@ -197,6 +197,7 @@ impl Processor {
             self.meters.strip_own[si] = post.saturating_sub(wait).min(u32::MAX as usize) as u32;
             self.meters.strip_wait[si] = wait.min(u32::MAX as usize) as u32;
         }
+        self.name_ll_off();
     }
 
     /// One pass `[p0, p0 + n)` of the block: every node once — the tracks and strips by

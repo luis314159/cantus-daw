@@ -137,9 +137,10 @@ fn an_insert_of_a_chain_switched_off_is_not_read() {
     });
 }
 
-#[test]
-fn an_insert_low_latency_monitoring_turns_off_is_not_read() {
-    let mut r = Rig::new(EffectKind::Limiter);
+/// Arm the song's track and hold the rig's insert to it while monitoring turns `off` inserts
+/// off.
+fn off_for_monitoring(mut r: Rig, off: usize) {
+    use cantus_ui::views::freeze_monitor as monitor;
     let id = r.app.project().tracks[0].id;
     r.app.exec(Command::SetTrackArmed { id, armed: true });
     r.app.settings.low_latency_ms = 1.0;
@@ -147,8 +148,34 @@ fn an_insert_low_latency_monitoring_turns_off_is_not_read() {
         r.app.settings.low_latency = on;
         cantus_ui::freeze::apply_low_latency(&mut r.app);
         r.run(2);
-        let ll = r.app.engine.stats().low_latency;
-        let named = ll.off[..ll.off_count as usize].contains(&r.fx.0);
-        assert_eq!(named, on, "the engine names it: {ll:?}");
+        assert_eq!(monitor::turned_off(&r.app, r.strip, r.fx), on, "named");
+        let names = monitor::bypassed_names(&r.app);
+        let all = if on {
+            names.len() >= off
+        } else {
+            names.is_empty()
+        };
+        assert!(all, "every one of {off} by name: {names:?}");
     });
+}
+
+#[test]
+fn an_insert_low_latency_monitoring_turns_off_is_not_read() {
+    off_for_monitoring(Rig::new(EffectKind::Limiter), 1);
+}
+
+/// The engine named the first eight it turned off, and an editor of the ninth went on reading
+/// what its unit last said.
+#[test]
+fn nor_is_the_twelfth_it_turns_off() {
+    let mut r = Rig::new(EffectKind::Limiter);
+    for _ in 0..11 {
+        r.app.add_effect(r.strip, EffectKind::Limiter);
+    }
+    let chain = &r.app.project().strip(r.strip).unwrap().effects;
+    assert!(chain.len() >= 12, "{}", chain.len());
+    r.fx = chain.last().unwrap().id;
+    r.app.open_effect_editor(r.strip, r.fx);
+    r.run(4);
+    off_for_monitoring(r, 12);
 }

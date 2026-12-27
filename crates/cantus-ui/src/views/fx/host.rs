@@ -583,14 +583,12 @@ impl<'a> DawHost<'a> {
 
 impl DawHost<'_> {
     /// Whether what the insert makes is in the sound: not bypassed, its strip's chain on, and
-    /// not turned off for low-latency monitoring (ADR 0064 §4; the engine names the first
-    /// eight it turns off).
+    /// not turned off for low-latency monitoring (ADR 0064 §4).
     fn heard(&self) -> bool {
         let project = self.app.project();
-        let ll = &self.app.engine.stats().low_latency;
         project.fx_enabled(self.strip) != Some(false)
             && self.bypassed() != Some(true)
-            && !ll.off[..ll.off_count as usize].contains(&self.effect.0)
+            && !crate::views::freeze_monitor::turned_off(self.app, self.strip, self.effect)
     }
 }
 

@@ -19,8 +19,31 @@
 
 use super::*;
 
-/// Effects named in the stats as bypassed for monitoring, at most.
-pub const MAX_LOW_LATENCY_OFF: usize = 8;
+/// Inserts of one chain, by their place in it: a bit for each a chain can hold
+/// ([`cantus_core::MAX_INSERTS`]), so none is left out and nothing is allocated.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct InsertSet([u64; cantus_core::MAX_INSERTS.div_ceil(64)]);
+
+impl InsertSet {
+    /// Put the insert at `place` in (a place past the longest chain is no insert's).
+    pub fn insert(&mut self, place: usize) {
+        if let Some(w) = self.0.get_mut(place / 64) {
+            *w |= 1 << (place % 64);
+        }
+    }
+
+    /// Whether the insert at `place` is in.
+    pub fn has(&self, place: usize) -> bool {
+        self.0
+            .get(place / 64)
+            .is_some_and(|w| w & (1 << (place % 64)) != 0)
+    }
+
+    /// How many are in.
+    pub fn count(&self) -> usize {
+        self.0.iter().map(|w| w.count_ones() as usize).sum()
+    }
+}
 
 /// Low-latency monitoring as the engine last planned it (`EngineStats::low_latency`).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -40,11 +63,9 @@ pub struct LowLatency {
     /// The same for notes played into an armed instrument, its instrument's latency
     /// included (review 3: one maximum over both put the input's way on a note's path).
     pub monitored_note_samples: u64,
-    /// The inserts bypassed for it (effect ids; the first `off_count`).
-    pub off: [u64; MAX_LOW_LATENCY_OFF],
-    pub off_count: u8,
-    /// How many are bypassed in all (the names stop at [`MAX_LOW_LATENCY_OFF`]).
-    pub off_total: u16,
+    /// How many inserts are bypassed for it. Which ones: [`crate::Meters::strip_ll_off`] and
+    /// [`crate::Meters::master_ll_off`], every one of them.
+    pub off_count: u32,
 }
 
 /// What [`Processor::monitor_plan`] decided for the planner.
@@ -146,13 +167,6 @@ impl Processor {
             notes: any_notes,
             ..LowLatency::default()
         };
-        let name = |id: EffectId, stats: &mut LowLatency| {
-            if (stats.off_count as usize) < MAX_LOW_LATENCY_OFF {
-                stats.off[stats.off_count as usize] = id.0;
-                stats.off_count += 1;
-            }
-            stats.off_total = stats.off_total.saturating_add(1);
-        };
         for slot in 0..MAX_STRIPS {
             if self.strip_ids[slot].is_none() {
                 continue;
@@ -166,7 +180,7 @@ impl Processor {
                     let was = ll_off[i];
                     ll_off[i] = on_path && e.latency() > limit;
                     if ll_off[i] {
-                        name(e.id, &mut stats);
+                        stats.off_count += 1;
                     } else if was {
                         // Back from a hard bypass, it holds nothing from before it
                         // (review 1: a burst of old audio as the mode ended).
@@ -184,7 +198,7 @@ impl Processor {
             let was = m.ll_off[i];
             m.ll_off[i] = any && e.latency() > limit;
             if m.ll_off[i] {
-                name(e.id, &mut stats);
+                stats.off_count += 1;
             } else if was {
                 e.reset();
             }
@@ -193,7 +207,34 @@ impl Processor {
             *f = false;
         }
         self.stats.low_latency = stats;
+        self.ll_named = false;
         plan
+    }
+
+    /// Say which inserts the plan bypasses, by their place in the playing snapshot's chains
+    /// (`Meters::strip_ll_off`): at the end of the block that planned, once the snapshot it
+    /// planned for is the one that plays. The engine's chain is the snapshot's less the units
+    /// not delivered yet, in its order, so one walk along both finds every place.
+    pub(super) fn name_ll_off(&mut self) {
+        if std::mem::replace(&mut self.ll_named, true) {
+            return;
+        }
+        self.meters.strip_ll_off = [InsertSet::default(); MAX_STRIPS];
+        self.meters.master_ll_off = InsertSet::default();
+        if self.stats.low_latency.off_count == 0 {
+            return;
+        }
+        let Some(snap) = self.snapshot.as_deref() else {
+            return;
+        };
+        let nodes = self.nodes.clone();
+        for (i, (s, slot)) in snap.strips.iter().zip(&self.strip_to_slot).enumerate() {
+            if let Some(st) = nodes.strip(*slot) {
+                self.meters.strip_ll_off[i] = places(&s.effects, &st.effects, &st.ll_off);
+            }
+        }
+        let m = &self.master;
+        self.meters.master_ll_off = places(&snap.master_effects, &m.effects, &m.ll_off);
     }
 
     /// The monitored input's wait inside the engine, once the planner has the arrivals
@@ -296,6 +337,20 @@ impl Processor {
         }
         (master.unwrap_or(0) + self.master.latency()) as u64
     }
+}
+
+/// The places in `chain` of the `units` whose `off` is set.
+fn places(chain: &[cantus_core::EffectSlot], units: &[Box<EffectUnit>], off: &[bool]) -> InsertSet {
+    let mut set = InsertSet::default();
+    let mut units = units.iter().zip(off).peekable();
+    for (place, want) in chain.iter().enumerate() {
+        if let Some((_, off)) = units.next_if(|(u, _)| u.id == want.id) {
+            if *off {
+                set.insert(place);
+            }
+        }
+    }
+    set
 }
 
 /// The planner's arrivals, for [`Processor::monitored_wait`].

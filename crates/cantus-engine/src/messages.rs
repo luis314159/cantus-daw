@@ -258,6 +258,10 @@ pub struct Meters {
     /// path (`wait`, ADR 0018's arrival). What the input row's clock shows. // r46:input-well
     pub strip_own: [u32; MAX_STRIPS], // r46:input-well
     pub strip_wait: [u32; MAX_STRIPS], // r46:input-well
+    /// The inserts low-latency monitoring bypasses (ADR 0064 §4), every one: each strip's, by
+    /// their places in its chain, and the master's.
+    pub strip_ll_off: [crate::processor::monitor::InsertSet; MAX_STRIPS],
+    pub master_ll_off: crate::processor::monitor::InsertSet,
     /// The analysed EQ's dynamic gain per band, dB.
     pub eq_deltas: [f32; METERED_EQ_BANDS],
     /// The analysed compressor's last block: input peak, output peak (linear), and gain
@@ -320,6 +324,8 @@ impl Default for Meters {
             strip_gr: [0.0; MAX_STRIPS],
             strip_own: [0; MAX_STRIPS],  // r46:input-well
             strip_wait: [0; MAX_STRIPS], // r46:input-well
+            strip_ll_off: [Default::default(); MAX_STRIPS],
+            master_ll_off: Default::default(),
             eq_deltas: [0.0; METERED_EQ_BANDS],
             comp: [0.0; 3],
             fx: [0.0; crate::fx::TELEMETRY_LEN],

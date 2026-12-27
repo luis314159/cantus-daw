@@ -284,7 +284,6 @@ fn an_armed_instrument_track_is_monitored_with_low_latency() {
     let ll = stats.low_latency;
     assert!(ll.monitoring, "its notes are monitored");
     assert!(ll.off_count >= 2, "its EQ and the master's limiter");
-    assert_eq!(ll.off_total, ll.off_count as u16);
     assert_eq!(ll.monitored_samples, 0, "its instrument has no latency");
 }
 
@@ -307,19 +306,56 @@ fn an_insert_after_a_hard_bypassed_one_is_dated_without_it() {
     );
 }
 
+/// Every insert turned off is said, by its place in its chain, however many there are — one
+/// between them that stays is not — and none once the mode is off.
 #[test]
-fn every_bypass_is_counted_past_the_names_kept() {
-    let mut p = project(false);
+fn every_bypass_is_named_by_its_place() {
+    let mut p = project(true);
     let voice = p.tracks[0].strip.unwrap();
-    for _ in 0..10 {
-        let mut eq = p.make_effect(EffectKind::Eq);
-        eq.spec.set("mode", 2.0).unwrap();
-        p.strip_mut(voice).unwrap().effects.push(eq);
+    let at = p.strip_index(voice).unwrap();
+    for i in 0..70 {
+        // Every seventh has no latency.
+        let slot = if i % 7 == 3 {
+            p.make_effect(EffectKind::Compressor)
+        } else {
+            let mut eq = p.make_effect(EffectKind::Eq);
+            eq.spec.set("mode", 2.0).unwrap();
+            eq
+        };
+        p.strip_mut(voice).unwrap().effects.push(slot);
     }
-    let (_, stats) = monitor(&p, Some(144), &vec![0.0; 1024]);
-    let ll = stats.low_latency;
-    assert_eq!(ll.off_count as usize, ll.off.len());
-    assert!(ll.off_total as usize > ll.off.len(), "{}", ll.off_total);
+    let (mut h, mut proc, mut ring) = rig(&p);
+    let input = vec![0.0; 1024];
+    let mut read = |h: &mut _, proc: &mut _| {
+        drive(h, proc, &mut ring, &input, 256);
+    };
+    read(&mut h, &mut proc);
+    assert_eq!(proc.meters().strip_ll_off[at].count(), 0, "the mode is off");
+    h.send(EngineMessage::SetLowLatency(Some(144)));
+    read(&mut h, &mut proc);
+    let chain = &p.strip(voice).unwrap().effects;
+    let m = proc.meters();
+    for (place, slot) in chain.iter().enumerate() {
+        assert_eq!(
+            m.strip_ll_off[at].has(place),
+            slot.spec.kind == EffectKind::Eq,
+            "insert {place} of {}",
+            chain.len()
+        );
+    }
+    let master = m.master_ll_off.count();
+    assert!(master >= 1, "the master's limiter");
+    let said: usize = m.strip_ll_off.iter().map(|s| s.count()).sum();
+    assert_eq!(
+        said + master,
+        proc.stats().low_latency.off_count as usize,
+        "as many as it counts"
+    );
+    h.send(EngineMessage::SetLowLatency(None));
+    read(&mut h, &mut proc);
+    let m = proc.meters();
+    assert!(m.strip_ll_off.iter().all(|s| s.count() == 0));
+    assert_eq!(m.master_ll_off.count(), 0);
 }
 
 // ---- review 2 ---------------------------------------------------------------------------

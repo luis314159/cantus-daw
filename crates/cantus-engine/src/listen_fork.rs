@@ -479,6 +479,7 @@ impl Processor {
         self.split_voices = o.split_voices;
         self.offline = o.offline;
         self.low_latency = o.low_latency;
+        self.ll_named = o.ll_named;
         self.master_bake = o.master_bake.clone(); // r36:record
         self.click = o.click.clone();
         self.preview = o.preview.clone();
@@ -675,6 +676,7 @@ fn every_field_is_accounted_for(p: &Processor) {
         offline: _,
         external_tuning: _, // r42:tuning — the fork reads no master (a render is a snapshot)
         low_latency: _,
+        ll_named: _,
         master_bake: _, // r36:record
         click: _,
         preview: _,
