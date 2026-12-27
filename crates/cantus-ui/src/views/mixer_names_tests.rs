@@ -117,7 +117,9 @@ fn every_insert_s_name_is_whole_from_the_narrowest_strip_to_the_widest() {
         let ctx = egui::Context::default();
         crate::design::install_fonts(&ctx);
         crate::design::install_style(&ctx);
-        let _ = ctx.run_ui(egui::RawInput::default(), |_| {});
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
         let s = crate::kit::Style::current();
         let at = |size: f32| {
             let (ctx, s) = (&ctx, &s);

@@ -75,12 +75,13 @@ fn a_speck_too_pale_for_its_row_keeps_both_colours() {
     let drawn = |h: f32| {
         let ctx = egui::Context::default();
         let mut seen = Vec::new();
-        let out = ctx.run_ui(Default::default(), |ui| {
+        let mut out = ctx.run_ui(Default::default(), |ui| {
             let r = Rect::from_min_size(pos2(10.0, 10.0), vec2(20.0, h));
             crate::kit::with_brush(ui.painter(), |b| {
                 note(b, r, &ink, Look::Selected, false, None, false, &s);
             });
         });
+        out.textures_delta.clear();
         for c in &out.shapes {
             if let egui::Shape::Mesh(m) = &c.shape {
                 for v in &m.vertices {
