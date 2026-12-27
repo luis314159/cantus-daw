@@ -117,7 +117,7 @@
   "text.readout": "#35eaff",
   "text.readout_secondary": "#22b6cf",
   "text.secondary": "#afb9bf",
-  "notes.selected": "#e4ff5e"
+  "editor.note_selected": "#e4ff5e"
  },
  "light": "neon",
  "tracks": [

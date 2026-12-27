@@ -12,7 +12,7 @@ def theme(n):
     o=dict(name=NAMES[n],dark=t['dark'],corner_radius=round(r/ro)); o.update({k:th(t[v]) for k,v in FROM.items()})
     o['kit']={KEY[f]:th(t[f]) for f in sorted(FIELDS,key=lambda f:KEY[f])}
     if n=='vitral': o['kit']['surface.top_bar']=th(ok(*themes.RUBY))        # absent elsewhere: it follows the toolbar
-    if n in SELECTED: o['kit']['notes.selected']=SELECTED[n]        # absent elsewhere: worked out from the note's own colour
+    if n in SELECTED: o['kit']['editor.note_selected']=SELECTED[n]        # absent elsewhere: worked out from the note's own colour
     if n=='talavera': o['kit']['mixer.strip_chosen']='#fbe7a6'      # absent elsewhere: the desk's own rule
     o['light']=n; o['tracks']=[t['tracks'][k] for k in ORDER]
     o['form']=dict(depth=float(de),roundness=float(ro),density='Normal',text_size=float(tx))

@@ -222,7 +222,7 @@ key or live reduction move on purpose.
 Judged on the program's own pictures of the whole song, the mixer, the piano roll and Unda. The
 light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Three changes:
 
-1. **Selected notes: a token of their own, `notes.selected`, optional.** The mix of the tint with
+1. **Selected notes: a token of their own, `editor.note_selected`, optional.** The mix of the tint with
    the note's colour gives olive and sage. Absent (every other theme) = worked out as today,
    to the bit. Present = the fill of a selected note, whatever the track.
    Vitral `#ffd79a`, Obsidiana `#ffcc4d`, Talavera `#ffd333`, Aurora `#7dffc4`,
@@ -231,8 +231,11 @@ light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Thre
      4.18 / 3.74 / 4.15, in the order above (`tools/themes/five/pairs.py`). Floor 3. The fill carries it, not the ring.
    - Its name: dark ink at 4.5:1 or more.
    - Its ring: on dark themes as today. On Talavera `accent.selection` (`#1b3fa8`), as the chosen
-     clip and strip have: 8.3:1 on the rows, 6.3:1 on the yellow. Always drawn there, at least
-     1 pt and also on the small notes (`Lod::Block` and `Speck`), because yellow on cream is 1.3:1.
+     clip and strip have: 8.3:1 on the rows, 6.3:1 on the yellow. Always drawn there, because
+     yellow on cream is 1.3:1: at least 1 pt on full notes; on `Lod::Block` the 1-px edge itself is
+     cobalt; on `Lod::Speck` two pixels high or more, yellow with a 1-px cobalt line along its
+     foot; lower than that, solid cobalt. (Solid cobalt alone would be 1.0:1 against the notes of
+     a blue track.)
    - Its velocity stem and head: the token on dark themes; on Talavera `accent.selection`.
    - `accent.selection_tint` stays as it is everywhere.
 2. **Talavera's chosen strip is yellow**, as approved: optional token `mixer.strip_chosen`,
