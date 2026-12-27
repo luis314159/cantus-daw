@@ -1237,19 +1237,23 @@ fn clip_menu(app: &mut CantusApp, ui: &mut Ui) {
     rows.push(Row::separator());
     bar_menu(app, ui, &rows);
     let width = ui.min_rect().width();
-    // The clip's colour: the palette's swatches, then the track's own.
+    // The clip's colour: the swatches, then the track's own.
     ui.add_enabled_ui(any, |ui| {
-        ui.horizontal(|ui| {
-            let name = t("clip.color");
-            for c in cantus_core::Color::PALETTE {
-                let col = crate::theme::track_color(c);
-                let r = views::workspace_widgets::swatch(ui, col, Vec2::splat(16.0), false, &name);
-                if r.clicked() {
-                    app.set_clip_color(Some(c));
-                    ui.close();
+        let name = t("clip.color");
+        // r51:theme — the theme's own eight in a row of their own, over the palette's.
+        for colours in app.colour_swatches() {
+            ui.horizontal(|ui| {
+                for c in colours {
+                    let col = crate::theme::track_color(c);
+                    let size = Vec2::splat(16.0);
+                    let r = views::workspace_widgets::swatch(ui, col, size, false, &name);
+                    if r.clicked() {
+                        app.set_clip_color(Some(c));
+                        ui.close();
+                    }
                 }
-            }
-        });
+            });
+        }
     });
     let rows = [
         Row::command(M::ClipTrackColour).enabled(any),

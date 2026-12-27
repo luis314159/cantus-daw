@@ -60,7 +60,9 @@ A theme here must stay legible while one works for hours, a window at rest must 
   move on purpose.
 - An older Cantus ignores the new fields of `appearance.json` and of a theme file, and shows its
   default where the setting names one of the five.
-- The colour swatches in menus still offer the program's own palette, whatever the theme.
+- The colour menus of a track, a clip and a mixer strip offer the theme's eight first, then the
+  program's palette without what is there already. The inspector's row, one line high, and the
+  sections' and markers' menus keep the program's palette.
 - A picture in flat shapes is an SVG drawn by `resvg`, already in the program for the
   logos; a picture that takes minutes to compute is a PNG. No crate was added.
 

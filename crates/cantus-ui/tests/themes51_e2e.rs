@@ -369,6 +369,52 @@ fn an_empty_song_and_a_small_room_show_none() {
     assert!((0.3..0.7).contains(&shown.share), "{shown:?}");
 }
 
+/// Where colour `c` is painted on screen: the bounds of every vertex exactly of it.
+fn painted(r: &Rig, c: Color) -> Option<Rect> {
+    let want = cantus_ui::theme::track_color(c);
+    let mut at = Rect::NOTHING;
+    for s in r.shapes() {
+        if let egui::Shape::Mesh(m) = &s.shape {
+            let of = m.vertices.iter().filter(|v| v.color == want);
+            of.for_each(|v| at.extend_with(v.pos));
+        }
+    }
+    at.is_positive().then_some(at)
+}
+
+/// The Clip menu offers the theme's eight over the palette's; a click on one gives it to
+/// the chosen clip. A theme without its own offers the palette alone.
+#[test]
+fn the_clip_menu_offers_the_theme_s_colours_first() {
+    let _one = theme_turn();
+    let mut r = rig(song());
+    let clip = |r: &Rig| {
+        let t = &r.app.project().tracks[1];
+        (t.id, t.clips[0].id, t.clips[0].color)
+    };
+    let (track, id, _) = clip(&r);
+    r.app.select_clip(track, id);
+    let (_, make) = PRESETS.iter().find(|(k, _)| *k == "aurora").expect("it");
+    let own = make().track_colours().expect("eight of its own");
+    let menu = |r: &mut Rig| {
+        let word = r.must("Clip");
+        r.click(word.center());
+        r.idle(3);
+    };
+    menu(&mut r);
+    assert!(painted(&r, own[4]).is_none());
+    r.key(Key::Escape, Modifiers::NONE);
+
+    choose(&mut r, "aurora");
+    assert!(painted(&r, own[4]).is_none(), "nothing wears it yet");
+    menu(&mut r);
+    let ours = painted(&r, own[4]).expect("the theme's");
+    let palette = painted(&r, Color::PALETTE[7]).expect("the palette's");
+    assert!(ours.bottom() < palette.top(), "{ours:?} over {palette:?}");
+    r.click(ours.center());
+    assert_eq!(clip(&r).2, Some(own[4]));
+}
+
 /// A new track takes the theme's next colour; the command gives the others theirs, slot by
 /// slot, from the View menu; Ctrl+Z takes it back whole.
 #[test]

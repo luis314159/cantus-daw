@@ -354,19 +354,31 @@ enum Added {
     Write,
 }
 
-/// The colour row: eleven swatches, the chosen one ringed.
+/// The colours: the theme's own eight in a row when it has them, the palette's in the next
+/// (r51:theme), the chosen one ringed.
 fn colours(app: &mut CantusApp, ui: &mut egui::Ui, id: TrackId, s: &Style) -> bool {
     let now = app.project().track(id).map(|t| t.color);
-    let (rect, _) = ui.allocate_exact_size(vec2(W, s.d(26.0)), Sense::hover());
+    let rows = app.colour_swatches();
+    let high = s.d(26.0);
+    let size = vec2(W, high + (rows.len() - 1) as f32 * s.d(20.0));
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     kit::with_brush(ui.painter(), |b| kit::menu::paint(b, rect, s, &[], None));
     let mut chosen = None;
     let d = s.s(11.0);
-    let mut x = rect.left() + s.s(16.0);
-    for c in cantus_core::Color::PALETTE.iter() {
-        let r = egui::Rect::from_center_size(egui::pos2(x + d * 0.5, rect.center().y), vec2(d, d));
+    let places = rows.iter().enumerate().flat_map(|(row, colours)| {
+        let y = rect.top() + high * 0.5 + row as f32 * s.d(20.0);
+        let x = move |i: usize| rect.left() + s.s(16.0) + i as f32 * (d + s.s(8.0));
+        let at = move |i: usize| egui::pos2(x(i) + d * 0.5, y);
+        colours
+            .iter()
+            .enumerate()
+            .map(move |(i, c)| (row, i, at(i), c))
+    });
+    for (row, i, at, c) in places {
+        let r = egui::Rect::from_center_size(at, vec2(d, d));
         let resp = ui.interact(
             r.expand(s.s(2.0)),
-            ui.id().with(("arr-swatch", id.0, x as i32)),
+            ui.id().with(("arr-swatch", id.0, row, i)),
             Sense::click(),
         );
         kit::with_brush(ui.painter(), |b| {
@@ -384,7 +396,6 @@ fn colours(app: &mut CantusApp, ui: &mut egui::Ui, id: TrackId, s: &Style) -> bo
         if resp.clicked() {
             chosen = Some(*c);
         }
-        x += d + s.s(8.0);
     }
     if let Some(color) = chosen {
         app.exec(Command::SetTrackColor { id, color });

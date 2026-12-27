@@ -650,25 +650,43 @@ pub(crate) fn grid_menu(ui: &mut egui::Ui, current: Ticks) -> Option<Ticks> {
 /// (final review: they lay on the window under the menu's last band).
 fn color_menu(app: &mut CantusApp, ui: &mut egui::Ui, panel: bool) {
     let s = Style::current();
+    // r51:theme — the theme's own eight in a row of their own, over the palette's.
+    let rows = app.colour_swatches();
     if panel {
-        let (rect, _) =
-            ui.allocate_exact_size(vec2(MENU_W, s.d(kit::menu::ROW + 8.0)), Sense::hover());
+        let more = (rows.len() - 1) as f32 * s.d(kit::menu::ROW);
+        let size = vec2(MENU_W, s.d(kit::menu::ROW + 8.0) + more);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         kit::with_brush(ui.painter(), |b| kit::menu::paint(b, rect, &s, &[], None));
         let inner = rect.shrink2(vec2(s.s(8.0), s.s(4.0)));
-        let mut row = ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(inner)
-                .layout(egui::Layout::left_to_right(egui::Align::Center)),
-        );
-        row.spacing_mut().item_spacing.x = s.s(4.0);
-        swatches(app, &mut row, &s);
+        for (n, colours) in rows.iter().enumerate() {
+            let share = inner.height() / rows.len() as f32;
+            let top = inner.top() + n as f32 * share;
+            let line = Rect::from_min_size(pos2(inner.left(), top), vec2(inner.width(), share));
+            let mut row = ui.new_child(
+                egui::UiBuilder::new()
+                    .id_salt(("clip-colours", n))
+                    .max_rect(line)
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            );
+            row.spacing_mut().item_spacing.x = s.s(4.0);
+            swatches(app, &mut row, &s, colours, n == 0);
+        }
     } else {
-        ui.horizontal(|ui| swatches(app, ui, &s));
+        for (n, colours) in rows.iter().enumerate() {
+            ui.horizontal(|ui| swatches(app, ui, &s, colours, n == 0));
+        }
     }
 }
 
-fn swatches(app: &mut CantusApp, ui: &mut egui::Ui, s: &Style) {
-    {
+/// One row of clip colours; the `first` begins with *follow the track*, the others under it.
+fn swatches(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    s: &Style,
+    colours: &[cantus_core::Color],
+    first: bool,
+) {
+    if first {
         // First, "follow the track": the swatch with the diagonal, as on the toolbar key.
         let (r, resp) = ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::click());
         kit::with_brush(ui.painter(), |b| {
@@ -690,21 +708,23 @@ fn swatches(app: &mut CantusApp, ui: &mut egui::Ui, s: &Style) {
             app.set_clip_color(None);
             ui.close();
         }
-        for c in cantus_core::Color::PALETTE {
-            let (r, resp) = ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::click());
-            let fill = theme::track_color(c);
-            kit::with_brush(ui.painter(), |b| {
-                b.register(r, "swatch", &[kit::Tok::Edge, kit::Tok::MenuText], &[]);
-                b.rrect(r, s.r(2.0), kit::Fill::Solid(s.t.edge));
-                b.rrect(r.shrink(b.px()), s.r(2.0), kit::Fill::Solid(fill));
-                if resp.hovered() {
-                    b.rrect_stroke(r.expand(1.0), s.r(3.0), 1.5, s.t.menu_text);
-                }
-            });
-            if resp.clicked() {
-                app.set_clip_color(Some(c));
-                ui.close();
+    } else {
+        ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::hover());
+    }
+    for &c in colours {
+        let (r, resp) = ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::click());
+        let fill = theme::track_color(c);
+        kit::with_brush(ui.painter(), |b| {
+            b.register(r, "swatch", &[kit::Tok::Edge, kit::Tok::MenuText], &[]);
+            b.rrect(r, s.r(2.0), kit::Fill::Solid(s.t.edge));
+            b.rrect(r.shrink(b.px()), s.r(2.0), kit::Fill::Solid(fill));
+            if resp.hovered() {
+                b.rrect_stroke(r.expand(1.0), s.r(3.0), 1.5, s.t.menu_text);
             }
+        });
+        if resp.clicked() {
+            app.set_clip_color(Some(c));
+            ui.close();
         }
     }
 }

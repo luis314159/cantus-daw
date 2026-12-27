@@ -1438,7 +1438,9 @@ fn swatches(
     let mut act = None;
     let cols = 4;
     let cell = 22.0;
-    let rows = Color::PALETTE.len().div_ceil(cols);
+    // r51:theme — the theme's own eight first, then the palette's.
+    let colours = app.colour_swatches().concat();
+    let rows = colours.len().div_ceil(cols);
     let extra = if follow { kmenu::ROW + 4.0 } else { 0.0 };
     let size = vec2(cols as f32 * cell + 12.0, rows as f32 * cell + 12.0 + extra);
     let area = egui::Area::new(id)
@@ -1452,7 +1454,7 @@ fn swatches(
             crate::kit::with_brush(ui.painter(), |b| {
                 kmenu::paint(b, rect, s, &[], None);
             });
-            for (i, c) in Color::PALETTE.iter().enumerate() {
+            for (i, c) in colours.iter().enumerate() {
                 let r = Rect::from_min_size(
                     pos2(
                         rect.left() + 6.0 + (i % cols) as f32 * cell,

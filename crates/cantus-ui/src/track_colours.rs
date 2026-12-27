@@ -116,7 +116,25 @@ pub fn recolour(project: &Project, colours: &TrackColours) -> Option<Command> {
     })
 }
 
+/// The rows of swatches a colour menu offers while tracks take `colours`: the theme's own
+/// eight, then the program's palette without what they hold already; a theme without its own
+/// is the palette alone.
+pub fn swatch_rows(colours: &TrackColours) -> Vec<Vec<Color>> {
+    let of_ours = |c: &Color| !colours.contains(c);
+    let palette: Vec<Color> = Color::PALETTE.into_iter().filter(of_ours).collect();
+    let mut rows = vec![colours.to_vec()];
+    if !palette.is_empty() {
+        rows.push(palette);
+    }
+    rows
+}
+
 impl CantusApp {
+    /// [`swatch_rows`] for the theme showing.
+    pub fn colour_swatches(&self) -> Vec<Vec<Color>> {
+        swatch_rows(&self.bus.track_colours())
+    }
+
     /// Tell the command bus the colours new tracks take: `theme`'s own, or the program's
     /// palette for a theme without them. Called wherever a theme is put on.
     pub(crate) fn apply_track_colours(&mut self, theme: &crate::theme::Theme) {

@@ -127,6 +127,25 @@ fn recolouring_is_one_step_that_comes_back() {
     }
 }
 
+/// A colour menu's rows: the palette alone as it always was; a theme's own above it, no
+/// colour twice.
+#[test]
+fn a_menu_offers_the_theme_s_eight_first() {
+    assert_eq!(swatch_rows(&Color::PALETTE), [Color::PALETTE.to_vec()]);
+    for id in FIVE {
+        let rows = swatch_rows(&own(id));
+        assert_eq!(rows, [own(id).to_vec(), Color::PALETTE.to_vec()], "{id}");
+    }
+    // Two of the palette's among a user's own: offered once, in the first row.
+    let mut mine = own("aurora");
+    mine[0] = Color::PALETTE[5];
+    mine[7] = Color::PALETTE[2];
+    let rows = swatch_rows(&mine);
+    assert_eq!(rows[0], mine);
+    assert_eq!(rows[1].len(), 6);
+    assert!(rows[1].iter().all(|c| !mine.contains(c)));
+}
+
 /// A theme of the user's own, whose eight are no shipped theme's: asked twice, the second
 /// time changes nothing.
 #[test]
