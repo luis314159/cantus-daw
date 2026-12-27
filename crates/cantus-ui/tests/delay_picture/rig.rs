@@ -131,6 +131,7 @@ impl Rig {
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(input, |ui| app.frame(ui));
         out.textures_delta.clear();
+        #[allow(clippy::type_complexity)]
         fn walk(shape: &egui::Shape, r: &mut (Vec<(String, Rect)>, Vec<(Pos2, Color32)>)) {
             match shape {
                 egui::Shape::Text(t) => r.0.push((

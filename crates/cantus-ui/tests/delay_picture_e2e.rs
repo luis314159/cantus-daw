@@ -23,7 +23,7 @@ use cantus_dsp::delay::tel;
 use cantus_ui::i18n::Locale;
 use cantus_ui::kit::color::{mix, with_alpha};
 use cantus_ui::views::fx::delay;
-use egui::{Color32, Event, Pos2, Rect, Vec2};
+use egui::{Event, Pos2, Rect, Vec2};
 use std::collections::BTreeSet;
 
 #[path = "delay_picture/rig.rs"]
