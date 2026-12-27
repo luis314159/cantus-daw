@@ -5622,6 +5622,42 @@ equal" v93 by the letter: Iowa's paired median on seeds 1-4 is +0.033, and Iowa'
 and a listener count about four times lower (37 -> 10). The base stays v93 until the coordinator
 rules. No page for the owner.
 
+### 34.19 The v92 / v93 tie-break: its bar, written before any render (coordinator, 2026-12-26)
+
+The ruling: 34.13's bar stands, so v92 does not replace v93 on seeds 1-16. A tie-break with its own
+bar follows.
+- **Seeds:** fresh only, 17 onwards. Seeds 1-16 are not pooled in, because they suggested the hypothesis.
+- **What is rendered:** only v92's 13 part cells; the other 8 ladder cells are v93's, identical by
+  34.18's bar 1.
+- **Pairing:** v93 is rendered whole on the same seeds.
+- **Non-inferiority:** the upper end of the 95 % interval of (v92 - v93) must be under a margin. Each
+  margin is half of v93's own seed-to-seed sd over seeds 1-4 and 13-16 (8 seeds).
+
+| measure | v93 sd (8 seeds) | margin | paired sd of v92 - v93 (seeds 1-16) | 95 % half-width at 8 seeds | seeds needed if the true difference is 0 |
+|---|---|---|---|---|---|
+| TinySOL median | 0.0316 | **0.0158** | 0.050 | 0.041 | 41 |
+| Iowa median | 0.0507 | **0.0254** | 0.119 | 0.099 | 87 |
+| Iowa count | 0.756 | **0.378** | 1.53 | 1.28 | 66 |
+
+The seeds needed are the smallest n with t(0.975, n-1) x sd / sqrt(n) below the margin.
+
+**Eight seeds cannot resolve any of the three margins.** Two caveats:
+- The counts above hold only if the true difference is exactly 0.
+- On seeds 1-16, the observed Iowa count difference averages +0.5, above its margin. If that is the
+  true value, no number of seeds passes that measure.
+
+Cost:
+- About 45 min of render per seed for v93 whole, and about 30 min for v92's 13 cells.
+- So 41 seeds take about 50 h, and 87 seeds about 110 h.
+
+- **Superiority:** listener W2 failures must be fewer, with the paired interval clear of 0. On seeds
+  1-16 the paired differences were -6 -4 -4 -2 / -2 -4 -1 -4: mean -3.4, sd 1.6, 8-seed half-width
+  1.34. So 8 seeds resolve this one if the effect holds.
+- **The round 26 yardstick** must not be established worse.
+- **Outcome:** passing every measure makes v92 the candidate. Any miss keeps v93 and closes v92.
+
+No render was started for this. The seed count waits for the coordinator.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
