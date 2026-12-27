@@ -534,11 +534,13 @@ fn cam(b: &mut Brush, m: &Map, f: &pal::Finish, phase: f32, shape: &dyn Fn(f32) 
     );
     b.between(&outer, &inner, c(f.cam.dark));
     b.between(&face, &inner, c(f.cam.mid));
-    // The ground face catches the light at its top left; turning marks round the hub.
+    // The ground face catches the light at its top left, all of it on the face, whose least
+    // radius is 3 under the base's (it spilled over the wheel); turning marks round the hub.
+    let light = vec2(-0.2, -0.24) * CAM_BASE;
     b.radial(
         Rect::from_center_size(ctr, Vec2::splat(m.d(2.0 * (CAM_BASE + CAM_LIFT)))),
-        ctr + vec2(-0.3, -0.35) * m.d(CAM_BASE),
-        Vec2::splat(m.d(CAM_BASE)),
+        ctr + light * m.d(1.0),
+        Vec2::splat(m.d(CAM_BASE - 3.0 - light.length())),
         &[
             (0.0, with_alpha(c(f.cam.light), 0.6)),
             (1.0, with_alpha(c(f.cam.light), 0.0)),
