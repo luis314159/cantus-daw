@@ -116,6 +116,7 @@ fn the_judge_sees_what_is_near_half_the_sample_rate() {
 fn true_peaks_stay_under_the_ceiling_on_noise_and_drums() {
     let n = 24_000;
     let c = math::db_to_gain(-1.0);
+    let mut missed = Vec::new();
     for (name, l, r) in [
         ("noise", noise(n, 1, 1.0), noise(n, 2, 1.0)),
         ("drums", drums(n), drums(n)),
@@ -124,16 +125,16 @@ fn true_peaks_stay_under_the_ceiling_on_noise_and_drums() {
             for os in [1, 4] {
                 let (ol, or) = play(&hot(drive, os), &l, &r, 256);
                 let over = db(exact_true_peak(&ol).max(exact_true_peak(&or)) / c);
-                eprintln!("{name} {drive:+} dB, {os}x: {over:+.3} dB");
-                assert!(
-                    over <= 0.1,
-                    "{name} {drive:+} dB, {os}x: {over:+.3} dB over"
-                );
-                // It holds the ceiling, it does not hide under it.
-                assert!(over > -0.3, "{name} {drive:+} dB, {os}x: {over:+.3} dB");
+                let case = format!("{name} {drive:+} dB, {os}x: {over:+.3} dB");
+                eprintln!("{case}");
+                // It holds the ceiling, and it does not hide under it.
+                if !(-0.3..=0.1).contains(&over) {
+                    missed.push(case);
+                }
             }
         }
     }
+    assert!(missed.is_empty(), "{missed:#?}");
 }
 
 /// A burst near the band's edge whose samples stay half a decibel under the ceiling while its
