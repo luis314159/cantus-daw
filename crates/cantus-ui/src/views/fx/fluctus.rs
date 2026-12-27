@@ -286,8 +286,9 @@ pub fn demo_feed(app: &mut CantusApp) {
             dry[..n].copy_from_slice(&l[..n]);
             d.set_transport(&pos);
             d.process(l, r);
+            let gain = cantus_dsp::math::db_to_gain(fs.out_db);
             for i in 0..n {
-                sound.mark((at + i) % span, span, dry[i], l[i]);
+                sound.mark((at + i) % span, span, dry[i], l[i], gain);
             }
             at += n;
         },

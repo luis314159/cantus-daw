@@ -201,6 +201,10 @@ fn glass(b: &mut Brush, s: &Style, m: &Map, pal: &Pal, c: Pos2) {
         );
     }
     let [hi, mid, lit, deep] = pal.bezel;
+    // r51 faces8 fix: the steel's own colour under its gradient mesh, half a point inside its
+    // feathered edge, so no pixel between two of its 160 segments can show the room (a dark
+    // pixel at 45°, 1312,842 of the 200 % sheet, in all three themes).
+    b.circle(c, m.s(R_BEZEL - 0.5), Fill::Solid(mid));
     ring(
         b,
         c,

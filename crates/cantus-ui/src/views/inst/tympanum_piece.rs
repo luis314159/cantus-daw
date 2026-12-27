@@ -401,11 +401,13 @@ pub fn panel(
         {
             let cw = cw0 + extra;
             let mid = cx + cw * 0.5;
-            // r51 faces8 fix: the knob's centre 39 and the name's baseline 10.5 under the
+            // r51 faces8 fix: the knob's centre 40 and the name's baseline 11.5 under the
             // row's top (were 37 and 10): the default's notch 1.5 further from the name's
-            // ink (the display checker found 2-3 px, wants 2.8-3.5), and the name 0.5 lower
-            // so the cap gap under the SOUND title reaches 0.5 em in Spanish.
-            let c = pos2(mid, y + s.s(39.0));
+            // ink (the display checker found 2-3 px, wants 2.8-3.5), and the name 1.5 lower
+            // so the cap gap under the SOUND title passes 0.5 em in Spanish («SONIDO» over
+            // «Afinación» read 0.48 at 10.5 — half a point is lost to the pixel at 100 %).
+            // The well still ends inside the 97-pt row (40 + 24 + 18 = 82).
+            let c = pos2(mid, y + s.s(40.0));
             let ww = (well + extra.max(0.0)).min(s.s(58.0).max(*well));
             super::face_parts::knob(
                 app,
@@ -420,7 +422,7 @@ pub fn panel(
                 },
                 super::face_parts::Place {
                     name: Rect::from_center_size(
-                        pos2(mid, y + s.s(10.5) - 11.5 * 0.36 * s.k),
+                        pos2(mid, y + s.s(11.5) - 11.5 * 0.36 * s.k),
                         vec2(cw, s.s(16.0)),
                     ),
                     c,

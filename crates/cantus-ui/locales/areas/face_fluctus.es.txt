@@ -12,6 +12,7 @@ fluctus.strip.segment = Tramo
 fluctus.strip.tension = Tensión
 fluctus.before = Antes
 fluctus.after = Después
+fluctus.after_tip = Lo que queda del sonido por la curva sola: la ganancia de Salida, que viene después, queda fuera, así que el color siempre está bajo la curva.
 fluctus.segment_tip = La forma del tramo que empieza en este punto
 fluctus.bar = 1 compás
 fluctus.at_time = {} ms a {} BPM

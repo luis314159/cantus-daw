@@ -55,7 +55,7 @@ pub const FOOTER_TOKENS: &[Tok] = &[
 pub const GROUND_TOKENS: &[Tok] = &[Tok::DeviceGround];
 /// The keyboard card.
 pub const KEYBOARD_TOKENS: &[Tok] = &[Tok::Deck, Tok::KeyWhite, Tok::KeyBlack];
-use egui::{Align2, Pos2, Rect, Vec2};
+use egui::{Align2, Color32, Pos2, Rect, Vec2};
 
 /// The header's height at 100 %.
 pub const HEADER: f32 = 28.0;
@@ -893,6 +893,27 @@ impl Grid {
     }
 }
 
+thread_local! {
+    /// r51 faces8 — the body whose ground is being painted under the unit drawing now, so a
+    /// part that must cover a picture with the ground (Tympanum's wall under the lip) paints
+    /// the same colour, not a flat one that shows as a box ([`ground_at`]).
+    static GROUND: std::cell::Cell<Option<Rect>> = const { std::cell::Cell::new(None) };
+}
+
+/// The ground's colour at height `y` in the body being drawn now, as [`paint_ground`] paints
+/// it: its fall from the top to the foot (the plain material: nothing over it). Outside a
+/// shell's body, the ground's own colour.
+pub fn ground_at(s: &Style, y: f32) -> Color32 {
+    let t = &s.t;
+    let (top, foot) = (t.device_ground, shade(t.device_ground, -0.015));
+    let Some(r) = GROUND.with(|g| g.get()) else {
+        return top;
+    };
+    let f = ((y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0);
+    // As `Fill::V` ramps it (`Fill::at`).
+    top.lerp_to_gamma(foot, f)
+}
+
 /// The device ground behind the cards.
 pub fn paint_ground(b: &mut Brush, rect: Rect, s: &Style) {
     b.register(rect, "device_ground", GROUND_TOKENS, &[]);
@@ -1519,7 +1540,9 @@ impl Shell {
                 .max_rect(br)
                 .id_salt(self.id.with("body")),
         );
+        let was_ground = GROUND.with(|g| g.replace(Some(br)));
         body(&mut child, &s, br);
+        GROUND.with(|g| g.set(was_ground));
 
         // The grip: resize freely, snap on release.
         let grip = sq(
@@ -1885,6 +1908,26 @@ mod tests {
                 "the name runs into the presets"
             );
         }
+    }
+
+    /// r51 faces8 fix — a part that covers a picture with the ground (Tympanum's wall under the
+    /// lip) takes the colour `paint_ground` ramps at its height in the body being drawn, not a
+    /// flat one; outside a body, the ground's own colour.
+    #[test]
+    fn the_ground_at_a_height_is_the_painted_ramps() {
+        let s = Style::new(super::super::Tokens::slate());
+        let t = &s.t;
+        assert_eq!(ground_at(&s, 300.0), t.device_ground, "outside a body");
+        let body = Rect::from_min_size(Pos2::new(0.0, 100.0), Vec2::new(800.0, 400.0));
+        let was = GROUND.with(|g| g.replace(Some(body)));
+        let foot = shade(t.device_ground, -0.015);
+        assert_eq!(ground_at(&s, 100.0), t.device_ground);
+        assert_eq!(ground_at(&s, 500.0), foot);
+        assert_eq!(
+            ground_at(&s, 300.0),
+            t.device_ground.lerp_to_gamma(foot, 0.5)
+        );
+        GROUND.with(|g| g.set(was));
     }
 
     /// r51 faces8 — the preset's ‹ › keys take the pointer wider than they are drawn

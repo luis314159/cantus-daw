@@ -227,6 +227,11 @@ pub fn sags(r: Rect, k: f32) -> (f32, f32) {
 
 const STEPS: usize = 40;
 
+/// How far the lip runs past the picture at each side, at 100 %: to the brass moulding's
+/// outer edge (its stroke is 2.2 wide, centred on the picture's edge), so lip and frame meet
+/// flush at the corners.
+pub const LIP_OUT: f32 = 1.1;
+
 fn points(r: Rect, sags: (f32, f32), lip: bool, grow: f32) -> Vec<Pos2> {
     (0..=STEPS)
         .map(|i| {
@@ -245,14 +250,16 @@ pub fn arch(ui: &egui::Ui, s: &Style, r: Rect) {
     let sg = sags(r, s.k);
     let top = points(r, sg, false, 0.0);
     let lip = points(r, sg, true, 0.0);
-    // The wall: strips between the picture's edge and the curve (a concave shape).
-    let wall = s.t.device_ground;
+    // The wall: strips between the picture's edge and the curve (a concave shape), in the
+    // ground's own colour at each height (r51 faces8 fix: a flat `device_ground` showed as a
+    // pale box under the lip, ending straight at the picture's foot — the body's ground falls
+    // from top to foot).
     let mut mesh = egui::Mesh::default();
     for (curve, edge) in [(&top, r.top() - 1.0), (&lip, r.bottom() + 1.0)] {
         for w in curve.windows(2) {
             let i = mesh.vertices.len() as u32;
             for q in [pos2(w[0].x, edge), pos2(w[1].x, edge), w[1], w[0]] {
-                mesh.colored_vertex(q, wall);
+                mesh.colored_vertex(q, crate::kit::shell::ground_at(s, q.y));
             }
             mesh.add_triangle(i, i + 1, i + 2);
             mesh.add_triangle(i, i + 2, i + 3);
@@ -282,12 +289,15 @@ pub fn arch(ui: &egui::Ui, s: &Style, r: Rect) {
         frame.push(lip[STEPS]);
         b.polyline(&frame, s.s(7.0), crate::kit::color::with_alpha(shade, 0.35));
         b.polyline(&frame, s.s(2.2), brass);
-        // The lip, a touch wider than the arch, and its shadow.
+        // The lip and its shadow. r51 faces8 fix: the lip ends at the moulding's outer edge
+        // (the brass's half-width out from the picture), not 12 pt past it — a line that
+        // overshot (the coordinator's ruling over the board).
         let under: Vec<Pos2> = lip.iter().map(|q| pos2(q.x, q.y + s.s(4.0))).collect();
         b.polyline(&under, s.s(5.0), crate::kit::color::with_alpha(shade, 0.22));
-        let mut edge = vec![pos2(r.left() - s.s(12.0), lip[0].y)];
+        let out = s.s(LIP_OUT);
+        let mut edge = vec![pos2(r.left() - out, lip[0].y)];
         edge.extend(lip.iter().copied());
-        edge.push(pos2(r.right() + s.s(12.0), lip[STEPS].y));
+        edge.push(pos2(r.right() + out, lip[STEPS].y));
         b.polyline(&edge, s.s(3.0), p.accent);
         footlights(b, s, r);
     });

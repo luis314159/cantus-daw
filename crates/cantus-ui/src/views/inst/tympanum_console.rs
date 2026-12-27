@@ -197,11 +197,13 @@ pub fn show(
     for ((key, label, num), (need, (_, well))) in knobs.into_iter().zip(needs.iter().zip(&parts)) {
         let cw = need + extra;
         let mid = cx + cw * 0.5;
-        // The name's baseline 11.25 under the top and the knob's centre 38.75 (the board's
-        // 13 and 35, moved so the default's notch stands clear of the name's ink by the
-        // display checker's 2.8-3.5 px (it found 2-3 at 12 and 38); the knob's
-        // foot, where its track opens, still over the well).
-        let c = pos2(mid, top + s.s(38.75));
+        // The stack (r51 faces8 fix, the coordinator's ruling): the name's caps 8 under the
+        // console's gold line (baseline KIT_NAME), the knob's track 7 under that baseline
+        // (the default's notch clear of the name's ink, as the display checker wants), its
+        // foot, where the track opens, 2.25 over the well, and the well's foot 8 or more
+        // over the console's (`the_kit_stack_breathes`).
+        let (name_y, c_y, well_y) = kit_stack();
+        let c = pos2(mid, top + s.s(c_y));
         let well_w = (well + extra).min(s.s(56.0).max(*well));
         let name = t(label);
         fp::knob(
@@ -217,14 +219,14 @@ pub fn show(
             },
             Place {
                 name: Rect::from_center_size(
-                    pos2(mid, top + s.s(11.25) - WORDS * 0.36 * s.k),
+                    pos2(mid, top + s.s(name_y) - WORDS * 0.36 * s.k),
                     vec2(cw, s.s(16.0)),
                 ),
                 c,
                 across: s.s(fp::KIT_KNOB),
                 well: Rect::from_min_size(
-                    pos2(mid - well_w * 0.5, top + s.s(57.0)),
-                    vec2(well_w, s.s(17.0)),
+                    pos2(mid - well_w * 0.5, top + s.s(well_y)),
+                    vec2(well_w, s.s(KIT_WELL_H)),
                 ),
                 size: WORDS,
             },
@@ -232,6 +234,21 @@ pub fn show(
         cx += cw;
     }
 }
+
+/// The Kit knobs' name baseline, their centre and their well's top under the console's top,
+/// at 100 %: the name's caps (about 7.5 of the 11.5-pt words) 8 under the top, the track 7
+/// under the baseline, the knob's foot 2.25 over the well.
+fn kit_stack() -> (f32, f32, f32) {
+    let name = 8.0 + KIT_CAPS;
+    let knob_top = name + 7.0;
+    let c = knob_top + fp::KIT_KNOB * 0.5;
+    let well = knob_top + fp::KIT_KNOB - 2.25;
+    (name, c, well)
+}
+
+/// The Kit knobs' value well's height, and the name's cap height (11.5-pt words), at 100 %.
+const KIT_WELL_H: f32 = 16.0;
+const KIT_CAPS: f32 = 7.5;
 
 /// The Kit group's three knobs: key, name, range.
 fn kit_knobs() -> [(&'static str, &'static str, Num); 3] {
@@ -505,5 +522,31 @@ fn pedal_row(
                 p.ink1,
             );
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// r51 faces8 fix — the Kit group breathes like the groups beside it: at least 8 pt from
+    /// the console's gold line to the names' caps and from the wells' foot to the console's.
+    #[test]
+    fn the_kit_stack_breathes() {
+        let (name, c, well) = kit_stack();
+        assert!(name - KIT_CAPS >= 8.0 - 1e-3, "caps {}", name - KIT_CAPS);
+        assert!(
+            face::CONSOLE - (well + KIT_WELL_H) >= 8.0 - 1e-3,
+            "foot {}",
+            face::CONSOLE - (well + KIT_WELL_H)
+        );
+        assert!(
+            c - fp::KIT_KNOB * 0.5 - name >= 7.0 - 1e-3,
+            "the notch clear of the name"
+        );
+        assert!(
+            well < c + fp::KIT_KNOB * 0.5,
+            "the knob's foot over its well"
+        );
     }
 }

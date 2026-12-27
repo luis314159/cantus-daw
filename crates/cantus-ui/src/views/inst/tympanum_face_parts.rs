@@ -30,7 +30,9 @@ pub const THUMB: f32 = 14.0;
 pub const SWITCH: egui::Vec2 = egui::Vec2::new(30.0, 16.0);
 /// The knobs as far across as the board measures them, track included, at 100 %.
 pub const SOUND_KNOB: f32 = 43.0;
-pub const KIT_KNOB: f32 = 41.0;
+/// r51 faces8 fix: the Kit's 32 (the board's 41 left 4 pt over the names and 3 under the
+/// wells in the 77-pt console; the coordinator's ruling: at least 8 each side).
+pub const KIT_KNOB: f32 = 32.0;
 
 /// The board's mono, `size` points: at 500 (`Words::mono_strong`) when `strong`, else at
 /// the readout role's own weight (`Words::mono`, the board's 400): its lettering and scale.

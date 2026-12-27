@@ -12,6 +12,7 @@ fluctus.strip.segment = Segment
 fluctus.strip.tension = Tension
 fluctus.before = Before
 fluctus.after = After
+fluctus.after_tip = What is left of the sound by the curve alone: Output's gain after it is left out, so the colour always stands under the curve.
 fluctus.segment_tip = The shape of the segment that starts at this point
 fluctus.bar = 1 bar
 fluctus.at_time = {} ms at {} BPM

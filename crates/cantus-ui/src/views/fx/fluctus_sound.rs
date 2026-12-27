@@ -95,11 +95,13 @@ impl Sound {
         self.after = [0.0; COLS];
     }
 
-    /// Sample `i` of a cycle `span` samples long, heard before and after (a demo's feed).
-    pub fn mark(&mut self, i: usize, span: usize, before: f32, after: f32) {
+    /// Sample `i` of a cycle `span` samples long, heard before and after (a demo's feed),
+    /// Output's `gain` taken off what leaves as [`Sound::feed`] takes it (r51 faces8 fix: the
+    /// pictures drew After over the curve by Output's +1 dB, and cut it at the glass's head).
+    pub fn mark(&mut self, i: usize, span: usize, before: f32, after: f32, gain: f32) {
         let c = (i * COLS / span.max(1)).min(COLS - 1);
         self.before[c] = self.before[c].max(before.abs());
-        self.after[c] = self.after[c].max(after.abs());
+        self.after[c] = self.after[c].max(after.abs() / gain.max(1e-6));
     }
 
     /// Keep what is marked: the analyser's pairs taken so far are not read again.
@@ -118,6 +120,53 @@ pub fn side_of(cycles: f64, offset: f32, ph: f32) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// r51 faces8 fix — the demo's marks, as the pictures take them, with Output up 6 dB: what
+    /// is left still follows the level the curve gives (After is the shape's, never Output's).
+    #[test]
+    fn marked_with_output_up_what_is_left_follows_the_curve() {
+        use cantus_dsp::fluctus::{Fluctus, FluctusSettings};
+        use cantus_dsp::modfx_clock::Transport;
+        const SPAN: usize = 24_000;
+        let fs = FluctusSettings {
+            depth: 0.9,
+            out_db: 6.0,
+            ..FluctusSettings::default()
+        };
+        let mut d = Fluctus::new(48_000.0, cantus_engine::fx::fluctus::shape_at);
+        d.set(&fs);
+        d.reset();
+        d.set_transport(&Transport {
+            playing: true,
+            tempo_bpm: 120.0,
+            samples: 0,
+        });
+        let gain = cantus_dsp::math::db_to_gain(fs.out_db);
+        let mut sound = Sound::default();
+        for pass in 0..2 {
+            let (mut l, mut r) = (vec![0.5f32; SPAN], vec![0.5f32; SPAN]);
+            for (l, r) in l.chunks_mut(480).zip(r.chunks_mut(480)) {
+                d.process(l, r);
+            }
+            if pass == 1 {
+                for (i, y) in l.iter().enumerate() {
+                    sound.mark(i, SPAN, 0.5, *y, gain);
+                }
+            }
+        }
+        let (before, left) = sound.shares().expect("a tone heard");
+        assert!(before.iter().all(|v| *v == 1.0), "the tone is its loudest");
+        let level = super::super::level::given(&fs, 500.0);
+        for (c, left) in left.iter().enumerate() {
+            let (u0, u1) = (c as f32 / COLS as f32, (c + 1) as f32 / COLS as f32);
+            let most = level
+                .iter()
+                .filter(|q| q[0] >= u0 - 1e-3 && q[0] <= u1 + 1e-3)
+                .fold(0.0f32, |a, q| a.max(q[1]));
+            assert!(*left <= most + 0.01, "column {c}: {left} over {most}");
+            assert!(*left > most - 0.15, "column {c}: {left} under {most}");
+        }
+    }
 
     /// The head goes on along both cycles with any Offset: it never jumps back.
     #[test]

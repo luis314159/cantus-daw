@@ -61,6 +61,7 @@ pub(super) fn glass(
     let (m, p) = (pen.m, pen.p);
     let k = m.k;
     let r = m.r(GLASS.0, GLASS.1, GLASS.2, GLASS.3);
+    let mut after = Rect::NOTHING;
     let tools_at = with_brush(ui.painter(), |b| {
         b.rrect(r.expand(k), 6.0 * k, Fill::Solid(p.black));
         b.rrect(r, 5.0 * k, Fill::V(p.gl_t, p.gl_b));
@@ -70,10 +71,15 @@ pub(super) fn glass(
         let head = m.r(GLASS.0, GLASS.1, GLASS.2, 30.0);
         let sheen = Fill::V(with_alpha(p.white, 0.05), with_alpha(p.white, 0.0));
         b.rrect(head, 5.0 * k, sheen);
-        title_row(b, pen, fs)
+        title_row(b, pen, fs, &mut after)
     });
     if ui.rect_contains_pointer(m.r(LEFT, KEYS.0, tools_at - LEFT, KEYS.1)) {
         lines_tip(ui);
+    }
+    // After is the shape's alone: its tip says Output is left out (r51 faces8 fix).
+    if ui.rect_contains_pointer(after) {
+        let name = frame::tr("fluctus.after");
+        hint::set_text(ui.ctx(), name, frame::tr("fluctus.after_tip"), Caps::NONE);
     }
     row_keys(host, st, ui, pen, tools_at, cb);
     let plot = Plot {
@@ -94,11 +100,13 @@ pub(super) fn glass(
         rulings(b, pen, plot, &fs, grid_steps(ed.grid, cb));
         left_and_taken(b, pen, plot, ed);
         floor(b, pen, plot, &fs, &mut ed.buf);
+        // The time's ticks and marks before the curve and its points (r51 faces8 fix: the
+        // tick at 0 crossed point 1's disc, drawn over it, under its «1»).
+        time(b, pen, plot, &fs, cb, &mut ed.buf);
         lines(b, pen, plot, ed);
         stroke(b, pen, plot, ed);
         points(b, pen, plot, &fs, selected);
         head(b, pen, plot, ed);
-        time(b, pen, plot, &fs, cb, &mut ed.buf);
     });
     if st.drag == Some(Grab::Held) {
         // Why the drag does nothing.
@@ -132,8 +140,9 @@ fn lines_tip(ui: &egui::Ui) {
 }
 
 /// The title and what the sound's two colours are — or, at Depth 0, why nothing is shaped —
-/// and the grid's name. Where the tools' keys start, x on the board.
-fn title_row(b: &mut Brush, pen: Pen<'_>, fs: &FluctusSettings) -> f32 {
+/// and the grid's name. Where the tools' keys start, x on the board; `after` is where After's
+/// swatch and word stand (for its tip), nothing at Depth 0.
+fn title_row(b: &mut Brush, pen: Pen<'_>, fs: &FluctusSettings, after: &mut Rect) -> f32 {
     let (m, p) = (pen.m, pen.p);
     let left = Align2::LEFT_CENTER;
     let grid = ENDS - GRID.iter().sum::<f32>();
@@ -178,6 +187,9 @@ fn title_row(b: &mut Brush, pen: Pen<'_>, fs: &FluctusSettings) -> f32 {
         let wide = parts::width(b, pen.s, m, &words, Src::Key(key));
         let at = (x + 17.0, TITLE);
         words.put(b, pen.s, m, at, wide + 4.0, left, Src::Key(key));
+        if key == "fluctus.after" {
+            *after = m.r(x, TITLE - 10.0, 17.0 + wide + 4.0, 20.0);
+        }
         x += 17.0 + wide + 12.0;
     }
     tools
