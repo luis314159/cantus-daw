@@ -220,7 +220,7 @@ key or live reduction move on purpose.
 ## 7. After the first real pictures (a3e78375e)
 
 Judged on the program's own pictures of the whole song, the mixer, the piano roll and Unda. The
-light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Three changes:
+light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Four changes:
 
 1. **Selected notes: a token of their own, `editor.note_selected`, optional.** The mix of the tint with
    the note's colour gives olive and sage. Absent (every other theme) = worked out as today,
@@ -247,6 +247,10 @@ light matches `quiet.py` in all five (brightness correlation 0.94 to 0.99). Thre
    *Track colour*: the yellow reads well beside the tints, so no theme default is needed. The
    chosen track's header in the arrangement stays pale blue.
 3. **Neon's left fade is (x / 90)²**, so a sign cut by the song's end is only a trace.
+
+4. **Fader cap's middle, `mixer.fader_cap_middle`**, lighter in three themes so the cap reads 3:1 on
+   the strip at rest: Vitral `#6b6f7a`, Obsidiana `#70665d`, Neon `#5d676d` (3.05, 3.06, 3.08; they
+   were 1.90, 2.24, 2.34). Top and foot stay.
 
 **Talavera's silent meters stay navy** (`meters.well` `#14307f`). The loud part, `#e2601a`, needs a
 well this dark: 3.37:1 now, 2.55 on cobalt `#1b3fa8`, 1.49 on `#4a68b8`. A lighter blue loses the

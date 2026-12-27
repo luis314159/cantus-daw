@@ -35,7 +35,7 @@ def vitral(bars=(.262,.060,268)):
       meter_low=hx('#27c98a'),meter_mid=hx('#b7d24a'),meter_high=hx('#ffb12e'),meter_clip=hx('#ff4258'),
       selection_tint=hx('#ffcf87',50),track_veil=al(ok(.172,.026,285),20),
       key_white=hx('#f1e4d4'),key_black=hx('#1b1420'),menu_text_hover=W,
-      cap=ok(.36,.012,275),fcap_hi=hx('#8b8f9b'),fcap_mid=hx('#4c505b'),fcap_lo=hx('#2b2e37'),cap_hi=ok(.40,.014,275),cap_mid=ok(.27,.012,275),cap_lo=ok(.17,.010,275),
+      cap=ok(.36,.012,275),fcap_hi=hx('#8b8f9b'),fcap_mid=hx('#6b6f7a'),fcap_lo=hx('#2b2e37'),cap_hi=ok(.40,.014,275),cap_mid=ok(.27,.012,275),cap_lo=ok(.17,.010,275),
       sheen=hx('#ff8a4c',40),bevel=hx('#ffd9b0',34),bevel_shade=hx('#000000',84),inner_shadow=ok(.125,.02,290),lip=ok(.36,.06,300),specular=hx('#ffe9cf',44),drop=hx('#000000',110),shadow=hx('#05020a',160),scrim=hx('#0a0610',168))
     hues(t,source='#7fa6ff',tone='#34cdc6',dynamics='#ffb845',mod='#bd93ff',space='#ff86b0',output='#8fd86a')
     t=finish(t,True); t['form']=(2,.5,1,1,1)
@@ -52,7 +52,7 @@ def obsidiana():
       meter_low=hx('#f58a12'),meter_mid=hx('#ffb81f'),meter_high=hx('#ffe14d'),meter_clip=hx('#ff2f8e'),
       selection_tint=hx('#ff9d1e',40),track_veil=al(ok(.128,.004,70),20),
       key_white=hx('#f4e9d8'),key_black=hx('#141210'),menu_text_hover=W,
-      cap=ok(.40,.012,60),fcap_hi=hx('#8d8278'),fcap_mid=hx('#5b524a'),fcap_lo=hx('#38312b'),cap_hi=ok(.42,.012,60),cap_mid=ok(.27,.008,60),cap_lo=ok(.17,.005,60),
+      cap=ok(.40,.012,60),fcap_hi=hx('#8d8278'),fcap_mid=hx('#70665d'),fcap_lo=hx('#38312b'),cap_hi=ok(.42,.012,60),cap_mid=ok(.27,.008,60),cap_lo=ok(.17,.005,60),
       sheen=hx('#fff1dc',30),bevel=hx('#ffe2b8',46),bevel_shade=hx('#000000',120),inner_shadow=ok(.08,.004,70),lip=ok(.33,.012,60),specular=hx('#fff6e6',70),drop=hx('#000000',140),shadow=hx('#000000',180),scrim=hx('#050302',176))
     hues(t,source='#6fb1ff',tone='#2fd0c4',dynamics='#ffae33',mod='#c08cff',space='#ff7ab8',output='#a7d94c')
     t=finish(t,True); t['form']=(3,.8,1,1,1)
@@ -105,7 +105,7 @@ def neon():
       meter_low=hx('#17d9f5'),meter_mid=hx('#9cf060'),meter_high=hx('#dcff2e'),meter_clip=hx('#ff2f7d'),
       selection_tint=hx('#dcff2e',34),track_veil=al(ok(.108,.006,250),20),
       key_white=hx('#dfe7ea'),key_black=hx('#0c0e11'),menu_text_hover=W,
-      cap=ok(.40,.012,245),fcap_hi=hx('#8b979e'),fcap_mid=hx('#4c555b'),fcap_lo=hx('#2a3035'),cap_hi=ok(.38,.012,245),cap_mid=ok(.24,.010,250),cap_lo=ok(.14,.008,250),
+      cap=ok(.40,.012,245),fcap_hi=hx('#8b979e'),fcap_mid=hx('#5d676d'),fcap_lo=hx('#2a3035'),cap_hi=ok(.38,.012,245),cap_mid=ok(.24,.010,250),cap_lo=ok(.14,.008,250),
       sheen=hx('#c9f6ff',34),bevel=hx('#d6faff',52),bevel_shade=hx('#000000',130),inner_shadow=ok(.06,.004,250),lip=ok(.34,.014,240),specular=hx('#ffffff',84),drop=hx('#000000',150),shadow=hx('#000000',190),scrim=hx('#000000',180))
     hues(t,source='#5aa2ff',tone='#22ddd8',dynamics='#ffb52e',mod='#b987ff',space='#ff6fb0',output='#b6ef3a')
     t=finish(t,True); t['form']=(1,.2,1,1,1)
