@@ -11,7 +11,7 @@
 //! - through the real engine, the glass is the unit's telemetry: the history fills while
 //!   the band plays, the lamps follow the gain, and played by notes the notes lane shows
 //!   the note-ons with the velocities the track plays; stopped, it holds and the face asks
-//!   for no frame (ADR 0192);
+//!   for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The door* brings it back; with *Units wear their own faces* off the
 //!   menu offers no face.
@@ -678,7 +678,7 @@ fn the_glass_reads_what_the_engine_runs() {
         r.frames(1);
     }
     r.frames(6);
-    assert_eq!(r.now().columns, held.columns, "the glass holds (ADR 0192)");
+    assert_eq!(r.now().columns, held.columns, "the glass holds (ADR 0106)");
     assert_eq!(r.now().open, held.open, "and so do the lamps");
     assert!(
         !r.app.fx.gate.door.live(),

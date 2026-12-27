@@ -894,7 +894,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // The curtains move only while sound comes through (or something is dragged): silent,
-    // they rest and ask for no frame (ADR 0106, 0115, 0192). Classic draws as it always has.
+    // they rest and ask for no frame (ADR 0106, 0115). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.face.live(),
         ..out

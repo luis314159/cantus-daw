@@ -267,7 +267,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // The booth moves only with the voice: silent, it holds and asks for no frame (ADR
-    // 0106, 0115, 0192). Classic draws as it always has.
+    // 0106, 0115). Classic draws as it always has.
     let live = st.booth.live();
     frame::Out {
         at_rest: !classic && !live,

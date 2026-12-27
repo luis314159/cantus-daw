@@ -231,7 +231,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // The projection moves only while sound comes through, a drag is held or the harmonics
-    // wait to be measured: else it holds and asks for no frame (ADR 0192). Classic draws as
+    // wait to be measured: else it holds and asks for no frame (ADR 0106). Classic draws as
     // it always has.
     let measured = st
         .harmonics

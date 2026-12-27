@@ -15,7 +15,7 @@
 //! fit made here when no engine runs), the rings and the table's last row what the last tail
 //! measured (the capture the editor already keeps). Nothing animates on its own: the vault
 //! changes when a parameter does; the meters and the ducking trace follow the telemetry and
-//! stop with it (ADR 0192). The cards and the Tail glass it replaced stay as *Classic* in the
+//! stop with it (ADR 0106). The cards and the Tail glass it replaced stay as *Classic* in the
 //! ⋯ menu (`unit_views`: `{"spatium": "classic"}`).
 
 use super::super::board::{self as bd, Map, Readout, Words};

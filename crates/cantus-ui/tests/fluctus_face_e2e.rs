@@ -14,7 +14,7 @@
 //! - the song played through the real engine: the head and its bead are the engine's own
 //!   phase and level, going on along both cycles with an Offset; what is left of the sound
 //!   never stands over what came in, Output up; bypassed or stopped the face rests and asks
-//!   for no frame (ADR 0192);
+//!   for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The editor with its sound* brings it back; with *Units wear their own
 //!   faces* off the menu offers no face.

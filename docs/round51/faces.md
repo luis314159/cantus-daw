@@ -243,7 +243,7 @@ Each face is ADR 0190's *a composition of its own*: the face with nothing chosen
 in the ⋯ menu (kept in `settings.json`), the kit only (hand-drawn parts in `kit/board.rs`, the
 palettes generated from the boards' Python by `tools/design/r51faces/gen_rust.py` into
 `kit/skin/boards*.rs`), both locales, hover help on every new control, double-click to type,
-Shift to drag fine, the right button to learn. Displays stop at rest (ADR 0192): they draw the
+Shift to drag fine, the right button to learn. Displays stop at rest (ADR 0106): they draw the
 analyser's pairs and the telemetry, which stop with the audio.
 
 | Unit | Face (code) | Beside its board |

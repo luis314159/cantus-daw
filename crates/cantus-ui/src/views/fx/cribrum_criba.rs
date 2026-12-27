@@ -12,7 +12,7 @@
 //!
 //! Every curve is the unit's own law (`cantus_dsp::cribrum::response`); the rows' dots, the
 //! handles and the movers' readings are the telemetry's moved filters. Nothing animates on its
-//! own: when nothing moves the face holds and asks for no frame (ADR 0192). The cards of before
+//! own: when nothing moves the face holds and asks for no frame (ADR 0106). The cards of before
 //! stay as *Classic* in the ⋯ menu.
 
 use super::super::board::{self as bd, Map, Words};
@@ -185,7 +185,7 @@ impl Criba {
         ];
         // Only what moves while sound passes: a free-running LFO keeps turning the cutoffs
         // in silence (the open editor's unit runs its blocks), and the face rests there
-        // as every face does once the sound has stopped (ADR 0192; Flexus's `sounding`).
+        // as every face does once the sound has stopped (ADR 0106; Flexus's `sounding`).
         if sounding(tl) && at != self.heard {
             self.heard = at;
             self.moved_at = Some(now);

@@ -12,7 +12,7 @@
 //! ([`super::picture`]); the notches and the tail's reduction the settings through the
 //! unit's laws. The scale by the spectrogram and the room's tail keep today's drags (the
 //! fundamental; the reduction and the early mark). When nothing moves the face rests and
-//! asks for no frame (ADR 0192). The cards of before stay as *Classic* in the ⋯ menu
+//! asks for no frame (ADR 0106). The cards of before stay as *Classic* in the ⋯ menu
 //! (`unit_views`: `{"purus": "classic"}`).
 
 use super::super::board::Map;

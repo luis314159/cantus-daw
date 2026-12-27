@@ -9,7 +9,7 @@
 //! pedal's travel from heel to toe under the keys.
 //!
 //! Every note on it is the unit's: the notes heard are its telemetry (the poly engine's
-//! chord, `T_CHORD`, or the tracker's one note), held when the sound stops (ADR 0192); the
+//! chord, `T_CHORD`, or the tracker's one note), held when the sound stops (ADR 0106); the
 //! landings are the settings' law (the engine's own degree arithmetic in Harmony), or the
 //! voices' shifts the unit sends where only it knows (Harmony on a MIDI melody). Before
 //! anything has been heard the leaps start from A3, the HEARD readout empty.

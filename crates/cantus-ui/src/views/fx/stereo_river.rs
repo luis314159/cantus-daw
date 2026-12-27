@@ -15,7 +15,7 @@
 //! the mono high-pass, the shelves); the scope, the correlations, the side's level and the
 //! balance are today's telemetry (the meters' 300 ms memory, the lowest correlation of the
 //! last three seconds). Nothing animates on its own: when the sound stops the scope and its
-//! readings hold and the face asks for no frame (ADR 0192). The cards of before stay as
+//! readings hold and the face asks for no frame (ADR 0106). The cards of before stay as
 //! *Classic* in the ⋯ menu (`unit_views`: `{"latitudo": "classic"}`).
 
 use super::super::board::{self as bd, Map, Words};

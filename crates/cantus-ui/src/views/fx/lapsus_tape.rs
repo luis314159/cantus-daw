@@ -13,7 +13,7 @@
 //! The curves are edited as before (`lapsus_edit`: drag a point, Shift off the grid,
 //! double-click to add or take one away, drag a line to bend it, the pencil paints steps), one
 //! undo step a gesture. When the transport stops the face holds and asks for no frame (ADR
-//! 0192). The cards of before stay as *Classic* in the ⋯ menu (`unit_views`:
+//! 0106). The cards of before stay as *Classic* in the ⋯ menu (`unit_views`:
 //! `{"lapsus": "classic"}`).
 
 use super::super::board::Map;

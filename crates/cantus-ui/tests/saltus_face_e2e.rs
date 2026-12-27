@@ -12,7 +12,7 @@
 //! - through the real engine, the glass draws what the unit hears: a chord played on the
 //!   track through the poly engine lights A3, C4 and E4 and lands each voice an octave up
 //!   and down from every note; when the song stops it holds and the face asks for no frame
-//!   (ADR 0192);
+//!   (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the display and cards of before, kept in
 //!   `settings.json` and worn by the next start; *The leap* brings it back; with *Units wear
 //!   their own faces* off the menu offers no face.
@@ -619,7 +619,7 @@ fn the_glass_lights_the_chord_the_engine_hears() {
         heard(&mut proc, 4);
         r.frames(1);
     }
-    assert_eq!(r.scene(), held, "the glass holds (ADR 0192)");
+    assert_eq!(r.scene(), held, "the glass holds (ADR 0106)");
     assert_eq!(heard_keys(&held), [57, 60, 64], "the chord last heard");
     assert!(
         !r.app.fx.saltus.leap.live(),

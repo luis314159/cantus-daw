@@ -8,7 +8,7 @@
 //!   step; the comb is dragged by the spectrogram's scale and the room's tail as before;
 //! - through the real engine, the spectrogram fills from the slot's analyser tap while a
 //!   part plays; when the sound stops the picture settles and the face asks for no frame
-//!   (ADR 0192);
+//!   (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the bench and cards of before, kept in `settings.json`
 //!   and worn by the next start; *Drawers* brings it back.
 //!

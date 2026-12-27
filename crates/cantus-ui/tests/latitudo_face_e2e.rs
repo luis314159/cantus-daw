@@ -10,7 +10,7 @@
 //!   the mono line pulled from the left end switches mono on there, a shelf's handle moves
 //!   its corner and gain together, a double-click puts a handle back;
 //! - through the real engine, the scope draws the unit's points and prints its correlation;
-//!   when the sound stops it holds and the face asks for no frame (ADR 0192);
+//!   when the sound stops it holds and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The river* brings it back.
 //!
@@ -606,7 +606,7 @@ fn the_river_reads_what_the_engine_runs() {
     let still = r.app.fx.stereo.river.now;
     assert!(
         still.heard && still.points > 0,
-        "the scope holds (ADR 0192)"
+        "the scope holds (ADR 0106)"
     );
     assert_eq!(still, held, "nothing moves at rest");
     assert!(

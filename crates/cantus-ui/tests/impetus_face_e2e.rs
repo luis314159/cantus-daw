@@ -10,7 +10,7 @@
 //! - with *Units wear their own faces* off the menu offers no face;
 //! - playing, the live window is the columns the engine made and the output in it is the one
 //!   measured, a split band included; bypassed or stopped the face rests and asks for no
-//!   frame (ADR 0192).
+//!   frame (ADR 0106).
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 

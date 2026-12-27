@@ -40,7 +40,7 @@ first.
    reach in *Audio*.
 3. Fluctus now **takes notes and a side-chain** (`TAKES_NOTES`, `TAKES_SIDECHAIN`): the slot
    menu offers both, as for every keyed unit. In *Sync* neither is read.
-4. A retriggered cycle **rests after a whole cycle of silence** (ADR 0192; polish, which
+4. A retriggered cycle **rests after a whole cycle of silence** (ADR 0106; polish, which
    replaced «never at rest»): while it hears anything — a sample of input or key, a note —
    it runs free; when nothing has been heard and nothing has started it for one whole
    cycle, it **parks**: the cycle waits at its start, the level there, the detector

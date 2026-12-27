@@ -6,7 +6,7 @@
 //!   band's strip, whose tab stands under the band's dot (and follows it when it moves);
 //!   the band's heroes, its switches and its dynamics are on the strip, each change one
 //!   step of undo; the analyser's legend is its toggle; Scale reads «100 %»;
-//! - with nothing moving (no sound, no gesture) the face asks for no frame (ADR 0192);
+//! - with nothing moving (no sound, no gesture) the face asks for no frame (ADR 0106);
 //! - *Classic* brings the display with its cards of before; «The tab» brings it back.
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.

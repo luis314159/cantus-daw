@@ -180,7 +180,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // The tape moves only while the transport plays or a lane is dragged: else it holds and
-    // asks for no frame (ADR 0192). Classic draws as it always has.
+    // asks for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.tape.live() && st.drag.is_none(),
         ..out

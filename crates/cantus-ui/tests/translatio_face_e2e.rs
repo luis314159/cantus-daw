@@ -8,7 +8,7 @@
 //!   undone in one step; its words are the parameters' («+173», «LFO swing ±40 Hz»);
 //! - the screen's partials are the ones the analyser's pairs carry, to within a hertz, each
 //!   moved by the shift, the feedback's next turn at twice it, the hollow marks on the new
-//!   fundamental's harmonics; with no new pairs it is not remade (ADR 0192);
+//!   fundamental's harmonics; with no new pairs it is not remade (ADR 0106);
 //! - through the real engine, the shift the screen draws is the set one swung by the LFO
 //!   where the telemetry has it; when the sound stops it holds, and the rejection printed
 //!   is the unit's;
@@ -458,7 +458,7 @@ fn the_screen_moves_the_partials_it_is_fed() {
     r.frames(5);
     assert_eq!(
         r.app.fx.translatio.rack.scope.made, made,
-        "no new pairs, no new picture (ADR 0192)"
+        "no new pairs, no new picture (ADR 0106)"
     );
     let parts = r.app.fx.translatio.rack.scope.partials().to_vec();
     assert_eq!(parts.len(), 2, "two partials: {parts:?}");

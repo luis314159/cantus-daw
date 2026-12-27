@@ -16,7 +16,7 @@
 //!
 //! Every control is today's (Classic's) with its gestures, menu and learn; every reading
 //! the unit's telemetry. The console is an object: it keeps its colours in every room (the
-//! desk round it follows the theme). At rest it asks for no frame (ADR 0192).
+//! desk round it follows the theme). At rest it asks for no frame (ADR 0106).
 
 use super::glass::{self, Side, TowerWords};
 use super::{Act, State};
@@ -988,7 +988,7 @@ impl Default for Hits {
 pub struct Face {
     pub hits: Hits,
     /// What the displays showed last frame (a hash of the picture), and when it last changed
-    /// (the UI clock): the rest (ADR 0192).
+    /// (the UI clock): the rest (ADR 0106).
     sig: u64,
     moved_at: Option<f64>,
     /// Nothing moved lately: the window asks for no frame.

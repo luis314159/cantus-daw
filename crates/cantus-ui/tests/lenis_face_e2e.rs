@@ -9,7 +9,7 @@
 //! - through the real engine, the screen draws the spectrum, the outline and the threshold
 //!   the law judges it by, what is shaved off, and names the ring cut most with the law's
 //!   own numbers (depth × the soft gate × the bump); when the sound stops the picture
-//!   settles and the face asks for no frame (ADR 0192);
+//!   settles and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The bench* brings it back.
 //!

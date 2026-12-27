@@ -15,7 +15,7 @@
 //! The output's cells, the needles and the lamps are the engine's telemetry through
 //! today's [`super::display::View`]; the carrier's share of each band is the face's own
 //! reading of the settings (`costura_glass::carrier`). When the frames stop the picture
-//! settles and the face asks for no frame (ADR 0192). The cards of before stay as
+//! settles and the face asks for no frame (ADR 0106). The cards of before stay as
 //! *Classic* in the ⋯ menu (`unit_views`: `{"loquax": "classic"}`).
 
 use super::super::board::Map;

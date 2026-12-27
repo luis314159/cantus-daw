@@ -18,7 +18,7 @@
 //!
 //! Every ink is the board's (`skin::boards_comprimo`'s three rooms); every number is the
 //! unit's — its parameters, the telemetry and the meter the classic face read. Silent, it
-//! holds and asks for no frame once its meters have fallen (ADR 0192).
+//! holds and asks for no frame once its meters have fallen (ADR 0106).
 
 use super::*;
 use crate::kit::board as part;
@@ -134,7 +134,7 @@ impl Default for Hits {
 #[derive(Debug, Default)]
 pub struct Face {
     pub hits: Hits,
-    /// When sound last came through (the UI clock), for the rest (ADR 0192).
+    /// When sound last came through (the UI clock), for the rest (ADR 0106).
     heard_at: Option<f64>,
     /// The anodised face, the ears and the plates as drawn, and what they were drawn for.
     baked: Baked,

@@ -13,7 +13,7 @@
 //! The enamel, the bezels and the knobs are the unit's in every theme (`skin::boards`'s
 //! three rooms); the glass stays dark, and in Night it glows inside its edge with the
 //! kit's glow rings. Everything on the glass is measured (`speculum_glass.rs`): it stops
-//! when the frames stop, and the face then asks for no frame (ADR 0192).
+//! when the frames stop, and the face then asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Readout, Words};
 use super::super::host::FxHost;

@@ -128,7 +128,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.face_chosen = Some(id);
     }
     // The leap moves only with the unit's telemetry: when it holds, it rests and asks for
-    // no frame (ADR 0106, 0115, 0192). Classic draws as it always has.
+    // no frame (ADR 0106, 0115). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.leap.live(),
         ..out

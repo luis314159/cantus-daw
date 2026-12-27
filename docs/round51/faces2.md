@@ -342,7 +342,7 @@ What is left:
   «Sub now» readouts.
 - **The Night blooms** (Delay, Nitor, Anulus, Translatio, Speculum, Aula) are SVG blurs here; the
   kit draws them with the light recipe's glow rings.
-- **ADR 0192** applies to every display: it stops at rest.
+- **ADR 0106** applies to every display: it stops at rest.
 - **Each face** keeps today's composition as *Classic* in the ⋯ menu (ADR 0190).
 
 ## Reproduce
@@ -366,7 +366,7 @@ widget, no literal colour — every ink from `kit/skin/boards_<unit>.rs`, genera
 approved board by `tools/design/r51faces2/gen_rust2.py`); every knob through the kit's cell
 (drag, wheel, keys, double-click to type, Shift fine, reset, the right button's menu, learn,
 modulation); hover help on every new control; both locales; the displays stop at rest (ADR
-0192). One builder per face, two at a time on the one build slot; the coordinator's groundwork
+0106). One builder per face, two at a time on the one build slot; the coordinator's groundwork
 first (`085f6f14e`) and the shared fixes last.
 
 | Unit | Face (code) | Beside its board | Score C P K D L | /10 |

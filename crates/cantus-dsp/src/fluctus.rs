@@ -25,7 +25,7 @@
 //! Between triggers the cycle runs on at the song's tempo and repeats. When nothing has
 //! been heard — no note, no sample of input or key — for one whole cycle, it **parks**: the
 //! cycle waits at its start (the level there, the detector cleared), as a new unit does, and
-//! the unit is at rest (ADR 0192); the next note, hit or sound starts it from there. While
+//! the unit is at rest (ADR 0106); the next note, hit or sound starts it from there. While
 //! it sounds, nothing of this touches a sample: only a silence of a whole cycle parks it.
 //! Any number of notes in one block start the cycle, each on its own sample (a bit per
 //! sample, [`MAX_FRAMES`] of them: the engine's largest block).

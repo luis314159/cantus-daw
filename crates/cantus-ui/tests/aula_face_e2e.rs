@@ -10,7 +10,7 @@
 //! - the glass draws the response the unit plays: the store's picture of the source as
 //!   shaped (its lows and highs), the source as loaded as its ghost, the length's handle at
 //!   the kept response's end, the decay's on its edge; with nothing changed it is not made
-//!   again (ADR 0192); the Tone inset's curves are the cuts' and the damping's;
+//!   again (ADR 0106); the Tone inset's curves are the cuts' and the damping's;
 //! - through the real engine, the kernel the parameters ask for is built and the title row
 //!   stops saying so;
 //! - *Classic* in the ⋯ menu brings the cards of before with the same controls, kept in
@@ -586,7 +586,7 @@ fn the_glass_draws_the_response_the_unit_plays() {
         gated.seconds,
         shaped.seconds
     );
-    // Nothing changes: nothing is made again (ADR 0192).
+    // Nothing changes: nothing is made again (ADR 0106).
     let a = r.app.fx.aula.plaque.glass.shaped.clone().unwrap();
     r.frames(6);
     let b = r.app.fx.aula.plaque.glass.shaped.clone().unwrap();

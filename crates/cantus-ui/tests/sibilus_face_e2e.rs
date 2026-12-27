@@ -10,7 +10,7 @@
 //!   parameters';
 //! - through the real engine, the history draws the unit's telemetry columns, the bridge reads
 //!   the newest one, the band window keeps the last "s"; when the sound stops the history
-//!   holds and the face asks for no frame (ADR 0192);
+//!   holds and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The s-window* brings it back; with *Units wear their own faces* off the
 //!   menu offers no face.
@@ -551,7 +551,7 @@ fn the_s_window_reads_what_the_engine_runs() {
     assert_eq!(
         r.app.fx.deesser.history().len(),
         held,
-        "the history holds (ADR 0192)"
+        "the history holds (ADR 0106)"
     );
     assert_eq!(*r.app.fx.deesser.history().back().unwrap(), back);
     let now_t = r.t;

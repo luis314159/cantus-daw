@@ -27,7 +27,7 @@ pub const GLASS: (f32, f32, f32, f32) = (24.0, 54.0, 880.0, 262.0);
 pub const GX0: f32 = 82.0;
 pub const GX1: f32 = 776.0;
 /// How many silent columns the history keeps drawing after the sound stops (0.25 s);
-/// past them it holds (ADR 0192).
+/// past them it holds (ADR 0106).
 const QUIET_COLS: usize = 50;
 /// The level lane's floor, dB.
 const FLOOR: f32 = -72.0;

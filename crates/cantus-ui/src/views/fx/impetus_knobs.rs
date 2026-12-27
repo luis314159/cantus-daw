@@ -7,7 +7,7 @@
 //!
 //! Every reading is one frame's: the unit's telemetry, taken once ([`Knobs::hear`]) and drawn
 //! by all the parts. Bypassed, or with no block played for a quarter of a second, the live
-//! picture is at rest: nothing old is shown and no frame is asked for (ADR 0192); the test
+//! picture is at rest: nothing old is shown and no frame is asked for (ADR 0106); the test
 //! hit stays, it needs no sound. The glass is in `impetus_glass.rs`, the controls in
 //! `impetus_controls.rs`, their chicken heads in `impetus_heads.rs`, the two readings in
 //! `impetus_hit.rs`.

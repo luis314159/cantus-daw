@@ -85,7 +85,7 @@ pub struct State {
     pub wheel: wheel::State,
     /// A face chosen in the ⋯ menu this frame, for the host to keep.
     view: Option<&'static str>,
-    /// r51 faces8 (ADR 0192): the last readings the unit sent while it sounded — what the
+    /// r51 faces8 (ADR 0106): the last readings the unit sent while it sounded — what the
     /// face shows while it is silent (held, nothing moving); `None` before it has sounded
     /// and while it is bypassed.
     heard: Option<cantus_engine::Telemetry>,
@@ -182,14 +182,14 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     // r51 faces8: bypassed, the unit is a wire and does not run, and the engine keeps its
     // last block's numbers. Read on, they held the mono check's figures and verdict up and
     // drew the history flat for as long as the bypass lasted: nothing is read instead (ADR
-    // 0192, displays stop at rest — Vinculum's way).
+    // 0106, displays stop at rest — Vinculum's way).
     let bypassed = host.bypassed() == Some(true);
     let raw = if bypassed {
         [0.0; cantus_engine::TELEMETRY_LEN]
     } else {
         host.telemetry()
     };
-    // r51 faces8: nothing moves in silence (ADR 0192). A stopped song's units still run
+    // r51 faces8: nothing moves in silence (ADR 0106). A stopped song's units still run
     // their blocks and the free LFO turns on: the face reads the unit only while it sounds,
     // and shows what it last heard, held, while it is silent (the wheel's voices stop, the
     // figures and the verdict stay, the history takes no point). The meter reads the

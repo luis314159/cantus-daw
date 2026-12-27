@@ -17,7 +17,7 @@
 //! The bodies follow from the parameters (the model `delay_view` holds to the real unit); the
 //! tape, the lit stems and the meters from the unit's telemetry (`cantus_dsp::delay::tel`),
 //! all of one reading: the picture's now is the last block's, never the window's clock. At
-//! rest, or bypassed, the tape is bare and nothing moves (ADR 0192).
+//! rest, or bypassed, the tape is bare and nothing moves (ADR 0106).
 //!
 //! The covering, the plate and the knobs are the unit's in every theme (`skin::boards`'s
 //! three rooms); the screen stays a dark phosphor tube, and Night's phosphor blooms.

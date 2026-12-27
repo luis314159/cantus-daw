@@ -98,7 +98,7 @@ pub(super) fn glass(
     let target_hot =
         held == Some(Grab::Target) || (held.is_none() && !ceiling_hot && hover.is_some_and(near_t));
 
-    // The pixel runs: the live picture held where the sound stopped (ADR 0192).
+    // The pixel runs: the live picture held where the sound stopped (ADR 0106).
     let mut strips = std::mem::take(&mut st.strips);
     let saved = st.frozen_at;
     if st.view == View::Live && saved.is_none() {

@@ -10,7 +10,7 @@
 //! The plate, the ears and the knobs are the unit's in every theme (`skin::boards`'s three
 //! rooms); the screen and the dial stay dark. Night's phosphor bloom is the light recipe's
 //! glow rings. The screen reads the analyser and the telemetry, so it stops with the sound
-//! (ADR 0192).
+//! (ADR 0106).
 
 use super::super::board::{self as bd, Map, Readout, Words};
 use super::super::host::FxHost;
@@ -232,7 +232,7 @@ pub(super) fn body_ui(
     rk.hits.screen = screen::glass(&m);
     st.display = Some(rk.hits.screen);
     // The shift now: the set one, swung by the LFO where the telemetry has it (it holds
-    // when the sound stops, ADR 0192), so a turn of the knob at rest moves the picture.
+    // when the sound stops, ADR 0106), so a turn of the knob at rest moves the picture.
     let live = tel[tel::BLOCKS] > 0.0;
     let swung = if live && ts.lfo_hz > 0.0 {
         ts.lfo_hz * tel[tel::MOD_L].clamp(-1.0, 1.0)

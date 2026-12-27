@@ -13,7 +13,7 @@
 //! The scope draws the output's points from the telemetry, the newest brightest, their polar
 //! outline, with rings that follow its zoom; its readings are the meters' (the 300 ms
 //! memory), the input's correlation a thin mark and the lowest of three seconds a triangle.
-//! When the sound stops they hold (ADR 0192).
+//! When the sound stops they hold (ADR 0106).
 
 use super::river::{self as rv, glass, mono, mono_semi, sans, text_w, Hits, F_HI, F_LO};
 use super::State;
@@ -360,7 +360,7 @@ pub(super) fn show(
         .or_else(|| hover.and_then(|q| handle_at(&pl, q)));
     gestures(host, st, ui, m, &resp, ss, &c, &pl, hot);
     let mut buf = std::mem::take(&mut st.river.buf);
-    // The readings: the last that came with sound, held while it is silent (ADR 0192).
+    // The readings: the last that came with sound, held while it is silent (ADR 0106).
     let heard = st.held.is_some();
     let shown = st.held.unwrap_or(*tel);
     with_brush(&ui.painter_at(m.board()), |b| {

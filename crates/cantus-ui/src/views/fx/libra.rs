@@ -129,7 +129,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.chosen_face = Some(id);
     }
     // «Fiel» moves only while the sound, the needle or a drag does: when they hold, the face
-    // rests and asks for no frame (ADR 0106, 0192). Classic draws as it always has.
+    // rests and asks for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.fiel.live(),
         ..out

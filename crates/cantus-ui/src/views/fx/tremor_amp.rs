@@ -13,7 +13,7 @@
 //!
 //! The curves follow from the parameters (`movement_at`, held to the DSP by the tests); the
 //! pens and the jewel from the unit's telemetry, one reading for both. At rest, or bypassed,
-//! there is no pen, the jewel is dark, and nothing asks for another frame (ADR 0192).
+//! there is no pen, the jewel is dark, and nothing asks for another frame (ADR 0106).
 //!
 //! The covering, the plate and the dials are the unit's in every theme (`skin::boards`'s
 //! three rooms); the chart's paper stays paper.

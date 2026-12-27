@@ -14,7 +14,7 @@
 //! The ribbon is drawn from the settings (what the vibrato *will* do to a note held from its
 //! start); the beads where the unit is now and the note heard now come from its telemetry, one
 //! reading for both. At rest, or bypassed, there are neither, and nothing asks for another
-//! frame (ADR 0192).
+//! frame (ADR 0106).
 
 use super::super::board::{Map, Words};
 use super::super::host::FxHost;

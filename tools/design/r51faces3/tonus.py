@@ -561,7 +561,7 @@ PASSES = [
                   "its name and its lamp per lane — the per-note control itself, earned"],
          still=["Nothing more known to change on the board; in code: the keys' lamps take a click (target / "
                 "removed) and a right-click (left alone) as today's Notes card does, and the tuner's needle "
-                "stops at rest (ADR 0192)"]),
+                "stops at rest (ADR 0106)"]),
     dict(n=5, lenses=(5, 5, 4, 4, 5), score=9.2,
          changed=["Review (the coordinator, 2026-12-20) — row 4's 10 withdrawn: two octaves at 13 px a lane left "
                   "much empty paper and drew the traces small; each key's lamp a small target; A4 and Transpose "
@@ -582,7 +582,7 @@ PASSES = [
                   "per-note control, earned; was 32)"],
          still=["Nothing more known to change on the board; in code: the lamps' click / right-click as today's "
                 "Notes card, the column's scroll (and it follows the sung note), the needle stops at rest "
-                "(ADR 0192)"]),
+                "(ADR 0106)"]),
 ]
 
 

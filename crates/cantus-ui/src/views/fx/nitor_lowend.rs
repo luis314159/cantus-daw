@@ -16,7 +16,7 @@
 //!   the telemetry.
 //!
 //! Nothing here runs on the audio thread. The measurement is remade only when new pairs
-//! arrive, so when the sound stops the picture stops with it (ADR 0192).
+//! arrive, so when the sound stops the picture stops with it (ADR 0106).
 
 use super::super::board::{Map, Words};
 use super::super::host::FxHost;

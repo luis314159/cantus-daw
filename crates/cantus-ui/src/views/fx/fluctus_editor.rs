@@ -11,7 +11,7 @@
 //! Editing is the classic face's: drag a point (Shift: off the grid), double-click to add
 //! one or take it away, drag a segment up or down to bend it. Everything that moves is taken
 //! from one reading a frame ([`Editor::hear`]) and none is drawn once the readings stop or
-//! the unit is bypassed; at rest nothing asks for a frame (ADR 0192).
+//! the unit is bypassed; at rest nothing asks for a frame (ADR 0106).
 //!
 //! Its parts: `fluctus_sound.rs` (one cycle of what is heard), `fluctus_level.rs` (the two
 //! lines), `fluctus_draw.rs` (the pointer's work), `fluctus_parts.rs` (cards, wells, keys),

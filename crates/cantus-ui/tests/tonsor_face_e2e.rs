@@ -9,7 +9,7 @@
 //!   `settings.json` and worn by the next start; *The blade* brings it back;
 //! - with *Units wear their own faces* off the menu offers no face;
 //! - playing, what is red is input minus output and one cut is on the strip, the meter and
-//!   the numbers; bypassed or stopped the face rests and asks for no frame (ADR 0192).
+//!   the numbers; bypassed or stopped the face rests and asks for no frame (ADR 0106).
 //!
 //! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
 

@@ -17,7 +17,7 @@
 //! character's dynamics now) and the static gains the amount sets when it has not; every
 //! other line is computed from the parameters exactly as the DSP reads them
 //! (`cantus_engine::fx::nitor::settings`, `NitorSettings::levels`). Nothing moves on its
-//! own: when the sound stops, the picture holds (ADR 0192).
+//! own: when the sound stops, the picture holds (ADR 0106).
 
 use super::super::board::{Map, Words};
 use super::sun::{sans, text_w};

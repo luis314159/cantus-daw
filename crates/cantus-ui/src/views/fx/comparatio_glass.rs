@@ -12,7 +12,7 @@
 //! - **The reference's overview**: its whole file, the loop, the playhead.
 //!
 //! Every number is the unit's telemetry ([`super::picture::Picture`]); every curve the
-//! DSP's own analysis. Nothing moves unless the telemetry does (ADR 0192).
+//! DSP's own analysis. Nothing moves unless the telemetry does (ADR 0106).
 
 use super::difference::{caps, mono, put, sans, text_w, Ink};
 use super::picture::{Heard, Picture};

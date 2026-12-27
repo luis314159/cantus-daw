@@ -6,7 +6,7 @@
 //!
 //! Everything is drawn from the measurements (`View::analysis`, `cantus_dsp::speculum`) and
 //! the unit's settings: nothing here moves unless new frames were measured, so the glass
-//! stops when the sound does (ADR 0192). Coordinates are the board's (`Map::window`).
+//! stops when the sound does (ADR 0106). Coordinates are the board's (`Map::window`).
 
 use super::super::board::{Map, Words};
 use super::super::frame;

@@ -9,7 +9,7 @@
 //!   keys, the clock's rocker, Feedback, Tone, Mix, the sides' rocker — and the two handles
 //!   on the screen move the time and the feedback, each change undone in one step;
 //! - the unit's telemetry, through the engine as it plays, lights the face; when the sound
-//!   stops the face stops asking for frames (ADR 0192);
+//!   stops the face stops asking for frames (ADR 0106);
 //! - *Classic* chosen in the ⋯ menu brings the window of before, is kept in
 //!   `settings.json` and worn by the next start; *The tape echo* brings it back; with *Units
 //!   wear their own faces* off the menu offers no face.

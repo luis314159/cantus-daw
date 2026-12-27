@@ -22,7 +22,7 @@
 //!
 //! Every ink is the board's (`skin::boards_sibilus`'s three rooms); every number is the
 //! unit's — its parameters and the telemetry's columns, the same the classic face reads.
-//! Silent, the history holds and the face asks for no frame (ADR 0192).
+//! Silent, the history holds and the face asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::controls::{self, Size};
@@ -55,7 +55,7 @@ pub const RIBBON: (f32, f32, f32, f32) = (20.0, 332.0, 960.0, 140.0);
 pub const UPPER: (f32, f32, f32, f32) = (16.0, 104.0, 968.0, 220.0);
 pub const LOWER: (f32, f32, f32, f32) = (16.0, 480.0, 968.0, 132.0);
 /// Silent columns the history keeps taking after the sound stops (about a second at 48
-/// kHz: the release and the last "s" settle); past them it holds (ADR 0192).
+/// kHz: the release and the last "s" settle); past them it holds (ADR 0106).
 pub const TAIL: usize = 90;
 /// How long the face may wait for the next column before it rests.
 const STALE_S: f64 = 0.25;

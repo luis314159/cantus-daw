@@ -19,7 +19,7 @@
 //!
 //! Everything it shows is the unit's: the parameters, and the telemetry's columns, note,
 //! target and shift. It moves only with the voice: a quarter of a second into a silence the
-//! chart and the tuner hold, and the face asks for no frame (ADR 0192).
+//! chart and the tuner hold, and the face asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::controls;

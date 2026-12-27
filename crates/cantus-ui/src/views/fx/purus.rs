@@ -282,7 +282,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.chosen_face = Some(id);
     }
     // The drawers move only while the meters do: when they hold, the face rests and asks
-    // for no frame (ADR 0106, 0192). Classic draws as it always has.
+    // for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.cajones.live(),
         ..out

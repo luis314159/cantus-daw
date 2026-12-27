@@ -16,7 +16,7 @@
 //!
 //! Everything it shows is the unit's: the parameters, and the telemetry's history, level,
 //! gain and phase (and, played by notes, the note-ons and their velocities). It moves only
-//! with the unit's blocks; silent, it holds and asks for no frame (ADR 0192).
+//! with the unit's blocks; silent, it holds and asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::controls;

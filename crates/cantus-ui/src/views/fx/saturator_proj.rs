@@ -12,7 +12,7 @@
 //! the drive, the bias and the model as they are set. With the *Curve* model the square is
 //! today's editor (drag a point, double-click to add or remove one, drag a diamond to bend,
 //! an end up or down); with the others a drag up or down drives. When the sound stops the
-//! waves and the readings hold and the face asks for no frame (ADR 0192). The cards of before
+//! waves and the readings hold and the face asks for no frame (ADR 0106). The cards of before
 //! stay as *Classic* in the ⋯ menu (`unit_views`: `{"fervor": "classic"}`).
 
 use super::super::board::{self as bd, Map, Words};

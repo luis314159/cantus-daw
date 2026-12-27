@@ -710,7 +710,7 @@ PASSES = [
                   "86°), the needles and the ramps' dots the same first-order lag at 1.5 s; both rotors turn the "
                   "same way, as the model's angles do"],
          still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' "
-                "angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass "
+                "angles and speeds from the engine (they stop at rest, ADR 0106), the microphones drag on the glass "
                 "as today, the half-moon takes a click on either side and the middle"]),
     dict(n=5, lenses=(5, 5, 5, 4, 5), score=9.6,
          changed=["Review (the coordinator, 2026-12-21) — the 10 withdrawn"],
@@ -725,12 +725,12 @@ PASSES = [
                   "counters 160; densest 200 × 200 the Ramp knob and its times (25 against a median of 7) — "
                   "earned; contrast pairs re-run"],
          still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' "
-                "angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass "
+                "angles and speeds from the engine (they stop at rest, ADR 0106), the microphones drag on the glass "
                 "as today, the half-moon takes a click on either side and the middle; the legend swaps its words "
                 "when the switch goes to Fast (the solid curves then rise)"]),
     dict(n=7, lenses=(5, 5, 5, 5, 5), score=10.0,
          changed=["the coordinator's look (2026-12-21): the distance rings named on themselves — each word sits on its own ring up and to the right (clear of the cabinet), the ring parted round it — instead of a column at the top centre; measure2 re-run in Slate, Paper and Night: covered none, smallest text 11 px"],
-         still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' angles and speeds from the engine (they stop at rest, ADR 0192), the microphones drag on the glass as today, the half-moon takes a click on either side and the middle; the legend swaps its words when the switch goes to Fast (the solid curves then rise)"]),
+         still=["nothing on the board I would change; for the code: the trails and needles follow the rotors' angles and speeds from the engine (they stop at rest, ADR 0106), the microphones drag on the glass as today, the half-moon takes a click on either side and the middle; the legend swaps its words when the switch goes to Fast (the solid curves then rise)"]),
     dict(n=8, lenses=(5, 5, 4, 4, 5), score=9.2,
          changed=["Review (the coordinator, 2026-12-21): A against today's 200 % shot, control by control and mark "
                   "by mark — the 10 withdrawn"],

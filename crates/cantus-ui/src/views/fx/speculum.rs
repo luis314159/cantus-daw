@@ -323,7 +323,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         }
     }
     // The meter bridge moves only with new frames: when they stop it rests and asks for
-    // no frame (ADR 0106, 0192). Classic draws as it always has.
+    // no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.face.live(),
         ..out

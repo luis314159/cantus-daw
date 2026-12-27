@@ -10,7 +10,7 @@
 //! - the glass reads what was measured: a known tone's peak and RMS per channel, the
 //!   integrated loudness as the big number and its distance to the target, left alone up
 //!   the left diagonal of the goniometer; the bridge's readings are the analysis's; with no
-//!   new frames nothing is remade and the face rests (ADR 0192);
+//!   new frames nothing is remade and the face rests (ADR 0106);
 //! - through the real engine, the bridge moves while the song plays and rests when it stops;
 //! - *Classic* in the ⋯ menu brings the tabs and cards of before, kept in `settings.json`
 //!   and worn by the next start; *The meter bridge* brings it back; with *Units wear their
@@ -482,7 +482,7 @@ fn the_glass_reads_what_it_measures_and_rests_when_nothing_comes() {
     assert_eq!(
         r.app.fx.speculum.face.gram.made_rows(),
         rows,
-        "no new frames, no new picture (ADR 0192)"
+        "no new frames, no new picture (ADR 0106)"
     );
     assert!(
         !r.app.fx.speculum.face.live(),

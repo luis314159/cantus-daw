@@ -9,7 +9,7 @@
 //! - the square is an editor: a drag drives an analytic model; with the drawn curve a
 //!   double-click adds a point, Symmetric and the ready-made curves are beside it;
 //! - through the real engine, the input's sine is drawn at the music's peak and the output
-//!   is the curve's; when the sound stops the face holds and asks for no frame (ADR 0192);
+//!   is the curve's; when the sound stops the face holds and asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The projection* brings it back.
 //!

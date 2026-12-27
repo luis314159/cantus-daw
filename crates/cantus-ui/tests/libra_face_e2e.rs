@@ -11,7 +11,7 @@
 //!   shown in samples, both polarities inverted;
 //! - through the real engine, the pans' levels and the goniometer's cloud come from the
 //!   unit's telemetry while a part plays; when the sound stops the face settles and asks for
-//!   no frame (ADR 0192);
+//!   no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the measure and cards of before, kept in
 //!   `settings.json` and worn by the next start; *True* brings it back.
 //!

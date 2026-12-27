@@ -1114,7 +1114,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut EqEditor, ui: &mut egui::Ui) -> fr
         None => {}
     }
     // The tab moves only while something does (the spectra, the dynamics, a gesture):
-    // when all holds, the face rests and asks for no frame (ADR 0106, 0192). Classic draws
+    // when all holds, the face rests and asks for no frame (ADR 0106). Classic draws
     // as it always has.
     let rest = !classic && !st.tab.live();
     frame::Out {

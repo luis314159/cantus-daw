@@ -1051,7 +1051,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     }
     // r51:faces4 — paper and needle moves only while sound comes through (its meters
     // falling after it, the needle settling, something dragged): silent, it rests and asks
-    // for no frame (ADR 0192). Classic draws as it always has.
+    // for no frame (ADR 0106). Classic draws as it always has.
     let live = classic || st.demo.is_some() || st.paper.live(st, st.clock);
     frame::Out {
         at_rest: !live,

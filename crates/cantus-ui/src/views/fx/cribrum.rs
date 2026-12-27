@@ -204,7 +204,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         }
     }
     // The sieve moves only while the filters move or the music comes through (or a handle
-    // is held): still, it asks for no frame (ADR 0192). Classic draws as it always has.
+    // is held): still, it asks for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.criba.live() && st.grab.is_none(),
         ..out

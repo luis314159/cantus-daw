@@ -446,7 +446,7 @@ pub(super) fn body_ui(
     );
     out_keys(host, ui, s, &m, &p, &mut fiel.hits);
     // Rest when nothing moves: no drag, the needle settled, and no block for a moment or
-    // the cloud faded after the last sound (ADR 0106, 0192).
+    // the cloud faded after the last sound (ADR 0106).
     let blocks = tl[tel::BLOCKS];
     let now = ctx.input(|i| i.time);
     if blocks != fiel.seen {

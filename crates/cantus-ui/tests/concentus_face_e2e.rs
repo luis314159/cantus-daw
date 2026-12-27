@@ -609,7 +609,7 @@ impl Ears {
     }
 }
 
-/// Whether the unit's readings carry sound (the face's own rule, ADR 0192).
+/// Whether the unit's readings carry sound (the face's own rule, ADR 0106).
 fn sounding(t: &cantus_engine::Telemetry) -> bool {
     use cantus_dsp::modfx_clock::tel;
     t[tel::BLOCKS] > 0.0 && (t[tel::IN_PEAK] > -150.0 || t[tel::OUT_PEAK] > -150.0)
@@ -619,7 +619,7 @@ fn sounding(t: &cantus_engine::Telemetry) -> bool {
 /// on its strip at Classic II. Playing, the mono check reads the unit — its correlation is
 /// the figure, its history grows; bypassed while the part plays on, nothing is read and the
 /// history holds; back in, it reads on; stopped, once the tails have died, the readings are
-/// held and nothing moves while the blocks still run (ADR 0192).
+/// held and nothing moves while the blocks still run (ADR 0106).
 #[test]
 fn the_mono_check_reads_what_the_engine_runs_and_holds_in_silence() {
     let dir = own();
@@ -731,7 +731,7 @@ fn the_mono_check_reads_what_the_engine_runs_and_holds_in_silence() {
         ears.play(&mut proc, 4);
         r.frames(1);
     }
-    assert_eq!(len(&r), still, "silent: the history holds (ADR 0192)");
+    assert_eq!(len(&r), still, "silent: the history holds (ADR 0106)");
     let now: Vec<String> = r.texts_in(glass).iter().map(|t| t.to_string()).collect();
     assert_eq!(now, shown, "silent: the readings held");
     assert!(

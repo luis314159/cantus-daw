@@ -670,7 +670,7 @@ fn the_polished_head_reads() {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
 }
 
-/// Bypassed, the head leaves no reading standing (ADR 0192, round 51): with a note feeding
+/// Bypassed, the head leaves no reading standing (ADR 0106, round 51): with a note feeding
 /// it, its panel shows its meters' readings; bypassed from the host, as the header's button
 /// does, the same frame's panel shows «—» for both and no «dBFS»; back on, they return.
 #[test]

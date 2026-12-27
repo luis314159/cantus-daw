@@ -10,7 +10,7 @@
 //!   «Peaks: feedback +40 %») and the notches the needle lights are the comb's law;
 //! - through the real engine, the needle is the unit's telemetry (the wet's delay against
 //!   the dry), its ghosts where the LFO carried it from; when the sound stops it holds and
-//!   the face asks for no frame (ADR 0192);
+//!   the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The fan* brings it back; with *Units wear their own faces* off the menu
 //!   offers no face.
@@ -640,7 +640,7 @@ fn the_needle_reads_what_the_engine_runs() {
     assert!(r.app.fx.flexus.fan.live(), "playing: the face wants frames");
     // Stopped: once the tails have died (the envelope's release settles too) the unit rests
     // and sends nothing new — with blocks still running, the needle holds and the face
-    // rests (ADR 0192).
+    // rests (ADR 0106).
     r.app.toggle_play();
     heard(&mut proc, 1_200);
     r.frames(1);
@@ -649,7 +649,7 @@ fn the_needle_reads_what_the_engine_runs() {
         heard(&mut proc, 4);
         r.frames(1);
     }
-    assert_eq!(r.now(), held, "the tube holds (ADR 0192)");
+    assert_eq!(r.now(), held, "the tube holds (ADR 0106)");
     assert!(
         !r.app.fx.flexus.fan.live(),
         "at rest, the face asks for no frame"

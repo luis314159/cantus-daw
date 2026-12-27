@@ -7,7 +7,7 @@
 //!   levels are drawn across the upper half as before, one stroke one step;
 //! - through the real engine, the glass lights the bands the voice speaks through, draws
 //!   what the robot's drone gives each band and lights its note on the keyboard; when the
-//!   sound stops the picture settles and the face asks for no frame (ADR 0192);
+//!   sound stops the picture settles and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the display and cards of before, kept in
 //!   `settings.json` and worn by the next start; *The seam* brings it back.
 //!

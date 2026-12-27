@@ -12,7 +12,7 @@
 //!   the thresholds and ranges on the selected band's curve; its words are the parameters';
 //! - through the real engine, the gain over time draws the unit's telemetry columns, the
 //!   loudness is measured from them, the band levels are its own; when the sound stops it
-//!   holds and the face asks for no frame (ADR 0192);
+//!   holds and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The summit* brings it back; with *Units wear their own faces* off the
 //!   menu offers no face.
@@ -662,7 +662,7 @@ fn the_summit_reads_what_the_engine_runs() {
         r.frames(1);
     }
     r.frames(6);
-    assert_eq!(r.now().columns, held.columns, "the glass holds (ADR 0192)");
+    assert_eq!(r.now().columns, held.columns, "the glass holds (ADR 0106)");
     assert_eq!(r.now().last, held.last);
     assert!(
         !r.app.fx.maximizer.summit.live(),

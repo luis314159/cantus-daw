@@ -17,7 +17,7 @@
 //! reset, its menu, learn, modulation) drawn as the board draws it, with a lit rim on its
 //! skirt. Night's traces and the corona bloom with the light recipe's glow rings. Every
 //! number is the unit's: its parameters and its telemetry, which stop with the sound
-//! (ADR 0192): when nothing new comes the face rests.
+//! (ADR 0106): when nothing new comes the face rests.
 
 use super::super::board::{self as bd, Map, Readout, Words};
 use super::super::host::FxHost;

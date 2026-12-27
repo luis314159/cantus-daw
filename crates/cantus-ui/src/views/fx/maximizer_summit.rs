@@ -19,7 +19,7 @@
 //! Everything it shows is the unit's: the parameters, and the telemetry's columns (output and
 //! input peaks, the brickwall's reduction, each band's gain, the loudness energies) and band
 //! levels. It moves only while sound comes through; silent, it holds and asks for no frame
-//! (ADR 0192).
+//! (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::controls;
@@ -52,7 +52,7 @@ pub const WALL: (f32, f32, f32, f32) = (30.0, 342.0, 470.0, 346.0);
 pub const BANDS: (f32, f32, f32, f32) = (512.0, 342.0, 488.0, 346.0);
 pub const HEAR: (f32, f32, f32, f32) = (1012.0, 342.0, 198.0, 346.0);
 /// Silent columns the glass keeps taking after the sound stops (three seconds: the
-/// momentary and short-term readings fall to rest); past them it holds (ADR 0192).
+/// momentary and short-term readings fall to rest); past them it holds (ADR 0106).
 pub const TAIL: usize = 300;
 /// How long the face may wait for the next column before it rests.
 const STALE_S: f64 = 0.25;

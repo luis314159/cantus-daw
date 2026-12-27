@@ -16,7 +16,7 @@
 //! the pointer, Shift for chance, right-click to erase), each stroke one undo step; a press
 //! also picks the lane and the block under it. Everything drawn is the unit's: the blocks
 //! from the project, the playhead, the lanes sounding and the grains from its telemetry.
-//! When the telemetry holds, the face asks for no frame (ADR 0192).
+//! When the telemetry holds, the face asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map};
 use super::super::host::FxHost;
@@ -173,7 +173,7 @@ impl Face {
 
     /// Note this frame's telemetry at `now` (seconds). The face holds what it last heard
     /// while the unit is still — the song stopped (the steps rest) and nothing sounding —
-    /// so the grains of a silent cloud do not wander over the glass (ADR 0192).
+    /// so the grains of a silent cloud do not wander over the glass (ADR 0106).
     fn hear(&mut self, tel: &[f32; 64], now: f64) {
         use cantus_dsp::modfx_clock::tel as clock;
         let r = Reading::of(tel);

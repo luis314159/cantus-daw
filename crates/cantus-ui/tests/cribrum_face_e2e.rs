@@ -11,7 +11,7 @@
 //! - the glass is an editor: a handle dragged moves its filter's cutoff (across) and
 //!   resonance (up) in one step, a double-click puts both back;
 //! - through the real engine, the rows show where the movers have the cutoff now and the bars
-//!   the music sieved; when the sound stops the face holds and asks for no frame (ADR 0192);
+//!   the music sieved; when the sound stops the face holds and asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The sieve* brings it back.
 //!

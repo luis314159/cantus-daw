@@ -15,7 +15,7 @@
 //! blooms (the kit's glow rings, no blur).
 //!
 //! The needle is the unit's telemetry (`T_DELAY_MS`): it moves only with the unit's blocks
-//! and holds when they stop, and then the face asks for no frame (ADR 0192).
+//! and holds when they stop, and then the face asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::host::FxHost;
@@ -137,7 +137,7 @@ pub struct Face {
     moved_at: Option<f64>,
     /// The LFO's phase and the needle's delay the last time the unit sounded: silent (the
     /// song stopped, nothing coming in) its blocks still turn the LFO, but the tube holds
-    /// what was last heard (ADR 0192).
+    /// what was last heard (ADR 0106).
     held: Option<(f32, f32)>,
     /// What the held needle was heard with: a change of the sweep's ground lets it go.
     held_for: Option<(Mode, bool, f32, f32)>,

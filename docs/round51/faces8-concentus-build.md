@@ -29,7 +29,7 @@ and the keys in `concentus_wheel_side.rs` are as built in round 49).
 
 ### Beyond the board, from the batches' rules
 
-- **Bypass (rule 6, ADR 0192).** `concentus::editor` reads no telemetry while the unit is
+- **Bypass (rule 6, ADR 0106).** `concentus::editor` reads no telemetry while the unit is
   bypassed (Vinculum's way): the engine keeps the last block's numbers and they held the
   figures and the verdict up and drew the history flat. `mono_read` now returns `None` when
   nothing is read: the wheel's two figures stand in («—» in the dim ink), the ruler and the
@@ -51,7 +51,7 @@ and the keys in `concentus_wheel_side.rs` are as built in round 49).
   «Fixed by the model» 101.4 of 158, the caption's longest Spanish line ending near 268 of 440.
 - **No word on a grid line:** the history's second lines stop 6 pt under «safe above +0.2»
   and 13 pt over «thins below −0.2» (they crossed both).
-- **Nothing moves in silence (ADR 0192):** the face reads the unit only while it sounds (IN
+- **Nothing moves in silence (ADR 0106):** the face reads the unit only while it sounds (IN
   or OUT peak over −150 dB, Flexus's rule); silent, it shows the last readings heard, held —
   the wheel's voices stop, the figures and the verdict stay, the history takes no point. The
   meter reads the block as it is. Bypassed, the held readings are let go.

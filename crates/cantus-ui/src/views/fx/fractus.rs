@@ -150,7 +150,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.face_chosen = Some(id);
     }
     // The lanes move only with the unit's telemetry: when it holds (the song stopped), the
-    // face rests and asks for no frame (ADR 0192). Classic draws as it always has.
+    // face rests and asks for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.face.live() && !st.stroke.painting(),
         ..out

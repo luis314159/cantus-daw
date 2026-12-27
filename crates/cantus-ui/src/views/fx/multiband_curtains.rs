@@ -17,7 +17,7 @@
 //! *Classic* in the ⋯ menu (`unit_views`: `{"multiplex": "classic"}`).
 //!
 //! Every number on it is the unit's parameter or its telemetry; at rest it holds and asks
-//! for no frame (ADR 0192).
+//! for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::controls;

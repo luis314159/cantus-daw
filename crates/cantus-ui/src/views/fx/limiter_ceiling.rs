@@ -24,7 +24,7 @@
 //! Everything it shows is the unit's: the parameters, the telemetry's columns (the input
 //! after the gain, the output true peak, the reduction, the clipper's work, the loudness
 //! energy) and meters, and the loudness the editor measures from them. It moves only while
-//! sound comes through; silent, it holds and asks for no frame (ADR 0192).
+//! sound comes through; silent, it holds and asks for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::controls;
@@ -49,7 +49,7 @@ use std::fmt::Write as _;
 /// glass's dB scale keeps the ceiling 8.5 dB under its top.
 pub const LY: f32 = 44.0 + 38.0 + 122.0 * 8.5 / 21.0;
 /// Silent columns the live picture keeps taking after the sound stops (three seconds: the
-/// loudness falls to rest); past them it holds (ADR 0192).
+/// loudness falls to rest); past them it holds (ADR 0106).
 pub const TAIL: usize = 300;
 /// How long the face may wait for the next column before it rests.
 const STALE_S: f64 = 0.25;

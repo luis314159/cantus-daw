@@ -10,7 +10,7 @@
 //! contact lets through (a smooth pulse's envelope `1/(1 + 0.7u²)`, `u = 2fτ`), its
 //! spectrum dashed; down, how long each rings (`T60 = decay · 2^(−key decay · (key − 60)/12)
 //! · ratio^−p`, `p = fides_voice::material_p`). Everything is computed from the settings;
-//! nothing here moves on its own (ADR 0192).
+//! nothing here moves on its own (ADR 0106).
 
 use super::{mono, nb, number, sans, tw, Hits, Look, Now};
 use crate::app::CantusApp;

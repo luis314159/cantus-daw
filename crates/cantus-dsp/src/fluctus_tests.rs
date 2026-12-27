@@ -378,7 +378,7 @@ fn a_hit_in_the_key_starts_the_cycle_where_it_rises() {
     );
 }
 
-/// r51 polish (ADR 0196 §4 as amended, ADR 0192): a retriggered cycle runs while it
+/// r51 polish (ADR 0196 §4 as amended, ADR 0106): a retriggered cycle runs while it
 /// sounds and parks after a whole cycle of silence — at rest, as a new unit is.
 #[test]
 fn a_retriggered_cycle_rests_after_a_cycle_of_silence() {

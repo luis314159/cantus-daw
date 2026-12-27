@@ -284,7 +284,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(id) = FACES.picked(out.more) {
         st.view = Some(id);
     }
-    // At rest, «La diferencia» asks for no frame (ADR 0192).
+    // At rest, «La diferencia» asks for no frame (ADR 0106).
     out.at_rest = !classic && st.face.resting;
     out
 }

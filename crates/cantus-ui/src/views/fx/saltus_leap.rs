@@ -17,7 +17,7 @@
 //!
 //! The glass draws the unit's telemetry (the notes heard, the pedal as followed, the
 //! voices' shifts); it holds what it last heard when the sound stops, and then the face asks
-//! for no frame (ADR 0192).
+//! for no frame (ADR 0106).
 
 use super::super::board::{self as bd, Map, Words};
 use super::super::host::FxHost;

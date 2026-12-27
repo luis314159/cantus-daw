@@ -96,7 +96,7 @@ pub struct State {
     /// The points the last telemetry brought with sound (0: none new, or silence).
     pub fresh: usize,
     /// The last telemetry that came with sound: the readings the river holds while the
-    /// sound has stopped (ADR 0192).
+    /// sound has stopped (ADR 0106).
     pub held: Option<[f32; 64]>,
     /// A face chosen in the ⋯ menu this frame, for the host to keep.
     view: Option<&'static str>,
@@ -132,7 +132,7 @@ impl State {
     /// Take what the telemetry brought since the last frame: new points into the scope,
     /// this frame's correlation into the three-second memory. Points of silence (a stopped
     /// song's units still run their blocks) are not taken: the scope and its readings hold
-    /// what was last heard (ADR 0192).
+    /// what was last heard (ADR 0106).
     pub fn ingest(&mut self, t: &[f32; 64]) {
         let new = match self.last_seq {
             Some(last) => telemetry::since(t[telemetry::SEQ], last),
@@ -235,7 +235,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // The river moves only while sound comes through (or a handle is held): silent, it
-    // holds and asks for no frame (ADR 0192). Classic draws as it always has.
+    // holds and asks for no frame (ADR 0106). Classic draws as it always has.
     frame::Out {
         at_rest: !classic && !st.river.live(),
         ..out

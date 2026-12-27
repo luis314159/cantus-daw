@@ -8,7 +8,7 @@
 //! The case, the panels and the ring knobs are the unit's in every theme (`skin::boards`'s
 //! three rooms); the scope and the level's window stay dark. Night's phosphor bloom is
 //! the light recipe's glow rings. The lamp and the level read the telemetry, so they stop
-//! with the sound (ADR 0192).
+//! with the sound (ADR 0106).
 
 use super::super::board::{self as bd, Map, Readout, Words};
 use super::super::host::FxHost;

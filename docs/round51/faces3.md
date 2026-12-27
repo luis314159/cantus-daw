@@ -191,7 +191,7 @@ What is left:
 
 What is left:
 
-- Nothing more known to change on the board; in code: the lamps' click / right-click as today's Notes card, the column's scroll (and it follows the sung note), the needle stops at rest (ADR 0192)
+- Nothing more known to change on the board; in code: the lamps' click / right-click as today's Notes card, the column's scroll (and it follows the sung note), the needle stops at rest (ADR 0106)
 
 ### Culmen
 
@@ -239,7 +239,7 @@ Built the way the second batch was (`docs/round51/faces2.md`, «Built»): each a
 unit's default face, the face it replaces kept as *Classic* in the ⋯ menu (`unit_views`), the
 kit only, every ink from `kit/skin/boards_<unit>.rs` (`gen_rust2.py --from r51faces3`), every
 knob through the kit's cell, hover help on every new control, both locales, the displays
-stopped at rest (ADR 0192), an e2e test through `CantusApp::assemble` and the real engine, a
+stopped at rest (ADR 0106), an e2e test through `CantusApp::assemble` and the real engine, a
 `faces_words_fit` entry (Spanish and English at 75, 100 and 200 %), the display checker at 0
 findings, and a sheet beside the boards in `docs/round51/faces3/built/`. No schema change and no
 new command in this batch.

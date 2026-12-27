@@ -11,7 +11,7 @@
 //!   transfer's point dragged; its words are the parameters';
 //! - through the real engine, the gains over the columns, the level bars and the hold
 //!   lines are the unit's telemetry; when the sound stops the face holds and asks for no
-//!   frame (ADR 0192);
+//!   frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the display and cards of before, kept in
 //!   `settings.json` and worn by the next start; *The curtains* bring them back; with *Units
 //!   wear their own faces* off the menu offers no face.
@@ -667,7 +667,7 @@ fn the_curtains_read_what_the_engine_runs() {
         heard(&mut proc, 30);
         r.frames(1);
     }
-    assert_eq!(r.now(), held, "the glass holds (ADR 0192)");
+    assert_eq!(r.now(), held, "the glass holds (ADR 0106)");
     assert!(
         !r.app.fx.multiband.face.live(),
         "at rest, the face asks for no frame"

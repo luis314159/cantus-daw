@@ -13,7 +13,7 @@
 //!
 //! The spectrum and the cut are the engine's telemetry (`super::picture`); the outline, the
 //! threshold and the ring's numbers the unit's own law (`banco_screen::Law`). When the
-//! frames stop the picture settles and the face asks for no frame (ADR 0192). The cards of
+//! frames stop the picture settles and the face asks for no frame (ADR 0106). The cards of
 //! before stay as *Classic* in the ⋯ menu (`unit_views`: `{"lenis": "classic"}`).
 
 use super::super::board::Map;

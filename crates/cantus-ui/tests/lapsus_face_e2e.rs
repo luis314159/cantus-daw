@@ -11,7 +11,7 @@
 //! - the slip reads the curves: *Tape stop ¼* is read as it comes for three beats, then late;
 //! - through the real engine, the playhead runs while the song plays, the song fills the IN
 //!   strip and what is heard the OUT strip; when it stops the face holds and asks for no frame
-//!   (ADR 0192);
+//!   (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The tape* brings it back.
 //!

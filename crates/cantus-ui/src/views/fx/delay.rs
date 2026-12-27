@@ -171,7 +171,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // Moving with the sound: only while the tap (Classic) or the unit's telemetry (the tape
-    // echo) brings it (ADR 0106, 0192 — at rest, no frame). A frame with nothing from the tap
+    // echo) brings it (ADR 0106 — at rest, no frame). A frame with nothing from the tap
     // is no news — a long buffer spans several: what was so stays so until it is stale.
     st.live = if !classic {
         moving

@@ -12,7 +12,7 @@
 //!   curve; its words are the parameters';
 //! - through the real engine, the history and the bars draw the meter's columns, the needle
 //!   falls by the reduction, the loudness is measured; stopped, the meters fall and the face
-//!   rests (ADR 0192);
+//!   rests (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn
 //!   by the next start; *Paper and needle* brings it back.
 //!
@@ -526,7 +526,7 @@ fn paper_and_needle_holds_every_control_and_the_menu_keeps_the_face_chosen() {
 
 /// Through the real engine: a band's first part, Comprimo on its strip set to work. The
 /// history and the bars draw the meter's columns, the needle falls by the reduction, the
-/// loudness is measured; stopped, the meters fall and the face rests (ADR 0192).
+/// loudness is measured; stopped, the meters fall and the face rests (ADR 0106).
 #[test]
 fn paper_and_needle_reads_what_the_engine_runs() {
     use cantus_ui::views::fx::unit_view::set_view;
@@ -631,6 +631,6 @@ fn paper_and_needle_reads_what_the_engine_runs() {
     assert_eq!(
         r.app.comp_editor.columns().0,
         cols_rest,
-        "the history holds (ADR 0192)"
+        "the history holds (ADR 0106)"
     );
 }

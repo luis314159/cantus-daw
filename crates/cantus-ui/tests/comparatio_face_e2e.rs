@@ -11,7 +11,7 @@
 //!   parameters';
 //! - through the real engine, the towers' readings are the unit's telemetry, the
 //!   distribution its short-term histogram; when the song stops, the face holds and asks
-//!   for no frame (ADR 0192);
+//!   for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the console of before, kept in `settings.json` and worn
 //!   by the next start; *The difference* brings it back.
 //!
@@ -708,6 +708,6 @@ fn the_towers_read_what_the_engine_measures() {
         r.frames(1);
     }
     let now: Vec<String> = r.words.iter().map(|(t, _)| t.clone()).collect();
-    assert_eq!(now, held, "the towers hold (ADR 0192)");
+    assert_eq!(now, held, "the towers hold (ADR 0106)");
     assert!(r.at_rest, "at rest, the face asks for no frame");
 }

@@ -21,7 +21,7 @@
 //! Every control is the classic Edit view's (the same fields, the same commands, one undo
 //! step per gesture): each knob is the kit's cell (drag, wheel, keys, double-click to its
 //! default, typing, its menu). Nothing here moves on its own: the hit and the keys are
-//! pictures of the pads' settings (ADR 0192). *Classic* in the ⋯ menu keeps the classic
+//! pictures of the pads' settings (ADR 0106). *Classic* in the ⋯ menu keeps the classic
 //! Edit view (`unit_views`: `{"pulsus": "classic"}`).
 
 #[path = "pulsus_editor_face_keys.rs"]

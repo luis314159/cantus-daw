@@ -12,7 +12,7 @@
 //! at the end), dragged as the parameter, with its chip beside the tail. The Tone inset in
 //! the corner is the cuts' and the damping's response, worked out from the parameters
 //! (the same RBJ sections and the same damping law). Nothing here moves on its own: the
-//! picture changes only when a parameter or the source does (ADR 0192).
+//! picture changes only when a parameter or the source does (ADR 0106).
 
 use super::super::board::{Map, Words};
 use super::super::host::FxHost;

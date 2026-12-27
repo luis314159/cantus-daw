@@ -186,7 +186,7 @@ pub(super) fn head_body(
         &head.panel
     };
     let ends = with_ends();
-    // Bypassed, nothing is left standing (round 51, ADR 0192): the head reads silence — its
+    // Bypassed, nothing is left standing (round 51, ADR 0106): the head reads silence — its
     // meters empty with «—», no peak on the cycle, the level the picture is drawn at the
     // rest's, the tubes and the pedals' lamps at rest — whatever the last block reported.
     let bypassed = host.bypassed() == Some(true);

@@ -7,7 +7,7 @@
 //!   clock, its six shapes and its swing, the mix and the output — each change undone in
 //!   one step; its words are the parameters' («c = 660 Hz», «E5 +2 ct»);
 //! - through the real engine, the level window and the LFO's lamp read the unit's
-//!   telemetry; when the sound stops they stop (ADR 0192);
+//!   telemetry; when the sound stops they stop (ADR 0106);
 //! - the scope's partials are the ones the analyser's pairs carry, to within a hertz, and
 //!   the mirror puts them at c − f and c + f; with no new pairs it is not remade;
 //! - *Classic* in the ⋯ menu brings the cards of before with the same controls, kept in
@@ -470,7 +470,7 @@ fn the_mirror_measures_the_partials_it_is_fed() {
     r.frames(5);
     assert_eq!(
         r.app.fx.anulus.module.scope.made, made,
-        "no new pairs, no new picture (ADR 0192)"
+        "no new pairs, no new picture (ADR 0106)"
     );
     let sc = &r.app.fx.anulus.module.scope;
     assert!(sc.traced, "the input's trace");

@@ -10,7 +10,7 @@
 //!   lanes picks the lane and paints a block; the picked block's Amount and Chance turn it
 //!   in one undo step;
 //! - through the real engine the playhead, the lanes sounding and the grains are the unit's
-//!   telemetry; when the song stops the face holds and asks for no frame (ADR 0192);
+//!   telemetry; when the song stops the face holds and asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the display and pages of cards of before, kept in
 //!   `settings.json` and worn by the next start; *The lanes* bring them back.
 //!
@@ -595,7 +595,7 @@ fn the_lanes_read_what_the_engine_runs() {
         heard(&mut proc, 30);
         r.frames(1);
     }
-    assert_eq!(r.app.fx.fractus.face.now, held, "the lanes hold (ADR 0192)");
+    assert_eq!(r.app.fx.fractus.face.now, held, "the lanes hold (ADR 0106)");
     assert!(
         !r.app.fx.fractus.face.live(),
         "at rest, the face asks for no frame"

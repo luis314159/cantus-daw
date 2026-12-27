@@ -11,7 +11,7 @@
 //!   parameters';
 //! - through the real engine, the glass draws the unit's telemetry columns, the cut row
 //!   prints the reduction, the loudness is measured from them; when the sound stops it holds
-//!   and the face asks for no frame (ADR 0192);
+//!   and the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The ceiling* brings it back.
 //!
@@ -592,7 +592,7 @@ fn the_ceiling_reads_what_the_engine_runs() {
         r.frames(1);
     }
     r.frames(8);
-    assert_eq!(r.now().end, held.end, "the glass holds (ADR 0192)");
+    assert_eq!(r.now().end, held.end, "the glass holds (ADR 0106)");
     assert_eq!(r.now().strips, held.strips);
     assert!(
         !r.app.fx.limiter.face.live(),

@@ -4,7 +4,7 @@
 //!
 //! - the input's partials as a ghost ruler — measured from what the unit hears (Anulus's
 //!   scope: a Hann-windowed FFT of the analyser's input pairs, its peaks placed between bins
-//!   by a parabola), remade only when new pairs arrive, so it stops with the sound (ADR 0192);
+//!   by a parabola), remade only when new pairs arrive, so it stops with the sound (ADR 0106);
 //! - each one moved by the shift the unit runs at now (the telemetry's, the set one at rest):
 //!   up in green (the left channel in *Both*), down in coral (the right), an arrow from where
 //!   it was, the shift's chip on the first one;

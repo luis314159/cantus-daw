@@ -10,7 +10,7 @@
 //!   bound tags, «2 notches») and the notches now are the DSP's law's;
 //! - through the real engine, the playhead and the response now are the unit's telemetry
 //!   (the classic's and the lamp vibe's): where the left lanes cross the playhead are the
-//!   response's notches; when the sound stops they hold (ADR 0192);
+//!   response's notches; when the sound stops they hold (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The sweep map* brings it back; with *Units wear their own faces* off
 //!   the menu offers no face.
@@ -545,7 +545,7 @@ fn the_playhead_and_the_response_now_read_what_the_engine_runs() {
     }
     let held = r.now();
     r.frames(10);
-    assert_eq!(r.now(), held, "the glass holds (ADR 0192)");
+    assert_eq!(r.now(), held, "the glass holds (ADR 0106)");
     assert!(
         !r.app.fx.phasis.sweep.live(),
         "at rest, the face asks for no frame"

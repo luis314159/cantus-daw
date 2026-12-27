@@ -11,7 +11,7 @@
 //! - through the real engine, the chart and the tuner are the unit's telemetry: the chart
 //!   fills with what was sung and what came out while a lead plays, the tuner reads the
 //!   note it is tuned to and the cents of the voice from it; stopped, the chart holds and
-//!   the face asks for no frame (ADR 0192);
+//!   the face asks for no frame (ADR 0106);
 //! - *Classic* in the ⋯ menu brings the cards of before, kept in `settings.json` and worn by
 //!   the next start; *The booth* brings it back; with *Units wear their own faces* off the
 //!   menu offers no face.
@@ -614,7 +614,7 @@ fn the_chart_reads_what_the_engine_runs() {
         r.frames(1);
     }
     r.frames(8);
-    assert_eq!(r.now().columns, held.columns, "the chart holds (ADR 0192)");
+    assert_eq!(r.now().columns, held.columns, "the chart holds (ADR 0106)");
     assert_eq!(r.now().voiced, held.voiced);
     assert_eq!(r.now().reading, held.reading, "and so does the tuner");
     assert!(r.now().reading.is_some(), "holding the last voice");

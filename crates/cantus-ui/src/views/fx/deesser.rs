@@ -412,7 +412,7 @@ impl CantusApp {
 }
 
 /// Bring in the columns the engine measured since the last frame; how many came in. With
-/// `hold` (the s-window, ADR 0192) silence is taken only for [`window::TAIL`] columns, then
+/// `hold` (the s-window, ADR 0106) silence is taken only for [`window::TAIL`] columns, then
 /// the history holds until sound comes back — a stopped song's unit still runs its blocks.
 fn pump(st: &mut State, tel: &cantus_engine::Telemetry, hold: bool) -> usize {
     let h = tele::header(tel);
@@ -608,7 +608,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.face.fed_at = Some(now);
     }
     let dss = tele::settings(host.spec());
-    // The s-window's spectrum holds with its history (ADR 0192).
+    // The s-window's spectrum holds with its history (ADR 0106).
     let analyse = classic || st.face.quiet <= window::TAIL;
     update_spectrum(st, host.pairs(), &dss, analyse);
     let sr = if st.sr > 1_000.0 {

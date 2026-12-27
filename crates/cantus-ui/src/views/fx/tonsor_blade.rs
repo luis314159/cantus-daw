@@ -9,7 +9,7 @@
 //! ([`Blade::hear`], [`Wave::fill`]) and drawn by all the parts, so the number, the meter
 //! and the strip's last column are the same cut. Bypassed, or with no block played for a
 //! quarter of a second, the picture is at rest: nothing old is shown and no frame is asked
-//! for (ADR 0192). The displays are in `tonsor_scope.rs`, the controls in
+//! for (ADR 0106). The displays are in `tonsor_scope.rs`, the controls in
 //! `tonsor_controls.rs`, their knobs in `tonsor_knobs.rs`.
 
 use super::super::board::Map;

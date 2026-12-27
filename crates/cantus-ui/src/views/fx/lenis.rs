@@ -260,7 +260,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         st.view = Some(id);
     }
     // The bench moves only while the engine's frames come or a grip on its screen is held:
-    // else its picture settles and it asks for no frame (ADR 0192). Classic draws as it
+    // else its picture settles and it asks for no frame (ADR 0106). Classic draws as it
     // always has.
     frame::Out {
         at_rest: !classic && !st.pic.moving() && st.hold.grip.is_none(),
