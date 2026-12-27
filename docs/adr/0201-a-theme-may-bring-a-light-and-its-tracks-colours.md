@@ -2,7 +2,7 @@
 
 **Status:** accepted (round 51) · **Date:** 2026-12-26 · **Schema:** none (`appearance.json`
 and the theme files gain optional fields) · **Extends:** ADR 0024 (the kit's tokens), ADR 0111
-(the themes), ADR 0192 (an interface that stops)
+(the themes), ADR 0106 (at rest)
 
 *Numbered on the `r51/theme` branch, 0200 being taken on another; the integrator renumbers it if
 needed.*
@@ -16,7 +16,7 @@ colours that belong to the theme. A third is smaller: Stained Glass's ruby bar o
 where every theme's top bar had the toolbar's face.
 
 A theme here must stay legible while one works for hours, a window at rest must ask for no frame
-(ADR 0192), and a song belongs to its author: a theme may not rewrite it.
+(ADR 0106), and a song belongs to its author: a theme may not rewrite it.
 
 ## Decision
 
