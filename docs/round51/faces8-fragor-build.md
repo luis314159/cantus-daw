@@ -128,3 +128,23 @@ run yet.
      - plus the e2e case `the_head_rests_completely_after_a_note`. A note must move the head; after its silence, the frames run until ten in a row ask for none (counted in frames, never milliseconds, because the picture is made on a thread). Then thirty more frames must ask for none.
      - The same case covers the zero-filled telemetry.
    - Not known: whether the real engine keeps sending fresh blocks after the transport stops, or holds the last ones. If it holds them, the meters would hold too. Only the app can show this, and it is shared by every face that reads `BLOCKS`.
+
+## After the merged run (`e16543915`)
+
+- **The clock.** The test's 60 fps clock dropped each frame's output with its textures still pending, and epaint panicked in the double-click case. It now clears them.
+- **`curves`.** The key is cloned on the path that runs without a worker thread (E0382), the same line as r51/faces `bd6783a1f`.
+- **Display checker, Spanish at 200 %: «POLARIZACIÓN» sat 2 px over a mark.**
+  - The mark was not a knob tick. It was the tip of a ray of the round pedal's burst, at 240°, behind the word's plate.
+  - The upper rays now end 2 pt inside the art's top. By the shot's scale (u ≈ 1.3 px), the tip moves about 4 px lower, to roughly 6 px under the ink.
+- **The coordinator's three faults in the 200 % Slate picture, each against the approved board:**
+  1. **Square shading on the footswitches.** The board had it too, faintly at 100 %: its pedals are today's own render.
+     - Cause: an off-centre radial whose radius (1.45 × the dome's) was clipped to the dome's square.
+     - The dome is now a disc with a vertical shade. Its highlight is a glow whose radius ends 0.5 pt inside the disc.
+     - The pilot jewel's lens had the same fault, with its square corners showing on the bezel. It is fixed the same way.
+     - The LEDs' halos, the jewel's halo and the valves' glows are centred and end transparent within their clip, so they were left alone. Screws and jacks use no radial.
+  2. **«In / Out» on the glass's edge.** The board did not have it.
+     - The board's legend sits 3 pt over its pane (baseline 225, pane 228). The code insets the pane 4 pt (inner edge 224) but kept the board's baseline.
+     - Now the legend and the valves' numbers share one baseline at 221, 3 pt over the inner edge. The numbers move up 1.1 pt and keep 3.3 pt under their sockets.
+  3. **The green pedal's rays past its sides.** The board had it too: the horizontal rays lie along the horizon and run out of the case in fragor-A.png.
+     - Each ray now ends at the art's sides, so the low ones stop where the horizon line does. The upward rays keep their length.
+- `pedal_draw.rs` and `pedal_art.rs` are shared with Tabula's board, which shows the same pedals, so the fix reaches it too.
