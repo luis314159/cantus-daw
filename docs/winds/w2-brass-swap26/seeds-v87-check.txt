@@ -1,0 +1,4 @@
+  v87r1 at 50-ff against v74r1: IDENTICAL
+  v87r1 at 70-mf against v74r1: IDENTICAL
+  v87r1 at 55-pp against v74r1: IDENTICAL
+END 0

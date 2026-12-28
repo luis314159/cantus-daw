@@ -185,6 +185,18 @@ come. None is merged: they are still moving.
 | 11 | `winds/w2-brass` | `6f511aceb` | `tools/build/slot.sh` (as above); the sax's Python reference: `soundlab/battery.py`, `subjects/winds-sax/{modal_sax,listen}.py`, `tests/{test_battery,test_winds_modal}.py` (still in conflict against `r51/sax` after it: both branches carried `modal_sax.py` on, so their authors must say which is kept) | none | none | none |
 | — | `r51/tympanum-knobs` | `7851f7682` | already in, through `r51/faces` (0 commits ahead) | — | — | — |
 
+**Merged on 2026-12-28**, in another order: 8 (`019b9210e`, at `005c39d37`), 9 (`8dd030339`), 10
+(`7ddcbb8ca`), 11 (at `230a52a9b`); 7 is last, once its two red tests are green. What was decided:
+
+- **11's five Python files are the sax's.** The trombone branch held older copies of them (its last
+  change to each is of 2026-12-19). The trombone's model imports none; the helpers its studies borrow
+  from `modal_sax.py` are the same in both. The one change it will see is a stricter gate in
+  `battery.py` (DRY), so a trombone judged from here can fail where 34.26 and before could not.
+- **10's version numbers** are shifted by four in the code; `sax.md` and ADR 0193 keep the branch's
+  own, and say so at the top.
+- **Two words cut at 150 % in Spanish**, found by `ux_whole_words` on Tonsor's rehearsal, are mended
+  (`75e9311eb`): Calor's *Asentado* and Comprimo's feedback line.
+
 After all of them: schema **110**, `DSP_VERSION` **55**, ADRs to **0201**.
 
 ## Left

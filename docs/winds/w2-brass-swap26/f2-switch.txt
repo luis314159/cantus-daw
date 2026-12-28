@@ -1,0 +1,24 @@
+  v74    base                   rise   302  peak  +7.1  air4-8  -32.2  sounds True   wander 10.7  N% at 50/100/150/200/400/800:   82   74   64   73  107  113
+  v74    steep_off              rise   242  peak  +4.6  air4-8  -58.5  sounds True   wander  2.9  N% at 50/100/150/200/400/800:   81   82   80   85  100  105
+  v74    wander_off             rise   360  peak  +8.2  air4-8  -31.4  sounds True   wander  7.4  N% at 50/100/150/200/400/800:   87   79   66   70   98  106
+  v74    noise_off              rise   302  peak  +7.5  air4-8  -41.7  sounds True   wander 11.2  N% at 50/100/150/200/400/800:   86   76   65   74  107  114
+  v74    push_long              rise    18  peak +15.7  air4-8  -41.8  sounds True   wander 13.5  N% at 50/100/150/200/400/800:  172  218  192  208  189  129
+  v74    push_longer            rise    36  peak +18.3  air4-8  -33.2  sounds True   wander 21.3  N% at 50/100/150/200/400/800:  139  213  254  339  304  155
+  v74    push_0                 rise   510  peak  -6.5  air4-8  -28.0  sounds True   wander  9.4  N% at 50/100/150/200/400/800:    8   10   15   21   57  102
+END 0
+  v74r1  base                   rise   904  peak  +4.0  air4-8  -24.1  sounds True   wander 12.1  N% at 50/100/150/200/400/800:   55   54   49   56   88   81
+  v74r1  steep_off              rise   278  peak  +4.0  air4-8  -55.5  sounds True   wander  3.9  N% at 50/100/150/200/400/800:   76   76   75   81   97   94
+  v74r1  wander_off             rise   358  peak  +6.0  air4-8  -25.3  sounds True   wander  6.4  N% at 50/100/150/200/400/800:   63   63   57   64   90   82
+  v74r1  noise_off              rise   906  peak  +4.5  air4-8  -30.9  sounds True   wander 12.1  N% at 50/100/150/200/400/800:   56   55   49   56   87   81
+  v74r1  push_long              rise    40  peak +13.3  air4-8  -30.4  sounds True   wander 14.9  N% at 50/100/150/200/400/800:  112  151  175  191  155   83
+  v74r1  push_longer            rise    36  peak +17.4  air4-8  -32.1  sounds True   wander 17.2  N% at 50/100/150/200/400/800:  131  200  235  317  289  109
+  v74r1  push_0                 rise   826  peak  -8.0  air4-8  -25.3  sounds True   wander 13.1  N% at 50/100/150/200/400/800:    7    9   13   18   47   74
+END 0
+  v74r2  base                   rise   496  peak  +6.9  air4-8  -24.0  sounds False  wander  8.1  N% at 50/100/150/200/400/800:   69   61   50   53   76   90
+  v74r2  steep_off              rise   362  peak  +4.6  air4-8  -56.6  sounds True   wander  2.3  N% at 50/100/150/200/400/800:   80   81   76   79   92   97
+  v74r2  wander_off             rise   506  peak  +7.3  air4-8  -25.9  sounds False  wander  5.8  N% at 50/100/150/200/400/800:   72   64   54   58   78   98
+  v74r2  noise_off              rise   482  peak  +6.2  air4-8  -27.2  sounds False  wander  7.1  N% at 50/100/150/200/400/800:   62   56   47   51   78   90
+  v74r2  push_long              rise    38  peak +14.9  air4-8  -30.1  sounds True   wander  9.2  N% at 50/100/150/200/400/800:  129  152  131  132  123   96
+  v74r2  push_longer            rise    36  peak +15.6  air4-8  -29.4  sounds True   wander  9.5  N% at 50/100/150/200/400/800:  128  171  186  235  229  120
+  v74r2  push_0                 rise   812  peak  -8.1  air4-8  -23.5  sounds False  wander  8.7  N% at 50/100/150/200/400/800:    6    8   11   15   42   83
+END 0

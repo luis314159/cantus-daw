@@ -1,0 +1,38 @@
+trombone: ratio = median |model - take| / median |take - take of another set| (judged against tinysol-trombone)
+feature                                         v27    v74   v74s
+odd/even partials                              5.37   1.29   1.25
+colour law within the note                     2.97   2.30   2.97
+frequency coherence across partials            2.64   1.31   2.57
+noise locked to the period                     1.94   1.39   1.31
+slope change soft to loud                      1.82   1.06   0.95
+partials 2-5 after the fundamental             1.77   0.92   1.31
+level's strongest periodic peak 3-9 Hz         0.90   1.23   1.36
+harmonic slope                                 1.31   1.00   0.98
+level flutter power 10-30 Hz                   1.23   0.53   1.15
+brightening soft to loud                       1.20   1.09   1.18
+pitch 20 ms into the note                      1.05   1.17   1.04
+jitter                                         0.87   1.04   0.93
+level flutter 3-8 Hz                           0.96   0.72   0.71
+pitch wander power 0.5-2 Hz                    0.69   0.81   0.95
+period crest factor                            0.83   0.65   0.94
+level flutter 8-20 Hz                          0.94   0.53   0.75
+fundamental rise 10-90 %                       0.73   0.79   0.93
+level coherence across partials                0.76   0.85   0.92
+release decay, partials 1-4                    0.91   0.87   0.88
+harmonic centroid                              0.87   0.61   0.72
+waveform-shape churn                           0.86   0.78   0.82
+shimmer                                        0.83   0.56   0.54
+pitch flutter power 10-30 Hz                   0.79   0.34   0.79
+breath before the tone                         0.75   0.55   0.55
+noise to harmonics                             0.75   0.61   0.66
+level wander power 0.5-2 Hz                    0.35   0.26   0.57
+pitch flutter 8-20 Hz                          0.54   0.52   0.33
+noise 2-8 kHz re harmonics                     0.31   0.34   0.40
+median ratio                                   0.88   0.80   0.93
+features over 1.5                                 6      1      2
+renders that sound their note                    21     21     21
+
+median ratio                                   1.05   0.95   1.03
+features over 1.5                                 6      2      5
+renders that sound their note                    21     21     21
+

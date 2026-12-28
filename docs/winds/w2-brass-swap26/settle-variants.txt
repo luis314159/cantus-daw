@@ -1,0 +1,67 @@
+46-pp as is: exc 4.1 att 14.9 fluct 4.2 mf0 7.7 mod 1.9 held 9.9 total 17.9
+  settle=(0.3,60.0): exc 4.3 att 14.9 fluct 4.3 mf0 7.7 mod 1.9 held 10.0 total 17.9 | sounds True | at 30/60/100 ms -2.6/-2.1/-1.9 dB, +2.7/+1.0/+0.2 ERB
+  settle=(0.5,80.0): exc 4.4 att 16.1 fluct 4.1 mf0 7.7 mod 1.9 held 10.0 total 18.9 | sounds True | at 30/60/100 ms -3.7/-3.4/-3.2 dB, +2.4/+0.7/-0.3 ERB
+  settle=(0.5,40.0): exc 4.3 att 15.2 fluct 3.9 mf0 7.7 mod 1.9 held 9.8 total 18.1 | sounds True | at 30/60/100 ms -3.5/-3.1/-2.7 dB, +2.5/+0.8/-0.1 ERB
+50-pp as is: exc 8.4 att 15.8 fluct 4.3 mf0 5.7 mod 3.6 held 11.6 total 19.6
+  settle=(0.3,60.0): exc 8.4 att 15.7 fluct 3.6 mf0 5.7 mod 3.6 held 11.4 total 19.4 | sounds True | at 30/60/100 ms -4.6/-4.5/-3.9 dB, +1.5/-0.0/-1.0 ERB
+  settle=(0.5,80.0): exc 8.5 att 17.5 fluct 4.1 mf0 5.7 mod 3.4 held 11.5 total 21.0 | sounds True | at 30/60/100 ms -5.6/-5.8/-5.5 dB, +1.4/-0.2/-1.4 ERB
+  settle=(0.5,40.0): exc 8.5 att 16.7 fluct 3.6 mf0 5.7 mod 3.4 held 11.4 total 20.2 | sounds True | at 30/60/100 ms -5.6/-5.7/-5.0 dB, +1.4/-0.2/-1.3 ERB
+55-mf as is: exc 7.5 att 13.0 fluct 5.3 mf0 2.2 mod 1.7 held 9.7 total 16.2
+  settle=(0.3,60.0): exc 7.6 att 12.3 fluct 5.2 mf0 2.2 mod 1.8 held 9.6 total 15.6 | sounds True | at 30/60/100 ms -8.7/-6.2/-1.4 dB, -1.8/-3.2/-0.8 ERB
+  settle=(0.5,80.0): exc 7.6 att 12.2 fluct 4.6 mf0 2.2 mod 1.9 held 9.3 total 15.4 | sounds True | at 30/60/100 ms -9.9/-9.2/-3.3 dB, -2.0/-4.4/-1.6 ERB
+  settle=(0.5,40.0): exc 7.6 att 12.7 fluct 5.1 mf0 2.2 mod 1.9 held 9.6 total 15.9 | sounds True | at 30/60/100 ms -9.9/-8.9/-2.5 dB, -2.0/-4.5/-1.3 ERB
+60-ff as is: exc 5.5 att 10.3 fluct 5.9 mf0 2.6 mod 6.1 held 10.4 total 14.7
+  settle=(0.3,60.0): exc 5.5 att 8.0 fluct 5.9 mf0 2.6 mod 6.1 held 10.4 total 13.1 | sounds True | at 30/60/100 ms -11.9/-4.1/-0.8 dB, -7.1/-2.6/-0.6 ERB
+  settle=(0.5,80.0): exc 5.5 att 7.4 fluct 5.9 mf0 2.6 mod 6.0 held 10.4 total 12.8 | sounds True | at 30/60/100 ms -13.7/-7.1/-2.2 dB, -7.2/-5.4/-1.8 ERB
+  settle=(0.5,40.0): exc 5.5 att 8.6 fluct 5.9 mf0 2.6 mod 6.1 held 10.4 total 13.5 | sounds True | at 30/60/100 ms -13.7/-6.1/-0.9 dB, -7.3/-4.3/-0.5 ERB
+65-ff as is: exc 2.9 att 13.2 fluct 2.3 mf0 0.9 mod 3.6 held 5.3 total 14.2
+  settle=(0.3,60.0): exc 3.0 att 11.6 fluct 1.2 mf0 0.9 mod 3.7 held 5.0 total 12.6 | sounds True | at 30/60/100 ms -11.0/-2.1/-0.3 dB, -7.7/-1.8/-0.4 ERB
+  settle=(0.5,80.0): exc 2.9 att 9.7 fluct 1.4 mf0 0.9 mod 3.6 held 4.9 total 10.8 | sounds True | at 30/60/100 ms -15.4/-4.0/-1.1 dB, -9.1/-3.3/-1.2 ERB
+  settle=(0.5,40.0): exc 3.0 att 11.7 fluct 1.5 mf0 0.9 mod 3.7 held 5.1 total 12.8 | sounds True | at 30/60/100 ms -14.2/-2.7/-0.3 dB, -8.9/-2.3/-0.4 ERB
+70-pp as is: exc 5.9 att 8.3 fluct 3.1 mf0 3.3 mod 2.1 held 7.7 total 11.3
+  settle=(0.3,60.0): exc 5.9 att 11.2 fluct 3.8 mf0 3.4 mod 2.3 held 8.2 total 13.8 | sounds True | at 30/60/100 ms -15.2/-10.3/-4.4 dB, -4.1/-4.5/-2.8 ERB
+  settle=(0.5,80.0): exc 5.9 att 11.2 fluct 4.1 mf0 3.4 mod 2.4 held 8.3 total 14.0 | sounds True | at 30/60/100 ms -12.3/-9.4/-5.7 dB, -4.8/-4.0/-3.2 ERB
+  settle=(0.5,40.0): exc 5.9 att 9.4 fluct 3.5 mf0 3.4 mod 2.3 held 8.0 total 12.4 | sounds True | at 30/60/100 ms -13.0/-8.1/-3.7 dB, -4.9/-3.8/-2.5 ERB
+41-pp as is: exc 5.1 att 11.8 fluct 3.6 mf0 3.8 mod 3.2 held 8.0 total 14.3
+  overshoot={'pp':0.0,'mf':1.2,'ff':0.5}: exc 5.1 att 13.8 fluct 3.9 mf0 3.8 mod 3.1 held 8.1 total 16.0 | sounds True | at 30/60/100 ms -3.1/-3.4/-3.9 dB, +2.5/+1.0/-0.1 ERB
+  overshoot={'pp':0.4,'mf':1.2,'ff':0.5}: exc 5.1 att 13.1 fluct 3.6 mf0 3.9 mod 3.2 held 8.0 total 15.4 | sounds True | at 30/60/100 ms -2.2/-2.4/-3.2 dB, +2.7/+1.1/+0.3 ERB
+46-pp as is: exc 4.1 att 14.9 fluct 4.2 mf0 7.7 mod 1.9 held 9.9 total 17.9
+  overshoot={'pp':0.0,'mf':1.2,'ff':0.5}: exc 4.3 att 15.6 fluct 4.2 mf0 7.7 mod 1.9 held 10.0 total 18.5 | sounds True | at 30/60/100 ms -3.8/-3.4/-3.1 dB, +2.4/+0.8/-0.2 ERB
+  overshoot={'pp':0.4,'mf':1.2,'ff':0.5}: exc 4.3 att 14.9 fluct 4.3 mf0 7.7 mod 1.9 held 10.0 total 18.0 | sounds True | at 30/60/100 ms -2.9/-2.4/-2.1 dB, +2.6/+0.9/+0.1 ERB
+55-pp as is: exc 10.2 att 15.2 fluct 3.4 mf0 5.6 mod 4.4 held 12.9 total 19.9
+  overshoot={'pp':0.0,'mf':1.2,'ff':0.5}: exc 10.3 att 17.7 fluct 3.7 mf0 5.5 mod 4.4 held 13.1 total 22.0 | sounds True | at 30/60/100 ms -4.1/-4.3/-4.6 dB, +2.0/+0.6/-0.7 ERB
+  overshoot={'pp':0.4,'mf':1.2,'ff':0.5}: exc 10.3 att 16.3 fluct 3.6 mf0 5.6 mod 4.4 held 13.0 total 20.8 | sounds True | at 30/60/100 ms -3.2/-3.2/-3.2 dB, +2.1/+0.6/-0.5 ERB
+60-pp as is: exc 8.7 att 13.9 fluct 3.7 mf0 7.9 mod 3.1 held 12.6 total 18.8
+  overshoot={'pp':0.0,'mf':1.2,'ff':0.5}: exc 8.7 att 15.7 fluct 3.6 mf0 7.9 mod 3.1 held 12.7 total 20.2 | sounds True | at 30/60/100 ms -6.6/-6.5/-4.4 dB, +0.1/-1.3/-1.5 ERB
+  overshoot={'pp':0.4,'mf':1.2,'ff':0.5}: exc 8.7 att 14.7 fluct 3.3 mf0 7.9 mod 3.1 held 12.6 total 19.3 | sounds True | at 30/60/100 ms -5.6/-5.0/-3.0 dB, +0.2/-1.0/-1.1 ERB
+70-pp as is: exc 5.9 att 8.3 fluct 3.1 mf0 3.3 mod 2.1 held 7.7 total 11.3
+  overshoot={'pp':0.0,'mf':1.2,'ff':0.5}: exc 5.9 att 9.3 fluct 3.2 mf0 3.4 mod 2.4 held 7.9 total 12.2 | sounds True | at 30/60/100 ms -12.1/-8.4/-3.4 dB, -4.8/-3.9/-2.5 ERB
+  overshoot={'pp':0.4,'mf':1.2,'ff':0.5}: exc 5.9 att 8.8 fluct 3.3 mf0 3.4 mod 2.3 held 7.9 total 11.9 | sounds True | at 30/60/100 ms -12.4/-8.0/-2.4 dB, -4.8/-4.0/-1.6 ERB
+41-ff as is: exc 6.0 att 10.4 fluct 1.5 mf0 2.0 mod 2.2 held 6.8 total 12.5
+  settle=(0.5,80.0): exc 7.4 att 18.3 fluct 3.0 mf0 1.8 mod 1.7 held 8.4 total 20.1 | sounds True | at 30/60/100 ms -8.9/-7.9/-7.9 dB, -4.8/-6.0/-6.7 ERB
+  settle=(0.6,120.0): exc 7.8 att 20.0 fluct 2.4 mf0 1.8 mod 1.5 held 8.4 total 21.7 | sounds True | at 30/60/100 ms -9.5/-8.9/-9.3 dB, -5.0/-6.1/-6.8 ERB
+46-ff as is: exc 4.7 att 6.1 fluct 2.7 mf0 2.6 mod 3.5 held 6.9 total 9.3
+  settle=(0.5,80.0): exc 5.1 att 11.5 fluct 2.6 mf0 2.7 mod 3.3 held 7.2 total 13.6 | sounds True | at 30/60/100 ms -9.9/-8.6/-7.1 dB, -5.1/-6.3/-6.5 ERB
+  settle=(0.6,120.0): exc 5.4 att 13.3 fluct 2.6 mf0 2.7 mod 3.2 held 7.3 total 15.2 | sounds True | at 30/60/100 ms -10.8/-9.8/-8.3 dB, -5.4/-6.4/-6.6 ERB
+50-ff as is: exc 1.9 att 8.7 fluct 2.7 mf0 1.8 mod 2.7 held 4.6 total 9.8
+  settle=(0.5,80.0): exc 1.9 att 12.4 fluct 2.9 mf0 1.8 mod 2.8 held 4.8 total 13.3 | sounds True | at 30/60/100 ms -11.7/-10.6/-4.6 dB, -5.2/-6.2/-3.9 ERB
+  settle=(0.6,120.0): exc 1.9 att 14.9 fluct 2.8 mf0 1.8 mod 2.7 held 4.7 total 15.6 | sounds True | at 30/60/100 ms -12.4/-12.2/-6.4 dB, -5.3/-6.2/-4.7 ERB
+55-ff as is: exc 2.9 att 6.8 fluct 5.4 mf0 1.0 mod 6.6 held 9.0 total 11.3
+  settle=(0.5,80.0): exc 2.9 att 6.5 fluct 6.0 mf0 1.0 mod 6.6 held 9.4 total 11.5 | sounds True | at 30/60/100 ms -12.5/-9.1/-3.3 dB, -6.1/-6.7/-3.2 ERB
+  settle=(0.6,120.0): exc 2.9 att 8.8 fluct 6.0 mf0 1.0 mod 6.6 held 9.4 total 12.9 | sounds True | at 30/60/100 ms -13.4/-11.3/-5.0 dB, -6.1/-7.4/-4.5 ERB
+70-ff as is: exc 2.4 att 9.9 fluct 2.9 mf0 1.7 mod 3.4 held 5.3 total 11.3
+  settle=(0.5,80.0): exc 2.3 att 5.2 fluct 2.9 mf0 1.7 mod 3.4 held 5.3 total 7.4 | sounds True | at 30/60/100 ms -13.5/-3.6/-1.2 dB, -7.1/-2.5/-1.2 ERB
+  settle=(0.6,120.0): exc 2.3 att 3.9 fluct 2.4 mf0 1.6 mod 3.3 held 5.0 total 6.3 | sounds True | at 30/60/100 ms -11.7/-3.9/-1.7 dB, -6.4/-2.8/-1.6 ERB
+46-mf as is: exc 4.6 att 5.9 fluct 4.6 mf0 3.9 mod 3.8 held 8.5 total 10.3
+  settle=(0.3,60.0): exc 4.9 att 6.5 fluct 4.5 mf0 3.8 mod 3.9 held 8.6 total 10.8 | sounds True | at 30/60/100 ms -5.5/-4.8/-4.2 dB, +0.9/-0.7/-1.5 ERB
+  settle=(0.5,80.0): exc 5.1 att 7.4 fluct 4.4 mf0 3.8 mod 3.9 held 8.6 total 11.3 | sounds True | at 30/60/100 ms -6.7/-6.1/-5.3 dB, +0.6/-0.9/-1.8 ERB
+60-mf as is: exc 4.2 att 8.7 fluct 4.8 mf0 2.6 mod 8.3 held 10.8 total 13.8
+  settle=(0.3,60.0): exc 4.3 att 8.7 fluct 4.6 mf0 2.6 mod 8.3 held 10.7 total 13.8 | sounds True | at 30/60/100 ms -14.0/-8.3/-1.9 dB, -7.2/-5.4/-1.4 ERB
+  settle=(0.5,80.0): exc 4.3 att 9.0 fluct 4.7 mf0 2.6 mod 8.2 held 10.7 total 14.0 | sounds True | at 30/60/100 ms -13.8/-8.1/-1.6 dB, -7.2/-5.3/-1.1 ERB
+65-mf as is: exc 9.4 att 12.8 fluct 0.8 mf0 2.2 mod 3.8 held 10.4 total 16.4
+  settle=(0.3,60.0): exc 9.5 att 11.6 fluct 0.8 mf0 2.2 mod 3.8 held 10.5 total 15.7 | sounds True | at 30/60/100 ms -16.1/-6.9/-1.3 dB, -8.0/-5.1/-1.3 ERB
+  settle=(0.5,80.0): exc 9.5 att 11.2 fluct 1.7 mf0 2.2 mod 3.8 held 10.6 total 15.4 | sounds True | at 30/60/100 ms -18.1/-12.0/-2.6 dB, -7.9/-7.4/-2.3 ERB
+70-mf as is: exc 2.0 att 6.3 fluct 3.5 mf0 1.1 mod 2.5 held 4.9 total 8.0
+  settle=(0.3,60.0): exc 2.9 att 7.7 fluct 3.1 mf0 2.3 mod 3.1 held 5.7 total 9.6 | sounds True | at 30/60/100 ms -13.2/-9.8/-4.2 dB, -5.1/-4.9/-2.7 ERB
+  settle=(0.5,80.0): exc 2.7 att 11.0 fluct 3.4 mf0 2.4 mod 3.1 held 5.9 total 12.4 | sounds True | at 30/60/100 ms -14.6/-12.2/-7.9 dB, -5.3/-5.3/-4.3 ERB
+DONE

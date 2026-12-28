@@ -1,0 +1,29 @@
+{
+ "clarinet": {
+  "v1": "Solo la física: la caña del saxo (la misma ecuación) sobre un tubo cilíndrico con 19 agujeros, campana y llave de registro; sin músico (entra y sale con una rampa, sin soplo ni movimiento).",
+  "v2": "+ el músico del saxo tal cual (ronda 4): el soplo que viaja con el flujo, la lengua en el ataque, el final que se apaga despacio, el color que sigue al aire y la deriva lenta del volumen.",
+  "v3": "+ el soplo y el color del clarinete: el ruido del saxo era 9 dB más que el de un clarinete (medido en las tres grabaciones), y el modelo era más brillante (centroide 390 Hz más arriba) y cambiaba poco de color entre pp y ff; ahora más oscuro en pp, casi igual en ff.",
+  "v4": "+ un soplo que no va pegado a la vibración de la caña (en el modelo todo el ruido subía y bajaba con cada ciclo; en las grabaciones mucho menos), y la nota empieza afinada (antes arrancaba 10 cents baja). Es el «modelo» de esta escucha.",
+  "v5": "+ una ecualización por dinámica medida contra TinySOL y Good-sounds. Con los cortes viejos de Iowa (que traían hasta 2 s de siseo de la cámara alrededor de cada nota) parecía peor contra Iowa; con las notas cortadas en el tono queda mejor que v4 también contra Iowa, que nunca vio.",
+  "v6": "+ arreglo del La5 (lo más agudo del clarín), que arrancaba lento y sin golpe y con 6-9 dB más soplo que las grabaciones: en f y ff la lengua ya no retiene la caña al arrancar (en todas las notas; eso venía del saxo), en el La5 el soplo nunca baja del umbral, y el ruido baja 8 dB en lo alto del clarín."
+ },
+ "flute": "Primer paso de la flauta (v4): un chorro de aire que golpea el bisel (modelo «jet-drive») sobre el tubo abierto con sus agujeros, más el soplo del flautista, que empieza un poco antes que el tono y varía despacio. Sin vibrato todavía.",
+ "flute_vib": "La misma flauta (v4) con vibrato, junto a una toma real de Iowa con vibrato. Medido en las grabaciones: 4,7 por segundo; la afinación se mueve unos ±14 cents, pero lo que más se mueve es el volumen de los armónicos altos (unos ±6 dB). En las otras carpetas la flauta va sin vibrato para que la comparación a ciegas sea justa.",
+ "subtitle": "Real contra modelo · clarinete v4 y v6 · flauta v4 (vibrato en la 09) · oboe v6 y fagot v5 (nuevos, carpetas 10-15)",
+ "oboe": {
+  "v1": "Solo la física: la caña del saxo (la misma ecuación, haciendo aquí de caña doble) sobre un tubo cónico estrecho que empieza en un tudel de 47 mm, con 16 agujeros, campana y llaves de octava; sin músico (entra y sale con una rampa, sin soplo ni movimiento).",
+  "v2": "+ el músico compartido (el del saxo, como lo dejó el clarinete v6): la lengua en el ataque, el soplo, el final que se apaga despacio, la deriva lenta y el arranque afinado. El color todavía es el de la física sola: demasiado brillo arriba de 3 kHz.",
+  "v3": "+ la caña ajustada: las dos palas se cierran de a poco, desde los bordes (no de golpe), y la resonancia de la caña baja de 3 a 2,2 kHz. Quita mucho del brillo de arriba, pero todavía no hace el color «nasal» fijo; y el soplo del saxo se oye más.",
+  "v4": "+ el soplo y el color medidos contra las grabaciones: mucho menos ruido (el del saxo era 8 dB de más para un oboe), la apertura se mueve la mitad, y el color se abre un poco más del pp al ff.",
+  "v5": "+ el formante, como un sustituto marcado: una ecualización medida contra TinySOL y Good-sounds (Iowa no la vio) que dibujó ella sola el formante del oboe: +8 dB a 1,4-1,8 kHz y menos arriba de 2,8 kHz. Es lo que la física todavía no da.",
+  "v6": "+ menos aire: el oyente artificial lo encontraba más soplado que cualquier grabación en casi todas las notas (las del oboe son muy limpias). Es el «modelo» de esta escucha."
+ },
+ "bassoon": {
+  "v1": "Solo la física: la misma caña sobre un cono de 2,3 m que empieza en un tudel (bocal) de 30 cm, 20 agujeros con chimeneas largas, campana y llave de registro; sin músico. Para que sonara hubo que darle a la caña el volumen que le falta a la punta del cono (como la caña real).",
+  "v2": "+ el músico compartido (el mismo del oboe y del clarinete). Ojo: para el fagot solo hay dos juegos de grabaciones (Iowa y TinySOL), así que la comparación es más débil.",
+  "v3": "+ el soplo y el color medidos: el aire suelto solo hasta 2,5 kHz (antes hasta 7, y sobraban 12 dB arriba), el color más oscuro y que se abre un poco del pp al ff, la apertura se mueve la mitad.",
+  "v4": "+ el formante como sustituto marcado: una ecualización medida solo contra TinySOL (Iowa no la vio): el fundamental mucho más bajo (-16 dB a 110 Hz) y +3 dB cerca de 600 Hz.",
+  "v5": "+ menos ruido pegado a la vibración de la caña y menos temblor de volumen (el oyente lo marcaba). Es el «modelo» de esta escucha."
+ },
+ "subtitle_r4": "Real contra modelo · clarinete v4 y v6 · flauta v4 · oboe v6 y fagot v5 (10-15) · ronda 4 (16-23): oboe v9 (el formante ya sale de la caña), fagot v10, trombón v7 (nuevo), cada una con el modelo anterior"
+}

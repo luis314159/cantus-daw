@@ -1,0 +1,25 @@
+46-pp tongue_gap   v74: excess 20-40 ms +3.08 ERB | centroid -12.44 +3.81 +2.76 +2.11 +1.16 | loudness  -5.4  -1.1 | att (floor) 14.89 | sounds True
+46-pp tongue_gap   0.0: excess 20-40 ms +1.32 ERB | centroid -12.43 +1.25 +1.26 +0.90 +0.48 | loudness  -7.4  -2.7 | att (floor) 14.75 | sounds True
+46-pp tongue_gap   0.5: excess 20-40 ms +2.30 ERB | centroid -12.44 +3.20 +1.74 +1.40 +0.63 | loudness -10.0  -2.6 | att (floor) 15.36 | sounds True
+46-pp tongue_gap   1.0: excess 20-40 ms +2.57 ERB | centroid -12.44 +3.47 +2.10 +1.58 +0.78 | loudness  -7.9  -2.2 | att (floor) 15.01 | sounds True
+  -> tongue_gap 0.0 (the best of three on the excess)
+41-pp tongue_gap   v74: excess 20-40 ms +2.59 ERB | centroid -12.29 +3.72 +2.80 +2.30 +1.27 | loudness  -4.6  -1.0 | att (floor) 11.83 | sounds True
+41-pp tongue_gap   0.0: excess 20-40 ms +0.82 ERB | centroid -12.29 +1.14 +1.25 +1.11 +0.67 | loudness  -7.3  -2.6 | att (floor) 11.30 | sounds True
+41-pp tongue_gap   0.5: excess 20-40 ms +2.03 ERB | centroid -12.29 +3.66 +1.94 +1.53 +0.91 | loudness  -9.4  -2.5 | att (floor) 11.84 | sounds True
+41-pp tongue_gap   1.0: excess 20-40 ms +2.19 ERB | centroid -12.29 +3.54 +2.32 +1.76 +1.05 | loudness  -7.1  -2.1 | att (floor) 11.62 | sounds True
+  -> tongue_gap 0.0 (the best of three on the excess)
+55-pp tongue_gap   v74: excess 20-40 ms +1.92 ERB | centroid -12.39 +3.42 +2.27 +1.81 +0.79 | loudness  -6.1  -1.9 | att (floor) 15.18 | sounds True
+55-pp tongue_gap   0.0: excess 20-40 ms +0.10 ERB | centroid -12.39 +0.85 +0.80 +0.40 -0.29 | loudness  -8.2  -4.2 | att (floor) 15.05 | sounds True
+55-pp tongue_gap   0.5: excess 20-40 ms +0.82 ERB | centroid -12.39 +2.13 +1.22 +0.85 -0.05 | loudness -10.6  -3.9 | att (floor) 15.79 | sounds True
+55-pp tongue_gap   1.0: excess 20-40 ms +1.23 ERB | centroid -12.39 +2.74 +1.56 +1.14 +0.18 | loudness  -8.9  -3.4 | att (floor) 15.34 | sounds True
+  -> tongue_gap 0.0 (the best of three on the excess)
+50-pp tongue_gap   v74: excess 20-40 ms +0.71 ERB | centroid -13.06 +2.71 +1.68 +1.17 +0.20 | loudness  -7.6  -3.2 | att (floor) 15.76 | sounds True
+50-pp tongue_gap   1.0: excess 20-40 ms +0.14 ERB | centroid -13.06 +2.25 +1.00 +0.60 -0.29 | loudness -10.3  -4.4 | att (floor) 15.77 | sounds True
+50-pp tongue_gap  1.75: excess 20-40 ms +0.46 ERB | centroid -13.06 +2.56 +1.36 +0.89 -0.03 | loudness  -8.8  -3.9 | att (floor) 15.67 | sounds True
+50-pp tongue_gap   2.5: excess 20-40 ms +0.63 ERB | centroid -13.06 +2.67 +1.58 +1.08 +0.13 | loudness  -8.0  -3.4 | att (floor) 15.76 | sounds True
+  -> tongue_gap 1.0 (the best of three on the excess)
+60-pp tongue_gap   v74: excess 20-40 ms +0.31 ERB | centroid -13.96 +1.42 +0.47 -0.06 -0.52 | loudness  -8.8  -4.0 | att (floor) 13.92 | sounds True
+60-pp tongue_gap   2.0: excess 20-40 ms +0.05 ERB | centroid -13.96 +1.17 +0.19 -0.32 -0.72 | loudness  -9.8  -4.7 | att (floor) 14.11 | sounds True
+60-pp tongue_gap   2.5: excess 20-40 ms +0.20 ERB | centroid -13.96 +1.32 +0.35 -0.18 -0.61 | loudness  -9.2  -4.3 | att (floor) 14.00 | sounds True
+60-pp tongue_gap   2.8: excess 20-40 ms +0.27 ERB | centroid -13.96 +1.38 +0.43 -0.10 -0.55 | loudness  -9.0  -4.1 | att (floor) 13.95 | sounds True
+  -> tongue_gap 2.0 (the best of three on the excess)

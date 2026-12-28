@@ -1,0 +1,18 @@
+  take iowa-trombon                 rise   168  peak  +5.0  air4-8  -56.5  sharp 0.85 grain 0.13 colour 0.06
+  take tinysol-trom                 rise   104  peak  +5.8  air4-8  -56.1  sharp 0.76 grain 0.15 colour 0.08
+  v74r1  base2                  rise   320  peak  +1.4  air4-8  -40.9  sounds True   sharp 0.90 grain 0.46 colour 0.48  wander 21.4  N% at 50/100/150/200/400/800:   46   55   62   72   97   86
+  v74r1  jitter_off             rise   322  peak  +1.4  air4-8  -40.8  sounds True   sharp 0.90 grain 0.46 colour 0.46  wander 21.4  N% at 50/100/150/200/400/800:   46   54   62   71   96   86
+  v74r1  flutter_off            rise   344  peak  +1.2  air4-8  -39.2  sounds True   sharp 0.97 grain 0.43 colour 0.29  wander 18.9  N% at 50/100/150/200/400/800:   38   47   57   68   95   87
+  v74r1  fcents_off             rise   414  peak  +1.6  air4-8  -56.1  sounds True   sharp 0.88 grain 0.20 colour 0.09  wander  5.6  N% at 50/100/150/200/400/800:   41   50   61   72   89   89
+  v74r1  lipgain1               rise   372  peak  +1.5  air4-8  -55.0  sounds True   sharp 0.88 grain 0.22 colour 0.18  wander  8.6  N% at 50/100/150/200/400/800:   42   51   61   71   92   88
+  v74r1  lipgain1_sg1.5         rise   280  peak  +1.5  air4-8  -62.0  sounds True   sharp 0.74 grain 0.20 colour 0.14  wander  4.3  N% at 50/100/150/200/400/800:   52   63   75   83   96   94
+END 0
+  take iowa-trombon                 rise   168  peak  +5.0  air4-8  -56.5  sharp 0.85 grain 0.13 colour 0.06
+  take tinysol-trom                 rise   104  peak  +5.8  air4-8  -56.1  sharp 0.76 grain 0.15 colour 0.08
+  v74r3  base2                  rise   218  peak  +3.4  air4-8  -52.3  sounds True   sharp 0.95 grain 0.34 colour 0.18  wander 16.7  N% at 50/100/150/200/400/800:   40   53   72   87   89  112
+  v74r3  jitter_off             rise   220  peak  +3.4  air4-8  -52.1  sounds True   sharp 0.96 grain 0.34 colour 0.18  wander 16.6  N% at 50/100/150/200/400/800:   39   52   72   87   89  113
+  v74r3  flutter_off            rise   222  peak  +3.4  air4-8  -52.7  sounds True   sharp 0.94 grain 0.34 colour 0.19  wander 16.7  N% at 50/100/150/200/400/800:   40   53   71   86   89  113
+  v74r3  fcents_off             rise   234  peak  +3.1  air4-8  -55.8  sounds True   sharp 0.90 grain 0.21 colour 0.16  wander  6.7  N% at 50/100/150/200/400/800:   41   52   70   84   98  108
+  v74r3  lipgain1               rise   228  peak  +3.2  air4-8  -54.7  sounds True   sharp 0.91 grain 0.24 colour 0.16  wander  9.7  N% at 50/100/150/200/400/800:   41   52   70   84   95  110
+  v74r3  lipgain1_sg1.5         rise   188  peak  +3.0  air4-8  -62.3  sounds True   sharp 0.75 grain 0.21 colour 0.11  wander  4.8  N% at 50/100/150/200/400/800:   52   67   82   92   98  105
+END 0

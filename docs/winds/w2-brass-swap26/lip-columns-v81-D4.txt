@@ -1,0 +1,6 @@
+D4_f    measured closed 0.20 peak   108 deg  h2  -14.5 h3  -22.5 h4  -26.1 h5  -26.8 dB  odd/even   -6.9 dB
+  62ff (as is)                        closed 0.38 peak   113 deg  h2  -13.6 h3  -21.1 h4  -52.8 h5  -31.0 dB  odd/even   -7.0 dB  cost   12.5
+       (rounds 24-25 fold)            closed 0.00 peak   199 deg  h2  -20.8 h3  -26.1 h4  -58.6 h5  -36.8 dB  odd/even   -5.0 dB
+D4_mp   measured closed 0.15 peak   162 deg  h2  -22.8 h3  -24.9 h4  -32.6 h5  -29.6 dB  odd/even   -1.3 dB
+  62mf (as is)                        closed 0.27 peak   133 deg  h2  -22.2 h3  -24.8 h4  -29.5 h5  -38.1 dB  odd/even   -3.2 dB  cost    5.3
+       (rounds 24-25 fold)            closed 0.00 peak   177 deg  h2  -32.4 h3  -40.4 h4  -35.3 h5  -55.2 dB  odd/even   -9.7 dB

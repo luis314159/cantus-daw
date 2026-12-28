@@ -1,0 +1,9 @@
+46-ff as is: exc 4.7 att 6.1 fluct 2.7 mf0 2.6 mod 3.5 held 6.9 total 9.3
+  : exc 7.8 att 8.7 fluct 3.1 mf0 3.9 mod 5.2 held 10.6 total 13.7 | sounds True | at 30/60/100 ms -0.6/-0.2/+0.2 dB, +2.7/+1.2/+0.5 ERB
+55-ff as is: exc 2.9 att 6.8 fluct 5.4 mf0 1.0 mod 6.6 held 9.0 total 11.3
+  : exc 1.9 att 4.8 fluct 5.8 mf0 2.4 mod 4.9 held 8.2 total 9.5 | sounds True | at 30/60/100 ms -10.1/-5.5/-1.2 dB, -4.4/-4.4/-1.0 ERB
+60-ff as is: exc 5.5 att 10.3 fluct 5.9 mf0 2.6 mod 6.1 held 10.4 total 14.7
+  : exc 5.7 att 9.3 fluct 6.0 mf0 2.5 mod 6.2 held 10.6 total 14.1 | sounds True | at 30/60/100 ms -12.9/-4.3/-0.3 dB, -8.2/-3.5/+0.0 ERB
+46-mf as is: exc 4.6 att 5.9 fluct 4.6 mf0 3.9 mod 3.8 held 8.5 total 10.3
+  : exc 4.3 att 10.1 fluct 5.3 mf0 3.6 mod 5.9 held 9.7 total 14.0 | sounds True | at 30/60/100 ms +1.8/+1.8/+1.5 dB, +3.7/+1.9/+0.9 ERB
+END 0

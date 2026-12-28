@@ -1,0 +1,68 @@
+trombone: ratio = median |model - take| / median |take - take of another set| (every set)
+feature                                         v27    v74    v78
+odd/even partials                              4.56   1.53   1.53
+colour law within the note                     2.58   1.96   1.96
+frequency coherence across partials            2.29   1.22   1.22
+partials 2-5 after the fundamental             2.15   1.08   1.81
+noise locked to the period                     1.80   1.10   1.10
+pitch 20 ms into the note                      1.59   1.32   1.49
+pitch flutter 8-20 Hz                          1.49   0.96   0.96
+period crest factor                            1.37   1.14   1.14
+jitter                                         1.16   1.30   1.30
+brightening soft to loud                       1.25   1.17   1.17
+pitch wander power 0.5-2 Hz                    0.95   1.19   1.20
+slope change soft to loud                      1.17   0.76   0.76
+harmonic slope                                 1.12   0.85   0.85
+pitch flutter power 10-30 Hz                   0.84   1.09   1.09
+level flutter 8-20 Hz                          1.09   0.96   0.97
+noise to harmonics                             1.07   0.90   0.90
+level's strongest periodic peak 3-9 Hz         1.03   0.99   0.99
+level flutter power 10-30 Hz                   0.99   0.90   0.90
+harmonic centroid                              0.96   0.87   0.87
+fundamental rise 10-90 %                       0.79   0.95   0.83
+waveform-shape churn                           0.88   0.90   0.90
+level flutter 3-8 Hz                           0.90   0.78   0.78
+shimmer                                        0.84   0.55   0.55
+breath before the tone                         0.69   0.53   0.55
+level coherence across partials                0.39   0.63   0.63
+level wander power 0.5-2 Hz                    0.43   0.57   0.56
+noise 2-8 kHz re harmonics                     0.43   0.45   0.45
+release decay, partials 1-4                    0.44   0.28   0.28
+median ratio                                   1.05   0.95   0.93
+features over 1.5                                 6      2      3
+renders that sound their note                    21     21     21
+
+trombone: ratio = median |model - take| / median |take - take of another set| (judged against tinysol-trombone)
+feature                                         v27    v74    v78
+odd/even partials                              5.37   1.29   1.29
+colour law within the note                     2.97   2.30   2.30
+frequency coherence across partials            2.64   1.31   1.42
+noise locked to the period                     1.94   1.39   1.35
+slope change soft to loud                      1.82   1.06   1.06
+partials 2-5 after the fundamental             1.77   0.92   1.31
+harmonic slope                                 1.31   1.00   1.00
+level's strongest periodic peak 3-9 Hz         0.90   1.23   1.23
+level flutter power 10-30 Hz                   1.23   0.53   0.49
+brightening soft to loud                       1.20   1.09   1.09
+pitch 20 ms into the note                      1.05   1.17   1.06
+jitter                                         0.87   1.04   1.08
+level flutter 3-8 Hz                           0.96   0.72   0.72
+level flutter 8-20 Hz                          0.94   0.53   0.45
+release decay, partials 1-4                    0.91   0.87   0.87
+harmonic centroid                              0.87   0.61   0.61
+waveform-shape churn                           0.86   0.78   0.73
+level coherence across partials                0.76   0.85   0.85
+shimmer                                        0.83   0.56   0.56
+period crest factor                            0.83   0.65   0.65
+pitch wander power 0.5-2 Hz                    0.69   0.81   0.81
+fundamental rise 10-90 %                       0.73   0.79   0.64
+pitch flutter power 10-30 Hz                   0.79   0.34   0.34
+breath before the tone                         0.75   0.55   0.56
+noise to harmonics                             0.75   0.61   0.61
+pitch flutter 8-20 Hz                          0.54   0.52   0.55
+level wander power 0.5-2 Hz                    0.35   0.26   0.22
+noise 2-8 kHz re harmonics                     0.31   0.34   0.34
+median ratio                                   0.88   0.80   0.77
+features over 1.5                                 6      1      1
+renders that sound their note                    21     21     21
+

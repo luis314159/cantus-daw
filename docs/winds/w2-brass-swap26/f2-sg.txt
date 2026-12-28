@@ -1,0 +1,27 @@
+  take iowa-trombon                 rise    74  peak  +9.1  air4-8  -31.3  sharp 1.34 grain 0.18 colour 0.04
+  take tinysol-trom                 rise    54  peak +11.6  air4-8  -40.1  sharp 1.10 grain 0.20 colour 0.06
+  v74    base2                  rise   302  peak  +7.1  air4-8  -32.2  sounds True   sharp 1.47 grain 0.30 colour 0.11  wander 10.7  N% at 50/100/150/200/400/800:   82   74   64   73  107  113
+  v74    sg0.5                  rise   278  peak  +3.4  air4-8  -58.1  sounds True   sharp 0.80 grain 0.23 colour 0.11  wander  5.2  N% at 50/100/150/200/400/800:   75   78   75   81  101  107
+  v74    sg0.75                 rise   300  peak  +4.4  air4-8  -44.3  sounds True   sharp 1.07 grain 0.25 colour 0.10  wander  7.9  N% at 50/100/150/200/400/800:   70   70   66   74  103  110
+  v74    sg1.5                  rise    68  peak +10.8  air4-8  -19.0  sounds False  sharp 2.15 grain 0.32 colour 0.12  wander  8.3  N% at 50/100/150/200/400/800:   83   82   68   82  106  110
+  v74    sg2.5                  rise    50  peak +11.0  air4-8  -15.0  sounds False  sharp 2.49 grain 0.28 colour 0.08  wander  1.9  N% at 50/100/150/200/400/800:   84  117  105  106   99  102
+  v74    steep_off2             rise   242  peak  +4.6  air4-8  -58.5  sounds True   sharp 0.74 grain 0.20 colour 0.09  wander  2.9  N% at 50/100/150/200/400/800:   81   82   80   85  100  105
+END 0
+  take iowa-trombon                 rise    74  peak  +9.1  air4-8  -31.3  sharp 1.34 grain 0.18 colour 0.04
+  take tinysol-trom                 rise    54  peak +11.6  air4-8  -40.1  sharp 1.10 grain 0.20 colour 0.06
+  v74r1  base2                  rise   904  peak  +4.0  air4-8  -24.1  sounds True   sharp 1.86 grain 0.25 colour 0.10  wander 12.1  N% at 50/100/150/200/400/800:   55   54   49   56   88   81
+  v74r1  sg0.5                  rise   314  peak  +3.0  air4-8  -54.6  sounds True   sharp 0.84 grain 0.22 colour 0.11  wander  7.4  N% at 50/100/150/200/400/800:   68   70   68   73   94   89
+  v74r1  sg0.75                 rise   358  peak  +3.1  air4-8  -37.5  sounds True   sharp 1.21 grain 0.24 colour 0.11  wander 11.2  N% at 50/100/150/200/400/800:   60   60   57   63   90   83
+  v74r1  sg1.5                  rise   312  peak  +6.9  air4-8  -15.9  sounds False  sharp 2.24 grain 0.21 colour 0.08  wander  7.1  N% at 50/100/150/200/400/800:   60   66   59   67   93   88
+  v74r1  sg2.5                  rise    60  peak  +9.8  air4-8  -16.5  sounds False  sharp 2.44 grain 0.24 colour 0.04  wander  1.5  N% at 50/100/150/200/400/800:   74  104   99  100  101  101
+  v74r1  steep_off2             rise   278  peak  +4.0  air4-8  -55.5  sounds True   sharp 0.75 grain 0.19 colour 0.10  wander  3.9  N% at 50/100/150/200/400/800:   76   76   75   81   97   94
+END 0
+  take iowa-trombon                 rise    74  peak  +9.1  air4-8  -31.3  sharp 1.34 grain 0.18 colour 0.04
+  take tinysol-trom                 rise    54  peak +11.6  air4-8  -40.1  sharp 1.10 grain 0.20 colour 0.06
+  v74r2  base2                  rise   496  peak  +6.9  air4-8  -24.0  sounds False  sharp 1.81 grain 0.19 colour 0.09  wander  8.1  N% at 50/100/150/200/400/800:   69   61   50   53   76   90
+  v74r2  sg0.5                  rise   450  peak  +3.3  air4-8  -54.8  sounds True   sharp 0.85 grain 0.15 colour 0.09  wander  4.5  N% at 50/100/150/200/400/800:   71   73   67   70   86   94
+  v74r2  sg0.75                 rise   494  peak  +4.3  air4-8  -34.6  sounds True   sharp 1.25 grain 0.17 colour 0.09  wander  7.0  N% at 50/100/150/200/400/800:   64   61   56   59   80   92
+  v74r2  sg1.5                  rise   448  peak  +8.9  air4-8  -16.3  sounds False  sharp 2.25 grain 0.16 colour 0.07  wander  4.5  N% at 50/100/150/200/400/800:   70   69   56   63   84   93
+  v74r2  sg2.5                  rise    48  peak +12.1  air4-8  -13.8  sounds False  sharp 2.52 grain 0.18 colour 0.13  wander  1.5  N% at 50/100/150/200/400/800:   90  126  103  104  100   99
+  v74r2  steep_off2             rise   362  peak  +4.6  air4-8  -56.6  sounds True   sharp 0.75 grain 0.13 colour 0.10  wander  2.3  N% at 50/100/150/200/400/800:   80   81   76   79   92   97
+END 0

@@ -1,0 +1,25 @@
+
+== judged against tinysol-trombone
+  v74   seed 0: 0.80 (1) p2-5 0.92  |  seed 1: 0.93 (2) p2-5 1.31  |  seed 2: 0.91 (4) p2-5 1.08  |  seed 3: 0.91 (4) p2-5 0.92  |  seed 4: 0.93 (4) p2-5 1.04
+  v86   seed 0: 0.81 (1) p2-5 0.85  |  seed 1: 0.93 (3) p2-5 0.85  |  seed 2: 0.85 (3) p2-5 0.77  |  seed 3: 0.85 (4) p2-5 0.62  |  seed 4: 0.91 (4) p2-5 0.62
+  v87   seed 0: 0.80 (1) p2-5 0.92  |  seed 1: 0.93 (2) p2-5 1.38  |  seed 2: 0.91 (4) p2-5 1.08  |  seed 3: 0.93 (4) p2-5 1.00  |  seed 4: 0.93 (4) p2-5 1.12
+  v86 - v74, median: paired mean -0.038, sd 0.028, 95 % [-0.083, +0.007] over 4 seeds  (not separable)
+  v86 - v74, over  : paired mean +0.000, sd 0.816, 95 % [-1.299, +1.299] over 4 seeds  (not separable)
+  v86 - v74, build : paired mean -0.375, sd 0.079, 95 % [-0.501, -0.249] over 4 seeds  (established)
+  v87 - v74, median: paired mean +0.004, sd 0.007, 95 % [-0.008, +0.015] over 4 seeds  (not separable)
+  v87 - v74, over  : paired mean +0.000, sd 0.000, 95 % [+0.000, +0.000] over 4 seeds  (not separable)
+  v87 - v74, build : paired mean +0.058, sd 0.038, 95 % [-0.004, +0.119] over 4 seeds  (not separable)
+  v74 alone over the seeds: median ratio mean 0.921, sd 0.012; the original seed 0.80
+
+== judged against iowa-trombone
+  v74   seed 0: 1.21 (6) p2-5 1.31  |  seed 1: 1.18 (7) p2-5 1.46  |  seed 2: 1.22 (5) p2-5 1.42  |  seed 3: 1.15 (7) p2-5 1.54  |  seed 4: 1.12 (8) p2-5 1.54
+  v86   seed 0: 1.10 (6) p2-5 0.85  |  seed 1: 1.18 (7) p2-5 1.46  |  seed 2: 1.17 (5) p2-5 1.12  |  seed 3: 1.13 (6) p2-5 1.12  |  seed 4: 1.10 (6) p2-5 1.04
+  v87   seed 0: 1.21 (6) p2-5 1.31  |  seed 1: 1.18 (7) p2-5 1.46  |  seed 2: 1.22 (5) p2-5 1.42  |  seed 3: 1.15 (7) p2-5 1.54  |  seed 4: 1.12 (8) p2-5 1.54
+  v86 - v74, median: paired mean -0.025, sd 0.024, 95 % [-0.063, +0.014] over 4 seeds  (not separable)
+  v86 - v74, over  : paired mean -0.750, sd 0.957, 95 % [-2.273, +0.773] over 4 seeds  (not separable)
+  v86 - v74, build : paired mean -0.308, sd 0.220, 95 % [-0.657, +0.042] over 4 seeds  (not separable)
+  v87 - v74, median: paired mean +0.000, sd 0.000, 95 % [-0.000, +0.000] over 4 seeds  (not separable)
+  v87 - v74, over  : paired mean +0.000, sd 0.000, 95 % [+0.000, +0.000] over 4 seeds  (not separable)
+  v87 - v74, build : paired mean +0.000, sd 0.000, 95 % [+0.000, +0.000] over 4 seeds  (not separable)
+  v74 alone over the seeds: median ratio mean 1.167, sd 0.043; the original seed 1.21
+END 0

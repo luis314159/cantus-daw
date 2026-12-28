@@ -1,0 +1,9 @@
+trombone  iowa-trombone          takes  98  precursor  83  lead  -24.7 dB  floor -138.6 dB  pitched (precursors) +0.30  (others) +0.32  silence read  179 ms
+trombone  tinysol-trombone       takes   3  precursor   1  lead  -20.9 dB  floor  -24.7 dB  pitched (precursors) +nan  (others) +nan  silence read   41 ms
+trumpet   gs-trumpet             takes  87  precursor  59  lead  -50.8 dB  floor  -65.3 dB  pitched (precursors) +0.11  (others) +0.29  silence read  224 ms
+trumpet   iowa-trumpet           takes 142  precursor  77  lead  -57.0 dB  floor  -67.0 dB  pitched (precursors) +0.01  (others) +0.17  silence read  186 ms
+trumpet   tinysol-trumpet        takes   6  precursor   0  lead  -24.6 dB  floor  -26.5 dB  pitched (precursors) +nan  (others) +0.85  silence read   56 ms
+horn      iowa-horn              takes  30  precursor   7  lead  -41.3 dB  floor  -42.1 dB  pitched (precursors) +0.56  (others) +0.53  silence read  170 ms
+horn      tinysol-horn           takes   6  precursor   1  lead  -30.9 dB  floor  -40.3 dB  pitched (precursors) +0.40  (others) -0.01  silence read   44 ms
+tuba      iowa-tuba              takes  92  precursor  24  lead  -24.8 dB  floor  -29.0 dB  pitched (precursors) +0.02  (others) +0.01  silence read  172 ms
+tuba      tinysol-tuba           takes   1  precursor   1  lead  -23.3 dB  floor  -39.8 dB  pitched (precursors) +nan  (others) +nan  silence read   48 ms

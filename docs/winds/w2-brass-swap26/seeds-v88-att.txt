@@ -1,0 +1,24 @@
+41-ff seed 1: att v74  9.70 v88  8.85  cen100 v74 -1.27 v88 +0.51 take +1.06
+41-ff seed 2: att v74 10.73 v88  9.80  cen100 v74 -1.09 v88 +0.21 take +1.06
+41-ff seed 3: att v74  9.56 v88  9.20  cen100 v74 -0.30 v88 +1.22 take +1.06
+41-ff seed 4: att v74 10.77 v88 10.08  cen100 v74 -1.42 v88 +0.39 take +1.06
+41-pp seed 1: att v74 11.84 v88 11.91  cen100 v74 +0.46 v88 +0.56 take +0.10
+41-pp seed 2: att v74 11.82 v88 11.89  cen100 v74 +0.44 v88 +0.55 take +0.10
+41-pp seed 3: att v74 11.81 v88 11.82  cen100 v74 +0.47 v88 +0.57 take +0.10
+41-pp seed 4: att v74 11.85 v88 11.94  cen100 v74 +0.53 v88 +0.64 take +0.10
+(d) att summed over the cells, v88 - v74 per seed: [-0.78, -0.87, -0.34, -0.6]; mean -0.65, 95 % [-1.02, -0.28]  (separably better)
+(e) 41-ff: centroid at 100 ms off the take by 2.08 ERB (v74) and 0.56 (v88)
+(e) 41-pp: centroid at 100 ms off the take by 0.38 ERB (v74) and 0.48 (v88)  <- a cost
+END 0
+41-ff seed 5: att v74 10.15 v88  9.69  cen100 v74 -0.64 v88 +1.13 take +1.06
+41-ff seed 6: att v74 10.78 v88  9.76  cen100 v74 +2.01 v88 +0.07 take +1.06
+41-ff seed 7: att v74 10.32 v88  9.04  cen100 v74 +1.59 v88 +1.63 take +1.06
+41-ff seed 8: att v74 10.58 v88  9.81  cen100 v74 -0.50 v88 +0.60 take +1.06
+41-pp seed 5: att v74 11.88 v88 11.79  cen100 v74 +0.47 v88 +0.55 take +0.10
+41-pp seed 6: att v74 11.84 v88 11.95  cen100 v74 +0.45 v88 +0.54 take +0.10
+41-pp seed 7: att v74 11.86 v88 11.93  cen100 v74 +0.56 v88 +0.67 take +0.10
+41-pp seed 8: att v74 12.18 v88 11.81  cen100 v74 +0.28 v88 +0.37 take +0.10
+(d) att summed over the cells, v88 - v74 per seed: [-0.56, -0.91, -1.2, -1.15]; mean -0.95, 95 % [-1.42, -0.49]  (separably better)
+(e) 41-ff: centroid at 100 ms off the take by 1.18 ERB (v74) and 0.52 (v88)
+(e) 41-pp: centroid at 100 ms off the take by 0.34 ERB (v74) and 0.43 (v88)  <- a cost
+END 0

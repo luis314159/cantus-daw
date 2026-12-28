@@ -1,0 +1,45 @@
+55-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-G3-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -9.1  -3.8  -1.6 dB  cen -5.58 -3.48 -1.84 ERB  peak  +3.2 dB  build  10.5 ms
+  v74        loud  -9.5  -3.5  -0.1 dB  cen -5.62 -2.96 +0.05 ERB  peak  +5.7 dB  build  -0.5 ms  | excess loud +0.36 cen +0.71  att  6.81  | sounds True same True
+  steep_amount=0.0 loud  -9.9  -5.4  -2.5 dB  cen -6.11 -5.74 -4.62 ERB  peak  +2.2 dB  build  -1.0 ms  | excess loud -1.34 cen -2.23  att  4.43  | sounds True same True
+  steep_amount=0.25 loud  -9.9  -5.0  -1.8 dB  cen -6.01 -5.18 -2.84 ERB  peak  +2.2 dB  build  -1.0 ms  | excess loud -0.94 cen -1.29  att  4.05  | sounds True same True
+  steep_amount=0.5 loud  -9.8  -4.5  -1.1 dB  cen -5.90 -4.22 -1.43 ERB  peak  +3.3 dB  build  -0.5 ms  | excess loud -0.44 cen -0.38  att  4.97  | sounds True same True
+  steep_amount=0.75 loud  -9.7  -4.0  -0.5 dB  cen -5.76 -3.50 -0.55 ERB  peak  +4.5 dB  build  -0.5 ms  | excess loud -0.01 cen +0.25  att  5.97  | sounds True same True
+  -> steep_amount=0.25 (the best of three on att that passes the partials 2-5 gate)
+END 0
+60-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-C4-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -7.3  -2.2  -0.3 dB  cen -4.63 -1.63 -0.44 ERB  peak  +3.6 dB  build  -1.0 ms
+  v74        loud  -9.9  -1.0  +0.3 dB  cen -6.50 +0.44 +0.44 ERB  peak  +6.8 dB  build  -1.0 ms  | excess loud +0.22 cen +0.95  att 10.33  | sounds True same True
+  steep_amount=0.0 loud -10.6  -4.4  -2.5 dB  cen -7.29 -5.43 -4.92 ERB  peak  +2.9 dB  build   0.5 ms  | excess loud -2.50 cen -3.86  att  5.42  | sounds True same True
+  steep_amount=0.25 loud -10.5  -3.2  -1.5 dB  cen -7.16 -2.51 -2.52 ERB  peak  +2.9 dB  build  -1.0 ms  | excess loud -1.57 cen -1.65  att  6.35  | sounds True same True
+  steep_amount=0.5 loud -10.3  -2.2  -0.8 dB  cen -6.96 -0.95 -1.03 ERB  peak  +3.7 dB  build  -1.5 ms  | excess loud -0.82 cen -0.34  att  8.14  | sounds True same True
+  steep_amount=0.75 loud -10.1  -1.5  -0.2 dB  cen -6.73 -0.10 -0.15 ERB  peak  +5.3 dB  build  -1.5 ms  | excess loud -0.25 cen +0.43  att  9.36  | sounds True same True
+  -> steep_amount=0.0 (the best of three on att that passes the partials 2-5 gate)
+END 0
+65-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-F4-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -8.6  -4.6  -2.9 dB  cen -5.37 -3.50 -2.51 ERB  peak  -2.5 dB  build  14.0 ms
+  v74        loud -15.5  -2.4  +0.0 dB  cen -9.05 -1.81 -0.07 ERB  peak  +3.7 dB  build  21.5 ms  | excess loud +0.47 cen +0.72  att 13.17  | sounds True same True
+  steep_amount=0.0 loud -15.6  -3.8  -1.9 dB  cen -9.14 -4.13 -3.23 ERB  peak  +2.8 dB  build  22.0 ms  | excess loud -0.84 cen -1.40  att  7.44  | sounds True same True
+  steep_amount=0.25 loud -15.6  -3.6  -1.5 dB  cen -9.12 -3.78 -2.39 ERB  peak  +2.9 dB  build  21.5 ms  | excess loud -0.57 cen -0.98  att  8.41  | sounds True same True
+  steep_amount=0.5 loud -15.6  -3.2  -0.8 dB  cen -9.10 -2.97 -1.29 ERB  peak  +3.0 dB  build  22.5 ms  | excess loud -0.17 cen -0.25  att 10.73  | sounds True same True
+  steep_amount=0.75 loud -15.6  -2.8  -0.4 dB  cen -9.08 -2.32 -0.59 ERB  peak  +3.3 dB  build  21.5 ms  | excess loud +0.17 cen +0.29  att 12.10  | sounds True same True
+  -> steep_amount=0.0 (the best of three on att that passes the partials 2-5 gate)
+END 0
+70-ff (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-A#4-ff-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -8.5  -4.6  -2.9 dB  cen -5.95 -3.88 -2.88 ERB  peak  -1.6 dB  build  22.0 ms
+  v74        loud -14.3  -1.2  +0.1 dB  cen -7.31 -0.67 -0.12 ERB  peak  +3.2 dB  build  17.5 ms  | excess loud +1.69 cen +2.44  att  9.95  | sounds True same True
+  steep_amount=0.0 loud -14.3  -2.3  -0.9 dB  cen -7.39 -2.25 -1.65 ERB  peak  +2.9 dB  build  19.0 ms  | excess loud +0.76 cen +0.98  att  8.14  | sounds True same True
+  steep_amount=0.25 loud -14.3  -2.1  -0.8 dB  cen -7.37 -2.09 -1.53 ERB  peak  +3.0 dB  build  18.0 ms  | excess loud +0.90 cen +1.14  att  8.15  | sounds True same True
+  steep_amount=0.5 loud -14.3  -1.8  -0.5 dB  cen -7.35 -1.59 -1.03 ERB  peak  +3.0 dB  build  18.0 ms  | excess loud +1.17 cen +1.61  att  8.65  | sounds True same True
+  steep_amount=0.75 loud -14.3  -1.5  -0.2 dB  cen -7.33 -1.09 -0.53 ERB  peak  +3.1 dB  build  17.5 ms  | excess loud +1.44 cen +2.06  att  9.32  | sounds True same True
+  -> steep_amount=0.0 (the best of three on att that passes the partials 2-5 gate)
+END 0
+65-mf (winds/tinysol/Brass/Trombone/ordinario/Tbn-ord-F4-mf-N-N.wav): loudness / centroid re held at 30 / 60 / 100 ms, the attack's peak, partials 2-5 after the fundamental
+  take       loud  -5.7  -2.7  -1.5 dB  cen -2.49 -1.75 -1.25 ERB  peak  -0.1 dB  build   1.0 ms
+  v74        loud -14.1  -3.4  -0.4 dB  cen -7.80 -2.70 -0.53 ERB  peak  +2.8 dB  build  22.5 ms  | excess loud -1.83 cen -1.40  att 12.76  | sounds True same True
+  steep_amount=0.0 loud -14.2  -4.1  -1.6 dB  cen -7.87 -3.59 -2.40 ERB  peak  +2.2 dB  build  24.5 ms  | excess loud -2.58 cen -2.47  att  9.88  | sounds True same True
+  steep_amount=0.25 loud -14.2  -4.1  -1.4 dB  cen -7.86 -3.57 -2.17 ERB  peak  +2.3 dB  build  24.0 ms  | excess loud -2.47 cen -2.37  att 10.14  | sounds True same True
+  steep_amount=0.5 loud -14.2  -3.9  -1.0 dB  cen -7.85 -3.35 -1.55 ERB  peak  +2.4 dB  build  23.5 ms  | excess loud -2.27 cen -2.05  att 11.06  | sounds True same True
+  steep_amount=0.75 loud -14.1  -3.7  -0.7 dB  cen -7.83 -3.03 -0.98 ERB  peak  +2.6 dB  build  23.5 ms  | excess loud -2.04 cen -1.71  att 11.97  | sounds True same True
+  -> steep_amount=0.0 (the best of three on att that passes the partials 2-5 gate)
+END 0

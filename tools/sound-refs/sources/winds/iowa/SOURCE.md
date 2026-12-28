@@ -37,3 +37,35 @@
   November 1997; the horns' makes "NA".
 - **Each physical instrument weighs one:** the 1997 alto and soprano (Michael Giles), and, until shown to be the same, the post-2012 alto and soprano as two more.
 - **Format:** AIFF.
+
+## W2 (2026-12-19): the other woodwinds and the brass, pre-2012 runs
+
+- **URLs:** the pre-2012 pages `MISBbclarinet.html`, `MISflute.html`, `MISoboe.html`,
+  `MISbassoon.html`, `MISFrenchhorn.html`, `MISBbtrumpet.html`, `MIStenortrombone.html`,
+  `MIStuba.html` (saved in `pages/`, with the `MIS-Pitches-2012/*2012.html` pages of the same
+  instruments, which hold **ff only**). Files under `sound files/MIS/Woodwinds/<inst>/` and
+  `sound files/MIS/Brass/<inst>/`; the trombone's four ff files are linked from the page
+  without a folder and were served from the site's root (`/TenorTrombone.ff.E2B2.aiff`, ...).
+- **Access date:** 2026-12-19. 104 AIFF files, 358 MB (Content-Length summed; each file checked
+  to start with `FORM`, none replaced by a proxy page).
+- **Terms:** as above (MIS.html, "without restrictions"); ship-credit under ADR 0042's amendment.
+- **What was taken:** every pp / mf / ff run of the B-flat clarinet, oboe, bassoon, horn, tuba
+  and tenor trombone; the flute's non-vibrato runs at pp / mf / ff and its vibrato runs at mf;
+  the B-flat trumpet's non-vibrato runs at pp / mf / ff and its vibrato runs at mf. Not the
+  zips, the ambient files, nor the other vibrato dynamics.
+- **Folders:** `runs-Bbclarinet/`, `runs-flute/`, `runs-oboe/`, `runs-bassoon/`,
+  `runs-frenchhorn/`, `runs-Bbtrumpet/`, `runs-tenortrombone/`, `runs-tuba/` (the file names
+  as served, spaces removed).
+- **Recording:** each page's table: anechoic chamber; 16-bit 44.1 kHz mono (the pre-2012
+  sessions); players as each page names them.
+- **Cut into notes** by `tools/soundlab/subjects/winds-w2/refs_w2.py` (offsets kept in its
+  catalogue; nothing written here). Since 2026-12-20 each note is cut at its tone, not its
+  level (`tone_trim`): several runs hold up to 2 s of the chamber's hiss around each note inside
+  a digital gate, which the level cut kept.
+- **Players and instruments** (each page's table, read 2026-12-19): clarinet Christine Bellomy
+  (Buffet R13, Glenn Bowen B4 mouthpiece, Mo(o)rre 2 3/4 reed; 1998-08-03); flute Sonja Feig
+  (instrument NA; 2000-04); oboe Kira Wharton (Howarth S5; 1997-07-23); bassoon Max Wharton (Fox
+  601, Heckel CC2 bocal; 1997-07-23); horn Jessica Wiskus (NA; 1997-07-27); B-flat trumpet Aren
+  Van Houzen (Bach 180S37 Stradivarius; 2003-05-16); tenor trombone NA (1997-07-27); tuba David
+  Spies (Miraphone 1865U CC; 2003-11, Earthworks microphone, downsampled from 96 kHz). All in
+  the anechoic chamber at 5 feet, Neumann KM 84 except the tuba.

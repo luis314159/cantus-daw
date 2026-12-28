@@ -1,0 +1,27 @@
+  41-pp   sigma_s  0.09  sigma_a  0.06  A99    1457 Pa  shock share 0.009
+  46-pp   sigma_s  0.07  sigma_a  0.04  A99     889 Pa  shock share 0.004
+  50-pp   sigma_s  0.15  sigma_a  0.07  A99    1168 Pa  shock share 0.006
+  55-pp   sigma_s  0.03  sigma_a  0.02  A99     296 Pa  shock share 0.002
+  60-pp   sigma_s  0.09  sigma_a  0.06  A99     617 Pa  shock share 0.004
+  65-pp   sigma_s  0.20  sigma_a  0.15  A99    1232 Pa  shock share 0.009
+  70-pp   sigma_s  0.22  sigma_a  0.16  A99    1030 Pa  shock share 0.010
+  41-mf   sigma_s  0.30  sigma_a  0.16  A99    3764 Pa  shock share 0.021
+  46-mf   sigma_s  0.77  sigma_a  0.32  A99    8089 Pa  shock share 0.037
+  50-mf   sigma_s  0.82  sigma_a  0.34  A99    5453 Pa  shock share 0.029
+  55-mf   sigma_s  0.57  sigma_a  0.30  A99    3609 Pa  shock share 0.018
+  60-mf   sigma_s  0.84  sigma_a  0.58  A99    5629 Pa  shock share 0.038
+  65-mf   sigma_s  0.81  sigma_a  0.51  A99    4280 Pa  shock share 0.033
+  70-mf   sigma_s  0.52  sigma_a  0.41  A99    2561 Pa  shock share 0.021
+  41-ff   sigma_s  1.32  sigma_a  0.64  A99   14892 Pa  shock share 0.085
+  46-ff   sigma_s  1.22  sigma_a  0.39  A99    9704 Pa  shock share 0.054
+  50-ff   sigma_s  1.16  sigma_a  0.41  A99    6554 Pa  shock share 0.033
+  55-ff   sigma_s  1.36  sigma_a  0.59  A99    6990 Pa  shock share 0.038
+  60-ff   sigma_s  1.63  sigma_a  0.96  A99    9244 Pa  shock share 0.058
+  65-ff   sigma_s  1.05  sigma_a  0.62  A99    5165 Pa  shock share 0.041
+  70-ff   sigma_s  0.79  sigma_a  0.45  A99    2827 Pa  shock share 0.027
+END 0
+  41-ff   sigma_s  1.19  sigma_a  0.58  A99   13567 Pa  shock share 0.078
+END 0
+  41-ff   sigma_s  1.51  sigma_a  0.72  A99   16880 Pa  shock share 0.094
+  46-mf   sigma_s  0.81  sigma_a  0.35  A99    8721 Pa  shock share 0.038
+END 0

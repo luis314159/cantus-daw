@@ -1,0 +1,18 @@
+  58ff contact=0.1 contact_exp=1.5 co closed 0.29 peak   135 deg  h2  -20.3 h3  -22.4 h4  -28.5 h5  -42.9 dB  odd/even   -2.7 dB
+       (rounds 24-25 fold)            closed 0.23 peak   143 deg  h2  -21.0 h3  -24.0 h4  -31.7 h5  -48.4 dB  odd/even   -3.4 dB
+  58ff contact=0.3 contact_exp=1.5 co closed 0.24 peak   146 deg  h2  -26.7 h3  -25.4 h4  -27.8 h5  -33.6 dB  odd/even   -0.5 dB
+       (rounds 24-25 fold)            closed 0.18 peak   154 deg  h2  -27.7 h3  -27.6 h4  -32.2 h5  -40.8 dB  odd/even   -0.9 dB
+  58ff contact=1.0 contact_exp=1.5 co closed 0.18 peak   158 deg  h2  -24.0 h3  -35.2 h4  -32.1 h5  -32.9 dB  odd/even   -7.5 dB
+       (rounds 24-25 fold)            closed 0.09 peak   173 deg  h2  -25.3 h3  -38.9 h4  -40.3 h5  -45.9 dB  odd/even  -12.9 dB
+  65mf contact=0.1 contact_exp=1.5 co closed 0.24 peak   142 deg  h2  -25.3 h3  -26.2 h4  -29.4 h5  -35.1 dB  odd/even   -1.8 dB
+       (rounds 24-25 fold)            closed 0.00 peak   189 deg  h2  -20.1 h3  -26.3 h4  -39.8 h5  -48.7 dB  odd/even   -6.2 dB
+  65mf contact=0.3 contact_exp=1.5 co closed 0.21 peak   149 deg  h2  -30.4 h3  -29.6 h4  -30.6 h5  -33.7 dB  odd/even   -0.7 dB
+       (rounds 24-25 fold)            closed 0.00 peak   168 deg  h2  -26.2 h3  -38.4 h4  -37.7 h5  -39.9 dB  odd/even  -10.2 dB
+  65mf contact=1.0 contact_exp=1.5 co closed 0.17 peak   158 deg  h2  -25.4 h3  -39.6 h4  -36.3 h5  -35.9 dB  odd/even   -9.3 dB
+       (rounds 24-25 fold)            closed 0.00 peak   160 deg  h2  -20.4 h3  -53.4 h4  -38.9 h5  -40.0 dB  odd/even  -19.5 dB
+  58mf contact=0.03 contact_exp=1.5 c closed 0.18 peak   149 deg  h2  -37.2 h3  -34.5 h4  -35.2 h5  -37.1 dB  odd/even   +0.5 dB
+  65ff contact=0.03 contact_exp=1.5 c closed 0.24 peak   140 deg  h2  -24.5 h3  -26.1 h4  -29.7 h5  -35.7 dB  odd/even   -2.3 dB
+  68ff contact=0.03 contact_exp=1.5 c closed 0.22 peak   146 deg  h2  -27.5 h3  -28.7 h4  -31.2 h5  -35.2 dB  odd/even   -1.9 dB
+  68mf contact=0.03 contact_exp=1.5 c closed 0.22 peak   146 deg  h2  -27.6 h3  -28.9 h4  -31.3 h5  -35.2 dB  odd/even   -1.9 dB
+  46ff contact=0.3 contact_exp=1.5 co closed 0.30 peak   155 deg  h2  -16.5 h3  -19.8 h4  -25.2 h5  -36.6 dB  odd/even   -3.8 dB
+  46mf contact=0.3 contact_exp=1.5 co closed 0.33 peak   148 deg  h2  -15.8 h3  -19.5 h4  -27.3 h5  -36.2 dB  odd/even   -3.9 dB

@@ -1,0 +1,22 @@
+  trombone-41-ff.wav: differs in length (160953 / 160908 samples): the held note changed
+  trombone-41-mf.wav: IDENTICAL
+  trombone-41-pp.wav: differs; after 600 ms max |a - k b| 0.00e+00 re peak (k 1.0000); first difference > 1e-3 at 8.9 ms re the tongue
+  trombone-46-ff.wav: IDENTICAL
+  trombone-46-mf.wav: IDENTICAL
+  trombone-46-pp.wav: IDENTICAL
+  trombone-50-ff.wav: IDENTICAL
+  trombone-50-mf.wav: IDENTICAL
+  trombone-50-pp.wav: IDENTICAL
+  trombone-55-ff.wav: IDENTICAL
+  trombone-55-mf.wav: IDENTICAL
+  trombone-55-pp.wav: IDENTICAL
+  trombone-60-ff.wav: IDENTICAL
+  trombone-60-mf.wav: IDENTICAL
+  trombone-60-pp.wav: IDENTICAL
+  trombone-65-ff.wav: IDENTICAL
+  trombone-65-mf.wav: IDENTICAL
+  trombone-65-pp.wav: IDENTICAL
+  trombone-70-ff.wav: IDENTICAL
+  trombone-70-mf.wav: IDENTICAL
+  trombone-70-pp.wav: IDENTICAL
+END 0

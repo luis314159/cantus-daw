@@ -1,0 +1,77 @@
+41 loud
+  iowa-trombone 40 ff TenorTrombon   rise   72  N100   90 N150   79  peak100-300  105  late600-1000   106  over   99%  slope  -20.4
+  tinysol-trombo 40 ff Tbn-ord-E2-f  rise  102  N100   85 N150  103  peak100-300  116  late600-1000    99  over  118%  slope   +2.2
+  iowa-trombone 41 ff TenorTrombon   rise   74  N100  100 N150  107  peak100-300  107  late600-1000   108  over   99%  slope  -19.4
+  tinysol-trombo 41 ff Tbn-ord-F2-f  rise   54  N100  139 N150  162  peak100-300  162  late600-1000   103  over  157%  slope   -5.9
+  iowa-trombone 42 ff TenorTrombon   rise   98  N100   86 N150  103  peak100-300  120  late600-1000   107  over  112%  slope  -23.7
+  tinysol-trombo 42 ff Tbn-ord-F#2-  rise  264  N100   74 N150   80  peak100-300  101  late600-1000   116  over   87%  slope   -4.4
+  model v74                          rise  302  N100   74 N150   64  peak100-300   89  late600-1000   110  over   81%  slope  -11.1
+  model v74r1                        rise  904  N100   54 N150   49  peak100-300   79  late600-1000    87  over   91%  slope   -9.3
+  model v74r2                        rise  496  N100   61 N150   50  peak100-300   62  late600-1000    91  over   68%  slope   +5.1
+  model v74r3                        rise  404  N100   79 N150   70  peak100-300   79  late600-1000   105  over   75%  slope   +8.2
+  model v74r4                        rise  426  N100   59 N150   48  peak100-300   66  late600-1000    96  over   69%  slope   +8.7
+  model v88                          rise   42  N100   92 N150   83  peak100-300  103  late600-1000   110  over   93%  slope   -9.1
+  model v88r1                        rise  268  N100   77 N150   68  peak100-300   92  late600-1000    88  over  105%  slope  -10.3
+  model v88r2                        rise   46  N100   79 N150   68  peak100-300   79  late600-1000    94  over   84%  slope   +3.7
+  model v88r3                        rise   38  N100  106 N150   94  peak100-300  106  late600-1000   106  over  100%  slope   +7.5
+  model v88r4                        rise   42  N100   84 N150   68  peak100-300   84  late600-1000    97  over   86%  slope   +8.2
+41 mid
+  iowa-trombone 40 mf TenorTrombon   rise  358  N100   70 N150   77  peak100-300   78  late600-1000   103  over   75%  slope   -7.1
+  tinysol-trombo 40 mf Tbn-ord-E2-m  rise  140  N100   79 N150   91  peak100-300  113  late600-1000    99  over  114%  slope   +0.2
+  iowa-trombone 41 mf TenorTrombon   rise  164  N100   70 N150   84  peak100-300  106  late600-1000   106  over  100%  slope  -18.4
+  tinysol-trombo 41 mf Tbn-ord-F2-m  rise   74  N100   93 N150   95  peak100-300  104  late600-1000   107  over   97%  slope  -10.8
+  iowa-trombone 42 mf TenorTrombon   rise  122  N100   84 N150   95  peak100-300  115  late600-1000   106  over  108%  slope  -21.0
+  tinysol-trombo 42 mf Tbn-ord-F#2-  rise 1196  N100   85 N150   83  peak100-300   85  late600-1000    78  over  109%  slope   -3.2
+  model v74                          rise   90  N100  100 N150  112  peak100-300  112  late600-1000   113  over   99%  slope  -22.8
+  model v74r1                        rise   90  N100   97 N150  103  peak100-300  103  late600-1000    88  over  117%  slope  +16.0
+  model v74r2                        rise   48  N100  125 N150  140  peak100-300  140  late600-1000   125  over  112%  slope  -30.8
+  model v74r3                        rise   84  N100  106 N150  125  peak100-300  128  late600-1000   104  over  123%  slope   +1.0
+  model v74r4                        rise  100  N100   90 N150  104  peak100-300  104  late600-1000    92  over  113%  slope  +14.0
+46 loud
+  iowa-trombone 45 ff TenorTrombon   rise   86  N100   94 N150   91  peak100-300  103  late600-1000   103  over  100%  slope   -8.1
+  tinysol-trombo 45 ff Tbn-ord-A2-f  rise   58  N100  104 N150  114  peak100-300  123  late600-1000   118  over  104%  slope   -6.7
+  iowa-trombone 46 ff TenorTrombon   rise  218  N100   69 N150   80  peak100-300   97  late600-1000   102  over   95%  slope   -8.7
+  tinysol-trombo 46 ff Tbn-ord-A#2-  rise   64  N100   99 N150  111  peak100-300  116  late600-1000   108  over  108%  slope   -1.0
+  iowa-trombone 47 ff TenorTrombon   rise  152  N100   75 N150   88  peak100-300  102  late600-1000   110  over   92%  slope  -27.3
+  tinysol-trombo 47 ff Tbn-ord-B2-f  rise  104  N100   82 N150   99  peak100-300  100  late600-1000    99  over  101%  slope   +2.1
+  model v74                          rise   98  N100   90 N150  121  peak100-300  123  late600-1000   101  over  122%  slope   -1.1
+  model v74r1                        rise  108  N100   82 N150  116  peak100-300  118  late600-1000    99  over  120%  slope   -2.3
+  model v74r2                        rise  106  N100   84 N150  114  peak100-300  114  late600-1000   100  over  114%  slope   +1.2
+  model v74r3                        rise  100  N100   88 N150  119  peak100-300  119  late600-1000   102  over  117%  slope   -2.8
+  model v74r4                        rise   98  N100   92 N150  122  peak100-300  122  late600-1000   101  over  121%  slope   -2.6
+46 mid
+  iowa-trombone 45 mf TenorTrombon   rise  196  N100   64 N150   81  peak100-300   96  late600-1000   104  over   92%  slope  -11.7
+  tinysol-trombo 45 mf Tbn-ord-A2-m  rise 1134  N100   83 N150   85  peak100-300   87  late600-1000    80  over  109%  slope   +4.2
+  iowa-trombone 46 mf TenorTrombon   rise  168  N100   58 N150   82  peak100-300   98  late600-1000   101  over   97%  slope   -5.0
+  tinysol-trombo 46 mf Tbn-ord-A#2-  rise  104  N100   89 N150   94  peak100-300   96  late600-1000    91  over  106%  slope   -7.1
+  iowa-trombone 47 mf TenorTrombon   rise  190  N100   71 N150   83  peak100-300  102  late600-1000    97  over  105%  slope   +1.2
+  tinysol-trombo 47 mf Tbn-ord-B2-m  rise   66  N100  128 N150  155  peak100-300  155  late600-1000   114  over  136%  slope   -8.1
+  model v74                          rise  200  N100   58 N150   72  peak100-300  113  late600-1000   100  over  113%  slope  -12.0
+  model v74r1                        rise  320  N100   55 N150   62  peak100-300   87  late600-1000    89  over   98%  slope   +1.3
+  model v74r2                        rise  174  N100   67 N150   82  peak100-300  100  late600-1000    98  over  102%  slope   -8.0
+  model v74r3                        rise  218  N100   53 N150   72  peak100-300   95  late600-1000    96  over   99%  slope   +8.1
+  model v74r4                        rise  544  N100   67 N150   73  peak100-300   76  late600-1000   106  over   72%  slope   +7.8
+50 loud
+  iowa-trombone 49 ff TenorTrombon   rise  152  N100   72 N150   86  peak100-300  109  late600-1000   107  over  102%  slope  -18.0
+  tinysol-trombo 49 ff Tbn-ord-C#3-  rise   82  N100   97 N150  112  peak100-300  117  late600-1000   110  over  106%  slope   -5.8
+  iowa-trombone 50 ff TenorTrombon   rise  126  N100   72 N150   96  peak100-300  112  late600-1000   108  over  104%  slope  -21.4
+  tinysol-trombo 50 ff Tbn-ord-D3-f  rise   52  N100  122 N150  133  peak100-300  142  late600-1000   121  over  117%  slope   -0.5
+  iowa-trombone 51 ff TenorTrombon   rise  106  N100   80 N150  103  peak100-300  115  late600-1000   107  over  107%  slope  -27.4
+  tinysol-trombo 51 ff Tbn-ord-D#3-  rise   90  N100   92 N150  107  peak100-300  121  late600-1000   106  over  114%  slope   +2.3
+  model v74                          rise   84  N100   91 N150   89  peak100-300   96  late600-1000   100  over   96%  slope   -5.2
+  model v74r1                        rise   72  N100  100 N150   98  peak100-300  104  late600-1000    94  over  111%  slope   +4.8
+  model v74r2                        rise   68  N100  107 N150  107  peak100-300  107  late600-1000   103  over  104%  slope   -2.2
+  model v74r3                        rise   68  N100  101 N150  102  peak100-300  104  late600-1000   102  over  102%  slope   -5.3
+  model v74r4                        rise   66  N100  106 N150  107  peak100-300  110  late600-1000    94  over  117%  slope   +3.9
+50 mid
+  iowa-trombone 49 mf TenorTrombon   rise  206  N100   54 N150   75  peak100-300  100  late600-1000   103  over   97%  slope  -12.3
+  tinysol-trombo 49 mf Tbn-ord-C#3-  rise  236  N100   66 N150   79  peak100-300   91  late600-1000    99  over   92%  slope   -6.4
+  iowa-trombone 50 mf TenorTrombon   rise  230  N100   52 N150   71  peak100-300   96  late600-1000    99  over   97%  slope   +1.1
+  tinysol-trombo 50 mf Tbn-ord-D3-m  rise   74  N100   92 N150  101  peak100-300  103  late600-1000    92  over  112%  slope   +4.2
+  iowa-trombone 51 mf TenorTrombon   rise  212  N100   61 N150   73  peak100-300   97  late600-1000   104  over   93%  slope  -13.7
+  tinysol-trombo 51 mf Tbn-ord-D#3-  rise   68  N100  101 N150  125  peak100-300  130  late600-1000   103  over  127%  slope   -5.8
+  model v74                          rise  148  N100   69 N150   90  peak100-300  103  late600-1000    98  over  105%  slope   +3.6
+  model v74r1                        rise  196  N100   64 N150   82  peak100-300  100  late600-1000    98  over  102%  slope   +4.6
+  model v74r2                        rise  166  N100   65 N150   86  peak100-300   94  late600-1000    99  over   95%  slope   +5.8
+  model v74r3                        rise  178  N100   61 N150   83  peak100-300   93  late600-1000    93  over  100%  slope  +13.4
+  model v74r4                        rise  152  N100   66 N150   89  peak100-300   99  late600-1000    98  over  101%  slope   +1.6
