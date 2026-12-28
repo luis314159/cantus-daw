@@ -144,7 +144,7 @@ impl ExactPeak {
         for (phases, up) in [
             (&[0usize, 4][..], UP_2),
             (&[2, 6][..], UP_4),
-            (&[1, 3, 5, 7][..], 1.0),
+            (&[1, 3, 5, 7][..], UP_8),
         ] {
             for &k in phases {
                 self.phase(k);
@@ -155,9 +155,6 @@ impl ExactPeak {
             if high * up < top {
                 return top;
             }
-        }
-        if high * UP_8 < top {
-            return top;
         }
         (0..1 + usize::from(both)).fold(top, |t, side| self.vertices(t, side))
     }

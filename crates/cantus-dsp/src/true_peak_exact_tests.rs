@@ -132,6 +132,28 @@ fn it_reads_every_block_and_either_channel() {
     assert_eq!(read(&vec![0.0; n], 2), 0.0);
 }
 
+/// A top that falls between the points, in a block whose points all stand under what an
+/// earlier block reached: it counts too. (Such a block was let go unread, and a long bright
+/// song read up to 0.03 dB low.)
+#[test]
+fn a_top_between_the_points_of_a_later_block_is_not_lost() {
+    let n = 4 * STEP;
+    let burst = |x: &mut [f32], at: f64, high: f64| {
+        for (i, v) in x.iter_mut().enumerate() {
+            let d = i as f64 - at;
+            *v += (high * math::exp(-d * d / 72.0) * math::cos(0.8 * PI * d)) as f32;
+        }
+    };
+    let mut x = vec![0f32; n];
+    burst(&mut x, (STEP / 2) as f64, 1.0);
+    assert!((read(&x, 1) - 1.0).abs() < 1e-4);
+    // Halfway between two of the eight points a sample: they reach 0.996 of it.
+    // (The parabola through them is good to 0.002 dB.)
+    burst(&mut x, (3 * STEP + STEP / 2) as f64 + 1.0 / 16.0, 1.008);
+    let p = read(&x, 1);
+    assert!((p - 1.008).abs() < 4e-4, "{p} for 1.008");
+}
+
 /// How long four minutes of a stereo song take to read.
 #[test]
 #[ignore = "timing: run in release with --ignored"]
