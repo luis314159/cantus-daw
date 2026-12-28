@@ -200,8 +200,21 @@ fn tw(ctx: &egui::Context, s: &Style, m: &Map, words: &Words, src: Src<'_>) -> f
 /// wider than `room` board points: a window drawn at a scale between the text's eighths sets
 /// the words a little larger than the board.
 fn fitted(ctx: &egui::Context, s: &Style, m: &Map, words: Words, src: Src<'_>, room: f32) -> Words {
+    fitted_to(ctx, s, m, words, src, room, 0.9)
+}
+
+/// [`fitted`], down to `least` of the size.
+fn fitted_to(
+    ctx: &egui::Context,
+    s: &Style,
+    m: &Map,
+    words: Words,
+    src: Src<'_>,
+    room: f32,
+    least: f32,
+) -> Words {
     let mut w = words;
-    let least = words.size * 0.9;
+    let least = words.size * least;
     while w.size > least && tw(ctx, s, m, &w, src) > room {
         w.size = (w.size - 0.25).max(least);
     }
@@ -986,20 +999,23 @@ fn deck_voices(
         &[("n", &format!("{:.0}", spec.get("analog.seed")))],
     );
     with_brush(ui.painter(), |b| {
-        let wd = fitted(
+        // Whole in every stop («Asentado», «Calibrado»): up to 4 points from the keys, and
+        // never under the seed's size below it.
+        let wd = fitted_to(
             &ctx,
             s,
             m,
             sans(14.0, p.legend, true),
             Src::Str(&stop),
-            54.0,
+            57.0,
+            12.0 / 14.0,
         );
         wd.put(
             b,
             s,
             m,
             (104.0, 318.0),
-            56.0,
+            58.0,
             Align2::LEFT_CENTER,
             Src::Str(&stop),
         );

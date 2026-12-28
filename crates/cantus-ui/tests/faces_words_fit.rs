@@ -79,6 +79,19 @@ fn walk(shape: &egui::Shape, clip: Rect, out: &mut Vec<Word>) {
 /// The words a frame of the app paints with `kind`'s editor open at scale `k` in `locale`,
 /// and the window's rect.
 fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<Word>, Rect, CantusApp) {
+    words_set(kind, locale, k, &[])
+}
+
+/// Scales between the text's eighths, as a window shrunk to the screen is drawn.
+const BETWEEN: [f32; 4] = [0.82, 0.857, 1.07, 1.29];
+
+/// [`words`] with these parameters set first.
+fn words_set(
+    kind: EffectKind,
+    locale: Locale,
+    k: f32,
+    set: &[(&str, f32)],
+) -> (Vec<Word>, Rect, CantusApp) {
     cantus_ui::i18n::set_thread_locale(locale);
     let files = Files::read(data(), Some(locale));
     let ctx = egui::Context::default();
@@ -105,6 +118,14 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<Word>, Rect, CantusAp
         .last()
         .unwrap()
         .id;
+    for (key, value) in set {
+        app.exec(cantus_core::Command::SetEffectParam {
+            strip,
+            effect: fx,
+            key: (*key).into(),
+            value: *value,
+        });
+    }
     app.open_effect_editor(strip, fx);
     let at = pos2(40.0, 40.0);
     app.fx.pos = Some(at);
@@ -353,8 +374,13 @@ fn inst_words_at(
     let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
     cantus_ui::views::inst::demo_setup(&mut app, track, kind);
     if let Some(e) = gravis {
+        if kind == InstrumentKind::Analog {
+            // Calor's Condition at one of its stops, each its own word.
+            let v = cantus_core::inst::analog::CONDITION_STOPS[e].0;
+            app.set_inst_value(track, "analog.condition", v, true);
+        }
         // r51:faces5 — Unda's frame too, each engine its own picture.
-        if kind == InstrumentKind::Wavetable {
+        else if kind == InstrumentKind::Wavetable {
             cantus_ui::views::inst::wavetable::demo_engine(&mut app, track, e);
         } else {
             cantus_ui::views::inst::bass::demo_engine(&mut app, track, e);
@@ -516,6 +542,32 @@ fn purus() {
 }
 
 // r51:faces4 — Comprimo's paper and needle.
+#[test]
+fn comprimo_feedback() {
+    use cantus_dsp::comprimo::Style;
+    let feedback = || (0..Style::ALL.len()).filter(|i| Style::ALL[*i].spec().feedback > 0.0);
+    let mut failures = Vec::new();
+    let mut read = 0;
+    for locale in [Locale::Es, Locale::En] {
+        for k in BETWEEN {
+            for style in feedback() {
+                let set = [("style", style as f32), ("ratio", 20.0)];
+                let (all, _, _) = words_set(EffectKind::Compressor, locale, k, &set);
+                let head = cantus_ui::i18n::tf("comp.effective", &[("ratio", "|")]);
+                let head = head.split('|').next().unwrap_or_default().to_string();
+                for (t, r, cut) in all.iter().filter(|(t, ..)| t.starts_with(&head)) {
+                    read += 1;
+                    if t.ends_with('\u{2026}') || *cut > 0.5 {
+                        failures.push(format!("{locale:?} {k} {style}: «{t}» {cut:.1} {r:?}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert!(read >= 8, "only {read} feedback lines read");
+}
+
 #[test]
 fn comprimo() {
     fits(EffectKind::Compressor);
@@ -706,6 +758,21 @@ fn libra() {
 #[test]
 fn calor() {
     fits_inst(InstrumentKind::Analog);
+}
+
+/// A window shrunk to the screen is drawn between the text's eighths, where letters are up to
+/// a tenth wider: every stop of the Condition is whole there («Asentado» was cut).
+#[test]
+fn calor_condition_at_every_stop() {
+    let mut failures = Vec::new();
+    for stop in 0..cantus_core::inst::analog::CONDITION_STOPS.len() {
+        for locale in [Locale::Es, Locale::En] {
+            for k in BETWEEN {
+                check_inst_at(InstrumentKind::Analog, locale, k, Some(stop), &mut failures);
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 // r51:faces5 — Modulus's algorithm.
