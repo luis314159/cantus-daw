@@ -17,14 +17,14 @@ F=[('arca','facesb/r2c/night/dev-arca-bass-es-200','Arca','Amplificador','Cada v
 ('vetus','facesb/r2c/night/dev-vetus-es-200','Vetus','Lo-fi','Gira el año y la cinta envejece: el tono, el ruido y lo que se pierde, a la vista.','Lo-fi','Turn the year and the tape ages: the pitch, the noise and what is lost, in plain sight.'),
 ('vinculum','facesb/r7c/night/dev-vinculum-opto-es-200','Vinculum','Compresor de bus','Las agujas marcan lo que hace el motor. Abajo está la pieza que comprime.','Bus compressor','The needles show what the engine does. Below them is the part that compresses.'),
 ('arcus','facesb/r8d/night/dev-arcus-es-200','Arcus','Cuerdas con arco','Violín, viola, violonchelo y contrabajo, tocados por la física del arco.','Bowed strings','Violin, viola, cello and double bass, played by the physics of the bow.')]
-T=[('tema-1-vitral','Vitral','Stained glass'),('tema-2-obsidiana-y-cempasuchil','Obsidiana y cempasúchil','Obsidian and marigold'),('tema-3-talavera','Talavera','Talavera'),('tema-4-aurora','Aurora','Aurora'),('tema-5-neon-bajo-la-lluvia','Neón bajo la lluvia','Neon in the rain')]
+T=[('tema-4-aurora','Aurora','Aurora'),('tema-1-vitral','Vitral','Stained glass'),('tema-2-obsidiana-y-cempasuchil','Obsidiana y cempasúchil','Obsidian and marigold'),('tema-3-talavera','Talavera','Talavera'),('tema-5-neon-bajo-la-lluvia','Neón bajo la lluvia','Neon in the rain')]
 faces=[]
 for id,p,n,ke,te,kn,tn in F:
     im=face(p); r=im.width/im.height
     faces.append(dict(id=id,n=n,k=[ke,kn],t=[te,tn],big=uri(im,1560),th=uri(im,300,78),w=im.width,h=im.height)); print(id,im.size,round(r,2))
 themes=[]
 for f,e,n in T:
-    im=Image.open('C:/projects/winds-archive/plugins-ahora/'+f+'.png').crop((250,54,1568,514)); themes.append(dict(n=[e,n],src=uri(im,1000,82)))
+    im=Image.open('C:/projects/winds-archive/plugins-ahora/'+f+'.png').crop((0,0,1920,1052)); themes.append(dict(n=[e,n],src=uri(im,1440,82)))
 font=lambda n:'data:font/woff2;base64,'+base64.b64encode(open(W+'assets/fonts/barlow-semi-condensed-%s.woff2'%n,'rb').read()).decode()
 logo=open(W+'assets/logo-48.svg',encoding='utf8').read()
 h=open('C:/Users/luis1/AppData/Local/Temp/claude/s/962212058923/scratchpad/portada.tpl.html',encoding='utf8').read()
