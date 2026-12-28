@@ -659,9 +659,9 @@ pub(super) fn under(
     let word = fit_word(&ctx, c, &wd, info.label_key, how.room);
     with_brush(ui.painter(), |b| {
         // A descender stays 4 clear of two modulations' rings round the knob.
-        put(b, c, wd, (cx, top + 9.6), Align2::CENTER_CENTER, &word);
+        put(b, c, wd, (cx, top + 8.6), Align2::CENTER_CENTER, &word);
     });
-    let cy = top + 27.0 + r;
+    let cy = top + 26.0 + r;
     let mut text = String::new();
     crate::views::inst::organ::parts::readout(info.key, info.unit, c.spec.get(key), &mut text);
     let w = (value_width(&ctx, c, 12.0, &text) + 14.0).max(how.well);

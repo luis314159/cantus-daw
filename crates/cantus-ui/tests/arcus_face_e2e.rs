@@ -1429,9 +1429,13 @@ fn a_knob_the_playing_takes_the_place_of_shows_what_is_in_force() {
 /// end: none comes within 4 board points of any word, in either language.
 #[test]
 fn two_modulations_rings_stand_clear_of_every_word() {
-    use cantus_core::inst::modulation::SLOTS;
+    use cantus_core::inst::modulation::{connections, free_slot, SLOTS};
     use cantus_ui::i18n::{set_thread_locale, Locale};
     type Ink = Vec<(egui::Pos2, egui::Color32)>;
+    // A vertex as painted, to tell a frame's from the one before.
+    fn mark((at, c): &(egui::Pos2, egui::Color32)) -> (u32, u32, egui::Color32) {
+        (at.x.to_bits(), at.y.to_bits(), *c)
+    }
     fn walk(s: &egui::Shape, clip: egui::Rect, out: &mut Ink) {
         match s {
             egui::Shape::Mesh(m) => out.extend(
@@ -1473,34 +1477,40 @@ fn two_modulations_rings_stand_clear_of_every_word() {
     for lang in [Locale::En, Locale::Es] {
         set_thread_locale(lang);
         for key in &keys {
+            // The modulations the sound comes with, off: the two are the test's own.
+            let spec = r.spec();
+            for made in connections(&spec).filter(|c| c.dst == key.as_str()) {
+                r.app.remove_modulation(r.track, made.slot);
+            }
             // From the knob's foot, a depth of one: the ring is whole.
             r.set(key, kind.param(key).unwrap().min);
             r.idle(2);
             let before = ink(&mut r);
             let steps = r.steps();
-            for (slot, source) in SLOTS.iter().zip(["lfo1", "vel"]) {
+            for source in ["lfo1", "vel"] {
+                let slot = free_slot(&r.spec()).expect("a free slot") - 1;
                 r.app.connect_modulation(r.track, source, key);
-                r.set(slot.amt, 1.0);
+                r.set(SLOTS[slot].amt, 1.0);
             }
+            let spec = r.spec();
+            let made = connections(&spec).filter(|c| c.dst == key.as_str() && c.amount == 1.0);
+            assert_eq!(made.count(), 2, "{lang:?} {key}: two whole modulations");
             r.idle(2);
-            // The rings: what is painted near the knob in a colour that was not there.
+            // The rings: what is painted near the knob that was not there. The knob stands
+            // where it stood and nothing sounds, so all else in the cell is as it was.
             let k = r.k();
             let cell = r.control(key);
-            let near: Vec<egui::Color32> = before
-                .iter()
-                .filter(|(at, _)| cell.expand(20.0 * k).contains(*at))
-                .map(|(_, c)| *c)
-                .collect();
+            let was: std::collections::HashSet<_> = before.iter().map(mark).collect();
             let rings: Vec<egui::Pos2> = ink(&mut r)
                 .into_iter()
-                .filter(|(at, c)| {
-                    c.a() > 0 && cell.expand(20.0 * k).contains(*at) && !near.contains(c)
+                .filter(|v| {
+                    v.1.a() > 0 && cell.expand(20.0 * k).contains(v.0) && !was.contains(&mark(v))
                 })
                 .map(|(at, _)| at)
                 .collect();
             let what = format!("{lang:?} {key}");
             assert!(
-                rings.len() > 40,
+                rings.len() > 100,
                 "{what}: two rings, {} points",
                 rings.len()
             );
