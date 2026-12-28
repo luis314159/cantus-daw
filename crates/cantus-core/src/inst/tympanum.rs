@@ -307,13 +307,11 @@ pub const PIECE_PARAMS: &[InstParamInfo] = &[
     ),
 ];
 
-/// A modelled piece's own scatter of the strike point (`p{n}.spread`'s default): a new
-/// kit's drums land a little apart each hit. Measured (round 51, ADR 0200): the jazz kit's
-/// repeated layers differ 0.36–1.93 dB a band at one strength; the model varies 0.70 dB, and
-/// this — a tilt of ±0.06, the slider's top being a sloppy drummer's ±0.25
-/// (`cantus_dsp::pulsus` `SPREAD_REACH`) — adds at most 0.09 dB at the band edges: inside a
-/// real drum's spread. (0.06 until round 51, when the slider's scale was the tilt itself and
-/// no modelled kit heard it.)
+/// A modelled piece's own scatter of the strike point (`p{n}.spread`'s default): a new jazz
+/// kit's snare and toms land a little apart each hit, up to 0.30 of the way to the measured
+/// off-centre spot (`cantus_dsp`'s `pulsus_measured_landing.rs` `reach`; round 51, ADR 0200,
+/// amended), which adds at most 0.5 dB to any octave's hit-to-hit deviation: a steady hand.
+/// (0.06 until round 51, when no modelled kit heard it.)
 pub const SPREAD: f32 = 0.24;
 
 /// Every piece's `p{n}.spread` (round 51, ADR 0200). A song from before schema 110 (109 on its branch) holds

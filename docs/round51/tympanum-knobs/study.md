@@ -316,3 +316,96 @@ ear asks for more.
 Off follows the measurement (the lows within 1 dB; the buzz's highs 12–24 dB down). Loose
 rings longer and fuller (fitted); its 250–500 Hz rise of 2–6 dB is the wires' measured
 part there scaled up — plausible for slack wires, not measured.
+
+## The owner's ear (2026-12-28), and Spread again
+
+His six answers (`escucha-tympanum-perillas.html`, the studio kit for Spread, the jazz snare for
+Wires; low / default / high of each knob, level-matched):
+
+| | the change is heard | natural | the top |
+|---|---|---|---|
+| Spread, studio snare, soft | no | yes | more |
+| Spread, studio snare, hard | barely | yes | more |
+| Spread, studio tom, soft | no | yes | more |
+| Spread, studio tom, hard | no | **no** | — |
+| Wires, jazz snare, soft | barely | **no** | more |
+| Wires, jazz snare, hard | clearly | more or less | right |
+
+So Spread as built fails: a wider `SPREAD_REACH` is not the answer, the law is wrong.
+`landing_study.py` (`landing-study.json`) measures an off-centre stroke against a centre one at
+the same strength in quarter octaves, five microphones. It is not a tilt. Relative to each
+drum's own fundamental (snare 228 Hz, high tom 181 Hz, low tom 114 Hz), off the centre:
+
+- the mode about 1.5 f0 (the head's (1,1), which a centre stroke barely drives) **rises**
+  +5…+9 dB on the high tom, up to +13 on the low tom, +1…+9 on the snare;
+- the next centre-driven mode **falls** (snare 566 Hz −5…−10 dB, high tom 336 Hz −2…−15 dB);
+- the mode after it rises again (high tom 476 Hz up to +16 dB, snare 673–800 Hz +4…+8 dB);
+- the fundamental moves by a decibel or less in most microphones, and above 1 kHz the snare
+  hardly moves while a hard tom gains 2–9 dB.
+
+### The bar for the new law (written before any fit or render)
+
+The law: a hit lands `x` of the way from the centre to the measured off-centre spot, `x`
+uniform in 0 … Spread from the hit's own seed; each mode and band moves by `x · Δ(f / f0)` dB,
+`Δ` measured on the jazz kit's snare and toms; the studio kit's drums take their class's `Δ`
+at their own `f0`. The rest of the hit's draws are untouched. It is adopted only if all hold:
+
+1. **Transfer.** `Δ` predicted for each tom from the other tom (over f/f0, 0.9–8, mean of the
+   overhead and mid microphones, soft and hard apart) has a smaller RMS error than no change
+   at all **and** than the best tilt fitted to the truth itself. If a tom fails, the studio
+   toms' Spread rests and says so. The snare has no second drum: its snares-off strokes stand
+   in as the other drum, and the report says that is a weaker test.
+2. **Size.** At Spread 1 the engine's hit-to-hit deviation, octave by octave over 200 ms, is
+   within ±1 dB of the real sloppy hand's (`sqrt(careful² + Δ²/12)`) in at least 6 of the 8
+   octave bands, on the jazz snare and both toms.
+3. **Default.** At the default the added deviation is at most 0.5 dB in every octave band.
+4. **Null.** Spread 0 is the code before, to the bit; cymbals, hats and struck drums never move.
+5. **The owner's ear** decides at the end: heard clearly at the top, and natural.
+
+**Result of condition 1 (`landing_transfer.py`): it fails.** RMS error in dB, law / no change /
+best tilt: high tom → low tom 4.71 / 3.34 / 3.18 (soft), 3.32 / 2.84 / 2.84 (hard): fails;
+low tom → high tom 5.98 / 6.05 / 6.04, 3.66 / 3.83 / 3.83: passes by a hair, which is no
+prediction; snares off → snare 3.03 / 2.62 / 2.61 (soft): fails, 1.97 / 3.25 / 3.24 (hard):
+passes. One drum's change cannot be lent to another. The jazz drums have their own
+measurement and go on to condition 2; the studio drums do not take the jazz kit's.
+
+### Condition 2, and why it was not enough (2026-12-28)
+
+**The drums' own measurement.** Every jazz tom's table (22-24) was measured off Virtuosity's *low*
+tom (113 Hz in all three), so all take the low tom's change; the first build gave table 22 the high
+tom's by mistake. Each table's curve is corrected, one number an octave, until its own strokes change
+by the recording's amount (`landing_fit.py`).
+
+**Conditions 2 and 3 pass** when the engine is read as the recordings were: 8, 8, 7 and 6 octaves
+of 8 within 1 dB at velocity 100 (tables 21-24), 8, 6, 8 and 7 at velocity 40; the default adds at
+most 0.25 dB. The first meter (one-octave filters) gave table 24 only 5: the fundamental leaked into
+the octaves beside it. The bar did not move; the meter was replaced by the recordings' own.
+
+**But the instrument hides it.** Through a `Unit` with a new kit's model 1, hits at Spread 0 already
+differ by 1-3 dB an octave (their phases are drawn, and each lands on the ring of the last), against
+0.2-3.1 dB from Spread's top on the same hit. The clips were measured and **not sent**: he would
+have heard nothing again.
+
+**Amendment, written before the next build.** The measured off-centre spot is not the edge, and he
+asked for more at the top. The slider's reach becomes `s + s^2`: the default 0.30 of the measured
+distance, the measured sloppy hand at 0.62, twice the distance at the top (extrapolated, and said so).
+- Conditions 2 and 3 are read at 0.618 and at the default; 1, 4 and 5 stand.
+- **Before a page is sent:** through the `Unit`, model 1, eight hits as he hears them, the same
+  hit's change from Spread 0 to 1 (RMS over the hits, mean of the octaves 250 Hz-8 kHz) must be at
+  least the hits' own deviation at 0 (the same mean). A drum and strength that fail it are not on the
+  page, and are told to him as what they are: a change too small to hear.
+
+### The amended build, read (2026-12-28)
+
+`cantus-dsp` pulsus 193 tests and `cantus-engine` tympanum 26 pass, conditions 2 and 3 among them.
+Through the `Unit`, model 1, eight hits, the same hit's change from Spread 0 to 1 against the hits'
+own deviation at 0 (dB, mean of the octaves 250 Hz-8 kHz):
+
+| drum | soft | hard |
+|---|---|---|
+| snare | 1.03 / 1.15 fail | 1.20 / 1.42 fail |
+| high tom | 0.78 / 1.83 fail | 2.86 / 1.79 pass |
+| floor tom | 1.52 / 1.86 fail | 4.88 / 1.10 pass |
+
+The page (`escucha-tympanum-spread2.html`) holds the two that pass; the four that fail were told to
+him as changes too small to hear.

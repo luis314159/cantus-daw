@@ -731,8 +731,8 @@ fn fnv(l: &[f32], r: &[f32]) -> u64 {
 /// r51 (ADR 0200, `DSP_VERSION` 31, 27 on its branch): a new kit's drums land a little apart each hit (Spread
 /// 0.24, heard since). So each model plays the groove twice: as a new kit does, and *still* —
 /// every piece's spread at 0, what every song from before schema 110 holds — which must be
-/// the code before Spread to the bit ([`GOLDEN_STILL`]). Model 3's studio kit is the struck
-/// drums and the cymbals, which Spread never reaches: the same bits either way.
+/// the code before Spread to the bit ([`GOLDEN_STILL`]). Since `DSP_VERSION` 56 the studio
+/// kit has no measured landing and ignores Spread: the same bits either way, in every model.
 #[test]
 fn each_model_s_groove_through_a_unit_is_pinned() {
     let n = 48_000;
@@ -791,10 +791,7 @@ fn each_model_s_groove_through_a_unit_is_pinned() {
         "model 3 (the struck kit) moved: if that was meant, say so with DSP_VERSION and the size \
          of the change (CANTUS_GOLDEN_DUMP, tools/tympanum-phys/golden_delta.py)"
     );
-    assert_eq!(
-        got[2], still[2],
-        "Spread reached model 3's struck drums or a cymbal"
-    );
+    assert_eq!(got, still, "Spread reached the studio kit");
 }
 
 /// The golden's groove: every drum and every plate articulation of the studio kit — the kick,
@@ -841,15 +838,10 @@ const GOLDEN_STILL: [u64; 3] = [
     0x9974_d521_dad3_1d6f,
 ];
 
-/// A new kit's groove since `DSP_VERSION` 31 (27 on its branch; r51, ADR 0200): [`GOLDEN_STILL`] with each drum's
-/// hits landing apart (Spread at its default). Against [`GOLDEN_STILL`], measured with
-/// `tools/tympanum-phys/golden_delta.py`: models 1 and 2 max |Δ| 0.019 / 0.020, RMS of Δ
-/// −50.7 / −51.1 dBFS, their RMS +0.10 dB; model 3 the same bits.
-const GOLDEN_UNIT: [u64; 3] = [
-    0xde63_360f_d4e3_9e19,
-    0x4568_3c48_4064_67de,
-    0x9974_d521_dad3_1d6f,
-];
+/// A new kit's groove, Spread at its default: since `DSP_VERSION` 56 the studio kit's drums have
+/// no measured landing and ignore Spread (ADR 0200, amended), so it is [`GOLDEN_STILL`] again.
+/// (Versions 31 to 55 scattered them by a tilt the owner did not hear: RMS of Δ −50.7 dBFS.)
+const GOLDEN_UNIT: [u64; 3] = GOLDEN_STILL;
 
 /// **T-51, the mono-microphone test, turned round** (ADR 0174, third amendment): since the
 /// owner's blind test (2026-12-06) model 3's ride is the recording again, so each microphone —
@@ -891,46 +883,45 @@ fn the_ride_under_model_3_is_the_recorded_ride_in_every_microphone() {
 
 // r51:tympanum-knobs — Spread heard (ADR 0200).
 
-/// Spread through a `Unit`, as a song plays it: a drum's two hits of one strength differ hit
-/// to hit at the default (each lands apart) and are one sound at 0; a cymbal's never hear
-/// it; and model 3's studio drums (struck) never do either. The same groove at 0 is the code
-/// before Spread to the bit — `each_model_s_groove_through_a_unit_is_pinned`'s
-/// [`GOLDEN_STILL`].
+/// Spread through a `Unit`, as a song plays it, on the jazz kit: its snare's and toms' hits of
+/// one strength differ hit to hit (each lands apart) and not at 0; its crash never hears it;
+/// and the studio kit, whose drums have no measured landing, plays the same bits whatever the
+/// slider says, under every model.
 #[test]
-fn spread_scatters_a_drums_hits_and_never_a_cymbal_s() {
-    use cantus_core::inst::tympanum::SPREAD_KEYS;
+fn spread_scatters_the_jazz_drums_and_nothing_else() {
+    use cantus_core::inst::tympanum::{KIT_KEY, SPREAD_KEYS};
+    cache::warm_modelled("jazz");
     let n = 48_000;
-    // Two snares a beat apart, two crashes: each pair at one strength.
-    let snares = [(0usize, 38u8, 100u8), (24_000, 38, 100)];
-    let crashes = [(0usize, 49u8, 100u8), (24_000, 49, 100)];
-    let still = |model: f32| {
+    let kit = |jazz: bool, model: f32, spread: f32| {
         let mut k = vec![("model", model)];
-        k.extend(SPREAD_KEYS.iter().map(|s| (*s, 0.0)));
-        spec(&k)
+        k.extend(SPREAD_KEYS.iter().map(|s| (*s, spread)));
+        let mut s = spec(&k);
+        if jazz {
+            s.set_text(KIT_KEY, Some("model:jazz".to_string())).unwrap();
+        }
+        s
     };
+    let pair = |key: u8| [(0usize, key, 100u8), (24_000, key, 100)];
     for model in [1.0f32, 2.0] {
-        let (a, _, _) = render_events(&spec(&[("model", model)]), &snares, 64, n);
-        let (b, _, _) = render_events(&still(model), &snares, 64, n);
-        assert!(
-            a != b,
-            "model {model}: the snare's hits land apart at the default"
-        );
-        // Wide open, the two hits of one strength are two sounds: the second's bands differ
-        // from the first's by more than the model's own variation does at 0.
-        let wide = spec(&[("model", model), ("p1.spread", 1.0)]);
-        let (w, _, _) = render_events(&wide, &snares, 64, n);
-        assert!(
-            w != a && w != b,
-            "model {model}: Spread 1 is its own scatter"
-        );
-        let (c, _, _) = render_events(&spec(&[("model", model)]), &crashes, 64, n);
-        let (d, _, _) = render_events(&still(model), &crashes, 64, n);
-        assert!(c == d, "model {model}: a crash never hears Spread");
+        for key in [38u8, 48, 43] {
+            let play = |spread: f32| render_events(&kit(true, model, spread), &pair(key), 64, n);
+            let (still, usual, wide) = (play(0.0), play(0.24), play(1.0));
+            assert!(still.0.iter().any(|x| x.abs() > 1e-3), "key {key} sounds");
+            assert!(
+                usual.0 != still.0 && wide.0 != still.0 && wide.0 != usual.0,
+                "model {model}, key {key}: the hits land apart, the more the wider"
+            );
+        }
+        let crash = |spread: f32| render_events(&kit(true, model, spread), &pair(49), 64, n).0;
+        assert!(crash(0.0) == crash(1.0), "model {model}: a crash moved");
     }
-    // Model 3 on the studio kit: the snare is struck where its physics lands the stick.
-    let (a, _, _) = render_events(&spec(&[("model", 3.0)]), &snares, 64, n);
-    let (b, _, _) = render_events(&still(3.0), &snares, 64, n);
-    assert!(a == b, "a struck snare never hears Spread");
+    for model in [1.0f32, 2.0, 3.0] {
+        let play = |spread: f32| render_events(&kit(false, model, spread), &pair(38), 64, n).0;
+        assert!(
+            play(0.0) == play(1.0),
+            "model {model}: the studio snare moved"
+        );
+    }
 }
 
 /// A bake's identity (round 43's struck pieces baked) is the piece's tuning, ring and gain:

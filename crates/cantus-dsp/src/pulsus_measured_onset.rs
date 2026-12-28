@@ -169,6 +169,8 @@ pub(crate) struct Six<'a> {
     /// The law's level (amplitude) and where the stick lands (−1 … 1).
     pub level: f32,
     pub tilt: f32,
+    /// Spread's landing: the drum's measured change, how far off the centre, the velocity.
+    pub land: Option<(super::landing::Landing, f32, f32)>,
     pub n: usize,
     /// The object's angles (0: a mode beyond this rate's reach).
     pub th: &'a [f32; MAX_MODES],
@@ -223,6 +225,9 @@ pub(crate) fn strike_modes(s: &Six<'_>, bank: &mut Modes, vary: &mut Noise) -> f
         let mut g = s.level;
         if s.tilt != 0.0 {
             g *= amp(3.0 * s.tilt * math::log2(s.t.hz[i] / 250.0));
+        }
+        if let Some((l, x, vel)) = s.land {
+            g *= amp(l.at(x, vel, s.t.hz[i]));
         }
         let (x, y) = (x * g, y * g * s.p.early);
         want += x * x + y * y;
