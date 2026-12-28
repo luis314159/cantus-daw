@@ -1562,6 +1562,13 @@ TB_VERSIONS["v96"] = dict(TB_VERSIONS["v93"], wander_scale={
     "ff": {47: 1.117, 64: 1.286, 65: 1.187, 66: 1.118}})
 for _k, _o in list(enumerate(SEED_OFFSETS, 1)) + list(enumerate(SEED_OFFSETS_R34, 13)):
     TB_VERSIONS[f"v96r{_k}"] = dict(TB_VERSIONS["v96"], seed_offset=_o)
+# Round 34 (34.23 rule 3): v97's calibration, a trial factor (x1.5 under the band, x1/1.5 over) at the
+# rule cells that v96's renders do not calibrate precisely enough (`tb_wander97.py trial`), rendered on
+# survey seeding 1 k 1-2 only, paired with v93's. A probe, never a candidate.
+TB_VERSIONS["v97cal"] = dict(TB_VERSIONS["v93"], wander_scale={
+    "pp": {44: 0.6667, 55: 1.5, 62: 1.5, 63: 1.5},
+    "mf": {45: 0.6667, 59: 0.6667, 60: 0.6667, 64: 1.5, 67: 1.5, 68: 1.5, 69: 1.5},
+    "ff": {47: 1.5, 66: 1.5}})
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)

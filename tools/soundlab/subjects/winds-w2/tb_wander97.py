@@ -58,6 +58,9 @@ def _tag(src, ver):
 def swings(ver, base_only=True):
     """{(midi, cls): {tag: swing}} of a version's saved renders (ladder and seeding-1 survey)."""
     res = SW.gather(ver)
+    import os
+    rec_p = Path(os.environ.get("TB_ATTACK_OUT", "C:/projects/daw-winds/scratch-r30/attack")) / f"sound34-{ver}.json"
+    rec = json.loads(rec_p.read_text()) if rec_p.exists() else {}
     out = {}
     for r in res.values():
         if r["m"] is None or not r["src"].startswith(ver + " "):
@@ -65,10 +68,14 @@ def swings(ver, base_only=True):
         t = _tag(r["src"], ver)
         if t is None or (base_only and t.startswith("r") and t not in LADDER_BASE):
             continue
-        if base_only and t.startswith("k") and int(t[1:]) > 12:
+        if base_only and t.startswith("k") and int(t[1:]) > 13:     # k 13: a replacement for a base render that did not sound
             continue
         if base_only and t.startswith("s2k") and int(t[3:]) > 8:
             continue
+        if t.startswith("k") or t.startswith("s2k"):   # a survey render that did not sound its note is no wander
+            key = f"{r['note']}-{r['cls']}-{t[1:] if t.startswith('k') else t[3:]}-2.5" + ("-s2" if t.startswith("s2k") else "")
+            if key in rec and not rec[key]["ok"]:
+                continue
         out.setdefault((r["note"], r["cls"]), {})[t] = float(r["m"]["swing"])
     return out
 
