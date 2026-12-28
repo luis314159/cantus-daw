@@ -138,10 +138,60 @@ docs and its Python tools. Each time these were run again, one cargo at a time:
   the whole of `cantus-engine` and the ten cantus-ui programs green (above). The whole
   Linux suite was not run a second time.
 
+## Part 2: the faces' batches 3–8 merged (2026-12-28)
+
+| Order | Branch | Head | What it brings |
+|---|---|---|---|
+| 6 | `r51/faces` | `31d7be4d1` | Batches 3–8 of the faces and the second-pass faces (Delay, Tonsor, Impetus, Tremor, Vibrans, Fluctus); Tympanum's Spread and Wires heard (ADR 0200, from `r51/tympanum-knobs`); Aula's rooms with the air. Merge `b0a3fbda9` |
+
+Eight conflicts; the merge commit says how each one was settled. In short:
+
+- **`DSP_VERSION` 31.** The integration's 26–29 (Halitus) stay; the faces' 26 (Aula's air)
+  is 30 and their 27 (Tympanum's Spread) is 31, each entry noting its branch number. The
+  faces' citations follow (the Aula golden, Tympanum's tests, ADRs 0022 and 0200,
+  `aula-bands.md`, `faces2.md`).
+- **Schema 110.** The two 109s are different changes. The integration's 109 is Fluctus's
+  trigger (the faces' old 108, renumbered at the first merge). The faces' 109 is Tympanum's
+  Spread and Wires (a migration that writes every older Tympanum's spread as 0 and its
+  wires back to 1). The integration's 107–109 stay; the knobs' change becomes
+  `migrate_109_to_110` with its own fixture. `fixtures/v110.cantus` is the integration's
+  v109 with the hybrid kit's `p1.spread` 0.5 and `p1.wires` 1.4, which is what
+  `write_fixture` writes at 110. Its integrity was computed as `format.rs` computes it; the
+  same script reproduces both v109s' stored hashes. It has not yet been re-run through
+  `write_fixture`: no build was allowed. Every older fixture is unchanged.
+- **The words and the two editors.** The newer faces are kept, and the integration's fixes
+  (`fd4939f16`) were checked one by one:
+  - the Factory / Mine tabs' help line is ported to `fluctus_shelf.rs`;
+  - the length's help line now leads the polished face's cycle time;
+  - «REJILLA» and «SOBREMUESTREO» are measured or given room by the new faces;
+  - «Suave» and Vibrans's `#` sharps merged by themselves.
+- **ADRs.** No collision: the integration has 0190–0196, and the faces bring 0200.
+- **Not built yet.** No build was allowed this turn. Before anything else:
+  - `cargo check -p cantus-project -p cantus-dsp -p cantus-core`;
+  - then `write_fixture` once, to compare its v110 with the one committed;
+  - then the integrated suite.
+
+## The next merges, rehearsed (not merged)
+
+Each branch was rehearsed against `b0a3fbda9` (`git merge-tree`), in the order they are to
+come. None is merged: they are still moving.
+
+| Order | Branch | Head | Conflicts | Schema | `DSP_VERSION` | ADRs |
+|---|---|---|---|---|---|---|
+| 7 | `r51/theme` (holds `r51/window`) | `e5cba361a` | `kit/brush.rs` (both add at the end: the faces' `Brush::grid` and the theme's `joint_tests`, keep both); six window goldens (`tests/golden/window/{arrangement,mixer,pianoroll}-slate_{night,paper}.png`, made again after the merge) | none (its 109 is the base's) | none | 0197, 0198, 0199, 0201 (no collision with 0200) |
+| 8 | `r51/faces-b` | `0dcbe7335` | `docs/round51/faces7.md` (prose: keep the faces-b side, which marks the shared-scene items done and adds the `check_titles.py` note) | none | none | none |
+| 9 | `r51/tonsor-guard` | `948645495` | `cantus-dsp/src/lib.rs` (`DSP_VERSION`) | none | its 27 (Tonsor's true-peak guard) → **32**, its 28 (Terminus's and Culmen's true-peak stage) → **33** | none new (amends 0056, 0026) |
+| 10 | `r51/sax` | `60304ff32` | `cantus-dsp/src/lib.rs` (`DSP_VERSION`); `tools/build/slot.sh` (keep the integration's, `28a60f775`, which supersedes the sax's copy of `2e6a6723c`) | none | its 30–51 (Halitus's rounds 8–31, 22 entries) → **34–55**; `sax.md`, ADR 0193 and the golden's notes follow | none |
+| 11 | `winds/w2-brass` | `6f511aceb` | `tools/build/slot.sh` (as above); the sax's Python reference: `soundlab/battery.py`, `subjects/winds-sax/{modal_sax,listen}.py`, `tests/{test_battery,test_winds_modal}.py` (still in conflict against `r51/sax` after it: both branches carried `modal_sax.py` on, so their authors must say which is kept) | none | none | none |
+| — | `r51/tympanum-knobs` | `7851f7682` | already in, through `r51/faces` (0 commits ahead) | — | — | — |
+
+After all of them: schema **110**, `DSP_VERSION` **55**, ADRs to **0201**.
+
 ## Left
 
 - `clap_window`'s two tests on an unlocked desktop (Windows).
 - Halitus's three listed items (above), with the owner's ear on `DSP_VERSION` 29.
+- Part 2: the check, `write_fixture`'s v110 compared, and the suite on `b0a3fbda9`; then the rehearsed merges in order.
 - The whole suite, on Windows and on Linux, once more on the final head (only what each
   change touched was run again).
 - Not run on GitHub: nothing of the round.
