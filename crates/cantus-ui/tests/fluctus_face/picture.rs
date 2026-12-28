@@ -76,16 +76,20 @@ fn the_head_and_the_sound_are_the_engines_and_at_rest_nothing_moves() {
     // it (the depth, the smoothing's glide) over steady cycles, the least and the most gain
     // any sample of the column gets. A column's peak after over its peak before lies between
     // them; a column's neighbours are let in for the phase's rounding at a block's end.
+    // Every column heard counts, not only the loud ones: with the Offset at a quarter the
+    // part's loud hit stands a quarter into the curve, so the dip at its start falls in the
+    // quiet tail before it (round 7: all 192 columns within the curve, 12 under 0.6, none
+    // above a tenth of the loudest).
     let spec = r.app.project().effect(r.strip, r.fx).unwrap().spec.clone();
     let cols = sound.before.len();
     let (lo, hi) = engine_gains(&spec, tempo, cols);
-    let loud = |c: usize| sound.before[c] > 0.1 * most;
+    let heard = |c: usize| sound.before[c] > 1e-4;
     let near = |c: usize, g: &[f32], pick: fn(f32, f32) -> f32| {
         [(c + cols - 1) % cols, c, (c + 1) % cols]
             .iter()
             .fold(g[c], |a, n| pick(a, g[*n]))
     };
-    for c in (0..cols).filter(|c| loud(*c)) {
+    for c in (0..cols).filter(|c| heard(*c)) {
         let share = sound.after[c] / sound.before[c];
         let (least, most_g) = (near(c, &lo[..], f32::min), near(c, &hi[..], f32::max));
         assert!(
@@ -93,15 +97,15 @@ fn the_head_and_the_sound_are_the_engines_and_at_rest_nothing_moves() {
             "{c}: after {share} of before, the engine's curve {least} … {most_g}"
         );
     }
-    // The curve takes something away: every loud column the curve holds under 0.6 is drawn
+    // The curve takes something away: every column heard the curve holds under 0.6 is drawn
     // under it, and none it never takes there.
-    let shaped = (0..cols).filter(|c| loud(*c) && sound.after[*c] < 0.6 * sound.before[*c]);
-    let sure = (0..cols).filter(|c| loud(*c) && near(*c, &hi[..], f32::max) < 0.6);
-    let can = (0..cols).filter(|c| loud(*c) && near(*c, &lo[..], f32::min) < 0.6);
+    let shaped = (0..cols).filter(|c| heard(*c) && sound.after[*c] < 0.6 * sound.before[*c]);
+    let sure = (0..cols).filter(|c| heard(*c) && near(*c, &hi[..], f32::max) < 0.6);
+    let can = (0..cols).filter(|c| heard(*c) && near(*c, &lo[..], f32::min) < 0.6);
     let (shaped, sure, can) = (shaped.count(), sure.count(), can.count());
     assert!(
         sure >= 5,
-        "the curve at 0.8 holds {sure} loud columns under 0.6"
+        "the curve at 0.8 holds {sure} columns heard under 0.6"
     );
     assert!(
         (sure..=can).contains(&shaped),
