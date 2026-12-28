@@ -227,8 +227,9 @@ with none says to select first.
   a clip deleted in *This track* and a clip moved in *Every track* (`rippled`, kinds 6 and 7).
 - **Words** (review C-4, C-5): the Spanish status lines agree for any length ("Tiempo insertado:
   1 compás en 5.1, en todas las pistas"; "Estribillo: se movió a 9.1 (4 compases)"); a length
-  of bars that is not whole reads "2.5 bars" / "2,5 compases" (`ripple_ui::decimal_words`: two
-  decimals at most, no trailing zeros, the language's decimal mark); the ripple key's tip says
+  of bars that is not whole reads "2.5 bars" / "2.5 compases" (`ripple_ui::decimal_words`: two
+  decimals at most, no trailing zeros; the point in Spanish too since round 51, as every other
+  number of the app); the ripple key's tip says
   its keys first and what it does when on.
 
 ## Amendment — review 2 (round 40, builder `fix-d`)

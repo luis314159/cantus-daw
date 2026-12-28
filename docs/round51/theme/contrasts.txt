@@ -1,0 +1,66 @@
+
+text                    calm (tod     vitral  obsidiana   talavera     aurora       neon
+track_name                  5.91       6.82       9.18      10.54       6.93       8.85 
+unit_name                   5.18       5.45       5.46       6.89       5.12       5.62 
+band                       10.17       8.98      11.04       5.63      17.50      14.74 
+insert                      5.86       6.75       9.02       8.91       6.83       8.71 
+insp_label                  6.04       5.56       5.11       4.93       5.37       5.14 
+insp_value                 13.31      16.24      17.55       9.00      17.05      18.12 
+ruler                       9.34      13.06      15.30       9.03      13.28      16.26 
+section                     6.90       9.18      10.55       8.87       9.22      11.10 
+lufs                        6.34      10.14       8.76       7.51      11.16      12.20 
+send                        5.18       5.44       5.42       5.96       5.10       5.58 
+route                       5.23       5.50       5.47       6.69       5.15       5.64 
+strip_db                    8.80      10.40      12.49       7.24      10.64      12.48 
+tempo                       9.51      12.32      10.06       6.60      13.90      13.19 
+menu                        6.43       8.96       8.92       7.13       8.85       9.17 
+quiet                       6.04       5.54       5.11       4.64       5.37       5.14 
+scale                       6.36       8.55       8.73       6.15       8.68       8.83 
+clip Bombo                  4.50       5.24       6.11       8.29       4.80       8.43 
+clip Bajo                   4.57       7.07       7.19       7.67       7.10       8.26 
+clip Acordes                4.48*      5.34       5.12       7.91       4.97       4.51 
+clip Lead                   4.88       6.81       7.67       7.91       6.97       8.81 
+clip Pad                    4.51       5.40       5.78       7.56       5.61       4.97 
+clip Voz                    4.61       5.98       7.82       8.23       6.38       5.94 
+mute clip                   7.61       9.83      11.16       9.13      10.11      11.92 
+
+q                       calm (tod     vitral  obsidiana   talavera     aurora       neon
+content drums               4.72       5.32       5.58       5.69       5.57       4.94 
+content snare               5.88       6.76       7.04       5.60       6.96       6.16 
+content hat                 5.13      10.41       7.76       7.35      10.42      15.09 
+content bass                5.69       6.14       6.71       5.66       6.15       6.51 
+content chords              5.92       6.69       7.39       4.63       7.31       7.62 
+content lead                5.63       6.26       6.54       5.82       6.21       6.35 
+content pad                 5.71       7.53       7.06       7.24       7.54       9.06 
+content audio               6.23       7.46       7.77       7.33       7.49       8.26 
+playhead                    2.79*      5.74       4.41       7.14       5.45       9.06 
+selected clip edge          3.36       7.43       5.04       7.24       5.57       8.53 
+selected strip edge         3.89       9.13       7.10       8.00       9.11      13.73 
+meter fill/well             8.94       9.50       8.33       8.63      12.15      12.08 
+meter loud/well             8.82       9.37      11.52       5.42       9.12      14.00 
+fader line/cap              5.96       5.84       6.74       4.10       4.12       5.77 
+cap/strip                   4.64       4.17       5.32      10.56       4.35       4.78 
+pan pointer/knob            2.66*      3.42       3.65      14.67       3.49       3.75 
+tool on                     3.18       5.84       5.13       5.80       5.56       7.95 
+key lit (snap)              4.67       8.38       6.69       5.24       8.49      10.70 
+bar line/lane               1.29*      1.23*      1.21*      1.42*      1.25*      1.23*
+note/row white              3.37       3.34       3.69       6.85       3.50       3.21 
+note/row dark               3.09       3.17       3.52       6.73       3.23       3.13 
+note name                   4.79       4.87       4.81       7.23       4.81       4.85 
+roll playhead               8.03      13.48       5.73       4.38      15.56      13.48 
+key black/white            10.12      11.39      12.33       7.85      11.46      12.33 
+key lit/key                 2.00*      2.29*      2.10*      7.21       2.27*      2.36*
+
+track colours: closest pair (OKLab distance x100)
+vitral     ['11.3 ruby/pink', '11.7 blue/violet', '12.2 green/teal']
+obsidiana  ['13.1 amber/topaz', '13.6 green/topaz', '13.8 ruby/pink']
+talavera   ['9.1 amber/ruby', '10.2 ruby/pink', '11.3 blue/violet']
+aurora     ['10.4 amber/topaz', '10.8 blue/violet', '10.9 violet/pink']
+neon       ['13.6 green/topaz', '14.7 amber/ruby', '16.1 ruby/pink']
+
+                    focus     ring/out      ring/in       topbar      toolrow        panel         lane        strip chosen_strip    inspector
+vitral            #ffcf87       13.60         7.19        11.00        10.81        12.66        13.32         9.13         5.55        12.30 
+obsidiana         #ff9d1e        9.73         5.96         8.32         8.32         9.12         9.52         7.10         4.90         8.91 
+talavera          #1b3fa8        8.89         7.77         7.78         7.78         8.38         8.66         8.00         7.35         8.58 
+aurora            #5ff2ae       13.72         7.12        10.65        10.65        12.34        13.43         9.11         5.45        12.03 
+neon              #dcff2e       17.97         9.88        16.03        16.03        17.35        17.65        13.73         8.53        17.04 

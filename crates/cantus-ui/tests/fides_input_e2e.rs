@@ -419,7 +419,23 @@ fn fides_s_key_is_a_cable_on_the_desk_and_a_row_of_the_inspector() {
         .copied()
         .unwrap_or_else(|| panic!("no key cable: {:?}", r.app.mixer.cables()));
     assert_eq!(format!("{:?}", cable.kind), "Key", "drawn as a key");
-    // The inspector: Receives names the key.
+    // The inspector: Receives names the key. Round 51's card (board 5): Receives is a tile
+    // that says who feeds the strip («Source ← key»); a click opens it on its rows.
+    let key = cantus_ui::i18n::t("inspector51.key");
+    assert!(
+        texts
+            .iter()
+            .any(|(t, _)| t.ends_with(&format!("\u{2190} {key}"))),
+        "the Receives tile names the key: {texts:?}"
+    );
+    let band = cantus_ui::i18n::t("routing.receives.band");
+    let tile = texts
+        .iter()
+        .find(|(t, _)| *t == band)
+        .map(|(_, r)| r.center())
+        .expect("the Receives tile");
+    r.click(tile);
+    let texts = r.frames(4);
     let want = format!("{name}, input ← key");
     assert!(
         texts.iter().any(|(t, _)| *t == want),

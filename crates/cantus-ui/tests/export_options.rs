@@ -72,7 +72,13 @@ impl Ui {
         self.run(vec![]);
     }
 
-    fn rect(&self, name: &str) -> Rect {
+    fn rect(&mut self, name: &str) -> Rect {
+        // r51:panels — the rows seldom touched are folded under «Details»: a person opens it.
+        if export_dialog::geo(&self.ctx, name).is_none() {
+            if let Some(d) = export_dialog::geo(&self.ctx, "details") {
+                self.click_at(d.center());
+            }
+        }
         export_dialog::geo(&self.ctx, name).unwrap_or_else(|| {
             panic!(
                 "{name} was not drawn; drawn: {:?}",

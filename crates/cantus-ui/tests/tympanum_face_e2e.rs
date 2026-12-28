@@ -227,8 +227,9 @@ const KIT_CONTROLS: &[&str] = &[
     "Open",
     "Kick on C2",
     "Snare on D2",
-    "Hi-hat on F#2",
-    "Ride on D#3",
+    // Round 51: note names carry the signs (♯ ♭, the editors' formatter).
+    "Hi-hat on F\u{266f}2",
+    "Ride on D\u{266f}3",
     "Centre on D2",
     "A kit Cantus models",
     "A kit recorded",

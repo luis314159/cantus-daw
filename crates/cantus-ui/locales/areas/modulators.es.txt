@@ -15,6 +15,7 @@ mods.name.numbered = {kind} {n}
 # La sección en el inspector.
 mods.band.track = Moduladores
 mods.band.strip = Moduladores del canal
+mods.band.strip.short = Mod. del canal
 mods.band.master = Moduladores del máster
 mods.empty = Añadir un modulador…
 mods.handle = Arrástralo a cualquier perilla para modularla

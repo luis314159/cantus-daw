@@ -32,7 +32,7 @@ fn with_unda() -> (Project, TrackId) {
     (p, id)
 }
 
-const LOOKS: [&str; 9] = [
+const LOOKS: [&str; 11] = [
     "slate_night",
     "slate_paper",
     "slate",
@@ -41,6 +41,8 @@ const LOOKS: [&str; 9] = [
     "lagoon",
     "print",
     "violet_paper",
+    "vitral",
+    "talavera",
     "contrast_light",
 ];
 

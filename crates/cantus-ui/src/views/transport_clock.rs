@@ -11,7 +11,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
 use crate::kit::text::{self, Role, Text};
-use crate::kit::with_brush;
+use crate::kit::{with_brush, Brush};
 use crate::views;
 use crate::views::owner_look::ClockFace;
 use cantus_core::{Ticks, TimeSignature};
@@ -100,6 +100,44 @@ const GLASS_PAD: f32 = 5.0;
 
 /// The legends' size: a superscript in the glass, under the time.
 const LEGEND_PX: f32 = 6.5;
+
+/// The foot of the glass's legend, points from the bar's top at 100 %.
+const LEGEND_FOOT: f32 = 10.5;
+
+/// r51:theme — the clear glass kept over and under the position's figures, at 100 %.
+const CLEAR: f32 = 3.0;
+
+/// r51:theme — how figures `tall` points high stand between the legend's foot (`over`) and
+/// the glass's (`under`): how much smaller they are set to keep `clear` on both sides (1 when
+/// they fit), and where their foot is — centred, on a whole pixel, never in the clear band.
+fn stand(over: f32, under: f32, tall: f32, clear: f32, ppp: f32) -> (f32, f32) {
+    let scale = ((under - over - 2.0 * clear) / tall.max(1e-3)).clamp(0.1, 1.0);
+    let foot = 0.5 * (over + under + tall * scale);
+    let lowest = ((under - clear) * ppp + 1e-2).floor();
+    (scale, (foot * ppp).round().min(lowest) / ppp)
+}
+
+/// Figures `w` between `x0` and `x1` with the foot of their ink at `foot`, in `role` at `tk`.
+#[allow(clippy::too_many_arguments)]
+fn figures(
+    b: &mut Brush,
+    (x0, x1): (f32, f32),
+    foot: f32,
+    w: &str,
+    (role, tk): (Role, f32),
+    ink: Color32,
+    right: bool,
+) {
+    let (_, under, line) = text::figures_ink(b.ctx(), role, tk);
+    let top = foot - under;
+    let r = Rect::from_min_max(Pos2::new(x0, top), Pos2::new(x1, top + line));
+    let align = if right {
+        Align2::RIGHT_TOP
+    } else {
+        Align2::LEFT_TOP
+    };
+    let _ = text::paint(b, r, &Text::new(w, role, ink).align(align), tk);
+}
 
 /// The glass's inner width: the position's, or its legend's where that is wider.
 fn glass_inner(ctx: &egui::Context, s: &Style, bw: f32, tw: f32) -> f32 {
@@ -227,14 +265,19 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
             } else {
                 fit(ink3(s), 4.5)
             };
-            // The digits a point and a half lower than before, under the superscript.
-            let base = r.center().y - 22.0 * k + 35.5 * k;
+            // r51:theme — the digits centred by their ink between the superscript's foot and
+            // the glass's, a little smaller where a face is too tall for the clear glass kept
+            // under them (they stood on the glass's edge: placed by the line's box).
+            let over = r.center().y + (LEGEND_FOOT - 22.0) * k;
+            let under = b.snap(glass_r.bottom());
+            let ppp = b.ppp();
             if face == ClockFace::Segments {
                 // Segments: bar.beat 22 tall set right in its room, the ticks 12 after it;
                 // the unlit segments a ghost of the ink on the glass.
+                let (scale, base) = stand(over, under, 22.0 * k, CLEAR * k, ppp);
                 let ghost =
                     crate::kit::color::mix(glass, s.t.text, if s.t.dark { 0.07 } else { 0.09 });
-                let (h, hs) = (22.0 * k, 12.0 * k);
+                let (h, hs) = (22.0 * k * scale, 12.0 * k);
                 let w = crate::kit::lcd::width(big, h);
                 let start = (x0 + bw - w).max(x0);
                 crate::kit::lcd::paint(b, start, base, h, big, ink, ghost, s);
@@ -242,43 +285,24 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
             } else {
                 // Bar.beat set right in its widest room, so the ticks never move; a position
                 // longer than the room (bar 1 000 on) steps down a size rather than be cut.
-                let br = on_baseline(r, x0, x0 + bw, 35.5, 30.0, s);
                 let fits = text::measure(b.ctx(), &Text::new(big, Role::Display, ink), s.tk()).x
                     <= bw + 0.5;
-                if fits {
-                    let _ = text::paint(
-                        b,
-                        br,
-                        &Text::new(big, Role::Display, ink).align(Align2::RIGHT_BOTTOM),
-                        s.tk(),
-                    );
-                } else {
-                    let br = on_baseline(r, x0, x0 + bw, 35.5, 18.0, s);
-                    let _ = text::paint(
-                        b,
-                        br,
-                        &Text::new(big, Role::Hero, ink).align(Align2::RIGHT_BOTTOM),
-                        s.tk(),
-                    );
-                }
-                let tr = on_baseline(r, x0 + bw, x0 + bw + tw + 2.0 * k, 35.5, TICKS_PX, s);
-                p::words(
-                    b,
-                    tr,
-                    small,
-                    Role::Hero,
-                    TICKS_PX,
-                    ti,
-                    Align2::LEFT_BOTTOM,
-                    s,
-                );
+                let role = if fits { Role::Display } else { Role::Hero };
+                let (top, foot, _) = text::figures_ink(b.ctx(), role, s.tk());
+                let (scale, base) = stand(over, under, foot - top, CLEAR * k, ppp);
+                let set = (role, s.tk() * scale);
+                figures(b, (x0, x0 + bw), base, big, set, ink, true);
+                // The ticks on the same foot.
+                let to = x0 + bw + tw + 2.0 * k;
+                let set = (Role::Hero, p::at_px(s, Role::Hero, TICKS_PX));
+                figures(b, (x0 + bw, to), base, small, set, ti, false);
             }
             // The legend: a superscript in the glass's top right, over the ticks.
             let legend_r = on_baseline(
                 glass_r,
                 glass_r.left() + pad,
                 glass_r.right() - pad * 0.75,
-                10.5,
+                LEGEND_FOOT,
                 LEGEND_PX,
                 s,
             );

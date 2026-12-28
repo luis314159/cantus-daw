@@ -130,7 +130,7 @@ impl BarsDrop {
     }
 }
 
-/// A length in the song's words: "2 bars", "1 bar", "3 beats", "2.5 bars" ("2,5 compases").
+/// A length in the song's words: "2 bars", "1 bar", "3 beats", "2.5 bars".
 pub fn length_words(p: &Project, from: Ticks, to: Ticks) -> String {
     use crate::views::bars::bar_position;
     let bars = bar_position(p, to) - bar_position(p, from);
@@ -154,9 +154,9 @@ pub fn length_words(p: &Project, from: Ticks, to: Ticks) -> String {
     tf("ripple.bars", &[("n", &decimal_words(bars))])
 }
 
-/// A length's number as prose writes it: at most two decimals, no trailing zeros, and the
-/// language's decimal mark — "2.5 bars", "2,5 compases" (review mid-round 40, C-4). The
-/// readouts of values keep the point; this is a sentence.
+/// A length's number: at most two decimals, no trailing zeros — "2.5 bars", "2.5 compases".
+/// The point in every language, as every other number of the app (r51; it was the language's
+/// mark from round 40).
 pub fn decimal_words(x: f64) -> String {
     let mut s = format!("{x:.2}");
     while s.contains('.') && s.ends_with('0') {
@@ -164,9 +164,6 @@ pub fn decimal_words(x: f64) -> String {
     }
     if s.ends_with('.') {
         s.pop();
-    }
-    if crate::i18n::locale() == crate::i18n::Locale::Es {
-        s = s.replace('.', ",");
     }
     s
 }
@@ -516,16 +513,16 @@ mod tests {
         assert_eq!(back.section_drag, SectionDrag::Replace);
     }
 
-    // Review mid-round 40, C-4: a length reads as prose writes it, in each language, and the
-    // Spanish lines agree with any length.
+    // Review mid-round 40, C-4: a length drops its trailing zeros, and the Spanish lines
+    // agree with any length. (r51: with the point in Spanish too.)
     #[test]
-    fn lengths_read_as_prose_and_the_spanish_lines_agree() {
+    fn lengths_drop_their_zeros_and_the_spanish_lines_agree() {
         use crate::i18n::{set_thread_locale, Locale};
         set_thread_locale(Locale::Es);
-        assert_eq!(decimal_words(2.5), "2,5");
-        assert_eq!(decimal_words(2.25), "2,25");
+        assert_eq!(decimal_words(2.5), "2.5");
+        assert_eq!(decimal_words(2.25), "2.25");
         assert_eq!(decimal_words(2.0), "2");
-        assert_eq!(decimal_words(0.126), "0,13");
+        assert_eq!(decimal_words(0.126), "0.13");
         let one = tf(
             "ripple.status.inserted",
             &[("len", &t("ripple.one_bar")), ("at", &"5.1")],

@@ -19,6 +19,7 @@ use crate::comping;
 use crate::kit::color::{mix, shade, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::Item;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, led, Brush, Fill, Style, Tok};
 use crate::record_pass::max_lane;
@@ -328,7 +329,7 @@ pub(super) fn input(
         }
         egui::Popup::context_menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| lane_menu(app, ui, tid, lane));
+            .show_fit(|ui| lane_menu(app, ui, tid, lane));
     }
 }
 
@@ -489,7 +490,7 @@ pub(super) fn header_input(
         }
         egui::Popup::context_menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| lane_menu(app, ui, tid, lane));
+            .show_fit(|ui| lane_menu(app, ui, tid, lane));
         if lane == 1 {
             // The comp's chip, over the header (ADR 0058).
             let face = Rect::from_min_max(

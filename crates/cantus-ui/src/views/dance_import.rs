@@ -8,6 +8,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::glyph::Glyph;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::widgets::{menu_field, menu_list, segmented};
 use crate::kit::{with_brush, Fill, Style};
@@ -93,15 +94,25 @@ pub fn show(app: &mut CantusApp, ctx: &Context) {
             if crate::kit::dialog::head(ui, head, &s, Glyph::StarFilled, title_key) {
                 act = Some(false);
             }
+            // r51:panels — board 11: what *Use* does, in one sentence, under the title; the
+            // footer at the foot (Esc at the left, Cancel and Use at the right).
+            let lead = Rect::from_min_max(
+                pos2(rect.left() + PAD * k, head.bottom() + 6.0 * k),
+                pos2(rect.right() - PAD * k, head.bottom() + 26.0 * k),
+            );
+            lead_line(ui, card, lead, &s);
             let foot = Rect::from_min_max(
-                pos2(rect.left() + PAD * k, rect.bottom() - 50.0 * k),
-                pos2(rect.right() - PAD * k, rect.bottom() - 14.0 * k),
+                pos2(
+                    rect.left() + PAD * k,
+                    rect.bottom() - 14.0 * k - s.s(crate::kit::dialog::HEIGHT) - 26.0 * k,
+                ),
+                pos2(rect.right() - PAD * k, rect.bottom()),
             );
             let left = Rect::from_min_max(
-                pos2(rect.left() + PAD * k, head.bottom() + 12.0 * k),
+                pos2(rect.left() + PAD * k, lead.bottom() + 8.0 * k),
                 pos2(
                     rect.left() + (PAD + LEFT).min(size.x / k * 0.42) * k,
-                    foot.top() - 10.0 * k,
+                    foot.top() + 16.0 * k,
                 ),
             );
             let right = Rect::from_min_max(
@@ -141,7 +152,7 @@ pub fn show(app: &mut CantusApp, ctx: &Context) {
                     moves(ui, card, &s);
                     playback(ui, card, &s);
                 });
-            if let Some(a) = footer(ui, card, foot, &s) {
+            if let Some(a) = footer(ui, card, foot, rect) {
                 act = Some(a);
             }
         });
@@ -522,7 +533,7 @@ fn pick<T: Copy + PartialEq>(field: &Response, options: &[(T, String)], current:
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             ui.ctx().set_sublayer(layer(), ui.layer_id());
             let items: Vec<Item<'_>> = options
                 .iter()
@@ -551,9 +562,8 @@ fn pick<T: Copy + PartialEq>(field: &Response, options: &[(T, String)], current:
 
 /// The footer: what *Use* does, and the buttons. `Some(true)` to use, `Some(false)` to
 /// close.
-fn footer(ui: &mut Ui, card: &Card, rect: Rect, s: &Style) -> Option<bool> {
-    let k = s.k;
-    let mut act = None;
+/// The sentence under the title: what *Use* (or *Save*) will do, or that the file is copying.
+fn lead_line(ui: &Ui, card: &Card, rect: Rect, s: &Style) {
     let words = if card.busy() {
         t("dance_import.foot.copying")
     } else if card.edit.is_some() {
@@ -561,38 +571,48 @@ fn footer(ui: &mut Ui, card: &Card, rect: Rect, s: &Style) -> Option<bool> {
     } else {
         t("dance_import.foot.use")
     };
-    let note = Rect::from_min_max(rect.min, pos2(rect.right() - 260.0 * k, rect.bottom()));
     with_brush(ui.painter(), |b| {
         let tx = Text::new(&words, Role::Label, s.t.text_dim)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));
-        let _ = text::paint(b, note, &tx, s.tk());
+        let _ = text::paint(b, rect, &tx, s.tk());
     });
-    let buttons = Rect::from_min_max(pos2(rect.right() - 260.0 * k, rect.top()), rect.max);
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(buttons));
-    form::buttons(&mut child, |ui| {
-        let label = if card.edit.is_some() {
-            t("dance_import.save")
-        } else {
-            t("dance_import.use")
-        };
-        let before = ui.cursor().min;
-        if form::button(ui, &label, true, !card.busy()) {
-            act = Some(true);
-        }
-        let r = Rect::from_two_pos(before, ui.cursor().min + vec2(0.0, 26.0 * k));
+}
+
+/// The footer (board 11): Esc at the left, Cancel and Use (or Save) at the right.
+fn footer(ui: &mut Ui, card: &Card, rect: Rect, sheet: Rect) -> Option<bool> {
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(rect)
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    child.set_clip_rect(sheet.shrink(1.0));
+    let label = if card.edit.is_some() {
+        t("dance_import.save")
+    } else {
+        t("dance_import.use")
+    };
+    let p = crate::kit::dialog_parts::footer(
+        &mut child,
+        None,
+        &t("dance_import.cancel"),
+        &label,
+        !card.busy(),
+    );
+    if let Some(r) = p.primary_rect {
         put(ui, "use", r);
-        let before = ui.cursor().min;
-        if form::button(ui, &t("dance_import.cancel"), false, true) {
-            act = Some(false);
-        }
-        put(
-            ui,
-            "cancel",
-            Rect::from_two_pos(before, ui.cursor().min + vec2(0.0, 26.0 * k)),
-        );
-    });
-    act
+    }
+    if let Some(r) = p.cancel_rect {
+        put(ui, "cancel", r);
+    }
+    // Esc is the window's to take (a list open or a field typed in keeps it).
+    if p.primary {
+        Some(true)
+    } else if p.cancel && !child.input(|i| i.key_pressed(egui::Key::Escape)) {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 /// A file that could not be read: what went wrong, in words, and what to do.
@@ -604,7 +624,7 @@ fn failed(app: &mut CantusApp, ctx: &Context) {
     let k = s.k;
     let screen = ctx.content_rect();
     veil(ctx, screen, &s);
-    let size = vec2((480.0 * k).min(screen.width() - 24.0), 160.0 * k);
+    let size = vec2((480.0 * k).min(screen.width() - 24.0), 196.0 * k); // r51:panels — the footer
     let at = pos2(
         screen.center().x - size.x * 0.5,
         screen.top() + screen.height() * 0.25,
@@ -626,7 +646,7 @@ fn failed(app: &mut CantusApp, ctx: &Context) {
             }
             let inner = Rect::from_min_max(
                 pos2(rect.left() + PAD * k, head.bottom() + 10.0 * k),
-                pos2(rect.right() - PAD * k, rect.bottom() - 14.0 * k),
+                pos2(rect.right() - PAD * k, rect.bottom()),
             );
             let mut child = ui.new_child(
                 egui::UiBuilder::new()
@@ -639,20 +659,19 @@ fn failed(app: &mut CantusApp, ctx: &Context) {
                 .unwrap_or_default();
             line(&mut child, &name, Role::Control, s.t.text, 20.0);
             prose(&mut child, &words, s.t.text_dim);
-            form::buttons(&mut child, |ui| {
-                let before = ui.cursor().min;
-                if form::button(ui, &t("dance_import.failed.choose"), true, true) {
-                    choose = true;
-                }
-                put(
-                    ui,
-                    "choose",
-                    Rect::from_two_pos(before, ui.cursor().min + vec2(0.0, 26.0 * k)),
-                );
-                if form::button(ui, &t("dance_import.cancel"), false, true) {
-                    close = true;
-                }
-            });
+            child.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer(
+                &mut child,
+                None,
+                &t("dance_import.cancel"),
+                &t("dance_import.failed.choose"),
+                true,
+            );
+            if let Some(r) = p.primary_rect {
+                put(ui, "choose", r);
+            }
+            choose |= p.primary;
+            close |= p.cancel;
         });
     ctx.move_to_top(egui::LayerId::new(
         egui::Order::Foreground,

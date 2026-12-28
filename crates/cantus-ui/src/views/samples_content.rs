@@ -960,9 +960,43 @@ fn details(app: &mut CantusApp, ui: &mut Ui, s: &Style, pack: &Pack, lang: &str)
         ),
         (pack.checked.clone(), Role::Value),
     ];
+    // r51:panels — board 11: the numbers that matter as tiles (the download, on disk, its
+    // files); the rest of the table under them.
+    {
+        use crate::kit::dialog_parts::{tiles, Tile};
+        let split = |v: &str| match v.split_once(' ') {
+            Some((n, u)) => (n.to_string(), u.to_string()),
+            None => (v.to_string(), String::new()),
+        };
+        let (dn, du) = split(&values[0].0);
+        let (on, ou) = split(&values[1].0);
+        tiles(
+            ui,
+            &[
+                Tile {
+                    value: dn,
+                    unit: du,
+                    what: t("samples.detail.download"),
+                },
+                Tile {
+                    value: on,
+                    unit: ou,
+                    what: t("samples.detail.on_disk"),
+                },
+                Tile {
+                    value: values[3].0.clone(),
+                    unit: String::new(),
+                    what: t("samples.detail.files"),
+                },
+            ],
+        );
+    }
     let lw = detail_column(ui.ctx(), s);
     let row_h = 20.0 * s.k;
-    for (key, (value, role)) in DETAIL_LABELS.into_iter().zip(values) {
+    for (i, (key, (value, role))) in DETAIL_LABELS.into_iter().zip(values).enumerate() {
+        if matches!(i, 0 | 1 | 3) {
+            continue; // in the tiles above
+        }
         let label = t(key);
         let width = ui.available_width();
         // Words (the licence's) wrap in the value column rather than being cut: the label
@@ -1012,21 +1046,27 @@ fn details(app: &mut CantusApp, ui: &mut Ui, s: &Style, pack: &Pack, lang: &str)
     if pack.needs_credit() || pack.attribution.is_some() {
         credit(app, ui, s, pack);
     }
-    form::band(ui, "samples.detail.credits");
-    for c in &pack.credits {
-        text_block(ui, s, Src::Str(&c.name), Role::Body, s.t.text, 1.0);
-        text_block(ui, s, Src::Str(&c.url), Role::Micro, s.t.text_dim, 1.0);
-    }
-    text_block(
+    crate::kit::dialog_parts::details(
         ui,
-        s,
-        Src::Str(&tf(
-            "samples.detail.licence_kept",
-            &[("file", &pack.licence_file)],
-        )),
-        Role::Micro,
-        s.t.text_dim,
-        2.0,
+        egui::Id::new(("cantus-pack-credits", pack.id.as_str())),
+        &t("panels51.dialog.packs.details"),
+        |ui| {
+            for c in &pack.credits {
+                text_block(ui, s, Src::Str(&c.name), Role::Body, s.t.text, 1.0);
+                text_block(ui, s, Src::Str(&c.url), Role::Micro, s.t.text_dim, 1.0);
+            }
+            text_block(
+                ui,
+                s,
+                Src::Str(&tf(
+                    "samples.detail.licence_kept",
+                    &[("file", &pack.licence_file)],
+                )),
+                Role::Micro,
+                s.t.text_dim,
+                2.0,
+            );
+        },
     );
     // The instruments it plays as (round 26), named before the download too.
     if !pack.instruments.is_empty() || !sounds.is_empty() {

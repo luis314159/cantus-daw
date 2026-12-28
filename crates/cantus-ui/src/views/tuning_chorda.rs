@@ -15,6 +15,7 @@ use super::{words, Target};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::widgets::{menu_field, menu_list, segmented, MenuField};
 use crate::kit::{with_brush, Style};
@@ -821,7 +822,7 @@ fn preset_list(field: &egui::Response, now: Option<&'static Preset>) -> Option<P
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             let files = user_files();
             let names: Vec<String> = files
                 .iter()
@@ -886,7 +887,7 @@ fn key_list(field: &egui::Response, options: &[(u8, String)], current: u8) -> Op
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             let items: Vec<Item<'_>> = options
                 .iter()
                 .map(|(v, l)| Item::Action {

@@ -460,6 +460,29 @@ pub fn measure_face(ctx: &Context, text: &Text<'_>, k: f32, face: Face) -> Vec2 
     })
 }
 
+/// r51:theme — where the figures' ink lies in a line set in `role` at `k`: the top of the
+/// tallest and their foot, from the line's top, and the line's height. A line's box says
+/// little of it (a face's ascent and descent are its own), and figures set large in a glass
+/// are placed by what is seen.
+pub fn figures_ink(ctx: &Context, role: Role, k: f32) -> (f32, f32, f32) {
+    crate::design::role::set_pixels_per_point(ctx.pixels_per_point());
+    let ppp = ctx.pixels_per_point();
+    let g = cache::with(ctx, |c| {
+        let key = cache::key(("figures-ink", role, k.to_bits(), ppp.to_bits()));
+        c.galley(ctx, key, || job("0123456789", role, k, Face::ROLE))
+    });
+    let (mut top, mut foot) = (f32::MAX, f32::MIN);
+    for row in &g.rows {
+        for gl in &row.row.glyphs {
+            // As epaint sets it: the glyph's picture on whole pixels.
+            let y = ((gl.pos.y + gl.uv_rect.offset.y) * ppp).round() / ppp + row.pos.y;
+            top = top.min(y);
+            foot = foot.max(y + gl.uv_rect.size.y);
+        }
+    }
+    (top, foot, g.size().y)
+}
+
 /// Every kit text cut on this thread while a probe runs (round 39, ADR 0109): what it
 /// says whole, what was painted, where, and how it was cut — elided with "…", or not
 /// painted at all (a box too small for an ellipsis, or too short for the line). A test
@@ -678,6 +701,36 @@ pub fn paint_face(
     brush.text(pos, g, text.color, 0.0);
     Some(Painted {
         rect: Rect::from_min_size(pos, size),
+        shortened,
+    })
+}
+
+/// r51:panels — `text` set along a line that starts at `foot` and rises at `angle` radians
+/// from the horizontal (the routing matrix's column names at 60°, board 9), at most `len`
+/// long (shortened by its policy). The line runs through the middle of the letters.
+pub fn paint_along(
+    brush: &mut Brush,
+    foot: Pos2,
+    len: f32,
+    angle: f32,
+    text: &Text<'_>,
+    k: f32,
+) -> Option<Painted> {
+    let (g, shortened) = brush.with_cache(|ctx, c| fit_face(ctx, c, text, k, len, Face::ROLE))?;
+    let size = g.size();
+    // egui turns a galley round its top left by `rot` (clockwise for positive y down): a
+    // rise is a negative turn.
+    let rot = -angle;
+    let (sin, cos) = rot.sin_cos();
+    let half = size.y * 0.5;
+    // The top left sits half the letters' height off the line, across it.
+    let pos = foot + Vec2::new(sin * half, -cos * half);
+    let along = Vec2::new(cos, sin) * size.x;
+    let across = Vec2::new(-sin, cos) * size.y;
+    let painted = Rect::from_points(&[pos, pos + along, pos + across, pos + along + across]);
+    brush.text(pos, g, text.color, rot);
+    Some(Painted {
+        rect: painted,
         shortened,
     })
 }

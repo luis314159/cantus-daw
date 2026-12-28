@@ -281,13 +281,16 @@ fn cables_are_the_selected_strips_way_out_by_default() {
         .count();
     let n = usize::from(k.output.is_some()) + k.sends.len() + keys;
     assert!(n >= 3, "out, a send and a key: {n}");
+    let out = k.output.map_or_else(
+        || cantus_ui::i18n::t("mixer.look.master"),
+        |o| p.strip(o).map_or(String::new(), |s| s.name.clone()),
+    );
     // The kick chosen: its way out, every kind of it, and nothing else.
     r.app.select_strip(kick);
     let text = r.frames(3);
-    assert!(
-        text.contains(&format!("{n} routes")),
-        "under the kick: {text}"
-    );
+    // r51:desk — the route says where the strip goes, its sends listed above it (board
+    // «Calma que se lee»; was «3 routes»).
+    assert!(text.contains(&out), "under the kick, «{out}»: {text}");
     assert!(
         text.contains("\u{2192} send") && text.contains("\u{2192} key"),
         "tagged: {text}"

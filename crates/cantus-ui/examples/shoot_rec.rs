@@ -3,7 +3,8 @@
 //! being recorded in red with its live waveform, the record options, the inspector's
 //! input rows and the desk's record dots.
 //!
-//! `cargo run -p cantus-ui --example shoot_rec -- <out-dir> [filter…]`
+//! `cargo run -p cantus-ui --example shoot_rec -- <out-dir> [--zoom=2] [filter…]` (r51: a
+//! zoom shoots the same 1 920 × 1 080 pixels at that interface scale, `-200` in the name)
 //!
 //! Writes `rec-arrangement-<theme>.png` (the arrangement alone, 1280 × 720),
 //! `rec-window-<theme>.png` (the whole window, 1920 × 1080, the record options open) and
@@ -135,7 +136,16 @@ fn setup(app: &mut CantusApp) {
 fn main() {
     let mut args = std::env::args().skip(1);
     let dir = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
-    let filters: Vec<String> = args.collect();
+    let (zooms, filters): (Vec<String>, Vec<String>) = args.partition(|a| a.starts_with("--zoom="));
+    let zoom: f32 = zooms
+        .last()
+        .and_then(|z| z.trim_start_matches("--zoom=").parse().ok())
+        .unwrap_or(1.0);
+    let scale = if zoom == 1.0 {
+        String::new()
+    } else {
+        format!("-{}", (zoom * 100.0).round() as u32)
+    };
     std::fs::create_dir_all(&dir).expect("output dir");
     let keep = |name: &str| filters.iter().all(|f| name.contains(f.as_str()));
     for (theme, dark) in [("slate", true), ("paper", false)] {
@@ -180,7 +190,7 @@ fn main() {
                 }
                 app.rec.dropped = 9_600;
             }
-            let path = dir.join(format!("{name}.png"));
+            let path = dir.join(format!("{name}{scale}.png"));
             if what == "arrangement" {
                 raster::shoot(
                     &ctx,
@@ -200,8 +210,8 @@ fn main() {
                 }
                 raster::shoot(
                     &ctx,
-                    egui::vec2(1920.0, 1080.0),
-                    1.0,
+                    egui::vec2(1920.0 / zoom, 1080.0 / zoom),
+                    zoom,
                     6,
                     Some(&path),
                     |root| app.frame(root),

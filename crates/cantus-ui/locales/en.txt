@@ -311,6 +311,8 @@ action.tool-slice = Slice tool
 action.tool-playback = Play tool
 action.tool-zoom = Zoom tool
 action.grid-triplets = Triplet grid
+action.toggle-snap = Snap
+action.toggle-follow = Follow the playhead
 action.toggle-typing-piano = Typing keyboard plays notes
 keymap.mouse = Mouse and wheel
 

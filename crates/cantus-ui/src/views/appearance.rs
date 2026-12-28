@@ -8,8 +8,11 @@
 //! - **Colours**: all 61 named tokens, searchable, grouped, each with its reset; reset per
 //!   group; and "Pick an element": click anything in the interface to list the tokens it is
 //!   painted with, ready to recolour.
-//! - **Themes and logo**: save, duplicate, delete, share (export) and import themes; A/B
-//!   compare; the logo (1–10) and its tint (Original / Theme).
+//! - **Themes**: save, duplicate, delete, share (export) and import themes; A/B compare;
+//!   the faders' cap and the desk's knob.
+//! - **Logo and icon** (round 51, R3): the logo (1–10) and its tint, the taskbar icon's
+//!   colour, and the user's own logo, with a preview at the taskbar's sizes and on the
+//!   splash (`appearance_logo.rs`).
 //!
 //! Every change goes through [`change`]: it applies at once, pushes one undo step per
 //! gesture (a knob dragged is one step, not a hundred), and is written to
@@ -33,6 +36,8 @@ pub enum Tab {
     Look,
     Colours,
     Themes,
+    /// r51:panels — the logo, the taskbar icon's colour and the user's own logo, together.
+    Logo,
 }
 
 /// The page's own state.
@@ -61,11 +66,18 @@ pub struct Page {
     /// Changed since the file was last written.
     dirty: bool,
     /// The logo the splash's cache holds (and the theme generation, for a tinted one).
-    pub remembered: Option<(crate::kit::logo::LogoChoice, u64)>,
+    pub remembered: Option<(crate::kit::logo::LogoChoice, u64, Option<u64>)>,
     /// The icon's colour picker is open, here (round 25).
     pub icon_picker: Option<Pos2>,
     /// The shipped themes' tokens, worked out once for their previews.
     pub previews: Vec<(String, crate::kit::Tokens)>,
+    /// r51:panels — a picture the user chose for their own logo, being checked on a worker.
+    pub logo_job: Option<crate::kit::logo_own::Job>,
+    /// What the last own-logo upload said, and whether it was a refusal.
+    pub logo_message: Option<(String, bool)>,
+    /// The file the next *Upload image…* takes in place of the system's dialog (tests, the
+    /// shooters).
+    pub next_pick: Option<std::path::PathBuf>,
 }
 
 /// How many steps of the look the page can undo.
@@ -130,7 +142,8 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
     let mut open = app.show_theme_editor;
     let s = Style::current();
     let screen = ctx.content_rect();
-    let size = Vec2::new(600.0, 680.0).min(screen.size() - Vec2::new(40.0, 100.0));
+    // r51:panels — wide enough for the knobs beside the window's miniature (board 8).
+    let size = Vec2::new(900.0, 700.0).min(screen.size() - Vec2::new(40.0, 100.0));
     egui::Window::new("cantus-appearance")
         .id(Id::new("cantus-appearance"))
         .title_bar(false)
@@ -185,11 +198,12 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
                 Src::Key("workspace.appearance.tab.look"),
                 Src::Key("workspace.appearance.tab.colours"),
                 Src::Key("workspace.appearance.tab.themes"),
+                Src::Key("workspace.appearance.tab.logo"),
             ];
             if crate::kit::widgets::segmented(&mut child, &mut sel, &labels, "", tabs.width() / s.k)
                 .changed()
             {
-                app.appearance_page.tab = [Tab::Look, Tab::Colours, Tab::Themes][sel];
+                app.appearance_page.tab = [Tab::Look, Tab::Colours, Tab::Themes, Tab::Logo][sel];
             }
             let body = Rect::from_min_max(
                 Pos2::new(rect.left() + 12.0 * s.k, tabs.bottom() + 8.0 * s.k),
@@ -202,15 +216,19 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
                 .show(&mut child, |ui| {
                     ui.set_width(body.width() - 14.0 * s.k);
                     ui.spacing_mut().item_spacing = Vec2::new(8.0 * s.k, 6.0 * s.k);
-                    match app.appearance_page.tab {
+                    // r51:panels — the page's words after its shapes: two draw calls for the
+                    // page, not one per knob and chip.
+                    crate::kit::brush::words_last(|| match app.appearance_page.tab {
                         Tab::Look => panels::look(app, ui),
                         Tab::Colours => panels::colours(app, ui),
                         Tab::Themes => panels::themes(app, ui),
-                    }
+                        Tab::Logo => super::appearance_logo::tab(app, ui),
+                    });
                 });
         });
     panels::popups(app, ctx);
     super::appearance_look::popups(app, ctx);
+    super::appearance_logo::poll(app, ctx);
     // The end of a gesture: one undo step is closed, and the file is written.
     if !ctx.input(|i| i.pointer.any_down()) {
         app.appearance_page.gesture = false;

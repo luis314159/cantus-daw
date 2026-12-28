@@ -2,8 +2,9 @@
 //! headers, the band between strips and tracks, and the corner.
 //!
 //! **What a cell shows** (design §5, the kinds told apart by shape, not only colour):
-//! an empty cell is a sunken well; a refused one is hatched (a loop) or faded (no room);
-//! the strip's own cell is a diagonal with no well; an output is a filled dot in the
+//! an empty cell is a dark well; a refused one (a loop, or the strip's own cell) holds a
+//! faint dot — round 51's board 9: the hatching was the noisiest thing on the page — and one
+//! with no room is faded; an output is a filled dot in the
 //! source's colour; a send is a ring with its level as an arc — the ring in the sends'
 //! hue when post-fader and in the pre-fader hue when pre (`kit::tap::function`, with a
 //! mark in the ring's open foot), faded
@@ -41,6 +42,9 @@ const HEAD_TOKENS: &[Tok] = &[
     Tok::Selection,
 ];
 
+/// The column names' rise (board 9: 60°).
+pub const NAME_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
+
 /// A row's or column's colour on a chip, clamped to the safe band.
 fn chip(c: Option<cantus_core::Color>, s: &Style) -> Option<Color32> {
     c.map(|c| crate::kit::color::track_mark(crate::theme::track_color(c), &s.t))
@@ -65,7 +69,8 @@ pub fn body(
         egui::vec2(content.x, content.y),
     )
     .intersect(geo.body);
-    b.rect(b.snap_rect(grid), Fill::Solid(s.t.ink));
+    // r51:panels — the panel shows between the cells as the grid's lines (board 9).
+    b.rect(b.snap_rect(grid), Fill::Solid(s.t.panel));
     let (rows, cols) = geo.visible();
     let px = b.px();
     let copy = match v.gesture {
@@ -76,7 +81,11 @@ pub fn body(
         let color = chip(g.row_heads[r].color, s).unwrap_or(s.t.text_dim);
         for c in cols.clone() {
             let rect = geo.cell_rect(r, c);
-            let cross = hover.is_some_and(|(hr, hc)| hr == r || hc == c);
+            let cross = match hover {
+                Some((hr, hc)) if hr == r && hc == c => 2,
+                Some((hr, hc)) if hr == r || hc == c => 1,
+                _ => 0,
+            };
             let preview = copy.is_some_and(|(cc, a, z)| cc == c && r >= a && r <= z);
             cell(b, g, r, c, rect, color, cross, preview, s);
         }
@@ -122,7 +131,7 @@ fn cell(
     c: usize,
     rect: Rect,
     color: Color32,
-    cross: bool,
+    cross: u8,
     preview: bool,
     s: &Style,
 ) {
@@ -132,35 +141,23 @@ fn cell(
     let radius = s.r(2.0);
     let center = rect.center();
     let size = rect.width();
-    if x.itself {
-        b.segment(
-            inner.left_bottom(),
-            inner.right_top(),
-            px,
-            s.t.grid_strong,
-            false,
-        );
-        return;
-    }
-    let mut well = if cross {
-        shade(s.t.well, if s.t.dark { 0.05 } else { -0.04 })
-    } else {
-        s.t.well
-    };
+    let mut well = cell_ground(s);
     if x.refused == Some(Refused::NoRoom) {
         well = with_alpha(well, 0.45);
     }
     b.rrect(inner, radius, Fill::Solid(well));
-    if x.refused == Some(Refused::Loop) {
-        // Hatched: refused, with the reason in the hint bar.
-        let hatch = with_alpha(s.t.text_dim, 0.3);
-        let w = inner.width();
-        for k in [0.25f32, 0.5, 0.75] {
-            let d = w * k * 2.0;
-            let a = pos2(inner.left() + (d - w).max(0.0), inner.bottom() - d.min(w));
-            let z = pos2(inner.left() + d.min(w), inner.bottom() - (d - w).max(0.0));
-            b.segment(a, z, px, hatch, false);
+    if cross > 0 {
+        // The crosshair: the hovered row and column lit, the cell itself more.
+        let a = if cross == 2 { 0.30 } else { 0.13 };
+        b.rrect(inner, radius, Fill::Solid(with_alpha(s.t.highlight, a)));
+    }
+    if x.itself || x.refused == Some(Refused::Loop) {
+        // Not possible (itself, or a loop): a faint dot; the reason is in the footer.
+        b.dot(center, (size * 0.08).max(px), impossible(s));
+        if preview {
+            b.rrect_stroke(inner, radius, px * 1.5, s.t.highlight);
         }
+        return;
     }
     let is_track = matches!(g.rows[r], Row::Track(_));
     if is_track {
@@ -238,6 +235,16 @@ fn cell(
     }
 }
 
+/// A cell's well (board 9: the ink, a step off the panel between them).
+pub fn cell_ground(s: &Style) -> Color32 {
+    s.t.ink
+}
+
+/// The faint dot of a cell that cannot take a route.
+pub fn impossible(s: &Style) -> Color32 {
+    s.t.placeholder
+}
+
 /// A small diamond in the source hue at a cell's lower left: an insert of the column
 /// hears the row's notes.
 fn note_mark(b: &mut Brush, inner: Rect, s: &Style) {
@@ -276,6 +283,13 @@ pub fn row_heads(
             pos2(geo.row_head.right(), top + geo.cell),
         );
         let lit = hover.is_some_and(|(h, _)| h == r) || focus.is_some_and(|(f, _)| f == r);
+        if lit {
+            // r51:panels — the crosshair's row, lit across its head too (board 9).
+            b.rect(
+                b.snap_rect(row),
+                Fill::Solid(with_alpha(s.t.highlight, 0.10)),
+            );
+        }
         let head = &g.row_heads[r];
         let num = b.snap_rect(Rect::from_min_max(
             pos2(row.left() + s.s(4.0), row.top() + px),
@@ -288,20 +302,10 @@ pub fn row_heads(
             .policy(Policy::Elide(Elide::End));
         let _ = text::paint(b, num, &t, s.tk());
         let name = Rect::from_min_max(pos2(num.right() + s.s(6.0), row.top()), row.max);
-        let ink = if lit { s.t.text } else { s.t.text_dim };
-        let t = Text::new(&head.name, Role::Body, ink)
+        let t = Text::new(&head.name, Role::Body, s.t.text)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::Middle));
         let _ = text::paint(b, name.shrink2(egui::vec2(s.s(2.0), 0.0)), &t, s.tk());
-        if lit {
-            b.rect(
-                b.snap_rect(Rect::from_min_max(
-                    pos2(row.right() - s.s(3.0), row.top()),
-                    row.max,
-                )),
-                Fill::Solid(s.t.selection),
-            );
-        }
     }
     if geo.band > 0.0 {
         let band = geo.band_rect();
@@ -321,7 +325,7 @@ pub fn row_heads(
             px,
             s.t.grid_bar,
         );
-        let t = Text::key("matrix.tracks", Role::Section, s.t.text_dim)
+        let t = Text::key("matrix.tracks", Role::Section, s.t.text)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));
         let _ = text::paint(b, band.shrink2(egui::vec2(s.s(8.0), 0.0)), &t, s.tk());
@@ -374,24 +378,14 @@ pub fn col_heads(
         };
         let t = Text::new(label, Role::Micro, on_fill(fill)).policy(Policy::Elide(Elide::End));
         let _ = text::paint(b, num, &t, s.tk());
-        let name = Rect::from_min_max(
-            pos2(col.left(), col.top() + s.s(4.0)),
-            pos2(col.right(), num.top() - s.s(4.0)),
-        );
-        let ink = if lit { s.t.text } else { s.t.text_dim };
-        let t = Text::new(&head.name, Role::Label, ink)
-            .align(Align2::CENTER_BOTTOM)
-            .policy(Policy::Rotate90(Elide::Middle));
-        let _ = text::paint(b, name, &t, s.tk());
-        if lit {
-            b.rect(
-                b.snap_rect(Rect::from_min_max(
-                    pos2(col.left(), col.bottom() - s.s(2.0)),
-                    col.max,
-                )),
-                Fill::Solid(s.t.selection),
-            );
-        }
+        // r51:panels — the name at 60°, read without turning the head (board 9); the
+        // crosshair's column in the highlight.
+        let rise = num.top() - s.s(6.0) - (geo.col_head.top() + s.s(4.0));
+        let len = rise / NAME_ANGLE.sin();
+        let ink = if lit { s.t.highlight } else { s.t.text };
+        let t = Text::new(&head.name, Role::Label, ink).policy(Policy::Elide(Elide::Middle));
+        let foot = pos2(col.center().x - s.s(2.0), num.top() - s.s(6.0));
+        let _ = text::paint_along(b, foot, len, NAME_ANGLE, &t, s.tk());
         if g.divider_before(c) {
             let x = b.snap_mid(left);
             b.vline(
@@ -413,31 +407,39 @@ pub fn col_heads(
 }
 
 /// The corner over the row headers: which way the routes run ("From ↓ · To →").
-pub fn corner(b: &mut Brush, rect: Rect, s: &Style) {
+pub fn corner(b: &mut Brush, rect: Rect, tracks: bool, s: &Style) {
     b.register(
         rect,
         "routing_corner",
-        &[Tok::Panel, Tok::TextDim, Tok::GridBar],
+        &[Tok::Panel, Tok::Text, Tok::TextDim, Tok::GridBar],
         &[],
     );
     b.rect(b.snap_rect(rect), Fill::Solid(s.t.panel));
     let pad = s.s(8.0);
+    // r51:panels — «To →» beside the names' feet, the strips block's title over its rows.
+    // r51:window — the title of the block at the body's top, so in a short pane scrolled
+    // to the tracks the corner names them (a frozen header's title, never a stale one).
     let to = Rect::from_min_max(
-        pos2(rect.left() + pad, rect.top() + pad),
-        pos2(rect.right() - pad, rect.top() + pad + s.s(16.0)),
+        pos2(rect.left() + pad, rect.bottom() - s.s(48.0)),
+        pos2(rect.right() - s.s(4.0), rect.bottom() - s.s(30.0)),
     );
-    let from = Rect::from_min_max(
-        pos2(rect.left() + pad, rect.bottom() - pad - s.s(16.0)),
-        pos2(rect.right() - pad, rect.bottom() - pad),
+    let block = Rect::from_min_max(
+        pos2(rect.left() + pad, rect.bottom() - s.s(22.0)),
+        pos2(rect.right() - pad, rect.bottom() - s.s(2.0)),
     );
-    let t = Text::key("matrix.to", Role::Section, s.t.text_dim)
+    let t = Text::key("matrix.to", Role::Label, s.t.text_dim)
         .align(Align2::RIGHT_CENTER)
         .policy(Policy::Elide(Elide::End));
     let _ = text::paint(b, to, &t, s.tk());
-    let t = Text::key("matrix.from", Role::Section, s.t.text_dim)
+    let title = if tracks {
+        "matrix.tracks"
+    } else {
+        "panels51.matrix.strips"
+    };
+    let t = Text::key(title, Role::Section, s.t.text)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
-    let _ = text::paint(b, from, &t, s.tk());
+    let _ = text::paint(b, block, &t, s.tk());
     let px = b.px();
     b.hline(
         rect.left(),

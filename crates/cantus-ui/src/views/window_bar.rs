@@ -47,7 +47,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, i: usize) {
     ui.allocate_rect(rect, Sense::hover());
     with_brush(ui.painter(), |b| {
         let r = b.snap_rect(rect);
-        b.rect(r, Fill::Solid(s.t.toolbar));
+        b.rect(r, Fill::Solid(s.t.top_bar_face()));
         b.hline(
             r.left(),
             r.right(),

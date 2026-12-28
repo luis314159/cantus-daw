@@ -96,6 +96,16 @@ pub struct Theme {
     /// user made keeps its look.
     #[serde(default, skip_serializing_if = "System::is_classic")]
     pub system: System,
+    /// The still picture past the end of the song (round 51, ADR 0201), by the name of one
+    /// the program ships (`crate::theme_light`). Empty in every theme without one and
+    /// in files written before it: nothing is painted; so is a name no release ships.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub light: String,
+    /// The colours new tracks take, eight in the order of `cantus_core::Color::PALETTE`
+    /// (round 51, ADR 0201). Empty in every theme without them and in files written before
+    /// it: the program's own palette.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tracks: Vec<String>,
 }
 
 use crate::kit::logo::LogoChoice;
@@ -252,7 +262,23 @@ impl Theme {
             form: Form::default(),
             logo: LogoChoice::default(),
             system: System::CLASSIC,
+            light: String::new(),
+            tracks: Vec::new(),
         }
+    }
+
+    /// The theme's own colours for tracks, if its file gives eight that read; the program's
+    /// palette serves otherwise.
+    pub fn track_colours(&self) -> Option<cantus_core::TrackColours> {
+        if self.tracks.len() != cantus_core::Color::PALETTE.len() {
+            return None;
+        }
+        let mut out = cantus_core::Color::PALETTE;
+        for (slot, hex) in out.iter_mut().zip(&self.tracks) {
+            let c = parse_hex(hex)?;
+            *slot = cantus_core::Color::rgb(c.r(), c.g(), c.b());
+        }
+        Some(out)
     }
 
     /// This theme carrying the kit's tokens explicitly (the shipped presets do).
@@ -518,15 +544,15 @@ pub type Preset = (&'static str, fn() -> Theme);
 /// system ([`crate::theme_redrawn`]: Cantus Night and Paper, Blue Hour and Daylight, Pewter
 /// and Chalk — the FL-derived Slate and Paper renamed —, Ink & Gold and Parchment,
 /// Ultraviolet, Lagoon); the themes new in round 39 ([`crate::theme_added`]: Evergreen Night
-/// and Paper, Bordeaux, Print), and round 42's Violet Paper; and the high-contrast pair for
-/// low vision.
+/// and Paper, Bordeaux, Print), and round 42's Violet Paper; round 51's five
+/// ([`crate::theme_five`]); and the high-contrast pair for low vision.
 ///
 /// The constructors of rounds 24–38 as they were ([`cantus_night`], [`slate`], [`paper`],
 /// …, Classic's raised keys and gradients) stay in the code, named nowhere in the interface:
 /// the tests that hold the kit's machinery (the gradients, the materials, the golden
 /// sheets) draw with them, and an old `theme.json` that is exactly one of them is
 /// recognised by them ([`crate::kit::appearance::CLASSIC`]).
-pub const PRESETS: [Preset; 29] = [
+pub const PRESETS: [Preset; 34] = [
     ("theme.slate_lapis_calm", slate_lapis_calm),
     ("theme.slate_lapis_paper", slate_lapis_paper),
     ("theme.slate_lapis_grey", slate_lapis_grey),
@@ -557,6 +583,11 @@ pub const PRESETS: [Preset; 29] = [
     ("theme.print", crate::theme_added::print),
     ("theme.violet_night", crate::theme_added::violet_night),
     ("theme.violet_paper", crate::theme_added::violet_paper),
+    ("theme.vitral", crate::theme_five::vitral),
+    ("theme.obsidiana", crate::theme_five::obsidiana),
+    ("theme.talavera", crate::theme_five::talavera),
+    ("theme.aurora", crate::theme_five::aurora),
+    ("theme.neon", crate::theme_five::neon),
     ("theme.contrast", high_contrast),
     ("theme.contrast_light", high_contrast_light),
 ];

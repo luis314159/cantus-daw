@@ -403,7 +403,7 @@ pub fn add_inputs_command(app: &mut CantusApp, picks: &[TrackInput]) -> Option<C
         };
         let mut track = audio_track(app, strip, input);
         // Each its own colour, as tracks added one by one get.
-        track.color = cantus_core::Color::PALETTE[tracks_len % cantus_core::Color::PALETTE.len()];
+        track.color = app.bus.track_colour(tracks_len);
         commands.push(Command::InsertTrack {
             index: tracks_len,
             track: Box::new(track),

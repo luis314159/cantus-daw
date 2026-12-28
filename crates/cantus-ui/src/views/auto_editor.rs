@@ -19,6 +19,7 @@ use crate::i18n::t;
 use crate::icons::Icon;
 use crate::kit::color::with_alpha;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Role, Src, Text};
 use crate::kit::{self, Fill, Style, Tok};
 use cantus_core::automation::edit::{self, Lfo};
@@ -202,7 +203,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     ) {
         egui::Popup::menu(&resp)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 let items: Vec<kit::menu::Item<'_>> = Shape::ALL
                     .iter()
                     .map(|sh| kit::menu::Item::Action {
@@ -259,7 +260,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     if let Some(resp) = bar.word(ui, id.with("scale"), &scale, 58.0, || t("auto.art.scale")) {
         egui::Popup::menu(&resp)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 scale_menu(app, ui, r, &auto, &sel);
             });
     }
@@ -267,7 +268,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     if let Some(resp) = bar.word(ui, id.with("lfo"), &lfo, 54.0, || t("auto.art.lfo")) {
         egui::Popup::menu(&resp)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 lfo_menu(app, ui, r, &auto, len);
             });
     }
@@ -856,7 +857,7 @@ fn input(
     if let Some(i) = pointer.and_then(near_point) {
         egui::Popup::context_menu(&resp)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 let items: Vec<kit::menu::Item<'_>> = Shape::ALL
                     .iter()
                     .map(|sh| kit::menu::Item::Action {

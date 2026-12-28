@@ -1,0 +1,8 @@
+# Round 51 (w-editors): roll51
+# Every key here needs its twin in roll51.es.txt.
+roll51.settings.page = Piano roll
+roll51.settings.band = Piano roll
+roll51.settings.look = Look
+roll51.settings.lined = A grid that reads
+roll51.settings.classic = Round 45
+roll51.settings.look_note = A grid that reads: three weights of line, 16-pt rows, the other tracks' notes in their own colours, a velocity scale. Round 45's keeps the earlier grid.

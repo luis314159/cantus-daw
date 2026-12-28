@@ -788,22 +788,102 @@ fn the_band_in_wide_with_every_look_costs_no_allocation() {
     );
     assert!(!rig.app.mixer.cable_pills().is_empty(), "pills drawn");
     eprintln!(
-        "wide wired, every look: off {off_max}, fader hovered {hover_max}, all at rest {calm_max}, cable hovered {all_max} allocations (worst frame, {all_bytes} B); fastest build off {:?}, all {:?}",
-        fastest(&off),
-        fastest(&all)
+        "wide wired, every look: off {off_max}, fader hovered {hover_max}, all at rest {calm_max}, cable hovered {all_max} allocations (worst frame, {all_bytes} B)"
     );
     assert!(
         all_max <= hover_max + 1,
         "a hovered cable: {all_max} allocations against {hover_max} for a hovered fader"
     );
     assert!(all_bytes <= 64 * 1024, "{all_bytes} B");
-    let budget = fastest(&off).mul_f32(1.6) + Duration::from_millis(2);
-    assert!(
-        fastest(&all) <= budget,
-        "the band costs too much: {:?} against {:?} off",
-        fastest(&all),
-        fastest(&off)
+    // r51: what the band costs, a frame of a desk without cables and a frame of this one in
+    // turn, each pair against the same budget. (The fastest frame of each phase was compared
+    // before, half a second apart: beside other builds the ratio read 1.14 to 2.97 for one
+    // and the same work, and 34 runs in 90 failed. In turn it read 1.74 to 1.80, and since a line
+    // reckons its joints once 1.49 to 1.63 in 90 runs, none less than 12 % under the budget.)
+    let mut bare = Rig::with(wired_every_look(64), false, HD);
+    views::mixer::set_width_mode(&mut bare.app, views::mixer::layout::WidthMode::Wide);
+    bare.play();
+    cable_view(&mut bare, CableView::Off);
+    bare.pointer = Some(away);
+    bare.run(20, 1);
+    let mut pairs: Vec<(f64, f64)> = (0..90)
+        .map(|_| (bare.step().build, rig.step().build))
+        .map(|(off, all)| (off.as_secs_f64() * 1e3, all.as_secs_f64() * 1e3))
+        .collect();
+    let over = |p: &(f64, f64)| p.1 - (p.0 * 1.6 + 2.0);
+    pairs.sort_by(|a, b| over(a).total_cmp(&over(b)));
+    let mid = pairs[pairs.len() / 2];
+    pairs.sort_by(|a, b| (a.1 / a.0).total_cmp(&(b.1 / b.0)));
+    let (off, all) = pairs[pairs.len() / 2];
+    eprintln!(
+        "the band, in turn: off {off:.2} ms, every look: {all:.2} ms, ratio {:.3}; {:.2} ms under the budget",
+        all / off,
+        -over(&mid)
     );
+    assert!(
+        over(&mid) <= 0.0,
+        "the band costs too much: {:.2} ms against {:.2} off",
+        mid.1,
+        mid.0
+    );
+}
+
+/// Where the band's time goes, a frame of each desk in turn: without cables, with them, with
+/// their level pills, and with one under the pointer. A report, not a gate (r51).
+#[test]
+#[ignore = "a report: run alone with --nocapture"]
+fn where_the_bands_time_goes() {
+    let _theme_turn = theme_turn();
+    let _look = one_look();
+    use views::mixer::layout::CableView;
+    let away = egui::pos2(-100.0, -100.0);
+    let desk = |view: CableView, levels: bool, hover: bool| {
+        let mut rig = Rig::with(wired_every_look(64), false, HD);
+        views::mixer::set_width_mode(&mut rig.app, views::mixer::layout::WidthMode::Wide);
+        let mut p = rig.app.mixer.prefs();
+        p.cable_opts.levels = levels;
+        rig.app.mixer.set_prefs(p);
+        rig.play();
+        cable_view(&mut rig, view);
+        rig.pointer = Some(away);
+        rig.run(20, 1);
+        if hover {
+            let cables = rig.app.mixer.cables();
+            let d = cables.iter().find(|d| d.lit && d.chips == [false, false]);
+            let d = *d.expect("a lit cable on screen");
+            rig.pointer = Some(rig.app.mixer.cable_point(&d));
+        }
+        rig.run(20, 1);
+        rig
+    };
+    let mut desks = [
+        ("off", desk(CableView::Off, true, false)),
+        ("cables", desk(CableView::All, false, false)),
+        ("cables and pills", desk(CableView::All, true, false)),
+        ("one hovered", desk(CableView::All, true, true)),
+    ];
+    let mut took: Vec<Vec<f64>> = vec![Vec::new(); desks.len()];
+    for _ in 0..400 {
+        for (rig, took) in desks.iter_mut().map(|d| &mut d.1).zip(&mut took) {
+            took.push(rig.step().build.as_secs_f64() * 1e3);
+        }
+    }
+    let ratio = |i: usize| {
+        let mut r: Vec<f64> = took[i].iter().zip(&took[0]).map(|(a, b)| a / b).collect();
+        r.sort_by(f64::total_cmp);
+        r[r.len() / 2]
+    };
+    for (i, (name, _)) in desks.iter().enumerate() {
+        let mut v = took[i].clone();
+        v.sort_by(f64::total_cmp);
+        eprintln!(
+            "band {name}: fastest {:.2} ms, a tenth under {:.2}, median {:.2}, ratio to off {:.3}",
+            v[0],
+            v[v.len() / 10],
+            v[v.len() / 2],
+            ratio(i)
+        );
+    }
 }
 
 // ---- round 26: what hovering a control costs (BUILDING.md mixer item 5) ----------------

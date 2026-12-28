@@ -66,6 +66,7 @@ pub mod padout_ui; // r37:drums — Split to strips, Merge back (ADR 0100)
 pub mod record_mode; // r36:record (ADR 0092)
 pub mod scene; // r40:p3 — the instruments' scenes as projected vectors (ADR 0126), builder `scene`
 pub mod screens; // multimon — several screens (ADR 0148)
+pub mod select_more; // r51:window — «Same colour» and «Invert selection»
 pub mod shot_scene; // r37:finish — a capture scene for the real app (ADR 0103)
 pub mod starting_choice; // fx3:start
 pub mod stems_ui; // r34:stems — Separate stems… (ADR 0085)
@@ -139,12 +140,15 @@ pub mod tempo_ui;
 pub mod theme;
 pub mod theme_added;
 pub mod theme_family;
+pub mod theme_five; // r51:theme — Vitral, Obsidiana, Talavera, Aurora, Neón
 pub mod theme_graphite;
+pub mod theme_light; // r51:theme — the still pictures past the song's end (ADR 0201)
 pub mod theme_redrawn;
 pub mod theme_slate;
 pub mod theme_slate_lapis;
 pub mod theme_slate_lapis_calm; // r43:polish — the calm room
 pub mod theme_studio_ink;
+pub mod track_colours; // r51:theme — a theme's eight colours for tracks (ADR 0201)
 pub mod transcribe_ui; // r34:transcribe — Convert to MIDI (ADR 0086)
 pub mod verse;
 pub mod video_export; // r35:video — Export video… (ADR 0088)

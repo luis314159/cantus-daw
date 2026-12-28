@@ -96,6 +96,10 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   runs the workspace without cantus-ui, then cantus-ui in batches, with no debug info, and
   prints the disk and the totals. It took 93 minutes on 2026-11-20. In WSL the same is
   `tools/wsl/check.sh <branch> test` (Linux, below); it takes a branch name or a commit.
+- `bash tools/test/one-by-one.sh <test-name|lib>...`: chosen cantus-ui binaries one at a
+  time, inside a build slot. Each binary's executable is deleted after its run, together
+  with its `.pdb`. On Windows every test executable leaves a ~32 MB `.pdb`, and deleting
+  only the `.exe` left 12 GB of them in round 51.
 - `bash tools/test/disk-watch.sh /c`: beside a WSL suite. WSL's disk image is on C:, and it
   only grows.
 - `pwsh -NoProfile -File tools/test/heat-watch.ps1 -Log <f> [-StopAt 98] [-TreeOf <pid>]

@@ -472,7 +472,7 @@ impl Color {
     }
 
     /// A pleasant, distinguishable palette for new tracks.
-    pub const PALETTE: [Color; 8] = [
+    pub const PALETTE: TrackColours = [
         Color::rgb(0xE0, 0x8E, 0x3A),
         Color::rgb(0x4F, 0xA3, 0xC7),
         Color::rgb(0xB3, 0x6B, 0xD6),
@@ -483,6 +483,10 @@ impl Color {
         Color::rgb(0xC9, 0x6F, 0x9E),
     ];
 }
+
+/// Eight colours for tracks, in [`Color::PALETTE`]'s order (amber, teal, violet, green, ruby,
+/// topaz, blue, pink): a theme's own, in place of the palette (round 51, ADR 0201).
+pub type TrackColours = [Color; 8];
 
 /// A picture for a track, read faster than a name at 40 pixels.
 ///

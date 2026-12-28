@@ -91,9 +91,9 @@ tympanum.room.label = Sala
 tympanum.room.booth = Cabina
 tympanum.room.studio = Estudio
 tympanum.room.hall = Auditorio
-tympanum.room.booth_meta = 3 × 3,5 m · RT60 0,25 s
-tympanum.room.studio_meta = 6 × 8 m · RT60 0,45 s
-tympanum.room.hall_meta = 14 × 20 m · RT60 1,6 s
+tympanum.room.booth_meta = 3 × 3.5 m · RT60 0.25 s
+tympanum.room.studio_meta = 6 × 8 m · RT60 0.45 s
+tympanum.room.hall_meta = 14 × 20 m · RT60 1.6 s
 tympanum.room.tip = La sala donde está el kit — lo que ves y lo que oyes, en un paso. Escenario toca la sala propia del kit (uno grabado, tal como se grabó); Cabina, Estudio y Auditorio ponen las salas de Aula en los micros de sala.
 
 # Las piezas (los nombres de un kit modelado; las de un paquete guardan los suyos).

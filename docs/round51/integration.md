@@ -197,6 +197,13 @@ come. None is merged: they are still moving.
 - **Two words cut at 150 % in Spanish**, found by `ux_whole_words` on Tonsor's rehearsal, are mended
   (`75e9311eb`): Calor's *Asentado* and Comprimo's feedback line.
 
+- **r51/theme** (`9b1a88cb6`): the five themes, their light and track colours (ADR 0201). By hand:
+  `kit/brush.rs` keeps both ends (`Brush::grid`, the joints' test); the six window goldens are the
+  theme branch's for now and are **looked at and pinned again on the merged build**. Green on its
+  branch: 216 of the interface's own tests, `mixer_desk`, `mixer_names_e2e`, `roll_views`,
+  `roll_lane_names_e2e`, `drum_look`, `slate_window_golden`; its clippy was cut twice for memory and
+  is owed to the merged tree's.
+
 After all of them: schema **110**, `DSP_VERSION` **55**, ADRs to **0201**.
 
 ## Left

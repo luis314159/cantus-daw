@@ -358,7 +358,7 @@ fn violet_paper_chosen_in_settings_paints_and_survives_a_restart() {
         painted.contains(&row),
         "the chosen page's row is laid with the amethyst"
     );
-    // The arrangement plays under the gold playhead.
+    // The arrangement plays under its playhead.
     r.app.show_settings = false;
     r.app
         .engine
@@ -366,9 +366,13 @@ fn violet_paper_chosen_in_settings_paints_and_survives_a_restart() {
     r.app.engine.play();
     r.frames(2);
     let painted = r.frame(Vec::new());
+    // Round 51 (ADR 0197 §5): the arrangement's playhead is the accent, held at 4.5:1 on
+    // the lanes (it was the words' ink, the tab in the theme's playhead gold).
+    let lanes = cantus_ui::kit::color::opaque(want.ink);
+    let head = cantus_ui::kit::color::ensure_contrast(want.highlight, lanes, 4.5);
     assert!(
-        painted.contains(&want.playhead),
-        "Violet Paper's playhead is gold"
+        painted.contains(&head),
+        "Violet Paper's playhead is its accent"
     );
     assert!(
         painted.contains(&want.highlight),

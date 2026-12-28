@@ -126,6 +126,7 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
         rec_tap: s.rec_tap, // r40:pads
         active: s.active,
         peak: s.peak,
+        peak_lr: s.peak_lr, // r51:w-editors
         peak_block: s.peak_block,
         out_line: s.out_line,
         send_line: s.send_line,
@@ -614,6 +615,8 @@ impl Processor {
         atoms(&a.track_peak, &b.track_peak);
         atoms(&a.track_voices, &b.track_voices);
         atoms(&a.strip_peak, &b.strip_peak);
+        atoms(&a.strip_peak_l, &b.strip_peak_l); // r51:w-editors
+        atoms(&a.strip_peak_r, &b.strip_peak_r); // r51:w-editors
         atoms(&a.strip_gr, &b.strip_gr);
         for (x, y) in a.track_splits.iter().zip(b.track_splits.iter()) {
             y.store(x.load(Relaxed), Relaxed);
@@ -773,6 +776,8 @@ fn every_field_is_accounted_for(p: &Processor) {
         track_splits: _,
         forks: _,
         strip_peak: _,
+        strip_peak_l: _, // r51:w-editors
+        strip_peak_r: _, // r51:w-editors
         strip_gr: _,
         timing: _,
         conflicts: _,

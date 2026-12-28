@@ -46,12 +46,12 @@ action.toggle-device-keyboard = Mostrar u ocultar el teclado del instrumento
 # --- la página de apariencia (ADR 0024 §2) ---
 workspace.appearance.tab.look = Aspecto
 workspace.appearance.tab.colours = Colores
-workspace.appearance.tab.themes = Temas y logo
+workspace.appearance.tab.themes = Temas
 workspace.appearance.undo = Deshacer el último cambio del aspecto
 workspace.appearance.redo = Rehacer
 workspace.appearance.keep = Quedarse con este
-workspace.appearance.base_dark = Tema del modo oscuro
-workspace.appearance.base_light = Tema del modo claro
+workspace.appearance.base_dark = Tema oscuro
+workspace.appearance.base_light = Tema claro
 workspace.appearance.editing = Los cambios de abajo se aplican al modo {mode} ({theme})
 workspace.appearance.adjust = Ajustar todo el tema
 workspace.appearance.form = Forma
@@ -67,13 +67,7 @@ workspace.appearance.copy_of = Copia de {name}
 workspace.appearance.imported = Importado «{name}»
 workspace.appearance.exported = Guardado en {path}
 
-# --- short forms of the appearance and settings knobs' labels (the Abbreviate policy) ---
-theme.knobs.saturation.short = SAT
-theme.knobs.brightness.short = BRILLO
-theme.knobs.contrast.short = CONTR
-theme.form.roundness.short = REDOND
-theme.form.text_size.short = TEXTO
-theme.form.depth.short = PROF
+# --- the appearance page (round 51: its knobs are named in full, no short forms) ---
 workspace.appearance.theme_name = Nombre del tema
 workspace.autosave.cell = Tiempo
 # The layout's name dialog: its title (the menu item says "…").

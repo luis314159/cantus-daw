@@ -387,7 +387,7 @@ fn a_band_partly_scrolled_off_keeps_its_name_at_the_visible_edge() {
         &mut r.app,
         cantus_ui::views::mixer::layout::WidthMode::Wide,
     );
-    r.idle(2);
+    r.idle(20); // r51:auto — the strips come to the width chosen
     let members: Vec<StripId> = ["T20", "T21", "T22"]
         .iter()
         .map(|n| strip_of(&r, n))

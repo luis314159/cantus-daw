@@ -395,3 +395,7 @@ fn draw(
     }
     rect(pix, mx - reach, cy, w + 2.0 * reach, lw, c.index, 1.0);
 }
+
+#[cfg(test)]
+#[path = "mixer_cap_tests.rs"]
+mod tests;

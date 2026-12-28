@@ -73,7 +73,11 @@ pub fn show(
         return;
     }
     input(sh, app, subject, strip);
-    super::record::input_row(sh, app, strip); // r46:input-well - the strip's input (ADR 0176)
+    // r51:w-editors — in the card look the input row is the last tile («Pre FX · Latency»).
+    let carded = super::card::on(app);
+    if !carded {
+        super::record::input_row(sh, app, strip); // r46:input-well - the strip's input (ADR 0176)
+    }
     match strip.and_then(|id| p.strip(id)) {
         Some(ms) => {
             // r39:el-mixer — des-mixer's order: the inserts, the EQ and the sends open;
@@ -87,6 +91,11 @@ pub fn show(
             inserts(sh, st, app, chain);
             eq::show(sh, st, Some(ms));
             sends::sends(sh, app, Some(ms));
+            if carded {
+                // r51:w-editors — the folded sections as tiles under «More».
+                sh.band("inspector51.more", Function::Output, None, false, None);
+                sh.flow.on = true;
+            }
             let out = sheet::name(sh.fmt.get(
                 cache::key(("insp-fold-out", ms.id)),
                 app.bus.revision() ^ ((crate::i18n::locale() as u64) << 60),
@@ -106,7 +115,18 @@ pub fn show(
                 + ms.effects.iter().filter(|e| e.sidechain.is_some()).count()
                 // r41:key-wiring — an instrument on it keyed from another strip.
                 + p.tracks_on_strip(ms.id).filter(|t| t.key().is_some()).count();
-            if others == 0 && cantus_core::routing::is_fed(p, ms.id) {
+            if carded {
+                // r51:w-editors — the board's «Recibe» tile: who feeds it in a few words
+                // («Kick ← key», «Bass +2»), the list in place when opened.
+                let state = sheet::name(sh.fmt.get(
+                    cache::key(("insp-recv-tile", ms.id)),
+                    app.bus.revision() ^ ((crate::i18n::locale() as u64) << 60),
+                    |b| receives_words(app, ms, b),
+                ));
+                if sh.fold("routing.receives.band", false, &state) {
+                    super::receives::receives(sh, app, Some(ms));
+                }
+            } else if others == 0 && cantus_core::routing::is_fed(p, ms.id) {
                 let none = sheet::name(sh.fmt.tr("inspector.none"));
                 if sh.fold("routing.receives.band", false, &none) {
                     super::receives::receives(sh, app, Some(ms));
@@ -121,7 +141,10 @@ pub fn show(
             super::sections::recording(sh, app, subject, strip);
             super::sections::automation(sh, app, Some(ms));
             // r39:lo-mixer — Level stands where the pinned strip stood, for a track too.
-            super::sections::level(sh, app, Some(ms), false, &mut st.level_meter);
+            // r51:w-editors — in the card look a strip's own sheet has it on its card.
+            if !(carded && matches!(subject, Subject::Strip(_))) {
+                super::sections::level(sh, app, Some(ms), false, &mut st.level_meter);
+            }
             super::sections::freeze(sh, app, subject, strip);
         }
         None => {
@@ -146,6 +169,38 @@ pub fn show(
             // A track straight to the master: the master's level (the pinned strip's).
             super::sections::level(sh, app, None, true, &mut st.level_meter);
         }
+    }
+}
+
+/// r51:w-editors — who feeds `ms`, in a few words for its tile: a key first («Kick ←
+/// key»), else the first strip that sends or routes into it with how many more («Bass +2»),
+/// else «None».
+fn receives_words(app: &CantusApp, ms: &cantus_core::MixerStrip, b: &mut String) {
+    let p = app.project();
+    let keyed = ms
+        .effects
+        .iter()
+        .find_map(|e| e.sidechain)
+        .or_else(|| p.tracks_on_strip(ms.id).find_map(|t| t.key()));
+    if let Some(src) = keyed {
+        super::strip_label(app, src, b);
+        b.push_str(" \u{2190} ");
+        b.push_str(&crate::i18n::t("inspector51.key"));
+        return;
+    }
+    let mut from = p
+        .strips
+        .iter()
+        .filter(|x| x.id != ms.id && (x.send_to(ms.id).is_some() || x.output == Some(ms.id)));
+    match from.next() {
+        Some(first) => {
+            super::strip_label(app, first.id, b);
+            let more = from.count();
+            if more > 0 {
+                let _ = write!(b, " +{more}");
+            }
+        }
+        None => b.push_str(&crate::i18n::t("inspector.none")),
     }
 }
 
@@ -233,7 +288,10 @@ fn input(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option<St
     };
     let pal = look::Pal::of(&s);
     let audio = crate::views::arrangement::head::is_audio(tr);
-    let chev = Rect::from_min_max(pos2(well.right() - s.s(26.0), well.top()), well.max);
+    // r51:w-editors — the card look says «Open ›» where round 39 drew a chevron.
+    let carded = super::card::on(app);
+    let chev_w = if carded { s.s(56.0) } else { s.s(26.0) };
+    let chev = Rect::from_min_max(pos2(well.right() - chev_w, well.top()), well.max);
     let body_r = Rect::from_min_max(well.min, pos2(chev.left(), well.bottom()));
     let body = sh
         .ui
@@ -325,8 +383,23 @@ fn input(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option<St
         );
     }
     // The chevron: a right-pointing one, ink 3 (ink 1 under the hand).
-    let c = chev.center();
     let ink = if open.hovered() { pal.ink1 } else { pal.ink3 };
+    if carded && !audio {
+        let word = sheet::name(sh.fmt.tr("inspector51.open"));
+        let _ = look::say(
+            sh.b,
+            &s,
+            &word,
+            chev.right() - s.s(20.0),
+            base,
+            Align2::RIGHT_BOTTOM,
+            chev.width() - s.s(20.0),
+            11.0,
+            W::Regular,
+            ink,
+        );
+    }
+    let c = pos2(chev.right() - s.s(13.0), chev.center().y);
     sh.b.polyline(
         &[
             pos2(c.x - 2.0, c.y - 4.0),
@@ -638,6 +711,18 @@ fn insert_tile(
     let knob_c = pos2(rect.right() - 30.0, cy); // r45:looks
     let mini_r = Rect::from_center_size(pos2(rect.right() - 30.0 - kw, cy), Vec2::splat(16.0));
     sh.b.rrect(sh.b.snap_rect(rect), 4.0, Fill::Solid(ground));
+    // r51:w-editors — the card look's insert tiles: the unit's family colour as a 3-pt bar
+    // at the tile's left (a third as strong while bypassed).
+    if sh.flow.card {
+        let hue = s.t.hue(super::mini::function_of(slot.spec.kind));
+        let a = if slot.bypass { 0.35 } else { 1.0 };
+        let bar = Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height()));
+        sh.b.rrect(
+            sh.b.snap_rect(bar),
+            1.0,
+            Fill::Solid(crate::kit::color::mix(ground, hue, a)),
+        );
+    }
     let base = cy + 4.0;
     if hot || moving {
         look::glyph(
@@ -747,7 +832,7 @@ fn insert_tile(
                 }
             },
         );
-        let ink = if live { p.solo } else { p.ink3 };
+        let ink = if live { p.reading(ground) } else { p.ink3 };
         let w = look::say(
             sh.b,
             &s,

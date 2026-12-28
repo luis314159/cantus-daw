@@ -536,7 +536,9 @@ pub(crate) fn strip_outputs(
         }
         // The output edge, as its destination adds it: through its line first and at
         // unity after, or at the fader's gains.
-        let mut peak = 0f32;
+        // r51:w-editors — each side's peak apart; the strip's is the larger of the two,
+        // the same number as the one running max over both sides it was before.
+        let (mut peak_l, mut peak_r) = (0f32, 0f32);
         match st.out_line {
             Some(li) => {
                 for i in 0..n {
@@ -549,14 +551,16 @@ pub(crate) fn strip_outputs(
                 for i in 0..n {
                     let sl = out.out_l[i] * 1.0;
                     let sr = out.out_r[i] * 1.0;
-                    peak = peak.max(sl.abs()).max(sr.abs());
+                    peak_l = peak_l.max(sl.abs());
+                    peak_r = peak_r.max(sr.abs());
                 }
             }
             None => {
                 for i in 0..n {
                     let sl = l[i] * gl;
                     let sr = r[i] * gr;
-                    peak = peak.max(sl.abs()).max(sr.abs());
+                    peak_l = peak_l.max(sl.abs());
+                    peak_r = peak_r.max(sr.abs());
                     out.out_l[i] = sl;
                     out.out_r[i] = sr;
                 }
@@ -578,7 +582,9 @@ pub(crate) fn strip_outputs(
         out.muted = muted;
         out.gl = gl;
         out.gr = gr;
+        let peak = peak_l.max(peak_r);
         st.peak = st.peak.max(peak);
+        st.peak_lr = [st.peak_lr[0].max(peak_l), st.peak_lr[1].max(peak_r)]; // r51:w-editors
         st.follow_peak = st.follow_peak.max(peak);
         // Sends: a post-fader one is the same signal that just left the fader, a
         // pre-fader one the pair before the fader and the pan law (kept apart under a

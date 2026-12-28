@@ -68,7 +68,7 @@ fn chords_and_keys_are_named_as_the_user_names_notes() {
     assert_eq!(named("Am7/G"), "Am7/G");
     with(NoteNames::Solfege, || {
         assert_eq!(named("Am7/G"), "Lam7/Sol");
-        assert_eq!(named("Bb/D"), "Sib/Re");
+        assert_eq!(named("Bb/D"), "Si\u{266d}/Re"); // r51: the signs (♯ ♭)
         assert_eq!(named("C6/9"), "Do6/9");
         assert_eq!(key_words(Key::new(9, ScaleKind::Minor)), "La m");
         assert_eq!(key_words(Key::new(0, ScaleKind::Major)), "Do");

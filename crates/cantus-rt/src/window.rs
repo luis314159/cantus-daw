@@ -15,6 +15,32 @@ pub use layered::{scale_at, work_area_at};
 #[cfg(windows)]
 pub use layered::{Layered, WinEvent, CLASS};
 
+/// Whether the user asked the system for less movement (Windows: *Settings ▸ Accessibility ▸
+/// Visual effects ▸ Animation effects* off): what would slide goes straight to its place.
+/// Elsewhere nothing says so here, and this is false.
+pub fn still() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION,
+        };
+        let mut moves: i32 = 1;
+        // SAFETY: this action writes one BOOL (an i32) through the pointer, which is to a
+        // live local; the other two arguments are unused by it.
+        let ok = unsafe {
+            SystemParametersInfoW(
+                SPI_GETCLIENTAREAANIMATION,
+                0,
+                std::ptr::from_mut(&mut moves).cast(),
+                0,
+            )
+        };
+        ok != 0 && moves == 0
+    }
+    #[cfg(not(windows))]
+    false
+}
+
 /// A rectangle of the screen in physical pixels: x, y, width, height.
 pub type Rect = (i32, i32, i32, i32);
 
@@ -38,6 +64,12 @@ pub fn fit_in(r: Rect, area: Rect, min: i32) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::fit_in;
+
+    /// The question is answered and changes nothing (what it answers is the machine's).
+    #[test]
+    fn asking_for_the_systems_movement_answers_the_same_twice() {
+        assert_eq!(super::still(), super::still());
+    }
 
     const SCREEN: (i32, i32, i32, i32) = (0, 0, 1920, 1040);
 

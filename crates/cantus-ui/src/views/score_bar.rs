@@ -8,6 +8,7 @@ use super::score_view::Place;
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::score::{self, Entry, Scope};
 use cantus_core::notation::{ClefChoice, ReadingGrid, ScoreSettings, StaffChoice, TabStaff};
@@ -50,26 +51,28 @@ fn radio<T: Copy + PartialEq>(
     current: T,
     set: impl Fn(&mut ScoreSettings, T),
 ) {
-    egui::Popup::menu(r).frame(egui::Frame::NONE).show(|ui| {
-        let items: Vec<Item<'_>> = choices
-            .iter()
-            .map(|(v, k)| Item::Action {
-                label: Src::Key(k),
-                check: Check::Radio(*v == current),
-                shortcut: None,
-                submenu: false,
-                enabled: true,
-            })
-            .collect();
-        let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
-        if let Some(i) = clicks.clicked {
-            if let Some(mut st) = app.project().track(track).map(|t| t.score.clone()) {
-                set(&mut st, choices[i].0);
-                app.set_track_score(track, st);
+    egui::Popup::menu(r)
+        .frame(egui::Frame::NONE)
+        .show_fit(|ui| {
+            let items: Vec<Item<'_>> = choices
+                .iter()
+                .map(|(v, k)| Item::Action {
+                    label: Src::Key(k),
+                    check: Check::Radio(*v == current),
+                    shortcut: None,
+                    submenu: false,
+                    enabled: true,
+                })
+                .collect();
+            let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
+            if let Some(i) = clicks.clicked {
+                if let Some(mut st) = app.project().track(track).map(|t| t.score.clone()) {
+                    set(&mut st, choices[i].0);
+                    app.set_track_score(track, st);
+                }
+                ui.close();
             }
-            ui.close();
-        }
-    });
+        });
 }
 
 pub fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, scope: Scope, place: Place) {
@@ -271,38 +274,40 @@ pub fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, scope: Scope, place: Plac
     if let Some(r) = bar.field(ui, id.with("files"), None, &t("score.files"), 72.0, || {
         t("score.files_tip")
     }) {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            let keys = [
-                "score.export_musicxml",
-                "score.export_song_musicxml",
-                "score.export_pdf_a4",
-                "score.export_pdf_letter",
-                "score.print",
-                "score.import_musicxml",
-            ];
-            let items: Vec<Item<'_>> = keys
-                .iter()
-                .map(|k| Item::Action {
-                    label: Src::Key(k),
-                    check: Check::None,
-                    shortcut: None,
-                    submenu: false,
-                    enabled: true,
-                })
-                .collect();
-            let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 230.0);
-            if let Some(i) = clicks.clicked {
-                ui.close();
-                match i {
-                    0 => app.export_musicxml(scope),
-                    1 => app.export_musicxml(Scope::Song),
-                    2 => app.export_pdf(scope, Paper::A4),
-                    3 => app.export_pdf(scope, Paper::LETTER),
-                    4 => app.print_score(scope),
-                    _ => app.import_musicxml(),
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                let keys = [
+                    "score.export_musicxml",
+                    "score.export_song_musicxml",
+                    "score.export_pdf_a4",
+                    "score.export_pdf_letter",
+                    "score.print",
+                    "score.import_musicxml",
+                ];
+                let items: Vec<Item<'_>> = keys
+                    .iter()
+                    .map(|k| Item::Action {
+                        label: Src::Key(k),
+                        check: Check::None,
+                        shortcut: None,
+                        submenu: false,
+                        enabled: true,
+                    })
+                    .collect();
+                let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 230.0);
+                if let Some(i) = clicks.clicked {
+                    ui.close();
+                    match i {
+                        0 => app.export_musicxml(scope),
+                        1 => app.export_musicxml(Scope::Song),
+                        2 => app.export_pdf(scope, Paper::A4),
+                        3 => app.export_pdf(scope, Paper::LETTER),
+                        4 => app.print_score(scope),
+                        _ => app.import_musicxml(),
+                    }
                 }
-            }
-        });
+            });
     }
 }
 

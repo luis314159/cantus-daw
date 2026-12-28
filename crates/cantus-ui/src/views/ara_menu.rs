@@ -38,6 +38,9 @@ fn rows(app: &CantusApp, r: ClipRef) -> Vec<Row> {
             Some(cantus_host::ara::AraStatus::Live)
         );
         if let Some(st) = app.ara_status_text(r) {
+            // r51:desk — how the clip stands is information, not an action (board W15): a
+            // line in the quiet ink that cannot be clicked (`Item::Info` in `clip_menu`, as
+            // every row here with nothing to do).
             out.push((st, false, Check::None, None));
         }
         if !live {
@@ -109,12 +112,20 @@ pub fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, r: ClipRef) {
     }
     let rows = rows(app, r);
     let mut items = vec![Item::Band(Src::Key("ara.menu.band"))];
-    items.extend(rows.iter().map(|(label, enabled, check, _)| Item::Action {
-        label: Src::Str(label),
-        check: *check,
-        shortcut: None,
-        submenu: false,
-        enabled: *enabled,
+    // r51:panels — board 12: a line that only tells is an information line, not a greyed
+    // action; opening the plug-in wears its icon.
+    items.extend(rows.iter().map(|(label, enabled, check, pick)| match pick {
+        None => Item::Info(Src::Str(label)),
+        Some(p) => Item::Action {
+            label: Src::Str(label),
+            check: match p {
+                Pick::Open | Pick::Bind(_) => Check::Icon("plugins"),
+                _ => *check,
+            },
+            shortcut: None,
+            submenu: false,
+            enabled: *enabled,
+        },
     }));
     let Some(i) = crate::kit::widgets::menu_list(ui, &items, MENU_W).1.clicked else {
         return;

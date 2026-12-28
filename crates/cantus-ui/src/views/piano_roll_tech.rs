@@ -6,6 +6,7 @@
 use crate::i18n::{t, tf};
 use crate::kit;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use cantus_core::model::Note;
 use cantus_core::play_profile::{tech, Group, NoteTech, Tech, TechId};
@@ -67,6 +68,36 @@ pub struct RollPrefs {
     /// (`kit::note_colours::NoteColours`, by its place in the settings' row).
     pub drum_grid_look: u8, // r48:drum
     pub drum_note_colours: u8, // r48:drum
+    /// r51:w-editors — the keyboard names every key, black ones too («All»), or only each C
+    /// (the default; the owner's request of 2026-12-21).
+    pub key_names_all: bool,
+    /// r51:w-editors — the piano roll's look: [`LOOK_LINED`] the board «Rejilla que se lee»
+    /// (the default since round 51: three weights of line, 16-pt rows, ghosts in their own
+    /// track's colour, a velocity scale), [`LOOK_CLASSIC`] round 45's.
+    pub roll_look: u8,
+}
+
+/// r51:w-editors — the board's look and round 45's (`RollPrefs::roll_look`).
+pub const LOOK_LINED: u8 = 0;
+pub const LOOK_CLASSIC: u8 = 1;
+
+/// r51:w-editors — whether the roll is drawn in the board's look.
+pub fn lined(p: &RollPrefs) -> bool {
+    p.roll_look != LOOK_CLASSIC
+}
+
+/// r51:w-editors — name every key on the keyboard (`true`) or only each C; kept in the
+/// settings.
+pub fn set_key_names(app: &mut crate::app::CantusApp, all: bool) {
+    app.settings.roll.key_names_all = all;
+    app.store_settings();
+}
+
+/// r51:w-editors — choose the roll's look ([`LOOK_LINED`] or [`LOOK_CLASSIC`]); kept in the
+/// settings.
+pub fn set_roll_look(app: &mut crate::app::CantusApp, look: u8) {
+    app.settings.roll.roll_look = look.min(LOOK_CLASSIC);
+    app.store_settings();
 }
 
 /// r47:drummer — where the toolbar's *Repeat* field was last drawn (its card opens under it;
@@ -99,6 +130,8 @@ impl Default for RollPrefs {
             drum_repeat_vel: 0,                                              // r47:drummer
             drum_grid_look: 0,                                               // r48:drum
             drum_note_colours: crate::kit::note_colours::NoteColours::DEFAULT, // r48:drum
+            key_names_all: false,                                            // r51:w-editors
+            roll_look: LOOK_LINED,                                           // r51:w-editors
         }
     }
 }
@@ -627,12 +660,14 @@ pub fn toolbar(
         if let Some(r) = bar.field(ui, id.with("brush"), Some(&caption), &value, 96.0, || {
             t("roll.brush.tip")
         }) {
-            egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-                if let Some(pick) = brush_menu(ui, &prof, map.as_ref(), current) {
-                    set_brush(app, track, pick);
-                    ui.close();
-                }
-            });
+            egui::Popup::menu(&r)
+                .frame(egui::Frame::NONE)
+                .show_fit(|ui| {
+                    if let Some(pick) = brush_menu(ui, &prof, map.as_ref(), current) {
+                        set_brush(app, track, pick);
+                        ui.close();
+                    }
+                });
         }
     }
     // r47:drummer (ADR 0183) — note repeat on a kit: its rate, and its card.
@@ -654,13 +689,15 @@ pub fn toolbar(
     if let Some(r) = bar.field(ui, id.with("strum"), Some(&caption), &value, 84.0, || {
         t("roll.strum.tip")
     }) {
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            if let Some(done) = strum_menu(app, ui, track, clip) {
-                if done {
-                    ui.close();
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                if let Some(done) = strum_menu(app, ui, track, clip) {
+                    if done {
+                        ui.close();
+                    }
                 }
-            }
-        });
+            });
     }
 }
 

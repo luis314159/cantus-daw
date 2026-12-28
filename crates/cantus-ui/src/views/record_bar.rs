@@ -253,13 +253,36 @@ fn why_text(app: &CantusApp, target: FreezeTarget, why: Why) -> String {
     tf(key, &[("name", &name)])
 }
 
+/// The question before the mode starts, in round 51's pattern (board 11, «Primero lo que
+/// importa»): one sentence; the numbers as tiles (strips to render, the new megabytes, what
+/// stays live); the master and the mix controls as cards with the recommended one marked;
+/// the rest under «Details» (each live strip's reason, what stays locked, a strip that
+/// cannot be rendered, what the mode does not do).
 fn ask(app: &mut CantusApp, ctx: &egui::Context) {
+    use crate::kit::dialog_parts::{self as dp, Card, Tile};
     let Some((plan, _)) = app.freeze.record.ask.clone() else {
         return;
     };
     let mut opts = app.freeze.record.options;
-    // The estimate follows the choices (a baked master is one render more).
-    let est = rm::estimate(app, &plan, opts);
+    // The estimate follows the choices (a baked master is one render more) — r51:panels:
+    // worked out when they or the song change, not every frame (it hashed every strip's
+    // content: thirty thousand allocations a frame while the question was open).
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<(rm::Options, u64, rm::Estimate)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let rev = app.bus.revision();
+    let est = LAST.with(|l| {
+        let mut l = l.borrow_mut();
+        match l.as_ref() {
+            Some((o, r, e)) if *o == opts && *r == rev => e.clone(),
+            _ => {
+                let e = rm::estimate(app, &plan, opts);
+                *l = Some((opts, rev, e.clone()));
+                e
+            }
+        }
+    });
     let mut go = false;
     let mut cancel = false;
     crate::kit::dialog::window(t("record.ask.title")) // r39:el-controls
@@ -268,80 +291,168 @@ fn ask(app: &mut CantusApp, ctx: &egui::Context) {
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
         .show(ctx, |ui| {
+            let s = Style::current();
+            ui.set_width(s.s(520.0));
+            ui.spacing_mut().item_spacing.y = s.s(10.0);
             if crate::kit::dialog::title(ui, &t("record.ask.title")) {
                 cancel = true; // r39:el-controls
             }
-            para(ui, &t("record.ask.what"));
-            para(
+            dp::lead(ui, &t("panels51.dialog.record.lead"));
+            let to_render = est.targets.saturating_sub(est.reused);
+            let first_live = plan
+                .live
+                .first()
+                .map(|(target, _)| crate::freeze::name_of(app.project(), *target));
+            dp::tiles(
                 ui,
-                &tf(
-                    "record.ask.plan",
-                    &[
-                        ("n", &est.targets),
-                        ("reused", &est.reused),
-                        ("seconds", &format!("{:.0}", est.seconds)),
-                    ],
-                ),
+                &[
+                    Tile {
+                        value: est.targets.to_string(),
+                        unit: crate::i18n::tf_count(
+                            "panels51.dialog.record.strips",
+                            est.targets,
+                            &[],
+                        ),
+                        what: tf(
+                            "panels51.dialog.record.render_each",
+                            &[
+                                ("n", &to_render),
+                                ("seconds", &format!("{:.0}", est.seconds)),
+                            ],
+                        ),
+                    },
+                    {
+                        let (v, u) = rm::size_parts(est.bytes_new);
+                        Tile {
+                            value: v,
+                            unit: u,
+                            what: t("panels51.dialog.record.in_folder"),
+                        }
+                    },
+                    Tile {
+                        value: plan.live.len().to_string(),
+                        unit: t("panels51.dialog.record.live"),
+                        what: match &first_live {
+                            Some(n) if plan.live.len() == 1 => {
+                                tf("panels51.dialog.record.live_one", &[("name", n)])
+                            }
+                            Some(n) => tf(
+                                "panels51.dialog.record.live_many",
+                                &[("name", n), ("more", &(plan.live.len() - 1))],
+                            ),
+                            None => t("panels51.dialog.record.live_none"),
+                        },
+                    },
+                ],
             );
-            para(
+            let mut m = usize::from(!opts.master_live);
+            if dp::cards(
                 ui,
-                &tf(
-                    "record.ask.size",
-                    &[
-                        ("new", &rm::size_text(est.bytes_new)),
-                        ("all", &rm::size_text(est.bytes_all)),
-                    ],
-                ),
-            );
-            for (target, why) in &plan.live {
-                para(ui, &why_text(app, *target, *why));
+                Id::new("cantus-record-ask-master"),
+                &t("record.ask.master_band"),
+                &mut m,
+                &[
+                    Card {
+                        word: t("panels51.dialog.live"),
+                        line: t("panels51.dialog.record.master_live"),
+                        recommended: true,
+                        enabled: true,
+                    },
+                    Card {
+                        word: t("panels51.dialog.baked"),
+                        line: t("panels51.dialog.record.master_baked"),
+                        recommended: false,
+                        enabled: true,
+                    },
+                ],
+            ) {
+                opts.master_live = m == 0;
             }
-            form::band(ui, "record.ask.master_band");
-            if form::choice(ui, opts.master_live, true, &t("record.ask.master_live")) {
-                opts.master_live = true;
-            }
-            if form::choice(ui, !opts.master_live, true, &t("record.ask.master_baked")) {
-                opts.master_live = false;
-            }
-            form::band(ui, "record.ask.mix_band");
             // A baked master holds the whole mix: its controls are locked with it.
             let free = opts.master_live;
-            if form::choice(ui, opts.mix_live && free, free, &t("record.ask.mix_live")) {
-                opts.mix_live = true;
-            }
-            if form::choice(
+            let mut x = usize::from(!(opts.mix_live && free));
+            if dp::cards(
                 ui,
-                !opts.mix_live || !free,
-                free,
-                &t("record.ask.mix_locked"),
+                Id::new("cantus-record-ask-mix"),
+                &t("record.ask.mix_band"),
+                &mut x,
+                &[
+                    Card {
+                        word: t("panels51.dialog.live"),
+                        line: t("panels51.dialog.record.mix_live"),
+                        recommended: true,
+                        enabled: free,
+                    },
+                    Card {
+                        word: t("panels51.dialog.locked"),
+                        line: t("panels51.dialog.record.mix_locked"),
+                        recommended: false,
+                        enabled: free,
+                    },
+                ],
             ) {
-                opts.mix_live = false;
+                opts.mix_live = x == 0;
             }
-            if est.locked_mix > 0 && free {
-                para(
-                    ui,
-                    &crate::i18n::tf_count("record.ask.locked_mix", est.locked_mix, &[]),
-                );
-            }
-            form::band(ui, "record.ask.fail_band");
-            if form::choice(ui, !opts.stop_on_failure, true, &t("record.ask.fail_live")) {
-                opts.stop_on_failure = false;
-            }
-            if form::choice(ui, opts.stop_on_failure, true, &t("record.ask.fail_stop")) {
-                opts.stop_on_failure = true;
-            }
-            para(ui, &t("record.ask.honest"));
-            form::buttons(ui, |ui| {
-                if form::button(ui, &t("record.ask.prepare"), true, true) {
-                    go = true;
-                }
-                if form::button(ui, &t("record.ask.cancel"), false, true) {
-                    cancel = true;
-                }
-            });
-            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                cancel = true;
-            }
+            dp::details(
+                ui,
+                Id::new("cantus-record-ask-details"),
+                &t("panels51.dialog.record.details"),
+                |ui| {
+                    para(ui, &t("record.ask.what"));
+                    for (target, why) in &plan.live {
+                        para(ui, &why_text(app, *target, *why));
+                    }
+                    if est.locked_mix > 0 && free {
+                        para(
+                            ui,
+                            &crate::i18n::tf_count("record.ask.locked_mix", est.locked_mix, &[]),
+                        );
+                    }
+                    para(
+                        ui,
+                        &tf(
+                            "record.ask.size",
+                            &[
+                                ("new", &rm::size_text(est.bytes_new)),
+                                ("all", &rm::size_text(est.bytes_all)),
+                            ],
+                        ),
+                    );
+                    let mut f = usize::from(opts.stop_on_failure);
+                    if dp::cards(
+                        ui,
+                        Id::new("cantus-record-ask-fail"),
+                        &t("record.ask.fail_band"),
+                        &mut f,
+                        &[
+                            Card {
+                                word: t("panels51.dialog.record.fail_live"),
+                                line: t("record.ask.fail_live"),
+                                recommended: true,
+                                enabled: true,
+                            },
+                            Card {
+                                word: t("panels51.dialog.record.fail_stop"),
+                                line: t("record.ask.fail_stop"),
+                                recommended: false,
+                                enabled: true,
+                            },
+                        ],
+                    ) {
+                        opts.stop_on_failure = f == 1;
+                    }
+                    para(ui, &t("record.ask.honest"));
+                },
+            );
+            let pressed = dp::footer(
+                ui,
+                None,
+                &t("record.ask.cancel"),
+                &t("record.ask.prepare"),
+                true,
+            );
+            go |= pressed.primary;
+            cancel |= pressed.cancel;
         });
     app.freeze.record.options = opts;
     if go {

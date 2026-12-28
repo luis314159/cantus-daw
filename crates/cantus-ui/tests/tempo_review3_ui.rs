@@ -308,7 +308,8 @@ fn the_tempo_wheel_counts_whole_notches_and_leaves_ctrl_alone() {
     let mut a = assembled(song());
     let ctx = context();
     top_bar(&mut a, &ctx, vec![]);
-    let well = a.topbar.tempo_well.unwrap().center();
+    // r51:w-editors — the whole BPM's part (each part of the number is its own control).
+    let well = a.topbar.tempo_parts[0].center();
     // 40 points are one notch: ten frames of 4.
     for _ in 0..10 {
         top_bar(
@@ -352,7 +353,8 @@ fn the_tempo_drag_inside_a_ramp_moves_its_start_by_the_travel() {
     a.seek(Ticks(7680));
     let ctx = context();
     top_bar(&mut a, &ctx, vec![]);
-    let well = a.topbar.tempo_well.unwrap().center();
+    // r51:w-editors — the whole BPM's part (each part of the number is its own control).
+    let well = a.topbar.tempo_parts[0].center();
     let undo = a.bus.history().len();
     top_bar(&mut a, &ctx, vec![egui::Event::PointerMoved(well)]);
     top_bar(

@@ -5,6 +5,7 @@ picker.dev.comparatio.name = Comparatio
 picker.dev.comparatio.what = Reference track comparator
 picker.dev.comparatio.about = Your mix beside a reference track at the same loudness: switch between them without a click, see how their tone, loudness, dynamics and stereo differ, and test your ears blind.
 mixer.chain.comparatio = Reference
+mixer.chain.comparatio.short = Ref
 # The parameters, as a host, a lane or a menu names them.
 fx.comparatio.listen = Listen to
 fx.comparatio.listen.0 = Your mix

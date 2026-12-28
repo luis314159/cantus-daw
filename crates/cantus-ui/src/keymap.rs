@@ -92,6 +92,11 @@ pub enum Action {
     Paste,
     Duplicate,
     SelectAll,
+    /// r51:window — every clip (or, in the drum grid, every note) of the selection's colour
+    /// (the Edit menu's «Same colour», board W15).
+    SelectSameColor,
+    /// r51:window — the selection turned inside out, within what Select all reaches.
+    InvertSelection,
     Delete,
     Quantize,
     ClearSelection,
@@ -136,6 +141,11 @@ pub enum Action {
     ToolZoom,
     /// r39:lo-arrange — the grid's triplets on or off, in the view being worked in.
     GridTriplets,
+    /// r51:window — the arrangement's magnet on or off (the Edit menu's «Snap», board W15).
+    ToggleSnap,
+    /// r51:window — the arrangement following the playhead or not (the Edit menu's «Follow
+    /// the playhead»).
+    ToggleFollow,
     /// r40:ripple — empty time over the time selection (or a bar at the playhead), on every
     /// track (ADR 0116).
     InsertTime,
@@ -351,7 +361,9 @@ impl Action {
         )
     }
 
-    pub const ALL: [Action; 147] = [
+    pub const ALL: [Action; 151] = [
+        // r51:window: 151 (SelectSameColor, InvertSelection)
+        // r51:window: 149 (ToggleSnap, ToggleFollow)
         // r46:clip-make: 147
         // r35:video — 122 with ExportVideo
         Action::PlayPause,
@@ -382,6 +394,8 @@ impl Action {
         Action::Paste,
         Action::Duplicate,
         Action::SelectAll,
+        Action::SelectSameColor,
+        Action::InvertSelection,
         Action::Delete,
         Action::Quantize,
         Action::ClearSelection,
@@ -416,6 +430,8 @@ impl Action {
         Action::ToolPlayback,
         Action::ToolZoom,
         Action::GridTriplets,
+        Action::ToggleSnap,
+        Action::ToggleFollow,
         Action::InsertTime,
         Action::DeleteTime,
         Action::CycleRipple,
@@ -547,6 +563,8 @@ impl Action {
             Action::Paste => "paste",
             Action::Duplicate => "duplicate",
             Action::SelectAll => "select-all",
+            Action::SelectSameColor => "select-same-color",
+            Action::InvertSelection => "invert-selection",
             Action::Delete => "delete",
             Action::Quantize => "quantize",
             Action::ClearSelection => "clear-selection",
@@ -581,6 +599,8 @@ impl Action {
             Action::ToolPlayback => "tool-playback",
             Action::ToolZoom => "tool-zoom",
             Action::GridTriplets => "grid-triplets",
+            Action::ToggleSnap => "toggle-snap",
+            Action::ToggleFollow => "toggle-follow",
             Action::InsertTime => "insert-time",
             Action::DeleteTime => "delete-time",
             Action::CycleRipple => "ripple-mode",
@@ -689,7 +709,7 @@ impl Action {
             NewProject | DemoSongs | Open | Save | SaveAs | ExportWav | OpenSettings
             | NewFromTemplate | SaveAsTemplate | SaveTrackTemplate => Category::File,
             Undo | Redo | Cut | Copy | Paste | Duplicate | SelectAll | Delete | Quantize
-            | ClearSelection => Category::Edit,
+            | ClearSelection | SelectSameColor | InvertSelection => Category::Edit,
             // Recording sits with the arrangement, where its tracks and lanes are.
             LoopToSelection | ZoomToSelection | SelectPrevTrack | SelectNextTrack | ArmTrack
             | AddAudioTrack | ShowTakes | ToggleCountIn | TogglePunch | AutomateLastTweaked
@@ -700,7 +720,7 @@ impl Action {
             NudgeLeft | NudgeRight | NudgeLeftBar | NudgeRightBar | TransposeUp | TransposeDown
             | TransposeOctaveUp | TransposeOctaveDown => Category::Notes,
             ToolDraw | ToolPaint | ToolSelect | ToolDelete | ToolMute | ToolSlice
-            | ToolPlayback | ToolZoom | GridTriplets => Category::Tools,
+            | ToolPlayback | ToolZoom | GridTriplets | ToggleSnap | ToggleFollow => Category::Tools,
             ToggleTypingPiano
             | ViewPianoRoll
             | ViewChannelRack
@@ -856,7 +876,7 @@ impl Binding {
                 "Alt+"
             });
         }
-        s.push_str(self.key.name());
+        s.push_str(&key_word(self.key));
         s
     }
 
@@ -883,6 +903,32 @@ impl Binding {
         b.key = key?;
         Some(b)
     }
+}
+
+/// r51:panels — a key's name as the interface's language prints it on a keyboard: in Spanish
+/// «Supr», «Inicio», «Fin», «RePág», «AvPág», «Insert», «Retroceso», «Intro», «Espacio», the
+/// arrows by their direction; letters, digits and F-keys as they are. The file form
+/// ([`fmt::Display`]) keeps egui's English names, so a keymap travels between languages.
+pub fn key_word(key: Key) -> std::borrow::Cow<'static, str> {
+    let k = match key {
+        Key::Delete => "keys.delete",
+        Key::Home => "keys.home",
+        Key::End => "keys.end",
+        Key::PageUp => "keys.page_up",
+        Key::PageDown => "keys.page_down",
+        Key::Insert => "keys.insert",
+        Key::Backspace => "keys.backspace",
+        Key::Enter => "keys.enter",
+        Key::Space => "keys.space",
+        Key::Escape => "keys.escape",
+        Key::Tab => "keys.tab",
+        Key::ArrowUp => "keys.up",
+        Key::ArrowDown => "keys.down",
+        Key::ArrowLeft => "keys.left",
+        Key::ArrowRight => "keys.right",
+        _ => return std::borrow::Cow::Borrowed(key.name()),
+    };
+    std::borrow::Cow::Owned(crate::i18n::t(k))
 }
 
 impl fmt::Display for Binding {
@@ -2048,6 +2094,48 @@ pub fn keymap_path(dir: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    /// r51:panels — the keys are named as a Spanish keyboard prints them, wherever a
+    /// shortcut is shown; the file form stays English.
+    #[test]
+    fn keys_read_in_the_interface_s_language() {
+        use egui::Key;
+        let b = |key, command, shift| Binding {
+            key,
+            command,
+            shift,
+            alt: false,
+        };
+        crate::i18n::set_thread_locale(crate::i18n::Locale::Es);
+        for (key, want) in [
+            (Key::Delete, "Supr"),
+            (Key::Home, "Inicio"),
+            (Key::End, "Fin"),
+            (Key::PageUp, "RePág"),
+            (Key::PageDown, "AvPág"),
+            (Key::Insert, "Insert"),
+            (Key::Backspace, "Retroceso"),
+            (Key::Enter, "Intro"),
+            (Key::Space, "Espacio"),
+        ] {
+            assert_eq!(b(key, false, false).display(), want);
+        }
+        assert!(b(Key::Delete, true, true)
+            .display()
+            .ends_with("+Shift+Supr"));
+        assert_eq!(
+            b(Key::Z, true, false).display().rsplit('+').next(),
+            Some("Z")
+        );
+        assert_eq!(
+            b(Key::Delete, false, false).to_string(),
+            "Delete",
+            "the file keeps English"
+        );
+        crate::i18n::set_thread_locale(crate::i18n::Locale::En);
+        assert_eq!(b(Key::Delete, false, false).display(), "Delete");
+        assert_eq!(b(Key::PageUp, false, false).display(), "PageUp");
+    }
+
     use super::*;
 
     /// Review 2 (findings 5, 14, 31): every action new in version 9 has a key in every

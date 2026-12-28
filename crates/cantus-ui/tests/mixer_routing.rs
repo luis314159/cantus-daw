@@ -23,11 +23,16 @@ use egui::{pos2, vec2, Event, Key, Modifiers, Pos2};
 
 fn app(project: Project) -> CantusApp {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
-    cantus_ui::views::mixer::with_cables(CantusApp::from_parts(
+    let mut a = cantus_ui::views::mixer::with_cables(CantusApp::from_parts(
         Some(project),
         EngineHandle::dummy(),
         false,
-    ))
+    ));
+    // Round 51: the inspector's card shows Receives, the routing and the level as tiles that
+    // open on these same rows (`inspector_card51`); these tests work the rows, in round 39's
+    // layout, kept as a setting.
+    a.settings.look.inspector_layout = cantus_ui::views::inspector::card::Layout::Rows;
+    a
 }
 
 fn ctx() -> egui::Context {
@@ -76,6 +81,10 @@ impl Rig {
         r.app.settings_path = dir.path().join("settings.json");
         r.app.layouts_path = dir.path().join("layouts.json");
         r.app.central = cantus_ui::app::CentralView::Mixer;
+        // Round 51 (ADR 0198): a docked desk folds its empty strips until the user chooses;
+        // these tests route onto empty strips, so the user's choice here is *Show*.
+        r.app.settings.look.desk.empty_docked =
+            Some(cantus_ui::views::owner_look_desk::EmptyStrips::Show);
         r.window = true;
         r._dir = Some(dir);
         r
@@ -999,10 +1008,16 @@ fn the_chain_line_opens_a_hidden_inspector() {
         r.app.toggle_pane(Pane::Inspector);
     }
     r.idle(3);
+    r.idle(20); // r51:auto — the strips come to the width chosen
     assert!(!r.app.workspace.is_visible(Pane::Inspector));
     let s = r.ids();
     let chain = r.rect(Some(s[2]), Control::Chain).center();
     r.click(chain);
+    // r51:auto — an empty place is one column: its `+` is not over the Route-here plate.
+    assert!(
+        !route_menu::is_open(&r.ctx, desk_owner()),
+        "one click, one thing"
+    );
     assert!(
         r.app.workspace.is_visible(Pane::Inspector),
         "the inspector opened"

@@ -1,5 +1,6 @@
 //! Ghost notes (round 39, des-views): the other clips' notes, faint, behind the clip being
-//! edited — the same track's other clips in its own hue, other tracks' in neutral slate —
+//! edited — the same track's other clips in its own hue, other tracks' in neutral slate
+//! (round 45's look; round 51's board draws every track's in its own colour, outlined) —
 //! and the head names whose they are ("Pads · Bass · Lead"; FL shows ghosts but not
 //! whose). Inset a pixel top and bottom, r 2, no edge, no name: they are context, never
 //! confused with the notes being edited, and never hit.
@@ -64,11 +65,17 @@ pub(super) fn paint(
             // Context behind the notes, never their rival (round 43, two blind judges: the
             // ghosts read nearly as bright as the notes, 1.6:1 on the lane against 3.1:1).
             let c = match (same, room.dark) {
+                _ if geo.lined => mix(room.base, hue, 0.13),
                 (true, true) => mix(room.base, hue, 0.11),
                 (true, false) => mix(room.base, hue, 0.12),
                 (false, true) => mix(room.base, room.ink3, 0.11),
                 (false, false) => mix(room.base, room.ink3, 0.11),
             };
+            // r51:w-editors — the board's ghosts: every track's in its own colour, a 13 %
+            // fill and an edge of the colour at 55 %, inset two points top and bottom; whose
+            // they are is seen, not only read in the head (round 45: grey bars).
+            let edge = mix(room.base, hue, 0.55);
+            let inset = if geo.lined { 2.0 * s.k } else { s.k };
             let mut shown = false;
             for other in &t.clips {
                 if (same && other.id == clip) || other.notes.is_empty() || other.lane > 0 {
@@ -109,12 +116,16 @@ pub(super) fn paint(
                         }
                         let y1 = geo.y(lane as f32);
                         let r = Rect::from_min_max(
-                            pos2(x0, y1 - geo.key_h + s.k),
-                            pos2(x1.max(x0 + 2.0 * b.px()), y1 - s.k),
+                            pos2(x0, y1 - geo.key_h + inset),
+                            pos2(x1.max(x0 + 2.0 * b.px()), y1 - inset),
                         );
                         // Context, not the notes being edited: a plain rect a ghost (a
                         // rounded one costs four times the triangles, unseen at this size).
-                        b.rect(b.snap_rect(r), Fill::Solid(c));
+                        let r = b.snap_rect(r);
+                        b.rect(r, Fill::Solid(c));
+                        if geo.lined && r.width() > 3.0 * b.px() {
+                            b.rrect_stroke(r, 0.0, b.px(), edge);
+                        }
                         shown = true;
                     }
                 }

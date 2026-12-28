@@ -9,6 +9,7 @@ use super::super::{
 use super::{add_rect, row_rect, shows};
 use crate::app::CantusApp;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::Style;
 use cantus_core::{Command, MergeKey, TrackId, MAX_TRACK_HEIGHT, MIN_TRACK_HEIGHT};
 use egui::{pos2, PointerButton, Rect, Sense};
@@ -176,7 +177,7 @@ pub(super) fn input(
                 } else {
                     popup
                 };
-                popup.frame(chrome::menu_frame()).show(|ui| {
+                popup.frame(chrome::menu_frame()).show_fit(|ui| {
                     if autolanes::track_menu(app, ui, id) {
                         ui.close();
                     }
@@ -519,7 +520,7 @@ fn add_row(app: &mut CantusApp, ui: &mut egui::Ui, geo: &TimelineGeometry, clip:
     }
     egui::Popup::menu(&resp)
         .frame(chrome::menu_frame())
-        .show(|ui| menus::add_track(app, ui, None));
+        .show_fit(|ui| menus::add_track(app, ui, None));
 }
 
 /// Each folder's row: the chevron opens and closes, M S act on its members, a click selects
@@ -625,7 +626,7 @@ fn folder_rows(
         }
         egui::Popup::context_menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 use crate::kit::menu::Item;
                 use crate::kit::text::Src;
                 let items = [

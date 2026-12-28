@@ -1085,10 +1085,12 @@ impl CantusApp {
 
     pub(crate) fn validate_selection(&mut self) {
         let p = self.bus.project();
+        let mut track_gone = false;
         if let Some(t) = self.selected_track {
             if p.track(t).is_none() {
                 self.selected_track = None;
                 self.selected_clip = None;
+                track_gone = true;
             }
         }
         if let (Some(t), Some(c)) = (self.selected_track, self.selected_clip) {
@@ -1109,6 +1111,14 @@ impl CantusApp {
         }
         if self.selected_track.is_none() {
             self.select_first();
+        }
+        // r51:auto — the strip chosen with a track that is gone, and unused without it, is let
+        // go with it: undoing a new track leaves the desk as it was (ADR 0199).
+        let p = self.bus.project();
+        let unused = |s| p.strip(s).is_some_and(|s| p.strip_is_free(s));
+        if track_gone && self.selected_strip.is_some_and(unused) {
+            let first = self.selected_track.and_then(|t| p.track(t));
+            self.selected_strip = first.and_then(|t| t.strip);
         }
     }
 
@@ -1204,6 +1214,10 @@ impl CantusApp {
         crate::kit::fader::set_cap(self.appearance.fader); // r37:finish
         crate::kit::knob_slate::set_desk(self.appearance.knob); // r43:polish
         theme::apply(&t, &ctx);
+        self.apply_track_colours(&t); // r51:theme — what new tracks take (ADR 0201)
+        let on = self.appearance.quiet_light; // r51:theme — the picture past the song's end
+        let light = on.then(|| crate::theme_light::of(&t.light)).flatten();
+        self.arrangement.light.wear(light);
         self.appearance_page.system_dark = dark;
     }
 
@@ -1234,7 +1248,17 @@ impl CantusApp {
             log::warn!("cannot write appearance file: {e}");
         }
         self.appearance_watch.saw_write(&self.appearance_path);
+        self.remember_splash();
+    }
+
+    /// Leave the logo the splash should show where the next launch finds it: the user's
+    /// own when it is worn and read (r51:panels), else the chosen one of Cantus's.
+    fn remember_splash(&mut self) {
+        if self.scratch {
+            return;
+        }
         let logo = self.appearance.logo;
+        let own = self.own_logo_image();
         let themed = logo.tint != crate::kit::logo::Tint::Original;
         let key = (
             logo,
@@ -1243,10 +1267,40 @@ impl CantusApp {
             } else {
                 0
             },
+            own.as_ref().map(|o| o.id),
         );
         if self.appearance_page.remembered != Some(key) {
             self.appearance_page.remembered = Some(key);
-            crate::boot::remember_logo(logo, &crate::kit::tokens::current());
+            crate::boot::remember_logo(logo, &crate::kit::tokens::current(), own);
+        }
+    }
+
+    /// The folder the settings live in (the appearance file's): the user's own logo is
+    /// copied there, never into a song (r51:panels).
+    pub fn settings_dir(&self) -> std::path::PathBuf {
+        self.appearance_path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(config_dir)
+    }
+
+    /// The user's own logo, when it is worn and has been read (a worker reads it the first
+    /// time; until then, and if it cannot be read, Cantus's is worn).
+    pub fn own_logo_image(&self) -> Option<std::sync::Arc<crate::kit::logo_own::OwnImage>> {
+        let own = self.appearance.own_logo.as_ref().filter(|o| o.on)?;
+        match crate::kit::logo_own::current(&self.settings_dir(), &own.file) {
+            crate::kit::logo_own::Now::Ready(img) => Some(img),
+            _ => None,
+        }
+    }
+
+    /// r51:panels — the window's icon and the splash follow the user's own logo once it is
+    /// read; a steady frame only compares two ids.
+    pub fn sync_own_logo(&mut self) {
+        let want = self.own_logo_image();
+        if self.window_icon.wanted_own() != want.as_ref().map(|o| o.id) {
+            self.window_icon.want_own(want);
+            self.remember_splash();
         }
     }
 
@@ -3507,7 +3561,7 @@ impl CantusApp {
     // ---- files ----------------------------------------------------------------------
 
     pub fn new_project(&mut self) {
-        self.replace_project(welcome_project());
+        self.replace_project(self.new_in_the_look(welcome_project())); // r51:theme
     }
 
     /// Put `project` on the bus in the open one's place: the one way every replacement
@@ -4442,6 +4496,9 @@ impl CantusApp {
                     self.select_all_notes();
                 }
             }
+            // r51:window — the Select section's other two (board W15).
+            SelectSameColor => self.select_same_color(),
+            InvertSelection => self.invert_selection(),
             Delete => {
                 // A cable selected on the focused desk is what Delete means there — never
                 // the notes still selected in the piano roll (round 25).
@@ -4564,6 +4621,9 @@ impl CantusApp {
                 views::arrangement::tools::pick_by_key(self, action);
             }
             ToolZoom => {}
+            // r51:window — the Edit menu's magnet and following, as the menu does them.
+            ToggleSnap => self.arrangement.snap = !self.arrangement.snap,
+            ToggleFollow => self.arrangement.follow = !self.arrangement.follow,
             GridTriplets => {
                 use views::arrangement::tools::toggle_triplets;
                 if self.focus == EditFocus::Arrangement {
@@ -4997,6 +5057,8 @@ impl CantusApp {
     /// floating windows. `eframe::App::ui` calls it; so do the splash (`crate::boot`) once
     /// the application is up, and the whole-window screenshots.
     pub fn frame(&mut self, root: &mut egui::Ui) {
+        // r51:panels — the user's own logo, once read, for the window's icon and the splash.
+        self.sync_own_logo();
         crate::font_fallback::note_input(root.ctx());
         crate::font_fallback::poll(root.ctx());
         let ctx = root.ctx().clone();
@@ -5380,25 +5442,30 @@ fn layout_name_dialog(ctx: &egui::Context, mut name: String) -> (String, bool, b
                 Some(crate::kit::field::Event::Cancel) => close = true,
                 None => {}
             }
-            let buttons = Rect::from_min_max(
-                pos2(x0, rect.bottom() - 44.0 * k),
-                pos2(x1, rect.bottom() - 14.0 * k),
+            // r51:panels — board 11's footer: Esc at the left, Cancel and Save at the right.
+            let foot = Rect::from_min_max(
+                pos2(
+                    x0,
+                    rect.bottom() - 14.0 * k - s.s(crate::kit::dialog::HEIGHT) - 26.0 * k,
+                ),
+                pos2(x1, rect.bottom()),
             );
             let mut row = ui.new_child(
                 egui::UiBuilder::new()
-                    .max_rect(buttons)
-                    .layout(egui::Layout::right_to_left(egui::Align::Center)),
+                    .max_rect(foot)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
             );
             let ok = !name.trim().is_empty();
-            if views::audio_parts::button(&mut row, &t("layout.save"), true, ok, 90.0).clicked() {
-                save = true;
-            }
-            row.add_space(8.0 * k);
-            if views::audio_parts::button(&mut row, &t("layout.cancel"), false, true, 90.0)
-                .clicked()
-            {
-                close = true;
-            }
+            row.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer_with(
+                &mut row,
+                None,
+                Some(&t("layout.cancel")),
+                Some(&t("layout.save")),
+                ok,
+            );
+            save |= p.primary;
+            close |= p.cancel && !crate::kit::field::active(ui.ctx());
         });
     // Esc with the field already let go leaves the dialog too — when it is what opened
     // last (r39:ux-b, ADR 0110).

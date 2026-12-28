@@ -166,6 +166,9 @@ pub struct LookSettings {
     pub arrange: super::arrangement::look::ArrangeLook, // r48:arrange
     /// The channel rack's rows and its steps' colour (round 48, ADR 0187). // r48:rack
     pub rack: super::channel_rack::look::RackLook, // r48:rack
+    /// The inspector's channel: the card and tiles (round 51, the default) or round 39's
+    /// rows. // r51:w-editors
+    pub inspector_layout: super::inspector::card::Layout, // r51:w-editors
 }
 
 impl Default for LookSettings {
@@ -183,9 +186,10 @@ impl Default for LookSettings {
             clock_face: ClockFace::default(),
             knobs_light: KnobChoice::LIGHT_DEFAULT,
             knobs_dark: KnobChoice::DARK_DEFAULT,
-            desk: Default::default(),    // r48:desk
-            arrange: Default::default(), // r48:arrange
-            rack: Default::default(),    // r48:rack
+            desk: Default::default(),             // r48:desk
+            arrange: Default::default(),          // r48:arrange
+            rack: Default::default(),             // r48:rack
+            inspector_layout: Default::default(), // r51:w-editors
         }
     }
 }
@@ -529,11 +533,17 @@ mod tests {
                 desk: Default::default(),    // r48:desk
                 arrange: Default::default(), // r48:arrange
                 rack: Default::default(),    // r48:rack
+                inspector_layout: crate::views::inspector::card::Layout::Rows, // r51:w-editors
             })
             .unwrap(),
         )
         .unwrap();
         assert_eq!(back.mute_on, MuteOn::Grey);
+        assert_eq!(
+            back.inspector_layout,
+            crate::views::inspector::card::Layout::Rows,
+            "r51:w-editors"
+        );
         assert_eq!(back.clips, ClipColour::Vivid);
         assert_eq!(back.display_tags, TagPlace::OnCurves);
         assert_eq!(back.clock_face, ClockFace::Segments);

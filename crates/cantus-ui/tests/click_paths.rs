@@ -11,6 +11,7 @@ mod paths_rig;
 
 use cantus_core::*;
 use cantus_ui::picker_catalog::Role;
+use cantus_ui::views::mixer;
 use cantus_ui::views::workspace::Pane;
 use egui::{pos2, Key, Pos2, Rect};
 use paths_rig::*;
@@ -65,8 +66,12 @@ fn header_row(r: &Rig, i: usize) -> Rect {
 /// The desk's column of strip `number` (round 48's short compact head is the number alone,
 /// in its band at the top).
 fn strip_column(r: &Rig, number: &str) -> Rect {
-    let n = r.must_in(number, region(60.0, 455.0, 1320.0, 482.0));
-    region(n.center().x - 12.0, 456.0, n.center().x + 12.0, 880.0)
+    // (r51:auto, ADR 0199: the docked strips are as wide as the song leaves them room for, so
+    // the column is the strip's own, not a few points round its number.)
+    let i = number.parse::<usize>().expect("a strip's number") - 1;
+    let id = r.app.project().strips[i].id;
+    let head = mixer::control_rect(&r.ctx, Some(id), mixer::Control::Head).expect("its head");
+    region(head.left(), 456.0, head.right(), 880.0)
 }
 
 /// The add-track key at the top of the track headers: since round 39 (el-arrange) the plus
@@ -232,7 +237,10 @@ fn p05_set_the_loop() {
     let steps = r.app.bus.history().len();
     r.begin(HOME);
     let g = r.app.arrangement.geometry().unwrap();
-    let y = (g.ruler_top + g.loop_lane_bottom) * 0.5;
+    // Round 51 (ADR 0197): the sections' lane is the ruler's top and the loop lane the top of
+    // the bars' row under it, from the markers' foot to `loop_lane_bottom`.
+    let top = g.markers.map_or(g.ruler_top, |m| m.1);
+    let y = (top + g.loop_lane_bottom) * 0.5;
     let x = |beat: f32| g.left + (beat - g.scroll_beats) * g.px_per_beat;
     r.drag(pos2(x(4.0), y), pos2(x(12.0), y));
     let p = r.app.project();
@@ -320,8 +328,18 @@ fn p09_change_the_tempo() {
         egui::pos2(bpm.left() - 140.0, bpm.top() - 24.0),
         egui::pos2(bpm.right() + 40.0, bpm.bottom() + 24.0),
     );
-    let well = r.control_named(around, "Tempo");
-    r.drag(well.center(), well.center() - egui::vec2(0.0, 24.0));
+    // Round 51 (tempo by digit, FL's way): each part of the number is a control of its own,
+    // named in the help line; a user drags the whole BPM.
+    let whole = r.app.topbar.tempo_parts[0];
+    assert!(
+        around.contains(whole.center()),
+        "the whole BPM {whole:?} beside its unit {bpm:?}"
+    );
+    assert_eq!(
+        r.hint_at(whole.center()),
+        Some(cantus_ui::i18n::t("tempo_digits.whole"))
+    );
+    r.drag(whole.center(), whole.center() - egui::vec2(0.0, 24.0));
     assert!(r.app.project().tempo_bpm > before, "faster");
     held("p09 change the tempo", r.count, c(1, 0, 440.0));
 }

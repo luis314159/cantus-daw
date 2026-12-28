@@ -43,11 +43,14 @@ fn add_menu(app: &mut CantusApp, ctx: &Context) {
         .constrain(true)
         .show(ctx, |ui| {
             crate::kit::automate::frame().show(ui, |ui| {
-                if let Some(i) = crate::kit::widgets::menu_list(ui, &items, 200.0).1.clicked {
-                    chosen = i
-                        .checked_sub(1)
-                        .and_then(|k| NoteFxType::ALL.get(k).copied());
-                }
+                // r51:window — inside the window (issue #6).
+                crate::kit::menu::fit(ui, |ui| {
+                    if let Some(i) = crate::kit::widgets::menu_list(ui, &items, 200.0).1.clicked {
+                        chosen = i
+                            .checked_sub(1)
+                            .and_then(|k| NoteFxType::ALL.get(k).copied());
+                    }
+                });
             });
         });
     if closes(ctx, area.response.rect, anchor) {
@@ -153,17 +156,22 @@ fn groove_menu(app: &mut CantusApp, ctx: &Context) {
         .constrain(true)
         .show(ctx, |ui| {
             crate::kit::automate::frame().show(ui, |ui| {
-                ui.horizontal_top(|ui| {
-                    if let Some(i) = crate::kit::widgets::menu_list(ui, &left, 170.0).1.clicked {
-                        chosen = Some(left_rows.get(i).copied().flatten());
-                    }
-                    if let Some(i) = crate::kit::widgets::menu_list(ui, &right, 210.0).1.clicked {
-                        if i > removable_from {
-                            removing = pool.get(i - removable_from - 1).map(|x| x.0);
-                        } else if let Some(Some(s)) = right_rows.get(i) {
-                            chosen = Some(Some(*s));
+                // r51:window — inside the window (issue #6).
+                crate::kit::menu::fit(ui, |ui| {
+                    ui.horizontal_top(|ui| {
+                        if let Some(i) = crate::kit::widgets::menu_list(ui, &left, 170.0).1.clicked
+                        {
+                            chosen = Some(left_rows.get(i).copied().flatten());
                         }
-                    }
+                        if let Some(i) = crate::kit::widgets::menu_list(ui, &right, 210.0).1.clicked
+                        {
+                            if i > removable_from {
+                                removing = pool.get(i - removable_from - 1).map(|x| x.0);
+                            } else if let Some(Some(s)) = right_rows.get(i) {
+                                chosen = Some(Some(*s));
+                            }
+                        }
+                    });
                 });
             });
         });
@@ -237,18 +245,23 @@ fn key_menu(app: &mut CantusApp, ctx: &Context) {
         .constrain(true)
         .show(ctx, |ui| {
             crate::kit::automate::frame().show(ui, |ui| {
-                ui.horizontal_top(|ui| {
-                    if let Some(i) = crate::kit::widgets::menu_list(ui, &left, 110.0).1.clicked {
-                        pick = Some(match i {
-                            0 => None,
-                            i => Some(Key::new((i - 2) as u8, base.scale)),
-                        });
-                    }
-                    if let Some(i) = crate::kit::widgets::menu_list(ui, &right, 190.0).1.clicked {
-                        if let Some(s) = i.checked_sub(1).and_then(|k| ScaleKind::ALL.get(k)) {
-                            pick = Some(Some(Key::new(base.root, *s)));
+                // r51:window — inside the window (issue #6).
+                crate::kit::menu::fit(ui, |ui| {
+                    ui.horizontal_top(|ui| {
+                        if let Some(i) = crate::kit::widgets::menu_list(ui, &left, 110.0).1.clicked
+                        {
+                            pick = Some(match i {
+                                0 => None,
+                                i => Some(Key::new((i - 2) as u8, base.scale)),
+                            });
                         }
-                    }
+                        if let Some(i) = crate::kit::widgets::menu_list(ui, &right, 190.0).1.clicked
+                        {
+                            if let Some(s) = i.checked_sub(1).and_then(|k| ScaleKind::ALL.get(k)) {
+                                pick = Some(Some(Key::new(base.root, *s)));
+                            }
+                        }
+                    });
                 });
             });
         });
@@ -315,28 +328,31 @@ fn choice_menu(app: &mut CantusApp, ctx: &Context) {
         .constrain(true)
         .show(ctx, |ui| {
             crate::kit::automate::frame().show(ui, |ui| {
-                ui.horizontal_top(|ui| {
-                    // Short words (a rate, a root) in narrow columns.
-                    let long = labels.iter().any(|l| l.chars().count() > 7);
-                    let w = if long {
-                        anchor.width().clamp(140.0, 200.0)
-                    } else {
-                        96.0
-                    };
-                    if let Some(i) = crate::kit::widgets::menu_list(ui, &items[..split], w)
-                        .1
-                        .clicked
-                    {
-                        chosen = Some(values[i]);
-                    }
-                    if split < items.len() {
-                        if let Some(i) = crate::kit::widgets::menu_list(ui, &items[split..], w)
+                // r51:window — inside the window (issue #6).
+                crate::kit::menu::fit(ui, |ui| {
+                    ui.horizontal_top(|ui| {
+                        // Short words (a rate, a root) in narrow columns.
+                        let long = labels.iter().any(|l| l.chars().count() > 7);
+                        let w = if long {
+                            anchor.width().clamp(140.0, 200.0)
+                        } else {
+                            96.0
+                        };
+                        if let Some(i) = crate::kit::widgets::menu_list(ui, &items[..split], w)
                             .1
                             .clicked
                         {
-                            chosen = Some(values[split + i]);
+                            chosen = Some(values[i]);
                         }
-                    }
+                        if split < items.len() {
+                            if let Some(i) = crate::kit::widgets::menu_list(ui, &items[split..], w)
+                                .1
+                                .clicked
+                            {
+                                chosen = Some(values[split + i]);
+                            }
+                        }
+                    });
                 });
             });
         });

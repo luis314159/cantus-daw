@@ -14,6 +14,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Role, Text};
 use crate::kit::{self, Brush, Fill, Style};
 use cantus_core::clip_lanes::{ClipLane, LaneKind, MAX_CC, NAMED};
@@ -120,6 +121,9 @@ pub struct LanesView {
     /// r48:drum (ADR 0185) — the kit's grid is the calm rows': the cells beside the lanes say
     /// which row they edit and hold the hi-hat's scale.
     pub calm: bool,
+    /// r51:w-editors — the roll is in the board's look: the velocity's + at the cell's left,
+    /// its scale (0 · 64 · 127) at its right.
+    pub lined: bool,
     /// r48:motor (ADR 0188) — the rows of the notes' chance, repeats, pan and fine pitch
     /// shown; which of them the instrument plays; a stroke in one under way.
     pub step: [bool; 4],
@@ -141,9 +145,10 @@ impl Default for LanesView {
             expr: [false; 3],
             on_notes: [true; 3],
             expr_drag: None,
-            art: false,  // r42:strings-rec
-            kit: false,  // r47:drummer
-            calm: false, // r48:drum
+            art: false,   // r42:strings-rec
+            kit: false,   // r47:drummer
+            calm: false,  // r48:drum
+            lined: false, // r51:w-editors
             step: [false; 4],
             plays: [true; 4],
             step_drag: None,
@@ -274,7 +279,24 @@ pub(super) struct CellParts {
     pub tools: Option<[Rect; 3]>,
 }
 
+/// The room the velocity's scale (0 · 64 · 127) takes at the right of its head: 22 points,
+/// more where the theme's text is larger.
+pub(super) fn scale_w(s: &Style) -> f32 {
+    22.0 * s.k * s.t.text_scale.max(1.0)
+}
+
 pub(super) fn cell_parts(cell: Rect, row: LaneRow, calm: bool, s: &Style) -> CellParts {
+    cell_parts_in(cell, row, calm, false, s)
+}
+
+/// [`cell_parts`], in the board's look when `lined` (r51:w-editors).
+pub(super) fn cell_parts_in(
+    cell: Rect,
+    row: LaneRow,
+    calm: bool,
+    lined: bool,
+    s: &Style,
+) -> CellParts {
     if calm {
         return calm_parts(cell, row, s); // r48:drum
     }
@@ -287,12 +309,22 @@ pub(super) fn cell_parts(cell: Rect, row: LaneRow, calm: bool, s: &Style) -> Cel
     let key = s.s(14.0);
     let action = match row {
         LaneRow::Release | LaneRow::Art => None, // r42:strings-rec
+        // r51:w-editors — the board's head: the name at the top left, the + under it, the
+        // scale at the right.
+        LaneRow::Velocity if lined => Some(Rect::from_center_size(
+            pos2(top.left() + key * 0.5, top.bottom() + s.s(2.0) + key * 0.5),
+            vec2(key, key),
+        )),
         _ => Some(Rect::from_center_size(
             pos2(top.right() - key * 0.5, top.center().y),
             vec2(key, key),
         )),
     };
     let name = match action {
+        Some(_) if lined && row == LaneRow::Velocity => Rect::from_min_max(
+            top.min,
+            pos2((top.right() - scale_w(s)).max(top.left()), top.bottom()),
+        ),
         Some(a) => Rect::from_min_max(top.min, pos2(a.left() - s.s(2.0), top.bottom())),
         None => top,
     };
@@ -356,9 +388,19 @@ pub fn paint_cells(b: &mut Brush, v: &LanesView, rows: &[RowRects], s: &Style) {
             b.px(),
             t.grid,
         );
-        let parts = cell_parts(rr.cell, rr.row, false, s);
+        let parts = cell_parts_in(rr.cell, rr.row, false, v.lined, s);
         if parts.name.height() > rr.cell.height() {
             continue;
+        }
+        if v.lined && rr.row == LaneRow::Velocity {
+            // r51:w-editors — «Velocity» in the head, where the board has it.
+            // Whole, or its short word whole where a narrow keyboard has no room for it
+            // (r51:theme); the tip has the full one.
+            let tx = Text::key("pianoroll.velocity", Role::Label, t.text)
+                .caps(false)
+                .align(Align2::LEFT_CENTER)
+                .policy(text::Policy::Abbreviate);
+            let _ = text::paint(b, parts.name, &tx, s.tk());
         }
         cell_keys(b, v, rr.row, &parts, s);
     }
@@ -413,7 +455,8 @@ pub fn cell_input(
     }
     for rr in rows {
         let calm = app.piano_roll.lanes.calm; // r48:drum
-        let parts = cell_parts(rr.cell, rr.row, calm, &s);
+        let lined = app.piano_roll.lanes.lined; // r51:w-editors
+        let parts = cell_parts_in(rr.cell, rr.row, calm, lined, &s);
         // r48:drum — a click on the chosen row's name shows every row's notes again.
         let frees = calm && rr.row == LaneRow::Velocity && app.piano_roll.drum_row.is_some();
         let name = ui.interact(
@@ -571,7 +614,7 @@ fn add_menu(app: &mut CantusApp, ui: &mut Ui, resp: &egui::Response, track: Trac
     let mut picked: Option<Pick> = None;
     egui::Popup::menu(resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let page = app.piano_roll.lanes.page;
             let (items, picks) = menu_items(&app.piano_roll.lanes, &have, page);
             let refs: Vec<kit::menu::Item<'_>> = items.iter().map(|i| i.item()).collect();
@@ -812,3 +855,7 @@ pub fn paint_name(b: &mut Brush, row: LaneRow, body: Rect, kit: bool, calm: bool
     );
     let _ = text::paint(b, r.shrink2(vec2(s.s(5.0), 0.0)), &tx, s.tk());
 }
+
+#[cfg(test)]
+#[path = "piano_roll_lanes_tests.rs"]
+mod names_tests;

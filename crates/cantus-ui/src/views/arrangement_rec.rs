@@ -19,6 +19,7 @@ use crate::kit::color::{mix, shade, with_alpha};
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Brush, Fill, Style, Tok};
 use crate::record_pass::max_lane;
@@ -202,7 +203,7 @@ pub(super) fn header_input(
         }
         egui::Popup::menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 if input_menu(app, ui, id) {
                     ui.close();
                 }
@@ -509,7 +510,7 @@ pub(super) fn punch_input(
     }
     egui::Popup::context_menu(&resp)
         .frame(chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let items = [
                 Item::Action {
                     label: Src::Key("rec.punch_from_selection"),
@@ -567,6 +568,15 @@ fn live_span(app: &CantusApp, track: TrackId) -> Option<(Ticks, Ticks, bool)> {
             (pos > start).then_some((start, pos, false))
         }
     }
+}
+
+/// r51:theme — the right end of the takes being recorded, while there are any.
+pub(super) fn live_end(app: &CantusApp) -> Option<Ticks> {
+    app.rec.pass.as_ref()?;
+    let tracks = app.project().tracks.iter();
+    tracks
+        .filter_map(|t| live_span(app, t.id).map(|(_, end, _)| end))
+        .max()
 }
 
 /// The body of a take being recorded, in the lane it will land on: the record colour, the

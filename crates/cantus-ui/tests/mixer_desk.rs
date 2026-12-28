@@ -486,10 +486,8 @@ fn wider_modes_show_more() {
     let _theme_turn = theme_turn();
     let mut r = Rig::new(starter_project(), vec2(1600.0, 1000.0));
     let compact = r.idle(2);
-    assert!(
-        !compact.contains("| 0.0 |"),
-        "Compact has no level row: {compact}"
-    );
+    // r51:desk — Compact has its level in a well at the foot now (board «Calma que se lee»).
+    assert!(compact.contains("| 0.0 |"), "Compact's level: {compact}");
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);
     let wide = r.idle(2);
     assert!(wide.contains("| 0.0 |"), "the level: {wide}");

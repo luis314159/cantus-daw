@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn a_degree_is_named_by_its_nearest_semitone() {
         assert_eq!(from_twelve(38.709_677), "C +38.71");
-        assert_eq!(from_twelve(77.419), "C# \u{2212}22.58");
+        assert_eq!(from_twelve(77.419), "C\u{266f} \u{2212}22.58");
         assert_eq!(from_twelve(1200.0), "C 0.00");
         assert_eq!(from_twelve(701.955), "G +1.96");
     }
@@ -408,22 +408,22 @@ mod tests {
         let t = TuningTable::EQUAL;
         let e = hover_words(&t, 4);
         assert!(
-            e.contains("fifth to B ") && e.contains("third to G# "),
+            e.contains("fifth to B ") && e.contains("third to G\u{266f} "),
             "{e}"
         );
         let fs = hover_words(&t, 6);
         assert!(
-            fs.contains("fifth to C# ") && fs.contains("third to A# "),
+            fs.contains("fifth to C\u{266f} ") && fs.contains("third to A\u{266f} "),
             "{fs}"
         );
         let cs = hover_words(&t, 1);
         assert!(
-            cs.contains("fifth to G# ") && cs.contains("third to E# "),
+            cs.contains("fifth to G\u{266f} ") && cs.contains("third to E\u{266f} "),
             "{cs}"
         );
         let ab = hover_words(&t, 8);
         assert!(
-            ab.contains("fifth to Eb ") && ab.contains("third to C "),
+            ab.contains("fifth to E\u{266d} ") && ab.contains("third to C "),
             "{ab}"
         );
     }

@@ -17,6 +17,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{well, with_brush, Fill, State, Style};
 use cantus_core::session::{
@@ -139,7 +140,7 @@ pub(crate) fn menu(
     }
     egui::Popup::menu(&resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let items: Vec<Item> = options
                 .iter()
                 .enumerate()

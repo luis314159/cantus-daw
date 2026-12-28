@@ -25,4 +25,4 @@ rack.fit = Fit the pattern to the width
 rack.bars = bars {from}–{to}
 rack.fit_tip = Right-click to fit the pattern to the width
 rack.grid_tip = What one step is worth
-pianoroll.velocity.short = Vel.
+pianoroll.velocity.short = Vel

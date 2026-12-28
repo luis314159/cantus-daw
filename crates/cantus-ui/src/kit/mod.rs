@@ -120,9 +120,11 @@ pub mod band;
 pub mod cable;
 pub mod cap;
 pub mod cell;
+pub mod chips; // r51:panels
 pub mod chrome;
 pub mod desk_tokens; // r48:desk — the desk's tokens, from any theme (ADR 0184)
 pub mod dialog; // r39:el-controls
+pub mod dialog_parts; // r51:panels — board 11, one pattern for dialogs
 pub mod drive_sign; // r39:el-controls
 pub mod fader;
 pub mod fader_slate; // r39:el-controls
@@ -133,12 +135,14 @@ pub mod knob_slate; // r39:el-controls
 pub mod lcd;
 pub mod led;
 pub mod logo;
+pub mod logo_own; // r51:panels
 pub mod logo_small;
 pub mod mark;
 pub mod menu;
 pub mod menu_slate; // r39:el-controls
 pub mod meter;
 pub mod oklab; // r48:desk
+pub mod popup_fit; // r51:window — every menu and popover inside the window (issue #6)
 pub mod segmented;
 pub mod shell;
 pub mod skin;

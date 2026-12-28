@@ -9,6 +9,7 @@ use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{self, Brush, Fill, Style, Tok};
 use crate::note_names::name as pitch_name; // r45:integration — the Note names setting
 use crate::pitch::{ClipTime, Take};
+use crate::views::ruler_mark::RulerMark;
 use cantus_core::pitch::curves::Curves;
 use cantus_core::pitch::PitchEdit;
 use cantus_core::{ClipId, TrackId};
@@ -522,6 +523,9 @@ fn ruler(b: &mut Brush, app: &CantusApp, geo: &Geo, time: Option<&ClipTime>, s: 
     let Some(tm) = time else {
         return;
     };
+    // r51:theme — the marker first, so the numbers it covers are left out.
+    let h = r.height() * 0.45;
+    let mark = RulerMark::at(geo.x(tm.frame(app.engine.position())), 1.2 * h, r);
     let map = crate::views::bars::map(app.project());
     let bar = map.bar_len_at(cantus_core::Ticks::ZERO).0.max(1);
     let px_bar =
@@ -551,19 +555,13 @@ fn ruler(b: &mut Brush, app: &CantusApp, geo: &Geo, time: Option<&ClipTime>, s: 
                 pos2(x + 3.0 * s.k, r.top()),
                 pos2(x + 60.0 * s.k, r.bottom()),
             );
-            let _ = text::paint(b, lr, &tx, s.tk());
+            let under = mark.is_some_and(|m| m.over(b, lr.left(), &tx, s));
+            if !under {
+                let _ = text::paint(b, lr, &tx, s.tk());
+            }
         }
     }
-    let x = geo.x(tm.frame(app.engine.position()));
-    if x >= r.left() && x <= r.right() {
-        let h = r.height() * 0.45;
-        b.polygon(
-            &[
-                pos2(x - h * 0.6, r.bottom() - h),
-                pos2(x + h * 0.6, r.bottom() - h),
-                pos2(x, r.bottom()),
-            ],
-            t.playhead,
-        );
+    if let Some(m) = mark {
+        m.paint(b, r.bottom(), h, t.playhead);
     }
 }

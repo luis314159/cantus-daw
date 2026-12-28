@@ -4,7 +4,9 @@
 //!
 //! `cargo run -p cantus-ui --example shoot_arrange48 -- <dir> [--look=calm|night|paper|<preset>]
 //! [--lang=en|es] [--zoom=1] [--classic] [case…]` writes `<case>-<look>-<lang>.png`. Cases:
-//! `rest`, `playing`, `drag`, `tall` (rows of 56), `window`, `window-playing`, `hover` (a
+//! `rest`, `playing`, `drag`, `tall` (rows of 56), `window`, `window-playing`, r51:desk
+//! `board51-playing` and `board51-window-playing` (board «Regla que guía»: eleven bars, the
+//! song's end, a loop of bars 3–7), `hover` (a
 //! header), `hover-copies`, `hover-curve`, `hover-voice`, `states` (the board's eight headers);
 //! r48:kits — `chords` (rows of 56, the chords on their clips), `chords-far` (from so far
 //! that the clips say their key), `chords-always` (rows of 44, the setting at *Always*).
@@ -76,7 +78,7 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
     app.select_clip(t, c);
     app.arrangement.px_per_beat = 18.5;
     app.arrangement.header_width = 190.0;
-    let whole = case.starts_with("window");
+    let whole = case.starts_with("window") || case.starts_with("board51-window");
     let playing = case.ends_with("playing");
     match case {
         "tall" => {
@@ -105,6 +107,19 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
                 }
                 _ => app.arrangement.scroll_beats = 6.0,
             }
+        }
+        "board51-playing" | "board51-window-playing" => {
+            // r51:desk — board «Regla que guía»'s view: eleven bars across, the song's end
+            // in sight, a loop of bars 3–7 on.
+            app.arrangement.px_per_beat = 15.0;
+            let bar = app.project().time_signature.ticks_per_bar();
+            app.exec(cantus_core::Command::SetLoopRegion {
+                region: Some(cantus_core::LoopRegion {
+                    start: Ticks(bar.0 * 2),
+                    end: Ticks(bar.0 * 6),
+                }),
+            });
+            app.exec(cantus_core::Command::SetLoopEnabled { enabled: true });
         }
         "drag" => {
             // The board's: one copy after it, and where it lands is free.
@@ -139,15 +154,40 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
                 strip_count: 10,
                 ..Meters::default()
             };
-            for (i, db) in [
-                -13.0f32, -16.0, -90.0, -21.0, -33.0, -90.0, -36.0, 0.5, -34.0,
+            // Each track's level, left and right (r51:window: the strips read their two
+            // sides apart since `Meters::strip_lr`; a mono source is the same on both, the
+            // stereo ones — the chords, the pad, the harp — differ).
+            for (i, (l, r)) in [
+                (-13.0f32, -13.0f32),
+                (-16.0, -16.0),
+                (-90.0, -90.0),
+                (-21.0, -21.0),
+                (-33.0, -35.5),
+                (-90.0, -90.0),
+                (-37.5, -36.0),
+                (0.5, 0.5),
+                (-34.0, -38.0),
             ]
             .into_iter()
             .enumerate()
             {
-                m.tracks[i] = cantus_core::db_to_linear(db);
-                m.strips[i] = m.tracks[i];
+                let (l, r) = (cantus_core::db_to_linear(l), cantus_core::db_to_linear(r));
+                m.tracks[i] = l.max(r);
+                m.strips[i] = l.max(r);
+                m.strip_lr[i] = [l, r];
             }
+            // The master: the mix, the vocal on top of it, a shade louder on the left.
+            m.master = [
+                cantus_core::db_to_linear(-4.6),
+                cantus_core::db_to_linear(-5.3),
+            ];
+            // Its loudness, the board's «−9,8 LUFS» short-term.
+            m.master_loudness = cantus_engine::MasterLoudness {
+                momentary: -9.1,
+                short_term: -9.8,
+                integrated: -10.4,
+                true_peak: cantus_core::db_to_linear(-1.2),
+            };
             app.engine.set_meters(m);
         }
         if whole {

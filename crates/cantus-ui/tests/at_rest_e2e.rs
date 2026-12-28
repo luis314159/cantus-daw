@@ -77,6 +77,8 @@ impl Rig {
         self.proc_.process(&mut buf, 2);
         self.out.extend_from_slice(&buf);
         self.t += 1.0 / 60.0;
+        // The dancer's rest is counted in these frames, not in the machine's seconds.
+        self.app.dance_live.own_time = Some(self.t);
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -202,7 +204,6 @@ fn the_demos_dancer_holds_still_and_the_window_asks_for_nothing() {
         ticker::last(&r.ctx)
     );
     // Nothing happens: it holds still, and nothing is asked for soon.
-    std::thread::sleep(std::time::Duration::from_millis(400));
     r.idle(0.5);
     assert!(r.app.dance_live.doze.holding(), "it holds still");
     let redraws = r.app.stage.redraws;
@@ -252,10 +253,8 @@ fn the_demos_dancer_holds_still_and_the_window_asks_for_nothing() {
     r.frame(Some(body.center()));
     r.frame(Some(body.center()));
     r.frame(Some(egui::pos2(3.0, 3.0)));
-    // The frame's fade (egui's clock) and the breath's while (the wall clock) both pass.
-    r.idle(1.0);
-    std::thread::sleep(std::time::Duration::from_millis(400));
-    r.idle(0.3);
+    // The frame's fade and the breath's while both pass.
+    r.idle(1.3);
     assert!(
         r.app.dance_live.doze.holding(),
         "after a hover it holds still again"
@@ -300,7 +299,6 @@ fn a_note_played_live_wakes_a_dancer_that_holds_still() {
     let mut r = assembled(cantus_ui::demos::startup_project_with_dancer());
     r.app.dance_live.doze.after = 0.3;
     r.frame(Some(egui::pos2(400.0, 300.0)));
-    std::thread::sleep(std::time::Duration::from_millis(400));
     r.idle(0.5);
     assert!(r.app.dance_live.doze.holding(), "it holds still");
     let dancer = r
@@ -335,9 +333,7 @@ fn a_note_played_live_wakes_a_dancer_that_holds_still() {
     r.app
         .engine
         .note_off(dancer, cantus_core::inst::dancer::BASE_KEY + 2);
-    r.idle(0.2);
-    std::thread::sleep(std::time::Duration::from_millis(400));
-    r.idle(0.5);
+    r.idle(0.7);
     assert!(
         r.app.dance_live.doze.holding(),
         "the note over, it holds still again"

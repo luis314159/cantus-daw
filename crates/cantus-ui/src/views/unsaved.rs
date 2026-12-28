@@ -5,7 +5,6 @@
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::Style;
-use crate::views::interop::form;
 use egui::{Align2, Vec2};
 use std::path::PathBuf;
 
@@ -121,23 +120,23 @@ pub fn frame(app: &mut CantusApp, ctx: &egui::Context) {
             if crate::kit::dialog::title(ui, &t("unsaved.title")) {
                 answer = Some(Answer::Cancel);
             }
-            ui.label(
-                egui::RichText::new(tf("unsaved.text", &[("name", &name)]))
-                    .text_style(crate::design::caption())
-                    .color(Style::current().t.text_dim),
+            // r51:panels — board 11's pattern: one sentence; Don't save at the left, Cancel
+            // and Save at the right; Esc cancels.
+            let s = Style::current();
+            ui.set_width(s.s(420.0));
+            crate::kit::dialog_parts::lead(ui, &tf("unsaved.text", &[("name", &name)]));
+            let p = crate::kit::dialog_parts::footer(
+                ui,
+                Some(&t("unsaved.dont_save")),
+                &t("unsaved.cancel"),
+                &t("unsaved.save"),
+                true,
             );
-            form::buttons(ui, |ui| {
-                if form::button(ui, &t("unsaved.save"), true, true) {
-                    answer = Some(Answer::Save);
-                }
-                if form::button(ui, &t("unsaved.dont_save"), false, true) {
-                    answer = Some(Answer::DontSave);
-                }
-                if form::button(ui, &t("unsaved.cancel"), false, true) {
-                    answer = Some(Answer::Cancel);
-                }
-            });
-            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if p.primary {
+                answer = Some(Answer::Save);
+            } else if p.secondary {
+                answer = Some(Answer::DontSave);
+            } else if p.cancel {
                 answer = Some(Answer::Cancel);
             }
         });

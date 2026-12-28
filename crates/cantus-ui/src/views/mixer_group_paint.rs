@@ -2,7 +2,7 @@
 //! between top-level bands, a folded band's one strip, and the drag of a group band's right
 //! edge that takes in or gives back the strip beside it.
 
-use super::super::desk::{self, Place};
+use super::super::desk::Place;
 use super::super::look::{self, Pal, W};
 use super::super::strip::Pass;
 use super::super::{Geo, MixerView};
@@ -34,7 +34,7 @@ fn place_x(v: &MixerView, geo: &Geo, place: Place) -> f32 {
         Dock::Middle => geo.middle.left() - v.scroll_x,
         Dock::Right => geo.right.left(),
     };
-    origin + f32::from(place.strips) * geo.pitch + f32::from(place.seps) * desk::SEPARATOR
+    origin + place.left(geo.pitch)
 }
 
 fn dock_clip(geo: &Geo, dock: Dock) -> Rect {
@@ -129,7 +129,7 @@ pub(in crate::views::mixer) fn bands(
             continue;
         };
         let x0 = place_x(v, geo, a);
-        let x1 = place_x(v, geo, z) + geo.pitch - 2.0;
+        let x1 = place_x(v, geo, z) + z.width(geo.pitch) - 2.0;
         let sub = matches!(band.kind, Kind::Group { sub: true, .. });
         let y0 = top + f32::from(band.row) * BAND;
         let h = if sub { SUB } else { BAND } - 2.0;
@@ -520,19 +520,25 @@ fn edge(
     // The strip just after the band (past its gap), and the band's last member.
     let next = p_.strips.iter().enumerate().find(|(i, x)| {
         let pl = v.desk.place[*i];
-        x.on_desk() && pl.dock == lp.dock && pl.strips == lp.strips + 1 && !pl.folded
+        // (r51:auto — an empty place comes after the strips and places before it.)
+        x.on_desk()
+            && pl.dock == lp.dock
+            && pl.strips + pl.places == lp.strips + lp.places + 1
+            && !pl.folded
     });
     let last_x = place_x(v, geo, lp);
     let mut want: Option<(bool, cantus_core::StripId, Rect)> = None;
     if let Some((ni, nx)) = next {
-        let nxp = place_x(v, geo, v.desk.place[ni]);
-        if q.x > nxp + geo.pitch * 0.5 && nx.group != Some(gid) {
-            want = Some((true, nx.id, pass.body(nxp, geo.pitch - 2.0)));
+        let np = v.desk.place[ni];
+        let (nxp, nw) = (place_x(v, geo, np), np.width(geo.pitch));
+        if q.x > nxp + nw * 0.5 && nx.group != Some(gid) {
+            want = Some((true, nx.id, pass.body(nxp, nw - 2.0)));
         }
     }
-    if want.is_none() && band.members.len() > 1 && q.x < last_x + geo.pitch * 0.5 {
+    let last_w = lp.width(geo.pitch);
+    if want.is_none() && band.members.len() > 1 && q.x < last_x + last_w * 0.5 {
         if let Some(st) = p_.strips.get(last) {
-            want = Some((false, st.id, pass.body(last_x, geo.pitch - 2.0)));
+            want = Some((false, st.id, pass.body(last_x, last_w - 2.0)));
         }
     }
     let gname = p_
@@ -716,7 +722,7 @@ pub(in crate::views::mixer) fn folded(
         }
     }
     let cx = x + bw * 0.5;
-    let roomy = bw >= 44.0;
+    let roomy = pass.mode() != super::super::layout::WidthMode::Compact;
     let say = |b: &mut Brush, txt: &str, y: f32, size: f32, wt: W, ink: Color32| {
         look::say(
             b,
@@ -832,7 +838,13 @@ pub(in crate::views::mixer) fn folded(
         let mut mx = cx - span * 0.5;
         let top = fa.max(list.bottom() + 24.0);
         for (i, _) in &members {
-            let peak = app.engine.meters().strips.get(*i).copied().unwrap_or(0.0);
+            let peak = app
+                .engine
+                .meters()
+                .strip_lr
+                .get(*i)
+                .copied()
+                .unwrap_or([0.0; 2]);
             let lv = v.meters.strip(*i, peak, pass.now, false);
             let bars = (lv.level[0] > crate::kit::meter::MIN_DB).then_some(look::Bars {
                 level: lv.level,

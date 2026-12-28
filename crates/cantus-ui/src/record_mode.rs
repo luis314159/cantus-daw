@@ -254,6 +254,15 @@ pub fn size_text(bytes: u64) -> String {
     }
 }
 
+/// [`size_text`] as its number and its unit apart (r51:panels — a dialog's tile).
+pub fn size_parts(bytes: u64) -> (String, String) {
+    let text = size_text(bytes);
+    match text.split_once(' ') {
+        Some((v, u)) => (v.to_string(), u.to_string()),
+        None => (text, String::new()),
+    }
+}
+
 /// What moves the tempo without a command, so a render would play at another speed than
 /// the song: a followed sync source (Link, MIDI clock, time code) or the session's scenes.
 fn tempo_moves(app: &CantusApp) -> Option<String> {

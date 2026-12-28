@@ -1,5 +1,5 @@
 //! Round 25's look, headless (ADR 0046): every shipped theme's preview swatch side by side,
-//! the Appearance page's taskbar-icon chips, and the mark at every icon size on a dark and
+//! the Appearance page's «Logo and icon» tab (the taskbar-icon chips since round 51), and the mark at every icon size on a dark and
 //! a light taskbar — in each theme asked for, at 75 %, 100 % and 200 %, English or Spanish.
 //!
 //! `cargo run -p cantus-ui --example shoot_look -- <out-dir> [es]`
@@ -48,7 +48,9 @@ fn main() {
                 egui::CentralPanel::default().show(root, |ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                     swatches(&mut app, ui);
-                    appearance_look::icon_section(&mut app, ui);
+                    // Round 51: the taskbar icon's chips live in Settings › Appearance's
+                    // «Logo and icon» tab now (board R3, `appearance_logo`).
+                    cantus_ui::views::appearance_logo::tab(&mut app, ui);
                 });
             });
             println!("{}", path.display());

@@ -8,6 +8,7 @@
 //! Pure state, no I/O: the recorder's frame goes through [`LiveTech::frame`] before the
 //! notes are paired, and the finished notes take their techniques by their note-on.
 
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use cantus_core::notation::LiveTech as Settings;
 use cantus_core::play_profile::{NoteTech, Tech, TechId};
 use cantus_core::{LaneKind, Ticks, TrackId};
@@ -251,11 +252,13 @@ pub fn toolbar(
     ) else {
         return;
     };
-    egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-        if menu(app, ui, track) {
-            ui.close();
-        }
-    });
+    egui::Popup::menu(&r)
+        .frame(egui::Frame::NONE)
+        .show_fit(|ui| {
+            if menu(app, ui, track) {
+                ui.close();
+            }
+        });
 }
 
 /// The field's menu: the key-switch zone's start and the pedal's technique; `true` when an

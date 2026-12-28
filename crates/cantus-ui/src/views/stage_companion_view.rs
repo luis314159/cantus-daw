@@ -12,6 +12,7 @@ use crate::i18n::{t, tf};
 use crate::kit::color::with_alpha;
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{with_brush, Fill, Style};
 use cantus_dance::pose_at;
@@ -194,11 +195,11 @@ pub fn show(ui: &mut Ui, class: ViewportClass, shared: &Mutex<Shared>) {
     }
     egui::Popup::context_menu(&resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| menu(ui, &mut sh));
+        .show_fit(|ui| menu(ui, &mut sh));
     if let Some(m) = &more_resp {
         egui::Popup::menu(m)
             .frame(crate::views::clips_chrome::menu_frame())
-            .show(|ui| menu(ui, &mut sh));
+            .show_fit(|ui| menu(ui, &mut sh));
     }
     resp.widget_info(|| {
         egui::WidgetInfo::labeled(egui::WidgetType::Other, true, t("stage.a11y.companion"))

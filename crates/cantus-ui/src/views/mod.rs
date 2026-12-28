@@ -8,6 +8,8 @@
 pub mod about;
 pub mod appearance;
 pub mod appearance_file;
+mod appearance_light; // r51:theme
+pub mod appearance_logo; // r51:panels — Logo and icon (R3)
 pub mod appearance_look;
 pub mod appearance_panels;
 pub mod appearance_preview; // r45:looks — the look rows' previews (ADR 0177)
@@ -67,6 +69,7 @@ pub mod owner_look_desk; // r48:desk — the desk's look choices (ADR 0184)
 pub mod owner_look_more; // r45:looks — round 45's look choices (ADR 0177)
 pub mod palette;
 pub mod piano_roll;
+pub mod piano_roll_settings; // r51:w-editors
 pub mod picker;
 pub mod picker_cover;
 pub mod picker_details;
@@ -84,6 +87,7 @@ pub mod plugin_notice;
 pub mod preset_browser; // r37:library
 pub mod preset_browser_keys; // r37:library
 pub mod preset_browser_rows; // r37:library
+mod ruler_mark; // r51:theme
 pub mod start_page;
 pub mod strip_outs; // r47:inserts — a strip's output: master, strip or device output (ADR 0181 §7)
 pub mod strip_rec; // r47:recorder — the recorder on the strip's face (ADR 0182)

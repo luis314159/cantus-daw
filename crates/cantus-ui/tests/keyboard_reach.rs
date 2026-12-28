@@ -145,6 +145,8 @@ fn is_heading(row: &str) -> bool {
     const SUBMENUS: [&str; 2] = ["layout", "panels"]; // r46:grooves — View ▸ Panels ▸
     let n = name_of(row);
     SUBMENUS.contains(&n.as_str())
+        // r51 (board W15): the Edit menu's section title «Select» heads its rows.
+        || n == name_of(&cantus_ui::i18n::t("menu51.select"))
         || row.chars().all(|c| c.is_ascii_digit() || c.is_whitespace())
         || row.chars().count() <= 1
 }
@@ -369,4 +371,53 @@ fn the_keyboard_moves_between_the_areas_in_reading_order() {
         r.key(Key::F6, ctrl_shift());
     }
     assert_eq!(r.app.focus, cantus_ui::app::EditFocus::Mixer);
+}
+
+/// r51:window — the Edit menu's «Snap ›» (board W15, FL's Snap menu) from the keyboard: its
+/// row lit with the arrows, Enter turns the page in place, every row of the page is walked
+/// with ↓, and Enter on 1/8 picks the arrangement's grid and closes the menu.
+#[test]
+fn the_edit_menus_snap_page_is_walked_and_chosen_from_the_keyboard() {
+    let mut r = rig();
+    // The rows the arrows walk, in order (not the section's title, not a row that is off).
+    let acts = cantus_ui::views::transport::edit_menu_walked(&r.app);
+    let snap = acts
+        .iter()
+        .position(|k| *k == "menu51.snap")
+        .expect("«Snap ›»");
+    let at = r.must("Edit").center();
+    r.click(at);
+    r.pointer = REST;
+    r.idle(2);
+    r.key(Key::Home, NONE);
+    for _ in 0..snap {
+        r.key(Key::ArrowDown, NONE);
+    }
+    assert_eq!(cantus_ui::menu_keys::last(&r.ctx).unwrap().0, Some(snap));
+    r.key(Key::Enter, NONE);
+    r.idle(2);
+    assert!(r.text("‹ Back").is_some(), "Enter turned the page");
+    let n = walk(&mut r, "snap page");
+    assert_eq!(
+        n, 11,
+        "back, the switch, six values, triplets, follow the zoom, no snap"
+    );
+    let was = r.app.arrangement.snap;
+    r.key(Key::Home, NONE);
+    for _ in 0..5 {
+        r.key(Key::ArrowDown, NONE);
+    }
+    r.key(Key::Enter, NONE);
+    r.idle(2);
+    assert_eq!(
+        r.app.arrangement.grid,
+        cantus_core::Ticks(cantus_core::PPQ / 2),
+        "Enter on 1/8 picked it"
+    );
+    assert!(
+        r.app.arrangement.snap,
+        "picking a grid leaves the magnet on"
+    );
+    assert!(was, "the welcome song snaps");
+    assert!(r.text("‹ Back").is_none(), "the menu closed");
 }
