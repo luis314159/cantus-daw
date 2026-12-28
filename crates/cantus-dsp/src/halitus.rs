@@ -23,8 +23,10 @@
 //!    the note (v23). Round 5's terms are per note ([`NoteTerms`]).
 //!
 //! A saxophone is monophonic: a new note tongues the reed shut on the one before (its bore and
-//! radiation ring out) and starts its own attack. Legato, growl, subtone and the altissimo are
-//! not in the reference and are not invented here (plan §4).
+//! radiation ring out) and starts its own attack; one that starts while the last is still held
+//! is slurred (round 25: the reed sounds on while the bore's modes slide to the new fingering,
+//! `voice::Voice::slur`), as a player's legato, unless `Settings::legato` is off. Growl,
+//! subtone and the altissimo are not in the reference and are not invented here (plan §4).
 //!
 //! The voice runs at 48 kHz, the rate its radiation was computed at; at any other session rate
 //! its output is resampled ([`resample`]).
@@ -46,10 +48,16 @@ pub mod resample;
 #[path = "halitus_tuning.rs"]
 pub mod tuning;
 #[cfg(test)]
+#[path = "halitus_cover_tests.rs"]
+mod cover_tests;
+#[cfg(test)]
 #[path = "halitus_golden_tests.rs"]
 mod golden_tests;
 #[path = "halitus_guard.rs"]
 pub mod guard;
+#[cfg(test)]
+#[path = "halitus_level_tests.rs"]
+mod level_tests;
 #[cfg(test)]
 #[path = "halitus_tests.rs"]
 mod tests;
@@ -94,6 +102,9 @@ pub struct NoteData {
     pub q: &'static [f64],
     pub c: &'static [f64],
     pub d: f64,
+    /// v45: the reed under the lip's load at this note: resonance (Hz), damping (q_r) and the
+    /// flow its motion displaces (s).
+    pub reed: (f64, f64, f64),
     /// The moving tilt's ladder for this note.
     pub shelf: ShelfLadder,
 }
@@ -114,6 +125,25 @@ pub struct NoteTerms {
     pub colour_slow: f64,
     /// v23: the lip leak's two bands ([`data::LEAK_BANDS`]), dB re the held note; -200: none.
     pub leak_db: [f64; 2],
+    /// v51: the air between the partials raised by the change the register curve makes in the
+    /// note's radiated partials (dB; 0 without curves per register).
+    pub air_db: f64,
+    /// v52: the onset at the partials' level (dB), gone with [`data::ONSET_TAU`]; 0: none.
+    pub onset_db: f64,
+    /// v36, per note since v58: the onset's colour, −A e^(−t/τ) dB an octave from the tongue's
+    /// release (A dB an octave, τ ms; A 0: none), turned about the note's power octave.
+    pub oc_db: f64,
+    pub oc_ms: f64,
+    /// v58: the tongue's release lets a burst of air through: the turbulence up by A dB, gone
+    /// as e^(−t/τ) after the release (full while the tongue holds the reed); A 0: none.
+    pub burst_db: f64,
+    pub burst_ms: f64,
+    /// v64: the reed's rest opening re the version's, as the factor `a` the embouchure divides
+    /// it by: the same mouth pressure `a` times nearer the closing pressure (the dynamic's gamma,
+    /// with its offset, times `a`) and the channel's flow coefficient times `zeta_mul` (1 / √a,
+    /// computed by the emitter). 1 and 1: none (every multiply then exact).
+    pub rest: f64,
+    pub zeta_mul: f64,
 }
 
 /// A calibration curve: dB at third-octave centres (interpolated in log frequency, held
@@ -240,6 +270,9 @@ pub struct Settings {
     /// The output's gain, dB.
     pub gain_db: f64,
     pub seed: u32,
+    /// Round 25: a note that starts while the last is still held is slurred (the reed sounds
+    /// on, the fingering changes), as a player's legato; off, every note is tongued.
+    pub legato: bool,
 }
 
 impl Default for Settings {
@@ -255,6 +288,7 @@ impl Default for Settings {
             dyn_src: DynSource::Velocity,
             gain_db: 0.0,
             seed: 0,
+            legato: true,
         }
     }
 }

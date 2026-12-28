@@ -7,9 +7,10 @@ never edited by hand.
 Writes, beside the voice in `crates/cantus-dsp/src/`:
 
 - `halitus_data.rs`: per instrument and note, the bore's modes as fitted (`Voice.w`, Q, C, d,
-  the note's own mode, the register) **before** the voicing and the first-register balance,
+  the note's own mode, the register; v45's reed there, `reed_at`) **before** the voicing and
+  the first-register balance,
   which the engine applies itself from v25's constants (`VOICE_TOP`, `FIRST_DB`: fitted to the
-  free takes alone, no UNSW number since v25); the calibration curves per dynamic (v19),
+  free takes alone, no UNSW number since v25); the calibration curves per dynamic (v46),
   resolved as `load_eq` resolves them; the moving tilt's shelf ladder per note (positions and
   gains, fitted here against `tilt_bands`' response); the player's constants; round 5's
   per-note terms (v21-v24) resolved per instrument, note and dynamic; v27's release.
@@ -19,6 +20,7 @@ Writes, beside the voice in `crates/cantus-dsp/src/`:
 `--check` regenerates in memory and fails if the files on disk differ (the test M31 asks for).
 """
 import argparse
+import json
 import io
 import math
 import struct
@@ -52,7 +54,38 @@ FIT_F = np.geomspace(30.0, 16000.0, 600)
 #   400 ms, tenor 46 mf rose in 284 ms, alto 49 mf in 325; the soft SaxTimbre takes of tenor
 #   B-flat 2 and C3 rise in 62-162 ms with a peak +1.5..+6.4 dB) and catch the octave on most
 #   seeds (tenor 44 mf held 1 seed of 6; with the push and a breath x0.94, 16 of 16)
-ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)}}
+ENGINE = {"low_push": {"alto": (2.0, 49.0, 52.0), "tenor": (2.0, 48.0, 50.0)},
+          # round 25: the slur's length, ms (the engine's own: the reference plays single notes),
+          # sized on Good-sounds' legato scales (`rust-work\\r25\\tools\\legato25.py`)
+          "slur_ms": {"alto": 8.0, "tenor": 8.0},
+          "slur_loss": {"alto": 0.9, "tenor": 0.9},
+          # round 25 part 4: the breath dip fitted with the split radiation (calibration takes)
+          "slur_dip": {"alto": 0.15, "tenor": 0.15},
+          # round 30 (DSP 54): the release starts at the takes' knee, s into v27's breath curve
+          # per class (soft, mid, loud): the anechoic and natural ends (Iowa 1997 mf/pp, Iowa ff,
+          # GS, VCSL; `rust-work\\r29\\rel52.py`) ease off 0.2-0.7 s before they stop, and
+          # turn faster than 30 dB/s 100-260 ms before they are 20 dB down; the ease is the
+          # player's diminuendo, inside the note; the note-off is the stop
+          "rel_start": (0.44, 0.56, 0.575),
+          # round 30: the vibrato's colour tilt on the ladder (dB an octave per instrument), in place
+          # of the reference's: the ladder's moving shelves bend the pitch (`rust-work\r29\vibt52.py`)
+          "vib_tilt": {"alto": 0.0, "tenor": 0.0},
+          # round 30: the vibrato's swing of the level (dB per 10 cents, phase re the pitch's wave), a
+          # gain: the takes' (`rust-work\\r29\\vib52.py`): Iowa 1997's anechoic alto ff 0.93 dB per 10
+          # cents at +165 degrees (32 notes); the tenor's six source-dynamic rows (SaxTimbre pp-ff, VCSL
+          # mf) median 1.53 at +153; less the 12 (alto) and 8 (tenor) degrees the bore's build-up adds
+          # (`vama52.py`: the phase read is the gain's + 8-12) and the tracker's 0.91 per 1.0
+          "vib_am": {"alto": (1.02, 153.0), "tenor": (1.64, 145.0)},
+          # round 31: the swing past the takes' depth. Their vibratos reach 11 ct (Iowa's alto 90 %
+          # 12.3, the tenor's 14.7) and their level swings at most +-1.64 dB (alto, Iowa 73 ff) and
+          # +-3.66 (tenor, SaxTimbre 60 f; `rust-work\r29\vceil53.py`); the gain stays the straight
+          # line to 11 ct, then bends with the same slope towards 2.4 dB (the coordinator's ruling:
+          # tenor 44 ff at 40 ct as heard -1.1 dBFS, inside the takes' swing)
+          "vib_knee": (11.0, 2.4),
+          # round 30: the whole instrument's output, dB (both saxophones alike): the staging triad
+          # (instrument_reference.rs, -18.7 LUFS +-4.5) read -11.9 (alto) and -13.4 (tenor) at 0;
+          # the sustained kinds sit at -18.5 to -20.0 (median -19.2); -6.5 puts the pair's mean there
+          "output_db": -6.5}
 
 
 def g_exact(f, f0, ds):
@@ -139,12 +172,21 @@ def arr(xs):
     return "&[" + ", ".join(fl(x) for x in xs) + "]"
 
 
-def eq_curves(inst, which):
+def eq_curves(inst, which, midi=None):
+    """The calibration per dynamic: the whole range's (`midi` None), or a register's (v48 on: far
+    under the span the low curve, far over it the high one)."""
     out = {}
     for dyn in DYNS:
-        fc, db = m.load_eq(inst, which, dyn)
+        fc, db = m.load_eq(inst, which, dyn, midi)[:2]
         out[dyn] = (fc, db)
     return out
+
+
+def eq_span(inst, which):
+    """(from, to) of the curves per register, MIDI; None for a file with one curve."""
+    d = json.loads(m.eq_file(which).read_text(encoding="utf-8")).get(inst) or {}
+    br = d.get("by_register")
+    return (float(br["from"]), float(br["to"])) if br else None
 
 
 def note_terms(p):
@@ -182,9 +224,28 @@ def note_terms(p):
                     j = LEAK_BANDS.index((lo_, hi_))
                     v = float(np.interp(midi, [q[0] for q in pts], [q[1] for q in pts]))
                     leak[j] = v if v > -100.0 else -200.0
+                cr = (p.get("cwander_reg") or {}).get(inst)
+                if cr:                    # v58: the colour's fast wander per register
+                    cf *= cr[0] if m.voice(midi, inst, p).register == 1 else cr[1]
+                oc = m.dyn_entry((p.get("onset_colour") or {}).get(inst), d)   # v60: p apart from pp
+                if oc and isinstance(oc[0], (list, tuple)):   # v58: per note
+                    oc = (at(oc, 1), at(oc, 2))
+                oc = tuple(oc) if oc and oc[0] else (0.0, 50.0)
+                onz = p.get("onset_noise") or {}
+                onz = onz.get(inst, {}) if inst in onz else onz
+                bu = onz.get(d)           # `controls` reads the dynamic itself (no p -> pp)
+                if bu and isinstance(bu[0], (list, tuple)):
+                    bu = (at(bu, 1), at(bu, 2))
+                bu = tuple(bu) if bu and bu[0] else (0.0, 30.0)
+                air = m.air_db(p, inst, midi, d) if p["eq_partials"] else 0.0
+                ons = m.partials_db(p, inst, midi, d) if p["onset_follow"] and p["air_db"] else 0.0
+                ro = m.rest_open(p, inst, midi, d)     # v64: the reed's rest opening (1: none)
+                zm = 1.0 / math.sqrt(ro) if ro != 1.0 else 1.0
                 cells.append(f"NoteTerms {{ dgamma: {fl(dg)}, noise_db: {fl(nd)}, wander_z: {fl(wz)}, "
                              f"wander_g: {fl(wg)}, colour_fast: {fl(cf)}, colour_slow: {fl(cs)}, "
-                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}] }}")
+                             f"leak_db: [{fl(leak[0])}, {fl(leak[1])}], air_db: {fl(air)}, onset_db: {fl(ons)}, "
+                             f"oc_db: {fl(oc[0])}, oc_ms: {fl(oc[1])}, burst_db: {fl(bu[0])}, burst_ms: {fl(bu[1])}, "
+                             f"rest: {fl(ro)}, zeta_mul: {fl(zm)} }}")
             w("    [\n" + "".join(f"        {c},\n" for c in cells) + "    ],\n")
         w("];\n\n")
     w(f"/// v23's two leak bands (Hz): the low breath and the bright hiss.\npub const LEAK_BANDS: [(f64, f64); 2] = "
@@ -217,6 +278,9 @@ def build():
               "jitter_cents", "tongue_ms", "tongue_open_ms", "tongue_leak", "overshoot", "gain_follow",
               "tilt_law", "law_hi", "drift_db", "drift_hz", "drift_slope"):
         w(f"pub const {k.upper()}: f64 = {fl(p[k])};\n")
+    w("/// v37: the colour's smoothing critically damped (two real poles, -3 dB at `LAW_HI` once)\n"
+      "/// in place of the Butterworth, whose step overshoots.\n"
+      f"pub const LAW_CRIT: bool = {'true' if p.get('law_crit') else 'false'};\n")
     # v28-v30 (round 7): what the engine hard-codes about the colour and the drift is checked here
     assert p["sag_colour"] is False, "the engine's sag rides the level only (v28; the engine's round 6)"
     assert p["piv_cross"] is True, "the tuner measures the pivot from the cross-power (v29)"
@@ -224,6 +288,52 @@ def build():
     w("/// v29: of the held note's slow course (the breath's wander and the drift) the colour follows\n"
       "/// this share of the law; the attack, the accent and the release keep all of it.\n"
       f"pub const COLOUR_HOLD: f64 = {fl(p['colour_hold'])};\n")
+    # v34 (round 8): the breath settles after the tongue's release, on the level only; v36
+    # (round 9): per instrument
+    assert not p["settle"] or p["settle_colour"] is False, "the engine's settle rides the level only (v34)"
+    assert not p.get("settle_gamma"), "the engine's mouth pressure does not settle"
+
+    def per_inst(tab):
+        tab = tab or {}
+        return {i: (tab[i] if i in tab else tab) for i in ("alto", "tenor")}
+    sti = per_inst(p["settle"])
+    w("/// v34: the breath settles after the tongue lets it go, on the level only: per instrument\n"
+      "/// (alto, tenor) and dynamic (pp, p, mf, f, ff) the share a missing at the release and its\n"
+      "/// time constant (ms); the level's breath is times 1 - a e^(-t / tau) from the release (v36:\n"
+      "/// per instrument, the alto's pp swells in).\n"
+      "pub const SETTLE: [[(f64, f64); 5]; 2] = [\n")
+    def per_note(v):
+        return isinstance(v, (list, tuple)) and len(v) > 0 and isinstance(v[0], (list, tuple))
+    for i in ("alto", "tenor"):
+        sts = [m.dyn_entry(sti[i], d) or (0.0, 50.0) for d in DYNS]
+        # v60: a dynamic's settle per note goes to SETTLE_NOTE; here its first point (unused)
+        sts = [(v[0][1], v[0][2]) if per_note(v) else v for v in sts]
+        w("    [" + ", ".join("(" + fl(a) + ", " + fl(b) + ")" for a, b in sts) + "],\n")
+    w("];\n")
+    w("/// v60: a dynamic's settle per note, (MIDI, a, ms) straight between the notes and flat past\n"
+      "/// the ends, per instrument (alto, tenor) and dynamic; empty: [`SETTLE`]'s.\n"
+      "pub type SettleNote = &'static [(f64, f64, f64)];\n"
+      "pub const SETTLE_NOTE: [[SettleNote; 5]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        cells = []
+        for d in DYNS:
+            v = m.dyn_entry(sti[i], d)
+            cells.append("&[" + ", ".join(f"({fl(q[0])}, {fl(q[1])}, {fl(q[2])})" for q in v) + "]" if per_note(v) else "&[]")
+        w("    [" + ", ".join(cells) + "],\n")
+    w("];\n")
+    # v36: the onset's colour, now per note (`NoteTerms::oc_db`, `oc_ms`; v58)
+    oci = p.get("onset_colour") or {}
+    assert not oci or p.get("onset_pivot") == 0.0, "the engine turns the onset's colour about the power pivot"
+    # v39 (round 11): the mf note blooms, then relaxes
+    bli = p.get("bloom") or {}
+    w("/// v39: the held note's bloom per instrument and dynamic: (the level's share, the colour's\n"
+      "/// share, t1 ms, t2 ms); from the tongue's release the level's breath is times 1 + a b(t) and\n"
+      "/// the colour's times 1 + c b(t), b flat at 1 to t1 and a raised cosine to 0 at t2.\n"
+      "pub const BLOOM: [[(f64, f64, f64, f64); 5]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        bl = [(bli.get(i) or {}).get({"p": "pp", "f": "ff"}.get(d, d)) or (0.0, 0.0, 1000.0, 2000.0) for d in DYNS]
+        w("    [" + ", ".join("(" + ", ".join(fl(x) for x in b) + ")" for b in bl) + "],\n")
+    w("];\n")
     w(f"pub const NOISE_BAND: (f64, f64) = ({fl(p['noise_band'][0])}, {fl(p['noise_band'][1])});\n")
     w(f"/// The mouth pressure per dynamic (pp, p, mf, f, ff), before the tuned scale.\npub const GAMMA: [f64; 5] = [{', '.join(fl(p['gamma'][d]) for d in DYNS)}];\n")
     w(f"/// The static tilt per dynamic, dB an octave.\npub const TILT: [f64; 5] = [{', '.join(fl(p['tilt'][d]) for d in DYNS)}];\n")
@@ -251,7 +361,48 @@ def build():
     # round 4 (v16-v20): what the engine hard-codes about the new terms is checked here
     assert p["shimmer_db"] == 0.0, "the engine has no shimmer stage (v16 took it out)"
     assert tuple(p["fluct_lp_on"]) == ("gamma", "cents"), "the engine low-passes the breath's and the pitch's wander"
-    assert p["eq"] == "v19", "the engine's calibration is v19's (v14's with the alto's loud class moved)"
+    assert p["eq"] in ("v46", "v53"), "the engine's calibration is v46's or v53's (the tenor's curves per register, its low register's loud fundamental held to its takes)"
+    w("/// v50: the curve per register shapes only the partials (lobes of `PARTIAL_LOBE` f at k f),\n"
+      "/// the whole range's the air between them, raised by the note's `air_db`.\n"
+      f"pub const EQ_PARTIALS: bool = {'true' if p['eq_partials'] else 'false'};\n"
+      f"pub const PARTIAL_LOBE: f64 = {fl(m.PARTIAL_LOBE)};\n")
+    # v61: partial k's own lobe moved per note (`htrim`)
+    ht = p.get("htrim") or {}
+    w("/// v61: partial k's own lobe (`PARTIAL_LOBE`) moved by dB per note: (k, [(MIDI, dB)]) per\n"
+      "/// instrument (alto, tenor), straight between the notes and flat past the ends.\n"
+      "pub type PartialTrim = (u32, &'static [(f64, f64)]);\n"
+      "pub const HTRIM: [&[PartialTrim]; 2] = [\n")
+    for i in ("alto", "tenor"):
+        rows = (ht.get(i) or {})
+        w("    &[" + ", ".join(f"({int(k)}, &[" + ", ".join(f"({fl(a)}, {fl(b)})" for a, b in pts) + "])"
+                            for k, pts in rows.items()) + "],\n")
+    w("];\n")
+    taus = []
+    for inst in ("alto", "tenor"):
+        st = (p["settle"] or {}).get(inst) or {}
+        # (v60: a settle per note has its own time, `SETTLE_NOTE`; here its first point's)
+        taus.append([((lambda v: (v[0][1], v[0][2]) if per_note(v) else v)(m.dyn_entry(st, d) or (0.0, 90.0)))[1] / 1000.0
+                     for d in DYNS])
+    w("/// v52: the onset's level follows the partials' (`NoteTerms::onset_db`), gone with this time\n"
+      "/// constant (s) per instrument (alto, tenor) and dynamic: the breath's settle, 90 ms where none.\n"
+      "pub const ONSET_TAU: [[f64; 5]; 2] = [" + ", ".join("[" + ", ".join(fl(x) for x in r) + "]" for r in taus) + "];\n")
+    w("/// v56: the air's own curve between the partials (`air_shape`), dB at [`AIR_BANDS`] (Hz; held\n"
+      "/// beyond, straight between in log frequency), per instrument (alto, tenor) and dynamic; None:\n"
+      "/// none.\n"
+      f"pub const AIR_BANDS: [f64; 3] = [{', '.join(fl(x) for x in m.AIR_BANDS)}];\n"
+      "pub const AIR_SHAPE: [[Option<[f64; 3]>; 5]; 2] = [\n")
+    for inst in ("alto", "tenor"):
+        row = []
+        for d in DYNS:
+            ash = m.air_shape(p, inst, d)
+            row.append("None" if ash is None else "Some([" + ", ".join(fl(x) for x in ash[1]) + "])")
+        w("    [" + ", ".join(row) + "],\n")
+    w("];\n")
+    sdb = p["scaled_db"] if isinstance(p["scaled_db"], dict) else {"alto": p["scaled_db"], "tenor": p["scaled_db"]}
+    w("/// v57: on the scaled bore (a tuned scale over `SCALED_AT`: the top notes' lower mode plays the\n"
+      "/// note) the fingering's own mode's weight, dB, per instrument (alto, tenor); 0: untouched.\n"
+      "pub const SCALED_AT: f64 = 1.3;\n"
+      f"pub const SCALED_DB: [f64; 2] = [{fl(sdb['alto'])}, {fl(sdb['tenor'])}];\n")
     trims, accents = [], []
     for inst in ("alto", "tenor"):
         row = []
@@ -270,6 +421,36 @@ def build():
     w("];\n")
     w(f"/// v18's tongue push on the reed per dynamic (the mouth pressure's units).\n"
       f"pub const TONGUE_PUSH: [f64; 5] = [{', '.join(fl((p['tongue_push'] or {}).get(d, 0.0)) for d in DYNS)}];\n")
+    sm = ENGINE["slur_ms"]
+    w("/// Round 25 (the engine's own): a slur's length per instrument (alto, tenor), ms: the bore's\n"
+      "/// modes slide from the old fingering's to the new one's while the reed sounds on.\n"
+      f"pub const SLUR_MS: [f64; 2] = [{fl(sm['alto'])}, {fl(sm['tenor'])}];\n"
+      "/// Mid-slur the modes' Q falls to (1 - this) of the straight line, per instrument (a tone\n"
+      "/// hole half open radiates and rubs).\n"
+      f"pub const SLUR_LOSS: [f64; 2] = [{fl(ENGINE['slur_loss']['alto'])}, {fl(ENGINE['slur_loss']['tenor'])}];\n"
+      "/// Over twice the slur the mouth pressure dips to (1 - this) at its middle, per instrument\n"
+      "/// (the takes' level dips 4 dB as the fingering changes).\n"
+      f"pub const SLUR_DIP: [f64; 2] = [{fl(ENGINE['slur_dip']['alto'])}, {fl(ENGINE['slur_dip']['tenor'])}];\n")
+    rst, vt = ENGINE["rel_start"], ENGINE["vib_tilt"]
+    w("/// Round 30 (the engine's own): the release starts this far into `REL_BREATH`, s, per class\n"
+      "/// (soft, mid, loud), the breath taken up to its level there: the takes' knee, where their\n"
+      "/// fall turns faster than 30 dB/s; before it the takes ease off as the player's diminuendo.\n"
+      f"pub const REL_START: [f64; 3] = [{', '.join(fl(x) for x in rst)}];\n"
+      "/// Round 30 (the engine's own): the vibrato's colour tilt on the ladder per instrument (alto,\n"
+      "/// tenor), in place of the reference's `VIB.2`. The reference tilts zero-phase bands; the\n"
+      "/// ladder's shelves, their gains moved at the vibrato's rate, also move the harmonics' phase,\n"
+      "/// a frequency swing in quadrature that bent the heard pitch (10 cents read 11-13) and set\n"
+      "/// the level's swing 40-60 degrees off the takes'. The level's swing is `VIB_AM` instead.\n"
+      f"pub const VIB_TILT: [f64; 2] = [{fl(vt['alto'])}, {fl(vt['tenor'])}];\n"
+      "/// Round 30 (the engine's own): the vibrato's swing of the level, per instrument (alto, tenor):\n"
+      "/// dB per 10 cents and its phase re the pitch's wave, degrees; a gain on the output.\n"
+      f"pub const VIB_AM: [(f64, f64); 2] = [({fl(ENGINE['vib_am']['alto'][0])}, {fl(ENGINE['vib_am']['alto'][1])}), "
+      f"({fl(ENGINE['vib_am']['tenor'][0])}, {fl(ENGINE['vib_am']['tenor'][1])})];\n"
+      "/// Round 31 (the engine's own): past `VIB_KNEE.0` cents the swing's gain leaves the straight\n"
+      "/// line with its slope and bends towards `VIB_KNEE.1` dB (the takes' vibratos reach 11 cents).\n"
+      f"pub const VIB_KNEE: (f64, f64) = ({fl(ENGINE['vib_knee'][0])}, {fl(ENGINE['vib_knee'][1])});\n"
+      "/// Round 30 (the engine's own): the whole instrument's output, dB, both saxophones alike.\n"
+      f"pub const OUTPUT_DB: f64 = {fl(ENGINE['output_db'])};\n")
     lp = ENGINE["low_push"]
     w("/// Round 6 (the engine's own, not the reference's): the low notes' tongue push at every dynamic,\n"
       "/// per instrument (alto, tenor): (push, MIDI where full, MIDI where gone); the note's push is\n"
@@ -290,7 +471,7 @@ def build():
         lo, hi = RANGE[inst]
         notes = []
         for midi in range(lo, hi + 1):
-            v = m.Voice(midi, inst)
+            v = m.voice(midi, inst, p)
             pos, rows = fit_shelves(v.f)
             err = shelf_error(v.f, pos, rows)
             worst = max(worst, max(e for ds, e in zip(DS_GRID, err) if abs(ds) <= 3.0))
@@ -311,16 +492,22 @@ def build():
             U = f"{inst.upper()}_{midi}"
             w(f"    NoteData {{ midi: {midi}, register: {v.register}, i_note: {v.i_note}, f: {fl(v.f)}, "
               f"f_mode: {fl(v.f_mode)}, w: {U}_W, q: {U}_Q, c: {U}_C, d: {fl(v.d)}, "
+              f"reed: ({', '.join(fl(x) for x in m.reed_at(p, inst, midi, v.horn.x0))}), "
               f"shelf: ShelfLadder {{ pos: {U}_SHELF, gains: {U}_GAINS }} }},\n")
         w("];\n\n")
-        for which, name in ((p["eq"], "EQ"),):
-            cur = eq_curves(inst, which)
-            w(f"/// The {inst}'s calibration ({which}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
+        span = eq_span(inst, p["eq"])
+        for name, midi_at, what in (("EQ", None, "the whole range's"), ("EQ_LOW", -1000, "the low register's"),
+                                    ("EQ_HIGH", 1000, "the high register's")):
+            cur = eq_curves(inst, p["eq"], midi_at if span else None)
+            w(f"/// The {inst}'s calibration ({p['eq']}, {what}) per dynamic (pp, p, mf, f, ff), resolved as `load_eq` does.\n")
             w(f"pub const {inst.upper()}_{name}: [EqCurve; 5] = [\n")
             for dyn in DYNS:
                 fc, db = cur[dyn]
                 w(f"    EqCurve {{ fc: {arr(fc)}, db: {arr(db)} }},\n")
-            w("];\n\n")
+            w("];\n")
+        sp = f"Some(({fl(span[0])}, {fl(span[1])}))" if span else "None"
+        w(f"/// v48: the {inst}'s curves per register: the low one to the first MIDI, the high from the\n"
+          f"/// second, straight between; None: one curve.\npub const {inst.upper()}_EQ_SPAN: Option<(f64, f64)> = {sp};\n\n")
     blob.write(struct.pack("<II", 1, len(entries)))
     for inst, midi, H, norm in entries:
         blob.write(struct.pack("<BBHId", 0 if inst == "alto" else 1, midi, 0, len(H), norm))

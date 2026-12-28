@@ -1,6 +1,7 @@
 //! What Halitus adds to a checkpoint's image (round 51, ADR 0193): the bytes a fork of the
 //! unit holds — four voices, each a reed, Aula's convolver state for the radiation's 8 192
-//! taps and its shelves, and the resampler at a rate other than 48 kHz — counted by the
+//! taps and its shelves, one more such state for a slur's second radiation (round 25), and
+//! the resampler at a rate other than 48 kHz — counted by the
 //! allocator, against the figure `Processor::approx_bytes` takes for `InstrumentKind::Reed`
 //! at 48 kHz (`listen_fork.rs`), as `arcus_image.rs` holds Arcus's. And what the process
 //! holds once for every Halitus: the tables (every note's modes, and its radiation's kernel
@@ -35,7 +36,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
 static GLOBAL: Counting = Counting;
 
 /// `approx_bytes`'s figure for Halitus (KB at 48 kHz).
-const HALITUS_KB: f64 = 800.0;
+const HALITUS_KB: f64 = 1000.0;
 
 /// The bytes a fork of Halitus's unit holds, a note sounding and three ringing out, at `sr`.
 fn fork_bytes(sr: f32) -> f64 {

@@ -64,6 +64,8 @@ params! {
     TRANSPOSE = ("transpose", "halitus.transpose", -24.0, 24.0, 0.0, "st", false, true),
     FINE = ("fine", "halitus.fine", -100.0, 100.0, 0.0, "ct", false, false),
     SEED = ("seed", "halitus.seed", 0.0, 9999.0, 0.0, "", false, true),
+    // Round 25: 0 Tongued · 1 Slurred — a note that starts while the last is held is slurred
+    LEGATO = ("legato", "halitus.legato", 0.0, 1.0, 1.0, "", false, true),
     GAIN = ("gain", "inst.gain", -48.0, 12.0, 0.0, "dB", false, false),
 }
 
@@ -74,6 +76,8 @@ pub const COUNT: usize = PARAMS.len();
 pub const INSTRUMENTS: [&str; 2] = ["alto", "tenor"];
 /// The dynamic's sources, in `dyn.src`'s order (locale keys `halitus.dyn_src_kind.<name>`).
 pub const DYN_SOURCES: [&str; 3] = ["vel", "breath", "expr"];
+/// How overlapping notes play, in `legato`'s order (locale keys `halitus.legato_kind.<name>`).
+pub const LEGATO_KINDS: [&str; 2] = ["tongued", "slurred"];
 
 pub fn params() -> &'static [InstParamInfo] {
     PARAMS

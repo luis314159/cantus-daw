@@ -5304,7 +5304,9 @@ fn a_recorder_on_the_strip_never_allocates() {
 }
 
 /// r51:sax — Halitus (ADR 0193) on the audio thread and the pool: an alto's line whose notes
-/// overlap (each new one tongues the last shut, the tails ringing on), a tenor with vibrato and
+/// overlap (round 25: each new one slurred from the held one, the bore's modes sliding), the
+/// same line on the tenor with legato off (each new note tongues the last shut, the tails
+/// ringing on), a tenor with vibrato and
 /// «Aire» whose dynamic a breath controller sweeps, a live note, the pitch bend, the alto
 /// switched to the tenor in the same instance, a seek and a stop — not one allocation, not one
 /// free. (The first Halitus builds the process's tables off the audio thread, in `units_for`.)
@@ -5323,6 +5325,7 @@ fn halitus_never_allocates_on_the_audio_thread() {
                     ("vib.depth", 12.0),
                     ("aire", 6.0),
                     ("dyn.src", 1.0),
+                    ("legato", 0.0),
                 ],
             ),
         ];

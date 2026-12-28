@@ -9,7 +9,7 @@ use cantus_dsp::halitus::bore::{layout, tables};
 use cantus_dsp::halitus::guard::Guard;
 use cantus_dsp::halitus::player::{Articulation, Player};
 use cantus_dsp::halitus::reed::{Decimator, Reed, MAX_MODES};
-use cantus_dsp::halitus::voice::{by_dynamic, Ladder, Start, Voice, OUT_TICK};
+use cantus_dsp::halitus::voice::{by_dynamic_start, Ladder, Start, Voice, OUT_TICK};
 use cantus_dsp::halitus::{Instrument, SR, SR_LOOP, TICK};
 use cantus_dsp::math;
 use std::hint::black_box;
@@ -41,7 +41,7 @@ fn tails() {
         let mut at = [(0u8, 0usize); 3];
         for nd in inst.notes() {
             for (d, eq) in eqs.iter().enumerate() {
-                let ir = tilt_filter(inst, nd, data::TILT[d], Some(eq));
+                let ir = tilt_filter(inst, nd, data::TILT[d], Some(eq), None, None);
                 let all: f64 = ir.iter().map(|v| v * v).sum();
                 for (k, n) in [1024usize, 2048, 4096].into_iter().enumerate() {
                     let past: f64 = ir[n..].iter().map(|v| v * v).sum();
@@ -140,7 +140,7 @@ fn main() {
 
     // the player: a tick per 32 loop samples, the loop's inputs per sample
     let note = tb.inst(inst).note(midi);
-    let bd = by_dynamic(note, inst, dynamic);
+    let bd = by_dynamic_start(note, inst, dynamic);
     let (scale, gamma) = (bd.scale, bd.gamma);
     let art = Articulation::of(inst, midi, dynamic);
     let mut ins = vec![(0.0, 0.0, 0.0, 0.0, 0.0); loops];
@@ -164,6 +164,8 @@ fn main() {
     let mut p = vec![0.0f64; loops];
     let reed_ns = best(frames, || {
         reed.load(&w, &note.data.q[..n], &note.c[..n], note.data.d);
+        let (wr_hz, qr, tau) = note.data.reed;
+        reed.set_reed(wr_hz, qr, tau);
         for ((ch, po), c) in ins.chunks(TICK).zip(p.chunks_mut(TICK)).zip(&cents) {
             reed.detune(math::exp2(c / 1200.0));
             for (&(g, push, z, nz, t), o) in ch.iter().zip(po.iter_mut()) {

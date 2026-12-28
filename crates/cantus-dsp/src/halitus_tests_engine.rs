@@ -230,9 +230,60 @@ fn an_unmapped_key_plays_nothing_and_a_released_note_comes_to_rest() {
     assert!(x[3 * 48_000..].iter().all(|v| *v == 0.0));
 }
 
+/// Round 8: a note on a unit that has played and come to rest is the same note, to the bit,
+/// as on a new unit. A note tongued shut by the next ends when its reed and its radiation's
+/// convolver are quiet; the convolver keeps its block grid's phase while it rests, and the
+/// voice's next note did not take it back to the stream's start, so its FFT blocks fell
+/// elsewhere and rounded differently (`inst_contract`'s at-rest twin caught it on a random
+/// instrument).
+#[test]
+fn a_note_after_rest_is_a_new_units_note_to_the_bit() {
+    for (k1, k2, vel, cut) in [
+        (61u8, 66u8, 0.6f32, 14_411),
+        (46, 50, 0.4, 9_001),
+        (73, 68, 0.9, 20_003),
+    ] {
+        let mut a = Halitus::new(48_000.0);
+        let mut l = vec![0.0f32; cut];
+        let mut r = l.clone();
+        a.note_on(k1, vel, 1);
+        a.process(&mut l, &mut r);
+        // the next note tongues the first shut, and is released
+        a.note_on(k2, vel, 2);
+        let mut l = vec![0.0f32; 12_007];
+        let mut r = l.clone();
+        a.process(&mut l, &mut r);
+        a.note_off(k2, 2);
+        for _ in 0..8 {
+            let mut l = vec![0.0f32; 48_000];
+            let mut r = l.clone();
+            a.process(&mut l, &mut r);
+        }
+        assert!(a.at_rest());
+        let mut b = Halitus::new(48_000.0);
+        let note = |u: &mut Halitus| {
+            let (mut l, mut r) = (vec![0.0f32; 48_000], vec![0.0f32; 48_000]);
+            u.note_on(k1, vel, 9);
+            u.process(&mut l, &mut r);
+            l
+        };
+        let (x, y) = (note(&mut a), note(&mut b));
+        let first = x
+            .iter()
+            .zip(&y)
+            .position(|(p, q)| p.to_bits() != q.to_bits());
+        assert_eq!(first, None, "{k1} after {k2}: differs from frame {first:?}");
+    }
+}
+
 #[test]
 fn a_new_note_tongues_the_last_one_shut() {
     let mut c = Halitus::new(48_000.0);
+    // round 25: over a held note it would be slurred; with legato off, tongued
+    c.set(&Settings {
+        legato: false,
+        ..Settings::default()
+    });
     let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
     c.note_on(61, 0.6, 1);
     c.process(&mut l, &mut r);
@@ -247,6 +298,90 @@ fn a_new_note_tongues_the_last_one_shut() {
         cents(f, hz(66)).abs() < 8.0 && at_t > 0.9,
         "{f:.2} {at_t:.3}"
     );
+}
+
+/// 5 ms levels (dB) of `x`.
+fn levels(x: &[f32]) -> Vec<f64> {
+    x.chunks(240)
+        .map(|c| {
+            10.0 * crate::math::log10(
+                c.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() / c.len() as f64 + 1e-20,
+            )
+        })
+        .collect()
+}
+
+/// Two notes, the second from 0.75 s, the first released at `off` s (over the second's start
+/// when it is later), `legato` on or off.
+fn two_notes(legato: bool, off: f64, block: usize) -> Vec<f32> {
+    let mut c = Halitus::new(48_000.0);
+    c.set(&Settings {
+        legato,
+        ..Settings::default()
+    });
+    let n = 96_000;
+    let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+    let ev = [(0usize, 0u8), (36_000, 1), ((off * 48_000.0) as usize, 2)];
+    let mut at = 0;
+    while at < n {
+        for &(f, what) in &ev {
+            if f == at {
+                match what {
+                    0 => c.note_on(61, 0.6, 1),
+                    1 => c.note_on(63, 0.6, 2),
+                    _ => c.note_off(61, 1),
+                }
+            }
+        }
+        let mut end = (at + block).min(n);
+        for &(f, _) in &ev {
+            if f > at && f < end {
+                end = f;
+            }
+        }
+        c.process(&mut l[at..end], &mut r[at..end]);
+        at = end;
+    }
+    l
+}
+
+/// Round 25: a note that starts while the last is held is slurred — the reed sounds on, so
+/// the level never falls as a tongued change's does — and it settles at its own pitch; the
+/// first note's release afterwards does not stop it. Its render does not depend on the
+/// block size, to the bit.
+#[test]
+fn a_note_over_a_held_one_is_slurred_and_settles_at_its_pitch() {
+    let slur = two_notes(true, 0.8, 64);
+    let tongued = two_notes(false, 0.8, 64);
+    let dip = |x: &[f32]| {
+        let lv = levels(x);
+        let before = lv[130..148].iter().sum::<f64>() / 18.0;
+        let low = lv[148..170].iter().cloned().fold(f64::INFINITY, f64::min);
+        low - before
+    };
+    let (ds, dt) = (dip(&slur), dip(&tongued));
+    assert!(ds > -6.0, "the slur dips {ds:.1} dB");
+    assert!(ds > dt + 3.0, "slurred {ds:.1} dB, tongued {dt:.1} dB");
+    let (f, at_t, _) = pitch(&slur[48_000..90_000], 48_000.0, hz(63));
+    assert!(
+        cents(f, hz(63)).abs() < 8.0 && at_t > 0.9,
+        "{f:.2} {at_t:.3}"
+    );
+    let lv = levels(&slur);
+    assert!(
+        lv[350] > lv[150] - 6.0,
+        "the first note's release stopped the slurred one"
+    );
+    assert!(
+        slur == two_notes(true, 0.8, 480),
+        "the slur depends on the block size"
+    );
+}
+
+/// Notes that do not overlap are tongued, legato on or off: the same bits.
+#[test]
+fn legato_moves_no_note_that_does_not_overlap() {
+    assert!(two_notes(true, 0.7, 64) == two_notes(false, 0.7, 64));
 }
 
 /// The register guard (round 51): alto A♭3 ff, the note the first table let jump to the
@@ -315,5 +450,108 @@ fn the_guard_stays_out_of_notes_that_hold() {
             c.telemetry(&mut t);
             assert_eq!(t[tel::GUARD], 0.0, "{inst:?} {key} at {v}");
         }
+    }
+}
+
+/// The fundamental's share of a held note's harmonics (dB): the DFT at each partial up to 8 kHz
+/// over `x`, the first's power re all of theirs.
+fn fundamental_share(x: &[f32], sr: f64, f: f64) -> f64 {
+    let mut parts = Vec::new();
+    let mut h = 1.0;
+    while h * f < 8_000.0 {
+        let w = 2.0 * std::f64::consts::PI * h * f / sr;
+        let (mut re, mut im) = (0.0, 0.0);
+        for (i, v) in x.iter().enumerate() {
+            let a = w * i as f64;
+            re += *v as f64 * crate::math::cos(a);
+            im -= *v as f64 * crate::math::sin(a);
+        }
+        parts.push(re * re + im * im);
+        h += 1.0;
+    }
+    10.0 * crate::math::log10(parts[0] / parts.iter().sum::<f64>())
+}
+
+/// Round 13 (v41): the tenor's lowest notes carry their fundamental as their takes do. The
+/// calibration curve had lifted it 10-13 dB (fitted while these notes played the octave), and
+/// tenor B-flat 2 held it at -2 to -4 dB of its harmonics where 16 takes of SaxTimbre, VCSL
+/// and Good-sounds read -10.5 to -17; the octave still holds.
+#[test]
+fn v41s_tenor_b_flat_2_carries_its_fundamental_as_its_takes_do() {
+    let f = hz(46);
+    for vel in [64.0f32 / 127.0, 112.0 / 127.0] {
+        let mut c = Halitus::new(48_000.0);
+        c.set(&Settings {
+            instrument: Instrument::Tenor,
+            ..Settings::default()
+        });
+        let x = render(&mut c, 48_000.0, 46, vel, 1.6, 1.6, 256);
+        let seg = &x[24_000..72_000];
+        let share = fundamental_share(seg, 48_000.0, f);
+        assert!(
+            (-18.0..-8.0).contains(&share),
+            "velocity {vel}: the fundamental {share:+.1} dB of the harmonics"
+        );
+        let (p, at_t, at_half) = pitch(seg, 48_000.0, f);
+        assert!(
+            cents(p, f).abs() < 8.0 && at_t > 0.9 && at_half < 0.8,
+            "velocity {vel}: {p:.2} Hz, nacf {at_t:.3} / {at_half:.3}"
+        );
+    }
+}
+
+/// Round 30: one reed, one note. A note tongued 60 ms after the last one's note-off stops that
+/// note's release (it went on under the new note, and the two summed 5-6 dB over either): the
+/// second note peaks no higher than it does alone, and the first one's reed is cut.
+#[test]
+fn a_tongued_note_stops_the_last_one_s_release() {
+    for inst in [Instrument::Alto, Instrument::Tenor] {
+        let key = if inst == Instrument::Alto { 69 } else { 60 };
+        let s = Settings {
+            instrument: inst,
+            seed: 13,
+            ..Settings::default()
+        };
+        let sr = 48_000usize;
+        let (on2, off1) = ((0.30 * sr as f64) as usize, (0.24 * sr as f64) as usize);
+        let n = (0.9 * sr as f64) as usize;
+        let mut pair = Halitus::new(48_000.0);
+        pair.set(&s);
+        let (mut a, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+        pair.note_on(key, 1.0, 1);
+        pair.process(&mut a[..off1], &mut r[..off1]);
+        pair.note_off(key, 1);
+        pair.process(&mut a[off1..on2], &mut r[off1..on2]);
+        pair.note_on(key, 1.0, 2);
+        pair.process(&mut a[on2..], &mut r[on2..]);
+        let mut alone = Halitus::new(48_000.0);
+        alone.set(&s);
+        let mut b = vec![0.0f32; n - on2];
+        let mut rb = vec![0.0f32; n - on2];
+        alone.note_on(key, 1.0, 2);
+        alone.process(&mut b, &mut rb);
+        let peak = |x: &[f32]| x.iter().fold(0.0f32, |m, v| m.max(v.abs())) as f64;
+        let db = |x: f64| 20.0 * crate::math::log10(x);
+        let (p2, p1) = (peak(&a[on2..]), peak(&b));
+        assert!(
+            db(p2 / p1) < 0.5,
+            "{inst:?}: {:.1} dB over the note alone",
+            db(p2 / p1)
+        );
+        // 50 ms after the second note starts, the first one's sound is the bore ringing out:
+        // the pair and the note alone differ by less than the note alone's own level
+        let w = (0.05 * sr as f64) as usize..(0.25 * sr as f64) as usize;
+        let rms = |x: &[f32]| {
+            (x.iter().map(|v| *v as f64 * *v as f64).sum::<f64>() / x.len() as f64).sqrt()
+        };
+        let diff: Vec<f32> = a[on2..][w.clone()]
+            .iter()
+            .zip(&b[w.clone()])
+            .map(|(x, y)| x - y)
+            .collect();
+        assert!(
+            db(rms(&diff) / rms(&b[w])) < -12.0,
+            "{inst:?}: the last note still sounds under the new one"
+        );
     }
 }

@@ -2,7 +2,7 @@
 instrument.halitus = Halitus
 picker.dev.halitus.name = Halitus
 picker.dev.halitus.what = Saxophone: alto and tenor
-picker.dev.halitus.about = A modelled saxophone — alto or tenor: a beating reed on the bore's own resonances, radiated through the bell and the open holes, played by a modelled player. One reed: a new note tongues the last one shut. The velocity is the dynamic, or a breath controller or the expression pedal.
+picker.dev.halitus.about = A modelled saxophone — alto or tenor: a beating reed on the bore's own resonances, radiated through the bell and the open holes, played by a modelled player. One reed: a new note tongues the last one shut, or slurs from it while it is still held. The velocity is the dynamic, or a breath controller or the expression pedal.
 
 # ---- the parameters ----
 halitus.model = Model
@@ -15,6 +15,7 @@ halitus.bend = Bend range
 halitus.transpose = Transpose
 halitus.fine = Fine
 halitus.seed = Seed
+halitus.legato = Overlapping notes
 
 # ---- the choices ----
 halitus.inst_kind.alto = Alto saxophone
@@ -22,6 +23,8 @@ halitus.inst_kind.tenor = Tenor saxophone
 halitus.dyn_src_kind.vel = Velocity
 halitus.dyn_src_kind.breath = Breath
 halitus.dyn_src_kind.expr = Expression
+halitus.legato_kind.tongued = Tongued
+halitus.legato_kind.slurred = Slurred
 
 # ---- the editor ----
 halitus.dynamic = Dynamic and tuning
@@ -30,7 +33,7 @@ halitus.notes = C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B
 halitus.read.folded = Moved by octaves into the range
 
 # ---- the credit (About) ----
-about.credits.halitus = Halitus, the saxophone, takes its colour and its loudness at each dynamic from measurements of TinySOL (Cella et al., IRCAM; CC BY 4.0) and Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), and of Karoryfer Weresax, VCSL and SaxTimbre (CC0, credited gladly). No sample of them is bundled or played.
+about.credits.halitus = Halitus, the saxophone, takes its colour and its loudness at each dynamic from measurements of TinySOL (Cella et al., IRCAM; CC BY 4.0) and Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), and of Karoryfer Weresax, VCSL and SaxTimbre (CC0, credited gladly). Its reed's resonance and how it stiffens under the lip follow Tonetti & Piana, Forum Acusticum 2025 (CC BY 3.0). No sample of them is bundled or played.
 
 # ---- the presets ----
 halitus.preset.alto = Alto, plain

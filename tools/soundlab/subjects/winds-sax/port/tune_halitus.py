@@ -8,7 +8,8 @@ Python estimators.
   periodic, on its note (`judge_note`) and in its octave (`octave.sounds_at`);
 - the full note (3 s held) rendered; what is left of its pitch folded back into the scale and
   rendered again until within 0.5 cent; then the whole note must sound in its octave
-  (`octave.sounds_throughout`), else the next breath scale is tried;
+  (`octave.sounds_throughout`, with round 12's per-note floor on the odd partials,
+  `modal_sax.PARITY_FLOOR`), else the next breath scale is tried;
 - every seed: the breath scale must also hold the octave for 8 s on six other noise seeds
   (`ROBUST_SEEDS`), since the engine seeds each note anew; when none does, the most robust is
   kept and the entry named failed with its count;
@@ -48,6 +49,7 @@ import modal_sax as m  # noqa: E402
 from soundlab import loudness, octave  # noqa: E402
 from emit_halitus import RANGE, DYNS, ROOT  # noqa: E402
 import halitus_tuning_rs  # noqa: E402
+import engine_stamp  # noqa: E402
 
 EXE = Path("C:/projects/daw-r51-targets/sax/release/examples/halitus_render.exe")
 TARGET_LUFS = {"pp": -26.0, "p": -21.0, "mf": -18.0, "f": -15.0, "ff": -12.0}
@@ -75,12 +77,40 @@ GAMMAS = m.GAMMA_TRIES
 # reached the scaled bore's lower mode that tenor 74 and alto 77-80 sound on (x1.7-1.8): a start
 # there finds it.
 STARTS = (1.0,)
+# Round 13: how far the scale search may move from its start (`--keep-start`, a fraction; None:
+# anywhere). A note that sounds the bore's lower mode at its own mode reads ~0.6 of its pitch and
+# the correction then lands it on the scaled bore (alto F#5 from 1.0 to 1.66): with a bound the
+# start's breath is passed over instead, and the next is tried.
+KEEP_START = None
+# Round 31: the embouchure's bend (`--bend DOWN,UP`, cents; None: no limit, every search as before, to
+# the bit). The tube may move from its own place (1200 log2 of the scale) at most DOWN cents down (the
+# bore sharp: the player lowers, which is easy) and UP cents up (the bore flat: the player raises, which
+# is hard). From Ukshini & Dirckx 2023 (Applied Acoustics 206, 109309: on a Selmer alto under an
+# artificial mouth a fingering's pitch spans ~60 c over the whole playable lip force and pressure,
+# C#5 -80 to -20 c, D5 0 to +40) and Chen, Smith & Wolfe 2011 (JASA 129, 415: players lower far
+# more easily than they raise): -50 / +25. A search that wants more stops at the bound and the entry
+# says so (`clamped`, the cents left in `cents`): never another start, never another mode.
+BEND = None
+
+
+def bent(sc):
+    """(the scale within BEND, whether a bound holds it)."""
+    if BEND is None:
+        return sc, False
+    lo, hi = 2 ** (-BEND[0] / 1200), 2 ** (BEND[1] / 1200)
+    return float(min(max(sc, lo), hi)), not (lo < sc < hi)
+
+
+def in_tune(c, clamped):
+    """The search's pitch test: within 3 cents, or held at the bend's bound (what is left is reported)."""
+    return c is not None and (abs(c) < 3.0 or clamped)
 
 
 class Renderer:
     """One Rust process serving render requests."""
 
     def __init__(self, exe=EXE):
+        engine_stamp.check(exe)   # round 34: never a binary built from other sources
         self.p = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 
     def __call__(self, line):
@@ -121,9 +151,10 @@ def mean_cents(run, sc, gs, f, midi):
 
 
 def gamma_of(inst, midi, dyn):
-    """The dynamic's mouth pressure with v21's offset for the note (what the scale multiplies)."""
+    """The dynamic's mouth pressure with v21's offset for the note, times v64's rest opening (what the
+    scale multiplies, as the engine's `by_dynamic` does)."""
     p = m.params(m.LATEST)
-    return p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)
+    return (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * m.rest_open(p, inst, midi, dyn)
 
 
 def held_terms(y, f, lv):
@@ -161,7 +192,7 @@ def finish(y, f, dyn, **kw):
 
 def tune_one(rend, work, inst, midi, dyn):
     f = 440.0 * 2 ** ((midi - 69) / 12)
-    v = m.voice(midi, inst)
+    v = m.voice(midi, inst, m.params(m.LATEST))
     g0 = gamma_of(inst, midi, dyn)
     out = str(work / f"t-{inst}-{midi}-{dyn}.wav")
 
@@ -174,7 +205,7 @@ def tune_one(rend, work, inst, midi, dyn):
         n = 0
         for s in ROBUST_SEEDS:
             yr = run(sc, gs, ROBUST_HELD, seed=s)
-            if not octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0]:
+            if not m.in_octave(octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD), m.params(m.LATEST), inst, midi):
                 break  # the seeds held before the first that does not (the search's measure)
             # and periodic as G8 asks (round 4: v17's embouchure wander made alto F#5 at the
             # scaled bore aperiodic over 0.4-1.2 s on three seeds of four at the old breath)
@@ -186,7 +217,7 @@ def tune_one(rend, work, inst, midi, dyn):
     first = None
     kept = None  # (seeds held, sc, gs, y, c): the most robust that passed on its own seed
     for start, gs in ((st, g) for st in STARTS for g in GAMMAS):
-        sc = start * f / v.f_mode
+        sc, held = bent(start * f / v.f_mode)
         best = None
         y = run(sc, gs, 0.8)
         for _ in range(5):
@@ -197,46 +228,65 @@ def tune_one(rend, work, inst, midi, dyn):
                 best = (sc, c)
             if abs(c) < 0.5:
                 break
-            sc = sc / 2 ** (c / 1200)
+            sc2, held = bent(sc / 2 ** (c / 1200))
+            if sc2 == sc:
+                break             # held at the bound: no further to go
+            sc = sc2
             y = run(sc, gs, 0.8)
         if best is None:
             continue
         sc = best[0]
+        held = bent(sc / 2 ** (best[1] / 1200))[1] and BEND is not None
+        if KEEP_START is not None and abs(sc / (start * f / v.f_mode) - 1.0) > KEEP_START:
+            continue
         yt = run(sc, gs, 0.8)
         c, h, f1 = baselines.judge_note(yt, f)
-        if not (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0):
+        if not (in_tune(c, held) and h > -3.0 and f1 > -30.0):
             continue
-        if not octave.sounds_at(yt, m.SR, f)[0]:
+        if not m.in_octave(octave.sounds_at(yt, m.SR, f), m.params(m.LATEST), inst, midi):
             continue
         # the full note: what is left folded into the scale (no varispeed in the engine)
         for _ in range(4):
             y, c = mean_cents(run, sc, gs, f, midi)
             if c is None or abs(c) < 0.5:
                 break
-            sc = sc / 2 ** (c / 1200)
+            sc2, held = bent(sc / 2 ** (c / 1200))
+            if sc2 == sc:
+                break
+            sc = sc2
         c, h, f1 = baselines.judge_note(y, f)
+        held = BEND is not None and c is not None and bent(sc / 2 ** (c / 1200))[1]
         if first is None:
             first = (sc, gs, y, c)
-        ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
-        ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
+        ok = in_tune(c, held) and h > -3.0 and f1 > -30.0
+        ok = ok and m.in_octave(octave.sounds_throughout(y, m.SR, f, m.PRE + HELD), m.params(m.LATEST), inst, midi)
         if ok:
             n = robust(sc, gs)
             if n == len(ROBUST_SEEDS):
                 return finish(y, f, dyn, scale=float(sc), gs=float(gs),
-                              cents=None if c is None else float(c), ok=True, seeds=n)
+                              cents=None if c is None else float(c), ok=True, seeds=n, **bend_terms(sc, held))
             if kept is None or n > kept[0]:
-                kept = (n, sc, gs, y, c)
+                kept = (n, sc, gs, y, c, held)
     if kept is not None:
-        n, sc, gs, y, c = kept
+        n, sc, gs, y, c, held = kept
         return finish(y, f, dyn, scale=float(sc), gs=float(gs),
-                      cents=None if c is None else float(c), ok=False, seeds=n)
+                      cents=None if c is None else float(c), ok=False, seeds=n, **bend_terms(sc, held))
     if first is None:
         sc, gs = f / v.f_mode, 1.0
         y = run(sc, gs, HELD)
         c = cents_of(y, f)
     else:
         sc, gs, y, c = first
-    return finish(y, f, dyn, scale=float(sc), gs=float(gs), cents=None if c is None else float(c), ok=False, seeds=0)
+    return finish(y, f, dyn, scale=float(sc), gs=float(gs), cents=None if c is None else float(c), ok=False, seeds=0,
+                  **bend_terms(sc, False))
+
+
+def bend_terms(sc, held):
+    """With a bend limit: the tube's move (cents) and whether the bound holds it; nothing without one
+    (the entries as before)."""
+    if BEND is None:
+        return {}
+    return {"move": float(1200 * np.log2(sc)), "clamped": bool(held)}
 
 
 def repair_one(rend, work, inst, midi, dyn, entries):
@@ -271,11 +321,11 @@ def repair_one(rend, work, inst, midi, dyn, entries):
             sc = sc / 2 ** (c / 1200)
         c, h, f1 = baselines.judge_note(y, f)
         ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
-        ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
+        ok = ok and m.in_octave(octave.sounds_throughout(y, m.SR, f, m.PRE + HELD), m.params(m.LATEST), inst, midi)
         if not ok:
             continue
         def holds(yr):
-            return octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD)[0] and baselines.judge_note(yr, f)[1] > -3.0
+            return m.in_octave(octave.sounds_throughout(yr, m.SR, f, m.PRE + ROBUST_HELD), m.params(m.LATEST), inst, midi) and baselines.judge_note(yr, f)[1] > -3.0
         n = sum(bool(holds(run(sc, ROBUST_HELD, s))) for s in ROBUST_SEEDS)
         if n == len(ROBUST_SEEDS):
             return finish(y, f, dyn, scale=float(sc), gs=float(gs), cents=float(c), ok=True,
@@ -284,7 +334,7 @@ def repair_one(rend, work, inst, midi, dyn, entries):
 
 
 def main(argv):
-    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS, STARTS, EXE
+    global ROBUST_SEEDS, HELD, PITCH_SEEDS, EXTRA, GAMMAS, STARTS, EXE, KEEP_START, BEND
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
@@ -293,6 +343,11 @@ def main(argv):
     ap.add_argument("--gammas", default=None, help="the mouth pressure's scales to try, comma-separated")
     ap.add_argument("--starts", default=None,
                     help="the scale search's starts, multiples of the note's own mode, comma-separated (default 1)")
+    ap.add_argument("--keep-start", type=float, default=None,
+                    help="the farthest the scale may move from its start, a fraction (round 13)")
+    ap.add_argument("--bend", default=None,
+                    help="DOWN,UP: the farthest the tube may move from its own place, cents (round 31; -50/+25 is "
+                         "'50,25'); entries held at a bound are reported, with the cents left")
     ap.add_argument("--exe", default=None, help="another halitus_render.exe (a copy, so a build can run meanwhile)")
     ap.add_argument("--robust", type=int, default=len(ROBUST_SEEDS),
                     help="how many seeds a breath must hold on (1001, 2002, ...; not the gate's 0..3)")
@@ -313,6 +368,9 @@ def main(argv):
         STARTS = tuple(float(x) for x in a.starts.split(","))
     if a.exe:
         EXE = Path(a.exe)
+    KEEP_START = a.keep_start
+    if a.bend:
+        BEND = tuple(float(x) for x in a.bend.split(","))
     if a.gammas:
         GAMMAS = tuple(float(x) for x in a.gammas.split(","))
     only = a.only.split(",") if a.only else []
@@ -353,6 +411,7 @@ def main(argv):
         print(f"{inst} {midi} {dyn}: scale {r['scale']:.6f} gs {r['gs']} level {r['level']:+.1f} "
               f"held {r['held_db']:+.1f} piv {r['piv']:.2f} cents {r['cents']} "
               f"seeds {r['seeds']}/{len(ROBUST_SEEDS)} {'ok' if r['ok'] else 'FAILED'} "
+              f"{'' if BEND is None else ('move %+.1f c%s ' % (r['move'], ' CLAMPED' if r['clamped'] else ''))}"
               f"({time.time() - t0:.0f} s)", flush=True)
         return (inst, midi, dyn), r
 
@@ -372,6 +431,10 @@ def main(argv):
     if a.write or not a.only:
         halitus_tuning_rs.write(table, "tuned on the Rust voice by tune_halitus.py", note)
     print(f"{len(entries)} entries, {len(failed)} failed: {failed}")
+    if BEND is not None:
+        held = sorted(k for k, r in entries.items() if r.get("clamped"))
+        print(f"bend -{BEND[0]:g} / +{BEND[1]:g} c: {len(held)} held at a bound (cents left): "
+              + ", ".join(f"{k} {entries[k]['cents']:+.1f}" if entries[k]["cents"] is not None else f"{k} -" for k in held))
 
 
 if __name__ == "__main__":

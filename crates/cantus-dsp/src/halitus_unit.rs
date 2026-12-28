@@ -1,12 +1,14 @@
 //! The saxophone as an instrument: one reed, so one sounding note — a new note tongues the
-//! one before shut (its bore and radiation ring out on a voice of their own) — the dynamic
+//! one before shut (its bore and radiation ring out on a voice of their own), or, started while
+//! the last is held, is slurred on the same voice (round 25, `Settings::legato`) — the dynamic
 //! from the velocity or a controller, the pitch bend, the fine tune and the track's tuning on
 //! the modes, and the 48 kHz voice resampled to the session's rate.
 
-use super::bore::{tables, Tables};
+use super::bore::{layout, tables, Tables};
 use super::resample::Resampler;
 use super::voice::{Start, Voice, OUT_TICK};
-use super::{dyn_of_velocity, DynSource, Settings, SR};
+use super::{dyn_of_velocity, DynSource, Instrument, Settings, SR};
+use crate::aula_conv::{Convolver, State};
 
 /// Voices: the note that sounds and the tails still ringing.
 pub const VOICES: usize = 4;
@@ -59,6 +61,27 @@ pub struct Halitus {
     pub leak_off: bool,
     /// Another tongue push for the next notes (the tools' trials); never set by the engine.
     pub push_override: Option<f64>,
+    /// A trial's vibrato colour tilt for the next notes (`data::VIB.2`'s; the tools'); never set
+    /// by the engine.
+    pub vib_tilt_override: Option<f64>,
+    /// A trial's swing of the level with the vibrato (dB per 10 cents, degrees) for the next
+    /// notes (the tools'); never set by the engine.
+    pub vib_am_override: Option<(f64, f64)>,
+    /// Another slur, (length ms, loss, breath dip) (the tools' trials, round 25); never set by
+    /// the engine.
+    pub slur_override: Option<(f64, f64, f64)>,
+    /// The register key's mode map off on the next slurs (round 25 part 5, the tools'
+    /// comparison); never set by the engine.
+    pub register_map_off: bool,
+    /// Another slur guard, (headroom dB, length in output samples; 0: none) (the tools'
+    /// trials); never set by the engine.
+    pub lim_trial: Option<(f64, i64)>,
+    /// Another handover, (split, ring, ring fade) in output samples (the tools' trials); never
+    /// set by the engine.
+    pub hand_trial: Option<(i64, i64, i64)>,
+    /// Round 25: the slur's second convolver, one for the unit, lent to the voice that slurs
+    /// ([`Voice::lend`] gives it back); made with the unit, so a slur allocates nothing.
+    spare: Option<Convolver>,
 }
 
 impl Halitus {
@@ -93,6 +116,16 @@ impl Halitus {
             sag_off: false,
             leak_off: false,
             push_override: None,
+            vib_tilt_override: None,
+            vib_am_override: None,
+            slur_override: None,
+            register_map_off: false,
+            lim_trial: None,
+            hand_trial: None,
+            spare: Some(Convolver::new(
+                Box::new(State::new(layout())),
+                t.inst(Instrument::Alto).notes[0].kernels[2].clone(),
+            )),
         }
     }
 
@@ -180,9 +213,47 @@ impl Halitus {
             _ => 4.0 * self.cc_dyn,
         };
         self.last_dyn = dynamic;
-        // one reed: the note that sounds is tongued shut
+        let seed = note_seed(self.s.seed, key, id);
+        let start = Start {
+            inst: self.s.instrument,
+            midi,
+            dynamic,
+            aire_db: self.s.aire_db,
+            vib_cents: self.s.vib_cents,
+            vib_rate: self.s.vib_rate,
+            seed,
+            tune: self.tune_override,
+        };
+        // round 25: a note while the last is held is slurred, on the voice that sounds
+        if self.s.legato {
+            if let Some(i) = self
+                .voices
+                .iter()
+                .position(|v| v.holding() && v.instrument() == self.s.instrument)
+            {
+                let cents = self.key_cents(key);
+                let t = self.t;
+                if self.spare.is_none() {
+                    self.spare = self.voices.iter_mut().find_map(|v| v.lend());
+                }
+                let v = &mut self.voices[i];
+                v.register_map = !self.register_map_off;
+                v.lim_trial = self.lim_trial;
+                v.hand = self.hand_trial.unwrap_or((
+                    super::voice::SPLIT,
+                    super::voice::RING,
+                    super::voice::RING_FADE,
+                ));
+                v.slur(t, &start, key, id, self.slur_override, &mut self.spare);
+                v.ext_cents = cents;
+                return;
+            }
+        }
+        // one reed: the note that sounds is tongued shut, held or in its release (round 30:
+        // a release still sounding went on under the new note, and the two summed to 5-6 dB
+        // over either; the tongue on the reed stops both). Its bore and radiation ring out.
         for v in &mut self.voices {
-            if v.active && !v.player.released() {
+            if v.active {
                 v.cut();
             }
         }
@@ -200,17 +271,6 @@ impl Halitus {
             }
         };
         self.order += 1;
-        let seed = note_seed(self.s.seed, key, id);
-        let start = Start {
-            inst: self.s.instrument,
-            midi,
-            dynamic,
-            aire_db: self.s.aire_db,
-            vib_cents: self.s.vib_cents,
-            vib_rate: self.s.vib_rate,
-            seed,
-            tune: self.tune_override,
-        };
         let cents = self.key_cents(key);
         let t = self.t;
         let v = &mut self.voices[slot];
@@ -219,6 +279,14 @@ impl Halitus {
         v.start(t, &start, key, id, self.order);
         if let Some(p) = self.push_override {
             v.player.set_push(p);
+        }
+        if let Some(x) = self.vib_am_override {
+            v.player.set_vib_am(x);
+        }
+        if let Some(x) = self.vib_tilt_override {
+            if v.player.vib_cents != 0.0 {
+                v.vib_tilt = x;
+            }
         }
         v.guard.off = self.guard_off;
         if let Some(sh) = self.guard_shape {
@@ -289,8 +357,10 @@ impl Halitus {
         for v in &mut self.voices {
             wrote |= v.render(t, out);
         }
-        let g = if self.s.gain_db != 0.0 {
-            crate::math::powf(10.0, self.s.gain_db / 20.0) as f32
+        // round 30: the whole instrument's output (`OUTPUT_DB`), then the user's gain
+        let db = self.s.gain_db + super::data::OUTPUT_DB;
+        let g = if db != 0.0 {
+            crate::math::powf(10.0, db / 20.0) as f32
         } else {
             1.0
         };

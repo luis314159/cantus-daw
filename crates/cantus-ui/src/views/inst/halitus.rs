@@ -32,6 +32,11 @@ const INSTRUMENTS: [Src<'static>; 2] = [
     Src::Key("halitus.inst_kind.alto"),
     Src::Key("halitus.inst_kind.tenor"),
 ];
+/// How overlapping notes play, in `legato`'s order (round 25).
+const LEGATO_KINDS: [Src<'static>; 2] = [
+    Src::Key("halitus.legato_kind.tongued"),
+    Src::Key("halitus.legato_kind.slurred"),
+];
 /// The dynamic's sources, in `dyn.src`'s order.
 const DYN_SOURCES: [Src<'static>; 3] = [
     Src::Key("halitus.dyn_src_kind.vel"),
@@ -247,7 +252,7 @@ fn scene_card(app: &CantusApp, ui: &mut egui::Ui, spec: &NativeSpec, rect: Rect,
     }
 }
 
-/// The instrument: alto or tenor, its breath and its vibrato.
+/// The instrument: alto or tenor, how overlapping notes play, its breath and its vibrato.
 fn instrument_card(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
@@ -260,8 +265,14 @@ fn instrument_card(
     let cr = paint_card(ui, rect, s, &Card::new("halitus.inst", Function::Source));
     let sw = Rect::from_min_size(cr.body.min, Vec2::new(cr.body.width(), s.s(24.0)));
     switch(app, ui, sw, track, spec, "inst", &INSTRUMENTS, &sd);
-    let knobs = Rect::from_min_max(
+    // round 25: a note over a held one is tongued or slurred
+    let lg = Rect::from_min_size(
         Pos2::new(cr.body.left(), sw.bottom() + s.s(6.0)),
+        Vec2::new(cr.body.width(), s.s(24.0)),
+    );
+    switch(app, ui, lg, track, spec, "legato", &LEGATO_KINDS, &sd);
+    let knobs = Rect::from_min_max(
+        Pos2::new(cr.body.left(), lg.bottom() + s.s(6.0)),
         cr.body.max,
     );
     cells(
@@ -284,7 +295,7 @@ pub fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
     let c = cols.row(area.height(), &[0.5, 0.5]);
     scene_card(app, ui, spec, c[0], s);
     let mut rows = Rows::new(c[1], s);
-    let r1 = rows.row(s.s(card_h(24.0 + 6.0 + 86.0)), &[1.0]);
+    let r1 = rows.row(s.s(card_h(24.0 + 6.0 + 24.0 + 6.0 + 86.0)), &[1.0]);
     instrument_card(app, ui, track, spec, r1[0], s);
     let r2 = rows.row(s.s(card_h(86.0)), &[1.0]);
     switched_card(
@@ -319,7 +330,10 @@ pub fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
 /// window, it scrolls there.
 pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &NativeSpec, s: &Style) {
     let gutter = s.d(4.0);
-    let heights = [s.s(card_h(24.0 + 6.0 + 86.0)), s.s(card_h(86.0))];
+    let heights = [
+        s.s(card_h(24.0 + 6.0 + 24.0 + 6.0 + 86.0)),
+        s.s(card_h(86.0)),
+    ];
     let total = heights.iter().sum::<f32>() + gutter * (heights.len() - 1) as f32;
     let (area, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), total), Sense::hover());
     let mut rows = Rows::new(area, s);

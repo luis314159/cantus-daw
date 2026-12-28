@@ -11,7 +11,7 @@ Python estimators the model was judged with.
   takes' held lengths (07 with the jaw's vibrato, 02 a second time with «Aire» at +9 dB), read by
   `lab.py listen`'s battery against the same takes as `battery-v20.json` (its gates: the pitch,
   the attack's rise, round 4's AIR, GRAIN and BLUNT, round 5's DRY), and each reading of the Rust
-  render against the Python's (`m.LATEST`, v27: `escucha5`'s `modelo.wav` and «Aire» step) in
+  render against the Python's fixed v27 renders (`escucha5`'s `modelo.wav` and «Aire» step) in
   JNDs: the port's distance.
 - **The Rust listening set**: the seven renders matched to -23 LUFS (peak at most -1 dBFS),
   24-bit, in `<escucha-rust>`, for the owner's ear.
@@ -66,7 +66,7 @@ def over(inst, midi, dyn):
     if not e:
         return ""
     p = m.params(m.LATEST)
-    g = (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * e["gs"]
+    g = (p["gamma"][dyn] + m.gamma_offset(p, midi, inst, dyn)) * m.rest_open(p, inst, midi, dyn) * e["gs"]
     return (f" scale={e['scale']!r} gamma={g!r} level={e['level']!r} held={e.get('held_db', -200.0)!r}"
             f" piv={e.get('piv', 0.0)!r}")
 
@@ -82,7 +82,9 @@ def ladder(rend, work):
                 for seed in (SEEDS or [midi]):
                     y = rend(f"{inst} {midi} {dyn} {HELD} {out} seed={seed}" + over(inst, midi, dyn))
                     c, h, f1 = baselines.judge_note(y, f)
-                    thr, f_heard, _ = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
+                    r8 = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
+                    # round 12: with the reference's per-note floor on the odd partials
+                    thr, f_heard = m.in_octave(r8, m.params(m.LATEST), inst, midi), r8[1]
                     ok = ok and c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0 and thr
                     if not ok:
                         break
@@ -109,7 +111,7 @@ def listening(rend, work, escucha):
     pairs = {p["folder"]: p for p in json.loads((ANALYSIS / "escucha" / "pairs.json").read_text(encoding="utf-8"))}
     spec = json.loads((ANALYSIS / SPEC).read_text(encoding="utf-8"))
     by_name = {n["name"]: n for n in spec["notes"]}
-    notes, lines = [], ["", f"The listening set: each reading, Rust against Python {m.LATEST} (JNDs; the port's distance)"]
+    notes, lines = [], ["", "The listening set: each reading, Rust against the Python renders of escucha5 (v27, fixed; JNDs: the port's distance)"]
     escucha.mkdir(parents=True, exist_ok=True)
     for name, folder, inst, midi, dyn, vib, aire in LISTEN:
         held = pairs[folder]["held_s"]

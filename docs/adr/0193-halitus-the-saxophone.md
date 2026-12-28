@@ -1,16 +1,21 @@
 # ADR 0193 — Halitus, the saxophone
 
+> **The numbers in this file are the branch's.** `r51/sax` counted `DSP_VERSION` 30–51 by itself; in
+> the integrated tree its 30 is 34 and its 51 is 55 (four more each), as the table over
+> `DSP_VERSION` in `crates/cantus-dsp/src/lib.rs` says. 29 and under are the same in both.
+
 **Status:** accepted (round 51; the sax builder, on the owner's word of 2026-12-18 «Otra pasada
 breve y ya pasarlo al motor»; round 4 on his word of 2026-12-19 «Has las mejoras que consideras
 necesarias», which round 5 (v21–v27) also came in on; his ear on the round-4 and round-5
 renders is still owed; round 6 on the coordinator's list of what the owner's blind test still caught;
-round 7 on the owner's «Identifica lo que le falta y mejóralos») ·
-**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (three times) ·
+round 7 on the owner's «Identifica lo que le falta y mejóralos»; round 8 on his «Sigue
+mejorándolos», toward a 10, and rounds 9 and 10 after it) ·
+**Date:** 2026-12-18, amended 2026-12-19 and 2026-12-20 (four times), 2026-12-21 (three times) and 2026-12-22 (twice) ·
 **Schema:** 107 · **Builds on:** ADR 0023 (the instrument family), ADR 0042 (CC BY content),
 ADR 0047 (MPL engine), ADR 0059 (a model version per instance), ADR 0155 (the project's
 tuning), the Aula convolver (round 39) · **Plan:** `docs/winds/port-plan.md` · **Reference:**
-`tools/soundlab/subjects/winds-sax/modal_sax.py` v31 (`docs/winds/analysis.md`; v15 until round 4,
-v20 in round 4, v27 in rounds 5 and 6)
+`tools/soundlab/subjects/winds-sax/modal_sax.py` v54 (`docs/winds/analysis.md`; v15 until round 4,
+v20 in round 4, v27 in rounds 5 and 6, v31 in round 7, v35 in round 8, v36-v41 in rounds 9-14)
 
 ## Context
 
@@ -42,6 +47,47 @@ reference version (`docs/round51/sax.md`, *Round 6*; `DSP_VERSION` 28).
 **Round 7.** The owner saw a 7/10 and asked what it lacks. winds/w0 ran a seventh round on the
 reference (v28–v31, `docs/winds/analysis.md` §11, port plan §8.3, w0 at c13f82371) and the
 engine took it (`docs/round51/sax.md`, *Round 7*; `DSP_VERSION` 29).
+
+**Round 8.** The owner asked to keep going toward a 10 (the listener unable to tell it from the
+takes). winds/w0 ran an eighth round on the reference (v32–v35, `docs/winds/analysis.md` §12,
+port plan §8.4, w0 at b39260809) and the engine took it (`docs/round51/sax.md`, *Round 8*;
+`DSP_VERSION` 30). Tenor B♭4's second register, open since round 6, had a physical cause:
+the register vent was lossless and the neck's vent was missing.
+
+**Round 9.** winds/w0's ninth round (v36, `docs/winds/analysis.md` §13, w0 at 51fd4b659) and
+the engine's (`docs/round51/sax.md`, *Round 9*; `DSP_VERSION` 31): the model's mf onset was
+4 dB brighter than the takes' at 25–50 ms, and its loop, beating from 25 ms, cannot carry a
+darker onset through its mouth pressure.
+
+**Round 10.** winds/w0's tenth round (v37, `docs/winds/analysis.md` §14) and the engine's
+(`docs/round51/sax.md`, *Round 10*; `DSP_VERSION` 32): the colour law's 8 Hz smoothing rang
+(a 3.2 % overshoot 80 ms after the tongue brightened every onset), and the low tenor's slow
+rises, read in round 8 as the bore's sharp resonances, are its breath.
+
+**Round 11.** winds/w0's eleventh round (v39, `docs/winds/analysis.md` §15) and the engine's
+(`docs/round51/sax.md`, *Round 11*; `DSP_VERSION` 33): the engine and the reference agree at
+tenor B♭2 to 1e-12 on the same inputs, and v38's firmer breath held there in the reference only
+through its per-render breath search, as a near-octave reed; the takes' held mf note blooms
+(about 1 dB louder and brighter for its first second) where the model was flat.
+
+**Round 12.** winds/w0's twelfth round (v40, `docs/winds/analysis.md` §16) and the engine's
+(`docs/round51/sax.md`, *Round 12*; `DSP_VERSION` 34): the octave check passed a near-octave reed
+at tenor B♭2 f and ff, and the voice blended the modes' scale between two dynamics that play
+different registers of the bore (tenor E♭5 between mf and f sounded 2–4 semitones off).
+
+**Round 13.** winds/w0's thirteenth round (v41, `docs/winds/analysis.md` §17) and the engine's
+(`docs/round51/sax.md`, *Round 13*; `DSP_VERSION` 35): the tenor's calibration curve lifted the
+fundamentals of tenor 44–53 by 6–13 dB, points fitted on renders that played those notes in the
+octave or a near-octave reed; once round 12 put them on their fundamental the held note was mostly
+fundamental (−1 to −4 dB re the whole against the takes' −10 to −17), and no gate reads colour
+(MODELLING M73).
+
+**Round 15.** winds/w0's fifteenth round (v45–v47, `docs/winds/analysis.md` §19) and the engine's
+(`docs/round51/sax.md`, *Round 15*; `DSP_VERSION` 36). Every note had played on one reed (2 kHz,
+q_r 0.6), and the reed's motion moved no air. Round 14 found that missing flow was what B♭2's upper
+partials lacked, but at a fixed reed it stopped the top notes beating (MODELLING M74). A published
+tenor reed under an artificial lip (Tonetti & Piana, Forum Acusticum 2025, CC BY 3.0) gives the
+reed's resonance and how it stiffens as the lip presses harder.
 
 **The name.** The round built the instrument as **Calamus** («the reed»). The owner chose
 **Halitus** («aliento», breath) on 2026-12-19, before it shipped. The rename touched no sample:
@@ -189,6 +235,242 @@ named after the instrument. Commits and work folders from before the rename say 
     engine's always was) move nothing here; the emitter asserts both.
   - Not taken, because the reference did not keep them: a colour drift of its own (it swelled
     the attacks), a tongue with no overshoot, a register vent for tenor B♭4.
+- **Round 8** (`DSP_VERSION` 30, the reference's v35):
+  - **the register vent has its losses** (v32, Keefe 1990's open hole: the chimney walls' and
+    the edge's resistance beside the radiation's) and **the neck's vent** takes over from 11
+    open holes (v33; alto concert 72, tenor 67) at 2 cm under the tenor's top and 3 cm under
+    the alto's (at 1.6 cm the alto's F♯5 pp began on its lower register). The second
+    register's lower mode falls 3–9 dB and the first register does not move;
+  - the breath table tuned again over alto 65–80 and tenor 60–75 on 16 seeds: 6 entries
+    borrow a neighbour's breath (19 before); tenor C♯5–D5 at p/pp and C♯5 at mf play a
+    multiphonic on their own and borrow f's; tenor E♭5 p and pp hold on 14 and 9 seeds of 16;
+  - **the breath settles after the tongue, on the level only** (v34, `data::SETTLE`: mf
+    a 0.206 over 90 ms, f/ff 0.06 over 80, none at p/pp): the onset comes in under the held
+    level as the takes' does. On the colour too it slowed the rises, so the colour keeps its
+    breath; the emitter asserts it;
+  - **the tongue's push at every dynamic** (`data::TONGUE_PUSH` 2.0 at each), the alto's low
+    accent at mf, alto A♭3 mf's hiss, and v22's turbulence where the vents moved the air (alto
+    73 and 78, tenor 70);
+  - **a note after rest is a new unit's note, to the bit**: each note takes its voice's
+    radiation convolver back to the stream's start. A convolver at rest keeps its block
+    grid's phase, and a note tongued shut by the next ends with it at rest, so the voice's
+    next note fell on other FFT blocks and rounded differently (1 ulp; `inst_contract`'s
+    at-rest twin caught it on a random instrument once round 8's notes moved the timing);
+  - not taken: a colour drift of its own (three tried; the brightness's own motion stays
+    0.08 dB rms where the takes' is 0.22–0.28), the settle on the colour, the bore's wall
+    losses raised to a real tenor's resonance widths (every calibration moves with them; the
+    factor must come from licensed data or the takes).
+- **Round 9** (`DSP_VERSION` 31, the reference's v36):
+  - **the mf onset's colour**: a tilt −3 e^(−t/80 ms) dB an octave from the tongue's release
+    (`data::ONSET_COLOUR`, `Tick::oc`), turned about the note's power octave as v24's wander
+    is, so the power holds and the loudness dips with the colour, as the takes' does. A
+    stand-in: the loop at its tuned breath does not move its brightness with the mouth
+    pressure (MODELLING M67). About the loudness octave instead, the attack rose 0.8 dB over
+    every class's takes;
+  - **v34's settle per instrument**: the alto's pp (and p) 0.75 over 100 ms, level only — its
+    takes swell in from 6–13 dB under the held level, the tenor's do not;
+  - not taken: the mouth pressure's own settle; a Q factor (the takes' release tails do not
+    give it).
+- **Round 10** (`DSP_VERSION` 32, the reference's v37):
+  - **the colour law's smoothing critically damped** (`data::LAW_CRIT`, `Biquad::crit` and
+    `Biquad::law`): two real poles, −3 dB at 8 Hz as v7's Butterworth, whose step overshot
+    3.2 % run forward and back. Every filter at `LAW_HI` takes it: the attack's, the accent's
+    and the release's breath tables and the held breath's causal pair. Nothing fitted; the
+    onset's brightness gap at ff 50–100 ms +1.4 → +0.8 dB in the reference, and the engine's
+    attack peaks nearer the takes' (alto ff mean error 0.58 → 0.38 dB);
+  - not taken: a later onset colour at ff and pp (no gain on held-out cells); the bore's wall
+    losses ×1.25–2 — with the held level kept they move the rise only through the breath they
+    ask for, and the same breath on the old bore rises as fast (MODELLING M68), so the takes do
+    not size the Q; the reference's v38 (a firmer breath at tenor A♭2–B♭2, its B♭2 cells clean
+    there), because the Rust voice at that breath is rough at 2–20 Hz, breathier at pp and
+    leaves its octave at p on G8's seeds (battery 38 → 40, G8 59 → 58): the engine keeps the
+    old breath and the push until its B♭2 holds the reference's.
+- **Round 11** (`DSP_VERSION` 33, the reference's v39):
+  - **the mf note blooms, then relaxes** (`data::BLOOM`, `Articulation::bloom`): from the
+    tongue's release the breath's level (tenor +7 %, alto 0) and its colour (both +8 %) hold
+    their bloom to t1 (alto 0.7 s, tenor 0.9) and fall on a raised cosine to nothing at t2 (1.5
+    / 1.8 s); after the loop, so the tuning table and the loop are untouched. Fitted on three
+    notes an instrument, judged on three others: the held-out mf course's mean error alto
+    0.18 / 0.83 → 0.21 / 0.37 dB (level / brightness), tenor 0.89 / 1.25 → 0.15 / 0.25; the
+    engine's battery 39 → 29 gate failures;
+  - **v38 withdrawn** in the reference too: the engine had nothing to fix (the trace example
+    `halitus_trace.rs` feeds its loop inputs to the reference's loop: 1.1e-12), and v38's note
+    sat near the octave (odd partials 3–8 dB under the even, the takes' −0.7 to +7.2 dB over
+    them), which the octave check (odd over −15 dB) let pass (MODELLING M69);
+  - not taken: the alto's onset colour over 150 ms (the rises 12–24 ms slower); a vibrato
+    change for clip 07 (the takes' vibrato slows their measured rise more than the model's).
+- **Round 12** (`DSP_VERSION` 34, the reference's v40):
+  - **a floor per note on the odd partials** (`modal_sax.PARITY_FLOOR`, `in_octave`): the octave
+    check's −15 dB tells the second register from the note, not a near-octave reed; where a
+    note's takes set a floor (tenor B♭2: −3 dB, its 15 takes −0.7 to +7.2) the reference's search,
+    the tuner and G8 read it. No global floor: real tenor C4 pp reads −10.2 (MODELLING M72). The
+    table's B♭2 f and ff tuned again on 16 seeds (x0.94, x0.91, the note's fundamental, +5.3 to
+    +7.1 dB where they read −7.5 to −4.1): battery 29 → 26, G8 59 → 60 of 60;
+  - **a start never blends two registers** (`voice::by_dynamic_start`): where two neighbour
+    dynamics' modes' scales differ by over 5 % (round 6's top notes on the scaled bore's lower
+    mode beside the note's own: tenor E♭5 mf 0.98, f 1.71) a start takes the nearer one's breath,
+    scale, pivot and held level whole, its level moved along the tuner's loudness law; every
+    other place renders as before to the bit. A controller's move during the note keeps the
+    blend of breath and level (the scale stays the start's);
+  - not taken: a smaller register vent (1.2 mm puts the model's lower mode where a measured
+    tenor's is and holds 71–72 soft, but loses 73 and 75); the embouchure and a firmer start at
+    71–72 (the multiphonic is the loop's only regime under 0.60); alto F♯5 on its own mode at mf
+    alone (its air −31 → −43 dB, its attack blunt; the other dynamics hold only on the scaled
+    bore, and a start cannot blend them).
+- **Round 13** (`DSP_VERSION` 35, the reference's v41):
+  - **the tenor's calibration held flat below 178 Hz** (`data::TENOR_EQ`, pooled and per class:
+    the 112 and 141 Hz points equal to the 178 Hz one; no number fitted, a per-class fit on 46 and
+    50 failed its held-out notes); the tenor's turbulence at 44–54 moved down by the level the
+    loudness law then adds, and the table's tenor 44–53 levels and pivots measured again. The
+    fundamental's share at tenor 44 / 46 soft, mid, loud −6 / −10 / −13 and −9 / −11 / −15 dB
+    (takes −14 / −14 / −15 and −14 / −12 / −16); battery 26 → 26, G8 60 of 60;
+  - not taken: the reed's opening at rest after the tongue's release (`zeta_start`: B♭2 104 → 86
+    ms, but every start speeds alike and most already rise faster than their takes); alto F♯5 on
+    its own mode at every dynamic (`tune_halitus.py --keep-start`: it holds, but its cells 9 → 16
+    gate failures, the lower mode under the note as air); a vocal tract in series with the reed
+    (`tract`), sized from Chen, Smith & Wolfe (JASA 129, 2011): in the standard range the measured
+    tract is weak and not tuned to the note, and it leaves 71–72's multiphonic or moves the failure
+    to 75; only the altissimo's strength (15–33 MPa s m⁻³) changes the regime, and it breaks every
+    note. Both stay reference trials, off.
+- **Round 15** (`DSP_VERSION` 36, the reference's v47):
+  - **each note's reed** (`NoteData::reed`, `Reed::set_reed`): its resonance from 1.53 kHz at the
+    bottom note to 1.78 kHz at the top, Tonetti & Piana's reed under a lip loaded 250 to 1000 g,
+    the load a straight line over the range (players bite harder up high; no measurement per note
+    was found); its damping twice that foam lip's (q_r 0.22–0.31; with theirs alto E♭5 stopped
+    sounding);
+  - **the flow its motion displaces** (`Reed::step`): −τ dx/dt, added as the reference adds it,
+    its equivalent volume 0.085 × the missing apex at 250 g (the takes' size; smaller as the reed
+    stiffens); none while the reed is on the lay or the tongue holds it shut;
+  - **v46's calibration** (`deep.py calibrate-ex --hold alto:224,tenor:178`: the tenor's curve
+    flat under 178 Hz as v41's, the alto's change held where no calibration note's fundamental
+    reaches; MODELLING M75) and **v47's palm-key breath** (tenor 70–72 mf +0.02 / +0.06 / +0.04:
+    at the class's breath B♭4 played its bore's lower mode);
+  - the table tuned again whole; tenor E♭5 speaks on its own mode at pp–f (35: the scaled lower
+    mode). The engine's battery 26 → 20, G8 60 of 60; held-out and fresh notes better on both
+    instruments, the tenor's calibration notes 0.3–0.6 dB worse;
+  - not taken: the measured damping (alto E♭5 silent), the reed's volume taken out of the cavity
+    (tenor 52 ff and 68 4–5 dB worse held out), flows of 0.06 / 0.11 / 0.15, loads of 250–750 and
+    500–1000 g.
+- **Round 22** (`DSP_VERSION` 37, the reference's v53, rounds 17–22):
+  - **the tenor's calibration per register on its partials**:
+    - one curve per register, each fitted on its own calibration notes, low to 50 and high from 55,
+      straight between (`TENOR_EQ_LOW` / `_HIGH` / `_SPAN`);
+    - it shapes Gaussian lobes of 0.05 f at each partial (`EqRegister`, `partial_comb`), and the
+      whole range's curve shapes the air between them;
+  - **the air and the onset at the partials' level**:
+    - each note's air, and its onset until the breath settles, take the change in its radiated
+      partials' energy that the register curve makes, measured per note and dynamic
+      (`NoteTerms::air_db`, `onset_db`, `ONSET_TAU`);
+    - tenor B♭4 mf's air is refitted on its takes;
+  - **the low register's loud fundamental is held to its takes**: +3.5 dB at 112 Hz, so B♭2 f/ff's
+    fundamental re its harmonics (round 13's guard's measure) sits in its takes' range;
+  - the alto is unchanged; the tenor's held-out 6.41 → 5.74 dB and fresh 7.22 → 6.03 (median), the
+    engine's battery 20 → 20, G8 60 of 60;
+  - not taken on the way: a calibration per register on both instruments (v48: the alto lost), with
+    the turbulence refitted (v49: the battery 23), the split alone (v50: 24), the air level alone
+    (v51: 18), and the published tone-hole ratio 0.54 (the tenor worse).
+- **Round 23** (`DSP_VERSION` 38, the reference's v54): tenor B♭2 pp's air refitted on its takes
+  (−2.0 dB at that cell; real air, its 0.2–1 kHz to the takes' highest), the engine's battery 20 → 19,
+  no golden moved; tenor 50 ff's (one loud take) left.
+- **Round 25** (`DSP_VERSION` 39, the reference's v57): one measure for the breath (the spectral
+  residual with the battery's air bands inside it; nothing published sizes the reed channel's
+  noise), which puts the air at the takes' own spread and the rest in the partials. The alto's f
+  and ff take an air curve of their own between the partials (`AIR_SHAPE`); on the scaled bore the
+  fingering's own mode is 6 dB down (`SCALED_DB`: alto F♯5 mf's 1–2 kHz air +16 → +1 dB over its
+  takes), those top entries tuned again. The alto's golden moved; the null proof holds 38's hashes.
+- **Round 25, part 2** (`DSP_VERSION` 40, the reference's v58): after the owner heard three tenor
+  cuts as "casi igual que el real", the attack and the held note's motion, measured on the takes:
+  the alto's burst of air at the tongue's release (`NoteTerms::burst_db`), the onset's colour per
+  note (`NoteTerms::oc_db`, replacing `ONSET_COLOUR`), the colour's fast wander down in the first
+  register; never further from the three approved cuts. Both goldens moved; the null proof holds
+  39's hashes. A phrase renderer (`examples/halitus_phrase.rs`) for judging music.
+- **Round 31** (`DSP_VERSION` 51): **the vibrato's level swing bends past the takes' depth.** To
+  11 cents (the takes' deepest vibratos) the swing is round 30's to the bit; past them it leaves
+  the straight line with its slope and bends towards 2.4 dB (`VIB_KNEE`), so no setting of the
+  instrument's own controls takes a held note over 0 dBFS (a test plays every note at the
+  controls' extremes). The render tool writes beside each WAV the tube's move and the mode the
+  note sounds on. A bend limit for the tuner (`tune_halitus.py --bend DOWN,UP`, absent:
+  bit-identical) from the published lip-bend ranges.
+- **Round 30** (`DSP_VERSION` 50): **one reed, one note; the vibrato's level; the output level.**
+  A new tongued note stops every sounding voice, its release included (a saxophone has one reed),
+  and the release fades from the natural takes' knee (`REL_START`). The vibrato no longer tilts the
+  colour on the minimum-phase shelves (that phase-modulated the harmonics and made the level swing
+  and its phase); the breath's level follows the vibrato wave instead (`VIB_AM`, from the vibrato
+  takes), only with the vibrato on. The whole instrument is lowered by one constant (`OUTPUT_DB`,
+  -6.5 dB) so both saxophones meet `instrument_reference` (-18.7 LUFS ±4.5) where the other
+  sustained kinds sit; before its note-off every note is DSP 49's times that constant.
+- **Round 29b** (`DSP_VERSION` 49): **the alto's level, note to note.** The tuner's loudness law
+  is flat across the range; real saxophones are not, and the top notes had drifted under the law.
+  Every alto entry's level moves to the law plus one profile pooled from every alto session at every
+  dynamic (each zero-mean, smoothed over a semitone), each dynamic keeping its loudness as a whole.
+  The gain is the only change (`relevel_cells.py`), so the tone stays as it was, and the tenor is
+  unchanged. A test now holds p < mf < f at every note of both saxophones, and the coverage map reads
+  the octave as the analysis map does.
+- **Round 29** (`DSP_VERSION` 48, the reference's v64): **the alto's top mf, the reed's rest
+  opening.** The partial-5 hole at 70-77 is made in the reed's flow: just past the beating
+  threshold the flow is nearly even in the pressure, so its odd partials cancel. The vent, the
+  radiation, the bore, the reed's resonance and a softer closure were each ruled out alone. At mf
+  the embouchure is firmer (`NoteTerms::rest`, `zeta_mul`): gamma x a, zeta / sqrt a, the sound
+  / a, with a = 1.18 from 71 to 75, 1.09 at 70 and 76, and 1 at 69 and 77. 77 flips to the scaled
+  bore from a = 1.05, so it keeps its hole rather than change bore inside a crescendo. ff keeps
+  v63's (the same curve read worse on held out). Calibration 73 mf and held-out mf are better on
+  all four paired seeds. 79 p moves to the scaled bore, where its neighbours play (on its own bore
+  it sounded an octave low). The retune had put mf at 72-77 on the loudness law while p and f there sit
+  under it, so mf came out louder than f at 73 and 75-77; the mf level there is put back at DSP 47's
+  loudness (the gain only, `relevel_cells.py`). A coverage map of every semitone, dynamic and gesture now runs in
+  the suite (`halitus_cover_tests.rs`) under a list of the faults left open: the second
+  register's first notes start in the first (alto 65, tenor 60-62); tenor 66, 74 and 75.
+- **Round 28** (`DSP_VERSION` 47, the reference's v63): **the alto's p attack.** Weresax's p, the
+  only p source, is a light tongued p rising in 16-50 ms (its files are cut below the rise; both
+  round robins and microphones agree); the model's p rose in 143-187 ms. The p settle is 0.2 over
+  40 ms to 73 and 0.75 over 100 ms at 78 (`SETTLE_NOTE`). A new fresh set was set aside before the
+  fit (Weresax's unread second round robin, Iowa's vibrato attacks), and from this round candidates
+  are judged paired on three noise seeds (11-13): the p attack is better on every set and seed.
+  The upper register's mf/ff distance is its held colour (partial 5 under the takes at 72-75);
+  the trim fitted for it failed the new fresh set and was not taken.
+- **Round 27** (`DSP_VERSION` 46, the reference's v62): **the alto's top pp onsets.** The upper
+  register's held motion was taken apart first (level, each partial, pitch, the noise's level, their
+  couplings; each swapped from one take and read against another source's): the model is as far
+  from a real alto as one real alto is from another, so no motion parameter changed, and the old
+  "too steady" reading is kept only against the takes' range, with pp and p apart. The pp onset's
+  darkening (`NoteTerms::oc_db`, `oc_ms`) now continues above 70: 24 dB an octave at 73 over
+  200 ms and at 78 over 80 ms, held past 78; p, mf, ff and the tenor unchanged. Calibration pp
+  attack 9.96 -> 7.25 JND (median), held out 7.15 -> 6.88, fresh 12.28 -> 8.79 (79 and 80 pp
+  12.7 / 13.3 -> 8.3; 74 pp 7.5 -> 9.0 worse).
+- **Round 25, part 6** (`DSP_VERSION` 44, the reference's v60): **the alto's pp attack.** Measured
+  with pp and p apart, the p attack was near and the pp far; the pp settle per note
+  (`SETTLE_NOTE`) and a darker onset at the low pp notes, p unchanged. Held out the attack 5.60 /
+  7.23 -> 5.60 / 6.40 JND (the pp cells 11.7 -> 7.8 median), fresh 6.54 / 8.12 -> 6.50 / 7.47; the
+  top notes' second partial: its lobe 8 dB down from 73 with C#5's turbulence 3 dB lower
+  (`DSP_VERSION` 45, v61; `HTRIM` in the radiation), the attack and held spectrum nearer on
+  held-out and fresh notes.
+- **Round 25, part 5** (`DSP_VERSION` 43): **slurs across the register key.** The slide had
+  paired modes by place, so a slur up across the key followed the old playing mode down to the
+  vent's resonance and played an octave low for up to 350 ms. When the playing mode changes place,
+  the old modes are now paired with the new by the partial each carries (`Reed::remap`), the
+  unpaired fading out or in from silence; the guard holds only over the radiations' overlap, the
+  old radiation fades over 5 ms. Held out: the crossings down 4.83 / 4.75 -> 4.52 / 4.62 JND, up
+  measurable at last (4.68 / 4.61), the dip −3.2 -> −3.7 dB.
+- **Round 25, part 4** (`DSP_VERSION` 42): **each radiation hears its own fingering.** Under a
+  slur the fingering left is held still and driven by the reed's flow (`reed::Shadow`); its
+  radiation hears that pressure until the slide is through, the new note's hears the loop's from
+  there (10 ms handover, the old ringing out 10 ms and fading over 10), so neither rings at poles
+  its fingering does not cancel. DSP 41's output fade is gone, the guard reduced to the louder
+  held level for 80 ms, the breath dip 0.15 fitted. Held out: the tracker's transition 22.5 ->
+  7.5 ms (the takes'), the dip −1.9 -> −3.2 dB (takes −4.0), the excitation course 4.02 / 4.16 ->
+  3.92 / 4.06 JND. A radiation that moves with the modes would be a new radiation (per mode, with
+  a pitch-following comb), not an interpolation of the stored responses.
+- **Round 25, part 3** (`DSP_VERSION` 41, the reference's v59): **the slur**, the engine's own (the
+  reference renders single notes): a note that starts while the last is held slides the bore's
+  modes to the new fingering under a sounding reed (`SLUR_MS` 8 ms, `SLUR_LOSS` 0.9), sized on
+  Good-sounds' legato scales and judged on held-out ones (the transition's excitation course halved
+  against tongued notes); `legato` a spec switch, on by default. The new note's radiation is
+  crossfaded in 5–15 ms after the slur on a second convolver, one per unit and lent to the voice
+  that slurs (a fork 800 -> 1 003 KB), and a level guard holds the slur and the 150 ms after it
+  under the louder note's held level + 3 dB: the per-note radiations differ by up to ±22 dB at
+  each other's partials, and a loud tenor fifth swelled to 3x its level without it. The tenor's burst at mf (v59). Every
+  note starts on parts as good as a new voice's. The alto golden re-pinned slurred, the tongued
+  phrase pinned beside it at 40's hash.
 - **The octave is held at every seed.** The reference searches its breath on each render's
   own noise and re-renders until the note holds its octave. An instrument seeds every note
   anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
@@ -218,6 +500,10 @@ named after the instrument. Commits and work folders from before the rename say 
   UNSW data:** its two constants were fitted again to the free takes alone (Iowa, TinySOL,
   Weresax, VCSL, SaxTimbre, Good-sounds), and the file, the source switch and the fallback
   are gone. Nothing waits on the authors' answer any more.
+
+  Since v45 (round 15) the reed's resonance and its stiffening with the lip's load are Tonetti &
+  Piana's (Forum Acusticum 2025, CC BY 3.0), credited in *Help ▸ About* and THIRD-PARTY-NOTICES.
+  The reed's flow volume is the takes' fit; UNSW's 3.25 ml agrees with it but is not used.
 
   v19's calibration and v27's release are derived from Iowa MIS 1997 (free use, credited by
   courtesy). The EQ curves and the level law are measured off TinySOL (Cella et al., IRCAM) and
@@ -280,7 +566,7 @@ named after the instrument. Commits and work folders from before the rename say 
     the reference's, the release's knots, and the sag's law to 1e-9;
   - `halitus::tests_engine`: pitch and octave on both instruments and at 44.1 kHz, block size
     to the bit at 48 and 44.1 kHz, every control null at its default, velocity soft to loud,
-    the fold, the rest, tonguing;
+    the fold, the rest, tonguing, and a tongued note that stops the last one's release;
   - `halitus::guard`: the guard never acts on the note itself, acts on its octave once
     settled, rests between acts and stops after two; the dip falls, holds and returns.
     `tests_engine` holds alto 56 ff in its octave on eight seeds at 8.6 s, block size to the
@@ -288,15 +574,24 @@ named after the instrument. Commits and work folders from before the rename say 
 - `cantus-engine`:
   - `inst_halitus`: a line block-size independent and deterministic at 48 and 44.1 kHz, every
     key at its default null, 12-TET null, a breath controller moving the dynamic, exact
-    silence and rest as new, headroom;
+    silence and rest as new, headroom; a staccato line peaks no higher than its notes alone; the
+    pedal holds no note, a slur stays a slur and a repeat sounds anew (round 30);
   - `halitus_image`;
   - the kind-wide `inst_contract` and `rt_memory`.
 - `cantus-ui`: `halitus_e2e`, through `CantusApp::assemble`. It checks the picker in both
   languages; it checks that a note on a new Halitus track is at its pitch and octave; and it
-  checks the tenor preset's note.
+  checks the tenor preset's note; a staccato line from a clip sounds each note and peaks as one (round 30).
 - The golden: `halitus_golden_tests.rs`, re-pinned once for rounds 4 and 5 together with
-  `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28 and once for round 7
-  with `DSP_VERSION` 29.
+  `DSP_VERSION` 27 (26 before), once for round 6 with `DSP_VERSION` 28, once for round 7
+  with `DSP_VERSION` 29, once for round 8 with `DSP_VERSION` 30, once for round 9 with
+  `DSP_VERSION` 31, once for round 10 with `DSP_VERSION` 32 and once for round 11 with
+  `DSP_VERSION` 33. Round 12 (`DSP_VERSION` 34) moved neither phrase: neither plays tenor B♭2 f/ff
+  or E♭5 between mf and f. Round 13 re-pinned the tenor's with `DSP_VERSION` 35 (the line plays
+  50: −14.40 → −14.32 dBFS, the difference −13.5 dB re the old); the alto's did not move. Round 15
+  re-pinned both with `DSP_VERSION` 36 (each note's reed and its flow: the alto phrase −13.81 →
+  −13.67 dBFS, the difference +2.4 dB re the old; the tenor line −14.32 → −14.96 dBFS, −2.6 dB). Round
+  22 re-pinned the tenor's with `DSP_VERSION` 37 (−14.96 → −14.78 dBFS, −19.0 dB re the old); the
+  alto's did not move.
 - Round 6: `round_four_terms_follow_the_register_and_the_dynamic` holds the low push at its
   knots (tenor 44 pp 2.0, 48 mf 2.0, 49 p 1.0, 50 mf 0; alto 49 pp 2.0, 50 mf 4/3, 52 pp 0;
   tenor 49 ff 2.0, v18's). `the_held_note_sags_about_its_pivot_and_holds_from_the_note_off_and_its_colour_does_not`
@@ -306,3 +601,57 @@ named after the instrument. Commits and work folders from before the rename say 
   differ); `round_five_terms_are_the_references_tables` holds v31's leak at tenor 48, 50 and 52.
   On the reference: `RoundSeven` in `test_winds_modal.py` (the round's switches at their old
   values render v27 to the bit; the colour moves 0.40 of what the whole law moves it).
+- Round 8: `v34s_breath_settles_on_the_level_only_and_not_at_pp` holds the level's breath
+  dipping by the settle's weight after the tongue and back within 5e-3 later, the colour's
+  breath to the bit with the settle on and off, and pp to the bit;
+  `a_note_after_rest_is_a_new_units_note_to_the_bit` plays a note tongued shut, rests, and
+  holds the next note to a new unit's, three pairs of notes;
+  `round_four_terms_follow_the_register_and_the_dynamic` and
+  `round_five_terms_are_the_references_tables` hold v35's push (2.0 at every dynamic), the
+  alto's accent at mf, and the noise and leak points v35 moved. On the reference: `RoundEight`
+  in `test_winds_modal.py` (v31's switches render v31 to the bit; the vents move the second
+  register and not the first; the neck's vent from 67 on the tenor and not at 66; the settle
+  on the level only, none at pp).
+- Round 9: `v36s_onset_colour_darkens_the_mf_onset_only` holds `Tick::oc` at −A e^(−t/τ) from
+  the release within 1e-12 at mf, 0 at pp and ff, and the level's and the colour's breath to
+  the bit with it on and off; `v34s_breath_settles_on_the_level_only_and_the_tenor_not_at_pp`
+  reads the per-instrument table (the alto's pp settles, the tenor's not, to the bit). On the
+  reference: `RoundNine` (v36 with the onset colour off and v35's settle renders v35 to the
+  bit; the onset darkens at 55–80 ms by more than 1.5 dB and the held note moves under 0.05).
+- Round 10: `v37s_the_colour_law_rises_without_overshoot` holds the attack's 8 Hz breath under
+  its held value and never falling at any tick, the 30 Hz one still Butterworth (over 2 %),
+  and `Biquad::crit` at unit DC gain and −3 dB (within 0.002) at `LAW_HI`. On the reference:
+  `RoundTen` (v37 with `law_crit` off renders v36 to the bit; the law's step never overshoots
+  where v36's does by 3 %; v38's offsets and their null).
+- Round 11: `v39s_the_mf_note_blooms_then_relaxes` holds the bloom table's shape (mf only), the
+  level's and the colour's breath at (1 + share × weight) of the unbloomed player's within
+  1e-12, the bits equal where the weight is zero and after t2, and the loop's inputs untouched;
+  with the table at zero the golden renders DSP 32's hashes. On the reference: `RoundEleven`
+  (the bloom's shape, and v39 with the bloom off renders v37 to the bit).
+- Round 12: `a_start_never_blends_two_registers_scales` walks every note of both instruments
+  every 0.05 of a dynamic: where the neighbours' scales are within 5 % (or on an anchor) the start
+  is the blend to the bit; between two registers it is the nearer anchor's scale with the level
+  on the loudness law; one such pair in the table (19 places). `v40s_b_flat_2_loud_breath_sits_under_the_near_octave_reed`
+  holds tenor 46 f and ff under 0.53. On the reference: `RoundTwelve` (v40 differs from v39 by
+  the floor alone and renders tenor 50 ff to the bit; the floor fails a −5 dB balance at B♭2 and
+  passes it elsewhere; B♭2 ff's search leaves the near-octave breath).
+- Round 13: `v41s_tenor_calibration_holds_below_178_hz_and_its_turbulence_follows_the_level`
+  holds the tenor's curve flat below its 178 Hz point, the alto's rows as v19's and the turbulence
+  at its knots; `v41s_tenor_b_flat_2_carries_its_fundamental_as_its_takes_do` renders tenor 46 mf
+  and ff through the voice and holds the fundamental's share between −18 and −8 dB re the whole,
+  on its pitch and octave. On the reference: `RoundThirteen` (v41 differs from v40 by the
+  calibration and the turbulence alone; tenor notes over 53 move under 200 Hz only, by less than
+  −25 dB; the alto renders to the bit; B♭2 mf's share −6 dB or over at v40, between −18 and −8 at
+  v41).
+- Round 15: `v47s_reed_follows_the_lip_and_its_breath_holds_the_palm_keys` holds each note's reed
+  at the table's ends (the resonance, q_r twice the foam lip's, the flow shrinking up the range),
+  the alto's calibration held under 224 Hz, v41's turbulence and the palm keys' offsets;
+  `the_loop_and_the_decimation_reproduce_the_python_within_1e_9` runs with v45's reed and flow;
+  `a_start_never_blends_two_registers_scales` counts the new table's 78 places;
+  `a_note_after_rest_is_a_new_units_note_to_the_bit` held the tongue-stop's rule (it failed
+  without it). On the reference: `RoundFifteen` (the reed's table and cavity, the calibration's
+  holds, B♭4 mf over its lower mode, B♭2's h7) and `RoundFourteen` (v41's trials off).
+- Round 22: `v52s_tenor_partials_take_their_register_curve_and_its_air_their_level` holds the curves
+  per register (the tenor's span 50–55, none on the alto), the comb (1 on each partial, under 1e-12
+  half way) and the air and onset terms (none on the alto, B♭4 mf's refit). At v47's data the new
+  code renders DSP 36's goldens to the bit. On the reference: `RoundSeventeen` to `RoundTwentyOne`.

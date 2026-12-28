@@ -2,7 +2,7 @@
 instrument.halitus = Halitus
 picker.dev.halitus.name = Halitus
 picker.dev.halitus.what = Saxofón: alto y tenor
-picker.dev.halitus.about = Un saxofón modelado — alto o tenor: una caña que bate sobre las resonancias del propio tubo, radiada por la campana y los agujeros abiertos, tocada por un intérprete modelado. Una caña: una nota nueva cierra con la lengua la anterior. La velocidad es la dinámica, o un controlador de soplo o el pedal de expresión.
+picker.dev.halitus.about = Un saxofón modelado — alto o tenor: una caña que bate sobre las resonancias del propio tubo, radiada por la campana y los agujeros abiertos, tocada por un intérprete modelado. Una caña: una nota nueva cierra con la lengua la anterior, o se liga a ella si aún se sostiene. La velocidad es la dinámica, o un controlador de soplo o el pedal de expresión.
 
 # ---- los parámetros ----
 halitus.model = Modelo
@@ -15,6 +15,7 @@ halitus.bend = Rango de inflexión
 halitus.transpose = Transponer
 halitus.fine = Afinación fina
 halitus.seed = Semilla
+halitus.legato = Notas solapadas
 
 # ---- las opciones ----
 halitus.inst_kind.alto = Saxofón alto
@@ -22,6 +23,8 @@ halitus.inst_kind.tenor = Saxofón tenor
 halitus.dyn_src_kind.vel = Velocidad
 halitus.dyn_src_kind.breath = Soplo
 halitus.dyn_src_kind.expr = Expresión
+halitus.legato_kind.tongued = Picadas
+halitus.legato_kind.slurred = Ligadas
 
 # ---- el editor ----
 halitus.dynamic = Dinámica y afinación
@@ -30,7 +33,7 @@ halitus.notes = Do, Do#, Re, Mib, Mi, Fa, Fa#, Sol, Lab, La, Sib, Si
 halitus.read.folded = Llevada por octavas a su registro
 
 # ---- el crédito (Acerca de) ----
-about.credits.halitus = Halitus, el saxofón, toma su color y su sonoridad en cada dinámica de mediciones de TinySOL (Cella et al., IRCAM; CC BY 4.0) y Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), y de Karoryfer Weresax, VCSL y SaxTimbre (CC0, con gusto los nombramos). No se incluye ni se reproduce ninguna de sus muestras.
+about.credits.halitus = Halitus, el saxofón, toma su color y su sonoridad en cada dinámica de mediciones de TinySOL (Cella et al., IRCAM; CC BY 4.0) y Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), y de Karoryfer Weresax, VCSL y SaxTimbre (CC0, con gusto los nombramos). La resonancia de su caña y cómo se endurece bajo el labio siguen a Tonetti y Piana, Forum Acusticum 2025 (CC BY 3.0). No se incluye ni se reproduce ninguna de sus muestras.
 
 # ---- los presets ----
 halitus.preset.alto = Alto, sencillo

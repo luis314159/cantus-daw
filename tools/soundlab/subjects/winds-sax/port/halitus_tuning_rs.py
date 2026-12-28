@@ -24,7 +24,7 @@ def start_table():
         lo, hi = RANGE[inst]
         rows = []
         for midi in range(lo, hi + 1):
-            v = m.voice(midi, inst)
+            v = m.voice(midi, inst, m.params(m.LATEST))
             rows.append([[v.f / v.f_mode, 1.0, 0.0, NO_HELD, 0.0] for _ in DYNS])
         out[inst] = rows
     return out

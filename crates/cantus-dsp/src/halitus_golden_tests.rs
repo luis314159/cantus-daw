@@ -1,10 +1,11 @@
-//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 29): what the saxophone sounds
+//! **Halitus's golden** (round 51, ADR 0193, `DSP_VERSION` 41): what the saxophone sounds
 //! like, pinned to the bit, so that no refactor can change it while every other test still
-//! passes. Two phrases through the instrument's own path (`Halitus`, the shipped tables and
-//! tuning): the alto tongued — a soft, a mezzo and a loud note, each cutting the last, then
-//! released into its tail — and the tenor with the jaw's vibrato and «Aire», its dynamic moved
-//! by a breath controller, at 44.1 kHz (the resampler inside the hash). Each at two block
-//! sizes, which must agree to the bit before the hash is read.
+//! passes. Phrases through the instrument's own path (`Halitus`, the shipped tables and
+//! tuning): the alto — a soft, a mezzo and a loud note, each starting over the last, then
+//! released into its tail — slurred (round 25: legato, the default) and tongued (legato off);
+//! and the tenor with the jaw's vibrato and «Aire», its dynamic moved by a breath controller,
+//! at 44.1 kHz (the resampler inside the hash). Each at two block sizes, which must agree to
+//! the bit before the hash is read.
 //!
 //! `CANTUS_GOLDEN_DUMP=<folder>` writes each render (`halitus_<name>.f32`, raw little-endian),
 //! so a re-bless can state how far each golden moved.
@@ -76,28 +77,92 @@ fn pinned(name: &str, s: &Settings, sr: f32, events: &[(usize, Ev)], n: usize) -
     h
 }
 
-/// The hashes, recorded when `DSP_VERSION` became 29 (round 7, v31: the colour follows 0.4 of
-/// the held breath's slow course, the cross-power pivot, the table's levels and pivots measured
-/// again, tenor C3/E3's leak). Against 28's: the alto phrase's difference −20.9 dB re its RMS
-/// (−14.50 → −13.77 dBFS, max |Δ| 0.058), the tenor line's −21.6 dB (−15.17 → −14.59 dBFS, max
-/// |Δ| 0.076). 28's: 0x7b27_d6d6_ef81_d279 and 0xc759_30f1_6544_d4ad.
-const GOLDEN_ALTO: u64 = 0xc5f5_4032_513f_6add;
-const GOLDEN_TENOR: u64 = 0x59a0_0d2a_0c9d_1939;
+/// The hashes, recorded when `DSP_VERSION` became 37 (round 11, v39: the mf note blooms, then
+/// relaxes). Against 32's: the alto phrase's difference -30.4 dB re its RMS (-13.83 -> -13.81
+/// dBFS, max |Δ| 0.042), the tenor line's -25.5 dB (-14.53 -> -14.40 dBFS, max |Δ| 0.074); with
+/// the bloom table at zero the voice renders 32's hashes to the bit. 32's:
+/// 0x74eb_bce3_0740_c851 and 0x3580_900a_6664_ba49. `DSP_VERSION` 38 (round 12) moved neither.
+/// The tenor's re-pinned when `DSP_VERSION` became 39 (round 13, v41: the tenor's calibration held
+/// at its 178 Hz point below it, the turbulence and levels of 44-53 measured again; the line plays
+/// 50): -14.40 -> -14.32 dBFS, max |Δ| 0.121, the difference -13.5 dB re the old; the alto's did
+/// not move (no alto number changed). 33's tenor: 0x0242_1910_d93e_44c5.
+/// Both re-pinned when `DSP_VERSION` became 40 (round 15, v47: each note's reed under the lip
+/// and the flow its motion displaces, v46's calibration, the table tuned again): the loop's noise
+/// takes another course, so both phrases decorrelate from 35's. The alto phrase -13.81 -> -13.67
+/// dBFS, max |Δ| 0.985, the difference +2.4 dB re the old; the tenor line -14.32 -> -14.96 dBFS,
+/// max |Δ| 1.067, the difference -2.6 dB re the old. 35's: 0x82d7_e22c_5abd_9ded and
+/// 0x5341_c0bc_a27a_03c9.
+/// The tenor's re-pinned when `DSP_VERSION` became 41 (round 22, v53: the tenor's calibration per
+/// register on its partials, the air and the onset at the partials' level): -14.96 -> -14.78 dBFS,
+/// max |Δ| 0.106, the difference -19.0 dB re the old; the alto's did not move (no alto number
+/// changed). 36's tenor: 0x71d3_bc2a_092a_79c1.
+/// The alto's re-pinned when `DSP_VERSION` became 43 (round 25, v57: the air's own curve between the
+/// alto's f and ff partials, the scaled bore's own mode 6 dB down, the alto's f and ff levels moved
+/// by what the air moves them): -13.67 -> -13.66 dBFS, max |Δ| 0.025, the difference -35.7 dB re
+/// the old; with `AIR_SHAPE` and `SCALED_DB` empty the voice renders 38's hashes to the bit; the
+/// tenor's did not move (the line plays 50). 38's alto: 0x54b9_d187_c49b_dd01.
+/// Both re-pinned when `DSP_VERSION` became 44 (round 25, v58: the alto's burst of air at the
+/// tongue's release, the onset's colour per note, the colour's fast wander down in the first
+/// register): the alto phrase -13.66 -> -13.66 dBFS, max |Δ| 0.090, the difference -28.1 dB re
+/// the old; the tenor line -14.78 -> -14.78 dBFS, max |Δ|
+/// 0.036, -33.2 dB; with the old terms the voice renders 39's hashes to the bit. 39's:
+/// 0x7af5_e765_b4b7_0d65 and 0x28e9_1af9_ebd0_4559.
+/// `DSP_VERSION` 45 (round 25, the slur): the alto's notes start over the last, so with legato
+/// on (the default) they are slurred: -13.66 -> -13.95 dBFS, max |Δ| 1.066, the difference
+/// +0.6 dB re the old (another phrase); the same notes with legato off render 40's hash to
+/// the bit, pinned beside it as the tongued alto; the tenor's line (one note) did not move.
+/// `DSP_VERSION` 46 (round 25, part 4: each radiation hears its own fingering): the slurred
+/// alto -13.95 -> -14.06 dBFS, max |Δ| 0.608, the difference -4.8 dB re the old; the tongued
+/// alto and the tenor did not move. 41's slurred alto: 0xd865_8946_4ff6_761d.
+/// `DSP_VERSION` 47 (round 25, part 5: slurs across the register key): the slurred alto
+/// -14.06 -> -13.62 dBFS, max |Δ| 0.982, the difference +4.0 dB re the old (its slurs cross
+/// the key); the tongued alto and the tenor did not move. 42's: 0xc520_de86_fbab_cf5d.
+/// `DSP_VERSION` 48 (round 25, part 6, v60: the alto's pp onset): the phrase's soft notes swell
+/// in per note: the slurred alto -13.62 -> -13.72 dBFS, max |Δ| 0.033, -30.5 dB re the old; the
+/// tongued alto (legato off, no slur's code) -13.66 -> -13.66, max |Δ| 0.031, -32.3 dB — it no
+/// longer pins 40's bits, the default sound moved under it; the tenor did not move. 43's:
+/// 0xd15a_8737_9d18_b95d and 0x2398_b900_3f5f_9dbd.
+/// `DSP_VERSION` 49 and 50 (v61, the top notes' second partial; v62, the top pp onsets) moved
+/// none of the three: the phrase does not reach the alto's top notes.
+/// `DSP_VERSION` 51 (round 28, v63: the alto's p settles 0.2 over 40 ms, its first note is p):
+/// the slurred alto -13.72 -> -13.71 dBFS, max |Δ| 0.029, the difference -36.9 dB re the old; the
+/// tongued alto -13.66 -> -13.65, max |Δ| 0.029, -37.0 dB; the tenor did not move. 46's:
+/// 0xae20_cc2a_01bd_bf4d and 0xf17b_3922_0a36_8925.
+/// `DSP_VERSION` 52 (v64, the alto's top mf) moved none of the three.
+/// `DSP_VERSION` 53 (round 29b, the alto's level note to note, gain only): the phrase plays the
+/// alto's middle, which the takes' profile puts 1-2 dB under the range's mean: the slurred alto
+/// -13.71 -> -14.90 dBFS, max |Δ| 0.117, the difference -15.9 dB re the old; the tongued alto
+/// -13.65 -> -14.90, max |Δ| 0.112, -15.9 dB; the tenor did not move. 48's:
+/// 0x2496_637a_c28d_e035 and 0x2753_cc8b_1d9b_7455.
+/// `DSP_VERSION` 54 (round 30: the output 6.5 dB down, the release from the takes' knee, the
+/// vibrato's level without the colour tilt): every phrase is 49's times 10^(-6.5/20) up to its
+/// note-off (the alto's two, sample 84 000) or its vibrato (the tenor's, sample 7 453); then the
+/// shorter release (alto) and the vibrato's level (tenor) part. The slurred alto -14.90 -> -22.61
+/// dBFS RMS (peak -4.32 -> -10.82), the tongued alto -14.90 -> -22.78 (-4.71 -> -11.21), the tenor
+/// -14.78 -> -22.54 (-1.80 -> -9.01); against 49's times the constant the difference is -6.6, -6.1
+/// and -5.8 dB. 49's: 0x6e69_1044_59f3_e0ed, 0x854a_5400_dddd_19d5 and 0x82ff_5268_6c7a_f2e5.
+/// `DSP_VERSION` 55 (round 31: the vibrato's level swing bends past 11 cents towards
+/// `VIB_KNEE`'s 2.4 dB): the two altos (no vibrato) to the bit; the tenor's 12-cent vibrato moves
+/// past the knee: RMS -22.54 -> -22.54 dBFS, peak -9.01 -> -9.03, max |Δ| 0.001, the difference
+/// -56.0 dB re the old. 50's tenor: 0x406c_2442_a17e_bb91.
+const GOLDEN_ALTO: u64 = 0xa202_747e_7a4c_7165;
+const GOLDEN_ALTO_TONGUED: u64 = 0x5165_acfe_7fdf_18cd;
+const GOLDEN_TENOR: u64 = 0x6a00_7d64_c7c7_86b1;
 
 #[test]
 fn the_saxophone_renders_the_bits_it_is_pinned_to() {
-    let alto = pinned(
-        "alto",
-        &Settings::default(),
-        48_000.0,
-        &[
-            (0, Ev::On(61, 40.0 / 127.0, 1)),
-            (24_000, Ev::On(66, 70.0 / 127.0, 2)),
-            (48_000, Ev::On(56, 110.0 / 127.0, 3)),
-            (84_000, Ev::Off(56, 3)),
-        ],
-        120_000,
-    );
+    let line = [
+        (0, Ev::On(61, 40.0 / 127.0, 1)),
+        (24_000, Ev::On(66, 70.0 / 127.0, 2)),
+        (48_000, Ev::On(56, 110.0 / 127.0, 3)),
+        (84_000, Ev::Off(56, 3)),
+    ];
+    let alto = pinned("alto", &Settings::default(), 48_000.0, &line, 120_000);
+    let tongued = Settings {
+        legato: false,
+        ..Settings::default()
+    };
+    let alto_tongued = pinned("alto_tongued", &tongued, 48_000.0, &line, 120_000);
     let tenor_s = Settings {
         instrument: Instrument::Tenor,
         vib_cents: 12.0,
@@ -112,8 +177,8 @@ fn the_saxophone_renders_the_bits_it_is_pinned_to() {
     ev.push((66_150, Ev::Off(50, 1)));
     let tenor = pinned("tenor", &tenor_s, 44_100.0, &ev, 100_000);
     assert_eq!(
-        (alto, tenor),
-        (GOLDEN_ALTO, GOLDEN_TENOR),
+        (alto, alto_tongued, tenor),
+        (GOLDEN_ALTO, GOLDEN_ALTO_TONGUED, GOLDEN_TENOR),
         "the golden moved: a DSP_VERSION bump, on purpose"
     );
 }

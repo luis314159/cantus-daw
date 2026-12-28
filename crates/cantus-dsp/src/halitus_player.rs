@@ -23,7 +23,7 @@
 //! follows only [`data::COLOUR_HOLD`] of the law; the attack, the accent and the release keep
 //! all of it.
 
-use super::bore::{release_stop, Breath};
+use super::bore::{release_stop, settle_at, Breath};
 use super::data;
 use super::noise::{BandNoise, Biquad, Pink};
 use super::{Instrument, SR_LOOP, TICK};
@@ -72,6 +72,24 @@ pub struct Articulation {
     pub accent_db: f64,
     /// The instrument's index (the accent's decay is the instrument's).
     pub inst: usize,
+    /// v34: the breath's settle after the tongue's release, on the level only: the two
+    /// neighbour dynamics (pp … ff as 0 … 4) and the share of each, already weighted.
+    pub settle: [(usize, f64); 2],
+    /// v60: the note's place from its instrument's lowest (the settle per note's curve).
+    pub note: usize,
+    /// v36: the onset's colour, the two neighbour dynamics' τ (ms) and amplitude (dB an
+    /// octave, already weighted; per note since v58); the tilt is −A e^(−t/τ) from the
+    /// tongue's release.
+    pub onset: [(f64, f64); 2],
+    /// v58: the burst of air at the tongue's release, the two neighbour dynamics' τ (ms) and dB
+    /// (already weighted): the turbulence times 10^(Σ A e^(−t/τ) / 20), t from the release.
+    pub burst: [(f64, f64); 2],
+    /// v39: the held note's bloom, the two neighbour dynamics and the weight of each (their
+    /// shares and times in [`data::BLOOM`]).
+    pub bloom: [(usize, f64); 2],
+    /// v64: the reed channel's flow coefficient re [`data::ZETA`] (the rest opening's 1 / √a);
+    /// 1: none.
+    pub zeta_mul: f64,
 }
 
 impl Articulation {
@@ -113,6 +131,18 @@ impl Articulation {
             },
             accent_db: lerp(accent(i), accent(i + 1)),
             inst: k,
+            settle: [
+                (i, settle_at(k, i, m).0 * (1.0 - a)),
+                (i + 1, settle_at(k, i + 1, m).0 * a),
+            ],
+            note: midi.saturating_sub(inst.range().0) as usize,
+            onset: [(t0.oc_ms, t0.oc_db * (1.0 - a)), (t1.oc_ms, t1.oc_db * a)],
+            burst: [
+                (t0.burst_ms, t0.burst_db * (1.0 - a)),
+                (t1.burst_ms, t1.burst_db * a),
+            ],
+            bloom: [(i, 1.0 - a), (i + 1, a)],
+            zeta_mul: lerp(t0.zeta_mul, t1.zeta_mul),
         }
     }
 
@@ -136,6 +166,12 @@ impl Default for Articulation {
             push: 0.0,
             accent_db: 0.0,
             inst: 0,
+            settle: [(0, 0.0), (1, 0.0)],
+            note: 0,
+            onset: [(50.0, 0.0), (50.0, 0.0)],
+            burst: [(30.0, 0.0), (30.0, 0.0)],
+            bloom: [(0, 0.0), (1, 0.0)],
+            zeta_mul: 1.0,
         }
     }
 }
@@ -146,6 +182,24 @@ pub fn rise(s: f64) -> f64 {
     let t_rel = data::TONGUE_MS / 1000.0;
     let r = ((s - t_rel) / data::T_ATTACK.max(1e-3)).clamp(0.0, 1.0);
     0.5 - 0.5 * math::cos(std::f64::consts::PI * r)
+}
+
+/// Round 31: the level's swing (dB, the wave's amplitude) for `per10` dB per 10 cents at `cents`:
+/// the straight line to `VIB_KNEE.0` cents (the takes' depths; the same bits as round 30), then
+/// leaving it with its slope and bending towards `VIB_KNEE.1` dB, so more vibrato still swings
+/// more and never past the takes' swing.
+pub fn vib_swing(per10: f64, cents: f64) -> f64 {
+    let (knee, top) = data::VIB_KNEE;
+    let k = per10 * cents / 10.0;
+    if cents <= knee {
+        return k;
+    }
+    let at = per10 * knee / 10.0;
+    if at >= top {
+        return at;
+    }
+    let room = top - at;
+    top - room * math::exp(-(per10 / 10.0) * (cents - knee) / room)
 }
 
 /// The jaw's vibrato wave at `s` seconds after the note's start (the reference's
@@ -171,6 +225,8 @@ pub struct Tick {
     pub vib: f64,
     /// v24: the colour's own wander, dB an octave (turned about the note's pivot octave).
     pub cw: f64,
+    /// v36: the onset's colour, dB an octave (≤ 0; turned about the note's loudness octave).
+    pub oc: f64,
     /// The breath the level follows (30 Hz), without the colour's share: v23's leak rides it.
     pub b: f64,
     /// Whether the breath has stopped for good: the voice may end once its tail has rung.
@@ -226,12 +282,20 @@ pub struct Player {
     aire: f64,
     trim: f64,
     trim_target: f64,
+    /// v64: the flow coefficient's factor, smoothed toward its target as the mouth pressure is.
+    zm: f64,
+    zm_target: f64,
     /// v18: the tongue's push, and the accent's gain − 1 and its instrument.
     push: f64,
     accent: f64,
     acc_inst: usize,
     pub vib_cents: f64,
     pub vib_rate: f64,
+    /// Round 30: the vibrato's swing of the level, (dB per 10 cents, phase re the pitch's wave,
+    /// degrees) (`data::VIB_AM`; 0 with the vibrato off): a gain on the output, no phase moved.
+    vib_am: (f64, f64),
+    /// Round 31: the swing's gain at this depth, dB (`vib_swing`).
+    vib_k: f64,
     // the tick's interpolation: the wanders at this tick and the next
     wg: (f64, f64),
     wz: (f64, f64),
@@ -242,6 +306,7 @@ pub struct Player {
 impl Player {
     pub fn new() -> Player {
         let lp = |fc: f64| Biquad::butter(fc, FS_CTRL, false);
+        let law = |fc: f64| Biquad::law(fc, FS_CTRL);
         Player {
             wander_g: Pink::new(data::FLUCT_HI, FS_CTRL),
             wander_z: Pink::new(data::FLUCT_HI, FS_CTRL),
@@ -255,7 +320,7 @@ impl Player {
             dr: (0.0, 0.0),
             dc: 0,
             w30: [lp(30.0), lp(30.0)],
-            w8: [lp(data::LAW_HI), lp(data::LAW_HI)],
+            w8: [law(data::LAW_HI), law(data::LAW_HI)],
             colour: Pink::new(data::FLUCT_HI, FS_CTRL),
             cslow: BandNoise::slow(COLOUR_SLOW_HZ, FS_DRIFT),
             cs: (0.0, 0.0),
@@ -271,11 +336,15 @@ impl Player {
             aire: 1.0,
             trim: 1.0,
             trim_target: 1.0,
+            zm: 1.0,
+            zm_target: 1.0,
             push: 0.0,
             accent: 0.0,
             acc_inst: 0,
             vib_cents: 0.0,
             vib_rate: data::VIB.1,
+            vib_am: (0.0, 0.0),
+            vib_k: 0.0,
             wg: (0.0, 0.0),
             wz: (0.0, 0.0),
             overshoot: 1.0,
@@ -309,6 +378,8 @@ impl Player {
         self.aire = db(aire_db);
         self.trim = db(art.trim_db);
         self.trim_target = self.trim;
+        self.zm = art.zeta_mul;
+        self.zm_target = art.zeta_mul;
         self.noise_gain = data::NOISE.max(data::SEED_NOISE) * self.aire * self.trim;
         self.push = art.push;
         self.accent = if art.accent_db != 0.0 {
@@ -321,6 +392,12 @@ impl Player {
         self.t_stop = art.release_stop();
         self.vib_cents = vib_cents;
         self.vib_rate = vib_rate;
+        self.vib_am = if vib_cents != 0.0 {
+            data::VIB_AM[art.inst]
+        } else {
+            (0.0, 0.0)
+        };
+        self.vib_k = vib_swing(self.vib_am.0, vib_cents);
         self.wander_g.seed(seed.wrapping_add(1));
         self.wander_z.seed(seed.wrapping_add(2));
         self.pitch.seed(seed.wrapping_add(3));
@@ -386,6 +463,15 @@ impl Player {
         }
     }
 
+    /// A trial's swing of the level with the vibrato (dB per 10 cents, degrees; the tools'): only
+    /// while the vibrato is on.
+    pub fn set_vib_am(&mut self, x: (f64, f64)) {
+        if self.vib_cents != 0.0 {
+            self.vib_am = x;
+            self.vib_k = vib_swing(x.0, self.vib_cents);
+        }
+    }
+
     /// The tongue stops the reed now (a new note cuts this one).
     pub fn cut(&mut self) {
         if self.cut.is_none() {
@@ -402,9 +488,13 @@ impl Player {
     /// start's.
     pub fn set_dynamic(&mut self, gamma: f64, art: &Articulation) {
         self.g_target = gamma;
+        self.zm_target = art.zeta_mul;
         self.art = Articulation {
             push: self.art.push,
             accent_db: self.art.accent_db,
+            settle: self.art.settle,
+            onset: self.art.onset,
+            burst: self.art.burst,
             ..*art
         };
         if self.off.is_none() {
@@ -432,6 +522,9 @@ impl Player {
         if self.trim != self.trim_target {
             self.trim += (self.trim_target - self.trim) * k;
             self.noise_gain = data::NOISE.max(data::SEED_NOISE) * self.aire * self.trim;
+        }
+        if self.zm != self.zm_target {
+            self.zm += (self.zm_target - self.zm) * k;
         }
         // v20's drift, drawn at 100 Hz and interpolated
         let fr = self.dc as f64 / DRIFT_EVERY as f64;
@@ -489,6 +582,31 @@ impl Player {
             b30 += self.accent * k30;
             b8 += self.accent * k8;
         }
+        // v34: the breath settles after the tongue lets it go; the level follows it, the
+        // colour does not (the colour's share slowed the attacks' loudness, round 8)
+        for &(d, a) in &self.art.settle {
+            if a != 0.0 {
+                b30 -= a * breath.settle(self.art.inst, d, c, self.art.note);
+            }
+        }
+        // v39: the held note blooms, then relaxes: flat from the release to t1, a raised cosine
+        // to nothing at t2, on the level's breath and (by its own share) the colour's
+        let (mut bl, mut bc) = (0.0, 0.0);
+        for &(d, a) in &self.art.bloom {
+            let (l, cs, t1, t2) = data::BLOOM[self.art.inst][d];
+            if a != 0.0 && (l != 0.0 || cs != 0.0) {
+                let u = (s - data::TONGUE_MS / 1000.0 - t1 / 1000.0) / ((t2 - t1) / 1000.0);
+                let w = 0.5 + 0.5 * math::cos(std::f64::consts::PI * u.clamp(0.0, 1.0));
+                bl += a * l * w;
+                bc += a * cs * w;
+            }
+        }
+        if bl != 0.0 {
+            b30 *= 1.0 + bl;
+        }
+        if bc != 0.0 {
+            b8 *= 1.0 + bc;
+        }
         let mut done = false;
         if let Some(off) = self.off {
             let rc = ((self.t - off) / TICK as u64) as usize;
@@ -509,12 +627,29 @@ impl Player {
         // `COLOUR_HOLD`: following all of it, the colour moved 1.2-1.3 dB a dB of level where the
         // takes' move 0.5-0.6, and amplified the drift's course at the onset (a swell)
         let hold = 1.0 + data::COLOUR_HOLD * ((1.0 + w8) * drift - 1.0);
+        // v36: the onset's colour, from the tongue's release
+        let mut oc = 0.0;
+        for &(ms, a) in &self.art.onset {
+            if a != 0.0 {
+                let tau = ms / 1000.0;
+                oc -= a * math::exp(-(s - data::TONGUE_MS / 1000.0).max(0.0) / tau);
+            }
+        }
+        // round 30: the vibrato's swing of the level, a gain (its phase a time shift of the wave)
+        let b = if self.vib_am.0 != 0.0 {
+            let lead = self.vib_am.1 / 360.0 / self.vib_rate;
+            let db = self.vib_k * vib_wave(s + lead, self.vib_rate);
+            b * math::exp2(db * (std::f64::consts::LOG2_10 / 20.0))
+        } else {
+            b
+        };
         Tick {
             cents,
             r: b - 1.0,
             rl: b8 * hold - 1.0,
             vib,
             cw,
+            oc,
             b,
             done,
         }
@@ -551,8 +686,21 @@ impl Player {
             None => 1.0,
         };
         let g = self.g0 * env * stop * (1.0 + wg);
-        let zeta = data::ZETA * (1.0 + wz);
-        let noise = self.noise_gain * self.flow.next();
+        let zeta = data::ZETA * self.zm * (1.0 + wz);
+        let mut noise = self.noise_gain * self.flow.next();
+        // v58: the burst of air at the tongue's release, until it has gone (12 time constants)
+        if self.art.burst[0].1 != 0.0 || self.art.burst[1].1 != 0.0 {
+            let since = (s - t_rel).max(0.0);
+            let mut db = 0.0;
+            for &(ms, a) in &self.art.burst {
+                if a != 0.0 && since < 0.012 * ms {
+                    db += a * math::exp(-since / (ms / 1000.0));
+                }
+            }
+            if db != 0.0 {
+                noise *= math::powf(10.0, db / 20.0);
+            }
+        }
         let open = ((s - t_rel) / (data::TONGUE_OPEN_MS / 1000.0)).clamp(0.0, 1.0);
         let mut tongue = data::TONGUE_LEAK + (1.0 - data::TONGUE_LEAK) * open;
         // v18: the tongue holds the reed shut while the pressure builds, let go as it opens
