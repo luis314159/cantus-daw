@@ -65,14 +65,28 @@ fn song_at(baked: Option<&str>, vel: u8, strokes: i64, every: i64) -> Project {
     p
 }
 
+/// The song rendered once every bake it asks for is made and there ([`bake_first`]).
 fn render_of(p: &Project, block: usize) -> Vec<f32> {
+    render_with(p, block, true)
+}
+
+/// The song rendered as it stands, its bakes not awaited: for a song whose pieces have no
+/// struck voice to bake (a piece the kit does not have), where waiting for one would demand a
+/// bake that is rightly never made.
+fn render_unbaked(p: &Project, block: usize) -> Vec<f32> {
+    render_with(p, block, false)
+}
+
+fn render_with(p: &Project, block: usize, bake: bool) -> Vec<f32> {
     let snap = Arc::new(Snapshot::compile(p, 1));
     let opts = RenderOptions {
         tail_seconds: 0.5,
         block_frames: block,
         ..Default::default()
     };
-    bake_first(&snap, opts.sample_rate as f32);
+    if bake {
+        bake_first(&snap, opts.sample_rate as f32);
+    }
     render(snap, &opts).unwrap().samples
 }
 
@@ -325,10 +339,16 @@ fn no_kit_asks_a_struck_drum_to_be_two_drums() {
 /// nothing is silent, and nothing is baked for it (a hi-hat under model 7 is still a table).
 #[test]
 fn a_piece_with_no_struck_voice_is_not_baked_and_still_sounds() {
-    let out = render_of(&song_at(Some("90"), 100, 2, 1), 512);
+    // Rendered without `bake_first`: it would demand a bake for piece 90, which rightly has
+    // none (round 51, 7851f7682's helper went red here).
+    let out = render_unbaked(&song_at(Some("90"), 100, 2, 1), 512);
     assert!(peak(&out) > 0.01, "the kit went silent");
     assert!(
         bakes::progress("studio", 90).is_none(),
         "a bake was started for a piece that is not there"
+    );
+    assert!(
+        bakes::ready_stale("studio", 90).is_none(),
+        "a bake was made for a piece that is not there"
     );
 }
