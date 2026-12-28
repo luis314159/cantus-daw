@@ -361,3 +361,10 @@ at their own `f0`. The rest of the hit's draws are untouched. It is adopted only
 3. **Default.** At the default the added deviation is at most 0.5 dB in every octave band.
 4. **Null.** Spread 0 is the code before, to the bit; cymbals, hats and struck drums never move.
 5. **The owner's ear** decides at the end: heard clearly at the top, and natural.
+
+**Result of condition 1 (`landing_transfer.py`): it fails.** RMS error in dB, law / no change /
+best tilt: high tom → low tom 4.71 / 3.34 / 3.18 (soft), 3.32 / 2.84 / 2.84 (hard): fails;
+low tom → high tom 5.98 / 6.05 / 6.04, 3.66 / 3.83 / 3.83: passes by a hair, which is no
+prediction; snares off → snare 3.03 / 2.62 / 2.61 (soft): fails, 1.97 / 3.25 / 3.24 (hard):
+passes. One drum's change cannot be lent to another. The jazz drums have their own
+measurement and go on to condition 2; the studio drums do not take the jazz kit's.
