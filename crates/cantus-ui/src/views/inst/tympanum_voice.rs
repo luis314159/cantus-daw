@@ -60,9 +60,16 @@ pub fn row(
     {
         app.resync_engine();
     }
-    // Generated · Hybrid, at the left, under the kit's name.
-    let x0 = r.left() + s.s(14.0);
-    let sw = (r.right() - s.s(8.0) - x0).max(s.s(40.0));
+    // Generated · Hybrid, at the left, under the kit's name: on the new face on the list's own
+    // edges, 16 in from the column's left and 12 from its right as every row's words (r51
+    // round 7: the switch ran 3 past the rows and the licence 2 before them).
+    let (left, right) = if super::face::on() {
+        (super::kits::EDGE, super::kits::EDGE - 4.0)
+    } else {
+        (14.0, 8.0)
+    };
+    let x0 = r.left() + s.s(left);
+    let sw = (r.right() - s.s(right) - x0).max(s.s(40.0));
     let sr = Rect::from_min_size(pos2(x0, r.top() + s.s(2.0)), vec2(sw, s.s(24.0)));
     let labels = [
         Src::Key(Voice::Generated.label_key()),
@@ -93,7 +100,7 @@ pub fn row(
     let rw = sw;
     if let Some(ph) = busy {
         let cr = Rect::from_min_size(
-            pos2(r.right() - s.s(8.0) - s.s(24.0), ly),
+            pos2(r.right() - s.s(right) - s.s(24.0), ly),
             vec2(s.s(24.0), s.s(24.0)),
         );
         let cresp = iu::button(

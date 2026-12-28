@@ -27,7 +27,7 @@ const RECORDED_ROW: f32 = 46.0;
 const RECORDED_ROW_STAGE: f32 = 50.0;
 const SECTION: f32 = 28.0;
 /// r51 faces8 reading pass — on the new face the column's content 16 from both its sides.
-const EDGE: f32 = 16.0;
+pub(super) const EDGE: f32 = 16.0;
 
 /// One recorded kit the list offers.
 struct Recorded {
