@@ -137,6 +137,7 @@ const COMPOSED: &[&str] = &[
     "multiband",
     "comp",
     "lamina",
+    "chorda",
     "rota",
     "pulsus",
     "eq",
@@ -149,6 +150,11 @@ const COMPOSED: &[&str] = &[
     "modulus",
     "unda",
     "fervor",
+    "vinculum",
+    "caelum",
+    "arca",
+    "organum",
+    "vetus",
 ];
 
 fn vertices_in(
@@ -232,6 +238,7 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
                 "limiter" => "terminus",
                 "space" => "spatium",
                 "eq" => "aequalis",
+                "vetus" => "vetus.face",
                 n => n,
             };
             set_view(unit, face::CLASSIC);

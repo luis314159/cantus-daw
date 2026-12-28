@@ -14,6 +14,9 @@
 //! - **High** (the default) costs what the full look costs; its measured cost is written
 //!   here as its own ceiling ([`HIGH_CEILING_MS`], with headroom), so it cannot grow
 //!   unnoticed.
+//!
+//! Each is measured twice, against the same ceilings: the left hand still on its note, as these
+//! ceilings were set, and rocking in a full **vibrato**, when both arms move in every frame.
 
 use cantus_core::inst::InstrumentKind;
 use cantus_engine::EngineHandle;
@@ -45,7 +48,14 @@ const HIGH_STYLISED_MS: f32 = 2.1;
 /// Light's ceiling (was the views' +1 ms; see above).
 const LIGHT_MS: f32 = 1.85;
 
-fn rig(inst: f32, hold: Hold, k: f32, q: Quality) -> (CantusApp, egui::Context) {
+/// What the left hand does.
+#[derive(Copy, Clone, Debug, PartialEq)]
+enum Left {
+    Still,
+    Vibrato,
+}
+
+fn rig(inst: f32, hold: Hold, k: f32, q: Quality, left: Left) -> (CantusApp, egui::Context) {
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);
@@ -57,6 +67,15 @@ fn rig(inst: f32, hold: Hold, k: f32, q: Quality) -> (CantusApp, egui::Context) 
     let t = app.inst.open.expect("an Arcus editor");
     app.set_inst_value(t, "inst", inst, false);
     views::inst::arcus::demo_feed(&mut app);
+    if left == Left::Vibrato {
+        use cantus_dsp::arcus::tel;
+        let feed = app.inst.injected.as_mut().expect("the demo's feed");
+        feed[tel::VIBRATO] = 1.0;
+        // The demo's note is an open string's on the violin: one a finger stops there.
+        if inst == 2.0 {
+            feed[tel::KEY] = 74.0;
+        }
+    }
     Shell::new(("inst", t.0)).set_scale(&ctx, k);
     (app, ctx)
 }
@@ -78,8 +97,8 @@ fn frame(app: &mut CantusApp, ctx: &egui::Context, size: egui::Vec2, i: usize) -
 }
 
 /// p50 and p95 of the Play view's frame.
-fn measure(inst: f32, hold: Hold, k: f32, q: Quality) -> (f64, f64) {
-    let (mut app, ctx) = rig(inst, hold, k, q);
+fn measure(inst: f32, hold: Hold, k: f32, q: Quality, left: Left) -> (f64, f64) {
+    let (mut app, ctx) = rig(inst, hold, k, q, left);
     let size = views::inst::editor_size(InstrumentKind::BowedString) * k;
     for i in 0..30 {
         let _ = frame(&mut app, &ctx, size, i);
@@ -89,20 +108,21 @@ fn measure(inst: f32, hold: Hold, k: f32, q: Quality) -> (f64, f64) {
     (ms[ms.len() / 2], ms[ms.len() * 95 / 100])
 }
 
-/// `CANTUS_BUDGET_ONLY=violin,Woman,High` (any of the instrument, the holder, the level, comma
-/// separated) measures only the matching cases — for a builder's quick look; the gate is the
+/// `CANTUS_BUDGET_ONLY=violin,Woman,High,Still` (any of the instrument, the holder, the level,
+/// what the left hand does, comma separated) measures only the matching cases — for a builder's quick look; the gate is the
 /// whole run.
-fn wanted(name: &str, hold: Hold, q: Quality) -> bool {
+fn wanted(name: &str, hold: Hold, q: Quality, left: Left) -> bool {
     let Ok(only) = std::env::var("CANTUS_BUDGET_ONLY") else {
         return true;
     };
-    let (h, l) = (format!("{hold:?}"), format!("{q:?}"));
+    let (h, l, v) = (format!("{hold:?}"), format!("{q:?}"), format!("{left:?}"));
     let words: Vec<&str> = only.split(',').map(str::trim).collect();
     let pick =
         |group: &[&str], v: &str| !words.iter().any(|w| group.contains(w)) || words.contains(&v);
     pick(&["violin", "cello"], name)
         && pick(&["Player", "Mannequin", "Woman", "Man"], &h)
         && pick(&["Light", "High"], &l)
+        && pick(&["Still", "Vibrato"], &v)
 }
 
 #[test]
@@ -114,15 +134,18 @@ fn the_figures_live_arms_draw_in_the_frame_budget() {
     for (name, inst) in [("violin", 2.0f32), ("cello", 0.0)] {
         for (ki, k) in [1.0f32, 2.0].into_iter().enumerate() {
             for hold in [Hold::Player, Hold::Mannequin, Hold::Woman, Hold::Man] {
-                for q in [Quality::Light, Quality::High] {
-                    if !wanted(name, hold, q) {
+                let cases = [Quality::Light, Quality::High]
+                    .into_iter()
+                    .flat_map(|q| [(q, Left::Still), (q, Left::Vibrato)]);
+                for (q, left) in cases {
+                    if !wanted(name, hold, q, left) {
                         continue;
                     }
                     // The reference beside it, then the figure, best of five rounds each.
                     let mut best: Option<(f64, f64, f64, f64)> = None;
                     for _ in 0..5 {
-                        let (r50, r95) = measure(inst, Hold::Air, k, q);
-                        let (f50, f95) = measure(inst, hold, k, q);
+                        let (r50, r95) = measure(inst, Hold::Air, k, q, left);
+                        let (f50, f95) = measure(inst, hold, k, q, left);
                         if best.is_none_or(|b| f50 - r50 < b.2 - b.0) {
                             best = Some((r50, r95, f50, f95));
                         }
@@ -130,7 +153,7 @@ fn the_figures_live_arms_draw_in_the_frame_budget() {
                     let (r50, r95, f50, f95) = best.expect("five rounds");
                     let extra = f50 - r50;
                     println!(
-                        "{name} {hold:?} {q:?} {}%: alone p50 {r50:.2} p95 {r95:.2} ms; held \
+                        "{name} {hold:?} {q:?} {left:?} {}%: alone p50 {r50:.2} p95 {r95:.2} ms; held \
                          p50 {f50:.2} p95 {f95:.2} ms; the arms +{extra:.2} ms",
                         (k * 100.0) as u32,
                     );
@@ -143,7 +166,7 @@ fn the_figures_live_arms_draw_in_the_frame_budget() {
                     let slow = q == Quality::Light && f95 > r95 * 1.5 + 1.0;
                     if extra > ceiling || slow {
                         bad.push(format!(
-                            "{name} {hold:?} {q:?} {k}: +{extra:.2} ms (ceiling {ceiling}), \
+                            "{name} {hold:?} {q:?} {left:?} {k}: +{extra:.2} ms (ceiling {ceiling}), \
                              p95 {f95:.2}"
                         ));
                     }

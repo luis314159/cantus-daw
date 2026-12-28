@@ -67,9 +67,9 @@ fn look_id(track: TrackId) -> egui::Id {
     egui::Id::new(("chorda-src-list", track.0))
 }
 
-/// One row of the list.
+/// One row of the list (the music desk draws the same rows its own way, r51:faces7).
 #[derive(Clone, Debug)]
-enum Row {
+pub(crate) enum Row {
     Section(Section),
     Model(u8),
     Previous,
@@ -79,7 +79,7 @@ enum Row {
 }
 
 #[derive(Copy, Clone, Debug, PartialEq)]
-enum Section {
+pub(crate) enum Section {
     Modelled,
     Recorded,
     Own,
@@ -96,7 +96,7 @@ impl Row {
     }
 }
 
-fn rows(app: &mut CantusApp, filter: u8) -> Vec<Row> {
+pub(crate) fn rows(app: &mut CantusApp, filter: u8) -> Vec<Row> {
     let mut out = Vec::new();
     if filter != 1 {
         out.push(Row::Section(Section::Modelled));
@@ -222,11 +222,10 @@ pub fn column(
     rest
 }
 
-/// The foot: the pianos on disk, and the Content window.
-fn foot_row(app: &mut CantusApp, ui: &egui::Ui, s: &Style, foot: Rect, r: Rect, track: TrackId) {
-    let p = Pal::of(s);
+/// What the pianos on disk weigh, bytes.
+pub(crate) fn on_disk(app: &mut CantusApp) -> u64 {
     let m = app.samples.content();
-    let bytes: u64 = read::pianos(m)
+    read::pianos(m)
         .iter()
         .flat_map(|p| p.images.iter())
         .filter(|i| i.installed.is_some())
@@ -236,7 +235,13 @@ fn foot_row(app: &mut CantusApp, ui: &egui::Ui, s: &Style, foot: Rect, r: Rect, 
                 .find(|x| x.id == i.pack)
                 .map(|x| x.bytes)
         })
-        .sum();
+        .sum()
+}
+
+/// The foot: the pianos on disk, and the Content window.
+fn foot_row(app: &mut CantusApp, ui: &egui::Ui, s: &Style, foot: Rect, r: Rect, track: TrackId) {
+    let p = Pal::of(s);
+    let bytes = on_disk(app);
     let manage = t("chorda_source.manage");
     let mw = iu::width(ui, s, &manage, 12.0, W::Medium) + s.s(4.0);
     let mr = Rect::from_min_max(pos2(foot.right() - mw, foot.top()), foot.max);

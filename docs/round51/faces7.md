@@ -277,6 +277,190 @@ What is left:
 - `tools/design/r51faces7/contrast7.py` checks every unit's `pairs()` in the three themes and writes `docs/round51/faces7/contrast.md` (text 4.5:1, non-text 3:1; «decor» listed, not gated).
 - Labels were looked up in Spanish (`crates/cantus-ui/locales`) and measured at the board's size with the real fonts.
 
+### Arcus: the force axis
+
+Asked by the coordinator on 26/12/2026: does the diagram's force axis show the force the model
+really uses, over its whole range? Answered from the engine's code (`crates/cantus-dsp/src/`):
+
+- The point is `tel::FORCE`, the voice's own `bow_force()` (`arcus_render.rs` l. 180), in newtons.
+- A steady bow's force is Schelleng's highest force times a place in his region:
+  `force = 2·Z₀·v / ((0.8 − 0.3)·β) · k` (`schelleng_max`, `arcus_tables.rs` l. 566, frictions
+  l. 538–539; `bowing()`, `arcus_voice.rs` l. 298). `k` goes from the first to the second number of
+  the instrument's `place` between pp and ff, times 2^(Force), and the step adds only the hand's 3 %
+  of jitter and the arm's weight (`arcus_voice_step.rs` l. 357 and 647).
+- The instruments' tables: cello `arcus_tables.rs` l. 319–321, double bass l. 503–505, violin
+  `arcus_upper_tables.rs` l. 136–138, viola l. 184–186; high on a violin's or a viola's string the
+  force and the speed are trimmed (`arcus_upper.rs` l. 334 and 344).
+- The knobs: Contact × 0.7 … 1.4, Force × 0.5 … 2, Bow speed × 0.5 … 2
+  (`cantus-core/src/inst/arcus.rs` l. 84–86, read in `cantus-engine/src/inst/arcus.rs` l. 68–70).
+
+The steady force of every note at every dynamic, in newtons (the violin's knob columns with its
+cross-tunings):
+
+| | knobs at the middle | Force end to end | Force, Contact and Bow speed end to end | axis before | axis now |
+|---|---|---|---|---|---|
+| Cello | 0.60 … 9.0 | 0.30 … 18.1 | 0.107 … 46.1 | 0.1 … 10 | 0.1 … 50 |
+| Double bass | 1.60 … 18.5 | 0.80 … 37.0 | 0.286 … 100.8 | 0.5 … 50 | 0.25 … 110 |
+| Violin | 0.059 … 2.4 | 0.051 … 4.7 | 0.018 … 9.4 | 0.05 … 5 | 0.017 … 10 |
+| Viola | 0.089 … 3.0 | 0.072 … 6.1 | 0.026 … 13.3 | 0.05 … 5 | 0.024 … 15 |
+
+- The board's axis stopped the cello at 10 N, half of what its Force knob reaches; the bass passed
+  37 N, so 30 was too low and 50 left out Contact's and Bow speed's ends. Each axis now follows the
+  engine, three marks or more on it, and the names take the room that is left.
+- **A held note eases.** With the player on, a long note sags up to 6 dB and breathes up to 1.8 dB
+  (`arcus_shape.rs`, `sag_db`, `breath_db`), speed and force together. At pp all of it is the bow's:
+  the force falls to 0.4 of the table's. The axis holds that at any Force. With Contact and Bow
+  speed at their ends as well, a pp note held long can pass the foot (0.044 N on the cello), and
+  the loudest one can pass the top for a moment by up to 1.8 dB: the point then stands at the
+  axis' edge, and the read-out keeps the true number.
+- **Passing gestures** leave the axis by nature and stand at its edge too: a landing (× 1.12), a
+  chop (2.5 times the highest force), a tremolo's and a spiccato's strokes and every lift, through 0.
+- *Speaks* has no room between the curves at the lowest dynamics: it is not written there. From
+  the default dynamic up it is, on the four instruments, 4 points or more short of the plot's
+  right edge. No name is cut or laid over a curve.
+- Held by `tests/arcus_face_e2e.rs`: `the_force_axis_holds_every_force_the_engine_bows_with` and
+  `a_region_s_name_is_whole_in_its_region_or_not_there`. The table comes from the same formula
+  computed apart, before the first build.
+
+### Organum: two changes to the approved board
+
+Made while it was coded; the coordinator decided both on 26/12/2026.
+
+- **The chart's legend starts with a capital**: *Drawbar*, *Percussion* (*Barra*, *Percusión*). The
+  board has them in lower case. Every other name on the face starts with a capital, so the legend
+  was the odd one out.
+- **The word of a key that is not lit stands level with the lit one's** (*Stop*, *Slow*, the
+  percussion's keys). The board has it 1 pt lower. It follows the rule that a row has one baseline.
+
+## A stale reading while an insert is not heard
+
+**The fault, in every unit's face.** The engine keeps the last telemetry an insert sent, and only a
+new reading replaces it (`processor_pass.rs`). An insert that is not run sends none, so its face kept
+the needles up, drew its history flat and asked for frames while the song played on. Reproduced in
+the assembled app with the real engine (`tests/stale_reading_e2e.rs`), in each of the four ways to
+it: the insert bypassed; bypassed with latency, where it still runs and only its dry line is heard;
+its strip's whole chain off; turned off by low-latency monitoring.
+
+**The fix** is one, in `DawHost::telemetry` (`crates/cantus-ui/src/views/fx/host.rs`): an insert that
+is not heard reads as nothing.
+
+**Two gaps it left, closed on 27/12.**
+
+- **Low-latency monitoring names every insert it turns off.** It named the first eight, so from the
+  ninth on a face kept its last reading. Each report now carries one bit per place of every chain
+  (`InsertSet`), written on the audio thread without allocating. A report grew by about 8 KB, to
+  about 110. The monitoring popover shows eight names and how many more; its tip gives them all.
+- **In another DAW a bypassed unit's face goes to rest**, every unit's, in one place:
+  `PluginHost::telemetry` (`crates/cantus-plugins/src/editor.rs`). Vinculum's own guard is gone.
+
+**What it still does not cover.** A pedal opened from its board, in its own editor, never reads the
+engine: `Meters::fx_pedal` arrives and no view takes it. It was so before this round.
+
+## What the tests say, and what has not run
+
+**The last run, at `3ecfc81c4` (2026-12-28), is green:** `cantus-ui`'s library (907), `cantus-engine`'s
+(287) and `cantus-plugins`', the instruments' and effects' engine tests, `arcus_face_e2e` (16),
+`arcus_hold` (9), `faces_words_fit` (51), the shared scene's and the freeze tests, `kit_lint`, `fx_lint`,
+`fx_frame`, `pane_words` and clippy on the four crates. `arcus_hold`'s counted test is red on the code
+before its fix (8 poses against 0). The display checker finds 0 in Arcus's 24 last pictures, and in the
+48 of Arcus and Organum before them.
+
+**Not run on this branch,** and left for the integration's whole suite: some 45 other `cantus-ui` test
+files (the earlier units' own, the Arcus figure's shape and light, the window's), Linux, and any budget
+in the release profile.
+
+What follows is the state before that run. At `98f5b18a3` (the last code is `b7aaa3605`): the eight faces' own test files, the shared scene's, the
+effects' and instruments' e2e files listed in the batch's report, and clippy on every `cantus-ui`
+target are green; the display checker finds 0 in the 72 pictures taken after the merge (Arcus, Chorda,
+Vinculum) and found 0 in 300 before it.
+
+- **The library's own tests were owed** (done since, above). Their run then, before the merge, was 906 of 907: Organum's
+  column test failed. The test was rewritten since and compiles, but has not been run.
+- Not run: Linux, the other UI test files, `cantus-plugins`, and any budget in the release profile.
+
+## The realistic figures' arms at High
+
+`arcus_hold_budget` fails for the Woman and the Man at High. It was run here with the **dev** build,
+on a loaded machine; its ceilings are for the **release** build, so the run says nothing about them.
+The same excess was there before the scene's last pass, and the code that draws those arms is the one
+in master `7121d095a`.
+
+By reading: nobody holds the instrument by default, and High is the default quality once a figure is
+chosen. Only these two figures at High fill the hand sample by sample on the processor (nine samples
+a pixel at 100 %), again on each frame in which the arm moves. That is work, not a cache that misses.
+The build's lower optimisation is the likely reason for the size of the excess, and is not confirmed.
+
+- **To confirm**, on a quiet machine: `CANTUS_BUDGET_ONLY=Woman,Man,High cargo test --release -p
+  cantus-ui --test arcus_hold_budget -- --ignored --nocapture`.
+- **The cache that missed** is mended (27/12): both arms shared one `SCRATCH`
+  (`arcus_draw_flesh.rs`), so a left arm at rest was posed again on every frame the bow arm was
+  drawn. Each arm keeps its own, by all it is made from; `arcus_hold.rs` counts it
+  (`a_still_arm_is_posed_once`).
+- **The budget has a second case**, with vibrato, where the left hand is filled again on every
+  frame. The ceilings are the same ones. If it misses in release, the drawing is what changes.
+
+## Built
+
+Board left, app right, in the three themes, with the face's states: `docs/round51/faces7/built/`. The
+app's header is 33 points and its footer 29, where the boards drew 38 and 24, so every face reads 5
+points higher than its board against the window's top; why is in `faces5.md`, "Built".
+
+| Face | Built in | /10 | Accepted |
+|---|---|---:|---|
+| Caelum «The astrolabe» | `fx/caelum_face*.rs`, `caelum_astro.rs`, `caelum_tail.rs` | 9.6 | the coordinator, 26/12 |
+| Cedo «The recorder» | `fx/cedo_recorder*.rs`, `cedo_plate.rs`, `cedo_trace.rs` | 9.7 | the coordinator, 26/12 |
+| Organum «The console» | `inst/organ_console*.rs` | 9.7 | the coordinator, 26/12 |
+| Vetus «The deck» | `fx/vetus_deck.rs`, `vetus_modules.rs`, `vetus_out.rs`, `vetus_trace.rs` | 9.7 | the coordinator, 26/12 |
+| Vinculum «The console» | `fx/vinculum_console*.rs` | 9.7 | the coordinator, 26/12 |
+| Arca «Under the lid» | `fx/arca_lid*.rs`, `arca_valve.rs` | 9.6 | the coordinator, 26/12 |
+| Chorda «The music desk» | `inst/chorda_desk*.rs` | 9.7 | the coordinator, 28/12 |
+| Arcus «The bow» | `inst/arcus_front*.rs` | 9.6 | the coordinator, 28/12 |
+
+Every face is the default of its unit; the earlier one stays as «Classic» in the ⋯ menu. No DSP,
+preset or parameter meaning changed. Three units tell their faces more than they did, read-only:
+Caelum the tail's level and the energy's traffic, Vetus the pitch it makes, Arca its tone stack's curve.
+
+**Caelum.** The sky is the tail as measured: a band's width is the measured level, shared among the
+steps by the shimmer's own climb. Freeze frosts the glass's corners and Infinite fills the tubes. The
+themes Dawn and Aurora are in the ⋯ menu. Unlike the board: the lamps show what they read, and
+«Second level» is «2nd level», so it keeps clear of its neighbour.
+
+**Cedo.** The engine on the bed reads the shape now: the cam is the shape, the beam and the bellows
+the amount. Sidechain swaps the wheel for a coil and the shape for the envelope on each hit; there
+the lamp is named Hit, since the readout beside it is already Key. Unlike the board: the engine is
+the app's own drawing, not the board's simplified one (the board's note asked for that).
+
+**Organum.** The drawbars hang over what each of them sounds on a C4, and the rotary shows the
+engine's own angles and speeds. Its two changes to the board are above. Swell and the rotor's
+keys show the value in force when the expression pedal or the mod wheel takes their place.
+
+**Vetus.** Every knob that Character ages carries a mark where the setting ends up. A module that is
+off sleeps by its plate, its arcs and its lamps, and its words keep their ink. Unlike the board: the
+medium's four keys stand in one column beside Resonance, so their names are whole in both languages.
+
+**Vinculum.** The console, with its three gain elements (the VCA's board, the photocell, the
+valves), each with its own controls in the middle of the plate. Bypassed, the face reads nothing.
+Unlike the board: the input is a grey ground behind the output, so the two traces are told apart,
+and the VCA's board is the app's own drawing.
+
+**Arca.** The chassis's parts stand over the knobs they answer to; each amp shows its own valves,
+and its tone stack's curve is the DSP's network. The glow is how hard each valve works. With no amp
+or no cabinet it says so. Unlike the board: the centimetres are in the reading only, not on the
+scale. Left: its header's band on Paper is the shared skin's.
+
+**Chorda.** The scene as it was, in a lacquered frame; the lid, the listener, the microphones and
+the pedals are controls of their own, and the pedals show what the engine does with the foot.
+Unlike the board: the pictures' titles are 3 points higher, clear of their black edge, and the keys
+that are not lit stand level with the lit one. The bench's white end is mended in the shared scene.
+
+**Arcus.** The bow on Schelleng's diagram, by the voice's own limits; the vibrato's first second;
+the pluck's place on the string. Unlike the board: the bow's knob is named *Speed*, the force axis
+follows the engine on each of the four instruments, and *speaks* is written only where it fits
+between the curves, so not at the lowest dynamics. Dynamic, Vib delay and Contact show the value in
+force when the playing takes their place. Two modulations' rings are finer than the kit's and keep 4
+points or more from every word, in both languages. The bow's hair and the fingertip without a player
+are mended in the shared scene.
+
 ## Reproduce
 
 Run these from `tools/design/r51faces7`:
@@ -295,14 +479,9 @@ python -I doc7.py               # the generated tables in this file
 ## Left for the kit pass
 
 Agreed with the coordinator on 26/12/2026: these are in code several faces share, so batch 7 does
-not touch them.
+not touch them. The four that were in the shared scene (the upright's bench, the bow's hair, the
+fingertip without a player, the insets) are done: `scene-fixes.md`.
 
-- **The upright's bench** (shared scene): its white end is one flat white side; Classic has it too.
-- **The bow's hair** (shared scene) is drawn in visible steps at 200 %.
-- **The fingertip without a player** (shared scene): a pink fingertip floats on the neck; it becomes
-  a small gold mark in the string's glow.
-- **The scene's insets** (shared scene, seen in Classic) should be shares of the picture, so the
-  framing is the same at every size.
 - **Arca's header band on Paper** belongs to the shared skin.
 - **Text size is rounded to eighths of the scale**: in a window shrunk to the screen, letters can be
   up to 11 % wider than on the board.
@@ -312,30 +491,18 @@ not touch them.
   Tonus's «Natural» is cut by 1 point at its side at 75 and 100 % and by 2 at 200 %, in both
   languages. The test names it, so nothing worse passes. Lapsus, Lenis and Purus fail too, but
   those are the faces batch 6 replaces.
+- **`tools/shots/check_titles.py`, to fix before the final pass over all the faces.** It divides
+  pixels by points, so at `--zoom=2` its gaps come out about double. It does not compare gaps over
+  1.2 em, so an uneven row passes at 125 and 200 %: Organum's did, at 1.35 against 0.90. And at
+  100 % it takes a word without a capital for taller than it is, so an even row can fail.
 - **One baseline to a row, in every face.** The method is `Words::put_level`, in the same `board.rs`:
   it puts the letters' feet on the exact pixel, so a name beside a larger one, or a number and its
   unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
   them. Arca and Vetus use it first (02596e20f, 49d965198). The pass moves every face to it, large
   knobs included.
-- **Knobs the playing overrides.** A knob must not look dead without saying why. The engine stays
-  as it is; the face shows a mark on the knob's ring at the value in force, and its tip names the
-  cause. Read in the engine's code for batch 7's five faces, not tried by ear:
-  - **Arcus, Dynamic.** *Velocity → dynamic* is 100 % by default, so a played note takes its dynamic
-    from its velocity and the knob does nothing. A controller (CC1, breath, aftertouch) replaces
-    both once it has moved, a note's MPE pressure replaces them too, and CC11 multiplies the result.
-    The engine already reports the dynamic in force (`tel::DYNAMIC`): the mark goes there, and the
-    tip names *Velocity → dynamic*.
-  - **Arcus, Vib delay.** Once the vibrato's controller has moved (CC21 by default) the vibrato
-    follows it with no delay, so the knob does nothing. Vibrato's depth still scales it.
-  - **Arcus, Contact.** A note's MPE slide moves the point around the knob's value. The diagram
-    already shows the point in force; the ring does not.
-  - **Organum, Swell.** The expression pedal (CC11) multiplies it, so 100 % on the knob can be
-    silence. The engine reports no swell in force: the mark needs a new reading, or the tip alone
-    says it.
-  - **Organum, the rotor's keys.** The mod wheel past half way turns *Slow* into fast. The key lit
-    stays *Slow*, the one that is set, while the figures beside the drawing show the rotors heading
-    for the fast speed. The engine already reports it (`tel::SPEED`); the tip does not name the
-    wheel.
-  - **Nothing hidden in the other three.** Chorda shows the foot on Sustain and Soft. Vetus marks
-    where Character takes each setting. Arca dims a knob the chosen amp does not have, and its tip
-    says so.
+- **Knobs the playing overrides**: done for Arcus and Organum on 27/12, with the dot every modulated
+  knob already has, at the value in force, and a tip that names the cause. The engine reports what it
+  plays with (`arcus::tel::ASKED`, `CONTACT`, `OVER`; `organ::tel::SWELL`, `PEDAL`); no sound
+  changed. Worth knowing: Arcus's *Velocity → dynamic* is 100 % by default, so the Dynamic knob does
+  nothing under a played note until that is lowered. The tip says so at rest too. Chorda, Vetus and
+  Arca hid nothing.

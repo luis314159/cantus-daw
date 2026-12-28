@@ -148,8 +148,9 @@ fn via(b: &mut Brush, k: f32, p: Pos2) {
     b.circle(p, 0.9 * k, Fill::Solid(c(pal::CAVITY)));
 }
 
-/// The VCA's board in `r`, its control-voltage LED lit `cv` (0 … 1) in `led`.
-pub fn vca(b: &mut Brush, s: &Style, r: Rect, cv: f32, led: Color32) {
+/// The VCA's board in `r`, its control-voltage LED lit `cv` (0 … 1) in `led`; the chip's
+/// word `word` points tall on screen.
+pub fn vca(b: &mut Brush, s: &Style, r: Rect, cv: f32, led: Color32, word: f32) {
     let k = s.k;
     cavity(b, r);
     let board = r.shrink(6.0 * k);
@@ -235,7 +236,7 @@ pub fn vca(b: &mut Brush, s: &Style, r: Rect, cv: f32, led: Color32) {
         chip.center(),
         Align2::CENTER_CENTER,
         &Text::key("fx.vinculum.model.0", Role::Label, c(pal::SILK)),
-        k,
+        word / Role::Label.size(),
         None,
     );
     // The resistors and the capacitors round it.

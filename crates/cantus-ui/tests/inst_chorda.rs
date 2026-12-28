@@ -16,6 +16,12 @@ use inst_keys::{audit, drag, drop_source, frame, joined, scroll, set_scale};
 use support::*;
 
 fn with_chorda() -> (CantusApp, TrackId) {
+    // Chorda's classic Play view of cards (round 51: the music desk is its default,
+    // `chorda_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "chorda",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(cantus_ui::starter_project());
     let track = a.project().tracks[0].id;
     a.set_instrument(

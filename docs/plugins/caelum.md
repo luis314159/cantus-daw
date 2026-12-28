@@ -40,6 +40,10 @@ brass, rose gold, a bronze whose engraving holds verdigris):
   reaches it, so the higher bands appear later as the tail ages; wisps climbing from band to
   band; a dotted line where the light is on average. Infinite writes ∞; frozen frosts the
   glass (the scale's names stay over the frost); the ducking lights a slot in the right rail.
+- **The sky on the astrolabe face** (the default since round 51; the display above is *Classic*):
+  a band stands at each pitch the tail has reached over the last eight seconds, its width a
+  level on a 48 dB scale. **The tail's total level is measured; its split between the lanes is
+  worked out** from the energy each voice takes and gives, and the glass says so.
 - **The sill**: Infinite and Freeze as lit pushbuttons, and **Sustain** — a glass gauge with a
   brass rider, 0 … 100 % (default 100 %): what Infinite's wash does once nothing more comes in,
   from carried away by the shimmer's climb (0 %, gone in seconds) to held for ever with its

@@ -394,10 +394,13 @@ fn inst_words_at(
         kind,
         InstrumentKind::Resonator
             | InstrumentKind::ElectricPiano
+            | InstrumentKind::BowedString
             | InstrumentKind::Analog
             | InstrumentKind::Bass
+            | InstrumentKind::Chorda
             | InstrumentKind::Wavetable
             | InstrumentKind::Fm
+            | InstrumentKind::Organ // r51:faces7
     ) {
         cantus_ui::views::inst::View::Play
     } else {
@@ -847,4 +850,45 @@ fn cribrum() {
 #[test]
 fn fervor() {
     fits(EffectKind::Saturator);
+}
+
+// r51:faces7 — the seventh batch (docs/round51/faces7.md).
+#[test]
+fn caelum() {
+    fits(EffectKind::Shimmer);
+}
+
+#[test]
+fn cedo() {
+    fits(EffectKind::Ducker);
+}
+
+#[test]
+fn vetus() {
+    fits(EffectKind::LoFi);
+}
+
+#[test]
+fn vinculum() {
+    fits(EffectKind::BusCompressor);
+}
+
+#[test]
+fn arca() {
+    fits(EffectKind::Amp);
+}
+
+#[test]
+fn organum() {
+    fits_inst(InstrumentKind::Organ);
+}
+
+#[test]
+fn chorda() {
+    fits_inst(InstrumentKind::Chorda);
+}
+
+#[test]
+fn arcus() {
+    fits_inst(InstrumentKind::BowedString);
 }

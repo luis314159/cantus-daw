@@ -288,6 +288,12 @@ pub const CEDO: Skin = cedo(
         light: chsl(50.0, 0.80, 0.32),
     },
 );
+/// Workshop's sheet as the recorder's bed and engine are painted (round 51): the same skin,
+/// its objects in the board's own finish (`engines::RECORDER`).
+pub static CEDO_RECORDER: Skin = Skin {
+    key: "fx.cedo.recorder",
+    ..CEDO
+};
 /// **Locomotive**: gloss black lacquer lined in red, polished brass, oxblood leather — the
 /// shape a signal green, the key's hits a signal red.
 pub const CEDO_LOCOMOTIVE: Skin = cedo(

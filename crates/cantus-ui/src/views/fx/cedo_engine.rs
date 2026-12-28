@@ -77,6 +77,8 @@ pub struct Pose<'a> {
     /// The depth in dB (≥ 80 is silence) and the mix: the gauge's marks.
     pub depth: f32,
     pub mix: f32,
+    /// The larger level gauge of the recorder's board.
+    pub wide: bool,
 }
 
 /// The engine's frame of reference: units to points.
@@ -127,22 +129,36 @@ fn map_of(area: Rect) -> Map {
     Map { o, e }
 }
 
-/// The level gauge's enamel card.
-fn gauge_card(m: &Map) -> Rect {
+/// Where the bellows' top board stands at no lift and at a full one, units.
+fn board_travel() -> (f32, f32) {
     let (_, open) = beam_ends(0.0);
     let (_, shut) = beam_ends(1.0);
-    let (y_open, y_shut) = (open.y + LINK + 5.0, shut.y + LINK + 5.0);
-    Rect::from_min_max(
-        m.p(GAUGE_X - 16.0, y_open - 14.0),
-        m.p(GAUGE_X + 16.0, y_shut + 14.0),
-    )
+    (open.y + LINK + 5.0, shut.y + LINK + 5.0)
+}
+
+/// The level gauge's middle, half its card's width and its scale's ends, units: beside the
+/// bellows at their own travel, or (`wide`, the recorder's) the larger card of its board,
+/// its scale longer than the travel and its index on a slanted arm.
+fn gauge_place(wide: bool) -> (f32, f32, f32, f32) {
+    let (y0, y1) = board_travel();
+    if wide {
+        (GAUGE_X + 4.0, 25.0, y0 - 10.0, y1 + 10.0)
+    } else {
+        (GAUGE_X, 16.0, y0, y1)
+    }
+}
+
+/// The level gauge's enamel card.
+fn gauge_card(m: &Map, wide: bool) -> Rect {
+    let (x, half, y0, y1) = gauge_place(wide);
+    Rect::from_min_max(m.p(x - half, y0 - 14.0), m.p(x + half, y1 + 14.0))
 }
 
 /// Where the level gauge and the bellows beside it stand in `area`: what a drag turns the
 /// depth with (fxb:cedo, phase B).
-pub fn gauge_rect(area: Rect) -> Rect {
+pub fn gauge_rect(area: Rect, wide: bool) -> Rect {
     let m = map_of(area);
-    let card = gauge_card(&m);
+    let card = gauge_card(&m, wide);
     Rect::from_min_max(
         card.min,
         pos2(m.p(BELLOWS_X + BELLOWS_W * 0.5, 0.0).x, card.bottom()),
@@ -518,11 +534,13 @@ fn cam(b: &mut Brush, m: &Map, f: &pal::Finish, phase: f32, shape: &dyn Fn(f32) 
     );
     b.between(&outer, &inner, c(f.cam.dark));
     b.between(&face, &inner, c(f.cam.mid));
-    // The ground face catches the light at its top left; turning marks round the hub.
+    // The ground face catches the light at its top left, all of it on the face, whose least
+    // radius is 3 under the base's (it spilled over the wheel); turning marks round the hub.
+    let light = vec2(-0.2, -0.24) * CAM_BASE;
     b.radial(
         Rect::from_center_size(ctr, Vec2::splat(m.d(2.0 * (CAM_BASE + CAM_LIFT)))),
-        ctr + vec2(-0.3, -0.35) * m.d(CAM_BASE),
-        Vec2::splat(m.d(CAM_BASE)),
+        ctr + light * m.d(1.0),
+        Vec2::splat(m.d(CAM_BASE - 3.0 - light.length())),
         &[
             (0.0, with_alpha(c(f.cam.light), 0.6)),
             (1.0, with_alpha(c(f.cam.light), 0.0)),
@@ -893,11 +911,9 @@ fn bellows(b: &mut Brush, m: &Map, f: &pal::Finish, top: f32, lift: f32) {
 /// The level gauge: an enamel card in a brass frame on its post beside the bellows, marked
 /// in the dB the depth makes of each height of the top board; the index rides the board.
 fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Pose<'_>) {
-    let (_, open) = beam_ends(0.0);
-    let (_, shut) = beam_ends(1.0);
-    let (y_open, y_shut) = (open.y + LINK + 5.0, shut.y + LINK + 5.0);
-    let x = GAUGE_X;
-    let card = gauge_card(m);
+    let wide = pose.wide;
+    let (x, _, y_open, y_shut) = gauge_place(wide);
+    let card = gauge_card(m, wide);
     // The post down to the baseplate, its foot bolted.
     let post = Rect::from_min_max(
         pos2(card.center().x - m.d(2.5), card.bottom()),
@@ -940,8 +956,23 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
     // r45:polish — the scale's ticks at the card's right, under the index that comes from the
     // bellows, and its figures at the left: the index's arm ran through the figures (at rest
     // through «0»; ADR 0175 rule 1, a guide stops at its readout).
-    let (tick0, tick1) = (card.right() - m.d(9.0), card.right() - m.d(2.0));
-    let fig_at = |y: f32| pos2(card.left() + m.d(3.0), y);
+    let (tick0, tick1) = if wide {
+        (card.right() - m.d(22.0), card.right() - m.d(8.0))
+    } else {
+        (card.right() - m.d(9.0), card.right() - m.d(2.0))
+    };
+    // How a figure is set: its anchor, its side of it, its size.
+    let set = if wide {
+        (
+            tick0 - m.d(4.0),
+            Align2::RIGHT_CENTER,
+            11.5 / Role::Micro.size(),
+        )
+    } else {
+        (card.left() + m.d(3.0), Align2::LEFT_CENTER, 1.0)
+    };
+    // The nearest two figures may stand.
+    let apart = m.d(if wide { 15.5 } else { 8.0 });
     let shown = if inf { 36.0 } else { depth * mix };
     let step = match shown {
         d if d <= 4.0 => 1.0,
@@ -953,9 +984,9 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
     let mut d = 0.0f32;
     while d < shown - 0.4 * step {
         let y = y_of(d);
-        if yb - y > m.d(8.0) {
+        if yb - y > apart {
             b.hline(tick0, tick1, y, m.d(0.8), ink);
-            figure(b, s, fig_at(y), ink, format_args!("{d:.0}"));
+            figure(b, s, set, y, ink, format_args!("{d:.0}"));
         }
         d += step;
     }
@@ -966,20 +997,20 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
     let red_word =
         crate::kit::color::ensure_contrast_all(red, &[c(pal::ENAMEL), c(pal::ENAMEL_SHADE)], 4.5);
     if inf {
-        figure(b, s, fig_at(yb), red_word, format_args!("\u{221e}"));
+        figure(b, s, set, yb, red_word, format_args!("\u{221e}"));
     } else {
-        figure(
-            b,
-            s,
-            fig_at(yb),
-            red_word,
-            format_args!("{:.0}", depth * mix),
-        );
+        figure(b, s, set, yb, red_word, format_args!("{:.0}", depth * mix));
     }
     // The index: an arm from the top board's edge to the card, its tip a red point on the
     // ticks.
-    let ty = m.p(0.0, top + 5.0).y;
-    let tip = pos2(tick0 - m.d(4.0), ty);
+    let (t0, t1) = board_travel();
+    let ty = m
+        .p(
+            0.0,
+            y_open + (y_shut - y_open) * (top + 5.0 - t0) / (t1 - t0),
+        )
+        .y;
+    let tip = pos2(tick0 - m.d(if wide { 0.0 } else { 4.0 }), ty);
     b.segment(
         m.p(BELLOWS_X - BELLOWS_W * 0.5 - 6.0, top + 5.0),
         pos2(card.right(), ty),
@@ -1004,15 +1035,22 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
     );
 }
 
-/// A gauge's figure, left-aligned at `at`.
-fn figure(b: &mut Brush, s: &Style, at: Pos2, ink: egui::Color32, args: std::fmt::Arguments<'_>) {
+/// A gauge's figure at height `y`, set as (its anchor's x, its side of it, its size) says.
+fn figure(
+    b: &mut Brush,
+    s: &Style,
+    (x, align, grow): (f32, Align2, f32),
+    y: f32,
+    ink: egui::Color32,
+    args: std::fmt::Arguments<'_>,
+) {
     super::super::canvas::putf(
         b,
-        at,
-        Align2::LEFT_CENTER,
+        pos2(x, y),
+        align,
         Role::Micro,
         ink,
-        s.k,
+        s.k * grow,
         None,
         args,
     );

@@ -223,6 +223,14 @@ pub fn late_gain(sample_rate: f32, lines: usize, mean_loop: f32, t60: f32) -> f3
     (w * 13.8 * lines as f32 * mean_loop / (2.0 * t * sample_rate)).sqrt() * LATE_CAL
 }
 
+/// The power one side of the wet has before its gain: an output row sees `1/N` of the lines
+/// as they are `heard`, and the early taps as much of their `energy` (while infinite the
+/// taps read the lines as the output does).
+fn wet_power(heard: f32, energy: f32, infinite: bool, lines: usize) -> f32 {
+    let early = tank::EARLY_GAIN * tank::EARLY_GAIN;
+    (heard + early * if infinite { heard } else { energy }) / lines as f32
+}
+
 /// What the editor draws from the engine, refreshed every block.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct CaelumMeter {
@@ -240,6 +248,16 @@ pub struct CaelumMeter {
     pub energy_db: f32,
     /// What the shimmer gives back, as a share of the tank's energy, 0…1.
     pub shimmer: f32,
+    /// The wet's RMS on a side as the lines hold it now, dBFS: the energy through the wet's
+    /// gain, before the wet's tone, width and ducking (−200 for nothing).
+    pub level_db: f32,
+    /// What comes into the tank, a second, as a multiple of what it holds; and the share of
+    /// what it carries round (what a pass's decay leaves) that the shimmer's voices A and B
+    /// take out, and give back at their own pitch, a second ([`tank::Flow`], a pass every
+    /// mean loop).
+    pub fed: f32,
+    pub took: [f32; 2],
+    pub gave: [f32; 2],
     /// The governor's and the hold's trim now, dB (0: none).
     pub trim_db: f32,
     pub predelay_ms: f32,
@@ -587,6 +605,23 @@ impl Caelum {
         } else {
             0.0
         };
+        // The same energy as the wet hears it, and its traffic a second.
+        let g = self.late_gain.now;
+        let f = self.tank.flow();
+        let inf = self.tank.design().t60.is_infinite();
+        let heard = wet_power(f.heard, e, inf, self.tank.lines()) * g * g;
+        m.level_db = if heard > 1e-20 {
+            10.0 * math::log10(heard)
+        } else {
+            -200.0
+        };
+        let passes = self.sample_rate / self.tank.design().mean_loop().max(1.0);
+        let over = |of: f32| if of > 1e-20 { passes / of } else { 0.0 };
+        // An infinite loop carries all it holds; a finite one what its decay leaves.
+        let carried = over(if inf { e } else { f.heard });
+        m.fed = f.fed * over(e);
+        m.took = f.took.map(|x| x * carried);
+        m.gave = f.gave.map(|x| x * carried);
         let t = self.tank.trim();
         m.trim_db = if t != 1.0 {
             20.0 * math::log10(t.max(1e-6))

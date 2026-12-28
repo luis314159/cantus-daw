@@ -69,6 +69,12 @@ impl std::fmt::Debug for View {
 #[derive(Copy, Clone, Debug)]
 pub struct Map {
     pub plot: Rect,
+    /// The levels at the plot's top and foot, dBFS.
+    pub top: f32,
+    pub bot: f32,
+    /// The deck's own scale for the band's response (round 51), at this many pixels a board
+    /// point; `None`: Classic's, on the levels'.
+    pub band: Option<f32>,
 }
 
 impl Map {
@@ -81,19 +87,24 @@ impl Map {
         LO * (HI / LO).powf(u)
     }
     pub fn y(&self, db: f32) -> f32 {
-        let v = (TOP - db) / (TOP - BOT);
+        let v = (self.top - db) / (self.top - self.bot);
         self.plot.top() + self.plot.height() * v.clamp(0.0, 1.0)
     }
     pub fn db(&self, y: f32) -> f32 {
-        TOP - (y - self.plot.top()) / self.plot.height() * (TOP - BOT)
+        self.top - (y - self.plot.top()) / self.plot.height() * (self.top - self.bot)
     }
     /// A gain of the tone's response, drawn on its own scale.
-    fn yr(&self, db: f32) -> f32 {
-        self.y(RESP_AT + db.clamp(-60.0, 18.0))
+    pub fn yr(&self, db: f32) -> f32 {
+        match self.band {
+            Some(k) => {
+                (self.plot.top() + (28.0 - db * 2.2) * k).clamp(self.plot.top(), self.plot.bottom())
+            }
+            None => self.y(RESP_AT + db.clamp(-60.0, 18.0)),
+        }
     }
 }
 
-fn bin_hz(i: usize) -> f32 {
+pub fn bin_hz(i: usize) -> f32 {
     LO * (HI / LO).powf((i as f32 + 0.5) / BINS as f32)
 }
 
@@ -146,6 +157,9 @@ pub fn map_of(r: Rect, k: f32) -> Map {
             pos2(r.left() + 34.0 * k, r.top() + 26.0 * k),
             pos2(r.right() - 14.0 * k, r.bottom() - 20.0 * k),
         ),
+        top: TOP,
+        bot: BOT,
+        band: None,
     }
 }
 
@@ -168,14 +182,15 @@ pub fn tone_db(s: &VetusSettings, hz: f32, sr: f32) -> f32 {
     cantus_dsp::vetus::tone_db(s, hz, sr)
 }
 
-/// The drags: across for the Nyquist and the edges, up and down for the floor.
+/// The drags: across for the Nyquist and the edges, up and down for the floor. A
+/// double-click on a line or a ring takes its setting back to its default.
 pub fn edit(host: &mut dyn FxHost, v: &mut View, ui: &egui::Ui, map: Map, k: f32) {
     let sr = host.sample_rate();
     let set = cantus_engine::fx::vetus::settings(host.spec());
     let resp = ui.interact(
         map.plot.expand(6.0 * k),
         ui.id().with("vetus-spectrum"),
-        Sense::drag(),
+        Sense::click_and_drag(),
     );
     let near = |p: Pos2| -> Option<Grab> {
         let mut best: Option<(Grab, f32)> = None;
@@ -195,8 +210,24 @@ pub fn edit(host: &mut dyn FxHost, v: &mut View, ui: &egui::Ui, map: Map, k: f32
         }
         best.map(|(g, _)| g)
     };
+    if resp.double_clicked() {
+        let key = match resp.interact_pointer_pos().and_then(near) {
+            Some(Grab::Nyquist) => "rate.hz",
+            Some(Grab::Floor) => "bits.depth",
+            Some(Grab::Lo) => "tone.lo",
+            Some(Grab::Hi) => "tone.hi",
+            None => return,
+        };
+        let default = host.spec().param(key).map(|p| p.default);
+        if let Some(d) = default.filter(|d| *d != host.spec().get(key)) {
+            host.set(key, d, None);
+        }
+        return;
+    }
     if resp.drag_started() {
-        v.grab = resp.interact_pointer_pos().and_then(near);
+        // Where the hand went down: by now it has moved far enough to be a drag.
+        let from = ui.input(|i| i.pointer.press_origin());
+        v.grab = from.or(resp.interact_pointer_pos()).and_then(near);
     }
     if let (Some(g), Some(p)) = (v.grab, resp.interact_pointer_pos()) {
         if resp.dragged() {

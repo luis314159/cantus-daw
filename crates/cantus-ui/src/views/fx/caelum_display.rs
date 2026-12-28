@@ -46,6 +46,13 @@ pub struct Reading {
     pub predelay_ms: f32,
     pub line_ms: f32,
     pub achieved: [f32; 8],
+    /// The wet's level as the lines hold it, dBFS.
+    pub level_db: f32,
+    /// The energy's traffic a second: what comes in over what is held, and the shares the
+    /// two voices take and give back.
+    pub fed: f32,
+    pub took: [f32; 2],
+    pub gave: [f32; 2],
 }
 
 impl Reading {
@@ -63,6 +70,10 @@ impl Reading {
             predelay_ms: tel[t::PREDELAY],
             line_ms: tel[t::LINE],
             achieved,
+            level_db: tel[t::LEVEL],
+            fed: tel[t::FED],
+            took: [tel[t::TOOK], tel[t::TOOK + 1]],
+            gave: [tel[t::GAVE], tel[t::GAVE + 1]],
         }
     }
 }
@@ -290,8 +301,10 @@ pub fn show(
     let p = parts(r, k);
     let sill = desk::Sill::lay(ui.ctx(), s, p.sill);
     let press = desk::edit(host, ui, s, &sill);
-    astro::edit(host, ui, s, p.astro);
-    desk::tubes_edit(host, ui, p.tubes, k);
+    let dial = astro::dial_of(p.astro, k);
+    astro::edit(host, ui, &dial);
+    let rack = desk::Rack::of(p.tubes, k);
+    desk::tubes_edit(host, ui, rack.rack, rack.plot);
     let spec = host.spec().clone();
     view.climb(&spec);
     with_brush(&ui.painter_at(r), |b| {
@@ -314,13 +327,12 @@ pub fn show(
         desk::tubes(b, s, &ink, p.tubes, now, &spec);
         canvas::edge_b(b, r, &ink);
     });
-    let (centre, rad) = astro::dial_of(p.astro, k);
     Drawn {
         endless: sill.keys.map(|key| key.rect),
         sustain: sill.gauge.rect,
         sustain_x: [sill.gauge.x_of(0.0), sill.gauge.x_of(1.0)],
-        dial: (centre, rad),
-        decay: desk::Rack::of(p.tubes, k).plot,
+        dial,
+        decay: rack.plot,
     }
 }
 
@@ -332,15 +344,15 @@ pub struct Drawn {
     /// The Sustain gauge, and where its rider stands at 0 % and at 100 %.
     pub sustain: Rect,
     pub sustain_x: [f32; 2],
-    /// The astrolabe's centre and radius.
-    pub dial: (egui::Pos2, f32),
+    /// The astrolabe.
+    pub dial: astro::Dial,
     /// The decay rack's scale (0.3 s at its foot, 60 s at its top).
     pub decay: Rect,
 }
 
-/// Where `st` semitones lies on the astrolabe's spiral, as drawn.
+/// Where the voice at `st` semitones stands on the astrolabe, as drawn.
 pub fn voice_point(drawn: &Drawn, st: f32) -> egui::Pos2 {
-    astro::point_of(drawn.dial.0, drawn.dial.1, st)
+    drawn.dial.on_spiral(st)
 }
 
 /// Where the decay rack's scale puts `secs` (its height), as drawn.

@@ -249,6 +249,8 @@ pub struct Processor {
     external_tuning: Arc<dyn crate::tuning::ExternalTuning>,
     /// Low-latency monitoring (ADR 0064 §4): the insert limit in samples, when on.
     low_latency: Option<usize>,
+    /// The meters say which inserts the last plan bypasses (`name_ll_off`).
+    ll_named: bool,
     click: Click,
     /// The browser's audition voice, mixed after the master strip like the click.
     preview: crate::preview::Preview,
@@ -488,6 +490,7 @@ impl Processor {
             external_tuning: crate::tuning::no_external(), // r42:tuning; fix-engine: never freed here
             master_bake: Default::default(),               // r36:record
             low_latency: None,
+            ll_named: false,
             click: Click::new(sr),
             preview: crate::preview::Preview::new(sample_rate),
             metronome: false,

@@ -908,7 +908,7 @@ pub fn facing(s: &super::bowed_figure::Skel) -> Rot {
 }
 
 /// The joints the arms are posed through (world cm): the shoulder is the body's.
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub struct ArmAim {
     pub elbow: V3,
     pub wrist: V3,
@@ -917,7 +917,7 @@ pub struct ArmAim {
     pub hand: Option<HandAim>,
 }
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub struct HandAim {
     /// Each finger's knuckle, middle joint, last joint, tip (index … little finger).
     pub fingers: [[V3; 4]; 4],

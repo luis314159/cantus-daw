@@ -37,6 +37,8 @@ pub mod digital;
 pub mod filter;
 #[path = "vetus_noise.rs"]
 pub mod noise;
+#[path = "vetus_pitch.rs"]
+pub mod pitch;
 #[path = "vetus_unit.rs"]
 mod unit;
 

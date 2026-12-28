@@ -23,6 +23,9 @@ pub struct Light {
     /// Leave the photographer's fill out (the floor: it lit a stage's floor edge to edge,
     /// where the photograph's is a pool of light falling off to the dark).
     pub no_fill: bool,
+    /// Hold a light case finish's brightest faces under white, highlights and all: a white
+    /// bench's top was plain white from edge to edge, with nothing left to shade it.
+    pub under_white: bool,
     /// r42:arcus-polish3 — the concert stage's own graphic light (a realistic figure on the
     /// stage, `figure::concert`): a spot with a clean terminator, the hall's dark, one clean
     /// highlight on a varnish, the back lights' rim (`Light::rim`).
@@ -65,6 +68,18 @@ pub fn light_finish(m: &Mat) -> bool {
     hi > 0.45 && (m.wood || lo > 0.75 * hi)
 }
 
+/// A colour as it is up to here; brighter, bent toward 0.98 and never there, with its hue
+/// (a clipped white goes yellow, red and green first).
+const NEAR_WHITE: f32 = 0.91;
+fn held_under_white(c: C3) -> C3 {
+    let (mx, room) = (maxc(c), 0.98 - NEAR_WHITE);
+    let over = mx - NEAR_WHITE;
+    if over <= 0.0 {
+        return c;
+    }
+    scale(c, (NEAR_WHITE + room * over / (over + room)) / mx)
+}
+
 /// `i` reflected about `n`.
 pub fn reflect(i: V3, n: V3) -> V3 {
     i - n * (2.0 * i.dot(n))
@@ -91,6 +106,7 @@ impl Light {
             floor: [0.34, 0.24, 0.16],
             no_streak: false,
             no_fill: false,
+            under_white: false,
             concert: None,
             backs: [(v(0.0, 1.0, 0.0), 0.0); 2],
         }
@@ -128,13 +144,14 @@ impl Light {
     /// What a broad flat face of `mat` draws as its band at `p` facing `n` (seen along
     /// `vv`, toward the eye): the tall lights' streaks, the key's tight highlight and the
     /// soft box mirrored — the sharp reflections a face shaded once could not hold — as an
-    /// opacity of a warm white over the face.
-    pub fn band(&self, mat: &Mat, n: V3, vv: V3, p: V3) -> f32 {
+    /// opacity of a warm white over the face: the tall lights', the key's and the box's
+    /// parts (their sum, at most 0.92, is drawn).
+    pub fn band(&self, mat: &Mat, n: V3, vv: V3, p: V3) -> [f32; 3] {
         let m = &self.m;
         if self.concert.is_some() {
             // r42:arcus-polish3 — the stage's spot: one clean highlight, no strip lights.
             let nh = n.dot((self.ldir(p) + vv).norm()).max(0.0);
-            return (nh.powi(16) * 0.12 * mat.coat).min(0.2);
+            return [0.0, (nh.powi(16) * 0.12 * mat.coat).min(0.2), 0.0];
         }
         let d = reflect(-vv, n);
         // Black lacquer is a mirror first: the tall lights' bar down its bentside as bright
@@ -167,9 +184,9 @@ impl Light {
         if light_finish(mat) {
             // A light finish shows no strip lights' bars (a white bentside's bar read as a
             // chrome streak at its bend, round 40 cp7): the key's own soft sheen only.
-            return (spec * 0.3).min(0.35);
+            return [0.0, (spec * 0.3).min(0.35), 0.0];
         }
-        (streak + spec + bx).min(0.92)
+        [streak, spec, bx]
     }
 
     /// The two tall strip lights' crisp streak a polish shows along `d` (sharp across, long
@@ -206,6 +223,12 @@ impl Light {
     /// Toward the key from `p`.
     pub fn ldir(&self, p: V3) -> V3 {
         (self.key_pos - p).norm()
+    }
+
+    /// How nearly a face at `p` facing `n` (seen along `vv`) mirrors the key: 1 with its
+    /// normal within 5° of half-way between the eye and the key, 0 from 9°.
+    pub fn mirrors_key(&self, n: V3, vv: V3, p: V3) -> f32 {
+        smooth(0.9877, 0.9962, n.dot((self.ldir(p) + vv).norm()))
     }
 
     /// How much of the key's spot reaches `p`: a soft cone round the focus.
@@ -399,7 +422,12 @@ impl Light {
                 } else {
                     0.6 * (1.0 - 0.75 * lightness)
                 };
-                lerp(c, e, (fres * 0.75 * mat.coat).min(cap))
+                let c = lerp(c, e, (fres * 0.75 * mat.coat).min(cap));
+                if self.under_white && light_finish(mat) {
+                    held_under_white(c)
+                } else {
+                    c
+                }
             }
             MatKind::Chrome => {
                 // A stand's chrome as a photograph shows it (round 40 cp4: on the dark

@@ -3,7 +3,8 @@
 //! draws: the model's stepped switches (a click on an engraved position chooses it, a click
 //! on the knob steps it, a click on the bat throws it), the Auto lamp (lights Auto, gives
 //! back the release it had), the limit lamp, and the external key's lamp (its list under it:
-//! its own input or a strip of the desk). Each change is one undo step. // fxb:vinculum
+//! its own input or a strip of the desk). Each change is one undo step, on both of its faces
+//! (round 51's console and *Classic*). // fxb:vinculum
 
 use cantus_core::*;
 use cantus_engine::EngineHandle;
@@ -121,7 +122,10 @@ fn lamp(app: &CantusApp, word: &str) -> Pos2 {
 
 #[test]
 fn the_faceplate_s_switches_answer_a_click_each_one_undo_step() {
-    let _theme_turn = theme_turn();
+    on_both_faces(the_faceplate_s_switches_answer_a_click_each_one_undo_step_here);
+}
+
+fn the_faceplate_s_switches_answer_a_click_each_one_undo_step_here() {
     let (mut app, size) = open();
     // The starting preset, Glue: the VCA at 4:1, 30 ms, Auto.
     assert_eq!(
@@ -175,7 +179,10 @@ fn the_faceplate_s_switches_answer_a_click_each_one_undo_step() {
 
 #[test]
 fn the_auto_lamp_lights_auto_and_gives_back_the_release_it_had() {
-    let _theme_turn = theme_turn();
+    on_both_faces(the_auto_lamp_lights_auto_and_gives_back_the_release_it_had_here);
+}
+
+fn the_auto_lamp_lights_auto_and_gives_back_the_release_it_had_here() {
     let (mut app, size) = open();
     assert_eq!(app.fx.vinculum.lamp_lit("vinculum.d.auto"), Some(true));
     // The release at 1.2 s from its switch: the lamp goes dark.
@@ -206,7 +213,10 @@ fn the_auto_lamp_lights_auto_and_gives_back_the_release_it_had() {
 
 #[test]
 fn the_limit_lamp_throws_the_character() {
-    let _theme_turn = theme_turn();
+    on_both_faces(the_limit_lamp_throws_the_character_here);
+}
+
+fn the_limit_lamp_throws_the_character_here() {
     let (mut app, size) = open();
     assert!(
         app.fx.vinculum.lamp("vinculum.d.limit").is_none(),
@@ -232,7 +242,10 @@ fn the_limit_lamp_throws_the_character() {
 
 #[test]
 fn the_key_lamp_opens_the_key_s_list_and_routes_a_strip() {
-    let _theme_turn = theme_turn();
+    on_both_faces(the_key_lamp_opens_the_key_s_list_and_routes_a_strip_here);
+}
+
+fn the_key_lamp_opens_the_key_s_list_and_routes_a_strip_here() {
     let (mut app, size) = open();
     let (strip, effect, _) = app.fx.open.unwrap();
     let sidechain = |app: &CantusApp| app.project().effect(strip, effect).unwrap().sidechain;
@@ -282,6 +295,18 @@ fn the_key_lamp_opens_the_key_s_list_and_routes_a_strip() {
         "closed by a click elsewhere"
     );
     assert_eq!(sidechain(&app), None);
+}
+
+/// Each promise holds on both faces: the console of round 51 and *Classic* before it.
+fn on_both_faces(test: fn()) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    let _theme_turn = theme_turn();
+    for id in ["console", face::CLASSIC] {
+        eprintln!("on {id}");
+        set_view("vinculum", id);
+        test();
+    }
+    set_view("vinculum", "console");
 }
 
 /// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette

@@ -34,6 +34,9 @@
 //! screen) and the shot without its words (`<name>.ground.png`), for
 //! `tools/shots/check_displays.py`.
 //!
+//! `--set=key=value,…` (round 51) sets an effect's parameters before its shot, so the display
+//! checker reads its other states too; give it a `--tag=`.
+//!
 //! `--tall` (round 47, `inserts`): a Settings case with its window dragged by its bottom edge
 //! to the screen's foot (`-tall` in the name) — with `CANTUS_SHOT_H` a tall screen of the same
 //! width, the whole page shows at the width a user's window has, every word judged without a
@@ -118,6 +121,7 @@ fn main() {
         tags_beside: value("--tags=").as_deref() == Some("beside"),
         views: value("--views=").unwrap_or_default(),
         tall: rest.iter().any(|a| a == "--tall"),
+        set: value("--set=").unwrap_or_default(),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -164,6 +168,9 @@ struct Look {
     views: String,
     /// `--tall`: the Settings window as tall as the screen.
     tall: bool,
+    /// r51:faces7 — `--set=trigger=0,freeze=1`: an effect's or an instrument's parameters set before
+    /// its shot, so the display checker reads a unit's other states (give it a `--tag=`).
+    set: String,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -430,6 +437,13 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                 app.demo_editor(kind);
                 if let Some(i) = views::inst::kind_from_name(kind) {
                     views::inst::demo_feed(&mut app, i);
+                    // r51:faces7 — `--set=` for an instrument's parameters too.
+                    if let Some(t) = app.inst.open {
+                        for pair in look.set.split(',').filter(|p| !p.is_empty()) {
+                            let (key, v) = pair.split_once('=').expect("--set=key=value,…");
+                            app.set_inst_value(t, key, v.parse().expect("--set: a number"), false);
+                        }
+                    }
                     // r49 — `CANTUS_SHOT_INST_VIEW=mixer`: the editor's Mixer view.
                     if std::env::var("CANTUS_SHOT_INST_VIEW").as_deref() == Ok("mixer") {
                         app.inst.view = views::inst::View::Mixer;
@@ -438,7 +452,16 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                     if std::env::var("CANTUS_SHOT_INST_VIEW").as_deref() == Ok("grid") {
                         app.inst.fm.matrix_view = true;
                     }
-                } else if let Some((_, _, fx)) = app.fx.open {
+                } else if let Some((strip, effect, fx)) = app.fx.open {
+                    for pair in look.set.split(',').filter(|p| !p.is_empty()) {
+                        let (key, v) = pair.split_once('=').expect("--set=key=value,…");
+                        app.exec(cantus_core::Command::SetEffectParam {
+                            strip,
+                            effect,
+                            key: key.to_string(),
+                            value: v.parse().expect("--set: a number"),
+                        });
+                    }
                     views::fx::demo_feed(&mut app, fx);
                 }
             }

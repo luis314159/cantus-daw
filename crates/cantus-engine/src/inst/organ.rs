@@ -28,6 +28,8 @@
 //! | [`tel::SPEED`] | the speed the rotors are heading for: 0 stop, 1 slow, 2 fast |
 //! | [`tel::HELD`] … +2 | keys down on the upper, lower and pedal divisions |
 //! | [`tel::ALIVE`] | always 1 |
+//! | [`tel::SWELL`] | the swell in force, 0…1: the knob's, its routes and the pedal |
+//! | [`tel::PEDAL`] | the expression pedal (CC 11), 1 until it moves |
 
 use super::{Controller, InstrumentUnit, NoteOn, Telemetry, TELEMETRY_LEN};
 use cantus_core::inst::modulation::{MACRO_KEYS, SLOTS};
@@ -51,6 +53,8 @@ pub mod tel {
     pub const SPEED: usize = 16;
     pub const HELD: usize = 17;
     pub const ALIVE: usize = 20;
+    pub const SWELL: usize = 21;
+    pub const PEDAL: usize = 22;
 }
 
 /// Keys the organ has: two manuals of 61 and 32 pedals.
@@ -220,6 +224,8 @@ pub struct Unit {
     expression: f32,
     mod_wheel: f32,
     speed: RotorSpeed,
+    /// The swell as the DSP was last told it, for the telemetry.
+    swell: f32,
 }
 
 impl Unit {
@@ -236,6 +242,7 @@ impl Unit {
             expression: 1.0,
             mod_wheel: 0.0,
             speed: RotorSpeed::Slow,
+            swell: 1.0,
         }
     }
 
@@ -248,6 +255,7 @@ impl Unit {
             s.rotary.speed = RotorSpeed::Fast;
         }
         self.speed = s.rotary.speed;
+        self.swell = s.swell;
         self.dsp.set(&s);
     }
 }
@@ -343,6 +351,8 @@ impl InstrumentUnit for Unit {
             t[tel::HELD + d] = m.held[d] as f32;
         }
         t[tel::ALIVE] = 1.0;
+        t[tel::SWELL] = self.swell;
+        t[tel::PEDAL] = self.expression;
         t
     }
 }

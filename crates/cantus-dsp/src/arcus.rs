@@ -556,6 +556,22 @@ pub mod tel {
     pub const LEVEL: usize = 23;
     pub const FMIN: usize = 24;
     pub const FMAX: usize = 25;
+    /// The dynamic asked of the newest voice (0 … 1), and its contact as `bow.pos` counts it
+    /// (×; 0 with no bow on the string): what the knobs, the playing and the routes come to.
+    pub const ASKED: usize = 26;
+    pub const CONTACT: usize = 27;
+    /// What of the playing takes a knob's place in them: a sum of the `BY_*` below.
+    pub const OVER: usize = 28;
+    /// A controller holds the dynamic.
+    pub const BY_CONTROLLER: u32 = 1;
+    /// The note's own pressure does.
+    pub const BY_PRESSURE: u32 = 2;
+    /// The expression pedal, short of its top, scales it down.
+    pub const BY_PEDAL: u32 = 4;
+    /// A controller, or the note's pressure, has the vibrato: no delay.
+    pub const BY_VIBRATO: u32 = 8;
+    /// The finger's slide moves the contact.
+    pub const BY_SLIDE: u32 = 16;
 }
 
 /// The instrument.

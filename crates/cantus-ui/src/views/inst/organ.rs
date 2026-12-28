@@ -23,6 +23,9 @@
 
 #[path = "organ_cabinet.rs"]
 mod cabinet;
+// r51:faces7 — the console, the Play view's face (the approved board).
+#[path = "organ_console.rs"]
+pub mod console;
 #[path = "organ_drawbars.rs"]
 mod drawbars;
 #[path = "organ_parts.rs"]
@@ -57,11 +60,30 @@ pub struct State {
     /// The rect the cards were laid out in, and the part of it that is visible.
     pub area: Option<egui::Rect>,
     pub view: Option<egui::Rect>,
+    /// r51:faces7 — the console's own.
+    pub console: console::Face,
 }
 
 /// Set a value (a gesture merges into one undo step until `end_gesture`).
 pub(super) fn set(app: &mut CantusApp, track: TrackId, key: &str, v: f32, gesture: bool) {
     app.set_inst_value(track, key, v, gesture);
+}
+
+/// Two numbers one hand moves together (a microphone: how far, how wide), as one step: set
+/// one after the other their merge keys alternate, and a drag left a step at every frame.
+fn set_two(app: &mut CantusApp, track: TrackId, a: (&str, f32), b: (&str, f32)) {
+    let cmd = |(key, value): (&str, f32)| cantus_core::Command::SetInstrumentValue {
+        track,
+        key: key.into(),
+        value,
+    };
+    app.exec_merging(
+        cantus_core::Command::Batch {
+            label_key: "cmd.set_instrument_value".into(),
+            commands: vec![cmd(a), cmd(b)],
+        },
+        cantus_core::MergeKey::of(&("organ-two", track.0, a.0)),
+    );
 }
 
 const SPEEDS: [Src<'static>; 3] = [
@@ -113,8 +135,21 @@ fn power(
     let Some(led) = cr.led else {
         return;
     };
+    power_at(app, ui, led.expand(s.s(4.0)), track, key, on, lit_value);
+}
+
+/// [`power`] over a lamp drawn at `rect` (the console's pilots are the same control).
+fn power_at(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    rect: Rect,
+    track: TrackId,
+    key: &str,
+    on: bool,
+    lit_value: f32,
+) {
     let resp = ui.interact(
-        led.expand(s.s(4.0)),
+        rect,
         egui::Id::new(("organ-power", track.0, key)),
         Sense::click(),
     );
@@ -707,6 +742,8 @@ pub fn demo_feed(app: &mut CantusApp) {
     t[tel::HELD] = 3.0;
     t[tel::HELD + 2] = 1.0;
     t[tel::ALIVE] = 1.0;
+    t[tel::SWELL] = 1.0;
+    t[tel::PEDAL] = 1.0;
     app.inst.injected = Some(t);
 }
 

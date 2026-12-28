@@ -161,6 +161,67 @@ EXTRA = {
     "modulus": dict(black="#000000", white="#ffffff", src_env="#f5b13d", src_lfo="#b48cf0",
                     src_vel="#6aa6f0", src_mpe="#f07aa6", src_ctl="#9ccf5a", key_lit_label="#0d2017",
                     key_label="#5a4a40", slip_paper="#cfbfb5"),
+    # The seventh batch (docs/round51/faces7.md).
+    "caelum": dict(black="#000000", white="#ffffff",
+                   # the brass: the frame's and the rail's stops, their edge and light
+                   brass0="#f6dc8e", brass1="#c9a04a", brass2="#7d5d1e", brass_edge="#3d2c0a", brass_line="#4a360d",
+                   brass_lit="#fff3c4", brass_screw="#9c7a2e", limb_foot="#8a6824", disc0="#e6c26a", disc1="#a97f2c",
+                   disc_edge="#5c4310", rete="#f0d184", cartouche="#ecc96f", rule="#e9c977",
+                   # the voices' jewels
+                   jewel="#2a2f6e", jewel_rim="#f6f4ff", jewel2="#3a2440",
+                   # the rail's keys, gauge and lamps
+                   cap0="#23264a", cap1="#0f1127", cap_edge="#2c1f06", cap_line="#3a3e6c", cap_glyph="#c9cbef",
+                   cap_ink="#dedff7", cap_on="#f2f2ff", tube="#14163a", rider0="#f4f5f7", rider1="#8e95a2",
+                   rider_edge="#2a2d36", lamp_in="#7d88ff", lamp_duck="#ff7a8a",
+                   # the tubes' rim and the gas's foot; a band's middle line; the first voice named in Paper
+                   tube_rim="#5c608f", gas_foot="#1a1550", band_mid="#f4f2ff", voice_paper="#3d379c"),
+    "cedo": dict(black="#000000", white="#ffffff"),
+    "organum": dict(white="#ffffff",
+                    # the true black under the shades (the board's own `BLACK` is its black keys)
+                    black0="#000000",
+                    # the drawbars: the brown tips and their figures, the white and black ones, the turned shaft
+                    brown0="#8b5a2b", brown1="#5c3815", cream="#f4e6cf", ivory0="#fbf8f1", ivory1="#d9d1c2",
+                    ivory_ink="#2a1f14", ebony0="#2b2520", ebony1="#0f0c0a", tip_edge="#7d715e",
+                    tip_edge_p="#4f4332", shaft0="#d8cfbd", shaft1="#f2ecdf", shaft2="#bdb29c",
+                    shaft_line="#8f8370", shaft_ink="#4a3e2e", slot="#0b0806",
+                    # the tabs' edge and lip, the dials' index, the selector's head, the pilots' glass
+                    tab_edge="#3a2c1e", tab_lip="#7a5f3e", index="#f4ead6", bird0="#2a1f17", bird1="#0f0a07",
+                    jewel="#fff1cf", lamp0="#6a5640", lamp1="#221811", key_b="#3a332d"),
+    "vetus": dict(black="#000000", white="#ffffff", bezel="#050304", note="#ff8a98",
+                  # the levers: the nut, its hole, the bat and its tip
+                  nut0="#dfe3e8", nut1="#7d8590", nut_hole="#3a3f47", lever="#e9ecf0", tip="#f4f6f8",
+                  tip_edge="#6a717b",
+                  # the cassette: its shell, label, reels, level window and the tape's way
+                  cass0="#2a2c31", cass1="#17181c", cass_screw="#8e949c", paper="#e6cfa2", paper_old="#b69a68",
+                  paper_ink="#3a2a1c", band="#e9a3ad", tape_win="#0b0b0d", pack="#6b4529", hub="#f3f1ec",
+                  hub_hole="#141416", level="#c45464", strand="#7a5a3a", post="#d9dde2", steel="#cfd3d8",
+                  roller="#1b1c1f", roller_rim="#4a4d52"),
+    "vinculum": dict(black="#000000", white="#ffffff", cap0="#f4f5f6", cap1="#aab0b7", cap2="#5d646d",
+                     rim="#8a929c", index="#111317", value="#f4f6f8", vu_lit="#fbf8c6", needle="#15140f",
+                     band="#1e1f22", bevel0="#0c0e10", bevel1="#5b626b", washer="#d9d6cf",
+                     screw0="#c9ced4", screw1="#5b6168", socket="#1d2024", bezel0="#9aa1a8",
+                     bezel1="#2a2e33", lamp_auto="#46e07a", lamp_key="#ffb030", lamp_limit="#ff5a4a",
+                     lamp_valve="#ff8a3c"),
+    "arca": dict(black="#000000", white="#ffffff",
+                 # the window: its bezel, its rule, the keys, the facts' label, the curves' ground
+                 bezel="#050403", win_rule="#3a2c22", key_off="#1b1410", key_edge="#4a3a2e", field="#120c09",
+                 facts="#1d1611", screen="#0f0b08", grid="#2c2119",
+                 # the floor and what stands on it
+                 floor0="#4a4038", floor1="#2b241e", floor2="#18130f", floor_lip="#6a5d52", bar_track="#3a2a1e",
+                 socket0="#3a332d", socket1="#14110e", glass_edge="#b9c2c7", getter="#9aa5ab",
+                 anode0="#8a5a2a", anode1="#5a3a1c", anode_edge="#d9a066", grid_wire="#d9d1c6",
+                 tr_core0="#2c2a28", tr_core1="#121110", wind0="#e27a42", wind1="#a24d22", wind_line="#7c3a18",
+                 bolt="#c9c2b8", board0="#2c4a3a", board1="#1a2e24", board_edge="#0c1712",
+                 pot0="#c9b38a", pot1="#7d6640", pot_edge="#3b2e1a", part="#c46a2c",
+                 # the plate's pilot and jacks
+                 lamp0="#fff0c8", lamp1="#f59a3a", lamp2="#a04d12", lamp_edge="#2a1708", lamp_halo="#ffb05a",
+                 jack0="#d9dedb", jack1="#7a837e", jack_edge="#1a1f1c", hole="#0b0d0c",
+                 # the cabinet and the microphone
+                 tolex0="#2a2622", tolex1="#14110f", cloth="#3a2f26", thread="#5a4a3c", frame="#0d0b0a",
+                 cone0="#5d5047", cone1="#2f2823", cone2="#1a1613", rib="#4a4038", dust0="#7a6d63", dust1="#3b332d",
+                 mic0="#d9dedb", mic1="#5d6662", mesh="#22282a", arm="#a9b2ad"),
+    "chorda": dict(black="#000000", white="#ffffff"),
+    "arcus": dict(black="#000000", white="#ffffff", knob_top="#5a4632", line="#f6ead6"),
 }
 # The units whose boards keep colours in lists and dicts (BAND_GLASS, GROUPS): flattened as
 # `band_glass0` …, `groups_above` … (one line per unit).
@@ -171,7 +232,7 @@ TUPLES = ("delay",)
 FRAME = {"delay": ("BAR", "FOOT", "SHELL_INK", "SHELL_DIM", "SHELL_WELL", "SHELL_EDGE")}
 # The units whose boards set their room's colours with `use(theme)` beyond `THEMES` (Lamina's
 # glass and modulation violet): read after `use(room)`, room by room.
-ROOM_USE = ("lamina", "gravis", "unda")
+ROOM_USE = ("lamina", "gravis", "unda", "chorda", "arcus")
 ROOMS = ("slate", "night", "paper")
 SKIP = ("UNIT", "THEME", "PICK", "NAME_ES")
 

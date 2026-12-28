@@ -53,6 +53,14 @@ impl AmpModel {
         }
     }
 
+    /// Its tone stack (each amp has one; the top boost's has no middle).
+    pub fn tone(self) -> Option<Tone> {
+        self.preamp().iter().find_map(|b| match b {
+            Block::Tone(t) => Some(*t),
+            _ => None,
+        })
+    }
+
     pub fn power(self) -> PowerSpec {
         match self {
             AmpModel::Clean => P_CLEAN,

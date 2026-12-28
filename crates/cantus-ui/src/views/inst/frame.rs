@@ -365,7 +365,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         crate::kit::skin::of_instrument(spec.kind)
     };
     let shell = Shell::new(("inst", track.0)).skin(skin);
-    let k = shell.scale(ctx);
+    let k = crate::views::device_chrome::fit_scale(ctx, &shell, editor_size(spec.kind));
     let size = editor_size(spec.kind) * k;
     // The narrowest window it allows stays the shell's three quarters (it scrolls there).
     let least = shell::INSTRUMENT * 0.75 * k;
@@ -428,6 +428,9 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         meter: (!dancer).then(|| track_levels(app, track)),
     };
 
+    // r37:library — before the window draws: a face's own menu key opens its list in there,
+    // and the click that opens it is not one elsewhere.
+    let opened_before = app.inst.popup;
     let mut open = true;
     let mut events = Vec::new();
     let mut parts = None;
@@ -437,6 +440,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         .default_size(size)
         .min_size(least)
         .whole_size(size)
+        .scale(shell.chosen_scale(ctx), k)
         .hue(hue(spec.kind))
         .show(ctx, |ui| {
             let rect = ui.max_rect();
@@ -464,7 +468,6 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
     let Some(rect) = shown else {
         return;
     };
-    let opened_before = app.inst.popup; // r37:library
     for ev in events {
         match ev {
             // The tab is the window: the dock moves it, not the header.
@@ -561,6 +564,16 @@ fn shell_body(
         && wavetable::front::on();
     // r51:faces5 — Modulus's algorithm too.
     let algo = spec.kind == InstrumentKind::Fm && app.inst.view == View::Play && fm::algo::on();
+    // r51:faces7 — Arcus's bow too: its bands in the face's maple.
+    let bow = spec.kind == InstrumentKind::BowedString
+        && app.inst.view == View::Play
+        && arcus::front::on();
+    // r51:faces7 — Chorda's music desk too (its Play view had no bands already).
+    let desk =
+        spec.kind == InstrumentKind::Chorda && app.inst.view == View::Play && chorda::desk::on();
+    // r51:faces7 — Organum's console too.
+    let console =
+        spec.kind == InstrumentKind::Organ && app.inst.view == View::Play && organ::console::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
@@ -571,7 +584,9 @@ fn shell_body(
         && !chain
         && !amp
         && !unda
-        && !algo)
+        && !algo
+        && !bow
+        && !console)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
             mods_open: !app.inst.mods_closed,
@@ -609,8 +624,11 @@ fn shell_body(
         || tine
         || chain
         || amp
+        || desk
         || unda
         || algo
+        || bow
+        || console
     {
         body_rect
     } else if station {
@@ -660,6 +678,12 @@ fn shell_body(
         View::Play if unda => wavetable::front::view(app, &mut view, track, spec, s, area),
         // r51:faces5 — Modulus's algorithm: the board in the window.
         View::Play if algo => fm::algo::view(app, &mut view, track, spec, s, area),
+        // r51:faces7 — Arcus's bow: the board in the window.
+        View::Play if bow => arcus::front::view(app, &mut view, track, spec, s, area),
+        // r51:faces7 — Chorda's music desk: the board in the window.
+        View::Play if desk => chorda::desk::view(app, &mut view, track, spec, s, area),
+        // r51:faces7 — Organum's console: the board in the window.
+        View::Play if console => organ::console::view(app, &mut view, track, spec, s, area),
         View::Play if least.x > area.width() + 0.5 || least.y > area.height() + 0.5 => {
             egui::ScrollArea::new([least.x > area.width() + 0.5, least.y > area.height() + 0.5])
                 .id_salt(("inst-play", track.0))
@@ -940,7 +964,8 @@ fn popups(
             v
         }
         Popup::Sizes => {
-            let now = shell.scale(ctx);
+            // The step chosen, not the one shown when the window is fitted to the screen.
+            let now = shell.chosen_scale(ctx);
             percents
                 .iter()
                 .zip(shell::SCALES)
@@ -1079,6 +1104,18 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
             "face.unda.new",
         )),
         InstrumentKind::Fm => Some((fm::algo::UNIT, fm::algo::NEW, "face.modulus.new")),
+        // r51:faces7
+        InstrumentKind::BowedString => {
+            Some((arcus::front::UNIT, arcus::front::NEW, "face.arcus.new"))
+        }
+        // r51:faces7
+        InstrumentKind::Chorda => Some((chorda::desk::UNIT, chorda::desk::NEW, "face.chorda.new")),
+        // r51:faces7
+        InstrumentKind::Organ => Some((
+            organ::console::UNIT,
+            organ::console::NEW,
+            "face.organum.new",
+        )),
         _ => None,
     }
 }

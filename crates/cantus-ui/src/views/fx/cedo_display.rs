@@ -51,7 +51,7 @@ pub fn parts(r: Rect, k: f32) -> Parts {
 }
 
 /// How lit the pilot lamp is: a hit in the last few points, fading.
-fn lamp_level(view: &View, trig: usize) -> f32 {
+pub fn lamp_level(view: &View, trig: usize) -> f32 {
     let n = view.len();
     let mut best = 0.0f32;
     for (i, p) in view.points().enumerate() {
@@ -132,6 +132,7 @@ pub fn show(
         shape: &amount_at,
         depth: spec.get("depth"),
         mix: spec.get("mix"),
+        wide: false,
     };
     with_brush(&ui.painter_at(r), |b| {
         plate::bed(b, s, p.bed);
@@ -154,7 +155,7 @@ pub fn show(
             screen: screen::layout(glass, k, screen::band(spec) != 0),
             split_word,
             trigger_flag,
-            gauge: engine::gauge_rect(p.engine),
+            gauge: engine::gauge_rect(p.engine, false),
         }
     })
 }

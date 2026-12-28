@@ -8,7 +8,7 @@ use crate::scene::geo::V3;
 
 /// A limb's piece or a held thing as an occluder: from `a` to `b`, `r` thick, the bone it
 /// is (`usize::MAX`: an object the hand holds).
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Capsule {
     pub a: V3,
     pub b: V3,

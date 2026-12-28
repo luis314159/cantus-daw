@@ -24,7 +24,7 @@ use rtrb::{Consumer, Producer, RingBuffer};
 /// Boxes going round: one held by the audio thread while it folds, the rest in flight. A
 /// reader draining at 60 Hz gets every block on its own down to 128-frame blocks at
 /// 48 kHz (6.25 a frame, seven boxes in flight); smaller blocks come folded, which loses
-/// nothing a reader folds. About 42 KB in all.
+/// nothing a reader folds. About 110 KB in all.
 pub const BOXES: usize = 8;
 
 /// One block's report, or several folded.

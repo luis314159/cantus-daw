@@ -154,7 +154,7 @@ impl Arcus {
 
     /// What the editor draws: the frame's slots, then Arcus's own.
     pub fn telemetry(&self, t: &mut [f32]) {
-        if t.len() <= tel::FMAX {
+        if t.len() <= tel::OVER {
             return;
         }
         t[0] = self
@@ -186,6 +186,19 @@ impl Arcus {
             t[tel::LEVEL] = v.peak();
             t[tel::FMIN] = lo;
             t[tel::FMAX] = hi;
+            let (asked, contact, over) = v.in_force(&Shared {
+                s: &self.s,
+                sr: self.sr,
+                ctl: &self.ctl,
+                tuning: &self.tuning,
+                hammer: &self.hammer,
+                hammer_area: self.hammer_area,
+                table: self.table,
+                clock: self.clock,
+            });
+            t[tel::ASKED] = asked;
+            t[tel::CONTACT] = contact;
+            t[tel::OVER] = over as f32;
         } else {
             t[tel::KEY] = -1.0;
             t[tel::BETA] = 0.0;

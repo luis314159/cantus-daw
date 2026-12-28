@@ -458,6 +458,33 @@ impl Default for Shimmer {
     }
 }
 
+/// The energy's traffic through the lines, each averaged as [`Tank::energy`] is and in its
+/// units (a sample's power): what comes in, and what the shimmer's two voices take out of
+/// the lines and give back at their own pitch. Read only: the editor's sky is drawn from it
+/// (round 51); nothing in the tank reads it.
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Flow {
+    pub fed: f32,
+    /// The lines as the output reads them: through the absorption of the decay set, whole
+    /// while frozen.
+    pub heard: f32,
+    /// Voice A's, voice B's: the energy taken at the pitch it had…
+    pub took: [f32; 2],
+    /// …and given back shifted, after the loop's tone.
+    pub gave: [f32; 2],
+}
+
+/// One reading of [`Flow`] averaged (the average falls to an exact zero).
+#[inline]
+fn averaged(x: &mut f32, v: f32, k: f32) {
+    if v != 0.0 || *x != 0.0 {
+        *x += (v - *x) * k;
+        if *x < 1e-30 {
+            *x = 0.0;
+        }
+    }
+}
+
 /// The tank's running state.
 #[derive(Clone, Debug)]
 pub struct Tank {
@@ -589,6 +616,7 @@ pub struct Tank {
     k_drop: f32,
     /// What the shimmer gave back last sample (the meter's).
     sh_power: f32,
+    flow: Flow,
     zeros: [ZeroRun; MAX_LINES],
     ap_zeros: [ZeroRun; MAX_LINES * STAGES],
     quiet: usize,
@@ -714,6 +742,7 @@ impl Tank {
             drop: 0.0,
             k_drop: 1.0 - math::exp(-1.0 / (DROP_S * fs)),
             sh_power: 0.0,
+            flow: Flow::default(),
             zeros: [ZeroRun::FULL; MAX_LINES],
             ap_zeros: [ZeroRun::FULL; MAX_LINES * STAGES],
             quiet: usize::MAX / 2,
@@ -805,6 +834,7 @@ impl Tank {
         self.frozen_for = 0;
         self.trim = 1.0;
         self.sh_power = 0.0;
+        self.flow = Flow::default();
         self.p_in = 0.0;
         self.p_fast = 0.0;
         self.a_flux = 0.0;
@@ -1036,6 +1066,11 @@ impl Tank {
         self.sh_power
     }
 
+    /// The energy's traffic through the lines (the meter's).
+    pub fn flow(&self) -> Flow {
+        self.flow
+    }
+
     /// The mean line length now, samples.
     pub fn mean_length(&self) -> f32 {
         self.len[..self.n].iter().sum::<f32>() / self.n as f32
@@ -1133,6 +1168,7 @@ impl Tank {
         let mut peak = 0.0f32;
         // The input's power, averaged (infinite's soft ceiling reads it; a drain clears it).
         let p = in_l * in_l + in_r * in_r;
+        averaged(&mut self.flow.fed, p, self.k_energy);
         if p != 0.0 || self.p_in != 0.0 {
             self.p_in += (p - self.p_in) * self.k_pin;
             if self.p_in < 1e-30 {
@@ -1271,10 +1307,13 @@ impl Tank {
         let read = if inf { &vo } else { &v };
         let mut ol = el;
         let mut or = er;
+        let mut heard = 0.0f32;
         for i in 0..n {
             ol += self.c[0][i] * read[i];
             or += self.c[1][i] * read[i];
+            heard += read[i] * read[i];
         }
+        averaged(&mut self.flow.heard, heard, self.k_energy);
         self.settling(fed);
         let gained = self.exchange(&mut v, drain, inf);
         // What the loop keeps of the lines' energy this sample: what the finite tank loses
@@ -1514,6 +1553,7 @@ impl Tank {
     fn exchange(&mut self, v: &mut [f32; MAX_LINES], drain: bool, inf: bool) -> f32 {
         let n = self.n;
         let mut pw = 0.0f32;
+        let (mut took, mut gave) = ([0.0f32; 2], [0.0f32; 2]);
         let mut gained = 0.0f32;
         // The decay the shifter's delay owes: none while infinite, blended toward the set
         // decay's as the soft ceiling leaks.
@@ -1557,7 +1597,11 @@ impl Tank {
             let zf = z * self.sh_loss_fin;
             z *= shl;
             let delta = self.keep[ch] * s + give * z;
-            pw += give * give * z * z;
+            let back = give * give * z * z;
+            pw += back;
+            // Voice A's two channels, then voice B's.
+            took[ch / 2] += self.amount[ch] * s * s;
+            gave[ch / 2] += back;
             // The channel's component goes from `s` to `s + delta` (its row is a unit
             // vector orthogonal to the others'): the energy changes by `delta·(2s + delta)`
             // — counted as the set decay's tank would change it (the ceiling's measure).
@@ -1570,6 +1614,10 @@ impl Tank {
             }
         }
         self.sh_power = pw;
+        for v in 0..2 {
+            averaged(&mut self.flow.took[v], took[v], self.k_energy);
+            averaged(&mut self.flow.gave[v], gave[v], self.k_energy);
+        }
         gained
     }
 

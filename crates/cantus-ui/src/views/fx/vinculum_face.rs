@@ -504,12 +504,12 @@ pub fn panel(b: &mut Brush, s: &Style, panel: &Panel, press: &[Press; 4], spec: 
 pub struct Lamp {
     /// Its engraved word's locale key (`vinculum.d.key`, `.auto`, `.limit`, `.colour`).
     pub word: &'static str,
-    lens: Color32,
+    pub(super) lens: Color32,
     pub on: bool,
     /// The jewel's centre and its radius; the word's rect.
-    jewel: Pos2,
-    rad: f32,
-    text: Rect,
+    pub(super) jewel: Pos2,
+    pub(super) rad: f32,
+    pub(super) text: Rect,
 }
 
 impl Lamp {
@@ -859,7 +859,8 @@ pub fn bridge(b: &mut Brush, s: &Style, p: &Parts, spec: &EffectSpec, view: &Vie
         ),
         _ => {
             let led = s.skin.accent2_in(true).unwrap_or_else(|| c(pal::LENS_RED));
-            parts::vca(b, s, el, (gr / 8.0).clamp(0.0, 1.0), led)
+            let word = Role::Label.size() * s.k;
+            parts::vca(b, s, el, (gr / 8.0).clamp(0.0, 1.0), led, word)
         }
     }
     art::glass(b, el, k);

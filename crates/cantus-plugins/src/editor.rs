@@ -167,9 +167,16 @@ impl PluginHost {
         if changed {
             self.revision += 1;
         }
+        // Bypassed, the unit runs on under its dry line and its tap fills: drained, so the way
+        // back in finds nothing old, and kept from the displays, as its numbers are
+        // (`telemetry`).
+        let bypassed = self.bypassed() == Some(true);
         if let Some(rx) = self.rx.as_mut() {
             while let Ok(p) = rx.pop() {
                 self.drained += 1;
+                if bypassed {
+                    continue;
+                }
                 if self.pairs.len() == PAIRS {
                     self.pairs.pop_front();
                     // Speculum reads every frame: one gone is a gap it reports.
@@ -179,7 +186,11 @@ impl PluginHost {
             }
         }
         // The song's place of the newest frame drained, with the frames.
-        self.clock = self.shared.clock_of_drained(self.drained);
+        self.clock = if bypassed {
+            None
+        } else {
+            self.shared.clock_of_drained(self.drained)
+        };
     }
 
     fn index(&self, key: &str) -> Option<u32> {
@@ -363,7 +374,12 @@ impl FxHost for PluginHost {
         }
     }
 
+    /// The unit's numbers, or nothing while it is bypassed: what it does is not heard, so no
+    /// face shows it, whichever the unit — as in Cantus's own window (`DawHost::telemetry`).
     fn telemetry(&self) -> Telemetry {
+        if self.bypassed() == Some(true) {
+            return [0.0; cantus_engine::TELEMETRY_LEN];
+        }
         self.shared.telemetry()
     }
 

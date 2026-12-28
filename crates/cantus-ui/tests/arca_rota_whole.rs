@@ -79,9 +79,17 @@ fn arca_rota_and_the_lamp_vibe_are_never_cut() {
     for lang in [Locale::En, Locale::Es] {
         cantus_ui::i18n::set_thread_locale(lang);
         for k in [0.75f32, 1.0, 1.5, 2.0] {
-            for (unit, kind, kv) in cases {
+            // Arca in both its faces (round 51); the others' answer to neither name.
+            for (face, (unit, kind, kv)) in ["lid", views::fx::unit_view::face::CLASSIC]
+                .into_iter()
+                .flat_map(|f| cases.iter().map(move |c| (f, c)))
+                .filter(|(f, c)| *f == "lid" || c.0 == "arca")
+            {
+                if *unit == "arca" {
+                    views::fx::unit_view::set_view("arca", face);
+                }
                 for c in cuts(unit, *kind, kv, k) {
-                    bad.push(format!("{unit} {kv:?} {lang:?} at {k}: {c}"));
+                    bad.push(format!("{unit} ({face}) {kv:?} {lang:?} at {k}: {c}"));
                 }
             }
         }

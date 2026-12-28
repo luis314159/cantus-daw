@@ -87,7 +87,7 @@ pub struct Row {
 
 /// The hand's bones' world turns (from the figure's rest): the hand's, then each finger
 /// bone's (thumb, index … little; base to tip).
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub struct HandRots {
     pub hand: Rot,
     pub bones: [Rot; 15],

@@ -678,7 +678,10 @@ pub fn open_window_sized(
     let gave = given != designed;
     let designed = given;
     shell.fit_within(ctx, designed, room.size());
-    let fitted = shell.fitted(ctx) || gave;
+    // r51:faces7 — nor does a scale just chosen put it past the workspace's edge (of a
+    // maximised one, once it is restored).
+    let scaled = st.maximised.is_none() && device::note_scale(ctx, key, shell.chosen_scale(ctx));
+    let fitted = shell.fitted(ctx) || gave || scaled;
     let size = designed * shell.scale(ctx);
     let (at, size) = match st.maximised {
         Some(area) => (area.min, area.size()),

@@ -1,0 +1,26 @@
+# Round 51's Organum face (docs/round51/faces7.md).
+face.organum.new = The console
+face.organum.preamp = Preamp and swell
+face.organum.sound = What it sounds on a {note}
+face.organum.sound_tip = Each drawbar's level by its setting: 8 is 0 dB, each step 3 dB; normal percussion takes the drawbars down, and the faint cap is what they lose
+face.organum.drawbar = Drawbar
+face.organum.percussion = Percussion
+face.organum.db_step = dB · 3 dB a step
+face.organum.taken = taken
+face.organum.decay = Decay to −60 dB in {t}
+face.organum.harm_tip = The harmonic the percussion strikes
+face.organum.decay_tip = How long the percussion rings
+face.organum.vol_tip = Normal takes the drawbars down while percussion is on; Soft is quieter and leaves them
+face.organum.steal_tip = While percussion is on, the 1′ drawbar is silent, as on the instrument: its contact feeds the percussion
+face.organum.through = Through it
+face.organum.through_tip = Whether this manual goes through the vibrato and chorus
+face.organum.vib_tip = Drag round it or click a position; the wheel and the arrow keys step it, a double-click resets
+face.organum.speed_tip = The rotors gather and lose speed at their own rates
+face.organum.now_tip = Sounding at {value} now.
+face.organum.pedal_tip = The expression pedal (CC11) turns it down.
+face.organum.speed_now = Turning at {speed} now.
+face.organum.wheel_tip = Past half way, the mod wheel turns Slow into Fast.
+face.organum.brake_tip = Stopped, the horn parks at {deg}° from the front. Drag it across to turn that angle; a double-click resets
+face.organum.menu = Editor menu
+face.organum.menu_tip = What the editor shows, and the face it wears
+face.organum.macro_page = Macros, page {n} of {of}

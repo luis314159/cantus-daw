@@ -1,0 +1,23 @@
+# Round 51's Arca face (docs/round51/faces7.md).
+face.arca.new = Bajo la tapa
+face.arca.passes = Lo que deja pasar
+face.arca.glow.0 = El brillo:
+face.arca.glow.1 = Cuánto trabaja cada válvula
+face.arca.stages = Inversor · potencia · rectif.
+face.arca.transformers = Transformadores
+face.arca.rectifier = Rectif.
+face.arca.power = Potencia
+face.arca.sag = Hundim.
+face.arca.tip.gain = Cuánto se empujan las primeras válvulas: más es más fuerte y luego más sucio
+face.arca.tip.bass = Los graves de la ecualización: la curva sobre su placa los sigue
+face.arca.tip.mid = Los medios de la ecualización: la curva sobre su placa los sigue
+face.arca.tip.treble = Los agudos de la ecualización: la curva sobre su placa los sigue
+face.arca.tip.presence = El filo que la etapa de potencia añade en los medios altos
+face.arca.tip.cut = Al bajarlo, quita agudos a la etapa de potencia
+face.arca.tip.master = Cuánto se empujan las válvulas de potencia; al 100 % el amplificador es como se construyó
+face.arca.tip.sag = Cuánto cede la alimentación en una nota fuerte; 50 % es el rectificador propio del amplificador
+face.arca.tip.mix = Cuánto se oye el amplificador sobre la señal seca
+face.arca.tip.out = El nivel que sale de la unidad
+face.arca.tip.no_amp = No hay amplificador elegido: esto espera a uno
+face.arca.tip.no_middle = La ecualización de este amplificador no tiene control de medios: aquí no hace nada
+face.arca.tip.no_presence = Este amplificador no tiene presencia: aquí no hace nada

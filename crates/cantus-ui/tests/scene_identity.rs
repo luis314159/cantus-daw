@@ -4,6 +4,13 @@
 //! The hashes below were measured on the tree before Arcus's picture (`r42/arcus`
 //! 58b7a0006) with this same file; `CANTUS_SCENE_HASHES=1` prints them again.
 //!
+//! r51: the six pianos' were measured again on purpose — a piano's frame is now shares of
+//! its picture (`compose::piano_frame`), so in one this small (360 × 200) it is given 72 %
+//! of the height, not 44 %, as in a large one; and a flat face a tall light would fill from
+//! end to end no longer shows it. A tall face is
+//! shaded along its own edges, which moved every drawn picture, the kits' shells too; so
+//! did the spare rows of the bands a picture is drawn in.
+//!
 //! The pictures' floating point goes through the platform's own `sin`/`cos`, so the hashes
 //! are Windows's (the owner's machine, where they were measured); elsewhere the test only
 //! checks that each picture is drawn.
@@ -101,14 +108,14 @@ fn cases() -> Vec<(&'static str, SceneView)> {
 }
 
 const BEFORE: &[(&str, u64)] = &[
-    ("drawn-concert-studio-night", 0xaea6071687d73038),
-    ("drawn-upright-stage-paper", 0x7ea3bd47be24001d),
-    ("drawn-grand-hall-night", 0x6dd831bb15f008a4),
-    ("drawn-kit-stage-night", 0xd2c50e3c32061592),
-    ("drawn-kit-studio-paper", 0x008a4837c6ec4995),
-    ("photo-concert-studio-night", 0x45ba006fdfb46f4e),
-    ("photo-upright-stage-paper", 0xdd344f2f81bfed7a),
-    ("photo-grand-hall-night", 0x67fb18adb8fd2d9e),
+    ("drawn-concert-studio-night", 0x6842de8a38d24cd1),
+    ("drawn-upright-stage-paper", 0x0b544d4753af3114),
+    ("drawn-grand-hall-night", 0xc41900ebdf000d69),
+    ("drawn-kit-stage-night", 0x0e459254bb59a372),
+    ("drawn-kit-studio-paper", 0xc5dbc98f7519e566),
+    ("photo-concert-studio-night", 0xc7f936d189beb51a),
+    ("photo-upright-stage-paper", 0x65dfa6c955ef65cd),
+    ("photo-grand-hall-night", 0xf14c045c86ffadc3),
     ("photo-kit-stage-night", 0x094b076c6f057961),
     ("photo-kit-studio-paper", 0x6ffe22ce93427edc),
 ];

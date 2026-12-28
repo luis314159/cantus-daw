@@ -7,6 +7,7 @@
 
 use super::super::canvas;
 use super::art::{self, c, hash, lit};
+use crate::kit::board;
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::skin::engines as pal;
 use crate::kit::text::{self as ktext, Role, Text};
@@ -54,7 +55,9 @@ pub fn bed(b: &mut Brush, s: &Style, r: Rect) {
         1.4 * k,
         with_alpha(c(pal::SHADOW), 0.7),
     );
-    let inset = 13.0 * k;
+    // The recorder's are its board's small slotted screws, clear of the paper's frame.
+    let small = s.skin.key == "fx.cedo.recorder";
+    let inset = if small { 12.0 } else { 13.0 } * k;
     for (i, p) in [
         pos2(r.left() + inset, r.top() + inset),
         pos2(r.right() - inset, r.top() + inset),
@@ -64,7 +67,12 @@ pub fn bed(b: &mut Brush, s: &Style, r: Rect) {
     .into_iter()
     .enumerate()
     {
-        art::bolt(b, p, 4.2 * k, hash(i as u32 + 7), &f.steel);
+        if small {
+            let (hi, lo) = (c(f.steel.light), c(f.steel.dark));
+            board::screw(b, p, 3.8 * k, c(f.steel.mid), hi, lo);
+        } else {
+            art::bolt(b, p, 4.2 * k, hash(i as u32 + 7), &f.steel);
+        }
     }
 }
 
@@ -101,10 +109,10 @@ fn hammered(b: &mut Brush, k: f32, r: Rect, f: &pal::Finish) {
                 r.left() + (i as f32 + hash(n)) * cell,
                 r.top() + (j as f32 + hash(n + 31_337)) * cell,
             );
-            if !r.contains(p) {
+            let rad = (6.0 + 6.0 * hash(n + 99)) * k;
+            if !r.shrink(rad).contains(p) {
                 continue;
             }
-            let rad = (6.0 + 6.0 * hash(n + 99)) * k;
             b.circle(
                 p,
                 rad,
@@ -370,7 +378,13 @@ pub fn lamp(b: &mut Brush, s: &Style, p: Pos2, rad: f32, light: Color32, on: f32
             8,
         );
     }
-    b.circle(p, rad * 1.55, Fill::V(c(f.steel.light), c(f.steel.dark)));
+    // The recorder's bezel is brass, as its board's.
+    let ring = if s.skin.key == "fx.cedo.recorder" {
+        &f.brass
+    } else {
+        &f.steel
+    };
+    b.circle(p, rad * 1.55, Fill::V(c(ring.light), c(ring.dark)));
     let teeth = 24;
     for i in 0..teeth {
         let a = std::f32::consts::TAU * i as f32 / teeth as f32;
@@ -379,7 +393,7 @@ pub fn lamp(b: &mut Brush, s: &Style, p: Pos2, rad: f32, light: Color32, on: f32
             p + d * rad * 1.3,
             p + d * rad * 1.55,
             0.6 * k,
-            with_alpha(c(f.steel.dark), 0.8),
+            with_alpha(c(ring.dark), 0.8),
             false,
         );
     }
@@ -402,9 +416,13 @@ pub fn lamp(b: &mut Brush, s: &Style, p: Pos2, rad: f32, light: Color32, on: f32
 
 /// The screen's riveted frame round `r`; returns the glass inside it.
 pub fn frame(b: &mut Brush, s: &Style, r: Rect) -> Rect {
+    frame_of(b, s, r, 11.0 * s.k)
+}
+
+/// [`frame`] with its iron `band` points wide.
+pub fn frame_of(b: &mut Brush, s: &Style, r: Rect, band: f32) -> Rect {
     let k = s.k;
     let f = art::finish(s);
-    let band = 11.0 * k;
     art::shadow(
         b,
         r.expand(12.0 * k),
@@ -438,12 +456,17 @@ pub fn frame(b: &mut Brush, s: &Style, r: Rect) -> Rect {
     );
     // Rivets along the band, evenly, the corners first.
     let mid = band * 0.5;
-    let rr = 2.1 * k;
+    // The recorder's are the board's: smaller, nearer.
+    let (rr, pitch) = if s.skin.key == "fx.cedo.recorder" {
+        (1.8 * k, 26.0 * k)
+    } else {
+        (2.1 * k, 34.0 * k)
+    };
     let along = |a: Pos2, z: Pos2, b: &mut Brush| {
         let len = (z - a).length();
-        let n = (len / (34.0 * k)).round().max(1.0) as usize;
+        let n = (len / pitch).round().max(1.0) as usize;
         for i in 0..=n {
-            art::rivet(b, art::lerp(a, z, i as f32 / n as f32), rr, &f.brass);
+            art::rivet(b, art::lerp(a, z, i as f32 / n as f32), rr, &f.rivets);
         }
     };
     let (l, t, rt, bt) = (

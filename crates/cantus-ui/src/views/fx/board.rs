@@ -16,6 +16,7 @@ use crate::kit::menu::{Check, Item};
 use crate::kit::skin::Weight;
 use crate::kit::text::{self as ktext, Elide, Face, Policy, Role, Src, Text};
 use crate::kit::{focus_ring, Brush, State, Style};
+use egui::emath::GuiRounding as _;
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 
 /// The board's size: the body it was drawn for.
@@ -190,6 +191,37 @@ impl Words {
         };
         let rect = Rect::from_min_size(pos2(left, mid.y - h * 0.5), vec2(wide, h));
         self.put_in(b, s, m.tk, rect, align.x(), src)
+    }
+
+    /// [`Words::put`] with the letters' feet on the very pixel the board's `y` falls on,
+    /// whatever their size: a row of names, or a number and its unit, has one baseline at
+    /// every scale. `put` centres the line's box over `y`, and the roundings of the box and
+    /// of its ascent part two sizes by a pixel (round 51, Arca and Vetus).
+    #[allow(clippy::too_many_arguments)]
+    pub fn put_level(
+        &self,
+        b: &mut Brush,
+        s: &Style,
+        m: &Map,
+        (x, y): (f32, f32),
+        w: f32,
+        align: Align2,
+        src: Src<'_>,
+    ) -> Rect {
+        // Plex's own metrics, in ems, and egui's arithmetic with them: a line as high as a
+        // whole number of pixels, its glyphs at its foot (the kit's `valign`).
+        const ASCENT: f32 = 1.025;
+        const DESCENT: f32 = 0.275;
+        let ppp = b.ppp();
+        let px = |v: f32| (v * ppp).round();
+        let pt = self.size * m.tk * s.t.text_scale;
+        let ascent = (ASCENT * pt).round_ui();
+        let line = ascent + (DESCENT * pt).round_ui();
+        let high = px(line);
+        let foot = px(ascent + high / ppp - line);
+        let mid = (px(m.p(x, y).y) - foot + high * 0.5) / ppp;
+        let off = (mid - m.p(x, y - self.size * 0.36).y) / m.k;
+        self.put(b, s, m, (x, y + off), w, align, src)
     }
 
     /// Paint `src` in a screen `rect`, centred down it, along it by `align`.

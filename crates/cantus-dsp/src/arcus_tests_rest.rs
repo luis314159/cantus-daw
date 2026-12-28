@@ -496,3 +496,74 @@ fn a_rested_instance_renewed_holds_what_a_new_one_holds() {
         assert_eq!(state(&c), sb, "{:?}: a reset instance", s.instrument);
     }
 }
+
+/// What the telemetry says of the knobs the playing takes the place of (round 51): the dynamic
+/// and the contact in force, and by what, are the ones the voice bows with.
+#[test]
+fn the_telemetry_names_what_the_playing_takes_the_place_of() {
+    let new = |vel_dyn: f32| {
+        let mut s = ArcusSettings {
+            dynamic: 0.6,
+            vel_dyn,
+            mpe_slide: 0.5,
+            ..ArcusSettings::default()
+        };
+        s.instrument = Instrument::Cello;
+        let mut a = Arcus::new(SR);
+        a.set(&s);
+        a
+    };
+    let read = |a: &mut Arcus| {
+        let _ = play(a, &[], 512, &mut || 256);
+        let mut t = [0.0f32; 64];
+        a.telemetry(&mut t);
+        (t[tel::ASKED], t[tel::CONTACT], t[tel::OVER] as u32)
+    };
+    let near = |a: f32, b: f32, what: &str| assert!((a - b).abs() < 1e-4, "{what}: {a}, not {b}");
+
+    // Nothing sounds: nothing said.
+    assert_eq!(read(&mut new(0.0)), (0.0, 0.0, 0));
+    // The knob's own, with the velocity out of it; half of each; the velocity alone.
+    for (share, want) in [(0.0, 0.6), (0.5, 0.4), (1.0, 0.2)] {
+        let mut a = new(share);
+        a.note_on(50, 0.2, 1);
+        let (asked, contact, over) = read(&mut a);
+        near(asked, want, "the velocity's share");
+        near(contact, 1.0, "the contact at its knob");
+        assert_eq!(over, 0, "a note alone takes nothing by a controller");
+    }
+    // Each hand on it, one after the other.
+    let mut a = new(0.0);
+    a.note_on(50, 0.8, 1);
+    a.controller(1, 0.5);
+    let (asked, _, over) = read(&mut a);
+    near(asked, 0.3, "the pedal at a half");
+    assert_eq!(over, tel::BY_PEDAL);
+    a.controller(1, 1.0);
+    a.controller(0, 0.25);
+    let (asked, _, over) = read(&mut a);
+    near(asked, 0.25, "the mod wheel");
+    assert_eq!(over, tel::BY_CONTROLLER);
+    a.expression(1, 1, 0.9);
+    let (asked, _, over) = read(&mut a);
+    near(asked, 0.9, "the note's pressure");
+    assert_eq!(over, tel::BY_CONTROLLER | tel::BY_PRESSURE);
+    // The finger up the key: half of a slide of one half is a quarter of the way out.
+    a.expression(1, 2, 0.75);
+    let (_, contact, over) = read(&mut a);
+    near(contact, 0.917_004, "the slide: two to the minus an eighth");
+    assert_ne!(over & tel::BY_SLIDE, 0);
+    a.expression(1, 2, 0.5);
+    a.controller(4, 0.7);
+    let (_, contact, over) = read(&mut a);
+    near(contact, 1.0, "the finger back in the middle");
+    assert_eq!(over & (tel::BY_SLIDE | tel::BY_VIBRATO), tel::BY_VIBRATO);
+
+    // A pluck has no bow on the string, so no contact.
+    let mut a = new(0.0);
+    a.note_art(1, Some(Art::Pizzicato), None);
+    a.note_on(50, 0.8, 1);
+    a.expression(1, 2, 0.9);
+    let (_, contact, over) = read(&mut a);
+    assert_eq!((contact, over & tel::BY_SLIDE), (0.0, 0));
+}

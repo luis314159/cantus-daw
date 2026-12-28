@@ -27,24 +27,42 @@ fn angle(st: f32) -> f32 {
     -FRAC_PI_2 + st / 12.0 * TAU
 }
 
-/// The instrument's geometry in `r`.
-struct Dial {
-    c: Pos2,
-    rad: f32,
+/// The instrument's geometry on screen: Classic's plate carries one spiral, round 51's
+/// face a ring for each octave (`rings`); on both the angle is the note in the octave and
+/// the distance from the centre the octave.
+#[derive(Copy, Clone, Debug)]
+pub struct Dial {
+    pub c: Pos2,
+    pub rad: f32,
+    pub rings: bool,
+}
+
+/// The octave `st` stands in, away from the unison: +7 in 0's, −5 in −12's.
+fn octave(st: f32) -> f32 {
+    12.0 * (st / 12.0 + 1e-4).floor()
 }
 
 impl Dial {
-    /// The spiral's radius at `st` semitones.
+    /// The radius of octave `st`'s ring (−36 the inmost, +36 the outmost).
+    pub fn ring(&self, st: f32) -> f32 {
+        self.rad * (0.16 + 0.56 * (st + 36.0) / 72.0)
+    }
+
+    /// The spiral's radius at `st` semitones, or its octave's ring.
     fn rho(&self, st: f32) -> f32 {
+        if self.rings {
+            return self.ring(octave(st));
+        }
         let (lo, hi) = (self.rad * 0.13, self.rad * 0.74);
         lo + (st.clamp(-36.0, 36.0) + 36.0) / 72.0 * (hi - lo)
     }
 
-    fn at(&self, st: f32, rho: f32) -> Pos2 {
+    pub fn at(&self, st: f32, rho: f32) -> Pos2 {
         self.c + Vec2::angled(angle(st)) * rho
     }
 
-    fn on_spiral(&self, st: f32) -> Pos2 {
+    /// Where the voice at `st` stands.
+    pub fn on_spiral(&self, st: f32) -> Pos2 {
         self.at(st, self.rho(st))
     }
 }
@@ -57,6 +75,7 @@ fn dial(r: Rect, k: f32) -> Dial {
     Dial {
         c: pos2(r.center().x, top + rad * 0.3 + rad),
         rad,
+        rings: false,
     }
 }
 
@@ -532,22 +551,15 @@ impl Hand {
     }
 }
 
-/// The dial in `r` as the pointer reads it: its centre and radius.
-pub fn dial_of(r: Rect, k: f32) -> (Pos2, f32) {
-    let d = dial(r, k);
-    (d.c, d.rad)
+/// Classic's dial in `r` as the pointer reads it.
+pub fn dial_of(r: Rect, k: f32) -> Dial {
+    dial(r, k)
 }
 
-/// Where `st` semitones lies on the spiral of a dial at `c` of radius `rad`.
-pub fn point_of(c: Pos2, rad: f32, st: f32) -> Pos2 {
-    Dial { c, rad }.on_spiral(st)
-}
-
-/// The spiral's semitone under `p` (−36 … +36): the angle names the semitone in the octave,
+/// The dial's semitone under `p` (−36 … +36): the angle names the semitone in the octave,
 /// the distance from the centre the turn of the spiral nearest to it.
-pub fn semitone_at(c: Pos2, rad: f32, p: Pos2) -> f32 {
-    let d = Dial { c, rad };
-    let v = p - c;
+pub fn semitone_at(d: &Dial, p: Pos2) -> f32 {
+    let v = p - d.c;
     let a = cantus_dsp::math::atan2(v.y, v.x) + FRAC_PI_2;
     let class = (a / TAU * 12.0).round().rem_euclid(12.0);
     let dist = v.length();
@@ -568,19 +580,19 @@ pub fn semitone_at(c: Pos2, rad: f32, p: Pos2) -> f32 {
 /// Which hand a press at `p` takes: the hand whose jewel it is on (a jewel lies under the
 /// other hand's line when the two voices share a note in the octave), else the one whose
 /// line (centre to its jewel) passes nearer.
-pub fn hand_at(c: Pos2, rad: f32, spec: &EffectSpec, p: Pos2) -> Hand {
+pub fn hand_at(d: &Dial, spec: &EffectSpec, p: Pos2) -> Hand {
     let (pa, pb) = (spec.get("pa"), spec.get("pb"));
-    let jewel = |st: f32| (point_of(c, rad, st) - p).length();
-    let on = rad * 0.07;
+    let jewel = |st: f32| (d.on_spiral(st) - p).length();
+    let on = d.rad * 0.07;
     let (ja, jb) = (jewel(pa), jewel(pb));
     if ja.min(jb) <= on {
         return if jb < ja { Hand::Second } else { Hand::First };
     }
     let to = |st: f32| {
-        let tip = point_of(c, rad, st);
-        let seg = tip - c;
-        let t = ((p - c).dot(seg) / seg.length_sq().max(1e-6)).clamp(0.0, 1.0);
-        (c + seg * t - p).length()
+        let tip = d.on_spiral(st);
+        let seg = tip - d.c;
+        let t = ((p - d.c).dot(seg) / seg.length_sq().max(1e-6)).clamp(0.0, 1.0);
+        (d.c + seg * t - p).length()
     };
     if to(pb) < to(pa) {
         Hand::Second
@@ -593,9 +605,9 @@ pub fn hand_at(c: Pos2, rad: f32, spec: &EffectSpec, p: Pos2) -> Hand {
 /// the first voice, the slimmer hand the second, heard or not), and
 /// dragging turns it to the semitone under the pointer (`semitone_at`); a click puts the
 /// nearer hand where it falls. One drag, one step of undo (the cards' pills keep each
-/// voice's automation and MIDI learn).
-pub fn edit(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, r: Rect) {
-    let (c, rad) = dial_of(r, s.k);
+/// voice's automation and MIDI learn). The hand held or pointed at.
+pub fn edit(host: &mut dyn FxHost, ui: &mut egui::Ui, d: &Dial) -> Option<Hand> {
+    let (c, rad) = (d.c, d.rad);
     let plate = Rect::from_center_size(c, Vec2::splat(rad * 1.6));
     let id = ui.id().with("caelum-astrolabe");
     let resp = ui.interact(plate, id, egui::Sense::click_and_drag());
@@ -606,7 +618,7 @@ pub fn edit(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, r: Rect) {
             .or(resp.interact_pointer_pos())
             .filter(|p| inside(*p))
         {
-            let hand = hand_at(c, rad, host.spec(), p);
+            let hand = hand_at(d, host.spec(), p);
             ui.data_mut(|d| d.insert_temp(id, Some(hand)));
         }
     }
@@ -616,7 +628,7 @@ pub fn edit(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, r: Rect) {
         resp.interact_pointer_pos()
             .filter(|_| resp.is_pointer_button_down_on() || resp.clicked()),
     ) {
-        let st = semitone_at(c, rad, p);
+        let st = semitone_at(d, p);
         if host.spec().get(hand.key()) != st {
             host.set(hand.key(), st, Some("caelum-voice"));
         }
@@ -635,4 +647,9 @@ pub fn edit(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, r: Rect) {
             crate::kit::hint::Caps::NONE,
         );
     }
+    held.or_else(|| {
+        resp.hover_pos()
+            .filter(|p| inside(*p))
+            .map(|p| hand_at(d, host.spec(), p))
+    })
 }

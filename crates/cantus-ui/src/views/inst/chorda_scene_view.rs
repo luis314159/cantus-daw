@@ -24,6 +24,14 @@ use egui::{Align2, Pos2, Rect, Sense, Vec2};
 const BODY_W: f32 = 178.0;
 const FINISH_W: f32 = 132.0;
 const MICS_W: f32 = 132.0;
+/// The least the three take when the four stand in one row: their longest words whole
+/// (*Gran cola de concierto*, *Blanco lacado*, *Ver micrófonos*), a field's margins and its
+/// chevron, the key's margins.
+const BODY_LEAST: f32 = 144.0;
+const FINISH_LEAST: f32 = 106.0;
+const MICS_LEAST: f32 = 100.0;
+/// The least between two of the row.
+const GAP: f32 = 6.0;
 
 /// The room a spec draws: its stored room, or (an older song) the one its Room size drew
 /// (round 37's thresholds: a booth, a live room, a hall, a church when big and live).
@@ -145,7 +153,8 @@ pub struct Words {
     /// The microphones drawn (the *Show mics* key).
     pub mics: bool,
     hovered: Option<Picked>,
-    drag: Option<f32>,
+    /// The lid being dragged: where it was taken, and how far down the pointer has gone since.
+    drag: Option<(f32, f32)>,
 }
 
 /// `ui`'s style with `gap` between items, made once while `ui`'s stays the same.
@@ -275,6 +284,62 @@ pub fn scene_card(
     s: &Style,
     busy: Option<&str>,
 ) {
+    card(app, ui, track, spec, rect, s, busy, false);
+}
+
+/// [`scene_card`] with its four menus in one row (the music desk, r51): the piano and its
+/// finish give the room's chip the width its words need.
+pub fn scene_card_in_a_row(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    rect: Rect,
+    s: &Style,
+    busy: Option<&str>,
+) {
+    card(app, ui, track, spec, rect, s, busy, true);
+}
+
+/// The row's widths over a picture `d`, before scaling: the piano's, its finish's, *Show
+/// mics*', and the gap between any two, the room's chip `chip` wide. In one row they fill the
+/// picture, the gaps alike: the two fields give up what the chip needs, down to what their
+/// longest names take, then the key does (the letters' scale moves by steps, so on a window
+/// shrunk to the screen the row is up to a seventh wider for its picture); room to spare goes
+/// to the gaps, then to the fields.
+fn fields(d: Rect, s: &Style, chip: f32, in_a_row: bool) -> [f32; 4] {
+    if !in_a_row {
+        return [BODY_W, FINISH_W, MICS_W, GAP];
+    }
+    let room = (d.width() - chip) / s.k - 16.0;
+    let whole = BODY_W + FINISH_W + MICS_W;
+    let gap = ((room - whole) / 3.0).clamp(GAP, 12.0);
+    let spare = room - 3.0 * gap - whole;
+    if spare >= 0.0 {
+        return [BODY_W + spare * 0.6, FINISH_W + spare * 0.4, MICS_W, gap];
+    }
+    let (body, finish) = (BODY_W - BODY_LEAST, FINISH_W - FINISH_LEAST);
+    let part = (-spare / (body + finish)).min(1.0);
+    let more = (-spare - body - finish).max(0.0);
+    [
+        BODY_W - body * part,
+        FINISH_W - finish * part,
+        (MICS_W - more).max(MICS_LEAST),
+        gap,
+    ]
+}
+
+#[allow(clippy::too_many_arguments)]
+fn card(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    rect: Rect,
+    s: &Style,
+    busy: Option<&str>,
+    in_a_row: bool,
+) {
     let f = Function::Space;
     let sf = s.function(f);
     let display = (rect.height() / s.k - 24.0 - 1.0 - 6.0).max(40.0);
@@ -314,23 +379,28 @@ pub fn scene_card(
     // The lid: a click opens or closes it; a drag sets its angle (one undo step).
     let upright = look::of(spec).body == Body::Upright;
     let lid = spec.get("lid");
-    let mut set_lid = None;
+    let (mut set_lid, mut let_go) = (None, false);
     if resp.clicked() && over == Some(Picked::Lid) {
         set_lid = Some((if lid < 0.04 { 1.0 } else { 0.0 }, false));
         words.drag = None;
     } else {
         if resp.drag_started() && over == Some(Picked::Lid) {
-            words.drag = Some(lid);
+            words.drag = Some((lid, 0.0));
         }
-        if let Some(from) = words.drag {
+        if let Some((from, gone)) = words.drag {
             let dy = resp.drag_delta().y;
             if resp.dragged() && dy != 0.0 {
-                let next = scene.drag_lid(from, dy, upright);
-                words.drag = Some(next);
-                set_lid = Some((next, true));
+                // The whole way from where it was taken, never from what the last frame set:
+                // a stick holds the lid within 2 degrees of it, so a slow pull on a lid
+                // standing on one never got off it.
+                let gone = gone + dy;
+                words.drag = Some((from, gone));
+                let next = scene.drag_lid(from, gone, upright);
+                set_lid = (next != lid).then_some((next, true));
             }
             if resp.drag_stopped() || !resp.dragged() {
                 words.drag = None;
+                let_go = true;
             }
         }
     }
@@ -347,12 +417,21 @@ pub fn scene_card(
     if let Some((v, gesture)) = set_lid {
         app.set_inst_value(track, "lid", v, gesture);
     }
+    if let_go {
+        // The next drag of the lid, here or on its own control, is a step of its own.
+        app.end_gesture();
+    }
     let mut over: Over = ([Rect::NOTHING; 6], 0);
-    for r in pickers(app, ui, track, spec, d, &sf).into_iter().flatten() {
+    let (_, chip_w) = chip_words(app, ui, track, room, &sf);
+    let row = fields(d, &sf, chip_w, in_a_row);
+    for r in pickers(app, ui, track, spec, d, &sf, row)
+        .into_iter()
+        .flatten()
+    {
         push(&mut over, r);
     }
     let mut card = None;
-    if let Some(c) = room_chip(app, ui, track, room, d, &sf) {
+    if let Some(c) = room_chip(app, ui, track, room, d, &sf, row) {
         push(&mut over, c);
         if room_open(app, track) {
             card = room_popover(app, ui, track, room, d, c, &sf);
@@ -383,27 +462,21 @@ fn pickers(
     spec: &NativeSpec,
     d: Rect,
     s: &Style,
+    [body_w, finish_w, mics_w, gap]: [f32; 4],
 ) -> Option<[Rect; 2]> {
     let shown = look::of(spec);
     let pad = s.s(8.0);
     let row = Rect::from_min_size(
         Pos2::new(d.left() + pad, d.top() + pad),
-        Vec2::new(s.s(BODY_W + FINISH_W + 6.0), s.s(controls::ROW)),
+        Vec2::new(s.s(body_w + finish_w + gap), s.s(controls::ROW)),
     );
-    if row.right() > d.right() - pad - s.s(MICS_W + 8.0) || row.bottom() > d.bottom() - pad {
+    if row.right() > d.right() - pad - s.s(mics_w + 8.0) || row.bottom() > d.bottom() - pad {
         return None;
     }
-    let drawn = Some([
-        row,
-        Rect::from_min_size(
-            Pos2::new(d.right() - pad - s.s(MICS_W), row.top()),
-            Vec2::new(s.s(MICS_W), row.height()),
-        ),
-    ]);
     // One child for the whole row (each child Ui costs egui two allocations a frame): the
     // piano and its finish at the left, *Show mics* pushed to the right end.
     let full = Rect::from_min_max(row.min, Pos2::new(d.right() - pad, row.bottom()));
-    let st = spaced(app, track, ui, s.s(6.0));
+    let st = spaced(app, track, ui, s.s(gap));
     let mut child = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(full)
@@ -412,52 +485,52 @@ fn pickers(
     );
     let id = egui::Id::new(("chorda-look-body", track.0));
     let w = &app.inst.chorda.scenes[&track.0].1;
-    if let Some(at) = controls::field(&mut child, s, id, &w.body, &w.body_name, BODY_W) {
+    if let Some(at) = controls::field(&mut child, s, id, &w.body, &w.body_name, body_w) {
         let items: [_; 4] = std::array::from_fn(|i| {
             radio(
                 Src::Key(Body::ALL[i].label_key()),
                 Body::ALL[i] == shown.body,
             )
         });
-        if let Some(i) = controls::list(&mut child, s, id, at, BODY_W + 40.0, &items) {
+        if let Some(i) = controls::list(&mut child, s, id, at, body_w + 40.0, &items) {
             set(app, track, look::BODY_KEY, Body::ALL[i].key());
         }
     }
     let id = egui::Id::new(("chorda-look-finish", track.0));
     let w = &app.inst.chorda.scenes[&track.0].1;
-    if let Some(at) = controls::field(&mut child, s, id, &w.finish, &w.finish_name, FINISH_W) {
+    if let Some(at) = controls::field(&mut child, s, id, &w.finish, &w.finish_name, finish_w) {
         let items: [_; 5] = std::array::from_fn(|i| {
             radio(
                 Src::Key(Finish::ALL[i].label_key()),
                 Finish::ALL[i] == shown.finish,
             )
         });
-        if let Some(i) = controls::list(&mut child, s, id, at, FINISH_W + 40.0, &items) {
+        if let Some(i) = controls::list(&mut child, s, id, at, finish_w + 40.0, &items) {
             set(app, track, look::FINISH_KEY, Finish::ALL[i].key());
         }
     }
-    let mics_left = d.right() - pad - s.s(MICS_W);
+    let mics_left = d.right() - pad - s.s(mics_w);
     let at = child.cursor().min.x;
     if mics_left > at {
-        child.add_space(mics_left - at - child.spacing().item_spacing.x);
+        // The cursor stands past the row's own gap already.
+        child.add_space(mics_left - at);
     }
     let w = &app.inst.chorda.scenes[&track.0].1;
     let on = w.mics;
-    if controls::key(
+    let mics = controls::key(
         &mut child,
         s,
         Src::Str(&w.mics_label),
         &w.mics_hint,
-        MICS_W,
+        mics_w,
         on,
-    )
-    .clicked()
-    {
+    );
+    if mics.clicked() {
         if let Some((_, w)) = app.inst.chorda.scenes.get_mut(&track.0) {
             w.mics = !on;
         }
     }
-    drawn
+    Some([row, mics.rect])
 }
 
 /// Keep `v` in egui's memory under `id` — written only when it changed (each write boxes
@@ -533,21 +606,16 @@ pub fn set_room_open(app: &mut CantusApp, track: TrackId, open: bool) {
     w.room_open = open;
 }
 
-/// The room's chip by *Show mics* (round 40 polish, the owner: the card covered the piano):
-/// the room's glyph, *Room* and the room's name, a chevron — Chorda's own field, its open
-/// state lit; a click opens the room card under it as a popover (picture only, as before).
-/// Under *Show mics* when the row has no room for it beside. Returns its rect, if drawn.
-fn room_chip(
+/// How wide the word *Room* is on the room's chip, and the whole chip with the room's name.
+fn chip_words(
     app: &mut CantusApp,
-    ui: &mut egui::Ui,
+    ui: &egui::Ui,
     track: TrackId,
     room: Room,
-    d: Rect,
     s: &Style,
-) -> Option<Rect> {
+) -> (f32, f32) {
     use crate::views::inst::inst_mixer::ui as iu;
-    use crate::views::mixer::look::{Pal, W};
-    let pad = s.s(8.0);
+    use crate::views::mixer::look::W;
     let now = room_kind(room);
     let at = RoomKind::ALL.iter().position(|k| *k == now).unwrap_or(0);
     let w = &app.inst.chorda.scenes[&track.0].1;
@@ -562,19 +630,40 @@ fn room_chip(
             (lw, vw)
         }
     };
-    let w = &app.inst.chorda.scenes[&track.0].1;
     let cw = s.s(10.0 + 14.0 + 7.0) + lw + s.s(6.0) + vw + s.s(8.0 + 9.0 + 10.0);
+    (lw, cw)
+}
+
+/// The room's chip by *Show mics* (round 40 polish, the owner: the card covered the piano):
+/// the room's glyph, *Room* and the room's name, a chevron — Chorda's own field, its open
+/// state lit; a click opens the room card under it as a popover (picture only, as before).
+/// Under *Show mics* when the row has no room for it beside. Returns its rect, if drawn.
+fn room_chip(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    room: Room,
+    d: Rect,
+    s: &Style,
+    [body_w, finish_w, mics_w, gap]: [f32; 4],
+) -> Option<Rect> {
+    use crate::views::mixer::look::{Pal, W};
+    let pad = s.s(8.0);
+    let now = room_kind(room);
+    let at = RoomKind::ALL.iter().position(|k| *k == now).unwrap_or(0);
+    let (lw, cw) = chip_words(app, ui, track, room, s);
+    let w = &app.inst.chorda.scenes[&track.0].1;
     let h = s.s(controls::ROW);
     let mics = Rect::from_min_size(
-        Pos2::new(d.right() - pad - s.s(MICS_W), d.top() + pad),
-        Vec2::new(s.s(MICS_W), h),
+        Pos2::new(d.right() - pad - s.s(mics_w), d.top() + pad),
+        Vec2::new(s.s(mics_w), h),
     );
-    let row_right = d.left() + pad + s.s(BODY_W + FINISH_W + 6.0);
+    let row_right = d.left() + pad + s.s(body_w + finish_w + gap);
     let beside = Rect::from_min_size(
-        Pos2::new(mics.left() - s.s(10.0) - cw, mics.top()),
+        Pos2::new(mics.left() - s.s(gap) - cw, mics.top()),
         Vec2::new(cw, h),
     );
-    let chip = if beside.left() >= row_right + s.s(6.0) {
+    let chip = if beside.left() >= row_right + s.s(gap) - 0.5 {
         beside
     } else {
         Rect::from_min_size(

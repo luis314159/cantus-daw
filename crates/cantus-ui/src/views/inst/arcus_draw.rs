@@ -62,12 +62,14 @@ pub mod probe {
     thread_local! {
         static ON: RefCell<bool> = const { RefCell::new(false) };
         static ARMS: RefCell<Vec<Arm>> = const { RefCell::new(Vec::new()) };
+        static POSED: RefCell<[usize; 2]> = const { RefCell::new([0; 2]) };
     }
 
     /// Start (or stop) recording the arms drawn on this thread; clears what was kept.
     pub fn record(on: bool) {
         ON.with(|o| *o.borrow_mut() = on);
         ARMS.with(|a| a.borrow_mut().clear());
+        POSED.with(|p| *p.borrow_mut() = [0; 2]);
     }
 
     pub fn on() -> bool {
@@ -80,6 +82,19 @@ pub mod probe {
             v.retain(|x| !(x.who == a.who && x.side == a.side));
             v.push(a);
         });
+    }
+
+    /// A realistic figure's arm `side` had its corners posed and lit anew.
+    pub(super) fn count_posed(side: usize) {
+        if on() {
+            POSED.with(|p| p.borrow_mut()[side.min(1)] += 1);
+        }
+    }
+
+    /// How many times each arm (left, right) was posed and lit anew since recording began: the
+    /// realistic figures' first cost.
+    pub fn posed() -> [usize; 2] {
+        POSED.with(|p| *p.borrow())
     }
 
     /// The arms drawn since recording began (the last of each figure and side).
@@ -178,16 +193,45 @@ pub fn now(fs: &ArcusSettings, tele: &cantus_engine::Telemetry) -> Now {
 }
 
 /// A drag in `r`: across, the contact (× 0.7 at the left — the bridge's side — … × 1.4 at
-/// the right), up and down, the force (× 0.5 … × 2).
-fn drag(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, r: Rect, salt: &str) {
+/// the right), up and down, the force (× 0.5 … × 2). `click`: a click alone moves them too
+/// (Classic's); without, only a pointer that has moved ([`moved`]).
+pub(super) fn drag(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    r: Rect,
+    salt: &str,
+    click: bool,
+) -> egui::Response {
     let id = egui::Id::new(("arcus-drag", salt, track.0));
     let resp = ui.interact(r, id, Sense::click_and_drag());
-    if resp.dragged() || resp.clicked() {
+    let on = if click {
+        resp.dragged() || resp.clicked()
+    } else {
+        moved(ui, &resp)
+    };
+    if on {
         if let Some(p) = resp.interact_pointer_pos() {
             let ux = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
             let uy = ((r.bottom() - p.y) / r.height()).clamp(0.0, 1.0);
-            app.set_inst_value(track, "bow.pos", 0.7 * 2f32.powf(ux), true);
-            app.set_inst_value(track, "bow.force", 0.5 * 4f32.powf(uy), true);
+            // r51:faces7 — one command for the two, so the whole drag is one undo step (two
+            // merge keys in turn never merged: a step a frame).
+            let set = |key: &str, value: f32| cantus_core::Command::SetInstrumentValue {
+                track,
+                key: key.to_string(),
+                value,
+            };
+            let cmd = cantus_core::Command::Batch {
+                label_key: "cmd.set_instrument_value".into(),
+                commands: vec![
+                    set("bow.pos", 0.7 * 2f32.powf(ux)),
+                    set("bow.force", 0.5 * 4f32.powf(uy)),
+                ],
+            };
+            app.exec_merging(
+                cmd,
+                cantus_core::MergeKey::of(&("inst", track.0, "arcus.bow")),
+            );
         }
     }
     if resp.drag_stopped() || resp.clicked() {
@@ -197,7 +241,17 @@ fn drag(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, r: Rect, salt: &
         ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
     }
     // r43:arcus-ship — the help line says what the drag does (ADR 0109).
-    crate::views::hint::said_with(resp, || crate::i18n::t("arcus.picture.hint"));
+    crate::views::hint::said_with(resp, || crate::i18n::t("arcus.picture.hint"))
+}
+
+/// r51:faces7 — whether `resp` is dragged by a pointer that has really moved since its press:
+/// a click is none, nor the button held down in place (egui calls that a drag after a while).
+pub(super) fn moved(ui: &egui::Ui, resp: &egui::Response) -> bool {
+    resp.dragged()
+        && ui.input(|i| {
+            let p = &i.pointer;
+            p.delta() != egui::Vec2::ZERO || p.press_origin() != p.interact_pos()
+        })
 }
 
 /// Which of the scene's instruments `fs` plays.
@@ -255,7 +309,21 @@ pub fn picture(
     d: Rect,
     s: &Style,
 ) {
-    drag(app, ui, track, d.shrink(s.s(4.0)), "picture");
+    drag(app, ui, track, d.shrink(s.s(4.0)), "picture", true);
+    paint(app, ui, track, fs, tele, d, s);
+}
+
+/// [`picture`] without its drag (the new face has its own rule for it).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn paint(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    fs: &ArcusSettings,
+    tele: &cantus_engine::Telemetry,
+    d: Rect,
+    s: &Style,
+) {
     let n = now(fs, tele);
     // What holds it and whether the finger shows: this machine's preferences. // r42:arcus-upper
     let (holder, stop) = (app.settings.arcus_holder, app.settings.arcus_stop); // r42:arcus-upper
@@ -406,7 +474,7 @@ pub fn schelleng(
         pos2(inner.left() + s.s(46.0), inner.top() + s.s(4.0)),
         pos2(inner.right() - s.s(4.0), inner.bottom() - s.s(14.0)),
     );
-    drag(app, ui, track, dia, "diagram");
+    drag(app, ui, track, dia, "diagram", true);
     let n = now(fs, tele);
     let ink = s.t.text;
     let dim = s.t.text_dim;

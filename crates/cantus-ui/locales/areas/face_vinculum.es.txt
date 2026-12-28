@@ -1,0 +1,20 @@
+# Round 51's Vinculum face (docs/round51/faces7.md).
+face.vinculum.new = La consola
+face.vinculum.own.0 = Propios del VCA
+face.vinculum.own.1 = Propio del óptico
+face.vinculum.own.2 = Propios del mu variable
+face.vinculum.element.0 = El elemento de ganancia · VCA
+face.vinculum.element.1 = El elemento de ganancia · Óptico
+face.vinculum.element.2 = El elemento de ganancia · Mu variable
+face.vinculum.time.0 = 0.2 ms · 0.3 s
+face.vinculum.time.1 = 0.2 ms · 0.8 s
+face.vinculum.time.2 = 0.4 ms · 2 s
+face.vinculum.time.3 = 0.8 ms · 5 s
+face.vinculum.time.4 = Programa · 2–10 s
+face.vinculum.time.5 = Programa · 0.3–15 s
+face.vinculum.thr_tip = Donde el compresor empieza a trabajar: más bajo aprieta más. El óptico y el mu variable escuchan su salida, así que el suyo es un nivel de salida. La pantalla lo marca al pie de la curva.
+face.vinculum.makeup_tip = Ganancia sobre el sonido comprimido, para devolver el nivel que quitó la reducción.
+face.vinculum.colour_tip = Armónicos impares de las válvulas, más cuanto más trabajan. En 0 % no añaden nada.
+face.vinculum.hpf_tip = Quita los graves de lo que oye el detector, para que un bombo o un bajo no apriete toda la mezcla. El sonido los conserva.
+face.vinculum.mix_tip = De seco a comprimido: por debajo de 100 % el sonido intacto suena a su lado (compresión en paralelo) y la curva se dobla de vuelta.
+face.vinculum.out_tip = El nivel de todo lo que sale, seco y comprimido.

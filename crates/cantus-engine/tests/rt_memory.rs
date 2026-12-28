@@ -1413,6 +1413,12 @@ fn low_latency_monitoring_never_allocates() {
     for s in [s0, s1] {
         let eq = eq_slot(&mut p, &[("mode", 2.0), ("b0.used", 1.0), ("b0.gain", 3.0)]);
         p.strip_mut(s).unwrap().effects.push(eq);
+        // Ten to a chain: every one it turns off is named, past the eight it kept once.
+        while p.strip(s).unwrap().effects.len() < 10 {
+            let mut lim = p.make_effect(EffectKind::Limiter);
+            lim.spec.set("look", 5.0).unwrap();
+            p.strip_mut(s).unwrap().effects.push(lim);
+        }
     }
     let mut lim = p.make_effect(EffectKind::Limiter);
     lim.spec.set("look", 5.0).unwrap();

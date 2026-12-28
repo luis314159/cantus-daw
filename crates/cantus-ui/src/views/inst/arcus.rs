@@ -24,6 +24,10 @@ mod presets;
 #[path = "arcus_upper_presets.rs"] // r42:arcus-upper
 mod upper_presets; // r42:arcus-upper
 
+// r51:faces7 — the bow, the Play view's face (the approved board).
+#[path = "arcus_front.rs"]
+pub mod front;
+
 pub use draw::hand; // r42:arcus-upper
 pub use draw::picture_for_tests;
 pub use draw::probe; // r42:arcus-polish
@@ -634,5 +638,7 @@ pub fn demo_feed(app: &mut CantusApp) {
     t[tel::STICK] = 1.0;
     t[tel::FMIN] = 0.5;
     t[tel::FMAX] = 2.1;
+    t[tel::ASKED] = 0.6;
+    t[tel::CONTACT] = 1.0;
     app.inst.injected = Some(t);
 }

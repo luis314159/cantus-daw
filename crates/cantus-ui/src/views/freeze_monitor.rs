@@ -6,7 +6,8 @@
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::text::Src;
-use cantus_core::EffectId;
+use cantus_core::{EffectId, StripId};
+use cantus_engine::InsertSet;
 use egui::Ui;
 
 /// The limits offered, ms: Tonus (2.7 ms) stays at every one of them.
@@ -31,27 +32,61 @@ fn set_limit(app: &mut CantusApp, ms: f32) {
     crate::freeze::apply_low_latency(app);
 }
 
-/// The name of an insert the engine names by id: its plug-in's or its kind's.
-fn effect_name(app: &CantusApp, id: EffectId) -> Option<String> {
-    let (_, slot) = app.project().all_effects().find(|(_, e)| e.id == id)?;
-    Some(match slot.spec.external.as_deref() {
-        Some(p) => p.name.clone(),
-        None => t(slot.spec.kind.name_key()),
-    })
+/// The names a line gives before "and 3 more"; its tip gives them all.
+const NAMES_SHOWN: usize = 8;
+
+/// The inserts of `strip` (or the master) low-latency monitoring bypasses now, by their places
+/// in its chain.
+fn off_of(app: &CantusApp, strip: StripId) -> InsertSet {
+    let m = app.engine.meters();
+    if strip.is_master() {
+        return m.master_ll_off;
+    }
+    app.project()
+        .strip_index(strip)
+        .and_then(|i| m.strip_ll_off.get(i).copied())
+        .unwrap_or_default()
 }
 
-/// "Aequalis, Culmen": the inserts low-latency monitoring bypasses now (empty: none) —
-/// "and 3 more" past the names the engine keeps (review 1).
+/// Whether low-latency monitoring bypasses the insert `effect` of `strip` now.
+pub fn turned_off(app: &CantusApp, strip: StripId, effect: EffectId) -> bool {
+    let off = off_of(app, strip);
+    app.project()
+        .effects_of(strip)
+        .and_then(|chain| chain.iter().position(|e| e.id == effect))
+        .is_some_and(|place| off.has(place))
+}
+
+/// The name of every insert low-latency monitoring bypasses now: its plug-in's or its kind's,
+/// the strips' in their order and then the master's.
+pub fn bypassed_names(app: &CantusApp) -> Vec<String> {
+    if app.engine.stats().low_latency.off_count == 0 {
+        return Vec::new();
+    }
+    let p = app.project();
+    let hosts = p.strips.iter().map(|s| (s.id, &s.effects));
+    hosts
+        .chain([(StripId::MASTER, &p.master.effects)])
+        .flat_map(|(strip, chain)| {
+            let off = off_of(app, strip);
+            chain
+                .iter()
+                .enumerate()
+                .filter(move |(place, _)| off.has(*place))
+        })
+        .map(|(_, slot)| match slot.spec.external.as_deref() {
+            Some(p) => p.name.clone(),
+            None => t(slot.spec.kind.name_key()),
+        })
+        .collect()
+}
+
+/// "Aequalis, Culmen": the inserts low-latency monitoring bypasses now (empty: none), on one
+/// line — "and 3 more" past the first eight.
 pub fn bypassed(app: &CantusApp) -> String {
-    let ll = app.engine.stats().low_latency;
-    let names = ll
-        .off
-        .iter()
-        .take(ll.off_count as usize)
-        .filter_map(|id| effect_name(app, EffectId(*id)))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let more = (ll.off_total as usize).saturating_sub(ll.off_count as usize);
+    let all = bypassed_names(app);
+    let names = all[..all.len().min(NAMES_SHOWN)].join(", ");
+    let more = all.len().saturating_sub(NAMES_SHOWN);
     if more > 0 {
         tf("freeze.ll.more", &[("names", &names), ("n", &more)])
     } else {
@@ -155,9 +190,14 @@ pub fn popover_rows(app: &mut CantusApp, ui: &mut Ui, control_w: f32) {
         } else {
             tf("freeze.ll.without", &[("names", &off)])
         };
+        // The line gives the first names; its tip, every one.
+        let tip = match bypassed_names(app).join(", ") {
+            all if all.is_empty() => text.clone(),
+            all => tf("freeze.ll.without", &[("names", &all)]),
+        };
         ui.horizontal(|ui| {
             super::record_options::label(ui, "freeze.ll.now", &s);
-            let _ = crate::kit::widgets::readout(ui, &text, false, &text, control_w);
+            let _ = crate::kit::widgets::readout(ui, &text, false, &tip, control_w);
         });
         if let Some(ms) = monitored_ms(app) {
             let rt = tf("freeze.ll.round_trip", &[("ms", &format!("{ms:.1}"))]);

@@ -308,6 +308,9 @@ fn context(dark: bool) -> egui::Context {
 /// The app with `demo`'s editor open and fed.
 fn app_with(demo: &str, what: What) -> CantusApp {
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
+    if matches!(what, What::Inst(InstrumentKind::Chorda)) {
+        app.samples.content_root = Some(chorda_content("empty"));
+    }
     app.demo_editor(demo);
     match what {
         What::Fx(kind) => views::fx::demo_feed(&mut app, kind),
@@ -341,6 +344,68 @@ fn app_with(demo: &str, what: What) -> CantusApp {
     }
     app.fx.pos = Some(egui::pos2(0.0, 0.0));
     app
+}
+
+/// r51:faces7 — Chorda's content folder for a shot: a new one of its own, so what the list
+/// says is on disk is the shot's, never this machine's.
+fn chorda_content(name: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cantus-shoot-skins-{name}"));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).expect("a content folder");
+    root
+}
+
+/// r51:faces7 — the Salamander as if it had been downloaded (its receipt; one short sample
+/// in place of its hundreds), and chosen in the list.
+fn chorda_recorded(app: &mut CantusApp, track: cantus_core::TrackId) {
+    use cantus_core::inst::chorda_source::{RecordedPiano, SourceChoice};
+    const PACK: &str = "salamander-grand-piano";
+    let root = chorda_content("recorded");
+    let manifest = app.samples.content().manifest().clone();
+    let pack = manifest.pack(PACK).expect("in the manifest").clone();
+    let dir = root.join(PACK);
+    std::fs::create_dir_all(&dir).expect("the pack's folder");
+    let wav = hound::WavSpec {
+        channels: 2,
+        sample_rate: 48_000,
+        bits_per_sample: 24,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut w = hound::WavWriter::create(dir.join("c4.wav"), wav).expect("a sample");
+    for i in 0..48_000 {
+        let v = (i as f32 * 261.63 / 48_000.0 * std::f32::consts::TAU).sin() * 0.3;
+        for _ in 0..2 {
+            w.write_sample((v * 8_388_607.0) as i32).expect("a sample");
+        }
+    }
+    w.finalize().expect("a sample");
+    let sfz = "<region> sample=c4.wav lokey=0 hikey=127 pitch_keycenter=60\n";
+    for i in &pack.instruments {
+        std::fs::write(dir.join(&i.file), sfz).expect("its instrument");
+    }
+    let receipt = cantus_content::Receipt {
+        id: pack.id.clone(),
+        version: pack.version,
+        name: pack.name.clone(),
+        licence: pack.licence.clone(),
+        licence_url: pack.licence_url.clone(),
+        licence_file: pack.licence_file.clone(),
+        credits: pack.credits.clone(),
+        attribution: pack.attribution.clone(),
+        instruments: pack.instruments.clone(),
+        installed_at: 0,
+        files: 2,
+        bytes: pack.installed_size,
+    };
+    let text = serde_json::to_string(&receipt).expect("a receipt");
+    std::fs::write(dir.join(cantus_content::install::RECEIPT), text).expect("a receipt");
+    app.samples
+        .set_content(cantus_content::Manager::new(root, manifest));
+    let piano = SourceChoice::Recorded(RecordedPiano {
+        pack: PACK.into(),
+        instrument: "grand".into(),
+    });
+    assert!(app.chorda_switch(track, &piano), "the Salamander plays");
 }
 
 /// The editor's size at scale `k`, and set the scale where its shell keeps it.
@@ -420,6 +485,16 @@ fn shoot_unit(
             views::fx::demo_feed(&mut app, kind);
         }
     }
+    // r51:faces7 — the unit bypassed on its strip: `bypassed` anywhere in the tag.
+    if let (Some((strip, effect, _)), true) =
+        (app.fx.open, tag.is_some_and(|t| t.contains("bypassed")))
+    {
+        app.exec(cantus_core::Command::SetEffectBypass {
+            strip,
+            effect,
+            bypass: true,
+        });
+    }
     // r51:faces4 — Fractus's lanes with another lane's module open: `--tag lane<N>`.
     if let (What::Fx(EffectKind::Glitch), Some(n)) = (
         what,
@@ -427,6 +502,53 @@ fn shoot_unit(
             .and_then(|n| n.parse::<usize>().ok()),
     ) {
         views::fx::fractus::pick_lane(&mut app, n, None);
+    }
+    // r51:faces7 — Cedo in a body of the user's choosing: `--tag locomotive…`,
+    // `--tag exhibition…` (what follows the name says the state shot).
+    if let (What::Fx(EffectKind::Ducker), Some(t)) = (what, tag) {
+        if let Some(id) = ["locomotive", "exhibition"]
+            .iter()
+            .find(|c| t.starts_with(**c))
+        {
+            skin::set_colourway("cedo", id);
+        }
+    }
+    // r51:faces7 — Vinculum in another faceplate: `--tag broadcast…`, `--tag steel…`.
+    if let (What::Fx(EffectKind::BusCompressor), Some(t)) = (what, tag) {
+        if let Some(id) = ["broadcast", "steel"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("vinculum", id);
+        }
+    }
+    // r51:faces7 — Vetus in its other finishes and with its other object: `--tag sleeve…`,
+    // `--tag walnut…`, `--tag record…`; `record` anywhere in the tag turns the record on,
+    // `classic` the face before it, `beside` the names on their curves.
+    if let (What::Fx(EffectKind::LoFi), Some(t)) = (what, tag) {
+        if let Some(id) = ["sleeve", "walnut"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("vetus", id);
+        }
+        if t.contains("record") {
+            views::fx::unit_view::set_view("vetus", "record");
+        }
+        if t.contains("classic") {
+            views::fx::unit_view::set_view("vetus.face", "classic");
+        }
+        if t.contains("beside") {
+            let mut look = app.settings.look.clone();
+            look.display_tags = views::owner_look::TagPlace::Beside;
+            views::owner_look::set(&mut app, look);
+        }
+    }
+    // r51:faces7 — Caelum in its other two instruments: `--tag dawn…`, `--tag aurora…`.
+    if let (What::Fx(EffectKind::Shimmer), Some(t)) = (what, tag) {
+        if let Some(id) = ["dawn", "aurora"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("caelum", id);
+        }
+    }
+    // r51:faces7 — Arca in its other two enamels: `--tag graphite…`, `--tag oxblood…`.
+    if let (What::Fx(EffectKind::Amp), Some(t)) = (what, tag) {
+        if let Some(id) = ["graphite", "oxblood"].iter().find(|c| t.starts_with(**c)) {
+            skin::set_colourway("arca", id);
+        }
     }
     // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
     if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
@@ -448,9 +570,74 @@ fn shoot_unit(
             views::fx::unit_view::set_view("pulsus", views::fx::unit_view::face::CLASSIC);
         }
     }
+    // r51:faces7 — Chorda's desk (`--tag upright`, `white`, `mics`, `recorded`, `classic`,
+    // several in one word: `white-mics`): the piano's body and finish, its microphones in
+    // the picture, the Salamander on disk and playing, and the face before it.
+    if let (What::Inst(InstrumentKind::Chorda), Some(tag), Some(t)) = (what, tag, app.inst.open) {
+        use cantus_core::inst::chorda_look::{BODY_KEY, FINISH_KEY};
+        if tag.contains("upright") {
+            app.set_inst_text(t, BODY_KEY, Some("upright".into()));
+        }
+        if tag.contains("white") {
+            app.set_inst_text(t, FINISH_KEY, Some("white".into()));
+        }
+        if tag.contains("mics") {
+            app.inst.chorda.show_mics(t, true);
+        }
+        if tag.contains("recorded") {
+            chorda_recorded(&mut app, t);
+        }
+        if tag.contains("soft") {
+            // The soft pedal's foot three quarters down (controller 67).
+            if let Some(told) = &mut app.inst.injected {
+                told[cantus_engine::inst::chorda::tel::SOFT] = 0.75;
+            }
+        }
+        if tag.contains("classic") {
+            views::fx::unit_view::set_view("chorda", views::fx::unit_view::face::CLASSIC);
+        }
+    }
     // r51:faces5 — Modulus with the matrix in the graph's place (`--tag grid`).
     if let (What::Inst(InstrumentKind::Fm), Some("grid")) = (what, tag) {
         app.inst.fm.matrix_view = true;
+    }
+    // r51:faces7 — Arcus's bow (`--tag bass`, `violin`, `viola`, `pizz`, `trem`, `rest`,
+    // `woman`, `classic`, several in one word: `violin-woman`). The demo's note is the
+    // cello's bowed A3: another instrument or another way to play is shot at rest, and
+    // `stroke` has a tremolo's light stroke in its place.
+    if let (What::Inst(InstrumentKind::BowedString), Some(tag), Some(t)) =
+        (what, tag, app.inst.open)
+    {
+        use cantus_dsp::arcus::tel;
+        for (word, key, value) in [
+            ("bass", "inst", 1.0),
+            ("violin", "inst", 2.0),
+            ("viola", "inst", 3.0),
+            ("pizz", "tech", 1.0),
+            ("trem", "tech", 2.0),
+        ] {
+            if tag.split('-').any(|w| w == word) {
+                app.set_inst_value(t, key, value, false);
+                app.inst.injected = None;
+            }
+        }
+        if tag.contains("rest") {
+            app.inst.injected = None;
+        }
+        if tag.contains("stroke") {
+            app.set_inst_value(t, "tech", 2.0, false);
+            views::inst::arcus::demo_feed(&mut app);
+            if let Some(told) = &mut app.inst.injected {
+                told[tel::FORCE] = 0.3 * told[tel::FMIN];
+            }
+        }
+        if tag.contains("woman") {
+            use cantus_ui::scene::bowed_hold::{Hold, Holder};
+            app.settings.arcus_holder = Holder::of(Hold::Woman);
+        }
+        if tag.contains("classic") {
+            views::fx::unit_view::set_view("arcus", views::fx::unit_view::face::CLASSIC);
+        }
     }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
@@ -480,7 +667,19 @@ fn shoot_unit(
             egui::Rect::from_min_size(egui::Pos2::ZERO, size),
         );
     }
-    shoot(&ctx, size, 1.0, 8, Some(&path), |ui| {
+    const FRAMES: usize = 8;
+    let mut drawn = 0;
+    shoot(&ctx, size, 1.0, FRAMES, Some(&path), |ui| {
+        // r51:faces7 — Vinculum's history ends while the programme still plays. The reading
+        // injected is one block's and never changes, and the raster's quarter-second frames
+        // each added it three times (0.1 s at 30 points a second): the trace ended flat for
+        // 0.7 s. The frame kept is fed afresh and lasts one point, that block's own.
+        if let (What::Fx(kind @ EffectKind::BusCompressor), true) = (what, drawn + 1 >= FRAMES) {
+            views::fx::demo_feed(&mut app, kind);
+            ui.ctx()
+                .input_mut(|i| i.stable_dt = 1.0 / views::fx::vinculum::RATE);
+        }
+        drawn += 1;
         draw(&mut app, ui, what)
     });
     skin::set_enabled(true);

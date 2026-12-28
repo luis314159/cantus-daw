@@ -25,7 +25,9 @@ fn ctx() -> egui::Context {
     ctx
 }
 
-fn open() -> (CantusApp, egui::Vec2) {
+/// Its editor open on `face` (round 51: the astrolabe's face, or Classic).
+fn open(face: &str) -> (CantusApp, egui::Vec2) {
+    views::fx::unit_view::set_view("caelum", face);
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor("caelum");
@@ -35,6 +37,9 @@ fn open() -> (CantusApp, egui::Vec2) {
     settle(&mut app, size);
     (app, size)
 }
+
+/// Both faces keep the instruments' promises.
+const FACES: [&str; 2] = ["astrolabe", "classic"];
 
 /// A few quiet frames in a context of their own: the window's rects are known after.
 fn settle(app: &mut CantusApp, size: egui::Vec2) {
@@ -124,7 +129,11 @@ fn voice(app: &CantusApp, st: f32) -> Pos2 {
 #[test]
 fn the_alidade_and_the_slimmer_hand_turn_the_voices_each_drag_one_undo_step() {
     let _theme_turn = theme_turn();
-    let (mut app, size) = open();
+    FACES.into_iter().for_each(alidade_and_hand);
+}
+
+fn alidade_and_hand(face: &str) {
+    let (mut app, size) = open(face);
     assert_eq!((value(&app, "pa"), value(&app, "pb")), (12.0, 7.0));
     // The alidade from its jewel (+12) to the spiral's +19 (a fifth, an octave up).
     let (from, to) = (voice(&app, 12.0), voice(&app, 19.0));
@@ -161,7 +170,11 @@ fn the_alidade_and_the_slimmer_hand_turn_the_voices_each_drag_one_undo_step() {
 #[test]
 fn the_decay_rack_follows_a_drag_and_takes_none_while_infinite() {
     let _theme_turn = theme_turn();
-    let (mut app, size) = open();
+    FACES.into_iter().for_each(decay_rack);
+}
+
+fn decay_rack(face: &str) {
+    let (mut app, size) = open(face);
     assert_eq!(value(&app, "decay"), 6.5, "Octave shimmer's 6.5 s");
     let (rack, y) = app.fx.caelum.decay_rack(6.5).expect("the rack is drawn");
     let (_, y12) = app.fx.caelum.decay_rack(12.0).unwrap();
@@ -195,7 +208,11 @@ fn the_decay_rack_follows_a_drag_and_takes_none_while_infinite() {
 #[test]
 fn the_sustain_rider_follows_a_drag_one_undo_step() {
     let _theme_turn = theme_turn();
-    let (mut app, size) = open();
+    FACES.into_iter().for_each(sustain_rider);
+}
+
+fn sustain_rider(face: &str) {
+    let (mut app, size) = open(face);
     assert_eq!(value(&app, "isus"), 1.0, "infinite means infinite");
     let (gauge, from) = app
         .fx
