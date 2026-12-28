@@ -1001,6 +1001,32 @@ fn wires_move_the_jazz_snare_and_nothing_else() {
             "vel {vel}: bounded"
         );
     }
+    // Looser, a soft stroke's wires are heard at once and stay a real snare's (the study's bar
+    // of 2026-12-28): 25–130 ms after the strike the octave 2–4 kHz rises 5 dB or more, 4–8 kHz
+    // 2 dB or more, and no octave rises over 12.
+    let octave = |x: &[f32], lo: f64| -> f64 {
+        const FFT: usize = 8_192;
+        let (a, n) = (1_200, 5_040);
+        let (mut re, mut im) = (vec![0.0f32; FFT], vec![0.0f32; FFT]);
+        for i in 0..n {
+            let w = (std::f32::consts::PI * (i as f32 + 0.5) / n as f32).sin();
+            re[i] = x[a + i] * w * w;
+        }
+        crate::spectrum::fft(&mut re, &mut im);
+        (1..FFT / 2)
+            .filter(|&k| {
+                let f = k as f64 * f64::from(SR) / FFT as f64;
+                f >= lo && f < 2.0 * lo
+            })
+            .map(|k| f64::from(re[k]).powi(2) + f64::from(im[k]).powi(2))
+            .sum()
+    };
+    let (one, two) = (play(21, 45.0, 1.0), play(21, 45.0, 2.0));
+    let rise = [500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0]
+        .map(|lo| 10.0 * (octave(&two, lo) / octave(&one, lo)).log10());
+    println!("loose wires, soft: {rise:.1?} dB an octave from 500 Hz");
+    assert!(rise[2] >= 5.0 && rise[3] >= 2.0, "{rise:.1?}");
+    assert!(rise.iter().all(|r| *r <= 12.0), "{rise:.1?}");
     // Tighter: a soft stroke loses its buzz before a hard one.
     let lost = |vel: f32| {
         10.0 * crate::math::log10(highs(&play(21, vel, 0.5)) / highs(&play(21, vel, 1.0)))

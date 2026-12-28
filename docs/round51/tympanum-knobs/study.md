@@ -409,3 +409,25 @@ own deviation at 0 (dB, mean of the octaves 250 Hz-8 kHz):
 
 The page (`escucha-tympanum-spread2.html`) holds the two that pass; the four that fail were told to
 him as changes too small to hear.
+
+## Wires on a soft stroke (written 2026-12-28, before any build)
+
+His ear: on a soft stroke Wires is barely heard, not natural, and its top should be stronger; on a
+hard one it is clearly heard and its top stays. Today's looser law is one for every strength, +2 dB
+of the wires and a slower buzz: on a soft stroke that is mostly a longer hiss.
+
+**The law.** Under velocity 90 (wholly from 45 down) the looser half leans towards the other real
+snare we have measured, VSCO 2's, whose wires add 6.7 dB more than the jazz snare's at 2-4 kHz, 1 less at
+4-8 and 6 less at 8-16 (`wires-transfer.json`, `v3`), plus 3 dB of all of them (fitted). A real,
+wirier snare, instead of more of the same hiss. Hard strokes and everything at 1 and under keep
+their bits.
+
+**The bar.**
+1. Soft (velocity 45), 25-130 ms, Wires 2 against 1: 2-4 kHz rises >= 5 dB, 4-8 kHz >= 2 dB, no octave
+   over 12 dB.
+2. At velocity 100 and over, and at every strength with Wires at 1 or less: the same bits as before.
+3. His ear, on soft strokes, with 1 and 2 passed.
+
+**First build: fails condition 1's ceiling.** 25-130 ms at velocity 45, octaves from 500 Hz: +5.0, +5.6,
+**+14.7**, +9.0, +6.3 dB (the ceiling is 12). The slower buzz already adds about 4 dB there. The
+fitted 3 dB are taken out, which leaves only what was measured on the second snare. The bar stays.

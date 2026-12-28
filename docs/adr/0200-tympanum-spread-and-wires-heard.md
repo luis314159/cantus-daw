@@ -100,6 +100,10 @@ replaces both (`study.md`, «The bar for the new law» on):
 5. **What is heard, measured through the unit**: the top's change passes the hits' own deviation on
    the toms struck hard (2.9 against 1.8 dB, 4.9 against 1.1); on the snare (1.0–1.2 against
    1.2–1.4) and on soft toms it does not. The owner's ear on it is pending.
+6. **Wires above 1 on a soft stroke** (his ear: barely heard, not natural): under velocity 90, wholly
+   from 45 down, the wires' part leans towards a second real snare's (VSCO 2's: +6.7 dB at 2–4 kHz,
+   −1 at 4–8, −6 at 8–16 over the jazz snare's) in place of the fitted level and darkening of
+   decision 6; the longer buzz stays. Hard strokes, and everything at 1 or less, keep their bits.
 
 ## Consequences
 
