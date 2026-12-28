@@ -1,6 +1,6 @@
 # Tonsor — de Tonsor. Cada clave necesita su gemela en tonsor.en.txt.
 effect.tonsor = Tonsor recortador
-fx.tonsor.about = Recorta los picos con limpieza, suave o duro, con sobremuestreo y bajo un techo de pico real.
+fx.tonsor.about = Recorta los picos con limpieza, suave o duro, con sobremuestreo y protección de pico real cuando los quieras.
 fx.tonsor.drive = Empuje
 fx.tonsor.ceil = Techo
 fx.tonsor.knee = Transición
@@ -49,9 +49,9 @@ tonsor.idle = Nada llega al techo: el sonido pasa intacto
 tonsor.curve_tip.0 = Recta hasta el techo; la transición redondea la esquina.
 tonsor.curve_tip.1 = Se curva suavemente hacia el techo y nunca llega del todo.
 tonsor.curve_tip.2 = El hombro más lento, como un par de diodos: más color, menos mordida.
-tonsor.tp_tip = Mantiene el techo también entre las muestras, como lo lee un medidor de pico real (cerca de 1 ms de anticipación).
+tonsor.tp_tip = Sujeta el techo también entre las muestras (2 ms de retraso). Sin él, con más de 1× pueden pasarlo picos cortos.
 tonsor.match_tip = Quita el empuje después de la curva, para que un sonido más fuerte nunca gane la comparación.
-tonsor.os_tip = Recorta a una frecuencia mayor para que los armónicos no se plieguen hacia abajo; cada paso cuesta más proceso.
+tonsor.os_tip = Pliega menos armónicos y cuesta más. Con más de 1× pueden pasar el techo picos cortos, salvo con Pico real.
 
 preset.tonsor.safety = Techo de seguridad
 preset.tonsor.streaming = Streaming, -1 dBTP

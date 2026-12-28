@@ -2039,7 +2039,8 @@ The demos master in this order, and it is a good start:
    the target, in one undo step. The *Loudness* card shows momentary, short-term and
    integrated loudness and the true peak; the verdict says *On target* or how many LU you
    are over or under. Culmen works in three bands plus the full band, into a true-peak
-   brickwall at the ceiling; its *Character* (Clean, Punch, Loud, Bus, Safe) and its ten
+   brickwall at the ceiling (as Terminus's: a sound that never comes within 0.05 dB of the
+   ceiling is never touched by its true-peak stage); its *Character* (Clean, Punch, Loud, Bus, Safe) and its ten
    presets cover most masters.
 
 **Fervor** (saturation) adds colour: *Tape*, *Tube*, *Overdrive*, *Fuzz*, *Clip*, *Fold* or a
@@ -2123,7 +2124,11 @@ written.
 - **Dither** (off, TPDF, shaped) when writing 16 or 24 bits.
 - **Loudness**: off, or a target (−9, −11, −14, −16, −19, −23 LUFS) with a true-peak ceiling
   (−0.1, −0.3, −1, −2 dBTP); Culmen's own limiter holds the ceiling when the gain needs it.
-  Stems are never normalised.
+  Stems are never normalised. The true peak Cantus reports is the exact one of the file it
+  wrote, dither included; a live reading, in any of the meters, is an estimate by the
+  broadcast standard (ITU-R BS.1770), and on bright or clipped music can read a few tenths
+  lower. For MP3 and Ogg it is read before encoding: decoded, the file can go a little
+  higher.
 - **Tags**: title, artist, album, year, comment, and a *Cantus* encoder credit.
 
 Exports run in the background with a progress bar; *Stop* leaves no partial file. Your last
@@ -3476,7 +3481,7 @@ nothing until a peak goes over, and Speculum only looks.
 
 | Effect | What it does | Worth knowing |
 |---|---|---|
-| Tonsor | A clipper: cuts the peaks off | **Ceiling**, **Drive**, a **Knee** and three shoulders (*Hard*, *Soft*, *Analog*). **Oversampling** up to 16× keeps the harmonics it makes from folding back; **True peak** holds the ceiling between the samples too (about 1 ms of look-ahead), so a streaming service's −1 dBTP is really −1. **Gain match** takes the drive back out, so louder never wins. The meter shows how much (the deepest reduction), how often (the share of samples clipped in the last second), the overs between the samples in the input, and the output's true peak. |
+| Tonsor | A clipper: cuts the peaks off | **Ceiling**, **Drive**, a **Knee** and three shoulders (*Hard*, *Soft*, *Analog*). **Oversampling** up to 16× keeps the harmonics it makes from folding back; **True peak** holds the ceiling between the samples too (about 2 ms of look-ahead), so a streaming service's −1 dBTP is really −1. **Gain match** takes the drive back out, so louder never wins. The meter shows how much (the deepest reduction), how often (the share of samples clipped in the last second), the overs between the samples in the input, and the output's true peak. |
 | Impetus | More or less attack and sustain | Works on **level differences, not a threshold**: a quiet hit and a loud one are shaped alike. **Speed** is how long an attack lasts, **Length** how long a tail counts as one. *Highs* or *Lows* shape only one side of a crossover (snap without the low end pumping, or a kick's thump); a **sidechain** lets another track's hits drive it. *A hit through it* draws what it does before you play. |
 | Discrimen | Splits each hit into its **transient** and its **body** | Each part has its own **gain**, a one-knob **compressor** and a **tilt**; *Listen* plays one part alone. Left alone the two add up to the input exactly. *Zero latency* costs nothing; *Look-ahead* (2 ms, compensated) catches every attack from its first sample. |
 | Speculum | An analyser that never touches the sound | Tabs: *Overview*, *Spectrum* (averaging, slope, peak hold, mid/side/left/right), *Spectrogram*, *Scope* (free, triggered, or **on the beat**), *Vector* (and the **correlation**: under 0 means trouble in mono), *Loudness* (momentary, short-term and integrated LUFS, range, true peak, against a target — the EBU R128 readings). ⋯ ▸ **Dock in the workspace** makes it a tab you can resize, split or tear out; dock several and watch them at once. |

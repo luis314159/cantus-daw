@@ -41,6 +41,21 @@ master cannot be keyed from (it would be a cycle for every strip).
   look-ahead brickwall ceiling, linked or split stereo, presets for the usual jobs, and
   the loudness readouts Terminus has.
 
+*Amended in round 51 (r51:tonsor-guard, `docs/round51/terminus-ceiling.md`): Terminus's true-peak
+stage, and so Culmen's, which is a Terminus aimed 0.05 dB lower.* Its detector reads 16 samples a side
+and hears little above 0.46 of the sample rate, so an exact meter read real masters up to 0.4 dB over
+the ceiling, and 1.6 through the clipper. A second detector now stands **beside** it
+(`terminus_band.rs`, with Tonsor's guard's filters, ADR 0056): where a true peak passes the ceiling by
+0.03 dB, the last sliver of the band (over 0.465 of the rate) is crossfaded out over the gain's own
+look-ahead, for 250 ms after the last over, and what is left, which it can read, is held 0.1 dB under.
+The old detector and its margin stay. **The promise: a sound that never comes within 0.05 dB of the
+ceiling is never touched by it, to the bit**, and with True peak off nothing changes at all. Not "never
+over, never touched": a peak standing at the ceiling itself can be read as over it. Measured on a model
+of the unit over 300 cases: no real piece more than 0.03 dB over; white noise driven 18 dB into the clipper,
+0.12. The price: 40 samples more of look-ahead (130 in all for True peak, 2.7 ms at 48 kHz), and
+1.02 … 1.18 times the time of the whole unit, where sample by sample it was 1.6: so the unit now goes in
+pieces of up to 64 samples, with the same output whatever the host's blocks.
+
 Each keeps the null rule: at its defaults it touches no sample (or is bit-exact through a
 latency-free path), is block-size independent, and ships in the CLAP/VST3 build.
 

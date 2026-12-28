@@ -672,8 +672,7 @@ fn written(done: &Done, target: &Path, asked: &ExportSettings) -> String {
     let loud = done
         .loudness
         .as_ref()
-        .and_then(|n| n.lufs)
-        .map(|l| format!("{l:.1}"));
+        .and_then(|n| n.lufs.map(|l| (format!("{l:.1}"), n.dbtp_said())));
     if asked.scope == Scope::Stems {
         let key = if done.files.len() == 1 {
             "export_audio.done_stem_one"
@@ -690,8 +689,13 @@ fn written(done: &Done, target: &Path, asked: &ExportSettings) -> String {
         );
     }
     match (done.files.as_slice(), loud) {
-        ([one], Some(lufs)) => tf(
-            "export_audio.done_loud",
+        // An MP3 or an Ogg is read before its encoder, and says so.
+        ([one], Some((lufs, peak))) => tf(
+            if matches!(asked.format, Format::Mp3 | Format::Ogg) {
+                "export_audio.done_loud_before"
+            } else {
+                "export_audio.done_loud"
+            },
             &[
                 ("path", &one.display()),
                 ("seconds", &seconds),

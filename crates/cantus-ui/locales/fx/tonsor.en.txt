@@ -1,6 +1,6 @@
 # Tonsor — owned by Tonsor. Every key here needs its twin in tonsor.es.txt.
 effect.tonsor = Tonsor clipper
-fx.tonsor.about = Cuts peaks off cleanly, soft or hard, oversampled, under a true-peak ceiling.
+fx.tonsor.about = Cuts peaks off cleanly, soft or hard, with oversampling and a true-peak guard when you want them.
 fx.tonsor.drive = Drive
 fx.tonsor.ceil = Ceiling
 fx.tonsor.knee = Knee
@@ -49,9 +49,9 @@ tonsor.idle = Nothing reaches the ceiling: the sound passes untouched
 tonsor.curve_tip.0 = Straight up to the ceiling; a knee rounds the corner.
 tonsor.curve_tip.1 = Bends smoothly into the ceiling and never quite reaches it.
 tonsor.curve_tip.2 = The slowest shoulder, like a pair of diodes: more colour, less bite.
-tonsor.tp_tip = Holds the ceiling between the samples too, as a true-peak meter reads it (about 1 ms of look-ahead).
+tonsor.tp_tip = Holds the ceiling between the samples too (2 ms of delay). Off, short peaks can pass it above 1×.
 tonsor.match_tip = Takes the drive back out after the curve, so a louder sound never wins the comparison.
-tonsor.os_tip = Clips at a higher rate so the harmonics do not fold back; each step costs more processing.
+tonsor.os_tip = Fewer harmonics fold back, at more cost. Above 1× short peaks can pass the ceiling unless True peak is on.
 
 preset.tonsor.safety = Safety ceiling
 preset.tonsor.streaming = Streaming, -1 dBTP

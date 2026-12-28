@@ -50,7 +50,8 @@ Matchering (GPL-3.0) may inspire it; its code may not go into an MPL crate.
       does — and every trial plays it too (review 1: only the fader was counted, and a width
       of 1.5 put the true peak over the ceiling); a trial's true peak over the ceiling
       lowers the limiter's ceiling by the excess and the search runs again (three times at
-      most). Automation or a modulator on the master's level, balance or width is left out
+      most). Since round 51 that true peak, the mix's and the proposal's are read exactly
+      (`true_peak_exact`, as the export's), not by the live meter's estimate. Automation or a modulator on the master's level, balance or width is left out
       of the mix the chain is made for, and the proposal warns that its numbers hold at the
       strip's resting values.
 4. **What it listens to.** The mix as it reaches the master: the master chain out (to

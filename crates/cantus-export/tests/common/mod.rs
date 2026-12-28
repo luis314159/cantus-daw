@@ -223,3 +223,86 @@ pub fn decode_flac(path: &Path) -> (u32, usize, u32, Vec<i32>, Vec<(String, Stri
         tags,
     )
 }
+
+/// The true peak of interleaved audio, dBTP, exactly: each channel rebuilt whole at eight
+/// points a sample by one transform in f64, with a parabola through every top. It shares
+/// nothing with `cantus_dsp::true_peak_exact`, which reads in blocks of f32.
+pub fn judge(x: &[f64], channels: usize) -> f64 {
+    let frames = x.len() / channels;
+    let n = (frames + 8_192).next_power_of_two();
+    let turns: Vec<(f64, f64)> = (0..n / 2)
+        .map(|k| {
+            let a = -2.0 * PI * k as f64 / n as f64;
+            (a.cos(), a.sin())
+        })
+        .collect();
+    let mut top = 0f64;
+    for c in 0..channels {
+        let mut re = vec![0f64; n];
+        (0..frames).for_each(|i| re[4_096 + i] = x[i * channels + c]);
+        let mut im = vec![0f64; n];
+        transform(&mut re, &mut im, &turns);
+        let mut points = vec![0f64; 8 * n];
+        for k in 0..8 {
+            // The conjugate turned back, through the same transform: the inverse.
+            let (mut a, mut b) = (vec![0f64; n], vec![0f64; n]);
+            for f in 0..n {
+                let hz = if f > n / 2 {
+                    f as f64 - n as f64
+                } else {
+                    f as f64
+                };
+                let (s, co) = (2.0 * PI * hz * k as f64 / 8.0 / n as f64).sin_cos();
+                let s = if f == n / 2 { 0.0 } else { s };
+                a[f] = re[f] * co - im[f] * s;
+                b[f] = -(re[f] * s + im[f] * co);
+            }
+            transform(&mut a, &mut b, &turns);
+            for (i, v) in a.iter().enumerate() {
+                points[8 * i + k] = v / n as f64;
+            }
+        }
+        for w in points.windows(3) {
+            let g = w[1].signum();
+            let (a, b, c) = (g * w[0], g * w[1], g * w[2]);
+            if b >= a && b >= c {
+                let den = a - 2.0 * b + c;
+                let up = if den < 0.0 {
+                    -0.125 * (a - c) * (a - c) / den
+                } else {
+                    0.0
+                };
+                top = top.max(b + up);
+            }
+        }
+    }
+    20.0 * top.max(1e-30).log10()
+}
+
+/// A forward transform of a power of two, its turns worked out beforehand.
+fn transform(re: &mut [f64], im: &mut [f64], turns: &[(f64, f64)]) {
+    let n = re.len();
+    let bits = n.trailing_zeros();
+    for i in 0..n {
+        let j = i.reverse_bits() >> (usize::BITS - bits);
+        if i < j {
+            re.swap(i, j);
+            im.swap(i, j);
+        }
+    }
+    let mut len = 2;
+    while len <= n {
+        for s in (0..n).step_by(len) {
+            for k in 0..len / 2 {
+                let (wr, wi) = turns[k * (n / len)];
+                let (u, v) = (s + k, s + k + len / 2);
+                let xr = re[v] * wr - im[v] * wi;
+                let xi = re[v] * wi + im[v] * wr;
+                (re[v], im[v]) = (re[u] - xr, im[u] - xi);
+                re[u] += xr;
+                im[u] += xi;
+            }
+        }
+        len *= 2;
+    }
+}

@@ -289,7 +289,7 @@ pub static ALL: [Descriptor; 43] = [
         vst3_cid: [0x496542F9, 0x94F62726, 0x9D2426F6, 0x05EFCA20],
         clap_features: &[FX, "limiter", "distortion", "mastering", STEREO],
         vst3_categories: "Fx|Dynamics",
-        description: "Clipper: soft or hard, oversampled, under a true-peak ceiling.",
+        description: "Clipper: soft or hard, oversampled, with a true-peak guard.",
         compiled: cfg!(feature = "tonsor"),
     },
     Descriptor {

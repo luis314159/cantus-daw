@@ -3,8 +3,9 @@
 //! ceiling, and the cut to integers with dither.
 
 use crate::settings::{Dither, Loudness};
-use cantus_dsp::terminus::loudness::LoudnessMeter;
-use cantus_dsp::terminus::{Ditherer, LimSettings, Shaping, Terminus};
+use cantus_dsp::terminus::loudness::{column_len, ColumnLoudness, KWeighting};
+use cantus_dsp::terminus::{whole, Ditherer, LimSettings, Shaping};
+use cantus_dsp::true_peak_exact::ExactPeak;
 
 /// Interleaved audio at a rate.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,27 +89,72 @@ pub fn resample(a: Audio, to: u32) -> Audio {
     }
 }
 
+/// How much higher than it reads a true peak is said to be, dB: more than twice what the
+/// exact reader was seen to miss (0.002 dB, against the whole file rebuilt at once, with
+/// noise up to half the rate), so that a report is never kinder than its file.
+const SAID_DB: f32 = 0.005;
+/// How far under the ceiling a file is held, dB: room for that and for a rounding.
+const UNDER_DB: f32 = 0.006;
+
+/// Asked now and then, from any thread, whether to stop.
+pub type Cancel<'a> = &'a (dyn Fn() -> bool + Sync);
+
+/// How many threads an export's own work is spread over. Nothing it writes depends on it.
+fn threads() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
+}
+
 /// Integrated loudness (LUFS, `None` when the gates leave nothing — silence or under
-/// 400 ms of sound) and the true peak (dBTP).
+/// 400 ms of sound) and the true peak (dBTP), read exactly: the waveform between the
+/// samples up to half the rate (`cantus_dsp::true_peak_exact`), where a live meter's short
+/// filter can read 0.2 dB low (round 51).
 ///
 /// A mono file is measured **as dual mono**, as it is heard — the one channel from both
 /// speakers — so "−16 LUFS" means the same loudness for a mono podcast and a stereo song
 /// (BS.1770's single channel would read 3 dB lower; AES TD1004's −19 LUFS mono is this
 /// same level).
 pub fn measure(a: &Audio) -> (Option<f64>, f32) {
-    let mut m = LoudnessMeter::new(a.rate as f32);
-    const CHUNK: usize = 4096;
-    let (mut l, mut r) = (vec![0f32; CHUNK], vec![0f32; CHUNK]);
+    let read = both(&mut ExactPeak::new(), a, &|| false);
+    read.unwrap_or((None, f32::NEG_INFINITY))
+}
+
+/// The integrated loudness and the true peak of `a`, side by side; `None` when cancelled.
+fn both(reader: &mut ExactPeak, a: &Audio, cancel: Cancel) -> Option<(Option<f64>, f32)> {
+    std::thread::scope(|scope| {
+        let lufs = scope.spawn(|| integrated(a));
+        let dbtp = true_peak(reader, a, cancel);
+        Some((lufs.join().expect("a sum never fails"), dbtp?))
+    })
+}
+
+/// The meter's integrated loudness (`terminus::loudness::LoudnessMeter`) without its true
+/// peak, which this module reads its own way.
+fn integrated(a: &Audio) -> Option<f64> {
+    let rate = a.rate as f32;
     let ch = a.channels.max(1) as usize;
-    for block in a.samples.chunks(CHUNK * ch) {
-        let n = block.len() / ch;
-        for (i, f) in block.chunks_exact(ch).enumerate() {
-            l[i] = f[0];
-            r[i] = *f.get(1).unwrap_or(&f[0]);
+    let len = column_len(rate);
+    let mut k = [KWeighting::new(rate), KWeighting::new(rate)];
+    let mut columns = ColumnLoudness::new();
+    for column in a.samples.chunks_exact(len * ch) {
+        let mut sum = 0f64;
+        for f in column.chunks_exact(ch) {
+            let l = k[0].tick(f[0] as f64);
+            let r = if ch == 1 { l } else { k[1].tick(f[1] as f64) };
+            sum += l * l + r * r;
         }
-        m.process(&l[..n], &r[..n]);
+        columns.push(sum / len as f64);
     }
-    (m.integrated(), m.true_peak_db())
+    columns.integrated()
+}
+
+/// `a`'s true peak, dBTP (−∞ for silence); `None` when cancelled.
+fn true_peak(reader: &mut ExactPeak, a: &Audio, cancel: Cancel) -> Option<f32> {
+    let p = reader.read_on(threads(), &a.samples, a.channels as usize, &|| !cancel())?;
+    Some(if p > 0.0 {
+        20.0 * cantus_dsp::math::log10(p)
+    } else {
+        f32::NEG_INFINITY
+    })
 }
 
 /// What loudness normalisation did.
@@ -121,9 +167,23 @@ pub struct Normalised {
     pub gain_db: f32,
     /// The limiter held the peaks at the ceiling.
     pub limited: bool,
-    /// As written, LUFS and dBTP.
+    /// As written, LUFS and dBTP: the file's own samples, cut to its bits and dithered
+    /// ([`settle`]), read exactly and never said lower than they are. An MP3 or an Ogg is
+    /// read before its encoder, whose ringing can put the decoded peak higher.
     pub lufs: Option<f64>,
     pub dbtp: f32,
+}
+
+impl Normalised {
+    /// The true peak as a figure to show: to the hundredth, rounded up, so that rounding
+    /// does not make it kinder than the file either.
+    pub fn dbtp_said(&self) -> String {
+        if self.dbtp.is_finite() {
+            format!("{:.2}", (self.dbtp as f64 * 100.0).ceil() / 100.0 + 0.0)
+        } else {
+            "−∞".to_string()
+        }
+    }
 }
 
 /// The most gain normalisation adds, dB: a near-silent mix is not raised into noise.
@@ -136,80 +196,39 @@ fn scale(samples: &mut [f32], db: f32) {
 
 /// `a` raised or lowered by `gain_db` and held under `ceiling` dBTP by Terminus (clean
 /// style, true-peak detection, its latency taken back so nothing moves).
-fn limited(
-    a: &Audio,
-    gain_db: f32,
-    ceiling: f32,
-    cancel: &mut dyn FnMut() -> bool,
-) -> Option<Audio> {
-    let mut t = Terminus::new(a.rate as f32);
-    t.set(&LimSettings {
+fn limited(a: &Audio, gain_db: f32, ceiling: f32, cancel: Cancel) -> Option<Audio> {
+    let s = LimSettings {
         ceiling_db: ceiling,
         true_peak: true,
         lookahead_ms: 5.0,
         ..LimSettings::default()
-    });
-    t.reset();
-    let lat = t.latency();
-    let ch = a.channels.max(1) as usize;
-    let frames = a.frames();
-    let g = cantus_dsp::math::powf(10f32, gain_db / 20.0);
-    let mut out = vec![0f32; a.samples.len()];
-    const CHUNK: usize = 4096;
-    let (mut l, mut r) = (vec![0f32; CHUNK], vec![0f32; CHUNK]);
-    let mut at = 0usize;
-    while at < frames + lat {
-        if cancel() {
-            return None;
-        }
-        let n = CHUNK.min(frames + lat - at);
-        for i in 0..n {
-            let f = at + i;
-            if f < frames {
-                l[i] = a.samples[f * ch] * g;
-                r[i] = a.samples[f * ch + ch - 1] * g;
-            } else {
-                l[i] = 0.0;
-                r[i] = 0.0;
-            }
-        }
-        t.process(&mut l[..n], &mut r[..n], None);
-        for i in 0..n {
-            let Some(f) = (at + i).checked_sub(lat) else {
-                continue;
-            };
-            if f >= frames {
-                break;
-            }
-            if ch == 1 {
-                out[f] = l[i];
-            } else {
-                out[f * ch] = l[i];
-                out[f * ch + 1] = r[i];
-            }
-        }
-        at += n;
-    }
-    Some(Audio {
-        rate: a.rate,
-        channels: a.channels,
-        samples: out,
-    })
+    };
+    let drive = cantus_dsp::math::powf(10f32, gain_db / 20.0);
+    let ch = a.channels as usize;
+    let samples = whole::whole(&s, a.rate as f32, &a.samples, ch, drive, threads(), &|| {
+        !cancel()
+    })?;
+    Some(Audio { samples, ..*a })
 }
+
+/// The most passes of the limiter [`normalise`] makes.
+const PASSES: usize = 8;
 
 /// Bring `a` to the target loudness under the ceiling. Returns `None` when cancelled.
 ///
 /// The gain is the target minus the measurement. If that would put a true peak over the
-/// ceiling, either the limiter holds it there — and since limiting takes a little
-/// loudness away, the gain is corrected and the pass repeated until the result is within
-/// 0.05 LU (three passes at most, as a rule) — or, with the limiter off, the gain stops
+/// ceiling, either the limiter holds it there or, with the limiter off, the gain stops
 /// where the peak meets the ceiling.
-pub fn normalise(
-    a: &mut Audio,
-    l: &Loudness,
-    cancel: &mut dyn FnMut() -> bool,
-) -> Option<Normalised> {
-    let (measured, tp) = measure(a);
+///
+/// Limiting takes a little loudness away, and the limiter hears true peaks through a short
+/// filter, which misses what stands at the edge of the band (up to 0.2 dB on real music,
+/// round 51). So each pass is read again, its loudness and its true peak exactly: the gain
+/// is corrected by what the loudness lacks, and the limiter's ceiling by what the peak
+/// passes or leaves spare, until both land (within 0.05 LU and 0.02 dB; eight passes at
+/// most, the best kept). What is still over at the end comes off the level.
+pub fn normalise(a: &mut Audio, l: &Loudness, cancel: Cancel) -> Option<Normalised> {
+    let mut reader = ExactPeak::new();
+    let (measured, tp) = both(&mut reader, a, cancel)?;
     let mut report = Normalised {
         measured_lufs: measured,
         measured_dbtp: tp,
@@ -220,48 +239,101 @@ pub fn normalise(
     let (Some(target), Some(m)) = (l.target_lufs, measured) else {
         return Some(report);
     };
-    let ceiling = l.ceiling_dbtp;
+    let hold = l.ceiling_dbtp - UNDER_DB;
     let mut gain = ((target as f64 - m) as f32).min(MAX_GAIN_DB);
-    if tp + gain <= ceiling {
+    if tp + gain <= hold || !l.limit {
+        gain = gain.min(hold - tp);
         scale(&mut a.samples, gain);
-        let (lufs, dbtp) = measure(a);
         report.gain_db = gain;
-        report.lufs = lufs;
-        report.dbtp = dbtp;
+        report.lufs = Some(m + gain as f64);
+        report.dbtp = tp + gain;
         return Some(report);
     }
-    if !l.limit {
-        gain = ceiling - tp;
-        scale(&mut a.samples, gain);
-        let (lufs, dbtp) = measure(a);
-        report.gain_db = gain;
-        report.lufs = lufs;
-        report.dbtp = dbtp;
-        return Some(report);
+    struct Pass {
+        miss: f64,
+        out: Audio,
+        lufs: f64,
+        dbtp: f32,
+        gain: f32,
     }
-    let mut best: Option<(f64, Audio, f32, f32)> = None;
-    for _ in 0..6 {
+    let mut best: Option<Pass> = None;
+    let mut ceiling = l.ceiling_dbtp;
+    for _ in 0..PASSES {
         let out = limited(a, gain, ceiling, cancel)?;
-        let (lufs, dbtp) = measure(&out);
+        let (lufs, dbtp) = both(&mut reader, &out, cancel)?;
         let Some(lufs) = lufs else { break };
-        let err = target as f64 - lufs;
-        let better = best.as_ref().is_none_or(|(e, ..)| err.abs() < e.abs());
-        if better {
-            best = Some((err, out, dbtp, gain));
+        let (err, spare) = (target as f64 - lufs, hold - dbtp);
+        let miss = (err.abs() / 0.05).max(spare.abs() as f64 / 0.02);
+        if best.as_ref().is_none_or(|b| miss < b.miss) {
+            best = Some(Pass {
+                miss,
+                out,
+                lufs,
+                dbtp,
+                gain,
+            });
         }
-        if err.abs() < 0.05 || gain >= MAX_GAIN_DB {
+        if miss < 1.0 || gain >= MAX_GAIN_DB {
             break;
         }
         gain = (gain + err as f32).min(MAX_GAIN_DB);
+        ceiling = (ceiling + spare).min(0.0);
     }
-    if let Some((err, out, dbtp, used)) = best {
-        *a = out;
-        report.gain_db = used;
+    if let Some(b) = best {
+        *a = b.out;
+        let down = (hold - b.dbtp).min(0.0);
+        if down < 0.0 {
+            scale(&mut a.samples, down);
+        }
+        report.gain_db = b.gain;
         report.limited = true;
-        report.lufs = Some(target as f64 - err);
-        report.dbtp = dbtp;
+        report.lufs = Some(b.lufs + down as f64);
+        report.dbtp = b.dbtp + down;
     }
     Some(report)
+}
+
+/// The last word on the true peak: `a` read as the file will hold it — `stored` its bits
+/// and dither when they are integers — and turned down by what that puts over the ceiling
+/// (a few thousandths of a dB for 16 bits). `report` then says what the file reads.
+/// Returns `None` when cancelled.
+pub fn settle(
+    a: &mut Audio,
+    l: &Loudness,
+    stored: Option<(u16, Dither)>,
+    report: &mut Normalised,
+    cancel: Cancel,
+) -> Option<()> {
+    let mut reader = ExactPeak::new();
+    let asked = l.target_lufs.is_some() && report.measured_lufs.is_some();
+    // Turning it down dithers it anew: twice is enough, and the third is the reading.
+    for left in (0..4).rev() {
+        report.dbtp = match stored {
+            Some((bits, dither)) => {
+                let full = (1i64 << (bits - 1)) as f32;
+                let file = Audio {
+                    samples: quantise(&a.samples, a.channels, bits, dither)
+                        .iter()
+                        .map(|v| *v as f32 / full)
+                        .collect(),
+                    ..*a
+                };
+                true_peak(&mut reader, &file, cancel)?
+            }
+            None => true_peak(&mut reader, a, cancel)?,
+        } + SAID_DB;
+        let over = report.dbtp - l.ceiling_dbtp;
+        if !asked || over <= 0.0 || left == 0 {
+            break;
+        }
+        let down = -(over + UNDER_DB);
+        scale(&mut a.samples, down);
+        report.lufs = report.lufs.map(|v| v + down as f64);
+        if !report.limited {
+            report.gain_db += down;
+        }
+    }
+    Some(())
 }
 
 /// Samples cut to `bits`-bit integers (full scale ±2^(bits−1)), with dither: one

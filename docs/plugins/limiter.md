@@ -35,7 +35,11 @@ in ─ DC filter ─ gain ─ clipper (4×) ─┬─ delay ──────�
   Kaiser-sinc interpolator (33 taps per phase) refined by a parabola through the three
   points around each local maximum. A second, always-linked stage then measures the
   *output* the same way and removes what the gain modulation put back between samples
-  (0.15 dB of internal margin, a 1 ms S-curve ramp, 5 ms release).
+  (0.15 dB of internal margin, a 1 ms S-curve ramp, 5 ms release). Beside it (round 51) a
+  longer reader listens for what the first cannot hear, just under half the sample rate:
+  where a true peak passes the ceiling by 0.03 dB, that last sliver of the band (over
+  22.3 kHz at 48 kHz, 20.5 at 44.1) is taken off while it is held and for 250 ms after.
+  **What never comes within 0.05 dB of the ceiling is never touched by it**, to the bit.
 - **Clipper** (P1): 4× oversampled soft clipper before the limiter. It computes only *what
   clipping changes* at 4× and adds that back, band-limited (below 0.40 of the sample rate,
   round 19), to the delayed input — so with nothing to clip it is an exact delay. The knob moves its threshold from 6 dB over the
@@ -137,6 +141,10 @@ advice); the test below shows they are ordered as the table says.
    safety stage does nothing — a signal under the ceiling, or held by the first stage with
    room to spare — nothing changed; where it works, a true-peak-limited peak sits 0.1 dB
    lower than before. Culmen's own 0.05 dB (`TP_MARGIN_DB`) now adds to this one.
+   **Round 51 measured it with an exact meter** (`docs/round51/terminus-ceiling.md`): the 32×
+   reference above goes blind near half the rate too, and real masters read up to 0.4 dB over
+   the ceiling, 1.6 through the clipper. The second reader (`terminus_band.rs`) is what holds
+   them.
 4. **Telemetry as a ring of 10 ms columns with a counter**, not a last-block snapshot: the
    engine keeps only the latest `Meters`, so a snapshot would lose the columns between two
    frames. Eleven columns (110 ms) cover a late frame; the editor reads the counter, takes
@@ -240,7 +248,7 @@ channel (input, output safety, output meter) are most of it. Allocation-free aft
 | Two-stage limiter, Lookahead 0–5 ms, Attack / Release 0–10 s | same ranges (attack from 0.1 ms, release from 1 ms, log knobs) | have |
 | Channel link per stage (transients, release) | same, tested per stage | have |
 | Eight styles, opaque | five styles, each printed as the numbers it sets, ordered by distortion in a test | **better** |
-| True Peak Limiting (~5 ms latency) | 4× detection refined between points + an output safety stage; **verified ≤ −0.1 dB re ceiling on the corpus, ≤ −0.016 dB on clipped band-processed drums, by a 32× reference**; 90 samples (1.9 ms) | **better** (verified, lower latency) |
+| True Peak Limiting (~5 ms latency) | 4× detection refined between points + an output safety stage; **verified ≤ −0.1 dB re ceiling on the corpus, ≤ −0.016 dB on clipped band-processed drums, by a 32× reference**; 130 samples (2.7 ms) | **better** (verified, lower latency) |
 | Oversampling 2–32× of the whole limiter | detection-only 4×; clipper at 4× | different — missing as an option; see decision 1 |
 | Gain 0–30 dB, Output −30…0 dB(TP); Alt-drag gain against output | same; the gain strip and the ceiling line are dragged on the display, Alt on the strip moves the ceiling inversely | have / **better** (on the display) |
 | Unity Gain (1:1) | 1:1, plus **Match** by measured K-weighted loudness | **better** |
@@ -266,7 +274,7 @@ channel (input, output safety, output meter) are most of it. Allocation-free aft
 ## At merge
 
 - Delay compensation: `latency()` is the true delay (look-ahead + 17 samples for the
-  detector + 73 for the true-peak stage + 32 for the clipper). The engine null test accepts
+  detector + 113 for the true-peak stage (73 before round 51) + 32 for the clipper). The engine null test accepts
   both "delayed by latency" (today) and "not delayed" (after PDC), so it needs no edit.
 - No files outside the owned set were edited; no schema bump (the parameters are new keys
   of an existing kind, and missing keys read as defaults).

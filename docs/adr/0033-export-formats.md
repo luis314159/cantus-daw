@@ -94,20 +94,37 @@ Fixed order: **channels → sample rate → loudness → integers with dither �
 
 - Measured to **ITU-R BS.1770-4 with EBU R128 gating** by Terminus's meter (the same code
   the limiter's editor shows, conformance-tested in `terminus_loudness.rs`): integrated
-  loudness and true peak (4× oversampled).
+  loudness. *Amended in round 51:* **the true peak is read exactly**
+  (`cantus_dsp::true_peak_exact`: the whole file in blocks, each rebuilt from its Fourier
+  transform at eight points a sample), not with the meter's 4× filter, which BS.1770 allows
+  to read low and did, by up to 0.2 dB on real music (`docs/round51/terminus-ceiling.md`).
 - **The gain** is target − measured, at most +30 dB. If it would put a true peak over the
   ceiling: with *Hold the peaks* on (the default), Terminus limits at the ceiling (clean
   style, true-peak detection, 5 ms look-ahead, its latency taken back so nothing moves);
   limiting costs a little loudness, so the gain is corrected and the pass repeated until
-  the result is within 0.05 LU (two or three passes; six at most, the best kept). Off,
+  the result is within 0.05 LU. *Amended in round 51:* the limiter's own ceiling is corrected
+  too, by what each pass reads over or under, to within 0.02 dB; eight passes at most, the
+  best kept, and what is still over comes off the level. Off,
   the gain stops where the peak meets the ceiling and the file comes out quieter than
   asked — the status line says by how much.
 - **Mono is measured as dual mono** — the one channel heard from both speakers — so
   −16 LUFS means the same loudness for a mono podcast as for a stereo song. (BS.1770's
   single channel would read 3 dB lower; AES TD1004's "−19 LUFS mono" is this same level.)
 - **Never for stems**: normalised one by one they would no longer add up to the mix.
-- After encoding, an MP3's decoded true peak can rise a few tenths of a dB over the
-  ceiling (the codec's ringing) — which is why streaming targets leave −1 dBTP.
+- **The last word is the file's** (round 51): the samples cut to their bits and dithered are
+  read once more, turned down if that put them over, and that reading, plus 0.005 dB for what
+  the reader can miss (0.002 seen), is what the export says. A figure shown is rounded up. So it is never kinder
+  than the file, and a file held at −1 dBTP reads −1.05 … −1.00 on an exact meter.
+- After encoding, an MP3's or an Ogg's decoded true peak can rise over the ceiling (the codec's
+  ringing) — which is why streaming targets leave −1 dBTP. Those files are read **before**
+  encoding, and the export says so. Measured on one song taken to −9 LUFS and said to hold −1.00: MP3 at
+  320 kbps decodes to −0.84, at 128 to −1.33, Ogg at 320 to −0.86. So nothing the user is told may
+  promise the ceiling for the decoded file.
+- **On threads, the same bytes** (round 51): the limiter goes in stretches, the reader in blocks and
+  the loudness beside it, off the audio thread (`cantus_dsp::terminus::whole`,
+  `ExactPeak::read_on`). Every joint of two stretches is compared to the bit and a stretch that does not match is made again,
+  so how many threads there are is not in the file. Stopping early when the target is out of reach was left
+  out: it would keep another pass, and that is another file.
 
 ### 5. Tags and the credit
 

@@ -276,7 +276,7 @@ fn a_reused_ring_gives_only_its_new_owners_frames() {
 }
 
 /// The beat a chunk carries is the beat its frames are heard at: behind a latent insert on
-/// the same strip (Tonsor at 16× with the guard, 93 samples) the stamps are 93 samples'
+/// the same strip (Tonsor at 16× with the guard, 133 samples) the stamps are 133 samples'
 /// worth earlier than without it.
 #[test]
 fn the_beat_stamp_counts_the_compensation_the_slot_waits() {
@@ -299,7 +299,7 @@ fn the_beat_stamp_counts_the_compensation_the_slot_waits() {
         true_peak: true,
         ..Default::default()
     });
-    assert_eq!(lat, 93);
+    assert_eq!(lat, 133);
     for ((a, _), (b, _)) in plain.iter().zip(&late).take(50) {
         assert!((a - b - lat as f64 * per_frame).abs() < 1e-9, "{a} vs {b}");
     }
@@ -397,7 +397,7 @@ fn the_copy_allocates_nothing() {
 /// The beats per frame at the demo's 128 BPM.
 const PER_FRAME: f64 = 128.0 / 60.0 / 48_000.0;
 
-/// Tonsor at 16× with the true-peak guard: 93 samples late.
+/// Tonsor at 16× with the true-peak guard: 133 samples late.
 fn latent(spec: &mut EffectSpec) {
     spec.set("os", 4.0);
     spec.set("tp", 1.0);
@@ -418,7 +418,7 @@ fn stamps_of(p: &Project, id: EffectId) -> Vec<(f64, usize)> {
 /// delayed: its music is heard at its slot as it plays, the line is after it.
 #[test]
 fn the_beat_stamp_counts_another_strips_latency_and_the_masters() {
-    let lat = 93.0 * PER_FRAME;
+    let lat = 133.0 * PER_FRAME;
     let compare = |what: &str, plain: &[(f64, usize)], late: &[(f64, usize)], d: f64| {
         assert!(plain.len() > 20 && late.len() > 20, "{what}");
         for ((a, _), (b, _)) in plain.iter().zip(late).take(50) {

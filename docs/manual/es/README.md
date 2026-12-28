@@ -2219,7 +2219,9 @@ Las demos masterizan en este orden, y es un buen comienzo:
    escuchar y se detiene en el objetivo, en un solo paso de deshacer. La tarjeta
    *Sonoridad* muestra la sonoridad momentánea, de corto plazo e integrada y el pico real;
    el veredicto dice *En el objetivo* o cuántos LU sobran o faltan. Culmen trabaja en tres
-   bandas más la banda completa, hacia un muro de pico real en el techo; su *Carácter*
+   bandas más la banda completa, hacia un muro de pico real en el techo (como el de
+   Terminus: a un sonido que nunca llega a 0.05 dB del techo, su etapa de pico real no lo
+   toca); su *Carácter*
    (Limpio, Pegada, Fuerte, Bus, Seguro) y sus diez presets cubren casi cualquier máster.
 
 **Fervor** (saturación) añade color: *Cinta*, *Válvula*, *Overdrive*, *Fuzz*, *Recorte*,
@@ -2308,7 +2310,11 @@ exactamente qué se va a escribir.
 - **Dither** (apagado, TPDF, con modelado) al escribir 16 o 24 bits.
 - **Loudness**: apagado, o un objetivo (−9, −11, −14, −16, −19, −23 LUFS) con un techo de
   pico real (−0.1, −0.3, −1, −2 dBTP); el limitador de Culmen sostiene el techo cuando la
-  ganancia lo necesita. Los stems nunca se normalizan.
+  ganancia lo necesita. Los stems nunca se normalizan. El pico real que Cantus informa es el
+  exacto del archivo que escribió, dither incluido; una lectura en vivo, en cualquiera de los
+  medidores, es una estimación según el estándar de radiodifusión (ITU-R BS.1770), y con
+  música brillante o recortada puede marcar unas décimas menos. En MP3 y Ogg se mide antes de
+  codificar: al decodificarlo, el archivo puede subir un poco más.
 - **Etiquetas**: título, artista, álbum, año, comentario y el crédito de codificador
   *Cantus*.
 
@@ -3759,7 +3765,7 @@ empieza a 0 dBFS y no cambia nada hasta que un pico se pasa, y Speculum solo mir
 
 | Efecto | Qué hace | Conviene saber |
 |---|---|---|
-| Tonsor | Un clipper: recorta los picos | **Techo**, **Empuje**, una **Rodilla** y tres hombros (*Dura*, *Suave*, *Analógica*). El **sobremuestreo** hasta 16× evita que los armónicos que crea se plieguen hacia abajo; **True peak** mantiene el techo también entre las muestras (cerca de 1 ms de anticipación), así que el −1 dBTP de un servicio de streaming es de verdad −1. **Igualar nivel** quita el empuje después de la curva, para que lo más fuerte nunca gane. El medidor dice cuánto (la reducción más honda), cuán a menudo (la parte de las muestras recortadas en el último segundo), los sobrepicos entre muestras de la entrada y el pico real de la salida. |
+| Tonsor | Un clipper: recorta los picos | **Techo**, **Empuje**, una **Rodilla** y tres hombros (*Dura*, *Suave*, *Analógica*). El **sobremuestreo** hasta 16× evita que los armónicos que crea se plieguen hacia abajo; **True peak** mantiene el techo también entre las muestras (cerca de 2 ms de anticipación), así que el −1 dBTP de un servicio de streaming es de verdad −1. **Igualar nivel** quita el empuje después de la curva, para que lo más fuerte nunca gane. El medidor dice cuánto (la reducción más honda), cuán a menudo (la parte de las muestras recortadas en el último segundo), los sobrepicos entre muestras de la entrada y el pico real de la salida. |
 | Impetus | Más o menos ataque y sostenido | Trabaja con **diferencias de nivel, no con un umbral**: un golpe suave y uno fuerte se moldean igual. **Rapidez** es lo que dura un ataque; **Duración**, cuánto cuenta una cola como tal. *Agudos* o *Graves* moldean solo un lado de un cruce (chasquido sin que bombeen los graves, o el golpe de un bombo); un **sidechain** deja que los golpes de otra pista lo muevan. *Un golpe procesado* dibuja lo que hace antes de tocar. |
 | Discrimen | Separa cada golpe en su **transitorio** y su **cuerpo** | Cada parte tiene su **ganancia**, un **compresor** de una perilla y una **inclinación**; *Escuchar* toca una parte sola. Sin tocarlas, las dos suman la entrada exactamente. *Sin latencia* no cuesta nada; *Anticipación* (2 ms, compensados) atrapa cada ataque desde su primera muestra. |
 | Speculum | Un analizador que nunca toca el sonido | Pestañas: *Resumen*, *Espectro* (promedio, pendiente, retención de picos, medio/lados/izquierda/derecha), *Espectrograma*, *Osciloscopio* (libre, con disparo o **en el pulso**), *Vectorial* (y la **correlación**: por debajo de 0 hay problemas en mono), *Sonoridad* (LUFS momentánea, a corto plazo e integrada, rango, pico real, frente a un objetivo: las lecturas de EBU R128). ⋯ ▸ **Acoplar en el espacio de trabajo** lo vuelve una pestaña que puedes redimensionar, dividir o sacar como ventana; acopla varios y míralos a la vez. |

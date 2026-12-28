@@ -79,7 +79,8 @@ export_audio.phase.loudness = Measuring loudness
 export_audio.phase.encode = Encoding
 export_audio.stopped = Export stopped; nothing was written.
 export_audio.error.empty = Nothing to export: the song has no notes or clips.
-export_audio.done_loud = Exported {path} ({seconds} s, {lufs} LUFS, peak {peak} dBFS)
+export_audio.done_loud = Exported {path} ({seconds} s, {lufs} LUFS, true peak {peak} dBTP)
+export_audio.done_loud_before = Exported {path} ({seconds} s, {lufs} LUFS, true peak {peak} dBTP before encoding; decoded it can go higher)
 export_audio.done_stems = Exported {n} stems to {folder} ({silent} silent left out)
 
 # Round 23: the export audit.

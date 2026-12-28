@@ -299,9 +299,20 @@ fn the_loudness_target_is_the_files_loudness_and_the_summary_says_it() {
     let (lufs, tp) = cantus_export::process::measure(&audio);
     let lufs = lufs.expect("measured");
     assert!((lufs + 16.0).abs() < 0.5, "{lufs:.2} LUFS");
-    assert!(tp <= -1.0 + 0.1, "{tp:.2} dBTP");
+    // Read exactly, the file is under its ceiling, and the summary says what it reads.
+    assert!(tp <= -1.0, "{tp:.4} dBTP");
     let last = a.export.last.clone().unwrap().unwrap();
     assert!(last.contains("LUFS"), "{last}");
+    let said: f32 = last
+        .split("true peak ")
+        .nth(1)
+        .and_then(|s| s.split(" dBTP").next())
+        .and_then(|s| s.parse().ok())
+        .unwrap_or_else(|| panic!("no true peak in {last}"));
+    assert!(
+        (tp..tp + 0.02).contains(&said),
+        "{said} for {tp:.4}: {last}"
+    );
 }
 
 #[test]
