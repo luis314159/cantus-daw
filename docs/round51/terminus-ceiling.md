@@ -280,6 +280,11 @@ Two misses on the way, both ours:
 - The first version added 0.001 dB to what the reader said. On four files of the 24, and on the quiet one that needs no limiting, the report was up
   to 0.0004 dB kinder than the file: the reader itself can read 0.002 dB low when there is noise up to half the rate. It adds 0.005 now, and
   the file is held 0.006 under.
+- **The reader let go of blocks it had to finish.** It gives a block up when its points, times how much higher a wave can go between them, do not
+  reach the best so far; at the last step, eight points a sample, it forgot the "times". A top between two points of a later block was lost: 0.026 dB
+  on 35 seconds of the bright song, up to 0.17 in the worst case there is. The three seconds of the 24 files did not show it; comparing a second way of
+  reading the same thing did. Fixed after the first commit, with its own test (`a_top_between_the_points_of_a_later_block_is_not_lost`); the 24 files keep
+  their bytes, and long bright ones change.
 - An old test of the export judged "stops at the ceiling" with the short meter, and failed when the file was right. It uses the exact judge now.
 
 **What it costs**, four minutes of stereo at 48 kHz, release, one thread. The machine was full, so the range is of three rounds:
@@ -304,3 +309,83 @@ exact reader one tenth. Eight are made only when the target cannot be reached (�
 
 Reading it back would be cheap, but Cantus carries a decoder for Ogg and not for MP3 (`symphonia` is there for the tests only), and one format with an exact figure and the
 other without would be harder to read than one sentence for both. An MP3 decoder in the application would settle it.
+
+## Terminus and Culmen: the look-ahead the study had wrong
+
+Found when writing the Rust: the study's model brought the filter in over a window that needs 72 samples of look-ahead, where the stage has
+the gain's 56. So the arrangement of the tables above costs **56 samples and not 40**, over the 48 the bar allows.
+
+**The one built fits in the 56**: the filter is whole 24 samples either side of what is over instead of 40, and the delay is the +40 the document
+says. Everything was run again with it (300 cases at 48 and 44.1 kHz, the nulls, the sines, the coming and going):
+
+| | the limit | the study's | the one built |
+|---|---|---|---|
+| holds, real pieces | +0.05 | +0.03 | +0.03 |
+| holds, the noises | +0.1 | +0.08 | **+0.12 in one case of 60, a miss** |
+| never over, never touched | 0 changed | 1 case of 80 | the same case of 80 |
+| the change to the sound, the sines, the coming and going | as above | passes | passes, no figure more than 0.02 dB from before |
+
+The miss is white noise driven 18 dB into the clipper. With 32 samples it reads +0.135 and with 40, +0.07: that is scatter, not a trend, and
+nobody masters it. No setting was moved for it.
+
+## The time
+
+The whole unit, old and new in one program, turn about, 25 rounds a case, release with the shipped settings, 48 kHz stereo, blocks of 256; the median of
+the ratios and its middle half. The machine was building other things, so the times are high; the ratios are of two runs side by side.
+
+| True peak on | the first Rust, sample by sample | the Rust kept, x86-64-v2 | x86-64-v3 |
+|---|---|---|---|
+| Terminus, nothing over | 1.63 | 1.09 (1.01–1.17) | 1.07 (1.03–1.18) |
+| Clean, +10 dB | 1.67 | 1.02 (0.94–1.16) | 1.06 (0.99–1.10) |
+| Loud, +10 dB | 1.71 | 1.08 (1.01–1.13) | 1.11 (1.06–1.21) |
+| Loud with its clipper, +10 dB | 1.42 | 1.06 (0.98–1.10) | 1.09 (1.00–1.13) |
+| Culmen, +10 dB | 1.43 | 1.18 (1.12–1.28) | 1.15 (1.05–1.33) |
+| Terminus, True peak off | 0.99 | 0.98 | 0.97 |
+
+**The count of multiplications (1.34) had said nothing useful**: written as Tonsor's guard is, the unit took 1.6 times as long. What costs is not
+the products but reading back, sixty times a sample, a line just written. So the unit goes in pieces of up to 64 samples: the gain for the whole
+piece first, then the second reader's filters over it, a tap and its twin at a time, then the rest. The output is the same to the bit
+whatever the host's blocks (1, 7, 100, 256, 4 096), and with True peak off it is the old unit's to the bit.
+
+## Terminus and Culmen, red and green
+
+`crates/cantus-dsp/src/terminus_tests_band.rs`, all judged by `true_peak_exact`:
+
+| | the old unit | the new |
+|---|---|---|
+| 36 cases: noise and drums, five styles and the clipper, +4, +8, +18 dB | **36 over**: noise +1.27 … +3.41 dB, drums +0.23 … +2.09 | noise −0.08 … +0.003, drums −0.10 … +0.025 (*Safe*, the rest under); the limits are 0.1 and 0.05 |
+| never within 0.05 dB of the ceiling, or True peak off | | the old unit's samples, to the bit, 40 later with True peak on |
+| blocks of 1 to 4 096 samples | | the same bits |
+| the pieces against Tonsor's reader, sample by sample | | the same sound and the same levels |
+
+All of `cantus-dsp` (1 683 tests) and all of `cantus-export` pass, in release. (`cantus-engine`: see "What was run", below.)
+
+The export's 24 files through the new unit read −1.0051 to −1.0065, the report above every one of them. **One lands further from its loudness than before**: the song
+at 48 kHz, −9.08 LUFS for −9 (−8.99 before); the others are within 0.05. The new unit takes its sliver of the band or does not, so a small step
+of the gain can move the peak by more than it did, and eight passes do not always meet both ends.
+
+## For the release notes, in plain words
+
+**English**
+
+> **Limiters that keep their ceiling, and an export that says exactly what it wrote.** An export with a loudness target now reads the
+> true peak of the finished WAV or FLAC exactly and never tells you a better figure than the file has. Before, the figure could be up to 0.8 dB
+> kinder than the file in very bright music, and the file could pass its ceiling. For MP3 and Ogg the figure is the one before encoding, and
+> it says so.
+>
+> **Terminus and Culmen, with True peak on**, now hold the very top of the band too, where a loud and bright master could pass the ceiling by
+> up to 0.4 dB, or 1.6 through the clipper. **A project you already have will change in one way**: where such a peak passes the ceiling, the sound above
+> about 20 kHz goes for a quarter of a second, and the peak itself is turned down. The loudness of the eight songs we measured moved by 0.02 LU at most. A sound that never comes within 0.05 dB of the ceiling is
+> exactly the one you had. True peak now adds 2.7 ms of latency instead of 1.9; Cantus makes up for it. With True peak off, nothing changes.
+
+**Español**
+
+> **Limitadores que respetan su techo, y una exportación que dice exactamente lo que escribió.** Al exportar con un objetivo de sonoridad, Cantus lee
+> ahora con exactitud el pico real del WAV o FLAC terminado, y nunca te da una cifra mejor que la del archivo. Antes, en música muy
+> brillante, la cifra podía ser hasta 0.8 dB más amable que el archivo, y el archivo podía pasarse de su techo. En MP3 y Ogg la cifra es la
+> de antes de codificar, y así lo dice.
+>
+> **Terminus y Culmen, con Pico real activado**, sujetan ahora también lo más agudo de la banda, donde un máster fuerte y brillante podía pasarse del
+> techo hasta 0.4 dB, o 1.6 con el recortador. **Un proyecto que ya tienes cambiará en una cosa**: donde un pico así pasa del techo, lo que suena por
+> encima de unos 20 kHz se quita durante un cuarto de segundo, y el propio pico baja. La sonoridad de las ocho piezas que medimos cambió 0.02 LU como mucho. Un sonido que nunca llega a 0.05 dB del techo queda exactamente como
+> estaba. Pico real añade ahora 2.7 ms de latencia en vez de 1.9, y Cantus la compensa. Con Pico real apagado no cambia nada.

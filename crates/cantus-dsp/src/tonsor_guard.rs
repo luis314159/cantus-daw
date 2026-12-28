@@ -52,9 +52,9 @@ const FAR_BETA: f64 = 6.0;
 /// What the low-pass takes off: samples a side for its halfway points, and one side of
 /// their filter, nearest first (`tools/dynfx/tonsor_guards.py`, `edge_taps`: least squares
 /// over 0.43 … 0.497 of the rate, where that sound lives).
-const EDGE: usize = 24;
+pub(crate) const EDGE: usize = 24;
 #[rustfmt::skip]
-const EDGE_TAPS: [f32; EDGE] = [
+pub(crate) const EDGE_TAPS: [f32; EDGE] = [
     0.028_967_835, -0.080_875_59, 0.122_498_23, -0.144_520_85, 0.147_751_05, -0.129_474_61,
     0.097_569_03, -0.055_648_994, 0.015_996_983, 0.016_253_734, -0.030_739_283, 0.027_660_785,
     -0.004_715_386, -0.028_463_675, 0.065_278_21, -0.089_930_71, 0.094_556_02, -0.068_690_1,
@@ -69,13 +69,15 @@ const GUARD_W: usize = 2 * GUARD_HALF + 1;
 /// The reader's delay: the level that comes out belongs to the sample this far back.
 const READ_DELAY: usize = NEAR + FAR / 2;
 /// How far back a level's own input sample is.
-const LEVEL_DELAY: usize = LOW_HALF + READ_DELAY;
+pub(crate) const LEVEL_DELAY: usize = LOW_HALF + READ_DELAY;
 /// The guard's look-ahead: the low-pass, the reader and the two half-windows.
 pub const GUARD_LATENCY: usize = LEVEL_DELAY + 2 * GUARD_HALF + GUARD_REACH;
 /// The low-passed sound's line: what is left of the look-ahead after the low-pass.
 const SOFT: usize = GUARD_LATENCY - LOW_HALF;
 /// Taps, padded to what [`dot`] adds at a time.
 const LOW_TAPS: usize = (2 * LOW_HALF + 1).div_ceil(8) * 8;
+/// The low-pass's middle tap, after its padding.
+pub(crate) const LOW_CENTRE: usize = LOW_TAPS - 1 - LOW_HALF;
 const NEAR_TAPS: usize = 2 * NEAR;
 const FAR_TAPS: usize = 2 * FAR;
 /// What was taken off, from the oldest sample its filter reads to the newest there is.
@@ -88,10 +90,10 @@ const _: () = assert!(LEVEL_DELAY < LOW_TAPS && EDGE < READ_DELAY && GUARD_W < 6
 #[derive(Clone, Debug)]
 pub struct Filters {
     /// The low-pass, unity at DC; its padding falls on the oldest samples.
-    low: [f32; LOW_TAPS],
+    pub(crate) low: [f32; LOW_TAPS],
     /// The point halfway between the two middle ones of a window.
-    near: [f32; NEAR_TAPS],
-    far: [f32; FAR_TAPS],
+    pub(crate) near: [f32; NEAR_TAPS],
+    pub(crate) far: [f32; FAR_TAPS],
 }
 
 impl Default for Filters {
@@ -188,7 +190,7 @@ impl Peak {
 
 /// One channel: the low-pass and how high both sounds go round each sample.
 #[derive(Clone, Debug)]
-struct Reader {
+pub(crate) struct Reader {
     sound: Window<{ 2 * LOW_TAPS }>,
     /// What the low-pass took off.
     taken: Window<{ 2 * TAKEN }>,
@@ -202,7 +204,7 @@ struct Reader {
 }
 
 impl Reader {
-    fn new() -> Reader {
+    pub(crate) fn new() -> Reader {
         Reader {
             sound: Window::new(),
             taken: Window::new(),
@@ -217,7 +219,7 @@ impl Reader {
     /// Push `x[n]`: the low-passed sound at `n − LOW_HALF`, and at `n − LEVEL_DELAY` its
     /// level and the level of the sound as it came.
     #[inline]
-    fn push(&mut self, x: f32, f: &Filters) -> [f32; 3] {
+    pub(crate) fn push(&mut self, x: f32, f: &Filters) -> [f32; 3] {
         let y = self.sound.push(x);
         let soft = dot(&f.low, y);
         let e = self.taken.push(y[LOW_TAPS - 1 - LOW_HALF] - soft);

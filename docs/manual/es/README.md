@@ -2219,7 +2219,9 @@ Las demos masterizan en este orden, y es un buen comienzo:
    escuchar y se detiene en el objetivo, en un solo paso de deshacer. La tarjeta
    *Sonoridad* muestra la sonoridad momentánea, de corto plazo e integrada y el pico real;
    el veredicto dice *En el objetivo* o cuántos LU sobran o faltan. Culmen trabaja en tres
-   bandas más la banda completa, hacia un muro de pico real en el techo; su *Carácter*
+   bandas más la banda completa, hacia un muro de pico real en el techo (como el de
+   Terminus: a un sonido que nunca llega a 0.05 dB del techo, su etapa de pico real no lo
+   toca); su *Carácter*
    (Limpio, Pegada, Fuerte, Bus, Seguro) y sus diez presets cubren casi cualquier máster.
 
 **Fervor** (saturación) añade color: *Cinta*, *Válvula*, *Overdrive*, *Fuzz*, *Recorte*,

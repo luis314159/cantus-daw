@@ -44,10 +44,15 @@
 
 use crate::math;
 
+#[path = "terminus_band.rs"]
+mod band;
 #[path = "terminus_loudness.rs"]
 pub mod loudness;
 #[path = "terminus_os.rs"]
 pub mod os;
+#[cfg(test)]
+#[path = "terminus_tests_band.rs"]
+mod tests_band;
 #[cfg(test)]
 #[path = "terminus_tests_dither.rs"]
 mod tests_dither;
@@ -316,11 +321,7 @@ fn lookahead_samples(ms: f32, sr: f32) -> usize {
 pub fn latency_of(s: &LimSettings, sample_rate: f32) -> usize {
     let clip = if s.clip > 0.0 { 2 * os::DELAY } else { 0 };
     let det = if s.true_peak { TP_DELAY } else { 0 };
-    let safe = if s.true_peak {
-        TP_DELAY + SAFE_SPREAD + SAFE_RAMP
-    } else {
-        0
-    };
+    let safe = if s.true_peak { band::DELAY } else { 0 };
     clip + det + lookahead_samples(s.lookahead_ms, sample_rate) + safe
 }
 
@@ -859,6 +860,8 @@ pub struct Terminus {
     work: f32,
     audio: [Delay<f32>; 2],
     safe_det: [TruePeak; 2],
+    /// r51: the last of the band, which `safe_det` does not hear.
+    safe_band: band::Band,
     safe: Lookahead,
     safe_audio: [Delay<f32>; 2],
     dry: [Delay<f32>; 2],
@@ -891,7 +894,7 @@ impl Terminus {
     pub fn new(sample_rate: f32) -> Self {
         let sr = sample_rate.max(1.0);
         let max_look = lookahead_samples(MAX_LOOKAHEAD_MS, sr) + 1;
-        let max_latency = 2 * os::DELAY + TP_DELAY + max_look + TP_DELAY + SAFE_SPREAD + SAFE_RAMP;
+        let max_latency = 2 * os::DELAY + TP_DELAY + max_look + band::DELAY;
         let col_len = column_len(sr);
         let mut t = Terminus {
             sr,
@@ -917,11 +920,9 @@ impl Terminus {
                 Delay::new(TP_DELAY + max_look),
             ],
             safe_det: [TruePeak::new(), TruePeak::new()],
+            safe_band: band::Band::new(sr),
             safe: Lookahead::new(2 * SAFE_SPREAD + SAFE_RAMP + 2),
-            safe_audio: [
-                Delay::new(TP_DELAY + SAFE_SPREAD + SAFE_RAMP),
-                Delay::new(TP_DELAY + SAFE_SPREAD + SAFE_RAMP),
-            ],
+            safe_audio: [Delay::new(band::DELAY), Delay::new(band::DELAY)],
             dry: [Delay::new(max_latency), Delay::new(max_latency)],
             meter_tp: [TruePeak::new(), TruePeak::new()],
             k_out: [KWeighting::new(sr); 2],
@@ -1037,6 +1038,7 @@ impl Terminus {
             self.k_in[i].reset();
         }
         self.safe.reset();
+        self.safe_band.reset();
         self.r_env = [0.0; 2];
         self.work = 0.0;
         self.acc = ColumnAcc::default();
@@ -1072,7 +1074,7 @@ impl Terminus {
         let s = &self.s;
         let spec = s.style.spec();
         let a = &self.acc;
-        let checks: [(&'static str, &dyn Fn() -> bool); 20] = [
+        let checks: [(&'static str, &dyn Fn() -> bool); 21] = [
             ("dither", &|| {
                 DITHER_BITS[s.dither.min(DITHER_BITS.len() - 1)] == 0
                     || self.dither.iter().all(Ditherer::at_rest)
@@ -1110,6 +1112,7 @@ impl Terminus {
                 self.t_stage.iter().all(Lookahead::is_clear)
             }),
             ("safety stage", &|| self.safe.is_clear()),
+            ("safety band", &|| self.safe_band.is_clear()),
             ("clipper", &|| self.clip.iter().all(Clipper::is_clear)),
             ("requirement line", &|| {
                 self.t_pre.iter().all(Delay::is_clear)
@@ -1226,172 +1229,204 @@ impl Terminus {
         let lt = s.link_transients.clamp(0.0, 1.0);
         let lr = s.link_release.clamp(0.0, 1.0);
         let bits = DITHER_BITS[s.dither.min(DITHER_BITS.len() - 1)];
-        let safe_delay = TP_DELAY + SAFE_SPREAD + SAFE_RAMP;
         let latency = self.latency();
-        for i in 0..n {
-            let raw = [left[i], right[i]];
-            // Glides: gain in linear, ceiling in dB; both land exactly on their targets.
-            if self.gain != self.gain_target {
-                self.gain += (self.gain_target - self.gain) * self.glide;
-                if (self.gain - self.gain_target).abs() <= 1e-6 * self.gain_target {
-                    self.gain = self.gain_target;
-                }
-            }
-            if self.ceiling_db != s.ceiling_db {
-                self.ceiling_db += (s.ceiling_db - self.ceiling_db) * self.glide;
-                if (self.ceiling_db - s.ceiling_db).abs() < 1e-4 {
-                    self.ceiling_db = s.ceiling_db;
-                }
-            }
-            let ceil_db = self.ceiling_db;
-            if ceil_db != self.derived_for {
-                self.derive(ceil_db);
-            }
-            let (ceil_lin, quiet_below, clip_t) = self.derived;
-
-            let mut xg = [0f32; 2];
-            let mut xc = [0f32; 2];
-            let mut level = [0f32; 2];
-            for ch in 0..2 {
-                let ki = self.k_in[ch].tick(raw[ch] as f64);
-                self.acc.energy_in += ki * ki;
-                let x = if s.dc_filter {
-                    self.dc[ch].tick(raw[ch], self.dc_r)
-                } else {
-                    raw[ch]
-                };
-                let x = x * self.gain;
-                xg[ch] = x;
-                xc[ch] = if clip_on {
-                    let (y, c) = self.clip[ch].process(x, clip_t);
-                    self.acc.clip = self.acc.clip.max(c);
-                    y
-                } else {
-                    self.clip[ch].idle(x);
-                    x
-                };
-                let d = match key {
-                    Some((kl, kr)) => {
-                        let k = if ch == 0 { kl } else { kr };
-                        k.get(i).copied().unwrap_or(0.0) * self.gain
+        // In pieces: everything up to the gain, then the safety stage and what follows it.
+        // A piece ends where a column does.
+        let mut done = 0;
+        while done < n {
+            let len = band::PIECE.min(n - done).min(self.col_len - self.acc.n);
+            let from = done;
+            done += len;
+            let mut dry_in = [[0f32; 2]; band::PIECE];
+            let mut held = [[0f32; band::PIECE]; 2];
+            let mut grs = [[0f32; 2]; band::PIECE];
+            let mut ceils = [(0f32, 0f32); band::PIECE];
+            let mut gains = [0f32; band::PIECE];
+            for at in 0..len {
+                let i = from + at;
+                let raw = [left[i], right[i]];
+                // Glides: gain in linear, ceiling in dB; both land exactly on their targets.
+                if self.gain != self.gain_target {
+                    self.gain += (self.gain_target - self.gain) * self.glide;
+                    if (self.gain - self.gain_target).abs() <= 1e-6 * self.gain_target {
+                        self.gain = self.gain_target;
                     }
-                    None => xc[ch],
-                };
-                level[ch] = if tp {
-                    self.det[ch].push(d)
-                } else {
-                    self.det[ch].push(d);
-                    d.abs()
-                };
-            }
-
-            // What each channel needs, dB.
-            let mut req = [0f32; 2];
-            for ch in 0..2 {
-                if level[ch] > quiet_below {
-                    req[ch] = reduction_db(db(level[ch]), ceil_db, knee);
                 }
-            }
-            let loud = req[0].max(req[1]);
-            let mut gr = [0f32; 2];
-            for ch in 0..2 {
-                // The transient stage, in whole micro-dB.
-                let need_t = req[ch] + (loud - req[ch]) * lt;
-                let v = (need_t as f64 * MICRO).ceil() as i64;
-                let v = self.t_pre[ch].push(v, pre);
-                let t = self.t_stage[ch].push(v) as f32 / MICRO as f32;
-                // The release stage.
-                let need_r = req[ch] + (loud - req[ch]) * lr;
-                let cur = self.r_env[ch];
-                let next = if need_r > cur {
-                    need_r + (cur - need_r) * a_att
-                } else {
-                    let a = if spec.program > 0.0 {
-                        a_rel + (a_prog - a_rel) * self.work.min(1.0)
-                    } else if spec.program < 0.0 {
-                        let light = (1.0 - cur / 6.0).clamp(0.0, 1.0);
-                        a_rel + (a_prog - a_rel) * light
+                if self.ceiling_db != s.ceiling_db {
+                    self.ceiling_db += (s.ceiling_db - self.ceiling_db) * self.glide;
+                    if (self.ceiling_db - s.ceiling_db).abs() < 1e-4 {
+                        self.ceiling_db = s.ceiling_db;
+                    }
+                }
+                let ceil_db = self.ceiling_db;
+                if ceil_db != self.derived_for {
+                    self.derive(ceil_db);
+                }
+                let (ceil_lin, quiet_below, clip_t) = self.derived;
+
+                let mut xg = [0f32; 2];
+                let mut xc = [0f32; 2];
+                let mut level = [0f32; 2];
+                for ch in 0..2 {
+                    let ki = self.k_in[ch].tick(raw[ch] as f64);
+                    self.acc.energy_in += ki * ki;
+                    let x = if s.dc_filter {
+                        self.dc[ch].tick(raw[ch], self.dc_r)
                     } else {
-                        a_rel
+                        raw[ch]
                     };
-                    need_r + (cur - need_r) * a
-                };
-                self.r_env[ch] = if next < 1e-6 { 0.0 } else { next };
-                let r = self.r_delay[ch].push(self.r_env[ch], look);
-                let g = t.max(r);
-                gr[ch] = if g < 1e-6 { 0.0 } else { g };
-            }
-            let working = self.r_env[0].max(self.r_env[1]) > 1.0;
-            self.work += if working { 1.0 / sr } else { -self.work / sr };
+                    let x = x * self.gain;
+                    xg[ch] = x;
+                    xc[ch] = if clip_on {
+                        let (y, c) = self.clip[ch].process(x, clip_t);
+                        self.acc.clip = self.acc.clip.max(c);
+                        y
+                    } else {
+                        self.clip[ch].idle(x);
+                        x
+                    };
+                    let d = match key {
+                        Some((kl, kr)) => {
+                            let k = if ch == 0 { kl } else { kr };
+                            k.get(i).copied().unwrap_or(0.0) * self.gain
+                        }
+                        None => xc[ch],
+                    };
+                    level[ch] = if tp {
+                        self.det[ch].push(d)
+                    } else {
+                        self.det[ch].push(d);
+                        d.abs()
+                    };
+                }
 
-            let mut y = [0f32; 2];
-            for ch in 0..2 {
-                let x = self.audio[ch].push(xc[ch], det_delay + look);
-                y[ch] = if gr[ch] == 0.0 {
-                    x
-                } else {
-                    x * math::db_to_gain(-gr[ch])
-                };
+                // What each channel needs, dB.
+                let mut req = [0f32; 2];
+                for ch in 0..2 {
+                    if level[ch] > quiet_below {
+                        req[ch] = reduction_db(db(level[ch]), ceil_db, knee);
+                    }
+                }
+                let loud = req[0].max(req[1]);
+                let mut gr = [0f32; 2];
+                for ch in 0..2 {
+                    // The transient stage, in whole micro-dB.
+                    let need_t = req[ch] + (loud - req[ch]) * lt;
+                    let v = (need_t as f64 * MICRO).ceil() as i64;
+                    let v = self.t_pre[ch].push(v, pre);
+                    let t = self.t_stage[ch].push(v) as f32 / MICRO as f32;
+                    // The release stage.
+                    let need_r = req[ch] + (loud - req[ch]) * lr;
+                    let cur = self.r_env[ch];
+                    let next = if need_r > cur {
+                        need_r + (cur - need_r) * a_att
+                    } else {
+                        let a = if spec.program > 0.0 {
+                            a_rel + (a_prog - a_rel) * self.work.min(1.0)
+                        } else if spec.program < 0.0 {
+                            let light = (1.0 - cur / 6.0).clamp(0.0, 1.0);
+                            a_rel + (a_prog - a_rel) * light
+                        } else {
+                            a_rel
+                        };
+                        need_r + (cur - need_r) * a
+                    };
+                    self.r_env[ch] = if next < 1e-6 { 0.0 } else { next };
+                    let r = self.r_delay[ch].push(self.r_env[ch], look);
+                    let g = t.max(r);
+                    gr[ch] = if g < 1e-6 { 0.0 } else { g };
+                }
+                let working = self.r_env[0].max(self.r_env[1]) > 1.0;
+                self.work += if working { 1.0 / sr } else { -self.work / sr };
+
+                for ch in 0..2 {
+                    let x = self.audio[ch].push(xc[ch], det_delay + look);
+                    held[ch][at] = if gr[ch] == 0.0 {
+                        x
+                    } else {
+                        x * math::db_to_gain(-gr[ch])
+                    };
+                }
+                dry_in[at] = xg;
+                grs[at] = gr;
+                ceils[at] = (ceil_lin, ceil_db);
+                gains[at] = self.gain;
             }
 
-            // The true-peak safety stage: what the gain changes put back between samples.
-            let mut safe_gr = 0f32;
             if tp {
-                let lv = self.safe_det[0].push(y[0]).max(self.safe_det[1].push(y[1]));
-                let need = if lv > ceil_lin * 0.99 {
-                    (db(lv) - (ceil_db - SAFE_MARGIN_DB)).max(0.0)
-                } else {
-                    0.0
-                };
-                let v = (need as f64 * MICRO).ceil() as i64;
-                let sg = self.safe.push(v) as f32 / MICRO as f32;
-                safe_gr = if sg < 1e-6 { 0.0 } else { sg };
-                let g = if safe_gr == 0.0 {
-                    1.0
-                } else {
-                    math::db_to_gain(-safe_gr)
-                };
-                for (line, v) in self.safe_audio.iter_mut().zip(y.iter_mut()) {
-                    let d = line.push(*v, safe_delay);
-                    *v = if safe_gr == 0.0 { d } else { d * g };
-                }
+                let lowest = ceils[..len].iter().fold(f32::MAX, |m, c| m.min(c.0));
+                let [l, r] = &held;
+                self.safe_band.hear([&l[..len], &r[..len]], lowest);
             }
+            for at in 0..len {
+                let i = from + at;
+                let (ceil_lin, ceil_db) = ceils[at];
+                let (xg, gr) = (dry_in[at], grs[at]);
+                let mut y = [held[0][at], held[1][at]];
+                // The true-peak safety stage: what the gain changes put back between samples.
+                let mut safe_gr = 0f32;
+                if tp {
+                    let lv = self.safe_det[0].push(y[0]).max(self.safe_det[1].push(y[1]));
+                    let need = if lv > ceil_lin * 0.99 {
+                        (db(lv) - (ceil_db - SAFE_MARGIN_DB)).max(0.0)
+                    } else {
+                        0.0
+                    };
+                    let v = (need as f64 * MICRO).ceil() as i64;
+                    let heard = self.safe_band.frame(at, len, ceils[at], v);
+                    let sg = self.safe.push(heard.need) as f32 / MICRO as f32;
+                    safe_gr = if sg < 1e-6 { 0.0 } else { sg };
+                    let g = if safe_gr == 0.0 {
+                        1.0
+                    } else {
+                        math::db_to_gain(-safe_gr)
+                    };
+                    for ((line, v), soft) in self.safe_audio.iter_mut().zip(&mut y).zip(heard.soft)
+                    {
+                        let mut d = line.push(*v, band::DELAY);
+                        if heard.mix > 0.0 {
+                            d += heard.mix * (soft - d);
+                        }
+                        *v = if safe_gr == 0.0 { d } else { d * g };
+                    }
+                }
 
-            let mut out = [0f32; 2];
-            for ch in 0..2 {
-                // Only rounding can reach this: every stage above already holds the ceiling.
-                let v = y[ch].clamp(-ceil_lin, ceil_lin);
-                let ko = self.k_out[ch].tick(v as f64);
-                self.acc.energy += ko * ko;
-                let tpk = self.meter_tp[ch].push(v);
-                self.acc.out[ch] = self.acc.out[ch].max(tpk);
-                let total = gr[ch] + safe_gr;
-                self.acc.gr[ch] = self.acc.gr[ch].max(total);
-                self.acc.gr_max = self.acc.gr_max.max(total);
-                self.gr_now[ch] = total;
-                let dry = self.dry[ch].push(xg[ch], latency);
-                // The input as it lines up with the output: delayed by the latency.
-                self.acc.input = self.acc.input.max(dry.abs());
-                let mut o = if s.delta { dry - v } else { v };
-                match s.monitor {
-                    Monitor::Normal => {}
-                    Monitor::Unity => o /= self.gain,
-                    Monitor::Match => o *= self.match_gain,
+                let mut out = [0f32; 2];
+                for ch in 0..2 {
+                    // Only rounding can reach this: every stage above already holds the ceiling.
+                    let v = y[ch].clamp(-ceil_lin, ceil_lin);
+                    let ko = self.k_out[ch].tick(v as f64);
+                    self.acc.energy += ko * ko;
+                    let tpk = self.meter_tp[ch].push(v);
+                    self.acc.out[ch] = self.acc.out[ch].max(tpk);
+                    let total = gr[ch] + safe_gr;
+                    self.acc.gr[ch] = self.acc.gr[ch].max(total);
+                    self.acc.gr_max = self.acc.gr_max.max(total);
+                    self.gr_now[ch] = total;
+                    let dry = self.dry[ch].push(xg[ch], latency);
+                    // The input as it lines up with the output: delayed by the latency.
+                    self.acc.input = self.acc.input.max(dry.abs());
+                    let mut o = if s.delta { dry - v } else { v };
+                    match s.monitor {
+                        Monitor::Normal => {}
+                        Monitor::Unity => o /= gains[at],
+                        Monitor::Match => o *= self.match_gain,
+                    }
+                    if bits > 0 {
+                        o = self.dither[ch].process(o, bits, s.shaping);
+                    }
+                    out[ch] = o;
                 }
-                if bits > 0 {
-                    o = self.dither[ch].process(o, bits, s.shaping);
+                if self.match_gain != self.match_target {
+                    self.match_gain += (self.match_target - self.match_gain) * self.match_glide;
+                    if (self.match_gain - self.match_target).abs() < 1e-6 {
+                        self.match_gain = self.match_target;
+                    }
                 }
-                out[ch] = o;
+                left[i] = out[0];
+                right[i] = out[1];
+                self.acc.n += 1;
             }
-            if self.match_gain != self.match_target {
-                self.match_gain += (self.match_target - self.match_gain) * self.match_glide;
-                if (self.match_gain - self.match_target).abs() < 1e-6 {
-                    self.match_gain = self.match_target;
-                }
-            }
-            left[i] = out[0];
-            right[i] = out[1];
-            self.acc.n += 1;
             if self.acc.n == self.col_len {
                 self.finish_column();
             }

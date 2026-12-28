@@ -9,6 +9,9 @@ from tonsor_guard_study import BANDED, WATCH
 
 LOW, NEAR = BANDED["D"]
 TAPS, READ = g.low(*LOW), g.two_steps(*NEAR)
+# The filter is whole this far either side of a sample that is over; two half-windows of 16 more, and it has the
+# gain's own 56 samples of look-ahead. The study was first run with 40, which needs 72: 16 more than its latency says.
+REACH = tc.SPREAD + tc.RAMP - 2 * 16
 
 
 def split(y):
@@ -53,7 +56,7 @@ def beside(read):
     return last
 
 
-def banded(keep=True, act_db=0.03, margin=0.1, stay_ms=250.0, always=False, count=None):
+def banded(keep=True, act_db=0.03, margin=0.1, stay_ms=250.0, always=False, count=None, reach=REACH):
     """Tonsor's way in this stage's own window: where the sound passes the ceiling, the last of the band is taken off
     and what is left is held. `keep`: today's reader stays, and the new one speaks only over the ceiling, so that
     what is never over is today's to the bit. It speaks from `act_db` over it: both gain stages leave everything they
@@ -75,8 +78,7 @@ def banded(keep=True, act_db=0.03, margin=0.1, stay_ms=250.0, always=False, coun
         on = (np.arange(n) - at <= stay) | always
         if count is not None:
             count.append(int(np.count_nonzero(np.diff(on.astype(np.int8)) > 0)))
-        # in before the gain moves, which is up to 56 samples ahead of a peak
-        mix = 2.0 * (1.0 - g.shaped(np.where(on, 2.0, 0.0), 1.0, 16, tc.SPREAD + tc.RAMP - 16))
+        mix = 2.0 * (1.0 - g.shaped(np.where(on, 2.0, 0.0), 1.0, 16, reach))
         gain = tc.safe_gain(need, sr)[:n]
         return [(y + mix * (w - y)) * gain for y, w in zip(ys, ws)]
     return last

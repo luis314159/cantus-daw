@@ -2039,7 +2039,8 @@ The demos master in this order, and it is a good start:
    the target, in one undo step. The *Loudness* card shows momentary, short-term and
    integrated loudness and the true peak; the verdict says *On target* or how many LU you
    are over or under. Culmen works in three bands plus the full band, into a true-peak
-   brickwall at the ceiling; its *Character* (Clean, Punch, Loud, Bus, Safe) and its ten
+   brickwall at the ceiling (as Terminus's: a sound that never comes within 0.05 dB of the
+   ceiling is never touched by its true-peak stage); its *Character* (Clean, Punch, Loud, Bus, Safe) and its ten
    presets cover most masters.
 
 **Fervor** (saturation) adds colour: *Tape*, *Tube*, *Overdrive*, *Fuzz*, *Clip*, *Fold* or a
