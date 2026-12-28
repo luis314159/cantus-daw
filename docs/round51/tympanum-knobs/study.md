@@ -316,3 +316,48 @@ ear asks for more.
 Off follows the measurement (the lows within 1 dB; the buzz's highs 12–24 dB down). Loose
 rings longer and fuller (fitted); its 250–500 Hz rise of 2–6 dB is the wires' measured
 part there scaled up — plausible for slack wires, not measured.
+
+## The owner's ear (2026-12-28), and Spread again
+
+His six answers (`escucha-tympanum-perillas.html`, the studio kit for Spread, the jazz snare for
+Wires; low / default / high of each knob, level-matched):
+
+| | the change is heard | natural | the top |
+|---|---|---|---|
+| Spread, studio snare, soft | no | yes | more |
+| Spread, studio snare, hard | barely | yes | more |
+| Spread, studio tom, soft | no | yes | more |
+| Spread, studio tom, hard | no | **no** | — |
+| Wires, jazz snare, soft | barely | **no** | more |
+| Wires, jazz snare, hard | clearly | more or less | right |
+
+So Spread as built fails: a wider `SPREAD_REACH` is not the answer, the law is wrong.
+`landing_study.py` (`landing-study.json`) measures an off-centre stroke against a centre one at
+the same strength in quarter octaves, five microphones. It is not a tilt. Relative to each
+drum's own fundamental (snare 228 Hz, high tom 181 Hz, low tom 114 Hz), off the centre:
+
+- the mode about 1.5 f0 (the head's (1,1), which a centre stroke barely drives) **rises**
+  +5…+9 dB on the high tom, up to +13 on the low tom, +1…+9 on the snare;
+- the next centre-driven mode **falls** (snare 566 Hz −5…−10 dB, high tom 336 Hz −2…−15 dB);
+- the mode after it rises again (high tom 476 Hz up to +16 dB, snare 673–800 Hz +4…+8 dB);
+- the fundamental moves by a decibel or less in most microphones, and above 1 kHz the snare
+  hardly moves while a hard tom gains 2–9 dB.
+
+### The bar for the new law (written before any fit or render)
+
+The law: a hit lands `x` of the way from the centre to the measured off-centre spot, `x`
+uniform in 0 … Spread from the hit's own seed; each mode and band moves by `x · Δ(f / f0)` dB,
+`Δ` measured on the jazz kit's snare and toms; the studio kit's drums take their class's `Δ`
+at their own `f0`. The rest of the hit's draws are untouched. It is adopted only if all hold:
+
+1. **Transfer.** `Δ` predicted for each tom from the other tom (over f/f0, 0.9–8, mean of the
+   overhead and mid microphones, soft and hard apart) has a smaller RMS error than no change
+   at all **and** than the best tilt fitted to the truth itself. If a tom fails, the studio
+   toms' Spread rests and says so. The snare has no second drum: its snares-off strokes stand
+   in as the other drum, and the report says that is a weaker test.
+2. **Size.** At Spread 1 the engine's hit-to-hit deviation, octave by octave over 200 ms, is
+   within ±1 dB of the real sloppy hand's (`sqrt(careful² + Δ²/12)`) in at least 6 of the 8
+   octave bands, on the jazz snare and both toms.
+3. **Default.** At the default the added deviation is at most 0.5 dB in every octave band.
+4. **Null.** Spread 0 is the code before, to the bit; cymbals, hats and struck drums never move.
+5. **The owner's ear** decides at the end: heard clearly at the top, and natural.
