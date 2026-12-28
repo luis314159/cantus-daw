@@ -39,7 +39,9 @@ if [ ! -d "$ci/.git" ]; then
   git clone -q "$src" "$ci" || exit 1
 fi
 cd "$ci" || exit 1
-git fetch -q "$src" "$ref" && git checkout -q --force FETCH_HEAD || exit 1
+# The ref keeps what was fetched: a detached HEAD alone is not offered to the next fetch as
+# something the clone has, so each one brought the whole history again (47 packs, 34 GB, r51).
+git fetch -q "$src" "+$ref:refs/ci/last" && git checkout -q --force refs/ci/last || exit 1
 git log --oneline -1
 if [ "$what" = "test" ] && [ "${CANTUS_PER_PACKAGE:-0}" = 1 ]; then
   # Package by package, each package's test programs deleted after it (round 47: the whole
