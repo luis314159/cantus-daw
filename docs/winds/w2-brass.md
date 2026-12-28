@@ -6028,6 +6028,34 @@ in log, within one se of a 12-render median); the committed rule takes them as w
 - then identity, gates, locks, bar 1 (`tb_wander97.py judge`), the listener, the ladder at 4 seeds
   ("not established worse" on the two medians and the listener), and the G2 guard.
 
+### 34.26 v97 judged: one rule cell fails, so v97 is not adopted and v93 stays
+
+Judged on the seeds of 34.24 (survey seeding 2 k 21-24, ladder r17-r20); scratch `v97_bars.txt`,
+`v97_table.txt`, `v97_verdict.txt`. The bars are those of 34.23, unchanged.
+
+| bar | result |
+|---|---|
+| 1. swing, 27 rule cells | **fails on 1**: F4 mf, median 2.18 c against 2.74-6.49, outside by 0.23 in log (limit 0.19) |
+| 2. identity | passes: 52 ladder cells identical to v93; the 32 that differ are 8 rule cells x 4 seeds |
+| 3. gates | passes: 4 failures in each version, the same ones (F2 pp's bend, 105-108 c); none new |
+| 4. G2 guard | passes: 192 renders, 0 flagged |
+| 5. ladder, 4 seeds | passes ("not established worse"): median v97 - v93 is +0.008 on TinySOL, -0.030 on Iowa, neither separable from 0 |
+
+- Of the 27 cells, 21 have their median inside the band, 3 are under it (F4 mf, A4 mf, F-sharp 4 ff) and 3
+  over (G2, A2 and B-flat 2 mf). Bar 1 fails only those established outside.
+- A4 mf passes at its limit (0.16 against 0.16).
+- F4 mf did respond: x1.82 for a factor of x1.853. Its v93 median on these four seeds was lower than
+  the base's. 34.23 gave a working rule about 8 % of failing one cell by noise; that chance was stated
+  before, and it does not change the verdict.
+- G2 mf, named in 34.25 as the likeliest to fail, passed under a wide limit (0.25 against 0.43): this
+  says little about it.
+- **What was gained is the swing alone.** The ladder does not tell v97 from v93 on any measure, so v97
+  would not have moved the score (8).
+
+**What 34.24 leaves open:** a v97b, with F4 mf back at v93, judged whole on seeds not yet used (ladder
+r21-r24, survey seeding 2 k 25-28; about 11.6 h with one worker). It has not been run. Until one
+passes every bar, v93 is the official version. If v97b fails any bar, v97 is closed.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:
