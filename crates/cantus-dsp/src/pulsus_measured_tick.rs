@@ -489,6 +489,27 @@ impl Object {
                 };
             }
         }
+        // r51 (ADR 0200): Spread — this hit's landing, `x` of the way to the measured off-centre
+        // spot, by its own seed's draw (a stream apart: the bands' and the modes' draws are the
+        // hit's as before).
+        let land = if h.spread > 0.0 {
+            super::landing::of(t.id).map(|l| {
+                let u = Noise::from_seed(h.seed ^ super::SPREAD_SALT).next();
+                (l, super::landing::reach(h.spread) * (0.5 + 0.5 * u).clamp(0.0, 1.0))
+            })
+        } else {
+            None
+        };
+        if let Some((l, x)) = land {
+            for b in 0..NB {
+                let d = l.band(x, h.vel, b);
+                for v in &mut slot.db[b * NBP..(b + 1) * NBP] {
+                    if *v > -199.0 {
+                        *v += d;
+                    }
+                }
+            }
+        }
         // r51 (ADR 0200): a snare's wires away from as recorded — each band and breakpoint
         // moved between the bare head's and a looser buzz's (1: the table, untouched).
         if h.wires != 1.0 {
@@ -528,6 +549,7 @@ impl Object {
                     main,
                     level,
                     tilt,
+                    land: land.map(|(l, x)| (l, x, h.vel)),
                     n: self.n,
                     th: &self.th,
                     ratio: self.ratio,
@@ -582,6 +604,8 @@ impl Object {
                 if tilt != 0.0 {
                     a *= amp_of(3.0 * tilt * math::log2(t.hz[i] / 250.0));
                 }
+                let moved = land.map_or(1.0, |(l, x)| amp_of(l.at(x, h.vel, t.hz[i])));
+                a *= moved;
                 let (ph, jitter) = if onset {
                     let spread = 0.1 + t.hz[i] * self.ratio * 0.001;
                     let j = spread.min(PI) * (vary.next() + vary.next() + vary.next());
@@ -632,7 +656,7 @@ impl Object {
                     // The early part, as the growing part's phasor (the ring less it: so
                     // it is added inverted), dying in `ets`.
                     if e > 0.0 {
-                        let e = e * level * amp_of(1.5 * (vary.next() + vary.next()));
+                        let e = e * moved * level * amp_of(1.5 * (vary.next() + vary.next()));
                         let q = lay.ep[i] + jitter;
                         bank.rf[i] = early_r;
                         bank.fre[i] -= e * math::cos(q);

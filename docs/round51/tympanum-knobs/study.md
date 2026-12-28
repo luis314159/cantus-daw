@@ -368,3 +368,29 @@ low tom → high tom 5.98 / 6.05 / 6.04, 3.66 / 3.83 / 3.83: passes by a hair, w
 prediction; snares off → snare 3.03 / 2.62 / 2.61 (soft): fails, 1.97 / 3.25 / 3.24 (hard):
 passes. One drum's change cannot be lent to another. The jazz drums have their own
 measurement and go on to condition 2; the studio drums do not take the jazz kit's.
+
+### Condition 2, and why it was not enough (2026-12-28)
+
+**The drums' own measurement.** Every jazz tom's table (22-24) was measured off Virtuosity's *low*
+tom (113 Hz in all three), so all take the low tom's change; the first build gave table 22 the high
+tom's by mistake. Each table's curve is corrected, one number an octave, until its own strokes change
+by the recording's amount (`landing_fit.py`).
+
+**Conditions 2 and 3 pass** when the engine is read as the recordings were: 8, 8, 7 and 6 octaves
+of 8 within 1 dB at velocity 100 (tables 21-24), 8, 6, 8 and 7 at velocity 40; the default adds at
+most 0.25 dB. The first meter (one-octave filters) gave table 24 only 5: the fundamental leaked into
+the octaves beside it. The bar did not move; the meter was replaced by the recordings' own.
+
+**But the instrument hides it.** Through a `Unit` with a new kit's model 1, hits at Spread 0 already
+differ by 1-3 dB an octave (their phases are drawn, and each lands on the ring of the last), against
+0.2-3.1 dB from Spread's top on the same hit. The clips were measured and **not sent**: he would
+have heard nothing again.
+
+**Amendment, written before the next build.** The measured off-centre spot is not the edge, and he
+asked for more at the top. The slider's reach becomes `s + s^2`: the default 0.30 of the measured
+distance, the measured sloppy hand at 0.62, twice the distance at the top (extrapolated, and said so).
+- Conditions 2 and 3 are read at 0.618 and at the default; 1, 4 and 5 stand.
+- **Before a page is sent:** through the `Unit`, model 1, eight hits as he hears them, the same
+  hit's change from Spread 0 to 1 (RMS over the hits, mean of the octaves 250 Hz-8 kHz) must be at
+  least the hits' own deviation at 0 (the same mean). A drum and strength that fail it are not on the
+  page, and are told to him as what they are: a change too small to hear.

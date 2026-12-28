@@ -851,11 +851,11 @@ fn a_table_without_its_burst_and_every_other_with_its_own() {
 #[path = "pulsus_measured_onset_tests.rs"]
 mod onset_tests;
 
-/// r51 (ADR 0200) — Spread: a drum's hit lands at `tilt ± SPREAD_REACH · spread`, drawn from
-/// the hit's own seed. At 0 every hit is the tilt's to the bit (the null test the migration
-/// leans on: an older song's pieces at 0 play as before); above, two hits of one seed are one
-/// sound and two seeds two; a cymbal and a hat never hear it; the landing stays inside the
-/// head (the tilt's ±1).
+/// r51 (ADR 0200, amended after the owner's ear) — Spread: a measured drum's hit lands
+/// `spread · u` of the way to its measured off-centre spot, `u` from the hit's own seed. At 0
+/// every hit is as measured, to the bit (the null the migration leans on); above, one seed is
+/// one sound and two seeds two; a drum with no landing of its own (the studio set, a kick), a
+/// cymbal and a hat never hear it.
 #[test]
 fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
     use super::{Bank, Strike};
@@ -882,11 +882,8 @@ fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
         (l, r)
     };
     for gen in [5u8, 6] {
-        // The drums: the studio set's and the jazz set's (kick, snare, a tom).
-        for table in [4u8, 5, 6, 20, 21, 22] {
-            if super::table(table).is_none() {
-                continue;
-            }
+        // The jazz set's snare and toms: the drums with a landing of their own.
+        for table in [21u8, 22, 23, 24] {
             let at = play(table, 9, 0.3, 0.0, gen);
             assert!(at.0.iter().any(|x| x.abs() > 1e-4), "table {table} sounds");
             // Spread 0 is the tilt's own hit, to the bit (a negative spread is no spread).
@@ -909,22 +906,17 @@ fn spread_scatters_a_drums_landing_by_its_seed_and_nothing_else() {
                 "table {table}: two seeds, two"
             );
         }
-        // The plates and the hat: untouched.
-        for table in [1u8, 2, 3, 17, 18, 19] {
+        // Every other drum, the plates and the hat: untouched.
+        for table in [1u8, 2, 3, 4, 5, 6, 7, 8, 17, 18, 19, 20] {
             if super::table(table).is_none() {
                 continue;
             }
             assert!(
                 play(table, 9, 0.3, 1.0, gen) == play(table, 9, 0.3, 0.0, gen),
-                "table {table}: a cymbal ignores Spread"
+                "table {table}: no landing, no Spread"
             );
         }
     }
-    // The landing stays on the head: at the edge, a full spread is the edge or inside it —
-    // the same as a tilt drawn there by hand.
-    let u = super::super::shape::Noise::from_seed(9 ^ super::SPREAD_SALT).next();
-    let landed = (1.0 + super::SPREAD_REACH * u).clamp(-1.0, 1.0);
-    assert!(play(5, 9, 1.0, 1.0, 5) == play(5, 9, landed, 0.0, 5));
 }
 
 /// r51 (ADR 0200) — Wires: the jazz snare's (table 21) away from 1 moves the stroke, at 1 it
@@ -1026,6 +1018,147 @@ fn wires_move_the_jazz_snare_and_nothing_else() {
                 play(table, 90.0, 0.0) == play(table, 90.0, 1.0),
                 "table {table}"
             );
+        }
+    }
+}
+
+/// The bar's second and third conditions (`docs/round51/tympanum-knobs/study.md`, «The bar for
+/// the new law», amended), read as the recordings were (`landing_fit.py`: 200 ms, the second half faded,
+/// the octaves of one spectrum): at Spread 0.618, where a hit may land as far as the measured
+/// off-centre spot (`landing::reach`), the hits of one strength differ, octave by octave,
+/// as a real sloppy hand's do — within 1 dB in at least 6 of the 8 octaves, soft and hard — and
+/// the default adds at most 0.5 dB to any octave. The real hand's: the careful drummer's
+/// deviation and a uniform wander over the measured centre-to-off-centre change.
+#[test]
+fn spread_s_top_is_a_real_sloppy_hand_and_its_default_a_steady_one() {
+    use super::{Bank, Strike};
+    /// The change off the centre, soft and hard, and the careful drummer's deviation, an octave
+    /// from 63 Hz each (dB, `landing-fit.json`).
+    type Real = ([f64; 8], [f64; 8], [f64; 8]);
+    const SNARE: Real = (
+        [2.05, 0.35, 2.06, -3.12, -0.17, 0.27, 0.48, 0.16],
+        [1.99, -0.10, 2.65, -3.32, 0.32, 0.06, -0.23, -0.48],
+        [0.41, 0.24, 0.48, 0.35, 0.54, 0.53, 0.45, 0.43],
+    );
+    const TOM: Real = (
+        [-0.22, 0.35, -2.53, 1.02, 3.49, 1.40, 0.37, 1.86],
+        [0.55, -0.74, -3.74, 3.42, 6.15, 5.90, 5.13, 4.79],
+        [0.23, 0.50, 1.16, 0.85, 0.79, 1.03, 1.39, 1.45],
+    );
+    const HITS: u64 = 32;
+    const N: usize = 9_600;
+    const FFT: usize = 32_768;
+    let octaves = |table: u8, vel: f32, seed: u64, spread: f32| -> [f64; 8] {
+        let mut b = Bank::new(SR);
+        b.strike(&Strike {
+            table,
+            bus: 0,
+            vel,
+            openness: 0.0,
+            foot: false,
+            seed: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15),
+            ratio: 1.0,
+            decay: 1.0,
+            gain: 1.0,
+            click: 1.0,
+            tilt: 0.0,
+            spread,
+            wires: 1.0,
+            gen: 6,
+        });
+        let (mut l, mut r) = (vec![0.0f32; N], vec![0.0f32; N]);
+        b.render(&mut l, &mut r, &mut |_, _, _| {}, 1.0);
+        let (mut re, mut im) = (vec![0.0f32; FFT], vec![0.0f32; FFT]);
+        for i in 0..N {
+            let fade = (i.saturating_sub(N / 2)) as f32 / (N / 2) as f32;
+            let w = (std::f32::consts::FRAC_PI_2 * fade).cos().powi(2);
+            re[i] = (l[i] + r[i]) * w;
+        }
+        crate::spectrum::fft(&mut re, &mut im);
+        let mut e = [0.0f64; 8];
+        for k in 1..FFT / 2 {
+            let o = (k as f64 * f64::from(SR) / FFT as f64 / 62.5)
+                .log2()
+                .floor();
+            if (0.0..8.0).contains(&o) {
+                e[o as usize] += f64::from(re[k]).powi(2) + f64::from(im[k]).powi(2);
+            }
+        }
+        e.map(|p| 10.0 * (p + 1e-20).log10())
+    };
+    let deviation = |table: u8, vel: f32, spread: f32| -> [f64; 8] {
+        let all: Vec<_> = (1..=HITS).map(|s| octaves(table, vel, s, spread)).collect();
+        std::array::from_fn(|o| {
+            let m = all.iter().map(|x| x[o]).sum::<f64>() / HITS as f64;
+            (all.iter().map(|x| (x[o] - m).powi(2)).sum::<f64>() / (HITS - 1) as f64).sqrt()
+        })
+    };
+    let mut bad = String::new();
+    for (table, (soft, hard, careful)) in [(21u8, SNARE), (22, TOM), (23, TOM), (24, TOM)] {
+        for (vel, delta) in [(40.0, soft), (100.0, hard)] {
+            let (still, usual, top) = (
+                deviation(table, vel, 0.0),
+                deviation(table, vel, 0.24),
+                deviation(table, vel, 0.618),
+            );
+            let real: [f64; 8] =
+                std::array::from_fn(|o| (careful[o].powi(2) + delta[o].powi(2) / 12.0).sqrt());
+            let near = (0..8).filter(|&o| (top[o] - real[o]).abs() <= 1.0).count();
+            let added = (0..8).map(|o| usual[o] - still[o]).fold(f64::MIN, f64::max);
+            let line = format!(
+                "table {table} at {vel}: still {still:.2?}\n  default {usual:.2?}\n  top {top:.2?}\n  real {real:.2?}\n  near {near} of 8, the default adds {added:.2} dB\n"
+            );
+            println!("{line}");
+            if near < 6 || added > 0.5 {
+                bad += &line;
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad}");
+}
+
+/// The landing's calibration: the jazz drums' strokes as raw f32 mono, for
+/// `tools/tympanum-fit/wires/landing_fit.py` (`CANTUS_LANDING_DUMP=<dir>`; Spread from
+/// `CANTUS_LANDING_SPREAD`, 0 unless set).
+#[test]
+#[ignore = "a tool: writes the strokes the landing is calibrated on"]
+fn landing_strokes_for_the_fit() {
+    use super::{Bank, Strike};
+    let Ok(dir) = std::env::var("CANTUS_LANDING_DUMP") else {
+        return;
+    };
+    let spread = std::env::var("CANTUS_LANDING_SPREAD")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0.0f32);
+    for table in 21u8..=24 {
+        for vel in [40.0f32, 100.0] {
+            let mut out = Vec::new();
+            for seed in 1..=32u64 {
+                let mut b = Bank::new(SR);
+                b.strike(&Strike {
+                    table,
+                    bus: 0,
+                    vel,
+                    openness: 0.0,
+                    foot: false,
+                    seed: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15),
+                    ratio: 1.0,
+                    decay: 1.0,
+                    gain: 1.0,
+                    click: 1.0,
+                    tilt: 0.0,
+                    spread,
+                    wires: 1.0,
+                    gen: 6,
+                });
+                let (mut l, mut r) = (vec![0.0f32; 17_640], vec![0.0f32; 17_640]);
+                b.render(&mut l, &mut r, &mut |_, _, _| {}, 1.0);
+                for (a, c) in l.iter().zip(&r) {
+                    out.extend_from_slice(&(a + c).to_le_bytes());
+                }
+            }
+            std::fs::write(format!("{dir}/{table}-{vel}.f32"), out).unwrap();
         }
     }
 }
