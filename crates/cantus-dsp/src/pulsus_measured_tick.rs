@@ -495,7 +495,10 @@ impl Object {
         let land = if h.spread > 0.0 {
             super::landing::of(t.id).map(|l| {
                 let u = Noise::from_seed(h.seed ^ super::SPREAD_SALT).next();
-                (l, super::landing::reach(h.spread) * (0.5 + 0.5 * u).clamp(0.0, 1.0))
+                (
+                    l,
+                    super::landing::reach(h.spread) * (0.5 + 0.5 * u).clamp(0.0, 1.0),
+                )
             })
         } else {
             None

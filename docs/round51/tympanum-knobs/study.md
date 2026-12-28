@@ -394,3 +394,18 @@ distance, the measured sloppy hand at 0.62, twice the distance at the top (extra
   hit's change from Spread 0 to 1 (RMS over the hits, mean of the octaves 250 Hz-8 kHz) must be at
   least the hits' own deviation at 0 (the same mean). A drum and strength that fail it are not on the
   page, and are told to him as what they are: a change too small to hear.
+
+### The amended build, read (2026-12-28)
+
+`cantus-dsp` pulsus 193 tests and `cantus-engine` tympanum 26 pass, conditions 2 and 3 among them.
+Through the `Unit`, model 1, eight hits, the same hit's change from Spread 0 to 1 against the hits'
+own deviation at 0 (dB, mean of the octaves 250 Hz-8 kHz):
+
+| drum | soft | hard |
+|---|---|---|
+| snare | 1.03 / 1.15 fail | 1.20 / 1.42 fail |
+| high tom | 0.78 / 1.83 fail | 2.86 / 1.79 pass |
+| floor tom | 1.52 / 1.86 fail | 4.88 / 1.10 pass |
+
+The page (`escucha-tympanum-spread2.html`) holds the two that pass; the four that fail were told to
+him as changes too small to hear.
