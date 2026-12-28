@@ -5985,6 +5985,49 @@ cells in the swing part.
 - So the 0.5 records round 16's one-take target, which 34.9 has replaced. v97 does not change it,
   because F2 pp fails the response test (b = 0.10).
 
+### 34.25 v97's base, response test and factors (stage 2, committed before any verdict render)
+
+**Base** (`tb_wander97.py base`, scratch `v97_base.txt`): v93 on 12 renders a cell.
+- Knots: 10 saved + survey seeding 1 k 3-4.
+- Semitones: 2 saved + k 3-6, then k 7-12 for 24 of them.
+- One base render did not sound: G2 mf k 8, at 48 Hz. The base drops renders that do not sound, and
+  k 13 replaced it. **This is a new v93 failure** to add to its open defects.
+- The base also read new v93 loose locks, all low register: G2 mf k 10 / 11 (1.52 / 1.46 c), A-flat 2
+  pp k 7 / 10 / 12 (2.10 / 1.37 / 1.31 c) and A-flat 2 mf k 9 / 10 (2.35 / 1.47 c).
+
+**29 cells are outside the band**, in scope, on 12 renders. Many are only just outside (by 0.02-0.06
+in log, within one se of a 12-render median); the committed rule takes them as written.
+- Low mf, over the band: G2, A-flat 2, A2, B-flat 2.
+- Under the band:
+  - pp: F2, A-flat 2 (over), G3, D4, E-flat 4, E4 to B-flat 4;
+  - mf: B3 and C4 (over), E4 to B-flat 4;
+  - ff: B2, E4, F4, F-sharp 4.
+
+**Response test** (b >= 0.5):
+- v96's paired renders calibrate 14 cells. v97cal's trials (x1.5 or x1/1.5, survey k 1-2, paired with
+  v93) calibrate the other 13; every trial render sounded.
+- **Two cells fail and stay at v93:** F2 pp (b 0.10) and A-flat 2 pp (b -0.19).
+- The other 27 respond with b 0.52-1.24.
+- **G2 mf (b 0.52) is the weakest.** Its sigma is 0.42, near the 0.5 flicker limit, and its two v96
+  pairs disagree (x0.86 and x0.49), so its real se is larger than the pooled one the rule uses. The rule
+  is kept as written. This cell is the most likely to fail bar 1.
+
+**v97's 27 factors**, aiming inside the band by delta 0.09-0.39 in log:
+
+| dynamic | factors |
+|---|---|
+| pp | G3 1.198; D4 1.233; E-flat 4 1.384; E4 2.096; F4 2.124; F-sharp 4 2.472; G4 2.181; A-flat 4 1.922; A4 1.725; B-flat 4 1.707 |
+| mf | G2 0.236; A-flat 2 0.441; A2 0.690; B-flat 2 0.602; B3 0.787; C4 0.822; E4 1.350; F4 1.853; F-sharp 4 1.523; G4 1.281; A-flat 4 1.220; A4 1.529; B-flat 4 1.944 |
+| ff | B2 1.254; E4 1.268; F4 1.429; F-sharp 4 1.275 |
+
+`TB_VERSIONS["v97"]`, with v97r17-r24 on `SEED_OFFSETS_R34B`.
+
+**Verdict renders, next (34.23-34.24):**
+- survey seeding 2, k 21-24: v93 and v97 at the 27 cells;
+- ladder r17-r20: v93 and v97 whole;
+- then identity, gates, locks, bar 1 (`tb_wander97.py judge`), the listener, the ladder at 4 seeds
+  ("not established worse" on the two medians and the listener), and the G2 guard.
+
 ## How to run
 
 From `tools/soundlab/subjects/winds-w2/` with the lab's interpreter, one process at a time:

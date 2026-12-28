@@ -1569,6 +1569,18 @@ TB_VERSIONS["v97cal"] = dict(TB_VERSIONS["v93"], wander_scale={
     "pp": {44: 0.6667, 55: 1.5, 62: 1.5, 63: 1.5},
     "mf": {45: 0.6667, 59: 0.6667, 60: 0.6667, 64: 1.5, 67: 1.5, 68: 1.5, 69: 1.5},
     "ff": {47: 1.5, 66: 1.5}})
+# Round 34 (34.25): v97, v93 with the swing of 27 cells brought inside the takes' law (34.23's rule:
+# v93's base on 12 renders a cell, the response slope from v96's or v97cal's paired renders, the aim
+# inside the band by the medians' noise; `tb_wander97.py rule 4`). F2 pp (b 0.10) and A-flat 2 pp
+# (b -0.19) fail the response test and stay at v93. Written before any verdict render.
+TB_VERSIONS["v97"] = dict(TB_VERSIONS["v93"], wander_scale={
+    "pp": {55: 1.198, 62: 1.233, 63: 1.384, 64: 2.096, 65: 2.124, 66: 2.472, 67: 2.181, 68: 1.922, 69: 1.725,
+           70: 1.707},
+    "mf": {43: 0.236, 44: 0.441, 45: 0.69, 46: 0.602, 59: 0.787, 60: 0.822, 64: 1.35, 65: 1.853, 66: 1.523,
+           67: 1.281, 68: 1.22, 69: 1.529, 70: 1.944},
+    "ff": {47: 1.254, 64: 1.268, 65: 1.429, 66: 1.275}})
+for _k, _o in enumerate(SEED_OFFSETS_R34B, 17):
+    TB_VERSIONS[f"v97r{_k}"] = dict(TB_VERSIONS["v97"], seed_offset=_o)
 for _b in ("v89", "v90", "v91"):
     for _k, _o in enumerate(SEED_OFFSETS + SEED_OFFSETS_EXTRA + SEED_OFFSETS_R33, 1):
         TB_VERSIONS[f"{_b}r{_k}"] = dict(TB_VERSIONS[_b], seed_offset=_o)

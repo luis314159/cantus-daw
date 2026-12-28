@@ -6,6 +6,7 @@ calibration renders. No render here: the runs are the surveys (`tb_sound34.py su
     python -I tb_wander97.py plan 2          # the stage 2 semitones (k 7-12), from stage 1's readings
     python -I tb_wander97.py trial            # the trial factors for the rule cells v96 does not calibrate (v97cal)
     python -I tb_wander97.py rule [n_j]      # the response test, the factors, and the `wander_scale` dict
+    python -I tb_wander97.py judge [ver]     # 34.23 bar 1 on the verdict seeds (survey seeding 2, k 21-24)
 
 The base reads only v93's ladder seeds r1-r4, r13-r16, its survey seeding 1 (k 1-12) and seeding 2 k 1-8
 (F-sharp 2's, 34.11). The verdict
@@ -193,6 +194,41 @@ def cmd_rule(n_j=4, trial=None):
     return 0
 
 
+def cmd_judge(ver="v97", ks=(21, 22, 23, 24), base="v93"):
+    """34.23 bar 1 on the verdict seeds (survey seeding 2, k 21-24): every rule cell's median swing not
+    established outside the band (beyond the edge by more than 1.64 se(n_j, sigma_c)). The paired
+    factor against v93 on the same seeds and the counts are printed beside it, not bars."""
+    import lip_trombone as LT
+    scale = LT.TB_VERSIONS[ver]["wander_scale"]
+    tab = {(r["midi"], r["cls"]): r for r in table()}
+    sv, sb = swings(ver, base_only=False), swings(base, base_only=False)
+    want = {f"s2k{k}" for k in ks}
+    fails, cnt = [], {"<": 0, " ": 0, ">": 0}
+    print(f"{ver} on survey seeding 2 k {ks[0]}-{ks[-1]} (34.23 bar 1): median swing against the band, "
+          "fail = beyond the edge by more than 1.64 se")
+    for cls, t in scale.items():
+        for midi in sorted(t):
+            c, r = (midi, cls), tab[(midi, cls)]
+            x = {k: v for k, v in sv.get(c, {}).items() if k in want}
+            if not x:
+                print(f"  {midi} {cls}: no verdict renders"); fails.append(c); continue
+            med = float(np.median(list(x.values())))
+            se_j = se_med(len(x), r["sigma"])
+            out = math.log(r["lo"] / med) if med < r["lo"] else (math.log(med / r["hi"]) if med > r["hi"] else 0.0)
+            flag = "<" if med < r["lo"] else (">" if med > r["hi"] else " ")
+            cnt[flag] += 1
+            bad = out > 1.64 * se_j
+            if bad:
+                fails.append(c)
+            pr = [math.log(x[k] / sb[c][k]) for k in x if k in sb.get(c, {})]
+            print(f"  {midi} {cls}: x{t[midi]:.3f}  median {med:5.2f} (n {len(x)}) band {r['lo']:.2f}-{r['hi']:.2f} "
+                  f"outside by {out:.2f} (limit {1.64 * se_j:.2f}) {'FAIL' if bad else 'ok'}"
+                  + (f"; paired vs {base} x{math.exp(np.mean(pr)):.2f} on {len(pr)}" if pr else ""))
+    print(f"rule cells: under {cnt['<']}, inside {cnt[' ']}, over {cnt['>']}; failing: "
+          + (", ".join(f"{m} {c}" for m, c in fails) if fails else "none"))
+    return 0
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "base":
@@ -202,6 +238,8 @@ if __name__ == "__main__":
     if a and a[0] == "trial":
         print("trial = " + json.dumps({d: {int(k): v for k, v in sorted(t.items())} for d, t in trial_of(rule_cells()).items()}))
         sys.exit(0)
+    if a and a[0] == "judge":
+        sys.exit(cmd_judge(a[1] if len(a) > 1 else "v97"))
     if a and a[0] == "rule":
         import lip_trombone as LT
         tr = LT.TB_VERSIONS.get("v97cal", {}).get("wander_scale")
