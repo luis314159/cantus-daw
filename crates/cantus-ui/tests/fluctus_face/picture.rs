@@ -72,12 +72,40 @@ fn the_head_and_the_sound_are_the_engines_and_at_rest_nothing_moves() {
     for (c, (before, after)) in sound.before.iter().zip(&sound.after).enumerate() {
         assert!(*after <= before * 1.001 + 1e-6, "{c}: {after} of {before}");
     }
-    let shaped = |(b, a): (&f32, &f32)| *b > 0.1 * most && *a < 0.6 * b;
-    let less = sound.before.iter().zip(&sound.after).filter(|q| shaped(*q));
-    let pairs: Vec<(f32, f32)> = sound.before.iter().copied().zip(sound.after).collect();
+    // What the engine's own curve allows, column by column: its level run as the engine runs
+    // it (the depth, the smoothing's glide) over steady cycles, the least and the most gain
+    // any sample of the column gets. A column's peak after over its peak before lies between
+    // them; a column's neighbours are let in for the phase's rounding at a block's end.
+    let spec = r.app.project().effect(r.strip, r.fx).unwrap().spec.clone();
+    let cols = sound.before.len();
+    let (lo, hi) = engine_gains(&spec, tempo, cols);
+    let loud = |c: usize| sound.before[c] > 0.1 * most;
+    let near = |c: usize, g: &[f32], pick: fn(f32, f32) -> f32| {
+        [(c + cols - 1) % cols, c, (c + 1) % cols]
+            .iter()
+            .fold(g[c], |a, n| pick(a, g[*n]))
+    };
+    for c in (0..cols).filter(|c| loud(*c)) {
+        let share = sound.after[c] / sound.before[c];
+        let (least, most_g) = (near(c, &lo[..], f32::min), near(c, &hi[..], f32::max));
+        assert!(
+            share >= least - 0.02 && share <= most_g + 0.02,
+            "{c}: after {share} of before, the engine's curve {least} … {most_g}"
+        );
+    }
+    // The curve takes something away: every loud column the curve holds under 0.6 is drawn
+    // under it, and none it never takes there.
+    let shaped = (0..cols).filter(|c| loud(*c) && sound.after[*c] < 0.6 * sound.before[*c]);
+    let sure = (0..cols).filter(|c| loud(*c) && near(*c, &hi[..], f32::max) < 0.6);
+    let can = (0..cols).filter(|c| loud(*c) && near(*c, &lo[..], f32::min) < 0.6);
+    let (shaped, sure, can) = (shaped.count(), sure.count(), can.count());
     assert!(
-        less.count() > 10,
-        "the curve takes something away: {most} at most, {pairs:?}"
+        sure >= 5,
+        "the curve at 0.8 holds {sure} loud columns under 0.6"
+    );
+    assert!(
+        (sure..=can).contains(&shaped),
+        "the curve takes something away: {shaped} columns, the engine's {sure} … {can}"
     );
 
     // Bypassed: its resting state at once, though the song goes on.
@@ -175,4 +203,35 @@ fn the_tips_tell_the_two_lines_apart_and_say_why_a_control_is_idle() {
         let (name, said) = tip(&mut r, place.center());
         assert!(said.starts_with(why), "{name}: {said}");
     }
+}
+
+/// The least and the most gain each of the picture's `cols` columns gets from the engine's own
+/// curve for `spec` at `tempo`: Fluctus's level as its DSP glides it, at steady state (three
+/// cycles in), Output's gain left out as the picture leaves it out.
+fn engine_gains(spec: &EffectSpec, tempo: f32, cols: usize) -> (Vec<f32>, Vec<f32>) {
+    use cantus_dsp::fluctus::Curve;
+    let fs = cantus_engine::fx::fluctus::settings(spec);
+    let curve = Curve::new(&fs.points, cantus_engine::fx::fluctus::shape_at);
+    let span = (fs.beats * 60.0 / f64::from(tempo) * 48_000.0).round() as usize;
+    let n = fs.smooth_ms.clamp(0.0, 50.0) * 0.001 * 48_000.0;
+    let k = if n < 1.0 {
+        1.0
+    } else {
+        1.0 - cantus_dsp::math::exp(-1.0 / n)
+    };
+    let (mut lo, mut hi) = (vec![f32::MAX; cols], vec![f32::MIN; cols]);
+    let mut level = 1.0f32;
+    for cycle in 0..4 {
+        for i in 0..span {
+            let phase = i as f32 / span as f32;
+            let target = 1.0 - fs.depth * (1.0 - curve.at(phase));
+            level += (target - level) * k;
+            if cycle == 3 {
+                let c = ((phase * cols as f32) as usize).min(cols - 1);
+                lo[c] = lo[c].min(level);
+                hi[c] = hi[c].max(level);
+            }
+        }
+    }
+    (lo, hi)
 }
