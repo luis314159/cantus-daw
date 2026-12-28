@@ -344,14 +344,17 @@ its strip's whole chain off; turned off by low-latency monitoring.
 **The fix** is one, in `DawHost::telemetry` (`crates/cantus-ui/src/views/fx/host.rs`): an insert that
 is not heard reads as nothing.
 
-**What it does not cover.**
+**Two gaps it left, closed on 27/12.**
 
-- The engine names only the first eight inserts that low-latency monitoring turns off. From the
-  ninth on, a face can still keep its last reading.
-- A Cantus unit running as a plug-in in another DAW has another host, `PluginHost`
-  (`crates/cantus-plugins/src/editor.rs`). There a bypassed unit runs on, so its face follows sound
-  that is not heard. Vinculum keeps its own guard for that (`views/fx/vinculum.rs`); the other units
-  have none.
+- **Low-latency monitoring names every insert it turns off.** It named the first eight, so from the
+  ninth on a face kept its last reading. Each report now carries one bit per place of every chain
+  (`InsertSet`), written on the audio thread without allocating. A report grew by about 8 KB, to
+  about 110. The monitoring popover shows eight names and how many more; its tip gives them all.
+- **In another DAW a bypassed unit's face goes to rest**, every unit's, in one place:
+  `PluginHost::telemetry` (`crates/cantus-plugins/src/editor.rs`). Vinculum's own guard is gone.
+
+**What it still does not cover.** A pedal opened from its board, in its own editor, never reads the
+engine: `Meters::fx_pedal` arrives and no view takes it. It was so before this round.
 
 ## What the tests say, and what has not run
 
@@ -378,10 +381,12 @@ The build's lower optimisation is the likely reason for the size of the excess, 
 
 - **To confirm**, on a quiet machine: `CANTUS_BUDGET_ONLY=Woman,Man,High cargo test --release -p
   cantus-ui --test arcus_hold_budget -- --ignored --nocapture`.
-- **A cache that does miss**, small beside that: both arms share one `SCRATCH`
-  (`arcus_draw_flesh.rs`), so a left arm at rest is skinned again on every frame the bow arm is drawn.
-- **What the budget does not see**: its reading has no vibrato, so its left hand stands still and is
-  not filled again. With vibrato it is, and the frame costs more than the test measures.
+- **The cache that missed** is mended (27/12): both arms shared one `SCRATCH`
+  (`arcus_draw_flesh.rs`), so a left arm at rest was posed again on every frame the bow arm was
+  drawn. Each arm keeps its own, by all it is made from; `arcus_hold.rs` counts it
+  (`a_still_arm_is_posed_once`).
+- **The budget has a second case**, with vibrato, where the left hand is filled again on every
+  frame. The ceilings are the same ones. If it misses in release, the drawing is what changes.
 
 ## Built
 
@@ -415,8 +420,8 @@ the lamp is named Hit, since the readout beside it is already Key. Unlike the bo
 the app's own drawing, not the board's simplified one (the board's note asked for that).
 
 **Organum.** The drawbars hang over what each of them sounds on a C4, and the rotary shows the
-engine's own angles and speeds. Its two changes to the board are above. Left: the rotor's keys and
-Swell do not say when the playing overrides them ("Left for the kit pass").
+engine's own angles and speeds. Its two changes to the board are above. Swell and the rotor's
+keys show the value in force when the expression pedal or the mod wheel takes their place.
 
 **Vetus.** Every knob that Character ages carries a mark where the setting ends up. A module that is
 off sleeps by its plate, its arcs and its lamps, and its words keep their ink. Unlike the board: the
@@ -440,9 +445,10 @@ that are not lit stand level with the lit one. The bench's white end is mended i
 **Arcus.** The bow on Schelleng's diagram, by the voice's own limits; the vibrato's first second;
 the pluck's place on the string. Unlike the board: the bow's knob is named *Speed*, the force axis
 follows the engine on each of the four instruments, and *speaks* is written only where it fits
-between the curves, so not at the lowest dynamics. Left: with two modulations on one knob the names
-keep 2.2 points of air; and Dynamic, Vib delay and Contact do not say when the playing overrides
-them. The bow's hair and the fingertip without a player are mended in the shared scene.
+between the curves, so not at the lowest dynamics. Dynamic, Vib delay and Contact show the value in
+force when the playing takes their place. Two modulations' rings are finer than the kit's and keep 4
+points or more from every word, in both languages. The bow's hair and the fingertip without a player
+are mended in the shared scene.
 
 ## Reproduce
 
@@ -483,25 +489,9 @@ fingertip without a player, the insets) are done: `scene-fixes.md`.
   unit, never part by 1 px. `Words::put` centres the line's box, and its rounding is what parts
   them. Arca and Vetus use it first (02596e20f, 49d965198). The pass moves every face to it, large
   knobs included.
-- **Knobs the playing overrides.** A knob must not look dead without saying why. The engine stays
-  as it is; the face shows a mark on the knob's ring at the value in force, and its tip names the
-  cause. Read in the engine's code for batch 7's five faces, not tried by ear:
-  - **Arcus, Dynamic.** *Velocity → dynamic* is 100 % by default, so a played note takes its dynamic
-    from its velocity and the knob does nothing. A controller (CC1, breath, aftertouch) replaces
-    both once it has moved, a note's MPE pressure replaces them too, and CC11 multiplies the result.
-    The engine already reports the dynamic in force (`tel::DYNAMIC`): the mark goes there, and the
-    tip names *Velocity → dynamic*.
-  - **Arcus, Vib delay.** Once the vibrato's controller has moved (CC21 by default) the vibrato
-    follows it with no delay, so the knob does nothing. Vibrato's depth still scales it.
-  - **Arcus, Contact.** A note's MPE slide moves the point around the knob's value. The diagram
-    already shows the point in force; the ring does not.
-  - **Organum, Swell.** The expression pedal (CC11) multiplies it, so 100 % on the knob can be
-    silence. The engine reports no swell in force: the mark needs a new reading, or the tip alone
-    says it.
-  - **Organum, the rotor's keys.** The mod wheel past half way turns *Slow* into fast. The key lit
-    stays *Slow*, the one that is set, while the figures beside the drawing show the rotors heading
-    for the fast speed. The engine already reports it (`tel::SPEED`); the tip does not name the
-    wheel.
-  - **Nothing hidden in the other three.** Chorda shows the foot on Sustain and Soft. Vetus marks
-    where Character takes each setting. Arca dims a knob the chosen amp does not have, and its tip
-    says so.
+- **Knobs the playing overrides**: done for Arcus and Organum on 27/12, with the dot every modulated
+  knob already has, at the value in force, and a tip that names the cause. The engine reports what it
+  plays with (`arcus::tel::ASKED`, `CONTACT`, `OVER`; `organ::tel::SWELL`, `PEDAL`); no sound
+  changed. Worth knowing: Arcus's *Velocity → dynamic* is 100 % by default, so the Dynamic knob does
+  nothing under a played note until that is lowered. The tip says so at rest too. Chorda, Vetus and
+  Arca hid nothing.
