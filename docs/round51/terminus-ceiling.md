@@ -296,7 +296,8 @@ Two misses on the way, both ours:
 | a file that needs no limiting, all of it | 9–15 |
 | **all eight passes** and the last word on the stored samples | **174–331**, about 21 s a pass in the quiet round |
 
-The export made up to six passes before, so the worst case goes from about 118 s to 174 in the quiet round: 1.5 times. The limiter is nine tenths of a pass, and the
+*These are the times of the first version; "The time an export takes", below, has today's.* The export made up to six passes before, so the worst case went from
+about 118 s to 174 in the quiet round: 1.5 times. The limiter is nine tenths of a pass, and the
 exact reader one tenth. Eight are made only when the target cannot be reached (−2 LUFS here, which stopped at −6.5).
 
 **MP3 and Ogg say "before encoding"**, both. The decoded file goes over what the export promised:
@@ -363,6 +364,67 @@ All of `cantus-dsp` (1 683 tests) and all of `cantus-export` pass, in release. (
 The export's 24 files through the new unit read −1.0051 to −1.0065, the report above every one of them. **One lands further from its loudness than before**: the song
 at 48 kHz, −9.08 LUFS for −9 (−8.99 before); the others are within 0.05. The new unit takes its sliver of the band or does not, so a small step
 of the gain can move the peak by more than it did, and eight passes do not always meet both ends.
+
+## The time an export takes
+
+Eight passes on one thread were 1.5 times the old six, too slow. Where one pass went, four minutes of stereo at 48 kHz (`the medians of three rounds; `crates/cantus-export/src/process.rs``):
+
+| seconds, one pass | on one thread | on threads |
+|---|---|---|
+| the limiter | 35.8 (76 %) | 5.6 |
+| the exact peak | 11.3 (23 %) | 1.4 |
+| the loudness | 0.6 (1 %) | 0.7, beside the peak |
+| the cut to 16 bits with dither, once at the end | 2.8 | 3.0 |
+
+The song is rendered once, before all this, and only this stage is repeated: it was so already.
+
+**What was done, none of it changing a bit of a file:**
+
+- **The limiter in stretches** (`terminus_whole.rs`), each on a thread with a unit that starts a second early. All that only remembers so far is then the same
+  as in one unit running from the first sample. What remembers from the start is the release: it is worked out first, in order, for the whole song. At every
+  joint the two units are compared to the bit, and a stretch whose joint does not match is made again from the one before.
+- **Its meters off**, which nobody reads there.
+- **The reader's blocks on threads.** The block with the highest sample is read first and is the bar for the rest, so the answer does not depend on which thread ends
+  first. A block more than 18 dB under the bar is not read at all: nothing between its samples can reach it.
+- **The loudness beside the reader**, on a thread of its own.
+
+**What was left out because it would change the file**: stopping early when the target is out of reach. The best of the passes is kept, and in such a song that is the
+last, the loudest: an earlier one would be another file.
+
+**The same bytes** (the finished files, byte by byte): 48 files, the 24 of the test and the same at 35 seconds, where there are joints. Against the export of the first commit with the
+reader's fix, with the old limiter: **0 of 48 differ**. The reader's fix by itself changes four, the bright song of 35 seconds at 44.1 kHz. With the new limiter, one thread against many: **0 of 48 differ**. In `cantus-dsp`, five styles, one channel and two, with
+True peak and without, on 1, 2, 3 and 16 threads: the live unit's samples to the bit (`terminus_tests_whole.rs`), also where a joint does not match.
+
+**The time**, all four turn about in the same round, the machine building other things (16 threads; two rounds):
+
+| four minutes, stereo, 48 kHz | to −7.5 LUFS | to −2 LUFS, out of reach |
+|---|---|---|
+| before this work, six passes at most and the short meter | 33 / 33 s (1 pass) | 187 / 189 s (6 passes) |
+| the first version, one thread | 106 / 113 (3) | 264 / 271 (7) |
+| the same with the new Terminus, one thread | 150 / 155 (4) | 346 / 307 (8) |
+| **as it is now, on threads** | **28 / 31 (4)** | **55 / 56 (8)** |
+
+So the worst case takes 0.3 times what it took, and the common one no longer. **The work is not less**: 310 s of processor
+where the old six passes took 161. On a machine with few cores the gain is smaller: on one core it is
+the third row, 1.6 to 1.9 times the old worst case.
+
+## What was run
+
+In release. Whole-crate runs were kept for `cantus-dsp` and `cantus-export`; the engine has 171 test programs, and those that run a limiter or
+every effect were chosen.
+
+| | |
+|---|---|
+| `cantus-dsp`, the whole library, with the new Terminus | 1 683 passed |
+| the same, what touches the limiter, Culmen, Tonsor and the reader, with the threads | 95 passed |
+| `cantus-export`, all, with the threads | 51 passed |
+| `cantus-engine`: the library, `ftz`, `fx_contract`, `fx_limiter`, `fx_maximizer`, `fx_snap`, `heard`, `listen`, `long_chains`, `low_latency`, `master_chain`, `null_tests`, `pdc`, `pool`, `render_range`, `rt_memory`, `sched`, `send_tap` | all but two |
+
+The two:
+
+- **`send_tap`, a golden hash.** It has a limiter on a bus. The new render is the old one 40 samples later, **to the bit**: the added latency
+  and nothing else. Pinned again, and the old unit (its delay, the new part silent) still gives the old hash.
+- **`fx_snap`**, Fluctus and Lapsus. Not of this work: this branch stands on a base from before their fix, which is in `r51/integration` (`eecb96eab`).
 
 ## For the release notes, in plain words
 

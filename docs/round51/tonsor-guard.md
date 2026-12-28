@@ -348,4 +348,5 @@ The second has never been seen steady here, so its cause is not known to be the 
 - The words tests: every new or changed string of this branch in both languages.
 - The plug-ins with their editors (`cantus-plugins` with its default features).
 
-**`DSP_VERSION`**: 27 here; the integration is already past it. Renumber the rows, do not merge them.
+**`DSP_VERSION`**: 28 here (Tonsor's guard 27, Terminus and Culmen 28); the integration is at 29 with three rows of the sax's. Renumber
+these two after them, do not merge the rows. `send_tap`'s golden moves with the second (`terminus-ceiling.md`, "What was run").

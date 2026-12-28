@@ -117,7 +117,14 @@ Fixed order: **channels → sample rate → loudness → integers with dither �
   than the file, and a file held at −1 dBTP reads −1.05 … −1.00 on an exact meter.
 - After encoding, an MP3's or an Ogg's decoded true peak can rise over the ceiling (the codec's
   ringing) — which is why streaming targets leave −1 dBTP. Those files are read **before**
-  encoding, and the export says so.
+  encoding, and the export says so. Measured on one song taken to −9 LUFS and said to hold −1.00: MP3 at
+  320 kbps decodes to −0.84, at 128 to −1.33, Ogg at 320 to −0.86. So nothing the user is told may
+  promise the ceiling for the decoded file.
+- **On threads, the same bytes** (round 51): the limiter goes in stretches, the reader in blocks and
+  the loudness beside it, off the audio thread (`cantus_dsp::terminus::whole`,
+  `ExactPeak::read_on`). Every joint of two stretches is compared to the bit and a stretch that does not match is made again,
+  so how many threads there are is not in the file. Stopping early when the target is out of reach was left
+  out: it would keep another pass, and that is another file.
 
 ### 5. Tags and the credit
 

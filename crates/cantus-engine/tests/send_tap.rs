@@ -105,12 +105,21 @@ fn render_at(p: &Project, block: usize) -> Vec<f32> {
 /// The render of [`sends_project`] with every send post-fader, on the contract commit
 /// (57f3ccc, `DSP_VERSION` 3), before the engine read the tap. Unchanged by `DSP_VERSION` 8
 /// (fx/final, the snap at a jump).
-const GOLDEN_POST_SENDS: &str = "3af01508d64d8685bab2025c1f49201b4d2327e97c3bf94b281e4c0226701960";
+///
+/// Re-pinned in round 51 (r51:tonsor-guard; it was 3af01508…): the limiter on the bus has 40
+/// samples more of latency with True peak on, and every path waits for it. The render is the
+/// one before it 40 samples later, **to the bit** (compared over the whole of it).
+const GOLDEN_POST_SENDS: &str = "d1b59cf012e951e404f2b81dad99d6572f17da3c92eee1275bdd6c33fea816c1";
 
 #[test]
 fn a_post_send_renders_exactly_as_it_did_before_the_tap() {
     let out = render_at(&sends_project(SendTap::Post), 512);
     assert!(peak(&out) > 0.05, "silent render");
+    if let Some(dir) = std::env::var_os("CANTUS_GOLDEN_DUMP") {
+        let bytes: Vec<u8> = out.iter().flat_map(|s| s.to_le_bytes()).collect();
+        std::fs::write(std::path::Path::new(&dir).join("post_sends.f32"), bytes)
+            .expect("write the golden's samples");
+    }
     assert_eq!(
         sha(&out),
         GOLDEN_POST_SENDS,
