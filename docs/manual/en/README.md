@@ -2123,7 +2123,11 @@ written.
 - **Dither** (off, TPDF, shaped) when writing 16 or 24 bits.
 - **Loudness**: off, or a target (−9, −11, −14, −16, −19, −23 LUFS) with a true-peak ceiling
   (−0.1, −0.3, −1, −2 dBTP); Culmen's own limiter holds the ceiling when the gain needs it.
-  Stems are never normalised.
+  Stems are never normalised. The true peak Cantus reports is the exact one of the file it
+  wrote, dither included; a live reading, in any of the meters, is an estimate by the
+  broadcast standard (ITU-R BS.1770), and on bright or clipped music can read a few tenths
+  lower. For MP3 and Ogg it is read before encoding: decoded, the file can go a little
+  higher.
 - **Tags**: title, artist, album, year, comment, and a *Cantus* encoder credit.
 
 Exports run in the background with a progress bar; *Stop* leaves no partial file. Your last

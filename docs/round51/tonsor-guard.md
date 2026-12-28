@@ -326,3 +326,26 @@ If it misses, the remedy is looked for here, before anything is final.
 
 So nothing is changed for it: no figure here says it can be heard, and the one missed says the limit was drawn too
 simply. Ears have the last word, as for the rest.
+
+---
+
+# For the integrator
+
+**Two tests that break RELEASING L3** (a timing test compares with a reference timed beside it, never with a fixed time). Not
+touched here; both are the integration's own, and neither runs any code of this branch:
+
+| test | its fixed time | in the whole suite | alone, the machine at its fullest | alone, later |
+|---|---|---|---|---|
+| `cantus-engine`, `inst_stream_review`: `a_late_start_two_or_three_octaves_up_is_kept_ready_at_its_level` | 200 ms | failed | 8 of 8 failed | 10 of 11 passed |
+| `cantus-engine`, `inst_stream_review2`: `fast_fresh_notes_stream_in_real_time_as_in_memory` | 10 ms a block | failed | 9 of 9 failed | 2 of 6 passed, then 8 of 10 |
+
+The second has never been seen steady here, so its cause is not known to be the load alone (L12).
+
+**Still owed**, because they need `cantus-ui`, which does not compile at this branch's base:
+
+- `crates/cantus-ui/tests/preset_render.rs`: the factory presets' loudness, with Tonsor's new guard, and with Terminus and Culmen
+  once their change is in.
+- The words tests: every new or changed string of this branch in both languages.
+- The plug-ins with their editors (`cantus-plugins` with its default features).
+
+**`DSP_VERSION`**: 27 here; the integration is already past it. Renumber the rows, do not merge them.

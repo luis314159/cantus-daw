@@ -226,3 +226,81 @@ reader. So its file reads high, and it says it does not.
 3. The assistant and the output's meter read with the exact reader, or say that they are estimates.
 
 Nobody has listened to any of this, and no Rust has been written for it.
+
+---
+
+# What was decided, and written
+
+1. **The export**: written, first. See below.
+2. **Terminus and Culmen**: accepted, if the whole unit takes no more than 1.25 times what it took, measured in release with True peak
+   on; and the promise becomes "never within 0.05 dB of the ceiling, never touched".
+3. **The mastering assistant** reads whole files off line, so it reads exactly. **The live meters** stay, if they follow the published
+   method. They do:
+
+## The live meters against the standard
+
+`tools/dynfx/true_peak_standard.py`: Annex 2 of ITU-R BS.1770 (its own 48 coefficients, copied from the document and not from our crate)
+and the cases 15 to 23 of EBU Tech 3341, which ask a meter for +0.2 / −0.4 dB. Exact is this study's judge.
+
+| dB, against exact | the published filter | our live meters |
+|---|---|---|
+| Tech 3341, cases 15 to 19: sines | −0.30 … +0.05 | −0.003 … 0.00 |
+| Tech 3341, cases 20 to 23: one loud period in a sine | −0.13 … −0.01 | −0.013 … −0.007 |
+| sines at 0.45 of the rate, the worst phase (the document says up to −0.55) | −0.44 | −0.01 |
+| the eight real pieces, as they are | −0.09 … +0.02 | −0.14 … 0.00 |
+| the same, clipped 8 dB in | −1.12 … +0.01 | −0.50 … +0.01 |
+| bass with noise, white noise (and clipped) | −0.31, −0.35 (−0.83, −0.79) | −0.16, −0.21 (−0.29, −0.09) |
+
+- **All nine cases pass, for both.** Our meters do what the Annex asks (four points a sample, a low-pass, the largest) with a longer filter and a
+  parabola between the points, and nowhere here read further from the truth than the published filter, but for one piece as it is
+  (*With All Your Heart*: −0.14 against −0.09).
+- **They stay as they are.** On released music another meter built from the document reads within 0.1 dB of ours. On hard clipped music
+  the published filter itself reads up to 1.1 dB low: that is the standard's own limit, which it states for sines alone.
+- The manual says it in both languages: a live reading is an estimate by that standard, and the export's is exact.
+
+## The export, written
+
+`crates/cantus-dsp/src/true_peak_exact.rs` is the reader, `crates/cantus-export/src/process.rs` its use, and
+`crates/cantus-export/tests/ceiling.rs` the proof: it writes the WAV, reads the bytes back with `hound` and judges them with a reader that shares
+nothing with ours (the whole file in one transform, in f64).
+
+**Red first.** With the export as it was, 24 files of 24 are wrong: a plain song and the same with noise at the edge of the band, at 44.1, 48 and
+96 kHz, 16 bits with both dithers, 24 bits with dither and 32 float, to −9 LUFS under −1 dBTP.
+
+| | the file reads | the report said |
+|---|---|---|
+| song | −1.06 / −0.96 / −1.09 (44.1 / 48 / 96) | −1.11 / −1.10 / −1.11 |
+| song with a bright edge | **−0.33 / −0.51 / −0.45** | −1.10 / −1.15 / −1.10 |
+
+**Green.** The same 24 files, judged the same way: the file reads **−1.0046 to −1.0121**, the report said −1.0005 to −1.0063, **never lower than
+the file** and at most 0.01 dB above it; the loudness −8.99 to −9.04 LUFS. On the screen the figure has two decimals, rounded up.
+
+Two misses on the way, both ours:
+
+- The first version added 0.001 dB to what the reader said. On four files of the 24, and on the quiet one that needs no limiting, the report was up
+  to 0.0004 dB kinder than the file: the reader itself can read 0.002 dB low when there is noise up to half the rate. It adds 0.005 now, and
+  the file is held 0.006 under.
+- An old test of the export judged "stops at the ceiling" with the short meter, and failed when the file was right. It uses the exact judge now.
+
+**What it costs**, four minutes of stereo at 48 kHz, release, one thread. The machine was full, so the range is of three rounds:
+
+| | seconds |
+|---|---|
+| one pass as it was: the limiter and the short meter | 20–32 |
+| the loudness and the exact peak, alone | 4.4–6.7 |
+| a file that needs no limiting, all of it | 9–15 |
+| **all eight passes** and the last word on the stored samples | **174–331**, about 21 s a pass in the quiet round |
+
+The export made up to six passes before, so the worst case goes from about 118 s to 174 in the quiet round: 1.5 times. The limiter is nine tenths of a pass, and the
+exact reader one tenth. Eight are made only when the target cannot be reached (−2 LUFS here, which stopped at −6.5).
+
+**MP3 and Ogg say "before encoding"**, both. The decoded file goes over what the export promised:
+
+| to −9 LUFS under −1 dBTP | said | decoded | decoding four minutes |
+|---|---|---|---|
+| MP3 320 | −1.00 | **−0.84** | 1 s |
+| MP3 128 | −1.00 | −1.33 | 1 s |
+| Ogg 320 | −1.00 | **−0.86** | 2 s |
+
+Reading it back would be cheap, but Cantus carries a decoder for Ogg and not for MP3 (`symphonia` is there for the tests only), and one format with an exact figure and the
+other without would be harder to read than one sentence for both. An MP3 decoder in the application would settle it.

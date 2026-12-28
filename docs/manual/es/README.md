@@ -2308,7 +2308,11 @@ exactamente qué se va a escribir.
 - **Dither** (apagado, TPDF, con modelado) al escribir 16 o 24 bits.
 - **Loudness**: apagado, o un objetivo (−9, −11, −14, −16, −19, −23 LUFS) con un techo de
   pico real (−0.1, −0.3, −1, −2 dBTP); el limitador de Culmen sostiene el techo cuando la
-  ganancia lo necesita. Los stems nunca se normalizan.
+  ganancia lo necesita. Los stems nunca se normalizan. El pico real que Cantus informa es el
+  exacto del archivo que escribió, dither incluido; una lectura en vivo, en cualquiera de los
+  medidores, es una estimación según el estándar de radiodifusión (ITU-R BS.1770), y con
+  música brillante o recortada puede marcar unas décimas menos. En MP3 y Ogg se mide antes de
+  codificar: al decodificarlo, el archivo puede subir un poco más.
 - **Etiquetas**: título, artista, álbum, año, comentario y el crédito de codificador
   *Cantus*.
 

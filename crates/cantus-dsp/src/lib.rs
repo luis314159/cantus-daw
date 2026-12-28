@@ -102,6 +102,7 @@ mod tonsor_guard; // r51:tonsor-guard (ADR 0056 amended)
 pub mod tonus;
 pub mod translatio;
 pub mod tremor;
+pub mod true_peak_exact; // r51:tonsor-guard (ADR 0033 amended): the true peak of what is read off line
 pub mod tuning; // r42:tuning — the project's tuning table every pitched unit reads
 pub mod tympanum; // r40:p3 (ADR 0124): the acoustic drummer's DSP — tymp-engine
 pub mod tympanum_residual; // r40:drums-hyb (ADR 0124 amended): the hybrid voice — a recorded residual under the model

@@ -30,6 +30,7 @@
 use super::targets::{Curve, Platform};
 use cantus_core::{eq_key, EffectKind, EffectSlot};
 use cantus_dsp::speculum::ear::{Ear, Reading, OCTAVES};
+use cantus_dsp::true_peak_exact::ExactPeak;
 
 /// What the master aims at.
 #[derive(Clone, Debug, PartialEq)]
@@ -185,6 +186,18 @@ fn read(audio: &[f32], sr: u32) -> Reading {
     ear.whole()
 }
 
+/// [`read`], with the true peak of the whole read exactly where the ear's live meter
+/// estimates it (up to 0.2 dB low on bright music, round 51): what the ceiling is set and
+/// checked by, and what the user is told.
+fn read_exactly(audio: &[f32], sr: u32) -> Reading {
+    let mut r = read(audio, sr);
+    let peak = ExactPeak::new().read(audio, 2, &mut || true);
+    if let Some(p) = peak.filter(|p| *p > 0.0) {
+        r.true_peak_dbtp = 20.0 * cantus_dsp::math::log10(p);
+    }
+    r
+}
+
 /// The octaves relative to their mean over 63 Hz … 8 kHz (the shape, not the level).
 fn shape(octaves: &[f32; OCTAVES]) -> [f32; OCTAVES] {
     let fin = |x: f32| if x.is_finite() { x } else { -120.0 };
@@ -270,7 +283,7 @@ pub(crate) fn propose_passes(
     passes: usize,
 ) -> Option<Proposal> {
     let passes = passes.max(1);
-    let before = read(mix, sr);
+    let before = read_exactly(mix, sr);
     let mut why = Vec::new();
     let arg = |x: f64| format!("{x:.1}");
 
@@ -448,7 +461,7 @@ pub(crate) fn propose_passes(
             x1 = x2;
             y1 = loudness(x1, ceiling);
         }
-        let tp = read(&trial(&build(x1, ceiling), mix, sr, post), sr).true_peak_dbtp;
+        let tp = read_exactly(&trial(&build(x1, ceiling), mix, sr, post), sr).true_peak_dbtp;
         let over = tp - target.platform.ceiling_dbtp;
         // Lowered only when another search follows (review 2: the last pass lowered it
         // and kept the gain found for the higher one).
@@ -465,7 +478,7 @@ pub(crate) fn propose_passes(
     // under — and the proposal says how far under the target's loudness that leaves it.
     let mut lowered = false;
     for _ in 0..8 {
-        let r = read(&trial(&build(x1, ceiling), mix, sr, post), sr);
+        let r = read_exactly(&trial(&build(x1, ceiling), mix, sr, post), sr);
         if r.true_peak_dbtp <= target.platform.ceiling_dbtp || cancelled() {
             break;
         }
@@ -485,7 +498,7 @@ pub(crate) fn propose_passes(
             ("platform", target.platform.name.to_string()),
         ],
     });
-    let predicted = read(&trial(&chain, mix, sr, post), sr);
+    let predicted = read_exactly(&trial(&chain, mix, sr, post), sr);
     let short_of_target_lu = lowered
         .then(|| target.platform.lufs - predicted.integrated_lufs.unwrap_or(-70.0))
         .filter(|lu| *lu > 0.1);

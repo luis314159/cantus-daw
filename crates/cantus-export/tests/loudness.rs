@@ -88,8 +88,10 @@ fn a_loud_target_limits_the_peaks_and_still_lands() {
 fn without_the_limiter_the_gain_stops_at_the_ceiling() {
     let a = music(48_000, 8.0);
     let (done, back, ch, rate) = run(&a, &float_wav(-6.0, -1.0, false));
-    let (lufs, tp) = measure(&back, ch, rate);
-    assert!((tp + 1.0).abs() < 0.1, "peak at the ceiling: {tp:.2}");
+    let (lufs, _) = measure(&back, ch, rate);
+    // By the whole file's own transform: the meter above reads this song 0.12 dB low.
+    let tp = judge(&back.iter().map(|v| *v as f64).collect::<Vec<f64>>(), ch);
+    assert!((-1.02..=-1.0).contains(&tp), "peak at the ceiling: {tp:.3}");
     assert!(lufs < -6.5, "quieter than asked, as said: {lufs:.2}");
     let n = done.loudness.unwrap();
     assert!(!n.limited);

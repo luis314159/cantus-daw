@@ -403,6 +403,11 @@ impl ExportSettings {
         }
     }
 
+    /// The bits and the dither the samples are cut with, when they are cut to integers.
+    pub fn stored(&self) -> Option<(u16, Dither)> {
+        self.int_bits().map(|bits| (bits, self.dither))
+    }
+
     /// Whether the samples are cut to integers here (and so whether dither applies).
     pub fn dithers(&self) -> bool {
         self.int_bits().is_some()

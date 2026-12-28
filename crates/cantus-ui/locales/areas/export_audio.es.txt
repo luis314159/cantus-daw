@@ -79,7 +79,8 @@ export_audio.phase.loudness = Midiendo la sonoridad
 export_audio.phase.encode = Codificando
 export_audio.stopped = Exportación detenida; no se escribió nada.
 export_audio.error.empty = Nada que exportar: la canción no tiene notas ni clips.
-export_audio.done_loud = Exportado {path} ({seconds} s, {lufs} LUFS, pico {peak} dBFS)
+export_audio.done_loud = Exportado {path} ({seconds} s, {lufs} LUFS, pico real {peak} dBTP)
+export_audio.done_loud_before = Exportado {path} ({seconds} s, {lufs} LUFS, pico real {peak} dBTP antes de codificar; al decodificarlo puede subir)
 export_audio.done_stems = {n} stems exportados a {folder} ({silent} en silencio omitidos)
 
 # Ronda 23: la auditoría de la exportación.

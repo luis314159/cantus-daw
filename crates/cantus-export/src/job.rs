@@ -378,7 +378,11 @@ pub(crate) fn encode_one(
     let enc_from = if normalise {
         let at = from + span * 0.15;
         ctl.set(Phase::Loudness, at);
-        let r = process::normalise(&mut a, &s.loudness, &mut || ctl.cancelled())
+        let stop = &mut || ctl.cancelled();
+        let r = process::normalise(&mut a, &s.loudness, stop)
+            .and_then(|mut r| {
+                process::settle(&mut a, &s.loudness, s.stored(), &mut r, stop).map(|()| r)
+            })
             .ok_or(ExportError::Cancelled)?;
         report = Some(r);
         from + span * 0.4
