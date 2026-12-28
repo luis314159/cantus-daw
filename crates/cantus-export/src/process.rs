@@ -4,7 +4,7 @@
 
 use crate::settings::{Dither, Loudness};
 use cantus_dsp::terminus::loudness::{column_len, ColumnLoudness, KWeighting};
-use cantus_dsp::terminus::{Ditherer, LimSettings, Shaping, Terminus};
+use cantus_dsp::terminus::{whole, Ditherer, LimSettings, Shaping};
 use cantus_dsp::true_peak_exact::ExactPeak;
 
 /// Interleaved audio at a rate.
@@ -96,6 +96,14 @@ const SAID_DB: f32 = 0.005;
 /// How far under the ceiling a file is held, dB: room for that and for a rounding.
 const UNDER_DB: f32 = 0.006;
 
+/// Asked now and then, from any thread, whether to stop.
+pub type Cancel<'a> = &'a (dyn Fn() -> bool + Sync);
+
+/// How many threads an export's own work is spread over. Nothing it writes depends on it.
+fn threads() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
+}
+
 /// Integrated loudness (LUFS, `None` when the gates leave nothing — silence or under
 /// 400 ms of sound) and the true peak (dBTP), read exactly: the waveform between the
 /// samples up to half the rate (`cantus_dsp::true_peak_exact`), where a live meter's short
@@ -106,8 +114,17 @@ const UNDER_DB: f32 = 0.006;
 /// (BS.1770's single channel would read 3 dB lower; AES TD1004's −19 LUFS mono is this
 /// same level).
 pub fn measure(a: &Audio) -> (Option<f64>, f32) {
-    let peak = true_peak(&mut ExactPeak::new(), a, &mut || false);
-    (integrated(a), peak.unwrap_or(f32::NEG_INFINITY))
+    let read = both(&mut ExactPeak::new(), a, &|| false);
+    read.unwrap_or((None, f32::NEG_INFINITY))
+}
+
+/// The integrated loudness and the true peak of `a`, side by side; `None` when cancelled.
+fn both(reader: &mut ExactPeak, a: &Audio, cancel: Cancel) -> Option<(Option<f64>, f32)> {
+    std::thread::scope(|scope| {
+        let lufs = scope.spawn(|| integrated(a));
+        let dbtp = true_peak(reader, a, cancel);
+        Some((lufs.join().expect("a sum never fails"), dbtp?))
+    })
 }
 
 /// The meter's integrated loudness (`terminus::loudness::LoudnessMeter`) without its true
@@ -131,8 +148,8 @@ fn integrated(a: &Audio) -> Option<f64> {
 }
 
 /// `a`'s true peak, dBTP (−∞ for silence); `None` when cancelled.
-fn true_peak(reader: &mut ExactPeak, a: &Audio, cancel: &mut dyn FnMut() -> bool) -> Option<f32> {
-    let p = reader.read(&a.samples, a.channels as usize, &mut || !cancel())?;
+fn true_peak(reader: &mut ExactPeak, a: &Audio, cancel: Cancel) -> Option<f32> {
+    let p = reader.read_on(threads(), &a.samples, a.channels as usize, &|| !cancel())?;
     Some(if p > 0.0 {
         20.0 * cantus_dsp::math::log10(p)
     } else {
@@ -179,65 +196,19 @@ fn scale(samples: &mut [f32], db: f32) {
 
 /// `a` raised or lowered by `gain_db` and held under `ceiling` dBTP by Terminus (clean
 /// style, true-peak detection, its latency taken back so nothing moves).
-fn limited(
-    a: &Audio,
-    gain_db: f32,
-    ceiling: f32,
-    cancel: &mut dyn FnMut() -> bool,
-) -> Option<Audio> {
-    let mut t = Terminus::new(a.rate as f32);
-    t.set(&LimSettings {
+fn limited(a: &Audio, gain_db: f32, ceiling: f32, cancel: Cancel) -> Option<Audio> {
+    let s = LimSettings {
         ceiling_db: ceiling,
         true_peak: true,
         lookahead_ms: 5.0,
         ..LimSettings::default()
-    });
-    t.reset();
-    let lat = t.latency();
-    let ch = a.channels.max(1) as usize;
-    let frames = a.frames();
-    let g = cantus_dsp::math::powf(10f32, gain_db / 20.0);
-    let mut out = vec![0f32; a.samples.len()];
-    const CHUNK: usize = 4096;
-    let (mut l, mut r) = (vec![0f32; CHUNK], vec![0f32; CHUNK]);
-    let mut at = 0usize;
-    while at < frames + lat {
-        if cancel() {
-            return None;
-        }
-        let n = CHUNK.min(frames + lat - at);
-        for i in 0..n {
-            let f = at + i;
-            if f < frames {
-                l[i] = a.samples[f * ch] * g;
-                r[i] = a.samples[f * ch + ch - 1] * g;
-            } else {
-                l[i] = 0.0;
-                r[i] = 0.0;
-            }
-        }
-        t.process(&mut l[..n], &mut r[..n], None);
-        for i in 0..n {
-            let Some(f) = (at + i).checked_sub(lat) else {
-                continue;
-            };
-            if f >= frames {
-                break;
-            }
-            if ch == 1 {
-                out[f] = l[i];
-            } else {
-                out[f * ch] = l[i];
-                out[f * ch + 1] = r[i];
-            }
-        }
-        at += n;
-    }
-    Some(Audio {
-        rate: a.rate,
-        channels: a.channels,
-        samples: out,
-    })
+    };
+    let drive = cantus_dsp::math::powf(10f32, gain_db / 20.0);
+    let ch = a.channels as usize;
+    let samples = whole::whole(&s, a.rate as f32, &a.samples, ch, drive, threads(), &|| {
+        !cancel()
+    })?;
+    Some(Audio { samples, ..*a })
 }
 
 /// The most passes of the limiter [`normalise`] makes.
@@ -255,14 +226,9 @@ const PASSES: usize = 8;
 /// is corrected by what the loudness lacks, and the limiter's ceiling by what the peak
 /// passes or leaves spare, until both land (within 0.05 LU and 0.02 dB; eight passes at
 /// most, the best kept). What is still over at the end comes off the level.
-pub fn normalise(
-    a: &mut Audio,
-    l: &Loudness,
-    cancel: &mut dyn FnMut() -> bool,
-) -> Option<Normalised> {
+pub fn normalise(a: &mut Audio, l: &Loudness, cancel: Cancel) -> Option<Normalised> {
     let mut reader = ExactPeak::new();
-    let measured = integrated(a);
-    let tp = true_peak(&mut reader, a, cancel)?;
+    let (measured, tp) = both(&mut reader, a, cancel)?;
     let mut report = Normalised {
         measured_lufs: measured,
         measured_dbtp: tp,
@@ -294,8 +260,8 @@ pub fn normalise(
     let mut ceiling = l.ceiling_dbtp;
     for _ in 0..PASSES {
         let out = limited(a, gain, ceiling, cancel)?;
-        let Some(lufs) = integrated(&out) else { break };
-        let dbtp = true_peak(&mut reader, &out, cancel)?;
+        let (lufs, dbtp) = both(&mut reader, &out, cancel)?;
+        let Some(lufs) = lufs else { break };
         let (err, spare) = (target as f64 - lufs, hold - dbtp);
         let miss = (err.abs() / 0.05).max(spare.abs() as f64 / 0.02);
         if best.as_ref().is_none_or(|b| miss < b.miss) {
@@ -336,7 +302,7 @@ pub fn settle(
     l: &Loudness,
     stored: Option<(u16, Dither)>,
     report: &mut Normalised,
-    cancel: &mut dyn FnMut() -> bool,
+    cancel: Cancel,
 ) -> Option<()> {
     let mut reader = ExactPeak::new();
     let asked = l.target_lufs.is_some() && report.measured_lufs.is_some();

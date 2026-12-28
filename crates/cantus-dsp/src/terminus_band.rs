@@ -343,6 +343,11 @@ impl Band {
         self.on = 0;
     }
 
+    /// How long the low-passed sound still stays, frames.
+    pub fn left(&self) -> u32 {
+        self.left
+    }
+
     /// As [`Self::reset`] leaves it (ADR 0031 §5.1).
     pub fn is_clear(&self) -> bool {
         self.left == 0

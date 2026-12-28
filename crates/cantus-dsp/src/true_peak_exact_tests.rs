@@ -122,12 +122,11 @@ fn it_reads_every_block_and_either_channel() {
         }
     }
     let x = vec![0.5f32; n];
-    let mut asked = 0;
-    let stopped = ExactPeak::new().read(&x, 1, &mut || {
-        asked += 1;
-        asked < 2
-    });
-    assert_eq!((stopped, asked), (None, 2));
+    let asked = std::sync::atomic::AtomicUsize::new(0);
+    let go = || asked.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 1;
+    assert_eq!(ExactPeak::new().read(&x, 1, &go), None);
+    assert_eq!(asked.into_inner(), 2);
+    assert_eq!(ExactPeak::new().read_on(4, &x, 1, &|| false), None);
     assert_eq!(read(&[], 2), 0.0);
     assert_eq!(read(&vec![0.0; n], 2), 0.0);
 }
@@ -152,6 +151,33 @@ fn a_top_between_the_points_of_a_later_block_is_not_lost() {
     burst(&mut x, (3 * STEP + STEP / 2) as f64 + 1.0 / 16.0, 1.008);
     let p = read(&x, 1);
     assert!((p - 1.008).abs() < 4e-4, "{p} for 1.008");
+}
+
+/// However many threads read it, and however soon a block is let go, the answer is that of
+/// every block read to the end.
+#[test]
+fn threads_and_the_bar_change_nothing() {
+    let n = 9 * STEP + 1_234;
+    for seed in 1..5u64 {
+        let x: Vec<f32> = noise(2 * n, seed)
+            .iter()
+            .enumerate()
+            .map(|(i, v)| {
+                // Louder and softer by turns; two stretches far under the rest.
+                let part = i / (3 * STEP);
+                v * [1.0, 0.7, 0.01, 0.99, 0.0, 1.0][(part + seed as usize) % 6]
+            })
+            .collect();
+        let mut r = ExactPeak::new();
+        let mut all = 0f32;
+        for block in 0..n.div_ceil(STEP) {
+            all = all.max(r.one(&x, 2, (block, 0), 0.0, &|| true).unwrap());
+        }
+        for threads in [1, 2, 5, 16] {
+            let p = r.read_on(threads, &x, 2, &|| true).unwrap();
+            assert_eq!(p.to_bits(), all.to_bits(), "seed {seed}, {threads} threads");
+        }
+    }
 }
 
 /// How long four minutes of a stereo song take to read.

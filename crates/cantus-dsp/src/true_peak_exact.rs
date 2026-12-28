@@ -30,6 +30,10 @@ const BITS: u32 = N.trailing_zeros();
 const UP_2: f32 = 1.4143;
 const UP_4: f32 = 1.0824;
 const UP_8: f32 = 1.0197;
+/// How much higher than its highest sample a block can go at all: the sum of the magnitudes
+/// of what each sample adds between the others, 2/π·(ln N + 0.82) = 7.1 for a block of N, and the
+/// parabola's.
+const UP_ANY: f32 = 8.0;
 
 /// The reader: its tables and its room.
 #[derive(Clone, Debug)]
@@ -101,39 +105,109 @@ impl ExactPeak {
         &mut self,
         x: &[f32],
         channels: usize,
-        go: &mut dyn FnMut() -> bool,
+        go: &(dyn Fn() -> bool + Sync),
+    ) -> Option<f32> {
+        self.read_on(1, x, channels, go)
+    }
+
+    /// [`Self::read`] on up to `threads` threads: the same to the bit, however many.
+    ///
+    /// The block with the highest sample is read first, and what it reaches is the bar for all
+    /// the others, which are read only as far as it takes to know they stay under it. The
+    /// bar does not move after that, so no thread's answer depends on another's.
+    pub fn read_on(
+        &mut self,
+        threads: usize,
+        x: &[f32],
+        channels: usize,
+        go: &(dyn Fn() -> bool + Sync),
     ) -> Option<f32> {
         let ch = channels.max(1);
         let frames = x.len() / ch;
+        let blocks = frames.div_ceil(STEP);
+        // Each block's highest sample, all that fades in or out of it included.
+        let steps: Vec<f32> = (0..blocks)
+            .map(|b| largest(&x[b * STEP * ch..((b + 1) * STEP).min(frames) * ch]))
+            .collect();
+        let loudest = |b: usize| {
+            let near = &steps[b.saturating_sub(1)..(b + 2).min(blocks)];
+            near.iter().fold(0f32, |m, v| m.max(*v))
+        };
+        let Some(first) = (0..blocks).max_by(|a, b| steps[*a].total_cmp(&steps[*b])) else {
+            return Some(0.0);
+        };
+        if steps[first] == 0.0 {
+            return Some(0.0);
+        }
         let mut top = 0f32;
-        if x.iter().all(|v| *v == 0.0) {
+        for pair in (0..ch).step_by(2) {
+            top = self.one(x, ch, (first, pair), top, go)?;
+        }
+        let bar = top;
+        let left: Vec<(usize, usize)> = (0..blocks)
+            .filter(|b| *b != first && loudest(*b) * UP_ANY >= bar)
+            .flat_map(|b| (0..ch).step_by(2).map(move |pair| (b, pair)))
+            .collect();
+        let threads = threads.clamp(1, left.len().max(1));
+        if threads == 1 {
+            for part in left {
+                top = top.max(self.one(x, ch, part, bar, go)?);
+            }
             return Some(top);
         }
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            let all: Vec<_> = (0..threads)
+                .map(|_| {
+                    let (mut own, next, left) = (self.clone(), &next, &left);
+                    scope.spawn(move || {
+                        let mut top = 0f32;
+                        while let Some(part) =
+                            left.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                        {
+                            top = top.max(own.one(x, ch, *part, bar, go)?);
+                        }
+                        Some(top)
+                    })
+                })
+                .collect();
+            for t in all {
+                top = top.max(t.join().expect("a reader never fails")?);
+            }
+            Some(top)
+        })
+    }
+
+    /// The higher of `bar` and what one block of two channels (or the last one) reaches.
+    fn one(
+        &mut self,
+        x: &[f32],
+        ch: usize,
+        (block, pair): (usize, usize),
+        bar: f32,
+        go: &(dyn Fn() -> bool + Sync),
+    ) -> Option<f32> {
+        if !go() {
+            return None;
+        }
+        let frames = x.len() / ch;
         // The first block's read part starts at the first sample.
-        for block in 0..frames.div_ceil(STEP) {
-            for pair in (0..ch).step_by(2) {
-                if !go() {
-                    return None;
-                }
-                let first = (block * STEP) as isize - 2 * EDGE as isize;
-                let second = (pair + 1 < ch).then_some(pair + 1);
-                for (c, room) in [Some(pair), second].into_iter().zip(&mut self.spec) {
-                    for (i, v) in room.iter_mut().enumerate() {
-                        let f = first + i as isize;
-                        *v = match c {
-                            Some(c) if f >= 0 && (f as usize) < frames => x[f as usize * ch + c],
-                            _ => 0.0,
-                        };
-                    }
-                    for (i, w) in self.fade.iter().enumerate() {
-                        room[i] *= w;
-                        room[N - 1 - i] *= w;
-                    }
-                }
-                top = self.block(top, second.is_some());
+        let first = (block * STEP) as isize - 2 * EDGE as isize;
+        let second = (pair + 1 < ch).then_some(pair + 1);
+        for (c, room) in [Some(pair), second].into_iter().zip(&mut self.spec) {
+            for (i, v) in room.iter_mut().enumerate() {
+                let f = first + i as isize;
+                *v = match c {
+                    Some(c) if f >= 0 && (f as usize) < frames => x[f as usize * ch + c],
+                    _ => 0.0,
+                };
+            }
+            for (i, w) in self.fade.iter().enumerate() {
+                room[i] *= w;
+                room[N - 1 - i] *= w;
             }
         }
-        Some(top)
+        Some(self.block(bar, second.is_some()))
     }
 
     /// The highest of `top` and what the block in `spec` reaches where it is read.

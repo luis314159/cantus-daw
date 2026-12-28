@@ -59,6 +59,11 @@ mod tests_dither;
 #[cfg(test)]
 #[path = "terminus_tests_tp.rs"]
 mod tests_tp;
+#[cfg(test)]
+#[path = "terminus_tests_whole.rs"]
+mod tests_whole;
+#[path = "terminus_whole.rs"]
+pub mod whole;
 
 use loudness::{column_len, KWeighting};
 use os::{Decim, Interp, TruePeak, TP_DELAY};
@@ -833,6 +838,50 @@ struct ColumnAcc {
     clip: f32,
 }
 
+/// The release stage: each channel's envelope from what is asked of it, and how long there
+/// has been work. The only part of the unit that remembers from the start.
+#[derive(Copy, Clone, Debug)]
+struct Release {
+    sr: f32,
+    link: f32,
+    /// The style's: over 0 it slows as the work lasts, under 0 it is quicker when light.
+    program: f32,
+    attack: f32,
+    as_set: f32,
+    moved: f32,
+}
+
+impl Release {
+    #[inline]
+    fn step(&self, env: &mut [f32; 2], work: &mut f32, req: [f32; 2]) {
+        let loud = req[0].max(req[1]);
+        for ch in 0..2 {
+            let need = req[ch] + (loud - req[ch]) * self.link;
+            let cur = env[ch];
+            let next = if need > cur {
+                need + (cur - need) * self.attack
+            } else {
+                let a = if self.program > 0.0 {
+                    self.as_set + (self.moved - self.as_set) * work.min(1.0)
+                } else if self.program < 0.0 {
+                    let light = (1.0 - cur / 6.0).clamp(0.0, 1.0);
+                    self.as_set + (self.moved - self.as_set) * light
+                } else {
+                    self.as_set
+                };
+                need + (cur - need) * a
+            };
+            env[ch] = if next < 1e-6 { 0.0 } else { next };
+        }
+        let working = env[0].max(env[1]) > 1.0;
+        *work += if working {
+            1.0 / self.sr
+        } else {
+            -*work / self.sr
+        };
+    }
+}
+
 // ---- the limiter ----------------------------------------------------------------------
 
 #[derive(Clone, Debug)]
@@ -865,7 +914,8 @@ pub struct Terminus {
     safe: Lookahead,
     safe_audio: [Delay<f32>; 2],
     dry: [Delay<f32>; 2],
-    // Metering.
+    // Metering. `meters`: whether it is done; off line nobody reads it.
+    meters: bool,
     meter_tp: [TruePeak; 2],
     k_out: [KWeighting; 2],
     k_in: [KWeighting; 2],
@@ -924,6 +974,7 @@ impl Terminus {
             safe: Lookahead::new(2 * SAFE_SPREAD + SAFE_RAMP + 2),
             safe_audio: [Delay::new(band::DELAY), Delay::new(band::DELAY)],
             dry: [Delay::new(max_latency), Delay::new(max_latency)],
+            meters: true,
             meter_tp: [TruePeak::new(), TruePeak::new()],
             k_out: [KWeighting::new(sr); 2],
             k_in: [KWeighting::new(sr); 2],
@@ -1208,12 +1259,36 @@ impl Terminus {
         self.acc = ColumnAcc::default();
     }
 
+    /// The release as it is set. The programme-dependent one moves between two coefficients (no
+    /// exponential per sample): as set, and at (1 + program) times as set.
+    fn release(&self) -> Release {
+        let (s, spec) = (&self.s, self.s.style.spec());
+        Release {
+            sr: self.sr,
+            link: s.link_release.clamp(0.0, 1.0),
+            program: spec.program,
+            attack: coef(s.attack_ms * spec.attack_scale, self.sr),
+            as_set: coef(s.release_ms, self.sr),
+            moved: coef(s.release_ms * (1.0 + spec.program).max(0.05), self.sr),
+        }
+    }
+
     /// Process a stereo block in place. `key`, when routed, is what the limiter listens to
     /// instead of its own input (stem mastering: every stem gets the master's reduction).
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32], key: Option<(&[f32], &[f32])>) {
+        self.process_asked(left, right, key, None);
+    }
+
+    /// [`Self::process`]; with `asked`, each channel's requirement at every frame, dB, is
+    /// that, worked out before ([`whole`]), and the detector is left alone.
+    fn process_asked(
+        &mut self,
+        left: &mut [f32],
+        right: &mut [f32],
+        key: Option<(&[f32], &[f32])>,
+        asked: Option<&[[f32; 2]]>,
+    ) {
         let s = self.s;
-        let spec = s.style.spec();
-        let sr = self.sr;
         let n = left.len().min(right.len());
         let tp = s.true_peak;
         let det_delay = if tp { TP_DELAY } else { 0 };
@@ -1221,13 +1296,8 @@ impl Terminus {
         let pre = look - self.ramp;
         let clip_on = s.clip > 0.0;
         let knee = s.knee_db.max(0.0);
-        let a_att = coef(s.attack_ms * spec.attack_scale, sr);
-        let a_rel = coef(s.release_ms, sr);
-        // The programme-dependent release moves between these two coefficients (no
-        // exponential per sample): as set, and at (1 + program) times as set.
-        let a_prog = coef(s.release_ms * (1.0 + spec.program).max(0.05), sr);
+        let release = self.release();
         let lt = s.link_transients.clamp(0.0, 1.0);
-        let lr = s.link_release.clamp(0.0, 1.0);
         let bits = DITHER_BITS[s.dither.min(DITHER_BITS.len() - 1)];
         let latency = self.latency();
         // In pieces: everything up to the gain, then the safety stage and what follows it.
@@ -1268,8 +1338,10 @@ impl Terminus {
                 let mut xc = [0f32; 2];
                 let mut level = [0f32; 2];
                 for ch in 0..2 {
-                    let ki = self.k_in[ch].tick(raw[ch] as f64);
-                    self.acc.energy_in += ki * ki;
+                    if self.meters {
+                        let ki = self.k_in[ch].tick(raw[ch] as f64);
+                        self.acc.energy_in += ki * ki;
+                    }
                     let x = if s.dc_filter {
                         self.dc[ch].tick(raw[ch], self.dc_r)
                     } else {
@@ -1292,7 +1364,9 @@ impl Terminus {
                         }
                         None => xc[ch],
                     };
-                    level[ch] = if tp {
+                    level[ch] = if asked.is_some() {
+                        0.0
+                    } else if tp {
                         self.det[ch].push(d)
                     } else {
                         self.det[ch].push(d);
@@ -1307,8 +1381,12 @@ impl Terminus {
                         req[ch] = reduction_db(db(level[ch]), ceil_db, knee);
                     }
                 }
+                if let Some(asked) = asked {
+                    req = asked[i];
+                }
                 let loud = req[0].max(req[1]);
                 let mut gr = [0f32; 2];
+                release.step(&mut self.r_env, &mut self.work, req);
                 for ch in 0..2 {
                     // The transient stage, in whole micro-dB.
                     let need_t = req[ch] + (loud - req[ch]) * lt;
@@ -1316,28 +1394,10 @@ impl Terminus {
                     let v = self.t_pre[ch].push(v, pre);
                     let t = self.t_stage[ch].push(v) as f32 / MICRO as f32;
                     // The release stage.
-                    let need_r = req[ch] + (loud - req[ch]) * lr;
-                    let cur = self.r_env[ch];
-                    let next = if need_r > cur {
-                        need_r + (cur - need_r) * a_att
-                    } else {
-                        let a = if spec.program > 0.0 {
-                            a_rel + (a_prog - a_rel) * self.work.min(1.0)
-                        } else if spec.program < 0.0 {
-                            let light = (1.0 - cur / 6.0).clamp(0.0, 1.0);
-                            a_rel + (a_prog - a_rel) * light
-                        } else {
-                            a_rel
-                        };
-                        need_r + (cur - need_r) * a
-                    };
-                    self.r_env[ch] = if next < 1e-6 { 0.0 } else { next };
                     let r = self.r_delay[ch].push(self.r_env[ch], look);
                     let g = t.max(r);
                     gr[ch] = if g < 1e-6 { 0.0 } else { g };
                 }
-                let working = self.r_env[0].max(self.r_env[1]) > 1.0;
-                self.work += if working { 1.0 / sr } else { -self.work / sr };
 
                 for ch in 0..2 {
                     let x = self.audio[ch].push(xc[ch], det_delay + look);
@@ -1395,10 +1455,12 @@ impl Terminus {
                 for ch in 0..2 {
                     // Only rounding can reach this: every stage above already holds the ceiling.
                     let v = y[ch].clamp(-ceil_lin, ceil_lin);
-                    let ko = self.k_out[ch].tick(v as f64);
-                    self.acc.energy += ko * ko;
-                    let tpk = self.meter_tp[ch].push(v);
-                    self.acc.out[ch] = self.acc.out[ch].max(tpk);
+                    if self.meters {
+                        let ko = self.k_out[ch].tick(v as f64);
+                        self.acc.energy += ko * ko;
+                        let tpk = self.meter_tp[ch].push(v);
+                        self.acc.out[ch] = self.acc.out[ch].max(tpk);
+                    }
                     let total = gr[ch] + safe_gr;
                     self.acc.gr[ch] = self.acc.gr[ch].max(total);
                     self.acc.gr_max = self.acc.gr_max.max(total);
