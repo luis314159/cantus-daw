@@ -62,7 +62,9 @@ A theme here must stay legible while one works for hours, a window at rest must 
     headers, keep the user's setting: a theme does not touch it.
 13. **The default fader cap is held by its line.** *Studio, line* is a cap often close to its
     strip; its coloured line shows the fader's place, so the line is kept at 3:1 from the cap
-    above and below it and from the strip beside it. The cap's own colour
+    above and below it and from the strip beside it. Where no lightness stands off both (a
+    middling cap on a middling strip, in the light high-contrast theme), the cap goes darker or
+    lighter by the least that leaves the line room. The cap's own colour
     (`mixer.fader_cap_middle`) stays held apart, as the value a theme gives.
 14. **A lane's name beside the piano roll's keys is whole or a whole short word**: *Vel* where a
     narrow keyboard has no room for *Velocity*, the full word in the tip. A theme with larger text

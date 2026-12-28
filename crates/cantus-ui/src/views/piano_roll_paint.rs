@@ -1030,11 +1030,17 @@ pub(super) fn velocity_scale(b: &mut Brush, head: Rect, lane: Rect, s: &Style) {
     let room = crate::views::room::Room::of(&s.t);
     let (top, bottom) = velocity_span(lane, s);
     let ink = crate::kit::color::ensure_contrast(room.ink3, room.surface, 4.5);
+    // The numbers' own room: two points more than the name leaves them (Graphite's 127 is 19.9
+    // wide at the theme's size), and as tall as the theme's text.
+    let big = s.k * s.t.text_scale.max(1.0);
     for (v, w) in [(127.0f32, "127"), (64.0, "64"), (0.0, "0")] {
         let y = bottom - (bottom - top) * v / 127.0;
         let r = Rect::from_min_max(
-            pos2(head.right() - super::lanes::scale_w(s), y - 7.0 * s.k),
-            pos2(head.right() - 3.0 * s.k, y + 7.0 * s.k),
+            pos2(
+                head.right() - super::lanes::scale_w(s) - 2.0 * big,
+                y - 8.0 * big,
+            ),
+            pos2(head.right() - 3.0 * s.k, y + 8.0 * big),
         );
         let tx = Text::new(w, Role::Label, ink)
             .caps(false)

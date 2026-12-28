@@ -4,7 +4,7 @@
 //! every colour is one the desk's palette gives ([`Pal`]) or a mix of two.
 
 use super::{rrect_path, ts};
-use crate::kit::color::{ensure_contrast, ensure_contrast_all, mix, shade};
+use crate::kit::color::{contrast, ensure_contrast, ensure_contrast_all, mix, shade, Hsl};
 use crate::views::mixer::look::Pal;
 use egui::Color32;
 use tiny_skia::{
@@ -93,10 +93,31 @@ pub(super) fn studio_line(p: &Pal, hue: Option<Color32>, hot: bool) -> DInk {
     // The cap's only mark, and what shows the fader's place: told from the cap whatever its
     // colour (a strip with none, on a light theme's pale cap, was white on it), and from the
     // strip the cap stands on (r51:theme: the cap itself is often close to it).
-    DInk {
-        mark: ensure_contrast_all(hue.unwrap_or(p.metal[0]), &[d.body[1], p.surface], 3.0),
-        ..d
+    let line = |body: [Color32; 3]| {
+        let on = [body[1], p.surface];
+        let mark = ensure_contrast_all(hue.unwrap_or(p.metal[0]), &on, 3.0);
+        let held = on.iter().all(|c| contrast(mark, *c) >= 3.0);
+        (held, DInk { body, mark, ..d })
+    };
+    let (held, plain) = line(d.body);
+    if held {
+        return plain;
     }
+    // No lightness stands off both a middling cap and a middling strip: the cap itself goes
+    // darker or lighter, by the least that leaves the line room (one of the two always does).
+    let moved = |to: f32, by: f32| {
+        d.body.map(|c| {
+            let h = Hsl::of(c);
+            let l = h.l + (to - h.l) * by;
+            Hsl { l, ..h }.rgb()
+        })
+    };
+    let near = if Hsl::of(d.body[1]).l < 0.5 { 0.0 } else { 1.0 };
+    (1..=20)
+        .flat_map(|i| [(near, i), (1.0 - near, i)])
+        .map(|(to, i)| line(moved(to, i as f32 / 20.0)))
+        .find_map(|(held, ink)| held.then_some(ink))
+        .unwrap_or(plain)
 }
 
 /// Lapis: the theme's blue cut as a stone, gold flecks and a gold index (the solo amber);
@@ -382,16 +403,18 @@ pub(super) fn draw_studio_line(
         (bx, by, bw, bh, (r - px * 0.5).max(1.0)),
         Shader::SolidColor(ts(c.body[1], 1.0)),
     );
-    let top = (3.0 * k).round().max(1.0);
+    // The track's colour: a line, or the insert.
+    let (inset, tall) = if chosen { (3.0, 6.0) } else { (2.0, 2.0) };
+    let (inset, tall) = ((inset * k).round(), (tall * k).round().max(1.0));
+    let y = (my + (h - tall) * 0.5).round();
+    // The lit top, a pixel of the body always between it and the colour (at 150 % the insert
+    // touched it, and the light is nearer to the colour than the body is).
+    let top = (3.0 * k).round().min(y - by - 1.0).max(1.0);
     fill_rr(
         pix,
         (bx, by, bw, top, (r - px * 0.5).max(1.0)),
         Shader::SolidColor(ts(c.body[0], 1.0)),
     );
-    // The track's colour: a line, or the insert.
-    let (inset, tall) = if chosen { (3.0, 6.0) } else { (2.0, 2.0) };
-    let (inset, tall) = ((inset * k).round(), (tall * k).round().max(1.0));
-    let y = (my + (h - tall) * 0.5).round();
     let mark = (mx + inset, y, w - 2.0 * inset, tall);
     if chosen {
         fill_rr(

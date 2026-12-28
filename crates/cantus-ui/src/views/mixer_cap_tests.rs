@@ -103,6 +103,14 @@ fn the_cap_s_line_stands_on_both_sides_on_every_strip_in_every_theme() {
     }
     println!("theme: the line on the cap, on the strip; the cap on the strip\n{table}");
     println!("lost on the strip if held on the cap alone: {lost:?}");
-    bad.truncate(40);
-    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    // Every theme that fails is named, a few of its strips each.
+    let mut each = std::collections::BTreeMap::<String, usize>::new();
+    let all = bad.len();
+    bad.retain(|b| {
+        let n = each.entry(b.split(' ').next().unwrap_or("").into());
+        let n = n.or_default();
+        *n += 1;
+        *n <= 8
+    });
+    assert!(all == 0, "{all}: {each:?}\n{}", bad.join("\n"));
 }
