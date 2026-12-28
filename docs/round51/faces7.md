@@ -358,12 +358,23 @@ engine: `Meters::fx_pedal` arrives and no view takes it. It was so before this r
 
 ## What the tests say, and what has not run
 
-At `98f5b18a3` (the last code is `b7aaa3605`): the eight faces' own test files, the shared scene's, the
+**The last run, at `3ecfc81c4` (2026-12-28), is green:** `cantus-ui`'s library (907), `cantus-engine`'s
+(287) and `cantus-plugins`', the instruments' and effects' engine tests, `arcus_face_e2e` (16),
+`arcus_hold` (9), `faces_words_fit` (51), the shared scene's and the freeze tests, `kit_lint`, `fx_lint`,
+`fx_frame`, `pane_words` and clippy on the four crates. `arcus_hold`'s counted test is red on the code
+before its fix (8 poses against 0). The display checker finds 0 in Arcus's 24 last pictures, and in the
+48 of Arcus and Organum before them.
+
+**Not run on this branch,** and left for the integration's whole suite: some 45 other `cantus-ui` test
+files (the earlier units' own, the Arcus figure's shape and light, the window's), Linux, and any budget
+in the release profile.
+
+What follows is the state before that run. At `98f5b18a3` (the last code is `b7aaa3605`): the eight faces' own test files, the shared scene's, the
 effects' and instruments' e2e files listed in the batch's report, and clippy on every `cantus-ui`
 target are green; the display checker finds 0 in the 72 pictures taken after the merge (Arcus, Chorda,
 Vinculum) and found 0 in 300 before it.
 
-- **The library's own tests are owed.** Their last run, before the merge, was 906 of 907: Organum's
+- **The library's own tests were owed** (done since, above). Their run then, before the merge, was 906 of 907: Organum's
   column test failed. The test was rewritten since and compiles, but has not been run.
 - Not run: Linux, the other UI test files, `cantus-plugins`, and any budget in the release profile.
 
@@ -402,8 +413,8 @@ points higher than its board against the window's top; why is in `faces5.md`, "B
 | Vetus «The deck» | `fx/vetus_deck.rs`, `vetus_modules.rs`, `vetus_out.rs`, `vetus_trace.rs` | 9.7 | the coordinator, 26/12 |
 | Vinculum «The console» | `fx/vinculum_console*.rs` | 9.7 | the coordinator, 26/12 |
 | Arca «Under the lid» | `fx/arca_lid*.rs`, `arca_valve.rs` | 9.6 | the coordinator, 26/12 |
-| Chorda «The music desk» | `inst/chorda_desk*.rs` | 9.6 | the coordinator, 26/12 |
-| Arcus «The bow» | `inst/arcus_front*.rs` | 9.5 | the coordinator, 26/12 |
+| Chorda «The music desk» | `inst/chorda_desk*.rs` | 9.7 | the coordinator, 28/12 |
+| Arcus «The bow» | `inst/arcus_front*.rs` | 9.6 | the coordinator, 28/12 |
 
 Every face is the default of its unit; the earlier one stays as «Classic» in the ⋯ menu. No DSP,
 preset or parameter meaning changed. Three units tell their faces more than they did, read-only:
