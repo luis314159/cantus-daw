@@ -396,10 +396,7 @@ fn listens(host: &mut dyn FxHost, ed: &mut Editor, ui: &mut egui::Ui, pen: Pen<'
     };
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
     let resp = ui.interact(r, id, Sense::click());
-    resp.widget_info(|| {
-        let kind = egui::WidgetType::ComboBox;
-        egui::WidgetInfo::labeled(kind, true, format!("{name}: {shown}"))
-    });
+    crate::kit::widgets::say_drop_down(&resp, || format!("{name}: {shown}"));
     if resp.clicked() {
         open = !open;
         ui.data_mut(|d| d.insert_temp(open_id, open));

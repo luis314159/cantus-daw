@@ -74,7 +74,11 @@ fn the_head_and_the_sound_are_the_engines_and_at_rest_nothing_moves() {
     }
     let shaped = |(b, a): (&f32, &f32)| *b > 0.1 * most && *a < 0.6 * b;
     let less = sound.before.iter().zip(&sound.after).filter(|q| shaped(*q));
-    assert!(less.count() > 10, "the curve takes something away");
+    let pairs: Vec<(f32, f32)> = sound.before.iter().copied().zip(sound.after).collect();
+    assert!(
+        less.count() > 10,
+        "the curve takes something away: {most} at most, {pairs:?}"
+    );
 
     // Bypassed: its resting state at once, though the song goes on.
     let (strip, effect) = (r.strip, r.fx);

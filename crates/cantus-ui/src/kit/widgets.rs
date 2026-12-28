@@ -659,6 +659,13 @@ pub fn menu_field(
     (resp, c)
 }
 
+/// A field of ours that opens a list (a [`menu_field`], or a face's own field over
+/// `controls::list`): the screen reader hears a drop-down, with its name and its choice.
+/// `said` is called only when someone listens, so a quiet frame formats nothing.
+pub fn say_drop_down(resp: &Response, said: impl Fn() -> String) {
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, true, said()));
+}
+
 /// A field that opens a list, drawn: its rect and the value it shows.
 pub type Field = (Rect, String);
 
